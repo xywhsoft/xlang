@@ -1261,6 +1261,7 @@ static void xl6IrCgenEmitArrayFold(XL6_Output* out,const XL6_IrModule* module,
 {
     const XL6_IrInstruction* store=&module->instructions[loop->normal->firstInstruction+loop->normal->instructionCount-2];
     unsigned id=loop->item->result,cursor=loop->item[-1].targetSymbol,limit=loop->branch[-2].targetSymbol;
+    unsigned body=loop->branch->trueTarget;
     XL6_IrCgenBoundedRead read={.value=operand,.mode=XL6_CGEN_BOUNDED_SNAPSHOT};
     xl6OutputPrintf(out,"#define xlir_array_step(xlir_ordinal) s%u = ",store->targetSymbol);
     xl6IrCgenActiveValues->boundedRead=&read;
@@ -1270,19 +1271,18 @@ static void xl6IrCgenEmitArrayFold(XL6_Output* out,const XL6_IrModule* module,
         "\n        if ((s%u-s%u)&1) { --s%u; goto array_odd_%u; }\n"
         "array_pair_%u:;\n"
         "        xlir_jump_if_leaf_cleanup_empty(array_first_%u);\n"
-        "        goto b%u;\n"
+        "        array_retry_%u=true; goto b%u;\n"
         "array_first_%u:;\n"
         "        xlir_array_step(s%u);\n"
         "array_odd_%u:;\n"
         "        xlir_jump_if_leaf_cleanup_empty(array_second_%u);\n"
-        "        ++s%u; goto b%u;\n"
+        "        ++s%u; array_retry_%u=true; goto b%u;\n"
         "array_second_%u:;\n"
         "        xlir_array_step(s%u+1);\n"
         "#undef xlir_array_step\n"
-        "        if ((s%u+=2)<s%u) goto array_pair_%u;\n"
-        "        goto b%u;\n      }\n    }\n#endif\n",
-        limit,cursor,cursor,id,id,id,(unsigned)loop->branch->trueTarget,id,cursor,
-        id,id,cursor,(unsigned)loop->branch->trueTarget,id,cursor,cursor,limit,id,(unsigned)loop->branch->falseTarget);
+        "        if ((s%u+=2)<s%u) goto array_pair_%u;\n",
+        limit,cursor,cursor,id,id,id,body,body,id,cursor,
+        id,id,cursor,body,body,id,cursor,cursor,limit,id);
 }
 
 static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
@@ -1296,7 +1296,8 @@ static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
     unsigned limit=loop->branch[-2].targetSymbol;
     unsigned id=item->result;
     bool local=xl6IrCgenActiveValues->sites[loop->clone->result].localI64Array;
-    xl6OutputPuts("#if defined(__x86_64__) && (defined(__TINYC__) || defined(__GNUC__) || defined(__clang__))\n",out);
+    unsigned body=loop->branch->trueTarget;
+    xl6OutputPrintf(out,"#ifdef xlir_leaf_cleanup_head\n    bool array_retry_%u;\n",body);
     if (!local) xl6OutputPuts("    extern const int64_t* xl6ArrayPrivateI64DataV1(const xvalue*,uint64_t,uint64_t,size_t*);\n",out);
     xl6OutputPuts("    if (",out);
     xl6IrCgenPutScalarValue(out,module,condition);
@@ -1313,15 +1314,15 @@ static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
     XL6_IrValueId operand=xl6IrCgenArrayFoldOperand(module,function,loop);
     if (operand) {
         xl6IrCgenEmitArrayFold(out,module,loop,operand);
-        return !xl6OutputHasFailed(out);
+        goto finish;
     }
     xl6OutputPrintf(out,
         "        do {\n"
         "          xlir_jump_if_leaf_cleanup_empty(array_item_%u);\n"
-        "          goto b%u;\n"
+        "          array_retry_%u=true; goto b%u;\n"
         "array_item_%u:;\n"
         "          v%u=array_items[(size_t)s%u];\n",
-        id,(unsigned)loop->branch->trueTarget,
+        id,body,body,
         id,id,item[-1].targetSymbol);
     /* Pending cleanup resumes at the original checked read for this ordinal.
      * That read can run user destructors and preserves their failure edge. */
@@ -1337,7 +1338,10 @@ static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
     }
     xl6OutputPuts("        } while (",out);
     xl6IrCgenPutScalarValue(out,module,condition);
-    xl6OutputPrintf(out,");\n        goto b%u;\n      }\n    }\n#endif\n",(unsigned)loop->branch->falseTarget);
+    xl6OutputPuts(");\n",out);
+finish:
+    xl6OutputPrintf(out,"        goto b%u;\n      }\n    }\n    array_retry_%u=false;\n#endif\n",
+        (unsigned)loop->branch->falseTarget,body);
     return !xl6OutputHasFailed(out);
 }
 
@@ -1630,6 +1634,7 @@ static int xl6IrCgenEmitFunction(
     if (readBlocks || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
     if (writes) xl6IrCgenEmitWriteLocals(out,&writeLocals);
     int ok=1;
+    const XL6_IrInstruction* arrayBackedge=NULL;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {
         const XL6_IrBlock* block = &module->blocks[i];
@@ -1662,8 +1667,10 @@ static int xl6IrCgenEmitFunction(
             xl6IrCgenPlanTextLoop(module,function,i,readBlocks,&textLoop) &&
             !(ok=xl6IrCgenEmitTextLoop(out,module,function,&textLoop,diags,&localOwner))) break;
         XL6_IrCgenArrayLoop arrayLoop;
-        if (shortTextViews && xl6IrCgenPlanArrayLoop(module,function,i,readBlocks,&arrayLoop) &&
-            !(ok=xl6IrCgenEmitArrayLoop(out,module,function,&arrayLoop,diags,&localOwner))) break;
+        if (shortTextViews && xl6IrCgenPlanArrayLoop(module,function,i,readBlocks,&arrayLoop)) {
+            arrayBackedge=arrayLoop.branch;
+            if (!(ok=xl6IrCgenEmitArrayLoop(out,module,function,&arrayLoop,diags,&localOwner))) break;
+        }
         if (writes && writes[blockOffset].boundedTarget)
             xl6OutputPrintf(out,"#ifdef xlir_leaf_cleanup_head\n    goto b%u;\n#else\n",
                 (unsigned)writes[blockOffset].boundedTarget);
@@ -1709,6 +1716,12 @@ static int xl6IrCgenEmitFunction(
                 const XL6_IrInstruction* backedge=retainedRead ? NULL :
                     xl6IrCgenScalarLoopBackedge(module,function,i,instruction);
                 if (backedge) {
+                    /* A cleanup miss checks one item, then reacquires the view
+                     * at the header. A failed view probe stays scalar instead
+                     * of probing the same unavailable storage on every item. */
+                    if (backedge==arrayBackedge)
+                        xl6OutputPrintf(out,"#ifdef xlir_leaf_cleanup_head\n    if (array_retry_%u) goto b%u;\n#endif\n",
+                            (unsigned)backedge->trueTarget,(unsigned)instruction->trueTarget);
                     XL6_IrCgenExtentLoop extent;
                     if (!readBlocks && xl6IrCgenPlanArrayObservation(module,function,backedge,instruction,false,&extent)) {
                         if (!(ok=xl6IrCgenEmitExtentBackedge(out,module,function,backedge,&extent,diags,&localOwner))) break;

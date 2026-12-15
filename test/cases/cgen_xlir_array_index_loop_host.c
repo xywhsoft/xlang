@@ -7,7 +7,7 @@
 #include <__xl_runtime/xl6_array_scalar_read.h>
 #include <__xl_runtime/xl6_deferred_cleanup.h>
 
-static unsigned views, reads, polls, interrupt, drained, missing;
+static unsigned views, reads, polls, interrupt, drained, missing, interval;
 static bool failCleanup;
 static bool unavailable(void)
 {
@@ -45,7 +45,10 @@ static bool run(void)
 static XL6_DeferredCleanupV1 work={.Run=run};
 static void poll(void)
 {
-    if (views && ++polls==interrupt) xl6DeferredCleanupScheduleV1(&work);
+    if (!views) return;
+    ++polls;
+    if (interval && polls%interval==0) interrupt=polls;
+    if (polls==interrupt) xl6DeferredCleanupScheduleV1(&work);
 }
 #define xrtTypedArrayConstData localView
 #define xrtTypedArrayConstGet localChecked
@@ -113,7 +116,8 @@ static void checkFolds(void)
                 failCleanup=fail!=0;
                 r=walk(n);
                 assert(r.ok && r.value==(fail ? -sums[interrupt-1] : sums[n]) && !xrtGetError());
-                assert(drained==1 && reads==(fail ? 1 : n-interrupt+1));
+                assert(drained==1 && reads==1 && polls==(fail ? interrupt : n));
+                assert(views==1u+(!fail && interrupt<n));
             }
             interrupt=0;
             failCleanup=false;
@@ -124,7 +128,37 @@ static void checkFolds(void)
             missing=0;
 #endif
         }
+#ifdef xlir_leaf_cleanup_head
+        // Repeated interruptions cross both halves of a pair. The last
+        // item never reopens a view, even if it had a pending callback.
+        for (interval=1;interval<=5;++interval) {
+            interrupt=views=reads=polls=drained=0;
+            xlir_result_i64 r=walk(11);
+            assert(r.ok && r.value==sums[11] && !xrtGetError());
+            assert(polls==11 && reads==11/interval && drained==reads && views==1+10/interval);
+        }
+        interval=interrupt=0;
+#endif
     }
+#ifdef xlir_leaf_cleanup_head
+    // The visible-index and multi-store loops use the ordinary scalar body.
+    views=reads=polls=drained=0;
+    interval=3;
+    xlir_result_i64 r=xlir_fn_15(5);
+    assert(r.ok && r.value==70 && drained==3 && reads==3 && polls==10 && views==5);
+    interval=interrupt=0;
+    // A single interrupted read must not send the whole suffix through
+    // the checked getter. Cover the boundary between the two traversals.
+    const unsigned positions[]={1,1024,2048,2049,4096};
+    for (size_t i=0;i<sizeof(positions)/sizeof(positions[0]);++i) {
+        views=reads=polls=drained=0;
+        interrupt=positions[i];
+        r=xlir_fn_15(2048);
+        assert(r.ok && r.value==2048*2048+3*2048*2049/2 && !xrtGetError());
+        assert(drained==1 && reads==1 && polls==4096 && views==2u+(interrupt%2048!=0));
+    }
+    interrupt=0;
+#endif
 }
 
 int main(void)

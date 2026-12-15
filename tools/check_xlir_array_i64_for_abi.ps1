@@ -309,7 +309,11 @@ if ( ([regex]::Matches($generated, "=\s*xl6ValueCloneV1\(v\d+\);")).Count -ne 10
      ([regex]::Matches($generated,
         "extern const int64_t\* xl6ArrayPrivateI64DataV1\(const xvalue\*,uint64_t,uint64_t,size_t\*\);")).Count -ne 2 -or
      ([regex]::Matches($generated, "array_items=xl6ArrayPrivateI64DataV1\(")).Count -ne 2 -or
-     ([regex]::Matches($generated, "xlir_jump_if_leaf_cleanup_empty\(array_item_\d+\);")).Count -ne 2 -or
+     ([regex]::Matches($generated, "xlir_jump_if_leaf_cleanup_empty\(array_item_\d+\);")).Count -ne 1 -or
+     ([regex]::Matches($generated, "xlir_jump_if_leaf_cleanup_empty\(array_first_\d+\);")).Count -ne 1 -or
+     ([regex]::Matches($generated, "xlir_jump_if_leaf_cleanup_empty\(array_second_\d+\);")).Count -ne 1 -or
+     ([regex]::Matches($generated, "if \(array_retry_\d+\) goto b\d+;")).Count -ne 2 -or
+     ([regex]::Matches($generated, "array_retry_\d+=false;")).Count -ne 2 -or
      ([regex]::Matches($generated, "\bfor\s*\(")).Count -ne 0 -or
      $generated.Contains("loopAbi") ) {
     throw "XLIR array<i64> loop C rendering is not mechanical from verified CFG"
