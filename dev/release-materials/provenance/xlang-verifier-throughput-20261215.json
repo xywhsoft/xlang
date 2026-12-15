@@ -1,0 +1,415 @@
+{
+  "date": "2026-12-15",
+  "branch": "master",
+  "base": "767b12254b7aac1f74f9d00926fb0244566b1cdc",
+  "changes": [
+    "6369e0f6719410ab1a8df4b227eabf5bf4cc0294",
+    "95812c15ec09e1ea6ae31ecd1ef0ccb7ce51ebd3",
+    "a50648cc7a333605be05a60311f2fcc6f1a27341"
+  ],
+  "independentScalarHostRepair": "29b18db961e371f3b1b9df28ae9c7e6b115fa0d1",
+  "scope": "Compiler throughput on Windows x64. Paired timings use only the first three changes over pinned compiler objects. The separate declaration repair was tested afterwards. No release rebuild, ABI change or native XGE optimization.",
+  "costs": [
+    "Reuse one bit in an existing Cgen value site to mark material uses including target values and pending failures. Check carriers for error-only references. Capture, frame and instantiation records still need inspection. Missing sites retain the scan.",
+    "Prepare and consume one verified C emission plan in the same request. No cross-request cache. In the instrumented workload full module checks fell from four to three for JIT and C output, five to four for XGE and stayed at three for DLL and executable builds.",
+    "Index immutable lowered storage while verifying more than 16 slots. One zeroed hash table per eligible scope, eight bytes per entry in this build, power of two capacity at least twice the storage count. Keep first matches, collect use flags during the instruction walk and free at scope exit. Small tables and failed allocations retain linear checks.",
+    "No additional program allocations, copies, calls, synchronization or lifetime checks from these compiler changes. Existing arrays retain acquisition, type and ownership checks, bounds, cleanup polling and cold failure paths. DLL metadata can differ even with identical machine code."
+  ],
+  "profile": "Result storage omission accounted for 79.2% of 777 sampled emission locations. In a separate lowered verification trace 280 of 605 samples hit the per-storage instruction walk. These are stage samples, not total process shares.",
+  "beforeDllConcern": {
+    "scope": "Separate instrumented comparison of the prior first-store change. Alternating order, 14 measured pairs. The earlier timing regression was not consistently reproducible.",
+    "medianMs": [
+      684.388,
+      685.473
+    ],
+    "medianMillionCycles": [
+      2276.476,
+      2288.934
+    ]
+  },
+  "compiler": {
+    "protocol": "GCC -O2 compiler units. Same xl.exe, xl.dll and xge.dll. Fresh CLI process per sample on logical CPU 8 or 10. Two warmup pairs and eight measured pairs in alternating order. Independent medians of wall clock and QueryProcessCycleTime. Concurrent source builds and startup variance affect wall time.",
+    "work": "120 exported functions append size zeros, perform four passes of data[j] = j + bias + pass, and return length. JIT and AOT use a script checking all functions at size seven. DLL and C output use the exports alone. Single uses one overwrite pass. Small uses cgen_xlir_array_i64_write.xl.",
+    "modes": "cgen emits C. dll and aot measure builds. jit and xge include compilation and execution. xge_c emits C for the XGE workload.",
+    "columns": [
+      "beforeMs",
+      "afterMs",
+      "wallReductionPct",
+      "beforeMillionCycles",
+      "afterMillionCycles",
+      "cycleReductionPct"
+    ],
+    "cpu8": {
+      "cgen": [
+        342.209,
+        214.685,
+        37.27,
+        984.063,
+        548.261,
+        44.29
+      ],
+      "dll": [
+        480.866,
+        392.157,
+        18.45,
+        1620.106,
+        1298.546,
+        19.85
+      ],
+      "jit": [
+        381.103,
+        241.913,
+        36.52,
+        1268.036,
+        784.212,
+        38.16
+      ],
+      "aot": [
+        518.911,
+        423.534,
+        18.38,
+        1751.532,
+        1416.182,
+        19.15
+      ],
+      "xge": [
+        503.916,
+        472.007,
+        6.33,
+        1693.154,
+        1582.729,
+        6.52
+      ],
+      "xge_c": [
+        317.489,
+        306.808,
+        3.36,
+        802.975,
+        766.779,
+        4.51
+      ]
+    },
+    "cpu10": {
+      "cgen": [
+        392.506,
+        299.021,
+        23.82,
+        1022.045,
+        574.485,
+        43.79
+      ],
+      "dll": [
+        631.033,
+        522.38,
+        17.22,
+        2110.758,
+        1736.851,
+        17.71
+      ],
+      "jit": [
+        516.324,
+        323.19,
+        37.41,
+        1725.48,
+        1054.505,
+        38.89
+      ],
+      "aot": [
+        604.125,
+        479.962,
+        20.55,
+        2036.823,
+        1599.18,
+        21.49
+      ],
+      "xge": [
+        550.719,
+        528.649,
+        4.01,
+        1847.537,
+        1781.934,
+        3.55
+      ],
+      "xge_c": [
+        269.398,
+        236.267,
+        12.3,
+        760.669,
+        686.525,
+        9.75
+      ],
+      "small": [
+        89.069,
+        90.969,
+        -2.13,
+        146.524,
+        140.478,
+        4.13
+      ],
+      "single": [
+        297.827,
+        203.586,
+        31.64,
+        820.968,
+        496.692,
+        39.5
+      ]
+    },
+    "caution": "Small input elapsed median increased by 2.13% while cycles fell 4.13%. No uniform small-input improvement claimed."
+  },
+  "runtime": {
+    "protocol": "TCC on CPU 10. Cached typed-array C pointer and count checked once. Same j + pass - 8193 writes. Allocation, initialization and final checksum outside timing. Eight runs per version, medians over 15 samples then runs. Passes per sample for lengths 8, 256 and 8192 are 8192, 512 and 64. Compare both C loop spellings. No runtime speedup inferred.",
+    "columns": [
+      "beforeXlangNsPerPass",
+      "afterXlangNsPerPass",
+      "CforNsPerPass",
+      "CpreIncrementWhileNsPerPass",
+      "afterOverFasterC"
+    ],
+    "repeatAfterSourceBuild": {
+      "aot": {
+        "8": [
+          12.341,
+          12.335,
+          11.414,
+          6.897,
+          1.788
+        ],
+        "256": [
+          225.293,
+          225.391,
+          237.695,
+          204.492,
+          1.102
+        ],
+        "8192": [
+          6953.125,
+          6945.312,
+          7443.75,
+          6491.406,
+          1.07
+        ]
+      },
+      "jit": {
+        "8": [
+          12.293,
+          12.286,
+          11.969,
+          6.799,
+          1.807
+        ],
+        "256": [
+          224.609,
+          224.902,
+          240.918,
+          200.391,
+          1.122
+        ],
+        "8192": [
+          6950.781,
+          6941.406,
+          7601.562,
+          6358.594,
+          1.092
+        ]
+      },
+      "dll": {
+        "8": [
+          12.372,
+          12.36,
+          11.951,
+          6.824,
+          1.811
+        ],
+        "256": [
+          225.391,
+          225.391,
+          293.945,
+          200.586,
+          1.124
+        ],
+        "8192": [
+          6960.156,
+          6982.812,
+          9302.344,
+          6377.344,
+          1.095
+        ]
+      }
+    },
+    "initialConcurrentRun": {
+      "aot": {
+        "8": [
+          12.354,
+          14.667,
+          14.355,
+          9.235,
+          1.588
+        ],
+        "256": [
+          226.269,
+          225.391,
+          237.793,
+          204.59,
+          1.102
+        ],
+        "8192": [
+          6958.594,
+          7032.812,
+          7849.219,
+          6521.094,
+          1.078
+        ]
+      },
+      "jit": {
+        "8": [
+          12.299,
+          12.293,
+          11.975,
+          6.799,
+          1.808
+        ],
+        "256": [
+          225.488,
+          224.609,
+          240.527,
+          200.586,
+          1.12
+        ],
+        "8192": [
+          6946.094,
+          6939.844,
+          7597.656,
+          6355.469,
+          1.092
+        ]
+      },
+      "dll": {
+        "8": [
+          12.378,
+          12.347,
+          11.957,
+          6.799,
+          1.816
+        ],
+        "256": [
+          225.586,
+          227.539,
+          293.945,
+          200.586,
+          1.134
+        ],
+        "8192": [
+          7070.312,
+          6957.812,
+          9289.062,
+          6378.906,
+          1.091
+        ]
+      }
+    },
+    "sameTextSectionSha256": {
+      "ir10/aot/{}.exe": "8d2c0b9b555ca77dcbb1f224dd0f3dad03b76ff06f56383d11c167b0b06ddf9c",
+      "ir8/aot/{}.exe": "8d2c0b9b555ca77dcbb1f224dd0f3dad03b76ff06f56383d11c167b0b06ddf9c",
+      "ir10/dll/{}.dll": "0a69681550095b6683ab1112d1914cd6906cd86f67d1b2cedee7a7e07d8dcc4a",
+      "ir8/dll/{}.dll": "0a69681550095b6683ab1112d1914cd6906cd86f67d1b2cedee7a7e07d8dcc4a",
+      "entry-test/dll/{}.dll": "0a69681550095b6683ab1112d1914cd6906cd86f67d1b2cedee7a7e07d8dcc4a",
+      "cached/aot-{}.exe": "a54614eb2f0db0643b1e3ae635d4d14175150dda36c20241de486e35c7cd0a86",
+      "cached-dll/{}.dll": "794a167ce3f7d8df367d87871a95e982b9049225b85c9f4cf645cd6124b9f16a"
+    },
+    "xge": "JIT in-process. Reuse 64-segment shape. Export 383 SVG bytes, push zeros, overwrite offsets, scan, check 1641921 and release. Same xge.dll in C and xlang. 24 rounds per sample, 13 samples after warmup, eight processes. Median of per-process medians. Remaining gap includes bridge and container work. Individual contributions were not isolated.",
+    "xgeColumns": [
+      "cNs",
+      "xlangNs",
+      "xlangOverC"
+    ],
+    "cpu8": {
+      "before": [
+        12297.92,
+        15139.58,
+        1.231
+      ],
+      "after": [
+        12302.08,
+        15114.58,
+        1.229
+      ]
+    },
+    "cpu10": {
+      "before": [
+        12445.83,
+        15302.08,
+        1.229
+      ],
+      "after": [
+        12302.08,
+        15120.83,
+        1.229
+      ]
+    }
+  },
+  "verification": {
+    "compiler": "GCC and four TCC object profiles for modified units. Original GCC objects reproduce byte for byte. Failure injection at O0 and O2 covered diagnostics, output preservation and reuse. Before and after storage tests agree. All 17 injected allocation failures in the index took the fallback and preserved verdicts.",
+    "corpus": "351 cgen and 149 selected XLIR inputs. Before the host fix the optimized compiler matched all 500. With test/fixtures on XLANG_PACKAGE_PATH and the host fix there were 435 identical outputs, 53 changes limited to the five exact fallback prototypes and 12 matched rejections. These are differential checks.",
+    "programs": "19 JIT and AOT cases including checked out-of-bounds failure. Byte-identical archive and same-named header. Both DLL load orders, 960 calls per order, retirement and unload. Scalar-only cgen_basic failed on the baseline JIT and passed after the fix in JIT and AOT.",
+    "public": "Full and runtime-only source builds with 1517 translation units each. Separate pinned snapshots from e1e3c8ac35c8052e2833ffef7dbd1158119633e2 plus local changes. Full driver run, module, recovery and both C output modes also checked after relinking the IR unit. The first runtime-only batch exposed cgen_basic and intermittent negative-case timeouts. A fresh build with all four changes passed 13 positives and three expected ABI rejections in both modes and 10 recovery rounds. Inputs stable, package path restored.",
+    "notGreen": "tools/check_xlir_contract.ps1 -StaticOnly still rejects the existing synchronous string-box optimization at line 544. The pre-change checker fails there too. The new prepare and emit assertions passed separately and rejected four mutations. No broad static pass claimed."
+  },
+  "replay": {
+    "directory": "F:/xlang-validation/xlang-verify-20261215",
+    "inputDirectory": "F:/xlang-validation/xlang-store-prefix-20261215",
+    "environment": "XL_VERIFY_VERSION=indexed-ir. Run measure.py with a fresh output name and CORE=8 or CORE=10. The independent host fix uses XL_VERIFY_VERSION=entry.",
+    "compilerSha256": {
+      "base": "07e48bba8f9f0f448c55ad202f7fb14cc0615dd4872651e77275981fb0dbe559",
+      "threeChanges": "f6c3c53bf8e8fcd347edb64d7b8a4f66eac1ca7c873bc39cc47307ff4812db40",
+      "withHostFix": "d408c24c76a2357b7137b40f7efdf2398ad53234c6f8181c7101503229beb539",
+      "runtime": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xl": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xge": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "sourceSha256": {
+      "nested.xl": "89a5b779e59130ea26d5dbf312af7bf3cefbd272db241cc7b31264398dff6845",
+      "throughput/many_run.xl": "c7c5dcd3dd1509820ab374d167bbed3e5b56920f59919a59d45afd1bf287ff65",
+      "many_loops.xl": "df87495ddbbe2a66f1ebc5ba81a26bdc2a4c50528b630718a8809a086d8395fe",
+      "core10-offset/workload.xl": "08f887d43be1295a59358147a03b545b9538730101ee075e77288625e27853d6",
+      "core10-offset/reference.c": "70d08f108d62ae1d9bb4b95da1621d568f6ae0bfc00c8dfd03f240115d1b489a"
+    },
+    "evidenceSha256": {
+      "work.py": "f1541f093449ac012ecf3e32c6fdd0cff584b4505e60d574a342d32de156079a",
+      "measure.py": "6b4fb03ff130e724c181c505f9b864585f1fd650772255fa0fd0bf44f857ff14",
+      "runtime.py": "95cf42007b06fc081cb2e6009b91435b1c05feb9c07b3899f44334131c3e01a2",
+      "read_report.py": "b6521e77044d9d0f45d83cd00ab0661a03240fe4a200a98eca6860086d58060f",
+      "cached/workload.xl": "fbf9068418e9a1620e3da50c12f50d6479a659619cec90523a02f9a4ef958459",
+      "cached/reference.c": "bff053ce30d613b960eccaa0984f8448c715e0be587ac4f39adf66ae1e06f490",
+      "cached-dll/host.c": "a48d20a856e122cdf25dfabf5e394c3451c690d2c21f8bc0c3ba8a5d09f3b3ae",
+      "compare.py": "841fb30de3c7afcdd60c6ad34b8aa7ad4a7ca1636fb93625af79dd0f3a24ae6e",
+      "accept.py": "3c3163175502986a7760f273b13c12da5b16e2245af9fb6334a2126b494e511a",
+      "check_entry_fix.py": "dd8c5e48706322f5d9cd58213deffabc7e387272af539f02a652dd405cbad5c0",
+      "ir_tests.py": "4cb3070dc474b286bbefb51e75dafbc33b02e0c4bc392fcc9f1491b6cfc31430",
+      "oom.py": "b6dc40635e012cf3a32b3c22bd026677f28ba8acfae374eadb70d08c77e23984",
+      "prior.py": "494c2ae3f6b8ea0b6ebb969dfbf91fb0520cf90f7902ee5392db354cd3617415",
+      "probe.py": "dd7c12c524b34cb1edb0d0ea8cd658e482bbf96efc5e25f7be7af6829939e020",
+      "old-dll.json": "1dd6172a617136463aba2cb729d86a6bdf9b69172be14d3791ef5bb8016941eb",
+      "hot.log": "32ef35c8c66996188e12c0b53684fb94e2db9138f54b1bba065bba54223887e5",
+      "lines.log": "848d1d94a70ecf38629077c86e2429d05df3f338ffdea135ba3b61fc907f4a33",
+      "probe.log": "849636a6dc121b1fe3c797f8a773aecc6872813e48bc15d9fbdd230fc68be872",
+      "probe-final.log": "62fd3c4415e4d594c7505bf39f31d2371347aadef0cce604a1cd5bdf1f9eef37",
+      "ir10.log": "7193f7cbd18aa4708f20d7026f2909e2bf06a7cedd8b1f472df1232891c3e640",
+      "ir8.log": "44e3e7c6bffe323e74cf698f82617bd02ec9d222b08a9b1f91a9cdb0ce9aaaea",
+      "runtime-repeat.log": "f7f5305d34aa2a9895e14030ae19954cc2404bc9a60b2f1cd4e1286a6dc66ebb",
+      "runtime-quiet.log": "0355f72436292c65d2dd6b013e776cd6c79efb90fc11728169d0a5bc62993f5f",
+      "gate/results.json": "aa4cb613245f6e48bbb48b3b1dee214e58d06fedcc22b75f2569f15c37e1cf1d",
+      "ir-tests/run-oom.log": "9e9e41ef5aaa9e4acc33d3ecba8bcdfd741841c1c3ec845955b6bf863077020e",
+      "entry-emitted/result.json": "130b6a413ac4f0e26ac0a62d54141a24e3e2594a5dd159635233e45024b21514",
+      "entry-diff-2.log": "af9a9e657a17192be2d610b03956ed49892e2e847b22e7cbd40e7c57cbd0060c",
+      "entry-check.log": "a7cb1b179e8788cab0aab28172d9dd6bfc83be41c8d80666192e6d5297058bf7",
+      "integrate-full.log": "0e31ef7700f14224d7745cafb3baba12925543f2c9cf86cca02eb92f39bbafa4",
+      "rt-gate.log": "090fdaeb4ee316d7ebf815fd0a2fe36e44ed81e5749637eb5362d33c3273518c",
+      "entry-rt-gate.log": "c39c37be26d3ef11054625173cbc50ca464272874ba17e18992800bea729a016",
+      "rt-final/build.json": "da3908e6b28a2b3497b9a1e9e836cd01e5da5bd01bde103f59eced50ea1f78e1",
+      "entry-tree/build/test/xlir_public_runtime_batch.results.json": "71c80bee71b70cb0230724013e5a9062c1e77bc57fcf88607b3ab239e33cabd1",
+      "static-final.log": "9bde4dd7a7ef9d3b5d28e27a5a253caee725476b355c1b390e9b68342f54159b",
+      "guard-final.log": "a1cbe7a9e4581e28eff64deb595fe09d80d686af11e20441b85c13df060dff23"
+    }
+  }
+}
