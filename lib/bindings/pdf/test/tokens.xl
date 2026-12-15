@@ -1,0 +1,51 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-tokens.pdf"
+    auto writer = pdf.create(path)
+    auto content = writer.createPage()
+    content.writeText("% comment\r\n<< /A#20B [12 -0.5 true (x\\)\\n(y)) <00 fF> (\\000A)] >>\n")
+    content.write(b"(\xff) Tj\nq\nQ\n")
+    content.close()
+    writer.close()
+
+    auto reader = pdf.open(path)
+    auto page = reader.page(0)
+    if page == null then throw RuntimeError "Missing token fixture" end
+    auto stream = page.openPageStream(0)
+    bool small = false
+    try
+        stream.nextToken(2)
+    catch ValueError error
+        small = true
+    end
+    assert small and (stream.nextToken(3) ?? b"") == b"<<"
+    assert (stream.nextToken() ?? b"") == b"/A B"
+    assert (stream.nextToken() ?? b"") == b"["
+    assert (stream.nextToken() ?? b"") == b"12"
+    assert (stream.nextToken() ?? b"") == b"-0.5"
+    assert (stream.nextToken() ?? b"") == b"true"
+    auto retained = stream.nextToken()
+    assert (stream.nextToken() ?? b"") == b"<00fF"
+    assert (stream.nextToken() ?? b"") == b"<0041"
+    assert (stream.nextToken() ?? b"") == b"]"
+    assert (stream.nextToken(3) ?? b"") == b">>"
+    assert (stream.nextToken() ?? b"") == b"(\xff"
+    assert (stream.nextToken() ?? b"") == b"Tj"
+    assert stream.read(2) == b"q\n"
+    assert (stream.nextToken() ?? b"") == b"Q"
+    assert stream.nextToken() == null and stream.nextToken() == null
+    stream.close()
+    auto limited = page.openPageStream(0)
+    assert (limited.nextToken(3) ?? b"") == b"<<"
+    assert limited.nextToken(3) == null
+    reader.close()
+    bool closed = false
+    try
+        limited.nextToken()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed and (retained ?? b"") == b"(x)\n(y)"
+    println("PDF stream tokens ok")
+end

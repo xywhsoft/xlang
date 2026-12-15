@@ -4,6 +4,10 @@ end
 
 extern "pdfioArrayCreate" @header("pdf_bridge.h") @no_raise func _newArray(_NativePdfFile file) as _NativePdfArray?
 extern "pdfioDictCreate" @header("pdf_bridge.h") @no_raise func _newDictionary(_NativePdfFile file) as _NativePdfDict?
+extern "pdfioArrayCopy" @header("pdf_bridge.h") @no_raise func _copyArray(_NativePdfFile file, _NativePdfArray items) as _NativePdfArray?
+extern "pdfioDictCopy" @header("pdf_bridge.h") @no_raise func _copyDictionary(_NativePdfFile file, _NativePdfDict dictionary) as _NativePdfDict?
+extern "pdfioObjCopy" @header("pdf_bridge.h") @no_raise func _copyObject(_NativePdfFile file, _NativePdfObject object) as _NativePdfObject?
+extern "pdfioPageCopy" @header("pdf_bridge.h") @no_raise func _copyPage(_NativePdfFile file, _NativePdfObject page) as bool
 extern "pdfioFileCreateObj" @header("pdf_bridge.h") @no_raise func _newDictObject(_NativePdfFile file, _NativePdfDict dictionary) as _NativePdfObject?
 extern "pdfioFileCreateArrayObj" @header("pdf_bridge.h") @no_raise func _newArrayObject(_NativePdfFile file, _NativePdfArray items) as _NativePdfObject?
 extern "pdfioFileCreateNameObj" @header("pdf_bridge.h") @no_raise func _newNameObject(_NativePdfFile file, string value) as _NativePdfObject?

@@ -1,0 +1,32 @@
+import pdf
+
+func appendPages(pdf.Document output, string path)
+    auto input = pdf.open(path)
+    for index in range(input.pageCount())
+        auto page = input.page(index)
+        if page == null then throw RuntimeError "Missing source page" end
+        output.copyPage(page)
+    end
+    input.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "merged.pdf"
+    auto first = pdf.create(path + ".first.pdf")
+    first.addTextPage("Part one", 420, 595)
+    first.close()
+    auto second = pdf.create(path + ".second.pdf")
+    second.addTextPage("Part two", 595, 842)
+    second.close()
+
+    auto output = pdf.create(path, "Two parts")
+    appendPages(output, path + ".first.pdf")
+    appendPages(output, path + ".second.pdf")
+    output.close()
+
+    auto merged = pdf.open(path)
+    assert merged.pageCount() == 2
+    assert merged.pageExtent(0) == 420 and merged.pageExtent(1) == 595
+    merged.close()
+    println("PDF page merge example ok")
+end

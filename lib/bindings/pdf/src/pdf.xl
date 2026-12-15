@@ -20,6 +20,7 @@ export class Document
     private bool opened = false
     private bool writing
     private bool writeFailed = false
+    private int keyVisits = 0
 
     create(string path, bool write=false, string title="", PasswordProvider? passwordProvider=null)
         if path == "" then throw ValueError "PDF path is empty" end
@@ -63,8 +64,25 @@ export class Document
     func _writeHandle() as _NativePdfFile
         auto file = self._graphHandle()
         if not self.writing then throw RuntimeError "PDF document is read-only" end
+        if self.keyVisits != 0 then throw RuntimeError "Cannot modify a PDF during dictionary iteration" end
         self._checkWriteResult()
         return file
+    end
+
+    func _visitKeys(_NativePdfDict dictionary, _NativeKeyVisitor visitor)
+        self._graphHandle()
+        // PDFio holds a pointer into the dictionary's pair array across calls.
+        self.keyVisits += 1
+        try
+            _iterateKeys(dictionary, visitor)
+        finally
+            self.keyVisits -= 1
+        end
+    end
+
+    func _checkReadStream()
+        self._readGraphHandle()
+        if self.keyVisits != 0 then throw RuntimeError "Cannot open a PDF stream during dictionary iteration" end
     end
 
     func _checkWriteResult()
@@ -134,6 +152,7 @@ export class Document
 
     func close()
         if not self.opened then return end
+        if self.keyVisits != 0 then throw RuntimeError "Cannot close a PDF during dictionary iteration" end
         if not self.finalize() then throw RuntimeError "Unable to finalize PDF" end
     end
 
@@ -289,6 +308,48 @@ export class Document
         auto result = Dictionary._borrow(self, _newDictionary(self._writeHandle()))
         if result == null then throw RuntimeError "Unable to create PDF dictionary" end
         return result
+    end
+
+    // PDFio may already have written dependencies and cached object numbers on failure.
+    func copyArray(PdfArray source) as PdfArray
+        auto file = self._writeHandle()
+        auto result = PdfArray._borrow(self, _copyArray(file, source._copySource(self)))
+        if result == null then
+            self._failWrite()
+            throw RuntimeError "Unable to copy PDF array"
+        end
+        return result
+    end
+
+    func copyDictionary(Dictionary source) as Dictionary
+        auto file = self._writeHandle()
+        auto result = Dictionary._borrow(self, _copyDictionary(file, source._copySource(self)))
+        if result == null then
+            self._failWrite()
+            throw RuntimeError "Unable to copy PDF dictionary"
+        end
+        return result
+    end
+
+    func copyObject(PdfObject source) as PdfObject
+        auto file = self._writeHandle()
+        // pdfioObjCopy has already finalized the returned object.
+        auto result = PdfObject._borrow(self, _copyObject(file, source._copySource()))
+        if result == null then
+            self._failWrite()
+            throw RuntimeError "Unable to copy PDF object"
+        end
+        return result
+    end
+
+    func copyPage(PdfObject source)
+        auto file = self._writeHandle()
+        auto page = source._copySource()
+        if (_objectType(page) ?? "") != "Page" then throw ValueError "Expected a PDF page object" end
+        if not _copyPage(file, page) then
+            self._failWrite()
+            throw RuntimeError "Unable to copy PDF page"
+        end
     end
 
     private func trackObject(_NativePdfObject? handle) as PdfObject

@@ -20,12 +20,26 @@ a missing value from an explicit PDF null. Binary values and text returned to
 xlang own their storage. Objects, dictionaries and arrays borrow native state
 from their document and reject operations after its explicit close.
 
+`Dictionary.iterateKeys(visitor)` calls the visitor synchronously with the
+dictionary and an owned key string. Return `true` to continue or `false` to
+stop. Exceptions propagate to the caller. Nested reads and key visits are
+allowed. While PDFio holds the current entry, attempts to modify the same
+document, open a stream on it or close it raise an error.
+
 `PdfObject.openStream()` opens an individual object stream, and
 `openPageStream()` selects a page content stream by index. Both accept a
 `decode` flag. `ReadStream` exposes `read()`, `peek()`, `consume()` and `close()`.
 PDFio permits one active stream per document. Close it before inspecting other
 objects in the same document. Closing the document also closes its active
 stream. Coordinate concurrent operations on a document in the caller.
+
+`ReadStream.nextToken(bufferSize = 8192)` reads the next PDFio token as
+owned bytes. It skips whitespace and comments. Literal strings retain the
+opening parenthesis and resolve escapes. Hex strings retain the opening
+angle bracket and omit whitespace. The buffer includes the terminator and
+must hold at least three bytes. PDFio uses the same false result for EOF and
+parse errors (including insufficient capacity), so both return `null`.
+The stream may have advanced after a failed token read.
 
 `examples/inspect.xl` reads a page's media box and its decoded stream.
 `test/object_graph.xl` creates a PDF with a cross-reference table and exercises
@@ -52,6 +66,30 @@ as supplied. `FILTER_FLATE` compresses and supplies `/FlateDecode` when the
 stream dictionary has no `/Filter`. `WriteStream.close()` finalizes the stream
 and `Document.close()` finalizes an active stream before writing the trailer.
 `examples/compose.xl` demonstrates page creation and indirect values.
+
+## Copying pages and values
+
+Pass a page from a reader to `writer.copyPage(page)` to append it to the
+destination page tree. PDFio resolves inherited page attributes and remaps
+indirect references. Repeating a page creates separate page entries that can
+share content and resources. See `examples/merge.xl`.
+
+`copyObject()` copies a reader's indirect object and its dependencies,
+including stream data. It returns a reference to the finalized destination
+object. Use `copyPage()` to add a page to the page tree. `copyArray()` and
+`copyDictionary()` return editable destination containers. When copying
+within a single writer, PDFio shares nested containers and indirect objects.
+Across documents the source must be a reader, and can be closed after copying.
+Close any active streams on both documents before copying. If a native copy
+fails, discard the output file. Further writes and the first `close()` report
+failure because some dependencies may already have been written.
+
+Build PDFio with the [preparation tool](../../../tools/prepare_pdfio_sdk.py).
+Its copy patch handles explicit PDF nulls and empty containers, preserves a
+non-stream dictionary's numeric `/Length`, and checks allocation failures,
+early end of input and errors while closing copied objects and streams.
+`test/copy_native.c` uses the source files produced by `test/copying.xl` to
+exercise individual allocation failures under GNU ld and sanitizers.
 
 ## Drawing and text
 

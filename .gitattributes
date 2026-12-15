@@ -17,6 +17,9 @@ tools/tcc_vfs_manifest_linux_*.txt text eol=lf
 /lib/xrt/xrt.snapshot.json text eol=lf
 /lib/xruntime/xruntime.h text eol=lf
 /lib/xruntime/xruntime.snapshot.json text eol=lf
+# SDK patches are applied to the LF files in the pinned PDFio archive.
+/lib/bindings/pdf/native/pdfio-*.patch text eol=lf
+/lib/bindings/pdf/native/pdfio_info_text.h text eol=lf
 /release/include/xrt_decl.h text eol=lf
 /release/include/xruntime_decl.h text eol=lf
 /res/tcc/win64/x86_64/include/imm.h text eol=lf

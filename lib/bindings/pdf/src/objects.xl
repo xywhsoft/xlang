@@ -78,6 +78,11 @@ export class PdfObject
         return self.checked()
     end
 
+    func _copySource() as _NativePdfObject
+        self.owner._readGraphHandle()
+        return self.handle
+    end
+
     private func writable() as _PdfPendingObject
         self.owner._writeHandle()
         auto state = self.writeState
@@ -170,7 +175,7 @@ export class PdfObject
     end
 
     func openPageStream(int index, bool decode = true) as ReadStream
-        self.owner._readGraphHandle()
+        self.owner._checkReadStream()
         auto handle = self.handle
         auto stream = _openPageStream(handle, checkedIndex(index, _pageStreamCount(handle), "page stream"), decode)
         if stream == null then throw RuntimeError "Unable to open PDF page stream" end
@@ -178,7 +183,7 @@ export class PdfObject
     end
 
     func openStream(bool decode = true) as ReadStream
-        self.owner._readGraphHandle()
+        self.owner._checkReadStream()
         auto stream = _openObjectStream(self.handle, decode)
         if stream == null then throw RuntimeError "Unable to open PDF object stream" end
         return self.owner._adoptReadStream(stream)

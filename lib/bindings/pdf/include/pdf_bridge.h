@@ -24,6 +24,7 @@ int xl_pdf_dict_rect(pdfio_dict_t *dict, const char *key, double *x1, double *y1
 int xl_pdf_permissions(pdfio_file_t *file, int *encryption);
 int xl_pdf_stream_read(pdfio_stream_t *stream, size_t wanted, void **data, size_t *length);
 int xl_pdf_stream_peek(pdfio_stream_t *stream, size_t wanted, void **data, size_t *length);
+int xl_pdf_stream_token(pdfio_stream_t *stream, size_t capacity, void **data, size_t *length);
 void xl_pdf_free_bytes(void *data);
 
 const char *xl_pdf_intern(pdfio_file_t *file, const char *value);

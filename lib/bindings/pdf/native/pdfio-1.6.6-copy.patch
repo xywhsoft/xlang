@@ -1,0 +1,81 @@
+--- a/pdfio-array.c
++++ b/pdfio-array.c
+@@ -277 +277 @@
+-  if ((na->values = (_pdfio_value_t *)malloc(a->num_values * sizeof(_pdfio_value_t))) == NULL)
++  if (a->num_values && (na->values = (_pdfio_value_t *)malloc(a->num_values * sizeof(_pdfio_value_t))) == NULL)
+--- a/pdfio-dict.c
++++ b/pdfio-dict.c
+@@ -92 +92 @@
+-  if ((ndict->pairs = (_pdfio_pair_t *)malloc(dict->num_pairs * sizeof(_pdfio_pair_t))) == NULL)
++  if (dict->num_pairs && (ndict->pairs = (_pdfio_pair_t *)malloc(dict->num_pairs * sizeof(_pdfio_pair_t))) == NULL)
+@@ -141 +141,4 @@
+-      return (NULL);			// Let pdfioFileClose do the cleanup...
++    {
++      _pdfioValueDelete(&v);
++      return (NULL);
++    }
+@@ -990,4 +993,6 @@
+-  pdfioArrayAppendNumber(temp.value.array, value->x1);
+-  pdfioArrayAppendNumber(temp.value.array, value->y1);
+-  pdfioArrayAppendNumber(temp.value.array, value->x2);
+-  pdfioArrayAppendNumber(temp.value.array, value->y2);
++  if (!temp.value.array ||
++      !pdfioArrayAppendNumber(temp.value.array, value->x1) ||
++      !pdfioArrayAppendNumber(temp.value.array, value->y1) ||
++      !pdfioArrayAppendNumber(temp.value.array, value->x2) ||
++      !pdfioArrayAppendNumber(temp.value.array, value->y2))
++    return (false);
+--- a/pdfio-value.c
++++ b/pdfio-value.c
+@@ -94,0 +95 @@
++    case PDFIO_VALTYPE_NULL :
+--- a/pdfio-object.c
++++ b/pdfio-object.c
+@@ -101 +101 @@
+-  if (dstobj->value.type == PDFIO_VALTYPE_DICT)
++  if (srcobj->stream_offset && dstobj->value.type == PDFIO_VALTYPE_DICT)
+@@ -138,4 +138,5 @@
+-    pdfioStreamClose(srcst);
+-    pdfioStreamClose(dstst);
+-
+-    if (bytes < 0)
++    // An early EOF also gives a zero byte count. Always close both streams.
++    bool complete = bytes == 0 && srcst->remaining == 0;
++    bool read_closed = pdfioStreamClose(srcst);
++    bool write_closed = pdfioStreamClose(dstst);
++    if (!complete || !read_closed || !write_closed)
+@@ -144,4 +145,2 @@
+-  else
+-  {
+-    pdfioObjClose(dstobj);
+-  }
++  else if (!pdfioObjClose(dstobj))
++    return (NULL);
+--- a/pdfio-page.c
++++ b/pdfio-page.c
+@@ -105,4 +105,8 @@
+-        if (_pdfioValueCopy(pdf, &dstvalue, srcpage->pdf, &srcpair->value))
+-	  _pdfioDictSetValue(dstdict, pdfioStringCreate(pdf, srcpair->key), &dstvalue);
+-	else
+-	  return (false);
++        const char *key = pdfioStringCreate(pdf, srcpair->key);
++        if (!key || !_pdfioValueCopy(pdf, &dstvalue, srcpage->pdf, &srcpair->value))
++          return (false);
++        if (!_pdfioDictSetValue(dstdict, key, &dstvalue))
++        {
++          _pdfioValueDelete(&dstvalue);
++          return (false);
++        }
+@@ -115,7 +119,5 @@
+-  if (!_pdfioDictGetValue(dstdict, "MediaBox"))
+-    pdfioDictSetRect(dstdict, "MediaBox", &srcpage->pdf->media_box);
+-
+-  pdfioDictSetObj(dstdict, "Parent", pdf->pages_obj);
+-
+-  if (!_pdfioDictGetValue(dstdict, "Type"))
+-    pdfioDictSetName(dstdict, "Type", "Page");
++  if ((!_pdfioDictGetValue(dstdict, "MediaBox") &&
++       !pdfioDictSetRect(dstdict, "MediaBox", &srcpage->pdf->media_box)) ||
++      !pdfioDictSetObj(dstdict, "Parent", pdf->pages_obj) ||
++      (!_pdfioDictGetValue(dstdict, "Type") && !pdfioDictSetName(dstdict, "Type", "Page")))
++    return (false);

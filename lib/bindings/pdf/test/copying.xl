@@ -1,0 +1,225 @@
+import pdf
+
+// Inherited page attributes, a shared stream with indirect length, and a cycle.
+func writeFixture(string path, int declaredLength)
+    array<string> objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [5 10 305 410] /Rotate 90 /Resources << /Font << /F1 8 0 R >> >> >>",
+        "<< /Type /Page /Parent 2 0 R /Contents [4 0 R 9 0 R] /Record 6 0 R /Explicit null >>",
+        "<< /Length 5 0 R >>\nstream\nq\nendstream",
+        string(declaredLength),
+        "<< /Length 42 /Other 7 0 R /Payload 4 0 R /Data [null 4 0 R <00ff> << /Key (text) >>] >>",
+        "<< /Back 6 0 R /Nil null /Blob <abcd> >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        "<< /Length 2 >>\nstream\nQ\nendstream"
+    ]
+    string content = "%PDF-1.7\n"
+    string xref = "xref\n0 " + string(objects.length + 1) + "\n0000000000 65535 f \n"
+    for index in range(objects.length)
+        string offset = string(string.byteLen(content))
+        while string.byteLen(offset) < 10
+            offset = "0" + offset
+        end
+        xref += offset + " 00000 n \n"
+        content += string(index + 1) + " 0 obj\n" + objects[index] + "\nendobj\n"
+    end
+    string start = string(string.byteLen(content))
+    content += xref + "trailer\n<< /Size 10 /Root 1 0 R >>\nstartxref\n" + start + "\n%%EOF\n"
+    assert file.writeText(path, content)
+end
+
+func dictionaryOf(pdf.PdfObject object) as pdf.Dictionary
+    auto value = object.dictionary()
+    if value == null then throw RuntimeError "Expected dictionary" end
+    return value
+end
+
+func reference(pdf.Dictionary data, string key) as pdf.PdfObject
+    auto value = data.objectValue(key)
+    if value == null then throw RuntimeError "Missing reference " + key end
+    return value
+end
+
+func pageAt(pdf.Document input, int index) as pdf.PdfObject
+    auto page = input.page(index)
+    if page == null then throw RuntimeError "Missing page" end
+    return page
+end
+
+func copyFixture(string path)
+    writeFixture(path + ".source.pdf", 2)
+    auto input = pdf.open(path + ".source.pdf")
+    auto target = pdf.create(path, "Copies")
+    auto page = pageAt(input, 0)
+    auto record = reference(dictionaryOf(page), "Record")
+    auto data = dictionaryOf(record)
+    auto items = data.arrayValue("Data")
+    if items == null then throw RuntimeError "Missing data" end
+
+    bool readOnly = false
+    bool wrongType = false
+    bool busy = false
+    try
+        input.copyArray(items)
+    catch RuntimeError error
+        readOnly = true
+    end
+    try
+        target.copyPage(record)
+    catch ValueError error
+        wrongType = true
+    end
+    auto stream = page.openPageStream(0)
+    try
+        target.copyDictionary(data)
+    catch RuntimeError error
+        busy = true
+    end
+    assert readOnly and wrongType and busy and stream.read(2) == b"q\n"
+    stream.close()
+
+    auto copied = target.copyObject(record)
+    assert target.copyObject(record).number() == copied.number()
+    auto payload = target.copyObject(reference(data, "Payload"))
+    auto values = target.copyArray(items)
+    auto independent = target.copyDictionary(data)
+    target.copyPage(page)
+    target.copyPage(page)
+    input.close()
+    bool stale = false
+    try
+        target.copyPage(page)
+    catch RuntimeError error
+        stale = true
+    end
+    assert stale and target.pageCount() == 2
+    assert reference(independent, "Payload").number() == payload.number()
+    assert values.typeAt(0) == pdf.VALUE_NULL and (values.binary(2) ?? b"") == b"\0\xff"
+    values.appendNumber(88)
+    independent.setText("Label", "detached")
+    independent.setArray("Updated", values)
+    independent.setObject("Original", copied)
+    auto clone = target.copyDictionary(independent)
+    auto list = target.copyArray(values)
+    list.remove(0)
+    clone.setArray("List", list)
+    assert independent.typeAt("List") == pdf.VALUE_NONE and values.size() == 5
+    auto output = target.createPage(clone)
+    bool outputBusy = false
+    try
+        target.copyArray(values)
+    catch RuntimeError error
+        outputBusy = true
+    end
+    assert outputBusy
+    output.writeText("q Q\n")
+    output.close()
+    target.close()
+    bool expired = false
+    try
+        copied.number()
+    catch RuntimeError error
+        expired = true
+    end
+    assert expired
+end
+
+func verifyFixture(string path)
+    auto reader = pdf.open(path)
+    assert reader.pageCount() == 3 and reader.pageExtent(0) == 300 and reader.pageExtent(1, true) == 400
+    auto first = pageAt(reader, 0)
+    auto a = dictionaryOf(first)
+    auto b = dictionaryOf(pageAt(reader, 1))
+    auto extra = dictionaryOf(pageAt(reader, 2))
+    assert a.typeAt("Explicit") == pdf.VALUE_NULL and (a.number("Rotate") ?? 0.0) == 90
+    assert a.dictionary("Resources") != null and a.typeAt("Kids") == pdf.VALUE_NONE
+    auto original = reference(a, "Record")
+    assert original.number() == reference(b, "Record").number()
+    assert original.number() == reference(extra, "Original").number()
+    auto data = dictionaryOf(original)
+    assert (data.number("Length") ?? 0.0) == 42 and data.typeAt("Label") == pdf.VALUE_NONE
+    auto other = dictionaryOf(reference(data, "Other"))
+    assert reference(other, "Back").number() == original.number()
+    assert other.typeAt("Nil") == pdf.VALUE_NULL and (other.binary("Blob") ?? b"") == b"\xab\xcd"
+    assert (extra.text("Label") ?? "") == "detached"
+    auto list = extra.arrayValue("List")
+    auto updated = extra.arrayValue("Updated")
+    if list == null or updated == null then throw RuntimeError "Missing copied containers" end
+    assert list.size() == 4 and updated.size() == 5 and updated.typeAt(0) == pdf.VALUE_NULL
+    assert (list.number(3) ?? 0.0) == 88 and (list.binary(1) ?? b"") == b"\0\xff"
+    auto nested = list.dictionary(2)
+    if nested == null then throw RuntimeError "Missing nested dictionary" end
+    assert (nested.text("Key") ?? "") == "text"
+    auto shared = list.objectValue(0)
+    if shared == null then throw RuntimeError "Missing shared payload" end
+    assert shared.number() == reference(data, "Payload").number() and shared.streamLength() == c_size(2)
+    assert first.streamCount() == 2
+    auto start = first.openPageStream(0)
+    assert start.read(10) == b"q\n"
+    start.close()
+    auto finish = first.openPageStream(1)
+    assert finish.read(10) == b"Q\n"
+    finish.close()
+    reader.close()
+end
+
+func checkEncrypted(string path)
+    auto writer = pdf.create(path + ".aes.pdf")
+    assert writer.setPermissions(pdf.PERMISSION_ALL, pdf.ENCRYPTION_AES_128, "owner", "reader")
+    writer.addTextPage("Copied encrypted input", 312, 428)
+    writer.close()
+    auto source = pdf.openWithPassword(path + ".aes.pdf", "reader")
+    auto target = pdf.create(path + ".rc4.pdf")
+    assert target.setPermissions(pdf.PERMISSION_ALL, pdf.ENCRYPTION_RC4_128, "owner2", "reader2")
+    target.copyPage(pageAt(source, 0))
+    source.close()
+    target.close()
+
+    auto reopened = pdf.openWithPassword(path + ".rc4.pdf", "reader2")
+    assert reopened.pageExtent(0) == 312
+    auto stream = pageAt(reopened, 0).openPageStream(0)
+    bool found = false
+    auto token = stream.nextToken()
+    while token != null
+        if (token ?? b"") == b"(Copied encrypted input" then found = true end
+        token = stream.nextToken()
+    end
+    assert found
+    reopened.close()
+end
+
+func checkFailure(string path)
+    writeFixture(path + ".broken.pdf", 100000)
+    auto input = pdf.open(path + ".broken.pdf")
+    auto target = pdf.create(path + ".failed.pdf")
+    bool failed = false
+    bool refused = false
+    bool badClose = false
+    try
+        target.copyPage(pageAt(input, 0))
+    catch RuntimeError error
+        failed = true
+    end
+    try
+        target.addTextPage("cannot continue")
+    catch RuntimeError error
+        refused = true
+    end
+    try
+        target.close()
+    catch RuntimeError error
+        badClose = true
+    end
+    assert failed and refused and badClose
+    target.close()
+    input.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-copy-test.pdf"
+    copyFixture(path)
+    verifyFixture(path)
+    checkEncrypted(path)
+    checkFailure(path)
+    println("PDF cross-document copies ok")
+end

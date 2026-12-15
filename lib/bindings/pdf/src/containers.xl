@@ -6,6 +6,19 @@ extern "pdfio_dict_t*" class _NativePdfDict @header("pdf_bridge.h") @lifetime("c
     native point handle
 end
 
+extern "pdfio_dict_t*" class _VisitedPdfDict @header("pdf_bridge.h") @lifetime("callback")
+    native point handle
+end
+
+extern "const char*" class _VisitedPdfKey @header("pdf_bridge.h") @lifetime("callback")
+    native point handle
+    extern "xrtStrDup" @owned func copy() as string
+end
+
+export typedef KeyVisitor = func(Dictionary, string) as bool
+typedef _NativeKeyVisitor = func(_VisitedPdfDict, _VisitedPdfKey) as bool
+extern "pdfioDictIterateKeys" @header("pdf_bridge.h") @no_raise @c_sync_callback(1,-1,0,"last","pdf_bridge.h") func _iterateKeys(_NativePdfDict dictionary, _NativeKeyVisitor visitor)
+
 export const c_int VALUE_NONE = 0
 export const c_int VALUE_ARRAY = 1
 export const c_int VALUE_BINARY = 2
@@ -81,6 +94,11 @@ export class PdfArray
     func _linked(Document document) as _NativePdfArray
         if self.owner != document then throw ValueError "PDF array belongs to another document" end
         return self.checked()
+    end
+
+    func _copySource(Document destination) as _NativePdfArray
+        if self.owner != destination then self.owner._readGraphHandle() end
+        return self.handle
     end
 
     func size() as int
@@ -231,6 +249,11 @@ export class Dictionary
         return self.checked()
     end
 
+    func _copySource(Document destination) as _NativePdfDict
+        if self.owner != destination then self.owner._readGraphHandle() end
+        return self.handle
+    end
+
     func _linkedToStream(Document document, _PdfStreamLease lease) as _NativePdfDict
         if self.owner != document then throw ValueError "PDF dictionary belongs to another document" end
         self.owner._checkStream(lease)
@@ -261,6 +284,13 @@ export class Dictionary
     func keyAt(int index) as string?
         auto handle = self.checked()
         return _dictKey(handle, checkedIndex(index, _dictSize(handle), "dictionary"))
+    end
+
+    func iterateKeys(KeyVisitor visitor)
+        _NativeKeyVisitor callback = func(_VisitedPdfDict dictionary, _VisitedPdfKey key) as bool
+            return visitor(self, key.copy())
+        end
+        self.owner._visitKeys(self.handle, callback)
     end
 
     func rectangle(string key) as Rectangle?

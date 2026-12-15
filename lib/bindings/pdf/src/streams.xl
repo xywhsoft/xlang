@@ -6,6 +6,7 @@ extern "pdfioStreamClose" @header("pdf_bridge.h") @no_raise func _streamClose(_N
 extern "pdfioStreamConsume" @header("pdf_bridge.h") @no_raise func _streamConsume(_NativePdfStream stream, c_size count) as bool
 extern "xl_pdf_stream_read" @header("pdf_bridge.h") @no_raise @c_outputs(-1,2,3) func _readStreamBytes(_NativePdfStream stream, c_size count) as (c_int,point,c_size)
 extern "xl_pdf_stream_peek" @header("pdf_bridge.h") @no_raise @c_outputs(-1,2,3) func _peekStreamBytes(_NativePdfStream stream, c_size count) as (c_int,point,c_size)
+extern "xl_pdf_stream_token" @header("pdf_bridge.h") @no_raise @c_outputs(-1,2,3) func _streamToken(_NativePdfStream stream, c_size capacity) as (c_int,point,c_size)
 extern "xl_pdf_free_bytes" @header("pdf_bridge.h") @no_raise func _freePdfBytes(point bytes)
 
 func _streamBytes(c_int ok, point data, c_size length) as cbytes
@@ -72,5 +73,13 @@ export class ReadStream
 
     func consume(int count) as bool
         return _streamConsume(self.checked(), _streamCount(count))
+    end
+
+    func nextToken(int bufferSize = 8192) as cbytes?
+        if bufferSize < 3 then throw ValueError "PDF token buffer requires at least three bytes" end
+        auto status, data, length = _streamToken(self.checked(), c_size(bufferSize))
+        if status < 0 then throw RuntimeError "Unable to allocate PDF token buffer" end
+        if status == 0 then return null end
+        return cbytes.take(data, int(length), _freePdfBytes)
     end
 end

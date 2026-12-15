@@ -245,4 +245,21 @@ XL_EXPORT int xl_pdf_stream_peek(pdfio_stream_t *stream, size_t wanted, void **d
     return stream_bytes(stream, wanted, data, length, pdfioStreamPeek);
 }
 
+XL_EXPORT int xl_pdf_stream_token(pdfio_stream_t *stream, size_t capacity, void **data, size_t *length)
+{
+    *data = NULL;
+    *length = 0;
+    /* PDFio writes both bytes of << and >> before the string terminator. */
+    if (capacity < 3 || capacity > SIZE_MAX / 2) return -1;
+    char *buffer = malloc(capacity);
+    if (!buffer) return -1;
+    if (!pdfioStreamGetToken(stream, buffer, capacity)) {
+        free(buffer);
+        return 0;
+    }
+    *data = buffer;
+    *length = strlen(buffer);
+    return 1;
+}
+
 XL_EXPORT void xl_pdf_free_bytes(void *data) { free(data); }

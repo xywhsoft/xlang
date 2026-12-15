@@ -34,11 +34,15 @@ int main(void)
     void *data = &sentinel;
     size_t size = 99;
     fail_allocation = true;
+    assert(xl_pdf_stream_token(NULL, 8, &data, &size) == -1 && !data && !size);
     assert(!stream_bytes(NULL, 8, &data, &size, fixture_reader));
     assert(!data && !size && !read_calls);
     assert(stream_bytes(NULL, 0, &data, &size, fixture_reader));
     assert(!data && !size && !read_calls);
     fail_allocation = false;
+    assert(xl_pdf_stream_token(NULL, 2, &data, &size) == -1 && !data && !size);
+    assert(xl_pdf_stream_token(NULL, SIZE_MAX, &data, &size) == -1 && !data && !size);
+    assert(xl_pdf_stream_token(NULL, 3, &data, &size) == 0 && !data && !size);
     assert(!stream_bytes(NULL, SIZE_MAX, &data, &size, fixture_reader));
     assert(!data && !size && !read_calls);
 

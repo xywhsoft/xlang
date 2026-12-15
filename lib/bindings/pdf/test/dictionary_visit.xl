@@ -1,0 +1,90 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-dictionary-visit.pdf"
+    auto document = pdf.create(path)
+    auto data = document.createDictionary()
+    int count = 0
+    data.iterateKeys(func(pdf.Dictionary item, string key) as bool
+        count += 1
+        return true
+    end)
+    assert count == 0
+    data.setNumber("Second", 2)
+    data.setNumber("First", 1)
+    string first = ""
+    data.iterateKeys(func(pdf.Dictionary item, string key) as bool
+        assert item == data
+        first = key
+        count += 1
+        return false
+    end)
+    assert count == 1 and first == (data.keyAt(0) ?? "")
+
+    bool closeRejected = false
+    bool changeRejected = false
+    bool propagated = false
+    try
+        data.iterateKeys(func(pdf.Dictionary item, string key) as bool
+            try
+                document.close()
+            catch RuntimeError error
+                closeRejected = true
+            end
+            try
+                item.clear(key)
+            catch RuntimeError error
+                changeRejected = true
+            end
+            throw ValueError "Stop visiting PDF keys"
+        end)
+    catch ValueError error
+        propagated = true
+    end
+    assert propagated and changeRejected and closeRejected and data.size() == 2
+    data.setNumber("Third", 3)
+    auto page = document.createDictionary()
+    page.setDictionary("Fields", data)
+    auto content = document.createPage(page)
+    content.writeText("q Q\n")
+    document.close()
+    assert first == "First"
+
+    auto reader = pdf.open(path)
+    auto source = reader.page(0)
+    if source == null then throw RuntimeError "Missing test page" end
+    auto properties = source.dictionary()
+    if properties == null then throw RuntimeError "Missing test page properties" end
+    auto fields = properties.dictionary("Fields")
+    if fields == null then throw RuntimeError "Missing fields" end
+    int nested = 0
+    float total = 0
+    bool blocked = false
+    fields.iterateKeys(func(pdf.Dictionary item, string key) as bool
+        try
+            source.openPageStream(0)
+        catch RuntimeError error
+            blocked = true
+        end
+        total += item.number(key) ?? 0.0
+        item.iterateKeys(func(pdf.Dictionary inner, string name) as bool
+            if key == name then nested += 1 end
+            return true
+        end)
+        return true
+    end)
+    assert blocked and nested == 3 and total == 6
+    auto stream = source.openPageStream(0)
+    assert stream.read(4) == b"q Q\n"
+    reader.close()
+    bool stale = false
+    try
+        fields.iterateKeys(func(pdf.Dictionary item, string key) as bool
+            return true
+        end)
+    catch RuntimeError error
+        stale = true
+    end
+    assert stale
+    println("PDF dictionary iteration ok")
+end

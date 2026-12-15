@@ -12,7 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE_SHA256 = 'c721924fb506705235ffea2d1b34fdec8108188caa480f1904a8ef5921bbf5d5'
 NATIVE = ROOT / 'lib/bindings/pdf/native'
-PATCHES = ('pdfio-1.6.6-metadata.patch', 'pdfio-1.6.6-info-text.patch')
+PATCHES = ('pdfio-1.6.6-metadata.patch', 'pdfio-1.6.6-info-text.patch', 'pdfio-1.6.6-copy.patch')
 
 
 def main():

@@ -168,6 +168,13 @@ def main():
                  'test/document_options.xl': 'PDF metadata, passwords and permissions ok'}
     if args.name == 'pdf' and 'test/metadata_text.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/metadata_text.xl': 'PDF metadata text encodings ok'}
+    if args.name == 'pdf' and 'test/copying.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/merge.xl': 'PDF page merge example ok',
+                 'test/copying.xl': 'PDF cross-document copies ok'}
+    if args.name == 'pdf' and 'test/tokens.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'test/tokens.xl': 'PDF stream tokens ok'}
+    if args.name == 'pdf' and 'test/dictionary_visit.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'test/dictionary_visit.xl': 'PDF dictionary iteration ok'}
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -446,6 +453,8 @@ def main():
     if 'test/metadata_text.xl' in cases:
         pdf_text_generator = package / 'test/metadata_text_fixtures.py'
         test_fixtures.append(pdf_text_generator)
+    if args.name == 'pdf' and 'test/copying.xl' in cases:
+        test_fixtures.append(package / 'test/copy_native.c')
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in
