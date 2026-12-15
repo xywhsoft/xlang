@@ -1,0 +1,66 @@
+import "xtp" as t
+
+func main(...) as int
+    auto c = t.Codec.configInit()
+    t.Header h
+    h.Type = t.XTP_NOTIFY
+    h.CommandKind = t.XTP_COMMAND_NAME
+    array<bytes> keys = [b"z", b"aa"]
+    array<bytes> values = [b"\x00ab", b""]
+    auto status, needed = t.Codec.encodeSizeTable(c, h, b"post", b"hi", keys, values, -1)
+    assert status == t.XTP_OK and needed == 58
+    auto out = Buffer(int(needed))
+    assert out.resize(int(needed))
+    auto result, n = t.Codec.encodeTable(out, c, h, b"post", b"hi", keys, values, -1)
+    assert result == t.XTP_OK and n == needed
+    auto data = out.toBytes()
+    auto decoded, f = t.Codec.decode(c, out)
+    assert decoded == t.XTP_OK and f.Packet.Type == t.XTP_NOTIFY and f.Packet.MessageID == 0
+    assert f.Packet.CommandKind == t.XTP_COMMAND_NAME and f.ParamKind == t.XTP_PARAMS_TABLE
+    assert f.ParamCount == 2 and t.Codec.slice(data, f.CommandName) == b"post"
+    assert t.Codec.slice(data, f.Body) == b"hi"
+    auto s1, first, one = t.Codec.paramAt(c, data, c_size(0))
+    assert s1 == t.XTP_OK and first == t.XTP_PARAM_FOUND and t.Codec.slice(data, one) == b"\x00ab"
+    auto s2, empty, two = t.Codec.paramFind(c, data, b"aa")
+    assert s2 == t.XTP_OK and empty == t.XTP_PARAM_FOUND and two.Size == 0
+    auto s3, absent, three = t.Codec.paramFind(c, out, b"lost")
+    assert s3 == t.XTP_OK and absent == t.XTP_PARAM_MISSING and three.Size == 0
+    array<bytes> single = [b"short"]
+    bool mismatch = false
+    try
+        auto wrongCount, wrongSize = t.Codec.encodeTable(out, c, h, b"post", b"", keys, single)
+    catch Error
+        mismatch = true
+    end
+    assert mismatch and out.toBytes() == data
+    auto prefix, prefixSize = t.Codec.encodeSizeTable(c, h, b"post", b"", keys, single, 2)
+    assert prefix == t.XTP_OK and prefixSize == 50
+    keys[1] = b"z"
+    auto duplicate, ignored = t.Codec.encodeTable(out, c, h, b"post", b"", keys, values, -1)
+    assert duplicate == t.XTP_E_VALUE and out.toBytes() == data
+    keys[1] = b"UPPER"
+    auto bad, unused = t.Codec.encodeSizeTable(c, h, b"post", b"", keys, values, -1)
+    assert bad == t.XTP_E_VALUE
+    c.MaxParams = 1
+    auto limited, skipped = t.Codec.encodeArray(out, c, h, b"post", b"hi", values, -1)
+    assert limited == t.XTP_E_LIMIT and out.toBytes() == data
+    c.MaxParams = 2
+    auto sizeCode, bytesNeeded = t.Codec.encodeSizeArray(c, h, b"post", b"hi", values, -1)
+    assert sizeCode == t.XTP_OK and bytesNeeded == 51
+    assert out.resize(51)
+    auto written, size = t.Codec.encodeArray(out, c, h, b"post", b"hi", values, -1)
+    assert written == t.XTP_OK and size == 51
+    auto s4, wrong, none = t.Codec.paramFind(c, out, b"z")
+    assert s4 == t.XTP_OK and wrong == t.XTP_PARAM_WRONG_MODE and none.Size == 0
+    auto s5, present, part = t.Codec.paramAt(c, out, c_size(0))
+    assert s5 == t.XTP_OK and present == t.XTP_PARAM_FOUND
+    assert t.Codec.slice(out.toBytes(), part) == b"\x00ab"
+    auto s6, missing, last = t.Codec.paramAt(c, out, c_size(2))
+    assert s6 == t.XTP_OK and missing == t.XTP_PARAM_MISSING and last.Size == 0
+    assert out.resize(50)
+    auto failed, ignoredStatus, ignoredSpan = t.Codec.paramAt(c, out, c_size(0))
+    assert failed == t.XTP_E_TRUNCATED
+    assert t.Codec.slice(data, one) == b"\x00ab"
+    println("xtp table and array passed")
+    return 0
+end

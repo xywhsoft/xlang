@@ -1,0 +1,9 @@
+import "xtp" as t
+
+// 先检查可选投递配置，再观察接收方暂时繁忙时的决定。这里没有启动会话。
+func main(...) as int
+    auto config = t.Delivery.configInit()
+    auto decision = t.Delivery.busy()
+    println(config.MaxReplayMessages, config.MaxAttempts, decision.Status)
+    return 0
+end

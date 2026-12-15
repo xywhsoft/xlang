@@ -1,0 +1,9 @@
+import "xtp" as t
+
+extern "xl6XtpCodecProbe" @no_raise func probe() as c_int
+
+func main(...) as int
+    assert t.Codec.configInit().MaxBatch == 64
+    println(probe())
+    return 0
+end

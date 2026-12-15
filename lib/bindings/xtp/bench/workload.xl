@@ -1,0 +1,69 @@
+import "xtp" as p
+
+extern "XtpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xtpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xtpReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto c = p.Codec.configInit()
+    p.Header h
+    h.Type = p.XTP_NOTIFY
+    h.CommandKind = p.XTP_COMMAND_NAME
+    bytes name = b"post"
+    bytes body = b"hi"
+    array<bytes> keys = [b"z", b"aa"]
+    array<bytes> values = [b"\x00ab", b""]
+    bytes input = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
+    bytes query = b"z"
+    auto out = Buffer(58)
+    assert out.resize(58)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto result, size = p.Codec.encodeTable(out, c, h, name, body, keys, values, -1)
+            assert result == p.XTP_OK and size == 58
+        elseif scenario == 1 then
+            auto status, frame = p.Codec.decode(c, input)
+            assert status == p.XTP_OK and frame.Body.Size == 2 and frame.ParamCount == 2
+        elseif scenario == 2 then
+            auto code, kind, part = p.Codec.paramFind(c, input, query)
+            assert code == p.XTP_OK and kind == p.XTP_PARAM_FOUND and part.Size == 3
+        elseif scenario == 3 then
+            auto plain, required = p.Codec.encodeSize(c, h, name, body)
+            assert plain == p.XTP_OK and required == 38
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if scenario == 0 then assert out.toBytes() == input end
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    c_int mode = -1
+    if name == "table" then mode = 0 end
+    if name == "decode" then mode = 1 end
+    if name == "find" then mode = 2 end
+    if name == "size" then mode = 3 end
+    assert mode >= 0
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

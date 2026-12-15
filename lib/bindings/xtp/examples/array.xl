@@ -1,0 +1,22 @@
+import "xtp" as t
+
+// 数组参数按发送顺序从零开始计数。值可以包含零字节。
+func main(...) as int
+    auto config = t.Codec.configInit()
+    t.Header packet
+    packet.MessageID = uint64(12)
+    packet.Type = t.XTP_PUSH
+    packet.CommandKind = t.XTP_COMMAND_ID
+    packet.CommandID = 5
+    array<bytes> values = [b"item", b"A\x00B"]
+    auto status, needed = t.Codec.encodeSizeArray(config, packet, b"", b"", values)
+    if status != t.XTP_OK then throw RuntimeError "参数不合法" end
+    auto output = Buffer(int(needed))
+    if not output.resize(int(needed)) then throw RuntimeError "无法准备输出空间" end
+    auto result, written = t.Codec.encodeArray(output, config, packet, b"", b"", values)
+    if result != t.XTP_OK or written != needed then throw RuntimeError "写入失败" end
+    auto code, found, part = t.Codec.paramAt(config, output, c_size(1))
+    if code != t.XTP_OK then throw RuntimeError "报文格式有误" end
+    println(found == t.XTP_PARAM_FOUND, part.Size)
+    return 0
+end

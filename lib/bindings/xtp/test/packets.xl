@@ -1,0 +1,80 @@
+import "xtp" as t
+
+func main(...) as int
+    auto c = t.Codec.configInit()
+    assert c.MaxFrameBytes == 1048576 and c.MaxMetadataBytes == 16384
+    assert c.MaxCommandBytes == 256 and c.MaxParams == 64 and c.MaxKeyBytes == 64 and c.MaxBatch == 64
+    auto options = t.Delivery.configInit()
+    assert options.Enabled and not options.AllowRequests and options.MaxReplayMessages == 256
+    assert options.MaxAttempts == 5 and options.MaxLifetimeUs == 60000000
+    assert options.RetryMinUs == 100000 and options.RetryMaxUs == 2000000
+    assert t.Delivery.accept().Action == t.XTP_ACTION_ACCEPT
+    assert t.Delivery.busy().Status == t.XTP_STATUS_BUSY
+    assert t.Delivery.reject(t.XTP_STATUS_NOT_FOUND).Status == t.XTP_STATUS_NOT_FOUND
+    assert t.Delivery.pause().Action == t.XTP_ACTION_PAUSE
+
+    t.Header h
+    h.Type = t.XTP_REQUEST
+    h.MessageID = uint64(7)
+    h.CommandKind = t.XTP_COMMAND_ID
+    h.CommandID = 42
+    h.Replayable = true
+    auto status, needed = t.Codec.encodeSize(c, h, b"", b"a\x00b")
+    assert status == t.XTP_OK and needed == 35
+    auto out = Buffer(36)
+    assert out.append(b"untouched")
+    auto shortCode, unused = t.Codec.encode(out, c, h, b"", b"a\x00b")
+    assert shortCode == t.XTP_E_CAPACITY and out.toBytes() == b"untouched"
+    assert out.resize(35)
+    auto result, size = t.Codec.encode(out, c, h, b"", b"a\x00b")
+    assert result == t.XTP_OK and size == needed
+    auto data = out.toBytes()
+    assert data == b"xtp\x03\x23\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x01\x09\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x2a\x00\x00\x00a\x00b"
+    auto code, frame = t.Codec.decode(c, data)
+    assert code == t.XTP_OK and frame.Packet.MessageID == 7 and frame.Packet.Type == t.XTP_REQUEST
+    assert frame.Packet.CommandID == 42 and frame.Packet.Replayable and not frame.Packet.ResultAck
+    assert frame.CommandName.Size == 0 and frame.Body.Offset == 32 and frame.Body.Size == 3
+    assert t.Codec.slice(data, frame.Body) == b"a\x00b"
+    assert out.resize(36)
+    auto extra, tooLong = t.Codec.decode(c, out)
+    assert extra == t.XTP_E_LENGTH
+    assert out.resize(34)
+    auto incomplete, tooShort = t.Codec.decode(c, out)
+    assert incomplete == t.XTP_E_TRUNCATED
+    auto invalid, ignored = t.Codec.decode(c, b"")
+    assert invalid == t.XTP_E_TRUNCATED
+    c.MaxFrameBytes = 34
+    auto limited, over = t.Codec.decode(c, data)
+    assert limited == t.XTP_E_LIMIT
+    c.MaxFrameBytes = 31
+    auto bad, skipped = t.Codec.encodeSize(c, h, b"", b"")
+    assert bad == t.XTP_E_ARGUMENT
+    c = t.Codec.configInit()
+    h.Type = t.XTP_RESPONSE
+    h.CommandKind = t.XTP_COMMAND_NONE
+    h.Replayable = false
+    h.Status = t.XTP_STATUS_NOT_FOUND
+    assert out.resize(32)
+    auto response, n = t.Codec.encode(out, c, h, b"", b"")
+    assert response == t.XTP_OK and n == 32
+    auto check, reply = t.Codec.decode(c, out)
+    assert check == t.XTP_OK and reply.Packet.Status == t.XTP_STATUS_NOT_FOUND
+    assert reply.Packet.CommandKind == t.XTP_COMMAND_NONE and reply.Packet.CommandID == 0
+    assert reply.Body.Size == 0 and t.Codec.slice(out.toBytes(), reply.Body) == b""
+    h.Type = t.XTP_ACK
+    h.ResultAck = true
+    h.Status = t.XTP_STATUS_OK
+    auto ack, ackSize = t.Codec.encode(out, c, h, b"", b"")
+    assert ack == t.XTP_OK and ackSize == 32
+    auto checked, receipt = t.Codec.decode(c, out)
+    assert checked == t.XTP_OK and receipt.Packet.ResultAck
+    bool rejected = false
+    try
+        auto wrong = t.Codec.slice(out.toBytes(), frame.Body)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    println("xtp packet boundaries passed")
+    return 0
+end

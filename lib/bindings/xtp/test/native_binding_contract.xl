@@ -1,0 +1,11 @@
+import "xtp" as t
+
+extern "xtpRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert t.Codec.configInit().MaxParams == 64
+    assert rejectBadHost()
+    assert t.Delivery.configInit().Enabled
+    println("xtp provider rejected ABI and symbol mismatches")
+    return 0
+end

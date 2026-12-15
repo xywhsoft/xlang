@@ -1,0 +1,49 @@
+{
+  "format": "xlang-package-1",
+  "name": "xtp",
+  "version": "3.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": [
+      "native/xtp.c",
+      "native/codec.c"
+    ],
+    "xlSources": [
+      "src/codec.xl"
+    ],
+    "includeDirs": [
+      "include"
+    ],
+    "xrtModules": [
+      "XRT_MODULE_NET_TCP_RETIRE",
+      "XRT_MODULE_TLS_STREAM_RETIRE",
+      "XRT_MODULE_THREAD",
+      "XRT_MODULE_TLS_STREAM",
+      "XRT_MODULE_TLS_CLIENT_VERIFY",
+      "XRT_MODULE_TLS_IDENTITY_ED25519",
+      "XRT_MODULE_TLS_IDENTITY_P256",
+      "XRT_MODULE_TLS_RECORD_CHACHA",
+      "XRT_MODULE_TLS_RECORD_AES",
+      "XRT_MODULE_TLS_SCHEDULE_SHA256",
+      "XRT_MODULE_TLS_KEY_EXCHANGE_X25519",
+      "XRT_MODULE_NET_TCP",
+      "XRT_MODULE_RANDOM_SECURE"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {
+      "name": "xws",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    },
+    {
+      "name": "xrudp",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    }
+  ]
+}

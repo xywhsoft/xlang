@@ -1,0 +1,162 @@
+import xws
+import xrudp
+
+export const c_uint XTP_HEADER_SIZE = 32
+export const c_uint XTP_WIRE_VERSION = 3
+export const c_uint XTP_PARAMS_MAX = 256
+export const c_uint XTP_BATCH_MAX = 64
+export const c_uint XTP_FLAG_ROUTE_ID = 1
+export const c_uint XTP_FLAG_PARAM_ARRAY = 2
+export const c_uint XTP_FLAG_RESULT_ACK = 4
+export const c_uint XTP_FLAG_REPLAYABLE = 8
+
+export const c_uint XTP_COMMAND_NONE = 0
+export const c_uint XTP_COMMAND_ID = 1
+export const c_uint XTP_COMMAND_NAME = 2
+
+export const c_uint XTP_PARAMS_TABLE = 0
+export const c_uint XTP_PARAMS_ARRAY = 1
+
+export const c_uint XTP_REQUEST = 1
+export const c_uint XTP_RESPONSE = 2
+export const c_uint XTP_PUSH = 3
+export const c_uint XTP_ACK = 4
+export const c_uint XTP_NOTIFY = 5
+
+export const c_int XTP_STATUS_OK = 0
+export const c_int XTP_STATUS_BUSY = -1
+export const c_int XTP_STATUS_REJECTED = -2
+export const c_int XTP_STATUS_UNSUPPORTED = -3
+export const c_int XTP_STATUS_BAD_ARGUMENT = -4
+export const c_int XTP_STATUS_RESULT_TOO_LARGE = -5
+export const c_int XTP_STATUS_INTERNAL = -6
+export const c_int XTP_STATUS_NOT_FOUND = -7
+export const c_int XTP_STATUS_STATE_LOST = -8
+export const c_int XTP_STATUS_DEADLINE_EXCEEDED = -9
+
+export const c_int XTP_OK = 0
+export const c_int XTP_AGAIN = 1
+export const c_int XTP_CLOSED = 2
+export const c_int XTP_MORE = 3
+export const c_int XTP_MESSAGE = 4
+export const c_int XTP_DROPPED = 5
+export const c_int XTP_PAUSED = 6
+export const c_int XTP_END = 7
+export const c_int XTP_E_ARGUMENT = -1
+export const c_int XTP_E_LIMIT = -2
+export const c_int XTP_E_MEMORY = -3
+export const c_int XTP_E_STATE = -4
+export const c_int XTP_E_MAGIC = -5
+export const c_int XTP_E_VERSION = -6
+export const c_int XTP_E_TYPE = -7
+export const c_int XTP_E_LENGTH = -8
+export const c_int XTP_E_VALUE = -9
+export const c_int XTP_E_TRUNCATED = -10
+export const c_int XTP_E_CAPACITY = -11
+export const c_int XTP_E_DEADLINE = -12
+
+export const c_int XTP_PARAM_FOUND = 1
+export const c_int XTP_PARAM_MISSING = 0
+export const c_int XTP_PARAM_WRONG_MODE = -1
+export const c_int XTP_PARAM_ARGUMENT = -2
+
+export const c_uint XTP_INPUT_STREAM = 0
+export const c_uint XTP_INPUT_RECORD = 1
+
+export const c_uint XTP_FLOW_ACCEPT = 1
+export const c_uint XTP_FLOW_PAUSE = 2
+export const c_uint XTP_FLOW_STOP = 3
+
+export const c_uint XTP_ACTION_ACCEPT = 1
+export const c_uint XTP_ACTION_BUSY = 2
+export const c_uint XTP_ACTION_REJECT = 3
+export const c_uint XTP_ACTION_PAUSE = 4
+
+export const c_uint XTP_FINISH_RESPONSE = 1
+export const c_uint XTP_FINISH_ACK = 2
+export const c_uint XTP_FINISH_SENT = 3
+export const c_uint XTP_FINISH_TIMEOUT = 4
+export const c_uint XTP_FINISH_CLOSED = 5
+export const c_uint XTP_FINISH_LOCAL_ERROR = 6
+
+export const c_uint XTP_KNOW_NOT_SENT = 1
+export const c_uint XTP_KNOW_UNKNOWN = 2
+export const c_uint XTP_KNOW_ACCEPTED = 3
+export const c_uint XTP_KNOW_REPLIED = 4
+export const c_uint XTP_KNOW_REJECTED = 5
+
+export extern "xtpcodecconfig" struct CodecConfig @header("xlang_xtp_codec.h")
+    c_size MaxFrameBytes
+    c_size MaxMetadataBytes
+    c_size MaxCommandBytes
+    c_size MaxParams
+    c_size MaxKeyBytes
+    c_size MaxBatch
+end
+
+export extern "xtpdeliveryconfig" struct DeliveryConfig @header("xlang_xtp_codec.h")
+    bool Enabled
+    bool AllowRequests
+    c_size MaxReplayMessages
+    c_size MaxAttempts
+    uint64 MaxLifetimeUs
+    uint64 RetryMinUs
+    uint64 RetryMaxUs
+end
+
+export extern "xtpdecision" struct Decision @header("xlang_xtp_codec.h")
+    c_uint Action
+    c_int Status
+end
+
+export extern "XL6XtpHeader" struct Header @header("xlang_xtp_codec.h")
+    uint64 MessageID
+    c_uint Type
+    c_uint CommandKind
+    c_uint CommandID
+    c_int Status
+    bool Replayable
+    bool ResultAck
+end
+
+export extern "XL6XtpSpan" struct Span @header("xlang_xtp_codec.h")
+    c_size Offset
+    c_size Size
+end
+
+export extern "XL6XtpFrame" struct Frame @header("xlang_xtp_codec.h")
+    Header Packet
+    Span CommandName
+    Span Body
+    c_uint ParamKind
+    c_size ParamCount
+end
+
+export class Delivery
+    static extern "xtpDeliveryConfigInit" @header("xlang_xtp_codec.h") @no_raise @c_output(0) func configInit() as DeliveryConfig
+    static extern "xtpAccept" @header("xlang_xtp_codec.h") @no_raise func accept() as Decision
+    static extern "xtpBusy" @header("xlang_xtp_codec.h") @no_raise func busy() as Decision
+    static extern "xtpReject" @header("xlang_xtp_codec.h") @no_raise func reject(c_int status) as Decision
+    static extern "xtpPause" @header("xlang_xtp_codec.h") @no_raise func pause() as Decision
+end
+
+export class Codec
+    static extern "xtpCodecConfigInit" @header("xlang_xtp_codec.h") @no_raise @c_output(0) func configInit() as CodecConfig
+
+    static extern "xl6XtpEncodeSize" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_outputs(-1,4) func encodeSize(CodecConfig config, Header packet, bytes command, bytes body) as (c_int, c_size)
+    static extern "xl6XtpEncode" @header("xlang_xtp_codec.h") @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_outputs(-1,6) func encode(Buffer output, CodecConfig config, Header packet, bytes command, bytes body) as (c_int, c_size)
+
+    static extern "xl6XtpEncodeSizeArray" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_array_group(4,4,1,"size_t",5) @c_array_record(4,"xbytesview") @c_array_span_field(4,"Data","Size",0,"const uint8_t*","size_t") @c_outputs(-1,6) func encodeSizeArray(CodecConfig config, Header packet, bytes command, bytes body, array<bytes> values, int limit=-1) as (c_int, c_size)
+    static extern "xl6XtpEncodeArray" @header("xlang_xtp_codec.h") @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_array_group(6,5,1,"size_t",6) @c_array_record(6,"xbytesview") @c_array_span_field(6,"Data","Size",0,"const uint8_t*","size_t") @c_outputs(-1,8) func encodeArray(Buffer output, CodecConfig config, Header packet, bytes command, bytes body, array<bytes> values, int limit=-1) as (c_int, c_size)
+
+    static extern "xl6XtpEncodeSizeTable" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_array_group(4,4,2,"size_t",6) @c_array_record(4,"xtpfield") @c_array_span_field(4,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(4,"Value.Data","Value.Size",1,"const uint8_t*","size_t") @c_outputs(-1,6) func encodeSizeTable(CodecConfig config, Header packet, bytes command, bytes body, array<bytes> keys, array<bytes> values, int limit=-1) as (c_int, c_size)
+    static extern "xl6XtpEncodeTable" @header("xlang_xtp_codec.h") @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_array_group(6,5,2,"size_t",7) @c_array_record(6,"xtpfield") @c_array_span_field(6,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(6,"Value.Data","Value.Size",1,"const uint8_t*","size_t") @c_outputs(-1,8) func encodeTable(Buffer output, CodecConfig config, Header packet, bytes command, bytes body, array<bytes> keys, array<bytes> values, int limit=-1) as (c_int, c_size)
+
+    static extern "xl6XtpDecode" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_outputs(-1,3) func decode(CodecConfig config, bytes input) as (c_int, Frame)
+    static extern "xl6XtpParamAt" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_outputs(-1,4,5) func paramAt(CodecConfig config, bytes input, c_size index) as (c_int, c_int, Span)
+    static extern "xl6XtpParamFind" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_bytes_view(2) @c_outputs(-1,4,5) func paramFind(CodecConfig config, bytes input, bytes key) as (c_int, c_int, Span)
+    static extern "xl6XtpDecode" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_outputs(-1,3) func decode(CodecConfig config, Buffer input) as (c_int, Frame)
+    static extern "xl6XtpParamAt" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_outputs(-1,4,5) func paramAt(CodecConfig config, Buffer input, c_size index) as (c_int, c_int, Span)
+    static extern "xl6XtpParamFind" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_bytes_view(2) @c_outputs(-1,4,5) func paramFind(CodecConfig config, Buffer input, bytes key) as (c_int, c_int, Span)
+    static extern "xl6XtpSlice" @header("xlang_xtp_codec.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_output(2,1) @c_output_view(2,"bytes") func slice(bytes input, Span part) as bytes
+end

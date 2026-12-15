@@ -1,0 +1,85 @@
+"""Check codec mappings independently of the provider build."""
+
+import re
+import unittest
+
+from check_xtp import INLINE, MAPPING, PACKAGE, language_mapping, probe
+from inventory_xrt_extlibs import inventory
+
+
+class CodecMapping(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = (PACKAGE / "src/codec.xl").read_text(encoding="utf8")
+        header = (PACKAGE / "vendor/xtp.h").read_text(encoding="utf8")
+        cls.table = inventory(header[header.index("#ifndef XTP_TYPES_H"):
+                                     header.index("#ifndef XTP_H\n")])
+
+    def test_baseline(self):
+        mapping, constants = language_mapping(self.table, self.source)
+        self.assertEqual(mapping.keys(), MAPPING.keys() | INLINE.keys())
+        self.assertEqual((len(self.table["functions"]), len(self.table["inline"])), (42, 10))
+        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (6, 5, 72))
+        self.assertEqual(constants["XTP_E_LIMIT"], -2)
+        self.assertEqual(constants["XTP_WIRE_VERSION"], 3)
+
+    def test_missing_or_duplicate_members(self):
+        for row in self.source.splitlines():
+            if row.strip().startswith(("export const ", "static extern ")):
+                for modified in ("", row + "\n" + row):
+                    with self.subTest(row=row, duplicate=bool(modified)), self.assertRaises(ValueError):
+                        language_mapping(self.table, self.source.replace(row, modified, 1))
+
+    def test_unexpected_types_and_owners(self):
+        for original, replacement in [("c_int XTP_OK", "c_uint XTP_OK"),
+                                      ("c_uint XTP_REQUEST", "c_int XTP_REQUEST"),
+                                      ("export class Delivery", "export class Codec"),
+                                      ('extern "xl6XtpDecode"', 'extern "xtpDecode"'),
+                                      ('extern "xtpReject"', 'extern "xtpBusy"'),
+                                      ("import xws", "import xtp")]:
+            with self.subTest(original=original), self.assertRaises(ValueError):
+                language_mapping(self.table, self.source.replace(original, replacement))
+
+    def test_array_layout_and_output_slots(self):
+        mapping, _ = language_mapping(self.table, self.source)
+        for write in (False, True):
+            name = "xtpEncode" if write else "xtpEncodeSize"
+            native, logical = (6, 5) if write else (4, 4)
+            for count, line in enumerate(mapping[name]["language"]):
+                with self.subTest(line=line):
+                    self.assertIn(f"@c_outputs(-1,{native + (2 if count else 0)})", line)
+                    self.assertEqual(line.count("@c_array_span_field("), count)
+                    self.assertEqual(line.count("@c_bytes_view("), 2)
+                    if not count:
+                        continue
+                    self.assertIn(f'@c_array_group({native},{logical},{count},"size_t",{logical + count})', line)
+                    self.assertIn("int limit=-1", line)
+                    if count == 1:
+                        self.assertIn(f'@c_array_record({native},"xbytesview")', line)
+                        self.assertIn('"Data","Size",0,"const uint8_t*","size_t"', line)
+                    else:
+                        self.assertIn(f'@c_array_record({native},"xtpfield")', line)
+                        self.assertIn('"Key.Data","Key.Size",0,"const char*","size_t"', line)
+                        self.assertIn('"Value.Data","Value.Size",1,"const uint8_t*","size_t"', line)
+
+    def test_record_members(self):
+        types = {"size_t": "c_size", "uint64_t": "uint64", "bool": "bool", "int32_t": "c_int", "xtpaction": "c_uint"}
+        for name in ("xtpcodecconfig", "xtpdecision", "xtpdeliveryconfig"):
+            members = []
+            for field in self.table["records"][name][0]["fieldDeclarations"]:
+                kind, names = field.split(maxsplit=1)
+                members.extend(types[kind] + " " + key.strip() for key in names.split(","))
+            body = re.search(r'export extern "' + name + r'" struct [^\n]+\n(.+?)\nend', self.source, re.S)
+            self.assertEqual([line.strip() for line in body[1].splitlines()], members)
+
+    def test_probe(self):
+        _, constants = language_mapping(self.table, self.source)
+        source = probe(self.table, constants)
+        for fn in self.table["functions"].keys() | self.table["inline"].keys():
+            self.assertIn(f"TYPE(__typeof__(&{fn}), __typeof__(&expected_{fn}));", source)
+        for key, value in constants.items():
+            self.assertIn(f"SAME((long long){key}, {value});", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

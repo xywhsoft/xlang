@@ -1,0 +1,23 @@
+import "xtp" as t
+
+// 以数字命令发送请求。先量出所需字节，避免发送缓冲区的空余部分。
+func main(...) as int
+    auto config = t.Codec.configInit()
+    t.Header packet
+    packet.MessageID = uint64(7)
+    packet.Type = t.XTP_REQUEST
+    packet.CommandKind = t.XTP_COMMAND_ID
+    packet.CommandID = 42
+    auto status, needed = t.Codec.encodeSize(config, packet, b"", b"abc")
+    if status != t.XTP_OK then throw RuntimeError "无法测量报文" end
+    auto wire = Buffer(int(needed))
+    if not wire.resize(int(needed)) then throw RuntimeError "无法准备输出空间" end
+    auto result, written = t.Codec.encode(wire, config, packet, b"", b"abc")
+    if result != t.XTP_OK or written != needed then throw RuntimeError "无法编码" end
+
+    auto input = wire.toBytes()
+    auto code, frame = t.Codec.decode(config, input)
+    if code != t.XTP_OK then throw RuntimeError "报文格式有误" end
+    println(written, frame.Packet.CommandID, t.Codec.slice(input, frame.Body) == b"abc")
+    return 0
+end

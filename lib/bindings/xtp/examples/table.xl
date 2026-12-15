@@ -1,0 +1,25 @@
+import "xtp" as t
+
+// 参数顺序和发送时一致。空值与缺失键有不同的返回码。
+func main(...) as int
+    auto config = t.Codec.configInit()
+    t.Header packet
+    packet.Type = t.XTP_NOTIFY
+    packet.CommandKind = t.XTP_COMMAND_NAME
+    array<bytes> keys = [b"topic", b"note"]
+    array<bytes> values = [b"news", b""]
+    auto status, needed = t.Codec.encodeSizeTable(config, packet, b"post", b"", keys, values)
+    if status != t.XTP_OK then throw RuntimeError "参数不合法" end
+    auto output = Buffer(int(needed))
+    if not output.resize(int(needed)) then throw RuntimeError "无法准备输出空间" end
+    auto result, written = t.Codec.encodeTable(output, config, packet, b"post", b"", keys, values)
+    if result != t.XTP_OK or written != needed then throw RuntimeError "写入失败" end
+
+    auto code, found, part = t.Codec.paramFind(config, output, b"note")
+    if code != t.XTP_OK then throw RuntimeError "报文格式有误" end
+    println(found == t.XTP_PARAM_FOUND, part.Size)
+    auto other, missing, unused = t.Codec.paramFind(config, output, b"author")
+    if other != t.XTP_OK then throw RuntimeError "报文格式有误" end
+    println(missing == t.XTP_PARAM_MISSING)
+    return 0
+end

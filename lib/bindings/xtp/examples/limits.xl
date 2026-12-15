@@ -1,0 +1,8 @@
+import "xtp" as t
+
+// 一个帧最多容纳多少个参数，取决于配置上限。
+func main(...) as int
+    auto config = t.Codec.configInit()
+    println(config.MaxFrameBytes, config.MaxParams, t.XTP_PARAMS_MAX)
+    return 0
+end

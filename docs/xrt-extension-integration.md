@@ -114,7 +114,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
-| 4 | `xtp` | `xws`, `xrudp` | 按传输模块验证，覆盖 TCP、TLS、WS 和 XRUDP |
+| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 6/42，另有 5 个直接映射的内联函数。单帧编解码可用。[候选回执](../dev/release-materials/provenance/xrt-xtp-codec-candidate-20261216.json) |
 | 5 | `xllm` | | 离线候选，已映射 5/71，完成独立原生对照和请求序列化检查 |
 | 5 | `xllm-session` | `xllm` | 离线候选，已映射 3/97，两项同名估算只计入 xllm |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 六包已在两端隔离联验，原生 198 个函数，语言层 2/198，先从错误名与运行配置开始。[联验回执](../dev/release-materials/provenance/xrt-xwork-stack-candidate-20261216.json) |
@@ -1536,6 +1536,38 @@ Windows 首轮还出现两项独立失败，原始结果与复跑分开保存在
 
 ```powershell
 python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-exit"
+```
+
+## xtp 单帧编解码
+
+[双平台回执](../dev/release-materials/provenance/xrt-xtp-codec-candidate-20261216.json)记录 XRT `56bbc31e` 中仍在开发的 XTP 3.0。包版本 3.0.0 和包 ABI 1 由 xlang 指定。线上协议版本来自 `XTP_WIRE_VERSION`。Windows 和 Linux x64 各用原版 Core 和 xlang SDK 核对 42 个函数、10 个内联函数、47 个结构或枚举、2 个前置声明、2 个回调类型、5 个回调字段、64 个枚举值和 8 个宏。另用六处故意改坏的声明验证检查器能发现不同的 ABI。
+
+| 编译范围 | 公开函数 | 隐藏的内部函数 | 依赖 |
+| --- | ---: | ---: | --- |
+| 编解码 | 8 | 2 | 只需 C 运行库 |
+| 核心模块 | 34 | 12 | 3 个宿主符号 |
+| 全部模块 | 42 | 12 | 11 个宿主符号、2 个 xws 函数、3 个 xrudp 函数 |
+
+[五个独立示例](../lib/bindings/xtp/README.md)从默认限制开始，逐步读写普通帧、数组和键值表，最后观察投递配置与接收决定。语言层已接入 6 个公开函数，其中 `xtpEncodeSize` 与 `xtpEncode` 限单帧。另外直接映射 5 个内联函数和全部 72 个常量。输入帧中的借用地址只在本次调用中有效，解码返回相对原始输入的范围。独立查询会重新解码，尤其要注意逐项访问的累计开销。取出独立字节串时会检查范围并复制。批量编码与迭代器只在原生对照中测过。增量读取、会话和四种传输仍需语言接入与验收。
+
+每端先对原版 Core 和配套 SDK 各执行上游五组离线测试。批次与投递测试也会运行部分会话用例。另在 xlang 中运行示例、三个契约和一个独立 C 对照。每端源码 JIT 与独立 AOT 共 18 次，安装版含宿主拒绝用例共 57 次，静态与动态独立程序另复跑 288 次。六个共享库组合各调用两次后确认实际卸载。每端包含 45 份编译输入记录。三个包均从隔离归档恢复，尚未正式发布。
+
+[基准](../lib/bindings/xtp/bench/workload.xl)与[手写 C](../lib/bindings/xtp/bench/reference.c)在同一独立程序内调用同版实现。四项负载分别测量单帧长度、表编码、解码及解码后查找。每项、每种链接方式交替运行 11 对进程，每个进程测首次和 1,000 次热调用。首调不含加载、宿主绑定与准备输入。编码两项键值表时，手写 C 已准备好描述符，xlang 会固定两列输入，逐项读取并组装临时描述符，额外分配并释放一次。其他三项的 XRT 堆分配计数均为零。外部错误检查、结构转换和缓冲区访问仍有成本。
+
+在全新的隔离安装目录运行以下检查。`$root` 指向其中的 `extlibs`，`$sdk` 为配套头文件目录，`$sourceXl` 指向未安装三个包的同版编译器。
+
+```powershell
+New-Item -ItemType Directory -Path $root -Force | Out-Null
+python -B tools/stage_xws_native.py --sdk $sdk --package-root $root --out "$out/build-xws"
+foreach ($name in "xrudp", "xtp") {
+    python -B "tools/stage_${name}_native.py" --sdk $sdk --host-include $sdk --xrt D:/GIT/xrt --package-root $root --out "$out/build-$name"
+}
+python -B tools/check_xtp.py --source --xl $sourceXl --out "$out/source-xtp"
+python -B tools/check_xtp.py --xl $xl --out "$out/installed-xtp"
+foreach ($linkage in "static", "dynamic") {
+    python -B tools/check_xtp_bench.py --xl $xl --linkage $linkage --pairs 11 --warm 1000 --out "$out/bench-xtp-$linkage"
+}
+python -B -m unittest discover -s tools -p test_check_xtp.py
 ```
 
 ## xssh 原生接口和线格式

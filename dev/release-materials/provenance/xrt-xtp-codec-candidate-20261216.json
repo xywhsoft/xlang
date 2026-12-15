@@ -1,0 +1,1938 @@
+{
+  "format": "xlang-xrt-xtp-codec-candidate-1",
+  "status": "isolated-candidate",
+  "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+  "upstreamCheck": {
+    "refs": {
+      "local": "f69f5f924d170b1506a55ba6d5e54f3e3f8948cd",
+      "locked": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "remote": "fc10b6bd621f876ea0cb97b1a2dd5c7b1786be00"
+    },
+    "upstreamSha256": "b558da179af144aae52b38ed90b6b89d8fafea982c4ec2673fe9e71a69ff886d",
+    "verified": {
+      "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa": {
+        "changes": [],
+        "files": 78,
+        "trees": 25
+      },
+      "f69f5f924d170b1506a55ba6d5e54f3e3f8948cd": {
+        "changes": [],
+        "files": 78,
+        "trees": 25
+      },
+      "fc10b6bd621f876ea0cb97b1a2dd5c7b1786be00": {
+        "changes": [],
+        "files": 78,
+        "trees": 25
+      }
+    },
+    "verifiedCheckoutAfterLf": true
+  },
+  "products": {
+    "xws": {
+      "tree": "d40867e6092ca6afe35daec9001019bad97b3baf",
+      "manifestProduct": "xws",
+      "manifest": {
+        "path": "extlibs/xws/config/modules.json",
+        "sha256": "48ec310dee31a516007bbb545da5f9f02dffe0d0a43f89a7d093f613c94c5511"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xws.h",
+        "sha256": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xws_decl.h",
+        "sha256": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xrudp": {
+      "tree": "bd3aab14b8a1e84fa6751228867c52d0e8b8213f",
+      "manifestProduct": "xrudp",
+      "manifest": {
+        "path": "extlibs/xrudp/config/modules.json",
+        "sha256": "c9ff0aec64b40c9a4ddde40e3c01094f0d918d946c17877c9df6d054a3686863"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xrudp.h",
+        "sha256": "8bcf5b3bee2ff870a407d74c8492b972a08d8e7c0f7f8ec4c33601f0f7baad40"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xrudp_decl.h",
+        "sha256": "93396224a37c0b7f39c01ca0e069f8db76c02ad75d101ee18521293c11148bb6"
+      },
+      "licenses": [
+        {
+          "path": "extlibs/xrudp/LICENSE",
+          "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+        }
+      ],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xtp": {
+      "tree": "4b6a8db776f27ee91cc01414a95047f965d1722d",
+      "manifestProduct": "xtp",
+      "manifest": {
+        "path": "extlibs/xtp/config/modules.json",
+        "sha256": "9482d68cbfea297909d9909d824861fced6dbbf4363969a0facf9f49ff29fbd0"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xtp.h",
+        "sha256": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xtp_decl.h",
+        "sha256": "3180c8bec8e23a8504a92ee5fb5d4a07ca554bf71f4e063bbf74acf40de929a9"
+      },
+      "licenses": [
+        {
+          "path": "extlibs/xtp/LICENSE",
+          "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+        }
+      ],
+      "dependencyManifests": [
+        "extlibs/xws/config/modules.json",
+        "extlibs/xrudp/config/modules.json"
+      ],
+      "optionalProductModules": [
+        "xtp_native",
+        "xtp_tcp",
+        "xtp_tls",
+        "xtp_ws",
+        "xtp_xrudp"
+      ],
+      "moduleStates": {
+        "xtp": "developing",
+        "xtp_codec": "developing",
+        "xtp_reader": "developing",
+        "xtp_session": "developing",
+        "xtp_delivery": "developing",
+        "xtp_transport": "developing",
+        "xtp_tcp": "developing",
+        "xtp_tls": "developing",
+        "xtp_ws": "developing",
+        "xtp_tests": "developing",
+        "xtp_native": "developing",
+        "xtp_xrudp": "developing",
+        "xtp_native_tests": "developing",
+        "xtp_xrudp_tests": "developing",
+        "xtp_wss_tests": "developing",
+        "xtp_delivery_native_tests": "developing"
+      }
+    }
+  },
+  "inputsSha256": {
+    "dev/extlibs/xrt-integration/declarations.json": "17db6898be077aa7a12ad91f4d4f50e7bf012a0890644c6dfb682097fe0f5d65",
+    "dev/extlibs/xrt-integration/upstream.json": "b558da179af144aae52b38ed90b6b89d8fafea982c4ec2673fe9e71a69ff886d",
+    "dev/release-materials/provenance/xrt-xllm-pair-candidate-20261216.json": "f9ffb7eac3ccf436a3929acbc89b373e87b78a89263e456cfc8aa706cf800218",
+    "lib/bindings/xmqtt/hosted/win_stack_probe.S": "23130e615000925d6ecdc705cec5f1ba1cfb85d48f072b779b44707699a76070",
+    "lib/bindings/xrudp/examples/ack_commit.xl": "a03b7bd9a05b416e3a4fca004a8d434ee9d680b2dd6d1ebaee23f5fa7194715c",
+    "lib/bindings/xrudp/examples/ack_ranges.xl": "ffd50f78e60449f2e9e6fe4dbb9feb8feaa5caaddb379b94da15232d0ec4890f",
+    "lib/bindings/xrudp/examples/batch_credit.xl": "316b4610a9d7c4d90090977b5f8d5952c3e46f1077f5841080a7b442dc626c1e",
+    "lib/bindings/xrudp/examples/candidate_turns.xl": "f82027d1b06001583179f2744cc9770c2057dc0aed51ce205a7a3fc020934c9f",
+    "lib/bindings/xrudp/examples/cookie_age.xl": "5dbaf3af49e435f1a0b08be36a5b5cd6e7bb195db9440755960b6142656cc8ed",
+    "lib/bindings/xrudp/examples/discovery_mapping.xl": "ba660ad4f135c1661b2263740484d4d80f5ab3772bed72e8ed6d85438da7d106",
+    "lib/bindings/xrudp/examples/discovery_retry.xl": "97194581b01a0c30b518bf6b6738e997c08a5fcf25e22782ec90e5902f9d546e",
+    "lib/bindings/xrudp/examples/endpoint_bind.xl": "6a68a1c62986561fa89ff2bc10b2146595d9952e70ea866850ed7476c6b9a770",
+    "lib/bindings/xrudp/examples/endpoint_byte.xl": "2f875c5267faa6401b8b32cf44c78cdcee4cc101cc7381c93fe647e0f9e8eedd",
+    "lib/bindings/xrudp/examples/endpoint_chunks.xl": "239b653343fdad30d401d890afcd0ffce2662ccc777e803cc271aee5b7bbb658",
+    "lib/bindings/xrudp/examples/endpoint_future_read.xl": "8f7708392d12843e0f57f169bdd45a00fb9d9a32ed92d2769022dfcffe3a8b26",
+    "lib/bindings/xrudp/examples/fill_gap.xl": "81d008e6de7afbcc683133eb874a9522df8301d96b5dc056503976b192910626",
+    "lib/bindings/xrudp/examples/fixtures/loopback.xl": "d4d8e806d6dcffb0e000f0dc92a116fc9c6f065d023710441db45689857dd937",
+    "lib/bindings/xrudp/examples/fixtures/session_pair.xl": "d4987d8bf405b4d0502210e2987dc8c3b76fc6ddddb46871e5d4bd84d82e7fe9",
+    "lib/bindings/xrudp/examples/frames.xl": "60667f9881b0aab257b1a83bb3ed320a3d9eae7d96c36e2aef94abf418623a2e",
+    "lib/bindings/xrudp/examples/handshake_proof.xl": "63633c93ba7b4f389b75f2f1fc20a037b26c0468b93cb79b5577ad6c249f1e1c",
+    "lib/bindings/xrudp/examples/hello_timer.xl": "4e1c46a373c4a8898862bd0c0f5accad7d6f80313068335442e9ec02f500f654",
+    "lib/bindings/xrudp/examples/latest.xl": "80e4d2f1773deaeec197ef25bef5ec4042e83aef59e287f68101b99c0463d213",
+    "lib/bindings/xrudp/examples/message_tail.xl": "215da49af81248e3b08252ca2a674509008860e8db120708b06f2a118f2d7ec5",
+    "lib/bindings/xrudp/examples/noise_first.xl": "3fb24a334cd99497ae06a8e283cd27d1804de391c0c5a2fbb3ff8f69381ea672",
+    "lib/bindings/xrudp/examples/noise_parameters.xl": "8a390e6e443d962e9bd72fb1ba9457d7b99b68fbd064a8f96a9aafd866c76700",
+    "lib/bindings/xrudp/examples/noise_policy.xl": "b4023334c3efe72c20b5bdb4dc0795cbe3a52cdb3fa8686b3a7774d2e1f00988",
+    "lib/bindings/xrudp/examples/pacing.xl": "393667b93b70cfc4741daf324d957c0e31643aaa26f8c4090dca059936194e0d",
+    "lib/bindings/xrudp/examples/packet.xl": "ea9ec7a3e318752cc7a2409804a94e67cec242a9763b0176b737ef49454cdf59",
+    "lib/bindings/xrudp/examples/packet_budget.xl": "178a4147c168a76b8278327deb0aec02b2aced74680707d129b744e89b98c28c",
+    "lib/bindings/xrudp/examples/packet_protection.xl": "ee0fae8ece1e4e49fd7637dfe85ddc1b80f02688c928ee20d727bf1768af4ee7",
+    "lib/bindings/xrudp/examples/read_retry.xl": "169d5be76778a5962be274c48c7f753ca8ddbb3c2a6488934b00f485a1e3dbd1",
+    "lib/bindings/xrudp/examples/replay.xl": "8b5172f807bea430ee23249e9b585478fa86ac0475b1aaec5f63cb1cbc8dec9f",
+    "lib/bindings/xrudp/examples/round_trip.xl": "5f6f93f4dacb5a7ace0842028f0bba068178a51e4584184714ade0a80d31d754",
+    "lib/bindings/xrudp/examples/send_credit.xl": "164103050d6a677d4d8bcabea88fce1ced3ce06d4419b38bb1638433ba0b8d21",
+    "lib/bindings/xrudp/examples/send_ticket.xl": "bd5a85c3399b5eadd8db8a9a32ca2a056c5962bf027713cc839ea898da34b123",
+    "lib/bindings/xrudp/examples/session_budget.xl": "b7af4f8a65591a37ca3bf0f3a617181c960c89f5b8375261f57c22abd0ab5d53",
+    "lib/bindings/xrudp/examples/session_message.xl": "dea3d2c12d1092b56b8b6c13de2c5000823dd1555588ce2bb2f24562cbcda8a0",
+    "lib/bindings/xrudp/examples/session_retry.xl": "325abdcfd80efd08ce15f91f5b5a7b90e96dd127d674bd72a1e2d22b1b6f6198",
+    "lib/bindings/xrudp/examples/session_transfer.xl": "6b83927ee9f02eba38bf8ddc7195df68b6979df1d32ea221d9c2f178723d72de",
+    "lib/bindings/xrudp/examples/stun_packet.xl": "0e2af6dd460a75062d963d7bca6b25cc0b984e80a9f7daea58eb1db030445ed6",
+    "lib/bindings/xrudp/examples/transport_parameters.xl": "af4856c0382d2bf8168c957f3a7c2ce2c11781c5b9d2422ad7cd4f9c5716054d",
+    "lib/bindings/xrudp/include/xlang_xrudp.h": "ea7241c68a7b38a30f9317f9b07a74874006a78e725a1cd81d8946444323dec8",
+    "lib/bindings/xrudp/include/xlang_xrudp_address.h": "2979c2e92ae634e6644f8c7ff272e5d98d1e07fd9fa892fac6a9e0aac60d3af3",
+    "lib/bindings/xrudp/include/xlang_xrudp_cipher.h": "1e6a24fd7eaaad259574f42f888b36fdea0be17ee6c64750077e59abbdd2be3e",
+    "lib/bindings/xrudp/include/xlang_xrudp_datagram.h": "d9913c3ca5a06cf308b87c894fdf400253268c5afe90109a929dddb5dcbb7ed7",
+    "lib/bindings/xrudp/include/xlang_xrudp_endpoint.h": "c61df89a3102e7968dc4db330b9d900c258f5659bc3fdbc564618ad4f4c6d8f7",
+    "lib/bindings/xrudp/include/xlang_xrudp_future.h": "834bce01d82d74d7ceb0b50e06414439e767d852ae63bcde321e6efbf43f2c09",
+    "lib/bindings/xrudp/include/xlang_xrudp_handshake.h": "c2333de6e7553139e3c40a2174c75256fa15a503a564f1e857d5d297f34c5d6a",
+    "lib/bindings/xrudp/include/xlang_xrudp_noise.h": "8f71a63b4da16934a432dc137b54334e7f5e7bdf483b74dd93cb693451076f2a",
+    "lib/bindings/xrudp/include/xlang_xrudp_recovery.h": "2ab7cbefb7aa146877da79730147c89f4edcd59d2be229f16eddee5736ca4aef",
+    "lib/bindings/xrudp/include/xlang_xrudp_session.h": "8999d7874bb82506bf4ac346995deaeb2f60e1bd93ca1769149ac365dd86adb3",
+    "lib/bindings/xrudp/include/xlang_xrudp_stream.h": "bf6a5a5db92c914917745f0bbc44d50a2c0d71ef0c16023c58ed9e01ab6578e6",
+    "lib/bindings/xrudp/include/xlang_xrudp_wire.h": "cbbfdaf6fbd3d061bbe51a5bb1ffd8e1c3909c03012ceeb688eed37562fdf0b2",
+    "lib/bindings/xrudp/native/address.c": "5dc1dc726fc5b7d90cc2ef3d72060a6822c5520a67522825402af9e97ad0e17d",
+    "lib/bindings/xrudp/native/cipher.c": "4b9e763ebf7fc1d4da0beb8aa4a802b7b603fbe913ed0ad5ed7a6d3d3d3d0433",
+    "lib/bindings/xrudp/native/datagram.c": "1e5f8bfb2ef8a11c992c13a07cec10fb4310ed0d0e6b3eef14f1d28f72a849df",
+    "lib/bindings/xrudp/native/endpoint.c": "b2130e7aaccbbf3cee9082a5d3a3ba26007875333bb78c48e44fd08e0186a311",
+    "lib/bindings/xrudp/native/future.c": "d8089319cbc9cda04d2f020a691120d22499901bc5411e90d7e9ffe16e29b7ab",
+    "lib/bindings/xrudp/native/handshake.c": "203114929f66c8a45734af2967440a52cdd339ff94a645bea5a5cbb149902fb5",
+    "lib/bindings/xrudp/native/noise.c": "6a714730e9fbda8b9ceb1279c05143fd52e8d6210fb2e380084e05d79651e89b",
+    "lib/bindings/xrudp/native/recovery.c": "63cde5c894e4d0b184c432f0df50964b169390cba302a77abaf9495a8d76e0c1",
+    "lib/bindings/xrudp/native/session.c": "7c52f7b7dd6c8a0582c04d5840775b2d55f013d246f051bce63458adff39f2d7",
+    "lib/bindings/xrudp/native/stream.c": "3600afdf84577d01dfe7d406a5e8cb47081b107abdb36644d818315d0adc9a5b",
+    "lib/bindings/xrudp/native/wire.c": "52d622bd497ac7fffa83d50412d2b8aec786ef736d01aa5ada3f2b7e72a9f79b",
+    "lib/bindings/xrudp/native/xrudp.c": "12d28b52af14be124c16d0d93e444919317f0e97736f8a5d5a77f33615823a12",
+    "lib/bindings/xrudp/README.md": "7721637019f6fd31fbcb04c87beca1b3afc997f54a42b10152554af2daff7cc7",
+    "lib/bindings/xrudp/src/address.xl": "c332d82de69a3ba736b36b680ccb3b4284e0ee1f2c31363a843066d7e1e22914",
+    "lib/bindings/xrudp/src/cipher.xl": "26462732f59b932d3ed10a9eae6a7d5584d22e5c16fcf647ed195c6659c1f261",
+    "lib/bindings/xrudp/src/datagram.xl": "f9095dbe7de09a9eeb91742dc656622a6ab877cf74eacf74ed8f5769f0f663ff",
+    "lib/bindings/xrudp/src/endpoint.xl": "f25146ee18925d31120aa28797a4f7842df5a977edfb084cb6a1ddebf2ae41a3",
+    "lib/bindings/xrudp/src/future.xl": "44443409dd0d5ee6ca2a4c24e3548e262d904cd219efbca1589eec9bf8a2366d",
+    "lib/bindings/xrudp/src/handshake.xl": "6857f58a0d08bab3666fafa3cc86e228bc9dbb4f182c80adc23cc5d30a4240cc",
+    "lib/bindings/xrudp/src/noise.xl": "4a34d9f5d196ee8b6d77f71d03f6c3c3a309aa88408eb629e31396cfa8cf989b",
+    "lib/bindings/xrudp/src/recovery.xl": "9daac120ff3f74fac76784818baf6c0e963857f7fd5bee4a7f563835d6ea067b",
+    "lib/bindings/xrudp/src/session.xl": "695fd196b34156e00a2f249ce6c8c26ce294e3e40b726294162a05c0427a18dc",
+    "lib/bindings/xrudp/src/stream.xl": "9c65749a7f5d19654a0ec2febe4e9dfaad202cd29379fed52aff5eaf952950dc",
+    "lib/bindings/xrudp/src/wire.xl": "83b53397aa5bdf60ddb9cdf230d2bfb54b98783b5b89622161f54a016d693311",
+    "lib/bindings/xrudp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xrudp/vendor/xrudp.h": "8bcf5b3bee2ff870a407d74c8492b972a08d8e7c0f7f8ec4c33601f0f7baad40",
+    "lib/bindings/xrudp/xlang.package.json": "ffd09f8128707b569abb84be6b54c619e2d46ef5d1b9d76d055bbb5479790567",
+    "lib/bindings/xtp/bench/reference.c": "3fe9d6321bf2936b92f34ce0541b58aaf4317697e1152ae087dd905f0fa4d52c",
+    "lib/bindings/xtp/bench/reference.h": "9ee0740d669028481cf6e820d6afe4a1ac137d5cdc7482649617cb4aed749eaa",
+    "lib/bindings/xtp/bench/workload.xl": "c402b422febd8ebfbf9f5bc2a5e5d3d84fb022906abd204ff5ea325978165b4a",
+    "lib/bindings/xtp/examples/array.xl": "0801c563ae7a9c2058b82ec8d2890ada6b703b6f651075e0b45c2d0faef49d82",
+    "lib/bindings/xtp/examples/delivery.xl": "6ea4d76a8437b97133fd8e888ac8499bafde110f7f5e7180e5d6b1155f4387ed",
+    "lib/bindings/xtp/examples/limits.xl": "5f8c7ecb9c82cae177062ac3d973fa0c53dfbe41d12625006625419b7138abdd",
+    "lib/bindings/xtp/examples/packet.xl": "62b06ff403ea40a6a2ab8b32c81c94939eccc58758addae7c11988a48e77d505",
+    "lib/bindings/xtp/examples/table.xl": "45d1e4850c8db314d90210b2ef739428f23e828c9365eb20703becf1fc30f771",
+    "lib/bindings/xtp/include/xlang_xtp.h": "9efd6138540d21adbdb886908a1889645d85c720befff5e285de5e1e2b8afef7",
+    "lib/bindings/xtp/include/xlang_xtp_codec.h": "9d40bb305cd6fe6b2dcc3d02c26c00c8653ae1160807f93825be7df61c17f450",
+    "lib/bindings/xtp/native/codec.c": "225e1713af06e6ce2d7e1ed546834084a6c8da8853a6a25e7ef084a32a39da5e",
+    "lib/bindings/xtp/native/xtp.c": "324b003b9f30e64a2796313e3a5e095731353f4815264e9565036b576516b04d",
+    "lib/bindings/xtp/README.md": "441dbf8c098e0975799bacf0223cc70a40d97784c7278c1aa5bc93c62271ab17",
+    "lib/bindings/xtp/src/codec.xl": "6c11eac80a38a448558127039ea3ddc531591945bb19fe6c604e55900aff5346",
+    "lib/bindings/xtp/test/allocations.xl": "b11c4162118a8f6cbb60a8420c8a465cebf7e4c3a3d0b98a801b2e90cb4d3444",
+    "lib/bindings/xtp/test/codec_control.xl": "2c858978a81e31a456b4b49ab10cbf30c7311dd853134de6964cbfd8c3da9761",
+    "lib/bindings/xtp/test/codec_peer.c": "1e2d52797e5ee753acf532036d66b6c408e51eb5a255875809a608d520fbf29e",
+    "lib/bindings/xtp/test/native_binding_contract.xl": "d0728d5b570714d833ba5fb3548a8b41f8996e45cc56c52ccdf800f7bcecfcd7",
+    "lib/bindings/xtp/test/native_peer.c": "8eedb6c9a07233a01d84cc42d5eb706f7fa669f40d7f7b1b2a425caf98ef7d23",
+    "lib/bindings/xtp/test/packets.xl": "3ff53de7b03a9ec6eb10e1df72c4993c487961a3def6aab83c60d24b32256c07",
+    "lib/bindings/xtp/test/params.xl": "1877de495fb922c3d22e5d889799021b73ad904588fb31cb2cf9a8475a19da52",
+    "lib/bindings/xtp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xtp/vendor/xtp.h": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae",
+    "lib/bindings/xtp/xlang.package.json": "4168e0fc840cfd66261c3b211747e63b040da95fd4798d7bdf10a379789a8704",
+    "lib/bindings/xws/examples/configure_compressed_connection.xl": "155f187af2f6663e61633b2480409effe8879f1db9be9cdbab24d37e2b677333",
+    "lib/bindings/xws/examples/configure_connection.xl": "54ec0d0710ab28ac7132c1e010aa1cba687617733a1cfcd6be6f3e5550d8fb30",
+    "lib/bindings/xws/hosted/bind.inc": "657e866279b6e6d0d98594cf3cf3c79eb1c0c04cebe6fb2cbb7fc7eab3c1f041",
+    "lib/bindings/xws/hosted/bootstrap.c": "a2f6481376b5118ade7abca040bbf79e0de086e09b4efda7afb72c5f7e9ce81d",
+    "lib/bindings/xws/hosted/bootstrap.xl": "0f42cd6be9822581591f5729e6ed889bf6c4b8d1de90f207ebd050f099687a1f",
+    "lib/bindings/xws/hosted/contract.h": "1905dc864bce1ca37734ba00e9a0a4d8ca490f98935b759d4e2548d464e6db5a",
+    "lib/bindings/xws/hosted/provider.c": "aeb5be95e0ba3f47d03b125b1445493a0a74f9caba96c068e18be9796ef6a769",
+    "lib/bindings/xws/hosted/static_bootstrap.c": "f55363f448569d01a913d83cfcf01948a978173ffd53f038f52b5d0cb5df3382",
+    "lib/bindings/xws/include/xlang_xws.h": "ec682e00f9c9ddd4b158906761a5659bafd313b4b07f9c1d38219d85bad4b1c5",
+    "lib/bindings/xws/include/xlang_xws_connection.h": "81c57a11fef19b2af2a8c8ea2f6f04b4e443d7d31c9b2bc9161a697edd7f15f0",
+    "lib/bindings/xws/native/connection.c": "b7b3671af275f66404c9a91c5adfefeb84c4f0276b96aa332cc4957c2242a536",
+    "lib/bindings/xws/native/xws.c": "7ee2579fe649b2430fa1772f6183531489a5b7d45780fe2dda5dee55c982cdd5",
+    "lib/bindings/xws/README.md": "206f6afcaae9a7b0af6fe84798f19405058f6429de496fb85e811ad839f62a7e",
+    "lib/bindings/xws/src/connection.xl": "8c4d443e3f3f852d72e19009abdff56198b1dc33b824cb0fc966bb675af9a0b7",
+    "lib/bindings/xws/src/connection_config.xl": "0b68c8e312399e2753cb8a874ac14ea4bc95a86782e59d6c5165d869c546a357",
+    "lib/bindings/xws/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xws/vendor/xws.h": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+    "lib/bindings/xws/vendor/xws_decl.h": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+    "lib/bindings/xws/xlang.package.json": "5fa576c63810d4d411b03cccf600ff2d60eb6fd67dea4958a11de5fb148d54b7",
+    "src/runtime/xl6_host_xrt.h": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+    "src/runtime/xl6_host_xrt_symbols.h": "9f48a4666c11d0fa0dab7a8a5f17f8aa61e86431086e3fd6add3a397c771bb12",
+    "tools/check_xhttp_client.py": "979a0c157a8fc4dcaff88c2943660e9fe63a7a582878e4366829d7abe0831ba2",
+    "tools/check_xhttp_native.py": "4cf22addb4b5bb0ce9ac11cd6d8c6130ac50c0930c99ce1e9b8c24432f88eac0",
+    "tools/check_xhttp_policy.py": "0a3487d6227afec7e5988bfec036599c4874a248d07912de24ffcfdd0c5dc205",
+    "tools/check_xhttp_server.py": "10d87fae4ac6f2eb6a5f5a4787aec92c181f24f55a3319895369fef41e0fb4e9",
+    "tools/check_xhttp_server_bench.py": "fcf85942da473d94ef37b4744c8785f8c551401769411c7b6f2dd8921f128a04",
+    "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+    "tools/check_xrt_shared_consumer.py": "41c5b0fad53cf05022dd118ab610bfcd4cd3a1f074c8ef67e53f701ceaed9e8e",
+    "tools/check_xrudp.py": "e8f7a3bc62d2ca06a0c866daf55ad6fbd4484994d769793ae3f623cd4409ecce",
+    "tools/check_xtp.py": "c738a5442090a8b140e27acb1f7411a0ab0563841a8a79c97edb5a022b02dcc5",
+    "tools/check_xtp_bench.py": "68156cd47ee20dab5aa106152dd5b655a6e8243379a827dd89d19c4c4fe50c15",
+    "tools/inventory_xrt_extlibs.py": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434",
+    "tools/snapshot_xrt_extlibs.py": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0",
+    "tools/stage_xhttp_client_native.py": "6d36dfe349de2493ff8478585a073fdbfb4af78c3b7f6c5450178e7f3318e96e",
+    "tools/stage_xhttp_native.py": "563d6dbd9a0aba90e664da044a4f04e72f945b0e9eabc75cefd8636eeb369a10",
+    "tools/stage_xjwt_dynamic.py": "992cadaea9eb35d1845dae4f4d0986cce796619ddf2e226a1adc4755a14b7e5c",
+    "tools/stage_xrt_native.py": "dd5aa943b7d54d94411e9420af98c7092fc1c1c43dd45bbb54d97b851f698985",
+    "tools/stage_xrt_source_package.py": "56d0d080d93639d8d6c8f9a5154101922a0411912c1723a88bbfa4e6f3cb5ae7",
+    "tools/stage_xrudp_native.py": "1ef63517045dd6766eec41dc098f8024dae2657d0b27a15bbcd4173f2c1bf703",
+    "tools/stage_xtp_native.py": "0833501672f7fe16f28b9da076212627533680f3436a8701779cbbfec34fd12a",
+    "tools/stage_xws_native.py": "0f4eaf79dda51f499504de05a074ab387327f4dc1bd054bea1cde2d1bed52fab",
+    "tools/test_check_xtp.py": "09ff03a2b81789ada02a5eb451239ce5fc08d99a56edffbb471410d89433e093",
+    "tools/test_xrt_declaration_probe.py": "226b810cc9332a52739db2d8141c00a8b543d238ad1d23f1cef4ebc5ff4b8e68",
+    "tools/xrt_declaration_probe.py": "53404f80ee65ed44b6d8b1cb927f45544a2e9d92f3c41e8143aabb905a187065",
+    "tools/xrt_hosted/bootstrap.c.in": "10b3c5df412f6ab388ae4d0b72e9eaf9e24de254643d0b2bb408897fd42b1dff",
+    "tools/xrt_hosted/bootstrap.xl.in": "7b26ece00a3b6f1424632a0d8161ec296b9389ac5f66a0513ce31f8c72df884d",
+    "tools/xrt_hosted/contract.h.in": "acda3d79d00b936ca22fdb937c5ee1e0361d6e6773a473652167d7a5870b678c",
+    "tools/xrt_hosted/provider.c.in": "0e3bd988d3bf2b55ddb4aac75a993b5621bf89ee6d1c1c76cf9148e9f7c786c8",
+    "tools/xrt_hosted/static_bootstrap.c.in": "3b870e433c4a0728006a8ed092af7bb862c43fd3b1eeea7322edec4c210bb108"
+  },
+  "normalizedLfSha256": {
+    "tools/stage_xhttp_native.py": "6d5944e57be191e7bc45428a0b38f6237f0054a98e6dfe5a52df4b330819aeb2"
+  },
+  "lab": "F:\\xlang-acceptance\\xtp-core-20261216",
+  "recipesSha256": {
+    "stack.py": "37c80bc8f22ab256166ebadeb81e4e6f99878fe1205ade6967e0113daa563ab1",
+    "local.py": "d085ebd2cb21de9c35eb4ff8b2929d195c74291aab685288e63bc0a213790a4a",
+    "pack.py": "f06757cd0c842db9d0cf9c09f00a46b083107b1603e1cb5b6857024081d5287e",
+    "candidate-1.zip": "decc9ca02690eb2b5dec99a6f0386fd3047ffbed7ec5ece123005ceb3a68437f",
+    "upstream_tests.py": "4f3c2ecafce724cd9b4ee757693d56fe0ee2c39fac9257e547e856ab7355e5ba",
+    "archive.py": "7e00fc5067b97045c91483a959f6c0bd93690a54b2dc9e3d07f2b6c71be6d8bc",
+    "pipeline.py": "c620defb6599618fdfc05534a16e03da9ac8d2de7fe5d28adcef4a4fc2f721d1",
+    "stages.py": "4c12b6a8599083027dbf5dbfa8e443ebb0ede2aa097290087d229507bee70eff",
+    "stress.py": "6c2a6b8b17f911353199e636bfaafa5212cce8fc5b12816e4310206affb4c892",
+    "unit.py": "7310f9aef5872748cf95efa6ce09c6d45c782b2271ad9b506e2bbce9a43c7a07",
+    "emit.py": "de61743152c64f9ba95948c7969a4e55e795f6bf28cdd179ab83da603a30aa28",
+    "bench.py": "53a756223fe218bca1bd5d06b368b1141f6045e8fa01c14aff99f526a105fc25",
+    "mirror.py": "6fcd85bec4290464f3f7f8b071c334a639e0d746726990451d59e4f2abc1520e",
+    "unpack.py": "060e929392afeeeb2698e22bf4a106962de6894bd4c0e4c7f5282eb31fc3a3b1",
+    "review-1.json": "d417e89af2d6290c4dd31f27ce2bc4e247b81afb672fdb17165cd38bd08a4d36",
+    "upstream.py": "4d32abbf94cf074deaece3a6542fb4990eabe6f54ddf8d89d5f362d8f4ac0a84",
+    "proof.py": "4c68e53ef2632683b692c8cba4c7447031b6716d0dfe312dac6c37124dfa1543",
+    "make_patch.py": "1983914b79c897d58db1743bf41987df226add954c2217e0d4f342451991fd56",
+    "transfer.py": "7d84bca46579e241d6b8fecba1e5b10705fb475c75793173b809191e26001c11",
+    "changes.json": "06d273b9708c1e6c7d40c3d4af6ac05a434f8819cbd7f3e9ae8cfab748b1f966",
+    "seed.py": "399846066a6730763d207c16b928394b6657e75989250fc2ad9e6574e850feff",
+    "seed.json": "b6d54b2a75cf8cd104c877be37d272d85a91d6805d85d46d3296f6caf0132011",
+    "evidence.json": "063e3de89d280ab7eabce4d461cf1029484be295f56f9665d80b29a67c5f6c3d"
+  },
+  "platforms": {
+    "win": {
+      "sdkSource": "D:\\GIT\\x-lang\\release\\win_x64",
+      "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+      "compiler": "xlang 0.8.0 (0x00000800)",
+      "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "toolchain": {
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+      },
+      "candidate": "F:\\xlang-acceptance\\xtp-core-20261216\\win\\xtp-stack-win-x64-3.zip",
+      "candidateSha256": "6bb06d2ae953fa934097f7e523c6a96eb7a7cbb24a52c5e0c50cf83e22a01002",
+      "packedFiles": 133,
+      "restoreManifestSha256": "98706c16f2c72e2006f6bee651d813d7826351a85a32a051e80c1fb409f754e8",
+      "originalIndexSha256": "6a9cd7ef428f616b452bda7d1b7489c6504c8a965aaa2f4cbc45ec92e49f3370",
+      "verifiedFiles": 2623,
+      "products": {
+        "xws": {
+          "version": "1.0.0",
+          "abi": "1",
+          "source": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+          "buildSha256": "a066b025cb6b8a6bf0a0f6caa78d7922821bab98b59a20eff3b9de3a37f32e74",
+          "compiler": "gcc (GCC) 16.2.0",
+          "exports": 69,
+          "manifests": [
+            "2282af12fbe9b669bb50e73273e45d36d889e152fb1ae03f5711444141a24cf2",
+            "00f44d1b9c17334ca70e26743f3cd2ffa84818acc9bb6d4db201b75ea5828966"
+          ],
+          "staticCrt": null
+        },
+        "xrudp": {
+          "version": "1.0.0",
+          "abi": "1",
+          "source": "8bcf5b3bee2ff870a407d74c8492b972a08d8e7c0f7f8ec4c33601f0f7baad40",
+          "buildSha256": "3fead369543791c78f9fbf68a3b95ef1bf9f458ddb23392e1eb4ddb181c656bb",
+          "compiler": "gcc (GCC) 16.2.0",
+          "exports": 221,
+          "manifests": [
+            "d2f00ba40f8c5fa83ebb864020f2798aab04565f2dc6540a5ef2bb1ddd9ea099",
+            "f68a2dacc054b9db1e7815bd93f504ec17515208162a90f148744f9d4219639b"
+          ],
+          "staticCrt": null
+        },
+        "xtp": {
+          "version": "3.0.0",
+          "abi": "1",
+          "source": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae",
+          "buildSha256": "ec423e63dd4ba768fb355a5354d43f7f20306f821d437915f5e6bd2e00d41bf8",
+          "compiler": "gcc (GCC) 16.2.0",
+          "exports": 43,
+          "manifests": [
+            "19a8ac23a3b2e76140c1400f1e0c3cf1e9dad1db8245c49e33fbcec934868164",
+            "f7ceb9cff1035416b74d6ced6b57e936543371fae82cf1670ad504f88f38ddab"
+          ],
+          "staticCrt": null
+        }
+      },
+      "providers": {
+        "xws": {
+          "dynamic": "926e8f440d044d32a7c2277c7384bc8bfcfcc2e586a2530c182e29070c9bfa5b",
+          "static": "5dbfa29865ca939cf514010f6cfad656aca088fee7ee72183978bdf320751360"
+        },
+        "xrudp": {
+          "dynamic": "652c32fb6fa8adf13e661c62ba78592038f5455b0ea7af1ab6827c4ee83a264a",
+          "static": "c1b5c505f50b807b2ea05870ef90678d198f1e20a512cd9556a30cfec113ddec"
+        },
+        "xtp": {
+          "dynamic": "8602329689c462f76d7952c010ef015e0edf3d3c423f873cb9f24e32a25b3489",
+          "static": "0c3a3ba3e7cbe0c78ac8ff060e6b92b3b65c1b10ea1caa1d1d563d30b2ee4ec4"
+        }
+      },
+      "checks": {
+        "source-xtp-3-1": "b8f7da8f2a2849554f3d571f2f7608099b309789bc2101c480a5aab8a4df9dfc",
+        "installed-xtp-3-1": "7eb1526ae340a6ffa13d508b9b2c3b576bd3684ba6c14fd103a3eb1d622233a3",
+        "shared-xtp-3-1/packets": "7fcc3e5061bcb43a0353f1c4958b53af50ea6f59287bc0dc2d59cf8682450e64",
+        "shared-xtp-3-1/params": "70972a26ec0173002f87cd2fc9732799559d58b251dfa4f076c44e6675910c50",
+        "shared-xtp-3-1/allocations": "53c576038944b0422dfe59230243bf55e61dd3ada12cbe6361481fb2da7f0e43",
+        "bench-xtp-cgen-3-1": "634759982ed98973eed30e4f7ec9618782ae277ff6ab02392bc8c425ba27bf18",
+        "test_check_xtp": "e24d212b2e0b0ec4cd7706424962a055832142120085f50b7d4781b1578dea76",
+        "test_xrt_declaration_probe": "690a3ca66cc4a83c9518de41d14818a512c1082c1b006fd95c7237e5ebcbd885"
+      },
+      "completeInputTraces": 45,
+      "sourceRuns": 18,
+      "installedRuns": 57,
+      "standaloneRepeats": 288,
+      "standaloneRepeatIndexSha256": "41e07c8d195bbfaaa310c4ae860c31f6e8b7fed6445b61ae5dde5b621a95ad5b",
+      "sharedVariants": 6,
+      "callsPerVariant": 2,
+      "allSelectedImagesUnloaded": true,
+      "timings": {
+        "xtp/static/size": {
+          "cold": [
+            2200.0,
+            6300.0
+          ],
+          "warm": [
+            17.3,
+            187.3
+          ],
+          "sha256": "42dd34f6fce5f8585a2cca8617e498846f1ce97add7785b89ef76104ad148a65"
+        },
+        "xtp/static/table": {
+          "cold": [
+            2699.99,
+            8699.99
+          ],
+          "warm": [
+            57.8,
+            2487.5
+          ],
+          "sha256": "37b6296bb78cc88d7ff9d3d4097618d6452ec2fde7252c6b9e27cabef99e3b1e"
+        },
+        "xtp/static/find": {
+          "cold": [
+            1600.0,
+            4800.01
+          ],
+          "warm": [
+            55.7,
+            179.0
+          ],
+          "sha256": "a201f2f93261b51e670c6108db117d4414194b3272349c9cb775759d75a594a7"
+        },
+        "xtp/static/decode": {
+          "cold": [
+            1600.0,
+            4800.01
+          ],
+          "warm": [
+            43.6,
+            204.5
+          ],
+          "sha256": "3a7f681d3df0b7592d2480a747c757abef1d42301a795385300d07729a53fbee"
+        },
+        "xtp/dynamic/size": {
+          "cold": [
+            3400.01,
+            8500.01
+          ],
+          "warm": [
+            17.5,
+            177.5
+          ],
+          "sha256": "8f58ebbc700aee22968eeb60c1a4ad56b354aa784bc99f7d695d2b67ae847b19"
+        },
+        "xtp/dynamic/table": {
+          "cold": [
+            5100.0,
+            11700.0
+          ],
+          "warm": [
+            58.7,
+            2608.8
+          ],
+          "sha256": "10dd2fc3fdb47562dd267357b93da73f1de246007795bec4cbd0b78f82257426"
+        },
+        "xtp/dynamic/find": {
+          "cold": [
+            5300.0,
+            9600.0
+          ],
+          "warm": [
+            53.5,
+            174.6
+          ],
+          "sha256": "bad4c84a663e6c26d4e02f7439f413fe438e9183a9c89d4a344596b3f8c30c8c"
+        },
+        "xtp/dynamic/decode": {
+          "cold": [
+            4000.0,
+            7400.0
+          ],
+          "warm": [
+            41.6,
+            203.0
+          ],
+          "sha256": "0eb6e442452e692930cca965e64cee287f62f5220cf094d6acc49ce0ea97c919"
+        }
+      },
+      "imports": {
+        "xrudp": [
+          "xrtRudpSessionDatagramWrite",
+          "xrtRudpSessionState",
+          "xrtRudpSessionStreamWrite"
+        ],
+        "xws": [
+          "xrtWsConnBinary",
+          "xrtWsConnProtocol"
+        ]
+      },
+      "host": [
+        "xrtFree",
+        "xrtNetStreamSend",
+        "xrtNetStreamWriteLimit",
+        "xrtRealloc",
+        "xrtSecureRandom",
+        "xrtTlsSessionCipher",
+        "xrtTlsSessionProtocol",
+        "xrtTlsSessionVersion",
+        "xrtTlsStreamSend",
+        "xrtTlsStreamSession",
+        "xrtTlsStreamState"
+      ],
+      "negative": {
+        "callback": {
+          "diagnosticSha256": "21a233b45136d9086f600758309ca13c324aa920430463b3f1bde466ab1918dd",
+          "sourceSha256": "74eb606223008291b3e389eee7b52dfdb36d0486dd9ed7c56d10c69df202333f"
+        },
+        "inline": {
+          "diagnosticSha256": "eca40f236edc6bd90eadf5ebee8b8389f74fbe21970db0ddcec1b90a18a68b91",
+          "sourceSha256": "c92a0078b2a7c7e432943515e6ca0514535dd3e290513d0a427a376117323ed5"
+        },
+        "output": {
+          "diagnosticSha256": "8cefdb5597e073c29e12d6d6b778339d91f28f08d771b472afe6266c1c0c0a50",
+          "sourceSha256": "bb88c8257a8fcc0ea596a3428a9715aaf72619ffba9d8c1c223b4859e3801ab9"
+        },
+        "result": {
+          "diagnosticSha256": "4fb8b5085ddf42be8ba45cf3534b5721d29f0e0195a8d991d20c25539ef04b94",
+          "sourceSha256": "f81633b629057b0bc43812f073b576de0c35cc2b437baae6c95c247d0d2e7edb"
+        },
+        "token": {
+          "diagnosticSha256": "d794bdb3e356963164dde0d5aad5de5d8fd422cb2676d7bc5159cd33dd8711bf",
+          "sourceSha256": "de2d0612973c56df6d07a01980890af3fbb929c3a20122117f4d06541c78d564"
+        },
+        "union": {
+          "diagnosticSha256": "e9e69b30e27929cf6eda63d8aa0f24aeb2681170f96bf87ba24fe48cc745a6a7",
+          "sourceSha256": "aa215f82691bae2c5da3ab40d5077871211caf52b4b0be935400830ae957761b"
+        }
+      },
+      "offline": {
+        "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+        "compiler": "gcc (GCC) 16.2.0",
+        "reports": {
+          "upstream": {
+            "cases": {
+              "codec": {
+                "result": "xtp codec: golden/order/modes/random/adversarial/limits PASS",
+                "exe": "24c2454b388dd67c4521c73a216acdadce8dff9c4d06b6733c01e6dafd073768"
+              },
+              "reader": {
+                "result": "xtp reader: splits/coalescing/pause/records/budgets/OOM/deadlines PASS",
+                "exe": "5164fa9001b229630b12995d6a57a9330d3dea55a6af81544ca44ca9b4ad1527"
+              },
+              "session": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS",
+                "exe": "ac429e73da8c674e14b88d81fd2346c21e8714df009c7f57e840f37760c62404"
+              },
+              "batch": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS\nxtp batch: stream/record, partial prefixes, tickets, callback reuse/close, OOM and limits passed",
+                "exe": "93bfb00f471e28ede95c2fc04b1585de9ff911e8a64a10b95b08fac747ca6b93"
+              },
+              "delivery": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS\nxtp delivery: resume, lost ACK/result/receipt, async token, BUSY, bounds and partial lifetimes passed",
+                "exe": "8dd66f67286b9b3649e130478795aebfede8f44f0f796cd7672ab93654a5d8bb"
+              }
+            },
+            "inputs": {
+              "single/xrt.h": "bfb6075042d74215924babd2b5968fe9a2b841ecbc752a2186dac9c32ee7c20c",
+              "single/extlibs/xtp.h": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae",
+              "extlibs/xtp/include/xtp/features.h": "63a4663ef040dffe275d9ec69e4858f1eb1fea6e429f699d5498c8f5b9fddbaa",
+              "extlibs/xtp/tests/test_codec.c": "650c8c7a9fa93cf4c466ea440a7e7e8d63ee8fac7f61ce87ead43b15527945c1",
+              "extlibs/xtp/tests/single/test_single_xtp_codec.c": "0343cc2f13dacd65460b6abe31b68db17c98b9a72f7d20f96f16cd07e5047534",
+              "extlibs/xtp/tests/test_reader.c": "75bc10344406f699f50e7b851497ac9f743c4345a349613b209fac230a34abb9",
+              "extlibs/xtp/tests/single/test_single_xtp_reader.c": "2aa19fe63eec81e7ba277fbd84ce1c21497b8854e6f86439f03bbc174d7e86ce",
+              "extlibs/xtp/tests/test_session.c": "c9864f37d3887a8c557e58dd85313a92215a5da6d5b15593499568a2edaa3e75",
+              "extlibs/xtp/tests/single/test_single_xtp_session.c": "5bf9af1fb88a521efe6b7cd368ba7e1d5ef9bff3907fdffc4c1019c31d3fffe3",
+              "extlibs/xtp/tests/test_batch.c": "01177f1d171e14715c37393e96ad502cfdffda3694f05da6b49404c782469e0e",
+              "extlibs/xtp/tests/single/test_single_xtp_batch.c": "1d72ec564fae2d5b0bafc5a21f0464c46e9ec2894e470d0b679ede462f123bbd",
+              "extlibs/xtp/tests/test_delivery.c": "48deb25f4a4b11351ce916b7b93e37d7dca8abbedd116a08e1e844cb50a1c200",
+              "extlibs/xtp/tests/single/test_single_xtp_delivery.c": "d3b82022eaa392fc5be3dda361cc6e5fbce59eab0c5e476b3bd7593e087093ac"
+            }
+          },
+          "sdk": {
+            "cases": {
+              "codec": {
+                "result": "xtp codec: golden/order/modes/random/adversarial/limits PASS",
+                "exe": "ca9ae76f67a385cc96a1b386a1f8359265fc1bdfbcfe82a493aa5a3d61e36843"
+              },
+              "reader": {
+                "result": "xtp reader: splits/coalescing/pause/records/budgets/OOM/deadlines PASS",
+                "exe": "2ed79bab1c90b549698a4161477d7f57b59f18f97a6ba387cf7e63dc65d72278"
+              },
+              "session": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS",
+                "exe": "02f2968f0e738ff24a32f8ebe792a51815bb599ef6155ae535a67cc74ca84833"
+              },
+              "batch": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS\nxtp batch: stream/record, partial prefixes, tickets, callback reuse/close, OOM and limits passed",
+                "exe": "7781ff529ea6bea3d1bd74a7e40fe4c9863411267c46f07b666a2ef6cf8926df"
+              },
+              "delivery": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS\nxtp delivery: resume, lost ACK/result/receipt, async token, BUSY, bounds and partial lifetimes passed",
+                "exe": "032c6981a56ea070d4db992124c5effa2481dcdb95aca4655edba3abe2f2a461"
+              }
+            },
+            "inputs": {
+              "single/xrt.h": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+              "single/extlibs/xtp.h": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae",
+              "extlibs/xtp/include/xtp/features.h": "63a4663ef040dffe275d9ec69e4858f1eb1fea6e429f699d5498c8f5b9fddbaa",
+              "extlibs/xtp/tests/test_codec.c": "650c8c7a9fa93cf4c466ea440a7e7e8d63ee8fac7f61ce87ead43b15527945c1",
+              "extlibs/xtp/tests/single/test_single_xtp_codec.c": "0343cc2f13dacd65460b6abe31b68db17c98b9a72f7d20f96f16cd07e5047534",
+              "extlibs/xtp/tests/test_reader.c": "75bc10344406f699f50e7b851497ac9f743c4345a349613b209fac230a34abb9",
+              "extlibs/xtp/tests/single/test_single_xtp_reader.c": "2aa19fe63eec81e7ba277fbd84ce1c21497b8854e6f86439f03bbc174d7e86ce",
+              "extlibs/xtp/tests/test_session.c": "c9864f37d3887a8c557e58dd85313a92215a5da6d5b15593499568a2edaa3e75",
+              "extlibs/xtp/tests/single/test_single_xtp_session.c": "5bf9af1fb88a521efe6b7cd368ba7e1d5ef9bff3907fdffc4c1019c31d3fffe3",
+              "extlibs/xtp/tests/test_batch.c": "01177f1d171e14715c37393e96ad502cfdffda3694f05da6b49404c782469e0e",
+              "extlibs/xtp/tests/single/test_single_xtp_batch.c": "1d72ec564fae2d5b0bafc5a21f0464c46e9ec2894e470d0b679ede462f123bbd",
+              "extlibs/xtp/tests/test_delivery.c": "48deb25f4a4b11351ce916b7b93e37d7dca8abbedd116a08e1e844cb50a1c200",
+              "extlibs/xtp/tests/single/test_single_xtp_delivery.c": "d3b82022eaa392fc5be3dda361cc6e5fbce59eab0c5e476b3bd7593e087093ac"
+            }
+          }
+        }
+      },
+      "offlineReportSha256": "cfe0563ae296d7cd878540086600643f5efe653b76fa18c4a9de41cb0ff20bfe",
+      "hidden": 12,
+      "implementation": 42,
+      "auditSha256": "3bb384c16314ab80588019f56980233ce3f0630a442a4f6e5cb8c84b67b4c5c7",
+      "probeSha256": "3439a98028f180ce2b076b3b7e38da5fe5c2d335b19ecc3628387c3df1a757a8",
+      "unmapped": [
+        "xtpAdvance",
+        "xtpBind",
+        "xtpClose",
+        "xtpConfigInit",
+        "xtpCreate",
+        "xtpDestroy",
+        "xtpDrain",
+        "xtpDrive",
+        "xtpEnd",
+        "xtpInfo",
+        "xtpInput",
+        "xtpOutput",
+        "xtpParamNext",
+        "xtpParams",
+        "xtpReaderConfigInit",
+        "xtpReaderCreate",
+        "xtpReaderDestroy",
+        "xtpReaderDrive",
+        "xtpReaderEnd",
+        "xtpReaderInfo",
+        "xtpReaderInput",
+        "xtpReaderReset",
+        "xtpReaderResume",
+        "xtpReply",
+        "xtpResume",
+        "xtpSubmit",
+        "xtpSubmitBatch",
+        "xtpTcpWrite",
+        "xtpTlsPolicyInit",
+        "xtpTlsWrite",
+        "xtpUnbind",
+        "xtpWsBegin",
+        "xtpWsData",
+        "xtpWsEnd",
+        "xtpWsWrite",
+        "xtpXrudpWrite"
+      ],
+      "constants": {
+        "XTP_ACK": 4,
+        "XTP_ACTION_ACCEPT": 1,
+        "XTP_ACTION_BUSY": 2,
+        "XTP_ACTION_PAUSE": 4,
+        "XTP_ACTION_REJECT": 3,
+        "XTP_AGAIN": 1,
+        "XTP_BATCH_MAX": 64,
+        "XTP_CLOSED": 2,
+        "XTP_COMMAND_ID": 1,
+        "XTP_COMMAND_NAME": 2,
+        "XTP_COMMAND_NONE": 0,
+        "XTP_DROPPED": 5,
+        "XTP_END": 7,
+        "XTP_E_ARGUMENT": -1,
+        "XTP_E_CAPACITY": -11,
+        "XTP_E_DEADLINE": -12,
+        "XTP_E_LENGTH": -8,
+        "XTP_E_LIMIT": -2,
+        "XTP_E_MAGIC": -5,
+        "XTP_E_MEMORY": -3,
+        "XTP_E_STATE": -4,
+        "XTP_E_TRUNCATED": -10,
+        "XTP_E_TYPE": -7,
+        "XTP_E_VALUE": -9,
+        "XTP_E_VERSION": -6,
+        "XTP_FINISH_ACK": 2,
+        "XTP_FINISH_CLOSED": 5,
+        "XTP_FINISH_LOCAL_ERROR": 6,
+        "XTP_FINISH_RESPONSE": 1,
+        "XTP_FINISH_SENT": 3,
+        "XTP_FINISH_TIMEOUT": 4,
+        "XTP_FLAG_PARAM_ARRAY": 2,
+        "XTP_FLAG_REPLAYABLE": 8,
+        "XTP_FLAG_RESULT_ACK": 4,
+        "XTP_FLAG_ROUTE_ID": 1,
+        "XTP_FLOW_ACCEPT": 1,
+        "XTP_FLOW_PAUSE": 2,
+        "XTP_FLOW_STOP": 3,
+        "XTP_HEADER_SIZE": 32,
+        "XTP_INPUT_RECORD": 1,
+        "XTP_INPUT_STREAM": 0,
+        "XTP_KNOW_ACCEPTED": 3,
+        "XTP_KNOW_NOT_SENT": 1,
+        "XTP_KNOW_REJECTED": 5,
+        "XTP_KNOW_REPLIED": 4,
+        "XTP_KNOW_UNKNOWN": 2,
+        "XTP_MESSAGE": 4,
+        "XTP_MORE": 3,
+        "XTP_NOTIFY": 5,
+        "XTP_OK": 0,
+        "XTP_PARAMS_ARRAY": 1,
+        "XTP_PARAMS_MAX": 256,
+        "XTP_PARAMS_TABLE": 0,
+        "XTP_PARAM_ARGUMENT": -2,
+        "XTP_PARAM_FOUND": 1,
+        "XTP_PARAM_MISSING": 0,
+        "XTP_PARAM_WRONG_MODE": -1,
+        "XTP_PAUSED": 6,
+        "XTP_PUSH": 3,
+        "XTP_REQUEST": 1,
+        "XTP_RESPONSE": 2,
+        "XTP_STATUS_BAD_ARGUMENT": -4,
+        "XTP_STATUS_BUSY": -1,
+        "XTP_STATUS_DEADLINE_EXCEEDED": -9,
+        "XTP_STATUS_INTERNAL": -6,
+        "XTP_STATUS_NOT_FOUND": -7,
+        "XTP_STATUS_OK": 0,
+        "XTP_STATUS_REJECTED": -2,
+        "XTP_STATUS_RESULT_TOO_LARGE": -5,
+        "XTP_STATUS_STATE_LOST": -8,
+        "XTP_STATUS_UNSUPPORTED": -3,
+        "XTP_WIRE_VERSION": 3
+      },
+      "fields": {
+        "xtpaction": [],
+        "xtpbinding": [
+          "Lanes",
+          "LaneCount",
+          "Authenticated",
+          "AllowPlaintext",
+          "Delivery"
+        ],
+        "xtpcodecconfig": [
+          "MaxFrameBytes",
+          "MaxMetadataBytes",
+          "MaxCommandBytes",
+          "MaxParams",
+          "MaxKeyBytes",
+          "MaxBatch"
+        ],
+        "xtpcommand": [
+          "Kind",
+          "As",
+          "As.ID",
+          "As.Name"
+        ],
+        "xtpcommandkind": [],
+        "xtpcompletion": [
+          "Operation",
+          "Type",
+          "MessageID",
+          "Reason",
+          "Knowledge",
+          "LocalResult",
+          "HasRemoteStatus",
+          "Status",
+          "Params",
+          "Body",
+          "Packet",
+          "Tag"
+        ],
+        "xtpconfig": [
+          "Reader",
+          "MaxPending",
+          "MaxIncomingRequests",
+          "MaxLanes",
+          "MaxTxFrames",
+          "MaxTxBytes",
+          "BatchBytes",
+          "ResponseReserveBytes",
+          "ResponseReserveFrames",
+          "MaxResponseBytes",
+          "MaxSessionBytes",
+          "DedupWindow",
+          "DefaultOperationTimeoutUs",
+          "IncomingRequestTimeoutUs",
+          "Delivery",
+          "Realloc",
+          "AllocatorUser"
+        ],
+        "xtpdecision": [
+          "Action",
+          "Status"
+        ],
+        "xtpdeliveryconfig": [
+          "Enabled",
+          "AllowRequests",
+          "MaxReplayMessages",
+          "MaxAttempts",
+          "MaxLifetimeUs",
+          "RetryMinUs",
+          "RetryMaxUs"
+        ],
+        "xtpdeliveryidentity": [
+          "SessionID",
+          "Domain",
+          "Local",
+          "Peer"
+        ],
+        "xtpdeliveryproof": [
+          "Identity",
+          "UntilUs",
+          "LifetimeUs",
+          "PeerReceiveFloor",
+          "PeerResultFloor",
+          "Resume",
+          "StateRetained",
+          "OldBindingDetached",
+          "AllowRequests"
+        ],
+        "xtpevents": [
+          "OnMessage",
+          "OnComplete",
+          "OnFault"
+        ],
+        "xtpfault": [
+          "Reason",
+          "BindingID",
+          "LaneID",
+          "Fatal"
+        ],
+        "xtpfield": [
+          "Key",
+          "Value"
+        ],
+        "xtpfinish": [],
+        "xtpflow": [],
+        "xtpframeview": [
+          "MessageID",
+          "Type",
+          "Status",
+          "Command",
+          "Params",
+          "Body",
+          "Packet",
+          "Replayable",
+          "ResultAck"
+        ],
+        "xtpinfo": [
+          "BindingID",
+          "NextMessageID",
+          "Submitted",
+          "Completed",
+          "Messages",
+          "UnknownResults",
+          "Duplicates",
+          "Pending",
+          "IncomingRequests",
+          "TxFrames",
+          "TxBytes",
+          "StorageBytes",
+          "PeakReservedBytes",
+          "Bound",
+          "Closing",
+          "Closed",
+          "Retained",
+          "Receipts",
+          "ReceiveFloor",
+          "ResultFloor",
+          "Attempts",
+          "Retries",
+          "ResultAcks",
+          "Suspended",
+          "ReplayRequests",
+          "Batches",
+          "BatchedFrames",
+          "BatchCopiedBytes"
+        ],
+        "xtpinputmode": [],
+        "xtpknowledge": [],
+        "xtplane": [
+          "ID",
+          "Mode",
+          "Reliable",
+          "RecordLimit"
+        ],
+        "xtpmessage": [
+          "Type",
+          "Command",
+          "Params",
+          "Body"
+        ],
+        "xtpmessagekind": [],
+        "xtpmessageview": [
+          "Type",
+          "MessageID",
+          "Command",
+          "Params",
+          "Body",
+          "Packet",
+          "Request"
+        ],
+        "xtpoperationtoken": [
+          "_Opaque"
+        ],
+        "xtpoutput": [
+          "Data",
+          "Ticket",
+          "BindingID",
+          "DeadlineUs",
+          "LaneID",
+          "Mode",
+          "Reliable",
+          "Priority",
+          "Frames"
+        ],
+        "xtpoutputticket": [
+          "_Opaque"
+        ],
+        "xtppacket": [
+          "MessageID",
+          "Type",
+          "Command",
+          "Params",
+          "Body",
+          "Status",
+          "Replayable",
+          "ResultAck"
+        ],
+        "xtpparamentry": [
+          "Index",
+          "HasKey",
+          "Key",
+          "Value"
+        ],
+        "xtpparamiter": [
+          "_Params",
+          "_Next"
+        ],
+        "xtpparamkind": [],
+        "xtpparamresult": [],
+        "xtpparams": [
+          "Kind",
+          "Count",
+          "As",
+          "As.Table",
+          "As.Array"
+        ],
+        "xtpparamsview": [
+          "Kind",
+          "Count",
+          "_Wire"
+        ],
+        "xtpreaderconfig": [
+          "Codec",
+          "Mode",
+          "RetainBytes",
+          "MaxStorageBytes",
+          "MaxWorkBytes",
+          "MaxFrames",
+          "MaxConsecutiveBad",
+          "MaxBad",
+          "ReceiveTimeoutUs",
+          "Realloc",
+          "AllocatorUser"
+        ],
+        "xtpreaderevents": [
+          "Frame",
+          "Drop"
+        ],
+        "xtpreaderinfo": [
+          "BufferedBytes",
+          "Capacity",
+          "StorageBytes",
+          "PeakReservedBytes",
+          "Frames",
+          "Dropped",
+          "NextDeadlineUs",
+          "ConsecutiveBad",
+          "Failure",
+          "Paused",
+          "Ended",
+          "DiscardingRecord"
+        ],
+        "xtpreadprogress": [
+          "Used",
+          "Frames",
+          "Dropped",
+          "WorkBytes"
+        ],
+        "xtprequesttoken": [
+          "_Opaque"
+        ],
+        "xtpresponse": [
+          "Status",
+          "Params",
+          "Body"
+        ],
+        "xtpresult": [],
+        "xtpstatus": [],
+        "xtpsubmitoptions": [
+          "DeadlineUs",
+          "LaneID",
+          "Replay",
+          "Tag"
+        ],
+        "xtpwritebudget": [
+          "Bytes",
+          "Frames",
+          "ChunkBytes"
+        ],
+        "xtpwriteprogress": [
+          "Bytes",
+          "Frames",
+          "Calls",
+          "Dropped"
+        ],
+        "xtpwsinput": [
+          "Session",
+          "Binding",
+          "Lane",
+          "Active"
+        ],
+        "xtpxrudpwriter": [
+          "Session",
+          "StreamID",
+          "ChannelID",
+          "NowUs"
+        ]
+      },
+      "mapping": {
+        "xtpAccept": {
+          "c": "static inline xtpdecision xtpAccept(void)",
+          "language": [
+            "static extern \"xtpAccept\" @header(\"xlang_xtp_codec.h\") @no_raise func accept() as Decision"
+          ]
+        },
+        "xtpBusy": {
+          "c": "static inline xtpdecision xtpBusy(void)",
+          "language": [
+            "static extern \"xtpBusy\" @header(\"xlang_xtp_codec.h\") @no_raise func busy() as Decision"
+          ]
+        },
+        "xtpCodecConfigInit": {
+          "c": "XTP_API void xtpCodecConfigInit(xtpcodecconfig* Config);",
+          "language": [
+            "static extern \"xtpCodecConfigInit\" @header(\"xlang_xtp_codec.h\") @no_raise @c_output(0) func configInit() as CodecConfig"
+          ]
+        },
+        "xtpDecode": {
+          "c": "XTP_API xtpresult xtpDecode(xbytesview Input,const xtpcodecconfig* Config,xtpframeview* Frame);",
+          "language": [
+            "static extern \"xl6XtpDecode\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_outputs(-1,3) func decode(CodecConfig config, bytes input) as (c_int, Frame)",
+            "static extern \"xl6XtpDecode\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_outputs(-1,3) func decode(CodecConfig config, Buffer input) as (c_int, Frame)"
+          ]
+        },
+        "xtpDeliveryConfigInit": {
+          "c": "static inline void xtpDeliveryConfigInit(xtpdeliveryconfig* c)",
+          "language": [
+            "static extern \"xtpDeliveryConfigInit\" @header(\"xlang_xtp_codec.h\") @no_raise @c_output(0) func configInit() as DeliveryConfig"
+          ]
+        },
+        "xtpEncode": {
+          "c": "XTP_API xtpresult xtpEncode(const xtppacket* Packets,size_t Count,\n    const xtpcodecconfig* Config,void* Output,size_t Capacity,size_t* Written);",
+          "language": [
+            "static extern \"xl6XtpEncode\" @header(\"xlang_xtp_codec.h\") @no_raise @c_span(0,\"void*\",\"size_t\") @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_outputs(-1,6) func encode(Buffer output, CodecConfig config, Header packet, bytes command, bytes body) as (c_int, c_size)",
+            "static extern \"xl6XtpEncodeArray\" @header(\"xlang_xtp_codec.h\") @no_raise @c_span(0,\"void*\",\"size_t\") @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_array_group(6,5,1,\"size_t\",6) @c_array_record(6,\"xbytesview\") @c_array_span_field(6,\"Data\",\"Size\",0,\"const uint8_t*\",\"size_t\") @c_outputs(-1,8) func encodeArray(Buffer output, CodecConfig config, Header packet, bytes command, bytes body, array<bytes> values, int limit=-1) as (c_int, c_size)",
+            "static extern \"xl6XtpEncodeTable\" @header(\"xlang_xtp_codec.h\") @no_raise @c_span(0,\"void*\",\"size_t\") @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_array_group(6,5,2,\"size_t\",7) @c_array_record(6,\"xtpfield\") @c_array_span_field(6,\"Key.Data\",\"Key.Size\",0,\"const char*\",\"size_t\") @c_array_span_field(6,\"Value.Data\",\"Value.Size\",1,\"const uint8_t*\",\"size_t\") @c_outputs(-1,8) func encodeTable(Buffer output, CodecConfig config, Header packet, bytes command, bytes body, array<bytes> keys, array<bytes> values, int limit=-1) as (c_int, c_size)"
+          ]
+        },
+        "xtpEncodeSize": {
+          "c": "XTP_API xtpresult xtpEncodeSize(const xtppacket* Packets,size_t Count,\n    const xtpcodecconfig* Config,size_t* Required);",
+          "language": [
+            "static extern \"xl6XtpEncodeSize\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_outputs(-1,4) func encodeSize(CodecConfig config, Header packet, bytes command, bytes body) as (c_int, c_size)",
+            "static extern \"xl6XtpEncodeSizeArray\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_array_group(4,4,1,\"size_t\",5) @c_array_record(4,\"xbytesview\") @c_array_span_field(4,\"Data\",\"Size\",0,\"const uint8_t*\",\"size_t\") @c_outputs(-1,6) func encodeSizeArray(CodecConfig config, Header packet, bytes command, bytes body, array<bytes> values, int limit=-1) as (c_int, c_size)",
+            "static extern \"xl6XtpEncodeSizeTable\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_array_group(4,4,2,\"size_t\",6) @c_array_record(4,\"xtpfield\") @c_array_span_field(4,\"Key.Data\",\"Key.Size\",0,\"const char*\",\"size_t\") @c_array_span_field(4,\"Value.Data\",\"Value.Size\",1,\"const uint8_t*\",\"size_t\") @c_outputs(-1,6) func encodeSizeTable(CodecConfig config, Header packet, bytes command, bytes body, array<bytes> keys, array<bytes> values, int limit=-1) as (c_int, c_size)"
+          ]
+        },
+        "xtpParamAt": {
+          "c": "XTP_API xtpparamresult xtpParamAt(const xtpparamsview* Params,size_t Index,xbytesview* Value);",
+          "language": [
+            "static extern \"xl6XtpParamAt\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_outputs(-1,4,5) func paramAt(CodecConfig config, bytes input, c_size index) as (c_int, c_int, Span)",
+            "static extern \"xl6XtpParamAt\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_outputs(-1,4,5) func paramAt(CodecConfig config, Buffer input, c_size index) as (c_int, c_int, Span)"
+          ]
+        },
+        "xtpParamFind": {
+          "c": "XTP_API xtpparamresult xtpParamFind(const xtpparamsview* Params,xstrview Key,xbytesview* Value);",
+          "language": [
+            "static extern \"xl6XtpParamFind\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_bytes_view(2) @c_outputs(-1,4,5) func paramFind(CodecConfig config, bytes input, bytes key) as (c_int, c_int, Span)",
+            "static extern \"xl6XtpParamFind\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_bytes_view(2) @c_outputs(-1,4,5) func paramFind(CodecConfig config, Buffer input, bytes key) as (c_int, c_int, Span)"
+          ]
+        },
+        "xtpPause": {
+          "c": "static inline xtpdecision xtpPause(void)",
+          "language": [
+            "static extern \"xtpPause\" @header(\"xlang_xtp_codec.h\") @no_raise func pause() as Decision"
+          ]
+        },
+        "xtpReject": {
+          "c": "static inline xtpdecision xtpReject(int32_t status)",
+          "language": [
+            "static extern \"xtpReject\" @header(\"xlang_xtp_codec.h\") @no_raise func reject(c_int status) as Decision"
+          ]
+        }
+      },
+      "layoutSha256": "90405d6edcfbfd6c7612cb303c2151e5ae86f5ec4a59f7da7f3455ca5bbdcdfe"
+    },
+    "linux": {
+      "sdkSource": "/mnt/d/GIT/x-lang/release/linux_x64",
+      "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+      "compiler": "xlang 0.8.0 (0x00000800)",
+      "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+      "toolchain": {
+        "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+        "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b",
+        "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8"
+      },
+      "candidate": "/var/tmp/xtp-core-20261216/linux/xtp-stack-linux-x64-3.zip",
+      "candidateSha256": "46076f1205aaf26937b41fe7d0547f09cdb241f774705406bbf84e327a482e2e",
+      "packedFiles": 129,
+      "restoreManifestSha256": "25700e390e51c91faae2b0131784650bb5a3a5d61648c69546e548171c5ec427",
+      "originalIndexSha256": "9c5a25281d7f5b960deec87b89a6d267dd90047fe53ac5396761962b4c8484df",
+      "verifiedFiles": 2503,
+      "products": {
+        "xws": {
+          "version": "1.0.0",
+          "abi": "1",
+          "source": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+          "buildSha256": "41f7ccff4f73a151e546d403ccfea7a155eb6561d897e667a08b5f4d220b1a22",
+          "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+          "exports": 69,
+          "manifests": [
+            "2a8213d01af0770543494b7aa78973bb7c94408b8ab392d0f3c0740f25409bbf",
+            "8bff24aa65138618bade53e98293197087960f78d115343fd930aaf63a402039"
+          ],
+          "staticCrt": null
+        },
+        "xrudp": {
+          "version": "1.0.0",
+          "abi": "1",
+          "source": "8bcf5b3bee2ff870a407d74c8492b972a08d8e7c0f7f8ec4c33601f0f7baad40",
+          "buildSha256": "0dd7d5451f0bda27af889f55ea34955d2cecaf0e31032b59a342bf6dbd536c9f",
+          "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+          "exports": 221,
+          "manifests": [
+            "a3e6deb9f6ed6aa2db10d54b4529a6b384add74b7ffefd7a289255b07c96419d",
+            "b21e4cd9e0586d31df845f625183b37384125b9f0da799fb29a760211e6f1b76"
+          ],
+          "staticCrt": null
+        },
+        "xtp": {
+          "version": "3.0.0",
+          "abi": "1",
+          "source": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae",
+          "buildSha256": "4a998b2edc5ded50216dbda5f7ab514518c8de5dcb6b58fcd8b8d776827ece91",
+          "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+          "exports": 43,
+          "manifests": [
+            "9b5a9cfe5f1dd8420acbc15880a160841d2e72df6f418ac27780de8ec33f714b",
+            "2742acb56a5cea68e256afa9b553258c1a912638567d60dfae0a8f823ccd19fd"
+          ],
+          "staticCrt": null
+        }
+      },
+      "providers": {
+        "xws": {
+          "dynamic": "6425b39136e7e18db9e95cc8b11fb26b93f8ab28e38eba6f71a4f4019312f48e",
+          "static": "87ac80782b1e49015324a86b8e259549776b725655aada1185ba1ab4919b45c6"
+        },
+        "xrudp": {
+          "dynamic": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f",
+          "static": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+        },
+        "xtp": {
+          "dynamic": "411f35f43ad9f0e1121ca810b0c7677c7a9cb96aca68509b70fb554741ac5800",
+          "static": "8c5c1de558ba5189e6f394c027977aa5d438f521006b0935da91ce9cae1cb7ea"
+        }
+      },
+      "checks": {
+        "source-xtp-3-1": "a11df28a8e8399c123026fb5a4ba693220efefea2101f929706f1414d195363d",
+        "installed-xtp-3-1": "87784a66e3fc1fd964d163f92a0163bcdfd8c8da3d66e6e709ef9c39c5e8b65f",
+        "shared-xtp-3-1/packets": "0e5485371c37d82fdfbc66bd096742dd79ebd2c4db2da25b6edef4976626e6c2",
+        "shared-xtp-3-1/params": "efd86fffdd28237c91df1f70477412dda2910d06e3f2a2c768c1b5b1775340a4",
+        "shared-xtp-3-1/allocations": "5f8d76995689fff8057c72619a658db6c3d2fe36bbb45ab53e94d4da3de8c86e",
+        "bench-xtp-cgen-3-1": "1c673de93886f9e179ec358ff447347137b06f5dedbdd279f77001c630ee5f34",
+        "test_check_xtp": "6eeb5223aaccca34ff5ffa1d1a150b4c04ccec5d3147ad6f331dcdc266739479",
+        "test_xrt_declaration_probe": "c94661925404ac7b5eb4060a0ac9291e161ec898da91d6a98ba6d0ef9df5d1a3"
+      },
+      "completeInputTraces": 45,
+      "sourceRuns": 18,
+      "installedRuns": 57,
+      "standaloneRepeats": 288,
+      "standaloneRepeatIndexSha256": "3a5d2faecb22d7a49ebdcb8fc34db128bad87d255f687cc115072349f76d07e9",
+      "sharedVariants": 6,
+      "callsPerVariant": 2,
+      "allSelectedImagesUnloaded": true,
+      "timings": {
+        "xtp/static/size": {
+          "cold": [
+            400.0,
+            900.0
+          ],
+          "warm": [
+            23.5,
+            184.0
+          ],
+          "sha256": "5699d27ac2a8e6af2db9a3f91ac537535be424447d91b5aed5f16cfbdd3afed0"
+        },
+        "xtp/static/table": {
+          "cold": [
+            2000.0,
+            2900.0
+          ],
+          "warm": [
+            71.7,
+            1098.6
+          ],
+          "sha256": "6349127ae825b1cd6e5de4c58cdfb24d5c4fb05084a86ee061e205d8f4bd2dc7"
+        },
+        "xtp/static/find": {
+          "cold": [
+            700.0,
+            1200.0
+          ],
+          "warm": [
+            75.8,
+            167.6
+          ],
+          "sha256": "ad6b087445a5001ceeffe6cacefa8a715d1fc6b8566bcdbb0854941e93ce1bad"
+        },
+        "xtp/static/decode": {
+          "cold": [
+            600.0,
+            1100.0
+          ],
+          "warm": [
+            62.1,
+            201.2
+          ],
+          "sha256": "92d8bf9fde3fdab7b09acdf5be728f2dac60f33831b6d5dd1dc96bdbf9de1940"
+        },
+        "xtp/dynamic/size": {
+          "cold": [
+            500.0,
+            1100.0
+          ],
+          "warm": [
+            23.2,
+            185.6
+          ],
+          "sha256": "4dae763bfc5131c3771d6249c3f0f313016ecc8e9309fad5cf53264ef001a206"
+        },
+        "xtp/dynamic/table": {
+          "cold": [
+            2100.0,
+            6200.0
+          ],
+          "warm": [
+            74.7,
+            2584.2
+          ],
+          "sha256": "f15c4589bd3880f616184e1c4cb3cda88a04995110c05f626b7f4230fc8c9003"
+        },
+        "xtp/dynamic/find": {
+          "cold": [
+            900.0,
+            1200.0
+          ],
+          "warm": [
+            61.9,
+            171.5
+          ],
+          "sha256": "9bf580e50dc41a339e1d7637c2b50ee88f89c4fcec145ecf9d11ba1621d4e841"
+        },
+        "xtp/dynamic/decode": {
+          "cold": [
+            1000.0,
+            1300.0
+          ],
+          "warm": [
+            62.2,
+            232.3
+          ],
+          "sha256": "3059fe184063760890daf2dbe22d1f4e49e287a03ccfc76ac0da5651f87d3dfd"
+        }
+      },
+      "imports": {
+        "xrudp": [
+          "xrtRudpSessionDatagramWrite",
+          "xrtRudpSessionState",
+          "xrtRudpSessionStreamWrite"
+        ],
+        "xws": [
+          "xrtWsConnBinary",
+          "xrtWsConnProtocol"
+        ]
+      },
+      "host": [
+        "xrtFree",
+        "xrtNetStreamSend",
+        "xrtNetStreamWriteLimit",
+        "xrtRealloc",
+        "xrtSecureRandom",
+        "xrtTlsSessionCipher",
+        "xrtTlsSessionProtocol",
+        "xrtTlsSessionVersion",
+        "xrtTlsStreamSend",
+        "xrtTlsStreamSession",
+        "xrtTlsStreamState"
+      ],
+      "negative": {
+        "callback": {
+          "diagnosticSha256": "cd1d7a55b8a46f3f1e4c21f9355f4bcf04142610eea4c32972bd11e4d33cae71",
+          "sourceSha256": "74eb606223008291b3e389eee7b52dfdb36d0486dd9ed7c56d10c69df202333f"
+        },
+        "inline": {
+          "diagnosticSha256": "5c5fdad5d90509e1048e44f94c1bd73d2738ab8b12c263f1c6df5b54effcae7a",
+          "sourceSha256": "c92a0078b2a7c7e432943515e6ca0514535dd3e290513d0a427a376117323ed5"
+        },
+        "output": {
+          "diagnosticSha256": "edf2ba6614269c9338e90220ea7e9bbb206b2f4a743053ef0bce2655b5becc66",
+          "sourceSha256": "bb88c8257a8fcc0ea596a3428a9715aaf72619ffba9d8c1c223b4859e3801ab9"
+        },
+        "result": {
+          "diagnosticSha256": "57cccfda6eabf7c440a5b5ee6fe3361e6cc5a7a45afb67d48fc6964dd05b4aea",
+          "sourceSha256": "f81633b629057b0bc43812f073b576de0c35cc2b437baae6c95c247d0d2e7edb"
+        },
+        "token": {
+          "diagnosticSha256": "a78853ee75c90189882bd482e444cea761db8dae8c91407c7e4a539371f07cdb",
+          "sourceSha256": "de2d0612973c56df6d07a01980890af3fbb929c3a20122117f4d06541c78d564"
+        },
+        "union": {
+          "diagnosticSha256": "a925d11c4254a5f29e4721325da3d191bfd7eb6a05e4127aecca322a6220d15a",
+          "sourceSha256": "aa215f82691bae2c5da3ab40d5077871211caf52b4b0be935400830ae957761b"
+        }
+      },
+      "offline": {
+        "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "reports": {
+          "upstream": {
+            "cases": {
+              "codec": {
+                "result": "xtp codec: golden/order/modes/random/adversarial/limits PASS",
+                "exe": "a32536dfa7da152bbd13b6ca85ee8eeacc7cfe90a850d21aa5716a8e9cfaf289"
+              },
+              "reader": {
+                "result": "xtp reader: splits/coalescing/pause/records/budgets/OOM/deadlines PASS",
+                "exe": "0820bb18a6aaca2f49f0f346c93c90e7a0e3beb8ab85ff6bba486c4ef0bccb5c"
+              },
+              "session": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS",
+                "exe": "1c19026ce4575b951bce5a574563530e857861969f54627a12bcb9c40ccbc7c3"
+              },
+              "batch": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS\nxtp batch: stream/record, partial prefixes, tickets, callback reuse/close, OOM and limits passed",
+                "exe": "d36318f79e129258330ef3128764a6c93918fde8a6b2ae5304f96af7675f4b64"
+              },
+              "delivery": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS\nxtp delivery: resume, lost ACK/result/receipt, async token, BUSY, bounds and partial lifetimes passed",
+                "exe": "e908c11fa69f5d7372f065e55bba7049751441a6e771a489b3eb33b26e20cbfa"
+              }
+            },
+            "inputs": {
+              "single/xrt.h": "bfb6075042d74215924babd2b5968fe9a2b841ecbc752a2186dac9c32ee7c20c",
+              "single/extlibs/xtp.h": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae",
+              "extlibs/xtp/include/xtp/features.h": "63a4663ef040dffe275d9ec69e4858f1eb1fea6e429f699d5498c8f5b9fddbaa",
+              "extlibs/xtp/tests/test_codec.c": "650c8c7a9fa93cf4c466ea440a7e7e8d63ee8fac7f61ce87ead43b15527945c1",
+              "extlibs/xtp/tests/single/test_single_xtp_codec.c": "0343cc2f13dacd65460b6abe31b68db17c98b9a72f7d20f96f16cd07e5047534",
+              "extlibs/xtp/tests/test_reader.c": "75bc10344406f699f50e7b851497ac9f743c4345a349613b209fac230a34abb9",
+              "extlibs/xtp/tests/single/test_single_xtp_reader.c": "2aa19fe63eec81e7ba277fbd84ce1c21497b8854e6f86439f03bbc174d7e86ce",
+              "extlibs/xtp/tests/test_session.c": "c9864f37d3887a8c557e58dd85313a92215a5da6d5b15593499568a2edaa3e75",
+              "extlibs/xtp/tests/single/test_single_xtp_session.c": "5bf9af1fb88a521efe6b7cd368ba7e1d5ef9bff3907fdffc4c1019c31d3fffe3",
+              "extlibs/xtp/tests/test_batch.c": "01177f1d171e14715c37393e96ad502cfdffda3694f05da6b49404c782469e0e",
+              "extlibs/xtp/tests/single/test_single_xtp_batch.c": "1d72ec564fae2d5b0bafc5a21f0464c46e9ec2894e470d0b679ede462f123bbd",
+              "extlibs/xtp/tests/test_delivery.c": "48deb25f4a4b11351ce916b7b93e37d7dca8abbedd116a08e1e844cb50a1c200",
+              "extlibs/xtp/tests/single/test_single_xtp_delivery.c": "d3b82022eaa392fc5be3dda361cc6e5fbce59eab0c5e476b3bd7593e087093ac"
+            }
+          },
+          "sdk": {
+            "cases": {
+              "codec": {
+                "result": "xtp codec: golden/order/modes/random/adversarial/limits PASS",
+                "exe": "ad5a58b2b15311ab13c78e4765540f1be5b060cda71cd283b8304219d4a37569"
+              },
+              "reader": {
+                "result": "xtp reader: splits/coalescing/pause/records/budgets/OOM/deadlines PASS",
+                "exe": "d6b02caac7e2e1d485c896a1fcc6ea5242418962ad665c5a17505363a98969cc"
+              },
+              "session": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS",
+                "exe": "26ff92d2324c5b7271f42baaecbfb0a582b251ca708ae07dac912e987aca5d99"
+              },
+              "batch": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS\nxtp batch: stream/record, partial prefixes, tickets, callback reuse/close, OOM and limits passed",
+                "exe": "d39e0a79ba54da2740f5a9ebc34b226a3f66aa4e146b76f918fa89b5c4594004"
+              },
+              "delivery": {
+                "result": "xtp session: duplex/shapes/order/ACK/short-write/records/pause/tokens/deadlines/OOM PASS\nxtp delivery: resume, lost ACK/result/receipt, async token, BUSY, bounds and partial lifetimes passed",
+                "exe": "48e522d42239383d85668a99940db52eb5280eefc4224d5e3b9cfbeea042569b"
+              }
+            },
+            "inputs": {
+              "single/xrt.h": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+              "single/extlibs/xtp.h": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae",
+              "extlibs/xtp/include/xtp/features.h": "63a4663ef040dffe275d9ec69e4858f1eb1fea6e429f699d5498c8f5b9fddbaa",
+              "extlibs/xtp/tests/test_codec.c": "650c8c7a9fa93cf4c466ea440a7e7e8d63ee8fac7f61ce87ead43b15527945c1",
+              "extlibs/xtp/tests/single/test_single_xtp_codec.c": "0343cc2f13dacd65460b6abe31b68db17c98b9a72f7d20f96f16cd07e5047534",
+              "extlibs/xtp/tests/test_reader.c": "75bc10344406f699f50e7b851497ac9f743c4345a349613b209fac230a34abb9",
+              "extlibs/xtp/tests/single/test_single_xtp_reader.c": "2aa19fe63eec81e7ba277fbd84ce1c21497b8854e6f86439f03bbc174d7e86ce",
+              "extlibs/xtp/tests/test_session.c": "c9864f37d3887a8c557e58dd85313a92215a5da6d5b15593499568a2edaa3e75",
+              "extlibs/xtp/tests/single/test_single_xtp_session.c": "5bf9af1fb88a521efe6b7cd368ba7e1d5ef9bff3907fdffc4c1019c31d3fffe3",
+              "extlibs/xtp/tests/test_batch.c": "01177f1d171e14715c37393e96ad502cfdffda3694f05da6b49404c782469e0e",
+              "extlibs/xtp/tests/single/test_single_xtp_batch.c": "1d72ec564fae2d5b0bafc5a21f0464c46e9ec2894e470d0b679ede462f123bbd",
+              "extlibs/xtp/tests/test_delivery.c": "48deb25f4a4b11351ce916b7b93e37d7dca8abbedd116a08e1e844cb50a1c200",
+              "extlibs/xtp/tests/single/test_single_xtp_delivery.c": "d3b82022eaa392fc5be3dda361cc6e5fbce59eab0c5e476b3bd7593e087093ac"
+            }
+          }
+        }
+      },
+      "offlineReportSha256": "e6f3897e8361851a081776203d7c1ad83053b81c83c4d97dff050412df875126",
+      "hidden": 12,
+      "implementation": 42,
+      "auditSha256": "e33aae2bf6e2cf4d2a4cb5d85bf3aa4c92ff3e48cc9bba41c72c062ee6749b3b",
+      "probeSha256": "3439a98028f180ce2b076b3b7e38da5fe5c2d335b19ecc3628387c3df1a757a8",
+      "unmapped": [
+        "xtpAdvance",
+        "xtpBind",
+        "xtpClose",
+        "xtpConfigInit",
+        "xtpCreate",
+        "xtpDestroy",
+        "xtpDrain",
+        "xtpDrive",
+        "xtpEnd",
+        "xtpInfo",
+        "xtpInput",
+        "xtpOutput",
+        "xtpParamNext",
+        "xtpParams",
+        "xtpReaderConfigInit",
+        "xtpReaderCreate",
+        "xtpReaderDestroy",
+        "xtpReaderDrive",
+        "xtpReaderEnd",
+        "xtpReaderInfo",
+        "xtpReaderInput",
+        "xtpReaderReset",
+        "xtpReaderResume",
+        "xtpReply",
+        "xtpResume",
+        "xtpSubmit",
+        "xtpSubmitBatch",
+        "xtpTcpWrite",
+        "xtpTlsPolicyInit",
+        "xtpTlsWrite",
+        "xtpUnbind",
+        "xtpWsBegin",
+        "xtpWsData",
+        "xtpWsEnd",
+        "xtpWsWrite",
+        "xtpXrudpWrite"
+      ],
+      "constants": {
+        "XTP_ACK": 4,
+        "XTP_ACTION_ACCEPT": 1,
+        "XTP_ACTION_BUSY": 2,
+        "XTP_ACTION_PAUSE": 4,
+        "XTP_ACTION_REJECT": 3,
+        "XTP_AGAIN": 1,
+        "XTP_BATCH_MAX": 64,
+        "XTP_CLOSED": 2,
+        "XTP_COMMAND_ID": 1,
+        "XTP_COMMAND_NAME": 2,
+        "XTP_COMMAND_NONE": 0,
+        "XTP_DROPPED": 5,
+        "XTP_END": 7,
+        "XTP_E_ARGUMENT": -1,
+        "XTP_E_CAPACITY": -11,
+        "XTP_E_DEADLINE": -12,
+        "XTP_E_LENGTH": -8,
+        "XTP_E_LIMIT": -2,
+        "XTP_E_MAGIC": -5,
+        "XTP_E_MEMORY": -3,
+        "XTP_E_STATE": -4,
+        "XTP_E_TRUNCATED": -10,
+        "XTP_E_TYPE": -7,
+        "XTP_E_VALUE": -9,
+        "XTP_E_VERSION": -6,
+        "XTP_FINISH_ACK": 2,
+        "XTP_FINISH_CLOSED": 5,
+        "XTP_FINISH_LOCAL_ERROR": 6,
+        "XTP_FINISH_RESPONSE": 1,
+        "XTP_FINISH_SENT": 3,
+        "XTP_FINISH_TIMEOUT": 4,
+        "XTP_FLAG_PARAM_ARRAY": 2,
+        "XTP_FLAG_REPLAYABLE": 8,
+        "XTP_FLAG_RESULT_ACK": 4,
+        "XTP_FLAG_ROUTE_ID": 1,
+        "XTP_FLOW_ACCEPT": 1,
+        "XTP_FLOW_PAUSE": 2,
+        "XTP_FLOW_STOP": 3,
+        "XTP_HEADER_SIZE": 32,
+        "XTP_INPUT_RECORD": 1,
+        "XTP_INPUT_STREAM": 0,
+        "XTP_KNOW_ACCEPTED": 3,
+        "XTP_KNOW_NOT_SENT": 1,
+        "XTP_KNOW_REJECTED": 5,
+        "XTP_KNOW_REPLIED": 4,
+        "XTP_KNOW_UNKNOWN": 2,
+        "XTP_MESSAGE": 4,
+        "XTP_MORE": 3,
+        "XTP_NOTIFY": 5,
+        "XTP_OK": 0,
+        "XTP_PARAMS_ARRAY": 1,
+        "XTP_PARAMS_MAX": 256,
+        "XTP_PARAMS_TABLE": 0,
+        "XTP_PARAM_ARGUMENT": -2,
+        "XTP_PARAM_FOUND": 1,
+        "XTP_PARAM_MISSING": 0,
+        "XTP_PARAM_WRONG_MODE": -1,
+        "XTP_PAUSED": 6,
+        "XTP_PUSH": 3,
+        "XTP_REQUEST": 1,
+        "XTP_RESPONSE": 2,
+        "XTP_STATUS_BAD_ARGUMENT": -4,
+        "XTP_STATUS_BUSY": -1,
+        "XTP_STATUS_DEADLINE_EXCEEDED": -9,
+        "XTP_STATUS_INTERNAL": -6,
+        "XTP_STATUS_NOT_FOUND": -7,
+        "XTP_STATUS_OK": 0,
+        "XTP_STATUS_REJECTED": -2,
+        "XTP_STATUS_RESULT_TOO_LARGE": -5,
+        "XTP_STATUS_STATE_LOST": -8,
+        "XTP_STATUS_UNSUPPORTED": -3,
+        "XTP_WIRE_VERSION": 3
+      },
+      "fields": {
+        "xtpaction": [],
+        "xtpbinding": [
+          "Lanes",
+          "LaneCount",
+          "Authenticated",
+          "AllowPlaintext",
+          "Delivery"
+        ],
+        "xtpcodecconfig": [
+          "MaxFrameBytes",
+          "MaxMetadataBytes",
+          "MaxCommandBytes",
+          "MaxParams",
+          "MaxKeyBytes",
+          "MaxBatch"
+        ],
+        "xtpcommand": [
+          "Kind",
+          "As",
+          "As.ID",
+          "As.Name"
+        ],
+        "xtpcommandkind": [],
+        "xtpcompletion": [
+          "Operation",
+          "Type",
+          "MessageID",
+          "Reason",
+          "Knowledge",
+          "LocalResult",
+          "HasRemoteStatus",
+          "Status",
+          "Params",
+          "Body",
+          "Packet",
+          "Tag"
+        ],
+        "xtpconfig": [
+          "Reader",
+          "MaxPending",
+          "MaxIncomingRequests",
+          "MaxLanes",
+          "MaxTxFrames",
+          "MaxTxBytes",
+          "BatchBytes",
+          "ResponseReserveBytes",
+          "ResponseReserveFrames",
+          "MaxResponseBytes",
+          "MaxSessionBytes",
+          "DedupWindow",
+          "DefaultOperationTimeoutUs",
+          "IncomingRequestTimeoutUs",
+          "Delivery",
+          "Realloc",
+          "AllocatorUser"
+        ],
+        "xtpdecision": [
+          "Action",
+          "Status"
+        ],
+        "xtpdeliveryconfig": [
+          "Enabled",
+          "AllowRequests",
+          "MaxReplayMessages",
+          "MaxAttempts",
+          "MaxLifetimeUs",
+          "RetryMinUs",
+          "RetryMaxUs"
+        ],
+        "xtpdeliveryidentity": [
+          "SessionID",
+          "Domain",
+          "Local",
+          "Peer"
+        ],
+        "xtpdeliveryproof": [
+          "Identity",
+          "UntilUs",
+          "LifetimeUs",
+          "PeerReceiveFloor",
+          "PeerResultFloor",
+          "Resume",
+          "StateRetained",
+          "OldBindingDetached",
+          "AllowRequests"
+        ],
+        "xtpevents": [
+          "OnMessage",
+          "OnComplete",
+          "OnFault"
+        ],
+        "xtpfault": [
+          "Reason",
+          "BindingID",
+          "LaneID",
+          "Fatal"
+        ],
+        "xtpfield": [
+          "Key",
+          "Value"
+        ],
+        "xtpfinish": [],
+        "xtpflow": [],
+        "xtpframeview": [
+          "MessageID",
+          "Type",
+          "Status",
+          "Command",
+          "Params",
+          "Body",
+          "Packet",
+          "Replayable",
+          "ResultAck"
+        ],
+        "xtpinfo": [
+          "BindingID",
+          "NextMessageID",
+          "Submitted",
+          "Completed",
+          "Messages",
+          "UnknownResults",
+          "Duplicates",
+          "Pending",
+          "IncomingRequests",
+          "TxFrames",
+          "TxBytes",
+          "StorageBytes",
+          "PeakReservedBytes",
+          "Bound",
+          "Closing",
+          "Closed",
+          "Retained",
+          "Receipts",
+          "ReceiveFloor",
+          "ResultFloor",
+          "Attempts",
+          "Retries",
+          "ResultAcks",
+          "Suspended",
+          "ReplayRequests",
+          "Batches",
+          "BatchedFrames",
+          "BatchCopiedBytes"
+        ],
+        "xtpinputmode": [],
+        "xtpknowledge": [],
+        "xtplane": [
+          "ID",
+          "Mode",
+          "Reliable",
+          "RecordLimit"
+        ],
+        "xtpmessage": [
+          "Type",
+          "Command",
+          "Params",
+          "Body"
+        ],
+        "xtpmessagekind": [],
+        "xtpmessageview": [
+          "Type",
+          "MessageID",
+          "Command",
+          "Params",
+          "Body",
+          "Packet",
+          "Request"
+        ],
+        "xtpoperationtoken": [
+          "_Opaque"
+        ],
+        "xtpoutput": [
+          "Data",
+          "Ticket",
+          "BindingID",
+          "DeadlineUs",
+          "LaneID",
+          "Mode",
+          "Reliable",
+          "Priority",
+          "Frames"
+        ],
+        "xtpoutputticket": [
+          "_Opaque"
+        ],
+        "xtppacket": [
+          "MessageID",
+          "Type",
+          "Command",
+          "Params",
+          "Body",
+          "Status",
+          "Replayable",
+          "ResultAck"
+        ],
+        "xtpparamentry": [
+          "Index",
+          "HasKey",
+          "Key",
+          "Value"
+        ],
+        "xtpparamiter": [
+          "_Params",
+          "_Next"
+        ],
+        "xtpparamkind": [],
+        "xtpparamresult": [],
+        "xtpparams": [
+          "Kind",
+          "Count",
+          "As",
+          "As.Table",
+          "As.Array"
+        ],
+        "xtpparamsview": [
+          "Kind",
+          "Count",
+          "_Wire"
+        ],
+        "xtpreaderconfig": [
+          "Codec",
+          "Mode",
+          "RetainBytes",
+          "MaxStorageBytes",
+          "MaxWorkBytes",
+          "MaxFrames",
+          "MaxConsecutiveBad",
+          "MaxBad",
+          "ReceiveTimeoutUs",
+          "Realloc",
+          "AllocatorUser"
+        ],
+        "xtpreaderevents": [
+          "Frame",
+          "Drop"
+        ],
+        "xtpreaderinfo": [
+          "BufferedBytes",
+          "Capacity",
+          "StorageBytes",
+          "PeakReservedBytes",
+          "Frames",
+          "Dropped",
+          "NextDeadlineUs",
+          "ConsecutiveBad",
+          "Failure",
+          "Paused",
+          "Ended",
+          "DiscardingRecord"
+        ],
+        "xtpreadprogress": [
+          "Used",
+          "Frames",
+          "Dropped",
+          "WorkBytes"
+        ],
+        "xtprequesttoken": [
+          "_Opaque"
+        ],
+        "xtpresponse": [
+          "Status",
+          "Params",
+          "Body"
+        ],
+        "xtpresult": [],
+        "xtpstatus": [],
+        "xtpsubmitoptions": [
+          "DeadlineUs",
+          "LaneID",
+          "Replay",
+          "Tag"
+        ],
+        "xtpwritebudget": [
+          "Bytes",
+          "Frames",
+          "ChunkBytes"
+        ],
+        "xtpwriteprogress": [
+          "Bytes",
+          "Frames",
+          "Calls",
+          "Dropped"
+        ],
+        "xtpwsinput": [
+          "Session",
+          "Binding",
+          "Lane",
+          "Active"
+        ],
+        "xtpxrudpwriter": [
+          "Session",
+          "StreamID",
+          "ChannelID",
+          "NowUs"
+        ]
+      },
+      "mapping": {
+        "xtpAccept": {
+          "c": "static inline xtpdecision xtpAccept(void)",
+          "language": [
+            "static extern \"xtpAccept\" @header(\"xlang_xtp_codec.h\") @no_raise func accept() as Decision"
+          ]
+        },
+        "xtpBusy": {
+          "c": "static inline xtpdecision xtpBusy(void)",
+          "language": [
+            "static extern \"xtpBusy\" @header(\"xlang_xtp_codec.h\") @no_raise func busy() as Decision"
+          ]
+        },
+        "xtpCodecConfigInit": {
+          "c": "XTP_API void xtpCodecConfigInit(xtpcodecconfig* Config);",
+          "language": [
+            "static extern \"xtpCodecConfigInit\" @header(\"xlang_xtp_codec.h\") @no_raise @c_output(0) func configInit() as CodecConfig"
+          ]
+        },
+        "xtpDecode": {
+          "c": "XTP_API xtpresult xtpDecode(xbytesview Input,const xtpcodecconfig* Config,xtpframeview* Frame);",
+          "language": [
+            "static extern \"xl6XtpDecode\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_outputs(-1,3) func decode(CodecConfig config, bytes input) as (c_int, Frame)",
+            "static extern \"xl6XtpDecode\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_outputs(-1,3) func decode(CodecConfig config, Buffer input) as (c_int, Frame)"
+          ]
+        },
+        "xtpDeliveryConfigInit": {
+          "c": "static inline void xtpDeliveryConfigInit(xtpdeliveryconfig* c)",
+          "language": [
+            "static extern \"xtpDeliveryConfigInit\" @header(\"xlang_xtp_codec.h\") @no_raise @c_output(0) func configInit() as DeliveryConfig"
+          ]
+        },
+        "xtpEncode": {
+          "c": "XTP_API xtpresult xtpEncode(const xtppacket* Packets,size_t Count,\n    const xtpcodecconfig* Config,void* Output,size_t Capacity,size_t* Written);",
+          "language": [
+            "static extern \"xl6XtpEncode\" @header(\"xlang_xtp_codec.h\") @no_raise @c_span(0,\"void*\",\"size_t\") @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_outputs(-1,6) func encode(Buffer output, CodecConfig config, Header packet, bytes command, bytes body) as (c_int, c_size)",
+            "static extern \"xl6XtpEncodeArray\" @header(\"xlang_xtp_codec.h\") @no_raise @c_span(0,\"void*\",\"size_t\") @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_array_group(6,5,1,\"size_t\",6) @c_array_record(6,\"xbytesview\") @c_array_span_field(6,\"Data\",\"Size\",0,\"const uint8_t*\",\"size_t\") @c_outputs(-1,8) func encodeArray(Buffer output, CodecConfig config, Header packet, bytes command, bytes body, array<bytes> values, int limit=-1) as (c_int, c_size)",
+            "static extern \"xl6XtpEncodeTable\" @header(\"xlang_xtp_codec.h\") @no_raise @c_span(0,\"void*\",\"size_t\") @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_array_group(6,5,2,\"size_t\",7) @c_array_record(6,\"xtpfield\") @c_array_span_field(6,\"Key.Data\",\"Key.Size\",0,\"const char*\",\"size_t\") @c_array_span_field(6,\"Value.Data\",\"Value.Size\",1,\"const uint8_t*\",\"size_t\") @c_outputs(-1,8) func encodeTable(Buffer output, CodecConfig config, Header packet, bytes command, bytes body, array<bytes> keys, array<bytes> values, int limit=-1) as (c_int, c_size)"
+          ]
+        },
+        "xtpEncodeSize": {
+          "c": "XTP_API xtpresult xtpEncodeSize(const xtppacket* Packets,size_t Count,\n    const xtpcodecconfig* Config,size_t* Required);",
+          "language": [
+            "static extern \"xl6XtpEncodeSize\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_outputs(-1,4) func encodeSize(CodecConfig config, Header packet, bytes command, bytes body) as (c_int, c_size)",
+            "static extern \"xl6XtpEncodeSizeArray\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_array_group(4,4,1,\"size_t\",5) @c_array_record(4,\"xbytesview\") @c_array_span_field(4,\"Data\",\"Size\",0,\"const uint8_t*\",\"size_t\") @c_outputs(-1,6) func encodeSizeArray(CodecConfig config, Header packet, bytes command, bytes body, array<bytes> values, int limit=-1) as (c_int, c_size)",
+            "static extern \"xl6XtpEncodeSizeTable\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_array_group(4,4,2,\"size_t\",6) @c_array_record(4,\"xtpfield\") @c_array_span_field(4,\"Key.Data\",\"Key.Size\",0,\"const char*\",\"size_t\") @c_array_span_field(4,\"Value.Data\",\"Value.Size\",1,\"const uint8_t*\",\"size_t\") @c_outputs(-1,6) func encodeSizeTable(CodecConfig config, Header packet, bytes command, bytes body, array<bytes> keys, array<bytes> values, int limit=-1) as (c_int, c_size)"
+          ]
+        },
+        "xtpParamAt": {
+          "c": "XTP_API xtpparamresult xtpParamAt(const xtpparamsview* Params,size_t Index,xbytesview* Value);",
+          "language": [
+            "static extern \"xl6XtpParamAt\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_outputs(-1,4,5) func paramAt(CodecConfig config, bytes input, c_size index) as (c_int, c_int, Span)",
+            "static extern \"xl6XtpParamAt\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_outputs(-1,4,5) func paramAt(CodecConfig config, Buffer input, c_size index) as (c_int, c_int, Span)"
+          ]
+        },
+        "xtpParamFind": {
+          "c": "XTP_API xtpparamresult xtpParamFind(const xtpparamsview* Params,xstrview Key,xbytesview* Value);",
+          "language": [
+            "static extern \"xl6XtpParamFind\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_bytes_view(2) @c_outputs(-1,4,5) func paramFind(CodecConfig config, bytes input, bytes key) as (c_int, c_int, Span)",
+            "static extern \"xl6XtpParamFind\" @header(\"xlang_xtp_codec.h\") @no_raise @c_ref(0) @c_span(1,\"const void*\",\"size_t\") @c_bytes_view(2) @c_outputs(-1,4,5) func paramFind(CodecConfig config, Buffer input, bytes key) as (c_int, c_int, Span)"
+          ]
+        },
+        "xtpPause": {
+          "c": "static inline xtpdecision xtpPause(void)",
+          "language": [
+            "static extern \"xtpPause\" @header(\"xlang_xtp_codec.h\") @no_raise func pause() as Decision"
+          ]
+        },
+        "xtpReject": {
+          "c": "static inline xtpdecision xtpReject(int32_t status)",
+          "language": [
+            "static extern \"xtpReject\" @header(\"xlang_xtp_codec.h\") @no_raise func reject(c_int status) as Decision"
+          ]
+        }
+      },
+      "layoutSha256": "90405d6edcfbfd6c7612cb303c2151e5ae86f5ec4a59f7da7f3455ca5bbdcdfe"
+    }
+  },
+  "scope": "XTP 3.0 single-frame codec only. 6/42 public functions (single-packet subset of xtpEncodeSize and xtpEncode), plus 5/10 direct inline helpers. No pointers to borrowed frame data escape. Upstream is developing. 3.0.0 and ABI 1 identify this xlang package.",
+  "upstreamTests": "On each target, compile and run all five unmodified offline single-header tests against both original Core and the isolated SDK. The batch and delivery tests also call the session suite, so do not add their assertion totals.",
+  "benchmark": {
+    "pairs": 11,
+    "warmIterations": 1000,
+    "unit": "median ns per operation, [handwritten C, xlang]",
+    "cold": "One call after setup in a fresh process. Excludes dependency loading, host binding locks, ABI checks and fixture creation. Includes validation and loop costs. No zero-overhead claim.",
+    "warm": "1000 calls. Handwritten C holds typed inputs in the caller as xlang holds typed headers, buffers, byte strings and arrays. Query includes decode each time on both sides. No explicit slice in the timed loops.",
+    "costs": "Each mapped call includes the foreign error scope and checking. Scalar packet data converted to native input descriptors. Decode copies scalar fields and projects pointers as checked offsets. Buffer output enters and leaves the span access scope. Table encoding pins both managed input columns, scans elements, allocates one zeroed pair of xtpfield descriptors, populates views and frees descriptors. No payload copies in descriptors. Native encoding writes one 58-byte frame on both sides. Timed C uses prebuilt descriptors. Slicing (untimed) copies bytes and may fail on allocation.",
+    "heap": "XRT debug counters only. One allocation for each table encode via the language array projection. All C and other language samples had zero allocations and zero median reallocations."
+  },
+  "pending": [
+    "36 public functions remain unmapped, including parameter iteration, reader, session and transports. No language batch encoding yet.",
+    "5 other inline functions are not directly exposed. Direct transport tests and formal release remain outstanding."
+  ]
+}
