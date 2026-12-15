@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64 standalone TCC, isolated compiler drivers and packed SDKs. No release installation changed.",
+  "commits": {
+    "baseline": "6f117734a6dd89900d4cd17999ecc3869b7be639",
+    "referenceDetach": "530c2eded0ec051017758dfdc8a408f4c0da20c4",
+    "privatePolicies": "cecff7a15664644b08fa607d4ce7479789ac18e7",
+    "concurrentLoweringCheck": "09684492548dcd78141d9d5845ed59abce3f6f0c"
+  },
+  "method": [
+    "Use identical input and paths per pair. Run JIT, build a checked module, build and run the standalone executable. Compare stdout, stderr and exit success. Check PE imports with objdump -p for xl, xlc, xrt and xruntime DLLs. Use the on-disk PE length and the virtual size of .text in bytes. File alignment and source paths can affect PE totals.",
+    "Compare emitted module.c and xl6_xrt_impl.c. Preprocess the latter with gcc -E -dM to check XRT_FEATURE_VALUE including indirect imports. The first 16 rows lost VALUE. All 25 controls retained identical generated C, implementation, PE length and .text size.",
+    "Pin the compiler drivers to the baseline plus the two private generator changes. Use a packed SDK on both sides. Rebuild with the concurrent bound-method lowering change for 13 JIT, module and AOT programs and compare emitted C and implementation against the pairs.",
+    "Run tools/check_xrt_product_trim.ps1 case tables through the isolated source-driver harness. 192/192 passed, 178 without VALUE and 14 with it. The pending-error case measures 201728 bytes with that output path and the same 180053 bytes of .text."
+  ],
+  "sdkSha256": {
+    "before": "33048140fe7ea8639c461f665e70180d8b8fb313c4f31b0093c7296c688b0700",
+    "after": "3bf9c075fa1a4a47edcac0d75b26f264a6e91b10d148405ceba6ba6bc79693c6"
+  },
+  "policy": [
+    "Match exact yield or destroy ABI and child trace kind. Verify reverse conditional cleanup. Only private standalone machines without graph publication qualify. Select frame and item policies separately. Keep reference counting, cause ownership, Future state, error precedence, close, code leases, slot mutation and allocation semantics.",
+    "On the generator error case this removes VALUE, VALUE_GRAPH, VALUE_CONTAINER, FUTURE, callable, typed-array and value-type dependencies. Future items retain XRT_MODULE_FUTURE. This measures size, not throughput or zero runtime cost.",
+    "Keep exported, foreign, boxed, global and graph-dependent controls resident where required. No public ABI changes. A package supplying a late runtime root was checked through JIT, module and standalone execution on a combined error and Future case."
+  ],
+  "latePackageRoots": [
+    "xl6ErrorScopeBegin private_generator=True private_future=True 254464",
+    "xl6GeneratorRuntimeV3Get private_generator=False private_future=False 721408",
+    "xl6ClosureRuntimeV1Get private_generator=False private_future=False 721408",
+    "xl6PayloadResolveOwned private_generator=False private_future=False 721408"
+  ],
+  "contracts": [
+    "Resident capture, GCC on Windows at -O0 and -O2. Each run covered 256 sparse masks, 300 ordered first-failure transactions, 1028 detached callback freezes and memory balance. TCC resident capture .text was byte-identical at 6150 bytes.",
+    "Embedded generated C before and after on Windows and Linux x64, GCC -O0 and -O2. For each variant and platform/optimization, 150 retained error paths plus 150 Future paths cover take once, skip, early close, reference identity and retained error causes, successful, failed and cancelled Futures. Check 10 malformed layouts per kind, 4 error/string and 2 Future sparse masks, 3 and 2 launch allocation faults, ambient diagnostics and exact allocator balance.",
+    "Pending exception on the same platforms, optimizations and variants. Each run covered 120 exact pending error identities over exhaustion, close and destruction, including retained yielded strings. All five second-resume allocation failure positions matched the baseline and all allocations balanced."
+  ],
+  "columns": [
+    "case",
+    "beforePE",
+    "beforeText",
+    "afterPE",
+    "afterText",
+    "beforeXrtFeatureValue",
+    "afterXrtFeatureValue"
+  ],
+  "pairs": [
+    ["stdlib_generator_pending_error_trim", 706048, 641684, 201216, 180053, true, false],
+    ["stdlib_generator_error_trim", 685568, 622132, 181760, 161173, true, false],
+    ["stdlib_generator_future_trim", 697856, 633092, 230400, 206181, true, false],
+    ["close", 671232, 608628, 167936, 147125, true, false],
+    ["errors", 680448, 616996, 176640, 156149, true, false],
+    ["pending", 685056, 621652, 181760, 160837, true, false],
+    ["consumer", 675840, 612500, 172032, 150997, true, false],
+    ["future", 685056, 620468, 217600, 193765, true, false],
+    ["futureSlot", 682496, 617908, 214528, 190693, true, false],
+    ["fromCatch", 673280, 610548, 169984, 149461, true, false],
+    ["exception", 670720, 607924, 167424, 146789, true, false],
+    ["nested", 677376, 614740, 173568, 152885, true, false],
+    ["failureOnly", 673280, 610292, 168960, 148405, true, false],
+    ["onlyFuture", 684032, 619268, 215552, 191765, true, false],
+    ["closeCause", 672256, 608996, 168448, 147813, true, false],
+    ["allKinds", 726528, 660084, 259072, 233077, true, false],
+    ["exportError", 848384, 759860, 848384, 759860, true, true],
+    ["globalError", 699904, 634740, 699904, 634740, true, true],
+    ["globalFuture", 684032, 619444, 684032, 619444, true, true],
+    ["mixedBox", 735232, 666677, 735232, 666677, true, true],
+    ["stdlib_generator_string_trim", 199168, 177749, 199168, 177749, false, false],
+    ["stdlib_generator_mixed_trim", 198656, 176293, 198656, 176293, false, false],
+    ["stdlib_generator_private_trim", 349696, 290853, 349696, 290853, false, false],
+    ["cgen_generator_string_resource", 713216, 648644, 713216, 648644, true, true],
+    ["cgen_generator_two_targets", 166400, 145717, 166400, 145717, false, false],
+    ["cgen_generator_fstring_needs", 185856, 164133, 185856, 164133, false, false],
+    ["stdlib_async_ready_error_trim", 210944, 187557, 210944, 187557, false, false],
+    ["stdlib_async_ready_nested_trim", 220672, 196741, 220672, 196741, false, false],
+    ["stdlib_regex_presence_worker_trim", 971776, 862340, 971776, 862340, true, true],
+    ["combined", 226304, 201781, 226304, 201781, false, false],
+    ["empty", 162304, 141493, 162304, 141493, false, false],
+    ["mixedVar", 748032, 678837, 748032, 678837, true, true],
+    ["cleanupThrow", 167936, 147029, 167936, 147029, false, false],
+    ["boxed", 716288, 649077, 716288, 649077, true, true],
+    ["exportText", 847360, 759108, 847360, 759108, true, true],
+    ["closeText", 178688, 157493, 178688, 157493, false, false],
+    ["throwText", 174592, 153717, 174592, 153717, false, false],
+    ["localText", 178688, 158149, 178688, 158149, false, false],
+    ["capture", 193024, 170709, 193024, 170709, false, false],
+    ["loop", 163328, 142629, 163328, 142629, false, false],
+    ["fail", 165376, 144613, 165376, 144613, false, false]
+  ],
+  "productCasesWithValue": [
+    "ready_future_global",
+    "generator_string_global",
+    "regex_presence_worker_private",
+    "checked_bytes",
+    "nullable_bytes_cast",
+    "var_number_text",
+    "hmac_digest_mixed",
+    "hmac_buffer_digest_mixed",
+    "chacha20_mixed",
+    "crypto_buffer_hex_mixed",
+    "crypto_byte_pairs_mixed",
+    "digest_stream_mixed",
+    "class_lifetime",
+    "typed_set"
+  ],
+  "followUp": [
+    "The eight independent worker probes below isolate dependencies, not matched optimizations. Do not treat the size difference as realized savings or change scheduling by folding an await. Both awaitInside and regexOnly need 12 ownership domains despite no direct xrtValue call in generated C.",
+    "xl6_compile_unit.c adds CONTINUATION_FRAME and FUTURE_PAYLOAD for a state machine. The frame requires CAPTURE_V3 and FUTURE_WAIT. Capture links the generic value, closure, cell, iterator and generator implementations. Wait also inspects callback, combined Future and task group producers. The payload component independently pulls in VALUE and RUNTIME_VALUE_FUTURE.",
+    "Next examine the private continuation layouts and wait providers together. Preserve cancellation, source and output ownership, cycle detection, executor scheduling, graph retirement and late package admission. The regex worker in the product suite remains 971776 bytes."
+  ],
+  "workerColumns": [
+    "case",
+    "PE",
+    "text",
+    "xrtFeatureValue",
+    "ownershipDomains",
+    "generatedContainsXrtValue"
+  ],
+  "workerAudit": [
+    ["awaitImmediate", 198656, 176037, false, 0, false],
+    ["awaitInside", 796160, 724788, true, 12, false],
+    ["awaitPair", 801792, 730020, true, 12, false],
+    ["awaitInsideString", 800768, 729588, true, 12, false],
+    ["regexOnly", 958976, 850020, true, 12, false],
+    ["regexMain", 360448, 300421, false, 0, false],
+    ["regexFor", 326656, 268837, false, 0, false],
+    ["errorControl", 802816, 731460, true, 12, false]
+  ],
+  "workerSources": {
+    "awaitImmediate": "async func source(int n) as int\n    return n+1\nend\nassert (await source(41))==42\n",
+    "awaitInside": "async func source(int n) as int\n    return n+1\nend\nasync func worker(int input) as int\n    return await source(input)\nend\nassert (await worker(41))==42\n",
+    "awaitPair": "async func source(int n) as int\n    return n+1\nend\nasync func worker(int input) as int\n    int middle=await source(input)\n    return await source(middle)\nend\nassert (await worker(40))==42\n",
+    "awaitInsideString": "async func sourceText() as string\n    return \"za\"\nend\nasync func worker() as bool\n    string text=await sourceText()\n    return text==\"za\"\nend\nassert await worker()\n",
+    "regexOnly": "async func sourceText() as string\n    return \"za\"\nend\n\nasync func matches() as bool\n    string text = await sourceText()\n    return Regex(\"a\").at(text, start = 1) != null\nend\n\nassert await matches()\n",
+    "regexMain": "async func sourceText() as string\n    return \"za\"\nend\nassert Regex(\"a\").at(await sourceText(), start=1)!=null\n",
+    "regexFor": "func comparisons() as generator<bool>\n    yield Regex(\"a\").find(\"zz\") == null\n    yield Regex(\"a+\").full(\"aa!\", size = 2) != null\nend\n\n\nint count = 0\nfor result in comparisons()\n    assert result\n    count = count + 1\nend\nassert count == 2\n",
+    "errorControl": "async func source(int n) as int\n    assert n>=0\n    return n\nend\nasync func worker(int n) as int\n    try\n        return await source(n)\n    catch reason\n        if reason.kind==\"AssertionError\" then return 42 end\n    end\n    return 0\nend\nassert (await worker(-1))==42\n"
+  }
+}
