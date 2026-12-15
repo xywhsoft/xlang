@@ -36,7 +36,7 @@ static void publish(unsigned profile, const XL6_NativeScalarScratchV1* value, vo
 bool xl6IntegerValueConvertV1(const xvalue* source, unsigned profile, uint64_t reflectionIdentity, void* output)
 {
     xl6_error_scope scope = {0}; XL6_NativeScalarScratchV1 input = {0}, value = {0};
-    if (!xl6NumericConvertBegin(&scope)) return false;
+    if (!xl6ErrorScopeBegin(&scope)) return false;
     const xrttype* target = integerTarget(profile); const xrttype* from = NULL; bool ok = false;
     if (!target || !reflectionIdentity || !output) xrtSetErrorKind(XERR_ARGUMENT);
     else {

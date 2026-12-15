@@ -36,7 +36,7 @@ bool xl6IntegerTextConvertV1(xstrview text, unsigned profile, void* output)
 {
     xl6_error_scope scope = {0};
     uint64_t value = 0;
-    if (!xl6NumericConvertBegin(&scope)) return false;
+    if (!xl6ErrorScopeBegin(&scope)) return false;
     if (!output) xrtSetErrorKind(XERR_ARGUMENT);
     bool ok = output && xl6IntegerParseText(text, profile, &value);
     if (!xl6NumericConvertEnd(&scope, ok)) return false;

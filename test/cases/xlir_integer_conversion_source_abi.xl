@@ -29,7 +29,7 @@ export "xlir_integer_invalid_string" func invalidString() as bool
     try
         int ignored = int("42x")
     catch ValueError error
-        return error.message == "invalid integer string"
+        return error.domain == "xrt.number" and error.operation == "int-parse" and error.code == 1202 and error.message == "integer text contains a digit outside its base"
     end
     return false
 end
@@ -37,8 +37,10 @@ end
 export "xlir_u64_negative_string" func negativeU64String() as bool
     try
         uint64 ignored = uint64("-1")
-    catch RangeError error
-        return error.message == "negative string cannot convert to unsigned integer"
+    // A sign is a text format error. Converting a boxed negative integer
+    // instead exercises the checked range error in xlir_u64_dynamic.xl.
+    catch ValueError error
+        return error.domain == "xrt.number" and error.operation == "uint-parse" and error.code == 1202 and error.message == "unsigned integer text cannot contain a sign"
     end
     return false
 end
@@ -47,7 +49,7 @@ export "xlir_u64_invalid_string" func invalidU64String() as bool
     try
         uint64 ignored = uint64("1x")
     catch ValueError error
-        return error.message == "invalid unsigned integer string"
+        return error.domain == "xrt.number" and error.operation == "uint-parse" and error.code == 1202 and error.message == "integer text contains a digit outside its base"
     end
     return false
 end

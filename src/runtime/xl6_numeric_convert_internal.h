@@ -3,18 +3,13 @@
 #include "xl6_number_internal.h"
 #include "src/api/xl_foreign_error.h"
 
-static inline bool xl6NumericConvertBegin(xl6_error_scope* scope)
-{
-    if (xl6ErrorScopeBegin(scope)) return true;
-    xl6ErrorScopePropagateFailure((xl6_error_result){false, xrtTakeError()});
-    return false;
-}
-
+/* A checked conversion has an explicit failure return. Leave the diagnostic
+ * for its catch edge. Only an uncaught failure may fail an enclosing export. */
 static inline bool xl6NumericConvertEnd(xl6_error_scope* scope, bool ok)
 {
     if (!ok || xrtGetError()) xl6ErrorScopeCaptureFailure(scope);
     xl6_error_result result = xl6ErrorScopeEnd(scope);
-    if (!result.ok) xl6ErrorScopePropagateFailure(result);
+    if (!result.ok) xrtSetErrorTake(result.error);
     return result.ok;
 }
 

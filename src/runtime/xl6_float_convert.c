@@ -4,7 +4,7 @@
 bool xl6Float32ValueConvertV2(const xvalue* source, uint64_t reflectionIdentity, float* output)
 {
     xl6_error_scope scope = {0}; float value = 0; bool ok = false;
-    if (!xl6NumericConvertBegin(&scope)) return false;
+    if (!xl6ErrorScopeBegin(&scope)) return false;
     if (!output || !reflectionIdentity) xrtSetErrorKind(XERR_ARGUMENT);
     else if (!source) xrtSetErrorKind(XERR_TYPE);
     else if (xrtValueTypeId(source) == reflectionIdentity) xrtSetErrorKind(XERR_TYPE);

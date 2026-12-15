@@ -33,7 +33,7 @@ bool xl6Float32TextConvertV1(xstrview text, float* output)
     xl6_error_scope scope = {0};
     float value = 0;
     double parsed;
-    if (!xl6NumericConvertBegin(&scope)) return false;
+    if (!xl6ErrorScopeBegin(&scope)) return false;
     if (!output) xrtSetErrorKind(XERR_ARGUMENT);
     bool ok = output && parse(text, &parsed) && xl6Float32Narrow(parsed, &value);
     if (!xl6NumericConvertEnd(&scope, ok)) return false;
@@ -45,7 +45,7 @@ bool xl6Float32ConvertV1(double source, float* output)
 {
     xl6_error_scope scope = {0};
     float value = 0;
-    if (!xl6NumericConvertBegin(&scope)) return false;
+    if (!xl6ErrorScopeBegin(&scope)) return false;
     if (!output) xrtSetErrorKind(XERR_ARGUMENT);
     bool ok = output && xl6Float32Narrow(source, &value);
     if (!xl6NumericConvertEnd(&scope, ok)) return false;
@@ -57,7 +57,7 @@ bool xl6Float64TextConvertV1(xstrview text, double* output)
 {
     xl6_error_scope scope = {0};
     double value = 0;
-    if (!xl6NumericConvertBegin(&scope)) return false;
+    if (!xl6ErrorScopeBegin(&scope)) return false;
     if (!output) xrtSetErrorKind(XERR_ARGUMENT);
     bool ok = output && parse(text, &value);
     if (!xl6NumericConvertEnd(&scope, ok)) return false;

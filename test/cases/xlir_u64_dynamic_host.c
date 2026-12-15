@@ -14,12 +14,12 @@ int main(void)
     if ( xlir_u64_dynamic_from_text() != UINT64_MAX ) return 7;
     if ( xlir_u64_dynamic_from_i64(42) != 42ULL ) return 8;
     if ( xlir_u64_dynamic_from_f64(12.75) != 12ULL ) return 9;
-    if ( !xlir_u64_dynamic_to_i64_rejected() ) return 10;
+    if ( !xlir_u64_dynamic_to_i64_rejected() || xrtGetError() ) return 10;
     if ( xlir_u64_dynamic_array() != UINT64_MAX ) return 11;
     if ( xlir_u64_dynamic_list() != UINT64_MAX ) return 12;
     if ( xlir_u64_dynamic_dict() != UINT64_MAX ) return 13;
     if ( xlir_u64_dynamic_class() != UINT64_MAX ) return 14;
-    if ( !xlir_u64_dynamic_negative_rejected() ) return 15;
+    if ( !xlir_u64_dynamic_negative_rejected() || xrtGetError() ) return 15;
     if ( xlir_u64_dynamic_xcall() != UINT64_MAX ) return 16;
     if ( xlir_u64_dynamic_task_all != UINT64_MAX ) return 17;
     return 0;
