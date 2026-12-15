@@ -1345,6 +1345,46 @@ finish:
     return !xl6OutputHasFailed(out);
 }
 
+/* Many failing operations unwind the same live slots. Reuse only an
+ * already emitted, standalone block: the caller still emits its own error
+ * creation and any preceding effects. The verified scope IDs are local to
+ * each copy. Compare the physical releases, including site-specific text
+ * elision, and never redirect a catch, finally or suspended exception. */
+enum { XL6_CGEN_UNWIND_BUCKETS = 8 };
+
+static XL6_IrBlockId xl6IrCgenSharedUnwind(const XL6_IrModule* module,
+    const XL6_IrBlock* block,size_t first,size_t count,XL6_IrBlockId* cache)
+{
+    const XL6_IrInstruction* tail=module->instructions+first;
+    if (count<3 || tail[0].errorScope!=first+1 ||
+        tail[count-2].kind!=XL6_IR_INSTR_ERROR_UNWIND_END ||
+        tail[count-2].errorScope!=first+1 || tail[count-1].kind!=XL6_IR_INSTR_THROW)
+        return 0;
+    /* A collision only replaces a candidate. No allocation or scan of
+     * earlier blocks, even for functions with many distinct exit plans. */
+    XL6_IrBlockId* entry=&cache[count%XL6_CGEN_UNWIND_BUCKETS];
+    const XL6_IrBlock* prior=*entry ? &module->blocks[*entry-1] : NULL;
+    bool match=prior && prior->instructionCount==count;
+    for (size_t k=1;k<count-2;++k) {
+        const XL6_IrInstruction* release=tail+k;
+        if (release->kind!=XL6_IR_INSTR_RELEASE || release->errorScope!=first+1 ||
+            release->pendingException || !release->targetSymbol) return 0;
+        if (!match) continue;
+        size_t index=prior->firstInstruction+k;
+        const XL6_IrInstruction* other=module->instructions+index;
+        match=release->targetSymbol==other->targetSymbol && release->type==other->type;
+        if (match) {
+            const XL6_IrCgenTextSlot* text=xl6IrCgenTextSlot(module,
+                xl6IrCgenStorageGet(module,release->targetSymbol));
+            if (text && xl6IrCgenTextReleaseOmitted(text,first+k)!=xl6IrCgenTextReleaseOmitted(text,index))
+                match=false;
+        }
+    }
+    if (match) return *entry;
+    if (first==block->firstInstruction) *entry=(XL6_IrBlockId)(block-module->blocks+1);
+    return 0;
+}
+
 static int xl6IrCgenEmitFunction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function,
@@ -1635,6 +1675,7 @@ static int xl6IrCgenEmitFunction(
     if (writes) xl6IrCgenEmitWriteLocals(out,&writeLocals);
     int ok=1;
     const XL6_IrInstruction* arrayBackedge=NULL;
+    XL6_IrBlockId unwindBlocks[XL6_CGEN_UNWIND_BUCKETS]={0};
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {
         const XL6_IrBlock* block = &module->blocks[i];
@@ -1730,6 +1771,15 @@ static int xl6IrCgenEmitFunction(
                 }
             }
             size_t remaining=block->firstInstruction+block->instructionCount-j;
+            if (instruction->kind==XL6_IR_INSTR_ERROR_UNWIND_BEGIN && shortTextViews &&
+                !readFlags && !continuation && (!writes || (!writes[blockOffset].releaseWrite &&
+                !writes[blockOffset].boundedTarget && !writes[blockOffset].latch))) {
+                XL6_IrBlockId target=xl6IrCgenSharedUnwind(module,block,j,remaining,unwindBlocks);
+                if (target) {
+                    xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)target);
+                    break;
+                }
+            }
             if (instruction->kind==XL6_IR_INSTR_CLEANUP_BEGIN && remaining>=4) {
                 const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,
                     xl6IrCgenStorageGet(module,instruction[1].targetSymbol));

@@ -104,7 +104,7 @@ int unwind_run_case(int original, int cleanup, int lane)
     if (lane == 5 || lane == 24) {
         xvalue* pending = lane == 5 ? xl6_export_unwind_pending() : xl6_export_unwind_pending_cleanup();
         assert(pending == NULL); value = 0;
-    } else value = lane == 0 ? unwind_caught() : lane == 1 ? unwind_escape() :
+    } else value = lane == 0 ? unwind_caught() : lane == 1 ? unwind_escape(cleanup == 0) :
         lane == 2 ? run_async() : lane == 3 ? unwind_generator() :
         lane == 4 ? unwind_parameter() : lane == 6 ? unwind_property() :
         lane == 7 ? unwind_closure() : lane == 8 ? unwind_operator() :
@@ -123,6 +123,15 @@ int unwind_run_case(int original, int cleanup, int lane)
             lane, original, cleanup, (long long)value, result.ok,
             result.error != NULL ? xrtErrorCode(result.error) : 0, sequence, opened, closed);
         xrtErrorFree(result.error); return 0;
+    }
+    if (lane == 1 && original == 1) {
+        /* The failure sites share a reverse cleanup, never the diagnostic. */
+        static int early_line, late_line;
+        int line = xrtErrorLine(result.error);
+        int* site = cleanup == 0 ? &early_line : &late_line;
+        assert(line > 0 && (!*site || *site == line));
+        *site = line;
+        if (early_line && late_line) assert(early_line < late_line);
     }
     xrtErrorFree(result.error);
     assert(xrtGetError() == NULL);

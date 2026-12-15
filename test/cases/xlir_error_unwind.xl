@@ -131,10 +131,14 @@ export "unwind_caught" func caught() as int
     end
 end
 
-export "unwind_escape" func escape() as int
+export "unwind_escape" func escape(bool early) as int
     UnwindOwner first = UnwindOwner(1)
     UnwindOwner second = UnwindOwner(2)
-    failNative()
+    if early
+        failNative()
+    else
+        failNative()
+    end
     return -1
 end
 

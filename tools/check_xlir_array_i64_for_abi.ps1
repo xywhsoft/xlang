@@ -318,6 +318,10 @@ if ( ([regex]::Matches($generated, "=\s*xl6ValueCloneV1\(v\d+\);")).Count -ne 10
      $generated.Contains("loopAbi") ) {
     throw "XLIR array<i64> loop C rendering is not mechanical from verified CFG"
 }
+$renderedBlocks = @{}
+foreach ($label in [regex]::Matches($generated, '(?ms)^b(\d+):;\s*(.*?)(?=^b\d+:;|^\}|\z)')) {
+    $renderedBlocks[$label.Groups[1].Value] = $label.Groups[2].Value
+}
 foreach ( $loopId in $loopIds ) {
     $clone = @($loopInstructions | Where-Object {
         $_.origin -eq $loopId -and $_.runtimeOpName -eq "xvalue-clone"
@@ -328,10 +332,10 @@ foreach ( $loopId in $loopIds ) {
         $_.type -eq $arrayTypes[0].id -and $_.operandCount -eq 1 -and
         $_.targetSymbol -eq $owner.symbol
     })[0]
-    $releaseCount = @($loopInstructions | Where-Object {
+    $releases = @($loopInstructions | Where-Object {
         $_.origin -eq $loopId -and $_.kindName -eq "release" -and
         $_.targetSymbol -eq $snapshotStore.targetSymbol
-    }).Count
+    })
     $symbol = $snapshotStore.targetSymbol
     $renderedReleasePattern =
         [regex]::Escape("xvalue* const xlir_empty = {0};") +
@@ -342,9 +346,32 @@ foreach ( $loopId in $loopIds ) {
         "\s*" + [regex]::Escape("}; (xl6SlotRuntimeV1Get()->Apply)(xlir_writes, sizeof(xlir_writes)/sizeof(*xlir_writes)); }") +
         "\s*" + [regex]::Escape("xrtValueRelease(xlir_released);")
     $directReleasePattern = [regex]::Escape("{ xvalue* detached = s$symbol; s$symbol = NULL; xrtValueRelease(detached); }")
+    # A THROW can forward to an earlier identical unwind. Require one
+    # detach per logical exit and no additional physical release sites.
+    $sites = @{}
+    foreach ($release in $releases) {
+        $id = [string]$instructionBlock[[string]$release.id]
+        $body = $renderedBlocks[$id]
+        $block = $lowered.blocks[[int]$id - 1]
+        $terminal = $lowered.instructions[$block.firstInstruction + $block.instructionCount - 1]
+        if ($terminal.kindName -eq 'throw' -and $release.errorScope -gt 0 -and
+            $lowered.instructions[$release.errorScope - 1].kindName -eq 'error-unwind-begin' -and
+            $body -match '(?m)^ *goto b(\d+);\s*\z') {
+            $id = $Matches[1]
+            $body = $renderedBlocks[$id]
+            if ($body -notmatch '^\{ xerror\* original = xrtTakeError\(\);' -or
+                $body -notmatch 'return \(xlir_result_\w+\)\{ false \};\s*\z') {
+                throw "Array-loop exit did not forward to a terminal unwind: n$loopId"
+            }
+        }
+        if (!$body -or [regex]::Matches($body, "$renderedReleasePattern|$directReleasePattern").Count -ne 1) {
+            throw "Missing or duplicated array-loop release for s$symbol in b$id"
+        }
+        $sites[$id] = $true
+    }
     $renderedReleaseCount = ([regex]::Matches($generated, $renderedReleasePattern)).Count +
         ([regex]::Matches($generated, $directReleasePattern)).Count
-    if ( $renderedReleaseCount -ne $releaseCount -or
+    if ( $renderedReleaseCount -ne $sites.Count -or
          $generated.Contains("xrtValueRelease(s$symbol);") ) {
         throw "Generated C does not mechanically preserve every array-loop resource exit: n$loopId"
     }

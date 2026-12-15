@@ -72,9 +72,29 @@ try {
     if ($LASTEXITCODE -ne 0 -or [IO.File]::ReadAllText("$prefix.c") -cne [IO.File]::ReadAllText("$prefix.repeat.c")) {
         throw 'Exceptional cleanup C is not deterministic'
     }
+    if (!$ProbeBefore) {
+        # Both calls in escape have the same live pair. Follow one cold
+        # forwarding block, but require a real unwind at the shared target.
+        $symbol = ($ir.exports | Where-Object cName -eq 'unwind_escape').symbol
+        $body = [regex]::Match([IO.File]::ReadAllText("$prefix.c"),
+            "(?ms)^static xlir_result_i64 xlir_fn_$symbol\([^;]*?\)\s*\{.*?^\}").Value
+        $failures = [regex]::Matches($body, '(?s)unwind_fail\(\);.*?goto (b\d+);')
+        if ($failures.Count -ne 2) { throw 'Expected two distinct native failure sites in escape' }
+        $targets = foreach ($failure in $failures) {
+            $label = $failure.Groups[1].Value
+            $edge = [regex]::Match($body, "(?m)^${label}:;\s*goto (b\d+);")
+            if ($edge.Success) { $label = $edge.Groups[1].Value }
+            if ($body -notmatch "(?m)^${label}:;\s*\{ xerror\* original = xrtTakeError\(\);") {
+                throw 'Expected an exceptional cleanup block after the native failure'
+            }
+            $label
+        }
+        if ($targets[0] -ne $targets[1]) { throw 'Equivalent native unwinds emitted twice' }
+    }
     $strict = @('-std=c11','-Wall','-Wextra','-Werror','-O0',
         '-Wno-unused-function','-Wno-unused-label','-Wno-unused-variable','-Wno-unused-parameter',
-        '-Wno-unused-const-variable','-Wno-unused-but-set-variable','-Wno-missing-field-initializers','-I.','-Ibuild/test')
+        '-Wno-unused-const-variable','-Wno-unused-but-set-variable','-Wno-missing-field-initializers',
+        '-I.','-Ibuild/test','-Irelease','-Irelease/win_x64/include','-Irelease/include')
     $runtime = 'test/cases/xlir_error_unwind_runtime.c'
     $hostSource = 'test/cases/xlir_error_unwind_host.c'
     & gcc @strict $runtime $hostSource release/win_x64/xl.dll -o "$prefix.exe"
@@ -84,32 +104,24 @@ try {
     if (!$ProbeBefore) {
         & release/win_x64/xl.exe run $runtime $hostSource --inc-path . --inc-path build/test -- --smoke
         if ($LASTEXITCODE -ne 0) { throw 'Exceptional cleanup C-host JIT failed' }
-        $artifactRuntimeSources = @(
-            'src/runtime/xl6_slot.c', 'src/runtime/xl6_code_lease.c',
-            'src/runtime/xl6_cell.c', 'src/runtime/xl6_closure.c',
-            'src/runtime/xl6_capture.c', 'src/runtime/xl6_value_iterator.c',
-            'src/runtime/xl6_generator.c', 'src/runtime/xl6_future_callback.c',
-            'src/runtime/xl6_continuation_queue.c',
-            'src/runtime/xl6_continuation_executor.c',
-            'src/runtime/xl6_continuation_future.c',
-            'src/runtime/xl6_continuation_frame.c',
-            'src/runtime/xl6_future_wait.c',
-            'src/runtime/xl6_future_payload.c',
-            'src/runtime/xl6_code_finalizer.c')
+        . (Join-Path $PSScriptRoot 'xlir_artifact_runtime_sources.ps1')
+        $artifactRuntimeSources = Get-XlirArtifactRuntimeSources
         & release/win_x64/xl.exe build $runtime $hostSource @artifactRuntimeSources src/api/xl_foreign_error.c --inc-path . --inc-path build/test -o "$prefix.aot.exe"
         if ($LASTEXITCODE -ne 0) { throw 'Exceptional cleanup AOT build failed' }
         & "$prefix.aot.exe" --smoke
         if ($LASTEXITCODE -ne 0) { throw 'Exceptional cleanup AOT runtime failed' }
         $compilerSources = @('src/ast/xl6_ast.c','src/type/xl6_type_model.c',
-            'src/ir/xl6_ir.c','src/ir/xl6_ir_lower.c',
+            'src/ir/xl6_ir.c','src/ir/xl6_ir_class_identity.c','src/ir/xl6_ir_lower.c',
             'src/cgen/xl6_ir_cgen.c','src/cgen/xl6_cgen_shared_runtime.c',
             'src/diag/xl6_diag.c','src/common/xl6_output.c','src/common/xl6_console.c',
             'src/lexer/xl6_token.c','src/lexer/xl6_lexer_api.c','src/lexer/xl6_lexer_gen.c',
             'src/parser/xl6_parser.c','src/parser/xl6_parser_api.c',
             'src/sem/xl6_sem.c','src/sem/xl6_protocol.c','src/sem/xl6_type_registry.c',
-            'src/sem/xl6_sem_docs.c','src/sem/xl6_sem_field_attrs.c',
-            'src/stdlib/xl6_stdlib.c','src/stdlib/xl6_stdlib_data.c')
-        & gcc @strict '-Wno-pointer-sign' '-Wno-format-truncation' test/cases/xlir_error_unwind_contract.c @compilerSources release/win_x64/xl.dll -o "$prefix.contract.exe"
+            'src/sem/xl6_sem_docs.c','src/sem/xl6_sem_field_attrs.c','src/sem/xl6_completion.c',
+            'src/stdlib/xl6_stdlib.c','src/stdlib/xl6_stdlib_data.c','src/compile/xl6_compile_unit.c',
+            'src/compile/xl6_imports.c','src/compile/xl6_source_overlay.c','src/api/xl_api_path.c',
+            'src/package/xl6_package.c','src/compile/xl6_build_inputs.c','src/compile/xl6_source_report.c')
+        & gcc @strict '-Wno-pointer-sign' '-Wno-format-truncation' '-ffunction-sections' '-fdata-sections' '-Wl,--gc-sections' test/cases/xlir_error_unwind_contract.c @compilerSources release/win_x64/xl.dll -o "$prefix.contract.exe"
         if ($LASTEXITCODE -ne 0) { throw 'Exceptional cleanup contract build failed' }
         & "$prefix.contract.exe"
         if ($LASTEXITCODE -ne 0) { throw 'Exceptional cleanup verifier mutations failed' }
