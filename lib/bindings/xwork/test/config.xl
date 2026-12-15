@@ -1,0 +1,17 @@
+import "xwork" as w
+
+func main(...) as int
+    auto config = w.Work.runtimeConfigInit()
+    assert config.uSize == 56
+    assert config.uAbiVersion == w.XWORK_ABI_VERSION
+    assert config.uMaxTasks == 64 and config.uMaxCatalogTools == 4096
+    assert config.iMaxRetainedTaskBytes == 8388608
+    assert config.uMaxSchedules == 256 and config.uMaxArtifacts == 4096
+    assert config.uMaxEvents == 4096
+    assert config.iMaxRetainedEventBytes == 8388608 and config.iMaxEventTextBytes == 65536
+    config.uMaxTasks = 3
+    auto second = w.Work.runtimeConfigInit()
+    assert config.uMaxTasks == 3 and second.uMaxTasks == 64
+    println("xwork runtime limits and independent configurations passed")
+    return 0
+end

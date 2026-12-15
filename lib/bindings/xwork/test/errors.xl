@@ -1,0 +1,20 @@
+import "xwork" as w
+
+func main(...) as int
+    assert w.Work.errorCodeName(w.XWORK_ERROR_NONE) == "none"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_INVALID_ARGUMENT) == "invalid_argument"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_OUT_OF_MEMORY) == "out_of_memory"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_MODEL) == "model"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_TOOL) == "tool"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_POLICY) == "policy"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_IO) == "io"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_CONTEXT) == "context"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_LOOP_GUARD) == "loop_guard"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_CANCELLED) == "cancelled"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_TIMEOUT) == "timeout"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_LIMIT) == "limit"
+    assert w.Work.errorCodeName(w.XWORK_ERROR_RECOVERY_REQUIRED) == "recovery_required"
+    assert w.Work.errorCodeName(c_uint(999)) == "unknown"
+    println("xwork error names passed")
+    return 0
+end

@@ -19,7 +19,10 @@ def artifacts(package):
     native = manifest["native"]
     variant = package / native["variants"]["static"]
     static = json.loads(variant.read_bytes())
-    links = manifest["links"] or manifest["loadlibs"]
+    links = manifest["links"]
+    if not links:
+        link, = [key for key in manifest["loadlibs"] if Path(key).name == native["loadName"]]
+        links = [link]
     choice = {
         "dynamic": (package / links[0]).resolve(),
         "static": (variant.parent / static["links"][0]).resolve(),

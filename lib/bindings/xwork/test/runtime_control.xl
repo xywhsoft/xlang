@@ -1,0 +1,9 @@
+import "xwork" as w
+
+extern "xl6WorkRuntimeProbe" @no_raise func testRuntime() as c_int
+
+func main(...) as int
+    assert w.Work.runtimeConfigInit().uMaxTasks == 64
+    println(testRuntime())
+    return 0
+end

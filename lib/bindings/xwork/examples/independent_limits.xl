@@ -1,0 +1,10 @@
+import "xwork" as work
+
+func main(...) as int
+    // 修改一份配置，再初始化另一份。新的配置仍使用库的默认上限。
+    auto local = work.Work.runtimeConfigInit()
+    local.uMaxTasks = 3
+    auto defaults = work.Work.runtimeConfigInit()
+    println(local.uMaxTasks, defaults.uMaxTasks)
+    return 0
+end

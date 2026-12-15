@@ -72,7 +72,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     # staged peer and bind its exact headers into the provider contract.
     contract_sha = source_sha
     peer_inputs = {}
-    images = []
+    images, preloads = [], []
     if dependencies or checked.get("headers"):
         peers = {p.name: p for p in dependencies}
         if (len(peers) != len(dependencies) or len(peers) != len(manifest["dependencies"])
@@ -93,7 +93,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
                 peer_inputs[peer / path] = digest
             if name in checked.get("linkDependencies", {}):
                 choice = info["native"]
-                link, = info["links"] or info["loadlibs"]
+                link, = [key for key in (info["links"] or info["loadlibs"]) if Path(key).name == choice["loadName"]]
                 image = (peer / link).resolve()
                 if (choice["platform"] != platform or choice["linkage"] != "dynamic"
                         or choice["loadName"] != image.name or not image.is_relative_to(peer.resolve())
@@ -103,6 +103,13 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
                 if not required or not set(required).issubset(exports_from_binary(image, out, env)):
                     raise ValueError(f"missing exports for {name}")
                 images.append(image)
+                # An ELF dependent may itself have deferred dependencies.
+                # Load its direct peer before this image, even when the leaf
+                # package is imported first. Only accept a verified sibling.
+                if not windows and not info["links"]:
+                    if not re.fullmatch(r"x[a-z0-9]+(?:-[a-z0-9]+)*", name):
+                        raise ValueError(f"invalid peer name {name}")
+                    preloads.append(f"../{name}/" + image.relative_to(peer.resolve()).as_posix())
                 peer_inputs[image] = choice["sha256"]
             flags += ["-I", peer / "include", *(f"-D{m}" for m in headers["modules"] if m not in native["xrtModules"])]
         contract_sha = header_contract_sha256(source_sha, checked["headers"])
@@ -112,12 +119,24 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     def undefined(obj):
         return set(re.findall(r"^\s+U\s+(\S+)$", run(["nm", "-u", obj], out, env), re.M))
 
+    # HTTP functions use the xrt prefix too. Use the exact audited sets,
+    # never a package-name prefix, to select peer vs host imports.
+    required_peers = {key for values in checked.get("linkDependencies", {}).values() for key in values}
+    if (len(required_peers) != sum(map(len, checked.get("linkDependencies", {}).values()))
+            or required_peers.intersection(checked["codec"]["resident"])):
+        raise ValueError("an import must have exactly one provider")
+
     def check_peers(obj):
-        for name, required in checked.get("linkDependencies", {}).items():
-            prefix = name.replace("-", "_")
-            actual = {symbol for symbol in undefined(obj) if symbol.startswith(prefix)}
-            if actual != set(required):
-                raise ValueError(f"unexpected {name} references from {obj.name}: {sorted(actual ^ set(required))}")
+        if not images:
+            return
+        names = undefined(obj)
+        if missing := required_peers - names:
+            raise ValueError(f"missing peer references from {obj.name}: {sorted(missing)}")
+        if unknown := {s for s in names if s.startswith("xllm")} - required_peers:
+            raise ValueError(f"unexpected model references from {obj.name}: {sorted(unknown)}")
+
+    def resident(obj):
+        return sorted(set(xrt_imports(obj, out, env)) - required_peers)
 
     direct = out / f"{product}-direct.o"
     entry = package / f"native/{stem}.c"
@@ -129,17 +148,20 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     crt = None
     if windows and checked["codec"].get("mingwSnprintf"):
         before = undefined(direct)
-        if "__mingw_snprintf" not in before or "snprintf" in before:
-            raise ValueError("unexpected MinGW snprintf references")
+        symbols = {"__mingw_snprintf": "snprintf"}
+        if checked["codec"].get("mingwVsnprintf"):
+            symbols["__mingw_vsnprintf"] = "vsnprintf"
+        if not symbols.keys() <= before or before.intersection(symbols.values()):
+            raise ValueError("unexpected MinGW formatting references")
         mapped = out / f"{product}-crt.o"
-        run(["objcopy", "--redefine-sym", "__mingw_snprintf=snprintf", direct, mapped], out, env)
-        if undefined(mapped) != (before - {"__mingw_snprintf"}) | {"snprintf"}:
+        run(["objcopy", *(f"--redefine-sym={a}={b}" for a, b in symbols.items()), direct, mapped], out, env)
+        if undefined(mapped) != (before - symbols.keys()) | set(symbols.values()):
             raise ValueError("unexpected changes to static C runtime imports")
         crt = dict(inputSha256=sha256(direct), outputSha256=sha256(mapped),
                    tool=run(["objcopy", "--version"], out, env).splitlines()[0],
-                   symbol="__mingw_snprintf", replacement="snprintf")
+                   symbol="__mingw_snprintf", replacement="snprintf", substitutions=symbols)
         direct = mapped
-    imports = xrt_imports(direct, out, env)
+    imports = resident(direct)
 
     def external_functions(obj):
         defined = run(["nm", "-g", "--defined-only", obj], out, env)
@@ -160,7 +182,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         public = out / f"{product}-public.o"
         run(["objcopy", *(f"--localize-symbol={name}" for name in internal), direct, public], out, env)
         local_symbols = run(["nm", "--defined-only", public], out, env)
-        if (external_functions(public) != exports or xrt_imports(public, out, env) != imports
+        if (external_functions(public) != exports or resident(public) != imports
                 or any(not re.search(rf"^\w+\s+t\s+{re.escape(name)}$", local_symbols, re.M) for name in internal)):
             raise ValueError("unexpected symbols after localizing private functions")
         localized = dict(names=internal, inputSha256=sha256(direct), outputSha256=sha256(public),
@@ -199,9 +221,17 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     hosted = out / f"{product}-hosted.o"
     provider = out / "provider.c"
     generate("provider.c", provider)
+    if checked["codec"].get("inlineTimer"):
+        # __xrtWaitAfter is defined by the SDK before the provider redirects.
+        # Keep its absolute-deadline arithmetic, using the same bound timer.
+        code = provider.read_text(encoding="utf8")
+        marker = f'#include "{stem}_redirects.h"'
+        if "xrtTimer" not in imports or code.count(marker) != 1:
+            raise ValueError("missing timer slot or provider inclusion point")
+        write_text(provider, code.replace(marker, "double xrtTimer(void) { return host_xrtTimer(); }\n" + marker))
     run(["gcc", *flags, "-c", provider, "-o", hosted], out, env)
     check_peers(hosted)
-    if remaining := xrt_imports(hosted, out, env):
+    if remaining := resident(hosted):
         raise ValueError(f"hosted {product} still references unbound XRT symbols: {remaining}")
     image = package / "native" / (f"{stem}_native.dll" if windows else f"lib{stem}_native.so")
     shared_exports = sorted([*exports, f"xl6{title}NativeBindV1"])
@@ -233,22 +263,30 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         # bootstrap runs. Emit a relocation to each peer's existing binder
         # in the generated module. Keep static consumers free of DLL imports.
         host = include / f"{stem}_host.h"
-        anchors = ["#if defined(__TINYC__)"]
+        anchors = []
         for name in checked["linkDependencies"]:
             prefix = name.replace("-", "_")
             binder = "xl6" + "".join(s.capitalize() for s in name.split("-")) + "NativeBindV1"
-            anchors.extend([f'#include "{prefix}_host.h"',
+            header = checked["headers"][name].get("hostHeader", f"{prefix}_host.h")
+            anchors.extend([f'#include "{header}"',
                             f'static __typeof__(&{binder}) const xl6{title}Requires_{prefix} = &{binder};'])
-            for suffix in ("host.h", "host_sha.h", "layout.inc"):
-                header = peers[name] / "include" / f"{prefix}_{suffix}"
-                peer_inputs[header] = sha256(header)
-        anchors.append("#endif")
+            for path in (peers[name] / "include").iterdir():
+                if path.is_file():
+                    peer_inputs[path] = sha256(path)
+            if peers[name] / "include" / header not in peer_inputs:
+                raise ValueError(f"missing host declaration for {name}")
         code = host.read_text(encoding="utf8")
         marker = f'#include "xlang_{stem}.h"'
         if code.count(marker) != 1:
             raise ValueError("unexpected host header template")
-        write_text(host, code.replace(marker, "\n".join([*anchors, marker])))
-        write_text(static_dir / host.name, f'{marker}\nint xl6{title}RuntimeBindV1(void);\n')
+        # The public include directory may also be passed explicitly to
+        # the compiler. Select preload imports from the variant directory.
+        selector = f"{stem}_preload.h"
+        insert = f'#if defined(__TINYC__)\n#include "{selector}"\n#endif\n'
+        write_text(host, code.replace(marker, insert + marker))
+        write_text(package / "native" / selector, "\n".join(anchors) + "\n")
+        write_text(static_dir / selector, "/* Static link: no DLL imports. */\n")
+        native["includeDirs"].append("native")
         static["artifact"]["includeDirs"].insert(0, ".")
     static["artifact"]["nativeLink"] = {"functionSections": True, "dataSections": True, "gcSections": True}
     static["links"] = [f"./{archive.name}"]
@@ -260,7 +298,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     generate("bootstrap.c", package / "native/host_bootstrap.c")
     # JIT opens links before loadlibs. Defer a dependent image until the
     # direct provider has been opened, even for a session-only import.
-    manifest["loadlibs"] = [image.relative_to(package).as_posix()]
+    manifest["loadlibs"] = [*preloads, image.relative_to(package).as_posix()]
     manifest["links"] = [] if images else list(manifest["loadlibs"])
     manifest["native"] = {"linkage": "dynamic", "singleton": True, "platform": platform, "version": manifest["version"],
                           "loadName": image.name, "sha256": sha256(image),

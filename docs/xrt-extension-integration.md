@@ -117,7 +117,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xtp` | `xws`, `xrudp` | 按传输模块验证，覆盖 TCP、TLS、WS 和 XRUDP |
 | 5 | `xllm` | | 离线候选，已映射 5/71，完成独立原生对照和请求序列化检查 |
 | 5 | `xllm-session` | `xllm` | 离线候选，已映射 3/97，两项同名估算只计入 xllm |
-| 5 | `xwork` | `xllm-session`, `xhttp-client` | 合并头已同步。双平台核对 198 个原生函数、605 个字段和 245 个直接依赖符号。尚未链接或接入语言层。[原生回执](../dev/release-materials/provenance/xrt-xwork-abi-64b4e808-20261214.json) |
+| 5 | `xwork` | `xllm-session`, `xhttp-client` | 六包已在两端隔离联验，原生 198 个函数，语言层 2/198，先从错误名与运行配置开始。[联验回执](../dev/release-materials/provenance/xrt-xwork-stack-candidate-20261216.json) |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
 
@@ -1650,6 +1650,35 @@ xwork 3.11.0 的 ABI 版本为 10。Windows 和 Linux 各自用上游 Core 与 x
 ```powershell
 python tools/check_xwork_host.py --xrt D:/GIT/xrt --ref 64b4e808b0e75c970b023dd17cd950c0d57395db --sdk $sdk --out "$out/xwork-abi"
 python -B -m unittest discover -s tools -p test_xrt_declaration_probe.py
+```
+
+### xwork 六包离线联验
+
+[本批回执](../dev/release-materials/provenance/xrt-xwork-stack-candidate-20261216.json)记录了 Windows 和 Linux x64 的隔离候选。XRT `56bbc31e` 的 xwork 3.11.0 保留 198 个公开函数。相较上次检查，新增内部函数 `xwork__resolve_artifact_path`，本次隐藏全部 117 个内部定义。宿主仍提供 165 个符号。其余 80 个引用按上表从四个包链接，名字以 `xrtHttp` 开头的扩展函数也按实际定义方归类。`xhttp-policy` 是传递依赖。
+
+[三个练习](../lib/bindings/xwork/README.md)依次学习错误码、默认上限和配置副本。已映射 21 个常量和两个方法。`Work.errorCodeName` 覆盖 13 个错误码与未知值。`Work.runtimeConfigInit` 写入一个含十个字段、占 56 字节的 `RuntimeConfig`。其余 196 个函数仍待语言层验证。[独立 C 对照](../lib/bindings/xwork/test/runtime_peer.c)检查嵌套模型错误初始化、四种无效配置和失败后重试。它保留空运行时的引用，再验证释放运行时后空任务快照和事件快照的引用、读取与释放。测试没有发起模型调用、运行工具或启动后台任务。
+
+SDK 先于宿主宏定义内联函数 `__xrtWaitAfter`，包内用私有 `xrtTimer` 转发到宿主。Windows 静态归档重定位 MinGW 的两种格式化调用，静态头与动态预加载头使用独立路径。Linux 在延迟加载模型库时先解析同目录的会话库。构建核对依赖文件的摘要和实际导入。
+
+每个平台运行三个示例、三组语言契约和一组 C 对照。源码 JIT 和独立 AOT 共 14 次，安装版自动、静态和动态选择共 45 次，独立程序另复跑 224 次。六个共享库组合各调用两次后验证实际卸载。另有 57 次会话包回归和 17 项工具测试。每端复核 65 份编译输入记录，含会话包和基准。尚未纳入正式发布。
+
+两个负载均与同版本手写 C 交替测量 11 对进程，每组另跑 1,000 次热调用。首次调用计时从绑定完成后开始，未含依赖加载、ABI 校验和绑定同步。配置初始化两端均无 XRT 堆分配，xlang 仍有外部错误作用域和检查。查询错误名时两端都统计 UTF-8 字符，xlang 还要检查并扫描终止符，分配、复制和释放一次字符串。回执中的计时包含结果校验，受同期负载影响，不能据此认定零开销。
+
+使用与候选编译器配套的 SDK，在新目录中按顺序构建。`$root` 为隔离安装目录的 `extlibs`，`$xl` 为该目录同级的编译器，`$sourceXl` 指向未安装这六个包的同版编译器。
+
+```powershell
+foreach ($name in "xhttp", "xhttp_policy", "xhttp_client") {
+    python -B "tools/stage_${name}_native.py" --sdk $sdk --package-root $root --out "$out/build-$name"
+}
+foreach ($name in "xllm", "xllm_session", "xwork") {
+    python -B "tools/stage_${name}_native.py" --sdk $sdk --host-include $sdk --xrt D:/GIT/xrt --package-root $root --out "$out/build-$name"
+}
+python -B tools/check_xwork.py --source --xl $sourceXl --out "$out/source-xwork"
+python -B tools/check_xwork.py --xl $xl --out "$out/installed-xwork"
+foreach ($linkage in "static", "dynamic") {
+    python -B tools/check_xwork_bench.py --xl $xl --linkage $linkage --pairs 11 --warm 1000 --out "$out/bench-xwork-$linkage"
+}
+python -B -m unittest discover -s tools -p test_check_xwork.py
 ```
 
 ## 验收

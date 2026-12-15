@@ -1,0 +1,60 @@
+{
+  "format": "xlang-package-1",
+  "name": "xwork",
+  "version": "3.11.0",
+  "abiVersion": "10",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": [
+      "native/xwork.c"
+    ],
+    "xlSources": [
+      "src/xwork.xl"
+    ],
+    "includeDirs": [
+      "include"
+    ],
+    "xrtModules": [
+      "XRT_MODULE_JSON_WRITE",
+      "XRT_MODULE_REGEX",
+      "XRT_MODULE_FILE_TEMP",
+      "XRT_MODULE_FILE_TREE",
+      "XRT_MODULE_PROCESS_RUN",
+      "XRT_MODULE_FILE_ROOT",
+      "XRT_MODULE_CRYPTO_SHA256",
+      "XRT_MODULE_ONCE",
+      "XRT_MODULE_FILE_LOCK",
+      "XRT_MODULE_TIME_LOCAL"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {
+      "name": "xhttp",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    },
+    {
+      "name": "xhttp-policy",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    },
+    {
+      "name": "xhttp-client",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    },
+    {
+      "name": "xllm",
+      "version": "3.2.0",
+      "abiVersion": "1"
+    },
+    {
+      "name": "xllm-session",
+      "version": "3.0.0-dev",
+      "abiVersion": "2"
+    }
+  ]
+}

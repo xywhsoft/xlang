@@ -1,0 +1,8 @@
+import "xwork" as work
+
+func main(...) as int
+    // 只读取默认配置，依次打印任务、事件和计划的数量上限。
+    auto limits = work.Work.runtimeConfigInit()
+    println(limits.uMaxTasks, limits.uMaxEvents, limits.uMaxSchedules)
+    return 0
+end

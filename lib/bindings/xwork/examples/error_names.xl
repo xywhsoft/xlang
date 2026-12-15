@@ -1,0 +1,9 @@
+import "xwork" as work
+
+func main(...) as int
+    // 同一个调用失败时，先用错误名判断是上下文限制还是超时。
+    auto context = work.Work.errorCodeName(work.XWORK_ERROR_CONTEXT)
+    auto timeout = work.Work.errorCodeName(work.XWORK_ERROR_TIMEOUT)
+    println(context, timeout)
+    return 0
+end
