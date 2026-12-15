@@ -1,0 +1,108 @@
+import pdf
+
+class Capture
+    pdf.StreamFormatter? active = null
+    int attempts = 0
+    bool reject = false
+    Buffer output = Buffer(32768)
+
+    func receive(pdf.OutputChunk chunk) as int64
+        auto writer = self.active
+        if writer != null then
+            self.attempts += 1
+            // The formatter itself is still in scope in this nested callback.
+            assert not writer.printf("%s", "nested")
+            if self.reject then throw ValueError "Write rejected" end
+        end
+        if not self.output.append(chunk.copy()) then return -1 end
+        return int64(chunk.size)
+    end
+end
+
+func checkSink(string path, bool reject)
+    auto state = Capture()
+    state.reject = reject
+    auto doc = pdf.Document.createOutput(func(pdf.OutputChunk chunk) as int64
+        return state.receive(chunk)
+    end)
+    auto payload = doc.createObject(doc.createDictionary())
+    auto stream = payload.createStream()
+    auto data = string.repeat("X", 8000)
+    bool raised = false
+    try
+        stream.withFormat(func(pdf.StreamFormatter writer) as bool
+            state.active = writer
+            for index in range(4)
+                if not writer.printf("%s", data) then return false end
+            end
+            return true
+        end)
+    catch ValueError error
+        raised = true
+    finally
+        state.active = null
+    end
+    assert state.attempts > 0 and raised == reject
+    if reject then
+        bool failed = false
+        try
+            doc.close()
+        catch RuntimeError error
+            failed = true
+        end
+        assert failed and state.attempts == 1
+        doc.close()
+        return
+    end
+    stream.close()
+    auto properties = doc.createDictionary()
+    properties.setObject("Payload", payload)
+    auto page = doc.createPage(properties)
+    page.writeText("q Q\n")
+    doc.close()
+    assert file.writeBytes(path, state.output.toBytes())
+    auto reader = pdf.open(path)
+    auto first = reader.page(0)
+    if first == null then throw RuntimeError "Missing page" end
+    auto props = first.dictionary()
+    if props == null then throw RuntimeError "Missing properties" end
+    auto copy = props.objectValue("Payload")
+    if copy == null then throw RuntimeError "Missing payload" end
+    auto content = copy.openStream()
+    assert encoding.decodeUtf8(content.read(33000)) == string.repeat("X", 32000)
+    content.close()
+    reader.close()
+end
+
+func checkFailure()
+    auto doc = pdf.Document.createOutput(func(pdf.OutputChunk chunk) as int64
+        return int64(chunk.size)
+    end)
+    auto stream = doc.createPage()
+    bool rejected = false
+    try
+        stream.withFormat(func(pdf.StreamFormatter fmt) as bool
+            return fmt.printf("%*d %s", c_int(1023), c_int(1), "tail")
+        end)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    bool failed = false
+    try
+        doc.close()
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    stream.close()
+    doc.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-format-errors.pdf"
+    checkSink(path, false)
+    checkSink(path, true)
+    checkFailure()
+    println("PDF formatting reentry and error propagation ok")
+end

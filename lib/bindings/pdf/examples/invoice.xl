@@ -1,0 +1,32 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "invoice.pdf"
+    auto document = pdf.create(path, "Invoice")
+    auto properties = document.createDictionary()
+    string invoice = ""
+    document.withStrings(func(pdf.StringFormatter strings)
+        auto value = strings.createStringf("Invoice %04d", c_int(27))
+        if value == null then throw RuntimeError "Unable to format invoice" end
+        invoice = value.copy()
+    end)
+    document.setTitle(invoice)
+    properties.withFormat(func(pdf.DictionaryFormatter values) as bool
+        return values.setStringf("InvoiceID", "%s-%04d", "A", c_int(27))
+    end)
+    properties.addFont("F1", document.createBaseFont("Helvetica"))
+    auto page = document.createPage(properties)
+    page.beginText()
+    page.setTextFont("F1", 12)
+    page.setTextLeading(18)
+    page.moveTextTo(32, 720)
+    page.withFormat(func(pdf.StreamFormatter text) as bool
+        if not text.printf("%% %N %S %H\n", "A B", "Unit (A)", "<1&2>") then return false end
+        if not text.showTextf(false, "Invoice %04d", c_int(27)) then return false end
+        return text.showTextOnNewLinef(0, 0, false, "Total %.2f", c_double(12.5))
+    end)
+    page.endText()
+    page.close()
+    document.close()
+    println("PDF formatted invoice example ok")
+end

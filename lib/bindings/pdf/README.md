@@ -22,6 +22,11 @@ the title to the catalog's XMP metadata stream when closing the file.
 Page rectangles are copied at creation. A page dictionary can override them.
 Read the path of a temporary file with `filename()` before closing. The
 caller owns the file and can remove it after closing.
+On Windows the prepared SDK reads `TEMP` as UTF-16 and exposes a UTF-8
+filename. The build uses `native/pdfio_windows_file.h` as a forced include
+for the PDFio sources and links `native/pdfio_windows_file.c`. Compile
+`ttf.c` separately as it has its own file operations. The native test
+`test/windows_temp_native.c` uses that same helper and the prepared SDK.
 
 The available versions are 1.3 through 1.7 and 2.0. PDFio also recognizes
 PDF/A-1a, PDF/A-1b, PDF/A-2a, PDF/A-2b, PDF/A-2u, PDF/A-3a, PDF/A-3b,
@@ -107,6 +112,61 @@ as supplied. `FILTER_FLATE` compresses and supplies `/FlateDecode` when the
 stream dictionary has no `/Filter`. `WriteStream.close()` finalizes the stream
 and `Document.close()` finalizes an active stream before writing the trailer.
 `examples/compose.xl` demonstrates page creation and indirect values.
+
+## Native formatting
+
+`VERSION`, `VERSION_MAJOR` and `VERSION_MINOR` identify the pinned PDFio
+headers. See `examples/invoice.xl` for a complete formatted document.
+
+| Scope | Methods available during the callback |
+| --- | --- |
+| `Document.withStrings(body)` | `StringFormatter.createString(value)` and `createStringf(format, …)` intern a value in the document. A null result signals allocation failure. Use `copy()` inside the callback to keep a language string. |
+| `Dictionary.withFormat(body)` | `DictionaryFormatter.setStringf(key, format, …)` stores a formatted dictionary entry. The prepared backend retains both key and value. |
+| `WriteStream.withFormat(body)` | `StreamFormatter.printf(format, …)`, `showTextf(unicode, format, …)` and `showTextOnNewLinef(wordSpacing, characterSpacing, unicode, format, …)` write to the open stream. |
+
+The formatter and any returned native string expire when the callback
+returns. Keep work on the same thread. During a callback, use its formatter
+for all operations on that document. For dictionary and stream callbacks,
+return the native boolean result. A false result raises a write error. A
+failed stream write also prevents successful document finalization.
+
+These are direct C variadic calls. **Use a trusted format string and match
+every conversion to its exact C argument type.** Use `c_int` for `%d` and
+each `*`, `c_uint` for `%X`, `c_longlong` for `%lld`, `c_double` for `%f`,
+and a string for `%s`. An incorrect argument type or count can cause
+undefined behavior. Pass external text as data to `%s` or use the ordinary
+text methods. The language checks embedded NUL in text arguments. It does
+not validate the C format against the arguments.
+
+Only `StreamFormatter.printf` uses PDFio's stream formatter. It supports
+`%H` for HTML/XML text, `%N` for a PDF name and `%S` for a PDF string.
+Floating point output uses a period and trims trailing zeros. For this
+formatter alone, a `%c` width above one expects a character buffer of at
+least that many bytes. Use plain `%c` for one integer character. The other
+four variadic methods use the platform's `vsnprintf`. The five functions
+use 8192-byte buffers including the terminator. Output can truncate mid-text.
+Use counted stream writes for longer or binary data.
+
+Build PDFio with [the SDK preparation tool](../../../tools/prepare_pdfio_sdk.py).
+The format patch retains temporary keys, handles long literal strings,
+reads long long arguments at their native width and prevents recursive
+formatter writes from I/O callbacks. The package staging tool runs the
+native reference against the supplied library before accepting it.
+
+To reproduce the comparison, run the three output examples and tests from
+the creation section plus `examples/invoice.xl`, `test/format.xl` and
+`test/format_errors.xl`, each with its own basename and `.pdf` extension.
+Compile `test/format_native.c` with the prepared PDFio headers and library
+and pass it the path to `format_native.pdf` in the same directory. Run
+`python tools/check_pdf_output.py --format <directory>`. The check compares
+decoded streams and fields so timestamps and document IDs can vary.
+
+Use [the API checker](../../../tools/check_pdf_api.py) with a Clang catalog
+of the two public headers, the matching native test receipt, the same CLI
+and the staged package root. It checks signatures, constants, rectangle
+layout, the matrix type, callbacks, native imports and generated call sites.
+The output lists the candidate examples and tests containing each call site.
+It cannot establish that a particular branch ran on that input.
 
 ## Copying pages and values
 

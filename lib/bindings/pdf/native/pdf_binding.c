@@ -229,7 +229,9 @@ XL_EXPORT bool xl_pdf_set_language(pdfio_file_t *file, const char *language)
 {
     /* PDFio's language setter borrows its input until the catalog is written. */
     const char *stored = pdfioStringCreate(file, language);
-    return stored && pdfioDictSetString(pdfioFileGetCatalog(file), "Lang", stored);
+    if (!stored) return false;
+    pdfioFileSetLanguage(file, stored);
+    return pdfioFileGetLanguage(file) == stored;
 }
 
 XL_EXPORT pdfio_file_t *xl_pdf_create(const char *path, const char *title)

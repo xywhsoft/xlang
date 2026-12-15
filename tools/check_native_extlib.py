@@ -179,6 +179,10 @@ def main():
         cases = {**cases, 'examples/stream_output.xl': 'PDF output callback example ok',
                  'test/output.xl': 'PDF callback output, partial writes and lifetime ok',
                  'test/document_io.xl': 'PDF creation, temporary files and error callbacks ok'}
+    if args.name == 'pdf' and 'test/format.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/invoice.xl': 'PDF formatted invoice example ok',
+                 'test/format.xl': 'PDF native formatting and callback lifetimes ok',
+                 'test/format_errors.xl': 'PDF formatting reentry and error propagation ok'}
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -461,6 +465,8 @@ def main():
         test_fixtures.append(package / 'test/copy_native.c')
     if args.name == 'pdf' and 'test/output.xl' in cases:
         test_fixtures.append(package / 'test/io_native.c')
+    if args.name == 'pdf' and 'test/format.xl' in cases:
+        test_fixtures.append(package / 'test/format_native.c')
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in
@@ -534,6 +540,10 @@ def main():
         deploy_env = environ.copy()
         deploy_env.pop('XLANG_PACKAGE_PATH', None)
         deploy_env[library_path] = str(work)
+        if windows and args.name == 'pdf' and 'test/format.xl' in cases:
+            temporary = work / '临时目录'
+            temporary.mkdir()
+            environ['TEMP'] = deploy_env['TEMP'] = str(temporary)
         if args.name == 'pdf' and 'test/fonts.xl' in cases:
             for name, key in (('OpenSans-Regular.ttf', 'XLANG_PDF_FONT_FIXTURE'),
                               ('字体.ttf', 'XLANG_PDF_UNICODE_FONT_FIXTURE')):

@@ -142,6 +142,11 @@ export class WriteStream
         if value != "" then self.written(_outputText(stream, checkedText(value))) end
     end
 
+    func withFormat(StreamFormatAction body)
+        if not self.opened then throw RuntimeError "PDF write stream is closed" end
+        self.owner._formatStream(self.lease, body)
+    end
+
     func putByte(c_int value)
         if value < 0 or value > 255 then throw ValueError "PDF stream byte is out of range" end
         self.written(_outputByte(self.checked(), value))

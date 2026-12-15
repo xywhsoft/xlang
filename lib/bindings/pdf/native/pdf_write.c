@@ -43,10 +43,9 @@ XL_EXPORT bool xl_pdf_set_date(pdfio_dict_t *dict, const char *key, int64_t seco
 XL_EXPORT bool xl_pdf_set_rect(pdfio_file_t *file, pdfio_dict_t *dict, const char *key,
                                double x1, double y1, double x2, double y2)
 {
-    pdfio_array_t *rect = pdfioArrayCreate(file);
-    return rect && pdfioArrayAppendNumber(rect, x1) && pdfioArrayAppendNumber(rect, y1) &&
-           pdfioArrayAppendNumber(rect, x2) && pdfioArrayAppendNumber(rect, y2) &&
-           pdfioDictSetArray(dict, key, rect);
+    /* Keep the existing bridge ABI. The dictionary supplies its owning file. */
+    pdfio_rect_t rect = {x1, y1, x2, y2};
+    return file && pdfioDictSetRect(dict, key, &rect);
 }
 
 typedef struct {

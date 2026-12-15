@@ -1,0 +1,82 @@
+--- a/pdfio-dict.c
++++ b/pdfio-dict.c
+@@ -1053 +1053,3 @@
+-  return (pdfioDictSetString(dict, key, pdfioStringCreate(dict->pdf, buffer)));
++  // Retain a key supplied by a temporary language string.
++  const char *stored = pdfioStringCreate(dict->pdf, key);
++  return (stored && pdfioDictSetString(dict, stored, pdfioStringCreate(dict->pdf, buffer)));
+--- a/pdfio-private.h
++++ b/pdfio-private.h
+@@ -264,0 +265 @@
++  bool in_callback;                    // A formatter may still be in scope during I/O.
+--- a/pdfio-common.c
++++ b/pdfio-common.c
+@@ -83 +83,5 @@
+-  return ((pdf->error_cb)(pdf, buffer, pdf->error_data));
++  bool active = pdf->in_callback;
++  pdf->in_callback = true;
++  bool result = (pdf->error_cb)(pdf, buffer, pdf->error_data);
++  pdf->in_callback = active;
++  return (result);
+@@ -550 +554,4 @@
+-    if ((pdf->output_cb)(pdf->output_ctx, buffer, bytes) < 0)
++    pdf->in_callback = true;
++    wbytes = (pdf->output_cb)(pdf->output_ctx, buffer, bytes);
++    pdf->in_callback = false;
++    if (wbytes < 0)
+--- a/pdfio-stream.c
++++ b/pdfio-stream.c
+@@ -730 +730 @@
+-  _pdfio_vsnprintf(st->pdf, buffer, sizeof(buffer), format, ap);
++  ssize_t result = _pdfio_vsnprintf(st->pdf, buffer, sizeof(buffer), format, ap);
+@@ -731,0 +732,2 @@
++  if (result < 0)
++    return (false);
+@@ -866 +868 @@
+-  if (!st || st->pdf->mode != _PDFIO_MODE_WRITE || !buffer || !bytes)
++  if (!st || st->pdf->mode != _PDFIO_MODE_WRITE || st->pdf->in_callback || !buffer || !bytes)
+--- a/pdfio-string.c
++++ b/pdfio-string.c
+@@ -257 +257 @@
+-  while (*format)
++  while (*format && bufptr < bufend)
+@@ -264,0 +265,2 @@
++      if (!*format)
++        break;
+@@ -296 +298,6 @@
+-	  width = width * 10 + *format++ - '0';
++          if (width > 8192)
++          {
++            *bufptr = '\0';
++            return (-1);
++          }
++          width = width * 10 + *format++ - '0';
+@@ -360,0 +368,7 @@
++      // An oversized numeric field would skip va_arg and misalign later fields.
++      if ((width > 1022 || width < -1022) && strchr("EGefgBXbdiouxp", type))
++      {
++        *bufptr = '\0';
++        return (-1);
++      }
++
+@@ -368,3 +381,0 @@
+-	    if ((size_t)(width + 2) > sizeof(temp))
+-	      break;
+-
+@@ -410,4 +420,0 @@
+-	    if ((size_t)(width + 2) > sizeof(temp))
+-	      break;
+-
+-#  ifdef HAVE_LONG_LONG
+@@ -417 +423,0 @@
+-#  endif // HAVE_LONG_LONG
+@@ -433,3 +438,0 @@
+-	    if ((size_t)(width + 2) > sizeof(temp))
+-	      break;
+-
+@@ -458 +461 @@
+-		if ((bufptr + width) > bufend)
++		if (width > bufend - bufptr)
+@@ -577 +580 @@
+-	      if ((size_t)(width + 1) > sizeof(temp))
++	      if (width > 1023 || width < -1023)

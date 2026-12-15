@@ -1,0 +1,18 @@
+--- a/pdfio-file.c
++++ b/pdfio-file.c
+@@ -662 +662 @@
+-  char		tmppath[256];		// Temporary directory path
++  char		tmppath[4096];		// Temporary directory path
+@@ -679,4 +679,5 @@
+-  if ((tmpdir = getenv("TEMP")) == NULL)
+-  {
+-    GetTempPathA(sizeof(tmppath), tmppath);
+-    tmpdir = tmppath;
++  tmpdir = xl_pdfio_temp_directory(tmppath, sizeof(tmppath));
++  if (tmpdir && strlen(tmpdir) + sizeof("/00000000.pdf") > bufsize)
++  {
++    errno = ENAMETOOLONG;
++    tmpdir = NULL;
+@@ -705 +706 @@
+-  for (i = 0, fd = -1; i < 1000; i ++)
++  for (i = 0, fd = -1; tmpdir && i < 1000; i ++)

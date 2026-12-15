@@ -1,3 +1,7 @@
+export const string VERSION = "1.6.6"
+export const c_int VERSION_MAJOR = 1
+export const c_int VERSION_MINOR = 6
+
 extern "xl_pdf_open" @header("pdf_bridge.h") @no_raise func _open(string path) as _NativePdfFile?
 extern "xl_pdf_create" @header("pdf_bridge.h") @no_raise func _create(string path, string title) as _NativePdfFile?
 extern "xl_pdf_close" @header("pdf_bridge.h") @no_raise func _close(_NativePdfFile file) as c_int
@@ -23,6 +27,7 @@ export class Document
     private int keyVisits = 0
     private _PdfIO? callbacks = null
     private bool copying = false
+    private bool formatting = false
 
     create(string? path, bool write=false, string title="", PasswordProvider? passwordProvider=null,
         CreateOptions? options=null, ErrorHandler? onError=null, OutputWriter? sink=null)
@@ -81,7 +86,42 @@ export class Document
 
     func _checkAccess()
         auto io = self.callbacks
-        if self.copying or (io != null and _ioActive(io)) then throw RuntimeError "Cannot re-enter an active PDF operation" end
+        if self.copying or self.formatting or (io != null and _ioActive(io)) then throw RuntimeError "Cannot re-enter an active PDF operation" end
+    end
+
+    func withStrings(StringAction body)
+        auto file = self._graphHandle()
+        self.formatting = true
+        try
+            _withStrings(file, body)
+        finally
+            self.formatting = false
+        end
+    end
+
+    func _formatDictionary(_NativePdfDict dictionary, DictionaryFormatAction body)
+        self._writeHandle()
+        self.formatting = true
+        try
+            requirePdfWrite(_withDictionary(dictionary, body))
+        finally
+            self.formatting = false
+        end
+    end
+
+    func _formatStream(_PdfStreamLease lease, StreamFormatAction body)
+        self._checkStream(lease)
+        self._checkWriteResult()
+        self.formatting = true
+        try
+            if not _withStream(lease.handle, body) then
+                self._failWrite()
+                throw RuntimeError "Unable to format PDF stream"
+            end
+            self._checkWriteResult()
+        finally
+            self.formatting = false
+        end
     end
 
     func _graphHandle() as _NativePdfFile

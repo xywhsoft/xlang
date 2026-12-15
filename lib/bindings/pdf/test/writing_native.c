@@ -28,6 +28,10 @@ int main(int argc, char **argv)
     memset(name, 0, sizeof(name));
     assert(pdfioDictSetName(dict, stable_key, stable_name));
     assert(!strcmp(pdfioDictGetName(dict, "Stable"), "Interned"));
+    pdfio_rect_t rect;
+    assert(xl_pdf_set_rect(file, dict, "Box", -10, 3.25, 320, 640));
+    assert(pdfioDictGetRect(dict, "Box", &rect));
+    assert(rect.x1 == -10 && rect.y1 == 3.25 && rect.x2 == 320 && rect.y2 == 640);
 
     pdfio_dict_t *root = pdfioDictCreate(file);
     pdfio_dict_t *tail = root;

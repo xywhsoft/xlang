@@ -1,0 +1,170 @@
+import pdf
+
+class Retained
+    pdf.StringFormatter? strings = null
+    pdf.FormattedString? value = null
+    pdf.DictionaryFormatter? properties = null
+    pdf.StreamFormatter? stream = null
+    string copied = ""
+
+    func checkExpired()
+        auto original = self.value
+        auto file = self.strings
+        auto dict = self.properties
+        auto writer = self.stream
+        if original == null or file == null or dict == null or writer == null then
+            throw RuntimeError "Missing formatter"
+        end
+        int rejected = 0
+        try
+            original.copy()
+        catch Error
+            rejected += 1
+        end
+        try
+            file.createStringf("%d", c_int(1))
+        catch Error
+            rejected += 1
+        end
+        try
+            dict.setStringf("Extra", "%s", "late")
+        catch Error
+            rejected += 1
+        end
+        try
+            writer.printf("%s", "late")
+        catch Error
+            rejected += 1
+        end
+        assert rejected == 4
+    end
+end
+
+func generate(string path)
+    auto doc = pdf.create(path)
+    auto retained = Retained()
+    bool guarded = false
+    doc.withStrings(func(pdf.StringFormatter strings)
+        retained.strings = strings
+        auto value = strings.createStringf("%s %06d %*.*f %%", "编号", c_int(57), c_int(5), c_int(2), c_double(3.5))
+        if value == null then throw RuntimeError "Missing formatted string" end
+        retained.value = value
+        retained.copied = value.copy()
+        auto stored = strings.createString(retained.copied)
+        if stored == null then throw RuntimeError "Unable to intern string" end
+        assert stored.copy() == value.copy()
+        auto empty = strings.createStringf("%s", "")
+        if empty == null then throw RuntimeError "Missing empty formatted string" end
+        assert empty.copy() == ""
+        try
+            doc.close()
+        catch RuntimeError error
+            guarded = true
+        end
+    end)
+    assert guarded and retained.copied == "编号 000057  3.50 %"
+    doc.setTitle(retained.copied)
+    auto properties = doc.createDictionary()
+    bool interrupted = false
+    try
+        properties.withFormat(func(pdf.DictionaryFormatter values) as bool
+            throw ValueError "Interrupted formatter"
+        end)
+    catch ValueError error
+        interrupted = true
+    end
+    assert interrupted
+    properties.withFormat(func(pdf.DictionaryFormatter values) as bool
+        retained.properties = values
+        for index in range(32)
+            if not values.setStringf("Field" + string(index), "%s %02d", "entry", c_int(index)) then return false end
+        end
+        return values.setStringf("Field0", "%04X-%lld", c_uint(239), c_longlong(4294967299))
+    end)
+    assert properties.size() == 32 and (properties.text("Field0") ?? "") == "00EF-4294967299"
+    assert (properties.text("Field31") ?? "") == "entry 31"
+    bool rejected = false
+    try
+        properties.withFormat(func(pdf.DictionaryFormatter values) as bool
+            return values.setStringf("Invalid", "%s", "part\0suffix")
+        end)
+    catch Error
+        rejected = true
+    end
+    assert rejected and properties.size() == 32
+    auto descriptor = doc.createDictionary()
+    auto payload = doc.createObject(descriptor)
+    auto raw = payload.createStream()
+    auto longText = string.repeat("x", 8200)
+    raw.withFormat(func(pdf.StreamFormatter fmt) as bool
+        if not fmt.printf("%H|%N|%S|%%|%.6f|%lld|%c\n", "<x&>", "A #B", "p(1)\\\n", c_double(2.5), c_longlong(4294967299), c_int(90)) then return false end
+        return fmt.printf(longText)
+    end)
+    raw.close()
+    properties.setObject("Payload", payload)
+    properties.addFont("F1", doc.createBaseFont("Helvetica"))
+    auto page = doc.createPage(properties)
+    page.beginText()
+    page.setTextFont("F1", 12)
+    page.setTextLeading(14)
+    page.moveTextTo(20, 400)
+    bool blocked = false
+    page.withFormat(func(pdf.StreamFormatter writer) as bool
+        retained.stream = writer
+        try
+            page.close()
+        catch RuntimeError error
+            blocked = true
+        end
+        if not writer.showTextf(false, "%s (%d)", "First", c_int(7)) then return false end
+        if not writer.showTextOnNewLinef(1.5, 0.25, false, "%.2f", c_double(2.5)) then return false end
+        return writer.showTextOnNewLinef(0, 0, false, "Last %%")
+    end)
+    assert blocked
+    retained.checkExpired()
+    page.endText()
+    page.close()
+    doc.close()
+    retained.checkExpired()
+    assert retained.copied == "编号 000057  3.50 %"
+end
+
+func inspect(string path)
+    auto input = pdf.open(path)
+    auto page = input.page(0)
+    if page == null then throw RuntimeError "Missing page" end
+    auto properties = page.dictionary()
+    if properties == null then throw RuntimeError "Missing dictionary" end
+    assert input.title() == "编号 000057  3.50 %"
+    assert (properties.text("Field0") ?? "") == "00EF-4294967299" and (properties.text("Field31") ?? "") == "entry 31"
+    auto payload = properties.objectValue("Payload")
+    if payload == null then throw RuntimeError "Missing formatted data" end
+    auto stream = payload.openStream()
+    string expected = "&lt;x&amp;&gt;|/A#20#23B|(p\\(1\\)\\\\\\012)|%|2.5|4294967299|Z\n" + string.repeat("x", 8191)
+    assert encoding.decodeUtf8(stream.read(16384)) == expected
+    stream.close()
+    auto content = page.openPageStream(0)
+    string commands = encoding.decodeUtf8(content.read(8192))
+    assert string.indexOf(commands, "(First \\(7\\))Tj\n") >= 0
+    assert string.indexOf(commands, "1.5 0.25(2.50)\"\n") >= 0
+    assert string.indexOf(commands, "(Last %)'") >= 0
+    content.close()
+    bool refused = false
+    try
+        properties.withFormat(func(pdf.DictionaryFormatter values) as bool
+            return values.setStringf("ReadOnly", "%s", "no")
+        end)
+    catch RuntimeError error
+        refused = true
+    end
+    assert refused
+    input.close()
+end
+
+func main(...)
+    assert pdf.VERSION == "1.6.6" and pdf.VERSION_MAJOR == 1 and pdf.VERSION_MINOR == 6
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-format.pdf"
+    generate(path)
+    inspect(path)
+    println("PDF native formatting and callback lifetimes ok")
+end

@@ -1,0 +1,30 @@
+export extern "char*" class FormattedString @header("pdf_format_abi.h") @lifetime("callback")
+    private native point handle
+    extern "xl_pdf_formatted_text" @no_raise @c_result("cstring") func copy() as string
+end
+
+export extern "pdfio_file_t*" class StringFormatter @header("pdf_format_abi.h") @lifetime("callback")
+    private native point handle
+    extern "pdfioStringCreate" @no_raise @c_result("scope_view",0) func createString(string value) as FormattedString?
+    extern "pdfioStringCreatef" @no_raise @c_result("scope_view",0) func createStringf(string format, c_vararg) as FormattedString?
+end
+
+export extern "pdfio_dict_t*" class DictionaryFormatter @header("pdf_format_abi.h") @lifetime("callback")
+    private native point handle
+    extern "pdfioDictSetStringf" func setStringf(string key, string format, c_vararg) as bool
+end
+
+export extern "pdfio_stream_t*" class StreamFormatter @header("pdf_format_abi.h") @lifetime("callback")
+    private native point handle
+    extern "pdfioStreamPrintf" func printf(string format, c_vararg) as bool
+    extern "pdfioContentTextShowf" func showTextf(bool unicode, string format, c_vararg) as bool
+    extern "pdfioContentTextNewLineShowf" func showTextOnNewLinef(c_double wordSpacing, c_double characterSpacing, bool unicode, string format, c_vararg) as bool
+end
+
+export typedef StringAction = func(StringFormatter)
+export typedef DictionaryFormatAction = func(DictionaryFormatter) as bool
+export typedef StreamFormatAction = func(StreamFormatter) as bool
+
+extern "xl_pdf_with_strings" @header("pdf_format_abi.h") @c_sync_callback(1,-1,0,"last","pdf_format_abi.h") func _withStrings(_NativePdfFile file, StringAction body)
+extern "xl_pdf_with_dictionary" @header("pdf_format_abi.h") @c_sync_callback(1,-1,0,"last","pdf_format_abi.h") func _withDictionary(_NativePdfDict dictionary, DictionaryFormatAction body) as bool
+extern "xl_pdf_with_stream" @header("pdf_format_abi.h") @c_sync_callback(1,-1,0,"last","pdf_format_abi.h") func _withStream(_NativePdfStream stream, StreamFormatAction body) as bool

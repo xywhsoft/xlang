@@ -8,9 +8,25 @@ import platform
 import re
 import shutil
 import subprocess
+import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_pdfio_runtime(source, headers, library, dependencies, windows):
+    # The upstream ABI does not identify the patch that retains temporary
+    # dictionary keys. An unpatched runtime can leave a dangling key.
+    with tempfile.TemporaryDirectory(prefix='pdfio-runtime-') as directory:
+        work = Path(directory)
+        for path in (library, *dependencies):
+            shutil.copy2(path, work / path.name)
+        program = work / ('reference.exe' if windows else 'reference')
+        options = ['-static-libgcc'] if windows else ['-Wl,--disable-new-dtags,-rpath,$ORIGIN']
+        subprocess.run(['gcc', '-std=c11', '-O2', '-isystem', headers, *options,
+                        source / 'test/format_native.c', work / library.name, '-o', program], check=True)
+        subprocess.run([program, 'reference.pdf'], cwd=work, check=True, timeout=30,
+                       stdout=subprocess.DEVNULL)
 
 
 def libusb_windows_heap(library):
@@ -101,6 +117,10 @@ def main():
                               and (path / 'pdfio-content.h').is_file()), None)
         if pdfio_headers is None or len(args.library) != 1:
             parser.error('Supply the matching PDFio include root and one PDFio runtime library')
+        try:
+            check_pdfio_runtime(source, pdfio_headers, args.library[0], args.dependency, windows)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            parser.error(f'Unable to verify the prepared PDFio 1.6.6 runtime: {error}')
         native_sources.extend(source / 'native' / name for name in ('pdf_write.c', 'pdf_content.c', 'pdf_resources.c',
                                                                       'pdf_fonts.c'))
     if len({bridge, *(path.name for path in runtime)}) != len(runtime) + 1:
@@ -164,7 +184,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.9.0', 'rabbitmq': '2.9.0',
+    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.10.0', 'rabbitmq': '2.9.0',
                         'sciter': '2.14.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
@@ -213,11 +233,12 @@ def main():
     if args.name == 'pdf':
         manifest['artifact']['xlSources'].extend(('src/objects.xl', 'src/containers.xl', 'src/streams.xl',
                                                  'src/writing.xl', 'src/content.xl', 'src/resources.xl', 'src/fonts.xl',
-                                                 'src/document_options.xl', 'src/io.xl'))
+                                                 'src/document_options.xl', 'src/io.xl', 'src/format.xl'))
         manifest['coverage']['tests'].extend(('test/object_graph.xl', 'test/writing.xl', 'test/drawing.xl',
                                              'test/resources.xl', 'test/fonts.xl', 'test/document_options.xl',
                                              'test/metadata_text.xl', 'test/copying.xl', 'test/tokens.xl',
-                                             'test/dictionary_visit.xl', 'test/output.xl', 'test/document_io.xl'))
+                                             'test/dictionary_visit.xl', 'test/output.xl', 'test/document_io.xl',
+                                             'test/format.xl', 'test/format_errors.xl'))
         vendor_link = f'native/{args.library[0].name}'
         manifest['links'].append(vendor_link)
         manifest['loadlibs'].append(vendor_link)
