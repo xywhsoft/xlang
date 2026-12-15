@@ -54,10 +54,10 @@ def summarize(path, pairs, warm):
     return result
 
 
-def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference, peers, scenarios):
+def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference, peers, scenarios, xhttp_build=None):
     packages = xl.parent / "extlibs"
     if "xhttp-server" in peers:
-        check_server_adapters(packages)
+        check_server_adapters(packages, xhttp_build)
     providers = {name: artifacts(packages / name) for name in peers}
     out.mkdir(parents=True)
     env = dict(os.environ)
@@ -101,12 +101,13 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
         print(target, flush=True)
 
 
-def measure(xl, out, workload, mode, pairs, warm):
+def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
     measure_installed(xl, out, workload, mode, pairs, warm, source=BENCH / f"{workload}_workload.xl",
-                      reference=BENCH / "server_reference.c", peers=PEERS, scenarios=WORKLOADS[workload])
+                      reference=BENCH / "server_reference.c", peers=PEERS, scenarios=WORKLOADS[workload],
+                      xhttp_build=xhttp_build)
 
 
-def run_cli(description, workloads, default, runner):
+def run_cli(description, workloads, default, runner, *, http_server=False):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--xl", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
@@ -114,14 +115,17 @@ def run_cli(description, workloads, default, runner):
     parser.add_argument("--linkage", choices=("static", "dynamic"), required=True)
     parser.add_argument("--pairs", type=int, default=9)
     parser.add_argument("--warm", type=int, default=48)
+    if http_server:
+        parser.add_argument("--xhttp-build", type=Path, help="stage_xhttp_native build.json for precompiled adapters")
     args = parser.parse_args()
     if args.pairs < 1 or not 1 <= args.warm <= 1000:
         parser.error("use positive --pairs and --warm between 1 and 1000")
     try:
-        runner(args.xl.resolve(), args.out.resolve(), args.workload, args.linkage, args.pairs, args.warm)
+        options = {"xhttp_build": args.xhttp_build} if http_server else {}
+        runner(args.xl.resolve(), args.out.resolve(), args.workload, args.linkage, args.pairs, args.warm, **options)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"{args.workload} benchmark failed: {error}\n")
 
 
 if __name__ == "__main__":
-    run_cli(__doc__, WORKLOADS, "router_tls", measure)
+    run_cli(__doc__, WORKLOADS, "router_tls", measure, http_server=True)

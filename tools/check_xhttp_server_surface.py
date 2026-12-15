@@ -195,6 +195,40 @@ def language_types(data, xl):
             "scope": "Omitted items have no reviewed public mapping. Route data and ownership stay private."}
 
 
+def reject_changes(command, source, out):
+    """Require a failed static assertion, never a missing header or syntax error."""
+    changes = {
+        "route_return": ("bool expected_xrtHttpRouteValidate", "int expected_xrtHttpRouteValidate"),
+        "worker_pointer": ("xnetworker* expected_xrtHttpConnWorker", "xnetworker** expected_xrtHttpConnWorker"),
+        "router_count": ("size_t expected_xrtHttpServerRouterCount", "uint32 expected_xrtHttpServerRouterCount"),
+        "alias": ("struct xhttpconn expected_xhttpconn;", "struct xhttpserver expected_xhttpconn;"),
+        "body_callback": ("bool (*expected_xhttpserverroutebodyproc)", "void (*expected_xhttpserverroutebodyproc)"),
+        "shutdown_field": ("void (*Shutdown)(xhttpserver*", "void (*Shutdown)(const xhttpserver*"),
+        "counter_sign": ("uint64 Requests;", "int64 Requests;"),
+        "limits": ("size_t MaxRoutes;\n\tsize_t MaxNodes;", "size_t MaxNodes;\n\tsize_t MaxRoutes;"),
+        "enum": ("expected_XHTTP_ROUTE_MORE = 2", "expected_XHTTP_ROUTE_MORE = 3"),
+        "timeouts": ("expected_XHTTP_SERVER_ERROR_TIMEOUT_REQUEST,\n\texpected_XHTTP_SERVER_ERROR_TIMEOUT_IDLE,",
+                     "expected_XHTTP_SERVER_ERROR_TIMEOUT_IDLE,\n\texpected_XHTTP_SERVER_ERROR_TIMEOUT_REQUEST,"),
+        "flag": ("SAME(XHTTP_ROUTER_HEAD_FALLBACK, (UINT32_C(0x00000001)));",
+                 "SAME(XHTTP_ROUTER_HEAD_FALLBACK, (UINT32_C(0x00000002)));"),
+        "body_policy": ("SAME((long long)XHTTP_SERVER_BODY_STREAM, 1);",
+                        "SAME((long long)XHTTP_SERVER_BODY_STREAM, 2);"),
+    }
+    env = dict(os.environ, LC_ALL="C")
+    evidence = {}
+    for name, (before, after) in changes.items():
+        if before not in source:
+            raise ValueError(f"missing server ABI control {name}")
+        path = out / (name + ".c")
+        path.write_bytes(source.replace(before, after, 1).encode())
+        result = subprocess.run([*command, path], env=env, capture_output=True, timeout=120)
+        (out / (name + ".log")).write_bytes(result.stderr)
+        if result.returncode == 0 or b"static assertion failed" not in result.stderr:
+            raise ValueError(f"incorrect failure for server ABI control {name}")
+        evidence[name] = {"sourceSha256": sha(path.read_bytes()), "diagnosticSha256": sha(result.stderr)}
+    return evidence
+
+
 def run(xrt, sdk, packages, out):
     baseline, data = declarations(xrt)
     package = packages / PRODUCT
@@ -230,6 +264,7 @@ def run(xrt, sdk, packages, out):
                *("-D" + name for name in modules), *("-I" + str(path) for path in includes)]
     subprocess.run([*command, check], check=True, timeout=120)
     report = {
+        "negative": reject_changes(command, check.read_text(encoding="utf-8"), out),
         "product": PRODUCT, "revision": data["revision"], "inventorySha256": sha(render(data)),
         "scope": "C declarations against the selected header and reviewed language mappings only. No runtime credit.",
         "compiler": subprocess.check_output(["gcc", "--version"], text=True).splitlines()[0],

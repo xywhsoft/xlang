@@ -1,18 +1,61 @@
 """Verify the xhttp-server source or matched native candidate."""
 
 import argparse
+import json
 from pathlib import Path
 import subprocess
 
 from check_xhttp_client import BINDINGS, verify
+from check_xhttp_policy import artifacts
+from check_xjwt import sha256
 
 
-def check_server_adapters(root):
+def check_precompiled_http(root, manifest, build):
+    if build is None:
+        raise ValueError("precompiled xhttp requires --xhttp-build pointing to its stage_xhttp_native build.json")
+    package = root / "xhttp"
+    report = json.loads(build.read_bytes())
+    files = artifacts(package)
+    adapter = package / "native/libxhttp_adapters.a"
+    if ("native/libxhttp_adapters.a" not in manifest["links"] or list((package / "native").glob("*.c"))
+            or sha256(adapter) != report["adapterArchiveSha256"]):
+        raise ValueError("missing or stale precompiled xhttp adapters")
+    # The dynamic adapter archive and the combined static archive must
+    # both come from the build that compiled the current server adapter.
+    expected = {
+        "archiveSha256": files["static"], "imageSha256": files["dynamic"],
+        "manifestSha256": package / "xlang.package.json",
+        "variantManifestSha256": package / manifest["native"]["variants"]["static"],
+        "upstreamSha256": package / "vendor/xhttp.h", "sdkSha256": root.parent / "include/xrt.h",
+    }
+    for key, path in expected.items():
+        if sha256(path) != report[key]:
+            raise ValueError(f"stale xhttp build input or artifact {path.name}")
+    sdk = root.parent / "include/__xl_runtime"
+    declarations = {name: sha256(sdk / name) for name in ("xrt_decl.h", "xruntime_decl.h")}
+    if report["runtimeDeclarations"] != declarations:
+        raise ValueError("xhttp adapter SDK declarations differ from the installed SDK")
+    source = BINDINGS / "xhttp"
+    current = json.loads((source / "xlang.package.json").read_bytes())["artifact"]["cSources"]
+    adapters = {Path(name).name: sha256(source / name) for name in current if name != "native/xhttp.c"}
+    if "server.c" not in adapters or report["adapterSources"] != adapters:
+        raise ValueError("restage xhttp adapters from this checkout")
+
+
+def check_server_adapters(root, xhttp_build=None):
     # The XRT headers and provider exports did not change when retained
     # requests gained cross-thread retirement. A stale adapter can run the
     # entire test and then spin while the JIT drains the exited Worker.
-    for relative in ("xhttp/native/server.c", "xhttp-server/native/server.c",
-                     "xhttp-server/include/xlang_http_service.h", "xhttp-server/src/server.xl"):
+    manifest = json.loads((root / "xhttp/xlang.package.json").read_bytes())
+    required = ["xhttp-server/native/server.c", "xhttp-server/include/xlang_http_service.h",
+                "xhttp-server/src/server.xl"]
+    if manifest["artifact"]["cSources"]:
+        if "native/server.c" not in manifest["artifact"]["cSources"]:
+            raise ValueError("the xhttp manifest does not compile its server adapter")
+        required.append("xhttp/native/server.c")
+    else:
+        check_precompiled_http(root, manifest, xhttp_build)
+    for relative in required:
         path = Path(relative)
         if (root / path).read_text(encoding="utf-8") != (BINDINGS / path).read_text(encoding="utf-8"):
             raise ValueError(f"stale {path.as_posix()} in the candidate, restage {path.parts[0]} from this checkout")
@@ -22,12 +65,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--xhttp-build", type=Path, help="stage_xhttp_native build.json for precompiled adapters")
     parser.add_argument("--source", action="store_true")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
     try:
         if not args.source:
-            check_server_adapters(args.xl.resolve().parent / "extlibs")
+            check_server_adapters(args.xl.resolve().parent / "extlibs", args.xhttp_build)
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
                contracts={

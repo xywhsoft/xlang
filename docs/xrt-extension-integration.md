@@ -85,11 +85,29 @@ Windows 的 GCC 已对照上游声明头检查候选包的 141 个函数、8 个
 python tools/check_xhttp_server_surface.py --xrt D:/GIT/xrt --sdk $sdk --package-root $packages --out "$env:TEMP/xhttp-server-surface"
 ```
 
+### 2026-12-16 双平台路由复验
+
+[四包路由回执](../dev/release-materials/provenance/xrt-xhttp-server-routes-candidate-20261216.json)分别记录 Windows 和 Linux x64 上从归档恢复的 `xhttp`、`xhttp-server`、`xws` 和 `xws-server`。本轮重新核对了服务端全部 141 个函数的声明与语言映射分类。两端各拒绝 12 项有意改错的 ABI 探针，覆盖指针层级、回调、字段偏移、枚举与继承的正文策略。
+
+每端的两个服务端安装包共通过 79 次 JIT 和 77 次独立程序运行。六项路由用例在两种链接方式下分别生成下游共享库，每个库调用两次并确认其自身和相应依赖均已卸载。回环测试包括回调异常、暂停后继续、握手超时、证书选择、会话恢复和同端口 HTTPS 与 WSS。下方的工作线程退出问题单独验收。
+
+默认构建会把 `xhttp/native/server.c` 等源文件编入归档。用 `--xhttp-build` 指向本次 `stage_xhttp_native.py` 输出的 `build.json`，让测试和计时工具核对源文件、SDK、两种清单及实际库文件。使用 `--source-adapters` 构建时保留 C 源码，可省略此参数。下面假定四个包已安装到同一测试 SDK，`$xl` 为该 SDK 的命令行程序，`$reports` 为开发侧构建输出目录。
+
+```powershell
+$xhttpBuild = Join-Path $reports "build-xhttp/build.json"
+python tools/check_xhttp_server.py --xl $xl --xhttp-build $xhttpBuild --out "$reports/check-http-server"
+python tools/check_xws_server.py --xl $xl --xhttp-build $xhttpBuild --out "$reports/check-ws-server"
+```
+
+本轮对照中，三种流式正文操作的稳态堆分配中位数与手写 C 相同，耗时中位数为 C 的 1.00 至 1.22 倍。固定证书和证书选择器两种 HTTPS 路由每次请求均多 3 次分配。WebSocket 路由注册多 11 次，实际分派约多 3 次。计时期间有其他编译和测试进程运行，原始范围与首次调用开销见回执。
+
 ### 在请求回调中创建 HttpReply 的退出问题
 
 Windows 上的[最小复现](../dev/extlibs/xrt-integration/xhttp-server-reply-20261214/worker.xl) 在回调内创建并关闭一个 `HttpReply`，实际的 202 响应由 `connection.reply` 发出。客户端收到正文，服务关停且 `engine.wait` 成功后，程序打印完成标志，进程仍未退出。静态与动态 JIT、独立 AOT 均可复现。移除这两行或将它们移到主线程，四种组合均正常退出。
 
 在独立副本中观察回调线程的待清理视图，计数由 0 增至 1，两个对照组均保持为 0。这里需要继续核对创建线程退出前的清理时机。`HttpReply` 有调用作用域和字段视图，不能沿用只适用于无依赖资源的跨线程释放标记。[诊断回执](../dev/release-materials/provenance/xrt-xhttp-server-reply-retirement-20261214.json)
+
+2026-12-16 复验时，Windows 和 Linux 的静态及动态 JIT、独立程序各四种组合均在 25 秒后超时。两端的八次对照运行各自正常退出。Linux 重定向输出时没有读到完成标志。用 `stdbuf -oL` 重跑同一静态独立程序时读到了完成标志，随后仍超时。
 
 复查脚本为三个程序分别验证完成标志和进程退出状态。任一程序超时或未完成都会返回非零。此项独立于通过的路由回归。
 
@@ -109,7 +127,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | `xhttp` | | 双平台静态和动态候选含 605 个原生入口。覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证、服务端缓冲请求和应答、URL 编码表单、multipart、Retry-After 和 SSE 封包及解析。服务端会话事件、其余消息模块、旧包退役和正式运行包验收继续推进 |
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 候选提供上游全部 87 个原生入口，其中 70 个已有完整语言映射，Worker 和两个借用传输查询另有部分映射。覆盖高层客户端、Future、重定向、连接池、HTTPS、TLS 恢复、代理、Cookie、解压、缓存、重试、SSE 会话、直接 Call 和 GET/POST/任意方法便利提交、异步请求正文及 Upgrade 后的 TCP/TLS 移交。底层流、共享 Resolver 和旧包迁移待完成 |
-| 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。语言候选支持单端点 HTTP/HTTPS、缓冲请求、固定正文响应、请求引用移交、关停与统计。`HttpServerRouter` 已支持注册完整请求处理函数、读取原始路径参数、冻结和启动明文服务。`startTls` 以及 `routeEvents` 的请求头决策、正文分块、完整请求和释放回调已通过 Windows 验收，Linux 待复验。已验证默认 404、405、OPTIONS、异常响应和回调引用释放。复用连接的回环测试中，普通缓冲路由每个请求比分发到手写 C 处理函数多 3 次分配。多端点、`HttpReply` 提交、无路由的流式接收、路由中间件及自定义回退处理仍待接入。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) · [路由验收及 WebSocket 复核](../dev/release-materials/provenance/xrt-xhttp-server-router-candidate-20261214.json) · [HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json) · [流式路由回执](../dev/release-materials/provenance/xrt-xhttp-server-stream-routes-candidate-20261214.json) |
+| 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 的动态库和静态归档包含全部 141 个上游入口。语言候选支持单端点 HTTP/HTTPS、缓冲请求、固定正文响应、请求引用移交、关停与统计。`HttpServerRouter` 已支持注册完整请求处理函数、读取原始路径参数、冻结和启动明文服务。`startTls` 以及 `routeEvents` 的请求头决策、正文分块、完整请求和释放回调已通过 Windows 和 Linux 验收。已验证默认 404、405、OPTIONS、异常响应和回调引用释放。复用连接的回环测试中，普通缓冲路由每个请求比分发到手写 C 处理函数多 3 次分配。多端点、`HttpReply` 提交、无路由的流式接收、路由中间件及自定义回退处理仍待接入。 [HTTPS 候选回执](../dev/release-materials/provenance/xrt-xhttp-server-tls-candidate-20261206.json) · [路由验收及 WebSocket 复核](../dev/release-materials/provenance/xrt-xhttp-server-router-candidate-20261214.json) · [HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json) · [流式路由回执](../dev/release-materials/provenance/xrt-xhttp-server-stream-routes-candidate-20261214.json) |
 | 2 | `xws` | | 双平台静态和动态候选含全部 68 个原生入口。语言层覆盖连接配置、消息与关闭回调视图、文本和二进制 Future、排空、关停、Worker 回调内的普通及压缩分片 Writer 和连续 `Buffer` 的所有权移交。原始传输接管、跨回调的 Writer 生命周期、`NetBytes` 引用发送与旧包替换继续推进。 [连接配置回执](../dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json) · [分片 Writer 回执](../dev/release-materials/provenance/xrt-xws-writer-candidate-20261207.json) · [Buffer 移交回执](../dev/release-materials/provenance/xrt-xws-take-candidate-20261207.json) |
 | 2 | `xws-client` | `xws`, `xhttp-client` | 原生候选覆盖 17 个入口。语言层执行 URL 和自定义请求的 WS/WSS 握手、消息回调、取消与连接和响应移交。其余 Future 和握手检查接口继续推进。 [握手候选回执](../dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json) |
 | 2 | `xws-group` | `xws` | 双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。三项共享引用入口及下游模块退役继续验收。 [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
@@ -325,12 +343,12 @@ python tools/check_xws_server_bench.py --xl $xl --workload route --linkage stati
 
 [HTTPS 路由示例](../lib/bindings/xhttp-server/examples/route_https_over_loopback.xl) 从明文颜色路由继续。冻结后调用 `router.startTls(engine, address, config, context)`，用验证过证书的客户端请求 `/colors/blue`，预期输出 `200 blue`。第五个实参可以传 `TlsStreamOptions`。服务只在配置证书选择器或会话恢复回调时额外持有 TLS 上下文，启动失败回滚，正常启动则在最终关停时释放。
 
-[同端口回环测试](../lib/bindings/xws-server/test/route_tls_contract.xl) 同时提供 HTTPS 健康检查和 WSS 房间。错误来源和无权访问的房间均返回 403。客户端进入公开房间后关闭 HTTP 服务，已升级的连接还能收发消息，正常关闭后只释放一次路由回调。Windows 已验证源码和安装包、静态和动态独立程序、下游共享模块及卸载。Ubuntu 在创建虚拟机时返回 `0x800705aa`，本轮 Linux 验收待补。[HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json)
+[同端口回环测试](../lib/bindings/xws-server/test/route_tls_contract.xl) 同时提供 HTTPS 健康检查和 WSS 房间。错误来源和无权访问的房间均返回 403。客户端进入公开房间后关闭 HTTP 服务，已升级的连接还能收发消息，正常关闭后只释放一次路由回调。Windows 和 Linux 均已验证源码和安装包、静态和动态独立程序、下游共享模块及卸载。[双平台复验](../dev/release-materials/provenance/xrt-xhttp-server-routes-candidate-20261216.json)补齐了早期 Ubuntu 无法启动时缺少的 Linux 记录。[HTTPS 与 WSS 路由回执](../dev/release-materials/provenance/xrt-xhttp-server-router-tls-candidate-20261214.json)
 
 下面的命令分别测试固定证书和证书选择器。将 `--linkage` 换为 `dynamic` 时使用新的输出目录。
 
 ```powershell
-python tools/check_xhttp_server_bench.py --xl $xl --workload router_tls --linkage static --out "$env:TEMP/xhttp-router-tls-static"
+python tools/check_xhttp_server_bench.py --xl $xl --xhttp-build $xhttpBuild --workload router_tls --linkage static --out "$env:TEMP/xhttp-router-tls-static"
 ```
 
 Windows 四组测试中，首次建表、启动、握手并完成一次 GET 比手写 C 多分配 25 次。复用 TLS 连接时，每次 GET 的分配中位数多 3 次，耗时中位数为 C 的 1.004 至 1.089 倍。对照实验把方法、路径、参数名和响应类型提前创建，后两项由回调捕获，首次差额增至 26 次，稳态降至 1 次。`params.value("id")` 把借用的五字节路径参数复制为独立的 `bytes`。两侧共用客户端和证书选择器，计时不含服务关停。
@@ -343,8 +361,8 @@ Windows 四组测试中，首次建表、启动、握手并完成一次 GET 比�
 
 ```powershell
 & $xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
-python tools/check_xhttp_server_bench.py --xl $xl --workload stream --linkage static --out "$env:TEMP/xhttp-server-stream-static"
-python tools/check_xhttp_server_bench.py --xl $xl --workload stream --linkage dynamic --out "$env:TEMP/xhttp-server-stream-dynamic"
+python tools/check_xhttp_server_bench.py --xl $xl --xhttp-build $xhttpBuild --workload stream --linkage static --out "$env:TEMP/xhttp-server-stream-static"
+python tools/check_xhttp_server_bench.py --xl $xl --xhttp-build $xhttpBuild --workload stream --linkage dynamic --out "$env:TEMP/xhttp-server-stream-dynamic"
 ```
 
 Windows 六组对照分别测量读取片段长度、逐片复制、暂停后恢复。首次计入建表、注册、启动、连接和一次上传，xlang 比同一程序中的手写 C 多分配 33 次。复用连接再传 48 次，每次分配中位数相同，耗时中位数为 C 的 1.061–1.094 倍。回调进入、错误作用域、借用检查和持有释放仍有成本。测量时机器上有其他构建，时间只供参考。[流式路由回执](../dev/release-materials/provenance/xrt-xhttp-server-stream-routes-candidate-20261214.json)

@@ -113,32 +113,71 @@ def shared_entry(program):
             + success.group().replace("return 0", "return c_int(0)") + body[success.end():])
 
 
+def dependency_names(source_root, installed):
+    """Collect transitive providers in dependency order for the shared loader."""
+    active, ordered = set(), {}
+
+    def visit(name):
+        if name in active or not re.fullmatch(r"[a-z][a-z0-9_-]*", name):
+            raise ValueError(f"invalid or cyclic provider dependency {name}")
+        if name in ordered:
+            return
+        active.add(name)
+        expected = source_root.parent / name / "xlang.package.json"
+        actual = installed.parent / name / "xlang.package.json"
+        source = json.loads(expected.read_bytes())
+        package = json.loads(actual.read_bytes())
+        if (source["name"] != name or package["name"] != name
+                or source.get("dependencies", []) != package.get("dependencies", [])):
+            raise ValueError(f"restage the dependencies of {name}")
+        for item in source.get("dependencies", []):
+            visit(item["name"])
+        active.remove(name)
+        ordered[name] = None
+
+    visit(source_root.name)
+    del ordered[source_root.name]
+    return list(ordered)
+
+
+def stage_fixtures(program, out, source_root, installed, dependencies):
+    """Keep relative test imports and compare shipped lessons to their sources."""
+    entry = out / "consumer.xl"
+    fixtures = {}
+    for name in re.findall(r'^(?:from|import) "(\.[^"]+\.xl)"', program, re.M):
+        if re.fullmatch(r"\./fixtures/[\w-]+\.xl", name):
+            relative = Path(source_root.name, "test", name)
+            source = source_root.parent / relative
+        else:
+            match = re.fullmatch(r"\.\./(?:\.\./([\w-]+)/)?examples/((?:fixtures/)?[\w-]+\.xl)", name)
+            if not match or (match[1] and match[1] not in dependencies):
+                raise ValueError(f"unexpected shared fixture import {name}")
+            relative = Path(match[1] or source_root.name, "examples", match[2])
+            source = installed.parent / relative
+        original = source_root.parent / relative
+        if sha256(source) != sha256(original):
+            raise ValueError(f"restage the shared fixture {relative}")
+        entry = out / "inputs" / source_root.name / "test/consumer.xl"
+        entry.parent.mkdir(exist_ok=True, parents=True)
+        target = out / "inputs" / relative
+        target.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(source, target)
+        fixtures[target.resolve()] = sha256(original)
+    return entry, fixtures
+
+
 def verify(xl, out, package, case, expected):
     source_root = ROOT / "lib/bindings" / package
     test = source_root / "test" / (case + ".xl")
     installed = xl.parent / "extlibs" / package
     providers = artifacts(installed)
     out.mkdir(parents=True)
-    entry = out / "consumer.xl"
     program = test.read_text(encoding="utf8")
-    # A relocated entry must keep its relative imports. Only stage explicit
-    # local fixture modules, and use the restored example bytes when available.
-    fixtures = {}
-    for name in re.findall(r'^from "((?:\./|\.\./examples/)fixtures/[\w-]+\.xl)" import ', program, re.M):
-        entry = out / "inputs/test/consumer.xl"
-        entry.parent.mkdir(parents=True, exist_ok=True)
-        relative = (test.parent / name).resolve().relative_to(source_root.resolve())
-        original = source_root / relative
-        source = installed / relative if relative.parts[0] == "examples" else original
-        if sha256(source) != sha256(original):
-            raise ValueError(f"restage the shared fixture {relative}")
-        target = out / "inputs" / relative
-        target.parent.mkdir(exist_ok=True, parents=True)
-        shutil.copyfile(source, target)
-        fixtures[target.resolve()] = sha256(original)
+    dependencies = dependency_names(source_root, installed)
+    entry, fixtures = stage_fixtures(program, out, source_root, installed, dependencies)
     entry.write_text(shared_entry(program), encoding="utf8", newline="\n")
     manifest = json.loads((source_root / "xlang.package.json").read_bytes())
-    peers = {item["name"]: artifacts(installed.parent / item["name"]) for item in manifest.get("dependencies", [])}
+    peers = {name: artifacts(installed.parent / name) for name in dependencies}
     sources = [*(Path(src) for src in manifest["artifact"]["xlSources"]), Path(f"vendor/{package}.h")]
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)

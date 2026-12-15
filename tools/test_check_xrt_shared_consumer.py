@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from check_xrt_shared_consumer import exercise_module, sha256, shared_entry
+from check_xrt_shared_consumer import dependency_names, exercise_module, sha256, shared_entry, stage_fixtures
 
 
 class SharedLoaderTests(unittest.TestCase):
@@ -96,6 +96,56 @@ class SharedEntryTests(unittest.TestCase):
     def test_helper_success_does_not_mask_failure(self):
         with self.assertRaises(ValueError):
             shared_entry("func main(...) as int\n    return 1\nend\nfunc helper() as int\n    return 0\nend\n")
+
+
+class SharedFixtureTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name)
+        self.source, self.installed = (self.out / root / "leaf" for root in ("src", "pkg"))
+        for name, peers in (("leaf", ["a", "b"]), ("a", ["base"]), ("b", ["base"]), ("base", [])):
+            self.manifest(name, peers)
+
+    def manifest(self, name, peers):
+        content = json.dumps(dict(name=name, dependencies=[dict(name=peer) for peer in peers]))
+        for root in (self.source, self.installed):
+            folder = root.parent / name
+            folder.mkdir(exist_ok=True, parents=True)
+            (folder / "xlang.package.json").write_text(content)
+
+    def test_shared_diamond(self):
+        self.assertEqual(dependency_names(self.source, self.installed), ["base", "a", "b"])
+        self.manifest("base", ["leaf"])
+        with self.assertRaisesRegex(ValueError, "cyclic"):
+            dependency_names(self.source, self.installed)
+
+    def test_stale_manifest(self):
+        (self.installed / "xlang.package.json").write_text('{"name":"leaf"}')
+        with self.assertRaisesRegex(ValueError, "restage"):
+            dependency_names(self.source, self.installed)
+
+    def test_declared_peer_and_local_imports(self):
+        imports = ('from "../../a/examples/identity.xl" import id\n'
+                   'import "../examples/wire.xl" as wire\nfrom "./fixtures/server.xl" import serve\n')
+        for root in (self.source, self.installed):
+            for path in (root.parent / "a/examples/identity.xl", root / "examples/wire.xl"):
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(b"lesson")
+        (self.source / "test/fixtures").mkdir(parents=True)
+        (self.source / "test/fixtures/server.xl").write_bytes(b"test")
+        entry, files = stage_fixtures(imports, self.out, self.source, self.installed, ["a"])
+        self.assertEqual(len(files), 3)
+        self.assertEqual((entry.parent / "../../a/examples/identity.xl").read_bytes(), b"lesson")
+        self.assertEqual((entry.parent / "./fixtures/server.xl").read_bytes(), b"test")
+        (self.installed / "examples/wire.xl").write_bytes(b"stale")
+        with self.assertRaisesRegex(ValueError, "restage"):
+            stage_fixtures(imports, self.out, self.source, self.installed, ["a"])
+
+    def test_reject_unlisted_imports(self):
+        for path in ("../../b/examples/id.xl", "../../../a/examples/id.xl", "../examples/../secret.xl"):
+            with self.assertRaisesRegex(ValueError, "unexpected"):
+                stage_fixtures(f'import "{path}" as item', self.out, self.source, self.installed, ["a"])
 
 
 if __name__ == "__main__":

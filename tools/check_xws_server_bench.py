@@ -9,15 +9,16 @@ PEERS = ("xhttp", "xhttp-server", "xws", "xws-server")
 WORKLOADS = {"route": ("empty", "register", "dispatch"), "future": ("upgrade",)}
 
 
-def measure(xl, out, workload, mode, pairs, warm):
+def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
     packages = xl.parent / "extlibs"
     for path in ("native/upgrade_events.c", "include/xlang_xws_server.h", "src/server.xl"):
         installed = (packages / "xws-server" / path).read_text(encoding="utf-8")
         if installed != (BENCH.parent / path).read_text(encoding="utf-8"):
             raise ValueError(f"stale xws-server adapter {path}")
     measure_installed(xl, out, workload, mode, pairs, warm, source=BENCH / f"{workload}_workload.xl",
-                      reference=BENCH / "reference.c", peers=PEERS, scenarios=WORKLOADS[workload])
+                      reference=BENCH / "reference.c", peers=PEERS, scenarios=WORKLOADS[workload],
+                      xhttp_build=xhttp_build)
 
 
 if __name__ == "__main__":
-    run_cli(__doc__, WORKLOADS, "route", measure)
+    run_cli(__doc__, WORKLOADS, "route", measure, http_server=True)

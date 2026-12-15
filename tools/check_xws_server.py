@@ -12,12 +12,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--xhttp-build", type=Path, help="stage_xhttp_native build.json for precompiled adapters")
     parser.add_argument("--source", action="store_true")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
     try:
         if not args.source:
-            check_server_adapters(args.xl.resolve().parent / "extlibs")
+            check_server_adapters(args.xl.resolve().parent / "extlibs", args.xhttp_build)
         verify(
             args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
             source_root=BINDINGS / "xws-server",
