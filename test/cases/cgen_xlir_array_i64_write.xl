@@ -148,6 +148,29 @@ func check_short_destination()
     assert failed
 end
 
+// Substitute the same index in every occurrence, including the RHS of
+// a subtraction. The larger expression keeps the single-store loop.
+func check_offset_expressions(int count, int bias)
+    array<int> small = array<int>[]
+    array<int> large = array<int>[]
+    for i in range(count)
+        small.append(-1)
+    end
+    for i in range(count)
+        large.append(-1)
+    end
+    for i in range(count)
+        small[i] = bias - i * i + i
+    end
+    for i in range(count)
+        large[i] = bias - i * i + i + 7
+    end
+    for i in range(count)
+        assert small[i] == bias - i * i + i
+        assert large[i] == small[i] + 7
+    end
+end
+
 assert build_values(0) == 0
 assert build_values(1) == 8589934602
 assert build_values(513) == 4294959108
@@ -164,3 +187,6 @@ assert fill_offsets(17, 13, 42) == 41
 assert fill_offsets(17, 17, 4294967301) == 8589934618
 assert accumulate_offsets(17) == 272
 check_short_destination()
+for count in range(21)
+    check_offset_expressions(count, 4294967301)
+end
