@@ -1295,7 +1295,10 @@ static bool xl6ArtifactTypedAsyncRoots(const XL6_ArtifactRuntimeSet* roots, bool
         switch (id) {
         case R(SLOT): case R(CODE_LEASE): case R(FOREIGN_ERROR): case R(ERROR_TEXT):
         case R(EXECUTOR): case R(CONTINUATION_FUTURE): case R(CONTINUATION_FRAME):
-        case R(FUTURE_PAYLOAD): case R(GENERATOR): case R(REGEX_CORE): case R(REGEX_TEST):
+        /* Debug names and timestamps operate on a borrowed xfuture. They
+         * neither create a producer nor inspect its result payload. */
+        case R(FUTURE_METADATA): case R(FUTURE_PAYLOAD): case R(GENERATOR):
+        case R(REGEX_CORE): case R(REGEX_TEST):
             break;
         case R(STATIC_MODULE): case R(OWNERSHIP_CATALOG): case R(OWNERSHIP_DOMAIN_CODE_LEASE):
             if (!deployment) return false;

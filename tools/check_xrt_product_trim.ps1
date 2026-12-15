@@ -377,6 +377,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "future_metadata_global"
+        Source = "test\cases\stdlib_future_metadata_only.xl"
+        Required = @("XRT_MODULE_FUTURE", "XRT_MODULE_UNICODE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_FUTURE_COMBINE", "XRT_MODULE_TASK_GROUP")
+        RequiredGeneratedC = @(" = xl6FutureDebugNameSetV2(", " = xl6FutureDebugNameCopyV2(", " = xl6FutureFirstObservedMsV2(", " = xl6FutureFirstTerminalObservedMsV2(", " = xl6FuturePendingWatchesV2(", "xl6OwnershipDomainNativeFutureV1Get()")
+        ForbiddenGeneratedC = @("xl6_future_leaf.h", "xrtValue")
+        ExpectedOutput = "Future metadata without aggregate components ok`n"
+    },
+    @{
         Name = "generator_regex_private"
         Source = "test\cases\stdlib_generator_private_trim.xl"
         Required = @("XRT_MODULE_REGEX_MATCH", "XRT_MODULE_ATOMIC")

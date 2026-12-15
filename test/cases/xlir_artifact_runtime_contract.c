@@ -434,12 +434,13 @@ static int private_control_contract(XL6_CompileUnit* unit, bool future)
     return 1;
 }
 
-static int resident_control_contract(XL6_CompileUnit* unit, bool boxed)
+static int resident_control_contract(XL6_CompileUnit* unit, const char* path)
 {
     XL6_IrCgenPlan emission;
     XL6_ArtifactRuntimePlan runtime;
     XL6_ArtifactOwnershipPlan deployment;
     XL6_IrCgenOptions options={.exactExecutableNativeModules=true};
+    const bool boxed=strstr(path,"_boxed_")!=NULL;
     const bool generator=unit->ir.generatorMachineCount!=0;
     const bool worker=unit->ir.asyncMachineCount!=0;
     const char* invalid[]={"xl6ErrorScopeBegin","not_a_registered_symbol"};
@@ -452,6 +453,9 @@ static int resident_control_contract(XL6_CompileUnit* unit, bool boxed)
     CHECK(xl6ArtifactOwnershipPlanBuild(&runtime,&deployment) && deployment.runtime.typedAsync==!boxed);
     CHECK(!emission.needs.privateReadyPayloads && !emission.needs.privateGeneratorControl);
     CHECK(xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_CONTINUATION_FRAME)==worker);
+    if (strstr(path,"stdlib_future_metadata_only"))
+        CHECK(xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_FUTURE_METADATA) &&
+            has_native_module(&runtime,"XRT_MODULE_UNICODE"));
     if (generator) CHECK(xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_OWNERSHIP_DOMAIN_GENERATOR));
     CHECK(xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_FUTURE_PAYLOAD)==future);
     CHECK(xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_OWNERSHIP_DOMAIN_NATIVE_FUTURE)==future);
@@ -495,8 +499,8 @@ static int fixture_contract(const char* path)
     if (strstr(path,"stdlib_generator_private_trim") && !private_control_contract(&unit,false)) goto done;
     if ((strstr(path,"stdlib_async_worker_") || strstr(path,"stdlib_async_global_") ||
          strstr(path,"stdlib_async_ready_global_trim") || strstr(path,"cgen_generator_string_resource") ||
-         strstr(path,"stdlib_error_global_trim")) &&
-        (plan.typedAsync || !resident_control_contract(&unit,strstr(path,"_boxed_")!=NULL))) goto done;
+         strstr(path,"stdlib_error_global_trim") || strstr(path,"stdlib_future_metadata_only")) &&
+        (plan.typedAsync || !resident_control_contract(&unit,path))) goto done;
     options.debugMode=1;
     if(!xl6ArtifactRuntimePlanBuildWithOptions(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,
         &options,&repeat,&unit.parse.diags))goto done;
