@@ -1005,23 +1005,19 @@ typedef DWORD LCID;
 #define InterlockedIncrementSizeT(a) InterlockedIncrement64((LONG64 *)a)
 #define InterlockedDecrementSizeT(a) InterlockedDecrement64((LONG64 *)a)
 
+    /* XADD gives this update's old value. Adjust the register at the
+       operand width so the return value wraps without rereading shared memory. */
     __CRT_INLINE SHORT InterlockedIncrement16(SHORT volatile *Addend) {
-      unsigned char c;
-      unsigned char s;
-      __asm__ __volatile__(
-	"lock ; addw $1,%0; sete %1 ; sets %2"
-	:"=m" (*Addend), "=qm" (c), "=qm" (s)
-	:"m" (*Addend) : "memory");
-      return (c != 0 ? 0 : (s != 0 ? -1 : 1));
+      SHORT value = 1;
+      __asm__ __volatile__("lock ; xaddw %w0,%1 ; incw %w0"
+	: "+r" (value), "+m" (*Addend) : : "memory", "cc");
+      return value;
     }
     __CRT_INLINE SHORT InterlockedDecrement16(SHORT volatile *Addend) {
-      unsigned char c;
-      unsigned char s;
-      __asm__ __volatile__(
-	"lock ; subw $1,%0; sete %1 ; sets %2"
-	:"=m" (*Addend), "=qm" (c), "=qm" (s)
-	:"m" (*Addend) : "memory");
-      return (c != 0 ? 0 : (s != 0 ? -1 : 1));
+      SHORT value = -1;
+      __asm__ __volatile__("lock ; xaddw %w0,%1 ; decw %w0"
+	: "+r" (value), "+m" (*Addend) : : "memory", "cc");
+      return value;
     }
     __CRT_INLINE SHORT InterlockedCompareExchange16(SHORT volatile *Destination,SHORT ExChange,SHORT Comperand) {
       SHORT prev;
@@ -1064,22 +1060,16 @@ typedef DWORD LCID;
       return *Destination;
     }
     __CRT_INLINE LONG InterlockedIncrement(LONG volatile *Addend) {
-      unsigned char c;
-      unsigned char s;
-      __asm__ __volatile__(
-	"lock ; addl $1,%0; sete %1 ; sets %2"
-	:"=m" (*Addend), "=qm" (c), "=qm" (s)
-	:"m" (*Addend) : "memory");
-      return (c != 0 ? 0 : (s != 0 ? -1 : 1));
+      LONG value = 1;
+      __asm__ __volatile__("lock ; xaddl %0,%1 ; incl %0"
+	: "+r" (value), "+m" (*Addend) : : "memory", "cc");
+      return value;
     }
     __CRT_INLINE LONG InterlockedDecrement(LONG volatile *Addend) {
-      unsigned char c;
-      unsigned char s;
-      __asm__ __volatile__(
-	"lock ; subl $1,%0; sete %1 ; sets %2"
-	:"=m" (*Addend), "=qm" (c), "=qm" (s)
-	:"m" (*Addend) : "memory");
-      return (c != 0 ? 0 : (s != 0 ? -1 : 1));
+      LONG value = -1;
+      __asm__ __volatile__("lock ; xaddl %0,%1 ; decl %0"
+	: "+r" (value), "+m" (*Addend) : : "memory", "cc");
+      return value;
     }
     __CRT_INLINE LONG InterlockedExchange(LONG volatile *Target,LONG Value) {
       __asm__ __volatile("lock ; xchgl %0,%1"
@@ -1099,22 +1089,16 @@ typedef DWORD LCID;
       return prev;
     }
     __CRT_INLINE LONG64 InterlockedIncrement64(LONG64 volatile *Addend) {
-      unsigned char c;
-      unsigned char s;
-      __asm__ __volatile__(
-	"lock ; addq $1,%0; sete %1 ; sets %2"
-	:"=m" (*Addend), "=qm" (c), "=qm" (s)
-	:"m" (*Addend) : "memory");
-      return (c != 0 ? 0 : (s != 0 ? -1 : 1));
+      LONG64 value = 1;
+      __asm__ __volatile__("lock ; xaddq %0,%1 ; incq %0"
+	: "+r" (value), "+m" (*Addend) : : "memory", "cc");
+      return value;
     }
     __CRT_INLINE LONG64 InterlockedDecrement64(LONG64 volatile *Addend) {
-      unsigned char c;
-      unsigned char s;
-      __asm__ __volatile__(
-	"lock ; subq $1,%0; sete %1 ; sets %2"
-	:"=m" (*Addend), "=qm" (c), "=qm" (s)
-	:"m" (*Addend) : "memory");
-      return (c != 0 ? 0 : (s != 0 ? -1 : 1));
+      LONG64 value = -1;
+      __asm__ __volatile__("lock ; xaddq %0,%1 ; decq %0"
+	: "+r" (value), "+m" (*Addend) : : "memory", "cc");
+      return value;
     }
     __CRT_INLINE LONG64 InterlockedExchange64(LONG64 volatile *Target,LONG64 Value) {
       __asm__ __volatile("lock ; xchgq %0,%1"
