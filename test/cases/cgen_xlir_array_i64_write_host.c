@@ -7,11 +7,24 @@
 #include <__xl_runtime/xl6_array.h>
 #include <__xl_runtime/xl6_deferred_cleanup.h>
 
-static enum { NORMAL, BUSY, DEFER_PUSH, DEFER_SET, BOTH } mode;
-static unsigned pushes, sets, drained;
+static enum { NORMAL, BUSY, DEFER_PUSH, DEFER_SET, BOTH, RESUME_PUSH, DEFER_OVERWRITE, DIAGNOSTIC } mode;
+static unsigned pushes, sets, drained, pins, drops;
+static const xvalue* observed;
+static uint64_t identity, element_id;
 static bool deferred_failure(void)
 {
     ++drained;
+    if (mode==DEFER_PUSH || mode==RESUME_PUSH || mode==DEFER_OVERWRITE) {
+        /* Acquiring a new read pin proves that BUSY was dropped before
+         * reentry. The failing or successful drain sees the committed item. */
+        XL6_SequenceReadPinV1 pin={0};
+        assert(xl6SequenceReadPinBeginV1(observed,identity,element_id,1,sizeof(int64_t),xrtTypeInt64(),&pin));
+        assert(pin.count==(mode==DEFER_OVERWRITE ? 17u : 3u));
+        const int64_t* item=xl6SequenceReadPinSlotV1(&pin,pin.count-1);
+        assert(item && *item==(mode==DEFER_OVERWRITE ? 0 : -8191));
+        assert(xl6SequenceReadPinEndV1(&pin));
+        if (mode==RESUME_PUSH) return true;
+    }
     xrtSetErrorKind(XERR_ARGUMENT);
     return false;
 }
@@ -22,17 +35,43 @@ static XL6_DeferredCleanupV1 work={.Run=deferred_failure};
 static bool push_checked(PARAMS,const void* item)
 {
     ++pushes;
+    return xl6ArrayPushV1(ARGS,item);
+}
+static XL6_Sequence* begin_checked(const xvalue* source,XL6_SequenceRoleV1 role,
+    uint64_t id,uint64_t element,unsigned transfer,size_t size,const xrttype* type)
+{
+    ++pins;
+    observed=source;
+    identity=id;
+    element_id=element;
     if (mode==BUSY || mode==BOTH) {
         XL6_SequenceReadPinV1 pin={0};
         assert(xl6SequenceReadPinBeginV1(ARGS,&pin));
-        assert(!xl6ArrayPushV1(ARGS,item) && xrtErrorKind(xrtGetError())==XERR_STATE);
+        assert(!xl6SequenceBeginRoleV1(source,role,id,element,transfer,size,type));
+        assert(xrtErrorKind(xrtGetError())==XERR_STATE);
         assert(xl6SequenceReadPinEndV1(&pin));
         if (mode==BOTH) xl6DeferredCleanupScheduleV1(&work);
-        return false;
+        return NULL;
     }
-    bool ok=xl6ArrayPushV1(ARGS,item);
-    if (mode==DEFER_PUSH) xl6DeferredCleanupScheduleV1(&work);
+    return xl6SequenceBeginRoleV1(source,role,id,element,transfer,size,type);
+}
+static void end_checked(XL6_Sequence* owner)
+{
+    ++drops;
+    xl6SequenceEndV1(owner);
+}
+static bool storage_push(xtypedarray* storage,const void* item)
+{
+    ++pushes;
+    bool ok=xrtTypedArrayPush(storage,item);
+    if ((mode==DEFER_PUSH || mode==RESUME_PUSH) && pushes==3) xl6DeferredCleanupScheduleV1(&work);
+    if (mode==DIAGNOSTIC && pushes==3) xrtSetErrorKind(XERR_STATE);
     return ok;
+}
+static void* storage_data(xtypedarray* storage)
+{
+    if (mode==DEFER_OVERWRITE) xl6DeferredCleanupScheduleV1(&work);
+    return xrtTypedArrayData(storage);
 }
 static bool set_checked(PARAMS,int64_t index,const void* item)
 {
@@ -46,7 +85,15 @@ static bool set_checked(PARAMS,int64_t index,const void* item)
 
 #define xl6ArrayPushV1 push_checked
 #define xl6ArraySetV1 set_checked
+#define xl6SequenceBeginRoleV1 begin_checked
+#define xl6SequenceEndV1 end_checked
+#define xrtTypedArrayPush storage_push
+#define xrtTypedArrayData storage_data
 #include "cgen_xlir_array_i64_write.c"
+#undef xrtTypedArrayData
+#undef xrtTypedArrayPush
+#undef xl6SequenceEndV1
+#undef xl6SequenceBeginRoleV1
 #undef xl6ArraySetV1
 #undef xl6ArrayPushV1
 
@@ -65,18 +112,61 @@ int main(void)
     assert(xrtMemDebugEnable(true));
     xmemdebugsnapshot before;
     xrtMemDebugSnapshot(&before);
-    xlir_result_i64 result=xlir_fn_1(513);
+    xlir_result_i64 result=xlir_fn_1(0);
+    assert(result.ok && result.value==0 && !pins && !pushes && !drops);
+    result=xlir_fn_1(513);
     assert(result.ok && result.value==INT64_C(4294959108) && pushes==513 && sets==1);
+#ifdef xlir_leaf_cleanup_head
+    assert(pins==1 && drops==1);
+    pins=drops=pushes=sets=0;
+    result=xlir_fn_4(17,3);
+    assert(result.ok && result.value==416 && pushes==17 && sets==0 && pins==4 && drops==4);
+    pins=drops=pushes=0;
+    result=xlir_fn_5(3,0);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_RANGE && pins==2 && drops==2);
+    xrtClearError();
+    pins=drops=pushes=0;
+    result=xlir_fn_6(17);
+    assert(result.ok && result.value==17 && !pins && pushes==17);
+    result=xlir_fn_7(17);
+    assert(result.ok && result.value==34 && !pins && pushes==51);
     balanced(before);
     for (mode=BUSY;mode<=BOTH;++mode) {
-        drained=pushes=sets=0;
+        drained=pushes=sets=pins=drops=0;
         result=xlir_fn_1(16);
         assert(!result.ok && xrtGetError());
         assert(xrtErrorKind(xrtGetError())==((mode==BUSY || mode==BOTH) ? XERR_STATE : XERR_ARGUMENT));
-        assert(drained==(mode!=BUSY) && sets==(mode==DEFER_SET) && pushes==(mode==DEFER_SET ? 16u : 1u));
+        assert(drained==(mode!=BUSY) && sets==(mode==DEFER_SET) && pins==1);
+        assert(pushes==(mode==DEFER_SET ? 16u : mode==DEFER_PUSH ? 3u : 0u));
+        assert(drops==(mode==DEFER_SET || mode==DEFER_PUSH));
         xrtClearError();
         balanced(before);
     }
+    mode=RESUME_PUSH;
+    drained=pushes=sets=pins=drops=0;
+    result=xlir_fn_1(513);
+    assert(result.ok && result.value==INT64_C(4294959108));
+    assert(drained==1 && pins==2 && drops==2 && pushes==513 && sets==1);
+    balanced(before);
+    mode=DEFER_OVERWRITE;
+    drained=pushes=sets=pins=drops=0;
+    result=xlir_fn_4(17,3);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
+    assert(drained==1 && pins==2 && drops==2 && pushes==17 && !sets);
+    xrtClearError();
+    balanced(before);
+    mode=DIAGNOSTIC;
+    pushes=pins=drops=0;
+    result=xlir_fn_1(16);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_STATE && pushes==3 && pins==1 && drops==1);
+    xrtClearError();
+    balanced(before);
+#else
+    assert(!pins && !drops);
+    result=xlir_fn_4(17,3);
+    assert(result.ok && result.value==416 && sets==52);
+    balanced(before);
+#endif
     mode=NORMAL;
     unsigned point=0;
     for (;;++point) {
@@ -101,6 +191,6 @@ int main(void)
     assert(xrtValueGetInt(xrtValueArrayAt(wire,1),&last) && last==9217);
     xrtValueRelease(wire);
     balanced(before);
-    printf("Typed writes, deferred errors, wire alias and %u allocation failures balanced\n",point);
+    printf("Pinned writes, deferred reentry, published and wire arrays, %u allocation failures balanced\n",point);
     return 0;
 }

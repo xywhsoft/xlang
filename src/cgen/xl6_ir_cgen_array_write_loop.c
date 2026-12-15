@@ -1,0 +1,191 @@
+/* A local slot may still contain a published array. Follow both normal and
+ * exceptional edges, resetting privacy only at a fresh literal. An escape
+ * after the loop is harmless unless control can return with the same owner. */
+static bool xl6IrCgenPrivateAtWrite(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* receiver,const XL6_IrInstruction* write)
+{
+    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,receiver->targetSymbol);
+    const size_t count=function->blockCount;
+    if (!slot || slot->kind!=XL6_IR_STORAGE_LOCAL || count>SIZE_MAX/(2*sizeof(size_t))) return false;
+    XL6_IrCgenByteLoopWalk walk={calloc(count,1),malloc(2*count*sizeof(size_t)),0,
+        function->firstBlock,count,0,0};
+    bool reached=false;
+    bool ok=walk.seen && walk.queue && xl6IrCgenByteLoopEnqueue(&walk,function->entryBlock,true);
+    for (size_t n=0;ok && n<walk.tail;++n) {
+        size_t state=walk.queue[n];
+        const XL6_IrBlock* block=&module->blocks[function->firstBlock+state/2];
+        bool exposed=(state&1)!=0;
+        if (!block->instructionCount) { ok=false; break; }
+        const XL6_IrInstruction* start=&module->instructions[block->firstInstruction];
+        const XL6_IrInstruction* last=start+block->instructionCount-1;
+        if (last->kind==XL6_IR_INSTR_SWITCH) { ok=false; break; }
+        for (const XL6_IrInstruction* ins=start;ok && ins<=last;++ins) {
+            if (ins==write) { reached=true; ok=!exposed; }
+            if (ins->targetSymbol!=slot->symbol) continue;
+            if (ins->kind==XL6_IR_INSTR_STORE && ins->operandCount==1) {
+                const XL6_IrInstruction* create=xl6IrCgenFreshArrayLiteral(module,function,ins);
+                exposed=!create || create->type!=slot->type || !xl6IrCgenStackArrayCheckedUses(module,create,2);
+                continue;
+            }
+            if (exposed) continue;
+            exposed=true;
+            if (ins->kind!=XL6_IR_INSTR_LOAD) continue;
+            const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,ins->result);
+            if (!site || site->reassigned || site->useCount!=1) continue;
+            const XL6_IrInstruction* use=&module->instructions[site->firstUse-1];
+            const XL6_IrCgenValueSite* result=xl6IrCgenValueSite(module,use->result);
+            exposed=!result || !result->nativeArrayWrite || module->operands[use->firstOperand]!=ins->result;
+        }
+        ok=ok && xl6IrCgenByteLoopEnqueue(&walk,last->trueTarget,exposed) &&
+            xl6IrCgenByteLoopEnqueue(&walk,last->falseTarget,exposed);
+    }
+    free(walk.queue);
+    free(walk.seen);
+    return ok && reached;
+}
+
+/* Only cross a backedge made entirely of scalar operations. A byte loop
+ * may start with a proven in-bounds read from an immutable snapshot. Its
+ * error edge has already been removed by the byte-loop proof. */
+static XL6_IrBlockId* xl6IrCgenPlanArrayWriteLoops(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrFunction* function)
+{
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!table || table->module!=module || !table->borrowSlots) return NULL;
+    XL6_IrBlockId* result=NULL;
+    bool indexed=false;
+    size_t end=function->firstBlock+function->blockCount;
+    for (size_t header=function->firstBlock;header+3<end;++header) {
+        if (module->blocks[header].instructionCount!=4) continue;
+        const XL6_IrBlock* latch=&module->blocks[header+2];
+        const XL6_IrInstruction* jump=xl6IrCgenByteLoopLast(module,(XL6_IrBlockId)(header+3));
+        if (!jump || !xl6IrCgenScalarLoopBackedge(module,function,header+2,jump)) continue;
+        const XL6_IrBlock* body=&module->blocks[header+1];
+        if (body->instructionCount==4) {
+            const XL6_IrInstruction* read=&module->instructions[body->firstInstruction+2];
+            if (read->runtimeOp==XL6_IR_RUNTIME_BYTES_AT && xl6IrCgenBoundedByteLoopRead(module,read)) {
+                body=xl6IrCgenUniqueCheckedSuccess(module,function,read+1,read->result);
+                if (!body) continue;
+            }
+        }
+        if (body->instructionCount<3) continue;
+        const XL6_IrInstruction* first=&module->instructions[body->firstInstruction];
+        const XL6_IrInstruction* box=first+body->instructionCount-2;
+        if (box->runtimeOp!=XL6_IR_RUNTIME_XVALUE_I64 || !box->result ||
+            table->sites[box->result].stackArrayOp!=XL6_STACK_ARRAY_OMIT) continue;
+        const XL6_IrBlock* target=xl6IrCgenUniqueCheckedSuccess(module,function,box+1,box->result);
+        if (!target || target->instructionCount!=2) continue;
+        const XL6_IrInstruction* write=&module->instructions[target->firstInstruction];
+        if (!write->result || !table->sites[write->result].nativeArrayWrite) continue;
+        const XL6_IrInstruction* receiver=xl6IrCgenValueDefinition(module,module->operands[write->firstOperand],NULL);
+        if (!receiver || receiver<first || receiver>=box) continue;
+        const XL6_IrBlock* normal=xl6IrCgenUniqueCheckedSuccess(module,function,write+1,write->result);
+        if (!normal || !normal->instructionCount) continue;
+        const XL6_IrInstruction* next=&module->instructions[normal->firstInstruction];
+        /* The hot edge can omit materializing true only for the error test
+         * and an optional assertion or discard of that same result. */
+        if (!xl6IrCgenStackArrayCheckedUses(module,write,next->kind==XL6_IR_INSTR_JUMP ? 1 : 2)) continue;
+        if (normal->instructionCount==2 && next->kind==XL6_IR_INSTR_DISCARD &&
+            xl6IrCgenByteLoopArgs(module,next,write->result,0)) ++next;
+        else if (normal->instructionCount!=1) continue;
+        else if (next->kind==XL6_IR_INSTR_BRANCH && xl6IrCgenByteLoopArgs(module,next,write->result,0)) {
+            const XL6_IrBlock* pass=xl6IrCgenUniqueSuccess(module,function,next);
+            if (!pass || pass->instructionCount!=1) continue;
+            next=&module->instructions[pass->firstInstruction];
+        }
+        if (next->kind!=XL6_IR_INSTR_JUMP || next->trueTarget!=header+3) continue;
+        bool pure=true;
+        for (const XL6_IrInstruction* ins=first;ins<box;++ins)
+            if (ins!=receiver && !xl6IrCgenTextLoopScalar(module,function,ins)) pure=false;
+        for (const XL6_IrInstruction* ins=&module->instructions[latch->firstInstruction];ins<jump;++ins)
+            if (!xl6IrCgenTextLoopScalar(module,function,ins)) pure=false;
+        if (!pure || !xl6IrCgenPrivateAtWrite(module,function,receiver,write)) continue;
+        if (!result) {
+            result=calloc(function->blockCount,sizeof(*result));
+            if (!result) break;
+        }
+        result[target-module->blocks-function->firstBlock]=(XL6_IrBlockId)(header+3);
+        indexed|=write->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW;
+    }
+    if (result) {
+        xl6OutputPuts("#ifdef xlir_leaf_cleanup_head\n"
+            "    XL6_Sequence* write_owner=NULL;\n"
+            "    xtypedarray* write_storage=NULL;\n"
+            "    xl6_foreign_error_scope write_scope;\n",out);
+        if (indexed) xl6OutputPuts("    int64_t* write_items=NULL;\n    size_t write_count=0;\n",out);
+        xl6OutputPuts("#endif\n",out);
+    }
+    return result;
+}
+
+/* Enter at the first actual write, never on a zero-trip path. The private
+ * primitive constructor uses xl6SequenceAcceptPhysicalSlotV1 for int64_t.
+ * Only overwrite loops borrow data. Append loops may grow the backing store.
+ * A pending destructor must see the committed write with BUSY cleared.
+ * Resume through the original error test and latch without replaying it. */
+static int xl6IrCgenEmitPinnedArrayWrite(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* write,size_t index,
+    XL6_IrBlockId latchId,XL6_DiagList* diags,const XL6_IrLocalForeignPlan* owners)
+{
+    const XL6_IrBlock* latch=&module->blocks[latchId-1];
+    const XL6_IrInstruction* branch=xl6IrCgenByteLoopLast(module,latchId-2);
+    const XL6_IrValueId* args=&module->operands[write->firstOperand];
+    bool set=write->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW;
+    const XL6_IrInstruction* receiver=xl6IrCgenValueDefinition(module,args[0],NULL);
+    const XL6_IrInstruction* box=xl6IrCgenValueDefinition(module,args[set ? 2 : 1],NULL);
+    const XL6_IrType* array=xl6IrTypeGet(&module->types,receiver->type);
+    const XL6_IrType* element=xl6IrTypeGet(&module->types,array->sequenceLayout.elementType);
+    unsigned id=write->result,item=module->operands[box->firstOperand];
+    xl6OutputPrintf(out,"#ifdef xlir_leaf_cleanup_head\n"
+        "    xl6_foreign_error_result fr%zu;\n"
+        "    if (!write_owner) {\n"
+        "      if (!xl6ForeignCallBegin(&write_scope)) abort();\n"
+        "      write_owner=xl6SequenceBeginRoleV1(v%u,XL6_SEQUENCE_ARRAY_V1,0x%016llXULL,0x%016llXULL,1,sizeof(int64_t),xrtTypeInt64());\n"
+        "      if (!write_owner) goto write_failed_%u;\n"
+        "      write_storage=xl6SequenceStorageV1(write_owner);\n",
+        index,(unsigned)args[0],(unsigned long long)array->typeValueId,(unsigned long long)element->typeValueId,id);
+    if (set) {
+        xl6OutputPrintf(out,
+            "      write_count=xrtTypedArrayCount(write_storage);\n"
+            "      write_items=(int64_t*)xrtTypedArrayData(write_storage);\n"
+            "      if (write_count && !write_items) {\n"
+            "        if (!xrtGetError()) xrtSetErrorKind(XERR_STATE);\n"
+            "        goto write_failed_%u;\n"
+            "      }\n"
+            "    }\n"
+            "    { size_t at=(size_t)v%u;\n"
+            "      if ((uint64_t)v%u >= (uint64_t)write_count && !xl6ArrayIndexV1(v%u,write_count,false,&at)) goto write_failed_%u;\n"
+            "      write_items[at]=v%u; }\n"
+            "    xlir_jump_if_leaf_cleanup_empty(write_next_%u);\n",
+            id,(unsigned)args[1],(unsigned)args[1],(unsigned)args[1],id,item,id);
+    } else {
+        xl6OutputPrintf(out,"    }\n"
+            "    if (!xrtTypedArrayPush(write_storage,&v%u)) {\n"
+            "      if (!xrtGetError()) xrtSetErrorKind(XERR_MEMORY);\n"
+            "      goto write_failed_%u;\n"
+            "    }\n"
+            "    if (!write_scope.failed && !xrtGetError()) { xlir_jump_if_leaf_cleanup_empty(write_next_%u); }\n",item,id,id);
+    }
+    xl6OutputPrintf(out,
+        "    v%u=true; goto write_finish_%u;\n"
+        "write_failed_%u: v%u=false;\n"
+        "write_finish_%u:;\n"
+        "    if (write_owner) { xl6SequenceEndV1(write_owner); write_owner=NULL; }\n"
+        "    fr%zu=xl6ForeignCallEnd(&write_scope);\n"
+        "    goto write_checked_%u;\n"
+        "write_next_%u:;\n",id,id,id,id,id,index,id,id);
+    for (size_t i=latch->firstInstruction;i+1<latch->firstInstruction+latch->instructionCount;++i)
+        if (!xl6IrCgenEmitInstruction(out,module,function,&module->instructions[i],NULL,i,diags,false,0,owners,true,0))
+            return 0;
+    xl6OutputPuts("    if (",out);
+    xl6IrCgenPutScalarValue(out,module,module->operands[branch->firstOperand]);
+    xl6OutputPrintf(out,") goto b%u;\n"
+        "    xl6SequenceEndV1(write_owner); write_owner=NULL;\n"
+        "    fr%zu=xl6ErrorScopeEnd(&write_scope);\n"
+        "    v%u=true;\n"
+        "    if (fr%zu.ok) goto b%u;\n"
+        "write_checked_%u:;\n#else\n",(unsigned)branch->trueTarget,index,id,index,(unsigned)branch->falseTarget,id);
+    if (!xl6IrCgenEmitRuntimeCallInstruction(out,module,write,index,diags)) return 0;
+    xl6OutputPuts("#endif\n",out);
+    return !xl6OutputHasFailed(out);
+}

@@ -40,7 +40,83 @@ func check_writes()
     assert alias[-1] == 17 and dynamic_items[0] == "still dynamic"
 end
 
+// Each inner overwrite loop has a stable count. Reacquire on each pass.
+func overwrite_values(int count, int rounds) as int
+    array<int> values = array<int>[]
+    for i in range(count)
+        assert values.append(-1)
+    end
+    for pass in range(rounds)
+        for i in range(count)
+            values[-i - 1] = 100 * pass + i
+        end
+    end
+    return values[0] + values[-1]
+end
+
+func overwrite_outside(int count, int offset) as int
+    array<int> values = array<int>[]
+    for i in range(count)
+        values.append(i)
+    end
+    for i in range(4)
+        values[i + offset] = 77
+    end
+    return values[0]
+end
+
+// A live alias prevents a pin even though the receiver slot is never rebound.
+func published_values(int count) as int
+    array<int> values = array<int>[]
+    array<int> alias = values
+    for i in range(count)
+        assert values.append(i)
+    end
+    return alias.length
+end
+
+// Reaching a second pass after publication must also disable pin reuse.
+func published_between_passes(int count) as int
+    array<int> values = array<int>[]
+    array<int> alias = array<int>[]
+    for pass in range(2)
+        for i in range(count)
+            assert values.append(i)
+        end
+        alias = values
+    end
+    return alias.length
+end
+
+func check_ranges()
+    for offset in [0, -4, -9223372036854775807 - 1]
+        bool failed = false
+        try
+            overwrite_outside(3, offset)
+        catch RangeError
+            failed = true
+        end
+        assert failed
+    end
+    assert overwrite_outside(4, -4) == 77
+end
+
+// Reading a proven byte snapshot does not call user code or resize it.
+func pack_bytes(bytes payload) as int
+    array<int> values = array<int>[]
+    for octet in payload
+        int value = octet
+        assert values.append(value)
+    end
+    return values[0] + values[1] + values[2]
+end
+
 assert build_values(0) == 0
 assert build_values(1) == 8589934602
 assert build_values(513) == 4294959108
 check_writes()
+assert overwrite_values(17, 3) == 416
+assert published_values(17) == 17
+assert published_between_passes(17) == 34
+check_ranges()
+assert pack_bytes(b"\xff\x00A") == 320

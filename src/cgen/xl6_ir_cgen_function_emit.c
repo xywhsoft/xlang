@@ -771,10 +771,10 @@ static void xl6IrCgenPlanNativeArrayWrites(const XL6_IrModule* module,const XL6_
     }
 }
 
-static void xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,const XL6_IrFunction* function,
+static bool xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,const XL6_IrFunction* function,
     const unsigned char* readBlocks)
 {
-    if (!xl6IrCgenActiveValues || xl6IrCgenActiveValues->module!=module) return;
+    if (!xl6IrCgenActiveValues || xl6IrCgenActiveValues->module!=module) return false;
     size_t end=function->firstInstruction+function->instructionCount;
     size_t first=end;
     bool append=false,set=false;
@@ -784,8 +784,9 @@ static void xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,cons
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) append=true;
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) set=true;
     }
-    if (first<end && (append || set)) xl6IrCgenPlanNativeArrayWrites(module,function,first,end);
-    if (!append) return;
+    bool writes=first<end && (append || set);
+    if (writes) xl6IrCgenPlanNativeArrayWrites(module,function,first,end);
+    if (!append) return writes;
     size_t blockEnd=function->firstBlock+function->blockCount;
     for (size_t b=function->firstBlock;b<blockEnd;++b) {
         XL6_IrCgenArrayLoop loop;
@@ -793,7 +794,10 @@ static void xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,cons
             xl6IrCgenCanRetainArraySnapshot(module,function,&loop))
             xl6IrCgenActiveValues->sites[loop.clone->result].retainArraySnapshot=true;
     }
+    return writes;
 }
+
+#include "src/cgen/xl6_ir_cgen_array_write_loop.c"
 
 static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
     const XL6_IrFunction* function,const XL6_IrCgenArrayLoop* loop,XL6_DiagList* diags,
@@ -1003,7 +1007,7 @@ static int xl6IrCgenEmitFunction(
             }
         }
     }
-    if (shortTextViews) xl6IrCgenPlanArrayWritesAndSnapshots(module,function,readBlocks);
+    bool arrayWrites=shortTextViews && xl6IrCgenPlanArrayWritesAndSnapshots(module,function,readBlocks);
     /* A native read-loop exit can emit work before the first IR instruction. */
     if (hasLocalText) xl6IrCgenPlanTextDiagnostics(module,function,readBlocks,XL6_CGEN_READ_EXIT);
     XL6_IrCgenBoundedReadBlock* boundedReadBlocks=(localOwner.owners || hasPrivateArrays || hasManagedByteLoops)
@@ -1108,6 +1112,8 @@ static int xl6IrCgenEmitFunction(
         }
     }
     if (readBlocks || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
+    XL6_IrBlockId* writeLatches=arrayWrites && !readBlocks
+        ? xl6IrCgenPlanArrayWriteLoops(out,module,function) : NULL;
     int ok=1;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {
@@ -1141,6 +1147,12 @@ static int xl6IrCgenEmitFunction(
             !(ok=xl6IrCgenEmitArrayLoop(out,module,function,&arrayLoop,diags,&localOwner))) break;
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
+            if (writeLatches && writeLatches[blockOffset] && j==block->firstInstruction) {
+                ok=xl6IrCgenEmitPinnedArrayWrite(out,module,function,instruction,j,
+                    writeLatches[blockOffset],diags,&localOwner);
+                if (!ok) break;
+                continue;
+            }
             if (continuation && j+1==block->firstInstruction+block->instructionCount) {
                 size_t end=continuation->firstInstruction+continuation->instructionCount-1;
                 size_t first=continuation->firstInstruction+(raw->expression.elidedBinding ? 1u : 0u);
@@ -1283,6 +1295,7 @@ static int xl6IrCgenEmitFunction(
     }
     xl6OutputPuts("}\n\n", out);
     if (boundedReadBlocks && xl6IrCgenActiveValues) xl6IrCgenActiveValues->boundedRead=NULL;
+    free(writeLatches);
     free(boundedReadBlocks);
     free(readBlocks);
     free(localOwner.owners);

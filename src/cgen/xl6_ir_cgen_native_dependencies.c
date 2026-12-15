@@ -1385,9 +1385,11 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
     }
     /* Emission may prove individual local receivers. Retain the erased
      * providers for wire arrays and for fallback without the value index. */
-    if (!options->debugMode && nativeArray &&
+    if (!options->debugMode && nativeArray && (arrayAppend || arraySet) &&
         ((arrayAppend && !visitor(context,"xl6ArrayPushV1")) ||
-         (arraySet && !visitor(context,"xl6ArraySetV1")))) return 0;
+         (arraySet && !visitor(context,"xl6ArraySetV1")) ||
+         !visitor(context,"xl6SequenceBeginRoleV1") ||
+         !visitor(context,"xl6SequenceStorageV1") || !visitor(context,"xl6SequenceEndV1"))) return 0;
     if ((needs.randomBridgeOperations & XL6_CGEN_RNG_SHUFFLE_ARRAY) &&
         !visitor(context,"xl6ArrayRngShuffleV1")) return 0;
     if ((needs.randomBridgeOperations & XL6_CGEN_RAND_SHUFFLE_ARRAY) &&

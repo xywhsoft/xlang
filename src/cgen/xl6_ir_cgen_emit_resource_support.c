@@ -150,6 +150,7 @@ static int xl6IrCgenEmitResourceRuntime(
     if (needs->needsArrayCreateRuntime && (needs->needsXValueArrayRuntime || needs->needsXValueArraySetRuntime)) {
         for (i=0;i<module->types.count;++i) {
             if (!xl6IrCgenNativeI64Array(module,(XL6_IrTypeId)(i+1))) continue;
+            xl6OutputPuts("#include <__xl_runtime/xl6_array_index.h>\n",out);
             if (needs->needsXValueArrayRuntime)
                 xl6OutputPuts("extern bool xl6ArrayPushV1(const xvalue*,uint64_t,uint64_t,unsigned int,size_t,const xrttype*,const void*);\n",out);
             if (needs->needsXValueArraySetRuntime)
