@@ -1,0 +1,717 @@
+{
+  "date": "2026-12-15",
+  "scope": "xlang C generation for integer array traversals and resumption after a deferred cleanup. No changes to XGE, XRT, XLIR or runtime ABI for this optimization.",
+  "commits": {
+    "head": "2b11320d849b9527f0d920adc2f77e73de61846e",
+    "fold-stage": "e8c3a3764f62d726ce78df780d0f5c3c1319730a",
+    "benchmark-stage": "0d9ea34830c834a4b84ee1c7d8b7829b16215698",
+    "retry-stage": "37c6da2f559b667fc1f9d090490ac5716595030a",
+    "integrated": "6763f0a49471d11c6489f8d72ef15b613c38c2d7"
+  },
+  "changes": [
+    "After proving the existing checked traversal, fold a single-use, uncaptured item binding into a scalar assignment. Pair iterations without reassociating arithmetic. Odd remainders enter at the second poll and restore the cursor before any checked read.",
+    "Keep one cleanup observation per item. On a pending callback use the original error scope and checked getter for that ordinal. Re-enter at the header with the incremented cursor to reacquire the pointer. If the initial view is unavailable, stay on checked reads without retrying every element.",
+    "The fast path uses no new heap allocation, data copy or runtime helper. Each candidate has a generated retry flag on the fallback edges. Count and data probes, cleanup checks, error frames, ownership and setup costs remain. Missing views and unsupported bodies retain the general path."
+  ],
+  "build": {
+    "platform": "Windows x64, AMD Ryzen 5 5600. Shared host load varied. No release installation.",
+    "validationRoot": "F:/xlang-validation/xlang-scalar-passes-20261215",
+    "comparison": "before and verified rebuilt 41 units from committed source. fold and retry isolate the cgen changes on before. verified includes concurrent committed source changes at retry-stage. Same existing CLI, engine, XGE, SDK and other dependencies. This tests compiler output, not a complete runtime rebuild.",
+    "hashes": {
+      "before": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "764243dcfabc7eebcb0029a637f0e687b5b1b7a49f841ab44a875e87e06f7c50",
+        "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+      },
+      "after": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "65c3c50b380b7a9ecd712537ba415a938c11c0cd9afdacca80c888bcfa908082",
+        "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+      }
+    },
+    "isolatedXlcSha256": {
+      "fold": "18f4b9778239f3c68d932b5a57a67a1226895230ed3a8f9285fd77c5a17c8033",
+      "retry": "a2fd252d618a2abde9603d735d3009d685aa5a35d17eb26cc59b28066feb531d"
+    },
+    "generatedC": "Only compiler root prefixes normalized. All ten verified outputs equal the isolated retry build. Indexed, resize-only and write samples also match baseline.",
+    "integrationRecheck": {
+      "xlcSha256": "8bf17dd9579bb2dd90ed4ca2fd7f9d3665a09793cab2ca2946ff08e84793e9aa",
+      "result": "Recompiled the changed C generator unit for the subsequent dependency-selection commit. All ten C outputs match verified and five JIT checks passed. Timings use retry-stage."
+    },
+    "beforeVerifiedSha256": {
+      "repeated": [
+        "de44d302b91792974be6a44691516c4eed041d5900250e810dbe20972f9c639d",
+        "6212f0561def2b3012df717439551f5f80ccd2274de37b11a96ca4554ae0209f"
+      ],
+      "two-pass": [
+        "12ca808c0e1535656c26cad5e9b85b35763c402d5e06d0a9fc3631d05c3927d5",
+        "beae03ebbb6cb97f40dad9ddd2bad93c904ceafebbac85f73c904bc60fd2f689"
+      ],
+      "indexed": [
+        "7ac09ca6de74461045ee0dfbebd27c99c1c60c9860ad274a431438d821c831ad",
+        "7ac09ca6de74461045ee0dfbebd27c99c1c60c9860ad274a431438d821c831ad"
+      ],
+      "control": [
+        "8c5e41cf88747a29177607165f6f21c69d6ff7186c356a907a2da981d258416b",
+        "17138beb37ca30b145c7534904124db0ef36f0cce689a2fd0847af07e982ad73"
+      ],
+      "resize-only": [
+        "c6a3fcfc39a5fa88b4ba916e2cddfa8cc43ddeb098378f2d7182f6c3079582f4",
+        "c6a3fcfc39a5fa88b4ba916e2cddfa8cc43ddeb098378f2d7182f6c3079582f4"
+      ],
+      "hybrid": [
+        "991be310ca5bebad9faab9fca0cb3057e252a0cf874e89cd143751d3c1f83b0a",
+        "c4c11e09eb0546205b62faf02292979de396a11a297151a70bf5844244f4bc0c"
+      ],
+      "extent": [
+        "d26dacf17a88c2d4c9231ac6a48dda77ea7bd77a3c93358a69e66bf300ebea04",
+        "6a3c670b6fcf8d9b7a03f4fa04aa8ec4a46419506ef24ffc629b63b1e1d67ecf"
+      ],
+      "write": [
+        "73c525051d2d9a7d981836bfdf9810f18d9b87f522fc3da5faa6ca87721ee590",
+        "73c525051d2d9a7d981836bfdf9810f18d9b87f522fc3da5faa6ca87721ee590"
+      ],
+      "stress": [
+        "22938b16fe21b1c1b66d006d46022a66ea097a18962a72ce97cc47c6097552eb",
+        "f9d64c345edfe882b682fc4be14df5a6ddf8e3763c7782deef70cea4cc94bf9b"
+      ],
+      "index": [
+        "afa27e0c72cc4aed1ee9553436cb91d3a2533ef07b43affb93426ef518209f51",
+        "add2aadb72abedf1bafda0c4cfcbb0ecd68f6b2ee28af3c7e78978b253f6e40d"
+      ]
+    }
+  },
+  "pairedXge": {
+    "command": "python test/interop/array_extents/compare.py BEFORE AFTER FRESH_OUTPUT --paths 240 --core N [--repeated | --two-pass]",
+    "work": "Same XGE 64-segment SVG export (383 bytes), private offset table, length fold and initial sum. Both programs replace offset zero with the low byte of the prior sum, then add each updated offset times three. Repeated performs 24 such rounds per export, two-pass performs one. The offset work is synthetic.",
+    "checksums": {
+      "repeated": 171261503,
+      "twoPass": 58246727
+    },
+    "cores": [
+      6,
+      8,
+      10
+    ],
+    "sampling": "Eight process medians per build and core, 13 retained rotations in AOT and JIT, 15 in DLL with unload checks. Ratios pair xlang and handwritten C with cached length within each rotation. Lower ratios are better.",
+    "columns": [
+      "beforeNsPerPath",
+      "afterNsPerPath",
+      "beforeOverC",
+      "afterOverC",
+      "rawSavedPct",
+      "pairedSavedPct"
+    ],
+    "median": "Last four columns independently across cores. Paired savings per core = 100*(1-afterOverC/beforeOverC). Distinct runs are not pooled.",
+    "mainline": {
+      "repeated": {
+        "aot": {
+          "cores": [
+            [
+              44720.208,
+              36207.083,
+              1.554316,
+              1.218026,
+              19.036,
+              21.636
+            ],
+            [
+              39174.583,
+              26859.167,
+              1.554343,
+              1.291785,
+              31.437,
+              16.892
+            ],
+            [
+              40354.583,
+              31201.042,
+              1.488868,
+              1.170484,
+              22.683,
+              21.384
+            ]
+          ],
+          "median": [
+            1.5543,
+            1.218,
+            22.683,
+            21.384
+          ]
+        },
+        "jit": {
+          "cores": [
+            [
+              33202.708,
+              25088.333,
+              1.732095,
+              0.982608,
+              24.439,
+              43.271
+            ],
+            [
+              23556.458,
+              16616.458,
+              1.722264,
+              1.212401,
+              29.461,
+              29.604
+            ],
+            [
+              34035.833,
+              23620.625,
+              1.381052,
+              0.943962,
+              30.601,
+              31.649
+            ]
+          ],
+          "median": [
+            1.7223,
+            0.9826,
+            29.461,
+            31.649
+          ]
+        },
+        "dll": {
+          "cores": [
+            [
+              35675.208,
+              34531.25,
+              1.546437,
+              1.370545,
+              3.207,
+              11.374
+            ],
+            [
+              33889.583,
+              32614.167,
+              1.83867,
+              1.379295,
+              3.763,
+              24.984
+            ],
+            [
+              40190.417,
+              34897.5,
+              1.451225,
+              1.320523,
+              13.17,
+              9.006
+            ]
+          ],
+          "median": [
+            1.5464,
+            1.3705,
+            3.763,
+            11.374
+          ]
+        }
+      },
+      "two-pass": {
+        "aot": {
+          "cores": [
+            [
+              9717.083,
+              8986.667,
+              1.243553,
+              1.224084,
+              7.517,
+              1.566
+            ],
+            [
+              6205.0,
+              5822.083,
+              1.321113,
+              1.265809,
+              6.171,
+              4.186
+            ],
+            [
+              9698.75,
+              9288.542,
+              1.198836,
+              1.190095,
+              4.229,
+              0.729
+            ]
+          ],
+          "median": [
+            1.2436,
+            1.2241,
+            6.171,
+            1.566
+          ]
+        },
+        "jit": {
+          "cores": [
+            [
+              8763.958,
+              7310.833,
+              1.178479,
+              1.054917,
+              16.581,
+              10.485
+            ],
+            [
+              4133.542,
+              3570.417,
+              1.361153,
+              1.201852,
+              13.623,
+              11.703
+            ],
+            [
+              7390.625,
+              6496.875,
+              1.204616,
+              1.074311,
+              12.093,
+              10.817
+            ]
+          ],
+          "median": [
+            1.2046,
+            1.0743,
+            13.623,
+            10.817
+          ]
+        },
+        "dll": {
+          "cores": [
+            [
+              11446.875,
+              10825.625,
+              1.252293,
+              1.224116,
+              5.427,
+              2.25
+            ],
+            [
+              6007.292,
+              5526.458,
+              1.397496,
+              1.281573,
+              8.004,
+              8.295
+            ],
+            [
+              10593.958,
+              9904.375,
+              1.236255,
+              1.157292,
+              6.509,
+              6.387
+            ]
+          ],
+          "median": [
+            1.2523,
+            1.2241,
+            6.509,
+            6.387
+          ]
+        }
+      }
+    },
+    "isolatedMedians": {
+      "fold": {
+        "repeated": {
+          "aot": [
+            1.5508,
+            1.1574,
+            24.874,
+            25.368
+          ],
+          "jit": [
+            1.401,
+            1.0161,
+            29.83,
+            29.926
+          ],
+          "dll": [
+            1.4766,
+            1.0593,
+            17.545,
+            31.68
+          ]
+        },
+        "two-pass": {
+          "aot": [
+            1.3556,
+            1.2927,
+            6.63,
+            4.642
+          ],
+          "jit": [
+            1.2334,
+            1.1342,
+            11.611,
+            8.487
+          ],
+          "dll": [
+            1.4198,
+            1.2873,
+            7.63,
+            9.496
+          ]
+        }
+      },
+      "retry": {
+        "repeated": {
+          "aot": [
+            1.4668,
+            1.1748,
+            24.294,
+            21.449
+          ],
+          "jit": [
+            1.3678,
+            0.9339,
+            30.353,
+            31.719
+          ],
+          "dll": [
+            1.5378,
+            1.3577,
+            16.313,
+            9.435
+          ]
+        },
+        "two-pass": {
+          "aot": [
+            1.2,
+            1.1867,
+            6.932,
+            2.036
+          ],
+          "jit": [
+            1.2113,
+            1.1007,
+            12.265,
+            10.791
+          ],
+          "dll": [
+            1.3618,
+            1.2178,
+            9.527,
+            10.575
+          ]
+        }
+      }
+    },
+    "isolatedSingleCore6": {
+      "control": {
+        "aot": [
+          1.294,
+          1.2372,
+          -2.442,
+          4.39
+        ],
+        "jit": [
+          1.254,
+          1.1027,
+          25.461,
+          12.063
+        ],
+        "dll": [
+          1.2934,
+          1.2489,
+          1.324,
+          3.44
+        ]
+      },
+      "indexed": {
+        "aot": [
+          1.1949,
+          1.1627,
+          -2.712,
+          2.693
+        ],
+        "jit": [
+          1.1765,
+          1.2153,
+          -0.708,
+          -3.306
+        ],
+        "dll": [
+          1.1935,
+          1.2276,
+          -8.363,
+          -2.86
+        ]
+      },
+      "resize-only": {
+        "aot": [
+          1.2643,
+          1.2504,
+          2.831,
+          1.1
+        ],
+        "jit": [
+          1.2586,
+          1.2429,
+          -16.992,
+          1.243
+        ],
+        "dll": [
+          1.2519,
+          1.2564,
+          20.979,
+          -0.362
+        ]
+      }
+    },
+    "limits": "Runtime only. The unmodified indexed and resize-only cases show timing noise. No inferences about all loops, whole applications or outperforming handwritten C from a sub-unity sample."
+  },
+  "interruptions": {
+    "probe": "Interposed generated C under GCC O0/O2 for visibleIndex(2048). One indexed-binding traversal and one multi-store traversal. O0 and O2 agree. Debug memory live counts and bytes balance.",
+    "columns": [
+      "requestedPoll",
+      "viewOpens",
+      "checkedGetterCalls",
+      "instrumentedFastPolls",
+      "callbacksRun"
+    ],
+    "beforeAndFoldOnly": [
+      [
+        0,
+        2,
+        0,
+        4096,
+        0
+      ],
+      [
+        1,
+        2,
+        2048,
+        2049,
+        1
+      ],
+      [
+        2,
+        2,
+        2047,
+        2050,
+        1
+      ],
+      [
+        1024,
+        2,
+        1025,
+        3072,
+        1
+      ],
+      [
+        2047,
+        2,
+        2,
+        4095,
+        1
+      ],
+      [
+        2048,
+        2,
+        1,
+        4096,
+        1
+      ],
+      [
+        2049,
+        2,
+        2048,
+        2049,
+        1
+      ],
+      [
+        4096,
+        2,
+        1,
+        4096,
+        1
+      ]
+    ],
+    "retry": [
+      [
+        0,
+        2,
+        0,
+        4096,
+        0
+      ],
+      [
+        1,
+        3,
+        1,
+        4096,
+        1
+      ],
+      [
+        2,
+        3,
+        1,
+        4096,
+        1
+      ],
+      [
+        1024,
+        3,
+        1,
+        4096,
+        1
+      ],
+      [
+        2047,
+        3,
+        1,
+        4096,
+        1
+      ],
+      [
+        2048,
+        2,
+        1,
+        4096,
+        1
+      ],
+      [
+        2049,
+        3,
+        1,
+        4096,
+        1
+      ],
+      [
+        4096,
+        2,
+        1,
+        4096,
+        1
+      ]
+    ],
+    "interpretation": "A first-element interruption previously sent all 2048 reads in that pass through the getter. The optimized build checks that read once then reopens the view. Earlier paths still ran error-scope checks inside the checked getter, not counted as inlined polls."
+  },
+  "checks": {
+    "beforeVsRetry": "26 CLI JIT and AOT regression cases including expected bounds failure with identical lowered IR. 94 code generation cases, 91 unchanged. Three changed samples syntax checked with GCC.",
+    "pairedSitesInChangedSamples": {
+      "cgen_xlir_array_extent_loop": 17,
+      "cgen_xlir_array_i64_private_snapshot": 2,
+      "cgen_xlir_array_index_loop": 3
+    },
+    "boundaryCoverage": [
+      "Array hosts with GCC O0, O2 and forced portable. For lengths 0 to 11, private and managed ordered folds cover 264 single-interruption success/error combinations. Each failure observes the exact prefix. Repeated interruptions, unavailable views, visible ordinal, multiple stores and a 2048-item boundary test are permanent regressions.",
+      "The extent host also relocates live backing storage during both passes, tests allocation failures, verifies cleanup balance and checks fallback clones. Both index and extent hosts rerun with the verified build.",
+      "84 mixed ownership and control-flow assertions plus 288 arithmetic and fallback assertions, JIT and AOT. The 24 generated arithmetic functions admit the 14 single-use scalar cases. Repeated operands, multiple statements, break, continue and long bodies stay general.",
+      "C owner boundary harness 296 injected failures and 1624 completions per configuration. XLIR static checks and array<i64> ABI gate including seven continuations passed. Not a full suite or cross-platform qualification."
+    ]
+  },
+  "compiler": {
+    "work": "96 exported functions alternating indexed fill and append, two traversals per function. 192 paired sites. CPU 4, ten alternating pairs, discard two. JIT includes execution, AOT output run separately. Negative savings indicate an increase.",
+    "inputs": {
+      "sized.xl": "d8c8eaae6e79ec284092d3fbd0a3d1b945d30955efb23a6d986a03103ab34a95",
+      "many_run.xl": "781656d18f2c09b06ae2eda3ee97c233c2e9d6eceaca926eba1b105996d1f602"
+    },
+    "measurements": {
+      "aot": {
+        "median": {
+          "before": {
+            "wallMs": 1132.697,
+            "millionCycles": 2845.605,
+            "bytes": 1870848.0,
+            "textBytes": 1755012.0
+          },
+          "after": {
+            "wallMs": 1161.251,
+            "millionCycles": 2849.653,
+            "bytes": 1901568.0,
+            "textBytes": 1785444.0
+          }
+        },
+        "percentSaved": {
+          "wallMs": -2.52,
+          "millionCycles": -0.14,
+          "bytes": -1.64,
+          "textBytes": -1.73
+        }
+      },
+      "jit": {
+        "median": {
+          "before": {
+            "wallMs": 818.072,
+            "millionCycles": 1737.287
+          },
+          "after": {
+            "wallMs": 793.577,
+            "millionCycles": 1741.495
+          }
+        },
+        "percentSaved": {
+          "wallMs": 2.99,
+          "millionCycles": -0.24
+        }
+      },
+      "dll": {
+        "median": {
+          "before": {
+            "wallMs": 1071.378,
+            "millionCycles": 2635.849,
+            "bytes": 1734144.0,
+            "textBytes": 1627477.0
+          },
+          "after": {
+            "wallMs": 1114.796,
+            "millionCycles": 2701.133,
+            "bytes": 1764864.0,
+            "textBytes": 1657909.0
+          }
+        },
+        "percentSaved": {
+          "wallMs": -4.05,
+          "millionCycles": -2.48,
+          "bytes": -1.77,
+          "textBytes": -1.87
+        }
+      },
+      "cgen": {
+        "median": {
+          "before": {
+            "wallMs": 616.522,
+            "millionCycles": 1249.57,
+            "bytes": 2044925.0
+          },
+          "after": {
+            "wallMs": 721.208,
+            "millionCycles": 1220.08,
+            "bytes": 2116730.0
+          }
+        },
+        "percentSaved": {
+          "wallMs": -16.98,
+          "millionCycles": 2.36,
+          "bytes": -3.51
+        }
+      }
+    },
+    "cgenRepeat": {
+      "median": {
+        "before": {
+          "wallMs": 552.372,
+          "millionCycles": 1446.876,
+          "bytes": 2044925.0
+        },
+        "after": {
+          "wallMs": 570.595,
+          "millionCycles": 1459.86,
+          "bytes": 2116730.0
+        }
+      },
+      "percentSaved": {
+        "wallMs": -3.3,
+        "millionCycles": -0.9,
+        "bytes": -3.51
+      }
+    },
+    "tradeoff": "Pairing and checked resumption increase generated C and machine code size. This run also saw slower C output wall time, while its process cycles declined. C-only repeat was 3.30% slower by wall clock and used 0.90% more cycles. Concurrent load precludes a general compiler throughput claim."
+  }
+}
