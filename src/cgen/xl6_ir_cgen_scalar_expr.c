@@ -110,6 +110,9 @@ static void xl6IrCgenPutScalarValue(XL6_Output* out,const XL6_IrModule* module,X
     if (read && read->value==value) {
         const char* format;
         switch (read->mode) {
+        case XL6_CGEN_BOUNDED_SNAPSHOT:
+            xl6OutputPuts("(array_items[(size_t)(xlir_ordinal)])",out);
+            return;
         case XL6_CGEN_BOUNDED_STACK_ARRAY: format="(stack_array_%u[(size_t)"; break;
         case XL6_CGEN_BOUNDED_MANAGED_BYTES: format="((int64_t)byte_view_%u.Data[(size_t)"; break;
         default: format="((int64_t)v%u.Data[(size_t)"; break;

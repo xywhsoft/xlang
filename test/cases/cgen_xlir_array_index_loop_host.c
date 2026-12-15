@@ -96,6 +96,37 @@ static void checkUpdates(void)
     }
 }
 
+static void checkFolds(void)
+{
+    for (unsigned managed=0;managed<=1;++managed) {
+        xlir_result_i64 (*walk)(int64_t)=managed ? xlir_fn_14 : xlir_fn_13;
+        int64_t sums[12]={1};
+        for (unsigned n=0;n<12;++n) {
+            if (n) sums[n]=sums[n-1]*3+2*n;
+            views=localViews=reads=polls=0;
+            xlir_result_i64 r=walk(n);
+            assert(r.ok && r.value==sums[n] && !xrtGetError());
+#ifdef xlir_leaf_cleanup_head
+            assert(views==(n!=0) && localViews==(!managed && n!=0) && !reads && polls==n);
+            for (interrupt=1;interrupt<=n;++interrupt) for (unsigned fail=0;fail<=1;++fail) {
+                views=reads=polls=drained=0;
+                failCleanup=fail!=0;
+                r=walk(n);
+                assert(r.ok && r.value==(fail ? -sums[interrupt-1] : sums[n]) && !xrtGetError());
+                assert(drained==1 && reads==(fail ? 1 : n-interrupt+1));
+            }
+            interrupt=0;
+            failCleanup=false;
+            missing=1;
+            views=reads=0;
+            r=walk(n);
+            assert(r.ok && r.value==sums[n] && views==(n!=0) && reads==n && !xrtGetError());
+            missing=0;
+#endif
+        }
+    }
+}
+
 int main(void)
 {
     assert(xrtMemDebugEnable(true));
@@ -156,6 +187,7 @@ int main(void)
     assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
     xrtClearError();
     checkUpdates();
+    checkFolds();
     for (unsigned k=0;k<6;++k) {
         int64_t index[]={INT64_MIN,INT64_MAX,-8,7,5,0};
         r=xlir_fn_1(k==5 ? 0 : 7,index[k],k==4 ? 3 : 1);

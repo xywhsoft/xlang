@@ -64,7 +64,8 @@ typedef struct XL6_IrCgenTextValue {
 typedef enum XL6_IrCgenBoundedReadMode {
     XL6_CGEN_BOUNDED_RAW_BYTES,
     XL6_CGEN_BOUNDED_MANAGED_BYTES,
-    XL6_CGEN_BOUNDED_STACK_ARRAY
+    XL6_CGEN_BOUNDED_STACK_ARRAY,
+    XL6_CGEN_BOUNDED_SNAPSHOT
 } XL6_IrCgenBoundedReadMode;
 
 typedef struct XL6_IrCgenBoundedRead {

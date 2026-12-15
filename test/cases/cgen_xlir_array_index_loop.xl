@@ -197,6 +197,66 @@ func masks() as int
     return bits & tail
 end
 
+// Order matters. A failed cleanup at a read must expose the prefix
+// through the previous item, even on entry to the second half of a pair.
+func orderedFold(int size) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[i] = i + 1
+    end
+    int total = 1
+    try
+        for item in data
+            total = total * 3 + item * 2
+        end
+    catch err
+        return -total
+    end
+    return total
+end
+
+// An explicit alias forces a real snapshot. Its checked read owns the
+// same interruption boundary as a private traversal.
+func managedFold(int size) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[i] = i + 1
+    end
+    array<int> alias = data
+    int total = 1
+    try
+        for item in alias
+            total = total * 3 + item * 2
+        end
+    catch err
+        return -total
+    end
+    return total
+end
+
+// Preserve visible ordinals and assignments that reuse the binding.
+func visibleIndex(int size) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[i] = i + 1
+    end
+    int total = 0
+    for index, item in data
+        total += item + index
+    end
+    for item in data
+        total += item
+        total += item * 2
+    end
+    return total
+end
+
+assert orderedFold(0) == 1 and orderedFold(4) == 197 and orderedFold(5) == 601
+assert managedFold(0) == 1 and managedFold(4) == 197 and managedFold(5) == 601
+assert visibleIndex(0) == 0 and visibleIndex(5) == 70
 assert masks() == 14
 assert forwardSum(0, 0) == 101 and tailDifference(0, 1) == -101
 assert forwardSum(9, 3) == 107 and tailDifference(9, 3) == 77

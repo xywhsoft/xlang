@@ -1214,6 +1214,77 @@ static int xl6IrCgenEmitIndexLoop(XL6_Output* out,const XL6_IrModule* module,
     return !xl6OutputHasFailed(out);
 }
 
+/* The checked item goes into a private binding, then directly into
+ * one scalar assignment. No index binding or intermediate value can
+ * be observed outside that expression. Keep other bodies unchanged. */
+static XL6_IrValueId xl6IrCgenArrayFoldOperand(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrCgenArrayLoop* loop)
+{
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    const XL6_IrInstruction* item=loop->item;
+    const XL6_IrBlock* body=loop->normal;
+    if (table->boundedRead || body->instructionCount<4 || body->instructionCount>16 ||
+        table->sites[item[-1].result].useCount!=1 || table->sites[item->result].reassigned ||
+        table->sites[item->result].useCount!=2) return 0;
+    const XL6_IrInstruction* bind=&module->instructions[body->firstInstruction];
+    const XL6_IrInstruction* store=bind+body->instructionCount-2;
+    if (!xl6IrCgenDirectScalarStore(module,function,bind) || bind->type!=item->type ||
+        !xl6IrCgenByteLoopArgs(module,bind,item->result,0) ||
+        !xl6IrCgenDirectScalarStore(module,function,store) || store->type!=item->type ||
+        !xl6IrCgenByteLoopArgs(module,store,store[-1].result,0)) return 0;
+    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,bind->targetSymbol);
+    const XL6_IrCgenBorrowSlot* binding=&table->borrowSlots[slot-module->storages];
+    if (binding->mayAlias || binding->uses!=2) return 0;
+    XL6_IrValueId operand=0;
+    for (const XL6_IrInstruction* ins=bind+1;ins<store;++ins) {
+        if (!xl6IrCgenPureScalar(module,function,ins)) return 0;
+        const XL6_IrCgenValueSite* site=&table->sites[ins->result];
+        if (!site->scalarDepth || site->reassigned || site->useCount!=1 ||
+            site->firstUse<=(size_t)(ins-module->instructions)+1 ||
+            site->firstUse>(size_t)(store-module->instructions)+1) return 0;
+        if (ins->kind==XL6_IR_INSTR_LOAD && ins->targetSymbol==slot->symbol) operand=ins->result;
+    }
+    /* The cursor proof establishes a unit step. Only bypass the latch
+     * if none of its intermediate results need materializing. */
+    const XL6_IrInstruction* step=&module->instructions[loop->latch->firstInstruction];
+    if (step[3].targetSymbol!=item[-1].targetSymbol ||
+        !xl6IrCgenForwardedScalar(module,step[0].result) ||
+        !xl6IrCgenForwardedScalar(module,step[1].result) ||
+        !xl6IrCgenForwardedScalar(module,step[2].result)) return 0;
+    return operand;
+}
+
+/* Enter at the second poll for an odd remainder. On either miss the
+ * checked path gets the exact cursor and all prior scalar updates. */
+static void xl6IrCgenEmitArrayFold(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrCgenArrayLoop* loop,XL6_IrValueId operand)
+{
+    const XL6_IrInstruction* store=&module->instructions[loop->normal->firstInstruction+loop->normal->instructionCount-2];
+    unsigned id=loop->item->result,cursor=loop->item[-1].targetSymbol,limit=loop->branch[-2].targetSymbol;
+    XL6_IrCgenBoundedRead read={.value=operand,.mode=XL6_CGEN_BOUNDED_SNAPSHOT};
+    xl6OutputPrintf(out,"#define xlir_array_step(xlir_ordinal) s%u = ",store->targetSymbol);
+    xl6IrCgenActiveValues->boundedRead=&read;
+    xl6IrCgenPutScalarValue(out,module,module->operands[store->firstOperand]);
+    xl6IrCgenActiveValues->boundedRead=NULL;
+    xl6OutputPrintf(out,
+        "\n        if ((s%u-s%u)&1) { --s%u; goto array_odd_%u; }\n"
+        "array_pair_%u:;\n"
+        "        xlir_jump_if_leaf_cleanup_empty(array_first_%u);\n"
+        "        goto b%u;\n"
+        "array_first_%u:;\n"
+        "        xlir_array_step(s%u);\n"
+        "array_odd_%u:;\n"
+        "        xlir_jump_if_leaf_cleanup_empty(array_second_%u);\n"
+        "        ++s%u; goto b%u;\n"
+        "array_second_%u:;\n"
+        "        xlir_array_step(s%u+1);\n"
+        "#undef xlir_array_step\n"
+        "        if ((s%u+=2)<s%u) goto array_pair_%u;\n"
+        "        goto b%u;\n      }\n    }\n#endif\n",
+        limit,cursor,cursor,id,id,id,(unsigned)loop->branch->trueTarget,id,cursor,
+        id,id,cursor,(unsigned)loop->branch->trueTarget,id,cursor,cursor,limit,id,(unsigned)loop->branch->falseTarget);
+}
+
 static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
     const XL6_IrFunction* function,const XL6_IrCgenArrayLoop* loop,XL6_DiagList* diags,
     const XL6_IrLocalForeignPlan* owners)
@@ -1239,6 +1310,11 @@ static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
         "      else if (array_items && (uint64_t)s%u==array_count) {\n",
         item[-2].targetSymbol,(unsigned long long)receiver->typeValueId,
         (unsigned long long)element->typeValueId,limit);
+    XL6_IrValueId operand=xl6IrCgenArrayFoldOperand(module,function,loop);
+    if (operand) {
+        xl6IrCgenEmitArrayFold(out,module,loop,operand);
+        return !xl6OutputHasFailed(out);
+    }
     xl6OutputPrintf(out,
         "        do {\n"
         "          xlir_jump_if_leaf_cleanup_empty(array_item_%u);\n"
