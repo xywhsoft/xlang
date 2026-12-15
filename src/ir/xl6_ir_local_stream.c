@@ -3069,25 +3069,8 @@ static bool xl6IrLocalLinesLoopMethods(const XL6_IrModule* module, const XL6_IrN
         loop->loopProtocolItemType, advance, snapshot, NULL);
 }
 
-static bool xl6IrLocalLinesItemUses(const XL6_IrModule* module, XL6_IrNodeId id,
-    XL6_IrNodeId function, XL6_SymbolId symbol, XL6_IrNodeId definition, XL6_IrNodeId binding)
-{
-    const XL6_IrNode* node = xl6IrNodeGet(module, id);
-    if (!node) return false;
-    if (id != binding && (node->targetSymbol == symbol || node->symbol == symbol)) {
-        const XL6_IrNode* parent = xl6IrNodeGet(module, node->parent);
-        if (node->kind != XL6_IR_NODE_NAME || node->targetSymbol != symbol ||
-            !(definition ? xl6IrLocalOwnerBindingAccess(module, id, definition, function) :
-              xl6IrLocalOwnerUseScope(module, id, function)) ||
-            (!xl6IrLocalReadSpanScalarUse(module, id) && !xl6IrLocalReadSpanCompareUse(module, id) &&
-             !xl6IrLocalReadSpanLoopUse(module, parent, id) && !xl6IrLocalReadSpanArgumentUse(module, id, NULL) &&
-             !xl6IrLocalReadSpanConcatUse(module, id, NULL, NULL))) return false;
-    }
-    for (size_t i = 0; i < node->childCount; ++i)
-        if (!xl6IrLocalLinesItemUses(module, xl6IrLocalStreamChild(module, node, i),
-                function, symbol, definition, binding)) return false;
-    return true;
-}
+static bool xl6IrLocalBindingUses(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId, XL6_IrNodeId,
+    XL6_IrTypeKind, XL6_IrNodeId**, const XL6_IrLocalOwnerProof*);
 
 static XL6_IrNodeId xl6IrLocalLoopBinding(const XL6_IrModule* module, const XL6_IrNode* loop,
     XL6_IrTypeKind kind)
@@ -3257,6 +3240,14 @@ static const XL6_IrStorage* xl6IrLocalReadSpanOwner(const XL6_IrModule* module, 
         const XL6_IrStorage* slot = xl6IrStorageGet(module, name->targetSymbol);
         if (slot) {
             const XL6_IrNode* root = xl6IrNodeGet(module, slot->declaration);
+            if (root && root->kind == XL6_IR_NODE_NAME) {
+                /* A destructured binding may have no type on the target
+                 * itself. Check the typed use and the exact line source. */
+                const XL6_IrType* type = xl6IrTypeGet(&module->types, name->storageType);
+                return type && type->kind == XL6_IR_TYPE_BUILTIN && type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES &&
+                    (xl6IrLocalLinesLoopItemStorage(module, slot) || xl6IrLocalLinesNextItemStorage(module, slot)) ?
+                    slot : NULL;
+            }
             return root && root->kind == XL6_IR_NODE_VALUE_DECL &&
                 xl6IrLocalReadSpanStorageInitializer(module, slot) ? slot : NULL;
         }
@@ -3281,6 +3272,9 @@ static const XL6_IrStorage* xl6IrLocalPresentBytesStorage(const XL6_IrModule* mo
     const XL6_IrTypeId element = xl6IrLocalOptionalBytesElement(module, name->storageType);
     if (!element) return NULL;
     const XL6_IrStorage* slot = xl6IrLocalReadSpanOwner(module, name);
+    /* A line is ordinary bytes, including the empty result at EOF. */
+    const XL6_IrNode* root = slot ? xl6IrNodeGet(module, slot->declaration) : NULL;
+    if (root && root->kind == XL6_IR_NODE_NAME) return slot;
     const XL6_IrNodeId init = xl6IrLocalReadSpanStorageInitializer(module, slot);
     const XL6_IrNode* source = xl6IrNodeGet(module, init);
     if (!source) return NULL;
@@ -3347,13 +3341,10 @@ XL6_IrNodeId xl6IrLocalLinesLoopItem(const XL6_IrModule* module, const XL6_IrNod
 {
     XL6_IrNodeId item = xl6IrLocalLinesLoopBinding(module, loop);
     if (!item) return 0;
-    const XL6_IrNode* binding = xl6IrNodeGet(module, item);
     XL6_IrLocalStreamCall advance, snapshot;
     if (!xl6IrLocalLinesLoopMethods(module, loop, &advance, &snapshot)) return 0;
-    for (size_t i = 0; i < module->closureCaptureCount; ++i)
-        if (module->closureCaptures[i].sourceSymbol == binding->symbol) return 0;
-    return xl6IrLocalLinesItemUses(module, xl6IrLocalStreamChild(module, loop, 2),
-        xl6IrCleanupEnclosingCallable(module, item), binding->symbol, 0, 0) ? item : 0;
+    return xl6IrLocalBindingUses(module, xl6IrLocalStreamChild(module, loop, 2),
+        item, 0, XL6_IR_TYPE_INVALID, NULL, NULL) ? item : 0;
 }
 
 /* The original tuple type describes the source. The physical bytes carrier
@@ -3409,12 +3400,8 @@ bool xl6IrLocalLinesNextCall(const XL6_IrModule* module, XL6_IrNodeId origin, XL
     const XL6_IrNode* binding = xl6IrNodeGet(module, id);
     const XL6_IrNode* site = xl6IrNodeGet(module, origin);
     XL6_IrNodeId function = xl6IrCleanupEnclosingCallable(module, origin);
-    if (binding->symbol) {
-        for (size_t i = 0; i < module->closureCaptureCount; ++i)
-            if (module->closureCaptures[i].sourceSymbol == binding->symbol) return false;
-        if (!xl6IrLocalLinesItemUses(module, function, function, binding->symbol, site->parent, id)) return false;
-    }
-    return true;
+    return !binding->symbol || xl6IrLocalBindingUses(module, function, id, site->parent,
+        XL6_IR_TYPE_INVALID, NULL, NULL);
 }
 
 static bool xl6IrLocalLinesLoopUse(const XL6_IrModule* module, const XL6_IrNode* loop, XL6_IrNodeId source)
@@ -3572,25 +3559,26 @@ typedef struct XL6_IrLocalSpanAliases {
     size_t count, capacity;
 } XL6_IrLocalSpanAliases;
 
-static int xl6IrLocalStreamUses(const XL6_IrModule* module, XL6_IrNodeId id, XL6_IrNodeId declaration,
-    XL6_IrNodeId owner, XL6_SymbolId symbol, XL6_IrTypeKind kind, bool bytes, XL6_IrNodeId** memo,
+static int xl6IrLocalStreamUses(const XL6_IrModule* module, XL6_IrNodeId id, XL6_IrNodeId binding,
+    XL6_IrNodeId declaration, XL6_IrNodeId owner, XL6_SymbolId symbol, XL6_IrTypeKind kind, XL6_IrNodeId** memo,
     const XL6_IrLocalOwnerProof* proof, XL6_IrLocalSpanAliases* aliases)
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, id);
     if (!node) return 0;
-    if (id != declaration && (node->symbol == symbol || node->targetSymbol == symbol)) {
+    if (id != binding && (node->symbol == symbol || node->targetSymbol == symbol)) {
         const XL6_IrNode* parent = xl6IrNodeGet(module, node->parent);
         if (node->kind != XL6_IR_NODE_NAME || node->targetSymbol != symbol ||
-            !xl6IrLocalOwnerBindingAccess(module, id, declaration, owner)) return 0;
-        if (bytes) {
+            !(declaration ? xl6IrLocalOwnerBindingAccess(module, id, declaration, owner) :
+              xl6IrLocalOwnerUseScope(module, id, owner))) return 0;
+        if (kind == XL6_IR_TYPE_INVALID) {
             XL6_IrNodeId read = id;
             const XL6_IrType* type = xl6IrTypeGet(&module->types, node->storageType);
             const bool selected = xl6IrLocalBytesCoalesceInput(module, parent) == id;
-            const XL6_IrNodeId binding = selected ? parent->parent : node->parent;
-            if (xl6IrLocalReadSpanAliasInput(module, binding) == id) {
+            const XL6_IrNodeId alias = selected ? parent->parent : node->parent;
+            if (xl6IrLocalReadSpanAliasInput(module, alias) == id) {
                 if (aliases->count >= module->nodeCount || !xl6IrGrow((void**)&aliases->items,
                         &aliases->capacity, aliases->count, sizeof(*aliases->items))) return 0;
-                aliases->items[aliases->count++] = binding;
+                aliases->items[aliases->count++] = alias;
                 return 1;
             }
             /* Check the consumer of the selected bytes, never the fallback. */
@@ -3609,11 +3597,38 @@ static int xl6IrLocalStreamUses(const XL6_IrModule* module, XL6_IrNodeId id, XL6
             !xl6IrLocalOwnerArgumentUse(module, id, kind, proof)) return 0;
     }
     for (size_t i = 0; i < node->childCount; ++i) {
-        if (!xl6IrLocalStreamUses(module, xl6IrLocalStreamChild(module, node, i), declaration,
-                owner, symbol, kind, bytes, memo, proof, aliases))
+        if (!xl6IrLocalStreamUses(module, xl6IrLocalStreamChild(module, node, i), binding,
+                declaration, owner, symbol, kind, memo, proof, aliases))
             return 0;
     }
     return 1;
+}
+
+/* The iteration binding is initialized on entry to the loop body. A tuple
+ * binding is initialized by its enclosing declaration. All aliases must
+ * also pass the complete use walk, including earlier module statements. */
+static bool xl6IrLocalBindingUses(const XL6_IrModule* module, XL6_IrNodeId scope,
+    XL6_IrNodeId binding, XL6_IrNodeId declaration, XL6_IrTypeKind kind, XL6_IrNodeId** memo,
+    const XL6_IrLocalOwnerProof* proof)
+{
+    const XL6_IrNodeId owner = xl6IrCleanupEnclosingCallable(module, binding);
+    XL6_IrLocalSpanAliases aliases = {0};
+    bool valid = false;
+    for (size_t next = 0;; ++next) {
+        const XL6_SymbolId symbol = xl6IrNodeGet(module, binding)->symbol;
+        for (size_t i = 0; i < module->closureCaptureCount; ++i)
+            if (module->closureCaptures[i].sourceSymbol == symbol) goto complete;
+        if (!xl6IrLocalStreamUses(module, scope, binding, declaration, owner, symbol, kind, memo, proof, &aliases))
+            break;
+        if (next == aliases.count) {
+            valid = true;
+            break;
+        }
+        binding = declaration = aliases.items[next];
+    }
+complete:
+    xrtFree(aliases.items);
+    return valid;
 }
 
 static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
@@ -3654,7 +3669,6 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
     if (*proven && (*proven)[declaration - 1]) return (*proven)[declaration - 1];
 
     const XL6_IrLocalOwnerProof current = {declaration, origin, proof, proven};
-    XL6_IrLocalSpanAliases aliases = {0};
     XL6_IrNodeId result = 0;
     if (declaresPod) {
         if (xl6IrLocalPodExpressionAvailable(module, declaration, &current) != ownerKind) goto complete;
@@ -3681,22 +3695,10 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
             call.site->receiver && !xl6IrLocalOwnerAvailable(module, call.site->receiver, call.ownerKind, &current))
             goto complete;
     }
-    /* Check every use of every alias, including earlier module statements.
-     * A write, capture or escape anywhere disqualifies the whole group. */
-    XL6_IrNodeId binding = declaration;
-    for (size_t next = 0;; ++next) {
-        const XL6_SymbolId symbol = xl6IrNodeGet(module, binding)->symbol;
-        for (size_t i = 0; i < module->closureCaptureCount; ++i)
-            if (module->closureCaptures[i].sourceSymbol == symbol) goto complete;
-        if (!xl6IrLocalStreamUses(module, owner, binding, owner, symbol, ownerKind, bytes, memo, &current, &aliases))
-            goto complete;
-        if (next == aliases.count) break;
-        binding = aliases.items[next];
-    }
-    result = origin;
+    if (xl6IrLocalBindingUses(module, owner, declaration, declaration, ownerKind, memo, &current))
+        result = origin;
 
 complete:
-    xrtFree(aliases.items);
     /* Cached proofs may rely on an ancestor still on the stack. A failed
      * proof invalidates those assumptions before another branch uses them. */
     if (*proven) {

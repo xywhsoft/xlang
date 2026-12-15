@@ -1,11 +1,12 @@
 int seen = 0
 for index, line in io.lines(io.fromBytes(b"skip\r\nA\0B\nlast\nignored"))
+    auto alias = line
     if index == 0 then
         continue
     end
     if index == 1 then
         assert line == b"A\0B"
-        seen += line.length
+        seen += alias.length
     else
         assert index == 2 and line == b"last"
         break
@@ -24,13 +25,17 @@ reader.close()
 
 auto advancing = io.lines(io.fromBytes(b"first\nsecond\n"))
 for saved in advancing
+    // The next advance must not invalidate a read-only alias of this row.
+    bytes? previous = saved
+    auto firstLine = previous ?? b""
     assert advancing.advance() and advancing.lineBytes() == b"second"
-    assert saved == b"first"
+    assert firstLine == b"first" and saved == firstLine
 end
 
 func firstLength() as int
     for line in io.lines(io.fromBytes(b"return\nunused\n"))
-        return line.length
+        auto current = line
+        return current.length
     end
     return 0
 end

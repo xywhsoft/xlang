@@ -3,17 +3,22 @@ auto emptyFound, emptyLine, emptyEnding = lines.next()
 assert emptyFound and emptyLine.length == 0 and emptyEnding == io.lineCrLf
 
 auto middleFound, saved, middleEnding = lines.next()
+auto alias = saved
 auto lastFound, lastLine, lastEnding = lines.next()
 assert middleFound and middleEnding == io.lineLf
 assert lastFound and lastLine == b"last" and lastEnding == io.lineNone
 
 auto eofFound, eofLine, eofEnding = lines.next()
+// EOF supplies present, empty bytes, so the default must be skipped.
+bytes? optionalEof = eofLine
+auto emptyAtEof = optionalEof ?? b"wrong"
 assert not eofFound and eofLine == b"" and eofEnding == io.lineNone
 lines.close()
-assert saved == b"A\0B"
+assert emptyAtEof.length == 0 and optionalEof != null
+assert saved == b"A\0B" and alias == saved
 
 int total = 0
-for item in saved
+for item in alias
     total += item
 end
 assert total == 131
