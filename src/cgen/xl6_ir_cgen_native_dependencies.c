@@ -413,9 +413,11 @@ int xl6IrCgenVisitNativeModulesForPlan(const XL6_IrCgenPlan* plan,
         ((needs.localHashModules & XL6_IR_LOCAL_HASH64) && !visitor(context, "XRT_MODULE_HASH64")) ||
         ((needs.localHashModules & XL6_IR_LOCAL_SIPHASH) && !visitor(context, "XRT_MODULE_HASH_KEYED"))) return 0;
     if (needs.needsLocalRegexSearch && !visitor(context, "XRT_MODULE_REGEX_MATCH")) return 0;
-    if (needs.localDigestOperations) for (size_t i = 0; i < XL6_IR_LOCAL_DIGEST_COUNT; ++i) {
+    const uint32_t digests = needs.localDigestOperations | needs.localDigestSnapshots;
+    if (needs.localDigestSnapshots && !visitor(context, "XRT_MODULE_THREAD")) return 0;
+    if (digests) for (size_t i = 0; i < XL6_IR_LOCAL_DIGEST_COUNT; ++i) {
         const XL6_IrLocalDigest* digest = xl6IrLocalDigestGet(i);
-        if ((needs.localDigestOperations & digest->bit) && !visitor(context, digest->nativeModule)) return 0;
+        if ((digests & digest->bit) && !visitor(context, digest->nativeModule)) return 0;
     }
     if (needs.localBinaryOutputOperations) for (size_t i = 0; i < XL6_IR_LOCAL_BINARY_OUTPUT_COUNT; ++i) {
         const XL6_IrLocalBinaryOutput* output = xl6IrLocalBinaryOutputGet(i);
@@ -977,7 +979,8 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
                 !((call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TO_BYTES ||
                    call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_LINES_BYTES) &&
                   instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) &&
-                !((call.digest || call.binaryOutput) && instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)) {
+                !((call.digest || call.binaryOutput || xl6IrLocalDigestKind(call.ownerKind)) &&
+                  instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)) {
                 const char* symbol = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ?
                     xl6IrLocalStreamReadSpanSymbol(&call) :
                     call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_FILE ?

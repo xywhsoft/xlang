@@ -824,12 +824,21 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "digest_stream_final"
+        Source = "test\cases\stdlib_crypto_stream_final_trim.xl"
+        Required = @("XRT_MODULE_THREAD", "XRT_MODULE_CRYPTO_MD5", "XRT_MODULE_CRYPTO_SHA1", "XRT_MODULE_CRYPTO_SHA224", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_SHA512", "XRT_MODULE_CRYPTO_SHA512_256", "XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA512")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6DigestStreamChecked(raw)", "xrtSha256Final(&self->state,", "xrtHmacSha512Final(&self->state,", " = xlir_Sha256_final_span(v", " = xlir_HmacSha384_final_span(v", "xrtSecureZero(digest,sizeof(digest))")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NativeHandle", "HandlePolicyV1Get(", "FinalV1(", "xl6COwnedCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "digest_stream_mixed"
         Source = "test\cases\stdlib_crypto_stream_mixed.xl"
         Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA256")
         Forbidden = @("XRUNTIME_MODULE_TYPED_")
-        RequiredGeneratedC = @("xl6CryptoSha256HandlePolicyV1Get(", "xl6BufferHandlePolicyV1Get(", "xl6CryptoHmacSha256UpdateBytesV1(v", " = xl6CryptoHmacSha256FinalV1(", "xl6CryptoHmacSha256DestroyV1(xlir_released)")
-        ForbiddenGeneratedC = @("xl6CryptoHmacSha256HandlePolicyV1Get(")
+        RequiredGeneratedC = @("xl6CryptoSha256HandlePolicyV1Get(", "xl6BufferHandlePolicyV1Get(", "xl6CryptoHmacSha256UpdateBytesV1(v", " = xl6CryptoHmacSha256FinalV1(", " = xlir_HmacSha256_final_span(v", "xl6CryptoHmacSha256DestroyV1(xlir_released)", " = xl6CryptoSha256FinalV1(")
+        ForbiddenGeneratedC = @("xl6CryptoHmacSha256HandlePolicyV1Get(", "xlir_Sha256_final_span(")
         ExpectedOutput = ""
     },
     @{

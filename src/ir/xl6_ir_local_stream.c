@@ -949,7 +949,8 @@ const XL6_IrLocalDigest* xl6IrLocalDigestGet(size_t index)
      Keyed ? "xl6Crypto" #Name "BufferSpanV1" : NULL, Keyed ? "xl6Crypto" #Name "BufferHexSpanV1" : NULL, \
      #Class, "local-digest-" #Name, "xl6Crypto" #Name "DestroyV1", "xl6Crypto" #Name "CreateV1", \
      Keyed ? "xl6Crypto" #Name "CreateSpanV1" : NULL, "xl6Crypto" #Name "UpdateBytesV1", \
-     "xl6Crypto" #Name "UpdateBytesSpanV1"},
+     "xl6Crypto" #Name "UpdateBytesSpanV1", "xl6Crypto" #Name "FinalV1", \
+     "xlir_" #Name "_final_span", "XL6_" #Name "StreamState"},
     static const XL6_IrLocalDigest digests[] = {
 #include "src/stdlib/xl6_digest_streams.inc"
     };
@@ -3880,7 +3881,8 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
             (bytes ? !xl6IrLocalStreamReadSpanSymbol(&call) :
                 call.site->receiver && !xl6IrLocalOwnerTransform(&call)) ||
             !xl6IrLocalCallArgumentsAvailable(module, &call, &current)) goto complete;
-        if (((bytes && xl6IrLocalRandomByteSpan(&call)) || xl6IrLocalOwnerTransform(&call)) &&
+        if (((bytes && (xl6IrLocalRandomByteSpan(&call) || xl6IrLocalDigestKind(call.ownerKind))) ||
+             xl6IrLocalOwnerTransform(&call)) &&
             call.site->receiver && !xl6IrLocalOwnerAvailable(module, call.site->receiver, call.ownerKind, &current))
             goto complete;
     }
@@ -4019,6 +4021,12 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
 const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall* call)
 {
     if (!call->native) return NULL;
+    /* The stream and its result have independent lifetimes. A private
+     * stream can also produce an escaping writable result via FinalV1. */
+    const XL6_IrLocalDigest* digest = xl6IrLocalDigestStream(call->ownerKind);
+    if (digest)
+        return call->site->receiver && call->native->parameterCount == 1 && call->native->cName &&
+            !strcmp(call->native->cName, digest->streamFinal) ? digest->streamSnapshot : NULL;
     if (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE)
         return "xl6IoReadFileSpan";
     if (xl6IrLocalFsFileRead(call)) return "xlir_fs_file_read_span";
@@ -4120,6 +4128,7 @@ int xl6IrLocalReadSpanReceiver(const XL6_IrModule* module, const XL6_IrLocalStre
             call->ownerKind == XL6_IR_TYPE_LOCAL_XID && xl6IrLocalXidRefinedName(module, id));
     }
     if (call->ownerKind != XL6_IR_TYPE_LOCAL_BUFFER && call->ownerKind != XL6_IR_TYPE_LOCAL_RANDOM &&
+        !xl6IrLocalDigestKind(call->ownerKind) &&
         !xl6IrLocalFsFileRead(call) && !xl6IrLocalFsInfoNameBytes(call) &&
         !xl6IrLocalOwnerIsPod(call->ownerKind) &&
         !xl6IrLocalOwnerIsStream(call->ownerKind)) return 0;
@@ -4440,7 +4449,8 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
     const bool randomText = xl6IrLocalRandomText(call);
     const bool snapshot = xl6IrLocalOwnerSnapshot(call);
     XL6_IrRuntimeOp expected;
-    if (snapshot || (span && (call->digest || call->binaryOutput || xl6IrLocalRandomByteSpan(call))) ||
+    if (snapshot || (span && (call->digest || call->binaryOutput || xl6IrLocalRandomByteSpan(call) ||
+                              xl6IrLocalDigestKind(call->ownerKind))) ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE)
         expected = XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;

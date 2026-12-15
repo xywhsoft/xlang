@@ -8479,6 +8479,9 @@ typedef struct XL6_IrLocalDigest {
     const char* createSpan;
     const char* updateBytes;
     const char* updateBytesSpan;
+    const char* streamFinal;
+    const char* streamSnapshot;
+    const char* streamState;
 } XL6_IrLocalDigest;
 typedef struct XL6_IrLocalBinaryOutput {
     uint32_t bit;

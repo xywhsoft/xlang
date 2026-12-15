@@ -18,7 +18,10 @@ func sign(bytes key, bytes data) as bytes
 end
 
 func check()
-    assert shared().hex() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    auto stream = shared()
+    auto digest = stream.final()
+    assert codec.hexEncode(digest) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert stream.hex() == codec.hexEncode(digest)
     auto mac = sign(b"key", b"abc")
     assert mac == codec.hexDecode("9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")
     mac[0] = uint8(42)

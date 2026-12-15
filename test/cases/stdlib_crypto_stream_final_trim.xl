@@ -1,0 +1,45 @@
+func check()
+    auto hash = crypto.sha256Stream()
+    hash.update("abc")
+    auto first = hash.final()
+    auto alias = first
+    auto copy = hash.clone()
+    hash.reset()
+    // A snapshot survives both reset and subsequent updates.
+    assert alias == copy.final()
+    assert first != hash.final()
+    assert codec.hexEncode(first) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    hash.update(copy.final())
+    assert hash.final() == crypto.sha256(first)
+    assert copy.final()[0] == uint8(186)
+    try
+        assert copy.final()[32] == uint8(0)
+        assert false
+    catch RangeError
+        assert first == copy.final()
+    end
+
+    // A temporary stream can be destroyed before its result is consumed.
+    bytes? emptyHash = Sha256().clone().final()
+    assert (emptyHash ?? b"") == crypto.sha256(b"")
+    auto mac = crypto.hmacSha256Stream(b"key")
+    mac.update(b"abc")
+    auto result = mac.final()
+    assert codec.hexEncode(result) == "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"
+    auto keyed = HmacSha384(mac.final())
+    keyed.update(first)
+    assert keyed.final() == crypto.hmacSha384(result, first)
+    int count = 0
+    for item in crypto.hmacSha512Stream(b"key").final()
+        count += 1
+    end
+    assert count == 64
+
+    assert cryptoLegacy.md5Stream().final().length == 16
+    assert cryptoLegacy.sha1Stream().final().length == 20
+    assert crypto.sha224Stream().final().length == 28
+    assert Sha384().final().length == 48
+    assert Sha512().final().length == 64
+    assert Sha512_256().final().length == 32
+end
+check()

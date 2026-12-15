@@ -1,5 +1,13 @@
 /* Use the same prefix checks and stack wipe as the boxed digest adapters.
  * Allocate the private result after hashing so native failures still win. */
+static void xl6IrCgenEmitDigestResult(XL6_Output* out)
+{
+    xl6OutputPuts(
+        "  xrtSecureZero(digest,sizeof(digest));\n"
+        "  if (!copy) return false;\n"
+        "  *output = (XL6_COwnedV1){copy,sizeof(digest),NULL}; return true; }\n", out);
+}
+
 static void xl6IrCgenEmitLocalDigestRuntime(XL6_Output* out, uint32_t operations)
 {
     xl6OutputPuts(
@@ -17,12 +25,10 @@ static void xl6IrCgenEmitLocalDigestRuntime(XL6_Output* out, uint32_t operations
             "static bool %s(%sxbytesview data, int64_t limit, bool text, XL6_COwnedV1* output)\n"
             "{ uint8 digest[%u]; void* copy = NULL;\n"
             "  if (!xlir_digest_prefix(&data,limit,text)) return false;\n"
-            "  if (%s(%sdata.Data,data.Size,digest) && xrtGetError() == NULL) copy = xrtMemDup(digest,sizeof(digest));\n"
-            "  xrtSecureZero(digest,sizeof(digest));\n"
-            "  if (!copy) return false;\n"
-            "  *output = (XL6_COwnedV1){copy,sizeof(digest),NULL}; return true; }\n",
+            "  if (%s(%sdata.Data,data.Size,digest) && xrtGetError() == NULL) copy = xrtMemDup(digest,sizeof(digest));\n",
             digest->helper, digest->textSpan ? "xbytesview key, " : "", digest->size,
             digest->native, digest->textSpan ? "key.Data,key.Size," : "");
+        xl6IrCgenEmitDigestResult(out);
     }
 }
 
@@ -81,10 +87,21 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("#define XL6_IO_WRITER_BUFFER_AS_SPAN\n"
             "#include <__xl_runtime/xl6_io_writer_buffer_impl.h>\n"
             "#undef XL6_IO_WRITER_BUFFER_AS_SPAN\n", out);
+    if (needs->localDigestSnapshots)
+        xl6OutputPuts("#include <__xl_runtime/xl6_crypto_digest_stream_raw.h>\n", out);
     if (needs->localDigestStreams) for (size_t i = 0; i < XL6_IR_LOCAL_DIGEST_COUNT; ++i) {
         const XL6_IrLocalDigest* digest = xl6IrLocalDigestGet(i);
         if (needs->localDigestStreams & digest->bit)
             xl6OutputPrintf(out, "extern void %s(void*);\n", digest->destroy);
+        if (!(needs->localDigestSnapshots & digest->bit)) continue;
+        xl6OutputPrintf(out,
+            "static bool %s(void* raw, XL6_COwnedV1* output)\n"
+            "{ const %s* self = xl6DigestStreamChecked(raw);\n"
+            "  uint8 digest[%u]; void* copy = NULL;\n"
+            "  if (!self) return false;\n"
+            "  if (%sFinal(&self->state,digest) && xrtGetError() == NULL) copy = xrtMemDup(digest,sizeof(digest));\n",
+            digest->streamSnapshot, digest->streamState, digest->size, digest->native);
+        xl6IrCgenEmitDigestResult(out);
     }
     if (needs->localDigestOperations)
         xl6IrCgenEmitLocalDigestRuntime(out, needs->localDigestOperations);

@@ -609,7 +609,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 module->operands[instruction->firstOperand + 1], instructionIndex, result);
             return 1;
         }
-        if (xl6IrLocalFsInfoNameBytes(&call)) {
+        if (xl6IrLocalFsInfoNameBytes(&call) || xl6IrLocalDigestKind(call.ownerKind)) {
             xl6OutputPrintf(out, "    v%u = (XL6_COwnedV1){0};\n"
                 "    bool projection_ok_%u = %s(v%u, &v%u);\n", result, result, symbol,
                 module->operands[instruction->firstOperand], result);
