@@ -1,0 +1,36 @@
+import webview
+import webviewfixture
+
+func main(...)
+    point host = webviewfixture.createHost()
+    assert(host != null)
+    try
+        auto window = webview.Window(false, host)
+        bool ran = false
+        bool retired = false
+        try
+            assert(window.nativeWindow() == host)
+            assert(window.nativeHandle(webview.WEBVIEW_NATIVE_HANDLE_KIND_UI_WINDOW) == host)
+            assert(window.nativeHandle(webview.WEBVIEW_NATIVE_HANDLE_KIND_UI_WIDGET) != null)
+            assert(window.nativeHandle(webview.WEBVIEW_NATIVE_HANDLE_KIND_BROWSER_CONTROLLER) != null)
+            window.dispatch(func()
+                assert(window.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE)
+                assert(window.runStatus() == webview.WEBVIEW_ERROR_INVALID_STATE)
+                assert(window.nativeWindow() == host)
+                ran = true
+            end)
+            while not ran
+                webviewfixture.pump()
+            end
+            window.dispatch(func()
+                retired = true
+            end)
+        finally
+            window.close()
+        end
+        assert(ran and not retired)
+    finally
+        assert(webviewfixture.destroyHost(host) == 1)
+    end
+    print("WebView external host ok")
+end

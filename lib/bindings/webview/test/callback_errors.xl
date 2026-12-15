@@ -1,0 +1,48 @@
+import webview
+
+func actionError()
+    auto window = webview.Window()
+    bool caught = false
+    window.dispatch(func()
+        throw ValueError "WebView action sentinel"
+    end)
+    try
+        window.run()
+    catch ValueError e
+        caught = e.message == "WebView action sentinel"
+    finally
+        window.close()
+    end
+    assert(caught)
+end
+
+func requestError(bool scoped)
+    auto window = webview.Window()
+    bool caught = false
+    webview.Handler fail = func(string id, string json)
+        throw ValueError "WebView request sentinel"
+    end
+    window.html("<script>function start(){if(window.failRequest)failRequest().catch(()=>{});else setTimeout(start,25)}start()</script>")
+    try
+        if scoped then
+            window.runWith("failRequest", fail)
+        else
+            window.bind("failRequest", fail)
+            window.run()
+        end
+    catch ValueError e
+        caught = e.message == "WebView request sentinel"
+    finally
+        bool removed = window.unbind("failRequest")
+        window.close()
+        assert(removed != scoped)
+    end
+    assert(caught)
+end
+
+func main(...)
+    actionError()
+    requestError(false)
+    requestError(true)
+    print("WebView callback errors ok")
+end

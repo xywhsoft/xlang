@@ -1,0 +1,24 @@
+import webview
+import concurrent
+
+func main(...)
+    auto window = webview.Window()
+    auto entered = Event()
+    auto called = Event()
+    auto worker = thread(func() as int
+        if not entered.wait(10000) then return 1 end
+        if window.dispatchStatus(func()
+            window.title("Dispatched from a worker")
+            called.set()
+        end) != webview.WEBVIEW_ERROR_OK then return 2 end
+        if not called.wait(10000) then return 3 end
+        return int(window.stopStatus())
+    end)
+    window.dispatch(func()
+        entered.set()
+    end)
+    window.run()
+    assert(worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == 0)
+    window.close()
+    print("WebView worker ok")
+end

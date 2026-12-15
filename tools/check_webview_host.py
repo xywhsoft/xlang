@@ -1,0 +1,112 @@
+"""Exercise the standalone WebView with a caller-owned GUI loop and failed creation."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+import tempfile
+
+if __package__:
+    from .check_native_extlib import check_output, run, sha256
+else:
+    from check_native_extlib import check_output, run, sha256
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cli', type=Path, required=True)
+    parser.add_argument('--package-root', type=Path, required=True)
+    parser.add_argument('--headers', type=Path, required=True, help='include root containing webview/webview.h')
+    parser.add_argument('--receipt', type=Path)
+    args = parser.parse_args()
+    cli = args.cli.resolve(strict=True)
+    source = args.package_root.resolve(strict=True) / 'webview'
+    headers = args.headers.resolve(strict=True)
+    header = headers / 'webview/webview.h'
+    binding = Path(__file__).resolve().parents[1] / 'lib/bindings/webview/native/webview_binding.c'
+    manifest = source / 'xlang.package.json'
+    package = json.loads(manifest.read_text(encoding='utf-8'))
+    windows = os.name == 'nt'
+    bridge = package['native']['loadName']
+    if (package['dependencies'] or sha256(source / 'native' / bridge) != package['native']['sha256']):
+        parser.error('Expected an independent WebView package and its matching native bridge')
+    libraries = ['-lole32'] if windows else shlex.split(subprocess.check_output(
+        ['pkg-config', '--cflags', '--libs', 'gtk+-3.0'], text=True))
+    flags = ['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2']
+    flags += ['-static-libgcc'] if windows else ['-fPIC']
+    env = os.environ.copy()
+    env.pop('XLANG_PACKAGE_PATH', None)
+    search = 'PATH' if windows else 'LD_LIBRARY_PATH'
+    cases = {'test/hosted.xl': 'WebView external host ok',
+             'test/unavailable.xl': 'WebView unavailable backend ok'}
+    engine = [cli.with_name(name) for name in (('xl.dll', 'xlc.dll') if windows else ('libxl.so', 'libxlc.so'))]
+    inputs = [cli, *engine, header, binding, manifest, *source.glob('native/*'), *source.glob('include/*.h'),
+              *source.glob('src/*.xl'), *(source / name for name in cases),
+              *(source / 'test' / name for name in ('host_fixture.c', 'host_fixture.xl', 'embedding.c',
+                                                    'slot_lifetime.c'))]
+    before = {path: sha256(path) for path in inputs}
+    results = []
+    with tempfile.TemporaryDirectory(prefix='webview-host-') as tmp:
+        root = Path(tmp)
+        view = root / 'webview'
+        shutil.copytree(source, view)
+        host = root / 'webviewfixture'
+        (host / 'native').mkdir(parents=True)
+        (host / 'src').mkdir()
+        dll = host / 'native' / ('host_fixture.dll' if windows else 'libhost_fixture.so')
+        run([*flags, '-shared', view / 'test/host_fixture.c', *libraries, '-o', dll], env, root)
+        shutil.copy2(view / 'test/host_fixture.xl', host / 'src/webviewfixture.xl')
+        link = 'native/' + dll.name
+        spec = {'format': 'xlang-package-1', 'name': host.name, 'version': '1.0.0',
+                'abiVersion': '1', 'kind': 'demo6-extlib', 'dependencies': [],
+                'artifact': {'kind': 'source', 'xlSources': ['src/webviewfixture.xl'], 'xrtModules': []},
+                'links': [link], 'loadlibs': [link],
+                'native': {'singleton': True, 'loadName': dll.name, 'version': '1.0.0',
+                           'linkage': 'dynamic', 'platform': package['native']['platform'], 'sha256': sha256(dll)}}
+        (host / 'xlang.package.json').write_text(json.dumps(spec), encoding='utf-8')
+        work = root / 'standalone'
+        shutil.copytree(view / 'native', work)
+        shutil.copy2(dll, work)
+        embedding = work / ('native_host.exe' if windows else 'native_host')
+        run([*flags, '-isystem', cli.parent / 'include', '-I', view / 'include', view / 'test/embedding.c',
+             work / bridge, *libraries, '-o', embedding], env, work)
+        run([embedding], {**env, search: str(work)}, work)
+        slots = work / ('slots.exe' if windows else 'slots')
+        vendor = work / ('libwebview-0.12.dll' if windows else 'libwebview.so')
+        slot_flags = ['-DXL_SERVICE_BUILD_DLL'] if windows else ['-pthread']
+        run([*flags, *slot_flags, '-isystem', cli.parent / 'include', '-isystem', headers,
+             '-I', binding.parent, view / 'test/slot_lifetime.c', vendor, '-o', slots], env, work)
+        run([slots], {**env, search: str(work)}, work)
+        for case, expected in cases.items():
+            launch = env.copy()
+            if case == 'test/unavailable.xl':
+                for key in ('DISPLAY', 'WAYLAND_DISPLAY'):
+                    launch.pop(key, None)
+            dev = {**launch, 'XLANG_PACKAGE_PATH': str(root)}
+            test = view / case
+            exe = work / (test.stem + ('.exe' if windows else ''))
+            run([cli, 'check', test], dev, cli.parent)
+            check_output([cli, 'run', test], dev, cli.parent, expected, 45)
+            run([cli, 'build', test, '-o', exe], dev, cli.parent)
+            check_output([exe], {**launch, search: str(work)}, work, expected, 45)
+            results.append({'case': case, 'check': True, 'jit': True, 'aot': True})
+    if any(sha256(item) != digest for item, digest in before.items()):
+        raise RuntimeError('WebView host test inputs changed')
+    report = {'platform': package['native']['platform'], 'manifest_sha256': before[manifest],
+              'cli_sha256': before[cli], 'runtime_sha256': {p.name: before[p] for p in [cli, *engine]},
+              'binding_sha256': before[binding], 'sdk_header_sha256': before[header],
+              'nativeEmbedding': True, 'slotLifetime': True, 'results': results,
+              'failureCondition': 'COM MTA instead of STA' if windows else 'no GTK display',
+              'inputs': {p.relative_to(source).as_posix(): digest for p, digest in before.items()
+                         if p.is_relative_to(source)}}
+    data = json.dumps(report, indent=2) + '\n'
+    if args.receipt:
+        args.receipt.write_text(data, encoding='utf-8')
+    print(data, end='')
+
+
+if __name__ == '__main__':
+    main()

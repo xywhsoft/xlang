@@ -119,10 +119,16 @@ static struct slot *retire_slots(webview_t window, const char *name)
 
 XL_EXPORT void *xl_webview_create(int debug) { return webview_create(debug, NULL); }
 XL_EXPORT void *xl_webview_create_with_host(int debug, void *host) { return webview_create(debug, host); }
-XL_EXPORT int xl_webview_destroy(void *w)
+static bool in_callback(webview_t w)
 {
     for (struct invocation *scope = invocations; scope; scope = scope->previous)
-        if (scope->window == w) return WEBVIEW_ERROR_INVALID_STATE;
+        if (scope->window == w) return true;
+    return false;
+}
+
+XL_EXPORT int xl_webview_destroy(void *w)
+{
+    if (in_callback(w)) return WEBVIEW_ERROR_INVALID_STATE;
 
     // A native dispatch already queued by the engine only holds a serial
     // token. Detach slots before destroy can drain that queue.
@@ -131,8 +137,10 @@ XL_EXPORT int xl_webview_destroy(void *w)
     release_slots(retired);
     return status;
 }
-XL_EXPORT int xl_webview_run(void *w) { return webview_run(w); }
-XL_EXPORT int xl_webview_stop(void *w) { return webview_terminate(w); }
+XL_EXPORT int xl_webview_run(void *w)
+{
+    return in_callback(w) ? WEBVIEW_ERROR_INVALID_STATE : webview_run(w);
+}
 XL_EXPORT void *xl_webview_window(void *w) { return webview_get_window(w); }
 XL_EXPORT void *xl_webview_native_handle(void *w, int kind)
 {
@@ -177,8 +185,8 @@ static void on_request(const char *id, const char *json, void *serial)
     lock_slots();
     for (struct slot *slot = slots; slot; slot = slot->next) {
         if (slot->token != (uintptr_t)serial) continue;
+        window = slot->window;
         if (slot->owner.Hold(slot->user)) {
-            window = slot->window;
             handler = slot->handler;
             user = slot->user;
             owner = slot->owner;
@@ -186,20 +194,20 @@ static void on_request(const char *id, const char *json, void *serial)
         break;
     }
     unlock_slots();
-    if (!handler) return;
+    if (!window) return; // Retired while the engine was queuing the call.
     struct request request = {id, json};
     struct invocation scope = {invocations, window};
     invocations = &scope;
-    if (handler(&request, user) != 0) {
+    if (!handler || handler(&request, user) != 0) {
         webview_return(window, id, 1, "null");
         webview_terminate(window);
     }
-    owner.Drop(user);
+    if (handler) owner.Drop(user);
     invocations = scope.previous;
 }
 
-XL_EXPORT int xl_webview_bind(void *w, const char *name, xl_webview_handler handler, void *user,
-                             const xl_webview_callback_owner *owner)
+static int bind_handler(void *w, const char *name, xl_webview_handler handler, void *user,
+                        const xl_webview_callback_owner *owner, uintptr_t *registered)
 {
     if (!name || !handler) return WEBVIEW_ERROR_INVALID_ARGUMENT;
     struct slot *slot = make_slot(w, name, user, owner);
@@ -212,7 +220,14 @@ XL_EXPORT int xl_webview_bind(void *w, const char *name, xl_webview_handler hand
     }
     int status = webview_bind(w, name, on_request, (void *)serial);
     if (status != WEBVIEW_ERROR_OK) release_slot(take_slot(serial));
+    else if (registered) *registered = serial;
     return status;
+}
+
+XL_EXPORT int xl_webview_bind(void *w, const char *name, xl_webview_handler handler, void *user,
+                             const xl_webview_callback_owner *owner)
+{
+    return bind_handler(w, name, handler, user, owner, NULL);
 }
 
 XL_EXPORT int xl_webview_unbind(void *w, const char *name)
@@ -250,6 +265,29 @@ XL_EXPORT int xl_webview_dispatch(void *w, xl_webview_action action, void *user,
     return status;
 }
 
+static bool borrowed_reference(const void *context) { return context != NULL; }
+static const xl_webview_callback_owner borrowed_owner = {
+    .Hold = borrowed_reference, .Drop = borrowed_reference
+};
+
+#ifdef _WIN32
+static int stop_on_gui_thread(void *window)
+{
+    return webview_terminate(window);
+}
+#endif
+
+XL_EXPORT int xl_webview_stop(void *w)
+{
+#ifdef _WIN32
+    // 0.12.0 uses PostQuitMessage, which only targets the calling thread.
+    // Queue through the cancellable dispatch path unless already on the GUI thread.
+    if (w && !in_callback(w))
+        return xl_webview_dispatch(w, stop_on_gui_thread, w, &borrowed_owner);
+#endif
+    return webview_terminate(w);
+}
+
 struct synchronous_binding {
     xl_webview_handler handler;
     void *user;
@@ -261,17 +299,20 @@ static int call_synchronous(void *request, void *context)
     return binding->handler(request, binding->user);
 }
 
-static bool synchronous_reference(const void *context) { return context != NULL; }
-
-// Preserve the entry point used by standalone programs built with webview 2.0.
 XL_EXPORT int xl_webview_run_binding(void *w, const char *name, xl_webview_handler handler, void *user)
 {
     if (!handler) return WEBVIEW_ERROR_INVALID_ARGUMENT;
+    if (in_callback(w)) return WEBVIEW_ERROR_INVALID_STATE;
     struct synchronous_binding binding = {handler, user};
-    xl_webview_callback_owner owner = {.Hold = synchronous_reference, .Drop = synchronous_reference};
-    int status = xl_webview_bind(w, name, call_synchronous, &binding, &owner);
+    uintptr_t serial = 0;
+    int status = bind_handler(w, name, call_synchronous, &binding, &borrowed_owner, &serial);
     if (status != WEBVIEW_ERROR_OK) return status;
     int run_status = webview_run(w);
-    status = xl_webview_unbind(w, name);
+    // Detach even on native failure. No queued callback may use this stack
+    // frame after return, and a replacement with the same name must survive.
+    struct slot *original = take_slot(serial);
+    if (!original) return run_status;
+    status = webview_unbind(w, name);
+    release_slot(original);
     return run_status != WEBVIEW_ERROR_OK ? run_status : status;
 }

@@ -121,7 +121,16 @@ def main():
         native_sources.extend(source / 'native' / file for file in ('rabbitmq_fields.c', 'rabbitmq_uri.c'))
         if args.rabbitmq_tls:
             native_sources.append(source / 'native/rabbitmq_tls.c')
-    if args.name in ('freetype', 'libusb', 'pdf', 'rabbitmq', 'sciter', 'mongodb'):
+    if args.name == 'webview':
+        webview_header = next((path / 'webview/webview.h' for path in headers
+                               if (path / 'webview/webview.h').is_file()), None)
+        # The GTK size-status patch only changes the C++ implementation.
+        accepted = {'b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b',
+                    'b7ee9f1d01a136d7cb58865cb6154d54cbe0e40392a949ce802268db7ba67d7e'}
+        if (args.cxx or len(args.library) != 1 or not webview_header or
+                hashlib.sha256(webview_header.read_bytes().replace(b'\r\n', b'\n')).hexdigest() not in accepted):
+            parser.error('Supply the pinned webview 0.12.0 header and one webview runtime library')
+    if args.name in ('freetype', 'libusb', 'pdf', 'rabbitmq', 'sciter', 'mongodb', 'webview'):
         runtime_include = (args.runtime_include or ROOT / 'release' / platform_name / 'include').resolve()
         if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
             parser.error(f'Missing xlang runtime declarations in {runtime_include}')
@@ -241,7 +250,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.10.0', 'rabbitmq': '2.9.0',
-                        'sciter': '2.14.0', 'webview': '2.2.0', 'mysql': '2.1.1', 'glad': '2.1.0',
+                        'sciter': '2.14.0', 'webview': '2.3.0', 'mysql': '2.1.1', 'glad': '2.1.0',
                         'imgui': '2.1.0', 'mongodb': '2.1.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
@@ -314,7 +323,9 @@ def main():
         manifest['links'].append(vendor_link)
         manifest['loadlibs'].append(vendor_link)
     if args.name == 'webview':
-        manifest['coverage']['tests'].append('test/status.xl')
+        manifest['coverage']['tests'].extend(('test/status.xl', 'examples/synchronous.xl',
+                                              'test/synchronous.xl', 'test/binding_scope.xl',
+                                              'test/callback_errors.xl', 'test/worker.xl'))
     if args.name == 'pdf':
         manifest['artifact']['xlSources'].extend(('src/objects.xl', 'src/containers.xl', 'src/streams.xl',
                                                  'src/writing.xl', 'src/content.xl', 'src/resources.xl', 'src/fonts.xl',

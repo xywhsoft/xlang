@@ -20,6 +20,12 @@ extern "xl_webview_version_number" @no_raise func _versionNumber(point info) as 
 extern "xl_webview_pre_release" @no_raise func _preRelease(point info) as string
 extern "xl_webview_build_metadata" @no_raise func _buildMetadata(point info) as string
 
+export const c_uint WEBVIEW_VERSION_MAJOR = 0
+export const c_uint WEBVIEW_VERSION_MINOR = 12
+export const c_uint WEBVIEW_VERSION_PATCH = 0
+export const string WEBVIEW_VERSION_NUMBER = "0.12.0"
+export const string WEBVIEW_VERSION_PRE_RELEASE = ""
+export const string WEBVIEW_VERSION_BUILD_METADATA = ""
 export const c_int WEBVIEW_HINT_NONE = 0
 export const c_int WEBVIEW_HINT_MIN = 1
 export const c_int WEBVIEW_HINT_MAX = 2
@@ -37,6 +43,7 @@ export const c_int WEBVIEW_ERROR_DUPLICATE = 1
 export const c_int WEBVIEW_ERROR_NOT_FOUND = 2
 
 export typedef Handler = func(string,string)
+export typedef SyncHandler = func(string) as string
 export typedef Action = func()
 typedef NativeHandler = func(point) as c_int
 typedef NativeAction = func() as c_int
@@ -44,9 +51,10 @@ extern "xl_webview_id" @no_raise func _id(point request) as string
 extern "xl_webview_json" @no_raise func _json(point request) as string
 extern "xl_webview_bind" @header("webview_binding_abi.h") @no_raise @c_owned_callback(2,-1,"xl_webview_callback_owner",-1) func _bind(point window, string name, NativeHandler handler) as c_int
 extern "xl_webview_dispatch" @header("webview_binding_abi.h") @no_raise @c_owned_callback(1,-1,"xl_webview_callback_owner",-1) func _dispatch(point window, NativeAction action) as c_int
+extern "xl_webview_run_binding" @header("webview_binding_abi.h") @no_raise @c_sync_callback(2,-1,-1,"last","webview_binding_abi.h") func _runBinding(point window, string name, NativeHandler handler) as c_int
 
 func hasNul(string text) as bool
-    return string.indexOf(text, "\0") >= 0
+    return string.indexOf(text, "\0", false, string.byteLen(text), 1) >= 0
 end
 
 func checkedText(string text) as string
@@ -61,6 +69,14 @@ end
 func bindHandler(point window, string name, Handler handler) as c_int
     return _bind(window, name, func(point request) as c_int
         handler(_id(request), _json(request))
+        return 0
+    end)
+end
+
+func bindSyncHandler(point window, string name, SyncHandler handler) as c_int
+    return _bind(window, name, func(point request) as c_int
+        string result = checkedText(handler(_json(request)))
+        check(_reply(window, _id(request), c_int(0), result))
         return 0
     end)
 end
@@ -131,8 +147,10 @@ export class Window
     end
 
     private func closeWindow() as c_int
-        c_int status = _destroy(self.handle)
-        if status == WEBVIEW_ERROR_OK then self.handle = null end
+        point window = self.handle
+        self.handle = null
+        c_int status = _destroy(window)
+        if status != WEBVIEW_ERROR_OK then self.handle = window end
         return status
     end
 
@@ -158,6 +176,11 @@ export class Window
 
     func nativeWindow() as point
         return _window(self.checked())
+    end
+
+    func tryNativeHandle(c_int kind) as point
+        if self.handle == null then return null end
+        return _handle(self.handle, kind)
     end
 
     func nativeHandle(c_int kind) as point
@@ -245,6 +268,17 @@ export class Window
         return bindHandler(self.handle, name, handler)
     end
 
+    func bindSync(string name, SyncHandler handler)
+        if name == "" then throw ValueError "WebView binding name is empty" end
+        check(bindSyncHandler(self.checked(), checkedText(name), handler))
+    end
+
+    func bindSyncStatus(string name, SyncHandler handler) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(name) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return bindSyncHandler(self.handle, name, handler)
+    end
+
     func unbind(string name) as bool
         if name == "" then throw ValueError "WebView binding name is empty" end
         c_int status = _unbind(self.checked(), checkedText(name))
@@ -291,11 +325,17 @@ export class Window
 
     func runWith(string name, Handler handler)
         if self.running then throw RuntimeError "WebView event loop is already active" end
-        self.bind(name, handler)
+        if name == "" then throw ValueError "WebView binding name is empty" end
+        string binding = checkedText(name)
+        point window = self.checked()
+        self.running = true
         try
-            self.run()
+            check(_runBinding(window, binding, func(point request) as c_int
+                handler(_id(request), _json(request))
+                return 0
+            end))
         finally
-            self.unbind(name)
+            self.running = false
         end
     end
 

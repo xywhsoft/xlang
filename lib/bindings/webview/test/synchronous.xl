@@ -1,0 +1,32 @@
+import webview
+
+func main(...)
+    auto window = webview.Window()
+    bool received = false
+    int calls = 0
+    webview.SyncHandler reply = func(string arguments) as string
+        calls += 1
+        if arguments == "[0]" then return "" end
+        if arguments == "[1]" then return "null" end
+        assert(arguments == "[2]" and window.unbind("syncReply"))
+        return "{\"result\":42}"
+    end
+    try
+        assert(window.bindSyncStatus("bad\0name", reply) == webview.WEBVIEW_ERROR_INVALID_ARGUMENT)
+        assert(window.bindSyncStatus("syncReply", reply) == webview.WEBVIEW_ERROR_OK)
+        assert(window.bindSyncStatus("syncReply", reply) == webview.WEBVIEW_ERROR_DUPLICATE)
+        window.bind("complete", func(string id, string json)
+            received = json == "[true,true,42]"
+            window.reply(id)
+            window.stop()
+        end)
+        window.html("<script>async function start(){let a=await syncReply(0);let b=await syncReply(1);let c=await syncReply(2);await complete(a===undefined,b===null,c.result)}start()</script>")
+        window.run()
+        assert(not window.unbind("syncReply"))
+    finally
+        window.close()
+    end
+    assert(window.bindSyncStatus("closed", reply) == webview.WEBVIEW_ERROR_INVALID_STATE)
+    assert(received and calls == 3)
+    print("WebView sync replies ok")
+end

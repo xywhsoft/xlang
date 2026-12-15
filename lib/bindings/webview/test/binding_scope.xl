@@ -1,0 +1,23 @@
+import webview
+
+func main(...)
+    auto window = webview.Window()
+    bool called = false
+    window.html("<script>function invoke(){if(window.swapBinding)swapBinding(1);else setTimeout(invoke,25)}invoke()</script>")
+    window.runWith("swapBinding", func(string id, string json)
+        assert(window.runStatus() == webview.WEBVIEW_ERROR_INVALID_STATE)
+        assert(window.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE)
+        called = json == "[1]"
+        assert(window.unbind("swapBinding"))
+        window.bind("swapBinding", func(string newId, string newJson)
+            window.reply(newId)
+        end)
+        window.reply(id)
+        window.stop()
+    end)
+    assert(called)
+    bool kept = window.unbind("swapBinding")
+    window.close()
+    assert(kept)
+    print("WebView binding scope ok")
+end

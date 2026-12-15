@@ -307,6 +307,12 @@ def main():
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
+        if 'test/synchronous.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/synchronous.xl': 'WebView sync example ok',
+                          'test/synchronous.xl': 'WebView sync replies ok',
+                          'test/binding_scope.xl': 'WebView binding scope ok',
+                          'test/callback_errors.xl': 'WebView callback errors ok',
+                          'test/worker.xl': 'WebView worker ok'})
     if args.name == 'sciter' and 'test/values.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/values.xl': 'Sciter values example ok',
                  'test/values.xl': 'Sciter values API ok'}

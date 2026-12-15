@@ -1,13 +1,19 @@
 import webview
+import webviewfixture
 
 func main(...)
-    assert(webview.Window.tryCreate() == null)
+    assert(webviewfixture.enterUnavailable() == 1)
     bool unavailable = false
     try
-        auto window = webview.Window()
-        window.close()
-    catch RuntimeError error
-        unavailable = true
+        assert(webview.Window.tryCreate() == null)
+        try
+            auto window = webview.Window()
+            window.close()
+        catch RuntimeError error
+            unavailable = error.message == "Unable to initialize the platform WebView"
+        end
+    finally
+        webviewfixture.leaveUnavailable()
     end
     assert(unavailable)
     print("WebView unavailable backend ok")

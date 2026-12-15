@@ -1,0 +1,22 @@
+import webview
+
+func main(...)
+    auto window = webview.Window()
+    bool received = false
+    try
+        window.bindSync("echoArgs", func(string arguments) as string
+            return arguments
+        end)
+        window.bind("done", func(string id, string json)
+            received = json == "[[\"你好\",42]]"
+            window.reply(id)
+            window.stop()
+        end)
+        window.html("<script>async function start(){await done(await echoArgs('你好',42))}start()</script>")
+        window.run()
+    finally
+        window.close()
+    end
+    assert(received)
+    print("WebView sync example ok")
+end
