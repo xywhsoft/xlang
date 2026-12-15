@@ -15,9 +15,9 @@ static bool xl6IrCgenPrivateExecution(const XL6_IrModule* module, const XL6_IrCg
     return true;
 }
 
-static unsigned xl6IrCgenReadyLeaves(const XL6_IrModule* module, const XL6_IrCgenNeeds* needs)
+static unsigned xl6IrCgenReadyPayloadMask(const XL6_IrModule* module, const XL6_IrCgenNeeds* needs)
 {
-    unsigned leaves=0;
+    unsigned mask=0;
     if (needs->needsXValueFutureRuntime || needs->needsXValueFutureReader ||
         needs->needsNativeFuturePayloadRuntime || needs->needsFutureContinuationRuntime ||
         needs->needsAsyncTaskRuntime || needs->needsTaskSpawnRuntime ||
@@ -31,10 +31,10 @@ static unsigned xl6IrCgenReadyLeaves(const XL6_IrModule* module, const XL6_IrCge
             target->kind!=XL6_IR_CALL_TARGET_INTERNAL_ASYNC) continue;
         const XL6_IrCgenAsyncPayloadContract* contract=xl6IrCgenAsyncPayloadContract(target->asyncResultAbi);
         if (target->asyncDispatch!=XL6_IR_ASYNC_DISPATCH_XRT_READY_FUTURE ||
-            !contract || !contract->leaf) return 0;
-        leaves|=contract->leaf;
+            !contract || contract->ready==XL6_IR_CGEN_READY_NONE) return 0;
+        mask|=1u << contract->ready;
     }
-    return leaves;
+    return mask;
 }
 
 int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
@@ -48,7 +48,7 @@ int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
         xl6IrCgenPrivateExecution(module,&plan->options)) {
         plan->needs.privateGeneratorControl = plan->needs.needsGeneratorRuntime && xl6IrCgenTrivialGenerators(module);
         if (plan->needs.needsAsyncReadyRuntime)
-            plan->needs.privateReadyPayloads = xl6IrCgenReadyLeaves(module,&plan->needs);
+            plan->needs.privateReadyPayloads = xl6IrCgenReadyPayloadMask(module,&plan->needs);
     }
     plan->module = module;
     return 1;

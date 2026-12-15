@@ -341,6 +341,24 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "ready_future_error_value"
+        Source = "test\cases\stdlib_async_ready_error_trim.xl"
+        Required = @("XRT_MODULE_FUTURE", "XRT_MODULE_ERROR")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_FUTURE_CONTINUE")
+        RequiredGeneratedC = @("xl6_future_refs.h", "XL6_FUTURE_ERROR_POLICY(xl6FuturePayloadDropError)", "&xlir_ready_error", "xrtErrorRef(*payload)")
+        ForbiddenGeneratedC = @("xl6PayloadResolveOwned(", "xlir_ready_future", "xlir_ready_string", "xlir_ready_value", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "ready_future_nested"
+        Source = "test\cases\stdlib_async_ready_nested_trim.xl"
+        Required = @("XRT_MODULE_FUTURE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_FUTURE_CONTINUE")
+        RequiredGeneratedC = @("xl6_future_refs.h", "XL6_FUTURE_NESTED_POLICY(xl6FuturePayloadDropFuture)", "&xlir_ready_future", "&xlir_ready_value", "xrtFutureRef(*payload)")
+        ForbiddenGeneratedC = @("xl6PayloadResolveOwned(", "xlir_ready_error", "xlir_ready_string", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "ready_future_global"
         Source = "test\cases\stdlib_async_ready_global_trim.xl"
         Required = @("XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE")

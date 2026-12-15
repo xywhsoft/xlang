@@ -114,10 +114,14 @@ static int xl6IrCgenEmitRuntimePrelude(
     }
     if (needs->privateReadyPayloads) {
         xl6OutputPuts("#include <__xl_runtime/xl6_future_leaf.h>\n",out);
-        if (needs->privateReadyPayloads & XL6_IR_CGEN_LEAF_VALUE)
-            xl6OutputPuts("static const xfuturepayloadownershipv1 xlir_ready_value = XL6_FUTURE_LEAF_POLICY(xl6FuturePayloadDropValue);\n",out);
-        if (needs->privateReadyPayloads & XL6_IR_CGEN_LEAF_STRING)
-            xl6OutputPuts("static const xfuturepayloadownershipv1 xlir_ready_string = XL6_FUTURE_LEAF_POLICY(xl6FuturePayloadDropString);\n",out);
+        if (needs->privateReadyPayloads & ((1u << XL6_IR_CGEN_READY_ERROR) | (1u << XL6_IR_CGEN_READY_FUTURE)))
+            xl6OutputPuts("#include <__xl_runtime/xl6_future_refs.h>\n",out);
+        for (unsigned k=1;k<XL6_IR_CGEN_READY_COUNT;++k) {
+            if (!(needs->privateReadyPayloads & (1u << k))) continue;
+            const XL6_IrCgenReadyPolicy* policy=&xl6IrCgenReadyPolicies[k];
+            xl6OutputPrintf(out,"static const xfuturepayloadownershipv1 %s = %s(%s);\n",
+                policy->name,policy->initializer,policy->drop);
+        }
     } else if (needs->needsAsyncErrorResult || needs->needsAsyncFutureResult ||
         needs->needsAsyncStringResult || needs->needsAsyncXValueResult ||
         needs->needsAsyncTaskRuntime || needs->needsAsyncReadyRuntime ||

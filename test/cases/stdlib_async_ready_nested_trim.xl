@@ -1,0 +1,27 @@
+// A generic worker can return a Future as a value. The outer Future must
+// keep the inner one alive and must not forward a failed inner state.
+async func echo<T>(T input) as T
+    return input
+end
+
+async func checked(int n) as int
+    assert n >= 0
+    return n
+end
+
+if true
+    auto nested = echo(checked(42))
+    future<int> retained = await nested
+    assert await retained == 42 and await (await nested) == 42
+    auto failed = echo(checked(-1))
+    assert failed.wait() and not failed.isFailed()
+    auto inner = await failed
+    assert inner.isFailed()
+    bool caught = false
+    try
+        int unused = await inner
+    catch e
+        caught = e.kind == "AssertionError"
+    end
+    assert caught
+end

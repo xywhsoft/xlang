@@ -357,11 +357,11 @@ static int xl6IrCgenEmitAsyncReadyLauncher(
                              "XLIR C emitter async ready-Future ABI is unresolved");
     if (privateReadyPayloads) {
         const XL6_IrCgenAsyncPayloadContract* contract = xl6IrCgenAsyncPayloadContract(target->asyncResultAbi);
-        if (!contract || !(contract->leaf & privateReadyPayloads))
+        if (!contract || contract->ready==XL6_IR_CGEN_READY_NONE || !(privateReadyPayloads & (1u << contract->ready)))
             return xl6IrCgenDiag(diags,module,target->declaration,"XLIR ready-Future policy is missing");
-        bool string = contract->leaf == XL6_IR_CGEN_LEAF_STRING;
-        valueDestroy = string ? "xl6FuturePayloadDropString" : "xl6FuturePayloadDropValue";
-        policy = string ? "xlir_ready_string" : "xlir_ready_value";
+        const XL6_IrCgenReadyPolicy* ready = &xl6IrCgenReadyPolicies[contract->ready];
+        valueDestroy = ready->drop;
+        policy = ready->name;
     }
     xl6OutputPrintf(out, "static xfuture* xlir_async_start_raw_%u(", (unsigned int)target->symbol);
     if ( target->parameterCount == 0 ) xl6OutputPuts("void", out);

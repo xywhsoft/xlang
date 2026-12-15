@@ -1,0 +1,14 @@
+// Returning an error is a successful result. Repeated awaits must retain it.
+async func preserve(error value) as error
+    return value
+end
+
+try
+    throw ValueError "keep this error"
+catch original
+    future<error> result = preserve(original)
+    assert result.wait() and not result.isFailed()
+    error first = await result
+    error second = await result
+    assert first.kind == "ValueError" and second.message == "keep this error"
+end
