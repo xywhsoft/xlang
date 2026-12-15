@@ -1,0 +1,106 @@
+extern "xl_rocksdb_file_sequence" @header("rocksdb_files_abi.h") @no_raise @c_outputs(2,3) func _fileSequence(point files, c_int index) as (uint64,uint64)
+extern "xl_rocksdb_file_directory" @header("rocksdb_files_abi.h") @no_raise func _fileDirectory(point files, c_int index) as point
+extern "xl_rocksdb_file_directory_free" @header("rocksdb_files_abi.h") @no_raise func _fileDirectoryFree(point directory)
+extern "xl_rocksdb_metadata_create" @header("rocksdb_files_abi.h") @no_raise func _metadataCreate() as point
+extern "xl_rocksdb_metadata_close" @header("rocksdb_files_abi.h") @no_raise func _metadataClose(point handle)
+extern "xl_rocksdb_metadata_comparator" @header("rocksdb_files_abi.h") @no_raise func _metadataComparator(point handle) as point
+extern "xl_rocksdb_metadata_set_comparator" @header("rocksdb_files_abi.h") @no_raise func _metadataSetComparator(point handle, string name)
+extern "xl_rocksdb_metadata_files" @header("rocksdb_files_abi.h") @no_raise func _metadataFiles(point handle) as point
+extern "xl_rocksdb_files_create" @header("rocksdb_files_abi.h") @no_raise func _filesCreate() as point
+extern "xl_rocksdb_files_add" @header("rocksdb_files_abi.h") @no_raise @c_span(6,"const char*","size_t") @c_span(7,"const char*","size_t") func _filesAdd(point files, string family, string name, string directory, c_int level, c_size size, bytes first, bytes last, uint64 low, uint64 high, uint64 entries, uint64 deletions) as point
+extern "xl_rocksdb_metadata_set_files" @header("rocksdb_files_abi.h") @no_raise func _metadataSetFiles(point handle, point files)
+extern "xl_rocksdb_checkpoint_database" @header("rocksdb_files_abi.h") @no_raise func _checkpointDatabase(point checkpoint) as point
+extern "xl_rocksdb_export_family" @header("rocksdb_files_abi.h") @no_raise @c_outputs(3,4) func _exportFamily(point checkpoint, point family, string directory) as (point,point)
+extern "xl_rocksdb_import_family" @header("rocksdb_files_abi.h") @no_raise @c_outputs(4,5) func _importFamily(point database, string name, point metadata, c_int moveFiles) as (point,point)
+
+func _readFileDetails(point files, c_int index, LiveFile item)
+    auto low, high = _fileSequence(files, index)
+    item.smallestSequence = low
+    item.largestSequence = high
+    point directory = _fileDirectory(files, index)
+    if directory == null then throw RuntimeError "Unable to decode RocksDB file directory" end
+    try
+        item.directory = _errorText(directory)
+    finally
+        _fileDirectoryFree(directory)
+    end
+end
+
+export class ExportMetadata
+    private point native
+
+    create()
+        self.native = _metadataCreate()
+        if self.native == null then throw RuntimeError "Unable to allocate RocksDB metadata" end
+    end
+
+    create(Checkpoint source, ColumnFamily family, string directory)
+        _checkPath(directory)
+        point checkpoint = source._handle()
+        point column = family._handle()
+        if _familyDatabase(column) != _checkpointDatabase(checkpoint) then
+            throw ValueError "RocksDB checkpoint belongs to another database"
+        end
+        auto metadata, failure = _exportFamily(checkpoint, column, directory)
+        _checkRocks(failure)
+        if metadata == null then throw RuntimeError "Unable to export RocksDB column" end
+        self.native = metadata
+    end
+
+    destroy()
+        _metadataClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _metadataClose(old)
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB export metadata is closed" end
+        return self.native
+    end
+
+    func comparatorName() as string
+        point name = _metadataComparator(self._handle())
+        if name == null then throw RuntimeError "Unable to copy RocksDB comparator name" end
+        try
+            return _errorText(name)
+        finally
+            _free(name)
+        end
+    end
+
+    func setComparatorName(string name)
+        _checkColumnName(name)
+        _metadataSetComparator(self._handle(), name)
+    end
+
+    func files() as array<LiveFile>
+        return _readFiles(_metadataFiles(self._handle()))
+    end
+
+    func setFiles(array<LiveFile> files)
+        point metadata = self._handle()
+        point items = _filesCreate()
+        if items == null then throw RuntimeError "Unable to allocate RocksDB file list" end
+        try
+            for file in files
+                _checkColumnName(file.family)
+                _checkPath(file.name)
+                _checkPath(file.directory)
+                if file.level < 0 or file.smallestSequence > file.largestSequence then
+                    throw ValueError "Invalid RocksDB file level or sequence range"
+                end
+                _checkRocks(_filesAdd(items, file.family, file.name, file.directory, file.level,
+                    file.size, file.smallestKey, file.largestKey, file.smallestSequence,
+                    file.largestSequence, file.entries, file.deletions))
+            end
+            _metadataSetFiles(metadata, items)
+            items = null
+        finally
+            _filesClose(items)
+        end
+    end
+end

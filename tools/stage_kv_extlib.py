@@ -52,6 +52,11 @@ def main():
     for required in [*native_files, *public_headers, args.license, *args.notice]:
         if not required.is_file():
             parser.error(f'Missing SDK file: {required}')
+    if not leveldb:
+        expected = ('5ccf0734b2a821826458c2ccb312d40dc02cfa0f504e96ba9dcdc2e557338765' if windows else
+                    '64df7b64f82a768b49d5ca203eefd2101f3eacb68c0b9d44db459f403ca1c4ac')
+        if hashlib.sha256(public_headers[0].read_bytes().replace(b'\r\n', b'\n')).hexdigest() != expected:
+            parser.error('Expected the pinned RocksDB C API for this target (Windows 11.1.1, Linux 9.11.2)')
     bridge_names = {bridge, sst} if leveldb else {bridge}
     if len({*bridge_names, *(path.name for path in native_files)}) != len(native_files) + len(bridge_names):
         parser.error('Duplicate runtime file name')
@@ -68,6 +73,8 @@ def main():
         native_sources.append(BINDING / 'native/leveldb_dependencies.c')
     else:
         options.append('-DXL_KV_ROCKSDB')
+        if windows:
+            options.append('-DXL_ROCKSDB_COLUMN_EXPORT')
     subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                     *options, '-isystem', str(headers), '-isystem', str(runtime_include), *map(str, native_sources),
                     str(native / library.name), '-o', str(native / bridge)], check=True)
@@ -107,22 +114,33 @@ def main():
         methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
     else:
         files.update({name: name for name in ('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl',
+                                               'src/rocksdb_recovery.xl', 'include/rocksdb_recovery_abi.h',
+                                               'include/rocksdb_files_abi.h',
+                                               'examples/recovery.xl', 'test/rocksdb_recovery.xl',
+                                               'test/rocksdb_recovery_native.c',
                                                'include/rocksdb_columns_abi.h', 'examples/column_families.xl',
                                                'test/rocksdb_columns.xl', 'test/rocksdb_columns_native.c')})
         methods = (BINDING / 'src/rocksdb_methods.xl.in').read_text(encoding='utf-8').rstrip()
+        files['src/rocksdb_files.xl.in'] = 'src/rocksdb_files.xl'
+        if windows:
+            methods += (BINDING / 'src/rocksdb_import_methods.xl.in').read_text(encoding='utf-8').rstrip()
+            files.update({name: name for name in ('src/rocksdb_import.xl', 'test/rocksdb_import.xl')})
     for template, staged in files.items():
         path = destination / staged
         path.parent.mkdir(parents=True, exist_ok=True)
         text = (BINDING / template).read_text(encoding='utf-8')
         if template == 'src/database.xl.in':
             text = text.replace('\n@ENGINE_METHODS@', methods)
+        if template == 'src/rocksdb_files.xl.in':
+            extra = '    string directory\n    uint64 smallestSequence\n    uint64 largestSequence'
+            text = text.replace('@FILE_FIELDS@', extra if windows else '')
+            text = text.replace('@FILE_DETAILS@', '            _readFileDetails(files, index, item)' if windows else '')
         path.write_text(text.replace('@ENGINE@', args.engine).replace('@UPPER@', args.engine.upper()),
                         encoding='utf-8', newline='\n')
-    if leveldb:
-        include = destination / 'include/leveldb'
-        include.mkdir()
-        for header in public_headers:
-            shutil.copy2(header, include / header.name)
+    include = destination / 'include' / args.engine
+    include.mkdir()
+    for header in public_headers:
+        shutil.copy2(header, include / header.name)
     with (destination / 'README.md').open('a', encoding='utf-8', newline='\n') as readme:
         readme.write((BINDING / f'{args.engine}.md').read_text(encoding='utf-8'))
     shutil.copy2(args.license, destination / f'LICENSE.{args.engine}')
@@ -145,10 +163,15 @@ def main():
                       'test/leveldb_background.xl'))
         links.extend((f'native/{library.name}', f'native/{sst}'))
     else:
-        sources.extend(('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl'))
-        tests.append('test/rocksdb_columns.xl')
+        sources.extend(('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl', 'src/rocksdb_recovery.xl'))
+        tests.extend(('test/rocksdb_columns.xl', 'test/rocksdb_recovery.xl'))
+        sources.append('src/rocksdb_files.xl')
+        if windows:
+            sources.append('src/rocksdb_import.xl')
+            tests.append('test/rocksdb_import.xl')
+        links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.1.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.2.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

@@ -1,0 +1,44 @@
+extern "xl_rocksdb_live_files" @header("rocksdb_files_abi.h") @no_raise func _liveFiles(point database) as point
+extern "xl_rocksdb_files_count" @header("rocksdb_files_abi.h") @no_raise func _filesCount(point files) as c_int
+extern "xl_rocksdb_files_close" @header("rocksdb_files_abi.h") @no_raise func _filesClose(point files)
+extern "xl_rocksdb_file_name" @header("rocksdb_files_abi.h") @no_raise func _fileName(point files, c_int index) as string
+extern "xl_rocksdb_file_family" @header("rocksdb_files_abi.h") @no_raise func _fileFamily(point files, c_int index) as string
+extern "xl_rocksdb_file_info" @header("rocksdb_files_abi.h") @no_raise @c_outputs(2,3,4,5) func _fileInfo(point files, c_int index) as (c_int,c_size,uint64,uint64)
+extern "xl_rocksdb_file_key" @header("rocksdb_files_abi.h") @no_raise @c_output(3) @c_output_view(3,"bytes") func _fileKey(point files, c_int index, c_int largest) as bytes
+
+export class LiveFile
+    string family
+    string name
+    c_int level
+    c_size size
+    uint64 entries
+    uint64 deletions
+    bytes smallestKey
+    bytes largestKey
+@FILE_FIELDS@
+end
+
+func _readFiles(point files) as array<LiveFile>
+    if files == null then throw RuntimeError "Unable to allocate RocksDB live files" end
+    try
+        array<LiveFile> result = []
+        for n in range(int(_filesCount(files)))
+            c_int index = c_int(n)
+            auto item = LiveFile()
+            item.name = _fileName(files, index)
+            item.family = _fileFamily(files, index)
+            auto level, size, entries, deletions = _fileInfo(files, index)
+            item.level = level
+            item.size = size
+            item.entries = entries
+            item.deletions = deletions
+            item.smallestKey = _fileKey(files, index, c_int(0))
+            item.largestKey = _fileKey(files, index, c_int(1))
+@FILE_DETAILS@
+            result.append(item)
+        end
+        return result
+    finally
+        _filesClose(files)
+    end
+end

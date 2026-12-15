@@ -27,3 +27,33 @@
         if accepted == 0 then throw ValueError "RocksDB batch belongs to another database" end
         _raise(failure)
     end
+
+    func latestSequence() as uint64
+        return _latestSequence(self.checkedHandle())
+    end
+
+    func liveFiles() as array<LiveFile>
+        return _readFiles(_liveFiles(self.checkedHandle()))
+    end
+
+    func flush(bool wait = true, ColumnFamily? family = null)
+        point database = self.checkedHandle()
+        point column = null
+        if family != null then
+            column = family._handle()
+            if _familyDatabase(column) != database then throw ValueError "RocksDB column belongs to another database" end
+        end
+        _checkRocks(_flush(database, column, c_int(wait)))
+    end
+
+    func flushWal(bool sync = true)
+        _checkRocks(_flushWal(self.checkedHandle(), c_int(sync)))
+    end
+
+    func checkpoint() as Checkpoint
+        return Checkpoint._create(self.checkedHandle())
+    end
+
+    func backup(BackupEngine engine, bool flushBeforeBackup = false)
+        _checkRocks(_backupCreate(engine._handle(), self.checkedHandle(), c_int(flushBeforeBackup)))
+    end

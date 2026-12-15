@@ -1,0 +1,414 @@
+extern "rocksdb_env_t*" class _RocksEnv @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+
+extern "rocksdb_backup_engine_options_t*" class _BackupOptions @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_rocksdb_status_message" @header("rocksdb_recovery_abi.h") @no_raise func _rocksStatusMessage(point status) as string
+extern "xl_rocksdb_status_dispose" @header("rocksdb_recovery_abi.h") @no_raise func _rocksStatusDispose(point status)
+extern "xl_rocksdb_environment_create" @header("rocksdb_recovery_abi.h") @no_raise func _environmentCreate(c_int memory) as point
+extern "xl_rocksdb_environment_close" @header("rocksdb_recovery_abi.h") @no_raise func _environmentClose(point handle)
+extern "xl_rocksdb_environment_native" @header("rocksdb_recovery_abi.h") @no_raise func _environmentNative(point handle) as _RocksEnv
+extern "xl_rocksdb_backup_options_close" @header("rocksdb_recovery_abi.h") @no_raise func _backupOptionsClose(point handle)
+extern "xl_rocksdb_backup_options_create" @header("rocksdb_recovery_abi.h") @no_raise @c_outputs(1,2) func _backupOptionsCreate(string directory) as (point,point)
+extern "xl_rocksdb_backup_options_native" @header("rocksdb_recovery_abi.h") @no_raise func _backupOptionsNative(point handle) as _BackupOptions
+extern "xl_rocksdb_backup_environment" @header("rocksdb_recovery_abi.h") @no_raise func _backupEnvironment(point handle, point storage)
+extern "xl_rocksdb_backup_directory" @header("rocksdb_recovery_abi.h") @no_raise func _backupDirectory(point handle, string directory) as point
+extern "xl_rocksdb_backup_close" @header("rocksdb_recovery_abi.h") @no_raise func _backupClose(point handle)
+extern "xl_rocksdb_backup_open" @header("rocksdb_recovery_abi.h") @no_raise @c_outputs(1,2) func _backupOpen(string directory) as (point,point)
+extern "xl_rocksdb_backup_configured" @header("rocksdb_recovery_abi.h") @no_raise @c_outputs(2,3) func _backupConfigured(point settings, point source) as (point,point)
+extern "xl_rocksdb_backup_create" @header("rocksdb_recovery_abi.h") @no_raise func _backupCreate(point handle, point database, c_int flush) as point
+extern "xl_rocksdb_backup_verify" @header("rocksdb_recovery_abi.h") @no_raise func _backupVerify(point handle, c_uint id) as point
+extern "xl_rocksdb_backup_purge" @header("rocksdb_recovery_abi.h") @no_raise func _backupPurge(point handle, c_uint keep) as point
+extern "xl_rocksdb_backup_info" @header("rocksdb_recovery_abi.h") @no_raise func _backupInfo(point handle) as point
+extern "xl_rocksdb_backup_count" @header("rocksdb_recovery_abi.h") @no_raise func _backupCount(point info) as c_int
+extern "xl_rocksdb_backup_entry" @header("rocksdb_recovery_abi.h") @no_raise @c_outputs(2,3,4,5) func _backupEntry(point info, c_int index) as (c_uint,int64,uint64,c_uint)
+extern "xl_rocksdb_backup_info_close" @header("rocksdb_recovery_abi.h") @no_raise func _backupInfoClose(point info)
+extern "xl_rocksdb_backup_restore" @header("rocksdb_recovery_abi.h") @no_raise func _backupRestore(point handle, string directory, string wal, c_int latest, c_uint id, c_int keepLogs) as point
+extern "xl_rocksdb_checkpoint_open" @header("rocksdb_recovery_abi.h") @no_raise @c_outputs(1,2) func _checkpointOpen(point database) as (point,point)
+extern "xl_rocksdb_checkpoint_save" @header("rocksdb_recovery_abi.h") @no_raise func _checkpointSave(point handle, string directory, uint64 threshold) as point
+extern "xl_rocksdb_checkpoint_close" @header("rocksdb_recovery_abi.h") @no_raise func _checkpointClose(point handle)
+extern "xl_rocksdb_latest_sequence" @header("rocksdb_recovery_abi.h") @no_raise func _latestSequence(point database) as uint64
+extern "xl_rocksdb_flush" @header("rocksdb_recovery_abi.h") @no_raise func _flush(point database, point family, c_int wait) as point
+extern "xl_rocksdb_flush_wal" @header("rocksdb_recovery_abi.h") @no_raise func _flushWal(point database, c_int sync) as point
+
+extern "rocksdb_env_set_background_threads" @header("rocksdb/c.h") @no_raise func _envSetBackgroundThreads(_RocksEnv handle, c_int value)
+extern "rocksdb_env_get_background_threads" @header("rocksdb/c.h") @no_raise func _envGetBackgroundThreads(_RocksEnv handle) as c_int
+extern "rocksdb_env_set_high_priority_background_threads" @header("rocksdb/c.h") @no_raise func _envSetHighPriorityBackgroundThreads(_RocksEnv handle, c_int value)
+extern "rocksdb_env_get_high_priority_background_threads" @header("rocksdb/c.h") @no_raise func _envGetHighPriorityBackgroundThreads(_RocksEnv handle) as c_int
+extern "rocksdb_env_set_low_priority_background_threads" @header("rocksdb/c.h") @no_raise func _envSetLowPriorityBackgroundThreads(_RocksEnv handle, c_int value)
+extern "rocksdb_env_get_low_priority_background_threads" @header("rocksdb/c.h") @no_raise func _envGetLowPriorityBackgroundThreads(_RocksEnv handle) as c_int
+extern "rocksdb_env_set_bottom_priority_background_threads" @header("rocksdb/c.h") @no_raise func _envSetBottomPriorityBackgroundThreads(_RocksEnv handle, c_int value)
+extern "rocksdb_env_get_bottom_priority_background_threads" @header("rocksdb/c.h") @no_raise func _envGetBottomPriorityBackgroundThreads(_RocksEnv handle) as c_int
+extern "rocksdb_env_join_all_threads" @header("rocksdb/c.h") @no_raise func _joinAllThreads(_RocksEnv handle)
+extern "rocksdb_env_lower_thread_pool_io_priority" @header("rocksdb/c.h") @no_raise func _lowerThreadPoolIOPriority(_RocksEnv handle)
+extern "rocksdb_env_lower_thread_pool_cpu_priority" @header("rocksdb/c.h") @no_raise func _lowerThreadPoolCPUPriority(_RocksEnv handle)
+extern "rocksdb_env_lower_high_priority_thread_pool_io_priority" @header("rocksdb/c.h") @no_raise func _lowerHighPriorityThreadPoolIOPriority(_RocksEnv handle)
+extern "rocksdb_env_lower_high_priority_thread_pool_cpu_priority" @header("rocksdb/c.h") @no_raise func _lowerHighPriorityThreadPoolCPUPriority(_RocksEnv handle)
+
+extern "rocksdb_backup_engine_options_set_share_table_files" @header("rocksdb/c.h") @no_raise func _backupSetShareTableFiles(_BackupOptions handle, c_uchar value)
+extern "rocksdb_backup_engine_options_get_share_table_files" @header("rocksdb/c.h") @no_raise func _backupGetShareTableFiles(_BackupOptions handle) as c_uchar
+extern "rocksdb_backup_engine_options_set_sync" @header("rocksdb/c.h") @no_raise func _backupSetSync(_BackupOptions handle, c_uchar value)
+extern "rocksdb_backup_engine_options_get_sync" @header("rocksdb/c.h") @no_raise func _backupGetSync(_BackupOptions handle) as c_uchar
+extern "rocksdb_backup_engine_options_set_destroy_old_data" @header("rocksdb/c.h") @no_raise func _backupSetDestroyOldData(_BackupOptions handle, c_uchar value)
+extern "rocksdb_backup_engine_options_get_destroy_old_data" @header("rocksdb/c.h") @no_raise func _backupGetDestroyOldData(_BackupOptions handle) as c_uchar
+extern "rocksdb_backup_engine_options_set_backup_log_files" @header("rocksdb/c.h") @no_raise func _backupSetBackupLogFiles(_BackupOptions handle, c_uchar value)
+extern "rocksdb_backup_engine_options_get_backup_log_files" @header("rocksdb/c.h") @no_raise func _backupGetBackupLogFiles(_BackupOptions handle) as c_uchar
+extern "rocksdb_backup_engine_options_set_backup_rate_limit" @header("rocksdb/c.h") @no_raise func _backupSetBackupRateLimit(_BackupOptions handle, uint64 value)
+extern "rocksdb_backup_engine_options_get_backup_rate_limit" @header("rocksdb/c.h") @no_raise func _backupGetBackupRateLimit(_BackupOptions handle) as uint64
+extern "rocksdb_backup_engine_options_set_restore_rate_limit" @header("rocksdb/c.h") @no_raise func _backupSetRestoreRateLimit(_BackupOptions handle, uint64 value)
+extern "rocksdb_backup_engine_options_get_restore_rate_limit" @header("rocksdb/c.h") @no_raise func _backupGetRestoreRateLimit(_BackupOptions handle) as uint64
+extern "rocksdb_backup_engine_options_set_max_background_operations" @header("rocksdb/c.h") @no_raise func _backupSetMaxBackgroundOperations(_BackupOptions handle, c_int value)
+extern "rocksdb_backup_engine_options_get_max_background_operations" @header("rocksdb/c.h") @no_raise func _backupGetMaxBackgroundOperations(_BackupOptions handle) as c_int
+extern "rocksdb_backup_engine_options_set_callback_trigger_interval_size" @header("rocksdb/c.h") @no_raise func _backupSetCallbackTriggerIntervalSize(_BackupOptions handle, uint64 value)
+extern "rocksdb_backup_engine_options_get_callback_trigger_interval_size" @header("rocksdb/c.h") @no_raise func _backupGetCallbackTriggerIntervalSize(_BackupOptions handle) as uint64
+extern "rocksdb_backup_engine_options_set_max_valid_backups_to_open" @header("rocksdb/c.h") @no_raise func _backupSetMaxValidBackupsToOpen(_BackupOptions handle, c_int value)
+extern "rocksdb_backup_engine_options_get_max_valid_backups_to_open" @header("rocksdb/c.h") @no_raise func _backupGetMaxValidBackupsToOpen(_BackupOptions handle) as c_int
+extern "rocksdb_backup_engine_options_set_share_files_with_checksum_naming" @header("rocksdb/c.h") @no_raise func _backupSetShareFilesWithChecksumNaming(_BackupOptions handle, c_int value)
+extern "rocksdb_backup_engine_options_get_share_files_with_checksum_naming" @header("rocksdb/c.h") @no_raise func _backupGetShareFilesWithChecksumNaming(_BackupOptions handle) as c_int
+
+export const c_int BACKUP_LEGACY_CRC32C_AND_FILE_SIZE = 1
+export const c_int BACKUP_USE_DB_SESSION_ID = 2
+export const c_int BACKUP_INCLUDE_FILE_SIZE = -2147483648
+
+func _checkRocks(point status)
+    if status == null then return end
+    try
+        throw RuntimeError _rocksStatusMessage(status)
+    finally
+        _rocksStatusDispose(status)
+    end
+end
+
+export class Environment
+    private point native
+
+    create(bool memory = false)
+        self.native = _environmentCreate(c_int(memory))
+        if self.native == null then throw RuntimeError "Unable to create RocksDB environment" end
+    end
+
+    destroy()
+        _environmentClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _environmentClose(old)
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB environment is closed" end
+        return self.native
+    end
+
+    private func nativeHandle() as _RocksEnv
+        return _environmentNative(self._handle())
+    end
+
+    func setBackgroundThreads(c_int value)
+        if value < 0 then throw ValueError "Invalid RocksDB backgroundThreads" end
+        _envSetBackgroundThreads(self.nativeHandle(), value)
+    end
+
+    func backgroundThreads() as c_int
+        return _envGetBackgroundThreads(self.nativeHandle())
+    end
+
+    func setHighPriorityBackgroundThreads(c_int value)
+        if value < 0 then throw ValueError "Invalid RocksDB highPriorityBackgroundThreads" end
+        _envSetHighPriorityBackgroundThreads(self.nativeHandle(), value)
+    end
+
+    func highPriorityBackgroundThreads() as c_int
+        return _envGetHighPriorityBackgroundThreads(self.nativeHandle())
+    end
+
+    func setLowPriorityBackgroundThreads(c_int value)
+        if value < 0 then throw ValueError "Invalid RocksDB lowPriorityBackgroundThreads" end
+        _envSetLowPriorityBackgroundThreads(self.nativeHandle(), value)
+    end
+
+    func lowPriorityBackgroundThreads() as c_int
+        return _envGetLowPriorityBackgroundThreads(self.nativeHandle())
+    end
+
+    func setBottomPriorityBackgroundThreads(c_int value)
+        if value < 0 then throw ValueError "Invalid RocksDB bottomPriorityBackgroundThreads" end
+        _envSetBottomPriorityBackgroundThreads(self.nativeHandle(), value)
+    end
+
+    func bottomPriorityBackgroundThreads() as c_int
+        return _envGetBottomPriorityBackgroundThreads(self.nativeHandle())
+    end
+
+    func joinAllThreads()
+        _joinAllThreads(self.nativeHandle())
+    end
+
+    func lowerThreadPoolIOPriority()
+        _lowerThreadPoolIOPriority(self.nativeHandle())
+    end
+
+    func lowerThreadPoolCPUPriority()
+        _lowerThreadPoolCPUPriority(self.nativeHandle())
+    end
+
+    func lowerHighPriorityThreadPoolIOPriority()
+        _lowerHighPriorityThreadPoolIOPriority(self.nativeHandle())
+    end
+
+    func lowerHighPriorityThreadPoolCPUPriority()
+        _lowerHighPriorityThreadPoolCPUPriority(self.nativeHandle())
+    end
+end
+
+export class BackupOptions
+    private point native
+
+    create(string directory)
+        _checkPath(directory)
+        auto settings, failure = _backupOptionsCreate(directory)
+        _checkRocks(failure)
+        if settings == null then throw RuntimeError "Unable to allocate RocksDB backup options" end
+        self.native = settings
+    end
+
+    destroy()
+        _backupOptionsClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _backupOptionsClose(old)
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB backup options is closed" end
+        return self.native
+    end
+
+    private func nativeHandle() as _BackupOptions
+        return _backupOptionsNative(self._handle())
+    end
+
+    func setBackupDirectory(string directory)
+        _checkPath(directory)
+        _checkRocks(_backupDirectory(self._handle(), directory))
+    end
+
+    func setEnvironment(Environment? storage = null)
+        point handle = null
+        if storage != null then handle = storage._handle() end
+        _backupEnvironment(self._handle(), handle)
+    end
+
+    func setShareTableFiles(bool value)
+        _backupSetShareTableFiles(self.nativeHandle(), c_uchar(value))
+    end
+
+    func shareTableFiles() as bool
+        return _backupGetShareTableFiles(self.nativeHandle()) != 0
+    end
+
+    func setSync(bool value)
+        _backupSetSync(self.nativeHandle(), c_uchar(value))
+    end
+
+    func sync() as bool
+        return _backupGetSync(self.nativeHandle()) != 0
+    end
+
+    func setDestroyOldData(bool value)
+        _backupSetDestroyOldData(self.nativeHandle(), c_uchar(value))
+    end
+
+    func destroyOldData() as bool
+        return _backupGetDestroyOldData(self.nativeHandle()) != 0
+    end
+
+    func setBackupLogFiles(bool value)
+        _backupSetBackupLogFiles(self.nativeHandle(), c_uchar(value))
+    end
+
+    func backupLogFiles() as bool
+        return _backupGetBackupLogFiles(self.nativeHandle()) != 0
+    end
+
+    func setBackupRateLimit(uint64 value)
+        _backupSetBackupRateLimit(self.nativeHandle(), value)
+    end
+
+    func backupRateLimit() as uint64
+        return _backupGetBackupRateLimit(self.nativeHandle())
+    end
+
+    func setRestoreRateLimit(uint64 value)
+        _backupSetRestoreRateLimit(self.nativeHandle(), value)
+    end
+
+    func restoreRateLimit() as uint64
+        return _backupGetRestoreRateLimit(self.nativeHandle())
+    end
+
+    func setMaxBackgroundOperations(c_int value)
+        if value < 1 then throw ValueError "Invalid RocksDB maxBackgroundOperations" end
+        _backupSetMaxBackgroundOperations(self.nativeHandle(), value)
+    end
+
+    func maxBackgroundOperations() as c_int
+        return _backupGetMaxBackgroundOperations(self.nativeHandle())
+    end
+
+    func setCallbackTriggerIntervalSize(uint64 value)
+        _backupSetCallbackTriggerIntervalSize(self.nativeHandle(), value)
+    end
+
+    func callbackTriggerIntervalSize() as uint64
+        return _backupGetCallbackTriggerIntervalSize(self.nativeHandle())
+    end
+
+    func setMaxValidBackupsToOpen(c_int value)
+        if value < 0 then throw ValueError "Invalid RocksDB maxValidBackupsToOpen" end
+        _backupSetMaxValidBackupsToOpen(self.nativeHandle(), value)
+    end
+
+    func maxValidBackupsToOpen() as c_int
+        return _backupGetMaxValidBackupsToOpen(self.nativeHandle())
+    end
+
+    func setShareFilesWithChecksumNaming(c_int value)
+        if value != 1 and value != 2 and value != -2147483647 and value != -2147483646 then throw ValueError "Invalid RocksDB shareFilesWithChecksumNaming" end
+        _backupSetShareFilesWithChecksumNaming(self.nativeHandle(), value)
+    end
+
+    func shareFilesWithChecksumNaming() as c_int
+        return _backupGetShareFilesWithChecksumNaming(self.nativeHandle())
+    end
+end
+
+export class BackupInfo
+    uint32 id
+    int64 timestamp
+    uint64 size
+    uint32 fileCount
+end
+
+export class BackupEngine
+    private point native
+
+    create(string directory)
+        _checkPath(directory)
+        auto engine, failure = _backupOpen(directory)
+        _checkRocks(failure)
+        if engine == null then throw RuntimeError "Unable to allocate RocksDB backup engine" end
+        self.native = engine
+    end
+
+    create(BackupOptions settings, Environment? source = null)
+        point handle = null
+        if source != null then handle = source._handle() end
+        auto engine, failure = _backupConfigured(settings._handle(), handle)
+        _checkRocks(failure)
+        if engine == null then throw RuntimeError "Unable to allocate RocksDB backup engine" end
+        self.native = engine
+    end
+
+    destroy()
+        _backupClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _backupClose(old)
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB backup engine is closed" end
+        return self.native
+    end
+
+    func backups() as array<BackupInfo>
+        array<BackupInfo> result = []
+        point info = _backupInfo(self._handle())
+        if info == null then throw RuntimeError "Unable to allocate RocksDB backup list" end
+        try
+            for index in range(int(_backupCount(info)))
+                auto id, timestamp, size, files = _backupEntry(info, c_int(index))
+                auto entry = BackupInfo()
+                entry.id = uint32(id)
+                entry.timestamp = timestamp
+                entry.size = size
+                entry.fileCount = uint32(files)
+                result.append(entry)
+            end
+            return result
+        finally
+            _backupInfoClose(info)
+        end
+    end
+
+    func verify(uint32 id)
+        _checkRocks(_backupVerify(self._handle(), c_uint(id)))
+    end
+
+    func purge(uint32 keep)
+        _checkRocks(_backupPurge(self._handle(), c_uint(keep)))
+    end
+
+    private func restoreTo(bool latest, uint32 id, string directory, string? walDirectory, bool keepLogFiles)
+        _checkPath(directory)
+        string wal = walDirectory ?? directory
+        _checkPath(wal)
+        _checkRocks(_backupRestore(self._handle(), directory, wal, c_int(latest), c_uint(id), c_int(keepLogFiles)))
+    end
+
+    func restoreLatest(string directory, string? walDirectory = null, bool keepLogFiles = false)
+        self.restoreTo(true, uint32(0), directory, walDirectory, keepLogFiles)
+    end
+
+    func restore(uint32 id, string directory, string? walDirectory = null, bool keepLogFiles = false)
+        self.restoreTo(false, id, directory, walDirectory, keepLogFiles)
+    end
+end
+
+export class Checkpoint
+    private point native
+
+    private create()
+    end
+
+    static func _create(point database) as Checkpoint
+        auto result = Checkpoint()
+        auto checkpoint, failure = _checkpointOpen(database)
+        _raise(failure)
+        if checkpoint == null then throw RuntimeError "Unable to allocate RocksDB checkpoint" end
+        result.native = checkpoint
+        return result
+    end
+
+    destroy()
+        _checkpointClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _checkpointClose(old)
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB checkpoint is closed" end
+        return self.native
+    end
+
+    func save(string directory, uint64 logSizeForFlush = 0)
+        _checkPath(directory)
+        _checkRocks(_checkpointSave(self._handle(), directory, logSizeForFlush))
+    end
+end

@@ -1,0 +1,154 @@
+import rocksdb
+
+func checkContents(string path, bytes expected)
+    auto db, columns = rocksdb.openColumnFamiliesReadOnly(path, ["default","archive"])
+    assert (db.get(b"k\0ey") ?? b"") == expected
+    assert (columns[1].get(b"binary") ?? b"") == b"abc\0def"
+    auto empty = columns[1].get(b"")
+    assert empty != null and empty == b""
+    for family in columns
+        family.close()
+    end
+    db.close()
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db, columns = rocksdb.openColumnFamilies(path, ["default","archive"], true, true)
+    auto settings = rocksdb.BackupOptions(path + "-unused")
+    settings.setBackupDirectory(path + "-store")
+    settings.setBackupRateLimit(uint64(5000000000))
+    settings.setRestoreRateLimit(uint64(6000000000))
+    settings.setCallbackTriggerIntervalSize(uint64(7000000000))
+    settings.setMaxBackgroundOperations(c_int(2))
+    settings.setMaxValidBackupsToOpen(c_int(8))
+    settings.setShareTableFiles(true)
+    settings.setSync(true)
+    settings.setDestroyOldData(false)
+    settings.setBackupLogFiles(true)
+    settings.setShareFilesWithChecksumNaming(rocksdb.BACKUP_USE_DB_SESSION_ID)
+    assert settings.shareTableFiles() and settings.sync() and settings.backupLogFiles()
+    assert not settings.destroyOldData()
+    assert settings.maxBackgroundOperations() == 2 and settings.maxValidBackupsToOpen() == 8
+    assert settings.backupRateLimit() == uint64(5000000000)
+    assert settings.restoreRateLimit() == uint64(6000000000)
+    assert settings.callbackTriggerIntervalSize() == uint64(7000000000)
+    assert settings.shareFilesWithChecksumNaming() == rocksdb.BACKUP_USE_DB_SESSION_ID
+    bool badName = false
+    try
+        settings.setBackupDirectory("bad\0path")
+    catch ValueError
+        badName = true
+    end
+    assert badName
+    auto source = rocksdb.Environment()
+    auto storage = rocksdb.Environment()
+    assert source.backgroundThreads() >= 0
+    settings.setEnvironment(storage)
+    storage.close()
+    auto engine = rocksdb.BackupEngine(settings, source)
+    source.close()
+    settings.setEnvironment()
+    settings.close()
+    assert engine.backups().length == 0
+    bool none = false
+    try
+        engine.restoreLatest(path + "-none")
+    catch RuntimeError e
+        none = e.message != ""
+    end
+    assert none
+    bool invalidWal = false
+    try
+        engine.restoreLatest(path + "-none", "bad\0wal")
+    catch ValueError
+        invalidWal = true
+    end
+    assert invalidWal
+
+    uint64 before = db.latestSequence()
+    db.put(b"k\0ey", b"one")
+    columns[1].put(b"binary", b"abc\0def")
+    columns[1].put(b"", b"")
+    assert db.latestSequence() == before + uint64(3)
+    db.flushWal()
+    auto unrelated = rocksdb.open(path + "-unrelated")
+    bool mismatch = false
+    try
+        unrelated.flush(true, columns[1])
+    catch ValueError
+        mismatch = true
+    end
+    unrelated.close()
+    assert mismatch
+    db.flush(true, columns[1])
+    auto live = db.liveFiles()
+    bool archived = false
+    for file in live
+        if file.family == "archive" then
+            archived = file.name != "" and file.size > c_size(0) and file.entries == uint64(2)
+            assert file.smallestKey == b"" and file.largestKey == b"binary"
+            assert file.deletions == uint64(0)
+        end
+    end
+    assert archived
+    db.backup(engine)
+    db.put(b"k\0ey", b"two")
+    db.flush()
+    db.backup(engine, true)
+    auto list = engine.backups()
+    assert list.length == 2 and list[0].id != list[1].id
+    for entry in list
+        assert entry.size > uint64(0) and entry.timestamp > 0 and entry.fileCount > uint32(0)
+        engine.verify(entry.id)
+    end
+    db.put(b"k\0ey", b"three")
+    auto pointInTime = db.checkpoint()
+    for family in columns
+        family.close()
+    end
+    db.close()
+    pointInTime.save(path + "-copy", uint64(10000000))
+    bool collision = false
+    try
+        pointInTime.save(path + "-copy")
+    catch RuntimeError e
+        collision = e.message != ""
+    end
+    assert collision
+    pointInTime.close()
+    pointInTime.close()
+    assert live.length >= 1
+    auto reopened, reopenedColumns = rocksdb.openColumnFamilies(path, ["default","archive"], false)
+    for family in reopenedColumns
+        family.close()
+    end
+    reopened.close()
+    engine.restore(list[0].id, path + "-one")
+    engine.restoreLatest(path + "-two", path + "-separate-wal", true)
+    engine.purge(uint32(1))
+    auto remaining = engine.backups()
+    assert remaining.length == 1 and remaining[0].id == list[1].id
+    bool missing = false
+    try
+        engine.verify(list[0].id)
+    catch RuntimeError e
+        missing = e.message != ""
+    end
+    assert missing
+    engine.close()
+    engine.close()
+    bool closed = false
+    try
+        engine.backups()
+    catch RuntimeError
+        closed = true
+    end
+    assert closed and list[0].size > uint64(0)
+    checkContents(path + "-one", b"one")
+    checkContents(path + "-two", b"two")
+    checkContents(path + "-copy", b"three")
+    print("RocksDB backups and checkpoints ok")
+    return 0
+end

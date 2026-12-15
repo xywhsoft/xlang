@@ -1,0 +1,27 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.open(path, exclusive=true)
+    auto backups = rocksdb.BackupEngine(path + "-backups")
+    db.put(b"balance", b"100")
+    db.backup(backups, true)
+    auto entries = backups.backups()
+    backups.verify(entries[entries.length - 1].id)
+    db.put(b"balance", b"80")
+    auto checkpoint = db.checkpoint()
+    db.close()
+    checkpoint.save(path + "-checkpoint")
+    checkpoint.close()
+    backups.restoreLatest(path + "-restored")
+    backups.close()
+    auto previous = rocksdb.open(path + "-restored", false)
+    auto current = rocksdb.open(path + "-checkpoint", false)
+    assert (previous.get(b"balance") ?? b"") == b"100"
+    assert (current.get(b"balance") ?? b"") == b"80"
+    previous.close()
+    current.close()
+    print("RocksDB recovery example ok")
+    return 0
+end

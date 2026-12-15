@@ -1,0 +1,8 @@
+
+
+    func importColumnFamily(string name, ExportMetadata metadata, bool moveFiles = false) as ColumnFamily
+        _checkColumnName(name)
+        auto native, failure = _importFamily(self.checkedHandle(), name, metadata._handle(), c_int(moveFiles))
+        _raise(failure)
+        return ColumnFamily._adopt(name, native)
+    end

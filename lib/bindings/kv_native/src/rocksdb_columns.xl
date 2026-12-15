@@ -127,6 +127,10 @@ export class ColumnFamily
         _checkColumnName(name)
         auto native, failure = _familyCreate(database, name)
         _raise(failure)
+        return ColumnFamily._adopt(name, native)
+    end
+
+    static func _adopt(string name, point native) as ColumnFamily
         if native == null then throw RuntimeError "Unable to allocate RocksDB column family" end
         try
             auto result = ColumnFamily(name)

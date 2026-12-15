@@ -1,0 +1,56 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.open(path)
+    auto family = db.createColumnFamily("input")
+    family.put(b"a\0x", b"value\0one")
+    family.put(b"z\0y", b"")
+    auto destination = rocksdb.open(path + "-destination")
+    auto other = destination.defaultColumnFamily()
+    auto cp = db.checkpoint()
+    bool mismatch = false
+    try
+        auto wrong = rocksdb.ExportMetadata(cp, other, path + "-wrong")
+    catch ValueError
+        mismatch = true
+    end
+    assert mismatch
+    other.close()
+    auto exported = rocksdb.ExportMetadata(cp, family, path + "-export")
+    cp.close()
+    family.close()
+    db.close()
+    auto files = exported.files()
+    assert files.length == 1
+    assert files[0].smallestKey == b"a\0x" and files[0].largestKey == b"z\0y"
+    assert files[0].size > c_size(0) and files[0].name != "" and files[0].directory != ""
+    string comparator = exported.comparatorName()
+    assert comparator != ""
+    auto rebuilt = rocksdb.ExportMetadata()
+    rebuilt.setComparatorName(comparator)
+    rebuilt.setFiles(files)
+    auto copied = rebuilt.files()
+    assert copied.length == 1 and copied[0].name == files[0].name
+    assert copied[0].smallestSequence == files[0].smallestSequence
+    assert copied[0].largestSequence == files[0].largestSequence
+    assert copied[0].directory == files[0].directory
+    assert copied[0].entries == files[0].entries and copied[0].deletions == files[0].deletions
+    assert copied[0].smallestKey == files[0].smallestKey and copied[0].largestKey == files[0].largestKey
+    assert copied[0].size == files[0].size and copied[0].level == files[0].level
+    assert copied[0].family == files[0].family
+    assert rebuilt.comparatorName() == comparator
+    auto imported = destination.importColumnFamily("output", exported)
+    exported.close()
+    assert (imported.get(b"a\0x") ?? b"") == b"value\0one"
+    assert imported.get(b"z\0y") != null
+    imported.close()
+    auto second = destination.importColumnFamily("reconstructed", rebuilt)
+    rebuilt.close()
+    destination.close()
+    assert (second.get(b"a\0x") ?? b"") == b"value\0one"
+    second.close()
+    print("RocksDB export and import ok")
+    return 0
+end

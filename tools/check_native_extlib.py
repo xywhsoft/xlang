@@ -176,6 +176,12 @@ def main():
         cases = {**cases, 'examples/column_families.xl': 'RocksDB column families example ok',
                  'test/rocksdb_columns.xl': 'RocksDB column families, snapshots and writes ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
+        if 'test/rocksdb_recovery.xl' in metadata['coverage']['tests']:
+            public_headers.append(package / 'include/rocksdb/c.h')
+            cases.update({'examples/recovery.xl': 'RocksDB recovery example ok',
+                          'test/rocksdb_recovery.xl': 'RocksDB backups and checkpoints ok'})
+        if 'test/rocksdb_import.xl' in metadata['coverage']['tests']:
+            cases['test/rocksdb_import.xl'] = 'RocksDB export and import ok'
     if args.name == 'pdf' and 'test/object_graph.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/inspect.xl': 'PDF page inspection ok',
                  'test/object_graph.xl': 'PDF object graph and read streams ok'}
@@ -488,6 +494,8 @@ def main():
         test_fixtures.append(package / 'test/uri_native.c')
     if args.name == 'rocksdb' and 'test/rocksdb_columns.xl' in cases:
         test_fixtures.append(package / 'test/rocksdb_columns_native.c')
+        if 'test/rocksdb_recovery.xl' in cases:
+            test_fixtures.append(package / 'test/rocksdb_recovery_native.c')
     if args.name == 'pdf' and 'test/object_graph.xl' in cases:
         test_fixtures.append(package / 'test/stream_native.c')
     if args.name == 'pdf' and 'test/writing.xl' in cases:
