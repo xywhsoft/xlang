@@ -1,0 +1,56 @@
+func unexpectedFallback() as bytes
+    throw ValueError "the alias should be present"
+end
+
+func inspect(string path)
+    bytes? data = file.readBytes(path)
+    auto saved = data
+    auto payload = saved ?? unexpectedFallback()
+    auto other = payload
+    assert saved != null and other.length == 3
+    assert hash.u64(payload) == hash.u64(b"A\0\xff")
+    assert other + b"!" == b"A\0\xff!"
+
+    // Each use borrows the original snapshot, including across cleanup edges.
+    int total = 0
+    for index, octet in other
+        if index == 1 then continue end
+        total += octet
+    end
+    assert total == 320
+    try
+        auto scoped = payload
+        assert scoped[99] == 0
+        assert false
+    catch IndexError
+        assert other[1] == 0
+    finally
+        assert data != null
+    end
+
+    auto buffer = Buffer("before")
+    auto snapshot = buffer.toBytes()
+    bytes? alias = snapshot
+    assert buffer.assign(b"after")
+    assert (alias ?? unexpectedFallback()) == b"before"
+    if alias != null
+        auto refined = alias
+        assert refined.length == 6 and refined[-1] == 101
+    else
+        assert false
+    end
+end
+
+string path = "build/test/stdlib_byte_span_aliases_trim.bin"
+assert file.writeBytes(path, b"A\0\xff")
+try
+    inspect(path)
+finally
+    assert file.delete(path)
+end
+
+// Empty static bytes remain present even with a null data pointer.
+bytes? empty = b""
+auto copy = empty
+auto selected = copy ?? unexpectedFallback()
+assert selected.length == 0

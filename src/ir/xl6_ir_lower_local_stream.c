@@ -426,6 +426,11 @@ static int xl6IrLowerLocalReadSpanDeclaration(
 {
     const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
     if (function->kind != XL6_IR_FUNCTION_USER && function->kind != XL6_IR_FUNCTION_MODULE_INIT) return 0;
+    if (xl6IrLocalReadSpanAlias(ctx->module, id)) {
+        if (!xl6IrLowerRemoveUnmaterializedLocalCleanup(ctx, id, node->symbol))
+            xl6IrLowerDiag(ctx, id, "XLIR cannot remove read-only byte alias cleanup");
+        return 1;
+    }
     XL6_IrNodeId init = xl6IrLocalReadSpanInitializer(ctx->module, id);
     XL6_IrLocalStreamCall call, factory;
     const XL6_IrStorage* storage;

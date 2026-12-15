@@ -8861,6 +8861,7 @@ bool xl6IrLocalRegexOffsetsCall(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalSt
 bool xl6IrLocalRegexPresenceWorkerCall(const XL6_IrModule*, const XL6_IrLocalStreamCall*);
 XL6_IrNodeId xl6IrLocalStreamInitializer(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrLocalReadSpanInitializer(const XL6_IrModule*, XL6_IrNodeId);
+bool xl6IrLocalReadSpanAlias(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrLocalReadSpanStorage(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrLocalReadSpanLoopSource(const XL6_IrModule*, const XL6_IrNode*);
 bool xl6IrLocalLinesNextCall(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
