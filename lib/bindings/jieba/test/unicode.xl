@@ -1,0 +1,50 @@
+import jieba
+
+func main(...) as int
+    assert jieba.MIN_DOUBLE < 0 and jieba.MAX_DOUBLE == -jieba.MIN_DOUBLE
+    assert jieba.DICT_COLUMN_NUM == 3 and jieba.UNKNOWN_TAG == ""
+    assert jieba.POS_M == "m" and jieba.POS_ENG == "eng" and jieba.POS_X == "x"
+    auto location = jieba.LocWord()
+    location.word = "南京"
+    location.first = c_size(1)
+    location.limit = c_size(3)
+    assert location.word == "南京" and int(location.limit) - int(location.first) == 2
+    auto rune, size = jieba.decodeRune(b"\xf0\x9f\x98\x80a")
+    assert rune == 128512 and size == 4
+    auto truncated, consumed = jieba.decodeRune(b"\xf0\x9f")
+    assert truncated == 0 and consumed == 0
+    auto nul, one = jieba.decodeRune(b"\0a")
+    assert nul == 0 and one == 1
+    assert jieba.isSingleWord("😀") and not jieba.isSingleWord("ab")
+    auto input = jieba.RuneText("😀甲ab\0乙")
+    assert input.count() == 6
+    auto smile = input.at(0)
+    assert smile.scalar == 128512 and smile.byteLength == 4 and smile.byteOffset == 0
+    auto right = input.at(5)
+    assert right.byteOffset == 10 and right.scalar == 20057 and right.runeOffset == 5 and right.runeLength == 1
+    assert input.isAllAscii(2, 5) and not input.isAllAscii(1, 3)
+    auto sub = input.word(1, 6)
+    input.close()
+    assert sub.text == "甲ab\0乙" and sub.byteOffset == 4 and sub.runeOffset == 1 and sub.runeLength == 5
+    auto filter = jieba.PreFilter("😀南京，，B。")
+    array<string> expected = ["😀南京","，","，","B","。"]
+    array<int> offsets = [0,10,13,16,17]
+    for i in range(expected.length)
+        assert filter.hasNext()
+        auto token = filter.next()
+        if token == null then throw RuntimeError "No prefilter token" end
+        assert token.text == expected[i] and token.byteOffset == offsets[i]
+    end
+    assert not filter.hasNext() and filter.next() == null
+    filter.close()
+    auto custom = jieba.PreFilter("a\0b|c", "||")
+    auto first = custom.next()
+    custom.close()
+    if first == null then throw RuntimeError "Missing custom token" end
+    assert first.text == "a\0b" and first.runeLength == 3
+    auto empty = jieba.PreFilter("")
+    assert empty.next() == null
+    empty.close()
+    println("Jieba Unicode ranges and prefilter ok")
+    return 0
+end

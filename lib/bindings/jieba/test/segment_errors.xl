@@ -1,0 +1,96 @@
+import jieba
+
+func main(...) as int
+    auto files = jieba.DictionaryFiles(env.get("XLANG_JIEBA_DICT") ?? "")
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    string empty = fixtures + "/empty.utf8"
+    int errors = 0
+    try
+        jieba.HMMModel(fixtures + "/broken.hmm")
+    catch RuntimeError
+        errors += 1
+    end
+    auto model = jieba.HMMModel(fixtures + "/sample.hmm")
+    auto dict = jieba.Dictionary(files.dictionary)
+    try
+        jieba.KeywordExtractor(dict, model, empty, files.stopWords)
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        jieba.KeywordExtractor(dict, model, files.idf, empty)
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        jieba.TextRank(dict, model, empty)
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        model.setTransitionProbability(0, 4, -2)
+    catch ValueError
+        errors += 1
+    end
+    try
+        model.setEmissionProbability(0, 55296, -1)
+    catch ValueError
+        errors += 1
+    end
+    try
+        model.setStateLabel(0, 256)
+    catch ValueError
+        errors += 1
+    end
+    auto segment = jieba.MixSegment(dict, model)
+    auto runes = jieba.RuneText("甲乙")
+    try
+        segment.cutRange(runes, 2, 1)
+    catch ValueError
+        errors += 1
+    end
+    try
+        runes.word(0, 0)
+    catch ValueError
+        errors += 1
+    end
+    try
+        runes.at(2)
+    catch ValueError
+        errors += 1
+    end
+    try
+        segment.resetSeparators("||")
+    catch ValueError
+        errors += 1
+    end
+    runes.close()
+    try
+        segment.cutRange(runes, 0, 1)
+    catch RuntimeError
+        errors += 1
+    end
+    model.close()
+    try
+        jieba.QuerySegment(dict, model)
+    catch RuntimeError
+        errors += 1
+    end
+    dict.close()
+    try
+        jieba.FullSegment(dict)
+    catch RuntimeError
+        errors += 1
+    end
+    assert segment.cut("甲乙").length > 0
+    segment.close()
+    segment.close()
+    try
+        segment.cut("甲乙")
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 15
+    println("Jieba model and segment failure paths ok")
+    return 0
+end

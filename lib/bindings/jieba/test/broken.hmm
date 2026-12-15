@@ -1,0 +1,3 @@
+# Replacing only the first row must not change a live model.
+-50 -50 -50 -50
+-1 -1

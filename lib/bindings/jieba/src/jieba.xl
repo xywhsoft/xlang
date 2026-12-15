@@ -92,6 +92,12 @@ export class DictionaryFiles
     end
 end
 
+export class LocWord
+    string word
+    c_size first
+    c_size limit
+end
+
 export class Token
     string text
     int byteOffset
@@ -117,7 +123,7 @@ func readWords(point words) as array<Token>
         for i in range(int(_count(words)))
             c_size index = c_size(i)
             Token item = Token()
-            item.text = _word(words, index)
+            item.text = _wordView(words, index)
             item.byteOffset = int(_offset(words, index))
             item.runeOffset = int(_runeOffset(words, index))
             item.runeLength = int(_runeLength(words, index))
@@ -205,6 +211,14 @@ export class Segmenter
     private func checked() as point
         if self.handle == null then throw RuntimeError "Jieba segmenter is closed" end
         return self.handle
+    end
+
+    func _handle() as point
+        return self.checked()
+    end
+
+    func copyModel() as HMMModel
+        return HMMModel._copy(self.checked())
     end
 
     func cut(string text, bool hmm=true) as array<Token>
@@ -314,6 +328,21 @@ export class TextRank
     create(DictionaryFiles files)
         self.handle = _rankOpen(checkedPath(files.dictionary), checkedPath(files.model),
                                 checkedPath(files.stopWords), checkedPath(files.user))
+        if self.handle == null then throw RuntimeError "Unable to initialize Jieba TextRank" end
+    end
+
+    create(string dictionary, string model, string stopWords, string user="")
+        self.handle = _rankOpen(checkedPath(dictionary), checkedPath(model), checkedPath(stopWords), checkedText(user))
+        if self.handle == null then throw RuntimeError "Unable to initialize Jieba TextRank" end
+    end
+
+    create(Dictionary dictionary, HMMModel model, string stopWords)
+        self.handle = _rankShare(dictionary._handle(), model._handle(), checkedPath(stopWords))
+        if self.handle == null then throw RuntimeError "Unable to initialize Jieba TextRank" end
+    end
+
+    create(Segmenter segmenter, string stopWords)
+        self.handle = _rankFromSegmenter(segmenter._handle(), checkedPath(stopWords))
         if self.handle == null then throw RuntimeError "Unable to initialize Jieba TextRank" end
     end
 

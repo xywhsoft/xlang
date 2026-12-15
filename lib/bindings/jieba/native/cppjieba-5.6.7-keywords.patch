@@ -1,0 +1,11 @@
+--- a/include/cppjieba/KeywordExtractor.hpp
++++ b/include/cppjieba/KeywordExtractor.hpp
+@@ -120 +120 @@
+-    assert(lineno);
++    XCHECK(lineno);
+@@ -122 +122 @@
+-    assert(idfAverage_ > 0.0);
++    XCHECK(std::isfinite(idfAverage_) && idfAverage_ > 0.0);
+@@ -132 +132 @@
+-    assert(stopWords_.size());
++    XCHECK(!stopWords_.empty());

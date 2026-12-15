@@ -1,0 +1,20 @@
+import jieba
+
+func main(...) as int
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto files = jieba.DictionaryFiles(directory)
+    auto dictionary = jieba.Dictionary(files.dictionary)
+    auto model = jieba.HMMModel(files.model)
+    auto segment = jieba.MixSegment(dictionary, model)
+    auto query = jieba.QuerySegment(dictionary, model)
+    dictionary.loadUserLine("紫晶航星站 9000 station")
+    dictionary.close()
+    model.close()
+    auto words = segment.cut("紫晶航星站")
+    auto terms = query.cut("紫晶航星站")
+    segment.close()
+    query.close()
+    assert words.length == 1 and terms[terms.length - 1].text == words[0].text
+    println("Jieba shared segments example ok")
+    return 0
+end

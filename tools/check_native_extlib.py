@@ -214,6 +214,14 @@ def main():
                  'test/dictionary.xl': 'Jieba dictionary weights, deletion and segmentation ok',
                  'test/graph.xl': 'Jieba dictionary graph and snapshots ok',
                  'test/dictionary_errors.xl': 'Jieba dictionary errors and lifetime ok'}
+        if 'test/segments.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/segments.xl': 'Jieba shared segments example ok',
+                          'test/model.xl': 'Jieba shared HMM model and atomic reload ok',
+                          'test/segments.xl': 'Jieba independent and shared segmenters ok',
+                          'test/unicode.xl': 'Jieba Unicode ranges and prefilter ok',
+                          'test/extractors.xl': 'Jieba retained TF-IDF and TextRank ok',
+                          'test/segment_errors.xl': 'Jieba model and segment failure paths ok',
+                          'test/trie.xl': 'Jieba raw trie aliases and deletion ok'})
     if args.name == 'rocksdb' and 'test/rocksdb_columns.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/column_families.xl': 'RocksDB column families example ok',
                  'test/rocksdb_columns.xl': 'RocksDB column families, snapshots and writes ok'}
@@ -518,6 +526,10 @@ def main():
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     if args.name == 'jieba' and 'test/dictionary.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('dictionary_native.cpp', 'bad-dict.utf8'))
+        if 'test/segments.xl' in cases:
+            test_fixtures.extend(package / 'test' / name for name in
+                                 ('sample.hmm', 'broken.hmm', 'empty.utf8', 'segments_native.cpp',
+                                  'allocation_failure.hpp'))
     if args.name == 'mysql' and 'test/procedures.xl' in cases:
         test_fixtures.append(package / 'test/procedures.sql')
     if args.name == 'postgresql' and 'test/credentials.xl' in cases:
@@ -674,6 +686,8 @@ def main():
         environ['XLANG_JIEBA_DICT'] = str(package / 'resources')
         if 'test/dictionary.xl' in cases:
             environ['XLANG_JIEBA_BAD_DICT'] = str(package / 'test/bad-dict.utf8')
+        if 'test/segments.xl' in cases:
+            environ['XLANG_JIEBA_FIXTURES'] = str(package / 'test')
         if test_fixtures:
             environ['XLANG_JIEBA_USER_DICT_FIXTURE'] = str(jieba_fixture)
     if args.name == 'sciter':

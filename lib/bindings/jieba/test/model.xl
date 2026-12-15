@@ -1,0 +1,71 @@
+import jieba
+
+func main(...) as int
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    string file = fixtures + "/sample.hmm"
+    auto model = jieba.HMMModel(file)
+    assert jieba.HMM_STATE_COUNT == 4
+    auto lines = model.modelLines(file)
+    assert lines.length == 9 and lines[0] == "0 -100 -100 -100" and lines[8] == "甲:0,乙:0"
+    assert model.stateLabel(0) == 66 and model.stateLabel(1) == 69
+    assert model.stateLabel(2) == 77 and model.stateLabel(3) == 83
+    model.setStateLabel(0, 255)
+    assert model.stateLabel(0) == 255
+    for i in range(jieba.HMM_STATE_COUNT)
+        assert model.emissions(i).length == 2
+        assert model.emissionProbability(i, 30002, 77) == 0
+    end
+    auto hmm = jieba.HMMSegment(model)
+    assert hmm.cut("甲乙").length == 1
+    model.setStartProbability(jieba.HMM_SINGLE, 0)
+    model.setTransitionProbability(jieba.HMM_BEGIN, jieba.HMM_END, -11)
+    assert model.transitionProbability(0, 1) == -11 and model.startProbability(3) == 0
+    assert hmm.cut("甲乙").length == 2
+    model.setEmissionProbability(3, 20057, -20)
+    assert hmm.cut("甲乙").length == 1
+    assert model.removeEmission(3, 20057)
+    assert not model.removeEmission(3, 20057) and model.emissionProbability(3, 20057, -9) == -9
+    model.clearEmissions(3)
+    assert model.emissions(3).length == 0
+    assert not model.loadEmissions(3, "")
+    assert model.loadEmissions(3, "甲:0,乙:0,😀:-7.25")
+    assert model.emissionProbability(3, 128512, 0) == -7.25
+    assert hmm.cut("甲乙").length == 2
+    auto saved = model.emissions(3)
+    bool failed = false
+    try
+        model.loadModel(fixtures + "/broken.hmm")
+    catch RuntimeError
+        failed = true
+    end
+    assert failed and model.startProbability(3) == 0 and hmm.cut("甲乙").length == 2
+    model.loadModel(file)
+    assert model.stateLabel(0) == 255 and model.emissionProbability(3, 128512, 0) == -7.25
+    assert model.startProbability(3) == -100 and hmm.cut("甲乙").length == 1
+    assert model.removeEmission(3, 128512)
+    model.close()
+    model.close()
+    assert hmm.cut("甲乙")[0].text == "甲乙"
+    hmm.close()
+    bool found = false
+    for item in saved
+        if item.scalar == 128512 and item.probability == -7.25 then found = true end
+    end
+    assert saved.length == 3 and found
+    auto original = jieba.Segmenter(env.get("XLANG_JIEBA_DICT") ?? "")
+    auto snapshot = original.copyModel()
+    snapshot.setEmissionProbability(0, 1114111, -42)
+    assert original.emissionProbability(0, 1114111, -7) == -7
+    auto expected = original.cutHMM("南京市长江大桥")
+    original.close()
+    auto independent = jieba.HMMSegment(snapshot)
+    snapshot.close()
+    auto actual = independent.cut("南京市长江大桥")
+    independent.close()
+    assert actual.length == expected.length
+    for i in range(actual.length)
+        assert actual[i].text == expected[i].text and actual[i].byteOffset == expected[i].byteOffset
+    end
+    println("Jieba shared HMM model and atomic reload ok")
+    return 0
+end

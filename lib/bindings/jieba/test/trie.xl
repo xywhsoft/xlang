@@ -1,0 +1,44 @@
+import jieba
+
+func main(...) as int
+    auto entry = jieba.DictionaryEntry()
+    entry.text = "南京"
+    entry.weight = -3.125
+    entry.tag = "place"
+    auto trie = jieba.Trie.fromEntries(["金陵"], [entry])
+    entry.text = "changed"
+    auto original = trie.lookup("金陵")
+    if original == null then throw RuntimeError "Expected alias" end
+    assert original.text == "南京" and original.weight == -3.125 and original.tag == "place"
+    trie.insert("金", -8)
+    trie.insert("金陵城", -2, "city")
+    trie.insert("金星", -4, "planet")
+    auto graph = trie.graph("金陵城")
+    assert graph.length == 3 and graph[0].edges.length == 3
+    assert graph[0].weight == 0 and graph[0].selected == null and graph[0].nextPosition == 0
+    assert graph[0].edges[1].last == 1
+    auto alias = graph[0].edges[1].entry
+    if alias == null then throw RuntimeError "Expected graph alias" end
+    assert alias.text == "南京"
+    assert trie.graph("金陵城", 2)[0].edges.length == 2
+    trie.insert("金陵", -5, "replacement")
+    auto replacement = trie.lookup("金陵")
+    if replacement == null then throw RuntimeError "Expected overwrite" end
+    assert replacement.text == "金陵" and replacement.weight == -5
+    assert trie.remove("金陵") and not trie.remove("金陵")
+    assert trie.lookup("金陵") == null and trie.lookup("金星") != null and trie.lookup("金陵城") != null
+    assert trie.remove("金") and trie.lookup("金") == null
+    assert trie.graph("金陵城")[0].edges[0].entry == null
+    bool failed = false
+    try
+        jieba.Trie.fromEntries(["first","second"], [entry])
+    catch ValueError
+        failed = true
+    end
+    assert failed
+    trie.close()
+    trie.close()
+    assert alias.text == "南京" and original.tag == "place"
+    println("Jieba raw trie aliases and deletion ok")
+    return 0
+end

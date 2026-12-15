@@ -1,0 +1,268 @@
+"""Check CppJieba 5.6.7 declarations and the candidate's standalone imports."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def headers(directory, expected):
+    # WindowsPath compares case-insensitively, which reverses MixSegment
+    # and MPSegment relative to PosixPath.
+    items = sorted(directory.glob('*.hpp'), key=lambda p: p.name)
+    data = b''.join(p.name.encode() + b'\0' + p.read_bytes().replace(b'\r\n', b'\n') + b'\0' for p in items)
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError(f'Unexpected SDK headers at {directory}')
+    return expected
+
+
+def contracts():
+    """Return C++ expressions and their corresponding xlang operations."""
+    operations = {}
+
+    def put(test, target):
+        if test in operations:
+            raise ValueError(f'Duplicate check for {test}')
+        operations[test] = target
+
+    def ctor(cls, args, target):
+        put(f'std::is_constructible_v<{cls}, {args}>', target + '.create')
+
+    def method(cls, name, result, args, target, const=True):
+        kind = f'{result} ({cls}::*)({args})' + (' const' if const else '')
+        put(f'std::is_same_v<decltype(static_cast<{kind}>(&{cls}::{name})), {kind}>', target)
+
+    def function(name, result, args, target):
+        kind = f'{result} (*)({args})'
+        put(f'std::is_same_v<decltype(static_cast<{kind}>(&cppjieba::{name})), {kind}>', target)
+
+    def field(cls, name, kind, target):
+        put(f'std::is_same_v<decltype({cls}::{name}), {kind}>', target)
+
+    text = 'const string&'
+    pair = text + ', ' + text
+    iterators = 'RuneStrArray::const_iterator, RuneStrArray::const_iterator'
+    ranges = iterators + ', vector<WordRange>&'
+    shared = 'const DictTrie*, const HMMModel*'
+    ctor('Jieba', ', '.join([text] * 5), 'Segmenter')
+    ctor('DictTrie', pair + ', DictTrie::UserWordWeightOption', 'Dictionary')
+    ctor('HMMModel', text, 'HMMModel')
+    ctor('Trie', 'const vector<Unicode>&, const vector<const DictUnit*>&', 'Trie')
+    ctor('PreFilter', 'const unordered_set<Rune>&, ' + text, 'PreFilter')
+    method('PreFilter', 'HasNext', 'bool', '', 'PreFilter.hasNext')
+    method('PreFilter', 'Next', 'PreFilter::Range', '', 'PreFilter.next', False)
+    for cls, path_types, pointers in [
+        ('MPSegment', pair, 'const DictTrie*'), ('FullSegment', text, 'const DictTrie*'),
+        ('HMMSegment', text, 'const HMMModel*'), ('MixSegment', pair + ', ' + text, shared),
+        ('QuerySegment', pair + ', ' + text, shared),
+    ]:
+        ctor(cls, path_types, cls)
+        ctor(cls, pointers, cls)
+        extra = {'MPSegment': ', size_t', 'MixSegment': ', bool', 'QuerySegment': ', bool'}.get(cls, '')
+        if extra:
+            method(cls, 'Cut', 'void', text + ', vector<string>&', cls + '.cut')
+        for item in ('Word', 'string'):
+            method(cls, 'Cut', 'void', f'{text}, vector<{item}>&' + extra, cls + '.cut')
+        method(cls, 'Cut', 'void', ranges + extra, cls + '.cutRange')
+    method('SegmentBase', 'ResetSeparators', 'bool', text, 'HMMSegment.resetSeparators', False)
+    for name, extra, target in [('Cut', ', bool', 'cut'), ('CutForSearch', ', bool', 'cutForSearch'),
+                                ('CutHMM', '', 'cutHMM'), ('CutAll', '', 'cutAll'),
+                                ('CutSmall', ', size_t', 'cutSmall')]:
+        for item in ('Word', 'string'):
+            method('Jieba', name, 'void', f'{text}, vector<{item}>&' + extra, 'Segmenter.' + target)
+    method('Jieba', 'ResetSeparators', 'void', text, 'Segmenter.resetSeparators', False)
+    method('Jieba', 'GetHMMModel', 'const HMMModel*', '', 'Segmenter.copyModel')
+    for cls, target in [('Jieba', 'Segmenter'), ('MixSegment', 'MixSegment'), ('MPSegment', 'MPSegment')]:
+        method(cls, 'GetDictTrie', 'const DictTrie*', '', target + '.lookup')
+        method(cls, 'Tag', 'void' if cls == 'Jieba' else 'bool', text + ', vector<pair<string,string>>&',
+               target + '.tag')
+        if cls != 'MPSegment':
+            method(cls, 'LookupTag', 'string', text, target + '.lookupTag')
+    method('PosTagger', 'Tag', 'bool', text + ', vector<pair<string,string>>&, const SegmentTagged&', 'MPSegment.tag')
+    method('PosTagger', 'LookupTag', 'string', text + ', const SegmentTagged&', 'MPSegment.lookupTag')
+    for cls, target in [('Jieba', 'Segmenter'), ('DictTrie', 'Dictionary')]:
+        for args in [pair, text + ', int, ' + text]:
+            method(cls, 'InsertUserWord', 'bool', args, target + '.insertUserWord', False)
+        method(cls, 'DeleteUserWord', 'bool', pair, target + '.deleteUserWord', False)
+        method(cls, 'Find', 'bool', text, target + '.find', False)
+        for args, name in [(text, 'loadUserDictionary'), ('const vector<string>&', 'loadUserWords'),
+                           ('const set<string>&', 'loadUserSet')]:
+            method(cls, 'LoadUserDict', 'void', args, target + '.' + name, False)
+    method('DictTrie', 'InserUserDictNode', 'void', text, 'Dictionary.loadUserLine', False)
+    method('DictTrie', 'GetMinWeight', 'double', '', 'Dictionary.minimumWeight')
+    for cls in ('MPSegment', 'DictTrie'):
+        method(cls, 'IsUserDictSingleChineseWord', 'bool', 'const Rune&',
+               ('MPSegment' if cls == 'MPSegment' else 'Dictionary') + '.isUserScalar')
+    for cls, target in [('Trie', 'Trie'), ('DictTrie', 'Dictionary')]:
+        method(cls, 'Find', 'const DictUnit*', iterators, target + '.lookup')
+        method(cls, 'Find', 'void', iterators + ', vector<Dag>&, size_t', target + '.graph')
+    for name, target in [('InsertNode', 'insert'), ('DeleteNode', 'remove')]:
+        method('Trie', name, 'void', 'const Unicode&, const DictUnit*', 'Trie.' + target, False)
+    method('HMMModel', 'LoadModel', 'void', text, 'HMMModel.loadModel', False)
+    method('HMMModel', 'GetLine', 'bool', 'ifstream&, string&', 'HMMModel.modelLines', False)
+    method('HMMModel', 'LoadEmitProb', 'bool', text + ', EmitProbMap&', 'HMMModel.loadEmissions', False)
+    method('HMMModel', 'GetEmitProb', 'double', 'const EmitProbMap*, Rune, double', 'HMMModel.emissionProbability')
+    for cls, target, count in [('KeywordExtractor', 'KeywordExtractor', 5), ('TextRankExtractor', 'TextRank', 4)]:
+        ctor(cls, ', '.join([text] * count), target)
+        ctor(cls, shared + ', ' + ', '.join([text] * (count - 3)), target)
+        for kind in ['string', 'pair<string,double>', cls + '::Word']:
+            args = f'{text}, vector<{kind}>&, size_t'
+            if count == 4 and kind.endswith('::Word'):
+                args += ', size_t, size_t'
+            method(cls, 'Extract', 'void', args, target + '.extract')
+        for name, kind, prop in [('word', 'string', 'text'), ('offsets', 'vector<size_t>', 'byteOffsets'),
+                                 ('weight', 'double', 'weight')]:
+            field(cls + '::Word', name, kind, 'Keyword.' + prop)
+    ctor('TextRankExtractor', 'const Jieba&, ' + text, 'TextRank')
+    field('Jieba', 'extractor', 'KeywordExtractor', 'Segmenter.extractKeywords')
+    for name, kind, prop in [('word', 'string', 'word'), ('begin', 'size_t', 'first'), ('end', 'size_t', 'limit')]:
+        field('Jieba::LocWord', name, kind, 'LocWord.' + prop)
+    for name in 'BEMS':
+        field('HMMModel', 'emitProb' + name, 'EmitProbMap', 'HMMModel.emissions')
+    field('HMMModel', 'emitProbVec', 'vector<EmitProbMap*>', 'HMMModel.emissions')
+    field('HMMModel', 'statMap', 'char[4]', 'HMMModel.stateLabel')
+    field('HMMModel', 'startProb', 'double[4]', 'HMMModel.startProbability')
+    field('HMMModel', 'transProb', 'double[4][4]', 'HMMModel.transitionProbability')
+    for name, kind, prop in [('word', 'Unicode', 'text'), ('tag', 'string', 'tag'), ('weight', 'double', 'weight')]:
+        field('DictUnit', name, kind, 'DictionaryEntry.' + prop)
+    for name, kind, prop in [('runestr', 'RuneStr', 'scalar'), ('weight', 'double', 'weight'),
+                             ('nexts', 'limonp::LocalVector<pair<size_t,const DictUnit*>>', 'edges'),
+                             ('pInfo', 'const DictUnit*', 'selected'), ('nextPos', 'size_t', 'nextPosition')]:
+        field('Dag', name, kind, 'DictionaryNode.' + prop)
+    for cls, target in [('Word', 'Token'), ('RuneStr', 'Rune')]:
+        for name, prop in [('offset', 'byteOffset'), ('unicode_offset', 'runeOffset'), ('unicode_length', 'runeLength')]:
+            field(cls, name, 'uint32_t', target + '.' + prop)
+    field('Word', 'word', 'string', 'Token.text')
+    for cls in ['RuneStr', 'RuneStrLite']:
+        field(cls, 'rune', 'uint32_t', 'Rune.scalar')
+        field(cls, 'len', 'uint32_t', 'Rune.byteLength')
+    for cls, names in [('PreFilter::Range', ('begin', 'end')), ('WordRange', ('left', 'right'))]:
+        for name in names:
+            field(cls, name, 'RuneStrArray::const_iterator', 'PreFilter.next' if cls.startswith('Pre') else 'RuneText.word')
+    method('WordRange', 'Length', 'size_t', '', 'Token.runeLength')
+    method('WordRange', 'IsAllAscii', 'bool', '', 'RuneText.isAllAscii')
+    function('DecodeUTF8ToRune', 'RuneStrLite', 'const char*, size_t', 'decodeRune')
+    function('IsSingleWord', 'bool', text, 'isSingleWord')
+    for kind in ['RuneStrArray', 'Unicode']:
+        for src in [text, 'const char*, size_t']:
+            function('DecodeUTF8RunesInString', 'bool', src + ', ' + kind + '&', 'RuneText.create')
+    function('DecodeUTF8RunesInString', 'Unicode', text, 'RuneText.create')
+    for name, result in [('GetWordFromRunes', 'Word'), ('GetStringFromRunes', 'string')]:
+        function(name, result, text + ', ' + iterators, 'RuneText.word')
+    function('GetWordsFromWordRanges', 'void', text + ', const vector<WordRange>&, vector<Word>&', 'MPSegment.cutRange')
+    function('GetWordsFromWordRanges', 'vector<Word>', text + ', const vector<WordRange>&', 'MPSegment.cutRange')
+    function('GetStringsFromWords', 'void', 'const vector<Word>&, vector<string>&', 'Token.text')
+    return operations
+
+
+def check_surface(sources, includes, work):
+    table = contracts()
+    classes = dict(re.findall(r'^export class (\w+)\s*\n(.*?)^end$', sources, re.M | re.S))
+    for target in set(table.values()):
+        cls, _, name = target.partition('.')
+        if name:
+            found = re.search(r'^    (?:func |[\w<>?]+ )?' + name + r'(?:\(|$)', classes[cls], re.M)
+        else:
+            found = re.search(r'^export func ' + cls + r'\(', sources, re.M)
+        if not found:
+            raise ValueError(f'Missing public xlang target {target}')
+    code = ['#include <type_traits>', '#include <cppjieba/Jieba.hpp>', '#include <cppjieba/TextRankExtractor.hpp>',
+            'using namespace std;', 'using namespace cppjieba;']
+    code.extend(f'static_assert({test});' for test in table)
+    code.append('int main() {')
+    constants = dict(re.findall(r'^export const (?:int|string|c_double) (\w+) = (.+)$', sources, re.M))
+    expected = {'WEIGHT_MIN': 'DictTrie::WordWeightMin', 'WEIGHT_MEDIAN': 'DictTrie::WordWeightMedian',
+                'WEIGHT_MAX': 'DictTrie::WordWeightMax', 'HMM_BEGIN': 'HMMModel::B', 'HMM_END': 'HMMModel::E',
+                'HMM_MIDDLE': 'HMMModel::M', 'HMM_SINGLE': 'HMMModel::S', 'HMM_STATE_COUNT': 'HMMModel::STATUS_SUM'}
+    for name in ('MIN_DOUBLE', 'MAX_DOUBLE', 'DICT_COLUMN_NUM', 'UNKNOWN_TAG', 'SPECIAL_SEPARATORS',
+                 'POS_M', 'POS_ENG', 'POS_X', 'MAX_WORD_LENGTH'):
+        expected[name] = name
+    if constants.keys() != expected.keys():
+        raise ValueError(f'Unexpected constant set: {sorted(constants.keys() ^ expected.keys())}')
+    for number, (name, upstream) in enumerate(expected.items(), 1):
+        literal = constants[name]
+        if literal.startswith('"'):
+            if not isinstance(json.loads(literal), str):
+                raise ValueError(name)
+            upstream = f'string({upstream})'
+        elif not re.fullmatch(r'-?\d+(\.\d+)?(e\d+)?', literal):
+            raise ValueError(name)
+        code.append(f'if ({upstream} != {literal}) return {number};')
+    code.append('}')
+    source = work / 'contracts.cpp'
+    source.write_text('\n'.join(code) + '\n', encoding='utf8')
+    executable = work / ('contracts.exe' if os.name == 'nt' else 'contracts')
+    flags = ['-static-libgcc', '-static-libstdc++'] if os.name == 'nt' else []
+    for root in includes:
+        flags.extend(('-isystem', root))
+    subprocess.run(['g++', '-std=c++17', '-Wall', '-Wextra', '-Werror', *flags, source, '-o', executable],
+                   timeout=120, check=True)
+    result = subprocess.run([executable], timeout=10)
+    if result.returncode in range(1, len(expected) + 1):
+        raise ValueError('Constant mismatch: ' + list(expected)[result.returncode - 1])
+    result.check_returncode()
+    return table, constants, digest(source)
+
+
+def symbols(path):
+    cmd = ['objdump', '-p'] if os.name == 'nt' else ['nm', '-D']
+    data = subprocess.check_output([*cmd, path], timeout=60).decode('utf8', 'replace')
+    return set(re.findall(r'\b(xl_jieba_\w+)\s*$', data, re.M))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('cli', 'package-root', 'headers', 'limonp', 'receipt'):
+        parser.add_argument('--' + name, type=Path, required=True)
+    args = parser.parse_args()
+    root = args.package_root.resolve(strict=True)
+    cli = args.cli.resolve(strict=True)
+    pkg = root / 'jieba'
+    sdk = args.headers.resolve(strict=True)
+    limonp = args.limonp.resolve(strict=True)
+    sdk_hash = headers(sdk / 'cppjieba', '735ac27b88a9c0c4bd1c4bfe41e9819e24590a59d09fe55067d1de7aec84730b')
+    dep_hash = headers(limonp / 'limonp', '1645fdb94108032c740c5865a9ecdaa42f062d23a599b813877d0489fd6fe6e4')
+    manifest = pkg / 'xlang.package.json'
+    meta = json.loads(manifest.read_bytes())
+    sources = '\n'.join((pkg / p).read_text(encoding='utf8') for p in meta['artifact']['xlSources'])
+    names = set(re.findall(r'^extern "(xl_jieba_\w+)"', sources, re.M))
+    bridge = pkg / 'native' / meta['native']['loadName']
+    if digest(bridge) != meta['native']['sha256']:
+        raise ValueError('Bridge hash does not match manifest')
+    exports = symbols(bridge)
+    if exports != names | {'xl_jieba_cut'}:
+        raise ValueError(f'Jieba bridge exports differ: {sorted(exports ^ names)}')
+    cases = ['examples/cut.xl', *meta['coverage']['tests']]
+    if len(cases) != len(set(cases)):
+        raise ValueError('Duplicate test path')
+    imports = {}
+    with tempfile.TemporaryDirectory(prefix='jieba-check-') as folder:
+        work = Path(folder)
+        checks, constants, probe = check_surface(sources, [sdk, limonp], work)
+        for index, case in enumerate(cases):
+            program = work / (str(index) + ('.exe' if os.name == 'nt' else ''))
+            subprocess.run([cli, 'build', pkg / case, '-o', program], cwd=cli.parent,
+                           env={**os.environ, 'XLANG_PACKAGE_PATH': str(root)}, timeout=240,
+                           check=True, stdout=subprocess.DEVNULL)
+            imports[case] = {'programSha256': digest(program), 'imports': sorted(symbols(program))}
+    used = set().union(*(set(info['imports']) for info in imports.values()))
+    if names != used:
+        raise ValueError(f'Jieba standalone imports differ: {sorted(names ^ used)}')
+    report = {'platform': meta['native']['platform'], 'cppjiebaHash': sdk_hash, 'limonpHash': dep_hash,
+              'bridgeSha256': digest(bridge), 'manifestSha256': digest(manifest), 'cliSha256': digest(cli),
+              'compileProbeSha256': probe, 'contracts': checks, 'constants': constants,
+              'legacy': ['xl_jieba_cut'], 'standalone': imports, 'declarations': sorted(names)}
+    args.receipt.write_text(json.dumps(report, indent=2) + '\n', encoding='utf8')
+    print(f'{len(checks)} C++ checks, {len(constants)} constants, {len(used)} imports across {len(cases)} cases')
+
+
+if __name__ == '__main__':
+    main()

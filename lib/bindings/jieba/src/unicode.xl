@@ -1,0 +1,124 @@
+extern "xl_jieba_runes_open" @header("jieba_binding_abi.h") @no_raise @c_text_view(0) func _runesOpen(string text) as point
+extern "xl_jieba_runes_close" @no_raise func _runesClose(point handle)
+extern "xl_jieba_runes_size" @no_raise func _runesSize(point handle) as c_size
+extern "xl_jieba_rune_info" @header("jieba_binding_abi.h") @no_raise @c_outputs(2,3,4) func _runeInfo(point handle, c_size index) as (c_uint,c_uint,c_uint)
+extern "xl_jieba_decode_rune" @header("jieba_binding_abi.h") @no_raise @c_bytes_view(0) @c_outputs(1,2) func _decodeRune(bytes data) as (c_uint,c_uint)
+extern "xl_jieba_single_word" @header("jieba_binding_abi.h") @no_raise @c_text_view(0) func _singleWord(string text) as c_int
+extern "xl_jieba_range_ascii" @no_raise func _rangeAscii(point text, c_size first, c_size limit) as c_int
+extern "xl_jieba_range_word" @no_raise func _rangeWord(point text, c_size first, c_size limit) as point
+extern "xl_jieba_word_view" @header("jieba_binding_abi.h") @no_raise @c_result("text_view") func _wordView(point words, c_size index) as string
+extern "xl_jieba_filter_open" @header("jieba_binding_abi.h") @no_raise @c_text_view(0) @c_text_view(1) func _filterOpen(string text, string separators) as point
+extern "xl_jieba_filter_close" @no_raise func _filterClose(point filter)
+extern "xl_jieba_filter_has_next" @no_raise func _filterHasNext(point filter) as c_int
+extern "xl_jieba_filter_next" @no_raise func _filterNext(point filter) as point
+
+export const string SPECIAL_SEPARATORS = " \t\n，。"
+
+export class Rune
+    int scalar
+    int byteOffset
+    int byteLength
+    int runeOffset
+    int runeLength
+end
+
+export func decodeRune(bytes data) as (int,int)
+    auto scalar, length = _decodeRune(data)
+    return int(scalar), int(length)
+end
+
+export func isSingleWord(string text) as bool
+    auto result = _singleWord(text)
+    if result < 0 then throw RuntimeError "Jieba single-word test failed" end
+    return result != 0
+end
+
+export class RuneText
+    private point handle
+
+    create(string text)
+        self.handle = _runesOpen(text)
+        if self.handle == null then throw RuntimeError "Unable to decode Jieba text" end
+    end
+
+    destroy()
+        _runesClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _runesClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Jieba rune text is closed" end
+        return self.handle
+    end
+
+    func count() as int
+        return int(_runesSize(self.checked()))
+    end
+
+    func at(int index) as Rune
+        if index < 0 or index >= self.count() then throw ValueError "Invalid Jieba rune index" end
+        auto scalar, offset, length = _runeInfo(self.checked(), c_size(index))
+        auto result = Rune()
+        result.scalar = int(scalar)
+        result.byteOffset = int(offset)
+        result.byteLength = int(length)
+        result.runeOffset = index
+        result.runeLength = 1
+        return result
+    end
+
+    func _range(int first, int limit, bool allowEmpty=true) as point
+        if first < 0 or limit < first or limit > self.count() or (first == limit and not allowEmpty) then
+            throw ValueError "Invalid Jieba rune range"
+        end
+        return self.checked()
+    end
+
+    func isAllAscii(int first, int limit) as bool
+        return _rangeAscii(self._range(first, limit, false), c_size(first), c_size(limit)) != 0
+    end
+
+    func word(int first, int limit) as Token
+        auto words = readWords(_rangeWord(self._range(first, limit, false), c_size(first), c_size(limit)))
+        return words[0]
+    end
+end
+
+export class PreFilter
+    private point handle
+
+    create(string text, string separators=SPECIAL_SEPARATORS)
+        self.handle = _filterOpen(text, separators)
+        if self.handle == null then throw RuntimeError "Unable to create Jieba prefilter" end
+    end
+
+    destroy()
+        _filterClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _filterClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Jieba prefilter is closed" end
+        return self.handle
+    end
+
+    func hasNext() as bool
+        return _filterHasNext(self.checked()) != 0
+    end
+
+    func next() as Token?
+        auto words = readWords(_filterNext(self.checked()))
+        if words.length == 0 then return null end
+        return words[0]
+    end
+end

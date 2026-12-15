@@ -23,6 +23,9 @@ extern "xl_jieba_entry_weight" @no_raise func _entryWeight(point item) as c_doub
 extern "xl_jieba_graph" @no_raise func _graph(point trie, string text, c_size limit) as point
 extern "xl_jieba_graph_close" @no_raise func _graphClose(point graph)
 extern "xl_jieba_graph_size" @no_raise func _graphSize(point graph) as c_size
+extern "xl_jieba_graph_weight" @no_raise func _graphWeight(point graph, c_size index) as c_double
+extern "xl_jieba_graph_next" @no_raise func _graphNext(point graph, c_size index) as c_size
+extern "xl_jieba_graph_selected" @no_raise func _graphSelected(point graph, c_size index) as point
 extern "xl_jieba_graph_node" @header("jieba_binding_abi.h") @no_raise @c_outputs(2,3,4,5) func _graphNode(point graph, c_size index) as (c_uint,c_uint,c_uint,c_size)
 extern "xl_jieba_graph_edge" @no_raise @c_outputs(3,4) func _graphEdge(point graph, c_size index, c_size edge) as (c_size,point)
 extern "xl_jieba_graph_text" @header("jieba_binding_abi.h") @no_raise @c_result("text_view") func _graphText(point graph, string text, c_size first, c_size last) as string
@@ -31,6 +34,13 @@ export const int WEIGHT_MIN = 0
 export const int WEIGHT_MEDIAN = 1
 export const int WEIGHT_MAX = 2
 export const int MAX_WORD_LENGTH = 512
+export const int DICT_COLUMN_NUM = 3
+export const c_double MIN_DOUBLE = -3.14e100
+export const c_double MAX_DOUBLE = 3.14e100
+export const string UNKNOWN_TAG = ""
+export const string POS_M = "m"
+export const string POS_ENG = "eng"
+export const string POS_X = "x"
 
 export class DictionaryEntry
     string text
@@ -50,6 +60,9 @@ export class DictionaryNode
     int runeOffset
     int runeLength
     array<DictionaryEdge> edges
+    c_double weight
+    int nextPosition
+    DictionaryEntry? selected
 end
 
 func checkedScalar(int scalar) as c_uint
@@ -76,7 +89,10 @@ end
 
 func readGraph(point trie, string text, int limit) as array<DictionaryNode>
     if limit < 1 then throw ValueError "Jieba word length must be positive" end
-    point graph = _graph(trie, text, c_size(limit))
+    return copyGraph(_graph(trie, text, c_size(limit)), text, false)
+end
+
+func copyGraph(point graph, string text, bool storedText) as array<DictionaryNode>
     if graph == null then throw RuntimeError "Jieba graph lookup failed" end
     try
         array<DictionaryNode> nodes = []
@@ -89,13 +105,21 @@ func readGraph(point trie, string text, int limit) as array<DictionaryNode>
             node.byteLength = int(length)
             node.runeOffset = i
             node.runeLength = 1
+            node.weight = _graphWeight(graph, index)
+            node.nextPosition = int(_graphNext(graph, index))
+            point selected = _graphSelected(graph, index)
             node.edges = []
             for j in range(int(count))
                 auto last, item = _graphEdge(graph, index, c_size(j))
                 auto edge = DictionaryEdge()
                 edge.last = int(last)
                 if item != null then
-                    edge.entry = copyEntry(item, _graphText(graph, text, index, last))
+                    if storedText then
+                        edge.entry = copyEntry(item, _trieText(item))
+                    else
+                        edge.entry = copyEntry(item, _graphText(graph, text, index, last))
+                    end
+                    if selected == item then node.selected = edge.entry end
                 end
                 node.edges.push(edge)
             end
@@ -131,6 +155,10 @@ export class Dictionary
     private func checked() as point
         if self.handle == null then throw RuntimeError "Jieba dictionary is closed" end
         return self.handle
+    end
+
+    func _handle() as point
+        return self.checked()
     end
 
     func find(string word) as bool

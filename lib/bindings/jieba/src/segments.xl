@@ -1,0 +1,337 @@
+extern "xl_jieba_mp_open" @no_raise func _mpOpen(string dictionary, string user) as point
+extern "xl_jieba_mp_share" @no_raise func _mpShare(point dictionary) as point
+extern "xl_jieba_mp_close" @no_raise func _mpClose(point handle)
+extern "xl_jieba_mp_reset" @no_raise func _mpReset(point handle, string separators) as c_int
+extern "xl_jieba_mp_cut" @no_raise func _mpCut(point handle, string text, c_size maxLength) as point
+extern "xl_jieba_mp_range" @no_raise func _mpRange(point handle, point text, c_size first, c_size limit, c_size maxLength) as point
+extern "xl_jieba_mp_tag" @no_raise func _mpTag(point handle, string text) as point
+extern "xl_jieba_mp_lookup" @no_raise func _mpLookup(point handle, string text) as point
+extern "xl_jieba_mp_trie" @no_raise func _mpTrie(point handle) as point
+extern "xl_jieba_mp_user_scalar" @no_raise func _mpUserScalar(point handle, c_uint scalar) as c_int
+
+extern "xl_jieba_full_open" @no_raise func _fullOpen(string dictionary) as point
+extern "xl_jieba_full_share" @no_raise func _fullShare(point dictionary) as point
+extern "xl_jieba_full_close" @no_raise func _fullClose(point handle)
+extern "xl_jieba_full_reset" @no_raise func _fullReset(point handle, string separators) as c_int
+extern "xl_jieba_full_cut" @no_raise func _fullCut(point handle, string text) as point
+extern "xl_jieba_full_range" @no_raise func _fullRange(point handle, point text, c_size first, c_size limit) as point
+
+extern "xl_jieba_hmm_open" @no_raise func _hmmOpen(string model) as point
+extern "xl_jieba_hmm_share" @no_raise func _hmmShare(point model) as point
+extern "xl_jieba_hmm_close" @no_raise func _hmmClose(point handle)
+extern "xl_jieba_hmm_reset" @no_raise func _hmmReset(point handle, string separators) as c_int
+extern "xl_jieba_hmm_cut" @no_raise func _hmmCut(point handle, string text) as point
+extern "xl_jieba_hmm_range" @no_raise func _hmmRange(point handle, point text, c_size first, c_size limit) as point
+
+extern "xl_jieba_mix_open" @no_raise func _mixOpen(string dictionary, string model, string user) as point
+extern "xl_jieba_mix_share" @no_raise func _mixShare(point dictionary, point model) as point
+extern "xl_jieba_mix_close" @no_raise func _mixClose(point handle)
+extern "xl_jieba_mix_reset" @no_raise func _mixReset(point handle, string separators) as c_int
+extern "xl_jieba_mix_cut" @no_raise func _mixCut(point handle, string text, c_int hmm) as point
+extern "xl_jieba_mix_range" @no_raise func _mixRange(point handle, point text, c_size first, c_size limit, c_int hmm) as point
+extern "xl_jieba_mix_tag" @no_raise func _mixTag(point handle, string text) as point
+extern "xl_jieba_mix_lookup" @no_raise func _mixLookup(point handle, string text) as point
+extern "xl_jieba_mix_trie" @no_raise func _mixTrie(point handle) as point
+
+extern "xl_jieba_query_open" @no_raise func _queryOpen(string dictionary, string model, string user) as point
+extern "xl_jieba_query_share" @no_raise func _queryShare(point dictionary, point model) as point
+extern "xl_jieba_query_close" @no_raise func _queryClose(point handle)
+extern "xl_jieba_query_reset" @no_raise func _queryReset(point handle, string separators) as c_int
+extern "xl_jieba_query_cut" @no_raise func _queryCut(point handle, string text, c_int hmm) as point
+extern "xl_jieba_query_range" @no_raise func _queryRange(point handle, point text, c_size first, c_size limit, c_int hmm) as point
+extern "xl_jieba_tfidf_open" @no_raise func _tfidfOpen(string dictionary, string model, string idf, string stopWords, string user) as point
+extern "xl_jieba_tfidf_share" @no_raise func _tfidfShare(point dictionary, point model, string idf, string stopWords) as point
+extern "xl_jieba_tfidf_close" @no_raise func _tfidfClose(point handle)
+extern "xl_jieba_tfidf_extract" @no_raise func _tfidfExtract(point handle, string text, c_size limit) as point
+extern "xl_jieba_text_rank_share" @no_raise func _rankShare(point dictionary, point model, string stopWords) as point
+extern "xl_jieba_text_rank_from_segmenter" @no_raise func _rankFromSegmenter(point owner, string stopWords) as point
+
+func checkSeparators(c_int status)
+    if status < 0 then throw RuntimeError "Unable to update Jieba separators" end
+    if status == 0 then throw ValueError "Invalid or repeated Jieba separator" end
+end
+
+export class MPSegment
+    private point handle
+
+    create(string dictionary, string user="")
+        self.handle = _mpOpen(checkedPath(dictionary), checkedText(user))
+        if self.handle == null then throw RuntimeError "Unable to open Jieba MPSegment" end
+    end
+
+    create(Dictionary dictionary)
+        self.handle = _mpShare(dictionary._handle())
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba MPSegment" end
+    end
+
+    destroy()
+        _mpClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _mpClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Jieba MPSegment is closed" end
+        return self.handle
+    end
+
+    func resetSeparators(string separators)
+        checkSeparators(_mpReset(self.checked(), checkedText(separators)))
+    end
+
+    func cut(string text, int maxWordLength=MAX_WORD_LENGTH) as array<Token>
+        if maxWordLength < 1 then throw ValueError "Jieba word length must be positive" end
+        return readWords(_mpCut(self.checked(), checkedText(text), c_size(maxWordLength)))
+    end
+
+    func cutRange(RuneText text, int first, int limit, int maxWordLength=MAX_WORD_LENGTH) as array<Token>
+        if maxWordLength < 1 then throw ValueError "Jieba word length must be positive" end
+        return readWords(_mpRange(self.checked(), text._range(first, limit), c_size(first), c_size(limit), c_size(maxWordLength)))
+    end
+
+    func tag(string text) as array<TaggedWord>
+        return readTags(_mpTag(self.checked(), checkedText(text)))
+    end
+
+    func lookupTag(string text) as string
+        return readTag(_mpLookup(self.checked(), checkedText(text)))
+    end
+
+    func lookup(string word) as DictionaryEntry?
+        return readEntry(_mpTrie(self.checked()), checkedText(word))
+    end
+
+    func graph(string text, int maxWordLength=MAX_WORD_LENGTH) as array<DictionaryNode>
+        return readGraph(_mpTrie(self.checked()), checkedText(text), maxWordLength)
+    end
+
+    func minimumWeight() as c_double
+        return _minimumWeight(_mpTrie(self.checked()))
+    end
+
+    func isUserScalar(int scalar) as bool
+        return _mpUserScalar(self.checked(), checkedScalar(scalar)) != 0
+    end
+end
+
+export class FullSegment
+    private point handle
+
+    create(string dictionary)
+        self.handle = _fullOpen(checkedPath(dictionary))
+        if self.handle == null then throw RuntimeError "Unable to open Jieba FullSegment" end
+    end
+
+    create(Dictionary dictionary)
+        self.handle = _fullShare(dictionary._handle())
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba FullSegment" end
+    end
+
+    destroy()
+        _fullClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _fullClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Jieba FullSegment is closed" end
+        return self.handle
+    end
+
+    func resetSeparators(string separators)
+        checkSeparators(_fullReset(self.checked(), checkedText(separators)))
+    end
+
+    func cut(string text) as array<Token>
+        return readWords(_fullCut(self.checked(), checkedText(text)))
+    end
+
+    func cutRange(RuneText text, int first, int limit) as array<Token>
+        return readWords(_fullRange(self.checked(), text._range(first, limit), c_size(first), c_size(limit)))
+    end
+end
+
+export class HMMSegment
+    private point handle
+
+    create(string model)
+        self.handle = _hmmOpen(checkedPath(model))
+        if self.handle == null then throw RuntimeError "Unable to open Jieba HMMSegment" end
+    end
+
+    create(HMMModel model)
+        self.handle = _hmmShare(model._handle())
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba HMMSegment" end
+    end
+
+    destroy()
+        _hmmClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _hmmClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Jieba HMMSegment is closed" end
+        return self.handle
+    end
+
+    func resetSeparators(string separators)
+        checkSeparators(_hmmReset(self.checked(), checkedText(separators)))
+    end
+
+    func cut(string text) as array<Token>
+        return readWords(_hmmCut(self.checked(), checkedText(text)))
+    end
+
+    func cutRange(RuneText text, int first, int limit) as array<Token>
+        return readWords(_hmmRange(self.checked(), text._range(first, limit), c_size(first), c_size(limit)))
+    end
+end
+
+export class MixSegment
+    private point handle
+
+    create(string dictionary, string model, string user="")
+        self.handle = _mixOpen(checkedPath(dictionary), checkedPath(model), checkedText(user))
+        if self.handle == null then throw RuntimeError "Unable to open Jieba MixSegment" end
+    end
+
+    create(Dictionary dictionary, HMMModel model)
+        self.handle = _mixShare(dictionary._handle(), model._handle())
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba MixSegment" end
+    end
+
+    destroy()
+        _mixClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _mixClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Jieba MixSegment is closed" end
+        return self.handle
+    end
+
+    func resetSeparators(string separators)
+        checkSeparators(_mixReset(self.checked(), checkedText(separators)))
+    end
+
+    func cut(string text, bool hmm=true) as array<Token>
+        return readWords(_mixCut(self.checked(), checkedText(text), c_int(int(hmm))))
+    end
+
+    func cutRange(RuneText text, int first, int limit, bool hmm=true) as array<Token>
+        return readWords(_mixRange(self.checked(), text._range(first, limit), c_size(first), c_size(limit), c_int(int(hmm))))
+    end
+
+    func tag(string text) as array<TaggedWord>
+        return readTags(_mixTag(self.checked(), checkedText(text)))
+    end
+
+    func lookupTag(string text) as string
+        return readTag(_mixLookup(self.checked(), checkedText(text)))
+    end
+
+    func lookup(string word) as DictionaryEntry?
+        return readEntry(_mixTrie(self.checked()), checkedText(word))
+    end
+
+    func graph(string text, int maxWordLength=MAX_WORD_LENGTH) as array<DictionaryNode>
+        return readGraph(_mixTrie(self.checked()), checkedText(text), maxWordLength)
+    end
+
+    func minimumWeight() as c_double
+        return _minimumWeight(_mixTrie(self.checked()))
+    end
+
+    func isUserScalar(int scalar) as bool
+        return _userScalar(_mixTrie(self.checked()), checkedScalar(scalar)) != 0
+    end
+end
+
+export class QuerySegment
+    private point handle
+
+    create(string dictionary, string model, string user="")
+        self.handle = _queryOpen(checkedPath(dictionary), checkedPath(model), checkedText(user))
+        if self.handle == null then throw RuntimeError "Unable to open Jieba QuerySegment" end
+    end
+
+    create(Dictionary dictionary, HMMModel model)
+        self.handle = _queryShare(dictionary._handle(), model._handle())
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba QuerySegment" end
+    end
+
+    destroy()
+        _queryClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _queryClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Jieba QuerySegment is closed" end
+        return self.handle
+    end
+
+    func resetSeparators(string separators)
+        checkSeparators(_queryReset(self.checked(), checkedText(separators)))
+    end
+
+    func cut(string text, bool hmm=true) as array<Token>
+        return readWords(_queryCut(self.checked(), checkedText(text), c_int(int(hmm))))
+    end
+
+    func cutRange(RuneText text, int first, int limit, bool hmm=true) as array<Token>
+        return readWords(_queryRange(self.checked(), text._range(first, limit), c_size(first), c_size(limit), c_int(int(hmm))))
+    end
+end
+
+export class KeywordExtractor
+    private point handle
+
+    create(string dictionary, string model, string idf, string stopWords, string user="")
+        self.handle = _tfidfOpen(checkedPath(dictionary), checkedPath(model), checkedPath(idf), checkedPath(stopWords), checkedText(user))
+        if self.handle == null then throw RuntimeError "Unable to open Jieba keyword extractor" end
+    end
+
+    create(Dictionary dictionary, HMMModel model, string idf, string stopWords)
+        self.handle = _tfidfShare(dictionary._handle(), model._handle(), checkedPath(idf), checkedPath(stopWords))
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba keyword extractor" end
+    end
+
+    destroy()
+        _tfidfClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _tfidfClose(old)
+    end
+
+    func extract(string text, int limit=20) as array<Keyword>
+        if self.handle == null then throw RuntimeError "Jieba keyword extractor is closed" end
+        if limit < 0 then throw ValueError "Invalid Jieba keyword limit" end
+        return readKeywords(_tfidfExtract(self.handle, checkedText(text), c_size(limit)))
+    end
+end

@@ -1,11 +1,11 @@
 // The MP and full segmenters borrow the same mutable trie for their entire life.
 struct Dictionary {
-    cppjieba::DictTrie trie;
+    std::shared_ptr<cppjieba::DictTrie> trie;
     cppjieba::MPSegment mp;
     cppjieba::FullSegment full;
 
     Dictionary(const char *base, const char *user, cppjieba::DictTrie::UserWordWeightOption option)
-        : trie(base, user, option), mp(&trie), full(&trie) {}
+        : trie(std::make_shared<cppjieba::DictTrie>(base, user, option)), mp(trie.get()), full(trie.get()) {}
 };
 
 static_assert(cppjieba::DictTrie::WordWeightMin == 0 &&
@@ -23,49 +23,49 @@ XL_EXPORT Dictionary *xl_jieba_dict_open(const char *base, const char *user, int
 }
 
 XL_EXPORT void xl_jieba_dict_close(Dictionary *dict) { delete dict; }
-XL_EXPORT const cppjieba::DictTrie *xl_jieba_dict_trie(const Dictionary *dict) { return &dict->trie; }
-XL_EXPORT const cppjieba::DictTrie *xl_jieba_segmenter_trie(const cppjieba::Jieba *owner) { return owner->GetDictTrie(); }
+XL_EXPORT const cppjieba::DictTrie *xl_jieba_dict_trie(const Dictionary *dict) { return dict->trie.get(); }
+XL_EXPORT const cppjieba::DictTrie *xl_jieba_segmenter_trie(const JiebaHandle *owner) { return (*owner)->GetDictTrie(); }
 
 XL_EXPORT int xl_jieba_dict_find(Dictionary *dict, const char *word)
 {
-    return change_dictionary([&] { return dict->trie.Find(word); });
+    return change_dictionary([&] { return dict->trie->Find(word); });
 }
 
 XL_EXPORT int xl_jieba_dict_insert(Dictionary *dict, const char *word, int frequency, const char *tag)
 {
     return change_dictionary([&] {
-        if (!frequency) return dict->trie.InsertUserWord(word, tag);
-        return dict->trie.InsertUserWord(word, frequency, tag);
+        if (!frequency) return dict->trie->InsertUserWord(word, tag);
+        return dict->trie->InsertUserWord(word, frequency, tag);
     });
 }
 
 XL_EXPORT int xl_jieba_dict_delete(Dictionary *dict, const char *word, const char *tag)
 {
-    return change_dictionary([&] { return dict->trie.DeleteUserWord(word, tag); });
+    return change_dictionary([&] { return dict->trie->DeleteUserWord(word, tag); });
 }
 
 XL_EXPORT int xl_jieba_dict_load_file(Dictionary *dict, const char *path)
 {
     return change_dictionary([&] {
-        dict->trie.LoadUserDict(path);
+        dict->trie->LoadUserDict(path);
         return 1;
     });
 }
 
 XL_EXPORT int xl_jieba_dict_load_words(void *handle, const char *const *words, int count)
 {
-    return load_entries<std::vector<std::string>>(&static_cast<Dictionary *>(handle)->trie, words, count);
+    return load_entries<std::vector<std::string>>(static_cast<Dictionary *>(handle)->trie.get(), words, count);
 }
 
 XL_EXPORT int xl_jieba_dict_load_set(void *handle, const char *const *words, int count)
 {
-    return load_entries<std::set<std::string>>(&static_cast<Dictionary *>(handle)->trie, words, count);
+    return load_entries<std::set<std::string>>(static_cast<Dictionary *>(handle)->trie.get(), words, count);
 }
 
 XL_EXPORT int xl_jieba_dict_load_line(Dictionary *dict, const char *line)
 {
     return change_dictionary([&] {
-        dict->trie.InserUserDictNode(line);
+        dict->trie->InserUserDictNode(line);
         return 1;
     });
 }
@@ -105,7 +105,8 @@ XL_EXPORT int xl_jieba_user_scalar(const cppjieba::DictTrie *trie, uint32_t scal
 }
 
 // A miss returns a null entry with success. The trie retains ownership.
-XL_EXPORT int xl_jieba_lookup(const cppjieba::DictTrie *trie, const char *text, void **out)
+template <class Trie>
+static int trie_lookup(const Trie *trie, const char *text, void **out)
 {
     *out = nullptr;
     return change_dictionary([&] {
@@ -116,12 +117,18 @@ XL_EXPORT int xl_jieba_lookup(const cppjieba::DictTrie *trie, const char *text, 
     });
 }
 
+XL_EXPORT int xl_jieba_lookup(const cppjieba::DictTrie *trie, const char *text, void **out)
+{
+    return trie_lookup(trie, text, out);
+}
+
 XL_EXPORT const char *xl_jieba_entry_tag(const cppjieba::DictUnit *entry) { return entry->tag.c_str(); }
 XL_EXPORT double xl_jieba_entry_weight(const cppjieba::DictUnit *entry) { return entry->weight; }
 
 using WordGraph = std::vector<cppjieba::Dag>;
 
-XL_EXPORT WordGraph *xl_jieba_graph(const cppjieba::DictTrie *trie, const char *text, size_t limit)
+template <class Trie>
+static WordGraph *trie_graph(const Trie *trie, const char *text, size_t limit)
 {
     return read_result<WordGraph>([&](WordGraph &graph) {
         cppjieba::RuneStrArray runes;
@@ -130,8 +137,19 @@ XL_EXPORT WordGraph *xl_jieba_graph(const cppjieba::DictTrie *trie, const char *
     });
 }
 
+XL_EXPORT WordGraph *xl_jieba_graph(const cppjieba::DictTrie *trie, const char *text, size_t limit)
+{
+    return trie_graph(trie, text, limit);
+}
+
 XL_EXPORT void xl_jieba_graph_close(WordGraph *graph) { delete graph; }
 XL_EXPORT size_t xl_jieba_graph_size(const WordGraph *graph) { return graph->size(); }
+XL_EXPORT double xl_jieba_graph_weight(const WordGraph *graph, size_t index) { return (*graph)[index].weight; }
+XL_EXPORT size_t xl_jieba_graph_next(const WordGraph *graph, size_t index) { return (*graph)[index].nextPos; }
+XL_EXPORT const cppjieba::DictUnit *xl_jieba_graph_selected(const WordGraph *graph, size_t index)
+{
+    return (*graph)[index].pInfo;
+}
 
 XL_EXPORT void xl_jieba_graph_node(void *handle, size_t index, unsigned int *scalar,
                                     unsigned int *offset, unsigned int *length, size_t *edges)

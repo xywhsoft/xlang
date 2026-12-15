@@ -1,0 +1,44 @@
+import jieba
+
+func main(...) as int
+    auto files = jieba.DictionaryFiles(env.get("XLANG_JIEBA_DICT") ?? "")
+    auto owner = jieba.Segmenter(files)
+    auto tfidf = jieba.KeywordExtractor(files.dictionary, files.model, files.idf, files.stopWords, files.user)
+    string text = "南京市 长江大桥 长江大桥"
+    auto expected = owner.extractKeywords(text)
+    auto actual = tfidf.extract(text)
+    tfidf.close()
+    assert expected.length == 2 and expected.length == actual.length
+    for i in range(actual.length)
+        assert expected[i].text == actual[i].text and expected[i].weight == actual[i].weight
+        assert expected[i].byteOffsets.length == actual[i].byteOffsets.length
+    end
+    auto direct = jieba.TextRank(files.dictionary, files.model, files.stopWords)
+    auto prebuilt = jieba.TextRank(owner, files.stopWords)
+    string word = "紫晶航星站"
+    owner.loadUserWords(["紫晶航星站 9000 station"])
+    owner.close()
+    auto ranked = prebuilt.extract(word)
+    prebuilt.close()
+    assert ranked.length == 1 and ranked[0].text == word and ranked[0].byteOffsets[0] == 0
+    assert direct.extract(text, 1).length == 1
+    direct.close()
+
+    auto dictionary = jieba.Dictionary(files.dictionary)
+    auto model = jieba.HMMModel(files.model)
+    auto shared = jieba.KeywordExtractor(dictionary, model, files.idf, files.stopWords)
+    auto rank = jieba.TextRank(dictionary, model, files.stopWords)
+    dictionary.loadUserLine("紫晶航星站 9000 station")
+    dictionary.close()
+    model.close()
+    assert shared.extract(word, 0).length == 0 and rank.extract(word, 0).length == 0
+    auto tf = shared.extract(word + " " + word)
+    shared.close()
+    auto result = rank.extract(word)
+    rank.close()
+    assert tf.length == 1 and tf[0].text == word and tf[0].weight > 0
+    assert tf[0].byteOffsets[0] == 0 and tf[0].byteOffsets[1] == 16
+    assert result.length == 1 and result[0].text == word
+    println("Jieba retained TF-IDF and TextRank ok")
+    return 0
+end

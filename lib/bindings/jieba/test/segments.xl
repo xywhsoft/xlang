@@ -1,0 +1,81 @@
+import jieba
+
+func same(array<jieba.Token> left, array<jieba.Token> right, int deltaBytes=0, int deltaRunes=0)
+    assert left.length == right.length
+    for i in range(left.length)
+        assert left[i].text == right[i].text
+        assert left[i].byteOffset == right[i].byteOffset + deltaBytes
+        assert left[i].runeOffset == right[i].runeOffset + deltaRunes
+        assert left[i].runeLength == right[i].runeLength
+    end
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto files = jieba.DictionaryFiles(directory)
+    auto baseline = jieba.Segmenter(files)
+    auto mp = jieba.MPSegment(files.dictionary, files.user)
+    auto full = jieba.FullSegment(files.dictionary)
+    auto hmm = jieba.HMMSegment(files.model)
+    auto mix = jieba.MixSegment(files.dictionary, files.model, files.user)
+    auto query = jieba.QuerySegment(files.dictionary, files.model, files.user)
+    string text = "南京市长江大桥"
+    auto input = jieba.RuneText("😀" + text + "。")
+    same(mp.cut(text), baseline.cut(text, false))
+    same(mp.cutRange(input, 1, 8, 2), baseline.cutSmall(text, 2), 4, 1)
+    same(full.cut(text), baseline.cutAll(text))
+    same(full.cutRange(input, 1, 8), full.cut(text), 4, 1)
+    same(hmm.cutRange(input, 1, 8), baseline.cutHMM(text), 4, 1)
+    same(mix.cutRange(input, 1, 8), baseline.cut(text), 4, 1)
+    same(query.cutRange(input, 1, 8, false), baseline.cutForSearch(text, false), 4, 1)
+    same(query.cut(text), baseline.cutForSearch(text))
+    same(mix.cut(text, false), baseline.cut(text, false))
+    assert mp.cutRange(input, 1, 1).length == 0
+    assert hmm.cut("abc1.2")[0].text == "abc1.2" and hmm.cut("5G3.14")[0].text == "5G3.14"
+    hmm.resetSeparators(".")
+    assert hmm.cut("abc1.2").length == 3
+    auto decimals = jieba.RuneText("abc1.2")
+    assert hmm.cutRange(decimals, 0, 6).length == 1
+    decimals.close()
+    input.close()
+    baseline.close()
+    mp.close()
+    full.close()
+    hmm.close()
+    mix.close()
+    query.close()
+
+    auto dict = jieba.Dictionary(files.dictionary)
+    auto model = jieba.HMMModel(files.model)
+    auto a = jieba.MPSegment(dict)
+    auto b = jieba.FullSegment(dict)
+    auto c = jieba.MixSegment(dict, model)
+    auto d = jieba.QuerySegment(dict, model)
+    string word = "紫晶航星站"
+    assert a.lookup(word) == null and c.lookup(word) == null
+    dict.loadUserWords(["紫晶航星站 9000 lab", "甲 300 mark", "甲|乙 9000 group"])
+    assert a.isUserScalar(30002) and c.isUserScalar(30002)
+    assert a.minimumWeight() == dict.minimumWeight() and c.minimumWeight() == dict.minimumWeight()
+    assert a.graph(word).length == 5 and c.graph(word).length == 5
+    assert a.tag(word)[0].tag == "lab" and c.tag(word)[0].tag == "lab"
+    assert a.lookupTag(word) == "lab" and c.lookupTag(word) == "lab"
+    assert a.cut("甲|乙").length == 1 and c.cut("甲|乙").length == 1
+    a.resetSeparators("|")
+    b.resetSeparators("|")
+    assert c.cut("甲|乙").length == 1
+    c.resetSeparators("|")
+    d.resetSeparators("|")
+    model.close()
+    dict.close()
+    assert a.cut("甲|乙").length == 3 and b.cut("甲|乙").length == 3
+    assert c.cut("甲|乙").length == 3 and d.cut("甲|乙").length == 3
+    assert a.cut(word)[0].text == word and c.cut(word)[0].text == word
+    a.close()
+    b.close()
+    c.close()
+    auto terms = d.cut(word)
+    d.close()
+    assert terms[terms.length - 1].text == word
+    println("Jieba independent and shared segmenters ok")
+    return 0
+end

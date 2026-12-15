@@ -1,0 +1,145 @@
+extern "xl_jieba_model_open" @no_raise func _modelOpen(string path) as point
+extern "xl_jieba_model_close" @no_raise func _modelClose(point model)
+extern "xl_jieba_model_copy" @no_raise func _modelCopy(point owner) as point
+extern "xl_jieba_model_load" @no_raise func _modelLoad(point model, string path) as c_int
+extern "xl_jieba_model_lines" @no_raise func _modelLines(point model, string path) as point
+extern "xl_jieba_model_label" @no_raise func _modelLabel(point model, c_int state) as c_int
+extern "xl_jieba_model_set_label" @no_raise func _modelSetLabel(point model, c_int state, c_int value)
+extern "xl_jieba_model_start" @no_raise func _modelStart(point model, c_int state) as c_double
+extern "xl_jieba_model_set_start" @no_raise func _modelSetStart(point model, c_int state, c_double value)
+extern "xl_jieba_model_transition" @no_raise func _modelTransition(point model, c_int from, c_int to) as c_double
+extern "xl_jieba_model_set_transition" @no_raise func _modelSetTransition(point model, c_int from, c_int to, c_double value)
+extern "xl_jieba_model_emission" @no_raise func _modelEmission(point model, c_int state, c_uint scalar, c_double fallback) as c_double
+extern "xl_jieba_model_set_emission" @no_raise func _modelSetEmission(point model, c_int state, c_uint scalar, c_double value) as c_int
+extern "xl_jieba_model_remove_emission" @no_raise func _modelRemoveEmission(point model, c_int state, c_uint scalar) as c_int
+extern "xl_jieba_model_clear_emissions" @no_raise func _modelClearEmissions(point model, c_int state)
+extern "xl_jieba_model_load_emissions" @no_raise func _modelLoadEmissions(point model, c_int state, string line) as c_int
+extern "xl_jieba_model_entries" @no_raise func _modelEntries(point model, c_int state) as point
+extern "xl_jieba_emissions_close" @no_raise func _emissionsClose(point items)
+extern "xl_jieba_emissions_size" @no_raise func _emissionsSize(point items) as c_size
+extern "xl_jieba_emissions_scalar" @no_raise func _emissionsScalar(point items, c_size index) as c_uint
+extern "xl_jieba_emissions_value" @no_raise func _emissionsValue(point items, c_size index) as c_double
+
+export const int HMM_STATE_COUNT = 4
+
+export class Emission
+    int scalar
+    c_double probability
+end
+
+export class HMMModel
+    private point handle
+
+    create(string path)
+        self.handle = _modelOpen(checkedPath(path))
+        if self.handle == null then throw RuntimeError "Unable to open Jieba HMM model" end
+    end
+
+    private create(point source)
+        self.handle = _modelCopy(source)
+        if self.handle == null then throw RuntimeError "Unable to copy Jieba HMM model" end
+    end
+
+    static func _copy(point source) as HMMModel
+        return HMMModel(source)
+    end
+
+    destroy()
+        _modelClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _modelClose(old)
+    end
+
+    func _handle() as point
+        if self.handle == null then throw RuntimeError "Jieba HMM model is closed" end
+        return self.handle
+    end
+
+    func loadModel(string path)
+        if _modelLoad(self._handle(), checkedPath(path)) < 0 then throw RuntimeError "Unable to reload Jieba HMM model" end
+    end
+
+    func modelLines(string path) as array<string>
+        point lines = _modelLines(self._handle(), checkedPath(path))
+        if lines == null then throw RuntimeError "Unable to read Jieba HMM model" end
+        try
+            array<string> result = []
+            for i in range(int(_count(lines)))
+                result.push(_word(lines, c_size(i)))
+            end
+            return result
+        finally
+            _free(lines)
+        end
+    end
+
+    func stateLabel(int state) as int
+        return int(_modelLabel(self._handle(), checkedState(state)))
+    end
+
+    func setStateLabel(int state, int value)
+        if value < 0 or value > 255 then throw ValueError "Jieba HMM state label must fit in one byte" end
+        _modelSetLabel(self._handle(), checkedState(state), c_int(value))
+    end
+
+    func startProbability(int state) as c_double
+        return _modelStart(self._handle(), checkedState(state))
+    end
+
+    func setStartProbability(int state, c_double value)
+        _modelSetStart(self._handle(), checkedState(state), value)
+    end
+
+    func transitionProbability(int from, int to) as c_double
+        return _modelTransition(self._handle(), checkedState(from), checkedState(to))
+    end
+
+    func setTransitionProbability(int from, int to, c_double value)
+        _modelSetTransition(self._handle(), checkedState(from), checkedState(to), value)
+    end
+
+    func emissionProbability(int state, int scalar, c_double fallback) as c_double
+        return _modelEmission(self._handle(), checkedState(state), checkedScalar(scalar), fallback)
+    end
+
+    func setEmissionProbability(int state, int scalar, c_double value)
+        if _modelSetEmission(self._handle(), checkedState(state), checkedScalar(scalar), value) < 0 then
+            throw RuntimeError "Unable to set Jieba HMM emission"
+        end
+    end
+
+    func removeEmission(int state, int scalar) as bool
+        return _modelRemoveEmission(self._handle(), checkedState(state), checkedScalar(scalar)) != 0
+    end
+
+    func clearEmissions(int state)
+        _modelClearEmissions(self._handle(), checkedState(state))
+    end
+
+    func loadEmissions(int state, string line) as bool
+        auto status = _modelLoadEmissions(self._handle(), checkedState(state), checkedText(line))
+        if status < 0 then throw RuntimeError "Unable to load Jieba HMM emissions" end
+        return status != 0
+    end
+
+    func emissions(int state) as array<Emission>
+        point items = _modelEntries(self._handle(), checkedState(state))
+        if items == null then throw RuntimeError "Unable to snapshot Jieba HMM emissions" end
+        try
+            array<Emission> result = []
+            for i in range(int(_emissionsSize(items)))
+                auto item = Emission()
+                item.scalar = int(_emissionsScalar(items, c_size(i)))
+                item.probability = _emissionsValue(items, c_size(i))
+                result.push(item)
+            end
+            return result
+        finally
+            _emissionsClose(items)
+        end
+    end
+end

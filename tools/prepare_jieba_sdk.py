@@ -17,6 +17,7 @@ PATCHES = {
     'cppjieba-5.6.7-runtime-dictionary.patch': ('DictTrie.hpp',),
     'cppjieba-5.6.7-textrank.patch': ('TextRankExtractor.hpp',),
     'cppjieba-5.6.7-trie.patch': ('Trie.hpp', 'DictTrie.hpp'),
+    'cppjieba-5.6.7-keywords.patch': ('KeywordExtractor.hpp',),
 }
 
 
