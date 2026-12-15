@@ -350,6 +350,19 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         xl6IrCgenEmitLocalHash(out, module, instruction, &call);
         return 1;
     }
+    if (call.crc32) {
+        const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+        const size_t data = instruction->operandCount - 2;
+        xl6OutputPrintf(out, "    { extern int64_t %s(uint64_t, %s, int64_t);\n      v%u = %s(",
+            call.native->cName, call.spanArgument ? "xbytesview" : "void*", instruction->result, call.native->cName);
+        if (data) xl6OutputPrintf(out, "(uint64_t)v%u, ", args[0]);
+        else xl6OutputPuts("0, ", out);
+        if (call.spanArgument)
+            xl6OutputPrintf(out, "(xbytesview){(const uint8*)v%u.Data, v%u.Size}", args[data], args[data]);
+        else xl6OutputPrintf(out, "v%u", args[data]);
+        xl6OutputPrintf(out, ", v%u); }\n", args[data + 1]);
+        return 1;
+    }
     if (call.dateTime) {
         xl6IrCgenEmitLocalDateTime(out, module, instruction, call.dateTime);
         return 1;

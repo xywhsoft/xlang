@@ -1079,6 +1079,24 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "crc32_span_private"
+        Source = "test\cases\stdlib_crc32_span_trim.xl"
+        Required = @("XRT_MODULE_CRC32", "XRT_MODULE_CODEC_HEX")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xl6Crc32BytesSpanV1(0,", " = xl6Crc32BytesSpanV1((uint64_t)v")
+        ForbiddenGeneratedC = @("xrtValue", "xl6Crc32BytesV1(", "xl6COwnedCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "crc32_buffer_private"
+        Source = "test\cases\stdlib_crc32.xl"
+        Required = @("XRT_MODULE_CRC32", "XRT_MODULE_BUFFER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xl6Crc32BufferV1(0,", " = xl6Crc32BufferV1((uint64_t)v", " = xl6Crc32BytesSpanV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6Crc32BytesV1(", "xl6BufferHandleV1(", "xl6BufferHandlePolicyV1Get(")
+        ExpectedOutput = "CRC32 exact bytes, prefixes, incremental state and checked errors ok`n"
+    },
+    @{
         Name = "hash_span_private"
         Source = "test\cases\stdlib_hash_span_trim.xl"
         Required = @("XRT_MODULE_HASH32", "XRT_MODULE_HASH64", "XRT_MODULE_HASH_KEYED")

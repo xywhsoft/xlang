@@ -132,7 +132,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     }
     XL6_IrValueId forwarded[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrValueId* arguments = operands;
-    if (!sip && (omitPattern || fileByteWrapper || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
+    if (!sip && !call->crc32 && (omitPattern || fileByteWrapper || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
         op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE || op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
         (call->ownerKind == XL6_IR_TYPE_LOCAL_PATH_PARTS && call->forwardLiterals[1]) ||
@@ -153,7 +153,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         }
         arguments = forwarded;
     }
-    const size_t argumentCount = xl6IrLocalRandomText(call) || call->hash.symbol || sip ? call->target->parameterCount :
+    const size_t argumentCount = xl6IrLocalRandomText(call) || call->hash.symbol || sip || call->crc32 ? call->target->parameterCount :
         call->native->parameterCount - omitPattern;
     XL6_IrValueId result = xl6IrLowerEmitRuntimeCall(ctx, origin, resultType, op, arguments, argumentCount);
     if (!result) return 0;

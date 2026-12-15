@@ -20,6 +20,71 @@ static bool xl6IrLocalHashParameter(const XL6_IrModule* module, XL6_IrNodeId ori
         node->targetSymbol == parameter->symbol && node->storageType == parameter->storageType;
 }
 
+/* The checksum and update wrappers differ only by uint64(0) versus
+ * uint64(previous). Verify the entire return expression before omitting the
+ * wrapper. The native entry still checks the prefix and owns CRC semantics. */
+static bool xl6IrLocalCrc32Call(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrCallTarget* wrapper = call->target;
+    const XL6_IrNode* decl = xl6IrNodeGet(module, wrapper->declaration);
+    if (wrapper->kind != XL6_IR_CALL_TARGET_INTERNAL || !decl || !(decl->flags & XL6_AST_FLAG_STDLIB_LOCAL_OWNER) ||
+        !wrapper->parameterTypes || !wrapper->parameterAbis ||
+        (wrapper->parameterCount != 2 && wrapper->parameterCount != 3) ||
+        !xl6IrLocalReadSpanSyncContext(module, call->site->origin)) return false;
+    const size_t data = wrapper->parameterCount - 2;
+    const XL6_IrNode* params = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1));
+    XL6_IrLocalStreamCall forward;
+    if (!params || params->childCount != wrapper->parameterCount ||
+        !xl6IrLocalDirectCall(module, xl6IrLocalSingleReturn(module, decl), &forward) ||
+        forward.site->receiver || forward.site->argumentCount != 3) return false;
+    const XL6_IrCallTarget* native = forward.target;
+    if (!native->cName || native->parameterCount != 3 || native->returnType != wrapper->returnType ||
+        forward.site->resultType != native->returnType || native->errorAbi != wrapper->errorAbi) return false;
+    const bool buffer = !strcmp(native->cName, "xl6Crc32BufferV1");
+    if ((!buffer && strcmp(native->cName, "xl6Crc32BytesV1")) ||
+        !xl6IrRuntimeDirectBridgeTargetMatches(module, native)) return false;
+    for (size_t p = 1; p < 3; ++p) {
+        const size_t input = data + p - 1;
+        const XL6_IrNode* parameter = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, input));
+        if (wrapper->parameterTypes[input] != native->parameterTypes[p] ||
+            wrapper->parameterAbis[input] != native->parameterAbis[p] ||
+            !xl6IrLocalHashParameter(module, xl6IrLocalPositionalArgument(module, forward.site, p), parameter))
+            return false;
+    }
+    const XL6_IrNodeId seed = xl6IrLocalHashCast(module, xl6IrLocalPositionalArgument(module, forward.site, 0), "uint64");
+    if (data) {
+        const XL6_IrNode* previous = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, 0));
+        if (wrapper->parameterTypes[0] != wrapper->returnType || wrapper->parameterAbis[0] != XL6_IR_PARAMETER_ABI_VALUE ||
+            !xl6IrLocalHashParameter(module, seed, previous)) return false;
+    } else {
+        const XL6_IrNode* zero = xl6IrNodeGet(module, seed);
+        uint64_t magnitude;
+        int negative;
+        if (!zero || zero->sourceKind != XL6_AST_INT ||
+            !xl6IrContextualIntegerLiteralValue(module, seed, zero->storageType, &magnitude, &negative) ||
+            magnitude || negative) return false;
+    }
+    if (buffer) {
+        if (!xl6IrLocalBindOwnerArgument(module, call, data, XL6_IR_TYPE_LOCAL_BUFFER)) return false;
+        call->native = native;
+    } else {
+        call->native = NULL;
+        for (size_t n = 0; n < module->callTargetCount; ++n) {
+            const XL6_IrCallTarget* span = &module->callTargets[n];
+            if (!span->cName || strcmp(span->cName, "xl6Crc32BytesSpanV1") ||
+                span->parameterCount != 3 || span->returnType != native->returnType ||
+                span->errorAbi != native->errorAbi || !xl6IrRuntimeDirectBridgeTargetMatches(module, span) ||
+                span->parameterTypes[0] != native->parameterTypes[0] ||
+                span->parameterTypes[2] != native->parameterTypes[2]) continue;
+            call->native = span;
+            break;
+        }
+        if (!xl6IrLocalSpanArgument(module, call, data)) return false;
+    }
+    call->crc32 = true;
+    return true;
+}
+
 static bool xl6IrLocalHashBufferObserver(const XL6_IrModule* module, XL6_IrNodeId origin,
     const XL6_IrNode* data, const char* symbol)
 {

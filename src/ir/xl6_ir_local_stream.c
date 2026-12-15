@@ -2571,6 +2571,7 @@ int xl6IrLocalStreamCallGet(
         const XL6_IrType* result = xl6IrTypeGet(&module->types, call->site->resultType);
         if (offset || !result || call->site->resultType != call->target->returnType ||
             call->site->argumentCount != call->target->parameterCount) return 0;
+        if (result->integerTarget == XL6_IR_INTEGER_TARGET_UNSIGNED_32 && xl6IrLocalCrc32Call(module, call)) return 1;
         if (result->cAbi == XL6_IR_C_ABI_MANAGED_BYTES) {
             if (xl6IrLocalIoReadFileCall(module, call) || xl6IrLocalRandomBytesCall(module, call)) return 1;
             call->native = xl6IrLocalFileReadTarget(module, call->target);
@@ -4293,7 +4294,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
     else if (!offset) expected = XL6_IR_RUNTIME_LOCAL_STREAM_OPEN;
     else expected = span ? XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;
     const bool fold = call->dateTime && call->dateTime->result == XL6_IR_LOCAL_DATETIME_FROM_LOCAL;
-    const XL6_IrCallTarget* operands = randomText || sip || fold ? call->target : call->native;
+    const XL6_IrCallTarget* operands = randomText || sip || fold || call->crc32 ? call->target : call->native;
     if (i->operandCount != operands->parameterCount || i->runtimeOp != expected) return 0;
     if (randomText && i->type != call->site->resultType) return 0;
     if (offset) {
@@ -4373,7 +4374,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                 return 0;
             }
             if (arg->kind != XL6_IR_INSTR_LOAD) return 0;
-            if (sip || xid || readerBytes || fileWrite || xl6IrLocalWriterByteSpan(call) ||
+            if (sip || xid || readerBytes || fileWrite || call->crc32 || xl6IrLocalWriterByteSpan(call) ||
                 call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE ||
                 call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_FILE) {
                 if (!physical || physical->kind != XL6_IR_TYPE_BUILTIN ||

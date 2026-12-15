@@ -1,0 +1,28 @@
+int order = 0
+func step(int digit, int value) as int
+    order = order * 10 + digit
+    return value
+end
+
+func check()
+    // The first chunk sets the high bit. Updating must preserve all 32 bits.
+    auto first = crc32.checksum(b"1234")
+    assert first == uint32(0x9be3e0a3)
+    auto result = crc32.update(size = step(1, 5), data = string.bytes("56789!", step(2, 6)),
+        previous = uint32(step(3, int(first))))
+    assert order == 123 and result == uint32(0xcbf43926)
+
+    bytes? raw = codec.hexDecode("4100ff80")
+    auto alias = raw ?? b""
+    assert crc32.checksum(alias, 999) == uint32(0x7c709e16)
+    assert crc32.update(uint32(0xffffffff), alias) == uint32(0xa2cbbef5)
+    assert crc32.update(first, b"") == first
+    assert crc32.checksum(b"ab" + b"c") == uint32(0x352441c2)
+    try
+        crc32.update(first, alias, -2)
+        assert false
+    catch RangeError
+        assert alias == b"A\0\xff\x80"
+    end
+end
+check()

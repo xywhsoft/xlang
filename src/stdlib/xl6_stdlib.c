@@ -1762,6 +1762,10 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_file_info") ||
                 xl6StdlibTextEquals(name, "__xl_std_dir_open") ||
                 xl6StdlibTextEquals(name, "__xl_std_net_resolve_all") ||
+                xl6StdlibTextEquals(name, "__xl_std_crc32_checksum") ||
+                xl6StdlibTextEquals(name, "__xl_std_crc32_update") ||
+                xl6StdlibTextEquals(name, "__xl_std_crc32_checksum_buffer") ||
+                xl6StdlibTextEquals(name, "__xl_std_crc32_update_buffer") ||
                 xl6StdlibTextEquals(name, "__xl_std_hash_u32") ||
                 xl6StdlibTextEquals(name, "__xl_std_hash_u32_with_seed") ||
                 xl6StdlibTextEquals(name, "__xl_std_hash_u32_buffer") ||
