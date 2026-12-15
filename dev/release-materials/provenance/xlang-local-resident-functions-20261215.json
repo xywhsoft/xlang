@@ -1,0 +1,899 @@
+{
+  "date": "2026-12-15",
+  "base": "f5941debef5e2371319600221e6a033000475883",
+  "stages": {
+    "f67c4c9c4e609a2ca8dae2995498c18daef76c9a": {
+      "productsPassed": 211,
+      "withoutValue": 192,
+      "artifactFixtures": 47,
+      "embeddedRuns": 6
+    },
+    "8b441a8856bea02931f5588350b5e682ab9f0f3b": {
+      "productsPassed": 212,
+      "withoutValue": 193,
+      "artifactFixtures": 48,
+      "embeddedRuns": 7
+    },
+    "81e1ea3383796a20b95dcb8a05bc06aa08a9839c": {
+      "productsPassed": 213,
+      "withoutValue": 194,
+      "artifactFixtures": 49,
+      "embeddedRuns": 8
+    }
+  },
+  "scope": [
+    "Private Windows x64 executables with exact native module selection. Every relevant function value has a single local initializer, no captures and no other use than direct calls at full arity. The proof is module-wide and can also remove an unused binding.",
+    "Allow exact resident bridges with borrowed strings or supported scalars, including signatures with otherwise unused C callback thunks. Allow language functions on matching int, bool and double scalars by value. Use the existing direct-call emitter and error convention.",
+    "Reassignment, escapes, captures, dynamic calls, public interfaces, unknown native code, debug and checked modules keep conservative planning. No public ABI change. Tests used isolated builds and left release unchanged."
+  ],
+  "method": [
+    "Matched Windows x64 source drivers with the same TCC provider and support objects. Rebuilt Cgen, API, compile unit and XRT trim from baseline and candidate. Compared each source with the same output prefix. Ran JIT, checked module and standalone executable and compared stdout and stderr. Checked standalone PE imports for xl, xlc, xrt and xruntime.",
+    "PE file bytes and .text virtual bytes. The value column comes from preprocessing XRT_FEATURE_VALUE, graph and call from selected XRT modules, make from allocation sites in emitted C. The paired inputs use identical paths. Separate product harness names can affect PE file alignment.",
+    "16 of 31 pairs dropped all four indicators and shrank. The 15 controls kept identical sizes, generated C and XRT source. A source field is either a repository path or the complete probe. No timing or zero-overhead claim. Direct-call comparisons can differ due to cleanup blocks, control flow, names and alignment."
+  ],
+  "evidence": {
+    "directComparisons": {
+      "lower": {
+        "direct": "plain",
+        "peDelta": 512,
+        "textDelta": 240
+      },
+      "stdlib_static_function_trim": {
+        "direct": "manual",
+        "peDelta": -1024,
+        "textDelta": -416
+      },
+      "stdlib_text_resident_contracts": {
+        "direct": "resident_direct",
+        "peDelta": -1024,
+        "textDelta": 224
+      },
+      "stdlib_static_predicate_trim": {
+        "direct": "predicate_direct",
+        "peDelta": 512,
+        "textDelta": 896
+      },
+      "stdlib_static_math_trim": {
+        "direct": "math_direct",
+        "peDelta": 512,
+        "textDelta": 672
+      }
+    },
+    "toolHashes": {
+      "before.exe": "f567a2f3b7072f655bc0c3e671c8a5d331ee25077cf09a5bb5471ae79e7e65cd",
+      "scalar.exe": "4d064eeb9c332b86d4da5e84e063ed257211375d254ac2f8e2c88d5c0568ba5f",
+      "xlc.dll": "c254a3d1e76355e23cda5f31aa76e4591d06da8ee07b4fcb21bcf0844e739bfa",
+      "packed-scalar/xlc.dll": "2e91fcc0f675c1a8252ff6591b12d2e4ae6120307072f5cc98df9d5a56386ab0"
+    },
+    "productsWithValue": [
+      "async_global_boxed",
+      "async_worker_boxed",
+      "static_function_escape",
+      "local_int_array_mixed",
+      "bytes_global_owner",
+      "bytes_global_var",
+      "checked_bytes",
+      "bytes_dynamic_equality",
+      "nullable_bytes_cast",
+      "var_number_text",
+      "encoding_managed_bytes_literal_loop",
+      "hmac_digest_mixed",
+      "hmac_buffer_digest_mixed",
+      "chacha20_mixed",
+      "crypto_buffer_hex_mixed",
+      "crypto_byte_pairs_mixed",
+      "digest_stream_mixed",
+      "class_lifetime",
+      "typed_set"
+    ],
+    "dependencyPairsPerStage": 2205225,
+    "packedVfs": {
+      "objects": 1661,
+      "runtimeResources": 680,
+      "compilerResources": 3039,
+      "matchedTccImports": 9,
+      "finalEmbeddedPeAndText": {
+        "stdlib_static_math_trim": [
+          151040,
+          131493
+        ],
+        "stdlib_static_predicate_trim": [
+          187904,
+          166021
+        ],
+        "stdlib_static_function_trim": [
+          193024,
+          171509
+        ],
+        "stdlib_static_function_escape_trim": [
+          582144,
+          529172
+        ],
+        "stdlib_text_resident_contracts": [
+          278528,
+          251605
+        ],
+        "stdlib_tcc_embed": [
+          7350784,
+          4139393
+        ],
+        "stdlib_xlang_embed": [
+          20036096,
+          12791361
+        ],
+        "nested": [
+          20047872,
+          12802113
+        ]
+      }
+    },
+    "callbackControls": {
+      "raw": [
+        [
+          4128768,
+          3559905
+        ],
+        "fc5fe98a2df8a126baf46d005cac17c5c075e682bfc0fe2dae2b815240e8e03d"
+      ],
+      "xlir_foreign_raw_callback_error": [
+        [
+          4172288,
+          3600833
+        ],
+        "39107ef0ce346a044fd99708c79af32814674e855466d32bb38af59c69e69595"
+      ]
+    }
+  },
+  "notes": [
+    "Used the product case table with a source driver and added image and feature measurements. Excluded stdlib_literal_loop_bytes_trim.xl from standalone Windows execution after WinError 225 in the previous stage. It remains in the artifact planning tests. See xlang-int-literal-loop-20261215.json.",
+    "Real C sidecar invoking string.isUtf8 and xlir_foreign_raw_callback_error with the repository host preserved raw callback entries, generated C hashes, PE sizes and JIT, checked module and standalone outcomes. Callback control rows give [PE bytes, .text bytes] and generated C SHA-256.",
+    "cgen_c_callback_interop passed the designated strict GCC host using xlir_c_callback_interop_host.c on both versions. A separate experiment adding the XLIR-compatible host functions to the standalone executable failed on both with RuntimeError: operation is not valid in the current state. Generated C and diagnostics matched. This extra packaging experiment is outside the 31 pairs and the product table.",
+    "Next candidates include internal string ownership boundaries and modules mixing fixed calls with genuine callbacks. Keep the full runtime while aliases, captured state, or external dispatch can observe the closure."
+  ],
+  "pairs": [
+    {
+      "key": "rec",
+      "before": {
+        "pe": 538112,
+        "text": 488436,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "d5919390f04eccdc965c5b2d679f472f0105eb3730b2f94d4c1af75907c7e0fb",
+        "xrtSha256": "b29bd7b41eeb931ac86893ebc052b69c41d9bc88ea8de0fef9e2007a05ac9c9c"
+      },
+      "after": {
+        "pe": 148480,
+        "text": 128805,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "ebf0f4aec1c54c8ec1de0cb40394e0cea3154a87e27738fdd13ffc15e904f873",
+        "xrtSha256": "ed8204968853e17c955fe4d525aaff36e3472fb05b32adb53bc86b79b3138b29"
+      },
+      "source": "func total(int x) as int\n    if x == 0 then\n        return 0\n    end\n    return x + total(x - 1)\nend\nfunc main(...) as int\n    func(int) as int sum = total\n    assert sum(5) == 15\n    return 0\nend\n"
+    },
+    {
+      "key": "evaluation",
+      "before": {
+        "pe": 539648,
+        "text": 488868,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "420a3aaf92f21c76cd83f75214b1eba736dfa60b7f616a7aa31d1ada3fc670f2",
+        "xrtSha256": "b29bd7b41eeb931ac86893ebc052b69c41d9bc88ea8de0fef9e2007a05ac9c9c"
+      },
+      "after": {
+        "pe": 148992,
+        "text": 129237,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "1dff13d2e0b19037a18ffb0befe41f7400ca2c8c2b4bd53721b7ef9bce6fcef2",
+        "xrtSha256": "ed8204968853e17c955fe4d525aaff36e3472fb05b32adb53bc86b79b3138b29"
+      },
+      "source": "int n = 0\nfunc nextValue() as int\n    n += 1\n    return n\nend\nfunc combine(int a, int b) as int\n    return a * 10 + b\nend\nfunc main(...) as int\n    func(int, int) as int pair = combine\n    assert pair(nextValue(), nextValue()) == 12\n    assert n == 2\n    return 0\nend\n"
+    },
+    {
+      "key": "identity",
+      "before": {
+        "pe": 538112,
+        "text": 488356,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "7f99623db3fca31fb9b1db4774b831e552b9811fb5b2a885bbb31aefaaf4d29d",
+        "xrtSha256": "b29bd7b41eeb931ac86893ebc052b69c41d9bc88ea8de0fef9e2007a05ac9c9c"
+      },
+      "after": {
+        "pe": 148480,
+        "text": 128725,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "9029baa6a703ce6196a46ff137c395a2c46c87a4bf02e1117f771af59d28716a",
+        "xrtSha256": "ed8204968853e17c955fe4d525aaff36e3472fb05b32adb53bc86b79b3138b29"
+      },
+      "source": "func identity(int x) as int\n    return x\nend\nfunc main(...) as int\n    func(int) as int same = identity\n    assert same(21) == 21\n    return 0\nend\n"
+    },
+    {
+      "key": "mix",
+      "before": {
+        "pe": 580096,
+        "text": 526900,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "426f4a444042c839567c32563d55924bfeda02b99016134220f8d23ff4b9ae8a",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 185856,
+        "text": 164309,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "ef2a805f47cca7955ece3a39780c1daac469f77589add919a2fcbe6e65d7852a",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "func identity(int x) as int\n    return x\nend\nfunc main(...) as int\n    func(int) as int same = identity\n    func(string, int) as string change = string.upper\n    assert change(\"a\", same(1)) == \"A\"\n    return 0\nend\n"
+    },
+    {
+      "key": "user",
+      "before": {
+        "pe": 538112,
+        "text": 488420,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "0d69f7971245230aabc29153adf1e34217e5023c5e31307a70b33dbc5d7f1d60",
+        "xrtSha256": "b29bd7b41eeb931ac86893ebc052b69c41d9bc88ea8de0fef9e2007a05ac9c9c"
+      },
+      "after": {
+        "pe": 148480,
+        "text": 128773,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "3fab508cb889dcee5ef64f6fb426b2e44f0688e8574546d29aebb1af5ea0be58",
+        "xrtSha256": "ed8204968853e17c955fe4d525aaff36e3472fb05b32adb53bc86b79b3138b29"
+      },
+      "source": "func add(int a, int b) as int\n    return a + b\nend\nfunc main(...) as int\n    func(int, int) as int plus = add\n    assert plus(2,3) == 5\n    return 0\nend\n"
+    },
+    {
+      "key": "arith",
+      "before": {
+        "pe": 540160,
+        "text": 489940,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "22a64f02563139b7930562618f7c224d5c672b9ecdbc57a99eb541a71cc3a73c",
+        "xrtSha256": "b29bd7b41eeb931ac86893ebc052b69c41d9bc88ea8de0fef9e2007a05ac9c9c"
+      },
+      "after": {
+        "pe": 150016,
+        "text": 130101,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "05dc3a16b5596e906ce1ef0c73394cadd00d6988ca947fb4cb3a96c037139a6a",
+        "xrtSha256": "ed8204968853e17c955fe4d525aaff36e3472fb05b32adb53bc86b79b3138b29"
+      },
+      "source": "func main(...) as int\n    func(int) as int magnitude = math.abs\n    assert magnitude(-4) == 4\n    return 0\nend\n"
+    },
+    {
+      "key": "stdlib_static_math_trim",
+      "before": {
+        "pe": 544256,
+        "text": 493300,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "3f9995869ce22d2bca90b01a88896230e718fdafbb6499d3cb8221aa40a2a142",
+        "xrtSha256": "b29bd7b41eeb931ac86893ebc052b69c41d9bc88ea8de0fef9e2007a05ac9c9c"
+      },
+      "after": {
+        "pe": 151040,
+        "text": 131493,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "7a8d4a6077b6fb71d90bda14a3da12832a0eacc562340c5303f1b83950016a59",
+        "xrtSha256": "ed8204968853e17c955fe4d525aaff36e3472fb05b32adb53bc86b79b3138b29"
+      },
+      "source": "test/cases/stdlib_static_math_trim.xl"
+    },
+    {
+      "key": "math_direct",
+      "before": {
+        "pe": 150528,
+        "text": 130821,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "ec462361ecbeef12d4f2697f36250f8b544484ccb90df73b534864c666e576f7",
+        "xrtSha256": "ed8204968853e17c955fe4d525aaff36e3472fb05b32adb53bc86b79b3138b29"
+      },
+      "after": {
+        "pe": 150528,
+        "text": 130821,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "ec462361ecbeef12d4f2697f36250f8b544484ccb90df73b534864c666e576f7",
+        "xrtSha256": "ed8204968853e17c955fe4d525aaff36e3472fb05b32adb53bc86b79b3138b29"
+      },
+      "source": "func plus(int a, int b) as int\n    return a + b\nend\n\nfunc main(...) as int\n    assert plus(math.abs(-4), math.abs(3)) == 7\n    // An ignored return value must still propagate the original error.\n    int caught = 0\n    try\n        math.abs(-9223372036854775808)\n    catch RangeError\n        caught += 1\n    end\n    assert caught == 1\n    assert math.abs(0) == 0\n    return 0\nend\n"
+    },
+    {
+      "key": "internal_assign",
+      "before": {
+        "pe": 542720,
+        "text": 491556,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "1368f1a8bdd01b5a25a94e7b91c22f0f4cc2b1cd56e82dea6a9776a3a249cef1",
+        "xrtSha256": "b29bd7b41eeb931ac86893ebc052b69c41d9bc88ea8de0fef9e2007a05ac9c9c"
+      },
+      "after": {
+        "pe": 542720,
+        "text": 491556,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "1368f1a8bdd01b5a25a94e7b91c22f0f4cc2b1cd56e82dea6a9776a3a249cef1",
+        "xrtSha256": "b29bd7b41eeb931ac86893ebc052b69c41d9bc88ea8de0fef9e2007a05ac9c9c"
+      },
+      "source": "func identity(int x) as int\n    return x\nend\nfunc main(...) as int\n    func(int) as int same = identity\n    assert same(-21) == -21\n    same = math.abs\n    assert same(-21) == 21\n    return 0\nend\n"
+    },
+    {
+      "key": "internal_string",
+      "before": {
+        "pe": 542208,
+        "text": 491780,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "912c387432b6837b4ecff6b5fae40e57bc0a1f5589d23a48566d87d6c372df42",
+        "xrtSha256": "b29bd7b41eeb931ac86893ebc052b69c41d9bc88ea8de0fef9e2007a05ac9c9c"
+      },
+      "after": {
+        "pe": 542208,
+        "text": 491780,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "912c387432b6837b4ecff6b5fae40e57bc0a1f5589d23a48566d87d6c372df42",
+        "xrtSha256": "b29bd7b41eeb931ac86893ebc052b69c41d9bc88ea8de0fef9e2007a05ac9c9c"
+      },
+      "source": "func text(string x) as string\n    return x\nend\nfunc main(...) as int\n    func(string) as string same = text\n    assert same(\"x\") == \"x\"\n    return 0\nend\n"
+    },
+    {
+      "key": "utf8",
+      "before": {
+        "pe": 572416,
+        "text": 519908,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "e2f59c517e79c1cd08efb670c28b71d59b892e6290607303b7f26f0c01b31c4f",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 180736,
+        "text": 159653,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "9348388b412675791c66a6652510479dac388be51eb56b2c6bea211bc77a1570",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "func main(...) as int\n    func(string, int) as bool valid = string.isUtf8\n    assert valid(\"A\\0B\", -1)\n    return 0\nend\n"
+    },
+    {
+      "key": "unused",
+      "before": {
+        "pe": 574464,
+        "text": 522180,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "559566a01cd02c3175822dd67335d4347b6174179d1d56ad9f423405fa5abb31",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 183808,
+        "text": 162069,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "9c56ea2c122654b7bd122f59fc3900abcb93694d5f192975f1bfd2a1ed25d724",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "func main(...) as int\n    func(string, int) as string lower = string.lower\n    assert 1 == 1\n    return 0\nend\n"
+    },
+    {
+      "key": "stdlib_static_predicate_trim",
+      "before": {
+        "pe": 587264,
+        "text": 533748,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 3,
+        "cSha256": "30cc5edf656cc9a94d1cca82c11c4d13492564228d363b6e46e984635e8e032e",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 187904,
+        "text": 166021,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "08f35223d2f3c8ec3d5252f0214b604b051e1f5578dcb6bd62b2db42ab209d3d",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "test/cases/stdlib_static_predicate_trim.xl"
+    },
+    {
+      "key": "predicate_direct",
+      "before": {
+        "pe": 187392,
+        "text": 165125,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "102846764a49f3c0ac541640f0b058301334d2314907120147e3fab72a8525f9",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "after": {
+        "pe": 187392,
+        "text": 165125,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "102846764a49f3c0ac541640f0b058301334d2314907120147e3fab72a8525f9",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "func main(...) as int\n    // The signatures allow C callbacks, but no callback is passed to C.\n    assert string.isUtf8(\"A\\0你\", -1)\n    assert not string.isUtf8(\"你\", 1)\n    assert string.byteLen(\"A\\0你\", -1) == 5\n    assert string.count(\"Aa\\0a\", \"a\", true, -1, -1) == 3\n    int caught = 0\n    try\n        string.byteLen(\"abc\", -2)\n    catch e\n        caught += 1\n    end\n    assert caught == 1\n    return 0\nend\n"
+    },
+    {
+      "key": "utf8escape",
+      "before": {
+        "pe": 572928,
+        "text": 520692,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "ea01a123734ef3e59dc87e076bd07236b88d61e87089092af9eab2df514002db",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 572928,
+        "text": 520692,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "ea01a123734ef3e59dc87e076bd07236b88d61e87089092af9eab2df514002db",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "source": "func apply(func(string, int) as bool check) as bool\n    return check(\"A\\0B\", -1)\nend\nfunc main(...) as int\n    func(string, int) as bool valid = string.isUtf8\n    assert apply(valid)\n    return 0\nend\n"
+    },
+    {
+      "key": "utf8assign",
+      "before": {
+        "pe": 572928,
+        "text": 520628,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "674a8981786e6cb4d3fd2fc344e40b9e3b6d168b0722ff13e3b120acf3ce50e1",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 572928,
+        "text": 520628,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "674a8981786e6cb4d3fd2fc344e40b9e3b6d168b0722ff13e3b120acf3ce50e1",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "source": "func main(...) as int\n    func(string, int) as bool valid = string.isUtf8\n    valid = string.isUtf8\n    assert valid(\"A\\0B\", -1)\n    return 0\nend\n"
+    },
+    {
+      "key": "lower",
+      "before": {
+        "pe": 577024,
+        "text": 524724,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "703c58493de16aa2255b87cb583af5df8d28a2ec3de08480d4c295efbf030ea2",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 185856,
+        "text": 164021,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "dfa91b78b2d08cd35f9a59aa30f5c0de362c93d44a86d4c8dbf20b8cc9d289ff",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "func main(...) as int\n    func(string, int) as string lower = string.lower\n    assert lower(\"A\\0B\", 2) == \"a\\0\"\n    return 0\nend\n"
+    },
+    {
+      "key": "stdlib_static_function_trim",
+      "before": {
+        "pe": 590848,
+        "text": 537620,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "ae978eb60fee0f56b5d7f2355e196865329e9d19a9cdcb8ca49ec75a3e3fd799",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 193024,
+        "text": 171509,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "2a250c7cdeeec91ca96ae8c8bcbcd49e23244f871b37b1ce71a397464fe2093d",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "test/cases/stdlib_static_function_trim.xl"
+    },
+    {
+      "key": "stdlib_text_resident_contracts",
+      "before": {
+        "pe": 671232,
+        "text": 613604,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "428300eb7c70b7ea58d6165b913c2a331ad18a57f8a1f98d00159d36e7727bf5",
+        "xrtSha256": "b7d4f81b59975f3fff037b96288e1567ffd5a56381a2f4aa20a4fd66e03da273"
+      },
+      "after": {
+        "pe": 278528,
+        "text": 251605,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "8136e47582d583fadbaf23ddeac22ea6ff73d74cf9713a6ce2d711a46fc9feed",
+        "xrtSha256": "a9806fc4b4ece8d453e510e05f1183827001ab0e34cb20d97010f81cf2d0173c"
+      },
+      "source": "test/cases/stdlib_text_resident_contracts.xl"
+    },
+    {
+      "key": "reverse",
+      "before": {
+        "pe": 577024,
+        "text": 524740,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "be32cd7926d07b28cf5b0fc5417ecde9fc7f117ef96061ccc7b716c9bf5a9f46",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 185856,
+        "text": 164037,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "0b8ca14ba77eb033b9524f87b489b587934849e57cf9cbde772483dc640ef373",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "func main(...) as int\n    func(string, int) as string rev = string.reverse\n    assert rev(\"A\\0B\", -1) == \"B\\0A\"\n    return 0\nend\n"
+    },
+    {
+      "key": "repeat",
+      "before": {
+        "pe": 577024,
+        "text": 524772,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "81bdb29a8240fdf0e20b1b1ad1a981e9d8f91d89dbdee8436ee8465a2aad30d6",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 185856,
+        "text": 164053,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "946edc882ad695407bcfb12ac3cf907e37a2e1dc5a8a650e3eef0c21e23235bf",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "func main(...) as int\n    func(string, int) as string lower = string.lower\n    int n = 0\n    while n < 3\n        assert lower(\"A\\0B\", 2) == \"a\\0\"\n        n += 1\n    end\n    return 0\nend\n"
+    },
+    {
+      "key": "declared",
+      "before": {
+        "pe": 579584,
+        "text": 527188,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "6f2a80d2ed28db3c396b29be2753482aa06f315c4599c62861f2ad6073fe1000",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 187392,
+        "text": 165845,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "acd3cc33e7ffcc72ab54619a7bccefdafdbf956fa4cf99079f5338d1e9dfe2e6",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "func main(...) as int\n    func(string, int) as string lower = string.lower\n    assert lower(\"a\", 1) == \"a\"\n    assert lower(\"A\\0B\", 2) == \"a\\0\"\n    return 0\nend\n"
+    },
+    {
+      "key": "plain",
+      "before": {
+        "pe": 185344,
+        "text": 163781,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "6cc2843a484b4361d5af2df9ef64890413f97070d398cbd6eb194fd1b49dbe34",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "after": {
+        "pe": 185344,
+        "text": 163781,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "6cc2843a484b4361d5af2df9ef64890413f97070d398cbd6eb194fd1b49dbe34",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "func main(...) as int\n    assert string.lower(\"A\\0B\", 2) == \"a\\0\"\n    return 0\nend\n"
+    },
+    {
+      "key": "manual",
+      "before": {
+        "pe": 194048,
+        "text": 171925,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "c78ddde33c8f2abe8e0a7ee4245c0c10e55cb5ae55e210b2d8dc2b245cdbac06",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "after": {
+        "pe": 194048,
+        "text": 171925,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "c78ddde33c8f2abe8e0a7ee4245c0c10e55cb5ae55e210b2d8dc2b245cdbac06",
+        "xrtSha256": "f89419f2d27aefc6d3b14b90085663182402b1d73f7b70048796fb2110baa1ed"
+      },
+      "source": "func main(...) as int\n    // Equal signatures can refer to different resident functions.\n    assert string.lower(string.upper(\"Ab\\0C\", -1), 3) == \"ab\\0\"\n    assert string.upper(\"a\\0b\", 0) == \"\"\n    int caught = 0\n    try\n        string.lower(\"你A\", 1)\n    catch e\n        caught += 1\n    end\n    try\n        string.upper(\"abc\", -2)\n    catch e\n        caught += 1\n    end\n    assert caught == 2\n    assert string.lower(\"你A\", -1) == \"你a\"\n    return 0\nend\n"
+    },
+    {
+      "key": "resident_direct",
+      "before": {
+        "pe": 279552,
+        "text": 251381,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "5a45b2d8331c487c88c16d054c174020b631a26664fad7a17ffc58b148e33574",
+        "xrtSha256": "a9806fc4b4ece8d453e510e05f1183827001ab0e34cb20d97010f81cf2d0173c"
+      },
+      "after": {
+        "pe": 279552,
+        "text": 251381,
+        "value": false,
+        "graph": false,
+        "call": false,
+        "make": 0,
+        "cSha256": "5a45b2d8331c487c88c16d054c174020b631a26664fad7a17ffc58b148e33574",
+        "xrtSha256": "a9806fc4b4ece8d453e510e05f1183827001ab0e34cb20d97010f81cf2d0173c"
+      },
+      "source": "func main(...) as int\n    assert(string.compare(\"A\\0你\", \"a\\0你\", true) == 0)\n    assert(string.lastIndexOf(\"a\\0ba\\0b\", \"\\0b\") == 4)\n    assert(string.count(\"a\\0b\\0\", \"\\0\") == 2)\n    assert(string.hasAny(\"a\\0b\", \"\\0\"))\n    assert(string.like(\"a\\0b\", \"a?b\"))\n    assert(string.approx(\"a\\0你\", \"a\\0你\"))\n    assert(string.sim(\"a\\0你\", \"a\\0你\") == 1.0)\n    assert(string.isUtf8(\"a\\0你\"))\n    assert(string.lower(\"A\\0B\") == \"a\\0b\")\n    assert(string.upper(\"a\\0b\") == \"A\\0B\")\n    assert(string.trim(\" \\0a \") == \"\\0a\")\n    assert(string.ltrim(\" \\0a \") == \"\\0a \")\n    assert(string.rtrim(\" \\0a \") == \" \\0a\")\n    assert(string.filter(\"a\\0b\", \"\\0\") == \"ab\")\n    assert(string.left(\"a\\0你\", 2) == \"a\\0\")\n    assert(string.right(\"a\\0你\", 2) == \"\\0你\")\n    assert(string.charAt(\"a\\0你\", 1) == '\\0')\n    assert(not string.isEmpty(\"\\0\") and not string.isBlank(\"\\0\"))\n    assert(string.remove(\"A\\0a\", \"a\", true) == \"\\0\")\n    assert(string.removeAt(\"a\\0你\", 1, 1) == \"a你\")\n    assert(string.insert(\"a\\0b\", 1, \"你\") == \"a你\\0b\")\n    assert(string.padLeft(\"a\\0\", 4, \"-\") == \"--a\\0\")\n    assert(string.padRight(\"a\\0\", 4, \"-\") == \"a\\0--\")\n    assert(string.padCenter(\"a\\0\", 4, \"-\") == \"-a\\0-\")\n    assert(string.reverse(\"a\\0你\") == \"你\\0a\")\n    // Size/default binding and owned function values retain the resident ABI.\n    assert(string.lower(\"A\\0B\", 2) == \"a\\0\")\n    assert(string.remove(\"A\\0a\", \"a\", true, 2) == \"\\0\")\n    // Language operators and the public numeric formatting dependency survive.\n    assert(\"a\\0b\" ~= \"a\\0b\")\n    assert(int.format(17, \"d\") == \"17\")\n    return 0\nend\n"
+    },
+    {
+      "key": "assigned",
+      "before": {
+        "pe": 579584,
+        "text": 526596,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "66c3cd3b0d6dae94fa4ef52becfe4cf8556fdda60d8109ccf22d06564fde85e0",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 579584,
+        "text": 526596,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "66c3cd3b0d6dae94fa4ef52becfe4cf8556fdda60d8109ccf22d06564fde85e0",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "source": "func main(...) as int\n    func(string, int) as string lower = string.lower\n    lower = string.upper\n    assert lower(\"A\\0B\", 2) == \"A\\0\"\n    return 0\nend\n"
+    },
+    {
+      "key": "alias",
+      "before": {
+        "pe": 578048,
+        "text": 525684,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "beeee15564a617a331e5904bbdd3ce465f4110da204935ef2e84f66a98c97fca",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 578048,
+        "text": 525684,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "beeee15564a617a331e5904bbdd3ce465f4110da204935ef2e84f66a98c97fca",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "source": "func main(...) as int\n    func(string, int) as string lower = string.lower\n    func(string, int) as string other = lower\n    assert other(\"A\\0B\", 2) == \"a\\0\"\n    return 0\nend\n"
+    },
+    {
+      "key": "passed",
+      "before": {
+        "pe": 578560,
+        "text": 525908,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "8aa02290464c81dd7ee8eaeb81faf4114aaa3fbdc52475ee5088a834a4bbdecc",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 578560,
+        "text": 525908,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "8aa02290464c81dd7ee8eaeb81faf4114aaa3fbdc52475ee5088a834a4bbdecc",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "source": "func apply(func(string, int) as string change) as string\n    return change(\"a\\0B\", -1)\nend\n\nfunc main(...) as int\n    func(string, int) as string lower = string.lower\n    assert apply(lower) == \"a\\0b\"\n    return 0\nend\n"
+    },
+    {
+      "key": "capture",
+      "before": {
+        "pe": 580096,
+        "text": 527236,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "cff26aaf0989865726d308fb314b95eb594c5aa757a35d46cba5e95b6226549d",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 580096,
+        "text": 527236,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "cff26aaf0989865726d308fb314b95eb594c5aa757a35d46cba5e95b6226549d",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "source": "func main(...) as int\n    func(string, int) as string lower = string.lower\n    func() as string read = func() as string => lower(\"A\\0B\", 2)\n    assert read() == \"a\\0\"\n    return 0\nend\n"
+    },
+    {
+      "key": "fallback",
+      "before": {
+        "pe": 878592,
+        "text": 793412,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "a7da6357a9a2239842cfd1b126a89b2be6eb997329db24cdcfafad0d3c0ab7b0",
+        "xrtSha256": "9a7160b99b730ff196d068b2ab05a4dfd235d877d670b6e3419036e1edf2679f"
+      },
+      "after": {
+        "pe": 878592,
+        "text": 793412,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 1,
+        "cSha256": "a7da6357a9a2239842cfd1b126a89b2be6eb997329db24cdcfafad0d3c0ab7b0",
+        "xrtSha256": "9a7160b99b730ff196d068b2ab05a4dfd235d877d670b6e3419036e1edf2679f"
+      },
+      "source": "func main(...) as int\n    func(string, int) as string lower = string.lower\n    var item = {\"s\": lower(\"A\\0B\", 2)}\n    assert item[\"s\"] == \"a\\0\"\n    return 0\nend\n"
+    },
+    {
+      "key": "stdlib_static_function_escape_trim",
+      "before": {
+        "pe": 582144,
+        "text": 529172,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "ed185a85c5d99e25002c44b7d9d82332c0eb97a4ce9db08e2297f149fac00ddc",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "after": {
+        "pe": 582144,
+        "text": 529172,
+        "value": true,
+        "graph": true,
+        "call": true,
+        "make": 2,
+        "cSha256": "ed185a85c5d99e25002c44b7d9d82332c0eb97a4ce9db08e2297f149fac00ddc",
+        "xrtSha256": "806d3426744d8ca980f6cf0ec1fecb11f15f9fb9a18518ca202a4907379d3ca2"
+      },
+      "source": "test/cases/stdlib_static_function_escape_trim.xl"
+    }
+  ]
+}
