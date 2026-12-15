@@ -1,0 +1,169 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64 standalone TCC, isolated public-source compiler drivers. No changes to release.",
+  "commits": {
+    "baseline": "8254f8eb3e8680d88b35b6ed9b811c6a91d6f891",
+    "retainedPolicies": "a8232a640302ebbd05e6bfb794901d92c0f23448",
+    "readySelection": "f03c99be9e2951e44f01e5f9a8d8e79c9bb29503",
+    "stringDetach": "ff9f4838a356d0f9c0f369c373184a64be896875",
+    "generatorSelection": "ac4967548f833689412e2a75920a2e81b67aeb5e",
+    "latestIntegration": "6f117734a6dd89900d4cd17999ecc3869b7be639"
+  },
+  "method": [
+    "Each stage compares identical inputs on the same platform. Run JIT, build a checked module, build and execute the standalone program. Check stdout, stderr and exit success. Use the virtual size of the PE .text section and the complete on-disk PE size. File alignment and source paths can affect totals.",
+    "Preprocess emitted xl6_xrt_impl.c with gcc -E -dM for transitive XRT_FEATURE_VALUE and inspect PE imports with objdump -p for xl, xlc, xrt and xruntime DLLs. Compare module.c and the emitted implementation. All 30 control comparisons have unchanged source, module selection, PE and .text sizes.",
+    "For ready results, also reproduce all 20 after-images with a freshly packed SDK. For generators, use packed SDKs for both sides. Mixing loose and packed runtime inputs can change .text by 320 bytes on boxed controls. A preliminary 16-byte increase on scalar generator code was eliminated by preserving the original validation order.",
+    "Product checks use the tracked case tables and an isolated source-driver harness. The 189-case run combines the generator change with f27a9d98a. Rebuilding with concurrent changes through 6f117734a reproduced generated C and module sets for ten targeted JIT, module and AOT programs."
+  ],
+  "columns": [
+    "case",
+    "beforePE",
+    "beforeText",
+    "afterPE",
+    "afterText",
+    "beforeXrtFeatureValue",
+    "afterXrtFeatureValue"
+  ],
+  "ready": {
+    "conditions": "Immediate, verified, non-exported executable without graph ownership or opaque interactions. Reuse the resident error and Future drops and exact child traces with private descriptors. An error can be a successful result. A nested Future keeps its own state and reference. Keep the existing launch, promise allocation and error handling.",
+    "modules": {
+      "case": "stdlib_async_ready_error_trim",
+      "before": 24,
+      "after": [
+        "XRT_MODULE_MEMORY",
+        "XRT_MODULE_ATOMIC",
+        "XRT_MODULE_THREAD",
+        "XRT_MODULE_ONCE",
+        "XRT_MODULE_ERROR",
+        "XRT_MODULE_STRING",
+        "XRT_MODULE_TEMP_MEMORY",
+        "XRT_MODULE_THREAD_KEY",
+        "XRT_MODULE_CONSOLE",
+        "XRT_MODULE_FUTURE"
+      ],
+      "removed": [
+        "XRUNTIME_MODULE_RUNTIME_CALL",
+        "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE",
+        "XRT_MODULE_VALUE_CONTAINER",
+        "XRT_MODULE_VALUE",
+        "XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE",
+        "XRUNTIME_MODULE_TYPED_ARRAY",
+        "XRUNTIME_MODULE_RUNTIME_VALUE_TYPE",
+        "XRUNTIME_MODULE_RUNTIME_TYPE_STRING_VALUE",
+        "XRUNTIME_MODULE_TYPED_ARRAY_VALUE",
+        "XRUNTIME_MODULE_RUNTIME_TYPE",
+        "XRT_MODULE_MUTEX",
+        "XRT_MODULE_VALUE_GRAPH",
+        "XRT_MODULE_FUTURE_CONTINUE",
+        "XRT_MODULE_CANCEL"
+      ]
+    },
+    "product": {
+      "caseTableBlob": "478069a19ee056c369ed57c793aee81278ed83d6",
+      "passed": 187,
+      "withoutValue": 173
+    },
+    "pairs": [
+      ["stdlib_async_ready_error_trim", 689664, 624788, 210944, 187557, true, false],
+      ["stdlib_async_ready_nested_trim", 698880, 633940, 220672, 196741, true, false],
+      ["stdlib_async_ready_scalar_trim", 198656, 175813, 198656, 175813, false, false],
+      ["stdlib_async_ready_global_trim", 677888, 613828, 677888, 613828, true, true],
+      ["stdlib_async_ready_trim", 235520, 211669, 235520, 211669, false, false],
+      ["readyError", 686592, 622020, 208896, 184885, true, false],
+      ["future", 683520, 618580, 204800, 181429, true, false],
+      ["refsTogether", 708096, 642772, 230400, 205861, true, false],
+      ["globalRefs", 683520, 618740, 683520, 618740, true, true],
+      ["boxedRefs", 686592, 621972, 686592, 621972, true, true],
+      ["refsVar", 721920, 655060, 721920, 655060, true, true],
+      ["failedError", 684544, 619924, 206336, 182661, true, false],
+      ["stdlib_generator_private_trim", 349696, 290853, 349696, 290853, false, false],
+      ["stdlib_generator_mixed_trim", 702976, 637860, 702976, 637860, true, true],
+      ["stdlib_future_metadata_only", 739328, 672036, 739328, 672036, true, true],
+      ["stdlib_future_aggregate_variadic_only", 737792, 670068, 737792, 670068, true, true],
+      ["stdlib_regex_presence_worker_trim", 971776, 862340, 971776, 862340, true, true],
+      ["xlir_async_error_abi", 826880, 754372, 826880, 754372, true, true],
+      ["cgen_async_string_ownership", 1180672, 1068004, 1180672, 1068004, true, true],
+      ["xlir_async_closure_result", 825344, 752164, 825344, 752164, true, true]
+    ],
+    "probes": "readyError returns an int and a caught error. future observes a generic echo of a ready int Future. refsTogether echoes error, nested Future, scalar and string. failedError checks assertion failure in an error-returning worker. globalRefs, boxedRefs and refsVar exercise traced storage, boxing and dynamic result fallback.",
+    "checks": [
+      "Windows and Linux resident contracts each passed 600 outcomes and 1500 publication, rejection and empty payload cases. TCC resident .text stayed at 3138 bytes.",
+      "Windows and Linux x64 GCC O0/O2 using old and new generated C, eight runs. Per run, 200 retained-child lifetimes verified exact ownership trace identity, external root count before and after releasing the source, repeated wait, retained access after outer destruction, ambient error restoration, rejected publication and six launch allocation failures. Live bytes, allocation counts, invalid frees and double frees remained balanced."
+    ]
+  },
+  "generators": {
+    "conditions": "Only private programs whose complete verified generator population uses copyable items or owned strings and trace-free scalar or string frames. Validate ordered slots, initialization offsets and reverse conditional cleanup. Select frame and item cleanup separately. A taken item belongs to the caller. An unclaimed string is released when advancing or closing. Preserve string parameter copies, mutation scopes, leases, close and failure semantics.",
+    "modules": {
+      "case": "stdlib_generator_string_trim",
+      "before": 21,
+      "after": [
+        "XRT_MODULE_MEMORY",
+        "XRT_MODULE_ATOMIC",
+        "XRT_MODULE_THREAD",
+        "XRT_MODULE_ONCE",
+        "XRT_MODULE_ERROR",
+        "XRT_MODULE_STRING",
+        "XRT_MODULE_TEMP_MEMORY",
+        "XRT_MODULE_THREAD_KEY",
+        "XRT_MODULE_CONSOLE"
+      ],
+      "removed": [
+        "XRT_MODULE_FUTURE",
+        "XRUNTIME_MODULE_RUNTIME_CALL",
+        "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE",
+        "XRT_MODULE_VALUE_CONTAINER",
+        "XRT_MODULE_VALUE",
+        "XRUNTIME_MODULE_TYPED_ARRAY",
+        "XRUNTIME_MODULE_RUNTIME_VALUE_TYPE",
+        "XRUNTIME_MODULE_RUNTIME_TYPE_STRING_VALUE",
+        "XRUNTIME_MODULE_TYPED_ARRAY_VALUE",
+        "XRUNTIME_MODULE_RUNTIME_TYPE",
+        "XRT_MODULE_MUTEX",
+        "XRT_MODULE_VALUE_GRAPH"
+      ]
+    },
+    "product": {
+      "caseTableBlob": "e529fc35de973ab046bf00a1fb4d08ebf49075b3",
+      "passed": 189,
+      "withoutValue": 175
+    },
+    "pairs": [
+      ["stdlib_generator_string_trim", 703488, 639572, 199168, 177749, true, false],
+      ["stdlib_generator_mixed_trim", 702976, 637860, 198656, 176293, true, false],
+      ["move", 695808, 631076, 191488, 169381, true, false],
+      ["bothKinds", 701952, 636452, 197120, 174437, true, false],
+      ["capture", 696832, 631892, 193024, 170709, true, false],
+      ["loop", 163328, 142629, 163328, 142629, false, false],
+      ["close", 671232, 608628, 671232, 608628, true, true],
+      ["boxed", 716288, 649077, 716288, 649077, true, true],
+      ["saved", 167424, 146469, 167424, 146469, false, false],
+      ["fail", 165376, 144613, 165376, 144613, false, false],
+      ["cleanupThrow", 167936, 147029, 167936, 147029, false, false],
+      ["empty", 162304, 141493, 162304, 141493, false, false],
+      ["export", 833024, 745108, 833024, 745108, true, true],
+      ["localText", 682496, 619284, 178688, 158149, true, false],
+      ["closeText", 681984, 618580, 178688, 157493, true, false],
+      ["throwText", 677888, 614740, 174592, 153717, true, false],
+      ["scalarText", 701952, 636676, 198144, 175429, true, false],
+      ["exportText", 847360, 759108, 847360, 759108, true, true],
+      ["combined", 693248, 628468, 226304, 201781, true, false],
+      ["mixedVar", 748032, 678837, 748032, 678837, true, true],
+      ["cgen_generator_two_targets", 166400, 145717, 166400, 145717, false, false],
+      ["cgen_generator_string_resource", 713216, 648644, 713216, 648644, true, true],
+      ["cgen_generator_fstring_needs", 185856, 164133, 185856, 164133, false, false],
+      ["stdlib_generator_private_trim", 349696, 290853, 349696, 290853, false, false],
+      ["stdlib_regex_presence_worker_trim", 971776, 862340, 971776, 862340, true, true],
+      ["stdlib_async_ready_nested_trim", 220672, 196741, 220672, 196741, false, false]
+    ],
+    "probes": "move yields literal text. capture keeps a string parameter across integer yields. bothKinds and scalarText combine scalar and text producers. localText replaces a local string. closeText throws in finally, throwText throws on resume. combined feeds an awaited string to a generator. close yields in finally and has a pending error field. boxed, mixedVar, export and exportText require resident controls.",
+    "checks": [
+      "Windows GCC O0/O2 activation tests checked 256 sparse masks, 300 ordered failure transactions and 1028 callback freezes. TCC resident capture .text changed from 6153 to 6150 bytes. The XLIR static contract passed.",
+      "Windows and Linux x64 GCC O0/O2 with old and new generated C, eight runs. Each checked 100 retained or skipped item lifetimes, repeated take refusal, early close, cleanup with failure injection armed, embedded NUL retention, seven malformed layouts, eight sparse masks and 11 allocation failure positions (four launch, four first resume, three second resume). The error and memory checks matched.",
+      "A source-only package importing xl6ErrorScopeBegin kept both private controls. Imports of xl6GeneratorRuntimeV3Get, xl6ClosureRuntimeV1Get or xl6PayloadResolveOwned selected both resident controls. JIT, checked module and standalone execution passed."
+    ]
+  },
+  "followUp": [
+    "The close probe still selects XL6_CAPTURE_ERROR for a pending exception across yield in finally. Its generated C does not call xrtValue. Test error precedence, retained causes, cancellation and graph fallback before admitting this shape.",
+    "Actual suspension still needs continuation and activation support. The regex worker with an await remains 971776 bytes. Both global controls deliberately keep the resident graph. Explicit var-to-bytes casts and dynamic crypto controls use xvalue by construction."
+  ]
+}
