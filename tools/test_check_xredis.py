@@ -36,12 +36,80 @@ class RedisMappingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.audit()
 
+    def test_refresh_seed_span(self):
+        self.reject("src/cluster_refresh.xl", '"Host.Data","Host.Size"',
+                    '"Host.Data","Slot"')
+
+    def test_refresh_seed_tls(self):
+        self.reject("src/cluster_refresh.xl", '"Tls",2,"value"',
+                    '"Tls",1,"value"')
+
+    def test_refresh_view_count(self):
+        self.reject("native/cluster_refresh.inc", '&refresh->Views, 1, XMEMORY_ACQ_REL) == 1',
+                    '&refresh->Views, 1, XMEMORY_ACQ_REL) == 2')
+
+    def test_refresh_cache(self):
+        self.reject("native/cluster_refresh.inc", 'xl6RedisClusterNodesRelease(refresh->Nodes);',
+                    'xl6RedisClusterNodesRelease(NULL);')
+
+    def test_refresh_discovery(self):
+        self.reject("native/cluster_refresh.inc", 'Discover(refresh->Native, map)',
+                    'Discover(refresh->Native, NULL)')
+
+    def test_refresh_occupied(self):
+        self.reject("native/cluster_refresh.inc", 'if (!prepareRequest(output))',
+                    'if (false)')
+
+    def test_refresh_cohort(self):
+        self.reject("native/cluster_refresh.inc", 'refresh->Native, force, &output->Future',
+                    'refresh->Native, false, &output->Future')
+
+    def test_refresh_snapshot(self):
+        self.reject("native/cluster_refresh.inc", '&slot->Pending, &slot->Stale',
+                    '&slot->Pending, NULL')
+
+    def test_refresh_origin(self):
+        self.reject("native/cluster_refresh.inc", '*host = native.Origin.Host;',
+                    '*host = (xbytesview){0};')
+
+    def test_refresh_generation(self):
+        self.reject("native/cluster_refresh.inc", 'native.Generation, native.Epoch',
+                    'native.Epoch, native.Generation')
+
+    def test_refresh_topology(self):
+        self.reject("native/cluster_refresh.inc", 'xl6RedisClusterTopologyRetain(native.Topology, output)',
+                    'xl6RedisClusterTopologyRetain(NULL, output)')
+
+    def test_refresh_observed(self):
+        self.reject("native/cluster_refresh.inc", 'r->Published, r->StaleAtPublish',
+                    'r->StaleAtPublish, r->Published')
+
+    def test_refresh_native(self):
+        self.reject("native/cluster_refresh.inc", 'xrtFutureRef(r->Native)',
+                    'r->Native')
+
+    def test_refresh_cause(self):
+        self.reject("native/cluster_refresh.inc", 'raiseCause(r->Query.Cause)',
+                    'raiseCause(NULL)')
+
+    def test_refresh_outcome(self):
+        self.reject("src/cluster_refresh.xl", 'func snapshot() as ClusterMap?',
+                    'func snapshot() as ClusterTopology?')
+
+    def test_refresh_request(self):
+        self.reject("src/cluster_refresh.xl", 'bool force, ClusterRefreshRequest output',
+                    'bool force, Request output')
+
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 186)
-        self.assertEqual(len(constants), 272)
-        self.assertEqual(sum(map(len, records.values())), 473)
-        self.assertEqual(len(records), 67)
+        self.assertEqual(len(mapping), 203)
+        self.assertEqual(len(constants), 289)
+        self.assertEqual(sum(map(len, records.values())), 523)
+        self.assertEqual(len(records), 71)
+        self.assertEqual(mapping["xredisClusterMapInfo"], "ClusterMap.info")
+        self.assertEqual(mapping["xredisClusterRefreshStart"], "ClusterRefresh.start")
+        self.assertEqual(mapping["xredisClusterRefreshDiscover"], "ClusterRefresh.discover")
+        self.assertEqual(mapping["xredisClusterRefreshSnapshot"], "ClusterRefresh.snapshot")
         self.assertEqual(mapping["xredisClusterNodesCreate"], "ClusterNodes.open")
         self.assertEqual(mapping["xredisClusterNodesGetPool"], "ClusterNodes.getPool")
         self.assertEqual(mapping["xredisClusterNodesRetire"], "ClusterNodes.retire")

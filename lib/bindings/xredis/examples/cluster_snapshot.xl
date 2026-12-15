@@ -1,0 +1,88 @@
+import "xredis" as redis
+
+// Answer one CLUSTER SLOTS query locally. A single primary covers every slot.
+func answer(TcpStream peer)
+    bytes command = b"*2\r\n$7\r\nCLUSTER\r\n$5\r\nSLOTS\r\n"
+    bytes received = b""
+    while received.length < command.length
+        auto part = peer.recv(command.length - received.length, 5000)
+        assert part.length > 0
+        received = received + part
+    end
+    assert received == command
+    bytes slots = b"*1\r\n*3\r\n:0\r\n:16383\r\n*2\r\n+seed\r\n:6379\r\n"
+    assert peer.send(Buffer(slots)) == NetStatus.ok
+end
+
+func fetch(redis.ClusterNodes cache, TcpListener listener) as redis.ClusterMap
+    auto config = redis.ClusterRefresh.configInit()
+    config.Format = redis.XREDIS_CLUSTER_LEGACY_SLOTS
+    auto refresh = redis.ClusterRefresh.open(cache, [b"seed"], [c_ushort(6379)], [false], -1, config)
+    auto request = redis.ClusterRefreshRequest.allocate()
+    try
+        assert refresh.start(false, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        // A pending native request becomes available after the connection opens.
+        while refresh.step() != redis.XREDIS_REFRESH_DONE
+            auto pending = refresh.pending()
+            if pending == null then
+                time.sleep(5)
+            else
+                auto peer = listener.accept(5000)
+                try
+                    answer(peer)
+                    assert pending.waitFor(5000) == redis.XWAIT_OK
+                finally
+                    peer.close()
+                    pending.close()
+                end
+            end
+        end
+        auto ready, result = request.poll()
+        assert ready == 1 and result.Status == redis.XREDIS_REFRESH_OK
+        auto snapshot = request.snapshot()
+        if snapshot == null then throw RuntimeError "no map published" end
+        return snapshot
+    finally
+        request.close()
+        refresh.close()
+        refresh.release()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        auto local = listener.localAddress()
+        auto config = redis.ClusterNodes.configInit()
+        config.Protocol = redis.XREDIS_RESP2
+        // Only this teaching fixture maps the seed to a temporary local port.
+        auto cache = redis.ClusterNodes.open(engine, uint64(0), config,
+            func(redis.ClusterEndpoint node) as bool
+                return (node.host() ?? b"") == b"seed" and node.port == 6379 and not node.tls
+            end, func(redis.ClusterEndpoint node, redis.PoolConnectAttempt attempt)
+                auto init = redis.Client.initConfigInit()
+                init.Mode = redis.XREDIS_INIT_RESP2
+                attempt.connectInit(local, uint64(0), redis.Client.configInit(), init)
+            end)
+        try
+            // Both the request and the coordinator have been released.
+            auto snapshot = fetch(cache, listener)
+            auto info, host = snapshot.info()
+            auto topology = snapshot.topology()
+            snapshot.release()
+            println("generation", info.Generation, "port", info.Origin.Port)
+            println("assigned slots", topology.info().AssignedSlots)
+            topology.release()
+        finally
+            cache.close()
+            cache.release()
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

@@ -18,7 +18,11 @@ from xrt_declaration_probe import declaration_probe, field_names
 
 PACKAGE = BINDINGS / "xredis"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
-CONTRACTS = {"cluster_nodes": "xredis Cluster node policy, cache hits, native routes and retirement passed",
+CONTRACTS = {"cluster_refresh_policy": "xredis Cluster refresh coalescing, denied seed rotation and typed close passed",
+             "cluster_refresh_allocations": "xredis Cluster refresh allocation rollback, copied seed and occupied request passed",
+             "cluster_refresh_race": "xredis Cluster concurrent join, close during authorization and independent retirement passed",
+             "cluster_refresh_snapshot": "xredis Cluster stale snapshot, failed refresh, native stop and retained map passed",
+             "cluster_nodes": "xredis Cluster node policy, cache hits, native routes and retirement passed",
              "cluster_node_policy": "xredis Cluster node authorization failure, recursion, callback expiry and close passed",
              "cluster_node_allocations": "xredis Cluster cache allocation rollback, selected pool retry and retained metadata passed",
              "cluster_node_race": "xredis Cluster simultaneous authorizations, capacity fence and physical close passed",
@@ -89,7 +93,9 @@ CONTRACTS = {"cluster_nodes": "xredis Cluster node policy, cache hits, native ro
              "pool_connect_failures": "xredis pool rejection, outage deadlines, cancellation and shutdown passed",
              "pool_factory_lifetime": "xredis expired attempts and exception-safe client transfer passed",
              "pool_allocations": "xredis pool creation, acquisition and factory rollback passed"}
-EXAMPLES = {"cluster_permissions": "no time left\ncheck port 6381\ndenied 1 created 0",
+EXAMPLES = {"cluster_coalesce": "started 1 joined 1\nboth timed out",
+            "cluster_snapshot": "generation 1 port 6379\nassigned slots 16384",
+            "cluster_permissions": "no time left\ncheck port 6381\ndenied 1 created 0",
             "cluster_reuse": "created 1 hits 1\ncache closed",
             "cluster_tags": "profile 15880 orders 15880\nwhole key 976",
             "cluster_redirect": "MOVED 15880 refresh map\nASK 15880 same host port 6382",
@@ -118,7 +124,8 @@ MODULES = ("COMMAND", "READER", "REPLY", "CLIENT", "DIAL", "TRANSACTION", "WATCH
            "POOL", "POOL_TRANSACTION", "POOL_WATCH", "POOL_ASKING", "POOL_SHARED", "POOL_SHARED_ASKING",
            "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS",
            "SUBSCRIPTION_SESSION", "TRACKING", "ROLE", "ROLE_CLIENT",
-           "SENTINEL", "SENTINEL_POOL", "SENTINEL_EVENTS", "CLUSTER_TOPOLOGY", "CLUSTER_ROUTE", "CLUSTER_NODES")
+           "SENTINEL", "SENTINEL_POOL", "SENTINEL_EVENTS", "CLUSTER_TOPOLOGY", "CLUSTER_ROUTE", "CLUSTER_NODES",
+           "CLUSTER_REFRESH")
 TLS_MODULES = {"XRT_MODULE_TLS_" + part for part in (
     "STREAM", "CLIENT_AUTH", "CLIENT_RESUME", "RECORD_AES", "RECORD_CHACHA", "SCHEDULE_SHA256",
     "SCHEDULE_SHA384", "KEY_EXCHANGE_X25519", "KEY_EXCHANGE_P256", "KEY_EXCHANGE_P384")}
@@ -728,6 +735,34 @@ def nodes_contract(nodes, unit, pool, route, routing):
         raise ValueError("review Redis Cluster node policy, transfer and retirement")
 
 
+def refresh_contract(binding, unit):
+    if (unit.count('xl6RedisClusterNodesRelease(refresh->Nodes);') != 2
+            or any(token not in binding for token in (
+            '@c_array_group(1,1,3,"size_t",4) @c_array_record(1,"xredisclusteraddress")',
+            '@c_array_span_field(1,"Host.Data","Host.Size",0,"const uint8_t*","size_t")',
+            '@c_array_field(1,"Port",1,"value") @c_array_field(1,"Tls",2,"value")',
+            '@c_ref(5) @c_result("owned_view") @factory(4,0,_releaseRefresh)',
+            'func start(bool force, ClusterRefreshRequest output) as c_int',
+            'func snapshot(ClusterMapSlot slot) as c_int', 'func snapshot() as ClusterMap?',
+            'func resultFuture() as ClusterNative?', 'func poll() as (c_int,ClusterRefreshResult)',
+            'func origin() as (ClusterAddress,bytes?)', 'func info() as (ClusterMapInfo,bytes?)'))
+            or any(token not in unit for token in (
+                'xl6RedisClusterNodesRetain(nodes, &refresh->Nodes)',
+                'xredisClusterRefreshCreate(nodes->Native, seeds, count, config, &refresh->Native)',
+                'xrtAtomic32FetchSub(&refresh->Views, 1, XMEMORY_ACQ_REL) == 1',
+                'xredisClusterRefreshClose(native);', 'xl6RedisClusterNodesRelease(refresh->Nodes);',
+                'if (!prepareRequest(output)) return XREDIS_ADMISSION_ERROR;',
+                'xredisClusterRefreshStart(refresh->Native, force, &output->Future)',
+                'output->AdmissionError = xrtTakeError()', 'xredisClusterRefreshDiscover(refresh->Native, map)',
+                'if (!clusterMapSlotAvailable(slot)) return XREDIS_CLUSTER_ERROR;',
+                'xredisClusterRefreshSnapshot(refresh->Native, &slot->Pending, &slot->Stale)',
+                'xredisClusterMapRelease(slot->Pending)', 'xl6RedisClusterTopologyRetain(native.Topology, output)',
+                '*host = native.Origin.Host;', '*host = r->Origin.Host;', '*address = clusterAddress(&r->Origin);',
+                'xl6RedisClusterMapRetain(r->Map, output)', 'clusterNative(xrtFutureRef(r->Native), false, output)',
+                'xl6RedisReplyRetain(r->Query.Reply, output)', 'raiseCause(r->Query.Cause)'))):
+        raise ValueError("review Redis Cluster refresh seeds, retained outcomes and snapshots")
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
     if set(artifact.get("runtimeSymbols", ())) != {
@@ -752,7 +787,7 @@ def language_mapping(table, manifest):
     pubsub_contract((PACKAGE / "src/pubsub.xl").read_text(encoding="utf8"), pubsub_adapter)
     if "src/subscriber.xl" not in artifact["xlSources"]:
         raise ValueError("missing Redis subscriber definitions")
-    for name in ("tracking", "role", "sentinel", "cluster_topology", "cluster_route", "cluster_nodes"):
+    for name in ("tracking", "role", "sentinel", "cluster_topology", "cluster_route", "cluster_nodes", "cluster_refresh"):
         if (f"src/{name}.xl" not in artifact["xlSources"]
                 or f'#include "{name}.inc"' not in (PACKAGE / "native/client.c").read_text(encoding="utf8")
                 or f'#include "xlang_xredis_{name}.h"' not in (PACKAGE / "include/xlang_xredis_client.h").read_text(encoding="utf8")):
@@ -764,7 +799,8 @@ def language_mapping(table, manifest):
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"]
                          if name not in ("src/pool.xl", "src/subscriber.xl", "src/subscriptions.xl",
                                          "src/session.xl", "src/tracking.xl", "src/role.xl", "src/sentinel.xl",
-                                         "src/cluster_topology.xl", "src/cluster_route.xl", "src/cluster_nodes.xl"))
+                                         "src/cluster_topology.xl", "src/cluster_route.xl", "src/cluster_nodes.xl",
+                                         "src/cluster_refresh.xl"))
     adapter = "\n".join(p.read_text(encoding="utf8") for p in [
         *sorted((PACKAGE / "include").glob("*.h")),
         *(PACKAGE / name for name in artifact["cSources"] if name != "native/xredis.c")])
@@ -813,6 +849,11 @@ def language_mapping(table, manifest):
     nodes = (PACKAGE / "src/cluster_nodes.xl").read_text(encoding="utf8")
     nodes_unit = (PACKAGE / "native/cluster_nodes.inc").read_text(encoding="utf8")
     nodes_contract(nodes, nodes_unit, pool_unit, route, route_unit)
+    refresh = (PACKAGE / "src/cluster_refresh.xl").read_text(encoding="utf8")
+    refresh_unit = (PACKAGE / "native/cluster_refresh.inc").read_text(encoding="utf8")
+    refresh_contract(refresh, refresh_unit)
+    language += "\n" + refresh
+    adapter += "\n" + refresh_unit
     language += "\n" + topology + "\n" + route + "\n" + nodes
     adapter += "\n" + topology_unit + "\n" + route_unit + "\n" + nodes_unit
     entries = re.findall(r"^export const (?:c_int|c_uint|uint64|c_size) (XREDIS_\w+) = (-?\d+)$", language, re.M)
@@ -824,6 +865,9 @@ def language_mapping(table, manifest):
               "Cluster": ("keySlot", "limitsInit", "redirectRead"),
               "ClusterTopology": ("open", "retain", "release", "info", "lookup", "node", "range"),
               "ClusterRoute": ("configInit", "open", "step", "pending", "nextWake", "result", "resultFuture", "cancel", "close"),
+              "ClusterMap": ("retain", "release", "info"),
+              "ClusterRefresh": ("configInit", "open", "retain", "release", "start", "invalidate", "discover",
+                                 "step", "pending", "nextWake", "snapshot", "info", "close", "closed"),
               "ClusterNodes": ("configInit", "open", "retain", "release", "getPool", "retire", "info", "close", "closed"),
               "SentinelDiscovery": ("configInit", "open", "step", "pending", "nextWake", "result", "takeClient",
                                     "cancel", "close"),
@@ -861,8 +905,8 @@ def language_mapping(table, manifest):
     for group, methods in groups.items():
         block, = re.findall(rf'^export (?:extern "[^"]+" )?class {group}\b[^\n]*\n(.*?)^end$', language, re.M | re.S)
         for method in methods:
-            suffix = {"open": "Create", "close": "Close" if group in ("Client", "Pool", "SubscriptionSession", "ClusterNodes") else "Destroy",
-                      "start": "Create", "returnToPool": "Return", "doubleValue": "Double"}.get(
+            suffix = {"open": "Create", "close": "Close" if group in ("Client", "Pool", "SubscriptionSession", "ClusterNodes", "ClusterRefresh") else "Destroy",
+                      "start": "Start" if group == "ClusterRefresh" else "Create", "returnToPool": "Return", "doubleValue": "Double"}.get(
                 method, method[0].upper() + method[1:])
             # Subscriber methods operate on the original Client throughout its lifetime.
             prefix = "" if group == "Client" and method.startswith("subscriber") else group
@@ -883,7 +927,9 @@ def language_mapping(table, manifest):
             count = {"open": 2, "connect": 2, "connectInit": 2, "dial": 4, "dialAddresses": 4,
                      "start": 2, "subscriberStart": 2}.get(method, 1)
             if method in ("open", "connect") and group in (
-                    "Pool", "SharedPool", "SubscriptionSession", "SentinelDiscovery", "ClusterRoute", "ClusterNodes"):
+                    "Pool", "SharedPool", "SubscriptionSession", "SentinelDiscovery", "ClusterRoute", "ClusterNodes", "ClusterRefresh"):
+                count = 1
+            if group == "ClusterRefresh" and method == "start":
                 count = 1
             if group == "Role" and method == "read":
                 count = 2
@@ -905,6 +951,8 @@ def language_mapping(table, manifest):
                                          or native == "xredisSubscriptionSnapshotAt") else "(?:bool|int)"
                 if native == "xredisClusterRouteCreate":
                     impl = "createClusterRoute"
+                if native == "xredisClusterRefreshNextWake":
+                    result_type = "double"
                 if native == "xredisClusterNodesGetPool":
                     result_type = "unsigned int"
                 body = re.search(rf'^(?:static (?:inline )?)?{result_type} {impl}\([^{{;]*\)\s*{{(.*?)^\}}',
@@ -965,6 +1013,8 @@ def language_mapping(table, manifest):
                         "xredisclusteraddress": "XL6RedisClusterAddress",
                         "xredisclusterrouteconfig": "XL6RedisClusterRouteConfig",
                         "xredisclusterrouteresult": "XL6RedisClusterRouteResult",
+                        "xredisclustermapinfo": "XL6RedisClusterMapInfo",
+                        "xredisclusterrefreshresult": "XL6RedisClusterRefreshResult",
                         "xredisclusternodesconfig": "XL6RedisClusterNodesConfig",
                         "xredissentinelconfig": "XL6RedisSentinelConfig", "xredissentinelresult": "XL6RedisSentinelResult",
                         "xredissentinelpoolconfig": "XL6RedisSentinelPoolConfig",
@@ -1057,6 +1107,18 @@ def language_mapping(table, manifest):
                         or "config->Tls, selectPool, context" not in native):
                     raise ValueError("review Redis Cluster provider")
                 actual += ["GetPool", "Data"]
+            elif name == "xredisclustermapinfo":
+                projected, = re.findall(r"\(XL6RedisClusterMapInfo\)\{(.*?)\};", refresh_unit, re.S)
+                if re.findall(r"native\.(\w+)", projected) != actual:
+                    raise ValueError("review Redis Cluster map fields")
+                actual.insert(4, "Topology")
+            elif name == "xredisclusterrefreshresult":
+                projected, = re.findall(r"\(XL6RedisClusterRefreshResult\)\{r->(.*?)\};", refresh_unit, re.S)
+                if actual[-2:] != ["HasNative", "HasMap"]:
+                    raise ValueError("review Redis refresh future and map presence")
+                actual[-2:] = ["Native", "Map"]
+                if re.findall(r"r->(\w+)", "r->" + projected) != actual:
+                    raise ValueError("review Redis Cluster refresh result fields")
             elif name == "xredisclusternodesconfig":
                 projected, = re.findall(r"\(XL6RedisClusterNodesConfig\)\{(.*?)\};", nodes_unit, re.S)
                 native, = re.findall(r"xredisclusternodesconfig options = \{(.*?)\};", nodes_unit, re.S)

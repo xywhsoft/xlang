@@ -116,8 +116,100 @@ func openRoute(redis.SharedPool pool, int port, redis.ClusterTopology topology, 
         end)
 end
 
+func drive(redis.ClusterRefresh refresh, redis.ClusterRefreshRequest request)
+    for i in range(2000)
+        auto status = refresh.step()
+        if status == redis.XREDIS_REFRESH_DONE then
+            assert request.waitFor(0) == redis.XWAIT_OK
+            return
+        end
+        if status == redis.XREDIS_REFRESH_WAIT then
+            auto pending = refresh.pending()
+            if pending != null then
+                assert pending.waitFor(10000) == redis.XWAIT_OK
+                pending.close()
+            else
+                time.sleep(5)
+            end
+        else
+            assert status == redis.XREDIS_REFRESH_MORE
+        end
+    end
+    throw RuntimeError "metadata query did not settle"
+end
+
+func refreshMap(redis.ClusterNodes cache, int port, bool tls, bool legacy) as redis.ClusterTopology
+    auto cfg = redis.ClusterRefresh.configInit()
+    cfg.Timeout = 10000
+    if legacy then cfg.Format = redis.XREDIS_CLUSTER_LEGACY_SLOTS end
+    auto refresh = redis.ClusterRefresh.open(cache, [b"127.0.0.1"], [c_ushort(port)], [tls], -1, cfg)
+    auto closed = refresh.closed()
+    auto first = redis.ClusterRefreshRequest.allocate()
+    auto second = redis.ClusterRefreshRequest.allocate()
+    auto slot = redis.ClusterMapSlot.allocate()
+    try
+        assert refresh.start(false, first) == redis.XREDIS_ADMISSION_ACCEPTED
+        assert refresh.start(false, second) == redis.XREDIS_ADMISSION_ACCEPTED
+        refresh.invalidate()
+        drive(refresh, first)
+        auto ready, stale = second.poll()
+        assert ready == 1 and stale.Status == redis.XREDIS_REFRESH_STALE
+        assert stale.Published and stale.StaleAtPublish and stale.QueryObserved
+        assert stale.HasMap and stale.HasNative and stale.Generation == 1
+        assert refresh.snapshot(slot) == redis.XREDIS_CLUSTER_VALUE and slot.stale
+        auto original = slot.take()
+        assert refresh.discover(original) == redis.XREDIS_ADMISSION_ACCEPTED
+        second.clear()
+        assert refresh.start(false, second) == redis.XREDIS_ADMISSION_ACCEPTED
+        assert refresh.discover(original) == redis.XREDIS_ADMISSION_OVERLOADED
+        drive(refresh, second)
+        auto ok, result = second.poll()
+        assert ok == 1 and result.Status == redis.XREDIS_REFRESH_OK and result.QueryObserved
+        assert result.Generation == 2 and result.Epoch != stale.Epoch
+        assert refresh.snapshot(slot) == redis.XREDIS_CLUSTER_VALUE and not slot.stale
+        auto current = slot.take()
+        auto copy = current.retain()
+        current.release()
+        auto initial, before = original.info()
+        assert initial.Generation == 1 and initial.Epoch == stale.Epoch and (before ?? b"") == b"127.0.0.1"
+        original.release()
+        auto info, host = copy.info()
+        assert info.Generation == 2 and info.Epoch == result.Epoch
+        assert info.Origin.Port == port and info.Origin.Tls == tls and (host ?? b"") == b"127.0.0.1"
+        auto topology = copy.topology()
+        copy.release()
+        second.clear()
+        assert refresh.start(false, second) == redis.XREDIS_ADMISSION_ACCEPTED
+        assert second.waitFor(0) == redis.XWAIT_OK and refresh.info().CacheHits == 1
+        refresh.close()
+        assert closed.waitFor(10000) == redis.XWAIT_OK
+        auto kept = second.snapshot()
+        auto attempt = first.resultFuture()
+        auto reply = first.reply()
+        first.clear()
+        second.clear()
+        if kept == null or attempt == null or reply == null then throw RuntimeError "lost refresh outcome" end
+        assert attempt.waitFor(0) == redis.XWAIT_OK
+        auto retained, origin = kept.info()
+        assert retained.Generation == 2 and (origin ?? b"") == b"127.0.0.1"
+        kept.release()
+        attempt.close()
+        reply.release()
+        return topology
+    finally
+        slot.close()
+        first.close()
+        second.close()
+        refresh.close()
+        refresh.release()
+        assert closed.waitFor(10000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
 func query(redis.SharedPool pool, int port, bool legacy, bytes key, bytes data, redis.ClusterNodes? cache=null)
-    auto topology = snapshot(pool, legacy)
+    bool tls = (env.get("XREDIS_TEST_TLS_DIR") ?? "") != ""
+    auto topology = cache == null ? snapshot(pool, legacy) : refreshMap(cache, port, tls, legacy)
     auto info = topology.info()
     assert info.AssignedSlots == 16384 and info.Nodes == 1
     auto options = redis.ClusterRoute.configInit()
@@ -167,7 +259,7 @@ func check(NetEngine engine, int port, c_uint version)
         auto expected = redis.Cluster.keySlot(key)
         auto cache = redis.ClusterNodes.open(engine, uint64(0), options,
             func(redis.ClusterEndpoint endpoint) as bool
-                if endpoint.slot != expected or endpoint.reason != 0 or endpoint.port != port then return false end
+                if (endpoint.slot != expected and endpoint.slot != 0) or endpoint.reason != 0 or endpoint.port != port then return false end
                 return endpoint.tls == tls and (endpoint.host() ?? b"") == b"127.0.0.1"
             end, nodeFactory(NetAddress.loopback(4, port), version))
         auto done = cache.closed()
@@ -203,6 +295,6 @@ func main(...) as int
         engine.close()
         assert engine.wait(10000)
     end
-    println("xredis live Cluster RESP2 and RESP3 SHARDS, SLOTS and cached binary routes passed")
+    println("xredis live Cluster RESP2 and RESP3 SHARDS, SLOTS, refresh and cached binary routes passed")
     return 0
 end

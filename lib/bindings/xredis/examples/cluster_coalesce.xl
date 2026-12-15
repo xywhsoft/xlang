@@ -1,0 +1,43 @@
+import "xredis" as redis
+
+// Two callers share one refresh. A zero deadline lets us observe the result
+// without a server, a DNS lookup or a single network connection.
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto cache = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+            func(redis.ClusterEndpoint endpoint) as bool
+                return false
+            end, func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+                throw RuntimeError "no connection expected"
+            end)
+        auto config = redis.ClusterRefresh.configInit()
+        config.Timeout = 0
+        auto refresh = redis.ClusterRefresh.open(cache, [b"seed"], [c_ushort(6379)], [false], -1, config)
+        auto first = redis.ClusterRefreshRequest.allocate()
+        auto second = redis.ClusterRefreshRequest.allocate()
+        try
+            // Starting only reserves the operation. One driver advances it.
+            assert refresh.start(false, first) == redis.XREDIS_ADMISSION_ACCEPTED
+            assert refresh.start(false, second) == redis.XREDIS_ADMISSION_ACCEPTED
+            println("started", refresh.info().Started, "joined", refresh.info().Coalesced)
+            assert refresh.step() == redis.XREDIS_REFRESH_DONE
+            auto ready, a = first.poll()
+            auto settled, b = second.poll()
+            assert ready == 1 and settled == 1 and a.Status == b.Status
+            if a.Status == redis.XREDIS_REFRESH_TIMEOUT then println("both timed out") end
+        finally
+            first.close()
+            second.close()
+            refresh.close()
+            refresh.release()
+            cache.close()
+            cache.release()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

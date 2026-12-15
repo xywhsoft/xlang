@@ -1,0 +1,98 @@
+import "xredis" as redis
+
+extern "RedisSample" struct Sample @header("refresh_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("refresh_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleRefresh" @header("refresh_reference.h") @no_raise @c_output(3,1) func reference(NetEngine engine, c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func report(int count, c_double elapsed, Sample before, Sample after)
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func stop(redis.ClusterRefresh refresh)
+    auto closed = refresh.closed()
+    refresh.close()
+    refresh.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+end
+
+func measure(NetEngine engine, int count, c_int scenario)
+    array<bytes> hosts = [b"h"]
+    array<c_ushort> ports = [c_ushort(6379)]
+    array<bool> flags = [false]
+    auto cache = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+        func(redis.ClusterEndpoint endpoint) as bool
+            return (endpoint.host() ?? b"") == b"h" and endpoint.port == 6379 and not endpoint.tls and endpoint.slot != 0
+        end, func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            throw RuntimeError "unexpected connection"
+        end)
+    auto settings = redis.ClusterRefresh.configInit()
+    auto refresh = redis.ClusterRefresh.open(cache, hosts, ports, flags, -1, settings)
+    auto first = redis.ClusterRefreshRequest.allocate()
+    auto request = redis.ClusterRefreshRequest.allocate()
+    if scenario == 1 then assert refresh.start(false, first) == redis.XREDIS_ADMISSION_ACCEPTED end
+    auto before = heap()
+    auto begin = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto copy = redis.ClusterRefresh.open(cache, hosts, ports, flags, -1, settings)
+            stop(copy)
+        elseif scenario == 3 then
+            auto info = refresh.info()
+            assert info.Seeds == 1 and info.Dirty
+        else
+            assert refresh.start(false, request) == redis.XREDIS_ADMISSION_ACCEPTED
+            if scenario == 2 then
+                assert refresh.step() == redis.XREDIS_REFRESH_DONE
+                auto ready, result = request.poll()
+                assert ready == 1 and result.Status == redis.XREDIS_REFRESH_POLICY and result.ProviderCalls == 1
+            end
+            request.clear()
+        end
+    end
+    auto elapsed = now() - begin
+    auto after = heap()
+    if scenario == 1 then assert refresh.info().Coalesced == count end
+    first.close()
+    request.close()
+    stop(refresh)
+    auto closed = cache.closed()
+    cache.close()
+    cache.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    report(count, elapsed, before, after)
+end
+
+func batch(NetEngine engine, bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(engine, c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        measure(engine, count, scenario)
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "create" or args[3] == "join" or args[3] == "policy" or args[3] == "info"
+    bool native = args[1] == "c"
+    c_int scenario = c_int(args[3] == "create" ? 0 : (args[3] == "join" ? 1 : (args[3] == "policy" ? 2 : 3)))
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    batch(engine, native, 1, scenario)
+    batch(engine, native, count, scenario)
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

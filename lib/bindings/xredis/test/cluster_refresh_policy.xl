@@ -1,0 +1,80 @@
+import "xredis" as redis
+
+func host(redis.ClusterRefreshRequest request) as bytes?
+    auto endpoint, name = request.origin()
+    assert endpoint.Port > 0
+    return name
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto cache = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+            func(redis.ClusterEndpoint endpoint) as bool
+                assert endpoint.slot == 0
+                return false
+            end, func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+                throw RuntimeError "denied seed reached the factory"
+            end)
+        auto closed = cache.closed()
+        auto config = redis.ClusterRefresh.configInit()
+        assert config.MaxSeeds == 16 and config.Limits.RequireFullCoverage
+        auto refresh = redis.ClusterRefresh.open(cache, [b"first", b"second"], [c_ushort(6379), c_ushort(6380)], [false, true], -1, config)
+        auto next = refresh.retain()
+        auto done = next.closed()
+        auto slot = redis.ClusterMapSlot.allocate()
+        auto a = redis.ClusterRefreshRequest.allocate()
+        auto b = redis.ClusterRefreshRequest.allocate()
+        try
+            assert refresh.info().Seeds == 2 and refresh.info().Dirty
+            assert refresh.step() == redis.XREDIS_REFRESH_IDLE and refresh.pending() == null
+            assert refresh.snapshot(slot) == redis.XREDIS_CLUSTER_ABSENT
+            assert refresh.start(false, a) == redis.XREDIS_ADMISSION_ACCEPTED
+            assert next.start(true, b) == redis.XREDIS_ADMISSION_ACCEPTED
+            assert next.info().Coalesced == 1 and cache.info().Denied == 0
+            auto state, empty = a.poll()
+            assert state == 0 and refresh.nextWake() > 0
+            refresh.release()
+            assert next.step() == redis.XREDIS_REFRESH_DONE
+            assert a.waitFor(0) == redis.XWAIT_OK and b.waitFor(0) == redis.XWAIT_OK
+            auto ready, result = a.poll()
+            assert ready == 1 and result.Status == redis.XREDIS_REFRESH_POLICY
+            assert result.Origin.Port == 6379 and not result.Origin.Tls
+            assert (host(a) ?? b"") == b"first" and (host(b) ?? b"") == b"first"
+            assert not result.HasNative and not result.HasMap and not result.QueryObserved
+            assert a.snapshot() == null and a.resultFuture() == null and a.reply() == null
+            a.raiseCause()
+            a.clear()
+            assert next.start(false, a) == redis.XREDIS_ADMISSION_ACCEPTED
+            assert next.step() == redis.XREDIS_REFRESH_DONE
+            auto second, denied = a.poll()
+            assert second == 1 and denied.Origin.Port == 6380 and denied.Origin.Tls
+            assert (host(a) ?? b"") == b"second" and (host(b) ?? b"") == b"first"
+            a.clear()
+            assert next.start(false, a) == redis.XREDIS_ADMISSION_ACCEPTED
+            next.close()
+            assert done.waitFor(5000) == redis.XWAIT_OK
+            auto stop, stopped = a.poll()
+            assert stop == 1 and stopped.Status == redis.XREDIS_REFRESH_CLOSED
+            a.clear()
+            assert next.start(false, a) == redis.XREDIS_ADMISSION_CLOSED
+            assert cache.info().Denied == 2
+        finally
+            next.release()
+            a.close()
+            b.close()
+            slot.close()
+            done.close()
+            cache.close()
+            cache.release()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            closed.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Cluster refresh coalescing, denied seed rotation and typed close passed")
+    return 0
+end

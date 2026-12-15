@@ -1,0 +1,152 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import expect, send
+
+func nodes(NetEngine engine, NetAddress local) as redis.ClusterNodes
+    auto config = redis.ClusterNodes.configInit()
+    config.Protocol = redis.XREDIS_RESP2
+    return redis.ClusterNodes.open(engine, uint64(0), config,
+        func(redis.ClusterEndpoint endpoint) as bool
+            return (endpoint.host() ?? b"") == b"seed" and endpoint.port == 6379 and not endpoint.tls
+        end,
+        func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            auto init = redis.Client.initConfigInit()
+            init.Mode = redis.XREDIS_INIT_RESP2
+            attempt.connectInit(local, uint64(0), redis.Client.configInit(), init)
+        end)
+end
+
+func submit(redis.ClusterRefresh refresh, redis.ClusterRefreshRequest request) as redis.ClusterPending
+    assert refresh.start(false, request) == redis.XREDIS_ADMISSION_ACCEPTED
+    for i in range(1000)
+        auto state = refresh.step()
+        assert state == redis.XREDIS_REFRESH_WAIT or state == redis.XREDIS_REFRESH_MORE
+        auto pending = refresh.pending()
+        if pending != null then return pending end
+        time.sleep(5)
+    end
+    throw RuntimeError "no metadata query"
+end
+
+func answer(redis.ClusterRefresh refresh, redis.ClusterPending pending, TcpStream peer, bytes reply)
+    expect(peer, b"*2\r\n$7\r\nCLUSTER\r\n$5\r\nSLOTS\r\n")
+    send(peer, reply)
+    assert pending.waitFor(5000) == redis.XWAIT_OK
+    pending.close()
+    assert refresh.step() == redis.XREDIS_REFRESH_DONE
+end
+
+func check(NetEngine engine, TcpListener listener) as redis.ClusterMap
+    auto cache = nodes(engine, listener.localAddress())
+    auto closed = cache.closed()
+    auto cfg = redis.ClusterRefresh.configInit()
+    cfg.Format = redis.XREDIS_CLUSTER_LEGACY_SLOTS
+    auto refresh = redis.ClusterRefresh.open(cache, [b"seed"], [c_ushort(6379)], [false], -1, cfg)
+    auto request = redis.ClusterRefreshRequest.allocate()
+    auto slot = redis.ClusterMapSlot.allocate()
+    auto stopped = refresh.closed()
+    try
+        auto pending = submit(refresh, request)
+        auto peer = listener.accept(5000)
+        refresh.invalidate()
+        answer(refresh, pending, peer, b"*1\r\n*3\r\n:0\r\n:16383\r\n*2\r\n+seed\r\n:6379\r\n")
+        auto done, first = request.poll()
+        assert done == 1 and first.Status == redis.XREDIS_REFRESH_STALE and first.StaleAtPublish
+        assert first.Published and first.HasMap and first.HasNative and first.Generation == 1
+        assert refresh.snapshot(slot) == redis.XREDIS_CLUSTER_VALUE and slot.stale
+        bool rejected = false
+        try
+            auto replaced = refresh.snapshot(slot)
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        auto retained = slot.take()
+        assert refresh.discover(retained) == redis.XREDIS_ADMISSION_ACCEPTED
+        auto future = request.resultFuture()
+        auto snapshot = request.snapshot()
+        request.clear()
+        if future == null or snapshot == null then throw RuntimeError "missing metadata" end
+        assert future.waitFor(0) == redis.XWAIT_OK
+        auto response = future.reply()
+        if response == null then throw RuntimeError "missing reply" end
+        response.release()
+        future.close()
+        auto info, origin = snapshot.info()
+        assert (origin ?? b"") == b"seed" and info.Generation == 1
+        snapshot.release()
+        for i in range(2)
+            auto retry = submit(refresh, request)
+            assert refresh.discover(retained) == redis.XREDIS_ADMISSION_OVERLOADED
+            bytes failure = i == 0 ? b"-NOPERM metadata\r\n" : b"+wrong\r\n"
+            answer(refresh, retry, peer, failure)
+            auto settled, failed = request.poll()
+            assert settled == 1 and failed.QueryObserved and not failed.Published
+            assert failed.Status == (i == 0 ? redis.XREDIS_REFRESH_SERVER : redis.XREDIS_REFRESH_PROTOCOL)
+            assert not failed.HasMap and failed.HasNative and request.snapshot() == null
+            auto reply = request.reply()
+            if reply == null then throw RuntimeError "failure reply unavailable" end
+            request.clear()
+            reply.release()
+            assert refresh.snapshot(slot) == redis.XREDIS_CLUSTER_VALUE and slot.stale
+            auto unchanged = slot.take()
+            auto saved, host = unchanged.info()
+            unchanged.release()
+            assert saved.Generation == first.Generation and (host ?? b"") == b"seed"
+        end
+        auto active = submit(refresh, request)
+        expect(peer, b"*2\r\n$7\r\nCLUSTER\r\n$5\r\nSLOTS\r\n")
+        refresh.close()
+        assert stopped.waitFor(5000) == redis.XWAIT_OK
+        auto complete, before = request.poll()
+        assert complete == 1 and before.Status == redis.XREDIS_REFRESH_CLOSED and before.HasNative
+        auto last = request.resultFuture()
+        if last == null then throw RuntimeError "lost cancelled native request" end
+        peer.close()
+        assert last.waitFor(5000) == redis.XWAIT_OK
+        auto frozen, after = request.poll()
+        assert frozen == 1 and after.Status == before.Status and after.QueryObserved == before.QueryObserved
+        active.close()
+        last.close()
+        assert refresh.snapshot(slot) == redis.XREDIS_CLUSTER_ABSENT
+        return retained
+    finally
+        request.close()
+        slot.close()
+        refresh.close()
+        refresh.release()
+        assert stopped.waitFor(5000) == redis.XWAIT_OK
+        stopped.close()
+        cache.close()
+        cache.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
+func retained() as redis.ClusterMap
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            return check(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+end
+
+func main(...) as int
+    auto original = retained()
+    auto copy = original.retain()
+    original.release()
+    auto topology = copy.topology()
+    copy.release()
+    assert topology.info().AssignedSlots == 16384
+    topology.release()
+    println("xredis Cluster stale snapshot, failed refresh, native stop and retained map passed")
+    return 0
+end

@@ -1,0 +1,73 @@
+import concurrent
+import "xredis" as redis
+
+func driver(redis.ClusterRefresh refresh) as func() as int
+    return func() as int
+        try
+            return int(refresh.step())
+        finally
+            refresh.release()
+        end
+    end
+end
+
+func check(NetEngine engine)
+    auto entered = Event()
+    auto resume = Event()
+    auto drops = AtomicInt64()
+    auto cache = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+        func(redis.ClusterEndpoint addr) as bool
+            entered.set()
+            assert resume.wait(10000)
+            return false
+        end, func(redis.ClusterEndpoint addr, redis.PoolConnectAttempt attempt)
+            throw RuntimeError "no connection after denial"
+        end, func()
+            drops.fetchAdd(1)
+        end)
+    auto closed = cache.closed()
+    auto config = redis.ClusterRefresh.configInit()
+    config.Timeout = 15000
+    auto refresh = redis.ClusterRefresh.open(cache, [b"seed"], [c_ushort(6379)], [false], -1, config)
+    cache.release()
+    auto stopped = refresh.closed()
+    auto first = redis.ClusterRefreshRequest.allocate()
+    auto second = redis.ClusterRefreshRequest.allocate()
+    assert refresh.start(false, first) == redis.XREDIS_ADMISSION_ACCEPTED
+    auto worker = thread(driver(refresh.retain()))
+    try
+        assert entered.wait(5000) and refresh.info().Busy
+        assert refresh.start(true, second) == redis.XREDIS_ADMISSION_ACCEPTED
+        assert refresh.info().Coalesced == 1
+        refresh.close()
+        assert stopped.waitFor(0) == redis.XWAIT_TIMEOUT and closed.waitFor(0) == redis.XWAIT_TIMEOUT
+        assert drops.load() == 0 and refresh.info().Closing
+    finally
+        resume.set()
+    end
+    assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == int(redis.XREDIS_REFRESH_DONE)
+    assert stopped.waitFor(5000) == redis.XWAIT_OK
+    refresh.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK and drops.load() == 1
+    closed.close()
+    stopped.close()
+    auto done, one = first.poll()
+    first.close()
+    auto settled, two = second.poll()
+    second.close()
+    assert done == 1 and settled == 1 and one.Status == redis.XREDIS_REFRESH_CLOSED
+    assert one.Status == two.Status and two.ProviderCalls == 1 and not two.Published
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        check(engine)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Cluster concurrent join, close during authorization and independent retirement passed")
+    return 0
+end

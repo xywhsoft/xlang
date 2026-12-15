@@ -1,6 +1,6 @@
 # xredis 命令、回复、发布订阅、客户端与连接池
 
-从 `import "xredis" as redis` 开始。33 个示例都无需安装 Redis。第 1 至 8 课、第 19、22、24 和 28 至 31 课只处理内存中的数据。第 25 课只模拟种子连接失败。第 32 课只检查授权。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，然后通过 Sentinel 发现主节点并跟随切换，最后从键的槽号找到集群中的目标节点并复用连接池。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。35 个示例都无需安装 Redis。第 1 至 8 课、第 19、22、24 和 28 至 31 课只处理内存中的数据。第 25 课只模拟种子连接失败。第 32 课只检查授权。第 34 课通过零超时观察两个调用方共用一次刷新。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，然后通过 Sentinel 发现主节点并跟随切换，最后从键的槽号找到集群中的目标节点，复用连接池和刷新集群快照。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -78,6 +78,8 @@ try {
 31. [在发包前检查目标](examples/cluster_policy.xl) 用 SLOTS 回复创建路由。地址没有列入允许连接的清单时，回调拒绝提供池，最终发送次数为 0。
 32. [检查节点权限](examples/cluster_permissions.xl) 给同一端点传入两个时间预算。剩余时间为 0 时跳过授权，给足时间后拒绝该地址。观察 `denied 1 created 0`。
 33. [跨槽复用节点池](examples/cluster_reuse.xl) 本地监听器模拟目标节点。第一次查槽 42，释放池引用后再查槽 43。输出 `created 1 hits 1`，说明只创建了一个池。
+34. [共用一次刷新](examples/cluster_coalesce.xl) 让两个请求共用一次刷新。观察 `started 1 joined 1` 和 `both timed out`，确认两个调用方共用原来的截止时间。
+35. [保留集群快照](examples/cluster_snapshot.xl) 本地监听器答复一次 CLUSTER SLOTS 查询。释放请求和刷新协调器后，仍可读取 `generation 1 port 6379` 和 `assigned slots 16384`。
 
 ## 输入、输出与错误
 
@@ -346,6 +348,17 @@ end
 4. 常用路径直接把缓存作为 `ClusterRoute.open` 的最后一个参数。路由保留缓存，原生选池函数负责查找连接池。查看[单节点集群测试](test/cluster_interop.xl)，比较自定义选池回调和直接传缓存的两条路径。
 5. 如果需要自己持有池引用，先创建 `SharedPoolSlot`，再调用 `cache.getPool(address, host, remaining, output)`。时间单位是毫秒。仅在返回 `XREDIS_CLUSTER_POOL_READY` 时调用 `output.take()`。此时池已创建，成员可能还在连接。返回 WAIT 时按剩余时间安排重试，返回 ERROR 时用 `output.raiseAdmissionError()` 查看原因。释放取出的引用用 `pool.release()`，关闭共享池会影响其他使用者。
 6. 用 `cache.retire(address, host)` 退役指定端点，之前的连接完全关闭后才会释放容量。结束时先取得 `cache.closed()`，再 `close()`、`release()`，等待关闭通知并释放等待句柄。可选的 `drop` 只在已接管的上下文退役时调用一次。
+
+## 刷新集群地图
+
+已知少量种子地址时，可以让 `ClusterRefresh` 查询整张槽位表。默认用 SHARDS，要求覆盖所有槽。需要 SLOTS 时显式设置 `config.Format = redis.XREDIS_CLUSTER_LEGACY_SLOTS`。服务器拒绝 SHARDS 后不会自动换命令或改变 TLS 设置。
+
+1. 调用 `ClusterRefresh.open(cache, hosts, ports, tls, count, config)`。地址使用字节串，端口是 `c_ushort`，TLS 标记是布尔值。三组数组按下标配对，传入 -1 使用所有元素。创建时复制种子并保留节点池，尚未联网。
+2. 每个调用方分配自己的 `ClusterRefreshRequest`。调用 `refresh.start(force, request)`，仅在 ACCEPTED 后观察请求。ERROR 可用 `request.raiseAdmissionError()` 取出错误。清空旧结果用 `request.clear()`。已有刷新时其他调用方加入同一批次，指定 force 也不会延长截止时间。
+3. 只由一个调用方依次执行 `step()`、`pending()` 和 `nextWake()`。WAIT 时优先等待并释放返回的原生等待句柄。没有句柄时按 `nextWake()` 返回的绝对时间安排下一步。MORE 表示仍有工作，BUSY 时不要忙等。单独等待结果不会推动刷新。取消观察者不会取消整批刷新。
+4. DONE 后用 `request.poll()` 检查发布结果。查询时调用 `invalidate()` 会登记新的需求。即使成功解析并发布，旧批次也可能返回 STALE。用 `snapshot(slot)` 取当前地图，仅在返回 VALUE 时读取 `slot.stale` 并调用 `slot.take()`。也可以从某次已完成的请求调用 `request.snapshot()`。两者都返回独立持有的引用。
+5. 用 `map.info()` 同时取得版本和实际查询主机。Generation 是本地发布序号，Epoch 是本地失效计数。调用 `map.topology()` 后可单独使用拓扑。空闲时让 `refresh.discover(map)` 重新选择查询种子，后续查找仍需逐次授权。服务器报错或解析失败时保留原来的地图。
+6. 关闭协调器后，已发布的结果和已取得的地图仍能使用。通过 `request.resultFuture()` 查看原生查询的最终结果，晚到的结果不会改写 `QueryObserved`。分别释放地图、拓扑、回复和等待句柄。协调器、节点池和引擎各自有独立的关闭过程。
 
 ## 源码来源
 

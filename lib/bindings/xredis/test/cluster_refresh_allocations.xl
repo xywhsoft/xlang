@@ -1,0 +1,113 @@
+import concurrent
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func allocate(redis.ClusterNodes cache, redis.ClusterRefreshConfig config) as redis.ClusterRefresh
+    array<bytes> seeds = [b"seed"]
+    array<c_ushort> ports = [c_ushort(6379)]
+    array<bool> secure = [false]
+    for budget in range(96)
+        redis.ClusterRefresh? refresh = null
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            refresh = redis.ClusterRefresh.open(cache, seeds, ports, secure, -1, config)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if refresh != null then
+            assert not failed and not injected and budget > 0
+            seeds[0] = b"replacement"
+            ports[0] = c_ushort(9999)
+            secure[0] = true
+            return refresh
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful refresh construction"
+end
+
+func start(redis.ClusterRefresh refresh, redis.ClusterRefreshRequest request)
+    for budget in range(96)
+        c_int status = redis.XREDIS_ADMISSION_ERROR
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            status = refresh.start(false, request)
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert not injected and budget > 0
+            return
+        end
+        assert injected and status == redis.XREDIS_ADMISSION_ERROR
+        assert not refresh.info().Busy and not refresh.info().Active
+        bool observed = false
+        try
+            request.raiseAdmissionError()
+        catch Error
+            observed = true
+        end
+        assert observed
+    end
+    throw RuntimeError "no successful refresh start"
+end
+
+func check(NetEngine engine)
+    auto calls = AtomicInt64()
+    auto cache = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+        func(redis.ClusterEndpoint addr) as bool
+            if (addr.host() ?? b"") == b"seed" and addr.port == 6379 and not addr.tls then calls.fetchAdd(1) end
+            return false
+        end, func(redis.ClusterEndpoint addr, redis.PoolConnectAttempt attempt)
+            throw RuntimeError "denied seed"
+        end)
+    auto closed = cache.closed()
+    auto cfg = redis.ClusterRefresh.configInit()
+    auto request = redis.ClusterRefreshRequest.allocate()
+    auto refresh = allocate(cache, cfg)
+    auto stopped = refresh.closed()
+    try
+        start(refresh, request)
+        assert calls.load() == 0
+        assert refresh.start(true, request) == redis.XREDIS_ADMISSION_ERROR
+        assert refresh.info().Started == 1 and refresh.info().Coalesced == 0
+        assert refresh.step() == redis.XREDIS_REFRESH_DONE
+        assert calls.load() == 1
+        auto ready, result = request.poll()
+        assert ready == 1 and result.Status == redis.XREDIS_REFRESH_POLICY
+        auto origin, host = request.origin()
+        assert (host ?? b"") == b"seed" and origin.Port == 6379 and not origin.Tls
+    finally
+        request.close()
+        refresh.release()
+        assert stopped.waitFor(5000) == redis.XWAIT_OK
+        stopped.close()
+        cache.close()
+        cache.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        check(engine)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Cluster refresh allocation rollback, copied seed and occupied request passed")
+    return 0
+end

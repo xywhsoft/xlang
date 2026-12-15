@@ -18,6 +18,8 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_cluster_refresh": ("Cluster refresh: real metadata queries, coalesced futures, immutable generations, "
+                             "invalidation epochs, deadlines/close, seed failover and OOM"),
     "test_cluster_nodes": ("bounded Cluster node pools: lazy/coalesced setup, per-hit authority, quotas, physical "
                            "retirement, no hot allocations, OOM and retained outcomes"),
     "test_cluster_topology": ("Cluster slots/redirects/SHARDS/SLOTS: binary oracle, complete slot table, fragments, "
@@ -74,15 +76,16 @@ CASES = {
 TESTS = "extlibs/xredis/tests"
 HEADER = "single/extlibs/xredis.h"
 POOL_HEADERS = {
-    "pool_connect_peer.h": {"test_pool_connect", "test_pool_shared_connect", "test_cluster_nodes"},
-    "pool_peer.h": {"test_pool", "test_pool_shared", "test_cluster_route", "test_cluster_nodes"},
+    "pool_connect_peer.h": {"test_pool_connect", "test_pool_shared_connect", "test_cluster_nodes", "test_cluster_refresh"},
+    "pool_peer.h": {"test_pool", "test_pool_shared", "test_cluster_route", "test_cluster_nodes", "test_cluster_refresh"},
     "pool_asking_peer.h": {"test_pool_asking", "test_pool_shared_asking"},
     "pool_sessions_peer.h": {"test_pool_sessions"},
 }
 SCOPED_HEADERS = {
-    "tests/support/cluster_nodes_peer.h": {"test_cluster_nodes"},
+    "tests/support/cluster_refresh_peer.h": {"test_cluster_refresh"},
+    "tests/support/cluster_nodes_peer.h": {"test_cluster_nodes", "test_cluster_refresh"},
     "tests/support/cluster_topology_fixture.h": {"test_cluster_topology", "test_cluster_route"},
-    "tests/support/cluster_route_peer.h": {"test_cluster_route", "test_cluster_nodes"},
+    "tests/support/cluster_route_peer.h": {"test_cluster_route", "test_cluster_nodes", "test_cluster_refresh"},
     "tests/support/sentinel_peer.h": {"test_sentinel"},
     "examples/sentinel/replica_policy.h": {"test_sentinel"},
     "src/internal/sentinel_config.h": {"test_sentinel", "test_sentinel_pool"},
@@ -94,7 +97,7 @@ GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
            "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH",
            "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS",
            "SUBSCRIPTION_SESSION", "TRACKING", "ROLE", "ROLE_CLIENT", "SENTINEL", "SENTINEL_POOL", "SENTINEL_EVENTS",
-           "CLUSTER_TOPOLOGY", "CLUSTER_ROUTE", "CLUSTER_NODES")}
+           "CLUSTER_TOPOLOGY", "CLUSTER_ROUTE", "CLUSTER_NODES", "CLUSTER_REFRESH")}
 PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber|Subscriptions|SubscriptionSnapshot|SubscriptionReplay|SubscriptionSession|Role|Tracking|Sentinel|Cluster)[A-Z]\w+"
 INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
@@ -118,6 +121,7 @@ PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #define XREDIS_MODULE_XREDIS_ROLE_CLIENT
 #define XREDIS_MODULE_XREDIS_SENTINEL_EVENTS
 #define XREDIS_MODULE_XREDIS_CLUSTER_NODES
+#define XREDIS_MODULE_XREDIS_CLUSTER_REFRESH
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -127,6 +131,28 @@ IMPLEMENTATION = """\
 """
 # poolProfileBoundaries holds two eight-peer fixtures, each peer has a
 # 64 KiB pending buffer. The Windows AOT main stack reserves just 1 MiB.
+REFRESH_DRIVER = """\
+int xredisHostTest(void)
+{
+    int status = upstreamRefreshTest();
+    if (status) return status;
+    rffixture* fixture = rfStart(3);
+    xredisclusterrefreshconfig config;
+    testRequire(xredisClusterRefreshConfigInit(&config), "refresh config");
+    rfCreate(fixture, 1, &config);
+    xfuture* future = rfBegin(fixture, false);
+    const xredisclusterrefreshresult* result = rfDrive(fixture, future);
+    xredisclustermap* map = result->Map;
+    testRequire(result->Published && map && xredisClusterMapRetain(map), "retain published map");
+    xrtFutureDestroy(future);
+    rfStop(fixture);
+    testRequire(frMap(map).Generation == 1, "retained map outlives result and coordinator");
+    xredisClusterMapRelease(map);
+    return 0;
+}
+"""
+
+
 POOL_DRIVER = """\
 static int32 runPoolTest(ptr data)
 {
@@ -432,6 +458,8 @@ def check(xl, xrt, ref, out):
             include = f'#include "{TESTS}/{case}.c"\n'
             original = (source / TESTS / f"{case}.c").read_text(encoding="utf8")
             unit_test = auth_driver(original)
+        elif case == "test_cluster_refresh":
+            unit_test = include.replace("main xredisHostTest", "main upstreamRefreshTest") + REFRESH_DRIVER
         elif case == "test_pool":
             unit_test = include.replace("main xredisHostTest", "main upstreamPoolTest") + POOL_DRIVER
         elif case == "test_subscriptions":
@@ -440,7 +468,7 @@ def check(xl, xrt, ref, out):
             unit_test = include
         write_text(peer, PREAMBLE + IMPLEMENTATION + unit_test)
         # Include the extra reference tests in the independently compiled consumer.
-        write_text(probe, PREAMBLE + (unit_test if case in ("test_pool", "test_subscriptions") else include))
+        write_text(probe, PREAMBLE + (unit_test if case in ("test_pool", "test_subscriptions", "test_cluster_refresh") else include))
         test_obj = work / "probe.o"
         run([*flags, "-c", probe, "-o", test_obj], work, env)
         undefined = run(["nm", "-u", test_obj], work, env)
@@ -462,16 +490,16 @@ def check(xl, xrt, ref, out):
         if case == "test_tls_auth":
             required.remove(source / TESTS / "test_tls_auth.c")
             required.append(source / TESTS / "test_tls.c")
-        if case in ("test_cluster_nodes", "test_cluster_topology", "test_cluster_route",
+        if case in ("test_cluster_refresh", "test_cluster_nodes", "test_cluster_topology", "test_cluster_route",
                     "test_client", "test_client_init", "test_dial", "test_pool_connect", "test_pubsub",
                     "test_tracking", "test_role"):
             for path in FIXTURES:
                 required.remove(source / path)
-        if case in ("test_cluster_nodes", "test_cluster_topology", "test_cluster_route",
+        if case in ("test_cluster_refresh", "test_cluster_nodes", "test_cluster_topology", "test_cluster_route",
                     "test_client", "test_client_init", "test_pool_connect", "test_pubsub",
                     "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_tracking", "test_role"):
             required.remove(source / TESTS / "support/dial_peer.h")
-        if case in ("test_cluster_nodes", "test_cluster_topology", "test_cluster_route",
+        if case in ("test_cluster_refresh", "test_cluster_nodes", "test_cluster_topology", "test_cluster_route",
                     "test_client", "test_pool_connect", "test_pubsub",
                     "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_tracking", "test_role"):
             required.remove(source / TESTS / "support/client_init_peer.h")
