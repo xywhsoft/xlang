@@ -1,0 +1,278 @@
+{
+  "date": "2026-12-15",
+  "commit": "ef2df8917f23f69b5aa9634c7f26520d44335b76",
+  "base": "2b6ddd09aca372311b48537f55aa6b7f37830d4c",
+  "target": "Windows x64 standalone executables, private source entry, exact native dependency selection, release code generation",
+  "change": "Use the existing stack layout for local int arrays to select resident components, native modules and C helper definitions. Hold the same value index until C emission ends. Cases outside the proof keep ordinary dependencies. This changes compiler internals only.",
+  "limits": [
+    "The proof requires every reachable xvalue slot and operation to be handled by the stack plan, except for unreachable declarations. Only primitive output and a limited set of scalar and error requirements can coexist. The existing 64 element per literal and 512 word per frame limits still apply.",
+    "Unbound literal iteration, arrays passed between functions, var and global owners use the full path in these tests. Local indexing outside this loop pattern and stored function values remain candidates.",
+    "A qualifying compile reserves a small index header. Rejected candidates can incur an extra compiler pass and temporary index allocation. No runtime speed claim is made."
+  ],
+  "comparison": [
+    "Recompiled source drivers with and without the change on b45cb5779, then on 2b6ddd09a with the concurrent traversal change. Both series used the same source, artifact prefix and TCC provider per pair. The table uses the second series.",
+    "Both series ran JIT, checked module main and standalone main successfully. Each compared JIT and standalone output across the two builds. No standalone PE imported xl.dll, xlc.dll, xrt.dll or xruntime.dll.",
+    "Eight programs lost XRT_FEATURE_VALUE after preprocessing. In all eight, generated C from the definition of xlir_module_init to the end was identical. Thirteen controls retained identical complete generated C, implementation source, PE size and .text size."
+  ],
+  "rows": [
+    "PE bytes before",
+    "PE bytes after",
+    ".text virtual bytes before",
+    ".text virtual bytes after",
+    "XRT_FEATURE_VALUE before",
+    "XRT_FEATURE_VALUE after"
+  ],
+  "pairs": {
+    "sum_bound": [
+      482304,
+      148992,
+      431941,
+      129253,
+      true,
+      false
+    ],
+    "sum_print": [
+      489472,
+      155648,
+      438037,
+      135349,
+      true,
+      false
+    ],
+    "sum_literal": [
+      485376,
+      485376,
+      434741,
+      434741,
+      true,
+      true
+    ],
+    "sum_range": [
+      147968,
+      147968,
+      128229,
+      128229,
+      false,
+      false
+    ],
+    "two_owners": [
+      482816,
+      149504,
+      432469,
+      129781,
+      true,
+      false
+    ],
+    "scalar_call": [
+      482304,
+      148992,
+      431941,
+      129269,
+      true,
+      false
+    ],
+    "two_functions": [
+      483840,
+      150528,
+      433493,
+      130805,
+      true,
+      false
+    ],
+    "dynamic_var": [
+      951296,
+      951296,
+      854948,
+      854948,
+      true,
+      true
+    ],
+    "escape": [
+      486400,
+      486400,
+      436181,
+      436181,
+      true,
+      true
+    ],
+    "global_owner": [
+      556544,
+      556544,
+      503988,
+      503988,
+      true,
+      true
+    ],
+    "indexed_loop": [
+      482304,
+      148992,
+      432005,
+      129317,
+      true,
+      false
+    ],
+    "length_64": [
+      487424,
+      154112,
+      436933,
+      134261,
+      true,
+      false
+    ],
+    "length_65": [
+      505856,
+      505856,
+      455205,
+      455205,
+      true,
+      true
+    ],
+    "stdlib_local_int_array_trim": [
+      489984,
+      156160,
+      438661,
+      135973,
+      true,
+      false
+    ],
+    "stdlib_local_int_array_mixed_trim": [
+      492544,
+      492544,
+      441189,
+      441189,
+      true,
+      true
+    ],
+    "cgen_xlir_array_i64_private_snapshot": [
+      501248,
+      501248,
+      449349,
+      449349,
+      true,
+      true
+    ],
+    "cgen_xlir_array_extent_loop": [
+      693760,
+      693760,
+      634788,
+      634788,
+      true,
+      true
+    ],
+    "stdlib_array_scalar_read_only": [
+      147456,
+      147456,
+      128053,
+      128053,
+      false,
+      false
+    ],
+    "stdlib_bytes_global_owner_trim": [
+      255488,
+      255488,
+      231460,
+      231460,
+      true,
+      true
+    ],
+    "stdlib_encoding_detect": [
+      541184,
+      541184,
+      488069,
+      488069,
+      true,
+      true
+    ],
+    "stdlib_text_resident_contracts": [
+      671232,
+      671232,
+      613604,
+      613604,
+      true,
+      true
+    ]
+  },
+  "verification": {
+    "product_suite": "204/204 from the product trim case table via isolated source driver and saved TCC output. 187 without XRT_FEATURE_VALUE. Suite based on b45cb5779.",
+    "contract": "39 fixtures and 2205225 component pairs. Includes abandoning an array plan before emission, repeating preparation, debug and checked modes, absent scratch scope and mixed storage.",
+    "injection": "Isolated compiler build simulating unavailable allocation or TLS setup for the new local array fixture. All five modes emitted and ran correctly. The optional storage lookup falls back to linear lookup.",
+    "fault_columns": [
+      "[PE bytes, .text virtual bytes]",
+      "XRT_FEATURE_VALUE"
+    ],
+    "faults": {
+      "INDEX": [
+        [
+          489984,
+          438661
+        ],
+        true
+      ],
+      "INSTALL": [
+        [
+          489984,
+          438661
+        ],
+        true
+      ],
+      "SITES": [
+        [
+          493568,
+          442197
+        ],
+        true
+      ],
+      "ARRAY_SLOTS": [
+        [
+          494080,
+          442517
+        ],
+        true
+      ],
+      "STORAGE": [
+        [
+          156160,
+          135973
+        ],
+        false
+      ]
+    },
+    "vfs": "1661 precompiled objects. Runtime and compiler resource snapshot checks passed. No release files replaced.",
+    "embedding": "The initial local source drivers used split TCC providers and both failed the TCC embedding JIT and checked run. Both passed after relinking to the adjacent xlc.dll and checking all nine direct TCC imports. JIT, checked and standalone outputs matched on each row below. Full nested compilers do not emit the trimmed xl6_xrt_impl.c.",
+    "embedded_columns": [
+      "PE bytes",
+      ".text virtual bytes"
+    ],
+    "matched_provider": {
+      "candidate-stdlib_tcc_embed": [
+        7351296,
+        4139393
+      ],
+      "candidate-stdlib_local_int_array_trim": [
+        156160,
+        135973
+      ],
+      "candidate-stdlib_local_int_array_mixed_trim": [
+        492544,
+        441189
+      ],
+      "candidate-stdlib_xlang_embed": [
+        20025856,
+        12782929
+      ],
+      "baseline-stdlib_tcc_embed": [
+        7351296,
+        4139393
+      ],
+      "baseline-stdlib_local_int_array_trim": [
+        489984,
+        438661
+      ],
+      "baseline-stdlib_local_int_array_mixed_trim": [
+        492544,
+        441189
+      ]
+    }
+  },
+  "separate_scan": "Three supplemental cases outside the 204 product checks remained unmeasured. The earlier 8689c82e8 driver returned WinError 225 on a follow-up for stdlib_compress_values, stdlib_random_extended and stdlib_text_binary. No protection settings were changed."
+}
