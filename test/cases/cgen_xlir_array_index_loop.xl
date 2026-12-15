@@ -28,7 +28,11 @@ end
 
 // Aliases and writes within the loop require the general read.
 func shared(int limit) as int
-    array<int> data = array<int>[1, 2, 3]
+    array<int> data = array<int>[]
+    assert data.resize(3)
+    for i in range(3)
+        data[i] = i + 1
+    end
     array<int> alias = data
     int total = 0
     for i in range(limit)
@@ -72,6 +76,29 @@ func literal(int start, int limit) as int
     return total
 end
 
+// A scalar snapshot can borrow the same storage as indexed reads. A
+// resize after it must not leave a stale pointer or a second owner.
+func mixed(int size, int index) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[i] = i + 1
+    end
+    int total = data[index]
+    for i in range(size)
+        total += data[i]
+    end
+    for item in data
+        total += item
+    end
+    assert data.resize(1)
+    for j in range(size)
+        total += data[-1]
+    end
+    return total + data[-1]
+end
+
+assert mixed(7, -1) == 71 and mixed(8, 0) == 82
 assert measure(0, 99, 0) == 0 and measure(7, 0, 7) == 56
 assert measure(7, -7, 14) == 161 and measure(7, -1, 2) == 11
 assert backwards(5) == 30 and backwards(0) == 0

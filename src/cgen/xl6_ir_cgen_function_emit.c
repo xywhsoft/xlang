@@ -660,22 +660,27 @@ static bool xl6IrCgenPlanArrayLoop(const XL6_IrModule* module,const XL6_IrFuncti
 
 #include "src/cgen/xl6_ir_cgen_array_write_loop.c"
 
-/* The caller proved the full use set and the checked clone/count/cursor
- * chain. An empty literal has no partially initialized elements. Its only
- * owner moves once into the binding. The hidden iteration slots just borrow
- * that storage until the scalar traversal ends, including on unwind. */
+/* An empty literal moves once into the binding. A proved traversal
+ * borrows it through two additional slots. Ordinary indexed receivers
+ * already borrow the live binding and need no additional storage. */
 static void xl6IrCgenPlanLocalI64Array(const XL6_IrModule* module,const XL6_IrFunction* function,
-    const XL6_IrCgenArrayLoop* loop,const XL6_IrInstruction* binding,const XL6_IrInstruction* create)
+    const XL6_IrCgenArrayLoop* loop,const XL6_IrInstruction* load,
+    const XL6_IrInstruction* binding,const XL6_IrInstruction* create)
 {
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     const XL6_IrInstruction* literal=xl6IrCgenValueDefinition(module,module->operands[binding->firstOperand],NULL);
-    const XL6_IrInstruction* stage=&module->instructions[module->blocks[loop->clone[1].trueTarget-1].firstInstruction];
-    const XL6_IrInstruction* loads[]={literal,loop->clone-1,stage+1,loop->item-2};
-    const XL6_IrStorage* slots[4];
     if (literal!=binding-2 || table->sites[literal->result].useCount!=2 ||
-        table->sites[literal->result].reassigned || loads[1]->targetSymbol!=binding->targetSymbol ||
-        !xl6IrCgenByteLoopArgs(module,loop->clone,loads[1]->result,0)) return;
-    for (unsigned k=0;k<4;++k) {
+        table->sites[literal->result].reassigned || load->targetSymbol!=binding->targetSymbol) return;
+    const XL6_IrInstruction* loads[4]={literal,load};
+    const XL6_IrStorage* slots[4];
+    unsigned count=2;
+    if (loop) {
+        if (load+1!=loop->clone || !xl6IrCgenByteLoopArgs(module,loop->clone,load->result,0)) return;
+        const XL6_IrBlock* stage=&module->blocks[loop->clone[1].trueTarget-1];
+        loads[count++]=&module->instructions[stage->firstInstruction+1];
+        loads[count++]=loop->item-2;
+    }
+    for (unsigned k=0;k<count;++k) {
         slots[k]=xl6IrCgenStorageGet(module,loads[k]->targetSymbol);
         if (loads[k]->kind!=XL6_IR_INSTR_LOAD || !slots[k] || slots[k]->type!=create->type ||
             table->borrowSlots[slots[k]-module->storages].mayAlias ||
@@ -683,14 +688,14 @@ static void xl6IrCgenPlanLocalI64Array(const XL6_IrModule* module,const XL6_IrFu
     }
     if (!table->arraySlots) table->arraySlots=calloc(module->storageCount,sizeof(*table->arraySlots));
     if (!table->arraySlots) return;
-    for (unsigned k=0;k<4;++k) {
+    for (unsigned k=0;k<count;++k) {
         XL6_IrCgenArraySlot* slot=&table->arraySlots[slots[k]-module->storages];
         slot->localI64Array=true;
         slot->borrowedSnapshot=k>=2;
         table->sites[loads[k]->result].localI64Array=true;
     }
     table->sites[create->result].localI64Array=true;
-    table->sites[loop->clone->result].localI64Array=true;
+    if (loop) table->sites[loop->clone->result].localI64Array=true;
     for (const XL6_IrInstruction* ins=binding+1;ins<module->instructions+function->firstInstruction+function->instructionCount;++ins) {
         if (ins->targetSymbol!=binding->targetSymbol || ins->kind!=XL6_IR_INSTR_LOAD) continue;
         XL6_IrCgenValueSite* site=&table->sites[ins->result];
@@ -701,18 +706,16 @@ static void xl6IrCgenPlanLocalI64Array(const XL6_IrModule* module,const XL6_IrFu
     }
 }
 
-/* The scalar loop admits no writes. Also prove that the original array
- * never escapes, including to code run by the checked read's safe point. */
-static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6_IrFunction* function,
-    const XL6_IrCgenArrayLoop* loop)
+/* Validate the complete use set before replacing a managed owner. A
+ * single scalar snapshot can coexist with any number of checked indexed
+ * reads. An unrecognised clone, call, escape or reassignment vetoes it. */
+static bool xl6IrCgenPlanArrayOwner(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrCgenArrayLoop* loop,const XL6_IrInstruction* load,XL6_IrTypeId itemType)
 {
-    const XL6_IrInstruction* clone=loop->clone;
-    if (clone->operandCount!=1 ||
-        xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module,clone))) return false;
-    const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,module->operands[clone->firstOperand],NULL);
+    const XL6_IrInstruction* clone=loop ? loop->clone : NULL;
     if (!load || load->kind!=XL6_IR_INSTR_LOAD) return false;
     const XL6_IrStorage* source=xl6IrCgenStorageGet(module,load->targetSymbol);
-    const XL6_IrType* element=xl6IrTypeGet(&module->types,loop->item->type);
+    const XL6_IrType* element=xl6IrTypeGet(&module->types,itemType);
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     if (!source || source->kind!=XL6_IR_STORAGE_LOCAL || source->owner!=function->declaration ||
         source->cellType || source->type!=load->type || table->borrowSlots[source-module->storages].mayAlias ||
@@ -735,6 +738,12 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
         if (site->reassigned || site->useCount!=1) return false;
         const XL6_IrInstruction* use=&module->instructions[site->firstUse-1];
         if (ins==load && use==clone) continue;
+        const XL6_IrInstruction* staged=NULL;
+        const XL6_IrInstruction* read=xl6IrCgenIndexedArrayUse(module,ins,&staged);
+        if (read && staged && read->type==itemType && read->operandCount==2 && read->result &&
+            module->operands[read->firstOperand]==staged->result && !table->sites[read->result].stackArrayOp &&
+            !table->sites[read->result].arrayView && !table->sites[read->result].reassigned &&
+            xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module,read))) continue;
         /* Count and verified method temporaries never publish the array.
          * An indexed write must already have passed the native scalar
          * planner. Only the scalar loop itself may hold the snapshot. */
@@ -758,7 +767,7 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
         if (!box || box->kind!=XL6_IR_INSTR_RUNTIME_CALL || box->runtimeOp!=XL6_IR_RUNTIME_XVALUE_I64 ||
             box->operandCount!=1 || table->sites[box->result].reassigned) return false;
         const XL6_IrInstruction* scalar=xl6IrCgenValueDefinition(module,module->operands[box->firstOperand],NULL);
-        if (!scalar || scalar->type!=loop->item->type) return false;
+        if (!scalar || scalar->type!=itemType) return false;
         local=false;
         populated=true;
     }
@@ -766,8 +775,8 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
     const XL6_IrInstruction* create=xl6IrCgenFreshArrayLiteral(module,function,binding);
     if (!create || create->type!=source->type || !xl6IrCgenStackArrayCheckedUses(module,create,2)) return false;
     if (local && table->borrowSlots[source-module->storages].nativeI64Array &&
-        xl6IrTypeGet(&module->types,source->type)->sequenceLayout.elementType==loop->item->type)
-        xl6IrCgenPlanLocalI64Array(module,function,loop,binding,create);
+        xl6IrTypeGet(&module->types,source->type)->sequenceLayout.elementType==itemType)
+        xl6IrCgenPlanLocalI64Array(module,function,loop,load,binding,create);
     return true;
 }
 
@@ -836,29 +845,63 @@ static void xl6IrCgenPlanNativeArrayWrites(const XL6_IrModule* module,const XL6_
     }
 }
 
+/* Match the borrowed receiver at the end of a range body. Only
+ * subscript reads have a staging slot here, not for-each snapshots. */
+static const XL6_IrInstruction* xl6IrCgenIndexedReceiver(const XL6_IrModule* module,
+    const XL6_IrInstruction* first,const XL6_IrInstruction* read)
+{
+    if (read->kind!=XL6_IR_INSTR_RUNTIME_CALL || read->runtimeOp!=XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER ||
+        read->operandCount!=2) return NULL;
+    const XL6_IrInstruction* input=xl6IrCgenValueDefinition(module,module->operands[read->firstOperand],NULL);
+    if (!input || input>=read || input-first<3 || !xl6IrCgenNativeI64Array(module,input->type) ||
+        input[-3].kind!=XL6_IR_INSTR_LOAD) return NULL;
+    const XL6_IrInstruction* staged=NULL;
+    return xl6IrCgenIndexedArrayUse(module,input-3,&staged)==read && staged==input ? input : NULL;
+}
+
 static bool xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,const XL6_IrFunction* function,
     const unsigned char* readBlocks)
 {
     if (!xl6IrCgenActiveValues || xl6IrCgenActiveValues->module!=module) return false;
     size_t end=function->firstInstruction+function->instructionCount;
     size_t first=end;
-    bool append=false,set=false,clone=false;
+    bool append=false,set=false,clone=false,indexed=false;
     for (size_t i=function->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
         if (ins->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE && first==end && xl6IrCgenNativeI64Array(module,ins->type)) first=i;
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) append=true;
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) set=true;
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_CLONE) clone=true;
+        if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER) indexed=true;
     }
     bool writes=first<end && (append || set);
     if (writes) xl6IrCgenPlanNativeArrayWrites(module,function,first,end);
-    if (!writes || !clone) return writes;
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!writes || !table->borrowSlots || (!clone && !indexed)) return writes;
     size_t blockEnd=function->firstBlock+function->blockCount;
     for (size_t b=function->firstBlock;b<blockEnd;++b) {
         XL6_IrCgenArrayLoop loop;
-        if (xl6IrCgenPlanArrayLoop(module,function,b,readBlocks,&loop) &&
-            xl6IrCgenCanRetainArraySnapshot(module,function,&loop))
-            xl6IrCgenActiveValues->sites[loop.clone->result].retainArraySnapshot=true;
+        if (clone && xl6IrCgenPlanArrayLoop(module,function,b,readBlocks,&loop) &&
+            loop.clone->operandCount==1 &&
+            !xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module,loop.clone))) {
+            const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,module->operands[loop.clone->firstOperand],NULL);
+            if (xl6IrCgenPlanArrayOwner(module,function,&loop,load,loop.item->type))
+                table->sites[loop.clone->result].retainArraySnapshot=true;
+        }
+        /* Only start another whole-owner proof for a loop, once per
+         * candidate binding. Isolated subscript reads keep the normal ABI. */
+        const XL6_IrBlock* body=&module->blocks[b];
+        if (!indexed || readBlocks || b+2>=blockEnd || body->instructionCount<6) continue;
+        const XL6_IrInstruction* read=&module->instructions[body->firstInstruction+body->instructionCount-2];
+        const XL6_IrInstruction* input=xl6IrCgenIndexedReceiver(module,&module->instructions[body->firstInstruction],read);
+        if (!input || !xl6IrCgenNativeArrayLoad(module,function,input-3)) continue;
+        const XL6_IrInstruction* jump=xl6IrCgenByteLoopLast(module,(XL6_IrBlockId)(b+2));
+        if (!jump || !xl6IrCgenScalarLoopBackedge(module,function,b+1,jump)) continue;
+        const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,input[-3].targetSymbol);
+        XL6_IrCgenBorrowSlot* owner=&table->borrowSlots[slot-module->storages];
+        if (owner->indexedOwnerChecked || table->sites[input->result].localI64Array) continue;
+        owner->indexedOwnerChecked=true;
+        xl6IrCgenPlanArrayOwner(module,function,NULL,input-3,read->type);
     }
     return writes;
 }
@@ -882,12 +925,8 @@ static bool xl6IrCgenPlanArrayObservation(const XL6_IrModule* module,const XL6_I
     bool capacity=read->runtimeOp==XL6_IR_RUNTIME_XVALUE_TYPED_COLLECTION_METHOD;
     const XL6_IrInstruction* input=read-1;
     if (indexed) {
-        if (read->runtimeOp!=XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER) return false;
-        input=xl6IrCgenValueDefinition(module,module->operands[read->firstOperand],NULL);
-        if (!input || input>=read || input-first<3 || !xl6IrCgenNativeI64Array(module,input->type) ||
-            input[-3].kind!=XL6_IR_INSTR_LOAD) return false;
-        const XL6_IrInstruction* staged=NULL;
-        if (xl6IrCgenIndexedArrayUse(module,input-3,&staged)!=read || staged!=input) return false;
+        input=xl6IrCgenIndexedReceiver(module,first,read);
+        if (!input) return false;
         for (const XL6_IrInstruction* ins=input+1;ins<read;++ins)
             if (!xl6IrCgenPureScalar(module,function,ins)) return false;
     } else if (capacity) {
@@ -980,14 +1019,19 @@ static int xl6IrCgenEmitIndexLoop(XL6_Output* out,const XL6_IrModule* module,
     if (normal->instructionCount+latch->instructionCount+(size_t)(read-plan.first)>64) return 1;
     const XL6_IrInstruction* cleanup=xl6IrCgenByteLoopLast(module,plan.success);
     unsigned id=read->result;
-    xl6OutputPrintf(out,"#ifdef xlir_leaf_cleanup_head\n"
-        "    extern const int64_t* xl6ArrayPrivateI64DataV1(const xvalue*,uint64_t,uint64_t,size_t*);\n"
-        "    if (xrtGetError()==NULL) {\n"
+    bool local=xl6IrCgenActiveValues->sites[args[0]].localI64Array;
+    xl6OutputPuts("#ifdef xlir_leaf_cleanup_head\n    if (xrtGetError()==NULL) {\n",out);
+    if (local) xl6OutputPrintf(out,
+        "      size_t index_count=xrtTypedArrayCount(v%u);\n"
+        "      const int64_t* index_items=(const int64_t*)xrtTypedArrayConstData(v%u);\n",args[0],args[0]);
+    else xl6OutputPrintf(out,
+        "      extern const int64_t* xl6ArrayPrivateI64DataV1(const xvalue*,uint64_t,uint64_t,size_t*);\n"
         "      size_t index_count=0;\n"
-        "      const int64_t* index_items=xl6ArrayPrivateI64DataV1(v%u,0x%016llXULL,0x%016llXULL,&index_count);\n"
-        "      if (xrtGetError()!=NULL) xrtErrorFree(xrtTakeError());\n"
-        "      else if (index_items) for (;;) {\n",
+        "      const int64_t* index_items=xl6ArrayPrivateI64DataV1(v%u,0x%016llXULL,0x%016llXULL,&index_count);\n",
         args[0],(unsigned long long)receiver->typeValueId,(unsigned long long)element->typeValueId);
+    xl6OutputPuts(
+        "      if (xrtGetError()!=NULL) xrtErrorFree(xrtTakeError());\n"
+        "      else if (index_items && index_count<=INT64_MAX) for (;;) {\n",out);
     xl6OutputPrintf(out,
         "        int64_t at=v%u;\n"
         "        if (at<0) at+=(int64_t)index_count;\n"

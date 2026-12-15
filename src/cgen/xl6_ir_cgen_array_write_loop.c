@@ -43,6 +43,10 @@ static bool xl6IrCgenPrivateArrayAt(const XL6_IrModule* module,const XL6_IrFunct
     const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,receiver->targetSymbol);
     const size_t count=function->blockCount;
     if (!slot || slot->kind!=XL6_IR_STORAGE_LOCAL || count>SIZE_MAX/(2*sizeof(size_t))) return false;
+    /* A typed local already passed the stronger whole-binding escape
+     * proof, including any intervening scalar snapshot. */
+    const XL6_IrCgenValueSite* owner=xl6IrCgenValueSite(module,receiver->result);
+    if (owner && owner->localI64Array) return true;
     XL6_IrCgenByteLoopWalk walk={calloc(count,1),malloc(2*count*sizeof(size_t)),0,
         function->firstBlock,count,0,0};
     bool reached=false;

@@ -318,13 +318,23 @@ static int xl6IrCgenEmitLocalI64Operation(XL6_Output* out,const XL6_IrModule* mo
             result,(unsigned)args[1],array,result,array,(unsigned)module->operands[box->firstOperand],result);
         break;
     }
-    case XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER:
+    case XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER: {
+        /* Only the snapshot cursor has a proven nonnegative ordinal. */
+        const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,array,NULL);
+        const XL6_IrStorage* slot=load ? xl6IrCgenStorageGet(module,load->targetSymbol) : NULL;
+        if (slot && xl6IrCgenActiveValues->arraySlots[slot-module->storages].borrowedSnapshot)
+            xl6OutputPrintf(out,
+                "    { const int64_t* p=(const int64_t*)xrtTypedArrayConstGet(v%u,(size_t)v%u);\n",
+                array,(unsigned)args[1]);
+        else xl6OutputPrintf(out,
+            "    { size_t at; const int64_t* p=xl6ArrayIndexV1(v%u,xrtTypedArrayCount(v%u),false,&at)\n"
+            "          ? (const int64_t*)xrtTypedArrayConstGet(v%u,at) : NULL;\n",
+            (unsigned)args[1],array,array);
         xl6OutputPrintf(out,
-            "    { const int64_t* p=(const int64_t*)xrtTypedArrayConstGet(v%u,(size_t)v%u);\n"
             "      if (!p && !xrtGetError()) xrtSetErrorKind(XERR_STATE);\n"
-            "      v%u=p ? *p : 0; }\n",
-            array,(unsigned)args[1],result);
+            "      v%u=p ? *p : 0; }\n",result);
         break;
+    }
     default: return 0;
     }
     return !xl6OutputHasFailed(out);

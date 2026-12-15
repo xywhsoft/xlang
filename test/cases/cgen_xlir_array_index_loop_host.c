@@ -24,6 +24,17 @@ static int64_t checked(const xvalue* owner,uint64_t type,uint64_t element,int64_
     ++reads;
     return xl6ArrayReadI64V1(owner,type,element,index);
 }
+static unsigned localViews;
+static const void* localView(const xtypedarray* array)
+{
+    ++localViews;
+    return unavailable() ? NULL : xrtTypedArrayConstData(array);
+}
+static const void* localChecked(const xtypedarray* array,size_t index)
+{
+    ++reads;
+    return xrtTypedArrayConstGet(array,index);
+}
 static bool run(void)
 {
     assert(polls==interrupt);
@@ -36,6 +47,8 @@ static void poll(void)
 {
     if (views && ++polls==interrupt) xl6DeferredCleanupScheduleV1(&work);
 }
+#define xrtTypedArrayConstData localView
+#define xrtTypedArrayConstGet localChecked
 #define xl6ArrayReadI64V1 checked
 #define xl6ArrayPrivateI64DataV1 view
 #define __atomic_load_n(p,order) (poll(),__atomic_load_n((p),(order)))
@@ -43,6 +56,8 @@ static void poll(void)
 #undef __atomic_load_n
 #undef xl6ArrayPrivateI64DataV1
 #undef xl6ArrayReadI64V1
+#undef xrtTypedArrayConstData
+#undef xrtTypedArrayConstGet
 
 int main(void)
 {
@@ -54,7 +69,7 @@ int main(void)
     r=xlir_fn_1(7,-7,7);
     assert(r.ok && r.value==56);
 #ifdef xlir_leaf_cleanup_head
-    assert(views==1 && !reads && polls==14);
+    assert(views==1 && localViews==1 && !reads && polls==14);
     for (interrupt=1;interrupt<=14;++interrupt) {
         for (unsigned fail=0;fail<=1;++fail) {
             views=reads=polls=drained=0;
@@ -70,6 +85,9 @@ int main(void)
     interrupt=0;
     failCleanup=false;
     for (missing=1;missing<=2;++missing) {
+        views=reads=0;
+        r=xlir_fn_1(7,-7,7);
+        assert(r.ok && r.value==56 && views==7 && reads==7 && !xrtGetError());
         views=reads=0;
         r=xlir_fn_6(-2,5);
         assert(r.ok && r.value==37 && views==5 && reads==5 && !xrtGetError());
@@ -89,14 +107,23 @@ int main(void)
     assert(r.ok && r.value==7 && !views && reads==4);
     r=xlir_fn_4(7);
     assert(r.ok && r.value==21 && !views && reads==11);
-    for (unsigned point=0;;++point) {
+    localViews=0;
+    r=xlir_fn_7(7,-1);
+    assert(r.ok && r.value==71);
+#ifdef xlir_leaf_cleanup_head
+    assert(localViews==3);
+#endif
+    r=xlir_fn_7(7,INT64_MIN);
+    assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
+    xrtClearError();
+    for (unsigned mixed=0;mixed<=1;++mixed) for (unsigned point=0;;++point) {
         assert(point<32 && xrtMemDebugFailAfter(point));
-        r=xlir_fn_1(513,-513,513);
+        r=mixed ? xlir_fn_7(513,-1) : xlir_fn_1(513,-513,513);
         bool failed=xrtMemDebugFailTriggered();
         xrtMemDebugFailClear();
         if (!failed) {
-            assert(point && r.ok && r.value==263682);
-            printf("Indexed reads balanced at %u allocation failures\n",point);
+            assert(point==2 && r.ok && r.value==(mixed ? 264709 : 263682));
+            printf("%s reads balanced at %u allocation failures\n",mixed ? "Mixed" : "Indexed",point);
             break;
         }
         assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_MEMORY);
