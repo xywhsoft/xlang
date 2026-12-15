@@ -1261,7 +1261,6 @@ static void xl6IrCgenEmitArrayFold(XL6_Output* out,const XL6_IrModule* module,
 {
     const XL6_IrInstruction* store=&module->instructions[loop->normal->firstInstruction+loop->normal->instructionCount-2];
     unsigned id=loop->item->result,cursor=loop->item[-1].targetSymbol,limit=loop->branch[-2].targetSymbol;
-    unsigned body=loop->branch->trueTarget;
     XL6_IrCgenBoundedRead read={.value=operand,.mode=XL6_CGEN_BOUNDED_SNAPSHOT};
     xl6OutputPrintf(out,"#define xlir_array_step(xlir_ordinal) s%u = ",store->targetSymbol);
     xl6IrCgenActiveValues->boundedRead=&read;
@@ -1270,19 +1269,14 @@ static void xl6IrCgenEmitArrayFold(XL6_Output* out,const XL6_IrModule* module,
     xl6OutputPrintf(out,
         "\n        if ((s%u-s%u)&1) { --s%u; goto array_odd_%u; }\n"
         "array_pair_%u:;\n"
-        "        xlir_jump_if_leaf_cleanup_empty(array_first_%u);\n"
-        "        array_retry_%u=true; goto b%u;\n"
-        "array_first_%u:;\n"
+        "        xlir_jump_if_leaf_cleanup_pending(array_first_%u);\n"
         "        xlir_array_step(s%u);\n"
         "array_odd_%u:;\n"
-        "        xlir_jump_if_leaf_cleanup_empty(array_second_%u);\n"
-        "        ++s%u; array_retry_%u=true; goto b%u;\n"
-        "array_second_%u:;\n"
+        "        xlir_jump_if_leaf_cleanup_pending(array_second_%u);\n"
         "        xlir_array_step(s%u+1);\n"
         "#undef xlir_array_step\n"
         "        if ((s%u+=2)<s%u) goto array_pair_%u;\n",
-        limit,cursor,cursor,id,id,id,body,body,id,cursor,
-        id,id,cursor,body,body,id,cursor,cursor,limit,id);
+        limit,cursor,cursor,id,id,id,cursor,id,id,cursor,cursor,limit,id);
 }
 
 static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
@@ -1318,11 +1312,8 @@ static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
     }
     xl6OutputPrintf(out,
         "        do {\n"
-        "          xlir_jump_if_leaf_cleanup_empty(array_item_%u);\n"
-        "          array_retry_%u=true; goto b%u;\n"
-        "array_item_%u:;\n"
+        "          xlir_jump_if_leaf_cleanup_pending(array_first_%u);\n"
         "          v%u=array_items[(size_t)s%u];\n",
-        id,body,body,
         id,id,item[-1].targetSymbol);
     /* Pending cleanup resumes at the original checked read for this ordinal.
      * That read can run user destructors and preserves their failure edge. */
@@ -1340,8 +1331,14 @@ static int xl6IrCgenEmitArrayLoop(XL6_Output* out,const XL6_IrModule* module,
     xl6IrCgenPutScalarValue(out,module,condition);
     xl6OutputPuts(");\n",out);
 finish:
-    xl6OutputPrintf(out,"        goto b%u;\n      }\n    }\n    array_retry_%u=false;\n#endif\n",
-        (unsigned)loop->branch->falseTarget,body);
+    /* Fall through on the common empty-queue observation. Both failures
+     * leave via the checked read. A second poll resumes one item later,
+     * including the odd entry whose cursor was biased by minus one. */
+    xl6OutputPrintf(out,"        goto b%u;\n",(unsigned)loop->branch->falseTarget);
+    if (operand)
+        xl6OutputPrintf(out,"array_second_%u:;\n        ++s%u;\n",id,item[-1].targetSymbol);
+    xl6OutputPrintf(out,"array_first_%u:;\n        array_retry_%u=true; goto b%u;\n"
+        "      }\n    }\n    array_retry_%u=false;\n#endif\n",id,body,body,body);
     return !xl6OutputHasFailed(out);
 }
 

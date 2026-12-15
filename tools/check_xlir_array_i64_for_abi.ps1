@@ -309,9 +309,10 @@ if ( ([regex]::Matches($generated, "=\s*xl6ValueCloneV1\(v\d+\);")).Count -ne 10
      ([regex]::Matches($generated,
         "extern const int64_t\* xl6ArrayPrivateI64DataV1\(const xvalue\*,uint64_t,uint64_t,size_t\*\);")).Count -ne 2 -or
      ([regex]::Matches($generated, "array_items=xl6ArrayPrivateI64DataV1\(")).Count -ne 2 -or
-     ([regex]::Matches($generated, "xlir_jump_if_leaf_cleanup_empty\(array_item_\d+\);")).Count -ne 1 -or
-     ([regex]::Matches($generated, "xlir_jump_if_leaf_cleanup_empty\(array_first_\d+\);")).Count -ne 1 -or
-     ([regex]::Matches($generated, "xlir_jump_if_leaf_cleanup_empty\(array_second_\d+\);")).Count -ne 1 -or
+     ([regex]::Matches($generated, 'xlir_jump_if_leaf_cleanup_pending\(array_first_\d+\);\s*v\d+=array_items\[')).Count -ne 1 -or
+     ([regex]::Matches($generated, 'xlir_jump_if_leaf_cleanup_pending\(array_first_(\d+)\);\s*xlir_array_step\((s\d+)\);\s*array_odd_\1:;\s*xlir_jump_if_leaf_cleanup_pending\(array_second_\1\);\s*xlir_array_step\(\2\+1\);')).Count -ne 1 -or
+     ([regex]::Matches($generated, 'array_second_(\d+):;\s*\+\+s\d+;\s*array_first_\1:;')).Count -ne 1 -or
+     ([regex]::Matches($generated, 'array_first_\d+:;\s*array_retry_(\d+)=true; goto b\1;')).Count -ne 2 -or
      ([regex]::Matches($generated, "if \(array_retry_\d+\) goto b\d+;")).Count -ne 2 -or
      ([regex]::Matches($generated, "array_retry_\d+=false;")).Count -ne 2 -or
      ([regex]::Matches($generated, "\bfor\s*\(")).Count -ne 0 -or
@@ -409,6 +410,37 @@ if ($drops.Count -ne 2 -or $drops[0].Groups[1].Value -ne $drops[1].Groups[1].Val
 }
 & $xl run $privateSource --backend xlir
 if ( $LASTEXITCODE -ne 0 ) { throw 'Private integer array snapshot runtime checks failed' }
+
+# TinyCC tests the imported queue head in assembly, bypassing the GCC
+# host's atomic-load hook. Schedule work immediately before the real poll.
+$foldDir = Join-Path $outputDir ("array-fold-jit-" + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $foldDir | Out-Null
+$cases = Join-Path $Root 'test/cases'
+$foldC = Join-Path $foldDir 'cgen_xlir_array_index_loop.c'
+& $xl cgen (Join-Path $cases 'cgen_xlir_array_index_loop.xl') --backend xlir --emit $foldC
+if ($LASTEXITCODE) { throw 'Array fold JIT fixture Cgen failed' }
+$foldText = [IO.File]::ReadAllText($foldC)
+$poll = 'xlir_jump_if_leaf_cleanup_pending(array_'
+if (!$foldText.Contains($poll)) { throw 'Array fold JIT fixture has no inline cleanup polls' }
+[IO.File]::WriteAllText($foldC, $foldText.Replace($poll, "poll(); $poll"), [Text.UTF8Encoding]::new($false))
+$foldHost = Join-Path $foldDir 'fold_host.c'
+@'
+#define XL6_TCC_JIT_DATA_IMPORTS 1
+#define main index_full_main
+#include "cgen_xlir_array_index_loop_host.c"
+#undef main
+#if defined(NDEBUG) || !defined(xlir_leaf_cleanup_head)
+#error Need checked TCC polls
+#endif
+int main(void) {
+    checkFolds();
+    assert(!xrtGetError());
+    puts("JIT array fold cleanup passed");
+    return 0;
+}
+'@ | Set-Content -LiteralPath $foldHost -Encoding ascii
+& $xl run $foldHost --inc-path $foldDir --inc-path $cases
+if ($LASTEXITCODE) { throw 'JIT array fold lost a cleanup, element or error on resumption' }
 
 $continuationOutput = Join-Path $outputDir ("array-language-lifetimes-" + [Guid]::NewGuid().ToString('N'))
 & python (Join-Path $Root 'tools\check_stdlib_collection_continuations.py') --array-only --out $continuationOutput
