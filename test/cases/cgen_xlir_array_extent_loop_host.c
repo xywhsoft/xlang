@@ -1,0 +1,103 @@
+/* Include the emitted C for cgen_xlir_array_extent_loop.xl. Intercept the
+ * actual method and both empty-queue polls without replacing their logic. */
+#include <assert.h>
+#include <stdio.h>
+#include <__xl_runtime/xrt_decl.h>
+#include <__xl_runtime/xruntime_decl.h>
+#include <__xl_runtime/xl6_array_methods.h>
+#include <__xl_runtime/xl6_collection_count.h>
+#include <__xl_runtime/xl6_deferred_cleanup.h>
+
+static unsigned reads, polls, at, drained;
+static bool failRead, failCleanup;
+static int64_t observe(int64_t value)
+{
+    ++reads;
+    if (failRead) xrtSetErrorKind(XERR_RANGE);
+    return value;
+}
+static int64_t count(const xvalue* array) { return observe(xl6CollectionCountV1(array)); }
+static int64_t capacity(const xvalue* array) { return observe(xl6ArrayMethodCapacityV1(array)); }
+static bool run(void)
+{
+    ++drained;
+    if (failCleanup) xrtSetErrorKind(XERR_ARGUMENT);
+    return !failCleanup;
+}
+static XL6_DeferredCleanupV1 work={.Run=run};
+static void poll(void)
+{
+    if (reads && ++polls==at) xl6DeferredCleanupScheduleV1(&work);
+}
+
+#define xl6CollectionCountV1 count
+#define xl6ArrayMethodCapacityV1 capacity
+#define __atomic_load_n(p,order) (poll(),__atomic_load_n((p),(order)))
+#include "cgen_xlir_array_extent_loop.c"
+#undef __atomic_load_n
+#undef xl6ArrayMethodCapacityV1
+#undef xl6CollectionCountV1
+
+int main(void)
+{
+    assert(xrtMemDebugEnable(true));
+    xmemdebugsnapshot before,after;
+    xrtMemDebugSnapshot(&before);
+    for (int cap=0;cap<=1;++cap) {
+        xlir_result_i64 (*measure)(int64_t,int64_t)=cap ? xlir_fn_2 : xlir_fn_1;
+        reads=polls=at=0;
+        failRead=true;
+        xlir_result_i64 r=measure(8,0);
+        assert(r.ok && !r.value && !reads);
+        r=measure(8,7);
+        assert(!r.ok && reads==1 && xrtErrorKind(xrtGetError())==XERR_RANGE);
+        xrtClearError();
+        failRead=false;
+        r=measure(8,1);
+        assert(r.ok && r.value>=8);
+        int64_t expected=7*r.value+21;
+        reads=polls=0;
+        r=measure(8,7);
+        assert(r.ok && r.value==expected);
+#ifdef xlir_leaf_cleanup_head
+        assert(reads==1 && polls==6u*(1+cap));
+        for (at=1;at<=6u*(1+cap);++at) {
+            for (int fail=0;fail<=1;++fail) {
+                reads=polls=drained=0;
+                failCleanup=fail!=0;
+                r=measure(8,7);
+                assert(drained==1 && reads==(cap && !(at%2) ? 1u : 2u));
+                if (fail) {
+                    assert(!r.ok && polls==at && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
+                    xrtClearError();
+                } else assert(r.ok && r.value==expected && !xrtGetError());
+            }
+        }
+        failCleanup=false;
+        at=0;
+#else
+        assert(reads==7);
+#endif
+    }
+    reads=0;
+    xlir_result_i64 r=xlir_fn_3(7);
+    assert(r.ok && r.value==18 && reads==7);
+    reads=0;
+    r=xlir_fn_5(7);
+    assert(r.ok && r.value==21 && reads==7);
+    reads=0;
+    r=xlir_fn_6(7);
+    assert(r.ok && r.value==42);
+#ifdef xlir_leaf_cleanup_head
+    assert(reads==4);
+#else
+    assert(reads==28);
+#endif
+    xrtMemDebugSnapshot(&after);
+    assert(before.LiveCount==after.LiveCount && before.LiveBytes==after.LiveBytes &&
+        after.AllocCount-before.AllocCount==after.FreeCount-before.FreeCount &&
+        before.InvalidFreeCount==after.InvalidFreeCount && before.DoubleFreeCount==after.DoubleFreeCount &&
+        before.UseAfterFreeCount==after.UseAfterFreeCount && !xrtGetError());
+    puts("Array extent reads, zero trips, cleanup and escape paths balanced");
+    return 0;
+}

@@ -1,0 +1,81 @@
+// The first iteration must read the actual extent. Later ones still bind
+// the current index and read the accumulator again.
+func readLength(int size, int limit) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    int total = 0
+    for i in range(limit)
+        total += data.length + i
+    end
+    return total
+end
+
+func readCapacity(int size, int limit) as int
+    array<int> data = array<int>[]
+    assert data.reserve(size)
+    int total = 0
+    for i in range(limit)
+        total += data.capacity() + i
+    end
+    return total
+end
+
+// A live alias prevents reuse even if the loop itself contains no writes.
+func published(int limit) as int
+    array<int> data = array<int>[4, 5]
+    array<int> alias = data
+    int total = 0
+    for i in range(limit)
+        total += data.length
+    end
+    return total + alias[0]
+end
+
+func fromParameter(array<int> data, int limit) as int
+    int total = 0
+    for i in range(limit)
+        total += data.capacity()
+    end
+    return total
+end
+
+func growing(int limit) as int
+    array<int> data = array<int>[]
+    int total = 0
+    for i in range(limit)
+        total += data.length
+        assert data.append(i)
+    end
+    return total
+end
+
+// On re-entry through the outer loop the previous result is stale.
+func nested(int limit) as int
+    array<uint8> data = array<uint8>[]
+    int total = 0
+    for size in range(4)
+        assert data.resize(size)
+        for i in range(limit)
+            total += data.length
+        end
+    end
+    return total
+end
+
+func skipFirst(int limit) as int
+    array<int> data = array<int>[1, 2, 3]
+    int total = 0
+    for i in range(limit)
+        if i == 0 then continue end
+        total += data.length
+    end
+    return total
+end
+
+assert readLength(8, 0) == 0 and readCapacity(8, -1) == 0
+assert readLength(0, 7) == 21 and readLength(8, 7) == 77
+assert readCapacity(8, 7) == 7 * readCapacity(8, 1) + 21
+assert published(7) == 18 and growing(7) == 21
+array<int> shared = array<int>[1, 2, 3]
+assert fromParameter(shared, 7) == 7 * shared.capacity()
+assert nested(7) == 42 and skipFirst(7) == 18

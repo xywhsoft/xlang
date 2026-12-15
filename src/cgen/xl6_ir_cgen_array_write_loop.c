@@ -37,8 +37,8 @@ static bool xl6IrCgenPrivateArrayExtent(const XL6_IrModule* module,const XL6_IrF
 /* A local slot may still contain a published array. Follow both normal and
  * exceptional edges, resetting privacy only at a fresh literal. An escape
  * after the loop is harmless unless control can return with the same owner. */
-static bool xl6IrCgenPrivateAtWrite(const XL6_IrModule* module,const XL6_IrFunction* function,
-    const XL6_IrInstruction* receiver,const XL6_IrInstruction* write)
+static bool xl6IrCgenPrivateArrayAt(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* receiver,const XL6_IrInstruction* access)
 {
     const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,receiver->targetSymbol);
     const size_t count=function->blockCount;
@@ -56,7 +56,7 @@ static bool xl6IrCgenPrivateAtWrite(const XL6_IrModule* module,const XL6_IrFunct
         const XL6_IrInstruction* last=start+block->instructionCount-1;
         if (last->kind==XL6_IR_INSTR_SWITCH) { ok=false; break; }
         for (const XL6_IrInstruction* ins=start;ok && ins<=last;++ins) {
-            if (ins==write) { reached=true; ok=!exposed; }
+            if (ins==access) { reached=true; ok=!exposed; }
             if (ins->targetSymbol!=slot->symbol) continue;
             if (ins->kind==XL6_IR_INSTR_STORE && ins->operandCount==1) {
                 const XL6_IrInstruction* create=xl6IrCgenFreshArrayLiteral(module,function,ins);
@@ -156,7 +156,7 @@ static XL6_IrBlockId xl6IrCgenRepeatedWriteExit(const XL6_IrModule* module,
         const XL6_IrInstruction* last=first+block->instructionCount-1;
         if (b==header-3 && (last->kind!=XL6_IR_INSTR_JUMP || last->trueTarget!=header+1)) return 0;
         for (const XL6_IrInstruction* ins=first;ins<last;++ins)
-            if (!xl6IrCgenTextLoopScalar(module,function,ins)) return 0;
+            if (!xl6IrCgenLoopScalar(module,function,ins)) return 0;
     }
     return (XL6_IrBlockId)header;
 }
@@ -212,10 +212,10 @@ static XL6_IrCgenWriteBlock* xl6IrCgenPlanArrayWriteLoops(const XL6_IrModule* mo
         if (next->kind!=XL6_IR_INSTR_JUMP || next->trueTarget!=header+3) continue;
         bool pure=true;
         for (const XL6_IrInstruction* ins=first;ins<box;++ins)
-            if (ins!=receiver && !xl6IrCgenTextLoopScalar(module,function,ins)) pure=false;
+            if (ins!=receiver && !xl6IrCgenLoopScalar(module,function,ins)) pure=false;
         for (const XL6_IrInstruction* ins=&module->instructions[latch->firstInstruction];ins<jump;++ins)
-            if (!xl6IrCgenTextLoopScalar(module,function,ins)) pure=false;
-        if (!pure || !xl6IrCgenPrivateAtWrite(module,function,receiver,write)) continue;
+            if (!xl6IrCgenLoopScalar(module,function,ins)) pure=false;
+        if (!pure || !xl6IrCgenPrivateArrayAt(module,function,receiver,write)) continue;
         if (!result) {
             result=calloc(function->blockCount,sizeof(*result));
             if (!result) break;
