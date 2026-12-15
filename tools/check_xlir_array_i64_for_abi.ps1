@@ -285,10 +285,18 @@ if ( $LASTEXITCODE -ne 0 ) {
 }
 $dynamicGenerated = [System.IO.File]::ReadAllText(
     $rejectCPath, [System.Text.Encoding]::UTF8)
-if ( ! $dynamicGenerated.Contains("xlir_xvalue_iterator_create_checked") -or
-     ! $dynamicGenerated.Contains("for in value must be array, list, set or dict") -or
+# Dynamic iteration reports the diagnostic in the shared runtime. Verify the
+# checked call in generated C and exercise the actual failing edge as well.
+$dynamicCreate = '(v\d+) = xl6CollectionValueIteratorCreateV1\(v\d+\);\s*if \(\1 != NULL\) goto b\d+; else goto b\d+;'
+if ( ([regex]::Matches($dynamicGenerated, $dynamicCreate)).Count -ne 1 -or
      $dynamicGenerated.Contains("xl6ArrayReadI64V1") ) {
     throw "XLIR non-container source was not routed exclusively to the checked dynamic TypeError ABI"
+}
+$rejectLog = Join-Path $outputDir "xlir_array_i64_for_escape_reject.log"
+& $xl run $rejectSource --backend xlir *> $rejectLog
+if ( $LASTEXITCODE -ne 1 -or
+     !(Select-String -LiteralPath $rejectLog -SimpleMatch 'TypeError: for in value must be array, list, set or dict' -Quiet) ) {
+    throw "XLIR non-container iteration must fail with the dynamic TypeError"
 }
 
 & $xl cgen $source --backend xlir --emit $cPath
