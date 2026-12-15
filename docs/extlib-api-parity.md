@@ -22,10 +22,10 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 282 个、Linux x64 有 280 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 289 个、Linux x64 有 287 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
-各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB、Jieba 和 libusb，
+各次验收的运行时版本见对应记录。最近一次重新运行了 Jieba，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
@@ -40,7 +40,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
 | GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
 | ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
-| Jieba | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-jieba-dictionary-20261215.json) | 6 | 6 |
+| Jieba | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-jieba-segments-20261215.json) | 13 | 13 |
 | PDF | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json) | 25 | 25 |
 | Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 | 35 |
 | 独立 WebView | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json) | 10 | 10 |
@@ -880,6 +880,29 @@ Windows 和 Linux 各通过 6 个用例。两端独立程序合计导入各自�
 原生测试将边、偏移和词条逐一与 `DictTrie::Find` 比对，另覆盖 44 个构造分配失败点。
 Linux 启用 ASan、UBSan 和泄漏检测。独立 HMM、混合与搜索分词器构造以及底层 Unicode
 工具仍有缺口。[验收记录和映射](../dev/release-materials/provenance/extlib-api-parity-jieba-dictionary-20261215.json)
+
+### Jieba 2.4.0 候选包
+
+[独立分词器示例](../lib/bindings/jieba/examples/segments.xl)展示了混合分词和搜索分词共享词典及
+HMM 模型。最大概率、全模式和 HMM 分词器也可以单独构造。每个分词器有自己的分隔符。
+共享输入的修改会立即生效，关闭输入句柄不影响现有分词器和提取器。共享对象需串行访问。
+
+`HMMModel` 支持状态标签、起始概率、转移矩阵和四张发射表的读写。重载沿用上游的发射
+条目合并语义，解析失败时保留原模型。`Segmenter.copyModel()` 复制并重新关联模型内部指针。
+`RuneText` 和 `cutRange` 使用左闭右开的 Unicode 标量范围，保留原文偏移。
+`Trie` 无需外部词典即可存储独立的键、替代词、权重和标签。TF-IDF、TextRank 均支持共享输入。
+详细用法见[包说明](../lib/bindings/jieba/README.md)。
+
+[接口检查工具](../tools/check_jieba_api.py)要求 `--cli`、`--package-root`、`--headers`、
+`--limonp` 和 `--receipt`。两个头文件参数分别指向准备好的 CppJieba 和 limonp 的
+`include` 目录。两端均核对了 91 个函数签名、20 种构造方式、41 个字段和 17 个常量。
+每端 13 个用例同时通过静态检查、JIT 和独立 AOT。独立程序合计导入 156 个绑定声明。
+另保留一个旧入口，复测了 2.0、2.2 和 2.3 的独立程序。
+
+原生测试分别覆盖词典构造、Trie 插入和搜索分词器共享输入时的 45、15 和 33 个
+C++ 分配失败点。Linux 同时启用 ASan、UBSan 和泄漏检测。尚未覆盖 limonp 的
+全部分配失败路径。原始节点指针、诊断流与平台文件辅助接口也没有逐项独立暴露。
+上游宽松的数字和 UTF-8 解码规则及 C 字符串对内嵌零字节的限制见[验收记录](../dev/release-materials/provenance/extlib-api-parity-jieba-segments-20261215.json)。
 
 ## LevelDB 1.23 的 C 接口基线
 
