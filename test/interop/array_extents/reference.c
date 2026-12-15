@@ -32,11 +32,16 @@ int64_t extent_frequency(void)
 #endif
 }
 
-/* Both controls touch every offset. The cached control uses a single
+/* Both controls fill every offset. The cached control uses a single
  * count, as a C caller can do when the vector is private and stable. */
 int64_t extent_native(int64_t rounds,int64_t expected,int64_t cached)
 {
-    if (rounds<1 || rounds>1000000 || expected!=53333249 || (cached!=0 && cached!=1)) return -1;
+#ifdef XGE_EXTENT_ENDPOINTS
+    const int64_t checksum=51699902;
+#else
+    const int64_t checksum=53333249;
+#endif
+    if (rounds<1 || rounds>1000000 || expected!=checksum || (cached!=0 && cached!=1)) return -1;
     xge_shape_ex shape=NULL;
     if (xgeShapeExCreate(&shape) || xgeShapeExMoveTo(shape,0,0)) abort();
     for (int i=0;i<64;++i)
@@ -59,7 +64,11 @@ int64_t extent_native(int64_t rounds,int64_t expected,int64_t cached)
             for (size_t i=0;i<n;++i)
                 hash=(hash*33+(int64_t)(xrtTypedArrayCount(offsets)-i))&0xfffffff;
         }
+#ifdef XGE_EXTENT_ENDPOINTS
+        hash+=items[0]+items[n-1];
+#else
         for (size_t i=0;i<n;++i) hash+=items[i];
+#endif
         total+=hash;
         xrtTypedArrayDestroy(offsets);
         xrtFree(text);

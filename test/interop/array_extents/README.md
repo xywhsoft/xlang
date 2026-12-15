@@ -20,6 +20,13 @@ For a private integer accumulator, the indexed loop can process pairs in
 order. An odd range enters at the second item of the first pair. A pending
 callback still sees exactly the updates completed before its own poll.
 
+Use `--endpoints` instead of `--indexed` to measure a private array builder
+without a readback loop. All three lanes fill the same table and fold its
+lengths, then add only the first and last offsets. The checksum for this
+variant is 51699902. The runner writes `endpoints.xl` and a matching C
+control into the output directory. Compare the two compilers within the
+same variant, since the amount of work differs across variants.
+
 The companion regression in `test/cases/cgen_xlir_array_index_loop.xl`
 also covers `data[-1 - i]`, signed offsets crossing zero and limits
 larger than the array. Its C host interrupts both polls and checks
@@ -30,8 +37,8 @@ environment configured.
 For a single JIT smoke test run
 `release/win_x64/xl.exe run test/interop/array_extents/workload.xl`.
 
-Each measured operation exports a 64-segment SVG path, builds a table of
-383 byte offsets, folds the remaining lengths into a rolling hash and sums
+The full traversal and indexed modes export a 64-segment SVG path, build a table of
+383 byte offsets, fold the remaining lengths into a rolling hash and sum
 the table. The checksum is 53333249. The table processing is synthetic and
 depends on the length of the export, not on the individual SVG characters.
 Shape construction, closing, printing, compilation and process startup are
@@ -42,7 +49,7 @@ applies to all three modes, both compiler builds and both C controls.
 The three columns under `nsPerPath` in `summary.json` are nanoseconds per path.
 
 1. Handwritten C calls the typed-array count getter on every iteration.
-2. xlang uses `offsets.length` in the loop and then iterates over the array.
+2. xlang uses `offsets.length` in the loop and then reads the selected offsets.
 3. Handwritten C uses the validated count saved before the loop.
 
 Use the third column to measure the remaining gap to cached C. Both controls

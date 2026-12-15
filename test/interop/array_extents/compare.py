@@ -34,7 +34,9 @@ def main():
     parser.add_argument("output", type=Path, help="new directory for logs and binaries")
     parser.add_argument("--core", type=int, help="Windows logical processor index")
     parser.add_argument("--paths", type=int, default=24, help="paths per timed batch (default 24)")
-    parser.add_argument("--indexed", action="store_true", help="read the offset table by signed index")
+    reads = parser.add_mutually_exclusive_group()
+    reads.add_argument("--indexed", action="store_true", help="read the offset table by signed index")
+    reads.add_argument("--endpoints", action="store_true", help="read just the first and last offsets")
     args = parser.parse_args()
     if not 1 <= args.paths <= 1_000_000:
         parser.error("--paths must be between 1 and 1000000")
@@ -63,13 +65,21 @@ def main():
         if body.count("int paths = 24") != 1:
             parser.error("unexpected workload batch size")
         body = body.replace("int paths = 24", f"int paths = {args.paths}")
-    if args.indexed:
-        traversal = "for offset in offsets\n        hash += offset"
+    if args.indexed or args.endpoints:
+        traversal = "for offset in offsets\n        hash += offset\n    end"
         if body.count(traversal) != 1:
             parser.error("unexpected workload traversal")
-        body = body.replace(traversal, "for i in range(n)\n        hash += offsets[i]")
-    if args.indexed or args.paths != 24:
-        source = out / ("indexed.xl" if args.indexed else "traversal.xl")
+        if args.endpoints:
+            body = body.replace(traversal, "hash += offsets[0] + offsets[-1]")
+            body = body.replace("53333249", "51699902")
+            reference = out / "reference.c"
+            reference.write_text("#define XGE_EXTENT_ENDPOINTS 1\n" + reference.read_text(encoding="utf8"),
+                                 encoding="utf8")
+        else:
+            body = body.replace(traversal, "for i in range(n)\n        hash += offsets[i]\n    end")
+    if args.indexed or args.endpoints or args.paths != 24:
+        name = "endpoints" if args.endpoints else "indexed" if args.indexed else "traversal"
+        source = out / (name + ".xl")
         source.write_text(body, encoding="utf8")
     library = out / "library.xl"
     library.write_text(body.split("func main(")[0], encoding="utf8")
@@ -88,7 +98,7 @@ def main():
         run(label + "-dll", folder / "xl.exe", "build", library, "-shared", "-o", out / (label + ".dll"))
     order = ["before", "after", "after", "before", "after", "before", "before", "after"]
     report = {"sha256": hashes, "core": args.core, "indexed": args.indexed,
-              "paths": args.paths, "nsPerPath": {}, "xlangOverCachedC": {}}
+              "endpoints": args.endpoints, "paths": args.paths, "nsPerPath": {}, "xlangOverCachedC": {}}
     for mode in ("dll", "aot", "jit"):
         rows = {label: [] for label in compilers}
         ratios = {label: [] for label in compilers}
