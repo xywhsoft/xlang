@@ -302,10 +302,22 @@ if ( $LASTEXITCODE -ne 1 -or
 & $xl cgen $source --backend xlir --emit $cPath
 if ( $LASTEXITCODE -ne 0 ) { throw "XLIR array<i64> for Cgen failed" }
 $generated = [System.IO.File]::ReadAllText($cPath, [System.Text.Encoding]::UTF8)
+# Only the two-element literal in the module body uses stack storage.
+# Its count, indexed read and exit are matched against the IR below.
+$stack = [regex]::Matches($generated, 'int64_t (stack_array_(\d+))\[2\];')
+if ($stack.Count -ne 1 -or [regex]::Matches($generated, '\bstack_array_\d+\[').Count -ne 4) {
+    throw 'Expected one stack declaration, two initializers and one indexed read'
+}
+$stackName = $stack[0].Groups[1].Value
+$stackCreate = $stack[0].Groups[2].Value
+$literal = @($lowered.instructions | Where-Object { $_.result -eq $stackCreate -and $_.runtimeOpName -eq 'array-create' })
+if ($literal.Count -ne 1 -or !$generated.Contains("$stackName[0]=") -or !$generated.Contains("$stackName[1]=")) {
+    throw 'The stack literal must have an array producer and initialize both elements'
+}
 if ( ([regex]::Matches($generated, "=\s*xl6ValueCloneV1\(v\d+\);")).Count -ne 10 -or
-     ([regex]::Matches($generated, "=\s*xl6CollectionCountV1\(v\d+\);")).Count -ne 12 -or
+     ([regex]::Matches($generated, "=\s*xl6CollectionCountV1\(v\d+\);")).Count -ne 11 -or
      ([regex]::Matches($generated,
-        "=\s*xl6ArrayReadI64V1\(v\d+, 0x[0-9A-F]+ULL, 0x[0-9A-F]+ULL, v\d+\);")).Count -ne 13 -or
+        "=\s*xl6ArrayReadI64V1\(v\d+, 0x[0-9A-F]+ULL, 0x[0-9A-F]+ULL, v\d+\);")).Count -ne 12 -or
      ([regex]::Matches($generated,
         "extern const int64_t\* xl6ArrayPrivateI64DataV1\(const xvalue\*,uint64_t,uint64_t,size_t\*\);")).Count -ne 2 -or
      ([regex]::Matches($generated, "array_items=xl6ArrayPrivateI64DataV1\(")).Count -ne 2 -or
@@ -320,6 +332,7 @@ if ( ([regex]::Matches($generated, "=\s*xl6ValueCloneV1\(v\d+\);")).Count -ne 10
     throw "XLIR array<i64> loop C rendering is not mechanical from verified CFG"
 }
 $renderedBlocks = @{}
+$stackLoops = 0
 foreach ($label in [regex]::Matches($generated, '(?ms)^b(\d+):;\s*(.*?)(?=^b\d+:;|^\}|\z)')) {
     $renderedBlocks[$label.Groups[1].Value] = $label.Groups[2].Value
 }
@@ -338,6 +351,23 @@ foreach ( $loopId in $loopIds ) {
         $_.targetSymbol -eq $snapshotStore.targetSymbol
     })
     $symbol = $snapshotStore.targetSymbol
+    $item = @($loopInstructions | Where-Object {
+        $_.origin -eq $loopId -and $_.runtimeOpName -eq 'xvalue-array-at-i64-integer'
+    })[0]
+    if ($generated.Contains("v$($item.result)=$stackName[(size_t)v$($item.operands[1])];")) {
+        $stackLoops++
+        $length = @($loopInstructions | Where-Object {
+            $_.origin -eq $loopId -and $_.runtimeOpName -eq 'xvalue-count'
+        })[0]
+        $branch = @($loopInstructions | Where-Object { $_.origin -eq $loopId -and $_.kindName -eq 'branch' })[0]
+        $exit = $renderedBlocks[[string]$branch.falseTarget]
+        if ($clone.Count -ne 0 -or !$generated.Contains("v$($length.result)=2;") -or
+            $generated -match "\bs$symbol\b" -or !$exit -or
+            $exit -notmatch 'xlir_jump_if_leaf_cleanup_empty\(b(\d+)\);\s*if \(xl6ErrorScopeCompleteLeafCleanupV1\(\)\) goto b\1; else goto b\d+;') {
+            throw 'The direct literal requires a fixed count, no heap owner and a checked exit'
+        }
+        continue
+    }
     $renderedReleasePattern =
         [regex]::Escape("xvalue* const xlir_empty = {0};") +
         "\s*" + [regex]::Escape("{ const XL6_SlotWrite xlir_writes[] = {") + "\s*" +
@@ -378,6 +408,7 @@ foreach ( $loopId in $loopIds ) {
     }
 }
 
+if ($stackLoops -ne 1) { throw 'Exactly one owned literal loop must use the verified stack read' }
 & $xl cgen $compatSource --backend xlir --emit $compatCPath
 if ( $LASTEXITCODE -ne 0 ) {
     throw "XLIR established exported array<int> parameter loop compatibility Cgen failed"
@@ -441,6 +472,19 @@ int main(void) {
 '@ | Set-Content -LiteralPath $foldHost -Encoding ascii
 & $xl run $foldHost --inc-path $foldDir --inc-path $cases
 if ($LASTEXITCODE) { throw 'JIT array fold lost a cleanup, element or error on resumption' }
+
+# The host counts actual scope bindings and relocates the backing array
+# between scalar accesses. Keep source locations on the capacity error.
+$leafC = Join-Path $foldDir 'cgen_xlir_array_leaf.c'
+& $xl cgen (Join-Path $cases 'cgen_xlir_array_leaf.xl') --backend xlir --emit $leafC
+if ($LASTEXITCODE) { throw 'Private array scalar access Cgen failed' }
+$leafText = [IO.File]::ReadAllText($leafC)
+if ([regex]::Matches($leafText, 'static inline bool xlir_array_access_end\(').Count -ne 1 -or
+    [regex]::Matches($leafText, 'xlir_array_access_end\(bound,valid,').Count -ne 5) {
+    throw 'Expected one shared error path for set, length, read, loop count and capacity'
+}
+& $xl run (Join-Path $cases 'cgen_xlir_array_leaf_host.c') --inc-path $foldDir
+if ($LASTEXITCODE) { throw 'Private array access lost a cleanup, diagnostic or storage update' }
 
 $continuationOutput = Join-Path $outputDir ("array-language-lifetimes-" + [Guid]::NewGuid().ToString('N'))
 & python (Join-Path $Root 'tools\check_stdlib_collection_continuations.py') --array-only --out $continuationOutput

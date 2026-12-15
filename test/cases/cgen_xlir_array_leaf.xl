@@ -1,0 +1,22 @@
+// Each access has a separate cleanup boundary. The host moves storage
+// after the indexed write and checks that later reads see the update.
+func update(int size, int index) as int
+    array<int> values = array<int>[]
+    assert values.resize(size)
+    values[index] = 17
+    int result = values.length + values[index]
+    for item in values
+        result += item
+    end
+    return result
+end
+
+func room(int size) as int
+    array<int> values = array<int>[]
+    assert values.reserve(size)
+    return values.capacity()
+end
+
+assert update(4, -1) == 38
+assert update(4, -4) == 38
+assert room(4) >= 4
