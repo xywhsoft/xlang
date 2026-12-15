@@ -1,0 +1,320 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x86-64",
+  "branch": "master",
+  "baseline": "e5bc7728cc1538acf572f0b72e63ce7d4c50e1f2",
+  "candidate": "2b6ddd09aca372311b48537f55aa6b7f37830d4c",
+  "integration": "ef2df8917f23f69b5aa9634c7f26520d44335b76",
+  "layoutTest": "09630fe4c27ccf29894839e54277a53d3fea0f3d",
+  "sha256": {
+    "before": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "4f6e9eb73ddb2b71c792cebb19dca266c1ef7a361279a78d9a4e9d004aeefc4e",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "after": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "8d0c6c8e9b4c2708ec8e2f215e800487e18886853a76babeb2e8403787bd01dd",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    }
+  },
+  "integrationXlcSha256": "60ee50c3425b2344536c4cf1e37dfef9e19cca29df2af50e038cfc653cae8f66",
+  "scope": [
+    "Change only xlang C emission for eligible private integer array traversals and folds. XGE, XRT, the CLI and the SDK are held fixed.",
+    "The empty cleanup queue now falls through at each observation. The two pending branches share the checked retry and the second advances one ordinal first.",
+    "Retain per-element cleanup observations, private-view checks, checked fallback and exception edges. No new per-item allocation, copy, lock or indirect call.",
+    "The extra macro definitions have a source size cost. Normalized C sizes below are not machine code sizes. No release binaries installed."
+  ],
+  "externalEvidence": "F:/xlang-validation/xlang-poll-fallthrough-20261215",
+  "verification": {
+    "rebuiltUnits": 41,
+    "compilerProfiles": [
+      "GCC",
+      "TCC static compiler",
+      "TCC shared compiler",
+      "TCC static runtime",
+      "TCC shared runtime"
+    ],
+    "baselineVsCandidateCBytes": {
+      "repeated": [470160, 470432],
+      "index": [214408, 214654],
+      "stress": [1458387, 1452840],
+      "resize-only": [455530, 455856]
+    },
+    "isolatedCandidateEqualsRebuildAndIntegrationAfterSdkPathNormalization": [
+      "repeated",
+      "two-pass",
+      "indexed",
+      "control",
+      "resize-only",
+      "hybrid",
+      "extent",
+      "write",
+      "stress",
+      "index",
+      "unwind"
+    ],
+    "jitAfterBothRebuilds": [
+      "hybrid",
+      "repeated",
+      "two-pass",
+      "extent",
+      "write",
+      "index"
+    ],
+    "gates": [
+      "tools/check_xlir_contract.ps1 -StaticOnly",
+      "tools/check_xlir_array_i64_for_abi.ps1 including actual TinyCC JIT data imports and 7 continuation checks"
+    ],
+    "correctness": [
+      "26 lowered IR comparisons and paired AOT/JIT cases including expected out-of-bounds failure",
+      "10 unchanged array allocation counts",
+      "288 scalar assertions in AOT and JIT and 84 hybrid assertions",
+      "GCC O0, O2 and forced portable array read, resize, append, write, cleanup and allocation failure probes",
+      "C owner callable boundaries at O0 and O2 each completed 1624 cases and 296 injected failures without foreign or XRT leaks"
+    ],
+    "limits": "A separate raw JIT experiment forcing off the PE JIT data import could not resolve the direct cleanup head. The supported JIT import passed. The forced portable probes ran on x86-64."
+  },
+  "xge": {
+    "workload": "Same 64-segment SVG export, 383 bytes and typed offsets. Repeated adds 24 write and weighted fold passes. Cached C saves the validated count. Shape construction, startup and compilation excluded.",
+    "command": "python test/interop/array_extents/compare.py BEFORE AFTER OUT --core N --paths 240 --repeated",
+    "twoPass": "Replace --repeated with --two-pass and use a fresh OUT for each run.",
+    "protocol": "Per core, 8 processes per build in AOT and JIT or 8 alternating dual DLL hosts, 3 warmups and 13 measured rotations (15 for DLL). The C ratio pairs samples within a rotation. Positive saving means faster.",
+    "cores": [6, 8, 10],
+    "coreColumns": [
+      "beforeNsPerPath",
+      "afterNsPerPath",
+      "beforeOverCachedC",
+      "afterOverCachedC",
+      "rawSavingPct",
+      "ratioSavingPct"
+    ],
+    "medianColumns": [
+      "beforeOverCachedC",
+      "afterOverCachedC",
+      "rawSavingPct",
+      "ratioSavingPct"
+    ],
+    "repeatedBusy": {
+      "aot": {
+        "cores": [
+          [30608.333, 28185.417, 1.33305, 1.13141, 7.916, 15.126],
+          [18208.75, 17552.5, 1.4534, 1.38213, 3.604, 4.904],
+          [29733.542, 27582.292, 1.17321, 1.13911, 7.235, 2.907]
+        ],
+        "median": [1.3331, 1.1391, 7.235, 4.904]
+      },
+      "jit": {
+        "cores": [
+          [25769.792, 24812.5, 1.0955, 0.80645, 3.715, 26.385],
+          [13925.208, 13478.542, 1.22675, 1.00265, 3.208, 18.268],
+          [23526.875, 22813.125, 1.01802, 0.91151, 3.034, 10.463]
+        ],
+        "median": [1.0955, 0.9115, 3.208, 18.268]
+      },
+      "dll": {
+        "cores": [
+          [38657.708, 31790.833, 1.38699, 1.15393, 17.763, 16.803],
+          [19079.583, 19043.333, 1.44635, 1.49492, 0.19, -3.358],
+          [33491.667, 28608.958, 1.30076, 1.08403, 14.579, 16.662]
+        ],
+        "median": [1.387, 1.1539, 14.579, 16.662]
+      }
+    },
+    "twoPassBusy": {
+      "aot": {
+        "cores": [
+          [8430.833, 8218.333, 1.17631, 1.22168, 2.521, -3.857],
+          [5110.417, 5161.875, 1.24517, 1.28623, -1.007, -3.298],
+          [5654.583, 5302.292, 1.14673, 1.27926, 6.23, -11.557]
+        ],
+        "median": [1.1763, 1.2793, 2.521, -3.857]
+      },
+      "jit": {
+        "cores": [
+          [5403.958, 5723.333, 1.17675, 1.13368, -5.91, 3.66],
+          [3477.083, 3472.708, 1.18473, 1.18826, 0.126, -0.298],
+          [6210.0, 6104.167, 1.0857, 1.08838, 1.704, -0.247]
+        ],
+        "median": [1.1767, 1.1337, 0.126, -0.247]
+      },
+      "dll": {
+        "cores": [
+          [5740.0, 5612.708, 1.315, 1.26346, 2.218, 3.919],
+          [5330.0, 5209.583, 1.30901, 1.261, 2.259, 3.668],
+          [8439.375, 8239.375, 1.16104, 1.11283, 2.37, 4.153]
+        ],
+        "median": [1.309, 1.261, 2.259, 3.919]
+      }
+    },
+    "repeatedLighterStart": {
+      "aot": {
+        "cores": [
+          [17777.292, 17791.25, 1.44733, 1.4295, -0.079, 1.232],
+          [17472.708, 17578.75, 1.4411, 1.42842, -0.607, 0.879],
+          [21928.75, 17961.875, 1.3807, 1.40702, 18.09, -1.906]
+        ],
+        "median": [1.4411, 1.4284, -0.079, 0.879]
+      },
+      "jit": {
+        "cores": [
+          [13713.75, 13335.208, 1.22292, 1.01608, 2.76, 16.914],
+          [13706.667, 13263.75, 1.22506, 1.01414, 3.231, 17.217],
+          [13810.833, 13302.292, 1.22112, 1.01348, 3.682, 17.004]
+        ],
+        "median": [1.2229, 1.0141, 3.231, 17.004]
+      },
+      "dll": {
+        "cores": [
+          [19753.125, 19613.125, 1.43629, 1.46295, 0.709, -1.856],
+          [17796.25, 18426.667, 1.44239, 1.51366, -3.542, -4.941],
+          [27562.917, 22068.125, 1.35026, 1.20018, 19.935, 11.115]
+        ],
+        "median": [1.4363, 1.463, 0.709, -1.856]
+      }
+    }
+  },
+  "jitCycles": {
+    "workload": "Same repeated XGE payload with QueryThreadCycleTime. All 6 process orders per CPU.",
+    "versions": {
+      "unshared": "648da901c89c27ff9dcfa6dba11c09a2296e1ac1",
+      "shared": "e5bc7728cc1538acf572f0b72e63ce7d4c50e1f2",
+      "hot": "2b6ddd09aca372311b48537f55aa6b7f37830d4c"
+    },
+    "medianColumns": [
+      "xlangCyclesPerPath",
+      "cachedCCyclesPerPath",
+      "pairedRatio"
+    ],
+    "savingColumns": [
+      "hotRawSavingPct",
+      "hotRatioSavingPct"
+    ],
+    "byCore": {
+      "6": {
+        "medians": {
+          "unshared": [77326.44792, 68824.875, 1.0493],
+          "shared": [86998.98958, 87265.79167, 1.00815],
+          "hot": [81262.48958, 83422.86458, 0.99615]
+        },
+        "savingPct": {
+          "unshared": [-5.09, 5.065],
+          "shared": [6.594, 1.19]
+        }
+      },
+      "8": {
+        "medians": {
+          "unshared": [54216.96875, 46692.33333, 1.18637],
+          "shared": [50071.14583, 44169.19792, 1.21469],
+          "hot": [50769.76042, 41877.5, 1.17222]
+        },
+        "savingPct": {
+          "unshared": [6.358, 1.193],
+          "shared": [-1.395, 3.496]
+        }
+      },
+      "10": {
+        "medians": {
+          "unshared": [78935.5, 80777.22917, 0.98563],
+          "shared": [82707.47917, 80910.73958, 1.04114],
+          "hot": [69294.09375, 71349.61458, 1.02763]
+        },
+        "savingPct": {
+          "unshared": [12.214, -4.261],
+          "shared": [16.218, 1.298]
+        }
+      }
+    },
+    "medianSavings": {
+      "unshared": [6.358, 1.193],
+      "shared": [6.594, 1.298]
+    }
+  },
+  "loopOnly": {
+    "command": "python test/interop/array_extents/poll_layout.py BEFORE AFTER OUT/repeated.xl FRESH --cores 4 6 8 10",
+    "protocol": "For control replace AFTER with BEFORE. Empty queue, 16 matched offsets modulo 64 per core, 16 paired samples per offset after 2 warmups, 1300 repeats, lengths 383 and 384, thread cycles. Positive savings mean fewer cycles.",
+    "cores": [4, 6, 8, 10],
+    "first": {
+      "fasterOf64": 48,
+      "medianOfCoreMediansPct": 0.64758,
+      "slowerOffsetsByCore": {
+        "4": [50, 54, 58, 62],
+        "6": [50, 54, 58, 62],
+        "8": [50, 54, 58, 62],
+        "10": [50, 54, 58, 62]
+      },
+      "perCoreMedianPct": [0.88932, 0.72132, 0.57384, 0.48185]
+    },
+    "firstControl": {
+      "fasterOf64": 33,
+      "medianOfCoreMediansPct": -0.01192,
+      "slowerOffsetsByCore": {
+        "4": [42, 46, 62, 2, 6, 14, 22, 30, 34, 38],
+        "6": [42, 54, 62, 6, 10, 14, 34, 38],
+        "8": [58, 2, 14, 18],
+        "10": [42, 46, 50, 54, 62, 18, 26, 34, 38]
+      },
+      "perCoreMedianPct": [-0.03225, -0.00187, 0.02981, -0.02197]
+    },
+    "repeatWithTargetGuard": {
+      "fasterOf64": 50,
+      "medianOfCoreMediansPct": 0.67565,
+      "slowerOffsetsByCore": {
+        "4": [50, 54, 58, 62, 6],
+        "6": [50, 54, 58, 62],
+        "8": [50, 54, 58, 62, 6],
+        "10": []
+      },
+      "perCoreMedianPct": [0.4108, 0.78703, 0.56428, 6.99788]
+    },
+    "secondControl": {
+      "fasterOf64": 31,
+      "medianOfCoreMediansPct": -0.00124,
+      "slowerOffsetsByCore": {
+        "4": [42, 46, 50, 54, 62, 6, 18, 26, 30],
+        "6": [54, 62, 2, 26, 30],
+        "8": [42, 50, 54, 58, 62, 2, 6, 14, 34, 38],
+        "10": [42, 46, 50, 58, 62, 30]
+      },
+      "perCoreMedianPct": [-0.00248, 0.02376, -0.00678, 0.0]
+    },
+    "exploratoryColumns": [
+      "medianSavingPct",
+      "fasterPositions"
+    ],
+    "earlierBusy16Positions": {
+      "4": {
+        "hot": [11.97869, 16]
+      },
+      "6": {
+        "hot": [14.78669, 15]
+      },
+      "8": {
+        "hot": [11.09689, 16]
+      }
+    },
+    "alignment32StartingPositions": {
+      "4": {
+        "pad4": [0.06359, 21],
+        "pad5": [-0.04109, 13]
+      },
+      "6": {
+        "pad4": [-0.03918, 14],
+        "pad5": [-0.16256, 12]
+      },
+      "8": {
+        "pad4": [0.0249, 18],
+        "pad5": [-0.05281, 15]
+      }
+    },
+    "alignment": "pad4 and pad5 align the hot pair to 16 and 32 bytes respectively. No forced alignment was adopted."
+  },
+  "interpretation": [
+    "The matched JIT loop usually improved modestly. Some placements regressed. Magnitudes changed under load. Forced padding did not give a reliable win.",
+    "On the lighter-start repeat, median xlang time per path changed little in AOT and DLL and improved about 3.2 percent in JIT. AOT and DLL remain over 40 percent slower than cached C in this repeat.",
+    "CPU load varied. Raw and C-relative results differ, including opposite directions on two-pass AOT and JIT. Do not extrapolate busy-run gains or treat these numbers as an acceptance threshold.",
+    "The prior JIT slowdown versus unshared exits was not reproduced at the median in the three-build comparison. Core 10 still lost on the C-relative measure. Neither a root cause nor a universal fix is established."
+  ]
+}
