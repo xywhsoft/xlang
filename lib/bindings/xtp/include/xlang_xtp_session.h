@@ -120,6 +120,46 @@ static inline void xl6XtpCompletionPacket(const xtpcompletion* c, xbytesview* da
     *data = c->Packet.Size ? c->Packet : (xbytesview){(const uint8_t*)"", 0};
 }
 
+static inline int xl6XtpMessageSlice(const xtpmessageview* item, const XL6XtpSpan* part, xbytesview* output)
+{
+    return xl6XtpSlice(item->Packet, part, output);
+}
+
+static inline int xl6XtpMessageAt(const xtpmessageview* item, size_t index, XL6XtpSpan* output)
+{
+    return xl6XtpLookupAt(&item->Params, item->Packet.Data, index, output);
+}
+
+static inline int xl6XtpMessageFind(const xtpmessageview* item, xbytesview key, XL6XtpSpan* output)
+{
+    return xl6XtpLookupFind(&item->Params, item->Packet.Data, key, output);
+}
+
+static inline void xl6XtpMessageParams(const xtpmessageview* item, XL6XtpParamVisitor visit, void* user)
+{
+    xl6XtpVisitParams(&item->Params, item->Packet.Data, visit, user);
+}
+
+static inline int xl6XtpCompletionSlice(const xtpcompletion* item, const XL6XtpSpan* part, xbytesview* output)
+{
+    return xl6XtpSlice(item->Packet, part, output);
+}
+
+static inline int xl6XtpCompletionAt(const xtpcompletion* item, size_t index, XL6XtpSpan* output)
+{
+    return xl6XtpLookupAt(&item->Params, item->Packet.Data, index, output);
+}
+
+static inline int xl6XtpCompletionFind(const xtpcompletion* item, xbytesview key, XL6XtpSpan* output)
+{
+    return xl6XtpLookupFind(&item->Params, item->Packet.Data, key, output);
+}
+
+static inline void xl6XtpCompletionParams(const xtpcompletion* item, XL6XtpParamVisitor visit, void* user)
+{
+    xl6XtpVisitParams(&item->Params, item->Packet.Data, visit, user);
+}
+
 static inline int xl6XtpSessionBind(XL6XtpSession* s, bool authenticated, bool allowPlaintext, uint64_t nowUs,
     const xtplane* lanes, size_t count, uint64_t* id)
 {
@@ -265,18 +305,53 @@ static inline int xl6XtpSessionBindDelivery(XL6XtpSession* s, bool authenticated
     return xtpBind(s->Native, &binding, nowUs, id);
 }
 
+static inline int xl6XtpSubmitParams(xtpsession* s, const XL6XtpMessage* message, xbytesview name,
+    xbytesview body, const XL6XtpOptions* options, uint64_t nowUs, xtpparams params, xtpoperationtoken* token)
+{
+    xtpmessage m = xl6XtpNativeMessage(message, name, body);
+    m.Params = params;
+    xtpsubmitoptions opts = {options->DeadlineUs, options->LaneID, options->Replay, NULL};
+    return xtpSubmit(s, &m, &opts, nowUs, token);
+}
+
 static inline int xl6XtpSessionViewSubmit(xtpsession* s, const XL6XtpMessage* message, xbytesview name,
     xbytesview body, const XL6XtpOptions* options, uint64_t nowUs, xtpoperationtoken* token)
 {
-    xtpmessage m = xl6XtpNativeMessage(message, name, body);
-    xtpsubmitoptions opts = {options->DeadlineUs, options->LaneID, options->Replay, NULL};
-    return xtpSubmit(s, &m, &opts, nowUs, token);
+    return xl6XtpSubmitParams(s, message, name, body, options, nowUs, xtpTable(NULL, 0), token);
+}
+
+static inline int xl6XtpSessionViewSubmitArray(xtpsession* s, const XL6XtpMessage* message, xbytesview name,
+    xbytesview body, const XL6XtpOptions* options, uint64_t nowUs, const xbytesview* items, size_t count,
+    xtpoperationtoken* token)
+{
+    return xl6XtpSubmitParams(s, message, name, body, options, nowUs, xtpArray(items, count), token);
+}
+
+static inline int xl6XtpSessionViewSubmitTable(xtpsession* s, const XL6XtpMessage* message, xbytesview name,
+    xbytesview body, const XL6XtpOptions* options, uint64_t nowUs, const xtpfield* items, size_t count,
+    xtpoperationtoken* token)
+{
+    return xl6XtpSubmitParams(s, message, name, body, options, nowUs, xtpTable(items, count), token);
 }
 
 static inline int xl6XtpSessionSubmit(XL6XtpSession* s, const XL6XtpMessage* message, xbytesview name,
     xbytesview body, const XL6XtpOptions* options, uint64_t nowUs, xtpoperationtoken* token)
 {
-    return xl6XtpSessionViewSubmit(s->Native, message, name, body, options, nowUs, token);
+    return xl6XtpSubmitParams(s->Native, message, name, body, options, nowUs, xtpTable(NULL, 0), token);
+}
+
+static inline int xl6XtpSessionSubmitArray(XL6XtpSession* s, const XL6XtpMessage* message, xbytesview name,
+    xbytesview body, const XL6XtpOptions* options, uint64_t nowUs, const xbytesview* items, size_t count,
+    xtpoperationtoken* token)
+{
+    return xl6XtpSubmitParams(s->Native, message, name, body, options, nowUs, xtpArray(items, count), token);
+}
+
+static inline int xl6XtpSessionSubmitTable(XL6XtpSession* s, const XL6XtpMessage* message, xbytesview name,
+    xbytesview body, const XL6XtpOptions* options, uint64_t nowUs, const xtpfield* items, size_t count,
+    xtpoperationtoken* token)
+{
+    return xl6XtpSubmitParams(s->Native, message, name, body, options, nowUs, xtpTable(items, count), token);
 }
 
 static inline int xl6XtpSessionViewReply(xtpsession* s, xtprequesttoken request, int status,
@@ -286,10 +361,39 @@ static inline int xl6XtpSessionViewReply(xtpsession* s, xtprequesttoken request,
     return xtpReply(s, request, &response, nowUs);
 }
 
+static inline int xl6XtpSessionViewReplyArray(xtpsession* s, xtprequesttoken request, int status,
+    xbytesview body, uint64_t nowUs, const xbytesview* items, size_t count)
+{
+    xtpresponse response = {status, xtpArray(items, count), body};
+    return xtpReply(s, request, &response, nowUs);
+}
+
+static inline int xl6XtpSessionViewReplyTable(xtpsession* s, xtprequesttoken request, int status,
+    xbytesview body, uint64_t nowUs, const xtpfield* items, size_t count)
+{
+    xtpresponse response = {status, xtpTable(items, count), body};
+    return xtpReply(s, request, &response, nowUs);
+}
+
 static inline int xl6XtpSessionReply(XL6XtpSession* s, xtprequesttoken request, int status,
     xbytesview body, uint64_t nowUs)
 {
-    return xl6XtpSessionViewReply(s->Native, request, status, body, nowUs);
+    xtpresponse response = {status, xtpTable(NULL, 0), body};
+    return xtpReply(s->Native, request, &response, nowUs);
+}
+
+static inline int xl6XtpSessionReplyArray(XL6XtpSession* s, xtprequesttoken request, int status,
+    xbytesview body, uint64_t nowUs, const xbytesview* items, size_t count)
+{
+    xtpresponse response = {status, xtpArray(items, count), body};
+    return xtpReply(s->Native, request, &response, nowUs);
+}
+
+static inline int xl6XtpSessionReplyTable(XL6XtpSession* s, xtprequesttoken request, int status,
+    xbytesview body, uint64_t nowUs, const xtpfield* items, size_t count)
+{
+    xtpresponse response = {status, xtpTable(items, count), body};
+    return xtpReply(s->Native, request, &response, nowUs);
 }
 
 static inline void xl6XtpOutputInfo(const xtpoutput* o, XL6XtpOutputInfo* info)

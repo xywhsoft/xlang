@@ -1,0 +1,45 @@
+import "xtp" as t
+
+// 通知的参数按位置传递。空值占一个位置，缺失则没有这个位置。
+func read(t.SessionView control, t.MessageView item) as t.Decision
+    auto found, city = item.paramAt(c_size(0))
+    assert found == t.XTP_PARAM_FOUND
+    println(encoding.decodeUtf8(item.slice(city)))
+    auto second, note = item.paramAt(c_size(1))
+    println(second == t.XTP_PARAM_FOUND, note.Size)
+    auto third, unused = item.paramAt(c_size(2))
+    println(third == t.XTP_PARAM_MISSING)
+    return t.Delivery.accept()
+end
+
+func main(...) as int
+    auto session = t.Session.open(t.Session.configInit(), read)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_STREAM
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        // 只在内存中练习，允许明文。
+        auto status, id = session.bind(false, true, uint64(0), lanes)
+        assert status == t.XTP_OK
+        t.Message event
+        event.Type = t.XTP_NOTIFY
+        event.CommandKind = t.XTP_COMMAND_NAME
+        t.SubmitOptions options
+        options.LaneID = lane.ID
+        array<bytes> fields = [b"Tokyo", b""]
+        auto sent, operation = session.submitArray(event, b"weather", b"", options, uint64(1), fields)
+        assert sent == t.XTP_OK
+        auto ready, offer, data = session.output()
+        if ready != t.XTP_OK or data == null then throw RuntimeError "没有通知" end
+        // 用自己的发送结果模拟接收。通知无需应答。
+        assert session.advance(offer.Ticket, c_size(data.length), uint64(1)) == t.XTP_OK
+        auto result, progress = session.input(id, lane.ID, data, false, uint64(2))
+        assert result == t.XTP_OK and progress.Frames == 1
+    finally
+        assert session.close(uint64(3)) == t.XTP_CLOSED
+        session.release()
+    end
+    return 0
+end

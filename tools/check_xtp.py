@@ -36,6 +36,7 @@ CONTRACTS = {"packets": "xtp packet boundaries passed", "params": "xtp table and
              "reader_failures": "xtp reader callback errors, reentry and expiry passed",
              "reader_allocations": "xtp reader allocation rollback and prefix progress passed",
              "duplex": "xtp session duplex, short writes and request lifetime passed",
+             "session_params": "xtp session parameters, scoped reads, replies and retry passed",
              "session_pressure": "xtp session lanes, pause, record limits and bounded close passed",
              "session_failures": "xtp session handler failure and callback expiry passed",
              "session_allocations": "xtp session allocation failures, retry and retirement passed",
@@ -53,6 +54,8 @@ EXAMPLES = {"limits": "1048576 64 256", "packet": "35 42 true", "table": "true 0
             "offer": "34\n31\ntrue",
             "batch": "2 2 68",
             "answer": "ping\n7 pong",
+            "notify_params": "Tokyo\ntrue 0\ntrue",
+            "reply_params": "Tokyo\n18 C",
             "writer": "8\n8\n8\n8\n2\n34 1",
             "operation_deadline": "20\ntrue true",
             "ws_fragments": "7\n42\n25 1\nfalse",
@@ -64,9 +67,9 @@ CODEC = {
     "xtpEncodeSize": ["encodeSize", "encodeSizeArray", "encodeSizeTable"],
     "xtpEncode": ["encode", "encodeArray", "encodeTable"],
     "xtpDecode": ["decode", "visit", "FrameView.info"],
-    "xtpParamAt": ["paramAt", "FrameView.paramAt"],
-    "xtpParamFind": ["paramFind", "FrameView.paramFind"],
-    "xtpParams": ["FrameView.params"],
+    "xtpParamAt": ["paramAt", "FrameView.paramAt", "MessageView.paramAt", "CompletionView.paramAt"],
+    "xtpParamFind": ["paramFind", "FrameView.paramFind", "MessageView.paramFind", "CompletionView.paramFind"],
+    "xtpParams": ["FrameView.params", "MessageView.params", "CompletionView.params"],
     "xtpParamNext": ["ParamIterator.next"],
 }
 READER = {
@@ -91,9 +94,11 @@ SESSION = {
     "xtpInput": ["Session.input", "Session.inputRange", "Session.lastProgress"],
     "xtpEnd": ["Session.finish"],
     "xtpResume": ["Session.resume"],
-    "xtpSubmit": ["Session.submit", "SessionView.submit"],
+    "xtpSubmit": ["Session.submit", "Session.submitArray", "Session.submitTable",
+                  "SessionView.submit", "SessionView.submitArray", "SessionView.submitTable"],
     "xtpSubmitBatch": ["Session.submitBatch", "SessionView.submitBatch"],
-    "xtpReply": ["Session.reply", "SessionView.reply"],
+    "xtpReply": ["Session.reply", "Session.replyArray", "Session.replyTable",
+                  "SessionView.reply", "SessionView.replyArray", "SessionView.replyTable"],
     "xtpOutput": ["Session.output"],
     "xtpAdvance": ["Session.advance"],
     "xtpDrain": ["Session.drain", "Session.lastWrite", "OutputView.info",
@@ -138,13 +143,25 @@ SCOPED = {
     "OutputView.data": "xl6XtpOutputData",
     "Accepted.report": "xl6XtpAccepted",
     "FaultView.info": "xl6XtpFaultInfo",
+    "MessageView.slice": "xl6XtpMessageSlice",
+    "MessageView.paramAt": "xl6XtpMessageAt",
+    "MessageView.paramFind": "xl6XtpMessageFind",
+    "MessageView.params": "xl6XtpMessageParams",
     "MessageView.info": "xl6XtpMessageInfo",
     "MessageView.name": "xl6XtpMessageName",
     "MessageView.body": "xl6XtpMessageBody",
     "MessageView.packet": "xl6XtpMessagePacket",
+    "CompletionView.slice": "xl6XtpCompletionSlice",
+    "CompletionView.paramAt": "xl6XtpCompletionAt",
+    "CompletionView.paramFind": "xl6XtpCompletionFind",
+    "CompletionView.params": "xl6XtpCompletionParams",
     "CompletionView.info": "xl6XtpCompletionInfo",
     "CompletionView.body": "xl6XtpCompletionBody",
     "CompletionView.packet": "xl6XtpCompletionPacket",
+    "SessionView.submitArray": "xl6XtpSessionViewSubmitArray",
+    "SessionView.submitTable": "xl6XtpSessionViewSubmitTable",
+    "SessionView.replyArray": "xl6XtpSessionViewReplyArray",
+    "SessionView.replyTable": "xl6XtpSessionViewReplyTable",
     "SessionView.info": "xl6XtpSessionViewInfo",
     "SessionView.close": "xl6XtpSessionViewClose",
     "SessionView.submit": "xl6XtpSessionViewSubmit",
@@ -152,6 +169,10 @@ SCOPED = {
     "SessionView.reply": "xl6XtpSessionViewReply",
     "Session.configInit": "xl6XtpConfigInit",
     "Session.open": "xl6XtpSessionCreate",
+    "Session.submitArray": "xl6XtpSessionSubmitArray",
+    "Session.submitTable": "xl6XtpSessionSubmitTable",
+    "Session.replyArray": "xl6XtpSessionReplyArray",
+    "Session.replyTable": "xl6XtpSessionReplyTable",
     "Session.info": "xl6XtpSessionInfo",
     "Session.bind": "xl6XtpSessionBind",
     "Session.bindDelivery": "xl6XtpSessionBindDelivery",
@@ -265,7 +286,7 @@ def language_mapping(table, source):
         lines = methods.pop((owner, name, entry), [])
         if len(lines) != count:
             raise ValueError(f"unexpected XTP overloads for {member}")
-        if member in ("visit", "FrameView.params"):
+        if member == "visit" or member.endswith(".params"):
             slot = 2 if member == "visit" else 0
             tag = f'@c_sync_callback({slot},-1,0,"last","xlang_xtp_codec.h")'
             if any(tag not in row for row in lines):
@@ -323,6 +344,39 @@ def language_mapping(table, source):
         if (f'@c_pack_field(1,"{role}",{slot},"owned_callback")' not in session_create
                 or f'@c_owned_callback({slot},-1,"XL6XtpReaderOwner",0)' not in session_create):
             raise ValueError(f"wrong XTP session callback {role}")
+    for symbol, method, shape in (
+        ("xtpParamAt", "paramAt", "@c_outputs(-1,2) func paramAt(c_size index) as (c_int,Span)"),
+        ("xtpParamFind", "paramFind", "@c_bytes_view(0) @c_outputs(-1,2) func paramFind(bytes key) as (c_int,Span)"),
+        ("xtpParams", "params", "func params(ParamVisitor visit)"),
+    ):
+        for line in mapping[symbol]["language"][-3:]:
+            if not line.endswith(shape):
+                raise ValueError(f"invalid XTP view {method}")
+    for symbol, slot, method in (("xtpSubmit", 6, "submit"), ("xtpReply", 5, "reply")):
+        for i, line in enumerate(mapping[symbol]["language"]):
+            columns = i % 3
+            variant = ("", "Array", "Table")[columns]
+            args = ("Message message, bytes name, bytes body, SubmitOptions options, uint64 nowUs"
+                    if method == "submit" else "RequestToken request, c_int status, bytes body, uint64 nowUs")
+            tags = ("@c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_ref(3)"
+                    if method == "submit" else "@c_bytes_view(2)")
+            if columns:
+                tags += f' @c_array_group({slot},{slot-1},{columns},"size_t",{slot-1+columns})'
+                if columns == 1:
+                    tags += (f' @c_array_record({slot},"xbytesview")'
+                             f' @c_array_span_field({slot},"Data","Size",0,"const uint8_t*","size_t")')
+                else:
+                    tags += (f' @c_array_record({slot},"xtpfield")'
+                             f' @c_array_span_field({slot},"Key.Data","Key.Size",0,"const char*","size_t")'
+                             f' @c_array_span_field({slot},"Value.Data","Value.Size",1,"const uint8_t*","size_t")')
+                    args += ", array<bytes> keys"
+                args += ", array<bytes> values, int limit=-1"
+            result = "c_int"
+            if method == "submit":
+                tags += f" @c_outputs(-1,{8 if columns else 6})"
+                result = "(c_int,OperationToken)"
+            if not line.endswith(f"@no_raise {tags} func {method}{variant}({args}) as {result}"):
+                raise ValueError(f"invalid XTP session parameter mapping for {method}{variant}")
     for line in mapping["xtpSubmitBatch"]["language"]:
         for tag in ('@c_array_group(2,1,4,"size_t",5)', '@c_array_record(2,"XL6XtpItem")',
                     '@c_array_field(2,"Message",0,"value")', '@c_array_field(2,"Options",3,"value")',
@@ -350,9 +404,12 @@ def language_mapping(table, source):
         if (f"@c_outputs(-1,{index})" not in line or '@c_span(0,"const void*","size_t")' not in line
                 or not line.endswith("as (c_int,ReadProgress)")):
             raise ValueError("invalid XTP reader progress")
-    for member, contract in (("Reader.lastProgress", "@c_output(1)"), ("FrameView.slice", '@c_output_view(2,"bytes")')):
-        if contract not in take(member, None)[0]:
-            raise ValueError(f"invalid XTP helper {member}")
+    if "@c_output(1)" not in take("Reader.lastProgress", None)[0]:
+        raise ValueError("invalid XTP reader progress helper")
+    for owner in ("FrameView", "MessageView", "CompletionView"):
+        line = take(owner + ".slice", None)[0]
+        if not line.endswith('@c_ref(0) @c_output(2,1) @c_output_view(2,"bytes") func slice(Span part) as bytes'):
+            raise ValueError(f"invalid XTP slice for {owner}")
     for symbol, name in INLINE.items():
         mapping[symbol] = dict(c=single(table["inline"][symbol]), language=take(name, symbol))
     for kind, helper in (("bytes", "xl6XtpSlice"), ("Buffer", "xl6XtpBufferSlice")):

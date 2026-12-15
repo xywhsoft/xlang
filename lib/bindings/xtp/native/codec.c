@@ -57,11 +57,6 @@ int xl6XtpEncodeTable(void* output, size_t capacity, const xtpcodecconfig* confi
     return xtpEncode(&input, 1, config, output, capacity, size);
 }
 
-static XL6XtpSpan span(const void* input, xbytesview view)
-{
-    return (XL6XtpSpan){view.Data ? (size_t)(view.Data - (const unsigned char*)input) : 0, view.Size};
-}
-
 int xl6XtpDecode(const xtpcodecconfig* config, const void* input, size_t size, XL6XtpFrame* output)
 {
     xtpframeview frame;
@@ -80,8 +75,8 @@ void xl6XtpFrameInfo(const xtpframeview* frame, XL6XtpFrame* output)
                            frame->Status, frame->Replayable, frame->ResultAck};
     XL6XtpSpan name = {0};
     if (route.Kind == XTP_COMMAND_NAME)
-        name = span(input, (xbytesview){(const unsigned char*)route.As.Name.Data, route.As.Name.Size});
-    *output = (XL6XtpFrame){header, name, span(input, frame->Body), frame->Params.Kind, frame->Params.Count};
+        name = xl6XtpSpan(input, (xbytesview){(const unsigned char*)route.As.Name.Data, route.As.Name.Size});
+    *output = (XL6XtpFrame){header, name, xl6XtpSpan(input, frame->Body), frame->Params.Kind, frame->Params.Count};
 }
 
 /* The native view and cursor borrow a validated packet only inside
@@ -97,8 +92,7 @@ int xl6XtpVisit(const xtpcodecconfig* config, const void* input, size_t size,
 
 void xl6XtpParams(const xtpframeview* frame, XL6XtpParamVisitor visit, void* user)
 {
-    XL6XtpIterator iter = {xtpParams(&frame->Params), frame->Packet.Data};
-    visit(&iter, user);
+    xl6XtpVisitParams(&frame->Params, frame->Packet.Data, visit, user);
 }
 
 int xl6XtpParamNext(XL6XtpIterator* iter, XL6XtpEntry* output)
@@ -107,25 +101,19 @@ int xl6XtpParamNext(XL6XtpIterator* iter, XL6XtpEntry* output)
     xtpparamresult status = xtpParamNext(&iter->Iter, &entry);
     if (status == XTP_PARAM_FOUND) {
         xbytesview key = {(const uint8_t*)entry.Key.Data, entry.Key.Size};
-        *output = (XL6XtpEntry){entry.Index, entry.HasKey, span(iter->Base, key), span(iter->Base, entry.Value)};
+        *output = (XL6XtpEntry){entry.Index, entry.HasKey, xl6XtpSpan(iter->Base, key), xl6XtpSpan(iter->Base, entry.Value)};
     }
     return status;
 }
 
 int xl6XtpViewAt(const xtpframeview* frame, size_t index, XL6XtpSpan* output)
 {
-    xbytesview value = {0};
-    xtpparamresult status = xtpParamAt(&frame->Params, index, &value);
-    *output = span(frame->Packet.Data, value);
-    return status;
+    return xl6XtpLookupAt(&frame->Params, frame->Packet.Data, index, output);
 }
 
 int xl6XtpViewFind(const xtpframeview* frame, xbytesview key, XL6XtpSpan* output)
 {
-    xbytesview value = {0};
-    xtpparamresult status = xtpParamFind(&frame->Params, (xstrview){(const char*)key.Data, key.Size}, &value);
-    *output = span(frame->Packet.Data, value);
-    return status;
+    return xl6XtpLookupFind(&frame->Params, frame->Packet.Data, key, output);
 }
 
 /* The wire view may only be consumed while the validated input is still live.

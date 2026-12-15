@@ -69,6 +69,35 @@ typedef struct XL6XtpIterator {
 typedef void (*XL6XtpFrameVisitor)(const xtpframeview*, void*);
 typedef void (*XL6XtpParamVisitor)(XL6XtpIterator*, void*);
 
+static inline XL6XtpSpan xl6XtpSpan(const void* input, xbytesview view)
+{
+    return (XL6XtpSpan){view.Data ? (size_t)(view.Data - (const unsigned char*)input) : 0, view.Size};
+}
+
+/* Only take offsets into the packet that owns these validated parameters.
+ * The iterator and native storage stay inside a synchronous visitor. */
+static inline int xl6XtpLookupAt(const xtpparamsview* params, const void* base, size_t index, XL6XtpSpan* output)
+{
+    xbytesview value = {0};
+    xtpparamresult status = xtpParamAt(params, index, &value);
+    *output = xl6XtpSpan(base, value);
+    return status;
+}
+
+static inline int xl6XtpLookupFind(const xtpparamsview* params, const void* base, xbytesview key, XL6XtpSpan* output)
+{
+    xbytesview value = {0};
+    xtpparamresult status = xtpParamFind(params, (xstrview){(const char*)key.Data, key.Size}, &value);
+    *output = xl6XtpSpan(base, value);
+    return status;
+}
+
+static inline void xl6XtpVisitParams(const xtpparamsview* params, const void* base, XL6XtpParamVisitor visit, void* user)
+{
+    XL6XtpIterator iter = {xtpParams(params), base};
+    visit(&iter, user);
+}
+
 int xl6XtpVisit(const xtpcodecconfig*, const void*, size_t, XL6XtpFrameVisitor, void*);
 void xl6XtpFrameInfo(const xtpframeview*, XL6XtpFrame*);
 int xl6XtpViewAt(const xtpframeview*, size_t, XL6XtpSpan*);

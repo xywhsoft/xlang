@@ -86,7 +86,30 @@ end
 
 func measureSession(int count, c_int scenario, bytes input)
     auto config = p.Session.configInit()
+    bytes key = b"z"
+    array<bytes> keys = [key, b"aa"]
+    array<bytes> values = [b"\x00ab", b""]
+    bytes name = b""
+    bytes body = b"hi"
+    p.Header request
+    auto buffer = Buffer(32)
     p.MessageHandler receiveMessage = messageReceived
+    if scenario == 29 then
+        receiveMessage = func(p.SessionView control, p.MessageView item) as p.Decision
+            auto found, part = item.paramFind(key)
+            assert found == p.XTP_PARAM_FOUND and part.Size == 3
+            return p.Delivery.accept()
+        end
+    elseif scenario == 30 then
+        request.Type = p.XTP_REQUEST
+        request.CommandKind = p.XTP_COMMAND_ID
+        request.CommandID = 7
+        assert buffer.resize(32)
+        receiveMessage = func(p.SessionView control, p.MessageView item) as p.Decision
+            assert control.replyTable(item.info().Request, 17, body, uint64(1), keys, values) == p.XTP_OK
+            return p.Delivery.accept()
+        end
+    end
     p.Writer write = writeOffer
     if scenario == 15 then
         auto prior = heap()
@@ -120,8 +143,6 @@ func measureSession(int count, c_int scenario, bytes input)
     message.CommandID = 7
     p.SubmitOptions options
     options.LaneID = 1
-    bytes name = b""
-    bytes body = b"hi"
     array<p.Message> messages = [message, message]
     array<p.SubmitOptions> choices = [options, options]
     array<bytes> names = [name, name]
@@ -135,7 +156,7 @@ func measureSession(int count, c_int scenario, bytes input)
         elseif scenario == 17 then
             auto result, info = session.info()
             assert result == p.XTP_OK and info.Bound and info.BindingID == 1 and info.Pending == 0
-        elseif scenario == 18 then
+        elseif scenario == 18 or scenario == 29 then
             auto read, progress = session.input(uint64(1), 1, input, false, uint64(1))
             assert read == p.XTP_OK and progress.Used == 58 and progress.Frames == 1
         elseif scenario == 19 or scenario == 20 then
@@ -165,14 +186,33 @@ func measureSession(int count, c_int scenario, bytes input)
             assert received == p.XTP_OK and progress.Used == 58 and progress.Frames == 1
             auto ended, idle, finalProgress = session.wsEnd(active, uint64(1))
             assert ended == p.XTP_OK and not idle.Active
+        elseif scenario == 27 then
+            auto queued, token = session.submitArray(message, name, body, options, uint64(1), values)
+            assert queued == p.XTP_OK
+            auto sent, done = session.drain(1, write, uint64(1))
+            assert sent == p.XTP_OK and done.Bytes == 47 and done.Frames == 1
+        elseif scenario == 28 then
+            auto queued, token = session.submitTable(message, name, body, options, uint64(1), keys, values)
+            assert queued == p.XTP_OK
+            auto sent, done = session.drain(1, write, uint64(1))
+            assert sent == p.XTP_OK and done.Bytes == 54 and done.Frames == 1
+        elseif scenario == 30 then
+            // Reusing a request ID would exercise the duplicate cache.
+            request.MessageID = uint64(i + 1)
+            auto encoded, n = p.Codec.encode(buffer, config.Reader.Codec, request, name, name)
+            assert encoded == p.XTP_OK and n == 32
+            auto read, progress = session.input(uint64(1), 1, buffer, false, uint64(1))
+            assert read == p.XTP_OK and progress.Used == 32 and progress.Frames == 1
+            auto sent, done = session.drain(1, write, uint64(1))
+            assert sent == p.XTP_OK and done.Bytes == 54 and done.Frames == 1
         end
     end
     auto elapsed = now() - start
     auto after = heap()
     auto checked, totals = session.info()
     assert checked == p.XTP_OK
-    if scenario == 18 or scenario == 22 then assert totals.Messages == uint64(count) end
-    if scenario == 19 or scenario == 20 then assert totals.Completed == uint64(count) end
+    if scenario == 18 or scenario == 22 or scenario == 29 or scenario == 30 then assert totals.Messages == uint64(count) end
+    if scenario == 19 or scenario == 20 or scenario == 27 or scenario == 28 then assert totals.Completed == uint64(count) end
     if scenario == 21 then assert totals.Completed == uint64(count * 2) end
     assert session.close(uint64(1)) == p.XTP_CLOSED
     session.release()
@@ -263,7 +303,7 @@ func measureRudp(bool native, int count, c_int scenario)
 end
 
 func measure(bool native, int count, c_int scenario)
-    if scenario >= 25 then
+    if scenario == 25 or scenario == 26 then
         measureRudp(native, count, scenario)
         return
     end
@@ -281,7 +321,7 @@ func measure(bool native, int count, c_int scenario)
     array<bytes> keys = [b"z", b"aa"]
     array<bytes> values = [b"\x00ab", b""]
     bytes input = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
-    if scenario >= 23 then
+    if scenario == 23 or scenario == 24 then
         measurePolicy(count, scenario)
         return
     end
@@ -382,6 +422,10 @@ func main(...) as int
     if name == "policy" then mode = 24 end
     if name == "rudp" then mode = 25 end
     if name == "rudpCallback" then mode = 26 end
+    if name == "submitArray" then mode = 27 end
+    if name == "submitTable" then mode = 28 end
+    if name == "messageFind" then mode = 29 end
+    if name == "replyTable" then mode = 30 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

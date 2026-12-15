@@ -1,0 +1,251 @@
+import "xtp" as t
+
+class Observations
+    t.RequestToken held
+    t.MessageView? message = null
+    t.CompletionView? completion = null
+    t.ParamIterator? cursor = null
+    bytes saved = b""
+    int messages = 0
+    int replies = 0
+end
+
+func bindStream(t.Session session) as uint64
+    t.Lane lane
+    lane.ID = 1
+    lane.Mode = t.XTP_INPUT_STREAM
+    lane.Reliable = true
+    array<t.Lane> lanes = [lane]
+    auto code, id = session.bind(false, true, uint64(0), lanes)
+    assert code == t.XTP_OK
+    return id
+end
+
+func transfer(t.Session sender, t.Session receiver, uint64 id, uint64 now)
+    auto status, offer, data = sender.output()
+    if status != t.XTP_OK or data == null then throw RuntimeError "missing frame" end
+    assert offer.Frames == 1
+    assert sender.advance(offer.Ticket, c_size(data.length), now) == t.XTP_OK
+    auto result, progress = receiver.input(id, 1, data, false, now)
+    assert result == t.XTP_OK and progress.Frames == 1 and progress.Used == c_size(data.length)
+end
+
+func expired(Observations log)
+    auto cursor = log.cursor
+    auto request = log.message
+    auto completion = log.completion
+    if cursor == null or request == null or completion == null then throw RuntimeError "missing view" end
+    int count = 0
+    try
+        cursor.next()
+    catch Error
+        count += 1
+    end
+    try
+        request.paramAt(c_size(0))
+    catch Error
+        count += 1
+    end
+    try
+        completion.paramFind(b"tag")
+    catch Error
+        count += 1
+    end
+    assert count == 3 and log.saved == b"\x00ok"
+end
+
+func roundTrip(bool table, bool immediate)
+    auto events = Observations()
+    auto cfg = t.Session.configInit()
+    cfg.Reader.Codec.MaxParams = 2
+    array<bytes> keys = [b"tag", b"empty"]
+    array<bytes> values = [b"\x00ok", b""]
+    array<bytes> bad = [b"tag", b"tag"]
+    array<bytes> large = [b"a", b"b", b"c"]
+    array<bytes> shortColumn = [b"one"]
+    t.Message request
+    request.Type = t.XTP_REQUEST
+    request.CommandKind = t.XTP_COMMAND_ID
+    request.CommandID = 5
+    t.SubmitOptions options
+    options.LaneID = 1
+    t.ParamVisitor visit = func(t.ParamIterator it)
+        events.cursor = it
+        auto found, first = it.next()
+        assert found == t.XTP_PARAM_FOUND and first.Index == 0 and first.HasKey == table and first.Value.Size == 3
+        auto next, second = it.next()
+        assert next == t.XTP_PARAM_FOUND and second.Index == 1 and second.HasKey == table and second.Value.Size == 0
+        auto done, none = it.next()
+        assert done == t.XTP_PARAM_MISSING
+    end
+    auto client = t.Session.open(cfg,
+        func(t.SessionView control, t.MessageView item) as t.Decision
+            throw RuntimeError "unexpected message"
+        end,
+        func(t.SessionView control, t.CompletionView item)
+            events.completion = item
+            events.replies += 1
+            auto info = item.info()
+            assert info.Reason == t.XTP_FINISH_RESPONSE and info.Status == 17 and info.ParamCount == 2
+            item.params(visit)
+            auto status, first = item.paramAt(c_size(0))
+            assert status == t.XTP_PARAM_FOUND and item.slice(first) == b"\x00ok"
+            auto code, part = item.paramFind(b"empty")
+            if table then
+                assert code == t.XTP_PARAM_FOUND and item.slice(part) == b""
+            else
+                assert code == t.XTP_PARAM_WRONG_MODE
+            end
+            auto missing, nope = item.paramAt(c_size(2))
+            assert missing == t.XTP_PARAM_MISSING
+        end)
+    auto server = t.Session.open(cfg,
+        func(t.SessionView control, t.MessageView item) as t.Decision
+            events.message = item
+            events.messages += 1
+            auto info = item.info()
+            events.held = info.Request
+            assert info.ParamCount == 2 and info.Type == t.XTP_REQUEST
+            item.params(visit)
+            auto status, first = item.paramAt(c_size(0))
+            assert status == t.XTP_PARAM_FOUND
+            events.saved = item.slice(first)
+            auto found, part = item.paramFind(b"tag")
+            auto absent, missing = item.paramFind(b"absent")
+            if table then
+                assert found == t.XTP_PARAM_FOUND and item.slice(part) == events.saved and absent == t.XTP_PARAM_MISSING
+            else
+                assert found == t.XTP_PARAM_WRONG_MODE and absent == t.XTP_PARAM_WRONG_MODE
+            end
+            t.Span outside
+            outside.Offset = c_size(item.packet().length)
+            outside.Size = 1
+            bool rangeError = false
+            try
+                item.slice(outside)
+            catch Error
+                rangeError = true
+            end
+            assert rangeError
+            auto wrong, ignored = control.submitTable(request, b"", b"", options, uint64(2), bad, values)
+            auto limited, unused = control.submitArray(request, b"", b"", options, uint64(2), large)
+            assert wrong == t.XTP_E_VALUE and limited == t.XTP_E_LIMIT
+            assert control.replyTable(info.Request, 17, b"", uint64(2), bad, values) == t.XTP_E_VALUE
+            assert control.replyArray(info.Request, 17, b"", uint64(2), large) == t.XTP_E_LIMIT
+            if immediate then
+                if table then
+                    assert control.replyTable(info.Request, 17, b"", uint64(2), keys, values) == t.XTP_OK
+                else
+                    assert control.replyArray(info.Request, 17, b"", uint64(2), values) == t.XTP_OK
+                end
+            end
+            return t.Delivery.accept()
+        end)
+    auto aid = bindStream(client)
+    auto bid = bindStream(server)
+    bool mismatch = false
+    try
+        client.submitTable(request, b"", b"", options, uint64(1), keys, shortColumn)
+    catch Error
+        mismatch = true
+    end
+    assert mismatch
+    auto wrong, ignored = client.submitTable(request, b"", b"", options, uint64(1), bad, values)
+    auto limited, unused = client.submitArray(request, b"", b"", options, uint64(1), large)
+    assert wrong == t.XTP_E_VALUE and limited == t.XTP_E_LIMIT
+    auto initial, state = client.info()
+    assert initial == t.XTP_OK and state.TxFrames == 0 and state.Submitted == 0
+    if table then
+        auto sent, op = client.submitTable(request, b"", b"", options, uint64(1), keys, values)
+        assert sent == t.XTP_OK
+    else
+        auto sent, op = client.submitArray(request, b"", b"", options, uint64(1), values)
+        assert sent == t.XTP_OK
+    end
+    transfer(client, server, bid, uint64(2))
+    assert events.messages == 1 and events.saved == b"\x00ok"
+    if not immediate then
+        assert server.replyTable(events.held, 17, b"", uint64(2), bad, values) == t.XTP_E_VALUE
+        if table then
+            assert server.replyTable(events.held, 17, b"", uint64(2), keys, values) == t.XTP_OK
+        else
+            assert server.replyArray(events.held, 17, b"", uint64(2), values) == t.XTP_OK
+        end
+    end
+    assert server.replyArray(events.held, 17, b"", uint64(2), values) == t.XTP_E_STATE
+    values[0] = b"changed"
+    keys[0] = b"changed"
+    transfer(server, client, aid, uint64(3))
+    assert events.replies == 1
+    assert client.close(uint64(4)) == t.XTP_CLOSED and server.close(uint64(4)) == t.XTP_CLOSED
+    client.release()
+    server.release()
+    expired(events)
+end
+
+func submitFromCallback(bool table)
+    auto cfg = t.Session.configInit()
+    array<bytes> keys = [b"tag", b"UPPER"]
+    array<bytes> values = [b"one", b"two"]
+    auto session = t.Session.open(cfg,
+        func(t.SessionView control, t.MessageView item) as t.Decision
+            assert item.info().Type == t.XTP_NOTIFY
+            t.Message outgoing
+            outgoing.Type = t.XTP_NOTIFY
+            outgoing.CommandKind = t.XTP_COMMAND_ID
+            outgoing.CommandID = 12
+            t.SubmitOptions options
+            options.LaneID = 1
+            if table then
+                auto a, token = control.submitTable(outgoing, b"", b"", options, uint64(1), keys, values, 1)
+                assert a == t.XTP_OK
+            else
+                auto b, token = control.submitArray(outgoing, b"", b"", options, uint64(1), values, 1)
+                assert b == t.XTP_OK
+            end
+            return t.Delivery.accept()
+        end,
+        func(t.SessionView control, t.CompletionView sent)
+            assert sent.info().Reason == t.XTP_FINISH_SENT
+            assert sent.info().ParamCount == 0 and sent.packet() == b""
+            auto missing, part = sent.paramAt(c_size(0))
+            assert missing == t.XTP_PARAM_MISSING
+            sent.params(func(t.ParamIterator it)
+                auto empty, entry = it.next()
+                assert empty == t.XTP_PARAM_MISSING
+            end)
+        end)
+    auto id = bindStream(session)
+    t.Header header
+    header.Type = t.XTP_NOTIFY
+    header.CommandKind = t.XTP_COMMAND_ID
+    header.CommandID = 7
+    auto wire = Buffer(32)
+    assert wire.resize(32)
+    auto encoded, n = t.Codec.encode(wire, cfg.Reader.Codec, header, b"", b"")
+    assert encoded == t.XTP_OK and n == 32
+    auto code, progress = session.input(id, 1, wire, false, uint64(1))
+    assert code == t.XTP_OK and progress.Frames == 1
+    values[0] = b"different"
+    auto rc, info, data = session.output()
+    if rc != t.XTP_OK or data == null then throw RuntimeError "missing notification" end
+    auto read, item = t.Codec.decode(cfg.Reader.Codec, data)
+    assert read == t.XTP_OK and item.ParamCount == 1 and item.Packet.CommandID == 12
+    assert (item.ParamKind == t.XTP_PARAMS_TABLE) == table
+    auto ok, status, value = t.Codec.paramAt(cfg.Reader.Codec, data, c_size(0))
+    assert ok == t.XTP_OK and status == t.XTP_PARAM_FOUND and t.Codec.slice(data, value) == b"one"
+    assert session.advance(info.Ticket, c_size(data.length), uint64(2)) == t.XTP_OK
+    assert session.close(uint64(2)) == t.XTP_CLOSED
+    session.release()
+end
+
+func main(...) as int
+    submitFromCallback(true)
+    submitFromCallback(false)
+    roundTrip(true, true)
+    roundTrip(true, false)
+    roundTrip(false, true)
+    roundTrip(false, false)
+    println("xtp session parameters, scoped reads, replies and retry passed")
+    return 0
+end

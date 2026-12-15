@@ -1,0 +1,75 @@
+import "xtp" as t
+
+// 请求和应答都有自己的键值表。回调只复制要用到的值。
+func answer(t.SessionView control, t.MessageView request) as t.Decision
+    auto info = request.info()
+    if info.Type != t.XTP_REQUEST then return t.Delivery.busy() end
+    auto found, part = request.paramFind(b"city")
+    if found != t.XTP_PARAM_FOUND then return t.Delivery.reject(1) end
+    auto city = request.slice(part)
+    println(encoding.decodeUtf8(city))
+    array<bytes> keys = [b"city", b"unit"]
+    array<bytes> values = [city, b"C"]
+    auto result = control.replyTable(info.Request, t.XTP_STATUS_OK, b"18", uint64(2), keys, values)
+    assert result == t.XTP_OK
+    return t.Delivery.accept()
+end
+
+func show(t.SessionView control, t.CompletionView reply)
+    if reply.info().Reason != t.XTP_FINISH_RESPONSE then return end
+    auto found, part = reply.paramFind(b"unit")
+    assert found == t.XTP_PARAM_FOUND
+    println(encoding.decodeUtf8(reply.body()), encoding.decodeUtf8(reply.slice(part)))
+end
+
+func bindStream(t.Session session) as uint64
+    t.Lane lane
+    lane.ID = 1
+    lane.Mode = t.XTP_INPUT_STREAM
+    lane.Reliable = true
+    array<t.Lane> lanes = [lane]
+    // 两端只在内存中交换字节。
+    auto code, id = session.bind(false, true, uint64(0), lanes)
+    assert code == t.XTP_OK
+    return id
+end
+
+func transfer(t.Session sender, t.Session receiver, uint64 id, uint64 now)
+    auto status, offer, wire = sender.output()
+    if status != t.XTP_OK or wire == null then throw RuntimeError "没有可传递的帧" end
+    assert sender.advance(offer.Ticket, c_size(wire.length), now) == t.XTP_OK
+    auto code, progress = receiver.input(id, 1, wire, false, now)
+    assert code == t.XTP_OK and progress.Frames == 1
+end
+
+func main(...) as int
+    auto config = t.Session.configInit()
+    auto client = t.Session.open(config, func(t.SessionView control, t.MessageView item) as t.Decision
+        return t.Delivery.busy()
+    end, show)
+    try
+        auto server = t.Session.open(config, answer)
+        try
+            auto clientID = bindStream(client)
+            auto serverID = bindStream(server)
+            t.Message query
+            query.Type = t.XTP_REQUEST
+            query.CommandKind = t.XTP_COMMAND_NAME
+            t.SubmitOptions options
+            options.LaneID = 1
+            array<bytes> keys = [b"city"]
+            array<bytes> values = [b"Tokyo"]
+            auto sent, operation = client.submitTable(query, b"weather", b"", options, uint64(1), keys, values)
+            assert sent == t.XTP_OK
+            transfer(client, server, serverID, uint64(2))
+            transfer(server, client, clientID, uint64(3))
+        finally
+            assert server.close(uint64(4)) == t.XTP_CLOSED
+            server.release()
+        end
+    finally
+        assert client.close(uint64(4)) == t.XTP_CLOSED
+        client.release()
+    end
+    return 0
+end

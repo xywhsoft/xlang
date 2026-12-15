@@ -203,6 +203,10 @@ export extern "const xtpmessageview*" class MessageView @header("xlang_xtp_sessi
     extern "xl6XtpMessageName" @no_raise @c_output(1) @c_output_view(1,"bytes") func name() as bytes
     extern "xl6XtpMessageBody" @no_raise @c_output(1) @c_output_view(1,"bytes") func body() as bytes
     extern "xl6XtpMessagePacket" @no_raise @c_output(1) @c_output_view(1,"bytes") func packet() as bytes
+    extern "xl6XtpMessageSlice" @no_raise @c_ref(0) @c_output(2,1) @c_output_view(2,"bytes") func slice(Span part) as bytes
+    extern "xl6XtpMessageAt" @no_raise @c_outputs(-1,2) func paramAt(c_size index) as (c_int,Span)
+    extern "xl6XtpMessageFind" @no_raise @c_bytes_view(0) @c_outputs(-1,2) func paramFind(bytes key) as (c_int,Span)
+    extern "xl6XtpMessageParams" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xtp_codec.h") func params(ParamVisitor visit)
 end
 
 export extern "const xtpcompletion*" class CompletionView @header("xlang_xtp_session.h") @lifetime("callback")
@@ -210,6 +214,10 @@ export extern "const xtpcompletion*" class CompletionView @header("xlang_xtp_ses
     extern "xl6XtpCompletionInfo" @no_raise @c_output(1) func info() as CompletionInfo
     extern "xl6XtpCompletionBody" @no_raise @c_output(1) @c_output_view(1,"bytes") func body() as bytes
     extern "xl6XtpCompletionPacket" @no_raise @c_output(1) @c_output_view(1,"bytes") func packet() as bytes
+    extern "xl6XtpCompletionSlice" @no_raise @c_ref(0) @c_output(2,1) @c_output_view(2,"bytes") func slice(Span part) as bytes
+    extern "xl6XtpCompletionAt" @no_raise @c_outputs(-1,2) func paramAt(c_size index) as (c_int,Span)
+    extern "xl6XtpCompletionFind" @no_raise @c_bytes_view(0) @c_outputs(-1,2) func paramFind(bytes key) as (c_int,Span)
+    extern "xl6XtpCompletionParams" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xtp_codec.h") func params(ParamVisitor visit)
 end
 
 export extern "xtpsession*" class SessionView @header("xlang_xtp_session.h") @lifetime("callback")
@@ -217,8 +225,12 @@ export extern "xtpsession*" class SessionView @header("xlang_xtp_session.h") @li
     extern "xl6XtpSessionViewInfo" @no_raise @c_const(0) @c_outputs(-1,1) func info() as (c_int,SessionInfo)
     extern "xl6XtpSessionViewClose" @no_raise func close(uint64 nowUs) as c_int
     extern "xl6XtpSessionViewSubmit" @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_ref(3) @c_outputs(-1,6) func submit(Message message, bytes name, bytes body, SubmitOptions options, uint64 nowUs) as (c_int,OperationToken)
+    extern "xl6XtpSessionViewSubmitArray" @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_ref(3) @c_array_group(6,5,1,"size_t",6) @c_array_record(6,"xbytesview") @c_array_span_field(6,"Data","Size",0,"const uint8_t*","size_t") @c_outputs(-1,8) func submitArray(Message message, bytes name, bytes body, SubmitOptions options, uint64 nowUs, array<bytes> values, int limit=-1) as (c_int,OperationToken)
+    extern "xl6XtpSessionViewSubmitTable" @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_ref(3) @c_array_group(6,5,2,"size_t",7) @c_array_record(6,"xtpfield") @c_array_span_field(6,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(6,"Value.Data","Value.Size",1,"const uint8_t*","size_t") @c_outputs(-1,8) func submitTable(Message message, bytes name, bytes body, SubmitOptions options, uint64 nowUs, array<bytes> keys, array<bytes> values, int limit=-1) as (c_int,OperationToken)
     extern "xl6XtpSessionViewBatch" @no_raise @c_array_group(2,1,4,"size_t",5) @c_array_record(2,"XL6XtpItem") @c_array_field(2,"Message",0,"value") @c_array_span_field(2,"Name.Data","Name.Size",1,"const uint8_t*","size_t") @c_array_span_field(2,"Body.Data","Body.Size",2,"const uint8_t*","size_t") @c_array_field(2,"Options",3,"value") @c_outputs(-1,4) func submitBatch(uint64 nowUs, array<Message> messages, array<bytes> names, array<bytes> bodies, array<SubmitOptions> options, int count=-1) as (c_int,Operations)
     extern "xl6XtpSessionViewReply" @no_raise @c_bytes_view(2) func reply(RequestToken request, c_int status, bytes body, uint64 nowUs) as c_int
+    extern "xl6XtpSessionViewReplyArray" @no_raise @c_bytes_view(2) @c_array_group(5,4,1,"size_t",5) @c_array_record(5,"xbytesview") @c_array_span_field(5,"Data","Size",0,"const uint8_t*","size_t") func replyArray(RequestToken request, c_int status, bytes body, uint64 nowUs, array<bytes> values, int limit=-1) as c_int
+    extern "xl6XtpSessionViewReplyTable" @no_raise @c_bytes_view(2) @c_array_group(5,4,2,"size_t",6) @c_array_record(5,"xtpfield") @c_array_span_field(5,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(5,"Value.Data","Value.Size",1,"const uint8_t*","size_t") func replyTable(RequestToken request, c_int status, bytes body, uint64 nowUs, array<bytes> keys, array<bytes> values, int limit=-1) as c_int
 end
 
 export typedef MessageHandler = func(SessionView,MessageView) as Decision
@@ -251,8 +263,12 @@ export extern "XL6XtpSession*" class Session @header("xlang_xtp_session.h") @lif
     extern "xl6XtpSessionEnd" @no_raise func finish(uint64 binding, c_uint lane, uint64 nowUs) as c_int
     extern "xl6XtpSessionResume" @no_raise func resume(uint64 binding, c_uint lane, uint64 nowUs) as c_int
     extern "xl6XtpSessionSubmit" @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_ref(3) @c_outputs(-1,6) func submit(Message message, bytes name, bytes body, SubmitOptions options, uint64 nowUs) as (c_int,OperationToken)
+    extern "xl6XtpSessionSubmitArray" @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_ref(3) @c_array_group(6,5,1,"size_t",6) @c_array_record(6,"xbytesview") @c_array_span_field(6,"Data","Size",0,"const uint8_t*","size_t") @c_outputs(-1,8) func submitArray(Message message, bytes name, bytes body, SubmitOptions options, uint64 nowUs, array<bytes> values, int limit=-1) as (c_int,OperationToken)
+    extern "xl6XtpSessionSubmitTable" @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_ref(3) @c_array_group(6,5,2,"size_t",7) @c_array_record(6,"xtpfield") @c_array_span_field(6,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(6,"Value.Data","Value.Size",1,"const uint8_t*","size_t") @c_outputs(-1,8) func submitTable(Message message, bytes name, bytes body, SubmitOptions options, uint64 nowUs, array<bytes> keys, array<bytes> values, int limit=-1) as (c_int,OperationToken)
     extern "xl6XtpSessionBatch" @no_raise @c_array_group(2,1,4,"size_t",5) @c_array_record(2,"XL6XtpItem") @c_array_field(2,"Message",0,"value") @c_array_span_field(2,"Name.Data","Name.Size",1,"const uint8_t*","size_t") @c_array_span_field(2,"Body.Data","Body.Size",2,"const uint8_t*","size_t") @c_array_field(2,"Options",3,"value") @c_outputs(-1,4) func submitBatch(uint64 nowUs, array<Message> messages, array<bytes> names, array<bytes> bodies, array<SubmitOptions> options, int count=-1) as (c_int,Operations)
     extern "xl6XtpSessionReply" @no_raise @c_bytes_view(2) func reply(RequestToken request, c_int status, bytes body, uint64 nowUs) as c_int
+    extern "xl6XtpSessionReplyArray" @no_raise @c_bytes_view(2) @c_array_group(5,4,1,"size_t",5) @c_array_record(5,"xbytesview") @c_array_span_field(5,"Data","Size",0,"const uint8_t*","size_t") func replyArray(RequestToken request, c_int status, bytes body, uint64 nowUs, array<bytes> values, int limit=-1) as c_int
+    extern "xl6XtpSessionReplyTable" @no_raise @c_bytes_view(2) @c_array_group(5,4,2,"size_t",6) @c_array_record(5,"xtpfield") @c_array_span_field(5,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(5,"Value.Data","Value.Size",1,"const uint8_t*","size_t") func replyTable(RequestToken request, c_int status, bytes body, uint64 nowUs, array<bytes> keys, array<bytes> values, int limit=-1) as c_int
     extern "xl6XtpSessionOutput" @no_raise @c_outputs(2,3,4) @c_status(1) @c_output_view(4,"bytes") func output(c_uint lane=0) as (c_int,OutputInfo,bytes?)
     extern "xl6XtpSessionAdvance" @no_raise func advance(OutputTicket ticket, c_size accepted, uint64 nowUs) as c_int
     extern "xl6XtpSessionDrain" @no_raise @c_sync_callback(1,-1,-4,"first","xlang_xtp_session.h") @c_null(4,"const xtpwritebudget*") @c_outputs(-1,6) func drain(c_uint lane, Writer write, uint64 nowUs) as (c_int,WriteProgress)

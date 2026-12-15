@@ -80,6 +80,22 @@ static xtpdecision receiveMessage(xtpsession* s, const xtpmessageview* item, voi
     return item->Type == XTP_NOTIFY ? xtpAccept() : xtpBusy();
 }
 
+static xtpdecision findParam(xtpsession* s, const xtpmessageview* item, void* user)
+{
+    (void)s;
+    (void)user;
+    xbytesview value;
+    if (xtpParamFind(&item->Params, (xstrview){"z", 1}, &value) != XTP_PARAM_FOUND || value.Size != 3)
+        return xtpPause();
+    return xtpAccept();
+}
+
+static xtpdecision replyWithTable(xtpsession* s, const xtpmessageview* item, void* user)
+{
+    xtpresponse response = {17, xtpTable(user, 2), {(const uint8_t*)"hi", 2}};
+    return xtpReply(s, item->Request, &response, 1) == XTP_OK ? xtpAccept() : xtpPause();
+}
+
 static xtpresult writeOffer(void* user, const xtpoutput* offer, size_t* accepted)
 {
     (void)user;
@@ -159,7 +175,13 @@ static int measureSession(size_t count, int scenario, xbytesview input, XtpSampl
 {
     xtpconfig config;
     xtpConfigInit(&config);
+    xbytesview values[] = {{(const uint8_t*)"\0ab", 3}, {NULL, 0}};
+    xtpfield fields[] = {{{"z", 1}, values[0]}, {{"aa", 2}, values[1]}};
     xtpevents events = {.OnMessage = receiveMessage};
+    uint8_t request[32];
+    if (scenario == 29) events.OnMessage = findParam;
+    xtppacket packet = {.Type = XTP_REQUEST, .Command = xtpCmdID(7)};
+    if (scenario == 30) events.OnMessage = replyWithTable;
     xtplane lane = {1, XTP_INPUT_STREAM, true, 0};
     if (scenario == 22) {
         lane.Mode = XTP_INPUT_RECORD;
@@ -168,10 +190,12 @@ static int measureSession(size_t count, int scenario, xbytesview input, XtpSampl
     xtpbinding binding = {&lane, 1, false, true, NULL};
     xtpsession* s = NULL;
     uint64_t id = 0;
-    if (scenario != 15 && xtpCreate(&config, &events, NULL, &s) != XTP_OK) return 0;
+    if (scenario != 15 && xtpCreate(&config, &events, scenario == 30 ? fields : NULL, &s) != XTP_OK) return 0;
     if (s && scenario != 16 && (xtpBind(s, &binding, 1, &id) != XTP_OK || id != 1)) goto fail;
     xtpmessage message = {XTP_NOTIFY, xtpCmdID(7), xtpTable(NULL, 0), {(const uint8_t*)"hi", 2}};
     xtpsubmitoptions option = {.LaneID = 1};
+    if (scenario == 27) message.Params = xtpArray(values, 2);
+    if (scenario == 28) message.Params = xtpTable(fields, 2);
     xtpmessage messages[2] = {message, message};
     xtpsubmitoptions options[2] = {option, option};
     xtpinfo info;
@@ -187,7 +211,7 @@ static int measureSession(size_t count, int scenario, xbytesview input, XtpSampl
             if (xtpBind(s, &binding, 1, &id) != XTP_OK || xtpUnbind(s, id, 1) != XTP_OK) goto fail;
         } else if (scenario == 17) {
             if (xtpInfo(s, &info) != XTP_OK || !info.Bound || info.BindingID != 1 || info.Pending) goto fail;
-        } else if (scenario == 18) {
+        } else if (scenario == 18 || scenario == 29) {
             xtpreadprogress p;
             if (xtpInput(s, 1, 1, input, false, 1, &p) != XTP_OK || p.Used != 58 || p.Frames != 1) goto fail;
         } else if (scenario == 19 || scenario == 20) {
@@ -214,6 +238,24 @@ static int measureSession(size_t count, int scenario, xbytesview input, XtpSampl
             if (xtpWsBegin(&cursor, XWS_OPCODE_BINARY) != XTP_OK || !cursor.Active ||
                 xtpWsData(&cursor, input, 1, &p) != XTP_OK || p.Used != 58 || p.Frames != 1 ||
                 xtpWsEnd(&cursor, 1, &p) != XTP_OK || cursor.Active) goto fail;
+        } else if (scenario == 27 || scenario == 28) {
+            xtpoperationtoken op;
+            xtpwriteprogress p;
+            size_t size = scenario == 27 ? 47 : 54;
+            if (xtpSubmit(s, &message, &option, 1, &op) != XTP_OK ||
+                xtpDrain(s, 1, writeOffer, NULL, NULL, 1, &p) != XTP_OK || p.Bytes != size || p.Frames != 1)
+                goto fail;
+        } else if (scenario == 30) {
+            packet.MessageID = i + 1;
+            size_t size;
+            if (xtpEncode(&packet, 1, &config.Reader.Codec, request, sizeof(request), &size) != XTP_OK ||
+                size != sizeof(request)) goto fail;
+            input = (xbytesview){request, size};
+            xtpreadprogress received;
+            xtpwriteprogress sent;
+            if (xtpInput(s, 1, 1, input, false, 1, &received) != XTP_OK || received.Used != 32 ||
+                received.Frames != 1 || xtpDrain(s, 1, writeOffer, NULL, NULL, 1, &sent) != XTP_OK ||
+                sent.Bytes != 54 || sent.Frames != 1) goto fail;
         } else goto fail;
     }
     double elapsed = xrtTimer() - start;
@@ -222,8 +264,8 @@ static int measureSession(size_t count, int scenario, xbytesview input, XtpSampl
     sample->Allocations -= before.Allocations;
     sample->Reallocations -= before.Reallocations;
     if (!s) return 1;
-    if (xtpInfo(s, &info) != XTP_OK || ((scenario == 18 || scenario == 22) && info.Messages != count) ||
-        ((scenario == 19 || scenario == 20) && info.Completed != count) ||
+    if (xtpInfo(s, &info) != XTP_OK || ((scenario == 18 || scenario == 22 || scenario == 29 || scenario == 30) && info.Messages != count) ||
+        ((scenario == 19 || scenario == 20 || scenario == 27 || scenario == 28) && info.Completed != count) ||
         (scenario == 21 && info.Completed != count * 2)) goto fail;
     return xtpClose(s, 1) == XTP_CLOSED && xtpDestroy(s) == XTP_OK;
 fail:

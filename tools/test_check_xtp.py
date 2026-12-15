@@ -81,6 +81,27 @@ class CodecMapping(unittest.TestCase):
             with self.subTest(change=old), self.assertRaises(ValueError):
                 language_mapping(self.table, self.source.replace(old, new))
 
+    def test_session_parameters(self):
+        mapping, _ = language_mapping(self.table, self.source)
+        self.assertEqual(len(mapping["xtpSubmit"]["language"]), 6)
+        self.assertEqual(len(mapping["xtpReply"]["language"]), 6)
+        self.assertEqual(len(mapping["xtpParams"]["language"]), 3)
+        for member, old, new in [
+            ("SessionSubmitTable", '"Value.Data","Value.Size",1', '"Value.Data","Value.Size",0'),
+            ("SessionSubmitArray", "@c_outputs(-1,8)", "@c_outputs(-1,6)"),
+            ("SessionViewSubmitTable", "int limit=-1", "int limit=0"),
+            ("SessionViewReplyTable", '"Key.Data","Key.Size",0', '"Key.Data","Key.Size",1'),
+            ("SessionReplyArray", "@c_array_group(5,4,1", "@c_array_group(5,3,1"),
+            ("MessageAt", "@c_outputs(-1,2)", "@c_outputs(-1,1)"),
+            ("MessageFind", "@c_bytes_view(0)", ""),
+            ("CompletionParams", "@c_sync_callback(0,-1,", "@c_sync_callback(0,1,"),
+            ("CompletionSlice", "@c_output(2,1)", "@c_output(2,0)"),
+        ]:
+            line = next(row for row in self.source.splitlines() if f'"xl6Xtp{member}"' in row)
+            self.assertIn(old, line)
+            with self.subTest(member=member), self.assertRaises(ValueError):
+                language_mapping(self.table, self.source.replace(line, line.replace(old, new)))
+
     def test_array_layout_and_output_slots(self):
         mapping, _ = language_mapping(self.table, self.source)
         for write in (False, True):

@@ -7,7 +7,8 @@ from check_xtp import PACKAGE, PEERS, WS_PEERS, check_installed
 WORKLOADS = {"xtp": ("table", "decode", "find", "size", "visit", "iterate", "buffer", "twice",
                      "reader", "frame", "split", "idle", "cached", "cachedSplit", "prepare",
                      "session", "lanes", "sessionInfo", "inbound", "offer", "drain", "batch",
-                     "wsInput", "preferences", "policy", "rudp", "rudpCallback"),
+                     "wsInput", "preferences", "policy", "rudp", "rudpCallback",
+                     "submitArray", "submitTable", "messageFind", "replyTable"),
              "ws_write": ("wsWrite",)}
 
 

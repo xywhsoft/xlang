@@ -164,7 +164,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
-| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 40/42，另有 6 个直接映射的内联函数。已接入 WebSocket 输入与写入、TLS 偏好和 XRUDP 写入，仍缺 TCP 和 TLS 原生写入。[候选回执](../dev/release-materials/provenance/xrt-xtp-ws-candidate-20261216.json) |
+| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 40/42，另有 6 个直接映射的内联函数。单条消息可提交、读取和回复位置参数与键值表。仍缺批量编码、带参数的批量提交和 TCP、TLS 原生写入。[候选回执](../dev/release-materials/provenance/xrt-xtp-parameters-candidate-20261216.json) |
 | 5 | `xllm` | | 离线候选，已映射 5/71，完成独立原生对照和请求序列化检查 |
 | 5 | `xllm-session` | `xllm` | 离线候选，已映射 3/97，两项同名估算只计入 xllm |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 六包已在两端隔离联验，原生 198 个函数，语言层 2/198，先从错误名与运行配置开始。[联验回执](../dev/release-materials/provenance/xrt-xwork-stack-candidate-20261216.json) |
@@ -1608,7 +1608,28 @@ python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-e
 | 核心模块 | 34 | 12 | 3 个宿主符号 |
 | 全部模块 | 42 | 12 | 11 个宿主符号、2 个 xws 函数、3 个 xrudp 函数 |
 
-[二十个独立示例](../lib/bindings/xtp/README.md)从单帧读写、参数遍历逐步过渡到增量读取、会话、请求应答和传输适配。前十九课使用基础依赖，最后一课选修。语言层已接入 40 个公开函数、6 个内联函数和全部 72 个常量。读取器和会话使用 XRT 默认分配器。提交和回复目前限空参数表，没有开放用户指针。`xtpEncodeSize` 与 `xtpEncode` 限单帧。批量编码和两个原生写入函数 `xtpTcpWrite`、`xtpTlsWrite` 仍需接入与验收。
+[二十二个独立示例](../lib/bindings/xtp/README.md)从单帧读写、参数遍历逐步过渡到增量读取、会话、请求应答和传输适配。前二十一课使用基础依赖，最后一课选修。语言层已接入 40 个公开函数、6 个内联函数和全部 72 个常量。读取器和会话使用 XRT 默认分配器，没有开放用户指针。批量提交目前限空参数表。`xtpEncodeSize` 与 `xtpEncode` 限单帧。批量编码和两个原生写入函数 `xtpTcpWrite`、`xtpTlsWrite` 仍需接入与验收。
+
+### 单条消息的参数与回复
+
+[按位置发送通知](../lib/bindings/xtp/examples/notify_params.xl)用 `submitArray` 发送两个值。接收端读出城市名，再看到第二项存在且长度为零，第三项缺失。[按键请求和应答](../lib/bindings/xtp/examples/reply_params.xl)在两个内存会话间传递请求。发起方使用 `submitTable`，接收方在回调中使用 `replyTable` 返回正文与单位。发起方在完成回调中读取单位并打印温度。
+
+`Session` 和回调的 `SessionView` 都能提交或回复数组和键值表。键值表默认使用两列等长的数据。显式指定非负上限时取两列的共同前缀。提交和回复返回成功后可以改动源数组。消息与完成视图的 `paramAt`、`paramFind` 和 `params` 直接使用原生已验证的参数。访问范围以当前帧为基准。只需保留一个值时，在回调内用 `slice` 复制该项。
+
+[参数测试](../lib/bindings/xtp/test/session_params.xl)覆盖两种形式、立即与延迟回复、重复键、越界、错误查找方式、输入改动、嵌套游标和回调结束后访问。[分配失败测试](../lib/bindings/xtp/test/session_allocations.xl)逐次注入提交失败，核对发送队列与计数未变。在回复时注入首次分配失败，原请求仍可重试。循环后核对存活分配数、字节数和堆错误计数。
+
+[双平台回执](../dev/release-materials/provenance/xrt-xtp-parameters-candidate-20261216.json)记录隔离恢复后的 Windows 和 Linux x64 验收。每端共 174 次 JIT、173 次独立 AOT 和 144 次独立程序复跑。42 个共享库组合各调用两次并验证卸载，加上四个性能映像共核对 219 份编译输入。
+
+[语言负载](../lib/bindings/xtp/bench/workload.xl)与[手写 C](../lib/bindings/xtp/bench/reference.c)在同一个独立映像中运行。每端静态和动态各 32 项，分别交替运行 11 对进程。下表为静态链接时连续运行 1000 次的单次耗时中位数，单位为微秒。最后一列为四组首次与连续调用相对 C 的每次 XRT 堆分配中位数差值。并行运行其他测试会影响计时。
+
+| 负载 | Windows C | Windows xlang | Linux C | Linux xlang | 额外分配 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 提交数组并写出 47 字节 | 1.4964 | 7.0442 | 1.8333 | 4.3829 | 1 |
+| 提交键值表并写出 54 字节 | 1.6582 | 8.1628 | 1.7860 | 4.9747 | 1 |
+| 输入 58 字节并查找一个键 | 0.5019 | 3.5325 | 0.8277 | 2.1595 | 0 |
+| 编码并送入 32 字节请求，回复并写出 54 字节 | 14.1977 | 26.6990 | 14.7825 | 20.5681 | 1 |
+
+提交与回复各有两个参数。手写 C 复用预先准备的描述符。语言端每次检查列长度、借用字节范围并生成描述符。数组的两项合计占 32 字节，键值表占 64 字节。按键查找只检查值的长度，返回的相对范围占 16 字节。回复回调还要读取含请求令牌的 72 字节消息信息。写入端只接受并统计长度，未进行网络传输。最初的回复试跑重复使用了同一消息编号，触发去重。正式测量时两端每轮都编码新编号，并把编码计入耗时。
 
 ### WebSocket 写入与跨包验收
 

@@ -133,6 +133,113 @@ func retry()
     session.release()
 end
 
+class Request
+    t.RequestToken ticket
+end
+
+func parameterFailures(bool table)
+    auto held = Request()
+    auto cfg = t.Session.configInit()
+    auto session = t.Session.open(cfg, func(t.SessionView control, t.MessageView message) as t.Decision
+        held.ticket = message.info().Request
+        return t.Delivery.accept()
+    end)
+    t.Lane lane
+    lane.ID = 1
+    lane.Reliable = true
+    array<t.Lane> lanes = [lane]
+    auto bound, id = session.bind(false, true, uint64(0), lanes)
+    assert bound == t.XTP_OK
+    t.Message message
+    message.Type = t.XTP_NOTIFY
+    message.CommandKind = t.XTP_COMMAND_ID
+    message.CommandID = 7
+    t.SubmitOptions options
+    options.LaneID = 1
+    bytes name = b""
+    bytes body = b"hi"
+    array<bytes> keys = [b"tag", b"note"]
+    array<bytes> values = [b"ok", b""]
+    bool queued = false
+    bool bridgeFailure = false
+    for i in range(16)
+        bool hit = false
+        bool failed = false
+        c_int code = -100
+        assert failAfter(uint64(i))
+        try
+            if table then
+                auto status, op = session.submitTable(message, name, body, options, uint64(1), keys, values)
+                code = status
+            else
+                auto status, op = session.submitArray(message, name, body, options, uint64(1), values)
+                code = status
+            end
+        catch Error
+            failed = true
+        finally
+            hit = failureTriggered()
+            clearFailure()
+        end
+        auto status, state = session.info()
+        assert status == t.XTP_OK
+        if not hit then
+            assert not failed and code == t.XTP_OK and state.TxFrames == 1 and state.Submitted == 1
+            queued = true
+            break
+        end
+        assert failed or code == t.XTP_E_MEMORY
+        if failed then bridgeFailure = true end
+        assert state.TxFrames == 0 and state.Submitted == 0 and state.Pending == 0 and state.TxBytes == 0
+    end
+    assert queued and bridgeFailure
+    auto ok, offer, data = session.output()
+    if ok != t.XTP_OK or data == null then throw RuntimeError "missing offer after retry" end
+    assert session.advance(offer.Ticket, c_size(data.length), uint64(1)) == t.XTP_OK
+
+    t.Header request
+    request.Type = t.XTP_REQUEST
+    request.MessageID = uint64(7)
+    request.CommandKind = t.XTP_COMMAND_ID
+    request.CommandID = 42
+    auto wire = Buffer(34)
+    assert wire.resize(34)
+    auto encoded, size = t.Codec.encode(wire, cfg.Reader.Codec, request, name, body)
+    assert encoded == t.XTP_OK and size == 34
+    auto read, progress = session.input(id, 1, wire, false, uint64(2))
+    assert read == t.XTP_OK and progress.Frames == 1
+    auto ticket = held.ticket
+    bool injected = false
+    bool rejected = false
+    assert failAfter(uint64(0))
+    try
+        if table then
+            session.replyTable(ticket, 17, body, uint64(2), keys, values)
+        else
+            session.replyArray(ticket, 17, body, uint64(2), values)
+        end
+    catch Error
+        rejected = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    auto checked, info = session.info()
+    assert checked == t.XTP_OK and injected and rejected and info.IncomingRequests == 1
+    if table then
+        assert session.replyTable(ticket, 17, body, uint64(2), keys, values) == t.XTP_OK
+    else
+        assert session.replyArray(ticket, 17, body, uint64(2), values) == t.XTP_OK
+    end
+    auto rc, reply, result = session.output()
+    if rc != t.XTP_OK or result == null then throw RuntimeError "missing reply after retry" end
+    auto decoded, frame = t.Codec.decode(cfg.Reader.Codec, result)
+    assert decoded == t.XTP_OK and frame.ParamCount == 2
+    assert session.advance(reply.Ticket, c_size(result.length), uint64(3)) == t.XTP_OK
+    assert session.close(uint64(4)) == t.XTP_CLOSED
+    session.release()
+end
+
 func abandon()
     auto session = t.Session.open(t.Session.configInit(), accept)
     auto code, info = session.info()
@@ -142,6 +249,8 @@ end
 func cycle()
     sweep()
     retry()
+    parameterFailures(true)
+    parameterFailures(false)
     abandon()
 end
 

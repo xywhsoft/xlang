@@ -18,14 +18,16 @@
 12. [offer.xl](examples/offer.xl) 先发送一帧中的三个字节，依次打印 `34`、`31` 和 `true`。改成发送四个字节，第二个数就变为 30。
 13. [batch.xl](examples/batch.xl) 一次提交两条通知，打印 `2 2 68`。分别是操作数、合并输出的帧数和字节数。打开会话前将 `config.BatchBytes` 改为零，观察后两个数的变化。
 14. [answer.xl](examples/answer.xl) 收到编号为 7 的请求，在消息回调内回复。先打印 `ping`，解码应答后打印 `7 pong`。
-15. [writer.xl](examples/writer.xl) 限制每块最多八字节。先打印四次 `8` 和一次 `2`，最后打印 `34 1`。将每块上限改为 17，观察写入次数。
-16. [operation_deadline.xl](examples/operation_deadline.xl) 让请求在发出前超时。打印 `20` 和 `true true`。这次期限约束一次请求，与第十个例子的接收期限不同。
+15. [notify_params.xl](examples/notify_params.xl) 用位置参数发送通知。依次打印 `Tokyo`、`true 0` 和 `true`。把第二项从空字节串改成 `b"sunny"`，观察空值和缺失项的区别。
+16. [reply_params.xl](examples/reply_params.xl) 用两个内存会话查询天气。服务端按键读取城市并打印 `Tokyo`，客户端从应答正文和单位参数读出 `18 C`。把请求中的城市改为 `b"Paris"`，比较两行输出。温度使用示例值。
+17. [writer.xl](examples/writer.xl) 限制每块最多八字节。先打印四次 `8` 和一次 `2`，最后打印 `34 1`。将每块上限改为 17，观察写入次数。
+18. [operation_deadline.xl](examples/operation_deadline.xl) 让请求在发出前超时。打印 `20` 和 `true true`。这次期限约束一次请求，与第十个例子的接收期限不同。
 
-17. [ws_fragments.xl](examples/ws_fragments.xl) 用一条二进制消息的两个分片模拟 WebSocket 输入。依次打印 `7`、命令号 `42`、`25 1` 和 `false`。把首次读取长度从 7 改为 10，观察剩余字节数。
-18. [tls_preferences.xl](examples/tls_preferences.xl) 用原生偏好创建标准库的 `TlsPolicy`，打印 `true 2` 和 `1`。这里只构造策略，不建立连接。
-19. [rudp_stream.xl](examples/rudp_stream.xl) 复用 [XRUDP 的双端握手](../xrudp/examples/fixtures/session_pair.xl)，打印排队的帧数和字节数 `1 34`，对端解码后打印命令号 `7`。在调用 `poll` 前检查队列，观察什么时候才真正生成报文。
+19. [ws_fragments.xl](examples/ws_fragments.xl) 用一条二进制消息的两个分片模拟 WebSocket 输入。依次打印 `7`、命令号 `42`、`25 1` 和 `false`。把首次读取长度从 7 改为 10，观察剩余字节数。
+20. [tls_preferences.xl](examples/tls_preferences.xl) 用原生偏好创建标准库的 `TlsPolicy`，打印 `true 2` 和 `1`。这里只构造策略，不建立连接。
+21. [rudp_stream.xl](examples/rudp_stream.xl) 复用 [XRUDP 的双端握手](../xrudp/examples/fixtures/session_pair.xl)，打印排队的帧数和字节数 `1 34`，对端解码后打印命令号 `7`。在调用 `poll` 前检查队列，观察什么时候才真正生成报文。
 
-20. [interop/ws_write.xl](examples/interop/ws_write.xl) 是选修课。另需安装 `xws-client`、`xhttp-client`、`xhttp-policy` 和 `xhttp`。使用本机回环建立 WebSocket 连接，协商 `xtp.v3`，发送一条二进制记录。输出 `11 34`。把正文从 `hi` 改成 `hello`，观察第二个数的变化。
+22. [interop/ws_write.xl](examples/interop/ws_write.xl) 是选修课。另需安装 `xws-client`、`xhttp-client`、`xhttp-policy` 和 `xhttp`。使用本机回环建立 WebSocket 连接，协商 `xtp.v3`，发送一条二进制记录。输出 `11 34`。把正文从 `hi` 改成 `hello`，观察第二个数的变化。
 
 `Codec` 的写入方法只编码一个帧。命令为数字时读取 `Header.CommandID`，命令为名称时读取 `command` 字节。普通方法采用空表。数组和键值表方法默认处理全部参数，键与值列必须等长。可选的非负 `limit` 限制处理的前缀，以最短列为界。数组映射会临时分配描述符。列长度不符或分配失败会抛出语言错误。上游编解码错误通过返回码报告，写入失败保留缓冲区。
 
@@ -67,13 +69,17 @@
 
 `submit` 提交一条消息。命令由 `Message` 的类型字段和名称字节共同确定。提交成功时会话已复制所需内容。批量提交的消息、名称、正文和选项四列默认需要等长。可选的非负 `count` 最多取最短列的可用前缀。全部提交成功后再读取 `Operations.Entries` 的前 `Count` 项。操作令牌、请求令牌和发送凭据都应原样保存，不能互换。
 
+`submitArray` 和 `replyArray` 在时间参数后接一列值。`submitTable` 和 `replyTable` 接键和值两列。四个方法在 `Session` 与回调的 `SessionView` 上都可用。末尾的 `limit` 和编解码的规则相同。两列默认需要等长，非负上限只处理共同前缀。参数描述符只在调用期间有效。成功后可修改原数组。无参数时使用 `submit` 或 `reply`。
+
+在消息和完成回调中，可直接对当前视图调用 `paramAt`、`paramFind` 和 `params`，无需先取出整帧再解码。先判断返回码。只有 `XTP_PARAM_FOUND` 表示找到了值，长度可以为零。缺失项返回 `XTP_PARAM_MISSING`，对位置参数按键查找返回 `XTP_PARAM_WRONG_MODE`。范围只对应当前帧。用同一视图的 `slice` 复制选中的字节。迭代游标在内层回调结束时失效，消息和完成视图在各自的外层回调结束时失效。
+
 `output` 返回状态、发送信息和一份独立的字节副本。没有可用数据时返回 `XTP_AGAIN` 和空引用。按下层实际接收的字节数调用 `advance`。记录通道只允许整条接受或不接受。若使用 `drain`，写入回调要先用 `accepted.report(n)` 报告已接收的前缀，再返回实际写入状态。回调期间不得重入会话。`view.size()` 只读取长度，`view.data()` 会复制本次提供的数据。若抛出异常，可查询 `lastWrite()`。已确认的进度不会因为异常撤销。
 
 会话区分关闭协议和释放资源。调用 `close(nowUs)`，若返回 `XTP_AGAIN` 则继续关闭或调用 `drive`。等到 `XTP_CLOSED` 再调用 `release()`。关闭仍可能产生完成回调。消息、完成和故障回调中可以请求关闭，返回后由外层继续处理。回调中抛错时仍应核对当前状态与进度。
 
 可选的可靠投递使用 `bindDelivery`，要求宿主已验证身份和投递证明。不要把测试中的模拟数据用于实际连接。会话默认关闭此功能。启用时还需设置有效期、重试间隔、容量和操作期限。
 
-目前支持默认 XRT 分配器。提交和回复使用空参数表，未暴露原生用户指针。单帧编解码仍可读写数组和键值表。批量编码以及 TCP、TLS 的原生写入函数尚未接入。
+目前支持默认 XRT 分配器。批量提交仍只支持空参数表。没有开放原生用户指针。批量编码以及 TCP、TLS 的原生写入函数尚未接入。
 
 ## 传输适配
 
