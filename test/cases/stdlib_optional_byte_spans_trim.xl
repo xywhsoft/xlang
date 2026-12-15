@@ -1,0 +1,53 @@
+func missingBytes() as bytes
+    throw ValueError "present bytes must skip the fallback"
+end
+
+func inspectBytes(string path)
+    bytes? content = file.readBytes(path)
+    assert null != content
+    assert (content ?? missingBytes()) == b"A\0\xff"
+    if content != null
+        assert content.length == 3 and content[-1] == uint8(255)
+    end
+
+    // Moving the reader and mutating the buffer must not change earlier snapshots.
+    auto reader = io.openReader(path)
+    bytes? head = reader.readExact(2)
+    bytes? tail = reader.read(4)
+    bytes? eof = reader.read(1)
+    reader.close()
+    assert eof != null
+    assert (eof ?? missingBytes()).length == 0
+    assert (head ?? missingBytes()) + (tail ?? missingBytes()) == b"A\0\xff"
+    auto buffer = Buffer("abc")
+    bytes? copy = buffer.toBytes()
+    assert buffer.assign(b"changed")
+    assert (copy ?? missingBytes()) == b"abc"
+
+    // A failed read throws before its result can be observed as present.
+    try
+        bytes? tooLong = io.readFile(path, 2)
+        assert tooLong == null
+        assert false
+    catch RangeError
+        assert (content ?? missingBytes())[1] == uint8(0)
+    end
+end
+
+string path = "build/test/stdlib_optional_byte_spans_trim.bin"
+assert file.writeBytes(path, b"A\0\xff")
+try
+    inspectBytes(path)
+finally
+    assert file.delete(path)
+end
+
+bytes? empty = b""
+assert empty != null
+assert (empty ?? missingBytes()).length == 0
+bytes? joined = b"X" + b"Y"
+int total = 0
+for octet in (joined ?? missingBytes())
+    total += octet
+end
+assert total == 177

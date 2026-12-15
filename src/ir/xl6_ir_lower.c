@@ -33305,7 +33305,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
             const XL6_IrNodeId nameGetter = xl6IrLocalFsDirBytesPresence(ctx->module, node);
             const bool checkedName = nameGetter && xl6IrLowerLocalStreamReadSpan(ctx, nameGetter, &nameBytes);
             if (checkedName || xl6IrLocalPathLoopNonNullTest(ctx->module, node) ||
-                xl6IrLocalFsDirLoopNonNullTest(ctx->module, node)) {
+                xl6IrLocalStreamNonNullTest(ctx->module, node)) {
                 if (checkedName && (!nameBytes || !xl6IrLowerProtectOwnedBorrow(ctx, id, nameBytes)))
                     return XL6_IR_VALUE_INVALID;
                 if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_CONST, id, node->storageType, 0, NULL, 0, &result))

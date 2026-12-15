@@ -332,6 +332,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "optional_byte_spans"
+        Source = "test\cases\stdlib_optional_byte_spans_trim.xl"
+        Required = @("XRT_MODULE_FILE_WHOLE", "XRT_MODULE_IO_FILE", "XRT_MODULE_BUFFER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xlir_fs_whole_read_span(v", " = xl6_xrt_io_reader_read_span(v", "xl6IoReadFileSpan(", "xl6COwnedDropValueV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_fs_whole_read(", "xl6_xrt_io_read_file(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "file_read_span"
         Source = "test\cases\stdlib_file_read_span_trim.xl"
         Required = @("XRT_MODULE_FILE_WHOLE")
