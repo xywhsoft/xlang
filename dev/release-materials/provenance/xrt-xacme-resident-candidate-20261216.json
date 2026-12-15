@@ -1,0 +1,1456 @@
+{
+  "schema": 1,
+  "product": "xacme",
+  "sourceBase": "27ef5fd6d452d982edf090626ec7571aea62b3aa",
+  "packageAuditBase": "c4b008a28213de8db76fff5adcabc3a576100600",
+  "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+  "integration": "isolated optional resident compiler, standalone programs and shared consumers, no separate dynamic provider",
+  "freshness": {
+    "observed": "2026-12-16T02:29:16+08:00",
+    "compared": {
+      "local": {
+        "revision": "3efaec58e9bd86a71ad62bccd1435cc9941a22c7",
+        "coreManifest": {
+          "path": "config/modules.json",
+          "sha256": "8f39145c4cda3e6cb0266dec46a011a40d0ffb1fe7e17187d86bf36836794e29"
+        },
+        "identicalProducts": 25
+      },
+      "origin": {
+        "revision": "f69f5f924d170b1506a55ba6d5e54f3e3f8948cd",
+        "coreManifest": {
+          "path": "config/modules.json",
+          "sha256": "8f39145c4cda3e6cb0266dec46a011a40d0ffb1fe7e17187d86bf36836794e29"
+        },
+        "identicalProducts": 25
+      }
+    },
+    "coreDifference": "config/modules.json adds tests/memory/test_temp_promote_oom.c. No change to any of the 25 product trees, headers, manifests or licenses."
+  },
+  "sourceAudit": {
+    "treeBeforeReportAndDocs": "fbbb30b5317f6951a66bbfc75f8c43b8284afced",
+    "reports": {
+      "windowsCRLF": "eefb644e9871d50f7c57fad86a797c4204d66af7e62e8a49035a8477fbfd5e16",
+      "windowsLF": "41e5f1e5efd6cafe272ece7db99e3188d5e3911fd892e9a417b41ac5f160b2f6",
+      "linuxLF": "5f2a7487e45344aa57da3f789521ef6e1357f2b6a6866470accb202cc8541e1c"
+    },
+    "products": 25,
+    "peerEdges": 20,
+    "exampleFiles": 272,
+    "testFiles": 494,
+    "unitTestsPerPlatform": 5,
+    "functionNamesByProduct": 3330,
+    "scope": "Unpreprocessed declarations and source file counts only. No inference about execution or public facade coverage.",
+    "differingDependencies": {
+      "xoauth2": [
+        [
+          "xjwt"
+        ],
+        []
+      ],
+      "xwork": [
+        [],
+        [
+          "xhttp",
+          "xhttp-policy",
+          "xllm"
+        ]
+      ],
+      "xws-server": [
+        [
+          "xws-client"
+        ],
+        []
+      ]
+    }
+  },
+  "api": {
+    "functionMappings": 43,
+    "publicConstants": 38,
+    "scope": "Existing API map and constants, not independent execution of every API or all fault paths."
+  },
+  "tools": {
+    "governedBuild": "Git 0d92b7e89 plus the two 27ef5fd6d release response files, source witnesses and local SDK top-level headers. Use the checked-in xrt.h and xruntime.h and the matching Windows xrt_decl.h on both targets. No full SDK refresh inferred.",
+    "windows": "Original batch ran through DLLs and import definitions. Eight ignored embedding C fixtures from the local release tree and a committed lifetime test supplied afterwards. Resumed original fixture and CLI commands in an isolated batch.",
+    "linux": "build_linux.sh from the isolated source inputs. Existing GCC warnings in the bundled TCC.",
+    "archiveSha256": "c184a9490fd7a1a020b08c8d3843f36afd48997ab022d9c2e0f6ab0706feabbf",
+    "buildIndexSha256": "3778440a9226d0be1e8a9b7562ea5c08ecee9bc8d621400dd1ec8d9daed7b254",
+    "externalScripts": {
+      "source.py": "d6f9c43891221ae7e12bf5b3d12ae908fe759cabdd5b2be2e29095869cb4261d",
+      "compile.py": "18998679adb7a035f7e35f809a8760960668c73fc299731852b172de4d9f02b3",
+      "manifests.py": "43727feac7b0628ea2419c5eeb0c2316a1a28d819c2520ae455efe7600a196d9",
+      "witness.py": "78ae3dab09dd245e1d8a40fafacb4ebb5d81710ba67ce05fc9e72d4de551b556",
+      "finish_win.py": "e8cee9823f324786b633819c2bb0eb8b85df2d3af71521ab9ca9fe88bb365d22",
+      "ac_zip.py": "f5126cf0e4bf4e95b9e8bafae47f60e3f762930f750462595b195a773f6e0ea6",
+      "campaign.py": "4c20bd009c151c2df39512c00b0487efd5924020476c03665b1042fd44dc0559",
+      "ac_proof.py": "ed3696a1cc2dd162cab2277a94dc89d528ad43700bcfedfd5b86fc7a8795788d"
+    },
+    "mockServerSha256": "b466857dbfdff759ecedd045863c765472c2e75b3547c6e780f78f9e4ba7949e"
+  },
+  "gates": [
+    "Compare upstream snapshot and API map, verify embedded compiler headers and object hashes.",
+    "Compile native closure and check the loopback CA and DNS fixture with independent key and certificate matching.",
+    "Run three new lessons and allocation failure/retry with JIT and standalone builds from source, installed and restored packages.",
+    "Run six established fixtures with JIT and standalone AOT on each default installation. Verify no engine imports.",
+    "Build shared consumers, init, call twice, check teardown and unload before and after restoring each zip.",
+    "Rehash all files named in 31 compiler reports per platform. No mock directory or generated certificate in the archives."
+  ],
+  "benchmark": {
+    "scope": "Registry count and third provider ID only, same resident implementation, handwritten C and xlang in one standalone image. First timed call then 1000 warm calls per process, 11 alternating pairs per operation. Local snapshot under concurrent machine load. Startup and compilation excluded.",
+    "count": "C reads the count. xlang adds the method, extern and resident conversion to int64 and error handling. No XRT heap operations counted.",
+    "id": "C borrows a pointer and counts UTF-8 via xrtStrView. Resident xlang also scans the NUL terminator, duplicates seven ID bytes plus terminator and tracks the owned language string. One extra XRT allocation per call. Both consume the character length.",
+    "limits": "Counters cover XRT allocations and reallocations, not every system call or lock. No zero overhead claim. Snapshot/config copies, callback conversion, gate and cleanup overhead and detailed index errors still require separate qualification."
+  },
+  "externalRoot": "F:\\xlang-acceptance\\xacme-snapshot-20261216",
+  "platforms": {
+    "win": {
+      "archive": {
+        "entries": 561,
+        "file": "xacme-resident-win_x64-1.zip",
+        "manifest": "b3c829d97caa5e25f371a9dcf97ed02e954e594f6568763f27caa6e81cf435e4",
+        "sha256": "6bb37afeae680890278c54d89b5f3c7e95e9ea016a6a67906c16800beb9c44c4"
+      },
+      "benchmark": {
+        "imageSha256": "ecdf2bc043622d7843859d0d9b1eb52acbc4b6d57daffa87fe992872e29174f2",
+        "imports": [
+          "msvcrt.dll",
+          "kernel32.dll",
+          "ucrtbase.dll",
+          "SHELL32.dll",
+          "ws2_32.dll",
+          "IPHLPAPI.dll"
+        ],
+        "inputsSha256": "e3edb0e741dcc5269275fae371ae23d4f236f4f60dc1eee07f81a8fdb3e9f2be",
+        "pairs": 11,
+        "scenarios": {
+          "count": {
+            "measurements": {
+              "cold": {
+                "c": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 1.00000761449337,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    0.7999915396794677,
+                    2.800006768666208
+                  ],
+                  "samples": 11
+                },
+                "xlang": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 2.1000014385208488,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    1.600012183189392,
+                    9.60000033956021
+                  ],
+                  "samples": 11
+                }
+              },
+              "warm": {
+                "c": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 0.0026000052457675338,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    0.0024999899324029684,
+                    0.0051000097300857306
+                  ],
+                  "samples": 11
+                },
+                "xlang": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 0.06849999772384763,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    0.056599994422867894,
+                    0.08969999908003956
+                  ],
+                  "samples": 11
+                }
+              }
+            },
+            "samplesSha256": "60e1634dd64c549265e417b86e46d4f6a3e38dd0128c4440fd49a8b7398465fb"
+          },
+          "id": {
+            "measurements": {
+              "cold": {
+                "c": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 2.1000014385208488,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    1.6999983927235007,
+                    8.399991202168167
+                  ],
+                  "samples": 11
+                },
+                "xlang": {
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianAllocations": 1.0,
+                  "medianMicroseconds": 4.7000066842883825,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    4.1000021155923605,
+                    11.500000255182385
+                  ],
+                  "samples": 11
+                }
+              },
+              "warm": {
+                "c": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 0.02230000973213464,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    0.02200000744778663,
+                    0.03959999594371766
+                  ],
+                  "samples": 11
+                },
+                "xlang": {
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianAllocations": 1.0,
+                  "medianMicroseconds": 0.5803999956697226,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    0.5723999929614365,
+                    0.8409000001847744
+                  ],
+                  "samples": 11
+                }
+              }
+            },
+            "samplesSha256": "85cebecc33be81eefb08d83d8818c9ab8004a372c3a3d3fe4997433a32dc92f5"
+          }
+        },
+        "warm": 1000
+      },
+      "compilerBuildLog": "2053a1103acbf346f2ea554897ca11a9987ab3372c433b693cc2e9069091105c",
+      "default": {
+        "default-2": {
+          "checks": [
+            "inventory",
+            "native-contract",
+            "native-mock",
+            "independent-grant-pair",
+            "basic-jit",
+            "basic-aot-build",
+            "basic-aot",
+            "owned-jit",
+            "owned-aot-build",
+            "owned-aot",
+            "retirement-jit",
+            "retirement-aot-build",
+            "retirement-aot",
+            "flow-jit",
+            "flow-aot-build",
+            "flow-aot",
+            "provenance-jit",
+            "provenance-aot-build",
+            "provenance-aot",
+            "read_account-jit",
+            "read_account-aot-build",
+            "read_account-aot",
+            "native-compiler-version"
+          ],
+          "result": "725a37d246929d2908fd4a082ced7d9d9392a79677f13e7ae31eddbef8c7da73",
+          "standalone": {
+            "basic": {
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "17a2470b57ffa104489c1188b83cf69d884fa86b3c199886cc4ed6acfb8c9540"
+            },
+            "flow": {
+              "imports": [
+                "msvcrt.dll",
+                "ws2_32.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "fe93478c95ff67e26f04de2de6aa20fb3ea5127a06042085361964216a300436"
+            },
+            "owned": {
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "796abc4871fa9cb3a5538f1fba97de56fd226784f87261ed03911136087bbc0f"
+            },
+            "provenance": {
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "c7757cb8d4247c9cfb30576ebc81cb92c59907df927c7bde7788d13222252db6"
+            },
+            "read_account": {
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "5dc6014aec6e5432b0d1a6ff280e7277a398d08db1295277a5ad2bd6ee05c261"
+            },
+            "retirement": {
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "d98a0da3f21fb2dae19516c59f6281bdf9ff4d0a87fdfcdefeb62f35a375072f"
+            }
+          }
+        },
+        "restored-default-1": {
+          "checks": [
+            "inventory",
+            "native-contract",
+            "native-mock",
+            "independent-grant-pair",
+            "basic-jit",
+            "basic-aot-build",
+            "basic-aot",
+            "owned-jit",
+            "owned-aot-build",
+            "owned-aot",
+            "retirement-jit",
+            "retirement-aot-build",
+            "retirement-aot",
+            "flow-jit",
+            "flow-aot-build",
+            "flow-aot",
+            "provenance-jit",
+            "provenance-aot-build",
+            "provenance-aot",
+            "read_account-jit",
+            "read_account-aot-build",
+            "read_account-aot",
+            "native-compiler-version"
+          ],
+          "result": "19d00a4f40c1ee1d0def16708b02840203711502f54d8072ee1164c3b01c384d",
+          "standalone": {
+            "basic": {
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "18ffc065ac916aa4934f63a3faa47ff12ad8f5aa0df7bbed2573512c5d0f5d0a"
+            },
+            "flow": {
+              "imports": [
+                "msvcrt.dll",
+                "ws2_32.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "b2a7ae77cb0da587f023b0bd3d77ce982510627cb1efb3aaaf938a1661b8b7af"
+            },
+            "owned": {
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "607dbe6ac84d6489137f4f757c79d31ebbec3ea094a6e519032c28476d162778"
+            },
+            "provenance": {
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "b55cafc61cace707eac4a53c3806d305e69585926c1335c941a30d444f74e1c8"
+            },
+            "read_account": {
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "56c5732af88c71cd85fba632ecced2e2641913f49bf99912b265867a6a18a5b0"
+            },
+            "retirement": {
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll"
+              ],
+              "sha256": "5861d70c5955e6cec996bf1da847384527bb5cb7e195b0e893a1420dca0fbb49"
+            }
+          }
+        }
+      },
+      "native": {
+        "checks": [
+          "inventory",
+          "compile-xl6_code_lease",
+          "compile-xl6_closure",
+          "compile-xl6_cell",
+          "compile-xl6_native_handle",
+          "compile-xl6_thread_exit",
+          "compile-xl6_ownership_domain_net_dial_base_native",
+          "compile-xl6_ownership_domain_tls_stream_native",
+          "compile-xl6_ownership_domain_tls_stream_future_native",
+          "compile-xl6_ownership_domain_tls_dial_native",
+          "compile-xl6_ownership_domain_tls_dial_future_native",
+          "compile-xl6_ownership_catalog",
+          "compile-xl6_ownership_domain_native_future",
+          "compile-xl6_execution_resource",
+          "compile-xl6_execution_failures",
+          "compile-xl6_execution_worker_exit",
+          "compile-xl6_net_backends",
+          "compile-xl6_detached_work",
+          "compile-xl6_execution_net_engine",
+          "compile-xl6_ownership_domain_net_engine_native",
+          "compile-xl6_ownership_domain_net_resolver_native",
+          "compile-xl6_ownership_domain_net_buffer_native",
+          "compile-xl6_ownership_domain_net_tcp_native",
+          "compile-xl6_ownership_domain_net_tcp_base_native",
+          "compile-xl6_ownership_domain_net_udp_base_native",
+          "compile-xl6_ownership_domain_net_udp_native",
+          "compile-xl6_foreign_context",
+          "compile-xl6_foreign_callback_scope",
+          "compile-xrt_single_header_impl",
+          "compile-xlir_xacme_native",
+          "native-link",
+          "native-contract",
+          "native-mock",
+          "independent-grant-pair",
+          "native-compiler-version"
+        ],
+        "executable": "b015db6fa91a2f1f8de7489d06531c6ab3c1a0f826d9af071ebc3144e5a080de",
+        "gcc": "gcc (GCC) 16.2.0",
+        "inputCount": 158,
+        "result": "2d30b353c2e2f36518bf5ae8b0b63906b6421ab8f46111c88ee41c4a308563a5"
+      },
+      "offline": {
+        "bench-1": {
+          "sha256": "8ce30c3707e357aca15037c217f3f3cec1cbca42a269d853e041036542f16e27",
+          "tests": [
+            "examples/registry.xl",
+            "examples/settings.xl",
+            "examples/local_callback.xl",
+            "test/registry.xl"
+          ]
+        },
+        "installed-1": {
+          "sha256": "a5c136fd1d5e7a32046c14383d831b52cc47b520bf4c1a469f8e5f706873a56e",
+          "tests": [
+            "examples/registry.xl",
+            "examples/settings.xl",
+            "examples/local_callback.xl",
+            "test/registry.xl"
+          ]
+        },
+        "restored-offline-1": {
+          "sha256": "d9ce7b995f276b7b36e6d53ae2a7fde33dfbdca818aef2674166de755385ae8b",
+          "tests": [
+            "examples/registry.xl",
+            "examples/settings.xl",
+            "examples/local_callback.xl",
+            "test/registry.xl"
+          ]
+        },
+        "source-1": {
+          "sha256": "b513adc816635be53a3d8ec5235674ba5600cf87b32d89b603932462923cefb8",
+          "tests": [
+            "examples/registry.xl",
+            "examples/settings.xl",
+            "examples/local_callback.xl",
+            "test/registry.xl"
+          ]
+        }
+      },
+      "platform": "win32",
+      "resident": {
+        "stamps": {
+          "tcc_builtin_resources.c.stamp.json": "735eceef14572f528a6fafda947724c4045e1648a10c909f770813cc3ee71b50",
+          "tcc_builtin_resources_runtime.c.stamp.json": "445c30df6e3ca814cf28871314ea0008c02183694e22f56fd7341ee4f887bbcc"
+        },
+        "xacme": {
+          "__xl_compiler/lib/bindings/xacme/upstream/host-features.h": "618b07e81c7b4d5f2dddfc6278b09f2f8f68ad30f61377d2dfc6f09d9163fb96",
+          "__xl_compiler/lib/bindings/xacme/upstream/host-wait.h": "f7ad2baafab22b43480cac468572c2605d797e68ed7a6a3eb9e961f7d56d7570",
+          "__xl_compiler/lib/bindings/xacme/upstream/xacme.h": "5ad7c4cea698e2b4cff400104d91d4dd02f14a919853d18060afe72c4e1724f6",
+          "__xl_compiler/lib/bindings/xacme/upstream/xacme_decl.h": "3623c1cb4d9622eef75a12289092d0e20d1d978b8d0b39d7c5643b485657e171",
+          "__xl_compiler/src/runtime/xl6_xacme_abi.h": "96537e5e6615139f3d0fb775198ab02b60a3180e14415ad5987b6f1acf51950b",
+          "__xl_objects/static-compiler/src/runtime/xl6_xacme.c.o": "8a657268095b6de5dc4961f88b6fac1a1f8684dc3c1dd46bc7e640ea058ed58a",
+          "include/__xl_runtime/xl6_xacme_abi.h": "96537e5e6615139f3d0fb775198ab02b60a3180e14415ad5987b6f1acf51950b"
+        }
+      },
+      "resumeLog": "dacf45f240e7bfa63fa7e5f33dc4274ae293e82d991e1dffe1e25ee81fee6df4",
+      "shared": {
+        "restored-shared-1": {
+          "binary": {
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "ucrtbase.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "SHELL32.dll"
+            ],
+            "sha256": "ab0fa3eb9dbf150b3650e222b43026637d7db9d114cb90199bcc441b9fe84e09"
+          },
+          "checks": [
+            "default import",
+            "native host module init",
+            "two exported calls",
+            "checked unit",
+            "unload"
+          ],
+          "sha256": "912b7dd1b9c41b37450b0d897fd2eccd93dd872e4b8f43c3d61b5e92f217cced"
+        },
+        "shared-1": {
+          "binary": {
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "ucrtbase.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "SHELL32.dll"
+            ],
+            "sha256": "c954816e6f8ea64af697e1daa0632ce27f970deff7edc3c21a8e8ac7e948f791"
+          },
+          "checks": [
+            "default import",
+            "native host module init",
+            "two exported calls",
+            "checked unit",
+            "unload"
+          ],
+          "sha256": "c409add082f6f6b766526de6279880e9f05734059f32fedb465abb3b446bc184"
+        }
+      },
+      "tools": {
+        "xl.dll": "fa04a3baf6f3bf003396fc8eb5a92df28f71a61573e3fddf65682e337ed23cac",
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xlc.dll": "26e832e68b2bb9f6cb4f18ee235c1fa9a142d46633626c652208bcbd86586d0e"
+      },
+      "traces": {
+        "bench-1/bench/inputs.json": "e3edb0e741dcc5269275fae371ae23d4f236f4f60dc1eee07f81a8fdb3e9f2be",
+        "bench-1/examples-registry/inputs.json": "8f684ee75226c435a443208a3d07874f80225164717e3390d5322c2a1675aa92",
+        "bench-1/local_callback/inputs.json": "84847b4adb726db57485fea1eaac566473329e968feb72427b2066c873542ca2",
+        "bench-1/settings/inputs.json": "474b23db48ed9b11d44049ac6639a40a2ce5bdf6f0cc94f6dfee404cd71bef7e",
+        "bench-1/test-registry/inputs.json": "719cdead30fd23cb0556c5c5238575d3a69de79d892e71d1344d688d8cec5c8c",
+        "default-2/basic-input.json": "8340785768ea2e497fb78a588c84ebb5437eaddaf8ef173c363a64b98246bc2c",
+        "default-2/flow-input.json": "0911ba5ae9d0c9ee6f5ba05ea199186305d4f6731430b8f33c31a43895e5d263",
+        "default-2/owned-input.json": "c5e9fe87f6844eb4ed74a9325933a371a069467f48fd4b3fa7921a1c69ae7bc4",
+        "default-2/provenance-input.json": "9edb672e24b02737c5603ba475a61c4935d087ea62a17f9411726feffceef6a9",
+        "default-2/read_account-input.json": "0cf0e834ff2e4a8bc209a47e167ae4f650ef60ee555dd07a8560a3b80c635522",
+        "default-2/retirement-input.json": "a703c64666de77f9acd3c891116c1008b0ee932e49e5a54795523584ad2505bc",
+        "installed-1/examples-registry/inputs.json": "81633fee4387494a0edc8914e420f8b2ed65cc8f2223ba69f6770efa298b2a7d",
+        "installed-1/local_callback/inputs.json": "74e751e0fc6c11341be08b51f858bd6a78690b050da4f79d70698fb1eb5c9f0e",
+        "installed-1/settings/inputs.json": "d88d96a94cbfb2455c15663c714b024d885f597ad968a51509323ee5eb3efb31",
+        "installed-1/test-registry/inputs.json": "a6a2f0bffc32627b773b3761e5752c80036cbecf057a040efcab97dee1fa4688",
+        "restored-default-1/basic-input.json": "95151d0dc270ba9294467f88641fda2b1db23b88beaf8999b1642bf721f6a0ba",
+        "restored-default-1/flow-input.json": "18f3775f60a42ed016a3cf927d5a3d20f4972950731866a481da7816471065e6",
+        "restored-default-1/owned-input.json": "63437f94aaa975a8f38a026f44e0a6984f9ee1889d6f7591edde1522894bfdaf",
+        "restored-default-1/provenance-input.json": "66980a317564bc141edcf980e87efc6fe180fbf439bc7ccfe7ffc37324fe31a5",
+        "restored-default-1/read_account-input.json": "2b80d1117b2b0de11cac56215f5d173f9d07255fb0b2bb1be303566957970db4",
+        "restored-default-1/retirement-input.json": "10be0a49e906608841e8da92df680ba011338db21120f5f8970629c0fc78c0e3",
+        "restored-offline-1/examples-registry/inputs.json": "f704fb66c4fc38ab1936cd44834f3aea119a520594ae4c95b76c9fff8829a5af",
+        "restored-offline-1/local_callback/inputs.json": "505f0b9fac83ccb41dd0760e31bd842fa712c1afbd60aff9a3f7dbd7c19588b2",
+        "restored-offline-1/settings/inputs.json": "bd49549f9782be3b1ecf35de171c95b22434d27b0aa5a5108f571ce1de80a623",
+        "restored-offline-1/test-registry/inputs.json": "7407965663037773e34cc98184dbc884521c87a422e6dc5ac39e2606a52c5b53",
+        "restored-shared-1/shared-inputs.json": "623bf05fece7bbcf7cf1037a88e63e7e71b36231cdb978ac2b10c768940de898",
+        "shared-1/shared-inputs.json": "fc29f8350511b59136266fa93ecd0059a81b66979be25b7632eaa123730dcc0e",
+        "source-1/examples-registry/inputs.json": "c187d4edf8e7f00a48ce1187912334107600c10b1a8345103c349abe4a37ad17",
+        "source-1/local_callback/inputs.json": "a6c8b0aeda1109b3508ab5b62e456aa3ca8464ad667105d616bda3b6bba80de7",
+        "source-1/settings/inputs.json": "b06d14ba92047261e8a3f75ef31e519d41df713fc479b31f2f10f716de0d1449",
+        "source-1/test-registry/inputs.json": "89df9507d08487648786bde1599c037bddbc58910d6015cba34c31f9cc412e3f"
+      },
+      "uniqueInputFiles": 47,
+      "windowsEmbeddingFixtures": {
+        "docs/stdlib-function-reference.md": "2aa4715abeacf895666d58ee2b5c2bead997aef8bda00007c9f205cd57d918a4",
+        "finish-isolated.bat": "853204e6f3272396bff2e7d8d57b40b5d427f083c452d2e8a33e023a2d460395",
+        "release/win_x64/examples/embedding/xl_dll_embed_string.c": "f2f52a8533245a5c0698ef5528974809dcda5202fd43c30ee7359d643d827b03",
+        "release/win_x64/examples/embedding/xl_dll_link_host.c": "230e1ede7143e80d3c7ed57a21dce4f1148364fc49d7a2709dd6757c0ff4d16c",
+        "release/win_x64/examples/embedding/xl_dll_loadlib_host.c": "a54ec14897050c887b29e73f5ab0e0d131d1e900001f48e4a7d573fd7a35ac86",
+        "release/win_x64/examples/embedding/xl_dll_null_context.c": "093c12f1a8e19ba202809ff3c433f131a3f096c7f0c804ae0d0a66e61fc1bb0c",
+        "release/win_x64/examples/embedding/xl_dll_threaded_host.c": "8f71b03b060d536f3e1904663ba4e992207f92f0b150f4b3a6bd976d2307e170",
+        "release/win_x64/examples/embedding/xl_dll_xrt_exports.c": "725e8fecb347ba92be5a9fef791ca7190286e3eeb32b2314aa6dd897746194c2",
+        "release/win_x64/examples/embedding/xl_run_demo_win32.c": "be107bd99ff5cf80e780bc1c5c2d2325f3a46ff1b96709e1a9dccaaf87e9a58f",
+        "release/win_x64/examples/embedding/xlc_api_embed.c": "8e589a8f29b02fa48a6bcff1e9b20c4cb3facdccb499bfd317afa82a0581d408",
+        "test/cases/xl_dll_module_dependency_lifetime.c": "f00965343bbcf25414877fb82ce379544f8921cece20d831b911cd03d5bf657c"
+      }
+    },
+    "linux": {
+      "archive": {
+        "entries": 559,
+        "file": "xacme-resident-linux_x64-1.zip",
+        "manifest": "11b2bd3f425c89e0b979a98fc35e84ebd954c073c60ffc7bf5935199493b6820",
+        "sha256": "28926c5c592c6d7ae34ea7d7887b28a98715421573f9f8fbc0d5d9df8ff774c3"
+      },
+      "benchmark": {
+        "imageSha256": "03cbd6f723a26cf625159ee1a6f1460cf077c91d8ad302c97b13ebce442bb001",
+        "imports": [
+          "libm.so.6",
+          "libmvec.so.1",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "inputsSha256": "e6ca179d4c8f2d1451e4ba136548af46134a0d9dcbd2757119502c4e93de4e0a",
+        "pairs": 11,
+        "scenarios": {
+          "count": {
+            "measurements": {
+              "cold": {
+                "c": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 3.299999889350147,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    3.1999998100218363,
+                    4.199999921183917
+                  ],
+                  "samples": 11
+                },
+                "xlang": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 3.5000000480067683,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    3.3999999686784577,
+                    4.79999994240643
+                  ],
+                  "samples": 11
+                }
+              },
+              "warm": {
+                "c": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 0.002900000026784255,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    0.0027999999474559445,
+                    0.03349999997226405
+                  ],
+                  "samples": 11
+                },
+                "xlang": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 0.04570000010062358,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    0.04560000002129527,
+                    0.07379999988188501
+                  ],
+                  "samples": 11
+                }
+              }
+            },
+            "samplesSha256": "c114e06453eceae854d2353f728552ddff49cecf93f2fc9e3bc77fd0fc7e1ff4"
+          },
+          "id": {
+            "measurements": {
+              "cold": {
+                "c": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 3.499999820633093,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    3.299999889350147,
+                    4.599999783749809
+                  ],
+                  "samples": 11
+                },
+                "xlang": {
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianAllocations": 1.0,
+                  "medianMicroseconds": 3.999999989900971,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    3.299999889350147,
+                    4.199999921183917
+                  ],
+                  "samples": 11
+                }
+              },
+              "warm": {
+                "c": {
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianAllocations": 0.0,
+                  "medianMicroseconds": 0.01420000012331002,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    0.013399999943430885,
+                    0.0328000000990869
+                  ],
+                  "samples": 11
+                },
+                "xlang": {
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianAllocations": 1.0,
+                  "medianMicroseconds": 0.20039999981236178,
+                  "medianReallocations": 0.0,
+                  "microsecondsRange": [
+                    0.16090000008261995,
+                    0.22209999997357954
+                  ],
+                  "samples": 11
+                }
+              }
+            },
+            "samplesSha256": "f54ee42f1a13bf53492911ce7305f9a347989fd1969129f8a539a83961627da7"
+          }
+        },
+        "warm": 1000
+      },
+      "compilerBuildLog": "f5852c0c611e8ee31e29687b9814b435055f0c3e91d47edc7046d698827c2572",
+      "default": {
+        "default-2": {
+          "checks": [
+            "inventory",
+            "native-contract",
+            "native-mock",
+            "independent-grant-pair",
+            "basic-jit",
+            "basic-aot-build",
+            "basic-aot",
+            "owned-jit",
+            "owned-aot-build",
+            "owned-aot",
+            "retirement-jit",
+            "retirement-aot-build",
+            "retirement-aot",
+            "flow-jit",
+            "flow-aot-build",
+            "flow-aot",
+            "provenance-jit",
+            "provenance-aot-build",
+            "provenance-aot",
+            "read_account-jit",
+            "read_account-aot-build",
+            "read_account-aot",
+            "native-compiler-version"
+          ],
+          "result": "889a654b1e269ee2a35da54f2dcd2b2b9b69262b321971c25ca7bb693291f37a",
+          "standalone": {
+            "basic": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "0732d01d5f1a5fae06905eec01118233e4d68098f8e7f8db8a9d4d4e6a95539e"
+            },
+            "flow": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "57e5fec5104b51c71b47b7ce814efa0795c881afc40fa65a1cd677db79b2d531"
+            },
+            "owned": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "344383c538d5ea7d4f8557b2e15ab409c457f2dc1dcd8fae5516568a76e182ac"
+            },
+            "provenance": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "633867c9819dc0a7f995151587aaa1ce8d344306d9133c60488118fa65674282"
+            },
+            "read_account": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "0b12b28af59ae51ab711793e07563199321b77d3584ce7a8dadcfb461b0bc5b5"
+            },
+            "retirement": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "70bb83d6eb91f84b78cad8d84790eae6ba57baaee178ff0b24f556c90e3168e9"
+            }
+          }
+        },
+        "restored-default-1": {
+          "checks": [
+            "inventory",
+            "native-contract",
+            "native-mock",
+            "independent-grant-pair",
+            "basic-jit",
+            "basic-aot-build",
+            "basic-aot",
+            "owned-jit",
+            "owned-aot-build",
+            "owned-aot",
+            "retirement-jit",
+            "retirement-aot-build",
+            "retirement-aot",
+            "flow-jit",
+            "flow-aot-build",
+            "flow-aot",
+            "provenance-jit",
+            "provenance-aot-build",
+            "provenance-aot",
+            "read_account-jit",
+            "read_account-aot-build",
+            "read_account-aot",
+            "native-compiler-version"
+          ],
+          "result": "7c9c0ca34af638253b395cdbfe98b10cf1a09a6a5da6025ca097e3783a51f423",
+          "standalone": {
+            "basic": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "4177c35b740e82d435b97b19f3719a77c9bb246842e2247051cfb5101c3c18f7"
+            },
+            "flow": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "7e73ec9279295ef7251c738c3df56dd8142ec0d6ea42f8999a021ca422cb8c40"
+            },
+            "owned": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "7dc7197ac511879408dd06f1a41767e8d6284a01ab4b09da9e091c98b16a9fbc"
+            },
+            "provenance": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "cddfb591d080e5762ffc7d0c298d7fce2b9d7868976c714fcd95360130975ec7"
+            },
+            "read_account": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "f820e8c246672f764eb408a8ba7c35d927afbca2400b676ac3a2fde4d041fdf8"
+            },
+            "retirement": {
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "sha256": "b74406e7239e6372c11209001dae25bffa0fb0956dcb541c6593dc5eeab2dd10"
+            }
+          }
+        }
+      },
+      "native": {
+        "checks": [
+          "inventory",
+          "compile-xl6_code_lease",
+          "compile-xl6_closure",
+          "compile-xl6_cell",
+          "compile-xl6_native_handle",
+          "compile-xl6_thread_exit",
+          "compile-xl6_ownership_domain_net_dial_base_native",
+          "compile-xl6_ownership_domain_tls_stream_native",
+          "compile-xl6_ownership_domain_tls_stream_future_native",
+          "compile-xl6_ownership_domain_tls_dial_native",
+          "compile-xl6_ownership_domain_tls_dial_future_native",
+          "compile-xl6_ownership_catalog",
+          "compile-xl6_ownership_domain_native_future",
+          "compile-xl6_execution_resource",
+          "compile-xl6_execution_failures",
+          "compile-xl6_execution_worker_exit",
+          "compile-xl6_net_backends",
+          "compile-xl6_detached_work",
+          "compile-xl6_execution_net_engine",
+          "compile-xl6_ownership_domain_net_engine_native",
+          "compile-xl6_ownership_domain_net_resolver_native",
+          "compile-xl6_ownership_domain_net_buffer_native",
+          "compile-xl6_ownership_domain_net_tcp_native",
+          "compile-xl6_ownership_domain_net_tcp_base_native",
+          "compile-xl6_ownership_domain_net_udp_base_native",
+          "compile-xl6_ownership_domain_net_udp_native",
+          "compile-xl6_foreign_context",
+          "compile-xl6_foreign_callback_scope",
+          "compile-xrt_single_header_impl",
+          "compile-xlir_xacme_native",
+          "native-link",
+          "native-contract",
+          "native-mock",
+          "independent-grant-pair",
+          "native-compiler-version"
+        ],
+        "executable": "89b5ad54cd7a57593e6398cc689e83fd95241487e6c244b083c0ad1701c92bbb",
+        "gcc": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "inputCount": 158,
+        "result": "79b06ec07d4a43cb298bef938c1cd222cd510e42d6a6f567ebc9d6b72f88bcc0"
+      },
+      "offline": {
+        "bench-1": {
+          "sha256": "f54cf3d5dbf91d980d0ef336e3964b8b94f5447db1d8c2161db35a11edefe9d8",
+          "tests": [
+            "examples/registry.xl",
+            "examples/settings.xl",
+            "examples/local_callback.xl",
+            "test/registry.xl"
+          ]
+        },
+        "installed-1": {
+          "sha256": "b3af087d20ea05da1570c311579791d1bccb431ad520b5ae434b16a0f63b6c57",
+          "tests": [
+            "examples/registry.xl",
+            "examples/settings.xl",
+            "examples/local_callback.xl",
+            "test/registry.xl"
+          ]
+        },
+        "restored-offline-1": {
+          "sha256": "2e198de116bcfb33c16b31411d4a399b24aaf1132dee36644347c98fb6158052",
+          "tests": [
+            "examples/registry.xl",
+            "examples/settings.xl",
+            "examples/local_callback.xl",
+            "test/registry.xl"
+          ]
+        },
+        "source-1": {
+          "sha256": "6f59005a936010fe1bb6c62dc33da6c013072375c6e3501c9ae38117c1f69ee4",
+          "tests": [
+            "examples/registry.xl",
+            "examples/settings.xl",
+            "examples/local_callback.xl",
+            "test/registry.xl"
+          ]
+        }
+      },
+      "platform": "linux",
+      "resident": {
+        "stamps": {
+          "tcc_builtin_resources.c.stamp.json": "da260a24dec52defbebd0bb5d233c5193dc0da19d34a781c47d3486533646634",
+          "tcc_builtin_resources_runtime.c.stamp.json": "14cf377eae33d5faee3256bb9e6c9ba4de2c49c894abb77fd05219ebb9fea7dc"
+        },
+        "xacme": {
+          "__xl_compiler/lib/bindings/xacme/upstream/host-features.h": "618b07e81c7b4d5f2dddfc6278b09f2f8f68ad30f61377d2dfc6f09d9163fb96",
+          "__xl_compiler/lib/bindings/xacme/upstream/host-wait.h": "f7ad2baafab22b43480cac468572c2605d797e68ed7a6a3eb9e961f7d56d7570",
+          "__xl_compiler/lib/bindings/xacme/upstream/xacme.h": "5ad7c4cea698e2b4cff400104d91d4dd02f14a919853d18060afe72c4e1724f6",
+          "__xl_compiler/lib/bindings/xacme/upstream/xacme_decl.h": "3623c1cb4d9622eef75a12289092d0e20d1d978b8d0b39d7c5643b485657e171",
+          "__xl_compiler/src/runtime/xl6_xacme_abi.h": "96537e5e6615139f3d0fb775198ab02b60a3180e14415ad5987b6f1acf51950b",
+          "__xl_objects/static-compiler/src/runtime/xl6_xacme.c.o": "0eeca8297922396fdab405b927f3c34b0dd22e970790c7b2c594e66c0f6310ce",
+          "include/__xl_runtime/xl6_xacme_abi.h": "96537e5e6615139f3d0fb775198ab02b60a3180e14415ad5987b6f1acf51950b"
+        }
+      },
+      "shared": {
+        "restored-shared-1": {
+          "binary": {
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "sha256": "325820e7591bdf40385c02dd444cf1efa6dc1f02b4a4a7578aac0d448d78a69d"
+          },
+          "checks": [
+            "default import",
+            "native host module init",
+            "two exported calls",
+            "checked unit",
+            "unload"
+          ],
+          "sha256": "f1a55447b6e5f07a1ffefa33b87938ba91487cb675c783b1c90d877c2455dc4a"
+        },
+        "shared-1": {
+          "binary": {
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "sha256": "dfa4dec01b5b9bc03c9f9bc541b8730dd168fc0fdffe630a2984c1211e87a987"
+          },
+          "checks": [
+            "default import",
+            "native host module init",
+            "two exported calls",
+            "checked unit",
+            "unload"
+          ],
+          "sha256": "0be27d7dda26ac6decbc964d53e40609408de6e3ae1c350f47579c4901dbd562"
+        }
+      },
+      "tools": {
+        "libxl.so": "22bbf067dc4adf8b865123d2d3b3ade99100fd302d9f270bfb03e65d1e722987",
+        "libxlc.so": "7307fd74ee412b263e6ff71e7c76376adabacf64c48ccea2fc79cd3721dd6a4a",
+        "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8"
+      },
+      "traces": {
+        "bench-1/bench/inputs.json": "e6ca179d4c8f2d1451e4ba136548af46134a0d9dcbd2757119502c4e93de4e0a",
+        "bench-1/examples-registry/inputs.json": "cfec45b59fc8efa2127cb10eb93d2b6cbc3f92bb627e38b7be37d6fd80017eba",
+        "bench-1/local_callback/inputs.json": "4e9c125618609f2715075cdb3a611494dabbe4128b0f21a629f19970e01039a1",
+        "bench-1/settings/inputs.json": "3db755129fb789a70cdd9613aa788bf18be8eaf8623fc3c611ddaf9a73c500f8",
+        "bench-1/test-registry/inputs.json": "c9fd516a4411b5a161d09da1206d5e7169eda1785d438b7b144e5533c486931f",
+        "default-2/basic-input.json": "be1055f05f085a4a32ab927339919176caaa3c5f8808e193df23463639501fd0",
+        "default-2/flow-input.json": "0568070fa6a9b6abc39f91dc3d0d63bbcc8be33e908fee906bf58f2d61868f25",
+        "default-2/owned-input.json": "b8f63f53cc088a6ea84cda626eb80c9add89e46a608821defb0fdb4661ee06a1",
+        "default-2/provenance-input.json": "a9e9f22f1f1952cf2823ff12426fc23ed315d7704e729f2f2d35ee4d3cbd7077",
+        "default-2/read_account-input.json": "957205fcf6bba49f9d2a86ec193c5e87e66727000dc13ebc8b6966102aa30ac7",
+        "default-2/retirement-input.json": "6b1ad8469e6e82f315fe2f88a2b70f24072935c1cc342eeb176f08452f69a4f8",
+        "installed-1/examples-registry/inputs.json": "e6e3fd0dce2af6ebbbed8aa9ee006b42c4efc1fbc000db0108ff1e90aecc54ca",
+        "installed-1/local_callback/inputs.json": "0170fa5ee8ff8d8c4227014d38872c417c6ac9ebebd05841bfda52337700edc3",
+        "installed-1/settings/inputs.json": "44119270d3635eed09b5c31e35affeb03dc70f6c00f2676f658311c525c3d7b9",
+        "installed-1/test-registry/inputs.json": "799ddd55cf19a1967a6482f1feb0c327d24ec40ff015b8a8fedb3451b5d35961",
+        "restored-default-1/basic-input.json": "d9f99c0edc6c2432bcd34818fdbdc4930dee0d74520fc32278a011b448283fd1",
+        "restored-default-1/flow-input.json": "2da7ffb2513a88618201e1806395ce0221aef0c89d053ae4ccb3c58072d0ef9e",
+        "restored-default-1/owned-input.json": "1e322e97b51643c231c33702841afd4679d5e1306264236ec3692fae7c681f5a",
+        "restored-default-1/provenance-input.json": "4b26b3c377d5509193def2e53aaba57051643118af8fd91037655166e45d14c2",
+        "restored-default-1/read_account-input.json": "0a188a436905e94f4132c8992b8b0ca13183dbe46787e183037e8421fb4b00d3",
+        "restored-default-1/retirement-input.json": "226221c578314bf3845243e903f576365434c66275a52e7e73b333de11f5e59d",
+        "restored-offline-1/examples-registry/inputs.json": "8fa5c28e8ea93796f88707ceaba1e6def4117c76e8cf77baf8cf7daf4d747cbf",
+        "restored-offline-1/local_callback/inputs.json": "a77a76afdd3de2cfa82c375e821c781c097e681e5dbbb5053068b651a95a0999",
+        "restored-offline-1/settings/inputs.json": "7bde1092f45389535d7748644b8f8e0343483ffad31e948306c91118cf6ed7b8",
+        "restored-offline-1/test-registry/inputs.json": "3b2ea9aea6c407bf183c80ade8b7f64723d5c2e352f4975b8740d11103682afb",
+        "restored-shared-1/shared-inputs.json": "10a754c37f76b8fe0070e99fb6846035ef866daa5578068e04522bb7fad6c64e",
+        "shared-1/shared-inputs.json": "be7c473e21ea7f3ed39a62633087035696b51e56a8d69e5ceb1acaf53f017e75",
+        "source-1/examples-registry/inputs.json": "84ae58949e97011c01c685fb03f41405583f59f59a4217876ee8cef2c8ede3f6",
+        "source-1/local_callback/inputs.json": "ec9da65d3894dfd7a38a15408845a95b30f6c29593e0001e0f2131292ef2ed97",
+        "source-1/settings/inputs.json": "a0ff448335d7456b1d955c2ed6bd4e5e687cf6c936ca6774ce57b43cf70e7ef0",
+        "source-1/test-registry/inputs.json": "875f3131ba125f503959cdaf679f410c02cb1469ff642f1963d73fba0d9dc4a6"
+      },
+      "uniqueInputFiles": 286
+    }
+  },
+  "releaseChanged": false,
+  "inputsSha256": {
+    "build.bat": "f7ea8369231cb038e910be429af096245a19e375ce75aac1321a1a9b5141a1a5",
+    "build_dll.bat": "a7a1d2698613de7f2b27f86be3b28d65b4d31412e3558d2fbd9ebb0c4b5edaa9",
+    "build_linux.sh": "be0b015d50e253c3c7219b9db5f2983fa7e7a4276b001035054cd939c3686416",
+    "dev/extlibs/xrt-integration/declarations.json": "17db6898be077aa7a12ad91f4d4f50e7bf012a0890644c6dfb682097fe0f5d65",
+    "dev/extlibs/xrt-integration/upstream.json": "b558da179af144aae52b38ed90b6b89d8fafea982c4ec2673fe9e71a69ff886d",
+    "lib/bindings/xacme/README.md": "6ec291ce5aff6c9504709e314246db460dabc29737db6518deeaea1f8270683e",
+    "lib/bindings/xacme/api-map.json": "50b0cf1e6ed562146e8af3f508d451637344a732a7afe501a0d42db7ec82dffa",
+    "lib/bindings/xacme/bench/reference.c": "df31cedc8e3669fb2fc3d170fc30f9d81d2ccd20c7e8679b69d2af0192524032",
+    "lib/bindings/xacme/bench/reference.h": "631cc10e03f98b26a9474b6486104099d5100eafa44553330f07f7b4539b7b9c",
+    "lib/bindings/xacme/bench/workload.xl": "55e6ee3ea8e1985fe4706f60a615d59b1248a985a4084a76475f136fbdf87a75",
+    "lib/bindings/xacme/examples/README.md": "d84385e6daf3b97ef18f56bc446f56175e2bf6ccfe1c15d128a0c0282cc65efa",
+    "lib/bindings/xacme/examples/local_callback.xl": "c726624d9a9f72d95e04608f94f3a99df48cf81673cd237ede5a274546e286a5",
+    "lib/bindings/xacme/examples/read_account.xl": "68b158a329fb5e1b6d1dcc77a9db0682123730ff1a20779ef81035b80b405ea4",
+    "lib/bindings/xacme/examples/registry.xl": "ab3ccd5a0c980fe288893ae0adf89c6801071796c7b24e1773149b58f87d2a1d",
+    "lib/bindings/xacme/examples/settings.xl": "f1db5ee1b2932084dc4e1fd74574e5a52badbcd9a4b7a2466518f56c57455d94",
+    "lib/bindings/xacme/native/xacme_impl.c": "5a78ebbee7da9262b07a36569fcfa02b46b81d06a7ac29c2451685d95d83d798",
+    "lib/bindings/xacme/src/xacme.xl": "d0102214c7b33ab55865e3a719785f77482030fe2041f48460d045dce7c1f30f",
+    "lib/bindings/xacme/test/basic.xl": "d0d7513ad6979b69d57027be7a7d7d6e37aa180c8b3f57c0bbbf3d007cd2fd2f",
+    "lib/bindings/xacme/test/ffi_export.xl": "c9b564fda101ea988178112238da868116108477235f0a65c68b6ad579c15cfb",
+    "lib/bindings/xacme/test/flow.xl": "9042ba09a440d7573fb4903ece83cfcb0dcf5c0fa39de73930290f68e97d90ac",
+    "lib/bindings/xacme/test/owned.xl": "c3f914fe45242d060c4e3a275be98a5a2df0ead21d1080abead211cd08537150",
+    "lib/bindings/xacme/test/provenance.xl": "eca0baa7eaed21d5a8c8bbe65f603391c042edf9657437f53e1815d88097312e",
+    "lib/bindings/xacme/test/registry.xl": "d245bbad326868037dd0236a77c2c74a59aeade24055869dbd8bb68451cae6cf",
+    "lib/bindings/xacme/test/retirement.xl": "f68b58a7d5538821415132fc3bdabd83c5c297d87ad0870cb2b12b8d856ce216",
+    "lib/bindings/xacme/upstream/.gitattributes": "d2abe2230accb59ba78fcf379cafe28a0a57c7ab6e9743384ed94b8530bc0642",
+    "lib/bindings/xacme/upstream/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xacme/upstream/host-features.h": "618b07e81c7b4d5f2dddfc6278b09f2f8f68ad30f61377d2dfc6f09d9163fb96",
+    "lib/bindings/xacme/upstream/host-wait.h": "f7ad2baafab22b43480cac468572c2605d797e68ed7a6a3eb9e961f7d56d7570",
+    "lib/bindings/xacme/upstream/modules.json": "618645c508e688d4a86d1f7c7d460f12639e2a0ea44e31e638565a6417e4d474",
+    "lib/bindings/xacme/upstream/source.json": "2a9f4ceddccf90a6d4418501642d51b1d5a3c241d9c5d2f470e52a301d654917",
+    "lib/bindings/xacme/upstream/xacme.h": "5ad7c4cea698e2b4cff400104d91d4dd02f14a919853d18060afe72c4e1724f6",
+    "lib/bindings/xacme/upstream/xacme_decl.h": "3623c1cb4d9622eef75a12289092d0e20d1d978b8d0b39d7c5643b485657e171",
+    "lib/bindings/xacme/xlang.package.json": "838b1c163ba70c53f6c38a52ee0f27291d92ca4e02e45c0cec8fdc24f3f58690",
+    "lib/bindings/xcron/vendor/.gitattributes": "2ead2731a4cd8186aa6d0771a337c0dd9b5be5eee5737c1ed6eac65d9cc7ddd5",
+    "lib/bindings/xcron/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xcron/vendor/xcron.h": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+    "lib/bindings/xcron/xlang.package.json": "4d22bf36036b1c372510120ef18e93957bb787014ba00c33777aeacd39b7e9f3",
+    "lib/bindings/xhttp-client/vendor/.gitattributes": "d4102e1b42cd3e003dff13b3589f8167879f3af66267d7328a8e58c8a69072e8",
+    "lib/bindings/xhttp-client/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xhttp-client/vendor/xhttp-client.h": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+    "lib/bindings/xhttp-client/xlang.package.json": "a71a0a822f5d85c6a5acd327717bbaaedde3157b1db6dc52fd6cc2d62099aa46",
+    "lib/bindings/xhttp-policy/vendor/.gitattributes": "669dfd3398b91f7a3aeeb0b4f7329088f6db0690b3618bc4cac52baf64b9cbeb",
+    "lib/bindings/xhttp-policy/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xhttp-policy/vendor/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+    "lib/bindings/xhttp-policy/xlang.package.json": "9b93c6023f1a6410c69745bd58baec2e846300b9a1045a868b35ec1d7267f458",
+    "lib/bindings/xhttp-server/vendor/.gitattributes": "8997cf7c103639f2cab0f01d7049b3d7df17792e6b1e11ac0253adade6df59f6",
+    "lib/bindings/xhttp-server/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xhttp-server/vendor/xhttp-server.h": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568",
+    "lib/bindings/xhttp-server/xlang.package.json": "f5b0ac7335e7370693e6113317bd00ece5bd418d331e5988995efd742aa4a4bd",
+    "lib/bindings/xhttp/vendor/.gitattributes": "f3077aaf39b4488fbcb8cbd3d2e6e0589a00922ce18620ea47d2f44c75f5a04d",
+    "lib/bindings/xhttp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xhttp/vendor/xhttp.h": "31c1c9145222124d45bc4624a14eb4d9d437296c7016d79ab259bfe40ebee034",
+    "lib/bindings/xhttp/xlang.package.json": "2b764f16f7a2ee95522c64de36f53ebc4feed8f29262b4f98cc0b3af3f842ed9",
+    "lib/bindings/ximap/vendor/.gitattributes": "113086a5d8a492ca201e02a36a1ac56f5fc75a8d814133364893da83515e69a1",
+    "lib/bindings/ximap/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/ximap/vendor/ximap.h": "05efd8f37ea9ee5fd083ed33ca4e176ee4e1bc55d7d2333c2864bc79f4fb7cca",
+    "lib/bindings/ximap/xlang.package.json": "f009b3f92b4f79e571ad1415aa8b6ac43c08b10b3aa58d15bbbf3deb026efc4b",
+    "lib/bindings/xjwt/vendor/.gitattributes": "e735cdc9272896d53b28f46992a1515ddb0809e876e9935dfb91ba73cff59691",
+    "lib/bindings/xjwt/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xjwt/vendor/xjwt.h": "fa1b5355d0ab95bcc978b69509803eb0c091538e81ebd6c6a5853f110ebf1ac4",
+    "lib/bindings/xjwt/xlang.package.json": "7ecf3abaa737a66ffaadd65207e4249e58b052cacfb098e3c70d1890c3a3807f",
+    "lib/bindings/xllm-session/vendor/.gitattributes": "90f5431a10f1bd6987512b14a7a5c32b5e47fb744861efabe92b3643515f8e51",
+    "lib/bindings/xllm-session/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xllm-session/vendor/xllm-session.h": "9a911acdf3a0b8212f88c64c35accbff5b39aeb3072d4b9b9cf485b721068ba1",
+    "lib/bindings/xllm-session/xlang.package.json": "1691cd62cb5f6aa4cc9a87b04802b8d3762bd4edf3ff31dbebe6611f473471a0",
+    "lib/bindings/xllm/vendor/.gitattributes": "0e300b45da2d246ba3cc1a1c86b81cbf976c525e662f62e8083b880d5b6f1b44",
+    "lib/bindings/xllm/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xllm/vendor/xllm.h": "4d8a8fee4af2502d29aaef139f896537a05aae6cc7f66580c16b998727f13b8b",
+    "lib/bindings/xllm/xlang.package.json": "3b1aa0b9b6cfe18b372987f17d81e88ad4681752a1114cf91d69601f21edbe9f",
+    "lib/bindings/xmail/vendor/.gitattributes": "7edfb98ce047e3845dcc9980e416c71f223095856ed5a439c0f108633535f9bd",
+    "lib/bindings/xmail/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xmail/vendor/xmail.h": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+    "lib/bindings/xmail/xlang.package.json": "568ce22c654787771d944fcd0eebed1ab1324cb04892036707ae0375eedb2700",
+    "lib/bindings/xmqtt/vendor/.gitattributes": "31b1ab9beb491b5c3c0031d89cf72bdb859faf955199144573e1a7c1e5bd5f83",
+    "lib/bindings/xmqtt/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xmqtt/vendor/checkpoint-examples.json": "b5ad275ea52d0774ad5f3b349c427ace3f296cb615086882ab792cb879a8ddab",
+    "lib/bindings/xmqtt/vendor/journal_slot.h": "b188c717d8b0b72daa148960272aeac67b5199662a3f2b78216078c464cedeab",
+    "lib/bindings/xmqtt/vendor/store_compact_online.h": "1a006a573f8d7cb39dc3edad5322043f98f8cb6370e381616cb18804faa893de",
+    "lib/bindings/xmqtt/vendor/xmqtt.h": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc",
+    "lib/bindings/xmqtt/xlang.package.json": "d9a1f0ad6db8c30cf2efa2ad382e2b62a8d0c20a9158d3d4055152b3355879a5",
+    "lib/bindings/xoauth2/vendor/.gitattributes": "26971b372b3ddde5dc06c67449d5dba0e2b6ff67f304a298971edf54bbf5ff7f",
+    "lib/bindings/xoauth2/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xoauth2/vendor/xoauth2.h": "ca190eea057c77a7698973d09c7cce5bf1fd91fb44b5cf49c2021a1d1b8042e3",
+    "lib/bindings/xoauth2/xlang.package.json": "15697f38717b93b4446d7eb68791c1e53e677856104ff1498f8646a1019d1f63",
+    "lib/bindings/xpop3/vendor/.gitattributes": "da9238725c4bc1dc574eceb8d7ab184a220a6b99ce14bf981500c7621371daa6",
+    "lib/bindings/xpop3/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xpop3/vendor/xpop3.h": "0a29e83127657270f62bbb8f3321cd38fa297a9ecea77aae00b80d3bff07035a",
+    "lib/bindings/xpop3/xlang.package.json": "5daa9afa443f577ec7370df3ee1d389e3864f80cbe487c312ef546cfed02af01",
+    "lib/bindings/xredis/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xredis/vendor/xredis.h": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6",
+    "lib/bindings/xredis/xlang.package.json": "21f00344e529cb456c6bf6456cef8698699a34e922ef6f351a9566aeef4b4bd1",
+    "lib/bindings/xrpc/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xrpc/vendor/xrpc.h": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f",
+    "lib/bindings/xrpc/xlang.package.json": "378091dd74271b6b6fb951095395edab28e4fedb8f91608892d7cea51388c73b",
+    "lib/bindings/xrudp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xrudp/vendor/xrudp.h": "8bcf5b3bee2ff870a407d74c8492b972a08d8e7c0f7f8ec4c33601f0f7baad40",
+    "lib/bindings/xrudp/xlang.package.json": "ffd09f8128707b569abb84be6b54c619e2d46ef5d1b9d76d055bbb5479790567",
+    "lib/bindings/xsmtp/vendor/.gitattributes": "d8734ffc4dc12290b2759a0438450f4a911b5bed82e155dfbabaa5a6a8ec45d3",
+    "lib/bindings/xsmtp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xsmtp/vendor/xsmtp.h": "5eff53950c5dfb8fc924cd8e348179c69e85a212a5d1d876105ebeba4bb316f8",
+    "lib/bindings/xsmtp/xlang.package.json": "5649f39601cf6ba355e9a0d3d1cd409c84d6fb447522bce90c9c19a601436f77",
+    "lib/bindings/xssh/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xssh/vendor/xssh.h": "f6eedbd9d6628120cc978e96f6237f777047c5f1cbe3a2f2fdb363fab3aceb11",
+    "lib/bindings/xssh/xlang.package.json": "e0b25ab0d2618e8d3bad96906ced159b688b58a0f8a16d533944a56fe5a7c73e",
+    "lib/bindings/xtp/vendor/.gitattributes": "4d5172d958e0f4ab52d2b22fb41f1d9b6e7b19c6a911f983332c57e2038fe062",
+    "lib/bindings/xtp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xtp/vendor/xtp.h": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae",
+    "lib/bindings/xtp/xlang.package.json": "4168e0fc840cfd66261c3b211747e63b040da95fd4798d7bdf10a379789a8704",
+    "lib/bindings/xwork/vendor/.gitattributes": "81b1af4ed03fbafa2a321e90d3d084807afbd4ac0fe408fbb61261d02f08194d",
+    "lib/bindings/xwork/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xwork/vendor/xwork.h": "d8cf3c010c8ee42bd8bd24b1f2d8b76b238efe9a4153bed1b90208f6d237f1f7",
+    "lib/bindings/xwork/xlang.package.json": "7a8cc8c4af9ea480fb6d96eb056b2b7e38b7408d656410a599a912ae268add08",
+    "lib/bindings/xws-client/vendor/.gitattributes": "1f4fdc527eb84aa8f1235a35abb51d7043c123df7c8bdf239fbebb206e6b2b2c",
+    "lib/bindings/xws-client/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xws-client/vendor/xws-client.h": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac",
+    "lib/bindings/xws-client/vendor/xws-client_decl.h": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4",
+    "lib/bindings/xws-client/xlang.package.json": "0f35d5a1d65207615fbf33464524be4d8d59b3ddd9852c598f747cc1540af77b",
+    "lib/bindings/xws-group/vendor/.gitattributes": "7e715dc029c2142f21394312a4887e26adffd74562990eac556203d5f6c22159",
+    "lib/bindings/xws-group/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xws-group/vendor/xws-group.h": "39e6f72d5c3975072019dbda83f9d63258b6441b31b764e7b976be9dad804a1f",
+    "lib/bindings/xws-group/vendor/xws-group_decl.h": "0c62c95159e8c0f4869be1997968e75e5dd4d85e6bad9a1a0011780387faef4f",
+    "lib/bindings/xws-group/xlang.package.json": "2804a200aa3140cfd2a626b8e576fa4260fcc17e7bb6ccf50d7e9d2f915acb29",
+    "lib/bindings/xws-server/vendor/.gitattributes": "5bddc75878f9d1554ea63e41e2617fe81081d7dcc6fee69a686c0793093fa3f5",
+    "lib/bindings/xws-server/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xws-server/vendor/xws-server.h": "5ab700be8d3a3c55e80a2be9cffd15680033b7daf2ebc4f1008c4d8f49fdb7c3",
+    "lib/bindings/xws-server/vendor/xws-server_decl.h": "e2b17de1d9bab7dd6936b39f335836098bf197a80ea47beb67ef1b05423ba346",
+    "lib/bindings/xws-server/xlang.package.json": "78450651376b39fe0ad7748a785a468617760021ea9ff365645e17d266be0e63",
+    "lib/bindings/xws/vendor/.gitattributes": "991f9ce9c9af928afd8db0cbe7faf849fb6d573dd425ac9bc958fb77fb8c0797",
+    "lib/bindings/xws/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xws/vendor/xws.h": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33",
+    "lib/bindings/xws/vendor/xws_decl.h": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2",
+    "lib/bindings/xws/xlang.package.json": "5fa576c63810d4d411b03cccf600ff2d60eb6fd67dea4958a11de5fb148d54b7",
+    "lib/xrt/xrt.h": "1157ed36aca39ad5f175e557ced01747741eac6ba269c433a6e29f5f4a64c437",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "lib/xruntime/xruntime_features.h": "35ff6ab5bc4d7b5dcf5773efc2ffa4e9857aa48fb169c17683d3afdf15051372",
+    "src/api/xl_foreign_error.c": "1c62866db01f7002e2e21b992b15fda8fda8638cd7472fd526a1f67f7ef0ffe8",
+    "src/api/xl_foreign_error.h": "4c81a3082a251bd2efa52db535e83f47cc640b76a16afe2aea3a308f47494afa",
+    "src/common/xl6_xrt.h": "c903a68aeee7c852860bf809abb227bc0f63e3b672d101d3c881ac9ac6ba153a",
+    "src/compile/xl6_compile_unit.c": "9d1cc21ee47c4fd255efada2624ef868ceda58f1d9a467df59e1a33413657d5b",
+    "src/runtime/xl6_asn1_abi.h": "04832f3b52b1c2a5de232750909a36c8735b2149df34e69c2a26a2ba42e0b32a",
+    "src/runtime/xl6_atomic_abi.h": "82bd5cd3ec88690262c652da916edd1cb9db0e75fd314c8302912ac9cb0b6c22",
+    "src/runtime/xl6_capture.h": "bd784222f8003be784dd9c2aecdcddf15f10bc77affe335d3f1a87eef82e95d7",
+    "src/runtime/xl6_capture_v2.h": "d9defcf30776c57abd1822eddeed29ca4dd0e9e1dc3a1b52e75aa98b003e5bfa",
+    "src/runtime/xl6_cell.c": "d8650b2c9991c30097b2fe3fa928e9ebf3810a7d63882bf450598b086ae9aacb",
+    "src/runtime/xl6_cell.h": "7459b2efc6cf57ff02d000b11c7bd3e9b1669ac12a5f977ec277eaec15efd5a5",
+    "src/runtime/xl6_channel_abi.h": "b85616402b7b374c05168f45e3ef37f4db4a26faadf2000974d4e2989c1bdb19",
+    "src/runtime/xl6_channel_case_abi.h": "ac50e91ffa0c00c729be239a4cc1bc0de9fc2a8bed824c8a539d1639159f2154",
+    "src/runtime/xl6_channel_deadline_language.h": "4e5da969465f931ebcc3ca0f3edd99412c813cf63f63c1060535412733a004ef",
+    "src/runtime/xl6_channel_language_abi.h": "c33dac290f6870d931213085b1d318003cc83acc158146eddca34e14a19f1ecb",
+    "src/runtime/xl6_channel_wait_abi.h": "8bcfdd1a94bff0a7cf02e70ad5c8de7a4a339dbadbe33cfde25fb32b89c910ca",
+    "src/runtime/xl6_checked_result_closure.h": "c5085b2af79e3e79eb2d977ecaad35f61aad7580c67a295ee8e93ded0af5e444",
+    "src/runtime/xl6_closure.c": "e6e506783d37cf4cebf013673f53a541e85a32069d96faed2610c0f0ed7c0012",
+    "src/runtime/xl6_closure.h": "bf23cb6ba6e8a2bbbf6f570a35f218f98380198c9dfbcf10940aa3f023a5a143",
+    "src/runtime/xl6_code_lease.c": "ddebe2594216a90c404be435e30f6389756c65b9434b8243a4c114d85ded67fb",
+    "src/runtime/xl6_code_lease.h": "44f9b445445d0bef5b675d3f7b9040ab42d59a516990ae0f34e140bfce56442e",
+    "src/runtime/xl6_code_owner.h": "41577cfd42f6413233bf67d5aefaf17cac82df5fdd3f59717673aed46a8c7db8",
+    "src/runtime/xl6_codec_abi.h": "2d6d8d08957c8aa6aba940be49aaff9532423200cdeb85101899612066406515",
+    "src/runtime/xl6_compress_abi.h": "11e14bd085b71d476d46425ea0ec5af01efceabcc7292ccd16d6d7a816072cd0",
+    "src/runtime/xl6_concurrent_abi.h": "a4f66af74376727c1a0894b7f7984837ea5d3105f07d89a0a4144e7ea7f0dce0",
+    "src/runtime/xl6_concurrent_deadline.h": "12c543861b5941f7b60e73a893fcef7115e4b7c5fab0b4d8dea797e049efcbeb",
+    "src/runtime/xl6_crypto_abi.h": "d0eb0ec05725c74077813ef1ecb5771d8be0ee8ab7cdd63e4c953a2920620aa2",
+    "src/runtime/xl6_deferred_cleanup.h": "3041fdfafc8937259da2a45c185818ce5a61c68b994047c35faf1a6fd7c58c33",
+    "src/runtime/xl6_detached_work.c": "4f2e40357d52ba4eafaf32249dd37dd5a631f534de2e251b9443073178b8314c",
+    "src/runtime/xl6_detached_work.h": "df324f8969c293549dca96250adff5d4a88ec9d7ec2e79c811bdf3e15acde952",
+    "src/runtime/xl6_execution_failures.c": "f90716c55564c3fc2dc290521752a6d08ad4144f10d66bb97519d2afdf67ef9d",
+    "src/runtime/xl6_execution_failures.h": "452e422710faf546374c97e20157389fd1ba99ecd127fde071b001f2c47752dd",
+    "src/runtime/xl6_execution_language.h": "3ed546bbc38a4fc6b8f8f3e7ea40cb41fa67f41b9080ee3355682e853043ee63",
+    "src/runtime/xl6_execution_net_engine.c": "cc7c8645e21c4bc194f9465909833ee9f08ee60dadf5f50d2c2c601493a9c6ca",
+    "src/runtime/xl6_execution_net_engine.h": "d515c78f7733ec9249c1cb91d0b895f08ae91e9d4c548af60e80f951306c0506",
+    "src/runtime/xl6_execution_resource.c": "98a4094bf4dc8283e0b529db09cc07ed2128660ff5f3e4291913845c86789463",
+    "src/runtime/xl6_execution_resource.h": "be36b8a0466abff981f9d824505b2e0b9c7b83c73eb4da6f129ca19c8dd27cca",
+    "src/runtime/xl6_execution_resource_internal.h": "45fa59577c8a78b4ad3d7b0ca3b63d5fe33133155f7d432b507007d564b4e98d",
+    "src/runtime/xl6_execution_tls.h": "7f656cff2e3609eac8405876655fd452061619bd65c0774969db47a2f171234c",
+    "src/runtime/xl6_execution_tls_dial.h": "10e18b2727c248af8fe67fd9306ce621057eb963dd9de25b1f60c255a526e049",
+    "src/runtime/xl6_execution_worker_exit.c": "fa666f15fe9ed4117b690d3928c83e357e938727080c3aedb138a5a17bf41807",
+    "src/runtime/xl6_execution_worker_exit.h": "1a68ba8717c25dc26e0c55445ce0ff2cdfd75d056428d19ad29952a8a1d08846",
+    "src/runtime/xl6_executor_jobs.h": "9532a522cf92e7687b6851c73928b2cb69141a0b1c8fe376351d2fbc7d22b142",
+    "src/runtime/xl6_foreign_callback_scope.c": "f5bc1f631bc08f81a3e9cbde4849a499ca86d65387952b881fd744fe56e6343a",
+    "src/runtime/xl6_foreign_callback_scope.h": "d3e6118d48cde67e492b5ff51a9c04741520a6031ebd176b30c5daaa619caa79",
+    "src/runtime/xl6_foreign_context.c": "70630a9baea174fb4927f6b7a02783831857d6fa3b730216d25ed5b6244f0aca",
+    "src/runtime/xl6_foreign_context.h": "5593d788648ebf71b295a8821b13442ca3dd7b139add439754651a78281ef2b5",
+    "src/runtime/xl6_foundation_abi.h": "e483d798f7e5ce11fb99f9a75c4717c47d33d0ef90c36fc0509517e3cf7a3578",
+    "src/runtime/xl6_fs_path_owner.h": "4659b1477e50dbaa55a30a2c764f23a841afe618a3274fbc3d323e1ec0c88a9c",
+    "src/runtime/xl6_future_payload.h": "3c5c30c2cee44d8ee7abeafa2c61392dfad73b68b38283006ef3dd8f2db4febb",
+    "src/runtime/xl6_future_value.h": "d60254824c23a30eed059bb5d1e323cdbafb6fd4c7476085f7f04481a081352d",
+    "src/runtime/xl6_http_abi.h": "cec4be279201492ba8e24564239f8136c2e542d4656c8677c79f1cdf05092d71",
+    "src/runtime/xl6_http_policy_declarations.h": "28d5fd0fd1ac7a6bbde558f70226585f012bd7fcef05405cfe34dc2fe7217cce",
+    "src/runtime/xl6_key_abi.h": "0c985e599baa1cfe2c6524f69be26c13d692ecc1bd3cdb77448e9a49d10c944a",
+    "src/runtime/xl6_native_class_abi.h": "500893979337ed86e7f77ec7caa1dff4ecb0be23b2afa710b76e8a668e1b6b30",
+    "src/runtime/xl6_native_class_callback.h": "44a90e31ebdbce678a9cd96d2b3fda5f29598fc686293a4c2b4fb9d653f4a597",
+    "src/runtime/xl6_native_class_result.h": "39015ab13439e31c55f4d53964ea991da1dbd4beed5e208015cd8d36b1066904",
+    "src/runtime/xl6_native_handle.c": "1898cc86ee53e5178e05681e416993d9687295df3640557c731813ca8d4cdba8",
+    "src/runtime/xl6_native_handle.h": "e0b8f2e981407dc685cd4b2c8d965b20f5eb7c2432b71eb3c15b0e5566317a2d",
+    "src/runtime/xl6_net_address_abi.h": "c9b0c30a8b60d22ce5df9c8a302f0e672ab3b2831398c2493d0e8c1bfc80ba4b",
+    "src/runtime/xl6_net_backends.c": "fa154ab51a9727139a76e7743b1c7d68a167c9fbf832fad6491f23a03dfad3eb",
+    "src/runtime/xl6_net_backends_abi.h": "cde441c86955ff1b55ff954fcc6804ca8953ba101d63b4c4451cd34ee55db3d9",
+    "src/runtime/xl6_net_backends_internal.h": "6cdea1f637ab5f43df2539b27549d7b36d130a75113ddf8f1fa8c3da29907a54",
+    "src/runtime/xl6_net_batch_abi.h": "9a9fb81776ea321a58047609fd16376624dac9a8d985fa2d43ddebe7361c50e9",
+    "src/runtime/xl6_net_buffer_abi.h": "0e16765081956e93887d7485cd37292cf0a58a52affbd723bcd4f2f94827371d",
+    "src/runtime/xl6_net_bytes_abi.h": "850969fd2c004bf1df8ee6ebf21b89c76669b9bce3ce55ee78558dd38c6392f1",
+    "src/runtime/xl6_net_engine_abi.h": "08aa6ca06525096b0eda919d8c0d3edbdb0cf105adcf31bf67aef6af3e2e41b2",
+    "src/runtime/xl6_net_file_abi.h": "06d69e87aa26d70cb98d4e4aa2433cba0855068c6ddc943113747cb132411c17",
+    "src/runtime/xl6_net_interfaces_abi.h": "e350c2452233b336a8b66a16383980c71733ddc11645fc6bfcfea5bfa8451fc8",
+    "src/runtime/xl6_net_proxy_abi.h": "8b6582665f706acd1beb579a16eb1c6dd127c4658824902ce803c465042ff7f6",
+    "src/runtime/xl6_net_resolver_abi.h": "e086001e6bb357c317fbb52dd65ab3acfa27b9b87f08b73f2063c187df7ffc08",
+    "src/runtime/xl6_net_socket_abi.h": "78f6bae04187a7efe79fa5b89fc7e76d8bc1d6d8c200c16a473ec46cd5f52ccb",
+    "src/runtime/xl6_net_vector_abi.h": "fb5919396559f9360ab7f1eee2e2a465758eb1183156d82c1a3a4784b06f13fb",
+    "src/runtime/xl6_ownership_cancel.h": "3999cfee1a1118f51d18a868e06ae5b22d10c32c7a2e1705c697c4bedb2c7a21",
+    "src/runtime/xl6_ownership_catalog.c": "0f2fe38dea5eb6bfc608a6ed6bd8b1419098afea576b371b98ee0e8b6e09d746",
+    "src/runtime/xl6_ownership_catalog.h": "d5756a22f73d6f85842e6000e1cc37be3583a2fef2f38d390e778e655fd1a3f7",
+    "src/runtime/xl6_ownership_completion.h": "6634f5e27130133c49c258890d07a359f493684fbb337fae5f44b7f97bbcea0b",
+    "src/runtime/xl6_ownership_domain_impl.h": "2d223ae21585b1b4818b89be82a4023c0af07dba9d04a6dc6e82dc5add3f1597",
+    "src/runtime/xl6_ownership_domain_native_future.c": "e235616bc74ee3d89979e12045d59bcd728a4b862edbd6bb82261d6a21936118",
+    "src/runtime/xl6_ownership_domain_net_buffer_native.c": "1e630b0f62a6559944c5294b0685dd5a3426ef34906ce1d7414b6c033e4f4d64",
+    "src/runtime/xl6_ownership_domain_net_dial_base_native.c": "d47f4cd7f3319df2caaefe37d11f425cbd1552a7eaa1598f7e5c894ef55641e3",
+    "src/runtime/xl6_ownership_domain_net_engine_native.c": "380ac2ef66b7b0c1e5f153798602e4f762f2c12220a5e5199529297ac03c30a8",
+    "src/runtime/xl6_ownership_domain_net_resolver_native.c": "0e00bca969f89d33c91bd001e79c35c3fe681cea6b6bf0719f0206a247149e1b",
+    "src/runtime/xl6_ownership_domain_net_tcp_base_native.c": "ce4f56daa6318a46ee7cfb64a6540e4f542aab078dc1a6fc339477eac8d83dbb",
+    "src/runtime/xl6_ownership_domain_net_tcp_native.c": "12e1f891865f12cce0b2796f7898e76ae809429e54dda4b22a5923b9afc3de48",
+    "src/runtime/xl6_ownership_domain_net_udp_base_native.c": "bc8192cf38a53bbf1440f424cd58f5dc1b01992110231781e87a0e4b8634e3e3",
+    "src/runtime/xl6_ownership_domain_net_udp_native.c": "101185decb1e53575e48febe01d768c5d83a4816946ebd54c896ab27e0fb4e0d",
+    "src/runtime/xl6_ownership_domain_tls_dial_future_native.c": "e39a622d3e3000aca7b66854e65184c2ede6e29843b5bbf38e87e5ef5ebf128b",
+    "src/runtime/xl6_ownership_domain_tls_dial_native.c": "68df3a7e2bd9095226b548be73b2036acf2b5dead74067a52d975a8eee887479",
+    "src/runtime/xl6_ownership_domain_tls_stream_future_native.c": "a4c8841eca877a5863373d61b18b5144375dff4c2f405a1101a84a050a1e5716",
+    "src/runtime/xl6_ownership_domain_tls_stream_native.c": "9df148451c4e2bb5104ee9fd2b9a4b11970665b050448d5714d55247e06a5fe0",
+    "src/runtime/xl6_ownership_finalization.h": "ca20b049dcf32674916de0430a519a1991ab74e738072a41b24def119d57deb9",
+    "src/runtime/xl6_ownership_plan.h": "f9d95f4e6c334efb63214c43c629f256872e0efb97857c077b7b0ef0a186fbde",
+    "src/runtime/xl6_ownership_scope.h": "59b6702573579f22151a172b69a94fd9b53d86a8fe2414142227942476b9bc55",
+    "src/runtime/xl6_product_abi.h": "b302cc195170223e07908e67efcac51a492d6f385761957679cc15a494df7b0f",
+    "src/runtime/xl6_runtime_export.h": "32b64f73ea188cd85ef8ad52b6d4ea81fc334d711cfa659e454ea3baa06429b8",
+    "src/runtime/xl6_runtime_services.h": "e680ea7546bc818055ef38922dd41a672a41340d1898ee4c682dd229c0245f85",
+    "src/runtime/xl6_sequence_abi.h": "270ff0611ab96a66d171ad2221d4aec0e9c77ea61d7b4b002641859e6adc1f51",
+    "src/runtime/xl6_task.h": "673280168690c2151d89a2c7a2f2f40d9fcb5670009c6e3e0db6e1092a0ead8e",
+    "src/runtime/xl6_task_net_language.h": "85904781d7801555b4915bf681b6051b3780195d348de07addfa607798dc1e8f",
+    "src/runtime/xl6_task_pool_language.h": "1cf6bff4f118e05bfc15d01d04bcc2ee80b1576b430d2809b015716f60f48893",
+    "src/runtime/xl6_task_result_closure.h": "3caf9ae4e033e23d44e0e692f9ef3630cc9d9b87b30beeb6e8e86d1cdda1ac43",
+    "src/runtime/xl6_tcp_abi.h": "adadb8458f07c8442b932e7ebbc25e6aaadb4e40c7b6be95e8c80f8cd9feb3f5",
+    "src/runtime/xl6_tcp_data_abi.h": "0d2d340ca17cbed00ddc80b8e3538a73dffed8cc72104c1adfe02e33c8df1ed8",
+    "src/runtime/xl6_tcp_options_abi.h": "8bbe9537feb56fbb537ff6a04538c0ea456e2a9ef786864e5d3472dba9551f2b",
+    "src/runtime/xl6_tcp_proxy_abi.h": "faaa30a4e383747d71233adecb6cc34219c6b7a39c493981dd632e50f10395e9",
+    "src/runtime/xl6_tcp_recv_owned_abi.h": "356fa14f12308b5495244c0f12fc31734fb628290b56eaae51127fce766a0746",
+    "src/runtime/xl6_tcp_server_abi.h": "b20fb5710d57a971bcd15104ee546948fee65bc6b2441535dfa501f293c2b66a",
+    "src/runtime/xl6_template_abi.h": "4295a8eea8c64f3e2a9472b89a2ce7e07a2c6441f100b2eb328e32c8ade4b7a1",
+    "src/runtime/xl6_text_value.h": "21ad13fe7f2276a549225d862337ee293425b2d1e4ab3dcf742d2c952aaf9793",
+    "src/runtime/xl6_thread_exit.c": "db1d66519102b519b6365d8b869c17a8f2dce046c7fe9c90270da22d4e79b98e",
+    "src/runtime/xl6_thread_exit.h": "324f1ca13697b8b16a6d58e73bfd12667371881bb800a33c03f81db3d1d8081e",
+    "src/runtime/xl6_tls_data_abi.h": "0ca356fbd5ff92849bbb431ecb3e4a136deb07847b6d55469b95a55ad81f303f",
+    "src/runtime/xl6_tls_dial_abi.h": "d13f2feaf65f1ebabee4212525099fe1e899a68b965af119bc0a98bc56dc3a0c",
+    "src/runtime/xl6_tls_dial_options_abi.h": "c32241ee1bc238d5878b342142774a5770cedd0f939e0079c0f8676862ca0744",
+    "src/runtime/xl6_tls_identity_abi.h": "777bd3c8562e48d16d9a7a8154849d252834ce14be725d2c67bdb7c3da8effbd",
+    "src/runtime/xl6_tls_io_abi.h": "b465f900a3b1d385ec51d98ab3a794a17e50be089a588c6c227c026cb73b86eb",
+    "src/runtime/xl6_tls_metadata_abi.h": "35cd3ef0f6dfa0825dc54e47d63bc0984aa6103e613b4f289f276c4e2a04a58e",
+    "src/runtime/xl6_tls_parameters_abi.h": "67c93c3610e3756abdd21a405e8b4699227da904a07f4889ef3b2cccdab5578f",
+    "src/runtime/xl6_tls_resume_abi.h": "aca988c6f2f6e126c3e63615a381e5ae0fc445390fb404ba4892bee3d8912440",
+    "src/runtime/xl6_tls_resume_request.h": "61aa8176b771acdc0127046c1c53c862a71ada0af6ace3e1af987601763cbf5d",
+    "src/runtime/xl6_tls_revocation_abi.h": "3ab95730eb3af1c35ff74b85740abb4ac70bb625d95dd3142924fc9a3562d92b",
+    "src/runtime/xl6_tls_role_context_abi.h": "bb51adde3cc3d01eb240ecd49767cef17db57dbc1be9f4a36020a3f0e3f4b2c3",
+    "src/runtime/xl6_tls_selector_abi.h": "6b7db9220988e8f463dc6fd023488b076a742ad83a020cfd9b4c0bed522f2756",
+    "src/runtime/xl6_tls_server_request.h": "3e78fdcaa136a601a559ebc721d98a68e6e34b279dd06b1fe528630ab93e946a",
+    "src/runtime/xl6_tls_session_abi.h": "b72490b7a4e3cb9e141fdebd89fbf62c4cb01e00f6c3c09327294a1c53d46dc8",
+    "src/runtime/xl6_tls_stream_options_abi.h": "a73a9344fe06f6c91e5e119c7282f545dadc6ffc0ae21c398a4c99c6cde19bb0",
+    "src/runtime/xl6_tls_transport_abi.h": "81bde73c872a8b58602e5072210f6e614568afbddb9bc46f708d63f4701a7dc2",
+    "src/runtime/xl6_tls_verifier_abi.h": "173146bc4c44ecc6f6c99c9fcd51a9d9856601160c820b53195cf4d69d581535",
+    "src/runtime/xl6_udp_abi.h": "cd50fd14c64686f26797b596d8b1ea3dc58b383a05c3f6eee5f123b04660289a",
+    "src/runtime/xl6_udp_config_abi.h": "08a196b4c515e33652de17ff7e24416534237dac4698f9eba47dc3ea8476acb0",
+    "src/runtime/xl6_udp_config_fields.h": "3ba0e6ed5b721b07e31aa3c2756531ef81292e60234081cca76d9082e230b71c",
+    "src/runtime/xl6_udp_future_abi.h": "b00ac86e4f8454a0b8b4232bcfa534892d98d505108d3bd256ff71f9e6ea65a0",
+    "src/runtime/xl6_udp_stats_fields.h": "f30131aeb31dc2e8475c8d5f5bd7fcfd24bdb26648066ad402c979f54113d27b",
+    "src/runtime/xl6_udp_transfer_abi.h": "4f0c2723409dfbc84d8fde5bc5e96b1a81034a4a994217d9a3895ddbf2c1bd1c",
+    "src/runtime/xl6_ws_abi.h": "019075f4770a0b131b2550cfb4fc48d12c2f7730b276897ebb732ef3247c8a1f",
+    "src/runtime/xl6_ws_policy_declarations.h": "f4abc0cc18faa9e441e1036756adf1f9fdea2ed1c90c3875b3d092e3074c8730",
+    "src/runtime/xl6_x509_abi.h": "29e4a3bc2d68fab648eef786da3afa62fba164367486ca200c3d8f4c6f2b5f5a",
+    "src/runtime/xl6_x509_crl_policy_abi.h": "7825a1ccd9fd0b6f4a35e130ad1b6c0e5682f6dad63831bbcaa8380e051d6a24",
+    "src/runtime/xl6_x509_crl_profiles_abi.h": "28ee8874238e9a309c7116dead490bf33fe2cd62f18bacbfcd71e2c6c91ca723",
+    "src/runtime/xl6_x509_identity_abi.h": "67dc25c0ea468b6552e95c60be8f7b4c2e6983bc0f44ec70b7b2aed2cf48c80b",
+    "src/runtime/xl6_x509_path_abi.h": "cb866dfeb53e55262a3f092f3036f0f40220d8782a1a683bd03f521425838eb1",
+    "src/runtime/xl6_x509_profiles_abi.h": "85e390c5d54a1cb98632fc8ece4ba819a440896c081b5ffed8ca330c0fc3ce67",
+    "src/runtime/xl6_x509_records_abi.h": "b34ec78ff8f53dc84629e44ddbbb7e85cbdcbf0ba1e229af79f523d0c1947929",
+    "src/runtime/xl6_x509_store_abi.h": "74ca1f1719a670dd5aed33fd291f9dd4d3b11610c4b163a1607dc4748cc24b21",
+    "src/runtime/xl6_x509_verify_abi.h": "4cb9ccb9ac4f4b8b0757d0eef4e3c914a0c647dc70a1eedaff74722bdf8e5a44",
+    "src/runtime/xl6_xacme.c": "f72989578184ce217d8cf4126e9ff4a9661fa07baa9f98652c75302a78ecfea8",
+    "src/runtime/xl6_xacme_abi.h": "96537e5e6615139f3d0fb775198ab02b60a3180e14415ad5987b6f1acf51950b",
+    "src/runtime/xl6_xacme_symbols.inc": "fa612fb6e10f767ff4033193b124d78514145b66e912106446c8e0acb4ef6c15",
+    "test/cases/test_numeric_arg.h": "b4948ef105ef8fe2ccbe27741f879f6a384207a10fe8fd9977b880bdefc5e364",
+    "test/cases/xlir_xacme_mock_dns.c": "9ffd3947736a52359bc2fe162192ccb1005aa8644dcd367d24969e29c43823b8",
+    "test/cases/xlir_xacme_native.c": "b9945ddbba8ae43d211984aa98f8f14d0f79b40f9f5a5c810cd179a5bc7ec948",
+    "test/cases/xlir_xacme_owned_probe.c": "379a4004e06396c23c01156c90ac2f9c2d5c571baf7d19e61c5be6166c4da6bc",
+    "tools/check_xacme.py": "dbe48d1ae26b358984dd668a8dc3f12a795a4a625e5018390ef7f2f482bf0859",
+    "tools/check_xacme_api.py": "80b136e157ff5c1649d1a47a224868317ffa4f4c94ec53f2850470e1eca8a008",
+    "tools/check_xacme_offline.py": "a96e5c8bd3e6e7f99baa9146324d089643a647d93debe05acfea7ccf8d84fe03",
+    "tools/check_xacme_shared.py": "e61bf6087476a894760bcb62a092d6bb79fbd2a3d5a0023835237df75cc8f235",
+    "tools/check_xhttp_native.py": "4cf22addb4b5bb0ce9ac11cd6d8c6130ac50c0930c99ce1e9b8c24432f88eac0",
+    "tools/check_xhttp_server_bench.py": "fcf85942da473d94ef37b4744c8785f8c551401769411c7b6f2dd8921f128a04",
+    "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+    "tools/check_xjwt_artifacts.py": "5a91895d85830aafcebe9530061a0a4e4858c62ae2c304a2c4893103fa85a690",
+    "tools/check_xrt_package_inputs.py": "729f29b2b6b22674ee73af0b782b764e1336a87b66d218552a781237570f0b44",
+    "tools/compiler_dll.rsp.in": "e63b725ad2783fff7a817c4a22742a811c6fa1f945636e6edc7a7f1000695e12",
+    "tools/inventory_xrt_extlibs.py": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434",
+    "tools/runtime_dll.rsp.in": "6152a08ac24916671ad043b5f8d09833573e1c66a0ee2b99eb9436484155c024",
+    "tools/snapshot_xrt_extlibs.py": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0",
+    "tools/sync_xacme_upstream.py": "2eeccab3239e2fece022053f7188c4109b66e45f1a7d833b1e49e6f0e71b529c",
+    "tools/test_check_xrt_package_inputs.py": "a14fd3af89eaffe02fb56e307d1dea76cb0974e7dfeb816015dd304ad455aa9e",
+    "tools/xrt_single_header_impl.c": "efc93f90782e98e69a8032ceb1641a6f4a9faa024272f52ceb75f8e93dfc0864"
+  },
+  "normalizedLfSha256": {}
+}

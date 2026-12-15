@@ -1,0 +1,11 @@
+import xacme
+
+// 枚举编译进当前运行库的服务商。索引从零开始。
+func main(...) as int
+    auto count = xacme.DnsProvider.Count()
+    println(count)
+    for index in range(count)
+        println(xacme.DnsProvider.ProviderId(index))
+    end
+    return 0
+end

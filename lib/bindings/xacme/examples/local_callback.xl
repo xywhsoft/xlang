@@ -1,0 +1,28 @@
+import xacme
+
+// 两个回调只修改内存中的标记。没有网络访问或真实 DNS 记录。
+func main(...) as int
+    bool present = false
+    auto add = func(string name, string value) as bool
+        if present then return false end
+        present = true
+        return true
+    end
+    auto remove = func(string name, string value) as bool
+        if not present then return false end
+        present = false
+        return true
+    end
+
+    auto provider = xacme.DnsProvider.Custom("memory", add, remove)
+    try
+        string name = "_acme-challenge.example.test"
+        if not provider.Add(name, "demo") then throw RuntimeError "添加失败" end
+        println(present)
+        if not provider.Remove(name, "demo") then throw RuntimeError "移除失败" end
+        println(present)
+    finally
+        provider.Unit()
+    end
+    return 0
+end

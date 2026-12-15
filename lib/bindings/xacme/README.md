@@ -1,5 +1,6 @@
 # xacme
 
+初次使用可从[三个离线练习](examples/README.md)开始。
 以 XRT XACME 为准的类型化 OOP 绑定。旧 `acme` 包、示例和设计稿已删除，不保留兼容接口。
 协议、JWS、TLS、五家 DNS provider、Store 和 Obtain 均直接使用上游实现。
 快照提交及校验值见 [source.json](upstream/source.json)，43 个公开函数的映射及
@@ -102,4 +103,4 @@ python3 tools/check_xacme.py --directory build/xacme-check --xrt /path/to/xrt --
 
 隔离重建的 Windows 和 Linux 运行树均通过默认导入、六组 JIT 和独立 AOT 用例及下游共享模块验收。`check_xacme.py` 使用 `--cli` 和 `--default-package` 验证配套运行树。 [Windows 回执](../../../dev/release-materials/provenance/xrt-xacme-default-win-candidate-20261204.json) · [Windows 共享模块回执](../../../dev/release-materials/provenance/xrt-xacme-shared-consumer-win-20261204.json) · [Linux 回执](../../../dev/release-materials/provenance/xrt-xacme-default-linux-candidate-20261204.json)
 
-独立的本地只读范例见 [examples/README.md](examples/README.md)。
+[循序练习](examples/README.md)涵盖服务商枚举、配置、内存回调和本地账户读取。

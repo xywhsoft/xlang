@@ -1,0 +1,15 @@
+import xacme
+
+// 只准备配置。普通请求与整个签发流程有各自的时间限制。
+func main(...) as int
+    auto config = xacme.ClientConfig()
+    config.Account.DirectoryUrl = xacme.XACME_DIRECTORY_LE_STAGING
+    config.TimeoutMs = 30000
+    config.IssueTimeoutMs = 120000
+    println(config.TimeoutMs, config.IssueTimeoutMs)
+
+    // 新配置拥有独立的 Account 对象。
+    auto fresh = xacme.ClientConfig()
+    println(fresh.Account.DirectoryUrl == "")
+    return 0
+end

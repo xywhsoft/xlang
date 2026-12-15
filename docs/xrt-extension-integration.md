@@ -40,6 +40,16 @@ python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 56bbc31edea
 
 2026-12-15 按本地 XRT `56bbc31e` 更新基线。复核时远端为 `e8f84ee3`。与 `0eb65f0e` 相比，扩展树只有 `xredis` 的两份 Sentinel 互通脚本调整了监听端口区间。[隔离重建回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-56bbc31e-20261215.json)确认 25 对实现头和声明头均与新提交一致。模块清单和许可证未变。外部验收目录中的 `committed.json` 与仓库的 `upstream.json` 逐项相同。
 
+## 检查源码包和内置版本
+
+2026-12-16 复核 XRT 本地 `3efaec58` 和远端 `f69f5f92`。相对 `56bbc31e`，25 个产品的源码树、成对单头、模块清单和许可证均未变。核心模块清单多出一项内存测试，继续使用已验证的扩展基线。
+
+在仓库根目录运行 `python -B tools/check_xrt_package_inputs.py --xrt ../xrt`。工具读取指定提交的 Git 对象，复算声明清单，检查 25 个源码包、依赖版本和 ABI、示例入口、测试文件、许可证及独立快照。添加 `--compiler-stamp <路径>` 可核对本机编译器的 `tcc_builtin_resources.c.stamp.json` 及其源文件，确认内置 XACME 头与包内版本相同。使用 `--out <新文件>` 保存逐包结果。运行 `python -B tools/test_check_xrt_package_inputs.py` 验证错误输入会被拒绝。
+
+- 两种 Git 换行设置下的 Windows 归档及 Linux 解包均通过。为七个包补齐了原始字节保留规则。20 条语言包依赖的版本和 ABI 全部匹配。清单中的 272 个顶层示例文件、494 个测试文件仅按路径计数，运行结果见各产品回执。
+- 上游清单和语言包的依赖分别记录。`xoauth2` 的 OIDC 组合涉及 `xjwt`，`xws-server` 与 `xws-client` 有互通用例。两者的基础包均不强制加载这些对端。`xwork` 显式列出联接所需的 `xhttp`、`xhttp-policy` 和 `xllm`。
+- [XMQTT 检查点复核](../dev/release-materials/provenance/xrt-xmqtt-checkpoint-refresh-20261216.json)对齐两份上游示例的版本记录。读取同步测试在每次创建线程前重置标志。Windows 和 Linux 各复核 43 份输入报告，重跑 33 个独立程序，并验证 10 个下游共享模块各调用两次、完成清理并卸载。静态 JIT 对线程局部存储仍按预期拒绝。
+
 ## 按声明核对接入范围
 
 [逐字段复核](../dev/release-materials/provenance/xrt-extlibs-fields-cfeac8be-20261214.json)把 4,463 条字段声明展开为 5,182 个成员。其中 319 条声明含多个成员，涉及 `xllm-session`、`xmqtt`、`xredis`、`xrpc`、`xrudp` 和 `xtp`。通用 C 检查现在逐个核对同一条声明中各字段的类型与偏移，并能识别匿名联合体中直接可见的成员和多维数组。计数涵盖预处理前的声明分支，各产品的编译、运行与交付仍分别记录。
@@ -123,7 +133,11 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 `xoauth2` 的 Windows、Linux 源码候选验证覆盖授权码交换、刷新、Bearer 用户资料及与 `xjwt` 组合的 JWKS 验签。测试使用回环 HTTP，无外部账户和凭据。正式交付前需要补齐服务商预设、回调与传输合同、故障、成本和联接验收。 [回环候选回执](../dev/release-materials/provenance/xrt-xoauth2-loopback-candidate-20261204.json) · [xoauth2 候选说明](../lib/bindings/xoauth2/README.md)
 
-`xacme` 的源码包位于 `lib/bindings/xacme`，两种编译器的 VFS 清单均从该目录取源。DNS 等待用 XRT 的原生绝对截止时间和同一个宿主运行时。Windows 和 Linux 上的原生测试完成模拟签发、证书私钥配对、借用引擎、回调、分配失败回滚和清理重试。上游 DNS 期限与诊断测试另行通过。双端隔离重建的运行树均以默认导入执行六组 JIT 和独立 AOT 用例，并由原生宿主加载、调用和卸载依赖 `xacme` 的共享模块。正式 Windows 运行包仍记录旧快照 `2d1c55d7`。 [源码与宿主回执](../dev/release-materials/provenance/xrt-xacme-resident-source-candidate-20261204.json) · [Windows 默认运行树回执](../dev/release-materials/provenance/xrt-xacme-default-win-candidate-20261204.json) · [Windows 共享模块回执](../dev/release-materials/provenance/xrt-xacme-shared-consumer-win-20261204.json) · [Linux 默认运行树和共享模块回执](../dev/release-materials/provenance/xrt-xacme-default-linux-candidate-20261204.json)
+[2026-12-16 XACME 隔离运行包回执](../dev/release-materials/provenance/xrt-xacme-resident-candidate-20261216.json)覆盖 Windows 和 Linux 的新编译器。各平台在原目录及独立解压目录验证默认导入、六组本地签发与生命周期用例、[三课离线示例](../lib/bindings/xacme/examples/README.md)、分配失败重试和下游共享模块卸载。每端复核 31 份编译输入报告。当前实现随宿主构建。独立原生动态库、静态库和正式运行包仍待验收。
+
+`tools/check_xacme_offline.py` 使用同一程序中的手写 C 对照服务商数量与标识查询。每组 11 对进程，各记录首次调用和之后 1,000 次热调用。数量查询的热调用中位数，Windows 为 C 2.6 ns、xlang 68.5 ns，Linux 为 2.9 ns、45.7 ns，均未观察到 XRT 堆分配。查询标识时，C 借用指针，语言桥扫描长度并复制字符串，每次多一次分配。Windows 分别为 22.3 ns、580.4 ns，Linux 为 14.2 ns、200.4 ns。测量仅适用于当前机器和两条路径。配置快照、回调转换和资源管理开销仍需独立测量。
+
+`xacme` 的源码包位于 `lib/bindings/xacme`，两种编译器的 VFS 清单均从该目录取源。DNS 等待用 XRT 的原生绝对截止时间和同一个宿主运行时。Windows 和 Linux 上的原生测试完成模拟签发、证书私钥配对、借用引擎、回调、分配失败回滚和清理重试。上游 DNS 期限与诊断测试另行通过。双端隔离重建的运行树均以默认导入执行六组 JIT 和独立 AOT 用例，并由原生宿主加载、调用和卸载依赖 `xacme` 的共享模块。2026-12-04 验收时正式 Windows 运行包记录旧快照 `2d1c55d7`。 [源码与宿主回执](../dev/release-materials/provenance/xrt-xacme-resident-source-candidate-20261204.json) · [Windows 默认运行树回执](../dev/release-materials/provenance/xrt-xacme-default-win-candidate-20261204.json) · [Windows 共享模块回执](../dev/release-materials/provenance/xrt-xacme-shared-consumer-win-20261204.json) · [Linux 默认运行树和共享模块回执](../dev/release-materials/provenance/xrt-xacme-default-linux-candidate-20261204.json)
 
 `xhttp` 的源码候选覆盖 URL、相对引用、查询参数容器、原始查询、表单，以及 HTTP 字段参数和指令。Windows 和 Linux 从隔离运行树默认导入源码归档，执行 JIT 和独立 AOT 合同测试及分配失败检查。字段参数新增 quoted-string 语义校验、Host 和 URI-reference 验证，以及可重置的字节游标。调用方缓冲区的原位表单解析、失败时的附加原生输出、正文及其他协议模块、旧式快照迭代和桥接成本测量仍待完成。 [源码候选](../lib/bindings/xhttp/README.md) · [URL 候选验收回执](../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数候选回执](../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单候选回执](../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json) · [HTTP 参数候选回执](../dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json)
 
