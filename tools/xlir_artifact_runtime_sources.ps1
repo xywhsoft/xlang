@@ -4,6 +4,8 @@
 function Get-XlirArtifactRuntimeSources {
     @(
         'src/runtime/xl6_ownership_plan.c',
+        'src/runtime/xl6_callback_failure.c',
+        'src/runtime/xl6_error_text.c',
         'src/runtime/xl6_code_lease.c',
         'src/runtime/xl6_closure.c',
         'src/runtime/xl6_foreign_context.c',
@@ -16,6 +18,9 @@ function Get-XlirArtifactRuntimeSources {
         'src/runtime/xl6_task.c','src/runtime/xl6_task_frame.c',
         'src/runtime/xl6_task_pool.c',
         'src/runtime/xl6_capture.c',
+        'src/runtime/xl6_capture_v2.c',
+        'src/runtime/xl6_capture_v3.c',
+        'src/runtime/xl6_native_capture_graph.c',
         'src/runtime/xl6_value_iterator.c',
         'src/runtime/xl6_array_value_iterator.c',
         'src/runtime/xl6_array_iterator.c',
