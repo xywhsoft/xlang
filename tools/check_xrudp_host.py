@@ -17,6 +17,54 @@ from stage_xjwt_dynamic import write_text
 # cookie and cipher_memory install a process-wide allocator before the
 # first XRT allocation. Run those two programs independently under GCC.
 CASES = {
+    "session": ("xrudp session seed=2268380183 capacity=512 datagram=1200 ticks=16487 lost=475 PTO=54 keys=98\n"
+                "xrudp session seed=324512207 capacity=1024 datagram=512 ticks=14250 lost=437 PTO=35 keys=90\n"
+                "xrudp session seed=3866178921 capacity=4096 datagram=1200 ticks=3918 lost=137 PTO=14 keys=28\n"
+                "xrudp session seed=2435528849 capacity=65536 datagram=1200 ticks=2484 lost=57 PTO=12 keys=14\n"
+                "xrudp default session: full packet admission, bounded duplex recovery, finite deadlines and UDP backpressure passed"),
+    "session_datagrams": "xrudp game session: real packet admission, shared ledger/cwnd, no payload retry, atomic receive/policy drops and fixed budgets passed",
+    "session_fault": ("xrudp session seed=2268380183 capacity=512 datagram=1200 ticks=16487 lost=475 PTO=54 keys=98\n"
+                      "xrudp session seed=324512207 capacity=1024 datagram=512 ticks=14250 lost=437 PTO=35 keys=90\n"
+                      "xrudp session seed=3866178921 capacity=4096 datagram=1200 ticks=3918 lost=137 PTO=14 keys=28\n"
+                      "xrudp session seed=2435528849 capacity=65536 datagram=1200 ticks=2484 lost=57 PTO=12 keys=14\n"
+                      "xrudp default session: full packet admission, bounded duplex recovery, finite deadlines and UDP backpressure passed"),
+    "session_message_validation": "xrudp messages: authenticated head validation is atomic across ACK/data/grants; reset wins and 16 allocation positions balance",
+    "session_mtu": ("MTU growth ceiling=1200 limit=512 side=0 effective=512 sent=4 ack=1 fail=3 attempts=0 drop=3 next=63471000\n"
+                    "MTU growth ceiling=1200 limit=512 side=1 effective=512 sent=4 ack=1 fail=3 attempts=0 drop=3 next=63471000\n"
+                    "MTU growth ceiling=1200 limit=768 side=0 effective=768 sent=5 ack=2 fail=3 attempts=0 drop=3 next=64466000\n"
+                    "MTU growth ceiling=1200 limit=768 side=1 effective=768 sent=5 ack=2 fail=3 attempts=0 drop=3 next=64466000\n"
+                    "MTU growth ceiling=1200 limit=1024 side=0 effective=1024 sent=6 ack=3 fail=3 attempts=0 drop=3 next=65468000\n"
+                    "MTU growth ceiling=1200 limit=1024 side=1 effective=1024 sent=6 ack=3 fail=3 attempts=0 drop=3 next=65468000\n"
+                    "MTU growth ceiling=1200 limit=1200 side=0 effective=1200 sent=4 ack=4 fail=0 attempts=0 drop=0 next=18446744073709551615\n"
+                    "MTU growth ceiling=1200 limit=1200 side=1 effective=1200 sent=4 ack=4 fail=0 attempts=0 drop=0 next=18446744073709551615\n"
+                    "MTU growth ceiling=700 limit=700 side=0 effective=700 sent=2 ack=2 fail=0 attempts=0 drop=0 next=18446744073709551615\n"
+                    "MTU growth ceiling=700 limit=700 side=1 effective=700 sent=2 ack=2 fail=0 attempts=0 drop=0 next=18446744073709551615\n"
+                    "xrudp MTU shrink: slots=32 fallback=9000000 us, reliable bytes/messages complete while reverse small traffic stays live\n"
+                    "xrudp MTU shrink: slots=1 fallback=9000000 us, reliable bytes/messages complete while reverse small traffic stays live\n"
+                    "xrudp sparse ACK: 32 authenticated gaps fit safe512 budget without acknowledging undelivered nonces or flight growth\n"
+                    "xrudp session MTU: padded ACK proof, failed growth, base failure, backpressure, size black hole and zero I/O allocations passed"),
+    "session_path": ("xrudp path return: fresh A-B-A in64ms, old nonce/token and stale passive proof cannot bounce the active path\n"
+                     "xrudp paths: address quarantine, fresh-byte amplification, fixed deadlines, real migration and conservative recovery passed"),
+    "session_shutdown": ("xrudp shutdown impairment: seed=108096113 packets=32 elapsed_ms=1289 dropped=30 pressure=3\n"
+                         "xrudp shutdown impairment: seed=5712311 packets=1 elapsed_ms=4577 dropped=15 pressure=1\n"
+                         "xrudp shutdown: atomic declarations, two-sided drain, bounded linger, encoded ACK proof and impaired message/byte drain passed"),
+    "session_stop": "xrudp stop session: atomic peer requests, independent halves, frozen credit, staged-message discard, bounded retries and final-before-retire passed",
+    "session_messages": ("xrudp staged messages seed=1935937683 stall=0: tick=23329 connection=16 stream=16 max-record=512 drop=836 duplicate=505 pressure=196 deferred=0\n"
+                         "xrudp staged messages seed=1820464603 stall=1: tick=24856 connection=64 stream=16 max-record=512 drop=685 duplicate=391 pressure=138 deferred=0\n"
+                         "xrudp staged messages: three impaired bidirectional streams exceed shared credit without deadlock or partial delivery; fixed memory balanced"),
+    "session_congestion": ("xrudp loss evidence: exact threshold, late ACKs, pending holes, local/MTU/no-RTT barriers, overflow and 7000 ring retirements passed\n"
+                           "recovery period 0: window=2400 minimum=2400 pto=50000 lost=4 packets=7 proven=1\n"
+                           "recovery period 1: window=6000 minimum=2400 pto=50000 lost=3 packets=5 proven=0\n"
+                           "recovery period 2: window=6000 minimum=2400 pto=55000 lost=5 packets=6 proven=0\n"
+                           "recovery period 3: window=3000 minimum=2400 pto=46248 lost=3 packets=7 proven=0\n"
+                           "recovery period 4: window=12000 minimum=2400 pto=50000 lost=0 packets=2 proven=0\n"
+                           "recovery period 5: window=12000 minimum=2400 pto=55000 lost=0 packets=7 proven=0\n"
+                           "xrudp session seed=2268380183 capacity=512 datagram=1200 ticks=16487 lost=475 PTO=54 keys=98\n"
+                           "xrudp session seed=324512207 capacity=1024 datagram=512 ticks=14250 lost=437 PTO=35 keys=90\n"
+                           "xrudp session seed=3866178921 capacity=4096 datagram=1200 ticks=3918 lost=137 PTO=14 keys=28\n"
+                           "xrudp session seed=2435528849 capacity=65536 datagram=1200 ticks=2484 lost=57 PTO=12 keys=14\n"
+                           "xrudp default session: full packet admission, bounded duplex recovery, finite deadlines and UDP backpressure passed\n"
+                           "xrudp session persistent congestion passed"),
     "handshake": ("xrudp handshake: bound Noise/cookie/IDs, all-byte tamper, final DATA proof "
                   "and lossy cached retransmission passed"),
     "handshake_fault": ("xrudp handshake faults: no allocation before cookie, every constructor failure, "
@@ -72,12 +120,27 @@ def check(xl, xrt, out):
     fixtures = {name: f"{directory}/fixtures/{name}_vectors.h" for name in ("timing", "congestion")}
     fixtures["handshake"] = f"{directory}/fixtures/handshake_vector.h"
     files = ["include/xrt/crypto.h", "include/xrt/memory_debug.h", "include/xrt/crc32.h", *fixtures.values(), *(f"{directory}/test_{name}.c" for name in CASES)]
+    files.extend([f"{directory}/test_message_transport.c", "extlibs/xrudp/src/internal/xrudp_loss.h",
+                  "extlibs/xrudp/include/xrudp/sent.h"])
     source = out / "upstream"
     for path, data in read_blobs(xrt, table["revision"], files).items():
         target = source / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
     original = {name: sha256(source / name) for name in files}
+    # Several session tests define and then undefine main while including
+    # their common fixture. An outer -Dmain would not reach their own entry.
+    # Keep the locked originals and rename just that definition in a sibling.
+    adapted = {}
+    for case in CASES:
+        test = source / f"{directory}/test_{case}.c"
+        data = test.read_bytes()
+        if b"#undef main" in data:
+            if not case.startswith("session_") or data.count(b"int main(void)") != 1:
+                raise ValueError(f"review upstream entry for {case}")
+            sibling = test.with_name(f"entry_{case}.c")
+            sibling.write_bytes(data.replace(b"int main(void)", b"int xrudpTestRun(void)"))
+            adapted[case] = sha256(sibling)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
     results = {}
@@ -87,11 +150,16 @@ def check(xl, xrt, out):
             folder.mkdir(parents=True)
             entry, peer = folder / "consumer.xl", folder / "probe.c"
             write_text(entry, ENTRY)
-            write_text(peer, PROBE.replace("@CASE@", case))
+            probe = PROBE.replace("@CASE@", case)
+            if case in adapted:
+                probe = probe.replace("#define main xrudpTestRun\n", "").replace(f"test_{case}.c", f"entry_{case}.c")
+            write_text(peer, probe)
             args = [entry, peer, "--inc-path", package / "include", "--inc-path", package / "vendor",
                     "--inc-path", source, "--native-linkage", mode]
-            if case in ("datagram", "mtu_ledger", "message", "stun", "discovery", "punch", "cipher", "handshake", "handshake_fault"):
+            if case.startswith("session") or case in ("datagram", "mtu_ledger", "message", "stun", "discovery", "punch", "cipher", "handshake", "handshake_fault"):
                 args.extend(["--inc-path", source / "include"])
+            if case == "session_congestion":
+                args.extend(["--inc-path", source / "extlibs/xrudp/include"])
             jit = run([xl, "run", *args], folder, env, expected, timeout=240)
             image = folder / ("consumer.exe" if os.name == "nt" else "consumer")
             inputs = folder / "inputs.json"
@@ -100,6 +168,21 @@ def check(xl, xrt, out):
             paths = {Path(r["path"]).resolve(): r["sha256"] for r in report["files"]}
             required = [entry, peer, providers[mode], package / "vendor/xrudp.h",
                         source / f"{directory}/test_{case}.c"]
+            if case in adapted:
+                required[-1] = source / f"{directory}/entry_{case}.c"
+                if sha256(required[-1]) != adapted[case]:
+                    raise ValueError(f"modified host fixture for {case}")
+            if case == "session_messages":
+                required.extend([source / f"{directory}/test_message_transport.c", source / "include/xrt/memory_debug.h"])
+            elif case.startswith("session"):
+                required.append(source / "include/xrt/crypto.h")
+                if case != "session":
+                    required.append(source / f"{directory}/test_session.c")
+                    if case == "session_congestion":
+                        required.extend([source / "extlibs/xrudp/src/internal/xrudp_loss.h",
+                                         source / "extlibs/xrudp/include/xrudp/sent.h"])
+                    else:
+                        required.append(source / "include/xrt/memory_debug.h")
             if case in ("cipher", "handshake", "handshake_fault"):
                 required.append(source / "include/xrt/crypto.h")
             if case == "stun":
@@ -129,7 +212,7 @@ def check(xl, xrt, out):
             print(case, mode, "passed", flush=True)
     if any(sha256(source / name) != original[name] for name in files):
         raise ValueError("upstream RUDP test inputs changed")
-    result = dict(revision=table["revision"], compilerSha256=sha256(xl), upstream=original,
+    result = dict(revision=table["revision"], compilerSha256=sha256(xl), upstream=original, adapted=adapted,
                   harnessSha256=sha256(Path(__file__)), cases=results)
     write_text(out / "report.json", json.dumps(result, indent=2) + "\n")
 

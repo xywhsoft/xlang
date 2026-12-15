@@ -1,0 +1,240 @@
+export const c_uint XRUDP_SESSION_PACKETS_MAX = 992
+export const c_uint XRUDP_SESSION_POLL_BURST = 8
+export const c_uint XRUDP_SESSION_STREAM_CAPACITY_MAX = 64
+export const c_uint XRUDP_STREAM_OPENED = 1
+export const c_uint XRUDP_STREAM_READ_READY = 2
+export const c_uint XRUDP_STREAM_WRITE_READY = 4
+export const c_uint XRUDP_STREAM_WRITE_DONE = 8
+export const c_uint XRUDP_STREAM_READ_EOF = 16
+export const c_uint XRUDP_STREAM_RETIRE_READY = 32
+export const c_uint XRUDP_STREAM_WRITE_STOPPED = 64
+export const c_uint XRUDP_STREAM_READ_DONE = 128
+export const c_uchar XRUDP_STREAM_BYTES = 0
+export const c_uchar XRUDP_STREAM_MESSAGES = 1
+export const c_uint XRUDP_SESSION_MESSAGE_STAGE_BYTES = 4096
+
+export extern "xrudpmtustate" struct MtuState @header("xlang_xrudp_session.h")
+    c_uint Effective
+    c_uint Ceiling
+    c_uint ProbeSize
+    c_uint Attempts
+    c_uint LargeSize
+    uint64 ProbePacket
+    uint64 ProbeDeadlineUs
+    uint64 NextProbeUs
+    uint64 RaiseAfterUs
+    uint64 LargePacket
+    uint64 LargeDeadlineUs
+    uint64 ProbesSent
+    uint64 ProbesAcknowledged
+    uint64 ProbeFailures
+    uint64 Fallbacks
+    c_uint Failure
+    bool Enabled
+    bool BaseConfirmed
+end
+
+export extern "xrudppathstate" struct PathState @header("xlang_xrudp_session.h")
+    Address Active
+    Address Candidate
+    c_uint Failure
+    uint64 DeadlineUs
+    uint64 NextProbeUs
+    uint64 CooldownUntilUs
+    uint64 Validations
+    uint64 Failures
+    uint64 AddressDropped
+    uint64 Invalid
+    uint64 RateDropped
+    uint64 ReceivedUnvalidated
+    uint64 SentUnvalidated
+    c_uint Attempts
+    c_uint CandidateReceived
+    c_uint CandidateSent
+    bool Enabled
+    bool Validating
+end
+
+export extern "xrudpsessionconfig" struct SessionConfig @header("xlang_xrudp_session.h")
+    Parameters Local
+    Parameters Peer
+    DatagramConfig Datagrams
+    c_uint Role
+    c_uint StreamCapacity
+    c_uint ReceiveCapacity
+    c_uint TransmitCapacity
+    c_uint PacketCapacity
+    c_uint ControlPerSecond
+    uint64 MaximumWindow
+    uint64 InitialRttUs
+    uint64 ProgressTimeoutUs
+    uint64 KeyUpdatePackets
+    bool DiscoverMtu
+    uint64 KeepAliveUs
+    c_uint CongestionAlgorithm
+end
+
+export extern "xrudpshutdownstate" struct ShutdownState @header("xlang_xrudp_session.h")
+    c_uint LocalFinalOrdinal
+    c_uint PeerFinalOrdinal
+    c_uint LocalTimeoutMs
+    c_uint PeerTimeoutMs
+    uint64 DeadlineUs
+    uint64 LingerUntilUs
+    bool Requested
+    bool PeerRequested
+    bool Ready
+    bool DeclarationAcknowledged
+    bool DrainedAcknowledged
+    bool PeerDrained
+    bool PeerDrainedAcknowledged
+    bool Succeeded
+end
+
+export extern "xrudpstreamconfig" struct StreamConfig @header("xlang_xrudp_session.h")
+    c_uchar Kind
+    c_uchar Priority
+    c_ushort Weight
+end
+
+export extern "xrudpstreamstate" struct StreamState @header("xlang_xrudp_session.h")
+    c_uint Id
+    c_uint References
+    c_ushort Weight
+    c_uchar Priority
+    c_uchar Kind
+    bool Local
+    bool OpenAcknowledged
+    bool ReadReady
+    bool ReadDone
+    bool WriteDone
+    bool RetireReady
+    bool ResetQueued
+    bool ResetAcknowledged
+    bool StopQueued
+    bool StopSent
+    bool StopComplete
+    bool PeerStopped
+    c_uint ResetReason
+    c_uint PeerStopReason
+    uint64 ResetFinal
+    uint64 ReceiveStopDeadlineUs
+    uint64 ResetDeadlineUs
+    c_uint SendMessageLimit
+    MessageState Message
+    ReceiveState Receive
+    TransmitState Transmit
+end
+
+export extern "xrudpstreamevent" struct StreamEvent @header("xlang_xrudp_session.h")
+    c_uint Id
+    c_uint Events
+end
+
+export extern "xrudpsessionstate" struct SessionState @header("xlang_xrudp_session.h")
+    c_uint Reason
+    ShutdownState Shutdown
+    PathState Path
+    MtuState Mtu
+    ReceiveState Receive
+    TransmitState Transmit
+    SentState Sent
+    CongestionState Congestion
+    RttState Rtt
+    DatagramState Datagrams
+    uint64 DatagramAcknowledged
+    uint64 DatagramLost
+    uint64 DatagramDisabledDropped
+    c_uint DatagramSendLimit
+    uint64 ReceivedConnection
+    uint64 ReceiveLimit
+    uint64 SentConnection
+    uint64 PeerLimit
+    uint64 LastNowUs
+    uint64 LastActivityUs
+    uint64 ProgressAtUs
+    uint64 ReceivedPackets
+    uint64 SentPackets
+    uint64 LostPackets
+    uint64 ProbeTimeouts
+    uint64 KeyUpdates
+    uint64 PersistentCongestion
+    uint64 InvalidPackets
+    uint64 OutputBackpressure
+    c_uint PtoBackoff
+    c_uint OutstandingProbes
+    c_uint ActiveStreams
+    c_uint PendingStreamEvents
+    c_uint PendingReceiveStops
+    c_uint PendingSendResets
+    c_uint IncomingLimit
+    c_uint OutgoingLimit
+    c_uint WriteStopReason
+    bool AckPending
+    bool ReadReady
+    bool ReadDone
+    bool WriteDone
+    bool WriteStopped
+end
+
+export extern "const xbytesview*" class SessionPacket @header("xlang_xrudp_session.h") @lifetime("callback")
+    native point handle
+    extern "xl6RudpPacketSize" @no_raise func size() as c_size
+    extern "xl6RudpPacketCopy" @no_raise @c_result("bytes_view") func copy() as bytes
+    extern "xl6RudpPacketCopyTo" @no_raise @c_span(0,"void*","size_t") func copyTo(Buffer output) as bool
+end
+
+export extern "const xrudpaddress*" class SessionDestination @header("xlang_xrudp_session.h") @lifetime("callback")
+    native point handle
+    extern "xl6RudpDestinationCopy" @no_raise @c_output(1) func copy() as Address
+end
+
+export typedef SessionSend = func(SessionPacket) as c_int
+export typedef PathSend = func(SessionPacket, SessionDestination) as c_int
+
+extern "xl6RudpSessionDrop" @header("xlang_xrudp_session.h") @no_raise @nonblocking @c_result("local_drop") func _dropSession(Session session)
+
+export extern "XL6RudpSession*" class Session @header("xlang_xrudp_session.h") @lifetime("owned") @policy("xl6RudpSessionPolicy") @scope("XL6RudpNoiseScope")
+    native point handle
+    static extern "xrtRudpSessionConfigInit" @no_raise @c_output(0) func configInit() as SessionConfig
+    static extern "xrtRudpStreamConfigInit" @no_raise @c_output(0) func streamConfigInit() as StreamConfig
+    static extern "xl6RudpSessionAllocationSize" @no_raise @c_ref(0) @c_outputs(-1,1) func allocationSize(SessionConfig config) as (c_int, c_size)
+    static extern "xl6RudpSessionAllocate" @no_raise @c_owned_callback(0,-1,"XL6RudpSendOwner",10) @c_callback_span(0,0,"const void*","size_t") @c_result("owned_view") @factory(3,0,_dropSession) func allocate(SessionSend send) as Session
+    extern "xl6RudpSessionCreate" @no_raise @c_ref(0) func open(SessionConfig config, Cipher cipher, uint64 nowUs) as c_uint
+    extern "xl6RudpSessionEnablePaths" @no_raise @c_ref(0) @c_owned_callback(1,-1,"XL6RudpSendOwner",10) @c_callback_span(1,0,"const void*","size_t") func enablePaths(Address verified, PathSend send) as c_uint
+    extern "xl6RudpSessionState" @no_raise @c_const(0) @c_outputs(-1,1) func state() as (c_int, SessionState)
+    extern "xl6RudpSessionProbePath" @no_raise @c_ref(0) func probePath(Address candidate, uint64 nowUs) as c_uint
+    extern "xl6RudpSessionPathInput" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") func pathInput(Address source, bytes packet, uint64 nowUs) as c_uint
+    extern "xl6RudpSessionPathInput" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") func pathInput(Address source, Buffer packet, uint64 nowUs) as c_uint
+    extern "xl6RudpSessionWrite" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func write(bytes data) as (c_int, c_size)
+    extern "xl6RudpSessionWrite" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func write(Buffer data) as (c_int, c_size)
+    extern "xl6RudpSessionFinish" @no_raise func finish() as c_uint
+    extern "xl6RudpSessionShutdown" @no_raise func shutdown(c_uint timeoutMs) as c_uint
+    extern "xl6RudpSessionRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func read(Buffer output) as (c_int, c_size)
+    extern "xl6RudpSessionStreamOpen" @no_raise @c_ref(0) @c_outputs(-1,2) func streamOpen(StreamConfig config) as (c_int, c_uint)
+    extern "xl6RudpSessionStreamState" @no_raise @c_const(0) @c_outputs(-1,2) func streamState(c_uint id) as (c_int, StreamState)
+    extern "xl6RudpSessionStreamWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func streamWrite(c_uint id, bytes data) as (c_int, c_size)
+    extern "xl6RudpSessionStreamWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func streamWrite(c_uint id, Buffer data) as (c_int, c_size)
+    extern "xl6RudpSessionStreamRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4) func streamRead(c_uint id, Buffer output) as (c_int, c_size)
+    extern "xl6RudpSessionMessageWrite" @no_raise @c_span(1,"const void*","size_t") func messageWrite(c_uint id, bytes data) as c_uint
+    extern "xl6RudpSessionMessageWrite" @no_raise @c_span(1,"const void*","size_t") func messageWrite(c_uint id, Buffer data) as c_uint
+    extern "xl6RudpSessionMessagePeek" @no_raise @c_const(0) @c_outputs(-1,2) func messagePeek(c_uint id) as (c_int, c_size)
+    extern "xl6RudpSessionMessageRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4) func messageRead(c_uint id, Buffer output) as (c_int, c_size)
+    extern "xl6RudpSessionStreamFinish" @no_raise func streamFinish(c_uint id) as c_uint
+    extern "xl6RudpSessionStreamReset" @no_raise func streamReset(c_uint id, c_uint reason) as c_uint
+    extern "xl6RudpSessionStop" @no_raise func stop(c_uint reason) as c_uint
+    extern "xl6RudpSessionStreamStop" @no_raise func streamStop(c_uint id, c_uint reason) as c_uint
+    extern "xl6RudpSessionStreamRetire" @no_raise func streamRetire(c_uint id) as c_uint
+    extern "xl6RudpSessionStreamNextEvent" @no_raise @c_outputs(-1,1) func streamNextEvent() as (c_int, StreamEvent)
+    extern "xl6RudpSessionDatagramConfigure" @no_raise @c_ref(0) func datagramConfigure(DatagramChannel channel) as c_uint
+    extern "xl6RudpSessionDatagramChannelState" @no_raise @c_const(0) @c_outputs(-1,2) func datagramChannelState(c_uint channel) as (c_int, DatagramChannelState)
+    extern "xl6RudpSessionDatagramWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,6) func datagramWrite(c_uint channel, bytes data, uint64 nowUs, uint64 deadlineUs) as (c_int, uint64)
+    extern "xl6RudpSessionDatagramWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,6) func datagramWrite(c_uint channel, Buffer data, uint64 nowUs, uint64 deadlineUs) as (c_int, uint64)
+    extern "xl6RudpSessionDatagramPeek" @no_raise @c_const(0) @c_outputs(-1,1) func datagramPeek() as (c_int, DatagramInfo)
+    extern "xl6RudpSessionDatagramRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func datagramRead(Buffer output, uint64 nowUs) as (c_int, DatagramInfo)
+    extern "xl6RudpSessionInput" @no_raise @c_span(0,"const void*","size_t") func input(bytes packet, uint64 nowUs) as c_uint
+    extern "xl6RudpSessionInput" @no_raise @c_span(0,"const void*","size_t") func input(Buffer packet, uint64 nowUs) as c_uint
+    extern "xl6RudpSessionPoll" @no_raise @c_outputs(-1,2) func poll(uint64 nowUs) as (c_int, uint64)
+    extern "xl6RudpSessionAbort" @no_raise func abort(c_uint reason) as c_uint
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

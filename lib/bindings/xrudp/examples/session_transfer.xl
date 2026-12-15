@@ -1,0 +1,42 @@
+import "xrudp" as r
+from "./fixtures/session_pair.xl" import connect
+
+// 这里的单个槽位模拟一条有界发送队列。返回成功前必须保存报文副本。
+func main(...) as int
+    bytes pending = b""
+    auto sender = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        if pending != b"" then return r.XRUDP_BACKPRESSURE end
+        pending = packet.copy()
+        return r.XRUDP_OK
+    end)
+    try
+        auto receiver = r.Session.allocate(func(r.SessionPacket packet) as c_int
+            // 本课只发送一个包，暂时不驱动反向确认。
+            return r.XRUDP_BACKPRESSURE
+        end)
+        try
+            connect(sender, receiver, r.Session.configInit())
+            auto status, n = sender.write(b"hello")
+            if status != r.XRUDP_OK or n != 5 then throw RuntimeError "写入未完成" end
+            println("queued bytes", n)
+            println("packet before poll", pending != b"")
+
+            auto now = uint64(0)
+            auto sent, due = sender.poll(now)
+            if sent != r.XRUDP_OK or pending == b"" then throw RuntimeError "未生成报文" end
+            if receiver.input(pending, now) != r.XRUDP_OK then throw RuntimeError "接收失败" end
+            pending = b""
+
+            auto output = Buffer(5)
+            if not output.resize(5) then throw RuntimeError "无法准备接收区" end
+            auto code, size = receiver.read(output)
+            if code != r.XRUDP_OK or size != 5 then throw RuntimeError "读取未完成" end
+            println("received hello", output.toBytes() == b"hello")
+        finally
+            receiver.close()
+        end
+    finally
+        sender.close()
+    end
+    return 0
+end

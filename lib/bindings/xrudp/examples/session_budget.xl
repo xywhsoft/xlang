@@ -1,0 +1,19 @@
+import "xrudp" as r
+
+// 同时增加接纳的流数和本地容量，观察预留空间如何变化。
+func main(...) as int
+    auto cfg = r.Session.configInit()
+    auto first, one = r.Session.allocationSize(cfg)
+    if first != r.XRUDP_OK then throw RuntimeError "默认配置不可用" end
+    println("default stream capacity", cfg.StreamCapacity)
+
+    cfg.Local.MaxStreams = c_uint(2)
+    auto denied, unused = r.Session.allocationSize(cfg)
+    println("extra stream needs capacity", denied == r.XRUDP_ARGUMENT)
+
+    cfg.StreamCapacity = c_uint(2)
+    auto status, two = r.Session.allocationSize(cfg)
+    if status != r.XRUDP_OK then throw RuntimeError "流容量不足" end
+    println("larger native reservation", two > one)
+    return 0
+end

@@ -1,0 +1,117 @@
+import "xrudp" as r
+
+// Isolated packet-one fixture from upstream test_session.c, never a live connection.
+func main(...) as int
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    assert a.append(b"\x03") and a.resize(32)
+    assert b.append(b"\x0b") and b.resize(32)
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(7)
+    idB[0] = c_uchar(19)
+    auto ca = r.Cipher.fromKeys(a, b, idA, idB)
+    auto cb = r.Cipher.fromKeys(b, a, idB, idA)
+    auto proof = b"\x01\x00\x00\x00\x0c\x00\x00\x04\x00\x00\x00\x01"
+    auto pa = Buffer(76)
+    auto pb = Buffer(76)
+    auto plain = Buffer(12)
+    assert pa.resize(76) and pb.resize(76) and plain.resize(12)
+    auto sa, na = ca.seal(proof, pa)
+    auto sb, nb = cb.seal(proof, pb)
+    assert sa == r.XRUDP_OK and sb == r.XRUDP_OK and na == 76 and nb == 76
+    auto oa, ra = ca.open(pb, plain)
+    auto ob, rb = cb.open(pa, plain)
+    assert oa == r.XRUDP_OK and ob == r.XRUDP_OK and ra == 12 and rb == 12
+    auto now = uint64(100)
+    auto cfg = r.Session.configInit()
+    cfg.Peer.MaxStreams = c_uint(1)
+    cfg.StreamCapacity = c_uint(2)
+    cfg.Local.MaxStreams = c_uint(2)
+    cfg.Peer.MaxStreams = c_uint(2)
+    cfg.Local.MaxMessageSize = c_uint(508)
+    cfg.Peer.MaxMessageSize = c_uint(508)
+    bytes outA = b""
+    bytes outB = b""
+    auto left = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        if outA != b"" then return r.XRUDP_BACKPRESSURE end
+        outA = packet.copy()
+        return r.XRUDP_OK
+    end)
+    auto right = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        if outB != b"" then return r.XRUDP_BACKPRESSURE end
+        outB = packet.copy()
+        return r.XRUDP_OK
+    end)
+    auto cfgB = cfg
+    cfgB.Role = r.XRUDP_RESPONDER
+    assert left.open(cfg, ca, now) == r.XRUDP_OK
+    assert right.open(cfgB, cb, now) == r.XRUDP_OK
+    ca.close()
+    cb.close()
+    auto params = r.Session.streamConfigInit()
+    assert params.Kind == r.XRUDP_STREAM_BYTES and params.Weight == 1 and params.Priority == 1
+    params.Kind = r.XRUDP_STREAM_MESSAGES
+    auto opened, streamId = left.streamOpen(params)
+    assert opened == r.XRUDP_OK and streamId > 1
+    auto full, unused = left.streamOpen(params)
+    assert full == r.XRUDP_BACKPRESSURE
+    auto bad, zero = left.streamWrite(streamId, b"abc")
+    assert bad == r.XRUDP_ARGUMENT and zero == 0
+    auto data = Buffer(4)
+    assert data.append(b"a\x00bc")
+    assert left.messageWrite(streamId, data) == r.XRUDP_OK
+    assert left.streamFinish(streamId) == r.XRUDP_OK
+    for tick in range(18)
+        now += uint64(10000)
+        auto codeA, dueA = left.poll(now)
+        assert codeA == r.XRUDP_OK
+        if outA != b"" then
+            assert right.input(outA, now) == r.XRUDP_OK
+            outA = b""
+        end
+        auto codeB, dueB = right.poll(now)
+        assert codeB == r.XRUDP_OK
+        if outB != b"" then
+            assert left.input(outB, now) == r.XRUDP_OK
+            outB = b""
+        end
+    end
+    auto eventCode, hint = right.streamNextEvent()
+    assert eventCode == r.XRUDP_OK and hint.Id == streamId
+    auto status, state = right.streamState(streamId)
+    assert status == r.XRUDP_OK and state.ReadReady and not state.Local
+    auto peek, size = right.messagePeek(streamId)
+    assert peek == r.XRUDP_OK and size == 4
+    auto output = Buffer(4)
+    assert output.append(b"**")
+    auto shortRead, required = right.messageRead(streamId, output)
+    assert shortRead == r.XRUDP_TRUNCATED and required == 4 and output.toBytes() == b"**"
+    assert output.resize(4)
+    auto read, taken = right.messageRead(streamId, output)
+    assert read == r.XRUDP_OK and taken == 4 and output.toBytes() == data.toBytes()
+    auto done, empty = right.messagePeek(streamId)
+    assert done == r.XRUDP_DONE
+    assert right.streamFinish(streamId) == r.XRUDP_OK
+    for tick in range(18)
+        now += uint64(10000)
+        auto codeA, dueA = left.poll(now)
+        assert codeA == r.XRUDP_OK
+        if outA != b"" then
+            assert right.input(outA, now) == r.XRUDP_OK
+            outA = b""
+        end
+        auto codeB, dueB = right.poll(now)
+        assert codeB == r.XRUDP_OK
+        if outB != b"" then
+            assert left.input(outB, now) == r.XRUDP_OK
+            outB = b""
+        end
+    end
+    assert left.streamRetire(streamId) == r.XRUDP_OK
+    assert right.streamRetire(streamId) == r.XRUDP_OK
+    right.close()
+    left.close()
+    println("xrudp session message framing, short read retry, reliable EOF and retirement passed")
+    return 0
+end

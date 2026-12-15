@@ -1,0 +1,119 @@
+import "xrudp" as r
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto key = Buffer(32)
+    assert key.append(b"\x03") and key.resize(32)
+    r.Address source
+    source.Family = c_uchar(4)
+    source.Port = c_ushort(42000)
+    source.Address[0] = c_uchar(198)
+    source.Address[1] = c_uchar(51)
+    source.Address[2] = c_uchar(100)
+    source.Address[3] = c_uchar(2)
+    r.HandshakeConfig config
+    config.Parameters = r.Handshake.parametersDefault()
+    config.Parameters.MaxStreams = c_uint(1)
+    config.Scope[0] = c_uchar(7)
+    config.BindContext = true
+    config.ApplicationContext[0] = c_uchar(9)
+    auto now = uint64(100)
+    auto client = r.Handshake.allocate()
+    assert client.start(config, a, pubB, now) == r.XRUDP_OK
+    auto hello = Buffer(144)
+    auto retry = Buffer(136)
+    auto first = Buffer(312)
+    assert hello.resize(144) and retry.resize(136) and first.resize(312)
+    auto sent, n, due = client.next(now, hello)
+    assert sent == r.XRUDP_OK and n == 144 and due == now + uint64(250000)
+    auto challenge, len = r.Handshake.retry(key, config.Scope, pubB, source, now, hello, retry)
+    assert challenge == r.XRUDP_OK and len == 136
+    assert client.input(retry, now) == r.XRUDP_OK
+    auto wrote, m, nextDue = client.next(now, first)
+    assert wrote == r.XRUDP_OK and m == 312
+    auto server = r.Handshake.allocate()
+    assert server.accept(config, b, pubB, pubA, key, source, now, first) == r.XRUDP_OK
+    auto second = Buffer(128)
+    auto proof = Buffer(76)
+    auto reply = Buffer(104)
+    assert second.resize(128) and proof.resize(76) and reply.resize(104)
+    auto response, p, d = server.next(now, second)
+    assert response == r.XRUDP_OK and p == 128
+    assert client.input(second, now) == r.XRUDP_OK
+    auto offered, size, wait = client.next(now, proof)
+    assert offered == r.XRUDP_OK and size == 76
+    assert server.input(proof, now) == r.XRUDP_OK
+    auto finalCode, count, nextSend = server.next(now, reply)
+    assert finalCode == r.XRUDP_OK and count == 104
+    assert client.input(reply, now) == r.XRUDP_OK
+    auto ci, ciState = client.info()
+    auto si, siState = server.info()
+    assert ci == r.XRUDP_OK and si == r.XRUDP_OK
+    auto ca = client.takeCipher()
+    auto cb = server.takeCipher()
+    client.close()
+    server.close()
+    auto cfg = r.Session.configInit()
+    cfg.Local = config.Parameters
+    cfg.Role = ciState.Role
+    cfg.Peer = ciState.PeerParameters
+    auto cfgB = cfg
+    cfgB.Role = siState.Role
+    cfgB.Peer = siState.PeerParameters
+    auto reserved, cost = r.Session.allocationSize(cfg)
+    assert reserved == r.XRUDP_OK and cost > 0
+    bytes outA = b""
+    bytes outB = b""
+    auto left = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        if outA != b"" then return r.XRUDP_BACKPRESSURE end
+        outA = packet.copy()
+        return r.XRUDP_OK
+    end)
+    auto right = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        if outB != b"" then return r.XRUDP_BACKPRESSURE end
+        outB = packet.copy()
+        return r.XRUDP_OK
+    end)
+    auto alias = ca
+    auto invalid = cfg
+    invalid.PacketCapacity = c_uint(0)
+    assert left.open(invalid, ca, now) == r.XRUDP_ARGUMENT
+    auto intact, before = alias.state()
+    assert intact == r.XRUDP_OK and before.NextPacketNumber == 2
+    assert left.open(cfg, ca, now) == r.XRUDP_OK
+    bool moved = false
+    try
+        auto code, lost = alias.state()
+    catch Error
+        moved = true
+    end
+    assert moved
+    assert left.open(cfgB, cb, now) == r.XRUDP_ARGUMENT
+    assert right.open(cfgB, cb, now) == r.XRUDP_OK
+    alias.close()
+    cb.close()
+    auto wroteData, queued = left.write(b"test")
+    assert wroteData == r.XRUDP_OK and queued == 4
+    assert left.finish() == r.XRUDP_OK
+    auto polled, wake = left.poll(now)
+    assert polled == r.XRUDP_OK and wake > now and outA != b""
+    assert right.input(outA, now) == r.XRUDP_OK
+    assert right.input(outA, now) == r.XRUDP_DUPLICATE
+    auto output = Buffer(4)
+    assert output.resize(4)
+    auto read, used = right.read(output)
+    assert read == r.XRUDP_OK and used == 4 and output.toBytes() == b"test"
+    auto stateCode, snapshot = right.state()
+    assert stateCode == r.XRUDP_OK and snapshot.ReadDone and snapshot.ReceivedConnection == 4
+    right.close()
+    left.close()
+    println("xrudp session authenticated role and credit, failed move retry, unique transfer and default stream passed")
+    return 0
+end

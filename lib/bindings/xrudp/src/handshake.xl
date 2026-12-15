@@ -67,6 +67,6 @@ export extern "XL6RudpHandshake*" class Handshake @header("xlang_xrudp_handshake
     extern "xl6RudpHandshakeInput" @no_raise @c_span(0,"const void*","size_t") func input(Buffer packet, uint64 nowUs) as c_uint
     extern "xl6RudpHandshakeNext" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4,5) func next(uint64 nowUs, Buffer output) as (c_int, c_size, uint64)
     extern "xl6RudpHandshakeInfo" @no_raise @c_const(0) @c_outputs(-1,1) func info() as (c_int, HandshakeInfo)
-    extern "xl6RudpHandshakeTakeCipher" @no_raise @c_result("owned_view") @factory(1,0,_destroyCipher) func takeCipher() as Cipher
+    extern "xl6RudpHandshakeTakeCipher" @no_raise @c_result("owned_view") @factory(1,0,_destroyCipher) @c_inplace("XL6RudpCipher") func takeCipher() as Cipher
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

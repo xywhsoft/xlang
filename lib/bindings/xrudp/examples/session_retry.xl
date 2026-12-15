@@ -1,0 +1,44 @@
+import "xrudp" as r
+from "./fixtures/session_pair.xl" import connect
+
+// 第一次没有队列空位。仅按 poll 给出的时刻再试，不重复写入业务数据。
+func main(...) as int
+    int attempts = 0
+    bytes saved = b""
+    auto sender = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        attempts += 1
+        if attempts == 1 or saved != b"" then return r.XRUDP_BACKPRESSURE end
+        saved = packet.copy()
+        return r.XRUDP_OK
+    end)
+    try
+        auto peer = r.Session.allocate(func(r.SessionPacket packet) as c_int
+            return r.XRUDP_BACKPRESSURE
+        end)
+        try
+            connect(sender, peer, r.Session.configInit())
+            auto code, size = sender.write(b"one")
+            if code != r.XRUDP_OK or size != 3 then throw RuntimeError "写入未完成" end
+
+            auto polled, due = sender.poll(uint64(0))
+            if polled != r.XRUDP_OK then throw RuntimeError "第一次调度失败" end
+            auto status, state = sender.state()
+            if status != r.XRUDP_OK then throw RuntimeError "无法获取会话快照" end
+            println("local queue full", state.OutputBackpressure)
+            println("admitted packets", state.SentPackets)
+
+            auto retried, nextDue = sender.poll(due)
+            if retried != r.XRUDP_OK or saved == b"" then throw RuntimeError "重新调度失败" end
+            if peer.input(saved, due) != r.XRUDP_OK then throw RuntimeError "对端未收到报文" end
+            println("send attempts", attempts)
+            auto read, received = peer.state()
+            if read != r.XRUDP_OK then throw RuntimeError "无法获取对端状态" end
+            println("unique bytes", received.ReceivedConnection)
+        finally
+            peer.close()
+        end
+    finally
+        sender.close()
+    end
+    return 0
+end

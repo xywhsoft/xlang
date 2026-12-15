@@ -136,9 +136,10 @@ static inline int xl6RudpHandshakeInfo(const XL6RudpHandshake* owner, xrudphands
     return xrtRudpHandshakeInfo(owner->Native, info);
 }
 
-static inline int xl6RudpHandshakeTakeCipher(XL6RudpHandshake* owner, xrudpcipher** output)
+static inline int xl6RudpHandshakeTakeCipher(XL6RudpHandshake* owner, XL6RudpCipher* output)
 {
-    return xrtRudpHandshakeTakeCipher(owner->Native, output);
+    output->Native = NULL;
+    return xrtRudpHandshakeTakeCipher(owner->Native, &output->Native);
 }
 
 #endif

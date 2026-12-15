@@ -586,3 +586,141 @@ int xrudpHandshakeReference(size_t count, int scenario, RudpSample* sample)
     xrtRudpHandshakeDestroy(client);
     return ok;
 }
+
+typedef struct SessionOutput {
+    unsigned char Data[1200];
+    size_t Length;
+} SessionOutput;
+
+static xrudpresult refuseSession(const void* data, size_t size, void* user)
+{
+    (void)data; (void)size; (void)user;
+    return XRUDP_BACKPRESSURE;
+}
+
+static xrudpresult admitSession(const void* data, size_t size, void* user)
+{
+    SessionOutput* out = user;
+    if (size > sizeof(out->Data)) return XRUDP_IO_ERROR;
+    out->Length = size;
+    memcpy(out->Data, data, size);
+    return XRUDP_OK;
+}
+
+static bool sessionProtectors(xrudpcipher** tx, xrudpcipher** rx)
+{
+    static const unsigned char keys[2][32] = {{3}, {11}}, ids[2][16] = {{7}, {19}};
+    static const unsigned char proof[12] = {1,0,0,0,12,0,0,4,0,0,0,1};
+    unsigned char pa[76], pb[76], plain[12];
+    size_t a, b, n;
+    return xrtRudpCipherCreate(keys[0], keys[1], ids[0], ids[1], 0, tx) == XRUDP_OK &&
+           xrtRudpCipherCreate(keys[1], keys[0], ids[1], ids[0], 0, rx) == XRUDP_OK &&
+           xrtRudpCipherSeal(*tx, proof, sizeof(proof), pa, sizeof(pa), &a) == XRUDP_OK && a == 76 &&
+           xrtRudpCipherSeal(*rx, proof, sizeof(proof), pb, sizeof(pb), &b) == XRUDP_OK && b == 76 &&
+           xrtRudpCipherOpen(*tx, pb, b, plain, sizeof(plain), &n) == XRUDP_OK && n == 12 &&
+           xrtRudpCipherOpen(*rx, pa, a, plain, sizeof(plain), &n) == XRUDP_OK && n == 12;
+}
+
+int xrudpSessionReference(size_t count, int scenario, RudpSample* sample)
+{
+    uint64_t now = 100;
+    xrudpsessionconfig cfg, right, full;
+    xrtRudpSessionConfigInit(&cfg);
+    cfg.Peer.MaxStreams = 1;
+    right = cfg;
+    right.Role = XRUDP_RESPONDER;
+    full = cfg;
+    full.StreamCapacity = full.Local.MaxStreams = full.Peer.MaxStreams = 2;
+    full.Local.MaxMessageSize = full.Peer.MaxMessageSize = 508;
+    xrtRudpDatagramConfigInit(&full.Datagrams);
+    xrudpstreamconfig stream;
+    xrtRudpStreamConfigInit(&stream);
+    stream.Kind = XRUDP_STREAM_MESSAGES;
+    xrudpdatagramchannel channel;
+    xrtRudpDatagramChannelInit(&channel);
+    channel.Id = 1;
+    uint32_t id = 1;
+    xrudpcipher *a = NULL, *b = NULL;
+    xrudpsession* slot = NULL;
+    bool ok = sessionProtectors(&a, &b) &&
+              xrtRudpSessionCreate(&full, a, now, refuseSession, NULL, &slot) == XRUDP_OK;
+    if (!ok) xrtRudpCipherDestroy(a);
+    xrtRudpCipherDestroy(b);
+    if (ok) ok = xrtRudpSessionDatagramConfigure(slot, &channel) == XRUDP_OK;
+    size_t n = 0;
+    unsigned char scratch[3];
+    const unsigned char payload[3] = {'a','b','c'};
+    SessionOutput wire;
+    if (ok && scenario == 8) ok = xrtRudpSessionStreamOpen(slot, &stream, &id) == XRUDP_OK;
+    if (ok && scenario == 10) ok = xrtRudpSessionWrite(slot, payload, 3, &n) == XRUDP_OK && n == 3;
+    RudpSample before;
+    xrudpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; ok && i < count; ++i) {
+        uint64_t due;
+        if (scenario == 0) {
+            xrudpsessionconfig config;
+            xrtRudpSessionConfigInit(&config);
+            ok = config.PacketCapacity == 128;
+        } else if (scenario == 1) {
+            ok = xrtRudpSessionAllocationSize(&full, &n) == XRUDP_OK && n > 0;
+        } else if (scenario == 2) {
+            xrudpsessionstate state;
+            ok = xrtRudpSessionState(slot, &state) == XRUDP_OK && state.ActiveStreams == 1;
+        } else if (scenario == 3) {
+            xrudpstreamstate info;
+            ok = xrtRudpSessionStreamState(slot, id, &info) == XRUDP_OK && info.Id == id;
+        } else if (scenario == 4) {
+            xrudpstreamevent event;
+            ok = xrtRudpSessionStreamNextEvent(slot, &event) == XRUDP_DONE;
+        } else if (scenario == 5) {
+            ok = xrtRudpSessionRead(slot, scratch, sizeof(scratch), &n) == XRUDP_BACKPRESSURE && n == 0;
+        } else if (scenario == 6) {
+            ok = xrtRudpSessionPoll(slot, now, &due) == XRUDP_OK && due > now;
+        } else if (scenario == 7) {
+            ok = xrtRudpSessionWrite(slot, payload, 3, &n) == XRUDP_OK && n == 3;
+        } else if (scenario == 8) {
+            ok = xrtRudpSessionMessageWrite(slot, id, payload, 3) == XRUDP_OK;
+        } else if (scenario == 9) {
+            xrudpdatagramchannelstate current;
+            ok = xrtRudpSessionDatagramChannelState(slot, channel.Id, &current) == XRUDP_OK && current.Config.Id == channel.Id;
+        } else if (scenario == 10) {
+            ok = xrtRudpSessionPoll(slot, now, &due) == XRUDP_OK && due > now;
+            if (ok) now = due;
+        } else if (scenario == 11) {
+            /* A borrowed function pointer and context require no registration in C. */
+            xrudpsessionsendproc send = refuseSession;
+            ok = send != NULL;
+        } else {
+            xrudpcipher *tx = NULL, *rx = NULL;
+            xrudpsession *sender = NULL, *receiver = NULL;
+            ok = sessionProtectors(&tx, &rx) &&
+                 xrtRudpSessionCreate(&cfg, tx, now, admitSession, &wire, &sender) == XRUDP_OK;
+            if (ok) tx = NULL;
+            if (ok && scenario == 13) {
+                ok = xrtRudpSessionCreate(&right, rx, now, refuseSession, NULL, &receiver) == XRUDP_OK;
+                if (ok) rx = NULL;
+                wire.Length = 0;
+                ok = ok && xrtRudpSessionWrite(sender, payload, 3, &n) == XRUDP_OK && n == 3 &&
+                     xrtRudpSessionPoll(sender, now, &due) == XRUDP_OK && wire.Length > 64 &&
+                     xrtRudpSessionInput(receiver, wire.Data, wire.Length, now) == XRUDP_OK &&
+                     xrtRudpSessionRead(receiver, scratch, sizeof(scratch), &n) == XRUDP_OK && n == 3;
+                xrtRudpSessionDestroy(receiver);
+            }
+            xrtRudpSessionDestroy(sender);
+            xrtRudpCipherDestroy(rx);
+            xrtRudpCipherDestroy(tx);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrudpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    if (ok && scenario == 10) {
+        xrudpsessionstate state;
+        ok = xrtRudpSessionState(slot, &state) == XRUDP_OK && state.OutputBackpressure == count;
+    }
+    xrtRudpSessionDestroy(slot);
+    return ok;
+}

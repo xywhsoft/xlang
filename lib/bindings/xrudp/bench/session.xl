@@ -1,0 +1,177 @@
+import "xrudp" as r
+
+extern "RudpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrudpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrudpSessionReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func nowTime() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto now = uint64(100)
+    auto payload = b"abc"
+    auto scratch = Buffer(3)
+    auto wire = Buffer(1200)
+    assert scratch.resize(3) and wire.resize(1200)
+    c_size length = c_size(0)
+    auto refuse = func(r.SessionPacket packet) as c_int
+        return r.XRUDP_BACKPRESSURE
+    end
+    auto admit = func(r.SessionPacket packet) as c_int
+        length = packet.size()
+        if not packet.copyTo(wire) then return r.XRUDP_IO_ERROR end
+        return r.XRUDP_OK
+    end
+    auto cfg = r.Session.configInit()
+    cfg.Peer.MaxStreams = c_uint(1)
+    auto rightCfg = cfg
+    rightCfg.Role = r.XRUDP_RESPONDER
+    auto full = cfg
+    full.StreamCapacity = c_uint(2)
+    full.Local.MaxStreams = c_uint(2)
+    full.Peer.MaxStreams = c_uint(2)
+    full.Local.MaxMessageSize = c_uint(508)
+    full.Peer.MaxMessageSize = c_uint(508)
+    full.Datagrams = r.Datagrams.configInit()
+    auto stream = r.Session.streamConfigInit()
+    stream.Kind = r.XRUDP_STREAM_MESSAGES
+    auto channel = r.Datagrams.channelInit()
+    channel.Id = c_uint(1)
+    // The packet-one fixture from test_session.c uses pinned reusable buffers.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    assert a.append(b"\x03") and a.resize(32)
+    assert b.append(b"\x0b") and b.resize(32)
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(7)
+    idB[0] = c_uchar(19)
+    auto proof = b"\x01\x00\x00\x00\x0c\x00\x00\x04\x00\x00\x00\x01"
+    auto pa = Buffer(76)
+    auto pb = Buffer(76)
+    auto plain = Buffer(12)
+    assert pa.resize(76) and pb.resize(76) and plain.resize(12)
+    auto ca = r.Cipher.fromKeys(a, b, idA, idB)
+    auto cb = r.Cipher.fromKeys(b, a, idB, idA)
+    auto sa, na = ca.seal(proof, pa)
+    auto sb, nb = cb.seal(proof, pb)
+    assert sa == r.XRUDP_OK and sb == r.XRUDP_OK and na == 76 and nb == 76
+    auto oa, ra = ca.open(pb, plain)
+    auto ob, rb = cb.open(pa, plain)
+    assert oa == r.XRUDP_OK and ob == r.XRUDP_OK and ra == 12 and rb == 12
+    auto slot = r.Session.allocate(refuse)
+    assert slot.open(full, ca, now) == r.XRUDP_OK
+    ca.close()
+    cb.close()
+    assert slot.datagramConfigure(channel) == r.XRUDP_OK
+    c_uint id = c_uint(1)
+    if scenario == 8 then
+        auto created, nextId = slot.streamOpen(stream)
+        assert created == r.XRUDP_OK
+        id = nextId
+    end
+    if scenario == 10 then
+        auto wrote, n = slot.write(payload)
+        assert wrote == r.XRUDP_OK and n == 3
+    end
+    auto before = heap()
+    auto start = nowTime()
+    for i in range(count)
+        if scenario == 0 then
+            auto config = r.Session.configInit()
+            assert config.PacketCapacity == 128
+        elseif scenario == 1 then
+            auto status, size = r.Session.allocationSize(full)
+            assert status == r.XRUDP_OK and size > 0
+        elseif scenario == 2 then
+            auto status, state = slot.state()
+            assert status == r.XRUDP_OK and state.ActiveStreams == 1
+        elseif scenario == 3 then
+            auto status, info = slot.streamState(id)
+            assert status == r.XRUDP_OK and info.Id == id
+        elseif scenario == 4 then
+            auto status, event = slot.streamNextEvent()
+            assert status == r.XRUDP_DONE
+        elseif scenario == 5 then
+            auto status, n = slot.read(scratch)
+            assert status == r.XRUDP_BACKPRESSURE and n == 0
+        elseif scenario == 6 then
+            auto status, due = slot.poll(now)
+            assert status == r.XRUDP_OK and due > now
+        elseif scenario == 7 then
+            auto status, n = slot.write(payload)
+            assert status == r.XRUDP_OK and n == 3
+        elseif scenario == 8 then
+            assert slot.messageWrite(id, payload) == r.XRUDP_OK
+        elseif scenario == 9 then
+            auto status, current = slot.datagramChannelState(channel.Id)
+            assert status == r.XRUDP_OK and current.Config.Id == channel.Id
+        elseif scenario == 10 then
+            auto status, due = slot.poll(now)
+            assert status == r.XRUDP_OK and due > now
+            now = due
+        elseif scenario == 11 then
+            auto reserved = r.Session.allocate(refuse)
+            reserved.close()
+        else
+            auto tx = r.Cipher.fromKeys(a, b, idA, idB)
+            auto rx = r.Cipher.fromKeys(b, a, idB, idA)
+            auto saNext, naNext = tx.seal(proof, pa)
+            auto sbNext, nbNext = rx.seal(proof, pb)
+            assert saNext == r.XRUDP_OK and sbNext == r.XRUDP_OK and naNext == 76 and nbNext == 76
+            auto oaNext, raNext = tx.open(pb, plain)
+            auto obNext, rbNext = rx.open(pa, plain)
+            assert oaNext == r.XRUDP_OK and obNext == r.XRUDP_OK and raNext == 12 and rbNext == 12
+            auto sender = r.Session.allocate(admit)
+            assert sender.open(cfg, tx, now) == r.XRUDP_OK
+            if scenario == 13 then
+                auto receiver = r.Session.allocate(refuse)
+                assert receiver.open(rightCfg, rx, now) == r.XRUDP_OK
+                auto wrote, n = sender.write(payload)
+                assert wrote == r.XRUDP_OK and n == 3 and wire.resize(1200)
+                length = c_size(0)
+                auto sent, due = sender.poll(now)
+                assert sent == r.XRUDP_OK and length > 64 and wire.resize(int(length))
+                assert receiver.input(wire, now) == r.XRUDP_OK
+                auto got, used = receiver.read(scratch)
+                assert got == r.XRUDP_OK and used == 3
+                receiver.close()
+            end
+            sender.close()
+            rx.close()
+            tx.close()
+        end
+    end
+    auto elapsed = nowTime() - start
+    auto after = heap()
+    if scenario == 10 then
+        auto status, state = slot.state()
+        assert status == r.XRUDP_OK and state.OutputBackpressure == uint64(count)
+    end
+    slot.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    array<string> names = ["defaults", "budget", "state", "stream", "event", "empty", "idle", "write", "message", "channel", "blocked", "register", "open", "transfer"]
+    for i in range(names.length)
+        if args[3] == names[i] then
+            measure(args[1] == "c", 1, c_int(i))
+            measure(args[1] == "c", count, c_int(i))
+            return 0
+        end
+    end
+    throw RuntimeError "unknown session scenario"
+end

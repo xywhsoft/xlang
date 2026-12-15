@@ -1,6 +1,6 @@
-# xrudp 报文、有序流、地址管理、报文保护与握手
+# xrudp 报文、有序流、地址管理、报文保护、握手与会话
 
-导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery`、`rudp_punch`、`rudp_crypto`、`rudp_cookie`、`rudp_noise` 和 `rudp_handshake` 十六个模块，覆盖 140 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界、地址管理、报文保护、密钥协商和握手驱动，所有示例都能离线运行。尚未接入会话、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
+导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery`、`rudp_punch`、`rudp_crypto`、`rudp_cookie`、`rudp_noise`、`rudp_handshake` 和 `rudp_session` 十七个模块，覆盖 174 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界、地址管理、报文保护、密钥协商、握手和会话调度，所有示例都能离线运行。尚未接入 UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
 
 ## 按顺序练习
 
@@ -35,6 +35,10 @@
 | 25 | [编解码传输参数](examples/transport_parameters.xl) | 保留默认空闲超时 30000 毫秒，把消息上限从 0 调成 4096 |
 | 26 | [模拟首包的重发时钟](examples/hello_timer.xl) | 首包 144 字节，250000 微秒时重发相同内容，下一次发送时刻为 750000 |
 | 27 | [完成握手与最终确认](examples/handshake_proof.xl) | 先返回 136 字节的地址挑战，双方完成密钥确认后，第一个业务包号为 2 |
+| 28 | [预留流容量](examples/session_budget.xl) | 只提高流数会被拒绝，同时增大本地容量后原生预算增加 |
+| 29 | [发送第一个业务包](examples/session_transfer.xl) | 写入 5 字节，调度前尚未发包，接收方最终读到 hello |
+| 30 | [发送队列暂满](examples/session_retry.xl) | 首次提交被拒，按返回的时刻重试，尝试 2 次只送入 3 字节 |
+| 31 | [使用消息流](examples/session_message.xl) | 双方交换控制包，接收端先查长度，再读出完整的 5 字节消息 |
 
 ## 读写报文
 
@@ -153,8 +157,33 @@
 2. 响应方用 `Handshake.retry` 根据当前地址校验密钥、作用域、缓存的本地公钥、来源地址、时钟和 HELLO 生成挑战。发起方调用 `input` 处理挑战，再调用 `next`。此阶段上层仍须限制每个来源和总负载。
 3. 响应方使用预留槽的 `accept` 验证地址和固定公钥。若槽还持有授权回调，则两个检查都须通过。仅用回调授权时选 `acceptByTrust`，省去对端公钥参数。两种入口均可在当前校验密钥后传入上一把密钥。每把密钥都是 32 字节，不能用空缓冲区表示省略。未通过地址验证时可重用空槽。对已存在的连接标识，应把后续报文交给原来的对象。
 4. 双方交替调用 `next` 和 `input`。由调用方保证来源地址正确。`XRUDP_TIMEOUT` 可能表示尚未到发送时间，结合 `info` 返回快照的 `Phase` 判断是否已失败。短输出不消耗发送机会。原生分配失败可能经检查通道抛出 `MemoryError`。已认证的进度可能保留在 `XRUDP_HANDSHAKE_PROOF`，可在原截止时间前调用 `next` 重试。
-5. 仅在 `XRUDP_HANDSHAKE_ESTABLISHED` 后调用 `takeCipher`。过早或重复调用会抛出代码为 `XRUDP_BACKPRESSURE` 的错误。第 1 个包号已用于最终确认，业务从 2 开始。响应方在移交后仍可重发缓存的最终应答，保留到原截止时间。已移交的 Cipher 由调用方单独关闭。
+5. 仅在 `XRUDP_HANDSHAKE_ESTABLISHED` 后调用 `takeCipher`。过早或重复调用会抛出代码为 `XRUDP_BACKPRESSURE` 的错误。第 1 个包号已用于最终确认，业务从 2 开始。响应方在移交后仍可重发缓存的最终应答，保留到原截止时间。取出的 Cipher 可直接用于创建会话。
+
+## 驱动会话
+
+### 从握手移交到会话
+
+1. 调用 `Session.configInit()` 获取默认值。默认只预留隐式双向字节流 1。每端的流容量 `StreamCapacity` 可选 1 至 64，实际预留 `2 * StreamCapacity - 1` 对收发缓冲区。`Local.MaxStreams` 不能超过它。用 `Session.allocationSize(config)` 检查配置和原生字节预算，结果包含移交的 Cipher。另算调用方的队列、分配器、语言对象和回调。
+2. `Session.allocate(send)` 先保活发送函数并返回一个空槽。槽、握手、Cipher 都由创建线程串行操作。示例的[连接辅助函数](examples/fixtures/session_pair.xl)为两端生成临时材料并跑完第 27 课的握手。它把本地承诺的参数保存在 `Local`，从已认证的握手状态读取 `Role` 和 `PeerParameters`，分别填入 `Role` 和 `Peer`。
+3. 握手完成后立即 `takeCipher()`，调用 `session.open(config, cipher, nowUs)`。此时下一个发送包号必须为 2，最大已收包号为 1，两个方向的密钥代次都为 1。只有成功才移交所有权。成功后通过任何别名再次访问 Cipher 都会报错，关闭空槽不会中断会话。配置错误或原生分配失败时可修正后用原对象重试。对分配异常捕获 `MemoryError`。无论是否成功，都在 `finally` 中分别关闭 Cipher 槽和会话。
+4. 当前适配为每个 Cipher 增加一个共享指针槽、一次分配和每次访问的有效性检查。原生密钥保持唯一。发送回调和路径回调各持有一条可追踪的引用，释放会话时先销毁 XRT 对象，再丢弃回调。
+
+### 调度与发送
+
+- `write` 返回状态与已接纳字节数。部分写入时保留余下的字节。`finish` 结束本端发送。`read` 写入已调整长度的 Buffer，读取成功后按实际长度取数据并归还额度。无数据时得到 `XRUDP_BACKPRESSURE`，干净的流结束返回 `XRUDP_DONE`。
+- 由调用方提供单调递增或相等的微秒时钟。写入、读取、收包后调用 `poll(nowUs)`，并按成功结果中的下次调度时间再次驱动。每次最多尝试一轮 8 个包。对端收到完整 UDP 报文后调用 `input(packet, nowUs)`。会话没有自己的套接字或后台线程。
+- 发送函数只在 `poll` 中同步运行。返回 `XRUDP_OK` 前必须把报文交给传输层或复制到有界队列。用 `packet.size()` 取得长度，`packet.copyTo(buffer)` 只写入实际长度，空间不足返回假。`packet.copy()` 生成独立字节串。报文和目的地址只在当前回调中有效，禁止重入或关闭正在发送的会话。
+- 队列满时返回 `XRUDP_BACKPRESSURE`，临时缺内存返回 `XRUDP_NO_MEMORY`，永久故障返回 `XRUDP_IO_ERROR`。前两种会保留待发内容，稍后重试。回调抛错时 XRT 按未接纳处理，调用者会收到异常。此时不要重新写入同一段数据。用 `state()` 查看 `OutputBackpressure`、已发送包数和终止原因。
+- 需要多地址输出时，在第一次收发前用 `enablePaths(verified, send)` 登记握手验证过的地址。此后使用 `pathInput(source, packet, nowUs)`，路径发送函数多接收一个只读目的地址，用 `destination.copy()` 留下快照。`probePath` 发起验证。即使对端有数据到达，也须检查 `state()` 返回的快照中 `Path` 的活动地址与验证结果。
+
+### 多流、消息和数据报
+
+- `Session.streamConfigInit()` 默认选择字节流，`Priority` 范围为 0 至 3，`Weight` 为 1 至 16。调用 `streamOpen` 取得流编号，`streamNextEvent` 读取合并后的提示，空队列返回 `XRUDP_DONE`。用 `streamState(id)` 复核当前状态。`streamWrite`、`streamRead` 与 `streamFinish` 为指定的流操作。
+- 两端握手前开启 `MaxMessageSize`，再用 `XRUDP_STREAM_MESSAGES` 打开消息流。`messageWrite` 整条提交，先用 `messagePeek` 查看完整长度，再用 `messageRead` 读取。短缓冲区返回 `XRUDP_TRUNCATED` 和所需字节数，原消息仍可重读。
+- 需要不可靠数据报时，在创建前给 `Datagrams` 字段赋 `Datagrams.configInit()` 并调整队列预算。双方在收发前用 `datagramConfigure` 配置相同通道，`datagramChannelState` 读取通道状态。`datagramWrite` 使用当前时间和本地到期时间，`datagramPeek` 与 `datagramRead` 取出元数据和载荷。数据报受当前路径大小限制，丢包后不补发。
+- `streamReset` 结束本端发送，`streamStop` 取消接收并丢弃未读数据，`stop` 用于默认流。两半都结束、已读完、包引用全部释放后才可 `streamRetire`，默认流不能回收。
+- `shutdown(timeoutMs)` 开始双向可靠排空，时限为 1000 至 600000 毫秒。对端看到 `PeerRequested` 后须主动调用 `shutdown`。继续处理收包和定时器，等终止原因变为 `XRUDP_CLOSED` 并检查 `Shutdown.Succeeded`。传输完成不保证业务已处理。`abort` 用于立即终止，首次有效原因会保留。最后仍要调用 `close`。
 
 ## 验证
 
-上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)、[报文保护工作负载](bench/cipher.xl)、[协商工作负载](bench/noise.xl)、[握手工作负载](bench/handshake.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。
+上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)、[报文保护工作负载](bench/cipher.xl)、[协商工作负载](bench/noise.xl)、[握手工作负载](bench/handshake.xl)、[会话工作负载](bench/session.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。

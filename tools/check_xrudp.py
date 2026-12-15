@@ -1,4 +1,4 @@
-"""Audit all XRUDP declarations and verify wire, datagram, recovery, stream, address, cipher, Noise and handshake contracts with xl."""
+"""Audit all XRUDP declarations and verify wire, datagram, recovery, stream, address, cipher, Noise, handshake and session contracts with xl."""
 
 import argparse
 import hashlib
@@ -19,6 +19,16 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xrudp"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "session_contract": "xrudp session authenticated role and credit, failed move retry, unique transfer and default stream passed",
+    "session_allocations": "xrudp session construction fault sweep, cipher retry and allocation-free write and state passed",
+    "session_callbacks": "xrudp session send exceptions, admission retry, expired packet, reentrant close and terminal failure passed",
+    "session_paths": "xrudp session path callback rollback, borrowed address, challenge and migration passed",
+    "session_messages": "xrudp session message framing, short read retry, reliable EOF and retirement passed",
+    "session_datagrams": "xrudp session ordered datagrams, truncation, packet ACK and concurrent reliable traffic passed",
+    "session_stop": "xrudp session byte stream, partial read, independent STOP and RESET, default stop and ACK passed",
+    "session_shutdown": "xrudp session drain declarations, blocked writes, explicit peer shutdown and final ACK passed",
+    "session_owner": "xrudp session exclusive transfer, thread affinity, clock regression, sticky abort and stale alias passed",
+    "session_abandon": "xrudp session cycle with both send registrations and a blocked packet prepared for retirement",
     "handshake_contract": "xrudp complete handshake, parameter binding, final proof and unique transfer at packet two passed",
     "handshake_parameters": "xrudp transport parameter defaults, wire vector and malformed lengths passed",
     "handshake_clock": "xrudp cached flights, backoff, short output, clock regression and absolute timeout passed",
@@ -84,6 +94,10 @@ CONTRACTS = {
     "allocation_contract": "xrudp allocation rollback, snapshot retry and fixed-memory operations passed",
 }
 EXAMPLES = {
+    "session_budget": "default stream capacity 1\nextra stream needs capacity true\nlarger native reservation true",
+    "session_transfer": "queued bytes 5\npacket before poll false\nreceived hello true",
+    "session_retry": "local queue full 1\nadmitted packets 0\nsend attempts 2\nunique bytes 3",
+    "session_message": "message bytes 5\nmessage intact true",
     "transport_parameters": "default message limit 0\nmessage limit 4096\nidle timeout ms 30000",
     "hello_timer": "hello bytes 144\nretry at us 250000\nwaiting true\nidentical true\nnext retry us 750000",
     "handshake_proof": "challenge bytes 136\nproof pending true\nfirst application packet 2",
@@ -113,7 +127,7 @@ EXAMPLES = {
     "pacing": "send at us 0\nsend at us 0\nsend at us 10000",
 }
 MODULES = ("WIRE", "DATAGRAM", "ACK", "TIMING", "SENT", "CONGESTION", "RECEIVE", "TRANSMIT", "MESSAGE",
-           "STUN", "DISCOVERY", "PUNCH", "CRYPTO", "COOKIE", "NOISE", "HANDSHAKE")
+           "STUN", "DISCOVERY", "PUNCH", "CRYPTO", "COOKIE", "NOISE", "HANDSHAKE", "SESSION")
 
 
 def lock_inputs(xrt, out):
@@ -148,6 +162,40 @@ def selected(items):
 # physical arguments below are independent of the declarations being tested.
 # Empty call expressions denote direct declarations.
 OPERATIONS = {
+    "SessionConfigInit": ("Session.configInit", "xrtRudpSessionConfigInit", ""),
+    "StreamConfigInit": ("Session.streamConfigInit", "xrtRudpStreamConfigInit", ""),
+    "SessionAllocationSize": ("Session.allocationSize", "xl6RudpSessionAllocationSize", "config, size"),
+    "SessionCreate": ("Session.open", "xl6RudpSessionCreate", "config, cipher->Native, now, sendPacket, slot, &slot->Native"),
+    "SessionDestroy": ("Session.close", "xl6RudpSessionDrop", "slot->Native"),
+    "SessionState": ("Session.state", "xl6RudpSessionState", "session->Native, state"),
+    "SessionEnablePaths": ("Session.enablePaths", "xl6RudpSessionEnablePaths", "slot->Native, verified, sendPath"),
+    "SessionProbePath": ("Session.probePath", "xl6RudpSessionProbePath", "session->Native, candidate, nowUs"),
+    "SessionPathInput": ("Session.pathInput", "xl6RudpSessionPathInput", "session->Native, source, packet, size, nowUs"),
+    "SessionWrite": ("Session.write", "xl6RudpSessionWrite", "session->Native, data, size, written"),
+    "SessionFinish": ("Session.finish", "xl6RudpSessionFinish", "session->Native"),
+    "SessionShutdown": ("Session.shutdown", "xl6RudpSessionShutdown", "session->Native, timeoutMs"),
+    "SessionRead": ("Session.read", "xl6RudpSessionRead", "session->Native, output, capacity, read"),
+    "SessionStreamOpen": ("Session.streamOpen", "xl6RudpSessionStreamOpen", "session->Native, config, id"),
+    "SessionStreamState": ("Session.streamState", "xl6RudpSessionStreamState", "session->Native, id, state"),
+    "SessionStreamWrite": ("Session.streamWrite", "xl6RudpSessionStreamWrite", "session->Native, id, data, size, written"),
+    "SessionStreamRead": ("Session.streamRead", "xl6RudpSessionStreamRead", "session->Native, id, output, capacity, read"),
+    "SessionMessageWrite": ("Session.messageWrite", "xl6RudpSessionMessageWrite", "session->Native, id, data, size"),
+    "SessionMessagePeek": ("Session.messagePeek", "xl6RudpSessionMessagePeek", "session->Native, id, size"),
+    "SessionMessageRead": ("Session.messageRead", "xl6RudpSessionMessageRead", "session->Native, id, output, capacity, size"),
+    "SessionStreamFinish": ("Session.streamFinish", "xl6RudpSessionStreamFinish", "session->Native, id"),
+    "SessionStreamReset": ("Session.streamReset", "xl6RudpSessionStreamReset", "session->Native, id, reason"),
+    "SessionStop": ("Session.stop", "xl6RudpSessionStop", "session->Native, reason"),
+    "SessionStreamStop": ("Session.streamStop", "xl6RudpSessionStreamStop", "session->Native, id, reason"),
+    "SessionStreamRetire": ("Session.streamRetire", "xl6RudpSessionStreamRetire", "session->Native, id"),
+    "SessionStreamNextEvent": ("Session.streamNextEvent", "xl6RudpSessionStreamNextEvent", "session->Native, event"),
+    "SessionDatagramConfigure": ("Session.datagramConfigure", "xl6RudpSessionDatagramConfigure", "session->Native, channel"),
+    "SessionDatagramChannelState": ("Session.datagramChannelState", "xl6RudpSessionDatagramChannelState", "session->Native, channel, state"),
+    "SessionDatagramWrite": ("Session.datagramWrite", "xl6RudpSessionDatagramWrite", "session->Native, channel, data, size, nowUs, deadlineUs, sequence"),
+    "SessionDatagramPeek": ("Session.datagramPeek", "xl6RudpSessionDatagramPeek", "session->Native, info"),
+    "SessionDatagramRead": ("Session.datagramRead", "xl6RudpSessionDatagramRead", "session->Native, output, capacity, nowUs, info"),
+    "SessionInput": ("Session.input", "xl6RudpSessionInput", "session->Native, packet, size, nowUs"),
+    "SessionPoll": ("Session.poll", "xl6RudpSessionPoll", "session->Native, nowUs, dueUs"),
+    "SessionAbort": ("Session.abort", "xl6RudpSessionAbort", "session->Native, (xrudpresult)reason"),
     "ParametersDefault": ("Handshake.parametersDefault", "xrtRudpParametersDefault", ""),
     "ParametersEncode": ("Handshake.parametersEncode", "xrtRudpParametersEncode", ""),
     "ParametersDecode": ("Handshake.parametersDecode", "xl6RudpParametersDecode", "input, size, output"),
@@ -158,7 +206,7 @@ OPERATIONS = {
     "HandshakeInput": ("Handshake.input", "xl6RudpHandshakeInput", "owner->Native, packet, size, now"),
     "HandshakeNext": ("Handshake.next", "xl6RudpHandshakeNext", "owner->Native, now, output, capacity, written, due"),
     "HandshakeInfo": ("Handshake.info", "xl6RudpHandshakeInfo", "owner->Native, info"),
-    "HandshakeTakeCipher": ("Handshake.takeCipher", "xl6RudpHandshakeTakeCipher", "owner->Native, output"),
+    "HandshakeTakeCipher": ("Handshake.takeCipher", "xl6RudpHandshakeTakeCipher", "owner->Native, &output->Native"),
     "HandshakeDestroy": ("Handshake.close", "xl6RudpHandshakeDrop", "owner->Native"),
     "NoiseAllocationSize": ("Noise.allocationSize", "xrtRudpNoiseAllocationSize", ""),
     "NoiseCreate": ("Noise.open", "xl6RudpNoiseCreate", "&config, output"),
@@ -167,16 +215,16 @@ OPERATIONS = {
     "NoiseWrite": ("Noise.write", "xl6RudpNoiseWrite", "noise, input, size, output, capacity, written"),
     "NoiseRead": ("Noise.read", "xrtRudpNoiseRead", ""),
     "NoisePeerParameters": ("Noise.peerParameters", "xl6RudpNoisePeerParameters", "noise, output, capacity, written"),
-    "NoiseCreateCipher": ("Noise.createCipher", "xl6RudpNoiseCreateCipher", "noise, local, peer, limit, output"),
+    "NoiseCreateCipher": ("Noise.createCipher", "xl6RudpNoiseCreateCipher", "noise, local, peer, limit, &output->Native"),
     "CipherAllocationSize": ("Cipher.allocationSize", "xrtRudpCipherAllocationSize", ""),
-    "CipherCreate": ("Cipher.fromKeys", "xl6RudpCipherCreate", "send, receive, local, peer, limit, output"),
-    "CipherDestroy": ("Cipher.close", "xrtRudpCipherDestroy", "raw"),
-    "CipherState": ("Cipher.state", "xl6RudpCipherState", "cipher, state"),
-    "CipherSeal": ("Cipher.seal", "xl6RudpCipherSeal", "cipher, input, size, output, capacity, written"),
-    "CipherOpen": ("Cipher.open", "xl6RudpCipherOpen", "cipher, input, size, output, capacity, written"),
-    "CipherInspect": ("Cipher.inspect", "xl6RudpCipherInspect", "cipher, input, size, output, capacity, written"),
-    "CipherUpdateKey": ("Cipher.updateKey", "xrtRudpCipherUpdateKey", ""),
-    "CipherRetirePrevious": ("Cipher.retirePrevious", "xrtRudpCipherRetirePrevious", ""),
+    "CipherCreate": ("Cipher.fromKeys", "xl6RudpCipherCreate", "send, receive, local, peer, limit, &output->Native"),
+    "CipherDestroy": ("Cipher.close", "xl6RudpCipherDrop", "cipher->Native"),
+    "CipherState": ("Cipher.state", "xl6RudpCipherState", "cipher->Native, state"),
+    "CipherSeal": ("Cipher.seal", "xl6RudpCipherSeal", "cipher->Native, input, size, output, capacity, written"),
+    "CipherOpen": ("Cipher.open", "xl6RudpCipherOpen", "cipher->Native, input, size, output, capacity, written"),
+    "CipherInspect": ("Cipher.inspect", "xl6RudpCipherInspect", "cipher->Native, input, size, output, capacity, written"),
+    "CipherUpdateKey": ("Cipher.updateKey", "xl6RudpCipherUpdateKey", "cipher->Native"),
+    "CipherRetirePrevious": ("Cipher.retirePrevious", "xl6RudpCipherRetirePrevious", "cipher->Native"),
     "CookieCreate": ("Cookie.issue", "xl6RudpCookieCreate", "key, scope, hash, address, now, output, capacity"),
     "CookieVerify": ("Cookie.verify", "xl6RudpCookieVerify", "current, NULL, scope, hash, address, now, age, cookie, size"),
     "StunDecode": ("Stun.decode", "xl6RudpStunDecode", "data, size, message"),
@@ -297,6 +345,22 @@ OPERATIONS = {
     "DatagramRead": ("Datagrams.read", "xl6RudpDatagramRead", "pool, output, capacity, now, info"),
 }
 DIRECT_RECORDS = {
+    "StreamState": ("c_uint c_uint c_ushort c_uchar c_uchar bool bool bool bool bool bool bool bool bool "
+                    "bool bool bool c_uint c_uint uint64 uint64 uint64 c_uint MessageState ReceiveState "
+                    "TransmitState"),
+    "MtuState": ("c_uint c_uint c_uint c_uint c_uint uint64 uint64 uint64 uint64 uint64 uint64 uint64 "
+                 "uint64 uint64 uint64 c_uint bool bool"),
+    "SessionConfig": ("Parameters Parameters DatagramConfig c_uint c_uint c_uint c_uint c_uint c_uint uint64 "
+                      "uint64 uint64 uint64 bool uint64 c_uint"),
+    "StreamEvent": "c_uint c_uint",
+    "ShutdownState": "c_uint c_uint c_uint c_uint uint64 uint64 bool bool bool bool bool bool bool bool",
+    "StreamConfig": "c_uchar c_uchar c_ushort",
+    "PathState": ("Address Address c_uint uint64 uint64 uint64 uint64 uint64 uint64 uint64 uint64 uint64 "
+                  "uint64 c_uint c_uint c_uint bool bool"),
+    "SessionState": ("c_uint ShutdownState PathState MtuState ReceiveState TransmitState SentState CongestionState "
+                     "RttState DatagramState uint64 uint64 uint64 c_uint uint64 uint64 uint64 uint64 uint64 "
+                     "uint64 uint64 uint64 uint64 uint64 uint64 uint64 uint64 uint64 uint64 c_uint c_uint "
+                     "c_uint c_uint c_uint c_uint c_uint c_uint c_uint bool bool bool bool bool"),
     "Parameters": "uint64 " + "c_uint " * 6,
     "HandshakeInfo": ("c_uint c_uint c_uint c_uint uint64 uint64 bool c_uchar[16] c_uchar[16] "
                       "c_uchar[32] c_uchar[32] Parameters"),
@@ -334,16 +398,16 @@ PROJECTED = {
     "xrudpwireframe": ("Type Flags Size Data", "Frame", "WireFrame", "Type Flags Size DataOffset Next",
                        "c_uint c_uchar c_ushort c_size c_size"),
 }
-BYTE_CONSTANTS = {"XRUDP_STREAM_FIN", "XRUDP_DATAGRAM_SEQUENCED", "XRUDP_DATAGRAM_INDEPENDENT",
+BYTE_CONSTANTS = {"XRUDP_STREAM_BYTES", "XRUDP_STREAM_MESSAGES", "XRUDP_STREAM_FIN", "XRUDP_DATAGRAM_SEQUENCED", "XRUDP_DATAGRAM_INDEPENDENT",
                   "XRUDP_DATAGRAM_ORDERED", "XRUDP_DATAGRAM_LATEST"}
 
 
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
     if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl", "src/address.xl",
-                                      "src/cipher.xl", "src/noise.xl", "src/handshake.xl"]
+                                      "src/cipher.xl", "src/noise.xl", "src/handshake.xl", "src/session.xl"]
             or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c", "native/address.c",
-                                         "native/cipher.c", "native/noise.c", "native/handshake.c"]
+                                         "native/cipher.c", "native/noise.c", "native/handshake.c", "native/session.c"]
             or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_CRC32", "XRT_MODULE_RANDOM_SECURE",
                                           "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_CRYPTO_HMAC_SHA256",
                                           "XRT_MODULE_CRYPTO_X25519", "XRT_MODULE_CRYPTO_HKDF_SHA256"]
@@ -353,7 +417,8 @@ def language_mapping(table, manifest):
     native = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
                        (*artifact["cSources"], "include/xlang_xrudp_wire.h", "include/xlang_xrudp_datagram.h",
                         "include/xlang_xrudp_recovery.h", "include/xlang_xrudp_stream.h", "include/xlang_xrudp_address.h",
-                        "include/xlang_xrudp_cipher.h", "include/xlang_xrudp_noise.h", "include/xlang_xrudp_handshake.h"))
+                        "include/xlang_xrudp_cipher.h", "include/xlang_xrudp_noise.h", "include/xlang_xrudp_handshake.h",
+                        "include/xlang_xrudp_session.h"))
     source = " ".join(native.split())
     constants = {}
     expected = selected(table["macros"]) | selected(table["enumerators"])
@@ -387,7 +452,7 @@ def language_mapping(table, manifest):
         if fields[key] != original.split():
             raise ValueError(f"review XRUDP projection {key}")
         record("XL6Rudp" + alias, public, names.split(), kinds)
-    if (len(fields) != 46
+    if (len(fields) != 54
             or fields["xrudphandshakeconfig"] != ["StaticPrivate", "LocalPublic", "PeerPublic", "Scope", "ApplicationContext",
                                                 "Trust", "TrustContext", "Parameters", "TimeoutUs"]
             or fields["xrudpnoiseconfig"] != ["Role", "StaticPrivate", "PeerPublic", "Prologue", "PrologueSize", "Trust", "TrustContext"]
@@ -397,15 +462,17 @@ def language_mapping(table, manifest):
             or fields["xrudpack"] != ["DelayUs", "Count", "Ranges"]
             or fields["xrudpackset"] != ["Count", "LargestAtUs", "Ranges"] or fields["xrudpreplay"] != ["Largest", "Bits"]
             or fields["xrudpdatagramview"] != ["Info", "Data"]
-            or set(selected(table["callbacks"])) != {"xrudpnoisetrustproc"} or selected(table["callbackFields"])):
+            or set(selected(table["callbacks"])) != {"xrudpnoisetrustproc", "xrudpsessionsendproc", "xrudppathsendproc"}
+            or selected(table["callbackFields"])):
         raise ValueError("unexpected XRUDP types")
 
     blocks = dict(re.findall(r'^export (?:extern "\w+\*" )?class (\w+).*?\n(.*?)^end$', language, re.M | re.S))
     mapping = {}
     drops = {
+        "SessionDestroy": ("xl6RudpSessionDrop", "_dropSession(Session session)"),
         "HandshakeDestroy": ("xl6RudpHandshakeDrop", "_dropHandshake(Handshake slot)"),
         "NoiseDestroy": ("dropNoise", "_destroyNoise(Noise owner)"),
-        "CipherDestroy": ("dropCipher", "_destroyCipher(Cipher cipher)"),
+        "CipherDestroy": ("xl6RudpCipherDrop", "_destroyCipher(Cipher cipher)"),
         "DatagramDestroy": ("dropDatagrams", "_destroyDatagrams(Datagrams pool)"),
         "SentDestroy": ("dropWindow", "_destroySentWindow(SentWindow window)"),
         "ReceiveDestroy": ("dropReceive", "_destroyReceive(Receive stream)"),
@@ -426,7 +493,9 @@ def language_mapping(table, manifest):
                            "DatagramInput", "DatagramWrite", "AckDecode", "ReceivePush", "ReceiveCheck",
                            "TransmitWrite", "TransmitMessageWrite", "MessagePush", "StunDecode", "DiscoveryInput",
                            "CipherSeal", "CipherInspect", "CipherOpen", "CookieVerify", "NoiseWrite", "NoiseRead",
-                           "ParametersDecode", "HandshakeRetry", "HandshakeAccept", "HandshakeInput"}
+                           "ParametersDecode", "HandshakeRetry", "HandshakeAccept", "HandshakeInput",
+                           "SessionPathInput", "SessionInput", "SessionWrite", "SessionStreamWrite",
+                           "SessionMessageWrite", "SessionDatagramWrite"}
         if not rows or len(rows) != 1 + int(spans):
             raise ValueError(f"missing or duplicate declaration for {name}")
         if spans and ("bytes " not in rows[0] or rows[0].replace("bytes ", "Buffer ") != rows[1]
@@ -447,6 +516,36 @@ def language_mapping(table, manifest):
     columns = ('(array<Receive> receivers, array<uint64> offsets, array<bytes> payloads, array<bool> fins, '
                'int count, uint64 remainingCredit) as (c_int, ReceiveBatchChange)')
     contracts = (
+        'export extern "const xbytesview*" class SessionPacket @header("xlang_xrudp_session.h") '
+        '@lifetime("callback")',
+        'extern "xl6RudpPacketSize" @no_raise func size() as c_size',
+        'extern "xl6RudpPacketCopy" @no_raise @c_result("bytes_view") func copy() as bytes',
+        'extern "xl6RudpPacketCopyTo" @no_raise @c_span(0,"void*","size_t") func copyTo(Buffer output) as bool',
+        'export extern "const xrudpaddress*" class SessionDestination @header("xlang_xrudp_session.h") '
+        '@lifetime("callback")',
+        'extern "xl6RudpDestinationCopy" @no_raise @c_output(1) func copy() as Address',
+        'export typedef SessionSend = func(SessionPacket) as c_int',
+        'export typedef PathSend = func(SessionPacket, SessionDestination) as c_int',
+        'export extern "XL6RudpSession*" class Session @header("xlang_xrudp_session.h") @lifetime("owned") '
+        '@policy("xl6RudpSessionPolicy") @scope("XL6RudpNoiseScope")',
+        'static extern "xl6RudpSessionAllocate" @no_raise @c_owned_callback(0,-1,"XL6RudpSendOwner",10) '
+        '@c_callback_span(0,0,"const void*","size_t") @c_result("owned_view") @factory(3,0,_dropSession) func '
+        'allocate(SessionSend send) as Session',
+        'extern "xl6RudpSessionCreate" @no_raise @c_ref(0) func open(SessionConfig config, Cipher cipher, uint64 '
+        'nowUs) as c_uint',
+        'extern "xl6RudpSessionEnablePaths" @no_raise @c_ref(0) @c_owned_callback(1,-1,"XL6RudpSendOwner",10) '
+        '@c_callback_span(1,0,"const void*","size_t") func enablePaths(Address verified, PathSend send) as c_uint',
+        'extern "xl6RudpSessionPathInput" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") func '
+        'pathInput(Address source, bytes packet, uint64 nowUs) as c_uint',
+        'extern "xl6RudpSessionPathInput" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") func '
+        'pathInput(Address source, Buffer packet, uint64 nowUs) as c_uint',
+        'extern "xl6RudpSessionStreamOpen" @no_raise @c_ref(0) @c_outputs(-1,2) func streamOpen(StreamConfig '
+        'config) as (c_int, c_uint)',
+        'extern "xl6RudpSessionDatagramWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,6) func '
+        'datagramWrite(c_uint channel, bytes data, uint64 nowUs, uint64 deadlineUs) as (c_int, uint64)',
+        'extern "xl6RudpSessionDatagramWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,6) func '
+        'datagramWrite(c_uint channel, Buffer data, uint64 nowUs, uint64 deadlineUs) as (c_int, uint64)',
+        'extern "xl6RudpSessionPoll" @no_raise @c_outputs(-1,2) func poll(uint64 nowUs) as (c_int, uint64)',
         'export extern "XL6RudpHandshake*" class Handshake @header("xlang_xrudp_handshake.h") @lifetime("owned") '
         '@policy("xl6RudpHandshakePolicy") @scope("XL6RudpNoiseScope")',
         'static extern "xl6RudpHandshakeAllocate" @no_raise @c_owned_callback(0,-1,"XL6RudpTrustOwner",0) '
@@ -461,7 +560,7 @@ def language_mapping(table, manifest):
         'Buffer output) as (c_int, c_size)',
         'extern "xl6RudpHandshakeNext" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4,5) func next(uint64 '
         'nowUs, Buffer output) as (c_int, c_size, uint64)',
-        'extern "xl6RudpHandshakeTakeCipher" @no_raise @c_result("owned_view") @factory(1,0,_destroyCipher) func '
+        'extern "xl6RudpHandshakeTakeCipher" @no_raise @c_result("owned_view") @factory(1,0,_destroyCipher) @c_inplace("XL6RudpCipher") func '
         'takeCipher() as Cipher',
         'export extern "const xbytesview*" class NoisePeer @header("xlang_xrudp_noise.h") @lifetime("callback")',
         'export typedef NoiseTrust = func(NoisePeer) as bool',
@@ -486,7 +585,7 @@ def language_mapping(table, manifest):
         'bytes prologue, NoiseTrust trust) as AuthorizedNoise',
         'export extern "XL6RudpAuthorizedNoise*" class AuthorizedNoise @header("xlang_xrudp_noise.h") '
         '@lifetime("owned") @policy("xl6RudpAuthorizedNoisePolicy") @scope("XL6RudpNoiseScope")',
-        '@factory(7,0,_destroyCipher) func fromKeys(Buffer sendKey, Buffer receiveKey, c_uchar[16] localId, '
+        '@factory(7,0,_destroyCipher) @c_inplace("XL6RudpCipher") func fromKeys(Buffer sendKey, Buffer receiveKey, c_uchar[16] localId, '
         'c_uchar[16] peerId, uint64 packetLimit=0) as Cipher',
         'func issue(Buffer key, c_uchar[16] scope, c_uchar[32] helloHash, Address address, uint64 nowUs, Buffer output)',
         '@c_const(0) @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) '
@@ -538,6 +637,27 @@ def language_mapping(table, manifest):
         '@c_const(0) func largest() as uint64', '@c_output(2,1) func word(c_size index) as uint64',
     )
     projections = (
+        ".Destroy = dropCipher, .DestroyUnadopted = dropCipher",
+        "xl6RudpCipherDrop(raw); xrtFree(raw);",
+        "if (slot->Native || !xl6RudpCipherLive(cipher)) return XRUDP_ARGUMENT;",
+        "if (status == XRUDP_OK) cipher->Native = NULL; return status;",
+        "if (cipher->Native) return true; xrtSetErrorKind(XERR_STATE); return false;",
+        "if (xl6RudpCipherLive(cipher)) xrtRudpCipherRetirePrevious(cipher->Native);",
+        "if (!output || capacity < packet->Size) return false; memcpy(output, packet->Data, packet->Size);",
+        "slot->InSend = true; int status = slot->Send(data, size, slot->User); slot->InSend = false;",
+        "slot->InSend = true; int status = slot->PathSend(data, size, destination, slot->PathUser); slot->InSend "
+        "= false;",
+        "return visit(slot->Owner.reference, context) && (!slot->PathSend || visit(slot->PathOwner.reference, "
+        "context));",
+        "if (!((XL6RudpSession*)raw)->InSend) return true; xrtSetErrorKind(XERR_STATE);",
+        "xrtRudpSessionDestroy(slot->Native); if (slot->PathSend) "
+        "(void)slot->PathOwner.Drop(slot->PathOwner.reference.Data); "
+        "(void)slot->Owner.Drop(slot->Owner.reference.Data);",
+        "slot->Send = send; slot->User = user; slot->Owner = *callback; *output = slot;",
+        "if (status != XRUDP_OK) { (void)callback->Drop(callback->reference.Data); return status; } "
+        "slot->PathSend = send; slot->PathUser = user; slot->PathOwner = *callback;",
+        ".CallBegin = beginSession, .CallEnd = xl6RudpEndCall, .RequestClose = allowSession, .TraceRaw = "
+        "traceSession, .Destroy = dropSession",
         "secret, local, pin, config->Scope, config->BindContext ? config->ApplicationContext : NULL,",
         "owner->Trust.Handler ? xl6RudpAuthorizePeer : NULL, owner->Trust.Handler ? &owner->Trust : NULL,",
         "config->Parameters, config->TimeoutUs", "xl6RudpHandshakeOptions(owner, config, secret, NULL, pin)",
@@ -603,9 +723,13 @@ def language_mapping(table, manifest):
            "Scope ApplicationContext BindContext Parameters TimeoutUs".split(),
            "c_uchar[16] c_uchar[32] bool Parameters uint64")
     if (source.count(".CallBegin = xl6RudpBeginCall, .CallEnd = xl6RudpEndCall, .RequestClose = xl6RudpAllowCall") != 2
-            or source.count(".flags = XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY") != 2
-            or source.count("if (!callback->Hold(callback->reference.Data))") != 2):
+            or source.count(".flags = XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY") != 3
+            or source.count("if (!callback->Hold(callback->reference.Data))") != 4):
         raise ValueError("review trust callback registration and reentry")
+    if (source.count("if (!xl6RudpCipherLive(cipher)) return XRUDP_ARGUMENT;") != 8
+            or source.count("output->Native = NULL;") != 4
+            or source.count("slot->InSend = false; return (xrudpresult)status;") != 2):
+        raise ValueError("review session callbacks and exclusive Cipher transfer")
     for trusted in (False, True):
         method = "acceptByTrust" if trusted else "accept"
         for rotate in (False, True):
@@ -645,7 +769,7 @@ def language_mapping(table, manifest):
     if (source.count("size != XRUDP_KEY_SIZE || pinSize != XRUDP_KEY_SIZE") != 2
             or source.count("xrudpnoiseconfig config = { (xrudprole)role, secret, pin, prologue, length, NULL, NULL }") != 2
             or source.count("return withTrust(&config, handler, user, callback, output)") != 2
-            or language.count('@factory(4,0,_destroyCipher) func createCipher(c_uchar[16] localId, c_uchar[16] peerId, uint64 packetLimit=0) as Cipher') != 2
+            or language.count('@factory(4,0,_destroyCipher) @c_inplace("XL6RudpCipher") func createCipher(c_uchar[16] localId, c_uchar[16] peerId, uint64 packetLimit=0) as Cipher') != 2
             or 'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()' not in blocks["AuthorizedNoise"]):
         raise ValueError("review Noise registration and transfer")
     rotating = [line for line in blocks["Cookie"].splitlines() if 'extern "xl6RudpCookieVerifyRotating"' in line]
@@ -656,7 +780,7 @@ def language_mapping(table, manifest):
         name = "xrtRudpCipher" + method
         body, = re.findall(rf'\bxl6RudpCipher{method}InPlace\([^;{{}}]*\)\s*{{(.*?)^}}', native, re.M | re.S)
         if ("!output || offset > capacity || size > capacity - offset" not in body
-                or f"{name}(cipher, (const unsigned char*)output + offset, size, output, capacity, written)" not in body):
+                or f"{name}(cipher->Native, (const unsigned char*)output + offset, size, output, capacity, written)" not in body):
             raise ValueError("review cipher overlap and range guards")
         mapping[name] += " / " + mapping[name] + "InPlace"
     mapping["xrtRudpDiscoveryInit"] += " / Discovery.open"
@@ -713,9 +837,12 @@ def audit(xrt, sdk, out):
 
     complete = compile_object(full, out / "full.o", [], table["functions"].keys(), private)
     options = ["-D" + key for key in manifest["artifact"]["xrtModules"]]
-    helpers = {"xrudp__transmit_describe", "xrudp__transmit_copy", "xrudp__noise_create"}
+    helpers = {"xrudp__transmit_describe", "xrudp__transmit_copy", "xrudp__noise_create",
+               "xrudp__path_address", "xrudp__path_clear", "xrudp__path_clock", "xrudp__path_credit",
+               "xrudp__path_due", "xrudp__path_echo", "xrudp__path_equal", "xrudp__path_fail",
+               "xrudp__path_inspect", "xrudp__path_promote", "xrudp__path_start"}
     if not helpers <= private:
-        raise ValueError("review the internal XRUDP stream and Noise symbols")
+        raise ValueError("review the internal XRUDP stream, Noise and path symbols")
     candidate = compile_object(PACKAGE / "native/xrudp.c", out / "codec.o", options, mapping.keys(), helpers)
     expected = ["xrtChaCha20Poly1305Seal", "xrtChaCha20Poly1305TryOpen", "xrtConstTimeEqual", "xrtCrc32",
                 "xrtFree", "xrtHkdfSha256", "xrtHmacSha256Final", "xrtHmacSha256Init", "xrtHmacSha256Update",
@@ -742,6 +869,7 @@ def check_installed(package):
     artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
     for name in (*artifact["xlSources"], *(p for p in artifact["cSources"] if p != "native/xrudp.c"),
                  *(p.relative_to(PACKAGE) for p in (PACKAGE / "include").glob("*.h")), "vendor/xrudp.h", "vendor/LICENSE",
+                 "examples/fixtures/session_pair.xl",
                  *(p.relative_to(PACKAGE) for p in (PACKAGE / "native").glob("*.inc")),
                  *(f"examples/{name}.xl" for name in EXAMPLES)):
         if sha256(package / name) != sha256(PACKAGE / name):

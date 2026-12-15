@@ -78,9 +78,10 @@ static inline int xl6RudpNoisePeerParameters(const xrudpnoise* noise, void* outp
 }
 
 static inline int xl6RudpNoiseCreateCipher(xrudpnoise* noise, const unsigned char* local,
-                                           const unsigned char* peer, uint64 limit, xrudpcipher** output)
+                                           const unsigned char* peer, uint64 limit, XL6RudpCipher* output)
 {
-    return xrtRudpNoiseCreateCipher(noise, local, peer, limit, output);
+    output->Native = NULL;
+    return xrtRudpNoiseCreateCipher(noise, local, peer, limit, &output->Native);
 }
 
 static inline int xl6RudpAuthorizedNoiseInfo(const XL6RudpAuthorizedNoise* noise, xrudpnoiseinfo* output)
@@ -106,9 +107,10 @@ static inline int xl6RudpAuthorizedNoisePeerParameters(const XL6RudpAuthorizedNo
 }
 
 static inline int xl6RudpAuthorizedNoiseCreateCipher(XL6RudpAuthorizedNoise* noise, const unsigned char* local,
-                                           const unsigned char* peer, uint64 limit, xrudpcipher** output)
+                                           const unsigned char* peer, uint64 limit, XL6RudpCipher* output)
 {
-    return xrtRudpNoiseCreateCipher(noise->Native, local, peer, limit, output);
+    output->Native = NULL;
+    return xrtRudpNoiseCreateCipher(noise->Native, local, peer, limit, &output->Native);
 }
 
 #endif

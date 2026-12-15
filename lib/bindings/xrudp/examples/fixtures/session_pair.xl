@@ -1,0 +1,115 @@
+import "xrudp" as r
+
+// 两端仅在当前进程内模拟。用各自的私钥推导公钥，私钥不写入输出。
+func keyBuffer() as Buffer
+    auto key = Buffer(32)
+    if not key.resize(32) then throw RuntimeError "无法准备密钥空间" end
+    return key
+end
+
+func publicOf(Buffer secret) as Buffer
+    auto key = keyBuffer()
+    if not r.Noise.publicKey(secret, key) then throw RuntimeError "无法生成公钥" end
+    return key
+end
+
+// 一次传递只送出实际写入的字节。这里模拟无丢包的本机往返，时钟保持在 0。
+func flight(r.Handshake sender) as Buffer
+    auto packet = Buffer(312)
+    if not packet.resize(312) then throw RuntimeError "无法准备输出" end
+    auto status, n, due = sender.next(uint64(0), packet)
+    if status != r.XRUDP_OK or not packet.resize(int(n)) then
+        throw RuntimeError "获取待发报文失败"
+    end
+    return packet
+end
+
+func deliver(r.Handshake sender, r.Handshake receiver)
+    if receiver.input(flight(sender), uint64(0)) != r.XRUDP_OK then
+        throw RuntimeError "对端没有接受报文"
+    end
+end
+
+func exchange(r.Handshake client, r.Handshake server, Buffer b, Buffer pubA, Buffer pubB,
+              Buffer cookieKey, r.HandshakeConfig config)
+    r.Address source
+    source.Family = c_uchar(4)
+    source.Port = c_ushort(4000)
+    source.Address[0] = c_uchar(127)
+    source.Address[3] = c_uchar(1)
+    auto now = uint64(0)
+
+    // 首次请求只产生地址挑战。接收槽在读包之前已经准备好。
+    auto hello = flight(client)
+    auto retry = Buffer(144)
+    if not retry.resize(144) then throw RuntimeError "无法准备挑战" end
+    auto status, n = r.Handshake.retry(cookieKey, config.Scope, pubB, source, now, hello, retry)
+    if status != r.XRUDP_OK or not retry.resize(int(n)) then throw RuntimeError "生成挑战失败" end
+    if client.input(retry, now) != r.XRUDP_OK then throw RuntimeError "地址挑战失败" end
+
+    // 校验来源、上下文与公钥。双方还要相互确认已持有协商出的密钥。
+    auto first = flight(client)
+    if server.accept(config, b, pubB, pubA, cookieKey, source, now, first) != r.XRUDP_OK then
+        throw RuntimeError "接收失败"
+    end
+    deliver(server, client)
+    deliver(client, server)
+    deliver(server, client)
+end
+
+// 移交前读取对端在握手中承诺的额度。两个方向在本例采用相同的本地配置。
+func promote(r.Handshake side, r.Session session, r.SessionConfig options)
+    auto status, peer = side.info()
+    if status != r.XRUDP_OK or peer.Phase != r.XRUDP_HANDSHAKE_ESTABLISHED then
+        throw RuntimeError "握手尚未完成"
+    end
+    options.Role = peer.Role
+    options.Peer = peer.PeerParameters
+    auto cipher = side.takeCipher()
+    try
+        if session.open(options, cipher, uint64(0)) != r.XRUDP_OK then
+            throw RuntimeError "创建会话失败"
+        end
+    finally
+        // 成功时只关闭空槽。失败时仍由调用者清理密钥。
+        cipher.close()
+    end
+end
+
+// 与 handshake_proof 使用同一握手流程，供后续各课在内存中连接双方。
+// 调用者负责在 finally 中关闭两个已预留的会话，包含只成功一端的情况。
+export func connect(r.Session left, r.Session right, r.SessionConfig options)
+    auto a = keyBuffer()
+    auto b = keyBuffer()
+    auto cookieKey = keyBuffer()
+    try
+        crypto.fillRandomBytes(a)
+        crypto.fillRandomBytes(b)
+        crypto.fillRandomBytes(cookieKey)
+        auto pubA = publicOf(a)
+        auto pubB = publicOf(b)
+        r.HandshakeConfig config
+        config.Parameters = options.Local
+        config.Scope[0] = c_uchar(7)
+        config.BindContext = true
+        config.ApplicationContext[0] = c_uchar(9)
+        auto client = r.Handshake.allocate()
+        try
+            if client.start(config, a, pubB, uint64(0)) != r.XRUDP_OK then throw RuntimeError "启动失败" end
+            auto server = r.Handshake.allocate()
+            try
+                exchange(client, server, b, pubA, pubB, cookieKey, config)
+                promote(client, left, options)
+                promote(server, right, options)
+            finally
+                server.close()
+            end
+        finally
+            client.close()
+        end
+    finally
+        a.fill(0)
+        b.fill(0)
+        cookieKey.fill(0)
+    end
+end

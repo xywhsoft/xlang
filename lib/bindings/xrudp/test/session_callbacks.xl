@@ -1,0 +1,117 @@
+import "xrudp" as r
+
+class Receiver
+    r.Session? session = null
+end
+
+// Isolated packet-one fixture from upstream test_session.c, never a live connection.
+func main(...) as int
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    assert a.append(b"\x03") and a.resize(32)
+    assert b.append(b"\x0b") and b.resize(32)
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(7)
+    idB[0] = c_uchar(19)
+    auto ca = r.Cipher.fromKeys(a, b, idA, idB)
+    auto cb = r.Cipher.fromKeys(b, a, idB, idA)
+    auto proof = b"\x01\x00\x00\x00\x0c\x00\x00\x04\x00\x00\x00\x01"
+    auto pa = Buffer(76)
+    auto pb = Buffer(76)
+    auto plain = Buffer(12)
+    assert pa.resize(76) and pb.resize(76) and plain.resize(12)
+    auto sa, na = ca.seal(proof, pa)
+    auto sb, nb = cb.seal(proof, pb)
+    assert sa == r.XRUDP_OK and sb == r.XRUDP_OK and na == 76 and nb == 76
+    auto oa, ra = ca.open(pb, plain)
+    auto ob, rb = cb.open(pa, plain)
+    assert oa == r.XRUDP_OK and ob == r.XRUDP_OK and ra == 12 and rb == 12
+    auto now = uint64(100)
+    auto cfg = r.Session.configInit()
+    cfg.Peer.MaxStreams = c_uint(1)
+    auto holder = Receiver()
+    r.SessionPacket? saved = null
+    auto small = Buffer(1)
+    auto output = Buffer(1400)
+    assert small.resize(1) and output.resize(1400)
+    int attempts = 0
+    int guarded = 0
+    c_size length = c_size(0)
+    auto left = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        attempts += 1
+        saved = packet
+        if attempts == 1 then throw RuntimeError "send blocked" end
+        if attempts == 2 then return r.XRUDP_NO_MEMORY end
+        if attempts == 3 then return r.XRUDP_BACKPRESSURE end
+        auto current = holder.session
+        if current == null then throw RuntimeError "lost session" end
+        try
+            auto code, state = current.state()
+        catch Error
+            guarded += 1
+        end
+        try
+            current.close()
+        catch Error
+            guarded += 1
+        end
+        length = packet.size()
+        assert not packet.copyTo(small) and packet.copyTo(output)
+        return r.XRUDP_OK
+    end)
+    holder.session = left
+    auto right = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        return r.XRUDP_IO_ERROR
+    end)
+    auto cfgB = cfg
+    cfgB.Role = r.XRUDP_RESPONDER
+    assert left.open(cfg, ca, now) == r.XRUDP_OK
+    assert right.open(cfgB, cb, now) == r.XRUDP_OK
+    ca.close()
+    cb.close()
+    auto w, n = left.write(b"ready")
+    assert w == r.XRUDP_OK and n == 5
+    bool raised = false
+    try
+        auto code, due = left.poll(now)
+    catch Error e
+        raised = true
+    end
+    assert raised and attempts == 1
+    auto stale = saved
+    if stale == null then throw RuntimeError "missing packet" end
+    bool expired = false
+    try
+        auto size = stale.size()
+    catch Error
+        expired = true
+    end
+    assert expired
+    for i in range(2)
+        now += uint64(1000)
+        auto ok, wake = left.poll(now)
+        assert ok == r.XRUDP_OK and wake > now
+    end
+    auto got, before = left.state()
+    assert got == r.XRUDP_OK and before.OutputBackpressure == 3 and before.SentPackets == 0
+    now += uint64(1000)
+    auto sent, nextDue = left.poll(now)
+    assert sent == r.XRUDP_OK and guarded == 2 and attempts == 4
+    assert length > 64 and output.resize(int(length))
+    assert right.input(output, now) == r.XRUDP_OK
+    auto message = Buffer(5)
+    assert message.resize(5)
+    auto read, taken = right.read(message)
+    assert read == r.XRUDP_OK and taken == 5 and message.toBytes() == b"ready"
+    auto queued, m = right.write(b"reply")
+    assert queued == r.XRUDP_OK and m == 5
+    auto err, dueUs = right.poll(now)
+    assert err == r.XRUDP_IO_ERROR
+    auto check, finalState = right.state()
+    assert check == r.XRUDP_OK and finalState.Reason == r.XRUDP_IO_ERROR
+    right.close()
+    left.close()
+    println("xrudp session send exceptions, admission retry, expired packet, reentrant close and terminal failure passed")
+    return 0
+end

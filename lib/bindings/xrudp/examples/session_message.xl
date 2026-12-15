@@ -1,0 +1,72 @@
+import "xrudp" as r
+from "./fixtures/session_pair.xl" import connect
+
+class Link
+    bytes request = b""
+    bytes response = b""
+end
+
+// 一条消息保留自己的边界。接收方先看完整长度，再准备缓冲区。
+func exchange(r.Session left, r.Session right, r.SessionConfig config, Link link)
+    connect(left, right, config)
+    auto options = r.Session.streamConfigInit()
+    options.Kind = r.XRUDP_STREAM_MESSAGES
+    auto opened, id = left.streamOpen(options)
+    if opened != r.XRUDP_OK then throw RuntimeError "打开流失败" end
+    if left.messageWrite(id, b"hello") != r.XRUDP_OK then throw RuntimeError "写入消息失败" end
+
+    // 教学时钟按 10 毫秒推进，给两侧交换 OPEN 和确认包的机会。
+    for tick in range(20)
+        auto now = uint64(tick) * uint64(10000)
+        auto sent, nextLeft = left.poll(now)
+        if sent != r.XRUDP_OK then throw RuntimeError "调度发送端失败" end
+        auto first = link.request
+        link.request = b""
+        if first != b"" and right.input(first, now) != r.XRUDP_OK then throw RuntimeError "接收失败" end
+        auto replied, nextRight = right.poll(now)
+        if replied != r.XRUDP_OK then throw RuntimeError "调度接收端失败" end
+        auto second = link.response
+        link.response = b""
+        if second != b"" and left.input(second, now) != r.XRUDP_OK then throw RuntimeError "确认失败" end
+    end
+
+    auto notified, event = right.streamNextEvent()
+    if notified != r.XRUDP_OK then throw RuntimeError "没有流事件" end
+    auto ready, size = right.messagePeek(event.Id)
+    if ready != r.XRUDP_OK then throw RuntimeError "消息尚未齐备" end
+    println("message bytes", size)
+    auto output = Buffer(int(size))
+    if not output.resize(int(size)) then throw RuntimeError "无法准备输出" end
+    auto status, used = right.messageRead(event.Id, output)
+    if status != r.XRUDP_OK or used != size then throw RuntimeError "读取消息失败" end
+    println("message intact", output.toBytes() == b"hello")
+end
+
+func main(...) as int
+    auto cfg = r.Session.configInit()
+    cfg.StreamCapacity = c_uint(2)
+    cfg.Local.MaxStreams = c_uint(2)
+    cfg.Local.MaxMessageSize = c_uint(512)
+
+    auto link = Link()
+    auto left = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        if link.request != b"" then return r.XRUDP_BACKPRESSURE end
+        link.request = packet.copy()
+        return r.XRUDP_OK
+    end)
+    try
+        auto right = r.Session.allocate(func(r.SessionPacket packet) as c_int
+            if link.response != b"" then return r.XRUDP_BACKPRESSURE end
+            link.response = packet.copy()
+            return r.XRUDP_OK
+        end)
+        try
+            exchange(left, right, cfg, link)
+        finally
+            right.close()
+        end
+    finally
+        left.close()
+    end
+    return 0
+end

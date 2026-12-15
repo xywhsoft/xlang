@@ -15,14 +15,20 @@ from inventory_xrt_extlibs import inventory
 class RudpMappingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        body = (rudp.PACKAGE / "vendor/xrudp.h").read_text(encoding="utf8")
+        # Snapshot once. Each mutation still gets its own entire package
+        # even when the working tree is on a remote filesystem.
+        folder = TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.snapshot = Path(folder.name) / "source"
+        shutil.copytree(rudp.PACKAGE, cls.snapshot)
+        body = (cls.snapshot / "vendor/xrudp.h").read_text(encoding="utf8")
         cls.table = inventory(body.split("#if defined(XRUDP_IMPLEMENTATION) && !defined(XRUDP_IMPLEMENTATION_ONCE)")[0])
 
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.package = Path(folder.name) / "xrudp"
-        shutil.copytree(rudp.PACKAGE, self.package)
+        shutil.copytree(self.snapshot, self.package)
         self.manifest = json.loads((self.package / "xlang.package.json").read_bytes())
 
     def audit(self):
@@ -39,9 +45,9 @@ class RudpMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 140)
-        self.assertEqual(len(constants), 119)
-        self.assertEqual(sum(map(len, fields.values())), 272)
+        self.assertEqual(len(mapping), 174)
+        self.assertEqual(len(constants), 133)
+        self.assertEqual(sum(map(len, fields.values())), 412)
         self.assertEqual(mapping["xrtRudpDatagramSent"], "Datagrams.sent")
 
     def test_broader_sources_need_review(self):
@@ -76,6 +82,79 @@ class RudpMappingTests(unittest.TestCase):
 
 # Exercise every class, record projection, lifetime and physical argument check.
 MUTATIONS = {
+    "session_SessionConfigInit": ("src/session.xl", "xrtRudpSessionConfigInit"),
+    "session_StreamConfigInit": ("src/session.xl", "xrtRudpStreamConfigInit"),
+    "session_SessionAllocationSize": ("include/xlang_xrudp_session.h", "xrtRudpSessionAllocationSize(config, size)"),
+    "session_SessionCreate": ("native/session.c", "xrtRudpSessionCreate(config, cipher->Native, now, sendPacket, slot, &slot->Native)"),
+    "session_SessionDestroy": ("native/session.c", "xrtRudpSessionDestroy(slot->Native)"),
+    "session_SessionState": ("include/xlang_xrudp_session.h", "xrtRudpSessionState(session->Native, state)"),
+    "session_SessionEnablePaths": ("native/session.c", "xrtRudpSessionEnablePaths(slot->Native, verified, sendPath)"),
+    "session_SessionProbePath": ("include/xlang_xrudp_session.h", "xrtRudpSessionProbePath(session->Native, candidate, nowUs)"),
+    "session_SessionPathInput": ("include/xlang_xrudp_session.h", "xrtRudpSessionPathInput(session->Native, source, packet, size, nowUs)"),
+    "session_SessionWrite": ("include/xlang_xrudp_session.h", "xrtRudpSessionWrite(session->Native, data, size, written)"),
+    "session_SessionFinish": ("include/xlang_xrudp_session.h", "xrtRudpSessionFinish(session->Native)"),
+    "session_SessionShutdown": ("include/xlang_xrudp_session.h", "xrtRudpSessionShutdown(session->Native, timeoutMs)"),
+    "session_SessionRead": ("include/xlang_xrudp_session.h", "xrtRudpSessionRead(session->Native, output, capacity, read)"),
+    "session_SessionStreamOpen": ("include/xlang_xrudp_session.h", "xrtRudpSessionStreamOpen(session->Native, config, id)"),
+    "session_SessionStreamState": ("include/xlang_xrudp_session.h", "xrtRudpSessionStreamState(session->Native, id, state)"),
+    "session_SessionStreamWrite": ("include/xlang_xrudp_session.h", "xrtRudpSessionStreamWrite(session->Native, id, data, size, written)"),
+    "session_SessionStreamRead": ("include/xlang_xrudp_session.h", "xrtRudpSessionStreamRead(session->Native, id, output, capacity, read)"),
+    "session_SessionMessageWrite": ("include/xlang_xrudp_session.h", "xrtRudpSessionMessageWrite(session->Native, id, data, size)"),
+    "session_SessionMessagePeek": ("include/xlang_xrudp_session.h", "xrtRudpSessionMessagePeek(session->Native, id, size)"),
+    "session_SessionMessageRead": ("include/xlang_xrudp_session.h", "xrtRudpSessionMessageRead(session->Native, id, output, capacity, size)"),
+    "session_SessionStreamFinish": ("include/xlang_xrudp_session.h", "xrtRudpSessionStreamFinish(session->Native, id)"),
+    "session_SessionStreamReset": ("include/xlang_xrudp_session.h", "xrtRudpSessionStreamReset(session->Native, id, reason)"),
+    "session_SessionStop": ("include/xlang_xrudp_session.h", "xrtRudpSessionStop(session->Native, reason)"),
+    "session_SessionStreamStop": ("include/xlang_xrudp_session.h", "xrtRudpSessionStreamStop(session->Native, id, reason)"),
+    "session_SessionStreamRetire": ("include/xlang_xrudp_session.h", "xrtRudpSessionStreamRetire(session->Native, id)"),
+    "session_SessionStreamNextEvent": ("include/xlang_xrudp_session.h", "xrtRudpSessionStreamNextEvent(session->Native, event)"),
+    "session_SessionDatagramConfigure": ("include/xlang_xrudp_session.h", "xrtRudpSessionDatagramConfigure(session->Native, channel)"),
+    "session_SessionDatagramChannelState": ("include/xlang_xrudp_session.h", "xrtRudpSessionDatagramChannelState(session->Native, channel, state)"),
+    "session_SessionDatagramWrite": ("include/xlang_xrudp_session.h", "xrtRudpSessionDatagramWrite(session->Native, channel, data, size, nowUs, deadlineUs, sequence)"),
+    "session_SessionDatagramPeek": ("include/xlang_xrudp_session.h", "xrtRudpSessionDatagramPeek(session->Native, info)"),
+    "session_SessionDatagramRead": ("include/xlang_xrudp_session.h", "xrtRudpSessionDatagramRead(session->Native, output, capacity, nowUs, info)"),
+    "session_SessionInput": ("include/xlang_xrudp_session.h", "xrtRudpSessionInput(session->Native, packet, size, nowUs)"),
+    "session_SessionPoll": ("include/xlang_xrudp_session.h", "xrtRudpSessionPoll(session->Native, nowUs, dueUs)"),
+    "session_SessionAbort": ("include/xlang_xrudp_session.h", "xrtRudpSessionAbort(session->Native, (xrudpresult)reason)"),
+    "session_shape_0": ("src/session.xl", "c_uint XRUDP_SESSION_PACKETS_MAX"),
+    "session_shape_1": ("src/session.xl", "c_uchar XRUDP_STREAM_MESSAGES"),
+    "session_shape_2": ("src/session.xl", "uint64 KeepAliveUs"),
+    "session_shape_3": ("src/session.xl", "bool DiscoverMtu"),
+    "session_shape_4": ("src/session.xl", "c_uint CongestionAlgorithm"),
+    "session_shape_5": ("src/session.xl", "c_ushort Weight"),
+    "session_shape_6": ("src/session.xl", "uint64 LingerUntilUs"),
+    "session_shape_7": ("src/session.xl", "uint64 LargeDeadlineUs"),
+    "session_shape_8": ("src/session.xl", "uint64 SentUnvalidated"),
+    "session_shape_9": ("src/session.xl", "c_uint WriteStopReason"),
+    "session_shape_10": ("src/session.xl", "SessionDestination @header"),
+    "session_shape_11": ("src/session.xl", "SessionPacket @header"),
+    "session_shape_12": ("src/session.xl", "@c_callback_span(0,0"),
+    "session_shape_13": ("src/session.xl", "@c_callback_span(1,0"),
+    "session_shape_14": ("src/session.xl", "@c_owned_callback(1,-1"),
+    "session_shape_15": ("src/session.xl", "\"XL6RudpSendOwner\",10)"),
+    "session_shape_16": ("src/session.xl", "@factory(3,0,_dropSession)"),
+    "session_shape_17": ("src/session.xl", "@c_outputs(-1,6)"),
+    "session_shape_18": ("src/session.xl", "@c_output(1) func copy() as Address"),
+    "session_shape_19": ("src/session.xl", "PathSend = func(SessionPacket, SessionDestination) as c_int"),
+    "session_owner_0": ("native/session.c", "slot->Send(data, size, slot->User)"),
+    "session_owner_1": ("native/session.c", "slot->PathSend(data, size, destination, slot->PathUser)"),
+    "session_owner_2": ("native/session.c", "if (status == XRUDP_OK) cipher->Native = NULL;"),
+    "session_owner_3": ("native/session.c", "slot->PathOwner.Drop(slot->PathOwner.reference.Data)"),
+    "session_owner_4": ("native/session.c", "slot->Owner.Drop(slot->Owner.reference.Data)"),
+    "session_owner_5": ("native/session.c", "visit(slot->Owner.reference, context)"),
+    "session_owner_6": ("native/session.c", "visit(slot->PathOwner.reference, context)"),
+    "session_owner_7": ("native/session.c", "slot->PathOwner = *callback"),
+    "session_owner_8": ("native/session.c", "slot->Owner = *callback"),
+    "session_owner_9": ("native/session.c", "if (!((XL6RudpSession*)raw)->InSend)"),
+    "session_owner_10": ("native/session.c", ".RequestClose = allowSession"),
+    "session_owner_11": ("native/session.c", ".TraceRaw = traceSession"),
+    "session_owner_12": ("native/session.c", "if (!callback->Hold(callback->reference.Data)) return XRUDP_NO_MEMORY;"),
+    "session_owner_13": ("native/session.c", "slot->Native || !xl6RudpCipherLive(cipher)"),
+    "session_cipher_inplace": ("src/cipher.xl", "@c_inplace(\"XL6RudpCipher\")"),
+    "session_move_zero": ("include/xlang_xrudp_cipher.h", "output->Native = NULL;"),
+    "session_cipher_check": ("include/xlang_xrudp_cipher.h", "if (!xl6RudpCipherLive(cipher))"),
+    "session_packet_length": ("include/xlang_xrudp_session.h", "capacity < packet->Size"),
+    "session_cipher_cold": ("native/cipher.c", ".DestroyUnadopted = dropCipher"),
     "handshake_ParametersDefault": ("src/handshake.xl", "xrtRudpParametersDefault"),
     "handshake_ParametersEncode": ("src/handshake.xl", "xrtRudpParametersEncode"),
     "handshake_ParametersDecode": ("include/xlang_xrudp_handshake.h", "xrtRudpParametersDecode(input, size, output)"),
@@ -86,7 +165,7 @@ MUTATIONS = {
     "handshake_HandshakeInput": ("include/xlang_xrudp_handshake.h", "xrtRudpHandshakeInput(owner->Native, packet, size, now)"),
     "handshake_HandshakeNext": ("include/xlang_xrudp_handshake.h", "xrtRudpHandshakeNext(owner->Native, now, output, capacity, written, due)"),
     "handshake_HandshakeInfo": ("include/xlang_xrudp_handshake.h", "xrtRudpHandshakeInfo(owner->Native, info)"),
-    "handshake_HandshakeTakeCipher": ("include/xlang_xrudp_handshake.h", "xrtRudpHandshakeTakeCipher(owner->Native, output)"),
+    "handshake_HandshakeTakeCipher": ("include/xlang_xrudp_handshake.h", "xrtRudpHandshakeTakeCipher(owner->Native, &output->Native)"),
     "handshake_HandshakeDestroy": ("native/handshake.c", "xrtRudpHandshakeDestroy(owner->Native)"),
     "handshake_timeout": ("src/handshake.xl", "uint64 XRUDP_HANDSHAKE_MAX_TIMEOUT_US"),
     "handshake_defaultUs": ("src/handshake.xl", "uint64 XRUDP_HANDSHAKE_DEFAULT_TIMEOUT_US"),
@@ -143,8 +222,8 @@ MUTATIONS = {
     "noise_AuthorizedNoiseRead": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseRead(noise->Native, input, size)"),
     "noise_NoisePeerParameters": ("include/xlang_xrudp_noise.h", "xrtRudpNoisePeerParameters(noise, output, capacity, written)"),
     "noise_AuthorizedNoisePeerParameters": ("include/xlang_xrudp_noise.h", "xrtRudpNoisePeerParameters(noise->Native, output, capacity, written)"),
-    "noise_NoiseCreateCipher": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseCreateCipher(noise, local, peer, limit, output)"),
-    "noise_AuthorizedNoiseCreateCipher": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseCreateCipher(noise->Native, local, peer, limit, output)"),
+    "noise_NoiseCreateCipher": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseCreateCipher(noise, local, peer, limit, &output->Native)"),
+    "noise_AuthorizedNoiseCreateCipher": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseCreateCipher(noise->Native, local, peer, limit, &output->Native)"),
     "noise_message": ("src/noise.xl", "c_uint XRUDP_NOISE_MESSAGE_MAX"),
     "noise_role": ("src/noise.xl", "c_uint XRUDP_INITIATOR"),
     "noise_taken": ("src/noise.xl", "bool KeysTaken"),
@@ -185,14 +264,14 @@ MUTATIONS = {
     "noise_matches": ("include/xlang_xrudp_noise.h", "xrtConstTimeEqual(peer->Data, pin, size)"),
     "noise_pinned": ("include/xlang_xrudp_noise.h", "pinSize != XRUDP_KEY_SIZE"),
     "cipher_CipherAllocationSize": ("src/cipher.xl", "xrtRudpCipherAllocationSize"),
-    "cipher_CipherCreate": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherCreate(send, receive, local, peer, limit, output)"),
-    "cipher_CipherDestroy": ("native/cipher.c", "xrtRudpCipherDestroy(raw)"),
-    "cipher_CipherState": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherState(cipher, state)"),
-    "cipher_CipherSeal": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherSeal(cipher, input, size, output, capacity, written)"),
-    "cipher_CipherOpen": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherOpen(cipher, input, size, output, capacity, written)"),
-    "cipher_CipherInspect": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherInspect(cipher, input, size, output, capacity, written)"),
-    "cipher_CipherUpdateKey": ("src/cipher.xl", "xrtRudpCipherUpdateKey"),
-    "cipher_CipherRetirePrevious": ("src/cipher.xl", "xrtRudpCipherRetirePrevious"),
+    "cipher_CipherCreate": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherCreate(send, receive, local, peer, limit, &output->Native)"),
+    "cipher_CipherDestroy": ("native/cipher.c", "xrtRudpCipherDestroy(cipher->Native)"),
+    "cipher_CipherState": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherState(cipher->Native, state)"),
+    "cipher_CipherSeal": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherSeal(cipher->Native, input, size, output, capacity, written)"),
+    "cipher_CipherOpen": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherOpen(cipher->Native, input, size, output, capacity, written)"),
+    "cipher_CipherInspect": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherInspect(cipher->Native, input, size, output, capacity, written)"),
+    "cipher_CipherUpdateKey": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherUpdateKey(cipher->Native)"),
+    "cipher_CipherRetirePrevious": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherRetirePrevious(cipher->Native)"),
     "cipher_CookieCreate": ("include/xlang_xrudp_cipher.h", "xrtRudpCookieCreate(key, scope, hash, address, now, output, capacity)"),
     "cipher_CookieVerify": ("include/xlang_xrudp_cipher.h", "xrtRudpCookieVerify(current, NULL, scope, hash, address, now, age, cookie, size)"),
     "cipher_limit": ("src/cipher.xl", "uint64 XRUDP_KEY_PACKETS_MAX"),
@@ -218,9 +297,9 @@ MUTATIONS = {
     "cipher_previous": ("include/xlang_xrudp_cipher.h", "previousSize != XRUDP_KEY_SIZE"),
     "cipher_rotation": ("include/xlang_xrudp_cipher.h", "current, previous, scope, hash, address, now, age, cookie, size"),
     "cipher_bounds": ("include/xlang_xrudp_cipher.h", "size > capacity - offset"),
-    "cipher_seal_offset": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherSeal(cipher, (const unsigned char*)output + offset"),
-    "cipher_inspect_offset": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherInspect(cipher, (const unsigned char*)output + offset"),
-    "cipher_open_offset": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherOpen(cipher, (const unsigned char*)output + offset"),
+    "cipher_seal_offset": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherSeal(cipher->Native, (const unsigned char*)output + offset"),
+    "cipher_inspect_offset": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherInspect(cipher->Native, (const unsigned char*)output + offset"),
+    "cipher_open_offset": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherOpen(cipher->Native, (const unsigned char*)output + offset"),
     "cipher_close": ("native/cipher.c", ".Destroy = dropCipher"),
     "address_StunDecode": ("include/xlang_xrudp_address.h", "xrtRudpStunDecode(data, size, message)"),
     "address_StunRequest": ("include/xlang_xrudp_address.h", "xrtRudpStunRequest(transaction, fingerprint, output, capacity, written)"),
