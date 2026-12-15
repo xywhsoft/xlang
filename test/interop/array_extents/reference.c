@@ -21,8 +21,19 @@ int64_t extent_ticks(void)
 #endif
 }
 
+#ifdef XGE_CONTROL_OFFSET
+#if !defined(__TINYC__) || !defined(_WIN32) || !defined(__x86_64__)
+#error Matched control offsets require the Windows x64 TinyCC JIT
+#endif
+#include <stdio.h>
+int64_t extent_native(int64_t,int64_t,int64_t);
+#endif
+
 int64_t extent_frequency(void)
 {
+#ifdef XGE_CONTROL_OFFSET
+    printf("native %d\n",(int)((uintptr_t)extent_native & 63));
+#endif
 #ifdef _WIN32
     LARGE_INTEGER value;
     if (!QueryPerformanceFrequency(&value)) abort();
@@ -34,6 +45,9 @@ int64_t extent_frequency(void)
 
 /* Both controls use the same table size. The cached control uses a single
  * count, as a C caller can do when the vector is private and stable. */
+#ifdef XGE_CONTROL_OFFSET
+__asm__(".p2align 6,0x90\n\t.space " XGE_CONTROL_OFFSET ",0x90");
+#endif
 int64_t extent_native(int64_t rounds,int64_t expected,int64_t cached)
 {
 #if defined(XGE_EXTENT_REPEATED)

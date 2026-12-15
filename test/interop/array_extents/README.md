@@ -130,3 +130,23 @@ offset. The last command estimates noise using identical compilers.
 This isolates the loop from XGE and the rest of the generated function.
 Use `compare.py` for end-to-end results and the array ABI gate for pending
 callbacks and cleanup failures.
+
+## Matching the JIT position of the handwritten control
+
+When a change to generated C also moves the handwritten function in the
+JIT image, both sides of the time ratio can change. Compare the raw times
+first. To check sensitivity on Windows x64, repeat the full workload at
+several common offsets for `extent_native`.
+
+```powershell
+foreach ($offset in 0,16,32,48) {
+    python test/interop/array_extents/compare.py $before $after "build/jit-$offset" --core 6 --paths 240 --repeated --jit-control-offset $offset
+}
+```
+
+This option runs only JIT. It pads the code before the C function and
+checks the entry address modulo 64 in every process before accepting the
+samples. The padding and address report are outside the timed region.
+The generated xlang code is free to move. Compare before and after at
+each offset and report the spread. Keep the ordinary runs as a separate
+measure of the shipped layout.

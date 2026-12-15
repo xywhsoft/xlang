@@ -34,6 +34,8 @@ def main():
     parser.add_argument("output", type=Path, help="new directory for logs and binaries")
     parser.add_argument("--core", type=int, help="Windows logical processor index")
     parser.add_argument("--paths", type=int, default=24, help="paths per timed batch (default 24)")
+    parser.add_argument("--jit-control-offset", type=int, metavar="N",
+                        help="only run JIT, placing the C control at offset N modulo 64 (Windows x64)")
     reads = parser.add_mutually_exclusive_group()
     reads.add_argument("--indexed", action="store_true", help="read the offset table by signed index")
     reads.add_argument("--endpoints", action="store_true", help="read just the first and last offsets")
@@ -41,6 +43,9 @@ def main():
     reads.add_argument("--two-pass", action="store_true", help="rewrite an offset between two full traversals")
     reads.add_argument("--repeated", action="store_true", help="repeat the rewrite and weighted traversal 24 times")
     args = parser.parse_args()
+    offset = args.jit_control_offset
+    if offset is not None and not 0 <= offset < 64:
+        parser.error("the JIT control offset must be between 0 and 63")
     if not 1 <= args.paths <= 1_000_000:
         parser.error("--paths must be between 1 and 1000000")
     if args.core is not None:
@@ -98,7 +103,11 @@ def main():
             reference = out / "reference.c"
             reference.write_text(f"#define XGE_EXTENT_{name.upper()} 1\n" + reference.read_text(encoding="utf8"),
                                  encoding="utf8")
-    if name != "traversal" or args.paths != 24:
+    if offset is not None:
+        reference = out / "reference.c"
+        reference.write_text(f'#define XGE_CONTROL_OFFSET "{offset}"\n' + reference.read_text(encoding="utf8"),
+                             encoding="utf8")
+    if name != "traversal" or args.paths != 24 or offset is not None:
         source = out / (name + ".xl")
         source.write_text(body, encoding="utf8")
     library = out / "library.xl"
@@ -111,16 +120,19 @@ def main():
         return log.read_text(encoding="utf8", errors="replace")
 
     host = out / "host.exe"
-    run("gcc", "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-        f"-DXGE_EXTENT_PATHS={args.paths}", root / "dll_host.c", "-o", host)
-    for label, folder in compilers.items():
-        run(label + "-aot", folder / "xl.exe", "build", source, "-o", out / (label + ".exe"))
-        run(label + "-dll", folder / "xl.exe", "build", library, "-shared", "-o", out / (label + ".dll"))
+    if offset is None:
+        run("gcc", "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            f"-DXGE_EXTENT_PATHS={args.paths}", root / "dll_host.c", "-o", host)
+        for label, folder in compilers.items():
+            run(label + "-aot", folder / "xl.exe", "build", source, "-o", out / (label + ".exe"))
+            run(label + "-dll", folder / "xl.exe", "build", library, "-shared", "-o", out / (label + ".dll"))
     order = ["before", "after", "after", "before", "after", "before", "before", "after"]
     report = {"sha256": hashes, "core": args.core, "indexed": args.indexed,
               "endpoints": args.endpoints, "resizeOnly": args.resize_only, "twoPass": args.two_pass,
               "repeated": args.repeated, "paths": args.paths, "nsPerPath": {}, "xlangOverCachedC": {}}
-    for mode in ("dll", "aot", "jit"):
+    if offset is not None:
+        report["jitControlOffset"] = offset
+    for mode in (("dll", "aot", "jit") if offset is None else ("jit",)):
         rows = {label: [] for label in compilers}
         ratios = {label: [] for label in compilers}
         if mode == "dll":
@@ -139,6 +151,8 @@ def main():
                 text = run(f"{mode}-{label}-{i}", *cmd)
                 if "XGE_EXTENTS_OK" not in text:
                     raise ValueError("missing XGE checksum confirmation")
+                if offset is not None and re.findall(r"^native (\d+)$", text, re.M) != [str(offset)]:
+                    raise ValueError(f"unexpected native function offset for {label}")
                 medians, paired = measure(text, 3, 13, args.paths)
                 rows[label].append(medians)
                 ratios[label].append(paired[0])
