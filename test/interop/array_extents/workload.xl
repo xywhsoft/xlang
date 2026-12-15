@@ -1,0 +1,63 @@
+import xge
+import "." as native
+
+// Build a byte-offset table for a path stored at offset 4096. Fold the
+// suffix lengths in order, then read back every entry. The recurrence
+// prevents the C control from replacing the loop by a multiplication.
+func checksum(xge.Shape shape) as int
+    bytes path = shape.exportSvgPathBytes()
+    int n = path.length
+    assert n == 383
+    array<int> offsets = array<int>[]
+    assert offsets.resize(n)
+    for i in range(n)
+        offsets[i] = i + 4096
+    end
+    int hash = 0
+    for i in range(n)
+        hash = (hash * 33 + (offsets.length - i)) & 0xfffffff
+    end
+    for offset in offsets
+        hash += offset
+    end
+    return hash
+end
+
+// Use the same entry point in a shared library and from the CLI.
+export "array_extent_batch" func batch(int size, int rounds, int mode) as int
+    assert size == 383 and rounds > 0 and rounds <= 1000000
+    int expected = 53333249
+    if mode == 0 or mode == 2
+        return native.reference(rounds, expected, mode == 2 ? 1 : 0)
+    end
+    assert mode == 1
+    auto shape = xge.createShape()
+    shape.moveTo(0, 0)
+    for i in range(64)
+        shape.lineTo(c_float(i), c_float(i % 11))
+    end
+    int total = 0
+    int start = native.ticks()
+    for i in range(rounds)
+        total += checksum(shape)
+    end
+    int elapsed = native.ticks() - start
+    assert total == rounds * expected
+    shape.close()
+    return elapsed
+end
+
+func main(...) as int
+    println("clock", native.frequency())
+    // Rotate the three modes and discard the first three passes.
+    for pass in range(-3, 13)
+        for j in range(3)
+            int mode = (pass + 3 + j) % 3
+            int ticks = batch(383, 24, mode)
+            assert ticks > 0
+            if pass >= 0 then println("sample", 383, mode, 24, ticks) end
+        end
+    end
+    println("XGE_EXTENTS_OK")
+    return 0
+end

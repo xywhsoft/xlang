@@ -1,0 +1,12 @@
+{
+  "format": "xlang-package-1",
+  "name": "array_extents",
+  "version": "1.0.0",
+  "dependencies": [{"name": "xge", "version": "3.0.0", "abiVersion": "2"}],
+  "artifact": {
+    "kind": "source",
+    "cSources": ["reference.c"],
+    "xlSources": ["api.xl"],
+    "includeDirs": ["."]
+  }
+}

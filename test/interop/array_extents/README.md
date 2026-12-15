@@ -1,0 +1,35 @@
+# XGE path offsets and private array reads
+
+On Windows x64 use two compiler directories with the same CLI, runtime,
+XGE DLL and matching SDK and extension packages. Change only the compiler.
+The runner needs Python 3 and GCC. Use a fresh output directory for each run.
+
+```powershell
+python test/interop/array_extents/compare.py D:/baseline/win_x64 D:/candidate/win_x64 build/extent-samples --core 0
+```
+
+For a single JIT smoke test run
+`release/win_x64/xl.exe run test/interop/array_extents/workload.xl`.
+
+Each measured operation exports a 64-segment SVG path, builds a table of
+383 byte offsets, folds the remaining lengths into a rolling hash and sums
+the table. The checksum is 53333249. The table processing is synthetic and
+depends on the length of the export, not on the individual SVG characters.
+Shape construction, closing, printing, compilation and process startup are
+outside the clock interval. Each sample covers 24 paths.
+
+The three columns of each `summary.json` row are nanoseconds per path.
+
+1. Handwritten C calls the typed-array count getter on every iteration.
+2. xlang uses `offsets.length` in the loop and then iterates over the array.
+3. Handwritten C uses the validated count saved before the loop.
+
+Use the third column to measure the remaining gap to cached C. Both controls
+use the same XGE producer and XRT typed arrays. They abort on invalid results.
+xlang also has managed array ownership, checked calls and cleanup polls.
+
+For AOT and JIT, each result is the median of eight process medians with
+three warmups and 13 samples per column. Each DLL host loads both builds,
+alternates all six columns, then checks repeated retirement and unload.
+The runner reverses load order across eight processes. Each host discards
+three warmups and records 15 samples per column. Raw ticks are in the logs.

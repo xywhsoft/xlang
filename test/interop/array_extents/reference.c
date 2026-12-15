@@ -1,0 +1,71 @@
+#include <stdint.h>
+#include <stdlib.h>
+#include <xruntime_decl.h>
+#include <xge.h>
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <time.h>
+#endif
+
+int64_t extent_ticks(void)
+{
+#ifdef _WIN32
+    LARGE_INTEGER value;
+    if (!QueryPerformanceCounter(&value)) abort();
+    return value.QuadPart;
+#else
+    struct timespec value;
+    if (clock_gettime(CLOCK_MONOTONIC,&value)) abort();
+    return (int64_t)value.tv_sec*1000000000+value.tv_nsec;
+#endif
+}
+
+int64_t extent_frequency(void)
+{
+#ifdef _WIN32
+    LARGE_INTEGER value;
+    if (!QueryPerformanceFrequency(&value)) abort();
+    return value.QuadPart;
+#else
+    return 1000000000;
+#endif
+}
+
+/* Both controls touch every offset. The cached control uses a single
+ * count, as a C caller can do when the vector is private and stable. */
+int64_t extent_native(int64_t rounds,int64_t expected,int64_t cached)
+{
+    if (rounds<1 || rounds>1000000 || expected!=53333249 || (cached!=0 && cached!=1)) return -1;
+    xge_shape_ex shape=NULL;
+    if (xgeShapeExCreate(&shape) || xgeShapeExMoveTo(shape,0,0)) abort();
+    for (int i=0;i<64;++i)
+        if (xgeShapeExLineTo(shape,(float)i,(float)(i%11))) abort();
+    int64_t total=0,start=extent_ticks();
+    for (int64_t r=0;r<rounds;++r) {
+        char* text=NULL;
+        size_t n=0;
+        if (xgeShapeExExportSvgPathData(shape,&text,&n) || !text || n!=383) abort();
+        xtypedarray* offsets=xrtTypedArrayCreate(xrtTypeInt64());
+        if (!offsets || !xrtTypedArrayResize(offsets,n)) abort();
+        int64_t* items=xrtTypedArrayData(offsets);
+        if (!items || xrtTypedArrayCount(offsets)!=n) abort();
+        for (size_t i=0;i<n;++i) items[i]=(int64_t)i+4096;
+        int64_t hash=0;
+        if (cached) {
+            for (size_t i=0;i<n;++i)
+                hash=(hash*33+(int64_t)(n-i))&0xfffffff;
+        } else {
+            for (size_t i=0;i<n;++i)
+                hash=(hash*33+(int64_t)(xrtTypedArrayCount(offsets)-i))&0xfffffff;
+        }
+        for (size_t i=0;i<n;++i) hash+=items[i];
+        total+=hash;
+        xrtTypedArrayDestroy(offsets);
+        xrtFree(text);
+    }
+    int64_t elapsed=extent_ticks()-start;
+    if (total!=expected*rounds) abort();
+    xgeShapeExDestroy(shape);
+    return elapsed;
+}
