@@ -20,4 +20,6 @@ int xrudpNoiseReference(size_t count, int scenario, RudpSample* sample);
 int xrudpHandshakeReference(size_t count, int scenario, RudpSample* sample);
 int xrudpSessionReference(size_t count, int scenario, RudpSample* sample);
 
+int xrudpEndpointReference(xrudpendpoint* endpoint, xrudppeer* peer, size_t count, int scenario, RudpSample* sample);
+
 #endif

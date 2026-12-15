@@ -1,0 +1,44 @@
+import concurrent
+import "xrudp" as r
+from "./fixtures/loopback.xl" import Loopback
+
+// 回调提交异步读，保留完成结果。退出引擎后在主线程取出数据。
+func main(...) as int
+    auto options = r.Endpoint.configInit()
+    options.AsyncOperations = c_uint(2)
+    options.AsyncBytes = c_size(65536)
+    auto submitted = Event(false)
+    r.OperationFuture? pending = null
+    auto ready = func(r.EndpointView e, r.PeerView peer)
+        auto status, handshake, address = peer.info()
+        if status != r.XRUDP_OK then throw RuntimeError "读取角色失败" end
+        if handshake.Role == r.XRUDP_RESPONDER
+            auto request = r.OperationFuture.operationInit()
+            request.Capacity = c_size(1)
+            request.TimeoutMs = c_uint(2000)
+            pending = peer.submitAsync(request)
+            submitted.set()
+        else
+            auto wrote, n = peer.write(b"Y")
+            if wrote != r.XRUDP_OK or n != 1 then throw RuntimeError "发送失败" end
+        end
+    end
+    // submitted 只表示提交成功，等待操作完成必须放在网络工作线程之外。
+    auto waitForRead = func()
+        auto read = pending
+        if read == null or read.waitFor(5000) != r.XWAIT_OK then throw RuntimeError "等待读取超时" end
+    end
+    Loopback().run(options, submitted, ready, null, null, waitForRead)
+    auto result = pending
+    if result == null then throw RuntimeError "缺少读取结果" end
+    try
+        auto state, info = result.poll()
+        if state != r.XFUTURE_RESOLVED or info.Result != r.XRUDP_OK then throw RuntimeError "读取未完成" end
+        auto data = result.data()
+        if data == null or data != b"Y" then throw RuntimeError "内容错误" end
+        println("future retained one byte after close")
+    finally
+        result.close()
+    end
+    return 0
+end

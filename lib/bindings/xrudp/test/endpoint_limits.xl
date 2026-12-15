@@ -1,0 +1,52 @@
+import "xrudp" as r
+import concurrent
+
+func rejected(NetEngine engine, r.EndpointConfig config, Buffer key, Buffer? scope, Buffer? pin, Buffer? context) as bool
+    try
+        auto bad = r.Endpoint.bind(engine, r.Endpoint.loopback(), config, key, scope, pin, context)
+        bad.close()
+        bad.release()
+    catch Error e
+        return e.code == r.XRUDP_ARGUMENT
+    end
+    return false
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    auto doneSignal = Event(false)
+    engine.start()
+    auto key = Buffer(32)
+    assert key.append(b"\x08") and key.resize(32)
+    assert rejected(engine, r.Endpoint.configInit(), key, null, null, null)
+    engine.post(func()
+        auto config = r.Endpoint.configInit()
+        auto shortKey = Buffer(31)
+        assert shortKey.append(b"\x09") and shortKey.resize(31)
+        assert rejected(engine, config, shortKey, null, null, null)
+        assert rejected(engine, config, key, shortKey, null, null)
+        assert rejected(engine, config, key, null, shortKey, null)
+        assert rejected(engine, config, key, null, null, shortKey)
+        auto empty = Buffer(16)
+        assert rejected(engine, config, key, empty, null, null)
+        assert rejected(engine, config, key, null, empty, null)
+        assert rejected(engine, config, key, null, null, empty)
+        config.AsyncOperations = c_uint(1)
+        assert rejected(engine, config, key, null, null, null)
+        config.AsyncOperations = c_uint(0)
+        config.SendBatch = c_uint(1)
+        assert rejected(engine, config, key, null, null, null)
+        config.SendBatch = c_uint(0)
+        config.Listen = true
+        assert rejected(engine, config, key, null, null, null)
+        config.Listen = false
+        config.MaxPeers = c_uint(257)
+        assert rejected(engine, config, key, null, null, null)
+        doneSignal.set()
+    end)
+    assert doneSignal.wait(5000)
+    engine.stop()
+    assert engine.failureCount == 0
+    println("xrudp endpoint worker, fixed lengths, listener policy and limits passed")
+    return 0
+end

@@ -1,0 +1,76 @@
+import "xrudp" as r
+import concurrent
+
+class Tasks
+    int completions = 0
+    bool returned = false
+    r.DiscoveryView? discovery = null
+    r.PunchView? punch = null
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    auto doneSignal = Event(false)
+    auto tasks = Tasks()
+    engine.start()
+    engine.post(func()
+        auto secret = Buffer(32)
+        assert secret.append(b"\x08") and secret.resize(32)
+        auto opened = func(r.EndpointView e)
+            auto status, info = e.info()
+            assert status == r.XRUDP_OK and info.Local.Port != 0
+            auto mapped = func(r.EndpointView endpoint, uint64 id, r.DiscoveryView view, r.EndpointError? cause)
+                assert tasks.returned and id == 1 and view.copy().Reason == r.XRUDP_CANCELLED
+                tasks.discovery = view
+                tasks.completions = tasks.completions + 1
+            end
+            auto burst = func(r.EndpointView endpoint, uint64 id, r.PunchView view, r.EndpointError? cause)
+                assert tasks.returned and id == 1
+                auto result = view.copy()
+                assert result.Reason == r.XRUDP_CANCELLED and result.Count == 1
+                tasks.punch = view
+                tasks.completions = tasks.completions + 1
+            end
+            array<r.SocketAddress> targets = [info.Local]
+            auto invalid, none = e.discover(r.Endpoint.loopback(), c_uint(1000), true, mapped)
+            assert invalid == r.XRUDP_ARGUMENT and none == 0
+            auto discovery, a = e.discover(info.Local, c_uint(1000), true, mapped)
+            auto punch, b = e.punch(targets, -1, c_uint(1000), burst)
+            assert discovery == r.XRUDP_OK and a == 1
+            assert punch == r.XRUDP_OK and b == 1
+            assert e.discoveryCancel(a) == r.XRUDP_OK and e.discoveryCancel(a) == r.XRUDP_DONE
+            assert e.punchCancel(b) == r.XRUDP_OK and e.punchCancel(b) == r.XRUDP_DONE
+            assert tasks.completions == 0
+            tasks.returned = true
+            assert e.close() == r.XRUDP_OK
+        end
+        auto closed = func(r.EndpointView e, c_uint reason, r.EndpointError? cause)
+            auto status, snapshot = e.info()
+            assert status == r.XRUDP_OK and snapshot.Discoveries == 0 and snapshot.Punches == 0
+            assert tasks.completions == 2
+            doneSignal.set()
+        end
+        auto endpoint = r.Endpoint.bind(engine, r.Endpoint.loopback(), r.Endpoint.configInit(), secret, null, null, null, opened, null, null, closed)
+        endpoint.release()
+    end)
+    assert doneSignal.wait(5000)
+    engine.stop()
+    assert engine.failureCount == 0 and tasks.completions == 2
+    auto mapping = tasks.discovery
+    auto punch = tasks.punch
+    if mapping == null or punch == null then throw RuntimeError "missing completion" end
+    int stale = 0
+    try
+        auto view = mapping.copy()
+    catch Error
+        stale = stale + 1
+    end
+    try
+        auto view = punch.copy()
+    catch Error
+        stale = stale + 1
+    end
+    assert stale == 2
+    println("xrudp endpoint task admission, deferred cancellation, ordering and expiry passed")
+    return 0
+end

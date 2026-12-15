@@ -14,6 +14,7 @@
 #define XRUDP_MODULE_RUDP_NOISE
 #define XRUDP_MODULE_RUDP_HANDSHAKE
 #define XRUDP_MODULE_RUDP_SESSION
+#define XRUDP_MODULE_RUDP_ENDPOINT_FUTURE
 #include "../vendor/xrudp.h"
 
 #endif

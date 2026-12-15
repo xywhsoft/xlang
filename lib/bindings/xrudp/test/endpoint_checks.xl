@@ -1,0 +1,48 @@
+import "xrudp" as r
+import concurrent
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    auto doneSignal = Event(false)
+    engine.start()
+    engine.post(func()
+        auto secret = Buffer(32)
+        assert secret.append(b"\x08") and secret.resize(32)
+        auto key = Buffer(32)
+        auto context = Buffer(32)
+        assert key.append(b"\x18") and key.resize(32)
+        assert context.append(b"\x01") and context.resize(32)
+        auto pin = Buffer(32)
+        assert pin.resize(32) and r.Noise.publicKey(key, pin)
+        auto options = r.Endpoint.configInit()
+        options.ConnectivityChecks = true
+        options.ConnectivityTimeoutMs = c_uint(2000)
+        auto opened = func(r.EndpointView e)
+            assert e.state() == r.XRUDP_ENDPOINT_OPEN
+            auto status, info = e.info()
+            assert status == r.XRUDP_OK and info.Local.Port > 0
+            array<r.SocketAddress> targets = [info.Local, info.Local]
+            assert e.check(targets, -1, c_uint(1000)) == r.XRUDP_ARGUMENT
+            assert e.check(targets, 1, c_uint(1000)) == r.XRUDP_OK
+            assert e.check(targets, 1, c_uint(1000)) == r.XRUDP_DONE
+            auto ready, state = e.checkInfo()
+            assert ready == r.XRUDP_OK and state.Active and state.Sent == 0
+            assert e.checkCancel() == r.XRUDP_OK
+            auto stopped, last = e.checkInfo()
+            assert stopped == r.XRUDP_OK and not last.Active and last.Reason == r.XRUDP_CANCELLED
+            assert e.close() == r.XRUDP_OK
+        end
+        auto closed = func(r.EndpointView e, c_uint reason, r.EndpointError? cause)
+            assert e.state() == r.XRUDP_ENDPOINT_CLOSED
+            doneSignal.set()
+        end
+        auto endpoint = r.Endpoint.bind(engine, r.Endpoint.loopback(), options, secret, null, pin, context, opened, null, null, closed)
+        assert endpoint.state() == r.XRUDP_ENDPOINT_OPENING
+        endpoint.release()
+    end)
+    assert doneSignal.wait(5000)
+    engine.stop()
+    assert engine.failureCount == 0
+    println("xrudp endpoint authenticated candidate limits, duplicate rejection and cancellation passed")
+    return 0
+end

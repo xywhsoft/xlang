@@ -724,3 +724,90 @@ int xrudpSessionReference(size_t count, int scenario, RudpSample* sample)
     xrtRudpSessionDestroy(slot);
     return ok;
 }
+
+static void unexpectedDiscovery(xrudpendpoint* e, uint64_t id, const xrudpdiscoverystate* result,
+                                const xerror* error, void* context)
+{
+    (void)e; (void)id; (void)result; (void)error;
+    *(bool*)context = true;
+}
+
+/* Called on the confirmed initiator's worker. No other operation on
+ * this pair can run until this benchmark returns to the event loop. */
+int xrudpEndpointReference(xrudpendpoint* endpoint, xrudppeer* peer, size_t count, int scenario, RudpSample* sample)
+{
+    unsigned char output[3] = {97, 98, 99};
+    const char* payload = "abc";
+    bool called = false;
+    xnetaddr invalid;
+    if (!xrtNetAddrLoopback(&invalid, XNET_FAMILY_IPV4, 0)) return 0;
+    xrudpoperation request;
+    xrtRudpOperationInit(&request);
+    request.Capacity = 3;
+    RudpSample before;
+    int ok = 1;
+    xrudpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        size_t n = 0;
+        if (scenario == 0) {
+            xrudpendpointconfig config;
+            xrtRudpEndpointConfigInit(&config);
+            ok = config.MaxPeers == 64 && config.Session.DiscoverMtu;
+        } else if (scenario == 1) {
+            xrudpoperation op;
+            xrtRudpOperationInit(&op);
+            ok = op.Kind == XRUDP_OPERATION_READ && op.Capacity == 4096;
+        } else if (scenario == 2) {
+            ok = xrtRudpEndpointState(endpoint) == XRUDP_ENDPOINT_OPEN;
+        } else if (scenario == 3) {
+            xrudpendpointinfo info;
+            ok = xrtRudpEndpointInfo(endpoint, &info) == XRUDP_OK && info.Local.Port != 0;
+        } else if (scenario == 4) {
+            xrudpendpoint* owned = xrtRudpEndpointRef(endpoint);
+            ok = owned != NULL;
+            xrtRudpEndpointDestroy(owned);
+        } else if (scenario == 5) {
+            xrudpcheckstate state;
+            ok = xrtRudpEndpointCheckInfo(endpoint, &state) == XRUDP_OK && !state.Active;
+        } else if (scenario == 6) {
+            xrudpasyncstate state;
+            ok = xrtRudpEndpointAsyncState(endpoint, &state) == XRUDP_OK && state.Limit == 64;
+        } else if (scenario == 7) {
+            ok = xrtRudpPeerState(peer) == XRUDP_PEER_CONFIRMED;
+        } else if (scenario == 8) {
+            xrudphandshakeinfo info;
+            xnetaddr address;
+            ok = xrtRudpPeerInfo(peer, &info, &address) == XRUDP_OK && address.Port != 0;
+        } else if (scenario == 9) {
+            xrudpsessionstate state;
+            ok = xrtRudpPeerSessionState(peer, &state) == XRUDP_OK;
+        } else if (scenario == 10) {
+            xrudppeer* owned = xrtRudpPeerRef(peer);
+            ok = owned != NULL;
+            xrtRudpPeerDestroy(owned);
+        } else if (scenario == 11) {
+            ok = xrtRudpPeerRead(peer, output, sizeof(output), &n) == XRUDP_BACKPRESSURE && n == 0;
+        } else if (scenario == 12) {
+            ok = xrtRudpPeerWrite(peer, payload, 3, &n) == XRUDP_OK && n == 3;
+        } else if (scenario == 13) {
+            xfuture* future = xrtRudpPeerSubmitAsync(peer, &request);
+            ok = future && xrtFutureCancel(future);
+            xrtFutureDestroy(future);
+        } else if (scenario == 14) {
+            uint64_t id = 0;
+            ok = xrtRudpEndpointDiscover(endpoint, &invalid, 1000, true, unexpectedDiscovery, &called, &id) ==
+                XRUDP_ARGUMENT && !id;
+        } else if (scenario == 15) {
+            ok = xrtRudpPeerWrite(peer, "abc", 3, &n) == XRUDP_OK && n == 3;
+        } else if (scenario == 16) {
+            ok = xrtRudpPeerWrite(peer, output, sizeof(output), &n) == XRUDP_OK && n == 3;
+        } else ok = 0;
+    }
+    double elapsed = xrtTimer() - start;
+    xrudpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok && !called;
+}

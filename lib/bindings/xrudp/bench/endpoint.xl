@@ -1,0 +1,121 @@
+import concurrent
+import "xrudp" as r
+from "../examples/fixtures/loopback.xl" import Loopback
+
+extern "RudpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrudpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrudpEndpointReference" @header("reference.h") @no_raise @c_output(4,1) func reference(r.EndpointView endpoint, r.PeerView peer, c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func nowTime() as c_double
+
+func measure(r.EndpointView endpoint, r.PeerView peer, bool native, int count, c_int scenario)
+    if native
+        auto sample = reference(endpoint, peer, c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto payload = b"abc"
+    auto data = Buffer(3)
+    assert data.append(payload)
+    auto request = r.OperationFuture.operationInit()
+    request.Capacity = c_size(3)
+    auto invalid = r.Endpoint.loopback()
+    bool called = false
+    auto callback = func(r.EndpointView e, uint64 id, r.DiscoveryView result, r.EndpointError? cause)
+        called = true
+    end
+    auto before = heap()
+    auto start = nowTime()
+    for i in range(count)
+        if scenario == 0
+            auto config = r.Endpoint.configInit()
+            assert config.MaxPeers == 64 and config.Session.DiscoverMtu
+        elseif scenario == 1
+            auto op = r.OperationFuture.operationInit()
+            assert op.Kind == r.XRUDP_OPERATION_READ and op.Capacity == 4096
+        elseif scenario == 2
+            assert endpoint.state() == r.XRUDP_ENDPOINT_OPEN
+        elseif scenario == 3
+            auto status, info = endpoint.info()
+            assert status == r.XRUDP_OK and info.Local.Port != 0
+        elseif scenario == 4
+            auto owned = endpoint.retain()
+            owned.release()
+        elseif scenario == 5
+            auto code, state = endpoint.checkInfo()
+            assert code == r.XRUDP_OK and not state.Active
+        elseif scenario == 6
+            auto code, state = endpoint.asyncState()
+            assert code == r.XRUDP_OK and state.Limit == 64
+        elseif scenario == 7
+            assert peer.state() == r.XRUDP_PEER_CONFIRMED
+        elseif scenario == 8
+            auto status, info, address = peer.info()
+            assert status == r.XRUDP_OK and address.Port != 0
+        elseif scenario == 9
+            auto code, state = peer.sessionState()
+            assert code == r.XRUDP_OK
+        elseif scenario == 10
+            auto owned = peer.retain()
+            owned.release()
+        elseif scenario == 11
+            auto read, size = peer.read(data)
+            assert read == r.XRUDP_BACKPRESSURE and size == 0
+        elseif scenario == 12
+            auto status, n = peer.write(payload)
+            assert status == r.XRUDP_OK and n == 3
+        elseif scenario == 13
+            auto future = peer.submitAsync(request)
+            assert future.cancel()
+            future.close()
+        elseif scenario == 14
+            auto status, id = endpoint.discover(invalid, c_uint(1000), true, callback)
+            assert status == r.XRUDP_ARGUMENT and id == 0
+        elseif scenario == 15
+            auto status, n = peer.write(b"abc")
+            assert status == r.XRUDP_OK and n == 3
+        elseif scenario == 16
+            auto status, n = peer.write(data)
+            assert status == r.XRUDP_OK and n == 3
+        end
+    end
+    auto elapsed = nowTime() - start
+    auto after = heap()
+    assert not called
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    // One cold request and at most 63 timed requests share the same worker turn.
+    assert count > 0 and count <= 63
+    array<string> names = ["defaults", "operation", "state", "info", "retain", "checks", "quota", "peer", "identity", "session", "peerRef", "empty", "write", "submit", "reject", "literal", "buffer"]
+    for i in range(names.length)
+        if args[3] == names[i]
+            auto scenario = c_int(i)
+            bool native = args[1] == "c"
+            auto options = r.Endpoint.configInit()
+            options.AsyncOperations = c_uint(64)
+            options.AsyncBytes = c_size(131072)
+            auto doneSignal = Event(false)
+            auto ready = func(r.EndpointView e, r.PeerView p)
+                auto status, handshake, address = p.info()
+                assert status == r.XRUDP_OK
+                if handshake.Role == r.XRUDP_INITIATOR
+                    measure(e, p, native, 1, scenario)
+                    measure(e, p, native, count, scenario)
+                    doneSignal.set()
+                end
+            end
+            Loopback().run(options, doneSignal, ready)
+            return 0
+        end
+    end
+    throw RuntimeError "unknown endpoint scenario"
+end

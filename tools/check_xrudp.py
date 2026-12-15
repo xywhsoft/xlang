@@ -1,4 +1,4 @@
-"""Audit all XRUDP declarations and verify wire, datagram, recovery, stream, address, cipher, Noise, handshake and session contracts with xl."""
+"""Audit all XRUDP declarations and verify wire, datagram, recovery, stream, address, cipher, Noise, handshake, session, endpoint and future contracts with xl."""
 
 import argparse
 import hashlib
@@ -19,6 +19,17 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xrudp"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "endpoint_contract": "xrudp endpoint defaults and loopback passed",
+    "endpoint_owner": "xrudp endpoint io retains callbacks until final close passed",
+    "endpoint_lifetime": "xrudp endpoint independent references, expired callbacks and engine-free snapshots passed",
+    "endpoint_limits": "xrudp endpoint worker, fixed lengths, listener policy and limits passed",
+    "endpoint_peer": "xrudp endpoint trusted loopback, peer transfer, expiry and closed snapshots passed",
+    "endpoint_tasks": "xrudp endpoint task admission, deferred cancellation, ordering and expiry passed",
+    "endpoint_future": "xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed",
+    "endpoint_allocations": "xrudp endpoint allocation failure sweep and unique terminal callback passed",
+    "endpoint_checks": "xrudp endpoint authenticated candidate limits, duplicate rejection and cancellation passed",
+    "endpoint_messages": "xrudp endpoint message stream, truncation retry, FIN and scoped hints passed",
+    "endpoint_datagrams": "xrudp endpoint ordered datagram, readable hint and intact short read passed",
     "session_contract": "xrudp session authenticated role and credit, failed move retry, unique transfer and default stream passed",
     "session_allocations": "xrudp session construction fault sweep, cipher retry and allocation-free write and state passed",
     "session_callbacks": "xrudp session send exceptions, admission retry, expired packet, reentrant close and terminal failure passed",
@@ -94,6 +105,10 @@ CONTRACTS = {
     "allocation_contract": "xrudp allocation rollback, snapshot retry and fixed-memory operations passed",
 }
 EXAMPLES = {
+    "endpoint_bind": "loopback port assigned and closed",
+    "endpoint_byte": "received one byte over loopback",
+    "endpoint_chunks": "received hello before EOF",
+    "endpoint_future_read": "future retained one byte after close",
     "session_budget": "default stream capacity 1\nextra stream needs capacity true\nlarger native reservation true",
     "session_transfer": "queued bytes 5\npacket before poll false\nreceived hello true",
     "session_retry": "local queue full 1\nadmitted packets 0\nsend attempts 2\nunique bytes 3",
@@ -127,7 +142,8 @@ EXAMPLES = {
     "pacing": "send at us 0\nsend at us 0\nsend at us 10000",
 }
 MODULES = ("WIRE", "DATAGRAM", "ACK", "TIMING", "SENT", "CONGESTION", "RECEIVE", "TRANSMIT", "MESSAGE",
-           "STUN", "DISCOVERY", "PUNCH", "CRYPTO", "COOKIE", "NOISE", "HANDSHAKE", "SESSION")
+           "STUN", "DISCOVERY", "PUNCH", "CRYPTO", "COOKIE", "NOISE", "HANDSHAKE", "SESSION",
+           "ENDPOINT", "ENDPOINT_FUTURE")
 
 
 def lock_inputs(xrt, out):
@@ -162,6 +178,52 @@ def selected(items):
 # physical arguments below are independent of the declarations being tested.
 # Empty call expressions denote direct declarations.
 OPERATIONS = {
+    "EndpointAsyncState": ("Endpoint.asyncState", "xl6RudpEndpointAsyncState", "e, state"),
+    "EndpointBind": ("Endpoint.bind", "xl6RudpEndpointBind", "worker, local, &options, &events, registration, &endpoint"),
+    "EndpointCheck": ("Endpoint.check", "xrtRudpEndpointCheck", ""),
+    "EndpointCheckCancel": ("Endpoint.checkCancel", "xrtRudpEndpointCheckCancel", ""),
+    "EndpointCheckInfo": ("Endpoint.checkInfo", "xl6RudpEndpointCheckInfo", "e, output"),
+    "EndpointClose": ("Endpoint.close", "xrtRudpEndpointClose", ""),
+    "EndpointConfigInit": ("Endpoint.configInit", "xl6RudpEndpointConfigInit", "&defaults"),
+    "EndpointConnect": ("Endpoint.connect", "xl6RudpEndpointConnect", "e, remote, &config, output"),
+    "EndpointDestroy": ("Endpoint.release", "xrtRudpEndpointDestroy", "raw"),
+    "EndpointDiscover": ("Endpoint.discover", "xl6RudpEndpointDiscover", "e, server, timeout, fingerprint, finishDiscovery, job, id"),
+    "EndpointDiscoveryCancel": ("Endpoint.discoveryCancel", "xrtRudpEndpointDiscoveryCancel", ""),
+    "EndpointInfo": ("Endpoint.info", "xl6RudpEndpointInfo", "e, output"),
+    "EndpointPunch": ("Endpoint.punch", "xl6RudpEndpointPunch", "e, candidates, count, timeout, finishPunch, job, id"),
+    "EndpointPunchCancel": ("Endpoint.punchCancel", "xrtRudpEndpointPunchCancel", ""),
+    "EndpointRef": ("Endpoint.retain", "xl6RudpEndpointRef", "e"),
+    "EndpointState": ("Endpoint.state", "xrtRudpEndpointState", ""),
+    "OperationInit": ("OperationFuture.operationInit", "xl6RudpOperationInit", "&defaults"),
+    "PeerAbort": ("Peer.abort", "xrtRudpPeerAbort", ""),
+    "PeerDatagramChannelState": ("Peer.datagramChannelState", "xl6RudpPeerDatagramChannelState", "peer, channel, state"),
+    "PeerDatagramConfigure": ("Peer.datagramConfigure", "xrtRudpPeerDatagramConfigure", ""),
+    "PeerDatagramPeek": ("Peer.datagramPeek", "xl6RudpPeerDatagramPeek", "peer, info"),
+    "PeerDatagramRead": ("Peer.datagramRead", "xl6RudpPeerDatagramRead", "peer, output, capacity, info"),
+    "PeerDatagramWrite": ("Peer.datagramWrite", "xl6RudpPeerDatagramWrite", "peer, channel, data, size, lifetimeUs, sequence"),
+    "PeerDestroy": ("Peer.release", "xrtRudpPeerDestroy", "raw"),
+    "PeerFinish": ("Peer.finish", "xrtRudpPeerFinish", ""),
+    "PeerInfo": ("Peer.info", "xl6RudpPeerInfo", "p, info, address"),
+    "PeerMessagePeek": ("Peer.messagePeek", "xl6RudpPeerMessagePeek", "peer, id, size"),
+    "PeerMessageRead": ("Peer.messageRead", "xl6RudpPeerMessageRead", "peer, id, output, capacity, size"),
+    "PeerMessageWrite": ("Peer.messageWrite", "xrtRudpPeerMessageWrite", ""),
+    "PeerProbePath": ("Peer.probePath", "xrtRudpPeerProbePath", ""),
+    "PeerRead": ("Peer.read", "xl6RudpPeerRead", "peer, output, capacity, read"),
+    "PeerRef": ("Peer.retain", "xl6RudpPeerRef", "p"),
+    "PeerSessionState": ("Peer.sessionState", "xl6RudpPeerSessionState", "peer, state"),
+    "PeerShutdown": ("Peer.shutdown", "xrtRudpPeerShutdown", ""),
+    "PeerState": ("Peer.state", "xrtRudpPeerState", ""),
+    "PeerStop": ("Peer.stop", "xrtRudpPeerStop", ""),
+    "PeerStreamFinish": ("Peer.streamFinish", "xrtRudpPeerStreamFinish", ""),
+    "PeerStreamOpen": ("Peer.streamOpen", "xl6RudpPeerStreamOpen", "peer, config, id"),
+    "PeerStreamRead": ("Peer.streamRead", "xl6RudpPeerStreamRead", "peer, id, output, capacity, read"),
+    "PeerStreamReset": ("Peer.streamReset", "xrtRudpPeerStreamReset", ""),
+    "PeerStreamRetire": ("Peer.streamRetire", "xrtRudpPeerStreamRetire", ""),
+    "PeerStreamState": ("Peer.streamState", "xl6RudpPeerStreamState", "peer, id, state"),
+    "PeerStreamStop": ("Peer.streamStop", "xrtRudpPeerStreamStop", ""),
+    "PeerStreamWrite": ("Peer.streamWrite", "xl6RudpPeerStreamWrite", "peer, id, data, size, written"),
+    "PeerSubmitAsync": ("Peer.submitAsync", "xl6RudpPeerSubmitAsync", "peer, &request"),
+    "PeerWrite": ("Peer.write", "xl6RudpPeerWrite", "peer, data, size, written"),
     "SessionConfigInit": ("Session.configInit", "xrtRudpSessionConfigInit", ""),
     "StreamConfigInit": ("Session.streamConfigInit", "xrtRudpStreamConfigInit", ""),
     "SessionAllocationSize": ("Session.allocationSize", "xl6RudpSessionAllocationSize", "config, size"),
@@ -345,6 +407,9 @@ OPERATIONS = {
     "DatagramRead": ("Datagrams.read", "xl6RudpDatagramRead", "pool, output, capacity, now, info"),
 }
 DIRECT_RECORDS = {
+    "EndpointInfo": "SocketAddress c_uchar[32] c_uchar[16] c_uint c_uint c_size c_size uint64 uint64 uint64 uint64 uint64 uint64 uint64 c_uint uint64 uint64 uint64 uint64 c_uint uint64 uint64 uint64 uint64 uint64 uint64",
+    "CheckState": "SocketAddress[8] SocketAddress[8] c_uint c_uint c_uint c_uint uint64 c_uint bool",
+    "AsyncState": "c_uint c_uint c_uint c_size c_size uint64 uint64 uint64 uint64 bool",
     "StreamState": ("c_uint c_uint c_ushort c_uchar c_uchar bool bool bool bool bool bool bool bool bool "
                     "bool bool bool c_uint c_uint uint64 uint64 uint64 c_uint MessageState ReceiveState "
                     "TransmitState"),
@@ -391,6 +456,9 @@ DIRECT_RECORDS = {
     "DatagramChannelState": "DatagramChannel uint64 uint64 c_uint c_uint c_uint",
 }
 PROJECTED = {
+    "xrudpendpointconfig": ("StaticPrivate Scope PeerPublic ApplicationContext Trust TrustContext Session HandshakeTimeoutUs MemoryLimit MaxPeers MaxHalfOpen HandshakesPerSecond AddressHandshakesPerSecond Listen ConnectivityChecks ConnectivityTimeoutMs AsyncOperations AsyncBytes SendBatch", "EndpointConfig", "EndpointConfig", "Session HandshakeTimeoutUs MemoryLimit MaxPeers MaxHalfOpen HandshakesPerSecond AddressHandshakesPerSecond Listen ConnectivityChecks ConnectivityTimeoutMs AsyncOperations AsyncBytes SendBatch", "SessionConfig uint64 c_size c_uint c_uint c_uint c_uint bool bool c_uint c_uint c_size c_uint"),
+    "xrudpoperation": ("Kind Stream Channel Reason Data Size Capacity TimeoutMs DrainTimeoutMs DatagramLifetimeUs StreamConfig ChannelConfig", "Operation", "Operation", "Kind Stream Channel Reason Capacity TimeoutMs DrainTimeoutMs DatagramLifetimeUs StreamConfig ChannelConfig", "c_uint c_uint c_uint c_uint c_size c_uint c_uint uint64 StreamConfig DatagramChannel"),
+    "xrudpoperationresult": ("Result Stream Size Data Error Datagram Sequence", "OperationResult", "OperationResult", "Result Stream Size Datagram Sequence HasData HasError ErrorKind ErrorCode", "c_uint c_uint c_size DatagramInfo uint64 bool bool c_uint c_int"),
     "xrudpwireheader": ("Type PayloadSize KeyEpoch ConnectionId PacketNumber", "Header", "WireHeader",
                         "Type PayloadSize KeyEpoch ConnectionHigh ConnectionLow PacketNumber",
                         "c_uint c_ushort c_uint uint64 uint64 uint64"),
@@ -402,15 +470,97 @@ BYTE_CONSTANTS = {"XRUDP_STREAM_BYTES", "XRUDP_STREAM_MESSAGES", "XRUDP_STREAM_F
                   "XRUDP_DATAGRAM_ORDERED", "XRUDP_DATAGRAM_LATEST"}
 
 
+def endpoint_contracts(language, source, blocks, fields):
+    events = fields["xrudpendpointevents"]
+    for index, key in enumerate([*events, "Trust"], 7):
+        if (f'@c_pack_field(11,"{key}",{index},"owned_callback")' not in blocks["Endpoint"]
+                or f'@c_owned_callback({index},-1,"XL6RudpTrustOwner",0)' not in blocks["Endpoint"]):
+            raise ValueError(f"review endpoint callback slot {key}")
+    for event in events:
+        route = "onClose" if event == "Close" else f"handlers->{event} ? on{event} : NULL"
+        if f"events.{event} = {route};" not in source:
+            raise ValueError(f"review endpoint delivery {event}")
+    for record, view in (("xrudpendpointconfig", "config"), ("xrudpoperation", "op")):
+        members = fields[record]
+        for key in (members[6:] if view == "config" else [k for k in members if k not in ("Data", "Size")]):
+            target = "options" if view == "config" else "request"
+            cast = "(xrudpoperationkind)" if key == "Kind" else ""
+            if (f"{view}->{key} = defaults.{key};" not in source
+                    or f"{target}.{key} = {cast}{view}->{key};" not in source):
+                raise ValueError(f"review default and input mapping for {key}")
+    for name in ("Endpoint", "Peer", "OperationFuture"):
+        policy = "Future" if name == "OperationFuture" else name
+        if (f'@policy("xl6Rudp{policy}Policy")' not in language or f".Destroy = drop{policy}," not in source):
+            raise ValueError(f"review lifetime of {name}")
+    for name in ("PeerView", "EndpointView", "DiscoveryView", "PunchView", "StreamEventView", "EndpointError"):
+        if not re.search(rf'class {name} @header\("xlang_xrudp_endpoint.h"\) @lifetime\("callback"\)', language):
+            raise ValueError(f"review callback scope of {name}")
+    signatures = (
+        'extern "xl6RudpEndpointRollback" @header("xlang_xrudp_endpoint.h") @no_raise @nonblocking @c_result("local_drop") func _rollbackEndpoint(Endpoint endpoint)',
+        '@c_pack(11,"XL6RudpHandlers",7,7) @c_pack_callback_group(11,"Data",12)',
+        '@c_callback_span(13,0,"const unsigned char*","size_t")',
+        '@factory(13,0,_rollbackEndpoint) func bind(NetEngine engine, SocketAddress local, EndpointConfig config, Buffer secret, Buffer? scope=null, Buffer? pin=null, Buffer? context=null, EndpointOpen? onOpen=null, EndpointConfirmed? onConfirmed=null, EndpointPeerClose? onPeerClose=null, EndpointClose? onClose=null, EndpointChanged? onChanged=null, EndpointStreamChanged? onStreamChanged=null, NoiseTrust? onTrust=null)',
+        '@factory(8,0,_releasePeer) func connect(SocketAddress remote, Buffer pin, Buffer scope, Buffer? context=null)',
+        '@c_owned_callback(3,-1,"XL6RudpTrustOwner",0) @c_outputs(-1,7) func discover(',
+        '@c_owned_callback(3,-1,"XL6RudpTrustOwner",0) @c_outputs(-1,7) func punch(',
+        'func(EndpointView, uint64, DiscoveryView, EndpointError?)',
+        'func(EndpointView, uint64, PunchView, EndpointError?)',
+        'func(EndpointView, PeerView, StreamEventView)',
+        'func(EndpointView, c_uint, EndpointError?)',
+        '@factory(4,0,_releaseFuture) func submitAsync(Operation request, bytes data=b"")',
+        '@c_outputs(-1,1) func poll() as (c_int, OperationResult)',
+        '@c_result("bytes_view") func data() as bytes?',
+        '@c_span(0,"void*","size_t") func copyTo(Buffer output) as bool',
+        'extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeoutMs=-1) as c_int',
+        'extern "xrtFutureCancel" @no_raise func cancel() as bool',
+    )
+    admission = (
+        "xrtNetEngineCurrent(active.engine)", "xl6ExecutionResourceLeaveV1(&active)",
+        "xl6NativeHandleAccessEndV1(&access)", "xl6RudpEndpointRollback(endpoint)",
+        "options.StaticPrivate = secret;", "options.Scope = scope;", "options.PeerPublic = pin;",
+        "options.ApplicationContext = context;", "options.TrustContext = registration;",
+        "options.Trust = handlers->Trust ? onTrust : NULL;",
+        "keySize != XRUDP_KEY_SIZE || (scope ? scopeSize != 16 : scopeSize != 0)",
+        "(pin ? pinSize != XRUDP_KEY_SIZE : pinSize != 0) || (context ? contextSize != 32 : contextSize != 0)",
+        "pinSize != 32 || scopeSize != 16 || (context ? contextSize != 32 : contextSize != 0)",
+        "xrudpconnectconfig config = {pin, scope, context};",
+        "if (status != XRUDP_OK) { failure = xrtTakeError(); releaseRegistration(registration); }",
+        "registration->Owner.Drop(registration->Owner.reference.Data)",
+        "h->Trust(key, XRUDP_KEY_SIZE, h->Data)", "if (!result.ok) accepted = false;",
+        "request.Data = data;", "request.Size = size;", "xrtFutureDestroy(raw);",
+        "if (state != XFUTURE_RESOLVED) return (int)state;",
+        "out->HasData = result->Data != NULL;", "out->ErrorCode = xrtErrorCode(result->Error);",
+        "if (!result || !result->Data) return (xbytesview){0};",
+        "if (!view.Data || view.Size > capacity) return false;",
+        "if (view.Size) memcpy(data, view.Data, view.Size);",
+    )
+    if (any(item not in language for item in signatures) or any(item not in source for item in admission)
+            or language.count('@c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const xnetaddr*","value")') != 4
+            or source.count("job->Callback(e, id, state, error, job->User);") != 2
+            or source.count("job->Owner.Drop(job->Owner.reference.Data)") != 2
+            or source.count("if (status != XRUDP_OK) { (void)owner->Drop(owner->reference.Data); xrtFree(job); }") != 2
+            or source.count("releaseRegistration(registration);") != 2
+            or source.count("XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF") != 3):
+        raise ValueError("review endpoint admission, release and future result lifetime")
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
     if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl", "src/address.xl",
-                                      "src/cipher.xl", "src/noise.xl", "src/handshake.xl", "src/session.xl"]
+                                      "src/cipher.xl", "src/noise.xl", "src/handshake.xl", "src/session.xl",
+                                      "src/endpoint.xl", "src/future.xl"]
             or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c", "native/address.c",
-                                         "native/cipher.c", "native/noise.c", "native/handshake.c", "native/session.c"]
+                                         "native/cipher.c", "native/noise.c", "native/handshake.c", "native/session.c",
+                                         "native/endpoint.c", "native/future.c"]
             or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_CRC32", "XRT_MODULE_RANDOM_SECURE",
                                           "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_CRYPTO_HMAC_SHA256",
-                                          "XRT_MODULE_CRYPTO_X25519", "XRT_MODULE_CRYPTO_HKDF_SHA256"]
+                                          "XRT_MODULE_CRYPTO_X25519", "XRT_MODULE_CRYPTO_HKDF_SHA256",
+                                          "XRT_MODULE_NET_UDP", "XRT_MODULE_ATOMIC", "XRT_MODULE_TIME",
+                                          "XRT_MODULE_FUTURE", "XRT_MODULE_MUTEX", "XRT_MODULE_VALUE_CONTAINER"]
+            or artifact.get("runtimeSymbols") != ["xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1",
+                                                   "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
+                                                   "xl6NetEngineHandlePolicyV1Get", "xl6ErrorScopeBegin", "xl6ErrorScopeEnd",
+                                                   "xl6CallbackFailureRecordV1"]
             or artifact["includeDirs"] != ["include"]):
         raise ValueError("unexpected XRUDP module selection")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
@@ -418,11 +568,28 @@ def language_mapping(table, manifest):
                        (*artifact["cSources"], "include/xlang_xrudp_wire.h", "include/xlang_xrudp_datagram.h",
                         "include/xlang_xrudp_recovery.h", "include/xlang_xrudp_stream.h", "include/xlang_xrudp_address.h",
                         "include/xlang_xrudp_cipher.h", "include/xlang_xrudp_noise.h", "include/xlang_xrudp_handshake.h",
-                        "include/xlang_xrudp_session.h"))
+                        "include/xlang_xrudp_session.h", "include/xlang_xrudp_endpoint.h", "include/xlang_xrudp_future.h"))
     source = " ".join(native.split())
     constants = {}
     expected = selected(table["macros"]) | selected(table["enumerators"])
-    for kind, key, value in re.findall(r"^export const (\w+) (\w+) = (\d+)$", language, re.M):
+    inherited = {
+    "XFUTURE_PENDING": "0",
+    "XFUTURE_RESOLVED": "1",
+    "XFUTURE_FAILED": "2",
+    "XFUTURE_CANCELLED": "3",
+    "XFUTURE_CLOSED": "4",
+    "XWAIT_ERROR": "-1",
+    "XWAIT_OK": "0",
+    "XWAIT_TIMEOUT": "1",
+    "XWAIT_CANCELLED": "2",
+    "XWAIT_CLOSED": "3",
+    }
+    for kind, key, value in re.findall(r"^export const (\w+) (\w+) = (-?\d+)$", language, re.M):
+        if key in inherited:
+            if value != inherited.pop(key) or kind != "c_int":
+                raise ValueError(f"wrong Future constant {key}")
+            constants[key] = int(value)
+            continue
         if key not in expected or key in constants:
             raise ValueError(f"unexpected or duplicate constant {key}")
         required = ("c_int" if expected[key][0].get("owner") == "xrudpresult" else
@@ -435,7 +602,7 @@ def language_mapping(table, manifest):
         if kind != required:
             raise ValueError(f"wrong type for {key}")
         constants[key] = int(value)
-    if set(constants) != set(expected):
+    if inherited or {k for k in constants if k.startswith("XRUDP_")} != set(expected):
         raise ValueError("incomplete XRUDP constants")
 
     def record(native_name, public, names, types):
@@ -452,7 +619,11 @@ def language_mapping(table, manifest):
         if fields[key] != original.split():
             raise ValueError(f"review XRUDP projection {key}")
         record("XL6Rudp" + alias, public, names.split(), kinds)
-    if (len(fields) != 54
+    record("xnetaddr", "SocketAddress", ["Family", "Port", "Scope", "Address"], "c_ushort c_ushort c_uint c_uchar[16]")
+    events = ["Open", "Confirmed", "PeerClose", "Close", "Changed", "StreamChanged"]
+    if (len(fields) != 65
+            or fields["xrudpconnectconfig"] != ["PeerPublic", "Scope", "ApplicationContext"]
+            or fields["xrudpendpointevents"] != events
             or fields["xrudphandshakeconfig"] != ["StaticPrivate", "LocalPublic", "PeerPublic", "Scope", "ApplicationContext",
                                                 "Trust", "TrustContext", "Parameters", "TimeoutUs"]
             or fields["xrudpnoiseconfig"] != ["Role", "StaticPrivate", "PeerPublic", "Prologue", "PrologueSize", "Trust", "TrustContext"]
@@ -462,13 +633,16 @@ def language_mapping(table, manifest):
             or fields["xrudpack"] != ["DelayUs", "Count", "Ranges"]
             or fields["xrudpackset"] != ["Count", "LargestAtUs", "Ranges"] or fields["xrudpreplay"] != ["Largest", "Bits"]
             or fields["xrudpdatagramview"] != ["Info", "Data"]
-            or set(selected(table["callbacks"])) != {"xrudpnoisetrustproc", "xrudpsessionsendproc", "xrudppathsendproc"}
-            or selected(table["callbackFields"])):
+            or set(selected(table["callbacks"])) != {"xrudpnoisetrustproc", "xrudpsessionsendproc", "xrudppathsendproc",
+                                                       "xrudpdiscoveryproc", "xrudppunchproc"}
+            or set(selected(table["callbackFields"])) != {"xrudpendpointevents." + event for event in events}):
         raise ValueError("unexpected XRUDP types")
 
     blocks = dict(re.findall(r'^export (?:extern "\w+\*" )?class (\w+).*?\n(.*?)^end$', language, re.M | re.S))
     mapping = {}
     drops = {
+        "EndpointDestroy": ("dropEndpoint", "_releaseEndpoint(Endpoint endpoint)"),
+        "PeerDestroy": ("dropPeer", "_releasePeer(Peer peer)"),
         "SessionDestroy": ("xl6RudpSessionDrop", "_dropSession(Session session)"),
         "HandshakeDestroy": ("xl6RudpHandshakeDrop", "_dropHandshake(Handshake slot)"),
         "NoiseDestroy": ("dropNoise", "_destroyNoise(Noise owner)"),
@@ -487,7 +661,7 @@ def language_mapping(table, manifest):
             rollback = drops[suffix][1]
             if f'extern "{target}"' not in language or f'@c_result("local_drop") func {rollback}' not in language:
                 raise ValueError("missing native rollback")
-            call = r'extern "xl6ForeignViewCloseV1" .*?@c_control\(0\).*? func close\('
+            call = rf'extern "xl6ForeignViewCloseV1" .*?@c_control\(0\).*? func {method}\('
         rows = [line for line in blocks[owner].splitlines() if re.search(call, line)]
         spans = suffix in {"PacketEncode", "PacketDecode", "FrameNext", "FrameAppend", "FramesValidate",
                            "DatagramInput", "DatagramWrite", "AckDecode", "ReceivePush", "ReceiveCheck",
@@ -495,10 +669,11 @@ def language_mapping(table, manifest):
                            "CipherSeal", "CipherInspect", "CipherOpen", "CookieVerify", "NoiseWrite", "NoiseRead",
                            "ParametersDecode", "HandshakeRetry", "HandshakeAccept", "HandshakeInput",
                            "SessionPathInput", "SessionInput", "SessionWrite", "SessionStreamWrite",
-                           "SessionMessageWrite", "SessionDatagramWrite"}
+                           "SessionMessageWrite", "SessionDatagramWrite", "PeerWrite", "PeerStreamWrite",
+                           "PeerMessageWrite", "PeerDatagramWrite", "PeerSubmitAsync"}
         if not rows or len(rows) != 1 + int(spans):
             raise ValueError(f"missing or duplicate declaration for {name}")
-        if spans and ("bytes " not in rows[0] or rows[0].replace("bytes ", "Buffer ") != rows[1]
+        if spans and ("bytes " not in rows[0] or rows[0].replace("bytes ", "Buffer ").replace(' data=b""', ' data') != rows[1]
                       or '"const void*","size_t"' not in rows[0]):
             raise ValueError(f"review bytes and Buffer overloads for {name}")
         if args:
@@ -507,8 +682,16 @@ def language_mapping(table, manifest):
             if f"{name}({args})" not in " ".join(body.split()):
                 raise ValueError(f"unexpected call to {name}")
         mapping[name] = public
-    if mapping.keys() != selected(table["functions"]).keys():
+    for owner in ("Peer", "Endpoint"):
+        methods = [line for line in blocks[owner].splitlines() if line.startswith('    extern "') and ' func release(' not in line]
+        if blocks.get(owner + "View", "").splitlines() != ["    native point handle", *methods]:
+            raise ValueError("review endpoint callback surface")
+        for name, public in mapping.items():
+            if public.startswith(owner + ".") and public.split(".")[1] not in ("configInit", "release", "bind"):
+                mapping[name] += " / " + public.replace(owner + ".", owner + "View.")
+    if mapping.keys() != selected(table["functions"]).keys() or mapping.keys() != table["functions"].keys():
         raise ValueError("review the XRUDP API surface")
+    endpoint_contracts(language, source, blocks, fields)
     frame = ('@c_array_group(0,0,4,"size_t",4) @c_array_record(0,"xrudpreceiveframe") '
              '@c_array_field(0,"Receive",0,"view_raw") @c_array_field(0,"Offset",1,"value") '
              '@c_array_span_field(0,"Data","Size",2,"const void*","size_t") @c_array_field(0,"Fin",3,"value") '
@@ -815,6 +998,7 @@ def audit(xrt, sdk, out):
         f.write("TYPE(uint32_t, unsigned int); TYPE(uint16_t, unsigned short); TYPE(uint8_t, unsigned char);\n")
         f.write("TYPE(xrudphandshakephase, unsigned int); TYPE(xrudprole, unsigned int); TYPE(xrudpresult, unsigned int); TYPE(xrudppackettype, unsigned int); TYPE(xrudpframetype, unsigned int);\n")
         f.write("TYPE(xrudpcongestionalgorithm, unsigned int); TYPE(xrudpsenteventkind, unsigned int);\n")
+        f.write("TYPE(xrudpendpointstate, unsigned int); TYPE(xrudppeerstate, unsigned int); TYPE(xrudpoperationkind, unsigned int);\n")
     run([*flags, "-fsyntax-only", probe], out, env)
     catalog = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
 
@@ -844,10 +1028,26 @@ def audit(xrt, sdk, out):
     if not helpers <= private:
         raise ValueError("review the internal XRUDP stream, Noise and path symbols")
     candidate = compile_object(PACKAGE / "native/xrudp.c", out / "codec.o", options, mapping.keys(), helpers)
-    expected = ["xrtChaCha20Poly1305Seal", "xrtChaCha20Poly1305TryOpen", "xrtConstTimeEqual", "xrtCrc32",
-                "xrtFree", "xrtHkdfSha256", "xrtHmacSha256Final", "xrtHmacSha256Init", "xrtHmacSha256Update",
-                "xrtMalloc", "xrtSecureRandom", "xrtSecureZero", "xrtSha256", "xrtSha256Final", "xrtSha256Init",
-                "xrtSha256Update", "xrtX25519Public", "xrtX25519Shared"]
+    expected = [
+        "xrtAtomic32CompareExchange", "xrtAtomic32FetchAdd", "xrtAtomic32FetchSub", "xrtAtomic32Init",
+        "xrtAtomic32Load", "xrtAtomic32Store", "xrtAtomic64FetchAdd", "xrtAtomic64FetchSub",
+        "xrtAtomic64Init", "xrtAtomic64Load", "xrtCalloc", "xrtCancelDestroy",
+        "xrtCancelRequested", "xrtCancelUnwatch", "xrtCancelWatch", "xrtChaCha20Poly1305Seal",
+        "xrtChaCha20Poly1305TryOpen", "xrtConstTimeEqual", "xrtCrc32", "xrtErrorFree",
+        "xrtErrorKind", "xrtErrorRef", "xrtFree", "xrtFutureDestroy",
+        "xrtGetError", "xrtHkdfSha256", "xrtHmacSha256", "xrtHmacSha256Final",
+        "xrtHmacSha256Init", "xrtHmacSha256Update", "xrtMalloc", "xrtMutexInit",
+        "xrtMutexLock", "xrtMutexUnit", "xrtMutexUnlock", "xrtNetAddrEqual",
+        "xrtNetAddrIsLinkLocal", "xrtNetAddrIsMapped", "xrtNetAddrIsMulticast", "xrtNetAddrIsUnspecified",
+        "xrtNetEngineAfter", "xrtNetEngineTimerCancelCurrent", "xrtNetPost", "xrtNetPostInit",
+        "xrtNetPostPending", "xrtNetUdpAbort", "xrtNetUdpBind", "xrtNetUdpConfigInit",
+        "xrtNetUdpDestroy", "xrtNetUdpError", "xrtNetUdpLocal", "xrtNetUdpSendBatch",
+        "xrtNetUdpSendTo", "xrtNetWorkerEngine", "xrtNetWorkerIndex", "xrtNetWorkerIsCurrent",
+        "xrtPromiseCancel", "xrtPromiseCancelToken", "xrtPromiseCreate", "xrtPromiseDestroy",
+        "xrtPromiseResolveOwned", "xrtSecureRandom", "xrtSecureZero", "xrtSetErrorInfo",
+        "xrtSetErrorKind", "xrtSha256", "xrtSha256Final", "xrtSha256Init",
+        "xrtSha256Update", "xrtTimer", "xrtX25519Public", "xrtX25519Shared",
+    ]
     if candidate["missing"] or candidate["resident"] != expected:
         raise ValueError("unexpected XRUDP host dependencies")
     result = dict(revision=table["revision"], implementationSha256=sha256(PACKAGE / "vendor/xrudp.h"),
@@ -869,7 +1069,7 @@ def check_installed(package):
     artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
     for name in (*artifact["xlSources"], *(p for p in artifact["cSources"] if p != "native/xrudp.c"),
                  *(p.relative_to(PACKAGE) for p in (PACKAGE / "include").glob("*.h")), "vendor/xrudp.h", "vendor/LICENSE",
-                 "examples/fixtures/session_pair.xl",
+                 "examples/fixtures/session_pair.xl", "examples/fixtures/loopback.xl",
                  *(p.relative_to(PACKAGE) for p in (PACKAGE / "native").glob("*.inc")),
                  *(f"examples/{name}.xl" for name in EXAMPLES)):
         if sha256(package / name) != sha256(PACKAGE / name):

@@ -1,0 +1,30 @@
+import "xrudp" as r
+import concurrent
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    auto doneSignal = Event(false)
+    engine.start()
+    engine.post(func()
+        auto secret = Buffer(32)
+        assert secret.append(b"\x08") and secret.resize(32)
+        auto opened = func(r.EndpointView e)
+            assert e.state() == r.XRUDP_ENDPOINT_OPEN
+            auto status, info = e.info()
+            assert status == r.XRUDP_OK and info.Local.Port > 0
+            assert e.close() == r.XRUDP_OK
+        end
+        auto closed = func(r.EndpointView e, c_uint reason, r.EndpointError? cause)
+            assert e.state() == r.XRUDP_ENDPOINT_CLOSED
+            doneSignal.set()
+        end
+        auto endpoint = r.Endpoint.bind(engine, r.Endpoint.loopback(), r.Endpoint.configInit(), secret, null, null, null, opened, null, null, closed)
+        assert endpoint.state() == r.XRUDP_ENDPOINT_OPENING
+        endpoint.release()
+    end)
+    assert doneSignal.wait(5000)
+    engine.stop()
+    assert engine.failureCount == 0
+    println("xrudp endpoint io retains callbacks until final close passed")
+    return 0
+end

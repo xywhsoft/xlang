@@ -1,0 +1,53 @@
+import concurrent
+import "xrudp" as r
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    auto finished = Event(false)
+    int failures = 0
+    int closes = 0
+    engine.start()
+    engine.post(func()
+        auto secret = Buffer(32)
+        assert secret.append(b"\x08") and secret.resize(32)
+        auto options = r.Endpoint.configInit()
+        options.MaxPeers = c_uint(1)
+        options.MaxHalfOpen = c_uint(1)
+        options.AsyncOperations = c_uint(2)
+        options.AsyncBytes = c_size(65536)
+        auto local = r.Endpoint.loopback()
+        auto closed = func(r.EndpointView e, c_uint reason, r.EndpointError? cause)
+            closes = closes + 1
+            finished.set()
+        end
+        for i in range(96)
+            bool injected = false
+            r.Endpoint? candidate = null
+            assert failAfter(uint64(i))
+            try
+                candidate = r.Endpoint.bind(engine, local, options, secret, null, null, null, null, null, null, closed)
+            catch Error
+                failures = failures + 1
+            finally
+                injected = triggered()
+                clearFailure()
+            end
+            if candidate == null
+                assert injected
+            else
+                assert candidate.close() == r.XRUDP_OK
+                candidate.release()
+                break
+            end
+        end
+    end)
+    assert finished.wait(5000)
+    engine.stop()
+    assert failures > 4 and closes == 1 and engine.failureCount == 0
+    println("xrudp endpoint allocation failure sweep and unique terminal callback passed")
+    return 0
+end

@@ -1,0 +1,65 @@
+import "xrudp" as r
+import concurrent
+
+class Saved
+    r.Endpoint? held = null
+    r.EndpointView? borrowed = null
+    int closed = 0
+end
+
+func expired(r.EndpointView? view)
+    if view == null then throw RuntimeError "missing view" end
+    bool rejected = false
+    try
+        auto copy = view.retain()
+        copy.release()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    auto ready = Event(false)
+    auto finished = Event(false)
+    auto saved = Saved()
+    engine.start()
+    engine.post(func()
+        auto secret = Buffer(32)
+        assert secret.append(b"\x08") and secret.resize(32)
+        auto opened = func(r.EndpointView e)
+            saved.held = e.retain()
+            saved.borrowed = e
+            ready.set()
+        end
+        auto closed = func(r.EndpointView e, c_uint reason, r.EndpointError? cause)
+            expired(saved.borrowed)
+            saved.closed = saved.closed + 1
+            finished.set()
+        end
+        auto endpoint = r.Endpoint.bind(engine, r.Endpoint.loopback(), r.Endpoint.configInit(), secret, null, null, null, opened, null, null, closed)
+        auto second = endpoint.retain()
+        endpoint.release()
+        second.release()
+    end)
+    assert ready.wait(5000)
+    auto active = saved.held
+    if active == null then throw RuntimeError "lost endpoint" end
+    auto live, empty = active.info()
+    assert live == r.XRUDP_ARGUMENT and empty.Local.Port == 0
+    auto duplicate = active.retain()
+    assert active.close() == r.XRUDP_OK
+    active.release()
+    assert duplicate.close() == r.XRUDP_OK
+    assert finished.wait(5000)
+    engine.stop()
+    assert saved.closed == 1 and engine.failureCount == 0
+    assert duplicate.state() == r.XRUDP_ENDPOINT_CLOSED
+    auto status, snapshot = duplicate.info()
+    assert status == r.XRUDP_OK and snapshot.Local.Port > 0 and snapshot.Peers == 0
+    expired(saved.borrowed)
+    duplicate.release()
+    println("xrudp endpoint independent references, expired callbacks and engine-free snapshots passed")
+    return 0
+end

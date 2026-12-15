@@ -1,0 +1,83 @@
+export const c_uint XRUDP_ASYNC_OPERATIONS_MAX = 64
+export const c_uint XRUDP_ASYNC_BYTES_MAX = 16777216
+export const c_uint XRUDP_ASYNC_COMPLETION_BURST = 8
+export const c_uint XRUDP_OPERATION_READ = 1
+export const c_uint XRUDP_OPERATION_WRITE = 2
+export const c_uint XRUDP_OPERATION_MESSAGE_READ = 3
+export const c_uint XRUDP_OPERATION_MESSAGE_WRITE = 4
+export const c_uint XRUDP_OPERATION_DATAGRAM_READ = 5
+export const c_uint XRUDP_OPERATION_DATAGRAM_WRITE = 6
+export const c_uint XRUDP_OPERATION_STREAM_OPEN = 7
+export const c_uint XRUDP_OPERATION_STREAM_FINISH = 8
+export const c_uint XRUDP_OPERATION_STREAM_STOP = 9
+export const c_uint XRUDP_OPERATION_STREAM_RESET = 10
+export const c_uint XRUDP_OPERATION_STREAM_RETIRE = 11
+export const c_uint XRUDP_OPERATION_DATAGRAM_CONFIGURE = 12
+export const c_uint XRUDP_OPERATION_SHUTDOWN = 13
+export const c_uint XRUDP_OPERATION_ABORT = 14
+export const c_uint XRUDP_OPERATION_WAIT_WRITE_DONE = 15
+export const c_int XFUTURE_PENDING = 0
+export const c_int XFUTURE_RESOLVED = 1
+export const c_int XFUTURE_FAILED = 2
+export const c_int XFUTURE_CANCELLED = 3
+export const c_int XFUTURE_CLOSED = 4
+export const c_int XWAIT_ERROR = -1
+export const c_int XWAIT_OK = 0
+export const c_int XWAIT_TIMEOUT = 1
+export const c_int XWAIT_CANCELLED = 2
+export const c_int XWAIT_CLOSED = 3
+
+export extern "XL6RudpOperation" struct Operation @header("xlang_xrudp_future.h")
+    c_uint Kind
+    c_uint Stream
+    c_uint Channel
+    c_uint Reason
+    c_size Capacity
+    c_uint TimeoutMs
+    c_uint DrainTimeoutMs
+    uint64 DatagramLifetimeUs
+    StreamConfig StreamConfig
+    DatagramChannel ChannelConfig
+end
+
+export extern "XL6RudpOperationResult" struct OperationResult @header("xlang_xrudp_future.h")
+    c_uint Result
+    c_uint Stream
+    c_size Size
+    DatagramInfo Datagram
+    uint64 Sequence
+    bool HasData
+    bool HasError
+    c_uint ErrorKind
+    c_int ErrorCode
+end
+
+export extern "xrudpasyncstate" struct AsyncState @header("xlang_xrudp_future.h")
+    c_uint Limit
+    c_uint Retained
+    c_uint Pending
+    c_size ByteLimit
+    c_size RetainedBytes
+    uint64 Submitted
+    uint64 Completed
+    uint64 Cancelled
+    uint64 Rejected
+    bool Stopping
+end
+
+extern "xrtFutureDestroy" @header("xlang_xrudp_future.h") @no_raise @nonblocking @c_result("local_drop") func _releaseFuture(OperationFuture future)
+
+export extern "xfuture*" class OperationFuture @header("xlang_xrudp_future.h") @lifetime("owned") @policy("xl6RudpFuturePolicy")
+    native point handle
+    static extern "xl6RudpOperationInit" @no_raise @c_output(0) func operationInit() as Operation
+    extern "xl6RudpFutureRef" @no_raise @c_result("owned_view") @factory(1,0,_releaseFuture) func retain() as OperationFuture
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeoutMs=-1) as c_int
+    extern "xrtFutureCancel" @no_raise func cancel() as bool
+    extern "xl6RudpFuturePoll" @no_raise @c_const(0) @c_outputs(-1,1) func poll() as (c_int, OperationResult)
+    extern "xl6RudpFutureData" @no_raise @c_const(0) @c_result("bytes_view") func data() as bytes?
+    extern "xl6RudpFutureCopyTo" @no_raise @c_const(0) @c_span(0,"void*","size_t") func copyTo(Buffer output) as bool
+    extern "xl6RudpFutureDomain" @no_raise @c_const(0) @c_result("text_view") func errorDomain() as string?
+    extern "xl6RudpFutureOperation" @no_raise @c_const(0) @c_result("text_view") func errorOperation() as string?
+    extern "xl6RudpFutureMessage" @no_raise @c_const(0) @c_result("text_view") func errorMessage() as string?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

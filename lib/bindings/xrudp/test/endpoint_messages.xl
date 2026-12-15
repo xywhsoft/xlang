@@ -1,0 +1,63 @@
+import concurrent
+import "xrudp" as r
+from "../examples/fixtures/loopback.xl" import Loopback
+
+class Captured
+    r.StreamEventView? last = null
+    int received = 0
+end
+
+func main(...) as int
+    auto options = r.Endpoint.configInit()
+    options.Session.StreamCapacity = c_uint(2)
+    options.Session.Local.MaxStreams = c_uint(2)
+    options.Session.Local.MaxMessageSize = c_uint(508)
+    options.SendBatch = c_uint(2)
+    auto doneSignal = Event(false)
+    auto captured = Captured()
+    auto ready = func(r.EndpointView e, r.PeerView peer)
+        auto code, handshake, address = peer.info()
+        assert code == r.XRUDP_OK
+        if handshake.Role == r.XRUDP_INITIATOR
+            auto params = r.Session.streamConfigInit()
+            params.Kind = r.XRUDP_STREAM_MESSAGES
+            auto opened, id = peer.streamOpen(params)
+            assert opened == r.XRUDP_OK and id != 1
+            auto bad, empty = peer.streamWrite(id, b"raw")
+            assert bad == r.XRUDP_ARGUMENT and empty == 0
+            assert peer.messageWrite(id, b"test") == r.XRUDP_OK
+            assert peer.streamFinish(id) == r.XRUDP_OK
+        end
+    end
+    auto stream = func(r.EndpointView e, r.PeerView peer, r.StreamEventView view)
+        auto hint = view.copy()
+        if hint.Id != 1 and (hint.Events & r.XRUDP_STREAM_READ_READY) != 0
+            auto status, state = peer.streamState(hint.Id)
+            assert status == r.XRUDP_OK and state.Kind == r.XRUDP_STREAM_MESSAGES
+            auto peek, n = peer.messagePeek(hint.Id)
+            assert peek == r.XRUDP_OK and n == 4
+            auto data = Buffer(4)
+            assert data.append(b"--")
+            auto shortRead, need = peer.messageRead(hint.Id, data)
+            assert shortRead == r.XRUDP_TRUNCATED and need == 4 and data.toBytes() == b"--"
+            assert data.resize(4)
+            auto read, size = peer.messageRead(hint.Id, data)
+            assert read == r.XRUDP_OK and size == 4 and data.toBytes() == b"test"
+            captured.last = view
+            captured.received = captured.received + 1
+            doneSignal.set()
+        end
+    end
+    Loopback().run(options, doneSignal, ready, null, stream)
+    auto last = captured.last
+    if last == null then throw RuntimeError "missing event" end
+    bool stale = false
+    try
+        auto event = last.copy()
+    catch Error
+        stale = true
+    end
+    assert stale and captured.received == 1
+    println("xrudp endpoint message stream, truncation retry, FIN and scoped hints passed")
+    return 0
+end

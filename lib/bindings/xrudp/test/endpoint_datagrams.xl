@@ -1,0 +1,50 @@
+import concurrent
+import "xrudp" as r
+from "../examples/fixtures/loopback.xl" import Loopback
+
+func main(...) as int
+    auto options = r.Endpoint.configInit()
+    options.Session.Datagrams = r.Datagrams.configInit()
+    options.Session.Datagrams.Channels = c_uint(1)
+    options.Session.Datagrams.SendCapacity = c_uint(2)
+    options.Session.Datagrams.ReceiveCapacity = c_uint(2)
+    auto doneSignal = Event(false)
+    int confirmed = 0
+    r.Peer? sender = null
+    auto ready = func(r.EndpointView e, r.PeerView peer)
+        auto code, handshake, address = peer.info()
+        assert code == r.XRUDP_OK
+        auto channel = r.Datagrams.channelInit()
+        channel.Id = c_uint(1)
+        channel.Mode = r.XRUDP_DATAGRAM_ORDERED
+        assert peer.datagramConfigure(channel) == r.XRUDP_OK
+        if handshake.Role == r.XRUDP_INITIATOR then sender = peer.retain() end
+        confirmed = confirmed + 1
+        if confirmed == 2
+            auto active = sender
+            if active == null then throw RuntimeError "missing sender" end
+            auto status, seq = active.datagramWrite(channel.Id, b"abc", uint64(0))
+            assert status == r.XRUDP_OK
+            active.release()
+        end
+    end
+    auto changed = func(r.EndpointView e, r.PeerView peer, c_uint hints)
+        if (hints & r.XRUDP_PEER_DATAGRAM_READ_READY) != 0
+            auto status, info = peer.datagramPeek()
+            assert status == r.XRUDP_OK and info.Channel == 1 and info.Size == 3
+            auto state, channel = peer.datagramChannelState(c_uint(1))
+            assert state == r.XRUDP_OK
+            auto data = Buffer(3)
+            assert data.append(b"--")
+            auto shortRead, need = peer.datagramRead(data)
+            assert shortRead == r.XRUDP_TRUNCATED and need.Size == 3 and data.toBytes() == b"--"
+            assert data.resize(3)
+            auto read, packet = peer.datagramRead(data)
+            assert read == r.XRUDP_OK and packet.Sequence == info.Sequence and data.toBytes() == b"abc"
+            doneSignal.set()
+        end
+    end
+    Loopback().run(options, doneSignal, ready, changed)
+    println("xrudp endpoint ordered datagram, readable hint and intact short read passed")
+    return 0
+end

@@ -1,0 +1,97 @@
+import concurrent
+import "xrudp" as r
+
+// 两个端点共用一个工作线程。只有主线程等待事件，回调只做短操作。
+class Pair
+    r.Endpoint? listener = null
+    r.Endpoint? dialer = null
+    int opened = 0
+    int active = 0
+end
+
+func buffer(int n) as Buffer
+    auto data = Buffer(n)
+    if not data.resize(n) then throw RuntimeError "无法准备密钥空间" end
+    return data
+end
+
+func dial(r.Endpoint? listener, r.Endpoint? dialer, Buffer pin, Buffer scope)
+    if listener == null or dialer == null then throw RuntimeError "缺少本地端点" end
+    auto status, identity = listener.info()
+    if status != r.XRUDP_OK then throw RuntimeError "无法读取监听地址" end
+    // connect 只开始握手。向对端写入要等到 confirmed。
+    auto peer = dialer.connect(identity.Local, pin, scope)
+    peer.release()
+end
+
+func shutdown(r.Endpoint? endpoint)
+    if endpoint == null then return end
+    try
+        if endpoint.close() != r.XRUDP_OK then throw RuntimeError "请求关闭失败" end
+    finally
+        endpoint.release()
+    end
+end
+
+typedef WaitForResult = func()
+
+export class Loopback
+    func run(r.EndpointConfig options, Event done, r.EndpointConfirmed confirmed,
+                        r.EndpointChanged? changed=null, r.EndpointStreamChanged? stream=null, WaitForResult? waitForResult=null)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        auto pair = Pair()
+        auto bound = Event(false)
+        auto finished = Event(false)
+        engine.start()
+        try
+            engine.post(func()
+                try
+                    auto a = buffer(32)
+                    auto b = buffer(32)
+                    auto scope = buffer(16)
+                    auto pubA = buffer(32)
+                    auto pubB = buffer(32)
+                    try
+                        crypto.fillRandomBytes(a)
+                        crypto.fillRandomBytes(b)
+                        crypto.fillRandomBytes(scope)
+                        if not r.Noise.publicKey(a, pubA) or not r.Noise.publicKey(b, pubB)
+                            throw RuntimeError "无法生成公钥"
+                        end
+                        auto opened = func(r.EndpointView e)
+                            pair.opened = pair.opened + 1
+                            if pair.opened == 2 then dial(pair.listener, pair.dialer, pubA, scope) end
+                        end
+                        auto closed = func(r.EndpointView e, c_uint reason, r.EndpointError? cause)
+                            pair.active = pair.active - 1
+                            if pair.active == 0 then finished.set() end
+                        end
+                        auto local = r.Endpoint.loopback()
+                        auto server = options
+                        server.Listen = true
+                        pair.listener = r.Endpoint.bind(engine, local, server, a, scope, pubB, null,
+                            opened, confirmed, null, closed, changed, stream)
+                        pair.active = pair.active + 1
+                        pair.dialer = r.Endpoint.bind(engine, local, options, b, null, null, null,
+                            opened, confirmed, null, closed, changed, stream)
+                        pair.active = pair.active + 1
+                    finally
+                        a.fill(0)
+                        b.fill(0)
+                    end
+                finally
+                    bound.set()
+                end
+            end)
+            if not bound.wait(5000) or pair.dialer == null then throw RuntimeError "无法绑定两个本地端点" end
+            if not done.wait(6000) then throw RuntimeError "传输超时" end
+            if waitForResult != null then waitForResult() end
+        finally
+            shutdown(pair.dialer)
+            shutdown(pair.listener)
+            if pair.listener != null and not finished.wait(5000) then throw RuntimeError "等待端点关闭超时" end
+            engine.stop()
+        end
+        if engine.failureCount != 0 then throw RuntimeError "引擎任务失败" end
+    end
+end

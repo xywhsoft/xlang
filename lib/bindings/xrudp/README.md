@@ -1,6 +1,6 @@
-# xrudp 报文、有序流、地址管理、报文保护、握手与会话
+# xrudp 报文、有序流、地址管理、报文保护、握手、会话与 UDP 端点
 
-导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery`、`rudp_punch`、`rudp_crypto`、`rudp_cookie`、`rudp_noise`、`rudp_handshake` 和 `rudp_session` 十七个模块，覆盖 174 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界、地址管理、报文保护、密钥协商、握手和会话调度，所有示例都能离线运行。尚未接入 UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
+导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery`、`rudp_punch`、`rudp_crypto`、`rudp_cookie`、`rudp_noise`、`rudp_handshake`、`rudp_session`、`rudp_endpoint` 和 `rudp_endpoint_future` 十九个模块，覆盖 220 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界、地址管理、报文保护、密钥协商、握手和会话调度，示例无需外部服务。不要把解码成功当作对端已通过认证。
 
 ## 按顺序练习
 
@@ -39,6 +39,10 @@
 | 29 | [发送第一个业务包](examples/session_transfer.xl) | 写入 5 字节，调度前尚未发包，接收方最终读到 hello |
 | 30 | [发送队列暂满](examples/session_retry.xl) | 首次提交被拒，按返回的时刻重试，尝试 2 次只送入 3 字节 |
 | 31 | [使用消息流](examples/session_message.xl) | 双方交换控制包，接收端先查长度，再读出完整的 5 字节消息 |
+| 32 | [绑定临时端口](examples/endpoint_bind.xl) | 在引擎线程上绑定，释放构造引用后仍能收到打开和关闭通知 |
+| 33 | [发送一个字节](examples/endpoint_byte.xl) | 等身份确认后发送 X，在对端的可读通知中读回 |
+| 34 | [分块读取到流末尾](examples/endpoint_chunks.xl) | 用两字节缓冲区收齐 hello，再观察流结束 |
+| 35 | [在主线程等待异步读取](examples/endpoint_future_read.xl) | 先等待操作完成，关闭端点后仍能读取保留的结果 |
 
 ## 读写报文
 
@@ -184,6 +188,32 @@
 - `streamReset` 结束本端发送，`streamStop` 取消接收并丢弃未读数据，`stop` 用于默认流。两半都结束、已读完、包引用全部释放后才可 `streamRetire`，默认流不能回收。
 - `shutdown(timeoutMs)` 开始双向可靠排空，时限为 1000 至 600000 毫秒。对端看到 `PeerRequested` 后须主动调用 `shutdown`。继续处理收包和定时器，等终止原因变为 `XRUDP_CLOSED` 并检查 `Shutdown.Succeeded`。传输完成不保证业务已处理。`abort` 用于立即终止，首次有效原因会保留。最后仍要调用 `close`。
 
+## 使用真实 UDP 端点
+
+第 32 至 35 课只访问本机的回环地址，使用系统分配的端口和每次新生成的密钥。第 33 课开始共用[双端辅助代码](examples/fixtures/loopback.xl)。先读完第 32 课再打开它，可以看到两个端点怎样交换可信的公钥与作用域。真实应用需要自行安排可信的身份信息来源。
+
+### 端点和回调由谁管理
+
+1. 用 `Endpoint.configInit()` 读取上游默认值。用 `Endpoint.loopback()` 准备 IPv4 地址，或传入 `6` 准备 IPv6 地址。两种地址分别绑定。端口为 0 时，由系统选择可用端口。
+2. 启动 `NetEngine`，在它的 `post` 任务中调用 `Endpoint.bind`。输入的私钥为 32 字节，作用域为 16 字节，可选的固定公钥和应用上下文均为 32 字节。省略作用域会随机生成。监听端必须固定对端公钥或配置授权回调。绑定时复制所需材料，示例随后清空私钥缓冲区。
+3. 绑定返回时为 `XRUDP_ENDPOINT_OPENING`。等打开回调到达，再通过 `info()` 读取实际端口。调用 `connect` 时，提供可信的目标地址、公钥、作用域和可选上下文。返回的 Peer 仍在协商，等确认回调后再发送业务数据。
+4. `EndpointView`、`PeerView`、`StreamEventView`、`DiscoveryView`、`PunchView` 和 `EndpointError` 只在相应回调中有效。跨回调保存端点或 Peer 要先 `retain()`，保存事件或任务状态用 `copy()`。回调运行在工作线程上，不能在回调里等待同一线程处理后续事件。
+5. 端点的 `close()` 可跨线程请求异步关闭。等待最终关闭回调后再停止引擎。每份拥有的端点或 Peer 引用都要 `release()`，单独释放引用不会请求关闭。最终状态和快照可在引擎销毁后读取。调用 `Peer.abort()` 可能同步触发 Peer 关闭回调。
+
+### 三种收发方式
+
+- 默认字节流使用 `write`、`read` 和 `finish`。写入结果只表示已接受的前缀长度。生产代码须保留未写完的后缀，收到可写提示后重试。收到可读提示后，循环读取至 `XRUDP_BACKPRESSURE`、`XRUDP_DONE` 或重置。第 34 课把读缓冲区缩小到两个字节，观察最后一个字节。反复写同一内容时，预先准备 `bytes` 或 `Buffer`，避免循环中重复构造字节字面量。
+- 多路流使用 `streamOpen` 和 `streamState`，按流编号收发。消息流需在两端配置 `Session.Local.MaxMessageSize`。先 `messagePeek`，再用足够大的缓冲区 `messageRead`。读取整条消息时遇到 `XRUDP_TRUNCATED`，按返回的字节数扩容后再读。流事件是提示，处理时应重新查询状态。
+- 数据报需在绑定前设置 `Session.Datagrams`，通信前在双方 `datagramConfigure` 相同通道。端点版本的 `datagramWrite` 接受相对生存时间，单位为微秒，0 关闭本条的发送过期限制。数据报可能丢失。需要可靠排空时显式 `shutdown`，双方都要参与，最后查看 `sessionState()` 的 `Shutdown.Succeeded`。
+
+### 地址任务和异步结果
+
+- `discover`、`punch` 和 `check` 都复用已绑定的套接字。前两项分别最多同时运行 4 和 2 个任务，受理成功返回任务编号，取消后仍有且仅有一次延迟回调，先于端点最终关闭。打洞完成只表示本地已接受发送。地址提示不能代替身份认证。
+- 开启 `ConnectivityChecks` 时必须设置固定公钥和应用上下文。每个端点只能开始一次 `check`，传入 1 至 8 个可信候选地址和 1 至 10000 毫秒的时限。用 `checkInfo` 观察结果。已连接的 Peer 可用 `probePath` 验证候选路径。
+- 默认关闭异步适配。绑定前同时设置 `AsyncOperations` 和 `AsyncBytes`，分别至多为 64 和 16 MiB。绑定的内存预算还要容纳这些预留。持有 Peer 的线程可使用 `OperationFuture.operationInit()` 准备请求，默认读流 1，容量 4096 字节。写入类请求随 `submitAsync` 复制数据。
+- 第 35 课用事件把提交完成的通知发给主线程。主线程先 `waitFor`，再 `poll`，分别检查等待、Future 状态和协议结果。成功读取时可用 `data()` 复制字节，也可用 `copyTo` 写到预先调整过长度的缓冲区。使用 `errorDomain()`、`errorOperation()`、`errorMessage()` 查看可选的错误信息。
+- `cancel()` 请求取消。工作线程已接手的请求以实际完成结果为准。丢弃观察者不会撤销已经受理的操作。每份 Future 引用都应在 `finally` 中 `close()`，最后一份引用释放后才归还已完成结果占用的配额，用 `asyncState()` 查询。
+
 ## 验证
 
-上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)、[报文保护工作负载](bench/cipher.xl)、[协商工作负载](bench/noise.xl)、[握手工作负载](bench/handshake.xl)、[会话工作负载](bench/session.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。
+上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)、[报文保护工作负载](bench/cipher.xl)、[协商工作负载](bench/noise.xl)、[握手工作负载](bench/handshake.xl)、[会话工作负载](bench/session.xl)、[端点工作负载](bench/endpoint.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。

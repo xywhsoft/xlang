@@ -17,6 +17,86 @@ from stage_xjwt_dynamic import write_text
 # cookie and cipher_memory install a process-wide allocator before the
 # first XRT allocation. Run those two programs independently under GCC.
 CASES = {
+    "endpoint": ("xrudp native endpoint: backend=5 family=4 case=0 passed\n"
+                 "xrudp native endpoint: backend=5 family=6 case=0 passed\n"
+                 "xrudp native endpoint: backend=5 family=4 case=1 passed\n"
+                 "xrudp native endpoint: backend=5 family=4 case=2 passed\n"
+                 "xrudp native endpoint: backend=5 family=4 case=3 passed\n"
+                 "xrudp native endpoint: backend=5 family=4 case=4 passed"),
+    "endpoint_future": "xrudp async: family=4 native=0 lifecycle/bytes/messages/timeout/cancel/quota/abort-order/Engine-safe results passed",
+    "endpoint_checks": ("PASS authenticated checks family=4 dialer=0 mode=0 APDM, return path, encrypted data and close\n"
+                        "PASS authenticated checks family=4 dialer=1 mode=0 APDM, return path, encrypted data and close\n"
+                        "PASS authenticated checks family=6 dialer=0 mode=0 APDM, return path, encrypted data and close\n"
+                        "PASS authenticated checks family=6 dialer=1 mode=0 APDM, return path, encrypted data and close\n"
+                        "PASS authenticated checks family=4 dialer=0 mode=1 APDM, return path, encrypted data and close\n"
+                        "PASS authenticated checks family=4 dialer=0 mode=2 APDM, return path, encrypted data and close\n"
+                        "PASS authenticated checks family=4 dialer=0 mode=3 APDM, return path, encrypted data and close\n"
+                        "PASS authenticated checks family=4 dialer=0 mode=4 APDM, return path, encrypted data and close\n"
+                        "PASS authenticated checks family=4 dialer=0 mode=5 APDM, return path, encrypted data and close"),
+    "endpoint_stream": ("xrudp native byte stream: backend=5 family=4 mode=0 batch=0 passed\n"
+                        "xrudp native byte stream: backend=5 family=6 mode=0 batch=0 passed\n"
+                        "xrudp native byte stream: backend=5 family=4 mode=1 batch=0 passed\n"
+                        "xrudp native byte stream: backend=5 family=4 mode=2 batch=0 passed\n"
+                        "xrudp native byte stream: backend=5 family=4 mode=0 batch=1 passed\n"
+                        "xrudp native byte stream: backend=5 family=6 mode=0 batch=1 passed"),
+    "endpoint_multi": ("xrudp native multistream: backend=5 family=4 mode=0 passed\n"
+                       "xrudp native multistream: backend=5 family=6 mode=0 passed\n"
+                       "xrudp native multistream: backend=5 family=4 mode=1 passed\n"
+                       "xrudp native multistream: backend=5 family=4 mode=2 passed\n"
+                       "xrudp native multistream: backend=5 family=4 mode=3 passed\n"
+                       "xrudp native multistream: backend=5 family=4 mode=4 passed\n"
+                       "xrudp native multistream: backend=5 family=4 mode=5 passed"),
+    "endpoint_discovery": ("xrudp discovery native: backend=5 family=4 mode=0 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=4 mode=0 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=6 mode=0 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=4 mode=1 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=4 mode=2 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=4 mode=3 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=4 mode=4 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=4 mode=5 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=4 mode=6 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=4 mode=7 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=4 mode=10 same socket/port and bounded callbacks passed\n"
+                           "xrudp discovery native: backend=5 family=6 mode=11 same socket/port and bounded callbacks passed"),
+    "endpoint_punch": ("xrudp punch native: backend=5 family=4 mode=1 bounded callbacks and NAT filtering passed\n"
+                       "xrudp punch native: backend=5 family=4 mode=0 bounded callbacks and NAT filtering passed\n"
+                       "xrudp punch native: backend=5 family=4 mode=1 bounded callbacks and NAT filtering passed\n"
+                       "xrudp punch native: backend=5 family=4 mode=2 bounded callbacks and NAT filtering passed\n"
+                       "xrudp punch native: backend=5 family=4 mode=3 bounded callbacks and NAT filtering passed\n"
+                       "xrudp punch native: backend=5 family=4 mode=4 bounded callbacks and NAT filtering passed\n"
+                       "xrudp punch native: backend=5 family=4 mode=5 bounded callbacks and NAT filtering passed\n"
+                       "xrudp punch native: backend=5 family=4 mode=6 bounded callbacks and NAT filtering passed\n"
+                       "xrudp punch native: backend=5 family=4 mode=7 bounded callbacks and NAT filtering passed\n"
+                       "xrudp punch native: backend=5 family=6 mode=1 bounded callbacks and NAT filtering passed"),
+    "endpoint_path": ("xrudp native path: backend=5 family=4 mode=0 real NAT port rebind passed\n"
+                      "xrudp native path: backend=5 family=4 mode=0 real NAT port rebind passed\n"
+                      "xrudp native path: backend=5 family=6 mode=0 real NAT port rebind passed\n"
+                      "xrudp native path: backend=5 family=4 mode=1 real NAT port rebind passed\n"
+                      "xrudp native path: backend=5 family=4 mode=2 real NAT port rebind passed\n"
+                      "xrudp native path: backend=5 family=4 mode=3 real NAT port rebind passed\n"
+                      "xrudp native path: backend=5 family=4 mode=4 real NAT port rebind passed\n"
+                      "xrudp native path: backend=5 family=6 mode=4 real NAT port rebind passed"),
+    "endpoint_fault": "xrudp native endpoint faults: 60 constructor/dial/close schedules, allocation-free cancellation and balanced object lifetimes passed",
+    "endpoint_future_fault": "xrudp native endpoint faults: 60 constructor/dial/close schedules, allocation-free cancellation and balanced object lifetimes passed",
+    "endpoint_quota": "xrudp endpoint quota: family=4 backend=5 64 retained-handle cycles, 192 closes, recovery and joined Engine passed",
+    "endpoint_datagrams": ("xrudp native multistream: backend=5 family=4 mode=0 passed\n"
+                           "xrudp native multistream: backend=5 family=4 mode=0 passed\n"
+                           "xrudp native multistream: backend=5 family=6 mode=0 passed\n"
+                           "xrudp native multistream: backend=5 family=4 mode=1 passed\n"
+                           "xrudp native multistream: backend=5 family=4 mode=2 passed\n"
+                           "xrudp native multistream: backend=5 family=4 mode=3 passed\n"
+                           "xrudp native multistream: backend=5 family=4 mode=4 passed\n"
+                           "xrudp native multistream: backend=5 family=4 mode=5 passed\n"
+                           "xrudp native multistream: all endpoint/stream/closed-handle lifetimes returned to baseline"),
+    "endpoint_messages": ("xrudp native multistream: backend=5 family=4 mode=0 passed\n"
+                          "xrudp native multistream: backend=5 family=4 mode=0 passed\n"
+                          "xrudp native multistream: backend=5 family=6 mode=0 passed\n"
+                          "xrudp native multistream: backend=5 family=4 mode=1 passed\n"
+                          "xrudp native multistream: backend=5 family=4 mode=2 passed\n"
+                          "xrudp native multistream: backend=5 family=4 mode=3 passed\n"
+                          "xrudp native multistream: backend=5 family=4 mode=4 passed\n"
+                          "xrudp native multistream: backend=5 family=4 mode=5 passed\n"
+                          "xrudp native multistream: all endpoint/stream/closed-handle lifetimes returned to baseline"),
     "session": ("xrudp session seed=2268380183 capacity=512 datagram=1200 ticks=16487 lost=475 PTO=54 keys=98\n"
                 "xrudp session seed=324512207 capacity=1024 datagram=512 ticks=14250 lost=437 PTO=35 keys=90\n"
                 "xrudp session seed=3866178921 capacity=4096 datagram=1200 ticks=3918 lost=137 PTO=14 keys=28\n"
@@ -119,7 +199,7 @@ def check(xl, xrt, out):
     directory = "extlibs/xrudp/tests"
     fixtures = {name: f"{directory}/fixtures/{name}_vectors.h" for name in ("timing", "congestion")}
     fixtures["handshake"] = f"{directory}/fixtures/handshake_vector.h"
-    files = ["include/xrt/crypto.h", "include/xrt/memory_debug.h", "include/xrt/crc32.h", *fixtures.values(), *(f"{directory}/test_{name}.c" for name in CASES)]
+    files = ["include/xrt/atomic.h", "include/xrt/thread.h", "include/xrt/time.h", "include/xrt/crypto.h", "include/xrt/memory_debug.h", "include/xrt/crc32.h", *fixtures.values(), *(f"{directory}/test_{name}.c" for name in CASES)]
     files.extend([f"{directory}/test_message_transport.c", "extlibs/xrudp/src/internal/xrudp_loss.h",
                   "extlibs/xrudp/include/xrudp/sent.h"])
     source = out / "upstream"
@@ -151,12 +231,15 @@ def check(xl, xrt, out):
             entry, peer = folder / "consumer.xl", folder / "probe.c"
             write_text(entry, ENTRY)
             probe = PROBE.replace("@CASE@", case)
+            if case in ("endpoint_future", "endpoint_quota"):
+                probe = probe.replace("main xrudpTestRun", "main xrudpTestEntry")
+                probe += 'int xrudpTestRun(void) { char name[] = "xrudp"; char* args[] = {name, NULL}; return xrudpTestEntry(1, args); }\n'
             if case in adapted:
                 probe = probe.replace("#define main xrudpTestRun\n", "").replace(f"test_{case}.c", f"entry_{case}.c")
             write_text(peer, probe)
             args = [entry, peer, "--inc-path", package / "include", "--inc-path", package / "vendor",
                     "--inc-path", source, "--native-linkage", mode]
-            if case.startswith("session") or case in ("datagram", "mtu_ledger", "message", "stun", "discovery", "punch", "cipher", "handshake", "handshake_fault"):
+            if case.startswith(("session", "endpoint")) or case in ("datagram", "mtu_ledger", "message", "stun", "discovery", "punch", "cipher", "handshake", "handshake_fault"):
                 args.extend(["--inc-path", source / "include"])
             if case == "session_congestion":
                 args.extend(["--inc-path", source / "extlibs/xrudp/include"])
@@ -172,6 +255,18 @@ def check(xl, xrt, out):
                 required[-1] = source / f"{directory}/entry_{case}.c"
                 if sha256(required[-1]) != adapted[case]:
                     raise ValueError(f"modified host fixture for {case}")
+            if case.startswith("endpoint"):
+                required.extend([source / "include/xrt/thread.h", source / "include/xrt/time.h"])
+                if case != "endpoint_future":
+                    required.append(source / "include/xrt/atomic.h")
+                if case not in ("endpoint_future", "endpoint_fault", "endpoint_future_fault"):
+                    required.append(source / "include/xrt/crypto.h")
+                if case not in ("endpoint", "endpoint_checks", "endpoint_stream", "endpoint_multi", "endpoint_quota"):
+                    required.append(source / "include/xrt/memory_debug.h")
+                if case in ("endpoint_datagrams", "endpoint_messages"):
+                    required.append(source / f"{directory}/test_endpoint_multi.c")
+                if case == "endpoint_future_fault":
+                    required.append(source / f"{directory}/test_endpoint_fault.c")
             if case == "session_messages":
                 required.extend([source / f"{directory}/test_message_transport.c", source / "include/xrt/memory_debug.h"])
             elif case.startswith("session"):

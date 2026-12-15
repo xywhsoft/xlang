@@ -1,0 +1,128 @@
+import "xrudp" as r
+import concurrent
+
+// One worker owns both sides. These fixed inputs belong only to this loopback test.
+class Pair
+    r.Endpoint? server = null
+    r.Endpoint? client = null
+    r.Peer? remote = null
+    r.PeerView? expired = null
+    int opened = 0
+    int accepted = 0
+    int dropped = 0
+    int closed = 0
+    int trusted = 0
+end
+
+func dial(r.Endpoint? server, r.Endpoint? client, Buffer pin, Buffer scope)
+    if server == null or client == null then throw RuntimeError "missing endpoint" end
+    auto status, identity = server.info()
+    assert status == r.XRUDP_OK and identity.Local.Port != 0
+    auto p = client.connect(identity.Local, pin, scope)
+    assert p.state() == r.XRUDP_PEER_NEGOTIATING
+    auto before, count = p.write(b"hello")
+    assert before == r.XRUDP_BACKPRESSURE and count == 0
+    auto pending, empty = p.sessionState()
+    assert pending == r.XRUDP_BACKPRESSURE
+    p.release()
+end
+
+func stopEndpoint(r.Endpoint? endpoint)
+    if endpoint == null then throw RuntimeError "missing endpoint" end
+    assert endpoint.close() == r.XRUDP_OK
+    endpoint.release()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    auto pair = Pair()
+    auto received = Event(false)
+    auto finished = Event(false)
+    engine.start()
+    engine.post(func()
+        auto a = Buffer(32)
+        auto b = Buffer(32)
+        auto scope = Buffer(16)
+        auto pubA = Buffer(32)
+        auto pubB = Buffer(32)
+        assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+        assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+        assert scope.append(b"\x03") and scope.resize(16)
+        assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+        auto server = r.Endpoint.configInit()
+        auto client = r.Endpoint.configInit()
+        server.Listen = true
+        auto opened = func(r.EndpointView e)
+            pair.opened = pair.opened + 1
+            if pair.opened == 2 then dial(pair.server, pair.client, pubA, scope) end
+        end
+        auto confirmed = func(r.EndpointView e, r.PeerView p)
+            assert p.state() == r.XRUDP_PEER_CONFIRMED
+            auto status, handshake, address = p.info()
+            assert status == r.XRUDP_OK and address.Port > 0
+            pair.accepted = pair.accepted + 1
+            if handshake.Role == r.XRUDP_INITIATOR
+                auto wrote, count = p.write(b"hello")
+                assert wrote == r.XRUDP_OK and count == 5
+                assert p.finish() == r.XRUDP_OK
+            else
+                pair.remote = p.retain()
+                pair.expired = p
+            end
+        end
+        auto dropped = func(r.EndpointView e, r.PeerView p, c_uint reason)
+            assert p.state() == r.XRUDP_PEER_CLOSED
+            pair.dropped = pair.dropped + 1
+        end
+        auto closed = func(r.EndpointView e, c_uint reason, r.EndpointError? cause)
+            pair.closed = pair.closed + 1
+            if pair.closed == 2 then finished.set() end
+        end
+        auto changed = func(r.EndpointView e, r.PeerView p, c_uint events)
+            if (events & r.XRUDP_PEER_READ_READY) != 0
+                auto data = Buffer(5)
+                assert data.resize(5)
+                auto status, count = p.read(data)
+                assert status == r.XRUDP_OK and count == 5
+                assert data.toBytes() == b"hello"
+                received.set()
+            end
+        end
+        auto trust = func(r.NoisePeer p) as bool
+            pair.trusted = pair.trusted + 1
+            return p.matches(pubB)
+        end
+        auto local = r.Endpoint.loopback()
+        pair.server = r.Endpoint.bind(engine, local, server, a, scope, null, null, opened, confirmed, dropped, closed, changed, null, trust)
+        pair.client = r.Endpoint.bind(engine, local, client, b, null, null, null, opened, confirmed, dropped, closed, changed)
+    end)
+    bool ok = received.wait(6000)
+    stopEndpoint(pair.client)
+    stopEndpoint(pair.server)
+    assert finished.wait(5000)
+    engine.stop()
+    assert ok and engine.failureCount == 0
+    assert pair.accepted == 2 and pair.dropped == 2 and pair.closed == 2 and pair.trusted == 1
+    auto snapshot = pair.remote
+    if snapshot == null then throw RuntimeError "missing peer" end
+    assert snapshot.state() == r.XRUDP_PEER_CLOSED
+    auto status, handshake, address = snapshot.info()
+    assert status == r.XRUDP_OK and address.Port > 0 and handshake.Role == r.XRUDP_RESPONDER
+    auto available, stats = snapshot.sessionState()
+    assert available == r.XRUDP_OK
+    auto denied, n = snapshot.write(b"no")
+    assert denied == r.XRUDP_CLOSED and n == 0
+    assert snapshot.abort() == r.XRUDP_DONE
+    snapshot.release()
+    auto borrowed = pair.expired
+    if borrowed == null then throw RuntimeError "missing peer view" end
+    bool stale = false
+    try
+        auto state = borrowed.state()
+    catch Error
+        stale = true
+    end
+    assert stale
+    println("xrudp endpoint trusted loopback, peer transfer, expiry and closed snapshots passed")
+    return 0
+end

@@ -1,0 +1,11 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto local = r.Endpoint.loopback()
+    assert local.Family == 4 and local.Address[0] == 127 and local.Address[3] == 1
+    auto config = r.Endpoint.configInit()
+    assert config.Session.DiscoverMtu and config.MaxPeers == 64
+    assert config.MaxHalfOpen == 16 and config.MemoryLimit == 16777216
+    println("xrudp endpoint defaults and loopback passed")
+    return 0
+end

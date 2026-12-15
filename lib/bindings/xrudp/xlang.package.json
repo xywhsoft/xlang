@@ -6,10 +6,14 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c", "native/address.c", "native/cipher.c", "native/noise.c", "native/handshake.c", "native/session.c"],
-    "xlSources": ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl", "src/address.xl", "src/cipher.xl", "src/noise.xl", "src/handshake.xl", "src/session.xl"],
+    "cSources": ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c", "native/address.c", "native/cipher.c", "native/noise.c", "native/handshake.c", "native/session.c", "native/endpoint.c", "native/future.c"],
+    "xlSources": ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl", "src/address.xl", "src/cipher.xl", "src/noise.xl", "src/handshake.xl", "src/session.xl", "src/endpoint.xl", "src/future.xl"],
     "includeDirs": ["include"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_CRC32", "XRT_MODULE_RANDOM_SECURE", "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_CRYPTO_X25519", "XRT_MODULE_CRYPTO_HKDF_SHA256"]
+    "runtimeSymbols": ["xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1",
+                       "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
+                       "xl6NetEngineHandlePolicyV1Get", "xl6ErrorScopeBegin", "xl6ErrorScopeEnd",
+                       "xl6CallbackFailureRecordV1"],
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_CRC32", "XRT_MODULE_RANDOM_SECURE", "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_CRYPTO_X25519", "XRT_MODULE_CRYPTO_HKDF_SHA256", "XRT_MODULE_NET_UDP", "XRT_MODULE_ATOMIC", "XRT_MODULE_TIME", "XRT_MODULE_FUTURE", "XRT_MODULE_MUTEX", "XRT_MODULE_VALUE_CONTAINER"]
   },
   "links": [],
   "loadlibs": [],

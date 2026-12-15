@@ -1,0 +1,30 @@
+import concurrent
+import "xrudp" as r
+from "./fixtures/loopback.xl" import Loopback
+
+// 回调收到的 peer 只在这一次调用内有效。先用单字节观察可读通知，下一课再处理分块读取。
+func main(...) as int
+    auto received = Event(false)
+    auto ready = func(r.EndpointView e, r.PeerView peer)
+        auto code, handshake, address = peer.info()
+        if code != r.XRUDP_OK then throw RuntimeError "无法读取握手状态" end
+        if handshake.Role == r.XRUDP_INITIATOR
+            auto status, count = peer.write(b"X")
+            if status != r.XRUDP_OK or count != 1 then throw RuntimeError "写入未被接受" end
+        end
+    end
+    auto changed = func(r.EndpointView e, r.PeerView peer, c_uint hints)
+        if (hints & r.XRUDP_PEER_READ_READY) != 0
+            auto output = Buffer(1)
+            if not output.resize(1) then throw RuntimeError "无法准备接收缓冲区" end
+            auto status, count = peer.read(output)
+            if status != r.XRUDP_OK or count != 1 or output.toBytes() != b"X"
+                throw RuntimeError "未读到预期字节"
+            end
+            received.set()
+        end
+    end
+    Loopback().run(r.Endpoint.configInit(), received, ready, changed)
+    println("received one byte over loopback")
+    return 0
+end

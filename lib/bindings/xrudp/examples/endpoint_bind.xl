@@ -1,0 +1,44 @@
+import concurrent
+import "xrudp" as r
+
+// 在引擎工作线程绑定临时端口，主线程等到最后一次关闭通知。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    auto finished = Event(false)
+    bool bound = false
+    engine.start()
+    try
+        engine.post(func()
+            auto opened = func(r.EndpointView endpoint)
+                try
+                    auto status, info = endpoint.info()
+                    bound = status == r.XRUDP_OK and info.Local.Port > 0
+                finally
+                    endpoint.close()
+                end
+            end
+            auto closed = func(r.EndpointView endpoint, c_uint reason, r.EndpointError? cause)
+                finished.set()
+            end
+            auto secret = Buffer(32)
+            if not secret.resize(32) then throw RuntimeError "无法准备私钥" end
+            try
+                crypto.fillRandomBytes(secret)
+                auto local = r.Endpoint.loopback()
+                auto options = r.Endpoint.configInit()
+                auto endpoint = r.Endpoint.bind(engine, local, options, secret, null, null, null,
+                    opened, null, null, closed)
+                // 端点有独立的 I/O 引用。释放当前句柄后，打开与关闭通知仍会到达。
+                endpoint.release()
+            finally
+                secret.fill(0)
+            end
+        end)
+        if not finished.wait(5000) then throw RuntimeError "未收到关闭通知" end
+    finally
+        engine.stop()
+    end
+    if not bound or engine.failureCount != 0 then throw RuntimeError "端口绑定失败" end
+    println("loopback port assigned and closed")
+    return 0
+end

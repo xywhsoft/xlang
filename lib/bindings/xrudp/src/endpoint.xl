@@ -1,0 +1,242 @@
+export const c_uint XRUDP_ENDPOINT_PEERS_MAX = 256
+export const c_uint XRUDP_ENDPOINT_ADDRESS_BUCKETS = 64
+export const c_uint XRUDP_PEER_READ_READY = 1
+export const c_uint XRUDP_PEER_WRITE_READY = 2
+export const c_uint XRUDP_PEER_WRITE_DONE = 4
+export const c_uint XRUDP_PEER_READ_EOF = 8
+export const c_uint XRUDP_PEER_STREAMS_READY = 16
+export const c_uint XRUDP_PEER_DATAGRAM_READ_READY = 32
+export const c_uint XRUDP_PEER_DATAGRAM_WRITE_READY = 64
+export const c_uint XRUDP_PEER_WRITE_STOPPED = 128
+export const c_uint XRUDP_PEER_READ_DONE = 256
+export const c_uint XRUDP_PEER_SHUTDOWN_REQUESTED = 512
+export const c_uint XRUDP_PEER_PATH_CHANGED = 1024
+export const c_uint XRUDP_PEER_PATH_FAILED = 2048
+export const c_uint XRUDP_PEER_MTU_CHANGED = 4096
+export const c_uint XRUDP_PEER_STREAM_EVENT_BURST = 8
+export const c_uint XRUDP_ENDPOINT_DISCOVERIES_MAX = 4
+export const c_uint XRUDP_ENDPOINT_PUNCHES_MAX = 2
+export const c_uint XRUDP_ENDPOINT_CHECK_CANDIDATES_MAX = 8
+export const c_uint XRUDP_ENDPOINT_OPENING = 0
+export const c_uint XRUDP_ENDPOINT_OPEN = 1
+export const c_uint XRUDP_ENDPOINT_CLOSING = 2
+export const c_uint XRUDP_ENDPOINT_CLOSED = 3
+export const c_uint XRUDP_PEER_NEGOTIATING = 0
+export const c_uint XRUDP_PEER_CONFIRMED = 1
+export const c_uint XRUDP_PEER_CLOSED = 2
+
+export extern "xnetaddr" struct SocketAddress @header("xlang_xrudp_endpoint.h")
+    c_ushort Family
+    c_ushort Port
+    c_uint Scope
+    c_uchar[16] Address
+end
+
+export extern "XL6RudpEndpointConfig" struct EndpointConfig @header("xlang_xrudp_endpoint.h")
+    SessionConfig Session
+    uint64 HandshakeTimeoutUs
+    c_size MemoryLimit
+    c_uint MaxPeers
+    c_uint MaxHalfOpen
+    c_uint HandshakesPerSecond
+    c_uint AddressHandshakesPerSecond
+    bool Listen
+    bool ConnectivityChecks
+    c_uint ConnectivityTimeoutMs
+    c_uint AsyncOperations
+    c_size AsyncBytes
+    c_uint SendBatch
+end
+
+export extern "xrudpendpointinfo" struct EndpointInfo @header("xlang_xrudp_endpoint.h")
+    SocketAddress Local
+    c_uchar[32] Public
+    c_uchar[16] Scope
+    c_uint Peers
+    c_uint HalfOpen
+    c_size ReservedBytes
+    c_size MemoryLimit
+    uint64 Received
+    uint64 Sent
+    uint64 Invalid
+    uint64 RateDropped
+    uint64 AddressDropped
+    uint64 CapacityDropped
+    uint64 IoErrors
+    c_uint Discoveries
+    uint64 DiscoveryStarted
+    uint64 DiscoverySucceeded
+    uint64 DiscoveryFailed
+    uint64 DiscoveryBackpressure
+    c_uint Punches
+    uint64 PunchStarted
+    uint64 PunchCompleted
+    uint64 PunchFailed
+    uint64 PunchBackpressure
+    uint64 SendBatches
+    uint64 BatchedPackets
+end
+
+export extern "xrudpcheckstate" struct CheckState @header("xlang_xrudp_endpoint.h")
+    SocketAddress[8] Reply
+    SocketAddress[8] Confirmed
+    c_uint Replies
+    c_uint Confirmations
+    c_uint Sent
+    c_uint Rejected
+    uint64 DeadlineUs
+    c_uint Reason
+    bool Active
+end
+
+export extern "const xerror*" class EndpointError @header("xlang_xrudp_endpoint.h") @lifetime("callback")
+    native point handle
+    extern "xl6RudpErrorKind" @no_raise get kind() as c_uint
+    extern "xrtErrorCode" @no_raise get code() as c_int
+    extern "xrtErrorDomainView" @no_raise @c_result("text_view") func domain() as string?
+    extern "xrtErrorOperationView" @no_raise @c_result("text_view") func operation() as string?
+    extern "xrtErrorMessageView" @no_raise @c_result("text_view") func message() as string?
+end
+
+export extern "const xrudpstreamevent*" class StreamEventView @header("xlang_xrudp_endpoint.h") @lifetime("callback")
+    native point handle
+    extern "xl6RudpStreamEventCopy" @no_raise @c_output(1) func copy() as StreamEvent
+end
+
+export extern "const xrudpdiscoverystate*" class DiscoveryView @header("xlang_xrudp_endpoint.h") @lifetime("callback")
+    native point handle
+    extern "xl6RudpDiscoveryCopy" @no_raise @c_output(1) func copy() as DiscoveryState
+end
+
+export typedef DiscoveryComplete = func(EndpointView, uint64, DiscoveryView, EndpointError?)
+
+export extern "const xrudppunchstate*" class PunchView @header("xlang_xrudp_endpoint.h") @lifetime("callback")
+    native point handle
+    extern "xl6RudpPunchCopy" @no_raise @c_output(1) func copy() as PunchState
+end
+
+export typedef PunchComplete = func(EndpointView, uint64, PunchView, EndpointError?)
+
+export typedef EndpointOpen = func(EndpointView)
+export typedef EndpointConfirmed = func(EndpointView, PeerView)
+export typedef EndpointPeerClose = func(EndpointView, PeerView, c_uint)
+export typedef EndpointClose = func(EndpointView, c_uint, EndpointError?)
+export typedef EndpointChanged = func(EndpointView, PeerView, c_uint)
+export typedef EndpointStreamChanged = func(EndpointView, PeerView, StreamEventView)
+
+extern "xl6RudpEndpointRollback" @header("xlang_xrudp_endpoint.h") @no_raise @nonblocking @c_result("local_drop") func _rollbackEndpoint(Endpoint endpoint)
+extern "xrtRudpEndpointDestroy" @header("xlang_xrudp_endpoint.h") @no_raise @nonblocking @c_result("local_drop") func _releaseEndpoint(Endpoint endpoint)
+extern "xrtRudpPeerDestroy" @header("xlang_xrudp_endpoint.h") @no_raise @nonblocking @c_result("local_drop") func _releasePeer(Peer peer)
+
+export extern "xrudppeer*" class Peer @header("xlang_xrudp_endpoint.h") @lifetime("owned") @policy("xl6RudpPeerPolicy")
+    native point handle
+    extern "xl6RudpPeerRef" @no_raise @c_result("owned_view") @factory(1,0,_releasePeer) func retain() as Peer
+    extern "xrtRudpPeerState" @no_raise @c_const(0) func state() as c_uint
+    extern "xl6RudpPeerInfo" @no_raise @c_const(0) @c_outputs(-1,1,2) func info() as (c_int, HandshakeInfo, SocketAddress)
+    extern "xl6RudpPeerSessionState" @no_raise @c_const(0) @c_outputs(-1,1) func sessionState() as (c_int, SessionState)
+    extern "xrtRudpPeerProbePath" @no_raise @c_ref(0) func probePath(SocketAddress candidate) as c_uint
+    extern "xl6RudpPeerWrite" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func write(bytes data) as (c_int, c_size)
+    extern "xl6RudpPeerWrite" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func write(Buffer data) as (c_int, c_size)
+    extern "xrtRudpPeerFinish" @no_raise func finish() as c_uint
+    extern "xrtRudpPeerShutdown" @no_raise func shutdown(c_uint timeoutMs) as c_uint
+    extern "xl6RudpPeerRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func read(Buffer output) as (c_int, c_size)
+    extern "xl6RudpPeerStreamOpen" @no_raise @c_ref(0) @c_outputs(-1,2) func streamOpen(StreamConfig config) as (c_int, c_uint)
+    extern "xl6RudpPeerStreamState" @no_raise @c_const(0) @c_outputs(-1,2) func streamState(c_uint id) as (c_int, StreamState)
+    extern "xl6RudpPeerStreamWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func streamWrite(c_uint id, bytes data) as (c_int, c_size)
+    extern "xl6RudpPeerStreamWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func streamWrite(c_uint id, Buffer data) as (c_int, c_size)
+    extern "xl6RudpPeerStreamRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4) func streamRead(c_uint id, Buffer output) as (c_int, c_size)
+    extern "xrtRudpPeerMessageWrite" @no_raise @c_span(1,"const void*","size_t") func messageWrite(c_uint id, bytes data) as c_uint
+    extern "xrtRudpPeerMessageWrite" @no_raise @c_span(1,"const void*","size_t") func messageWrite(c_uint id, Buffer data) as c_uint
+    extern "xl6RudpPeerMessagePeek" @no_raise @c_const(0) @c_outputs(-1,2) func messagePeek(c_uint id) as (c_int, c_size)
+    extern "xl6RudpPeerMessageRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4) func messageRead(c_uint id, Buffer output) as (c_int, c_size)
+    extern "xrtRudpPeerStreamFinish" @no_raise func streamFinish(c_uint id) as c_uint
+    extern "xrtRudpPeerStreamReset" @no_raise func streamReset(c_uint id, c_uint reason) as c_uint
+    extern "xrtRudpPeerStop" @no_raise func stop(c_uint reason) as c_uint
+    extern "xrtRudpPeerStreamStop" @no_raise func streamStop(c_uint id, c_uint reason) as c_uint
+    extern "xrtRudpPeerStreamRetire" @no_raise func streamRetire(c_uint id) as c_uint
+    extern "xrtRudpPeerDatagramConfigure" @no_raise @c_ref(0) func datagramConfigure(DatagramChannel channel) as c_uint
+    extern "xl6RudpPeerDatagramChannelState" @no_raise @c_const(0) @c_outputs(-1,2) func datagramChannelState(c_uint channel) as (c_int, DatagramChannelState)
+    extern "xl6RudpPeerDatagramWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func datagramWrite(c_uint channel, bytes data, uint64 lifetimeUs) as (c_int, uint64)
+    extern "xl6RudpPeerDatagramWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func datagramWrite(c_uint channel, Buffer data, uint64 lifetimeUs) as (c_int, uint64)
+    extern "xl6RudpPeerDatagramPeek" @no_raise @c_const(0) @c_outputs(-1,1) func datagramPeek() as (c_int, DatagramInfo)
+    extern "xl6RudpPeerDatagramRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func datagramRead(Buffer output) as (c_int, DatagramInfo)
+    extern "xl6RudpPeerSubmitAsync" @header("xlang_xrudp_future.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_result("owned_view") @factory(4,0,_releaseFuture) func submitAsync(Operation request, bytes data=b"") as OperationFuture
+    extern "xl6RudpPeerSubmitAsync" @header("xlang_xrudp_future.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_result("owned_view") @factory(4,0,_releaseFuture) func submitAsync(Operation request, Buffer data) as OperationFuture
+    extern "xrtRudpPeerAbort" @no_raise func abort() as c_uint
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
+
+export extern "xrudppeer*" class PeerView @header("xlang_xrudp_endpoint.h") @lifetime("callback")
+    native point handle
+    extern "xl6RudpPeerRef" @no_raise @c_result("owned_view") @factory(1,0,_releasePeer) func retain() as Peer
+    extern "xrtRudpPeerState" @no_raise @c_const(0) func state() as c_uint
+    extern "xl6RudpPeerInfo" @no_raise @c_const(0) @c_outputs(-1,1,2) func info() as (c_int, HandshakeInfo, SocketAddress)
+    extern "xl6RudpPeerSessionState" @no_raise @c_const(0) @c_outputs(-1,1) func sessionState() as (c_int, SessionState)
+    extern "xrtRudpPeerProbePath" @no_raise @c_ref(0) func probePath(SocketAddress candidate) as c_uint
+    extern "xl6RudpPeerWrite" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func write(bytes data) as (c_int, c_size)
+    extern "xl6RudpPeerWrite" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func write(Buffer data) as (c_int, c_size)
+    extern "xrtRudpPeerFinish" @no_raise func finish() as c_uint
+    extern "xrtRudpPeerShutdown" @no_raise func shutdown(c_uint timeoutMs) as c_uint
+    extern "xl6RudpPeerRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func read(Buffer output) as (c_int, c_size)
+    extern "xl6RudpPeerStreamOpen" @no_raise @c_ref(0) @c_outputs(-1,2) func streamOpen(StreamConfig config) as (c_int, c_uint)
+    extern "xl6RudpPeerStreamState" @no_raise @c_const(0) @c_outputs(-1,2) func streamState(c_uint id) as (c_int, StreamState)
+    extern "xl6RudpPeerStreamWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func streamWrite(c_uint id, bytes data) as (c_int, c_size)
+    extern "xl6RudpPeerStreamWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,4) func streamWrite(c_uint id, Buffer data) as (c_int, c_size)
+    extern "xl6RudpPeerStreamRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4) func streamRead(c_uint id, Buffer output) as (c_int, c_size)
+    extern "xrtRudpPeerMessageWrite" @no_raise @c_span(1,"const void*","size_t") func messageWrite(c_uint id, bytes data) as c_uint
+    extern "xrtRudpPeerMessageWrite" @no_raise @c_span(1,"const void*","size_t") func messageWrite(c_uint id, Buffer data) as c_uint
+    extern "xl6RudpPeerMessagePeek" @no_raise @c_const(0) @c_outputs(-1,2) func messagePeek(c_uint id) as (c_int, c_size)
+    extern "xl6RudpPeerMessageRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4) func messageRead(c_uint id, Buffer output) as (c_int, c_size)
+    extern "xrtRudpPeerStreamFinish" @no_raise func streamFinish(c_uint id) as c_uint
+    extern "xrtRudpPeerStreamReset" @no_raise func streamReset(c_uint id, c_uint reason) as c_uint
+    extern "xrtRudpPeerStop" @no_raise func stop(c_uint reason) as c_uint
+    extern "xrtRudpPeerStreamStop" @no_raise func streamStop(c_uint id, c_uint reason) as c_uint
+    extern "xrtRudpPeerStreamRetire" @no_raise func streamRetire(c_uint id) as c_uint
+    extern "xrtRudpPeerDatagramConfigure" @no_raise @c_ref(0) func datagramConfigure(DatagramChannel channel) as c_uint
+    extern "xl6RudpPeerDatagramChannelState" @no_raise @c_const(0) @c_outputs(-1,2) func datagramChannelState(c_uint channel) as (c_int, DatagramChannelState)
+    extern "xl6RudpPeerDatagramWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func datagramWrite(c_uint channel, bytes data, uint64 lifetimeUs) as (c_int, uint64)
+    extern "xl6RudpPeerDatagramWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func datagramWrite(c_uint channel, Buffer data, uint64 lifetimeUs) as (c_int, uint64)
+    extern "xl6RudpPeerDatagramPeek" @no_raise @c_const(0) @c_outputs(-1,1) func datagramPeek() as (c_int, DatagramInfo)
+    extern "xl6RudpPeerDatagramRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func datagramRead(Buffer output) as (c_int, DatagramInfo)
+    extern "xl6RudpPeerSubmitAsync" @header("xlang_xrudp_future.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_result("owned_view") @factory(4,0,_releaseFuture) func submitAsync(Operation request, bytes data=b"") as OperationFuture
+    extern "xl6RudpPeerSubmitAsync" @header("xlang_xrudp_future.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_result("owned_view") @factory(4,0,_releaseFuture) func submitAsync(Operation request, Buffer data) as OperationFuture
+    extern "xrtRudpPeerAbort" @no_raise func abort() as c_uint
+end
+
+export extern "xrudpendpoint*" class Endpoint @header("xlang_xrudp_endpoint.h") @lifetime("owned") @policy("xl6RudpEndpointPolicy")
+    native point handle
+    static extern "xl6RudpEndpointConfigInit" @no_raise @c_output(0) func configInit() as EndpointConfig
+    static extern "xl6RudpLoopback" @no_raise @c_output(0,1) func loopback(c_uint family=4, c_ushort port=0) as SocketAddress
+    static extern "xl6RudpEndpointBind" @no_raise @c_ref(1) @c_ref(2) @c_span(3,"const void*","size_t") @c_span(4,"const void*","size_t") @c_span(5,"const void*","size_t") @c_span(6,"const void*","size_t") @c_pack(11,"XL6RudpHandlers",7,7) @c_pack_callback_group(11,"Data",12) @c_pack_field(11,"Open",7,"owned_callback") @c_pack_field(11,"Confirmed",8,"owned_callback") @c_pack_field(11,"PeerClose",9,"owned_callback") @c_pack_field(11,"Close",10,"owned_callback") @c_pack_field(11,"Changed",11,"owned_callback") @c_pack_field(11,"StreamChanged",12,"owned_callback") @c_pack_field(11,"Trust",13,"owned_callback") @c_owned_callback(7,-1,"XL6RudpTrustOwner",0) @c_owned_callback(8,-1,"XL6RudpTrustOwner",0) @c_owned_callback(9,-1,"XL6RudpTrustOwner",0) @c_owned_callback(10,-1,"XL6RudpTrustOwner",0) @c_owned_callback(11,-1,"XL6RudpTrustOwner",0) @c_owned_callback(12,-1,"XL6RudpTrustOwner",0) @c_owned_callback(13,-1,"XL6RudpTrustOwner",0) @c_callback_span(13,0,"const unsigned char*","size_t") @c_result("owned_view") @factory(13,0,_rollbackEndpoint) func bind(NetEngine engine, SocketAddress local, EndpointConfig config, Buffer secret, Buffer? scope=null, Buffer? pin=null, Buffer? context=null, EndpointOpen? onOpen=null, EndpointConfirmed? onConfirmed=null, EndpointPeerClose? onPeerClose=null, EndpointClose? onClose=null, EndpointChanged? onChanged=null, EndpointStreamChanged? onStreamChanged=null, NoiseTrust? onTrust=null) as Endpoint
+    extern "xl6RudpEndpointRef" @no_raise @c_result("owned_view") @factory(1,0,_releaseEndpoint) func retain() as Endpoint
+    extern "xrtRudpEndpointState" @no_raise @c_const(0) func state() as c_uint
+    extern "xl6RudpEndpointInfo" @no_raise @c_const(0) @c_outputs(-1,1) func info() as (c_int, EndpointInfo)
+    extern "xl6RudpEndpointConnect" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_result("owned_view") @factory(8,0,_releasePeer) func connect(SocketAddress remote, Buffer pin, Buffer scope, Buffer? context=null) as Peer
+    extern "xl6RudpEndpointDiscover" @no_raise @c_ref(0) @c_owned_callback(3,-1,"XL6RudpTrustOwner",0) @c_outputs(-1,7) func discover(SocketAddress server, c_uint timeoutMs, bool fingerprint, DiscoveryComplete callback) as (c_int, uint64)
+    extern "xrtRudpEndpointDiscoveryCancel" @no_raise func discoveryCancel(uint64 id) as c_uint
+    extern "xl6RudpEndpointPunch" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const xnetaddr*","value") @c_owned_callback(3,-1,"XL6RudpTrustOwner",0) @c_outputs(-1,7) func punch(array<SocketAddress> candidates, int count, c_uint timeoutMs, PunchComplete callback) as (c_int, uint64)
+    extern "xrtRudpEndpointPunchCancel" @no_raise func punchCancel(uint64 id) as c_uint
+    extern "xrtRudpEndpointCheck" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const xnetaddr*","value") func check(array<SocketAddress> candidates, int count, c_uint timeoutMs) as c_uint
+    extern "xl6RudpEndpointCheckInfo" @no_raise @c_const(0) @c_outputs(-1,1) func checkInfo() as (c_int, CheckState)
+    extern "xrtRudpEndpointCheckCancel" @no_raise func checkCancel() as c_uint
+    extern "xl6RudpEndpointAsyncState" @header("xlang_xrudp_future.h") @no_raise @c_const(0) @c_outputs(-1,1) func asyncState() as (c_int, AsyncState)
+    extern "xrtRudpEndpointClose" @no_raise func close() as c_uint
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
+
+export extern "xrudpendpoint*" class EndpointView @header("xlang_xrudp_endpoint.h") @lifetime("callback")
+    native point handle
+    extern "xl6RudpEndpointRef" @no_raise @c_result("owned_view") @factory(1,0,_releaseEndpoint) func retain() as Endpoint
+    extern "xrtRudpEndpointState" @no_raise @c_const(0) func state() as c_uint
+    extern "xl6RudpEndpointInfo" @no_raise @c_const(0) @c_outputs(-1,1) func info() as (c_int, EndpointInfo)
+    extern "xl6RudpEndpointConnect" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_result("owned_view") @factory(8,0,_releasePeer) func connect(SocketAddress remote, Buffer pin, Buffer scope, Buffer? context=null) as Peer
+    extern "xl6RudpEndpointDiscover" @no_raise @c_ref(0) @c_owned_callback(3,-1,"XL6RudpTrustOwner",0) @c_outputs(-1,7) func discover(SocketAddress server, c_uint timeoutMs, bool fingerprint, DiscoveryComplete callback) as (c_int, uint64)
+    extern "xrtRudpEndpointDiscoveryCancel" @no_raise func discoveryCancel(uint64 id) as c_uint
+    extern "xl6RudpEndpointPunch" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const xnetaddr*","value") @c_owned_callback(3,-1,"XL6RudpTrustOwner",0) @c_outputs(-1,7) func punch(array<SocketAddress> candidates, int count, c_uint timeoutMs, PunchComplete callback) as (c_int, uint64)
+    extern "xrtRudpEndpointPunchCancel" @no_raise func punchCancel(uint64 id) as c_uint
+    extern "xrtRudpEndpointCheck" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const xnetaddr*","value") func check(array<SocketAddress> candidates, int count, c_uint timeoutMs) as c_uint
+    extern "xl6RudpEndpointCheckInfo" @no_raise @c_const(0) @c_outputs(-1,1) func checkInfo() as (c_int, CheckState)
+    extern "xrtRudpEndpointCheckCancel" @no_raise func checkCancel() as c_uint
+    extern "xl6RudpEndpointAsyncState" @header("xlang_xrudp_future.h") @no_raise @c_const(0) @c_outputs(-1,1) func asyncState() as (c_int, AsyncState)
+    extern "xrtRudpEndpointClose" @no_raise func close() as c_uint
+end

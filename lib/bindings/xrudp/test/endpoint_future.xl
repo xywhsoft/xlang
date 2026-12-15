@@ -1,0 +1,157 @@
+import "xrudp" as r
+import concurrent
+
+// One worker owns both sides. These fixed inputs belong only to this loopback test.
+class Pair
+    r.Endpoint? server = null
+    r.Endpoint? client = null
+    r.Peer? remote = null
+    r.Peer? sender = null
+    int opened = 0
+    int accepted = 0
+    int dropped = 0
+    int closed = 0
+    int trusted = 0
+end
+
+func dial(r.Endpoint? server, r.Endpoint? client, Buffer pin, Buffer scope)
+    if server == null or client == null then throw RuntimeError "missing endpoint" end
+    auto status, identity = server.info()
+    assert status == r.XRUDP_OK and identity.Local.Port != 0
+    auto p = client.connect(identity.Local, pin, scope)
+    assert p.state() == r.XRUDP_PEER_NEGOTIATING
+    auto before, count = p.write(b"hello")
+    assert before == r.XRUDP_BACKPRESSURE and count == 0
+    auto pending, empty = p.sessionState()
+    assert pending == r.XRUDP_BACKPRESSURE
+    p.release()
+end
+
+func stopEndpoint(r.Endpoint? endpoint)
+    if endpoint == null then throw RuntimeError "missing endpoint" end
+    assert endpoint.close() == r.XRUDP_OK
+    endpoint.release()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    auto pair = Pair()
+    auto received = Event(false)
+    auto finished = Event(false)
+    engine.start()
+    engine.post(func()
+        auto a = Buffer(32)
+        auto b = Buffer(32)
+        auto scope = Buffer(16)
+        auto pubA = Buffer(32)
+        auto pubB = Buffer(32)
+        assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+        assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+        assert scope.append(b"\x03") and scope.resize(16)
+        assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+        auto server = r.Endpoint.configInit()
+        auto client = r.Endpoint.configInit()
+        server.Listen = true
+        server.AsyncOperations = c_uint(2)
+        server.AsyncBytes = c_size(131072)
+        client.AsyncOperations = c_uint(2)
+        client.AsyncBytes = c_size(131072)
+        auto opened = func(r.EndpointView e)
+            pair.opened = pair.opened + 1
+            if pair.opened == 2 then dial(pair.server, pair.client, pubA, scope) end
+        end
+        auto confirmed = func(r.EndpointView e, r.PeerView p)
+            assert p.state() == r.XRUDP_PEER_CONFIRMED
+            auto status, handshake, address = p.info()
+            assert status == r.XRUDP_OK and address.Port > 0
+            pair.accepted = pair.accepted + 1
+            if handshake.Role == r.XRUDP_INITIATOR
+                pair.sender = p.retain()
+            else
+                pair.remote = p.retain()
+            end
+            if pair.accepted == 2 then received.set() end
+        end
+        auto dropped = func(r.EndpointView e, r.PeerView p, c_uint reason)
+            assert p.state() == r.XRUDP_PEER_CLOSED
+            pair.dropped = pair.dropped + 1
+        end
+        auto closed = func(r.EndpointView e, c_uint reason, r.EndpointError? cause)
+            pair.closed = pair.closed + 1
+            if pair.closed == 2 then finished.set() end
+        end
+        auto trust = func(r.NoisePeer p) as bool
+            pair.trusted = pair.trusted + 1
+            return p.matches(pubB)
+        end
+        auto local = r.Endpoint.loopback()
+        pair.server = r.Endpoint.bind(engine, local, server, a, scope, null, null, opened, confirmed, dropped, closed, null, null, trust)
+        pair.client = r.Endpoint.bind(engine, local, client, b, null, null, null, opened, confirmed, dropped, closed, null)
+    end)
+    assert received.wait(6000)
+    auto source = pair.sender
+    auto peer = pair.remote
+    auto server = pair.server
+    if source == null or peer == null or server == null then throw RuntimeError "incomplete pair" end
+    auto operation = r.OperationFuture.operationInit()
+    assert operation.Kind == r.XRUDP_OPERATION_READ and operation.Stream == 1 and operation.Capacity == 4096
+    auto first = peer.submitAsync(operation)
+    auto second = peer.submitAsync(operation)
+    auto pending, blank = first.poll()
+    assert pending == r.XFUTURE_PENDING and not blank.HasData and first.waitFor(0) == r.XWAIT_TIMEOUT
+    bool full = false
+    try
+        auto extra = peer.submitAsync(operation)
+        extra.close()
+    catch Error error
+        full = error.code == r.XRUDP_BACKPRESSURE
+    end
+    assert full
+    assert second.cancel()
+    assert second.waitFor(5000) == r.XWAIT_OK
+    auto cancelled, missing = second.poll()
+    assert cancelled == r.XFUTURE_CANCELLED and not missing.HasData
+    second.close()
+
+    auto write = operation
+    write.Kind = r.XRUDP_OPERATION_WRITE
+    auto payload = Buffer(5)
+    assert payload.append(b"hello")
+    auto wrote = source.submitAsync(write, payload)
+    payload.clear()
+    assert wrote.waitFor(5000) == r.XWAIT_OK
+    auto w, sent = wrote.poll()
+    assert w == r.XFUTURE_RESOLVED and sent.Result == r.XRUDP_OK and sent.Size == 5
+    assert not sent.HasData and wrote.data() == null
+    wrote.close()
+    assert first.waitFor(5000) == r.XWAIT_OK
+    auto code, result = first.poll()
+    assert code == r.XFUTURE_RESOLVED and result.Result == r.XRUDP_OK and result.Size == 5
+    assert result.HasData and not result.HasError and first.errorMessage() == null
+    auto copy = first.retain()
+    first.close()
+    auto bytesRead = copy.data()
+    assert bytesRead != null and bytesRead == b"hello"
+    assert not copy.copyTo(payload)
+    assert payload.resize(5) and copy.copyTo(payload) and payload.toBytes() == b"hello"
+    operation.TimeoutMs = c_uint(25)
+    auto late = peer.submitAsync(operation)
+    assert late.waitFor(5000) == r.XWAIT_OK
+    auto settled, timeout = late.poll()
+    assert settled == r.XFUTURE_RESOLVED and timeout.Result == r.XRUDP_TIMEOUT and not timeout.HasData
+    auto status, held = server.asyncState()
+    assert status == r.XRUDP_OK and held.Retained == 2 and held.Pending == 0
+    assert held.Cancelled == 1 and held.Completed == 2 and held.Rejected == 1
+    late.close()
+    source.release()
+    peer.release()
+    stopEndpoint(pair.client)
+    stopEndpoint(pair.server)
+    assert finished.wait(5000)
+    engine.stop()
+    auto saved = copy.data()
+    assert engine.failureCount == 0 and saved != null and saved == b"hello"
+    copy.close()
+    println("xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed")
+    return 0
+end
