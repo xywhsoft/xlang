@@ -14,7 +14,7 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已�
 增强候选验收，另有 MongoDB、MySQL、GLAD、ImGui 仍在基础版。尚无包通过全部公开 API
 和生命周期验收。各库的接口规模与剩余工作量不同，候选包比例不能表示总工作量完成比例。
 
-下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 189 个 xlang 用例同时
+下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 192 个 xlang 用例同时
 通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 PDF，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
@@ -27,7 +27,7 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已�
 | RocksDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-columns-20261205.json) | 4 |
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 |
 | Jieba | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 2 |
-| PDF | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-pdf-output-20261215.json) | 22 |
+| PDF | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json) | 25 |
 | Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 |
 | 独立 WebView | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-webview-status-20261204.json) | 3 |
 | libusb | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-libusb-event-timeouts-20261204.json) | 17 |
@@ -546,6 +546,35 @@ Windows 与 Linux x64 各通过 22 个静态检查、JIT 和独立 AOT 用例。
 仍需处理 5 个可变参数入口并核查完整签名与生命周期。语言设置沿用目录写入方案。
 选择 PDF/A 配置不保证成品符合标准，PCLm 限文件输出。Windows 非 ASCII 临时目录仍待验证。
 [2.9.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-output-20261215.json)
+
+### PDF 2.10.0 候选包
+
+| PDFio 1.6.6 入口 | xlang 调用 |
+| --- | --- |
+| `pdfioStringCreate`、`pdfioStringCreatef` | `Document.withStrings()` 传入的 `StringFormatter` 提供 `createString()` 和 `createStringf()`。分配失败返回 null，使用 `FormattedString.copy()` 保留文本 |
+| `pdfioDictSetStringf` | 在 `Dictionary.withFormat()` 中调用 `setStringf()`，准备后的 SDK 同时保留键和值 |
+| `pdfioStreamPrintf` | 在 `WriteStream.withFormat()` 中调用 `printf()`，包含 PDFio 的 `%H`、`%N` 和 `%S` 转义 |
+| `pdfioContentTextShowf`、`pdfioContentTextNewLineShowf` | 同一格式化作用域中的 `showTextf()`、`showTextOnNewLinef()`，保留 Unicode 选项和字词间距 |
+| `pdfioFileSetLanguage`、`pdfioDictSetRect` | `Document.setLanguage()` 先让文档持有文本再设置并核对结果。`Dictionary.setRectangle()` 使用已检查分配失败的矩形入口 |
+
+[发票示例](../lib/bindings/pdf/examples/invoice.xl)使用原生 C 可变参数。格式串应由程序控制，
+每个参数必须与 C 转换符的类型和宽度匹配。参数不匹配会产生未定义行为。五个格式化函数
+使用包含终止符在内的 8192 字节缓冲区。格式化对象和借用的文本在回调结束后失效。
+流式写入期间，嵌套的输出回调也不能用仍在作用域内的格式化对象再次写入同一条流。
+
+Windows 和 Linux x64 各通过 25 个静态检查、JIT 和独立 AOT 用例，保留 66 个原有桥接导出。
+两平台均通过 2.0.0 文档示例和 2.9.0 输出测试的独立程序兼容检查。pypdf 严格读取
+[手写 C 对照程序](../lib/bindings/pdf/test/format_native.c)与 xlang 的输出，核对标题、
+32 个字典项、解码后的页面指令和 8250 字节数据。Linux 原生测试启用 ASan、UBSan、
+泄漏检查并注入三处字符串分配失败。Windows 使用中文 TEMP 重跑测试，另验证含补充平面
+字符的目录、文件删除、缓冲区过小和 TEMP 缺失时的处理。
+
+[接口检查工具](../tools/check_pdf_api.py)使用两平台对应的 Clang 声明目录、候选包和测试回执，
+编译核对 195 个函数签名、55 个枚举值、三个版本宏、矩形布局、矩阵类型和四类回调。
+其中 146 个函数由 xlang 直接声明，另外 49 个逐项关联原生适配函数。每个入口均在用例生成的
+C 代码中找到带 ABI 检查的调用点。调用点存在不能证明运行时已执行每条分支。
+完整错误语义、所有权和生命周期仍需逐项复核，当前交付树保持 2.0.0。
+[2.10.0 验收记录和逐函数清单](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json)
 
 ## Sciter 窗口与文档配置
 

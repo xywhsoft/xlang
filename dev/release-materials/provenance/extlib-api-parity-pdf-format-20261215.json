@@ -1,0 +1,1936 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "status": "candidate",
+  "package": "pdf",
+  "packageVersion": "2.10.0",
+  "sourceRevision": "b2c568c7e6920262560a8ff31eabdb541bf3b8d7",
+  "previousQualification": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-pdf-output-20261215.json",
+    "sha256": "e87a4bcb829ccd1069d780c358771c3b7a4e695bd33c5998e87fd17575c48f22"
+  },
+  "upstream": {
+    "archive_sha256": "c721924fb506705235ffea2d1b34fdec8108188caa480f1904a8ef5921bbf5d5",
+    "preparation_inputs_sha256": {
+      "pdfio-1.6.6-metadata.patch": "b192d9cfb497ba0a26c3e0d641f836b5e71bbe84d20ecad7946000df698af088",
+      "pdfio-1.6.6-info-text.patch": "f5058ddbf849408f03646366f964c120f165dcafc3326bd97ba53755e0bd9059",
+      "pdfio_info_text.h": "c8065e9703b21c5d36ae03c896194b3a527255e9b6e94156c55d0388fe43f686",
+      "pdfio-1.6.6-copy.patch": "4cb6e55f5ca2f0b197711b91b353adee8a2b4152c20a7ba05ae87a6fc3ff7407",
+      "pdfio-1.6.6-output.patch": "92e4e0bf5c6dd64ee2825a15c5b69dec1e7f2ef68cb014e67d2afd1bdf321588",
+      "pdfio-1.6.6-format.patch": "9fbb3d13706030be3693220e0f6aa2b88f4a34f2b780b198c160ef5901b8d757",
+      "pdfio-1.6.6-windows-temp.patch": "7dae2cf986a5c538b582bf072f37dedf362abbb6e6ed8c03a357ee8a7d5db8ed",
+      "pdfio_windows_file.h": "637f60e1a96cc0dfd91b9918ab6ed0104ddd8a98af579495bb007ed7d93762fc",
+      "pdfio_windows_file.c": "b24bea8d09b0fa3fd54f111f6fd5520548e7b23d72276387186e95daf16a228c"
+    },
+    "source_sha256_linux_and_common": {
+      "pdfio-array.c": "6901ef4792076d0d84360af462693a42e1914b4ef151457561d81150ac0e4ede",
+      "pdfio-common.c": "d651449e7304f24debb9a1f57fdd5c1df399ff016b1bea1199ff77dba74eed50",
+      "pdfio-dict.c": "4cf18833c2b882cc4326bbbb7e39aa8d8d07b9a9d374f0a369e16813204cd2a8",
+      "pdfio-file.c": "6b86e1ba6d6de16b8d8eb064c496260b8ee29b0f002ea189f157263dfb18f738",
+      "pdfio-object.c": "62859e5f43e53aa190966cdb49650c652a0cde558f93111d65727a10119bf131",
+      "pdfio-page.c": "8d43ddbbdef74e0dc0bb14ec0c667c3c3ba1af3551df0c1a5cb2588fb6ec0bfb",
+      "pdfio-private.h": "b2a30ef764b40e28e5afd7152f94990741f8f0836a2e96d9b6badb0a5457a58f",
+      "pdfio-stream.c": "611e9d2fe7cfd36fe253e1a0e42d993de30f8fe3ab6376abeae5de9c43067691",
+      "pdfio-string.c": "1c81aef12a86dfec884c24f8f2f4394127ba81e7880dc8d2148646b71064b021",
+      "pdfio-token.c": "92a2d8615f0316f665b07646d8ebe143adb1ce370df49cef063fe167e352c87f",
+      "pdfio-value.c": "2705c7eb036c5dbb7dee141e628aea7ac65fe76c2b0b0654add04fa025b2d84a",
+      "pdfio_info_text.h": "c8065e9703b21c5d36ae03c896194b3a527255e9b6e94156c55d0388fe43f686"
+    },
+    "windows_source_override_sha256": {
+      "pdfio-file.c": "01616462288ca2d1b2e4f7aa62b79b8506f0fa8e0b8f82d620dec00cb4a77e46"
+    },
+    "catalog": "Clang 21.1.8 with tools/catalog_extlib_header.py for pdfio.h and pdfio-content.h, native Linux and x86_64-w64-mingw32 with w64devkit headers.",
+    "count_scope": "Direct declarations in xlang plus distinct PDFio imports of the compiled native bridge. Each vendor exports all 195 public functions. Counts alone do not establish behavioral parity."
+  },
+  "mapping": {
+    "pdfioStringCreate": "Document.withStrings, StringFormatter.createString, nullable document string copied during the scope",
+    "pdfioStringCreatef": "StringFormatter.createStringf using native ellipsis, nullable FormattedString and copy()",
+    "pdfioDictSetStringf": "Dictionary.withFormat, DictionaryFormatter.setStringf, document retains keys and values",
+    "pdfioStreamPrintf": "WriteStream.withFormat, StreamFormatter.printf, PDFio stream format including %H, %N, %S",
+    "pdfioContentTextShowf": "StreamFormatter.showTextf",
+    "pdfioContentTextNewLineShowf": "StreamFormatter.showTextOnNewLinef",
+    "pdfioFileSetLanguage": "Document.setLanguage interns the borrowed string before calling PDFio and verifies retention",
+    "pdfioDictSetRect": "Dictionary.setRectangle uses the prepared PDFio setter with checked allocations"
+  },
+  "qualifications": {
+    "win_x64": {
+      "compiler": "GCC 16.2.0 (MinGW-w64)",
+      "qualified_receipt": {
+        "platform": "win_x64",
+        "backend_version": "PDFio 1.6.6 + metadata, text, copy, output and format patches + Unicode temporary paths",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+          "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+        },
+        "manifest_sha256": "e5fa8d141fc7a3b18df51de2e04ea367b93ddaa10ae8df1927f0d985ba13e03a",
+        "native_sha256": {
+          "pdfio1.dll": "33a92d424096539821f25819d0c88d480df9afaf3bd07b8d591b9695b4956cda",
+          "xlang_pdf.dll": "a330854418f5ddd95da574ac151b84259f62970ce87329e21dce8ddb7048f70e",
+          "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+        },
+        "resource_sha256": {
+          "resources/OpenSans-LICENSE.txt": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "resources/OpenSans-Regular.ttf": "037236ed4bf58a85f67074c165d308260fd6be01c86d7df4e79ea16eb273f8c5"
+        },
+        "fixture_sha256": {
+          "test/stream_native.c": "30e4caca719eab0858633127fa10efcc3173abd7bb0a227e96046dc5423de550",
+          "test/writing_native.c": "206da76512464087a538406317dc7239676f8e2f9883825c35fd21524671da05",
+          "test/drawing_native.c": "29cefa376d741318e8238faefd7d1495c23970fa7cfa85d1ad0d2edede31ff59",
+          "test/resources_native.c": "633d4beb195d19ed5916658a5af9db6f04e1f600b967236475246fa4f557d81a",
+          "test/fonts_native.c": "a4caec223cf4c4296e588f3e93da7d86ed158126cc7d1a977084aff9d1d8b923",
+          "test/metadata_text_fixtures.py": "09fdd733d27d5bf6c21f2706553405a31ef498b0a7aedcf386006b80b38b7582",
+          "test/copy_native.c": "0302fac4c510716ec721c6c7fa825324fd1ad0289cf3b4019ea788b959dbb3c6",
+          "test/io_native.c": "75956ba4789a4985d5a60212d332cf39f599a8f73b5bfa78054e44cd61abe65d",
+          "test/format_native.c": "c7e17efe465e4925d5e271a57a5e1902112387dbe38c168fedc97377c2505574"
+        },
+        "source_sha256": {
+          "src/containers.xl": "5e079a1b2030649c3209082792807866eca9557af7290ef25330f808e088f7fe",
+          "src/content.xl": "fdcd4b3f0f9a89e3e56b6e49b7289cf6125481c12006f1f9a8842c94a2ef4a78",
+          "src/document_options.xl": "5952b96f81eb0cd4317f98f49a99a3f663198860cfabe4612713cd34640ce753",
+          "src/fonts.xl": "7939a9cb7bd18644457d9f4091f5c11b86a0315bf6941c7607c4a80bb933396c",
+          "src/format.xl": "4172a1c8b133f14253cd874129f9ace80521523c470e66972e7d4de8c1e1f92c",
+          "src/io.xl": "e037cec0020cb7fb5890e5689e3d6fde61b5346b9194c1c32971bfd176991556",
+          "src/objects.xl": "a0ae6c7e7b2b5f8e56a442ce23d54609791432de8945a7254187fa087c23d05b",
+          "src/pdf.xl": "724c69bb053b29197c3579dff1c110bf713489f49d0ee311ed086096746d982c",
+          "src/resources.xl": "9d42bd93e742427bd54fdf7724cc93c4a06defe4e4ae9eaacac53727f61c350f",
+          "src/streams.xl": "1d38ae9f9b23a81c7f0f53a96e477c59edece7bbd99be0d01f3dad4616eae783",
+          "src/writing.xl": "5771accf215869fe11a088ad1b971e3a486c5329fba4696340d5bb5bf9842895",
+          "examples/document.xl": "c728f3c723833017dc0b3ba546d01f0e357e02bdb2f35336306cdabc86d7fb15",
+          "test/integration.xl": "da6319a2dcac262617f0f6f593e3f9de5ede211f49fe8a4d79cd7dcf71cff9f2",
+          "examples/inspect.xl": "40fb1b006314633782183c52a666e35c051e85faf44243a7ecffe2929e039420",
+          "test/object_graph.xl": "5420ba279187ea01e73b34a20e6fad5b936ad39c163893c8aa7ae638adabb5aa",
+          "examples/compose.xl": "1071c2c0b544ce24b6d6977db44125e4e07a9d2743254dc130f613c0d0eb41f1",
+          "test/writing.xl": "3ff7e035c3705f99792fe73f287340c8d1d7af109c622035f96c0916daaeed0e",
+          "examples/draw.xl": "de9373fb764b014f5ef93828593e6475642d47344bf55b49845b7d1d2255d617",
+          "test/drawing.xl": "4420e063aec24b0b3b510003529b94dd95f9852633d414503a1882da388b1e0d",
+          "examples/image.xl": "337bd3749bbbf5cc4b55f97853ec856740b00d4569d1401f6fe5423b018a7b10",
+          "test/resources.xl": "ade59de5d1949692d1dc71075fa55435f0975a46b218c60269d4bc9ab2950e20",
+          "examples/embed_font.xl": "b45b2c72e95ac29b9caccf88448637e4d0724deaee4ea398587c6afbd37d4e8f",
+          "test/fonts.xl": "7b3932935b9f41dc682deee8386216e8e4151db7e84e79e45d4c28cee4c6d322",
+          "examples/document_options.xl": "9546b776e00949d9c03f48a09cc9c48fc0100b36bab4568baaa69b3dca736f6a",
+          "test/document_options.xl": "1b6e784e951561199c0d2c51978a0028a4c303d19715d7884714514235d88a68",
+          "test/metadata_text.xl": "9b215da27e553d8916ebf534d23a9bf1331430e766f3787504b2135d73e0f724",
+          "examples/merge.xl": "a6e98a87b862688f239bc3b15f40425c712bb04dd6da9226d019013103fa02c1",
+          "test/copying.xl": "c6e0ec11a9ca38bede0ee35234fdc33239b242bdb7166ee8b59fc5f7f299cd52",
+          "test/tokens.xl": "4c43abb5631e7da0142114e948df17d24e7855b7047f8266032bee7997fb5c67",
+          "test/dictionary_visit.xl": "dda074bfae16dd9e7a0974ed939822af6607d3a4e0869c176571f50bb1bf7267",
+          "examples/stream_output.xl": "7266347b100e985aabeaa2cf7e87af57009542b8a008919d4b769b40aacdc632",
+          "test/output.xl": "8ff2f4b0791b4db255f64eb6574e5c7bb13df1b9bba0cf00c210cb807a749243",
+          "test/document_io.xl": "58aad2ecc62d9ecd270a04199fde2b14317e4416b619144ac9c74bf7c1991087",
+          "examples/invoice.xl": "8e5b2fffb15a043f5acd7e4081fdd857efdf275506db2d800acb018cb26e7a9d",
+          "test/format.xl": "61b03b8a5e6b9bd505811311e2f6db5b1293aacb746aaf1018e4085c8bf9a58a",
+          "test/format_errors.xl": "bde4053d21b28ed46f2dd21d5e6849580c971679cef66028f5d093937871a17d"
+        },
+        "results": [
+          {
+            "case": "examples/document.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inspect.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/object_graph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/compose.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/writing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/draw.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/drawing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/image.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/resources.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/embed_font.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/fonts.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/document_options.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/document_options.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/metadata_text.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/merge.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/copying.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tokens.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary_visit.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stream_output.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/output.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/document_io.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/invoice.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/format.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/format_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/pdf_bridge.h": "619edee0c95dfff91e7f7eacf9456859743ff7900b735cbf4fa6906627fca4e8",
+          "include/pdf_content_abi.h": "9934d63f8993188825db034cf0f6725cb919650d4b8d113b18d23f0e50a26ed5",
+          "include/pdf_document_abi.h": "4fa61577339c1888872da169aa0b49aa26b4a613868c39e6882d7b4ecf7b479b",
+          "include/pdf_font_abi.h": "88893b3586750777774a08a6e0c3d70cfd5d4e78e3a11543bd2d3e373c1dc64c",
+          "include/pdf_format_abi.h": "e11bd7e6165870873f25ea70b08681a7a75bd11bd24b10b38bfdaa7a37a319f3",
+          "include/pdf_resource_abi.h": "34b7ab5ce56e06eba2030e729cfbde0d1eb1a0b93ec81c18c698fcb853604f6d",
+          "include/pdfio-content.h": "fc7b8bd0fefb99be0d058cc4607301136b89233122139f0e4a2d05a4c5540d8e",
+          "include/pdfio.h": "8faea3206b1f8e0e4e59a540f789ee58a5507273a79964e105702b3a9f038751"
+        }
+      },
+      "catalog_sha256": "44f929e2d0431d98096d0df79b4bbaeda0355e633e53d1f1aade5d9fb5f2ce2c",
+      "catalog_declarations": {
+        "EnumConstantDecl": 55,
+        "EnumDecl": 8,
+        "FieldDecl": 4,
+        "FunctionDecl": 195,
+        "RecordDecl": 6,
+        "TypedefDecl": 20
+      },
+      "public_functions": 195,
+      "xlang_direct_declarations": 146,
+      "additional_bridge_imports": 49,
+      "without_direct_reference": [],
+      "vendor_exports_retained": 267,
+      "vendor_exports_added": [],
+      "bridge_exports_retained": 66,
+      "bridge_exports_added": [],
+      "abi_check_sha256": "30e76b6145067e41aef6ae39d9e5b23a7431b0c759ea001d0424ea5ce9823e67",
+      "abi_contracts": {
+        "enums": [
+          "COLOR_ADOBE",
+          "COLOR_CGATS001",
+          "COLOR_P3_D65",
+          "COLOR_SRGB",
+          "ENCRYPTION_AES_128",
+          "ENCRYPTION_AES_256",
+          "ENCRYPTION_NONE",
+          "ENCRYPTION_RC4_128",
+          "ENCRYPTION_RC4_40",
+          "FILTER_ASCII85",
+          "FILTER_ASCIIHEX",
+          "FILTER_CCITTFAX",
+          "FILTER_CRYPT",
+          "FILTER_DCT",
+          "FILTER_FLATE",
+          "FILTER_JBIG2",
+          "FILTER_JPX",
+          "FILTER_LZW",
+          "FILTER_NONE",
+          "FILTER_RUNLENGTH",
+          "LINECAP_BUTT",
+          "LINECAP_ROUND",
+          "LINECAP_SQUARE",
+          "LINEJOIN_BEVEL",
+          "LINEJOIN_MITER",
+          "LINEJOIN_ROUND",
+          "PERMISSION_ALL",
+          "PERMISSION_ANNOTATE",
+          "PERMISSION_ASSEMBLE",
+          "PERMISSION_COPY",
+          "PERMISSION_FORMS",
+          "PERMISSION_MODIFY",
+          "PERMISSION_NONE",
+          "PERMISSION_PRINT",
+          "PERMISSION_PRINT_HIGH",
+          "PERMISSION_READING",
+          "TEXTRENDERING_FILL",
+          "TEXTRENDERING_FILL_AND_STROKE",
+          "TEXTRENDERING_FILL_AND_STROKE_PATH",
+          "TEXTRENDERING_FILL_PATH",
+          "TEXTRENDERING_INVISIBLE",
+          "TEXTRENDERING_STROKE",
+          "TEXTRENDERING_STROKE_PATH",
+          "TEXTRENDERING_TEXT_PATH",
+          "VALUE_ARRAY",
+          "VALUE_BINARY",
+          "VALUE_BOOLEAN",
+          "VALUE_DATE",
+          "VALUE_DICT",
+          "VALUE_INDIRECT",
+          "VALUE_NAME",
+          "VALUE_NONE",
+          "VALUE_NULL",
+          "VALUE_NUMBER",
+          "VALUE_STRING"
+        ],
+        "fields": [
+          "x1",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "callbacks": [
+          "pdfio_dict_cb_t",
+          "pdfio_error_cb_t",
+          "pdfio_output_cb_t",
+          "pdfio_password_cb_t"
+        ],
+        "version": "1.6.6",
+        "compiled_assertions_sha256": "3dd2bfab59c85174c5b1132c41445932fc1059a5341170f39a717162e5d1edd7"
+      },
+      "previous_standalone_suite": "2.9.0 test/output.xl",
+      "standalone_compatibility_package": "2.0.0",
+      "receipt_sha256": "9abf20f87001e5e1b921f716e6cb0a90b903d65ffe50ab9decb01495668a64c2",
+      "standalone_compatibility_log_sha256": "9e9d2383192e581e7368513a0eb3689ef78ba7cf6054d9d8f6511274fc7cf4d1"
+    },
+    "linux_x64": {
+      "compiler": "GCC 15.2.0 (Ubuntu)",
+      "qualified_receipt": {
+        "platform": "linux_x64",
+        "backend_version": "PDFio 1.6.6 + metadata, text, copy, output and format patches",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+          "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b"
+        },
+        "manifest_sha256": "e21b13aa82b43b8b5f7b4493bc25121d02bf23f2d430ce368914ef129812a4be",
+        "native_sha256": {
+          "libpdfio.so.1": "b983acf79639854d8dc15cfb0341150329ffd7c261200e555d715d4a3aac6f2d",
+          "libxlang_pdf.so": "382ca6d993402d09ba09b670d24c77f5a4c1e2f9e0bb2727b9626f82573f489a"
+        },
+        "resource_sha256": {
+          "resources/OpenSans-LICENSE.txt": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "resources/OpenSans-Regular.ttf": "037236ed4bf58a85f67074c165d308260fd6be01c86d7df4e79ea16eb273f8c5"
+        },
+        "fixture_sha256": {
+          "test/stream_native.c": "30e4caca719eab0858633127fa10efcc3173abd7bb0a227e96046dc5423de550",
+          "test/writing_native.c": "206da76512464087a538406317dc7239676f8e2f9883825c35fd21524671da05",
+          "test/drawing_native.c": "29cefa376d741318e8238faefd7d1495c23970fa7cfa85d1ad0d2edede31ff59",
+          "test/resources_native.c": "633d4beb195d19ed5916658a5af9db6f04e1f600b967236475246fa4f557d81a",
+          "test/fonts_native.c": "a4caec223cf4c4296e588f3e93da7d86ed158126cc7d1a977084aff9d1d8b923",
+          "test/metadata_text_fixtures.py": "09fdd733d27d5bf6c21f2706553405a31ef498b0a7aedcf386006b80b38b7582",
+          "test/copy_native.c": "0302fac4c510716ec721c6c7fa825324fd1ad0289cf3b4019ea788b959dbb3c6",
+          "test/io_native.c": "75956ba4789a4985d5a60212d332cf39f599a8f73b5bfa78054e44cd61abe65d",
+          "test/format_native.c": "c7e17efe465e4925d5e271a57a5e1902112387dbe38c168fedc97377c2505574"
+        },
+        "source_sha256": {
+          "src/containers.xl": "5e079a1b2030649c3209082792807866eca9557af7290ef25330f808e088f7fe",
+          "src/content.xl": "fdcd4b3f0f9a89e3e56b6e49b7289cf6125481c12006f1f9a8842c94a2ef4a78",
+          "src/document_options.xl": "5952b96f81eb0cd4317f98f49a99a3f663198860cfabe4612713cd34640ce753",
+          "src/fonts.xl": "7939a9cb7bd18644457d9f4091f5c11b86a0315bf6941c7607c4a80bb933396c",
+          "src/format.xl": "4172a1c8b133f14253cd874129f9ace80521523c470e66972e7d4de8c1e1f92c",
+          "src/io.xl": "e037cec0020cb7fb5890e5689e3d6fde61b5346b9194c1c32971bfd176991556",
+          "src/objects.xl": "a0ae6c7e7b2b5f8e56a442ce23d54609791432de8945a7254187fa087c23d05b",
+          "src/pdf.xl": "724c69bb053b29197c3579dff1c110bf713489f49d0ee311ed086096746d982c",
+          "src/resources.xl": "9d42bd93e742427bd54fdf7724cc93c4a06defe4e4ae9eaacac53727f61c350f",
+          "src/streams.xl": "1d38ae9f9b23a81c7f0f53a96e477c59edece7bbd99be0d01f3dad4616eae783",
+          "src/writing.xl": "5771accf215869fe11a088ad1b971e3a486c5329fba4696340d5bb5bf9842895",
+          "examples/document.xl": "c728f3c723833017dc0b3ba546d01f0e357e02bdb2f35336306cdabc86d7fb15",
+          "test/integration.xl": "da6319a2dcac262617f0f6f593e3f9de5ede211f49fe8a4d79cd7dcf71cff9f2",
+          "examples/inspect.xl": "40fb1b006314633782183c52a666e35c051e85faf44243a7ecffe2929e039420",
+          "test/object_graph.xl": "5420ba279187ea01e73b34a20e6fad5b936ad39c163893c8aa7ae638adabb5aa",
+          "examples/compose.xl": "1071c2c0b544ce24b6d6977db44125e4e07a9d2743254dc130f613c0d0eb41f1",
+          "test/writing.xl": "3ff7e035c3705f99792fe73f287340c8d1d7af109c622035f96c0916daaeed0e",
+          "examples/draw.xl": "de9373fb764b014f5ef93828593e6475642d47344bf55b49845b7d1d2255d617",
+          "test/drawing.xl": "4420e063aec24b0b3b510003529b94dd95f9852633d414503a1882da388b1e0d",
+          "examples/image.xl": "337bd3749bbbf5cc4b55f97853ec856740b00d4569d1401f6fe5423b018a7b10",
+          "test/resources.xl": "ade59de5d1949692d1dc71075fa55435f0975a46b218c60269d4bc9ab2950e20",
+          "examples/embed_font.xl": "b45b2c72e95ac29b9caccf88448637e4d0724deaee4ea398587c6afbd37d4e8f",
+          "test/fonts.xl": "7b3932935b9f41dc682deee8386216e8e4151db7e84e79e45d4c28cee4c6d322",
+          "examples/document_options.xl": "9546b776e00949d9c03f48a09cc9c48fc0100b36bab4568baaa69b3dca736f6a",
+          "test/document_options.xl": "1b6e784e951561199c0d2c51978a0028a4c303d19715d7884714514235d88a68",
+          "test/metadata_text.xl": "9b215da27e553d8916ebf534d23a9bf1331430e766f3787504b2135d73e0f724",
+          "examples/merge.xl": "a6e98a87b862688f239bc3b15f40425c712bb04dd6da9226d019013103fa02c1",
+          "test/copying.xl": "c6e0ec11a9ca38bede0ee35234fdc33239b242bdb7166ee8b59fc5f7f299cd52",
+          "test/tokens.xl": "4c43abb5631e7da0142114e948df17d24e7855b7047f8266032bee7997fb5c67",
+          "test/dictionary_visit.xl": "dda074bfae16dd9e7a0974ed939822af6607d3a4e0869c176571f50bb1bf7267",
+          "examples/stream_output.xl": "7266347b100e985aabeaa2cf7e87af57009542b8a008919d4b769b40aacdc632",
+          "test/output.xl": "8ff2f4b0791b4db255f64eb6574e5c7bb13df1b9bba0cf00c210cb807a749243",
+          "test/document_io.xl": "58aad2ecc62d9ecd270a04199fde2b14317e4416b619144ac9c74bf7c1991087",
+          "examples/invoice.xl": "8e5b2fffb15a043f5acd7e4081fdd857efdf275506db2d800acb018cb26e7a9d",
+          "test/format.xl": "61b03b8a5e6b9bd505811311e2f6db5b1293aacb746aaf1018e4085c8bf9a58a",
+          "test/format_errors.xl": "bde4053d21b28ed46f2dd21d5e6849580c971679cef66028f5d093937871a17d"
+        },
+        "results": [
+          {
+            "case": "examples/document.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inspect.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/object_graph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/compose.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/writing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/draw.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/drawing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/image.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/resources.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/embed_font.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/fonts.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/document_options.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/document_options.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/metadata_text.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/merge.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/copying.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tokens.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary_visit.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stream_output.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/output.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/document_io.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/invoice.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/format.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/format_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/pdf_bridge.h": "619edee0c95dfff91e7f7eacf9456859743ff7900b735cbf4fa6906627fca4e8",
+          "include/pdf_content_abi.h": "9934d63f8993188825db034cf0f6725cb919650d4b8d113b18d23f0e50a26ed5",
+          "include/pdf_document_abi.h": "4fa61577339c1888872da169aa0b49aa26b4a613868c39e6882d7b4ecf7b479b",
+          "include/pdf_font_abi.h": "88893b3586750777774a08a6e0c3d70cfd5d4e78e3a11543bd2d3e373c1dc64c",
+          "include/pdf_format_abi.h": "e11bd7e6165870873f25ea70b08681a7a75bd11bd24b10b38bfdaa7a37a319f3",
+          "include/pdf_resource_abi.h": "34b7ab5ce56e06eba2030e729cfbde0d1eb1a0b93ec81c18c698fcb853604f6d",
+          "include/pdfio-content.h": "fc7b8bd0fefb99be0d058cc4607301136b89233122139f0e4a2d05a4c5540d8e",
+          "include/pdfio.h": "8faea3206b1f8e0e4e59a540f789ee58a5507273a79964e105702b3a9f038751"
+        }
+      },
+      "catalog_sha256": "9a64631183790fa81f8523b53acf578f845935ff4d12fb915e7a57f8cccdb11e",
+      "catalog_declarations": {
+        "EnumConstantDecl": 55,
+        "EnumDecl": 8,
+        "FieldDecl": 4,
+        "FunctionDecl": 195,
+        "RecordDecl": 6,
+        "TypedefDecl": 19
+      },
+      "public_functions": 195,
+      "xlang_direct_declarations": 146,
+      "additional_bridge_imports": 49,
+      "without_direct_reference": [],
+      "vendor_exports_retained": 222,
+      "vendor_exports_added": [],
+      "bridge_exports_retained": 66,
+      "bridge_exports_added": [],
+      "abi_check_sha256": "515d024cd06427a0f0db457439d713a9d8b3f0d33ab07b685404dbfa779306d2",
+      "abi_contracts": {
+        "enums": [
+          "COLOR_ADOBE",
+          "COLOR_CGATS001",
+          "COLOR_P3_D65",
+          "COLOR_SRGB",
+          "ENCRYPTION_AES_128",
+          "ENCRYPTION_AES_256",
+          "ENCRYPTION_NONE",
+          "ENCRYPTION_RC4_128",
+          "ENCRYPTION_RC4_40",
+          "FILTER_ASCII85",
+          "FILTER_ASCIIHEX",
+          "FILTER_CCITTFAX",
+          "FILTER_CRYPT",
+          "FILTER_DCT",
+          "FILTER_FLATE",
+          "FILTER_JBIG2",
+          "FILTER_JPX",
+          "FILTER_LZW",
+          "FILTER_NONE",
+          "FILTER_RUNLENGTH",
+          "LINECAP_BUTT",
+          "LINECAP_ROUND",
+          "LINECAP_SQUARE",
+          "LINEJOIN_BEVEL",
+          "LINEJOIN_MITER",
+          "LINEJOIN_ROUND",
+          "PERMISSION_ALL",
+          "PERMISSION_ANNOTATE",
+          "PERMISSION_ASSEMBLE",
+          "PERMISSION_COPY",
+          "PERMISSION_FORMS",
+          "PERMISSION_MODIFY",
+          "PERMISSION_NONE",
+          "PERMISSION_PRINT",
+          "PERMISSION_PRINT_HIGH",
+          "PERMISSION_READING",
+          "TEXTRENDERING_FILL",
+          "TEXTRENDERING_FILL_AND_STROKE",
+          "TEXTRENDERING_FILL_AND_STROKE_PATH",
+          "TEXTRENDERING_FILL_PATH",
+          "TEXTRENDERING_INVISIBLE",
+          "TEXTRENDERING_STROKE",
+          "TEXTRENDERING_STROKE_PATH",
+          "TEXTRENDERING_TEXT_PATH",
+          "VALUE_ARRAY",
+          "VALUE_BINARY",
+          "VALUE_BOOLEAN",
+          "VALUE_DATE",
+          "VALUE_DICT",
+          "VALUE_INDIRECT",
+          "VALUE_NAME",
+          "VALUE_NONE",
+          "VALUE_NULL",
+          "VALUE_NUMBER",
+          "VALUE_STRING"
+        ],
+        "fields": [
+          "x1",
+          "x2",
+          "y1",
+          "y2"
+        ],
+        "callbacks": [
+          "pdfio_dict_cb_t",
+          "pdfio_error_cb_t",
+          "pdfio_output_cb_t",
+          "pdfio_password_cb_t"
+        ],
+        "version": "1.6.6",
+        "compiled_assertions_sha256": "503fa0387f4de9c8c3ebee71ed83bfd1aceafb07a23ea3b10707ebed20bff6d5"
+      },
+      "previous_standalone_suite": "2.9.0 test/output.xl",
+      "standalone_compatibility_package": "2.0.0",
+      "receipt_sha256": "3929c93b2da786d8df31d6d3f631b69da7c17abcfe7d040ee0b397da39bb2ec9",
+      "standalone_compatibility_log_sha256": "a6714cccf9d3dd345c201ebaca6eaae80e2208d5c46873149d5179dc93e07b58"
+    }
+  },
+  "api_review": {
+    "method": "tools/check_pdf_api.py compiled the 195 catalog signatures against the matching public headers, verified the enum values, version macros, rectangle layout, matrix and callback types, and identified ABI-checked generated C calls for the direct declarations and each mapped native adaptation. Each listed case contains the site on both platforms. Presence in generated code does not imply execution of every branch.",
+    "native_binding_sources_sha256": {
+      "pdf_binding.c": "1fecf24ed45b0a3d8ee6ddf7bb2143a1ba4c695ade14c1fc847f1f9ec78379a8",
+      "pdf_content.c": "a93b72b44af9e79dc644de6731a9cb3190792af5a12b14d5ef76413aeef4ddf6",
+      "pdf_fonts.c": "9991324c93a6b517690ed5612068c6e57d9d06af3b4a8c8ad2f62e464a0694d9",
+      "pdf_resources.c": "d6e2ef0b0f37c93845eeaf0b8125288a16b2957cd557113315a46cc9705014bb",
+      "pdf_write.c": "19e83dda06fa2658b172bb763988ea5c9b825e14460c348a35552db9cd66e3bf"
+    },
+    "function_columns": [
+      "C name",
+      "C signature",
+      "binding symbol",
+      "example or test with a generated call"
+    ],
+    "functions": [
+      [
+        "pdfioArrayAppendArray",
+        "bool (pdfio_array_t *, pdfio_array_t *)",
+        "xl_pdf_append_array",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioArrayAppendBinary",
+        "bool (pdfio_array_t *, const unsigned char *, size_t)",
+        "xl_pdf_append_binary",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioArrayAppendBoolean",
+        "bool (pdfio_array_t *, bool)",
+        "pdfioArrayAppendBoolean",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioArrayAppendDate",
+        "bool (pdfio_array_t *, time_t)",
+        "xl_pdf_append_date",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioArrayAppendDict",
+        "bool (pdfio_array_t *, pdfio_dict_t *)",
+        "xl_pdf_append_dict",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioArrayAppendName",
+        "bool (pdfio_array_t *, const char *)",
+        "pdfioArrayAppendName",
+        "examples/compose.xl"
+      ],
+      [
+        "pdfioArrayAppendNumber",
+        "bool (pdfio_array_t *, double)",
+        "pdfioArrayAppendNumber",
+        "examples/compose.xl"
+      ],
+      [
+        "pdfioArrayAppendObj",
+        "bool (pdfio_array_t *, pdfio_obj_t *)",
+        "pdfioArrayAppendObj",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioArrayAppendString",
+        "bool (pdfio_array_t *, const char *)",
+        "pdfioArrayAppendString",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioArrayCopy",
+        "pdfio_array_t *(pdfio_file_t *, pdfio_array_t *)",
+        "pdfioArrayCopy",
+        "test/copying.xl"
+      ],
+      [
+        "pdfioArrayCreate",
+        "pdfio_array_t *(pdfio_file_t *)",
+        "pdfioArrayCreate",
+        "examples/compose.xl"
+      ],
+      [
+        "pdfioArrayCreateColorFromICCObj",
+        "pdfio_array_t *(pdfio_file_t *, pdfio_obj_t *)",
+        "pdfioArrayCreateColorFromICCObj",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioArrayCreateColorFromMatrix",
+        "pdfio_array_t *(pdfio_file_t *, size_t, double, const double (*)[3], const double *)",
+        "xl_pdf_color_matrix",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioArrayCreateColorFromPalette",
+        "pdfio_array_t *(pdfio_file_t *, size_t, const unsigned char *)",
+        "xl_pdf_color_palette",
+        "examples/image.xl"
+      ],
+      [
+        "pdfioArrayCreateColorFromPrimaries",
+        "pdfio_array_t *(pdfio_file_t *, size_t, double, double, double, double, double, double, double, double, double)",
+        "pdfioArrayCreateColorFromPrimaries",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioArrayCreateColorFromStandard",
+        "pdfio_array_t *(pdfio_file_t *, size_t, pdfio_cs_t)",
+        "xl_pdf_color_standard",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioArrayGetArray",
+        "pdfio_array_t *(pdfio_array_t *, size_t)",
+        "pdfioArrayGetArray",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayGetBinary",
+        "unsigned char *(pdfio_array_t *, size_t, size_t *)",
+        "xl_pdf_array_binary",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayGetBoolean",
+        "bool (pdfio_array_t *, size_t)",
+        "pdfioArrayGetBoolean",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayGetDate",
+        "time_t (pdfio_array_t *, size_t)",
+        "xl_pdf_array_date",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayGetDict",
+        "pdfio_dict_t *(pdfio_array_t *, size_t)",
+        "pdfioArrayGetDict",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayGetName",
+        "const char *(pdfio_array_t *, size_t)",
+        "pdfioArrayGetName",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayGetNumber",
+        "double (pdfio_array_t *, size_t)",
+        "pdfioArrayGetNumber",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayGetObj",
+        "pdfio_obj_t *(pdfio_array_t *, size_t)",
+        "pdfioArrayGetObj",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayGetSize",
+        "size_t (pdfio_array_t *)",
+        "pdfioArrayGetSize",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayGetString",
+        "const char *(pdfio_array_t *, size_t)",
+        "pdfioArrayGetString",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayGetType",
+        "pdfio_valtype_t (pdfio_array_t *, size_t)",
+        "xl_pdf_array_type",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioArrayRemove",
+        "bool (pdfio_array_t *, size_t)",
+        "pdfioArrayRemove",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioContentBeginMarked",
+        "bool (pdfio_stream_t *, const char *, pdfio_dict_t *)",
+        "pdfioContentBeginMarked",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentClip",
+        "bool (pdfio_stream_t *, bool)",
+        "pdfioContentClip",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentDrawImage",
+        "bool (pdfio_stream_t *, const char *, double, double, double, double)",
+        "pdfioContentDrawImage",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentEndMarked",
+        "bool (pdfio_stream_t *)",
+        "pdfioContentEndMarked",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentFill",
+        "bool (pdfio_stream_t *, bool)",
+        "pdfioContentFill",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentFillAndStroke",
+        "bool (pdfio_stream_t *, bool)",
+        "pdfioContentFillAndStroke",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentMatrixConcat",
+        "bool (pdfio_stream_t *, double (*)[2])",
+        "xl_pdf_concat_matrix",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentMatrixRotate",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentMatrixRotate",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentMatrixScale",
+        "bool (pdfio_stream_t *, double, double)",
+        "pdfioContentMatrixScale",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentMatrixTranslate",
+        "bool (pdfio_stream_t *, double, double)",
+        "pdfioContentMatrixTranslate",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentPathClose",
+        "bool (pdfio_stream_t *)",
+        "pdfioContentPathClose",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentPathCurve",
+        "bool (pdfio_stream_t *, double, double, double, double, double, double)",
+        "pdfioContentPathCurve",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentPathCurve13",
+        "bool (pdfio_stream_t *, double, double, double, double)",
+        "pdfioContentPathCurve13",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentPathCurve23",
+        "bool (pdfio_stream_t *, double, double, double, double)",
+        "pdfioContentPathCurve23",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentPathEnd",
+        "bool (pdfio_stream_t *)",
+        "pdfioContentPathEnd",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentPathLineTo",
+        "bool (pdfio_stream_t *, double, double)",
+        "pdfioContentPathLineTo",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentPathMoveTo",
+        "bool (pdfio_stream_t *, double, double)",
+        "pdfioContentPathMoveTo",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentPathRect",
+        "bool (pdfio_stream_t *, double, double, double, double)",
+        "pdfioContentPathRect",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentRestore",
+        "bool (pdfio_stream_t *)",
+        "pdfioContentRestore",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentSave",
+        "bool (pdfio_stream_t *)",
+        "pdfioContentSave",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentSetDashPattern",
+        "bool (pdfio_stream_t *, double, double, double)",
+        "pdfioContentSetDashPattern",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetFillColorDeviceCMYK",
+        "bool (pdfio_stream_t *, double, double, double, double)",
+        "pdfioContentSetFillColorDeviceCMYK",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetFillColorDeviceGray",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetFillColorDeviceGray",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetFillColorDeviceRGB",
+        "bool (pdfio_stream_t *, double, double, double)",
+        "pdfioContentSetFillColorDeviceRGB",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentSetFillColorGray",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetFillColorGray",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetFillColorRGB",
+        "bool (pdfio_stream_t *, double, double, double)",
+        "pdfioContentSetFillColorRGB",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetFillColorSpace",
+        "bool (pdfio_stream_t *, const char *)",
+        "pdfioContentSetFillColorSpace",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetFlatness",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetFlatness",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetLineCap",
+        "bool (pdfio_stream_t *, pdfio_linecap_t)",
+        "xl_pdf_line_cap",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetLineJoin",
+        "bool (pdfio_stream_t *, pdfio_linejoin_t)",
+        "xl_pdf_line_join",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetLineWidth",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetLineWidth",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetMiterLimit",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetMiterLimit",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetStrokeColorDeviceCMYK",
+        "bool (pdfio_stream_t *, double, double, double, double)",
+        "pdfioContentSetStrokeColorDeviceCMYK",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetStrokeColorDeviceGray",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetStrokeColorDeviceGray",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetStrokeColorDeviceRGB",
+        "bool (pdfio_stream_t *, double, double, double)",
+        "pdfioContentSetStrokeColorDeviceRGB",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetStrokeColorGray",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetStrokeColorGray",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetStrokeColorRGB",
+        "bool (pdfio_stream_t *, double, double, double)",
+        "pdfioContentSetStrokeColorRGB",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetStrokeColorSpace",
+        "bool (pdfio_stream_t *, const char *)",
+        "pdfioContentSetStrokeColorSpace",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetTextCharacterSpacing",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetTextCharacterSpacing",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetTextFont",
+        "bool (pdfio_stream_t *, const char *, double)",
+        "pdfioContentSetTextFont",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentSetTextLeading",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetTextLeading",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetTextMatrix",
+        "bool (pdfio_stream_t *, double (*)[2])",
+        "xl_pdf_text_matrix",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetTextRenderingMode",
+        "bool (pdfio_stream_t *, pdfio_textrendering_t)",
+        "xl_pdf_text_rendering",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetTextRise",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetTextRise",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetTextWordSpacing",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetTextWordSpacing",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentSetTextXScaling",
+        "bool (pdfio_stream_t *, double)",
+        "pdfioContentSetTextXScaling",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentStroke",
+        "bool (pdfio_stream_t *)",
+        "pdfioContentStroke",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentTextBegin",
+        "bool (pdfio_stream_t *)",
+        "pdfioContentTextBegin",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentTextEnd",
+        "bool (pdfio_stream_t *)",
+        "pdfioContentTextEnd",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentTextMeasure",
+        "double (pdfio_obj_t *, const char *, double)",
+        "pdfioContentTextMeasure",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentTextMoveLine",
+        "bool (pdfio_stream_t *, double, double)",
+        "pdfioContentTextMoveLine",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentTextMoveTo",
+        "bool (pdfio_stream_t *, double, double)",
+        "pdfioContentTextMoveTo",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentTextNewLine",
+        "bool (pdfio_stream_t *)",
+        "pdfioContentTextNewLine",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentTextNewLineShow",
+        "bool (pdfio_stream_t *, double, double, bool, const char *)",
+        "pdfioContentTextNewLineShow",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentTextNewLineShowf",
+        "bool (pdfio_stream_t *, double, double, bool, const char *, ...)",
+        "pdfioContentTextNewLineShowf",
+        "examples/invoice.xl"
+      ],
+      [
+        "pdfioContentTextNextLine",
+        "bool (pdfio_stream_t *)",
+        "pdfioContentTextNextLine",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentTextShow",
+        "bool (pdfio_stream_t *, bool, const char *)",
+        "pdfioContentTextShow",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioContentTextShowJustified",
+        "bool (pdfio_stream_t *, bool, size_t, const double *, const char *const *)",
+        "xl_pdf_text_justified",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioContentTextShowf",
+        "bool (pdfio_stream_t *, bool, const char *, ...)",
+        "pdfioContentTextShowf",
+        "examples/invoice.xl"
+      ],
+      [
+        "pdfioDictClear",
+        "bool (pdfio_dict_t *, const char *)",
+        "pdfioDictClear",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictCopy",
+        "pdfio_dict_t *(pdfio_file_t *, pdfio_dict_t *)",
+        "pdfioDictCopy",
+        "test/copying.xl"
+      ],
+      [
+        "pdfioDictCreate",
+        "pdfio_dict_t *(pdfio_file_t *)",
+        "pdfioDictCreate",
+        "examples/compose.xl"
+      ],
+      [
+        "pdfioDictGetArray",
+        "pdfio_array_t *(pdfio_dict_t *, const char *)",
+        "pdfioDictGetArray",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictGetBinary",
+        "unsigned char *(pdfio_dict_t *, const char *, size_t *)",
+        "xl_pdf_dict_binary",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictGetBoolean",
+        "bool (pdfio_dict_t *, const char *)",
+        "pdfioDictGetBoolean",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictGetDate",
+        "time_t (pdfio_dict_t *, const char *)",
+        "xl_pdf_dict_date",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictGetDict",
+        "pdfio_dict_t *(pdfio_dict_t *, const char *)",
+        "pdfioDictGetDict",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictGetKey",
+        "const char *(pdfio_dict_t *, size_t)",
+        "pdfioDictGetKey",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictGetName",
+        "const char *(pdfio_dict_t *, const char *)",
+        "pdfioDictGetName",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictGetNumPairs",
+        "size_t (pdfio_dict_t *)",
+        "pdfioDictGetNumPairs",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictGetNumber",
+        "double (pdfio_dict_t *, const char *)",
+        "pdfioDictGetNumber",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictGetObj",
+        "pdfio_obj_t *(pdfio_dict_t *, const char *)",
+        "pdfioDictGetObj",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictGetRect",
+        "pdfio_rect_t *(pdfio_dict_t *, const char *, pdfio_rect_t *)",
+        "xl_pdf_dict_rect",
+        "examples/inspect.xl"
+      ],
+      [
+        "pdfioDictGetString",
+        "const char *(pdfio_dict_t *, const char *)",
+        "pdfioDictGetString",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictGetType",
+        "pdfio_valtype_t (pdfio_dict_t *, const char *)",
+        "xl_pdf_dict_type",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioDictIterateKeys",
+        "void (pdfio_dict_t *, pdfio_dict_cb_t, void *)",
+        "pdfioDictIterateKeys",
+        "test/dictionary_visit.xl"
+      ],
+      [
+        "pdfioDictSetArray",
+        "bool (pdfio_dict_t *, const char *, pdfio_array_t *)",
+        "xl_pdf_set_array",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictSetBinary",
+        "bool (pdfio_dict_t *, const char *, const unsigned char *, size_t)",
+        "xl_pdf_set_binary",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictSetBoolean",
+        "bool (pdfio_dict_t *, const char *, bool)",
+        "pdfioDictSetBoolean",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictSetDate",
+        "bool (pdfio_dict_t *, const char *, time_t)",
+        "xl_pdf_set_date",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictSetDict",
+        "bool (pdfio_dict_t *, const char *, pdfio_dict_t *)",
+        "xl_pdf_set_dict",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictSetName",
+        "bool (pdfio_dict_t *, const char *, const char *)",
+        "pdfioDictSetName",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictSetNull",
+        "bool (pdfio_dict_t *, const char *)",
+        "pdfioDictSetNull",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictSetNumber",
+        "bool (pdfio_dict_t *, const char *, double)",
+        "pdfioDictSetNumber",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictSetObj",
+        "bool (pdfio_dict_t *, const char *, pdfio_obj_t *)",
+        "pdfioDictSetObj",
+        "examples/compose.xl"
+      ],
+      [
+        "pdfioDictSetRect",
+        "bool (pdfio_dict_t *, const char *, pdfio_rect_t *)",
+        "xl_pdf_set_rect",
+        "examples/compose.xl"
+      ],
+      [
+        "pdfioDictSetString",
+        "bool (pdfio_dict_t *, const char *, const char *)",
+        "pdfioDictSetString",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioDictSetStringf",
+        "bool (pdfio_dict_t *, const char *, const char *, ...)",
+        "pdfioDictSetStringf",
+        "examples/invoice.xl"
+      ],
+      [
+        "pdfioFileAddOutputIntent",
+        "void (pdfio_file_t *, const char *, const char *, const char *, const char *, const char *, pdfio_obj_t *)",
+        "xl_pdf_output_intent",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioFileClose",
+        "bool (pdfio_file_t *)",
+        "xl_pdf_close",
+        "examples/document.xl"
+      ],
+      [
+        "pdfioFileCreate",
+        "pdfio_file_t *(const char *, const char *, pdfio_rect_t *, pdfio_rect_t *, pdfio_error_cb_t, void *)",
+        "xl_pdf_create",
+        "examples/document.xl"
+      ],
+      [
+        "pdfioFileCreateArrayObj",
+        "pdfio_obj_t *(pdfio_file_t *, pdfio_array_t *)",
+        "pdfioFileCreateArrayObj",
+        "examples/compose.xl"
+      ],
+      [
+        "pdfioFileCreateFontObjFromBase",
+        "pdfio_obj_t *(pdfio_file_t *, const char *)",
+        "pdfioFileCreateFontObjFromBase",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioFileCreateFontObjFromData",
+        "pdfio_obj_t *(pdfio_file_t *, const void *, size_t, bool)",
+        "xl_pdf_font_data",
+        "examples/embed_font.xl"
+      ],
+      [
+        "pdfioFileCreateFontObjFromFile",
+        "pdfio_obj_t *(pdfio_file_t *, const char *, bool)",
+        "pdfioFileCreateFontObjFromFile",
+        "examples/embed_font.xl"
+      ],
+      [
+        "pdfioFileCreateICCObjFromData",
+        "pdfio_obj_t *(pdfio_file_t *, const unsigned char *, size_t, size_t)",
+        "xl_pdf_icc_data",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioFileCreateICCObjFromFile",
+        "pdfio_obj_t *(pdfio_file_t *, const char *, size_t)",
+        "pdfioFileCreateICCObjFromFile",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioFileCreateImageObjFromData",
+        "pdfio_obj_t *(pdfio_file_t *, const unsigned char *, size_t, size_t, size_t, pdfio_array_t *, bool, bool)",
+        "xl_pdf_image_data",
+        "examples/image.xl"
+      ],
+      [
+        "pdfioFileCreateImageObjFromFile",
+        "pdfio_obj_t *(pdfio_file_t *, const char *, bool)",
+        "pdfioFileCreateImageObjFromFile",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioFileCreateNameObj",
+        "pdfio_obj_t *(pdfio_file_t *, const char *)",
+        "pdfioFileCreateNameObj",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioFileCreateNumberObj",
+        "pdfio_obj_t *(pdfio_file_t *, double)",
+        "pdfioFileCreateNumberObj",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioFileCreateObj",
+        "pdfio_obj_t *(pdfio_file_t *, pdfio_dict_t *)",
+        "pdfioFileCreateObj",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioFileCreateOutput",
+        "pdfio_file_t *(pdfio_output_cb_t, void *, const char *, pdfio_rect_t *, pdfio_rect_t *, pdfio_error_cb_t, void *)",
+        "xl_pdf_create_io",
+        "examples/document.xl"
+      ],
+      [
+        "pdfioFileCreatePage",
+        "pdfio_stream_t *(pdfio_file_t *, pdfio_dict_t *)",
+        "pdfioFileCreatePage",
+        "examples/compose.xl"
+      ],
+      [
+        "pdfioFileCreateStringObj",
+        "pdfio_obj_t *(pdfio_file_t *, const char *)",
+        "pdfioFileCreateStringObj",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioFileCreateTemporary",
+        "pdfio_file_t *(char *, size_t, const char *, pdfio_rect_t *, pdfio_rect_t *, pdfio_error_cb_t, void *)",
+        "xl_pdf_create_io",
+        "examples/document.xl"
+      ],
+      [
+        "pdfioFileFindObj",
+        "pdfio_obj_t *(pdfio_file_t *, size_t)",
+        "pdfioFileFindObj",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioFileGetAuthor",
+        "const char *(pdfio_file_t *)",
+        "pdfioFileGetAuthor",
+        "examples/document_options.xl"
+      ],
+      [
+        "pdfioFileGetCatalog",
+        "pdfio_dict_t *(pdfio_file_t *)",
+        "pdfioFileGetCatalog",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioFileGetCreationDate",
+        "time_t (pdfio_file_t *)",
+        "xl_pdf_creation_date",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileGetCreator",
+        "const char *(pdfio_file_t *)",
+        "pdfioFileGetCreator",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileGetID",
+        "pdfio_array_t *(pdfio_file_t *)",
+        "pdfioFileGetID",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioFileGetKeywords",
+        "const char *(pdfio_file_t *)",
+        "pdfioFileGetKeywords",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileGetLanguage",
+        "const char *(pdfio_file_t *)",
+        "pdfioFileGetLanguage",
+        "examples/document_options.xl"
+      ],
+      [
+        "pdfioFileGetModificationDate",
+        "time_t (pdfio_file_t *)",
+        "xl_pdf_modification_date",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileGetName",
+        "const char *(pdfio_file_t *)",
+        "pdfioFileGetName",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileGetNumObjs",
+        "size_t (pdfio_file_t *)",
+        "pdfioFileGetNumObjs",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioFileGetNumPages",
+        "size_t (pdfio_file_t *)",
+        "xl_pdf_pages",
+        "examples/document.xl"
+      ],
+      [
+        "pdfioFileGetObj",
+        "pdfio_obj_t *(pdfio_file_t *, size_t)",
+        "pdfioFileGetObj",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioFileGetPage",
+        "pdfio_obj_t *(pdfio_file_t *, size_t)",
+        "pdfioFileGetPage",
+        "examples/inspect.xl"
+      ],
+      [
+        "pdfioFileGetPermissions",
+        "pdfio_permission_t (pdfio_file_t *, pdfio_encryption_t *)",
+        "xl_pdf_permissions",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioFileGetProducer",
+        "const char *(pdfio_file_t *)",
+        "pdfioFileGetProducer",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileGetSubject",
+        "const char *(pdfio_file_t *)",
+        "pdfioFileGetSubject",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileGetTitle",
+        "const char *(pdfio_file_t *)",
+        "pdfioFileGetTitle",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileGetVersion",
+        "const char *(pdfio_file_t *)",
+        "xl_pdf_version",
+        "test/integration.xl"
+      ],
+      [
+        "pdfioFileOpen",
+        "pdfio_file_t *(const char *, pdfio_password_cb_t, void *, pdfio_error_cb_t, void *)",
+        "xl_pdf_open",
+        "examples/document.xl"
+      ],
+      [
+        "pdfioFileSetAuthor",
+        "void (pdfio_file_t *, const char *)",
+        "pdfioFileSetAuthor",
+        "examples/document_options.xl"
+      ],
+      [
+        "pdfioFileSetCreationDate",
+        "void (pdfio_file_t *, time_t)",
+        "xl_pdf_set_creation_date",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileSetCreator",
+        "void (pdfio_file_t *, const char *)",
+        "pdfioFileSetCreator",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileSetKeywords",
+        "void (pdfio_file_t *, const char *)",
+        "pdfioFileSetKeywords",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileSetLanguage",
+        "void (pdfio_file_t *, const char *)",
+        "xl_pdf_set_language",
+        "examples/document_options.xl"
+      ],
+      [
+        "pdfioFileSetModificationDate",
+        "void (pdfio_file_t *, time_t)",
+        "xl_pdf_set_modification_date",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileSetPermissions",
+        "bool (pdfio_file_t *, pdfio_permission_t, pdfio_encryption_t, const char *, const char *)",
+        "xl_pdf_set_permissions",
+        "examples/document_options.xl"
+      ],
+      [
+        "pdfioFileSetSubject",
+        "void (pdfio_file_t *, const char *)",
+        "pdfioFileSetSubject",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioFileSetTitle",
+        "void (pdfio_file_t *, const char *)",
+        "pdfioFileSetTitle",
+        "test/document_options.xl"
+      ],
+      [
+        "pdfioImageGetBytesPerLine",
+        "size_t (pdfio_obj_t *)",
+        "xl_pdf_image_row_bytes",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioImageGetHeight",
+        "double (pdfio_obj_t *)",
+        "pdfioImageGetHeight",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioImageGetWidth",
+        "double (pdfio_obj_t *)",
+        "pdfioImageGetWidth",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioObjClose",
+        "bool (pdfio_obj_t *)",
+        "pdfioObjClose",
+        "examples/document.xl"
+      ],
+      [
+        "pdfioObjCopy",
+        "pdfio_obj_t *(pdfio_file_t *, pdfio_obj_t *)",
+        "pdfioObjCopy",
+        "test/copying.xl"
+      ],
+      [
+        "pdfioObjCreateStream",
+        "pdfio_stream_t *(pdfio_obj_t *, pdfio_filter_t)",
+        "xl_pdf_create_stream",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioObjGetArray",
+        "pdfio_array_t *(pdfio_obj_t *)",
+        "pdfioObjGetArray",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioObjGetDict",
+        "pdfio_dict_t *(pdfio_obj_t *)",
+        "pdfioObjGetDict",
+        "examples/inspect.xl"
+      ],
+      [
+        "pdfioObjGetGeneration",
+        "unsigned short (pdfio_obj_t *)",
+        "pdfioObjGetGeneration",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioObjGetLength",
+        "size_t (pdfio_obj_t *)",
+        "pdfioObjGetLength",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioObjGetName",
+        "const char *(pdfio_obj_t *)",
+        "pdfioObjGetName",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioObjGetNumber",
+        "size_t (pdfio_obj_t *)",
+        "pdfioObjGetNumber",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioObjGetSubtype",
+        "const char *(pdfio_obj_t *)",
+        "pdfioObjGetSubtype",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioObjGetType",
+        "const char *(pdfio_obj_t *)",
+        "pdfioObjGetType",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioObjOpenStream",
+        "pdfio_stream_t *(pdfio_obj_t *, bool)",
+        "pdfioObjOpenStream",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioPageCopy",
+        "bool (pdfio_file_t *, pdfio_obj_t *)",
+        "pdfioPageCopy",
+        "examples/merge.xl"
+      ],
+      [
+        "pdfioPageDictAddColorSpace",
+        "bool (pdfio_dict_t *, const char *, pdfio_array_t *)",
+        "xl_pdf_add_color_space",
+        "test/resources.xl"
+      ],
+      [
+        "pdfioPageDictAddFont",
+        "bool (pdfio_dict_t *, const char *, pdfio_obj_t *)",
+        "pdfioPageDictAddFont",
+        "examples/draw.xl"
+      ],
+      [
+        "pdfioPageDictAddImage",
+        "bool (pdfio_dict_t *, const char *, pdfio_obj_t *)",
+        "pdfioPageDictAddImage",
+        "test/drawing.xl"
+      ],
+      [
+        "pdfioPageGetNumStreams",
+        "size_t (pdfio_obj_t *)",
+        "pdfioPageGetNumStreams",
+        "examples/inspect.xl"
+      ],
+      [
+        "pdfioPageOpenStream",
+        "pdfio_stream_t *(pdfio_obj_t *, size_t, bool)",
+        "pdfioPageOpenStream",
+        "examples/inspect.xl"
+      ],
+      [
+        "pdfioStreamClose",
+        "bool (pdfio_stream_t *)",
+        "pdfioStreamClose",
+        "examples/document.xl"
+      ],
+      [
+        "pdfioStreamConsume",
+        "bool (pdfio_stream_t *, size_t)",
+        "pdfioStreamConsume",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioStreamGetToken",
+        "bool (pdfio_stream_t *, char *, size_t)",
+        "xl_pdf_stream_token",
+        "test/copying.xl"
+      ],
+      [
+        "pdfioStreamPeek",
+        "ssize_t (pdfio_stream_t *, void *, size_t)",
+        "xl_pdf_stream_peek",
+        "test/object_graph.xl"
+      ],
+      [
+        "pdfioStreamPrintf",
+        "bool (pdfio_stream_t *, const char *, ...)",
+        "pdfioStreamPrintf",
+        "examples/invoice.xl"
+      ],
+      [
+        "pdfioStreamPutChar",
+        "bool (pdfio_stream_t *, int)",
+        "pdfioStreamPutChar",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioStreamPuts",
+        "bool (pdfio_stream_t *, const char *)",
+        "pdfioStreamPuts",
+        "examples/compose.xl"
+      ],
+      [
+        "pdfioStreamRead",
+        "ssize_t (pdfio_stream_t *, void *, size_t)",
+        "xl_pdf_stream_read",
+        "examples/inspect.xl"
+      ],
+      [
+        "pdfioStreamWrite",
+        "bool (pdfio_stream_t *, const void *, size_t)",
+        "pdfioStreamWrite",
+        "test/writing.xl"
+      ],
+      [
+        "pdfioStringCreate",
+        "char *(pdfio_file_t *, const char *)",
+        "pdfioStringCreate",
+        "test/format.xl"
+      ],
+      [
+        "pdfioStringCreatef",
+        "char *(pdfio_file_t *, const char *, ...)",
+        "pdfioStringCreatef",
+        "examples/invoice.xl"
+      ]
+    ]
+  },
+  "additional_checks": {
+    "independent_reader": "pypdf 6.19.0 strict mode on standalone Windows and Linux x64 output. Compared C and xlang Unicode metadata, 32 retained dictionary values, decoded page operators, 8250 payload bytes and text. Verified 32000 bytes after rejected nested writes, plus the previous stream and encryption fixtures.",
+    "callbacks": "Scoped string and formatter expiry, nested close rejection, exceptions, NUL rejection, invalid field width and output reentry.",
+    "native": "Both platforms ran the C formatting reference, write graph and rectangle test, callback rollback and short-write fixture. Staging rejected previous PDFio binaries without retained dictionary keys on both hosts.",
+    "linux_sanitizers": "ASan with leak detection and UBSan on prepared PDFio plus formatting, writing and callback fixtures. GNU ld strdup fault injection at formatted string, dictionary key and dictionary value allocations.",
+    "windows": "Reproduced failure with a Chinese TEMP directory before patching. Re-ran the Windows JIT and standalone tests with Chinese TEMP and checked the native helper in a directory containing CJK and a supplementary character, deletion, insufficient buffer capacity and fallback with TEMP unset.",
+    "windows_temp_fixture_sha256": "52d5c9d7b08193ab35ae50531b880324b8f814ffc49d3c554320b014b68340e8",
+    "tool_sha256": {
+      "check_pdf_output.py": "203dc8ff63143e2832abd235e6b4898eb5dd0998cb2ac4151b5c8ebe9d89e927",
+      "check_pdf_api.py": "ec0ba8c205104ff386ada60b1e5d0b69863afce9d73aa965f961a5fbe53edadc",
+      "stage_service_extlib.py": "6310c15f8cb473604c120d012ca151701b3a2e92e6d7949920f8e76277748307",
+      "check_native_extlib.py": "bb475056e13759d9b34a2625793008fb276e6571150dd39315bcd11aace1b47f",
+      "prepare_pdfio_sdk.py": "1a26b0b620bae2081571e6ab15f49c417d303491608728be738cfd55169562bf"
+    },
+    "log_sha256": {
+      "native-linux.log": "9612da4f487b43f98ca19df639b175ce3cdda0c5aed0e555140743d7fb7a2b5f",
+      "native-win.log": "f033b238ef21c7627ca821f2da9dc1655eafd1324f3f8673d63e33dfb31b9c86",
+      "interop-win.log": "0a3b126c541134b824c503c0403831bd8149fa873011f8d69655d51b8da7c12b",
+      "interop-linux.log": "0a3b126c541134b824c503c0403831bd8149fa873011f8d69655d51b8da7c12b",
+      "native-format-linux.log": "d0f47da443cb81a85f0aef00d589fd418b41c8c0fbac829d4a7666be17194dc8",
+      "native-format-win.log": "204a1c8f3fb02b220c67b749848609173b41a3b9db24d118ef9b61d4ff19c57d",
+      "native-writing-win.log": "1b867cc825f8b3ab323cb9ddf96a8ea925ea15aed4e8e89a8f7357863e97b1cd",
+      "native-writing-linux.log": "d3c594711dc3ab7c65a5d2b53fff4689c4d8ca191fccb94a095e5ddcb72b6b19",
+      "unicode-win.log": "9c31406c43c20f01f84a9bb720ef68f42eb930a5c749abf95fa969b026152e05",
+      "reject-win.log": "10d1ac6933ce5b38ce274dea10db94b7ddabcbe35503912c2ad40997b8cf3e6f",
+      "reject-linux.log": "0be953a9b8cfed82531eca265669de1ddec536fd8bd02407e9920f6f7934a5a5"
+    }
+  },
+  "remaining": [
+    "C variadic calls require trusted formats and matching C argument widths and types. Format and arguments are not cross-checked at runtime. The upstream format buffers are 8192 bytes including the terminator.",
+    "Pointer lifetime and failure paths need behavioral review beyond the generated call-site audit. No comprehensive allocation fault sweep or performance parity claim.",
+    "PDF/A profile selection is not a conformance test. PCLm-1.0 creation remains restricted to seekable files. Existing filter, encryption and token limits apply.",
+    "Separate candidate roots only. The installed runtime trees were not changed."
+  ]
+}
