@@ -20,8 +20,8 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括�
 由对象生命周期调用的函数及 xlang 直接声明。还需分别验收运行时分支、类型与字段、
 回调、错误及资源寿命。LevelDB 的公开 C++ 接口另行核对。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 244 个、Linux x64 有 243 个
-xlang 用例同时通过静态检查、JIT 和独立 AOT。差异为 Windows 专有的 RocksDB 列族导入测试。
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 249 个、Linux x64 有 247 个
+xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 多出的两项为 RocksDB 列族导入和索引批次固定读取。
 各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
@@ -33,7 +33,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。差异为 Windows 专
 | MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
 | PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 | 24 |
 | RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 | 25 |
-| RocksDB | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-prepared-20261215.json) | 14 | 13 |
+| RocksDB | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-indexed-20261215.json) | 19 | 17 |
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
 | GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
 | ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
@@ -1079,6 +1079,34 @@ Windows 11.1.1 与 Linux 9.11.2 的事务相关 C 函数均已覆盖 **94/94**�
 Linux 通过 ASan、UBSan 与泄漏检查。两端保留 2.3.0 的全部桥接导出，并用 2.0.0
 和 2.3.0 的独立程序加载新桥接库复测。后续仍需补齐自定义合并回调、独立索引批次、
 外部 SST 和其他配置接口。[2.4.0 验收记录及逐函数调用次数](../dev/release-materials/provenance/extlib-api-parity-rocksdb-prepared-20261215.json)
+
+### RocksDB 2.5.0 候选包
+
+[独立索引批次示例](../lib/bindings/kv_native/examples/indexed.xl)演示提交前读取待写数据、
+回滚删除、导出批次及恢复写入。`IndexedWriteBatch` 支持默认列族与命名列族、
+分段键值、合并、单次删除、日志、保存点、回滚、事务重放及时间戳后缀更新。
+组合迭代器保留数据库、列族、快照和批次的引用。修改批次时旧迭代器失效。
+比较器接受任意负数、零或正数。比较器抛出异常后，禁止再用该索引读取或提交数据。
+
+| 索引批次 C 接口 | Windows 11.1.1 | Linux 9.11.2 |
+| --- | ---: | ---: |
+| 公开头声明，含 `rocksdb_write_writebatch_wi` | 41 | 37 |
+| 声明但未导出 | 1 | 1 |
+| SDK 明确不支持的范围删除 | 4 | 4 |
+| JIT 与独立 AOT 均实际调用的可用入口 | 36/36 | 32/32 |
+| 每种运行模式下的索引批次调用次数 | 198 | 189 |
+
+两端均未导出 `rocksdb_writebatch_wi_create_from`。`fromData` 检查记录边界、条数和列族映射后
+重放支持的操作，生成新的序列号头。Windows 额外提供默认及命名列族的固定读取和带读取选项
+的组合迭代器。Linux 仍可通过基础迭代器使用快照。
+
+运行[调用检查](../tools/check_rocksdb_transactions.py)时加入 `--include-indexed`，
+可在临时副本中同时跟踪上述接口及 94 个事务入口。Windows 的 JIT 和独立 AOT 各覆盖
+130 个入口、941 次调用，Linux 各覆盖 126 个入口、932 次调用。两端各通过四组原生测试，
+包括分配失败、过期迭代器、回调释放和序列化数据截断。Linux 通过 ASan、UBSan 和泄漏检查。
+两端均保留 2.4.0 的全部桥接导出，2.0.0 和 2.4.0 的独立程序加载新桥接库通过回归。
+自定义合并回调、带时间戳的数据库比较器、外部 SST 和其他配置项仍待补齐。
+[2.5.0 验收记录及逐函数调用次数](../dev/release-materials/provenance/extlib-api-parity-rocksdb-indexed-20261215.json)
 
 ## libusb 2.1.0 候选包
 
