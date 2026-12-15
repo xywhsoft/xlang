@@ -1,5 +1,5 @@
 enum { XL6_STACK_ARRAY_MAX_LENGTH=64, XL6_STACK_ARRAY_FRAME_WORDS=512 };
-_Static_assert(XL6_STACK_ARRAY_MAX_LENGTH<=UINT8_MAX,"stack array ordinal must fit its emission metadata");
+_Static_assert(XL6_STACK_ARRAY_MAX_LENGTH < 128, "stack array length must fit its emission metadata");
 
 static bool xl6IrCgenElidedArrayCarrier(const XL6_IrModule* module,XL6_IrValueId value)
 {
