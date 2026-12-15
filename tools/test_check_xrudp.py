@@ -39,9 +39,9 @@ class RudpMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 109)
-        self.assertEqual(len(constants), 101)
-        self.assertEqual(sum(map(len, fields.values())), 223)
+        self.assertEqual(len(mapping), 120)
+        self.assertEqual(len(constants), 105)
+        self.assertEqual(sum(map(len, fields.values())), 230)
         self.assertEqual(mapping["xrtRudpDatagramSent"], "Datagrams.sent")
 
     def test_broader_sources_need_review(self):
@@ -76,6 +76,44 @@ class RudpMappingTests(unittest.TestCase):
 
 # Exercise every class, record projection, lifetime and physical argument check.
 MUTATIONS = {
+    "cipher_CipherAllocationSize": ("src/cipher.xl", "xrtRudpCipherAllocationSize"),
+    "cipher_CipherCreate": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherCreate(send, receive, local, peer, limit, output)"),
+    "cipher_CipherDestroy": ("native/cipher.c", "xrtRudpCipherDestroy(raw)"),
+    "cipher_CipherState": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherState(cipher, state)"),
+    "cipher_CipherSeal": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherSeal(cipher, input, size, output, capacity, written)"),
+    "cipher_CipherOpen": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherOpen(cipher, input, size, output, capacity, written)"),
+    "cipher_CipherInspect": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherInspect(cipher, input, size, output, capacity, written)"),
+    "cipher_CipherUpdateKey": ("src/cipher.xl", "xrtRudpCipherUpdateKey"),
+    "cipher_CipherRetirePrevious": ("src/cipher.xl", "xrtRudpCipherRetirePrevious"),
+    "cipher_CookieCreate": ("include/xlang_xrudp_cipher.h", "xrtRudpCookieCreate(key, scope, hash, address, now, output, capacity)"),
+    "cipher_CookieVerify": ("include/xlang_xrudp_cipher.h", "xrtRudpCookieVerify(current, NULL, scope, hash, address, now, age, cookie, size)"),
+    "cipher_limit": ("src/cipher.xl", "uint64 XRUDP_KEY_PACKETS_MAX"),
+    "cipher_age": ("src/cipher.xl", "uint64 XRUDP_COOKIE_MAX_AGE_US"),
+    "cipher_epoch": ("src/cipher.xl", "c_uint PreviousReceiveEpoch"),
+    "cipher_counter": ("src/cipher.xl", "uint64 NextPacketNumber"),
+    "cipher_confirmation": ("src/cipher.xl", "bool SendKeyPending"),
+    "cipher_factory": ("src/cipher.xl", "@factory(7,0,_destroyCipher)"),
+    "cipher_ids": ("src/cipher.xl", "c_uchar[16] localId"),
+    "cipher_send": ("src/cipher.xl", "func seal(Buffer input"),
+    "cipher_input": ("src/cipher.xl", "func open(bytes input"),
+    "cipher_inspect": ("src/cipher.xl", "func inspect(Buffer input"),
+    "cipher_seal_alias": ("src/cipher.xl", "sealInPlace(Buffer output, c_size offset"),
+    "cipher_inspect_alias": ("src/cipher.xl", "inspectInPlace(Buffer output, c_size offset"),
+    "cipher_open_alias": ("src/cipher.xl", "openInPlace(Buffer output, c_size offset"),
+    "cipher_issue": ("src/cipher.xl", "func issue(Buffer key"),
+    "cipher_rotating": ("src/cipher.xl", "func verify(Buffer currentKey, Buffer previousKey"),
+    "cipher_hash": ("src/cipher.xl", "func issue(Buffer key, c_uchar[16] scope, c_uchar[32] helloHash"),
+    "cipher_send_key": ("include/xlang_xrudp_cipher.h", "sendSize != XRUDP_KEY_SIZE"),
+    "cipher_receive_key": ("include/xlang_xrudp_cipher.h", "receiveSize != XRUDP_KEY_SIZE"),
+    "cipher_issue_key": ("include/xlang_xrudp_cipher.h", "keySize != XRUDP_KEY_SIZE"),
+    "cipher_current": ("include/xlang_xrudp_cipher.h", "if (currentSize != XRUDP_KEY_SIZE) return XRUDP_ARGUMENT"),
+    "cipher_previous": ("include/xlang_xrudp_cipher.h", "previousSize != XRUDP_KEY_SIZE"),
+    "cipher_rotation": ("include/xlang_xrudp_cipher.h", "current, previous, scope, hash, address, now, age, cookie, size"),
+    "cipher_bounds": ("include/xlang_xrudp_cipher.h", "size > capacity - offset"),
+    "cipher_seal_offset": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherSeal(cipher, (const unsigned char*)output + offset"),
+    "cipher_inspect_offset": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherInspect(cipher, (const unsigned char*)output + offset"),
+    "cipher_open_offset": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherOpen(cipher, (const unsigned char*)output + offset"),
+    "cipher_close": ("native/cipher.c", ".Destroy = dropCipher"),
     "address_StunDecode": ("include/xlang_xrudp_address.h", "xrtRudpStunDecode(data, size, message)"),
     "address_StunRequest": ("include/xlang_xrudp_address.h", "xrtRudpStunRequest(transaction, fingerprint, output, capacity, written)"),
     "address_StunIndication": ("include/xlang_xrudp_address.h", "xrtRudpStunIndication(transaction, fingerprint, output, capacity, written)"),

@@ -1,0 +1,43 @@
+import "xrudp" as r
+
+// Synthetic fixture from XRT test_cookie.c.
+func main(...) as int
+    auto current = Buffer(32)
+    auto next = Buffer(32)
+    c_uchar[16] scope
+    c_uchar[32] hash
+    for i in range(32)
+        hash[i] = c_uchar(160 + i)
+    end
+    for i in range(16)
+        scope[i] = c_uchar(i)
+    end
+    assert current.append(b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f")
+    assert next.append(b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20")
+    r.Address address
+    address.Family = c_uchar(4)
+    address.Port = c_ushort(4660)
+    address.Address[0] = c_uchar(127)
+    address.Address[3] = c_uchar(1)
+    auto now = uint64(72623859790382856)
+    auto output = Buffer(40)
+    assert output.resize(40)
+    assert r.Cookie.issue(current, scope, hash, address, now, output) == r.XRUDP_OK
+    auto saved = output.toBytes()
+    assert saved == b"\x01\x02\x03\x04\x05\x06\x07\x08\x8b\xeb\x29\xe2\x22\xb0\xed\x73\xbd\xb3\x26\x15\x4d\xd5\xf7\xb3\x5a\x16\x23\xcd\xea\x34\x45\xdb\xdc\x36\xdf\xe8\x89\x2b\xb1\x73"
+    auto age = uint64(0)
+    assert r.Cookie.verify(current, scope, hash, address, now, age, output) == r.XRUDP_OK
+    assert r.Cookie.verify(next, scope, hash, address, now, age, saved) == r.XRUDP_AUTH_FAILED
+    assert r.Cookie.verify(next, current, scope, hash, address, now, age, output) == r.XRUDP_OK
+    assert r.Cookie.verify(next, current, scope, hash, address, now, age, saved) == r.XRUDP_OK
+    auto last = now + r.XRUDP_COOKIE_MAX_AGE_US
+    assert r.Cookie.verify(current, scope, hash, address, last, age, output) == r.XRUDP_OK
+    assert r.Cookie.verify(current, scope, hash, address, last + uint64(1), age, output) == r.XRUDP_TIMEOUT
+    assert r.Cookie.verify(current, scope, hash, address, now - uint64(1), age, output) == r.XRUDP_TIMEOUT
+    assert r.Cookie.verify(current, scope, hash, address, now + uint64(2), uint64(1), output) == r.XRUDP_TIMEOUT
+    address.Port = c_ushort(4661)
+    assert r.Cookie.verify(current, scope, hash, address, last + uint64(1), age, output) == r.XRUDP_AUTH_FAILED
+    assert output.toBytes() == saved
+    println("xrudp address cookie reference output, age boundaries and key rotation passed")
+    return 0
+end

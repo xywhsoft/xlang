@@ -1,0 +1,40 @@
+import "xrudp" as r
+
+// 为演示把每轮发送上限调到 1。第二次发送会被拒绝，序号不会因此前进。
+func main(...) as int
+    auto send = Buffer(32)
+    auto receive = Buffer(32)
+    if not send.resize(32) or not receive.resize(32) then throw RuntimeError "无法准备密钥空间" end
+    try
+        crypto.fillRandomBytes(send)
+        crypto.fillRandomBytes(receive)
+        c_uchar[16] local
+        c_uchar[16] peer
+        local[0] = c_uchar(1)
+        peer[0] = c_uchar(2)
+        auto tx = r.Cipher.fromKeys(send, receive, local, peer, uint64(1))
+        try
+            auto frame = Buffer(4)
+            auto packet = Buffer(68)
+            if not frame.resize(4) or not packet.resize(68) then throw RuntimeError "无法准备发送空间" end
+            auto code, count = r.Wire.frameAppend(frame, r.XRUDP_FRAME_PING, c_uchar(0), b"")
+            if code != r.XRUDP_OK or count != 4 then throw RuntimeError "无法生成 PING 帧" end
+            auto first, n = tx.seal(frame, packet)
+            if first != r.XRUDP_OK then throw RuntimeError "第一次封包失败" end
+            auto second, written = tx.seal(frame, packet)
+            println("limited", second == r.XRUDP_LIMIT and written == 0)
+            if tx.updateKey() != r.XRUDP_OK then throw RuntimeError "无法更新发送密钥" end
+            auto status, state = tx.state()
+            if status != r.XRUDP_OK then throw RuntimeError "无法读取状态" end
+            println("epoch and next number", state.SendEpoch, state.NextPacketNumber)
+            // 下一次更新之前仍需收到对端的确认。
+            println("awaiting confirmation", state.SendKeyPending)
+        finally
+            tx.close()
+        end
+    finally
+        send.fill(0)
+        receive.fill(0)
+    end
+    return 0
+end

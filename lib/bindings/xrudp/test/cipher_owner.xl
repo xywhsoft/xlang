@@ -1,0 +1,55 @@
+import concurrent
+import "xrudp" as r
+
+// Synthetic material from XRT test_cipher.c. Never use these fixtures outside tests.
+func main(...) as int
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    assert a.append(b"\x01") and a.resize(32)
+    assert b.append(b"\x02") and b.resize(32)
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(3)
+    idB[0] = c_uchar(4)
+    auto ping = b"\x01\x00\x00\x00"
+    auto packet = Buffer(68)
+    auto plain = Buffer(4)
+    assert packet.resize(68) and plain.resize(4)
+    auto sender = r.Cipher.fromKeys(a, b, idA, idB)
+    auto receiver = r.Cipher.fromKeys(b, a, idB, idA)
+    // The native objects own independent snapshots.
+    assert a.resize(0) and b.resize(0)
+    assert a.append(b"new") and b.append(b"old")
+    auto worker = thread(func() as int
+        int denied = 0
+        try
+            auto result = sender.updateKey()
+        catch Error
+            denied = denied + 1
+        end
+        try
+            receiver.retirePrevious()
+        catch Error
+            denied = denied + 1
+        end
+        return denied
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 2
+    auto alias = sender
+    auto sent, count = sender.seal(ping, packet)
+    assert sent == r.XRUDP_OK and count == 68
+    sender.close()
+    auto snapshot = packet.toBytes()
+    bool expired = false
+    try
+        auto code, size = alias.seal(ping, packet)
+    catch Error
+        expired = true
+    end
+    assert expired and packet.toBytes() == snapshot
+    auto status, n = receiver.open(packet, plain)
+    assert status == r.XRUDP_OK and n == 4 and plain.toBytes() == ping
+    receiver.close()
+    println("xrudp cipher thread affinity, key snapshots and expired alias rejection passed")
+    return 0
+end

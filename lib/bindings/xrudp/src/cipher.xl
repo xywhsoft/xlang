@@ -1,0 +1,43 @@
+export const c_uint XRUDP_KEY_SIZE = 32
+export const uint64 XRUDP_KEY_PACKETS_MAX = 16777216
+export const c_uint XRUDP_COOKIE_SIZE = 40
+export const uint64 XRUDP_COOKIE_MAX_AGE_US = 30000000
+
+export extern "xrudpcipherstate" struct CipherState @header("xlang_xrudp_cipher.h")
+    c_uint SendEpoch
+    c_uint ReceiveEpoch
+    c_uint PreviousReceiveEpoch
+    uint64 NextPacketNumber
+    uint64 PacketsInSendEpoch
+    uint64 LargestReceivedPacket
+    bool SendKeyPending
+end
+
+extern "xrtRudpCipherDestroy" @header("xlang_xrudp_cipher.h") @no_raise @nonblocking @c_result("local_drop") func _destroyCipher(Cipher cipher)
+
+export extern "xrudpcipher*" class Cipher @header("xlang_xrudp_cipher.h") @lifetime("owned") @policy("xl6RudpCipherPolicy")
+    native point handle
+    static extern "xrtRudpCipherAllocationSize" @no_raise func allocationSize() as c_size
+    static extern "xl6RudpCipherCreate" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_ref(2) @c_ref(3) @c_result("owned_view") @factory(7,0,_destroyCipher) func fromKeys(Buffer sendKey, Buffer receiveKey, c_uchar[16] localId, c_uchar[16] peerId, uint64 packetLimit=0) as Cipher
+    extern "xl6RudpCipherState" @no_raise @c_const(0) @c_outputs(-1,1) func state() as (c_int, CipherState)
+    extern "xl6RudpCipherSeal" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) func seal(bytes input, Buffer output) as (c_int, c_size)
+    extern "xl6RudpCipherSeal" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) func seal(Buffer input, Buffer output) as (c_int, c_size)
+    extern "xl6RudpCipherSealInPlace" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,5) func sealInPlace(Buffer output, c_size offset, c_size size) as (c_int, c_size)
+    extern "xl6RudpCipherOpen" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) func open(bytes input, Buffer output) as (c_int, c_size)
+    extern "xl6RudpCipherOpen" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) func open(Buffer input, Buffer output) as (c_int, c_size)
+    extern "xl6RudpCipherOpenInPlace" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,5) func openInPlace(Buffer output, c_size offset, c_size size) as (c_int, c_size)
+    extern "xl6RudpCipherInspect" @no_raise @c_const(0) @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) func inspect(bytes input, Buffer output) as (c_int, c_size)
+    extern "xl6RudpCipherInspect" @no_raise @c_const(0) @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) func inspect(Buffer input, Buffer output) as (c_int, c_size)
+    extern "xl6RudpCipherInspectInPlace" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,5) func inspectInPlace(Buffer output, c_size offset, c_size size) as (c_int, c_size)
+    extern "xrtRudpCipherUpdateKey" @no_raise func updateKey() as c_uint
+    extern "xrtRudpCipherRetirePrevious" @no_raise func retirePrevious()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export class Cookie
+    static extern "xl6RudpCookieCreate" @header("xlang_xrudp_cipher.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_ref(2) @c_ref(3) @c_span(5,"void*","size_t") func issue(Buffer key, c_uchar[16] scope, c_uchar[32] helloHash, Address address, uint64 nowUs, Buffer output) as c_uint
+    static extern "xl6RudpCookieVerify" @header("xlang_xrudp_cipher.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_ref(2) @c_ref(3) @c_span(6,"const void*","size_t") func verify(Buffer currentKey, c_uchar[16] scope, c_uchar[32] helloHash, Address address, uint64 nowUs, uint64 maxAgeUs, bytes cookie) as c_uint
+    static extern "xl6RudpCookieVerify" @header("xlang_xrudp_cipher.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_ref(2) @c_ref(3) @c_span(6,"const void*","size_t") func verify(Buffer currentKey, c_uchar[16] scope, c_uchar[32] helloHash, Address address, uint64 nowUs, uint64 maxAgeUs, Buffer cookie) as c_uint
+    static extern "xl6RudpCookieVerifyRotating" @header("xlang_xrudp_cipher.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_ref(2) @c_ref(3) @c_ref(4) @c_span(7,"const void*","size_t") func verify(Buffer currentKey, Buffer previousKey, c_uchar[16] scope, c_uchar[32] helloHash, Address address, uint64 nowUs, uint64 maxAgeUs, bytes cookie) as c_uint
+    static extern "xl6RudpCookieVerifyRotating" @header("xlang_xrudp_cipher.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_ref(2) @c_ref(3) @c_ref(4) @c_span(7,"const void*","size_t") func verify(Buffer currentKey, Buffer previousKey, c_uchar[16] scope, c_uchar[32] helloHash, Address address, uint64 nowUs, uint64 maxAgeUs, Buffer cookie) as c_uint
+end

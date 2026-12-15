@@ -1,0 +1,34 @@
+import "xrudp" as r
+
+// 使用本机地址、演示用域标识和虚构的 HELLO 摘要，观察有效期边界。
+func main(...) as int
+    r.Address client
+    client.Family = c_uchar(4)
+    client.Port = c_ushort(40000)
+    client.Address[0] = c_uchar(127)
+    client.Address[3] = c_uchar(1)
+    c_uchar[16] scope
+    c_uchar[32] helloHash
+    scope[0] = c_uchar(1)
+    helloHash[0] = c_uchar(2)
+
+    auto key = Buffer(32)
+    auto token = Buffer(40)
+    if not key.resize(32) or not token.resize(40) then throw RuntimeError "无法准备空间" end
+    try
+        crypto.fillRandomBytes(key)
+        auto issued = uint64(10)
+        auto age = uint64(1000)
+        if r.Cookie.issue(key, scope, helloHash, client, issued, token) != r.XRUDP_OK then
+            throw RuntimeError "无法生成地址校验值"
+        end
+        auto last = issued + age
+        auto now = r.Cookie.verify(key, scope, helloHash, client, last, age, token)
+        auto later = r.Cookie.verify(key, scope, helloHash, client, last + uint64(1), age, token)
+        println("valid at limit", now == r.XRUDP_OK)
+        println("expired one microsecond later", later == r.XRUDP_TIMEOUT)
+    finally
+        key.fill(0)
+    end
+    return 0
+end

@@ -6,10 +6,10 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c", "native/address.c"],
-    "xlSources": ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl", "src/address.xl"],
+    "cSources": ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c", "native/address.c", "native/cipher.c"],
+    "xlSources": ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl", "src/address.xl", "src/cipher.xl"],
     "includeDirs": ["include"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_CRC32", "XRT_MODULE_RANDOM_SECURE"]
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_CRC32", "XRT_MODULE_RANDOM_SECURE", "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_CRYPTO_HMAC_SHA256"]
   },
   "links": [],
   "loadlibs": [],

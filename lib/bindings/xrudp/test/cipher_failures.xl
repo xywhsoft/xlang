@@ -1,0 +1,50 @@
+import "xrudp" as r
+
+// Synthetic material from XRT test_cipher.c. Never use these fixtures outside tests.
+func main(...) as int
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    assert a.append(b"\x01") and a.resize(32)
+    assert b.append(b"\x02") and b.resize(32)
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(3)
+    idB[0] = c_uchar(4)
+    auto ping = b"\x01\x00\x00\x00"
+    auto packet = Buffer(68)
+    auto plain = Buffer(4)
+    assert packet.resize(68) and plain.resize(4)
+    auto sender = r.Cipher.fromKeys(a, b, idA, idB)
+    auto receiver = r.Cipher.fromKeys(b, a, idB, idA)
+    assert packet.resize(67)
+    auto before = packet.toBytes()
+    auto small, zero = sender.seal(ping, packet)
+    assert small == r.XRUDP_LIMIT and zero == 0 and packet.toBytes() == before
+    auto malformed, ignored = sender.seal(b"\x01\x00\x00", packet)
+    assert malformed != r.XRUDP_OK and ignored == 0 and packet.toBytes() == before
+    auto read, initial = sender.state()
+    assert read == r.XRUDP_OK and initial.NextPacketNumber == 1 and initial.PacketsInSendEpoch == 0
+    assert packet.resize(68)
+    auto sent, n = sender.seal(ping, packet)
+    assert sent == r.XRUDP_OK and n == 68
+    auto original = packet.toBytes()
+    // Change only the final tag byte of the fixed reference vector.
+    assert packet.resize(67) and packet.append(b"\x72")
+    auto saved = plain.toBytes()
+    auto bad, size = receiver.open(packet, plain)
+    assert bad == r.XRUDP_AUTH_FAILED and size == 0 and plain.toBytes() == saved
+    auto rejected, none = receiver.inspect(packet, plain)
+    assert rejected == r.XRUDP_AUTH_FAILED and none == 0 and plain.toBytes() == saved
+    assert plain.resize(3)
+    auto limit, count = receiver.open(original, plain)
+    assert limit == r.XRUDP_LIMIT and count == 0
+    auto status, state = receiver.state()
+    assert status == r.XRUDP_OK and state.LargestReceivedPacket == 0 and state.ReceiveEpoch == 1
+    assert plain.resize(4)
+    auto accepted, length = receiver.open(original, plain)
+    assert accepted == r.XRUDP_OK and length == 4 and plain.toBytes() == ping
+    sender.close()
+    receiver.close()
+    println("xrudp packet protection failure preserves replay state, counters and destination passed")
+    return 0
+end

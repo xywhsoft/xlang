@@ -343,3 +343,67 @@ int xrudpAddressReference(size_t count, int scenario, RudpSample* sample)
     xrtSecureZero(&job, sizeof(job));
     return ok;
 }
+
+int xrudpCipherReference(size_t count, int scenario, RudpSample* sample)
+{
+    static const unsigned char a[32] = {1}, b[32] = {2}, idA[16] = {3}, idB[16] = {4};
+    static const unsigned char ping[] = {1, 0, 0, 0}, digest[32] = {0};
+    xrudpaddress address = {4, 4000, 0, {127, 0, 0, 1}};
+    unsigned char packet[68], plain[4], token[40];
+    xrudpcipher* sender = NULL;
+    xrudpcipher* receiver = NULL;
+    size_t n, m;
+    int ok = xrtRudpCipherCreate(a, b, idA, idB, 0, &sender) == XRUDP_OK &&
+             xrtRudpCipherCreate(b, a, idB, idA, 0, &receiver) == XRUDP_OK;
+    if (ok && (scenario == 2 || scenario == 5)) {
+        ok = xrtRudpCipherSeal(sender, ping, sizeof(ping), packet, sizeof(packet), &n) == XRUDP_OK && n == 68;
+        if (ok && scenario == 5)
+            ok = xrtRudpCipherOpen(receiver, packet, n, plain, sizeof(plain), &m) == XRUDP_OK && m == 4;
+    } else if (ok && scenario >= 8 && scenario <= 10) {
+        ok = xrtRudpCookieCreate(a, idA, digest, &address, 100, token, sizeof(token)) == XRUDP_OK;
+    }
+    RudpSample before;
+    xrudpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 0) {
+            xrudpcipherstate state;
+            ok = xrtRudpCipherState(sender, &state) == XRUDP_OK && state.NextPacketNumber == 1;
+        } else if (scenario == 1) {
+            ok = xrtRudpCipherSeal(sender, ping, sizeof(ping), packet, sizeof(packet), &n) == XRUDP_OK && n == 68;
+        } else if (scenario == 2) {
+            ok = xrtRudpCipherInspect(receiver, packet, sizeof(packet), plain, sizeof(plain), &n) == XRUDP_OK && n == 4;
+        } else if (scenario == 3) {
+            ok = xrtRudpCipherSeal(sender, ping, sizeof(ping), packet, sizeof(packet), &n) == XRUDP_OK && n == 68 &&
+                 xrtRudpCipherOpen(receiver, packet, n, plain, sizeof(plain), &m) == XRUDP_OK && m == 4;
+        } else if (scenario == 4) {
+            ok = xrtRudpCipherSeal(sender, ping, sizeof(ping), packet, sizeof(packet), &n) == XRUDP_OK && n == 68 &&
+                 xrtRudpCipherOpen(receiver, packet, n, packet, sizeof(packet), &m) == XRUDP_OK && m == 4;
+        } else if (scenario == 5) {
+            ok = xrtRudpCipherOpen(receiver, packet, sizeof(packet), plain, sizeof(plain), &n) == XRUDP_DUPLICATE && n == 0;
+        } else if (scenario == 6) {
+            ok = xrtRudpCipherSeal(sender, ping, sizeof(ping), packet, sizeof(packet) - 1, &n) == XRUDP_LIMIT && n == 0;
+        } else if (scenario == 7) {
+            ok = xrtRudpCookieCreate(a, idA, digest, &address, 100, token, sizeof(token)) == XRUDP_OK;
+        } else if (scenario == 8) {
+            ok = xrtRudpCookieVerify(a, NULL, idA, digest, &address, 100, 5, token, sizeof(token)) == XRUDP_OK;
+        } else if (scenario == 9) {
+            ok = xrtRudpCookieVerify(b, a, idA, digest, &address, 100, 5, token, sizeof(token)) == XRUDP_OK;
+        } else if (scenario == 10) {
+            ok = xrtRudpCookieVerify(a, NULL, idA, digest, &address, 106, 5, token, sizeof(token)) == XRUDP_TIMEOUT;
+        } else {
+            xrudpcipher* fresh = NULL;
+            ok = xrtRudpCipherCreate(a, b, idA, idB, 0, &fresh) == XRUDP_OK;
+            if (ok && scenario == 12) ok = xrtRudpCipherUpdateKey(fresh) == XRUDP_OK;
+            xrtRudpCipherDestroy(fresh);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrudpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xrtRudpCipherDestroy(receiver);
+    xrtRudpCipherDestroy(sender);
+    return ok;
+}

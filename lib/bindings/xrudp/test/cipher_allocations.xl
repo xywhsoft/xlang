@@ -1,0 +1,77 @@
+import "xrudp" as r
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func tryCipher(Buffer a, Buffer b, c_uchar[16] idA, c_uchar[16] idB) as r.Cipher
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Cipher? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Cipher.fromKeys(a, b, idA, idB)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Cipher allocation"
+end
+
+// Synthetic material from XRT test_cipher.c. Never use these fixtures outside tests.
+func main(...) as int
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    assert a.append(b"\x01") and a.resize(32)
+    assert b.append(b"\x02") and b.resize(32)
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(3)
+    idB[0] = c_uchar(4)
+    auto ping = b"\x01\x00\x00\x00"
+    auto packet = Buffer(68)
+    auto plain = Buffer(4)
+    assert packet.resize(68) and plain.resize(4)
+    auto tx = tryCipher(a, b, idA, idB)
+    auto rx = tryCipher(b, a, idB, idA)
+    auto token = Buffer(40)
+    assert token.resize(40)
+    c_uchar[32] digest
+    r.Address address
+    address.Family = c_uchar(4)
+    address.Port = c_ushort(4000)
+    address.Address[0] = c_uchar(127)
+    address.Address[3] = c_uchar(1)
+    bool hit = false
+    assert failAfter(uint64(0))
+    try
+        auto encoded, n = tx.seal(ping, packet)
+        assert encoded == r.XRUDP_OK and n == 68
+        auto read, size = rx.inspect(packet, plain)
+        assert read == r.XRUDP_OK and size == 4
+        auto consumed, m = rx.open(packet, plain)
+        assert consumed == r.XRUDP_OK and m == 4
+        assert tx.updateKey() == r.XRUDP_OK
+        auto code, state = tx.state()
+        assert code == r.XRUDP_OK and state.SendKeyPending and state.SendEpoch == 2
+        assert r.Cookie.issue(a, idA, digest, address, uint64(1), token) == r.XRUDP_OK
+        assert r.Cookie.verify(b, a, idA, digest, address, uint64(2), uint64(0), token) == r.XRUDP_OK
+    finally
+        hit = triggered()
+        clearFailure()
+    end
+    assert not hit
+    tx.close()
+    rx.close()
+    println("xrudp cipher constructor rollback and allocation-free protection and cookie operations passed")
+    return 0
+end

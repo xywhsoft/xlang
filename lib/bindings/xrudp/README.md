@@ -1,6 +1,6 @@
-# xrudp 报文、有序流与地址管理
+# xrudp 报文、有序流、地址管理与报文保护
 
-导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery` 和 `rudp_punch` 十二个模块，覆盖 109 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界和地址管理，所有示例都能离线运行。尚未接入会话、加密、握手、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
+导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery`、`rudp_punch`、`rudp_crypto` 和 `rudp_cookie` 十四个模块，覆盖 120 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界、地址管理和报文保护，所有示例都能离线运行。尚未接入会话、Noise 协商、握手、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
 
 ## 按顺序练习
 
@@ -26,6 +26,9 @@
 | 16 | [区分等待与超时](examples/discovery_retry.xl) | 观察本地队列暂满时的重复取包，再登记发送并检查下一次重试时间 |
 | 17 | [关联请求与响应](examples/discovery_mapping.xl) | 由模拟服务端生成响应，比较服务端口与观察到的映射端口 |
 | 18 | [轮流处理两个目标](examples/candidate_turns.xl) | 用虚拟时钟观察两个本机端口的调度先后，最后取消 |
+| 19 | [预读和提交受保护报文](examples/packet_protection.xl) | 同一报文预读后接收序号仍为 0，提交后变成 1 |
+| 20 | [观察发送上限](examples/packet_budget.xl) | 每轮只允许发送一个包，更新密钥后下一序号仍是 2 |
+| 21 | [检查地址校验值的有效期](examples/cookie_age.xl) | 用同一份输入比较年龄上限和多一微秒时的结果 |
 
 ## 读写报文
 
@@ -98,6 +101,23 @@
 - `next` 返回状态、写入长度、目标地址、索引和下次可操作时间。成功时才可使用目标与索引。确认本次本地发送用 `sent`，该路由确定不可用才调用 `reject`。临时背压保留同一份待发数据。每个目标最多六次，本地提交间隔至少 50000 微秒。同一个套接字上有多项任务时由调用方统一限制频率。完成仅表示本地调度结束，对方是否收到仍需独立确认。
 - 两种任务都限创建线程访问。`state` 返回状态码和可独立保存的快照。`cancel` 终止未完成的工作。重新 `init` 前先结束旧的发送，初始化失败保留原状态。用完后 `close` 释放原生存储。
 
+## 报文保护与地址校验
+
+[报文保护示例](examples/packet_protection.xl)在同一进程中模拟两个方向，使用临时随机材料。这里只展示底层状态与调用顺序，未连接网络。真实连接还需要握手和对端身份验证。测试与基准里的固定数据只用于离线复现。
+
+### 保护一组完整帧
+
+- `Cipher.allocationSize()` 给出单个原生对象所需字节数。`Cipher.fromKeys(sendKey, receiveKey, localId, peerId, packetLimit=0)` 对应 `xrtRudpCipherCreate`。每个方向的密钥是恰好 32 字节的 `Buffer`，两者要不同。连接标识是非全零的 `c_uchar[16]`。同一轮密钥的包数上限传 0 时取上游默认值 16777216。发送计数从序号 1 开始。
+- 调用期间借用密钥缓冲区，先检查长度再交给上游。原生对象持有独立副本，销毁时清除。仅创建线程可以操作。用 `finally` 确保调用 `close`，输入缓冲区由调用方另行处理。示例结束时用 `fill(0)` 覆盖输入缓冲区的内容。
+- `seal` 接受完整帧，输出需要容纳 48 字节头部、帧数据和 16 字节标签。`inspect` 验证并复制明文，不推进接收窗口。`open` 再次验证，成功时提交接收状态。先判断返回码，再读取本次返回长度内的数据。认证失败、收到重复包和本地空间不足分别对应 `XRUDP_AUTH_FAILED`、`XRUDP_DUPLICATE` 和 `XRUDP_LIMIT`。失败时写入量为零，不修改输出和收发状态。
+- 分离的输入可用 `bytes` 或 `Buffer`，输出用已经 `resize` 的独立 `Buffer`。输入输出重叠用 `sealInPlace`、`inspectInPlace` 或 `openInPlace`。传一个缓冲区、输入偏移和输入长度，输出从缓冲区起点开始。原地预读可能覆盖原报文，要再次提交时须保留原报文字节。
+- `updateKey` 更新发送密钥，发送序号持续递增。通过 `state` 返回的快照检查 `SendKeyPending`，未得到确认时再次更新会返回 `XRUDP_BACKPRESSURE`。连接层负责可靠传送确认，乱序宽限期结束后由接收方调用 `retirePrevious`。
+
+### 校验地址
+
+- `Cookie.issue` 对应 `xrtRudpCookieCreate`，向调用方提供的缓冲区写入 40 字节。参数包含 32 字节密钥、16 字节非零域标识、32 字节 HELLO 摘要、地址和本地单调时钟读数。域标识和摘要分别用固定数组传入。示例用虚构摘要展示时间边界。实际应用须使用上游规定的完整 HELLO 摘要。
+- `Cookie.verify` 使用当前密钥，轮换期可在其后显式传入上一把密钥。两个版本都接受 `bytes` 或 `Buffer` 校验值。时间与最大年龄都按微秒计，最大年龄传 0 选用 30000000 微秒。通过内容校验后，恰好达到上限仍有效，再过一微秒返回 `XRUDP_TIMEOUT`。地址校验只用于确认地址可达性，身份与业务授权由上层处理。
+
 ## 验证
 
-上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。
+上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)、[报文保护工作负载](bench/cipher.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。

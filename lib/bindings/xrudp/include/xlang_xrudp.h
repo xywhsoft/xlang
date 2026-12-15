@@ -9,6 +9,8 @@
 #define XRUDP_MODULE_RUDP_MESSAGE
 #define XRUDP_MODULE_RUDP_DISCOVERY
 #define XRUDP_MODULE_RUDP_PUNCH
+#define XRUDP_MODULE_RUDP_CRYPTO
+#define XRUDP_MODULE_RUDP_COOKIE
 #include "../vendor/xrudp.h"
 
 #endif

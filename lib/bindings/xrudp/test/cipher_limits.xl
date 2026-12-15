@@ -1,0 +1,60 @@
+import "xrudp" as r
+
+// Synthetic material from XRT test_cipher.c. Never use these fixtures outside tests.
+func main(...) as int
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    assert a.append(b"\x01") and a.resize(32)
+    assert b.append(b"\x02") and b.resize(32)
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(3)
+    idB[0] = c_uchar(4)
+
+    auto short = Buffer(32)
+    auto longKey = Buffer(33)
+    assert short.resize(31) and longKey.resize(33)
+    c_uchar[16] empty
+    int denied = 0
+    try
+        auto invalid = r.Cipher.fromKeys(a, a, idA, idB)
+        invalid.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then denied = denied + 1 end
+    end
+    try
+        auto invalid = r.Cipher.fromKeys(short, b, idA, idB)
+        invalid.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then denied = denied + 1 end
+    end
+    try
+        auto invalid = r.Cipher.fromKeys(a, longKey, idA, idB)
+        invalid.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then denied = denied + 1 end
+    end
+    try
+        auto invalid = r.Cipher.fromKeys(a, b, empty, idB)
+        invalid.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then denied = denied + 1 end
+    end
+    try
+        auto invalid = r.Cipher.fromKeys(a, b, idA, empty)
+        invalid.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then denied = denied + 1 end
+    end
+    try
+        auto invalid = r.Cipher.fromKeys(a, b, idA, idB, r.XRUDP_KEY_PACKETS_MAX + uint64(1))
+        invalid.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then denied = denied + 1 end
+    end
+    assert denied == 6
+    auto valid = r.Cipher.fromKeys(a, b, idA, idB, r.XRUDP_KEY_PACKETS_MAX)
+    valid.close()
+    println("xrudp cipher key extents, direction separation, IDs and packet bounds passed")
+    return 0
+end

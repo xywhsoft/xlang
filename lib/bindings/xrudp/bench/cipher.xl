@@ -1,0 +1,119 @@
+import "xrudp" as r
+
+extern "RudpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrudpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrudpCipherReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    // Exactly the synthetic material from XRT test_cipher.c.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    assert a.append(b"\x01") and a.resize(32)
+    assert b.append(b"\x02") and b.resize(32)
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(3)
+    idB[0] = c_uchar(4)
+    auto ping = b"\x01\x00\x00\x00"
+    auto packet = Buffer(68)
+    auto plain = Buffer(4)
+    assert packet.resize(68) and plain.resize(4)
+    auto sender = r.Cipher.fromKeys(a, b, idA, idB)
+    auto receiver = r.Cipher.fromKeys(b, a, idB, idA)
+    auto token = Buffer(40)
+    assert token.resize(40)
+    c_uchar[32] digest
+    r.Address address
+    address.Family = c_uchar(4)
+    address.Port = c_ushort(4000)
+    address.Address[0] = c_uchar(127)
+    address.Address[3] = c_uchar(1)
+    auto stamp = uint64(100)
+    auto lifetime = uint64(5)
+    if scenario == 2 or scenario == 5 then
+        auto prepared, size = sender.seal(ping, packet)
+        assert prepared == r.XRUDP_OK and size == 68
+        if scenario == 5 then
+            auto accepted, used = receiver.open(packet, plain)
+            assert accepted == r.XRUDP_OK and used == 4
+        end
+    elseif scenario == 6 then
+        assert packet.resize(67)
+    elseif scenario >= 8 and scenario <= 10 then
+        assert r.Cookie.issue(a, idA, digest, address, stamp, token) == r.XRUDP_OK
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto code, state = sender.state()
+            assert code == r.XRUDP_OK and state.NextPacketNumber == 1
+        elseif scenario == 1 then
+            auto code, n = sender.seal(ping, packet)
+            assert code == r.XRUDP_OK and n == 68
+        elseif scenario == 2 then
+            auto code, n = receiver.inspect(packet, plain)
+            assert code == r.XRUDP_OK and n == 4
+        elseif scenario == 3 then
+            auto encoded, n = sender.seal(ping, packet)
+            assert encoded == r.XRUDP_OK and n == 68
+            auto decoded, m = receiver.open(packet, plain)
+            assert decoded == r.XRUDP_OK and m == 4
+        elseif scenario == 4 then
+            auto encoded, n = sender.seal(ping, packet)
+            assert encoded == r.XRUDP_OK and n == 68
+            auto decoded, m = receiver.openInPlace(packet, c_size(0), n)
+            assert decoded == r.XRUDP_OK and m == 4
+        elseif scenario == 5 then
+            auto code, n = receiver.open(packet, plain)
+            assert code == r.XRUDP_DUPLICATE and n == 0
+        elseif scenario == 6 then
+            auto code, n = sender.seal(ping, packet)
+            assert code == r.XRUDP_LIMIT and n == 0
+        elseif scenario == 7 then
+            assert r.Cookie.issue(a, idA, digest, address, stamp, token) == r.XRUDP_OK
+        elseif scenario == 8 then
+            assert r.Cookie.verify(a, idA, digest, address, stamp, lifetime, token) == r.XRUDP_OK
+        elseif scenario == 9 then
+            assert r.Cookie.verify(b, a, idA, digest, address, stamp, lifetime, token) == r.XRUDP_OK
+        elseif scenario == 10 then
+            assert r.Cookie.verify(a, idA, digest, address, uint64(106), lifetime, token) == r.XRUDP_TIMEOUT
+        else
+            auto fresh = r.Cipher.fromKeys(a, b, idA, idB)
+            if scenario == 12 then assert fresh.updateKey() == r.XRUDP_OK end
+            fresh.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    receiver.close()
+    sender.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    array<string> names = ["state", "seal", "inspect", "roundtrip", "inplace", "duplicate", "short", "issue", "verify", "previous", "expired", "create", "update"]
+    for i in range(names.length)
+        if args[3] == names[i] then
+            measure(args[1] == "c", 1, c_int(i))
+            measure(args[1] == "c", count, c_int(i))
+            return 0
+        end
+    end
+    throw RuntimeError "unknown cipher scenario"
+end

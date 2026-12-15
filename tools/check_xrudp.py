@@ -1,4 +1,4 @@
-"""Audit all XRUDP declarations and verify wire, datagram, recovery, stream and address contracts with xl."""
+"""Audit all XRUDP declarations and verify wire, datagram, recovery, stream, address and cipher contracts with xl."""
 
 import argparse
 import hashlib
@@ -19,6 +19,15 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xrudp"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "cipher_contract": "xrudp cipher reference packet, inspection, admission and duplicate handling passed",
+    "cipher_overlap": "xrudp overlapping seal, inspect and open with checked byte ranges passed",
+    "cipher_rotation": "xrudp packet limit, rekey, delayed delivery, confirmation and retirement passed",
+    "cipher_failures": "xrudp packet protection failure preserves replay state, counters and destination passed",
+    "cipher_limits": "xrudp cipher key extents, direction separation, IDs and packet bounds passed",
+    "cipher_owner": "xrudp cipher thread affinity, key snapshots and expired alias rejection passed",
+    "cipher_allocations": "xrudp cipher constructor rollback and allocation-free protection and cookie operations passed",
+    "cookie_contract": "xrudp address cookie reference output, age boundaries and key rotation passed",
+    "cookie_limits": "xrudp cookie size, scope, key extent and hash binding passed",
     "stun_contract": "xrudp STUN transaction and address passed",
     "stun_vectors": "xrudp STUN independent IPv4 and IPv6 vectors, truncated input and short output passed",
     "stun_attributes": "xrudp STUN required attributes, integrity presence and address constraints passed",
@@ -60,6 +69,9 @@ CONTRACTS = {
     "allocation_contract": "xrudp allocation rollback, snapshot retry and fixed-memory operations passed",
 }
 EXAMPLES = {
+    "packet_protection": "protected bytes 68\nafter inspect 0\nafter open 1\nsame frame true",
+    "packet_budget": "limited true\nepoch and next number 2 2\nawaiting confirmation true",
+    "cookie_age": "valid at limit true\nexpired one microsecond later true",
     "stun_packet": "request bytes 28\ntransaction ends 7 42\nfingerprint true",
     "discovery_retry": "same offer true\nstill pending true\nattempts and next time 1 500010",
     "discovery_mapping": "server port 3478\nmapped port 40000",
@@ -80,7 +92,7 @@ EXAMPLES = {
     "pacing": "send at us 0\nsend at us 0\nsend at us 10000",
 }
 MODULES = ("WIRE", "DATAGRAM", "ACK", "TIMING", "SENT", "CONGESTION", "RECEIVE", "TRANSMIT", "MESSAGE",
-           "STUN", "DISCOVERY", "PUNCH")
+           "STUN", "DISCOVERY", "PUNCH", "CRYPTO", "COOKIE")
 
 
 def lock_inputs(xrt, out):
@@ -115,6 +127,17 @@ def selected(items):
 # physical arguments below are independent of the declarations being tested.
 # Empty call expressions denote direct declarations.
 OPERATIONS = {
+    "CipherAllocationSize": ("Cipher.allocationSize", "xrtRudpCipherAllocationSize", ""),
+    "CipherCreate": ("Cipher.fromKeys", "xl6RudpCipherCreate", "send, receive, local, peer, limit, output"),
+    "CipherDestroy": ("Cipher.close", "xrtRudpCipherDestroy", "raw"),
+    "CipherState": ("Cipher.state", "xl6RudpCipherState", "cipher, state"),
+    "CipherSeal": ("Cipher.seal", "xl6RudpCipherSeal", "cipher, input, size, output, capacity, written"),
+    "CipherOpen": ("Cipher.open", "xl6RudpCipherOpen", "cipher, input, size, output, capacity, written"),
+    "CipherInspect": ("Cipher.inspect", "xl6RudpCipherInspect", "cipher, input, size, output, capacity, written"),
+    "CipherUpdateKey": ("Cipher.updateKey", "xrtRudpCipherUpdateKey", ""),
+    "CipherRetirePrevious": ("Cipher.retirePrevious", "xrtRudpCipherRetirePrevious", ""),
+    "CookieCreate": ("Cookie.issue", "xl6RudpCookieCreate", "key, scope, hash, address, now, output, capacity"),
+    "CookieVerify": ("Cookie.verify", "xl6RudpCookieVerify", "current, NULL, scope, hash, address, now, age, cookie, size"),
     "StunDecode": ("Stun.decode", "xl6RudpStunDecode", "data, size, message"),
     "StunRequest": ("Stun.request", "xl6RudpStunRequest", "transaction, fingerprint, output, capacity, written"),
     "StunIndication": ("Stun.indication", "xl6RudpStunIndication", "transaction, fingerprint, output, capacity, written"),
@@ -233,6 +256,7 @@ OPERATIONS = {
     "DatagramRead": ("Datagrams.read", "xl6RudpDatagramRead", "pool, output, capacity, now, info"),
 }
 DIRECT_RECORDS = {
+    "CipherState": "c_uint c_uint c_uint uint64 uint64 uint64 bool",
     "Address": "c_uchar c_ushort c_uint c_uchar[16]",
     "StunMessage": "Address c_uchar[12] c_ushort c_ushort c_ushort[16] c_uchar bool bool bool",
     "DiscoveryState": "Address Address c_uint uint64 uint64 uint64 uint64 c_uint c_ushort bool",
@@ -271,15 +295,17 @@ BYTE_CONSTANTS = {"XRUDP_STREAM_FIN", "XRUDP_DATAGRAM_SEQUENCED", "XRUDP_DATAGRA
 
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
-    if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl", "src/address.xl"]
-            or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c", "native/address.c"]
-            or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_CRC32", "XRT_MODULE_RANDOM_SECURE"]
+    if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl", "src/address.xl", "src/cipher.xl"]
+            or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c", "native/address.c",
+                                         "native/cipher.c"]
+            or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_CRC32", "XRT_MODULE_RANDOM_SECURE",
+                                          "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_CRYPTO_HMAC_SHA256"]
             or artifact["includeDirs"] != ["include"]):
         raise ValueError("unexpected XRUDP module selection")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
     native = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
                        (*artifact["cSources"], "include/xlang_xrudp_wire.h", "include/xlang_xrudp_datagram.h",
-                        "include/xlang_xrudp_recovery.h", "include/xlang_xrudp_stream.h", "include/xlang_xrudp_address.h"))
+                        "include/xlang_xrudp_recovery.h", "include/xlang_xrudp_stream.h", "include/xlang_xrudp_address.h", "include/xlang_xrudp_cipher.h"))
     source = " ".join(native.split())
     constants = {}
     expected = selected(table["macros"]) | selected(table["enumerators"])
@@ -290,7 +316,8 @@ def language_mapping(table, manifest):
                     "c_ushort" if key.startswith("XRUDP_STUN_BINDING_") else
                     "c_uchar" if key in BYTE_CONSTANTS else
                     "uint64" if key in ("XRUDP_DATAGRAM_LIFETIME_MAX_US", "XRUDP_INITIAL_RTT_US",
-                                         "XRUDP_TIMER_GRANULARITY_US", "XRUDP_PUNCH_INTERVAL_US") else "c_uint")
+                                         "XRUDP_TIMER_GRANULARITY_US", "XRUDP_PUNCH_INTERVAL_US",
+                                         "XRUDP_KEY_PACKETS_MAX", "XRUDP_COOKIE_MAX_AGE_US") else "c_uint")
         if kind != required:
             raise ValueError(f"wrong type for {key}")
         constants[key] = int(value)
@@ -311,7 +338,7 @@ def language_mapping(table, manifest):
         if fields[key] != original.split():
             raise ValueError(f"review XRUDP projection {key}")
         record("XL6Rudp" + alias, public, names.split(), kinds)
-    if (len(fields) != 38
+    if (len(fields) != 39
             or fields["xrudpdiscovery"] != ["State", "_Now", "_SendAt", "_FinishAt", "_Transaction", "_Request", "_Size", "_Offered"]
             or fields["xrudppunch"] != ["State", "_Now", "_SendAt", "_Due", "_Transactions", "_Cursor", "_Offered"]
             or fields["xrudpreceiveframe"] != ["Receive", "Offset", "Data", "Size", "Fin"]
@@ -324,6 +351,7 @@ def language_mapping(table, manifest):
     blocks = dict(re.findall(r'^export (?:extern "\w+\*" )?class (\w+).*?\n(.*?)^end$', language, re.M | re.S))
     mapping = {}
     drops = {
+        "CipherDestroy": ("dropCipher", "_destroyCipher(Cipher cipher)"),
         "DatagramDestroy": ("dropDatagrams", "_destroyDatagrams(Datagrams pool)"),
         "SentDestroy": ("dropWindow", "_destroySentWindow(SentWindow window)"),
         "ReceiveDestroy": ("dropReceive", "_destroyReceive(Receive stream)"),
@@ -342,7 +370,8 @@ def language_mapping(table, manifest):
         rows = [line for line in blocks[owner].splitlines() if re.search(call, line)]
         spans = suffix in {"PacketEncode", "PacketDecode", "FrameNext", "FrameAppend", "FramesValidate",
                            "DatagramInput", "DatagramWrite", "AckDecode", "ReceivePush", "ReceiveCheck",
-                           "TransmitWrite", "TransmitMessageWrite", "MessagePush", "StunDecode", "DiscoveryInput"}
+                           "TransmitWrite", "TransmitMessageWrite", "MessagePush", "StunDecode", "DiscoveryInput",
+                           "CipherSeal", "CipherInspect", "CipherOpen", "CookieVerify"}
         if not rows or len(rows) != 1 + int(spans):
             raise ValueError(f"missing or duplicate declaration for {name}")
         if spans and ("bytes " not in rows[0] or rows[0].replace("bytes ", "Buffer ") != rows[1]
@@ -363,6 +392,14 @@ def language_mapping(table, manifest):
     columns = ('(array<Receive> receivers, array<uint64> offsets, array<bytes> payloads, array<bool> fins, '
                'int count, uint64 remainingCredit) as (c_int, ReceiveBatchChange)')
     contracts = (
+        '@factory(7,0,_destroyCipher) func fromKeys(Buffer sendKey, Buffer receiveKey, c_uchar[16] localId, '
+        'c_uchar[16] peerId, uint64 packetLimit=0) as Cipher',
+        'func issue(Buffer key, c_uchar[16] scope, c_uchar[32] helloHash, Address address, uint64 nowUs, Buffer output)',
+        '@c_const(0) @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) '
+        'func inspect(bytes input, Buffer output)',
+        'func sealInPlace(Buffer output, c_size offset, c_size size) as (c_int, c_size)',
+        'func openInPlace(Buffer output, c_size offset, c_size size) as (c_int, c_size)',
+        'func inspectInPlace(Buffer output, c_size offset, c_size size) as (c_int, c_size)',
         '@factory(0,0,_rollbackDiscovery) @c_inplace("xrudpdiscovery") func open(Address server, uint64 nowUs,',
         '@factory(0,0,_rollbackPunch) @c_inplace("xrudppunch") func open(array<Address> candidates, int count,',
         '@c_outputs(-1,4,5) func next(uint64 nowUs, Buffer output) as (c_int, c_size, uint64)',
@@ -406,6 +443,11 @@ def language_mapping(table, manifest):
         '@c_const(0) func largest() as uint64', '@c_output(2,1) func word(c_size index) as uint64',
     )
     projections = (
+        ".Destroy = dropCipher", "sendSize != XRUDP_KEY_SIZE || receiveSize != XRUDP_KEY_SIZE",
+        "if (keySize != XRUDP_KEY_SIZE) return XRUDP_ARGUMENT",
+        "if (currentSize != XRUDP_KEY_SIZE) return XRUDP_ARGUMENT",
+        "if (currentSize != XRUDP_KEY_SIZE || previousSize != XRUDP_KEY_SIZE) return XRUDP_ARGUMENT",
+        "xrtRudpCookieVerify(current, previous, scope, hash, address, now, age, cookie, size)",
         ".Destroy = dropDiscovery, .DestroyUnadopted = dropDiscovery",
         ".Destroy = dropPunch, .DestroyUnadopted = dropPunch",
         "xrtSecureZero(raw, sizeof(xrudpdiscovery))", "xrtSecureZero(raw, sizeof(xrudppunch))",
@@ -440,6 +482,17 @@ def language_mapping(table, manifest):
         raise ValueError("review event accounting and recovery record storage")
     if language.count('@c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const xrudpaddress*","value")') != 2:
         raise ValueError("review the punch candidate projection")
+    rotating = [line for line in blocks["Cookie"].splitlines() if 'extern "xl6RudpCookieVerifyRotating"' in line]
+    if (len(rotating) != 2 or "func verify(Buffer currentKey, Buffer previousKey," not in rotating[0]
+            or "bytes cookie" not in rotating[0] or rotating[0].replace("bytes cookie", "Buffer cookie") != rotating[1]):
+        raise ValueError("review previous-key and cookie projections")
+    for method in ("Seal", "Open", "Inspect"):
+        name = "xrtRudpCipher" + method
+        body, = re.findall(rf'\bxl6RudpCipher{method}InPlace\([^;{{}}]*\)\s*{{(.*?)^}}', native, re.M | re.S)
+        if ("!output || offset > capacity || size > capacity - offset" not in body
+                or f"{name}(cipher, (const unsigned char*)output + offset, size, output, capacity, written)" not in body):
+            raise ValueError("review cipher overlap and range guards")
+        mapping[name] += " / " + mapping[name] + "InPlace"
     mapping["xrtRudpDiscoveryInit"] += " / Discovery.open"
     mapping["xrtRudpPunchInit"] += " / Punch.open"
     mapping["xrtRudpAckSetInit"] += " / AckSet.open"
@@ -498,7 +551,10 @@ def audit(xrt, sdk, out):
     if not helpers <= private:
         raise ValueError("review the internal XRUDP stream symbols")
     candidate = compile_object(PACKAGE / "native/xrudp.c", out / "codec.o", options, mapping.keys(), helpers)
-    if candidate["missing"] or candidate["resident"] != ["xrtCrc32", "xrtFree", "xrtMalloc", "xrtSecureRandom", "xrtSecureZero"]:
+    expected = ["xrtChaCha20Poly1305Seal", "xrtChaCha20Poly1305TryOpen", "xrtConstTimeEqual", "xrtCrc32",
+                "xrtFree", "xrtHmacSha256Final", "xrtHmacSha256Init", "xrtHmacSha256Update", "xrtMalloc",
+                "xrtSecureRandom", "xrtSecureZero"]
+    if candidate["missing"] or candidate["resident"] != expected:
         raise ValueError("unexpected XRUDP host dependencies")
     result = dict(revision=table["revision"], implementationSha256=sha256(PACKAGE / "vendor/xrudp.h"),
                   sdkSha256=sha256(sdk / "xrt.h"), hostSha256=sha256(HOST),

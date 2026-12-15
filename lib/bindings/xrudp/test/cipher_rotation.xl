@@ -1,0 +1,58 @@
+import "xrudp" as r
+
+// Synthetic material from XRT test_cipher.c. Never use these fixtures outside tests.
+func main(...) as int
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    assert a.append(b"\x01") and a.resize(32)
+    assert b.append(b"\x02") and b.resize(32)
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(3)
+    idB[0] = c_uchar(4)
+    auto ping = b"\x01\x00\x00\x00"
+    auto packet = Buffer(68)
+    auto plain = Buffer(4)
+    assert packet.resize(68) and plain.resize(4)
+    auto sender = r.Cipher.fromKeys(a, b, idA, idB, uint64(1))
+    auto receiver = r.Cipher.fromKeys(b, a, idB, idA, uint64(1))
+    auto sent, first = sender.seal(ping, packet)
+    assert sent == r.XRUDP_OK and first == 68
+    auto original = packet.toBytes()
+    auto max, none = sender.seal(ping, packet)
+    assert max == r.XRUDP_LIMIT and none == 0 and packet.toBytes() == original
+    assert sender.updateKey() == r.XRUDP_OK and sender.updateKey() == r.XRUDP_BACKPRESSURE
+    auto sealed, second = sender.seal(ping, packet)
+    assert sealed == r.XRUDP_OK and second == first
+    auto expected = b"\x92\x56\x60\x34\x1f\x4e\x37\x2a\x1c\xf1\x5f\xca\x4d\xd0\x74\x4e\xd6\x80\x5f\xf1"
+    assert r.Wire.slice(packet.toBytes(), c_size(48), c_size(20)) == expected
+    auto peek, pending = receiver.inspect(packet.toBytes(), plain)
+    assert peek == r.XRUDP_OK and pending == 4
+    auto status, before = receiver.state()
+    assert status == r.XRUDP_OK and before.ReceiveEpoch == 1 and before.LargestReceivedPacket == 0
+    auto opened, count = receiver.open(packet, plain)
+    assert opened == r.XRUDP_OK and count == 4
+    auto late, previous = receiver.open(original, plain)
+    assert late == r.XRUDP_OK and previous == 4
+    auto read, active = receiver.state()
+    assert read == r.XRUDP_OK and active.ReceiveEpoch == 2 and active.PreviousReceiveEpoch == 1
+    auto frame = Buffer(8)
+    auto reply = Buffer(72)
+    assert frame.resize(8) and reply.resize(72)
+    auto built, size = r.Wire.frameAppend(frame, r.XRUDP_FRAME_KEY_CONFIRM, c_uchar(0), b"\x00\x00\x00\x02")
+    assert built == r.XRUDP_OK and size == 8
+    auto confirmed, n = receiver.seal(frame, reply)
+    assert confirmed == r.XRUDP_OK and n == 72
+    auto ok, bytesRead = sender.open(reply, frame)
+    assert ok == r.XRUDP_OK and bytesRead == 8
+    auto code, after = sender.state()
+    assert code == r.XRUDP_OK and not after.SendKeyPending and after.NextPacketNumber == 3 and after.PacketsInSendEpoch == 1
+    assert sender.updateKey() == r.XRUDP_OK
+    receiver.retirePrevious()
+    auto clean, final = receiver.state()
+    assert clean == r.XRUDP_OK and final.PreviousReceiveEpoch == 0 and active.PreviousReceiveEpoch == 1
+    receiver.close()
+    sender.close()
+    println("xrudp packet limit, rekey, delayed delivery, confirmation and retirement passed")
+    return 0
+end

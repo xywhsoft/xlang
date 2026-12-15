@@ -1,0 +1,59 @@
+import "xrudp" as r
+
+func exchange(r.Cipher sender, r.Cipher receiver)
+    auto frame = Buffer(4)
+    auto packet = Buffer(68)
+    auto output = Buffer(4)
+    if not frame.resize(4) or not packet.resize(68) or not output.resize(4) then
+        throw RuntimeError "无法准备收发空间"
+    end
+    auto ready, size = r.Wire.frameAppend(frame, r.XRUDP_FRAME_PING, c_uchar(0), b"")
+    if ready != r.XRUDP_OK or size != 4 then throw RuntimeError "无法生成 PING 帧" end
+    auto sealed, n = sender.seal(frame, packet)
+    if sealed != r.XRUDP_OK or n != 68 then throw RuntimeError "封包失败" end
+    println("protected bytes", n)
+
+    // inspect 校验报文并提供明文，接收窗口尚未前移。
+    auto inspected, length = receiver.inspect(packet, output)
+    if inspected != r.XRUDP_OK or length != 4 then throw RuntimeError "预读失败" end
+    auto status, before = receiver.state()
+    if status != r.XRUDP_OK then throw RuntimeError "无法读取状态" end
+    println("after inspect", before.LargestReceivedPacket)
+
+    auto opened, used = receiver.open(packet, output)
+    if opened != r.XRUDP_OK or used != 4 then throw RuntimeError "提交失败" end
+    auto read, after = receiver.state()
+    if read != r.XRUDP_OK then throw RuntimeError "无法读取状态" end
+    println("after open", after.LargestReceivedPacket)
+    println("same frame", frame.toBytes() == output.toBytes())
+end
+
+// 只模拟同一进程里的两个方向。真实连接应使用已完成身份验证的握手结果。
+func main(...) as int
+    auto forward = Buffer(32)
+    auto reverse = Buffer(32)
+    if not forward.resize(32) or not reverse.resize(32) then throw RuntimeError "无法准备密钥空间" end
+    try
+        crypto.fillRandomBytes(forward)
+        crypto.fillRandomBytes(reverse)
+        c_uchar[16] local
+        c_uchar[16] peer
+        local[0] = c_uchar(1)
+        peer[0] = c_uchar(2)
+        auto sender = r.Cipher.fromKeys(forward, reverse, local, peer)
+        try
+            auto receiver = r.Cipher.fromKeys(reverse, forward, peer, local)
+            try
+                exchange(sender, receiver)
+            finally
+                receiver.close()
+            end
+        finally
+            sender.close()
+        end
+    finally
+        forward.fill(0)
+        reverse.fill(0)
+    end
+    return 0
+end
