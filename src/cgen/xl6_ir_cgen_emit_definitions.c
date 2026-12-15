@@ -398,7 +398,7 @@ static int xl6IrCgenEmitModuleDefinitions(
             xl6OutputPuts(";\n",out);
         }
     }
-    bool appendTailEmitted=false;
+    XL6_IrCgenWriteLocals emittedWrites={0};
     for ( i = 0; i < module->functionCount; ++i ) {
         if ( module->functions[i].reachability == XL6_IR_REACHABILITY_UNREACHABLE ||
              xl6IrCgenFunctionIsCanonicalMachineProgram(
@@ -406,9 +406,9 @@ static int xl6IrCgenEmitModuleDefinitions(
         const XL6_IrLocalForeignReturn raw=rawReturns ? rawReturns[i] : (XL6_IrLocalForeignReturn){0};
         const XL6_IrFunction* function=&module->functions[i];
         int ok=(raw.destroy || raw.bytes)
-            ? xl6IrCgenEmitFunction(out,module,function,options,diags,rawReturns,true,&appendTailEmitted) &&
+            ? xl6IrCgenEmitFunction(out,module,function,options,diags,rawReturns,true,&emittedWrites) &&
               xl6IrCgenEmitRawPromotion(out,module,function,raw,diags)
-            : xl6IrCgenEmitFunction(out,module,function,options,diags,rawReturns,false,&appendTailEmitted);
+            : xl6IrCgenEmitFunction(out,module,function,options,diags,rawReturns,false,&emittedWrites);
         if (!ok) {
             free(rawReturns);
             return 0;

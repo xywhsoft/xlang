@@ -848,7 +848,7 @@ static int xl6IrCgenEmitFunction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function,
     const XL6_IrCgenOptions* options, XL6_DiagList* diags,
-    const XL6_IrLocalForeignReturn* rawReturns,bool rawEntry,bool* appendTailEmitted)
+    const XL6_IrLocalForeignReturn* rawReturns,bool rawEntry,XL6_IrCgenWriteLocals* emitted)
 {
     size_t i;
     const XL6_IrClosureTarget* closure = (function->kind == XL6_IR_FUNCTION_MODULE_INIT ||
@@ -990,12 +990,16 @@ static int xl6IrCgenEmitFunction(
     XL6_IrCgenWriteLocals writeLocals={0};
     XL6_IrCgenWriteBlock* writes=arrayWrites && !readBlocks
         ? xl6IrCgenPlanArrayWriteLoops(module,function,&writeLocals) : NULL;
-    /* Emit the shared capacity path immediately before its first caller.
+    /* Emit each shared write helper immediately before its first caller.
      * The module initializer has already opened its body and never pins. */
     if (function->kind!=XL6_IR_FUNCTION_MODULE_INIT) {
-        if (writeLocals.appendSpan && !*appendTailEmitted) {
+        if (writeLocals.indexed && !emitted->indexed) {
+            xl6IrCgenEmitIndexedWriteSupport(out);
+            emitted->indexed=true;
+        }
+        if (writeLocals.appendSpan && !emitted->appendSpan) {
             xl6IrCgenEmitAppendTailSupport(out);
-            *appendTailEmitted=true;
+            emitted->appendSpan=true;
         }
         if (!(rawEntry ? xl6IrCgenEmitRawPrototype(out,module,function,rawReturns[function-module->functions].bytes)
                        : xl6IrCgenEmitPrototype(out,module,function,diags))) {

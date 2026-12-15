@@ -10,7 +10,8 @@
 static enum { NORMAL, BUSY, DEFER_PUSH, DEFER_SET, BOTH, RESUME_PUSH, DEFER_OVERWRITE,
     DIAGNOSTIC, SHORT_DESTINATION, RESUME_STORE, FAIL_STORE,
     RESUME_PASSES, FAIL_PASSES, RESUME_DIAGNOSTIC, SHRINK_PASSES, STORE_DIAGNOSTIC, RESUME_ROWS,
-    APPEND_DIAGNOSTIC, APPEND_NULL, RESUME_TAIL, FAIL_TAIL, RESUME_SIZED } mode;
+    APPEND_DIAGNOSTIC, APPEND_NULL, RESUME_TAIL, FAIL_TAIL, RESUME_SIZED,
+    STORE_NULL, STORE_NULL_DIAGNOSTIC } mode;
 static unsigned pushes, sets, drained, pins, drops, polls, interrupt_at;
 static unsigned push_calls, spans, appends_seen;
 static bool appending;
@@ -169,6 +170,8 @@ static void* storage_data(xtypedarray* storage)
         return xrtTypedArrayData(storage);
     }
     if (mode==DEFER_OVERWRITE) xl6DeferredCleanupScheduleV1(&work);
+    if (mode==STORE_NULL_DIAGNOSTIC) xrtSetErrorKind(XERR_ARGUMENT);
+    if (mode==STORE_NULL || mode==STORE_NULL_DIAGNOSTIC) return NULL;
     void* data=xrtTypedArrayData(storage);
     if (mode==STORE_DIAGNOSTIC || (mode==RESUME_DIAGNOSTIC && drained)) xrtSetErrorKind(XERR_STATE);
     if (mode>=SHORT_DESTINATION) writing=data;
@@ -453,6 +456,17 @@ int main(void)
     assert(result.ok && result.value==-15874 && pushes==513);
 #ifdef xlir_leaf_cleanup_head
     assert(pins==2 && drops==2 && !sets && push_calls==1 && spans==1);
+    /* Failed data acquisition drops the pin exactly once, preserving any
+     * storage diagnostic ahead of the synthesized missing-data error. */
+    for (mode=STORE_NULL;mode<=STORE_NULL_DIAGNOSTIC;++mode) {
+        pins=drops=0;
+        result=xlir_fn_19(19,19);
+        assert(!result.ok && pins==1 && drops==1 && !sets);
+        assert(xrtErrorKind(xrtGetError())==(mode==STORE_NULL ? XERR_STATE : XERR_ARGUMENT));
+        xrtClearError();
+        balanced(before);
+    }
+    mode=NORMAL;
 #if !defined(__TINYC__) && (defined(__GNUC__) || defined(__clang__))
     mode=RESUME_SIZED;
     for (interrupt_at=1;interrupt_at<=19;++interrupt_at) {

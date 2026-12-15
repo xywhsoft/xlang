@@ -99,7 +99,7 @@ typedef struct XL6_IrCgenWriteBlock {
 } XL6_IrCgenWriteBlock;
 
 typedef struct XL6_IrCgenWriteLocals {
-    bool indexed, repeatedSet, appendSpan;
+    bool indexed, repeatedSet, append, appendSpan;
 } XL6_IrCgenWriteLocals;
 
 static bool xl6IrCgenBoundedStoreBody(const XL6_IrModule* module,const XL6_IrFunction* function,
@@ -238,9 +238,12 @@ static XL6_IrCgenWriteBlock* xl6IrCgenPlanArrayWriteLoops(const XL6_IrModule* mo
             locals->repeatedSet|=plan->outerExit!=0;
             if (xl6IrCgenBoundedStoreBody(module,function,write,receiver,box,plan->latch))
                 result[header+1-function->firstBlock].boundedTarget=box[1].trueTarget;
-        } else if (xl6IrCgenAppendProgression(module,body,plan->latch)) {
-            plan->appendSpan=true;
-            locals->appendSpan=true;
+        } else {
+            locals->append=true;
+            if (xl6IrCgenAppendProgression(module,body,plan->latch)) {
+                plan->appendSpan=true;
+                locals->appendSpan=true;
+            }
         }
     }
     return result;
@@ -249,9 +252,9 @@ static XL6_IrCgenWriteBlock* xl6IrCgenPlanArrayWriteLoops(const XL6_IrModule* mo
 static void xl6IrCgenEmitWriteLocals(XL6_Output* out,const XL6_IrCgenWriteLocals* locals)
 {
     xl6OutputPuts("#ifdef xlir_leaf_cleanup_head\n"
-        "    XL6_Sequence* write_owner=NULL;\n"
-        "    xtypedarray* write_storage=NULL;\n"
-        "    xl6_foreign_error_scope write_scope;\n",out);
+        "    XL6_Sequence* write_owner=NULL;\n",out);
+    if (locals->append) xl6OutputPuts("    xtypedarray* write_storage=NULL;\n",out);
+    xl6OutputPuts("    xl6_foreign_error_scope write_scope;\n",out);
     if (locals->indexed) xl6OutputPuts("    int64_t* write_items=NULL;\n    size_t write_count=0;\n",out);
     if (locals->appendSpan) xl6OutputPuts("    xlir_i64_tail write_tail={0};\n",out);
     if (locals->repeatedSet) xl6OutputPuts("    bool write_clean=false;\n",out);
@@ -340,6 +343,31 @@ static void xl6IrCgenEmitBoundedStores(XL6_Output* out,const XL6_IrModule* modul
         "      --s%u; }\n",cursor,i,id,id,id,cursor,i,i,limit,id,i);
 }
 
+/* The pin is acquired only on entry and after a drain. Keep storage checks
+ * out of the repeated per-site code without moving any per-item operation. */
+static void xl6IrCgenEmitIndexedWriteSupport(XL6_Output* out)
+{
+    xl6OutputPuts(
+        "#ifdef xlir_leaf_cleanup_head\n"
+        "static inline XL6_Sequence* xlir_i64_write_open(xl6_foreign_error_scope* scope,\n"
+        "    const xvalue* value,uint64_t type,uint64_t element,size_t* count,int64_t** items)\n"
+        "{\n"
+        "    if (!xl6ForeignCallBegin(scope)) abort();\n"
+        "    XL6_Sequence* owner=xl6SequenceBeginRoleV1(value,XL6_SEQUENCE_ARRAY_V1,type,element,1,sizeof(int64_t),xrtTypeInt64());\n"
+        "    if (!owner) return NULL;\n"
+        "    xtypedarray* storage=xl6SequenceStorageV1(owner);\n"
+        "    *count=xrtTypedArrayCount(storage);\n"
+        "    *items=(int64_t*)xrtTypedArrayData(storage);\n"
+        "    if (*count && !*items) {\n"
+        "        if (!xrtGetError()) xrtSetErrorKind(XERR_STATE);\n"
+        "        xl6SequenceEndV1(owner);\n"
+        "        return NULL;\n"
+        "    }\n"
+        "    return owner;\n"
+        "}\n"
+        "#endif\n",out);
+}
+
 /* Share the capacity boundary across sites. Publish the borrowed pointer
  * only after resizing the private primitive array without allocating. */
 static void xl6IrCgenEmitAppendTailSupport(XL6_Output* out)
@@ -415,21 +443,16 @@ static int xl6IrCgenEmitPinnedArrayWrite(XL6_Output* out,const XL6_IrModule* mod
     unsigned id=write->result,item=module->operands[box->firstOperand];
     xl6OutputPrintf(out,"#ifdef xlir_leaf_cleanup_head\n"
         "    xl6_foreign_error_result fr%zu;\n"
-        "    if (!write_owner) {\n"
+        "    if (!write_owner) {\n",index);
+    xl6OutputPrintf(out,set ?
+        "      write_owner=xlir_i64_write_open(&write_scope,%s%u,0x%016llXULL,0x%016llXULL,&write_count,&write_items);\n" :
         "      if (!xl6ForeignCallBegin(&write_scope)) abort();\n"
-        "      write_owner=xl6SequenceBeginRoleV1(%s%u,XL6_SEQUENCE_ARRAY_V1,0x%016llXULL,0x%016llXULL,1,sizeof(int64_t),xrtTypeInt64());\n"
-        "      if (!write_owner) goto write_failed_%u;\n"
-        "      write_storage=xl6SequenceStorageV1(write_owner);\n",
-        index,bounded ? "s" : "v",(unsigned)(bounded ? receiver->targetSymbol : args[0]),
-        (unsigned long long)array->typeValueId,(unsigned long long)element->typeValueId,id);
+        "      write_owner=xl6SequenceBeginRoleV1(%s%u,XL6_SEQUENCE_ARRAY_V1,0x%016llXULL,0x%016llXULL,1,sizeof(int64_t),xrtTypeInt64());\n",
+        bounded ? "s" : "v",(unsigned)(bounded ? receiver->targetSymbol : args[0]),
+        (unsigned long long)array->typeValueId,(unsigned long long)element->typeValueId);
+    xl6OutputPrintf(out,"      if (!write_owner) goto write_failed_%u;\n",id);
+    if (!set) xl6OutputPuts("      write_storage=xl6SequenceStorageV1(write_owner);\n",out);
     if (set) {
-        xl6OutputPrintf(out,
-            "      write_count=xrtTypedArrayCount(write_storage);\n"
-            "      write_items=(int64_t*)xrtTypedArrayData(write_storage);\n"
-            "      if (write_count && !write_items) {\n"
-            "        if (!xrtGetError()) xrtSetErrorKind(XERR_STATE);\n"
-            "        goto write_failed_%u;\n"
-            "      }\n",id);
         /* No fallible call remains between successful overwrites. Recheck
          * storage diagnostics on each acquisition, including after reentry. */
         if (plan->outerExit) xl6OutputPuts("      write_clean=!write_scope.failed && !xrtGetError();\n",out);
