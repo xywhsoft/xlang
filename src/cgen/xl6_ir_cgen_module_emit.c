@@ -275,12 +275,12 @@ static bool xl6IrCgenNamedValue(const XL6_IrModule* module,XL6_IrTypeId id)
          type->cAbi==XL6_IR_C_ABI_I64 || type->cAbi==XL6_IR_C_ABI_F64);
 }
 
-/* A named adapter may have its own conversion, default program, or raw
- * callback entry. Only erase an exact, capture-free resident bridge. */
+/* A raw callback thunk is only published by the closure constructor. If
+ * every load is a local invocation, its address cannot be observed. Actual
+ * callback arguments, conversions and default programs remain excluded. */
 static bool xl6IrCgenFixedBridge(const XL6_IrModule* module,const XL6_IrClosureTarget* closure)
 {
     if (closure->kind!=XL6_IR_CLOSURE_TARGET_NAMED_ADAPTER || closure->captureCount ||
-        closure->rawCallbackAbi!=XL6_IR_CLOSURE_RAW_CALLBACK_NONE || closure->rawExecutionAbi ||
         closure->forwardCallMetadata) return false;
     const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,closure->adaptedTargetSymbol);
     const XL6_IrType* sig=xl6IrTypeGet(&module->types,closure->signatureType);
@@ -308,7 +308,7 @@ static bool xl6IrCgenFixedBridge(const XL6_IrModule* module,const XL6_IrClosureT
  * alias, second write, indirect parameter or copy can observe its identity. */
 static bool xl6IrCgenOnlyNamedCalls(const XL6_IrModule* module,const XL6_IrCgenValueIndex* index,bool* stored)
 {
-    size_t makes=0,stores=0,calls=0;
+    size_t makes=0,stores=0;
     for (size_t f=0;f<module->functionCount;++f) {
         const XL6_IrFunction* fn=&module->functions[f];
         if (fn->reachability==XL6_IR_REACHABILITY_UNREACHABLE) continue;
@@ -324,7 +324,6 @@ static bool xl6IrCgenOnlyNamedCalls(const XL6_IrModule* module,const XL6_IrCgenV
                 const XL6_IrInstruction* load=&module->instructions[index->sites[value].definition-1];
                 if (load->kind!=XL6_IR_INSTR_LOAD || load->type!=ins->calleeType ||
                     load->targetSymbol!=node->targetSymbol || index->sites[value].definition>i) return false;
-                ++calls;
             }
             if (!xl6IrCgenClosureType(module,ins->type)) continue;
             if (fn->kind!=XL6_IR_FUNCTION_USER) return false;
@@ -361,7 +360,7 @@ static bool xl6IrCgenOnlyNamedCalls(const XL6_IrModule* module,const XL6_IrCgenV
             } else return false;
         }
     }
-    return calls && makes && makes==stores;
+    return makes && makes==stores;
 }
 
 static bool xl6IrCgenPrivateNamedCalls(const XL6_IrCgenPlan* plan)

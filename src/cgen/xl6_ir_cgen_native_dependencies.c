@@ -141,8 +141,10 @@ static int xl6IrCgenBuildNeeds(const XL6_IrModule* module, XL6_IrCgenNeeds* need
 /* Only canonical reachable raw entries emitted by definitions need these
  * resident symbols. Ordinary closure values and erased callback parameters
  * do not imply a raw entry; no generated-text or source-name inference. */
-static int xl6IrCgenHasRawExecutionActivity(const XL6_IrModule* module)
+static int xl6IrCgenHasRawExecutionActivity(const XL6_IrCgenPlan* plan)
 {
+    if (plan->options.directNamedCalls) return 0;
+    const XL6_IrModule* module=plan->module;
     for (size_t i = 0; i < module->closureTargetCount; ++i)
         if (module->closureTargets[i].reachability != XL6_IR_REACHABILITY_UNREACHABLE &&
             module->closureTargets[i].rawExecutionAbi ==
@@ -341,7 +343,7 @@ int xl6IrCgenVisitNativeModulesForPlan(const XL6_IrCgenPlan* plan,
     const XL6_IrModule* module = plan->module;
     const XL6_IrCgenOptions* options = &plan->options;
     const XL6_IrCgenNeeds needs = plan->needs;
-    if ((module->exportCount != 0 || needs.needsBoundMethodRuntime || xl6IrCgenHasRawExecutionActivity(module) ||
+    if ((module->exportCount != 0 || needs.needsBoundMethodRuntime || xl6IrCgenHasRawExecutionActivity(plan) ||
          (module->abi.hostExecutionAbi == XL6_IR_MODULE_HOST_EXECUTION_RESIDENT_BORROWED_ACTIVITY_V1 &&
           (module->abi.entryKind != XL6_IR_MODULE_ENTRY_NONE || (options && options->emitScriptEntry)))) &&
         (!visitor(context,"XRT_MODULE_MEMORY") || !visitor(context,"XRT_MODULE_ATOMIC") ||
@@ -871,7 +873,7 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
     if((needs.namedValueOperations&2u) && !visitor(context,"xl6ValueNameSetTakeV1")) return 0;
     if ((needs.structuredOptionsBridgeOperations & ~XL6_CGEN_CONFIG_JSON_QUOTE_DEFAULT) &&
         !xl6IrCgenVisitOptionsSymbols(visitor,context)) return 0;
-    if ((xl6IrCgenHasRawExecutionActivity(module) ||
+    if ((xl6IrCgenHasRawExecutionActivity(plan) ||
          (module->abi.hostExecutionAbi == XL6_IR_MODULE_HOST_EXECUTION_RESIDENT_BORROWED_ACTIVITY_V1 &&
           (module->abi.entryKind != XL6_IR_MODULE_ENTRY_NONE || (options && options->emitScriptEntry)))) &&
         (!visitor(context,"xl6CodeActivityEnterV1") || !visitor(context,"xl6CodeActivityLeaveV1"))) return 0;

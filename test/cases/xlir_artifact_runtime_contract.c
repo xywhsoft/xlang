@@ -577,7 +577,8 @@ static int fixture_contract(const char* path)
         !xl6ArtifactRuntimePlanBuild(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&repeat,&unit.parse.diags) ||
         memcmp(&plan,&repeat,sizeof(plan))) goto done;
     if (strstr(path,"cgen_basic") && !emission_contract(&unit,&plan)) goto done;
-    if ((strstr(path,"stdlib_static_function_") || strstr(path,"stdlib_text_resident_contracts")) &&
+    if ((strstr(path,"stdlib_static_function_") || strstr(path,"stdlib_text_resident_contracts") ||
+         strstr(path,"stdlib_static_predicate_trim")) &&
         !named_call_contract(&unit,strstr(path,"_escape_")!=NULL)) goto done;
     if (strstr(path,"stdlib_local_int_array_") || strstr(path,"stdlib_int_literal_loop_trim") ||
         strstr(path,"stdlib_literal_loop_") || strstr(path,"stdlib_encoding_detect.xl") ||
