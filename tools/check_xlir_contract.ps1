@@ -291,16 +291,21 @@ foreach ($renderer in @('task_helpers')) {
     }
 }
 $receiverIdentity = [regex]::Match($lower, '(?ms)^static XL6_IrTypeId xl6IrLowerClassReceiverType\(.*?^\}').Value
+$generatorStorage = Read-Utf8 'src/runtime/xl6_generator.c'
+$generatorControl = Read-Utf8 'src/runtime/xl6_generator_control.h'
 foreach ($renderer in @('async_machine', 'generator')) {
     $body = Read-Utf8 "src\cgen\xl6_ir_cgen_$renderer.c"
     foreach ($required in @('xl6IrCgenEmitActivationInputRollback', 'xl6IrCgenEmitActivationCapture')) {
         if (!$body.Contains($required)) { throw "Activation renderer must share input/capture/drop handling: $renderer $required" }
     }
     if ($renderer -eq 'generator') {
-        $resident = Read-Utf8 'src/runtime/xl6_generator.c'
         if (!$body.Contains('xlir_generator_frame_discard(frame)') -or
-            !$resident.Contains('xl6ErrorScopeBeginCleanup') -or
-            !$resident.Contains('xl6ActivationCaptureRuntimeV1Get()->Cleanup')) {
+            !$generatorStorage.Contains('#include "xl6_generator_control.h"') -or
+            $generatorStorage.Contains('#define XL6_GENERATOR_TRIVIAL') -or
+            !$generatorControl.Contains('xl6ErrorScopeBeginCleanup(&cleanup,false)') -or
+            !$generatorControl.Contains('xl6ActivationCaptureRuntimeV1Get()->Cleanup(frame->layout,data,') -or
+            !$generatorControl.Contains('outcome=xl6ErrorScopeEnd(&cleanup)') -or
+            !$generatorControl.Contains('xl6ErrorScopePropagateFailure(outcome)')) {
             throw 'Closed generator cleanup and its outcome boundary must be resident'
         }
     } elseif (!$body.Contains('xl6ContinuationFrameRuntimeV2Get()->Cleanup') -or
@@ -837,7 +842,6 @@ if (!$header.Contains("Result transport is transactional") -or
     !(Read-Utf8 "test\suites\03_core_function_abi.bat").Contains("tools\check_xlir_xcall_result_failure.ps1")) {
     throw "Runtime callable results require typed rollback and failure-injection coverage"
 }
-$generatorStorage=Read-Utf8 'src/runtime/xl6_generator.c'
 $generatorEmitter=Read-Utf8 'src/cgen/xl6_ir_cgen_generator.c'
 $generatorPrelude=Read-Utf8 'src/cgen/xl6_ir_cgen_emit_prelude.c'
 if (!$source.Contains('XLIR generator storage ABI is unresolved') -or
@@ -850,8 +854,8 @@ if (!$source.Contains('XLIR generator storage ABI is unresolved') -or
     !$header.Contains('XL6_IR_GENERATOR_STORAGE_RESIDENT_CLOSED_FRAME_V3') -or
     !$generatorStorage.Contains('xl6GeneratorOwnershipAdapterV1') -or
     !$generatorStorage.Contains('frame->owner->running') -or
-    !$generatorStorage.Contains('xl6CodeLeaseAcquireScoped(owner,&lease)') -or
-    !$generatorStorage.Contains('xl6CodeScopeLeave(&code)') -or
+    !$generatorControl.Contains('xl6CodeLeaseAcquireScoped(owner,&lease)') -or
+    !$generatorControl.Contains('xl6CodeScopeLeave(&code)') -or
     !(Read-Utf8 'tools/run_xlir_ownership_batch.ps1').Contains('check_xlir_generator_storage.ps1')) {
     throw 'Generator control/frame/item lifetime requires a verified resident ABI, busy physical-frame refusal and real callback code tails'
 }
@@ -6551,10 +6555,12 @@ if (!$frameTrace.Contains('xl6IrCgenCaptureKind(frame->destroyAbi)') -or !$frame
 }
 foreach ($emitter in @('src/cgen/xl6_ir_cgen_async_machine.c','src/cgen/xl6_ir_cgen_generator.c')) {
     $activationEmitter = Read-Utf8 $emitter
-    $activationOwner = if ($emitter -eq 'src/cgen/xl6_ir_cgen_generator.c') { $generatorStorage } else { Read-Utf8 'src/runtime/xl6_continuation_frame.c' }
+    $generator = $emitter -eq 'src/cgen/xl6_ir_cgen_generator.c'
+    $activationOwner = if ($generator) { $generatorStorage } else { Read-Utf8 'src/runtime/xl6_continuation_frame.c' }
+    $activationCleanup = if ($generator) { $generatorControl } else { $activationOwner }
     if (!$activationEmitter.Contains('xl6IrCgenEmitActivationLayout') -or
         !$activationOwner.Contains('xl6ActivationCaptureRuntimeV1Get()->Trace') -or
-        !$activationOwner.Contains('xl6ActivationCaptureRuntimeV1Get()->Cleanup') -or
+        !$activationCleanup.Contains('xl6ActivationCaptureRuntimeV1Get()->Cleanup') -or
         $activationEmitter.Contains('local < machine->destroyActionCount')) {
         throw 'Continuation families must serialize the exact layout and share resident whole-frame tracing/cleanup'
     }
