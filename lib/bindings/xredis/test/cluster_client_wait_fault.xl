@@ -1,0 +1,43 @@
+import "xredis" as redis
+
+// Run through tools/check_xredis_cluster_wait.py only. The isolated provider
+// fails the synchronous wait without consuming or settling the native future.
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto nodes = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+            func(redis.ClusterEndpoint endpoint) as bool
+                return false
+            end, func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+                throw RuntimeError "unexpected connection"
+            end)
+        auto cfg = redis.ClusterClient.configInit()
+        auto client = redis.ClusterClient.open(engine, uint64(0), nodes, [b"seed"], [c_ushort(6379)], [false], -1, cfg)
+        auto closed = client.closed()
+        auto request = redis.ClusterClientRequest.allocate()
+        try
+            auto slot = redis.Cluster.keySlot(b"key")
+            assert client.callSync(slot, [b"GET", b"key"], -1, 30000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+            assert request.waitResult() == redis.XWAIT_ERROR and request.waitFor(0) == redis.XWAIT_TIMEOUT
+            assert client.info().Accepted == 1
+            assert request.cancel() and request.waitFor(5000) == redis.XWAIT_OK
+            auto done, result = request.poll()
+            assert done == 1 and result.Status == redis.XREDIS_CLUSTER_CLIENT_CANCELLED
+            assert request.waitResult() == redis.XWAIT_ERROR and client.info().Accepted == 1
+        finally
+            request.close()
+            client.close()
+            client.release()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            closed.close()
+            nodes.close()
+            nodes.release()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis failed synchronous wait retained exactly one cancellable Cluster operation")
+    return 0
+end

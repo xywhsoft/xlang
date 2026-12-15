@@ -1,0 +1,79 @@
+// Run with a process timeout. On runtimes that omit worker-exit cleanup,
+// the JIT can hang during module retirement after the final line is printed.
+import concurrent
+import "xredis" as redis
+
+class Check
+    redis.ClusterClient? client = null
+end
+
+func guard(redis.ClusterClient? candidate) as bool
+    if candidate == null then return false end
+    auto request = redis.ClusterClientRequest.allocate()
+    try
+        auto status = candidate.callSync(c_ushort(1), [b"PING"], -1, 10, request)
+        if status != redis.XREDIS_ADMISSION_ERROR then return false end
+        try
+            request.raiseAdmissionError()
+        catch Error
+            auto ready, unused = request.poll()
+            return ready == 0
+        end
+        return false
+    finally
+        request.close()
+    end
+end
+
+func check(NetEngine progress, NetEngine pools)
+    auto begin = Event()
+    auto checked = Event()
+    auto once = AtomicInt64()
+    auto refused = AtomicInt64()
+    auto state = Check()
+    auto nodes = redis.ClusterNodes.open(pools, uint64(1), redis.ClusterNodes.configInit(),
+        func(redis.ClusterEndpoint endpoint) as bool
+            if once.fetchAdd(1) == 0 then
+                if begin.wait(5000) and guard(state.client) then refused.fetchAdd(1) end
+                checked.set()
+            end
+            return false
+        end, func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            throw RuntimeError "denied seed"
+        end)
+    auto config = redis.ClusterClient.configInit()
+    auto client = redis.ClusterClient.open(progress, uint64(1), nodes, [b"seed"], [c_ushort(6379)], [false], -1, config)
+    auto closed = client.closed()
+    try
+        state.client = client
+        begin.set()
+        assert checked.wait(10000) and refused.load() == 1 and client.info().Accepted == 0
+        state.client = null
+        client.close()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        assert nodes.info().State == redis.XREDIS_CLUSTER_NODES_OPEN
+    finally
+        state.client = null
+        client.close()
+        client.release()
+        closed.close()
+        nodes.close()
+        nodes.release()
+    end
+end
+
+func main(...) as int
+    auto progress = NetEngine(NetEngineOptions().withWorkers(2))
+    auto pools = NetEngine(NetEngineOptions().withWorkers(2))
+    progress.start()
+    pools.start()
+    try
+        check(progress, pools)
+    finally
+        progress.close()
+        pools.close()
+        assert progress.wait(5000) and pools.wait(5000)
+    end
+    println("xredis managed Cluster worker rejected a synchronous call before admission")
+    return 0
+end

@@ -1,0 +1,66 @@
+import concurrent
+import "xredis" as redis
+
+func caller(redis.ClusterClient client) as func() as int
+    return func() as int
+        auto request = redis.ClusterClientRequest.allocate()
+        try
+            assert client.callSync(c_ushort(1), [b"PING"], -1, 15000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+            assert request.waitResult() == redis.XWAIT_OK
+            auto done, result = request.poll()
+            assert done == 1 and not result.RouteObserved
+            return int(result.Status)
+        finally
+            request.close()
+            client.release()
+        end
+    end
+end
+
+func check(NetEngine progress, NetEngine pools)
+    auto nodes = redis.ClusterNodes.open(pools, uint64(1), redis.ClusterNodes.configInit(),
+        func(redis.ClusterEndpoint endpoint) as bool
+            return false
+        end, func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            throw RuntimeError "denied seed"
+        end)
+    auto config = redis.ClusterClient.configInit()
+    auto client = redis.ClusterClient.open(progress, uint64(1), nodes, [b"seed"], [c_ushort(6379)], [false], -1, config)
+    auto closed = client.closed()
+    try
+        auto a = thread(caller(client.retain()))
+        auto b = thread(caller(client.retain()))
+        for i in range(5000)
+            if client.info().Accepted == 2 then break end
+            time.sleep(1)
+        end
+        assert client.info().Accepted == 2 and client.info().Requests == 2
+        client.close()
+        assert a.waitTimeout(10000) and a.wait() and a.exitCode() == int(redis.XREDIS_CLUSTER_CLIENT_CLOSED)
+        assert b.waitTimeout(10000) and b.wait() and b.exitCode() == int(redis.XREDIS_CLUSTER_CLIENT_CLOSED)
+        assert closed.waitFor(5000) == redis.XWAIT_OK and client.info().Completed == 2
+        assert nodes.info().State == redis.XREDIS_CLUSTER_NODES_OPEN
+    finally
+        client.close()
+        client.release()
+        closed.close()
+        nodes.close()
+        nodes.release()
+    end
+end
+
+func main(...) as int
+    auto progress = NetEngine(NetEngineOptions().withWorkers(2))
+    auto pools = NetEngine(NetEngineOptions().withWorkers(2))
+    progress.start()
+    pools.start()
+    try
+        check(progress, pools)
+    finally
+        progress.close()
+        pools.close()
+        assert progress.wait(5000) and pools.wait(5000)
+    end
+    println("xredis managed Cluster concurrent sync callers and cross-engine close passed")
+    return 0
+end

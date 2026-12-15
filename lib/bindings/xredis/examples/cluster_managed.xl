@@ -1,0 +1,48 @@
+import "xredis" as redis
+
+// No connection is possible. A zero time budget expires before routing.
+func read(NetEngine engine, redis.ClusterNodes cache)
+    auto settings = redis.ClusterClient.configInit()
+    auto client = redis.ClusterClient.open(engine, uint64(0), cache, [b"seed"], [c_ushort(6379)], [false], -1, settings)
+    auto request = redis.ClusterClientRequest.allocate()
+    try
+        bytes key = b"profile:{42}"
+        auto slot = redis.Cluster.keySlot(key)
+        auto status = client.callSync(slot, [b"GET", key], -1, 0, request)
+        assert status == redis.XREDIS_ADMISSION_ACCEPTED
+        println("accepted")
+        // A successful wait means the outcome is available.
+        assert request.waitResult() == redis.XWAIT_OK
+        auto done, result = request.poll()
+        assert done == 1 and result.Status == redis.XREDIS_CLUSTER_CLIENT_TIMEOUT
+        assert not result.RouteObserved
+        println("timed out before routing")
+    finally
+        request.close()
+        client.close()
+        client.release()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto cache = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+            func(redis.ClusterEndpoint node) as bool
+                return false
+            end, func(redis.ClusterEndpoint node, redis.PoolConnectAttempt attempt)
+                throw RuntimeError "seed access denied"
+            end)
+        try
+            read(engine, cache)
+        finally
+            cache.close()
+            cache.release()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

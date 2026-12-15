@@ -1,0 +1,108 @@
+import "xredis" as redis
+
+extern "RedisSample" struct Sample @header("managed_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xredisSampleHeap" @header("managed_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xredisSampleManaged" @header("managed_reference.h") @no_raise @c_output(3,1) func reference(NetEngine engine, c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func report(int count, c_double elapsed, Sample before, Sample after)
+    assert elapsed >= 0
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func stop(redis.ClusterClient client)
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+end
+
+func measure(NetEngine engine, int count, c_int scenario)
+    array<bytes> hosts = [b"h"]
+    array<c_ushort> ports = [c_ushort(6379)]
+    array<bool> flags = [false]
+    auto cache = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+        func(redis.ClusterEndpoint endpoint) as bool
+            return (endpoint.host() ?? b"") == b"h" and endpoint.port == 6379 and not endpoint.tls and endpoint.slot != 0
+        end, func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            throw RuntimeError "unexpected connection"
+        end)
+    auto settings = redis.ClusterClient.configInit()
+    settings.RefreshMin = 60000
+    settings.RefreshRetryMax = 60000
+    auto client = redis.ClusterClient.open(engine, uint64(0), cache, hosts, ports, flags, -1, settings)
+    array<bytes> args = [b"PING"]
+    auto request = redis.ClusterClientRequest.allocate()
+    // Keep the initial policy decision and subsequent retry out of the hot loop.
+    for i in range(5000)
+        if client.info().RefreshFailures > 0 then break end
+        time.sleep(1)
+    end
+    assert client.info().RefreshFailures == 1
+    auto before = heap()
+    auto begin = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto copy = redis.ClusterClient.open(engine, uint64(0), cache, hosts, ports, flags, -1, settings)
+            stop(copy)
+        elseif scenario == 3 then
+            auto info = client.info()
+            assert info.Generation == 0 and info.Dirty
+        else
+            if scenario == 1 then
+                assert client.call(c_ushort(42), args, -1, 0, request) == redis.XREDIS_ADMISSION_ACCEPTED
+                assert request.waitFor(5000) == redis.XWAIT_OK
+            else
+                assert client.callSync(c_ushort(42), args, -1, 0, request) == redis.XREDIS_ADMISSION_ACCEPTED
+                assert request.waitResult() == redis.XWAIT_OK
+            end
+            auto ready, result = request.poll()
+            assert ready == 1 and result.Status == redis.XREDIS_CLUSTER_CLIENT_TIMEOUT and not result.RouteObserved
+            request.clear()
+        end
+    end
+    auto elapsed = now() - begin
+    auto after = heap()
+    if scenario == 1 or scenario == 2 then assert client.info().Completed == count end
+    assert client.info().RefreshFailures == 1
+    request.close()
+    stop(client)
+    auto closed = cache.closed()
+    cache.close()
+    cache.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    report(count, elapsed, before, after)
+end
+
+func batch(NetEngine engine, bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(engine, c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        measure(engine, count, scenario)
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "create" or args[3] == "async" or args[3] == "sync" or args[3] == "info"
+    bool native = args[1] == "c"
+    c_int scenario = c_int(args[3] == "create" ? 0 : (args[3] == "async" ? 1 : (args[3] == "sync" ? 2 : 3)))
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    batch(engine, native, 1, scenario)
+    batch(engine, native, count, scenario)
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

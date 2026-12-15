@@ -834,4 +834,5 @@ REDIS_POLICY(WatchClosed, "xredis.watch.closed", releaseObserver, XL6_FOREIGN_VI
 #include "cluster_nodes.inc"
 #include "cluster_route.inc"
 #include "cluster_refresh.inc"
+#include "cluster_client.inc"
 #undef REDIS_POLICY

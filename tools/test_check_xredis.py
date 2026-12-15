@@ -100,12 +100,104 @@ class RedisMappingTests(unittest.TestCase):
         self.reject("src/cluster_refresh.xl", 'bool force, ClusterRefreshRequest output',
                     'bool force, Request output')
 
+    def test_managed_capacity(self):
+        self.reject("native/cluster_client.inc", 'config->MaxRequests, config->MaxCommandBytes',
+                    'config->MaxCommandBytes, config->MaxRequests')
+
+    def test_managed_public(self):
+        self.reject("native/cluster_client.inc", 'k.MaxSteps, k.RefreshMin',
+                    'k.RefreshMin, k.MaxSteps')
+
+    def test_managed_profile(self):
+        self.reject("native/cluster_client.inc", 'route->Tls, NULL, NULL',
+                    'false, NULL, NULL')
+
+    def test_managed_engine(self):
+        self.reject("native/cluster_client.inc", 'client->EngineHandle = xrtValueRetain(handle)',
+                    'client->EngineHandle = handle')
+
+    def test_managed_cache(self):
+        self.reject("native/cluster_client.inc", 'xl6RedisClusterNodesRelease(client->Nodes);',
+                    'xl6RedisClusterNodesRelease(NULL);')
+
+    def test_managed_reference(self):
+        self.reject("native/cluster_client.inc", 'xrtAtomic32FetchSub(&client->Views, 1, XMEMORY_ACQ_REL) == 1',
+                    'xrtAtomic32FetchSub(&client->Views, 1, XMEMORY_ACQ_REL) == 0')
+
+    def test_managed_slot(self):
+        self.reject("native/cluster_client.inc", 'client->Native, slot, args, count, timeout, &request->Future',
+                    'client->Native, 0, args, count, timeout, &request->Future')
+
+    def test_managed_sync_budget(self):
+        self.reject("native/cluster_client.inc", 'slot, args, count, timeout, &result',
+                    'slot, args, count, -1, &result')
+
+    def test_managed_accepted(self):
+        self.reject("native/cluster_client.inc", 'if (status == XREDIS_ADMISSION_ACCEPTED) {',
+                    'if (status == XREDIS_ADMISSION_ERROR) {')
+
+    def test_managed_future(self):
+        self.reject("native/cluster_client.inc", 'request->Future = result.Future;',
+                    'request->Future = NULL;')
+
+    def test_managed_wait(self):
+        self.reject("native/cluster_client.inc", 'operation->Wait = result.Wait;',
+                    'operation->Wait = XWAIT_OK;')
+
+    def test_managed_wait_guard(self):
+        self.reject("native/cluster_client.inc", '!request->Future || !operation->Synchronous',
+                    '!request->Future')
+
+    def test_managed_seconds(self):
+        self.reject("native/cluster_client.inc", 'r->QueueSeconds,',
+                    'r->TotalSeconds,')
+
+    def test_managed_native(self):
+        self.reject("native/cluster_client.inc", 'xrtFutureRef(r->Native), r->Route.UsedAsking',
+                    'r->Native, r->Route.UsedAsking')
+
+    def test_managed_cause(self):
+        self.reject("native/cluster_client.inc", 'raiseCause(r->Route.Control.Cause)',
+                    'raiseCause(r->Route.Query.Cause)')
+
+    def test_managed_reply(self):
+        self.reject("native/cluster_client.inc", 'xl6RedisReplyRetain(r->Route.Query.Reply, output)',
+                    'xl6RedisReplyRetain(r->Route.Control.Reply, output)')
+
+    def test_managed_snapshot(self):
+        self.reject("native/cluster_client.inc", '&slot->Pending, &slot->Stale',
+                    '&slot->Pending, NULL')
+
+    def test_managed_host(self):
+        self.reject("native/cluster_client.inc", '*attemptHost = r->Route.AttemptAddress.Host;',
+                    '*attemptHost = r->Route.Address.Host;')
+
+    def test_managed_array(self):
+        self.reject("src/cluster_client.xl", '"Data","Size",0,"const uint8_t*"',
+                    '"Data","Size",1,"const uint8_t*"')
+
+    def test_managed_tls(self):
+        self.reject("src/cluster_client.xl", '"Tls",2,"value"',
+                    '"Tls",1,"value"')
+
+    def test_managed_invalidate(self):
+        self.reject("src/cluster_client.xl", 'func invalidate() as bool',
+                    'func invalidate()')
+
+    def test_managed_observer(self):
+        self.reject("src/cluster_client.xl", 'func poll() as (c_int,ClusterClientReady)',
+                    'func poll() as (c_int,ClusterClientResult)')
+
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 203)
-        self.assertEqual(len(constants), 289)
-        self.assertEqual(sum(map(len, records.values())), 523)
-        self.assertEqual(len(records), 71)
+        self.assertEqual(len(mapping), 215)
+        self.assertEqual(len(constants), 297)
+        self.assertEqual(sum(map(len, records.values())), 568)
+        self.assertEqual(len(records), 76)
+        self.assertEqual(set(mapping), self.table["functions"].keys())
+        self.assertEqual(mapping["xredisClusterClientCall"], "ClusterClient.call")
+        self.assertEqual(mapping["xredisClusterClientCallSync"], "ClusterClient.callSync")
+        self.assertEqual(mapping["xredisClusterClientInvalidate"], "ClusterClient.invalidate")
         self.assertEqual(mapping["xredisClusterMapInfo"], "ClusterMap.info")
         self.assertEqual(mapping["xredisClusterRefreshStart"], "ClusterRefresh.start")
         self.assertEqual(mapping["xredisClusterRefreshDiscover"], "ClusterRefresh.discover")

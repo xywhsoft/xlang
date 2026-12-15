@@ -241,6 +241,72 @@ func query(redis.SharedPool pool, int port, bool legacy, bytes key, bytes data, 
     end
 end
 
+func managed(NetEngine engine, redis.ClusterNodes cache, int port, bool tls, bytes key, bytes data)
+    auto config = redis.ClusterClient.configInit()
+    auto client = redis.ClusterClient.open(engine, uint64(0), cache, [b"127.0.0.1"], [c_ushort(port)], [tls], -1, config)
+    auto ready = client.ready()
+    auto closed = client.closed()
+    auto request = redis.ClusterClientRequest.allocate()
+    auto snapshot = redis.ClusterMapSlot.allocate()
+    auto slot = redis.Cluster.keySlot(key)
+    try
+        // A call can be accepted before bootstrap publishes the first map.
+        assert client.call(slot, [b"GET", key], -1, 10000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        assert ready.waitFor(10000) == redis.XWAIT_OK
+        auto isReady, start = ready.poll()
+        assert isReady == 1 and start.Status == redis.XREDIS_CLUSTER_CLIENT_COMPLETE and start.Generation > 0
+        assert request.waitFor(10000) == redis.XWAIT_OK
+        auto done, reply = request.poll()
+        assert done == 1 and reply.Status == redis.XREDIS_CLUSTER_CLIENT_COMPLETE and reply.RouteObserved
+        assert reply.Route.Status == redis.XREDIS_CLUSTER_ROUTE_COMPLETE and reply.Route.Query.Status == redis.XREDIS_REQUEST_OK
+        assert reply.Route.Query.Delivery == redis.XREDIS_REPLIED and reply.Route.Attempts == 1
+        assert reply.Route.Address.Port == port and reply.Route.Address.Tls == tls and reply.HasNative
+        auto host, last = request.hosts()
+        assert (host ?? b"") == b"127.0.0.1" and (last ?? b"") == b"127.0.0.1"
+        auto attempt = request.resultFuture()
+        if attempt == null then throw RuntimeError "missing Cluster native result" end
+        assert request.controlReply() == null
+        request.raiseCause()
+        request.raiseControlCause()
+        request.clear()
+        expectValue(attempt.reply(), data)
+        attempt.close()
+        assert client.snapshot(snapshot) == redis.XREDIS_CLUSTER_VALUE and not snapshot.stale
+        auto original = snapshot.take()
+        assert client.invalidate()
+        for i in range(10000)
+            auto current = client.info()
+            if current.Generation > start.Generation and not current.Dirty then break end
+            time.sleep(1)
+        end
+        assert client.info().Generation > start.Generation and not client.info().Dirty
+        assert client.callSync(slot, [b"GET", key], -1, 10000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        assert request.waitResult() == redis.XWAIT_OK
+        auto sync, final = request.poll()
+        assert sync == 1 and final.Status == redis.XREDIS_CLUSTER_CLIENT_COMPLETE
+        assert final.Generation > start.Generation and final.Route.Query.Status == redis.XREDIS_REQUEST_OK
+        assert client.info().Accepted == 2 and client.info().Completed == 2
+        client.close()
+        assert closed.waitFor(10000) == redis.XWAIT_OK
+        auto sealed, endState = closed.poll()
+        assert sealed == 1 and endState.Generation == final.Generation
+        assert endState.Status == redis.XREDIS_CLUSTER_CLIENT_CLOSED
+        auto saved, origin = original.info()
+        original.release()
+        assert saved.Generation == start.Generation and (origin ?? b"") == b"127.0.0.1"
+        expectValue(request.reply(), data)
+        assert cache.info().State == redis.XREDIS_CLUSTER_NODES_OPEN
+    finally
+        client.close()
+        client.release()
+        assert closed.waitFor(10000) == redis.XWAIT_OK
+        request.close()
+        snapshot.close()
+        ready.close()
+        closed.close()
+    end
+end
+
 func check(NetEngine engine, int port, c_uint version)
     auto pool = connect(engine, port, version)
     auto closed = pool.closed()
@@ -266,6 +332,7 @@ func check(NetEngine engine, int port, c_uint version)
         try
             query(pool, port, false, key, data, cache)
             query(pool, port, true, key, data, cache)
+            managed(engine, cache, port, tls, key, data)
             auto info = cache.info()
             assert info.Created == 1 and info.Hits >= 1 and info.Misses == 1 and info.Denied == 0
         finally
@@ -295,6 +362,6 @@ func main(...) as int
         engine.close()
         assert engine.wait(10000)
     end
-    println("xredis live Cluster RESP2 and RESP3 SHARDS, SLOTS, refresh and cached binary routes passed")
+    println("xredis live Cluster RESP2 and RESP3 SHARDS, SLOTS, refresh, cached and managed binary routes passed")
     return 0
 end

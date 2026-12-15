@@ -1,0 +1,131 @@
+import concurrent
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func allocate(NetEngine engine, redis.ClusterNodes cache, redis.ClusterClientConfig config) as redis.ClusterClient
+    array<bytes> seeds = [b"seed"]
+    array<c_ushort> ports = [c_ushort(6379)]
+    array<bool> secure = [false]
+    for budget in range(96)
+        redis.ClusterClient? client = null
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            client = redis.ClusterClient.open(engine, uint64(0), cache, seeds, ports, secure, -1, config)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if client != null then
+            assert not failed and not injected and budget > 0
+            seeds[0] = b"replacement"
+            ports[0] = c_ushort(9999)
+            secure[0] = true
+            return client
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful client construction"
+end
+
+func submit(redis.ClusterClient client, redis.ClusterClientRequest request, bool sync)
+    array<bytes> command = [b"GET", b"key"]
+    auto slot = redis.Cluster.keySlot(command[1])
+    auto initial = client.info().Accepted
+    for budget in range(96)
+        c_int status = redis.XREDIS_ADMISSION_ERROR
+        bool injected = false
+        bool raised = false
+        assert failAfter(uint64(budget))
+        try
+            if sync then
+                status = client.callSync(slot, command, -1, 0, request)
+            else
+                status = client.call(slot, command, -1, 0, request)
+            end
+        catch Error
+            raised = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if status == redis.XREDIS_ADMISSION_ACCEPTED then
+            assert not injected and not raised and budget > 0
+            if sync then assert request.waitResult() == redis.XWAIT_OK end
+            assert client.call(slot, command, -1, 0, request) == redis.XREDIS_ADMISSION_ERROR
+            assert request.waitFor(5000) == redis.XWAIT_OK
+            auto ready, result = request.poll()
+            assert ready == 1 and result.Status == redis.XREDIS_CLUSTER_CLIENT_TIMEOUT
+            assert client.info().Accepted == initial + 1
+            request.clear()
+            return
+        end
+        assert injected and status == redis.XREDIS_ADMISSION_ERROR
+        auto info = client.info()
+        assert info.Accepted == initial and info.Requests == 0 and info.APIs == 0
+        assert info.StorageBytes == 0 and info.CommandBytes == 0
+        if not raised then
+            bool observed = false
+            try
+                request.raiseAdmissionError()
+            catch Error
+                observed = true
+            end
+            assert observed
+        end
+    end
+    throw RuntimeError "no successful Cluster submission"
+end
+
+func check(NetEngine engine)
+    auto calls = AtomicInt64()
+    auto cache = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+        func(redis.ClusterEndpoint addr) as bool
+            if (addr.host() ?? b"") == b"seed" and addr.port == 6379 and not addr.tls then calls.fetchAdd(1) end
+            return false
+        end, func(redis.ClusterEndpoint addr, redis.PoolConnectAttempt attempt)
+            throw RuntimeError "denied seed"
+        end)
+    auto closed = cache.closed()
+    auto cfg = redis.ClusterClient.configInit()
+    auto request = redis.ClusterClientRequest.allocate()
+    auto client = allocate(engine, cache, cfg)
+    auto stopped = client.closed()
+    try
+        submit(client, request, false)
+        submit(client, request, true)
+        for i in range(5000)
+            if calls.load() > 0 then break end
+            time.sleep(1)
+        end
+        assert calls.load() > 0 and client.info().Completed == 2
+    finally
+        request.close()
+        client.release()
+        assert stopped.waitFor(5000) == redis.XWAIT_OK
+        stopped.close()
+        cache.close()
+        cache.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        check(engine)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis managed Cluster construction, async and sync rollback and occupied requests passed")
+    return 0
+end

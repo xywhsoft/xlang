@@ -1,0 +1,139 @@
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import expect, send, expectValue
+
+func nodes(NetEngine engine, NetAddress local) as redis.ClusterNodes
+    auto config = redis.ClusterNodes.configInit()
+    config.Protocol = redis.XREDIS_RESP2
+    return redis.ClusterNodes.open(engine, uint64(0), config,
+        func(redis.ClusterEndpoint endpoint) as bool
+            auto host = endpoint.host() ?? b""
+            if endpoint.tls then return false end
+            return (host == b"seed" and endpoint.port == 6379) or (host == b"target" and endpoint.port == 6381)
+        end,
+        func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            auto init = redis.Client.initConfigInit()
+            init.Mode = redis.XREDIS_INIT_RESP2
+            attempt.connectInit(local, uint64(0), redis.Client.configInit(), init)
+        end)
+end
+
+func exercise(NetEngine engine, TcpListener listener, bool asking)
+    auto cache = nodes(engine, listener.localAddress())
+    auto retired = cache.closed()
+    auto config = redis.ClusterClient.configInit()
+    auto refresh = config.Refresh
+    refresh.Format = redis.XREDIS_CLUSTER_LEGACY_SLOTS
+    config.Refresh = refresh
+    auto client = redis.ClusterClient.open(engine, uint64(0), cache, [b"seed"], [c_ushort(6379)], [false], -1, config)
+    auto ready = client.ready()
+    auto closed = client.closed()
+    auto request = redis.ClusterClientRequest.allocate()
+    auto slot = redis.ClusterMapSlot.allocate()
+    bytes slots = b"*2\r\n$7\r\nCLUSTER\r\n$5\r\nSLOTS\r\n"
+    bytes ping = b"*1\r\n$4\r\nPING\r\n"
+    try
+        array<bytes> args = [b"PING"]
+        assert client.call(c_ushort(42), args, -1, 10000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        args[0] = b"REPLACED"
+        auto one = listener.accept(5000)
+        expect(one, slots)
+        send(one, b"*1\r\n*3\r\n:0\r\n:16383\r\n*2\r\n+seed\r\n:6379\r\n")
+        assert ready.waitFor(5000) == redis.XWAIT_OK
+        assert client.snapshot(slot) == redis.XREDIS_CLUSTER_VALUE and not slot.stale
+        auto first = slot.take()
+        expect(one, ping)
+        send(one, asking ? b"-ASK 42 target:6381\r\n" : b"-MOVED 42 target:6381\r\n")
+        auto two = listener.accept(5000)
+        if asking then
+            expect(two, b"*1\r\n$6\r\nASKING\r\n" + ping)
+            send(two, b"+OK\r\n+PONG\r\n")
+        else
+            expect(two, ping)
+            send(two, b"+PONG\r\n")
+        end
+        assert request.waitFor(5000) == redis.XWAIT_OK
+        auto done, result = request.poll()
+        assert done == 1 and result.Status == redis.XREDIS_CLUSTER_CLIENT_COMPLETE
+        assert result.RouteObserved and result.Route.Attempts == 2 and result.Route.Redirects == 1
+        assert result.Route.UsedAsking == asking and result.Route.ControlReceived == asking
+        assert result.Route.Asks == (asking ? 1 : 0) and result.Route.Moved == (asking ? 0 : 1)
+        assert result.Route.Query.Status == redis.XREDIS_REQUEST_OK and result.Route.Query.HasReply
+        auto current, last = request.hosts()
+        assert (current ?? b"") == b"target" and (last ?? b"") == b"target"
+        auto control = request.controlReply()
+        auto reply = request.reply()
+        auto attempt = request.resultFuture()
+        request.clear()
+        if asking then
+            assert client.info().Moved == 0 and client.info().Generation == 1 and not client.info().Dirty
+            expectValue(control, b"OK")
+        else
+            assert control == null and client.info().Moved == 1
+            expect(one, slots)
+            send(one, b"*1\r\n*3\r\n:0\r\n:16383\r\n*2\r\n+target\r\n:6381\r\n")
+            for i in range(5000)
+                if client.info().Generation == 2 then break end
+                time.sleep(1)
+            end
+            assert client.info().Generation == 2
+        end
+        assert client.call(c_ushort(42), [b"PING"], -1, 10000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+        if asking then
+            expect(one, ping)
+            send(one, b"+PONG\r\n")
+        else
+            expect(two, ping)
+            send(two, b"+PONG\r\n")
+        end
+        assert request.waitFor(5000) == redis.XWAIT_OK
+        auto complete, second = request.poll()
+        assert complete == 1 and second.Generation == (asking ? 1 : 2) and second.Route.Attempts == 1
+        assert second.Route.Address.Port == (asking ? 6379 : 6381)
+        client.close()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        assert cache.info().State == redis.XREDIS_CLUSTER_NODES_OPEN
+        cache.close()
+        assert retired.waitFor(5000) == redis.XWAIT_OK
+        one.close()
+        two.close()
+        auto original, host = first.info()
+        assert original.Generation == 1 and (host ?? b"") == b"seed"
+        first.release()
+        expectValue(request.reply(), b"PONG")
+        expectValue(reply, b"PONG")
+        if attempt == null then throw RuntimeError "lost native attempt" end
+        assert attempt.usedAsking() == asking
+        expectValue(attempt.reply(), b"PONG")
+        if asking then expectValue(attempt.controlReply(), b"OK") end
+        attempt.close()
+    finally
+        client.close()
+        client.release()
+        ready.close()
+        closed.close()
+        request.close()
+        slot.close()
+        cache.close()
+        cache.release()
+        retired.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            exercise(engine, listener, true)
+            exercise(engine, listener, false)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis managed Cluster transient ASK, MOVED refresh, copied input and retained results passed")
+    return 0
+end

@@ -1,0 +1,108 @@
+import "xredis" as redis
+
+func noWait(redis.ClusterClientRequest request)
+    bool rejected = false
+    try
+        auto invalid = request.waitResult()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
+func check(NetEngine engine)
+    auto nodes = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+        func(redis.ClusterEndpoint endpoint) as bool
+            return false
+        end, func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            throw RuntimeError "denied"
+        end)
+    auto config = redis.ClusterClient.configInit()
+    assert config.MaxRequests == 1024 and config.MaxSteps == 64
+    config.MaxRequests = c_size(1)
+    auto original = redis.ClusterClient.open(engine, uint64(0), nodes, [b"seed"], [c_ushort(6379)], [false], -1, config)
+    auto client = original.retain()
+    original.release()
+    auto ready = client.ready()
+    auto closed = client.closed()
+    auto first = redis.ClusterClientRequest.allocate()
+    auto second = redis.ClusterClientRequest.allocate()
+    auto holder = redis.ClusterMapSlot.allocate()
+    auto slot = redis.Cluster.keySlot(b"key")
+    array<bytes> command = [b"GET", b"key"]
+    try
+        assert client.snapshot(holder) == redis.XREDIS_CLUSTER_ABSENT
+        assert ready.waitFor(0) == redis.XWAIT_TIMEOUT
+        assert client.callSync(c_ushort(16384), command, -1, 0, first) == redis.XREDIS_ADMISSION_ERROR
+        noWait(first)
+        bool rejected = false
+        try
+            first.raiseAdmissionError()
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        assert client.callSync(slot, command, -1, 0, first) == redis.XREDIS_ADMISSION_ACCEPTED
+        assert first.waitResult() == redis.XWAIT_OK
+        auto settled, due = first.poll()
+        assert settled == 1 and due.Status == redis.XREDIS_CLUSTER_CLIENT_TIMEOUT and not due.RouteObserved
+        assert first.resultFuture() == null and first.reply() == null and first.controlReply() == null
+        auto host, previous = first.hosts()
+        assert host == null and previous == null
+        first.clear()
+        noWait(first)
+        assert client.call(slot, command, -1, 10000, first) == redis.XREDIS_ADMISSION_ACCEPTED
+        assert client.callSync(slot, command, -1, 10000, second) == redis.XREDIS_ADMISSION_OVERLOADED
+        noWait(second)
+        noWait(first)
+        assert first.cancel()
+        assert first.waitFor(5000) == redis.XWAIT_OK
+        auto done, stopped = first.poll()
+        assert done == 1 and stopped.Status == redis.XREDIS_CLUSTER_CLIENT_CANCELLED
+        assert client.invalidate()
+        for i in range(5000)
+            if client.info().RefreshFailures > 0 then break end
+            time.sleep(1)
+        end
+        assert client.info().LastRefresh == redis.XREDIS_REFRESH_POLICY and client.info().RefreshFailures > 0
+        assert client.call(slot, command, -1, 10000, second) == redis.XREDIS_ADMISSION_ACCEPTED
+        client.close()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        assert not client.invalidate()
+        assert ready.waitFor(0) == redis.XWAIT_OK
+        auto published, incoming = ready.poll()
+        auto finished, seal = closed.poll()
+        assert published == 1 and finished == 1 and incoming.Status == redis.XREDIS_CLUSTER_CLIENT_CLOSED
+        assert seal.Status == incoming.Status and seal.Generation == 0
+        assert client.info().Closed and client.info().Requests == 0
+        auto endState, last = second.poll()
+        assert endState == 1 and last.Status == redis.XREDIS_CLUSTER_CLIENT_CLOSED
+        second.clear()
+        assert client.callSync(slot, command, -1, -1, second) == redis.XREDIS_ADMISSION_CLOSED
+        noWait(second)
+        assert nodes.info().State == redis.XREDIS_CLUSTER_NODES_OPEN
+    finally
+        client.close()
+        client.release()
+        ready.close()
+        closed.close()
+        first.close()
+        second.close()
+        holder.close()
+        nodes.close()
+        nodes.release()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        check(engine)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis managed Cluster admission, synchronous wait, cancellation and shutdown passed")
+    return 0
+end

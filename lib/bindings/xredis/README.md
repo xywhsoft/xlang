@@ -1,6 +1,6 @@
 # xredis 命令、回复、发布订阅、客户端与连接池
 
-从 `import "xredis" as redis` 开始。35 个示例都无需安装 Redis。第 1 至 8 课、第 19、22、24 和 28 至 31 课只处理内存中的数据。第 25 课只模拟种子连接失败。第 32 课只检查授权。第 34 课通过零超时观察两个调用方共用一次刷新。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，然后通过 Sentinel 发现主节点并跟随切换，最后从键的槽号找到集群中的目标节点，复用连接池和刷新集群快照。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。37 个示例都无需安装 Redis。第 1 至 8 课、第 19、22、24 和 28 至 31 课只处理内存中的数据。第 25 课只模拟种子连接失败。第 32 课只检查授权。第 34 课通过零超时观察两个调用方共用一次刷新。第 36 课拒绝访问种子节点，演示命令超时。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，然后通过 Sentinel 发现主节点并跟随切换，最后从键的槽号找到集群中的目标节点，复用连接池、刷新集群快照，再让客户端自动完成路由。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -80,6 +80,8 @@ try {
 33. [跨槽复用节点池](examples/cluster_reuse.xl) 本地监听器模拟目标节点。第一次查槽 42，释放池引用后再查槽 43。输出 `created 1 hits 1`，说明只创建了一个池。
 34. [共用一次刷新](examples/cluster_coalesce.xl) 让两个请求共用一次刷新。观察 `started 1 joined 1` 和 `both timed out`，确认两个调用方共用原来的截止时间。
 35. [保留集群快照](examples/cluster_snapshot.xl) 本地监听器答复一次 CLUSTER SLOTS 查询。释放请求和刷新协调器后，仍可读取 `generation 1 port 6379` 和 `assigned slots 16384`。
+36. [区分等待和执行结果](examples/cluster_managed.xl) 用零超时提交一次 GET。观察 `accepted` 和 `timed out before routing`，理解为什么等待成功时命令仍可能超时。
+37. [在第一张地图发布前提交 GET](examples/cluster_bootstrap.xl) 用本地监听器依次答复 SLOTS 和 GET。工作线程自动完成路由，输出 `map generation 1` 和 `color is blue`。试着把返回值和断言中的 blue 改为 gold。
 
 ## 输入、输出与错误
 
@@ -359,6 +361,19 @@ end
 4. DONE 后用 `request.poll()` 检查发布结果。查询时调用 `invalidate()` 会登记新的需求。即使成功解析并发布，旧批次也可能返回 STALE。用 `snapshot(slot)` 取当前地图，仅在返回 VALUE 时读取 `slot.stale` 并调用 `slot.take()`。也可以从某次已完成的请求调用 `request.snapshot()`。两者都返回独立持有的引用。
 5. 用 `map.info()` 同时取得版本和实际查询主机。Generation 是本地发布序号，Epoch 是本地失效计数。调用 `map.topology()` 后可单独使用拓扑。空闲时让 `refresh.discover(map)` 重新选择查询种子，后续查找仍需逐次授权。服务器报错或解析失败时保留原来的地图。
 6. 关闭协调器后，已发布的结果和已取得的地图仍能使用。通过 `request.resultFuture()` 查看原生查询的最终结果，晚到的结果不会改写 `QueryObserved`。分别释放地图、拓扑、回复和等待句柄。协调器、节点池和引擎各自有独立的关闭过程。
+
+## 让客户端管理集群请求
+
+`ClusterClient` 用一个现有的网络工作线程取得地图、推进路由并处理超时。调用方无需循环调用 `step()`。需要自行安排刷新和路由时，可以继续使用前两节的接口。
+
+1. 调用 `ClusterClient.open(engine, affinity, cache, hosts, ports, tls, count, config)`。用 `ClusterClient.configInit()` 取默认配置，按上节的规则传入种子。节点池可以使用另一台网络引擎。传输方式由查询来源决定，保持 `config.Route.Tls` 为假。共享客户端用 `retain()` 取得独立引用。
+2. 可以立即提交命令。需要先查看地图时，等待 `client.ready()`，用 `poll()` 检查状态和代数。若客户端提前关闭，等待也会结束。通过 `client.snapshot(slot)` 获取地图。发生 MOVED 会触发刷新，ASK 只影响当前命令。业务方也可以用 `invalidate()` 请求刷新。刷新失败时可能仍有旧地图，读取 `slot.stale` 判断。
+3. 每个在途操作分配一个 `ClusterClientRequest`。用 `client.call(slot, arguments, -1, timeout, request)` 提交。超时单位为毫秒，传 -1 使用路由默认值。只有 ACCEPTED 表示已经提交。遇到 OVERLOADED 或 CLOSED 时没有新请求，遇到 ERROR 时用 `request.raiseAdmissionError()` 取出原因。异步等待用 `request.waitFor(milliseconds)`。等待超时后可以继续等，也可以请求取消。
+4. 在引擎工作线程之外，可以改用 `callSync`。同样先判断是否 ACCEPTED，再读 `request.waitResult()`。等待失败时原来的请求仍然有效，继续等待或取消即可。重复提交可能让服务器执行两次命令。
+5. 用 `request.poll()` 取得完成标记和结果。完成后先检查 `Status`，再根据 `RouteObserved` 和 `RefreshObserved` 读取路由与刷新状态。需要地址时调用 `hosts()`。业务回复用 `reply()`，ASKING 回复用 `controlReply()`。两条路径的错误分别用 `raiseCause()` 和 `raiseControlCause()` 检查。用 `resultFuture()` 取得最后一次原生操作。独立取得的回复、地图和等待句柄用完分别释放。
+6. 请求用完后用 `clear()` 复用，或用 `close()` 释放。关闭客户端前先取 `closed()`，调用 `client.close()` 后等待关闭信号。用 `release()` 释放客户端引用。节点池由使用方另行关闭，最后关闭网络引擎。
+
+当前工作线程回调存在退出限制。在授权回调中创建再关闭绑定创建线程的对象，例如 `ClusterClientRequest`，可能导致 JIT 在卸载时等待清理。请在调用线程创建并使用请求对象。独立[复现用例](test/cluster_client_worker.xl)应在有进程超时的测试环境下运行，直至运行时修复经过验证。
 
 ## 源码来源
 
