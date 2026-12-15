@@ -1,0 +1,37 @@
+func check()
+    auto b = Buffer("ab")
+    auto hash = crypto.sha256Stream()
+    // Evaluate the limit before borrowing the current buffer contents.
+    hash.updateBuffer(b, b.append("c") ? 3 : 0)
+    auto expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert hash.hex() == expected
+    try
+        hash.updateBuffer(b, -2)
+        assert false
+    catch RangeError
+        assert hash.hex() == expected
+    end
+
+    auto h = crypto.hmacSha256Stream(key = codec.hexDecode("6b6579"))
+    h.update(data = b"ab!", size = 2)
+    auto copy = h.clone()
+    copy.updateBuffer(Buffer("c"))
+    h.reset()
+    h.update(b.toBytes())
+    assert copy.hex() == h.hex()
+    assert h.hex() == "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"
+    try
+        h.update(b"", -2)
+        assert false
+    catch RangeError
+        assert h.hex() == copy.hex()
+    end
+
+    auto longMac = HmacSha512(b"key")
+    longMac.update("abc\0d", 3)
+    assert longMac.hex() == "3926a207c8c42b0c41792cbd3e1a1aaaf5f7a25704f62dfc939c4987dd7ce060009c5bb1c2447355b3216f10b537e9afa7b64a4e5391b0d631172d07939e087a"
+    auto other = crypto.hmacSha384Stream(b"key")
+    other.updateBuffer(b)
+    assert other.hex() == "30ddb9c8f347cffbfb44e519d814f074cf4047a55d6f563324f1c6a33920e5edfb2a34bac60bdc96cd33a95623d7d638"
+end
+check()

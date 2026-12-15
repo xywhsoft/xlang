@@ -80,6 +80,9 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         if (expression && expression->sourceKind == XL6_AST_STRING &&
             expression->literalDecoded && expression->storageType == type &&
             ((!parameter && textView) || sipText ||
+             (parameter == 1 && xl6IrLocalDigestKind(call->ownerKind) &&
+              call->native->parameterAbis[parameter] == XL6_IR_PARAMETER_ABI_BORROW &&
+              call->native->parameterPhysicalAbis[parameter] == XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT) ||
              xl6IrLocalDigestTextBorrow(ctx->module, origin, call->target, parameter))) {
             operands[parameter] = xl6IrLowerTextViewArgument(ctx, origin, binding, type);
             if (!operands[parameter]) return 0;
@@ -628,7 +631,8 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     }
     const bool sip = call.ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER;
     const bool pod = xl6IrLocalOwnerIsPod(call.ownerKind);
-    if ((pod || sip) && !storage && !xl6IrLocalOwnerArgumentAvailable(ctx->module, &call)) return 0;
+    if ((pod || sip || xl6IrLocalDigestKind(call.ownerKind)) &&
+        !storage && !xl6IrLocalOwnerArgumentAvailable(ctx->module, &call)) return 0;
     if (xl6IrLocalOwnerTransform(&call) || xl6IrLocalRandomByteSpan(&call) || xl6IrLocalFsInfoNameBytes(&call) ||
         ((call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER || call.ownerKind == XL6_IR_TYPE_LOCAL_LINES || pod) &&
          xl6IrLocalStreamReadSpanSymbol(&call))) return 0;

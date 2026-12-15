@@ -1,0 +1,11 @@
+/* In mask order. Keep the class, forwarding factory and native name together. */
+XL6_DIGEST(0, LegacyMd5, cryptoLegacy_md5Stream, Md5, MD5, 16, false)
+XL6_DIGEST(1, LegacySha1, cryptoLegacy_sha1Stream, Sha1, SHA1, 20, false)
+XL6_DIGEST(2, Sha224, crypto_sha224Stream, Sha224, SHA224, 28, false)
+XL6_DIGEST(3, Sha256, crypto_sha256Stream, Sha256, SHA256, 32, false)
+XL6_DIGEST(4, Sha384, crypto_sha384Stream, Sha384, SHA512, 48, false)
+XL6_DIGEST(5, Sha512, crypto_sha512Stream, Sha512, SHA512, 64, false)
+XL6_DIGEST(6, Sha512_256, crypto_sha512_256Stream, Sha512_256, SHA512_256, 32, false)
+XL6_DIGEST(7, HmacSha256, crypto_hmacSha256Stream, HmacSha256, HMAC_SHA256, 32, true)
+XL6_DIGEST(8, HmacSha384, crypto_hmacSha384Stream, HmacSha384, HMAC_SHA512, 48, true)
+XL6_DIGEST(9, HmacSha512, crypto_hmacSha512Stream, HmacSha512, HMAC_SHA512, 64, true)

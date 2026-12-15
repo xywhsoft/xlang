@@ -8,6 +8,7 @@ static XL6_IrNodeId xl6IrLocalStreamChild(
 
 static const char* xl6IrLocalLeafDestroy(XL6_IrTypeKind kind)
 {
+    if (xl6IrLocalDigestKind(kind)) return xl6IrLocalDigestStream(kind)->destroy;
     switch (kind) {
     case XL6_IR_TYPE_LOCAL_DATETIME: return "xl6DateTimeDestroyV1";
     case XL6_IR_TYPE_LOCAL_REGEX: return "xl6RegexDestroyV1";
@@ -76,7 +77,12 @@ static XL6_IrTypeKind xl6IrLocalStreamClass(const XL6_IrModule* module, XL6_IrTy
     else if (strcmp(decl->text, "NetInterface") == 0) kind = XL6_IR_TYPE_LOCAL_NET_INTERFACE;
     else if (strcmp(decl->text, "NetInterfaceAddress") == 0) kind = XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS;
     else if (strcmp(decl->text, "Utf8Validator") == 0) kind = XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR;
-    else return 0;
+    else {
+        size_t i = 0;
+        while (i < XL6_IR_LOCAL_DIGEST_COUNT && strcmp(decl->text, xl6IrLocalDigestGet(i)->streamClass)) ++i;
+        if (i == XL6_IR_LOCAL_DIGEST_COUNT) return 0;
+        kind = (XL6_IrTypeKind)(XL6_IR_TYPE_LOCAL_DIGEST_Md5 + i);
+    }
     const XL6_IrClassLayout* layout = xl6IrBuildClassLayoutByType(module, id);
     return layout && layout->fieldCount == 1 && !layout->baseType &&
         xl6IrResidentNativeResourceField(module, id, xl6IrLocalLeafDestroy(kind)) ? kind : 0;
@@ -226,6 +232,15 @@ static bool xl6IrLocalOwnerNativeFactory(
     if (xl6IrLocalOwnerIsLeaf(kind)) {
         const XL6_IrClassField* field = xl6IrResidentNativeResourceField(
             module, target->returnType, xl6IrLocalLeafDestroy(kind));
+        if (xl6IrLocalDigestKind(kind)) {
+            const XL6_IrLocalDigest* digest = xl6IrLocalDigestStream(kind);
+            return field && !firstDirect && target->cName &&
+                (!strcmp(target->cName, digest->create) ||
+                 (digest->createSpan && !strcmp(target->cName, digest->createSpan))) &&
+                xl6IrCallTargetNativeClassResultField(module, target) == field &&
+                target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR &&
+                xl6IrRuntimeDirectBridgeTargetMatches(module, target);
+        }
         if (kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST)
             return field && xl6IrCallTargetNativeClassResultField(module, target) == field &&
                 target->cName && !strcmp(target->cName, "xl6NetAddressListResolveV1") &&
@@ -772,6 +787,35 @@ static const XL6_IrCallTarget* xl6IrLocalFsOwnerMethod(
     return owner && xl6IrCallTargetNativeClassPhysicalField(module, native, 0) == owner ? native : NULL;
 }
 
+/* The direct bridge contract fixes the exact resource owner and all other
+ * physical ABIs. Only clone may transfer a new owner to a private slot. */
+static const XL6_IrCallTarget* xl6IrLocalDigestMethod(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrCallTarget* target = call->target;
+    const XL6_IrTypeId owner = target->parameterTypes[0];
+    const XL6_IrClassField* field = xl6IrResidentNativeResourceField(module, owner, xl6IrLocalLeafDestroy(call->ownerKind));
+    if (!field || !xl6IrRuntimeDirectBridgeTargetMatches(module, target) ||
+        xl6IrCallTargetNativeClassPhysicalField(module, target, 0) != field) return NULL;
+    if (target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE) {
+        /* updateBuffer borrows an independently proven private Buffer. Keep
+         * the original foreign scope and the producer's thread checks. */
+        if (target->parameterCount != 3 || target->returnType ||
+            target->producerErrorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
+            xl6IrLocalStreamClass(module, target->parameterTypes[1]) != XL6_IR_TYPE_LOCAL_BUFFER ||
+            xl6IrCallTargetNativeAccessField(module, target, 1) !=
+                xl6IrResidentNativeResourceField(module, target->parameterTypes[1], "xl6BufferDestroyV1") ||
+            !xl6IrLocalBindOwnerArgument(module, call, 1, XL6_IR_TYPE_LOCAL_BUFFER)) return NULL;
+        return target;
+    }
+    if (target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR) return NULL;
+    if (target->kind == XL6_IR_CALL_TARGET_NATIVE_FACTORY) {
+        if (target->returnType != owner || target->parameterCount != 1 ||
+            xl6IrCallTargetNativeClassResultField(module, target) != field) return NULL;
+        call->resultOwnerKind = call->ownerKind;
+    }
+    return target;
+}
+
 static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
     const XL6_IrModule* module, XL6_IrLocalStreamCall* result)
 {
@@ -781,6 +825,7 @@ static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
     if (kind == XL6_IR_TYPE_LOCAL_PATH_PARTS) return xl6IrLocalPathPartsMethod(module, result);
     if (kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) return xl6IrLocalPathIteratorMethod(module, target) ? target : NULL;
     if (kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST) return xl6IrLocalNetAddressListMethod(module, target);
+    if (xl6IrLocalDigestKind(kind)) return xl6IrLocalDigestMethod(module, result);
     if (xl6IrLocalFsOwnerKind(kind)) return xl6IrLocalFsOwnerMethod(module, result);
     if (xl6IrLocalOwnerIsLeaf(kind)) return xl6IrLocalLeafMethod(module, target, kind);
     if (target->kind == XL6_IR_CALL_TARGET_EXTERN_C)
@@ -896,29 +941,21 @@ static bool xl6IrLocalSpanBridgeAbi(const XL6_IrModule* module, const XL6_IrCall
 
 const XL6_IrLocalDigest* xl6IrLocalDigestGet(size_t index)
 {
-#define DIGEST_ENTRY(Bit, Name, Module, Size, Keyed) \
+#define XL6_DIGEST(Bit, Class, Factory, Name, Module, Size, Keyed) \
     {1u << (Bit), "xl6Crypto" #Name "TextV1", "xl6Crypto" #Name "TextHexV1", "xl6Crypto" #Name "BytesV1", \
      "xl6Crypto" #Name "BytesSpanV1", "xl6Crypto" #Name "BufferV1", "xl6Crypto" #Name "BufferHexV1", \
      "xrt" #Name, "XRT_MODULE_CRYPTO_" #Module, "xlir_" #Name "_digest_span", Size, \
      Keyed ? "xl6Crypto" #Name "TextSpanV1" : NULL, Keyed ? "xl6Crypto" #Name "TextHexSpanV1" : NULL, \
-     Keyed ? "xl6Crypto" #Name "BufferSpanV1" : NULL, Keyed ? "xl6Crypto" #Name "BufferHexSpanV1" : NULL}
-#define DIGEST(Bit, Name, Module, Size) DIGEST_ENTRY(Bit, Name, Module, Size, false)
-#define HMAC_DIGEST(Bit, Name, Module, Size) DIGEST_ENTRY(Bit, Name, Module, Size, true)
+     Keyed ? "xl6Crypto" #Name "BufferSpanV1" : NULL, Keyed ? "xl6Crypto" #Name "BufferHexSpanV1" : NULL, \
+     #Class, "local-digest-" #Name, "xl6Crypto" #Name "DestroyV1", "xl6Crypto" #Name "CreateV1", \
+     Keyed ? "xl6Crypto" #Name "CreateSpanV1" : NULL, "xl6Crypto" #Name "UpdateBytesV1", \
+     "xl6Crypto" #Name "UpdateBytesSpanV1"},
     static const XL6_IrLocalDigest digests[] = {
-        DIGEST(0, Md5, MD5, 16),
-        DIGEST(1, Sha1, SHA1, 20),
-        DIGEST(2, Sha224, SHA224, 28),
-        DIGEST(3, Sha256, SHA256, 32),
-        DIGEST(4, Sha384, SHA512, 48),
-        DIGEST(5, Sha512, SHA512, 64),
-        DIGEST(6, Sha512_256, SHA512_256, 32),
-        HMAC_DIGEST(7, HmacSha256, HMAC_SHA256, 32),
-        HMAC_DIGEST(8, HmacSha384, HMAC_SHA512, 48),
-        HMAC_DIGEST(9, HmacSha512, HMAC_SHA512, 64)
+#include "src/stdlib/xl6_digest_streams.inc"
     };
-#undef HMAC_DIGEST
-#undef DIGEST
-#undef DIGEST_ENTRY
+#undef XL6_DIGEST
+    _Static_assert(XL6_IR_TYPE_LOCAL_DIGEST_HmacSha512 - XL6_IR_TYPE_LOCAL_DIGEST_Md5 + 1 ==
+        XL6_IR_LOCAL_DIGEST_COUNT, "Each stream requires a distinct private owner type");
     _Static_assert(sizeof(digests) / sizeof(digests[0]) == XL6_IR_LOCAL_DIGEST_COUNT,
         "Local digest table must match its feature mask");
     return index < XL6_IR_LOCAL_DIGEST_COUNT ? &digests[index] : NULL;
@@ -1624,7 +1661,7 @@ static void xl6IrLocalBufferSelectSpan(const XL6_IrModule* module, XL6_IrLocalSt
             span->producerErrorPhysicalAbi != boxed->producerErrorPhysicalAbi ||
             span->resultPhysicalAbi != boxed->resultPhysicalAbi ||
             span->resultConversionAbi != boxed->resultConversionAbi ||
-            (call->digestBuffer ? !xl6IrRuntimeDirectBridgeTargetMatches(module, span) :
+            ((call->digestBuffer || xl6IrLocalDigestKind(call->ownerKind)) ? !xl6IrRuntimeDirectBridgeTargetMatches(module, span) :
              call->site->receiver ? !xl6IrLocalLeafMethod(module, span, XL6_IR_TYPE_LOCAL_BUFFER) :
                 !xl6IrLocalOwnerNativeFactory(module, span, XL6_IR_TYPE_LOCAL_BUFFER, 0))) continue;
         bool equivalent = true;
@@ -2065,7 +2102,7 @@ static bool xl6IrLocalOwnerModuleKind(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_RANDOM ||
         kind == XL6_IR_TYPE_LOCAL_PATH_PARTS || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
         kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST || xl6IrLocalNetInterfaceKind(kind) || xl6IrLocalOwnerIsPod(kind) ||
-        kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalFsOwnerKind(kind) || xl6IrLocalOwnerIsStream(kind);
+        kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalDigestKind(kind) || xl6IrLocalFsOwnerKind(kind) || xl6IrLocalOwnerIsStream(kind);
 }
 
 static const XL6_IrNode* xl6IrLocalPrivateGlobalDeclaration(
@@ -2751,6 +2788,16 @@ int xl6IrLocalStreamCallGet(
         if (!xl6IrLocalReadSpanSyncContext(module, origin)) return 0;
         call->dateTime = xl6IrLocalDateTimeOperation(call);
         return call->dateTime != NULL;
+    }
+    if (xl6IrLocalDigestKind(call->ownerKind)) {
+        if (!call->native || !xl6IrLocalReadSpanSyncContext(module, origin)) return 0;
+        const XL6_IrLocalDigest* digest = xl6IrLocalDigestStream(call->ownerKind);
+        const XL6_IrLocalBufferBytesOverload overload = offset ?
+            (XL6_IrLocalBufferBytesOverload){digest->updateBytes, digest->updateBytesSpan, 1, 3} :
+            (XL6_IrLocalBufferBytesOverload){digest->create, digest->createSpan, 0, 1};
+        if (overload.span && call->native->parameterCount == overload.count)
+            xl6IrLocalBufferSelectSpan(module, call, &overload);
+        return 1;
     }
     if (xl6IrLocalReaderBytesFactory(call) && !xl6IrLocalSpanArgument(module, call, 0)) return 0;
     if (xl6IrLocalFsFileWrite(call) && !xl6IrLocalSpanArgument(module, call, call->failure ? 2 : 1)) return 0;
@@ -3863,6 +3910,7 @@ XL6_IrNodeId xl6IrLocalReadSpanInitializer(const XL6_IrModule* module, XL6_IrNod
 
 static const char* xl6IrLocalOwnerTypeName(XL6_IrTypeKind kind)
 {
+    if (xl6IrLocalDigestKind(kind)) return xl6IrLocalDigestStream(kind)->streamType;
     switch (kind) {
     case XL6_IR_TYPE_LOCAL_READER: return "local-io-reader";
     case XL6_IR_TYPE_LOCAL_LINES: return "local-io-lines";
@@ -3914,6 +3962,7 @@ XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule* module, XL6_IrTypeKind kin
         kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ? XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR :
         kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST ? XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR :
         xl6IrLocalNetInterfaceKind(kind) ? XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR :
+        xl6IrLocalDigestKind(kind) ? XL6_IR_C_ABI_LOCAL_DIGEST_PTR :
         xl6IrLocalFsOwnerKind(kind) ? XL6_IR_C_ABI_LOCAL_FS_OWNER_PTR :
         kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS ? XL6_IR_C_ABI_LOCAL_NET_ADDRESS :
         kind == XL6_IR_TYPE_LOCAL_XID ? XL6_IR_C_ABI_LOCAL_XID :
@@ -3950,6 +3999,7 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
         (type->kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR && type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR) ||
         (xl6IrLocalNetInterfaceKind(type->kind) && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR) ||
+        (xl6IrLocalDigestKind(type->kind) && type->cAbi == XL6_IR_C_ABI_LOCAL_DIGEST_PTR) ||
         (xl6IrLocalFsOwnerKind(type->kind) && type->cAbi == XL6_IR_C_ABI_LOCAL_FS_OWNER_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS) ||
         (type->kind == XL6_IR_TYPE_LOCAL_XID && type->cAbi == XL6_IR_C_ABI_LOCAL_XID) ||

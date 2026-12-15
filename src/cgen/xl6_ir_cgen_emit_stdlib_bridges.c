@@ -81,6 +81,11 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("#define XL6_IO_WRITER_BUFFER_AS_SPAN\n"
             "#include <__xl_runtime/xl6_io_writer_buffer_impl.h>\n"
             "#undef XL6_IO_WRITER_BUFFER_AS_SPAN\n", out);
+    if (needs->localDigestStreams) for (size_t i = 0; i < XL6_IR_LOCAL_DIGEST_COUNT; ++i) {
+        const XL6_IrLocalDigest* digest = xl6IrLocalDigestGet(i);
+        if (needs->localDigestStreams & digest->bit)
+            xl6OutputPrintf(out, "extern void %s(void*);\n", digest->destroy);
+    }
     if (needs->localDigestOperations)
         xl6IrCgenEmitLocalDigestRuntime(out, needs->localDigestOperations);
     if (needs->localBinaryOutputOperations & XL6_IR_LOCAL_CODEC_OUTPUT_MASK)

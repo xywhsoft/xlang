@@ -942,7 +942,9 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
             if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
             if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_NEXT &&
                 !visitor(context, "xl6_xrt_io_lines_ending")) return 0;
-            if (call.site && !call.crc32 &&
+            if (xl6IrLocalDigestKind(call.ownerKind) && xl6IrRuntimeOpIsLocalOwnerCreate(instruction->runtimeOp) &&
+                !visitor(context, xl6IrLocalDigestStream(call.ownerKind)->destroy)) return 0;
+            if (call.site && !call.crc32 && !xl6IrLocalDigestKind(call.ownerKind) &&
                 (!call.digestBuffer || instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) &&
                 call.ownerArguments[xl6IrLocalBufferArgumentOperand(&call)].kind == XL6_IR_TYPE_LOCAL_BUFFER &&
                 !visitor(context, "xl6BufferHandleV1")) return 0;

@@ -809,8 +809,28 @@ $cases = @(
         Name = "digest_stream_text"
         Source = "test\cases\stdlib_crypto_stream_trim.xl"
         Required = @("XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_SHA512_256", "XRT_MODULE_CRYPTO_HMAC_SHA256")
-        Forbidden = @("XRT_MODULE_BUFFER")
+        Forbidden = @("XRT_MODULE_BUFFER", "XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xl6CryptoSha256CloneV1(", "xl6CryptoSha256ResetV1(v", " = xl6CryptoHmacSha256CreateSpanV1(", "xl6CryptoSha512_256DestroyV1(xlir_released)")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NativeHandle", "HandlePolicyV1Get(", "xl6COwnedCopyV1(")
         ExpectedOutput = "digest streams`n"
+    },
+    @{
+        Name = "digest_stream_bytes"
+        Source = "test\cases\stdlib_crypto_stream_bytes_trim.xl"
+        Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA512")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6CryptoSha256UpdateBufferV1(v", " = xl6CryptoHmacSha256CreateSpanV1(", "xl6CryptoHmacSha256UpdateBytesSpanV1(v", "xl6CryptoHmacSha384UpdateBufferV1(v", "xl6CryptoHmacSha512UpdateTextV1(v")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NativeHandle", "HandlePolicyV1Get(", "xl6COwnedCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "digest_stream_mixed"
+        Source = "test\cases\stdlib_crypto_stream_mixed.xl"
+        Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA256")
+        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6CryptoSha256HandlePolicyV1Get(", "xl6BufferHandlePolicyV1Get(", "xl6CryptoHmacSha256UpdateBytesV1(v", " = xl6CryptoHmacSha256FinalV1(", "xl6CryptoHmacSha256DestroyV1(xlir_released)")
+        ForbiddenGeneratedC = @("xl6CryptoHmacSha256HandlePolicyV1Get(")
+        ExpectedOutput = ""
     },
     @{
         Name = "cbytes_codecs"

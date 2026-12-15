@@ -1,0 +1,35 @@
+// A shared stream must still observe writes through its other reference.
+func shared() as Sha256
+    auto hash = crypto.sha256Stream()
+    auto alias = hash
+    hash.update(b"ab")
+    alias.update("c")
+    return hash
+end
+
+// A private stream can read managed bytes and return a writable snapshot.
+func sign(bytes key, bytes data) as bytes
+    auto h = crypto.hmacSha256Stream(key)
+    h.update(data)
+    auto result = h.final()
+    h.reset()
+    assert result != h.final()
+    return result
+end
+
+func check()
+    assert shared().hex() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    auto mac = sign(b"key", b"abc")
+    assert mac == codec.hexDecode("9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")
+    mac[0] = uint8(42)
+    assert mac[0] == uint8(42)
+
+    // A shared Buffer keeps its native access guard.
+    auto b = Buffer("ab")
+    auto alias = b
+    alias.append("c")
+    auto hash = Sha384()
+    hash.updateBuffer(b)
+    assert hash.hex() == "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7"
+end
+check()

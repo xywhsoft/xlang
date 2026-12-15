@@ -56,6 +56,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM || xl6IrLocalRandomText(&call)) {
                 needs->randomBridgeOperations |=
                     1u << (call.native->runtimeBridgeOperation - XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE);
+            } else if (xl6IrLocalDigestKind(call.ownerKind)) {
+                needs->localDigestStreams |= xl6IrLocalDigestStream(call.ownerKind)->bit;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER) {
                 needs->needsLocalSipHasher = 1;
                 needs->localHashModules |= XL6_IR_LOCAL_SIPHASH;

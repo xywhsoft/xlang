@@ -95,7 +95,10 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_FS_ROOT,
     XL6_IR_TYPE_LOCAL_FS_FILE,
     XL6_IR_TYPE_LOCAL_FS_INFO,
-    XL6_IR_TYPE_LOCAL_FS_DIR
+    XL6_IR_TYPE_LOCAL_FS_DIR,
+#define XL6_DIGEST(Bit, Class, Factory, Name, ...) XL6_IR_TYPE_LOCAL_DIGEST_##Name,
+#include "src/stdlib/xl6_digest_streams.inc"
+#undef XL6_DIGEST
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -551,7 +554,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_XID_OPTIONAL,
     XL6_IR_C_ABI_LOCAL_NET_ADDRESS_LIST_PTR,
     XL6_IR_C_ABI_LOCAL_NET_INTERFACE_PTR,
-    XL6_IR_C_ABI_LOCAL_FS_OWNER_PTR
+    XL6_IR_C_ABI_LOCAL_FS_OWNER_PTR,
+    XL6_IR_C_ABI_LOCAL_DIGEST_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -8468,6 +8472,13 @@ typedef struct XL6_IrLocalDigest {
     const char* textHexSpan;
     const char* bufferSpan;
     const char* bufferHexSpan;
+    const char* streamClass;
+    const char* streamType;
+    const char* destroy;
+    const char* create;
+    const char* createSpan;
+    const char* updateBytes;
+    const char* updateBytesSpan;
 } XL6_IrLocalDigest;
 typedef struct XL6_IrLocalBinaryOutput {
     uint32_t bit;
@@ -8480,6 +8491,15 @@ typedef struct XL6_IrLocalBinaryOutput {
 } XL6_IrLocalBinaryOutput;
 
 const XL6_IrLocalDigest* xl6IrLocalDigestGet(size_t index);
+static inline bool xl6IrLocalDigestKind(XL6_IrTypeKind kind)
+{
+    return kind >= XL6_IR_TYPE_LOCAL_DIGEST_Md5 && kind <= XL6_IR_TYPE_LOCAL_DIGEST_HmacSha512;
+}
+
+static inline const XL6_IrLocalDigest* xl6IrLocalDigestStream(XL6_IrTypeKind kind)
+{
+    return xl6IrLocalDigestKind(kind) ? xl6IrLocalDigestGet(kind - XL6_IR_TYPE_LOCAL_DIGEST_Md5) : NULL;
+}
 bool xl6IrLocalDigestTextBorrow(const XL6_IrModule*, XL6_IrNodeId, const XL6_IrCallTarget*, size_t);
 
 typedef enum XL6_IrLocalSpanResult {
@@ -8839,7 +8859,7 @@ static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR || kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST ||
         xl6IrLocalNetInterfaceKind(kind) || xl6IrLocalFsOwnerKind(kind) ||
         xl6IrLocalOwnerIsPod(kind) ||
-        kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalRegexMatchKind(kind);
+        kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalDigestKind(kind) || xl6IrLocalRegexMatchKind(kind);
 }
 
 static inline bool xl6IrRuntimeOpIsLocalLinesIteration(XL6_IrRuntimeOp op)

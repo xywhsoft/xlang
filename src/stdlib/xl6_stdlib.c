@@ -1711,6 +1711,9 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
              xl6StdlibTextEquals(declaration->text, "IoLineReader") ||
              xl6StdlibTextEquals(declaration->text, "Random") ||
              xl6StdlibTextEquals(declaration->text, "SipHasher64") ||
+#define XL6_DIGEST(Bit, Class, Factory, ...) xl6StdlibTextEquals(declaration->text, #Class) ||
+#include "src/stdlib/xl6_digest_streams.inc"
+#undef XL6_DIGEST
              xl6StdlibTextEquals(declaration->text, "Xid") ||
              xl6StdlibTextEquals(declaration->text, "PathParts") ||
              xl6StdlibTextEquals(declaration->text, "PathIterator") ||
@@ -1739,6 +1742,9 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_string_fieldsIter"))
                 declaration->flags |= XL6_AST_FLAG_STDLIB_TEXT_ITERATOR;
             if (xl6StdlibTextEquals(name, "__xl_std_io_openWriter") || xl6StdlibTextEquals(name, "__xl_std_io_openReader") ||
+#define XL6_DIGEST(Bit, Class, Factory, ...) xl6StdlibTextEquals(name, "__xl_std_" #Factory) ||
+#include "src/stdlib/xl6_digest_streams.inc"
+#undef XL6_DIGEST
                 xl6StdlibTextEquals(name, "__xl_std_io_fromBytes") || xl6StdlibTextEquals(name, "__xl_std_io_fromBuffer") ||
                 xl6StdlibTextEquals(name, "__xl_std_file_read_bytes") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_stdin") || xl6StdlibTextEquals(name, "__xl_std_io_stdout") ||
