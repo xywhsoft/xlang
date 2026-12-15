@@ -1,0 +1,253 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64",
+  "branch": "master",
+  "commits": {
+    "baseline": "6cec8334e1ae447f7b5ddd619bd2a25a40c2da5b",
+    "read": "f27a9d98ae1b0817d8c0e4b41e41d7df43af613c",
+    "typed": "6f117734a6dd89900d4cd17999ecc3869b7be639",
+    "receiver": "09684492548dcd78141d9d5845ed59abce3f6f0c",
+    "dynamicGate": "3b620851c56b0cb02f9ce56bd429ee0256393a6c"
+  },
+  "build": [
+    "The isolated comparison changes only xlang Cgen. Both builds use identical CLI, runtime and XGE files. The compiler baseline is the source rebuild from the previous private array report. No delivery files changed.",
+    "GCC -O2 and four TCC profiles compiled the Cgen and lowering units. Rebuilt 41 compiler units from master at typed, then overlaid the receiver lowering. All eight generated C outputs match the isolated candidate after normalizing only compiler directory paths. The controls for ordinary array traversal and extent loops also match baseline.",
+    "Performance numbers apply to the pinned Cgen comparison. Native libraries, other threads and concurrent runtime work are outside the attribution. Separate master verification used the same runtime."
+  ],
+  "sha256": {
+    "before": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "a3d25591adc1759f75f80daf88adecd425e8e5266d5fc44acee43c4e5c17bfec",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "after": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "a6d67f7f038d36990b387e63bc643f980344c7994f57ebeadcd3a89f835662b0",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "readCompiler": "eaa290153c1629ee78e7b494d99db1277eb20c87e23e30dbbe70687e431a3fe3",
+    "typedMasterCompiler": "dd6baa50779ce15c198b988c76046ffc1becc9244818187f5371476a19874001",
+    "receiverCompiler": "a3cffc51397b3ccc957db6974fe2bee7c316a865283d3ce7f5bd2be4eacd5754"
+  },
+  "timing": [
+    "Per-operation QPC medians in ns. AOT and JIT use eight process medians per build with three warmups and thirteen measured batches each. DLL uses eight paired hosts, alternating load order, three warmups and fifteen measured batches per lane. Each host checks double retirement and unload. Exclude compilation and process startup.",
+    "Run python test/interop/array_extents/compare.py BASE CANDIDATE NEW_FOLDER --indexed --core 8 and repeat with 10. Omit --indexed for the traversal control. A batch exports 24 paths, each with 64 line segments and 383 bytes. Fill a table of offsets, hash suffix lengths and sum the table. Verify checksum 53333249 on both sides. The table step is synthetic. This does not measure overall rendering performance.",
+    "XGE rows [base repeated C, base xlang, base cached C, candidate repeated C, candidate xlang, candidate cached C, xlang speedup, candidate xlang divided by cached C]. Compare C in the same process. CPU 10 is variable even with identical emitted control code. Examples include control AOT xlang +9.08% vs cached C +9.86% and JIT xlang -32.51% vs cached C -35.72%. Some runs overlapped independent builds or tests. No general throughput claim."
+  ],
+  "xgeIndexed": {
+    "8": {
+      "dll": [9275.0, 157945.833, 4375.0, 9289.583, 5881.25, 4393.75, 26.856, 1.339],
+      "aot": [9233.333, 155695.833, 4412.5, 8491.667, 5314.583, 3766.667, 29.296, 1.411],
+      "jit": [4645.833, 42918.75, 2704.167, 4545.833, 3704.167, 2579.167, 11.587, 1.436]
+    },
+    "10": {
+      "dll": [15335.417, 253910.417, 7435.417, 15433.333, 9952.083, 7527.083, 25.513, 1.322],
+      "aot": [15552.083, 258889.583, 7687.5, 14229.167, 9014.583, 6697.917, 28.719, 1.346],
+      "jit": [8806.25, 83064.583, 5393.75, 6087.5, 6204.167, 4558.333, 13.389, 1.361]
+    }
+  },
+  "xgeTraversalControl": {
+    "8": {
+      "dll": [8483.333, 4837.5, 3750.0, 8458.333, 4839.583, 3766.667, 1.0, 1.285],
+      "aot": [8881.25, 4804.167, 3743.75, 8881.25, 4810.417, 3741.667, 0.999, 1.286],
+      "jit": [4543.75, 3268.75, 2591.667, 4564.583, 3260.417, 2593.75, 1.003, 1.257]
+    },
+    "10": {
+      "dll": [9933.333, 5427.083, 4314.583, 9666.667, 5850.0, 4406.25, 0.928, 1.328],
+      "aot": [13679.167, 7366.667, 6272.917, 15214.583, 8035.417, 6891.667, 0.917, 1.166],
+      "jit": [8266.667, 5895.833, 5237.5, 5435.417, 3979.167, 3366.667, 1.482, 1.182]
+    }
+  },
+  "intermediateManagedReadCpu8": {
+    "dll": [8902.083, 159287.5, 4070.833, 8787.5, 10112.5, 4087.5, 15.752, 2.474],
+    "aot": [8831.25, 153335.417, 3964.583, 8406.25, 9737.5, 3708.333, 15.747, 2.626],
+    "jit": [4564.583, 42714.583, 2647.917, 4545.833, 4847.917, 2589.583, 8.811, 1.872]
+  },
+  "arrays": [
+    "For each operation allocate a typed integer array, resize, fill i-8193, sum indexed entries, dispose. The reverse case uses -1-j and C uses size-1-j. Workloads also check the expected sums. Sizes 0, 8, 256 and 8192 use 800, 256, 64 and 4 arrays per batch.",
+    "Rows [base xlang, candidate xlang, candidate C resize and fill, saved percent, candidate xlang divided by C]. The auxiliary C push lane is excluded because it uses a different construction algorithm. Forward and reverse raw folders are named reserve and append respectively."
+  ],
+  "indexedArrays": {
+    "8": {
+      "forward": {
+        "aot": {
+          "0": [4199.5, 673.625, 576.688, 83.96, 1.168],
+          "8": [8538.281, 1281.64, 1043.164, 84.99, 1.229],
+          "256": [112188.281, 2414.843, 2079.688, 97.85, 1.161],
+          "8192": [3491537.5, 49662.5, 26287.5, 98.58, 1.889]
+        },
+        "jit": {
+          "0": [1049.438, 168.938, 122.188, 83.9, 1.383],
+          "8": [2161.328, 347.461, 241.211, 83.92, 1.44],
+          "256": [28085.156, 1390.625, 1063.281, 95.05, 1.308],
+          "8192": [875637.5, 44200.0, 27162.5, 94.95, 1.627]
+        },
+        "dll": {
+          "0": [4177.5, 650.062, 568.312, 84.44, 1.144],
+          "8": [8246.484, 1282.617, 1020.507, 84.45, 1.257],
+          "256": [105207.031, 2613.282, 2060.938, 97.52, 1.268],
+          "8192": [3230775.0, 42800.0, 31387.5, 98.68, 1.364]
+        }
+      },
+      "reverse": {
+        "aot": {
+          "0": [4146.25, 670.875, 564.5, 83.82, 1.188],
+          "8": [8430.468, 1296.679, 1026.562, 84.62, 1.263],
+          "256": [109450.781, 2389.063, 1996.094, 97.82, 1.197],
+          "8192": [3376425.0, 53425.0, 24675.0, 98.42, 2.165]
+        },
+        "jit": {
+          "0": [1023.375, 168.562, 122.188, 83.53, 1.38],
+          "8": [2142.188, 352.929, 238.281, 83.52, 1.481],
+          "256": [27762.5, 1427.343, 1229.687, 94.86, 1.161],
+          "8192": [864387.5, 46137.5, 27062.5, 94.66, 1.705]
+        },
+        "dll": {
+          "0": [4131.75, 672.625, 582.75, 83.72, 1.154],
+          "8": [8251.757, 1320.117, 1060.157, 84.0, 1.245],
+          "256": [104276.562, 2615.625, 1992.968, 97.49, 1.312],
+          "8192": [3198887.5, 40150.0, 27862.5, 98.74, 1.441]
+        }
+      }
+    },
+    "10": {
+      "forward": {
+        "aot": {
+          "0": [6628.25, 1002.938, 876.5, 84.87, 1.144],
+          "8": [12924.805, 1995.312, 1642.188, 84.56, 1.215],
+          "256": [170632.031, 4160.938, 3192.187, 97.56, 1.303],
+          "8192": [5047712.5, 87037.5, 45987.5, 98.28, 1.893]
+        },
+        "jit": {
+          "0": [1833.0, 305.812, 225.438, 83.32, 1.357],
+          "8": [2829.883, 623.828, 439.649, 77.96, 1.419],
+          "256": [53356.25, 2671.875, 1973.437, 94.99, 1.354],
+          "8192": [1372475.0, 73425.0, 48012.5, 94.65, 1.529]
+        },
+        "dll": {
+          "0": [6495.562, 1028.125, 901.375, 84.17, 1.141],
+          "8": [12969.922, 1995.898, 1620.703, 84.61, 1.232],
+          "256": [165020.313, 4592.969, 3703.125, 97.22, 1.24],
+          "8192": [5021712.5, 71537.5, 51950.0, 98.58, 1.377]
+        }
+      },
+      "reverse": {
+        "aot": {
+          "0": [4142.25, 679.0, 603.625, 83.61, 1.125],
+          "8": [8356.055, 1581.25, 1099.219, 81.08, 1.439],
+          "256": [106969.531, 2369.532, 1958.594, 97.78, 1.21],
+          "8192": [3301262.5, 48737.5, 24487.5, 98.52, 1.99]
+        },
+        "jit": {
+          "0": [1119.625, 174.625, 125.625, 84.4, 1.39],
+          "8": [2142.579, 352.929, 237.305, 83.53, 1.487],
+          "256": [28482.031, 1438.282, 1242.187, 94.95, 1.158],
+          "8192": [877112.5, 48712.5, 24712.5, 94.45, 1.971]
+        },
+        "dll": {
+          "0": [4189.875, 681.938, 571.0, 83.72, 1.194],
+          "8": [8360.938, 1339.843, 1041.211, 83.97, 1.287],
+          "256": [107362.5, 2735.157, 2020.312, 97.45, 1.354],
+          "8192": [3268175.0, 40537.5, 30500.0, 98.76, 1.329]
+        }
+      }
+    }
+  },
+  "compilationProtocol": "120 exported integer kernels with alternating append or resize and one signed read loop. Pin CPU 4. Alternate 14 pairs per mode and discard two warmups. JIT includes executing one small call per function. AOT and DLL record PE file and text section bytes. Positive reduction means a decrease. Timings are indicative. Extra generated code and binary size are measurable costs.",
+  "compilation": {
+    "cgen": {
+      "medians": {
+        "before": {
+          "wallMs": 253.299,
+          "millionCycles": 533.414,
+          "bytes": 1358955.0
+        },
+        "after": {
+          "wallMs": 248.835,
+          "millionCycles": 573.116,
+          "bytes": 1490313.0
+        }
+      },
+      "reduction": {
+        "wallMs": 1.76,
+        "millionCycles": -7.44,
+        "bytes": -9.67
+      }
+    },
+    "aot": {
+      "medians": {
+        "before": {
+          "wallMs": 437.933,
+          "millionCycles": 1462.105,
+          "bytes": 1513984.0,
+          "textBytes": 1395940.0
+        },
+        "after": {
+          "wallMs": 450.08,
+          "millionCycles": 1483.296,
+          "bytes": 1575936.0,
+          "textBytes": 1457908.0
+        }
+      },
+      "reduction": {
+        "wallMs": -2.77,
+        "millionCycles": -1.45,
+        "bytes": -4.09,
+        "textBytes": -4.44
+      }
+    },
+    "jit": {
+      "medians": {
+        "before": {
+          "wallMs": 239.078,
+          "millionCycles": 765.445
+        },
+        "after": {
+          "wallMs": 234.403,
+          "millionCycles": 755.077
+        }
+      },
+      "reduction": {
+        "wallMs": 1.96,
+        "millionCycles": 1.35
+      }
+    },
+    "dll": {
+      "medians": {
+        "before": {
+          "wallMs": 406.512,
+          "millionCycles": 1349.882,
+          "bytes": 1360384.0,
+          "textBytes": 1253205.0
+        },
+        "after": {
+          "wallMs": 405.375,
+          "millionCycles": 1337.95,
+          "bytes": 1422336.0,
+          "textBytes": 1315189.0
+        }
+      },
+      "reduction": {
+        "wallMs": 0.28,
+        "millionCycles": 0.88,
+        "bytes": -4.55,
+        "textBytes": -4.95
+      }
+    }
+  },
+  "validation": [
+    "26 matched JIT and AOT cases with unchanged lowered IR, including the expected bounds failure. Ten existing allocation patterns unchanged. Array ABI and seven continuation checks passed. Static XLIR contract passed.",
+    "Index, extent and write hosts passed GCC O0, O2 and forced portable fallback. Injected success and failure at 14 cleanup polls, missing span with and without a diagnostic, zero trips, aliased ownership, reentry after resize and signed bounds including INT64_MIN. The 513-element indexed kernel went from five to two allocation failure sites. Both mixed and indexed typed kernels balanced each of two failures.",
+    "C owner host passed 296 injected failures and 1624 completions per run. Four formerly rejected positive cases exposed a preexisting collision between the bound receiver snapshot and the callee self symbol. Its synthetic identity now stays separate. Default expressions use the declared self only in their parameter substitution.",
+    "Final 94-case emission sweep produced 88 identical normalized outputs, two expected array fixture changes and four corrected rejections. All emitted. The 11 callable, dynamic method and array fixtures passed JIT and AOT after the receiver fix. All 313 CLI checks in check_extern_owned_string.py passed, including the four formerly rejected cases. The separate C consumer requiring a matching source runtime build receipt was not run.",
+    "The dynamic method gate now uses 56 sources selected by the real XLIR runtime plan. Two plans matched. Legacy three-output mode emitted identical C and headers. The contract rejected 123 mutations. The strict host checked 32200 balanced allocations, 400 allocation faults, 100 module lifecycles and 300 suspensions. JIT and standalone AOT smoke tests passed."
+  ],
+  "limits": [
+    "Only proved private integer arrays and simple scalar loop bodies are eligible. The typed storage plan supports multiple indexed uses alongside at most one approved scalar traversal. Nonempty literals can still borrow a managed span. Unknown aliases, unsupported shapes and debug paths keep checked handling.",
+    "Still pays for typed storage creation, resize and initialization, signed index normalization, bounds checking and two deferred cleanup polls per indexed element. Slow paths preserve the original checked operands and errors. Other costs include XGE export, foreign error boundaries and owner disposal. No XRT or XGE code changes.",
+    "Control code is duplicated for checked resumption. The stress case emitted 9.67% more C, 4.44% more AOT text and 4.95% more DLL text. AOT build time rose 2.77% in this run. Consider code sharing without moving observable cleanup points. Windows x64 only."
+  ],
+  "rawDirectory": "F:/xlang-validation/xlang-index-read-20261215"
+}
