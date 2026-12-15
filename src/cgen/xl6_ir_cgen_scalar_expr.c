@@ -92,6 +92,9 @@ static void xl6IrCgenPlanScalarExpressions(const XL6_IrModule* module,const XL6_
     }
 }
 
+static void xl6IrCgenPutScalarExpression(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrInstruction* ins);
+
 static void xl6IrCgenPutScalarValue(XL6_Output* out,const XL6_IrModule* module,XL6_IrValueId value)
 {
     const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,value);
@@ -116,7 +119,12 @@ static void xl6IrCgenPutScalarValue(XL6_Output* out,const XL6_IrModule* module,X
         xl6OutputPuts("])",out);
         return;
     }
-    const XL6_IrInstruction* ins=xl6IrCgenValueDefinition(module,value,NULL);
+    xl6IrCgenPutScalarExpression(out,module,xl6IrCgenValueDefinition(module,value,NULL));
+}
+
+static void xl6IrCgenPutScalarExpression(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrInstruction* ins)
+{
     if (ins->kind==XL6_IR_INSTR_LOAD) {
         xl6OutputPrintf(out,"s%u",(unsigned)ins->targetSymbol);
         return;

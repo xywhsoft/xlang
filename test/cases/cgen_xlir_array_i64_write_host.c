@@ -7,13 +7,27 @@
 #include <__xl_runtime/xl6_array.h>
 #include <__xl_runtime/xl6_deferred_cleanup.h>
 
-static enum { NORMAL, BUSY, DEFER_PUSH, DEFER_SET, BOTH, RESUME_PUSH, DEFER_OVERWRITE, DIAGNOSTIC } mode;
-static unsigned pushes, sets, drained, pins, drops;
+static enum { NORMAL, BUSY, DEFER_PUSH, DEFER_SET, BOTH, RESUME_PUSH, DEFER_OVERWRITE,
+    DIAGNOSTIC, SHORT_DESTINATION, RESUME_STORE, FAIL_STORE } mode;
+static unsigned pushes, sets, drained, pins, drops, polls;
+static const int64_t* writing;
 static const xvalue* observed;
 static uint64_t identity, element_id;
 static bool deferred_failure(void)
 {
     ++drained;
+    if (mode==RESUME_STORE || mode==FAIL_STORE) {
+        XL6_SequenceReadPinV1 pin={0};
+        assert(!writing && polls==3);
+        assert(xl6SequenceReadPinBeginV1(observed,identity,element_id,1,sizeof(int64_t),xrtTypeInt64(),&pin));
+        assert(pin.count==17);
+        for (size_t i=0;i<pin.count;++i) {
+            const int64_t* item=xl6SequenceReadPinSlotV1(&pin,i);
+            assert(item && *item==(i<3 ? 100+(int64_t)i : -1));
+        }
+        assert(xl6SequenceReadPinEndV1(&pin));
+        if (mode==RESUME_STORE) return true;
+    }
     if (mode==DEFER_PUSH || mode==RESUME_PUSH || mode==DEFER_OVERWRITE) {
         /* Acquiring a new read pin proves that BUSY was dropped before
          * reentry. The failing or successful drain sees the committed item. */
@@ -57,6 +71,9 @@ static XL6_Sequence* begin_checked(const xvalue* source,XL6_SequenceRoleV1 role,
 }
 static void end_checked(XL6_Sequence* owner)
 {
+    if (mode==SHORT_DESTINATION && writing)
+        assert(writing[0]==100 && writing[1]==101 && writing[2]==102);
+    writing=NULL;
     ++drops;
     xl6SequenceEndV1(owner);
 }
@@ -71,7 +88,9 @@ static bool storage_push(xtypedarray* storage,const void* item)
 static void* storage_data(xtypedarray* storage)
 {
     if (mode==DEFER_OVERWRITE) xl6DeferredCleanupScheduleV1(&work);
-    return xrtTypedArrayData(storage);
+    void* data=xrtTypedArrayData(storage);
+    if (mode==SHORT_DESTINATION || mode==RESUME_STORE || mode==FAIL_STORE) writing=data;
+    return data;
 }
 static bool set_checked(PARAMS,int64_t index,const void* item)
 {
@@ -89,7 +108,17 @@ static bool set_checked(PARAMS,int64_t index,const void* item)
 #define xl6SequenceEndV1 end_checked
 #define xrtTypedArrayPush storage_push
 #define xrtTypedArrayData storage_data
+#if defined(__x86_64__) && !defined(__TINYC__) && (defined(__GNUC__) || defined(__clang__))
+/* Inject work at the third cleanup poll while the overwrite pin is held.
+ * Keep the generated acquire load and avoid any production test hook. */
+static void on_poll(void)
+{
+    if (writing && ++polls==3 && mode!=SHORT_DESTINATION) xl6DeferredCleanupScheduleV1(&work);
+}
+#define __atomic_load_n(p,order) (on_poll(),__atomic_load_n((p),(order)))
+#endif
 #include "cgen_xlir_array_i64_write.c"
+#undef __atomic_load_n
 #undef xrtTypedArrayData
 #undef xrtTypedArrayPush
 #undef xl6SequenceEndV1
@@ -161,10 +190,33 @@ int main(void)
     assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_STATE && pushes==3 && pins==1 && drops==1);
     xrtClearError();
     balanced(before);
+    mode=SHORT_DESTINATION;
+    polls=pushes=pins=drops=0;
+    result=xlir_fn_10(3,INT64_MAX,100);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_RANGE && pins==2 && drops==2 && pushes==3);
+    xrtClearError();
+    balanced(before);
+#if !defined(__TINYC__) && (defined(__GNUC__) || defined(__clang__))
+    assert(polls==3);
+    for (mode=RESUME_STORE;mode<=FAIL_STORE;++mode) {
+        polls=drained=pushes=sets=pins=drops=0;
+        result=xlir_fn_10(17,17,100);
+        assert(drained==1 && !writing && pins==drops && pushes==17 && !sets);
+        if (mode==RESUME_STORE) {
+            assert(result.ok && result.value==216 && pins==3 && polls==17);
+        } else {
+            assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_ARGUMENT && pins==2 && polls==3);
+            xrtClearError();
+        }
+        balanced(before);
+    }
+#endif
 #else
     assert(!pins && !drops);
     result=xlir_fn_4(17,3);
     assert(result.ok && result.value==416 && sets==52);
+    result=xlir_fn_10(17,17,100);
+    assert(result.ok && result.value==216 && sets==69);
     balanced(before);
 #endif
     mode=NORMAL;

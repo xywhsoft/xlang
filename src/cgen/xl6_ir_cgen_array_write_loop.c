@@ -118,6 +118,50 @@ static XL6_IrBlockId* xl6IrCgenPlanArrayWriteLoops(XL6_Output* out,const XL6_IrM
     return result;
 }
 
+/* After the first checked store, a unit range can use the published index
+ * as its only counter. Require a single scalar expression and no other
+ * effects or live temporaries in the repeated body. A short destination
+ * must still commit its entire valid prefix before the original check fails. */
+static void xl6IrCgenEmitBoundedStores(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* write,const XL6_IrInstruction* receiver,
+    const XL6_IrInstruction* box,XL6_IrBlockId latchId)
+{
+    const XL6_IrBlock* body=&module->blocks[latchId-2];
+    const XL6_IrInstruction* first=&module->instructions[body->firstInstruction];
+    if (module->blocks[latchId-1].instructionCount!=4 || body->instructionCount<6 ||
+        box!=first+body->instructionCount-2 || !xl6IrCgenUnitRangeLimit(module,function,write,
+            (size_t)(box-module->instructions),receiver)) return;
+    const XL6_IrInstruction* subscript=xl6IrCgenValueDefinition(module,module->operands[write->firstOperand+1],NULL);
+    const XL6_IrInstruction* item=xl6IrCgenValueDefinition(module,module->operands[box->firstOperand],NULL);
+    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,first[1].targetSymbol);
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!slot || table->borrowSlots[slot-module->storages].mayAlias ||
+        !item || item<first+2 || item>=box || !xl6IrCgenPureScalar(module,function,item)) return;
+    for (const XL6_IrInstruction* ins=first+2;ins<box;++ins) {
+        if (!ins->result) return;
+        const XL6_IrCgenValueSite* site=&table->sites[ins->result];
+        if (site->reassigned || site->useCount!=1) return;
+        if (ins==receiver || ins==subscript || ins==item) continue;
+        if (!site->scalarDepth || !xl6IrCgenPureScalar(module,function,ins) ||
+            site->firstUse>(size_t)(item-module->instructions)+1) return;
+    }
+    const XL6_IrInstruction* guard=&module->instructions[module->blocks[latchId-3].firstInstruction];
+    unsigned cursor=guard[0].targetSymbol,limit=guard[1].targetSymbol,i=slot->symbol,id=write->result;
+    xl6OutputPrintf(out,
+        "    { int64_t write_until=(uint64_t)s%u<=write_count ? s%u : (int64_t)write_count;\n"
+        "      while (++s%u < write_until) {\n"
+        "        write_items[(size_t)s%u]=",limit,limit,i,i);
+    xl6IrCgenPutScalarExpression(out,module,item);
+    /* The safe point is still per item. Hand the exact committed ordinal
+     * back to the checked path before draining, never a borrowed pointer. */
+    xl6OutputPrintf(out,";\n"
+        "        xlir_jump_if_leaf_cleanup_empty(write_continue_%u);\n"
+        "        s%u=s%u; v%u=true; goto write_finish_%u;\n"
+        "write_continue_%u:;\n"
+        "      }\n"
+        "      s%u=--s%u; }\n",id,cursor,i,id,id,id,cursor,i);
+}
+
 /* Enter at the first actual write, never on a zero-trip path. The private
  * primitive constructor uses xl6SequenceAcceptPhysicalSlotV1 for int64_t.
  * Only overwrite loops borrow data. Append loops may grow the backing store.
@@ -174,6 +218,7 @@ static int xl6IrCgenEmitPinnedArrayWrite(XL6_Output* out,const XL6_IrModule* mod
         "    fr%zu=xl6ForeignCallEnd(&write_scope);\n"
         "    goto write_checked_%u;\n"
         "write_next_%u:;\n",id,id,id,id,id,index,id,id);
+    if (set) xl6IrCgenEmitBoundedStores(out,module,function,write,receiver,box,latchId);
     for (size_t i=latch->firstInstruction;i+1<latch->firstInstruction+latch->instructionCount;++i)
         if (!xl6IrCgenEmitInstruction(out,module,function,&module->instructions[i],NULL,i,diags,false,0,owners,true,0))
             return 0;

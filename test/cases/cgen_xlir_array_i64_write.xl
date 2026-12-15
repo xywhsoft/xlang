@@ -111,6 +111,43 @@ func pack_bytes(bytes payload) as int
     return values[0] + values[1] + values[2]
 end
 
+// The captured range and the destination can end at different positions.
+func fill_offsets(int size, int limit, int bias) as int
+    array<int> values = array<int>[]
+    for i in range(size)
+        values.append(-1)
+    end
+    for i in range(limit)
+        values[i] = i + bias
+    end
+    if size == 0 then return 0 end
+    return values[0] + values[-1]
+end
+
+// A second assignment in the loop carries state across every iteration.
+func accumulate_offsets(int count) as int
+    array<int> values = array<int>[]
+    for i in range(count)
+        values.append(0)
+    end
+    int running = 0
+    for i in range(count)
+        running += i
+        values[i] = running
+    end
+    return values[-1] + running
+end
+
+func check_short_destination()
+    bool failed = false
+    try
+        fill_offsets(3, 9223372036854775807, 100)
+    catch RangeError
+        failed = true
+    end
+    assert failed
+end
+
 assert build_values(0) == 0
 assert build_values(1) == 8589934602
 assert build_values(513) == 4294959108
@@ -120,3 +157,10 @@ assert published_values(17) == 17
 assert published_between_passes(17) == 34
 check_ranges()
 assert pack_bytes(b"\xff\x00A") == 320
+assert fill_offsets(0, 0, 42) == 0
+assert fill_offsets(1, 1, 42) == 84
+assert fill_offsets(17, -1, 42) == -2
+assert fill_offsets(17, 13, 42) == 41
+assert fill_offsets(17, 17, 4294967301) == 8589934618
+assert accumulate_offsets(17) == 272
+check_short_destination()
