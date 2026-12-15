@@ -5,12 +5,16 @@ if errorlevel 1 exit /b 1
 echo Running DEMO6 suite: artifact closure checks...
 
 rem Catch negative Windows exit codes too, including a failed runtime DLL load.
+release\win_x64\xl.exe run test\cases\cgen_xlir_array_index_loop.xl || exit /b 1
 release\win_x64\xl.exe run test\cases\cgen_xlir_array_extent_loop.xl || exit /b 1
+release\win_x64\xl.exe cgen test\cases\cgen_xlir_array_index_loop.xl --emit build\test\cgen_xlir_array_index_loop.c || exit /b 1
 release\win_x64\xl.exe cgen test\cases\cgen_xlir_array_extent_loop.xl --emit build\test\cgen_xlir_array_extent_loop.c || exit /b 1
 release\win_x64\xl.exe run test\cases\cgen_xlir_array_i64_write.xl || exit /b 1
 release\win_x64\xl.exe cgen test\cases\cgen_xlir_array_i64_write.xl --emit build\test\cgen_xlir_array_i64_write.c || exit /b 1
 for %%O in (0 2) do (
+    "%XL6_CGEN_CC%" %XL6_CGEN_FLAGS% -O%%O -Irelease\win_x64 %XL6_CGEN_INCLUDES% test\cases\cgen_xlir_array_index_loop_host.c %XL6_CGEN_LINKS% -o build\test\array_index_loop_O%%O.exe || exit /b 1
     "%XL6_CGEN_CC%" %XL6_CGEN_FLAGS% -O%%O -Irelease\win_x64 %XL6_CGEN_INCLUDES% test\cases\cgen_xlir_array_extent_loop_host.c %XL6_CGEN_LINKS% -o build\test\array_extent_loop_O%%O.exe || exit /b 1
+    build\test\array_index_loop_O%%O.exe || exit /b 1
     build\test\array_extent_loop_O%%O.exe || exit /b 1
     "%XL6_CGEN_CC%" %XL6_CGEN_FLAGS% -O%%O -Irelease\win_x64 %XL6_CGEN_INCLUDES% test\cases\cgen_xlir_array_i64_write_host.c %XL6_CGEN_LINKS% -o build\test\array_i64_write_O%%O.exe || exit /b 1
     build\test\array_i64_write_O%%O.exe || exit /b 1

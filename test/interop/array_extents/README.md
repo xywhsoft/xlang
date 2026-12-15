@@ -8,6 +8,12 @@ The runner needs Python 3 and GCC. Use a fresh output directory for each run.
 python test/interop/array_extents/compare.py D:/baseline/win_x64 D:/candidate/win_x64 build/extent-samples --core 0
 ```
 
+Add `--indexed` to use `for i in range(n)` and `offsets[i]` in the final
+sum. The runner saves this version as `indexed.xl` in the output directory.
+Both modes keep the XGE input, C controls, access order and checksum fixed.
+The indexed mode exercises signed index resolution and two cleanup polls
+per element on the private read path.
+
 For a single JIT smoke test run
 `release/win_x64/xl.exe run test/interop/array_extents/workload.xl`.
 

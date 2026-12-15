@@ -26,6 +26,7 @@ def main():
     parser.add_argument("after", type=Path, help="directory containing the candidate xl.exe")
     parser.add_argument("output", type=Path, help="new directory for logs and binaries")
     parser.add_argument("--core", type=int, help="Windows logical processor index")
+    parser.add_argument("--indexed", action="store_true", help="read the offset table by signed index")
     args = parser.parse_args()
     if args.core is not None:
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -47,6 +48,14 @@ def main():
         shutil.copyfile(root / name, out / name)
     # The shared build cannot contain the CLI driver. Compile the same batch.
     source = root / "workload.xl"
+    if args.indexed:
+        body = source.read_text(encoding="utf8")
+        traversal = "for offset in offsets\n        hash += offset"
+        if body.count(traversal) != 1:
+            parser.error("unexpected workload traversal")
+        source = out / "indexed.xl"
+        source.write_text(body.replace(traversal, "for i in range(n)\n        hash += offsets[i]"),
+                          encoding="utf8")
     library = out / "library.xl"
     library.write_text(source.read_text(encoding="utf8").split("func main(")[0], encoding="utf8")
 
@@ -62,7 +71,7 @@ def main():
         run(label + "-aot", folder / "xl.exe", "build", source, "-o", out / (label + ".exe"))
         run(label + "-dll", folder / "xl.exe", "build", library, "-shared", "-o", out / (label + ".dll"))
     order = ["before", "after", "after", "before", "after", "before", "before", "after"]
-    report = {"sha256": hashes, "core": args.core, "nsPerPath": {}}
+    report = {"sha256": hashes, "core": args.core, "indexed": args.indexed, "nsPerPath": {}}
     for mode in ("dll", "aot", "jit"):
         rows = {label: [] for label in compilers}
         if mode == "dll":

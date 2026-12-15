@@ -870,24 +870,34 @@ typedef struct XL6_IrCgenExtentLoop {
 
 /* A successful observation dominates the latch. The only path from the
  * read to the next iteration is scalar, with one extra cleanup for a
- * borrowed capacity receiver. No array pointer or pin crosses the edge. */
-static bool xl6IrCgenPlanExtentLoop(const XL6_IrModule* module,const XL6_IrFunction* function,
-    const XL6_IrInstruction* branch,const XL6_IrInstruction* jump,XL6_IrCgenExtentLoop* plan)
+ * borrowed capacity or indexed receiver. */
+static bool xl6IrCgenPlanArrayObservation(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* branch,const XL6_IrInstruction* jump,bool indexed,XL6_IrCgenExtentLoop* plan)
 {
     const XL6_IrBlock* body=&module->blocks[branch->trueTarget-1];
     if (body->instructionCount<3) return false;
     const XL6_IrInstruction* first=&module->instructions[body->firstInstruction];
     const XL6_IrInstruction* read=first+body->instructionCount-2;
-    if (read->kind!=XL6_IR_INSTR_RUNTIME_CALL || read->operandCount!=1) return false;
+    if (read->kind!=XL6_IR_INSTR_RUNTIME_CALL || read->operandCount!=(indexed ? 2u : 1u)) return false;
     bool capacity=read->runtimeOp==XL6_IR_RUNTIME_XVALUE_TYPED_COLLECTION_METHOD;
-    if (capacity) {
+    const XL6_IrInstruction* input=read-1;
+    if (indexed) {
+        if (read->runtimeOp!=XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER) return false;
+        input=xl6IrCgenValueDefinition(module,module->operands[read->firstOperand],NULL);
+        if (!input || input>=read || input-first<3 || !xl6IrCgenNativeI64Array(module,input->type) ||
+            input[-3].kind!=XL6_IR_INSTR_LOAD) return false;
+        const XL6_IrInstruction* staged=NULL;
+        if (xl6IrCgenIndexedArrayUse(module,input-3,&staged)!=read || staged!=input) return false;
+        for (const XL6_IrInstruction* ins=input+1;ins<read;++ins)
+            if (!xl6IrCgenPureScalar(module,function,ins)) return false;
+    } else if (capacity) {
         if (read-first<4 || read->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_CAPACITY ||
             !xl6IrCgenArrayExtentMethod(module,read)) return false;
     } else if (read->runtimeOp!=XL6_IR_RUNTIME_XVALUE_COUNT) return false;
     const XL6_IrCgenValueSite* result=xl6IrCgenValueSite(module,read->result);
     if (!result || result->reassigned || result->stackArrayOp || result->arrayView ||
         !xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module,read))) return false;
-    const XL6_IrInstruction* receiver=capacity ? read-4 : read-1;
+    const XL6_IrInstruction* receiver=capacity || indexed ? input-3 : input;
     const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,receiver->targetSymbol);
     const XL6_IrType* type=xl6IrTypeGet(&module->types,receiver->type);
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
@@ -896,17 +906,17 @@ static bool xl6IrCgenPlanExtentLoop(const XL6_IrModule* module,const XL6_IrFunct
         !type || type->sequenceLayout.role!=XL6_IR_SEQUENCE_ROLE_ARRAY ||
         type->sequenceLayout.abi!=XL6_IR_SEQUENCE_LAYOUT_PRIMITIVE_V2 ||
         type->sequenceLayout.transferAbi!=XL6_IR_RUNTIME_RESOURCE_PAYLOAD_TRIVIAL_COPY ||
-        module->operands[read->firstOperand]!=read[-1].result ||
+        module->operands[read->firstOperand]!=input->result ||
         !xl6IrCgenIndexBorrowSlots(module,table) || table->borrowSlots[slot-module->storages].mayAlias)
         return false;
     const XL6_IrBlock* normal=xl6IrCgenUniqueCheckedSuccess(module,function,read+1,read->result);
     if (!normal || read[1].trueTarget==read[1].falseTarget) return false;
     XL6_IrBlockId afterCleanup=0;
-    if (capacity) {
+    if (capacity || indexed) {
         const XL6_IrInstruction* cleanup=&module->instructions[normal->firstInstruction];
         const XL6_IrInstruction* end=xl6IrCgenBorrowedXvalueCleanupEnd(module,cleanup,normal->instructionCount);
         if (!end || end!=cleanup+2 || !table->sites[end->result].stackCleanupBranch ||
-            !table->sites[receiver[1].result].borrowedXvalueRetain || cleanup[1].targetSymbol!=read[-1].targetSymbol ||
+            !table->sites[receiver[1].result].borrowedXvalueRetain || cleanup[1].targetSymbol!=input->targetSymbol ||
             end[1].trueTarget==end[1].falseTarget) return false;
         normal=xl6IrCgenUniqueCheckedSuccess(module,function,end+1,end->result);
         afterCleanup=end[1].trueTarget;
@@ -943,6 +953,70 @@ static int xl6IrCgenEmitExtentBackedge(XL6_Output* out,const XL6_IrModule* modul
         xl6OutputPrintf(out,"        xlir_jump_if_leaf_cleanup_empty(b%u);\n",(unsigned)plan->afterCleanup);
     xl6OutputPrintf(out,"        goto b%u;\n      }\n#endif\n      goto b%u;\n    }\n",
         (unsigned)plan->success,(unsigned)branch->trueTarget);
+    return !xl6OutputHasFailed(out);
+}
+
+/* Enter after evaluating the first index. A miss or pending work at the
+ * read falls through with this iteration's operands already materialized.
+ * The second poll belongs to the receiver cleanup, after the value is read.
+ * Never reuse an unpinned data pointer across either slow path. */
+static int xl6IrCgenEmitIndexLoop(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrFunction* function,size_t body,const XL6_IrInstruction* read,
+    XL6_DiagList* diags,const XL6_IrLocalForeignPlan* owners)
+{
+    if (body+2>=function->firstBlock+function->blockCount) return 1;
+    const XL6_IrInstruction* jump=xl6IrCgenByteLoopLast(module,(XL6_IrBlockId)(body+2));
+    const XL6_IrInstruction* branch=jump ? xl6IrCgenScalarLoopBackedge(module,function,body+1,jump) : NULL;
+    XL6_IrCgenExtentLoop plan;
+    if (!branch || !xl6IrCgenPlanArrayObservation(module,function,branch,jump,true,&plan)) return 1;
+    const XL6_IrType* receiver=xl6IrArrayScalarReadReceiverType(module,read);
+    const XL6_IrType* element=xl6IrTypeGet(&module->types,read->type);
+    const XL6_IrValueId* args=&module->operands[read->firstOperand];
+    if (!receiver || receiver->sequenceLayout.elementType!=read->type || !element ||
+        element->cAbi!=XL6_IR_C_ABI_I64 || !element->displayName || strcmp(element->displayName,"int")!=0 ||
+        xl6IrCgenForwardedScalar(module,args[1])) return 1;
+    const XL6_IrBlock* normal=&module->blocks[plan.afterCleanup-1];
+    const XL6_IrBlock* latch=&module->blocks[body+1];
+    if (normal->instructionCount+latch->instructionCount+(size_t)(read-plan.first)>64) return 1;
+    const XL6_IrInstruction* cleanup=xl6IrCgenByteLoopLast(module,plan.success);
+    unsigned id=read->result;
+    xl6OutputPrintf(out,"#ifdef xlir_leaf_cleanup_head\n"
+        "    extern const int64_t* xl6ArrayPrivateI64DataV1(const xvalue*,uint64_t,uint64_t,size_t*);\n"
+        "    if (xrtGetError()==NULL) {\n"
+        "      size_t index_count=0;\n"
+        "      const int64_t* index_items=xl6ArrayPrivateI64DataV1(v%u,0x%016llXULL,0x%016llXULL,&index_count);\n"
+        "      if (xrtGetError()!=NULL) xrtErrorFree(xrtTakeError());\n"
+        "      else if (index_items) for (;;) {\n",
+        args[0],(unsigned long long)receiver->typeValueId,(unsigned long long)element->typeValueId);
+    xl6OutputPrintf(out,
+        "        int64_t at=v%u;\n"
+        "        if (at<0) at+=(int64_t)index_count;\n"
+        "        if ((uint64_t)at>=index_count) break;\n"
+        "        xlir_jump_if_leaf_cleanup_empty(index_item_%u);\n"
+        "        break;\n"
+        "index_item_%u:;\n"
+        "        v%u=index_items[(size_t)at];\n"
+        "        xlir_jump_if_leaf_cleanup_empty(index_ready_%u);\n"
+        "        if (!xl6ErrorScopeCompleteLeafCleanupV1()) goto b%u;\n"
+        "        goto b%u;\n"
+        "index_ready_%u:;\n",args[1],id,id,id,id,(unsigned)cleanup->falseTarget,
+        (unsigned)plan.afterCleanup,id);
+    const XL6_IrInstruction* start=&module->instructions[normal->firstInstruction];
+    const XL6_IrInstruction* ranges[][2]={
+        {start,start+normal->instructionCount-1},{&module->instructions[latch->firstInstruction],jump},
+        {plan.first,plan.receiver},{plan.receiver+4,read}
+    };
+    for (size_t r=0;r<sizeof(ranges)/sizeof(ranges[0]);++r) {
+        if (r==2) {
+            xl6OutputPuts("        if (!(",out);
+            xl6IrCgenPutScalarValue(out,module,module->operands[branch->firstOperand]);
+            xl6OutputPrintf(out,")) goto b%u;\n",(unsigned)branch->falseTarget);
+        }
+        for (const XL6_IrInstruction* ins=ranges[r][0];ins<ranges[r][1];++ins)
+            if (!xl6IrCgenEmitInstruction(out,module,function,ins,NULL,ins-module->instructions,
+                diags,false,0,owners,true,0)) return 0;
+    }
+    xl6OutputPuts("      }\n    }\n#endif\n",out);
     return !xl6OutputHasFailed(out);
 }
 
@@ -1325,6 +1399,10 @@ static int xl6IrCgenEmitFunction(
                 (unsigned)writes[blockOffset].boundedTarget);
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
+            if (shortTextViews && !readBlocks && instruction->kind==XL6_IR_INSTR_RUNTIME_CALL &&
+                instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER &&
+                j+2==block->firstInstruction+block->instructionCount &&
+                !(ok=xl6IrCgenEmitIndexLoop(out,module,function,i,instruction,diags,&localOwner))) break;
             if (writes && writes[blockOffset].latch && j==block->firstInstruction) {
                 const XL6_IrCgenWriteBlock* plan=&writes[blockOffset];
                 bool bounded=writes[plan->latch-2-function->firstBlock].boundedTarget!=0;
@@ -1362,7 +1440,7 @@ static int xl6IrCgenEmitFunction(
                     xl6IrCgenScalarLoopBackedge(module,function,i,instruction);
                 if (backedge) {
                     XL6_IrCgenExtentLoop extent;
-                    if (!readBlocks && xl6IrCgenPlanExtentLoop(module,function,backedge,instruction,&extent)) {
+                    if (!readBlocks && xl6IrCgenPlanArrayObservation(module,function,backedge,instruction,false,&extent)) {
                         if (!(ok=xl6IrCgenEmitExtentBackedge(out,module,function,backedge,&extent,diags,&localOwner))) break;
                     } else xl6IrCgenEmitScalarBranch(out,module,backedge,following);
                     continue;

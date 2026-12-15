@@ -1,0 +1,80 @@
+// Prefix writes must not repeat if an interrupt resumes at the read.
+func measure(int size, int start, int limit) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[i] = i + 1
+    end
+    int total = 0
+    for i in range(limit)
+        total += i + 1
+        total += data[start + i]
+    end
+    return total
+end
+
+// The same signed index can denote a different item after a resize.
+func backwards(int size) as int
+    array<int> data = array<int>[]
+    int total = 0
+    for pass in range(3)
+        assert data.append(pass + 1)
+        for j in range(size)
+            total += data[-1]
+        end
+    end
+    return total
+end
+
+// Aliases and writes within the loop require the general read.
+func shared(int limit) as int
+    array<int> data = array<int>[1, 2, 3]
+    array<int> alias = data
+    int total = 0
+    for i in range(limit)
+        total += data[i]
+    end
+    return total + alias[0]
+end
+
+func growing(int limit) as int
+    array<int> data = array<int>[]
+    int total = 0
+    for i in range(limit)
+        assert data.append(i)
+        total += data[-1]
+    end
+    return total
+end
+
+// The element order matters. Reversing a prefix reads the array tail.
+func reverse(int size, int limit) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[i] = i + 1
+    end
+    int total = 0
+    for i in range(limit)
+        total = total * 2 + data[-1 - i]
+    end
+    return total
+end
+
+// A nonempty literal keeps its managed owner.
+func literal(int start, int limit) as int
+    array<int> data = array<int>[5, 7, 9]
+    assert data.reserve(10)
+    int total = 0
+    for i in range(limit)
+        total += data[start + i]
+    end
+    return total
+end
+
+assert measure(0, 99, 0) == 0 and measure(7, 0, 7) == 56
+assert measure(7, -7, 14) == 161 and measure(7, -1, 2) == 11
+assert backwards(5) == 30 and backwards(0) == 0
+assert shared(3) == 7 and growing(7) == 21
+assert reverse(8, 3) == 52 and reverse(0, 0) == 0
+assert literal(-2, 5) == 37

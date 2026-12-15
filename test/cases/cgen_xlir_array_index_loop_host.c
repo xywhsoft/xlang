@@ -1,0 +1,111 @@
+/* Interpose on generated code to exercise both polls of every read and
+ * distinguish a borrowed span from a per-element checked operation. */
+#include <assert.h>
+#include <stdio.h>
+#include <__xl_runtime/xrt_decl.h>
+#include <__xl_runtime/xruntime_decl.h>
+#include <__xl_runtime/xl6_array_scalar_read.h>
+#include <__xl_runtime/xl6_deferred_cleanup.h>
+
+static unsigned views, reads, polls, interrupt, drained, missing;
+static bool failCleanup;
+static bool unavailable(void)
+{
+    ++views;
+    if (missing==2) xrtSetErrorKind(XERR_ARGUMENT);
+    return missing!=0;
+}
+static const int64_t* view(const xvalue* owner,uint64_t type,uint64_t element,size_t* count)
+{
+    return unavailable() ? NULL : xl6ArrayPrivateI64DataV1(owner,type,element,count);
+}
+static int64_t checked(const xvalue* owner,uint64_t type,uint64_t element,int64_t index)
+{
+    ++reads;
+    return xl6ArrayReadI64V1(owner,type,element,index);
+}
+static bool run(void)
+{
+    assert(polls==interrupt);
+    ++drained;
+    if (failCleanup) xrtSetErrorKind(XERR_ARGUMENT);
+    return !failCleanup;
+}
+static XL6_DeferredCleanupV1 work={.Run=run};
+static void poll(void)
+{
+    if (views && ++polls==interrupt) xl6DeferredCleanupScheduleV1(&work);
+}
+#define xl6ArrayReadI64V1 checked
+#define xl6ArrayPrivateI64DataV1 view
+#define __atomic_load_n(p,order) (poll(),__atomic_load_n((p),(order)))
+#include "cgen_xlir_array_index_loop.c"
+#undef __atomic_load_n
+#undef xl6ArrayPrivateI64DataV1
+#undef xl6ArrayReadI64V1
+
+int main(void)
+{
+    assert(xrtMemDebugEnable(true));
+    xmemdebugsnapshot before,after;
+    xrtMemDebugSnapshot(&before);
+    xlir_result_i64 r=xlir_fn_1(0,INT64_MIN,0);
+    assert(r.ok && !r.value && !views && !reads);
+    r=xlir_fn_1(7,-7,7);
+    assert(r.ok && r.value==56);
+#ifdef xlir_leaf_cleanup_head
+    assert(views==1 && !reads && polls==14);
+    for (interrupt=1;interrupt<=14;++interrupt) {
+        for (unsigned fail=0;fail<=1;++fail) {
+            views=reads=polls=drained=0;
+            failCleanup=fail!=0;
+            r=xlir_fn_1(7,-7,7);
+            assert(drained==1 && reads==(interrupt%2));
+            if (fail) {
+                assert(!r.ok && polls==interrupt && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
+                xrtClearError();
+            } else assert(r.ok && r.value==56 && !xrtGetError());
+        }
+    }
+    interrupt=0;
+    failCleanup=false;
+    for (missing=1;missing<=2;++missing) {
+        views=reads=0;
+        r=xlir_fn_6(-2,5);
+        assert(r.ok && r.value==37 && views==5 && reads==5 && !xrtGetError());
+    }
+    missing=0;
+#else
+    assert(!views && reads==7);
+#endif
+    for (unsigned k=0;k<6;++k) {
+        int64_t index[]={INT64_MIN,INT64_MAX,-8,7,5,0};
+        r=xlir_fn_1(k==5 ? 0 : 7,index[k],k==4 ? 3 : 1);
+        assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
+        xrtClearError();
+    }
+    views=reads=0;
+    r=xlir_fn_3(3);
+    assert(r.ok && r.value==7 && !views && reads==4);
+    r=xlir_fn_4(7);
+    assert(r.ok && r.value==21 && !views && reads==11);
+    for (unsigned point=0;;++point) {
+        assert(point<32 && xrtMemDebugFailAfter(point));
+        r=xlir_fn_1(513,-513,513);
+        bool failed=xrtMemDebugFailTriggered();
+        xrtMemDebugFailClear();
+        if (!failed) {
+            assert(point && r.ok && r.value==263682);
+            printf("Indexed reads balanced at %u allocation failures\n",point);
+            break;
+        }
+        assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_MEMORY);
+        xrtClearError();
+    }
+    xrtMemDebugSnapshot(&after);
+    assert(before.LiveCount==after.LiveCount && before.LiveBytes==after.LiveBytes &&
+        after.AllocCount-before.AllocCount==after.FreeCount-before.FreeCount &&
+        before.InvalidFreeCount==after.InvalidFreeCount && before.DoubleFreeCount==after.DoubleFreeCount &&
+        before.UseAfterFreeCount==after.UseAfterFreeCount && !xrtGetError());
+    return 0;
+}

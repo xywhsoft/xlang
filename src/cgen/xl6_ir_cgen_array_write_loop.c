@@ -70,9 +70,11 @@ static bool xl6IrCgenPrivateArrayAt(const XL6_IrModule* module,const XL6_IrFunct
             if (!site || site->reassigned || site->useCount!=1) continue;
             const XL6_IrInstruction* use=&module->instructions[site->firstUse-1];
             const XL6_IrCgenValueSite* result=xl6IrCgenValueSite(module,use->result);
+            const XL6_IrInstruction* staged=NULL;
             if ((result && result->nativeArrayWrite && module->operands[use->firstOperand]==ins->result) ||
                 (use->kind==XL6_IR_INSTR_RUNTIME_CALL && use->runtimeOp==XL6_IR_RUNTIME_XVALUE_COUNT &&
                  xl6IrCgenByteLoopArgs(module,use,ins->result,0)) ||
+                (result && result->borrowedXvalueRetain && xl6IrCgenIndexedArrayUse(module,ins,&staged) && staged) ||
                 xl6IrCgenPrivateArrayExtent(module,function,ins,use)) exposed=false;
         }
         ok=ok && xl6IrCgenByteLoopEnqueue(&walk,last->trueTarget,exposed) &&
