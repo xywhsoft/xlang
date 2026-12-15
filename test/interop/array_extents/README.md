@@ -79,3 +79,26 @@ three warmups and 13 samples per column. Each DLL host loads both builds,
 alternates all six columns, then checks repeated retirement and unload.
 The runner reverses load order across eight processes. Each host discards
 three warmups and records 15 samples per column. Raw ticks are in the logs.
+
+## Compiler cost of exceptional exits
+
+Run this separately from the XGE benchmark. Use an xlang build from
+`648da901c` as the unshared baseline, a build with the unwind optimization,
+and a fresh output directory. Keep the same SDK and runtime for both.
+
+```powershell
+python test/interop/array_extents/unwind.py $before $after $out --core 4
+```
+
+The script generates 96 exported functions with alternating resize and
+append loops, a write between two traversals, and 96 checked calls. It
+runs both compilers, then expands every new jump to a previous unwind
+in the same function. The expanded C must match the baseline line by
+line. Unrelated compiler output changes require separate comparisons.
+
+On Windows x64, `--core` also times compilation of the two C buffers
+using one copy of TCC from the baseline compiler. Each pair alternates
+order and uses fresh compiler states. The first two pairs warm up TCC.
+`summary.json` contains the next 32 pairs and their median percentage
+saving. The timer excludes XLIR generation, linking, and program execution.
+Use `many_run.xl` for CLI builds and `sized.xl` for shared libraries.
