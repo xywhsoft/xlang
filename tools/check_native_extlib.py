@@ -125,6 +125,12 @@ def main():
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
     public_headers = []
+    if args.name == 'imgui' and 'examples/widgets.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/widgets.xl': 'ImGui widgets ok',
+                 'test/abi.xl': 'ImGui native API ok', 'test/input.xl': 'ImGui input ok',
+                 'test/lifetime.xl': 'ImGui lifetime ok', 'test/draw.xl': 'ImGui draw data ok'}
+        public_headers = [package / 'include' / name
+                          for name in ('imgui_binding_abi.h', 'imgui_widgets.h', 'dcimgui.h', 'imconfig.h')]
     if args.name == 'glad' and 'examples/triangle.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/triangle.xl': 'GLAD triangle ok',
                  'test/buffers.xl': 'GLAD shared buffers and sync ok',

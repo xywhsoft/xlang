@@ -91,6 +91,19 @@ def main():
     notices = [path.resolve(strict=True) for path in args.notice]
     headers = [path.resolve(strict=True) for path in args.headers]
     native_sources = [path.resolve() for path in args.source]
+    if args.name == 'imgui':
+        if __package__:
+            from .generate_imgui_binding import ABI, SOURCES, Binding, read_sdk
+        else:
+            from generate_imgui_binding import ABI, SOURCES, Binding, read_sdk
+        imgui_headers = headers[0]
+        if (not args.cxx or len(headers) != 1 or args.library or
+                sorted(native_sources) != sorted(imgui_headers / name for name in SOURCES)):
+            parser.error('Supply --cxx, the pinned ImGui source directory and all six matching C++ units')
+        try:
+            imgui_api, imgui_abi, imgui_stats = Binding(read_sdk(imgui_headers)).generate()
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
     if args.name == 'glad':
         if __package__:
             from .generate_glad_binding import generate, read_sdk
@@ -167,6 +180,8 @@ def main():
     compiler = ['g++', '-std=c++17'] if args.cxx else ['gcc', '-std=c11']
     if windows and args.cxx:
         platform_options.append('-static-libstdc++')
+        if args.name == 'imgui':
+            platform_options.append('-DCIMGUI_API=__declspec(dllexport)')
     system_libraries = [f'-l{name}' for name in args.system_library]
     if args.rabbitmq_tls:
         platform_options.append('-DXL_RABBITMQ_TLS')
@@ -186,6 +201,12 @@ def main():
     shutil.copytree(source / 'test', package / 'test')
     if (source / 'include').is_dir():
         shutil.copytree(source / 'include', package / 'include')
+    if args.name == 'imgui':
+        (package / 'src/binding.xl').write_text(imgui_api, encoding='utf-8', newline='\n')
+        (package / 'include').mkdir(exist_ok=True)
+        (package / 'include' / ABI).write_text(imgui_abi, encoding='utf-8', newline='\n')
+        for header in ('dcimgui.h', 'imconfig.h'):
+            shutil.copy2(imgui_headers / header, package / 'include' / header)
     if args.name == 'glad':
         (package / 'src/glad.xl').write_text(glad_module, encoding='utf-8', newline='\n')
         (package / 'src/core.xl').write_text(glad_api, encoding='utf-8', newline='\n')
@@ -213,7 +234,8 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.10.0', 'rabbitmq': '2.9.0',
-                        'sciter': '2.14.0', 'webview': '2.2.0', 'mysql': '2.1.1', 'glad': '2.1.0'}
+                        'sciter': '2.14.0', 'webview': '2.2.0', 'mysql': '2.1.1', 'glad': '2.1.0',
+                        'imgui': '2.1.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -226,6 +248,11 @@ def main():
     }
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
+    if args.name == 'imgui':
+        manifest['artifact']['xlSources'].append('src/binding.xl')
+        manifest['coverage']['tests'].extend(('examples/widgets.xl', 'test/abi.xl',
+                                              'test/input.xl', 'test/lifetime.xl', 'test/draw.xl'))
+        manifest['native']['imgui'] = imgui_stats
     if args.name == 'glad':
         manifest['artifact']['xlSources'].extend(('src/core.xl', 'src/memory.xl'))
         manifest['coverage']['tests'].extend(('examples/triangle.xl', 'test/buffers.xl',

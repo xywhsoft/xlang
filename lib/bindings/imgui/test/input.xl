@@ -1,0 +1,62 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto io = ui.io()
+    io.ConfigInputTrickleEventQueue = false
+    ui.focus(true)
+    ui.mousePosition(20, 35)
+    ui.mouseButton(1, true)
+    ui.mouseWheel(1, 2)
+    ui.key(imgui.ImGuiMod_Ctrl, true)
+    ui.key(imgui.ImGuiKey_A, true)
+    ui.addText("A中")
+    ui.newFrame(800, 600, 0.025)
+    assert io.DisplaySize.x == 800 and io.DisplaySize.y == 600
+    assert imgui.ImGui_GetMousePos().x == 20 and imgui.ImGui_IsMouseDown(1)
+    assert io.MouseWheel == 2 and io.MouseWheelH == 1
+    assert imgui.ImGui_IsKeyDown(imgui.ImGuiKey_A) and io.KeyCtrl
+    auto chars = imgui.ImGuiIO_InputQueueCharacters(io)
+    assert chars.Size == 2
+    auto second = imgui.ImVector_ImWchar_At(chars, 1)
+    if second == null then throw RuntimeError "Missing second character" end
+    assert imgui.readImWcharPtr(second, 0) == 20013
+    ui.render()
+    ui.mouseButton(1, false)
+    ui.key(imgui.ImGuiKey_A, false)
+    ui.key(imgui.ImGuiMod_Ctrl, false)
+    ui.newFrame(400, 300)
+    assert not imgui.ImGui_IsKeyDown(imgui.ImGuiKey_A) and not io.KeyCtrl
+    assert not imgui.ImGui_IsMouseDown(1) and io.MouseWheel == 0
+    assert imgui.ImGuiIO_InputQueueCharacters(io).Size == 0
+    ui.render()
+    ui.newFrame(640, 480)
+    ui.beginWindow("Click")
+    bool checked = ui.checkbox("on", false)
+    auto corner = imgui.ImGui_GetItemRectMin()
+    ui.endWindow()
+    ui.render()
+    ui.mousePosition(corner.x + 4, corner.y + 4)
+    ui.newFrame(640, 480)
+    ui.beginWindow("Click")
+    checked = ui.checkbox("on", checked)
+    assert imgui.ImGui_IsItemHovered(0)
+    ui.endWindow()
+    ui.render()
+    ui.mouseButton(0, true)
+    ui.newFrame(640, 480)
+    ui.beginWindow("Click")
+    checked = ui.checkbox("on", checked)
+    assert imgui.ImGui_IsItemActive() and not checked
+    ui.endWindow()
+    ui.render()
+    ui.mouseButton(0, false)
+    ui.newFrame(640, 480)
+    ui.beginWindow("Click")
+    assert ui.checkbox("on", checked)
+    assert imgui.ImGui_IsItemEdited()
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    print("ImGui input ok")
+end

@@ -1,0 +1,44 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.newFrame(640, 480)
+    auto fg = imgui.ImGui_GetForegroundDrawList()
+    if fg == null then throw RuntimeError "Expected a foreground list" end
+    auto color = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0, 1, 0, 1))
+    imgui.ImDrawList_AddRectFilled(fg, imgui.vec2(10, 20), imgui.vec2(80, 70), color)
+    auto stats = ui.render()
+    assert stats.lists == 1 and stats.vertices == 4 and stats.indices == 6
+    auto data = ui.drawView()
+    assert data.Valid and data.DisplaySize.x == 640
+    auto lists = imgui.ImDrawData_CmdLists(data)
+    assert lists.Size == 1 and imgui.ImVector_ImDrawListPtr_At(lists, -1) == null
+    auto list = imgui.ImVector_ImDrawListPtr_At(lists, 0)
+    if list == null then throw RuntimeError "Missing draw list" end
+    auto vertices = imgui.ImDrawList_VtxBuffer(list)
+    assert vertices.Size == stats.vertices
+    auto vertex = imgui.ImVector_ImDrawVert_At(vertices, 0)
+    if vertex == null then throw RuntimeError "Missing vertex" end
+    assert vertex.pos.x == 10 and vertex.pos.y == 20 and vertex.col == color
+    assert imgui.ImVector_ImDrawVert_At(vertices, vertices.Size) == null
+    auto indices = imgui.ImDrawList_IdxBuffer(list)
+    auto index = imgui.ImVector_ImDrawIdx_At(indices, 2)
+    if index == null then throw RuntimeError "Missing index" end
+    assert imgui.readImDrawIdxPtr(index, 0) == 2
+    auto commands = imgui.ImDrawList_CmdBuffer(list)
+    auto cmd = imgui.ImVector_ImDrawCmd_At(commands, 0)
+    if cmd == null then throw RuntimeError "Missing draw command" end
+    assert cmd.ElemCount == 6 and cmd.IdxOffset == 0
+    assert imgui.asConstImDrawCmdPtr(cmd).ElemCount == 6
+    ui.newFrame(320, 240)
+    bool invalid = false
+    try
+        ui.drawView()
+    catch RuntimeError error
+        invalid = true
+    end
+    assert invalid and stats.vertices == 4
+    assert ui.render().vertices == 0
+    ui.close()
+    print("ImGui draw data ok")
+end

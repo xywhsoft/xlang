@@ -13,9 +13,37 @@ extern "xl_imgui_lists" @no_raise func _lists(point draw) as c_int
 extern "xl_imgui_vertices" @no_raise func _vertices(point draw) as c_int
 extern "xl_imgui_indices" @no_raise func _indices(point draw) as c_int
 
+extern "xl_imgui_checkbox" @header("imgui_widgets.h") @no_raise func _checkbox(string label, bool value) as bool
+extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
+extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
+extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value) as ImVec4
+export typedef Sample = func(c_int) as c_float
+extern "xl_imgui_plot_lines" @header("imgui_widgets.h") @c_sync_callback(1,-1,0,"first","imgui_widgets.h") func _plotLines(string label, Sample sample, c_int count)
+extern "xl_imgui_plot_histogram" @header("imgui_widgets.h") @c_sync_callback(1,-1,0,"first","imgui_widgets.h") func _plotHistogram(string label, Sample sample, c_int count)
+
 func cstring(string value) as string
-    if string.indexOf(value, "\0") >= 0 then throw ValueError "ImGui text contains a NUL byte" end
+    if string.indexOf(value, "\0", false, string.byteLen(value), 1) >= 0 then throw ValueError "ImGui text contains a NUL byte" end
     return value
+end
+
+func finite(c_float value)
+    if not math.isFinite(float(value)) then throw ValueError "Expected a finite ImGui coordinate or value" end
+end
+
+export func vec2(c_float x, c_float y) as ImVec2
+    ImVec2 result = ImVec2()
+    result.x = x
+    result.y = y
+    return result
+end
+
+export func vec4(c_float x, c_float y, c_float z, c_float w) as ImVec4
+    ImVec4 result = ImVec4()
+    result.x = x
+    result.y = y
+    result.z = z
+    result.w = w
+    return result
 end
 
 export class DrawStats
@@ -28,6 +56,7 @@ export class Context
     private point handle
     private point draw
     private bool active
+    private bool plotting
     private int windows
 
     create()
@@ -40,24 +69,63 @@ export class Context
     end
 
     func close()
+        if self.plotting then throw RuntimeError "Cannot close ImGui from a sample callback" end
         point old = self.handle
         self.handle = null
         self.draw = null
+        self.active = false
+        self.windows = 0
         _destroy(old)
     end
 
     private func checked() as point
+        if self.plotting then throw RuntimeError "Cannot reenter ImGui from a sample callback" end
         if self.handle == null then throw RuntimeError "ImGui context is closed" end
         return self.handle
     end
 
+    func makeCurrent() as ImGuiContext
+        auto context = ImGuiContext(self.checked())
+        ImGui_SetCurrentContext(context)
+        return context
+    end
+
+    func io() as ImGuiIO
+        self.makeCurrent()
+        return ImGui_GetIO()
+    end
+
     func mousePosition(c_float x, c_float y)
+        finite(x)
+        finite(y)
         _mouse(self.checked(), x, y)
     end
 
     func mouseButton(int button, bool down)
         if button < 0 or button > 4 then throw ValueError "Invalid ImGui mouse button" end
         _mouseButton(self.checked(), c_int(button), c_int(int(down)))
+    end
+
+    func mouseWheel(c_float horizontal, c_float vertical)
+        finite(horizontal)
+        finite(vertical)
+        ImGuiIO_AddMouseWheelEvent(self.io(), horizontal, vertical)
+    end
+
+    func key(c_int code, bool down)
+        bool modifier = code == ImGuiMod_Ctrl or code == ImGuiMod_Shift or code == ImGuiMod_Alt or code == ImGuiMod_Super
+        if not modifier and (code < ImGuiKey_NamedKey_BEGIN or code >= ImGuiKey_MouseLeft) then
+            throw ValueError "Expected an ImGui keyboard, gamepad or modifier key"
+        end
+        ImGuiIO_AddKeyEvent(self.io(), code, down)
+    end
+
+    func focus(bool focused)
+        ImGuiIO_AddFocusEvent(self.io(), focused)
+    end
+
+    func addText(string text)
+        ImGuiIO_AddInputCharactersUTF8(self.io(), cstring(text))
     end
 
     func newFrame(c_float width, c_float height, c_float seconds=0.016666667)
@@ -93,9 +161,83 @@ export class Context
         return _button(self.widgetWindow(), cstring(label)) != 0
     end
 
+    private func selectWindow()
+        ImGui_SetCurrentContext(ImGuiContext(self.widgetWindow()))
+    end
+
+    func sameLine()
+        self.selectWindow()
+        ImGui_SameLine()
+    end
+
+    func separator()
+        self.selectWindow()
+        ImGui_Separator()
+    end
+
+    func checkbox(string label, bool value) as bool
+        self.selectWindow()
+        return _checkbox(cstring(label), value)
+    end
+
+    func sliderInt(string label, c_int value, c_int low, c_int high) as c_int
+        self.selectWindow()
+        if low < -1073741824 or high > 1073741823 or low > high then throw ValueError "Invalid ImGui integer slider bounds" end
+        return _sliderInt(cstring(label), value, low, high)
+    end
+
+    func sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
+        self.selectWindow()
+        finite(value)
+        if not (low >= -1.70141173e38 and high <= 1.70141173e38 and low <= high) then throw ValueError "Invalid ImGui float slider bounds" end
+        return _sliderFloat(cstring(label), value, low, high)
+    end
+
+    func editColor(string label, ImVec4 color) as ImVec4
+        self.selectWindow()
+        finite(color.x)
+        finite(color.y)
+        finite(color.z)
+        finite(color.w)
+        return _editColor(cstring(label), color)
+    end
+
+    func plotLines(string label, Sample sample, c_int count)
+        self.selectWindow()
+        if count < 1 then throw ValueError "Expected a positive sample count" end
+        self.plotting = true
+        try
+            _plotLines(cstring(label), sample, count)
+        finally
+            self.plotting = false
+        end
+    end
+
+    func histogram(string label, Sample sample, c_int count)
+        self.selectWindow()
+        if count < 1 then throw ValueError "Expected a positive sample count" end
+        self.plotting = true
+        try
+            _plotHistogram(cstring(label), sample, count)
+        finally
+            self.plotting = false
+        end
+    end
+
     func endWindow()
         _end(self.widgetWindow())
         self.windows -= 1
+    end
+
+    func cancelFrame()
+        self.makeCurrent()
+        if not self.active then throw RuntimeError "No ImGui frame to cancel" end
+        while self.windows > 0
+            ImGui_End()
+            self.windows -= 1
+        end
+        ImGui_EndFrame()
+        self.active = false
     end
 
     func render() as DrawStats
@@ -114,6 +256,10 @@ export class Context
         self.checked()
         if self.draw == null then throw RuntimeError "Render an ImGui frame first" end
         return self.draw
+    end
+
+    func drawView() as ImDrawData
+        return ImDrawData(self.drawData())
     end
 end
 

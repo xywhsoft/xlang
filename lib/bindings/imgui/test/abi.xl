@@ -1,0 +1,71 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    assert (imgui.ImGui_GetVersion() ?? "") == imgui.IMGUI_VERSION
+    assert imgui.DearBindings_GetVersionNumber() == imgui.DEAR_BINDINGS_VERSION_NUMBER
+    assert (imgui.DearBindings_GetVersion() ?? "") == imgui.DEAR_BINDINGS_VERSION
+    assert imgui.IM_COL32(255, 255, 255, 255) == imgui.IM_COL32_WHITE
+    assert imgui.IMGUI_HAS_TEXTURES and imgui.IMGUI_HAS_TABLE
+    assert imgui.ImGui_GetVersionRaw() != null
+    ui.makeCurrent()
+    imgui.ImGui_LoadIniSettingsFromMemory("[Window][Raw API]\nPos=12,34\nSize=400,300\nCollapsed=0\n\n")
+    imgui.ImGui_StyleColorsLight(null)
+    auto style = imgui.ImGui_GetStyle()
+    auto colors = imgui.ImGuiStyle_Colors(style)
+    auto text = imgui.readImVec4Ptr(colors, c_size(imgui.ImGuiCol_Text))
+    assert text.w > 0
+    auto red = imgui.vec4(1, 0, 0, 1)
+    imgui.writeImVec4Ptr(colors, c_size(imgui.ImGuiCol_Text), red)
+    assert imgui.readImVec4Ptr(colors, c_size(imgui.ImGuiCol_Text)).x == 1
+    auto packed = imgui.ImGui_ColorConvertFloat4ToU32(red)
+    auto unpacked = imgui.ImGui_ColorConvertU32ToFloat4(packed)
+    assert unpacked.x == 1 and unpacked.y == 0 and unpacked.z == 0 and unpacked.w == 1
+    ui.newFrame(640, 480)
+    ui.beginWindow("Raw API")
+    assert imgui.ImGui_GetWindowPos().y == 34
+    // A window restored from settings can be hidden during its first layout pass.
+    ui.endWindow()
+    ui.render()
+    ui.newFrame(640, 480)
+    ui.beginWindow("Raw API")
+    assert imgui.ImGui_GetIDStr("count") == imgui.ImGui_GetID("count")
+    imgui.ImGui_TextUnformattedEx("UTF-8 测试")
+    assert imgui.ImGui_CalcTextSizeEx("ab##cd", true, 0).x == imgui.ImGui_CalcTextSize("ab").x
+    point memory = imgui.ImGui_MemAlloc(4)
+    if memory == null then throw RuntimeError "No storage" end
+    try
+        auto selected = imgui.IntPtr(memory)
+        imgui.writeIntPtr(selected, 0, 1)
+        assert not imgui.ImGui_Combo("choice", selected, "Zero\0One\0Two\0")
+        assert imgui.readIntPtr(selected, 0) == 1
+    finally
+        imgui.ImGui_MemFree(memory)
+    end
+    imgui.ImGui_Text("integer %d", c_int(42))
+    imgui.ImGui_TextV("same integer %d", c_int(42))
+    imgui.ImGui_TextColoredV(red, "value %d", c_int(8))
+    auto storage = imgui.ImGui_GetStateStorage()
+    if storage == null then throw RuntimeError "No window storage" end
+    auto key = imgui.ImGui_GetID("count")
+    imgui.ImGuiStorage_SetInt(storage, key, 39)
+    assert imgui.ImGuiStorage_GetInt(imgui.asConstImGuiStoragePtr(storage), key, 0) == 39
+    bool opened = imgui.ImGui_BeginTable("grid", 2, imgui.ImGuiTableFlags_Borders)
+    if opened then
+        imgui.ImGui_TableSetupColumn("name", 0)
+        imgui.ImGui_TableSetupColumn("value", 0)
+        imgui.ImGui_TableHeadersRow()
+        assert imgui.ImGui_TableGetColumnCount() == 2
+        imgui.ImGui_TableNextRow()
+        imgui.ImGui_TableNextColumn()
+        ui.text("gain")
+        imgui.ImGui_TableNextColumn()
+        ui.text("3")
+        imgui.ImGui_EndTable()
+    end
+    assert opened
+    ui.endWindow()
+    assert ui.render().indices > 0
+    ui.close()
+    print("ImGui native API ok")
+end

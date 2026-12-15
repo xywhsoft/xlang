@@ -1,0 +1,26 @@
+import imgui
+
+func sample(c_int index) as c_float
+    return c_float(index)
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.newFrame(800, 600)
+    if ui.beginWindow("Controls") then
+        ui.plotLines("history", sample, 8)
+        ui.histogram("scores", sample, 5)
+        bool enabled = ui.checkbox("Enable", true)
+        ui.sameLine()
+        ui.text("Settings")
+        ui.separator()
+        c_int count = ui.sliderInt("Count", 4, 1, 8)
+        c_float gain = ui.sliderFloat("Gain", 0.5, 0, 1)
+        auto color = ui.editColor("Tint", imgui.vec4(1, 0, 0, 1))
+        assert enabled and count == 4 and gain == 0.5 and color.x == 1
+    end
+    ui.endWindow()
+    assert ui.render().vertices > 0
+    ui.close()
+    print("ImGui widgets ok")
+end

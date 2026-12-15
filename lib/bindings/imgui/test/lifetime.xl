@@ -1,0 +1,88 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    int rejected = 0
+    try
+        ui.addText("prefix\0suffix")
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.key(imgui.ImGuiKey_MouseLeft, true)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.key(0, true)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.checkbox("no frame", false)
+    catch RuntimeError error
+        rejected += 1
+    end
+    ui.newFrame(800, 600)
+    ui.beginWindow("cancel outer")
+    ui.beginWindow("cancel inner")
+    ui.cancelFrame()
+    try
+        ui.render()
+    catch RuntimeError error
+        rejected += 1
+    end
+    ui.newFrame(800, 600)
+    ui.beginWindow("invalid")
+    try
+        ui.sliderInt("outside", 2, 3, 1)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        ui.sliderFloat("outside", 1, 2, -1)
+    catch ValueError error
+        rejected += 1
+    end
+    imgui.Sample failing = func(c_int index) as c_float
+        if index == 1 then throw ValueError "sample failure" end
+        return c_float(index)
+    end
+    try
+        ui.plotLines("failure", failing, 4)
+    catch ValueError error
+        rejected += 1
+    end
+    imgui.Sample reentrant = func(c_int index) as c_float
+        ui.close()
+        return c_float(index)
+    end
+    try
+        ui.histogram("close", reentrant, 4)
+    catch RuntimeError error
+        rejected += 1
+    end
+    assert rejected == 9
+    other.newFrame(140, 120)
+    imgui.Sample switching = func(c_int index) as c_float
+        other.makeCurrent()
+        return c_float(index)
+    end
+    ui.plotLines("other", switching, 3)
+    assert imgui.ImGui_GetIO().DisplaySize.x == 800
+    ui.endWindow()
+    assert ui.render().vertices > 0
+    other.cancelFrame()
+    other.close()
+    ui.close()
+    ui.close()
+    bool closed = false
+    try
+        ui.io()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    print("ImGui lifetime ok")
+end
