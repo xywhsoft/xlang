@@ -1,18 +1,13 @@
 #ifndef XL6_CRYPTO_INTERNAL_H
 #define XL6_CRYPTO_INTERNAL_H
 #include "xl6_buffer_internal.h"
+#include "xl6_crypto_secret.h"
 
 /* Cryptographic material is always consumed in full. Only message data has a
  * clamped prefix limit. Never reuse that limit for a key, nonce or tag. */
 static inline bool xl6CryptoMaterial(const xvalue* value,xbytesview* view)
 {return xl6BufferBytesInput(value,-1,view);}
 
-static inline void xl6CryptoFreeSecret(void* data,size_t size)
-{
-    xerror* error=xrtTakeError();
-    if (data) xrtSecureZero(data,size);
-    xrtFree(data);xrtClearError();xrtSetErrorTake(error);
-}
 static inline xvalue* xl6CryptoCopySecret(const void* data,size_t size)
 {return xrtValueBytes((xbytesview){data,size});}
 static inline xvalue* xl6CryptoTakeSecret(void* data,size_t size,bool ok)
