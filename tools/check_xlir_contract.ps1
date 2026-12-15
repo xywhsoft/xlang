@@ -955,12 +955,17 @@ if (!$header.Contains("XL6_IR_EXPORT_VALUE_RAW_C_CALLBACK_BORROW") -or
     !(Read-Utf8 "tools\check_xlir_export_callback.ps1").Contains("xlir_export_callback_contract.c")) {
     throw "Public C callbacks must retain canonical export ownership and verifier/runtime coverage"
 }
+$cleanupHost = Read-Utf8 'src/api/xl_api.c'
+$cleanupAbi = Read-Utf8 'src/api/xl_module_native_abi.inc'
 if (!$header.Contains("XL6_IR_FUNCTION_MODULE_FINI") -or
     !$header.Contains("XL6_IR_INSTR_CLEANUP_INHERIT_BEGIN") -or
     !$header.Contains("XL6_IR_INSTR_CLEANUP_CAPTURE") -or
     !(Read-Utf8 "src\api\xl_foreign_error.c").Contains("xl6ErrorScopeBeginCleanup") -or
-    !(Read-Utf8 "src\api\xl_api.c").Contains("xl_script_main_checked") -or
-    !(Read-Utf8 "src\api\xl_api.c").Contains("xl_script_module_unit_checked") -or
+    !$cleanupHost.Contains('#include "src/api/xl_module_native_abi.inc"') -or
+    !$cleanupAbi.Contains('X(ENTRY_CHECKED, "xl_script_main_checked")') -or
+    !$cleanupAbi.Contains('X(UNIT_CHECKED, "xl_script_module_unit_checked")') -or
+    !$cleanupHost.Contains('tcc_get_symbol(module->state, xlModuleNativeAbiNames[XL_MODULE_ABI_ENTRY_CHECKED])') -or
+    !$cleanupHost.Contains('tcc_get_symbol(module->state, xlModuleNativeAbiNames[XL_MODULE_ABI_UNIT_CHECKED])') -or
     !(Read-Utf8 "tools\check_xlir_module_cleanup_outcome.ps1").Contains("xlir_module_cleanup_api.c") -or
     !(Read-Utf8 "test\suites\03_core_function_abi.bat").Contains("tools\check_xlir_module_cleanup_outcome.ps1") -or
     !$header.Contains("finalizerCleanupCount") -or
@@ -2282,7 +2287,11 @@ foreach ( $required in @(
     "xl6IrRuntimeDirectBridgeTargetMatches(ctx->module, target)",
     "XLIR File runtime bridge has no exact component ABI",
     "XLIR last-error-text runtime bridge has no exact owned-string ABI",
-    "XLIR call target has no exact physical error ABI",
+    "target->producerErrorPhysicalAbi=xl6IrCallProducerErrorPhysicalAbi(module,target)",
+    "if(target->producerErrorPhysicalAbi==XL6_IR_CALL_ERROR_PHYSICAL_INVALID)",
+    "call producer has no sealed physical outcome ABI",
+    "target->errorPhysicalAbi=xl6IrForeignCallAdmissionMayRaise(module,target)",
+    "? XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE : target->producerErrorPhysicalAbi",
     "XLIR crypto text-hash runtime bridge has no exact ABI",
     "XLIR path-join runtime bridge has no exact strings/rest/result ABI"
 ) ) {
@@ -4714,7 +4723,9 @@ if ($header.Contains('XL6_IR_MODULE_NETWORK_SERVICE_RESIDENT_RETRYABLE_V1') -or
     !$moduleTrace.Contains('xl6ExecutionSourceOwnershipV1(xlir_execution_source)') -or
     $moduleTrace.Contains('xlir_network_services') -or
     !$api.Contains('invalid module retirement V4 contract') -or
-    !$api.Contains('xl6OwnershipPlanTryCreateV7') -or !$api.Contains('xl6OwnershipPlanFinishV2') -or
+    !$api.Contains('xl6OwnershipPlanTryCreateV8((xrtownershipref){module, &xlModuleOwnershipOps}') -or
+    !$api.Contains('xlModuleProbeOwnershipV1, xlModuleDiscoverOwnership, xlModuleFinalizationOwnershipV1, false, module') -or
+    !$ownershipPlanHeader.Contains('xl6OwnershipPlanTryCreateV8(') -or !$api.Contains('xl6OwnershipPlanFinishV2') -or
     !$api.Contains('retired == XL6_MODULE_RETIRE_BUSY') -or
     !$ownershipPlanHeader.Contains('XL6_OwnershipFinishV1') -or
     !$ownershipPlanSource.Contains('old->completion!=completion') -or
@@ -5445,7 +5456,9 @@ foreach ( $required in @("XL6_IR_RUNTIME_U64_TO_STRING", "u64-to-string", "XL6_I
         throw "XLIR U64 IR contract is incomplete: $required"
     }
 }
-foreach ( $required in @("XL6_IR_RUNTIME_U64_TO_STRING", "xlir_u64_to_string", "xrtUIntFormatTo", "uint64_t", "xlir_result_u64") ) {
+foreach ( $required in @("XL6_IR_RUNTIME_U64_TO_STRING", "xlir_u64_to_string(uint64_t value)",
+                         "xrtUIntWrite(value, 10u, buffer, sizeof(buffer), &size, 0)",
+                         "xlir_string_take_known(xrtStrDupN(buffer, size), size)", "xlir_result_u64") ) {
     if ( ! $cEmitter.Contains($required) ) { throw "XLIR U64 C ABI contract is incomplete: $required" }
 }
 
