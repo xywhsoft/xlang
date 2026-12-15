@@ -1,0 +1,1211 @@
+{
+  "date": "2026-12-15",
+  "scope": "Windows x64 TCC standalone executable trimming. Generated release trees and public ABI unchanged.",
+  "commits": {
+    "pinnedBaseline": "37feec27cad2fcbc7dd459cba927c6f7379dafd0",
+    "globalOwners": "102fb8e558cd63147f189df7199935b5ff66fd85",
+    "nativeErrors": "66320ed0b4cf4044479dbd5ba06dc5d1f9729188",
+    "futureMetadata": "34b9817ece284299d5dab4288d42cfdad04aa402"
+  },
+  "method": [
+    "Read each array as PE file length and .text virtual size in bytes, with identical paths for each pair. Alignment and source path length can change file totals. Compare matched workloads, JIT output, standalone execution, errors and exits. Build checked modules and verify the standalone PE has no xl, xlc, xrt or xruntime DLL import.",
+    "Use isolated compiler drivers and the same serialized resident objects. The first two stages pin parallel array lowering to the baseline. The third uses the same later array lowering on both sides. Rebuild and rerun all 43 unique programs at the final integrated compiler revision with the refreshed TCC SDK. All sizes, generated C and native implementation selections matched their final pair results.",
+    "Preprocess xl6_xrt_impl.c with gcc -E -dM to count transitive XRT_FEATURE_VALUE. All 21 reductions removed VALUE. Module C changed only in the ownership provider list. Error-only C was identical. The other 31 paired controls kept identical C, XRT implementation, PE length and .text size. Some controls repeat across stages.",
+    "The closed catalog handles error references directly. Ready Futures and generators keep resident policy identities, code leases, and full retirement. Queued producers still use real frames and Watch. The metadata object requires native Future debug snapshot and name operations, error handling, memory release and UTF-8 validation. No payload reader or producer was added."
+  ],
+  "results": {
+    "globals": {
+      "stdlib_async_ready_global_trim": {
+        "before": [
+          677888,
+          613828
+        ],
+        "after": [
+          271872,
+          246020
+        ],
+        "valueAfter": false
+      },
+      "cgen_generator_string_resource": {
+        "before": [
+          713216,
+          648644
+        ],
+        "after": [
+          353280,
+          324468
+        ],
+        "valueAfter": false
+      },
+      "stdlib_async_global_owners_trim": {
+        "before": [
+          813056,
+          740660
+        ],
+        "after": [
+          396800,
+          364372
+        ],
+        "valueAfter": false
+      },
+      "global": {
+        "before": [
+          795648,
+          724356
+        ],
+        "after": [
+          358400,
+          328148
+        ],
+        "valueAfter": false
+      },
+      "genLive": {
+        "before": [
+          674816,
+          611732
+        ],
+        "after": [
+          314880,
+          287556
+        ],
+        "valueAfter": false
+      },
+      "genInt": {
+        "before": [
+          668672,
+          605700
+        ],
+        "after": [
+          308736,
+          281540
+        ],
+        "valueAfter": false
+      },
+      "nestedGlobal": {
+        "before": [
+          690688,
+          625860
+        ],
+        "after": [
+          284160,
+          258036
+        ],
+        "valueAfter": false
+      },
+      "globalReadyText": {
+        "before": [
+          688128,
+          624100
+        ],
+        "after": [
+          282112,
+          256292
+        ],
+        "valueAfter": false
+      },
+      "globalFutureGen": {
+        "before": [
+          694272,
+          629412
+        ],
+        "after": [
+          330240,
+          301172
+        ],
+        "valueAfter": false
+      },
+      "globalWorkerMix": {
+        "before": [
+          812544,
+          740212
+        ],
+        "after": [
+          396288,
+          363908
+        ],
+        "valueAfter": false
+      },
+      "globalErrorMix": {
+        "before": [
+          686080,
+          621236
+        ],
+        "after": [
+          279040,
+          253428
+        ],
+        "valueAfter": false
+      },
+      "globalErrorGen": {
+        "before": [
+          671744,
+          608324
+        ],
+        "after": [
+          311808,
+          284148
+        ],
+        "valueAfter": false
+      },
+      "stdlib_async_global_boxed_trim": {
+        "before": [
+          937472,
+          846789
+        ],
+        "after": [
+          937472,
+          846789
+        ],
+        "valueAfter": true
+      },
+      "globalBoxed": {
+        "before": [
+          937984,
+          846853
+        ],
+        "after": [
+          937984,
+          846853
+        ],
+        "valueAfter": true
+      },
+      "globalWorkerBoxed": {
+        "before": [
+          1076224,
+          977045
+        ],
+        "after": [
+          1076224,
+          977045
+        ],
+        "valueAfter": true
+      },
+      "globalGenBoxed": {
+        "before": [
+          717824,
+          650693
+        ],
+        "after": [
+          717824,
+          650693
+        ],
+        "valueAfter": true
+      },
+      "globalVarFuture": {
+        "before": [
+          1032704,
+          927444
+        ],
+        "after": [
+          1032704,
+          927444
+        ],
+        "valueAfter": true
+      },
+      "globalExport": {
+        "before": [
+          844800,
+          755508
+        ],
+        "after": [
+          844800,
+          755508
+        ],
+        "valueAfter": true
+      },
+      "stdlib_async_ready_nested_trim": {
+        "before": [
+          220672,
+          196741
+        ],
+        "after": [
+          220672,
+          196741
+        ],
+        "valueAfter": false
+      },
+      "stdlib_async_worker_trim": {
+        "before": [
+          369152,
+          338916
+        ],
+        "after": [
+          369152,
+          338916
+        ],
+        "valueAfter": false
+      },
+      "stdlib_async_worker_boxed_trim": {
+        "before": [
+          845824,
+          769733
+        ],
+        "after": [
+          845824,
+          769733
+        ],
+        "valueAfter": true
+      },
+      "stdlib_generator_future_trim": {
+        "before": [
+          230400,
+          206181
+        ],
+        "after": [
+          230400,
+          206181
+        ],
+        "valueAfter": false
+      },
+      "stdlib_generator_string_trim": {
+        "before": [
+          199168,
+          177749
+        ],
+        "after": [
+          199168,
+          177749
+        ],
+        "valueAfter": false
+      },
+      "stdlib_regex_presence_worker_trim": {
+        "before": [
+          555520,
+          486052
+        ],
+        "after": [
+          555520,
+          486052
+        ],
+        "valueAfter": false
+      },
+      "errorGlobal": {
+        "before": [
+          423424,
+          389156
+        ],
+        "after": [
+          423424,
+          389156
+        ],
+        "valueAfter": true
+      }
+    },
+    "errors": {
+      "stdlib_error_global_trim": {
+        "before": [
+          430592,
+          396516
+        ],
+        "after": [
+          227328,
+          205876
+        ],
+        "valueAfter": false
+      },
+      "errorGlobal": {
+        "before": [
+          423424,
+          389156
+        ],
+        "after": [
+          219648,
+          198516
+        ],
+        "valueAfter": false
+      },
+      "errorNull": {
+        "before": [
+          425984,
+          391892
+        ],
+        "after": [
+          223232,
+          201252
+        ],
+        "valueAfter": false
+      },
+      "errorPrint": {
+        "before": [
+          424960,
+          390740
+        ],
+        "after": [
+          221184,
+          200100
+        ],
+        "valueAfter": false
+      },
+      "errorThrow": {
+        "before": [
+          427008,
+          392980
+        ],
+        "after": [
+          224256,
+          202340
+        ],
+        "valueAfter": false
+      },
+      "errorVar": {
+        "before": [
+          430080,
+          395588
+        ],
+        "after": [
+          430080,
+          395588
+        ],
+        "valueAfter": true
+      },
+      "errorExport": {
+        "before": [
+          654848,
+          581828
+        ],
+        "after": [
+          654848,
+          581828
+        ],
+        "valueAfter": true
+      },
+      "cgen_error_value_lifetime": {
+        "before": [
+          793088,
+          724772
+        ],
+        "after": [
+          793088,
+          724772
+        ],
+        "valueAfter": true
+      },
+      "stdlib_print_error_trim": {
+        "before": [
+          150528,
+          131125
+        ],
+        "after": [
+          150528,
+          131125
+        ],
+        "valueAfter": false
+      },
+      "stdlib_async_global_boxed_trim": {
+        "before": [
+          937472,
+          846789
+        ],
+        "after": [
+          937472,
+          846789
+        ],
+        "valueAfter": true
+      },
+      "stdlib_async_global_owners_trim": {
+        "before": [
+          396800,
+          364372
+        ],
+        "after": [
+          396800,
+          364372
+        ],
+        "valueAfter": false
+      },
+      "stdlib_async_ready_global_trim": {
+        "before": [
+          271872,
+          246020
+        ],
+        "after": [
+          271872,
+          246020
+        ],
+        "valueAfter": false
+      },
+      "cgen_generator_string_resource": {
+        "before": [
+          353280,
+          324468
+        ],
+        "after": [
+          353280,
+          324468
+        ],
+        "valueAfter": false
+      },
+      "globalErrorGen": {
+        "before": [
+          311808,
+          284148
+        ],
+        "after": [
+          311808,
+          284148
+        ],
+        "valueAfter": false
+      },
+      "globalErrorMix": {
+        "before": [
+          279040,
+          253428
+        ],
+        "after": [
+          279040,
+          253428
+        ],
+        "valueAfter": false
+      },
+      "stdlib_async_worker_trim": {
+        "before": [
+          369152,
+          338916
+        ],
+        "after": [
+          369152,
+          338916
+        ],
+        "valueAfter": false
+      },
+      "stdlib_async_worker_boxed_trim": {
+        "before": [
+          845824,
+          769733
+        ],
+        "after": [
+          845824,
+          769733
+        ],
+        "valueAfter": true
+      }
+    },
+    "metadata": {
+      "stdlib_future_metadata_only": {
+        "before": [
+          739328,
+          672036
+        ],
+        "after": [
+          332800,
+          304228
+        ],
+        "valueAfter": false
+      },
+      "metaName": {
+        "before": [
+          700928,
+          635300
+        ],
+        "after": [
+          294400,
+          267492
+        ],
+        "valueAfter": false
+      },
+      "metaTime": {
+        "before": [
+          697856,
+          632084
+        ],
+        "after": [
+          291328,
+          264260
+        ],
+        "valueAfter": false
+      },
+      "metaQueued": {
+        "before": [
+          857088,
+          780980
+        ],
+        "after": [
+          419328,
+          384772
+        ],
+        "valueAfter": false
+      },
+      "metaLocal": {
+        "before": [
+          220160,
+          195845
+        ],
+        "after": [
+          220160,
+          195845
+        ],
+        "valueAfter": false
+      },
+      "metaVar": {
+        "before": [
+          749568,
+          679285
+        ],
+        "after": [
+          749568,
+          679285
+        ],
+        "valueAfter": true
+      },
+      "metaBoxed": {
+        "before": [
+          1000960,
+          905317
+        ],
+        "after": [
+          1000960,
+          905317
+        ],
+        "valueAfter": true
+      },
+      "metaExport": {
+        "before": [
+          890880,
+          798612
+        ],
+        "after": [
+          890880,
+          798612
+        ],
+        "valueAfter": true
+      },
+      "stdlib_future_aggregate_variadic_only": {
+        "before": [
+          737792,
+          670068
+        ],
+        "after": [
+          737792,
+          670068
+        ],
+        "valueAfter": true
+      },
+      "stdlib_future_aggregate_array_only": {
+        "before": [
+          751104,
+          681636
+        ],
+        "after": [
+          751104,
+          681636
+        ],
+        "valueAfter": true
+      }
+    }
+  },
+  "inventory": {
+    "standalone": 198,
+    "withoutValue": 185,
+    "withValue": {
+      "async_global_boxed": [
+        937472,
+        846789
+      ],
+      "async_worker_boxed": [
+        845824,
+        769733
+      ],
+      "checked_bytes": [
+        357888,
+        325685
+      ],
+      "nullable_bytes_cast": [
+        368640,
+        336117
+      ],
+      "var_number_text": [
+        944128,
+        849396
+      ],
+      "hmac_digest_mixed": [
+        464896,
+        429076
+      ],
+      "hmac_buffer_digest_mixed": [
+        399872,
+        366303
+      ],
+      "chacha20_mixed": [
+        535552,
+        498012
+      ],
+      "crypto_buffer_hex_mixed": [
+        503296,
+        465820
+      ],
+      "crypto_byte_pairs_mixed": [
+        466944,
+        431012
+      ],
+      "digest_stream_mixed": [
+        551936,
+        511956
+      ],
+      "class_lifetime": [
+        440832,
+        405620
+      ],
+      "typed_set": [
+        764928,
+        681733
+      ]
+    },
+    "assessment": [
+      "The two boxed async tests, two bytes casts and var number rendering exercise dynamic values deliberately. Six mixed crypto tests still cross a managed bytes boundary. Review private bytes storage and escape proofs before trimming these.",
+      "class_lifetime uses xl6ClassRuntimeV3Get, xrtValueObjectSetNewPostCommit for identity and label, and a finalizer discovery hook. typed_set inserts boxed strings with xl6SetValueAddTakeV1 and renders via xl6ValueTextNativeV1. Both need representation changes or a proven private lowering before those providers can disappear.",
+      "A string-only global generator still includes XRT_MODULE_FUTURE via the capture object. A future-free variant requires proof covering every captured slot and yielded item."
+    ]
+  },
+  "cutModules": {
+    "stdlib_async_ready_global_trim": [
+      "XRT_MODULE_VALUE",
+      "XRT_MODULE_VALUE_CONTAINER",
+      "XRT_MODULE_VALUE_GRAPH",
+      "XRUNTIME_MODULE_RUNTIME_CALL",
+      "XRUNTIME_MODULE_RUNTIME_TYPE",
+      "XRUNTIME_MODULE_RUNTIME_TYPE_STRING_VALUE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_TYPE",
+      "XRUNTIME_MODULE_TYPED_ARRAY",
+      "XRUNTIME_MODULE_TYPED_ARRAY_VALUE"
+    ],
+    "cgen_generator_string_resource": [
+      "XRT_MODULE_VALUE",
+      "XRT_MODULE_VALUE_CONTAINER",
+      "XRT_MODULE_VALUE_GRAPH",
+      "XRUNTIME_MODULE_RUNTIME_CALL",
+      "XRUNTIME_MODULE_RUNTIME_TYPE",
+      "XRUNTIME_MODULE_RUNTIME_TYPE_STRING_VALUE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_TYPE",
+      "XRUNTIME_MODULE_TYPED_ARRAY",
+      "XRUNTIME_MODULE_TYPED_ARRAY_VALUE"
+    ],
+    "stdlib_error_global_trim": [
+      "XRT_MODULE_VALUE_CONTAINER",
+      "XRT_MODULE_VALUE_GRAPH"
+    ],
+    "stdlib_future_metadata_only": [
+      "XRT_MODULE_VALUE",
+      "XRT_MODULE_VALUE_CONTAINER",
+      "XRT_MODULE_VALUE_GRAPH",
+      "XRUNTIME_MODULE_RUNTIME_CALL",
+      "XRUNTIME_MODULE_RUNTIME_TYPE",
+      "XRUNTIME_MODULE_RUNTIME_TYPE_STRING_VALUE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_TYPE",
+      "XRUNTIME_MODULE_TYPED_ARRAY",
+      "XRUNTIME_MODULE_TYPED_ARRAY_VALUE"
+    ]
+  },
+  "verification": [
+    "Standalone product trim table passed 196/196, 197/197 and 198/198 after successive stages. The final 185 programs without VALUE include the new metadata fixture. This is a scoped suite, not the entire standard library.",
+    "Artifact contract ran all 2202256 dependency pairs per stage, including 29 fixtures in the final run. The artifact plans checked exact standalone profiles, debug and hosted fallback, invalid symbols and late additions. Both compiler and runtime VFS freshness checks passed.",
+    "Three package fixtures each used a source-only package and four separate late declarations. xl6ErrorScopeBegin, xl6GeneratorRuntimeV3Get, xl6PayloadResolveOwned or xl6ClosureRuntimeV1Get restored the unrestricted graph, even for existing producer names.",
+    "Six generated entry programs built on Windows and Linux with GCC -O0 and -O2, typed resident objects and memory debugging enabled. Every normal run returned to zero live blocks and bytes. External native Retain of the unopened generator blocked retirement on both platforms and optimization levels until its actual release. The normal owner still completed cleanup.",
+    "Windows -O0 failure injection advanced through every listed initial allocation position until the first untriggered run. Retry used the retained module where necessary. No memory balance, invalid free, double free or use-after-free assertion failed. Concurrent allocation ordering is not deterministic."
+  ],
+  "faultPositions": {
+    "nestedGlobal": 56,
+    "globalErrorGen": 55,
+    "cgen_generator_string_resource": 95,
+    "stdlib_async_global_owners_trim": 78,
+    "stdlib_error_global_trim": 53,
+    "stdlib_future_metadata_only": 91
+  },
+  "openIssue": {
+    "description": "A separate queued probe reads metadata from temporary Futures without awaiting them. Its business output succeeds but the process can return 1 during teardown on both sides of the metadata change. Excluded from passing comparisons.",
+    "beforeAndAfterExitStdoutStderrCount": [
+      [
+        [
+          0,
+          "Future metadata without aggregate components ok\n",
+          "",
+          7
+        ],
+        [
+          1,
+          "Future metadata without aggregate components ok\n",
+          "",
+          29
+        ]
+      ],
+      [
+        [
+          1,
+          "Future metadata without aggregate components ok\n",
+          "",
+          31
+        ],
+        [
+          0,
+          "Future metadata without aggregate components ok\n",
+          "",
+          5
+        ]
+      ]
+    ],
+    "observation": "A GCC diagnostic entry run timed out once at 15 s. In the next 24 runs, 16 returned 1 with script success, code 0 and XL6_MODULE_PREPARE_BUSY. Eight returned 0. The generated static entry treats non-ready preparation as failure. Inspect xl6ContinuationQueueWaitCompleted and xlir_continuation_quiesce separately. The awaited queued pair passes. No scheduler or exit semantics changed.",
+    "probe": [
+      "async func make() as int",
+      "    return 42",
+      "end",
+      "async func metadataValue() as int",
+      "    return await make()",
+      "end",
+      "func metadataName() as string",
+      "    return \"temporary\\0你\" + \"!\"",
+      "end",
+      "",
+      "future<int> value = metadataValue()",
+      "assert value.wait()",
+      "assert value.setDebugName(\"metadata\\0你\")",
+      "string copy = value.debugName()",
+      "assert copy == \"metadata\\0你\"",
+      "assert value.setDebugName(\"replaced\")",
+      "assert value.debugName() == \"replaced\" and copy == \"metadata\\0你\"",
+      "assert value.createTimeMs() > 0",
+      "assert value.completeTimeMs() >= value.createTimeMs()",
+      "assert value.pendingContinuations() >= 0",
+      "assert await value == 42",
+      "assert value.setDebugName(metadataName())",
+      "assert value.debugName() == \"temporary\\0你!\"",
+      "assert metadataValue().setDebugName(metadataName())",
+      "assert metadataValue().debugName() == \"\"",
+      "assert metadataValue().createTimeMs() >= 0",
+      "assert metadataValue().completeTimeMs() >= 0",
+      "assert metadataValue().pendingContinuations() == 0",
+      "println(\"Future metadata without aggregate components ok\")"
+    ]
+  },
+  "inputs": {
+    "cgen_error_value_lifetime": "test/cases/cgen_error_value_lifetime.xl",
+    "cgen_generator_string_resource": "test/cases/cgen_generator_string_resource.xl",
+    "errorExport": [
+      "func cause() as error",
+      "    try",
+      "        throw ValueError \"original\"",
+      "    catch reason",
+      "        return reason",
+      "    end",
+      "    return null",
+      "end",
+      "error retained = cause()",
+      "assert retained.message == \"original\"",
+      "export func answer() as int",
+      "    return 42",
+      "end",
+      "assert answer()==42"
+    ],
+    "errorGlobal": [
+      "func cause() as error",
+      "    try",
+      "        throw ValueError \"original\"",
+      "    catch reason",
+      "        return reason",
+      "    end",
+      "    return null",
+      "end",
+      "error retained = cause()",
+      "assert retained.message == \"original\""
+    ],
+    "errorNull": [
+      "func cause() as error",
+      "    try",
+      "        throw ValueError \"original\"",
+      "    catch reason",
+      "        return reason",
+      "    end",
+      "    return null",
+      "end",
+      "error retained = cause()",
+      "assert retained.message == \"original\"",
+      "error extra = null",
+      "assert retained.message == \"original\""
+    ],
+    "errorPrint": [
+      "func cause() as error",
+      "    try",
+      "        throw ValueError \"original\"",
+      "    catch reason",
+      "        return reason",
+      "    end",
+      "    return null",
+      "end",
+      "error retained = cause()",
+      "assert retained.message == \"original\"",
+      "println(retained.message)"
+    ],
+    "errorThrow": [
+      "func cause() as error",
+      "    try",
+      "        throw ValueError \"original\"",
+      "    catch reason",
+      "        return reason",
+      "    end",
+      "    return null",
+      "end",
+      "error retained = cause()",
+      "assert retained.message == \"original\"",
+      "int code=0",
+      "try",
+      "    throw ValueError retained.message",
+      "catch reason",
+      "    if reason.message == \"original\" then code=42 end",
+      "end",
+      "assert code == 42"
+    ],
+    "errorVar": [
+      "func cause() as error",
+      "    try",
+      "        throw ValueError \"original\"",
+      "    catch reason",
+      "        return reason",
+      "    end",
+      "    return null",
+      "end",
+      "error retained = cause()",
+      "assert retained.message == \"original\"",
+      "var value = retained",
+      "assert (value as error).message == \"original\""
+    ],
+    "genInt": [
+      "func seq(int x) as generator<int>",
+      "    yield x",
+      "    yield x+1",
+      "end",
+      "generator<int> pending = seq(41)",
+      "int total = 0",
+      "for v in pending",
+      "    total += v",
+      "end",
+      "assert total == 83"
+    ],
+    "genLive": [
+      "func seq(string source) as generator<string>",
+      "    yield source",
+      "    yield \"last\"",
+      "end",
+      "generator<string> pending = seq(\"first\")",
+      "generator<string> next = seq(\"second\")",
+      "int hits = 0",
+      "for v in pending",
+      "    hits += 1",
+      "    break",
+      "end",
+      "assert hits == 1"
+    ],
+    "global": [
+      "async func number() as int",
+      "    return 9",
+      "end",
+      "async func step() as int",
+      "    return await number()",
+      "end",
+      "future<int> globalTask = step()",
+      "assert await globalTask == 9"
+    ],
+    "globalBoxed": [
+      "async func ready(int n) as int",
+      "    return n",
+      "end",
+      "auto number = ready(7)",
+      "var dynamic = [1,2]",
+      "assert await number == 7 and int(dynamic[1])==2"
+    ],
+    "globalErrorGen": [
+      "func cause() as error",
+      "    try",
+      "        throw ValueError \"original\"",
+      "    catch reason",
+      "        return reason",
+      "    end",
+      "    return null",
+      "end",
+      "error retained = cause()",
+      "assert retained.message == \"original\"",
+      "",
+      "func seq(error value) as generator<error>",
+      "    yield value",
+      "end",
+      "generator<error> pending = seq(retained)"
+    ],
+    "globalErrorMix": [
+      "func cause() as error",
+      "    try",
+      "        throw ValueError \"original\"",
+      "    catch reason",
+      "        return reason",
+      "    end",
+      "    return null",
+      "end",
+      "error retained = cause()",
+      "assert retained.message == \"original\"",
+      "",
+      "async func passError(error value) as error",
+      "    return value",
+      "end",
+      "auto pending = passError(retained)",
+      "error copy = await pending",
+      "assert copy.message == \"original\""
+    ],
+    "globalExport": [
+      "async func answer() as int",
+      "    return 42",
+      "end",
+      "auto value = answer()",
+      "export func publicAnswer() as int",
+      "    return 1",
+      "end",
+      "assert await value == 42 and publicAnswer() == 1"
+    ],
+    "globalFutureGen": [
+      "async func make(int n) as int",
+      "    return n + 1",
+      "end",
+      "func series(future<int> pending, string text) as generator<future<int>>",
+      "    if text == \"keep\" then yield pending end",
+      "    yield pending",
+      "end",
+      "future<int> task1 = make(41)",
+      "generator<future<int>> held = series(task1,\"keep\")",
+      "generator<future<int>> live = series(task1,\"keep\")",
+      "int sum = 0",
+      "for f in held",
+      "    sum += await f",
+      "end",
+      "assert sum == 84"
+    ],
+    "globalGenBoxed": [
+      "func dyn() as generator<var>",
+      "    yield 1",
+      "    yield 2",
+      "end",
+      "generator<var> g = dyn()",
+      "int sum = 0",
+      "for v in g",
+      "    sum += int(v)",
+      "end",
+      "assert sum == 3"
+    ],
+    "globalReadyText": [
+      "async func hello(string x) as string",
+      "    return x + \"!\"",
+      "end",
+      "auto first = hello(\"abc\")",
+      "auto second = first",
+      "first = hello(\"changed\")",
+      "assert await first == \"changed!\" and await second == \"abc!\""
+    ],
+    "globalVarFuture": [
+      "async func ready() as var",
+      "    return \"value\"",
+      "end",
+      "auto job = ready()",
+      "assert string(await job) == \"value\""
+    ],
+    "globalWorkerBoxed": [
+      "async func make(int n) as int",
+      "    return n + 1",
+      "end",
+      "func series(future<int> pending, string text) as generator<future<int>>",
+      "    if text == \"keep\" then yield pending end",
+      "    yield pending",
+      "end",
+      "async func waitResult(int n) as int",
+      "    return await make(n)",
+      "end",
+      "future<int> task1 = waitResult(41)",
+      "generator<future<int>> held = series(task1,\"keep\")",
+      "generator<future<int>> live = series(task1,\"keep\")",
+      "int sum = 0",
+      "for f in held",
+      "    sum += await f",
+      "end",
+      "assert sum == 84",
+      "",
+      "var other = {\"answer\":42}",
+      "assert int(other[\"answer\"])==42"
+    ],
+    "globalWorkerMix": [
+      "async func make(int n) as int",
+      "    return n + 1",
+      "end",
+      "func series(future<int> pending, string text) as generator<future<int>>",
+      "    if text == \"keep\" then yield pending end",
+      "    yield pending",
+      "end",
+      "async func waitResult(int n) as int",
+      "    return await make(n)",
+      "end",
+      "future<int> task1 = waitResult(41)",
+      "generator<future<int>> held = series(task1,\"keep\")",
+      "generator<future<int>> live = series(task1,\"keep\")",
+      "int sum = 0",
+      "for f in held",
+      "    sum += await f",
+      "end",
+      "assert sum == 84"
+    ],
+    "metaBoxed": [
+      "async func metadataValue() as int",
+      "    return 42",
+      "end",
+      "func metadataName() as string",
+      "    return \"temporary\\0你\" + \"!\"",
+      "end",
+      "",
+      "future<int> value = metadataValue()",
+      "assert value.wait()",
+      "assert value.setDebugName(\"metadata\\0你\")",
+      "string copy = value.debugName()",
+      "assert copy == \"metadata\\0你\"",
+      "assert value.setDebugName(\"replaced\")",
+      "assert value.debugName() == \"replaced\" and copy == \"metadata\\0你\"",
+      "assert value.createTimeMs() > 0",
+      "assert value.completeTimeMs() >= value.createTimeMs()",
+      "assert value.pendingContinuations() >= 0",
+      "assert await value == 42",
+      "assert value.setDebugName(metadataName())",
+      "assert value.debugName() == \"temporary\\0你!\"",
+      "assert metadataValue().setDebugName(metadataName())",
+      "assert metadataValue().debugName() == \"\"",
+      "assert metadataValue().createTimeMs() >= 0",
+      "assert metadataValue().completeTimeMs() >= 0",
+      "assert metadataValue().pendingContinuations() == 0",
+      "println(\"Future metadata without aggregate components ok\")",
+      "",
+      "var dynamic = [1, 2]",
+      "assert int(dynamic[1])==2"
+    ],
+    "metaExport": [
+      "async func metadataValue() as int",
+      "    return 42",
+      "end",
+      "func metadataName() as string",
+      "    return \"temporary\\0你\" + \"!\"",
+      "end",
+      "",
+      "future<int> value = metadataValue()",
+      "assert value.wait()",
+      "assert value.setDebugName(\"metadata\\0你\")",
+      "string copy = value.debugName()",
+      "assert copy == \"metadata\\0你\"",
+      "assert value.setDebugName(\"replaced\")",
+      "assert value.debugName() == \"replaced\" and copy == \"metadata\\0你\"",
+      "assert value.createTimeMs() > 0",
+      "assert value.completeTimeMs() >= value.createTimeMs()",
+      "assert value.pendingContinuations() >= 0",
+      "assert await value == 42",
+      "assert value.setDebugName(metadataName())",
+      "assert value.debugName() == \"temporary\\0你!\"",
+      "assert metadataValue().setDebugName(metadataName())",
+      "assert metadataValue().debugName() == \"\"",
+      "assert metadataValue().createTimeMs() >= 0",
+      "assert metadataValue().completeTimeMs() >= 0",
+      "assert metadataValue().pendingContinuations() == 0",
+      "println(\"Future metadata without aggregate components ok\")",
+      "",
+      "export func publicAnswer() as int",
+      "    return 42",
+      "end"
+    ],
+    "metaLocal": [
+      "async func ready() as int",
+      "    return 42",
+      "end",
+      "if true",
+      "    auto job = ready()",
+      "    assert job.setDebugName(\"keep\") and job.debugName()==\"keep\" and await job==42",
+      "end"
+    ],
+    "metaName": [
+      "async func ready() as int",
+      "    return 42",
+      "end",
+      "auto job = ready()",
+      "assert job.setDebugName(\"content\")",
+      "assert job.debugName() == \"content\" and await job == 42"
+    ],
+    "metaQueued": [
+      "async func make() as int",
+      "    return 42",
+      "end",
+      "async func metadataValue() as int",
+      "    return await make()",
+      "end",
+      "func metadataName() as string",
+      "    return \"temporary\\0你\" + \"!\"",
+      "end",
+      "",
+      "future<int> value = metadataValue()",
+      "assert value.wait()",
+      "assert value.setDebugName(\"metadata\\0你\")",
+      "string copy = value.debugName()",
+      "assert copy == \"metadata\\0你\"",
+      "assert value.setDebugName(\"replaced\")",
+      "assert value.debugName() == \"replaced\" and copy == \"metadata\\0你\"",
+      "assert value.createTimeMs() > 0",
+      "assert value.completeTimeMs() >= value.createTimeMs()",
+      "assert value.pendingContinuations() >= 0",
+      "assert await value == 42",
+      "assert value.setDebugName(metadataName())",
+      "assert value.debugName() == \"temporary\\0你!\"",
+      "auto observed=metadataValue()",
+      "assert observed.wait()",
+      "assert observed.debugName()==\"\"",
+      "assert observed.createTimeMs()>=0 and observed.completeTimeMs()>=0",
+      "assert observed.pendingContinuations()==0",
+      "assert await observed==42",
+      "println(\"Queued Future metadata ok\")"
+    ],
+    "metaTime": [
+      "async func ready() as int",
+      "    return 42",
+      "end",
+      "auto job = ready()",
+      "assert job.completeTimeMs() >= job.createTimeMs() and await job == 42"
+    ],
+    "metaVar": [
+      "async func ready() as var",
+      "    return 42",
+      "end",
+      "auto job = ready()",
+      "assert job.setDebugName(\"dynamic\")",
+      "assert job.debugName()==\"dynamic\" and int(await job)==42"
+    ],
+    "nestedGlobal": [
+      "async func echo<T>(T input) as T",
+      "    return input",
+      "end",
+      "async func checked(int n) as int",
+      "    assert n>=0",
+      "    return n+1",
+      "end",
+      "auto inner = checked(41)",
+      "auto outer = echo(inner)",
+      "auto shared = await outer",
+      "assert await inner==42 and await shared==42",
+      "auto rejected = echo(checked(-1))",
+      "assert rejected.wait() and not rejected.isFailed()",
+      "auto failure = await rejected",
+      "assert failure.isFailed()"
+    ],
+    "stdlib_async_global_boxed_trim": "test/cases/stdlib_async_global_boxed_trim.xl",
+    "stdlib_async_global_owners_trim": "test/cases/stdlib_async_global_owners_trim.xl",
+    "stdlib_async_ready_global_trim": "test/cases/stdlib_async_ready_global_trim.xl",
+    "stdlib_async_ready_nested_trim": "test/cases/stdlib_async_ready_nested_trim.xl",
+    "stdlib_async_worker_boxed_trim": "test/cases/stdlib_async_worker_boxed_trim.xl",
+    "stdlib_async_worker_trim": "test/cases/stdlib_async_worker_trim.xl",
+    "stdlib_error_global_trim": "test/cases/stdlib_error_global_trim.xl",
+    "stdlib_future_aggregate_array_only": "test/cases/stdlib_future_aggregate_array_only.xl",
+    "stdlib_future_aggregate_variadic_only": "test/cases/stdlib_future_aggregate_variadic_only.xl",
+    "stdlib_future_metadata_only": "test/cases/stdlib_future_metadata_only.xl",
+    "stdlib_generator_future_trim": "test/cases/stdlib_generator_future_trim.xl",
+    "stdlib_generator_string_trim": "test/cases/stdlib_generator_string_trim.xl",
+    "stdlib_print_error_trim": "test/cases/stdlib_print_error_trim.xl",
+    "stdlib_regex_presence_worker_trim": "test/cases/stdlib_regex_presence_worker_trim.xl"
+  }
+}
