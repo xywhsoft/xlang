@@ -361,9 +361,9 @@ $cases = @(
     @{
         Name = "ready_future_global"
         Source = "test\cases\stdlib_async_ready_global_trim.xl"
-        Required = @("XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE")
-        Forbidden = @()
-        RequiredGeneratedC = @("xl6PayloadResolveOwned(promise, value, XL6_FUTURE_PAYLOAD_VALUE)", "xl6PayloadObserveOutcome(")
+        Required = @("XRT_MODULE_FUTURE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6PayloadResolveOwned(promise, value, XL6_FUTURE_PAYLOAD_VALUE)", "xl6PayloadObserveOutcome(", "visit(xrtFutureOwnership(", "xl6OwnershipDomainNativeFutureV1Get()")
         ForbiddenGeneratedC = @("xl6_future_leaf.h", "xlir_ready_value")
         ExpectedOutput = ""
     },
@@ -424,10 +424,27 @@ $cases = @(
     @{
         Name = "generator_string_global"
         Source = "test\cases\cgen_generator_string_resource.xl"
-        Required = @("XRT_MODULE_STRING", "XRT_MODULE_VALUE_GRAPH")
-        Forbidden = @()
-        RequiredGeneratedC = @("XL6_CAPTURE_STRING", "xl6GeneratorRuntimeV3Get()")
+        Required = @("XRT_MODULE_STRING", "XRT_MODULE_ATOMIC")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("XL6_CAPTURE_STRING", "xl6GeneratorRuntimeV3Get()", "visit(xlir_generator_ownership(", "xl6OwnershipDomainGeneratorV1Get()")
         ForbiddenGeneratedC = @("xl6_generator_control.h", "#define XL6_GENERATOR_STRING_FRAME", "#define XL6_GENERATOR_STRING_ITEM")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "async_global_owners"
+        Source = "test\cases\stdlib_async_global_owners_trim.xl"
+        Required = @("XRT_MODULE_FUTURE_CONTINUE", "XRT_MODULE_CANCEL")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("visit(xrtFutureOwnership(", "visit(xlir_generator_ownership(", "xl6OwnershipDomainGeneratorV1Get()", "xl6OwnershipDomainNativeFutureV1Get()", "xl6OwnershipDomainFrameV1Get()", "xl6StaticModuleDrainForV1(")
+        ForbiddenGeneratedC = @("xl6_generator_control.h", "xl6_future_leaf.h", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "async_global_boxed"
+        Source = "test\cases\stdlib_async_global_boxed_trim.xl"
+        Required = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE")
+        Forbidden = @()
+        RequiredGeneratedC = @("visit(xrtFutureOwnership(", "visit(xrtValueOwnership(")
         ExpectedOutput = ""
     },
     @{

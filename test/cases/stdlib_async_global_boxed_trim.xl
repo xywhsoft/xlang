@@ -1,0 +1,8 @@
+// A static producer does not make a separate global var safe to omit.
+async func answer() as int
+    return 42
+end
+
+future<int> saved = answer()
+var values = [1, 2]
+assert await saved == 42 and int(values[1]) == 2

@@ -1287,7 +1287,11 @@ int xl6ArtifactRuntimeClosePlan(const XL6_ArtifactRuntimeSet* roots, XL6_Artifac
  * specialize unreviewed bridge, package or callback dependencies. */
 static bool xl6ArtifactTypedAsyncRoots(const XL6_ArtifactRuntimeSet* roots, bool deployment)
 {
-    if (!xl6ArtifactRuntimeSetHas(roots,R(CONTINUATION_FRAME))) return false;
+    /* The initial plan may still inline ready Futures and generators.
+     * ApplyEntryOwnership installs their resident providers before deployment. */
+    if (deployment && !xl6ArtifactRuntimeSetHas(roots,R(CONTINUATION_FRAME)) &&
+        !xl6ArtifactRuntimeSetHas(roots,R(FUTURE_PAYLOAD)) &&
+        !xl6ArtifactRuntimeSetHas(roots,R(GENERATOR))) return false;
     for (size_t id=0;id<XL6_ARTIFACT_RUNTIME_COUNT;++id) {
         if (!xl6ArtifactRuntimeSetHas(roots,id)) continue;
         switch (id) {
@@ -1832,6 +1836,7 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
     XL6_ArtifactResidentVisit residentVisit={&roots,diags};
     if (!xl6IrCgenVisitResidentSymbolsForPlan(emission,xl6ArtifactVisitResidentSymbol,&residentVisit)) return 0;
     bool typedAsync=entry==XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 &&
+        (!module->asyncMachineCount || xl6ArtifactRuntimeSetHas(&roots,R(CONTINUATION_FRAME))) &&
         xl6IrCgenTypedAsyncEligible(emission) && xl6ArtifactTypedAsyncRoots(&roots,false);
     if (!xl6ArtifactCloseFor(&roots,plan,typedAsync)) return 0;
     if (!xl6ArtifactNativeModuleRequire(plan,"XRT_MODULE_TEMP_MEMORY") ||

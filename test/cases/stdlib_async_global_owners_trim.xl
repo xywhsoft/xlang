@@ -1,0 +1,23 @@
+// Leave one iterator unopened. Its frame owns the same Future as the
+// module, even after the other iterator has yielded both references.
+async func produce(int n) as int
+    return n + 1
+end
+
+async func worker(int n) as int
+    return await produce(n)
+end
+
+func results(future<int> job, string mode) as generator<future<int>>
+    if mode == "both" then yield job end
+    yield job
+end
+
+future<int> saved = worker(41)
+generator<future<int>> pending = results(saved, "both")
+generator<future<int>> unopened = results(saved, "once")
+int sum = 0
+for item in pending
+    sum += await item
+end
+assert sum == 84 and await saved == 42

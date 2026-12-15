@@ -15,13 +15,16 @@ static bool xl6IrCgenPrivateExecution(const XL6_IrModule* module, const XL6_IrCg
     return true;
 }
 
-/* Retain the real queued worker, Watch, cancellation and graph lifetime.
- * Only the sets of legal captures and published payloads are smaller. */
+/* Apply the same resident policy to queued workers and global owners.
+ * A global ready Future or generator needs the resident policy address
+ * during retirement, even when its producer also qualifies for inlining. */
 int xl6IrCgenTypedAsyncEligible(const XL6_IrCgenPlan* plan)
 {
     const XL6_IrModule* module=plan->module;
     const XL6_IrCgenNeeds* needs=&plan->needs;
-    if (!module || !module->asyncMachineCount || !xl6IrCgenPrivateExecution(module,&plan->options) ||
+    if (!module || (!module->asyncMachineCount && (!needs->needsModuleOwnershipViews ||
+            (!needs->privateReadyPayloads && !needs->privateGeneratorControl))) ||
+        !xl6IrCgenPrivateExecution(module,&plan->options) ||
         module->abi.readBoundaryAbi!=XL6_IR_MODULE_READ_BOUNDARY_NONE ||
         module->abi.taskPoolAbi!=XL6_IR_MODULE_TASK_POOL_NONE ||
         module->abi.futureAggregateAbi!=XL6_IR_FUTURE_AGGREGATE_NONE ||
@@ -29,9 +32,23 @@ int xl6IrCgenTypedAsyncEligible(const XL6_IrCgenPlan* plan)
         module->abi.entryArgumentAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ||
         needs->needsXValueFutureRuntime || needs->needsXValueFutureReader || needs->needsNativeFuturePayloadRuntime ||
         needs->needsFutureAwaitXValue || needs->needsFutureAwaitClosure ||
-        needs->needsClosureRuntime || needs->needsCellRuntime || needs->needsModuleOwnershipViews ||
+        needs->needsClosureRuntime || needs->needsCellRuntime ||
         needs->needsXValueRuntime || needs->needsBytesRuntime ||
         (module->generatorMachineCount && !xl6IrCgenPrivateGenerators(module))) return 0;
+    for (size_t i=0;i<module->storageCount;++i) {
+        const XL6_IrStorage* storage=&module->storages[i];
+        if (storage->kind!=XL6_IR_STORAGE_GLOBAL) continue;
+        switch (storage->moduleTraceAbi) {
+        case XL6_IR_FRAME_TRACE_NONE: case XL6_IR_FRAME_TRACE_ERROR: break;
+        case XL6_IR_FRAME_TRACE_FUTURE:
+            if (!module->asyncMachineCount && !needs->privateReadyPayloads) return 0;
+            break;
+        case XL6_IR_FRAME_TRACE_GENERATOR:
+            if (!module->generatorMachineCount) return 0;
+            break;
+        default: return 0;
+        }
+    }
     for (size_t i=0;i<module->callTargetCount;++i) {
         const XL6_IrCallTarget* target=&module->callTargets[i];
         if (target->reachability==XL6_IR_REACHABILITY_UNREACHABLE ||
