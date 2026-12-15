@@ -15,7 +15,12 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。15 �
 该 C 接口不提供 C++ 异常链和构造失败的详细诊断。按全部公开接口和错误语义计算，
 尚无包通过完整验收。各库的接口规模与剩余工作量不同，候选包比例不能表示总工作量完成比例。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 237 个、Linux x64 有 236 个
+按已核对的公开 C 函数清单，至少 4 个包已有全量映射。PostgreSQL 为 193/193，
+PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括原生适配、
+由对象生命周期调用的函数及 xlang 直接声明。还需分别验收运行时分支、类型与字段、
+回调、错误及资源寿命。LevelDB 的公开 C++ 接口另行核对。
+
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 241 个、Linux x64 有 240 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。差异为 Windows 专有的 RocksDB 列族导入测试。
 各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
@@ -28,7 +33,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。差异为 Windows 专
 | MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
 | PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 | 24 |
 | RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 | 25 |
-| RocksDB | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-recovery-20261215.json) | 7 | 6 |
+| RocksDB | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-transactions-20261215.json) | 11 | 10 |
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
 | GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
 | ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
@@ -1027,6 +1032,27 @@ Windows 11.1.1 的 `ExportMetadata` 和 `importColumnFamily` 支持从另一数�
 原生故障注入覆盖内存分配失败、内存环境和备份信息寿命。Linux 另通过 ASan、UBSan
 和泄漏检测。事务、合并运算符、外部 SST 和其他选项仍在补齐。
 [2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rocksdb-recovery-20261215.json)
+
+### RocksDB 2.3.0 候选包
+
+两端锁定的 `rocksdb/c.h` 各声明 94 个以 `rocksdb_transaction` 或
+`rocksdb_optimistic` 开头的函数，运行库均有对应导出。候选桥接库各引用 82 个。
+该数字只反映事务相关的链接情况。尚缺 12 个入口，涉及崩溃后枚举已准备的事务、
+合并、写批次重建、时间戳、运行时创建列族和多列族刷盘。
+
+| 接口 | 已验证的行为 |
+| --- | --- |
+| `openTransactionDatabase`、`openTransactionColumnFamilies` | 悲观锁超时、乐观提交冲突、跨列族原子写入、数据库先关闭、检查点 |
+| `begin`、`getForUpdate`、`savepoint`、`rollbackToSavepoint` | 初始快照与当前读、事务内可见性、部分回滚、迭代器失效 |
+| `setName`、`prepare`、`commit`、`rollback` | 名称含零字节、准备后拒绝修改、提交与撤销、重新打开后验证数据 |
+| `getPinned`、`getPinnedForUpdate` | 区分空值和缺失键，事务结束或数据库关闭后仍能复制数据，重复关闭安全 |
+| `multiGet`、`multiGetForUpdate` | 保留顺序、重复键、混合列族、逐项错误，拒绝列族数量不匹配或来自其他数据库 |
+
+见 [事务示例](../lib/bindings/kv_native/examples/transactions.xl) 和
+[批量读取用例](../lib/bindings/kv_native/test/rocksdb_reads.xl)。原生测试覆盖分配失败、
+部分取走批量结果、销毁未提交事务和游标释放顺序。Linux 通过 ASan、UBSan 和泄漏检测。
+两端均保留 2.2.0 的全部桥接导出，并用 2.0.0 的示例独立构建后加载新桥接库验证持久化。
+[2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rocksdb-transactions-20261215.json)
 
 ## libusb 2.1.0 候选包
 
