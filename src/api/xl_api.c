@@ -2128,7 +2128,9 @@ static int xlAddPrivateLanguageRuntimeSources(XL_Context* ctx, TCCState* s,
         if (plan->typedAsync) {
 #define XL6_TYPED_ASYNC_OBJECT(Id, Path, ...) \
             if (!strcmp(path,Path)) { \
-                if (!xlAddPrecompiledSourceFile(ctx,s,path,"typed-async")) return 0; \
+                const char* profile=XL6_ARTIFACT_##Id==XL6_ARTIFACT_CAPTURE && xl6ArtifactGeneratorOnlyCapture(plan) \
+                    ? "typed-generator" : "typed-async"; \
+                if (!xlAddPrecompiledSourceFile(ctx,s,path,profile)) return 0; \
                 continue; \
             }
 #include "src/compile/xl6_typed_async.inc"

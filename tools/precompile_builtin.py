@@ -162,30 +162,41 @@ def component_sources(text):
     return list(dict.fromkeys(fixed)),list(dict.fromkeys(placed))
 
 
-def typed_async_sources(root, components):
+TYPED_FLAGS = {
+    "typed-async": ["-DXL6_TYPED_ASYNC"],
+    "typed-generator": ["-DXL6_TYPED_ASYNC", "-DXL6_CAPTURE_NO_FUTURE"],
+}
+
+
+def typed_async_profiles(root, components):
     catalog = (root / "src/compile/xl6_typed_async.inc").read_text(encoding="utf-8")
-    units = re.findall(r'^XL6_TYPED_ASYNC_OBJECT\(\w+,\s*"([^"]+)"', catalog, re.M)
-    if (not units or len(units) != catalog.count("XL6_TYPED_ASYNC_OBJECT(")
+    entries = re.findall(r'^XL6_TYPED_ASYNC_OBJECT\((\w+),\s*"([^"]+)"', catalog, re.M)
+    units = [path for _, path in entries]
+    captures = [path for name, path in entries if name == "CAPTURE"]
+    if (len(captures) != 1 or len(units) != catalog.count("XL6_TYPED_ASYNC_OBJECT(")
             or len(set(units)) != len(units) or not set(units) <= set(components)):
         raise ValueError("Invalid typed async object catalog")
-    return units
+    return {"typed-async": units, "typed-generator": captures}
 
 
 def validate_typed_async_profiles(root, manifest):
     """A missing or normal-ABI object here would break static async linkage."""
-    normal, typed = "__xl_objects/static-compiler/", "__xl_objects/typed-async/"
+    normal = "__xl_objects/static-compiler/"
+    typed = tuple("__xl_objects/" + name + "/" for name in TYPED_FLAGS)
     rows = manifest["objects"]
     entries = [row for row in rows if row["virtual"].startswith(typed)]
     if not entries and not (root / "src/compile/xl6_typed_async.inc").exists():
         return  # Older source trees without the private executable policy.
     components = {row["virtual"][len(normal):-2] for row in rows
                   if row["virtual"].startswith(normal) and row["virtual"].endswith(".c.o")}
-    expected = {typed + source + ".o" for source in typed_async_sources(root, components)}
+    expected = {"__xl_objects/" + profile + "/" + source + ".o": TYPED_FLAGS[profile]
+                for profile, sources in typed_async_profiles(root, components).items() for source in sources}
+    defines = {flag for flags in TYPED_FLAGS.values() for flag in flags}
     for row in entries:
-        if (row["virtual"] not in expected or row.get("product") == "xrt"
-                or (manifest.get("schema") == 2 and "-DXL6_TYPED_ASYNC" not in row["compileFlags"])):
+        flags = expected.pop(row["virtual"], None)
+        if (not flags or row.get("product") == "xrt" or (manifest.get("schema") == 2 and
+                defines.intersection(row.get("compileFlags", [])) != set(flags))):
             raise ValueError("Invalid typed async object: " + row["virtual"])
-        expected.remove(row["virtual"])
     if expected:
         raise ValueError("Missing typed async objects: " + ", ".join(sorted(expected)))
 
@@ -268,7 +279,8 @@ def main():
             if not compiler:flags += ["-DXL_RUNTIME_ONLY_DLL","-DXL_RUNTIME_ONLY_API"]
             profiles=[(profile,units,flags)]
             if not shared and compiler:
-                profiles.append(("typed-async",typed_async_sources(root,components),flags+["-DXL6_TYPED_ASYNC"]))
+                for name, sources in typed_async_profiles(root, components).items():
+                    profiles.append((name, sources, flags + TYPED_FLAGS[name]))
             for object_profile, sources, object_flags in profiles:
                 cache_base=json.dumps(dict(version=3,nativeCompiler=fingerprint["nativeCompiler"],nativeSystemHeaders=fingerprint["nativeSystemHeaders"],headers=header_hash.hexdigest(),sdk=sdk.hexdigest(),tcc=fingerprint["tcc"],flags=object_flags),sort_keys=True)
                 for source in sources:

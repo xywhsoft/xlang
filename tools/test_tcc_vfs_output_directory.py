@@ -19,19 +19,27 @@ class OutputDirectoryTests(unittest.TestCase):
             catalog.write_text('XL6_TYPED_ASYNC_OBJECT(CAPTURE, "src/runtime/xl6_capture.c", D(), {NULL})')
             normal = dict(virtual="__xl_objects/static-compiler/src/runtime/xl6_capture.c.o")
             typed = dict(virtual="__xl_objects/typed-async/src/runtime/xl6_capture.c.o")
-            manifest = dict(schema=1, flags=[], objects=[normal, typed])
+            generator = dict(virtual="__xl_objects/typed-generator/src/runtime/xl6_capture.c.o")
+            manifest = dict(schema=1, flags=[], objects=[normal, typed, generator])
             validate_trimmed_profiles(root, manifest)
             self.assertEqual(flags_for(manifest, normal), ["-DXL_STATIC_EMBED"])
             flags = flags_for(manifest, typed)
             self.assertEqual(flags, ["-DXL_STATIC_EMBED", "-DXL6_TYPED_ASYNC"])
-            for rows in ([normal], [typed], [normal, typed, typed]):
+            narrow_flags = flags_for(manifest, generator)
+            self.assertEqual(narrow_flags, flags + ["-DXL6_CAPTURE_NO_FUTURE"])
+            for rows in ([normal, typed], [normal, generator], [typed, generator],
+                         [normal, typed, typed, generator], [normal, typed, generator, generator]):
                 with self.assertRaises(ValueError):
                     validate_trimmed_profiles(root, dict(manifest, objects=rows))
             typed["compileFlags"] = flags
+            generator["compileFlags"] = narrow_flags
             validate_trimmed_profiles(root, dict(manifest, schema=2))
-            typed["compileFlags"] = flags_for(manifest, normal)
-            with self.assertRaises(ValueError):
-                validate_trimmed_profiles(root, dict(manifest, schema=2))
+            for row, invalid in ((typed, flags_for(manifest, normal)), (typed, narrow_flags), (generator, flags)):
+                previous = row["compileFlags"]
+                row["compileFlags"] = invalid
+                with self.assertRaises(ValueError):
+                    validate_trimmed_profiles(root, dict(manifest, schema=2))
+                row["compileFlags"] = previous
 
     def test_trimmed_profile_reuse_requires_the_same_implementation(self):
         with tempfile.TemporaryDirectory(prefix="xl-vfs-profile-") as directory:

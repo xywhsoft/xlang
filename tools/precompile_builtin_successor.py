@@ -6,7 +6,7 @@ schema 2 never describes inherited bytes as freshly compiled target code.
 """
 from pathlib import Path,PurePosixPath
 import argparse,copy,hashlib,json,os,subprocess,time
-from precompile_builtin import source_dependencies,source_fingerprint,validate_trimmed_profiles
+from precompile_builtin import TYPED_FLAGS,source_dependencies,source_fingerprint,validate_trimmed_profiles
 from runtime_layout import source_directories,runtime_directory
 
 
@@ -43,7 +43,7 @@ def flags_for(parent,row):
         return flags+['-DXL_STATIC_EMBED']+(['-DXL6_BUILD_SHARED']if'/shared-native/'in row['virtual']else[])
     shared=profile.startswith('shared-')
     flags+=['-DXL_BUILD_DLL','-DLIBTCC_AS_DLL']if shared else['-DXL_STATIC_EMBED']
-    if profile=='typed-async':flags+=['-DXL6_TYPED_ASYNC']
+    flags+=TYPED_FLAGS.get(profile,[])
     if profile.endswith('-runtime'):flags+=['-DXL_RUNTIME_ONLY_DLL','-DXL_RUNTIME_ONLY_API']
     return flags
 

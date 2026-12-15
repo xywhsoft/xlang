@@ -1,0 +1,18 @@
+// A ready producer needs no worker. Its Future is owned only by the
+// generator frame between calls and still needs a real visitor and drop.
+async func make(int n) as int
+    return n + 1
+end
+
+func results(future<int> pending) as generator<future<int>>
+    yield pending
+    yield pending
+end
+
+generator<future<int>> opened = results(make(41))
+generator<future<int>> unopened = results(make(9))
+int sum = 0
+for item in opened
+    sum += await item
+end
+assert sum == 84

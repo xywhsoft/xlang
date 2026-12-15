@@ -451,6 +451,9 @@ static int resident_control_contract(XL6_CompileUnit* unit, const char* path)
         future ? "xl6PayloadResolveOwned" : "xl6ErrorScopeBegin"};
     CHECK(runtime.typedAsync==!boxed && runtime.entryOwnershipAbi==XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH);
     CHECK(xl6ArtifactOwnershipPlanBuild(&runtime,&deployment) && deployment.runtime.typedAsync==!boxed);
+    CHECK(xl6ArtifactGeneratorOnlyCapture(&runtime)==(generator && !future && !boxed));
+    CHECK(xl6ArtifactGeneratorOnlyCapture(&deployment.runtime)==xl6ArtifactGeneratorOnlyCapture(&runtime));
+    if (generator) CHECK(has_native_module(&runtime,"XRT_MODULE_FUTURE")== (future || boxed));
     CHECK(!emission.needs.privateReadyPayloads && !emission.needs.privateGeneratorControl);
     CHECK(xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_CONTINUATION_FRAME)==worker);
     if (strstr(path,"stdlib_future_metadata_only"))
@@ -466,6 +469,8 @@ static int resident_control_contract(XL6_CompileUnit* unit, const char* path)
     /* An existing producer name can be used with any payload by a package. */
     CHECK(xl6ArtifactRequireEmissionSymbols(&runtime,&emission,existing,1));
     CHECK(!runtime.typedAsync && has_native_module(&runtime,"XRT_MODULE_VALUE_GRAPH"));
+    CHECK(!xl6ArtifactGeneratorOnlyCapture(&runtime));
+    if (generator) CHECK(has_native_module(&runtime,"XRT_MODULE_FUTURE"));
     if (future) CHECK(has_native_module(&runtime,"XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE"));
     CHECK(xl6ArtifactOwnershipPlanBuild(&runtime,&deployment) && !deployment.runtime.typedAsync);
     options.debugMode=true;
@@ -499,6 +504,7 @@ static int fixture_contract(const char* path)
     if (strstr(path,"stdlib_generator_private_trim") && !private_control_contract(&unit,false)) goto done;
     if ((strstr(path,"stdlib_async_worker_") || strstr(path,"stdlib_async_global_") ||
          strstr(path,"stdlib_async_ready_global_trim") || strstr(path,"cgen_generator_string_resource") ||
+         strstr(path,"stdlib_generator_global_ready_trim") ||
          strstr(path,"stdlib_error_global_trim") || strstr(path,"stdlib_future_metadata_only")) &&
         (plan.typedAsync || !resident_control_contract(&unit,path))) goto done;
     options.debugMode=1;

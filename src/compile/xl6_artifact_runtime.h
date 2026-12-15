@@ -1121,6 +1121,16 @@ typedef struct XL6_ArtifactRuntimePlan {
     const char* nativeModules[XL6_ARTIFACT_NATIVE_MODULE_LIMIT];
 } XL6_ArtifactRuntimePlan;
 
+/* The verified type walk roots FUTURE_PAYLOAD for every resident Future.
+ * Private ready producers are promoted to that same root alongside the
+ * generator at graph entry. Queued frames always retain Future visitors. */
+static inline bool xl6ArtifactGeneratorOnlyCapture(const XL6_ArtifactRuntimePlan* plan)
+{
+    return plan->typedAsync && xl6ArtifactRuntimeSetHas(&plan->roots,XL6_ARTIFACT_GENERATOR) &&
+        !xl6ArtifactRuntimeSetHas(&plan->roots,XL6_ARTIFACT_CONTINUATION_FRAME) &&
+        !xl6ArtifactRuntimeSetHas(&plan->roots,XL6_ARTIFACT_FUTURE_PAYLOAD);
+}
+
 /* Deployment policy selection is separate from language inference. Derived
  * from a verified resident closure; Cgen consumes these exact identifiers,
  * never guesses adapters from source names or emitted C. */

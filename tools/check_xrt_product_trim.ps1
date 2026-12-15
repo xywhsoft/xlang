@@ -443,9 +443,18 @@ $cases = @(
         Name = "generator_string_global"
         Source = "test\cases\cgen_generator_string_resource.xl"
         Required = @("XRT_MODULE_STRING", "XRT_MODULE_ATOMIC")
-        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        Forbidden = @("XRT_MODULE_FUTURE", "XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
         RequiredGeneratedC = @("XL6_CAPTURE_STRING", "xl6GeneratorRuntimeV3Get()", "visit(xlir_generator_ownership(", "xl6OwnershipDomainGeneratorV1Get()")
         ForbiddenGeneratedC = @("xl6_generator_control.h", "#define XL6_GENERATOR_STRING_FRAME", "#define XL6_GENERATOR_STRING_ITEM")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "generator_global_ready"
+        Source = "test\cases\stdlib_generator_global_ready_trim.xl"
+        Required = @("XRT_MODULE_FUTURE", "XRT_MODULE_ATOMIC")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("XL6_CAPTURE_FUTURE", "xl6OwnershipDomainGeneratorV1Get()", "xl6OwnershipDomainFuturePayloadV1Get()", "xl6StaticModuleDrainForV1(")
+        ForbiddenGeneratedC = @("xl6_generator_control.h", "xl6_future_leaf.h", "xl6OwnershipDomainFrameV1Get()", "xrtValue")
         ExpectedOutput = ""
     },
     @{

@@ -1159,9 +1159,12 @@ static const XL6_ArtifactRuntimeComponent xl6TypedAsyncStatic={"src/runtime/xl6_
     D(R(CODE_LEASE),R(OWNERSHIP_PLAN),R(FOREIGN_ERROR)),{"XRT_MODULE_MUTEX"}};
 static const XL6_ArtifactRuntimeComponent xl6TypedAsyncCapture={"src/runtime/xl6_capture_v2.c",
     D(R(CAPTURE),R(FOREIGN_ERROR)),{NULL}};
-static const XL6_ArtifactRuntimeComponent* xl6ArtifactComponentFor(size_t id, bool typedAsync)
+static const XL6_ArtifactRuntimeComponent xl6TypedGeneratorCapture={"src/runtime/xl6_capture.c",
+    D(R(FOREIGN_ERROR)),{"XRT_MODULE_MEMORY"}};
+static const XL6_ArtifactRuntimeComponent* xl6ArtifactComponentFor(size_t id, const XL6_ArtifactRuntimePlan* plan)
 {
-    if (typedAsync) switch (id) {
+    if (id==R(CAPTURE) && xl6ArtifactGeneratorOnlyCapture(plan)) return &xl6TypedGeneratorCapture;
+    if (plan->typedAsync) switch (id) {
 #define XL6_TYPED_ASYNC_OBJECT(Id, Path, ...) case R(Id): return &xl6TypedAsync_##Id;
 #include "src/compile/xl6_typed_async.inc"
 #undef XL6_TYPED_ASYNC_OBJECT
@@ -1240,7 +1243,7 @@ static int xl6ArtifactDependencies(void* context, size_t id,
 {
     const XL6_ArtifactRuntimeComponent* component;
     if (id >= XL6_ARTIFACT_RUNTIME_COUNT) return 0;
-    component = xl6ArtifactComponentFor(id,((const XL6_ArtifactRuntimePlan*)context)->typedAsync);
+    component = xl6ArtifactComponentFor(id,context);
     *dependencies = component->dependencies; *count = component->dependencyCount;
     return 1;
 }
@@ -1260,7 +1263,7 @@ static int xl6ArtifactCloseFor(const XL6_ArtifactRuntimeSet* roots, XL6_Artifact
             xl6ArtifactDependencies,&result)) return 0;
     for (unsigned i=0;i<XL6_ARTIFACT_RUNTIME_COUNT;++i) {
         if (!xl6ArtifactRuntimeSetHas(&result.components,i)) continue;
-        const XL6_ArtifactRuntimeComponent* item=xl6ArtifactComponentFor(i,typedAsync);
+        const XL6_ArtifactRuntimeComponent* item=xl6ArtifactComponentFor(i,&result);
         if(item->hostAbi & ~(unsigned)XL6_ARTIFACT_HOST_ALL)return 0;
         result.hostAbi|=item->hostAbi;
         if(item->placement==XL6_ARTIFACT_RUNTIME_RESIDENT_SOURCE)

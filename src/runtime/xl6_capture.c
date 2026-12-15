@@ -2,7 +2,11 @@
 #ifndef XL6_TYPED_ASYNC
 #define XRT_MODULE_VALUE
 #endif
+#ifndef XL6_CAPTURE_NO_FUTURE
 #define XRT_MODULE_FUTURE
+#elif !defined(XL6_TYPED_ASYNC)
+#error "Only a verified typed capture layout may omit Future slots"
+#endif
 #include "src/common/xl6_xrt.h"
 #include "xl6_capture.h"
 #include "xl6_closure.h"
@@ -26,6 +30,9 @@ static bool layout_valid(const XL6_CaptureLayoutV1* layout, size_t bytes)
          * Never admit a slot for which this object has no visitor or drop. */
         if (slot->kind != XL6_CAPTURE_TRIVIAL && slot->kind != XL6_CAPTURE_STRING &&
             slot->kind != XL6_CAPTURE_ERROR && slot->kind != XL6_CAPTURE_FUTURE) return false;
+#ifdef XL6_CAPTURE_NO_FUTURE
+        if (slot->kind == XL6_CAPTURE_FUTURE) return false;
+#endif
 #endif
         if (slot->kind < XL6_CAPTURE_TRIVIAL || slot->kind > XL6_CAPTURE_GENERATOR || !slot->bytes ||
             slot->offset > bytes || slot->bytes > bytes - slot->offset ||
@@ -48,7 +55,9 @@ static bool capture_trace(const XL6_CaptureSlot* slot, const void* data,
 #define CAPTURE_VIEW(KIND, TYPE, VIEW) \
         case KIND: { TYPE item; memcpy(&item, (const char*)data + slot->offset, sizeof(item)); ref = VIEW(item); break; }
 #ifdef XL6_TYPED_ASYNC
+#ifndef XL6_CAPTURE_NO_FUTURE
         CAPTURE_VIEW(XL6_CAPTURE_FUTURE, xfuture*, xrtFutureOwnership)
+#endif
         CAPTURE_VIEW(XL6_CAPTURE_ERROR, xerror*, xrtErrorOwnership)
 #else
         CAPTURE_VIEW(XL6_CAPTURE_XVALUE, xvalue*, xrtValueOwnership)
@@ -85,7 +94,9 @@ static void capture_cleanup(const XL6_CaptureSlot* slot, void* data, unsigned ch
 #define CAPTURE_DROP(KIND, TYPE, DROP) \
         case KIND: XL6_CAPTURE_DROP_REFERENCE(target, initialized, TYPE, DROP); break;
 #ifdef XL6_TYPED_ASYNC
+#ifndef XL6_CAPTURE_NO_FUTURE
         CAPTURE_DROP(XL6_CAPTURE_FUTURE, xfuture*, xrtFutureDestroy)
+#endif
         CAPTURE_DROP(XL6_CAPTURE_ERROR, xerror*, xrtErrorFree)
 #else
         CAPTURE_DROP(XL6_CAPTURE_XVALUE, xvalue*, xrtValueRelease)
