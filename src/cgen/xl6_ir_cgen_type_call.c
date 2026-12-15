@@ -64,13 +64,14 @@ static int xl6IrCgenIsControlCarrier(
  * Every other explicit IR reference requires a material C value.  Keep this
  * closed and representation-only: it never recovers source intent or decides
  * whether an operation itself is dead. */
-static int xl6IrCgenResultHasMaterialUse(
+static bool xl6IrCgenInstructionUsesResult(
+    const XL6_IrModule* module, const XL6_IrInstruction* definition);
+
+static int xl6IrCgenScanInstructionUses(
     const XL6_IrModule* module, const XL6_IrInstruction* definition)
 {
-    XL6_IrValueId value;
+    XL6_IrValueId value = definition->result;
     size_t i, operand;
-    if ( module == NULL || definition == NULL ||
-         (value = definition->result) == XL6_IR_VALUE_INVALID ) return 0;
     for ( i = 0; i < module->instructionCount; ++i ) {
         const XL6_IrInstruction* user = &module->instructions[i];
         if ( user->targetValue == value || user->pendingFailure == value )
@@ -87,6 +88,18 @@ static int xl6IrCgenResultHasMaterialUse(
             return 1;
         }
     }
+    return 0;
+}
+
+static int xl6IrCgenResultHasMaterialUse(
+    const XL6_IrModule* module, const XL6_IrInstruction* definition)
+{
+    XL6_IrValueId value;
+    size_t i;
+    if ( module == NULL || definition == NULL ||
+         (value = definition->result) == XL6_IR_VALUE_INVALID ) return 0;
+    if (xl6IrCgenInstructionUsesResult(module, definition)) return 1;
+    /* Frame, capture and instantiation records are independent of operands. */
     for ( i = 0; i < module->callbackCaptureCount; ++i )
         if ( module->callbackCaptures[i].value == value ) return 1;
     for ( i = 0; i < module->asyncMachineFrameSlotCount; ++i )

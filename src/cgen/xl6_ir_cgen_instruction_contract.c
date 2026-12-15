@@ -8,6 +8,7 @@ enum {
     XL6_STACK_ARRAY_AT,
     XL6_STACK_ARRAY_INDEX
 };
+_Static_assert(XL6_STACK_ARRAY_INDEX < 16, "stack array operation must fit its emission metadata");
 
 typedef struct XL6_IrCgenValueSite {
     size_t definition, firstUse, useCount;
@@ -20,7 +21,8 @@ typedef struct XL6_IrCgenValueSite {
     unsigned char anchoredXvalueAdd:1;
     unsigned char unusedByteLoopLoad:1;
     unsigned char reuseByteLoopView:1;
-    unsigned char stackArrayOp:5;
+    unsigned char stackArrayOp:4;
+    unsigned char materialUse:1;
     unsigned char nativeArrayWrite:1;
     unsigned char retainArraySnapshot:1;
     uint8_t stackArrayIndex;
@@ -162,8 +164,12 @@ static XL6_IrCgenValueIndex xl6IrCgenBuildValueIndex(const XL6_IrModule* module)
             if (site->definition) site->reassigned=true;
             else site->definition=i+1;
         }
-        if (ins->targetValue && ins->targetValue<table.count)
+        if (ins->targetValue && ins->targetValue<table.count) {
             table.sites[ins->targetValue].reassigned=true;
+            table.sites[ins->targetValue].materialUse=true;
+        }
+        if (ins->pendingFailure && ins->pendingFailure<table.count)
+            table.sites[ins->pendingFailure].materialUse=true;
         if (!module->operands || ins->firstOperand>module->operandCount ||
             ins->operandCount>module->operandCount-ins->firstOperand) continue;
         for (size_t p=0;p<ins->operandCount;++p) {
@@ -171,6 +177,7 @@ static XL6_IrCgenValueIndex xl6IrCgenBuildValueIndex(const XL6_IrModule* module)
             if (!value || value>=table.count) continue;
             XL6_IrCgenValueSite* site=&table.sites[value];
             if (!site->useCount++) site->firstUse=i+1;
+            if (ins->kind!=XL6_IR_INSTR_ERROR_TEST) site->materialUse=true;
         }
     }
     return table;
@@ -180,6 +187,17 @@ static const XL6_IrCgenValueSite* xl6IrCgenValueSite(const XL6_IrModule* module,
 {
     const XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     return table && table->module==module && value<table->count ? &table->sites[value] : NULL;
+}
+
+static bool xl6IrCgenInstructionUsesResult(
+    const XL6_IrModule* module, const XL6_IrInstruction* definition)
+{
+    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,definition->result);
+    if (!site) return xl6IrCgenScanInstructionUses(module,definition);
+    /* If all operands are error tests, only a result carrier can supply
+     * the success flag without materializing its payload. */
+    return site->materialUse || (site->useCount &&
+        xl6IrCallInstructionErrorPhysicalAbi(module,definition)!=XL6_IR_CALL_ERROR_PHYSICAL_RESULT_CARRIER);
 }
 
 static const XL6_IrInstruction* xl6IrCgenValueDefinition(
