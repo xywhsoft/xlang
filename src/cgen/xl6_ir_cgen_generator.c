@@ -663,22 +663,39 @@ static bool xl6IrCgenTrivialGeneratorItem(XL6_IrGeneratorYieldAbi abi)
 /* A consumer can receive any generator of its item type. Select one control
  * implementation for the whole program after verification. A trace-free
  * string still owns storage, so require both transfer and cleanup proofs. */
-static bool xl6IrCgenTrivialGenerators(const XL6_IrModule* module)
+enum {
+    XL6_IR_CGEN_GENERATOR_DIRECT = 1,
+    XL6_IR_CGEN_GENERATOR_STRING_FRAME = 2,
+    XL6_IR_CGEN_GENERATOR_STRING_ITEM = 4
+};
+static int xl6IrCgenPrivateGenerators(const XL6_IrModule* module)
 {
-    if (!module->generatorMachineCount) return false;
+    if (!module->generatorMachineCount) return 0;
+    int mode=XL6_IR_CGEN_GENERATOR_DIRECT;
     for (size_t i=0;i<module->generatorMachineCount;++i) {
         const XL6_IrGeneratorMachine* machine=&module->generatorMachines[i];
         if (machine->status!=XL6_IR_GENERATOR_MACHINE_ANALYZED ||
-            !xl6IrCgenTrivialGeneratorItem(machine->yieldAbi) ||
-            machine->itemTraceAbi!=XL6_IR_FRAME_TRACE_NONE || machine->destroyActionCount ||
-            machine->initBitCount) return false;
+            machine->itemTraceAbi!=XL6_IR_FRAME_TRACE_NONE ||
+            machine->destroyActionCount!=machine->initBitCount) return 0;
+        if (machine->yieldAbi==XL6_IR_GENERATOR_YIELD_MOVE_STRING)
+            mode|=XL6_IR_CGEN_GENERATOR_STRING_ITEM;
+        else if (!xl6IrCgenTrivialGeneratorItem(machine->yieldAbi)) return 0;
+        size_t remaining=machine->destroyActionCount;
         for (size_t j=0;j<machine->frameSlotCount;++j) {
             const XL6_IrContinuationFrameSlot* slot=&module->generatorFrameSlots[machine->firstFrameSlot+j];
-            if (slot->destroyAbi!=XL6_IR_ASYNC_FRAME_DESTROY_NONE ||
-                slot->traceAbi!=XL6_IR_FRAME_TRACE_NONE || slot->initBit!=SIZE_MAX) return false;
+            if (slot->traceAbi!=XL6_IR_FRAME_TRACE_NONE) return 0;
+            if (slot->destroyAbi==XL6_IR_ASYNC_FRAME_DESTROY_NONE && slot->initBit==SIZE_MAX) continue;
+            if (slot->destroyAbi!=XL6_IR_ASYNC_FRAME_DESTROY_FREE_STRING ||
+                slot->initBit>=machine->initBitCount || !remaining) return 0;
+            const XL6_IrContinuationFrameAction* action=
+                &module->generatorFrameActions[machine->firstDestroyAction + --remaining];
+            if (action->kind!=XL6_IR_ASYNC_FRAME_ACTION_DESTROY_IF_INITIALIZED ||
+                action->frameSlot!=machine->firstFrameSlot+j) return 0;
+            mode|=XL6_IR_CGEN_GENERATOR_STRING_FRAME;
         }
+        if (remaining) return 0;
     }
-    return true;
+    return mode;
 }
 
 static int xl6IrCgenEmitGeneratorMachine(

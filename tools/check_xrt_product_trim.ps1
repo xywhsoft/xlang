@@ -380,9 +380,27 @@ $cases = @(
         Name = "generator_mixed_frame"
         Source = "test\cases\stdlib_generator_mixed_trim.xl"
         Required = @("XRT_MODULE_STRING")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_FUTURE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_generator_control.h", "#define XL6_GENERATOR_STRING_FRAME", "XL6_CAPTURE_STRING", "XL6_CAPTURE_TRIVIAL")
+        ForbiddenGeneratedC = @("#define XL6_GENERATOR_STRING_ITEM", "xl6GeneratorRuntimeV", "xl6CaptureRuntimeV", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "generator_string_frame_and_item"
+        Source = "test\cases\stdlib_generator_string_trim.xl"
+        Required = @("XRT_MODULE_STRING")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_FUTURE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("#define XL6_GENERATOR_STRING_FRAME", "#define XL6_GENERATOR_STRING_ITEM", "XL6_CAPTURE_STRING", "XL6_CAPTURE_TRIVIAL", "xlir_generator_item_get(")
+        ForbiddenGeneratedC = @("xl6GeneratorRuntimeV", "xl6CaptureRuntimeV", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "generator_string_global"
+        Source = "test\cases\cgen_generator_string_resource.xl"
+        Required = @("XRT_MODULE_STRING", "XRT_MODULE_VALUE_GRAPH")
         Forbidden = @()
-        RequiredGeneratedC = @("XL6_CAPTURE_STRING", "XL6_CAPTURE_TRIVIAL", "xl6GeneratorRuntimeV3Get()")
-        ForbiddenGeneratedC = @("#define XL6_GENERATOR_TRIVIAL")
+        RequiredGeneratedC = @("XL6_CAPTURE_STRING", "xl6GeneratorRuntimeV3Get()")
+        ForbiddenGeneratedC = @("xl6_generator_control.h", "#define XL6_GENERATOR_STRING_FRAME", "#define XL6_GENERATOR_STRING_ITEM")
         ExpectedOutput = ""
     },
     @{

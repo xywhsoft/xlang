@@ -1,0 +1,34 @@
+// Both parameters and the local survive a suspension. The caller can replace
+// its input before the first resume and keep a yielded string after close.
+func messages(string prefix, string suffix) as generator<string>
+    string middle = "a\0b"
+    yield prefix + middle
+    yield middle + suffix
+end
+
+func firstMessage() as string
+    string label = "first-"
+    auto pending = messages(label, "-last")
+    label = "changed"
+    string saved = ""
+    for message in pending
+        saved = message
+        break
+    end
+    return saved
+end
+
+assert firstMessage() == "first-a\0b"
+string all = ""
+for message in messages("l", "r")
+    all += message
+end
+assert all == "la\0ba\0br"
+
+// A scalar item still uses copy semantics in the same executable.
+func counts() as generator<int>
+    yield 7
+end
+for count in counts()
+    assert count == 7
+end

@@ -46,7 +46,8 @@ int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
     if (!xl6IrCgenBuildNeeds(module,&plan->needs,diags,options)) return 0;
     if ((plan->needs.needsGeneratorRuntime || plan->needs.needsAsyncReadyRuntime) &&
         xl6IrCgenPrivateExecution(module,&plan->options)) {
-        plan->needs.privateGeneratorControl = plan->needs.needsGeneratorRuntime && xl6IrCgenTrivialGenerators(module);
+        if (plan->needs.needsGeneratorRuntime)
+            plan->needs.privateGeneratorControl = xl6IrCgenPrivateGenerators(module);
         if (plan->needs.needsAsyncReadyRuntime)
             plan->needs.privateReadyPayloads = xl6IrCgenReadyPayloadMask(module,&plan->needs);
     }

@@ -280,11 +280,17 @@ static int xl6IrCgenEmitRuntimePrelude(
             ? "#define xlir_generator_owner (xlir_code_owner.size != 0 ? &xlir_code_owner : NULL)\n"
             : "#define xlir_generator_owner NULL\n",out);
         xl6OutputPuts("typedef XL6_GeneratorStep xlir_generator_step;\n",out);
-        if (needs->privateGeneratorControl) xl6OutputPuts(
-            "#include <__xl_runtime/xl6_ownership_scope.h>\n"
-            "#define XL6_GENERATOR_TRIVIAL\n"
-            "#include <__xl_runtime/xl6_generator_control.h>\n"
-            "#undef XL6_GENERATOR_TRIVIAL\n"
+        if (needs->privateGeneratorControl) {
+            int mode=needs->privateGeneratorControl;
+            xl6OutputPuts("#include <__xl_runtime/xl6_ownership_scope.h>\n",out);
+            if (mode==XL6_IR_CGEN_GENERATOR_DIRECT) xl6OutputPuts("#define XL6_GENERATOR_TRIVIAL\n",out);
+            if (mode & XL6_IR_CGEN_GENERATOR_STRING_FRAME) xl6OutputPuts("#define XL6_GENERATOR_STRING_FRAME\n",out);
+            if (mode & XL6_IR_CGEN_GENERATOR_STRING_ITEM) xl6OutputPuts("#define XL6_GENERATOR_STRING_ITEM\n",out);
+            xl6OutputPuts("#include <__xl_runtime/xl6_generator_control.h>\n",out);
+            if (mode==XL6_IR_CGEN_GENERATOR_DIRECT) xl6OutputPuts("#undef XL6_GENERATOR_TRIVIAL\n",out);
+            if (mode & XL6_IR_CGEN_GENERATOR_STRING_FRAME) xl6OutputPuts("#undef XL6_GENERATOR_STRING_FRAME\n",out);
+            if (mode & XL6_IR_CGEN_GENERATOR_STRING_ITEM) xl6OutputPuts("#undef XL6_GENERATOR_STRING_ITEM\n",out);
+            xl6OutputPuts(
             "#define xlir_generator_create(...) generator_create_v3(xlir_generator_owner, __VA_ARGS__)\n"
             "#define xlir_generator_next generator_next\n"
             "#define xlir_generator_item_get generator_item_get\n"
@@ -296,7 +302,7 @@ static int xl6IrCgenEmitRuntimePrelude(
             "#define xlir_generator_finish generator_finish\n"
             "#define xlir_generator_frame_allocate frame_allocate_v3\n"
             "#define xlir_generator_frame_discard frame_discard\n\n",out);
-        else xl6OutputPuts(
+        } else xl6OutputPuts(
             "#define xlir_generator_create(...) (xl6GeneratorRuntimeV3Get()->Create)(xlir_generator_owner, __VA_ARGS__)\n"
             "#define xlir_generator_ownership (xl6GeneratorRuntimeV1Get()->Ownership)\n"
             "#define xlir_generator_next (xl6GeneratorRuntimeV1Get()->Next)\n"

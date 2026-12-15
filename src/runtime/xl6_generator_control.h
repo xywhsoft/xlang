@@ -32,28 +32,66 @@ static GeneratorControl* control_header(const XL6_Generator* generator)
 static bool frame_managed(const XL6_GeneratorFrame* f) { return f->layout || f->layoutV2; }
 static bool control_managed(const GeneratorControl* c) { return c->itemLayout || c->itemLayoutV2; }
 
-#ifdef XL6_GENERATOR_TRIVIAL
-/* Only compiler-emitted, private layouts reach this translation unit. Reject
- * any cleanup, initialization bit or publisher before accepting the frame. */
-static bool generator_trivial_frame(const XL6_ActivationCaptureLayoutV2* layout,size_t bytes)
+#if defined(XL6_GENERATOR_STRING_FRAME) || defined(XL6_GENERATOR_STRING_ITEM)
+#include "xl6_capture_string.h"
+#endif
+#if defined(XL6_GENERATOR_TRIVIAL) || defined(XL6_GENERATOR_STRING_FRAME) || defined(XL6_GENERATOR_STRING_ITEM)
+#define XL6_GENERATOR_PRIVATE
+/* Only compiler-emitted private layouts reach this path. Each live flag
+ * follows its string field. The cleanup list visits those fields in reverse
+ * declaration order, so a single ordered pass proves disjointness. */
+static bool generator_private_frame(const XL6_ActivationCaptureLayoutV2* layout,size_t bytes)
 {
     if (!layout || layout->size!=sizeof(*layout) || !bytes || layout->bytes!=bytes ||
-        layout->cleanupCount || layout->cleanup || (!!layout->count != !!layout->slots) ||
+#ifdef XL6_GENERATOR_STRING_FRAME
+        layout->cleanupCount>layout->count || (!!layout->cleanupCount != !!layout->cleanup) ||
+#else
+        layout->cleanupCount || layout->cleanup ||
+#endif
+        (!!layout->count != !!layout->slots) ||
         layout->count>bytes || layout->count>SIZE_MAX/sizeof(*layout->slots)) return false;
+#ifdef XL6_GENERATOR_STRING_FRAME
+    size_t remaining=layout->cleanupCount;
+#endif
     size_t end=0;
     for (size_t i=0;i<layout->count;++i) {
         const XL6_ActivationCaptureSlotV2* slot=&layout->slots[i];
         const XL6_CaptureSlot* value=&slot->value.value;
+#ifdef XL6_GENERATOR_STRING_FRAME
+        if (slot->value.native ||
+#else
         if (value->kind!=XL6_CAPTURE_TRIVIAL || slot->value.native || slot->initialized!=SIZE_MAX ||
+#endif
             !value->bytes || value->offset<end || value->offset>bytes ||
             value->bytes>bytes-value->offset) return false;
         end=value->offset+value->bytes;
+#ifdef XL6_GENERATOR_STRING_FRAME
+        if (value->kind==XL6_CAPTURE_STRING) {
+            if (value->bytes!=sizeof(xstrview) || slot->initialized<end || slot->initialized>=bytes ||
+                !remaining || layout->cleanup[--remaining]!=i) return false;
+            end=slot->initialized+1;
+            continue;
+        }
+        if (value->kind!=XL6_CAPTURE_TRIVIAL || slot->initialized!=SIZE_MAX) return false;
+#endif
     }
+#ifdef XL6_GENERATOR_STRING_FRAME
+    if (remaining) return false;
+#endif
     return true;
 }
+#ifdef XL6_GENERATOR_STRING_ITEM
+static bool item_owned(const XL6_Generator* generator)
+{ return control_header(generator)->itemLayoutV2->slots[0].value.kind==XL6_CAPTURE_STRING; }
+static void item_release(XL6_Generator* generator)
+{
+    if (item_owned(generator)) XL6_CAPTURE_DROP_STRING(generator->item,NULL);
+}
+#else
 /* TCC keeps even empty inline calls in the per-yield path. */
 #define item_owned(generator) false
 #define item_release(generator) ((void)0)
+#endif
 #else
 static bool frame_layout_valid(const XL6_GeneratorFrame*);
 static bool item_owned(const XL6_Generator*);
@@ -89,11 +127,16 @@ static XL6_Generator* generator_create_body(const XL6_CodeOwner* owner,void* dat
         frame_header(data)->owner || frame_header(data)->published ||
         frame_header(data)->references!=1 || frame_header(data)->active ||
         frame_header(data)->cleared || !frame_header(data)->payloadLive ||
-#ifdef XL6_GENERATOR_TRIVIAL
+#ifdef XL6_GENERATOR_PRIVATE
         graph || item_layout || !frame_header(data)->layoutV2 || !item_layout_v2 ||
         item_layout_v2->size!=sizeof(*item_layout_v2) || item_layout_v2->count!=1 ||
         !item_layout_v2->slots || item_layout_v2->slots[0].native ||
+#ifdef XL6_GENERATOR_STRING_ITEM
+        (item_layout_v2->slots[0].value.kind!=XL6_CAPTURE_TRIVIAL &&
+         (item_layout_v2->slots[0].value.kind!=XL6_CAPTURE_STRING || item_size!=sizeof(xstrview))) ||
+#else
         item_layout_v2->slots[0].value.kind!=XL6_CAPTURE_TRIVIAL ||
+#endif
         item_layout_v2->slots[0].value.offset || item_layout_v2->slots[0].value.bytes!=item_size) {
 #else
         (item_layout_v2 ? item_layout || !frame_header(data)->layoutV2 || !frame_layout_valid(frame_header(data)) ||
@@ -268,7 +311,7 @@ static xl6_error_result generator_close_active(XL6_Generator* generator)
     }
     return xl6ErrorScopeEnd(&closing);
 }
-#ifdef XL6_GENERATOR_TRIVIAL
+#if defined(XL6_GENERATOR_PRIVATE) && !defined(XL6_GENERATOR_STRING_ITEM)
 #undef item_owned
 #undef item_release
 #endif
@@ -334,8 +377,8 @@ static void generator_destroy(XL6_Generator* generator)
 
 static void* frame_allocate_v3_body(size_t bytes,const XL6_ActivationCaptureLayoutV2* layout)
 {
-#ifdef XL6_GENERATOR_TRIVIAL
-    if(!generator_trivial_frame(layout,bytes)){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
+#ifdef XL6_GENERATOR_PRIVATE
+    if(!generator_private_frame(layout,bytes)){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
 #else
     if(!xl6ActivationCaptureRuntimeV2Get()->Validate(layout,bytes)){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
 #endif
@@ -366,7 +409,26 @@ static void frame_discard(void* data)
     frame->active=true;xl6CodeScopeEnter(&code,frame->lease);
     if(!xrtOwnershipScopeEnd(&mutation))abort();
     if(!xl6ErrorScopeBeginCleanup(&cleanup,false))abort();
-#ifndef XL6_GENERATOR_TRIVIAL
+#ifdef XL6_GENERATOR_STRING_FRAME
+    const XL6_ActivationCaptureLayoutV2* layout=frame->layoutV2;
+    /* The immutable layout was validated before allocation. Validate every
+     * live flag before acting on any of them, including on partial launch. */
+    for (size_t i=0;i<layout->cleanupCount;++i) {
+        const XL6_ActivationCaptureSlotV2* slot=&layout->slots[layout->cleanup[i]];
+        if (((unsigned char*)data)[slot->initialized]>1) {
+            xrtSetErrorKind(XERR_ARGUMENT); xl6ErrorScopeCaptureFailure(&cleanup);
+            goto finish_cleanup;
+        }
+    }
+    for (size_t i=0;i<layout->cleanupCount;++i) {
+        const XL6_ActivationCaptureSlotV2* slot=&layout->slots[layout->cleanup[i]];
+        unsigned char* live=(unsigned char*)data+slot->initialized;
+        if (!*live) continue;
+        XL6_CAPTURE_DROP_STRING((char*)data+slot->value.value.offset,live);
+        if (xrtGetError()) xl6ErrorScopeCaptureFailure(&cleanup);
+    }
+finish_cleanup:
+#elif !defined(XL6_GENERATOR_PRIVATE)
     outcome=frame->layoutV2 ? (frame->graph ? xl6ActivationCaptureRuntimeV3Get() : xl6ActivationCaptureRuntimeV2Get())->Cleanup(frame->layoutV2,data,frame->bytes,(xl6_error_result){true,NULL}) :
         xl6ActivationCaptureRuntimeV1Get()->Cleanup(frame->layout,data,(xl6_error_result){true,NULL});
     if(!outcome.ok)xl6ErrorScopePropagateFailure(outcome);
@@ -398,4 +460,5 @@ static inline XL6_Generator* generator_retain_body(XL6_Generator* generator)
 static inline XL6_Generator* generator_retain(XL6_Generator* generator)
 {XL6_OWNERSHIP_RETURN(XL6_Generator*,generator_retain_body(generator));}
 
+#undef XL6_GENERATOR_PRIVATE
 #endif
