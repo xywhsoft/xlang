@@ -1,0 +1,30 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto endpoint = rpc.Duplex.open()
+    auto future = rpc.CallFuture.allocate()
+    assert endpoint.batch([false, true, false], ["a", "event", "b"], ["[]", "", "{}"], -1, rpc.XRT_WAIT_FOREVER, future) == rpc.XRPC_DUPLEX_ACCEPTED
+    endpoint.step()
+    auto output = endpoint.next()
+    if output == null then throw RuntimeError "missing RPC batch" end
+    auto token = endpoint.selectionToken()
+    assert output.wire() == "[{\"jsonrpc\":\"2.0\",\"method\":\"a\",\"params\":[],\"id\":\"1\"},{\"jsonrpc\":\"2.0\",\"method\":\"event\"},{\"jsonrpc\":\"2.0\",\"method\":\"b\",\"params\":{},\"id\":\"2\"}]"
+    endpoint.started(token)
+    endpoint.sent(token)
+    output.close()
+    string input = "[{\"jsonrpc\":\"2.0\",\"id\":\"2\",\"error\":{\"code\":-31,\"message\":\"x\"}},{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":1}]"
+    assert endpoint.receive(input) == rpc.XRPC_DUPLEX_ACCEPTED
+    endpoint.close()
+    endpoint.step()
+    assert endpoint.info().Drained
+    endpoint.dispose()
+    assert future.result().Status == rpc.XRPC_CALL_BATCH_DONE and future.result().Count == 3
+    assert future.index(c_size(0)) == 1 and future.index(c_size(1)) == rpc.Call.noIndex() and future.index(c_size(2)) == 0
+    auto result = future.responses()
+    future.close()
+    if result == null then throw RuntimeError "missing batch response" end
+    assert result.get(c_size(0)).Kind == rpc.XRPC_MESSAGE_ERROR and result.wire() == input
+    result.close()
+    println("xrpc duplex out-of-order responses and independent batch indices passed")
+    return 0
+end

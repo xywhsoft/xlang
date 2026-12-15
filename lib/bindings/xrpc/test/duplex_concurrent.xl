@@ -1,0 +1,55 @@
+import concurrent
+import "xrpc" as rpc
+
+func main(...) as int
+    auto signal = rpc.WakeSignal.allocate()
+    auto endpoint = rpc.Duplex.open(signal)
+    auto first = endpoint.sender()
+    auto second = endpoint.sender()
+    auto call = rpc.CallFuture.allocate()
+    auto batch = rpc.CallFuture.allocate()
+    auto submit = thread(func() as int
+        bool rejected = false
+        try
+            endpoint.step()
+        catch Error
+            rejected = true
+        end
+        if not rejected then return 1 end
+        if first.call("read", "[1]", rpc.XRT_WAIT_FOREVER, call) != rpc.XRPC_DUPLEX_ACCEPTED then return 2 end
+        first.release()
+        return 3
+    end)
+    auto many = thread(func() as int
+        return int(second.batch([false, true], ["m", "n"], ["", ""], -1, rpc.XRT_WAIT_FOREVER, batch)) + 4
+    end)
+    assert signal.waitFor(5000) == rpc.XWAIT_OK
+    assert submit.waitTimeout(5000) and submit.wait() and submit.exitCode() == 3
+    assert many.waitTimeout(5000) and many.wait() and many.exitCode() == 4
+    assert endpoint.info().Operations == 2 and endpoint.info().PendingCalls == 2
+    signal.reset()
+    endpoint.step()
+    assert signal.waitFor(0) == rpc.XWAIT_TIMEOUT
+    auto worker = thread(func() as int
+        if not batch.cancel() then return 5 end
+        if batch.waitFor(5000) != rpc.XWAIT_OK then return 6 end
+        second.close(rpc.XRPC_CALL_TRANSPORT)
+        return 7
+    end)
+    assert signal.waitFor(5000) == rpc.XWAIT_OK
+    signal.reset()
+    endpoint.step()
+    assert signal.waitFor(5000) == rpc.XWAIT_OK
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 7
+    signal.close()
+    endpoint.step()
+    assert endpoint.info().Drained
+    endpoint.dispose()
+    second.release()
+    assert call.result().Status == rpc.XRPC_CALL_TRANSPORT and call.result().Delivery == rpc.XRPC_NOT_SENT
+    assert batch.result().Status == rpc.XRPC_CALL_CANCELLED and batch.result().Count == 2
+    call.close()
+    batch.close()
+    println("xrpc duplex concurrent producers, wake, close and cancellation passed")
+    return 0
+end

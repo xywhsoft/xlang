@@ -1,0 +1,70 @@
+import "xrpc" as rpc
+
+// 在内存里从一端传递一条完整消息给另一端。
+func transfer(rpc.Duplex source, rpc.Duplex target)
+    source.step()
+    auto output = source.next()
+    if output == null then throw RuntimeError "没有可传递的消息" end
+    try
+        auto token = source.selectionToken()
+        source.started(token)
+        auto wire = output.wire()
+        source.sent(token)
+        println(wire)
+        auto state = target.receive(wire)
+        if state != rpc.XRPC_DUPLEX_ACCEPTED then throw RuntimeError "接收失败" end
+    finally
+        output.close()
+    end
+end
+
+func stop(rpc.Duplex endpoint)
+    endpoint.close()
+    while not endpoint.info().Drained
+        endpoint.step()
+    end
+    endpoint.dispose()
+end
+
+func exchange(rpc.Duplex client)
+    // 此服务只接受单个 ping 请求。离开回调前保存令牌和 ID 原文。
+    uint64 jobToken = 0
+    string id = ""
+    auto server = rpc.Duplex.host(rpc.Duplex.configInit(), func(rpc.DuplexJob job) as bool
+        if not job.hasDocument() or job.document().Batch then return false end
+        auto request = job.get(c_size(0))
+        if request.Kind != rpc.XRPC_MESSAGE_CALL then return false end
+        auto input = job.input()
+        if rpc.Decoder.text(input, request.Method.Raw) != "\"ping\"" then return false end
+        id = rpc.Decoder.text(input, request.Id.Raw)
+        jobToken = job.token
+        return true
+    end)
+    try
+        transfer(client, server)
+        // 回调返回后再回复，原始 ID 已包含必要的 JSON 引号。
+        string reply = "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"result\":\"pong\"}"
+        if server.reply(jobToken, reply) != rpc.XRPC_DUPLEX_ACCEPTED then throw RuntimeError "回复未被接收" end
+        transfer(server, client)
+    finally
+        stop(server)
+    end
+end
+
+func main(...) as int
+    auto client = rpc.Duplex.open()
+    try
+        auto future = rpc.CallFuture.allocate()
+        try
+            auto accepted = client.call("ping", "", rpc.XRT_WAIT_FOREVER, future)
+            if accepted != rpc.XRPC_DUPLEX_ACCEPTED then throw RuntimeError "请求未被接收" end
+            exchange(client)
+            println("replied", future.result().Delivery == rpc.XRPC_REPLIED)
+        finally
+            future.close()
+        end
+    finally
+        stop(client)
+    end
+    return 0
+end

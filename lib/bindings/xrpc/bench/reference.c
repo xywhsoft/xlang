@@ -300,3 +300,87 @@ int xrpcSampleCallReference(size_t count, int scenario, RpcSample* sample)
     xrpcResponsesRelease(replies);
     return ok;
 }
+
+static bool receiveJob(uint64 token, xstrview input, xbytesview context, const xrpcdocument* document,
+                       const xrpcmessage* messages, void* user)
+{
+    (void)input; (void)context; (void)document; (void)messages;
+    *(uint64*)user = token;
+    return true;
+}
+
+static bool sendNext(xrpcduplex* endpoint, xrpcduplexoutput** output)
+{
+    uint64 token = 0;
+    return xrpcDuplexStep(endpoint) && xrpcDuplexNext(endpoint, output, &token) == 1 &&
+           xrpcDuplexStarted(endpoint, token) && xrpcDuplexSent(endpoint, token);
+}
+
+int xrpcSampleDuplexReference(size_t count, int scenario, RpcSample* sample)
+{
+    xrpcduplexconfig config;
+    if (!xrpcDuplexConfigInit(&config)) return 0;
+    config.MaxOperations = 4;
+    config.MaxIncoming = 2;
+    config.MaxPendingCalls = 4;
+    config.Response.Decode.MaxMessages = 4;
+    xstrview method = XRT_STR_LITERAL("n");
+    xstrview params = XRT_STR_LITERAL("[1]");
+    xstrview input = XRT_STR_LITERAL("{\"jsonrpc\":\"2.0\",\"method\":\"n\",\"params\":[1]}");
+    xrpcduplexitem items[2] = {{true, method, params}, {true, method, params}};
+    xrpcduplex* endpoint = NULL;
+    xrpcduplex* host = NULL;
+    if (!xrpcDuplexCreate(&config, &endpoint)) return 0;
+    uint64 job = 0;
+    xrpcduplexconfig serving = config;
+    serving.OnRequest = receiveJob;
+    serving.User = &job;
+    xfuture* seed = NULL;
+    xrpcduplexoutput* held = NULL;
+    bool ok = xrpcDuplexCreate(&serving, &host) &&
+        xrpcDuplexNotify(endpoint, method, params, XRT_WAIT_FOREVER, &seed) == XRPC_DUPLEX_ACCEPTED &&
+        sendNext(endpoint, &held);
+    xrtFutureDestroy(seed);
+    RpcSample before;
+    xrpcSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 0)
+            ok = xrpcDuplexStep(endpoint);
+        else if (scenario == 1) {
+            xrpcduplexinfo info = {.Size = sizeof(info)};
+            ok = xrpcDuplexInfo(endpoint, &info) && info.Operations == 0 && info.Outputs == 1;
+        } else if (scenario == 2) {
+            xstrview wire = xrpcDuplexOutputWire(held);
+            ok = wire.Size == input.Size && !memcmp(wire.Data, input.Data, input.Size);
+        } else if (scenario == 3) {
+            ok = xrpcDuplexOutputRetain(held);
+            if (ok) xrpcDuplexOutputRelease(held);
+        } else if (scenario <= 6) {
+            xfuture* future = NULL;
+            xrpcduplexoutput* output = NULL;
+            int status = scenario == 6 ? xrpcDuplexBatch(endpoint, items, 2, XRT_WAIT_FOREVER, &future)
+                                       : xrpcDuplexNotify(endpoint, method, params, XRT_WAIT_FOREVER, &future);
+            ok = status == XRPC_DUPLEX_ACCEPTED && sendNext(endpoint, &output) && xrtFutureDone(future);
+            xrpcDuplexOutputRelease(output);
+            xrtFutureDestroy(future);
+        } else if (scenario == 7)
+            ok = xrpcDuplexReceive(host, input, (xbytesview){0}) == XRPC_DUPLEX_ACCEPTED &&
+                 xrpcDuplexReply(host, job, (xstrview){0}) == XRPC_DUPLEX_ACCEPTED;
+        else if (scenario == 8) {
+            ok = !xrpcDuplexClose(endpoint, XRPC_CALL_OK) && xrtErrorCode(xrtGetError()) == XRPC_DUPLEX_ARGUMENT;
+            xrtClearError();
+        } else {
+            xrpcduplex* fresh = NULL;
+            ok = xrpcDuplexCreate(&config, &fresh) && xrpcDuplexClose(fresh, XRPC_CALL_CLOSED) && xrpcDuplexDestroy(fresh);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrpcSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xrpcDuplexOutputRelease(held);
+    return xrpcDuplexClose(endpoint, XRPC_CALL_CLOSED) && xrpcDuplexDestroy(endpoint) &&
+           xrpcDuplexClose(host, XRPC_CALL_CLOSED) && xrpcDuplexDestroy(host) && ok;
+}

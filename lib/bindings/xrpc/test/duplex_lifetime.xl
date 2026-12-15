@@ -1,0 +1,63 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto endpoint = rpc.Duplex.open()
+    auto sender = endpoint.sender()
+    int failed = 0
+    try
+        endpoint.dispose()
+    catch Error e
+        if e.code == rpc.XRPC_DUPLEX_STATE then failed += 1 end
+    end
+    auto future = rpc.CallFuture.allocate()
+    assert sender.notify("n", "", rpc.XRT_WAIT_FOREVER, future) == rpc.XRPC_DUPLEX_ACCEPTED
+    endpoint.step()
+    auto output = endpoint.next()
+    if output == null then throw RuntimeError "no notification" end
+    auto token = endpoint.selectionToken()
+    try
+        auto again = endpoint.next()
+    catch Error e
+        if e.code == rpc.XRPC_DUPLEX_STATE then failed += 1 end
+    end
+    assert endpoint.info().Selected and not endpoint.info().Started
+    try
+        endpoint.started(token + uint64(1))
+    catch Error
+        failed += 1
+    end
+    endpoint.started(token)
+    assert endpoint.info().Started
+    endpoint.sent(token)
+    assert endpoint.next() == null and endpoint.selectionToken() == token
+    assert future.result().Status == rpc.XRPC_CALL_NOTIFY_DONE and future.result().Delivery == rpc.XRPC_MAY_HAVE_EXECUTED
+    future.close()
+    auto pending = rpc.CallFuture.allocate()
+    assert sender.call("later", "", rpc.XRT_WAIT_FOREVER, pending) == rpc.XRPC_DUPLEX_ACCEPTED
+    sender.close(rpc.XRPC_CALL_PROTOCOL)
+    endpoint.close(rpc.XRPC_CALL_MEMORY)
+    try
+        endpoint.dispose()
+    catch Error e
+        if e.code == rpc.XRPC_DUPLEX_STATE then failed += 1 end
+    end
+    assert endpoint.info().Reason == rpc.XRPC_CALL_PROTOCOL and not endpoint.info().Drained
+    endpoint.step()
+    assert endpoint.info().Drained
+    endpoint.dispose()
+    assert pending.result().Status == rpc.XRPC_CALL_PROTOCOL and pending.result().Delivery == rpc.XRPC_NOT_SENT
+    pending.close()
+    auto vacant = rpc.CallFuture.allocate()
+    try
+        auto stale = sender.call("x", "", rpc.XRT_WAIT_FOREVER, vacant)
+    catch Error e
+        if e.code == rpc.XRPC_DUPLEX_STATE then failed += 1 end
+    end
+    assert failed == 5
+    vacant.close()
+    sender.release()
+    assert output.wire() == "{\"jsonrpc\":\"2.0\",\"method\":\"n\"}"
+    output.close()
+    println("xrpc duplex destruction retry, selection tokens, first close and stale senders passed")
+    return 0
+end

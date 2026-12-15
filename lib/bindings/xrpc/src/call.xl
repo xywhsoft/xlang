@@ -58,6 +58,7 @@ extern "xl6RpcWakeSignalDrop" @header("xlang_xrpc_call.h") @no_raise @nonblockin
 export extern "XL6RpcWakeSignal*" class WakeSignal @header("xlang_xrpc_call.h") @lifetime("owned") @policy("xl6RpcWakeSignalPolicy")
     native point handle
     static extern "xl6RpcWakeSignalAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropWakeSignal) func allocate() as WakeSignal
+    extern "xl6RpcWakeSignalReset" @no_raise @c_result("bool_status") func reset()
     extern "xl6RpcWakeSignalWaitFor" @no_raise @c_result("integer_min",0) func waitFor(int64 timeout) as c_int
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

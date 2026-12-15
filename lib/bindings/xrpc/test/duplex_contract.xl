@@ -1,0 +1,34 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto config = rpc.Duplex.configInit()
+    assert config.MaxOperations == 128 and config.MaxWork == 64
+    auto endpoint = rpc.Duplex.open(config)
+    auto result = rpc.CallFuture.allocate()
+    assert endpoint.call("ping", "", rpc.XRT_WAIT_FOREVER, result) == rpc.XRPC_DUPLEX_ACCEPTED
+    endpoint.step()
+    auto output = endpoint.next()
+    if output == null then throw RuntimeError "missing RPC output" end
+    auto token = endpoint.selectionToken()
+    auto kept = output.retain()
+    auto wire = output.wire()
+    assert wire == "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":\"1\"}"
+    endpoint.started(token)
+    endpoint.sent(token)
+    output.close()
+    assert endpoint.receive("{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":true}") == rpc.XRPC_DUPLEX_ACCEPTED
+    assert result.done() and result.result().Status == rpc.XRPC_CALL_OK
+    endpoint.close()
+    endpoint.step()
+    assert endpoint.info().Drained
+    endpoint.dispose()
+    assert kept.wire() == wire and result.result().Delivery == rpc.XRPC_REPLIED
+    auto replies = result.responses()
+    kept.close()
+    result.close()
+    if replies == null then throw RuntimeError "missing RPC reply" end
+    assert replies.text(replies.get(c_size(0)).Result.Raw) == "true"
+    replies.close()
+    println("xrpc duplex client output selection, delivery and independent results passed")
+    return 0
+end

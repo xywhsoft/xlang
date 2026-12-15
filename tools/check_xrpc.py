@@ -1,4 +1,4 @@
-"""Audit all xrpc declarations and verify calls, dispatch, encoding, decoding, snapshots and pending calls with xl."""
+"""Audit all xrpc declarations and verify duplex endpoints, calls, dispatch, encoding, decoding, snapshots and pending calls with xl."""
 
 import argparse
 import hashlib
@@ -19,6 +19,18 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xrpc"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "duplex_abandon": "xrpc duplex abandoned call and callback cycles prepared for module retirement",
+    "duplex_admission": "xrpc duplex invalid config, rejected admission, pending limits and bounded drain passed",
+    "duplex_allocations": "xrpc duplex callback owner OOM, batch rollback and atomic selection passed",
+    "duplex_batch": "xrpc duplex out-of-order responses and independent batch indices passed",
+    "duplex_callbacks": "xrpc duplex exceptions, request refusal, reentry, expiry and malformed input passed",
+    "duplex_concurrent": "xrpc duplex concurrent producers, wake, close and cancellation passed",
+    "duplex_contract": "xrpc duplex client output selection, delivery and independent results passed",
+    "duplex_host": "xrpc duplex APP request borrow, binary context and reply token passed",
+    "duplex_lifetime": "xrpc duplex destruction retry, selection tokens, first close and stale senders passed",
+    "duplex_quota": "xrpc duplex retained output and result quotas, refusal and retry passed",
+    "duplex_race": "xrpc duplex sender admission racing with close and destruction passed",
+    "duplex_stops": "xrpc duplex send boundaries, partial cancellation, late and premature responses passed",
     "call_contract": "xrpc immutable result outlives both producer and observer",
     "call_batch": "xrpc checked batch maps, notifications and retained remote errors passed",
     "call_cancel": "xrpc wake, cooperative cancellation, deadline precedence and discarded payloads passed",
@@ -54,6 +66,9 @@ CONTRACTS = {
     "dispatch_allocations": "xrpc dispatcher and callback allocation failure, accepted prefix and retry passed",
 }
 EXAMPLES = {
+    "duplex_notify": "{\"jsonrpc\":\"2.0\",\"method\":\"tick\",\"params\":[1]}\nsent true",
+    "duplex_exchange": "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":\"1\"}\n{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":\"pong\"}\nreplied true",
+    "duplex_wake": "cancelled true\nnot sent true",
     "call_reply": "42",
     "call_cancel_demo": "pending true\ncancelled true\nnot sent true",
     "call_batch_demo": "10\nnotification\n20",
@@ -68,7 +83,7 @@ EXAMPLES = {
     "dispatch_reply": "{\"jsonrpc\":\"2.0\",\"result\":\"pong\",\"id\":42}",
     "dispatch_batch": "notifications 1 replies 1\n[{\"jsonrpc\":\"2.0\",\"result\":true,\"id\":1}]",
 }
-MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE", "DISPATCH", "CALL")
+MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE", "DISPATCH", "CALL", "DUPLEX")
 
 
 def lock_inputs(xrt, out):
@@ -129,6 +144,7 @@ OPERATIONS = {
 }
 
 RECORDS = {
+    "xrpcduplexinfo": ("DuplexInfo", "c_size bool bool bool bool c_uint c_size c_size c_size c_size c_size c_size c_size c_size c_size c_size c_size c_size c_size uint64 uint64 uint64 uint64 uint64 uint64 uint64 uint64 uint64 c_double bool"),
     "xrpcdispatchconfig": ("DispatchConfig", "c_size DecodeConfig EncodeConfig c_size c_size"),
     "xrpcdispatchinfo": ("DispatchInfo", "c_size bool bool c_size c_size c_size c_size c_size c_size"),
     "xrpcencodeconfig": ("EncodeConfig", "c_size c_size c_uint c_size c_size c_size c_size c_size c_size"),
@@ -172,7 +188,7 @@ def check_calls(language, records, callbacks, fields):
     source = "\n".join((PACKAGE / path).read_text(encoding="utf8") for path in
                        ("include/xlang_xrpc_call.h", "native/call.c"))
     flat = " ".join(source.split())
-    if set(callbacks) != {"xrpccallconfig.Wake", "xrpccallconfig.Drop"}:
+    if set(callbacks) != {"xrpccallconfig.Wake", "xrpccallconfig.Drop", "xrpcduplexconfig.Wake"}:
         raise ValueError("review RPC cancellation callback fields")
     for name, keys in (("xrpccallconfig", "Size Timeout Wake Drop User"),
                        ("xrpccallresult", "Status Delivery Responses Index Cause"),
@@ -238,12 +254,12 @@ def check_calls(language, records, callbacks, fields):
                   "return SIZE_MAX;", ".Destroy = destroyCall, .DestroyUnadopted = destroyCall",
                   "return create(config, false, 0, slot, signal, output);",
                   "return create(config, true, count, slot, signal, output);",
-                  "if (!retainSignal(signal)) goto rollback; config.Wake = wake; config.Drop = dropSignal; config.User = signal;",
+                  "if (!xl6RpcWakeSignalRetain(signal)) goto rollback; config.Wake = xl6RpcWakeSignalSet; config.Drop = dropSignal; config.User = signal;",
                   "xrtEventSet(&signal->Event);", "xrtAtomic32FetchSub(&signal->References, 1, XMEMORY_ACQ_REL) == 1",
                   "if (signal) dropSignal(signal); goto rollback;", "xrtEventWaitFor(&signal->Event, timeout)",
                   "xrtAtomicPtrCompareExchange(&slot->Observer, &empty, slot, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE)",
                   "slot->Batch = batch; xrtAtomicPtrStore(&slot->Observer, observer, XMEMORY_RELEASE);",
-                  "rollback: xrtAtomicPtrStore(&slot->Observer, NULL, XMEMORY_RELEASE);",
+                  "rollback: xl6RpcCallFutureRollback(slot);", "xrtAtomicPtrStore(&slot->Observer, NULL, XMEMORY_RELEASE);",
                   "xrtAtomicPtrLoad(&slot->Observer, XMEMORY_ACQUIRE); if (raw && raw != slot) return raw;",
                   "xrtFutureDestroy(xrtAtomicPtrLoad(&slot->Observer, XMEMORY_ACQUIRE));",
                   "xrtFutureCancel(future)", "xrtFutureDone(future)", "xrtFutureState(future)",
@@ -258,11 +274,119 @@ def check_calls(language, records, callbacks, fields):
     return {"xrpc" + suffix: "Call." + row[0] for suffix, row in CALL_API.items()}
 
 
+DUPLEX_API = {
+    "ConfigInit": ("Duplex.configInit", 'xrpcDuplexConfigInit(&config)'),
+    "Create": ("Duplex.open / Duplex.host", 'xrpcDuplexCreate(&config, &endpoint->Native)'),
+    "Call": ("Duplex.call / DuplexSender.call", 'xrpcDuplexCall(native, method, params, timeout, &future)'),
+    "Notify": ("Duplex.notify / DuplexSender.notify", 'xrpcDuplexNotify(native, method, params, timeout, &future)'),
+    "Batch": ("Duplex.batch / DuplexSender.batch", 'xrpcDuplexBatch(native, items, count, timeout, &future)'),
+    "Receive": ("Duplex.receive", 'xrpcDuplexReceive(endpoint->Native, input, context)'),
+    "Reply": ("Duplex.reply", 'xrpcDuplexReply(endpoint->Native, token, reply)'),
+    "Step": ("Duplex.step", 'return xrpcDuplexStep(endpoint->Native);'),
+    "Next": ("Duplex.next / Duplex.selectionToken", 'xrpcDuplexNext(endpoint->Native, output, &endpoint->Token)'),
+    "Started": ("Duplex.started", 'return xrpcDuplexStarted(endpoint->Native, token);'),
+    "Sent": ("Duplex.sent", 'return xrpcDuplexSent(endpoint->Native, token);'),
+    "OutputWire": ("DuplexOutput.wire", 'extern "xrpcDuplexOutputWire" @no_raise @c_const(0) @c_result("text_view") func wire() as string'),
+    "OutputRetain": ("DuplexOutput.retain", 'xrpcDuplexOutputRetain(wire)'),
+    "OutputRelease": ("DuplexOutput.close", 'xrpcDuplexOutputRelease(raw);'),
+    "Close": ("Duplex.close / DuplexSender.close", 'return xrpcDuplexClose(endpoint->Native, (xrpccallstatus)reason);'),
+    "Info": ("Duplex.info", 'return xrpcDuplexInfo(endpoint->Native, info);'),
+    "Destroy": ("Duplex.dispose", 'if (!xrpcDuplexDestroy(endpoint->Native)) return false;'),
+}
+
+
+def check_duplex(language, records, fields):
+    source = "\n".join((PACKAGE / path).read_text(encoding="utf8") for path in
+                       ("include/xlang_xrpc_duplex.h", "native/duplex.c"))
+    flat = " ".join(source.split())
+    for record in ("xrpcduplexitem", "xrpcduplexconfig"):
+        fields[record] = list(field_names(records[record][0]["fieldDeclarations"]))
+    if fields["xrpcduplexitem"] != ["Notify", "Method", "Params"]:
+        raise ValueError("review duplex batch input")
+    keys = fields["xrpcduplexconfig"]
+    if keys[-3:] != ["Wake", "User", "OnRequest"] or len(keys) != 17:
+        raise ValueError("review duplex callback fields")
+    block, = re.findall(r'^export extern "XL6RpcDuplexConfig" struct DuplexConfig .*?\n(.*?)^end$',
+                        language, re.M | re.S)
+    types = ["c_size", "EncodeConfig", "ResponseConfig"] + ["c_size"] * 11
+    if [line.split() for line in block.splitlines()] != [[t, k] for t, k in zip(types, keys[:-3], strict=True)]:
+        raise ValueError("review duplex config")
+    for key in keys[:-3]:
+        if f"RPC_CONFIG_FIELD({key});" not in source:
+            raise ValueError(f"review duplex config layout {key}")
+    for suffix, (public, expression) in DUPLEX_API.items():
+        if expression not in (language if expression.startswith("extern") else flat):
+            raise ValueError(f"review RPC physical call {suffix}")
+        for entry in public.split(" / "):
+            owner, name = entry.split(".")
+            body, = re.findall(rf'^export extern "[^"]+" class {owner} .*?\n(.*?)^end$', language, re.M | re.S)
+            methods = [line for line in body.splitlines() if f" func {name}(" in line]
+            expected = {"Duplex.host": "xl6RpcDuplexHost", "Duplex.selectionToken": "xl6RpcDuplexToken",
+                        "DuplexOutput.close": "xl6ForeignViewCloseV1", "DuplexOutput.wire": "xrpcDuplexOutputWire"}
+            target = expected.get(entry, "xl6Rpc" + ("Sender" if owner == "DuplexSender" else "Duplex") + suffix)
+            if len(methods) != (2 if name in ("open", "receive") else 1):
+                raise ValueError(f"review duplex member {entry}")
+            for line in methods:
+                if (f'extern "{target}"' not in line and
+                        not (name == "receive" and 'extern "xl6RpcDuplexReceiveText"' in line)):
+                    raise ValueError(f"review duplex target {entry}")
+                if name in ("batch", "notify", "call", "reply", "receive") and '@c_result("integer_min",0)' not in line:
+                    raise ValueError(f"review admission outcome {entry}")
+                if name == "batch" and ('@c_array_group(1,0,3,"size_t",3) @c_array_record(1,"xrpcduplexitem") '
+                        '@c_array_field(1,"Notify",0,"value") @c_array_span_field(1,"Method.Data","Method.Size",1,'
+                        '"const char*","size_t") @c_array_span_field(1,"Params.Data","Params.Size",2,"const char*","size_t")'
+                        not in line or "batch(array<bool> notifications, array<string> methods, array<string> parameterSets,"
+                        " int count, int64 timeout, CallFuture output)" not in line):
+                    raise ValueError("review batch mapping")
+    for token in ('class DuplexJob @header("xlang_xrpc_duplex.h") @lifetime("callback")',
+                  'export typedef DuplexRequest = func(DuplexJob) as bool',
+                  '@c_result("bytes_view") func context() as bytes', 'extern "Token" @c_field get token() as uint64',
+                  '@c_ref(0) @c_owned_callback(1,-1,"XL6RpcJobOwner",0) @c_result("owned_view") @factory(5,0,_dropDuplex)',
+                  '@factory(1,0,_releaseOutput) func next() as DuplexOutput?',
+                  '@factory(1,0,_dropSender) func sender() as DuplexSender',
+                  '@c_control(0) @c_result("bool_status") func dispose()', '@policy("xl6RpcDuplexPolicy")',
+                  '@policy("xl6RpcSenderPolicy")', '@policy("xl6RpcOutputPolicy")',
+                  '@c_text_view(0) @c_bytes_view(1) @c_result("integer_min",0) func receive(',
+                  '@c_output(1,1) @c_output_size(1,"Size") func info() as DuplexInfo'):
+        if token not in language:
+            raise ValueError(f"review duplex language contract {token}")
+    for token in ("sizeof(XL6RpcDuplexConfig) == offsetof(xrpcduplexconfig, Wake)",
+                  "if (source) memcpy(&config, source, sizeof(*source));", "memcpy(output, &config, sizeof(*output));",
+                  "const XL6RpcJob job = {token, input, context, document, messages};",
+                  "if (!document) endpoint->Diagnostic = xrtTakeError();",
+                  "bool accepted = endpoint->Handler(&job, endpoint->User);",
+                  "xl6RpcProjectMessage(job->Input, job->Messages + index)", "index >= job->Document->Count",
+                  "config.OnRequest = handler ? onRequest : NULL;", "config.Wake = signal ? wakeOwner : NULL;",
+                  "config.User = endpoint;", "xl6RpcWakeSignalSet(endpoint->Signal);",
+                  "!xl6RpcWakeSignalRetain(signal)", "xl6RpcWakeSignalDrop(endpoint->Signal)",
+                  "visit(endpoint->Owner.reference, context)", ".TraceRaw = traceEndpoint",
+                  "!owner->Hold(owner->reference.Data)", "endpoint->Owner.Drop(endpoint->Owner.reference.Data)",
+                  "xrtAtomic32CompareExchange(&endpoint->Sender->Active, &idle, UINT32_MAX,",
+                  "xrtAtomic32Store(&endpoint->Sender->Active, 0, XMEMORY_RELEASE)",
+                  "while (active < UINT32_MAX - 1)",
+                  "bool consumed = excluded ? destroyNative(endpoint) : failState();",
+                  "if (!consumed) return false; return xl6ForeignViewCloseV1(view) && ended;",
+                  "if (info.Drained) break;", "if (!info.More || !xrpcDuplexStep(endpoint->Native)) return false;",
+                  "return status < 0 ? -1 : 0;", "return endpoint->Token;",
+                  "xrpcDuplexClose(native, (xrpccallstatus)reason)"):
+        if token not in flat:
+            raise ValueError(f"review duplex lifetime {token}")
+    for token, count in (("xrpcduplex* native = enterSender(sender);", 4), ("leaveSender(sender);", 4),
+                         ("if (!xl6RpcCallFutureReserve(slot)) return XRPC_DUPLEX_ERROR;", 3),
+                         ("else xl6RpcCallFutureRollback(slot);", 3),
+                         ("if (status == XRPC_DUPLEX_ACCEPTED) xl6RpcCallFuturePublish(slot, true, future);", 1),
+                         ("if (status == XRPC_DUPLEX_ACCEPTED) xl6RpcCallFuturePublish(slot, false, future);", 2),
+                         ("XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF", 2)):
+        if flat.count(token) != count:
+            raise ValueError(f"review duplex ownership {token}")
+    return {"xrpcDuplex" + key: row[0] for key, row in DUPLEX_API.items()}
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
-    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl", "src/call.xl"]
-            or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c", "native/call.c"]
-            or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE", "XRT_MODULE_FUTURE", "XRT_MODULE_TIME", "XRT_MODULE_EVENT"]):
+    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl", "src/call.xl", "src/duplex.xl"]
+            or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c", "native/call.c", "native/duplex.c"]
+            or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE", "XRT_MODULE_FUTURE", "XRT_MODULE_TIME", "XRT_MODULE_EVENT", "XRT_MODULE_MUTEX"]):
         raise ValueError("review the xrpc module selection")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
     adapter = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
@@ -289,6 +413,7 @@ def language_mapping(table, manifest):
         if [row.split() for row in block.splitlines()] != [[t, k] for t, k in zip(types.split(), expected, strict=True)]:
             raise ValueError(f"review xrpc record {name}")
     calls = check_calls(language, records, selected(table["callbackFields"]), fields)
+    duplex = check_duplex(language, records, fields)
     if set(fields) != {n for n, (row,) in records.items() if row["kind"] != "enum"}:
         raise ValueError("incomplete RPC record coverage")
     constants = {}
@@ -323,6 +448,7 @@ def language_mapping(table, manifest):
                "xrpcDispatch": "Dispatcher.dispatch", "xrpcReplyResult": "Reply.result",
                "xrpcReplyError": "Reply.error", "xrpcReplyAbort": "Reply.abort"}
     mapping.update(calls)
+    mapping.update(duplex)
     for suffix, (method, args) in OPERATIONS.items():
         symbol = "xrpc" + suffix
         owner, operation = method.split(".")
@@ -382,7 +508,7 @@ def language_mapping(table, manifest):
 
 
 def check_dispatch(language, source, callbacks):
-    if set(callbacks) != {"xrpcdispatchcall", "xrpcdispatchemit"}:
+    if set(callbacks) != {"xrpcdispatchcall", "xrpcdispatchemit", "xrpcduplexrequesthandler"}:
         raise ValueError("review the xrpc dispatch callbacks")
     header = "xlang_xrpc_dispatch.h"
     for name, native in (("Request", "const xrpcmessage*"), ("Reply", "xrpcreply*"),
@@ -567,7 +693,7 @@ def audit(xrt, sdk, out):
     write_text(probe, declaration_probe(table, constants, include='#include "full.c"', api="XRPC_API"))
     with probe.open("a", encoding="utf8", newline="\n") as f:
         f.write('TYPE(uint32, unsigned int);\nTYPE(xrpcdecodemode, unsigned int);\nTYPE(xrpcmessagekind, unsigned int);\n')
-        f.write("TYPE(xrpccallstatus, unsigned int); TYPE(xrpcdelivery, unsigned int); TYPE(xrpccallfinish, int);\n")
+        f.write("TYPE(xrpccallstatus, unsigned int); TYPE(xrpcdelivery, unsigned int); TYPE(xrpccallfinish, int); TYPE(xrpcduplexadmission, int);\n")
         for key, (_, value) in XRT_CONSTANTS.items():
             f.write(f'_Static_assert({key} == {value}, "{key}");\n')
     run([*flags, "-fsyntax-only", probe], out, env)
@@ -592,8 +718,11 @@ def audit(xrt, sdk, out):
 
     complete = compile_object(full, out / "full.o", [], table["functions"].keys(), private)
     options = ["-D" + key for key in manifest["artifact"]["xrtModules"]]
-    helpers = {"xrpcEncodeWriteMeasured", "xrpcCallCreateEntered", "xrpcBatchCallCreateEntered", "xrpcCallPollAt"}
-    if not helpers.issubset(private):
+    helpers = {"xrpcEncodeWriteMeasured", "xrpcCallCreateEntered", "xrpcBatchCallCreateEntered",
+               "xrpcCallPollAt", "xrpcCallCreateQuota", "xrpcCallPollReplied", "xrpcPendingProbeBatch",
+               "xrpcResponsesReadQuota", "xrpcResultQuotaAlloc", "xrpcResultQuotaAllocCharged", "xrpcResultQuotaCreate",
+               "xrpcResultQuotaFits", "xrpcResultQuotaFree", "xrpcResultQuotaInfo", "xrpcResultQuotaRelease"}
+    if helpers != private:
         raise ValueError("review the internal RPC symbols")
     candidate = compile_object(PACKAGE / "native/xrpc.c", out / "codec.o", options, mapping.keys(), helpers)
     if candidate["missing"]:

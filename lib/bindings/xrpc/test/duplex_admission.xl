@@ -1,0 +1,61 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto config = rpc.Duplex.configInit()
+    auto signal = rpc.WakeSignal.allocate()
+    config.MaxWork = c_size(0)
+    int rejected = 0
+    try
+        auto invalid = rpc.Duplex.open(config, signal)
+    catch Error e
+        if e.code == rpc.XRPC_DUPLEX_ARGUMENT then rejected += 1 end
+    end
+    config.MaxWork = c_size(1)
+    config.MaxOperations = c_size(1)
+    config.MaxIncoming = c_size(1)
+    auto endpoint = rpc.Duplex.open(config, signal)
+    assert endpoint.receive("{") == rpc.XRPC_DUPLEX_OVERLOADED
+    try
+        endpoint.raiseDiagnostic()
+    catch Error
+        rejected += 1
+    end
+    auto one = rpc.CallFuture.allocate()
+    auto two = rpc.CallFuture.allocate()
+    try
+        auto invalid = endpoint.call("m", "", int64(-2), one)
+    catch Error e
+        if e.code == rpc.XRPC_DUPLEX_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto invalid = endpoint.batch([false], ["m"], ["", ""], -1, rpc.XRT_WAIT_FOREVER, one)
+    catch Error
+        rejected += 1
+    end
+    try
+        endpoint.close(rpc.XRPC_CALL_OK)
+    catch Error e
+        if e.code == rpc.XRPC_DUPLEX_ARGUMENT then rejected += 1 end
+    end
+    assert rejected == 5
+    assert endpoint.info().Operations == 0
+    assert endpoint.notify("ok", "", rpc.XRT_WAIT_FOREVER, one) == rpc.XRPC_DUPLEX_ACCEPTED
+    assert endpoint.notify("no", "", rpc.XRT_WAIT_FOREVER, two) == rpc.XRPC_DUPLEX_OVERLOADED
+    assert endpoint.info().More
+    endpoint.close()
+    for i in range(8)
+        if endpoint.info().Drained then break end
+        endpoint.step()
+    end
+    assert endpoint.info().Drained
+    assert endpoint.notify("x", "", rpc.XRT_WAIT_FOREVER, two) == rpc.XRPC_DUPLEX_CLOSED
+    endpoint.dispose()
+    signal.close()
+    assert one.done()
+    one.close()
+    auto alternate = rpc.Call.open(two)
+    alternate.close()
+    two.close()
+    println("xrpc duplex invalid config, rejected admission, pending limits and bounded drain passed")
+    return 0
+end

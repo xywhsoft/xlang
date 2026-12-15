@@ -1,0 +1,116 @@
+import "xrpc" as rpc
+
+extern "RpcSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrpcSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrpcSampleDuplexReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func sendNext(rpc.Duplex endpoint) as rpc.DuplexOutput
+    endpoint.step()
+    auto output = endpoint.next()
+    if output == null then throw RuntimeError "missing output" end
+    auto token = endpoint.selectionToken()
+    endpoint.started(token)
+    endpoint.sent(token)
+    return output
+end
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto config = rpc.Duplex.configInit()
+    config.MaxOperations = c_size(4)
+    config.MaxIncoming = c_size(2)
+    config.MaxPendingCalls = c_size(4)
+    config.Response.Decode.MaxMessages = c_size(4)
+    string method = "n"
+    string params = "[1]"
+    string input = "{\"jsonrpc\":\"2.0\",\"method\":\"n\",\"params\":[1]}"
+    array<bool> flags = [true, true]
+    array<string> methods = [method, method]
+    array<string> parameters = [params, params]
+    auto endpoint = rpc.Duplex.open(config)
+    auto sender = endpoint.sender()
+    uint64 job = 0
+    auto host = rpc.Duplex.host(config, func(rpc.DuplexJob request) as bool
+        job = request.token
+        return true
+    end)
+    auto seed = rpc.CallFuture.allocate()
+    assert endpoint.notify(method, params, rpc.XRT_WAIT_FOREVER, seed) == rpc.XRPC_DUPLEX_ACCEPTED
+    auto held = sendNext(endpoint)
+    seed.close()
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            endpoint.step()
+        elseif scenario == 1 then
+            auto info = endpoint.info()
+            assert info.Operations == 0 and info.Outputs == 1
+        elseif scenario == 2 then
+            assert held.wire() == input
+        elseif scenario == 3 then
+            auto copy = held.retain()
+            copy.close()
+        elseif scenario <= 6 then
+            auto future = rpc.CallFuture.allocate()
+            if scenario == 6 then
+                assert endpoint.batch(flags, methods, parameters, -1, rpc.XRT_WAIT_FOREVER, future) == rpc.XRPC_DUPLEX_ACCEPTED
+            elseif scenario == 5 then
+                assert sender.notify(method, params, rpc.XRT_WAIT_FOREVER, future) == rpc.XRPC_DUPLEX_ACCEPTED
+            else
+                assert endpoint.notify(method, params, rpc.XRT_WAIT_FOREVER, future) == rpc.XRPC_DUPLEX_ACCEPTED
+            end
+            auto output = sendNext(endpoint)
+            assert future.done()
+            output.close()
+            future.close()
+        elseif scenario == 7 then
+            assert host.receive(input) == rpc.XRPC_DUPLEX_ACCEPTED
+            assert host.reply(job, "") == rpc.XRPC_DUPLEX_ACCEPTED
+        elseif scenario == 8 then
+            bool failed = false
+            try
+                endpoint.close(rpc.XRPC_CALL_OK)
+            catch Error e
+                failed = e.code == rpc.XRPC_DUPLEX_ARGUMENT
+            end
+            assert failed
+        else
+            auto fresh = rpc.Duplex.open(config)
+            fresh.close()
+            fresh.dispose()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    held.close()
+    sender.release()
+    endpoint.close()
+    endpoint.dispose()
+    host.close()
+    host.dispose()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "idle" or name == "info" or name == "wire" or name == "retain" or name == "notify" or name == "sender" or name == "batch" or name == "incoming" or name == "invalid" or name == "create"
+    auto mode = c_int((name == "idle" ? 0 : (name == "info" ? 1 : (name == "wire" ? 2 : (name == "retain" ? 3 : (name == "notify" ? 4 : (name == "sender" ? 5 : (name == "batch" ? 6 : (name == "incoming" ? 7 : (name == "invalid" ? 8 : 9))))))))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

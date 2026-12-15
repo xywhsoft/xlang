@@ -1,0 +1,33 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto config = rpc.Duplex.configInit()
+    uint64 token = 0
+    string input = "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":7}"
+    string reply = "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true}"
+    auto endpoint = rpc.Duplex.host(config, func(rpc.DuplexJob job) as bool
+        token = job.token
+        assert job.hasDocument() and job.document().Count == 1
+        auto message = job.get(c_size(0))
+        assert job.input() == input
+        assert rpc.Decoder.text(input, message.Method.Raw) == "\"ping\""
+        assert job.context().length == 3
+        return true
+    end)
+    assert endpoint.receive(input, b"a\x00b") == rpc.XRPC_DUPLEX_ACCEPTED
+    assert token != 0 and endpoint.info().Incoming == 1
+    assert endpoint.reply(token, reply) == rpc.XRPC_DUPLEX_ACCEPTED
+    auto output = endpoint.next()
+    if output == null then throw RuntimeError "no APP response" end
+    assert output.wire() == reply
+    auto selected = endpoint.selectionToken()
+    endpoint.started(selected)
+    endpoint.sent(selected)
+    output.close()
+    endpoint.close()
+    endpoint.step()
+    assert endpoint.info().Drained
+    endpoint.dispose()
+    println("xrpc duplex APP request borrow, binary context and reply token passed")
+    return 0
+end

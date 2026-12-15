@@ -1,0 +1,58 @@
+import "xrpc" as rpc
+
+func check(int mode)
+    auto endpoint = rpc.Duplex.open()
+    auto future = rpc.CallFuture.allocate()
+    int64 timeout = rpc.XRT_WAIT_FOREVER
+    if mode == 0 then timeout = int64(0) end
+    assert endpoint.call("effect", "", timeout, future) == rpc.XRPC_DUPLEX_ACCEPTED
+    if mode == 1 then assert future.cancel() end
+    if mode >= 2 then
+        endpoint.step()
+        auto output = endpoint.next()
+        if output == null then throw RuntimeError "no wire" end
+        auto token = endpoint.selectionToken()
+        endpoint.started(token)
+        if mode >= 3 then endpoint.sent(token) end
+        if mode == 4 then
+            endpoint.close(rpc.XRPC_CALL_TRANSPORT)
+        else
+            assert future.cancel()
+        end
+        endpoint.step()
+        assert output.wire() == "{\"jsonrpc\":\"2.0\",\"method\":\"effect\",\"id\":\"1\"}"
+        output.close()
+    else
+        endpoint.step()
+    end
+    auto r = future.result()
+    assert r.Status == (mode == 0 ? rpc.XRPC_CALL_TIMEOUT : (mode == 4 ? rpc.XRPC_CALL_TRANSPORT : rpc.XRPC_CALL_CANCELLED))
+    assert r.Delivery == (mode >= 2 ? rpc.XRPC_MAY_HAVE_EXECUTED : rpc.XRPC_NOT_SENT)
+    assert endpoint.info().Closing == (mode == 2 or mode == 4)
+    if mode == 3 then
+        assert endpoint.receive("{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":99}") == rpc.XRPC_DUPLEX_ACCEPTED
+        assert endpoint.info().UnknownResponses == 1
+    end
+    endpoint.close()
+    endpoint.step()
+    endpoint.dispose()
+    future.close()
+end
+
+func main(...) as int
+    for mode in range(5)
+        check(mode)
+    end
+    auto endpoint = rpc.Duplex.open()
+    auto future = rpc.CallFuture.allocate()
+    assert endpoint.call("effect", "", rpc.XRT_WAIT_FOREVER, future) == rpc.XRPC_DUPLEX_ACCEPTED
+    endpoint.step()
+    assert endpoint.receive("{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":0}") == rpc.XRPC_DUPLEX_PROTOCOL
+    assert endpoint.info().Closing and endpoint.info().ProtocolFailures == 1
+    endpoint.step()
+    endpoint.dispose()
+    assert future.result().Status == rpc.XRPC_CALL_PROTOCOL and not future.result().HasResponses
+    future.close()
+    println("xrpc duplex send boundaries, partial cancellation, late and premature responses passed")
+    return 0
+end

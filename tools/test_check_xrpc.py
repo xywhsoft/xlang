@@ -38,9 +38,9 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 39)
-        self.assertEqual(len(constants), 91)
-        self.assertEqual(sum(map(len, fields.values())), 107)
+        self.assertEqual(len(mapping), 56)
+        self.assertEqual(len(constants), 100)
+        self.assertEqual(sum(map(len, fields.values())), 157)
         self.assertEqual(mapping["xrpcPendingTakeBatch"], "Pending.takeBatch")
 
     def test_broader_sources_need_review(self):
@@ -415,7 +415,7 @@ class RpcMappingTests(unittest.TestCase):
         self.reject("native/call.c", ".DestroyUnadopted = destroyCall", ".DestroyUnadopted = NULL")
 
     def test_call_signal(self):
-        self.reject("native/call.c", "config.Wake = wake;", "config.Wake = NULL;")
+        self.reject("native/call.c", "config.Wake = xl6RpcWakeSignalSet;", "config.Wake = NULL;")
 
     def test_call_drop(self):
         self.reject("native/call.c", "config.Drop = dropSignal;", "config.Drop = NULL;")
@@ -452,6 +452,117 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_call_error(self):
         self.reject("src/dispatch.xl", "abort(error cause)", "abort(string cause)")
+
+    def test_duplex_width(self):
+        self.reject("src/duplex.xl", "c_size MaxOperations", "c_uint MaxOperations")
+
+    def test_duplex_info(self):
+        self.reject("src/duplex.xl", "uint64 ControlRefusals", "c_uint ControlRefusals")
+
+    def test_duplex_reason(self):
+        self.reject("src/duplex.xl", "c_uint Reason", "c_int Reason")
+
+    def test_duplex_expiry(self):
+        self.reject("src/duplex.xl", "@lifetime(\"callback\")", "@lifetime(\"owned\")")
+
+    def test_duplex_callback(self):
+        self.reject("src/duplex.xl", "func(DuplexJob) as bool", "func(DuplexJob) as c_int")
+
+    def test_duplex_handler(self):
+        self.reject("src/duplex.xl", "@c_owned_callback(1,-1,", "@c_owned_callback(0,-1,")
+
+    def test_duplex_context(self):
+        self.reject("src/duplex.xl", "@c_result(\"bytes_view\")", "@c_result(\"text_view\")")
+
+    def test_duplex_metadata(self):
+        self.reject("src/duplex.xl", "@c_bytes_view(1)", "@c_text_view(1)")
+
+    def test_duplex_batch(self):
+        self.reject("src/duplex.xl", "\"Params.Data\",\"Params.Size\",2", "\"Params.Data\",\"Params.Size\",1")
+
+    def test_duplex_nullable(self):
+        self.reject("src/duplex.xl", "func next() as DuplexOutput?", "func next() as DuplexOutput")
+
+    def test_duplex_release(self):
+        self.reject("src/duplex.xl", "func dispose()", "func cleanup()")
+
+    def test_duplex_sent(self):
+        self.reject("src/duplex.xl", "\"xl6RpcDuplexSent\"", "\"xl6RpcDuplexStarted\"")
+
+    def test_duplex_borrow(self):
+        self.reject("src/duplex.xl", "@c_array_field(1,\"Notify\",0", "@c_array_field(1,\"Notify\",2")
+
+    def test_duplex_token(self):
+        self.reject("src/duplex.xl", "extern \"Token\"", "extern \"User\"")
+
+    def test_duplex_status(self):
+        self.reject("src/duplex.xl", "c_int XRPC_DUPLEX_ACCEPTED", "c_uint XRPC_DUPLEX_ACCEPTED")
+
+    def test_duplex_layout(self):
+        self.reject("include/xlang_xrpc_duplex.h", "RPC_CONFIG_FIELD(MaxControlBytes);", "")
+
+    def test_duplex_prefix(self):
+        self.reject("include/xlang_xrpc_duplex.h", "offsetof(xrpcduplexconfig, Wake)", "offsetof(xrpcduplexconfig, User)")
+
+    def test_duplex_bounds(self):
+        self.reject("include/xlang_xrpc_duplex.h", "index >= job->Document->Count", "index > job->Document->Count")
+
+    def test_duplex_message(self):
+        self.reject("include/xlang_xrpc_duplex.h", "job->Messages + index", "job->Messages")
+
+    def test_duplex_finish(self):
+        self.reject("include/xlang_xrpc_duplex.h", "xl6ForeignViewCloseV1(view) && ended", "ended")
+
+    def test_duplex_reservation(self):
+        self.reject("native/duplex.c", "if (!xl6RpcCallFutureReserve(slot))", "if (false)")
+
+    def test_duplex_publish(self):
+        self.reject("native/duplex.c", "xl6RpcCallFuturePublish(slot, true, future)", "xl6RpcCallFuturePublish(slot, false, future)")
+
+    def test_duplex_rollback(self):
+        self.reject("native/duplex.c", "else xl6RpcCallFutureRollback(slot);", "")
+
+    def test_duplex_retain(self):
+        self.reject("native/duplex.c", "!owner->Hold(owner->reference.Data)", "false")
+
+    def test_duplex_trace(self):
+        self.reject("native/duplex.c", ".TraceRaw = traceEndpoint", ".TraceRaw = NULL")
+
+    def test_duplex_diagnostic(self):
+        self.reject("native/duplex.c", "if (!document) endpoint->Diagnostic", "if (document) endpoint->Diagnostic")
+
+    def test_duplex_dispatch(self):
+        self.reject("native/duplex.c", "endpoint->Handler(&job, endpoint->User)", "endpoint->Handler(&job, NULL)")
+
+    def test_duplex_notify(self):
+        self.reject("native/duplex.c", "xrpcDuplexNotify(native, method, params", "xrpcDuplexCall(native, method, params")
+
+    def test_duplex_sender(self):
+        self.reject("native/duplex.c", "leaveSender(sender);", "")
+
+    def test_duplex_exclude(self):
+        self.reject("native/duplex.c", "&idle, UINT32_MAX,", "&idle, 1,")
+
+    def test_duplex_retry(self):
+        self.reject("native/duplex.c", "&endpoint->Sender->Active, 0, XMEMORY_RELEASE", "&endpoint->Sender->Active, 1, XMEMORY_RELEASE")
+
+    def test_duplex_drain(self):
+        self.reject("native/duplex.c", "if (info.Drained) break;", "break;")
+
+    def test_duplex_wakeup(self):
+        self.reject("native/duplex.c", "xl6RpcWakeSignalSet(endpoint->Signal);", "")
+
+    def test_duplex_echo(self):
+        self.reject("native/duplex.c", "xrpcDuplexReply(endpoint->Native, token, reply)", "xrpcDuplexReply(endpoint->Native, 0, reply)")
+
+    def test_duplex_retainOutput(self):
+        self.reject("native/duplex.c", "xrpcDuplexOutputRelease(raw);", "")
+
+    def test_duplex_send(self):
+        self.reject("native/duplex.c", "xrpcDuplexStarted(endpoint->Native, token)", "xrpcDuplexSent(endpoint->Native, token)")
+
+    def test_duplex_owner(self):
+        self.reject("native/duplex.c", ".flags = XL6_FOREIGN_VIEW_DESTROY_REPORTS_FAILURE", ".flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF")
 
 
 if __name__ == "__main__":

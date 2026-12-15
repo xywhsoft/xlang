@@ -1,4 +1,4 @@
-"""Stage the audited XRT xrpc calls, dispatch, codec and pending-call providers."""
+"""Stage the audited XRT xrpc duplex, calls, dispatch, codec and pending-call providers."""
 
 from check_xrpc import audit
 from stage_xrt_native import build as build_provider, run_cli
@@ -10,7 +10,7 @@ def build(package, sdk, host_include, repository, out):
             "xrpcdecodestatus": [], "xrpcinvalidreason": [], "xrpcmessagekind": [], "xrpcvaluekind": [],
             "xrpcresponseerror": [], "xrpcresponsestatus": [], "xrpcreceiveerror": [],
             "xrpcdispatcherror": [], "xrpccallstatus": [], "xrpcdelivery": [], "xrpccallfinish": [],
-            "xrpccallerror": []}
+            "xrpccallerror": [], "xrpcduplexadmission": [], "xrpcduplexerror": []}
     return build_provider(package, sdk, host_include, repository, out, product="xrpc", audit=audit, core_records=core)
 
 

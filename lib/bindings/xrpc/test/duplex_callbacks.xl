@@ -1,0 +1,98 @@
+import "xrpc" as rpc
+
+class Service
+    rpc.Duplex? endpoint = null
+end
+
+func main(...) as int
+    rpc.DuplexJob? borrowed = null
+    auto service = Service()
+    int calls = 0
+    uint64 token = 0
+    auto config = rpc.Duplex.configInit()
+    config.MaxIncoming = c_size(1)
+    auto endpoint = rpc.Duplex.host(config, func(rpc.DuplexJob job) as bool
+        calls += 1
+        borrowed = job
+        auto owner = service.endpoint
+        if owner == null then throw RuntimeError "owner null" end
+        if calls == 1 then throw RuntimeError "job declined by exception" end
+        if calls == 2 then return false end
+        int refused = 0
+        try
+            owner.step()
+        catch Error e
+            if e.code == rpc.XRPC_DUPLEX_STATE then refused += 1 end
+        end
+        try
+            owner.dispose()
+        catch Error e
+            if e.code == rpc.XRPC_DUPLEX_STATE then refused += 1 end
+        end
+        assert refused == 2
+        token = job.token
+        if calls == 3 then
+            assert job.hasDocument() and job.get(c_size(0)).Kind == rpc.XRPC_MESSAGE_NOTIFICATION
+        else
+            assert not job.hasDocument()
+            bool missing = false
+            try
+                auto invalid = job.document()
+            catch Error
+                missing = true
+            end
+            assert missing
+        end
+        return true
+    end)
+    service.endpoint = endpoint
+    string notification = "{\"jsonrpc\":\"2.0\",\"method\":\"tick\"}"
+    bool raised = false
+    try
+        auto rejected = endpoint.receive(notification)
+    catch Error e
+        raised = e.message == "job declined by exception"
+    end
+    assert raised and calls == 1 and endpoint.info().Incoming == 0
+    assert endpoint.receive(notification) == rpc.XRPC_DUPLEX_OVERLOADED
+    assert endpoint.receive(notification) == rpc.XRPC_DUPLEX_ACCEPTED
+    assert endpoint.receive(notification) == rpc.XRPC_DUPLEX_OVERLOADED and calls == 3
+    auto expired = borrowed
+    if expired == null then throw RuntimeError "job missing" end
+    bool denied = false
+    try
+        auto invalid = expired.input()
+    catch Error
+        denied = true
+    end
+    assert denied and token > 0
+    uint64 first = token
+    assert endpoint.reply(token, "") == rpc.XRPC_DUPLEX_ACCEPTED and endpoint.next() == null
+    assert endpoint.receive("{") == rpc.XRPC_DUPLEX_ACCEPTED and calls == 4 and token != first
+    denied = false
+    try
+        endpoint.raiseDiagnostic()
+    catch Error
+        denied = true
+    end
+    assert denied
+    denied = false
+    try
+        auto wrong = endpoint.reply(first, "")
+    catch Error e
+        denied = e.code == rpc.XRPC_DUPLEX_ARGUMENT
+    end
+    assert denied and endpoint.info().Incoming == 1
+    string errorReply = "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}"
+    assert endpoint.reply(token, errorReply) == rpc.XRPC_DUPLEX_ACCEPTED
+    auto wire = endpoint.next()
+    if wire == null then throw RuntimeError "no parse response" end
+    assert wire.wire() == errorReply
+    wire.close()
+    endpoint.close()
+    endpoint.step()
+    assert endpoint.info().Drained
+    endpoint.dispose()
+    println("xrpc duplex exceptions, request refusal, reentry, expiry and malformed input passed")
+    return 0
+end

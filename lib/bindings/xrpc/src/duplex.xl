@@ -1,0 +1,116 @@
+export const c_int XRPC_DUPLEX_ERROR = -1
+export const c_int XRPC_DUPLEX_ACCEPTED = 0
+export const c_int XRPC_DUPLEX_OVERLOADED = 1
+export const c_int XRPC_DUPLEX_CLOSED = 2
+export const c_int XRPC_DUPLEX_PROTOCOL = 3
+
+export const c_int XRPC_DUPLEX_ARGUMENT = 18001
+export const c_int XRPC_DUPLEX_STATE = 18002
+export const c_int XRPC_DUPLEX_LIMIT = 18003
+export const c_int XRPC_DUPLEX_MEMORY = 18004
+
+export extern "XL6RpcDuplexConfig" struct DuplexConfig @header("xlang_xrpc_duplex.h")
+    c_size Size
+    EncodeConfig Encode
+    ResponseConfig Response
+    c_size MaxOperations
+    c_size MaxPendingCalls
+    c_size MaxIncoming
+    c_size MaxControlBytes
+    c_size MaxFixedBytes
+    c_size MaxOutputs
+    c_size MaxOutputBytes
+    c_size MaxResults
+    c_size MaxResultBytes
+    c_size MaxTemporaryBytes
+    c_size MaxWork
+end
+
+export extern "xrpcduplexinfo" struct DuplexInfo @header("xlang_xrpc_duplex.h")
+    c_size Size
+    bool Closing
+    bool Drained
+    bool Selected
+    bool Started
+    c_uint Reason
+    c_size Operations
+    c_size PendingCalls
+    c_size Incoming
+    c_size ControlBlocks
+    c_size ControlBytes
+    c_size Constructing
+    c_size TemporaryBytes
+    c_size PeakTemporaryBytes
+    c_size Outputs
+    c_size OutputBytes
+    c_size Results
+    c_size ResultBytes
+    c_size OwnedBytes
+    uint64 Accepted
+    uint64 Rejected
+    uint64 Completed
+    uint64 Received
+    uint64 UnknownResponses
+    uint64 ProtocolFailures
+    uint64 ControlRefusals
+    uint64 OutputRefusals
+    uint64 ResultRefusals
+    c_double NextDeadline
+    bool More
+end
+
+export extern "const XL6RpcJob*" class DuplexJob @header("xlang_xrpc_duplex.h") @lifetime("callback")
+    native point handle
+    extern "Token" @c_field get token() as uint64
+    extern "xl6RpcJobInput" @no_raise @c_result("text_view") func input() as string
+    extern "xl6RpcJobContext" @no_raise @c_result("bytes_view") func context() as bytes
+    extern "xl6RpcJobValid" @no_raise func hasDocument() as bool
+    extern "xl6RpcJobDocument" @no_raise @c_output(1,1) func document() as Document
+    extern "xl6RpcJobGet" @no_raise @c_output(2,1) func get(c_size index) as Message
+end
+
+export typedef DuplexRequest = func(DuplexJob) as bool
+
+extern "xl6RpcDuplexDrop" @header("xlang_xrpc_duplex.h") @no_raise @nonblocking @c_result("local_drop") func _dropDuplex(Duplex endpoint)
+extern "xl6RpcSenderDrop" @header("xlang_xrpc_duplex.h") @no_raise @nonblocking @c_result("local_drop") func _dropSender(DuplexSender sender)
+extern "xrpcDuplexOutputRelease" @header("xlang_xrpc_duplex.h") @no_raise @nonblocking @c_result("local_drop") func _releaseOutput(DuplexOutput output)
+
+export extern "xrpcduplexoutput*" class DuplexOutput @header("xlang_xrpc_duplex.h") @lifetime("owned") @policy("xl6RpcOutputPolicy")
+    native point handle
+    extern "xrpcDuplexOutputWire" @no_raise @c_const(0) @c_result("text_view") func wire() as string
+    extern "xl6RpcDuplexOutputRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseOutput) func retain() as DuplexOutput
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RpcSender*" class DuplexSender @header("xlang_xrpc_duplex.h") @lifetime("owned") @policy("xl6RpcSenderPolicy")
+    native point handle
+    extern "xl6RpcSenderCall" @no_raise @c_text_view(0) @c_text_view(1) @c_result("integer_min",0) func call(string method, string params, int64 timeout, CallFuture output) as c_int
+    extern "xl6RpcSenderNotify" @no_raise @c_text_view(0) @c_text_view(1) @c_result("integer_min",0) func notify(string method, string params, int64 timeout, CallFuture output) as c_int
+    extern "xl6RpcSenderBatch" @no_raise @c_array_group(1,0,3,"size_t",3) @c_array_record(1,"xrpcduplexitem") @c_array_field(1,"Notify",0,"value") @c_array_span_field(1,"Method.Data","Method.Size",1,"const char*","size_t") @c_array_span_field(1,"Params.Data","Params.Size",2,"const char*","size_t") @c_result("integer_min",0) func batch(array<bool> notifications, array<string> methods, array<string> parameterSets, int count, int64 timeout, CallFuture output) as c_int
+    extern "xl6RpcSenderClose" @no_raise @c_result("bool_status") func close(c_uint reason=XRPC_CALL_CLOSED)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
+
+export extern "XL6RpcDuplex*" class Duplex @header("xlang_xrpc_duplex.h") @lifetime("owned") @policy("xl6RpcDuplexPolicy")
+    native point handle
+    static extern "xl6RpcDuplexConfigInit" @no_raise @c_output(0,1) func configInit() as DuplexConfig
+    static extern "xl6RpcDuplexCreate" @no_raise @c_null(0,"const XL6RpcDuplexConfig*") @c_result("owned_view") @factory(2,0,_dropDuplex) func open(WakeSignal? wake=null) as Duplex
+    static extern "xl6RpcDuplexCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(2,0,_dropDuplex) func open(DuplexConfig config, WakeSignal? wake=null) as Duplex
+    static extern "xl6RpcDuplexHost" @no_raise @c_ref(0) @c_owned_callback(1,-1,"XL6RpcJobOwner",0) @c_result("owned_view") @factory(5,0,_dropDuplex) func host(DuplexConfig config, DuplexRequest handler, WakeSignal? wake=null) as Duplex
+    extern "xl6RpcDuplexSender" @no_raise @c_result("owned_view") @factory(1,0,_dropSender) func sender() as DuplexSender
+    extern "xl6RpcDuplexCall" @no_raise @c_text_view(0) @c_text_view(1) @c_result("integer_min",0) func call(string method, string params, int64 timeout, CallFuture output) as c_int
+    extern "xl6RpcDuplexNotify" @no_raise @c_text_view(0) @c_text_view(1) @c_result("integer_min",0) func notify(string method, string params, int64 timeout, CallFuture output) as c_int
+    extern "xl6RpcDuplexBatch" @no_raise @c_array_group(1,0,3,"size_t",3) @c_array_record(1,"xrpcduplexitem") @c_array_field(1,"Notify",0,"value") @c_array_span_field(1,"Method.Data","Method.Size",1,"const char*","size_t") @c_array_span_field(1,"Params.Data","Params.Size",2,"const char*","size_t") @c_result("integer_min",0) func batch(array<bool> notifications, array<string> methods, array<string> parameterSets, int count, int64 timeout, CallFuture output) as c_int
+    extern "xl6RpcDuplexClose" @no_raise @c_result("bool_status") func close(c_uint reason=XRPC_CALL_CLOSED)
+    extern "xl6RpcDuplexReceiveText" @no_raise @c_text_view(0) @c_result("integer_min",0) func receive(string input) as c_int
+    extern "xl6RpcDuplexReceive" @no_raise @c_text_view(0) @c_bytes_view(1) @c_result("integer_min",0) func receive(string input, bytes context) as c_int
+    extern "xl6RpcDuplexRaiseDiagnostic" @no_raise @c_result("bool_status") func raiseDiagnostic()
+    extern "xl6RpcDuplexReply" @no_raise @c_text_view(1) @c_result("integer_min",0) func reply(uint64 token, string wire) as c_int
+    extern "xl6RpcDuplexStep" @no_raise @c_result("bool_status") func step()
+    extern "xl6RpcDuplexNext" @no_raise @c_result("owned_view") @factory(1,0,_releaseOutput) func next() as DuplexOutput?
+    extern "xl6RpcDuplexToken" @no_raise func selectionToken() as uint64
+    extern "xl6RpcDuplexStarted" @no_raise @c_result("bool_status") func started(uint64 token)
+    extern "xl6RpcDuplexSent" @no_raise @c_result("bool_status") func sent(uint64 token)
+    extern "xl6RpcDuplexInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as DuplexInfo
+    extern "xl6RpcDuplexDestroy" @no_raise @c_control(0) @c_result("bool_status") func dispose()
+end

@@ -38,7 +38,7 @@ int xl6RpcWakeSignalAllocate(XL6RpcWakeSignal** output)
     return 0;
 }
 
-static bool retainSignal(XL6RpcWakeSignal* signal)
+bool xl6RpcWakeSignalRetain(XL6RpcWakeSignal* signal)
 {
     uint32 refs = xrtAtomic32Load(&signal->References, XMEMORY_RELAXED);
     while (refs != UINT32_MAX) {
@@ -71,10 +71,15 @@ static void dropSignal(void* raw) { (void)releaseSignal(raw); }
 
 /* Cancellation may still be unwinding after Destroy returns. Both callbacks
  * are native-only. Their one reference follows the producer's LAST drop. */
-static void wake(void* raw)
+void xl6RpcWakeSignalSet(void* raw)
 {
     XL6RpcWakeSignal* signal = raw;
     (void)xrtEventSet(&signal->Event);
+}
+
+bool xl6RpcWakeSignalReset(XL6RpcWakeSignal* signal)
+{
+    return xrtEventReset(&signal->Event);
 }
 
 int xl6RpcWakeSignalWaitFor(XL6RpcWakeSignal* signal, int64 timeout)
@@ -116,23 +121,40 @@ const XL6_ForeignViewDescriptorV1 xl6RpcCallFuturePolicy = {
     .Destroy = destroyFuture, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
 };
 
+bool xl6RpcCallFutureReserve(XL6RpcCallFuture* slot)
+{
+    void* empty = NULL;
+    if (!xrtAtomicPtrCompareExchange(&slot->Observer, &empty, slot, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE)) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
+    return true;
+}
+
+void xl6RpcCallFuturePublish(XL6RpcCallFuture* slot, bool batch, xfuture* observer)
+{
+    slot->Batch = batch;
+    xrtAtomicPtrStore(&slot->Observer, observer, XMEMORY_RELEASE);
+}
+
+void xl6RpcCallFutureRollback(XL6RpcCallFuture* slot)
+{
+    xrtAtomicPtrStore(&slot->Observer, NULL, XMEMORY_RELEASE);
+}
+
 static int create(const XL6RpcCallConfig* source, bool batch, size_t count, XL6RpcCallFuture* slot,
                   XL6RpcWakeSignal* signal, xrpccall** output)
 {
     *output = NULL;
-    void* empty = NULL;
-    if (!xrtAtomicPtrCompareExchange(&slot->Observer, &empty, slot, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE)) {
-        xrtSetErrorKind(XERR_STATE);
-        return -1;
-    }
+    if (!xl6RpcCallFutureReserve(slot)) return -1;
     xrpccallconfig config = {0};
     if (source) {
         config.Size = source->Size;
         config.Timeout = source->Timeout;
     } else if (signal && !xrpcCallConfigInit(&config)) goto rollback;
     if (signal) {
-        if (!retainSignal(signal)) goto rollback;
-        config.Wake = wake;
+        if (!xl6RpcWakeSignalRetain(signal)) goto rollback;
+        config.Wake = xl6RpcWakeSignalSet;
         config.Drop = dropSignal;
         config.User = signal;
     }
@@ -143,11 +165,10 @@ static int create(const XL6RpcCallConfig* source, bool batch, size_t count, XL6R
         if (signal) dropSignal(signal);
         goto rollback;
     }
-    slot->Batch = batch;
-    xrtAtomicPtrStore(&slot->Observer, observer, XMEMORY_RELEASE);
+    xl6RpcCallFuturePublish(slot, batch, observer);
     return 0;
 rollback:
-    xrtAtomicPtrStore(&slot->Observer, NULL, XMEMORY_RELEASE);
+    xl6RpcCallFutureRollback(slot);
     return -1;
 }
 

@@ -1,0 +1,106 @@
+import "xrpc" as rpc
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func create(rpc.WakeSignal signal) as rpc.Duplex
+    auto config = rpc.Duplex.configInit()
+    auto handler = func(rpc.DuplexJob job) as bool
+        return job.hasDocument()
+    end
+    for i in range(128)
+        bool failed = false
+        bool injected = false
+        rpc.Duplex? endpoint = null
+        assert failAfter(uint64(i))
+        try
+            endpoint = rpc.Duplex.host(config, handler, signal)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if endpoint != null then
+            assert i > 0 and not failed and not injected
+            return endpoint
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no endpoint allocation"
+end
+
+func submit(rpc.Duplex endpoint, rpc.CallFuture future)
+    array<bool> flags = [false, true]
+    array<string> names = ["call", "note"]
+    array<string> params = ["", "[]"]
+    for i in range(96)
+        bool failed = false
+        bool injected = false
+        c_int state = rpc.XRPC_DUPLEX_ERROR
+        assert failAfter(uint64(i))
+        try
+            state = endpoint.batch(flags, names, params, -1, rpc.XRT_WAIT_FOREVER, future)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if state == rpc.XRPC_DUPLEX_ACCEPTED then
+            assert i > 0 and not failed and not injected
+            return
+        end
+        assert failed and injected
+        auto info = endpoint.info()
+        assert info.Operations == 0 and info.PendingCalls == 0 and info.Constructing == 0
+        assert info.ControlBlocks == 0 and info.TemporaryBytes == 0 and info.Outputs == 0 and info.Results == 0
+    end
+    throw RuntimeError "no successful batch submission"
+end
+
+func selectOutput(rpc.Duplex endpoint) as rpc.DuplexOutput
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        rpc.DuplexOutput? output = null
+        assert failAfter(uint64(i))
+        try
+            output = endpoint.next()
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if output != null then
+            assert i > 0 and not failed and not injected
+            return output
+        end
+        assert failed and injected and not endpoint.info().Selected
+    end
+    throw RuntimeError "no successful selection"
+end
+
+func main(...) as int
+    auto signal = rpc.WakeSignal.allocate()
+    auto endpoint = create(signal)
+    auto future = rpc.CallFuture.allocate()
+    submit(endpoint, future)
+    endpoint.step()
+    auto selected = selectOutput(endpoint)
+    assert endpoint.info().Selected
+    auto token = endpoint.selectionToken()
+    endpoint.started(token)
+    endpoint.sent(token)
+    selected.close()
+    signal.close()
+    endpoint.close()
+    endpoint.step()
+    endpoint.dispose()
+    assert future.result().Status == rpc.XRPC_CALL_CLOSED and future.result().Delivery == rpc.XRPC_MAY_HAVE_EXECUTED
+    future.close()
+    println("xrpc duplex callback owner OOM, batch rollback and atomic selection passed")
+    return 0
+end

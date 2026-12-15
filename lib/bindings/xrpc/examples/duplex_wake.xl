@@ -1,0 +1,49 @@
+import concurrent
+import "xrpc" as rpc
+
+// 工作线程只持有发送入口和观察者。主线程推进端点。
+func runWorker(rpc.Duplex endpoint, rpc.WakeSignal signal)
+    auto sender = endpoint.sender()
+    try
+        auto future = rpc.CallFuture.allocate()
+        try
+            auto worker = thread(func() as int
+                auto state = sender.call("status", "", rpc.XRT_WAIT_FOREVER, future)
+                if state != rpc.XRPC_DUPLEX_ACCEPTED then return 1 end
+                if not future.cancel() then return 2 end
+                return 3
+            end)
+            auto wake = signal.waitFor(5000)
+            // 本例等工作线程提交和取消都结束，再处理合并的唤醒信号。
+            if not worker.wait() or worker.exitCode() != 3 then throw RuntimeError "工作线程失败" end
+            if wake != rpc.XWAIT_OK then throw RuntimeError "未收到信号" end
+            signal.reset()
+            endpoint.step()
+            println("cancelled", future.result().Status == rpc.XRPC_CALL_CANCELLED)
+            println("not sent", future.result().Delivery == rpc.XRPC_NOT_SENT)
+        finally
+            future.close()
+        end
+    finally
+        sender.release()
+    end
+end
+
+func main(...) as int
+    auto signal = rpc.WakeSignal.allocate()
+    try
+        auto endpoint = rpc.Duplex.open(signal)
+        try
+            runWorker(endpoint, signal)
+        finally
+            endpoint.close()
+            while not endpoint.info().Drained
+                endpoint.step()
+            end
+            endpoint.dispose()
+        end
+    finally
+        signal.close()
+    end
+    return 0
+end

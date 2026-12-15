@@ -1,0 +1,35 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    // 这里用标准输出模拟一次成功的整包发送。
+    auto endpoint = rpc.Duplex.open()
+    try
+        auto future = rpc.CallFuture.allocate()
+        try
+            auto accepted = endpoint.notify("tick", "[1]", rpc.XRT_WAIT_FOREVER, future)
+            if accepted != rpc.XRPC_DUPLEX_ACCEPTED then throw RuntimeError "通知未被接收" end
+            endpoint.step()
+            auto output = endpoint.next()
+            if output == null then throw RuntimeError "没有待发送的消息" end
+            try
+                auto token = endpoint.selectionToken()
+                endpoint.started(token)
+                println(output.wire())
+                endpoint.sent(token)
+            finally
+                output.close()
+            end
+            // 完成只代表传输已接收整条消息。
+            println("sent", future.result().Status == rpc.XRPC_CALL_NOTIFY_DONE)
+        finally
+            future.close()
+        end
+    finally
+        endpoint.close()
+        while not endpoint.info().Drained
+            endpoint.step()
+        end
+        endpoint.dispose()
+    end
+    return 0
+end

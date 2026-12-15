@@ -14,7 +14,11 @@ from snapshot_xrt_extlibs import read_blobs
 from stage_xjwt_dynamic import write_text
 
 
+DUPLEX_FILES = ("extlibs/xrpc/examples/duplex/app_dispatch.h", "extlibs/xrpc/include/xrpc/duplex.h",
+                "include/xrt/thread.h", "include/xrt/json.h")
 CASES = {
+    "duplex": ("[PASS] xrpc duplex: APP reply tokens, wire/backpressure, exact IDs, typed stops, OOM, "
+               "producers, lifetime and deadlines"),
     "call": ("[PASS] xrpc call: typed-Future/delivery/cancel-deadline/retained-payload/cause/"
              "observer-drop/reentry/nonblocking-cancel-tail/4096-OOM-prefixes/preallocated-completion"),
     "dispatch": ("[PASS] xrpc dispatch: full-validation/batches/notifications/exact-id/stack-lifetime/"
@@ -44,6 +48,7 @@ end
 
 PROBE = """#define XRT_MODULE_MEMORY_STATS
 #define XRT_MODULE_THREAD
+#define XRT_MODULE_EVENT
 #include "xlang_xrpc.h"
 #ifndef XRT_FEATURE_THREAD
 #error "the RPC response reader test needs real thread support"
@@ -61,7 +66,7 @@ def check(xl, xrt, out):
     out.mkdir(parents=True)
     table = lock_inputs(xrt, out)
     directory = "extlibs/xrpc/tests"
-    files = ["tests/test.h", f"{directory}/test.h", *(f"{directory}/test_{name}.c" for name in CASES)]
+    files = [*DUPLEX_FILES, "tests/test.h", f"{directory}/test.h", *(f"{directory}/test_{name}.c" for name in CASES)]
     source = out / "upstream"
     for path, data in read_blobs(xrt, table["revision"], files).items():
         target = source / path
@@ -80,6 +85,8 @@ def check(xl, xrt, out):
             write_text(peer, PROBE.replace("@CASE@", case))
             args = [entry, peer, "--inc-path", package / "include", "--inc-path", package / "vendor",
                     "--inc-path", source, "--native-linkage", mode]
+            if case == "duplex":
+                args.extend(["--inc-path", source / "include", "--inc-path", source / "extlibs/xrpc/include"])
             jit = run([xl, "run", *args], folder, env, expected, timeout=240)
             image = folder / ("consumer.exe" if os.name == "nt" else "consumer")
             inputs = folder / "inputs.json"
@@ -88,6 +95,8 @@ def check(xl, xrt, out):
             paths = {Path(r["path"]).resolve(): r["sha256"] for r in report["files"]}
             required = [entry, peer, providers[mode], package / "vendor/xrpc.h",
                         source / f"{directory}/test_{case}.c", source / "tests/test.h", source / directory / "test.h"]
+            if case == "duplex":
+                required.extend(source / path for path in DUPLEX_FILES)
             if (not report["complete"] or report.get("XLANG_PACKAGE_PATH")
                     or report["artifact"]["sha256"] != sha256(image)
                     or any(paths.get(path) != sha256(path) for path in required)):

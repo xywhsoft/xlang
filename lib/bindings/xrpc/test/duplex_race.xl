@@ -1,0 +1,48 @@
+import concurrent
+import "xrpc" as rpc
+
+func main(...) as int
+    for round in range(12)
+        auto owner = rpc.Duplex.open()
+        auto sender = owner.sender()
+        auto future = rpc.CallFuture.allocate()
+        auto worker = thread(func() as int
+            try
+                auto state = sender.call("task", "[]", rpc.XRT_WAIT_FOREVER, future)
+                if state == rpc.XRPC_DUPLEX_ACCEPTED then return 1 end
+                if state == rpc.XRPC_DUPLEX_CLOSED then return 2 end
+            catch Error e
+                if e.code == rpc.XRPC_DUPLEX_STATE then return 3 end
+            end
+            return 4
+        end)
+        owner.close()
+        owner.step()
+        bool retry = false
+        try
+            owner.dispose()
+        catch Error e
+            assert e.code == rpc.XRPC_DUPLEX_STATE
+            retry = true
+        end
+        assert worker.waitTimeout(5000) and worker.wait()
+        if retry then
+            owner.step()
+            assert owner.info().Drained
+            owner.dispose()
+        end
+        auto result = worker.exitCode()
+        if result == 1 then
+            assert future.result().Status == rpc.XRPC_CALL_CLOSED
+        else
+            assert result == 2 or result == 3
+            auto next = rpc.Call.open(future)
+            next.close()
+            assert future.result().Status == rpc.XRPC_CALL_CLOSED
+        end
+        future.close()
+        sender.release()
+    end
+    println("xrpc duplex sender admission racing with close and destruction passed")
+    return 0
+end

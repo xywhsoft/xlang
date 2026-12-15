@@ -1,0 +1,38 @@
+import "xrpc" as rpc
+
+class Service
+    rpc.Duplex? owner = null
+end
+
+func abandon()
+    auto service = Service()
+    auto config = rpc.Duplex.configInit()
+    config.MaxWork = c_size(1)
+    auto endpoint = rpc.Duplex.host(config, func(rpc.DuplexJob job) as bool
+        return service.owner != null and job.token > 0
+    end)
+    service.owner = endpoint
+    assert endpoint.receive("{\"jsonrpc\":\"2.0\",\"method\":\"n\"}") == rpc.XRPC_DUPLEX_ACCEPTED
+    auto observer = rpc.CallFuture.allocate()
+    assert endpoint.call("m", "", rpc.XRT_WAIT_FOREVER, observer) == rpc.XRPC_DUPLEX_ACCEPTED
+    observer.close()
+    // Both incoming work and an unpublished result are still outstanding.
+end
+
+func pending() as rpc.CallFuture
+    auto observer = rpc.CallFuture.allocate()
+    auto owner = rpc.Duplex.open()
+    assert owner.call("send", "", rpc.XRT_WAIT_FOREVER, observer) == rpc.XRPC_DUPLEX_ACCEPTED
+    return observer
+end
+
+func main(...) as int
+    auto future = pending()
+    assert future.waitFor(0) == rpc.XWAIT_OK and future.result().Status == rpc.XRPC_CALL_CLOSED
+    future.close()
+    for i in range(3)
+        abandon()
+    end
+    println("xrpc duplex abandoned call and callback cycles prepared for module retirement")
+    return 0
+end

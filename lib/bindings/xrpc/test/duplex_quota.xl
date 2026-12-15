@@ -1,0 +1,70 @@
+import "xrpc" as rpc
+
+func send(rpc.Duplex endpoint)
+    auto output = endpoint.next()
+    if output == null then throw RuntimeError "no output" end
+    auto token = endpoint.selectionToken()
+    endpoint.started(token)
+    endpoint.sent(token)
+    output.close()
+end
+
+func main(...) as int
+    auto config = rpc.Duplex.configInit()
+    config.MaxResults = c_size(3)
+    auto endpoint = rpc.Duplex.open(config)
+    auto held = rpc.CallFuture.allocate()
+    auto live = rpc.CallFuture.allocate()
+    assert endpoint.call("first", "", rpc.XRT_WAIT_FOREVER, held) == rpc.XRPC_DUPLEX_ACCEPTED
+    assert endpoint.call("second", "", rpc.XRT_WAIT_FOREVER, live) == rpc.XRPC_DUPLEX_ACCEPTED
+    endpoint.step()
+    send(endpoint)
+    send(endpoint)
+    assert endpoint.receive("{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":1}") == rpc.XRPC_DUPLEX_ACCEPTED
+    assert endpoint.info().Results == 3
+    string reply = "{\"jsonrpc\":\"2.0\",\"id\":\"2\",\"result\":2}"
+    bool refused = false
+    try
+        auto invalid = endpoint.receive(reply)
+    catch Error
+        refused = true
+    end
+    auto before = endpoint.info()
+    assert refused and before.ResultRefusals > 0 and not live.done() and not before.Closing
+    assert endpoint.receive("{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":1}") == rpc.XRPC_DUPLEX_ACCEPTED
+    assert endpoint.info().UnknownResponses == 1 and not live.done()
+    held.close()
+    assert endpoint.receive(reply) == rpc.XRPC_DUPLEX_ACCEPTED
+    assert live.result().Status == rpc.XRPC_CALL_OK
+    live.close()
+    endpoint.close()
+    endpoint.step()
+    endpoint.dispose()
+
+    config.MaxOutputs = c_size(1)
+    auto other = rpc.Duplex.open(config)
+    auto first = rpc.CallFuture.allocate()
+    auto second = rpc.CallFuture.allocate()
+    assert other.notify("n", "", rpc.XRT_WAIT_FOREVER, first) == rpc.XRPC_DUPLEX_ACCEPTED
+    other.step()
+    auto output = other.next()
+    if output == null then throw RuntimeError "no output" end
+    auto token = other.selectionToken()
+    other.started(token)
+    other.sent(token)
+    assert first.done() and other.info().Outputs == 1
+    first.close()
+    assert other.notify("later", "", rpc.XRT_WAIT_FOREVER, second) == rpc.XRPC_DUPLEX_OVERLOADED
+    assert other.info().OutputRefusals > 0 and other.info().Operations == 0
+    output.close()
+    assert other.notify("later", "", rpc.XRT_WAIT_FOREVER, second) == rpc.XRPC_DUPLEX_ACCEPTED
+    other.step()
+    send(other)
+    assert second.result().Status == rpc.XRPC_CALL_NOTIFY_DONE
+    other.close()
+    other.step()
+    other.dispose()
+    second.close()
+    println("xrpc duplex retained output and result quotas, refusal and retry passed")
+    return 0
+end
