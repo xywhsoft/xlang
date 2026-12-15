@@ -1820,8 +1820,11 @@ static int xl6IrCgenEmitInstruction(
                         xl6OutputPrintf(out, "    goto b%u;\n", (unsigned)instruction->trueTarget);
                     } else if (array && array->stackArrayOp==XL6_STACK_ARRAY_INDEX) {
                         xl6IrCgenEmitStackArrayIndexTest(out,module,function,source,instruction,array);
-                    } else if (array && (array->stackArrayOp==XL6_STACK_ARRAY_APPEND ||
-                                         array->stackArrayOp==XL6_STACK_ARRAY_CHECKED_COUNT)) {
+                    } else if (array && array->stackArrayOp &&
+                               (array->stackArrayOp==XL6_STACK_ARRAY_APPEND ||
+                                array->stackArrayOp==XL6_STACK_ARRAY_AT ||
+                                source->runtimeOp==XL6_IR_RUNTIME_XVALUE_COUNT)) {
+                        /* Folding the length still leaves its checked boundary. */
                         xl6IrCgenEmitLeafCleanupBranch(out,instruction,0,true);
                     } else if (array && array->stackArrayOp) {
                         xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);

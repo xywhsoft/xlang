@@ -1,0 +1,42 @@
+// A pending cleanup before an item is visible before the accumulator changes.
+func direct() as int
+    int total = 0
+    try
+        for item in array[2, 5]
+            total += item
+        end
+    catch err
+        return -total
+    end
+    return total
+end
+
+func named() as int
+    array<int> values = array[2, 5]
+    int total = 0
+    try
+        for item in values
+            total += item
+        end
+    catch err
+        return -total
+    end
+    return total
+end
+
+// The branch keeps this body separate from the indexed load.
+func conditional(int limit) as int
+    int total = 0
+    try
+        for item in array[2, 5]
+            if item > limit then total += item end
+        end
+    catch err
+        return -total
+    end
+    return total
+end
+
+assert conditional(3) == 5
+assert direct() == 7
+assert named() == 7

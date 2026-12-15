@@ -486,6 +486,18 @@ if ([regex]::Matches($leafText, 'static inline bool xlir_array_access_end\(').Co
 & $xl run (Join-Path $cases 'cgen_xlir_array_leaf_host.c') --inc-path $foldDir
 if ($LASTEXITCODE) { throw 'Private array access lost a cleanup, diagnostic or storage update' }
 
+$stackC = Join-Path $foldDir 'cgen_xlir_stack_array_cleanup.c'
+& $xl cgen (Join-Path $cases 'cgen_xlir_stack_array_cleanup.xl') --backend xlir --emit $stackC
+if ($LASTEXITCODE) { throw 'Stack array cleanup Cgen failed' }
+$stackText = [IO.File]::ReadAllText($stackC)
+if ([regex]::Matches($stackText, 'int64_t stack_array_\d+\[2\];').Count -ne 3 -or
+    [regex]::Matches($stackText, 'if \(!xlir_complete_leaf_cleanup\(\)\) goto b\d+;').Count -ne 2 -or
+    $stackText.Contains('xl6ArrayReadI64V1(') -or $stackText.Contains('xl6CollectionCountV1(')) {
+    throw 'Expected three stack loops with two fused bodies and no heap array reads'
+}
+& $xl run (Join-Path $cases 'cgen_xlir_stack_array_cleanup_host.c') --inc-path $foldDir
+if ($LASTEXITCODE) { throw 'Stack array count or item cleanup observed the wrong prefix' }
+
 $continuationOutput = Join-Path $outputDir ("array-language-lifetimes-" + [Guid]::NewGuid().ToString('N'))
 & python (Join-Path $Root 'tools\check_stdlib_collection_continuations.py') --array-only --out $continuationOutput
 if ($LASTEXITCODE -ne 0) { throw 'Array language lifetime O0/O2 gate failed' }

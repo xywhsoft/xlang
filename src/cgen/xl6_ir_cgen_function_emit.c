@@ -168,37 +168,6 @@ static void xl6IrCgenPlanStackCleanupBranches(const XL6_IrModule* module,const X
     }
 }
 
-/* A folded Count block can consist entirely of erased stack values and
- * a known-success test. Jump straight to that test's normal successor. */
-static XL6_IrBlockId xl6IrCgenFoldedStackCountSuccess(const XL6_IrModule* module,
-    const XL6_IrFunction* function,const XL6_IrInstruction* cloneTest)
-{
-    if (cloneTest->kind!=XL6_IR_INSTR_ERROR_TEST || cloneTest->operandCount!=1) return 0;
-    XL6_IrValueId array=module->operands[cloneTest->firstOperand];
-    const XL6_IrCgenValueSite* original=xl6IrCgenValueSite(module,array);
-    if (!original || original->stackArrayOp!=XL6_STACK_ARRAY_STORAGE) return 0;
-    XL6_IrBlockId target=cloneTest->trueTarget;
-    if (target<=function->firstBlock || target>function->firstBlock+function->blockCount) return 0;
-    const XL6_IrBlock* block=&module->blocks[target-1];
-    if (block->instructionCount!=4) return 0;
-    const XL6_IrInstruction* store=&module->instructions[block->firstInstruction];
-    const XL6_IrInstruction* load=store+1;
-    const XL6_IrInstruction* count=store+2;
-    const XL6_IrInstruction* test=store+3;
-    if (store->kind!=XL6_IR_INSTR_STORE || store->operandCount!=1 ||
-        module->operands[store->firstOperand]!=array ||
-        load->kind!=XL6_IR_INSTR_LOAD || load->targetSymbol!=store->targetSymbol) return 0;
-    if (test->kind!=XL6_IR_INSTR_ERROR_TEST || test->operandCount!=1 ||
-        count->kind!=XL6_IR_INSTR_RUNTIME_CALL || count->runtimeOp!=XL6_IR_RUNTIME_XVALUE_COUNT ||
-        count->operandCount!=1 || module->operands[count->firstOperand]!=load->result ||
-        module->operands[test->firstOperand]!=count->result) return 0;
-    const XL6_IrCgenValueSite* length=xl6IrCgenValueSite(module,count->result);
-    const XL6_IrCgenValueSite* staged=xl6IrCgenValueSite(module,load->result);
-    if (!length || length->stackArrayOp!=XL6_STACK_ARRAY_OMIT || length->arrayView!=array ||
-        !staged || staged->stackArrayOp!=XL6_STACK_ARRAY_OMIT || staged->arrayView!=array) return 0;
-    return test->trueTarget;
-}
-
 static bool xl6IrCgenLocalLeafCleanup(const XL6_IrModule* module,
     const XL6_IrLocalForeignPlan* plan,XL6_SymbolId symbol)
 {
@@ -1828,6 +1797,11 @@ static int xl6IrCgenEmitFunction(
                 continue;
             }
             if (continuation && j+1==block->firstInstruction+block->instructionCount) {
+                /* A fused stack read must observe deferred failures before
+                 * committing the first visible effect of the loop body. */
+                if (raw->expression.mode==XL6_CGEN_BOUNDED_STACK_ARRAY)
+                    xl6OutputPrintf(out,"    if (!xlir_complete_leaf_cleanup()) goto b%u;\n",
+                        (unsigned)instruction->falseTarget);
                 size_t end=continuation->firstInstruction+continuation->instructionCount-1;
                 size_t first=continuation->firstInstruction+(raw->expression.elidedBinding ? 1u : 0u);
                 for (size_t k=first;ok && k<end;++k)
@@ -1841,12 +1815,6 @@ static int xl6IrCgenEmitFunction(
                 if (!readFlags && xl6IrCgenEmitManagedByteEntry(out,module,function,block,instruction,boundedReadBlocks))
                     continue;
                 if (instruction->kind==XL6_IR_INSTR_JUMP && instruction->trueTarget==following) continue;
-                XL6_IrBlockId success=hasPrivateArrays && !retainedRead
-                    ? xl6IrCgenFoldedStackCountSuccess(module,function,instruction) : 0;
-                if (success) {
-                    if (success!=following) xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)success);
-                    continue;
-                }
                 if (instruction->kind==XL6_IR_INSTR_BRANCH &&
                     (instruction->trueTarget==following || instruction->falseTarget==following)) {
                     xl6IrCgenEmitScalarBranch(out,module,instruction,following);
