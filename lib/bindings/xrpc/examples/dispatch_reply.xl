@@ -1,0 +1,25 @@
+import "xrpc" as rpc
+
+func handle(rpc.Request request, rpc.Reply reply) as c_int
+    // method() 返回带引号的 JSON 原文。这个入门例子只匹配一种拼写。
+    if request.method() != "\"ping\"" then return rpc.UNHANDLED end
+    reply.result("\"pong\"")
+    return rpc.HANDLED
+end
+
+func main(...) as int
+    string input = "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":42}"
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(1))
+    try
+        // 输出对象只在回调里有效。把编码好的字节保存在自己的缓冲区。
+        auto output = Buffer(128)
+        dispatcher.dispatch(input, handle, func(rpc.Outgoing item, bool batch, c_size bytes) as bool
+            if not output.resize(int(bytes)) then return false end
+            return item.write(output) == bytes
+        end)
+        println(output.text(int(dispatcher.info().OutputBytes)))
+    finally
+        dispatcher.close()
+    end
+    return 0
+end

@@ -1,0 +1,87 @@
+import "xrpc" as rpc
+
+func handle(rpc.Request message, rpc.Reply reply) as c_int
+    reply.result("null")
+    return rpc.HANDLED
+end
+
+func main(...) as int
+    bool failed = false
+    try
+        auto empty = rpc.Dispatcher.allocate(c_size(0))
+    catch Error
+        failed = true
+    end
+    assert failed
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(2))
+    string call = "{\"jsonrpc\":\"2.0\",\"method\":\"m\",\"id\":1}"
+    string batch = "[" + call + "," + call + "]"
+    int emitted = 0
+    auto accept = func(rpc.Outgoing item, bool many, c_size bytes) as bool
+        emitted += 1
+        return true
+    end
+    try
+        dispatcher.dispatch(call, handle, accept)
+        auto first = dispatcher.info()
+        assert first.Replies == 1
+        for i in range(3)
+            auto config = rpc.Dispatcher.configInit()
+            string wire = batch
+            if i == 0 then config.MaxReplies = c_size(0) end
+            if i == 1 then config.MaxReplies = c_size(1) end
+            if i == 2 then wire = "[" + call + "," + call + "," + call + "]" end
+            failed = false
+            try
+                dispatcher.dispatch(wire, config, handle, accept)
+            catch Error e
+                if i == 0 then failed = e.code == rpc.XRPC_DISPATCH_ARGUMENT end
+                if i == 1 then failed = e.code == rpc.XRPC_DISPATCH_LIMIT end
+                if i == 2 then failed = e.code == rpc.XRPC_CODEC_CAPACITY end
+            end
+            assert failed and emitted == 1 and dispatcher.info().OutputBytes == first.OutputBytes and not dispatcher.info().Batch
+        end
+
+        auto budget = rpc.Dispatcher.configInit()
+        budget.MaxOutputBytes = first.OutputBytes + c_size(2)
+        failed = false
+        try
+            dispatcher.dispatch(batch, budget, handle, accept)
+        catch Error e
+            failed = e.code == rpc.XRPC_DISPATCH_LIMIT
+        end
+        auto info = dispatcher.info()
+        assert failed and emitted == 2 and info.Batch and info.Replies == 1
+        assert info.Invoked == 2 and info.Visited == 1 and info.OutputBytes == budget.MaxOutputBytes
+        failed = false
+        try
+            dispatcher.dispatch(batch, handle, func(rpc.Outgoing item, bool many, c_size bytes) as bool
+                return false
+            end)
+        catch Error e
+            failed = e.code == rpc.XRPC_DISPATCH_SINK
+        end
+        assert failed and dispatcher.info().Invoked == 1 and dispatcher.info().Replies == 0
+
+        for i in range(2)
+            failed = false
+            try
+                dispatcher.dispatch(batch, func(rpc.Request message, rpc.Reply reply) as c_int
+                    reply.result("true")
+                    if i == 1 then
+                        reply.result("false")
+                    end
+                    return rpc.UNHANDLED
+                end, accept)
+            catch Error e
+                failed = e.code == rpc.XRPC_DISPATCH_STATE
+            end
+            assert failed and dispatcher.info().Invoked == 1 and dispatcher.info().Replies == 1
+        end
+        assert emitted == 4
+    finally
+        dispatcher.close()
+    end
+    println("xrpc untouched admission info, output limits, rejection and sticky reply failure passed")
+    return 0
+end

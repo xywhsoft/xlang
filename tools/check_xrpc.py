@@ -1,4 +1,4 @@
-"""Audit all xrpc declarations and verify encoding, decoding, snapshots and pending calls with xl."""
+"""Audit all xrpc declarations and verify dispatch, encoding, decoding, snapshots and pending calls with xl."""
 
 import argparse
 import hashlib
@@ -38,6 +38,12 @@ CONTRACTS = {
     "encode_failures": "xrpc invalid raw tokens, batch shape, limits and unchanged wire passed",
     "encode_allocations": "xrpc prepared single encode without heap and vector preflight rollback passed",
     "encode_fields": "xrpc all eight scalar field projections passed",
+    "dispatch_contract": "xrpc typed dispatch with exact ID passed",
+    "dispatch_exceptions": "xrpc handler exceptions, sink exceptions and abort ownership passed",
+    "dispatch_limits": "xrpc untouched admission info, output limits, rejection and sticky reply failure passed",
+    "dispatch_protocol": "xrpc mixed protocol responses, silent notifications and exact byte accounting passed",
+    "dispatch_lifetime": "xrpc nested dispatch, reentrant reply, expired borrows and creator thread passed",
+    "dispatch_allocations": "xrpc dispatcher and callback allocation failure, accepted prefix and retry passed",
 }
 EXAMPLES = {
     "id_keys": "equal numbers true\nsame as text false\nescaped text true",
@@ -48,8 +54,10 @@ EXAMPLES = {
     "receive_reply": "still pending 1\nmatched user 7",
     "encode_call": "{\"jsonrpc\":\"2.0\",\"method\":\"add\",\"params\":[2,3],\"id\":42}",
     "encode_requests": "messages 2\nnotification \"log\"",
+    "dispatch_reply": "{\"jsonrpc\":\"2.0\",\"result\":\"pong\",\"id\":42}",
+    "dispatch_batch": "notifications 1 replies 1\n[{\"jsonrpc\":\"2.0\",\"result\":true,\"id\":1}]",
 }
-MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE")
+MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE", "DISPATCH")
 
 
 def lock_inputs(xrt, out):
@@ -84,6 +92,7 @@ def selected(items):
 # C inputs are the source of truth. Keep the public overloads and the
 # physical call expressions separate so a swapped slot or argument is visible.
 OPERATIONS = {
+    "DispatchConfigInit": ("Dispatcher.configInit", "config"),
     "EncodeConfigInit": ("Encoder.configInit", "config"),
     "IdConfigInit": ("Id.configInit", "config"),
     "IdKeySize": ("Id.keySize", "input, config, required"),
@@ -109,6 +118,8 @@ OPERATIONS = {
 }
 
 RECORDS = {
+    "xrpcdispatchconfig": ("DispatchConfig", "c_size DecodeConfig EncodeConfig c_size c_size"),
+    "xrpcdispatchinfo": ("DispatchInfo", "c_size bool bool c_size c_size c_size c_size c_size c_size"),
     "xrpcencodeconfig": ("EncodeConfig", "c_size c_size c_uint c_size c_size c_size c_size c_size c_size"),
     "xrpcdecodeconfig": ("DecodeConfig", "c_size c_uint c_size c_uint c_size c_size c_size c_size c_size c_size"),
     "xrpcdocument": ("Document", "bool c_size c_size"),
@@ -128,8 +139,8 @@ RECORDS = {
 
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
-    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl"]
-            or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c"]
+    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl"]
+            or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c"]
             or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE"]):
         raise ValueError("review the xrpc module selection")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
@@ -138,7 +149,10 @@ def language_mapping(table, manifest):
     decoder = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
                         ("include/xlang_xrpc_decode.h", "native/decode.c"))
     encoder = (PACKAGE / "include/xlang_xrpc_encode.h").read_text(encoding="utf8")
-    combined = adapter + "\n" + encoder + "\n" + re.sub(r",\s*\n +", ", ", decoder)
+    dispatch = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
+                         ("include/xlang_xrpc_dispatch.h", "native/dispatch.c"))
+    check_dispatch(language, dispatch, selected(table["callbacks"]))
+    combined = dispatch + "\n" + adapter + "\n" + encoder + "\n" + re.sub(r",\s*\n +", ", ", decoder)
     records = selected(table["records"])
     fields = {"xrpcoutgoing": list(field_names(records["xrpcoutgoing"][0]["fieldDeclarations"]))}
     check_encoder(language, encoder, fields["xrpcoutgoing"])
@@ -156,7 +170,11 @@ def language_mapping(table, manifest):
     if set(fields) != {n for n, (row,) in records.items() if row["kind"] != "enum"}:
         raise ValueError("incomplete RPC record coverage")
     constants = {}
+    statuses = {}
     for kind, key, value in re.findall(r"^export const (\w+) (\w+) = (-?\d+)$", language, re.M):
+        if key in ("HANDLED", "UNHANDLED") and kind == "c_int" and key not in statuses:
+            statuses[key] = value
+            continue
         if key in table["macros"]:
             if key in constants or kind != ("c_uint" if key == "XRPC_METHOD_RESERVED" else "c_int"):
                 raise ValueError(f"review xrpc macro {key}")
@@ -169,9 +187,13 @@ def language_mapping(table, manifest):
         if key in constants or kind != ("c_uint" if entry["owner"] in unsigned else "c_int"):
             raise ValueError(f"review xrpc constant {key}")
         constants[key] = value
+    if statuses != {"HANDLED": "1", "UNHANDLED": "0"}:
+        raise ValueError("review xrpc handler result mapping")
     if set(constants) != selected(table["enumerators"]).keys() | selected(table["macros"]).keys():
         raise ValueError("review xrpc constants")
-    mapping = {"xrpcEncodeSize": "Encoder.size", "xrpcEncodeWrite": "Encoder.write"}
+    mapping = {"xrpcEncodeSize": "Encoder.size", "xrpcEncodeWrite": "Encoder.write",
+               "xrpcDispatch": "Dispatcher.dispatch", "xrpcReplyResult": "Reply.result",
+               "xrpcReplyError": "Reply.error", "xrpcReplyAbort": "Reply.abort"}
     for suffix, (method, args) in OPERATIONS.items():
         symbol = "xrpc" + suffix
         owner, operation = method.split(".")
@@ -228,6 +250,70 @@ def language_mapping(table, manifest):
         raise ValueError("review xrpc error, batch and owner boundaries")
     check_decoder(language, decoder)
     return mapping, constants, fields
+
+
+def check_dispatch(language, source, callbacks):
+    if set(callbacks) != {"xrpcdispatchcall", "xrpcdispatchemit"}:
+        raise ValueError("review the xrpc dispatch callbacks")
+    header = "xlang_xrpc_dispatch.h"
+    for name, native in (("Request", "const xrpcmessage*"), ("Reply", "xrpcreply*"),
+                         ("Outgoing", "const xrpcoutgoing*")):
+        if f'export extern "{native}" class {name} @header("{header}") @lifetime("callback")' not in language:
+            raise ValueError(f"invalid dispatch borrow {name}")
+    for token in ("export typedef DispatchCall = func(Request, Reply) as c_int",
+                  "export typedef DispatchEmit = func(Outgoing, bool, c_size) as bool",
+                  '@policy("xl6RpcDispatcherPolicy")', '@policy("xl6RpcDiagnosticPolicy")',
+                  '@factory(1,0,_dropDispatcher) func allocate(c_size capacity)',
+                  '@c_text_view(0) @c_text_view(2) @c_result("owned_view") @factory(3,0,_dropDiagnostic) '
+                  'func state(string domain, c_int code, string message)',
+                  'extern "xl6RpcDispatchConfigInit" @no_raise @c_output(0,1) func configInit() as DispatchConfig',
+                  'extern "xl6RpcDispatchInfo" @no_raise @c_output(1) func info() as DispatchInfo',
+                  'extern "xrpcReplyResult" @no_raise @c_text_view(0) @c_result("bool_status") func result(string raw)',
+                  'extern "xrpcReplyAbort" @no_raise @c_const(1) func abort(Diagnostic cause) as bool',
+                  'extern "xl6RpcReplyAbort" @no_raise func abort() as bool',
+                  'extern "xl6RpcRequestMessage" @no_raise @c_output(1) func message() as Message'):
+        if token not in language:
+            raise ValueError(f"review dispatch contract {token}")
+    for slot in (1, 2):
+        config = '@c_null(2,"const xrpcdispatchconfig*")' if slot == 1 else '@c_ref(1)'
+        extra = "" if slot == 1 else "DispatchConfig config, "
+        tokens = (f'extern "xl6RpcDispatch" @no_raise @c_text_view(0) {config} '
+                  f'@c_sync_callback({slot},-1,-1,"last","{header}") '
+                  f'@c_sync_callback({slot+1},-1,0,"last","{header}") @c_result("bool_status") '
+                  f'func dispatch(string input, {extra}DispatchCall? call, DispatchEmit emit)')
+        if tokens not in language:
+            raise ValueError(f"review handler/sink slots {slot}")
+        target = "xl6RpcReplyError" if slot == 1 else "xrpcReplyError"
+        attrs = " ".join(f"@c_text_view({i})" for i in range(slot + 1))
+        tail = "" if slot == 1 else ", string data"
+        if (f'extern "{target}" @no_raise {attrs} @c_result("bool_status") '
+                f'func error(string code, string message{tail})') not in language:
+            raise ValueError(f"review reply error {target}")
+    for entry, fields, object_ in (("Request", ("Wire", "Id.Raw", "Method.Raw", "Params.Raw"), "request"),
+                                   ("Outgoing", ("Id", "Result", "ErrorCode", "ErrorMessage", "ErrorData"), "item")):
+        for field in fields:
+            stem = field.split(".")[0]
+            method = stem[0].lower() + stem[1:]
+            key = "xl6Rpc" + entry + stem
+            if (f'{key}(const xrpc' + ("message" if entry == "Request" else "outgoing") +
+                    f'* {object_}) {{ return {object_}->{field}; }}' not in source or
+                    f'extern "{key}" @no_raise @c_result("text_view") func {method}()' not in language):
+                raise ValueError(f"review borrowed {entry}.{method}")
+    compact = " ".join(source.split())
+    for token in ("return xrpcDispatchConfigInit(config);", "if (dispatcher->Active)",
+                  "DispatchHandler handler = {call, callUser};", "int status = handler->Call(message, reply, handler->User);",
+                  "if (status < 0) return xrpcReplyAbort(reply, NULL); return status != 0;",
+                  "dispatcher->Active = true; bool ok = xrpcDispatch(input, config, dispatcher->Scratch, "
+                  "dispatcher->Capacity, call ? handleRequest : NULL, call ? &handler : NULL, "
+                  "emit, emitUser, &dispatcher->Info); dispatcher->Active = false; return ok;",
+                  "*output = dispatcher->Info;", "return xrpcReplyError(reply, code, message, (xstrview){0});",
+                  "*output = xl6RpcProjectMessage(request->Wire, request);",
+                  "return xrpcEncodeWrite(output, capacity, item, 1, false, config, written);",
+                  "capacity > (SIZE_MAX - sizeof(XL6RpcDispatcher)) / sizeof(xrpcmessage)",
+                  ".Destroy = dropDispatcher };", ".Destroy = dropDiagnostic, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF",
+                  "xrtErrorFree(raw);", ".Code = code, .Domain = domain, .Message = message}; *value = xrtErrorBuildView(&desc)"):
+        if token not in compact:
+            raise ValueError(f"review dispatch control, ownership or output {token}")
 
 
 def check_encoder(language, header, fields):

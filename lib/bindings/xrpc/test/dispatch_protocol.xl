@@ -1,0 +1,83 @@
+import "xrpc" as rpc
+
+func equal(string? value, string expected) as bool
+    if value == null then return false end
+    return value == expected
+end
+
+func main(...) as int
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(6))
+    string call = "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"params\":[],\"id\":null}"
+    string note = "{\"jsonrpc\":\"2.0\",\"method\":\"log\"}"
+    string reserved = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"rpc.ext\"}"
+    string batch = "[" + call + "," + note + "," + reserved + ",0]"
+    int emitted = 0
+    auto output = Buffer(128)
+    assert output.resize(128)
+    auto handle = func(rpc.Request message, rpc.Reply reply) as c_int
+        assert message.flags == 0
+        if message.kind == rpc.XRPC_MESSAGE_NOTIFICATION then
+            assert message.params() == null and message.id() == null
+            reply.result("not inspected")
+            return rpc.HANDLED
+        end
+        auto fields = message.message()
+        assert fields.Method.Kind == rpc.XRPC_VALUE_STRING and fields.Id.Kind == rpc.XRPC_VALUE_NULL
+        assert message.kind == rpc.XRPC_MESSAGE_CALL and fields.Wire.Offset == 0
+        assert message.wire() == call and equal(message.params(), "[]") and equal(message.id(), "null")
+        assert rpc.Decoder.text(message.wire(), fields.Method.Raw) == "\"ping\""
+        reply.error("-32000", "", "{\"retry\":false}")
+        return rpc.HANDLED
+    end
+    try
+        auto config = rpc.Dispatcher.configInit()
+        assert config.MaxReplies == 256 and config.MaxOutputBytes == 1048576
+        assert config.Decode.Mode == rpc.XRPC_DECODE_REQUESTS
+        c_size total = c_size(0)
+        dispatcher.dispatch(batch, config, handle, func(rpc.Outgoing item, bool many, c_size bytes) as bool
+            assert many and item.kind == rpc.XRPC_MESSAGE_ERROR and item.result() == null
+            assert item.write(output, config.Reply) == bytes
+            total += bytes
+            if emitted == 0 then
+                assert equal(item.errorCode(), "-32000") and equal(item.errorMessage(), "") and equal(item.errorData(), "{\"retry\":false}")
+                assert item.id() == "null"
+            else
+                assert item.errorData() == null
+                if emitted == 1 then
+                    assert item.id() == "2" and equal(item.errorCode(), "-32601")
+                else
+                    assert item.id() == "null" and equal(item.errorCode(), "-32600")
+                end
+            end
+            emitted += 1
+            return true
+        end)
+        auto info = dispatcher.info()
+        assert info.Batch and not info.ParseError and info.Messages == 4 and info.Visited == 4
+        assert info.Notifications == 1 and info.Invoked == 2 and info.Replies == 3 and emitted == 3
+        assert info.OutputBytes == total + 4
+        dispatcher.dispatch("[" + note + "]", handle, func(rpc.Outgoing item, bool many, c_size bytes) as bool
+            return false
+        end)
+        assert dispatcher.info().OutputBytes == 0 and dispatcher.info().Replies == 0
+        dispatcher.dispatch("[" + call + ",", handle, func(rpc.Outgoing item, bool many, c_size bytes) as bool
+            return not many and item.id() == "null" and equal(item.errorCode(), "-32700")
+        end)
+        assert dispatcher.info().ParseError and dispatcher.info().Invoked == 0
+        dispatcher.dispatch(call, func(rpc.Request message, rpc.Reply reply) as c_int
+            return rpc.HANDLED
+        end, func(rpc.Outgoing item, bool many, c_size bytes) as bool
+            return equal(item.errorCode(), "-32603")
+        end)
+        dispatcher.dispatch(call, func(rpc.Request message, rpc.Reply reply) as c_int
+            reply.error("-42", "missing")
+            return rpc.HANDLED
+        end, func(rpc.Outgoing item, bool many, c_size bytes) as bool
+            return item.errorData() == null and equal(item.errorCode(), "-42") and equal(item.errorMessage(), "missing")
+        end)
+    finally
+        dispatcher.close()
+    end
+    println("xrpc mixed protocol responses, silent notifications and exact byte accounting passed")
+    return 0
+end

@@ -1,4 +1,4 @@
-"""Compare RPC coding, response and pending operations against handwritten C using the installed provider."""
+"""Compare RPC dispatch, coding, response and pending operations against handwritten C using the installed provider."""
 
 from check_xhttp_server_bench import measure_installed, run_cli
 from check_xrpc import PACKAGE, check_installed
@@ -6,7 +6,8 @@ from check_xrpc import PACKAGE, check_installed
 
 WORKLOADS = {"pending": ("size", "write", "create", "match", "batch", "indexed"),
              "receive": ("decode", "read", "retain", "receive", "text", "invalid"),
-             "encode": ("size", "write", "escape", "vector", "batch", "capacity")}
+             "encode": ("size", "write", "escape", "vector", "batch", "capacity"),
+             "dispatch": ("unknown", "notify", "reply", "write", "batch", "sink", "allocate")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

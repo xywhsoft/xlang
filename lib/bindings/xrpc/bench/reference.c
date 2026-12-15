@@ -169,3 +169,72 @@ int xrpcSampleEncodeReference(size_t count, int scenario, RpcSample* sample)
     sample->Reallocations -= before.Reallocations;
     return ok && small[0] == 'X';
 }
+
+static bool answer(const xrpcmessage* message, xrpcreply* reply, void* user)
+{
+    (void)message;
+    return xrpcReplyResult(reply, *(const xstrview*)user);
+}
+
+static bool acceptItem(const xrpcoutgoing* item, bool batch, size_t bytes, void* user)
+{
+    (void)item; (void)batch; (void)user;
+    return bytes > 0;
+}
+
+static bool writeItem(const xrpcoutgoing* item, bool batch, size_t bytes, void* user)
+{
+    (void)batch;
+    size_t written = 0;
+    return xrpcEncodeWrite(user, 128, item, 1, false, NULL, &written) && written == bytes;
+}
+
+static bool rejectItem(const xrpcoutgoing* item, bool batch, size_t bytes, void* user)
+{
+    (void)item; (void)batch; (void)bytes; (void)user;
+    return false;
+}
+
+int xrpcSampleDispatchReference(size_t count, int scenario, RpcSample* sample)
+{
+#define ONE_CALL "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"m\"}"
+    xstrview call = XRT_STR_LITERAL(ONE_CALL);
+    xstrview note = XRT_STR_LITERAL("{\"jsonrpc\":\"2.0\",\"method\":\"m\"}");
+    xstrview batch = XRT_STR_LITERAL("[" ONE_CALL "," ONE_CALL "]");
+#undef ONE_CALL
+    xstrview value = XRT_STR_LITERAL("true");
+    char output[128];
+    xrpcmessage scratch[2];
+    xrpcdispatchinfo info = {.Size = sizeof(info)};
+    bool ok = true;
+    RpcSample before;
+    xrpcSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 0)
+            ok = xrpcDispatch(call, NULL, scratch, 2, NULL, NULL, acceptItem, NULL, &info);
+        else if (scenario == 1)
+            ok = xrpcDispatch(note, NULL, scratch, 2, answer, &value, acceptItem, NULL, &info);
+        else if (scenario == 2)
+            ok = xrpcDispatch(call, NULL, scratch, 2, answer, &value, acceptItem, NULL, &info);
+        else if (scenario == 3)
+            ok = xrpcDispatch(call, NULL, scratch, 2, answer, &value, writeItem, output, &info);
+        else if (scenario == 4)
+            ok = xrpcDispatch(batch, NULL, scratch, 2, answer, &value, acceptItem, NULL, &info);
+        else if (scenario == 5) {
+            ok = !xrpcDispatch(call, NULL, scratch, 2, answer, &value, rejectItem, NULL, &info) &&
+                 xrtErrorCode(xrtGetError()) == XRPC_DISPATCH_SINK;
+            xrtClearError();
+        } else {
+            xrpcmessage* fresh = xrtMalloc(sizeof(scratch));
+            ok = fresh != NULL;
+            xrtFree(fresh);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrpcSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok && info.Replies == (scenario == 4 ? 2u : ((scenario == 1 || scenario >= 5) ? 0u : 1u));
+}

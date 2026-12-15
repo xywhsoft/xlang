@@ -1,0 +1,83 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(2))
+    string request = "{\"jsonrpc\":\"2.0\",\"id\":1e99,\"method\":\"ping\"}"
+    string batch = "[" + request + "," + request + "]"
+    int emitted = 0
+    auto accept = func(rpc.Outgoing item, bool many, c_size bytes) as bool
+        emitted += 1
+        return true
+    end
+    try
+        bool failed = false
+        try
+            dispatcher.dispatch(batch, func(rpc.Request message, rpc.Reply reply) as c_int
+                throw RuntimeError "handler failed early"
+            end, accept)
+        catch Error e
+            failed = e.message == "handler failed early"
+        end
+        auto before = dispatcher.info()
+        assert failed and emitted == 0 and before.Invoked == 1 and before.Visited == 0 and before.Replies == 0
+
+        failed = false
+        try
+            dispatcher.dispatch(batch, func(rpc.Request message, rpc.Reply reply) as c_int
+                reply.result("true")
+                throw RuntimeError "after reply"
+            end, accept)
+        catch Error e
+            failed = e.message == "after reply"
+        end
+        auto after = dispatcher.info()
+        assert failed and emitted == 1 and after.Replies == 1 and after.Visited == 0 and after.Invoked == 1
+
+        failed = false
+        try
+            dispatcher.dispatch(batch, func(rpc.Request message, rpc.Reply reply) as c_int
+                reply.result("true")
+                return rpc.HANDLED
+            end, func(rpc.Outgoing item, bool many, c_size bytes) as bool
+                throw RuntimeError "writer failed"
+            end)
+        catch Error e
+            failed = e.message == "writer failed"
+        end
+        auto sink = dispatcher.info()
+        assert failed and sink.Replies == 0 and sink.Visited == 0 and sink.Invoked == 1
+
+        failed = false
+        try
+            dispatcher.dispatch(batch, func(rpc.Request message, rpc.Reply reply) as c_int
+                reply.abort()
+                return rpc.HANDLED
+            end, accept)
+        catch Error e
+            failed = e.code == rpc.XRPC_DISPATCH_ABORTED
+        end
+        assert failed and emitted == 1 and dispatcher.info().Invoked == 1
+
+        auto cause = rpc.Diagnostic.state("local", c_int(4567), "specific\x00cause")
+        failed = false
+        try
+            dispatcher.dispatch(batch, func(rpc.Request message, rpc.Reply reply) as c_int
+                try
+                    reply.abort(cause)
+                finally
+                    cause.close()
+                end
+                return rpc.HANDLED
+            end, accept)
+        catch Error e
+            failed = e.code == 4567 and e.message == "specific\x00cause"
+        end
+        assert failed and emitted == 1 and dispatcher.info().Invoked == 1
+        dispatcher.dispatch(batch, null, accept)
+        assert emitted == 3 and dispatcher.info().Visited == 2
+    finally
+        dispatcher.close()
+    end
+    println("xrpc handler exceptions, sink exceptions and abort ownership passed")
+    return 0
+end

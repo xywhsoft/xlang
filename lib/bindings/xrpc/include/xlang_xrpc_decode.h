@@ -31,6 +31,7 @@ typedef struct XL6RpcResponseInfo {
     bool Batch;
 } XL6RpcResponseInfo;
 
+XL6RpcMessage xl6RpcProjectMessage(xstrview, const xrpcmessage*);
 int xl6RpcDecoderAllocate(size_t, XL6RpcDecoder**);
 void xl6RpcDecoderFree(XL6RpcDecoder*);
 int xl6RpcDecode(XL6RpcDecoder*, xstrview, const xrpcdecodeconfig*, int*, xrpcdocument*);

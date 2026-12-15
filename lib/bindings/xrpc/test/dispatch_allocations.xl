@@ -1,0 +1,106 @@
+import "xrpc" as rpc
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func allocate() as rpc.Dispatcher
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        rpc.Dispatcher? dispatcher = null
+        assert failAfter(uint64(i))
+        try
+            dispatcher = rpc.Dispatcher.allocate(c_size(2))
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if dispatcher != null then
+            assert i > 0 and not failed and not injected
+            return dispatcher
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful dispatcher allocation"
+end
+
+func main(...) as int
+    auto dispatcher = allocate()
+    string call = "{\"jsonrpc\":\"2.0\",\"method\":\"m\",\"id\":1}"
+    string batch = "[" + call + "," + call + "]"
+    string value = "null"
+    string domain = "local"
+    bool ready = false
+    for i in range(32)
+        bool injected = false
+        rpc.Diagnostic? diagnostic = null
+        assert failAfter(uint64(i))
+        try
+            diagnostic = rpc.Diagnostic.state(domain, c_int(123), value)
+        catch Error
+            assert diagnostic == null
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if diagnostic != null then
+            assert i > 0 and not injected
+            diagnostic.close()
+            ready = true
+            break
+        end
+        assert injected
+    end
+    assert ready
+    int accepted = 0
+    auto handle = func(rpc.Request request, rpc.Reply reply) as c_int
+        // Reading the ID explicitly forces a callback-local owned string.
+        auto id = request.id()
+        if id == null then return rpc.UNHANDLED end
+        reply.result(value)
+        return rpc.HANDLED
+    end
+    auto emit = func(rpc.Outgoing item, bool many, c_size bytes) as bool
+        if item.kind != rpc.XRPC_MESSAGE_RESULT and many then return false end
+        accepted += 1
+        return true
+    end
+    try
+        bool done = false
+        for i in range(128)
+            bool failed = false
+            bool injected = false
+            dispatcher.dispatch("{}", null, emit)
+            accepted = 0
+            assert failAfter(uint64(i))
+            try
+                dispatcher.dispatch(batch, handle, emit)
+            catch Error
+                failed = true
+            finally
+                injected = triggered()
+                clearFailure()
+            end
+            auto info = dispatcher.info()
+            if not failed then
+                assert i >= 2 and not injected and accepted == 2 and info.Replies == 2 and info.Visited == 2
+                done = true
+                break
+            end
+            assert injected
+            if info.Batch then
+                assert info.Replies == accepted and info.Invoked <= accepted + 1
+            else
+                assert accepted == 0 and info.Replies == 1
+            end
+        end
+        assert done
+    finally
+        dispatcher.close()
+    end
+    println("xrpc dispatcher and callback allocation failure, accepted prefix and retry passed")
+    return 0
+end

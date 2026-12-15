@@ -1,0 +1,31 @@
+import "xrpc" as rpc
+
+func handle(rpc.Request request, rpc.Reply reply) as c_int
+    if request.kind == rpc.XRPC_MESSAGE_NOTIFICATION then return rpc.HANDLED end
+    reply.result("true")
+    return rpc.HANDLED
+end
+
+func main(...) as int
+    string note = "{\"jsonrpc\":\"2.0\",\"method\":\"log\"}"
+    string call = "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1}"
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(2))
+    try
+        string objects = ""
+        dispatcher.dispatch("[" + note + "," + call + "]", handle, func(rpc.Outgoing item, bool batch, c_size bytes) as bool
+            auto output = Buffer(int(bytes))
+            if not output.resize(int(bytes)) then return false end
+            auto written = item.write(output)
+            if objects != "" then objects += "," end
+            objects += output.text(int(written))
+            return true
+        end)
+        // 分派成功后再发送整个数组。只有通知时不发送任何内容。
+        auto info = dispatcher.info()
+        println("notifications", info.Notifications, "replies", info.Replies)
+        if info.Replies > 0 then println("[" + objects + "]") end
+    finally
+        dispatcher.close()
+    end
+    return 0
+end

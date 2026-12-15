@@ -1,0 +1,103 @@
+import concurrent
+import "xrpc" as rpc
+
+func accept(rpc.Outgoing item, bool many, c_size bytes) as bool
+    return true
+end
+
+func main(...) as int
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(2))
+    auto inner = rpc.Dispatcher.allocate(c_size(1))
+    string call = "{\"jsonrpc\":\"2.0\",\"method\":\"m\",\"id\":1}"
+    rpc.Request? savedRequest = null
+    rpc.Reply? savedReply = null
+    rpc.Outgoing? savedItem = null
+    try
+        dispatcher.dispatch(call, func(rpc.Request request, rpc.Reply reply) as c_int
+            bool denied = false
+            try
+                dispatcher.dispatch(call, null, accept)
+            catch Error
+                denied = true
+            end
+            assert denied
+            inner.dispatch(call, null, accept)
+            assert inner.info().Replies == 1 and request.wire() == call
+            savedRequest = request
+            savedReply = reply
+            reply.result("true")
+            return rpc.HANDLED
+        end, func(rpc.Outgoing item, bool many, c_size bytes) as bool
+            savedItem = item
+            auto live = savedRequest
+            if live == null then return false end
+            return live.wire() == call and item.id() == "1"
+        end)
+        assert dispatcher.info().Replies == 1
+        auto oldRequest = savedRequest
+        auto oldReply = savedReply
+        auto oldItem = savedItem
+        if oldRequest == null then throw RuntimeError "missing request" end
+        if oldReply == null then throw RuntimeError "missing reply" end
+        if oldItem == null then throw RuntimeError "missing item" end
+        int stale = 0
+        try
+            auto body = oldRequest.wire()
+        catch Error
+            stale += 1
+        end
+        try
+            oldReply.result("null")
+        catch Error
+            stale += 1
+        end
+        try
+            auto kind = oldItem.kind
+        catch Error
+            stale += 1
+        end
+        assert stale == 3
+
+        bool failed = false
+        try
+            dispatcher.dispatch(call, func(rpc.Request request, rpc.Reply reply) as c_int
+                savedReply = reply
+                reply.result("true")
+                return rpc.HANDLED
+            end, func(rpc.Outgoing item, bool many, c_size bytes) as bool
+                auto live = savedReply
+                if live == null then return false end
+                try
+                    live.result("false")
+                catch Error e
+                    return e.code == rpc.XRPC_DISPATCH_STATE
+                end
+                return false
+            end)
+        catch Error e
+            failed = e.code == rpc.XRPC_DISPATCH_STATE
+        end
+        assert failed and dispatcher.info().Replies == 1 and dispatcher.info().Visited == 0
+        auto worker = thread(func() as int
+            try
+                dispatcher.dispatch(call, null, accept)
+            catch Error
+                return 1
+            end
+            return 2
+        end)
+        assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 1
+    finally
+        inner.close()
+        dispatcher.close()
+    end
+    bool closed = false
+    try
+        auto info = dispatcher.info()
+    catch Error
+        closed = true
+    end
+    assert closed
+    println("xrpc nested dispatch, reentrant reply, expired borrows and creator thread passed")
+    return 0
+end

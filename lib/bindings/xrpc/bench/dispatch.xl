@@ -1,0 +1,84 @@
+import "xrpc" as rpc
+
+extern "RpcSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrpcSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrpcSampleDispatchReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    string call = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"m\"}"
+    string note = "{\"jsonrpc\":\"2.0\",\"method\":\"m\"}"
+    string batch = "[" + call + "," + call + "]"
+    string value = "true"
+    auto output = Buffer(128)
+    assert output.resize(128)
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(2))
+    auto handle = func(rpc.Request request, rpc.Reply reply) as c_int
+        reply.result(value)
+        return rpc.HANDLED
+    end
+    auto emit = func(rpc.Outgoing item, bool many, c_size bytes) as bool
+        return bytes > 0
+    end
+    auto write = func(rpc.Outgoing item, bool many, c_size bytes) as bool
+        return item.write(output) == bytes
+    end
+    auto reject = func(rpc.Outgoing item, bool many, c_size bytes) as bool
+        return false
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            dispatcher.dispatch(call, null, emit)
+        elseif scenario == 1 then
+            dispatcher.dispatch(note, handle, emit)
+        elseif scenario == 2 then
+            dispatcher.dispatch(call, handle, emit)
+        elseif scenario == 3 then
+            dispatcher.dispatch(call, handle, write)
+        elseif scenario == 4 then
+            dispatcher.dispatch(batch, handle, emit)
+        elseif scenario == 5 then
+            bool refused = false
+            try
+                dispatcher.dispatch(call, handle, reject)
+            catch Error e
+                refused = e.code == rpc.XRPC_DISPATCH_SINK
+            end
+            assert refused
+        else
+            auto fresh = rpc.Dispatcher.allocate(c_size(2))
+            fresh.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    auto info = dispatcher.info()
+    assert info.Replies == (scenario == 4 ? 2 : ((scenario == 1 or scenario >= 5) ? 0 : 1))
+    dispatcher.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "unknown" or name == "notify" or name == "reply" or name == "write" or name == "batch" or name == "sink" or name == "allocate"
+    auto mode = c_int((name == "unknown" ? 0 : (name == "notify" ? 1 : (name == "reply" ? 2 : (name == "write" ? 3 : (name == "batch" ? 4 : (name == "sink" ? 5 : 6)))))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

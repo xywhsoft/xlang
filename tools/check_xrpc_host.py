@@ -15,6 +15,11 @@ from stage_xjwt_dynamic import write_text
 
 
 CASES = {
+    "dispatch": ("[PASS] xrpc dispatch: full-validation/batches/notifications/exact-id/stack-lifetime/"
+                 "reentry/sticky-failure/limits/10000-properties/zero-heap/OOM"),
+    "dispatch_errors": ("".join(f"[DISPATCH NOTICES] old=0 fresh={n} expected={n}\n"
+                                for n in [0] * 8 + [1, 1, 2, 1, 1, 1, 2, 1]) +
+                        "[PASS]16 dispatch success/batch/notification/nesting/diagnostic ownership cases"),
     "encode": "[PASS] xrpc encode: requests/notifications/responses/batch/escaping/exact-id/limits/atomicity/zero-heap/OOM",
     "decode": "[PASS] xrpc decode: roles/batch/notification/exact-id/error/duplicate/limits/zero-heap/OOM",
     "response": ("[PASS] xrpc response: complete-envelope/owned-copy/rebased-views/raw-IDs/"

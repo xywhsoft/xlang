@@ -38,9 +38,9 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 24)
-        self.assertEqual(len(constants), 64)
-        self.assertEqual(sum(map(len, fields.values())), 80)
+        self.assertEqual(len(mapping), 29)
+        self.assertEqual(len(constants), 69)
+        self.assertEqual(sum(map(len, fields.values())), 94)
         self.assertEqual(mapping["xrpcPendingTakeBatch"], "Pending.takeBatch")
 
     def test_broader_sources_need_review(self):
@@ -293,6 +293,78 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_encode_size_config(self):
         self.reject("include/xlang_xrpc_encode.h", "xrpcEncodeSize(items, count, batch, config", "xrpcEncodeSize(items, count, batch, NULL")
+
+    def test_dispatch_handler_kind(self):
+        self.reject("src/dispatch.xl", "Request, Reply) as c_int", "Request, Reply) as bool")
+
+    def test_dispatch_emit_kind(self):
+        self.reject("src/dispatch.xl", "Outgoing, bool, c_size", "Outgoing, bool, c_uint")
+
+    def test_dispatch_borrow(self):
+        self.reject("src/dispatch.xl", "@lifetime(\"callback\")", "@lifetime(\"owned\")")
+
+    def test_dispatch_code(self):
+        self.reject("src/dispatch.xl", "c_int XRPC_DISPATCH_SINK = 2004", "c_uint XRPC_DISPATCH_SINK = 2004")
+
+    def test_dispatch_result(self):
+        self.reject("src/dispatch.xl", "c_int UNHANDLED = 0", "c_int UNHANDLED = 1")
+
+    def test_dispatch_config(self):
+        self.reject("src/dispatch.xl", "EncodeConfig Reply", "DecodeConfig Reply")
+
+    def test_dispatch_byte_count(self):
+        self.reject("src/dispatch.xl", "c_size OutputBytes", "c_uint OutputBytes")
+
+    def test_dispatch_exception(self):
+        self.reject("src/dispatch.xl", "@c_sync_callback(1,-1,-1", "@c_sync_callback(1,-1,0")
+
+    def test_dispatch_sink(self):
+        self.reject("src/dispatch.xl", "@c_sync_callback(3,-1,0", "@c_sync_callback(3,-1,1")
+
+    def test_dispatch_method(self):
+        self.reject("src/dispatch.xl", "xrpcReplyResult\"", "xrpcReplyAbort\"")
+
+    def test_dispatch_cause(self):
+        self.reject("src/dispatch.xl", "@c_const(1) func abort", "func abort")
+
+    def test_dispatch_error(self):
+        self.reject("src/dispatch.xl", "@c_text_view(2) @c_result(\"bool_status\") func error", "@c_text_view(1) @c_result(\"bool_status\") func error")
+
+    def test_dispatch_call(self):
+        self.reject("native/dispatch.c", "handler->Call(message, reply, handler->User)", "handler->Call(message, reply, NULL)")
+
+    def test_dispatch_negative(self):
+        self.reject("native/dispatch.c", "if (status < 0)", "if (status == 0)")
+
+    def test_dispatch_nested(self):
+        self.reject("native/dispatch.c", "if (dispatcher->Active)", "if (false)")
+
+    def test_dispatch_commit(self):
+        self.reject("native/dispatch.c", "emit, emitUser, &dispatcher->Info", "emit, emitUser, NULL")
+
+    def test_dispatch_reset(self):
+        self.reject("native/dispatch.c", "dispatcher->Active = false;", "")
+
+    def test_dispatch_limit(self):
+        self.reject("native/dispatch.c", "- sizeof(XL6RpcDispatcher)", "- 1")
+
+    def test_dispatch_thread(self):
+        self.reject("native/dispatch.c", "dropDispatcher\n};", "dropDispatcher, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF\n};")
+
+    def test_dispatch_write(self):
+        self.reject("include/xlang_xrpc_dispatch.h", "item, 1, false", "item, 1, true")
+
+    def test_dispatch_span(self):
+        self.reject("include/xlang_xrpc_dispatch.h", "return request->Id.Raw", "return request->Params.Raw")
+
+    def test_dispatch_out(self):
+        self.reject("include/xlang_xrpc_dispatch.h", "return item->ErrorMessage", "return item->ErrorData")
+
+    def test_dispatch_diagnostic(self):
+        self.reject("include/xlang_xrpc_dispatch.h", ".Message = message", ".Message = domain")
+
+    def test_dispatch_projection(self):
+        self.reject("include/xlang_xrpc_dispatch.h", "xl6RpcProjectMessage(request->Wire", "xl6RpcProjectMessage(request->Method.Raw")
 
 
 if __name__ == "__main__":

@@ -91,7 +91,7 @@ static XL6RpcValue valueOf(xstrview input, xrpcvalue value)
     return (XL6RpcValue){value.Kind, rangeOf(input, value.Raw)};
 }
 
-static XL6RpcMessage messageOf(xstrview input, const xrpcmessage* m)
+XL6RpcMessage xl6RpcProjectMessage(xstrview input, const xrpcmessage* m)
 {
     return (XL6RpcMessage){
         m->Kind, m->Reason, m->Flags, rangeOf(input, m->Wire),
@@ -115,7 +115,7 @@ int xl6RpcDecode(XL6RpcDecoder* decoder, xstrview input, const xrpcdecodeconfig*
     /* Reuse the untyped tail allocation, without aliasing pointer fields as
      * integers. Finish all projections while the input is still borrowed. */
     for (size_t i = 0; i < document->Count; ++i) {
-        XL6RpcMessage item = messageOf(input, messages + i);
+        XL6RpcMessage item = xl6RpcProjectMessage(input, messages + i);
         memcpy(messages + i, &item, sizeof(item));
     }
     decoder->Count = document->Count;
@@ -235,7 +235,7 @@ int xl6RpcResponsesGet(xrpcresponses* responses, size_t index, XL6RpcMessage* ou
         xrtSetErrorKind(XERR_RANGE);
         return 0;
     }
-    *output = messageOf(info.Wire, &info.Messages[index]);
+    *output = xl6RpcProjectMessage(info.Wire, &info.Messages[index]);
     return 1;
 }
 

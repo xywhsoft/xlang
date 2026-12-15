@@ -1,0 +1,27 @@
+import "xrpc" as rpc
+
+func handle(rpc.Request request, rpc.Reply reply) as c_int
+    if request.method() != "\"ping\"" then return rpc.UNHANDLED end
+    reply.result("true")
+    return rpc.HANDLED
+end
+
+func main(...) as int
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(2))
+    try
+        auto buffer = Buffer(256)
+        assert buffer.resize(256)
+        dispatcher.dispatch("{\"jsonrpc\":\"2.0\",\"id\":1e99,\"method\":\"ping\"}", handle, func(rpc.Outgoing item, bool batch, c_size count) as bool
+            assert item.kind == rpc.XRPC_MESSAGE_RESULT and not batch
+            assert item.write(buffer) == count
+            return true
+        end)
+        auto info = dispatcher.info()
+        assert info.Invoked == 1 and info.Replies == 1
+        assert buffer.text(int(info.OutputBytes)) == "{\"jsonrpc\":\"2.0\",\"result\":true,\"id\":1e99}"
+    finally
+        dispatcher.close()
+    end
+    println("xrpc typed dispatch with exact ID passed")
+    return 0
+end

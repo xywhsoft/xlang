@@ -3,7 +3,7 @@
 
 #include <xrt.h>
 #define XRPC_MODULE_XRPC_RECEIVE
-#define XRPC_MODULE_XRPC_ENCODE
+#define XRPC_MODULE_XRPC_DISPATCH
 #include "../vendor/xrpc.h"
 
 /* @c_output consumes int status. Only widen the native bool. */

@@ -1,6 +1,6 @@
 # xrpc 的请求、响应和精确 ID
 
-这八个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码和响应接收。服务端分派、异步调用和双向端点仍待接入。
+这十个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码、响应接收和同步分派。方法表、异步调用和双向端点仍待接入。
 
 1. [比较 ID](examples/id_keys.xl) 分别比较数字、字符串和转义写法。预期输出为 `equal numbers true`、`same as text false`、`escaped text true`。尝试将例子里的数字换成 9007199254740992 和 9007199254740993，观察精确十进制比较。
 2. [匹配单条回复](examples/pending_reply.xl) 用数字 42 登记调用，收到 42.0 后按 ID 取出。此时旧令牌不能再次取消它。观察 `reply matched 100` 和 `still pending 0`。
@@ -10,6 +10,8 @@
 6. [完整验证后再匹配](examples/receive_reply.xl) 故意给第二项传入 false，观察 `still pending 1`。只发送第一项后得到 `matched user 7`。
 7. [编码一条请求](examples/encode_call.xl) 先计算长度，再准备 Buffer，输出 `{"jsonrpc":"2.0","method":"add","params":[2,3],"id":42}`。将 ID 改成带 JSON 引号的字符串，再看结果。
 8. [批量编码并解码](examples/encode_requests.xl) 在同一个数组里发送请求和通知。解码后输出 `messages 2` 和 `notification "log"`。试着给第二项加上 ID，观察通知的限制。
+9. [响应一次调用](examples/dispatch_reply.xl) 把 ping 交给处理函数，得到 `{"jsonrpc":"2.0","result":"pong","id":42}`。把请求中的 ping 改为 ping2，观察未知方法的错误响应。
+10. [批次中的通知](examples/dispatch_batch.xl) 同时处理通知和请求，输出 `notifications 1 replies 1` 和 `[{"jsonrpc":"2.0","result":true,"id":1}]`。把输入换成两个通知，检查第二行是否消失。
 
 在仓库根目录运行源码示例。已安装候选包时，用相同目录下的 xl 运行包内示例即可。
 
@@ -25,6 +27,8 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/receive_reply.xl
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/encode_call.xl
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/encode_requests.xl
+    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/dispatch_reply.xl
+    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/dispatch_batch.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $previous
 }
@@ -86,5 +90,17 @@ try {
 单条消息可省略尾部未用字段，中间的空位填 `""`。原始 JSON 中的显式 null 写作 `"null"`。最后可传入 batch 控制是否加外层数组，单条默认 false。调整上限时用 `Encoder.configInit()`，填齐全部字段和 batch 后再传入配置。初始化后的默认消息数为 256，输出上限为 1 MiB。
 
 批量时将上表的八个字段分别换成按相同顺序排列的八列数组，之后可传入 count 和 batch。默认 count 为 -1，要求八列等长。非负 count 是上限，只取所有列共有的前缀，最长不超过 count。批量默认 batch 为 true，只有一条消息时才可以设为 false。每批至少一条。请求和通知可以混合，结果和错误可以混合，不能把这两组放进同一个批次。
+
+## 在当前线程处理请求
+
+1. 用 `Dispatcher.allocate(c_size(容量))` 预留一批消息的解码空间。容量包括通知和无效项。在创建它的线程上复用，最后调用 `close()`。嵌套处理另一批输入时另建 Dispatcher，避免覆盖正在读取的消息。
+2. 调用 `dispatcher.dispatch(input, handle, emit)`。可在 input 之后加上 `Dispatcher.configInit()` 返回的配置，分别调整 Decode、Reply、MaxReplies 和 MaxOutputBytes。默认最多 256 个回复，整份输出最多 1 MiB。
+3. `handle(request, reply)` 收到请求或通知。用 `request.wire()` 取得这一个对象的原文，`request.message()` 的各项偏移从该对象开头算起。id、method 和 params 也可按需单独读取。文本会复制，缺失 ID 返回语言 null，显式 JSON null 返回字符串 `"null"`。方法名带引号，同一个名字可能有多种转义写法。保留的 `rpc.` 方法不会交给处理函数。
+4. 已处理时返回 `rpc.HANDLED`。未知方法返回 `rpc.UNHANDLED`，或者把整个处理函数传为 null。负数保留给回调失败。对带 ID 的调用，用 `reply.result(raw)` 返回一个 JSON 值，或用 `reply.error(code, message[, data])` 回复错误。code 是整数的 JSON 原文，message 是普通文本，data 是可选 JSON 原文。每项最多尝试一次。已处理却未回复会产生 Internal error。通知始终没有响应。
+5. `emit(item, batch, bytes)` 同步接收一个回复。bytes 只计算单个对象，`item.write(output)` 将其写入 Buffer。调整了 Reply 上限时把同一份 EncodeConfig 传给 write。batch 为 true 时，用逗号拼接对象再加一对方括号。零个回复就没有输出。回调返回 true 表示已接收，false 表示拒收并中止整批。请求、回复和输出对象只在各自回调期间有效。
+
+语法错误会生成一条 Parse error，批内无效项生成 Invalid Request。独立的本地错误可调用 `reply.abort()`，也可传入由 `Diagnostic.state(domain, code, message)` 创建的诊断。abort 返回 false，分派结束时抛错。传入的诊断仍由调用者关闭。处理函数抛异常也会中止分派，保留原异常。
+
+用 `dispatcher.info()` 检查统计。输入容量、配置或回复数量在处理前被拒绝时，前一次统计保持不变。开始处理后即使失败，统计仍保留实际进度。Invoked 是已调用的处理函数次数，Visited 是已完成的消息数，Replies 和 OutputBytes 只计算接收端已确认的输出，包含批次分隔符。失败时丢弃未完成的输出，已执行的业务操作可能生效，请勿盲目重放。
 
 `vendor/xrpc.h` 和 `vendor/LICENSE` 来自 XRT，构建清单记录具体版本和校验值。

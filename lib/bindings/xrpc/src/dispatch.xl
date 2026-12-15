@@ -1,0 +1,82 @@
+export const c_int XRPC_DISPATCH_ARGUMENT = 2001
+export const c_int XRPC_DISPATCH_STATE = 2002
+export const c_int XRPC_DISPATCH_LIMIT = 2003
+export const c_int XRPC_DISPATCH_SINK = 2004
+export const c_int XRPC_DISPATCH_ABORTED = 2005
+
+export extern "xrpcdispatchconfig" struct DispatchConfig @header("xlang_xrpc_dispatch.h")
+    c_size Size
+    DecodeConfig Decode
+    EncodeConfig Reply
+    c_size MaxReplies
+    c_size MaxOutputBytes
+end
+
+export extern "xrpcdispatchinfo" struct DispatchInfo @header("xlang_xrpc_dispatch.h")
+    c_size Size
+    bool Batch
+    bool ParseError
+    c_size Messages
+    c_size Visited
+    c_size Invoked
+    c_size Notifications
+    c_size Replies
+    c_size OutputBytes
+end
+
+export extern "const xrpcmessage*" class Request @header("xlang_xrpc_dispatch.h") @lifetime("callback")
+    native point handle
+    extern "Kind" @c_field get kind() as c_uint
+    extern "Flags" @c_field get flags() as c_uint
+    extern "xl6RpcRequestMessage" @no_raise @c_output(1) func message() as Message
+    extern "xl6RpcRequestWire" @no_raise @c_result("text_view") func wire() as string
+    extern "xl6RpcRequestId" @no_raise @c_result("text_view") func id() as string?
+    extern "xl6RpcRequestMethod" @no_raise @c_result("text_view") func method() as string
+    extern "xl6RpcRequestParams" @no_raise @c_result("text_view") func params() as string?
+end
+
+extern "xrtErrorFree" @header("xlang_xrpc_dispatch.h") @no_raise @nonblocking @c_result("local_drop") func _dropDiagnostic(Diagnostic value)
+
+export extern "xerror*" class Diagnostic @header("xlang_xrpc_dispatch.h") @lifetime("owned") @policy("xl6RpcDiagnosticPolicy")
+    native point handle
+    static extern "xl6RpcDiagnosticCreate" @no_raise @c_text_view(0) @c_text_view(2) @c_result("owned_view") @factory(3,0,_dropDiagnostic) func state(string domain, c_int code, string message) as Diagnostic
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xrpcreply*" class Reply @header("xlang_xrpc_dispatch.h") @lifetime("callback")
+    native point handle
+    extern "xrpcReplyResult" @no_raise @c_text_view(0) @c_result("bool_status") func result(string raw)
+    extern "xl6RpcReplyError" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func error(string code, string message)
+    extern "xrpcReplyError" @no_raise @c_text_view(0) @c_text_view(1) @c_text_view(2) @c_result("bool_status") func error(string code, string message, string data)
+    extern "xl6RpcReplyAbort" @no_raise func abort() as bool
+    extern "xrpcReplyAbort" @no_raise @c_const(1) func abort(Diagnostic cause) as bool
+end
+
+export extern "const xrpcoutgoing*" class Outgoing @header("xlang_xrpc_dispatch.h") @lifetime("callback")
+    native point handle
+    extern "Kind" @c_field get kind() as c_uint
+    extern "xl6RpcOutgoingId" @no_raise @c_result("text_view") func id() as string
+    extern "xl6RpcOutgoingResult" @no_raise @c_result("text_view") func result() as string?
+    extern "xl6RpcOutgoingErrorCode" @no_raise @c_result("text_view") func errorCode() as string?
+    extern "xl6RpcOutgoingErrorMessage" @no_raise @c_result("text_view") func errorMessage() as string?
+    extern "xl6RpcOutgoingErrorData" @no_raise @c_result("text_view") func errorData() as string?
+    extern "xl6RpcOutgoingWrite" @no_raise @c_span(0,"void*","size_t") @c_null(3,"const xrpcencodeconfig*") @c_output(4,1) func write(Buffer output) as c_size
+    extern "xl6RpcOutgoingWrite" @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_output(4,1) func write(Buffer output, EncodeConfig config) as c_size
+end
+
+// Handler policy is distinct from native callback failure.
+export const c_int HANDLED = 1
+export const c_int UNHANDLED = 0
+export typedef DispatchCall = func(Request, Reply) as c_int
+export typedef DispatchEmit = func(Outgoing, bool, c_size) as bool
+extern "xl6RpcDispatcherFree" @header("xlang_xrpc_dispatch.h") @no_raise @nonblocking @c_result("local_drop") func _dropDispatcher(Dispatcher dispatcher)
+
+export extern "XL6RpcDispatcher*" class Dispatcher @header("xlang_xrpc_dispatch.h") @lifetime("owned") @policy("xl6RpcDispatcherPolicy")
+    native point handle
+    static extern "xl6RpcDispatchConfigInit" @no_raise @c_output(0,1) func configInit() as DispatchConfig
+    static extern "xl6RpcDispatcherAllocate" @no_raise @c_result("owned_view") @factory(1,0,_dropDispatcher) func allocate(c_size capacity) as Dispatcher
+    extern "xl6RpcDispatch" @no_raise @c_text_view(0) @c_null(2,"const xrpcdispatchconfig*") @c_sync_callback(1,-1,-1,"last","xlang_xrpc_dispatch.h") @c_sync_callback(2,-1,0,"last","xlang_xrpc_dispatch.h") @c_result("bool_status") func dispatch(string input, DispatchCall? call, DispatchEmit emit)
+    extern "xl6RpcDispatch" @no_raise @c_text_view(0) @c_ref(1) @c_sync_callback(2,-1,-1,"last","xlang_xrpc_dispatch.h") @c_sync_callback(3,-1,0,"last","xlang_xrpc_dispatch.h") @c_result("bool_status") func dispatch(string input, DispatchConfig config, DispatchCall? call, DispatchEmit emit)
+    extern "xl6RpcDispatchInfo" @no_raise @c_output(1) func info() as DispatchInfo
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
