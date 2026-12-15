@@ -538,6 +538,16 @@ src\runtime\xl6_ownership_domain_tls_server_stats.c
     src\runtime\xl6_crypto_hmac_sha512_value.c
     src\runtime\xl6_crypto_hmac_sha512_buffer.c
     src\runtime\xl6_crypto_hmac_sha512_buffer_hex.c
+    src\runtime\xl6_crypto_md5_stream_policy.c
+    src\runtime\xl6_crypto_sha1_stream_policy.c
+    src\runtime\xl6_crypto_sha224_stream_policy.c
+    src\runtime\xl6_crypto_sha256_stream_policy.c
+    src\runtime\xl6_crypto_sha384_stream_policy.c
+    src\runtime\xl6_crypto_sha512_stream_policy.c
+    src\runtime\xl6_crypto_sha512_256_stream_policy.c
+    src\runtime\xl6_crypto_hmac_sha256_stream_policy.c
+    src\runtime\xl6_crypto_hmac_sha384_stream_policy.c
+    src\runtime\xl6_crypto_hmac_sha512_stream_policy.c
     src\runtime\xl6_crypto_hmac_sha512_stream.c
     src\runtime\xl6_crypto_hmac_sha512_stream_value.c
     src\runtime\xl6_crypto_hmac_sha512_stream_buffer.c

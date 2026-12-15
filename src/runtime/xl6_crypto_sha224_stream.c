@@ -1,6 +1,4 @@
 #include "xl6_crypto_digest_stream_internal.h"
-#include "xl6_native_handle.h"
-#include "src/api/xl_foreign_error.h"
 
 typedef XL6_Sha224StreamState State;
 
@@ -27,7 +25,6 @@ xstrview xl6CryptoSha224HexV1(void* raw)
  bool ok=xrtSha224Final(&self->state,output);
  xstrview result=ok?xl6CryptoHex(output,sizeof(output)):xl6TextFailure;
  xrtSecureZero(output,sizeof(output));return result;}
-XL6_DEFINE_NATIVE_LEAF_HANDLE_POLICY(xl6CryptoSha224HandlePolicyV1Get,xl6CryptoSha224DestroyV1)
 
 /* Synchronous readonly span: the caller keeps the input owner alive. */
 void xl6CryptoSha224UpdateBytesSpanV1(void* raw,xbytesview data,int64_t size)

@@ -1,6 +1,4 @@
 #include "xl6_crypto_digest_stream_internal.h"
-#include "xl6_native_handle.h"
-#include "src/api/xl_foreign_error.h"
 
 typedef XL6_HmacSha384StreamState State;
 
@@ -21,7 +19,6 @@ xstrview xl6CryptoHmacSha384HexV1(void* raw)
  bool ok=xrtHmacSha384Final(&self->state,output);
  xstrview result=ok?xl6CryptoHex(output,sizeof(output)):xl6TextFailure;
  xrtSecureZero(output,sizeof(output));return result;}
-XL6_DEFINE_NATIVE_LEAF_HANDLE_POLICY(xl6CryptoHmacSha384HandlePolicyV1Get,xl6CryptoHmacSha384DestroyV1)
 
 /* Synchronous readonly span: the caller keeps the input owner alive. */
 void* xl6CryptoHmacSha384CreateSpanV1(xbytesview keyValue)
