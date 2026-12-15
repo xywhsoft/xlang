@@ -47,4 +47,7 @@ typedef struct XL6_IrDirectBridgeContract {
     const XL6_IrDirectBridgeParameter* parameters;
     const XL6_IrDirectBridgeDetails* details;
 } XL6_IrDirectBridgeContract;
+
+struct XL6_IrCallTarget;
+int xl6IrDirectTextByteLengthTarget(const struct XL6_IrCallTarget* target);
 #endif

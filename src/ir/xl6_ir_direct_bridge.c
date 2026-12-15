@@ -78,6 +78,18 @@ XL6_IrRuntimeBridgeKind xl6IrRuntimeDirectBridgeKind(const char* name)
     return contract != NULL ? contract->kind : XL6_IR_RUNTIME_BRIDGE_NONE;
 }
 
+/* Only this resident contract accepts a borrowed text view and a signed
+ * clipping limit. Neither the text family nor its arity implies that ABI. */
+int xl6IrDirectTextByteLengthTarget(const XL6_IrCallTarget* target)
+{
+    if (!target || target->kind!=XL6_IR_CALL_TARGET_EXTERN_C ||
+        target->runtimeBridge!=XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE || target->parameterCount!=2) return 0;
+    const XL6_IrDirectBridgeContract* row=xl6IrDirectBridgeContract(target->cName);
+    return row && row->kind==target->runtimeBridge && row->parameterCount==2 &&
+        row->result==XL6_IR_C_ABI_I64 && row->parameters[0].abi==XL6_IR_C_ABI_MANAGED_STRING &&
+        row->parameters[1].abi==XL6_IR_C_ABI_I64 && row==xl6IrDirectBridgeContract("xl6TextByteLengthV1");
+}
+
 XL6_IrCallNativeArrayResultAbi xl6IrRuntimeDirectBridgeNativeArrayResultAbi(const char* name)
 {
     const XL6_IrDirectBridgeContract* contract = xl6IrDirectBridgeContract(name);

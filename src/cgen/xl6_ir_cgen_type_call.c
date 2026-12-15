@@ -1,3 +1,5 @@
+#include "src/ir/xl6_ir_direct_bridge_types.h"
+
 static void xl6IrCgenPutStorageName(
     XL6_Output* out, const XL6_IrModule* module, XL6_SymbolId symbol)
 {
@@ -1043,9 +1045,8 @@ static int xl6IrCgenEmitPreparationRollback(
 static bool xl6IrCgenDirectTextByteLength(const XL6_IrCallTarget* target,
     XL6_IrCallErrorPhysicalAbi errorPhysicalAbi)
 {
-    return target && target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE &&
-        target->parameterCount==2 && errorPhysicalAbi==XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR &&
-        target->cName && !strcmp(target->cName,"xl6TextByteLengthV1");
+    return errorPhysicalAbi==XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR &&
+        xl6IrDirectTextByteLengthTarget(target);
 }
 
 static int xl6IrCgenEmitDirectCall(

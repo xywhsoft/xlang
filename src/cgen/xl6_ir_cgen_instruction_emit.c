@@ -60,8 +60,7 @@ static bool xl6IrCgenTextViewRead(const XL6_IrModule* module,const XL6_IrInstruc
     if (use->kind!=XL6_IR_INSTR_CALL || operand!=0) return false;
     const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,use->targetSymbol);
     return target && (target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_STRING_BYTE_LEN ||
-        (target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE &&
-            !strcmp(target->cName,"xl6TextByteLengthV1")));
+        xl6IrDirectTextByteLengthTarget(target));
 }
 
 typedef struct XL6_IrCgenTextRead {
