@@ -5,10 +5,10 @@ $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
 if (!$manifest.RuntimeOnly -or $manifest.EnableExeCompiler -ne 0) { throw 'A real runtime-only build is required' }
 if (@(@($manifest.Inputs) + @($manifest.Headers) + @($manifest.Objects) | Where-Object { (Get-FileHash -LiteralPath $_.Path).Hash -ne $_.Sha256 }).Count -or
     (Get-FileHash $manifest.Driver).Hash -ne $manifest.DriverSha256) { throw 'Stale runtime-only compiler inputs' }
-$symbols = @(& nm -g $manifest.Driver | Select-String ' (T|I) (__imp_)?(xlRunScriptFile|xlCompileScriptFileToModule|xlRunModuleMain|xlCompileScriptStringToModule|xlCreateContext|xl6IrLowerModule|xl6IrCgenEmitCEx)$' | ForEach-Object Line)
+$symbols = @(& nm -g $manifest.Driver | Select-String ' (T|I) (__imp_)?(xlRunScriptFile|xlCompileScriptFileToModule|xlRunModuleMain|xlCompileScriptStringToModule|xlCreateContext|xl6IrLowerModule|xl6IrCgenPrepare|xl6IrCgenEmitPrepared)$' | ForEach-Object Line)
 $forbidden = @(& nm -g $manifest.Driver | Select-String ' (T|I) (__imp_)?xlc(CreateContext|Compile|Run|RelocateModule)$' | ForEach-Object Line)
 $imports = @(& objdump -p $manifest.Driver | Select-String 'DLL Name:' | ForEach-Object Line)
-if ($symbols.Count -ne 7 -or @($symbols | Where-Object { $_ -notmatch ' T ' }).Count -or $forbidden.Count -or $imports -match 'xlc.dll') { throw 'Runtime-only entrypoint origin mismatch' }
+if ($symbols.Count -ne 8 -or @($symbols | Where-Object { $_ -notmatch ' T ' }).Count -or $forbidden.Count -or $imports -match 'xlc.dll') { throw 'Runtime-only entrypoint origin mismatch' }
 $files = @(@(Get-ChildItem src,lib,test/cases,test/fixtures,tools,res/tcc -Recurse -File) +
     @(Get-Item release/win_x64/xl.dll,$manifest.Driver) + @($manifest.Headers | ForEach-Object { Get-Item -LiteralPath $_.Path })) | Sort-Object FullName -Unique
 $inputs = @($files | ForEach-Object { [pscustomobject]@{Path=$_.FullName;Sha256=(Get-FileHash -LiteralPath $_.FullName).Hash} })

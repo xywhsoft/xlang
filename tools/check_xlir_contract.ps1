@@ -5008,10 +5008,17 @@ $xlirEmitStart = $api.IndexOf("static int xlEmitUnitCToFile")
 if ( $xlirEmitStart -lt 0 ) {
     throw "XLIR C file-emission boundary is missing"
 }
-$xlirEmit = $api.Substring($xlirEmitStart)
-$preflight = $xlirEmit.IndexOf("xl6IrCgenVerifyEmittable(&unit->ir")
+$xlirEmitEnd = $api.IndexOf("static int xlEmitUnitDebugCToFile", $xlirEmitStart)
+if ( $xlirEmitEnd -lt 0 ) { throw "XLIR C file-emission boundary is incomplete" }
+$xlirEmit = $api.Substring($xlirEmitStart, $xlirEmitEnd - $xlirEmitStart)
+$preflight = $xlirEmit.IndexOf("xl6IrCgenPrepare(&plan, &unit->ir")
 $openOutput = $xlirEmit.IndexOf("xl6OutputOpenFile(&out, outputPath)")
-if ( $preflight -lt 0 -or $openOutput -lt 0 -or $preflight -gt $openOutput ) {
+$emitPrepared = $xlirEmit.IndexOf("xl6IrCgenEmitPrepared(&out, &plan")
+$preparePlan = [regex]::Match($cEmitter, '(?ms)^int xl6IrCgenPrepare\([^;{]*\)\s*\{.*?^\}').Value
+$planNeeds = [regex]::Match($cEmitter, '(?ms)^static int xl6IrCgenBuildNeeds\([^;{]*\)\s*\{.*?^\}').Value
+if ( $preflight -lt 0 -or $openOutput -lt $preflight -or $emitPrepared -lt $openOutput -or
+     $preparePlan -notmatch 'if\s*\(!xl6IrCgenBuildNeeds\(' -or
+     $planNeeds -notmatch 'if\s*\(!xl6IrCgenVerifyEmittable\(module,\s*diags\)\)\s*return 0;' ) {
     throw "XLIR C emission must verify the deterministic ABI before opening the output file"
 }
 foreach ( $required in @("XL6_IR_RUNTIME_ERROR_MESSAGE_COPY", "error-message-copy", "runtime error message copy has no exact borrowed error ABI") ) {

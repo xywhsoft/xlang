@@ -72,8 +72,11 @@ def main():
         assert result.returncode == 0, (name, str(log))
         return log.read_text(encoding='utf8', errors='replace')
 
+    runtime = root/'release'
+    if os.name == 'nt':
+        runtime = Path(build.get('RuntimeDirectory') or runtime/'win_x64')
     flags = ['-std=c11', '-Wall', '-Wextra', '-Werror', '-DXL_STATIC_EMBED', '-I'+str(root),
-             '-I'+str(root/'release'), '-I'+str(root/'release/include')]
+             '-I'+str(runtime), '-I'+str(runtime/'include')]
     if os.name != 'nt':
         assert args.native_root
         flags += ['-D_GNU_SOURCE']
@@ -86,12 +89,12 @@ def main():
             binary = out / ('stage.'+opt+('.exe' if os.name == 'nt' else ''))
             link = [*objects, obj, *['-Wl,--wrap='+name for name in
                     ('xl6IrLowerModule', 'xl6IrVerifyModule',
-                     'xl6IrCgenVerifyEmittable', 'xl6IrCgenEmitCEx')]]
+                     'xl6IrCgenPrepare', 'xl6IrCgenEmitPrepared')]]
             if os.name == 'nt':
-                link += [root/'release/win_x64/xl.dll', '-lws2_32', '-liphlpapi', '-lshell32',
+                link += [runtime/'xl.dll', '-lws2_32', '-liphlpapi', '-lshell32',
                          '-lole32', '-ladvapi32']
                 if not (out/'xl.dll').exists():
-                    shutil.copy2(root/'release/win_x64/xl.dll', out/'xl.dll')
+                    shutil.copy2(runtime/'xl.dll', out/'xl.dll')
                     product(out/'xl.dll')
             else:
                 lib = args.native_root.resolve() / 'release'

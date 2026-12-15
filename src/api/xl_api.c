@@ -1378,22 +1378,14 @@ static int xlEnsureUnitXlirLowered(XL_Context* ctx, XL6_CompileUnit* unit)
 }
 
 static int xlEmitCgenMemory(XL_Context* ctx, XL6_CompileUnit* unit, char** outText,
-                            const XL6_IrCgenOptions* requestedOptions,
                             const XL6_IrCgenPlan* prepared)
 {
-    XL6_IrCgenOptions options = {0};
     XL6_Output out;
     int ok;
 
     if ( outText == NULL ) return 0;
     *outText = NULL;
-    if ( prepared == NULL ) {
-        if ( !xlEnsureUnitXlirLowered(ctx, unit) ) return 0;
-        if ( !xl6IrCgenVerifyEmittable(&unit->ir, &unit->parse.diags) ) {
-            xlSetCompileStageError(ctx, unit, "cgen-verify");
-            return 0;
-        }
-    } else if ( prepared->module != &unit->ir ) {
+    if ( prepared == NULL || prepared->module != &unit->ir ) {
         xlSetError(ctx, "C emission plan belongs to a different module");
         return 0;
     }
@@ -1401,9 +1393,7 @@ static int xlEmitCgenMemory(XL_Context* ctx, XL6_CompileUnit* unit, char** outTe
         xlSetError(ctx, "cannot create XLIR Cgen memory output");
         return 0;
     }
-    if ( requestedOptions != NULL ) options = *requestedOptions;
-    ok = prepared ? xl6IrCgenEmitPrepared(&out, prepared, &unit->parse.diags)
-                  : xl6IrCgenEmitCEx(&out, &unit->ir, &unit->parse.diags, &options);
+    ok = xl6IrCgenEmitPrepared(&out, prepared, &unit->parse.diags);
     if ( ok && !xl6OutputHasFailed(&out) )
         *outText = xl6OutputTakeMemoryText(&out, NULL);
     if ( xl6OutputHasFailed(&out) ) {
@@ -1419,10 +1409,17 @@ static int xlEmitCgenMemory(XL_Context* ctx, XL6_CompileUnit* unit, char** outTe
     return ok && *outText != NULL;
 }
 
-static int xlCgenToMemory(XL_Context* ctx, XL6_CompileUnit* unit, char** outText,
-                          const XL6_IrCgenOptions* options)
+/* Both callers lower before reaching here. Prepare verifies the full
+ * emission contract. Do not keep a plan across compiler API calls. */
+static int xlLoweredUnitToCMemory(XL_Context* ctx, XL6_CompileUnit* unit, char** outText,
+                                  const XL6_IrCgenOptions* options)
 {
-    return xlEmitCgenMemory(ctx, unit, outText, options, NULL);
+    XL6_IrCgenPlan plan;
+    if ( !xl6IrCgenPrepare(&plan, &unit->ir, &unit->parse.diags, options) ) {
+        xlSetCompileStageError(ctx, unit, "cgen-verify");
+        return 0;
+    }
+    return xlEmitCgenMemory(ctx, unit, outText, &plan);
 }
 
 static void xlTccDynamicVfsClear(void)
@@ -2804,7 +2801,7 @@ static int xlCompileUnitToExternalOutputWithC(
         }
         emission.options.entryContract=&entryContract;
     }
-    if(!xlEmitCgenMemory(ctx,unit,&cText,NULL,&emission))goto cleanup;
+    if(!xlEmitCgenMemory(ctx,unit,&cText,&emission))goto cleanup;
     if ( !xlSaveTempTextByName(ctx, "module.c", cText) ) {
         goto cleanup;
     }
@@ -3093,7 +3090,7 @@ static int xlCompileUnitToStaticLibraryWithC(
     }
 
     xlTccDynamicVfsClear();
-    if (!xlCgenToMemory(ctx, unit, &generated, &options) ||
+    if (!xlLoweredUnitToCMemory(ctx, unit, &generated, &options) ||
         !xlSaveTempTextByName(ctx, "module.c", generated))
         goto cleanup;
     state = xlCreateTccState(ctx, TCC_OUTPUT_OBJ);
@@ -3976,7 +3973,8 @@ static XL_Module* xlCompileUnitToModuleWithC(
     options.emitScriptEntry = 1;
     options.emitMainWrapper = 0;
     xlTccDynamicVfsClear();
-    if ( !xlCgenToMemory(ctx, unit, &cText, &options) ) {
+    if ( !xlEnsureUnitXlirLowered(ctx, unit) ||
+         !xlLoweredUnitToCMemory(ctx, unit, &cText, &options) ) {
         goto cleanup;
     }
 #if XL_ENABLE_EXE_COMPILER
@@ -4382,15 +4380,17 @@ static int xlEmitUnitCToFile(XL_Context* ctx, XL6_CompileUnit* unit,
                              const char* outputPath,
                              const XL6_IrCgenOptions* requestedOptions)
 {
-    XL6_IrCgenOptions options = {0};
+    XL6_IrCgenPlan plan;
     XL6_Output out;
     int ok;
     if ( outputPath == NULL || outputPath[0] == '\0' ) { xlSetError(ctx, "output C path is empty"); return 0; }
     if ( !xlEnsureUnitXlirLowered(ctx, unit) ) return 0;
-    if ( !xl6IrCgenVerifyEmittable(&unit->ir, &unit->parse.diags) ) { xlSetCompileStageError(ctx, unit, "cgen-verify"); return 0; }
+    if ( !xl6IrCgenPrepare(&plan, &unit->ir, &unit->parse.diags, requestedOptions) ) {
+        xlSetCompileStageError(ctx, unit, "cgen-verify");
+        return 0;
+    }
     if ( !xl6OutputOpenFile(&out, outputPath) ) { xlSetError2(ctx, "cannot open XLIR C output", outputPath); return 0; }
-    if ( requestedOptions != NULL ) options = *requestedOptions;
-    ok = xl6IrCgenEmitCEx(&out, &unit->ir, &unit->parse.diags, &options);
+    ok = xl6IrCgenEmitPrepared(&out, &plan, &unit->parse.diags);
     if ( xl6OutputHasFailed(&out) ) { xlSetError2(ctx, "cannot write XLIR C output", xl6OutputError(&out)); ok = 0; }
     else if ( !ok ) xlSetCompileStageError(ctx, unit, "cgen-emit");
     if ( !ok ) {

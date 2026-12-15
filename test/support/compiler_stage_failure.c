@@ -11,24 +11,44 @@
 enum { NO_FAULT, LOWER, VERIFY, CGEN_VERIFY, CGEN_EMIT, PRECISE_EMIT };
 static int fault;
 static unsigned hits;
+static unsigned preparing, verified, emitted, verifierCalls;
 extern int __real_xl6IrLowerModule(XL6_IrModule*,XL6_DiagList*);
 extern int __real_xl6IrVerifyModule(const XL6_IrModule*,XL6_DiagList*);
-extern int __real_xl6IrCgenVerifyEmittable(const XL6_IrModule*,XL6_DiagList*);
-extern int __real_xl6IrCgenEmitCEx(XL6_Output*,const XL6_IrModule*,XL6_DiagList*,const XL6_IrCgenOptions*);
+extern int __real_xl6IrCgenPrepare(XL6_IrCgenPlan*,const XL6_IrModule*,XL6_DiagList*,const XL6_IrCgenOptions*);
+extern int __real_xl6IrCgenEmitPrepared(XL6_Output*,const XL6_IrCgenPlan*,XL6_DiagList*);
 int __wrap_xl6IrLowerModule(XL6_IrModule* m,XL6_DiagList* d)
 {if(fault==LOWER){++hits;return 0;}return __real_xl6IrLowerModule(m,d);}
 int __wrap_xl6IrVerifyModule(const XL6_IrModule* m,XL6_DiagList* d)
-{if(fault==VERIFY){++hits;return 0;}return __real_xl6IrVerifyModule(m,d);}
-int __wrap_xl6IrCgenVerifyEmittable(const XL6_IrModule* m,XL6_DiagList* d)
-{if(fault==CGEN_VERIFY){++hits;return 0;}return __real_xl6IrCgenVerifyEmittable(m,d);}
-int __wrap_xl6IrCgenEmitCEx(XL6_Output* o,const XL6_IrModule* m,XL6_DiagList* d,const XL6_IrCgenOptions* c)
 {
+    ++verifierCalls;
+    if(preparing)++verified;
+    if(fault==VERIFY || (preparing && fault==CGEN_VERIFY)){++hits;return 0;}
+    return __real_xl6IrVerifyModule(m,d);
+}
+int __wrap_xl6IrCgenPrepare(XL6_IrCgenPlan* p,const XL6_IrModule* m,XL6_DiagList* d,const XL6_IrCgenOptions* c)
+{
+    /* Fail the actual verifier inside preparation, before output opens. */
+    assert(!preparing && verified==emitted);
+    preparing=1;
+    int ok=__real_xl6IrCgenPrepare(p,m,d,c);
+    preparing=0;
+    assert(verified==emitted+1 && p->module==(ok ? m : NULL));
+    if(!ok)--verified;
+    return ok;
+}
+int __wrap_xl6IrCgenEmitPrepared(XL6_Output* o,const XL6_IrCgenPlan* p,XL6_DiagList* d)
+{
+    ++emitted;
+    assert(verified==emitted && p->module);
     if(fault==CGEN_EMIT||fault==PRECISE_EMIT){
         ++hits;xl6OutputPuts("PARTIAL_C_MUST_NOT_REPLACE_OLD_OUTPUT",o);
         if(fault==PRECISE_EMIT)xl6DiagAddFile(d,"precise-stage.xl",7,3,"specific stage diagnostic retained");
         return 0;
     }
-    return __real_xl6IrCgenEmitCEx(o,m,d,c);
+    unsigned before=verifierCalls;
+    int ok=__real_xl6IrCgenEmitPrepared(o,p,d);
+    assert(before==verifierCalls);
+    return ok;
 }
 static void put_guard(const char* path)
 {FILE* f=fopen(path,"wb");assert(f&&fwrite("KEEP",1,4,f)==4&&fclose(f)==0);}
@@ -65,9 +85,13 @@ int main(int argc,char** argv)
         }else assert(strstr(error,"__stage_failure_test.xl")&&strstr(error,stage(mode))&&
             strstr(error,"failed without a diagnostic"));
         load(c);assert(xlcEmitC(c,path)&&(!xlcGetLastError(c)||!*xlcGetLastError(c)));
+        /* Debug output on the same context still needs a fresh plan. */
+        before=emitted;
+        assert(xlcEmitDebugC(c,path,"__stage_failure_test.xl") && emitted==before+1);
         xlcDestroyContext(c);
         ++checks;
     }
+    assert(verified==emitted && emitted>0);
     printf("Compiler stage failures: %u exact file/module diagnostics, prior outputs protected, specific errors retained and contexts recover\n",checks);
     return 0;
 }
