@@ -112,7 +112,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。工作线程回调退出问题、旧包退役和正式交付待解决。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
-| 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执](../dev/release-materials/provenance/xrt-xrudp-endpoint-candidate-20261215.json) |
+| 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
 | 4 | `xtp` | `xws`, `xrudp` | 按传输模块验证，覆盖 TCP、TLS、WS 和 XRUDP |
 | 5 | `xllm` | | 独立语言包和离线 provider 测试 |
@@ -1408,7 +1408,7 @@ Windows 首轮还出现两项独立失败，原始结果与复跑分开保存在
 
 ### xrudp 端点和异步操作
 
-[端点回执](../dev/release-materials/provenance/xrt-xrudp-endpoint-candidate-20261215.json)核对本地 `7ffda61d`、远端 `d6c5d485` 与锁定版本的产品树、实现头、声明头、清单和许可证。新接入 46 个函数，累计 220 个函数、177 个 XRUDP 常量、10 个依赖常量、65 个记录的 504 个字段、11 个别名、5 种回调及 6 个回调字段。两端安装包使用 XRT 2.0.0 SDK，独立原生对照使用 `bf2f6563` 的 XRT 2.1.0。原生包校验 72 个宿主符号，静态归档将 14 个内部辅助函数限制在目标文件内。
+[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json)核对本地 `7ffda61d`、远端 `d6c5d485` 与锁定版本的产品树、实现头、声明头、清单和许可证。新接入 46 个函数，累计 220 个函数、177 个 XRUDP 常量、10 个依赖常量、65 个记录的 504 个字段、11 个别名、5 种回调及 6 个回调字段。两端安装包使用 XRT 2.0.0 SDK，独立原生对照使用 `bf2f6563` 的 XRT 2.1.0。原生包校验 72 个宿主符号，静态归档将 14 个内部辅助函数限制在目标文件内。
 
 - [第 32 至 35 个示例](../lib/bindings/xrudp/README.md)依次演示绑定和关闭、回环收发一个字节、分块读到结尾，以及关闭后读取 Future 结果。端点的 I/O 生命周期延续到最终关闭回调。`close()` 请求关闭，`release()` 释放所持引用。回调里的临时视图在返回后失效，`retain()` 取得单独引用。活动操作仍遵守 Worker 归属。异步提交在返回前复制载荷，结果由观察者和完成流程共同管理。
 - Windows 和 Linux 从归档分别恢复 86 和 85 个包文件。每端有 84 个契约和 35 个示例，源码执行 238 次，安装包执行 717 次，独立进程复跑 3,808 次。168 组共享模块组合均完成两次调用和实际卸载。每端通过 566 个映射与打包测试、21 个通用测试，C 和 xlang 分别拒绝 183 和 137 个反例。

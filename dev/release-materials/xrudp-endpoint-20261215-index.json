@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "summary": {
+    "format": "xlang-xrt-xrudp-endpoint-candidate-1",
+    "status": "isolated-candidate",
+    "upstream": {
+      "inventory": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "trees": {
+        "7ffda61d9e40464cfceb9648b1a2f6c6cf4b74a8": "bd3aab14b8a1e84fa6751228867c52d0e8b8213f",
+        "d6c5d48553160b537f24b75b5872125deb3e8fe4": "bd3aab14b8a1e84fa6751228867c52d0e8b8213f",
+        "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa": "bd3aab14b8a1e84fa6751228867c52d0e8b8213f"
+      },
+      "verifiedLocal": "7ffda61d9e40464cfceb9648b1a2f6c6cf4b74a8",
+      "verifiedRemote": "d6c5d48553160b537f24b75b5872125deb3e8fe4",
+      "productTree": "bd3aab14b8a1e84fa6751228867c52d0e8b8213f",
+      "implementation": {
+        "path": "single/extlibs/xrudp.h",
+        "sha256": "8bcf5b3bee2ff870a407d74c8492b972a08d8e7c0f7f8ec4c33601f0f7baad40"
+      },
+      "declaration": {
+        "path": "single/extlibs/xrudp_decl.h",
+        "sha256": "93396224a37c0b7f39c01ca0e069f8db76c02ad75d101ee18521293c11148bb6"
+      },
+      "manifest": {
+        "path": "extlibs/xrudp/config/modules.json",
+        "sha256": "c9ff0aec64b40c9a4ddde40e3c01094f0d918d946c17877c9df6d054a3686863"
+      },
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+        },
+        {
+          "path": "extlibs/xrudp/LICENSE",
+          "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+        }
+      ],
+      "core": "Both restored xlang SDKs use XRT 2.0.0. Independent upstream controls use XRT 2.1.0 at the revision in originalTests."
+    },
+    "scope": "Isolated Windows and Linux x64 packages. All 220 functions mapped. 177 XRUDP constants and ten inherited Future and wait constants. 41 C groups against both providers and 77 independent upstream controls per target. Seven nested entry definitions renamed in sibling copies. Two argv wrappers pass program name only. No release or shared runtime changes. Conditional Cipher transfer still incurs one extra allocation.",
+    "ownership": "The endpoint owns its I/O lifetime until final close. Each view retain creates an independent atomic XRT handle, with a separate callback group retained by the I/O operation. Borrowed views expire on callback return. Peer mutation requires the owner worker. Each accepted auxiliary job holds one callback to completion. Async submission copies its payload before returning and retains quota until the last observer or completion releases the result. Close requests and handle release have different effects.",
+    "performance": {
+      "pairs": 11,
+      "warm": 32,
+      "scope": "Same authenticated loopback setup with native and xlang operations on the confirmed initiator worker. Measurements cover the first operation and 32-operation averages, not application startup or network latency. READ submission, cancellation and observer release in one worker turn exclude later worker processing. The rejection case passes port zero. Writes use a three byte payload.",
+      "costs": "Includes loop and status checks, timer, allocator snapshots, managed reads, callback scope checks, handle retention and release, data pinning, native operation copies and queue work. Reusable bytes, literal construction and reusable Buffer are measured separately. Confirmed callback invocation, engine and endpoint setup, network, actual deferred completion and teardown outside the timing window. No zero-overhead claim."
+    },
+    "coverage": {
+      "full": {
+        "aliases": 11,
+        "callbackFields": 6,
+        "callbacks": 5,
+        "enumerators": 73,
+        "functions": 220,
+        "macros": 104,
+        "records": 65
+      },
+      "allMembersProbed": 504,
+      "remaining": [],
+      "mappingTests": 566,
+      "sharedTests": 21,
+      "inventorySha256": "bf3b1810bc5dd06477f2543a8e0285a044535180187cd6cad6695317a3d9e611"
+    },
+    "platforms": {
+      "win": {
+        "verifiedFiles": 6275,
+        "verifiedInputReports": 731,
+        "fileIndexSha256": "8133cac1bc476fb0608a139281682eae7e659626507c41b06cb85d4bb4e27791",
+        "snapshotSha256": "ae5c6340c26ee71025ec8719bfb56a4a35ce86f629f285ff9f000e36ceb01f8e",
+        "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "repeatedExecutions": 3808,
+        "repetitionReportSha256": "681fc46249688b5bc55080ba9d278a2d41ba18cb912eaeba9384b82aa3189d0d",
+        "interruptedSharedReplay": {
+          "failureLogSha256": "d0cabaff2348ef754e8a9766daf1fb3d7bae05a1450a0f5a1ddf04b77c36560d",
+          "case": "cipher_owner",
+          "interrupted": "dynamic",
+          "observation": "First attempt printed both expected lines, then exited without physical unload confirmation. The previous session qualification also had one interrupted run in this case. Exit code was not captured by the original harness. Cause unresolved. Both original binaries were replayed separately. Full rebuilt pair passed.",
+          "images": {
+            "static": {
+              "imageSha256": "4ff90bd5b01666376301b3fba711971529106af32d6adc8a1bb24b9acd77161a",
+              "inputsSha256": "59a444b49a4a89b55870e51c337f71a9b75460e58744cbdce8f722ada10b29cf",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "replaySha256": "72a725057d07f0f58a2c8103c97ffadac5b7bc131c87b7abb7a450a5168eab54",
+              "processes": 128
+            },
+            "dynamic": {
+              "imageSha256": "f5c09a9177d8786e61b30e692807f5282285bd5c73855eed80ff6bc11ada2e25",
+              "inputsSha256": "13acf220cd77abc1cb570aac353ca65c892922dc76f68fb7ef3e9f0bff875dd5",
+              "imports": [
+                "msvcrt.dll",
+                "xrudp_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "replaySha256": "262a0cb9908e8901ac399a4e5b53a1aabc6231f9bb9d740aa6138c5e39805ddf",
+              "processes": 128
+            }
+          }
+        },
+        "hostTests": {
+          "cases": 82,
+          "reportSha256": "7bb01b04624ddd8c43e561b5ef589f80a706fcea900dab35a1551854b55f5b39"
+        },
+        "originalTests": {
+          "cases": 38,
+          "reportSha256": "24d5d31f271b1fece5cc8ac288ce0693d6c8c7faf059c52f939b3010e85e8b13"
+        },
+        "rejected": {
+          "cases": 183,
+          "reportSha256": "9e11ef009bd751a6ec7e61509e3e46bbe632f7f008eb12be1df56b72996ec23c"
+        },
+        "endpointTests": {
+          "cases": 39,
+          "reportSha256": "d5fde52b3b37a4007667d3ca5e4152c667431896d3e0940e29ef4fa64d72d864"
+        }
+      },
+      "linux": {
+        "verifiedFiles": 5986,
+        "verifiedInputReports": 729,
+        "fileIndexSha256": "fed2c0ed5863e98ea84a1f3c6d6109e34b8c3e8c214220a01aa2ba573cfaa1f5",
+        "snapshotSha256": "8856c18ebf01a9ba9cc1349bea827cf3afa2e62b0ca38f095a10962866d3e155",
+        "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+        "repeatedExecutions": 3808,
+        "repetitionReportSha256": "f7ba3f0b1b14f13815d10827a25b19d8d98b0d92842bb9b8a13edbc12e33a4c2",
+        "interruptedSharedReplay": null,
+        "hostTests": {
+          "cases": 82,
+          "reportSha256": "ef4f74cd332e9f4ff459117a5abe7af83b367bc384e7527e9f05148d6993d128"
+        },
+        "originalTests": {
+          "cases": 38,
+          "reportSha256": "ea2d22fb852cbbedf044f585e756d4ef691b06e8224b4a905c8a4a71b3fd17ff"
+        },
+        "rejected": {
+          "cases": 183,
+          "reportSha256": "63687a5cd7c82acaacaa78b8c2d335e183a656a7c2eef3f3b4ba3f884ce7ba60"
+        },
+        "endpointTests": {
+          "cases": 39,
+          "reportSha256": "c7efe6a569a32f71c6e09cf6f623c5ed7dc923b297d8ca9526b52c178887f18b"
+        }
+      }
+    }
+  },
+  "current": {
+    "dev/release-materials/provenance/xrt-xrudp-endpoint-candidate-20261215.json": {
+      "gitBlob": "27d91f2f25443441f94707175d751fbd0c0f51d1",
+      "size": 1156241,
+      "sha256": "829fda59b2fe93de902451d8f38271cef2f970c9ec3a3559b626589f6bc243cb"
+    }
+  },
+  "catalog": {
+    "gitBlob": "7e53f0cee853a2b47b7c0cfc303c27604e1a9a2d",
+    "bytes": 482,
+    "sha256": "4dff5157860378d9027c0c1a7c043d46a1d480dca651e082e91bb80d390f8558"
+  },
+  "bundle": {
+    "file": "xrudp-endpoint-20261215.bundle",
+    "bytes": 227071,
+    "sha256": "2b9affc6c59717006f479bc1806d477b59fc56d8f3ea0ba0caf35e93e5301586",
+    "commit": "94a97074b0990d85d3d791e09ba6422b498882b1",
+    "ref": "refs/heads/materials",
+    "url": ""
+  },
+  "offlineRestore": "python tools/dev_materials.py --index dev/release-materials/xrudp-endpoint-20261215-index.json --bundle xrudp-endpoint-20261215.bundle --all-current restore"
+}
