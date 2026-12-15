@@ -380,7 +380,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_char_value.c", D(R(CHAR_TYPE)), {"XRUNTIME_MODULE_TYPED_VALUE"}},
     {"src/runtime/xl6_array_reference_value.c", D(R(SEQUENCE)), {"XRUNTIME_MODULE_RUNTIME_VALUE_TYPE"}},
     {"src/runtime/xl6_array_erased.c", D(R(SEQUENCE),R(ARRAY_REFERENCE_VALUE),R(FOREIGN_ERROR)), {"XRUNTIME_MODULE_TYPED_ARRAY_VALUE"}},
-    {"src/runtime/xl6_value_admission.c", D(), {"XRT_MODULE_VALUE_CONTAINER"}},
+    {"src/runtime/xl6_value_admission.c", D(), {"XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_nominal_admission.c", D(), {"XRT_MODULE_VALUE_CONTAINER"}},
     {"src/runtime/xl6_array_reference_admission.c", D(R(SEQUENCE),R(VALUE_ADMISSION)), {NULL}},
     {"src/runtime/xl6_array_nominal_admission.c", D(R(SEQUENCE),R(NOMINAL_ADMISSION)), {NULL}},
@@ -1145,6 +1145,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_crypto_hmac_sha256_stream_policy.c", D(R(CRYPTO_HMAC_SHA256_STREAM),R(NATIVE_HANDLE)), {NULL}},
     {"src/runtime/xl6_crypto_hmac_sha384_stream_policy.c", D(R(CRYPTO_HMAC_SHA384_STREAM),R(NATIVE_HANDLE)), {NULL}},
     {"src/runtime/xl6_crypto_hmac_sha512_stream_policy.c", D(R(CRYPTO_HMAC_SHA512_STREAM),R(NATIVE_HANDLE)), {NULL}},
+    {"src/runtime/xl6_collection_admission.c", D(R(VALUE_ADMISSION)), {"XRT_MODULE_VALUE_CONTAINER"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");
@@ -1785,10 +1786,10 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
             if (xl6IrTypeGet(&module->types,instruction->type)->cAbi==XL6_IR_C_ABI_F32) REQUIRE(R(VALUE_ADMISSION));
             break;
         case XL6_IR_RUNTIME_XVALUE_COLLECTION_CHECKED_CAST:
-            REQUIRE(R(VALUE_ADMISSION)); break;
+            REQUIRE(R(COLLECTION_ADMISSION)); break;
         case XL6_IR_RUNTIME_XVALUE_COLLECTION_CHECKED_REBIND:
             if (instruction->collectionAdmissionAbi==XL6_IR_COLLECTION_ADMISSION_NOMINAL) REQUIRE(R(NOMINAL_ADMISSION));
-            else REQUIRE(R(VALUE_ADMISSION));
+            else REQUIRE(R(COLLECTION_ADMISSION));
             break;
         case XL6_IR_RUNTIME_XVALUE_NOMINAL_TEST:
         case XL6_IR_RUNTIME_XVALUE_NOMINAL_CAST_CHECKED:

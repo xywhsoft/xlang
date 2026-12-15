@@ -26,6 +26,7 @@ try {
         'stdlib_async_worker_trim','stdlib_async_worker_boxed_trim',
         'stdlib_async_ready_global_trim','cgen_generator_string_resource','stdlib_generator_global_ready_trim','stdlib_error_global_trim',
         'stdlib_async_global_owners_trim','stdlib_async_global_boxed_trim',
+        'stdlib_nullable_bytes_cast_trim','stdlib_collection_admission',
         'stdlib_future_aggregate_variadic_only','stdlib_future_aggregate_array_only','stdlib_future_metadata_only') }
     $fixtures=@($cases|ForEach-Object {"test/cases/$_.xl"})
     $processInputs=@()

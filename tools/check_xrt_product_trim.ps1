@@ -565,8 +565,8 @@ $cases = @(
     @{
         Name = "nullable_bytes_cast"
         Source = "test\cases\stdlib_nullable_bytes_cast_trim.xl"
-        Required = @("XRT_MODULE_VALUE", "XRT_MODULE_VALUE_CONTAINER")
-        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_TYPED_")
+        Required = @("XRT_MODULE_VALUE")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRUNTIME_MODULE_TYPED_")
         RequiredGeneratedC = @(" = xl6ValueTryBytesV1(v", " = xlir_bytes_length(v")
         ForbiddenGeneratedC = @("xlir_xvalue_project_retain(", "xlir_xvalue_cast_checked(", "xlir_string_from_utf8(", "xlir_bytes_compare(", "xlir_bytes_concat(", "xlir_bytes_at(", "xlir_bytes_set_copy(", "xlir_sequence_index(")
         ExpectedOutput = ""

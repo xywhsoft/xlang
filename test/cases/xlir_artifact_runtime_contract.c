@@ -67,6 +67,8 @@ static int closure_contract(void)
     CHECK(xl6ArtifactRuntimeSymbolOwner("xl6SlotRuntimeV1GetAlmost")==XL6_ARTIFACT_RUNTIME_COUNT);
     CHECK(xl6ArtifactRuntimeSymbolOwner("xl6FutureLooksLikeRuntime")==XL6_ARTIFACT_RUNTIME_COUNT);
     CHECK(xl6ArtifactRuntimeSymbolOwner(NULL)==XL6_ARTIFACT_RUNTIME_COUNT);
+    CHECK(xl6ArtifactRuntimeSymbolOwner("xl6ValueTryBytesV1")==XL6_ARTIFACT_VALUE_ADMISSION);
+    CHECK(xl6ArtifactRuntimeSymbolOwner("xl6CollectionCheckedTakeV1")==XL6_ARTIFACT_COLLECTION_ADMISSION);
     CHECK(xl6ArtifactRuntimeSymbolOwner("xl6SequenceOwnershipAdapterV1")==XL6_ARTIFACT_SEQUENCE);
     CHECK(xl6ArtifactRuntimeSymbolOwner("xl6SequenceCreateAdmittedV1")==XL6_ARTIFACT_SEQUENCE);
     CHECK(xl6ArtifactRuntimeSymbolOwner("xl6SequenceCloneRoleV1")==XL6_ARTIFACT_SEQUENCE);
@@ -500,6 +502,22 @@ static int fixture_contract(const char* path)
         !xl6ArtifactRuntimePlanBuild(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&repeat,&unit.parse.diags) ||
         memcmp(&plan,&repeat,sizeof(plan))) goto done;
     if (strstr(path,"cgen_basic") && !emission_contract(&unit,&plan)) goto done;
+    if (strstr(path,"stdlib_nullable_bytes_cast_trim") || strstr(path,"stdlib_collection_admission")) {
+        const char* checked[]={"xl6CollectionCheckedTakeV1"};
+        XL6_IrCgenOptions exact={.exactExecutableNativeModules=true};
+        CHECK(xl6ArtifactRuntimePlanBuildWithOptions(&unit.ir,XL6_ARTIFACT_ENTRY_EXECUTABLE_V1,
+            &exact,&repeat,&unit.parse.diags));
+        CHECK(xl6ArtifactRuntimeSetHas(&repeat.components,XL6_ARTIFACT_VALUE_ADMISSION));
+        /* A typed sequence checks its own slots. Neither fixture needs the
+         * generic wire-container iterator until a package requests it. */
+        CHECK(!xl6ArtifactRuntimeSetHas(&repeat.components,XL6_ARTIFACT_COLLECTION_ADMISSION));
+        if (strstr(path,"stdlib_nullable_bytes_cast_trim"))
+            CHECK(!has_native_module(&repeat,"XRT_MODULE_VALUE_CONTAINER") &&
+                !has_native_module(&repeat,"XRT_MODULE_VALUE_GRAPH"));
+        CHECK(xl6ArtifactRuntimeRequireSymbols(&repeat,checked,1));
+        CHECK(xl6ArtifactRuntimeSetHas(&repeat.components,XL6_ARTIFACT_COLLECTION_ADMISSION));
+        CHECK(has_native_module(&repeat,"XRT_MODULE_VALUE_CONTAINER"));
+    }
     if (strstr(path,"stdlib_async_ready_scalar_trim") && !private_control_contract(&unit,true)) goto done;
     if (strstr(path,"stdlib_generator_private_trim") && !private_control_contract(&unit,false)) goto done;
     if ((strstr(path,"stdlib_async_worker_") || strstr(path,"stdlib_async_global_") ||

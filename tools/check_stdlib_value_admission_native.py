@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+from runtime_layout import runtime_directory
 
 
 def digest(path: Path) -> str:
@@ -23,6 +24,7 @@ def main() -> int:
     parser.add_argument("--nominal", action="store_true", help="Select the independent class/protocol identity closure")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
+    sdk = runtime_directory(root)
     out = args.out.resolve()
     cc, nm = shutil.which("gcc"), shutil.which("nm")
     if not cc or not nm or out.exists() or (args.sanitize and os.name == "nt"):
@@ -30,17 +32,19 @@ def main() -> int:
     sources = ["test/cases/stdlib_nominal_admission_native_host.c" if args.nominal else "test/cases/stdlib_value_admission_native_host.c",
                "test/support/value_admission_native.c",
                "src/runtime/xl6_nominal_admission.c" if args.nominal else "src/runtime/xl6_value_admission.c"]
+    if not args.nominal:
+        sources.append("src/runtime/xl6_collection_admission.c")
     files = [Path(__file__), Path(cc), Path(nm), Path(sys.executable), root / "lib/xrt/xrt.h"]
     files += [root / name for name in sources]
-    for directory in ("src/runtime", "release/include"):
-        files += sorted((root / directory).rglob("*.h"))
+    for directory in (root / "src/runtime", sdk / "include"):
+        files += sorted(directory.rglob("*.h"))
     inputs = [{"Path": str(p.resolve()), "Sha256": digest(p)} for p in sorted(set(files))]
     out.mkdir(parents=True)
     rows, sweeps = [], []
     report = {"Complete": False, "InputsUnchanged": False, "Platform": sys.platform, "Nominal": args.nominal,
               "Sanitized": args.sanitize, "Scope": __doc__, "Inputs": inputs, "Rows": rows, "Sweeps": sweeps}
     env = dict(os.environ)
-    strict = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-I.", "-Irelease", "-Irelease/include"]
+    strict = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-I.", f"-I{sdk}", f"-I{sdk / 'include'}"]
     links = [] if os.name == "nt" else ["-pthread", "-lm"]
     if os.name != "nt":
         strict += ["-D_GNU_SOURCE"]

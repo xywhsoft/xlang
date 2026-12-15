@@ -1,4 +1,5 @@
 #include "src/runtime/xl6_value_admission.h"
+#include "src/runtime/xl6_scalar_domain_abi.h"
 #include <assert.h>
 #include <float.h>
 #include <math.h>
@@ -104,13 +105,20 @@ static void vectors(void)
     assert(!xl6ValueAdmitsV1(xrtValueNull(),999,true,0));
     assert(!xl6ValueAdmitsV1(xrtValueNull(),XL6_VALUE_ADMIT_NONE,true,0));
     float output=19.0f; xvalue* real=xrtValueFloat(0.1); assert(real);
-    assert(!xl6ValueReadF32V1(real,0,&output) && output==19.0f && xrtErrorKind(xrtGetError())==XERR_TYPE);
+    assert(!xl6ValueReadF32V1(real,0,&output) && output==19.0f && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
+    xrtClearError();
+    assert(!xl6ValueReadF32V1(real,1,&output) && output==19.0f && xrtErrorKind(xrtGetError())==XERR_TYPE);
     xrtClearError(); xrtValueRelease(real);
-    real=xrtValueFloat(-0.0); assert(real && xl6ValueReadF32V1(real,0,&output) && signbit(output)); xrtValueRelease(real);
+    real=xrtValueFloat(-0.0); assert(real && xl6ValueReadF32V1(real,1,&output) && signbit(output)); xrtValueRelease(real);
     xvalue* bytes=xrtValueBytes((xbytesview){(const uint8_t*)"a\0b",3}); assert(bytes);
     assert(xl6ValueCheckedRetainV1(bytes,XL6_VALUE_ADMIT_BYTES,false,0)==bytes);
     xrtValueRelease(bytes); xrtValueRelease(bytes);
     bytes=xrtValueBytes((xbytesview){(const uint8_t*)"a\0b",3}); assert(bytes && xrtValueTypeIdBind(bytes,101));
+    /* A nominal ID alone cannot certify the primitive bytes domain. */
+    assert(!xl6ValueAdmitsV1(bytes,XL6_VALUE_ADMIT_BYTES,false,101));
+    xrtValueRelease(bytes);
+    bytes=xrtValueBytes((xbytesview){(const uint8_t*)"a\0b",3});
+    assert(bytes && xrtValueScalarDomainBindV1(bytes,101,xl6ScalarPrimitiveDomainV1(XL6_VALUE_ADMIT_BYTES)));
     assert(!xl6ValueAdmitsV1(bytes,XL6_VALUE_ADMIT_BYTES,false,102));
     assert(xl6ValueAdmitsV1(bytes,XL6_VALUE_ADMIT_BYTES,false,101));
     xvalue* boundArray=xrtValueArray(); assert(boundArray && xrtValueArrayAppendNew(boundArray,bytes));
