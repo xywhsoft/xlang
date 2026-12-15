@@ -1,0 +1,24 @@
+func check()
+    auto b = Buffer("a\0bc")
+    assert cryptoLegacy.md5Buffer(b, 3) == cryptoLegacy.md5("a\0b")
+    assert cryptoLegacy.sha1Buffer(b, 0) == cryptoLegacy.sha1("")
+    assert crypto.sha224Buffer(b, 99) == crypto.sha224("a\0bc")
+    assert crypto.sha384Buffer(b) == crypto.sha384("a\0bc")
+    assert crypto.sha512Buffer(b, -1) == crypto.sha512("a\0bc")
+    assert crypto.sha512_256Buffer(Buffer("a\0b")) == crypto.sha512_256("a\0b")
+
+    // Read the Buffer only after all arguments have been evaluated.
+    auto saved = crypto.sha256Buffer(data = b, size = b.append("d") ? 5 : 0)
+    assert saved == crypto.sha256("a\0bcd")
+    assert b.append(crypto.sha256Buffer(b, 3))
+    assert b.len() == 37
+    assert saved == crypto.sha256Buffer(b, 5)
+    assert codec.hexEncode(crypto.sha256Buffer(b, 3)) == "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138"
+    try
+        assert crypto.sha256Buffer(b, -2).length == 32
+        assert false
+    catch RangeError
+        assert saved.length == 32
+    end
+end
+check()

@@ -16,3 +16,13 @@ func check(Buffer shared)
     assert crypto.hmacSha256BufferHex(snapshot, shared) == digest
 end
 check(Buffer("abcd"))
+
+// Returning the binary digest must retain the public bytes representation.
+func exportedDigest() as bytes
+    auto b = Buffer("abc")
+    return crypto.sha256Buffer(b)
+end
+auto result = exportedDigest()
+assert result.length == 32
+result[0] = uint8(42)
+assert result[0] == uint8(42)

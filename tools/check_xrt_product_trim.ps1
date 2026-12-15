@@ -660,11 +660,20 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "crypto_buffer_digest"
+        Source = "test\cases\stdlib_crypto_buffer_digest_trim.xl"
+        Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_MD5", "XRT_MODULE_CRYPTO_SHA1", "XRT_MODULE_CRYPTO_SHA224", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_SHA512", "XRT_MODULE_CRYPTO_SHA512_256")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_CRYPTO_HMAC")
+        RequiredGeneratedC = @("xlir_Md5_digest_span(xrtBufferView(", "xlir_Sha1_digest_span(xrtBufferView(", "xlir_Sha224_digest_span(xrtBufferView(", "xlir_Sha256_digest_span(xrtBufferView(", "xlir_Sha384_digest_span(xrtBufferView(", "xlir_Sha512_digest_span(xrtBufferView(", "xlir_Sha512_256_digest_span(xrtBufferView(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6CryptoSha256BufferV1(", "xl6BufferHandlePolicyV1Get(", "xl6COwnedCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "crypto_buffer_hex_mixed"
         Source = "test\cases\stdlib_crypto_buffer_hex_mixed.xl"
         Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_HMAC_SHA256")
         Forbidden = @("XRUNTIME_MODULE_TYPED_")
-        RequiredGeneratedC = @("extern xlir_string xl6CryptoHmacSha256BufferHexV1(const xvalue*, void*, int64_t)", "xl6NativeHandleAccessBeginV1(", "xl6BufferHandlePolicyV1Get(")
+        RequiredGeneratedC = @("extern xlir_string xl6CryptoHmacSha256BufferHexV1(const xvalue*, void*, int64_t)", " = xl6CryptoSha256BufferV1(", "xl6NativeHandleAccessBeginV1(", "xl6BufferHandlePolicyV1Get(")
         ExpectedOutput = ""
     },
     @{

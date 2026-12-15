@@ -8457,6 +8457,7 @@ typedef struct XL6_IrLocalDigest {
     const char* text;
     const char* boxed;
     const char* span;
+    const char* buffer;
     const char* bufferHex;
     const char* native;
     const char* nativeModule;

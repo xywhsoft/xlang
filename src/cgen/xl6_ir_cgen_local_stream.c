@@ -511,6 +511,17 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         const char* symbol = xl6IrLocalStreamReadSpanSymbol(&call);
         if (call.digest) {
             unsigned input = module->operands[instruction->firstOperand];
+            if (call.ownerArguments[0].kind == XL6_IR_TYPE_LOCAL_BUFFER) {
+                xl6OutputPrintf(out,
+                    "    v%u = (XL6_COwnedV1){0};\n"
+                    "    bool projection_ok_%u;\n"
+                    "    { extern void* xl6BufferHandleV1(void*);\n"
+                    "      const xbuffer* buffer = xl6BufferHandleV1(v%u);\n"
+                    "      projection_ok_%u = buffer && xrtGetError() == NULL &&\n"
+                    "          %s(xrtBufferView(buffer), v%u, false, &v%u); }\n",
+                    result, result, input, result, symbol, module->operands[instruction->firstOperand + 1], result);
+                return 1;
+            }
             const XL6_IrType* type = xl6IrTypeGet(&module->types, call.native->parameterTypes[0]);
             xl6OutputPrintf(out,
                 "    v%u = (XL6_COwnedV1){0};\n"
