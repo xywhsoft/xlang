@@ -78,11 +78,13 @@ static int xl6IrCgenEmitRuntimeSupport(
         if ( needs->needsStringContainsOperation )
             xl6OutputPuts("extern bool xrtStrContains(xlir_string_view, xlir_string_view);\n", out);
     }
-    if ( needs->needsStringScalarRuntime || needs->needsBytesRuntime ||
+    /* Managed loop views are planned later, per function. Leave the length,
+     * index and view helpers inline so unused fallbacks can be omitted. */
+    if ( needs->needsStringScalarRuntime || needs->needsBytesAt || needs->needsBytesSet ||
          (needs->needsSequenceIndexRuntime && xl6IrCgenNeedsCheckedByteIndex(module)) )
         xl6OutputPuts(
             "#include <string.h>\n"
-            "static bool xlir_sequence_index(size_t length, int64_t index, size_t* resolved)\n"
+            "static inline bool xlir_sequence_index(size_t length, int64_t index, size_t* resolved)\n"
             "{\n"
             "    uint64_t magnitude;\n"
             "    if (resolved == NULL) { xrtSetErrorKind(XERR_ARGUMENT); return false; }\n"
@@ -151,14 +153,17 @@ static int xl6IrCgenEmitRuntimeSupport(
             "    if (text.Data == NULL || size == 0 || text.Size > SIZE_MAX - size) { xrtSetErrorKind(XERR_VALUE); return (xlir_string){0}; }\n"
             "    return xlir_string_take_known(xrtStrConcat((xstrview){ encoded, size }, text), text.Size + size);\n"
             "}\n", out);
-    if ( needs->needsBytesRuntime )
+    if ( needs->needsBytesCompare || needs->needsBytesLength || needs->needsBytesConcat ||
+         needs->needsBytesAt || needs->needsBytesSet )
         xl6OutputPuts(
-            "static xbytesview xlir_bytes_view_exact(const xvalue* value)\n"
+            "static inline xbytesview xlir_bytes_view_exact(const xvalue* value)\n"
             "{\n"
             "    xbytesview view = { NULL, 0 };\n"
             "    if (!xrtValueGetBytes(value, &view)) abort();\n"
             "    return view;\n"
-            "}\n"
+            "}\n", out);
+    if ( needs->needsBytesCompare )
+        xl6OutputPuts(
             "static int xlir_bytes_compare(const xvalue* left, const xvalue* right)\n"
             "{\n"
             "    xbytesview a = xlir_bytes_view_exact(left);\n"
@@ -167,13 +172,17 @@ static int xl6IrCgenEmitRuntimeSupport(
             "    int order = common != 0 ? memcmp(a.Data, b.Data, common) : 0;\n"
             "    if (order != 0) return order;\n"
             "    return a.Size < b.Size ? -1 : a.Size > b.Size ? 1 : 0;\n"
-            "}\n"
-            "static int64_t xlir_bytes_length(const xvalue* value)\n"
+            "}\n", out);
+    if ( needs->needsBytesLength )
+        xl6OutputPuts(
+            "static inline int64_t xlir_bytes_length(const xvalue* value)\n"
             "{\n"
             "    xbytesview view = xlir_bytes_view_exact(value);\n"
             "    if (view.Size > (size_t)INT64_MAX) abort();\n"
             "    return (int64_t)view.Size;\n"
-            "}\n"
+            "}\n", out);
+    if ( needs->needsBytesConcat )
+        xl6OutputPuts(
             "static xvalue* xlir_bytes_concat(const xvalue* left, const xvalue* right)\n"
             "{\n"
             "    xbytesview a = xlir_bytes_view_exact(left);\n"
@@ -184,14 +193,18 @@ static int xl6IrCgenEmitRuntimeSupport(
             "    if (a.Size != 0) memcpy(data, a.Data, a.Size);\n"
             "    if (b.Size != 0) memcpy(data + a.Size, b.Data, b.Size);\n"
             "    result = xrtValueBytesTake(&data, size); xrtFree(data); return result;\n"
-            "}\n"
-            "static bool xlir_bytes_at(const xvalue* value, int64_t index, int64_t* item)\n"
+            "}\n", out);
+    if ( needs->needsBytesAt )
+        xl6OutputPuts(
+            "static inline bool xlir_bytes_at(const xvalue* value, int64_t index, int64_t* item)\n"
             "{\n"
             "    xbytesview view = xlir_bytes_view_exact(value); size_t resolved;\n"
             "    if (item == NULL) { xrtSetErrorKind(XERR_ARGUMENT); return false; }\n"
             "    if (!xlir_sequence_index(view.Size, index, &resolved)) return false;\n"
             "    *item = (int64_t)view.Data[resolved]; return true;\n"
-            "}\n"
+            "}\n", out);
+    if ( needs->needsBytesSet )
+        xl6OutputPuts(
             "static xvalue* xlir_bytes_set_copy(const xvalue* value, int64_t index, int64_t item)\n"
             "{\n"
             "    xbytesview view = xlir_bytes_view_exact(value); size_t resolved; bytes data; xvalue* result;\n"

@@ -373,7 +373,7 @@ $cases = @(
         Required = @("XRT_MODULE_VALUE_GRAPH")
         Forbidden = @("XRUNTIME_MODULE_TYPED_")
         RequiredGeneratedC = @("xlir_xvalue_cast_checked(", "*(xvalue**)outValue = xrtValueRetain(source)")
-        ForbiddenGeneratedC = @("xlir_string_from_utf8(", "xl6ErrorValueReadRefV1(", "xrtValueGetString(source,", "xrtValueGetInt(source,")
+        ForbiddenGeneratedC = @("xlir_string_from_utf8(", "xl6ErrorValueReadRefV1(", "xrtValueGetString(source,", "xrtValueGetInt(source,", "xlir_bytes_view_exact(", "xlir_sequence_index(")
         ExpectedOutput = ""
     },
     @{
@@ -381,8 +381,8 @@ $cases = @(
         Source = "test\cases\stdlib_nullable_bytes_cast_trim.xl"
         Required = @("XRT_MODULE_VALUE_GRAPH")
         Forbidden = @("XRUNTIME_MODULE_TYPED_")
-        RequiredGeneratedC = @(" = xl6ValueTryBytesV1(v")
-        ForbiddenGeneratedC = @("xlir_xvalue_project_retain(", "xlir_xvalue_cast_checked(", "xlir_string_from_utf8(")
+        RequiredGeneratedC = @(" = xl6ValueTryBytesV1(v", " = xlir_bytes_length(v")
+        ForbiddenGeneratedC = @("xlir_xvalue_project_retain(", "xlir_xvalue_cast_checked(", "xlir_string_from_utf8(", "xlir_bytes_compare(", "xlir_bytes_concat(", "xlir_bytes_at(", "xlir_bytes_set_copy(", "xlir_sequence_index(")
         ExpectedOutput = ""
     },
     @{
@@ -837,8 +837,8 @@ $cases = @(
         Source = "test\cases\stdlib_crypto_stream_mixed.xl"
         Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA256")
         Forbidden = @("XRUNTIME_MODULE_TYPED_")
-        RequiredGeneratedC = @("xl6CryptoSha256HandlePolicyV1Get(", "xl6BufferHandlePolicyV1Get(", "xl6CryptoHmacSha256UpdateBytesV1(v", " = xl6CryptoHmacSha256FinalV1(", " = xlir_HmacSha256_final_span(v", "xl6CryptoHmacSha256DestroyV1(xlir_released)", " = xl6CryptoSha256FinalV1(")
-        ForbiddenGeneratedC = @("xl6CryptoHmacSha256HandlePolicyV1Get(", "xlir_Sha256_final_span(")
+        RequiredGeneratedC = @("xl6CryptoSha256HandlePolicyV1Get(", "xl6BufferHandlePolicyV1Get(", "xl6CryptoHmacSha256UpdateBytesV1(v", " = xl6CryptoHmacSha256FinalV1(", " = xlir_HmacSha256_final_span(v", "xl6CryptoHmacSha256DestroyV1(xlir_released)", " = xl6CryptoSha256FinalV1(", " = xlir_bytes_at(v", " = xlir_bytes_set_copy(v")
+        ForbiddenGeneratedC = @("xl6CryptoHmacSha256HandlePolicyV1Get(", "xlir_Sha256_final_span(", "xlir_bytes_compare(", "xlir_bytes_concat(", "xlir_bytes_length(")
         ExpectedOutput = ""
     },
     @{

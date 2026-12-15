@@ -334,19 +334,26 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             needs->needsStringViews = 1;
             needs->needsStringViewOperations = 1;
         }
-        if ( module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL &&
-             (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_FROM_DATA ||
-              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_RETAIN ||
-              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_CONCAT ||
-              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_EQUAL ||
-              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_ORDER_LT ||
-              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_ORDER_LE ||
-              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_ORDER_GT ||
-              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_ORDER_GE ||
-              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_LENGTH ||
-              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_AT ||
-              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_BYTES_SET_COPY) )
-            needs->needsBytesRuntime = 1;
+        if ( module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL ) {
+            switch (module->instructions[i].runtimeOp) {
+            case XL6_IR_RUNTIME_BYTES_FROM_DATA:
+            case XL6_IR_RUNTIME_BYTES_RETAIN:
+                needs->needsBytesRuntime = 1;
+                break;
+            case XL6_IR_RUNTIME_BYTES_EQUAL:
+            case XL6_IR_RUNTIME_BYTES_ORDER_LT:
+            case XL6_IR_RUNTIME_BYTES_ORDER_LE:
+            case XL6_IR_RUNTIME_BYTES_ORDER_GT:
+            case XL6_IR_RUNTIME_BYTES_ORDER_GE:
+                needs->needsBytesCompare = needs->needsBytesRuntime = 1;
+                break;
+            case XL6_IR_RUNTIME_BYTES_LENGTH: needs->needsBytesLength = needs->needsBytesRuntime = 1; break;
+            case XL6_IR_RUNTIME_BYTES_CONCAT: needs->needsBytesConcat = needs->needsBytesRuntime = 1; break;
+            case XL6_IR_RUNTIME_BYTES_AT: needs->needsBytesAt = needs->needsBytesRuntime = 1; break;
+            case XL6_IR_RUNTIME_BYTES_SET_COPY: needs->needsBytesSet = needs->needsBytesRuntime = 1; break;
+            default: break;
+            }
+        }
         if ( (module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL &&
               module->instructions[i].runtimeOp >= XL6_IR_RUNTIME_XVALUE_NULL &&
               module->instructions[i].runtimeOp <= XL6_IR_RUNTIME_XVALUE_OBJECT_GET_LITERAL_I64) ||
