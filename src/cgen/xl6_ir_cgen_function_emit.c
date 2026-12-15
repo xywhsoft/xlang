@@ -1351,26 +1351,39 @@ finish:
  * each copy. Compare the physical releases, including site-specific text
  * elision, and never redirect a catch, finally or suspended exception. */
 enum { XL6_CGEN_UNWIND_BUCKETS = 8 };
+typedef struct XL6_IrCgenUnwind {
+    XL6_IrBlockId block;
+    size_t releases;
+} XL6_IrCgenUnwind;
 
 static XL6_IrBlockId xl6IrCgenSharedUnwind(const XL6_IrModule* module,
-    const XL6_IrBlock* block,size_t first,size_t count,XL6_IrBlockId* cache)
+    const XL6_IrBlock* block,size_t first,size_t count,XL6_IrCgenUnwind* cache,bool arrays)
 {
     const XL6_IrInstruction* tail=module->instructions+first;
     if (count<3 || tail[0].errorScope!=first+1 ||
         tail[count-2].kind!=XL6_IR_INSTR_ERROR_UNWIND_END ||
         tail[count-2].errorScope!=first+1 || tail[count-1].kind!=XL6_IR_INSTR_THROW)
         return 0;
+    /* A failed operation may also unwind a temporary private array view.
+     * Skip only a leading run that the release emitter renders as empty.
+     * Keep the actual owner and any later releases in their original order. */
+    size_t start=1;
+    while (arrays && start<count-2 && tail[start].kind==XL6_IR_INSTR_RELEASE &&
+        tail[start].errorScope==first+1 && !tail[start].pendingException &&
+        xl6IrCgenArrayReleaseOmitted(xl6IrCgenPrivateArraySlot(module,
+            xl6IrCgenStorageGet(module,tail[start].targetSymbol)))) ++start;
+    size_t releases=count-2-start;
     /* A collision only replaces a candidate. No allocation or scan of
      * earlier blocks, even for functions with many distinct exit plans. */
-    XL6_IrBlockId* entry=&cache[count%XL6_CGEN_UNWIND_BUCKETS];
-    const XL6_IrBlock* prior=*entry ? &module->blocks[*entry-1] : NULL;
-    bool match=prior && prior->instructionCount==count;
-    for (size_t k=1;k<count-2;++k) {
+    XL6_IrCgenUnwind* entry=&cache[releases%XL6_CGEN_UNWIND_BUCKETS];
+    const XL6_IrBlock* prior=entry->block ? &module->blocks[entry->block-1] : NULL;
+    bool match=prior && entry->releases==releases;
+    for (size_t k=start;k<count-2;++k) {
         const XL6_IrInstruction* release=tail+k;
         if (release->kind!=XL6_IR_INSTR_RELEASE || release->errorScope!=first+1 ||
             release->pendingException || !release->targetSymbol) return 0;
         if (!match) continue;
-        size_t index=prior->firstInstruction+k;
+        size_t index=prior->firstInstruction+prior->instructionCount-(count-k);
         const XL6_IrInstruction* other=module->instructions+index;
         match=release->targetSymbol==other->targetSymbol && release->type==other->type;
         if (match) {
@@ -1380,8 +1393,11 @@ static XL6_IrBlockId xl6IrCgenSharedUnwind(const XL6_IrModule* module,
                 match=false;
         }
     }
-    if (match) return *entry;
-    if (first==block->firstInstruction) *entry=(XL6_IrBlockId)(block-module->blocks+1);
+    if (match) return entry->block;
+    if (first==block->firstInstruction) {
+        entry->block=(XL6_IrBlockId)(block-module->blocks+1);
+        entry->releases=releases;
+    }
     return 0;
 }
 
@@ -1675,7 +1691,7 @@ static int xl6IrCgenEmitFunction(
     if (writes) xl6IrCgenEmitWriteLocals(out,&writeLocals);
     int ok=1;
     const XL6_IrInstruction* arrayBackedge=NULL;
-    XL6_IrBlockId unwindBlocks[XL6_CGEN_UNWIND_BUCKETS]={0};
+    XL6_IrCgenUnwind unwindBlocks[XL6_CGEN_UNWIND_BUCKETS]={0};
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {
         const XL6_IrBlock* block = &module->blocks[i];
@@ -1774,7 +1790,8 @@ static int xl6IrCgenEmitFunction(
             if (instruction->kind==XL6_IR_INSTR_ERROR_UNWIND_BEGIN && shortTextViews &&
                 !readFlags && !continuation && (!writes || (!writes[blockOffset].releaseWrite &&
                 !writes[blockOffset].boundedTarget && !writes[blockOffset].latch))) {
-                XL6_IrBlockId target=xl6IrCgenSharedUnwind(module,block,j,remaining,unwindBlocks);
+                XL6_IrBlockId target=xl6IrCgenSharedUnwind(module,block,j,remaining,unwindBlocks,
+                    (arrayWrites || hasPrivateArrays) && !localOwner.owners);
                 if (target) {
                     xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)target);
                     break;

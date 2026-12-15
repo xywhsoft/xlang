@@ -398,6 +398,15 @@ if ( ([regex]::Matches($privateGenerated, "v\d+ = xrtValueRetain\(v\d+\);")).Cou
      ([regex]::Matches($privateGenerated, "array_items=xl6ArrayPrivateI64DataV1\(")).Count -ne 1 ) {
     throw 'Only the private scalar traversal may use local typed storage. Publication and mutation require snapshots'
 }
+# sum_appended borrows the snapshot. Its one typed owner needs one normal
+# destroy and one shared exceptional destroy, independent of the view.
+$destroy = '\{ xtypedarray\* detached=(s\d+); \1=NULL; if \(detached\) xrtTypedArrayDestroy\(detached\); \}'
+$drops = [regex]::Matches($privateGenerated, $destroy)
+if ($drops.Count -ne 2 -or $drops[0].Groups[1].Value -ne $drops[1].Groups[1].Value -or
+    [regex]::Matches($privateGenerated, "xrtSetErrorTake\(original\); xl6ErrorScopeCaptureFailure\(&xlir_unwind\); \}\s*$destroy").Count -ne 1 -or
+    [regex]::Matches($privateGenerated, "xl6ErrorScopeBegin\(&xlir_unwind\)\) abort\(\);\s*$destroy").Count -ne 1) {
+    throw 'Borrowed snapshots must share the owner unwind and preserve the separate normal release'
+}
 & $xl run $privateSource --backend xlir
 if ( $LASTEXITCODE -ne 0 ) { throw 'Private integer array snapshot runtime checks failed' }
 

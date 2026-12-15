@@ -209,6 +209,12 @@ static const XL6_IrCgenArraySlot* xl6IrCgenPrivateArraySlot(
     return entry->iterator || entry->elidedScalar || entry->borrowedValue || entry->localI64Array ? entry : NULL;
 }
 
+static bool xl6IrCgenArrayReleaseOmitted(const XL6_IrCgenArraySlot* array)
+{
+    return array && (array->onStack || array->borrowedValue ||
+        (array->localI64Array && array->borrowedSnapshot));
+}
+
 static const XL6_IrInstruction* xl6IrCgenBorrowedXvalueCleanupEnd(
     const XL6_IrModule* module,const XL6_IrInstruction* begin,size_t remaining)
 {
@@ -1622,12 +1628,11 @@ static int xl6IrCgenEmitInstruction(
                 const XL6_IrStorage* storage = xl6IrCgenStorageGet(
                     module, instruction->targetSymbol);
                 const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
-                if (array && (array->onStack || array->borrowedValue)) break;
+                if (xl6IrCgenArrayReleaseOmitted(array)) break;
                 if (array && array->localI64Array) {
                     unsigned symbol=storage->symbol;
-                    if (!array->borrowedSnapshot)
-                        xl6OutputPrintf(out,"    { xtypedarray* detached=s%u; s%u=NULL; if (detached) xrtTypedArrayDestroy(detached); }\n",
-                            symbol,symbol);
+                    xl6OutputPrintf(out,"    { xtypedarray* detached=s%u; s%u=NULL; if (detached) xrtTypedArrayDestroy(detached); }\n",
+                        symbol,symbol);
                     break;
                 }
                 if (array && !array->source)
