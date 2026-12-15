@@ -1,0 +1,6 @@
+import xcron
+
+// 六字段模式把秒放在最前面。这里每分钟只在第 15 秒触发。
+auto rule = xcron.Cron.compile("15 * * * * *", xcron.XCRON_SECONDS6)
+println(xcron.Calendar.matches(rule, 15000))
+println(xcron.Calendar.matches(rule, 15001))

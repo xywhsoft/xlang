@@ -1,0 +1,46 @@
+// 仅用于从旧版 crontab 迁移时比较接口。两个包都在隔离的搜索路径中。
+// localSeconds 取自旧包的 DST 与历史时区回归，utcSeconds 是同一表达式在 UTC 的下一次触发。
+import crontab
+import xcron
+
+func compare(string rule, int after, int localSeconds, int utcSeconds)
+    auto schedule = xcron.Cron.compile(rule, xcron.XCRON_UNIX5)
+    auto status, instant, issue = xcron.Calendar.next(schedule, after * 1000, (after + 172800) * 1000, xcron.XCRON_SEARCH_EXCLUSIVE)
+    assert(status == xcron.XCRON_CALENDAR_FOUND and issue.Code == xcron.XCRON_CALENDAR_OK)
+    assert(instant == utcSeconds * 1000)
+    assert(xcron.Calendar.matches(schedule, instant))
+
+    auto legacy = crontab.next(rule, after)
+    assert(legacy == localSeconds and crontab.matches(rule, legacy))
+    println(legacy, instant)
+end
+
+func main(...) as int
+    // 旧接口在整分钟内只比较到分。新接口把秒和毫秒也纳入判断。
+    assert(crontab.matches("* * * * *", 1700000001))
+    auto minute = xcron.Cron.compile("* * * * *", xcron.XCRON_UNIX5)
+    assert(not xcron.Calendar.matches(minute, 1700000001000))
+    assert(not crontab.isValid("@hourly"))
+    assert(xcron.Cron.diagnose("@hourly", xcron.XCRON_UNIX5).Code == xcron.XCRON_EXPRESSION_OK)
+    assert(crontab.describe("* * * * *") == "every minute")
+    assert(crontab.describe("bad") == "invalid")
+
+    assert(arg.length == 2)
+    if arg[1] == "New_York" then
+        compare("30 2 * * *", 1710053940, 1710138600, 1710124200)
+        compare("30 1 * * *", 1730609940, 1730611800, 1730683800)
+        compare("30 1 * * *", 1730611800, 1730615400, 1730683800)
+        compare("0 0 * * *", -2840123039, -2840123038, -2840054400)
+        compare("0 12 * * *", -2717650858, -2717650800, -2717582400)
+    elseif arg[1] == "Lord_Howe" then
+        compare("45 1 * * *", 1712414640, 1712414700, 1712454300)
+        compare("45 1 * * *", 1712414700, 1712416500, 1712454300)
+        compare("30 2 * * *", 1728142140, 1728142200, 1728181800)
+        compare("15 2 * * *", 1728142140, 1728227700, 1728180900)
+    else
+        assert(arg[1] == "minute")
+        compare("* * * * *", 1700000000, 1700000040, 1700000040)
+        compare("* * * * *", 1700000040, 1700000100, 1700000100)
+    end
+    return 0
+end

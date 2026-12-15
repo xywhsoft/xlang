@@ -1,0 +1,12 @@
+import xcron
+
+// 五字段模式中，第二个字段表示小时。24 超过了允许范围。
+// 诊断把出错位置表示为从零开始的字节偏移，方便编辑器定位。
+auto issue = xcron.Cron.diagnose("0 24 * * *", xcron.XCRON_UNIX5)
+assert(issue.Code == xcron.XCRON_EXPRESSION_RANGE)
+assert(issue.Field == xcron.XCRON_FIELD_HOUR)
+println(issue.Offset)
+
+// 改为 23 后再检查一次。只在诊断成功时使用表达式。
+auto fixed = xcron.Cron.diagnose("0 23 * * *", xcron.XCRON_UNIX5)
+println(fixed.Code == xcron.XCRON_EXPRESSION_OK)

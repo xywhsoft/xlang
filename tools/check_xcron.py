@@ -12,6 +12,15 @@ from check_xjwt import BASELINE, ROOT, binary_imports, run, sha256
 
 
 PACKAGE = ROOT / "lib/bindings/xcron"
+EXAMPLES = {
+    "diagnose": "2\ntrue",
+    "next_utc": "900000",
+    "seconds": "true\nfalse",
+    "reset_cursor": "60000\n120000",
+    "next_boundary": "60000\n120000\ntrue",
+    "leap_day_civil": "2104 2 29",
+    "month_budget": "2104 2 29",
+}
 
 
 def verify(xl, sdk, out, default_package, timeout):
@@ -37,8 +46,10 @@ def verify(xl, sdk, out, default_package, timeout):
     default_env.pop("XLANG_PACKAGE_PATH", None)
     package_env = default_env if default_package else dict(default_env, XLANG_PACKAGE_PATH=str(PACKAGE.parent))
     run_command = partial(run, timeout=timeout)
-    run_command(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-DXRT_MODULE_CORE",
-                 "-DXRT_MODULE_TIME", "-I", sdk, "-I", package / "include", "-fsyntax-only", probe], out, default_env)
+    artifact = json.loads((package / "xlang.package.json").read_bytes())["artifact"]
+    flags = ["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", *("-D" + key for key in artifact["xrtModules"]),
+             "-I", sdk, "-I", package / "include", "-fsyntax-only"]
+    run_command([*flags, probe, *(package / name for name in artifact["cSources"])], out, default_env)
 
     windows = os.name == "nt"
     runtime_names = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
@@ -80,7 +91,7 @@ def verify(xl, sdk, out, default_package, timeout):
                                  "nativeImports": imports}
         print(f"{name}: check, JIT and standalone AOT passed", flush=True)
 
-    examples = {"next_utc.xl": "900000", "leap_day_civil.xl": "2104 2 29", "month_budget.xl": "2104 2 29"}
+    examples = {stem + ".xl": value for stem, value in EXAMPLES.items()}
     for name, expected in examples.items():
         run_command([xl, "run", package / "examples" / name], out, package_env, expected)
     result["examples"] = examples

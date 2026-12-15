@@ -1,0 +1,18 @@
+import xcron
+
+// 以 1970-01-01 00:01:00 UTC 为起点。传入的单位是毫秒。
+auto schedule = xcron.Cron.compile("* * * * *", xcron.XCRON_UNIX5)
+int64 start = 60000
+int64 finish = 120000
+auto first, inclusive, issue = xcron.Calendar.next(schedule, start, finish)
+assert(first == xcron.XCRON_CALENDAR_FOUND)
+println(inclusive)
+
+// 已经处理过 start 时，加排他标志以免重复处理同一次触发。
+auto second, exclusive, another = xcron.Calendar.next(schedule, start, finish, xcron.XCRON_SEARCH_EXCLUSIVE)
+assert(second == xcron.XCRON_CALENDAR_FOUND)
+println(exclusive)
+
+// 缩短搜索窗口后没有命中。此时不要使用时间输出。
+auto third, unused, last = xcron.Calendar.next(schedule, start, 119999, xcron.XCRON_SEARCH_EXCLUSIVE)
+println(third == xcron.XCRON_CALENDAR_NONE)

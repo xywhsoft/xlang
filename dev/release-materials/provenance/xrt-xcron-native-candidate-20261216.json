@@ -1,0 +1,2842 @@
+{
+  "schema": 1,
+  "product": "xcron",
+  "sourceBase": "bdc43d28e271cddeb54931cba4319ee495f91be7",
+  "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+  "externalRoot": "F:\\xlang-acceptance\\xcron-calendar-20261216",
+  "qualification": "Isolated expression and calendar provider pair only. No runtime replacement or release-channel changes.",
+  "scope": {
+    "languageAndProvider": 9,
+    "constants": 34,
+    "privateFunctions": 5,
+    "schedulerDeclarationsOnly": 7,
+    "proof": "The declaration probe includes the optional scheduler and compares function and callback types, enums, union and record fields and macro types and values. Provider linkage excludes scheduler declarations.",
+    "host": "The pinned upstream core and the isolated SDK xrt.h have distinct hashes. Each compiled the four unchanged upstream test programs and the complete declaration probe separately.",
+    "rawCases": "For each platform: 9 source JIT and 9 source standalone. Restored native variants: 29 JIT, 28 standalone, four shared artifacts with two calls each, checked unit and physical unload. Replayed all standalone native binaries four times.",
+    "controls": "Reject mismatched layout, revision, implementation, XRT hash, missing host export and alternative runtime. Use original instance afterwards. Reject six independently corrupted declaration witnesses."
+  },
+  "migration": "Run compare.xl with isolated source packages for the previous crontab and XCRON. Both targets: minute. Linux: TZ=UTC, TZ=America/New_York with New_York, TZ=Australia/Lord_Howe with Lord_Howe. Rows are local seconds followed by UTC milliseconds. Nine non-UTC results intentionally differ. No legacy implementation in the candidate archives.",
+  "scheduler": "The prior prototype was applied to a separate source tree. In two compiler pairs, schedule_job.xl dispatches in both standalone builds and Linux JIT. Windows JIT cannot resolve __xrtEventWaiterWaitUntil. The object also requires __xrtNowWithSubMs. No host symbol or clock changes.",
+  "performance": "Each executable uses both languages and the same provider. JIT and AOT each tested in both orders per linkage and platform. Timed initial invocation and seven warm groups of 20000 calls or 5000 cursor lifetimes. Excludes provider initialization. 128-call heap deltas include allocations, frees and reallocations. The cursor additionally snapshots inputs, allocates address-stable storage, admits and closes a managed owner and synchronizes each step. C uses stack storage. Other paths still have call, result conversion and diagnostic handling costs. No zero-overhead claim.",
+  "evidenceDrivers": {
+    "proof.py": "311d7c38701ad01e8f9427a1d5abf772c3ac05e7cc5c4bb9176455e01284abcd",
+    "restore.py": "13f3b8389bc7581257d64f68bd99d3e3dfe591a6c81b1309d9bbed054c0df4a3",
+    "bench_restore.py": "f0bff20b0cf314a5340b0068c8138b486dec907b113d2ed3ba81b3d5a0374b02",
+    "upstream_tests.py": "37fd433a16a92819cf14973c00a34bacbbdc568f06833e36c5cf309bbcd47dc7",
+    "migration.py": "84c295836d11ee231662e798f2fccd535017c06b122f3f69db0fe931b823cafa",
+    "proto.py": "f3774a6f9c0f32fa9b624910da4fc62566ab19925888dc3bc7ac2c54d54c5d03"
+  },
+  "platforms": {
+    "win": {
+      "archive": {
+        "inventory": "200692467b5eb20222a8b704e70ac8ef5422dbded0d61cebc280686a581a68c1",
+        "members": 2226,
+        "name": "xcron-calendar-win_x64-cal-4.zip",
+        "sha256": "a08c7c14b1798c5a74a3d39e3b050fbf7e2dda2dd28580d7ad03c51c5c691938"
+      },
+      "audit": {
+        "codec": {
+          "exports": [
+            "xcronCalendarCursorInit",
+            "xcronCalendarCursorInitCivil",
+            "xcronCalendarCursorStep",
+            "xcronCalendarCursorStepCivil",
+            "xcronCalendarMatch",
+            "xcronCalendarMatchCivil",
+            "xcronCalendarNext",
+            "xcronCalendarNextCivil",
+            "xcronExpressionCompile"
+          ],
+          "internal": [
+            "xcronCalendarPartsMatch",
+            "xcronCalendarSearch",
+            "xcronCalendarValidateExpression",
+            "xcronCalendarValueInit",
+            "xcronCalendarValueStep"
+          ],
+          "resident": [
+            "xrtDateTime",
+            "xrtDaysInMonth",
+            "xrtSetErrorInfo",
+            "xrtTimeSplit"
+          ]
+        },
+        "codecFields": {
+          "xcroncalendarcursor": [
+            "Alignment",
+            "Storage"
+          ],
+          "xcroncalendarissue": [
+            "Code",
+            "Field",
+            "MonthsExamined"
+          ],
+          "xcronexpression": [
+            "Fields",
+            "Flags",
+            "Dialect"
+          ],
+          "xcronexpressionissue": [
+            "Code",
+            "Field",
+            "Offset"
+          ]
+        },
+        "constants": {
+          "XCRON_CALENDAR_ARGUMENT": 1001,
+          "XCRON_CALENDAR_CURSOR_BYTES": 256,
+          "XCRON_CALENDAR_DATE": 1003,
+          "XCRON_CALENDAR_ERROR": -1,
+          "XCRON_CALENDAR_EXPRESSION": 1002,
+          "XCRON_CALENDAR_FOUND": 1,
+          "XCRON_CALENDAR_MAX_MONTHS": 4801,
+          "XCRON_CALENDAR_NONE": 0,
+          "XCRON_CALENDAR_OK": 0,
+          "XCRON_CALENDAR_PENDING": 2,
+          "XCRON_CALENDAR_RANGE": 1004,
+          "XCRON_CALENDAR_STATE": 1006,
+          "XCRON_CALENDAR_WINDOW": 1005,
+          "XCRON_DAY_MONTH_STAR": 1,
+          "XCRON_DAY_WEEK_STAR": 2,
+          "XCRON_EXPRESSION_ARGUMENT": 1,
+          "XCRON_EXPRESSION_LIMIT": 5,
+          "XCRON_EXPRESSION_MAX_BYTES": 4096,
+          "XCRON_EXPRESSION_OK": 0,
+          "XCRON_EXPRESSION_OVERFLOW": 4,
+          "XCRON_EXPRESSION_RANGE": 3,
+          "XCRON_EXPRESSION_SYNTAX": 2,
+          "XCRON_EXPRESSION_UNSUPPORTED": 6,
+          "XCRON_FIELD_COUNT": 6,
+          "XCRON_FIELD_DAY": 3,
+          "XCRON_FIELD_HOUR": 2,
+          "XCRON_FIELD_MINUTE": 1,
+          "XCRON_FIELD_MONTH": 4,
+          "XCRON_FIELD_NONE": 6,
+          "XCRON_FIELD_SECOND": 0,
+          "XCRON_FIELD_WEEKDAY": 5,
+          "XCRON_SEARCH_EXCLUSIVE": 1,
+          "XCRON_SECONDS6": 2,
+          "XCRON_UNIX5": 1
+        },
+        "implementationSha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+        "inventorySha256": "999263495af07f5f0f22c1fa1f256bf3fb001c62266ef95ca8cab354111cd134",
+        "language": {
+          "xcronCalendarCursorInit": {
+            "c": "XCRON_API bool xcronCalendarCursorInit(xcroncalendarcursor* Cursor,\n    const xcronexpression* Expression,xtime Begin,xtime End,uint32 Flags,xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronCursorCreate\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_result(\"owned_view\") @factory(4,0,_dropCalendarCursor) func cursor(Expression expression, int64 begin, int64 finish, c_uint flags=0) as CalendarCursor",
+              "extern \"xl6XcronCursorReset\" @no_raise @c_ref(0) @c_output(5,1) func reset(Expression expression, int64 begin, int64 finish, c_uint flags=0) as CalendarIssue"
+            ]
+          },
+          "xcronCalendarCursorInitCivil": {
+            "c": "XCRON_API bool xcronCalendarCursorInitCivil(xcroncalendarcursor* Cursor,\n    const xcronexpression* Expression,const xdatetime* Begin,const xdatetime* End,uint32 Flags,xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronCursorCreateCivil\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_result(\"owned_view\") @factory(4,0,_dropCalendarCursor) func cursorCivil(Expression expression, CivilTime begin, CivilTime finish, c_uint flags=0) as CalendarCursor",
+              "extern \"xl6XcronCursorResetCivil\" @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_output(5,1) func resetCivil(Expression expression, CivilTime begin, CivilTime finish, c_uint flags=0) as CalendarIssue"
+            ]
+          },
+          "xcronCalendarCursorStep": {
+            "c": "XCRON_API xcroncalendarstatus xcronCalendarCursorStep(xcroncalendarcursor* Cursor,\n    uint32 MonthBudget,xtime* Next,xcroncalendarissue* Issue);",
+            "methods": [
+              "extern \"xl6XcronCursorStep\" @no_raise @c_outputs(-1,2,3) func step(c_uint monthBudget) as (c_int,int64,CalendarIssue)"
+            ]
+          },
+          "xcronCalendarCursorStepCivil": {
+            "c": "XCRON_API xcroncalendarstatus xcronCalendarCursorStepCivil(xcroncalendarcursor* Cursor,\n    uint32 MonthBudget,xdatetime* Next,xcroncalendarissue* Issue);",
+            "methods": [
+              "extern \"xl6XcronCursorStepCivil\" @no_raise @c_outputs(-1,2,3) func stepCivil(c_uint monthBudget) as (c_int,CivilTime,CalendarIssue)"
+            ]
+          },
+          "xcronCalendarMatch": {
+            "c": "XCRON_API bool xcronCalendarMatch(const xcronexpression* Expression, xtime When,\n\tbool* Matches, xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronMatch\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_output(2,1) @c_null(3,\"xcroncalendarissue*\") func matches(Expression expression, int64 instant) as bool"
+            ]
+          },
+          "xcronCalendarMatchCivil": {
+            "c": "XCRON_API bool xcronCalendarMatchCivil(const xcronexpression* Expression,\n\tconst xdatetime* When, bool* Matches, xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronMatchCivil\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_ref(1) @c_output(2,1) @c_null(3,\"xcroncalendarissue*\") func matchesCivil(Expression expression, CivilTime instant) as bool"
+            ]
+          },
+          "xcronCalendarNext": {
+            "c": "XCRON_API xcroncalendarstatus xcronCalendarNext(const xcronexpression* Expression,\n\txtime Begin, xtime End, uint32 Flags, xtime* Next, xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronNext\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_outputs(-1,4,5) func next(Expression expression, int64 begin, int64 finish, c_uint flags=0) as (c_int,int64,CalendarIssue)"
+            ]
+          },
+          "xcronCalendarNextCivil": {
+            "c": "XCRON_API xcroncalendarstatus xcronCalendarNextCivil(const xcronexpression* Expression,\n\tconst xdatetime* Begin, const xdatetime* End, uint32 Flags,\n\txdatetime* Next, xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronNextCivil\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_outputs(-1,4,5) func nextCivil(Expression expression, CivilTime begin, CivilTime finish, c_uint flags=0) as (c_int,CivilTime,CalendarIssue)"
+            ]
+          },
+          "xcronExpressionCompile": {
+            "c": "XCRON_API bool xcronExpressionCompile(xstrview Text, xcrondialect Dialect,\n\txcronexpression* Expression, xcronexpressionissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronCompile\" @header(\"xlang_xcron.h\") @no_raise @c_text_view(0) @c_output(2,1) @c_null(3,\"xcronexpressionissue*\") func compile(string source, c_int dialect) as Expression",
+              "static extern \"xl6XcronDiagnose\" @header(\"xlang_xcron.h\") @no_raise @c_text_view(0) @c_output(2,1) func diagnose(string source, c_int dialect) as ExpressionIssue"
+            ]
+          }
+        },
+        "negative": {
+          "bitmap": {
+            "diagnostic": "b0ec91cc0c5705409c529a8c94a8c3ad0380db09cb1750e627d9f3e44c8fed24",
+            "input": "5583609b57b08839aadd762e03b6b6ff571ba8e50bcea345b42ad7da0a4cb1ef"
+          },
+          "callback": {
+            "diagnostic": "6b4f551298fa5a78dcf1a000edc4d8f4fd16930795d0dfe90b8fba874198b11c",
+            "input": "5300f5a310665bd9e1083727f95d903323104468581c0d8df747e44b929a5690"
+          },
+          "cursor": {
+            "diagnostic": "7bcf8570338eb23c627b40e473185e9b1e4964a3521687afadc2911b386e7e6a",
+            "input": "3d142d47c7b251351397fabff11aacf821e4a0af277a1a439acfbd1850ddf5d8"
+          },
+          "macro": {
+            "diagnostic": "295ef0ae7c325ddde955d813a1fe0196a31a52901b72d533e27d4d52cef0542e",
+            "input": "22afced3fce43fcf3196af859cc64ee8a9c4918fcf0f72ff4a399de3a6cacdba"
+          },
+          "signature": {
+            "diagnostic": "2b6cc6d4fe785115696a70db0ea53adcdc3fb5f593e9e1508986b919315dcdaf",
+            "input": "e1719da4666731f9dfa0cc659de744a2c14e43377fda20a7f827bcf76a1facad"
+          },
+          "status": {
+            "diagnostic": "8358d9e8d33197e8c1680901149f06a5a7846d36cb2f5d02920f45577ef1fd63",
+            "input": "1364ab0f03cc1fc56eb28c1eb2fb1e871085f753ad4c587f7e3141a0a876970f"
+          }
+        },
+        "objects": {
+          "sdk": {
+            "other": [
+              "memcmp",
+              "strlen"
+            ],
+            "sha256": "c40ad23b5f42626539fe208bc316aa06825aee4d485e8a080646a037eee2cd4c"
+          },
+          "upstream": {
+            "other": [
+              "memcmp",
+              "strlen"
+            ],
+            "sha256": "c40ad23b5f42626539fe208bc316aa06825aee4d485e8a080646a037eee2cd4c"
+          }
+        },
+        "probeSha256": "7ba23a09f4aebaf5bbbcbdf6cc49a4e15911024e98f2ad33f10582e4dacd7e9b",
+        "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+        "schedulerDeclarationsOnly": [
+          "xcronSchedulerAdd",
+          "xcronSchedulerCreate",
+          "xcronSchedulerDestroy",
+          "xcronSchedulerPoll",
+          "xcronSchedulerRemove",
+          "xcronSchedulerWait",
+          "xcronSchedulerWake"
+        ],
+        "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "upstreamXrtSha256": "bfb6075042d74215924babd2b5968fe9a2b841ecbc752a2186dac9c32ee7c20c"
+      },
+      "bench": {
+        "dynamic": {
+          "aotInputReportSha256": "ca6cd0cce770fc7ac3e8c2a97aa27bd8990cd2066e10507097c4ae53fc4cae3e",
+          "aotSha256": "0785c07e5f3494aed8199b5068bd7ed57d064f6924e4705f2eb0b8f7c24e4259",
+          "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "imports": [
+            "msvcrt.dll",
+            "xcron_native.dll",
+            "kernel32.dll",
+            "SHELL32.dll",
+            "ws2_32.dll",
+            "IPHLPAPI.dll",
+            "ucrtbase.dll"
+          ],
+          "linkage": "dynamic",
+          "logs": {
+            "aot-c-first": "a769693319322e37374bb80e0f2c6104b9f5a98248cb2a2bc4571aa4c8086b9c",
+            "aot-xlang-first": "4c5c1ae2ff7f736521c23eba9083ef27ee634d6ee1b953231cb68a6d29b04abc",
+            "jit-c-first": "0e4fb7d21fcb87ed1499d6e6c9e255944bf1f5e38e567494a3ac8b49d0529d86",
+            "jit-xlang-first": "78726a0c7e5d38c67f4925c223d3c678a99c1e9dfecd9c3c4ab5d3936d2d943e"
+          },
+          "nativeImplementationSha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+          "providerSha256": "f29013b28f01c568f033c4508d9e3a669ef859aaafe5ee7e8be66708e1b9e547",
+          "runs": {
+            "aot-c-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 4300.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 66.035
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 800.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 145.09
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 10000.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 280.72
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 57500.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 6149.96
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 12700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 82.68
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 3700.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 140.8
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 96.715
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 169.745
+                }
+              }
+            },
+            "aot-xlang-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 68.075
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 3000.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 143.21
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 600.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 283.7
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 50700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 6033.06
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 83.15
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 5700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 144.955
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 98.425
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 800.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 178.375
+                }
+              }
+            },
+            "jit-c-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 1600.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 67.985
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 1100.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 125.3
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 7100.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 154.22
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 22400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 1768.68
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 3900.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 33.815
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 200.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 70.04
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 52.32
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 98.895
+                }
+              }
+            },
+            "jit-xlang-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 600.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 66.225
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 3400.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 124.415
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 144.74
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 23800.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 1760.52
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 200.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 34.245
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 4100.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 70.26
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 200.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 52.06
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 98.45
+                }
+              }
+            }
+          },
+          "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa"
+        },
+        "static": {
+          "aotInputReportSha256": "5d0c0be3ca4af3c73f4f96d20ad379e26f697f2cdd54f671fa9a4b71406c0b85",
+          "aotSha256": "92c2a7abffeafd2c33af2d94c9d3e59c9e04e885d33947ee56592d559af4cbc0",
+          "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "imports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "SHELL32.dll"
+          ],
+          "linkage": "static",
+          "logs": {
+            "aot-c-first": "2e425ad7af6bffa4dfb1f3b3341f2ac46ee722b4f8cdeb3b23c09d6f11c97d1d",
+            "aot-xlang-first": "9e8d0bbea5c2e4cd3e77fbb92417394e9c6129a7b9571c1e72709a15f6f5e3c6",
+            "jit-c-first": "e4a47826dd7463604f881c93e596ab7cb2a67b79423eb0218a58fc5cc8af1c12",
+            "jit-xlang-first": "fda084d61ff6a985f30c63b5d6a43fab4f00313b278ca7821c3a8b098e566cd4"
+          },
+          "nativeImplementationSha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+          "providerSha256": "36d571300da193880e90d26829f99505195925344017943359bbfb401e0bf104",
+          "runs": {
+            "aot-c-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 3200.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 82.795
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 4000.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 161.84
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 1300.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 287.32
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 63800.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 6012.48
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 13500.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 83.005
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 159.205
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 600.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 99.615
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 900.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 169.145
+                }
+              }
+            },
+            "aot-xlang-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 700.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 83.17
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 3700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 164.765
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 800.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 286.54
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 38300.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 6041.4
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 82.765
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 4900.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 145.15
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 99.29
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 187.65
+                }
+              }
+            },
+            "jit-c-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 70.16
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 700.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 133.34
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 7900.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 155.16
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 19600.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 1743.98
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 6300.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 35.755
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 800.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 74.6
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 57.275
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 112.92
+                }
+              }
+            },
+            "jit-xlang-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 68.145
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 125.025
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 153.98
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 24400.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 1746.7
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 200.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 36.075
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 3200.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 76.135
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 53.225
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 110.715
+                }
+              }
+            }
+          },
+          "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa"
+        }
+      },
+      "build": {
+        "adapters": {
+          "native/calendar.c": {
+            "imports": [
+              "xrtAtomic32Exchange",
+              "xrtAtomic32Init",
+              "xrtAtomic32Store",
+              "xrtErrorFree",
+              "xrtFree",
+              "xrtMalloc",
+              "xrtSetErrorInfo",
+              "xrtTrySwapErrorTake"
+            ],
+            "sha256": "3c6abac501b312e97c75fd932a4a33829a145849b01048e74069b9766047e715"
+          }
+        },
+        "archiveSha256": "36d571300da193880e90d26829f99505195925344017943359bbfb401e0bf104",
+        "auditSha256": "7de87973f23a8a845e6b9cab5aa610f1bb5ee59eeaf8608d0d4d0aa49478c032",
+        "contractSha256": "9b94c36995570badcd59a73546d78fe6bd6566bb634128b94f65dccf31c76225",
+        "exports": [
+          "xcronCalendarCursorInit",
+          "xcronCalendarCursorInitCivil",
+          "xcronCalendarCursorStep",
+          "xcronCalendarCursorStepCivil",
+          "xcronCalendarMatch",
+          "xcronCalendarMatchCivil",
+          "xcronCalendarNext",
+          "xcronCalendarNextCivil",
+          "xcronExpressionCompile",
+          "xl6XcronNativeBindV1"
+        ],
+        "hostHeaderSha256": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+        "imageSha256": "f29013b28f01c568f033c4508d9e3a669ef859aaafe5ee7e8be66708e1b9e547",
+        "imports": [
+          "xrtDateTime",
+          "xrtDaysInMonth",
+          "xrtSetErrorInfo",
+          "xrtTimeSplit"
+        ],
+        "layoutSha256": "5dbe45664eb6cbf8539d41ade28089b3a70eb0325538ad44471832ff19c430dc",
+        "localized": {
+          "inputSha256": "c3d2b5e98b7d5ff6815f228baeee91c175ea6fc8b05a98ade1c83b828227f2ce",
+          "names": [
+            "xcronCalendarPartsMatch",
+            "xcronCalendarSearch",
+            "xcronCalendarValidateExpression",
+            "xcronCalendarValueInit",
+            "xcronCalendarValueStep"
+          ],
+          "outputSha256": "791b2b2744d9595dbae932bbb5de24abf57ac70196c4bed82832a744b70b5375",
+          "tool": "GNU objcopy (GNU Binutils) 2.47.20260726"
+        },
+        "manifestSha256": "394eab2b4d8350a2306659bfbeab1da346f478733ac1bf9075c4bea1d96aa41e",
+        "nativeCompiler": "gcc (GCC) 16.2.0",
+        "platform": "win_x64",
+        "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "stackProbe": null,
+        "templates": {
+          "bootstrap.c.in": "10b3c5df412f6ab388ae4d0b72e9eaf9e24de254643d0b2bb408897fd42b1dff",
+          "bootstrap.xl.in": "7b26ece00a3b6f1424632a0d8161ec296b9389ac5f66a0513ce31f8c72df884d",
+          "contract.h.in": "acda3d79d00b936ca22fdb937c5ee1e0361d6e6773a473652167d7a5870b678c",
+          "provider.c.in": "0e3bd988d3bf2b55ddb4aac75a993b5621bf89ee6d1c1c76cf9148e9f7c786c8",
+          "static_bootstrap.c.in": "3b870e433c4a0728006a8ed092af7bb862c43fd3b1eeea7322edec4c210bb108"
+        },
+        "upstreamSha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+        "variantManifestSha256": "5b9402c608a896d9b8980373bba336ce7fa393937241dfc5306180efc2de1750"
+      },
+      "checks": {
+        "installed": {
+          "cases": [
+            "calendar_allocation_failures",
+            "calendar_contract",
+            "diagnose",
+            "leap_day_civil",
+            "month_budget",
+            "native_binding_contract",
+            "next_boundary",
+            "next_utc",
+            "reset_cursor",
+            "seconds"
+          ],
+          "jit": 29,
+          "reportSha256": "d9338dc420499c7b8d16abc2c9d094dda75d0f0a9590a0fdae2a9efa7a55f978",
+          "standalone": 28
+        },
+        "src": {
+          "cases": [
+            "calendar_allocation_failures",
+            "calendar_contract",
+            "diagnose",
+            "leap_day_civil",
+            "month_budget",
+            "next_boundary",
+            "next_utc",
+            "reset_cursor",
+            "seconds"
+          ],
+          "jit": 9,
+          "reportSha256": "5b2d08d9763e869629d12b68b6fb2eda6bba6470b1dbe752cece0fbcfc56cc9a",
+          "standalone": 9
+        }
+      },
+      "compiler": {
+        "cli": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "libraries": {
+          "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+          "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+        },
+        "version": "xlang 0.8.0 (0x00000800)"
+      },
+      "distinctCompilerInputs": 320,
+      "inputTraces": {
+        "cal-4/bench-1-dynamic/aot-input.json": "ca6cd0cce770fc7ac3e8c2a97aa27bd8990cd2066e10507097c4ae53fc4cae3e",
+        "cal-4/bench-1-static/aot-input.json": "5d0c0be3ca4af3c73f4f96d20ad379e26f697f2cdd54f671fa9a4b71406c0b85",
+        "cal-4/verify-1/installed/calendar_allocation_failures/auto/inputs.json": "1f9fe3226e3a5e8148854a04ba89bacbf803d282141d561c6e5cef4e84040a63",
+        "cal-4/verify-1/installed/calendar_allocation_failures/dynamic/inputs.json": "405249ac80f0260d865308a5f51b8bb544b2820d5e5e85ba9bead87da05263e7",
+        "cal-4/verify-1/installed/calendar_allocation_failures/static/inputs.json": "63ab7589ee0d9ef1e454498969685553bf2ff5904761ed15800d6fbfb22ca48d",
+        "cal-4/verify-1/installed/calendar_contract/auto/inputs.json": "0aae98416b2a422cf77d66b4c14c574a889cb901f2d5d15c67c46e0010553b7d",
+        "cal-4/verify-1/installed/calendar_contract/dynamic/inputs.json": "045852b7c0d61a2830ef4e66e825653672e990eb3f4566e1fc0e35dd80e8686c",
+        "cal-4/verify-1/installed/calendar_contract/static/inputs.json": "bbbc5776061d2a7c3187526c9457f38110aaa0db2dbc603dfcb1584c5fe74b4a",
+        "cal-4/verify-1/installed/diagnose/auto/inputs.json": "703d0fac2acc6b09063c3362ca3865cd4e93aaf2ca9425925a5f834aff3d8c85",
+        "cal-4/verify-1/installed/diagnose/dynamic/inputs.json": "1f56d8c3cacf49cd32fa974956b6d05fd45abb381877d1afd3994d8089e1d87d",
+        "cal-4/verify-1/installed/diagnose/static/inputs.json": "a8dfc548be2a0b005efa589e41e747a5d73ca371ef532604399a223d912fb972",
+        "cal-4/verify-1/installed/leap_day_civil/auto/inputs.json": "0edba014d3c28a490ebcba89c7316d7b50682e16d8362bb0ac83183e6bcec826",
+        "cal-4/verify-1/installed/leap_day_civil/dynamic/inputs.json": "58469d14c23394311588568af8951cdd52937786384d88ce12b53058f7e42782",
+        "cal-4/verify-1/installed/leap_day_civil/static/inputs.json": "5ac19b0832dccf8206739610e59ec7dc0e2c89a0ae99a7246015c8922e052a28",
+        "cal-4/verify-1/installed/month_budget/auto/inputs.json": "25ce15b9e01125bb9a915d6ac60f07b11c6bb5518e36d6aa0429314ca4b6091c",
+        "cal-4/verify-1/installed/month_budget/dynamic/inputs.json": "f6f6fa22f2903ad706dacc60cfdeedbccd58a424654341e2054805da56672601",
+        "cal-4/verify-1/installed/month_budget/static/inputs.json": "a3772828ac6c2b22c97bff580fff321c89b4c4b75f4135c9c202a55525d2b364",
+        "cal-4/verify-1/installed/native_binding_contract/dynamic/inputs.json": "7f94bf0809de811c9ea3c7f33c62a616829da50893cf98c7ca94b7b5078dd02a",
+        "cal-4/verify-1/installed/next_boundary/auto/inputs.json": "c70bf5330aeccad413353f060da0dc7895c348f51c2bb1e2b03fe940f913719a",
+        "cal-4/verify-1/installed/next_boundary/dynamic/inputs.json": "7dd6a4c98beb07d0c8bcbc60d8e9163b19a83d46e199a53b666935c3ac3b2d2b",
+        "cal-4/verify-1/installed/next_boundary/static/inputs.json": "be73ea4e51001389bedca942943ec51bbb58de760a5e99c66688b0e8b6e0a8d7",
+        "cal-4/verify-1/installed/next_utc/auto/inputs.json": "09fc825e8173c50d2bea6f1ee5a8d52e048c22e89aee3f09040d424f5d5883df",
+        "cal-4/verify-1/installed/next_utc/dynamic/inputs.json": "8f3c32403ba3bc5d9e1256e92e2d3df3db1594f0acbc8846b089510eaebf4ba7",
+        "cal-4/verify-1/installed/next_utc/static/inputs.json": "b8a0c00429eeb37626c3dff5f5d026e71824011bc26be0666c3ed50a4d63b1dc",
+        "cal-4/verify-1/installed/reset_cursor/auto/inputs.json": "f0e26ea2afdb609edd821f8ce90ff3a8634c3bf5dbb0e198b9554808cf448017",
+        "cal-4/verify-1/installed/reset_cursor/dynamic/inputs.json": "2b9fad00b7bc2ab45dca290850df972eadf06918367aa158fb4430283307445d",
+        "cal-4/verify-1/installed/reset_cursor/static/inputs.json": "513a0374e90534bf3dd30ed26556033e446984366f67a2dc6d8c9ccd9c925f7a",
+        "cal-4/verify-1/installed/seconds/auto/inputs.json": "49b476e93eb5356052a00b1a4cf316f3e8ad10a096b99245e13f32cba006a0aa",
+        "cal-4/verify-1/installed/seconds/dynamic/inputs.json": "1473c75909d305ba5ce82490efedf2cafb6bf1fab3c5daf77ee882d370d7eb1c",
+        "cal-4/verify-1/installed/seconds/static/inputs.json": "ed20c23f6efc66c8fd93bab86853997f216ec020e24d02e694c4decde371ec84",
+        "cal-4/verify-1/installed/shared-calendar_allocation_failures/dynamic/inputs.json": "3dd1f6723d02d05f625a71aa47fd49681ef2c30a5caee95323ffc61a9ae062c3",
+        "cal-4/verify-1/installed/shared-calendar_allocation_failures/static/inputs.json": "7d1b46f2f456a227f3c7253826a8ad68a24092db2a25df2926441926b681cb49",
+        "cal-4/verify-1/installed/shared-calendar_contract/dynamic/inputs.json": "b26171d453084b5dc08de5eea4392ca5ba3cd595070585552d8c6e27edcf9b48",
+        "cal-4/verify-1/installed/shared-calendar_contract/static/inputs.json": "e3abc1c72199d743374ecb7e3735040192f1bc5ef12c202b3247736ed3940033",
+        "cal-4/verify-1/source-legacy/calendar_allocation_failures-input.json": "fae49fd0cfc8743912fe41c698001d97e613f851cc1a365e40611ffce70dd466",
+        "cal-4/verify-1/source-legacy/calendar_contract-input.json": "776629940c54b18c0b9df208668ba389d34764c455a5afc3af83608614643440",
+        "cal-4/verify-1/src/calendar_allocation_failures/source/inputs.json": "4f497ef151923d52a66309dd5c827e3514251bb60f6244ca3f2fb5f383dae31f",
+        "cal-4/verify-1/src/calendar_contract/source/inputs.json": "e736bbf51232888c7a27277253a42bda1cd3e0fea33fb93c8e4a65ef3972d381",
+        "cal-4/verify-1/src/diagnose/source/inputs.json": "d6c6c98b31ab4ae47e98ba2a74e33b70dfc3199eda4dd661d342a27beccfe342",
+        "cal-4/verify-1/src/leap_day_civil/source/inputs.json": "9b7573420de5a162086bb68e6df04ddc81c114b45f72c507ca5363d4e3ec59be",
+        "cal-4/verify-1/src/month_budget/source/inputs.json": "8ad64578a19b8f87cff95fac0d3b42731f05a31b7f6ff480165d425e10251ce3",
+        "cal-4/verify-1/src/next_boundary/source/inputs.json": "4192b88a334038c14fb44d2afb1c89695deb7923e1e4504c0ec0729712230544",
+        "cal-4/verify-1/src/next_utc/source/inputs.json": "51c21732c3234e0d5ab8163d0800668838fc8cb64246079b8d38d532671b103e",
+        "cal-4/verify-1/src/reset_cursor/source/inputs.json": "36d49a32117a44c09efb2a9917516098c69192208c6511fa883c644597112a2c",
+        "cal-4/verify-1/src/seconds/source/inputs.json": "29e404c04226ce6cb460947e5dfe0dfd67a7efbeba9fe2c69329d211407b9f7d",
+        "legacy-2/inputs.json": "b004b1fa39394b3fbbea5611f25320c324ea5820670d0c7ee0fdefcc3a1548f3"
+      },
+      "legacyComparison": {
+        "image": "53a2d750c527273bea73ee63f0ad87f26828c568cdca5a73b1fbdeaa4c56ffae",
+        "inputs": "b004b1fa39394b3fbbea5611f25320c324ea5820670d0c7ee0fdefcc3a1548f3",
+        "legacy": {
+          "crontab/crontab_native.c": "af23f08d3f16e32820d28e36c24c427b0aa6bad2f4ae812b549fbfebe87369c1",
+          "crontab/include/crontab_native.h": "ae02bba1c0464b5d9977a0ad138ecf75d5a56b10cb245a2583eb403f3cc32904",
+          "crontab/src/crontab.xl": "7177ee090420cfe108f89ea5d5780dea8fcf30acf6365866c3c4d26997300ab6",
+          "crontab/xlang.package.json": "95e9295b0f69b395f316b3174070c060468fe0bfd7b59273cdcc6b480bb65b6d"
+        },
+        "results": {
+          "minute": [
+            "1700000040 1700000040000",
+            "1700000100 1700000100000"
+          ]
+        },
+        "source": "9929992a0d4abaff634a780b14b400bb7ffacf38c47e257ab7584748403aff6b"
+      },
+      "nativeChecks": "fe5cbfc0f2fdcf3bec9833a70f93e082279971d50fa28a43be199aa9d78650d1",
+      "prototype": {
+        "rebuilt": {
+          "checks": {
+            "compile": {
+              "exitCode": 0,
+              "output": ""
+            },
+            "jit": {
+              "exitCode": 1,
+              "output": "tcc: tcc: error: unresolved reference to '__xrtEventWaiterWaitUntil'"
+            },
+            "standalone": {
+              "exitCode": 0,
+              "output": "job ran\ndispatched 1"
+            }
+          },
+          "compiler": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "exports": [
+            "__xrtNowWithSubMs",
+            "__xrtEventWaiterWaitUntil"
+          ],
+          "runtime": "26e832e68b2bb9f6cb4f18ee235c1fa9a142d46633626c652208bcbd86586d0e"
+        },
+        "resident": {
+          "checks": {
+            "compile": {
+              "exitCode": 0,
+              "output": ""
+            },
+            "jit": {
+              "exitCode": 1,
+              "output": "tcc: tcc: error: unresolved reference to '__xrtEventWaiterWaitUntil'"
+            },
+            "standalone": {
+              "exitCode": 0,
+              "output": "job ran\ndispatched 1"
+            }
+          },
+          "compiler": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "exports": [
+            "__xrtNowWithSubMs",
+            "__xrtEventWaiterWaitUntil"
+          ],
+          "runtime": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+        }
+      },
+      "replays": 112,
+      "shared": {
+        "shared-calendar_allocation_failures": {
+          "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "harnessSha256": "41c5b0fad53cf05022dd118ab610bfcd4cd3a1f074c8ef67e53f701ceaed9e8e",
+          "moduleSourceSha256": "9aff0e1058af0b81032225008dd34fc5355c162a9ae47fc13bdab9768a70dcbe",
+          "testSha256": "f838c69e2f7824e32c2611537c287272fab1e0e7835cd7bfe9ecb79036a4279d",
+          "variants": {
+            "dynamic": {
+              "imageSha256": "87c0d7d6a65c7ba6ac3e16555e6e056e2dfd022b6f4c5e46d04238fc6c888cb8",
+              "imports": [
+                "msvcrt.dll",
+                "xcron_native.dll",
+                "kernel32.dll",
+                "ucrtbase.dll"
+              ],
+              "inputsSha256": "3dd1f6723d02d05f625a71aa47fd49681ef2c30a5caee95323ffc61a9ae062c3",
+              "output": [
+                "xcron calendar allocation checks passed",
+                "xcron calendar allocation checks passed",
+                "shared consumer and selected providers physically unloaded"
+              ],
+              "providerSha256": "f29013b28f01c568f033c4508d9e3a669ef859aaafe5ee7e8be66708e1b9e547"
+            },
+            "static": {
+              "imageSha256": "194d0bee0d80249df40fae99ca6be450e18937c772a061cfff8b3b6d5007bb90",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll"
+              ],
+              "inputsSha256": "7d1b46f2f456a227f3c7253826a8ad68a24092db2a25df2926441926b681cb49",
+              "output": [
+                "xcron calendar allocation checks passed",
+                "xcron calendar allocation checks passed",
+                "shared consumer and selected providers physically unloaded"
+              ],
+              "providerSha256": "36d571300da193880e90d26829f99505195925344017943359bbfb401e0bf104"
+            }
+          }
+        },
+        "shared-calendar_contract": {
+          "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "harnessSha256": "41c5b0fad53cf05022dd118ab610bfcd4cd3a1f074c8ef67e53f701ceaed9e8e",
+          "moduleSourceSha256": "f6152b5e366f8c75ec73d5803ea4be7ba916c89c0ebfc8ac95c7c80620c7a9c3",
+          "testSha256": "e989c9822d1728ecd31ed2d2744638ce1daf18577832f7b5effb46228afa8c04",
+          "variants": {
+            "dynamic": {
+              "imageSha256": "f9ba7c5e8b39b45a5a3c25005d738648ab5c6f2401b86413d94f2707f8190fa2",
+              "imports": [
+                "msvcrt.dll",
+                "xcron_native.dll",
+                "kernel32.dll",
+                "ucrtbase.dll"
+              ],
+              "inputsSha256": "b26171d453084b5dc08de5eea4392ca5ba3cd595070585552d8c6e27edcf9b48",
+              "output": [
+                "xcron calendar contract checks passed",
+                "xcron calendar contract checks passed",
+                "shared consumer and selected providers physically unloaded"
+              ],
+              "providerSha256": "f29013b28f01c568f033c4508d9e3a669ef859aaafe5ee7e8be66708e1b9e547"
+            },
+            "static": {
+              "imageSha256": "f6aee1c7d43ef61fc5d8481273bc28b4eb85f29cc96898e827177b328835177b",
+              "imports": [
+                "msvcrt.dll",
+                "kernel32.dll",
+                "ucrtbase.dll"
+              ],
+              "inputsSha256": "e3abc1c72199d743374ecb7e3735040192f1bc5ef12c202b3247736ed3940033",
+              "output": [
+                "xcron calendar contract checks passed",
+                "xcron calendar contract checks passed",
+                "shared consumer and selected providers physically unloaded"
+              ],
+              "providerSha256": "36d571300da193880e90d26829f99505195925344017943359bbfb401e0bf104"
+            }
+          }
+        }
+      },
+      "sourceControl": "3ab6753fe89aa3404fdc9072d75cbceded99d6dd008a2a1b122143bc420ba86b",
+      "upstream": {
+        "compiler": "gcc (GCC) 16.2.0",
+        "reports": {
+          "sdk": {
+            "cases": {
+              "calendar": {
+                "exe": "7c41cdbed2b906e10a289c8a746828ed37749b78687e4ea4b06713fac863dd31",
+                "result": "[PASS] xcron calendar: 400-year/146097 days/DOM-DOW/1500 brute oracles/UTC-civil/full-int64/bounds/atomicity/zero-heap/OOM"
+              },
+              "expression": {
+                "exe": "0ea7a63344a14dbfdb6105512a11f0284d27e83d253b20e2b73d9f471a55d09c",
+                "result": "[PASS] xcron expression: dialects/names/aliases/steps/atomicity/111630 ranges/10k properties/20k raw/OOM"
+              },
+              "scheduler": {
+                "exe": "4f1604add423aac1304d35b196c75810d7538727d0100d27df84d3f7d54f9740",
+                "result": "[PASS] xcron application scheduler poll, wait, wake, bounds, OOM and stale handles"
+              },
+              "scheduler_clock": {
+                "exe": "599999d95ec72ee8315aa312f59652a47db1257382f2b7f94a44afeae8961a65",
+                "result": "[PASS] xcron mixed scheduler dialect=1 transitions=2048 added=393 removed=382 stale=369\n[PASS] xcron mixed scheduler dialect=2 transitions=2048 added=393 removed=382 stale=369\n[PASS] xcron scheduler clock steps, timeout, wave cutoff, recovery and time bounds"
+              }
+            },
+            "keyInputs": {
+              "extlibs/xcron/include/xcron.h": "601f71533c1c1305226d40c939f69d8e1593e337686efbaaea2ae9afb17e13b2",
+              "extlibs/xcron/include/xcron/calendar.h": "f44e788a9499dc61cbe796fad2002d5b3aecb3bc1bcb71a5cdb83e77cc4bcd6b",
+              "extlibs/xcron/include/xcron/export.h": "236644541e0c0494a9835e83c2270d1f2858fb92dd09cc1a63e666204847ffb2",
+              "extlibs/xcron/include/xcron/expression.h": "2fccf5fd87ee9c57848dd7f5d0ea6e55f1b58305fd33a4d017e0dfc98f3b4f19",
+              "extlibs/xcron/include/xcron/features.h": "ff5e53890d5a1b3421f7488cefa7d2d025b57c60798735ffc9b06754961b7022",
+              "extlibs/xcron/include/xcron/scheduler.h": "98c6a5c84205d9c63e005a58776c0e264e5efa719356e46ef84d971dba978946",
+              "extlibs/xcron/src/calendar/calendar_internal.h": "2414a769b6b43cf633468ae933a70b633f0a3f7778cc9d3c511c1fda7cf7efcd",
+              "extlibs/xcron/tests/single/test_single_xcron_calendar.c": "28d2b344b50945f629ce831047f6eb62bf7949f7c6151d906c86640eeab7bb62",
+              "extlibs/xcron/tests/single/test_single_xcron_expression.c": "c20c024ccbe918eb7f5caf7cf0b737d69f502c51fef0037a77399e426eb97332",
+              "extlibs/xcron/tests/single/test_single_xcron_scheduler.c": "3ce67a140fb18bc1243a2bdf14ea32c0ddfe8dd86218a45a1c505d0609e93abf",
+              "extlibs/xcron/tests/single/test_single_xcron_scheduler_clock.c": "84b49bc97ee8aa7505e25d7aad01d296c82cef15e116f9d43e294ae3d650a400",
+              "extlibs/xcron/tests/test.h": "3b359c01869d15d21294fbaf6e19320b97ca39f866738b929c37dd876743aeef",
+              "extlibs/xcron/tests/test_calendar.c": "e85ea85b6ada7fda17630bad5d6b7ff7679bb055df99feb3a129cd164ae9c959",
+              "extlibs/xcron/tests/test_expression.c": "d12adb14aa831933dc55305cb8309752aa93ff58a35bc4045396bd6ec03cd92e",
+              "extlibs/xcron/tests/test_scheduler.c": "0535abc69382630dfd14a2972ef088994d716c33be959bc22603cdff8ebaaca0",
+              "single/extlibs/xcron.h": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+              "single/xrt.h": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+              "tests/test.h": "c54873d938b950b9a9708e4ff19ccc70b963d5e36f8e8b75a9e570d903de6e22"
+            }
+          },
+          "upstream": {
+            "cases": {
+              "calendar": {
+                "exe": "7c41cdbed2b906e10a289c8a746828ed37749b78687e4ea4b06713fac863dd31",
+                "result": "[PASS] xcron calendar: 400-year/146097 days/DOM-DOW/1500 brute oracles/UTC-civil/full-int64/bounds/atomicity/zero-heap/OOM"
+              },
+              "expression": {
+                "exe": "0ea7a63344a14dbfdb6105512a11f0284d27e83d253b20e2b73d9f471a55d09c",
+                "result": "[PASS] xcron expression: dialects/names/aliases/steps/atomicity/111630 ranges/10k properties/20k raw/OOM"
+              },
+              "scheduler": {
+                "exe": "4f1604add423aac1304d35b196c75810d7538727d0100d27df84d3f7d54f9740",
+                "result": "[PASS] xcron application scheduler poll, wait, wake, bounds, OOM and stale handles"
+              },
+              "scheduler_clock": {
+                "exe": "599999d95ec72ee8315aa312f59652a47db1257382f2b7f94a44afeae8961a65",
+                "result": "[PASS] xcron mixed scheduler dialect=1 transitions=2048 added=393 removed=382 stale=369\n[PASS] xcron mixed scheduler dialect=2 transitions=2048 added=393 removed=382 stale=369\n[PASS] xcron scheduler clock steps, timeout, wave cutoff, recovery and time bounds"
+              }
+            },
+            "keyInputs": {
+              "extlibs/xcron/include/xcron.h": "601f71533c1c1305226d40c939f69d8e1593e337686efbaaea2ae9afb17e13b2",
+              "extlibs/xcron/include/xcron/calendar.h": "f44e788a9499dc61cbe796fad2002d5b3aecb3bc1bcb71a5cdb83e77cc4bcd6b",
+              "extlibs/xcron/include/xcron/export.h": "236644541e0c0494a9835e83c2270d1f2858fb92dd09cc1a63e666204847ffb2",
+              "extlibs/xcron/include/xcron/expression.h": "2fccf5fd87ee9c57848dd7f5d0ea6e55f1b58305fd33a4d017e0dfc98f3b4f19",
+              "extlibs/xcron/include/xcron/features.h": "ff5e53890d5a1b3421f7488cefa7d2d025b57c60798735ffc9b06754961b7022",
+              "extlibs/xcron/include/xcron/scheduler.h": "98c6a5c84205d9c63e005a58776c0e264e5efa719356e46ef84d971dba978946",
+              "extlibs/xcron/src/calendar/calendar_internal.h": "2414a769b6b43cf633468ae933a70b633f0a3f7778cc9d3c511c1fda7cf7efcd",
+              "extlibs/xcron/tests/single/test_single_xcron_calendar.c": "28d2b344b50945f629ce831047f6eb62bf7949f7c6151d906c86640eeab7bb62",
+              "extlibs/xcron/tests/single/test_single_xcron_expression.c": "c20c024ccbe918eb7f5caf7cf0b737d69f502c51fef0037a77399e426eb97332",
+              "extlibs/xcron/tests/single/test_single_xcron_scheduler.c": "3ce67a140fb18bc1243a2bdf14ea32c0ddfe8dd86218a45a1c505d0609e93abf",
+              "extlibs/xcron/tests/single/test_single_xcron_scheduler_clock.c": "84b49bc97ee8aa7505e25d7aad01d296c82cef15e116f9d43e294ae3d650a400",
+              "extlibs/xcron/tests/test.h": "3b359c01869d15d21294fbaf6e19320b97ca39f866738b929c37dd876743aeef",
+              "extlibs/xcron/tests/test_calendar.c": "e85ea85b6ada7fda17630bad5d6b7ff7679bb055df99feb3a129cd164ae9c959",
+              "extlibs/xcron/tests/test_expression.c": "d12adb14aa831933dc55305cb8309752aa93ff58a35bc4045396bd6ec03cd92e",
+              "extlibs/xcron/tests/test_scheduler.c": "0535abc69382630dfd14a2972ef088994d716c33be959bc22603cdff8ebaaca0",
+              "single/extlibs/xcron.h": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+              "single/xrt.h": "bfb6075042d74215924babd2b5968fe9a2b841ecbc752a2186dac9c32ee7c20c",
+              "tests/test.h": "c54873d938b950b9a9708e4ff19ccc70b963d5e36f8e8b75a9e570d903de6e22"
+            }
+          }
+        },
+        "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa"
+      }
+    },
+    "linux": {
+      "archive": {
+        "inventory": "b5ca0596f5a31700401a272737da16b97b8f7ca4491bc2ec54107587f5721333",
+        "members": 2118,
+        "name": "xcron-calendar-linux_x64-cal-4.zip",
+        "sha256": "98057a4288f5bcaf80b2c1ff6dbf997b96fe16046e45e5207ae62900d67e778a"
+      },
+      "audit": {
+        "codec": {
+          "exports": [
+            "xcronCalendarCursorInit",
+            "xcronCalendarCursorInitCivil",
+            "xcronCalendarCursorStep",
+            "xcronCalendarCursorStepCivil",
+            "xcronCalendarMatch",
+            "xcronCalendarMatchCivil",
+            "xcronCalendarNext",
+            "xcronCalendarNextCivil",
+            "xcronExpressionCompile"
+          ],
+          "internal": [
+            "xcronCalendarPartsMatch",
+            "xcronCalendarSearch",
+            "xcronCalendarValidateExpression",
+            "xcronCalendarValueInit",
+            "xcronCalendarValueStep"
+          ],
+          "resident": [
+            "xrtDateTime",
+            "xrtDaysInMonth",
+            "xrtSetErrorInfo",
+            "xrtTimeSplit"
+          ]
+        },
+        "codecFields": {
+          "xcroncalendarcursor": [
+            "Alignment",
+            "Storage"
+          ],
+          "xcroncalendarissue": [
+            "Code",
+            "Field",
+            "MonthsExamined"
+          ],
+          "xcronexpression": [
+            "Fields",
+            "Flags",
+            "Dialect"
+          ],
+          "xcronexpressionissue": [
+            "Code",
+            "Field",
+            "Offset"
+          ]
+        },
+        "constants": {
+          "XCRON_CALENDAR_ARGUMENT": 1001,
+          "XCRON_CALENDAR_CURSOR_BYTES": 256,
+          "XCRON_CALENDAR_DATE": 1003,
+          "XCRON_CALENDAR_ERROR": -1,
+          "XCRON_CALENDAR_EXPRESSION": 1002,
+          "XCRON_CALENDAR_FOUND": 1,
+          "XCRON_CALENDAR_MAX_MONTHS": 4801,
+          "XCRON_CALENDAR_NONE": 0,
+          "XCRON_CALENDAR_OK": 0,
+          "XCRON_CALENDAR_PENDING": 2,
+          "XCRON_CALENDAR_RANGE": 1004,
+          "XCRON_CALENDAR_STATE": 1006,
+          "XCRON_CALENDAR_WINDOW": 1005,
+          "XCRON_DAY_MONTH_STAR": 1,
+          "XCRON_DAY_WEEK_STAR": 2,
+          "XCRON_EXPRESSION_ARGUMENT": 1,
+          "XCRON_EXPRESSION_LIMIT": 5,
+          "XCRON_EXPRESSION_MAX_BYTES": 4096,
+          "XCRON_EXPRESSION_OK": 0,
+          "XCRON_EXPRESSION_OVERFLOW": 4,
+          "XCRON_EXPRESSION_RANGE": 3,
+          "XCRON_EXPRESSION_SYNTAX": 2,
+          "XCRON_EXPRESSION_UNSUPPORTED": 6,
+          "XCRON_FIELD_COUNT": 6,
+          "XCRON_FIELD_DAY": 3,
+          "XCRON_FIELD_HOUR": 2,
+          "XCRON_FIELD_MINUTE": 1,
+          "XCRON_FIELD_MONTH": 4,
+          "XCRON_FIELD_NONE": 6,
+          "XCRON_FIELD_SECOND": 0,
+          "XCRON_FIELD_WEEKDAY": 5,
+          "XCRON_SEARCH_EXCLUSIVE": 1,
+          "XCRON_SECONDS6": 2,
+          "XCRON_UNIX5": 1
+        },
+        "implementationSha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+        "inventorySha256": "999263495af07f5f0f22c1fa1f256bf3fb001c62266ef95ca8cab354111cd134",
+        "language": {
+          "xcronCalendarCursorInit": {
+            "c": "XCRON_API bool xcronCalendarCursorInit(xcroncalendarcursor* Cursor,\n    const xcronexpression* Expression,xtime Begin,xtime End,uint32 Flags,xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronCursorCreate\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_result(\"owned_view\") @factory(4,0,_dropCalendarCursor) func cursor(Expression expression, int64 begin, int64 finish, c_uint flags=0) as CalendarCursor",
+              "extern \"xl6XcronCursorReset\" @no_raise @c_ref(0) @c_output(5,1) func reset(Expression expression, int64 begin, int64 finish, c_uint flags=0) as CalendarIssue"
+            ]
+          },
+          "xcronCalendarCursorInitCivil": {
+            "c": "XCRON_API bool xcronCalendarCursorInitCivil(xcroncalendarcursor* Cursor,\n    const xcronexpression* Expression,const xdatetime* Begin,const xdatetime* End,uint32 Flags,xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronCursorCreateCivil\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_result(\"owned_view\") @factory(4,0,_dropCalendarCursor) func cursorCivil(Expression expression, CivilTime begin, CivilTime finish, c_uint flags=0) as CalendarCursor",
+              "extern \"xl6XcronCursorResetCivil\" @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_output(5,1) func resetCivil(Expression expression, CivilTime begin, CivilTime finish, c_uint flags=0) as CalendarIssue"
+            ]
+          },
+          "xcronCalendarCursorStep": {
+            "c": "XCRON_API xcroncalendarstatus xcronCalendarCursorStep(xcroncalendarcursor* Cursor,\n    uint32 MonthBudget,xtime* Next,xcroncalendarissue* Issue);",
+            "methods": [
+              "extern \"xl6XcronCursorStep\" @no_raise @c_outputs(-1,2,3) func step(c_uint monthBudget) as (c_int,int64,CalendarIssue)"
+            ]
+          },
+          "xcronCalendarCursorStepCivil": {
+            "c": "XCRON_API xcroncalendarstatus xcronCalendarCursorStepCivil(xcroncalendarcursor* Cursor,\n    uint32 MonthBudget,xdatetime* Next,xcroncalendarissue* Issue);",
+            "methods": [
+              "extern \"xl6XcronCursorStepCivil\" @no_raise @c_outputs(-1,2,3) func stepCivil(c_uint monthBudget) as (c_int,CivilTime,CalendarIssue)"
+            ]
+          },
+          "xcronCalendarMatch": {
+            "c": "XCRON_API bool xcronCalendarMatch(const xcronexpression* Expression, xtime When,\n\tbool* Matches, xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronMatch\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_output(2,1) @c_null(3,\"xcroncalendarissue*\") func matches(Expression expression, int64 instant) as bool"
+            ]
+          },
+          "xcronCalendarMatchCivil": {
+            "c": "XCRON_API bool xcronCalendarMatchCivil(const xcronexpression* Expression,\n\tconst xdatetime* When, bool* Matches, xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronMatchCivil\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_ref(1) @c_output(2,1) @c_null(3,\"xcroncalendarissue*\") func matchesCivil(Expression expression, CivilTime instant) as bool"
+            ]
+          },
+          "xcronCalendarNext": {
+            "c": "XCRON_API xcroncalendarstatus xcronCalendarNext(const xcronexpression* Expression,\n\txtime Begin, xtime End, uint32 Flags, xtime* Next, xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronNext\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_outputs(-1,4,5) func next(Expression expression, int64 begin, int64 finish, c_uint flags=0) as (c_int,int64,CalendarIssue)"
+            ]
+          },
+          "xcronCalendarNextCivil": {
+            "c": "XCRON_API xcroncalendarstatus xcronCalendarNextCivil(const xcronexpression* Expression,\n\tconst xdatetime* Begin, const xdatetime* End, uint32 Flags,\n\txdatetime* Next, xcroncalendarissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronNextCivil\" @header(\"xlang_xcron.h\") @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_outputs(-1,4,5) func nextCivil(Expression expression, CivilTime begin, CivilTime finish, c_uint flags=0) as (c_int,CivilTime,CalendarIssue)"
+            ]
+          },
+          "xcronExpressionCompile": {
+            "c": "XCRON_API bool xcronExpressionCompile(xstrview Text, xcrondialect Dialect,\n\txcronexpression* Expression, xcronexpressionissue* Issue);",
+            "methods": [
+              "static extern \"xl6XcronCompile\" @header(\"xlang_xcron.h\") @no_raise @c_text_view(0) @c_output(2,1) @c_null(3,\"xcronexpressionissue*\") func compile(string source, c_int dialect) as Expression",
+              "static extern \"xl6XcronDiagnose\" @header(\"xlang_xcron.h\") @no_raise @c_text_view(0) @c_output(2,1) func diagnose(string source, c_int dialect) as ExpressionIssue"
+            ]
+          }
+        },
+        "negative": {
+          "bitmap": {
+            "diagnostic": "b41263202d40c3bb84d0d8a8d74e4aa864578b9ae1287d9c51a9f9178f30dfa3",
+            "input": "5583609b57b08839aadd762e03b6b6ff571ba8e50bcea345b42ad7da0a4cb1ef"
+          },
+          "callback": {
+            "diagnostic": "7e622b0d5e6765a888a45983f89e7d5416b889bc268c2aaee362dd72b517c1cc",
+            "input": "5300f5a310665bd9e1083727f95d903323104468581c0d8df747e44b929a5690"
+          },
+          "cursor": {
+            "diagnostic": "71dd4d78e3d9585b95f0bc93f17a98ed8b17af67c71e225b053600b285bc554f",
+            "input": "3d142d47c7b251351397fabff11aacf821e4a0af277a1a439acfbd1850ddf5d8"
+          },
+          "macro": {
+            "diagnostic": "15ad2318249889fc00773e122ff6f7b0737c7691911a7e618b96af597d6cfcee",
+            "input": "22afced3fce43fcf3196af859cc64ee8a9c4918fcf0f72ff4a399de3a6cacdba"
+          },
+          "signature": {
+            "diagnostic": "334ce61f623fdb397820153a2fb26a37a827fa06344c23177d80f3b3693c4d46",
+            "input": "e1719da4666731f9dfa0cc659de744a2c14e43377fda20a7f827bcf76a1facad"
+          },
+          "status": {
+            "diagnostic": "3399401545694bd97c1e9b71160f33dfa5709efa10552f689b6f413c5f940830",
+            "input": "1364ab0f03cc1fc56eb28c1eb2fb1e871085f753ad4c587f7e3141a0a876970f"
+          }
+        },
+        "objects": {
+          "sdk": {
+            "other": [
+              "__stack_chk_fail",
+              "memcmp",
+              "strlen"
+            ],
+            "sha256": "9b1945f5ad085d578579920141e233dd8e8938b3ea9e9739776318d38937dfe8"
+          },
+          "upstream": {
+            "other": [
+              "__stack_chk_fail",
+              "memcmp",
+              "strlen"
+            ],
+            "sha256": "9b1945f5ad085d578579920141e233dd8e8938b3ea9e9739776318d38937dfe8"
+          }
+        },
+        "probeSha256": "7ba23a09f4aebaf5bbbcbdf6cc49a4e15911024e98f2ad33f10582e4dacd7e9b",
+        "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+        "schedulerDeclarationsOnly": [
+          "xcronSchedulerAdd",
+          "xcronSchedulerCreate",
+          "xcronSchedulerDestroy",
+          "xcronSchedulerPoll",
+          "xcronSchedulerRemove",
+          "xcronSchedulerWait",
+          "xcronSchedulerWake"
+        ],
+        "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "upstreamXrtSha256": "bfb6075042d74215924babd2b5968fe9a2b841ecbc752a2186dac9c32ee7c20c"
+      },
+      "bench": {
+        "dynamic": {
+          "aotInputReportSha256": "5493a0b4a5a9697901a7ec18a69f20f7f93b141a30f9ccf0e6784571b772415e",
+          "aotSha256": "09d17cb48a0339c7659ecb45f9d41703a425a06405f4d8dddfe6e435607bdfb6",
+          "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxcron_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "linkage": "dynamic",
+          "logs": {
+            "aot-c-first": "db75323486368f9a48133ef1522eead5e653bd42c5d5ea2e85dd0d6593ffa401",
+            "aot-xlang-first": "45b58815d5364437296477fc35af297a690986649bcbea52a9e8a2d120682ee7",
+            "jit-c-first": "eb0e84c05f24f838301a68c7a3f63f8a4b509ee59bfbbe5cff7e6d5a50cbc1a8",
+            "jit-xlang-first": "9a3b3b66480957422796b0b328495e76a4dac322d7f8e303767a38a2fcf87f6c"
+          },
+          "nativeImplementationSha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+          "providerSha256": "a5c5478588a6b4c9b0afba065c4142bd3a8e40cb0cde6269b643deaad1c87f70",
+          "runs": {
+            "aot-c-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 900.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 58.07
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 700.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 126.58
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 1600.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 284.8
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 30200.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 5723.6802
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 2000.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 83.61
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 134.235
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 103.075
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 163.045
+                }
+              }
+            },
+            "aot-xlang-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 58.77
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 1200.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 127.235
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 600.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 282.36
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 42200.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 5724.6602
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 83.05
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 2400.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 136.99505
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 162.895
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 216.15
+                }
+              }
+            },
+            "jit-c-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 57.79
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 110.535
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 6800.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 162.06
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 26900.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 2023.52
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 5700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 41.585
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 76.805
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 59.69
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 109.895
+                }
+              }
+            },
+            "jit-xlang-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 59.07
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 1200.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 111.315
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 162.3
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 31000.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 2005.2802
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 200.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 42.5
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 6000.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 76.82
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 59.55
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 109.86
+                }
+              }
+            }
+          },
+          "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa"
+        },
+        "static": {
+          "aotInputReportSha256": "7c5cae1d012751bbaa4f5ff930e07e024efcf13edf6eb44a496c5fa2c5ec42ca",
+          "aotSha256": "13a02f4b72d400e5cc9c6c92c161cc87fcea5200e54a399b69efdf36a01f91f3",
+          "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "linkage": "static",
+          "logs": {
+            "aot-c-first": "9d62cffa3192a28aa1a204c98fa8916bc0a081fef8a0756668158de77826b044",
+            "aot-xlang-first": "f177ea3ee31de92886518aa8b1f8a8e2d2e78ccd7450e8131d90d8eef2a9d3ac",
+            "jit-c-first": "1462b1efb3f6d8cf987094bf414e277163314dbeaa7f156f955ed50b946f2641",
+            "jit-xlang-first": "e1063246b10036489e7be3b3ea91ca55dbc69e11df481eb56bb763d97018d022"
+          },
+          "nativeImplementationSha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+          "providerSha256": "e4f8cfb39b9f482fc17c92e0ac03da54810211be530c8b9b008e8c6f2a937a83",
+          "runs": {
+            "aot-c-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 1000.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 60.34
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 700.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 114.425
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 1300.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 154.48
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 35600.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 1939.66
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 1700.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 39.685
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 76.585
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 56.42
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 100.55
+                }
+              }
+            },
+            "aot-xlang-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 64.42
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 1100.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 119.63
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 151.56
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 30900.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 2017.82
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 200.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 73.84
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 2000.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 133.015
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 56.465
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 600.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 101.565
+                }
+              }
+            },
+            "jit-c-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 600.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 64.34
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 600.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 120.825
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 4500.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 158.04
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 21100.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 2066.34
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 5600.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 40.795
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 300.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 76.58
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 66.195
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 114.915
+                }
+              }
+            },
+            "jit-xlang-first": {
+              "compile": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 400.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 56.81
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 800.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 119.545
+                }
+              },
+              "cursor_create_step_close": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 500.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 156.22
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 384,
+                    "frees": 384,
+                    "reallocations": 0
+                  },
+                  "initialNs": 26200.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 2014.6402
+                }
+              },
+              "match_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 200.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 41.105
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 6300.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 73.105
+                }
+              },
+              "next_utc": {
+                "c": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 200.0,
+                  "measuredFirst": false,
+                  "medianWarmNs": 66.02
+                },
+                "xlang": {
+                  "heapFor128WarmCalls": {
+                    "allocations": 0,
+                    "frees": 0,
+                    "reallocations": 0
+                  },
+                  "initialNs": 600.0,
+                  "measuredFirst": true,
+                  "medianWarmNs": 113.61
+                }
+              }
+            }
+          },
+          "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa"
+        }
+      },
+      "build": {
+        "adapters": {
+          "native/calendar.c": {
+            "imports": [
+              "xrtAtomic32Exchange",
+              "xrtAtomic32Init",
+              "xrtAtomic32Store",
+              "xrtErrorFree",
+              "xrtFree",
+              "xrtMalloc",
+              "xrtSetErrorInfo",
+              "xrtTrySwapErrorTake"
+            ],
+            "sha256": "0de7bfbf0343a16a7cb5bc10cf0a0f902cea2c3226807718a8db14faf41cc673"
+          }
+        },
+        "archiveSha256": "e4f8cfb39b9f482fc17c92e0ac03da54810211be530c8b9b008e8c6f2a937a83",
+        "auditSha256": "65e3c91e58f2eec7ce53036946b869ad2597afb1e4b6c963b61a79d2e80902cd",
+        "contractSha256": "9b94c36995570badcd59a73546d78fe6bd6566bb634128b94f65dccf31c76225",
+        "exports": [
+          "xcronCalendarCursorInit",
+          "xcronCalendarCursorInitCivil",
+          "xcronCalendarCursorStep",
+          "xcronCalendarCursorStepCivil",
+          "xcronCalendarMatch",
+          "xcronCalendarMatchCivil",
+          "xcronCalendarNext",
+          "xcronCalendarNextCivil",
+          "xcronExpressionCompile",
+          "xl6XcronNativeBindV1"
+        ],
+        "hostHeaderSha256": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+        "imageSha256": "a5c5478588a6b4c9b0afba065c4142bd3a8e40cb0cde6269b643deaad1c87f70",
+        "imports": [
+          "xrtDateTime",
+          "xrtDaysInMonth",
+          "xrtSetErrorInfo",
+          "xrtTimeSplit"
+        ],
+        "layoutSha256": "5dbe45664eb6cbf8539d41ade28089b3a70eb0325538ad44471832ff19c430dc",
+        "localized": {
+          "inputSha256": "2b7d7d1fd863b5f97ccd5c1caba602bf2291dd563f15da937e85d7c03b8701a8",
+          "names": [
+            "xcronCalendarPartsMatch",
+            "xcronCalendarSearch",
+            "xcronCalendarValidateExpression",
+            "xcronCalendarValueInit",
+            "xcronCalendarValueStep"
+          ],
+          "outputSha256": "ae8ba04c4a36f9daa6b31dd691bf49cdbf956d8c5411f635fe376d00c16e6100",
+          "tool": "GNU objcopy (GNU Binutils for Ubuntu) 2.46"
+        },
+        "manifestSha256": "7c4a97315d295b25a58b7842c774f957f5d46cad699ce2df2d3610c7e91975ff",
+        "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "platform": "linux_x64",
+        "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "stackProbe": null,
+        "templates": {
+          "bootstrap.c.in": "10b3c5df412f6ab388ae4d0b72e9eaf9e24de254643d0b2bb408897fd42b1dff",
+          "bootstrap.xl.in": "7b26ece00a3b6f1424632a0d8161ec296b9389ac5f66a0513ce31f8c72df884d",
+          "contract.h.in": "acda3d79d00b936ca22fdb937c5ee1e0361d6e6773a473652167d7a5870b678c",
+          "provider.c.in": "0e3bd988d3bf2b55ddb4aac75a993b5621bf89ee6d1c1c76cf9148e9f7c786c8",
+          "static_bootstrap.c.in": "3b870e433c4a0728006a8ed092af7bb862c43fd3b1eeea7322edec4c210bb108"
+        },
+        "upstreamSha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+        "variantManifestSha256": "abecbbd5be2485aad2c8520b63cea0c2fb475e1eb5a420d2d84aa959493baad5"
+      },
+      "checks": {
+        "installed": {
+          "cases": [
+            "calendar_allocation_failures",
+            "calendar_contract",
+            "diagnose",
+            "leap_day_civil",
+            "month_budget",
+            "native_binding_contract",
+            "next_boundary",
+            "next_utc",
+            "reset_cursor",
+            "seconds"
+          ],
+          "jit": 29,
+          "reportSha256": "fb2a54514e5cc67eba35226a9c05ffaaba90d443d731063d553587e9cd630e17",
+          "standalone": 28
+        },
+        "src": {
+          "cases": [
+            "calendar_allocation_failures",
+            "calendar_contract",
+            "diagnose",
+            "leap_day_civil",
+            "month_budget",
+            "next_boundary",
+            "next_utc",
+            "reset_cursor",
+            "seconds"
+          ],
+          "jit": 9,
+          "reportSha256": "efa5ba65197fbbca62f38a5175b0722599516ab9f21b9de785291e7a22c945af",
+          "standalone": 9
+        }
+      },
+      "compiler": {
+        "cli": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+        "libraries": {
+          "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+          "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b"
+        },
+        "version": "xlang 0.8.0 (0x00000800)"
+      },
+      "distinctCompilerInputs": 563,
+      "inputTraces": {
+        "cal-4/bench-1-dynamic/aot-input.json": "5493a0b4a5a9697901a7ec18a69f20f7f93b141a30f9ccf0e6784571b772415e",
+        "cal-4/bench-1-static/aot-input.json": "7c5cae1d012751bbaa4f5ff930e07e024efcf13edf6eb44a496c5fa2c5ec42ca",
+        "cal-4/verify-1/installed/calendar_allocation_failures/auto/inputs.json": "4010e01cca82daef95dc0b37b9d71ffde71b3aea07d96bffeec74f4868e9e686",
+        "cal-4/verify-1/installed/calendar_allocation_failures/dynamic/inputs.json": "90dcdbc33f394bc9e869f674a6cf63aca3097a83506302061256097e56debacb",
+        "cal-4/verify-1/installed/calendar_allocation_failures/static/inputs.json": "594992a611ba7f750153f563845943b5df0d7dad0ab6577c667b0c60db3cbb5b",
+        "cal-4/verify-1/installed/calendar_contract/auto/inputs.json": "ee8735b51d8a943a5fdcb8a0483378aecda194aaea40dcaafc9b99cdb0d835fc",
+        "cal-4/verify-1/installed/calendar_contract/dynamic/inputs.json": "2d439f6c2d74d4b027d9a3a3dcde9ab9f8cb15d01b3ecaed641acb2173c069e8",
+        "cal-4/verify-1/installed/calendar_contract/static/inputs.json": "bd1bb55e1bad8c594e86fe93c4eb749efa27bff62569f4291e5148cd0a437920",
+        "cal-4/verify-1/installed/diagnose/auto/inputs.json": "8b240feb4ffeadac71460c753110c3ea3dbd9273d667cea5ca505212f73e102d",
+        "cal-4/verify-1/installed/diagnose/dynamic/inputs.json": "1fca2dc8bd904179db7f56ec492b42e2446db23ce3abce7daa66f5c5150b0ad6",
+        "cal-4/verify-1/installed/diagnose/static/inputs.json": "254e4d7000178da657a6781a5a48cad34e2507129b62a59f20160015a4e1664b",
+        "cal-4/verify-1/installed/leap_day_civil/auto/inputs.json": "1ba76662f3415cdfe56c1076ca76a28a9d20fc3f812c528e2e2ec4f295155d78",
+        "cal-4/verify-1/installed/leap_day_civil/dynamic/inputs.json": "955b6996c761e8c120357f88c161af7bec5bfd4f07629d2914ef857c394f6e3a",
+        "cal-4/verify-1/installed/leap_day_civil/static/inputs.json": "dec03ead4d7fca9894dde2fe01a269aa85a4cfaa20aa4b0c2780328de5a9b292",
+        "cal-4/verify-1/installed/month_budget/auto/inputs.json": "576f8cac3d3271b4bebb4849106e83b2667f956388005dc25a415f8cda5e943b",
+        "cal-4/verify-1/installed/month_budget/dynamic/inputs.json": "380ff6e195573235548eef7aa4b88abda1b5283e4ddfcb18944fd3cbf2e36453",
+        "cal-4/verify-1/installed/month_budget/static/inputs.json": "9ce49b695228f28e6e08dc63dda076c355485fee97a354d703e8820aaa91fd13",
+        "cal-4/verify-1/installed/native_binding_contract/dynamic/inputs.json": "95f4c55dfade551768946d493d1a245374f4f34dcba8fabe0361a659e8a4dbe3",
+        "cal-4/verify-1/installed/next_boundary/auto/inputs.json": "1ad93551c8d344dc7af80311faa854d2d7fe9ac9fc51e56521480bb16d2d906e",
+        "cal-4/verify-1/installed/next_boundary/dynamic/inputs.json": "634b3a0278b026e62e565de673a368acaa912e3992ab9d500ab48e4043de373e",
+        "cal-4/verify-1/installed/next_boundary/static/inputs.json": "f7ea8f74b501ff8a20e03db54bf7c13f3948f8c6517a54194a9c180e73953f46",
+        "cal-4/verify-1/installed/next_utc/auto/inputs.json": "3befd853cafb16c2c037a6f14bac98d1bcfa6a8130614ab772494201579fea98",
+        "cal-4/verify-1/installed/next_utc/dynamic/inputs.json": "caf3cf385d7d9fad2df94758977366c9c4d7633110c8f0a88d0789f68efd5521",
+        "cal-4/verify-1/installed/next_utc/static/inputs.json": "7260e68ea64b1519aa23fb63b2fd9a519f7a83449bb2c0141653e6dd802c4698",
+        "cal-4/verify-1/installed/reset_cursor/auto/inputs.json": "2c0e25a54c4c246397eccc857c6b89c5b92ba13e4d9a50d01c46873d6ae88e0e",
+        "cal-4/verify-1/installed/reset_cursor/dynamic/inputs.json": "2ec8d5d8e899b4151d1d7f3c499cba307f86d3911c7ef3ea3c513831330b8378",
+        "cal-4/verify-1/installed/reset_cursor/static/inputs.json": "df1594a4df6e751f7e1c2470b23760e9cce26aaf1379af985fbeb9dcc119dc6a",
+        "cal-4/verify-1/installed/seconds/auto/inputs.json": "fec74132e69a0929652dbc041e29b7ea474d58138d4ead3bebf13f7c36226b1b",
+        "cal-4/verify-1/installed/seconds/dynamic/inputs.json": "f35ba3b32b64ac9dbab75d7c5a2dbffcef2f67b1c3d1531f573e03048db7eb18",
+        "cal-4/verify-1/installed/seconds/static/inputs.json": "cd1f60189a20e1461597ea1bd9ea0c008ae8faf49ee9b1f84ae702061c9364b6",
+        "cal-4/verify-1/installed/shared-calendar_allocation_failures/dynamic/inputs.json": "41830d2a8161222a73b81d337a3b77fc65cc8aa6e3ef3d1e17fd37c5093fca62",
+        "cal-4/verify-1/installed/shared-calendar_allocation_failures/static/inputs.json": "bd6064c55de0306f82a5addeb19cb8a03600de13122c0247276bf82c810faa29",
+        "cal-4/verify-1/installed/shared-calendar_contract/dynamic/inputs.json": "7c7dc612dffe82314188a8ee479d56345b7538d87bc18aa53830ed6eab3b9340",
+        "cal-4/verify-1/installed/shared-calendar_contract/static/inputs.json": "5acff1e265f1238f258b135784ce0bd8d224d0f7ccab0bf501c4faa44d195ccb",
+        "cal-4/verify-1/source-legacy/calendar_allocation_failures-input.json": "451f06cac1479e89a029bcc9869051a84a630aaff4819450ff3ec9c20798c428",
+        "cal-4/verify-1/source-legacy/calendar_contract-input.json": "dc4ef592abf3b18f46ee1d295de958521799353350ca37eedf2c7233f536f4f9",
+        "cal-4/verify-1/src/calendar_allocation_failures/source/inputs.json": "680b1bc1114df0f646622b194633cc0c7ac2d2f4b249ad42ab8f869ef7e8f826",
+        "cal-4/verify-1/src/calendar_contract/source/inputs.json": "1c99e70d657c5ff6cbbb55e0652ecb4c08ee953e1ba1e6269e8a886980a50b7b",
+        "cal-4/verify-1/src/diagnose/source/inputs.json": "3509c9d857799c20b2c36eece0d7a20170c27364defab7a6713feee216704a58",
+        "cal-4/verify-1/src/leap_day_civil/source/inputs.json": "9362986a7f2f028e9402e08613e15e63775c7ec0bd822485f3df2f1d75fc47bf",
+        "cal-4/verify-1/src/month_budget/source/inputs.json": "ea6ecd8b3794d246b616b597832aba3048116b1acdba8f9448edbe3fbd3c1d85",
+        "cal-4/verify-1/src/next_boundary/source/inputs.json": "307ac58592dc6980ea947ee2774f04ce44e23342f50cf1fd8b3ade84f93b7bc7",
+        "cal-4/verify-1/src/next_utc/source/inputs.json": "676c98eb931f0652cd03b33fd51c394b170a7d8c70ddd250c11ac324cf8b2f41",
+        "cal-4/verify-1/src/reset_cursor/source/inputs.json": "d790bd874dac460a0b5e75934c7cd66ec630858d8a6c4808554a70ba43cc4738",
+        "cal-4/verify-1/src/seconds/source/inputs.json": "4bcbe437eba57e12e64308082ef1eb05818d4decf98c6e707321d3e5b3d2ea34",
+        "legacy-2/inputs.json": "a682c19ecaf2c0faa22ec877ea3dde8e3ecbdd170a1afe9862ecdba3dd3deeba"
+      },
+      "legacyComparison": {
+        "image": "62bdff3ef8fbc7965e03d58c0b03a2cc46714af55fc66ad4d03ab501a6dd6f55",
+        "inputs": "a682c19ecaf2c0faa22ec877ea3dde8e3ecbdd170a1afe9862ecdba3dd3deeba",
+        "legacy": {
+          "crontab/crontab_native.c": "af23f08d3f16e32820d28e36c24c427b0aa6bad2f4ae812b549fbfebe87369c1",
+          "crontab/include/crontab_native.h": "ae02bba1c0464b5d9977a0ad138ecf75d5a56b10cb245a2583eb403f3cc32904",
+          "crontab/src/crontab.xl": "7177ee090420cfe108f89ea5d5780dea8fcf30acf6365866c3c4d26997300ab6",
+          "crontab/xlang.package.json": "95e9295b0f69b395f316b3174070c060468fe0bfd7b59273cdcc6b480bb65b6d"
+        },
+        "results": {
+          "America/New_York": [
+            "1710138600 1710124200000",
+            "1730611800 1730683800000",
+            "1730615400 1730683800000",
+            "-2840123038 -2840054400000",
+            "-2717650800 -2717582400000"
+          ],
+          "Australia/Lord_Howe": [
+            "1712414700 1712454300000",
+            "1712416500 1712454300000",
+            "1728142200 1728181800000",
+            "1728227700 1728180900000"
+          ],
+          "minute": [
+            "1700000040 1700000040000",
+            "1700000100 1700000100000"
+          ]
+        },
+        "source": "9929992a0d4abaff634a780b14b400bb7ffacf38c47e257ab7584748403aff6b"
+      },
+      "nativeChecks": "374efb6a01969ccbb06a4f7cf6db709488999d07ccdd961899e6ddbc827c1fa6",
+      "prototype": {
+        "rebuilt": {
+          "checks": {
+            "compile": {
+              "exitCode": 0,
+              "output": ""
+            },
+            "jit": {
+              "exitCode": 0,
+              "output": "job ran\ndispatched 1"
+            },
+            "standalone": {
+              "exitCode": 0,
+              "output": "job ran\ndispatched 1"
+            }
+          },
+          "compiler": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "exports": [
+            "__xrtNowWithSubMs",
+            "__xrtEventWaiterWaitUntil"
+          ],
+          "runtime": "7307fd74ee412b263e6ff71e7c76376adabacf64c48ccea2fc79cd3721dd6a4a"
+        },
+        "resident": {
+          "checks": {
+            "compile": {
+              "exitCode": 0,
+              "output": ""
+            },
+            "jit": {
+              "exitCode": 0,
+              "output": "job ran\ndispatched 1"
+            },
+            "standalone": {
+              "exitCode": 0,
+              "output": "job ran\ndispatched 1"
+            }
+          },
+          "compiler": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "exports": [
+            "__xrtNowWithSubMs",
+            "__xrtEventWaiterWaitUntil"
+          ],
+          "runtime": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b"
+        }
+      },
+      "replays": 112,
+      "shared": {
+        "shared-calendar_allocation_failures": {
+          "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "harnessSha256": "41c5b0fad53cf05022dd118ab610bfcd4cd3a1f074c8ef67e53f701ceaed9e8e",
+          "moduleSourceSha256": "9aff0e1058af0b81032225008dd34fc5355c162a9ae47fc13bdab9768a70dcbe",
+          "testSha256": "f838c69e2f7824e32c2611537c287272fab1e0e7835cd7bfe9ecb79036a4279d",
+          "variants": {
+            "dynamic": {
+              "imageSha256": "af393481ebc18194d1b9134e50ec7b32642bbf060a7af9785c71a7556b2d4448",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxcron_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "inputsSha256": "41830d2a8161222a73b81d337a3b77fc65cc8aa6e3ef3d1e17fd37c5093fca62",
+              "output": [
+                "shared consumer and selected providers physically unloaded",
+                "xcron calendar allocation checks passed",
+                "xcron calendar allocation checks passed"
+              ],
+              "providerSha256": "a5c5478588a6b4c9b0afba065c4142bd3a8e40cb0cde6269b643deaad1c87f70"
+            },
+            "static": {
+              "imageSha256": "9996ab8e98a654446875f6bdfc88193af4a21a3caf2f48b91be8f1dcc6eddddf",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "inputsSha256": "bd6064c55de0306f82a5addeb19cb8a03600de13122c0247276bf82c810faa29",
+              "output": [
+                "shared consumer and selected providers physically unloaded",
+                "xcron calendar allocation checks passed",
+                "xcron calendar allocation checks passed"
+              ],
+              "providerSha256": "e4f8cfb39b9f482fc17c92e0ac03da54810211be530c8b9b008e8c6f2a937a83"
+            }
+          }
+        },
+        "shared-calendar_contract": {
+          "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "harnessSha256": "41c5b0fad53cf05022dd118ab610bfcd4cd3a1f074c8ef67e53f701ceaed9e8e",
+          "moduleSourceSha256": "f6152b5e366f8c75ec73d5803ea4be7ba916c89c0ebfc8ac95c7c80620c7a9c3",
+          "testSha256": "e989c9822d1728ecd31ed2d2744638ce1daf18577832f7b5effb46228afa8c04",
+          "variants": {
+            "dynamic": {
+              "imageSha256": "0afb1c209ae3675e550a67f36a54383c6ee00c7255cc7fe6d32bc6c396355725",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxcron_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "inputsSha256": "7c7dc612dffe82314188a8ee479d56345b7538d87bc18aa53830ed6eab3b9340",
+              "output": [
+                "shared consumer and selected providers physically unloaded",
+                "xcron calendar contract checks passed",
+                "xcron calendar contract checks passed"
+              ],
+              "providerSha256": "a5c5478588a6b4c9b0afba065c4142bd3a8e40cb0cde6269b643deaad1c87f70"
+            },
+            "static": {
+              "imageSha256": "ec0afea4d77e69bc77488c56845befafd1ce68b070ce97ae6c8464e2f38afe05",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "inputsSha256": "5acff1e265f1238f258b135784ce0bd8d224d0f7ccab0bf501c4faa44d195ccb",
+              "output": [
+                "shared consumer and selected providers physically unloaded",
+                "xcron calendar contract checks passed",
+                "xcron calendar contract checks passed"
+              ],
+              "providerSha256": "e4f8cfb39b9f482fc17c92e0ac03da54810211be530c8b9b008e8c6f2a937a83"
+            }
+          }
+        }
+      },
+      "sourceControl": "073525e4346efabe4ac83a5051afa2af7f48946f5c472ed183e6f4cccdbe188e",
+      "upstream": {
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "reports": {
+          "sdk": {
+            "cases": {
+              "calendar": {
+                "exe": "4ce27ffdbdea909f89b4e3008e5cc390f77f59b8301cefec2b5edaa07fb2b7d6",
+                "result": "[PASS] xcron calendar: 400-year/146097 days/DOM-DOW/1500 brute oracles/UTC-civil/full-int64/bounds/atomicity/zero-heap/OOM"
+              },
+              "expression": {
+                "exe": "3b2dfbb47c123d99221c759167d2cdb9539988d3725dd9702bee1a0e027257f7",
+                "result": "[PASS] xcron expression: dialects/names/aliases/steps/atomicity/111630 ranges/10k properties/20k raw/OOM"
+              },
+              "scheduler": {
+                "exe": "31d1929e08dc87b2be0e1eaf6ae865367d20b72d79a4346da761077c89e828bd",
+                "result": "[PASS] xcron application scheduler poll, wait, wake, bounds, OOM and stale handles"
+              },
+              "scheduler_clock": {
+                "exe": "bf66cefd91ff64f6a943309f84c8e30f15d0caf612d994e74837d29bcec8172c",
+                "result": "[PASS] xcron mixed scheduler dialect=1 transitions=2048 added=393 removed=382 stale=369\n[PASS] xcron mixed scheduler dialect=2 transitions=2048 added=393 removed=382 stale=369\n[PASS] xcron scheduler clock steps, timeout, wave cutoff, recovery and time bounds"
+              }
+            },
+            "keyInputs": {
+              "extlibs/xcron/include/xcron.h": "601f71533c1c1305226d40c939f69d8e1593e337686efbaaea2ae9afb17e13b2",
+              "extlibs/xcron/include/xcron/calendar.h": "f44e788a9499dc61cbe796fad2002d5b3aecb3bc1bcb71a5cdb83e77cc4bcd6b",
+              "extlibs/xcron/include/xcron/export.h": "236644541e0c0494a9835e83c2270d1f2858fb92dd09cc1a63e666204847ffb2",
+              "extlibs/xcron/include/xcron/expression.h": "2fccf5fd87ee9c57848dd7f5d0ea6e55f1b58305fd33a4d017e0dfc98f3b4f19",
+              "extlibs/xcron/include/xcron/features.h": "ff5e53890d5a1b3421f7488cefa7d2d025b57c60798735ffc9b06754961b7022",
+              "extlibs/xcron/include/xcron/scheduler.h": "98c6a5c84205d9c63e005a58776c0e264e5efa719356e46ef84d971dba978946",
+              "extlibs/xcron/src/calendar/calendar_internal.h": "2414a769b6b43cf633468ae933a70b633f0a3f7778cc9d3c511c1fda7cf7efcd",
+              "extlibs/xcron/tests/single/test_single_xcron_calendar.c": "28d2b344b50945f629ce831047f6eb62bf7949f7c6151d906c86640eeab7bb62",
+              "extlibs/xcron/tests/single/test_single_xcron_expression.c": "c20c024ccbe918eb7f5caf7cf0b737d69f502c51fef0037a77399e426eb97332",
+              "extlibs/xcron/tests/single/test_single_xcron_scheduler.c": "3ce67a140fb18bc1243a2bdf14ea32c0ddfe8dd86218a45a1c505d0609e93abf",
+              "extlibs/xcron/tests/single/test_single_xcron_scheduler_clock.c": "84b49bc97ee8aa7505e25d7aad01d296c82cef15e116f9d43e294ae3d650a400",
+              "extlibs/xcron/tests/test.h": "3b359c01869d15d21294fbaf6e19320b97ca39f866738b929c37dd876743aeef",
+              "extlibs/xcron/tests/test_calendar.c": "e85ea85b6ada7fda17630bad5d6b7ff7679bb055df99feb3a129cd164ae9c959",
+              "extlibs/xcron/tests/test_expression.c": "d12adb14aa831933dc55305cb8309752aa93ff58a35bc4045396bd6ec03cd92e",
+              "extlibs/xcron/tests/test_scheduler.c": "0535abc69382630dfd14a2972ef088994d716c33be959bc22603cdff8ebaaca0",
+              "single/extlibs/xcron.h": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+              "single/xrt.h": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+              "tests/test.h": "c54873d938b950b9a9708e4ff19ccc70b963d5e36f8e8b75a9e570d903de6e22"
+            }
+          },
+          "upstream": {
+            "cases": {
+              "calendar": {
+                "exe": "4ce27ffdbdea909f89b4e3008e5cc390f77f59b8301cefec2b5edaa07fb2b7d6",
+                "result": "[PASS] xcron calendar: 400-year/146097 days/DOM-DOW/1500 brute oracles/UTC-civil/full-int64/bounds/atomicity/zero-heap/OOM"
+              },
+              "expression": {
+                "exe": "3b2dfbb47c123d99221c759167d2cdb9539988d3725dd9702bee1a0e027257f7",
+                "result": "[PASS] xcron expression: dialects/names/aliases/steps/atomicity/111630 ranges/10k properties/20k raw/OOM"
+              },
+              "scheduler": {
+                "exe": "31d1929e08dc87b2be0e1eaf6ae865367d20b72d79a4346da761077c89e828bd",
+                "result": "[PASS] xcron application scheduler poll, wait, wake, bounds, OOM and stale handles"
+              },
+              "scheduler_clock": {
+                "exe": "bf66cefd91ff64f6a943309f84c8e30f15d0caf612d994e74837d29bcec8172c",
+                "result": "[PASS] xcron mixed scheduler dialect=1 transitions=2048 added=393 removed=382 stale=369\n[PASS] xcron mixed scheduler dialect=2 transitions=2048 added=393 removed=382 stale=369\n[PASS] xcron scheduler clock steps, timeout, wave cutoff, recovery and time bounds"
+              }
+            },
+            "keyInputs": {
+              "extlibs/xcron/include/xcron.h": "601f71533c1c1305226d40c939f69d8e1593e337686efbaaea2ae9afb17e13b2",
+              "extlibs/xcron/include/xcron/calendar.h": "f44e788a9499dc61cbe796fad2002d5b3aecb3bc1bcb71a5cdb83e77cc4bcd6b",
+              "extlibs/xcron/include/xcron/export.h": "236644541e0c0494a9835e83c2270d1f2858fb92dd09cc1a63e666204847ffb2",
+              "extlibs/xcron/include/xcron/expression.h": "2fccf5fd87ee9c57848dd7f5d0ea6e55f1b58305fd33a4d017e0dfc98f3b4f19",
+              "extlibs/xcron/include/xcron/features.h": "ff5e53890d5a1b3421f7488cefa7d2d025b57c60798735ffc9b06754961b7022",
+              "extlibs/xcron/include/xcron/scheduler.h": "98c6a5c84205d9c63e005a58776c0e264e5efa719356e46ef84d971dba978946",
+              "extlibs/xcron/src/calendar/calendar_internal.h": "2414a769b6b43cf633468ae933a70b633f0a3f7778cc9d3c511c1fda7cf7efcd",
+              "extlibs/xcron/tests/single/test_single_xcron_calendar.c": "28d2b344b50945f629ce831047f6eb62bf7949f7c6151d906c86640eeab7bb62",
+              "extlibs/xcron/tests/single/test_single_xcron_expression.c": "c20c024ccbe918eb7f5caf7cf0b737d69f502c51fef0037a77399e426eb97332",
+              "extlibs/xcron/tests/single/test_single_xcron_scheduler.c": "3ce67a140fb18bc1243a2bdf14ea32c0ddfe8dd86218a45a1c505d0609e93abf",
+              "extlibs/xcron/tests/single/test_single_xcron_scheduler_clock.c": "84b49bc97ee8aa7505e25d7aad01d296c82cef15e116f9d43e294ae3d650a400",
+              "extlibs/xcron/tests/test.h": "3b359c01869d15d21294fbaf6e19320b97ca39f866738b929c37dd876743aeef",
+              "extlibs/xcron/tests/test_calendar.c": "e85ea85b6ada7fda17630bad5d6b7ff7679bb055df99feb3a129cd164ae9c959",
+              "extlibs/xcron/tests/test_expression.c": "d12adb14aa831933dc55305cb8309752aa93ff58a35bc4045396bd6ec03cd92e",
+              "extlibs/xcron/tests/test_scheduler.c": "0535abc69382630dfd14a2972ef088994d716c33be959bc22603cdff8ebaaca0",
+              "single/extlibs/xcron.h": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+              "single/xrt.h": "bfb6075042d74215924babd2b5968fe9a2b841ecbc752a2186dac9c32ee7c20c",
+              "tests/test.h": "c54873d938b950b9a9708e4ff19ccc70b963d5e36f8e8b75a9e570d903de6e22"
+            }
+          }
+        },
+        "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa"
+      }
+    }
+  },
+  "inputsSha256": {
+    "dev/extlibs/xrt-integration/declarations.json": "17db6898be077aa7a12ad91f4d4f50e7bf012a0890644c6dfb682097fe0f5d65",
+    "dev/extlibs/xrt-integration/upstream.json": "b558da179af144aae52b38ed90b6b89d8fafea982c4ec2673fe9e71a69ff886d",
+    "dev/extlibs/xrt-integration/xcron-migration-20261216/compare.xl": "9929992a0d4abaff634a780b14b400bb7ffacf38c47e257ab7584748403aff6b",
+    "dev/extlibs/xrt-integration/xcron-scheduler-20261204/package.patch": "ce354870f63fc03781df7be407fe601c5f8bd19a4dc8088cacda641f6fc9282e",
+    "lib/bindings/xcron/README.md": "8c1c87293c7d5fb0d5b6ab77975f5c0437651431c8b75451529aaf930f33d62d",
+    "lib/bindings/xcron/bench/reference.c": "8206fbb0739bdd3ad44d24cf6da336cdd4bf432ab4718314961c1503d5e8f387",
+    "lib/bindings/xcron/bench/reference.h": "69853caff889551d23b465af03aeae8b5e364623338eeee0c52139dc36fdc5c3",
+    "lib/bindings/xcron/bench/workload.xl": "52e49ac9454e2b0a19c59e37a5b42bec9e4c3a88ee96c154edc07562ee535636",
+    "lib/bindings/xcron/examples/README.md": "2fa0e3d5de567edb91250f923823ca8150e220c7423e8e5dd69d8cbb3df68304",
+    "lib/bindings/xcron/examples/diagnose.xl": "dc4655ee5e5228af5c8538013f2f775c4f6d8c1faee2895a16737a8082eb7a0e",
+    "lib/bindings/xcron/examples/leap_day_civil.xl": "85e1ff46d8bf106710928d783102a0c2905a5e1b77278f3716de29239600b492",
+    "lib/bindings/xcron/examples/month_budget.xl": "5d8882375c578c04727e118bc6190bb57b7f7653e6537d3226037c2ffe5ea7ec",
+    "lib/bindings/xcron/examples/next_boundary.xl": "14a0f98184137b214c8953fbf5812b8b52bab20c5d615cfa5c572193a26be4ec",
+    "lib/bindings/xcron/examples/next_utc.xl": "500c1d8c59dd7398b488cb31961c1e00473ded47eef8a54b29b863eafa1f151c",
+    "lib/bindings/xcron/examples/reset_cursor.xl": "ba960f502e2b5c5af40025e77515d52bbe5424776b93423b9b042357ca08ca43",
+    "lib/bindings/xcron/examples/seconds.xl": "bb8c5232d0872e2bd96be3925459735921efed3e4218f2a59158b5e32213c96a",
+    "lib/bindings/xcron/include/xlang_xcron.h": "6def14c12fe81cc8dc7b6781d20bedf113f3241b1517af5f6908b51288cf90bf",
+    "lib/bindings/xcron/native/calendar.c": "1626ac752d23e3b6957a55f9bf2e3a55230a8f318dc4af638dd1d30948b5a93c",
+    "lib/bindings/xcron/native/xcron.c": "98f488a71d26b9bbe7f26f31588a3ef00da430e381ffba48694ddc6fadf3fb55",
+    "lib/bindings/xcron/src/calendar.xl": "f67ec01d69c6e8f6767a97b5691352dddad093fe5901506b5005ffc65ca598a7",
+    "lib/bindings/xcron/test/calendar_allocation_failures.xl": "f838c69e2f7824e32c2611537c287272fab1e0e7835cd7bfe9ecb79036a4279d",
+    "lib/bindings/xcron/test/calendar_contract.xl": "e989c9822d1728ecd31ed2d2744638ce1daf18577832f7b5effb46228afa8c04",
+    "lib/bindings/xcron/test/native_binding_contract.xl": "deb471fdb667dbeede8d2b302a7908080a281b22c2ee3baf6661d41b994e2017",
+    "lib/bindings/xcron/test/native_peer.c": "d8027283f4f7cd08d9e5e0ce99e574e957d40adf9da20874c8f8b3c96bbdbded",
+    "lib/bindings/xcron/vendor/.gitattributes": "2ead2731a4cd8186aa6d0771a337c0dd9b5be5eee5737c1ed6eac65d9cc7ddd5",
+    "lib/bindings/xcron/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xcron/vendor/xcron.h": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+    "lib/bindings/xcron/xlang.package.json": "166adb2899d5592fdf399d450db692239c15708eb8e7936576b7d962ac512d6a",
+    "src/runtime/xl6_host_xrt.h": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+    "src/runtime/xl6_host_xrt_symbols.h": "9f48a4666c11d0fa0dab7a8a5f17f8aa61e86431086e3fd6add3a397c771bb12",
+    "tools/check_xcron.py": "4a0548baceaed1ed14617741074522a02f0e67281e06380c834ecae86b5f3175",
+    "tools/check_xcron_bench.py": "69ed24f90ffdbb88bc7f45d54ea600f3303adf0b283382eb29c4a5a857ec15c6",
+    "tools/check_xcron_native.py": "28b2de4c4ecceff4e5bb600f9311ae1e2dc585e4b9a2b3cff8d929512f9f2fba",
+    "tools/check_xhttp_client.py": "979a0c157a8fc4dcaff88c2943660e9fe63a7a582878e4366829d7abe0831ba2",
+    "tools/check_xhttp_native.py": "4cf22addb4b5bb0ce9ac11cd6d8c6130ac50c0930c99ce1e9b8c24432f88eac0",
+    "tools/check_xhttp_policy.py": "0a3487d6227afec7e5988bfec036599c4874a248d07912de24ffcfdd0c5dc205",
+    "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+    "tools/check_xjwt_bench.py": "d802d8248bc5250d9518e5954e75e909728ef37d67d7e273cd98bae103d4132e",
+    "tools/check_xrt_shared_consumer.py": "41c5b0fad53cf05022dd118ab610bfcd4cd3a1f074c8ef67e53f701ceaed9e8e",
+    "tools/inventory_xrt_extlibs.py": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434",
+    "tools/snapshot_xrt_extlibs.py": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0",
+    "tools/stage_xcron_native.py": "00376fe9f0d8a6e7aa0cdc7eba04256761eae92a7369a0e91a8812a577fdc72f",
+    "tools/stage_xjwt_dynamic.py": "992cadaea9eb35d1845dae4f4d0986cce796619ddf2e226a1adc4755a14b7e5c",
+    "tools/stage_xrt_native.py": "dd5aa943b7d54d94411e9420af98c7092fc1c1c43dd45bbb54d97b851f698985",
+    "tools/stage_xrt_source_package.py": "56d0d080d93639d8d6c8f9a5154101922a0411912c1723a88bbfa4e6f3cb5ae7",
+    "tools/xrt_declaration_probe.py": "53404f80ee65ed44b6d8b1cb927f45544a2e9d92f3c41e8143aabb905a187065",
+    "tools/xrt_hosted/bootstrap.c.in": "10b3c5df412f6ab388ae4d0b72e9eaf9e24de254643d0b2bb408897fd42b1dff",
+    "tools/xrt_hosted/bootstrap.xl.in": "7b26ece00a3b6f1424632a0d8161ec296b9389ac5f66a0513ce31f8c72df884d",
+    "tools/xrt_hosted/contract.h.in": "acda3d79d00b936ca22fdb937c5ee1e0361d6e6773a473652167d7a5870b678c",
+    "tools/xrt_hosted/provider.c.in": "0e3bd988d3bf2b55ddb4aac75a993b5621bf89ee6d1c1c76cf9148e9f7c786c8",
+    "tools/xrt_hosted/static_bootstrap.c.in": "3b870e433c4a0728006a8ed092af7bb862c43fd3b1eeea7322edec4c210bb108"
+  },
+  "normalizedLfSha256": {}
+}

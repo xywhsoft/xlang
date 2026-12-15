@@ -1,19 +1,15 @@
-# xcron 表达式与日历源码候选
+# xcron 表达式与日历
 
 此包复用锁定的 XRT `xcron_expression` 与 `xcron_calendar` 实现，使用宿主的时间、错误、原子操作和内存接口。上游 `xcron_scheduler` 的 APP 线程、等待与回调合同待单独验收。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
 ## 运行示例
 
-先求下一次 UTC 触发，再在不带时区的日历标签上跨越非闰世纪年，最后用有界游标按月继续搜索。三组示例均可离线运行。
+从[七个离线示例](examples/README.md)入手。从仓库根目录可直接选择源码包运行，已有同版本原生包时请清除 `XLANG_PACKAGE_PATH` 后从安装目录运行。
 
 ```powershell
 $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
-release/win_x64/xl.exe run lib/bindings/xcron/examples/next_utc.xl
-release/win_x64/xl.exe run lib/bindings/xcron/examples/leap_day_civil.xl
-release/win_x64/xl.exe run lib/bindings/xcron/examples/month_budget.xl
+release/win_x64/xl.exe run lib/bindings/xcron/examples/diagnose.xl
 ```
-
-依次打印 `900000`、`2104 2 29` 和 `2104 2 29`。Linux 设置相同的源码搜索目录，并使用 `release/linux_x64/xl`。
 
 ## 原生合同
 
@@ -41,9 +37,24 @@ python tools/check_xcron.py --xl release/win_x64/xl.exe --out build/xcron-verifi
 
 脚本核对原生快照和三十四个常量，以实际编译器运行合同、资源生命周期和分配失败用例，构建并运行独立 AOT。隔离运行树用 `--default-package` 验证源码归档。 [表达式与日历验收回执](../../../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 
+## 静态和动态库
+
+`stage_xcron_native.py` 从锁定的 XRT Git 提交读取完整声明，用上游头和指定 SDK 分别编译，检查 16 个函数、回调、记录布局和常量。日历包只链接前述 9 个公开函数，5 个内部辅助函数保持私有。宿主提供日期拆分、日期构造、月份天数和错误接口。游标另需原子操作支持。
+
+在隔离的编译器目录中测试，目标 `extlibs/xcron` 与输出目录均要尚未创建。用同一套 SDK 的宿主声明和编译器。以下命令从仓库根目录执行，Linux 对应的 CLI 名为 `xl`。
+
+```powershell
+$hostDir = (Resolve-Path build/xcron-host).Path
+python -B tools/stage_xcron_native.py --sdk "$hostDir/include" --host-include "$hostDir/include" --xrt ../xrt --package-root "$hostDir/extlibs" --out build/xcron-provider
+python -B tools/check_xcron_native.py --xl "$hostDir/xl.exe" --out build/xcron-source --source
+python -B tools/check_xcron_native.py --xl "$hostDir/xl.exe" --out build/xcron-native
+```
+
+安装包检查包含错误 ABI、布局、头文件哈希、缺失符号及更换宿主时的拒绝行为。随后再次使用原实例。两个下游共享模块分别静态与动态链接，在同一次加载中连续调用两次并释放。
+
 ## 手写 C 对照
 
-`python tools/check_xcron_bench.py --xl <隔离运行树>/xl.exe --out <新的基准目录>` 从同一个进程中的相同原生实现测量首次调用与热路径，并对每组 128 次调用取堆计数。Linux 指定隔离运行树中的 `xl`。
+`python tools/check_xcron_bench.py --xl <隔离运行树>/xl.exe --out <新的基准目录>` 从同一个进程中的相同原生实现测量首次调用与热路径，并对每组 128 次调用取堆计数。Linux 指定隔离运行树中的 `xl`。原生包可追加 `--native-linkage static` 或 `--native-linkage dynamic`。程序会校验输入报告中的提供库哈希与可执行文件的导入表。下表是原有源码模式数据。
 
 | 工作负载 | xlang / 手写 C 热路径中位数范围 | 每 128 次调用额外分配 |
 | --- | ---: | ---: |

@@ -1,0 +1,19 @@
+import xcron
+
+// 复用同一个游标。第一次搜索从第 1 毫秒开始。
+auto minute = xcron.Cron.compile("* * * * *", xcron.XCRON_UNIX5)
+auto cursor = xcron.Calendar.cursor(minute, 1, 120000)
+try
+    auto result, first, work = cursor.step(c_uint(1))
+    assert(result == xcron.XCRON_CALENDAR_FOUND)
+    println(first)
+
+    // 命中后游标保留结果。重设搜索窗口后，才能开始下一次搜索。
+    auto reset = cursor.reset(minute, first, 120000, xcron.XCRON_SEARCH_EXCLUSIVE)
+    assert(reset.Code == xcron.XCRON_CALENDAR_OK)
+    auto secondResult, second, secondWork = cursor.step(c_uint(1))
+    assert(secondResult == xcron.XCRON_CALENDAR_FOUND)
+    println(second)
+finally
+    cursor.close()
+end

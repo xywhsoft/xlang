@@ -1,0 +1,15 @@
+import xcron
+
+extern "xcronRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    auto schedule = xcron.Cron.compile("0 0 * * *", xcron.XCRON_UNIX5)
+    assert(xcron.Calendar.matches(schedule, 0))
+    assert(rejectBadHost())
+    // The original binding must remain usable after a refused replacement.
+    auto result, nextTime, issue = xcron.Calendar.next(schedule, 1, 86400000)
+    assert(result == xcron.XCRON_CALENDAR_FOUND and nextTime == 86400000)
+    assert(issue.Code == xcron.XCRON_CALENDAR_OK)
+    println("xcron provider rejected ABI and symbol mismatches")
+    return 0
+end

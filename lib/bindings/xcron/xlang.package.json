@@ -9,7 +9,7 @@
     "cSources": ["native/xcron.c", "native/calendar.c"],
     "xlSources": ["src/calendar.xl"],
     "includeDirs": ["include"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_TIME"]
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_TIME", "XRT_MODULE_ATOMIC"]
   },
   "links": [],
   "loadlibs": [],

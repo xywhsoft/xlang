@@ -118,7 +118,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `ximap` | `xmail` | Windows 和 Linux 离线候选提供 36 个原生函数，已映射 33/101 个，含 11 个教学示例。3 个外部缓冲区写入函数与 65 个客户端等接口待接入。[数据与正文回执](../dev/release-materials/provenance/xrt-ximap-data-candidate-20261215.json) |
 | 3 | `xpop3` | `xmail` | Windows 和 Linux 离线候选提供 9 个原生函数，已映射 8/47 个，含 4 个教学示例。外部缓冲区写入和 38 个客户端等接口待接入。[离线回执](../dev/release-materials/provenance/xrt-xpop3-wire-candidate-20261215.json) |
 | 3 | `xsmtp` | `xmail` | Windows 和 Linux 离线候选提供 9 个原生函数，已映射 8/43 个，含 4 个教学示例。外部缓冲区写入和 34 个客户端等接口待接入。[离线回执](../dev/release-materials/provenance/xrt-xsmtp-wire-candidate-20261215.json) |
-| 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
+| 4 | `xcron` | | 日历与表达式 9 个入口通过双端动态和静态包验收。调度器 7 个入口仅在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 的两个内部时间接口尚未登记。旧 `crontab` 时区和描述能力待迁移 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。工作线程回调退出问题、旧包退役和正式交付待解决。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
@@ -250,6 +250,10 @@ HTTPS 候选以原生 `xrtHttpServerStartTls` 接入 `TlsServerContext` 和可�
 同一独立产物内，以 IPv4 回环完成一次 WS 握手、读取 101 并中止释放连接，xlang 的分配次数中位数比手写 C 多 6–7 次，重分配中位数相同。四种平台与联接组合的耗时中位数首次为 C 的 1.006–1.198 倍，预热后为 0.989–1.145 倍。该工作负载未启用语言事件回调。 [握手成本与样本](../dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
+
+2026-12-16 [日历原生包回执](../dev/release-materials/provenance/xrt-xcron-native-candidate-20261216.json)记录了 16 个声明、1 个回调类型及结构字段的编译核对。原生库发布面限于 9 个日历与表达式入口，隐藏 5 个内部函数。两端分别使用上游和 SDK 的 XRT 头运行原版表达式、日历、调度器与时钟测试。解压后的安装包每端通过 29 项 JIT 和 28 项独立 AOT，4 个共享消费者各调用两次并完成卸载。普通查询没有观察到额外 XRT 堆分配。游标每次创建、推进并关闭比栈上 C 游标多 3 次分配，热调用耗时为 C 的 11.24 到 21.91 倍。见[七个离线示例](../lib/bindings/xcron/examples/README.md)。
+
+[迁移对照](../dev/extlibs/xrt-integration/xcron-migration-20261216/compare.xl)仅在独立目录中同时导入旧 `crontab` 与 `xcron`。分别向 JIT 和独立程序传入 `minute`，验证单位换算、排他下界与分钟内匹配的差异。Linux 设置进程环境 `TZ=America/New_York` 后传入 `New_York`，或设置 `TZ=Australia/Lord_Howe` 后传入 `Lord_Howe`。这九个时区案例中，本地秒数转换成毫秒均与直接进行 UTC 搜索的结果不同。包括两次出现的同一时刻、夏令时缺口和历史秒级偏移。旧包的文本描述也没有对应的上游函数。
 
 `xcron` 调度器的隔离原型复用上游七个入口。Windows 和 Linux 的独立 AOT 均通过注册、移除、回调异常、跨线程唤醒和分配失败验证。原生时钟测试覆盖最后一次触发后释放闭包。Linux 另通过默认导入的 JIT 验证。Windows 的宿主 DLL 有 `__xrtEventWaiterWaitUntil` 和 `__xrtNowWithSubMs` 导出，当前 JIT 的宿主符号表缺少这两个接口。调度器继续保存在独立补丁中，等待双端 JIT、关闭与唤醒并发、成本对照及原生产物验收。 [原型补丁](../dev/extlibs/xrt-integration/xcron-scheduler-20261204/package.patch) · [调度器原型回执](../dev/release-materials/provenance/xrt-xcron-scheduler-prototype-20261204.json)
 
