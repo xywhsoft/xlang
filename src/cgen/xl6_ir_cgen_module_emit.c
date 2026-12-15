@@ -22,8 +22,7 @@ int xl6IrCgenTypedAsyncEligible(const XL6_IrCgenPlan* plan)
 {
     const XL6_IrModule* module=plan->module;
     const XL6_IrCgenNeeds* needs=&plan->needs;
-    if (!module || (!module->asyncMachineCount && (!needs->needsModuleOwnershipViews ||
-            (!needs->privateReadyPayloads && !needs->privateGeneratorControl))) ||
+    if (!module || (!module->asyncMachineCount && !needs->needsModuleOwnershipViews) ||
         !xl6IrCgenPrivateExecution(module,&plan->options) ||
         module->abi.readBoundaryAbi!=XL6_IR_MODULE_READ_BOUNDARY_NONE ||
         module->abi.taskPoolAbi!=XL6_IR_MODULE_TASK_POOL_NONE ||
@@ -39,7 +38,10 @@ int xl6IrCgenTypedAsyncEligible(const XL6_IrCgenPlan* plan)
         const XL6_IrStorage* storage=&module->storages[i];
         if (storage->kind!=XL6_IR_STORAGE_GLOBAL) continue;
         switch (storage->moduleTraceAbi) {
-        case XL6_IR_FRAME_TRACE_NONE: case XL6_IR_FRAME_TRACE_ERROR: break;
+        case XL6_IR_FRAME_TRACE_NONE: break;
+        /* The typed catalog resolves native errors directly. A module
+         * holding only errors needs no async producer or value adapter. */
+        case XL6_IR_FRAME_TRACE_ERROR: break;
         case XL6_IR_FRAME_TRACE_FUTURE:
             if (!module->asyncMachineCount && !needs->privateReadyPayloads) return 0;
             break;

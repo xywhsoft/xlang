@@ -1,0 +1,16 @@
+// Two retained references must remain valid when another global is replaced.
+func capture(string message) as error
+    try
+        throw ValueError message
+    catch failure
+        return failure
+    end
+    return null
+end
+
+error first = capture("first")
+error alias = first
+error retained = alias
+first = capture("replacement")
+assert first.message == "replacement"
+assert alias.kind == "ValueError" and retained.message == "first"

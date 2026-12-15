@@ -1287,11 +1287,9 @@ int xl6ArtifactRuntimeClosePlan(const XL6_ArtifactRuntimeSet* roots, XL6_Artifac
  * specialize unreviewed bridge, package or callback dependencies. */
 static bool xl6ArtifactTypedAsyncRoots(const XL6_ArtifactRuntimeSet* roots, bool deployment)
 {
-    /* The initial plan may still inline ready Futures and generators.
-     * ApplyEntryOwnership installs their resident providers before deployment. */
-    if (deployment && !xl6ArtifactRuntimeSetHas(roots,R(CONTINUATION_FRAME)) &&
-        !xl6ArtifactRuntimeSetHas(roots,R(FUTURE_PAYLOAD)) &&
-        !xl6ArtifactRuntimeSetHas(roots,R(GENERATOR))) return false;
+    /* Error-only globals use the catalog's built-in error adapter. Check
+     * each extra ownership domain against its own resident producer. */
+    if (!xl6ArtifactRuntimeSetHas(roots,R(CODE_LEASE))) return false;
     for (size_t id=0;id<XL6_ARTIFACT_RUNTIME_COUNT;++id) {
         if (!xl6ArtifactRuntimeSetHas(roots,id)) continue;
         switch (id) {
@@ -1299,12 +1297,17 @@ static bool xl6ArtifactTypedAsyncRoots(const XL6_ArtifactRuntimeSet* roots, bool
         case R(EXECUTOR): case R(CONTINUATION_FUTURE): case R(CONTINUATION_FRAME):
         case R(FUTURE_PAYLOAD): case R(GENERATOR): case R(REGEX_CORE): case R(REGEX_TEST):
             break;
-        case R(STATIC_MODULE): case R(OWNERSHIP_CATALOG):
-        case R(OWNERSHIP_DOMAIN_CODE_LEASE): case R(OWNERSHIP_DOMAIN_EXECUTOR):
-        case R(OWNERSHIP_DOMAIN_GENERATOR): case R(OWNERSHIP_DOMAIN_QUEUE):
-        case R(OWNERSHIP_DOMAIN_FRAME): case R(OWNERSHIP_DOMAIN_FUTURE_PAYLOAD):
-        case R(OWNERSHIP_DOMAIN_NATIVE_FUTURE):
+        case R(STATIC_MODULE): case R(OWNERSHIP_CATALOG): case R(OWNERSHIP_DOMAIN_CODE_LEASE):
             if (!deployment) return false;
+            break;
+        case R(OWNERSHIP_DOMAIN_EXECUTOR): case R(OWNERSHIP_DOMAIN_QUEUE): case R(OWNERSHIP_DOMAIN_FRAME):
+            if (!deployment || !xl6ArtifactRuntimeSetHas(roots,R(CONTINUATION_FRAME))) return false;
+            break;
+        case R(OWNERSHIP_DOMAIN_GENERATOR):
+            if (!deployment || !xl6ArtifactRuntimeSetHas(roots,R(GENERATOR))) return false;
+            break;
+        case R(OWNERSHIP_DOMAIN_FUTURE_PAYLOAD): case R(OWNERSHIP_DOMAIN_NATIVE_FUTURE):
+            if (!deployment || !xl6ArtifactRuntimeSetHas(roots,R(FUTURE_PAYLOAD))) return false;
             break;
         default: return false;
         }

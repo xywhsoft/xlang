@@ -359,6 +359,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "error_global"
+        Source = "test\cases\stdlib_error_global_trim.xl"
+        Required = @("XRT_MODULE_ERROR", "XRT_MODULE_MUTEX")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_FUTURE")
+        RequiredGeneratedC = @("visit(xrtErrorOwnership(", "xl6OwnershipDomainCodeLeaseV1Get()", "xl6StaticModuleDrainForV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6OwnershipDomainNativeFutureV1Get()", "xl6OwnershipDomainGeneratorV1Get()")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "ready_future_global"
         Source = "test\cases\stdlib_async_ready_global_trim.xl"
         Required = @("XRT_MODULE_FUTURE")
