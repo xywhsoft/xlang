@@ -1,0 +1,10 @@
+import "xsmtp" as smtp
+
+func main(...) as int
+    // 输入是一行去掉 CRLF 的回复。横线表示同一个回复还有下一行。
+    auto reply = smtp.Smtp.replyLineParse("250-ready")
+    assert reply.Continued
+    // 字节偏移 4 开始的 5 个字节是 ready。
+    println(reply.Code, reply.Text.Offset, reply.Text.Size)
+    return 0
+end

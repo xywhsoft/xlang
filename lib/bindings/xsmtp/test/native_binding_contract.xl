@@ -1,0 +1,11 @@
+import "xsmtp" as p
+
+extern "xsmtpRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert p.Smtp.capability("SIZE") == p.XSMTP_CAP_SIZE
+    assert rejectBadHost()
+    assert p.Smtp.command("QUIT") == "QUIT\r\n"
+    println("xsmtp provider rejected ABI and symbol mismatches")
+    return 0
+end

@@ -5,7 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from check_xpop3 import MAIL, PACKAGE, dependency_headers, language_mapping
+from check_xmail_wire import MAIL, dependency_headers
+from check_xpop3 import PACKAGE, language_mapping
 from inventory_xrt_extlibs import inventory
 from stage_xrt_native import header_contract_sha256
 

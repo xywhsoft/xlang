@@ -1,0 +1,12 @@
+import "xsmtp" as smtp
+
+func main(...) as int
+    // 空路径只在允许时有效。校验时不含尖括号。
+    assert smtp.Smtp.pathValid("", true) and not smtp.Smtp.pathValid("", false)
+    assert smtp.Smtp.pathValid("reader@example.org", false)
+    // 仅在内存中组装一行，命令末尾的 CRLF 由库补充。
+    auto line = smtp.Smtp.command("EHLO", "example.org")
+    assert line == "EHLO example.org\r\n"
+    print(line)
+    return 0
+end

@@ -1,0 +1,23 @@
+import "xsmtp" as p
+
+func main(...) as int
+    assert p.Smtp.pathValid("", true) and not p.Smtp.pathValid("", false)
+    assert p.Smtp.pathValid("user@example.org", false)
+    assert not p.Smtp.pathValid("<user@example.org>", false)
+    assert not p.Smtp.pathValid(b"a\x00b", false) and p.Smtp.pathValid(b"\xff", false)
+    auto low = p.Smtp.replyLineParse("100 ")
+    assert low.Code == 100 and low.Text.Offset == 4 and low.Text.Size == 0
+    auto high = p.Smtp.replyLineParse(b"599-\xff")
+    assert high.Code == 599 and high.Continued and high.Text.Size == 1
+    assert high.Source.Offset == 0 and high.Source.Size == 5
+    auto start = p.Smtp.replyParserInit()
+    assert not start.Started and not start.Done and start.Lines == 0 and start.Code == 0 and start.MaxLines == 100
+    auto next, line = p.Smtp.replyRead(start, "250-first")
+    assert line.Code == 250 and line.Continued and line.Text.Size == 5
+    assert next.Code == 250 and next.Started and not next.Done and next.Lines == 1
+    auto done, finalLine = p.Smtp.replyRead(next, b"250 OK")
+    assert done.Done and done.Lines == 2 and not finalLine.Continued and finalLine.Text.Size == 2
+    assert not start.Started and next.Lines == 1
+    println("xsmtp paths, three-digit replies and state transitions passed")
+    return 0
+end

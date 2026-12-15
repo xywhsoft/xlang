@@ -1,0 +1,16 @@
+import "xsmtp" as smtp
+
+func main(...) as int
+    // 保存范围对应的原文，再把服务器声明的能力合并到现有集合。
+    auto line = "SIZE 4096"
+    auto view = smtp.Smtp.capabilityParse(line)
+    auto bits, limit = smtp.Smtp.capabilityAdd(view, line, 0, 0)
+    assert bits == smtp.XSMTP_CAP_SIZE
+    // 未知扩展保留现有能力和长度限制。
+    auto extra = "X-EXAMPLE feature"
+    auto unknown = smtp.Smtp.capabilityParse(extra)
+    auto result, size = smtp.Smtp.capabilityAdd(unknown, extra, bits, limit)
+    assert result == bits
+    println(size)
+    return 0
+end

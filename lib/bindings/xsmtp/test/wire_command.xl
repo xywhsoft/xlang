@@ -1,0 +1,24 @@
+import "xsmtp" as p
+
+func main(...) as int
+    assert p.Smtp.command("QUIT") == "QUIT\r\n"
+    assert p.Smtp.command("NOOP", "42") == "NOOP 42\r\n"
+    assert p.Smtp.command("NOOP", b"") == b"NOOP\r\n"
+    assert p.Smtp.command("EXT", b"\xff") == b"EXT \xff\r\n"
+    auto part = Buffer(508)
+    assert part.resize(508)
+    for i in range(508)
+        assert part.setByte(i, 65)
+    end
+    auto line = p.Smtp.command("X", part.toBytes())
+    assert line.length == 512 and line[0] == 88 and line[510] == 13 and line[511] == 10
+    bool failed = false
+    try
+        p.Smtp.command("XX", part.toBytes())
+    catch Error reason
+        failed = reason.domain == "xrt.mail" and reason.code == 1609
+    end
+    assert failed
+    println("xsmtp owned lines, binary arguments and 512-byte bound passed")
+    return 0
+end

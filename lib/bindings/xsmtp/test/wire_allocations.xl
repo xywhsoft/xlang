@@ -1,0 +1,93 @@
+import "xsmtp" as p
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func cycle()
+    auto input = b"250 9 123"
+    auto buffer = Buffer(16)
+    assert buffer.append(input)
+    auto verb = "NOOP"
+    auto argument = b"1"
+    auto expected = b"NOOP 1\r\n"
+    assert p.Smtp.command(verb, argument) == expected
+    auto startState = p.Smtp.replyParserInit()
+    auto valueLine = b"SIZE 900"
+    auto tag = p.Smtp.capabilityParse(valueLine)
+    auto start = heapSnapshot()
+    assert failAfter(uint64(0))
+    try
+        assert p.Smtp.replyLineParse(input).Code == 250
+        auto next, line = p.Smtp.replyRead(startState, buffer)
+        assert next.Done and line.Text.Size == 5
+        auto bits, size = p.Smtp.capabilityAdd(tag, valueLine, 0, 0)
+        assert bits == p.XSMTP_CAP_SIZE and size == 900
+        assert not failureTriggered()
+    finally
+        clearFailure()
+    end
+    auto finish = heapSnapshot()
+    assert start.Enabled and start.AllocCount == finish.AllocCount
+    bool complete = false
+    for budget in range(8)
+        bool failed = false
+        bool injected = false
+        bytes value = b""
+        assert failAfter(uint64(budget))
+        try
+            value = p.Smtp.command(verb, argument)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected == failed and input == buffer.toBytes()
+        if not failed then
+            assert budget >= 1 and value == expected
+            complete = true
+            break
+        end
+    end
+    assert complete and p.Smtp.command(verb, argument) == expected
+end
+
+func main(...) as int
+    cycle()
+    auto before = heapSnapshot()
+    for i in range(16)
+        cycle()
+    end
+    auto after = heapSnapshot()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount and before.OverflowCount == after.OverflowCount
+    assert before.UnderflowCount == after.UnderflowCount
+    println("xsmtp allocation-free reads and command failure recovery passed")
+    return 0
+end

@@ -1,0 +1,28 @@
+import "xsmtp" as p
+
+func main(...) as int
+    auto source = Buffer(b"250-ready")
+    auto reply = p.Smtp.replyLineParse(source)
+    assert reply.Text.Size == 5
+    auto parser = p.Smtp.replyParserInit(2)
+    auto next, line = p.Smtp.replyRead(parser, source)
+    assert next.Lines == 1 and line.Continued
+    assert source.resize(0) and source.append(b"SIZE 123")
+    auto view = p.Smtp.capabilityParse(source)
+    auto flags, bytesMax = p.Smtp.capabilityAdd(view, source, 0, 42)
+    assert flags == p.XSMTP_CAP_SIZE and bytesMax == 123
+    assert source.resize(7)
+    bool rejected = false
+    try
+        p.Smtp.capabilityAdd(view, source, flags, bytesMax)
+    catch Error problem
+        rejected = problem.domain == "xrt.mail" and problem.message == "invalid argument"
+    end
+    assert rejected and source.resize(4096)
+    assert source.resize(0) and source.append(b"250 done")
+    auto done, last = p.Smtp.replyRead(next, source)
+    assert done.Done and last.Code == 250
+    assert source.resize(0) and view.Parameters.Size == 3
+    println("xsmtp buffer bounds, release on error and state reuse passed")
+    return 0
+end

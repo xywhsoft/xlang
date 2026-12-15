@@ -1,0 +1,86 @@
+import "xsmtp" as p
+
+extern "SmtpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsmtpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsmtpReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto reply = b"250 12 4096"
+    auto buf = Buffer(reply)
+    auto first = b"250-first"
+    auto cap = b"SIZE 4000"
+    auto field = p.Smtp.capabilityParse(cap)
+    auto address = "reader@example.org"
+    auto name = "SIZE"
+    auto verb = "NOOP"
+    auto args = "42"
+    auto data = b"42"
+    auto invalid = b"600 no"
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto line = p.Smtp.replyLineParse(reply)
+            assert line.Code == 250 and line.Text.Offset == 4 and line.Text.Size == 7
+        elseif scenario == 1 then
+            auto line = p.Smtp.replyLineParse(buf)
+            assert line.Code == 250 and line.Text.Offset == 4 and line.Text.Size == 7
+        elseif scenario == 2 then
+            auto init = p.Smtp.replyParserInit()
+            auto next, head = p.Smtp.replyRead(init, first)
+            auto done, tail = p.Smtp.replyRead(next, reply)
+            assert head.Continued and tail.Code == 250 and done.Done and done.Lines == 2
+        elseif scenario == 3 then
+            auto parsed = p.Smtp.capabilityParse(cap)
+            assert parsed.Name.Size == 4 and parsed.Parameters.Offset == 5
+        elseif scenario == 4 then
+            auto bits, size = p.Smtp.capabilityAdd(field, cap, 0, 0)
+            assert bits == p.XSMTP_CAP_SIZE and size == 4000
+        elseif scenario == 5 then
+            assert p.Smtp.pathValid(address, false)
+        elseif scenario == 6 then
+            assert p.Smtp.capability(name) == p.XSMTP_CAP_SIZE
+        elseif scenario == 7 then
+            auto value = p.Smtp.command(verb, args)
+            assert value.length == 9
+        elseif scenario == 8 then
+            auto value = p.Smtp.command(verb, data)
+            assert value.length == 9
+        else
+            bool failed = false
+            try
+                p.Smtp.replyLineParse(invalid)
+            catch Error reason
+                failed = reason.code == 1608
+            end
+            assert failed
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "reply" or name == "buffer" or name == "sequence" or name == "size" or name == "merge" or name == "path" or name == "lookup" or name == "command" or name == "binary" or name == "invalid"
+    auto mode = c_int((name == "reply" ? 0 : (name == "buffer" ? 1 : (name == "sequence" ? 2 : (name == "size" ? 3 : (name == "merge" ? 4 : (name == "path" ? 5 : (name == "lookup" ? 6 : (name == "command" ? 7 : (name == "binary" ? 8 : 9))))))))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

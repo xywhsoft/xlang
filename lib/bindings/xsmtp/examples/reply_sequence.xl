@@ -1,0 +1,12 @@
+import "xsmtp" as smtp
+
+func main(...) as int
+    // 上限包含最后一行。只有成功时才把返回的新状态用于下一次调用。
+    auto start = smtp.Smtp.replyParserInit(2)
+    auto next, first = smtp.Smtp.replyRead(start, b"250-example.org")
+    assert first.Continued and not next.Done
+    auto finished, last = smtp.Smtp.replyRead(next, b"250 SIZE 4096")
+    assert finished.Done and not last.Continued
+    println(finished.Code, finished.Lines)
+    return 0
+end

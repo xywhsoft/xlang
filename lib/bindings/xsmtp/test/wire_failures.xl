@@ -1,0 +1,52 @@
+import "xsmtp" as p
+
+func main(...) as int
+    auto initial = p.Smtp.replyParserInit(2)
+    auto first, header = p.Smtp.replyRead(initial, "250-first")
+    auto endState, last = p.Smtp.replyRead(first, "250 complete")
+    auto full, more = p.Smtp.replyRead(first, "250-more")
+    assert header.Continued and more.Continued and not last.Continued
+    auto bad = b"SIZE 18446744073709551616"
+    auto view = p.Smtp.capabilityParse(bad)
+    for k in range(12)
+        bool rejected = false
+        try
+            if k == 0 then p.Smtp.replyRead(first, "550 changed") end
+            if k == 1 then p.Smtp.replyRead(full, "250 late") end
+            if k == 2 then p.Smtp.replyRead(endState, "250 late") end
+            if k == 3 then p.Smtp.replyRead(first, "250") end
+            if k == 4 then p.Smtp.replyLineParse("099 low") end
+            if k == 5 then p.Smtp.replyLineParse("600 high") end
+            if k == 6 then p.Smtp.replyLineParse(b"250 \x00") end
+            if k == 7 then p.Smtp.capabilityParse("SIZE=10") end
+            if k == 8 then p.Smtp.capabilityAdd(view, bad, 1, 42) end
+            if k == 9 then p.Smtp.command("BAD VERB") end
+            if k == 10 then p.Smtp.command("NOOP", b"a\r\n") end
+            if k == 11 then p.Smtp.capabilityParse(b"") end
+        catch Error reason
+            assert reason.domain == "xrt.mail" and reason.message.length > 0
+            if k == 1 then
+                rejected = reason.code == 1609
+            elseif k == 2 then
+                rejected = reason.code == 0 and reason.message == "invalid argument"
+            else
+                rejected = reason.code == 1608
+            end
+        end
+        assert rejected and first.Lines == 1 and first.Code == 250 and not first.Done
+    end
+    auto retry, result = p.Smtp.replyRead(first, "250 OK")
+    assert retry.Done and retry.Lines == 2 and result.Text.Size == 2
+    auto source = "SIZE 99"
+    auto cap = p.Smtp.capabilityParse(source)
+    cap.Parameters.Offset = c_size(4294967296)
+    bool rangeError = false
+    try
+        p.Smtp.capabilityAdd(cap, source, 0, 41)
+    catch Error reason
+        rangeError = reason.message == "invalid argument"
+    end
+    assert rangeError
+    println("xsmtp continuation errors, limits, invalid spans and retry passed")
+    return 0
+end

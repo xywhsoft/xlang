@@ -1,0 +1,29 @@
+import "xsmtp" as p
+
+func main(...) as int
+    assert p.Smtp.capability("size") == p.XSMTP_CAP_SIZE
+    assert p.Smtp.capability("X-V2") == 0
+    auto line = "SIZE 18446744073709551615"
+    auto cap = p.Smtp.capabilityParse(line)
+    assert cap.Source.Offset == 0 and cap.Source.Size == 25
+    assert cap.Name.Offset == 0 and cap.Name.Size == 4
+    assert cap.Parameters.Offset == 5 and cap.Parameters.Size == 20
+    auto bits, size = p.Smtp.capabilityAdd(cap, line, p.XSMTP_CAP_DSN, 0)
+    assert bits == p.XSMTP_CAP_DSN + p.XSMTP_CAP_SIZE and size == uint64(-1)
+    auto lone = b"SIZE"
+    auto noLimit = p.Smtp.capabilityParse(lone)
+    assert noLimit.Parameters.Offset == 4 and noLimit.Parameters.Size == 0
+    auto sameBits, sameSize = p.Smtp.capabilityAdd(noLimit, lone, bits, size)
+    assert sameBits == bits and sameSize == size
+    auto ext = b"X-V2 2"
+    auto unknown = p.Smtp.capabilityParse(ext)
+    auto kept, prior = p.Smtp.capabilityAdd(unknown, ext, bits, 17)
+    assert kept == bits and prior == 17
+    auto encoded = "AUTH=PLAIN LOGIN"
+    auto field = p.Smtp.capabilityParse(encoded)
+    assert field.Name.Size == 4 and field.Parameters.Offset == 5
+    auto set, unchanged = p.Smtp.capabilityAdd(field, encoded, 0, 77)
+    assert set == p.XSMTP_CAP_AUTH_PLAIN + p.XSMTP_CAP_AUTH_LOGIN and unchanged == 77
+    println("xsmtp capability spans, unknown entries and 64-bit size limits passed")
+    return 0
+end
