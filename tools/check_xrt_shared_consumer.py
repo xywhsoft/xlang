@@ -53,13 +53,41 @@ if sys.platform == 'win32':
     retire = artifact.xl_script_runtime_retire_checked
     retire.argtypes = []
     retire.restype = ctypes.c_int
-    assert retire() == 1 and retire() == 1
+    assert retire() == 1
+    assert retire() == 1
     _ctypes.FreeLibrary(artifact._handle)
 else:
     _ctypes.dlclose(artifact._handle)
 assert not any(loaded(path) for path in [shared, *providers])
 print('shared consumer and selected providers physically unloaded')
 """
+
+
+def exercise_module(image, deps, env, expected, timeout=180):
+    """Keep the native exit status and both streams if a loader dies during retirement."""
+    folder = image.parent
+    command = [sys.executable, "-I", "-X", "faulthandler", "-c", LOADER, image, *deps]
+    try:
+        proc = subprocess.run(command, cwd=folder, env=env, capture_output=True, timeout=timeout)
+        code, stdout, stderr = proc.returncode, proc.stdout, proc.stderr
+    except subprocess.TimeoutExpired as exc:
+        # TimeoutExpired exposes bytes, including incomplete lines.
+        code, stdout, stderr = None, exc.stdout or b"", exc.stderr or b""
+    output = stdout.decode("utf8", errors="replace").strip()
+    complete = "shared consumer and selected providers physically unloaded"
+    if code == 0 and sorted(output.splitlines()) == sorted([expected, expected, complete]):
+        return output
+
+    status = None if code is None else f"0x{code & 0xffffffff:08X}"
+    failure = dict(exitCode=code, statusHex=status, timedOut=code is None, timeoutSeconds=timeout,
+                   files={path.name: sha256(path) for path in [image, *deps]},
+                   harnessSha256=sha256(Path(__file__)), loader=LOADER,
+                   stdout=stdout.decode("utf8", errors="replace"), stderr=stderr.decode("utf8", errors="replace"),
+                   expected=[expected, expected, complete])
+    report = folder / "loader-failure.json"
+    report.write_text(json.dumps(failure, indent=2) + "\n", encoding="utf8", newline="\n")
+    cause = "timeout" if code is None else f"exit {code} ({status})" if code else "unexpected output"
+    raise RuntimeError(f"{folder.name} shared consumer failed: {cause}, see {report}")
 
 
 def shared_entry(program):
@@ -143,9 +171,7 @@ def verify(xl, out, package, case, expected):
             deps.append(target / provider.name)
             if not windows:
                 active["LD_LIBRARY_PATH"] = str(target)
-        output = run([sys.executable, "-I", "-c", LOADER, image, *deps], target, active, timeout=180)
-        if sorted(output.splitlines()) != sorted([expected, expected, "shared consumer and selected providers physically unloaded"]):
-            raise ValueError(f"{mode} module failed to retire: {output}")
+        output = exercise_module(image, deps, active, expected)
         results["variants"][mode] = dict(imports=imports, imageSha256=sha256(image), inputsSha256=sha256(proof),
                                         providerSha256=sha256(providers[mode]), output=output.splitlines())
         print(package, mode, "called twice and unloaded")

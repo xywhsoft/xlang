@@ -1,0 +1,1673 @@
+{
+  "format": "xlang-xrt-shared-worker-exit-1",
+  "status": "diagnostic",
+  "platforms": {
+    "win": {
+      "verificationSha256": "fff5224cb01167113e5cd32800040243154dbb416686e54d2f2c20d275c9d29e",
+      "cases": {
+        "xrudp": {
+          "address_owner": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "3f4a0e0925280ff15a3a33c186490053060ca15c31ce178e0e068c08a39f666e",
+            "sha256": "024559746cb87d513431b1d641e138f6e03f0016b911f9c0bb25ad8b695fe99e",
+            "testSha256": "960652d2773f8fcd04e5fb152400de79764be4b507338204cfb6485579219835",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "6b99ea7cb1328c47e62fac664b2e9e2b0b51fe4e5e96577aa57de19fd3cf9b94",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "c147d57a27d6e7498134cb882396b678fa2e34cac855b1a5545f66c8d356d865",
+                "output": [
+                  "xrudp address job owner checks, aliases and snapshot lifetime passed",
+                  "xrudp address job owner checks, aliases and snapshot lifetime passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "76e17c5382e3510cc8fe3a1f7049fb433bb3376638005f8e0dca36222839d8b0",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "02551c74f61112b19fe0f1168f294ebfbde88a1b5105fcddb185198ef69aca95",
+                "output": [
+                  "xrudp address job owner checks, aliases and snapshot lifetime passed",
+                  "xrudp address job owner checks, aliases and snapshot lifetime passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          },
+          "cipher_owner": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "54f55481a72bae8efb58b063ff86745858d65d1d58821c4ccddaaeae86e8d5ec",
+            "sha256": "d7ee03c3785e7c2d60c709e69ac9a3bf1765a85dd5256919c44c63a3ec9f23a1",
+            "testSha256": "a46b3d2e4d2d48eb0442e09d85aed4e21befbc3bbd63d70d93f464a122d3173b",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "d7cfc82a12c8d9cc370662814f5a6fa59bea94cd11f602627776cb1b12174b46",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "3b884e8152285c47ebf27a791832fde1fb4b687fb3f249711cba50e3eb7341e9",
+                "output": [
+                  "xrudp cipher thread affinity, key snapshots and expired alias rejection passed",
+                  "xrudp cipher thread affinity, key snapshots and expired alias rejection passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "844f4d20220fc69eb784a1ad74f146431efa6433404d74dd135ffbdb5138703f",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "9ca176de04cbc63b75ea06aac96297ff2c7b3a8f41ef78537d18e14bda2bfe3c",
+                "output": [
+                  "xrudp cipher thread affinity, key snapshots and expired alias rejection passed",
+                  "xrudp cipher thread affinity, key snapshots and expired alias rejection passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          },
+          "endpoint_contract": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "ca8628c27853ac9466ae19571e8d2cb521451ab86609b0278b6d67b07563facc",
+            "sha256": "8bc8b2060c42142835bc27fa5cc3ab9e8b36599a0e6b5314eb3b0ad11ed7b37d",
+            "testSha256": "2b30180fdec934aa620c602011b4d4668e4b93f7e689f85a84b3d6e3a090e5b7",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "0d87f1a76a3a9ab1f0cb76d8594529eff582a3910d143e352f1aaeba41e378b3",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "453dc00b887c7e5d26b90263a65497119b5c4a8ea4d3e55e2531e0328af4c61c",
+                "output": [
+                  "xrudp endpoint defaults and loopback passed",
+                  "xrudp endpoint defaults and loopback passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "2ad43a7af98ad6cba42e70aec21d875776cd52650b14d7b01cfd09d88d7bd870",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "dfc1cb5598af832b2cd7c903717b96afa9d16a260a37f40afa63d79d60504fb3",
+                "output": [
+                  "xrudp endpoint defaults and loopback passed",
+                  "xrudp endpoint defaults and loopback passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          },
+          "endpoint_future": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "b9e93c0623523302a19a7c21e4d1a4f534480948d102ac0b5be41080bf391b1a",
+            "sha256": "64f22c01cb65680eb1ec82af93a396f339e715130aa777788205cf49be1e18c5",
+            "testSha256": "ed0d796a6f1e50ebcef430234947d038c2b8f040ac3ad63a36cb314984b48a66",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "b71d6b525b34e1d61bac2d82fa04e5860754fe56c0d6602804a455a365cf0b7b",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "5f2821b4fc96a9a5b5e041d8f67c79496698db2caad5fe9fb241b5761874f2ac",
+                "output": [
+                  "xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed",
+                  "xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "abb2c29b7aee1fc47936820fbef0edc92df5a04d0e675714d2a16332bceeea6c",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "3770ca664843fe4bada077c360041d9e4b6c6c8894cd50d2ff825daf5a3699c6",
+                "output": [
+                  "xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed",
+                  "xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          },
+          "endpoint_owner": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "66777c916ba663c5fb32aba3665c5d80050b077a4da647e855bc5bff71634c89",
+            "sha256": "48f3a4df63b047bf1db9b78072801f3eb553d2a9ce40415c3ecd39c9a8b69a01",
+            "testSha256": "c2a6ceb11a4db6a0fa1e69754318ddcc1cbce94357f18326dead36aea4495fc3",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "5f26b8a3a1c9b65cb55ca3fc5f7a1f91fb608a608612a151cb45a8af0472858f",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "0ce2407c9a76e4c23538c7dc99edf21beb2a718cd13f562a566247b6799dc2fa",
+                "output": [
+                  "xrudp endpoint io retains callbacks until final close passed",
+                  "xrudp endpoint io retains callbacks until final close passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "2083b105081c012c834fa3b7a721003496b0e21c57d293211a7d34c5733c7035",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "143bddd8a0b17a5faebb8263cc82293a8d7b0fd99eabca6b0ed8943f1573b573",
+                "output": [
+                  "xrudp endpoint io retains callbacks until final close passed",
+                  "xrudp endpoint io retains callbacks until final close passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          },
+          "handshake_owner": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "b8fd8f4f8262c94e20b77e810b421e1dea473aa336b1a23ff879efd2c0fa911e",
+            "sha256": "0580b34b3eea0b8087ddc6e6f5262c03c9c79bef6d344e915da61692fb74e093",
+            "testSha256": "bcac28e5669cc28e82aaa65213bada8703408340d4772b038cb83b6f7181450e",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "70a9595a6068bcf9664b9a12e2743649c277bd1ef922d79beec1b4ee6df41450",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "6fd8f19c27aa29a8c60ec40061488a5584115146768557b285aac0871b5a4311",
+                "output": [
+                  "xrudp handshake bounds, null versus empty keys, thread affinity and expired slots passed",
+                  "xrudp handshake bounds, null versus empty keys, thread affinity and expired slots passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "1b4f525d69e64b338e58fad0fcf9cc3b74d49342cce89d989a5ccec9ec6d507a",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "9b69d2f285be04b936517195c3c22a0076b83267094c6ffad1d2a72f74fcb01b",
+                "output": [
+                  "xrudp handshake bounds, null versus empty keys, thread affinity and expired slots passed",
+                  "xrudp handshake bounds, null versus empty keys, thread affinity and expired slots passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          },
+          "noise_owner": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "3f0976e9e448dc886ee5adc3c96a34ffb1f7c5d8592a41f1a1c7c1527c619e95",
+            "sha256": "f7bc2e4045d971509216d2b58e22ce7c2c7944c9ce56ce800e806a742b564402",
+            "testSha256": "ce91b72698128bdf653ad33c004960b843bb7301152ff1aa8be2cf337d3cc706",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "8925c0a84849f160130fc0e43173d0ddd0d0086228fd337cd75d8bf58747616f",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "407a92c3495778e5b6fedaf112876acd34acd4cc51f49620c0f78bf063c1726d",
+                "output": [
+                  "xrudp Noise key extents, invalid configurations, thread affinity and closed aliases passed",
+                  "xrudp Noise key extents, invalid configurations, thread affinity and closed aliases passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "86116dd99a7581d71451982dd87721de41c22fe5b157223e35fe9eb7da1d04aa",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "06c20b5a4787aa3fd5d64b98fd001ea749c522482f92d8c4ca2ab60f5488b7da",
+                "output": [
+                  "xrudp Noise key extents, invalid configurations, thread affinity and closed aliases passed",
+                  "xrudp Noise key extents, invalid configurations, thread affinity and closed aliases passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          },
+          "owner_contract": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "75b9332fff546fe89eca84926542ce40e84f7ca975c63b76d1127d2ff3418784",
+            "sha256": "905f077bfe9f0bc8b72a7844e335a149dc6d37579e0cbd566b6203a8b74865d0",
+            "testSha256": "4f93162287cef7d7f043f086e84c57de54297ea89cd946086e5909deeecc3318",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "8b683e0c3eb5b9ec5611d77ed74a847a1afc783f5a8835e5dc03d32650016bb6",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "4772107724d122811650c43b988d30b4f4b0f0011d3a8d460ce7f43f1f0dc0ef",
+                "output": [
+                  "xrudp creator thread and alias invalidation passed",
+                  "xrudp creator thread and alias invalidation passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "7932e9a8372a53b79c9d934d455a8dc681be58a266aac0b57d6cb15e0ff48a70",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "09d732eed4630564a99e8d76bda49d7275ae9027d70af69481957dd1629b5fd7",
+                "output": [
+                  "xrudp creator thread and alias invalidation passed",
+                  "xrudp creator thread and alias invalidation passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          },
+          "recovery_owner": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "06c54ff2868623c9825719fdd53775678b67904d5a78bd2c42cf5e4ad6d8a9c1",
+            "sha256": "b54738c3bb23dd28867da391ce79b6afe859b4e210a2470b984f3451e2a88915",
+            "testSha256": "f2ffa2a64145a3eb51f5b6d093072a43164f0b2ad9c2f7d7ac21401a4ad1e02f",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "36acbdf6e4d743a061c12cbaf92dc3d9c88fc3ac26dcce953721b9b8d7029aec",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "fabd66664b34a61da411a1adc339cc84d16462a723baa352ec57ab9f1aed6510",
+                "output": [
+                  "xrudp thread ownership, expired outputs and independent terminal events passed",
+                  "xrudp thread ownership, expired outputs and independent terminal events passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "d3a2305c971adf22378b1fae2c7f0f5004f81e4329af09ccd69cbe012038fb80",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "c199b521c80e2b5d7e27ce5922cf349e303d009539ae8de1f1793981edff7c94",
+                "output": [
+                  "xrudp thread ownership, expired outputs and independent terminal events passed",
+                  "xrudp thread ownership, expired outputs and independent terminal events passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          },
+          "session_owner": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "54597f28187b69356e58704a84ca780db7a5169d3ad0f712e78da68863449497",
+            "sha256": "a025130ca43b2fc3fdae3d38912598a2cc639714db62e2104c96874a37824685",
+            "testSha256": "ccc04a8488d8c0f6c389581dc7531536a917a81526aa34a353ca1075a1a004a3",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "f92003ba3d8e917e97f19fbcb3fc0283d38d5a338c609eb6be598cbe139f89e7",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "79acb437cd3e4ff685eba4f0aa6a319e430439e9f669f0923665615d2303dbb5",
+                "output": [
+                  "xrudp session exclusive transfer, thread affinity, clock regression, sticky abort and stale alias passed",
+                  "xrudp session exclusive transfer, thread affinity, clock regression, sticky abort and stale alias passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "fd1903d3535ccfc9ed31e0d8023db7ec1df1496736b9da21999ffa85d2b10cbf",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "f0dea0334560cc8f9d18508267ad349b7f7eea0fffc43c566e3a5a8a1509dc33",
+                "output": [
+                  "xrudp session exclusive transfer, thread affinity, clock regression, sticky abort and stale alias passed",
+                  "xrudp session exclusive transfer, thread affinity, clock regression, sticky abort and stale alias passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          },
+          "stream_owner": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "a3df14a3c8e332e1651d9f35aae745e6f7140c8e174f7bfec6a89e1045216d34",
+            "sha256": "f74d7d7b03a1d80640a8696d10256368d8243bda8402fee96e224255545acc7c",
+            "testSha256": "d332bf58448550d21b42955adc5aebd3bb74affc01fcb5065345d7da5cdf8703",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "6bf06ae405958aa623a54587e6e61f99e8a8b5605a1656fbb06c16df0472eaf2",
+                "imports": [
+                  "msvcrt.dll",
+                  "xrudp_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "7ff5083bb68e9d676880b2c12ff18ee2b2cabcb3c09a4ed565fc8b12fdb42fa6",
+                "output": [
+                  "xrudp cross-thread access, unequal columns, expired receivers and selected prefixes passed",
+                  "xrudp cross-thread access, unequal columns, expired receivers and selected prefixes passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237"
+              },
+              "static": {
+                "imageSha256": "db1f3fea432e2d388a4f3d6621b758938fcf00e07adbcd4168e145733ad04880",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "5f1eba3ee77744323fbd710021ba15fb87e3ad3164528be2d40a7f1ea15ff725",
+                "output": [
+                  "xrudp cross-thread access, unequal columns, expired receivers and selected prefixes passed",
+                  "xrudp cross-thread access, unequal columns, expired receivers and selected prefixes passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686"
+              }
+            }
+          }
+        },
+        "xssh": {
+          "wire_allocations": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "fa94ad1f990347b176c4cbc9fc4e1b83002c48931f2a4ee22ea0446832e4b4a3",
+            "sha256": "e144500b8c8cad89bc26af9e2d03f5416c45ca5ad586f31d9db5710c30e27656",
+            "testSha256": "4f90f0e434b4f9d9906474d238f9ec4cf8282a06824de18a0a84c01cedf9bd4e",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "8bd0ae6043daa8796c1b691badb6658873ad0614b831d462896f41e1ffa95835",
+                "imports": [
+                  "msvcrt.dll",
+                  "xssh_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "b59cf6ee1ecab5c0a55a41af76113f1b13312b1fdeba8a14afbc0963a12aadb8",
+                "output": [
+                  "xssh prebuilt wire allocation guard and descriptor array failure recovery passed",
+                  "xssh prebuilt wire allocation guard and descriptor array failure recovery passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "d453d6304776c6489ae273e7ec5314d42fdf276e0107ccbe52a119bdd31c7684"
+              },
+              "static": {
+                "imageSha256": "0fde2c5bbcbb0120e0044fe2b250f6eb3afcd31e1d6e5c3edcd348031bafd843",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll"
+                ],
+                "inputsSha256": "f37f64b7042a2233bb4a42613aae204b59fded2d7c7d4a28fd7a4c38ce9c8d4d",
+                "output": [
+                  "xssh prebuilt wire allocation guard and descriptor array failure recovery passed",
+                  "xssh prebuilt wire allocation guard and descriptor array failure recovery passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "338371ec5b9f97774249b5f526937b4123148cee0bbc40cc166b51c1dd64cbf1"
+              }
+            }
+          },
+          "wire_banner": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "419becd82354b770bf94d01a1d68c560f506bea3d346c3097c2d4ede2d69fa06",
+            "sha256": "91fb0dd91cc4098078842cbdd1d3eab7186058eaa4fec30656dff49249d99d56",
+            "testSha256": "f9a2249d605de2ba7801eada84228ec6de33618d963c5d5774acde023bf751d3",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "e61bf90bc0c102c8d59becbcecd9bb7d84ac5dd15dde78c62b7f66b3be22257c",
+                "imports": [
+                  "msvcrt.dll",
+                  "xssh_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "01a14d850a5a465ff272d8e977503113118deef45ff9c8d8c512660a7ae99e28",
+                "output": [
+                  "xssh incremental banner, CRLF and 255 byte boundaries passed",
+                  "xssh incremental banner, CRLF and 255 byte boundaries passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "d453d6304776c6489ae273e7ec5314d42fdf276e0107ccbe52a119bdd31c7684"
+              },
+              "static": {
+                "imageSha256": "7f96a018b1bd39c26c5ce2e64170ff9069f9a46e258b2bfedf651d4998aa5ef6",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll"
+                ],
+                "inputsSha256": "1b4a27c65af5ab6fc8cb135aa227a2ea5cfbc3e4dc8fc28c21ff1a2db089de7d",
+                "output": [
+                  "xssh incremental banner, CRLF and 255 byte boundaries passed",
+                  "xssh incremental banner, CRLF and 255 byte boundaries passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "338371ec5b9f97774249b5f526937b4123148cee0bbc40cc166b51c1dd64cbf1"
+              }
+            }
+          },
+          "wire_bounds": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "258a607ca8c53be271a1a34b66c8514ad3e772b77a3603d66208d18180db986b",
+            "sha256": "f55849046ffa33ef2dbcb48ddfeb1d84e04c8b04a436fdb663c256bc7e117091",
+            "testSha256": "5b6893b2791cdb4c7d2d07e48550634c5cb3d1fd751e733d29089aa39ae2957a",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "050d9ab63c40d01b60875ef3073b85f832685f34a9c0abdb645cfb1cd38f747b",
+                "imports": [
+                  "msvcrt.dll",
+                  "xssh_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "618c99c81af8004bac189fb8872f81300da1bfe69393c073368e50bb02925afb",
+                "output": [
+                  "xssh wire exact capacity, truncated fields and cursor rollback passed",
+                  "xssh wire exact capacity, truncated fields and cursor rollback passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "d453d6304776c6489ae273e7ec5314d42fdf276e0107ccbe52a119bdd31c7684"
+              },
+              "static": {
+                "imageSha256": "5099a60c34cb5cac774357c42799da19229e5b8f5712551e3dca0ca47fb3531a",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll"
+                ],
+                "inputsSha256": "df81b2747aec01c3f998477eee78a4f540de309406bb76c3a8b681f0a6f1118f",
+                "output": [
+                  "xssh wire exact capacity, truncated fields and cursor rollback passed",
+                  "xssh wire exact capacity, truncated fields and cursor rollback passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "338371ec5b9f97774249b5f526937b4123148cee0bbc40cc166b51c1dd64cbf1"
+              }
+            }
+          },
+          "wire_contract": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "577b195b7966742d138b93743634b471042d68fb9e19981641c449bd627c4e6c",
+            "sha256": "b50af97a9cd40807a973050385822fad12e26ef07c83afddd6db9c85fc4719bc",
+            "testSha256": "c63c0866f7926344c77f2503b11da32a6f7ffb51944ece5acdae871789c75c46",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "1f09add3729bc8ca2c1f3600695907beea3e6bddc5154e85d8482c8182826d1a",
+                "imports": [
+                  "msvcrt.dll",
+                  "xssh_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "5150eae5236f7b083a935e8755a24378f043f5915d85c5fb4c67de0375d80231",
+                "output": [
+                  "xssh wire fixed widths, network order and empty string passed",
+                  "xssh wire fixed widths, network order and empty string passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "d453d6304776c6489ae273e7ec5314d42fdf276e0107ccbe52a119bdd31c7684"
+              },
+              "static": {
+                "imageSha256": "5a3e5dd4c1fc405731ca683d9f3d47f55d819cefa7c848cd34686a95cbbe137c",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll"
+                ],
+                "inputsSha256": "41e6a99e0421e2cbb8206f44142448a134c6214b02d242f2e8f44fc7685bc855",
+                "output": [
+                  "xssh wire fixed widths, network order and empty string passed",
+                  "xssh wire fixed widths, network order and empty string passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "338371ec5b9f97774249b5f526937b4123148cee0bbc40cc166b51c1dd64cbf1"
+              }
+            }
+          },
+          "wire_cursor": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "0b8863fa33180bc0f17c9f46cef11996a29e4e1bb300d7a7dbf567934cd9e526",
+            "sha256": "ed34168c94c60616b485f5ba4ccdb6389c9ca2700ae63baf9ee0e1df1aa149b7",
+            "testSha256": "8452ef235c7a413862e050ca949eef6b81c0120bc23b8698aa8e6aeb02e576ba",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "50e1805136e1906b170f4f3e33282e73279b4cdc70493499d4c13a8e182e06ac",
+                "imports": [
+                  "msvcrt.dll",
+                  "xssh_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "cc7dd5b9686276233a2b93cfc3cd3c86fa177783f77878222260ee298443f0d8",
+                "output": [
+                  "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
+                  "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "d453d6304776c6489ae273e7ec5314d42fdf276e0107ccbe52a119bdd31c7684"
+              },
+              "static": {
+                "imageSha256": "5a4cf08550fae2b28fa8fafb27ebdd833cb3c2ce897fdc450e26a35a018689b3",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll"
+                ],
+                "inputsSha256": "69d557f28497933607d3ee023b42ec055b0a8456695870d7a1be4b2faada9f47",
+                "output": [
+                  "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
+                  "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "338371ec5b9f97774249b5f526937b4123148cee0bbc40cc166b51c1dd64cbf1"
+              }
+            }
+          },
+          "wire_mpint": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "21ab3f5b13b5c1047319ee832071df41be33d4fbec4a553bda4000e367d80fff",
+            "sha256": "78f3a65ef0e1f6a407599397deb95aaa7aa2359d189fac09a8680ddf4ec57d4f",
+            "testSha256": "dfbba0f516fa76099da23ef9a3ae6eb9865ea5d87ac71b310f73f9276654738a",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "21b3cae262b255b204042d57be3d97369a5d897afc13da0cec1d641d9ca8253d",
+                "imports": [
+                  "msvcrt.dll",
+                  "xssh_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "fbd71316bc1ab8c8ea51408b50a21681793a12af54b1d2ff6d3cc4a843ad3702",
+                "output": [
+                  "xssh canonical signed and unsigned mpint boundaries and rollback passed",
+                  "xssh canonical signed and unsigned mpint boundaries and rollback passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "d453d6304776c6489ae273e7ec5314d42fdf276e0107ccbe52a119bdd31c7684"
+              },
+              "static": {
+                "imageSha256": "e87c88d759402c18cd81f06328ea5a9ed7772451f0251349fe4b5a71adb1e0b7",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll"
+                ],
+                "inputsSha256": "6806005e6b4ee66ec38649f351c17e3edb67415c16490a4828da132aed278fab",
+                "output": [
+                  "xssh canonical signed and unsigned mpint boundaries and rollback passed",
+                  "xssh canonical signed and unsigned mpint boundaries and rollback passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "338371ec5b9f97774249b5f526937b4123148cee0bbc40cc166b51c1dd64cbf1"
+              }
+            }
+          },
+          "wire_names": {
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "bd445e907380354fdfa2553ad4b6c043ba8734113ed05bfa3f41be4e6e12e2e7",
+            "sha256": "69abb387f3de389fe2c098432827907ef00afc8b48b2d7d4c9cc003c6d1a6e1e",
+            "testSha256": "eaf2b25776bc268bfb2c8a5c4cdc91e1e784c226ff9480495016e3ff33bc5f15",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "4c214b42f9751f4b535db761adc638294b241e713551f2a16904b1059a208921",
+                "imports": [
+                  "msvcrt.dll",
+                  "xssh_native.dll",
+                  "kernel32.dll",
+                  "ws2_32.dll",
+                  "ucrtbase.dll"
+                ],
+                "inputsSha256": "83bc3910ac6019c9d7ff2dde2fe88dbad69011e98515589ee7f610b5317e57c2",
+                "output": [
+                  "xssh name validation, preference order and partial match rejection passed",
+                  "xssh name validation, preference order and partial match rejection passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "d453d6304776c6489ae273e7ec5314d42fdf276e0107ccbe52a119bdd31c7684"
+              },
+              "static": {
+                "imageSha256": "41bf9648c71caf62ae761bfc1a18684ebf91a5f4719c5ef8ded60d22e969a924",
+                "imports": [
+                  "msvcrt.dll",
+                  "kernel32.dll"
+                ],
+                "inputsSha256": "6540fbd434e9c5189ced32f30a2b92683c0613fd9f042a278acd72d44593b2c6",
+                "output": [
+                  "xssh name validation, preference order and partial match rejection passed",
+                  "xssh name validation, preference order and partial match rejection passed",
+                  "shared consumer and selected providers physically unloaded"
+                ],
+                "providerSha256": "338371ec5b9f97774249b5f526937b4123148cee0bbc40cc166b51c1dd64cbf1"
+              }
+            }
+          }
+        }
+      },
+      "diagnostics": {
+        "observe-1": {
+          "compiler": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "endpoint": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237",
+          "entry": "076e1255e76b2817ecc23eb349ea4651e95d9363958b8523caef5ea115224058",
+          "helper": "19b2b0aeca37137ac550d7a027dbd8f04b148357d81f15c7ab5913e0e72eee5a",
+          "loader": "8ef8afc85212861ba40b451689f399123a374dec07568491c24eb2b58878c100",
+          "reportSha256": "d687307f5f1e0526c8b03e5fdc945a8a4f149a063219198d66f6feb865514b95",
+          "results": {
+            "dynamic": {
+              "afterCall": 0,
+              "atReturn": 0,
+              "count": 1000,
+              "images": "7bd9cea3e90c7dc5b990e55b1aec81c1954a482c4d018bd3861a090e7a6c5d48",
+              "inputs": "f77aa065df594b322b6f7b452c3c97709793d3176b7ccc345a1c4d0170cd25ed",
+              "observations": "a68297495a1fad63d30fed0522db05049aadffded257e9142413c2e44c6c3982",
+              "stdout": "69ee2b9c01f7974e9dd66be1569edb4bbeac7446dd975f30d089814f7ae2aad8",
+              "waitReturned": 998
+            },
+            "static": {
+              "afterCall": 0,
+              "atReturn": 1,
+              "count": 1000,
+              "images": "b982e3231dc189e4a010c0628e4c915dbad34e00ad3a2ee5cac5943c2fc7da77",
+              "inputs": "e53e909ac6a0cf3b371442c497e5f3dfb6179ed58a5920a6bbad5b677138c008",
+              "observations": "c22d1413b2d4eafbafd2aaa6d91323632a1cd9c879f38506e5c034d7f25461c1",
+              "stdout": "69ee2b9c01f7974e9dd66be1569edb4bbeac7446dd975f30d089814f7ae2aad8",
+              "waitReturned": 998
+            }
+          },
+          "source": "a46b3d2e4d2d48eb0442e09d85aed4e21befbc3bbd63d70d93f464a122d3173b"
+        },
+        "observe-2": {
+          "compiler": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "endpoint": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237",
+          "entry": "076e1255e76b2817ecc23eb349ea4651e95d9363958b8523caef5ea115224058",
+          "helper": "19b2b0aeca37137ac550d7a027dbd8f04b148357d81f15c7ab5913e0e72eee5a",
+          "loader": "98c31c81ec3d4caccfff0462d6b071e8dd611478c123c9da5d33f17ad2359464",
+          "reportSha256": "93782ac752b6fcdb6f94c8de3fd8007dc19da7cd00ec83a62fb4291c6fce84e9",
+          "results": {
+            "dynamic": {
+              "afterCall": 192,
+              "atReturn": 246,
+              "count": 10000,
+              "images": "b8f5de81fdb7db2b884b435468ec94dcf78cb04abd9df863ad0c07583e04b17d",
+              "inputs": "fe3de09b29d1ded7901b221e81d35fb6387276ef046cd3da653bdd21a57548aa",
+              "observations": "76cad58a4c0be66658b1245a0febd3e756564ae7485aea01781091bb17e569cb",
+              "stdout": "ed85d8d153b6fb966e068a9fb664439d18781cd9e36dc210c9fb86f28353331a",
+              "waitReturned": 9787
+            },
+            "static": {
+              "afterCall": 29,
+              "atReturn": 41,
+              "count": 10000,
+              "images": "0f5e789e3d8817f76b31a7149f00775ddde032b04ae643174f96e492fa3cfaf5",
+              "inputs": "496bf5da38d7cf6ad0cfb5844a6f40bcb28a28be602986a7e9791a7cae35f5c6",
+              "observations": "ba5ed4023581652f314b9b9f415bbe7e5564842908e78d97030d04cb59a6f77b",
+              "stdout": "ed85d8d153b6fb966e068a9fb664439d18781cd9e36dc210c9fb86f28353331a",
+              "waitReturned": 9955
+            }
+          },
+          "source": "a46b3d2e4d2d48eb0442e09d85aed4e21befbc3bbd63d70d93f464a122d3173b"
+        },
+        "worker-1": {
+          "batches": 100,
+          "callsPerBatch": 100,
+          "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "entrySha256": "076e1255e76b2817ecc23eb349ea4651e95d9363958b8523caef5ea115224058",
+          "harnessSha256": "294cda36cd356843a742a491d1ab2ba1582214cc9eb0c791bed975196040685b",
+          "helperSha256": "f52e91878aa2a31f0d7b02098d035234145dd43100086bf423d3b3a4dbea65f4",
+          "reportSha256": "f55bbc60a2c2c6db416c95c555c31e2b2c31ffad4f69391dd44b0c3028e9a2c2",
+          "sourceSha256": "a46b3d2e4d2d48eb0442e09d85aed4e21befbc3bbd63d70d93f464a122d3173b",
+          "variants": {
+            "dynamic": {
+              "afterWait": 9947,
+              "beforeReturn": 21,
+              "calls": 10000,
+              "imageSha256": "eca39a5eb0aa1b9a8e2d4cf0dfe481e93b6dbcb3c60f1d739ef3aef8cef9f2e9",
+              "inputsSha256": "5606e856b8e54195f0188563d0e6e00e7e4f4aa88cf3f338d27b7b3266414919",
+              "observationsSha256": "409e98db56af67f7dd585ce1826102ff869bf300e644a02303c99a8c8c9af2fa",
+              "onReentry": 9,
+              "providerSha256": "c2e92a1ed2c16d0a27aa2201ff07f729446e7289497a93b98d380f5c39e7f237",
+              "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdoutSha256": "ed85d8d153b6fb966e068a9fb664439d18781cd9e36dc210c9fb86f28353331a"
+            },
+            "static": {
+              "afterWait": 9739,
+              "beforeReturn": 311,
+              "calls": 10000,
+              "imageSha256": "8b35bacd8056eb3ce62795b45dd8c4faa018a02c22447bf180c1457b3d1a1ba9",
+              "inputsSha256": "2c8753234b218a62d0bf5daaae6fe7fe01ea1b1398f493e9ae91d3a49fce4aa0",
+              "observationsSha256": "8143db45fe667413d9c9502a8eac2ca1c569774dbebdbb0b1bfb75718ad9a97d",
+              "onReentry": 204,
+              "providerSha256": "5109c5f8b05ac833a2fbd3182220924d48eb8a6260933d00b94832361cdb3686",
+              "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdoutSha256": "ed85d8d153b6fb966e068a9fb664439d18781cd9e36dc210c9fb86f28353331a"
+            }
+          }
+        }
+      },
+      "evidenceRoot": "F:/xlang-acceptance/xrudp-retirement-20261215/win",
+      "tests": "5e0bf9a6b7eec0888a98ba84744f13b497d6281165cc84c416ab57c27906c620",
+      "verifiedInputReports": 42
+    },
+    "linux": {
+      "verificationSha256": "b37ee062c2b6442da2db2171ca99c50b1099a25d6dc4d803b6d6fe5d2128f89d",
+      "cases": {
+        "xrudp": {
+          "address_owner": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "3f4a0e0925280ff15a3a33c186490053060ca15c31ce178e0e068c08a39f666e",
+            "sha256": "692941fd1148544dc2dd356550a307bbe4ce8c7a871b256f662e727532f9da5c",
+            "testSha256": "960652d2773f8fcd04e5fb152400de79764be4b507338204cfb6485579219835",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "e18953948ceba0e13f6b8ba233dad9f95ab1619e6726d63bc83a69174e9d462b",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "f1dddcb0dc340d4f2d697b95682a574ae1c493bb66fe9d10e0c610e9759d70d8",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp address job owner checks, aliases and snapshot lifetime passed",
+                  "xrudp address job owner checks, aliases and snapshot lifetime passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "f94f582fa5a80443d38e04c5e387d5ab109544b57a8714e6546cd9a828616430",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "d6a847d603183fe9bd734ef2d27f0c7ce5e9b7454724b01047aee60dcbc7311e",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp address job owner checks, aliases and snapshot lifetime passed",
+                  "xrudp address job owner checks, aliases and snapshot lifetime passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          },
+          "cipher_owner": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "54f55481a72bae8efb58b063ff86745858d65d1d58821c4ccddaaeae86e8d5ec",
+            "sha256": "96ed928866896280290842b12646a39e8f6536df3d9549a5cabb18c6b7ed8354",
+            "testSha256": "a46b3d2e4d2d48eb0442e09d85aed4e21befbc3bbd63d70d93f464a122d3173b",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "22144745dba9c857ec472bc350ce326a7ad58294f8be4547fab484ad93f6f023",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "2574ac563ebc15b85d31ad9929bb827f11fdd4b939828fbcb401dbd5014cdab4",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp cipher thread affinity, key snapshots and expired alias rejection passed",
+                  "xrudp cipher thread affinity, key snapshots and expired alias rejection passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "0a8ad3d3ac4da9892d847c815cc3b46f1d1c2459e4834ebadb8ef134fdc18602",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "fe2097ba055890c156caeda01c14c39030beb9ac03aeef23c0e9f3299126197a",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp cipher thread affinity, key snapshots and expired alias rejection passed",
+                  "xrudp cipher thread affinity, key snapshots and expired alias rejection passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          },
+          "endpoint_contract": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "ca8628c27853ac9466ae19571e8d2cb521451ab86609b0278b6d67b07563facc",
+            "sha256": "47b041e6ad5f16cf8a47451fad5dc908a112ccaed172aa0edba0dcb0de04e085",
+            "testSha256": "2b30180fdec934aa620c602011b4d4668e4b93f7e689f85a84b3d6e3a090e5b7",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "698ebcc60f7d22d2c0b56d8a5992edc00ef12f4bc75967b09870ac7e64450647",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "a41740d05dd280ef75c8caed3fd52dc8cdd677e59c4712a87fe4f39882179051",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp endpoint defaults and loopback passed",
+                  "xrudp endpoint defaults and loopback passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "c0473a9db5ee8207da4c4eaaef6b07c8122dc17b5c792b0c79e84149c63fd27b",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "7ab3700a2dafbeb457718c102e80451f72de15873707a3b1ea86534bcf82a5b0",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp endpoint defaults and loopback passed",
+                  "xrudp endpoint defaults and loopback passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          },
+          "endpoint_future": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "b9e93c0623523302a19a7c21e4d1a4f534480948d102ac0b5be41080bf391b1a",
+            "sha256": "94f3c0505dcc5ad2509929687e1f4d3aff3e8ae403c7068decba0a74c99e6a99",
+            "testSha256": "ed0d796a6f1e50ebcef430234947d038c2b8f040ac3ad63a36cb314984b48a66",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "ed49400f568172890aa5a0f279b43fdc38464a39a8790917f80d3dba00f708c9",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "912e4c93b8b37c6483947fd0e449e8b21e3c0de596a32b92ac0d3df2fdeb984d",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed",
+                  "xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "5cbade2992e3669d1e1f5e261c270537357e0447f3fbdbc70fc86d0c421b2c84",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "a473d2c6c1eecc3a416a5e1bacdd78ca305550c4b19fe6050608f8a31343225c",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed",
+                  "xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          },
+          "endpoint_owner": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "66777c916ba663c5fb32aba3665c5d80050b077a4da647e855bc5bff71634c89",
+            "sha256": "52281e6fa4ec0b2ce16d6bec194f0a0cb5b4446a8b5b2ab3cc23399685e66455",
+            "testSha256": "c2a6ceb11a4db6a0fa1e69754318ddcc1cbce94357f18326dead36aea4495fc3",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "6308ed90dfd27fee71dd367726faa59cb765e9bf962742ed1ec569601a5d72ca",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "5ca305dbd708ec99a6c4d62c1384f0ad3ccb82e9c31cce20d2cde60a20e98103",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp endpoint io retains callbacks until final close passed",
+                  "xrudp endpoint io retains callbacks until final close passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "44fda3140986f913a8e027fb42e375f4f3f4bd55c3e6022bdcdd1b913cc2fa25",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "992d60aa15dd285b98ccac65ee2548a9ae2da042908cf8c9b75625af7437f642",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp endpoint io retains callbacks until final close passed",
+                  "xrudp endpoint io retains callbacks until final close passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          },
+          "handshake_owner": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "b8fd8f4f8262c94e20b77e810b421e1dea473aa336b1a23ff879efd2c0fa911e",
+            "sha256": "298298e9f32e08cefcaf1e4669b6bb0689af5ca7e4f236ed25bc4aa73fa1a1c5",
+            "testSha256": "bcac28e5669cc28e82aaa65213bada8703408340d4772b038cb83b6f7181450e",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "e4bff4232306620d22cbfc07314f625be1ccfeca0d3958648eaddee5e51145a1",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "e2332b023183d18fab8134c7db1c06c04c73ed119aaa3ba4fd51050ae1839a9e",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp handshake bounds, null versus empty keys, thread affinity and expired slots passed",
+                  "xrudp handshake bounds, null versus empty keys, thread affinity and expired slots passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "345012029b9f93c96809f37791f3cf4281a956d6007ed9992d72469995867d97",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "3c87174744137747eac161168366cbceefdecf39e7f7b462b2d218b3bdffe976",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp handshake bounds, null versus empty keys, thread affinity and expired slots passed",
+                  "xrudp handshake bounds, null versus empty keys, thread affinity and expired slots passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          },
+          "noise_owner": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "3f0976e9e448dc886ee5adc3c96a34ffb1f7c5d8592a41f1a1c7c1527c619e95",
+            "sha256": "ada9ca7073c1e1e3f7f0ef857c7d9576cff1f0480748f211d7202a0563b911bb",
+            "testSha256": "ce91b72698128bdf653ad33c004960b843bb7301152ff1aa8be2cf337d3cc706",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "f4980a46dc16b85385324b7b2076f0eb08dfe8c9f121fca5818850621b100fc1",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "2eda7bdcfae23fabbcaf4b36a18e3fd735e7d997c17d732ccbeef8566416271f",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp Noise key extents, invalid configurations, thread affinity and closed aliases passed",
+                  "xrudp Noise key extents, invalid configurations, thread affinity and closed aliases passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "fda0a6901e487cc0783e1ef2a2b5add836b25a420fcbd2c7cc52711c0d6a1bcd",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "dd24dff0eaeb237c1e3654b2e62d0da1e622050ef35ed068aa466b117fae25ef",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp Noise key extents, invalid configurations, thread affinity and closed aliases passed",
+                  "xrudp Noise key extents, invalid configurations, thread affinity and closed aliases passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          },
+          "owner_contract": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "75b9332fff546fe89eca84926542ce40e84f7ca975c63b76d1127d2ff3418784",
+            "sha256": "a5d98c4bb23182a2448d7af91faab415e069538b0294cd995e9fe6e6b00db046",
+            "testSha256": "4f93162287cef7d7f043f086e84c57de54297ea89cd946086e5909deeecc3318",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "3d711b8903319fa9220e981e6347e270e359836e6a1069862b39f0c4645baa6b",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "245b2ab9a5d09f28062f205f52c809fa1cfd6cabb1a05ff2e05ca3e832372ecd",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp creator thread and alias invalidation passed",
+                  "xrudp creator thread and alias invalidation passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "0f6b62b1b36c7e7922545a07c97743fe17b666ff5767a5304a1c4b72625e6a14",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "ff58f37084798bb309d2a3ef154ba7ece12ede4ce3355c83dad50f5ba2646243",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp creator thread and alias invalidation passed",
+                  "xrudp creator thread and alias invalidation passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          },
+          "recovery_owner": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "06c54ff2868623c9825719fdd53775678b67904d5a78bd2c42cf5e4ad6d8a9c1",
+            "sha256": "07fbac11d27713f500989b45500f4856b06a886c69b4f84fc8b560e6d138005f",
+            "testSha256": "f2ffa2a64145a3eb51f5b6d093072a43164f0b2ad9c2f7d7ac21401a4ad1e02f",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "fa0d5261fa75415ab1ff0174678a3a64a99c92d62a84d20a84795bb5c4b53e97",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "27e647a145e677a244e54db63d98b3c7f4b0593c236532c18857b6aaf3387ba6",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp thread ownership, expired outputs and independent terminal events passed",
+                  "xrudp thread ownership, expired outputs and independent terminal events passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "f4530d27d2b17a5a3d0e7a581088c17052759cb0f4d85f4512fe69ee05827209",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "ff6f267638639c9d2564dba3e5350ff0ba6217be0d55c379bcd880d1253dcf49",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp thread ownership, expired outputs and independent terminal events passed",
+                  "xrudp thread ownership, expired outputs and independent terminal events passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          },
+          "session_owner": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "54597f28187b69356e58704a84ca780db7a5169d3ad0f712e78da68863449497",
+            "sha256": "2a9726107acd8896b50fcd4fe2b424ad0bad2e33109d921279a8dca71c34e6a5",
+            "testSha256": "ccc04a8488d8c0f6c389581dc7531536a917a81526aa34a353ca1075a1a004a3",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "ec4cd51dbc12fb84bcbfc3f5aad5796cfddad029a2282b1698c96e2925a6604a",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "d81cc14f0312553ee6a9f60ea75558fd4949fd4793cf762d313e19f695fbb50a",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp session exclusive transfer, thread affinity, clock regression, sticky abort and stale alias passed",
+                  "xrudp session exclusive transfer, thread affinity, clock regression, sticky abort and stale alias passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "4859594e988d646a0394ff4c7e93d6861db33d4bb877757a0af12241ec4147f8",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "89059300d0a0235d2cd6fad03c7e147df723ca59f2625d4501b32f04593faa98",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp session exclusive transfer, thread affinity, clock regression, sticky abort and stale alias passed",
+                  "xrudp session exclusive transfer, thread affinity, clock regression, sticky abort and stale alias passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          },
+          "stream_owner": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "a3df14a3c8e332e1651d9f35aae745e6f7140c8e174f7bfec6a89e1045216d34",
+            "sha256": "1056276eec4f5faad5aec5fe5f594e6fb91f6c755a9e7eab94f83bdb881e7d46",
+            "testSha256": "d332bf58448550d21b42955adc5aebd3bb74affc01fcb5065345d7da5cdf8703",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "55a919b6e226b901180b60acb762e6829911f902d89d043851dc24a1f5deacfd",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxrudp_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "0af3e67d3e438676bcd3175be07d3dd3ccb85887b8c4c940ee0c931b71d49fed",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp cross-thread access, unequal columns, expired receivers and selected prefixes passed",
+                  "xrudp cross-thread access, unequal columns, expired receivers and selected prefixes passed"
+                ],
+                "providerSha256": "3bcfa160e50603ce14cf9e0aa426cee1ddf0007e073af159dd696d4e1979116f"
+              },
+              "static": {
+                "imageSha256": "7e89cab57e2de23865007cccea3f46c34769cffb2fb5394cdca0fd5a0672c737",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "b1f8950b62b9088c3cf0a656cda2d7a051d2a884c24514ddfd181b47c4826f99",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xrudp cross-thread access, unequal columns, expired receivers and selected prefixes passed",
+                  "xrudp cross-thread access, unequal columns, expired receivers and selected prefixes passed"
+                ],
+                "providerSha256": "a344cdd59951ab1d2fac690f3e7809b0fda62c2c3086f331dd7f3ed7335325c3"
+              }
+            }
+          }
+        },
+        "xssh": {
+          "wire_allocations": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "fa94ad1f990347b176c4cbc9fc4e1b83002c48931f2a4ee22ea0446832e4b4a3",
+            "sha256": "a67a2b1ea3f78b3a091bf7af93bef47e16505fa8fc036211ee8ca5014d4bf4e4",
+            "testSha256": "4f90f0e434b4f9d9906474d238f9ec4cf8282a06824de18a0a84c01cedf9bd4e",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "8e7df59869e8ddbfedb2637940705cf6ed1dfd4f40265ddc01b221fbd616bf88",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxssh_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "e567a63d97d7b81099d09b0a73ed47034a9cf510a1fad92d0146c8152c7ed6a6",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh prebuilt wire allocation guard and descriptor array failure recovery passed",
+                  "xssh prebuilt wire allocation guard and descriptor array failure recovery passed"
+                ],
+                "providerSha256": "e91190f78f2eec7ade26691e81c6c625d8841effcbd36d3cd6d425ecd3fb2417"
+              },
+              "static": {
+                "imageSha256": "e855f75e59ca3abb11d9ade6f1fa6e3cce34913505285ad79a2447fee9e43063",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "a241a48d44bdce12eca62ebcebbc3bd33e5434513d5ee26cefbd0c84cef1090d",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh prebuilt wire allocation guard and descriptor array failure recovery passed",
+                  "xssh prebuilt wire allocation guard and descriptor array failure recovery passed"
+                ],
+                "providerSha256": "3db6bbcd78ba8ca4d1c777f398904dca68eca77b86984dc77486cc7fde1bce22"
+              }
+            }
+          },
+          "wire_banner": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "419becd82354b770bf94d01a1d68c560f506bea3d346c3097c2d4ede2d69fa06",
+            "sha256": "70c2b1e88d28126835144fd0124a358a6c55b1963ba1d5e4e4f88171f95254f1",
+            "testSha256": "f9a2249d605de2ba7801eada84228ec6de33618d963c5d5774acde023bf751d3",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "93aa2cf0734a8eaa5f9a33bdf29dc5f3f91e25246f977fe7938fcee28eea4227",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxssh_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "6f27d65b6b358c9ecdfa0ae8dd9b84ff5ba1e6969aa5697abc4493de4566075d",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh incremental banner, CRLF and 255 byte boundaries passed",
+                  "xssh incremental banner, CRLF and 255 byte boundaries passed"
+                ],
+                "providerSha256": "e91190f78f2eec7ade26691e81c6c625d8841effcbd36d3cd6d425ecd3fb2417"
+              },
+              "static": {
+                "imageSha256": "e8f98df9c88794a8541b8389ffc7d9d8c1350797b641be6badd908f601c3b963",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "0507ed11aa563241b8cd62e5c3ffa4f221dd32a040c16d0cefc18071ea77b059",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh incremental banner, CRLF and 255 byte boundaries passed",
+                  "xssh incremental banner, CRLF and 255 byte boundaries passed"
+                ],
+                "providerSha256": "3db6bbcd78ba8ca4d1c777f398904dca68eca77b86984dc77486cc7fde1bce22"
+              }
+            }
+          },
+          "wire_bounds": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "258a607ca8c53be271a1a34b66c8514ad3e772b77a3603d66208d18180db986b",
+            "sha256": "e10de0ba3d8feed8b2dfa7f7ef4b176af8a58e28dd47ff7880eed73a9903bf4b",
+            "testSha256": "5b6893b2791cdb4c7d2d07e48550634c5cb3d1fd751e733d29089aa39ae2957a",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "c1650e6353b131afd515e51ff93fa9e8c529a438c439ca5ec152ef4f30918195",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxssh_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "fc90e146758b10091e63d58dca0433327cca259100231931415b7f8f919aec2e",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh wire exact capacity, truncated fields and cursor rollback passed",
+                  "xssh wire exact capacity, truncated fields and cursor rollback passed"
+                ],
+                "providerSha256": "e91190f78f2eec7ade26691e81c6c625d8841effcbd36d3cd6d425ecd3fb2417"
+              },
+              "static": {
+                "imageSha256": "df0f77570da7bd00a6387d8776d5ce7982e17b2ced179d864ec2fc413daf2cb0",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "446c1ee04257114dbb1a66ff41f63ba62cc56da6f0c49aced49c43b36ada40db",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh wire exact capacity, truncated fields and cursor rollback passed",
+                  "xssh wire exact capacity, truncated fields and cursor rollback passed"
+                ],
+                "providerSha256": "3db6bbcd78ba8ca4d1c777f398904dca68eca77b86984dc77486cc7fde1bce22"
+              }
+            }
+          },
+          "wire_contract": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "577b195b7966742d138b93743634b471042d68fb9e19981641c449bd627c4e6c",
+            "sha256": "db43e285eace250d4cdcbcc8ef13942ecf1758298d6aa0a36680b62e8a5ce463",
+            "testSha256": "c63c0866f7926344c77f2503b11da32a6f7ffb51944ece5acdae871789c75c46",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "6b87dcd9b2eb7362ab9e80079abe0a4b62b71415bd300d242eb9c17229eacd6c",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxssh_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "d806eaaebb54a4c0cc08c24520b6eae75935af984e3f95420d6914aa6af54f19",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh wire fixed widths, network order and empty string passed",
+                  "xssh wire fixed widths, network order and empty string passed"
+                ],
+                "providerSha256": "e91190f78f2eec7ade26691e81c6c625d8841effcbd36d3cd6d425ecd3fb2417"
+              },
+              "static": {
+                "imageSha256": "e3209351fd3304c9ed83e7ec544b5e80dde2772472d4cfe7db94c0d71d25ee22",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "313d3546b1632a9c1e30fcef2ccc449ef170d230dbebab9fc7d72b9c83d92255",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh wire fixed widths, network order and empty string passed",
+                  "xssh wire fixed widths, network order and empty string passed"
+                ],
+                "providerSha256": "3db6bbcd78ba8ca4d1c777f398904dca68eca77b86984dc77486cc7fde1bce22"
+              }
+            }
+          },
+          "wire_cursor": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "0b8863fa33180bc0f17c9f46cef11996a29e4e1bb300d7a7dbf567934cd9e526",
+            "sha256": "1ea06836a315a1d5f432af28374a09b10ce75cd0a7e9e24ef249ca4261d13bd9",
+            "testSha256": "8452ef235c7a413862e050ca949eef6b81c0120bc23b8698aa8e6aeb02e576ba",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "1d4537cd4c38b17eb642a010c50911c4f6fe90f147d4504470b77f10edf47482",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxssh_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "bc9dec4ec11ce7ed4ed582015dc6a4cf1156349d532defe1a2b6eac015362821",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
+                  "xssh reader overloads, explicit array lengths and invalid cursor recovery passed"
+                ],
+                "providerSha256": "e91190f78f2eec7ade26691e81c6c625d8841effcbd36d3cd6d425ecd3fb2417"
+              },
+              "static": {
+                "imageSha256": "29c3cf86fe17d0f766fa28881fec0abb4e4b782cbbd8583cb52190c16d8f02c2",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "d329609ed84c3740d76ffd8c0ef6802a0edcf7a269e144435f66b701612a1f59",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
+                  "xssh reader overloads, explicit array lengths and invalid cursor recovery passed"
+                ],
+                "providerSha256": "3db6bbcd78ba8ca4d1c777f398904dca68eca77b86984dc77486cc7fde1bce22"
+              }
+            }
+          },
+          "wire_mpint": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "21ab3f5b13b5c1047319ee832071df41be33d4fbec4a553bda4000e367d80fff",
+            "sha256": "45ac124449ccaf789eb617fda2769d3cfa19957950e9a1df0b3757152bc5f9da",
+            "testSha256": "dfbba0f516fa76099da23ef9a3ae6eb9865ea5d87ac71b310f73f9276654738a",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "393494c6dc9bd3ffeebcf6df433bd606d06aea5d7e63351801c141eb68060408",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxssh_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "de1a80d32b82b49e831115235f90e99b06c8a10b281dd93fcdcb358722ed5a66",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh canonical signed and unsigned mpint boundaries and rollback passed",
+                  "xssh canonical signed and unsigned mpint boundaries and rollback passed"
+                ],
+                "providerSha256": "e91190f78f2eec7ade26691e81c6c625d8841effcbd36d3cd6d425ecd3fb2417"
+              },
+              "static": {
+                "imageSha256": "aa6e1d8b902d093cd6b3baf48ef098750246a73d1708c906783c60f3fee75396",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "44c53d11d0c75cb7ff96defcecbce1010f9e60cd65f8e4918f269ed3e91966f5",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh canonical signed and unsigned mpint boundaries and rollback passed",
+                  "xssh canonical signed and unsigned mpint boundaries and rollback passed"
+                ],
+                "providerSha256": "3db6bbcd78ba8ca4d1c777f398904dca68eca77b86984dc77486cc7fde1bce22"
+              }
+            }
+          },
+          "wire_names": {
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "harnessSha256": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+            "moduleSourceSha256": "bd445e907380354fdfa2553ad4b6c043ba8734113ed05bfa3f41be4e6e12e2e7",
+            "sha256": "d9c96cda3e0b83097f7ed1d40f93002e3dcca23f0d5580adc332236426ebccbf",
+            "testSha256": "eaf2b25776bc268bfb2c8a5c4cdc91e1e784c226ff9480495016e3ff33bc5f15",
+            "variants": {
+              "dynamic": {
+                "imageSha256": "4504e2f5d9a2a2a0ab7952e29284af74ce6f30983a799e6e69beea55a25c3cb2",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libxssh_native.so",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "1ed6435184d9a4d27f277d28119dc6ef247c5ff91eb7cb8000fce0fc8df920b3",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh name validation, preference order and partial match rejection passed",
+                  "xssh name validation, preference order and partial match rejection passed"
+                ],
+                "providerSha256": "e91190f78f2eec7ade26691e81c6c625d8841effcbd36d3cd6d425ecd3fb2417"
+              },
+              "static": {
+                "imageSha256": "23a4b7501c9c5d388d000cedb2195d8404154d38206687748f482be3872d780c",
+                "imports": [
+                  "libm.so.6",
+                  "libmvec.so.1",
+                  "libc.so.6",
+                  "ld-linux-x86-64.so.2"
+                ],
+                "inputsSha256": "58cbe1614dc37cf33fe1b90041fc766b3153b6eee82f1c1f119f0a4c664ca421",
+                "output": [
+                  "shared consumer and selected providers physically unloaded",
+                  "xssh name validation, preference order and partial match rejection passed",
+                  "xssh name validation, preference order and partial match rejection passed"
+                ],
+                "providerSha256": "3db6bbcd78ba8ca4d1c777f398904dca68eca77b86984dc77486cc7fde1bce22"
+              }
+            }
+          }
+        }
+      },
+      "diagnostics": {},
+      "evidenceRoot": "/var/tmp/xrudp-retirement-20261215/linux",
+      "tests": "d943f19594790f24c7663a39c89f7f72f946ded23deafcabe13a6196254d4d3f",
+      "verifiedInputReports": 36
+    }
+  },
+  "inputsSha256": {
+    "dev/release-materials/provenance/xrt-xrudp-endpoint-candidate-20261215.json": "829fda59b2fe93de902451d8f38271cef2f970c9ec3a3559b626589f6bc243cb",
+    "dev/release-materials/provenance/xrt-xssh-wire-candidate-20261215.json": "4abe4eca7e490edc55965bc45d1d9593a20534f62147cb900359e8c70560f5f6",
+    "lib/bindings/xrudp/test/address_owner.xl": "960652d2773f8fcd04e5fb152400de79764be4b507338204cfb6485579219835",
+    "lib/bindings/xrudp/test/cipher_owner.xl": "a46b3d2e4d2d48eb0442e09d85aed4e21befbc3bbd63d70d93f464a122d3173b",
+    "lib/bindings/xrudp/test/endpoint_contract.xl": "2b30180fdec934aa620c602011b4d4668e4b93f7e689f85a84b3d6e3a090e5b7",
+    "lib/bindings/xrudp/test/endpoint_future.xl": "ed0d796a6f1e50ebcef430234947d038c2b8f040ac3ad63a36cb314984b48a66",
+    "lib/bindings/xrudp/test/endpoint_owner.xl": "c2a6ceb11a4db6a0fa1e69754318ddcc1cbce94357f18326dead36aea4495fc3",
+    "lib/bindings/xrudp/test/handshake_owner.xl": "bcac28e5669cc28e82aaa65213bada8703408340d4772b038cb83b6f7181450e",
+    "lib/bindings/xrudp/test/noise_owner.xl": "ce91b72698128bdf653ad33c004960b843bb7301152ff1aa8be2cf337d3cc706",
+    "lib/bindings/xrudp/test/owner_contract.xl": "4f93162287cef7d7f043f086e84c57de54297ea89cd946086e5909deeecc3318",
+    "lib/bindings/xrudp/test/recovery_owner.xl": "f2ffa2a64145a3eb51f5b6d093072a43164f0b2ad9c2f7d7ac21401a4ad1e02f",
+    "lib/bindings/xrudp/test/session_owner.xl": "ccc04a8488d8c0f6c389581dc7531536a917a81526aa34a353ca1075a1a004a3",
+    "lib/bindings/xrudp/test/stream_owner.xl": "d332bf58448550d21b42955adc5aebd3bb74affc01fcb5065345d7da5cdf8703",
+    "lib/bindings/xssh/test/wire_allocations.xl": "4f90f0e434b4f9d9906474d238f9ec4cf8282a06824de18a0a84c01cedf9bd4e",
+    "lib/bindings/xssh/test/wire_banner.xl": "f9a2249d605de2ba7801eada84228ec6de33618d963c5d5774acde023bf751d3",
+    "lib/bindings/xssh/test/wire_bounds.xl": "5b6893b2791cdb4c7d2d07e48550634c5cb3d1fd751e733d29089aa39ae2957a",
+    "lib/bindings/xssh/test/wire_contract.xl": "c63c0866f7926344c77f2503b11da32a6f7ffb51944ece5acdae871789c75c46",
+    "lib/bindings/xssh/test/wire_cursor.xl": "8452ef235c7a413862e050ca949eef6b81c0120bc23b8698aa8e6aeb02e576ba",
+    "lib/bindings/xssh/test/wire_mpint.xl": "dfbba0f516fa76099da23ef9a3ae6eb9865ea5d87ac71b310f73f9276654738a",
+    "lib/bindings/xssh/test/wire_names.xl": "eaf2b25776bc268bfb2c8a5c4cdc91e1e784c226ff9480495016e3ff33bc5f15",
+    "tools/check_xhttp_policy.py": "8a3526646e573a71e862050a49b15395a26c51798cbff7b486c836af69c62d90",
+    "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+    "tools/check_xrt_shared_consumer.py": "e33aaf49947cffe8ba36269ed8ac86690d30801091520861922cd1eda7868adb",
+    "tools/check_xrudp.py": "e8f7a3bc62d2ca06a0c866daf55ad6fbd4484994d769793ae3f623cd4409ecce",
+    "tools/check_xrudp_worker_exit.py": "294cda36cd356843a742a491d1ab2ba1582214cc9eb0c791bed975196040685b",
+    "tools/check_xssh.py": "bcdfcb7d4181dc61546de4145eddeddbbf75cc9ebc5fedfc0e726ee200ccb66d",
+    "tools/test_check_xrt_shared_consumer.py": "38a313d09138d302d2e38267777dbe16973787333df0c857a9675e1326c68d4c"
+  },
+  "normalizedLfSha256": {},
+  "recipeRoot": "F:/xlang-acceptance/xrudp-retirement-20261215",
+  "recipeSha256": {
+    "audit.py": "da08e8ca94de99dadf9ab37baeb6d505b8d312d03f57840b29ea887dc1db1b87",
+    "proof.py": "9f3ab7537d9509684a4b16f457412cb939c3b32c584278f0cfd13bf8d0ef5956",
+    "probe.py": "aa35055c1319034ff12eb896328e4130f49e15733ab4812c1654d32e18ab22b1",
+    "many.py": "a08b5ba57aa3acbaa442433163aefe46c7e80f6f5d0b478b762e9863a6e011a3",
+    "retest.py": "b6f346ea46b781ab07c60bc02446f662507b7e77f83ebee1c34a2ac81fee9b89"
+  },
+  "scope": "The unchanged 11 XRUDP and 7 XSSH contracts each run twice in an isolated loader against restored static and dynamic packages per platform. Failure diagnostics report signed exit, hex status, timeout, stdout and stderr. No automatic retry.",
+  "observation": "The Windows-only diagnostic copy of cipher_owner captures a synchronization handle on its own worker. A zero-time wait tests whether the OS thread has signaled after wait and exitCode, before the exported function returns and on the next host call. A bounded native join precedes cleanup on this instrumented path only. Results vary with scheduling. This demonstrates a timing window, not the cause of either prior interruption. Runtime and upstream unchanged.",
+  "trials": {
+    "first": "observe-1",
+    "extended": "observe-2",
+    "committedTool": "worker-1"
+  }
+}

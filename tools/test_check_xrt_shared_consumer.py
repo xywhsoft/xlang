@@ -1,8 +1,73 @@
-"""Test source relocation for the shared XRT consumer."""
+"""Test source relocation and retirement diagnostics for the shared XRT consumer."""
 
+import json
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from check_xrt_shared_consumer import shared_entry
+from check_xrt_shared_consumer import exercise_module, sha256, shared_entry
+
+
+class SharedLoaderTests(unittest.TestCase):
+    output = b"passed\r\npassed\r\nshared consumer and selected providers physically unloaded\r\n"
+
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.image = Path(temp.name) / "consumer.dll"
+        self.provider = Path(temp.name) / "provider.dll"
+        self.image.write_bytes(b"consumer")
+        self.provider.write_bytes(b"provider")
+        self.report = self.image.parent / "loader-failure.json"
+
+    def failure(self, reason, **kwargs):
+        with patch("check_xrt_shared_consumer.subprocess.run", **kwargs) as run:
+            with self.assertRaisesRegex(RuntimeError, reason):
+                exercise_module(self.image, [self.provider], {}, "passed")
+            run.assert_called_once()
+        result = json.loads(self.report.read_bytes())
+        self.assertEqual(result["files"], {path.name: sha256(path) for path in (self.image, self.provider)})
+        self.assertIn("xl_script_runtime_retire_checked", result["loader"])
+        return result
+
+    def test_success_requires_physical_unload(self):
+        completed = subprocess.CompletedProcess([], 0, self.output, b"")
+        with patch("check_xrt_shared_consumer.subprocess.run", return_value=completed) as run:
+            output = exercise_module(self.image, [], {}, "passed")
+            self.assertIn("faulthandler", run.call_args.args[0])
+        self.assertEqual(output.splitlines(), self.output.decode().splitlines())
+        self.assertFalse(self.report.exists())
+
+    def test_windows_exit_after_both_calls(self):
+        failed = subprocess.CompletedProcess([], 0xC0000005, b"passed\npassed\n", b"last frame\n")
+        result = self.failure("0xC0000005", return_value=failed)
+        self.assertEqual(result["exitCode"], failed.returncode)
+        self.assertEqual(result["stdout"], "passed\npassed\n")
+        self.assertEqual(result["stderr"], "last frame\n")
+        self.assertFalse(result["timedOut"])
+
+    def test_signal_after_unload_message(self):
+        failed = subprocess.CompletedProcess([], -11, self.output, b"")
+        result = self.failure("exit -11", return_value=failed)
+        self.assertEqual(result["exitCode"], -11)
+        self.assertEqual(result["statusHex"], "0xFFFFFFF5")
+
+    def test_missing_confirmation(self):
+        failed = subprocess.CompletedProcess([], 0, b"passed\npassed\n", b"")
+        result = self.failure("unexpected output", return_value=failed)
+        self.assertEqual(result["exitCode"], 0)
+        self.assertFalse(result["timedOut"])
+
+    def test_timeout_with_partial_output(self):
+        timeout = subprocess.TimeoutExpired([], 180, output=b"passed\npar", stderr=b"pending")
+        result = self.failure("timeout", side_effect=timeout)
+        self.assertTrue(result["timedOut"])
+        self.assertIsNone(result["exitCode"])
+        self.assertIsNone(result["statusHex"])
+        self.assertEqual(result["stdout"], "passed\npar")
+        self.assertEqual(result["stderr"], "pending")
 
 
 class SharedEntryTests(unittest.TestCase):

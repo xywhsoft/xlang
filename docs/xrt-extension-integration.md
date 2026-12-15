@@ -1406,6 +1406,23 @@ Windows 首轮还出现两项独立失败，原始结果与复跑分开保存在
 
 复用三字节输入的写入未增加堆分配，仍计入借用、调用和状态检查。端点和 Peer 各创建一个独立的语言引用时多分配一次。异步读提交、请求取消并释放观察者合计多两次，拒绝端口为零的发现任务也多两次。会话移交所需的 Cipher 指针槽仍有一次额外分配。上述结果不能证明零开销。
 
+### Windows 共享模块的工作线程退出诊断
+
+[复验回执](../dev/release-materials/provenance/xrt-shared-worker-exit-20261215.json)记录了 `cipher_owner` 两次卸载中断后的复查。常规[验收工具](../tools/check_xrt_shared_consumer.py)继续使用原用例，在 Windows 和 Linux 各运行 11 个 xrudp 和 7 个 xssh 用例。每种链接方式连续调用两次，合计 72 种组合均实际卸载。失败时在对应链接目录保留 `loader-failure.json`，包含退出码、十六进制状态、超时标志、输出、错误流、装载脚本和模块哈希。验收不自动重试。
+
+[单独的 Windows 诊断](../tools/check_xrudp_worker_exit.py)只在用例副本内获取当前工作线程的同步句柄。表中数字是在各采样点用零超时检查时，Windows 还没有发出线程退出信号的次数。每种链接模式运行 100 批，每批 100 次。最后一列在宿主重新进入模块时取样，给出导出函数返回时尚未退出的次数下界。
+
+| 链接方式 | 总调用 | wait 和 exitCode 返回后 | 导出函数返回前 | 宿主再次进入时 |
+|---|---:|---:|---:|---:|
+| 静态 | 10,000 | 9,739 | 311 | 204 |
+| 动态 | 10,000 | 9,947 | 21 | 9 |
+
+只有诊断程序在每次采样后等待操作系统线程真正退出，再释放句柄。早期独立试验中，最后一列在相同调用次数下分别为 29 和 192，说明调度差异会影响结果。SDK 的 `__xrtThreadWaitDeadline` 在观察到 `XTHREAD_FINISHED` 后可以返回，此时操作系统退出清理可能还在进行。两次历史中断缺少退出码，尚不能据此归因。这次没有改动线程等待语义或运行时。
+
+```powershell
+python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-exit"
+```
+
 ## xssh 原生接口和线格式
 
 [线格式回执](../dev/release-materials/provenance/xrt-xssh-wire-candidate-20261215.json)核对本地 `248ccbf0`、远端 `d6c5d485` 和锁定版本的产品树、声明头、实现头、清单及许可证。Windows 和 Linux 使用各自的 XRT 2.0.0 SDK，另用 `7ffda61d` 的 XRT 2.1.0 做独立对照。仓库中的[候选包](../lib/bindings/xssh/README.md)保留上游实现原始字节。Windows 本机原有包仍在生成目录里，仓库内使用旧 API 的 4 个学习示例和 1 个用例随包替换迁移。
