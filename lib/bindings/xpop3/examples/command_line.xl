@@ -1,0 +1,9 @@
+import "xpop3" as pop
+
+func main(...) as int
+    // 只在内存里组装。动词必须大写，库会加上空格和 CRLF。
+    auto line = pop.Pop3.command("LIST", "2")
+    assert line == "LIST 2\r\n"
+    print(line)
+    return 0
+end

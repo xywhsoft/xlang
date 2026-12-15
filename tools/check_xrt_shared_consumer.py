@@ -138,6 +138,7 @@ def verify(xl, out, package, case, expected):
         fixtures[target.resolve()] = sha256(original)
     entry.write_text(shared_entry(program), encoding="utf8", newline="\n")
     manifest = json.loads((source_root / "xlang.package.json").read_bytes())
+    peers = {item["name"]: artifacts(installed.parent / item["name"]) for item in manifest.get("dependencies", [])}
     sources = [*(Path(src) for src in manifest["artifact"]["xlSources"]), Path(f"vendor/{package}.h")]
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -155,25 +156,30 @@ def verify(xl, out, package, case, expected):
         recorded = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in traced["files"]}
         if (not traced["complete"] or traced.get("XLANG_PACKAGE_PATH")
                 or recorded.get(providers[mode]) != sha256(providers[mode])
+                or any(recorded.get(peer[mode]) != sha256(peer[mode]) for peer in peers.values())
                 or recorded.get(entry) != sha256(entry)
                 or any(recorded.get(path) != digest for path, digest in fixtures.items())
                 or any(recorded.get(installed / path) != sha256(source_root / path) for path in sources)):
             raise ValueError(f"unexpected {mode} shared inputs")
         imports = binary_imports(image, target, env, run)
         names = {lib.lower() for lib in imports}
-        provider = providers["dynamic"]
-        if ENGINE_NAMES.intersection(names) or (provider.name.lower() in names) != (mode == "dynamic"):
+        libraries = [peer["dynamic"] for peer in (*peers.values(), providers)]
+        expected_names = {lib.name.lower() for lib in libraries}
+        if ENGINE_NAMES.intersection(names) or names & expected_names != (expected_names if mode == "dynamic" else set()):
             raise ValueError(f"unexpected {mode} shared imports: {imports}")
         active = dict(env)
         deps = []
         if mode == "dynamic":
-            shutil.copy2(provider, target)
-            deps.append(target / provider.name)
+            for provider in libraries:
+                shutil.copy2(provider, target)
+                deps.append(target / provider.name)
             if not windows:
                 active["LD_LIBRARY_PATH"] = str(target)
         output = exercise_module(image, deps, active, expected)
         results["variants"][mode] = dict(imports=imports, imageSha256=sha256(image), inputsSha256=sha256(proof),
                                         providerSha256=sha256(providers[mode]), output=output.splitlines())
+        if peers:
+            results["variants"][mode]["dependencySha256"] = {key: sha256(v[mode]) for key, v in peers.items()}
         print(package, mode, "called twice and unloaded")
     (out / "report.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf8")
 

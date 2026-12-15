@@ -2,6 +2,7 @@
 
 import argparse
 from copy import deepcopy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,7 +26,12 @@ def layout(checked, core_records):
     return "\n".join(lines) + "\n"
 
 
-def build(package, sdk, host_include, repository, out, *, product, audit, core_records):
+def header_contract_sha256(source_sha, headers):
+    material = json.dumps([source_sha, headers], sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(material.encode()).hexdigest()
+
+
+def build(package, sdk, host_include, repository, out, *, product, audit, core_records, dependencies=()):
     if not re.fullmatch(r"x[a-z0-9]+", product) or package.name != product:
         raise ValueError("unexpected native product name")
     upper, title = product.upper(), product.capitalize()
@@ -61,6 +67,30 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         flags.append("-fPIC")
     flags += [*(f"-D{name}" for name in native["xrtModules"]), "-I", sdk, "-I", include,
               "-I", package / "native", "-I", out, "-I", host_include]
+    # Header dependencies can contribute inline code. Compile against the
+    # staged peer and bind its exact headers into the provider contract.
+    contract_sha = source_sha
+    peer_inputs = {}
+    if dependencies or checked.get("headers"):
+        peers = {p.name: p for p in dependencies}
+        if (len(peers) != len(dependencies) or len(peers) != len(manifest["dependencies"])
+                or set(peers) != {v["name"] for v in manifest["dependencies"]} or set(peers) != set(checked["headers"])):
+            raise ValueError("unexpected header dependencies")
+        for spec in manifest["dependencies"]:
+            name = spec["name"]
+            peer = peers[name]
+            info = json.loads((peer / "xlang.package.json").read_bytes())
+            if any(info[key] != val for key, val in spec.items()):
+                raise ValueError(f"wrong package identity for {name}")
+            headers = checked["headers"][name]
+            if info["artifact"]["xrtModules"] != headers["modules"]:
+                raise ValueError(f"wrong XRT modules for {name}")
+            for path, digest in headers["files"].items():
+                if sha256(peer / path) != digest:
+                    raise ValueError(f"stale dependency header {name}/{path}")
+                peer_inputs[peer / path] = digest
+            flags += ["-I", peer / "include", *(f"-D{m}" for m in headers["modules"] if m not in native["xrtModules"])]
+        contract_sha = header_contract_sha256(source_sha, checked["headers"])
     direct = out / f"{product}-direct.o"
     entry = package / f"native/{product}.c"
     run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
@@ -119,7 +149,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     write_text(out / f"{product}_redirects.h", "".join(f"#undef {name}\n#define {name} (*host_{name})\n" for name in imports))
     write_text(include / f"{product}_host_sha.h",
                f'#define XL6_{upper}_REQUIRED_COUNT {len(imports)}u\n#define XL6_{upper}_FIRST_SYMBOL "{imports[0]}"\n'
-               f'#define XL6_{upper}_XRT_SHA256 "{xrt_sha}"\n#define XL6_{upper}_SHA256 "{source_sha}"\n')
+               f'#define XL6_{upper}_XRT_SHA256 "{xrt_sha}"\n#define XL6_{upper}_SHA256 "{contract_sha}"\n')
     generate("contract.h", include / f"{product}_host.h")
     hosted = out / f"{product}-hosted.o"
     provider = out / "provider.c"
@@ -168,7 +198,10 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     write_text(manifest_path, json.dumps(manifest, indent=2) + "\n")
     if (xrt_sha, source_sha) != (sha256(xrt), sha256(upstream)):
         raise ValueError("a native input changed during artifact construction")
-    return {"templates": templates, "platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
+    if any(sha256(p) != h for p, h in peer_inputs.items()):
+        raise ValueError("a dependency header changed during artifact construction")
+    return {**({"contractInputSha256": contract_sha} if dependencies else {}),
+            "templates": templates, "platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
             "sdkSha256": xrt_sha, "upstreamSha256": source_sha, "exports": shared_exports, "imports": imports,
             "stackProbe": stack_receipt, "adapters": adapters, "localized": localized, "layoutSha256": sha256(include / f"{product}_layout.inc"),
             "auditSha256": sha256(audit_path), "contractSha256": sha256(include / f"{product}_host.h"),
@@ -177,7 +210,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
             "manifestSha256": sha256(manifest_path), "variantManifestSha256": sha256(variant)}
 
 
-def run_cli(description, product, builder):
+def run_cli(description, product, builder, *, header_dependencies=()):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--sdk", required=True, type=Path)
     parser.add_argument("--host-include", required=True, type=Path)
@@ -194,7 +227,8 @@ def run_cli(description, product, builder):
     root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=f".{product}-native-", dir=root) as scratch:
         candidate = stage(product, Path(scratch))
-        report = builder(candidate, args.sdk.resolve(), args.host_include.resolve(), args.xrt.resolve(), out)
+        options = {"dependencies": tuple(root / name for name in header_dependencies)} if header_dependencies else {}
+        report = builder(candidate, args.sdk.resolve(), args.host_include.resolve(), args.xrt.resolve(), out, **options)
         if target.exists() or target.is_symlink():
             raise FileExistsError(target)
         candidate.rename(target)

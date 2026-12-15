@@ -106,7 +106,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | `xws-server` | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，12 个已有完整候选映射，2 个仍有范围限制。Future 暂未接入消息事件，`hasConnection` 仅报告连接是否可取。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
 | 3 | `xmail` | | Windows 和 Linux 离线候选导出 87 个原生函数，xlang 已映射 89 个公开函数中的 65 个，含 16 个教学示例。剩余 22 个外部缓冲区写入和 2 个网络配置函数。[回执](../dev/release-materials/provenance/xrt-xmail-compose-candidate-20261214.json) |
 | 3 | `ximap` | `xmail` | 已核对 101 个 C 函数，依赖 25 个邮件符号。独立包和 IMAP 语言接口待接入。 |
-| 3 | `xpop3` | `xmail` | 已核对 47 个 C 函数，依赖 22 个邮件符号。独立包和 POP3 语言接口待接入。 |
+| 3 | `xpop3` | `xmail` | Windows 和 Linux 离线候选提供 9 个原生函数，已映射 8/47 个，含 4 个教学示例。外部缓冲区写入和 38 个客户端等接口待接入。[离线回执](../dev/release-materials/provenance/xrt-xpop3-wire-candidate-20261215.json) |
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
@@ -420,6 +420,32 @@ python dev/extlibs/xrt-integration/xmail-write-output-20261214/check.py --xl $xl
 ```powershell
 python tools/check_xmail_bench.py --xl $xl --workload locals --linkage static --pairs 21 --warm 128 --out "$out/locals-static"
 ```
+
+## POP3 离线解析和命令组装
+
+[验收回执](../dev/release-materials/provenance/xrt-xpop3-wire-candidate-20261215.json)复核本地与远端 XRT `fc10b6bd`，其中 XMail 和 XPOP3 产品树、合并头、模块清单及许可证与锁定版本一致。两个候选包一起安装和还原。完整 POP3 产品的独立目标文件含 47 个公开函数、10 种记录和枚举、23 个字段、1 个别名、17 个宏和 10 个枚举值。该文件需要 22 个邮件符号，完整网络客户端仍待接入。
+
+- 离线提供者只启用 `XPOP3_MODULE_POP3`，含 9 个上游入口、5 种记录和 12 个字段。XMail 提供从同版本合并头逐字节提取的内部声明和内联函数。构建时检查 XMail 包名、版本、模块和 3 份头文件，将它们和 XPOP3 实现一起计算绑定摘要。POP3 提供者只需宿主的 `xrtMalloc`、`xrtFree` 和 `xrtSetErrorInfo`。
+- [语言接口](../lib/bindings/xpop3/src/wire.xl)用 19 个签名映射 8 个原生函数，提供 16 个常量。两种标记查询直接声明。其余方法投影成功状态、借用区间或接管带显式长度的 XRT 输出。回复中的 `-ERR` 表示服务器拒绝，格式正确时可正常读到状态和正文范围。`CommandWrite` 仍需保留短写长度和诊断。[四个练习](../lib/bindings/xpop3/README.md)依次讲解拆行、邮箱统计、扩展能力与命令拼接。
+- 首次动态联测仅声明包依赖，生成代码未初始化 XMail，上游测试调用邮件正文解码时中断。现已在 XPOP3 中显式导入 XMail。[上游测试入口](../tools/check_xpop3_host.py)只导入 XPOP3，覆盖两种链接方式的 JIT 与独立 AOT。4 个测试函数还在 `54b6942f` 的独立 GCC 构建中通过，覆盖 UIDL 的 6 个长度边界和全部 256 个字节值。
+- Windows 和 Linux 分别恢复 67 和 66 个文件。每端核对 51 份编译输入。5 个契约和 4 个示例完成 18 次源码执行、57 次安装包执行及 288 次独立进程复跑。10 组共享模块各调用两次，核对模块和动态依赖均已卸载。另有 5 项映射检查、26 项通用检查、9 个错误函数类型、6 个字段或常量反例及 12 个语言反例。
+
+[手写 C](../lib/bindings/xpop3/bench/reference.c)和 [xlang](../lib/bindings/xpop3/bench/wire.xl)共用已安装的提供者。11 对进程交替测试。表中为首次操作 → 1,000 次热态均值的中位数，单位为微秒每次，顺序为 C/xlang。预建输入和启动不计时。计时包括循环、结果检查和必要的释放。
+
+| 操作 | Windows 静态 | Windows 动态 | Linux 静态 | Linux 动态 | 分配 C/xlang |
+|---|---|---|---|---|---|
+| 状态行 bytes | 1.1/3.1 → 0.014/0.126 | 0.4/2.3 → 0.013/0.128 | 0.3/0.5 → 0.012/0.088 | 0.3/0.7 → 0.016/0.139 | 0/0 |
+| 状态行 Buffer | 1/7.5 → 0.016/0.783 | 0.4/8.4 → 0.016/0.809 | 0.3/1.5 → 0.014/0.291 | 0.3/2.7 → 0.019/0.84 | 0/0 |
+| 邮箱总量 | 1.3/5.1 → 0.035/0.114 | 0.6/4.8 → 0.033/0.121 | 0.3/0.7 → 0.02/0.078 | 1/1.3 → 0.027/0.121 | 0/0 |
+| 邮件大小 | 1.1/5.7 → 0.013/0.111 | 0.5/5.1 → 0.013/0.12 | 0.3/0.6 → 0.013/0.07 | 0.3/0.8 → 0.016/0.111 | 0/0 |
+| 唯一标识 | 1.1/6.9 → 0.011/0.108 | 0.4/5.1 → 0.012/0.113 | 0.3/0.7 → 0.011/0.077 | 0.3/0.9 → 0.012/0.12 | 0/0 |
+| 能力行 | 1.1/7.3 → 0.011/0.126 | 0.4/7 → 0.011/0.123 | 0.2/0.7 → 0.01/0.092 | 0.3/0.8 → 0.01/0.124 | 0/0 |
+| 查询已知能力 | 1.4/8.3 → 0.012/0.021 | 0.4/5.8 → 0.012/0.021 | 0.3/0.6 → 0.011/0.024 | 0.3/0.6 → 0.023/0.029 | 0/0 |
+| 组装文本命令 | 1.6/10.1 → 0.374/0.515 | 1.1/9.7 → 0.391/0.505 | 0.4/1 → 0.091/0.184 | 2.1/2.8 → 0.324/0.537 | 1/1 |
+| 组装字节命令 | 1.6/10.4 → 0.38/0.503 | 1/10.2 → 0.392/0.505 | 0.5/1 → 0.091/0.188 | 3.3/2.9 → 0.319/0.542 | 1/1 |
+| 非法邮件序号 | 6.8/20 → 0.889/2.611 | 6.2/21.4 → 0.851/2.636 | 1/2.8 → 0.227/0.777 | 2.3/5 → 0.934/2.111 | 1/2 |
+
+解析时不复制输入，xlang 还需要处理调用状态、字节范围和结果。Buffer 需要借用与释放。组装时两边均由上游查询长度再写入，xlang 另有所有权移交和释放管理。错误场景两边都检查原生诊断，xlang 捕获异常时观测到一次额外分配。候选尚未达到零额外开销，原有组合包和正式交付保持原状。
 
 ## Redis 命令编码
 

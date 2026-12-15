@@ -1,0 +1,33 @@
+import "xpop3" as p
+
+func main(...) as int
+    auto ack = p.Pop3.replyParse("+OK")
+    assert ack.Ok and ack.Source.Offset == 0 and ack.Source.Size == 3
+    assert ack.Text.Offset == 3 and ack.Text.Size == 0
+    auto refused = p.Pop3.replyParse(b"-ERR \t \xff!")
+    assert not refused.Ok and refused.Text.Offset == 7 and refused.Text.Size == 2
+    auto totals = p.Pop3.statParse(b"+OK 12 4096")
+    assert totals.Messages == 12 and totals.Bytes == 4096
+    auto empty = p.Pop3.statParse("+OK 0 0")
+    assert empty.Messages == 0 and empty.Bytes == 0
+    auto item = p.Pop3.listParse(" \t9 4000 ")
+    assert item.Message == 9 and item.Bytes == 4000
+    auto high = p.Pop3.listParse(b"1 18446744073709551615")
+    assert high.Message == 1 and high.Bytes == uint64(-1)
+    auto id = p.Pop3.uidlParse("4 xyz")
+    assert id.Id.Offset == 2 and id.Id.Size == 3 and id.Message == 4
+    auto last = p.Pop3.uidlParse(b"18446744073709551615 a")
+    assert last.Message == high.Bytes and last.Id.Offset == 21
+    auto tag = p.Pop3.capabilityParse("UIDL")
+    assert tag.Source.Size == 4 and tag.Name.Size == 4 and tag.Parameters.Offset == 4
+    assert tag.Parameters.Size == 0
+    auto custom = p.Pop3.capabilityParse(b"X_VENDOR!\t 42")
+    assert custom.Source.Offset == 0 and custom.Source.Size == 13
+    assert custom.Name.Offset == 0 and custom.Name.Size == 9
+    assert custom.Parameters.Offset == 11 and custom.Parameters.Size == 2
+    assert p.Pop3.capability("x_vendor!") == 0 and p.Pop3.saslMechanism("unknown") == 0
+    assert p.Pop3.capability("uidl") == p.XPOP3_CAP_UIDL
+    assert p.Pop3.saslMechanism("pLaIn") == p.XPOP3_SASL_PLAIN
+    println("xpop3 line ranges, 64-bit counts and capability lookup passed")
+    return 0
+end

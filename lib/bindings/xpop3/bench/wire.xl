@@ -1,0 +1,84 @@
+import "xpop3" as p
+
+extern "Pop3Sample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xpop3SampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xpop3Reference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto reply = b"+OK 12 4096"
+    auto buf = Buffer(reply)
+    auto item = b"3 1024"
+    auto uid = b"4 example"
+    auto cap = b"X-V2 123"
+    auto name = "UIDL"
+    auto verb = "LIST"
+    auto args = "42"
+    auto data = b"42"
+    auto invalid = b"0 42"
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto line = p.Pop3.replyParse(reply)
+            assert line.Ok and line.Text.Offset == 4 and line.Text.Size == 7
+        elseif scenario == 1 then
+            auto line = p.Pop3.replyParse(buf)
+            assert line.Ok and line.Text.Offset == 4 and line.Text.Size == 7
+        elseif scenario == 2 then
+            auto totals = p.Pop3.statParse(reply)
+            assert totals.Messages == 12 and totals.Bytes == 4096
+        elseif scenario == 3 then
+            auto one = p.Pop3.listParse(item)
+            assert one.Message == 3 and one.Bytes == 1024
+        elseif scenario == 4 then
+            auto id = p.Pop3.uidlParse(uid)
+            assert id.Message == 4 and id.Id.Offset == 2 and id.Id.Size == 7
+        elseif scenario == 5 then
+            auto field = p.Pop3.capabilityParse(cap)
+            assert field.Name.Size == 4 and field.Parameters.Offset == 5
+        elseif scenario == 6 then
+            assert p.Pop3.capability(name) == p.XPOP3_CAP_UIDL
+        elseif scenario == 7 then
+            auto value = p.Pop3.command(verb, args)
+            assert value.length == 9
+        elseif scenario == 8 then
+            auto value = p.Pop3.command(verb, data)
+            assert value.length == 9
+        else
+            bool failed = false
+            try
+                p.Pop3.listParse(invalid)
+            catch Error reason
+                failed = reason.code == 1608
+            end
+            assert failed
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "reply" or name == "buffer" or name == "stat" or name == "list" or name == "uidl" or name == "capability" or name == "lookup" or name == "command" or name == "binary" or name == "invalid"
+    auto mode = c_int((name == "reply" ? 0 : (name == "buffer" ? 1 : (name == "stat" ? 2 : (name == "list" ? 3 : (name == "uidl" ? 4 : (name == "capability" ? 5 : (name == "lookup" ? 6 : (name == "command" ? 7 : (name == "binary" ? 8 : 9))))))))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

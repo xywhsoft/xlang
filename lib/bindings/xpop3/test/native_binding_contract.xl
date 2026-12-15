@@ -1,0 +1,11 @@
+import "xpop3" as p
+
+extern "xpop3RejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert p.Pop3.capability("UIDL") == p.XPOP3_CAP_UIDL
+    assert rejectBadHost()
+    assert p.Pop3.command("STAT") == "STAT\r\n"
+    println("xpop3 provider rejected ABI and symbol mismatches")
+    return 0
+end

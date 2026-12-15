@@ -1,0 +1,40 @@
+import "xpop3" as p
+
+func main(...) as int
+    for k in range(12)
+        bool caught = false
+        try
+            if k == 0 then p.Pop3.replyParse("+ok") end
+            if k == 1 then p.Pop3.replyParse(b"+OK!\r\n") end
+            if k == 2 then p.Pop3.replyParse(b"+OK a\x00b") end
+            if k == 3 then p.Pop3.statParse("-ERR missing") end
+            if k == 4 then p.Pop3.statParse("+OK 18446744073709551616 5") end
+            if k == 5 then p.Pop3.listParse("0 1") end
+            if k == 6 then p.Pop3.listParse("1 2 extra") end
+            if k == 7 then p.Pop3.uidlParse("1 ") end
+            if k == 8 then p.Pop3.uidlParse("2 a b") end
+            if k == 9 then p.Pop3.capabilityParse(".") end
+            if k == 10 then p.Pop3.command("stat") end
+            if k == 11 then p.Pop3.command("LIST", b"1\r\n") end
+        catch Error problem
+            caught = problem.domain == "xrt.mail" and problem.code == 1608 and problem.message.length > 0
+        end
+        assert caught
+    end
+    auto id = Buffer(73)
+    assert id.append(b"1 ") and id.resize(72)
+    for n in range(70)
+        assert id.setByte(2 + n, 65)
+    end
+    assert p.Pop3.uidlParse(id).Id.Size == 70
+    assert id.append(b"X")
+    bool failed = false
+    try
+        p.Pop3.uidlParse(id)
+    catch Error problem
+        failed = problem.message == "POP3 unique ID exceeds 70 bytes"
+    end
+    assert failed and id.resize(72) and p.Pop3.uidlParse(id).Id.Size == 70
+    println("xpop3 malformed lines, integer overflow, UIDL bounds and retry passed")
+    return 0
+end

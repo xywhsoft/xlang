@@ -1,0 +1,26 @@
+import "xpop3" as p
+
+func main(...) as int
+    auto input = Buffer(64)
+    assert input.append(b"+OK 1 4096")
+    auto reply = p.Pop3.replyParse(input)
+    assert reply.Ok and reply.Text.Offset == 4 and reply.Text.Size == 6
+    assert p.Pop3.statParse(input).Bytes == 4096
+    assert input.resize(0) and input.append(b"9 42")
+    assert p.Pop3.listParse(input).Message == 9
+    auto id = p.Pop3.uidlParse(input)
+    assert id.Id.Offset == 2 and id.Id.Size == 2
+    auto name = p.Pop3.capabilityParse(input)
+    assert name.Name.Size == 1 and name.Parameters.Offset == 2
+    assert input.resize(0) and input.append(b"bad\r\n")
+    bool failed = false
+    try
+        p.Pop3.replyParse(input)
+    catch Error reason
+        failed = reason.domain == "xrt.mail" and reason.code == 1608
+    end
+    assert failed and input.resize(8192) and input.resize(0)
+    assert reply.Text.Size == 6 and id.Id.Size == 2
+    println("xpop3 buffer borrows release on success and error")
+    return 0
+end

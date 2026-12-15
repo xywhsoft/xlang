@@ -1,0 +1,77 @@
+import xmail
+
+export const c_uint XPOP3_COMMAND_MAX = 512
+export const c_uint XPOP3_AUTH_COMMAND_MAX = 255
+export const c_uint XPOP3_AUTH_RESPONSE_MAX = 12288
+export const c_uint XPOP3_CAP_TOP = 1
+export const c_uint XPOP3_CAP_USER = 2
+export const c_uint XPOP3_CAP_SASL = 4
+export const c_uint XPOP3_CAP_RESP_CODES = 8
+export const c_uint XPOP3_CAP_LOGIN_DELAY = 16
+export const c_uint XPOP3_CAP_PIPELINING = 32
+export const c_uint XPOP3_CAP_EXPIRE = 64
+export const c_uint XPOP3_CAP_UIDL = 128
+export const c_uint XPOP3_CAP_IMPLEMENTATION = 256
+export const c_uint XPOP3_CAP_STLS = 512
+export const c_uint XPOP3_SASL_PLAIN = 1
+export const c_uint XPOP3_SASL_XOAUTH2 = 2
+export const c_uint XPOP3_SASL_OAUTHBEARER = 4
+
+export extern "XL6Pop3Range" struct ByteRange @header("xlang_xpop3.h")
+    c_size Offset
+    c_size Size
+end
+
+export extern "XL6Pop3Reply" struct ReplyView @header("xlang_xpop3.h")
+    ByteRange Source
+    ByteRange Text
+    bool Ok
+end
+
+export extern "xpop3stat" struct Stat @header("xlang_xpop3.h")
+    uint64 Messages
+    uint64 Bytes
+end
+
+export extern "xpop3listview" struct ListView @header("xlang_xpop3.h")
+    uint64 Message
+    uint64 Bytes
+end
+
+export extern "XL6Pop3Uidl" struct UidlView @header("xlang_xpop3.h")
+    uint64 Message
+    ByteRange Id
+end
+
+export extern "XL6Pop3Capability" struct CapabilityView @header("xlang_xpop3.h")
+    ByteRange Source
+    ByteRange Name
+    ByteRange Parameters
+end
+
+export class Pop3
+    static extern "xl6Pop3ReplyParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func replyParse(bytes line) as ReplyView
+    static extern "xl6Pop3ReplyParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func replyParse(Buffer line) as ReplyView
+    static extern "xl6Pop3ReplyParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func replyParse(string line) as ReplyView
+
+    static extern "xl6Pop3StatParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func statParse(bytes line) as Stat
+    static extern "xl6Pop3StatParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func statParse(Buffer line) as Stat
+    static extern "xl6Pop3StatParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func statParse(string line) as Stat
+
+    static extern "xl6Pop3ListParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func listParse(bytes line) as ListView
+    static extern "xl6Pop3ListParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func listParse(Buffer line) as ListView
+    static extern "xl6Pop3ListParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func listParse(string line) as ListView
+
+    static extern "xl6Pop3UidlParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func uidlParse(bytes line) as UidlView
+    static extern "xl6Pop3UidlParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func uidlParse(Buffer line) as UidlView
+    static extern "xl6Pop3UidlParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func uidlParse(string line) as UidlView
+
+    static extern "xl6Pop3CapabilityParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func capabilityParse(bytes line) as CapabilityView
+    static extern "xl6Pop3CapabilityParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func capabilityParse(Buffer line) as CapabilityView
+    static extern "xl6Pop3CapabilityParse" @header("xlang_xpop3.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func capabilityParse(string line) as CapabilityView
+
+    static extern "xrtPop3Capability" @header("xlang_xpop3.h") @no_raise @c_text_view(0) func capability(string name) as c_uint
+    static extern "xrtPop3SaslMechanism" @header("xlang_xpop3.h") @no_raise @c_text_view(0) func saslMechanism(string name) as c_uint
+    static extern "xl6Pop3Command" @header("xlang_xpop3.h") @no_raise @c_text_view(0) @c_span(1,"const char*","size_t") @c_output_text(3,4,"char*","size_t","xrt",0,utf8) func command(string verb, string arguments="") as string
+    static extern "xl6Pop3Command" @header("xlang_xpop3.h") @no_raise @c_text_view(0) @c_span(1,"const char*","size_t") @c_output_bytes(3,4,"char*","size_t","xrt",0) func command(string verb, bytes arguments) as bytes
+end

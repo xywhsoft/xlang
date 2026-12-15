@@ -1,0 +1,13 @@
+import "xpop3" as pop
+
+func main(...) as int
+    // STAT 统计整个邮箱，LIST 列出一封邮件的序号和大小。
+    auto mailbox = pop.Pop3.statParse("+OK 12 4096")
+    auto item = pop.Pop3.listParse("1 280")
+    assert item.Message == 1 and item.Bytes <= mailbox.Bytes
+    // 服务器给出的唯一标识来自 UIDL 行，不能用邮件序号替代。
+    auto record = pop.Pop3.uidlParse("1 sample-001")
+    assert record.Message == item.Message and record.Id.Size == 10
+    println(mailbox.Messages, mailbox.Bytes)
+    return 0
+end

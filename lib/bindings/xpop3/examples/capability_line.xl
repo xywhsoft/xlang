@@ -1,0 +1,12 @@
+import "xpop3" as pop
+
+func main(...) as int
+    // 名称查表忽略大小写，未知扩展返回 0。
+    assert pop.Pop3.capability("uidl") == pop.XPOP3_CAP_UIDL
+    // 仍可解析未知扩展。这里的名称是 X-V2，参数是 123。
+    auto field = pop.Pop3.capabilityParse(b"X-V2 123")
+    assert pop.Pop3.capability("X-V2") == 0
+    assert field.Parameters.Offset == 5
+    println(field.Name.Size, field.Parameters.Size)
+    return 0
+end

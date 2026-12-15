@@ -1,0 +1,13 @@
+import "xmail" as mail
+import "xpop3" as pop
+
+func main(...) as int
+    // 先让邮件库识别行尾。解析器只接收去掉 CRLF 后的一行。
+    auto code, line, consumed = mail.lineRead(b"+OK ready\r\n", c_size(512))
+    assert code == mail.XMAIL_NEXT_ITEM and consumed == 11
+    auto status = pop.Pop3.replyParse(line ?? b"")
+    assert status.Ok
+    // Text 给出原行中的字节范围，ready 从第 4 个偏移开始。
+    println(status.Text.Offset, status.Text.Size)
+    return 0
+end

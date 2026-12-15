@@ -1,0 +1,19 @@
+{
+  "format": "xlang-package-1",
+  "name": "xpop3",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": ["native/xpop3.c"],
+    "xlSources": ["src/wire.xl"],
+    "includeDirs": ["include"],
+    "xrtModules": ["XRT_MODULE_CORE"]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {"name": "xmail", "version": "1.0.0", "abiVersion": "1"}
+  ]
+}
