@@ -20,9 +20,9 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括�
 由对象生命周期调用的函数及 xlang 直接声明。还需分别验收运行时分支、类型与字段、
 回调、错误及资源寿命。LevelDB 的公开 C++ 接口另行核对。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 256 个、Linux x64 有 253 个
-xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 多出的三项为 RocksDB 列族导入、
-索引批次固定读取和 SST 空间管理器。
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 263 个、Linux x64 有 261 个
+xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
+索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
@@ -34,7 +34,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 多出的三�
 | MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
 | PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 | 24 |
 | RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 | 25 |
-| RocksDB | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-sst-20261215.json) | 26 | 23 |
+| RocksDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-options-20261215.json) | 33 | 31 |
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
 | GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
 | ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
@@ -1139,6 +1139,33 @@ xlang 直接声明合计引用 381 个。Linux 为 881 个中的 335 个。这�
 调用和上游标注不支持的声明，不能据此推断完整功能覆盖率。后续包括自定义合并运算符、
 时间戳迭代、其他配置以及仅 C++ 提供的功能。
 [2.6.0 验收记录和逐函数调用次数](../dev/release-materials/provenance/extlib-api-parity-rocksdb-sst-20261215.json)
+
+### RocksDB 2.7.0 候选包
+
+[范围扫描示例](../lib/bindings/kv_native/examples/scan.xl)在关闭选项和数据库后继续读取游标。
+游标保留上下界、时间戳和快照，修改共享的读选项时才复制设置。
+[包说明](../lib/bindings/kv_native/rocksdb.md)列出读取层级、时间单位、写入约束与资源释放顺序。
+
+| C 接口组 | Windows 11.1.1 | Linux 9.11.2 | 实测范围 |
+| --- | ---: | ---: | --- |
+| ReadOptions | 36 | 37 | 全部公开读选项，含快照、空边界、缓存、前缀和读时间戳。Linux 保留 managed 入口，启用后由引擎返回不支持错误 |
+| WriteOptions | 14 | 14 | 同步、禁用 WAL、忽略缺失列族、禁止降速、低优先级和批量插入提示，覆盖普通写入与两类批次 |
+| 迭代器 | 19 | 16 | 单次获取多个列族的一致视图、独立释放、刷新、重新定位、历史版本及删除记录 |
+| 批量固定读取与缓存探测 | 4 | 3 | 重复键、空键、逐项失败、关闭父对象后读取、区分缓存空值、确定未命中与不确定结果 |
+| SingleDelete | 2 | 2 | 默认和命名列族的单次删除 |
+
+历史迭代保留原生内部键，另可读取用户键、时间戳、序列号和记录类型。Windows 提供三项
+迭代器切片入口和一项批量切片入口。两平台均从独立程序导入表核对 42 个读写选项函数，
+其中 31 个也由桥接库使用。通过[调用跟踪工具](../tools/check_rocksdb_transactions.py)
+的 `--include-indexed --include-sst --include-options` 组合，核对事务、索引批次、SST 和本轮
+接口的桥接调用。按函数名去重，JIT 和独立 AOT 在 Windows 各执行 254 个目标函数，
+在 Linux 各执行 244 个。两端各通过 6 组原生测试，包含分配失败、部分领取和资源关闭顺序。
+Linux 通过 ASan、UBSan 和泄漏检查。2.6.0 的桥接导出全部保留，两端均回归 2.0.0 和 2.6.0 的独立程序。
+
+按公开头和实际导出的交集，桥接导入及直接声明引用的函数名为 Windows 436/1,048、
+Linux 387/881。此数包含内部依赖。异步 I/O、超时和预读已验证选项传递，文件系统实际调度
+仍待验证。自定义合并运算符、后台回调、压实和其他数据库配置、仅 C++ 提供的功能仍需补齐。
+[2.7.0 验收记录和逐函数调用次数](../dev/release-materials/provenance/extlib-api-parity-rocksdb-options-20261215.json)
 
 ## libusb 2.1.0 候选包
 
