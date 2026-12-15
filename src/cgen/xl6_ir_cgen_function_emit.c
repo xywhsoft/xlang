@@ -1021,6 +1021,72 @@ static int xl6IrCgenIndexDirection(const XL6_IrModule* module,const XL6_IrFuncti
     return index==load ? 1 : -1;
 }
 
+/* A single private scalar update can use its slot directly in the
+ * loop. Restore the captured left operand before either checked exit. */
+static const char* xl6IrCgenIndexUpdate(const XL6_IrModule* module,
+    const XL6_IrInstruction* load,const XL6_IrInstruction* read,const XL6_IrBlock* normal)
+{
+    if (load->kind!=XL6_IR_INSTR_LOAD || load->type!=read->type || normal->instructionCount!=3) return NULL;
+    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,load->targetSymbol);
+    const XL6_IrCgenValueSite* value=xl6IrCgenValueSite(module,load->result);
+    const XL6_IrInstruction* op=&module->instructions[normal->firstInstruction];
+    if (!slot || slot->kind!=XL6_IR_STORAGE_LOCAL ||
+        xl6IrCgenActiveValues->borrowSlots[slot-module->storages].mayAlias ||
+        !value || value->reassigned || value->useCount!=1 || value->scalarDepth ||
+        op->kind!=XL6_IR_INSTR_BINARY || op->type!=load->type ||
+        !xl6IrCgenByteLoopArgs(module,op,load->result,read->result) ||
+        !xl6IrCgenForwardedScalar(module,op->result) ||
+        op[1].kind!=XL6_IR_INSTR_STORE || op[1].targetSymbol!=load->targetSymbol ||
+        !xl6IrCgenByteLoopArgs(module,op+1,op->result,0)) return NULL;
+    switch (op->opcode) {
+    case XL6_IR_OPCODE_ADD: case XL6_IR_OPCODE_SUB: case XL6_IR_OPCODE_MUL:
+    case XL6_IR_OPCODE_BIT_AND: case XL6_IR_OPCODE_BIT_OR: case XL6_IR_OPCODE_BIT_XOR:
+        return xl6IrCgenOperator(op->opcode);
+    default: return NULL;
+    }
+}
+
+/* Enter the second half first for an odd remaining count. The hidden
+ * cursor can be -1 there, but the actual subscript is cursor+1. Each
+ * exit restores the current ordinal before invoking any cleanup. */
+static void xl6IrCgenEmitIndexPair(XL6_Output* out,const XL6_IrInstruction* load,
+    const XL6_IrInstruction* read,const char* update,int direction,unsigned cursor,
+    unsigned index,XL6_IrBlockId header,XL6_IrBlockId success,XL6_IrBlockId failure)
+{
+    unsigned id=read->result;
+    xl6OutputPrintf(out,
+        "        if ((index_until-s%u)&1) { --s%u; goto index_odd_%u; }\n"
+        "index_pair_%u:;\n",cursor,cursor,id,id);
+    for (unsigned i=0;i<2;++i) {
+        if (i) xl6OutputPrintf(out,"index_odd_%u:;\n",id);
+        xl6OutputPrintf(out,"        xlir_jump_if_leaf_cleanup_empty(index_take_%u_%u);\n",id,i);
+        if (i) xl6OutputPrintf(out,"        ++s%u;\n",cursor);
+        xl6OutputPrintf(out,
+            "        goto index_miss_%u;\n"
+            "index_take_%u_%u:;\n"
+            "        v%u=index_items[%s(s%u%s)];\n"
+            "        xlir_jump_if_leaf_cleanup_empty(index_step_%u_%u);\n",
+            id,id,i,id,direction>0 ? "" : "index_count-1-(size_t)",cursor,i ? "+1" : "",id,i);
+        if (i) xl6OutputPrintf(out,"        ++s%u;\n",cursor);
+        xl6OutputPrintf(out,
+            "        goto index_drain_%u;\n"
+            "index_step_%u_%u:;\n"
+            "        s%u %s= v%u;\n",id,id,i,load->targetSymbol,update,id);
+    }
+    xl6OutputPrintf(out,
+        "        if ((s%u+=2)<index_until) goto index_pair_%u;\n"
+        "        goto b%u;\n"
+        "index_drain_%u:;\n"
+        "        v%u=s%u;\n"
+        "        if (!xl6ErrorScopeCompleteLeafCleanupV1()) goto b%u;\n"
+        "        goto b%u;\n"
+        "index_miss_%u:;\n"
+        "        v%u=s%u; v%u=%ss%u;\n"
+        "      }\n    }\n#endif\n",cursor,id,(unsigned)header,id,load->result,load->targetSymbol,
+        (unsigned)failure,(unsigned)success,id,load->result,load->targetSymbol,index,
+        direction>0 ? "" : "-1-",cursor);
+}
+
 /* Enter after evaluating the first index. A miss or pending work at the
  * read falls through with this iteration's operands already materialized.
  * The second poll belongs to the receiver cleanup, after the value is read.
@@ -1066,16 +1132,27 @@ static int xl6IrCgenEmitIndexLoop(XL6_Output* out,const XL6_IrModule* module,
         const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,prefix[1].targetSymbol);
         if (xl6IrCgenActiveValues->borrowSlots[slot-module->storages].uses==2 &&
             xl6IrCgenForwardedScalar(module,prefix->result)) prefix+=2;
+        const char* update=prefix+1==plan.receiver && latch->instructionCount==4 &&
+            jump[-1].targetSymbol==cursor && xl6IrCgenForwardedScalar(module,jump[-3].result) &&
+            xl6IrCgenForwardedScalar(module,jump[-2].result)
+            ? xl6IrCgenIndexUpdate(module,prefix,read,normal) : NULL;
         indexEnd=plan.receiver+4;
         xl6OutputPrintf(out,
             "      else if (index_items && (uint64_t)s%u<index_count && index_count<=INT64_MAX) {\n"
-            "        int64_t index_until=(uint64_t)s%u<=index_count ? s%u : (int64_t)index_count;\n"
+            "        int64_t index_until=(uint64_t)s%u<=index_count ? s%u : (int64_t)index_count;\n",
+            cursor,limit,limit);
+        if (update) {
+            xl6IrCgenEmitIndexPair(out,prefix,read,update,direction,cursor,args[1],
+                jump->trueTarget,plan.afterCleanup,cleanup->falseTarget);
+            return !xl6OutputHasFailed(out);
+        }
+        xl6OutputPrintf(out,
             "        for (;;) {\n"
             "          xlir_jump_if_leaf_cleanup_empty(index_item_%u);\n"
             "          v%u=%ss%u; break;\n"
             "index_item_%u:;\n"
             "          v%u=index_items[%ss%u];\n",
-            cursor,limit,limit,id,args[1],direction>0 ? "" : "-1-",cursor,
+            id,args[1],direction>0 ? "" : "-1-",cursor,
             id,id,direction>0 ? "" : "index_count-1-(size_t)",cursor);
     } else xl6OutputPrintf(out,
         "      else if (index_items && index_count<=INT64_MAX) for (;;) {\n"

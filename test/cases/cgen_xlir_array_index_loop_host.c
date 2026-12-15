@@ -59,6 +59,43 @@ static void poll(void)
 #undef xrtTypedArrayConstData
 #undef xrtTypedArrayConstGet
 
+static void checkUpdates(void)
+{
+    for (int tail=0;tail<=1;++tail) {
+        xlir_result_i64 (*walk)(int64_t,int64_t)=tail ? xlir_fn_11 : xlir_fn_10;
+        for (int64_t n=0;n<=9;++n) {
+            // The failing read is just beyond the valid prefix, even
+            // with a limit that would overflow a rounded-up loop bound.
+            int64_t full=101+(tail ? -1 : 1)*n*(n+1)/2;
+            views=reads=polls=0;
+            xlir_result_i64 r=walk(n,INT64_MAX);
+            assert(r.ok && r.value==-full && !xrtGetError());
+#ifdef xlir_leaf_cleanup_head
+            assert(!reads && polls==2*n);
+            for (interrupt=1;interrupt<=2*n;++interrupt) {
+                int64_t done=(interrupt-1)/2;
+                int64_t prefix=tail ? 101-done*(2*n-done+1)/2 : 101+done*(done+1)/2;
+                for (unsigned fail=0;fail<=1;++fail) {
+                    views=reads=polls=drained=0;
+                    failCleanup=fail!=0;
+                    r=walk(n,n);
+                    assert(r.ok && r.value==(fail ? -prefix : full) && !xrtGetError());
+                    assert(drained==1 && reads==interrupt%2);
+                }
+            }
+            interrupt=0;
+            failCleanup=false;
+            for (missing=1;missing<=2;++missing) {
+                views=reads=0;
+                r=walk(n,n);
+                assert(r.ok && r.value==full && views==n && reads==n && !xrtGetError());
+            }
+            missing=0;
+#endif
+        }
+    }
+}
+
 int main(void)
 {
     assert(xrtMemDebugEnable(true));
@@ -118,6 +155,7 @@ int main(void)
     r=xlir_fn_5(0,1);
     assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
     xrtClearError();
+    checkUpdates();
     for (unsigned k=0;k<6;++k) {
         int64_t index[]={INT64_MIN,INT64_MAX,-8,7,5,0};
         r=xlir_fn_1(k==5 ? 0 : 7,index[k],k==4 ? 3 : 1);

@@ -132,6 +132,76 @@ func crossing(int start, int stop) as int
     return total
 end
 
+// An interrupt at either poll must expose the last completed update.
+// Use a nonzero seed to distinguish an empty prefix from a missing result.
+func forwardSum(int size, int limit) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[i] = i + 1
+    end
+    int total = 101
+    try
+        for i in range(limit)
+            total += data[i]
+        end
+    catch err
+        return -total
+    end
+    return total
+end
+
+func tailDifference(int size, int limit) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[i] = i + 1
+    end
+    int total = 101
+    try
+        for i in range(limit)
+            total -= data[-1 - i]
+        end
+    catch err
+        return -total
+    end
+    return total
+end
+
+// Only the middle three items are common to these two ranges.
+func masks() as int
+    array<int> data = array<int>[1, 2, 4, 8, 16]
+    // Keep this a managed array instead of a fixed stack literal.
+    assert data.reserve(9)
+    int bits = 0
+    for i in range(4)
+        bits |= data[i]
+    end
+    int tail = 0
+    for i in range(4)
+        tail |= data[-1 - i]
+    end
+    int common = 31
+    for i in range(5)
+        common &= data[i]
+    end
+    int parity = 0
+    for i in range(5)
+        parity = parity ^ data[i]
+    end
+    int product = 1
+    for i in range(5)
+        product *= data[-1 - i]
+    end
+    assert common == 0 and parity == 31 and product == 1024
+    return bits & tail
+end
+
+assert masks() == 14
+assert forwardSum(0, 0) == 101 and tailDifference(0, 1) == -101
+assert forwardSum(9, 3) == 107 and tailDifference(9, 3) == 77
+assert forwardSum(8, 8) == 137 and tailDifference(8, 8) == 65
+assert forwardSum(9, 10) == -146 and tailDifference(9, 10) == -56
 assert crossing(-2, 2) == 56
 assert direct(7, 0) == 0 and direct(0, 1) == -1
 assert direct(7, 7) == 140 and direct(7, 8) == -148
