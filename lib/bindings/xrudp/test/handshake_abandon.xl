@@ -1,0 +1,60 @@
+import "xrudp" as r
+
+class Listener
+    r.Handshake? slot = null
+end
+
+func abandon()
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto key = Buffer(32)
+    assert key.append(b"\x03") and key.resize(32)
+    r.Address source
+    source.Family = c_uchar(4)
+    source.Port = c_ushort(42000)
+    source.Address[0] = c_uchar(198)
+    source.Address[1] = c_uchar(51)
+    source.Address[2] = c_uchar(100)
+    source.Address[3] = c_uchar(2)
+    r.HandshakeConfig config
+    config.Parameters = r.Handshake.parametersDefault()
+    config.Scope[0] = c_uchar(7)
+    config.BindContext = true
+    config.ApplicationContext[0] = c_uchar(9)
+    auto now = uint64(100)
+    auto client = r.Handshake.allocate()
+    assert client.start(config, a, pubB, now) == r.XRUDP_OK
+    auto hello = Buffer(144)
+    auto retry = Buffer(136)
+    auto first = Buffer(312)
+    assert hello.resize(144) and retry.resize(136) and first.resize(312)
+    auto sent, n, due = client.next(now, hello)
+    assert sent == r.XRUDP_OK and n == 144 and due == now + uint64(250000)
+    auto challenge, len = r.Handshake.retry(key, config.Scope, pubB, source, now, hello, retry)
+    assert challenge == r.XRUDP_OK and len == 136
+    assert client.input(retry, now) == r.XRUDP_OK
+    auto wrote, m, nextDue = client.next(now, first)
+    assert wrote == r.XRUDP_OK and m == 312
+    auto listener = Listener()
+    auto server = r.Handshake.allocate(func(r.NoisePeer peer) as bool
+        return listener.slot != null and peer.matches(pubA)
+    end)
+    listener.slot = server
+    auto rotated = Buffer(32)
+    assert rotated.append(b"R") and rotated.resize(32)
+    assert server.acceptByTrust(config, b, pubB, rotated, key, source, now, first) == r.XRUDP_OK
+    client.close()
+    // Leave the pending proof, its native protector and its callback cycle to retirement.
+end
+
+func main(...) as int
+    abandon()
+    println("xrudp handshake callback cycle with pending proof prepared for module retirement")
+    return 0
+end

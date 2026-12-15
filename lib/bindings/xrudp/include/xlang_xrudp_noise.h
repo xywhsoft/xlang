@@ -13,13 +13,25 @@ typedef struct XL6RudpTrustOwner {
 } XL6RudpTrustOwner;
 typedef bool (*XL6RudpTrust)(const unsigned char*, size_t, void*);
 typedef struct XL6RudpNoiseScope { unsigned char active; } XL6RudpNoiseScope;
-typedef struct XL6RudpAuthorizedNoise {
-    xrudpnoise* Native;
+typedef struct XL6RudpTrustRegistration {
     XL6RudpTrust Handler;
     void* User;
     XL6RudpTrustOwner Owner;
     bool InTrust;
+} XL6RudpTrustRegistration;
+
+typedef struct XL6RudpAuthorizedNoise {
+    XL6RudpTrustRegistration Trust;
+    xrudpnoise* Native;
 } XL6RudpAuthorizedNoise;
+
+/* Both owning records start with the registration. A callback context and
+ * a policy raw pointer therefore address the same initial subobject. */
+bool xl6RudpAuthorizePeer(const unsigned char* key, void* raw);
+bool xl6RudpAllowCall(void* raw);
+bool xl6RudpBeginCall(void* raw, void* storage);
+bool xl6RudpEndCall(void* storage);
+bool xl6RudpTraceTrust(const void* raw, XL6_ModuleOwnershipVisit visit, void* context);
 
 static inline bool xl6RudpNoisePublic(const void* secret, size_t size, void* output, size_t capacity)
 {

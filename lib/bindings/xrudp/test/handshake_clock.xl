@@ -1,0 +1,61 @@
+import "xrudp" as r
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto key = Buffer(32)
+    assert key.append(b"\x03") and key.resize(32)
+    r.Address source
+    source.Family = c_uchar(4)
+    source.Port = c_ushort(42000)
+    source.Address[0] = c_uchar(198)
+    source.Address[1] = c_uchar(51)
+    source.Address[2] = c_uchar(100)
+    source.Address[3] = c_uchar(2)
+    r.HandshakeConfig config
+    config.Parameters = r.Handshake.parametersDefault()
+    config.Scope[0] = c_uchar(7)
+    config.BindContext = true
+    config.ApplicationContext[0] = c_uchar(9)
+    auto now = uint64(100)
+    auto client = r.Handshake.allocate()
+    config.TimeoutUs = uint64(1000000)
+    assert client.start(config, a, pubB, now) == r.XRUDP_OK
+    auto output = Buffer(144)
+    assert output.resize(144)
+    auto initial, count, deadline = client.next(now, output)
+    assert initial == r.XRUDP_OK and count == 144 and deadline == now + uint64(250000)
+    auto original = output.toBytes()
+    auto status, written, due = client.next(now + uint64(1), output)
+    assert status == r.XRUDP_TIMEOUT and written == 0 and due == deadline
+    auto read, pending = client.info()
+    assert read == r.XRUDP_OK and pending.Phase == r.XRUDP_HANDSHAKE_RETRY and pending.Attempts == 1
+    assert pending.DeadlineUs == now + uint64(1000000)
+    assert output.resize(143)
+    auto small, none, stillDue = client.next(deadline, output)
+    assert small == r.XRUDP_LIMIT and none == 0 and stillDue == deadline
+    auto checked, before = client.info()
+    assert checked == r.XRUDP_OK and before.Attempts == 1
+    assert output.resize(144)
+    auto sent, n, later = client.next(deadline, output)
+    assert sent == r.XRUDP_OK and n == 144 and later == deadline + uint64(500000)
+    assert output.toBytes() == original
+    auto stale, ignored, earlier = client.next(now, output)
+    assert stale == r.XRUDP_ARGUMENT and ignored == 0
+    auto last, size, next = client.next(later, output)
+    assert last == r.XRUDP_OK and size == 144 and next == pending.DeadlineUs and output.toBytes() == original
+    auto timeout, zero, at = client.next(next, output)
+    assert timeout == r.XRUDP_TIMEOUT and zero == 0 and at == next
+    auto endCode, failed = client.info()
+    assert endCode == r.XRUDP_OK and failed.Phase == r.XRUDP_HANDSHAKE_FAILED
+    assert failed.Failure == r.XRUDP_TIMEOUT and failed.Attempts == 3
+    client.close()
+    println("xrudp cached flights, backoff, short output, clock regression and absolute timeout passed")
+    return 0
+end

@@ -14,45 +14,45 @@ const XL6_ForeignViewDescriptorV1 xl6RudpNoisePolicy = {
 
 /* Only the callback variant owns a registration. The native API borrows
  * its context until Destroy and invokes the predicate on the owner thread. */
-static bool authorizePeer(const unsigned char* key, void* raw)
+bool xl6RudpAuthorizePeer(const unsigned char* key, void* raw)
 {
-    XL6RudpAuthorizedNoise* owner = raw;
+    XL6RudpTrustRegistration* owner = raw;
     owner->InTrust = true;
     bool accepted = owner->Handler(key, XRUDP_KEY_SIZE, owner->User);
     owner->InTrust = false;
     return accepted;
 }
 
-static bool allowNoiseCall(void* raw)
+bool xl6RudpAllowCall(void* raw)
 {
-    if (!((const XL6RudpAuthorizedNoise*)raw)->InTrust) return true;
+    if (!((const XL6RudpTrustRegistration*)raw)->InTrust) return true;
     xrtSetErrorKind(XERR_STATE);
     return false;
 }
 
-static bool beginNoiseCall(void* raw, void* storage)
+bool xl6RudpBeginCall(void* raw, void* storage)
 {
     (void)storage;
-    return allowNoiseCall(raw);
+    return xl6RudpAllowCall(raw);
 }
 
-static bool endNoiseCall(void* storage)
+bool xl6RudpEndCall(void* storage)
 {
     (void)storage;
     return true;
 }
 
-static bool traceNoise(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+bool xl6RudpTraceTrust(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
 {
-    const XL6RudpAuthorizedNoise* owner = raw;
-    return visit(owner->Owner.reference, context);
+    const XL6RudpTrustRegistration* owner = raw;
+    return !owner->Handler || visit(owner->Owner.reference, context);
 }
 
 void xl6RudpAuthorizedNoiseDestroy(XL6RudpAuthorizedNoise* owner)
 {
     if (!owner) return;
     xrtRudpNoiseDestroy(owner->Native);
-    (void)owner->Owner.Drop(owner->Owner.reference.Data);
+    (void)owner->Trust.Owner.Drop(owner->Trust.Owner.reference.Data);
     xrtFree(owner);
 }
 
@@ -66,8 +66,8 @@ const XL6_ForeignViewDescriptorV1 xl6RudpAuthorizedNoisePolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xrudp.authorizedNoise", .watchAlignment = 1,
     .callBytes = sizeof(XL6RudpNoiseScope), .callAlignment = _Alignof(XL6RudpNoiseScope),
-    .CallBegin = beginNoiseCall, .CallEnd = endNoiseCall, .RequestClose = allowNoiseCall,
-    .TraceRaw = traceNoise, .Destroy = dropAuthorized,
+    .CallBegin = xl6RudpBeginCall, .CallEnd = xl6RudpEndCall, .RequestClose = xl6RudpAllowCall,
+    .TraceRaw = xl6RudpTraceTrust, .Destroy = dropAuthorized,
     .flags = XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY
 };
 
@@ -82,9 +82,9 @@ static int withTrust(xrudpnoiseconfig* config, XL6RudpTrust handler, void* user,
         xrtFree(owner);
         return XRUDP_NO_MEMORY;
     }
-    *owner = (XL6RudpAuthorizedNoise){NULL, handler, user, *callback, false};
-    config->Trust = authorizePeer;
-    config->TrustContext = owner;
+    *owner = (XL6RudpAuthorizedNoise){{handler, user, *callback, false}, NULL};
+    config->Trust = xl6RudpAuthorizePeer;
+    config->TrustContext = &owner->Trust;
     xrudpresult result = xrtRudpNoiseCreate(config, &owner->Native);
     if (result != XRUDP_OK) xl6RudpAuthorizedNoiseDestroy(owner);
     else *output = owner;

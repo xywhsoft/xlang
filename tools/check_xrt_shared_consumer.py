@@ -63,8 +63,16 @@ print('shared consumer and selected providers physically unloaded')
 
 
 def shared_entry(program):
-    if program.count("func main(...) as int") != 1 or program.count("return 0") != 1:
+    signature = "func main(...) as int"
+    if program.count(signature) != 1:
         raise ValueError("use a self-contained contract with one successful return")
+    before, _, body = program.partition(signature)
+    # An int helper or a nested thread can also return zero. Only change
+    # the final statement immediately before the top-level end of main.
+    stop = re.search(r"^end[ \t]*$", body, re.M)
+    success = re.search(r"^[ \t]+return 0[ \t]*\n\Z", body[:stop.start()], re.M) if stop else None
+    if not success:
+        raise ValueError("expected a final return 0 in main")
     # The loader needs a stable C symbol, but a test can already have an
     # exercise() helper. Give the generated xlang declaration a free name.
     identifiers = set(re.findall(r"\b\w+\b", program))
@@ -73,8 +81,8 @@ def shared_entry(program):
     while name in identifiers:
         suffix += 1
         name = f"exercise{suffix}"
-    return (program.replace("func main(...) as int", f'export "exercise_xrt" func {name}() as c_int')
-            .replace("return 0", "return c_int(0)"))
+    return (before + f'export "exercise_xrt" func {name}() as c_int' + body[:success.start()]
+            + success.group().replace("return 0", "return c_int(0)") + body[success.end():])
 
 
 def verify(xl, out, package, case, expected):

@@ -1,0 +1,58 @@
+import "xrudp" as r
+
+// 两端仅在当前进程内模拟。用各自的私钥推导公钥，私钥不写入输出。
+func keyBuffer() as Buffer
+    auto key = Buffer(32)
+    if not key.resize(32) then throw RuntimeError "无法准备密钥空间" end
+    return key
+end
+
+func publicOf(Buffer secret) as Buffer
+    auto key = keyBuffer()
+    if not r.Noise.publicKey(secret, key) then throw RuntimeError "无法生成公钥" end
+    return key
+end
+
+func observe(r.Handshake client)
+    auto packet = Buffer(144)
+    if not packet.resize(144) then throw RuntimeError "无法准备输出" end
+    auto code, size, due = client.next(uint64(0), packet)
+    if code != r.XRUDP_OK then throw RuntimeError "无法生成首包" end
+    auto first = packet.toBytes()
+    println("hello bytes", size)
+    println("retry at us", due)
+
+    // 用模拟时钟查看下一次发送时刻。提前查询不会消耗尝试次数。
+    auto early, count, nextDue = client.next(uint64(1), packet)
+    println("waiting", early == r.XRUDP_TIMEOUT and count == 0)
+    auto sent, n, later = client.next(nextDue, packet)
+    if sent != r.XRUDP_OK or n != size then throw RuntimeError "重发失败" end
+    println("identical", first == packet.toBytes())
+    println("next retry us", later)
+end
+
+func main(...) as int
+    auto a = keyBuffer()
+    auto b = keyBuffer()
+    try
+        crypto.fillRandomBytes(a)
+        crypto.fillRandomBytes(b)
+        auto pin = publicOf(b)
+        r.HandshakeConfig config
+        config.Parameters = r.Handshake.parametersDefault()
+        config.Scope[0] = c_uchar(1)
+        auto client = r.Handshake.allocate()
+        try
+            if client.start(config, a, pin, uint64(0)) != r.XRUDP_OK then
+                throw RuntimeError "启动失败"
+            end
+            observe(client)
+        finally
+            client.close()
+        end
+    finally
+        a.fill(0)
+        b.fill(0)
+    end
+    return 0
+end

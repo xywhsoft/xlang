@@ -1,0 +1,101 @@
+import "xrudp" as r
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto key = Buffer(32)
+    assert key.append(b"\x03") and key.resize(32)
+    r.Address source
+    source.Family = c_uchar(4)
+    source.Port = c_ushort(42000)
+    source.Address[0] = c_uchar(198)
+    source.Address[1] = c_uchar(51)
+    source.Address[2] = c_uchar(100)
+    source.Address[3] = c_uchar(2)
+    r.HandshakeConfig config
+    config.Parameters = r.Handshake.parametersDefault()
+    config.Scope[0] = c_uchar(7)
+    config.BindContext = true
+    config.ApplicationContext[0] = c_uchar(9)
+    auto now = uint64(100)
+    assert r.Handshake.allocationSize() > r.Noise.allocationSize()
+    auto client = r.Handshake.allocate()
+    assert client.start(config, a, pubB, now) == r.XRUDP_OK
+    auto hello = Buffer(144)
+    auto retry = Buffer(136)
+    auto first = Buffer(312)
+    assert hello.resize(144) and retry.resize(136) and first.resize(312)
+    auto sent, n, due = client.next(now, hello)
+    assert sent == r.XRUDP_OK and n == 144 and due == now + uint64(250000)
+    auto challenge, len = r.Handshake.retry(key, config.Scope, pubB, source, now, hello, retry)
+    assert challenge == r.XRUDP_OK and len == 136
+    assert client.input(retry, now) == r.XRUDP_OK
+    auto wrote, m, nextDue = client.next(now, first)
+    assert wrote == r.XRUDP_OK and m == 312
+    config.Parameters.StreamCredit = c_uint(512)
+    config.Parameters.MaxMessageSize = c_uint(252)
+    auto server = r.Handshake.allocate()
+    assert server.accept(config, b, pubB, pubA, key, source, now, first) == r.XRUDP_OK
+    auto second = Buffer(128)
+    auto proof = Buffer(76)
+    auto reply = Buffer(104)
+    assert second.resize(128) and proof.resize(76) and reply.resize(104)
+    auto response, p, d = server.next(now, second)
+    assert response == r.XRUDP_OK and p == 128
+    assert client.input(second, now) == r.XRUDP_OK
+    auto peek, state = client.info()
+    assert peek == r.XRUDP_OK and state.Phase == r.XRUDP_HANDSHAKE_PROOF
+    assert state.PeerParameters.StreamCredit == 512 and state.PeerParameters.MaxMessageSize == 252
+    bool pending = false
+    try
+        auto early = client.takeCipher()
+    catch Error e
+        pending = e.code == r.XRUDP_BACKPRESSURE
+    end
+    assert pending
+    auto offered, size, wait = client.next(now, proof)
+    assert offered == r.XRUDP_OK and size == 76
+    assert server.input(proof, now) == r.XRUDP_OK
+    auto finalCode, count, nextSend = server.next(now, reply)
+    assert finalCode == r.XRUDP_OK and count == 104
+    assert client.input(reply, now) == r.XRUDP_OK
+    auto left = client.takeCipher()
+    auto right = server.takeCipher()
+    auto code, aState = client.info()
+    auto status, bState = server.info()
+    assert code == r.XRUDP_OK and aState.Phase == r.XRUDP_HANDSHAKE_ESTABLISHED and aState.KeysTaken
+    assert status == r.XRUDP_OK and bState.Phase == r.XRUDP_HANDSHAKE_ESTABLISHED and bState.KeysTaken
+    for i in range(16)
+        assert aState.LocalId[i] == bState.PeerId[i] and aState.PeerId[i] == bState.LocalId[i]
+    end
+    assert aState.ApplicationContext[0] == 9 and bState.ApplicationContext[0] == 9
+    bool taken = false
+    try
+        auto again = server.takeCipher()
+    catch Error e
+        taken = e.code == r.XRUDP_BACKPRESSURE
+    end
+    assert taken
+    server.close()
+    client.close()
+    auto ok, snapshot = left.state()
+    assert ok == r.XRUDP_OK and snapshot.NextPacketNumber == 2 and snapshot.LargestReceivedPacket == 1
+    auto ping = b"\x01\x00\x00\x00"
+    auto packet = Buffer(68)
+    auto plain = Buffer(4)
+    assert packet.resize(68) and plain.resize(4)
+    auto sealed, written = left.seal(ping, packet)
+    assert sealed == r.XRUDP_OK and written == 68
+    auto opened, used = right.open(packet, plain)
+    assert opened == r.XRUDP_OK and used == 4 and plain.toBytes() == ping
+    right.close()
+    left.close()
+    println("xrudp complete handshake, parameter binding, final proof and unique transfer at packet two passed")
+    return 0
+end

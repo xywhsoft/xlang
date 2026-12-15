@@ -1,0 +1,75 @@
+import "xrudp" as r
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto key = Buffer(32)
+    assert key.append(b"\x03") and key.resize(32)
+    r.Address source
+    source.Family = c_uchar(4)
+    source.Port = c_ushort(42000)
+    source.Address[0] = c_uchar(198)
+    source.Address[1] = c_uchar(51)
+    source.Address[2] = c_uchar(100)
+    source.Address[3] = c_uchar(2)
+    r.HandshakeConfig config
+    config.Parameters = r.Handshake.parametersDefault()
+    config.Scope[0] = c_uchar(7)
+    config.BindContext = true
+    config.ApplicationContext[0] = c_uchar(9)
+    auto now = uint64(100)
+    auto client = r.Handshake.allocate()
+    assert client.start(config, a, pubB, now) == r.XRUDP_OK
+    auto hello = Buffer(144)
+    auto retry = Buffer(136)
+    auto first = Buffer(312)
+    assert hello.resize(144) and retry.resize(136) and first.resize(312)
+    auto sent, n, due = client.next(now, hello)
+    assert sent == r.XRUDP_OK and n == 144 and due == now + uint64(250000)
+    auto challenge, len = r.Handshake.retry(key, config.Scope, pubB, source, now, hello, retry)
+    assert challenge == r.XRUDP_OK and len == 136
+    assert client.input(retry, now) == r.XRUDP_OK
+    assert client.input(retry.toBytes(), now) == r.XRUDP_DUPLICATE
+    auto wrote, m, nextDue = client.next(now, first)
+    assert wrote == r.XRUDP_OK and m == 312
+    auto rotated = Buffer(32)
+    assert rotated.append(b"R") and rotated.resize(32)
+    auto server = r.Handshake.allocate()
+    auto packet = first.toBytes()
+    assert server.accept(config, b, pubB, pubA, rotated, source, now, packet) == r.XRUDP_AUTH_FAILED
+    config.ApplicationContext[0] = c_uchar(8)
+    assert server.accept(config, b, pubB, pubA, rotated, key, source, now, first) == r.XRUDP_AUTH_FAILED
+    config.BindContext = false
+    assert server.accept(config, b, pubB, pubA, rotated, key, source, now, packet) == r.XRUDP_OK
+    auto second = Buffer(128)
+    auto proof = Buffer(76)
+    auto reply = Buffer(104)
+    assert second.resize(128) and proof.resize(76) and reply.resize(104)
+    auto response, p, d = server.next(now, second)
+    assert response == r.XRUDP_OK and p == 128
+    assert client.input(second, now) == r.XRUDP_OK
+    auto offered, size, wait = client.next(now, proof)
+    assert offered == r.XRUDP_OK and size == 76
+    assert server.input(proof, now) == r.XRUDP_OK
+    auto finalCode, count, nextSend = server.next(now, reply)
+    assert finalCode == r.XRUDP_OK and count == 104
+    auto cipher = server.takeCipher()
+    assert server.input(proof.toBytes(), now + uint64(1)) == r.XRUDP_DUPLICATE
+    auto cached = reply.toBytes()
+    auto repeated, length, future = server.next(nextSend, reply)
+    assert repeated == r.XRUDP_OK and length == 104 and reply.toBytes() == cached
+    assert client.input(reply, nextSend) == r.XRUDP_OK
+    auto done, amount, endAt = client.next(nextSend, reply)
+    assert done == r.XRUDP_DONE and amount == 0 and endAt == now + r.XRUDP_HANDSHAKE_DEFAULT_TIMEOUT_US
+    cipher.close()
+    client.close()
+    server.close()
+    println("xrudp cookie rotation, context binding, duplicate proofs and final reply cache passed")
+    return 0
+end

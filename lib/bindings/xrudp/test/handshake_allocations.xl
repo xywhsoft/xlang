@@ -1,0 +1,121 @@
+import "xrudp" as r
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto key = Buffer(32)
+    assert key.append(b"\x03") and key.resize(32)
+    r.Address source
+    source.Family = c_uchar(4)
+    source.Port = c_ushort(42000)
+    source.Address[0] = c_uchar(198)
+    source.Address[1] = c_uchar(51)
+    source.Address[2] = c_uchar(100)
+    source.Address[3] = c_uchar(2)
+    r.HandshakeConfig config
+    config.Parameters = r.Handshake.parametersDefault()
+    config.Scope[0] = c_uchar(7)
+    config.BindContext = true
+    config.ApplicationContext[0] = c_uchar(9)
+    auto now = uint64(100)
+    auto client = r.Handshake.allocate()
+    assert client.start(config, a, pubB, now) == r.XRUDP_OK
+    auto hello = Buffer(144)
+    auto retry = Buffer(136)
+    auto first = Buffer(312)
+    assert hello.resize(144) and retry.resize(136) and first.resize(312)
+    auto sent, n, due = client.next(now, hello)
+    assert sent == r.XRUDP_OK and n == 144 and due == now + uint64(250000)
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        auto challenge, len = r.Handshake.retry(key, config.Scope, pubB, source, now, hello, retry)
+        assert challenge == r.XRUDP_OK and len == 136
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert not injected
+    assert client.input(retry, now) == r.XRUDP_OK
+    auto wrote, m, nextDue = client.next(now, first)
+    assert wrote == r.XRUDP_OK and m == 312
+    auto server = r.Handshake.allocate()
+    auto moved = source
+    moved.Port = c_ushort(42001)
+    assert failAfter(uint64(0))
+    try
+        auto status = server.accept(config, b, pubB, pubA, key, moved, now, first)
+        assert status == r.XRUDP_AUTH_FAILED
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert not injected
+    for i in range(4)
+        assert failAfter(uint64(i))
+        try
+            auto result = server.accept(config, b, pubB, pubA, key, source, now, first)
+            assert i == 3 and result == r.XRUDP_OK
+        catch MemoryError
+            assert i < 3
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        assert injected == (i < 3)
+    end
+    auto second = Buffer(128)
+    auto proof = Buffer(76)
+    auto reply = Buffer(104)
+    assert second.resize(128) and proof.resize(76) and reply.resize(104)
+    auto response, p, d = server.next(now, second)
+    assert response == r.XRUDP_OK and p == 128
+    assert failAfter(uint64(0))
+    try
+        auto unexpected = client.input(second, now)
+        assert false
+    catch MemoryError
+        assert triggered()
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert injected
+    auto read, state = client.info()
+    assert read == r.XRUDP_OK and state.Phase == r.XRUDP_HANDSHAKE_PROOF and not state.KeysTaken
+    auto offered, size, wait = client.next(now, proof)
+    assert offered == r.XRUDP_OK and size == 76
+    assert server.input(proof, now) == r.XRUDP_OK
+    auto finalCode, count, nextSend = server.next(now, reply)
+    assert finalCode == r.XRUDP_OK and count == 104
+    assert client.input(reply, now) == r.XRUDP_OK
+    bool denied = false
+    assert failAfter(uint64(0))
+    try
+        auto unused = client.takeCipher()
+    catch Error
+        denied = true
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert denied and injected
+    auto checked, ready = client.info()
+    assert checked == r.XRUDP_OK and not ready.KeysTaken
+    auto cipher = client.takeCipher()
+    client.close()
+    server.close()
+    cipher.close()
+    println("xrudp handshake allocation-free challenge and rejection, slot reuse, retained progress and transfer retry passed")
+    return 0
+end

@@ -1,6 +1,6 @@
-# xrudp 报文、有序流、地址管理、报文保护与 Noise 协商
+# xrudp 报文、有序流、地址管理、报文保护与握手
 
-导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery`、`rudp_punch`、`rudp_crypto`、`rudp_cookie` 和 `rudp_noise` 十五个模块，覆盖 128 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界、地址管理、报文保护和密钥协商，所有示例都能离线运行。尚未接入会话、握手驱动、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
+导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery`、`rudp_punch`、`rudp_crypto`、`rudp_cookie`、`rudp_noise` 和 `rudp_handshake` 十六个模块，覆盖 140 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界、地址管理、报文保护、密钥协商和握手驱动，所有示例都能离线运行。尚未接入会话、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
 
 ## 按顺序练习
 
@@ -32,6 +32,9 @@
 | 22 | [缓存握手首包](examples/noise_first.xl) | 首次写出 99 字节，等待应答时再次写出得到 0 字节 |
 | 23 | [核对业务授权](examples/noise_policy.xl) | 首包被接受后，对端公钥已验证，此时响应方还未发出应答 |
 | 24 | [检查协商参数](examples/noise_parameters.xl) | 完成两次传递，核对三字节版本和两字节应答 |
+| 25 | [编解码传输参数](examples/transport_parameters.xl) | 保留默认空闲超时 30000 毫秒，把消息上限从 0 调成 4096 |
+| 26 | [模拟首包的重发时钟](examples/hello_timer.xl) | 首包 144 字节，250000 微秒时重发相同内容，下一次发送时刻为 750000 |
+| 27 | [完成握手与最终确认](examples/handshake_proof.xl) | 先返回 136 字节的地址挑战，双方完成密钥确认后，第一个业务包号为 2 |
 
 ## 读写报文
 
@@ -136,6 +139,22 @@
 - `NoisePeer` 仅在当前回调有效。`matches` 可以直接比较 32 字节的 `bytes` 或 `Buffer`，确实需要保存时才使用 `copy`。查询要有界、非阻塞、无副作用，勿在其中消耗一次性凭据或重入、关闭当前对象。拒绝返回 `XRUDP_AUTH_FAILED`，回调抛出的异常原样交给调用方，两种情况都保留原状态。
 - 本地策略接受身份和参数后，用 `createCipher(localId, peerId, packetLimit)` 将密钥交给一个独立的 `Cipher`。两个 16 字节标识须与上下文绑定，另一端交换顺序。创建失败可重试，成功后 `KeysTaken` 为真，再次请求会抛出代码为 `XRUDP_DONE` 的错误。两个对象各自在创建线程调用 `close`。
 
+## 握手驱动
+
+### 准备参数和接收槽
+
+- `Handshake.parametersDefault()` 生成传输参数，`parametersEncode` 与 `parametersDecode` 读写固定 32 字节。连接与流额度按字节，空闲超时按毫秒，最大确认延迟按微秒。消息上限默认为 0，表示不接收消息流。检查解码状态后再使用返回值。
+- 先把默认参数赋给 `HandshakeConfig.Parameters`。填写非零 16 字节 `Scope`。需要绑定应用上下文时将 `BindContext` 设为真并填写 32 字节 `ApplicationContext`。为假时给 XRT 传空指针，发起方采用全零上下文，响应方允许任意绑定的上下文。`TimeoutUs` 为 0 时默认 10 秒，显式设置时范围为 1000000 到 60000000 微秒。
+- `Handshake.allocationSize()` 给出上游握手、Noise 和报文保护对象同时存活时的原生预算，另需计算分配器、语言所有权和回调。用 `Handshake.allocate()` 在收包前预留一个空槽。传入 `NoiseTrust` 时，槽从创建到关闭一直持有授权闭包，回调遵守上节的只读约定。成功启动或接收后槽只服务这一条连接。每个槽均应在创建线程关闭。
+
+### 交换报文
+
+1. 发起方用 `start` 传配置、32 字节私钥、预先信任的响应方公钥和单调时钟读数。用 `next(nowUs, output)` 取得状态、写入量和下次调度时间。按实际长度传递报文，最大为 312 字节。
+2. 响应方用 `Handshake.retry` 根据当前地址校验密钥、作用域、缓存的本地公钥、来源地址、时钟和 HELLO 生成挑战。发起方调用 `input` 处理挑战，再调用 `next`。此阶段上层仍须限制每个来源和总负载。
+3. 响应方使用预留槽的 `accept` 验证地址和固定公钥。若槽还持有授权回调，则两个检查都须通过。仅用回调授权时选 `acceptByTrust`，省去对端公钥参数。两种入口均可在当前校验密钥后传入上一把密钥。每把密钥都是 32 字节，不能用空缓冲区表示省略。未通过地址验证时可重用空槽。对已存在的连接标识，应把后续报文交给原来的对象。
+4. 双方交替调用 `next` 和 `input`。由调用方保证来源地址正确。`XRUDP_TIMEOUT` 可能表示尚未到发送时间，结合 `info` 返回快照的 `Phase` 判断是否已失败。短输出不消耗发送机会。原生分配失败可能经检查通道抛出 `MemoryError`。已认证的进度可能保留在 `XRUDP_HANDSHAKE_PROOF`，可在原截止时间前调用 `next` 重试。
+5. 仅在 `XRUDP_HANDSHAKE_ESTABLISHED` 后调用 `takeCipher`。过早或重复调用会抛出代码为 `XRUDP_BACKPRESSURE` 的错误。第 1 个包号已用于最终确认，业务从 2 开始。响应方在移交后仍可重发缓存的最终应答，保留到原截止时间。已移交的 Cipher 由调用方单独关闭。
+
 ## 验证
 
-上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)、[报文保护工作负载](bench/cipher.xl)、[协商工作负载](bench/noise.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。
+上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)、[报文保护工作负载](bench/cipher.xl)、[协商工作负载](bench/noise.xl)、[握手工作负载](bench/handshake.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。

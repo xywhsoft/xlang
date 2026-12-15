@@ -1,0 +1,19 @@
+import "xrudp" as r
+
+// 打开消息接收能力，同时保留其余默认值。
+func main(...) as int
+    auto options = r.Handshake.parametersDefault()
+    println("default message limit", options.MaxMessageSize)
+    options.MaxMessageSize = c_uint(4096)
+
+    auto wire = Buffer(32)
+    if not wire.resize(32) then throw RuntimeError "无法准备输出" end
+    if r.Handshake.parametersEncode(options, wire) != r.XRUDP_OK then
+        throw RuntimeError "参数超出范围"
+    end
+    auto code, decoded = r.Handshake.parametersDecode(wire)
+    if code != r.XRUDP_OK then throw RuntimeError "无法解码参数" end
+    println("message limit", decoded.MaxMessageSize)
+    println("idle timeout ms", decoded.IdleTimeoutMs)
+    return 0
+end

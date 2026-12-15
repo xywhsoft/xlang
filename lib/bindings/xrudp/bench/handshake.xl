@@ -1,0 +1,158 @@
+import "xrudp" as r
+
+extern "RudpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrudpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrudpHandshakeReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func nowTime() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto key = Buffer(32)
+    assert key.append(b"\x03") and key.resize(32)
+    r.Address source
+    source.Family = c_uchar(4)
+    source.Port = c_ushort(42000)
+    source.Address[0] = c_uchar(198)
+    source.Address[1] = c_uchar(51)
+    source.Address[2] = c_uchar(100)
+    source.Address[3] = c_uchar(2)
+    r.HandshakeConfig config
+    config.Parameters = r.Handshake.parametersDefault()
+    config.Scope[0] = c_uchar(7)
+    config.BindContext = true
+    config.ApplicationContext[0] = c_uchar(9)
+    auto now = uint64(100)
+    auto parameters = config.Parameters
+    auto encoded = Buffer(32)
+    auto small = Buffer(1)
+    assert encoded.resize(32) and small.resize(1)
+    assert r.Handshake.parametersEncode(parameters, encoded) == r.XRUDP_OK
+    auto moved = source
+    moved.Port = c_ushort(42001)
+    auto trust = func(r.NoisePeer peer) as bool
+        return peer.matches(pubA)
+    end
+    auto slot = r.Handshake.allocate()
+    auto client = r.Handshake.allocate()
+    assert client.start(config, a, pubB, now) == r.XRUDP_OK
+    auto hello = Buffer(144)
+    auto retry = Buffer(136)
+    auto first = Buffer(312)
+    auto second = Buffer(128)
+    auto proof = Buffer(76)
+    auto reply = Buffer(104)
+    assert hello.resize(144) and retry.resize(136) and first.resize(312)
+    assert second.resize(128) and proof.resize(76) and reply.resize(104)
+    if scenario == 4 or (scenario >= 6 and scenario <= 10) then
+        auto ready, size, due = client.next(now, hello)
+        assert ready == r.XRUDP_OK and size == 144
+        if scenario == 7 or scenario == 9 or scenario == 10 then
+            auto code, countBytes = r.Handshake.retry(key, config.Scope, pubB, source, now, hello, retry)
+            assert code == r.XRUDP_OK and countBytes == 136 and client.input(retry, now) == r.XRUDP_OK
+            auto emitted, length, next = client.next(now, first)
+            assert emitted == r.XRUDP_OK and length == 312
+        end
+    end
+    auto before = heap()
+    auto start = nowTime()
+    for i in range(count)
+        if scenario == 0 then
+            auto value = r.Handshake.parametersDefault()
+            assert value.StreamCredit == 65536
+        elseif scenario == 1 then
+            assert r.Handshake.parametersEncode(parameters, encoded) == r.XRUDP_OK
+        elseif scenario == 2 then
+            auto code, value = r.Handshake.parametersDecode(encoded)
+            assert code == r.XRUDP_OK and value.StreamCredit == 65536
+        elseif scenario == 3 then
+            auto code, state = client.info()
+            assert code == r.XRUDP_OK and state.Phase == r.XRUDP_HANDSHAKE_RETRY
+        elseif scenario == 4 then
+            auto code, n, due = client.next(now, hello)
+            assert code == r.XRUDP_TIMEOUT and n == 0 and due == 250100
+        elseif scenario == 5 then
+            auto code, n, due = client.next(now, small)
+            assert code == r.XRUDP_LIMIT and n == 0 and due == now
+        elseif scenario == 6 then
+            auto code, n = r.Handshake.retry(key, config.Scope, pubB, source, now, hello, retry)
+            assert code == r.XRUDP_OK and n == 136
+        elseif scenario == 7 then
+            assert slot.accept(config, b, pubB, pubA, key, moved, now, first) == r.XRUDP_AUTH_FAILED
+        elseif scenario == 8 then
+            auto fresh = r.Handshake.allocate()
+            assert fresh.start(config, a, pubB, now) == r.XRUDP_OK
+            fresh.close()
+        elseif scenario == 9 then
+            auto server = r.Handshake.allocate()
+            assert server.accept(config, b, pubB, pubA, key, source, now, first) == r.XRUDP_OK
+            server.close()
+        elseif scenario == 10 then
+            auto server = r.Handshake.allocate(trust)
+            assert server.acceptByTrust(config, b, pubB, key, source, now, first) == r.XRUDP_OK
+            server.close()
+        else
+            auto sender = r.Handshake.allocate()
+            auto receiver = r.Handshake.allocate()
+            assert sender.start(config, a, pubB, now) == r.XRUDP_OK
+            auto sent, n, d1 = sender.next(now, hello)
+            assert sent == r.XRUDP_OK and n == 144
+            auto challenge, len = r.Handshake.retry(key, config.Scope, pubB, source, now, hello, retry)
+            assert challenge == r.XRUDP_OK and len == 136 and sender.input(retry, now) == r.XRUDP_OK
+            auto wrote, m, d2 = sender.next(now, first)
+            assert wrote == r.XRUDP_OK and m == 312
+            assert receiver.accept(config, b, pubB, pubA, key, source, now, first) == r.XRUDP_OK
+            auto response, p, d3 = receiver.next(now, second)
+            assert response == r.XRUDP_OK and p == 128 and sender.input(second, now) == r.XRUDP_OK
+            auto offered, size, d4 = sender.next(now, proof)
+            assert offered == r.XRUDP_OK and size == 76 and receiver.input(proof, now) == r.XRUDP_OK
+            auto finalCode, length, d5 = receiver.next(now, reply)
+            assert finalCode == r.XRUDP_OK and length == 104 and sender.input(reply, now) == r.XRUDP_OK
+            if scenario == 12 then
+                auto tx = sender.takeCipher()
+                auto rx = receiver.takeCipher()
+                tx.close()
+                rx.close()
+            end
+            receiver.close()
+            sender.close()
+        end
+    end
+    auto elapsed = nowTime() - start
+    auto after = heap()
+    slot.close()
+    client.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    array<string> names = ["defaults", "encode", "decode", "info", "wait", "short", "retry", "refuse", "start", "accept", "trust", "exchange", "transfer"]
+    for i in range(names.length)
+        if args[3] == names[i] then
+            measure(args[1] == "c", 1, c_int(i))
+            measure(args[1] == "c", count, c_int(i))
+            return 0
+        end
+    end
+    throw RuntimeError "unknown handshake scenario"
+end

@@ -17,6 +17,10 @@ from stage_xjwt_dynamic import write_text
 # cookie and cipher_memory install a process-wide allocator before the
 # first XRT allocation. Run those two programs independently under GCC.
 CASES = {
+    "handshake": ("xrudp handshake: bound Noise/cookie/IDs, all-byte tamper, final DATA proof "
+                  "and lossy cached retransmission passed"),
+    "handshake_fault": ("xrudp handshake faults: no allocation before cookie, every constructor failure, "
+                        "retained authenticated progress and balanced lifetimes passed"),
     "cipher": "xrudp cipher: all-bit tamper, no poisoning, independent directions, rotation and limits passed",
     "stun": ("xrudp STUN: independent IPv4/IPv6 vectors, fingerprint, bounded attributes, atomic rejection "
              "and40000 mutations passed"),
@@ -66,6 +70,7 @@ def check(xl, xrt, out):
     table = lock_inputs(xrt, out)
     directory = "extlibs/xrudp/tests"
     fixtures = {name: f"{directory}/fixtures/{name}_vectors.h" for name in ("timing", "congestion")}
+    fixtures["handshake"] = f"{directory}/fixtures/handshake_vector.h"
     files = ["include/xrt/crypto.h", "include/xrt/memory_debug.h", "include/xrt/crc32.h", *fixtures.values(), *(f"{directory}/test_{name}.c" for name in CASES)]
     source = out / "upstream"
     for path, data in read_blobs(xrt, table["revision"], files).items():
@@ -85,7 +90,7 @@ def check(xl, xrt, out):
             write_text(peer, PROBE.replace("@CASE@", case))
             args = [entry, peer, "--inc-path", package / "include", "--inc-path", package / "vendor",
                     "--inc-path", source, "--native-linkage", mode]
-            if case in ("datagram", "mtu_ledger", "message", "stun", "discovery", "punch", "cipher"):
+            if case in ("datagram", "mtu_ledger", "message", "stun", "discovery", "punch", "cipher", "handshake", "handshake_fault"):
                 args.extend(["--inc-path", source / "include"])
             jit = run([xl, "run", *args], folder, env, expected, timeout=240)
             image = folder / ("consumer.exe" if os.name == "nt" else "consumer")
@@ -95,11 +100,11 @@ def check(xl, xrt, out):
             paths = {Path(r["path"]).resolve(): r["sha256"] for r in report["files"]}
             required = [entry, peer, providers[mode], package / "vendor/xrudp.h",
                         source / f"{directory}/test_{case}.c"]
-            if case == "cipher":
+            if case in ("cipher", "handshake", "handshake_fault"):
                 required.append(source / "include/xrt/crypto.h")
             if case == "stun":
                 required.append(source / "include/xrt/crc32.h")
-            if case in ("datagram", "mtu_ledger", "message", "discovery", "punch"):
+            if case in ("datagram", "mtu_ledger", "message", "discovery", "punch", "handshake_fault"):
                 required.append(source / "include/xrt/memory_debug.h")
             if case in fixtures:
                 required.append(source / fixtures[case])

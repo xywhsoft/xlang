@@ -490,3 +490,99 @@ int xrudpNoiseReference(size_t count, int scenario, RudpSample* sample)
     xrtRudpNoiseDestroy(left);
     return ok;
 }
+
+int xrudpHandshakeReference(size_t count, int scenario, RudpSample* sample)
+{
+    static const unsigned char a[32] = {8}, b[32] = {16}, key[32] = {3}, scope[16] = {7}, context[32] = {9};
+    const xrudpaddress source = {4, 42000, 0, {198, 51, 100, 2}};
+    xrudpaddress moved = source;
+    moved.Port = 42001;
+    unsigned char pubA[32], pubB[32], hello[144], retry[136], first[312], second[128], proof[76], reply[104];
+    unsigned char encoded[32], small[1];
+    xrudpparameters parameters;
+    xrtRudpParametersDefault(&parameters);
+    const xrudphandshakeconfig init = {a, NULL, pubB, scope, context, NULL, NULL, parameters, 0};
+    const xrudphandshakeconfig pin = {b, pubB, pubA, scope, context, NULL, NULL, parameters, 0};
+    const xrudphandshakeconfig trust = {b, pubB, NULL, scope, context, matchNoisePeer, pubA, parameters, 0};
+    xrudphandshake *client = NULL, *slot = NULL;
+    size_t n;
+    uint64_t due;
+    const uint64_t now = 100;
+    int ok = xrtX25519Public(a, pubA) && xrtX25519Public(b, pubB) &&
+             xrtRudpParametersEncode(&parameters, encoded, sizeof(encoded)) == XRUDP_OK &&
+             xrtRudpHandshakeCreate(&init, now, &client) == XRUDP_OK;
+    if (ok && (scenario == 4 || (scenario >= 6 && scenario <= 10))) {
+        ok = xrtRudpHandshakeNext(client, now, hello, sizeof(hello), &n, &due) == XRUDP_OK && n == 144;
+        if (ok && (scenario == 7 || scenario == 9 || scenario == 10))
+            ok = xrtRudpHandshakeRetry(key, scope, pubB, &source, now, hello, n, retry, sizeof(retry), &n) == XRUDP_OK &&
+                 n == 136 && xrtRudpHandshakeInput(client, retry, n, now) == XRUDP_OK &&
+                 xrtRudpHandshakeNext(client, now, first, sizeof(first), &n, &due) == XRUDP_OK && n == 312;
+    }
+    RudpSample before;
+    xrudpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 0) {
+            xrudpparameters value;
+            xrtRudpParametersDefault(&value);
+            ok = value.StreamCredit == 65536;
+        } else if (scenario == 1) {
+            ok = xrtRudpParametersEncode(&parameters, encoded, sizeof(encoded)) == XRUDP_OK;
+        } else if (scenario == 2) {
+            xrudpparameters value;
+            ok = xrtRudpParametersDecode(encoded, sizeof(encoded), &value) == XRUDP_OK && value.StreamCredit == 65536;
+        } else if (scenario == 3) {
+            xrudphandshakeinfo state;
+            ok = xrtRudpHandshakeInfo(client, &state) == XRUDP_OK && state.Phase == XRUDP_HANDSHAKE_RETRY;
+        } else if (scenario == 4) {
+            ok = xrtRudpHandshakeNext(client, now, hello, sizeof(hello), &n, &due) == XRUDP_TIMEOUT && !n && due == 250100;
+        } else if (scenario == 5) {
+            ok = xrtRudpHandshakeNext(client, now, small, sizeof(small), &n, &due) == XRUDP_LIMIT && !n && due == now;
+        } else if (scenario == 6) {
+            ok = xrtRudpHandshakeRetry(key, scope, pubB, &source, now, hello, sizeof(hello), retry, sizeof(retry), &n)
+                 == XRUDP_OK && n == 136;
+        } else if (scenario == 7) {
+            ok = xrtRudpHandshakeAccept(&pin, key, NULL, &moved, now, first, sizeof(first), &slot) == XRUDP_AUTH_FAILED;
+        } else if (scenario == 8) {
+            xrudphandshake* fresh = NULL;
+            ok = xrtRudpHandshakeCreate(&init, now, &fresh) == XRUDP_OK;
+            xrtRudpHandshakeDestroy(fresh);
+        } else if (scenario == 9 || scenario == 10) {
+            xrudphandshake* server = NULL;
+            ok = xrtRudpHandshakeAccept(scenario == 9 ? &pin : &trust, key, NULL, &source, now,
+                                        first, sizeof(first), &server) == XRUDP_OK;
+            xrtRudpHandshakeDestroy(server);
+        } else {
+            xrudphandshake *sender = NULL, *receiver = NULL;
+            ok = xrtRudpHandshakeCreate(&init, now, &sender) == XRUDP_OK &&
+                 xrtRudpHandshakeNext(sender, now, hello, sizeof(hello), &n, &due) == XRUDP_OK && n == 144 &&
+                 xrtRudpHandshakeRetry(key, scope, pubB, &source, now, hello, n, retry, sizeof(retry), &n) == XRUDP_OK &&
+                 n == 136 && xrtRudpHandshakeInput(sender, retry, n, now) == XRUDP_OK &&
+                 xrtRudpHandshakeNext(sender, now, first, sizeof(first), &n, &due) == XRUDP_OK && n == 312 &&
+                 xrtRudpHandshakeAccept(&pin, key, NULL, &source, now, first, n, &receiver) == XRUDP_OK &&
+                 xrtRudpHandshakeNext(receiver, now, second, sizeof(second), &n, &due) == XRUDP_OK && n == 128 &&
+                 xrtRudpHandshakeInput(sender, second, n, now) == XRUDP_OK &&
+                 xrtRudpHandshakeNext(sender, now, proof, sizeof(proof), &n, &due) == XRUDP_OK && n == 76 &&
+                 xrtRudpHandshakeInput(receiver, proof, n, now) == XRUDP_OK &&
+                 xrtRudpHandshakeNext(receiver, now, reply, sizeof(reply), &n, &due) == XRUDP_OK && n == 104 &&
+                 xrtRudpHandshakeInput(sender, reply, n, now) == XRUDP_OK;
+            if (ok && scenario == 12) {
+                xrudpcipher *tx = NULL, *rx = NULL;
+                ok = xrtRudpHandshakeTakeCipher(sender, &tx) == XRUDP_OK &&
+                     xrtRudpHandshakeTakeCipher(receiver, &rx) == XRUDP_OK;
+                xrtRudpCipherDestroy(tx);
+                xrtRudpCipherDestroy(rx);
+            }
+            xrtRudpHandshakeDestroy(receiver);
+            xrtRudpHandshakeDestroy(sender);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrudpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xrtRudpHandshakeDestroy(slot);
+    xrtRudpHandshakeDestroy(client);
+    return ok;
+}

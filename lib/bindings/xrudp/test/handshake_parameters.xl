@@ -1,0 +1,32 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto value = r.Handshake.parametersDefault()
+    assert value.ConnectionCredit == 1048576 and value.StreamCredit == 65536 and value.MaxStreams == 16
+    assert value.IdleTimeoutMs == 30000 and value.MaxAckDelayUs == 25000
+    assert value.DatagramSize == 1200 and value.MaxMessageSize == 0
+    auto output = Buffer(32)
+    assert output.resize(31)
+    auto before = output.toBytes()
+    assert r.Handshake.parametersEncode(value, output) == r.XRUDP_LIMIT and output.toBytes() == before
+    assert output.resize(32)
+    assert r.Handshake.parametersEncode(value, output) == r.XRUDP_OK
+    // XRT test_handshake.c, parameters_and_time.
+    auto expected = b"\x00\x00\x00\x00\x00\x10\x00\x00\x00\x01\x00\x00\x00\x00\x00\x10\x00\x00\x75\x30\x00\x00\x61\xa8\x00\x00\x04\xb0\x00\x00\x00\x00"
+    assert output.toBytes() == expected
+    auto code, snapshot = r.Handshake.parametersDecode(expected)
+    assert code == r.XRUDP_OK and snapshot.ConnectionCredit == value.ConnectionCredit
+    value.MaxMessageSize = c_uint(66051)
+    assert r.Handshake.parametersEncode(value, output) == r.XRUDP_OK
+    auto checked, after = r.Handshake.parametersDecode(output)
+    assert checked == r.XRUDP_OK and after.MaxMessageSize == 66051
+    auto saved = output.toBytes()
+    value.MaxAckDelayUs = c_uint(25001)
+    assert r.Handshake.parametersEncode(value, output) == r.XRUDP_ARGUMENT and output.toBytes() == saved
+    auto truncated, a = r.Handshake.parametersDecode(before)
+    assert truncated == r.XRUDP_MALFORMED
+    auto over, b = r.Handshake.parametersDecode(saved + b"!")
+    assert over == r.XRUDP_MALFORMED
+    println("xrudp transport parameter defaults, wire vector and malformed lengths passed")
+    return 0
+end

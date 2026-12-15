@@ -1,0 +1,72 @@
+export const c_uint XRUDP_PARAMETERS_SIZE = 32
+export const c_uint XRUDP_HELLO_SIZE = 96
+export const c_uint XRUDP_HANDSHAKE_PACKET_MAX = 312
+export const uint64 XRUDP_HANDSHAKE_DEFAULT_TIMEOUT_US = 10000000
+export const uint64 XRUDP_HANDSHAKE_MAX_TIMEOUT_US = 60000000
+export const c_uint XRUDP_HANDSHAKE_RETRY = 1
+export const c_uint XRUDP_HANDSHAKE_NOISE = 2
+export const c_uint XRUDP_HANDSHAKE_PROOF = 3
+export const c_uint XRUDP_HANDSHAKE_ESTABLISHED = 4
+export const c_uint XRUDP_HANDSHAKE_FAILED = 5
+
+export extern "xrudpparameters" struct Parameters @header("xlang_xrudp_handshake.h")
+    uint64 ConnectionCredit
+    c_uint StreamCredit
+    c_uint MaxStreams
+    c_uint IdleTimeoutMs
+    c_uint MaxAckDelayUs
+    c_uint DatagramSize
+    c_uint MaxMessageSize
+end
+
+export extern "XL6RudpHandshakeConfig" struct HandshakeConfig @header("xlang_xrudp_handshake.h")
+    c_uchar[16] Scope
+    c_uchar[32] ApplicationContext
+    bool BindContext
+    Parameters Parameters
+    uint64 TimeoutUs
+end
+
+export extern "xrudphandshakeinfo" struct HandshakeInfo @header("xlang_xrudp_handshake.h")
+    c_uint Role
+    c_uint Phase
+    c_uint Failure
+    c_uint Attempts
+    uint64 DeadlineUs
+    uint64 NextSendUs
+    bool KeysTaken
+    c_uchar[16] LocalId
+    c_uchar[16] PeerId
+    c_uchar[32] ApplicationContext
+    c_uchar[32] PeerPublic
+    Parameters PeerParameters
+end
+
+extern "xl6RudpHandshakeDrop" @header("xlang_xrudp_handshake.h") @no_raise @nonblocking @c_result("local_drop") func _dropHandshake(Handshake slot)
+
+export extern "XL6RudpHandshake*" class Handshake @header("xlang_xrudp_handshake.h") @lifetime("owned") @policy("xl6RudpHandshakePolicy") @scope("XL6RudpNoiseScope")
+    native point handle
+    static extern "xrtRudpParametersDefault" @no_raise @c_output(0) func parametersDefault() as Parameters
+    static extern "xrtRudpParametersEncode" @no_raise @c_ref(0) @c_span(1,"void*","size_t") func parametersEncode(Parameters parameters, Buffer output) as c_uint
+    static extern "xl6RudpParametersDecode" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func parametersDecode(bytes input) as (c_int, Parameters)
+    static extern "xl6RudpParametersDecode" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func parametersDecode(Buffer input) as (c_int, Parameters)
+    static extern "xrtRudpHandshakeAllocationSize" @no_raise func allocationSize() as c_size
+    static extern "xl6RudpHandshakeAllocate" @no_raise @c_owned_callback(0,-1,"XL6RudpTrustOwner",0) @c_callback_span(0,0,"const unsigned char*","size_t") @c_result("owned_view") @factory(3,0,_dropHandshake) func allocate(NoiseTrust? trust=null) as Handshake
+    extern "xl6RudpHandshakeCreate" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") func start(HandshakeConfig config, Buffer secret, Buffer pin, uint64 nowUs) as c_uint
+    static extern "xl6RudpHandshakeRetry" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_ref(3) @c_span(5,"const void*","size_t") @c_span(6,"void*","size_t") @c_outputs(-1,11) func retry(Buffer key, c_uchar[16] scope, Buffer localPublic, Address source, uint64 nowUs, bytes hello, Buffer output) as (c_int, c_size)
+    static extern "xl6RudpHandshakeRetry" @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_ref(3) @c_span(5,"const void*","size_t") @c_span(6,"void*","size_t") @c_outputs(-1,11) func retry(Buffer key, c_uchar[16] scope, Buffer localPublic, Address source, uint64 nowUs, Buffer hello, Buffer output) as (c_int, c_size)
+    extern "xl6RudpHandshakeAccept" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_span(4,"const void*","size_t") @c_ref(5) @c_span(7,"const void*","size_t") func accept(HandshakeConfig config, Buffer secret, Buffer localPublic, Buffer pin, Buffer key, Address source, uint64 nowUs, bytes packet) as c_uint
+    extern "xl6RudpHandshakeAccept" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_span(4,"const void*","size_t") @c_ref(5) @c_span(7,"const void*","size_t") func accept(HandshakeConfig config, Buffer secret, Buffer localPublic, Buffer pin, Buffer key, Address source, uint64 nowUs, Buffer packet) as c_uint
+    extern "xl6RudpHandshakeAcceptRotating" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_span(4,"const void*","size_t") @c_span(5,"const void*","size_t") @c_ref(6) @c_span(8,"const void*","size_t") func accept(HandshakeConfig config, Buffer secret, Buffer localPublic, Buffer pin, Buffer key, Buffer previous, Address source, uint64 nowUs, bytes packet) as c_uint
+    extern "xl6RudpHandshakeAcceptRotating" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_span(4,"const void*","size_t") @c_span(5,"const void*","size_t") @c_ref(6) @c_span(8,"const void*","size_t") func accept(HandshakeConfig config, Buffer secret, Buffer localPublic, Buffer pin, Buffer key, Buffer previous, Address source, uint64 nowUs, Buffer packet) as c_uint
+    extern "xl6RudpHandshakeAcceptByTrust" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_ref(4) @c_span(6,"const void*","size_t") func acceptByTrust(HandshakeConfig config, Buffer secret, Buffer localPublic, Buffer key, Address source, uint64 nowUs, bytes packet) as c_uint
+    extern "xl6RudpHandshakeAcceptByTrust" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_ref(4) @c_span(6,"const void*","size_t") func acceptByTrust(HandshakeConfig config, Buffer secret, Buffer localPublic, Buffer key, Address source, uint64 nowUs, Buffer packet) as c_uint
+    extern "xl6RudpHandshakeAcceptByTrustRotating" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_span(4,"const void*","size_t") @c_ref(5) @c_span(7,"const void*","size_t") func acceptByTrust(HandshakeConfig config, Buffer secret, Buffer localPublic, Buffer key, Buffer previous, Address source, uint64 nowUs, bytes packet) as c_uint
+    extern "xl6RudpHandshakeAcceptByTrustRotating" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_span(4,"const void*","size_t") @c_ref(5) @c_span(7,"const void*","size_t") func acceptByTrust(HandshakeConfig config, Buffer secret, Buffer localPublic, Buffer key, Buffer previous, Address source, uint64 nowUs, Buffer packet) as c_uint
+    extern "xl6RudpHandshakeInput" @no_raise @c_span(0,"const void*","size_t") func input(bytes packet, uint64 nowUs) as c_uint
+    extern "xl6RudpHandshakeInput" @no_raise @c_span(0,"const void*","size_t") func input(Buffer packet, uint64 nowUs) as c_uint
+    extern "xl6RudpHandshakeNext" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4,5) func next(uint64 nowUs, Buffer output) as (c_int, c_size, uint64)
+    extern "xl6RudpHandshakeInfo" @no_raise @c_const(0) @c_outputs(-1,1) func info() as (c_int, HandshakeInfo)
+    extern "xl6RudpHandshakeTakeCipher" @no_raise @c_result("owned_view") @factory(1,0,_destroyCipher) func takeCipher() as Cipher
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
