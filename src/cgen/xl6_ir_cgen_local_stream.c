@@ -93,7 +93,12 @@ static void xl6IrCgenEmitLocalHmac(XL6_Output* out, const XL6_IrModule* module,
     xl6OutputPrintf(out, "    v%u = (XL6_COwnedV1){0};\n    bool projection_ok_%u = false;\n    {\n", result, result);
     for (size_t p = 0; p < 2; ++p) {
         const char* name = p ? "data" : "key";
-        if (call->managedDigestInputs & (1u << p))
+        if (p && call->digestBuffer)
+            xl6OutputPrintf(out,
+                "        extern void* xl6BufferHandleV1(void*);\n"
+                "        const xbuffer* buffer = xl6BufferHandleV1(v%u);\n"
+                "        if (buffer && xrtGetError() == NULL) ", args[p]);
+        else if (call->managedDigestInputs & (1u << p))
             xl6OutputPrintf(out,
                 "      xbytesview %s;\n"
                 "      if (!v%u || !xrtValueGetBytes(v%u, &%s)) xrtSetErrorKind(XERR_ARGUMENT);\n"
@@ -102,8 +107,9 @@ static void xl6IrCgenEmitLocalHmac(XL6_Output* out, const XL6_IrModule* module,
             name, args[p], args[p]);
         if (!p) xl6OutputPuts("if (xlir_digest_prefix(&key, -1, false)) {\n", out);
     }
-    xl6OutputPrintf(out, "projection_ok_%u = %s(key, data, v%u, %s, &v%u);\n      }\n    }\n",
-        result, call->digest->helper, args[2], data->cAbi == XL6_IR_C_ABI_MANAGED_STRING ? "true" : "false", result);
+    xl6OutputPrintf(out, "projection_ok_%u = %s(key, %s, v%u, %s, &v%u);\n      }\n    }\n",
+        result, call->digest->helper, call->digestBuffer ? "xrtBufferView(buffer)" : "data", args[2],
+        data->cAbi == XL6_IR_C_ABI_MANAGED_STRING ? "true" : "false", result);
 }
 
 static void xl6IrCgenEmitLocalThrow(XL6_Output* out, const char* kind, const XL6_IrNode* failure,
@@ -739,7 +745,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const bool bufferReader = xl6IrLocalReaderBufferFactory(&call);
     const bool bufferWriter = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_BUFFER;
     const size_t bufferOperand = xl6IrLocalBufferArgumentOperand(&call);
-    const bool bufferArgument = !call.bufferHex && call.ownerArguments[bufferOperand].kind == XL6_IR_TYPE_LOCAL_BUFFER;
+    const bool bufferArgument = !call.digestBuffer && call.ownerArguments[bufferOperand].kind == XL6_IR_TYPE_LOCAL_BUFFER;
     const bool randomFactory = open && call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM;
     const char* symbol = memoryReaderSpan ? "xl6IoReaderSnapshot" : bufferWriter ? "xl6IoBufferWriter" :
         ioWrite ? "xl6_xrt_io_write_text_file" : call.native->cName;

@@ -8464,6 +8464,8 @@ typedef struct XL6_IrLocalDigest {
     const char* helper;
     unsigned size;
     const char* textSpan; /* A keyed digest can borrow its key even with text data. */
+    const char* bufferSpan;
+    const char* bufferHexSpan;
 } XL6_IrLocalDigest;
 typedef struct XL6_IrLocalBinaryOutput {
     uint32_t bit;
@@ -8627,7 +8629,7 @@ typedef struct XL6_IrLocalStreamCall {
     unsigned managedSpanPlusOne; /* Set by verification for a mixed pair. */
     unsigned managedDigestInputs; /* Verified borrowed bytes for a private HMAC result. */
     bool crc32; /* Preserve wrapper operands, including the optional uint32 seed. */
-    bool bufferHex; /* The digest ABI already borrows the raw xbuffer. */
+    bool digestBuffer; /* The digest ABI already borrows the raw xbuffer. */
     const XL6_IrCallTarget* alternateSpan;
     /* Constants inserted by a verified single-return forwarding function. */
     XL6_IrNodeId forwardLiterals[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
@@ -8705,7 +8707,7 @@ static inline bool xl6IrLocalReaderBufferFactory(const XL6_IrLocalStreamCall* ca
 
 static inline bool xl6IrLocalReceiverlessOwnerCall(const XL6_IrLocalStreamCall* call)
 {
-    return call->bufferHex || (call->crc32 && !call->spanArgument) ||
+    return call->digestBuffer || (call->crc32 && !call->spanArgument) ||
         (call->dateTime && call->dateTime->result == XL6_IR_LOCAL_DATETIME_FROM_LOCAL) ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE;
@@ -8713,6 +8715,7 @@ static inline bool xl6IrLocalReceiverlessOwnerCall(const XL6_IrLocalStreamCall* 
 
 static inline size_t xl6IrLocalBufferArgumentOperand(const XL6_IrLocalStreamCall* call)
 {
+    if (call->digestBuffer) return call->ownerArguments[1].origin ? 1 : 0;
     return call->site->receiver || call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE ? 1 : 0;
 }
 

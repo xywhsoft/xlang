@@ -1,0 +1,22 @@
+func check()
+    auto data = Buffer("abc")
+    // The key snapshot is taken before the size expression changes the message.
+    auto saved = crypto.hmacSha256Buffer(data.toBytes(), data, data.append("d") ? 4 : 0)
+    assert codec.hexEncode(saved) == "b546a1c2a4abe418a7934806569b0356028fe3b32c21abf6a0ce8f41e4841521"
+    assert saved == crypto.hmacSha256Buffer(b"abc", data)
+
+    auto key = codec.hexDecode("6b6579")
+    auto prefix = crypto.hmacSha384Buffer(size = 3, data = Buffer("a\0bc"), key = key)
+    assert codec.hexEncode(prefix) == "a721e53df2e42ad151d5f0a03a809233550e446524ed637a2f76bbcf3c8db14412cf91fe6020cbb11f4828143ec6395e"
+    // Read and append on the same owner. The result must be independent.
+    assert data.append(crypto.hmacSha512Buffer(saved, data))
+    assert data.len() == 68
+    assert saved == crypto.hmacSha256Buffer(b"abc", data, 4)
+    try
+        assert crypto.hmacSha256Buffer(key, data, -2).length == 32
+        assert false
+    catch RangeError
+        assert data.len() == 68
+    end
+end
+check()

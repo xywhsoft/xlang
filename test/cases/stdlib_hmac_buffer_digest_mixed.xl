@@ -1,0 +1,21 @@
+// A managed return value can still be computed from a private Buffer.
+func sign(bytes key) as bytes
+    auto b = Buffer("abc")
+    return crypto.hmacSha256Buffer(key, b)
+end
+
+func signSnapshot() as bytes
+    auto b = Buffer("key")
+    return crypto.hmacSha256Buffer(b.toBytes(), Buffer("abc"))
+end
+
+func check(bytes key)
+    auto b = Buffer("abc")
+    auto digest = crypto.hmacSha256Buffer(key, b)
+    auto writable = sign(key)
+    assert digest == writable
+    writable[0] = uint8(42)
+    assert digest[0] == uint8(156)
+    assert digest == signSnapshot()
+end
+check(b"key")

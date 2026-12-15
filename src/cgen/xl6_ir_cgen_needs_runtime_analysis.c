@@ -31,8 +31,10 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             if (!xl6IrLocalStreamInstructionCompatible(module, &module->instructions[i], &call))
                 return xl6IrCgenDiag(diags, module, module->instructions[i].origin,
                     "Local stream operation has no exact native ABI");
-            if (call.bufferHex) {
-                needs->needsLocalBuffer = needs->needsStringRuntime = needs->needsStringViews = 1;
+            if (call.digestBuffer && module->instructions[i].runtimeOp != XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
+                needs->needsLocalBuffer = 1;
+                if (call.digest) needs->needsXValueRuntime = 1;
+                else needs->needsStringRuntime = needs->needsStringViews = 1;
             } else if (call.crc32) {
                 if (!call.spanArgument) needs->needsLocalBuffer = 1;
             } else if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) {
