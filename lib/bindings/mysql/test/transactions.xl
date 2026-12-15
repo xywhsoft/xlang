@@ -1,0 +1,35 @@
+import mysql
+
+func main(...) as int
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    assert db.ping() and db.errorCode() == 0
+    assert mysql.clientInfo() != "" and mysql.clientVersion() > 0
+    assert db.serverInfo() != "" and db.serverVersion() > 0
+    assert db.protocolVersion() == 10 and db.hostInfo() != "" and db.threadId() > 0
+    assert db.characterSet() == "utf8mb4" and db.setCharacterSet("utf8mb4")
+    assert not db.selectDatabase("xl_nonexistent_test_database")
+    assert db.errorCode() != 0 and db.errorMessage() != "" and db.sqlState() != "00000"
+    assert db.selectDatabase("mysql")
+    assert db.query("CREATE TEMPORARY TABLE xl_tx(id INT PRIMARY KEY) ENGINE=InnoDB").ok()
+    assert db.autocommit(false)
+    mysql.Statement put = db.prepare("INSERT INTO xl_tx VALUES(?)")
+    put.bindInt64(0, int64(1))
+    assert put.execute().ok() and db.commit()
+    put.bindInt64(0, int64(2))
+    assert put.execute().ok() and db.rollback()
+    assert db.autocommit(true)
+    mysql.Result kept = db.query("SELECT id FROM xl_tx")
+    assert kept.rowCount == 1 and (kept.cell(0, 0) ?? string.bytes("")) == string.bytes("1")
+    db.close()
+    bool closed = false
+    try
+        db.ping()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("MySQL transactions and connection state ok")
+    return 0
+end

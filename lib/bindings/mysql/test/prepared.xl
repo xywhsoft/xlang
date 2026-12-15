@@ -1,0 +1,87 @@
+import mysql
+
+func expectCell(mysql.Result result, int row, int column, string expected)
+    bytes? value = result.cell(row, column)
+    assert value != null
+    assert (value ?? string.bytes("")) == string.bytes(expected)
+end
+
+func main(...) as int
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    array<string?> args = ["中文", null, ""]
+    mysql.Result text = db.executePrepared("SELECT ? AS label, ?, ?", args)
+    assert text.ok() and text.rowCount == 1 and text.columnNames[0] == "label"
+    expectCell(text, 0, 0, "中文")
+    assert text.cell(0, 1) == null
+    expectCell(text, 0, 2, "")
+    array<string?> invalidNumber = ["3xyz"]
+    mysql.Result warning = db.executePrepared("SELECT CAST(? AS UNSIGNED)", invalidNumber)
+    assert warning.ok() and warning.warningCount == 1
+    assert db.query("SELECT CAST('3xyz' AS UNSIGNED)").warningCount == 1
+
+    assert db.query("CREATE TEMPORARY TABLE xl_bind(id INT AUTO_INCREMENT PRIMARY KEY, n BIGINT, u BIGINT UNSIGNED, f FLOAT, g DOUBLE, d DECIMAL(32,6), label VARCHAR(40), payload LONGBLOB, stamp DATETIME(6), t TIME(6), day_value DATE)").ok()
+    mysql.Statement put = db.prepare("INSERT INTO xl_bind(n,u,f,g,d,label,payload,stamp,t,day_value) VALUES(?,?,?,?,?,?,?,?,?,?)")
+    assert put.ready() and put.parameterCount() == 10
+    put.bindInt64(0, int64(-9223372036854775807))
+    put.bindUInt64(1, uint64(18446744073709551615))
+    put.bindFloat(2, c_float(1.5))
+    put.bindDouble(3, c_double(-2.25))
+    put.bindDecimal(4, "12345678901234567890123456.200001")
+    put.bindText(5, "A\0中'文")
+    put.bindBytes(6, string.bytes(""))
+    put.bindDateTime(7, 2024, 2, 29, 15, 45, 1, 123456)
+    put.bindTime(8, 32, 15, 9, 42, true)
+    assert put.execute().sqlState == "07001"
+    put.bindDate(9, 2024, 2, 29)
+    string chunk = string.repeat("B\0C", 25000)
+    assert put.sendLongData(6, string.bytes(chunk))
+    assert put.sendLongData(6, string.bytes("end"))
+    mysql.Result changed = put.execute()
+    assert changed.ok() and changed.affectedRows == uint64(1) and changed.insertId == uint64(1)
+    assert changed.warningCount == 0
+    put.bindNull(5)
+    assert put.execute().insertId == uint64(2)
+    put.bindBytes(6, string.bytes("a\0b"))
+    assert put.sendLongData(6, string.bytes("discard"))
+    assert put.reset()
+    assert put.execute().insertId == uint64(3)
+    put.bindNull(6)
+    assert put.execute().insertId == uint64(4)
+    put.close()
+
+    mysql.Statement getRows = db.prepare("SELECT n AS signed_n, u, f, g, d, label, payload, stamp, t, day_value FROM xl_bind AS b WHERE id > ? ORDER BY id")
+    getRows.bindInt64(0, int64(0))
+    mysql.Result rows = getRows.execute()
+    assert rows.ok() and rows.rowCount == 4 and rows.fields.length == 10
+    assert rows.fields[0].name == "signed_n" and rows.fields[0].originalName == "n"
+    assert rows.fields[0].tableName == "b" and rows.fields[0].originalTable == "xl_bind"
+    assert rows.fields[1].fieldType == mysql.MYSQL_TYPE_LONGLONG
+    assert (rows.fields[1].flags & mysql.UNSIGNED_FLAG) != 0
+    assert rows.fields[4].decimals == 6
+    expectCell(rows, 0, 0, "-9223372036854775807")
+    expectCell(rows, 0, 1, "18446744073709551615")
+    expectCell(rows, 0, 2, "1.5")
+    expectCell(rows, 0, 3, "-2.25")
+    expectCell(rows, 0, 4, "12345678901234567890123456.200001")
+    expectCell(rows, 0, 5, "A\0中'文")
+    expectCell(rows, 0, 6, chunk + "end")
+    expectCell(rows, 0, 7, "2024-02-29 15:45:01.123456")
+    expectCell(rows, 0, 8, "-32:15:09.000042")
+    expectCell(rows, 0, 9, "2024-02-29")
+    assert rows.cell(1, 5) == null and rows.cell(3, 6) == null
+    expectCell(rows, 1, 6, "")
+    expectCell(rows, 2, 6, "a\0b")
+    getRows.bindInt64(0, int64(10))
+    mysql.Result empty = getRows.execute()
+    assert empty.ok() and empty.rowCount == 0 and empty.fields.length == 10
+    mysql.Result raw = db.query("SELECT id, payload AS data_bytes FROM xl_bind WHERE id=1")
+    assert raw.fields[1].originalName == "payload" and raw.fields[1].maxLength == uint64(75003)
+    assert raw.cell(0, 1) == rows.cell(0, 6)
+    getRows.close()
+    db.close()
+    expectCell(rows, 0, 6, chunk + "end")
+    println("MySQL prepared parameters and results ok")
+    return 0
+end

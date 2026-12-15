@@ -1,0 +1,74 @@
+import mysql
+
+func escapedStatement() as mysql.Statement
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    return db.prepare("SELECT 123")
+end
+
+func main(...) as int
+    mysql.Statement escaped = escapedStatement()
+    assert escaped.ready() and escaped.execute().rowCount == 1
+    escaped.close()
+    escaped.close()
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    mysql.Statement bad = db.prepare("SELECT * FROM xl_missing_prepared_table")
+    assert not bad.ready() and bad.sqlState() == "42S02" and bad.errorCode() == 1146
+    assert bad.errorMessage() != ""
+    bad.close()
+    mysql.Statement a = db.prepare("SELECT ?")
+    mysql.Statement b = db.prepare("SELECT ?")
+    mysql.Statement c = db.prepare("SELECT 1")
+    b.close()
+    bool invalid = false
+    try
+        a.bindText(1, "bad")
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid
+    assert not a.sendLongData(0, string.bytes("x")) and a.sqlState() == "07006"
+    a.bindBytes(0, string.bytes(""))
+    assert a.sendLongData(0, string.bytes("abc"))
+    bool busy = false
+    try
+        a.bindNull(0)
+    catch RuntimeError error
+        busy = true
+    end
+    assert busy
+    assert a.reset()
+    for size in range(63, 66)
+        string original = string.repeat("x", size)
+        a.bindBytes(0, string.bytes(original))
+        assert (a.execute().cell(0, 0) ?? string.bytes("")) == string.bytes(original)
+    end
+    assert db.query("CREATE TEMPORARY TABLE xl_dupe(k INT PRIMARY KEY)").ok()
+    mysql.Statement insertRow = db.prepare("INSERT INTO xl_dupe VALUES(?)")
+    insertRow.bindInt64(0, int64(1))
+    assert insertRow.execute().ok()
+    mysql.Result duplicate = insertRow.execute()
+    assert duplicate.errorCode == 1062 and duplicate.sqlState == "23000"
+    assert insertRow.errorCode() == duplicate.errorCode and insertRow.sqlState() == duplicate.sqlState
+    insertRow.bindInt64(0, int64(2))
+    assert insertRow.execute().ok() and insertRow.errorCode() == 0
+    assert c.execute().rowCount == 1
+    db.close()
+    db.close()
+    assert not a.ready() and not c.ready() and not insertRow.ready()
+    bool closed = false
+    try
+        a.execute()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    a.close()
+    c.close()
+    assert duplicate.errorCode == 1062 and duplicate.errorMessage != ""
+    println("MySQL statement lifetime ok")
+    return 0
+end

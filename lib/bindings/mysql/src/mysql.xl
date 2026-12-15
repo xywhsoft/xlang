@@ -6,16 +6,49 @@ extern "xl_mysql_query" @header("mysql_binding_abi.h") @no_raise @c_span(1,"cons
 extern "xl_mysql_execute_text" @header("mysql_binding_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const char* const*","c_string") func _execute(point connection, string sql, array<string?> parameters, int count=-1) as point
 extern "xl_mysql_code" @no_raise func _code(point result) as c_uint
 extern "xl_mysql_affected" @no_raise func _affected(point result) as uint64
+extern "xl_mysql_insert_id" @no_raise func _insertId(point result) as uint64
+extern "xl_mysql_warnings" @no_raise func _warnings(point result) as c_uint
+extern "xl_mysql_finish" @no_raise func _finish(point result)
 extern "xl_mysql_state" @no_raise func _state(point result) as string
 extern "xl_mysql_error" @no_raise func _error(point result) as string
 extern "xl_mysql_columns" @no_raise func _columns(point result) as c_uint
 extern "xl_mysql_column" @no_raise func _column(point result, c_uint column) as string
+extern "xl_mysql_field" @no_raise func _field(point result, c_uint column) as point
+extern "xl_mysql_org_name" @no_raise func _originalName(point field) as string
+extern "xl_mysql_table" @no_raise func _table(point field) as string
+extern "xl_mysql_org_table" @no_raise func _originalTable(point field) as string
+extern "xl_mysql_database" @no_raise func _database(point field) as string
+extern "xl_mysql_catalog" @no_raise func _catalog(point field) as string
+extern "xl_mysql_field_type" @no_raise func _fieldType(point field) as c_uint
+extern "xl_mysql_field_flags" @no_raise func _fieldFlags(point field) as c_uint
+extern "xl_mysql_charset" @no_raise func _charset(point field) as c_uint
+extern "xl_mysql_decimals" @no_raise func _decimals(point field) as c_uint
+extern "xl_mysql_width" @no_raise func _width(point field) as uint64
+extern "xl_mysql_max_length" @no_raise func _maxLength(point field) as uint64
 extern "xl_mysql_next" @no_raise func _next(point result) as c_int
 extern "xl_mysql_null" @no_raise func _isNull(point result, c_uint column) as c_int
 extern "xl_mysql_length" @no_raise func _length(point result, c_uint column) as c_size
 extern "xl_mysql_copy" @no_raise func _copy(point result, c_uint column) as point
 extern "xl_mysql_dispose" @no_raise func _dispose(point result)
 extern "xl_mysql_free" @no_raise func _free(point data)
+extern "xl_mysql_client" @no_raise func _client(point session) as point
+export extern "mysql_get_client_info" @no_raise func clientInfo() as string
+export extern "mysql_get_client_version" @no_raise func clientVersion() as c_ulong
+extern "mysql_get_server_info" @no_raise func _client_serverInfo(point client) as string
+extern "mysql_get_server_version" @no_raise func _client_serverVersion(point client) as c_ulong
+extern "mysql_get_host_info" @no_raise func _client_hostInfo(point client) as string
+extern "mysql_get_proto_info" @no_raise func _client_protocolVersion(point client) as c_uint
+extern "mysql_thread_id" @no_raise func _client_threadId(point client) as c_ulong
+extern "mysql_character_set_name" @no_raise func _client_characterSet(point client) as string
+extern "mysql_errno" @no_raise func _client_errorCode(point client) as c_uint
+extern "mysql_sqlstate" @no_raise func _client_sqlState(point client) as string
+extern "mysql_error" @no_raise func _client_errorMessage(point client) as string
+extern "mysql_ping" @no_raise func _client_ping(point client) as c_int
+extern "mysql_commit" @no_raise func _client_commit(point client) as c_char
+extern "mysql_rollback" @no_raise func _client_rollback(point client) as c_char
+extern "mysql_autocommit" @no_raise func _client_autocommit(point client, c_char enabled) as c_char
+extern "mysql_set_character_set" @no_raise func _client_setCharacterSet(point client, string charset) as c_int
+extern "mysql_select_db" @no_raise func _client_selectDatabase(point client, string database) as c_int
 
 func _text(string value)
     if string.indexOf(value, "\0", false, string.byteLen(value), 1) >= 0 then
@@ -23,11 +56,47 @@ func _text(string value)
     end
 end
 
+export class Field
+    string name
+    string originalName
+    string tableName
+    string originalTable
+    string database
+    string catalog
+    int fieldType
+    int flags
+    int charset
+    int decimals
+    uint64 width
+    uint64 maxLength
+end
+
+func _metadata(point result, c_uint column) as Field
+    point native = _field(result, column)
+    Field field = Field()
+    field.name = _column(result, column)
+    field.originalName = _originalName(native)
+    field.tableName = _table(native)
+    field.originalTable = _originalTable(native)
+    field.database = _database(native)
+    field.catalog = _catalog(native)
+    field.fieldType = int(_fieldType(native))
+    field.flags = int(_fieldFlags(native))
+    field.charset = int(_charset(native))
+    field.decimals = int(_decimals(native))
+    field.width = _width(native)
+    field.maxLength = _maxLength(native)
+    return field
+end
+
 export class Result
     int errorCode
     string sqlState
     string errorMessage
     uint64 affectedRows
+    uint64 insertId
+    int warningCount
+    array<Field> fields = []
     array<string> columnNames = []
     array<bytes?> values = []
     int rowCount
@@ -48,14 +117,14 @@ func _snapshot(point handle) as Result
     if handle == null then throw RuntimeError "Unable to allocate MySQL result" end
     try
         Result result = Result()
-        result.errorCode = int(_code(handle))
-        result.sqlState = _state(handle)
-        result.errorMessage = _error(handle)
         result.affectedRows = _affected(handle)
-        if not result.ok() then return result end
+        result.insertId = _insertId(handle)
+        result.warningCount = int(_warnings(handle))
         int columns = int(_columns(handle))
         for column in range(columns)
-            result.columnNames.append(_column(handle, c_uint(column)))
+            Field field = _metadata(handle, c_uint(column))
+            result.fields.append(field)
+            result.columnNames.append(field.name)
         end
         while _next(handle) != 0
             for column in range(columns)
@@ -64,12 +133,22 @@ func _snapshot(point handle) as Result
                 if _isNull(handle, index) == 0 then
                     int length = int(_length(handle, index))
                     point data = _copy(handle, index)
+                    if data == null and _code(handle) != 0 then break end
                     if data == null then throw RuntimeError "Unable to allocate MySQL field" end
                     value = cbytes.take(data, length, _free)
                 end
                 result.values.append(value)
             end
+            if _code(handle) != 0 then break end
             result.rowCount += 1
+        end
+        _finish(handle)
+        result.errorCode = int(_code(handle))
+        result.sqlState = _state(handle)
+        result.errorMessage = _error(handle)
+        if not result.ok() then
+            result.values = []
+            result.rowCount = 0
         end
         return result
     finally
@@ -77,8 +156,33 @@ func _snapshot(point handle) as Result
     end
 end
 
+// A statement keeps this session alive if the Connection goes out of scope.
+// Explicit close invalidates all native statements immediately.
+class _Session
+    point handle
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point conn = self.handle
+        self.handle = null
+        _close(conn)
+    end
+
+    func checked() as point
+        if self.handle == null then throw RuntimeError "MySQL connection is closed" end
+        return self.handle
+    end
+
+    func client() as point
+        return _client(self.checked())
+    end
+end
+
 export class Connection
-    private point handle
+    private _Session session = _Session()
 
     create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5)
         _text(host)
@@ -97,27 +201,82 @@ export class Connection
                 _close(conn)
             end
         end
-        self.handle = conn
-    end
-
-    destroy()
-        _close(self.handle)
+        self.session.handle = conn
     end
 
     func close()
-        point conn = self.handle
-        self.handle = null
-        _close(conn)
+        self.session.close()
     end
 
-    private func checked() as point
-        if self.handle == null then throw RuntimeError "MySQL connection is closed" end
-        return self.handle
+    func serverInfo() as string
+        return _client_serverInfo(self.session.client())
+    end
+
+    func serverVersion() as c_ulong
+        return _client_serverVersion(self.session.client())
+    end
+
+    func hostInfo() as string
+        return _client_hostInfo(self.session.client())
+    end
+
+    func protocolVersion() as c_uint
+        return _client_protocolVersion(self.session.client())
+    end
+
+    func threadId() as c_ulong
+        return _client_threadId(self.session.client())
+    end
+
+    func characterSet() as string
+        return _client_characterSet(self.session.client())
+    end
+
+    func errorCode() as c_uint
+        return _client_errorCode(self.session.client())
+    end
+
+    func sqlState() as string
+        return _client_sqlState(self.session.client())
+    end
+
+    func errorMessage() as string
+        return _client_errorMessage(self.session.client())
+    end
+
+    func ping() as bool
+        return _client_ping(self.session.client()) == 0
+    end
+
+    func commit() as bool
+        return _client_commit(self.session.client()) == 0
+    end
+
+    func rollback() as bool
+        return _client_rollback(self.session.client()) == 0
+    end
+
+    func autocommit(bool enabled) as bool
+        return _client_autocommit(self.session.client(), c_char(int(enabled))) == 0
+    end
+
+    func setCharacterSet(string charset) as bool
+        _text(charset)
+        return _client_setCharacterSet(self.session.client(), charset) == 0
+    end
+
+    func selectDatabase(string database) as bool
+        _text(database)
+        return _client_selectDatabase(self.session.client(), database) == 0
+    end
+
+    func prepare(string sql) as Statement
+        return Statement(self.session, sql)
     end
 
     func query(string sql) as Result
         _text(sql)
-        return _snapshot(_query(self.checked(), sql))
+        return _snapshot(_query(self.session.checked(), sql))
     end
 
     func executePrepared(string sql, array<string?> parameters) as Result
@@ -126,7 +285,7 @@ export class Connection
         for parameter in parameters
             if parameter != null then _text(parameter) end
         end
-        return _snapshot(_execute(self.checked(), sql, parameters))
+        return _snapshot(_execute(self.session.checked(), sql, parameters))
     end
 end
 

@@ -1,0 +1,28 @@
+import mysql
+
+func main(...) as int
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    mysql.Statement multiple = db.prepare("CALL xl_mysql_fixture.two_sets(?)")
+    mysql.Statement failure = db.prepare("CALL xl_mysql_fixture.late_error()")
+    assert multiple.ready() and failure.ready()
+    for i in range(3)
+        multiple.bindInt64(0, int64(42))
+        mysql.Result first = multiple.execute()
+        assert first.ok() and first.rowCount == 1 and first.columnNames[0] == "v1"
+        assert (first.cell(0, 0) ?? string.bytes("")) == string.bytes("42")
+        mysql.Result late = failure.execute()
+        assert not late.ok() and late.sqlState == "45000" and late.errorCode == 1644
+        assert late.errorMessage == "xl mysql late error" and late.rowCount == 0
+        assert failure.sqlState() == "45000" and failure.errorCode() == late.errorCode
+        assert db.query("SELECT 1").ok()
+    end
+    array<string?> parameters = ["9"]
+    assert db.executePrepared("CALL xl_mysql_fixture.two_sets(?)", parameters).rowCount == 1
+    assert db.query("CALL xl_mysql_fixture.late_error()").sqlState == "45000"
+    assert db.query("SELECT 42").rowCount == 1
+    db.close()
+    println("MySQL stored procedure results ok")
+    return 0
+end

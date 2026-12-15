@@ -1,0 +1,23 @@
+import mysql
+
+func main(...) as int
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    mysql.Statement query = db.prepare("SELECT CAST(? AS SIGNED) + 1 AS answer, ? AS payload")
+    if not query.ready() then throw RuntimeError query.errorMessage() end
+    query.bindInt64(0, int64(41))
+    query.bindBytes(1, string.bytes("a\0b"))
+    mysql.Result first = query.execute()
+    query.bindInt64(0, int64(99))
+    mysql.Result second = query.execute()
+    query.close()
+    db.close()
+
+    assert first.ok() and second.ok()
+    assert (first.cell(0, 0) ?? string.bytes("")) == string.bytes("42")
+    assert (second.cell(0, 0) ?? string.bytes("")) == string.bytes("100")
+    assert (second.cell(0, 1) ?? string.bytes("")) == string.bytes("a\0b")
+    println("MySQL prepared query ok")
+    return 0
+end

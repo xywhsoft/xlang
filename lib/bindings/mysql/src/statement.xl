@@ -1,0 +1,190 @@
+extern "xl_mysql_prepare" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _prepare(point connection, string sql) as point
+extern "xl_mysql_statement_close" @no_raise func _statementClose(point statement)
+extern "xl_mysql_statement_ready" @no_raise func _statementReady(point statement) as c_int
+extern "xl_mysql_statement_status" @no_raise func _statementStatus(point statement) as point
+extern "xl_mysql_parameter_count" @no_raise func _parameterCount(point statement) as c_uint
+extern "xl_mysql_statement_execute" @no_raise func _statementExecute(point statement) as point
+extern "xl_mysql_statement_reset" @no_raise func _statementReset(point statement) as c_int
+extern "xl_mysql_set_update_length" @no_raise func _setUpdateLength(point statement, c_int enabled) as c_int
+extern "xl_mysql_update_length" @no_raise func _updateLength(point statement) as c_int
+extern "xl_mysql_set_cursor_type" @no_raise func _setCursorType(point statement, c_ulong kind) as c_int
+extern "xl_mysql_cursor_type" @no_raise func _cursorType(point statement) as c_ulong
+extern "xl_mysql_set_prefetch_rows" @no_raise func _setPrefetchRows(point statement, c_ulong count) as c_int
+extern "xl_mysql_prefetch_rows" @no_raise func _prefetchRows(point statement) as c_ulong
+extern "xl_mysql_send_long_data" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _sendLongData(point statement, c_uint index, bytes data) as c_int
+extern "xl_mysql_bind_null" @no_raise func _bindNull(point statement, c_uint index) as c_int
+extern "xl_mysql_bind_int64" @no_raise func _bindInt64(point statement, c_uint index, int64 value) as c_int
+extern "xl_mysql_bind_uint64" @no_raise func _bindUInt64(point statement, c_uint index, uint64 value) as c_int
+extern "xl_mysql_bind_float" @no_raise func _bindFloat(point statement, c_uint index, c_float value) as c_int
+extern "xl_mysql_bind_double" @no_raise func _bindDouble(point statement, c_uint index, c_double value) as c_int
+extern "xl_mysql_bind_text" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _bindText(point statement, c_uint index, string value) as c_int
+extern "xl_mysql_bind_bytes" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _bindBytes(point statement, c_uint index, bytes value) as c_int
+extern "xl_mysql_bind_decimal" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _bindDecimal(point statement, c_uint index, string value) as c_int
+extern "xl_mysql_bind_date" @no_raise func _bindDate(point statement, c_uint index, c_uint year, c_uint month, c_uint day) as c_int
+extern "xl_mysql_bind_datetime" @no_raise func _bindDateTime(point statement, c_uint index, c_uint year, c_uint month, c_uint day, c_uint hour, c_uint minute, c_uint second, c_uint micros) as c_int
+extern "xl_mysql_bind_time" @no_raise func _bindTime(point statement, c_uint index, c_uint hour, c_uint minute, c_uint second, c_uint micros, c_int negative) as c_int
+
+export const int CURSOR_TYPE_NO_CURSOR = 0
+export const int CURSOR_TYPE_READ_ONLY = 1
+export const int CURSOR_TYPE_FOR_UPDATE = 2
+export const int CURSOR_TYPE_SCROLLABLE = 4
+
+func _bound(c_int status)
+    if status == 0 then throw RuntimeError "MySQL parameter binding failed. Finish or reset pending long data before rebinding." end
+end
+
+func _checkDate(int year, int month, int day)
+    if year < 0 or year > 9999 or month < 0 or month > 12 or day < 0 or day > 31 then
+        throw ValueError "Invalid MySQL date component"
+    end
+end
+
+func _checkTime(int hour, int minute, int second, int micros, int limit)
+    if hour < 0 or hour > limit or minute < 0 or minute > 59 or second < 0 or second > 59 or micros < 0 or micros > 999999 then
+        throw ValueError "Invalid MySQL time component"
+    end
+end
+
+export class Statement
+    private point handle
+    private _Session? owner
+
+    create(_Session session, string sql)
+        _text(sql)
+        self.owner = session
+        self.handle = _prepare(session.checked(), sql)
+        if self.handle == null then throw RuntimeError "Unable to allocate MySQL statement" end
+    end
+
+    destroy()
+        _statementClose(self.handle)
+    end
+
+    func close()
+        point stmt = self.handle
+        self.handle = null
+        _statementClose(stmt)
+        self.owner = null
+    end
+
+    func ready() as bool
+        return _statementReady(self.handle) != 0
+    end
+
+    private func checked() as point
+        if not self.ready() then throw RuntimeError "MySQL statement is closed or was not prepared" end
+        return self.handle
+    end
+
+    private func status() as point
+        if self.handle == null then throw RuntimeError "MySQL statement is closed" end
+        return _statementStatus(self.handle)
+    end
+
+    func errorCode() as int
+        return int(_code(self.status()))
+    end
+
+    func sqlState() as string
+        return _state(self.status())
+    end
+
+    func errorMessage() as string
+        return _error(self.status())
+    end
+
+    func parameterCount() as int
+        return int(_parameterCount(self.checked()))
+    end
+
+    func setUpdateMaxLength(bool enabled) as bool
+        return _setUpdateLength(self.checked(), c_int(int(enabled))) != 0
+    end
+
+    func updateMaxLength() as bool
+        return _updateLength(self.checked()) != 0
+    end
+
+    func setCursorType(c_ulong kind) as bool
+        return _setCursorType(self.checked(), kind) != 0
+    end
+
+    func cursorType() as c_ulong
+        return _cursorType(self.checked())
+    end
+
+    func setPrefetchRows(c_ulong count) as bool
+        return _setPrefetchRows(self.checked(), count) != 0
+    end
+
+    func prefetchRows() as c_ulong
+        return _prefetchRows(self.checked())
+    end
+
+    private func position(int index) as c_uint
+        if index < 0 or index >= self.parameterCount() then throw ValueError "MySQL parameter index is out of range" end
+        return c_uint(index)
+    end
+
+    func bindNull(int index)
+        _bound(_bindNull(self.handle, self.position(index)))
+    end
+
+    func bindInt64(int index, int64 value)
+        _bound(_bindInt64(self.handle, self.position(index), value))
+    end
+
+    func bindUInt64(int index, uint64 value)
+        _bound(_bindUInt64(self.handle, self.position(index), value))
+    end
+
+    func bindFloat(int index, c_float value)
+        _bound(_bindFloat(self.handle, self.position(index), value))
+    end
+
+    func bindDouble(int index, c_double value)
+        _bound(_bindDouble(self.handle, self.position(index), value))
+    end
+
+    func bindText(int index, string value)
+        _bound(_bindText(self.handle, self.position(index), value))
+    end
+
+    func bindBytes(int index, bytes value)
+        _bound(_bindBytes(self.handle, self.position(index), value))
+    end
+
+    func bindDecimal(int index, string value)
+        _bound(_bindDecimal(self.handle, self.position(index), value))
+    end
+
+    func bindDate(int index, int year, int month, int day)
+        _checkDate(year, month, day)
+        _bound(_bindDate(self.handle, self.position(index), c_uint(year), c_uint(month), c_uint(day)))
+    end
+
+    func bindDateTime(int index, int year, int month, int day, int hour, int minute, int second, int micros=0)
+        _checkDate(year, month, day)
+        _checkTime(hour, minute, second, micros, 23)
+        _bound(_bindDateTime(self.handle, self.position(index), c_uint(year), c_uint(month), c_uint(day),
+            c_uint(hour), c_uint(minute), c_uint(second), c_uint(micros)))
+    end
+
+    func bindTime(int index, int hour, int minute, int second, int micros=0, bool negative=false)
+        _checkTime(hour, minute, second, micros, 838)
+        _bound(_bindTime(self.handle, self.position(index), c_uint(hour), c_uint(minute), c_uint(second),
+            c_uint(micros), c_int(int(negative))))
+    end
+
+    func sendLongData(int index, bytes data) as bool
+        return _sendLongData(self.handle, self.position(index), data) != 0
+    end
+
+    func reset() as bool
+        return _statementReset(self.checked()) != 0
+    end
+
+    func execute() as Result
+        return _snapshot(_statementExecute(self.checked()))
+    end
+end

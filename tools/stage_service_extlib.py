@@ -68,6 +68,8 @@ def main():
     args = parser.parse_args()
     if args.plugin and args.name != 'mysql':
         parser.error('--plugin applies to mysql')
+    if args.name == 'mysql' and len(args.library) != 1:
+        parser.error('Supply exactly one MariaDB Connector/C runtime library')
     if args.rabbitmq_tls and args.name != 'rabbitmq':
         parser.error('--rabbitmq-tls applies to rabbitmq')
     if not args.library and not args.source and not args.system_library and args.name != 'sciter':
@@ -185,7 +187,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.10.0', 'rabbitmq': '2.9.0',
-                        'sciter': '2.14.0', 'webview': '2.2.0'}
+                        'sciter': '2.14.0', 'webview': '2.2.0', 'mysql': '2.1.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -198,6 +200,14 @@ def main():
     }
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
+    if args.name == 'mysql':
+        vendor_link = f'native/{args.library[0].name}'
+        manifest['links'].append(vendor_link)
+        manifest['loadlibs'].append(vendor_link)
+        manifest['artifact']['xlSources'].extend(('src/statement.xl', 'src/fields.xl'))
+        manifest['coverage']['tests'].extend(('examples/prepared_query.xl', 'test/prepared.xl',
+                                              'test/statement_attributes.xl', 'test/statement_lifetime.xl',
+                                              'test/transactions.xl'))
     if args.name == 'freetype':
         manifest['artifact']['xlSources'].extend(('src/face_types.xl', 'src/constants.xl',
                                                   'src/glyph_images.xl', 'src/outlines.xl', 'src/raster.xl',

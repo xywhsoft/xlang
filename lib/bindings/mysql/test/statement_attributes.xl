@@ -1,0 +1,33 @@
+import mysql
+
+func main(...) as int
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    assert db.query("CREATE TEMPORARY TABLE xl_cursor(k INT PRIMARY KEY, payload VARBINARY(300))").ok()
+    assert db.query("INSERT INTO xl_cursor VALUES(1, X'610062'), (2, REPEAT('b', 256)), (3, NULL)").ok()
+    mysql.Statement cursor = db.prepare("SELECT payload FROM xl_cursor WHERE k > ? ORDER BY k")
+    assert cursor.ready() and cursor.cursorType() == mysql.CURSOR_TYPE_NO_CURSOR
+    assert not cursor.setCursorType(c_ulong(mysql.CURSOR_TYPE_SCROLLABLE))
+    assert cursor.errorCode() != 0 and cursor.errorMessage() != ""
+    assert cursor.setCursorType(c_ulong(mysql.CURSOR_TYPE_READ_ONLY))
+    assert cursor.cursorType() == mysql.CURSOR_TYPE_READ_ONLY
+    assert cursor.setPrefetchRows(c_ulong(2)) and cursor.prefetchRows() == 2
+    assert cursor.setUpdateMaxLength(true) and cursor.updateMaxLength()
+    cursor.bindInt64(0, int64(0))
+    mysql.Result result = cursor.execute()
+    assert result.ok() and result.rowCount == 3
+    assert result.fields[0].maxLength == uint64(256)
+    assert (result.cell(0, 0) ?? string.bytes("")) == string.bytes("a\0b")
+    assert (result.cell(1, 0) ?? string.bytes("")) == string.bytes(string.repeat("b", 256))
+    assert result.cell(2, 0) == null
+    cursor.bindInt64(0, int64(2))
+    assert cursor.execute().rowCount == 1
+    assert cursor.setCursorType(c_ulong(mysql.CURSOR_TYPE_NO_CURSOR))
+    assert cursor.setUpdateMaxLength(false) and not cursor.updateMaxLength()
+    cursor.close()
+    assert db.ping()
+    db.close()
+    println("MySQL statement attributes ok")
+    return 0
+end

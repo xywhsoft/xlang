@@ -125,6 +125,15 @@ def main():
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
     public_headers = []
+    if args.name == 'mysql' and 'test/prepared.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/prepared_query.xl': 'MySQL prepared query ok',
+                 'test/prepared.xl': 'MySQL prepared parameters and results ok',
+                 'test/statement_attributes.xl': 'MySQL statement attributes ok',
+                 'test/transactions.xl': 'MySQL transactions and connection state ok',
+                 'test/statement_lifetime.xl': 'MySQL statement lifetime ok'}
+        public_headers = [package / 'include/mysql_binding_abi.h']
+        if os.environ.get('XLANG_MYSQL_PROCEDURES') == '1':
+            cases = {**cases, 'test/procedures.xl': 'MySQL stored procedure results ok'}
     if args.name == 'rabbitmq':
         coverage = metadata.get('coverage', {}).get('tests', [])
         if 'test/connect_options.xl' in coverage:
@@ -375,6 +384,8 @@ def main():
             cases['examples/native_transfer.xl'] = 'libusb native transfer example ok'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
+    if args.name == 'mysql' and 'test/procedures.xl' in cases:
+        test_fixtures.append(package / 'test/procedures.sql')
     if args.name == 'postgresql' and 'test/credentials.xl' in cases:
         test_fixtures.append(package / 'test/credentials_native.c')
     if args.name == 'postgresql' and 'test/oauth.xl' in cases:
