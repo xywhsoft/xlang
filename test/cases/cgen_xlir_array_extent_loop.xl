@@ -164,6 +164,27 @@ func growAndRead(int size, int passes) as int
     return total
 end
 
+// A private writer needs no traversal to keep its native storage.
+func fillOnly(int size, int limit) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(limit)
+        data[i] = i + 1
+    end
+    return data.length
+end
+
+func appendEnds(int size) as int
+    array<int> data = array<int>[]
+    for i in range(size)
+        assert data.append(i + 1)
+    end
+    if size == 0 then return 0 end
+    return data[0] + data[-1]
+end
+
+assert fillOnly(0, 0) == 0 and fillOnly(8, 3) == 8
+assert appendEnds(0) == 0 and appendEnds(513) == 514
 assert growAndRead(0, 3) == 21 and growAndRead(8, 3) == 129
 assert fillAndRead(0, 0) == 0 and fillAndRead(8, 6) == 21
 assert reverseAndRead(8, -1) == 46 and reverseAndRead(8, -8) == 39

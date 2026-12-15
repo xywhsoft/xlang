@@ -865,43 +865,46 @@ static bool xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,cons
     if (!xl6IrCgenActiveValues || xl6IrCgenActiveValues->module!=module) return false;
     size_t end=function->firstInstruction+function->instructionCount;
     size_t first=end;
-    bool append=false,set=false,clone=false,indexed=false;
+    bool append=false,set=false,clone=false;
     for (size_t i=function->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
         if (ins->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE && first==end && xl6IrCgenNativeI64Array(module,ins->type)) first=i;
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) append=true;
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) set=true;
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_CLONE) clone=true;
-        if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER) indexed=true;
     }
     bool writes=first<end && (append || set);
     if (writes) xl6IrCgenPlanNativeArrayWrites(module,function,first,end);
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
-    if (!writes || !table->borrowSlots || (!clone && !indexed)) return writes;
+    if (!writes || !table->borrowSlots) return writes;
     size_t blockEnd=function->firstBlock+function->blockCount;
-    for (size_t b=function->firstBlock;b<blockEnd;++b) {
+    for (size_t b=function->firstBlock;clone && b<blockEnd;++b) {
         XL6_IrCgenArrayLoop loop;
-        if (clone && xl6IrCgenPlanArrayLoop(module,function,b,readBlocks,&loop) &&
+        if (xl6IrCgenPlanArrayLoop(module,function,b,readBlocks,&loop) &&
             loop.clone->operandCount==1 &&
             !xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module,loop.clone))) {
             const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,module->operands[loop.clone->firstOperand],NULL);
             if (xl6IrCgenPlanArrayOwner(module,function,&loop,load,loop.item->type))
                 table->sites[loop.clone->result].retainArraySnapshot=true;
         }
-        /* Only start another whole-owner proof for a loop, once per
-         * candidate binding. Isolated subscript reads keep the normal ABI. */
-        const XL6_IrBlock* body=&module->blocks[b];
-        if (!indexed || readBlocks || b+2>=blockEnd || body->instructionCount<6) continue;
-        const XL6_IrInstruction* read=&module->instructions[body->firstInstruction+body->instructionCount-2];
-        const XL6_IrInstruction* input=xl6IrCgenIndexedReceiver(module,&module->instructions[body->firstInstruction],read);
-        if (!input || !xl6IrCgenNativeArrayLoad(module,function,input-3)) continue;
-        const XL6_IrInstruction* jump=xl6IrCgenByteLoopLast(module,(XL6_IrBlockId)(b+2));
-        if (!jump || !xl6IrCgenScalarLoopBackedge(module,function,b+1,jump)) continue;
-        const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,input[-3].targetSymbol);
+    }
+    /* A private writer need not have a subsequent traversal. Prove the
+     * complete use set once per binding, after all its write sites and
+     * any scalar snapshot have been classified. */
+    if (readBlocks) return writes;
+    for (size_t i=first;i<end;++i) {
+        const XL6_IrInstruction* write=&module->instructions[i];
+        if (write->kind!=XL6_IR_INSTR_RUNTIME_CALL || !write->operandCount || !write->result ||
+            !table->sites[write->result].nativeArrayWrite || table->sites[write->result].reassigned) continue;
+        const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,module->operands[write->firstOperand],NULL);
+        if (!xl6IrCgenNativeArrayLoad(module,function,load) || table->sites[load->result].localI64Array) continue;
+        const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,load->targetSymbol);
+        if (slot->kind!=XL6_IR_STORAGE_LOCAL) continue;
         XL6_IrCgenBorrowSlot* owner=&table->borrowSlots[slot-module->storages];
-        if (owner->indexedOwnerChecked || table->sites[input->result].localI64Array) continue;
-        owner->indexedOwnerChecked=true;
-        xl6IrCgenPlanArrayOwner(module,function,NULL,input-3,read->type);
+        if (owner->arrayOwnerChecked) continue;
+        owner->arrayOwnerChecked=true;
+        const XL6_IrType* type=xl6IrTypeGet(&module->types,load->type);
+        xl6IrCgenPlanArrayOwner(module,function,NULL,load,type->sequenceLayout.elementType);
     }
     return writes;
 }

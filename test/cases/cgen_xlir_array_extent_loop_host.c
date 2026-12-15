@@ -13,7 +13,13 @@ static unsigned reads, polls, at, drained, clones;
 static bool failRead, failCleanup;
 static xtypedarray* live;
 static unsigned creates, drops, missing;
-static bool watchItems, reading, appending;
+static bool watchItems, reading, appending, relocate;
+static unsigned typedCounts;
+static size_t typedCount(const xtypedarray* array)
+{
+    ++typedCounts;
+    return xrtTypedArrayCount(array);
+}
 static xtypedarray* create(const xrttype* type)
 {
     assert(!live && type==xrtTypeInt64());
@@ -57,6 +63,7 @@ static bool run(void)
         assert(xrtTypedArrayCount(live)==size);
         const int64_t* items=xrtTypedArrayConstData(live);
         for (unsigned i=0;i<size;++i) assert(items[i]==(i<at ? (int64_t)i+1 : 0));
+        if (relocate) assert(xrtTypedArrayReserve(live,4096));
     }
     if (failCleanup) xrtSetErrorKind(XERR_ARGUMENT);
     return !failCleanup;
@@ -78,6 +85,7 @@ static xvalue* snapshot(const xvalue* array)
 #define xl6ArrayMethodCapacityV1 capacity
 #define xrtTypedArrayCreate create
 #define xrtTypedArrayDestroy destroy
+#define xrtTypedArrayCount typedCount
 #define xrtTypedArrayData writable
 #define xrtTypedArrayConstData readable
 #define __atomic_load_n(p,order) (poll(),__atomic_load_n((p),(order)))
@@ -85,6 +93,7 @@ static xvalue* snapshot(const xvalue* array)
 #undef __atomic_load_n
 #undef xrtTypedArrayConstData
 #undef xrtTypedArrayData
+#undef xrtTypedArrayCount
 #undef xrtTypedArrayDestroy
 #undef xrtTypedArrayCreate
 #undef xl6ArrayMethodCapacityV1
@@ -135,9 +144,11 @@ int main(void)
     reads=0;
     xlir_result_i64 r=xlir_fn_3(7);
     assert(r.ok && r.value==18 && reads==7);
-    reads=0;
+    reads=typedCounts=0;
     r=xlir_fn_5(7);
-    assert(r.ok && r.value==21 && reads==7);
+    assert(r.ok && r.value==21 && typedCounts==7 && !reads);
+    assert(creates==1 && drops==1 && !live);
+    creates=drops=0;
     reads=0;
     r=xlir_fn_6(7);
     assert(r.ok && r.value==42);
@@ -188,7 +199,25 @@ int main(void)
             } else assert(r.ok && r.value==28 && !xrtGetError());
         }
     }
-    watchItems=failCleanup=false;
+    // An interrupted private builder must reacquire the data after a
+    // callback relocates it, even if no traversal follows the writes.
+    relocate=true;
+    for (unsigned growth=0;growth<2;++growth) for (at=1;at<=7;++at) {
+        appending=growth!=0;
+        for (unsigned fail=0;fail<=1;++fail) {
+            unsigned entered=creates;
+            polls=drained=0;
+            reading=false;
+            failCleanup=fail!=0;
+            r=appending ? xlir_fn_15(7) : xlir_fn_14(7,7);
+            assert(drained==1 && !live && creates==entered+1 && creates==drops);
+            if (fail) {
+                assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
+                xrtClearError();
+            } else assert(r.ok && r.value==(growth ? 8 : 7) && !xrtGetError());
+        }
+    }
+    watchItems=failCleanup=relocate=false;
     at=0;
 #endif
     for (unsigned growth=0;growth<2;++growth) for (unsigned point=0;;++point) {
@@ -201,6 +230,22 @@ int main(void)
             assert(point && r.ok && r.value==(growth ? 395544 : 131841));
             printf("Private typed array %s balanced at %u allocation failures\n",
                 growth ? "append" : "resize",point);
+            break;
+        }
+        assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_MEMORY);
+        xrtClearError();
+    }
+    r=xlir_fn_14(7,INT64_MAX);
+    assert(!r.ok && !live && xrtErrorKind(xrtGetError())==XERR_RANGE);
+    xrtClearError();
+    for (unsigned growth=0;growth<2;++growth) for (unsigned point=0;;++point) {
+        assert(point<32 && xrtMemDebugFailAfter(point));
+        r=growth ? xlir_fn_15(513) : xlir_fn_14(513,513);
+        bool failed=xrtMemDebugFailTriggered();
+        xrtMemDebugFailClear();
+        assert(!live && creates==drops);
+        if (!failed) {
+            assert(point==(growth ? 10u : 2u) && r.ok && r.value==(growth ? 514 : 513));
             break;
         }
         assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_MEMORY);

@@ -46,7 +46,7 @@ typedef struct XL6_IrCgenBorrowSlot {
     unsigned char mayAlias:1;
     unsigned char stores:2;
     unsigned char nativeI64Array:1;
-    unsigned char indexedOwnerChecked:1;
+    unsigned char arrayOwnerChecked:1;
 } XL6_IrCgenBorrowSlot;
 
 typedef struct XL6_IrCgenTextSlot {

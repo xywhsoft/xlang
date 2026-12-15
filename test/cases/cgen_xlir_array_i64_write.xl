@@ -1,4 +1,7 @@
-// A native constructor followed by local writes needs no temporary xvalue.
+// The pin tests below share the finished array through a second binding.
+// That makes the managed representation observable, while leaving each
+// write loop private until publication. The C host checks pin lifetime,
+// successful reentry, relocation and interrupted writes on this path.
 func build_values(int count) as int
     array<int> values = array<int>[]
     for i in range(count)
@@ -6,7 +9,8 @@ func build_values(int count) as int
     end
     if count == 0 then return values.length end
     values[-1] = 4294967301
-    return values[0] + values[-1]
+    array<int> result = values
+    return result[0] + result[-1]
 end
 
 func write_parameter(array<int> values, int item)
@@ -51,7 +55,8 @@ func overwrite_values(int count, int rounds) as int
             values[-i - 1] = 100 * pass + i
         end
     end
-    return values[0] + values[-1]
+    array<int> result = values
+    return result[0] + result[-1]
 end
 
 func overwrite_outside(int count, int offset) as int
@@ -62,7 +67,8 @@ func overwrite_outside(int count, int offset) as int
     for i in range(4)
         values[i + offset] = 77
     end
-    return values[0]
+    array<int> result = values
+    return result[0]
 end
 
 // A live alias prevents a pin even though the receiver slot is never rebound.
@@ -121,7 +127,8 @@ func fill_offsets(int size, int limit, int bias) as int
         values[i] = i + bias
     end
     if size == 0 then return 0 end
-    return values[0] + values[-1]
+    array<int> result = values
+    return result[0] + result[-1]
 end
 
 // A second assignment in the loop carries state across every iteration.
@@ -184,7 +191,8 @@ func repeat_offsets(int size, int rounds, int shrink) as int
         end
     end
     if size == 0 then return 0 end
-    return values[0] + values[-1]
+    array<int> result = values
+    return result[0] + result[-1]
 end
 
 func append_rows(int rows, int cols) as int
@@ -195,7 +203,8 @@ func append_rows(int rows, int cols) as int
         end
     end
     if values.length == 0 then return 0 end
-    return values.length * 1000 + values[-1]
+    array<int> result = values
+    return result.length * 1000 + result[-1]
 end
 
 // A possible assertion failure between passes must end the pin first.
@@ -207,7 +216,8 @@ func guarded_rows(int count, int stop) as int
             values.append(i)
         end
     end
-    return values.length
+    array<int> result = values
+    return result.length
 end
 
 // Appends can start inside existing capacity. Cross growth boundaries with
@@ -260,7 +270,8 @@ func fill_sized(int size, int limit) as int
         values[i] = i + 100
     end
     if size == 0 then return 0 end
-    return values[0] + values[-1]
+    array<int> result = values
+    return result[0] + result[-1]
 end
 
 func fill_reserved(int size) as int
@@ -271,7 +282,8 @@ func fill_reserved(int size) as int
         assert values.append(i - 8193)
     end
     if size == 0 then return 0 end
-    return values[0] + values[-1]
+    array<int> result = values
+    return result[0] + result[-1]
 end
 
 // A resize must never restore privacy after a real publication.
