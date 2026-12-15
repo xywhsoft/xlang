@@ -1,0 +1,104 @@
+import "xllm" as m
+
+extern "xl6XllmTestInstall" @header("test_allocator.h") @no_raise func install()
+extern "xl6XllmTestFailAfter" @header("test_allocator.h") @no_raise func failAfter(c_size n)
+extern "xl6XllmTestDisarm" @header("test_allocator.h") @no_raise func disarm() as bool
+extern "xl6XllmTestLive" @header("test_allocator.h") @no_raise func live() as c_size
+extern "xl6XllmTestReset" @header("test_allocator.h") @no_raise func reset()
+
+func required(string? text) as string
+    if text == null then throw RuntimeError "missing string" end
+    return text
+end
+
+func partFailures()
+    auto part = m.Part.open(m.XLLM_PART_IMAGE)
+    assert part.setImageData(b"original", "image/png")
+    for i in range(2)
+        failAfter(c_size(i))
+        bool changed = part.setAudioData(b"new", "audio/wav")
+        assert disarm() and not changed
+        assert part.kind == m.XLLM_PART_IMAGE and required(part.mediaType) == "image/png"
+        assert part.data() == b"original" and live() == 2
+        failAfter(c_size(i))
+        bool remote = part.setImageUrl("https://example.invalid/img", "image/webp")
+        assert disarm() and not remote
+        assert part.sourceUrl == null and part.data() == b"original" and live() == 2
+        failAfter(c_size(i))
+        bool file = part.setFileData(b"new", "text/plain")
+        assert disarm() and not file and part.data() == b"original" and live() == 2
+    end
+    assert part.setAudioData(b"new", "audio/wav") and part.data() == b"new"
+    part.close()
+    auto note = m.Part.open(m.XLLM_PART_TEXT)
+    assert note.setText("hello")
+    failAfter(c_size(0))
+    bool success = note.setText("other")
+    assert disarm() and not success and required(note.text) == "hello"
+    for i in range(2)
+        failAfter(c_size(i))
+        bool changed = note.setNative("note", "{}")
+        assert disarm() and not changed and note.kind == m.XLLM_PART_TEXT
+        assert required(note.text) == "hello" and note.nativeType == null
+    end
+    assert note.setNative("note", "{}")
+    note.close()
+end
+
+func copyFailures()
+    auto part = m.Part.open(m.XLLM_PART_FILE)
+    assert part.setFileData(b"hi\x00", "application/octet-stream")
+    for i in range(3)
+        auto item = m.Message.open(m.XLLM_ROLE_USER)
+        assert item.setContent("before")
+        failAfter(c_size(i))
+        bool added = item.addPart(part)
+        assert disarm() and not added
+        assert item.partCount == 0 and required(item.content) == "before"
+        assert item.addPart(part) and item.partCount == 1 and item.content == null
+        failAfter(c_size(0))
+        bool changed = item.setContent("after")
+        assert disarm() and not changed and item.partCount == 1 and item.content == null
+        assert item.partDataAt(c_size(0)) == b"hi\x00"
+        assert item.setContent("after") and item.partCount == 0
+        item.close()
+    end
+    part.close()
+end
+
+func toolFailures()
+    for i in range(4)
+        auto item = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+        failAfter(c_size(i))
+        bool added = item.addToolCall("id", "local", "{}")
+        assert disarm() and not added and item.toolCallCount == 0
+        assert item.addToolCall("id", "local", "{}") and item.toolCallCount == 1
+        assert required(item.toolNameAt(c_size(0))) == "local"
+        assert item.setReasoning("old") and item.setToolCallId("old") and item.setNative("{}")
+        failAfter(c_size(0))
+        bool reason = item.setReasoning("new")
+        assert disarm() and not reason and required(item.reasoningContent) == "old"
+        failAfter(c_size(0))
+        bool call = item.setToolCallId("new")
+        assert disarm() and not call and required(item.toolCallId) == "old"
+        failAfter(c_size(0))
+        bool updated = item.setNative("[]")
+        assert disarm() and not updated and required(item.nativeJson) == "{}"
+        item.close()
+    end
+end
+
+func main(...) as int
+    install()
+    for i in range(8)
+        partFailures()
+        assert live() == 0
+        copyFailures()
+        assert live() == 0
+        toolFailures()
+        assert live() == 0
+    end
+    reset()
+    println("xllm provider allocation rollback and retry passed")
+    return 0
+end

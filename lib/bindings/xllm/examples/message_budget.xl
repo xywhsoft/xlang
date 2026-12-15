@@ -1,0 +1,11 @@
+import "xllm" as model
+
+func main(...) as int
+    auto message = model.Message.open(model.XLLM_ROLE_USER)
+    // 比较同一条消息写入正文前后的估算值。
+    println(message.estimateTokens())
+    assert message.setContent("hello")
+    println(message.estimateTokens())
+    message.close()
+    return 0
+end

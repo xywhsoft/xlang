@@ -1,0 +1,119 @@
+import "xllm" as p
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func creation(bool message)
+    bool finished = false
+    for budget in range(24)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            if message then
+                auto item = p.Message.open(p.XLLM_ROLE_USER)
+                item.close()
+            else
+                auto part = p.Part.open(p.XLLM_PART_FILE)
+                part.close()
+            end
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget >= 2
+            finished = true
+            break
+        end
+    end
+    assert finished
+end
+
+func copyFailures()
+    auto part = p.Part.open(p.XLLM_PART_FILE)
+    auto item = p.Message.open(p.XLLM_ROLE_USER)
+    assert part.setFileData(b"abc", "text/plain") and item.addPart(part)
+    for which in range(4)
+        bool rejected = false
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            if which == 0 then
+                auto text = part.mediaType
+            elseif which == 1 then
+                auto body = part.data()
+            elseif which == 2 then
+                auto mime = item.partMediaTypeAt(c_size(0))
+            else
+                auto bytesCopy = item.partDataAt(c_size(0))
+            end
+        catch Error
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert rejected and injected
+        assert part.data() == b"abc" and item.partDataAt(c_size(0)) == b"abc"
+        assert part.mediaType != null and item.partMediaTypeAt(c_size(0)) != null
+    end
+    item.close()
+    part.close()
+end
+
+func abandon()
+    auto part = p.Part.open(p.XLLM_PART_TEXT)
+    auto item = p.Message.open(p.XLLM_ROLE_USER)
+    assert part.setText("saved") and item.addPart(part)
+end
+
+func cycle()
+    creation(true)
+    creation(false)
+    copyFailures()
+    abandon()
+end
+
+func main(...) as int
+    cycle()
+    auto before = heapSnapshot()
+    for i in range(8)
+        cycle()
+    end
+    auto after = heapSnapshot()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.OverflowCount == after.OverflowCount and before.UnderflowCount == after.UnderflowCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount
+    println("xllm owner allocation, copied fields and cleanup passed")
+    return 0
+end

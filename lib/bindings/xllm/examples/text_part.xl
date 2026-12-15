@@ -1,0 +1,19 @@
+import "xllm" as model
+
+func main(...) as int
+    auto message = model.Message.open(model.XLLM_ROLE_USER)
+    auto part = model.Part.open(model.XLLM_PART_TEXT)
+    assert part.setText("first")
+    assert message.addPart(part)
+    // 加入时消息已复制片段，改写原片段不会改动第一份。
+    assert part.setText("second")
+    assert message.addPart(part)
+    part.close()
+
+    auto first = message.partTextAt(c_size(0))
+    auto second = message.partTextAt(c_size(1))
+    message.close()
+    if first == null or second == null then throw RuntimeError "missing text" end
+    println(first, second)
+    return 0
+end

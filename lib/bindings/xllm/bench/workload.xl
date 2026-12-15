@@ -10,10 +10,85 @@ extern "xllmSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap(
 extern "xllmReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 
+func measureOwners(int count, c_int scenario)
+    auto id = "id"
+    auto name = "local"
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 6 then
+            auto part = p.Part.open(p.XLLM_PART_IMAGE)
+            assert part.kind == p.XLLM_PART_IMAGE
+            part.close()
+        elseif scenario == 7 then
+            auto message = p.Message.open(p.XLLM_ROLE_USER)
+            assert message.role == p.XLLM_ROLE_USER
+            message.close()
+        elseif scenario == 8 then
+            auto reply = p.Message.open(p.XLLM_ROLE_ASSISTANT)
+            assert reply.addToolCall(id, name) and reply.toolCallCount == 1
+            reply.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func measureData(int count, c_int scenario)
+    auto message = p.Message.open(p.XLLM_ROLE_USER)
+    auto part = p.Part.open(p.XLLM_PART_FILE)
+    auto data = b"A\x00B"
+    auto mime = "application/octet-stream"
+    auto text = "hello"
+    auto json = "{\"a\":1}"
+    assert part.setFileData(data, mime)
+    if scenario == 12 then
+        assert message.addPart(part)
+    else
+        assert message.setContent(text)
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 9 then
+            assert message.estimateTokens() == 14
+        elseif scenario == 10 then
+            assert message.setContent(text)
+        elseif scenario == 11 then
+            auto value = message.content
+            if value == null then throw RuntimeError "missing content" end
+            assert value.length == 5
+        elseif scenario == 12 then
+            assert message.partDataAt(c_size(0)).length == 3
+        elseif scenario == 13 then
+            assert message.addPart(part) and message.setContent(text)
+        elseif scenario == 14 then
+            assert part.setFileData(data, mime)
+        elseif scenario == 15 then
+            assert message.setNative(json)
+        elseif scenario == 16 then
+            assert message.role == p.XLLM_ROLE_USER
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    part.close()
+    message.close()
+end
+
 func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    if scenario >= 9 then
+        measureData(count, scenario)
+        return
+    elseif scenario >= 6 then
+        measureOwners(count, scenario)
         return
     end
     auto text = "hello中文"
@@ -58,6 +133,17 @@ func main(...) as int
     if name == "domain" then mode = 3 end
     if name == "stage" then mode = 4 end
     if name == "finish" then mode = 5 end
+    if name == "part" then mode = 6 end
+    if name == "message" then mode = 7 end
+    if name == "tool" then mode = 8 end
+    if name == "estimate" then mode = 9 end
+    if name == "write" then mode = 10 end
+    if name == "copy" then mode = 11 end
+    if name == "bytes" then mode = 12 end
+    if name == "append" then mode = 13 end
+    if name == "file" then mode = 14 end
+    if name == "json" then mode = 15 end
+    if name == "role" then mode = 16 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

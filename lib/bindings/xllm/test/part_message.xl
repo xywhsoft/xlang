@@ -1,0 +1,165 @@
+import "xllm" as m
+
+func required(string? text) as string
+    if text == null then throw RuntimeError "missing string" end
+    return text
+end
+
+func messageParts()
+    auto item = m.Message.open(m.XLLM_ROLE_USER)
+    assert item.role == m.XLLM_ROLE_USER and item.partCount == 0 and item.content == null
+    assert item.estimateTokens() == 12
+    assert item.setContent("plain")
+    auto saved = required(item.content)
+    auto part = m.Part.open(m.XLLM_PART_TEXT)
+    assert part.kind == m.XLLM_PART_TEXT and part.text == null and part.detail == null
+    assert part.data() == b"" and part.dataSize == 0
+    assert part.setText("hello")
+    assert required(part.text) == "hello"
+    assert item.addPart(part)
+    auto worker = thread(func() as int
+        int count = 0
+        try
+            item.setContent("changed")
+        catch Error
+            count += 1
+        end
+        try
+            part.setText("changed")
+        catch Error
+            count += 1
+        end
+        return count
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 2
+    assert item.content == null and saved == "plain"
+    assert part.setText("other")
+    part.close()
+    assert item.partCount == 1 and item.estimateTokens() == 14
+    assert item.partKindAt(c_size(0)) == m.XLLM_PART_TEXT
+    auto copied = required(item.partTextAt(c_size(0)))
+    assert copied == "hello" and item.partMediaTypeAt(c_size(0)) == null
+    assert item.partDataAt(c_size(0)) == b"" and item.partDetailAt(c_size(0)) == null
+    assert item.partNativeTypeAt(c_size(0)) == null and item.partSourceUrlAt(c_size(0)) == null
+    bool stale = false
+    try
+        item.addPart(part)
+    catch Error
+        stale = true
+    end
+    assert stale and item.partCount == 1
+    auto media = m.Part.open(m.XLLM_PART_IMAGE)
+    assert media.setImageData(b"\x00A\xff", "image/png")
+    assert media.kind == m.XLLM_PART_IMAGE and media.dataSize == 3
+    assert media.data() == b"\x00A\xff" and media.sourceUrl == null
+    assert not media.setAudioData(b"abc", "") and media.kind == m.XLLM_PART_IMAGE
+    assert item.addPart(media) and item.estimateTokens() == 4110
+    auto bytesCopy = item.partDataAt(c_size(1))
+    assert not media.setImageUrl("", "image/jpeg") and media.dataSize == 3
+    assert media.setImageUrl("https://example.invalid/a")
+    assert required(media.mediaType) == "image/png" and media.dataSize == 0
+    assert required(media.sourceUrl) == "https://example.invalid/a" and media.data() == b""
+    assert item.addPart(media)
+    assert media.setImageUrl("https://example.invalid/b", "image/jpeg")
+    assert required(media.mediaType) == "image/jpeg"
+    assert media.setAudioData(b"sound", "audio/wav") and media.sourceUrl == null
+    assert media.kind == m.XLLM_PART_AUDIO and media.data() == b"sound"
+    assert item.addPart(media)
+    assert media.setFileData(b"ab\x00", "application/octet-stream")
+    assert media.kind == m.XLLM_PART_FILE and media.dataSize == 3
+    assert item.addPart(media)
+    assert media.setFileData(b"", "text/plain") and media.dataSize == 0
+    media.close()
+    assert item.partCount == 5
+    assert item.partDataAt(c_size(1)) == b"\x00A\xff"
+    assert required(item.partMediaTypeAt(c_size(1))) == "image/png"
+    assert required(item.partSourceUrlAt(c_size(2))) == "https://example.invalid/a"
+    assert item.partDataAt(c_size(3)) == b"sound" and item.partKindAt(c_size(3)) == m.XLLM_PART_AUDIO
+    assert item.partDataAt(c_size(4)) == b"ab\x00" and item.partKindAt(c_size(4)) == m.XLLM_PART_FILE
+    assert item.setContent("hi")
+    assert required(item.content) == "hi" and item.partCount == 0
+    int rejected = 0
+    try
+        item.partTextAt(c_size(0))
+    catch Error
+        rejected += 1
+    end
+    try
+        item.partDataAt(c_size(uint64(18446744073709551615)))
+    catch Error
+        rejected += 1
+    end
+    try
+        item.partKindAt(c_size(1))
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 3
+    item.close()
+    assert copied == "hello" and saved == "plain" and bytesCopy == b"\x00A\xff"
+    bool expired = false
+    try
+        item.estimateTokens()
+    catch Error
+        expired = true
+    end
+    assert expired
+end
+
+func metadata()
+    auto item = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert item.setReasoning("memo") and required(item.reasoningContent) == "memo"
+    assert item.setReasoning("") and required(item.reasoningContent) == ""
+    assert item.clearReasoning() and item.reasoningContent == null
+    assert item.setToolCallId("one") and required(item.toolCallId) == "one"
+    assert item.clearToolCallId() and item.toolCallId == null
+    assert not item.addToolCall("x", "", "{}") and item.toolCallCount == 0
+    assert item.addToolCall("id", "weather")
+    assert item.addToolCall("other", "calendar", "{\"day\":1}")
+    assert item.toolCallCount == 2 and required(item.toolArgumentsAt(c_size(0))) == "{}"
+    assert required(item.toolIdAt(c_size(0))) == "id" and required(item.toolNameAt(c_size(1))) == "calendar"
+    assert required(item.toolArgumentsAt(c_size(1))) == "{\"day\":1}"
+    bool rejected = false
+    try
+        item.toolNameAt(c_size(2))
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    auto native = m.Part.open(m.XLLM_PART_NATIVE)
+    assert native.setNative("note", "{\"x\":1}") and not native.setNative("bad", "")
+    int diagnostics = 0
+    try
+        native.setNative("bad", "{")
+    catch Error
+        diagnostics += 1
+    end
+    assert required(native.nativeType) == "note" and required(native.text) == "{\"x\":1}"
+    assert item.addPart(native)
+    native.close()
+    assert required(item.partNativeTypeAt(c_size(0))) == "note"
+    assert item.setNative("{\"ok\":true}") and not item.setNative("")
+    try
+        item.setNative("not-json")
+    catch Error
+        diagnostics += 1
+    end
+    assert diagnostics == 2
+    assert required(item.nativeJson) == "{\"ok\":true}"
+    assert item.setContent("before")
+    bool nul = false
+    try
+        item.setContent("after\x00tail")
+    catch Error
+        nul = true
+    end
+    assert nul and required(item.content) == "before"
+    item.close()
+end
+
+func main(...) as int
+    messageParts()
+    metadata()
+    println("xllm message, parts, optional strings, indexed copies and tools passed")
+    return 0
+end

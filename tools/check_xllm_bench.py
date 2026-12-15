@@ -5,7 +5,8 @@ from check_xllm import check_installed
 from check_xllm_host import BINDINGS, PRODUCTS
 
 
-WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish"),
+WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "part", "message", "tool",
+                       "estimate", "write", "copy", "bytes", "append", "file", "json", "role"),
              "xllm-session": ("state", "safety", "output")}
 
 

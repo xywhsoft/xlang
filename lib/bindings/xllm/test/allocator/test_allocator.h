@@ -1,0 +1,13 @@
+#ifndef XL6_XLLM_TEST_ALLOCATOR_H
+#define XL6_XLLM_TEST_ALLOCATOR_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+void xl6XllmTestInstall(void);
+void xl6XllmTestFailAfter(size_t count);
+bool xl6XllmTestDisarm(void);
+size_t xl6XllmTestLive(void);
+void xl6XllmTestReset(void);
+
+#endif

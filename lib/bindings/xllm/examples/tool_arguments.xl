@@ -1,0 +1,16 @@
+import "xllm" as model
+
+func main(...) as int
+    auto reply = model.Message.open(model.XLLM_ROLE_ASSISTANT)
+    // 这里只记录调用信息，不会执行工具。省略参数时上游填入空对象。
+    assert reply.addToolCall("a", "today")
+    assert reply.addToolCall("b", "calendar", "{\"day\":1}")
+    for i in range(int(reply.toolCallCount))
+        auto name = reply.toolNameAt(c_size(i))
+        auto args = reply.toolArgumentsAt(c_size(i))
+        if name == null or args == null then throw RuntimeError "missing tool data" end
+        println(name, args)
+    end
+    reply.close()
+    return 0
+end

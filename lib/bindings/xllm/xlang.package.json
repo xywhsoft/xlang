@@ -7,7 +7,8 @@
   "artifact": {
     "kind": "source",
     "cSources": [
-      "native/xllm.c"
+      "native/xllm.c",
+      "native/data.c"
     ],
     "xlSources": [
       "src/xllm.xl"

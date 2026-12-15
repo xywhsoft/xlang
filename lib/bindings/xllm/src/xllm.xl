@@ -51,10 +51,80 @@ export const c_uint XLLM_FINISH_CONTENT_FILTER = 3
 export const c_uint XLLM_FINISH_REFUSAL = 4
 export const c_uint XLLM_FINISH_OTHER = 5
 
+export const c_uint XLLM_ROLE_SYSTEM = 0
+export const c_uint XLLM_ROLE_USER = 1
+export const c_uint XLLM_ROLE_ASSISTANT = 2
+export const c_uint XLLM_ROLE_TOOL = 3
+
+export const c_uint XLLM_PART_TEXT = 0
+export const c_uint XLLM_PART_REASONING = 1
+export const c_uint XLLM_PART_IMAGE = 2
+export const c_uint XLLM_PART_AUDIO = 3
+export const c_uint XLLM_PART_FILE = 4
+export const c_uint XLLM_PART_NATIVE = 5
+
 export class Llm
     static extern "xllmEstimateTextTokens" @header("xlang_xllm.h") @no_raise @c_cstr(0) func estimateTextTokens(string text) as uint64
     static extern "xllmErrorCodeName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func errorCodeName(c_uint code) as string
     static extern "xllmErrorDomainName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func errorDomainName(c_uint domain) as string
     static extern "xllmErrorStageName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func errorStageName(c_uint stage) as string
     static extern "xllmFinishReasonName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func finishReasonName(c_uint reason) as string
+end
+
+extern "xllmPartUnit" @header("xlang_xllm_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropPart(Part part)
+
+extern "xllmMessageUnit" @header("xlang_xllm_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropMessage(Message message)
+
+export extern "xllm_part*" class Part @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmPartPolicy")
+    native point handle
+    static extern "xllmPartInit" @no_raise @c_result("owned_view") @factory(0,_dropPart) @c_inplace("xllm_part") func open(c_uint kind) as Part
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "eKind" @c_field get kind() as c_uint
+    extern "sText" @c_field @c_result("cstring") get text() as string?
+    extern "sNativeType" @c_field @c_result("cstring") get nativeType() as string?
+    extern "sMediaType" @c_field @c_result("cstring") get mediaType() as string?
+    extern "sSourceUrl" @c_field @c_result("cstring") get sourceUrl() as string?
+    extern "sDetail" @c_field @c_result("cstring") get detail() as string?
+    extern "iDataSize" @c_field get dataSize() as c_size
+    extern "xl6XllmPartData" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func data() as bytes
+    extern "xllmPartSetText" @no_raise @c_cstr(0) func setText(string text) as bool
+    extern "xllmPartSetImageData" @no_raise @c_span(0,"const void*","size_t") @c_cstr(1) func setImageData(bytes data, string mediaType) as bool
+    extern "xllmPartSetImageUrl" @no_raise @c_cstr(0) @c_cstr(1) func setImageUrl(string url, string mediaType) as bool
+    extern "xllmPartSetImageUrl" @no_raise @c_cstr(0) @c_null(2,"const char*") func setImageUrl(string url) as bool
+    extern "xllmPartSetAudioData" @no_raise @c_span(0,"const void*","size_t") @c_cstr(1) func setAudioData(bytes data, string mediaType) as bool
+    extern "xllmPartSetFileData" @no_raise @c_span(0,"const void*","size_t") @c_cstr(1) func setFileData(bytes data, string mediaType) as bool
+    extern "xllmPartSetNative" @no_raise @c_cstr(0) @c_cstr(1) func setNative(string nativeType, string json) as bool
+end
+
+export extern "xllm_message*" class Message @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmMessagePolicy")
+    native point handle
+    static extern "xllmMessageInit" @no_raise @c_result("owned_view") @factory(0,_dropMessage) @c_inplace("xllm_message") func open(c_uint role) as Message
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "eRole" @c_field get role() as c_uint
+    extern "sContent" @c_field @c_result("cstring") get content() as string?
+    extern "sReasoningContent" @c_field @c_result("cstring") get reasoningContent() as string?
+    extern "sToolCallId" @c_field @c_result("cstring") get toolCallId() as string?
+    extern "sNative" @c_field @c_result("cstring") get nativeJson() as string?
+    extern "iPartCount" @c_field get partCount() as c_size
+    extern "iToolCallCount" @c_field get toolCallCount() as c_size
+    extern "xl6XllmPartKindAt" @no_raise @c_const(0) @c_output(2,1) func partKindAt(c_size index) as c_uint
+    extern "xl6XllmPartDataAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"bytes") func partDataAt(c_size index) as bytes
+    extern "xl6XllmPartTextAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func partTextAt(c_size index) as string?
+    extern "xl6XllmPartNativeTypeAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func partNativeTypeAt(c_size index) as string?
+    extern "xl6XllmPartMediaTypeAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func partMediaTypeAt(c_size index) as string?
+    extern "xl6XllmPartSourceUrlAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func partSourceUrlAt(c_size index) as string?
+    extern "xl6XllmPartDetailAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func partDetailAt(c_size index) as string?
+    extern "xl6XllmToolIdAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolIdAt(c_size index) as string?
+    extern "xl6XllmToolNameAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolNameAt(c_size index) as string?
+    extern "xl6XllmToolArgumentsAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolArgumentsAt(c_size index) as string?
+    extern "xllmMessageSetContent" @no_raise @c_cstr(0) func setContent(string text) as bool
+    extern "xllmMessageSetReasoning" @no_raise @c_cstr(0) func setReasoning(string text) as bool
+    extern "xllmMessageSetReasoning" @no_raise @c_null(1,"const char*") func clearReasoning() as bool
+    extern "xllmMessageSetToolCallId" @no_raise @c_cstr(0) func setToolCallId(string id) as bool
+    extern "xllmMessageSetToolCallId" @no_raise @c_null(1,"const char*") func clearToolCallId() as bool
+    extern "xllmMessageAddToolCall" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) func addToolCall(string id, string name, string argumentsJson) as bool
+    extern "xllmMessageAddToolCall" @no_raise @c_cstr(0) @c_cstr(1) @c_null(3,"const char*") func addToolCall(string id, string name) as bool
+    extern "xllmMessageAddPart" @no_raise @c_const(1) func addPart(Part part) as bool
+    extern "xllmMessageSetNative" @no_raise @c_cstr(0) func setNative(string json) as bool
+    extern "xllmEstimateMessageTokens" @no_raise @c_const(0) func estimateTokens() as uint64
 end

@@ -21,7 +21,7 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((5, 48), (3, 17)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((22, 58), (3, 17)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
@@ -29,7 +29,7 @@ class ModelMappings(unittest.TestCase):
     def test_no_extra_or_missing_members(self):
         for name, (source, table) in self.units.items():
             for line in source.splitlines():
-                if not line.startswith(("export const", "    static")):
+                if not line.strip() or line == "end":
                     continue
                 for replacement in ("", line + "\n" + line):
                     with self.subTest(name=name, line=line, duplicate=bool(replacement)), self.assertRaises(ValueError):
@@ -39,10 +39,24 @@ class ModelMappings(unittest.TestCase):
         for name, (source, data) in self.units.items():
             for old, new in [(' @c_result("cstring")', ' @c_result("take_cstr")'),
                              (" @c_cstr(0)", ""), (" @no_raise", ""), ("uint64", "int64"),
+                             ('@lifetime("owned")', '@lifetime("borrowed")'), ("@c_const(1)", ""),
+                             ('_dropPart)', '_dropMessage)'), ('@c_inplace("xllm_part")', ""), ("@c_null(3", "@c_null(2"),
+                             ("@c_output(2,1)", "@c_output(2)"), ('"sText"', '"sNativeType"'),
+                             ("size_t", "int"), ('@c_output_view(2,"bytes")', ""),
+                             ("as string?", "as string"), ("@c_control(0)", ""),
                              ("c_uint", "c_int"), ("import xllm", ""), ("uint64 context", "c_uint context")]:
                 for match in re.finditer(re.escape(old), source):
                     with self.subTest(name=name, at=match.start()), self.assertRaises(ValueError):
                         language_mapping(name, data, source[:match.start()] + new + source[match.end():])
+
+    def test_field_types_and_order(self):
+        source, table = self.units["xllm"]
+        for key in ("xllm_part", "xllm_tool_call", "xllm_message"):
+            for index in range(len(table["records"][key][0]["fieldDeclarations"])):
+                changed = copy.deepcopy(table)
+                changed["records"][key][0]["fieldDeclarations"][index] = "int revised"
+                with self.subTest(key=key, at=index), self.assertRaises(ValueError):
+                    language_mapping("xllm", changed, source)
 
     def test_c_types_and_arity(self):
         for name, (source, table) in self.units.items():

@@ -27,6 +27,105 @@ NAMES = {
 VERSION = {"xllm": ("3.2.0", "1"), "xllm-session": ("3.0.0-dev", "2")}
 
 
+def data_mapping(table, expected, functions):
+    fields = {
+        "xllm_tool_call": ["char* sId", "char* sName", "char* sArgumentsJson"],
+        "xllm_part": ["xllm_part_kind eKind", "char* sText", "char* sNativeType", "char* sMediaType",
+                      "char* sSourceUrl", "char* sDetail", "uint8_t* pData", "size_t iDataSize"],
+        "xllm_message": ["xllm_role eRole", "char* sContent", "char* sReasoningContent", "char* sToolCallId",
+                         "xllm_tool_call* pToolCalls", "size_t iToolCallCount", "size_t iToolCallCap",
+                         "xllm_part* pParts", "size_t iPartCount", "size_t iPartCap", "char* sNative"],
+    }
+    for key, members in fields.items():
+        if [row["fieldDeclarations"] for row in table["records"][key]] != [members]:
+            raise ValueError(f"unexpected {key} fields")
+
+    def remember(symbol, result, types, method, declaration, conversion):
+        actual = single(table["functions"][symbol])
+        signature = re.fullmatch(r"XRT_API (.+?) " + symbol + r"\((.*)\);", actual)
+        if not signature or signature[1] != result or types != [
+            arg.strip().rsplit(" ", 1)[0] for arg in signature[2].split(",")
+        ]:
+            raise ValueError(f"unexpected source signature {actual}")
+        row = dict(method=owner + "." + method, language=declaration, conversion=conversion)
+        if symbol in functions:
+            functions[symbol].setdefault("overloads", []).append(row)
+        else:
+            functions[symbol] = dict(c=actual, **row)
+
+    def direct(suffix, types, conversion, declaration):
+        symbol = "xllm" + owner + suffix
+        remember(symbol, "bool", [ptr, *types], declaration.split("(")[0], declaration, conversion)
+        expected.append(f'extern "{symbol}" @no_raise {conversion} func {declaration}')
+
+    def field(member, name, kind="string?"):
+        conversion = ' @c_result("cstring")' if kind == "string?" else ""
+        expected.append(f'extern "{member}" @c_field{conversion} get {name}() as {kind}')
+
+    for owner in ("Part", "Message"):
+        expected.append(f'extern "xllm{owner}Unit" @header("xlang_xllm_data.h") @no_raise @nonblocking '
+                        f'@c_result("local_drop") func _drop{owner}({owner} {owner.lower()})')
+
+    text = "const char*"
+    for owner, key, enum in (("Part", "kind", "xllm_part_kind"), ("Message", "role", "xllm_role")):
+        ptr = "xllm_" + owner.lower() + "*"
+        expected.append(f'export extern "{ptr}" class {owner} @header("xlang_xllm_data.h") @lifetime("owned") '
+                        f'@policy("xl6Xllm{owner}Policy")')
+        expected.append("native point handle")
+        factory = f"open(c_uint {key}) as {owner}"
+        remember("xllm" + owner + "Init", "void", [ptr, enum], "open", factory, "in-place init, Unit on rollback")
+        remember("xllm" + owner + "Unit", "void", [ptr], "close", "close()", "destroy then free holder")
+        expected.append(f'static extern "xllm{owner}Init" @no_raise @c_result("owned_view") '
+                        f'@factory(0,_drop{owner}) @c_inplace("xllm_{owner.lower()}") func {factory}')
+        expected.append('extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()')
+        field("e" + key.title(), key, "c_uint")
+        if owner == "Part":
+            for name in ("Text", "NativeType", "MediaType", "SourceUrl", "Detail"):
+                field("s" + name, name[0].lower() + name[1:])
+            field("iDataSize", "dataSize", "c_size")
+            expected.append('extern "xl6XllmPartData" @no_raise @c_const(0) @c_output(1) '
+                            '@c_output_view(1,"bytes") func data() as bytes')
+            direct("SetText", [text], "@c_cstr(0)", "setText(string text) as bool")
+            for kind in ("Image", "Audio", "File"):
+                direct("Set" + kind + "Data", ["const void*", "size_t", text],
+                       '@c_span(0,"const void*","size_t") @c_cstr(1)',
+                       f"set{kind}Data(bytes data, string mediaType) as bool")
+                if kind == "Image":
+                    direct("SetImageUrl", [text, text], "@c_cstr(0) @c_cstr(1)",
+                           "setImageUrl(string url, string mediaType) as bool")
+                    direct("SetImageUrl", [text, text], '@c_cstr(0) @c_null(2,"const char*")',
+                           "setImageUrl(string url) as bool")
+            direct("SetNative", [text, text], "@c_cstr(0) @c_cstr(1)", "setNative(string nativeType, string json) as bool")
+        else:
+            field("sContent", "content")
+            field("sReasoningContent", "reasoningContent")
+            field("sToolCallId", "toolCallId")
+            field("sNative", "nativeJson")
+            field("iPartCount", "partCount", "c_size")
+            field("iToolCallCount", "toolCallCount", "c_size")
+            for key in ("PartKind", "PartData", "PartText", "PartNativeType", "PartMediaType", "PartSourceUrl",
+                        "PartDetail", "ToolId", "ToolName", "ToolArguments"):
+                result = {"PartKind": "c_uint", "PartData": "bytes"}.get(key, "string?")
+                conversion = {"c_uint": "", "bytes": ' @c_output_view(2,"bytes")',
+                              "string?": ' @c_output_view(2,"cstring")'}[result]
+                expected.append(f'extern "xl6Xllm{key}At" @no_raise @c_const(0) @c_output(2,1){conversion} '
+                                f'func {key[0].lower() + key[1:]}At(c_size index) as {result}')
+            for key, arg in (("Content", "text"), ("Reasoning", "text"), ("ToolCallId", "id")):
+                direct("Set" + key, [text], "@c_cstr(0)", f"set{key}(string {arg}) as bool")
+                if key != "Content":
+                    direct("Set" + key, [text], '@c_null(1,"const char*")', f"clear{key}() as bool")
+            direct("AddToolCall", [text] * 3, "@c_cstr(0) @c_cstr(1) @c_cstr(2)",
+                   "addToolCall(string id, string name, string argumentsJson) as bool")
+            direct("AddToolCall", [text] * 3, '@c_cstr(0) @c_cstr(1) @c_null(3,"const char*")',
+                   "addToolCall(string id, string name) as bool")
+            direct("AddPart", ["const xllm_part*"], "@c_const(1)", "addPart(Part part) as bool")
+            direct("SetNative", [text], "@c_cstr(0)", "setNative(string json) as bool")
+            remember("xllmEstimateMessageTokens", "uint64_t", ["const xllm_message*"], "estimateTokens",
+                     "estimateTokens() as uint64", "@c_const(0)")
+            expected.append('extern "xllmEstimateMessageTokens" @no_raise @c_const(0) func estimateTokens() as uint64')
+        expected.append("end")
+
+
 def language_mapping(name, table, source):
     session = name == "xllm-session"
     stem = name.replace("-", "_")
@@ -35,7 +134,7 @@ def language_mapping(name, table, source):
     lines = [s.strip() for s in source.splitlines() if s.strip()]
     expected = ["import xllm"] if session else []
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
-    pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_")
+    pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_")
     types.update({k: "c_uint" for k in table["enumerators"] if k.startswith(pattern)})
     if session:
         types.update(XLLM_SESSION_ABI_VERSION="c_uint", XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS="uint64",
@@ -79,7 +178,11 @@ def language_mapping(name, table, source):
         bind("xllmSessionComputeOutputReserve", "uint32_t", ["uint64_t", "uint32_t"],
              "computeOutputReserve(uint64 contextWindowTokens, c_uint maxOutputTokens) as c_uint")
         assertions.append("TYPE(uint32_t, unsigned int);")
-    if lines != [*expected, "end"]:
+    expected.append("end")
+    if not session:
+        data_mapping(table, expected, functions)
+        assertions.extend(["TYPE(xllm_role, unsigned int);", "TYPE(xllm_part_kind, unsigned int);"])
+    if lines != expected:
         raise ValueError(f"unexpected {name} direct extern or package surface")
     return functions, constants, assertions
 

@@ -12,6 +12,8 @@ from check_xllm_host import BINDINGS, PRODUCTS, VERSION
 
 CONTRACTS = {
     "xllm": {
+        "part_message": "xllm message, parts, optional strings, indexed copies and tools passed",
+        "data_allocations": "xllm owner allocation, copied fields and cleanup passed",
         "estimate_contract": "xllm text estimates, NUL rejection and retry passed",
         "name_contract": "xllm error code, domain, stage and finish reason names passed",
         "allocations": "xllm scalar allocation check and name copy recovery passed",
@@ -25,7 +27,9 @@ CONTRACTS = {
     },
 }
 EXAMPLES = {
-    "xllm": {"estimate_text": "2\n4", "diagnostic_names": "xllm.parser parse parse"},
+    "xllm": {"estimate_text": "2\n4", "diagnostic_names": "xllm.parser parse parse",
+             "message_budget": "12\n14", "text_part": "first second", "file_part": "1 3\n0 3",
+             "tool_arguments": 'today {}\ncalendar {"day":1}'},
     "xllm-session": {"safety_budget": "8000\n9000\n32000", "output_budget": "8192",
                      "state_names": "user_appended\nmodel_in_flight"},
 }
@@ -41,6 +45,8 @@ def check_installed(root, peers):
         if (manifest["name"] != name or (manifest["version"], manifest["abiVersion"]) != VERSION[name]
                 or manifest["dependencies"] != baseline["dependencies"]):
             raise ValueError(f"stale {name} manifest")
+        if name == "xllm" and sha256(original / "native/data.c") != sha256(pkg / "native/data.c"):
+            raise ValueError("stale xllm message and part adapter")
         for folder in ("vendor", "include", "examples", "src"):
             for path in (original / folder).rglob("*"):
                 if path.is_file() and path.name != ".gitattributes" and sha256(pkg / path.relative_to(original)) != sha256(path):

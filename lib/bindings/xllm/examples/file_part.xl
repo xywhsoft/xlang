@@ -1,0 +1,18 @@
+import "xllm" as model
+
+func main(...) as int
+    auto part = model.Part.open(model.XLLM_PART_FILE)
+    // 文件使用带长度的 bytes，中间的零字节也会保留。
+    assert part.setFileData(b"A\x00B", "application/octet-stream")
+    auto message = model.Message.open(model.XLLM_ROLE_USER)
+    assert message.addPart(part)
+    part.close()
+
+    auto data = message.partDataAt(c_size(0))
+    println(message.partCount, data.length)
+    // 改用纯文本会清空片段，已读出的数据仍可使用。
+    assert message.setContent("summary")
+    println(message.partCount, data.length)
+    message.close()
+    return 0
+end
