@@ -1,0 +1,719 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "package": "jieba",
+  "version": "2.3.0",
+  "status": "candidate",
+  "sourceRevision": "b40c78dd259fed2162b9cdd0ee78bfda500955ad",
+  "previousCandidate": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json",
+    "sha256": "c59e7e30f9850d697a05286aebe04cfbadb3d908de18b064bc602299239f00ad"
+  },
+  "inputsNormalizedLf": {
+    "lib/bindings/jieba/examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+    "lib/bindings/jieba/examples/dictionary.xl": "45425183bc53eb58a5f80d3e6ce8e9da589765dd31473e040366a0d4f2a392b8",
+    "lib/bindings/jieba/include/jieba_binding_abi.h": "9a3d85f9cf3814dcf693a498e59c64941c5643965fe90c9c2466dc984186b9e0",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-runtime-dictionary.patch": "99a51fe468873db952fc7b9a8c164446cc7a18aa8841cf7ddcaf98fced26430e",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-textrank.patch": "c4a9380af8a4c7f807a957434d464ebbb7139dbdcd033db29777ab9ac96aa048",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-trie.patch": "566b8ed59eb8e5178106b125977f2b30c30833b1215527cfde012cbe8115ff21",
+    "lib/bindings/jieba/native/jieba_binding.cpp": "2623ef7edc5dd330c259b23be0112bac18de6fafe3f05c46a11a9cd2e8a06ef6",
+    "lib/bindings/jieba/native/jieba_dictionary.inc": "cdc6dfd942b1731eb4b1ac12882846896f4cca3d45440bbcb5e30620edcb09da",
+    "lib/bindings/jieba/README.md": "15cbb27b8d07740f5f8657373e0b02b9e95c43164ba051f85988b402bf6d9e4f",
+    "lib/bindings/jieba/src/dictionary.xl": "461b34a8530e75f76c37c1b333b945818f590a6b79ce62694710ef4f75dce59c",
+    "lib/bindings/jieba/src/jieba.xl": "3771ef80118e38db1f10af9a49b083a86e5392e006a920531a2784f8d3e25539",
+    "lib/bindings/jieba/test/bad-dict.utf8": "13517b86fcda4878ffda98e4c60cf6807efbd522a627db473636469c57e50b1c",
+    "lib/bindings/jieba/test/dictionary.xl": "4b9dc933c55b189b8fb6b5ba10fd3aa10720ba806b4ad6e52a7d372349128aee",
+    "lib/bindings/jieba/test/dictionary_errors.xl": "274ce7f63096f01bfa944782a406c02ceec5708e5d222bfda4b6b44e3c931176",
+    "lib/bindings/jieba/test/dictionary_native.cpp": "674b484ddbfca997da723310cd642272196663cb052a2fbfc43a88aa5694ec18",
+    "lib/bindings/jieba/test/extra-user-dict.utf8": "3a4ee315cb8b0cca1a3b2e06bb1614aab38aa2679f2b2b0f8d7131b105b95eba",
+    "lib/bindings/jieba/test/graph.xl": "3cac82afbf6daae6619155651e0bfb8c0f02c356319ad76152529c8720a14902",
+    "lib/bindings/jieba/test/integration.xl": "1a67f57979d56dba94b5d74021c6da661afb6309e806b7fa63034e47a086b060",
+    "tools/prepare_jieba_sdk.py": "16b97386b80a50bd14786d466ccffe38de442230f5aa1537404c2ee3569c640f",
+    "tools/stage_service_extlib.py": "e6e44717fd7b6b34dcab91108129c1774ac1971a5c24a7ce49627d59598fdf77",
+    "tools/check_native_extlib.py": "2893bead3444e44a9f63e3f965373e34a0f3848273a18bae3f40ec00db83b6cb"
+  },
+  "upstreamArchives": {
+    "cppjieba": {
+      "url": "https://codeload.github.com/yanyiwu/cppjieba/tar.gz/refs/tags/v5.6.7",
+      "sha256": "08322f7c2a06a88e52eb0fdbc286ec86a85abae5b2a33b1e1430dba50b71960e"
+    },
+    "limonp": {
+      "url": "https://codeload.github.com/yanyiwu/limonp/tar.gz/9d74077dfcdf8073536c97a00bb79d7a3c3fdaba",
+      "sha256": "2fff67ade507900ab7acb3c630b7b91232ff882f1b6240990875056befaa731b"
+    }
+  },
+  "preparedHeadersNormalizedLf": {
+    "DictTrie.hpp": "b3ba774c2d2fe168145d2f7d8f229009ddfe141baf89daa13196730c9fc96cfc",
+    "FullSegment.hpp": "0daf88c8c010f8e42c01631bdbcd0599d5b0662c2864d958d38eda31f4b9a4ff",
+    "HMMModel.hpp": "bf0f8d5b93d3d4b54b87c5010a0e797fbe3fb1ec43057be3c8e5b6a875a796cc",
+    "HMMSegment.hpp": "4727266bbf99b7a485bb2747e610cc6c35674600959dda1626d6438127ba02b2",
+    "Jieba.hpp": "83dfdda7cb2ce2c0732a8db9d66f31fdd06fc2fbd551815e8577f8aba54c309f",
+    "KeywordExtractor.hpp": "ecf0740a65c8d918bb263359b2782d6663446b4eabba876ad52ccd912f0ac1b6",
+    "MixSegment.hpp": "8d9d55b16acb16bf9ae09210f7ba54066b0d2db92d9ae4b3e192ed4ecdadb174",
+    "MPSegment.hpp": "608adde6d93d7abd2a7dfb2ea56756b969ee47a817a91553f371051bb105c640",
+    "PosTagger.hpp": "68946c8d9277d37ca1d6cfc83e92fe8298c6419a555c8396510b2e061304b7f1",
+    "PreFilter.hpp": "23536504cf8d4f9900ee270cbcf122137e62d02523b18fb7f784dd33887cb61c",
+    "QuerySegment.hpp": "60812fb607f42ce0afe872fada2b5ae77b5dccbd872caf46ebb8554ef9cfa0c7",
+    "SegmentBase.hpp": "13aa43fa18e1f7e8ce1b5789c99450f8e9b8c9c40291b14a6733f5da05504a78",
+    "SegmentTagged.hpp": "fd6616377dc5c20b5fa872050e3dc385863824dbc78c7d4d90a9aab820e2c488",
+    "TextRankExtractor.hpp": "3488958765d4db8c37348adf2de782a6325779b6bf1cf50b41b484ca75745c7f",
+    "Trie.hpp": "7c7a81dbb9c52541da797977cc23f655c9625699c9997213d8040430c67625e0",
+    "Unicode.hpp": "2b0af7e9d1a7b6b316ae5a5d94dc30ce4aa6ee6ec30cb5e0205969af2e8dc107",
+    "UnicodeFile.hpp": "d33fa7e48e7c4025e15f61ecf6370d2fda1a018b2dbabd3f16f505337b029be9"
+  },
+  "preparation": "tools/prepare_jieba_sdk.py applied three patches to CppJieba 5.6.7 on both hosts. The patched DictTrie.hpp, Trie.hpp and TextRankExtractor.hpp agree after normalizing line endings. The staging check rejected an older SDK without the trie patch on Windows.",
+  "reproduction": [
+    "Prepare CppJieba using python tools/prepare_jieba_sdk.py --output <sdk> --archive <cppjieba.tar.gz>. Extract the pinned limonp separately.",
+    "Use python tools/stage_service_extlib.py jieba --package-root <root> --cxx --headers <sdk>/include --headers <limonp>/include --native-version \"CppJieba 5.6.7 with runtime dictionary, TextRank and trie fixes; limonp 1.0.2\" with --resource for each dictionary input and --notice for each license from the corresponding installed package.",
+    "Use python tools/check_native_extlib.py jieba --cli <release/platform/xl> --package-root <root> --receipt <path>.",
+    "Compile test/dictionary_native.cpp with g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -Wno-mismatched-new-delete using -isystem for sdk/include, limonp/include and release/platform/include. Add -DXL_SERVICE_BUILD_DLL -static-libgcc -static-libstdc++ on Windows or -fsanitize=address,undefined -fno-omit-frame-pointer on Linux. Pass test/extra-user-dict.utf8 and test/bad-dict.utf8 as arguments."
+  ],
+  "mapping": {
+    "DictTrie::DictTrie / ~DictTrie": "Dictionary(dictionary, user, defaultWeight) / close and destructor. Holds the trie used by both MP and full segmenters.",
+    "DictTrie::UserWordWeightOption": "WEIGHT_MIN, WEIGHT_MEDIAN, WEIGHT_MAX. Values checked by static assertions alongside MAX_WORD_LENGTH.",
+    "DictTrie::Find(string)": "Dictionary.find and Segmenter.find",
+    "DictTrie::Find(begin,end)": "Dictionary.lookup and Segmenter.lookup. A miss is null. DictionaryEntry copies text, tag and log weight.",
+    "DictTrie::Find(begin,end,vector<Dag>,max_word_len)": "Dictionary.graph and Segmenter.graph. DictionaryNode stores rune scalar, byte and scalar offsets and lengths. DictionaryEdge.last is inclusive. An unknown single-character fallback has no DictionaryEntry.",
+    "DictTrie::GetMinWeight / IsUserDictSingleChineseWord": "minimumWeight and isUserScalar on both owners",
+    "DictTrie::InsertUserWord / DeleteUserWord": "insertUserWord and deleteUserWord. Direct insertion respects default weights and optional frequencies. Missing word deletion succeeds as upstream.",
+    "DictTrie::InserUserDictNode": "Dictionary.loadUserLine",
+    "DictTrie::LoadUserDict(string, vector or set)": "loadUserDictionary, loadUserWords, loadUserSet on both owners. Applies edits incrementally.",
+    "Jieba::GetDictTrie": "Segmenter query methods borrow the internal trie during one call. Graph snapshots and entries copy all user-visible fields before returning.",
+    "MPSegment::Cut / Tag, FullSegment::Cut, PosTagger::LookupTag": "Dictionary.cut, tag, cutAll and lookupTag without the HMM, IDF or stop word list",
+    "SegmentBase::ResetSeparators": "Dictionary.resetSeparators sets both segmenters. Invalid duplicate separators fail before a change."
+  },
+  "corrections": [
+    "Preserve shared trie prefixes and descendants on exact deletion, including absent words. Retain nodes until trie destruction. Update single-rune membership after inserts and deletes.",
+    "Release partially constructed trie nodes on C++ allocation exceptions. Reject nonpositive or nonfinite base frequencies before SDK assertions."
+  ],
+  "remaining": [
+    "The import inventory is specific to this xlang bridge. It is not a count of the entire C++ API. Standalone model, mixed and query segmenter construction, raw Unicode utilities and internal graph scratch state have not been fully mapped.",
+    "Use serialized operations per instance. Base data is cached per dictionary path. The SDK keeps inserted records until release and bulk loads may partially apply. The allocation test covers C++ new on a small dictionary, excluding limonp malloc failures. No performance claim."
+  ],
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "jieba",
+        "platform": "win_x64",
+        "backend_version": "CppJieba 5.6.7 with runtime dictionary, TextRank and trie fixes; limonp 1.0.2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+          "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+        },
+        "manifest_sha256": "c69c4871879924ec48c23586a5f8f9808d7e4be43e76b24ee8f52664417151bf",
+        "native_sha256": {
+          "xlang_jieba.dll": "59bba6e865130efbeeeb8b3005ec14be9feb27fa562247f815949df1328e6194"
+        },
+        "resource_sha256": {
+          "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+          "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+          "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+          "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+          "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+        },
+        "fixture_sha256": {
+          "test/extra-user-dict.utf8": "3a4ee315cb8b0cca1a3b2e06bb1614aab38aa2679f2b2b0f8d7131b105b95eba",
+          "test/dictionary_native.cpp": "674b484ddbfca997da723310cd642272196663cb052a2fbfc43a88aa5694ec18",
+          "test/bad-dict.utf8": "13517b86fcda4878ffda98e4c60cf6807efbd522a627db473636469c57e50b1c"
+        },
+        "source_sha256": {
+          "src/dictionary.xl": "461b34a8530e75f76c37c1b333b945818f590a6b79ce62694710ef4f75dce59c",
+          "src/jieba.xl": "3771ef80118e38db1f10af9a49b083a86e5392e006a920531a2784f8d3e25539",
+          "examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+          "test/integration.xl": "1a67f57979d56dba94b5d74021c6da661afb6309e806b7fa63034e47a086b060",
+          "examples/dictionary.xl": "45425183bc53eb58a5f80d3e6ce8e9da589765dd31473e040366a0d4f2a392b8",
+          "test/dictionary.xl": "4b9dc933c55b189b8fb6b5ba10fd3aa10720ba806b4ad6e52a7d372349128aee",
+          "test/graph.xl": "3cac82afbf6daae6619155651e0bfb8c0f02c356319ad76152529c8720a14902",
+          "test/dictionary_errors.xl": "274ce7f63096f01bfa944782a406c02ceec5708e5d222bfda4b6b44e3c931176"
+        },
+        "results": [
+          {
+            "case": "examples/cut.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dictionary.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/graph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/jieba_binding_abi.h": "9a3d85f9cf3814dcf693a498e59c64941c5643965fe90c9c2466dc984186b9e0"
+        }
+      },
+      "receiptSha256": "96ae30819eba942755d565cd2ee754e5d084999c694df1455ebcfa98cce1d4ca",
+      "compatibility": {
+        "installedExports": 7,
+        "priorExports": 42,
+        "newExports": 70,
+        "additions": [
+          "xl_jieba_dict_close",
+          "xl_jieba_dict_cut",
+          "xl_jieba_dict_delete",
+          "xl_jieba_dict_find",
+          "xl_jieba_dict_full",
+          "xl_jieba_dict_insert",
+          "xl_jieba_dict_load_file",
+          "xl_jieba_dict_load_line",
+          "xl_jieba_dict_load_set",
+          "xl_jieba_dict_load_words",
+          "xl_jieba_dict_lookup_tag",
+          "xl_jieba_dict_open",
+          "xl_jieba_dict_separators",
+          "xl_jieba_dict_tag",
+          "xl_jieba_dict_trie",
+          "xl_jieba_entry_tag",
+          "xl_jieba_entry_weight",
+          "xl_jieba_graph",
+          "xl_jieba_graph_close",
+          "xl_jieba_graph_edge",
+          "xl_jieba_graph_node",
+          "xl_jieba_graph_size",
+          "xl_jieba_graph_text",
+          "xl_jieba_load_set",
+          "xl_jieba_lookup",
+          "xl_jieba_min_weight",
+          "xl_jieba_segmenter_trie",
+          "xl_jieba_user_scalar"
+        ],
+        "priorSource": "3f5ed4382792437261898b59487819fde99f57700c0095753c436848e65be159",
+        "priorBridge": "979491001592ea679057c52b59c0b4a59941a2788ab06c887653cda6d5753786",
+        "v20": {
+          "program": "441b5c74199d942550750781b9ddfcd3eb3911426c1dfcc9822c44608d39250c",
+          "source": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+          "probe": "xl_jieba_cut",
+          "result": "Jieba cut ok"
+        },
+        "v22": {
+          "program": "96f17396fbaf289df062296928f5c81f0bc36f3219d0db2fe296a1d0bf234521",
+          "source": "1a67f57979d56dba94b5d74021c6da661afb6309e806b7fa63034e47a086b060",
+          "probe": "xl_jieba_text_rank_extract",
+          "result": "Jieba integration ok"
+        },
+        "standaloneImports": {
+          "examples/cut.xl": {
+            "sha256": "c1e346024dff39034ad8f48446c81a24604f9696f4fee112164b8e475683ca4d",
+            "imports": [
+              "xl_jieba_close",
+              "xl_jieba_cut_precise",
+              "xl_jieba_offset",
+              "xl_jieba_open",
+              "xl_jieba_rune_length",
+              "xl_jieba_rune_offset",
+              "xl_jieba_word",
+              "xl_jieba_words_count",
+              "xl_jieba_words_free"
+            ]
+          },
+          "examples/dictionary.xl": {
+            "sha256": "411346b1d5848a777e8f664fb699e14e79096f166497aa7947a207e3b28028f9",
+            "imports": [
+              "xl_jieba_dict_close",
+              "xl_jieba_dict_cut",
+              "xl_jieba_dict_load_line",
+              "xl_jieba_dict_open",
+              "xl_jieba_dict_trie",
+              "xl_jieba_entry_tag",
+              "xl_jieba_entry_weight",
+              "xl_jieba_lookup",
+              "xl_jieba_offset",
+              "xl_jieba_rune_length",
+              "xl_jieba_rune_offset",
+              "xl_jieba_word",
+              "xl_jieba_words_count",
+              "xl_jieba_words_free"
+            ]
+          },
+          "test/integration.xl": {
+            "sha256": "96bb7516495dfbec2f135e6ec98df3891af182775cccde0d4196f6b08938da47",
+            "imports": [
+              "xl_jieba_close",
+              "xl_jieba_cut_all",
+              "xl_jieba_cut_hmm",
+              "xl_jieba_cut_precise",
+              "xl_jieba_cut_search",
+              "xl_jieba_cut_small",
+              "xl_jieba_delete",
+              "xl_jieba_emit_prob",
+              "xl_jieba_extract",
+              "xl_jieba_find",
+              "xl_jieba_insert",
+              "xl_jieba_keyword",
+              "xl_jieba_keyword_count",
+              "xl_jieba_keyword_offset",
+              "xl_jieba_keyword_weight",
+              "xl_jieba_keywords_count",
+              "xl_jieba_keywords_free",
+              "xl_jieba_load_user_dict",
+              "xl_jieba_load_words",
+              "xl_jieba_lookup_tag",
+              "xl_jieba_offset",
+              "xl_jieba_open",
+              "xl_jieba_open_files",
+              "xl_jieba_reset_separators",
+              "xl_jieba_rune_length",
+              "xl_jieba_rune_offset",
+              "xl_jieba_start_prob",
+              "xl_jieba_string_data",
+              "xl_jieba_string_free",
+              "xl_jieba_tag",
+              "xl_jieba_tag_name",
+              "xl_jieba_tag_text",
+              "xl_jieba_tags_count",
+              "xl_jieba_tags_free",
+              "xl_jieba_text_rank_close",
+              "xl_jieba_text_rank_extract",
+              "xl_jieba_text_rank_open",
+              "xl_jieba_trans_prob",
+              "xl_jieba_word",
+              "xl_jieba_words_count",
+              "xl_jieba_words_free"
+            ]
+          },
+          "test/dictionary.xl": {
+            "sha256": "b61de5e5957bce2001841c6172f58b78f449c012e6811ee91c21817112dcde13",
+            "imports": [
+              "xl_jieba_dict_close",
+              "xl_jieba_dict_cut",
+              "xl_jieba_dict_delete",
+              "xl_jieba_dict_find",
+              "xl_jieba_dict_full",
+              "xl_jieba_dict_insert",
+              "xl_jieba_dict_load_file",
+              "xl_jieba_dict_load_line",
+              "xl_jieba_dict_load_set",
+              "xl_jieba_dict_load_words",
+              "xl_jieba_dict_lookup_tag",
+              "xl_jieba_dict_open",
+              "xl_jieba_dict_separators",
+              "xl_jieba_dict_tag",
+              "xl_jieba_dict_trie",
+              "xl_jieba_entry_tag",
+              "xl_jieba_entry_weight",
+              "xl_jieba_lookup",
+              "xl_jieba_min_weight",
+              "xl_jieba_offset",
+              "xl_jieba_rune_length",
+              "xl_jieba_rune_offset",
+              "xl_jieba_string_data",
+              "xl_jieba_string_free",
+              "xl_jieba_tag_name",
+              "xl_jieba_tag_text",
+              "xl_jieba_tags_count",
+              "xl_jieba_tags_free",
+              "xl_jieba_user_scalar",
+              "xl_jieba_word",
+              "xl_jieba_words_count",
+              "xl_jieba_words_free"
+            ]
+          },
+          "test/dictionary_errors.xl": {
+            "sha256": "bbd2d3b549ecd15c870e6f038488c776ed180ba1e1c70753d4e91506358aee8b",
+            "imports": [
+              "xl_jieba_dict_close",
+              "xl_jieba_dict_find",
+              "xl_jieba_dict_insert",
+              "xl_jieba_dict_load_file",
+              "xl_jieba_dict_load_line",
+              "xl_jieba_dict_load_set",
+              "xl_jieba_dict_load_words",
+              "xl_jieba_dict_open",
+              "xl_jieba_dict_separators",
+              "xl_jieba_dict_trie",
+              "xl_jieba_entry_tag",
+              "xl_jieba_entry_weight",
+              "xl_jieba_graph",
+              "xl_jieba_graph_close",
+              "xl_jieba_graph_edge",
+              "xl_jieba_graph_node",
+              "xl_jieba_graph_size",
+              "xl_jieba_graph_text",
+              "xl_jieba_lookup",
+              "xl_jieba_user_scalar"
+            ]
+          },
+          "test/graph.xl": {
+            "sha256": "049a45edab446c185ad066bf725a8c556ff51984f63c78153a1c5bc1c8a4dbf0",
+            "imports": [
+              "xl_jieba_close",
+              "xl_jieba_delete",
+              "xl_jieba_dict_close",
+              "xl_jieba_dict_open",
+              "xl_jieba_dict_trie",
+              "xl_jieba_entry_tag",
+              "xl_jieba_entry_weight",
+              "xl_jieba_find",
+              "xl_jieba_graph",
+              "xl_jieba_graph_close",
+              "xl_jieba_graph_edge",
+              "xl_jieba_graph_node",
+              "xl_jieba_graph_size",
+              "xl_jieba_graph_text",
+              "xl_jieba_load_set",
+              "xl_jieba_lookup",
+              "xl_jieba_min_weight",
+              "xl_jieba_open",
+              "xl_jieba_segmenter_trie",
+              "xl_jieba_user_scalar"
+            ]
+          }
+        },
+        "declaredNotImported": []
+      },
+      "compatibilitySha256": "9ccd73ad4a35e9d3babfbe8e000ba3a6b39194934d33b0521c2e7782b8c066c0",
+      "legacy": "Compiled the installed 2.0.0 example and the 2.2.0 integration test from revision 1581e17d41f9a9e83726a618988c43270c202f2d against their corresponding bridges, then ran them in a separate directory with the new bridge.",
+      "native": "Compared graph node and edge fields against DictTrie::Find. Checked prefix deletion, bad base frequency, missing entries, lookup, load and graph allocation failures, plus 44 successive C++ constructor allocation failures.",
+      "sanitizers": [],
+      "externalRoot": "F:/xlang-acceptance/jieba-20261215/dict2",
+      "licences": {
+        "cppjieba-LICENSE": "ba898a14f729ba5e9965da34e3eecd5edd3795f2cc5d7c923b815ba79bb851b0",
+        "limonp-LICENSE": "ba898a14f729ba5e9965da34e3eecd5edd3795f2cc5d7c923b815ba79bb851b0"
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "jieba",
+        "platform": "linux_x64",
+        "backend_version": "CppJieba 5.6.7 with runtime dictionary, TextRank and trie fixes; limonp 1.0.2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+          "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b"
+        },
+        "manifest_sha256": "a794d1b0aa8cebaeacd784154ab82583882279b4f14829c56957cc3ff550ea41",
+        "native_sha256": {
+          "libxlang_jieba.so": "99240e6c0f8a107e11cc238ef33877188a83e9b77765cafb2ea6be58ab7d490c"
+        },
+        "resource_sha256": {
+          "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+          "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+          "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+          "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+          "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+        },
+        "fixture_sha256": {
+          "test/extra-user-dict.utf8": "3a4ee315cb8b0cca1a3b2e06bb1614aab38aa2679f2b2b0f8d7131b105b95eba",
+          "test/dictionary_native.cpp": "674b484ddbfca997da723310cd642272196663cb052a2fbfc43a88aa5694ec18",
+          "test/bad-dict.utf8": "13517b86fcda4878ffda98e4c60cf6807efbd522a627db473636469c57e50b1c"
+        },
+        "source_sha256": {
+          "src/dictionary.xl": "461b34a8530e75f76c37c1b333b945818f590a6b79ce62694710ef4f75dce59c",
+          "src/jieba.xl": "3771ef80118e38db1f10af9a49b083a86e5392e006a920531a2784f8d3e25539",
+          "examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+          "test/integration.xl": "1a67f57979d56dba94b5d74021c6da661afb6309e806b7fa63034e47a086b060",
+          "examples/dictionary.xl": "45425183bc53eb58a5f80d3e6ce8e9da589765dd31473e040366a0d4f2a392b8",
+          "test/dictionary.xl": "4b9dc933c55b189b8fb6b5ba10fd3aa10720ba806b4ad6e52a7d372349128aee",
+          "test/graph.xl": "3cac82afbf6daae6619155651e0bfb8c0f02c356319ad76152529c8720a14902",
+          "test/dictionary_errors.xl": "274ce7f63096f01bfa944782a406c02ceec5708e5d222bfda4b6b44e3c931176"
+        },
+        "results": [
+          {
+            "case": "examples/cut.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dictionary.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/graph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/jieba_binding_abi.h": "9a3d85f9cf3814dcf693a498e59c64941c5643965fe90c9c2466dc984186b9e0"
+        }
+      },
+      "receiptSha256": "05e5efd5863b111a9beb5eb769389d50e5629fd6ae71a95e7571c9d60226bff2",
+      "compatibility": {
+        "installedExports": 7,
+        "priorExports": 42,
+        "newExports": 70,
+        "additions": [
+          "xl_jieba_dict_close",
+          "xl_jieba_dict_cut",
+          "xl_jieba_dict_delete",
+          "xl_jieba_dict_find",
+          "xl_jieba_dict_full",
+          "xl_jieba_dict_insert",
+          "xl_jieba_dict_load_file",
+          "xl_jieba_dict_load_line",
+          "xl_jieba_dict_load_set",
+          "xl_jieba_dict_load_words",
+          "xl_jieba_dict_lookup_tag",
+          "xl_jieba_dict_open",
+          "xl_jieba_dict_separators",
+          "xl_jieba_dict_tag",
+          "xl_jieba_dict_trie",
+          "xl_jieba_entry_tag",
+          "xl_jieba_entry_weight",
+          "xl_jieba_graph",
+          "xl_jieba_graph_close",
+          "xl_jieba_graph_edge",
+          "xl_jieba_graph_node",
+          "xl_jieba_graph_size",
+          "xl_jieba_graph_text",
+          "xl_jieba_load_set",
+          "xl_jieba_lookup",
+          "xl_jieba_min_weight",
+          "xl_jieba_segmenter_trie",
+          "xl_jieba_user_scalar"
+        ],
+        "priorSource": "3f5ed4382792437261898b59487819fde99f57700c0095753c436848e65be159",
+        "priorBridge": "a9f028fa38d4e8627c7cac96ed41bdc21d009e508a5d20146da91f9a38a1f40f",
+        "v20": {
+          "program": "fb414b254896753d1fe5d34ec1cf7cde37acd79a768b2c10314d5affc54173fc",
+          "source": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+          "probe": "xl_jieba_cut",
+          "result": "Jieba cut ok"
+        },
+        "v22": {
+          "program": "b39d1b7b76cd1a8c16b15c531eb176f72cd5f28116d968973300ad1179bcf436",
+          "source": "1a67f57979d56dba94b5d74021c6da661afb6309e806b7fa63034e47a086b060",
+          "probe": "xl_jieba_text_rank_extract",
+          "result": "Jieba integration ok"
+        },
+        "standaloneImports": {
+          "examples/cut.xl": {
+            "sha256": "f7d15339ea43e9f3f564dac52944b81c1f959d84c85dee607cfe6962b6531dbd",
+            "imports": [
+              "xl_jieba_close",
+              "xl_jieba_cut_precise",
+              "xl_jieba_offset",
+              "xl_jieba_open",
+              "xl_jieba_rune_length",
+              "xl_jieba_rune_offset",
+              "xl_jieba_word",
+              "xl_jieba_words_count",
+              "xl_jieba_words_free"
+            ]
+          },
+          "examples/dictionary.xl": {
+            "sha256": "ee0f4357445ab26808e7bfcf5f168b2aa8a4bfcb3e9c1a18e817ee34ab80b67e",
+            "imports": [
+              "xl_jieba_dict_close",
+              "xl_jieba_dict_cut",
+              "xl_jieba_dict_load_line",
+              "xl_jieba_dict_open",
+              "xl_jieba_dict_trie",
+              "xl_jieba_entry_tag",
+              "xl_jieba_entry_weight",
+              "xl_jieba_lookup",
+              "xl_jieba_offset",
+              "xl_jieba_rune_length",
+              "xl_jieba_rune_offset",
+              "xl_jieba_word",
+              "xl_jieba_words_count",
+              "xl_jieba_words_free"
+            ]
+          },
+          "test/integration.xl": {
+            "sha256": "abfc3371e981a1313994c50bfddeb12dd71514a8892b8c7b114625a685d62665",
+            "imports": [
+              "xl_jieba_close",
+              "xl_jieba_cut_all",
+              "xl_jieba_cut_hmm",
+              "xl_jieba_cut_precise",
+              "xl_jieba_cut_search",
+              "xl_jieba_cut_small",
+              "xl_jieba_delete",
+              "xl_jieba_emit_prob",
+              "xl_jieba_extract",
+              "xl_jieba_find",
+              "xl_jieba_insert",
+              "xl_jieba_keyword",
+              "xl_jieba_keyword_count",
+              "xl_jieba_keyword_offset",
+              "xl_jieba_keyword_weight",
+              "xl_jieba_keywords_count",
+              "xl_jieba_keywords_free",
+              "xl_jieba_load_user_dict",
+              "xl_jieba_load_words",
+              "xl_jieba_lookup_tag",
+              "xl_jieba_offset",
+              "xl_jieba_open",
+              "xl_jieba_open_files",
+              "xl_jieba_reset_separators",
+              "xl_jieba_rune_length",
+              "xl_jieba_rune_offset",
+              "xl_jieba_start_prob",
+              "xl_jieba_string_data",
+              "xl_jieba_string_free",
+              "xl_jieba_tag",
+              "xl_jieba_tag_name",
+              "xl_jieba_tag_text",
+              "xl_jieba_tags_count",
+              "xl_jieba_tags_free",
+              "xl_jieba_text_rank_close",
+              "xl_jieba_text_rank_extract",
+              "xl_jieba_text_rank_open",
+              "xl_jieba_trans_prob",
+              "xl_jieba_word",
+              "xl_jieba_words_count",
+              "xl_jieba_words_free"
+            ]
+          },
+          "test/dictionary.xl": {
+            "sha256": "dbc4c573066f7d5fa333e2f10a684e2c082adb6ecb3ed6753e8288d0fce3a432",
+            "imports": [
+              "xl_jieba_dict_close",
+              "xl_jieba_dict_cut",
+              "xl_jieba_dict_delete",
+              "xl_jieba_dict_find",
+              "xl_jieba_dict_full",
+              "xl_jieba_dict_insert",
+              "xl_jieba_dict_load_file",
+              "xl_jieba_dict_load_line",
+              "xl_jieba_dict_load_set",
+              "xl_jieba_dict_load_words",
+              "xl_jieba_dict_lookup_tag",
+              "xl_jieba_dict_open",
+              "xl_jieba_dict_separators",
+              "xl_jieba_dict_tag",
+              "xl_jieba_dict_trie",
+              "xl_jieba_entry_tag",
+              "xl_jieba_entry_weight",
+              "xl_jieba_lookup",
+              "xl_jieba_min_weight",
+              "xl_jieba_offset",
+              "xl_jieba_rune_length",
+              "xl_jieba_rune_offset",
+              "xl_jieba_string_data",
+              "xl_jieba_string_free",
+              "xl_jieba_tag_name",
+              "xl_jieba_tag_text",
+              "xl_jieba_tags_count",
+              "xl_jieba_tags_free",
+              "xl_jieba_user_scalar",
+              "xl_jieba_word",
+              "xl_jieba_words_count",
+              "xl_jieba_words_free"
+            ]
+          },
+          "test/dictionary_errors.xl": {
+            "sha256": "046e22593fd6398ab5a1918be139be3a2dac890d76e6d53ced89e8e5157d0391",
+            "imports": [
+              "xl_jieba_dict_close",
+              "xl_jieba_dict_find",
+              "xl_jieba_dict_insert",
+              "xl_jieba_dict_load_file",
+              "xl_jieba_dict_load_line",
+              "xl_jieba_dict_load_set",
+              "xl_jieba_dict_load_words",
+              "xl_jieba_dict_open",
+              "xl_jieba_dict_separators",
+              "xl_jieba_dict_trie",
+              "xl_jieba_entry_tag",
+              "xl_jieba_entry_weight",
+              "xl_jieba_graph",
+              "xl_jieba_graph_close",
+              "xl_jieba_graph_edge",
+              "xl_jieba_graph_node",
+              "xl_jieba_graph_size",
+              "xl_jieba_graph_text",
+              "xl_jieba_lookup",
+              "xl_jieba_user_scalar"
+            ]
+          },
+          "test/graph.xl": {
+            "sha256": "904aa729b176885b1b4c15f5db96c4f81a3a4d3c1513961b4ce2ded1c4173ed7",
+            "imports": [
+              "xl_jieba_close",
+              "xl_jieba_delete",
+              "xl_jieba_dict_close",
+              "xl_jieba_dict_open",
+              "xl_jieba_dict_trie",
+              "xl_jieba_entry_tag",
+              "xl_jieba_entry_weight",
+              "xl_jieba_find",
+              "xl_jieba_graph",
+              "xl_jieba_graph_close",
+              "xl_jieba_graph_edge",
+              "xl_jieba_graph_node",
+              "xl_jieba_graph_size",
+              "xl_jieba_graph_text",
+              "xl_jieba_load_set",
+              "xl_jieba_lookup",
+              "xl_jieba_min_weight",
+              "xl_jieba_open",
+              "xl_jieba_segmenter_trie",
+              "xl_jieba_user_scalar"
+            ]
+          }
+        },
+        "declaredNotImported": []
+      },
+      "compatibilitySha256": "2e25e226224ad3a81196e6ce06a97ed8c9951023e1542fe56c60acf79a6dbb93",
+      "legacy": "Compiled the installed 2.0.0 example and the 2.2.0 integration test from revision 1581e17d41f9a9e83726a618988c43270c202f2d against their corresponding bridges, then ran them in a separate directory with the new bridge.",
+      "native": "Compared graph node and edge fields against DictTrie::Find. Checked prefix deletion, bad base frequency, missing entries, lookup, load and graph allocation failures, plus 44 successive C++ constructor allocation failures.",
+      "sanitizers": [
+        "AddressSanitizer",
+        "UndefinedBehaviorSanitizer",
+        "detect_leaks=1"
+      ],
+      "externalRoot": "/var/tmp/xlang-jieba-20261215/dict2",
+      "licences": {
+        "cppjieba-LICENSE": "ba898a14f729ba5e9965da34e3eecd5edd3795f2cc5d7c923b815ba79bb851b0",
+        "limonp-LICENSE": "ba898a14f729ba5e9965da34e3eecd5edd3795f2cc5d7c923b815ba79bb851b0"
+      }
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}

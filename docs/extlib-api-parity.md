@@ -22,10 +22,10 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 274 个、Linux x64 有 272 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 278 个、Linux x64 有 276 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
-各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB 和 libusb，
+各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB、Jieba 和 libusb，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
@@ -40,7 +40,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
 | GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
 | ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
-| Jieba | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 2 | 2 |
+| Jieba | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-jieba-dictionary-20261215.json) | 6 | 6 |
 | PDF | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json) | 25 | 25 |
 | Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 | 35 |
 | 独立 WebView | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json) | 10 | 10 |
@@ -862,7 +862,24 @@ SDK 头文件核验。
 
 `DictionaryFiles` 支持单独指定资源路径，新增文件和内存两种运行期用户词典加载。
 HMM 查询映射四个状态的起始、转移和发射对数权重。`TextRank` 提供独立实例及
-窗口大小、迭代次数和返回数设置。词典底层查询结构及各独立分词器的公开细节继续对照。
+窗口大小、迭代次数和返回数设置。
+
+### Jieba 2.3.0 候选包
+
+[独立词典示例](../lib/bindings/jieba/examples/dictionary.xl)只加载基础词典即可做最大概率分词、
+全模式分词和词性标注。`Dictionary` 和 `Segmenter` 均可读取词条原始标签、对数权重、
+单字用户词状态和逐字候选词图。边的末尾位置为从零开始的 Unicode 标量下标，包含末字。
+未知单字保留一条词条为空的边。查询结果在原词典修改或关闭后仍然可读。
+
+[SDK 准备工具](../tools/prepare_jieba_sdk.py)固定上游压缩包并应用补丁。修正了删除单词时
+同前缀的其他词一并消失、单字状态未同步和基础词频不合法时触发断言的问题。
+同一实例需要串行使用。批量加载中途出错时，之前生效的修改仍会保留。
+
+Windows 和 Linux 各通过 6 个用例。两端独立程序合计导入各自的 69 个 xlang 桥接声明，
+另保留 2.0.0 的旧入口。2.0.0 和 2.2.0 的独立程序均能使用新桥接库。
+原生测试将边、偏移和词条逐一与 `DictTrie::Find` 比对，另覆盖 44 个构造分配失败点。
+Linux 启用 ASan、UBSan 和泄漏检测。独立 HMM、混合与搜索分词器构造以及底层 Unicode
+工具仍有缺口。[验收记录和映射](../dev/release-materials/provenance/extlib-api-parity-jieba-dictionary-20261215.json)
 
 ## LevelDB 1.23 的 C 接口基线
 
