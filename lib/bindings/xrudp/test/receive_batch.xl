@@ -1,0 +1,37 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto a = r.Receive.open(c_uint(256), uint64(32))
+    auto b = r.Receive.open(c_uint(256), uint64(32))
+    array<r.Receive> receivers = [a, b, a]
+    array<uint64> offsets = [uint64(2), uint64(0), uint64(0)]
+    array<bytes> data = [b"CD", b"\x00X", b"ABC"]
+    array<bool> ends = [true, true, false]
+    auto ok, plan = r.Receive.checkBatch(receivers, offsets, data, ends, -1, uint64(6))
+    assert ok == r.XRUDP_OK and plan.HighestDelta == 6 and plan.NewBytes == 6
+    assert plan.Streams == 2 and plan.NewFinals == 2 and plan.ConsumedDelta == 0
+    assert not a.ready() and not b.ready()
+    auto over, rejected = r.Receive.pushBatch(receivers, offsets, data, ends, -1, uint64(5))
+    assert over == r.XRUDP_MALFORMED
+    data[2] = b"ABX"
+    auto bad, conflict = r.Receive.pushBatch(receivers, offsets, data, ends, -1, uint64(6))
+    assert bad == r.XRUDP_MALFORMED
+    auto sa, one = a.state()
+    auto sb, two = b.state()
+    assert sa == r.XRUDP_OK and sb == r.XRUDP_OK
+    assert one.HighestOffset == 0 and two.HighestOffset == 0 and one.HasFinal == 0 and two.HasFinal == 0
+    data[2] = b"ABC"
+    auto put, applied = r.Receive.pushBatch(receivers, offsets, data, ends, -1, uint64(6))
+    assert put == r.XRUDP_OK and applied.NewBytes == 6 and applied.HighestDelta == 6 and applied.NewFinals == 2
+    auto output = Buffer(4)
+    assert output.resize(4)
+    auto first, n = a.read(output)
+    assert first == r.XRUDP_OK and n == 4 and output.toBytes() == b"ABCD"
+    assert output.resize(2)
+    auto second, m = b.read(output)
+    assert second == r.XRUDP_OK and m == 2 and output.toBytes() == b"\x00X"
+    a.close()
+    b.close()
+    println("xrudp multi-stream preflight, aggregate credit and atomic overlap rejection passed")
+    return 0
+end

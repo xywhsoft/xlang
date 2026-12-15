@@ -39,9 +39,9 @@ class RudpMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 54)
-        self.assertEqual(len(constants), 80)
-        self.assertEqual(sum(map(len, fields.values())), 120)
+        self.assertEqual(len(mapping), 92)
+        self.assertEqual(len(constants), 86)
+        self.assertEqual(sum(map(len, fields.values())), 173)
         self.assertEqual(mapping["xrtRudpDatagramSent"], "Datagrams.sent")
 
     def test_broader_sources_need_review(self):
@@ -76,6 +76,69 @@ class RudpMappingTests(unittest.TestCase):
 
 # Exercise every class, record projection, lifetime and physical argument check.
 MUTATIONS = {
+    "stream_ReceiveDestroy": ("native/stream.c", "xrtRudpReceiveDestroy(raw)"),
+    "stream_ReceiveAllocationSize": ("include/xlang_xrudp_stream.h", "xrtRudpReceiveAllocationSize(capacity, output)"),
+    "stream_ReceiveCreate": ("include/xlang_xrudp_stream.h", "xrtRudpReceiveCreate(capacity, initialLimit, output)"),
+    "stream_ReceiveState": ("include/xlang_xrudp_stream.h", "xrtRudpReceiveState(stream, output)"),
+    "stream_ReceiveRestart": ("src/stream.xl", "xrtRudpReceiveRestart"),
+    "stream_ReceiveReady": ("src/stream.xl", "xrtRudpReceiveReady"),
+    "stream_ReceiveCheck": ("include/xlang_xrudp_stream.h", "xrtRudpReceiveCheck(stream, offset, data, size, fin, change)"),
+    "stream_ReceivePush": ("include/xlang_xrudp_stream.h", "xrtRudpReceivePush(stream, offset, data, size, fin, change)"),
+    "stream_ReceiveCheckBatch": ("include/xlang_xrudp_stream.h", "xrtRudpReceiveCheckBatch(frames, count, credit, change)"),
+    "stream_ReceivePushBatch": ("include/xlang_xrudp_stream.h", "xrtRudpReceivePushBatch(frames, count, credit, change)"),
+    "stream_ReceiveRead": ("include/xlang_xrudp_stream.h", "xrtRudpReceiveRead(stream, output, capacity, count)"),
+    "stream_ReceivePeek": ("include/xlang_xrudp_stream.h", "xrtRudpReceivePeek(stream, offset, output, capacity, count)"),
+    "stream_ReceiveExtend": ("src/stream.xl", "xrtRudpReceiveExtend"),
+    "stream_ReceiveStop": ("include/xlang_xrudp_stream.h", "xrtRudpReceiveStop(stream, reason, change)"),
+    "stream_ReceiveReset": ("include/xlang_xrudp_stream.h", "xrtRudpReceiveReset(stream, finalOffset, reason, change)"),
+    "stream_TransmitDestroy": ("native/stream.c", "xrtRudpTransmitDestroy(raw)"),
+    "stream_TransmitAllocationSize": ("include/xlang_xrudp_stream.h", "xrtRudpTransmitAllocationSize(capacity, output)"),
+    "stream_TransmitCreate": ("include/xlang_xrudp_stream.h", "xrtRudpTransmitCreate(capacity, peerLimit, output)"),
+    "stream_TransmitState": ("include/xlang_xrudp_stream.h", "xrtRudpTransmitState(stream, output)"),
+    "stream_TransmitRestart": ("src/stream.xl", "xrtRudpTransmitRestart"),
+    "stream_TransmitWrite": ("include/xlang_xrudp_stream.h", "xrtRudpTransmitWrite(stream, data, size, written)"),
+    "stream_TransmitMessageWrite": ("src/stream.xl", "xrtRudpTransmitMessageWrite"),
+    "stream_TransmitFinish": ("src/stream.xl", "xrtRudpTransmitFinish"),
+    "stream_TransmitSetLimit": ("src/stream.xl", "xrtRudpTransmitSetLimit"),
+    "stream_TransmitPeek": ("include/xlang_xrudp_stream.h", "xrtRudpTransmitPeek(stream, probe, output, capacity, frame)"),
+    "stream_TransmitMarkSent": ("include/xlang_xrudp_stream.h", "xrtRudpTransmitMarkSent(stream, offset, size, fin, change)"),
+    "stream_TransmitResolve": ("include/xlang_xrudp_stream.h", "xrtRudpTransmitResolve(stream, offset, size, fin, acknowledged, change)"),
+    "stream_TransmitCancel": ("include/xlang_xrudp_stream.h", "xrtRudpTransmitCancel(stream, change)"),
+    "stream_MessageDestroy": ("native/stream.c", "xrtRudpMessageDestroy(raw)"),
+    "stream_MessageAllocationSize": ("include/xlang_xrudp_stream.h", "xrtRudpMessageAllocationSize(maximum, output)"),
+    "stream_MessageCreate": ("include/xlang_xrudp_stream.h", "xrtRudpMessageCreate(maximum, output)"),
+    "stream_MessageState": ("include/xlang_xrudp_stream.h", "xrtRudpMessageState(stream, output)"),
+    "stream_MessageRestart": ("src/stream.xl", "xrtRudpMessageRestart"),
+    "stream_MessagePush": ("include/xlang_xrudp_stream.h", "xrtRudpMessagePush(stream, data, size, consumed)"),
+    "stream_MessagePeek": ("include/xlang_xrudp_stream.h", "xrtRudpMessagePeek(stream, size)"),
+    "stream_MessageRead": ("include/xlang_xrudp_stream.h", "xrtRudpMessageRead(stream, output, capacity, size)"),
+    "stream_MessageFinish": ("src/stream.xl", "xrtRudpMessageFinish"),
+    "stream_MessageReset": ("src/stream.xl", "xrtRudpMessageReset"),
+    "stream_rx_limit": ("src/stream.xl", "c_uint XRUDP_RECEIVE_CAPACITY_MAX"),
+    "stream_tx_limit": ("src/stream.xl", "c_uint XRUDP_TRANSMIT_CAPACITY_MAX"),
+    "stream_rx_state": ("src/stream.xl", "uint64 ReadOffset"),
+    "stream_rx_delta": ("src/stream.xl", "uint64 ConsumedDelta"),
+    "stream_rx_streams": ("src/stream.xl", "c_uint Streams"),
+    "stream_tx_state": ("src/stream.xl", "uint64 PendingBytes"),
+    "stream_tx_frame": ("src/stream.xl", "c_uint Fin\n"),
+    "stream_tx_delta": ("src/stream.xl", "c_uint NewFinAcknowledged"),
+    "stream_msg_state": ("src/stream.xl", "bool Ready"),
+    "stream_rx_factory": ("src/stream.xl", "@factory(2,0,_destroyReceive)"),
+    "stream_tx_factory": ("src/stream.xl", "@factory(2,0,_destroyTransmit)"),
+    "stream_msg_factory": ("src/stream.xl", "@factory(1,0,_destroyMessage)"),
+    "stream_batch_receiver": ("src/stream.xl", "@c_array_field(0,\"Receive\",0,\"view_raw\")"),
+    "stream_batch_offset": ("src/stream.xl", "@c_array_field(0,\"Offset\",1,\"value\")"),
+    "stream_batch_data": ("src/stream.xl", "@c_array_span_field(0,\"Data\",\"Size\",2,\"const void*\",\"size_t\")"),
+    "stream_batch_fin": ("src/stream.xl", "@c_array_field(0,\"Fin\",3,\"value\")"),
+    "stream_batch_credit": ("src/stream.xl", "int count, uint64 remainingCredit"),
+    "stream_ack": ("src/stream.xl", "bool acknowledged"),
+    "stream_read": ("src/stream.xl", "read(Buffer? output)"),
+    "stream_probe": ("src/stream.xl", "peek(bool probe"),
+    "stream_input": ("src/stream.xl", "func check(uint64 offset, Buffer data"),
+    "stream_output": ("src/stream.xl", "func peek(uint64 offset, Buffer output"),
+    "stream_drop_Receive": ("native/stream.c", ".Destroy = dropReceive"),
+    "stream_drop_Transmit": ("native/stream.c", ".Destroy = dropTransmit"),
+    "stream_drop_Message": ("native/stream.c", ".Destroy = dropMessage"),
     "recovery_rtt_unit": ("src/recovery.xl", "uint64 XRUDP_INITIAL_RTT_US"),
     "recovery_ack_range": ("src/recovery.xl", "uint64 First"),
     "recovery_rtt_minimum": ("src/recovery.xl", "uint64 MinimumUs"),

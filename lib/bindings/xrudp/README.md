@@ -1,6 +1,6 @@
-# xrudp 报文、队列与发送恢复
+# xrudp 报文、队列、发送恢复与有序流
 
-导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent` 和 `rudp_congestion` 六个模块，覆盖 54 个原生函数。适合学习二进制报文、窗口、有界队列和发送恢复，所有示例都能离线运行。尚未接入会话、加密、握手、可靠字节流、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
+导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit` 和 `rudp_message` 九个模块，覆盖 92 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流和消息边界，所有示例都能离线运行。尚未接入会话、加密、握手、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
 
 ## 按顺序练习
 
@@ -18,6 +18,10 @@
 | 8 | [估算往返时间](examples/round_trip.xl) | 输入本地测量，查看探测超时和一次退避的结果 |
 | 9 | [预查与提交确认](examples/ack_commit.xl) | 从一条发送记录取回标签 42，确认 120 字节 |
 | 10 | [观察发送节奏](examples/pacing.xl) | 在模拟时钟上发送三个满长包，观察第三包何时获准 |
+| 11 | [补齐接收缺口](examples/fill_gap.xl) | 后三个字节先到，占用 6 字节额度。开头到齐后按顺序读取 |
+| 12 | [按对端额度发送](examples/send_credit.xl) | 排队 4 字节，前 2 字节先发，额度增加后取出带 FIN 的后半段 |
+| 13 | [批量接收两个流](examples/batch_credit.xl) | 对同一批数据分别模拟 5 和 6 字节连接额度，观察提交的原子性 |
+| 14 | [处理连续两条消息](examples/message_tail.xl) | 先读出两字节正文，保留余下四字节并解出空消息，再确认流结束 |
 
 ## 读写报文
 
@@ -46,6 +50,28 @@
 - `SentEvents.allocate(capacity)` 由调用方持有。窗口操作向剩余空间追加，返回本次新增条数。`count()` 是累计条数，`get(index)` 取独立值。把一次确认产生的确认和丢失事件合并后，调用一次 `Congestion.apply`。处理完应用事件后再 `clear` 复用，失败时不要重复应用已消费的批次。每个包只应有一个最终事件。默认算法为 New Reno，可用 `openAlgorithm` 选择 CUBIC。`collapse` 只用于已证实的持续拥塞。
 - `discardPacket` 退役一个包，成功后可用 `append` 将返回的单个事件加入批次。`discardPath` 结束旧路径上的在途记录，不重置包序号。`abort` 产生取消事件并停止窗口。先处理未完成工作的结果，再关闭窗口和事件区。所有可变对象限创建线程访问，状态快照与已复制的事件值可以独立保存。
 
+## 有序字节流与消息
+
+`Receive`、`Transmit` 和 `Message` 各自拥有一份固定大小的原生存储，限创建线程操作。先用 `allocationSize` 计算原生空间，确认连接总预算足够再 `open`。收发容量为 0 时采用默认的 64 KiB，显式值必须是 256 字节到 1 MiB 之间的二次幂。初始额度为 0 表示没有额度。用 `state` 取独立快照，使用结束后 `close`。仅在旧包引用已清空且满足上游终止条件时用 `restart` 将存储交给新流。
+
+### 接收与流量控制
+
+- `Receive.open(capacity, initialLimit)` 要求初始额度不超过容量。对已认证的单帧，`check` 预查，`push` 重新检查再提交。偏移从零开始。最高位置的增长量 `HighestDelta` 包括缺口，`NewBytes` 只统计新缓冲的数据。相同数据重复到达可返回 `XRUDP_DUPLICATE`。数据冲突、偏移溢出、终点矛盾和对端超额会返回 `XRUDP_MALFORMED`。
+- 同一包里的多帧用 `Receive.checkBatch` 和 `Receive.pushBatch`。四列依次为接收流、偏移、字节串和 FIN 标志。同一个流可以重复出现。传 `-1` 校验四列等长并使用全部帧。非负数量只取各列共同可用的前缀，超过最短列会截短。完整包请用 `-1`。最后一个参数是连接剩余额度。每批至多 64 帧，还要满足单包编码预算。语言按列构造临时原生记录，为接收流保留调用期间的访问权，借用输入字节。操作只覆盖 STREAM 帧，实际接收者还要检查同包控制帧、权限与生命周期才能确认整包。
+- `ready` 表示可以读出数据或终止状态。`peek` 指定绝对偏移，只复制。`read` 消费连续前缀，缺口返回 `XRUDP_BACKPRESSURE`，干净结束返回 `XRUDP_DONE`。两个操作都要传入长度大于零的可写缓冲区。只使用返回长度内的内容。读完后显式调用 `extend` 增加上限，最大为已读偏移加容量。
+- `stop` 停止本地交付，清空缓冲区，保持原额度。后续仍检查流终点，`ConsumedDelta` 用于按实际增长释放连接额度。`reset` 处理对端给出的最终长度和原因。两者都会使读取返回 `XRUDP_CANCELLED`。仅停止本地交付还需等对方给出真实的 FIN 或 RESET 才能复用。
+
+### 发送与反馈
+
+- `Transmit.open(capacity, peerLimit)` 创建发送队列。`write` 可能只接收部分数据，调用方保留余下内容。`finish` 排入 FIN。`setLimit` 只增加对端允许的上限。用 `peek(false, output)` 取下一段及其偏移、长度、FIN 和新增额度。探测模式仅在恢复逻辑批准探测时使用。
+- 传输层接受数据后调用 `markSent`，按包保存对应的帧信息。只向 `resolve` 提交来自本地发送窗口的可信确认或丢失结果。确认任意副本可结束该段的重传，迟到的丢失通知不会让已确认数据重新出现。`NewlyAckedBytes` 是本次新确认量，`ReleasedBytes` 是可连续回收的空间。FIN 已确认时仍要检查前面的数据是否全部确认。取消用 `cancel`，另行排空旧的发送记录。
+
+### 消息边界
+
+- `Transmit.messageWrite` 一次写入四字节大端长度与载荷，可写空消息。超过整个环形缓冲区容量返回 `XRUDP_LIMIT`，当前空位不足返回 `XRUDP_BACKPRESSURE`，两种情况都不会留下半条消息。
+- `Message.open(maximum)` 使用显式上限，0 仅接受空消息。`push` 消费到下一条完整消息为止。即使成功也可能还在等待长度或正文。按返回值保存未消费的后缀，释放已消费的字节流额度。长度超限时也会报告已消费的头部长度。
+- `peek` 查询完整载荷长度。`read` 输出空间不足时返回 `XRUDP_TRUNCATED` 和所需大小，保留消息。`read(null)` 会消费空消息。收到流终点时调用 `finish`，不完整的头部或正文会留下持续的格式错误。`reset` 丢弃正常状态下的暂存消息并取消读取。失败、取消或干净结束且已读完后，可以用 `restart` 复用。
+
 ## 验证
 
-上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。
+上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。

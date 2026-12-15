@@ -1,0 +1,26 @@
+import "xrudp" as r
+
+// 已校验的后半段先到，FIN 标明最终长度。读取还要等开头到齐。
+func main(...) as int
+    auto stream = r.Receive.open(c_uint(256), uint64(6))
+    try
+        auto last, tail = stream.push(uint64(3), b"def", true)
+        if last != r.XRUDP_OK then throw RuntimeError "无法接收后半段" end
+        println("charged and stored", tail.HighestDelta, tail.NewBytes)
+        println("ready", stream.ready())
+
+        auto first, head = stream.push(uint64(0), b"abc", false)
+        if first != r.XRUDP_OK then throw RuntimeError "无法接收开头" end
+        println("additional credit", head.HighestDelta)
+        auto output = Buffer(6)
+        if not output.resize(6) then throw RuntimeError "无法准备输出空间" end
+        auto result, count = stream.read(output)
+        if result != r.XRUDP_OK or count != 6 then throw RuntimeError "未能读出完整内容" end
+        println("in order", output.toBytes() == b"abcdef")
+        auto ended, remaining = stream.read(output)
+        println("clean EOF", ended == r.XRUDP_DONE and remaining == 0)
+    finally
+        stream.close()
+    end
+    return 0
+end

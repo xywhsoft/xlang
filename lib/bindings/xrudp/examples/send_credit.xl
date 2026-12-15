@@ -1,0 +1,29 @@
+import "xrudp" as r
+
+// 写入本地队列后，对方给的额度只够先发 2 字节。
+func main(...) as int
+    auto stream = r.Transmit.open(c_uint(256), uint64(2))
+    try
+        auto queued, accepted = stream.write(b"four")
+        if queued != r.XRUDP_OK or accepted != 4 then throw RuntimeError "队列空间不足" end
+        if stream.finish() != r.XRUDP_OK then throw RuntimeError "无法排入 FIN" end
+        auto output = Buffer(4)
+        if not output.resize(4) then throw RuntimeError "无法准备输出空间" end
+        auto ready, first = stream.peek(false, output)
+        if ready != r.XRUDP_OK then throw RuntimeError "没有可发数据" end
+        println("queued and sendable", accepted, first.Size)
+
+        // 模拟传输层接收这段数据。保留这份帧信息，后续用它处理发送窗口的反馈。
+        auto sent, charge = stream.markSent(first.Offset, c_size(first.Size), first.Fin != 0)
+        if sent != r.XRUDP_OK then throw RuntimeError "无法登记发送" end
+        println("credit used", charge.HighestDelta)
+        if stream.setLimit(uint64(4)) != r.XRUDP_OK then throw RuntimeError "无法增加额度" end
+        auto now, next = stream.peek(false, output)
+        if now != r.XRUDP_OK then throw RuntimeError "没有后续数据" end
+        println("next offset and size", next.Offset, next.Size)
+        println("carries FIN", next.Fin != 0)
+    finally
+        stream.close()
+    end
+    return 0
+end

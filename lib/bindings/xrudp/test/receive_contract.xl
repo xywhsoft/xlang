@@ -1,0 +1,42 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto stream = r.Receive.open(c_uint(256), uint64(6))
+    auto out = Buffer(3)
+    assert out.resize(3)
+    auto pre, pending = stream.check(uint64(3), b"def", true)
+    assert pre == r.XRUDP_OK and pending.HighestDelta == 6 and pending.NewBytes == 3 and pending.NewFinal == 1
+    auto initial, before = stream.state()
+    assert initial == r.XRUDP_OK and before.HasFinal == 0 and before.HighestOffset == 0
+    auto put, suffix = stream.push(uint64(3), b"def", true)
+    assert put == r.XRUDP_OK and suffix.HighestDelta == 6 and suffix.NewBytes == 3 and not stream.ready()
+    auto waiting, zero = stream.read(out)
+    assert waiting == r.XRUDP_BACKPRESSURE and zero == 0
+    auto peek, viewed = stream.peek(uint64(3), out)
+    assert peek == r.XRUDP_OK and viewed == 3 and out.toBytes() == b"def"
+    auto repeat, again = stream.push(uint64(3), out, true)
+    assert repeat == r.XRUDP_DUPLICATE and again.NewBytes == 0
+    auto conflict, bad = stream.push(uint64(2), b"cX", false)
+    assert conflict == r.XRUDP_MALFORMED
+    auto invalid, last = stream.push(uint64(0), b"abc", true)
+    assert invalid == r.XRUDP_MALFORMED
+    auto check, after = stream.state()
+    assert check == r.XRUDP_OK and after.BufferedBytes == 3 and after.ReadOffset == 0
+    auto added, prefix = stream.push(uint64(0), b"abcd", false)
+    assert added == r.XRUDP_OK and prefix.NewBytes == 3 and prefix.HighestDelta == 0 and stream.ready()
+    auto first, n = stream.read(out)
+    assert first == r.XRUDP_OK and n == 3 and out.toBytes() == b"abc"
+    auto second, m = stream.read(out)
+    assert second == r.XRUDP_OK and m == 3 and out.toBytes() == b"def"
+    auto eof, none = stream.read(out)
+    assert eof == r.XRUDP_DONE and none == 0 and stream.ready()
+    assert stream.restart(uint64(0)) == r.XRUDP_OK
+    auto over, ignored = stream.push(uint64(0), b"x", false)
+    assert over == r.XRUDP_MALFORMED
+    assert stream.extend(uint64(1)) == r.XRUDP_OK
+    auto ok, one = stream.push(uint64(0), b"x", false)
+    assert ok == r.XRUDP_OK and one.NewBytes == 1
+    stream.close()
+    println("xrudp receive holes, overlap, credit and final offsets passed")
+    return 0
+end

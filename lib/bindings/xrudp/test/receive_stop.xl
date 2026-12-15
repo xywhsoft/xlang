@@ -1,0 +1,44 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto stream = r.Receive.open(c_uint(256), uint64(24))
+    auto pushed, initial = stream.push(uint64(5), b"abc", false)
+    assert pushed == r.XRUDP_OK and initial.HighestDelta == 8
+    auto code, stop = stream.stop(c_uint(10))
+    assert code == r.XRUDP_OK and stop.ConsumedDelta == 8
+    auto again, repeated = stream.stop(c_uint(10))
+    assert again == r.XRUDP_DUPLICATE and repeated.ConsumedDelta == 0
+    auto bad, different = stream.stop(c_uint(11))
+    assert bad == r.XRUDP_ARGUMENT
+    auto out = Buffer(1)
+    assert out.append(b"*")
+    auto cancelled, n = stream.read(out)
+    assert cancelled == r.XRUDP_CANCELLED and n == 0 and out.toBytes() == b"*"
+    assert stream.extend(uint64(32)) == r.XRUDP_CANCELLED
+    assert stream.restart(uint64(0)) == r.XRUDP_BACKPRESSURE
+    array<r.Receive> streams = [stream, stream]
+    array<uint64> offsets = [uint64(8), uint64(9)]
+    array<bytes> data = [b"abc", b"bcd"]
+    array<bool> fins = [false, false]
+    auto allowed, discard = r.Receive.pushBatch(streams, offsets, data, fins, -1, uint64(4))
+    assert allowed == r.XRUDP_OK and discard.NewBytes == 0 and discard.Streams == 1
+    assert discard.HighestDelta == 4 and discard.ConsumedDelta == 4
+    auto status, state = stream.state()
+    assert status == r.XRUDP_OK and state.BufferedBytes == 0 and state.Stopped == 1 and state.StopReason == 10
+    assert state.ReadOffset == 12 and state.HasFinal == 0 and state.Limit == 24
+    auto tooShort, ignored = stream.reset(uint64(11), c_uint(1))
+    assert tooShort == r.XRUDP_MALFORMED
+    auto reset, release = stream.reset(uint64(16), c_uint(1))
+    assert reset == r.XRUDP_OK and release.HighestDelta == 4 and release.ConsumedDelta == 4
+    auto twice, zero = stream.reset(uint64(16), c_uint(1))
+    assert twice == r.XRUDP_DUPLICATE and zero.ConsumedDelta == 0
+    assert stream.restart(uint64(256)) == r.XRUDP_OK
+    auto ready, next = stream.state()
+    assert ready == r.XRUDP_OK and next.ReadOffset == 0 and next.Stopped == 0 and next.Reset == 0
+    assert stream.extend(uint64(257)) == r.XRUDP_ARGUMENT
+    auto overflow, noData = stream.check(uint64(-1), b"z", false)
+    assert overflow == r.XRUDP_MALFORMED
+    stream.close()
+    println("xrudp local stop, discarded offsets, reset and credit release passed")
+    return 0
+end

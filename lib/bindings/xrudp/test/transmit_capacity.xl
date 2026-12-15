@@ -1,0 +1,39 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto tx = r.Transmit.open(c_uint(256), uint64(512))
+    auto data = Buffer(257)
+    assert data.resize(257)
+    assert tx.messageWrite(data) == r.XRUDP_LIMIT
+    auto first, written = tx.write(data)
+    assert first == r.XRUDP_OK and written == 256
+    auto full, n = tx.write(b"Z")
+    assert full == r.XRUDP_BACKPRESSURE and n == 0
+    assert tx.messageWrite(b"") == r.XRUDP_BACKPRESSURE
+    auto status, before = tx.state()
+    assert status == r.XRUDP_OK and before.QueuedEnd == 256 and before.PendingBytes == 256
+    auto marked, sent = tx.markSent(uint64(0), c_size(256), false)
+    assert marked == r.XRUDP_OK and sent.HighestDelta == 256
+    auto lost, retry = tx.resolve(uint64(0), c_size(256), false, false)
+    assert lost == r.XRUDP_OK and retry.ReleasedBytes == 0
+    auto selected, frame = tx.peek(false, data)
+    assert selected == r.XRUDP_OK and frame.Size == 256 and frame.HighestDelta == 0
+    auto repeat, cost = tx.markSent(uint64(0), c_size(256), false)
+    assert repeat == r.XRUDP_OK and cost.HighestDelta == 0
+    auto resolved, used = tx.resolve(uint64(0), c_size(256), false, true)
+    assert resolved == r.XRUDP_OK and used.ReleasedBytes == 256
+    assert tx.messageWrite(b"abc") == r.XRUDP_OK
+    assert data.resize(7)
+    auto got, endFrame = tx.peek(false, data)
+    assert got == r.XRUDP_OK and endFrame.Offset == 256 and endFrame.Size == 7
+    assert data.toBytes() == b"\x00\x00\x00\x03abc"
+    auto cancel, freed = tx.cancel()
+    assert cancel == r.XRUDP_OK and freed.ReleasedBytes == 7
+    auto twice, none = tx.cancel()
+    assert twice == r.XRUDP_DUPLICATE and none.ReleasedBytes == 0
+    assert tx.finish() == r.XRUDP_CLOSED and tx.messageWrite(b"") == r.XRUDP_CLOSED
+    assert tx.restart(uint64(4)) == r.XRUDP_OK and tx.messageWrite(b"") == r.XRUDP_OK
+    tx.close()
+    println("xrudp partial writes, atomic framing, loss, retry and cancel passed")
+    return 0
+end

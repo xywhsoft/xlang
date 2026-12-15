@@ -1,0 +1,136 @@
+export const c_uint XRUDP_RECEIVE_CAPACITY_DEFAULT = 65536
+export const c_uint XRUDP_RECEIVE_CAPACITY_MIN = 256
+export const c_uint XRUDP_RECEIVE_CAPACITY_MAX = 1048576
+export const c_uint XRUDP_TRANSMIT_CAPACITY_DEFAULT = 65536
+export const c_uint XRUDP_TRANSMIT_CAPACITY_MIN = 256
+export const c_uint XRUDP_TRANSMIT_CAPACITY_MAX = 1048576
+
+export extern "xrudpreceivestate" struct ReceiveState @header("xlang_xrudp_stream.h")
+    uint64 ReadOffset
+    uint64 HighestOffset
+    uint64 FinalOffset
+    uint64 Limit
+    uint64 BufferedBytes
+    c_uint Capacity
+    c_uint HasFinal
+    c_uint Reset
+    c_uint ResetReason
+    c_uint Stopped
+    c_uint StopReason
+end
+
+export extern "xrudpreceivechange" struct ReceiveChange @header("xlang_xrudp_stream.h")
+    uint64 HighestDelta
+    uint64 NewBytes
+    uint64 ConsumedDelta
+    c_uint NewFinal
+    c_uint Reserved
+end
+
+export extern "xrudpreceivebatchchange" struct ReceiveBatchChange @header("xlang_xrudp_stream.h")
+    uint64 HighestDelta
+    uint64 NewBytes
+    uint64 ConsumedDelta
+    c_uint NewFinals
+    c_uint Streams
+end
+
+export extern "xrudptransmitstate" struct TransmitState @header("xlang_xrudp_stream.h")
+    uint64 BaseOffset
+    uint64 QueuedEnd
+    uint64 HighestSent
+    uint64 PeerLimit
+    uint64 PendingBytes
+    c_uint Capacity
+    c_uint FinQueued
+    c_uint FinSent
+    c_uint FinAcknowledged
+    c_uint Cancelled
+    c_uint Reserved
+end
+
+export extern "xrudptransmitframe" struct TransmitFrame @header("xlang_xrudp_stream.h")
+    uint64 Offset
+    uint64 HighestDelta
+    c_uint Size
+    c_uint Fin
+end
+
+export extern "xrudptransmitchange" struct TransmitChange @header("xlang_xrudp_stream.h")
+    uint64 HighestDelta
+    uint64 NewlyAckedBytes
+    uint64 ReleasedBytes
+    c_uint NewFinAcknowledged
+    c_uint Reserved
+end
+
+export extern "xrudpmessagestate" struct MessageState @header("xlang_xrudp_stream.h")
+    c_uint Reason
+    c_uint Maximum
+    c_uint Expected
+    c_uint Buffered
+    c_uint HeaderBytes
+    bool Ready
+    bool Finished
+end
+
+extern "xrtRudpReceiveDestroy" @header("xlang_xrudp_stream.h") @no_raise @nonblocking @c_result("local_drop") func _destroyReceive(Receive stream)
+
+export extern "xrudpreceive*" class Receive @header("xlang_xrudp_stream.h") @lifetime("owned") @policy("xl6RudpReceivePolicy")
+    native point handle
+    static extern "xl6RudpReceiveAllocationSize" @no_raise @c_outputs(-1,1) func allocationSize(c_uint capacity) as (c_int, c_size)
+    static extern "xl6RudpReceiveCreate" @no_raise @c_result("owned_view") @factory(2,0,_destroyReceive) func open(c_uint capacity, uint64 initialLimit) as Receive
+    extern "xl6RudpReceiveState" @no_raise @c_const(0) @c_outputs(-1,1) func state() as (c_int, ReceiveState)
+    extern "xrtRudpReceiveRestart" @no_raise func restart(uint64 initialLimit) as c_uint
+    extern "xrtRudpReceiveReady" @no_raise @c_const(0) func ready() as bool
+    extern "xl6RudpReceiveCheck" @no_raise @c_const(0) @c_span(1,"const void*","size_t") @c_outputs(-1,5) func check(uint64 offset, bytes data, bool fin) as (c_int, ReceiveChange)
+    extern "xl6RudpReceiveCheck" @no_raise @c_const(0) @c_span(1,"const void*","size_t") @c_outputs(-1,5) func check(uint64 offset, Buffer data, bool fin) as (c_int, ReceiveChange)
+    extern "xl6RudpReceivePush" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func push(uint64 offset, bytes data, bool fin) as (c_int, ReceiveChange)
+    extern "xl6RudpReceivePush" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func push(uint64 offset, Buffer data, bool fin) as (c_int, ReceiveChange)
+    static extern "xl6RudpReceiveCheckBatch" @no_raise @c_array_group(0,0,4,"size_t",4) @c_array_record(0,"xrudpreceiveframe") @c_array_field(0,"Receive",0,"view_raw") @c_array_field(0,"Offset",1,"value") @c_array_span_field(0,"Data","Size",2,"const void*","size_t") @c_array_field(0,"Fin",3,"value") @c_outputs(-1,3) func checkBatch(array<Receive> receivers, array<uint64> offsets, array<bytes> payloads, array<bool> fins, int count, uint64 remainingCredit) as (c_int, ReceiveBatchChange)
+    static extern "xl6RudpReceivePushBatch" @no_raise @c_array_group(0,0,4,"size_t",4) @c_array_record(0,"xrudpreceiveframe") @c_array_field(0,"Receive",0,"view_raw") @c_array_field(0,"Offset",1,"value") @c_array_span_field(0,"Data","Size",2,"const void*","size_t") @c_array_field(0,"Fin",3,"value") @c_outputs(-1,3) func pushBatch(array<Receive> receivers, array<uint64> offsets, array<bytes> payloads, array<bool> fins, int count, uint64 remainingCredit) as (c_int, ReceiveBatchChange)
+    extern "xl6RudpReceiveRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func read(Buffer output) as (c_int, c_size)
+    extern "xl6RudpReceivePeek" @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_outputs(-1,4) func peek(uint64 offset, Buffer output) as (c_int, c_size)
+    extern "xrtRudpReceiveExtend" @no_raise func extend(uint64 limit) as c_uint
+    extern "xl6RudpReceiveStop" @no_raise @c_outputs(-1,2) func stop(c_uint reason) as (c_int, ReceiveChange)
+    extern "xl6RudpReceiveReset" @no_raise @c_outputs(-1,3) func reset(uint64 finalOffset, c_uint reason) as (c_int, ReceiveChange)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xrtRudpTransmitDestroy" @header("xlang_xrudp_stream.h") @no_raise @nonblocking @c_result("local_drop") func _destroyTransmit(Transmit stream)
+
+export extern "xrudptransmit*" class Transmit @header("xlang_xrudp_stream.h") @lifetime("owned") @policy("xl6RudpTransmitPolicy")
+    native point handle
+    static extern "xl6RudpTransmitAllocationSize" @no_raise @c_outputs(-1,1) func allocationSize(c_uint capacity) as (c_int, c_size)
+    static extern "xl6RudpTransmitCreate" @no_raise @c_result("owned_view") @factory(2,0,_destroyTransmit) func open(c_uint capacity, uint64 peerLimit) as Transmit
+    extern "xl6RudpTransmitState" @no_raise @c_const(0) @c_outputs(-1,1) func state() as (c_int, TransmitState)
+    extern "xrtRudpTransmitRestart" @no_raise func restart(uint64 peerLimit) as c_uint
+    extern "xl6RudpTransmitWrite" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func write(bytes data) as (c_int, c_size)
+    extern "xl6RudpTransmitWrite" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func write(Buffer data) as (c_int, c_size)
+    extern "xrtRudpTransmitMessageWrite" @no_raise @c_span(0,"const void*","size_t") func messageWrite(bytes data) as c_uint
+    extern "xrtRudpTransmitMessageWrite" @no_raise @c_span(0,"const void*","size_t") func messageWrite(Buffer data) as c_uint
+    extern "xrtRudpTransmitFinish" @no_raise func finish() as c_uint
+    extern "xrtRudpTransmitSetLimit" @no_raise func setLimit(uint64 limit) as c_uint
+    extern "xl6RudpTransmitPeek" @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_outputs(-1,4) func peek(bool probe, Buffer output) as (c_int, TransmitFrame)
+    extern "xl6RudpTransmitMarkSent" @no_raise @c_outputs(-1,4) func markSent(uint64 offset, c_size size, bool fin) as (c_int, TransmitChange)
+    extern "xl6RudpTransmitResolve" @no_raise @c_outputs(-1,5) func resolve(uint64 offset, c_size size, bool fin, bool acknowledged) as (c_int, TransmitChange)
+    extern "xl6RudpTransmitCancel" @no_raise @c_outputs(-1,1) func cancel() as (c_int, TransmitChange)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xrtRudpMessageDestroy" @header("xlang_xrudp_stream.h") @no_raise @nonblocking @c_result("local_drop") func _destroyMessage(Message stream)
+
+export extern "xrudpmessage*" class Message @header("xlang_xrudp_stream.h") @lifetime("owned") @policy("xl6RudpMessagePolicy")
+    native point handle
+    static extern "xl6RudpMessageAllocationSize" @no_raise @c_outputs(-1,1) func allocationSize(c_uint maximum) as (c_int, c_size)
+    static extern "xl6RudpMessageCreate" @no_raise @c_result("owned_view") @factory(1,0,_destroyMessage) func open(c_uint maximum) as Message
+    extern "xl6RudpMessageState" @no_raise @c_const(0) @c_outputs(-1,1) func state() as (c_int, MessageState)
+    extern "xrtRudpMessageRestart" @no_raise func restart() as c_uint
+    extern "xl6RudpMessagePush" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func push(bytes data) as (c_int, c_size)
+    extern "xl6RudpMessagePush" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func push(Buffer data) as (c_int, c_size)
+    extern "xl6RudpMessagePeek" @no_raise @c_const(0) @c_outputs(-1,1) func peek() as (c_int, c_size)
+    extern "xl6RudpMessageRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func read(Buffer? output) as (c_int, c_size)
+    extern "xrtRudpMessageFinish" @no_raise func finish() as c_uint
+    extern "xrtRudpMessageReset" @no_raise func reset() as c_uint
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

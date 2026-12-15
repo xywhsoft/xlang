@@ -1,0 +1,32 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto decoder = r.Message.open(c_uint(2))
+    auto header, got = decoder.push(b"\x00\x00\x00")
+    assert header == r.XRUDP_OK and got == 3
+    auto over, n = decoder.push(b"\x03abc")
+    assert over == r.XRUDP_MALFORMED and n == 1
+    auto sticky, held = decoder.push(b"\x00\x00\x00\x00")
+    assert sticky == r.XRUDP_MALFORMED and held == 0
+    assert decoder.finish() == r.XRUDP_MALFORMED and decoder.reset() == r.XRUDP_MALFORMED
+    assert decoder.restart() == r.XRUDP_OK
+    auto partial, used = decoder.push(b"\x00\x00\x00\x02a")
+    assert partial == r.XRUDP_OK and used == 5 and decoder.finish() == r.XRUDP_MALFORMED
+    auto status, state = decoder.state()
+    assert status == r.XRUDP_OK and state.Maximum == 2 and state.Reason == r.XRUDP_MALFORMED
+    assert state.Buffered == 0 and state.Expected == 0 and state.HeaderBytes == 0 and not state.Ready
+    assert decoder.restart() == r.XRUDP_OK
+    auto complete, bytesUsed = decoder.push(b"\x00\x00\x00\x02ok")
+    assert complete == r.XRUDP_OK and bytesUsed == 6
+    assert decoder.reset() == r.XRUDP_OK and decoder.reset() == r.XRUDP_DUPLICATE
+    auto rejected, length = decoder.read(null)
+    assert rejected == r.XRUDP_CANCELLED and length == 0
+    assert decoder.restart() == r.XRUDP_OK
+    decoder.close()
+    auto emptyOnly = r.Message.open(c_uint(0))
+    auto invalid, prefix = emptyOnly.push(b"\x00\x00\x00\x01x")
+    assert invalid == r.XRUDP_MALFORMED and prefix == 4
+    emptyOnly.close()
+    println("xrudp sticky decoder errors, retained prefix counts and reset passed")
+    return 0
+end

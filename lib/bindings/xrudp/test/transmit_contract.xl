@@ -1,0 +1,46 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto tx = r.Transmit.open(c_uint(256), uint64(3))
+    auto output = Buffer(3)
+    assert output.resize(3)
+    auto queued, n = tx.write(b"abcdef")
+    assert queued == r.XRUDP_OK and n == 6
+    assert tx.finish() == r.XRUDP_OK and tx.finish() == r.XRUDP_DUPLICATE
+    auto closed, zero = tx.write(b"x")
+    assert closed == r.XRUDP_CLOSED and zero == 0
+    auto bad, early = tx.resolve(uint64(0), c_size(3), false, true)
+    assert bad == r.XRUDP_ARGUMENT
+    auto ready, head = tx.peek(false, output)
+    assert ready == r.XRUDP_OK and output.toBytes() == b"abc"
+    assert head.Offset == 0 and head.Size == 3 and head.HighestDelta == 3 and head.Fin == 0
+    auto sent, use = tx.markSent(head.Offset, c_size(head.Size), false)
+    assert sent == r.XRUDP_OK and use.HighestDelta == 3
+    auto blocked, waiting = tx.peek(false, output)
+    assert blocked == r.XRUDP_BACKPRESSURE
+    auto probing, probe = tx.peek(true, output)
+    assert probing == r.XRUDP_OK and probe.Offset == 0 and probe.Size == 3 and probe.HighestDelta == 0
+    auto copy, extra = tx.markSent(probe.Offset, c_size(probe.Size), false)
+    assert copy == r.XRUDP_OK and extra.HighestDelta == 0
+    assert tx.setLimit(uint64(2)) == r.XRUDP_DUPLICATE and tx.setLimit(uint64(6)) == r.XRUDP_OK
+    auto second, tail = tx.peek(false, output)
+    assert second == r.XRUDP_OK and output.toBytes() == b"def"
+    assert tail.Offset == 3 and tail.Size == 3 and tail.Fin == 1
+    auto finish, delta = tx.markSent(tail.Offset, c_size(tail.Size), true)
+    assert finish == r.XRUDP_OK and delta.HighestDelta == 3
+    auto ack, final = tx.resolve(tail.Offset, c_size(tail.Size), true, true)
+    assert ack == r.XRUDP_OK and final.NewFinAcknowledged == 1 and final.NewlyAckedBytes == 3 and final.ReleasedBytes == 0
+    assert tx.restart(uint64(1)) == r.XRUDP_BACKPRESSURE
+    auto first, released = tx.resolve(probe.Offset, c_size(probe.Size), false, true)
+    assert first == r.XRUDP_OK and released.NewlyAckedBytes == 3 and released.ReleasedBytes == 6
+    auto late, loss = tx.resolve(head.Offset, c_size(head.Size), false, false)
+    assert late == r.XRUDP_DUPLICATE and loss.ReleasedBytes == 0
+    auto status, state = tx.state()
+    assert status == r.XRUDP_OK and state.FinAcknowledged == 1 and state.BaseOffset == 6 and state.PendingBytes == 0
+    assert tx.restart(uint64(0)) == r.XRUDP_OK and tx.finish() == r.XRUDP_OK
+    auto endOnly, frame = tx.peek(false, output)
+    assert endOnly == r.XRUDP_OK and frame.Size == 0 and frame.Fin == 1
+    tx.close()
+    println("xrudp send credit, probes, out-of-order feedback and empty FIN passed")
+    return 0
+end

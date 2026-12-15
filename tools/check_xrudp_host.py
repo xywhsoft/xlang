@@ -15,6 +15,11 @@ from stage_xjwt_dynamic import write_text
 
 
 CASES = {
+    "receive": "xrudp receive: bounded ring/bitmap, flow/final/overlap errors and 100,000-step reassembly model passed",
+    "receive_stop": ("xrudp receive stop: no plaintext/early reuse, frozen credit, real final-size validation "
+                     "and 8192-step discard accounting passed"),
+    "transmit": "xrudp transmit: selective ACK/retry/FIN, sparse bounded readiness and 100,000-step byte-history model passed",
+    "message": "xrudp messages: bounded framing, atomic output, fragmented records, truncation, EOF/reset and fixed allocation passed",
     "ack": "xrudp ACK: independent bitmap oracle, bounded history, canonical vectors and time bounds passed",
     "sent": "xrudp sent: gap/future ACK rejection, atomic events, reserved probes and 50,000-step history model passed",
     "timing": "xrudp timing: big-integer vectors, bounded ACK delay, zero RTT and saturating deadlines passed",
@@ -36,6 +41,7 @@ end
 """
 
 PROBE = """#define XRT_MODULE_MEMORY_DEBUG
+#define TEST_MESSAGE_MEMORY
 #include "xlang_xrudp.h"
 #define main xrudpTestRun
 #include "extlibs/xrudp/tests/test_@CASE@.c"
@@ -70,7 +76,7 @@ def check(xl, xrt, out):
             write_text(peer, PROBE.replace("@CASE@", case))
             args = [entry, peer, "--inc-path", package / "include", "--inc-path", package / "vendor",
                     "--inc-path", source, "--native-linkage", mode]
-            if case in ("datagram", "mtu_ledger"):
+            if case in ("datagram", "mtu_ledger", "message"):
                 args.extend(["--inc-path", source / "include"])
             jit = run([xl, "run", *args], folder, env, expected, timeout=240)
             image = folder / ("consumer.exe" if os.name == "nt" else "consumer")
@@ -80,7 +86,7 @@ def check(xl, xrt, out):
             paths = {Path(r["path"]).resolve(): r["sha256"] for r in report["files"]}
             required = [entry, peer, providers[mode], package / "vendor/xrudp.h",
                         source / f"{directory}/test_{case}.c"]
-            if case in ("datagram", "mtu_ledger"):
+            if case in ("datagram", "mtu_ledger", "message"):
                 required.append(source / "include/xrt/memory_debug.h")
             if case in fixtures:
                 required.append(source / fixtures[case])

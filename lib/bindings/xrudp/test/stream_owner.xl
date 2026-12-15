@@ -1,0 +1,57 @@
+import concurrent
+import "xrudp" as r
+
+func main(...) as int
+    auto a = r.Receive.open(c_uint(256), uint64(8))
+    auto b = r.Receive.open(c_uint(256), uint64(8))
+    auto tx = r.Transmit.open(c_uint(256), uint64(8))
+    auto decoder = r.Message.open(c_uint(8))
+    array<r.Receive> streams = [a, b]
+    array<uint64> offsets = [uint64(0), uint64(0)]
+    array<bytes> payloads = [b"1", b"2"]
+    array<bool> ends = [true, true]
+    auto worker = thread(func() as int
+        int denied = 0
+        try
+            auto result, state = r.Receive.pushBatch(streams, offsets, payloads, ends, -1, uint64(2))
+        catch Error
+            denied = denied + 1
+        end
+        try
+            auto status = tx.finish()
+        catch Error
+            denied = denied + 1
+        end
+        try
+            auto code = decoder.reset()
+        catch Error
+            denied = denied + 1
+        end
+        return denied
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 3
+    array<bool> shortColumn = [true]
+    bool mismatch = false
+    try
+        auto status, ignored = r.Receive.pushBatch(streams, offsets, payloads, shortColumn, -1, uint64(2))
+    catch Error
+        mismatch = true
+    end
+    assert mismatch and not a.ready() and not b.ready()
+    b.close()
+    bool expired = false
+    try
+        auto status, ignored = r.Receive.pushBatch(streams, offsets, payloads, ends, -1, uint64(2))
+    catch Error
+        expired = true
+    end
+    assert expired and not a.ready()
+    auto ok, change = r.Receive.pushBatch(streams, offsets, payloads, ends, 1, uint64(1))
+    assert ok == r.XRUDP_OK and change.NewBytes == 1 and change.Streams == 1 and a.ready()
+    a.close()
+    assert tx.finish() == r.XRUDP_OK and decoder.reset() == r.XRUDP_OK
+    tx.close()
+    decoder.close()
+    println("xrudp cross-thread access, unequal columns, expired receivers and selected prefixes passed")
+    return 0
+end

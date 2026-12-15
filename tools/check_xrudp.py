@@ -1,4 +1,4 @@
-"""Audit all XRUDP declarations and verify wire, datagram and recovery contracts with xl."""
+"""Audit all XRUDP declarations and verify wire, datagram, recovery and stream contracts with xl."""
 
 import argparse
 import hashlib
@@ -19,6 +19,16 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xrudp"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "receive_contract": "xrudp receive holes, overlap, credit and final offsets passed",
+    "receive_batch": "xrudp multi-stream preflight, aggregate credit and atomic overlap rejection passed",
+    "receive_stop": "xrudp local stop, discarded offsets, reset and credit release passed",
+    "transmit_contract": "xrudp send credit, probes, out-of-order feedback and empty FIN passed",
+    "transmit_capacity": "xrudp partial writes, atomic framing, loss, retry and cancel passed",
+    "message_contract": "xrudp split headers, exact consumption, unread tails, short output and empty messages passed",
+    "message_errors": "xrudp sticky decoder errors, retained prefix counts and reset passed",
+    "stream_owner": "xrudp cross-thread access, unequal columns, expired receivers and selected prefixes passed",
+    "stream_allocations": "xrudp stream allocation rollback, batch failure atomicity and allocation-free single frames passed",
+    "stream_limits": "xrudp stream allocation bounds, invalid constructors and frame limits passed",
     "ack_contract": "xrudp ACK ranges passed",
     "timing_contract": "xrudp RTT estimates, snapshots, invalid delays and saturated backoff passed",
     "sent_contract": "xrudp ACK preflight, event capacity, retry and finality passed",
@@ -40,6 +50,10 @@ CONTRACTS = {
     "allocation_contract": "xrudp allocation rollback, snapshot retry and fixed-memory operations passed",
 }
 EXAMPLES = {
+    "fill_gap": "charged and stored 6 3\nready false\nadditional credit 0\nin order true\nclean EOF true",
+    "send_credit": "queued and sendable 4 2\ncredit used 2\nnext offset and size 2 2\ncarries FIN true",
+    "batch_credit": "unchanged true\ncredit required 6\nstreams and bytes 2 6",
+    "message_tail": "consumed 6\nfirst message true\nempty message true\nclean EOF true",
     "packet": "packet bytes 51\nsame payload true",
     "frames": "frames 2\nbody bytes 0\nbody bytes 2",
     "replay": "new true\nlargest before 0\nlargest after 42\nduplicate true",
@@ -51,7 +65,7 @@ EXAMPLES = {
     "ack_commit": "events needed 1\ntag 42\nbytes acknowledged 120",
     "pacing": "send at us 0\nsend at us 0\nsend at us 10000",
 }
-MODULES = ("WIRE", "DATAGRAM", "ACK", "TIMING", "SENT", "CONGESTION")
+MODULES = ("WIRE", "DATAGRAM", "ACK", "TIMING", "SENT", "CONGESTION", "RECEIVE", "TRANSMIT", "MESSAGE")
 
 
 def lock_inputs(xrt, out):
@@ -86,6 +100,44 @@ def selected(items):
 # physical arguments below are independent of the declarations being tested.
 # Empty call expressions denote direct declarations.
 OPERATIONS = {
+    "ReceiveDestroy": ("Receive.close", "xrtRudpReceiveDestroy", "raw"),
+    "ReceiveAllocationSize": ("Receive.allocationSize", "xl6RudpReceiveAllocationSize", "capacity, output"),
+    "ReceiveCreate": ("Receive.open", "xl6RudpReceiveCreate", "capacity, initialLimit, output"),
+    "ReceiveState": ("Receive.state", "xl6RudpReceiveState", "stream, output"),
+    "ReceiveRestart": ("Receive.restart", "xrtRudpReceiveRestart", ""),
+    "ReceiveReady": ("Receive.ready", "xrtRudpReceiveReady", ""),
+    "ReceiveCheck": ("Receive.check", "xl6RudpReceiveCheck", "stream, offset, data, size, fin, change"),
+    "ReceivePush": ("Receive.push", "xl6RudpReceivePush", "stream, offset, data, size, fin, change"),
+    "ReceiveCheckBatch": ("Receive.checkBatch", "xl6RudpReceiveCheckBatch", "frames, count, credit, change"),
+    "ReceivePushBatch": ("Receive.pushBatch", "xl6RudpReceivePushBatch", "frames, count, credit, change"),
+    "ReceiveRead": ("Receive.read", "xl6RudpReceiveRead", "stream, output, capacity, count"),
+    "ReceivePeek": ("Receive.peek", "xl6RudpReceivePeek", "stream, offset, output, capacity, count"),
+    "ReceiveExtend": ("Receive.extend", "xrtRudpReceiveExtend", ""),
+    "ReceiveStop": ("Receive.stop", "xl6RudpReceiveStop", "stream, reason, change"),
+    "ReceiveReset": ("Receive.reset", "xl6RudpReceiveReset", "stream, finalOffset, reason, change"),
+    "TransmitDestroy": ("Transmit.close", "xrtRudpTransmitDestroy", "raw"),
+    "TransmitAllocationSize": ("Transmit.allocationSize", "xl6RudpTransmitAllocationSize", "capacity, output"),
+    "TransmitCreate": ("Transmit.open", "xl6RudpTransmitCreate", "capacity, peerLimit, output"),
+    "TransmitState": ("Transmit.state", "xl6RudpTransmitState", "stream, output"),
+    "TransmitRestart": ("Transmit.restart", "xrtRudpTransmitRestart", ""),
+    "TransmitWrite": ("Transmit.write", "xl6RudpTransmitWrite", "stream, data, size, written"),
+    "TransmitMessageWrite": ("Transmit.messageWrite", "xrtRudpTransmitMessageWrite", ""),
+    "TransmitFinish": ("Transmit.finish", "xrtRudpTransmitFinish", ""),
+    "TransmitSetLimit": ("Transmit.setLimit", "xrtRudpTransmitSetLimit", ""),
+    "TransmitPeek": ("Transmit.peek", "xl6RudpTransmitPeek", "stream, probe, output, capacity, frame"),
+    "TransmitMarkSent": ("Transmit.markSent", "xl6RudpTransmitMarkSent", "stream, offset, size, fin, change"),
+    "TransmitResolve": ("Transmit.resolve", "xl6RudpTransmitResolve", "stream, offset, size, fin, acknowledged, change"),
+    "TransmitCancel": ("Transmit.cancel", "xl6RudpTransmitCancel", "stream, change"),
+    "MessageDestroy": ("Message.close", "xrtRudpMessageDestroy", "raw"),
+    "MessageAllocationSize": ("Message.allocationSize", "xl6RudpMessageAllocationSize", "maximum, output"),
+    "MessageCreate": ("Message.open", "xl6RudpMessageCreate", "maximum, output"),
+    "MessageState": ("Message.state", "xl6RudpMessageState", "stream, output"),
+    "MessageRestart": ("Message.restart", "xrtRudpMessageRestart", ""),
+    "MessagePush": ("Message.push", "xl6RudpMessagePush", "stream, data, size, consumed"),
+    "MessagePeek": ("Message.peek", "xl6RudpMessagePeek", "stream, size"),
+    "MessageRead": ("Message.read", "xl6RudpMessageRead", "stream, output, capacity, size"),
+    "MessageFinish": ("Message.finish", "xrtRudpMessageFinish", ""),
+    "MessageReset": ("Message.reset", "xrtRudpMessageReset", ""),
     "AckSetInit": ("AckSet.init", "xrtRudpAckSetInit", ""),
     "AckSetContains": ("AckSet.contains", "xrtRudpAckSetContains", ""),
     "AckSetRecord": ("AckSet.record", "xrtRudpAckSetRecord", ""),
@@ -149,6 +201,13 @@ OPERATIONS = {
     "DatagramRead": ("Datagrams.read", "xl6RudpDatagramRead", "pool, output, capacity, now, info"),
 }
 DIRECT_RECORDS = {
+    "ReceiveState": "uint64 " * 5 + "c_uint " * 6,
+    "ReceiveChange": "uint64 uint64 uint64 c_uint c_uint",
+    "ReceiveBatchChange": "uint64 uint64 uint64 c_uint c_uint",
+    "TransmitState": "uint64 " * 5 + "c_uint " * 6,
+    "TransmitFrame": "uint64 uint64 c_uint c_uint",
+    "TransmitChange": "uint64 uint64 uint64 c_uint c_uint",
+    "MessageState": "c_uint " * 5 + "bool bool",
     "AckRange": "uint64 uint64",
     "RttState": "uint64 uint64 uint64 uint64 c_uint bool",
     "SentEvent": "uint64 uint64 uint64 c_uint c_uint c_uint c_uint",
@@ -175,14 +234,14 @@ BYTE_CONSTANTS = {"XRUDP_STREAM_FIN", "XRUDP_DATAGRAM_SEQUENCED", "XRUDP_DATAGRA
 
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
-    if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl", "src/recovery.xl"]
-            or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c"]
+    if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl"]
+            or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c"]
             or artifact["xrtModules"] != ["XRT_MODULE_CORE"] or artifact["includeDirs"] != ["include"]):
         raise ValueError("unexpected XRUDP module selection")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
     native = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
                        (*artifact["cSources"], "include/xlang_xrudp_wire.h", "include/xlang_xrudp_datagram.h",
-                        "include/xlang_xrudp_recovery.h"))
+                        "include/xlang_xrudp_recovery.h", "include/xlang_xrudp_stream.h"))
     source = " ".join(native.split())
     constants = {}
     expected = selected(table["macros"]) | selected(table["enumerators"])
@@ -215,7 +274,8 @@ def language_mapping(table, manifest):
         if fields[key] != original.split():
             raise ValueError(f"review XRUDP projection {key}")
         record("XL6Rudp" + alias, public, names.split(), kinds)
-    if (len(fields) != 23 or fields["xrudpack"] != ["DelayUs", "Count", "Ranges"]
+    if (len(fields) != 31 or fields["xrudpreceiveframe"] != ["Receive", "Offset", "Data", "Size", "Fin"]
+            or fields["xrudpack"] != ["DelayUs", "Count", "Ranges"]
             or fields["xrudpackset"] != ["Count", "LargestAtUs", "Ranges"] or fields["xrudpreplay"] != ["Largest", "Bits"]
             or fields["xrudpdatagramview"] != ["Info", "Data"]
             or selected(table["callbacks"]) or selected(table["callbackFields"])):
@@ -223,32 +283,54 @@ def language_mapping(table, manifest):
 
     blocks = dict(re.findall(r'^export (?:extern "\w+\*" )?class (\w+).*?\n(.*?)^end$', language, re.M | re.S))
     mapping = {}
+    drops = {
+        "DatagramDestroy": ("dropDatagrams", "_destroyDatagrams(Datagrams pool)"),
+        "SentDestroy": ("dropWindow", "_destroySentWindow(SentWindow window)"),
+        "ReceiveDestroy": ("dropReceive", "_destroyReceive(Receive stream)"),
+        "TransmitDestroy": ("dropTransmit", "_destroyTransmit(Transmit stream)"),
+        "MessageDestroy": ("dropMessage", "_destroyMessage(Message stream)"),
+    }
     for suffix, (public, target, args) in OPERATIONS.items():
         name = "xrtRudp" + suffix
         owner, method = public.split(".")
         call = rf'extern "{target}" .*? func {method}\('
-        if suffix in ("DatagramDestroy", "SentDestroy"):
-            rollback = "_destroyDatagrams(Datagrams pool)" if suffix == "DatagramDestroy" else "_destroySentWindow(SentWindow window)"
+        if suffix in drops:
+            rollback = drops[suffix][1]
             if f'extern "{target}"' not in language or f'@c_result("local_drop") func {rollback}' not in language:
                 raise ValueError("missing native rollback")
             call = r'extern "xl6ForeignViewCloseV1" .*?@c_control\(0\).*? func close\('
         rows = [line for line in blocks[owner].splitlines() if re.search(call, line)]
         spans = suffix in {"PacketEncode", "PacketDecode", "FrameNext", "FrameAppend", "FramesValidate",
-                           "DatagramInput", "DatagramWrite", "AckDecode"}
+                           "DatagramInput", "DatagramWrite", "AckDecode", "ReceivePush", "ReceiveCheck",
+                           "TransmitWrite", "TransmitMessageWrite", "MessagePush"}
         if not rows or len(rows) != 1 + int(spans):
             raise ValueError(f"missing or duplicate declaration for {name}")
         if spans and ("bytes " not in rows[0] or rows[0].replace("bytes ", "Buffer ") != rows[1]
                       or '"const void*","size_t"' not in rows[0]):
             raise ValueError(f"review bytes and Buffer overloads for {name}")
         if args:
-            function = {"DatagramDestroy": "dropDatagrams", "SentDestroy": "dropWindow"}.get(suffix, target)
+            function = drops[suffix][0] if suffix in drops else target
             body, = re.findall(rf'\b{function}\([^;{{}}]*\)\s*{{(.*?)^}}', native, re.M | re.S)
             if f"{name}({args})" not in " ".join(body.split()):
                 raise ValueError(f"unexpected call to {name}")
         mapping[name] = public
     if mapping.keys() != selected(table["functions"]).keys():
         raise ValueError("review the XRUDP API surface")
+    frame = ('@c_array_group(0,0,4,"size_t",4) @c_array_record(0,"xrudpreceiveframe") '
+             '@c_array_field(0,"Receive",0,"view_raw") @c_array_field(0,"Offset",1,"value") '
+             '@c_array_span_field(0,"Data","Size",2,"const void*","size_t") @c_array_field(0,"Fin",3,"value") '
+             '@c_outputs(-1,3) func ')
+    columns = ('(array<Receive> receivers, array<uint64> offsets, array<bytes> payloads, array<bool> fins, '
+               'int count, uint64 remainingCredit) as (c_int, ReceiveBatchChange)')
     contracts = (
+        frame + "checkBatch" + columns, frame + "pushBatch" + columns,
+        '@factory(2,0,_destroyReceive) func open(c_uint capacity, uint64 initialLimit) as Receive',
+        '@factory(2,0,_destroyTransmit) func open(c_uint capacity, uint64 peerLimit) as Transmit',
+        '@factory(1,0,_destroyMessage) func open(c_uint maximum) as Message',
+        '@c_outputs(-1,4) func peek(uint64 offset, Buffer output) as (c_int, c_size)',
+        '@c_outputs(-1,4) func peek(bool probe, Buffer output) as (c_int, TransmitFrame)',
+        '@c_outputs(-1,3) func read(Buffer? output) as (c_int, c_size)',
+        '@c_outputs(-1,5) func resolve(uint64 offset, c_size size, bool fin, bool acknowledged) as (c_int, TransmitChange)',
         '@factory(0,_rollbackAckSet) @c_inplace("xrudpackset") func open() as AckSet',
         '@factory(0,_rollbackAck) @c_inplace("xrudpack") func open() as Ack',
         '@factory(0,0,_rollbackRtt) @c_inplace("xrudprtt") func open(',
@@ -275,6 +357,7 @@ def language_mapping(table, manifest):
         '@c_const(0) func largest() as uint64', '@c_output(2,1) func word(c_size index) as uint64',
     )
     projections = (
+        ".Destroy = dropReceive", ".Destroy = dropTransmit", ".Destroy = dropMessage",
         "#define xl6RudpAckSetInit xrtRudpAckSetInit", "return set->LargestAtUs", "return ack->DelayUs",
         "getRange(ack->Ranges, ack->Count, index, output)", "getRange(set->Ranges, set->Count, index, output)",
         "index >= count", "*output = ranges[index]", "xrtRudpRttInit(state, initial, delay)",
@@ -353,9 +436,12 @@ def audit(xrt, sdk, out):
 
     complete = compile_object(full, out / "full.o", [], table["functions"].keys(), private)
     options = ["-D" + key for key in manifest["artifact"]["xrtModules"]]
-    candidate = compile_object(PACKAGE / "native/xrudp.c", out / "codec.o", options, mapping.keys())
+    helpers = {"xrudp__transmit_describe", "xrudp__transmit_copy"}
+    if not helpers <= private:
+        raise ValueError("review the internal XRUDP stream symbols")
+    candidate = compile_object(PACKAGE / "native/xrudp.c", out / "codec.o", options, mapping.keys(), helpers)
     if candidate["missing"] or candidate["resident"] != ["xrtFree", "xrtMalloc", "xrtSecureZero"]:
-        raise ValueError("unexpected XRUDP wire or datagram host dependencies")
+        raise ValueError("unexpected XRUDP host dependencies")
     result = dict(revision=table["revision"], implementationSha256=sha256(PACKAGE / "vendor/xrudp.h"),
                   sdkSha256=sha256(sdk / "xrt.h"), hostSha256=sha256(HOST),
                   inventorySha256=sha256(out / "xrudp.json"), probeSha256=sha256(probe), unitSha256=sha256(full),

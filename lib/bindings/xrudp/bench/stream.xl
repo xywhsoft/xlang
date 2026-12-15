@@ -1,0 +1,131 @@
+import "xrudp" as r
+
+extern "RudpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrudpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrudpStreamReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto rx = r.Receive.open(c_uint(256), uint64(256))
+    auto tx = r.Transmit.open(c_uint(256), uint64(-1))
+    auto decoder = r.Message.open(c_uint(4))
+    auto payload = b"data"
+    auto input = b"\x00\x00\x00\x04data"
+    auto invalid = b"\x00\x00\x00\x05extra"
+    auto output = Buffer(8)
+    assert output.resize(8)
+    array<r.Receive> receivers = []
+    array<uint64> offsets = []
+    array<bytes> parts = []
+    array<bool> fins = []
+    for j in range(64)
+        receivers.push(rx)
+        offsets.push(uint64(j))
+        parts.push(b"x")
+        fins.push(j == 1 or j == 63)
+    end
+    if scenario == 3 then fins[1] = false end
+    if scenario == 7 then
+        auto queued, n = tx.write(payload)
+        assert queued == r.XRUDP_OK and n == 4
+    elseif scenario == 11 then
+        auto ready, consumed = decoder.push(input)
+        assert ready == r.XRUDP_OK and consumed == 8
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto status, change = rx.check(uint64(0), payload, true)
+            assert status == r.XRUDP_OK and change.NewBytes == 4
+        elseif scenario == 1 then
+            auto status, change = rx.push(uint64(0), payload, true)
+            assert status == r.XRUDP_OK and change.NewBytes == 4
+            auto read, got = rx.read(output)
+            assert read == r.XRUDP_OK and got == 4 and rx.restart(uint64(256)) == r.XRUDP_OK
+        elseif scenario == 2 or scenario == 3 then
+            int frames = scenario == 2 ? 2 : 64
+            auto status, plan = r.Receive.checkBatch(receivers, offsets, parts, fins, frames, uint64(256))
+            assert status == r.XRUDP_OK and plan.NewBytes == uint64(frames) and plan.NewFinals == 1
+        elseif scenario == 4 then
+            auto status, change = r.Receive.pushBatch(receivers, offsets, parts, fins, 2, uint64(2))
+            assert status == r.XRUDP_OK and change.HighestDelta == 2
+            auto read, got = rx.read(output)
+            assert read == r.XRUDP_OK and got == 2 and rx.restart(uint64(256)) == r.XRUDP_OK
+        elseif scenario == 5 then
+            auto status, ignored = r.Receive.pushBatch(receivers, offsets, parts, fins, 2, uint64(1))
+            assert status == r.XRUDP_MALFORMED
+        elseif scenario == 6 then
+            auto queued, n = tx.write(payload)
+            assert queued == r.XRUDP_OK and n == 4
+            auto code, change = tx.cancel()
+            assert code == r.XRUDP_OK and change.ReleasedBytes == 4 and tx.restart(uint64(-1)) == r.XRUDP_OK
+        elseif scenario == 7 then
+            auto status, frame = tx.peek(false, output)
+            assert status == r.XRUDP_OK and frame.Size == 4
+        elseif scenario == 8 or scenario == 9 then
+            if scenario == 8 then
+                auto queued, n = tx.write(payload)
+                assert queued == r.XRUDP_OK and n == 4
+            else
+                assert tx.messageWrite(payload) == r.XRUDP_OK
+            end
+            auto status, frame = tx.peek(false, output)
+            assert status == r.XRUDP_OK and frame.Size == (scenario == 8 ? 4 : 8)
+            auto sent, cost = tx.markSent(frame.Offset, c_size(frame.Size), false)
+            assert sent == r.XRUDP_OK and cost.HighestDelta == uint64(frame.Size)
+            auto ack, released = tx.resolve(frame.Offset, c_size(frame.Size), false, true)
+            assert ack == r.XRUDP_OK and released.ReleasedBytes == uint64(frame.Size)
+        elseif scenario == 10 then
+            auto status, used = decoder.push(input)
+            assert status == r.XRUDP_OK and used == 8
+            auto read, got = decoder.read(output)
+            assert read == r.XRUDP_OK and got == 4
+        elseif scenario == 11 then
+            auto status, need = decoder.read(null)
+            assert status == r.XRUDP_TRUNCATED and need == 4
+        elseif scenario == 12 then
+            auto status, used = decoder.push(invalid)
+            assert status == r.XRUDP_MALFORMED and used == 4 and decoder.restart() == r.XRUDP_OK
+        else
+            auto receiver = r.Receive.open(c_uint(256), uint64(256))
+            auto writer = r.Transmit.open(c_uint(256), uint64(-1))
+            auto reader = r.Message.open(c_uint(4))
+            reader.close()
+            writer.close()
+            receiver.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    decoder.close()
+    tx.close()
+    rx.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    array<string> names = ["check", "receive", "batch", "batch64", "commit", "over", "write", "peek", "feedback", "framing", "decode", "short", "malformed", "create"]
+    for i in range(names.length)
+        if args[3] == names[i] then
+            measure(args[1] == "c", 1, c_int(i))
+            measure(args[1] == "c", count, c_int(i))
+            return 0
+        end
+    end
+    throw RuntimeError "unknown stream scenario"
+end

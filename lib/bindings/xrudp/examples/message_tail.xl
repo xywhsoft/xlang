@@ -1,0 +1,32 @@
+import "xrudp" as r
+
+// 输入中紧邻两条消息，长度分别为 2 和 0，均使用四字节大端长度。
+func main(...) as int
+    auto messages = r.Message.open(c_uint(8))
+    try
+        auto input = b"\x00\x00\x00\x02ok\x00\x00\x00\x00"
+        auto first, used = messages.push(input)
+        if first != r.XRUDP_OK then throw RuntimeError "无法解析第一条消息" end
+        println("consumed", used)
+        auto ready, length = messages.peek()
+        if ready != r.XRUDP_OK then throw RuntimeError "第一条消息尚未收齐" end
+        auto output = Buffer(int(length))
+        if not output.resize(int(length)) then throw RuntimeError "无法准备输出空间" end
+        auto read, got = messages.read(output)
+        if read != r.XRUDP_OK or got != length then throw RuntimeError "读取失败" end
+        println("first message", output.toBytes() == b"ok")
+
+        // 只提交上次尚未消费的尾部。空消息也是一条完整的记录。
+        auto rest = r.Wire.slice(input, used, c_size(input.length) - used)
+        auto second, consumed = messages.push(rest)
+        if second != r.XRUDP_OK then throw RuntimeError "无法解析第二条消息" end
+        auto empty, zero = messages.read(null)
+        println("empty message", consumed == 4 and empty == r.XRUDP_OK and zero == 0)
+        if messages.finish() != r.XRUDP_OK then throw RuntimeError "消息不完整" end
+        auto status, size = messages.peek()
+        println("clean EOF", status == r.XRUDP_DONE)
+    finally
+        messages.close()
+    end
+    return 0
+end

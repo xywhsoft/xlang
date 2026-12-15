@@ -1,0 +1,139 @@
+import "xrudp" as r
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func tryReceive() as r.Receive
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Receive? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Receive.open(c_uint(256), uint64(8))
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Receive allocation"
+end
+
+func tryTransmit() as r.Transmit
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Transmit? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Transmit.open(c_uint(256), uint64(8))
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Transmit allocation"
+end
+
+func tryMessage() as r.Message
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Message? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Message.open(c_uint(4))
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Message allocation"
+end
+
+func main(...) as int
+    auto rx = tryReceive()
+    auto tx = tryTransmit()
+    auto msg = tryMessage()
+    array<r.Receive> receivers = [rx, rx]
+    array<uint64> offsets = [uint64(2), uint64(0)]
+    array<bytes> data = [b"\x00\x01Z", b"\x00\x00"]
+    array<bool> ends = [true, false]
+    auto buffer = Buffer(5)
+    assert buffer.resize(5)
+    bool committed = false
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(i))
+        try
+            auto status, change = r.Receive.pushBatch(receivers, offsets, data, ends, -1, uint64(5))
+            committed = status == r.XRUDP_OK and change.NewBytes == 5
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if committed then
+            assert i > 0 and not failed and not injected
+            break
+        end
+        auto code, state = rx.state()
+        assert failed and injected and code == r.XRUDP_OK and state.HighestOffset == 0 and state.BufferedBytes == 0
+    end
+    assert committed
+    auto payload = b"Z"
+    auto tail = b"x"
+    bool hit = false
+    assert failAfter(uint64(0))
+    try
+        auto got, n = rx.read(buffer)
+        assert got == r.XRUDP_OK and n == 5
+        auto decoded, used = msg.push(buffer)
+        assert decoded == r.XRUDP_OK and used == 5
+        auto read, size = msg.read(buffer)
+        assert read == r.XRUDP_OK and size == 1
+        assert tx.messageWrite(payload) == r.XRUDP_OK and tx.finish() == r.XRUDP_OK
+        auto ready, frame = tx.peek(false, buffer)
+        assert ready == r.XRUDP_OK and frame.Size == 5 and frame.Fin == 1
+        auto sent, cost = tx.markSent(frame.Offset, c_size(frame.Size), true)
+        assert sent == r.XRUDP_OK and cost.HighestDelta == 5
+        auto ack, release = tx.resolve(frame.Offset, c_size(frame.Size), true, true)
+        assert ack == r.XRUDP_OK and release.ReleasedBytes == 5
+        assert rx.restart(uint64(1)) == r.XRUDP_OK
+        auto put, change = rx.push(uint64(0), tail, true)
+        assert put == r.XRUDP_OK and change.NewBytes == 1
+    finally
+        hit = triggered()
+        clearFailure()
+    end
+    assert not hit and buffer.toBytes() == b"\x00\x00\x00\x01Z"
+    msg.close()
+    tx.close()
+    rx.close()
+    println("xrudp stream allocation rollback, batch failure atomicity and allocation-free single frames passed")
+    return 0
+end

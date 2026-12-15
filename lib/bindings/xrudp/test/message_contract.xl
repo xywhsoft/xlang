@@ -1,0 +1,38 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto messages = r.Message.open(c_uint(3))
+    auto next = Buffer(10)
+    assert next.append(b"\x00\x03a\x00b\x00\x00\x00\x00")
+    auto first, used = messages.push(b"\x00\x00")
+    assert first == r.XRUDP_OK and used == 2
+    auto pending, count = messages.peek()
+    assert pending == r.XRUDP_BACKPRESSURE and count == 0
+    assert messages.restart() == r.XRUDP_BACKPRESSURE
+    auto second, prefix = messages.push(next)
+    assert second == r.XRUDP_OK and prefix == 5
+    auto blocked, held = messages.push(b"\x00\x00\x00\x00")
+    assert blocked == r.XRUDP_BACKPRESSURE and held == 0
+    auto code, state = messages.state()
+    assert code == r.XRUDP_OK and state.Ready and not state.Finished and state.Buffered == 3 and state.HeaderBytes == 4
+    auto sizeOnly, need = messages.read(null)
+    assert sizeOnly == r.XRUDP_TRUNCATED and need == 3
+    auto output = Buffer(3)
+    assert output.append(b"**")
+    auto small, required = messages.read(output)
+    assert small == r.XRUDP_TRUNCATED and required == 3 and output.toBytes() == b"**"
+    assert output.resize(3)
+    auto ready, size = messages.read(output)
+    assert ready == r.XRUDP_OK and size == 3 and output.toBytes() == b"a\x00b"
+    auto tail, ending = messages.push(b"\x00\x00\x00\x00")
+    assert tail == r.XRUDP_OK and ending == 4
+    assert messages.finish() == r.XRUDP_OK and messages.restart() == r.XRUDP_BACKPRESSURE
+    auto empty, zero = messages.read(null)
+    assert empty == r.XRUDP_OK and zero == 0
+    auto eof, stopped = messages.peek()
+    assert eof == r.XRUDP_DONE and stopped == 0 and messages.reset() == r.XRUDP_DONE
+    assert messages.restart() == r.XRUDP_OK
+    messages.close()
+    println("xrudp split headers, exact consumption, unread tails, short output and empty messages passed")
+    return 0
+end

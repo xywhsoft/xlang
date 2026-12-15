@@ -1,0 +1,33 @@
+import "xrudp" as r
+
+// 同一个包里有两份流数据。在内存里分别模拟两种连接额度。
+func main(...) as int
+    auto a = r.Receive.open(c_uint(256), uint64(8))
+    try
+        auto b = r.Receive.open(c_uint(256), uint64(8))
+        try
+            array<r.Receive> receivers = [a, b]
+            array<uint64> offsets = [uint64(0), uint64(0)]
+            array<bytes> parts = [b"one", b"two"]
+            array<bool> fins = [true, true]
+
+            // -1 要求四个数组等长，整个包一起提交。
+            auto code, rejected = r.Receive.pushBatch(receivers, offsets, parts, fins, -1, uint64(5))
+            if code != r.XRUDP_MALFORMED then throw RuntimeError "应当拒绝超额数据" end
+            println("unchanged", not a.ready() and not b.ready())
+
+            // 改用额度足够的情形。实际连接收到超额数据时应按协议处理错误。
+            auto check, plan = r.Receive.checkBatch(receivers, offsets, parts, fins, -1, uint64(6))
+            if check != r.XRUDP_OK then throw RuntimeError "预查失败" end
+            println("credit required", plan.HighestDelta)
+            auto result, change = r.Receive.pushBatch(receivers, offsets, parts, fins, -1, uint64(6))
+            if result != r.XRUDP_OK then throw RuntimeError "提交失败" end
+            println("streams and bytes", change.Streams, change.NewBytes)
+        finally
+            b.close()
+        end
+    finally
+        a.close()
+    end
+    return 0
+end

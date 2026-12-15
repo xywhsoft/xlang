@@ -1,0 +1,61 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto rxSmall, rs = r.Receive.allocationSize(r.XRUDP_RECEIVE_CAPACITY_MIN)
+    auto rxDefault, rd = r.Receive.allocationSize(c_uint(0))
+    auto rxNormal, rn = r.Receive.allocationSize(r.XRUDP_RECEIVE_CAPACITY_DEFAULT)
+    auto rxLarge, rl = r.Receive.allocationSize(r.XRUDP_RECEIVE_CAPACITY_MAX)
+    assert rxSmall == r.XRUDP_OK and rxDefault == r.XRUDP_OK and rxNormal == r.XRUDP_OK and rxLarge == r.XRUDP_OK
+    assert rs > 256 and rd == rn and rs < rd and rd < rl
+    auto txSmall, ts = r.Transmit.allocationSize(r.XRUDP_TRANSMIT_CAPACITY_MIN)
+    auto txDefault, td = r.Transmit.allocationSize(c_uint(0))
+    auto txNormal, tn = r.Transmit.allocationSize(r.XRUDP_TRANSMIT_CAPACITY_DEFAULT)
+    auto txLarge, tl = r.Transmit.allocationSize(r.XRUDP_TRANSMIT_CAPACITY_MAX)
+    assert txSmall == r.XRUDP_OK and txDefault == r.XRUDP_OK and txNormal == r.XRUDP_OK and txLarge == r.XRUDP_OK
+    assert ts > 256 and td == tn and ts < td and td < tl
+    auto valid, exact = r.Message.allocationSize(c_uint(1048576))
+    auto invalid, zero = r.Message.allocationSize(c_uint(1048577))
+    assert valid == r.XRUDP_OK and exact > 1048576 and invalid == r.XRUDP_ARGUMENT and zero == 0
+    int denied = 0
+    try
+        auto rx = r.Receive.open(c_uint(256), uint64(257))
+        rx.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then denied = denied + 1 end
+    end
+    try
+        auto tx = r.Transmit.open(c_uint(257), uint64(0))
+        tx.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then denied = denied + 1 end
+    end
+    try
+        auto msg = r.Message.open(c_uint(1048577))
+        msg.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then denied = denied + 1 end
+    end
+    assert denied == 3
+    auto s = r.Receive.open(c_uint(0), uint64(4096))
+    array<r.Receive> streams = []
+    array<uint64> offsets = []
+    array<bytes> payloads = []
+    array<bool> fins = []
+    auto empty, none = r.Receive.checkBatch(streams, offsets, payloads, fins, -1, uint64(1024))
+    assert empty == r.XRUDP_ARGUMENT
+    for i in range(65)
+        streams.push(s)
+        offsets.push(uint64(i))
+        payloads.push(b"A")
+        fins.push(false)
+    end
+    auto many, ignored = r.Receive.pushBatch(streams, offsets, payloads, fins, -1, uint64(1024))
+    assert many == r.XRUDP_ARGUMENT and not s.ready()
+    auto ok, batch = r.Receive.pushBatch(streams, offsets, payloads, fins, 64, uint64(64))
+    assert ok == r.XRUDP_OK and batch.NewBytes == 64 and batch.Streams == 1
+    auto dup, same = r.Receive.pushBatch(streams, offsets, payloads, fins, 64, uint64(0))
+    assert dup == r.XRUDP_DUPLICATE and same.HighestDelta == 0 and same.NewBytes == 0
+    s.close()
+    println("xrudp stream allocation bounds, invalid constructors and frame limits passed")
+    return 0
+end

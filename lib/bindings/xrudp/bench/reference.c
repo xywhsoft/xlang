@@ -176,3 +176,94 @@ int xrudpRecoveryReference(size_t count, int scenario, RudpSample* sample)
     xrtRudpSentDestroy(held);
     return ok;
 }
+
+int xrudpStreamReference(size_t count, int scenario, RudpSample* sample)
+{
+    static const unsigned char payload[] = "data";
+    static const unsigned char input[] = {0, 0, 0, 4, 'd', 'a', 't', 'a'};
+    static const unsigned char invalid[] = {0, 0, 0, 5, 'e', 'x', 't', 'r', 'a'};
+    unsigned char output[8];
+    xrudpreceive* rx = NULL;
+    xrudptransmit* tx = NULL;
+    xrudpmessage* decoder = NULL;
+    xrudpreceiveframe parts[64];
+    size_t n = 0;
+    int ok = xrtRudpReceiveCreate(256, 256, &rx) == XRUDP_OK &&
+             xrtRudpTransmitCreate(256, UINT64_MAX, &tx) == XRUDP_OK &&
+             xrtRudpMessageCreate(4, &decoder) == XRUDP_OK;
+    for (size_t i = 0; i < 64; ++i)
+        parts[i] = (xrudpreceiveframe){rx, i, "x", 1, i == 1 || i == 63};
+    if (scenario == 3) parts[1].Fin = false;
+    if (ok && scenario == 7)
+        ok = xrtRudpTransmitWrite(tx, payload, 4, &n) == XRUDP_OK && n == 4;
+    if (ok && scenario == 11)
+        ok = xrtRudpMessagePush(decoder, input, sizeof(input), &n) == XRUDP_OK && n == 8;
+    RudpSample before;
+    xrudpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        xrudpreceivechange rxChange;
+        xrudpreceivebatchchange batch;
+        xrudptransmitchange txChange;
+        xrudptransmitframe frame;
+        if (scenario == 0) {
+            ok = xrtRudpReceiveCheck(rx, 0, payload, 4, true, &rxChange) == XRUDP_OK && rxChange.NewBytes == 4;
+        } else if (scenario == 1) {
+            ok = xrtRudpReceivePush(rx, 0, payload, 4, true, &rxChange) == XRUDP_OK && rxChange.NewBytes == 4 &&
+                 xrtRudpReceiveRead(rx, output, sizeof(output), &n) == XRUDP_OK && n == 4 &&
+                 xrtRudpReceiveRestart(rx, 256) == XRUDP_OK;
+        } else if (scenario == 2 || scenario == 3) {
+            size_t frames = scenario == 2 ? 2 : 64;
+            ok = xrtRudpReceiveCheckBatch(parts, frames, 256, &batch) == XRUDP_OK &&
+                 batch.NewBytes == frames && batch.NewFinals == 1;
+        } else if (scenario == 4) {
+            ok = xrtRudpReceivePushBatch(parts, 2, 2, &batch) == XRUDP_OK && batch.HighestDelta == 2 &&
+                 xrtRudpReceiveRead(rx, output, sizeof(output), &n) == XRUDP_OK && n == 2 &&
+                 xrtRudpReceiveRestart(rx, 256) == XRUDP_OK;
+        } else if (scenario == 5) {
+            ok = xrtRudpReceivePushBatch(parts, 2, 1, &batch) == XRUDP_MALFORMED;
+        } else if (scenario == 6) {
+            ok = xrtRudpTransmitWrite(tx, payload, 4, &n) == XRUDP_OK && n == 4 &&
+                 xrtRudpTransmitCancel(tx, &txChange) == XRUDP_OK && txChange.ReleasedBytes == 4 &&
+                 xrtRudpTransmitRestart(tx, UINT64_MAX) == XRUDP_OK;
+        } else if (scenario == 7) {
+            ok = xrtRudpTransmitPeek(tx, false, output, sizeof(output), &frame) == XRUDP_OK && frame.Size == 4;
+        } else if (scenario == 8 || scenario == 9) {
+            ok = scenario == 8 ? (xrtRudpTransmitWrite(tx, payload, 4, &n) == XRUDP_OK && n == 4)
+                               : (xrtRudpTransmitMessageWrite(tx, payload, 4) == XRUDP_OK);
+            ok = ok && xrtRudpTransmitPeek(tx, false, output, sizeof(output), &frame) == XRUDP_OK &&
+                 frame.Size == (scenario == 8 ? 4u : 8u) &&
+                 xrtRudpTransmitMarkSent(tx, frame.Offset, frame.Size, false, &txChange) == XRUDP_OK &&
+                 txChange.HighestDelta == frame.Size &&
+                 xrtRudpTransmitResolve(tx, frame.Offset, frame.Size, false, true, &txChange) == XRUDP_OK &&
+                 txChange.ReleasedBytes == frame.Size;
+        } else if (scenario == 10) {
+            ok = xrtRudpMessagePush(decoder, input, sizeof(input), &n) == XRUDP_OK && n == 8 &&
+                 xrtRudpMessageRead(decoder, output, sizeof(output), &n) == XRUDP_OK && n == 4;
+        } else if (scenario == 11) {
+            ok = xrtRudpMessageRead(decoder, NULL, 0, &n) == XRUDP_TRUNCATED && n == 4;
+        } else if (scenario == 12) {
+            ok = xrtRudpMessagePush(decoder, invalid, sizeof(invalid), &n) == XRUDP_MALFORMED && n == 4 &&
+                 xrtRudpMessageRestart(decoder) == XRUDP_OK;
+        } else {
+            xrudpreceive* receiver = NULL;
+            xrudptransmit* writer = NULL;
+            xrudpmessage* reader = NULL;
+            ok = xrtRudpReceiveCreate(256, 256, &receiver) == XRUDP_OK &&
+                 xrtRudpTransmitCreate(256, UINT64_MAX, &writer) == XRUDP_OK &&
+                 xrtRudpMessageCreate(4, &reader) == XRUDP_OK;
+            xrtRudpMessageDestroy(reader);
+            xrtRudpTransmitDestroy(writer);
+            xrtRudpReceiveDestroy(receiver);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrudpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xrtRudpMessageDestroy(decoder);
+    xrtRudpTransmitDestroy(tx);
+    xrtRudpReceiveDestroy(rx);
+    return ok;
+}
