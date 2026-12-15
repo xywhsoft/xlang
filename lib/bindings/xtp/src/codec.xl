@@ -119,6 +119,12 @@ export extern "XL6XtpHeader" struct Header @header("xlang_xtp_codec.h")
     bool ResultAck
 end
 
+export extern "XL6XtpParamRange" struct ParamRange @header("xlang_xtp_codec.h")
+    c_uint Kind
+    c_size Offset
+    c_size Count
+end
+
 export extern "XL6XtpSpan" struct Span @header("xlang_xtp_codec.h")
     c_size Offset
     c_size Size
@@ -170,6 +176,11 @@ export class Codec
     static extern "xl6XtpVisit" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_sync_callback(2,-1,0,"last","xlang_xtp_codec.h") func visit(CodecConfig config, bytes input, FrameVisitor callback) as c_int
     static extern "xl6XtpVisit" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_sync_callback(2,-1,0,"last","xlang_xtp_codec.h") func visit(CodecConfig config, Buffer input, FrameVisitor callback) as c_int
     static extern "xtpCodecConfigInit" @header("xlang_xtp_codec.h") @no_raise @c_output(0) func configInit() as CodecConfig
+
+    static extern "xl6XtpEncodeSizeBatch" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_array_group(1,1,3,"size_t",4) @c_array_record(1,"XL6XtpPacket") @c_array_field(1,"Header",0,"value") @c_array_span_field(1,"Name.Data","Name.Size",1,"const uint8_t*","size_t") @c_array_span_field(1,"Body.Data","Body.Size",2,"const uint8_t*","size_t") @c_outputs(-1,3) func encodeSizeBatch(CodecConfig config, array<Header> packets, array<bytes> names, array<bytes> bodies, int count=-1) as (c_int, c_size)
+    static extern "xl6XtpEncodeBatch" @header("xlang_xtp_codec.h") @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_array_group(3,2,3,"size_t",5) @c_array_record(3,"XL6XtpPacket") @c_array_field(3,"Header",0,"value") @c_array_span_field(3,"Name.Data","Name.Size",1,"const uint8_t*","size_t") @c_array_span_field(3,"Body.Data","Body.Size",2,"const uint8_t*","size_t") @c_outputs(-1,5) func encodeBatch(Buffer output, CodecConfig config, array<Header> packets, array<bytes> names, array<bytes> bodies, int count=-1) as (c_int, c_size)
+    static extern "xl6XtpEncodeSizeBatchParams" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_array_group(1,1,4,"size_t",5) @c_array_record(1,"XL6XtpPacketParams") @c_array_field(1,"Packet.Header",0,"value") @c_array_span_field(1,"Packet.Name.Data","Packet.Name.Size",1,"const uint8_t*","size_t") @c_array_span_field(1,"Packet.Body.Data","Packet.Body.Size",2,"const uint8_t*","size_t") @c_array_field(1,"Params",3,"value") @c_array_group(3,6,1,"size_t",7) @c_array_record(3,"xbytesview") @c_array_span_field(3,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(5,8,2,"size_t",10) @c_array_record(5,"xtpfield") @c_array_span_field(5,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(5,"Value.Data","Value.Size",1,"const uint8_t*","size_t") @c_outputs(-1,7) func encodeSizeBatchParams(CodecConfig config, array<Header> packets, array<bytes> names, array<bytes> bodies, array<ParamRange> params, int count, array<bytes> values, int valueCount, array<bytes> keys, array<bytes> fields, int fieldCount=-1) as (c_int, c_size)
+    static extern "xl6XtpEncodeBatchParams" @header("xlang_xtp_codec.h") @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_array_group(3,2,4,"size_t",6) @c_array_record(3,"XL6XtpPacketParams") @c_array_field(3,"Packet.Header",0,"value") @c_array_span_field(3,"Packet.Name.Data","Packet.Name.Size",1,"const uint8_t*","size_t") @c_array_span_field(3,"Packet.Body.Data","Packet.Body.Size",2,"const uint8_t*","size_t") @c_array_field(3,"Params",3,"value") @c_array_group(5,7,1,"size_t",8) @c_array_record(5,"xbytesview") @c_array_span_field(5,"Data","Size",0,"const uint8_t*","size_t") @c_array_group(7,9,2,"size_t",11) @c_array_record(7,"xtpfield") @c_array_span_field(7,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(7,"Value.Data","Value.Size",1,"const uint8_t*","size_t") @c_outputs(-1,9) func encodeBatchParams(Buffer output, CodecConfig config, array<Header> packets, array<bytes> names, array<bytes> bodies, array<ParamRange> params, int count, array<bytes> values, int valueCount, array<bytes> keys, array<bytes> fields, int fieldCount=-1) as (c_int, c_size)
 
     static extern "xl6XtpEncodeSize" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_outputs(-1,4) func encodeSize(CodecConfig config, Header packet, bytes command, bytes body) as (c_int, c_size)
     static extern "xl6XtpEncode" @header("xlang_xtp_codec.h") @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_outputs(-1,6) func encode(Buffer output, CodecConfig config, Header packet, bytes command, bytes body) as (c_int, c_size)

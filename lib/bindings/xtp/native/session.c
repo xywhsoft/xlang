@@ -90,3 +90,23 @@ int xl6XtpSessionViewBatch(xtpsession* s, uint64_t nowUs, const XL6XtpItem* item
     if (rc == XTP_OK) operations->Count = count;
     return rc;
 }
+
+int xl6XtpSessionViewBatchParams(xtpsession* s, uint64_t nowUs, const XL6XtpItemParams* items, size_t count,
+    const xbytesview* values, size_t valueCount, const xtpfield* fields, size_t fieldCount, XL6XtpOperations* operations)
+{
+    if (!count || count > XTP_BATCH_MAX)
+        return xtpSubmitBatch(s, NULL, count, NULL, nowUs, NULL);
+    xtpmessage messages[XTP_BATCH_MAX];
+    xtpsubmitoptions options[XTP_BATCH_MAX];
+    for (size_t i = 0; i < count; ++i) {
+        const XL6XtpItem* item = &items[i].Item;
+        const XL6XtpOptions* o = &item->Options;
+        messages[i] = xl6XtpNativeMessage(&item->Message, item->Name, item->Body);
+        if (!xl6XtpBatchRange(&items[i].Params, values, valueCount, fields, fieldCount, &messages[i].Params))
+            return XTP_E_ARGUMENT;
+        options[i] = (xtpsubmitoptions){o->DeadlineUs, o->LaneID, o->Replay, NULL};
+    }
+    int rc = xtpSubmitBatch(s, messages, count, options, nowUs, operations->Entries);
+    if (rc == XTP_OK) operations->Count = count;
+    return rc;
+}

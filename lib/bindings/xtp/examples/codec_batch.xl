@@ -1,0 +1,33 @@
+import "xtp" as t
+
+// 一次编码两条通知。先测整批长度，再用相同的输入写入。
+func main(...) as int
+    auto config = t.Codec.configInit()
+    t.Header header
+    header.Type = t.XTP_NOTIFY
+    header.CommandKind = t.XTP_COMMAND_ID
+    header.CommandID = 7
+    array<t.Header> packets = [header, header]
+    array<bytes> names = [b"", b""]
+    array<bytes> bodies = [b"hi", b"hello"]
+    auto code, needed = t.Codec.encodeSizeBatch(config, packets, names, bodies)
+    if code != t.XTP_OK then throw RuntimeError "无法计算总长度" end
+    println(needed)
+
+    auto wire = Buffer(int(needed))
+    assert wire.resize(int(needed))
+    auto result, size = t.Codec.encodeBatch(wire, config, packets, names, bodies)
+    assert result == t.XTP_OK and size == needed
+    // 字节流中有两个完整帧。读取器按先后顺序逐条处理。
+    auto reader = t.Reader.open(t.Reader.configInit(), func(t.ReaderView control, t.FrameView item) as c_uint
+        println(encoding.decodeUtf8(item.slice(item.info().Body)))
+        return t.XTP_FLOW_ACCEPT
+    end)
+    try
+        auto status, progress = reader.input(wire, false, uint64(0))
+        assert status == t.XTP_OK and progress.Frames == 2
+    finally
+        reader.close()
+    end
+    return 0
+end

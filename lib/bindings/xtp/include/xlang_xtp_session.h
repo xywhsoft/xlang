@@ -285,6 +285,11 @@ typedef struct XL6XtpItem {
     XL6XtpOptions Options;
 } XL6XtpItem;
 
+typedef struct XL6XtpItemParams {
+    XL6XtpItem Item;
+    XL6XtpParamRange Params;
+} XL6XtpItemParams;
+
 typedef struct XL6XtpOperations {
     size_t Count;
     xtpoperationtoken Entries[XTP_BATCH_MAX];
@@ -296,6 +301,16 @@ static inline int xl6XtpSessionBatch(XL6XtpSession* s, uint64_t nowUs, const XL6
     size_t count, XL6XtpOperations* operations)
 {
     return xl6XtpSessionViewBatch(s->Native, nowUs, items, count, operations);
+}
+
+int xl6XtpSessionViewBatchParams(xtpsession* s, uint64_t nowUs, const XL6XtpItemParams* items, size_t count,
+    const xbytesview* values, size_t valueCount, const xtpfield* fields, size_t fieldCount, XL6XtpOperations* operations);
+
+static inline int xl6XtpSessionBatchParams(XL6XtpSession* s, uint64_t nowUs, const XL6XtpItemParams* items,
+    size_t count, const xbytesview* values, size_t valueCount, const xtpfield* fields, size_t fieldCount,
+    XL6XtpOperations* operations)
+{
+    return xl6XtpSessionViewBatchParams(s->Native, nowUs, items, count, values, valueCount, fields, fieldCount, operations);
 }
 
 static inline int xl6XtpSessionBindDelivery(XL6XtpSession* s, bool authenticated, const xtpdeliveryproof* proof,

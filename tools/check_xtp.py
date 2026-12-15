@@ -40,6 +40,8 @@ CONTRACTS = {"packets": "xtp packet boundaries passed", "params": "xtp table and
              "session_pressure": "xtp session lanes, pause, record limits and bounded close passed",
              "session_failures": "xtp session handler failure and callback expiry passed",
              "session_allocations": "xtp session allocation failures, retry and retirement passed",
+             "batch_params": "xtp batch limits, parameter ranges and atomic encoding passed",
+             "batch_allocations": "xtp mixed submission, allocation rollback, retry and callback passed",
              "submit_batch": "xtp atomic submission, operation tokens and batch prefixes passed",
              "session_delivery": "xtp delivery lost ack, retained push and deduplication passed",
              "drain": "xtp drain accepted prefixes, writer lifetime and record drops passed",
@@ -52,6 +54,8 @@ EXAMPLES = {"limits": "1048576 64 256", "packet": "35 42 true", "table": "true 0
             "records": "true\n1 1 1", "deadline": "110\ntrue\ntrue",
             "lanes": "1 true\n2 true",
             "offer": "34\n31\ntrue",
+            "codec_batch": "71\nhi\nhello",
+            "mixed_batch": "2 2 96\nsunny\nTokyo",
             "batch": "2 2 68",
             "answer": "ping\n7 pong",
             "notify_params": "Tokyo\ntrue 0\ntrue",
@@ -64,8 +68,8 @@ EXAMPLES = {"limits": "1048576 64 256", "packet": "35 42 true", "table": "true 0
 CONTROLS = {"codec_control": ("codec_peer.c", "0")}
 CODEC = {
     "xtpCodecConfigInit": ["configInit"],
-    "xtpEncodeSize": ["encodeSize", "encodeSizeArray", "encodeSizeTable"],
-    "xtpEncode": ["encode", "encodeArray", "encodeTable"],
+    "xtpEncodeSize": ["encodeSize", "encodeSizeArray", "encodeSizeTable", "encodeSizeBatch", "encodeSizeBatchParams"],
+    "xtpEncode": ["encode", "encodeArray", "encodeTable", "encodeBatch", "encodeBatchParams"],
     "xtpDecode": ["decode", "visit", "FrameView.info"],
     "xtpParamAt": ["paramAt", "FrameView.paramAt", "MessageView.paramAt", "CompletionView.paramAt"],
     "xtpParamFind": ["paramFind", "FrameView.paramFind", "MessageView.paramFind", "CompletionView.paramFind"],
@@ -96,7 +100,8 @@ SESSION = {
     "xtpResume": ["Session.resume"],
     "xtpSubmit": ["Session.submit", "Session.submitArray", "Session.submitTable",
                   "SessionView.submit", "SessionView.submitArray", "SessionView.submitTable"],
-    "xtpSubmitBatch": ["Session.submitBatch", "SessionView.submitBatch"],
+    "xtpSubmitBatch": ["Session.submitBatch", "SessionView.submitBatch",
+                       "Session.submitBatchParams", "SessionView.submitBatchParams"],
     "xtpReply": ["Session.reply", "Session.replyArray", "Session.replyTable",
                   "SessionView.reply", "SessionView.replyArray", "SessionView.replyTable"],
     "xtpOutput": ["Session.output"],
@@ -165,6 +170,7 @@ SCOPED = {
     "SessionView.info": "xl6XtpSessionViewInfo",
     "SessionView.close": "xl6XtpSessionViewClose",
     "SessionView.submit": "xl6XtpSessionViewSubmit",
+    "SessionView.submitBatchParams": "xl6XtpSessionViewBatchParams",
     "SessionView.submitBatch": "xl6XtpSessionViewBatch",
     "SessionView.reply": "xl6XtpSessionViewReply",
     "Session.configInit": "xl6XtpConfigInit",
@@ -183,6 +189,7 @@ SCOPED = {
     "Session.finish": "xl6XtpSessionEnd",
     "Session.resume": "xl6XtpSessionResume",
     "Session.submit": "xl6XtpSessionSubmit",
+    "Session.submitBatchParams": "xl6XtpSessionBatchParams",
     "Session.submitBatch": "xl6XtpSessionBatch",
     "Session.reply": "xl6XtpSessionReply",
     "Session.output": "xl6XtpSessionOutput",
@@ -205,6 +212,56 @@ TRANSPORT = {"xtpTcpWrite", "xtpTlsWrite", "xtpTlsPolicyInit", "xtpWsBegin", "xt
              "xtpWsEnd", "xtpWsWrite", "xtpXrudpWrite"}
 
 
+def check_batch_projection(line, method, mixed):
+    submit = method == "submitBatch"
+    write = method == "encodeBatch"
+    physical, first = (2, 1) if submit else (3, 2) if write else (1, 1)
+    count = (4 if submit else 3) + int(mixed)
+    record = "XL6XtpItem" if submit else "XL6XtpPacket"
+    path = ""
+    if mixed:
+        path = "Item." if submit else "Packet."
+        record += "Params"
+    tags = ["@no_raise"]
+    if not submit:
+        tags.append('@c_span(0,"void*","size_t") @c_ref(1)' if write else "@c_ref(0)")
+    tags.extend([
+        f'@c_array_group({physical},{first},{count},"size_t",{first+count})',
+        f'@c_array_record({physical},"{record}")',
+        f'@c_array_field({physical},"{path}{"Message" if submit else "Header"}",0,"value")',
+        f'@c_array_span_field({physical},"{path}Name.Data","{path}Name.Size",1,"const uint8_t*","size_t")',
+        f'@c_array_span_field({physical},"{path}Body.Data","{path}Body.Size",2,"const uint8_t*","size_t")',
+    ])
+    if submit:
+        tags.append(f'@c_array_field({physical},"{path}Options",3,"value")')
+    args = ("uint64 nowUs, array<Message> messages" if submit else
+            ("Buffer output, " if write else "") + "CodecConfig config, array<Header> packets")
+    args += ", array<bytes> names, array<bytes> bodies"
+    if submit:
+        args += ", array<SubmitOptions> options"
+    if mixed:
+        a, b, start = physical + 2, physical + 4, first + count + 1
+        tags.extend([
+            f'@c_array_field({physical},"Params",{count-1},"value")',
+            f'@c_array_group({a},{start},1,"size_t",{start+1})',
+            f'@c_array_record({a},"xbytesview")',
+            f'@c_array_span_field({a},"Data","Size",0,"const uint8_t*","size_t")',
+            f'@c_array_group({b},{start+2},2,"size_t",{start+4})',
+            f'@c_array_record({b},"xtpfield")',
+            f'@c_array_span_field({b},"Key.Data","Key.Size",0,"const char*","size_t")',
+            f'@c_array_span_field({b},"Value.Data","Value.Size",1,"const uint8_t*","size_t")',
+        ])
+        method += "Params"
+        args += (", array<ParamRange> params, int count, array<bytes> values, int valueCount,"
+                 " array<bytes> keys, array<bytes> fields, int fieldCount=-1")
+    else:
+        args += ", int count=-1"
+    tags.append(f"@c_outputs(-1,{physical + (6 if mixed else 2)})")
+    result = "(c_int,Operations)" if submit else "(c_int, c_size)"
+    if not line.endswith(f"{' '.join(tags)} func {method}({args}) as {result}"):
+        raise ValueError(f"invalid XTP batch projection for {method}")
+
+
 def language_mapping(table, source):
     if source.splitlines()[:2] != ["import xws", "import xrudp"]:
         raise ValueError("missing XTP peer imports")
@@ -214,6 +271,9 @@ def language_mapping(table, source):
         declaration = f'export extern "{native}" class {owner} @header("xlang_xtp_codec.h") @lifetime("callback")'
         if source.splitlines().count(declaration) != 1:
             raise ValueError(f"expected one callback-scoped {owner}")
+    if source.count('export extern "XL6XtpParamRange" struct ParamRange @header("xlang_xtp_codec.h")\n'
+                    '    c_uint Kind\n    c_size Offset\n    c_size Count\nend') != 1:
+        raise ValueError("invalid XTP batch parameter range")
     required = [
         'import "xrudp" as rudp',
         'import "xws" as ws',
@@ -377,12 +437,12 @@ def language_mapping(table, source):
                 result = "(c_int,OperationToken)"
             if not line.endswith(f"@no_raise {tags} func {method}{variant}({args}) as {result}"):
                 raise ValueError(f"invalid XTP session parameter mapping for {method}{variant}")
-    for line in mapping["xtpSubmitBatch"]["language"]:
-        for tag in ('@c_array_group(2,1,4,"size_t",5)', '@c_array_record(2,"XL6XtpItem")',
-                    '@c_array_field(2,"Message",0,"value")', '@c_array_field(2,"Options",3,"value")',
-                    '@c_outputs(-1,4)', 'as (c_int,Operations)'):
-            if tag not in line:
-                raise ValueError(f"invalid XTP batch projection {tag}")
+    for symbol, method in (("xtpEncode", "encodeBatch"), ("xtpEncodeSize", "encodeSizeBatch")):
+        plain, mixed = mapping[symbol]["language"][-2:]
+        check_batch_projection(plain, method, False)
+        check_batch_projection(mixed, method, True)
+    for i, line in enumerate(mapping["xtpSubmitBatch"]["language"]):
+        check_batch_projection(line, "submitBatch", i >= 2)
     drains = mapping["xtpDrain"]["language"][:2]
     if (any('@c_sync_callback(1,-1,-4,"first","xlang_xtp_session.h")' not in line
             or '@c_outputs(-1,6)' not in line for line in drains)

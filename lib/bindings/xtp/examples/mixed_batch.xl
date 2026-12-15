@@ -1,0 +1,69 @@
+import "xtp" as t
+
+// 同批发送两条通知。第一条按位置传值，第二条按键传值。
+func onMessage(t.SessionView control, t.MessageView item) as t.Decision
+    if item.info().ParamKind == t.XTP_PARAMS_ARRAY then
+        auto status, part = item.paramAt(c_size(0))
+        assert status == t.XTP_PARAM_FOUND
+        println(encoding.decodeUtf8(item.slice(part)))
+    else
+        auto found, city = item.paramFind(b"city")
+        assert found == t.XTP_PARAM_FOUND
+        println(encoding.decodeUtf8(item.slice(city)))
+    end
+    return t.Delivery.accept()
+end
+
+func main(...) as int
+    auto config = t.Session.configInit()
+    auto session = t.Session.open(config, onMessage)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_STREAM
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        // 仅用于本地内存练习，显式允许明文。
+        auto status, id = session.bind(false, true, uint64(0), lanes)
+        if status != t.XTP_OK then throw RuntimeError "绑定通道失败" end
+        t.Message message
+        message.Type = t.XTP_NOTIFY
+        message.CommandKind = t.XTP_COMMAND_ID
+        message.CommandID = 7
+        t.SubmitOptions options
+        options.LaneID = lane.ID
+        array<t.Message> messages = [message, message]
+        array<bytes> names = [b"", b""]
+        array<bytes> bodies = [b"hi", b"ok"]
+        array<t.SubmitOptions> choices = [options, options]
+        // Offset 按参数的个数计算。两个范围都从各自的第零项开始。
+        t.ParamRange first
+        first.Kind = t.XTP_PARAMS_ARRAY
+        first.Count = 1
+        t.ParamRange second
+        second.Kind = t.XTP_PARAMS_TABLE
+        second.Count = 1
+        array<t.ParamRange> parts = [first, second]
+        array<bytes> values = [b"sunny"]
+        array<bytes> keys = [b"city"]
+        array<bytes> fields = [b"Tokyo"]
+        // 两个 -1 分别取全部消息和全部位置参数。键值表也默认全取。
+        auto code, tokens = session.submitBatchParams(uint64(1), messages, names, bodies, choices,
+            parts, -1, values, -1, keys, fields)
+        assert code == t.XTP_OK
+        auto offered, batch, wire = session.output()
+        if offered != t.XTP_OK or wire == null then throw RuntimeError "没有可发送数据" end
+        println(tokens.Count, batch.Frames, wire.length)
+        assert session.advance(batch.Ticket, c_size(wire.length), uint64(2)) == t.XTP_OK
+        auto read, progress = session.input(id, lane.ID, wire, false, uint64(3))
+        assert read == t.XTP_OK and progress.Frames == 2
+    finally
+        auto closing = session.close(uint64(100))
+        while closing == t.XTP_AGAIN
+            closing = session.close(uint64(100))
+        end
+        assert closing == t.XTP_CLOSED
+        session.release()
+    end
+    return 0
+end

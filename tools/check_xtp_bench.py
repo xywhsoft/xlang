@@ -8,7 +8,8 @@ WORKLOADS = {"xtp": ("table", "decode", "find", "size", "visit", "iterate", "buf
                      "reader", "frame", "split", "idle", "cached", "cachedSplit", "prepare",
                      "session", "lanes", "sessionInfo", "inbound", "offer", "drain", "batch",
                      "wsInput", "preferences", "policy", "rudp", "rudpCallback",
-                     "submitArray", "submitTable", "messageFind", "replyTable"),
+                     "submitArray", "submitTable", "messageFind", "replyTable",
+                     "batchSize", "batchEncode", "mixedSize", "mixedEncode", "mixedSubmit"),
              "ws_write": ("wsWrite",)}
 
 

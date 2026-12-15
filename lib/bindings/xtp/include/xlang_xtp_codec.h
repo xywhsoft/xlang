@@ -21,6 +21,51 @@ typedef struct XL6XtpFrame {
     size_t ParamCount;
 } XL6XtpFrame;
 
+/* Each offset is in entries of the selected array or table, never bytes. */
+typedef struct XL6XtpParamRange {
+    unsigned int Kind;
+    size_t Offset, Count;
+} XL6XtpParamRange;
+
+typedef struct XL6XtpPacket {
+    XL6XtpHeader Header;
+    xbytesview Name, Body;
+} XL6XtpPacket;
+
+typedef struct XL6XtpPacketParams {
+    XL6XtpPacket Packet;
+    XL6XtpParamRange Params;
+} XL6XtpPacketParams;
+
+/* Validate against the actual projected column lengths before doing pointer
+ * arithmetic. The native encoder validates the kind and all wire constraints. */
+static inline bool xl6XtpBatchRange(const XL6XtpParamRange* part,
+    const xbytesview* values, size_t valueCount, const xtpfield* fields, size_t fieldCount, xtpparams* params)
+{
+    if (part->Kind != XTP_PARAMS_ARRAY && part->Kind != XTP_PARAMS_TABLE) {
+        *params = (xtpparams){(xtpparamkind)part->Kind, part->Count, {NULL}};
+        return true;
+    }
+    size_t available = part->Kind == XTP_PARAMS_ARRAY ? valueCount : fieldCount;
+    if (part->Offset > available || part->Count > available - part->Offset) return false;
+    if (part->Kind == XTP_PARAMS_ARRAY)
+        *params = xtpArray(part->Count ? values + part->Offset : NULL, part->Count);
+    else
+        *params = xtpTable(part->Count ? fields + part->Offset : NULL, part->Count);
+    return true;
+}
+
+int xl6XtpEncodeSizeBatch(const xtpcodecconfig* config,
+    const XL6XtpPacket* items, size_t count, size_t* size);
+int xl6XtpEncodeBatch(void* output, size_t capacity, const xtpcodecconfig* config,
+    const XL6XtpPacket* items, size_t count, size_t* size);
+int xl6XtpEncodeSizeBatchParams(const xtpcodecconfig* config,
+    const XL6XtpPacketParams* items, size_t count,
+    const xbytesview* values, size_t valueCount, const xtpfield* fields, size_t fieldCount, size_t* size);
+int xl6XtpEncodeBatchParams(void* output, size_t capacity, const xtpcodecconfig* config,
+    const XL6XtpPacketParams* items, size_t count,
+    const xbytesview* values, size_t valueCount, const xtpfield* fields, size_t fieldCount, size_t* size);
+
 int xl6XtpEncodeSize(const xtpcodecconfig* config,
     const XL6XtpHeader* header, xbytesview name, xbytesview body,
     size_t* size);

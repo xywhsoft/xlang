@@ -1,0 +1,130 @@
+import "xtp" as t
+
+func header() as t.Header
+    t.Header event
+    event.Type = t.XTP_NOTIFY
+    event.CommandKind = t.XTP_COMMAND_ID
+    event.CommandID = 7
+    return event
+end
+
+func boundaries(t.CodecConfig config)
+    array<t.Header> headers = []
+    array<bytes> names = []
+    array<bytes> bodies = []
+    auto empty, nothing = t.Codec.encodeSizeBatch(config, headers, names, bodies)
+    assert empty == t.XTP_E_ARGUMENT
+    for i in range(65)
+        headers.append(header())
+        names.append(b"")
+        bodies.append(b"hi")
+    end
+    auto full, n = t.Codec.encodeSizeBatch(config, headers, names, bodies, 64)
+    assert full == t.XTP_OK and n == 2176
+    auto output = Buffer(int(n))
+    assert output.resize(int(n))
+    auto code, size = t.Codec.encodeBatch(output, config, headers, names, bodies, 64)
+    assert code == t.XTP_OK and size == n
+    auto data = output.toBytes()
+    auto tooMany, unused = t.Codec.encodeBatch(output, config, headers, names, bodies)
+    assert tooMany == t.XTP_E_ARGUMENT and data == output.toBytes()
+    bool mismatch = false
+    try
+        t.Codec.encodeBatch(output, config, headers, names, [b"a", b"b"])
+    catch Error
+        mismatch = true
+    end
+    assert mismatch and data == output.toBytes()
+    config.MaxBatch = 1
+    auto limited, ignored = t.Codec.encodeSizeBatch(config, headers, names, bodies, 2)
+    assert limited == t.XTP_E_ARGUMENT
+end
+
+func expected(t.CodecConfig config) as bytes
+    auto one = Buffer(43)
+    assert one.resize(43)
+    auto a, x = t.Codec.encodeArray(one, config, header(), b"", b"hi", [b"one"])
+    assert a == t.XTP_OK and x == 43
+    auto two = Buffer(51)
+    assert two.resize(51)
+    auto b, y = t.Codec.encodeTable(two, config, header(), b"", b"ok", [b"city"], [b"tokyo"])
+    assert b == t.XTP_OK and y == 51
+    return one.toBytes() + two.toBytes()
+end
+
+func mixed(t.CodecConfig config)
+    array<t.Header> headers = [header(), header()]
+    array<bytes> names = [b"", b""]
+    array<bytes> bodies = [b"hi", b"ok"]
+    t.ParamRange first
+    first.Kind = t.XTP_PARAMS_ARRAY
+    first.Offset = 1
+    first.Count = 1
+    t.ParamRange second
+    second.Kind = t.XTP_PARAMS_TABLE
+    second.Offset = 1
+    second.Count = 1
+    array<t.ParamRange> parts = [first, second]
+    array<bytes> values = [b"skip", b"one"]
+    array<bytes> keys = [b"UPPER", b"city"]
+    array<bytes> fields = [b"unused", b"tokyo"]
+    auto code, n = t.Codec.encodeSizeBatchParams(config, headers, names, bodies, parts, -1, values, -1, keys, fields)
+    assert code == t.XTP_OK and n == 94
+    auto short = Buffer(93)
+    assert short.resize(93)
+    auto before = short.toBytes()
+    auto small, ignored = t.Codec.encodeBatchParams(short, config, headers, names, bodies, parts, -1, values, -1, keys, fields)
+    assert small == t.XTP_E_CAPACITY and before == short.toBytes()
+    auto output = Buffer(int(n))
+    assert output.resize(int(n))
+    auto written, size = t.Codec.encodeBatchParams(output, config, headers, names, bodies, parts, -1, values, -1, keys, fields)
+    assert written == t.XTP_OK and size == n
+    auto data = expected(config)
+    assert output.toBytes() == data
+    bodies[0] = b"replaced"
+    keys[1] = b"UPPER"
+    auto badKey, badN = t.Codec.encodeBatchParams(output, config, headers, names, bodies, parts, -1, values, -1, keys, fields)
+    assert badKey == t.XTP_E_VALUE and output.toBytes() == data
+    keys[1] = b"city"
+    auto badValues, badV = t.Codec.encodeSizeBatchParams(config, headers, names, bodies, parts, -1, values, 1, keys, fields)
+    assert badValues == t.XTP_E_ARGUMENT
+    auto badFields, badF = t.Codec.encodeBatchParams(output, config, headers, names, bodies, parts, -1, values, -1, keys, fields, 1)
+    assert badFields == t.XTP_E_ARGUMENT and output.toBytes() == data
+    auto invalid = second
+    invalid.Offset = c_size(uint64(18446744073709551615))
+    parts[1] = invalid
+    auto badRange, x = t.Codec.encodeBatchParams(output, config, headers, names, bodies, parts, -1, values, -1, keys, fields)
+    assert badRange == t.XTP_E_ARGUMENT and output.toBytes() == data
+    invalid.Offset = 0
+    invalid.Count = c_size(uint64(18446744073709551615))
+    parts[1] = invalid
+    auto overflow, y = t.Codec.encodeSizeBatchParams(config, headers, names, bodies, parts, -1, values, -1, keys, fields)
+    assert overflow == t.XTP_E_ARGUMENT
+    invalid.Kind = 77
+    invalid.Count = 1
+    parts[1] = invalid
+    auto badKind, z = t.Codec.encodeSizeBatchParams(config, headers, names, bodies, parts, -1, values, -1, keys, fields)
+    assert badKind == t.XTP_E_VALUE
+    bool mismatch = false
+    try
+        t.Codec.encodeBatchParams(output, config, headers, names, bodies, parts, -1, values, -1, keys, [b"short"])
+    catch Error
+        mismatch = true
+    end
+    assert mismatch and output.toBytes() == data
+    parts[1] = second
+    first.Count = 0
+    first.Offset = 0
+    array<bytes> none = []
+    parts[0] = first
+    auto noArgs, total = t.Codec.encodeSizeBatchParams(config, headers, names, bodies, parts, 1, none, -1, none, none)
+    assert noArgs == t.XTP_OK and total == 40
+end
+
+func main(...) as int
+    auto config = t.Codec.configInit()
+    boundaries(config)
+    mixed(config)
+    println("xtp batch limits, parameter ranges and atomic encoding passed")
+    return 0
+end

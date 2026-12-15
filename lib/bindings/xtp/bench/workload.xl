@@ -84,6 +84,17 @@ func writeOffer(p.OutputView output, p.Accepted accepted) as c_int
     return p.XTP_OK
 end
 
+func parameterRanges() as array<p.ParamRange>
+    p.ParamRange first
+    first.Kind = p.XTP_PARAMS_ARRAY
+    first.Count = 1
+    p.ParamRange second
+    second.Kind = p.XTP_PARAMS_TABLE
+    second.Count = 1
+    array<p.ParamRange> parts = [first, second]
+    return parts
+end
+
 func measureSession(int count, c_int scenario, bytes input)
     auto config = p.Session.configInit()
     bytes key = b"z"
@@ -147,6 +158,7 @@ func measureSession(int count, c_int scenario, bytes input)
     array<p.SubmitOptions> choices = [options, options]
     array<bytes> names = [name, name]
     array<bytes> bodies = [body, body]
+    auto parts = parameterRanges()
     auto before = heap()
     auto start = now()
     for i in range(count)
@@ -176,6 +188,12 @@ func measureSession(int count, c_int scenario, bytes input)
             assert submitted == p.XTP_OK and ops.Count == 2
             auto sent, done = session.drain(1, write, uint64(1))
             assert sent == p.XTP_OK and done.Bytes == 68 and done.Frames == 2
+        elseif scenario == 35 then
+            auto submitted, ops = session.submitBatchParams(uint64(1), messages, names, bodies, choices,
+                parts, -1, values, 1, keys, values, 1)
+            assert submitted == p.XTP_OK and ops.Count == 2
+            auto sent, done = session.drain(1, write, uint64(1))
+            assert sent == p.XTP_OK and done.Bytes == 89 and done.Frames == 2
         elseif scenario == 22 then
             p.WsInput initial
             initial.Binding = uint64(1)
@@ -213,7 +231,7 @@ func measureSession(int count, c_int scenario, bytes input)
     assert checked == p.XTP_OK
     if scenario == 18 or scenario == 22 or scenario == 29 or scenario == 30 then assert totals.Messages == uint64(count) end
     if scenario == 19 or scenario == 20 or scenario == 27 or scenario == 28 then assert totals.Completed == uint64(count) end
-    if scenario == 21 then assert totals.Completed == uint64(count * 2) end
+    if scenario == 21 or scenario == 35 then assert totals.Completed == uint64(count * 2) end
     assert session.close(uint64(1)) == p.XTP_CLOSED
     session.release()
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
@@ -302,6 +320,59 @@ func measureRudp(bool native, int count, c_int scenario)
     end
 end
 
+func measureBatchCodec(int count, c_int scenario)
+    auto config = p.Codec.configInit()
+    p.Header header
+    header.Type = p.XTP_NOTIFY
+    header.CommandKind = p.XTP_COMMAND_ID
+    header.CommandID = 7
+    array<p.Header> packets = [header, header]
+    bytes name = b""
+    bytes body = b"hi"
+    array<bytes> names = [name, name]
+    array<bytes> bodies = [body, body]
+    auto parts = parameterRanges()
+    array<bytes> keys = [b"z"]
+    array<bytes> values = [b"\x00ab"]
+    auto output = Buffer(89)
+    assert output.resize(89)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 31 then
+            auto code, n = p.Codec.encodeSizeBatch(config, packets, names, bodies)
+            assert code == p.XTP_OK and n == 68
+        elseif scenario == 32 then
+            auto code, n = p.Codec.encodeBatch(output, config, packets, names, bodies)
+            assert code == p.XTP_OK and n == 68
+        elseif scenario == 33 then
+            auto code, n = p.Codec.encodeSizeBatchParams(config, packets, names, bodies, parts, -1, values, -1, keys, values)
+            assert code == p.XTP_OK and n == 89
+        else
+            auto code, n = p.Codec.encodeBatchParams(output, config, packets, names, bodies, parts, -1, values, -1, keys, values)
+            assert code == p.XTP_OK and n == 89
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if scenario == 32 then
+        auto single = Buffer(34)
+        assert single.resize(34)
+        auto ok, n = p.Codec.encode(single, config, header, name, body)
+        assert ok == p.XTP_OK and n == 34 and output.resize(68)
+        assert output.toBytes() == single.toBytes() + single.toBytes()
+    elseif scenario == 34 then
+        auto a = Buffer(43)
+        auto b = Buffer(46)
+        assert a.resize(43) and b.resize(46)
+        auto ok, first = p.Codec.encodeArray(a, config, header, name, body, values)
+        auto sent, second = p.Codec.encodeTable(b, config, header, name, body, keys, values)
+        assert ok == p.XTP_OK and sent == p.XTP_OK and first + second == 89
+        assert output.toBytes() == a.toBytes() + b.toBytes()
+    end
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
     if scenario == 25 or scenario == 26 then
         measureRudp(native, count, scenario)
@@ -323,6 +394,10 @@ func measure(bool native, int count, c_int scenario)
     bytes input = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
     if scenario == 23 or scenario == 24 then
         measurePolicy(count, scenario)
+        return
+    end
+    if scenario >= 31 and scenario <= 34 then
+        measureBatchCodec(count, scenario)
         return
     end
     if scenario >= 15 then
@@ -426,6 +501,11 @@ func main(...) as int
     if name == "submitTable" then mode = 28 end
     if name == "messageFind" then mode = 29 end
     if name == "replyTable" then mode = 30 end
+    if name == "batchSize" then mode = 31 end
+    if name == "batchEncode" then mode = 32 end
+    if name == "mixedSize" then mode = 33 end
+    if name == "mixedEncode" then mode = 34 end
+    if name == "mixedSubmit" then mode = 35 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

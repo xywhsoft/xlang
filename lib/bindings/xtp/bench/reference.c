@@ -197,6 +197,10 @@ static int measureSession(size_t count, int scenario, xbytesview input, XtpSampl
     if (scenario == 27) message.Params = xtpArray(values, 2);
     if (scenario == 28) message.Params = xtpTable(fields, 2);
     xtpmessage messages[2] = {message, message};
+    if (scenario == 35) {
+        messages[0].Params = xtpArray(values, 1);
+        messages[1].Params = xtpTable(fields, 1);
+    }
     xtpsubmitoptions options[2] = {option, option};
     xtpinfo info;
     XtpSample before;
@@ -226,11 +230,11 @@ static int measureSession(size_t count, int scenario, xbytesview input, XtpSampl
                 if (xtpDrain(s, 1, writeOffer, NULL, NULL, 1, &p) != XTP_OK || p.Bytes != 34 || p.Frames != 1)
                     goto fail;
             }
-        } else if (scenario == 21) {
+        } else if (scenario == 21 || scenario == 35) {
             xtpoperationtoken ops[2];
             xtpwriteprogress p;
             if (xtpSubmitBatch(s, messages, 2, options, 1, ops) != XTP_OK ||
-                xtpDrain(s, 1, writeOffer, NULL, NULL, 1, &p) != XTP_OK || p.Bytes != 68 || p.Frames != 2)
+                xtpDrain(s, 1, writeOffer, NULL, NULL, 1, &p) != XTP_OK || p.Bytes != (scenario == 21 ? 68u : 89u) || p.Frames != 2)
                 goto fail;
         } else if (scenario == 22) {
             xtpwsinput cursor = {s, 1, 1, false};
@@ -266,7 +270,7 @@ static int measureSession(size_t count, int scenario, xbytesview input, XtpSampl
     if (!s) return 1;
     if (xtpInfo(s, &info) != XTP_OK || ((scenario == 18 || scenario == 22 || scenario == 29 || scenario == 30) && info.Messages != count) ||
         ((scenario == 19 || scenario == 20 || scenario == 27 || scenario == 28) && info.Completed != count) ||
-        (scenario == 21 && info.Completed != count * 2)) goto fail;
+        ((scenario == 21 || scenario == 35) && info.Completed != count * 2)) goto fail;
     return xtpClose(s, 1) == XTP_CLOSED && xtpDestroy(s) == XTP_OK;
 fail:
     if (s) {
@@ -276,8 +280,51 @@ fail:
     return 0;
 }
 
+static int measureBatchCodec(size_t count, int scenario, XtpSample* sample)
+{
+    xtpcodecconfig config;
+    xtpCodecConfigInit(&config);
+    const xbytesview value = {(const uint8_t*)"\0ab", 3};
+    const xtpfield field = {{"z", 1}, value};
+    xtppacket item = {.Type = XTP_NOTIFY, .Command = xtpCmdID(7), .Body = {(const uint8_t*)"hi", 2}};
+    xtppacket packets[] = {item, item};
+    size_t expected = 68;
+    if (scenario >= 33) {
+        packets[0].Params = xtpArray(&value, 1);
+        packets[1].Params = xtpTable(&field, 1);
+        expected = 89;
+    }
+    uint8_t wire[89];
+    XtpSample before;
+    xtpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        size_t n;
+        xtpresult code;
+        if (scenario == 31 || scenario == 33)
+            code = xtpEncodeSize(packets, 2, &config, &n);
+        else
+            code = xtpEncode(packets, 2, &config, wire, sizeof(wire), &n);
+        if (code != XTP_OK || n != expected) return 0;
+    }
+    double elapsed = xrtTimer() - start;
+    xtpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    if (scenario == 32 || scenario == 34) {
+        size_t a, b;
+        uint8_t reference[89];
+        if (xtpEncode(packets, 1, &config, reference, sizeof(reference), &a) != XTP_OK ||
+            xtpEncode(packets + 1, 1, &config, reference + a, sizeof(reference) - a, &b) != XTP_OK ||
+            a + b != expected || memcmp(wire, reference, expected)) return 0;
+    }
+    return 1;
+}
+
 int xtpReference(size_t count, int scenario, XtpSample* sample)
 {
+    if (scenario >= 31 && scenario <= 34) return measureBatchCodec(count, scenario, sample);
     static const unsigned char input[] = {
         'x','t','p',3,58,0,0,0,0,0,0,0,0,0,0,0,5,0,4,0,20,0,0,0,0,0,0,0,0,0,0,0,
         'p','o','s','t',2,0,1,0,4,0,0,0,2,0,6,0,0,0,'z',0,'a','b','a','a','h','i'

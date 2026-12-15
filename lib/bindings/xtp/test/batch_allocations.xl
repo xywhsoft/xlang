@@ -1,0 +1,191 @@
+import "xtp" as t
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func accept(t.SessionView session, t.MessageView message) as t.Decision
+    return t.Delivery.accept()
+end
+
+func bindStream(t.Session session) as uint64
+    t.Lane lane
+    lane.ID = 1
+    lane.Mode = t.XTP_INPUT_STREAM
+    lane.Reliable = true
+    array<t.Lane> lanes = [lane]
+    auto status, id = session.bind(false, true, uint64(0), lanes)
+    assert status == t.XTP_OK
+    return id
+end
+
+func cycle(bool callback)
+    auto config = t.Session.configInit()
+    t.Message message
+    message.Type = t.XTP_NOTIFY
+    message.CommandKind = t.XTP_COMMAND_ID
+    message.CommandID = 7
+    t.SubmitOptions options
+    options.LaneID = 1
+    array<t.Message> messages = [message, message]
+    array<bytes> names = [b"", b""]
+    array<bytes> bodies = [b"hi", b"ok"]
+    array<t.SubmitOptions> choices = [options, options]
+    t.ParamRange first
+    first.Kind = t.XTP_PARAMS_ARRAY
+    first.Count = 1
+    t.ParamRange second
+    second.Kind = t.XTP_PARAMS_TABLE
+    second.Count = 1
+    array<t.ParamRange> parts = [first, second]
+    array<bytes> values = [b"one"]
+    array<bytes> keys = [b"city"]
+    array<bytes> fields = [b"tokyo"]
+
+    t.Header event
+    event.Type = t.XTP_NOTIFY
+    event.CommandKind = t.XTP_COMMAND_ID
+    event.CommandID = 7
+    array<t.Header> headers = [event, event]
+    auto output = Buffer(94)
+    assert output.resize(94)
+    auto original = output.toBytes()
+    bool encoded = false
+    for i in range(10)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(i))
+        try
+            auto code, n = t.Codec.encodeBatchParams(output, config.Reader.Codec, headers, names, bodies, parts, -1,
+                values, -1, keys, fields)
+            assert code == t.XTP_OK and n == 94
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected == failed
+        if not injected then
+            assert i >= 3
+            encoded = true
+            break
+        end
+        assert original == output.toBytes()
+    end
+    assert encoded
+    auto expected = output.toBytes()
+
+    t.MessageHandler handler = accept
+    if callback then
+        handler = func(t.SessionView control, t.MessageView item) as t.Decision
+            auto rc, ops = control.submitBatchParams(uint64(1), messages, names, bodies, choices, parts, -1,
+                values, -1, keys, fields)
+            assert rc == t.XTP_OK and ops.Count == 2 and ops.Entries[0]._Opaque[1] != ops.Entries[1]._Opaque[1]
+            return t.Delivery.accept()
+        end
+    end
+    auto session = t.Session.open(config, handler)
+    auto id = bindStream(session)
+    if callback then
+        auto one = Buffer(32)
+        assert one.resize(32)
+        auto ok, n = t.Codec.encode(one, config.Reader.Codec, event, b"", b"")
+        assert ok == t.XTP_OK
+        auto rc, progress = session.input(id, 1, one, false, uint64(1))
+        assert rc == t.XTP_OK and progress.Frames == 1
+    else
+        keys[0] = b"UPPER"
+        auto bad, lost = session.submitBatchParams(uint64(1), messages, names, bodies, choices, parts, -1,
+            values, -1, keys, fields)
+        assert bad == t.XTP_E_VALUE and lost.Count == 0
+        keys[0] = b"city"
+        auto rangeError, none = session.submitBatchParams(uint64(1), messages, names, bodies, choices, parts, -1,
+            values, -1, keys, fields, 0)
+        assert rangeError == t.XTP_E_ARGUMENT and none.Count == 0
+        auto checked, start = session.info()
+        assert checked == t.XTP_OK and start.TxFrames == 0 and start.Submitted == 0
+        bool complete = false
+        for i in range(16)
+            bool failed = false
+            bool injected = false
+            bool sent = false
+            assert failAfter(uint64(i))
+            try
+                auto code, ops = session.submitBatchParams(uint64(1), messages, names, bodies, choices, parts, -1,
+                    values, -1, keys, fields)
+                if code == t.XTP_OK then
+                    assert ops.Count == 2 and ops.Entries[0]._Opaque[1] != ops.Entries[1]._Opaque[1]
+                    sent = true
+                else
+                    assert code == t.XTP_E_MEMORY and ops.Count == 0
+                end
+            catch Error
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            if not injected then
+                assert not failed and sent and i >= 5
+                complete = true
+                break
+            end
+            auto state, info = session.info()
+            assert not sent and state == t.XTP_OK and info.TxFrames == 0 and info.TxBytes == 0
+            assert info.Submitted == 0 and info.Completed == 0 and info.Pending == 0
+        end
+        assert complete
+    end
+    values[0] = b"changed"
+    fields[0] = b"changed"
+    auto sent, offer, wire = session.output()
+    if sent != t.XTP_OK or wire == null then throw RuntimeError "missing batch" end
+    assert offer.Frames == 2 and wire == expected
+    assert session.advance(offer.Ticket, c_size(94), uint64(2)) == t.XTP_OK
+    auto state, info = session.info()
+    assert state == t.XTP_OK and info.Completed == 2 and info.TxBytes == 0
+    assert session.close(uint64(2)) == t.XTP_CLOSED
+    session.release()
+end
+
+func main(...) as int
+    cycle(true)
+    cycle(false)
+    auto before = heapSnapshot()
+    for i in range(8)
+        cycle(true)
+        cycle(false)
+    end
+    auto after = heapSnapshot()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount and before.OverflowCount == after.OverflowCount
+    assert before.UnderflowCount == after.UnderflowCount
+    println("xtp mixed submission, allocation rollback, retry and callback passed")
+    return 0
+end

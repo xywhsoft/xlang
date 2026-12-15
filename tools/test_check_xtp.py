@@ -102,12 +102,35 @@ class CodecMapping(unittest.TestCase):
             with self.subTest(member=member), self.assertRaises(ValueError):
                 language_mapping(self.table, self.source.replace(line, line.replace(old, new)))
 
+    def test_batch_parameter_layout(self):
+        mapping, _ = language_mapping(self.table, self.source)
+        self.assertEqual(len(mapping["xtpEncodeSize"]["language"]), 5)
+        self.assertEqual(len(mapping["xtpEncode"]["language"]), 5)
+        self.assertEqual(len(mapping["xtpSubmitBatch"]["language"]), 4)
+        for member, old, new in [
+            ("ParamRange", "c_size Offset", "c_uint Offset"),
+            ("EncodeBatch", '"Header",0', '"Header",1'),
+            ("EncodeBatchParams", '"Packet.Name.Data"', '"Packet.Body.Data"'),
+            ("EncodeSizeBatchParams", 'int valueCount', 'c_uint valueCount'),
+            ("EncodeSizeBatch", '@c_outputs(-1,3)', '@c_outputs(-1,4)'),
+            ("SessionBatchParams", '"Item.Options",3', '"Item.Options",4'),
+            ("SessionViewBatchParams", '"Params",4', '"Params",3'),
+            ("SessionBatchParams", '@c_array_group(6,9,2', '@c_array_group(6,9,1'),
+            ("SessionViewBatchParams", '"Value.Data","Value.Size",1', '"Value.Data","Value.Size",0'),
+        ]:
+            start = self.source.index('"' + ('XL6Xtp' if member == "ParamRange" else "xl6Xtp") + member + '"')
+            original = self.source[start:self.source.index("\nend", start)].split("\n    extern ")[0]
+            self.assertIn(old, original)
+            changed = original.replace(old, new, 1)
+            with self.subTest(member=member, old=old), self.assertRaises(ValueError):
+                language_mapping(self.table, self.source.replace(original, changed, 1))
+
     def test_array_layout_and_output_slots(self):
         mapping, _ = language_mapping(self.table, self.source)
         for write in (False, True):
             name = "xtpEncode" if write else "xtpEncodeSize"
             native, logical = (6, 5) if write else (4, 4)
-            for count, line in enumerate(mapping[name]["language"]):
+            for count, line in enumerate(mapping[name]["language"][:3]):
                 with self.subTest(line=line):
                     self.assertIn(f"@c_outputs(-1,{native + (2 if count else 0)})", line)
                     self.assertEqual(line.count("@c_array_span_field("), count)

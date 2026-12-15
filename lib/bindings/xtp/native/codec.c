@@ -57,6 +57,61 @@ int xl6XtpEncodeTable(void* output, size_t capacity, const xtpcodecconfig* confi
     return xtpEncode(&input, 1, config, output, capacity, size);
 }
 
+static int projectPackets(xtppacket* packets, const XL6XtpPacketParams* items, size_t count,
+    const xbytesview* values, size_t valueCount, const xtpfield* fields, size_t fieldCount)
+{
+    for (size_t i = 0; i < count; ++i) {
+        const XL6XtpPacket* p = &items[i].Packet;
+        xtpparams params;
+        if (!xl6XtpBatchRange(&items[i].Params, values, valueCount, fields, fieldCount, &params))
+            return XTP_E_ARGUMENT;
+        packets[i] = packet(&p->Header, p->Name, p->Body, params);
+    }
+    return XTP_OK;
+}
+
+int xl6XtpEncodeSizeBatch(const xtpcodecconfig* config,
+    const XL6XtpPacket* items, size_t count, size_t* size)
+{
+    if (!count || count > XTP_BATCH_MAX) return xtpEncodeSize(NULL, count, config, size);
+    xtppacket packets[XTP_BATCH_MAX];
+    for (size_t i = 0; i < count; ++i)
+        packets[i] = packet(&items[i].Header, items[i].Name, items[i].Body, xtpTable(NULL, 0));
+    return xtpEncodeSize(packets, count, config, size);
+}
+
+int xl6XtpEncodeBatch(void* output, size_t capacity, const xtpcodecconfig* config,
+    const XL6XtpPacket* items, size_t count, size_t* size)
+{
+    if (!count || count > XTP_BATCH_MAX) return xtpEncode(NULL, count, config, output, capacity, size);
+    xtppacket packets[XTP_BATCH_MAX];
+    for (size_t i = 0; i < count; ++i)
+        packets[i] = packet(&items[i].Header, items[i].Name, items[i].Body, xtpTable(NULL, 0));
+    return xtpEncode(packets, count, config, output, capacity, size);
+}
+
+int xl6XtpEncodeSizeBatchParams(const xtpcodecconfig* config,
+    const XL6XtpPacketParams* items, size_t count,
+    const xbytesview* values, size_t valueCount, const xtpfield* fields, size_t fieldCount, size_t* size)
+{
+    if (!count || count > XTP_BATCH_MAX) return xtpEncodeSize(NULL, count, config, size);
+    xtppacket packets[XTP_BATCH_MAX];
+    int result = projectPackets(packets, items, count, values, valueCount, fields, fieldCount);
+    if (result != XTP_OK) return result;
+    return xtpEncodeSize(packets, count, config, size);
+}
+
+int xl6XtpEncodeBatchParams(void* output, size_t capacity, const xtpcodecconfig* config,
+    const XL6XtpPacketParams* items, size_t count,
+    const xbytesview* values, size_t valueCount, const xtpfield* fields, size_t fieldCount, size_t* size)
+{
+    if (!count || count > XTP_BATCH_MAX) return xtpEncode(NULL, count, config, output, capacity, size);
+    xtppacket packets[XTP_BATCH_MAX];
+    int result = projectPackets(packets, items, count, values, valueCount, fields, fieldCount);
+    if (result != XTP_OK) return result;
+    return xtpEncode(packets, count, config, output, capacity, size);
+}
+
 int xl6XtpDecode(const xtpcodecconfig* config, const void* input, size_t size, XL6XtpFrame* output)
 {
     xtpframeview frame;
