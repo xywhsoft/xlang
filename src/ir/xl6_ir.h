@@ -8450,11 +8450,12 @@ XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule*, XL6_IrNodeId);
 enum {
     XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT = 8,
     XL6_IR_LOCAL_DIGEST_COUNT = 10,
-    XL6_IR_LOCAL_BINARY_OUTPUT_COUNT = 12,
+    XL6_IR_LOCAL_BINARY_OUTPUT_COUNT = 15,
     XL6_IR_LOCAL_CODEC_OUTPUT_MASK = (1u << 3) - 1u,
     XL6_IR_LOCAL_ENCODING_OUTPUT_MASK = ((1u << 6) - 1u) & ~XL6_IR_LOCAL_CODEC_OUTPUT_MASK,
     XL6_IR_LOCAL_TEXT_OUTPUT_MASK = 1u << 6,
-    XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK = ((1u << 5) - 1u) << 7
+    XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK = ((1u << 5) - 1u) << 7,
+    XL6_IR_LOCAL_CHACHA20_OUTPUT_MASK = 7u << 12
 };
 typedef struct XL6_IrLocalDigest {
     uint32_t bit;
@@ -8649,11 +8650,10 @@ typedef struct XL6_IrLocalStreamCall {
     /* Native operand order, including an optional receiver. */
     XL6_IrLocalOwnerArgument ownerArguments[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     XL6_IrNodeId spanArgument;
-    XL6_IrNodeId secondSpanArgument; /* Only for two leading byte inputs. */
+    XL6_IrNodeId secondSpanArgument, thirdSpanArgument; /* Additional leading byte inputs. */
     size_t spanOperand;
     XL6_IrLocalSpanResult spanResult;
-    unsigned managedSpanPlusOne; /* Set by verification for a mixed pair. */
-    unsigned managedDigestInputs; /* Verified borrowed bytes for a private HMAC result. */
+    unsigned managedByteInputs; /* Verified managed borrows, indexed by native operand. */
     bool crc32; /* Preserve wrapper operands, including the optional uint32 seed. */
     bool digestBuffer; /* The digest ABI already borrows the raw xbuffer. */
     const XL6_IrCallTarget* alternateSpan;
@@ -8674,10 +8674,20 @@ static inline bool xl6IrLocalHmac(const XL6_IrLocalStreamCall* call)
     return call->digest && call->digest->textSpan;
 }
 
+static inline bool xl6IrLocalChaCha20(const XL6_IrLocalStreamCall* call)
+{
+    return call->binaryOutput && (call->binaryOutput->bit & XL6_IR_LOCAL_CHACHA20_OUTPUT_MASK);
+}
+
+static inline bool xl6IrLocalChaCha20Buffer(const XL6_IrLocalStreamCall* call)
+{
+    return xl6IrLocalChaCha20(call) && call->ownerArguments[2].origin;
+}
+
 static inline XL6_IrNodeId xl6IrLocalSpanInput(const XL6_IrLocalStreamCall* call, size_t operand)
 {
     return operand == call->spanOperand ? call->spanArgument :
-        operand == 1 ? call->secondSpanArgument : 0;
+        operand == 1 ? call->secondSpanArgument : operand == 2 ? call->thirdSpanArgument : 0;
 }
 
 static inline XL6_IrNodeId xl6IrLocalHashSpan(const XL6_IrLocalStreamCall* call, size_t operand)
@@ -8733,7 +8743,8 @@ static inline bool xl6IrLocalReaderBufferFactory(const XL6_IrLocalStreamCall* ca
 
 static inline bool xl6IrLocalReceiverlessOwnerCall(const XL6_IrLocalStreamCall* call)
 {
-    return call->digestBuffer || (call->crc32 && !call->spanArgument) ||
+    return call->digestBuffer || xl6IrLocalChaCha20Buffer(call) ||
+        (call->crc32 && !call->spanArgument) ||
         (call->dateTime && call->dateTime->result == XL6_IR_LOCAL_DATETIME_FROM_LOCAL) ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE;

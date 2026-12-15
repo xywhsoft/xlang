@@ -135,9 +135,10 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 needs->needsLocalUtf8Validator = 1;
             } else if (call.digest && module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
                 needs->localDigestOperations |= call.digest->bit;
-                if (call.managedDigestInputs) needs->needsXValueRuntime = 1;
+                if (call.managedByteInputs) needs->needsXValueRuntime = 1;
             } else if (call.binaryOutput && module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
                 needs->localBinaryOutputOperations |= call.binaryOutput->bit;
+                if (call.managedByteInputs) needs->needsXValueRuntime = 1;
             } else if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY) {
                 needs->ioBridgeOperations |= XL6_IO_BIT(COPY);
             } else if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE) {

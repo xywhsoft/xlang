@@ -674,8 +674,27 @@ $cases = @(
     @{
         Name = "chacha20_without_buffer"
         Source = "test\cases\stdlib_crypto_chacha20_only.xl"
-        Required = @("XRT_MODULE_CRYPTO_CHACHA20", "XRT_MODULE_VALUE")
-        Forbidden = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_TLS")
+        Required = @("XRT_MODULE_CRYPTO_CHACHA20")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_TLS")
+        RequiredGeneratedC = @("static_bytes_", " = xl6CryptoChaCha20Raw(key, nonce, data,", "xl6COwnedDropValueV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6CryptoChaCha20BytesV1(", "xl6CryptoChaCha20BytesSpanV1(", "xl6COwnedCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "chacha20_private_inputs"
+        Source = "test\cases\stdlib_crypto_chacha20_values.xl"
+        Required = @("XRT_MODULE_CRYPTO_CHACHA20", "XRT_MODULE_CODEC_HEX", "XRT_MODULE_BUFFER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_TLS")
+        RequiredGeneratedC = @(" = xl6CryptoChaCha20Raw(key, nonce, data,", "xl6TextSelectRaw(&text,", " = xl6BufferChecked(v", "xl6COwnedDropValueV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NativeHandle", "xl6CryptoChaCha20BufferV1(", "xl6CryptoChaCha20TextV1(", "xl6CryptoChaCha20BytesV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "chacha20_mixed"
+        Source = "test\cases\stdlib_crypto_chacha20_mixed.xl"
+        Required = @("XRT_MODULE_CRYPTO_CHACHA20", "XRT_MODULE_BUFFER", "XRT_MODULE_VALUE")
+        Forbidden = @("XRUNTIME_MODULE_TYPED_", "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_TLS")
+        RequiredGeneratedC = @(" = xl6CryptoChaCha20BytesSpanV1(view0, view1,", " = xl6CryptoChaCha20Raw(key, nonce, data,", " = xl6BufferChecked(v", "xl6BufferHandlePolicyV1Get(", " = xl6CryptoChaCha20BufferV1(", "native_access_2.raw")
         ExpectedOutput = ""
     },
     @{

@@ -18,7 +18,8 @@ def main():
     driver=Path(build['Driver']);assert sha(driver)==build['DriverSha256'].lower()
     cc=Path(shutil.which('gcc')).resolve();objdump=Path(shutil.which('objdump')).resolve()
     ps=Path(os.environ['WINDIR'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
-    cases=controls/'test/cases';selected=('stdlib_crypto_chacha20_values','stdlib_crypto_chacha20_only')
+    cases=controls/'test/cases';selected=('stdlib_crypto_chacha20_values','stdlib_crypto_chacha20_only',
+                                          'stdlib_crypto_chacha20_mixed')
     negative=cases/'bad_stdlib_crypto_chacha20_legacy.xl'
     inputs=[Path(__file__).resolve(),public/'build.json',driver,cc,objdump,ps,negative,
         root/'tools/build_xlir_validation_driver.ps1',cases/'xlir_codec_template_contract.c',cases/'stdlib53_pruning_plan.c']
@@ -47,8 +48,9 @@ def main():
             for mode in ('emit','run','module','exe'):
                 run(name+'.'+mode,[driver,case,mode,prefix])
             generated=Path(str(prefix)+'.c');text=generated.read_text(encoding='utf8')
-            assert 'xl6CryptoChaCha20' in text and 'xl6_xrt_chacha20' not in text
-            assert not re.search(r'(?m)^[^;\n]*\bxl6Crypto\w*\([^;\n]*\)\s*\{',text)
+            assert 'xl6CryptoChaCha20Raw(' in text and 'xl6_xrt_chacha20' not in text
+            # A call can pass (xbytesview){...}. Only match a function declarator.
+            assert not re.search(r'(?m)^[^;={}\n]*\bxl6Crypto\w*\([^;{}]*\)\s*\{',text)
             for opt in ('O0','O2'):
                 run(name+'.syntax-'+opt,[cc,'-std=c11','-Wall','-Wextra','-Werror','-'+opt,'-fsyntax-only',
                     '-Wno-unused-function','-Wno-unused-label','-Wno-unused-variable','-Wno-unused-parameter',
@@ -61,12 +63,15 @@ def main():
             run(name+'.standalone',[image],cwd=relocated)
             run(name+'.ir-contract',[binaries['xlir_codec_template_contract'],case])
             plan=json.loads(run(name+'.plan',[binaries['stdlib53_pruning_plan'],case]))
-            if name.endswith('_only'):
-                sources={Path(p).name for p in plan['Sources']}
-                assert {p for p in sources if p.startswith('xl6_crypto_')} == {
-                    'xl6_crypto_chacha20.c', 'xl6_crypto_chacha20_core.c'
-                }
-                assert not any(p.startswith(('xl6_tls_','xl6_x509_','xl6_der_','xl6_pem_')) for p in sources)
+            sources={Path(p).name for p in plan['Sources']}
+            assert 'XRT_MODULE_CRYPTO_CHACHA20' in plan['NativeModules']
+            if name.endswith('_mixed'):
+                assert {'xl6_crypto_chacha20.c','xl6_crypto_chacha20_core.c','xl6_crypto_chacha20_buffer.c'} <= sources
+                assert 'xl6CryptoChaCha20BytesSpanV1(' in text and 'xl6CryptoChaCha20BufferV1(' in text
+            else:
+                assert 'xrtValue' not in text
+                assert not any(p.startswith('xl6_crypto_') for p in sources)
+            assert not any(p.startswith(('xl6_tls_','xl6_x509_','xl6_der_','xl6_pem_')) for p in sources)
         diagnostic=run('legacy-name-rejected',[driver,negative,'emit',out/'legacy'],expected_failure=True)
         assert 'public source compile failed:' in diagnostic and negative.name in diagnostic
         assert '[stdlib] standard library namespace has no such symbol' in diagnostic

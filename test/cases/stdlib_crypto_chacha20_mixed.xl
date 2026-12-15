@@ -1,0 +1,35 @@
+// A later argument can replace both variables. The call still needs the
+// original values, and it must evaluate arguments in source order.
+bytes material = b"0123456789abcdef0123456789abcdef"
+bytes iv = b"123456789012"
+func replaceInputs() as int
+    material = b"changed"
+    iv = b"changed"
+    return 3
+end
+
+// The result crosses a function boundary and must remain writable.
+func encrypt(bytes key, bytes nonce) as bytes
+    return cryptoAdvanced.chacha20(key, nonce, b"a\0b")
+end
+
+func check(bytes key, bytes nonce, bytes input)
+    auto owned = encrypt(key, nonce)
+    auto readOnly = cryptoAdvanced.chacha20(data = input, nonce = iv, key = material, size = replaceInputs())
+    assert material == b"changed" and iv == b"changed"
+    assert readOnly == owned and codec.hexEncode(readOnly) == "2fdc4b"
+    owned[0] = uint8(0)
+    assert owned[0] == 0 and readOnly[0] == uint8(47)
+
+    // A shared Buffer must keep the ordinary handle access checks.
+    auto shared = Buffer("a")
+    auto alias = shared
+    assert alias.append("\0b")
+    assert cryptoAdvanced.chacha20Buffer(key, nonce, shared) == readOnly
+
+    // A private Buffer is read after the final argument has mutated it.
+    auto local = Buffer("a")
+    assert cryptoAdvanced.chacha20Buffer(key, nonce, local, size = local.append("\0b") ? 3 : 0) == readOnly
+end
+
+check(material, iv, b"a\0b")

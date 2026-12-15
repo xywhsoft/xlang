@@ -80,6 +80,8 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         if (expression && expression->sourceKind == XL6_AST_STRING &&
             expression->literalDecoded && expression->storageType == type &&
             ((!parameter && textView) || sipText ||
+             (parameter == 2 && xl6IrLocalChaCha20(call) &&
+              call->binaryOutput->inputAbi == XL6_IR_C_ABI_MANAGED_STRING) ||
              (parameter == 1 && xl6IrLocalDigestKind(call->ownerKind) &&
               call->native->parameterAbis[parameter] == XL6_IR_PARAMETER_ABI_BORROW &&
               call->native->parameterPhysicalAbis[parameter] == XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT) ||
@@ -474,8 +476,8 @@ static int xl6IrLowerLocalScalarCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, c
         return 0;
     if (call.hash.symbol || call.secondSpanArgument) {
         if (!xl6IrLocalOwnerArgumentAvailable(ctx->module, &call)) return 0;
-        bool nativeInput = call.ownerArguments[0].origin != 0;
-        for (size_t p = 0; !nativeInput && p < 2; ++p) {
+        bool nativeInput = call.ownerArguments[0].origin || xl6IrLocalChaCha20Buffer(&call);
+        for (size_t p = 0; !nativeInput && p < (call.thirdSpanArgument ? 3u : 2u); ++p) {
             XL6_IrNodeId span = call.hash.symbol ? xl6IrLocalHashSpan(&call, p) : xl6IrLocalSpanInput(&call, p);
             nativeInput = span && (xl6IrLocalReadSpanStorage(ctx->module, span) ||
                 xl6IrLocalStaticBytesData(ctx->module, span, NULL, NULL) || xl6IrLocalBytesConcat(ctx->module, span) ||

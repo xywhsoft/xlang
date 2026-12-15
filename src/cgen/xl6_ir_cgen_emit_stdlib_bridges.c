@@ -113,7 +113,11 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("#include <__xl_runtime/xl6_text_bytes_raw.h>\n", out);
     if (needs->localBinaryOutputOperations & XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK)
         xl6OutputPuts("#include <__xl_runtime/xl6_compress_raw.h>\n", out);
-    if (needs->localBinaryOutputOperations)
+    if (needs->localBinaryOutputOperations & XL6_IR_LOCAL_CHACHA20_OUTPUT_MASK)
+        xl6OutputPuts("#include <__xl_runtime/xl6_buffer_view.h>\n"
+                      "#include <__xl_runtime/xl6_text_raw.h>\n"
+                      "#include <__xl_runtime/xl6_crypto_chacha20_raw.h>\n", out);
+    if (needs->localBinaryOutputOperations & ~XL6_IR_LOCAL_CHACHA20_OUTPUT_MASK)
         xl6OutputPuts(
             "static void xlir_binary_output_failed(bytes data, size_t length, bool requireAllocation)\n"
             "{\n"

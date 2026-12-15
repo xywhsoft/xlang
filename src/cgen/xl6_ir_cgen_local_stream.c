@@ -98,7 +98,7 @@ static void xl6IrCgenEmitLocalHmac(XL6_Output* out, const XL6_IrModule* module,
                 "        extern void* xl6BufferHandleV1(void*);\n"
                 "        const xbuffer* buffer = xl6BufferHandleV1(v%u);\n"
                 "        if (buffer && xrtGetError() == NULL) ", args[p]);
-        else if (call->managedDigestInputs & (1u << p))
+        else if (call->managedByteInputs & (1u << p))
             xl6OutputPrintf(out,
                 "      xbytesview %s;\n"
                 "      if (!v%u || !xrtValueGetBytes(v%u, &%s)) xrtSetErrorKind(XERR_ARGUMENT);\n"
@@ -110,6 +110,46 @@ static void xl6IrCgenEmitLocalHmac(XL6_Output* out, const XL6_IrModule* module,
     xl6OutputPrintf(out, "projection_ok_%u = %s(key, %s, v%u, %s, &v%u);\n      }\n    }\n",
         result, call->digest->helper, call->digestBuffer ? "xrtBufferView(buffer)" : "data", args[2],
         data->cAbi == XL6_IR_C_ABI_MANAGED_STRING ? "true" : "false", result);
+}
+
+/* Material is always consumed in full. Resolve the message only after all
+ * arguments (including counter and size) have been evaluated. */
+static void xl6IrCgenEmitLocalChaCha20(XL6_Output* out, const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction, const XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+    const unsigned result = instruction->result;
+    xl6OutputPrintf(out, "    v%u = (XL6_COwnedV1){0};\n    bool projection_ok_%u = false;\n    do {\n",
+        result, result);
+    for (size_t p = 0; p < 3; ++p) {
+        const char* name = p == 0 ? "key" : p == 1 ? "nonce" : "data";
+        if (p == 2 && call->binaryOutput->inputAbi == XL6_IR_C_ABI_MANAGED_STRING) {
+            xl6OutputPrintf(out,
+                "      xstrview text = v%u;\n"
+                "      if (!xl6TextSelectRaw(&text, v%u)) break;\n"
+                "      xbytesview data = {(const uint8*)text.Data, text.Size};\n", args[p], args[4]);
+            break;
+        }
+        if (call->ownerArguments[p].origin)
+            xl6OutputPrintf(out,
+                "      const xbuffer* buffer = xl6BufferChecked(v%u);\n"
+                "      if (!buffer) break;\n"
+                "      xbytesview data = xrtBufferView(buffer);\n", args[p]);
+        else if (call->managedByteInputs & (1u << p))
+            xl6OutputPrintf(out,
+                "      xbytesview %s;\n"
+                "      if (!v%u || !xrtValueGetBytes(v%u, &%s)) { xrtSetErrorKind(XERR_ARGUMENT); break; }\n",
+                name, args[p], args[p], name);
+        else xl6OutputPrintf(out, "      xbytesview %s = {(const uint8*)v%u.Data, v%u.Size};\n",
+            name, args[p], args[p]);
+        if (p < 2) xl6OutputPrintf(out, "      if (!xl6BufferSelect(&%s, -1)) break;\n", name);
+        else xl6OutputPrintf(out, "      if (!xl6BufferSelect(&data, v%u)) break;\n", args[4]);
+    }
+    xl6OutputPrintf(out,
+        "      bytes output = %s(key, nonce, data, v%u);\n"
+        "      if (!output) break;\n"
+        "      v%u = (XL6_COwnedV1){output, data.Size, NULL};\n"
+        "      projection_ok_%u = true;\n    } while (0);\n", call->binaryOutput->raw, args[3], result, result);
 }
 
 static void xl6IrCgenEmitLocalThrow(XL6_Output* out, const char* kind, const XL6_IrNode* failure,
@@ -580,6 +620,10 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             else xl6OutputPrintf(out, "v%u = %s(v%u);\n", result, symbol, args[0]);
             return 1;
         }
+        if (xl6IrLocalChaCha20(&call)) {
+            xl6IrCgenEmitLocalChaCha20(out, module, instruction, &call);
+            return 1;
+        }
         if (call.binaryOutput) {
             xl6OutputPrintf(out, "    bool projection_ok_%u;\n    { size_t length = 0;\n      bytes data = %s(", result, symbol);
             for (size_t i = 0; i < instruction->operandCount; ++i) {
@@ -781,13 +825,20 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 "      void* buffer = xl6BufferHandleV1(v%u);\n"
                 "      v%u = buffer && xrtGetError() == NULL ? %s(",
                 module->operands[instruction->firstOperand + bufferOperand], instruction->result, symbol);
-        else if (call.managedSpanPlusOne) {
-            /* Match xl6BufferBytesInput's error for a missing or invalid managed
-             * operand. Both arguments have already been evaluated and anchored. */
-            unsigned managed = module->operands[instruction->firstOperand + call.managedSpanPlusOne - 1];
-            xl6OutputPrintf(out, ");\n      xbytesview view;\n"
-                "      if (!v%u || !xrtValueGetBytes(v%u, &view)) { xrtSetErrorKind(XERR_ARGUMENT); v%u = (%s){0}; }\n"
-                "      else v%u = %s(", managed, managed, instruction->result, resultType, instruction->result, symbol);
+        else if (call.managedByteInputs) {
+            /* A mixed call can borrow more than one already anchored value. */
+            xl6OutputPuts(");\n", out);
+            for (unsigned p = 0; p < instruction->operandCount; ++p)
+                if (call.managedByteInputs & (1u << p)) xl6OutputPrintf(out, "      xbytesview view%u;\n", p);
+            const char* prefix = "      if (";
+            for (unsigned p = 0; p < instruction->operandCount; ++p) {
+                if (!(call.managedByteInputs & (1u << p))) continue;
+                unsigned value = module->operands[instruction->firstOperand + p];
+                xl6OutputPrintf(out, "%s!v%u || !xrtValueGetBytes(v%u, &view%u)", prefix, value, value, p);
+                prefix = " || ";
+            }
+            xl6OutputPrintf(out, ") { xrtSetErrorKind(XERR_ARGUMENT); v%u = (%s){0}; }\n"
+                "      else v%u = %s(", instruction->result, resultType, instruction->result, symbol);
         } else if (call.spanResult) xl6OutputPrintf(out, ");\n      int64_t offset = %s(", symbol);
         else if (returnsVoid) xl6OutputPrintf(out, ");\n      %s(", symbol);
         else xl6OutputPrintf(out, ");\n      v%u = %s(", instruction->result, symbol);
@@ -798,8 +849,8 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             xl6OutputPrintf(out, "%s(xstrview){(const char*)v%u.Data, v%u.Size}", n ? ", " : "", value, value);
         else if (bufferArgument && n == bufferOperand)
             xl6OutputPrintf(out, "%s%s", n ? ", " : "", bufferReader ? "xrtBufferView((xbuffer*)buffer)" : "buffer");
-        else if (n + 1 == call.managedSpanPlusOne)
-            xl6OutputPrintf(out, "%sview", n ? ", " : "");
+        else if (call.managedByteInputs & (1u << n))
+            xl6OutputPrintf(out, "%sview%u", n ? ", " : "", (unsigned)n);
         else if ((!n && memoryReaderSpan) || xl6IrCgenLocalStreamByteParameter(module, call.native, n))
             xl6OutputPrintf(out, "%s(xbytesview){(const uint8*)v%u.Data, v%u.Size}", n ? ", " : "", value, value);
         else xl6OutputPrintf(out, "%sv%u", n ? ", " : "", value);
