@@ -14,6 +14,16 @@ int ximapReference(size_t count, int scenario, ImapSample* sample)
     const xstrview numbers = {"1,3:9,*", 7}, name = {"IDLE", 4}, invalid = {"A UNKNOWN", 9};
     const xstrview tag = {"A", 1}, verb = {"NOOP", 4}, args = {"42", 2};
     char buf[] = "A OK ready";
+    const xstrview dataLine = {"42", 2};
+    const xstrview mailbox = {"STATUS INBOX (MESSAGES 9)", 25};
+    const xstrview search = {"SEARCH 42", 9};
+    const xstrview esearch = {"ESEARCH UID COUNT 9", 19};
+    const xstrview head = {"7 FETCH (BODY[] {3}", 19};
+    const xstrview tail = {" UID 42)", 8};
+    const xstrview body = {"(\"TEXT\" \"PLAIN\" (\"CHARSET\" \"UTF-8\") NIL NIL \"8BIT\" 20 2)", 56};
+    const xstrview multi = {"((\"TEXT\" \"PLAIN\" NIL NIL NIL \"7BIT\" 5 1) (\"APPLICATION\" \"OCTET-STREAM\" NIL NIL NIL \"BASE64\" 10) \"MIXED\" (\"BOUNDARY\" \"b\") (\"ATTACHMENT\" (\"FILENAME\" \"x.bin\")) (\"en\" \"zh\") NIL 99 (\"x\"))", 182};
+    const xstrview badBody = {"(\"TEXT\")", 8};
+    char mutableBody[] = "(\"TEXT\" \"PLAIN\" (\"CHARSET\" \"UTF-8\") NIL NIL \"8BIT\" 20 2)";
     bool ok = true;
     ImapSample before;
     ximapSampleHeap(&before);
@@ -55,9 +65,61 @@ int ximapReference(size_t count, int scenario, ImapSample* sample)
             char* output = scenario == 10 ? xrtImapQuote(args, &length) : xrtImapCommand(tag, verb, args, 0, &length);
             ok = output && length == (scenario == 10 ? 4u : 11u);
             xrtFree(output);
-        } else {
+        } else if (scenario == 13) {
             ximapresponseview one;
             ok = !xrtImapResponseParse(invalid, &one) && xrtGetError() &&
+                 xrtErrorCode(xrtGetError()) == XMAIL_ERROR_PROTOCOL;
+            xrtClearError();
+        } else if (scenario == 14) {
+            ximapdatacursor state;
+            ximapdataview item;
+            ok = xrtImapDataCursorInit(&state, dataLine) && xrtImapDataNext(&state, &item) == XMAIL_NEXT_ITEM &&
+                 item.Number == 42 && state.Position == 2;
+        } else if (scenario == 15) {
+            ximapmailboxstatusview parsed;
+            ximapstatuscursor state;
+            ximapstatusitem item;
+            ok = xrtImapStatusParse(mailbox, &parsed) && xrtImapStatusCursorInit(&state, &parsed) &&
+                 xrtImapStatusNext(&state, &item) == XMAIL_NEXT_ITEM && item.Value.Number == 9 && item.Name.Size == 8;
+        } else if (scenario == 16) {
+            ximapsearchcursor state;
+            ximapsearchitem item;
+            ok = xrtImapSearchCursorInit(&state, search) && xrtImapSearchNext(&state, &item) == XMAIL_NEXT_ITEM &&
+                 item.Number == 42;
+        } else if (scenario == 17) {
+            ximapesearchview parsed;
+            ximapesearchcursor state;
+            ximapesearchitem item;
+            ok = xrtImapESearchParse(esearch, &parsed) && xrtImapESearchCursorInit(&state, &parsed) &&
+                 xrtImapESearchNext(&state, &item) == XMAIL_NEXT_ITEM && item.Value.Number == 9 && parsed.Uid;
+        } else if (scenario == 18) {
+            ximapfetchview parsed;
+            ximapfetchcursor state;
+            ximapfetchitem literal, uid, empty;
+            ok = xrtImapFetchParse(head, &parsed) && xrtImapFetchCursorInit(&state, &parsed) &&
+                 xrtImapFetchNext(&state, &literal) == XMAIL_NEXT_ITEM && literal.Value.LiteralSize == 3 &&
+                 xrtImapFetchCursorContinue(&state, tail) && xrtImapFetchNext(&state, &uid) == XMAIL_NEXT_ITEM &&
+                 uid.Value.Number == 42 && xrtImapFetchNext(&state, &empty) == XMAIL_NEXT_END && state.Done;
+        } else if (scenario == 19 || scenario == 20) {
+            ximapbodyview parsed;
+            xstrview input = scenario == 19 ? body : (xstrview){mutableBody, sizeof(mutableBody) - 1};
+            ok = xrtImapBodyParse(input, &parsed) && parsed.Octets == 20 && parsed.Lines == 2;
+        } else if (scenario == 21) {
+            ximapbodyview parsed, first, second;
+            ximapbodycursor state;
+            ok = xrtImapBodyParse(multi, &parsed) && xrtImapBodyChildCursorInit(&state, &parsed) &&
+                 xrtImapBodyChildNext(&state, &first) == XMAIL_NEXT_ITEM && first.Lines == 1 &&
+                 xrtImapBodyChildNext(&state, &second) == XMAIL_NEXT_ITEM && second.Octets == 10 && state.Remaining == 0;
+        } else if (scenario == 22) {
+            ximapbodyview parsed;
+            ximapbodyparamcursor state;
+            ximapbodyparam item;
+            ok = xrtImapBodyParse(body, &parsed) && xrtImapBodyParamCursorInit(&state, &parsed.Parameters) &&
+                 xrtImapBodyParamNext(&state, &item) == XMAIL_NEXT_ITEM &&
+                 item.Name.Value.Size == 7 && item.Value.Value.Size == 5;
+        } else {
+            ximapbodyview parsed;
+            ok = !xrtImapBodyParse(badBody, &parsed) && xrtGetError() &&
                  xrtErrorCode(xrtGetError()) == XMAIL_ERROR_PROTOCOL;
             xrtClearError();
         }

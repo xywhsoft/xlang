@@ -1,0 +1,24 @@
+import "ximap" as imap
+import "xmail" as mail
+
+func main(...) as int
+    // 每次只读取一层。NIL 没有值，空引号的值存在且长度为零。
+    auto text = b"NIL \"\" 42"
+    auto cursor = imap.Imap.dataCursorInit(text)
+    while not cursor.Done
+        auto status, next, item = imap.Imap.dataNext(cursor, text)
+        cursor = next
+        if status == mail.XMAIL_NEXT_ITEM then
+            if item.Kind == imap.XIMAP_DATA_NIL then
+                assert not item.Value.Present
+                println("NIL")
+            elseif item.Kind == imap.XIMAP_DATA_QUOTED then
+                assert item.Value.Present
+                println(item.Value.Size)
+            elseif item.Kind == imap.XIMAP_DATA_NUMBER then
+                println(item.Number)
+            end
+        end
+    end
+    return 0
+end

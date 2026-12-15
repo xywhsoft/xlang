@@ -83,6 +83,142 @@ export extern "XL6ImapCursor" struct AtomCursor @header("xlang_ximap.h")
     bool Done
 end
 
+export const c_int XIMAP_DATA_ATOM = 1
+export const c_int XIMAP_DATA_NUMBER = 2
+export const c_int XIMAP_DATA_QUOTED = 3
+export const c_int XIMAP_DATA_NIL = 4
+export const c_int XIMAP_DATA_LIST = 5
+export const c_int XIMAP_DATA_LITERAL = 6
+export const c_int XIMAP_SEARCH_ID = 1
+export const c_int XIMAP_SEARCH_MODSEQ = 2
+export const c_uint XIMAP_BODY_DEPTH_MAX = 64
+export const c_int XIMAP_BODY_BASIC = 1
+export const c_int XIMAP_BODY_TEXT = 2
+export const c_int XIMAP_BODY_MESSAGE = 3
+export const c_int XIMAP_BODY_MULTIPART = 4
+
+export extern "XL6ImapDataView" struct DataView @header("xlang_ximap.h")
+    ByteRange Source
+    ByteRange Value
+    c_int Kind
+    uint64 Number
+    c_size LiteralSize
+    bool LiteralNonSynchronizing
+    bool LiteralBinary
+end
+
+export extern "XL6ImapDataCursor" struct DataCursor @header("xlang_ximap.h")
+    ByteRange Text
+    c_size Position
+    bool Done
+end
+
+export extern "XL6ImapListView" struct ListView @header("xlang_ximap.h")
+    ByteRange Source
+    ByteRange Attributes
+    ByteRange Extensions
+    DataView Delimiter
+    DataView Mailbox
+end
+
+export extern "XL6ImapFlagCursor" struct FlagCursor @header("xlang_ximap.h")
+    DataCursor Data
+end
+
+export extern "XL6ImapMailboxStatusView" struct MailboxStatusView @header("xlang_ximap.h")
+    ByteRange Source
+    DataView Mailbox
+    ByteRange Items
+end
+
+export extern "XL6ImapStatusCursor" struct StatusCursor @header("xlang_ximap.h")
+    DataCursor Data
+end
+
+export extern "XL6ImapStatusItem" struct StatusItem @header("xlang_ximap.h")
+    ByteRange Name
+    DataView Value
+end
+
+export extern "XL6ImapSearchCursor" struct SearchCursor @header("xlang_ximap.h")
+    DataCursor Data
+end
+
+export extern "XL6ImapSearchItem" struct SearchItem @header("xlang_ximap.h")
+    uint64 Number
+    c_int Kind
+end
+
+export extern "XL6ImapESearchView" struct ESearchView @header("xlang_ximap.h")
+    ByteRange Source
+    ByteRange Correlator
+    ByteRange Items
+    bool Uid
+end
+
+export extern "XL6ImapESearchCursor" struct ESearchCursor @header("xlang_ximap.h")
+    DataCursor Data
+end
+
+export extern "XL6ImapESearchItem" struct ESearchItem @header("xlang_ximap.h")
+    ByteRange Name
+    DataView Value
+end
+
+export extern "XL6ImapFetchView" struct FetchView @header("xlang_ximap.h")
+    ByteRange Source
+    ByteRange Items
+    uint64 Sequence
+end
+
+export extern "XL6ImapFetchCursor" struct FetchCursor @header("xlang_ximap.h")
+    ByteRange Text
+    c_size Position
+    bool NeedMore
+    bool Done
+end
+
+export extern "XL6ImapFetchItem" struct FetchItem @header("xlang_ximap.h")
+    ByteRange Attribute
+    DataView Value
+end
+
+export extern "XL6ImapBodyView" struct BodyView @header("xlang_ximap.h")
+    ByteRange Source
+    ByteRange Children
+    ByteRange Extensions
+    DataView Type
+    DataView Subtype
+    DataView Parameters
+    DataView Id
+    DataView Description
+    DataView Encoding
+    DataView Envelope
+    DataView Body
+    DataView Md5
+    DataView Disposition
+    DataView Language
+    DataView Location
+    uint64 Octets
+    uint64 Lines
+    c_size ChildCount
+    c_int Kind
+end
+
+export extern "XL6ImapBodyCursor" struct BodyCursor @header("xlang_ximap.h")
+    DataCursor Data
+    c_size Remaining
+end
+
+export extern "XL6ImapBodyParamCursor" struct BodyParamCursor @header("xlang_ximap.h")
+    DataCursor Data
+end
+
+export extern "XL6ImapBodyParam" struct BodyParam @header("xlang_ximap.h")
+    DataView Name
+    DataView Value
+end
+
 export class Imap
     static extern "xrtImapAtomValid" @header("xlang_ximap.h") @no_raise @c_text_view(0) func atomValid(string text) as bool
     static extern "xl6ImapAtomValid" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") func atomValid(bytes text) as bool
@@ -119,4 +255,92 @@ export class Imap
     static extern "xl6ImapQuote" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output_bytes(2,3,"char*","size_t","xrt",0) func quote(bytes text) as bytes
     static extern "xl6ImapCommand" @header("xlang_ximap.h") @no_raise @c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_output_text(5,6,"char*","size_t","xrt",0,utf8) func command(string tag, string verb, string arguments="", c_size maxLine=0) as string
     static extern "xl6ImapCommand" @header("xlang_ximap.h") @no_raise @c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_output_bytes(5,6,"char*","size_t","xrt",0) func command(string tag, string verb, bytes arguments, c_size maxLine=0) as bytes
+
+    static extern "xl6ImapDataCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func dataCursorInit(bytes text) as DataCursor
+    static extern "xl6ImapDataCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func dataCursorInit(Buffer text) as DataCursor
+    static extern "xl6ImapDataCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func dataCursorInit(string text) as DataCursor
+
+    static extern "xl6ImapDataNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func dataNext(DataCursor state, bytes text) as (c_int, DataCursor, DataView)
+    static extern "xl6ImapDataNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func dataNext(DataCursor state, Buffer text) as (c_int, DataCursor, DataView)
+    static extern "xl6ImapDataNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func dataNext(DataCursor state, string text) as (c_int, DataCursor, DataView)
+
+    static extern "xl6ImapListParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func listParse(bytes text) as ListView
+    static extern "xl6ImapListParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func listParse(Buffer text) as ListView
+    static extern "xl6ImapListParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func listParse(string text) as ListView
+
+    static extern "xl6ImapFlagCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func flagCursorInit(bytes text) as FlagCursor
+    static extern "xl6ImapFlagCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func flagCursorInit(Buffer text) as FlagCursor
+    static extern "xl6ImapFlagCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func flagCursorInit(string text) as FlagCursor
+
+    static extern "xl6ImapFlagNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func flagNext(FlagCursor state, bytes text) as (c_int, FlagCursor, ByteRange)
+    static extern "xl6ImapFlagNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func flagNext(FlagCursor state, Buffer text) as (c_int, FlagCursor, ByteRange)
+    static extern "xl6ImapFlagNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func flagNext(FlagCursor state, string text) as (c_int, FlagCursor, ByteRange)
+
+    static extern "xl6ImapStatusParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func statusParse(bytes text) as MailboxStatusView
+    static extern "xl6ImapStatusParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func statusParse(Buffer text) as MailboxStatusView
+    static extern "xl6ImapStatusParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func statusParse(string text) as MailboxStatusView
+
+    static extern "xl6ImapStatusCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func statusCursorInit(MailboxStatusView state, bytes text) as StatusCursor
+    static extern "xl6ImapStatusCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func statusCursorInit(MailboxStatusView state, Buffer text) as StatusCursor
+    static extern "xl6ImapStatusCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func statusCursorInit(MailboxStatusView state, string text) as StatusCursor
+
+    static extern "xl6ImapStatusNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func statusNext(StatusCursor state, bytes text) as (c_int, StatusCursor, StatusItem)
+    static extern "xl6ImapStatusNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func statusNext(StatusCursor state, Buffer text) as (c_int, StatusCursor, StatusItem)
+    static extern "xl6ImapStatusNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func statusNext(StatusCursor state, string text) as (c_int, StatusCursor, StatusItem)
+
+    static extern "xl6ImapSearchCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func searchCursorInit(bytes text) as SearchCursor
+    static extern "xl6ImapSearchCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func searchCursorInit(Buffer text) as SearchCursor
+    static extern "xl6ImapSearchCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func searchCursorInit(string text) as SearchCursor
+
+    static extern "xl6ImapSearchNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func searchNext(SearchCursor state, bytes text) as (c_int, SearchCursor, SearchItem)
+    static extern "xl6ImapSearchNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func searchNext(SearchCursor state, Buffer text) as (c_int, SearchCursor, SearchItem)
+    static extern "xl6ImapSearchNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func searchNext(SearchCursor state, string text) as (c_int, SearchCursor, SearchItem)
+
+    static extern "xl6ImapESearchParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func eSearchParse(bytes text) as ESearchView
+    static extern "xl6ImapESearchParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func eSearchParse(Buffer text) as ESearchView
+    static extern "xl6ImapESearchParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func eSearchParse(string text) as ESearchView
+
+    static extern "xl6ImapESearchCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func eSearchCursorInit(ESearchView state, bytes text) as ESearchCursor
+    static extern "xl6ImapESearchCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func eSearchCursorInit(ESearchView state, Buffer text) as ESearchCursor
+    static extern "xl6ImapESearchCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func eSearchCursorInit(ESearchView state, string text) as ESearchCursor
+
+    static extern "xl6ImapESearchNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func eSearchNext(ESearchCursor state, bytes text) as (c_int, ESearchCursor, ESearchItem)
+    static extern "xl6ImapESearchNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func eSearchNext(ESearchCursor state, Buffer text) as (c_int, ESearchCursor, ESearchItem)
+    static extern "xl6ImapESearchNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func eSearchNext(ESearchCursor state, string text) as (c_int, ESearchCursor, ESearchItem)
+
+    static extern "xl6ImapFetchParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func fetchParse(bytes text) as FetchView
+    static extern "xl6ImapFetchParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func fetchParse(Buffer text) as FetchView
+    static extern "xl6ImapFetchParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func fetchParse(string text) as FetchView
+
+    static extern "xl6ImapFetchCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func fetchCursorInit(FetchView state, bytes text) as FetchCursor
+    static extern "xl6ImapFetchCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func fetchCursorInit(FetchView state, Buffer text) as FetchCursor
+    static extern "xl6ImapFetchCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func fetchCursorInit(FetchView state, string text) as FetchCursor
+
+    static extern "xl6ImapFetchCursorContinue" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func fetchCursorContinue(FetchCursor state, bytes text) as FetchCursor
+    static extern "xl6ImapFetchCursorContinue" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func fetchCursorContinue(FetchCursor state, Buffer text) as FetchCursor
+    static extern "xl6ImapFetchCursorContinue" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func fetchCursorContinue(FetchCursor state, string text) as FetchCursor
+
+    static extern "xl6ImapFetchNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func fetchNext(FetchCursor state, bytes text) as (c_int, FetchCursor, FetchItem)
+    static extern "xl6ImapFetchNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func fetchNext(FetchCursor state, Buffer text) as (c_int, FetchCursor, FetchItem)
+    static extern "xl6ImapFetchNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func fetchNext(FetchCursor state, string text) as (c_int, FetchCursor, FetchItem)
+
+    static extern "xl6ImapBodyParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func bodyParse(bytes text) as BodyView
+    static extern "xl6ImapBodyParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func bodyParse(Buffer text) as BodyView
+    static extern "xl6ImapBodyParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func bodyParse(string text) as BodyView
+
+    static extern "xl6ImapBodyChildCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func bodyChildCursorInit(BodyView state, bytes text) as BodyCursor
+    static extern "xl6ImapBodyChildCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func bodyChildCursorInit(BodyView state, Buffer text) as BodyCursor
+    static extern "xl6ImapBodyChildCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func bodyChildCursorInit(BodyView state, string text) as BodyCursor
+
+    static extern "xl6ImapBodyChildNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func bodyChildNext(BodyCursor state, bytes text) as (c_int, BodyCursor, BodyView)
+    static extern "xl6ImapBodyChildNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func bodyChildNext(BodyCursor state, Buffer text) as (c_int, BodyCursor, BodyView)
+    static extern "xl6ImapBodyChildNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func bodyChildNext(BodyCursor state, string text) as (c_int, BodyCursor, BodyView)
+
+    static extern "xl6ImapBodyParamCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func bodyParamCursorInit(DataView state, bytes text) as BodyParamCursor
+    static extern "xl6ImapBodyParamCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func bodyParamCursorInit(DataView state, Buffer text) as BodyParamCursor
+    static extern "xl6ImapBodyParamCursorInit" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_output(3,1) func bodyParamCursorInit(DataView state, string text) as BodyParamCursor
+
+    static extern "xl6ImapBodyParamNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func bodyParamNext(BodyParamCursor state, bytes text) as (c_int, BodyParamCursor, BodyParam)
+    static extern "xl6ImapBodyParamNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func bodyParamNext(BodyParamCursor state, Buffer text) as (c_int, BodyParamCursor, BodyParam)
+    static extern "xl6ImapBodyParamNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func bodyParamNext(BodyParamCursor state, string text) as (c_int, BodyParamCursor, BodyParam)
 end

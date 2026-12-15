@@ -1,0 +1,29 @@
+import "ximap" as p
+
+func main(...) as int
+    auto line = Buffer(b"((\"TEXT\" \"PLAIN\" NIL NIL NIL \"7BIT\" 5 1) (\"APPLICATION\" \"OCTET-STREAM\" NIL NIL NIL \"BASE64\" 10) \"MIXED\" (\"BOUNDARY\" \"b\") (\"ATTACHMENT\" (\"FILENAME\" \"x.bin\")) (\"en\" \"zh\") NIL 99 (\"x\"))")
+    auto body = p.Imap.bodyParse(line)
+    assert body.Kind == p.XIMAP_BODY_MULTIPART and body.ChildCount == 2 and body.Children.Offset == 1
+    assert body.Subtype.Value.Size == 5 and body.Parameters.Kind == p.XIMAP_DATA_LIST
+    assert body.Disposition.Kind == p.XIMAP_DATA_LIST and body.Language.Kind == p.XIMAP_DATA_LIST
+    assert body.Location.Kind == p.XIMAP_DATA_NIL and body.Extensions.Size == 8
+    auto start = p.Imap.bodyChildCursorInit(body, line)
+    auto a, one, text = p.Imap.bodyChildNext(start, line)
+    assert a == 1 and start.Remaining == 2 and one.Remaining == 1
+    assert text.Kind == p.XIMAP_BODY_TEXT and text.Type.Value.Offset == 3 and text.Lines == 1
+    auto params = p.Imap.bodyParamCursorInit(text.Parameters, line)
+    auto empty, stop, blank = p.Imap.bodyParamNext(params, line)
+    assert empty == 0 and stop.Data.Done and blank.Value.Kind == 0
+    auto b, two, file = p.Imap.bodyChildNext(one, line)
+    assert b == 1 and two.Remaining == 0 and file.Kind == p.XIMAP_BODY_BASIC
+    assert file.Type.Value.Offset == 43 and file.Type.Value.Size == 11 and file.Octets == 10
+    auto c, done, missing = p.Imap.bodyChildNext(two, line)
+    auto d, again, none = p.Imap.bodyChildNext(done, line)
+    assert c == 0 and d == 0 and done.Data.Done and again.Data.Done and none.Kind == 0 and missing.Kind == 0
+    assert line.resize(0)
+    auto message = p.Imap.bodyParse(b"(\"MESSAGE\" \"GLOBAL\" NIL NIL NIL \"8BIT\" 100 (NIL NIL NIL NIL NIL NIL NIL NIL NIL NIL) (\"TEXT\" \"PLAIN\" NIL NIL NIL \"7BIT\" 5 1) 5)")
+    assert message.Kind == p.XIMAP_BODY_MESSAGE and message.Envelope.Kind == p.XIMAP_DATA_LIST
+    assert message.Body.Kind == p.XIMAP_DATA_LIST and message.Lines == 5
+    println("ximap multipart children, nested messages, NIL parameters and repeated end passed")
+    return 0
+end

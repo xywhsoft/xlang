@@ -1,0 +1,18 @@
+import "ximap" as p
+
+func main(...) as int
+    auto line = "(\"TEXT\" \"PLAIN\" (\"CHARSET\" \"US-ASCII\") NIL NIL \"7BIT\" 4294967297 48)"
+    auto part = p.Imap.bodyParse(line)
+    assert part.Kind == p.XIMAP_BODY_TEXT and part.Octets == uint64(4294967297) and part.Lines == 48
+    assert part.Type.Value.Offset == 2 and part.Type.Value.Size == 4 and part.Subtype.Value.Size == 5
+    assert part.Id.Kind == p.XIMAP_DATA_NIL and part.Location.Kind == 0
+    assert not part.Location.Source.Present and not part.Children.Present and part.ChildCount == 0
+    auto cursor = p.Imap.bodyParamCursorInit(part.Parameters, line)
+    auto item, next, param = p.Imap.bodyParamNext(cursor, line)
+    assert item == 1 and param.Name.Value.Offset == 18 and param.Name.Value.Size == 7
+    assert param.Value.Value.Size == 8
+    auto last, done, empty = p.Imap.bodyParamNext(next, line)
+    assert last == 0 and done.Data.Done and empty.Name.Kind == 0
+    println("ximap text body, optional fields, 64-bit sizes and parameters passed")
+    return 0
+end

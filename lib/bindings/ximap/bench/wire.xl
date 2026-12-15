@@ -30,6 +30,16 @@ func measure(bool native, int count, c_int scenario)
     auto args = "42"
     auto data = b"42"
     auto invalid = b"A UNKNOWN"
+    auto dataLine = b"42"
+    auto mailbox = b"STATUS INBOX (MESSAGES 9)"
+    auto search = b"SEARCH 42"
+    auto esearch = b"ESEARCH UID COUNT 9"
+    auto head = b"7 FETCH (BODY[] {3}"
+    auto tail = b" UID 42)"
+    auto body = b"(\"TEXT\" \"PLAIN\" (\"CHARSET\" \"UTF-8\") NIL NIL \"8BIT\" 20 2)"
+    auto multi = b"((\"TEXT\" \"PLAIN\" NIL NIL NIL \"7BIT\" 5 1) (\"APPLICATION\" \"OCTET-STREAM\" NIL NIL NIL \"BASE64\" 10) \"MIXED\" (\"BOUNDARY\" \"b\") (\"ATTACHMENT\" (\"FILENAME\" \"x.bin\")) (\"en\" \"zh\") NIL 99 (\"x\"))"
+    auto badBody = b"(\"TEXT\")"
+    auto mutableBody = Buffer(body)
     auto before = heap()
     auto start = now()
     for i in range(count)
@@ -72,10 +82,61 @@ func measure(bool native, int count, c_int scenario)
         elseif scenario == 12 then
             auto value = p.Imap.command(tag, verb, data)
             assert value.length == 11
-        else
+        elseif scenario == 13 then
             bool failed = false
             try
                 p.Imap.responseParse(invalid)
+            catch Error reason
+                failed = reason.code == 1608
+            end
+            assert failed
+        elseif scenario == 14 then
+            auto state = p.Imap.dataCursorInit(dataLine)
+            auto status, next, item = p.Imap.dataNext(state, dataLine)
+            assert status == 1 and item.Number == 42 and next.Position == 2
+        elseif scenario == 15 then
+            auto parsed = p.Imap.statusParse(mailbox)
+            auto state = p.Imap.statusCursorInit(parsed, mailbox)
+            auto status, next, item = p.Imap.statusNext(state, mailbox)
+            assert status == 1 and item.Value.Number == 9 and item.Name.Size == 8
+        elseif scenario == 16 then
+            auto state = p.Imap.searchCursorInit(search)
+            auto status, next, item = p.Imap.searchNext(state, search)
+            assert status == 1 and item.Number == 42
+        elseif scenario == 17 then
+            auto parsed = p.Imap.eSearchParse(esearch)
+            auto state = p.Imap.eSearchCursorInit(parsed, esearch)
+            auto status, next, item = p.Imap.eSearchNext(state, esearch)
+            assert status == 1 and item.Value.Number == 9 and parsed.Uid
+        elseif scenario == 18 then
+            auto parsed = p.Imap.fetchParse(head)
+            auto state = p.Imap.fetchCursorInit(parsed, head)
+            auto a, paused, literal = p.Imap.fetchNext(state, head)
+            auto resumed = p.Imap.fetchCursorContinue(paused, tail)
+            auto b, next, uid = p.Imap.fetchNext(resumed, tail)
+            auto c, done, empty = p.Imap.fetchNext(next, tail)
+            assert a == 1 and literal.Value.LiteralSize == 3 and b == 1 and uid.Value.Number == 42 and c == 0 and done.Done
+        elseif scenario == 19 then
+            auto parsed = p.Imap.bodyParse(body)
+            assert parsed.Octets == 20 and parsed.Lines == 2
+        elseif scenario == 20 then
+            auto parsed = p.Imap.bodyParse(mutableBody)
+            assert parsed.Octets == 20 and parsed.Lines == 2
+        elseif scenario == 21 then
+            auto parsed = p.Imap.bodyParse(multi)
+            auto state = p.Imap.bodyChildCursorInit(parsed, multi)
+            auto a, next, first = p.Imap.bodyChildNext(state, multi)
+            auto b, last, second = p.Imap.bodyChildNext(next, multi)
+            assert a == 1 and first.Lines == 1 and b == 1 and second.Octets == 10 and last.Remaining == 0
+        elseif scenario == 22 then
+            auto parsed = p.Imap.bodyParse(body)
+            auto state = p.Imap.bodyParamCursorInit(parsed.Parameters, body)
+            auto status, next, item = p.Imap.bodyParamNext(state, body)
+            assert status == 1 and item.Name.Value.Size == 7 and item.Value.Value.Size == 5
+        else
+            bool failed = false
+            try
+                p.Imap.bodyParse(badBody)
             catch Error reason
                 failed = reason.code == 1608
             end
@@ -93,8 +154,8 @@ func main(...) as int
     int count = int(args[2])
     assert count > 0 and count <= 100000
     auto name = args[3]
-    assert name == "reply" or name == "buffer" or name == "literal" or name == "code" or name == "number" or name == "miss" or name == "cursor" or name == "atom" or name == "sequence" or name == "lookup" or name == "quote" or name == "command" or name == "binary" or name == "invalid"
-    c_int mode = 0
+    c_int mode = -1
+    if name == "reply" then mode = 0 end
     if name == "buffer" then mode = 1 end
     if name == "literal" then mode = 2 end
     if name == "code" then mode = 3 end
@@ -108,6 +169,17 @@ func main(...) as int
     if name == "command" then mode = 11 end
     if name == "binary" then mode = 12 end
     if name == "invalid" then mode = 13 end
+    if name == "data" then mode = 14 end
+    if name == "status" then mode = 15 end
+    if name == "search" then mode = 16 end
+    if name == "esearch" then mode = 17 end
+    if name == "fetch" then mode = 18 end
+    if name == "body" then mode = 19 end
+    if name == "mutable" then mode = 20 end
+    if name == "children" then mode = 21 end
+    if name == "parameters" then mode = 22 end
+    if name == "malformed" then mode = 23 end
+    assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)
     return 0

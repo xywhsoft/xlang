@@ -1,4 +1,4 @@
-"""Run the original XRT IMAP wire tests against restored XMail and XIMAP providers."""
+"""Run the original XRT IMAP wire, data and body tests against restored XMail and XIMAP providers."""
 
 from pathlib import Path
 
@@ -6,9 +6,9 @@ from check_xmail_wire_host import check as run_original, run_cli
 from check_ximap import check_installed
 
 
-CASES = {"wire": ""}
+CASES = {"wire": "", "data": "", "body": ""}
 
-FIXTURE = "extlibs/ximap/tests/test_imap.c"
+FIXTURES = {"wire": "test_imap.c", "data": "test_imap_data.c", "body": "test_imap_body.c"}
 
 
 ENTRY = """import "ximap" as imap
@@ -28,8 +28,10 @@ PROBE = """#include "xlang_ximap.h"
 
 
 def check(xl, xrt, out):
-    run_original(xl, xrt, out, product="ximap", cases=CASES, fixture=FIXTURE, entry_source=ENTRY,
-                 probe_source=PROBE, check_installed=check_installed, harness=Path(__file__))
+    for case, expected in CASES.items():
+        fixture = "extlibs/ximap/tests/" + FIXTURES[case]
+        run_original(xl, xrt, out / case, product="ximap", cases={case: expected}, fixture=fixture,
+                     entry_source=ENTRY, probe_source=PROBE, check_installed=check_installed, harness=Path(__file__))
 
 
 if __name__ == "__main__":

@@ -17,15 +17,19 @@ class ImapMapping(unittest.TestCase):
 
     def test_wire_scope(self):
         mapping, constants = language_mapping(self.source, self.header, self.table)
-        self.assertEqual(len(mapping), 11)
-        self.assertEqual(sum(len(item["overloads"]) for item in mapping.values()), 28)
+        self.assertEqual(len(mapping), 33)
+        self.assertEqual(sum(len(item["overloads"]) for item in mapping.values()), 94)
         self.assertEqual(sum(sig["direct"] for item in mapping.values() for sig in item["overloads"]), 3)
+        self.assertNotIn("xrtImapStringWrite", mapping)
         self.assertNotIn("xrtImapQuoteWrite", mapping)
         self.assertNotIn("xrtImapCommandWrite", mapping)
-        self.assertEqual(len(constants), 41)
+        self.assertEqual(len(constants), 54)
 
     def test_reject_source_drift(self):
-        for old, new in (("import xmail", ""), ("as ResponseView", "as LiteralView"), ("Buffer text", "string text"),
+        for old, new in (("import xmail", ""), ("BodyCursor state", "DataCursor state"),
+                         ("DataView state", "ListView state"), ("FetchItem)", "DataView)"),
+                         ("c_int XIMAP_DATA_ATOM", "c_uint XIMAP_DATA_ATOM"),
+                         ("as ResponseView", "as LiteralView"), ("Buffer text", "string text"),
                          ("@c_output(2,1)", "@c_output(2,0)"), ("@c_span(0,", "@c_span(1,"),
                          ('"xrt",0,utf8', '"free",0,utf8'), ("@c_output_bytes", "@c_output_text"),
                          ("xrtImapCapability", "xrtImapAtomValid"), ("XIMAP_CAP_IDLE", "XIMAP_CAP_MOVE"),
@@ -36,8 +40,9 @@ class ImapMapping(unittest.TestCase):
                     language_mapping(self.source.replace(old, new, 1), self.header, self.table)
 
     def test_reject_wrong_function(self):
-        for suffix in ("AtomValid", "SequenceSetValid", "Capability", "ResponseParse", "CodeParse", "NumberParse",
-                       "LiteralParse", "AtomCursorInit", "AtomNext", "Quote", "Command"):
+        mapping, _ = language_mapping(self.source, self.header, self.table)
+        for name in mapping:
+            suffix = name.removeprefix("xrtImap")
             with self.subTest(suffix=suffix), self.assertRaises(ValueError):
                 language_mapping(self.source, self.header.replace("xrtImap" + suffix, "xrtOther"), self.table)
 

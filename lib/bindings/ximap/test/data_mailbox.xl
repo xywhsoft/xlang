@@ -1,0 +1,31 @@
+import "ximap" as p
+
+func main(...) as int
+    auto list = p.Imap.listParse("LIST (\\Marked) \"/\" \"A\\\"B\" (CHILDINFO (\"SUBSCRIBED\"))")
+    assert list.Attributes.Offset == 6 and list.Attributes.Size == 7 and list.Extensions.Present
+    assert list.Delimiter.Value.Size == 1 and list.Mailbox.Value.Size == 4
+    auto other = p.Imap.listParse(b"LIST () NIL {5}")
+    assert other.Delimiter.Kind == p.XIMAP_DATA_NIL and other.Mailbox.LiteralSize == 5
+    auto flags = b"(\\Seen custom)"
+    auto start = p.Imap.flagCursorInit(flags)
+    auto a, one, seen = p.Imap.flagNext(start, flags)
+    assert a == 1 and seen.Offset == 1 and seen.Size == 5
+    auto b, two, custom = p.Imap.flagNext(one, flags)
+    assert b == 1 and custom.Offset == 7 and custom.Size == 6
+    auto c, endFlags, blank = p.Imap.flagNext(two, flags)
+    assert c == 0 and endFlags.Data.Done and not blank.Present
+    auto line = "STATUS \"INBOX\" (MESSAGES 9 UIDNEXT 10 X-VENDOR NIL)"
+    auto mailbox = p.Imap.statusParse(line)
+    assert mailbox.Mailbox.Value.Size == 5 and mailbox.Items.Offset == 16
+    auto cursor = p.Imap.statusCursorInit(mailbox, line)
+    auto first, afterCount, count = p.Imap.statusNext(cursor, line)
+    assert first == 1 and count.Name.Offset == 16 and count.Name.Size == 8 and count.Value.Number == 9
+    auto second, afterUid, uid = p.Imap.statusNext(afterCount, line)
+    assert second == 1 and uid.Name.Size == 7 and uid.Value.Number == 10
+    auto third, tail, extra = p.Imap.statusNext(afterUid, line)
+    assert third == 1 and extra.Name.Size == 8 and extra.Value.Kind == p.XIMAP_DATA_NIL
+    auto last, done, empty = p.Imap.statusNext(tail, line)
+    assert last == 0 and done.Data.Done and not empty.Name.Present
+    println("ximap LIST, flags, STATUS pairs and unknown extensions passed")
+    return 0
+end

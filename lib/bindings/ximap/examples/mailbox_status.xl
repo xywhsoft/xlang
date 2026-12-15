@@ -1,0 +1,19 @@
+import "ximap" as imap
+import "xmail" as mail
+
+func main(...) as int
+    // STATUS 会把属性保留为一段输入，游标逐对读出名称和值。
+    auto line = "STATUS INBOX (MESSAGES 9 UNSEEN 2)"
+    auto mailbox = imap.Imap.statusParse(line)
+    auto cursor = imap.Imap.statusCursorInit(mailbox, line)
+    while not cursor.Data.Done
+        auto status, next, item = imap.Imap.statusNext(cursor, line)
+        cursor = next
+        if status == mail.XMAIL_NEXT_ITEM then
+            // 名称是 ASCII，偏移从完整的 line 起算。
+            auto name = string.slice(line, int(item.Name.Offset), int(item.Name.Size))
+            println(name, item.Value.Number)
+        end
+    end
+    return 0
+end

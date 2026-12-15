@@ -14,19 +14,35 @@ CONTRACTS = {
     "wire_buffer": "ximap buffer release, truncated cursor rejection and retry passed",
     "wire_command": "ximap owned quoted text and binary commands with exact limits passed",
     "wire_failures": "ximap syntax and range diagnostics with unchanged cursor passed",
-    "wire_allocations": "ximap allocation-free reads and quote and command failure recovery passed"
+    "wire_allocations": "ximap allocation-free reads and quote and command failure recovery passed",
+    "data_contract": "ximap data values, nesting, escapes, NIL and binary markers passed",
+    "data_mailbox": "ximap LIST, flags, STATUS pairs and unknown extensions passed",
+    "data_search": "ximap SEARCH IDs, MODSEQ and unexpanded ESEARCH sets passed",
+    "data_fetch": "ximap FETCH continuation across literal and zero-size binary data passed",
+    "body_contract": "ximap text body, optional fields, 64-bit sizes and parameters passed",
+    "body_nested": "ximap multipart children, nested messages, NIL parameters and repeated end passed",
+    "data_failures": "ximap malformed data, invalid offsets, continuation rollback and retry passed",
+    "body_failures": "ximap invalid bodies, child and parameter cursor bounds and retry passed",
+    "data_allocations": "ximap allocation-free data and body reads with reusable buffers passed"
 }
 EXAMPLES = {
     "reply_line": "2 6 4",
     "message_count": "23",
     "literal_marker": "12 6",
     "capabilities": "IMAP4rev1\nIDLE\nMOVE",
-    "command_line": "A1 SELECT \"Project Notes\""
+    "command_line": "A1 SELECT \"Project Notes\"",
+    "data_values": "NIL\n0\n42",
+    "mailbox_status": "MESSAGES 9\nUNSEEN 2",
+    "search_results": "1:2000000",
+    "fetch_fragments": "7 3 42",
+    "body_parameters": "20 2\nCHARSET UTF-8",
+    "multipart": "5 1\n12 2"
 }
 
 
 def wire(items):
-    return {key: v for key, v in items.items() if "if defined(XIMAP_FEATURE_IMAP)" in v[0]["guards"]}
+    guards = {f"if defined(XIMAP_FEATURE_{module})" for module in ("IMAP", "IMAP_DATA", "IMAP_BODY")}
+    return {key: v for key, v in items.items() if guards.intersection(v[0]["guards"])}
 
 
 def expected_api():
@@ -54,6 +70,42 @@ def expected_api():
                              'string tag, string verb, string arguments="", c_size maxLine=0) as string')
     yield "Command", False, (command + 'bytes(5,6,"char*","size_t","xrt",0) func command('
                              'string tag, string verb, bytes arguments, c_size maxLine=0) as bytes')
+    for name, result, state in (
+        ("DataCursorInit", "DataCursor", None),
+        ("DataNext", "DataView", "DataCursor"),
+        ("ListParse", "ListView", None),
+        ("FlagCursorInit", "FlagCursor", None),
+        ("FlagNext", "ByteRange", "FlagCursor"),
+        ("StatusParse", "MailboxStatusView", None),
+        ("StatusCursorInit", "StatusCursor", "MailboxStatusView"),
+        ("StatusNext", "StatusItem", "StatusCursor"),
+        ("SearchCursorInit", "SearchCursor", None),
+        ("SearchNext", "SearchItem", "SearchCursor"),
+        ("ESearchParse", "ESearchView", None),
+        ("ESearchCursorInit", "ESearchCursor", "ESearchView"),
+        ("ESearchNext", "ESearchItem", "ESearchCursor"),
+        ("FetchParse", "FetchView", None),
+        ("FetchCursorInit", "FetchCursor", "FetchView"),
+        ("FetchCursorContinue", "FetchCursor", "FetchCursor"),
+        ("FetchNext", "FetchItem", "FetchCursor"),
+        ("BodyParse", "BodyView", None),
+        ("BodyChildCursorInit", "BodyCursor", "BodyView"),
+        ("BodyChildNext", "BodyView", "BodyCursor"),
+        ("BodyParamCursorInit", "BodyParamCursor", "DataView"),
+        ("BodyParamNext", "BodyParam", "BodyParamCursor"),
+    ):
+        method = name[0].lower() + name[1:]
+        for typ in inputs:
+            if state is None:
+                signature = f"{span} @c_output(2,1) func {method}({typ} text) as {result}"
+            else:
+                args = f"{state} state, {typ} text"
+                borrow = '@c_ref(0) @c_span(1,"const char*","size_t")'
+                if name.endswith("Next"):
+                    signature = f"{cursor} func {method}({args}) as (c_int, {state}, {result})"
+                else:
+                    signature = f"{borrow} @c_output(3,1) func {method}({args}) as {result}"
+            yield name, False, signature
 
 
 def language_mapping(source, header, table):
@@ -74,7 +126,7 @@ def language_mapping(source, header, table):
     body = source.split("export class Imap\n")[1]
     if [s for s in body.splitlines() if s.strip()] != [*expected, "end"]:
         raise ValueError("unexpected IMAP signature or ownership mapping")
-    if set(mapping) | {"xrtImapQuoteWrite", "xrtImapCommandWrite"} != wire(table["functions"]).keys():
+    if set(mapping) | {"xrtImapQuoteWrite", "xrtImapCommandWrite", "xrtImapStringWrite"} != wire(table["functions"]).keys():
         raise ValueError("IMAP wire coverage changed")
     values = re.findall(r"^export const (c_uint|uint64|c_int) (\w+) = (\d+)$", source, re.M)
     enums = wire(table["enumerators"])

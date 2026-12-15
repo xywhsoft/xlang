@@ -1,0 +1,22 @@
+import "ximap" as imap
+import "xmail" as mail
+
+func main(...) as int
+    // 这里用内存里的两个片段，模拟读到一个三字节的 literal。
+    auto head = b"7 FETCH (BODY[] {3}"
+    auto reply = imap.Imap.fetchParse(head)
+    auto cursor = imap.Imap.fetchCursorInit(reply, head)
+    auto status, paused, body = imap.Imap.fetchNext(cursor, head)
+    assert status == mail.XMAIL_NEXT_ITEM and paused.NeedMore
+    // 先单独读完正文，再把余下的一行传给续读函数。
+    auto content = b"abc"
+    assert c_size(content.length) == body.Value.LiteralSize
+    auto tail = b" UID 42)"
+    auto resumed = imap.Imap.fetchCursorContinue(paused, tail)
+    auto found, last, uid = imap.Imap.fetchNext(resumed, tail)
+    assert found == mail.XMAIL_NEXT_ITEM
+    auto endStatus, done, empty = imap.Imap.fetchNext(last, tail)
+    assert endStatus == mail.XMAIL_NEXT_END and done.Done
+    println(reply.Sequence, body.Value.LiteralSize, uid.Value.Number)
+    return 0
+end

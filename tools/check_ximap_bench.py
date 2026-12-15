@@ -5,7 +5,9 @@ from check_ximap import PACKAGE, PEERS, check_installed
 
 
 WORKLOADS = {"wire": ("reply", "buffer", "literal", "code", "number", "miss", "cursor",
-                      "atom", "sequence", "lookup", "quote", "command", "binary", "invalid")}
+                      "atom", "sequence", "lookup", "quote", "command", "binary", "invalid",
+                      "data", "status", "search", "esearch", "fetch", "body", "mutable", "children",
+                      "parameters", "malformed")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

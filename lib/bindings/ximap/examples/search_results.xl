@@ -1,0 +1,16 @@
+import "ximap" as imap
+import "xmail" as mail
+
+func main(...) as int
+    // ALL 可以表示很大的集合，在原始输入上定位它，无需展开所有序号。
+    auto line = "ESEARCH UID ALL 1:2000000"
+    auto reply = imap.Imap.eSearchParse(line)
+    assert reply.Uid
+    auto cursor = imap.Imap.eSearchCursorInit(reply, line)
+    auto status, next, item = imap.Imap.eSearchNext(cursor, line)
+    if status == mail.XMAIL_NEXT_ITEM then
+        auto span = item.Value.Source
+        println(string.slice(line, int(span.Offset), int(span.Size)))
+    end
+    return 0
+end

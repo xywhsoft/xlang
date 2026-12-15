@@ -1,0 +1,17 @@
+import "ximap" as imap
+import "xmail" as mail
+
+func main(...) as int
+    // 先检查父节点，再依次读取它的两个直接子部分。
+    auto line = b"((\"TEXT\" \"PLAIN\" NIL NIL NIL \"7BIT\" 5 1)(\"TEXT\" \"HTML\" NIL NIL NIL \"7BIT\" 12 2) \"ALTERNATIVE\")"
+    auto body = imap.Imap.bodyParse(line)
+    assert body.Kind == imap.XIMAP_BODY_MULTIPART
+    auto cursor = imap.Imap.bodyChildCursorInit(body, line)
+    while cursor.Remaining > 0
+        auto status, next, child = imap.Imap.bodyChildNext(cursor, line)
+        assert status == mail.XMAIL_NEXT_ITEM
+        println(child.Octets, child.Lines)
+        cursor = next
+    end
+    return 0
+end

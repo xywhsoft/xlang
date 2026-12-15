@@ -1,0 +1,56 @@
+import "ximap" as p
+
+func main(...) as int
+    auto source = Buffer(b"STATUS INBOX (MESSAGES 9)")
+    auto mailbox = p.Imap.statusParse(source)
+    auto cursor = p.Imap.statusCursorInit(mailbox, source)
+    auto bad = "STATUS INBOX (UIDNEXT 0)"
+    auto status = p.Imap.statusCursorInit(p.Imap.statusParse(bad), bad)
+    auto fetchLine = b"1 FETCH (BODY[] {1}"
+    auto fetch = p.Imap.fetchCursorInit(p.Imap.fetchParse(fetchLine), fetchLine)
+    auto found, paused, marker = p.Imap.fetchNext(fetch, fetchLine)
+    assert found == 1 and paused.NeedMore and marker.Value.LiteralSize == 1
+    auto invalid = "UID 3)"
+    auto resumed = p.Imap.fetchCursorContinue(paused, invalid)
+    auto broken = p.Imap.dataCursorInit("(one")
+    auto search = p.Imap.searchCursorInit("SEARCH 0")
+    auto query = "ESEARCH ALL 0:2"
+    auto esearch = p.Imap.eSearchCursorInit(p.Imap.eSearchParse(query), query)
+    auto huge = p.Imap.dataCursorInit("18446744073709551616")
+    auto corrupt = p.Imap.statusParse(source)
+    corrupt.Items.Offset = c_size(4294967296)
+    assert source.resize(2)
+    for i in range(12)
+        bool rejected = false
+        try
+            if i == 0 then p.Imap.dataNext(broken, "(one") end
+            if i == 1 then p.Imap.statusNext(status, bad) end
+            if i == 2 then p.Imap.searchNext(search, "SEARCH 0") end
+            if i == 3 then p.Imap.eSearchNext(esearch, query) end
+            if i == 4 then p.Imap.fetchNext(resumed, invalid) end
+            if i == 5 then p.Imap.dataNext(huge, "18446744073709551616") end
+            if i == 6 then p.Imap.listParse(b"LIST () \"ab\" inbox") end
+            if i == 7 then p.Imap.fetchCursorContinue(fetch, ")") end
+            if i == 8 then p.Imap.statusNext(cursor, source) end
+            if i == 9 then p.Imap.statusCursorInit(mailbox, source) end
+            if i == 10 then p.Imap.statusCursorInit(corrupt, source) end
+            if i == 11 then p.Imap.fetchCursorInit(p.Imap.fetchParse(fetchLine), b"") end
+        catch Error reason
+            assert reason.domain == "xrt.mail" and reason.message.length > 0
+            if i >= 7 then
+                rejected = reason.code == 0 and reason.message == "invalid argument"
+            else
+                rejected = reason.code == 1608
+            end
+        end
+        assert rejected and not fetch.NeedMore and paused.NeedMore and cursor.Data.Position == 0
+    end
+    assert source.resize(0) and source.append(b"STATUS INBOX (MESSAGES 9)")
+    auto ok, next, item = p.Imap.statusNext(cursor, source)
+    assert ok == 1 and item.Value.Number == 9 and next.Data.Position > 0
+    auto retry = p.Imap.fetchCursorContinue(paused, ")")
+    auto last, done, blank = p.Imap.fetchNext(retry, ")")
+    assert last == 0 and done.Done and not blank.Attribute.Present
+    println("ximap malformed data, invalid offsets, continuation rollback and retry passed")
+    return 0
+end

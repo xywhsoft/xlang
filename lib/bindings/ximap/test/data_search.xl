@@ -1,0 +1,26 @@
+import "ximap" as p
+
+func main(...) as int
+    auto line = b"SEARCH 2 9 (MODSEQ 123)"
+    auto cursor = p.Imap.searchCursorInit(line)
+    auto a, first, one = p.Imap.searchNext(cursor, line)
+    assert a == 1 and one.Kind == p.XIMAP_SEARCH_ID and one.Number == 2
+    auto b, second, two = p.Imap.searchNext(first, line)
+    assert b == 1 and two.Number == 9 and two.Kind == p.XIMAP_SEARCH_ID
+    auto c, third, mod = p.Imap.searchNext(second, line)
+    assert c == 1 and mod.Kind == p.XIMAP_SEARCH_MODSEQ and mod.Number == 123
+    auto d, done, none = p.Imap.searchNext(third, line)
+    assert d == 0 and done.Data.Done and none.Kind == 0
+    auto query = "ESEARCH (TAG \"A282\") UID COUNT 3 ALL 2:9"
+    auto reply = p.Imap.eSearchParse(query)
+    assert reply.Uid and reply.Correlator.Offset == 9 and reply.Correlator.Size == 10
+    auto start = p.Imap.eSearchCursorInit(reply, query)
+    auto e, afterCount, count = p.Imap.eSearchNext(start, query)
+    assert e == 1 and count.Name.Size == 5 and count.Name.Offset == 25 and count.Value.Number == 3
+    auto f, afterAll, ids = p.Imap.eSearchNext(afterCount, query)
+    assert f == 1 and ids.Value.Source.Size == 3 and ids.Value.Kind == p.XIMAP_DATA_ATOM
+    auto g, endState, blank = p.Imap.eSearchNext(afterAll, query)
+    assert g == 0 and endState.Data.Done and not blank.Name.Present
+    println("ximap SEARCH IDs, MODSEQ and unexpanded ESEARCH sets passed")
+    return 0
+end

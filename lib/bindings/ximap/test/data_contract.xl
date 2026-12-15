@@ -1,0 +1,26 @@
+import "ximap" as p
+import "xmail" as m
+
+func main(...) as int
+    auto text = b"ATOM 42 NIL \"a\\\"b\" (ONE (TWO)) ~{7+}"
+    auto start = p.Imap.dataCursorInit(text)
+    auto a, one, atom = p.Imap.dataNext(start, text)
+    assert a == m.XMAIL_NEXT_ITEM and atom.Kind == p.XIMAP_DATA_ATOM and atom.Value.Size == 4
+    assert atom.Source.Offset == 0 and start.Position == 0 and one.Position == 4
+    auto b, two, number = p.Imap.dataNext(one, text)
+    assert b == 1 and number.Kind == p.XIMAP_DATA_NUMBER and number.Number == 42
+    auto c, three, nilValue = p.Imap.dataNext(two, text)
+    assert c == 1 and nilValue.Kind == p.XIMAP_DATA_NIL and not nilValue.Value.Present and nilValue.Source.Size == 3
+    auto d, four, quoted = p.Imap.dataNext(three, text)
+    assert d == 1 and quoted.Kind == p.XIMAP_DATA_QUOTED and quoted.Value.Offset == 13
+    assert quoted.Source.Size == 6 and quoted.Value.Size == 4
+    auto e, five, group = p.Imap.dataNext(four, text)
+    assert e == 1 and group.Kind == p.XIMAP_DATA_LIST and group.Value.Size == 9
+    auto f, six, marker = p.Imap.dataNext(five, text)
+    assert f == 1 and marker.Kind == p.XIMAP_DATA_LITERAL and marker.LiteralNonSynchronizing
+    assert marker.LiteralBinary and marker.LiteralSize == 7
+    auto last, done, empty = p.Imap.dataNext(six, text)
+    assert last == m.XMAIL_NEXT_END and done.Done and not empty.Source.Present and empty.Kind == 0
+    println("ximap data values, nesting, escapes, NIL and binary markers passed")
+    return 0
+end

@@ -1,0 +1,34 @@
+import "ximap" as p
+
+func main(...) as int
+    auto source = b"((\"TEXT\" \"PLAIN\" NIL NIL NIL \"7BIT\" 5 1) \"MIXED\")"
+    auto parent = p.Imap.bodyParse(source)
+    auto start = p.Imap.bodyChildCursorInit(parent, source)
+    auto a, one, part = p.Imap.bodyChildNext(start, source)
+    assert a == 1 and one.Remaining == 0
+    auto badCursor = p.Imap.bodyChildCursorInit(parent, source)
+    badCursor.Data.Text.Size = c_size(4294967296)
+    auto badParent = p.Imap.bodyParse(source)
+    badParent.Children.Offset = c_size(4294967296)
+    for i in range(8)
+        bool rejected = false
+        try
+            if i == 0 then p.Imap.bodyParse("(\"TEXT\" \"PLAIN\" NIL NIL NIL \"7BIT\" 5)") end
+            if i == 1 then p.Imap.bodyParse(b"(\"TEXT\" \"PLAIN\" (\"CHARSET\") NIL NIL \"7BIT\" 5 1)") end
+            if i == 2 then p.Imap.bodyChildCursorInit(part, source) end
+            if i == 3 then p.Imap.bodyChildCursorInit(badParent, source) end
+            if i == 4 then p.Imap.bodyChildNext(badCursor, source) end
+            if i == 5 then p.Imap.bodyParamCursorInit(part.Type, source) end
+            if i == 6 then p.Imap.bodyChildNext(start, b"") end
+            if i == 7 then p.Imap.bodyChildCursorInit(parent, b"") end
+        catch Error reason
+            assert reason.domain == "xrt.mail" and reason.message.length > 0
+            rejected = (i < 2 and reason.code == 1608) or (i >= 2 and reason.code == 0)
+        end
+        assert rejected and start.Remaining == 1 and start.Data.Position == 0
+    end
+    auto b, retry, same = p.Imap.bodyChildNext(start, source)
+    assert b == 1 and retry.Remaining == 0 and same.Octets == 5
+    println("ximap invalid bodies, child and parameter cursor bounds and retry passed")
+    return 0
+end

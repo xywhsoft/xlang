@@ -1,0 +1,30 @@
+import "ximap" as p
+
+func main(...) as int
+    auto head = b"23 FETCH (UID 99 BODY[HEADER.FIELDS (DATE FROM)] {12}"
+    auto view = p.Imap.fetchParse(head)
+    assert view.Sequence == 23 and view.Items.Offset == 9
+    auto start = p.Imap.fetchCursorInit(view, head)
+    auto a, one, uid = p.Imap.fetchNext(start, head)
+    assert a == 1 and uid.Attribute.Offset == 10 and uid.Attribute.Size == 3 and uid.Value.Number == 99
+    auto b, two, marker = p.Imap.fetchNext(one, head)
+    assert b == 1 and two.NeedMore and not two.Done and marker.Attribute.Size == 31
+    assert marker.Value.LiteralSize == 12 and not marker.Value.LiteralBinary
+    auto c, wait, blank = p.Imap.fetchNext(two, head)
+    assert c == 0 and wait.NeedMore and not wait.Done and not blank.Attribute.Present
+    auto tail = " BODY[] ~{0+}"
+    auto resumed = p.Imap.fetchCursorContinue(two, tail)
+    assert not resumed.NeedMore and resumed.Position == 0 and two.NeedMore
+    auto d, three, binary = p.Imap.fetchNext(resumed, tail)
+    assert d == 1 and three.NeedMore and binary.Attribute.Offset == 1
+    assert binary.Value.LiteralSize == 0 and binary.Value.LiteralBinary and binary.Value.LiteralNonSynchronizing
+    auto endLine = Buffer(b" RFC822.SIZE 12)")
+    auto finalPart = p.Imap.fetchCursorContinue(three, endLine)
+    auto e, four, length = p.Imap.fetchNext(finalPart, endLine)
+    assert e == 1 and length.Attribute.Size == 11 and length.Value.Number == 12
+    auto f, done, empty = p.Imap.fetchNext(four, endLine)
+    assert f == 0 and done.Done and not done.NeedMore and not empty.Attribute.Present
+    assert endLine.resize(4096)
+    println("ximap FETCH continuation across literal and zero-size binary data passed")
+    return 0
+end

@@ -1,0 +1,18 @@
+import "ximap" as imap
+import "xmail" as mail
+
+func main(...) as int
+    // 读取文本部分的大小和行数，再遍历参数。
+    auto line = "(\"TEXT\" \"PLAIN\" (\"CHARSET\" \"UTF-8\") NIL NIL \"8BIT\" 20 2)"
+    auto body = imap.Imap.bodyParse(line)
+    println(body.Octets, body.Lines)
+    auto cursor = imap.Imap.bodyParamCursorInit(body.Parameters, line)
+    auto status, next, pair = imap.Imap.bodyParamNext(cursor, line)
+    if status == mail.XMAIL_NEXT_ITEM then
+        // 两个参数都使用 ASCII 且没有转义，Value 已去掉引号。
+        auto key = pair.Name.Value
+        auto value = pair.Value.Value
+        println(string.slice(line, int(key.Offset), int(key.Size)), string.slice(line, int(value.Offset), int(value.Size)))
+    end
+    return 0
+end

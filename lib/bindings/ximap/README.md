@@ -9,6 +9,12 @@
 | 3 | `xl run examples/literal_marker.xl` | 区分标记长度和后续数据长度 | `12 6` |
 | 4 | `xl run examples/capabilities.xl` | 逐个读取能力名并查表 | 依次打印 `IMAP4rev1`、`IDLE`、`MOVE` |
 | 5 | `xl run examples/command_line.xl` | 引用含空格的邮箱名并组成一行 | `A1 SELECT "Project Notes"` |
+| 6 | `xl run examples/data_values.xl` | 区分 NIL、空字符串和数字 | 分行输出 `NIL`、`0`、`42` |
+| 7 | `xl run examples/mailbox_status.xl` | 遍历邮箱状态中的名称和值 | `MESSAGES 9`、`UNSEEN 2` |
+| 8 | `xl run examples/search_results.xl` | 读取 UID 范围，不逐个展开 | `1:2000000` |
+| 9 | `xl run examples/fetch_fragments.xl` | 在 literal 之后继续解析属性 | `7 3 42` |
+| 10 | `xl run examples/body_parameters.xl` | 读取文本大小、行数和字符集 | `20 2`、`CHARSET UTF-8` |
+| 11 | `xl run examples/multipart.xl` | 遍历两个子部分 | `5 1`、`12 2` |
 
 ## 按输入层次解析
 
@@ -30,6 +36,17 @@
 
 `atomValid` 检查单个词，`sequenceSetValid` 检查序号集合，例如 `1,3:9,*`。`quote` 转义双引号和反斜杠，对控制字符报错。`command` 接受标签、命令、可选参数和行长限制。默认上限为 65536 字节，包含末尾的 CRLF。字节串参数可保留非 UTF-8 内容。两个函数的返回值均由语言管理。
 
+## 结构化数据
+
+`dataNext` 每次返回一层中的一个值。保留线路表示的 `Source` 包含原来的引号或括号，`Value` 已去掉外层标记，仍保留反斜杠转义。NIL 有明确的 `Kind`，其 `Value.Present` 为假。缺省的正文扩展字段 `Kind` 为零。
+
+- `listParse` 提取邮箱属性、分隔符、名称和扩展。`Attributes` 是括号内的范围，`flagCursorInit` 接受带括号的完整列表。
+- `statusParse` 和 `eSearchParse` 将属性交给各自的游标。未知属性也能按名称和值读取。`searchCursorInit` 直接接收 SEARCH 文本，末尾的 MODSEQ 与普通序号用 `Kind` 区分。
+- `fetchParse` 接收去掉星号的数字响应。当 `NeedMore` 为真时，调用者先单独读取指定字节数的正文，再用 `fetchCursorContinue` 进入下一片段。此时 `fetchNext` 返回 END 只表示本片段结束。以 `Done` 判断整组属性是否结束。
+- `bodyParse` 接收完整的 BODY 或 BODYSTRUCTURE 括号值。子部分游标遍历直接子节点，参数游标读取名称和值。上游递归上限为 64。
+
+这些接口的游标都由调用者保存。每次传入同一份完整输入，返回的字段偏移从这份输入的第一个字节起算。游标的 `Position` 是相对内部 `Text` 的位置。续读 FETCH 后，改用新片段作为完整输入。绑定检查范围边界，无法识别等长替换，请在遍历结束前保持内容不变。
+
 ## 开发验收
 
 在新的隔离安装目录先执行 `tools/stage_xmail_native.py`，再执行 `tools/stage_ximap_native.py`。两条命令共用 `--sdk`、`--host-include`、`--xrt`、`--package-root`，分别指定新的 `--out` 目录。保留原有运行树。
@@ -38,4 +55,4 @@
 - `tools/check_ximap_host.py` 使用相同参数和新的输出目录，在静态和动态模式分别运行上游测试。
 - `tools/check_ximap_bench.py --xl <编译器> --linkage static --pairs 11 --warm 1000 --out <新目录>` 运行同库手写 C 对照。动态模式改用 `--linkage dynamic` 和新的输出目录。
 
-当前离线候选映射 11 个函数。写入外部缓冲区的 `xrtImapQuoteWrite` 和 `xrtImapCommandWrite` 仅在原生层可用。结构化数据、邮件正文和网络客户端等接口仍待接入。
+当前离线候选映射 33 个函数。写入外部缓冲区的 `xrtImapQuoteWrite`、`xrtImapCommandWrite` 和 `xrtImapStringWrite` 仅在原生层可用。网络客户端等接口仍待接入。
