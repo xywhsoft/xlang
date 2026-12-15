@@ -1,0 +1,63 @@
+import jieba
+
+func main(...) as int
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    string extra = env.get("XLANG_JIEBA_USER_DICT_FIXTURE") ?? ""
+    string base = directory + "/jieba.dict.utf8"
+    string shortWord = "紫晶航星"
+    string longWord = shortWord + "站"
+    auto dict = jieba.Dictionary(base, extra, jieba.WEIGHT_MIN)
+    assert dict.find(longWord)
+    assert dict.lookupTag(longWord) == "custom"
+    assert dict.insertUserWord(shortWord, 0, "short")
+    assert dict.insertUserWord(longWord + "台", 3000, "more")
+    assert dict.insertUserWord(shortWord + "船", 4000, "ship")
+    auto saved = dict.lookup(shortWord)
+    if saved == null then throw RuntimeError "Expected a dictionary entry" end
+    assert saved.weight == dict.minimumWeight() and saved.tag == "short"
+    assert dict.deleteUserWord(longWord + "不存在")
+    assert dict.find(longWord) and dict.find(shortWord)
+    assert dict.deleteUserWord(longWord)
+    assert dict.lookup(longWord) == null
+    assert dict.find(shortWord) and dict.find(longWord + "台") and dict.find(shortWord + "船")
+    assert dict.deleteUserWord(shortWord)
+    assert not dict.find(shortWord) and dict.find(longWord + "台")
+    dict.loadUserDictionary(extra)
+    assert dict.find(longWord) and dict.cut(longWord).length == 1
+    assert dict.tag(longWord)[0].tag == "custom"
+    assert dict.lookupTag("1234") == "m"
+    assert dict.cut(longWord, 2).length > 1
+    assert dict.cutAll("南京市长江大桥").length > dict.cut("南京市长江大桥").length
+    dict.loadUserWords(["甲|乙 9000 z", "甲|乙 9000 a"])
+    assert dict.lookupTag("甲|乙") == "a"
+    dict.loadUserSet(["甲|乙 9000 z", "甲|乙 9000 a", "甲|乙 9000 a"])
+    assert dict.lookupTag("甲|乙") == "z"
+    assert dict.cut("甲|乙").length == 1
+    dict.resetSeparators("|")
+    assert dict.cut("甲|乙").length == 3 and dict.cutAll("甲|乙").length == 3
+    dict.resetSeparators("")
+    assert dict.cut("甲|乙").length == 1
+    assert not dict.isUserScalar(30002)
+    assert dict.insertUserWord("甲")
+    assert dict.isUserScalar(30002)
+    assert dict.deleteUserWord("甲")
+    assert not dict.isUserScalar(30002) and dict.find("甲|乙")
+    dict.loadUserLine("甲 7000 new")
+    assert dict.isUserScalar(30002) and dict.lookupTag("甲") == "new"
+    dict.close()
+    auto normal = jieba.Dictionary(base)
+    assert not normal.find(longWord) and normal.find("甲")
+    assert normal.insertUserWord(longWord)
+    auto middle = normal.lookup(longWord)
+    normal.close()
+    auto high = jieba.Dictionary(base, "", jieba.WEIGHT_MAX)
+    assert high.insertUserWord(longWord)
+    auto upper = high.lookup(longWord)
+    high.close()
+    if middle == null then throw RuntimeError "Missing median" end
+    if upper == null then throw RuntimeError "Missing maximum" end
+    assert saved.weight < middle.weight and middle.weight < upper.weight
+    assert saved.text == shortWord and saved.tag == "short"
+    println("Jieba dictionary weights, deletion and segmentation ok")
+    return 0
+end

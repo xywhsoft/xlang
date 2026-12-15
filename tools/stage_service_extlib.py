@@ -73,7 +73,7 @@ def main():
         parser.error('Supply exactly one MariaDB Connector/C runtime library')
     if args.rabbitmq_tls and args.name != 'rabbitmq':
         parser.error('--rabbitmq-tls applies to rabbitmq')
-    if not args.library and not args.source and not args.system_library and args.name != 'sciter':
+    if not args.library and not args.source and not args.system_library and args.name not in ('sciter', 'jieba'):
         parser.error('Supply a native library, generated source, or platform library')
     if not all(re.fullmatch(r'[a-zA-Z0-9_+.-]+', name) for name in args.system_library):
         parser.error('A system library must be a linker library name')
@@ -130,7 +130,16 @@ def main():
         if (args.cxx or len(args.library) != 1 or not webview_header or
                 hashlib.sha256(webview_header.read_bytes().replace(b'\r\n', b'\n')).hexdigest() not in accepted):
             parser.error('Supply the pinned webview 0.12.0 header and one webview runtime library')
-    if args.name in ('freetype', 'libusb', 'pdf', 'rabbitmq', 'sciter', 'mongodb', 'webview'):
+    if args.name == 'jieba':
+        expected = {'DictTrie.hpp': 'b3ba774c2d2fe168145d2f7d8f229009ddfe141baf89daa13196730c9fc96cfc',
+                    'Trie.hpp': '7c7a81dbb9c52541da797977cc23f655c9625699c9997213d8040430c67625e0',
+                    'TextRankExtractor.hpp': '3488958765d4db8c37348adf2de782a6325779b6bf1cf50b41b484ca75745c7f'}
+        sdk = next((p / 'cppjieba' for p in headers if (p / 'cppjieba/Jieba.hpp').is_file()), None)
+        if (not args.cxx or not sdk or any(not (sdk / name).is_file() or
+                hashlib.sha256((sdk / name).read_bytes().replace(b'\r\n', b'\n')).hexdigest() != digest
+                for name, digest in expected.items())):
+            parser.error('Use --cxx and the CppJieba headers prepared by tools/prepare_jieba_sdk.py')
+    if args.name in ('freetype', 'libusb', 'pdf', 'rabbitmq', 'sciter', 'mongodb', 'webview', 'jieba'):
         runtime_include = (args.runtime_include or ROOT / 'release' / platform_name / 'include').resolve()
         if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
             parser.error(f'Missing xlang runtime declarations in {runtime_include}')
@@ -251,7 +260,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.10.0', 'rabbitmq': '2.9.0',
                         'sciter': '2.14.0', 'webview': '2.3.0', 'mysql': '2.1.1', 'glad': '2.1.0',
-                        'imgui': '2.1.0', 'mongodb': '2.1.0'}
+                        'imgui': '2.1.0', 'mongodb': '2.1.0', 'jieba': '2.3.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -264,6 +273,10 @@ def main():
     }
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
+    if args.name == 'jieba':
+        manifest['artifact']['xlSources'].append('src/dictionary.xl')
+        manifest['coverage']['tests'].extend(('examples/dictionary.xl', 'test/dictionary.xl',
+                                              'test/graph.xl', 'test/dictionary_errors.xl'))
     if args.name == 'mongodb':
         bson_spec = f'native/libbson2{mongo_suffix}'
         manifest['links'].append(bson_spec)

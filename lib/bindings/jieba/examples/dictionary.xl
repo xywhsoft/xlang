@@ -1,0 +1,15 @@
+import jieba
+
+func main(...) as int
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto dict = jieba.Dictionary(directory + "/jieba.dict.utf8")
+    dict.loadUserLine("紫晶航星站 5000 station")
+    auto words = dict.cut("参观紫晶航星站")
+    auto station = dict.lookup("紫晶航星站")
+    dict.close()
+    assert words[words.length - 1].text == "紫晶航星站"
+    if station == null then throw RuntimeError "Missing station" end
+    assert station.text == words[words.length - 1].text and station.tag == "station"
+    println("Jieba dictionary example ok")
+    return 0
+end

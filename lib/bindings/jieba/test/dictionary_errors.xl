@@ -1,0 +1,77 @@
+import jieba
+
+func main(...) as int
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    string base = directory + "/jieba.dict.utf8"
+    string invalid = env.get("XLANG_JIEBA_BAD_DICT") ?? ""
+    assert invalid != ""
+    int errors = 0
+    try
+        jieba.Dictionary(invalid)
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        jieba.Dictionary(base, "", 3)
+    catch ValueError
+        errors += 1
+    end
+    try
+        jieba.Dictionary(base, base + ".missing")
+    catch RuntimeError
+        errors += 1
+    end
+    auto dict = jieba.Dictionary(base)
+    try
+        dict.loadUserWords(["无效星站 n", "ab\0c"])
+    catch ValueError
+        errors += 1
+    end
+    assert not dict.find("无效星站")
+    dict.loadUserWords([])
+    dict.loadUserSet([])
+    dict.loadUserLine("无效星站 0 tag")
+    assert not dict.find("无效星站")
+    try
+        dict.insertUserWord("无效星站", 2147483648)
+    catch ValueError
+        errors += 1
+    end
+    try
+        dict.loadUserDictionary(base + ".missing")
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        dict.isUserScalar(55296)
+    catch ValueError
+        errors += 1
+    end
+    try
+        dict.graph("甲", 0)
+    catch ValueError
+        errors += 1
+    end
+    try
+        dict.resetSeparators("甲甲")
+    catch ValueError
+        errors += 1
+    end
+    assert dict.graph("").length == 0 and dict.lookup("") == null
+    assert dict.find("南京市")
+    dict.close()
+    dict.close()
+    try
+        dict.graph("")
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        dict.lookup("南京市")
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 11
+    println("Jieba dictionary errors and lifetime ok")
+    return 0
+end

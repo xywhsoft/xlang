@@ -177,26 +177,42 @@ XL_EXPORT int xl_jieba_load_user_dict(cppjieba::Jieba *jieba, const char *path)
     });
 }
 
-XL_EXPORT int xl_jieba_load_words(void *handle, const char *const *words, int count)
+template <class Container, class Owner>
+static int load_entries(Owner *owner, const char *const *words, int count)
 {
-    auto *jieba = static_cast<cppjieba::Jieba *>(handle);
     return change_dictionary([&] {
-        std::vector<std::string> entries;
-        entries.reserve(static_cast<size_t>(count));
-        for (int i = 0; i < count; ++i) entries.emplace_back(words[i]);
-        jieba->LoadUserDict(entries);
+        if (count < 0 || (count && !words)) return -1;
+        if (!count) return 1;
+        Container entries(words, words + count);
+        owner->LoadUserDict(entries);
         return 1;
     });
+}
+
+XL_EXPORT int xl_jieba_load_words(void *handle, const char *const *words, int count)
+{
+    return load_entries<std::vector<std::string>>(static_cast<cppjieba::Jieba *>(handle), words, count);
+}
+
+XL_EXPORT int xl_jieba_load_set(void *handle, const char *const *words, int count)
+{
+    return load_entries<std::set<std::string>>(static_cast<cppjieba::Jieba *>(handle), words, count);
+}
+
+static bool valid_separators(const char *symbols)
+{
+    cppjieba::RuneStrArray runes;
+    if (!cppjieba::DecodeUTF8RunesInString(symbols, runes)) return false;
+    std::unordered_set<cppjieba::Rune> unique;
+    for (const auto &character : runes)
+        if (!unique.insert(character.rune).second) return false;
+    return true;
 }
 
 XL_EXPORT int xl_jieba_reset_separators(cppjieba::Jieba *jieba, const char *symbols)
 {
     return change_dictionary([&] {
-        cppjieba::RuneStrArray runes;
-        if (*symbols && !cppjieba::DecodeUTF8RunesInString(symbols, runes)) return 0;
-        std::unordered_set<cppjieba::Rune> unique;
-        for (const auto &character : runes)
-            if (!unique.insert(character.rune).second) return 0;
+        if (!valid_separators(symbols)) return 0;
         jieba->ResetSeparators(symbols);
         return 1;
     });
@@ -241,3 +257,5 @@ XL_EXPORT Keywords *xl_jieba_text_rank_extract(const cppjieba::TextRankExtractor
             result.push_back({std::move(word.word), std::move(word.offsets), word.weight});
     });
 }
+
+#include "jieba_dictionary.inc"

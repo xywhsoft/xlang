@@ -208,6 +208,12 @@ def main():
                      'test/uri.xl': 'RabbitMQ URI parsing, timeout controls and graceful shutdown ok'}
         if 'test/uri_tls.xl' in coverage:
             cases = {**cases, 'test/uri_tls.xl': 'RabbitMQ amqps URI and transport selection ok'}
+    if args.name == 'jieba' and 'test/dictionary.xl' in metadata.get('coverage', {}).get('tests', []):
+        public_headers = [package / 'include/jieba_binding_abi.h']
+        cases = {**cases, 'examples/dictionary.xl': 'Jieba dictionary example ok',
+                 'test/dictionary.xl': 'Jieba dictionary weights, deletion and segmentation ok',
+                 'test/graph.xl': 'Jieba dictionary graph and snapshots ok',
+                 'test/dictionary_errors.xl': 'Jieba dictionary errors and lifetime ok'}
     if args.name == 'rocksdb' and 'test/rocksdb_columns.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/column_families.xl': 'RocksDB column families example ok',
                  'test/rocksdb_columns.xl': 'RocksDB column families, snapshots and writes ok'}
@@ -510,6 +516,8 @@ def main():
             cases['examples/native_transfer.xl'] = 'libusb native transfer example ok'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
+    if args.name == 'jieba' and 'test/dictionary.xl' in cases:
+        test_fixtures.extend(package / 'test' / name for name in ('dictionary_native.cpp', 'bad-dict.utf8'))
     if args.name == 'mysql' and 'test/procedures.xl' in cases:
         test_fixtures.append(package / 'test/procedures.sql')
     if args.name == 'postgresql' and 'test/credentials.xl' in cases:
@@ -664,6 +672,8 @@ def main():
             environ['XLANG_ATTACHMENT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'attachment_fixture.afm')
     if args.name == 'jieba':
         environ['XLANG_JIEBA_DICT'] = str(package / 'resources')
+        if 'test/dictionary.xl' in cases:
+            environ['XLANG_JIEBA_BAD_DICT'] = str(package / 'test/bad-dict.utf8')
         if test_fixtures:
             environ['XLANG_JIEBA_USER_DICT_FIXTURE'] = str(jieba_fixture)
     if args.name == 'sciter':

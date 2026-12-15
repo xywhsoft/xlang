@@ -150,6 +150,31 @@ func readKeywords(point items) as array<Keyword>
     end
 end
 
+func readTags(point tags) as array<TaggedWord>
+    if tags == null then throw RuntimeError "Jieba tagging failed" end
+    try
+        array<TaggedWord> result = []
+        for i in range(int(_tagsCount(tags)))
+            TaggedWord item = TaggedWord()
+            item.text = _tagText(tags, c_size(i))
+            item.tag = _tagName(tags, c_size(i))
+            result.push(item)
+        end
+        return result
+    finally
+        _freeTags(tags)
+    end
+end
+
+func readTag(point tag) as string
+    if tag == null then throw RuntimeError "Jieba tag lookup failed" end
+    try
+        return _stringData(tag)
+    finally
+        _freeString(tag)
+    end
+end
+
 export class Segmenter
     private point handle
 
@@ -204,30 +229,11 @@ export class Segmenter
     end
 
     func tag(string text) as array<TaggedWord>
-        point tags = _tag(self.checked(), checkedText(text))
-        if tags == null then throw RuntimeError "Jieba tagging failed" end
-        try
-            array<TaggedWord> result = []
-            for i in range(int(_tagsCount(tags)))
-                TaggedWord item = TaggedWord()
-                item.text = _tagText(tags, c_size(i))
-                item.tag = _tagName(tags, c_size(i))
-                result.push(item)
-            end
-            return result
-        finally
-            _freeTags(tags)
-        end
+        return readTags(_tag(self.checked(), checkedText(text)))
     end
 
     func lookupTag(string text) as string
-        point tag = _lookupTag(self.checked(), checkedText(text))
-        if tag == null then throw RuntimeError "Jieba tag lookup failed" end
-        try
-            return _stringData(tag)
-        finally
-            _freeString(tag)
-        end
+        return readTag(_lookupTag(self.checked(), checkedText(text)))
     end
 
     func extractKeywords(string text, int limit=20) as array<Keyword>
@@ -260,6 +266,29 @@ export class Segmenter
         checkedDictionary(_loadWords(self.checked(), words))
     end
 
+    func loadUserSet(array<string> words)
+        for word in words
+            checkedText(word)
+        end
+        checkedDictionary(_loadSet(self.checked(), words))
+    end
+
+    func lookup(string word) as DictionaryEntry?
+        return readEntry(_segmenterTrie(self.checked()), checkedText(word))
+    end
+
+    func minimumWeight() as c_double
+        return _minimumWeight(_segmenterTrie(self.checked()))
+    end
+
+    func isUserScalar(int scalar) as bool
+        return _userScalar(_segmenterTrie(self.checked()), checkedScalar(scalar)) != 0
+    end
+
+    func graph(string text, int maxWordLength=MAX_WORD_LENGTH) as array<DictionaryNode>
+        return readGraph(_segmenterTrie(self.checked()), checkedText(text), maxWordLength)
+    end
+
     func resetSeparators(string separators)
         if not checkedDictionary(_resetSeparators(self.checked(), checkedText(separators))) then
             throw ValueError "Invalid or repeated Jieba separator"
@@ -275,10 +304,7 @@ export class Segmenter
     end
 
     func emissionProbability(int state, int scalar, c_double fallback) as c_double
-        if scalar < 0 or scalar > 1114111 or (scalar >= 55296 and scalar <= 57343) then
-            throw ValueError "Invalid Unicode scalar value"
-        end
-        return _emitProb(self.checked(), checkedState(state), c_uint(scalar), fallback)
+        return _emitProb(self.checked(), checkedState(state), checkedScalar(scalar), fallback)
     end
 end
 

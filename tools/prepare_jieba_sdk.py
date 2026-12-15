@@ -14,8 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE_URL = 'https://codeload.github.com/yanyiwu/cppjieba/tar.gz/refs/tags/v5.6.7'
 ARCHIVE_SHA256 = '08322f7c2a06a88e52eb0fdbc286ec86a85abae5b2a33b1e1430dba50b71960e'
 PATCHES = {
-    'DictTrie.hpp': 'cppjieba-5.6.7-runtime-dictionary.patch',
-    'TextRankExtractor.hpp': 'cppjieba-5.6.7-textrank.patch',
+    'cppjieba-5.6.7-runtime-dictionary.patch': ('DictTrie.hpp',),
+    'cppjieba-5.6.7-textrank.patch': ('TextRankExtractor.hpp',),
+    'cppjieba-5.6.7-trie.patch': ('Trie.hpp', 'DictTrie.hpp'),
 }
 
 
@@ -40,10 +41,11 @@ def main():
         with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as sources:
             sources.extractall(work, filter='data')
         sdk = Path(work) / 'cppjieba-5.6.7'
-        for header, patch in PATCHES.items():
-            path = sdk / 'include/cppjieba' / header
-            # Normalize text so the pinned patch applies on either host.
-            path.write_text(path.read_text(encoding='utf-8'), encoding='utf-8', newline='\n')
+        for patch, headers in PATCHES.items():
+            for header in headers:
+                path = sdk / 'include/cppjieba' / header
+                # Normalize text so the pinned patch applies on either host.
+                path.write_text(path.read_text(encoding='utf-8'), encoding='utf-8', newline='\n')
             subprocess.run(['git', 'apply', '--unidiff-zero', str(ROOT / 'lib/bindings/jieba/native' / patch)],
                            cwd=sdk, check=True)
         sdk.rename(output)

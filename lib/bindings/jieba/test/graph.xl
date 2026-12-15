@@ -1,0 +1,50 @@
+import jieba
+
+func main(...) as int
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto seg = jieba.Segmenter(directory)
+    seg.loadUserSet(["紫晶航星 6000 star", "紫晶航星站 8000 custom", "甲 7000 mark"])
+    assert seg.isUserScalar(30002)
+    assert seg.minimumWeight() < 0
+    auto first = seg.lookup("紫晶航星")
+    if first == null then throw RuntimeError "Missing prefix" end
+    assert first.tag == "star"
+    string text = "😀紫晶航星站A"
+    auto nodes = seg.graph(text)
+    assert nodes.length == 7 and nodes[0].scalar == 128512
+    assert nodes[0].byteOffset == 0 and nodes[0].byteLength == 4
+    assert nodes[0].edges.length == 1 and nodes[0].edges[0].entry == null and nodes[0].edges[0].last == 0
+    assert nodes[1].byteOffset == 4 and nodes[1].byteLength == 3
+    assert nodes[6].byteOffset == 19 and nodes[6].byteLength == 1
+    assert nodes[6].runeOffset == 6 and nodes[6].runeLength == 1
+    assert seg.graph("").length == 0
+    for edge in seg.graph(text, 3)[1].edges
+        assert edge.last <= 3
+    end
+    assert seg.deleteUserWord("紫晶航星站") and seg.find("紫晶航星")
+    assert seg.lookup("紫晶航星站") == null
+    seg.close()
+    bool prefix = false
+    bool full = false
+    for edge in nodes[1].edges
+        auto item = edge.entry
+        if item != null then
+            if edge.last == 4 then
+                assert item.text == first.text and item.weight == first.weight and item.tag == "star"
+                prefix = true
+            elseif edge.last == 5 then
+                assert item.text == "紫晶航星站" and item.tag == "custom"
+                full = true
+            end
+        end
+    end
+    assert prefix and full
+    auto dict = jieba.Dictionary(directory + "/jieba.dict.utf8")
+    auto limited = dict.graph("南京市", 1)
+    assert limited.length == 3 and limited[0].edges.length == 1
+    auto graph = dict.graph("南京市")
+    dict.close()
+    assert graph[0].edges.length > 1 and graph[0].edges[0].last == 0
+    println("Jieba dictionary graph and snapshots ok")
+    return 0
+end

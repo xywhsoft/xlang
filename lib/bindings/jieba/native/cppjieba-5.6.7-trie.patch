@@ -1,0 +1,75 @@
+--- a/include/cppjieba/Trie.hpp
++++ b/include/cppjieba/Trie.hpp
+@@ -5,0 +6 @@
++#include <memory>
+@@ -55 +56,6 @@
+-    CreateTrie(keys, valuePointers);
++    try {
++      CreateTrie(keys, valuePointers);
++    } catch (...) {
++      DeleteNode(root_);
++      throw;
++    }
+@@ -133,4 +139,3 @@
+-        TrieNode *nextNode = new TrieNode;
+-
+-        ptNode->next->insert(make_pair(*citer, nextNode));
+-        ptNode = nextNode;
++        std::unique_ptr<TrieNode> nextNode(new TrieNode);
++        ptNode->next->insert(make_pair(*citer, nextNode.get()));
++        ptNode = nextNode.release();
+@@ -144,27 +149,11 @@
+-  void DeleteNode(const Unicode& key, const DictUnit* ptValue) {
+-      if (key.begin() == key.end()) {
+-        return;
+-      }
+-      //定义一个NextMap迭代器
+-      TrieNode::NextMap::const_iterator kmIter;
+-      //定义一个指向root的TrieNode指针
+-      TrieNode *ptNode = root_;
+-      for (Unicode::const_iterator citer = key.begin(); citer != key.end(); ++citer) {
+-        //链表不存在元素
+-        if (NULL == ptNode->next) {
+-          return;
+-        }
+-        kmIter = ptNode->next->find(*citer);
+-        //如果map中不存在,跳出循环
+-        if (ptNode->next->end() == kmIter) {
+-              break;
+-        }
+-        //从unordered_map中擦除该项
+-        ptNode->next->erase(*citer);
+-        //删除该node
+-        ptNode = kmIter->second;
+-        delete ptNode;
+-        break;
+-      }
+-      return;
+- }
++  void DeleteNode(const Unicode& key, const DictUnit*) {
++    TrieNode* node = root_;
++    for (Unicode::const_iterator it = key.begin(); it != key.end(); ++it) {
++      if (!node->next) return;
++      TrieNode::NextMap::const_iterator child = node->next->find(*it);
++      if (child == node->next->end()) return;
++      node = child->second;
++    }
++    // Keep the shared prefix and longer words. The trie owns the nodes.
++    node->ptValue = NULL;
++  }
+--- a/include/cppjieba/DictTrie.hpp
++++ b/include/cppjieba/DictTrie.hpp
+@@ -54,0 +55 @@
++    if (node_info.word.size() == 1) user_dict_single_chinese_word_.insert(node_info.word[0]);
+@@ -65,0 +67 @@
++    if (node_info.word.size() == 1) user_dict_single_chinese_word_.insert(node_info.word[0]);
+@@ -74,0 +77 @@
++    if (node_info.word.size() == 1) user_dict_single_chinese_word_.erase(node_info.word[0]);
+@@ -260 +263,4 @@
+-      node_info.weight = atof(buf[1].c_str());
++      char* end = NULL;
++      node_info.weight = std::strtod(buf[1].c_str(), &end);
++      XCHECK(!node_info.word.empty() && end == buf[1].c_str() + buf[1].size() &&
++             std::isfinite(node_info.weight) && node_info.weight > 0.0);
+@@ -266,0 +273 @@
++    XCHECK(std::isfinite(entry.freq_sum));
