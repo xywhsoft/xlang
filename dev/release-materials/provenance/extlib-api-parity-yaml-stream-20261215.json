@@ -1,0 +1,340 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "package": "yaml",
+  "version": "2.2.0",
+  "status": "candidate",
+  "sourceRevision": "f5941debef5e2371319600221e6a033000475883",
+  "previousCandidate": "extlib-api-parity-phase2-20261204.json",
+  "inputs": {
+    "name": "libfyaml",
+    "version": "0.9.6",
+    "url": "https://codeload.github.com/pantoniou/libfyaml/tar.gz/refs/tags/v0.9.6",
+    "sha256": "2d016379a69f6cf6beaf06d12bcefe1ad1784bab28fbb41a6fa8d49d25f1bc0a",
+    "license": "MIT",
+    "upstreamChanges": false,
+    "tools": {
+      "tools/stage_yaml_extlib.py": "435a5b6387377ca20d9bb1aee923cc9bea012b8df894590baaa98a13cace1ff5",
+      "tools/check_yaml_extlib.py": "afcbd2b8d56473de7c67826ffe5840fbf2059f1fc85641a0341e7b12d2a0b04f"
+    }
+  },
+  "coverage": [
+    "Reader input retained until close, callback chunks bounded by requested length. Empty read signals EOF. Embedded NUL, oversized input, thrown exceptions and partial writes tested.",
+    "Reader.formatTo synchronous sink and Writer retained output sink. Borrowed OutputChunk expires at callback return. Read, write and close reentry rejected. Early close, owner hold failures and bridge allocation failures tested.",
+    "Event and token snapshots include anchors, tags, version directives, document-start state, style marks, scalar null flags, comments and collection style. Snapshots survive parser advancement and close.",
+    "160 exported numeric constants statically compared against libfyaml headers. GCC dynamic C consumer and retained-owner allocation tests are separate from the eight xlang consumers.",
+    "The 107 xl_yaml exports are bridge names, not a count of libfyaml public API coverage. Compared against local 2.0.0 and a 2.1.0 rebuild of the prior sources on each host. An AOT consumer of the previous test/stream.xl was run with just the new native library."
+  ],
+  "howToReproduce": [
+    "Use the named source revision and matching xlang SDK from release/<platform>. Run Linux x64 under Ubuntu on WSL, using a native Linux temporary directory.",
+    "python tools/stage_yaml_extlib.py --build-dir <build> --package-root <new-directory>",
+    "python tools/check_yaml_extlib.py --cli <xl> --package-root <new-directory> --native-work <build> --receipt <receipt.json>",
+    "For compatibility build the 2.1.0 stream test with its own package, then place the 2.2.0 native library beside the executable and run without XLANG_PACKAGE_PATH. Use LD_LIBRARY_PATH on Linux. Inspect xl_yaml_ names with objdump -p on Windows and nm -D --defined-only on Linux."
+  ],
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "platform": "win_x64",
+        "version": "xlang 0.8.0 (0x00000800)",
+        "package": "yaml",
+        "packageVersion": "2.2.0",
+        "runtime_sha256": {
+          "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+          "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+        },
+        "manifest_sha256": "7618198602b2158fb8d003fc1766d1ec09e967b2a725c523311408d28dc0ec7c",
+        "backend_sha256": "532963ac29a2f70723fc94f9d41ded1edaee54d53d77dfa459cd9fc6c32ade38",
+        "source_sha256": {
+          "src/yaml.xl": "7eb71084f9e6b40b9e3bebbbcb70dfe665b2b6856b6e5263618cd0d56487525e",
+          "src/stream.xl": "50de39e2bd417f937ab4fac46134886e573ee11d3e0a7b91bf5b21ff55212390",
+          "src/metadata.xl": "594f4e445cd47788442b7389470e28b7d6f2e68294b86e731d8ac329618cf052",
+          "src/options.xl": "db4ea2628381e178a94589688002bf669ddbc314b28ac70e54b204d2fdab3a96",
+          "include/yaml_io_abi.h": "bed095b140b4579e7357b191dc3da0025a3cb120682f9312e32548b2e0d0da97",
+          "include/yaml_stream_abi.h": "c942f9c883f4a24afc6f23ed9733953b77d75cd1a5ce5ec0b7da0e2b9aa6778a",
+          "examples/document.xl": "51682403a200bebe78b9fb992e62b328c0853f5f29a3da0442877bc271e41281",
+          "examples/callbacks.xl": "a70596b066a49cd57c8b9b7e90773e7ff930e8ef73d2d6c16f39345ff4080e3f",
+          "test/boundaries.xl": "d19df8143858b3de299018b7252c7f0afea119f05365822ddac202b12b1ec635",
+          "test/stream.xl": "0175e77ba9bada444d31bc1e01bd7fa9db34faf56f951f277314e43629a4924b",
+          "test/edit.xl": "0d65b707608d4fa7618b8d84212377fb6694bee953daff69dfcb092ec559730d",
+          "test/metadata.xl": "9eb3268d307d18d179766016c7b602dfc315a39c17104ab103ed0cf678fe618b",
+          "test/io_lifetime.xl": "e6d7670549c881b92c4c214d36a2d2da3996f7dbf08c16cc740e5528c5f207fa",
+          "test/io_failures.xl": "df15596ed9c195c83cc375b84abae677a07f8981d98ba63e5420177010aaed78"
+        },
+        "native_test_sha256": {
+          "test/native.c": "83895a1a02536303f0b0baea89ba3de676137da3b37a1e365958751de3afe3cd",
+          "native/yaml_binding.c": "b8f24385801e20875a71461a10320cc2145d124efebc2eaf5973c3dd1445542f",
+          "native/yaml_stream.c": "2089b49e379fd02464645aff2cef4b33d8abdad0c46bb8be6cf5d46292874ada",
+          "native/yaml_binding.h": "f1a260009514238c92cc6bb0a1b0ebbd19b4542dcedd022a4b44a15c2d109a8f",
+          "include/yaml_stream_abi.h": "c942f9c883f4a24afc6f23ed9733953b77d75cd1a5ce5ec0b7da0e2b9aa6778a",
+          "include/yaml_io_abi.h": "bed095b140b4579e7357b191dc3da0025a3cb120682f9312e32548b2e0d0da97",
+          "test/allocation_failures.c": "f7108081afebb79ad8f25037016fe5f70188220d5e5fbc261608d2c7992451c8"
+        },
+        "results": [
+          {
+            "case": "examples/document.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/callbacks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/boundaries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/stream.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/edit.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/metadata.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/io_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/io_failures.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/native.c",
+            "dynamic_c_consumer": true
+          },
+          {
+            "case": "stream_constants.c",
+            "verified_constants": 160
+          },
+          {
+            "case": "test/allocation_failures.c",
+            "bridge_allocation_faults": true
+          }
+        ],
+        "native_build_sha256": {
+          "libfyaml_static.a": "2dd046906e07888bb4cd0771bdb80c8bcbb86659f726244876dc6bdaab9e051c",
+          "xrt_decl.h": "47069dd1f04ef6bfce34b7955beece0f895d94db273da43da2ec46b20b2a030a",
+          "libfyaml-core.h": "78ff40ac2eacbf9ce213c36da726c392786d772314d7bce170ae9951dd156ce5"
+        }
+      },
+      "nativeCompatibility": {
+        "platform": "win_x64",
+        "candidate": "532963ac29a2f70723fc94f9d41ded1edaee54d53d77dfa459cd9fc6c32ade38",
+        "symbols": 107,
+        "baseline": {
+          "sha256": "3303858539f044bf24670f8b12a704f21199b995fe2c572a31bd0e63fc9dd98a",
+          "symbols": 13,
+          "version": "2.0.0",
+          "added": 94
+        },
+        "prior": {
+          "sha256": "c29ed6f7b5c883fb8348952a91ffaa9ebdf92d2a0cc49f66670505bfb2c21d17",
+          "symbols": 66,
+          "version": "2.1.0",
+          "added": 41
+        },
+        "declared": 105,
+        "legacyOnly": [
+          "xl_yaml_token_copy",
+          "xl_yaml_token_length"
+        ],
+        "needed": [
+          "KERNEL32.dll",
+          "msvcrt.dll"
+        ],
+        "compiler": "16.2.0",
+        "licenses": {
+          "libfyaml": "8c6ab373d0f40d39fc976227010f22a52e83e0e40fd25e5ac8f19945fed8aa5a"
+        },
+        "libfyamlArchive": "2d016379a69f6cf6beaf06d12bcefe1ad1784bab28fbb41a6fa8d49d25f1bc0a",
+        "headers": "78ff40ac2eacbf9ce213c36da726c392786d772314d7bce170ae9951dd156ce5",
+        "oldConsumer": {
+          "case": "test/stream.xl",
+          "sourceSHA256": "0175e77ba9bada444d31bc1e01bd7fa9db34faf56f951f277314e43629a4924b",
+          "aotWithNewBackend": true
+        },
+        "readmeSha256": "96653605e97ecaf7ffecf7ff381989bc743b329af172e4c1bb25f1ca11bd96cc"
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "platform": "linux_x64",
+        "version": "xlang 0.8.0 (0x00000800)",
+        "package": "yaml",
+        "packageVersion": "2.2.0",
+        "runtime_sha256": {
+          "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+          "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b"
+        },
+        "manifest_sha256": "c91074f8a02c22fef73329501ffa02522c06528858f54082f303ce4290b5cb43",
+        "backend_sha256": "1a5110cfa4679eacbb308feb2aaa54077e077d27b60240b210cec141df3b3db0",
+        "source_sha256": {
+          "src/yaml.xl": "7eb71084f9e6b40b9e3bebbbcb70dfe665b2b6856b6e5263618cd0d56487525e",
+          "src/stream.xl": "50de39e2bd417f937ab4fac46134886e573ee11d3e0a7b91bf5b21ff55212390",
+          "src/metadata.xl": "594f4e445cd47788442b7389470e28b7d6f2e68294b86e731d8ac329618cf052",
+          "src/options.xl": "db4ea2628381e178a94589688002bf669ddbc314b28ac70e54b204d2fdab3a96",
+          "include/yaml_io_abi.h": "bed095b140b4579e7357b191dc3da0025a3cb120682f9312e32548b2e0d0da97",
+          "include/yaml_stream_abi.h": "c942f9c883f4a24afc6f23ed9733953b77d75cd1a5ce5ec0b7da0e2b9aa6778a",
+          "examples/document.xl": "51682403a200bebe78b9fb992e62b328c0853f5f29a3da0442877bc271e41281",
+          "examples/callbacks.xl": "a70596b066a49cd57c8b9b7e90773e7ff930e8ef73d2d6c16f39345ff4080e3f",
+          "test/boundaries.xl": "d19df8143858b3de299018b7252c7f0afea119f05365822ddac202b12b1ec635",
+          "test/stream.xl": "0175e77ba9bada444d31bc1e01bd7fa9db34faf56f951f277314e43629a4924b",
+          "test/edit.xl": "0d65b707608d4fa7618b8d84212377fb6694bee953daff69dfcb092ec559730d",
+          "test/metadata.xl": "9eb3268d307d18d179766016c7b602dfc315a39c17104ab103ed0cf678fe618b",
+          "test/io_lifetime.xl": "e6d7670549c881b92c4c214d36a2d2da3996f7dbf08c16cc740e5528c5f207fa",
+          "test/io_failures.xl": "df15596ed9c195c83cc375b84abae677a07f8981d98ba63e5420177010aaed78"
+        },
+        "native_test_sha256": {
+          "test/native.c": "83895a1a02536303f0b0baea89ba3de676137da3b37a1e365958751de3afe3cd",
+          "native/yaml_binding.c": "b8f24385801e20875a71461a10320cc2145d124efebc2eaf5973c3dd1445542f",
+          "native/yaml_stream.c": "2089b49e379fd02464645aff2cef4b33d8abdad0c46bb8be6cf5d46292874ada",
+          "native/yaml_binding.h": "f1a260009514238c92cc6bb0a1b0ebbd19b4542dcedd022a4b44a15c2d109a8f",
+          "include/yaml_stream_abi.h": "c942f9c883f4a24afc6f23ed9733953b77d75cd1a5ce5ec0b7da0e2b9aa6778a",
+          "include/yaml_io_abi.h": "bed095b140b4579e7357b191dc3da0025a3cb120682f9312e32548b2e0d0da97",
+          "test/allocation_failures.c": "f7108081afebb79ad8f25037016fe5f70188220d5e5fbc261608d2c7992451c8"
+        },
+        "results": [
+          {
+            "case": "examples/document.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/callbacks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/boundaries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/stream.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/edit.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/metadata.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/io_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/io_failures.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/native.c",
+            "dynamic_c_consumer": true
+          },
+          {
+            "case": "stream_constants.c",
+            "verified_constants": 160
+          },
+          {
+            "case": "test/allocation_failures.c",
+            "bridge_allocation_faults": true
+          }
+        ],
+        "native_build_sha256": {
+          "libfyaml_static.a": "9a3efa6f99cf5d9f57768f622d72dd39e477fe1529c68786920014c5d907120e",
+          "xrt_decl.h": "47069dd1f04ef6bfce34b7955beece0f895d94db273da43da2ec46b20b2a030a",
+          "libfyaml-core.h": "78ff40ac2eacbf9ce213c36da726c392786d772314d7bce170ae9951dd156ce5"
+        }
+      },
+      "nativeCompatibility": {
+        "platform": "linux_x64",
+        "candidate": "1a5110cfa4679eacbb308feb2aaa54077e077d27b60240b210cec141df3b3db0",
+        "symbols": 107,
+        "baseline": {
+          "sha256": "20ffc5b725871788b7bd312d3af37e003cf15962b422a6efacf9a47b69e7a12a",
+          "symbols": 13,
+          "version": "2.0.0",
+          "added": 94
+        },
+        "prior": {
+          "sha256": "83e81c18d147564494c33e4b74012ca2223507d900c34665aa64b980f522e757",
+          "symbols": 66,
+          "version": "2.1.0",
+          "added": 41
+        },
+        "declared": 105,
+        "legacyOnly": [
+          "xl_yaml_token_copy",
+          "xl_yaml_token_length"
+        ],
+        "needed": [
+          "libm.so.6",
+          "libc.so.6"
+        ],
+        "compiler": "15.2.0",
+        "licenses": {
+          "libfyaml": "8c6ab373d0f40d39fc976227010f22a52e83e0e40fd25e5ac8f19945fed8aa5a"
+        },
+        "libfyamlArchive": "2d016379a69f6cf6beaf06d12bcefe1ad1784bab28fbb41a6fa8d49d25f1bc0a",
+        "headers": "78ff40ac2eacbf9ce213c36da726c392786d772314d7bce170ae9951dd156ce5",
+        "oldConsumer": {
+          "case": "test/stream.xl",
+          "sourceSHA256": "0175e77ba9bada444d31bc1e01bd7fa9db34faf56f951f277314e43629a4924b",
+          "aotWithNewBackend": true
+        },
+        "readmeSha256": "96653605e97ecaf7ffecf7ff381989bc743b329af172e4c1bb25f1ca11bd96cc"
+      },
+      "sanitizers": {
+        "case": "test/allocation_failures.c",
+        "passed": true,
+        "coverage": "GCC -fsanitize=address,undefined -fno-omit-frame-pointer on both bridge units and the test with ASAN leak detection. Upstream archive was a release build without instrumentation."
+      }
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "remaining": [
+    "Token chunk and character iterators, parser reset and input variants, remaining diagnostics and emitter configuration.",
+    "Path expressions, remaining node and document operations and full per-header API and behavior review.",
+    "No exhaustive upstream OOM testing or broad platform and distribution acceptance."
+  ]
+}

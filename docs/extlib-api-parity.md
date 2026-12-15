@@ -22,15 +22,15 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 289 个、Linux x64 有 287 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 293 个、Linux x64 有 291 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
-各次验收的运行时版本见对应记录。最近一次重新运行了 Jieba，
+各次验收的运行时版本见对应记录。最近一次重新运行了 YAML，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
-| YAML | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 4 | 4 |
+| YAML | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-yaml-stream-20261215.json) | 8 | 8 |
 | LevelDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-background-20261204.json) | 15 | 15 |
 | MongoDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collections-20261215.json) | 13 | 13 |
 | MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
@@ -848,6 +848,11 @@ SDK 头文件核验。
 | --- | --- |
 | `fy_scan`、`fy_scan_token_free` | `Reader.nextToken()` 返回令牌快照 |
 | `fy_parser_parse`、`fy_parser_event_free` | `Reader.nextEvent()` 返回事件快照 |
+| `fy_parser_set_input_callback` | `Reader(input=read)` 按解析器请求的长度提供字节块 |
+| `fy_emitter_create`、`fy_emitter_cfg.output` | `Reader.formatTo()`、`Writer(output=write)`、`finishOutput()` |
+| `fy_document_state_*`、`fy_document_start_event_version` | `Event.documentState` 保留文档开始时的版本、指令、标记和 JSON 模式 |
+| `fy_token_get_comment`、`fy_token_get_comments`、`fy_tag_token_*`、`fy_tag_directive_token_*` | `Token` 保存各位置注释、标签简写和指令组成部分 |
+| `fy_version_default`、`fy_version_supported_iterate`、`fy_version_compare`、`fy_version_is_supported` | `defaultVersion()`、`supportedVersions()`、`Version.compare()` 和 `supported()` |
 | `fy_emit_event_from_parser`、`fy_emit_to_string_collect` | `formatStream()` 格式化多文档流 |
 | `fy_emit_event_create`、`fy_emit_event` | `Writer` 创建并发射流、文档及节点事件 |
 | `fy_document_create`、`fy_document_set_root` | `Document()`、`replaceRoot()` |
@@ -856,7 +861,16 @@ SDK 头文件核验。
 | `fy_node_set_tag`、`fy_node_set_anchor_copy`、`fy_node_resolve_alias`、`fy_document_resolve` | `setTag()`、`setAnchor()`、`aliasPath()`、`resolve()` |
 
 文档持有 libfyaml 借用的片段和标签文本。读取的事件和令牌为独立快照。
-输入输出回调、事件的全部元数据、路径表达式和其余树操作仍需逐项补齐。
+2.2.0 支持回调读写、分块 UTF-8、语法标记范围和隐式空值。输入回调及
+Writer 的输出回调由实例持有。输出块仅在回调期间有效，可用 `chunk.copy` 保存。
+短写、回调异常、重入、快照寿命及桥接分配失败均有单独测试。
+
+Windows 和 Linux x64 各通过 8 个静态检查、JIT 与独立 AOT 用例，并在编译时
+对照了 160 个常量。两端均保留 2.1.0 的 66 个桥接导出，增加 41 个，
+并用旧版流测试构建的 AOT 程序加载新版原生库运行通过。Linux 另对原生桥接
+分配失败用例运行了 ASan 和 UBSan。令牌迭代器、路径表达式、解析器复用、
+其余文档树操作及完整上游接口核对仍待完成。
+[2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-yaml-stream-20261215.json)
 
 ## Jieba 词典、模型与 TextRank
 
