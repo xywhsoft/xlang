@@ -4,8 +4,68 @@
 #include <stdio.h>
 #include <string.h>
 
+static void expect_storage_error(XL6_IrModule* m, const char* message)
+{
+    XL6_DiagList errors;
+    xl6DiagInit(&errors);
+    assert(!xl6IrVerifyModule(m, &errors));
+    assert(errors.count && strstr(errors.items[0].message, message));
+    xl6DiagFree(&errors);
+}
+
+/* Exercise the same diagnostics with a small linear table and a larger
+ * indexed one. No result from a previous verification may survive a change. */
+static void check_storage_uses(unsigned count)
+{
+    char source[4096];
+    size_t used = 0;
+    for (unsigned i = 0; i < count; ++i) {
+        int n = snprintf(source + used, sizeof(source) - used,
+            "func sum%u(int seed) as int\n"
+            "    int left = seed + 1\n    int right = seed + 2\n"
+            "    return left + right\nend\nassert sum%u(1) == 5\n", i, i);
+        assert(n > 0 && (size_t)n < sizeof(source) - used);
+        used += (size_t)n;
+    }
+    XL6_CompileUnit unit;
+    xl6CompileUnitInit(&unit);
+    assert(xl6CompileUnitLoadSource(&unit, source, "storage_index.xl", 1));
+    XL6_IrModule* m = &unit.ir;
+    assert(xl6IrLowerModule(m, &unit.parse.diags));
+    assert((m->storageCount > 16) == (count > 1));
+    XL6_IrStorage *first = NULL, *last = NULL;
+    for (size_t i = 0; i < m->storageCount; ++i) {
+        if (m->storages[i].kind != XL6_IR_STORAGE_LOCAL) continue;
+        last = &m->storages[i];
+        if (!first) first = last;
+    }
+    assert(first && last != first);
+    XL6_SymbolId saved = last->symbol;
+    last->symbol = first->symbol;
+    expect_storage_error(m, "storage symbol is ambiguous");
+    last->symbol = saved;
+    assert(xl6IrVerifyModule(m, NULL));
+
+    XL6_IrInstruction* load = NULL;
+    for (size_t i = 0; i < m->instructionCount; ++i) {
+        XL6_IrInstruction* ins = &m->instructions[i];
+        if (ins->kind == XL6_IR_INSTR_LOAD && ins->targetSymbol == saved) load = ins;
+    }
+    assert(load);
+    load->targetSymbol = first->symbol;
+    expect_storage_error(m, "write-only trivial storage");
+    load->targetSymbol = saved;
+    last->symbol = UINT32_MAX - 1024;
+    expect_storage_error(m, "orphan trivial storage");
+    last->symbol = saved;
+    assert(xl6IrVerifyModule(m, NULL));
+    xl6CompileUnitFree(&unit);
+}
+
 int main(void)
 {
+    check_storage_uses(1);
+    check_storage_uses(12);
     char source[8192];
     const char* first =
         "extern \"projectionStatus\" @header(\"test/cases/foreign_projection_overloads.h\") "

@@ -35,6 +35,11 @@ typedef struct XL6_IrCallSitePosition {
     uint32 position;
 } XL6_IrCallSitePosition;
 
+typedef struct XL6_IrStoragePosition {
+    uint32 position; /* One-based first match, zero for an empty slot. */
+    bool hasStore, hasNonStoreUse;
+} XL6_IrStoragePosition;
+
 typedef struct XL6_IrReadIndex {
     const XL6_IrModule* module;
     struct XL6_IrReadIndex* previous;
@@ -42,6 +47,8 @@ typedef struct XL6_IrReadIndex {
     uint32* valuePositions;
     XL6_IrValueId valueLimit;
     XL6_IrCallSitePosition* callSitePositions;
+    XL6_IrStoragePosition* storagePositions;
+    size_t storageMask;
     XL6_IrNodeId* nativeSpecials;
     size_t nativeSpecialCount;
     int nativeSpecialsIndexed;
@@ -89,13 +96,56 @@ static void xl6IrIndexNativeSpecials(XL6_IrReadIndex* index, const XL6_IrModule*
     index->nativeSpecialsIndexed = 1;
 }
 
+static XL6_IrStoragePosition* xl6IrStoragePosition(const XL6_IrReadIndex* index, XL6_SymbolId symbol)
+{
+    size_t slot = ((uint32)symbol * UINT32_C(2654435761)) & index->storageMask;
+    XL6_IrStoragePosition* positions = index->storagePositions;
+    while (positions[slot].position &&
+           index->module->storages[positions[slot].position - 1].symbol != symbol)
+        slot = (slot + 1) & index->storageMask;
+    return &positions[slot];
+}
+
+/* Only the immutable verifier scope can share storage locations. The
+ * builder may append or rewrite slots between queries. Keep the first
+ * definition so duplicate symbols still fail at the original diagnostic. */
+static void xl6IrIndexStorages(XL6_IrReadIndex* index, const XL6_IrModule* module)
+{
+    size_t count = module->storageCount;
+    if (module->stage != XL6_IR_STAGE_LOWERED || count <= 16 || !module->storages ||
+        count > module->storageCapacity || count > UINT32_MAX ||
+        !module->instructions || module->instructionCount > module->instructionCapacity ||
+        module->instructionCount > UINT32_MAX) return;
+    size_t capacity = 2;
+    while (count > capacity / 2) {
+        if (capacity > SIZE_MAX / 2) return;
+        capacity *= 2;
+    }
+    if (capacity > SIZE_MAX / sizeof(*index->storagePositions)) return;
+    index->storagePositions = calloc(capacity, sizeof(*index->storagePositions));
+    if (!index->storagePositions) return;
+    index->storageMask = capacity - 1;
+    for (size_t i = 0; i < count; ++i) {
+        XL6_IrStoragePosition* slot = xl6IrStoragePosition(index, module->storages[i].symbol);
+        if (!slot->position) slot->position = (uint32)(i + 1);
+    }
+}
+
 static void xl6IrIndexValueDefinitions(XL6_IrReadIndex* index, const XL6_IrModule* module)
 {
     XL6_IrValueId max = 0;
     if (module->instructions == NULL || module->instructionCount > module->instructionCapacity ||
         module->instructionCount > UINT32_MAX) return;
-    for (size_t i = 0; i < module->instructionCount; ++i)
-        if (module->instructions[i].result > max) max = module->instructions[i].result;
+    for (size_t i = 0; i < module->instructionCount; ++i) {
+        const XL6_IrInstruction* instruction = &module->instructions[i];
+        if (instruction->result > max) max = instruction->result;
+        if (index->storagePositions && instruction->targetSymbol) {
+            XL6_IrStoragePosition* slot = xl6IrStoragePosition(index, instruction->targetSymbol);
+            if (!slot->position) continue;
+            if (instruction->kind == XL6_IR_INSTR_STORE) slot->hasStore = true;
+            else slot->hasNonStoreUse = true;
+        }
+    }
     /* Bound scratch storage by the arena size even for sparse value IDs. */
     size_t slots = (size_t)max + 1;
     if (max == 0 || slots == 0 || max / 4 > module->instructionCount) return;
@@ -161,6 +211,7 @@ static void xl6IrOpenReadIndex(XL6_IrReadIndex* index, const XL6_IrModule* modul
         }
     }
     if (verify) {
+        xl6IrIndexStorages(index, module);
         xl6IrIndexValueDefinitions(index, module);
         xl6IrIndexCallSites(index, module);
     }
@@ -172,6 +223,7 @@ static void xl6IrCloseReadIndex(const XL6_IrReadIndex* index)
 {
     if (index->installed && !xl6IrSetReadIndex(index->previous)) abort();
     free(index->callSitePositions);
+    free(index->storagePositions);
     free(index->valuePositions);
     free(index->nativeSpecials);
 }
@@ -23800,6 +23852,11 @@ const XL6_IrStorage* xl6IrStorageGet(const XL6_IrModule* module, XL6_SymbolId sy
 {
     size_t i;
     if ( module == NULL || symbol == 0 ) return NULL;
+    const XL6_IrReadIndex* index = xl6IrReadIndexFor(module);
+    if (index && index->storagePositions) {
+        uint32 position = xl6IrStoragePosition(index, symbol)->position;
+        return position ? &module->storages[position - 1] : NULL;
+    }
     for ( i = 0; i < module->storageCount; ++i ) {
         if ( module->storages[i].symbol == symbol ) return &module->storages[i];
     }
@@ -43297,6 +43354,7 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
     }
     if (!xl6IrVerifyExitRoutes(module, candidates))
         return xl6IrDiag(diags, NULL, "XLIR abrupt exit route must preserve exact lexical owners, finally order and exception boundaries");
+    const XL6_IrReadIndex* storageIndex = xl6IrReadIndexFor(module);
     for ( i = 0; i < module->storageCount; ++i ) {
         const XL6_IrStorage* storage = &module->storages[i];
         const XL6_IrType* storageType =
@@ -43390,19 +43448,18 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                !namedAdapterOwner && !classFinalizerParameter && !classDefaultTemporary && !argumentDefaultOwner) ) {
             return xl6IrDiag(diags, NULL, "XLIR storage owner does not match its scope ABI");
         }
-        for ( j = 0; j < i; ++j ) {
-            if ( module->storages[j].symbol == storage->symbol ) {
-                return xl6IrDiag(diags, NULL, "XLIR storage symbol is ambiguous");
-            }
-        }
+        const XL6_IrStoragePosition* position = storageIndex && storageIndex->storagePositions
+            ? xl6IrStoragePosition(storageIndex, storage->symbol) : NULL;
+        if (position ? position->position != i + 1 : xl6IrStorageGet(module, storage->symbol) != storage)
+            return xl6IrDiag(diags, NULL, "XLIR storage symbol is ambiguous");
         if ( module->stage == XL6_IR_STAGE_LOWERED &&
              (storage->kind == XL6_IR_STORAGE_LOCAL ||
               storage->kind == XL6_IR_STORAGE_TEMPORARY) &&
              storage->cellType == XL6_IR_TYPE_INVALID && storageType != NULL &&
              storageType->ownershipAbi == XL6_IR_OWNERSHIP_ABI_TRIVIAL ) {
-            int hasStore = 0;
-            int hasNonStoreUse = 0;
-            for ( j = 0; j < module->instructionCount; ++j ) {
+            int hasStore = position && position->hasStore;
+            int hasNonStoreUse = position && position->hasNonStoreUse;
+            for ( j = 0; !position && j < module->instructionCount; ++j ) {
                 const XL6_IrInstruction* instruction = &module->instructions[j];
                 if ( instruction->targetSymbol != storage->symbol ) continue;
                 if ( instruction->kind == XL6_IR_INSTR_STORE ) hasStore = 1;
