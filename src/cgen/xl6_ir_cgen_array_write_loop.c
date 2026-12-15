@@ -1,3 +1,46 @@
+/* A typed size method retains its receiver in a lowering temporary. Account
+ * for every use of that slot, including both releases. The call, allocation,
+ * cleanup and errors still run in place; no storage pointer crosses them. */
+static bool xl6IrCgenPrivateArrayExtent(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* source,const XL6_IrInstruction* retain)
+{
+    const XL6_IrInstruction* end=module->instructions+function->firstInstruction+function->instructionCount;
+    if (retain->kind!=XL6_IR_INSTR_RUNTIME_CALL || retain->runtimeOp!=XL6_IR_RUNTIME_XVALUE_RETAIN ||
+        retain!=source+1 || end-retain<5 || !xl6IrCgenByteLoopArgs(module,retain,source->result,0)) return false;
+    const XL6_IrInstruction* store=retain+1;
+    const XL6_IrInstruction* load=store+1;
+    const XL6_IrCgenValueSite* held=xl6IrCgenValueSite(module,retain->result);
+    const XL6_IrCgenValueSite* input=xl6IrCgenValueSite(module,load->result);
+    if (!held || held->reassigned || held->useCount!=1 || store->kind!=XL6_IR_INSTR_STORE ||
+        !xl6IrCgenByteLoopArgs(module,store,retain->result,0) || load->kind!=XL6_IR_INSTR_LOAD ||
+        store->targetSymbol!=load->targetSymbol || !input || input->reassigned || input->useCount!=1) return false;
+    const XL6_IrStorage* stage=xl6IrCgenStorageGet(module,load->targetSymbol);
+    if (!stage || stage->kind!=XL6_IR_STORAGE_TEMPORARY || stage->owner!=function->declaration ||
+        stage->cellType || stage->type!=source->type || load->type!=stage->type) return false;
+    const XL6_IrCgenBorrowSlot* slot=&xl6IrCgenActiveValues->borrowSlots[stage-module->storages];
+    if (slot->mayAlias || slot->uses!=XL6_CGEN_STAGED_BORROW_USES) return false;
+    const XL6_IrInstruction* call=&module->instructions[input->firstUse-1];
+    if (call<=load || call>=end-1 || call->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
+        call->runtimeOp!=XL6_IR_RUNTIME_XVALUE_TYPED_COLLECTION_METHOD ||
+        call->collectionAbi!=XL6_IR_COLLECTION_ARRAY ||
+        (call->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_RESERVE &&
+         call->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_RESIZE &&
+         call->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_CAPACITY) ||
+        call->operandCount!=(call->typedCollectionOp==XL6_IR_TYPED_COLLECTION_CAPACITY ? 1u : 2u) ||
+        module->operands[call->firstOperand]!=load->result) return false;
+    const XL6_IrInstruction* test=call+1;
+    const XL6_IrBlock* normal=xl6IrCgenUniqueCheckedSuccess(module,function,test,call->result);
+    if (!normal || test->falseTarget==test->trueTarget || test->falseTarget<=function->firstBlock ||
+        test->falseTarget>function->firstBlock+function->blockCount) return false;
+    const XL6_IrBlock* error=&module->blocks[test->falseTarget-1];
+    if (normal->instructionCount<2 || error->instructionCount<2) return false;
+    const XL6_IrInstruction* cleanup=&module->instructions[normal->firstInstruction];
+    const XL6_IrInstruction* unwind=&module->instructions[error->firstInstruction];
+    return cleanup->kind==XL6_IR_INSTR_CLEANUP_BEGIN && unwind->kind==XL6_IR_INSTR_ERROR_UNWIND_BEGIN &&
+        cleanup[1].kind==XL6_IR_INSTR_RELEASE && cleanup[1].targetSymbol==stage->symbol &&
+        unwind[1].kind==XL6_IR_INSTR_RELEASE && unwind[1].targetSymbol==stage->symbol;
+}
+
 /* A local slot may still contain a published array. Follow both normal and
  * exceptional edges, resetting privacy only at a fresh literal. An escape
  * after the loop is harmless unless control can return with the same owner. */
@@ -34,7 +77,10 @@ static bool xl6IrCgenPrivateAtWrite(const XL6_IrModule* module,const XL6_IrFunct
             if (!site || site->reassigned || site->useCount!=1) continue;
             const XL6_IrInstruction* use=&module->instructions[site->firstUse-1];
             const XL6_IrCgenValueSite* result=xl6IrCgenValueSite(module,use->result);
-            exposed=!result || !result->nativeArrayWrite || module->operands[use->firstOperand]!=ins->result;
+            if ((result && result->nativeArrayWrite && module->operands[use->firstOperand]==ins->result) ||
+                (use->kind==XL6_IR_INSTR_RUNTIME_CALL && use->runtimeOp==XL6_IR_RUNTIME_XVALUE_COUNT &&
+                 xl6IrCgenByteLoopArgs(module,use,ins->result,0)) ||
+                xl6IrCgenPrivateArrayExtent(module,function,ins,use)) exposed=false;
         }
         ok=ok && xl6IrCgenByteLoopEnqueue(&walk,last->trueTarget,exposed) &&
             xl6IrCgenByteLoopEnqueue(&walk,last->falseTarget,exposed);

@@ -249,6 +249,53 @@ func check_append_strides()
     assert values[0] == -12 and values[9] == 15 and values[10] == 23 and values[-1] == 1
 end
 
+// Only the lowering temporary sees the receiver during each size operation.
+// Keep the requested loop bound independent of the actual storage length.
+func fill_sized(int size, int limit) as int
+    array<int> values = array<int>[]
+    assert values.resize(size)
+    assert values.capacity() >= size
+    assert values.length == size
+    for i in range(limit)
+        values[i] = i + 100
+    end
+    if size == 0 then return 0 end
+    return values[0] + values[-1]
+end
+
+func fill_reserved(int size) as int
+    array<int> values = array<int>[]
+    assert values.reserve(size)
+    assert values.length == 0
+    for i in range(size)
+        assert values.append(i - 8193)
+    end
+    if size == 0 then return 0 end
+    return values[0] + values[-1]
+end
+
+// A resize must never restore privacy after a real publication.
+func resize_shared(int size) as int
+    array<int> values = array<int>[]
+    array<int> alias = values
+    assert values.resize(size)
+    for i in range(values.length)
+        values[i] = i + 100
+    end
+    return alias[-1]
+end
+
+// User calls also stage their receiver. Only built-in extent operations qualify.
+func resize_after_call(int size) as int
+    array<int> values = array<int>[]
+    write_parameter(values, 71)
+    assert values.reserve(size)
+    for i in range(size)
+        values.append(i)
+    end
+    return values[0] + values.length
+end
+
 assert build_values(0) == 0
 assert build_values(1) == 8589934602
 assert build_values(513) == 4294959108
@@ -280,3 +327,7 @@ for n in [0, 1, 3, 4, 5, 7, 8, 9, 15, 16, 17, 63, 64, 65, 513]
     check_append_spans(n, b"\xff\x00A123456789abcdef")
 end
 check_append_strides()
+assert fill_sized(0, 0) == 0 and fill_reserved(0) == 0
+assert fill_sized(19, 17) == 100 and fill_sized(19, 19) == 218
+assert fill_reserved(513) == -15874
+assert resize_shared(23) == 122 and resize_after_call(23) == -47

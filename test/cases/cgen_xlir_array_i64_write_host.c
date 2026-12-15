@@ -10,7 +10,7 @@
 static enum { NORMAL, BUSY, DEFER_PUSH, DEFER_SET, BOTH, RESUME_PUSH, DEFER_OVERWRITE,
     DIAGNOSTIC, SHORT_DESTINATION, RESUME_STORE, FAIL_STORE,
     RESUME_PASSES, FAIL_PASSES, RESUME_DIAGNOSTIC, SHRINK_PASSES, STORE_DIAGNOSTIC, RESUME_ROWS,
-    APPEND_DIAGNOSTIC, APPEND_NULL, RESUME_TAIL, FAIL_TAIL } mode;
+    APPEND_DIAGNOSTIC, APPEND_NULL, RESUME_TAIL, FAIL_TAIL, RESUME_SIZED } mode;
 static unsigned pushes, sets, drained, pins, drops, polls, interrupt_at;
 static unsigned push_calls, spans, appends_seen;
 static bool appending;
@@ -20,6 +20,18 @@ static uint64_t identity, element_id;
 static bool deferred_failure(void)
 {
     ++drained;
+    if (mode==RESUME_SIZED) {
+        XL6_SequenceReadPinV1 pin={0};
+        assert(!writing && polls==interrupt_at);
+        assert(xl6SequenceReadPinBeginV1(observed,identity,element_id,1,sizeof(int64_t),xrtTypeInt64(),&pin));
+        assert(pin.count==19);
+        for (size_t i=0;i<pin.count;++i) {
+            const int64_t* item=xl6SequenceReadPinSlotV1(&pin,i);
+            assert(item && *item==(i<interrupt_at ? 100+(int64_t)i : 0));
+        }
+        assert(xl6SequenceReadPinEndV1(&pin));
+        return xl6ArrayReserveV1(observed,identity,element_id,1,sizeof(int64_t),xrtTypeInt64(),4096);
+    }
     if (mode==RESUME_TAIL || mode==FAIL_TAIL) {
         XL6_SequenceReadPinV1 pin={0};
         assert(!appending && pushes==interrupt_at);
@@ -192,7 +204,7 @@ static void on_poll(void)
             ((mode==RESUME_TAIL || mode==FAIL_TAIL) && appends_seen==interrupt_at))
             xl6DeferredCleanupScheduleV1(&work);
     }
-    if (writing && ++polls==interrupt_at && mode>=RESUME_STORE && mode<=SHRINK_PASSES)
+    if (writing && ++polls==interrupt_at && ((mode>=RESUME_STORE && mode<=SHRINK_PASSES) || mode==RESUME_SIZED))
         xl6DeferredCleanupScheduleV1(&work);
 }
 #define __atomic_load_n(p,order) (on_poll(),__atomic_load_n((p),(order)))
@@ -419,6 +431,59 @@ int main(void)
     balanced(before);
 #endif
     mode=NORMAL;
+    pins=drops=sets=pushes=push_calls=spans=0;
+    result=xlir_fn_21(23);
+    assert(result.ok && result.value==122 && !pins && !drops && sets==23);
+    result=xlir_fn_22(23);
+    assert(result.ok && result.value==-47 && !pins && !drops && pushes==23);
+    result=xlir_fn_19(-1,0);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_RANGE && !pins);
+    xrtClearError();
+    balanced(before);
+    result=xlir_fn_19(0,0);
+    assert(result.ok && !result.value && !pins);
+    result=xlir_fn_20(0);
+    assert(result.ok && !result.value && !pins);
+    sets=pushes=0;
+    result=xlir_fn_19(19,20);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
+    xrtClearError();
+    balanced(before);
+    result=xlir_fn_20(513);
+    assert(result.ok && result.value==-15874 && pushes==513);
+#ifdef xlir_leaf_cleanup_head
+    assert(pins==2 && drops==2 && !sets && push_calls==1 && spans==1);
+#if !defined(__TINYC__) && (defined(__GNUC__) || defined(__clang__))
+    mode=RESUME_SIZED;
+    for (interrupt_at=1;interrupt_at<=19;++interrupt_at) {
+        polls=drained=pins=drops=0;
+        result=xlir_fn_19(19,19);
+        assert(result.ok && result.value==218 && drained==1 && polls==19);
+        assert(!writing && pins==drops && pins==(interrupt_at<19 ? 2u : 1u));
+        balanced(before);
+    }
+    mode=NORMAL;
+#endif
+#else
+    assert(!pins && !drops && sets==20);
+#endif
+    /* Both the explicit allocation and its error cleanup remain in place. */
+    for (unsigned reserve=0;reserve<2;++reserve) {
+        for (unsigned n=0;;++n) {
+            assert(n<128 && xrtMemDebugFailAfter(n));
+            result=reserve ? xlir_fn_20(513) : xlir_fn_19(513,513);
+            bool failed=xrtMemDebugFailTriggered();
+            xrtMemDebugFailClear();
+            if (!failed) {
+                assert(n && result.ok && result.value==(reserve ? -15874 : 712));
+                balanced(before);
+                break;
+            }
+            assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_MEMORY);
+            xrtClearError();
+            balanced(before);
+        }
+    }
     unsigned point=0;
     for (;;++point) {
         assert(point<128 && xrtMemDebugFailAfter(point));
