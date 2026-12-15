@@ -1,0 +1,18 @@
+// A managed key and a private Buffer use independent lifetime rules.
+bytes key = b"key"
+func replaceKey() as int
+    key = b"xyz"
+    return 4
+end
+
+func check(Buffer shared)
+    auto local = Buffer("abcd")
+    auto digest = crypto.hmacSha256BufferHex(key, local, replaceKey())
+    assert key == b"xyz"
+    assert digest == "2a31ec0ee8d878c9eece9fb0df79b3b90b2256240163aa5ee50d176d3d1121f8"
+
+    // The public Buffer parameter still needs native handle admission.
+    auto snapshot = Buffer("key").toBytes()
+    assert crypto.hmacSha256BufferHex(snapshot, shared) == digest
+end
+check(Buffer("abcd"))

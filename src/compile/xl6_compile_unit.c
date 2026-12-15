@@ -1125,6 +1125,16 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_net_address_common.c", D(), {"XRT_MODULE_NET"}},
     {"src/runtime/xl6_net_address_list_access.c", D(R(NET_ADDRESS_LIST),R(NET_ADDRESS_COMMON)), {NULL}},
     {"src/runtime/xl6_net_interface_local_hardware.c", D(), {"XRT_MODULE_NET_INTERFACE","XRT_MODULE_VALUE"}},
+    {"src/runtime/xl6_crypto_md5_buffer_hex.c", D(), {"XRT_MODULE_CRYPTO_MD5", "XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_crypto_sha1_buffer_hex.c", D(), {"XRT_MODULE_CRYPTO_SHA1", "XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_crypto_sha224_buffer_hex.c", D(), {"XRT_MODULE_CRYPTO_SHA224", "XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_crypto_sha256_buffer_hex.c", D(), {"XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_crypto_sha384_buffer_hex.c", D(), {"XRT_MODULE_CRYPTO_SHA512", "XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_crypto_sha512_buffer_hex.c", D(), {"XRT_MODULE_CRYPTO_SHA512", "XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_crypto_sha512_256_buffer_hex.c", D(), {"XRT_MODULE_CRYPTO_SHA512_256", "XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_crypto_hmac_sha256_buffer_hex.c", D(), {"XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_crypto_hmac_sha384_buffer_hex.c", D(), {"XRT_MODULE_CRYPTO_HMAC_SHA512", "XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_crypto_hmac_sha512_buffer_hex.c", D(), {"XRT_MODULE_CRYPTO_HMAC_SHA512", "XRT_MODULE_BUFFER"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

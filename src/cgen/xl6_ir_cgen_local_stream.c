@@ -700,7 +700,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const bool bufferReader = xl6IrLocalReaderBufferFactory(&call);
     const bool bufferWriter = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_BUFFER;
     const size_t bufferOperand = xl6IrLocalBufferArgumentOperand(&call);
-    const bool bufferArgument = call.ownerArguments[bufferOperand].kind == XL6_IR_TYPE_LOCAL_BUFFER;
+    const bool bufferArgument = !call.bufferHex && call.ownerArguments[bufferOperand].kind == XL6_IR_TYPE_LOCAL_BUFFER;
     const bool randomFactory = open && call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM;
     const char* symbol = memoryReaderSpan ? "xl6IoReaderSnapshot" : bufferWriter ? "xl6IoBufferWriter" :
         ioWrite ? "xl6_xrt_io_write_text_file" : call.native->cName;

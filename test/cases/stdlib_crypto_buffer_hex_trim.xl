@@ -1,0 +1,35 @@
+int order = 0
+func step(int digit, int value) as int
+    order = order * 10 + digit
+    return value
+end
+
+func check()
+    auto data = Buffer("a\0b")
+    assert cryptoLegacy.md5BufferHex(data) == "70350f6027bce3713f6b76473084309b"
+    assert cryptoLegacy.sha1BufferHex(data, 99) == "4a3dec2d1f8245280855c42db0ee4239f917fdb8"
+    assert crypto.sha224BufferHex(data) == "ae34ddad87465d32c8b179d811015ee23ef83620db929564d68d2991"
+    assert crypto.sha256BufferHex(data) == "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138"
+    assert crypto.sha384BufferHex(data) == "5fd7a99c35c0967bb32c5aa842080dfaf74e65f268751387f23272b9506b887a21947a61896b588eececbb9c5d09c15e"
+    assert crypto.sha512BufferHex(data) == "48dd66f05b49586e072c9f3485a10982231e246b46fd5eb1765721c855610c5a81744d49b1cc7ffeeed783f6819fd3702d659ce14b5b9b4f5d14f2e05cc375b5"
+    assert crypto.sha512_256BufferHex(data) == "7119d75b273848aba0dbe35dfb6e5234eddb6bb7bd3af80b900c716098b9ef9e"
+    assert crypto.hmacSha384BufferHex(data.toBytes(), data) == "34577ea41094b493601b23b3d5fa1ff782bf7d861788b71f9eb33e9ec0b31c18f98949c4f375f0e2d3aaca1d91054491"
+
+    // Evaluate named arguments in source order and keep the temporary key alive.
+    auto digest = crypto.hmacSha512BufferHex(data = data,
+        size = step(1, 3), key = Buffer("key!").toBytes(step(2, 3)))
+    assert order == 12
+    assert digest == "9a2a9ad5fdae649a896fe0c09184a9770a8f69222da6bab62053425a801afa12e3de0bef66098380a1f05771a6ec5317feaf625e44d17599c4603f9b4dc9f85f"
+
+    // The key is the old snapshot. The message includes the later append.
+    auto b = Buffer("abc")
+    auto changed = crypto.hmacSha256BufferHex(b.toBytes(), b, b.append("d") ? 4 : 0)
+    assert changed == "b546a1c2a4abe418a7934806569b0356028fe3b32c21abf6a0ce8f41e4841521"
+    try
+        crypto.hmacSha256BufferHex(b"key", b, -2)
+        assert false
+    catch RangeError
+        assert b.len() == 4
+    end
+end
+check()

@@ -898,7 +898,7 @@ const XL6_IrLocalDigest* xl6IrLocalDigestGet(size_t index)
 {
 #define DIGEST(Bit, Name, Module, Size) \
     {1u << (Bit), "xl6Crypto" #Name "TextV1", "xl6Crypto" #Name "BytesV1", \
-     "xl6Crypto" #Name "BytesSpanV1", "xrt" #Name, "XRT_MODULE_CRYPTO_" #Module, \
+     "xl6Crypto" #Name "BytesSpanV1", "xl6Crypto" #Name "BufferHexV1", "xrt" #Name, "XRT_MODULE_CRYPTO_" #Module, \
      "xlir_" #Name "_digest_span", Size}
     static const XL6_IrLocalDigest digests[] = {
         DIGEST(0, Md5, MD5, 16),
@@ -1569,10 +1569,10 @@ static bool xl6IrLocalFileWriteCall(const XL6_IrModule* module, XL6_IrLocalStrea
     return true;
 }
 
-static void xl6IrLocalBufferSelectSpan(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
+static void xl6IrLocalBufferSelectSpan(const XL6_IrModule* module, XL6_IrLocalStreamCall* call,
+    const XL6_IrLocalBufferBytesOverload* overload)
 {
     const XL6_IrCallTarget* boxed = call->native;
-    const XL6_IrLocalBufferBytesOverload* overload = xl6IrLocalBufferBytesOverload(boxed);
     if (!overload || strcmp(boxed->cName, overload->boxed) ||
         !xl6IrLocalSpanArgument(module, call, overload->operand)) return;
     /* Lowering selects this overload only for a verified byte span.
@@ -1587,7 +1587,8 @@ static void xl6IrLocalBufferSelectSpan(const XL6_IrModule* module, XL6_IrLocalSt
             span->producerErrorPhysicalAbi != boxed->producerErrorPhysicalAbi ||
             span->resultPhysicalAbi != boxed->resultPhysicalAbi ||
             span->resultConversionAbi != boxed->resultConversionAbi ||
-            (call->site->receiver ? !xl6IrLocalLeafMethod(module, span, XL6_IR_TYPE_LOCAL_BUFFER) :
+            (call->bufferHex ? !xl6IrRuntimeDirectBridgeTargetMatches(module, span) :
+             call->site->receiver ? !xl6IrLocalLeafMethod(module, span, XL6_IR_TYPE_LOCAL_BUFFER) :
                 !xl6IrLocalOwnerNativeFactory(module, span, XL6_IR_TYPE_LOCAL_BUFFER, 0))) continue;
         bool equivalent = true;
         for (size_t p = 0; p < span->parameterCount; ++p) {
@@ -1604,6 +1605,45 @@ static void xl6IrLocalBufferSelectSpan(const XL6_IrModule* module, XL6_IrLocalSt
         }
     }
     call->spanArgument = 0;
+}
+
+/* The direct bridge verifies the Buffer field and its destructor. Only a
+ * private, synchronous owner may bypass handle admission. The HMAC key
+ * independently keeps its managed ABI unless lowering proves a span. */
+static bool xl6IrLocalBufferHexCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
+{
+    static const XL6_IrLocalBufferBytesOverload keys[] = {
+        {"xl6CryptoHmacSha256BufferHexV1", "xl6CryptoHmacSha256BufferHexSpanV1", 0, 3},
+        {"xl6CryptoHmacSha384BufferHexV1", "xl6CryptoHmacSha384BufferHexSpanV1", 0, 3},
+        {"xl6CryptoHmacSha512BufferHexV1", "xl6CryptoHmacSha512BufferHexSpanV1", 0, 3}
+    };
+    const XL6_IrCallTarget* target = call->target;
+    if (!target->cName || target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE ||
+        target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE) return false;
+    const XL6_IrLocalBufferBytesOverload* key = NULL;
+    if (target->parameterCount == 2) {
+        size_t n = 0;
+        while (n < XL6_IR_LOCAL_DIGEST_COUNT && strcmp(target->cName, xl6IrLocalDigestGet(n)->bufferHex)) ++n;
+        if (n == XL6_IR_LOCAL_DIGEST_COUNT) return false;
+    } else {
+        for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
+            if (target->parameterCount == keys[i].count &&
+                (!strcmp(target->cName, keys[i].boxed) || !strcmp(target->cName, keys[i].span))) {
+                key = &keys[i];
+                break;
+            }
+        }
+        if (!key) return false;
+    }
+    const size_t buffer = key ? 1 : 0;
+    if (!xl6IrRuntimeDirectBridgeTargetMatches(module, target) ||
+        xl6IrLocalStreamClass(module, target->parameterTypes[buffer]) != XL6_IR_TYPE_LOCAL_BUFFER ||
+        !xl6IrLocalReadSpanSyncContext(module, call->site->origin) ||
+        !xl6IrLocalBindOwnerArgument(module, call, buffer, XL6_IR_TYPE_LOCAL_BUFFER)) return false;
+    call->native = target;
+    call->bufferHex = true;
+    if (key) xl6IrLocalBufferSelectSpan(module, call, key);
+    return true;
 }
 
 /* Both IO adapters pass a counted span to xl6IoWriteSpan. A verified
@@ -2572,6 +2612,7 @@ int xl6IrLocalStreamCallGet(
         if (offset || !result || call->site->resultType != call->target->returnType ||
             call->site->argumentCount != call->target->parameterCount) return 0;
         if (result->integerTarget == XL6_IR_INTEGER_TARGET_UNSIGNED_32 && xl6IrLocalCrc32Call(module, call)) return 1;
+        if (result->cAbi == XL6_IR_C_ABI_MANAGED_STRING && xl6IrLocalBufferHexCall(module, call)) return 1;
         if (result->cAbi == XL6_IR_C_ABI_MANAGED_BYTES) {
             if (xl6IrLocalIoReadFileCall(module, call) || xl6IrLocalRandomBytesCall(module, call)) return 1;
             call->native = xl6IrLocalFileReadTarget(module, call->target);
@@ -2654,7 +2695,7 @@ int xl6IrLocalStreamCallGet(
         if (span && xl6IrLocalSpanArgument(module, call, 1)) call->alternateSpan = span;
     }
     if (call->ownerKind == XL6_IR_TYPE_LOCAL_BUFFER && call->native)
-        xl6IrLocalBufferSelectSpan(module, call);
+        xl6IrLocalBufferSelectSpan(module, call, xl6IrLocalBufferBytesOverload(call->native));
     if (call->ownerKind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR && call->native && call->native->cName &&
         !strcmp(call->native->cName, "xl6UnicodeValidatorFeedV1")) {
         const XL6_IrCallTarget* span = xl6IrLocalValidatorSpanTarget(module, call->native);
@@ -2942,6 +2983,7 @@ static int xl6IrLocalReadSpanArgumentUse(
         return (xl6IrLocalHashSpan(&call, 0) == id || xl6IrLocalHashSpan(&call, 1) == id) &&
             xl6IrLocalCallArgumentsAvailable(module, &call, proof);
     if (call.spanArgument != id && call.secondSpanArgument != id) return 0;
+    if (call.bufferHex) return xl6IrLocalCallArgumentsAvailable(module, &call, proof);
     if (!call.alternateSpan && !xl6IrLocalReaderBytesFactory(&call) && !xl6IrLocalFsFileWrite(&call) &&
         call.ownerKind != XL6_IR_TYPE_LOCAL_SIPHASHER && call.ownerKind != XL6_IR_TYPE_LOCAL_XID) return 1;
     /* A boxed or escaping owner can still need the language bytes ABI. */
