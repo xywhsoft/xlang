@@ -13,7 +13,7 @@ static unsigned reads, polls, at, drained, clones;
 static bool failRead, failCleanup;
 static xtypedarray* live;
 static unsigned creates, drops, missing;
-static bool watchItems, reading, appending, relocate;
+static bool watchItems, watchPasses, reading, appending, relocate;
 static unsigned typedCounts;
 static bool watchExtents;
 static xtypedarray* create(const xrttype* type)
@@ -64,6 +64,12 @@ static size_t typedCapacity(const xtypedarray* array)
 static bool run(void)
 {
     ++drained;
+    if (watchPasses) {
+        assert(live && reading && polls==at && xrtTypedArrayCount(live)==7);
+        const int64_t* items=xrtTypedArrayConstData(live);
+        assert(items[0]==(at<=7 ? 1 : 28) && items[6]==7);
+        assert(xrtTypedArrayReserve(live,4096));
+    }
     if (watchItems) {
         assert(live && polls==at && reading==(at>7));
         size_t size=appending && !reading ? at : 7;
@@ -78,7 +84,8 @@ static bool run(void)
 static XL6_DeferredCleanupV1 work={.Run=run};
 static void poll(void)
 {
-    if ((watchItems ? live!=NULL : reads!=0) && ++polls==at) xl6DeferredCleanupScheduleV1(&work);
+    bool active=watchPasses ? reading : (watchItems ? live!=NULL : reads!=0);
+    if (active && ++polls==at) xl6DeferredCleanupScheduleV1(&work);
 }
 
 static xvalue* snapshot(const xvalue* array)
@@ -234,8 +241,46 @@ int main(void)
         }
     }
     watchItems=failCleanup=relocate=false;
+    watchPasses=true;
+    for (at=1;at<=14;++at) for (unsigned fail=0;fail<=1;++fail) {
+        polls=drained=0;
+        reading=false;
+        failCleanup=fail!=0;
+        r=xlir_fn_19(7);
+        assert(drained==1 && !live && creates==drops);
+        if (fail) {
+            assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
+            xrtClearError();
+        } else assert(r.ok && r.value==193 && !xrtGetError());
+    }
+    watchPasses=failCleanup=false;
     at=0;
 #endif
+    // Both snapshots must borrow or both must clone. Moving and
+    // shrinking the storage between passes must refresh the view.
+    clones=0;
+    for (unsigned grow=0;grow<2;++grow) for (unsigned point=0;;++point) {
+        unsigned entered=creates;
+        assert(point<8 && xrtMemDebugFailAfter(point));
+        r=grow ? xlir_fn_20(7) : xlir_fn_19(7);
+        bool failed=xrtMemDebugFailTriggered();
+        xrtMemDebugFailClear();
+        assert(!clones && !live && creates==drops);
+        if (!failed) {
+            assert(point==(grow ? 3u : 2u) && creates==entered+1);
+            assert(r.ok && r.value==(grow ? 30 : 193));
+            break;
+        }
+        assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_MEMORY);
+        xrtClearError();
+    }
+    r=xlir_fn_21(7);
+    assert(r.ok && r.value==113 && clones==2);
+    r=xlir_fn_22(7);
+    assert(r.ok && r.value==37 && clones==4);
+    unsigned prior=creates;
+    r=xlir_fn_23(7);
+    assert(r.ok && r.value==24 && clones==6 && creates==prior+1 && creates==drops);
     for (unsigned growth=0;growth<2;++growth) for (unsigned point=0;;++point) {
         assert(point<32 && xrtMemDebugFailAfter(point));
         r=growth ? xlir_fn_13(513,3) : xlir_fn_11(513,513);

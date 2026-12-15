@@ -216,6 +216,105 @@ func sizedSnapshot(int size) as int
     return total
 end
 
+// Each traversal takes a fresh view. The C host can move the backing
+// storage during either pass, including the very last read of a pass.
+func rewriteBetweenPasses(int size) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[i] = i + 1
+    end
+    int total = 0
+    for item in data
+        total += item
+    end
+    if size > 0 then data[0] = total end
+    for item in data
+        total += item * 3
+    end
+    return total
+end
+
+// Both the count and data address can change between distinct loops.
+func resizeBetweenPasses(int size) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    int total = 0
+    for item in data
+        total += item + 1
+    end
+    assert data.reserve(4096)
+    assert data.append(7)
+    for item in data
+        total += item + 2
+    end
+    assert data.resize(0)
+    for item in data
+        total += item + 5
+    end
+    return total
+end
+
+// A later unproved traversal must veto borrowing for the entire owner.
+// Mutating the original must leave the second snapshot's last item intact.
+func mutationInSecondPass(int last) as int
+    array<int> data = array<int>[]
+    assert data.resize(2)
+    data[1] = last
+    int total = 0
+    for item in data
+        total += item
+    end
+    for item in data
+        data[1] = 99
+        total += item
+    end
+    return total + data[1]
+end
+
+func aliasAfterPasses(int value) as int
+    array<int> data = array<int>[]
+    assert data.append(value)
+    int total = 0
+    for item in data
+        total += item
+    end
+    for item in data
+        total += item
+    end
+    array<int> alias = data
+    alias[0] = 23
+    return total + data[0]
+end
+
+// A non-scalar second traversal of b must not disable borrowing for a.
+func independentOwners(int value) as int
+    array<int> a = array<int>[]
+    array<int> b = array<int>[]
+    assert a.append(value)
+    assert b.append(value)
+    int total = 0
+    for item in a
+        total += item
+    end
+    for item in b
+        total += item
+    end
+    assert a.append(3)
+    for item in a
+        total += item
+    end
+    for item in b
+        if item > 5 then break end
+        total += item
+    end
+    return total
+end
+
+assert independentOwners(7) == 24 and independentOwners(2) == 11
+assert rewriteBetweenPasses(0) == 0 and rewriteBetweenPasses(7) == 193
+assert resizeBetweenPasses(0) == 9 and resizeBetweenPasses(7) == 30
+assert mutationInSecondPass(7) == 113 and aliasAfterPasses(7) == 37
 assert managedLength(8, 7) == 77
 assert managedCapacity(8, 7) == 7 * managedCapacity(8, 1) + 21
 assert sizedSnapshot(0) == 0 and sizedSnapshot(19) == 19

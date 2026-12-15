@@ -12,7 +12,7 @@ _Static_assert(XL6_STACK_ARRAY_INDEX < 16, "stack array operation must fit its e
 
 typedef struct XL6_IrCgenValueSite {
     size_t definition, firstUse, useCount;
-    XL6_IrValueId arrayView;
+    XL6_IrValueId arrayView, scalarSnapshotLoad;
     unsigned char reassigned:1;
     unsigned char stackCleanupBranch:1;
     unsigned char byteLoopBounds:2;
