@@ -53,4 +53,30 @@ XL6_XLLM_TEXT_AT(xl6XllmToolArgumentsAt, iToolCallCount, pToolCalls, sArgumentsJ
 
 #undef XL6_XLLM_TEXT_AT
 
+extern const XL6_ForeignViewDescriptorV1 xl6XllmRequestPolicy;
+
+/* A successful append may relocate either array. Return a scalar or copy
+ * just the requested string during this call. */
+#define XL6_XLLM_REQUEST_AT(name, count, items, member, type)                         \
+    static inline int name(const xllm_request* request, size_t index, type* value)  \
+    {                                                                               \
+        if (!xl6XllmIndex(index, request->count)) return 0;                         \
+        *value = request->items[index].member;                                      \
+        return 1;                                                                   \
+    }
+
+XL6_XLLM_REQUEST_AT(xl6XllmRequestMessageRoleAt, iMessageCount, pMessages, eRole, unsigned int)
+XL6_XLLM_REQUEST_AT(xl6XllmRequestMessageContentAt, iMessageCount, pMessages, sContent, const char*)
+XL6_XLLM_REQUEST_AT(xl6XllmRequestMessageReasoningAt, iMessageCount, pMessages, sReasoningContent, const char*)
+XL6_XLLM_REQUEST_AT(xl6XllmRequestMessageToolCallIdAt, iMessageCount, pMessages, sToolCallId, const char*)
+XL6_XLLM_REQUEST_AT(xl6XllmRequestMessageNativeAt, iMessageCount, pMessages, sNative, const char*)
+XL6_XLLM_REQUEST_AT(xl6XllmRequestMessagePartCountAt, iMessageCount, pMessages, iPartCount, size_t)
+XL6_XLLM_REQUEST_AT(xl6XllmRequestMessageToolCallCountAt, iMessageCount, pMessages, iToolCallCount, size_t)
+XL6_XLLM_REQUEST_AT(xl6XllmRequestToolNameAt, iToolCount, pTools, sName, const char*)
+XL6_XLLM_REQUEST_AT(xl6XllmRequestToolDescriptionAt, iToolCount, pTools, sDescription, const char*)
+XL6_XLLM_REQUEST_AT(xl6XllmRequestToolParametersAt, iToolCount, pTools, sParametersJson, const char*)
+XL6_XLLM_REQUEST_AT(xl6XllmRequestToolStrictAt, iToolCount, pTools, bStrict, bool)
+
+#undef XL6_XLLM_REQUEST_AT
+
 #endif

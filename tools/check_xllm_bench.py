@@ -6,7 +6,9 @@ from check_xllm_host import BINDINGS, PRODUCTS
 
 
 WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "part", "message", "tool",
-                       "estimate", "write", "copy", "bytes", "append", "file", "json", "role"),
+                       "estimate", "write", "copy", "bytes", "append", "file", "json", "role",
+                       "request", "times", "options", "model", "textMessage", "messageClone", "toolSchema",
+                       "choice", "toolName", "toolResult"),
              "xllm-session": ("state", "safety", "output")}
 
 

@@ -25,3 +25,16 @@ const XL6_ForeignViewDescriptorV1 xl6XllmMessagePolicy = {
     .family = "xllm.message", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = destroyMessage, .DestroyUnadopted = destroyMessage
 };
+
+static bool destroyRequest(void* raw)
+{
+    xllmRequestUnit(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmRequestPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.request", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyRequest, .DestroyUnadopted = destroyRequest
+};

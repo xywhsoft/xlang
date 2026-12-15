@@ -1,0 +1,13 @@
+import "xllm" as model
+
+func main(...) as int
+    auto request = model.Request.open()
+    // 写入温度值和启用该选项是两步。只写入数值时，上游仍按未指定处理。
+    request.temperature = c_double(0.5)
+    println(request.hasTemperature)
+    request.hasTemperature = true
+    request.maxOutputTokens = c_uint(256)
+    println(request.hasTemperature, request.maxOutputTokens)
+    request.close()
+    return 0
+end

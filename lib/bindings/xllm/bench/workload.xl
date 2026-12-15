@@ -78,13 +78,75 @@ func measureData(int count, c_int scenario)
     message.close()
 end
 
+func measureRequest(int count, c_int scenario)
+    if scenario == 17 then
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto one = p.Request.open()
+            assert one.stream
+            one.close()
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        return
+    end
+    auto request = p.Request.open()
+    auto message = p.Message.open(p.XLLM_ROLE_USER)
+    auto part = p.Part.open(p.XLLM_PART_FILE)
+    assert part.setFileData(b"A\x00B", "application/octet-stream") and message.addPart(part)
+    part.close()
+    auto name = "local"
+    auto description = "offline"
+    auto text = "hello"
+    auto id = "id"
+    if scenario == 25 then assert request.addTool(name, description, true) end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 18 then
+            request.setTimeout(int64(250))
+            request.setDeadline(uint64(1234))
+            assert request.timeout == -1
+        elseif scenario == 19 then
+            request.maxOutputTokens = c_uint(256)
+            assert request.maxOutputTokens == 256
+        elseif scenario == 20 then
+            assert request.setModel(name)
+        elseif scenario == 21 then
+            assert request.addTextMessage(p.XLLM_ROLE_USER, text)
+        elseif scenario == 22 then
+            assert request.addMessage(message)
+        elseif scenario == 23 then
+            assert request.addTool(name, description, true)
+        elseif scenario == 24 then
+            assert request.setToolChoice(p.XLLM_TOOL_CHOICE_NAMED, name)
+        elseif scenario == 25 then
+            auto value = request.toolNameAt(c_size(0))
+            if value == null then throw RuntimeError "missing name" end
+            assert value.length == 5
+        elseif scenario == 26 then
+            assert request.addToolResult(id, text)
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    message.close()
+    request.close()
+end
+
 func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
         return
     end
-    if scenario >= 9 then
+    if scenario >= 17 then
+        measureRequest(count, scenario)
+        return
+    elseif scenario >= 9 then
         measureData(count, scenario)
         return
     elseif scenario >= 6 then
@@ -144,6 +206,16 @@ func main(...) as int
     if name == "file" then mode = 14 end
     if name == "json" then mode = 15 end
     if name == "role" then mode = 16 end
+    if name == "request" then mode = 17 end
+    if name == "times" then mode = 18 end
+    if name == "options" then mode = 19 end
+    if name == "model" then mode = 20 end
+    if name == "textMessage" then mode = 21 end
+    if name == "messageClone" then mode = 22 end
+    if name == "toolSchema" then mode = 23 end
+    if name == "choice" then mode = 24 end
+    if name == "toolName" then mode = 25 end
+    if name == "toolResult" then mode = 26 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

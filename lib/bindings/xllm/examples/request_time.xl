@@ -1,0 +1,14 @@
+import "xllm" as model
+
+func main(...) as int
+    auto request = model.Request.open()
+    // 相对超时按毫秒计，在调用开始时换算。
+    request.setTimeout(int64(250))
+    println(request.timeout)
+
+    // 绝对截止时间按微秒计。这里用 0 演示替换，不发起网络请求。
+    request.setDeadline(uint64(0))
+    println(request.timeout, request.deadline)
+    request.close()
+    return 0
+end

@@ -88,9 +88,96 @@ func toolFailures()
     end
 end
 
+func optionFailures()
+    auto r = m.Request.open()
+    assert r.setModel("old") and r.setReasoningEffort("old") and r.setStop("old")
+    assert r.setExtraBody("{}") and r.setToolChoice(m.XLLM_TOOL_CHOICE_NAMED, "old")
+    failAfter(c_size(0))
+    bool model = r.setModel("new")
+    assert disarm() and not model and required(r.model) == "old"
+    failAfter(c_size(0))
+    bool effort = r.setReasoningEffort("new")
+    assert disarm() and not effort and required(r.reasoningEffort) == "old"
+    failAfter(c_size(0))
+    bool stop = r.setStop("new")
+    assert disarm() and not stop and required(r.stop) == "old"
+    failAfter(c_size(0))
+    bool extra = r.setExtraBody("{\"new\":1}")
+    assert disarm() and not extra and required(r.extraBodyJson) == "{}"
+    failAfter(c_size(0))
+    bool tool = r.setToolChoice(m.XLLM_TOOL_CHOICE_NAMED, "new")
+    assert disarm() and not tool and required(r.namedTool) == "old" and r.toolChoice == m.XLLM_TOOL_CHOICE_NAMED
+    assert r.setModel("new") and r.setReasoningEffort("new") and r.setStop("new")
+    assert r.setExtraBody("[]") and r.setToolChoice(m.XLLM_TOOL_CHOICE_NAMED, "new")
+    r.close()
+end
+
+func requestGrowth()
+    auto m1 = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert m1.setReasoning("memo") and m1.setNative("{}")
+    assert m1.addToolCall("id", "local")
+    auto file = m.Part.open(m.XLLM_PART_FILE)
+    assert file.setFileData(b"abc", "text/plain") and m1.addPart(file)
+    file.close()
+    // Array growth, two metadata copies, four tool-call and three part allocations.
+    for i in range(10)
+        auto r = m.Request.open()
+        for n in range(8)
+            assert r.addTextMessage(m.XLLM_ROLE_USER, "first")
+        end
+        failAfter(c_size(i))
+        bool added = r.addMessage(m1)
+        assert disarm() and not added and r.messageCount == 8
+        assert required(r.messageContentAt(c_size(7))) == "first"
+        assert r.addMessage(m1) and r.messageCount == 9
+        assert r.messageToolCallCountAt(c_size(8)) == 1 and r.messagePartCountAt(c_size(8)) == 1
+        assert required(r.messageReasoningAt(c_size(8))) == "memo"
+        r.close()
+    end
+    m1.close()
+    for i in range(4)
+        auto r = m.Request.open()
+        for n in range(8)
+            assert r.addTool("first", "local", true)
+        end
+        failAfter(c_size(i))
+        bool added = r.addTool("second", "other", "{}", false)
+        assert disarm() and not added and r.toolCount == 8 and required(r.toolNameAt(c_size(7))) == "first"
+        assert r.addTool("second", "other", "{}", false) and r.toolCount == 9
+        assert required(r.toolNameAt(c_size(8))) == "second"
+        r.close()
+    end
+end
+
+func requestText()
+    for i in range(3)
+        auto r = m.Request.open()
+        failAfter(c_size(i))
+        bool added = r.addTextMessage(m.XLLM_ROLE_SYSTEM, "test")
+        assert disarm() and not added and r.messageCount == 0
+        assert r.addTextMessage(m.XLLM_ROLE_SYSTEM, "test") and r.messageCount == 1
+        r.close()
+    end
+    for i in range(5)
+        auto r = m.Request.open()
+        failAfter(c_size(i))
+        bool added = r.addToolResult("id", "content")
+        assert disarm() and not added and r.messageCount == 0
+        assert r.addToolResult("id", "content") and r.messageCount == 1
+        assert required(r.messageToolCallIdAt(c_size(0))) == "id"
+        r.close()
+    end
+end
+
 func main(...) as int
     install()
     for i in range(8)
+        optionFailures()
+        assert live() == 0
+        requestGrowth()
+        assert live() == 0
+        requestText()
+        assert live() == 0
         partFailures()
         assert live() == 0
         copyFailures()

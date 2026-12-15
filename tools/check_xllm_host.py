@@ -29,6 +29,17 @@ VERSION = {"xllm": ("3.2.0", "1"), "xllm-session": ("3.0.0-dev", "2")}
 
 def data_mapping(table, expected, functions):
     fields = {
+        "xllm_tool": ["char* sName", "char* sDescription", "char* sParametersJson", "bool bStrict"],
+        "xllm_request": [
+            "xllm_message* pMessages", "size_t iMessageCount", "size_t iMessageCap", "xllm_tool* pTools",
+            "size_t iToolCount", "size_t iToolCap", "bool* pbMessageBorrowed", "bool* pbToolBorrowed",
+            "char* sModel", "char* sReasoningEffort", "char* sNamedTool", "uint32_t uReasoningBudgetTokens",
+            "uint32_t uMaxOutputTokens", "double fTemperature", "bool bHasTemperature", "double fTopP",
+            "bool bHasTopP", "char* sStop", "bool bParallelToolCalls", "xllm_tool_choice eToolChoice",
+            "xllm_json_mode eJsonMode", "bool bStream", "const xllm_header* pExtraHeaders", "size_t iExtraHeaderCount",
+            "char* sExtraBodyJson", "xcancel* pCancel", "uint64_t uDeadline", "int64_t iTimeout",
+            "const xllm_hooks* pHooks", "void* pStablePrefixOwner", "uint64_t uStablePrefixStamp", "size_t iStableMessages",
+        ],
         "xllm_tool_call": ["char* sId", "char* sName", "char* sArgumentsJson"],
         "xllm_part": ["xllm_part_kind eKind", "char* sText", "char* sNativeType", "char* sMediaType",
                       "char* sSourceUrl", "char* sDetail", "uint8_t* pData", "size_t iDataSize"],
@@ -125,6 +136,79 @@ def data_mapping(table, expected, functions):
             expected.append('extern "xllmEstimateMessageTokens" @no_raise @c_const(0) func estimateTokens() as uint64')
         expected.append("end")
 
+    owner, ptr = "Request", "xllm_request*"
+    expected.append('extern "xllmRequestUnit" @header("xlang_xllm_data.h") @no_raise @nonblocking '
+                    '@c_result("local_drop") func _dropRequest(Request request)')
+    expected.append('export extern "xllm_request*" class Request @header("xlang_xllm_data.h") '
+                    '@lifetime("owned") @policy("xl6XllmRequestPolicy")')
+    expected.append("native point handle")
+    remember("xllmRequestInit", "void", [ptr], "open", "open() as Request", "in-place init, Unit on rollback")
+    remember("xllmRequestUnit", "void", [ptr], "close", "close()", "destroy then free holder")
+    expected.append('static extern "xllmRequestInit" @no_raise @c_result("owned_view") '
+                    '@factory(0,_dropRequest) @c_inplace("xllm_request") func open() as Request')
+    expected.append('extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()')
+    for member, name, kind, writable in (
+        ("iMessageCount", "messageCount", "c_size", False),
+        ("iToolCount", "toolCount", "c_size", False),
+        ("sModel", "model", "string?", False),
+        ("sReasoningEffort", "reasoningEffort", "string?", False),
+        ("sNamedTool", "namedTool", "string?", False),
+        ("uReasoningBudgetTokens", "reasoningBudgetTokens", "c_uint", True),
+        ("uMaxOutputTokens", "maxOutputTokens", "c_uint", True),
+        ("fTemperature", "temperature", "c_double", True),
+        ("bHasTemperature", "hasTemperature", "bool", True),
+        ("fTopP", "topP", "c_double", True),
+        ("bHasTopP", "hasTopP", "bool", True),
+        ("sStop", "stop", "string?", False),
+        ("bParallelToolCalls", "parallelToolCalls", "bool", True),
+        ("eToolChoice", "toolChoice", "c_uint", False),
+        ("eJsonMode", "jsonMode", "c_uint", True),
+        ("bStream", "stream", "bool", True),
+        ("sExtraBodyJson", "extraBodyJson", "string?", False),
+        ("uDeadline", "deadline", "uint64", False),
+        ("iTimeout", "timeout", "int64", False),
+    ):
+        field(member, name, kind)
+        if writable:
+            expected.append(f'extern "{member}" @c_field let {name}({kind} value)')
+    for key, result in (
+        ("MessageRole", "c_uint"),
+        ("MessageContent", "string?"),
+        ("MessageReasoning", "string?"),
+        ("MessageToolCallId", "string?"),
+        ("MessageNative", "string?"),
+        ("MessagePartCount", "c_size"),
+        ("MessageToolCallCount", "c_size"),
+        ("ToolName", "string?"),
+        ("ToolDescription", "string?"),
+        ("ToolParameters", "string?"),
+        ("ToolStrict", "bool"),
+    ):
+        conversion = ' @c_output_view(2,"cstring")' if result == "string?" else ""
+        expected.append(f'extern "xl6XllmRequest{key}At" @no_raise @c_const(0) @c_output(2,1){conversion} '
+                        f'func {key[0].lower() + key[1:]}At(c_size index) as {result}')
+    for key, arg in (("Model", "name"), ("ReasoningEffort", "effort"), ("Stop", "stop"), ("ExtraBody", "json")):
+        direct("Set" + key, [text], "@c_cstr(0)", f"set{key}(string {arg}) as bool")
+        if key != "Stop":
+            direct("Set" + key, [text], '@c_null(1,"const char*")', f"clear{key}() as bool")
+    for key, kind, arg in (("Timeout", "int64", "milliseconds"), ("Deadline", "uint64", "microseconds")):
+        symbol = "xllmRequestSet" + key
+        declaration = f"set{key}({kind} {arg})"
+        remember(symbol, "void", [ptr, kind + "_t"], "set" + key, declaration, "direct")
+        expected.append(f'extern "{symbol}" @no_raise func {declaration}')
+    direct("SetToolChoice", ["xllm_tool_choice", text], "@c_cstr(1)",
+           "setToolChoice(c_uint choice, string name) as bool")
+    direct("SetToolChoice", ["xllm_tool_choice", text], '@c_null(2,"const char*")',
+           "setToolChoice(c_uint choice) as bool")
+    direct("AddMessage", ["const xllm_message*"], "@c_const(1)", "addMessage(Message message) as bool")
+    direct("AddTextMessage", ["xllm_role", text], "@c_cstr(1)", "addTextMessage(c_uint role, string text) as bool")
+    direct("AddToolResult", [text, text], "@c_cstr(0) @c_cstr(1)", "addToolResult(string id, string text) as bool")
+    direct("AddTool", [text, text, text, "bool"], "@c_cstr(0) @c_cstr(1) @c_cstr(2)",
+           "addTool(string name, string description, string parametersJson, bool strict) as bool")
+    direct("AddTool", [text, text, text, "bool"], '@c_cstr(0) @c_cstr(1) @c_null(3,"const char*")',
+           "addTool(string name, string description, bool strict) as bool")
+    expected.append("end")
+
 
 def language_mapping(name, table, source):
     session = name == "xllm-session"
@@ -134,7 +218,7 @@ def language_mapping(name, table, source):
     lines = [s.strip() for s in source.splitlines() if s.strip()]
     expected = ["import xllm"] if session else []
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
-    pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_")
+    pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_")
     types.update({k: "c_uint" for k in table["enumerators"] if k.startswith(pattern)})
     if session:
         types.update(XLLM_SESSION_ABI_VERSION="c_uint", XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS="uint64",
@@ -181,6 +265,8 @@ def language_mapping(name, table, source):
     expected.append("end")
     if not session:
         data_mapping(table, expected, functions)
+        assertions.extend(["TYPE(xllm_tool_choice, unsigned int);", "TYPE(xllm_json_mode, unsigned int);",
+                           "TYPE(uint32_t, unsigned int);"])
         assertions.extend(["TYPE(xllm_role, unsigned int);", "TYPE(xllm_part_kind, unsigned int);"])
     if lines != expected:
         raise ValueError(f"unexpected {name} direct extern or package surface")

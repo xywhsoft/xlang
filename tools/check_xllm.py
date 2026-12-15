@@ -12,6 +12,7 @@ from check_xllm_host import BINDINGS, PRODUCTS, VERSION
 
 CONTRACTS = {
     "xllm": {
+        "request": "xllm request fields, deadlines, deep messages and tool defaults passed",
         "part_message": "xllm message, parts, optional strings, indexed copies and tools passed",
         "data_allocations": "xllm owner allocation, copied fields and cleanup passed",
         "estimate_contract": "xllm text estimates, NUL rejection and retry passed",
@@ -29,7 +30,9 @@ CONTRACTS = {
 EXAMPLES = {
     "xllm": {"estimate_text": "2\n4", "diagnostic_names": "xllm.parser parse parse",
              "message_budget": "12\n14", "text_part": "first second", "file_part": "1 3\n0 3",
-             "tool_arguments": 'today {}\ncalendar {"day":1}'},
+             "tool_arguments": 'today {}\ncalendar {"day":1}', "request_messages": "2 Hello",
+             "request_time": "250\n-1 0", "request_options": "false\ntrue 256",
+             "request_tools": 'today\n{"type":"object","properties":{}}'},
     "xllm-session": {"safety_budget": "8000\n9000\n32000", "output_budget": "8192",
                      "state_names": "user_appended\nmodel_in_flight"},
 }

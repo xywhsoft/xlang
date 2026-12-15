@@ -1,0 +1,182 @@
+import "xllm" as m
+
+func required(string? value) as string
+    if value == null then throw RuntimeError "missing string" end
+    return value
+end
+
+func options()
+    auto request = m.Request.open()
+    assert request.stream and request.parallelToolCalls
+    assert request.model == null and request.reasoningEffort == null and request.stop == null
+    assert request.extraBodyJson == null and request.namedTool == null
+    assert request.reasoningBudgetTokens == 0 and request.maxOutputTokens == 0
+    assert not request.hasTemperature and not request.hasTopP
+    assert request.toolChoice == m.XLLM_TOOL_CHOICE_AUTO and request.jsonMode == m.XLLM_JSON_NONE
+    auto never = uint64(18446744073709551615)
+    assert request.deadline == never and request.timeout == -1
+    request.setTimeout(int64(9223372036854775807))
+    assert request.timeout == int64(9223372036854775807) and request.deadline == never
+    request.setDeadline(uint64(18446744073709551614))
+    assert request.timeout == -1 and request.deadline == uint64(18446744073709551614)
+    request.setTimeout(int64(0))
+    assert request.timeout == 0 and request.deadline == never
+    request.setDeadline(uint64(0))
+    assert request.timeout == -1 and request.deadline == 0
+    request.setDeadline(never)
+    assert request.setModel("local") and required(request.model) == "local"
+    bool nul = false
+    try
+        request.setModel("bad\x00suffix")
+    catch Error
+        nul = true
+    end
+    assert nul and required(request.model) == "local"
+    assert request.setModel("") and required(request.model) == ""
+    assert request.clearModel() and request.model == null
+    assert request.setReasoningEffort("high") and required(request.reasoningEffort) == "high"
+    assert request.clearReasoningEffort() and request.reasoningEffort == null
+    assert request.setStop("done") and required(request.stop) == "done"
+    assert request.setStop("") and required(request.stop) == ""
+    assert request.setExtraBody("{\"n\":1}")
+    bool bad = false
+    try
+        request.setExtraBody("{")
+    catch Error
+        bad = true
+    end
+    assert bad and required(request.extraBodyJson) == "{\"n\":1}"
+    assert request.setExtraBody("[]") and required(request.extraBodyJson) == "[]"
+    assert request.setExtraBody("") and request.extraBodyJson == null
+    assert request.setExtraBody("{}") and request.clearExtraBody() and request.extraBodyJson == null
+    request.stream = false
+    request.parallelToolCalls = false
+    request.reasoningBudgetTokens = c_uint(123)
+    request.maxOutputTokens = c_uint(4294967295)
+    request.temperature = c_double(0.5)
+    request.topP = c_double(0.75)
+    assert not request.hasTemperature and not request.hasTopP
+    request.hasTemperature = true
+    request.hasTopP = true
+    request.jsonMode = m.XLLM_JSON_OBJECT
+    assert request.temperature == 0.5 and request.hasTemperature and request.jsonMode == m.XLLM_JSON_OBJECT
+    assert request.topP == 0.75 and request.hasTopP
+    assert request.maxOutputTokens == c_uint(4294967295) and request.reasoningBudgetTokens == 123
+    assert not request.parallelToolCalls and not request.stream
+    auto worker = thread(func() as int
+        int n = 0
+        try
+            request.stream = true
+        catch Error
+            n += 1
+        end
+        try
+            request.setModel("worker")
+        catch Error
+            n += 1
+        end
+        return n
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 2
+    assert not request.stream and request.model == null
+    request.close()
+    bool closed = false
+    try
+        request.maxOutputTokens = c_uint(1)
+    catch Error
+        closed = true
+    end
+    assert closed
+end
+
+func messages()
+    auto request = m.Request.open()
+    assert request.messageCount == 0 and request.toolCount == 0
+    assert not request.addTextMessage(m.XLLM_ROLE_TOOL, "missing id")
+    assert not request.addToolResult("", "text") and request.messageCount == 0
+    assert request.addTextMessage(m.XLLM_ROLE_SYSTEM, "context")
+    auto first = required(request.messageContentAt(c_size(0)))
+    auto message = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert message.setReasoning("memo") and message.setNative("{}")
+    assert message.addToolCall("id", "calendar")
+    auto part = m.Part.open(m.XLLM_PART_IMAGE)
+    assert part.setImageData(b"\x00\xff", "image/png") and message.addPart(part)
+    part.close()
+    assert request.addMessage(message)
+    assert message.setContent("later") and message.setReasoning("other")
+    message.close()
+    bool closed = false
+    try
+        request.addMessage(message)
+    catch Error
+        closed = true
+    end
+    assert closed and request.messageCount == 2
+    assert request.addToolResult("id", "done")
+    for i in range(14)
+        assert request.addTextMessage(m.XLLM_ROLE_USER, "next")
+    end
+    assert request.messageCount == 17 and request.messageRoleAt(c_size(16)) == m.XLLM_ROLE_USER
+    assert request.messageRoleAt(c_size(0)) == m.XLLM_ROLE_SYSTEM
+    assert required(request.messageContentAt(c_size(0))) == "context"
+    assert request.messageRoleAt(c_size(1)) == m.XLLM_ROLE_ASSISTANT
+    assert request.messagePartCountAt(c_size(1)) == 1 and request.messageToolCallCountAt(c_size(1)) == 1
+    assert required(request.messageReasoningAt(c_size(1))) == "memo" and request.messageContentAt(c_size(1)) == null
+    assert required(request.messageNativeAt(c_size(1))) == "{}" and request.messageToolCallIdAt(c_size(1)) == null
+    assert request.messageRoleAt(c_size(2)) == m.XLLM_ROLE_TOOL
+    assert required(request.messageToolCallIdAt(c_size(2))) == "id"
+    assert required(request.messageContentAt(c_size(2))) == "done"
+    int rejected = 0
+    try
+        request.messageContentAt(c_size(17))
+    catch Error
+        rejected += 1
+    end
+    try
+        request.messageRoleAt(c_size(uint64(18446744073709551615)))
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 2
+    request.close()
+    assert first == "context"
+end
+
+func tools()
+    auto request = m.Request.open()
+    assert not request.addTool("", "", true) and request.toolCount == 0
+    assert request.addTool("lookup", "offline", true)
+    auto schema = required(request.toolParametersAt(c_size(0)))
+    assert request.addTool("empty", "", "", false)
+    for i in range(7)
+        assert request.addTool("extra", "other", "{}", false)
+    end
+    assert request.toolCount == 9 and request.toolStrictAt(c_size(0))
+    assert required(request.toolNameAt(c_size(0))) == "lookup" and required(request.toolDescriptionAt(c_size(0))) == "offline"
+    assert not request.toolStrictAt(c_size(1)) and required(request.toolParametersAt(c_size(1))) == ""
+    assert required(request.toolParametersAt(c_size(8))) == "{}"
+    assert request.setToolChoice(m.XLLM_TOOL_CHOICE_NAMED, "lookup")
+    assert not request.setToolChoice(m.XLLM_TOOL_CHOICE_NAMED)
+    assert not request.setToolChoice(m.XLLM_TOOL_CHOICE_NAMED, "")
+    assert not request.setToolChoice(c_uint(4))
+    assert request.toolChoice == m.XLLM_TOOL_CHOICE_NAMED and required(request.namedTool) == "lookup"
+    assert request.setToolChoice(m.XLLM_TOOL_CHOICE_REQUIRED, "ignored") and request.namedTool == null
+    assert request.setToolChoice(m.XLLM_TOOL_CHOICE_NONE) and request.toolChoice == m.XLLM_TOOL_CHOICE_NONE
+    bool rejected = false
+    try
+        request.toolNameAt(c_size(9))
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    request.close()
+    assert schema == "{\"type\":\"object\",\"properties\":{}}"
+end
+
+func main(...) as int
+    options()
+    messages()
+    tools()
+    println("xllm request fields, deadlines, deep messages and tool defaults passed")
+    return 0
+end

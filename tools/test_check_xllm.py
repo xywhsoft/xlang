@@ -21,7 +21,7 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((22, 58), (3, 17)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((35, 64), (3, 17)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
@@ -44,14 +44,15 @@ class ModelMappings(unittest.TestCase):
                              ("@c_output(2,1)", "@c_output(2)"), ('"sText"', '"sNativeType"'),
                              ("size_t", "int"), ('@c_output_view(2,"bytes")', ""),
                              ("as string?", "as string"), ("@c_control(0)", ""),
-                             ("c_uint", "c_int"), ("import xllm", ""), ("uint64 context", "c_uint context")]:
+                             ("c_uint", "c_int"), ("@c_field let", "@c_field get"),
+                             ("c_double", "c_float"), ('"bHasTopP"', '"bStream"'), ("import xllm", ""), ("uint64 context", "c_uint context")]:
                 for match in re.finditer(re.escape(old), source):
                     with self.subTest(name=name, at=match.start()), self.assertRaises(ValueError):
                         language_mapping(name, data, source[:match.start()] + new + source[match.end():])
 
     def test_field_types_and_order(self):
         source, table = self.units["xllm"]
-        for key in ("xllm_part", "xllm_tool_call", "xllm_message"):
+        for key in ("xllm_part", "xllm_tool_call", "xllm_message", "xllm_tool", "xllm_request"):
             for index in range(len(table["records"][key][0]["fieldDeclarations"])):
                 changed = copy.deepcopy(table)
                 changed["records"][key][0]["fieldDeclarations"][index] = "int revised"

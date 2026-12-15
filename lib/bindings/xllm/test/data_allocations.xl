@@ -28,14 +28,17 @@ end
 
 extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
 
-func creation(bool message)
+func creation(int mode)
     bool finished = false
     for budget in range(24)
         bool failed = false
         bool injected = false
         assert failAfter(uint64(budget))
         try
-            if message then
+            if mode == 2 then
+                auto request = p.Request.open()
+                request.close()
+            elseif mode == 1 then
                 auto item = p.Message.open(p.XLLM_ROLE_USER)
                 item.close()
             else
@@ -61,8 +64,10 @@ end
 func copyFailures()
     auto part = p.Part.open(p.XLLM_PART_FILE)
     auto item = p.Message.open(p.XLLM_ROLE_USER)
+    auto request = p.Request.open()
+    assert request.addTextMessage(p.XLLM_ROLE_USER, "test") and request.addTool("local", "first", true)
     assert part.setFileData(b"abc", "text/plain") and item.addPart(part)
-    for which in range(4)
+    for which in range(6)
         bool rejected = false
         bool injected = false
         assert failAfter(uint64(0))
@@ -73,6 +78,10 @@ func copyFailures()
                 auto body = part.data()
             elseif which == 2 then
                 auto mime = item.partMediaTypeAt(c_size(0))
+            elseif which == 4 then
+                auto text = request.messageContentAt(c_size(0))
+            elseif which == 5 then
+                auto text = request.toolParametersAt(c_size(0))
             else
                 auto bytesCopy = item.partDataAt(c_size(0))
             end
@@ -84,8 +93,10 @@ func copyFailures()
         end
         assert rejected and injected
         assert part.data() == b"abc" and item.partDataAt(c_size(0)) == b"abc"
+        assert request.messageContentAt(c_size(0)) != null and request.toolParametersAt(c_size(0)) != null
         assert part.mediaType != null and item.partMediaTypeAt(c_size(0)) != null
     end
+    request.close()
     item.close()
     part.close()
 end
@@ -94,11 +105,14 @@ func abandon()
     auto part = p.Part.open(p.XLLM_PART_TEXT)
     auto item = p.Message.open(p.XLLM_ROLE_USER)
     assert part.setText("saved") and item.addPart(part)
+    auto request = p.Request.open()
+    assert request.addMessage(item) and request.addTool("local", "offline", false)
 end
 
 func cycle()
-    creation(true)
-    creation(false)
+    for i in range(3)
+        creation(i)
+    end
     copyFailures()
     abandon()
 end

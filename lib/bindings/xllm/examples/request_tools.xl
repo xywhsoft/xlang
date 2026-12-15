@@ -1,0 +1,15 @@
+import "xllm" as model
+
+func main(...) as int
+    auto request = model.Request.open()
+    // 先声明工具，再选择本次请求使用的工具。
+    assert request.addTool("today", "Read the day", true)
+    assert request.setToolChoice(model.XLLM_TOOL_CHOICE_NAMED, "today")
+    auto name = request.namedTool
+    auto schema = request.toolParametersAt(c_size(0))
+    if name == null or schema == null then throw RuntimeError "missing tool" end
+    println(name)
+    println(schema)
+    request.close()
+    return 0
+end
