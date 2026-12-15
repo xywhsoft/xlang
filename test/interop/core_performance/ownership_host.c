@@ -1,5 +1,10 @@
 /* Include the actual benchmark module so a failed scope entry can be
  * injected on the second trip around the same native output call. */
+/* This external host links the runtime DLL through xl.def. TinyCC needs
+ * dllimport on data as well as the runtime header's function declarations. */
+#if defined(_WIN32) && defined(__TINYC__) && !defined(XL6_FOREIGN_API)
+#define XL6_FOREIGN_API __declspec(dllimport)
+#endif
 #include <assert.h>
 #include <stdio.h>
 #include <__xl_runtime/xrt_decl.h>

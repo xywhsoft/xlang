@@ -67,3 +67,16 @@ The host injects a rejected call entry or a failed deferred callback with
 and without a diagnostic. It checks the exact producer pointer and drop
 count, including failure on a later iteration after a successful text return.
 The host calls the generated internal function for `runXlang` directly.
+
+Set `$tcc` to the TinyCC bootstrap executable. For an external host linked against `xl.def`, declare
+`XL6_FOREIGN_API` as `__declspec(dllimport)` before the runtime headers and
+generated C. The fixture does this for Win64 TinyCC. If compiling the
+generated translation unit separately, pass
+`'-DXL6_FOREIGN_API=__declspec(dllimport)'` when compiling that unit too.
+This selects the data import for the deferred cleanup queue. The regular
+xlang CLI configures its own JIT and embedded runtime linkage.
+
+```powershell
+& $tcc "-B$PWD/res/tcc/win64/x86_64" -I. "-I$homeDir" "-I$out" "-I$homeDir/include/__xl_runtime" "-I$homeDir/include" "-I$case" "$case/ownership_host.c" "$case/reference.c" "$homeDir/xl.def" -o "$out/owner-tcc.exe"
+& "$out/owner-tcc.exe"
+```

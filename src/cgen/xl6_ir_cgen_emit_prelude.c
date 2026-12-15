@@ -148,6 +148,13 @@ static int xl6IrCgenEmitRuntimePrelude(
             "    head; \\\n"
             "})\n"
             "#else\n"
+            /* A raw Win64 TinyCC consumer of xl.def imports this data
+             * symbol through the IAT. Match the resident header's linkage.
+             * The JIT has its own import above and standalone code links
+             * the runtime definition directly. */
+            "#if defined(_WIN32) && defined(__TINYC__) && defined(XL6_FOREIGN_API)\n"
+            "XL6_FOREIGN_API\n"
+            "#endif\n"
             "extern void* volatile const* const xl6DeferredCleanupHeadV1;\n"
             "#if defined(__TINYC__)\n"
             /* TinyCC spills an asm output before a C test. Branch on the
