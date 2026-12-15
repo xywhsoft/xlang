@@ -102,3 +102,31 @@ order and uses fresh compiler states. The first two pairs warm up TCC.
 `summary.json` contains the next 32 pairs and their median percentage
 saving. The timer excludes XLIR generation, linking, and program execution.
 Use `many_run.xl` for CLI builds and `sized.xl` for shared libraries.
+
+## Isolating JIT cleanup poll placement
+
+On Windows x64, set `$before` and `$after` to compiler directories as above.
+Use the same TinyCC JIT and runtime in both. For the fallthrough change
+compare `e5bc7728c` with `2b6ddd09a`. Choose available logical processors
+and fresh output directories. Keep the generated workload and its siblings
+together.
+
+```powershell
+python test/interop/array_extents/compare.py $before $after build/repeated --core 4 --paths 240 --repeated
+python test/interop/array_extents/poll_layout.py $before $after build/repeated/repeated.xl build/layout --cores 4 6 8 10
+python test/interop/array_extents/poll_layout.py $before $before build/repeated/repeated.xl build/control --cores 4 6 8 10
+```
+
+`poll_layout.py` extracts the weighted sum loop and cleanup macros from
+each compiler's C output. It runs both versions in one baseline JIT
+process with an empty cleanup queue. Each pair must have the same loop
+address modulo 64. The test checks 16 distinct offsets and lengths 1
+through 384. It depends on the current generated C structure.
+
+After two warmups, each offset gets 16 paired thread cycle measurements
+with alternating order. Each call processes 383 or 384 elements 1,300
+times. In `summary.json`, positive `savingPct` means fewer cycles at that
+offset. The last command estimates noise using identical compilers.
+This isolates the loop from XGE and the rest of the generated function.
+Use `compare.py` for end-to-end results and the array ABI gate for pending
+callbacks and cleanup failures.
