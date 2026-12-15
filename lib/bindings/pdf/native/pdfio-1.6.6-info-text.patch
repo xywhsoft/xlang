@@ -1,0 +1,203 @@
+--- a/pdfio-array.c
++++ b/pdfio-array.c
+@@ -244,0 +245 @@
++  v.string_utf8  = true;
+--- a/pdfio-dict.c
++++ b/pdfio-dict.c
+@@ -552,0 +553 @@
++      value->string_utf8 = true;
+@@ -556,0 +558 @@
++      value->string_utf8 = false;
+@@ -1014,0 +1017 @@
++  temp.string_utf8  = true;
+--- a/pdfio-file.c
++++ b/pdfio-file.c
+@@ -10,0 +11 @@
++#include "pdfio_info_text.h"
+@@ -135 +136 @@
+-    if (write_metadata(pdf) && pdfioObjClose(pdf->info_obj) && write_pages(pdf) && pdfioObjClose(pdf->root_obj) && write_trailer(pdf))
++    if (write_metadata(pdf) && encode_document_info(pdf) && pdfioObjClose(pdf->info_obj) && write_pages(pdf) && pdfioObjClose(pdf->root_obj) && write_trailer(pdf))
+@@ -604,0 +606 @@
++  value.string_utf8  = true;
+@@ -1778,0 +1781,2 @@
++  else if (pdf->mode == _PDFIO_MODE_WRITE)
++    return (pdfioDictGetString(dict, key));
+@@ -1780 +1784 @@
+-    return (pdfioDictGetString(dict, key));
++    return (read_info_text(dict, key));
+--- a/pdfio-private.h
++++ b/pdfio-private.h
+@@ -149,0 +150,2 @@
++  bool			utf8_tokens[4];	// Encoding of stacked tokens
++  bool			literal_utf8;	// Literal form already converted from UTF-16
+@@ -154,0 +157 @@
++  bool string_utf8;			// String bytes already decoded to UTF-8
+--- a/pdfio-string.c
++++ b/pdfio-string.c
+@@ -172,13 +172,38 @@
+-  char	*dstptr = dst,			// Pointer into buffer
+-	*dstend = dst + dstsize - 5;	// End of buffer
+-  int	ch;				// Unicode character
+-  bool	is_be = !memcmp(src, "\376\377", 2);
+-					// Big-endian strings?
+-
+-
+-  // Loop through the UTF-16 string, converting to Unicode then UTF-8...
+-  for (src += 2, srclen -= 2; srclen > 1 && dstptr < dstend; src += 2, srclen -= 2)
+-  {
+-    // Initial character...
+-    if (is_be)
+-      ch = (src[0] << 8) | src[1];
++  if (!dstsize)
++    return;
++
++  char *out = dst;
++  char *end = dst + dstsize - 1;
++  bool big_endian = srclen >= 2 && !memcmp(src, "\376\377", 2);
++  size_t offset = srclen >= 2 ? 2 : srclen;
++
++  while (offset + 1 < srclen)
++  {
++    uint32_t code = big_endian ? ((unsigned)src[offset] << 8) | src[offset + 1]
++                               : ((unsigned)src[offset + 1] << 8) | src[offset];
++    offset += 2;
++
++    if (code >= 0xd800 && code <= 0xdbff)
++    {
++      uint32_t low = 0;
++      if (offset + 1 < srclen)
++        low = big_endian ? ((unsigned)src[offset] << 8) | src[offset + 1]
++                         : ((unsigned)src[offset + 1] << 8) | src[offset];
++
++      if (low >= 0xdc00 && low <= 0xdfff)
++      {
++        code = 0x10000 + ((code - 0xd800) << 10) + (low - 0xdc00);
++        offset += 2;
++      }
++      else
++        code = 0xfffd;
++    }
++    else if (!code || (code >= 0xdc00 && code <= 0xdfff))
++      code = 0xfffd;
++
++    size_t width = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
++    if ((size_t)(end - out) < width)
++      break;
++
++    if (width == 1)
++      *out++ = (char)code;
+@@ -186,55 +211,8 @@
+-      ch = (src[1] << 8) | src[0];
+-
+-    if (ch >= 0xd800 && ch <= 0xdbff && srclen > 3)
+-    {
+-      // Multi-word UTF-16 char...
+-      int lch;			// Lower bits
+-
+-      if (is_be)
+-	lch = (src[2] << 8) | src[3];
+-      else
+-	lch = (src[3] << 8) | src[2];
+-
+-      if (lch < 0xdc00 || lch >= 0xdfff)
+-	break;
+-
+-      ch     = (((ch & 0x3ff) << 10) | (lch & 0x3ff)) + 0x10000;
+-      src    += 2;
+-      srclen -= 2;
+-    }
+-    else if (ch >= 0xfffe)
+-    {
+-      continue;
+-    }
+-
+-    // Convert Unicode to UTF-8...
+-    if (ch < 128)
+-    {
+-      // ASCII
+-      *dstptr++ = (char)ch;
+-    }
+-    else if (ch < 4096)
+-    {
+-      // 2-byte UTF-8
+-      *dstptr++ = (char)(0xc0 | (ch >> 6));
+-      *dstptr++ = (char)(0x80 | (ch & 0x3f));
+-    }
+-    else if (ch < 65536)
+-    {
+-      // 3-byte UTF-8
+-      *dstptr++ = (char)(0xe0 | (ch >> 12));
+-      *dstptr++ = (char)(0x80 | ((ch >> 6) & 0x3f));
+-      *dstptr++ = (char)(0x80 | (ch & 0x3f));
+-    }
+-    else
+-    {
+-      // 4-byte UTF-8
+-      *dstptr++ = (char)(0xf0 | (ch >> 18));
+-      *dstptr++ = (char)(0x80 | ((ch >> 12) & 0x3f));
+-      *dstptr++ = (char)(0x80 | ((ch >> 6) & 0x3f));
+-      *dstptr++ = (char)(0x80 | (ch & 0x3f));
+-    }
+-  }
+-
+-  // Nul-terminate the UTF-8 string...
+-  *dstptr = '\0';
++    {
++      static const unsigned prefix[] = {0, 0, 0xc0, 0xe0, 0xf0};
++      *out++ = (char)(prefix[width] | (code >> (6 * (width - 1))));
++      for (size_t i = width - 1; i; --i)
++        *out++ = (char)(0x80 | ((code >> (6 * (i - 1))) & 0x3f));
++    }
++  }
++  *out = '\0';
+--- a/pdfio-token.c
++++ b/pdfio-token.c
+@@ -130,0 +131 @@
++    tb->literal_utf8 = tb->utf8_tokens[tb->num_tokens];
+@@ -151,0 +153 @@
++  tb->literal_utf8 = false;
+@@ -189,0 +192 @@
++    tb->utf8_tokens[tb->num_tokens] = tb->literal_utf8;
+@@ -396 +399 @@
+-        if ((bufptr - buffer) >= 3 && ((bufptr - buffer) & 1) != 0 && (!memcmp(buffer, "(\377\376", 3) || !memcmp(buffer, "(\376\377", 3)))
++        if (!tb->pdf->encryption && (bufptr - buffer) >= 3 && ((bufptr - buffer) & 1) != 0 && (!memcmp(buffer, "(\377\376", 3) || !memcmp(buffer, "(\376\377", 3)))
+@@ -399,2 +402,9 @@
+-          PDFIO_DEBUG("_pdfioTokenRead: Converting string to UTF-8.\n", stderr);
+-          _pdfio_utf16cpy(buffer + 1, (unsigned char *)buffer + 1, (size_t)(bufptr - buffer  - 1), bufsize - 1);
++          size_t bytes = (size_t)(bufptr - buffer - 1);
++          unsigned char *raw = malloc(bytes);
++          if (!raw)
++            return (false);
++
++          memcpy(raw, buffer + 1, bytes);
++          _pdfio_utf16cpy(buffer + 1, raw, bytes, bufsize - 1);
++          free(raw);
++          tb->literal_utf8 = true;
+--- a/pdfio-value.c
++++ b/pdfio-value.c
+@@ -105,0 +106 @@
++        vdst->string_utf8 = vsrc->type == PDFIO_VALTYPE_STRING && vsrc->string_utf8;
+@@ -208 +209 @@
+-        if ((templen & 1) == 0 && (!memcmp(temp, "\376\377", 2) || !memcmp(temp, "\377\376", 2)))
++        if (templen >= 2 && (templen & 1) == 0 && (!memcmp(temp, "\376\377", 2) || !memcmp(temp, "\377\376", 2)))
+@@ -211,3 +212,9 @@
+-          char	utf8[4096];		// Temporary string
+-
+-          _pdfio_utf16cpy(utf8, temp, templen, sizeof(utf8));
++          size_t size = 2 * templen + 1;
++          char *utf8 = malloc(size);
++          if (!utf8)
++          {
++            _pdfioStringFreeBuffer(pdf, (char *)temp);
++            return (false);
++          }
++
++          _pdfio_utf16cpy(utf8, temp, templen, size);
+@@ -224,0 +232 @@
++            v->string_utf8  = true;
+@@ -225,0 +234 @@
++          free(utf8);
+@@ -236,0 +246 @@
++          v->string_utf8  = false;
+@@ -416,0 +427 @@
++      v->string_utf8  = tb->literal_utf8;

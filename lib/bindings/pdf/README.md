@@ -136,3 +136,10 @@ password storage is cleared when the open call returns.
 the reader password. Build the backend from the pinned archive with the
 [SDK preparation tool](../../../tools/prepare_pdfio_sdk.py) so encrypted
 document dates and short metadata strings round-trip on PDFio 1.6.6.
+
+For document information fields such as the title and author, the backend
+writes non-ASCII text as UTF-16BE with a byte-order marker. Reading accepts
+PDFDocEncoding, UTF-16 strings and PDF 2.0 UTF-8 strings with a byte-order
+marker. The reader also accepts the unmarked UTF-8 written by older PDFio
+1.6.6 builds when the producer identifies that version. This fallback
+resolves otherwise ambiguous bytes in favor of UTF-8 for those files.

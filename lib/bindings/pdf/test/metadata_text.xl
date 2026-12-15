@@ -1,0 +1,53 @@
+import pdf
+
+func checkReferenceFiles(string fixtures)
+    auto reference = pdf.open(fixtures + "/pdfdoc.pdf")
+    assert reference.title() == "Ã©"
+    assert (reference.author() ?? "") == "Ω中文𐏿"
+    assert (reference.subject() ?? "") == "Crème • €"
+    assert (reference.keywords() ?? "missing") == ""
+    assert reference.creator() == null
+    reference.close()
+
+    auto pdf20 = pdf.open(fixtures + "/pdf20.pdf")
+    assert pdf20.title() == "PDF 2.0 文本"
+    assert (pdf20.author() ?? "") == "�A"
+    pdf20.close()
+
+    auto legacy = pdf.open(fixtures + "/legacy.pdf")
+    assert legacy.title() == "Résumé"
+    legacy.close()
+end
+
+func textRoundTrip(string path, c_int encryption, string keywords)
+    auto writer = pdf.create(path, "D:20261215010000Z")
+    assert writer.setPermissions(pdf.PERMISSION_ALL, encryption, "owner-test", "reader-test")
+    writer.setAuthor("Été Ω 中文 𐏿")
+    writer.setCreator("Crème • €")
+    writer.setSubject("标题 Ω")
+    writer.setKeywords(keywords)
+    writer.addTextPage("PDF metadata interoperability")
+    writer.close()
+
+    auto reader = pdf.openWithPassword(path, "reader-test")
+    assert reader.title() == "D:20261215010000Z"
+    assert (reader.author() ?? "") == "Été Ω 中文 𐏿"
+    assert (reader.creator() ?? "") == "Crème • €"
+    assert (reader.subject() ?? "") == "标题 Ω"
+    assert (reader.keywords() ?? "") == keywords
+    reader.close()
+end
+
+func main(...)
+    string fixtures = env.get("XLANG_PDF_TEXT_FIXTURES") ?? "pdf-text-fixtures"
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-metadata-text.pdf"
+    checkReferenceFiles(fixtures)
+    string keywords = "多语言 Ω"
+    for index in range(9)
+        keywords = keywords + keywords
+    end
+    textRoundTrip(path, pdf.ENCRYPTION_NONE, keywords)
+    textRoundTrip(path + ".aes.pdf", pdf.ENCRYPTION_AES_128, keywords)
+    textRoundTrip(path + ".rc4.pdf", pdf.ENCRYPTION_RC4_128, keywords)
+    println("PDF metadata text encodings ok")
+end

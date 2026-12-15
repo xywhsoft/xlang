@@ -44,7 +44,7 @@ Sciter qualification engines. C++ compilation uses `--cxx`.
   file error path.
 - For PDFio 2.6.0 and later, prepare the PDFio v1.6.6 sources with
   `python tools/prepare_pdfio_sdk.py --archive /path/to/pdfio-1.6.6.tar.gz --output /path/to/pdfio-sdk`.
-  The tool verifies the archive and applies the document metadata patch.
+  The tool verifies the archive and applies the document metadata and text encoding patches.
   Configure and build the shared library on Linux. On MinGW
   Windows build the PDFio `pdfio-*.c` units and `ttf.c` with the upstream
   export file `pdfio1.def` and zlib. Compile the `pdfio-*.c` units with

@@ -10,6 +10,7 @@ import platform
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import uuid
 
@@ -165,6 +166,8 @@ def main():
     if args.name == 'pdf' and 'test/document_options.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/document_options.xl': 'PDF encrypted metadata example ok',
                  'test/document_options.xl': 'PDF metadata, passwords and permissions ok'}
+    if args.name == 'pdf' and 'test/metadata_text.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'test/metadata_text.xl': 'PDF metadata text encodings ok'}
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -440,6 +443,9 @@ def main():
         test_fixtures.append(package / 'test/resources_native.c')
     if args.name == 'pdf' and 'test/fonts.xl' in cases:
         test_fixtures.append(package / 'test/fonts_native.c')
+    if 'test/metadata_text.xl' in cases:
+        pdf_text_generator = package / 'test/metadata_text_fixtures.py'
+        test_fixtures.append(pdf_text_generator)
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in
@@ -519,6 +525,10 @@ def main():
                 fixture = work / name
                 shutil.copy2(pdf_font_fixture, fixture)
                 environ[key] = deploy_env[key] = str(fixture)
+        if 'test/metadata_text.xl' in cases:
+            text_fixtures = work / 'pdf-text-fixtures'
+            subprocess.run([sys.executable, pdf_text_generator, text_fixtures], check=True, timeout=args.timeout)
+            environ['XLANG_PDF_TEXT_FIXTURES'] = deploy_env['XLANG_PDF_TEXT_FIXTURES'] = str(text_fixtures)
         if args.name == 'sciter':
             deployed_engines = work / 'resources'
             shutil.copytree(package / 'resources', deployed_engines)

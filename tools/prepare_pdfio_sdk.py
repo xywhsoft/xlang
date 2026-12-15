@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 from pathlib import Path
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -10,7 +11,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE_SHA256 = 'c721924fb506705235ffea2d1b34fdec8108188caa480f1904a8ef5921bbf5d5'
-PATCH = ROOT / 'lib/bindings/pdf/native/pdfio-1.6.6-metadata.patch'
+NATIVE = ROOT / 'lib/bindings/pdf/native'
+PATCHES = ('pdfio-1.6.6-metadata.patch', 'pdfio-1.6.6-info-text.patch')
 
 
 def main():
@@ -31,7 +33,10 @@ def main():
             with tarfile.open(fileobj=archive, mode='r:gz') as sources:
                 sources.extractall(work, filter='data')
             sdk = Path(work) / 'pdfio-1.6.6'
-            subprocess.run(['git', 'apply', '--unidiff-zero', str(PATCH)], cwd=sdk, check=True)
+            for name in PATCHES:
+                subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--unidiff-zero',
+                                str(NATIVE / name)], cwd=sdk, check=True)
+            shutil.copyfile(NATIVE / 'pdfio_info_text.h', sdk / 'pdfio_info_text.h')
             sdk.rename(output)
     print(output)
 
