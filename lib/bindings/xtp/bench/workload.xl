@@ -1,4 +1,7 @@
 import "xtp" as p
+import "xrudp" as r
+import "xws" as ws
+from "../../xrudp/examples/fixtures/session_pair.xl" import connect
 
 extern "XtpSample" struct Sample @header("reference.h")
     c_double Elapsed
@@ -8,6 +11,7 @@ end
 
 extern "xtpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
 extern "xtpReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xtpReferenceRudp" @header("reference.h") @no_raise @c_const(0) @c_output(2,1) func referenceRudp(r.Session transport, c_size count) as Sample
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 
 func receive(p.ReaderView source, p.FrameView frame) as c_uint
@@ -101,6 +105,10 @@ func measureSession(int count, c_int scenario, bytes input)
     p.Lane lane
     lane.ID = 1
     lane.Reliable = true
+    if scenario == 22 then
+        lane.Mode = p.XTP_INPUT_RECORD
+        lane.RecordLimit = config.MaxResponseBytes
+    end
     array<p.Lane> lanes = [lane]
     if scenario != 16 then
         auto status, id = session.bind(false, true, uint64(1), lanes)
@@ -147,13 +155,23 @@ func measureSession(int count, c_int scenario, bytes input)
             assert submitted == p.XTP_OK and ops.Count == 2
             auto sent, done = session.drain(1, write, uint64(1))
             assert sent == p.XTP_OK and done.Bytes == 68 and done.Frames == 2
+        elseif scenario == 22 then
+            p.WsInput initial
+            initial.Binding = uint64(1)
+            initial.Lane = 1
+            auto opened, active = session.wsBegin(initial, ws.XWS_OPCODE_BINARY)
+            assert opened == p.XTP_OK and active.Active
+            auto received, progress = session.wsData(active, input, uint64(1))
+            assert received == p.XTP_OK and progress.Used == 58 and progress.Frames == 1
+            auto ended, idle, finalProgress = session.wsEnd(active, uint64(1))
+            assert ended == p.XTP_OK and not idle.Active
         end
     end
     auto elapsed = now() - start
     auto after = heap()
     auto checked, totals = session.info()
     assert checked == p.XTP_OK
-    if scenario == 18 then assert totals.Messages == uint64(count) end
+    if scenario == 18 or scenario == 22 then assert totals.Messages == uint64(count) end
     if scenario == 19 or scenario == 20 then assert totals.Completed == uint64(count) end
     if scenario == 21 then assert totals.Completed == uint64(count * 2) end
     assert session.close(uint64(1)) == p.XTP_CLOSED
@@ -161,7 +179,94 @@ func measureSession(int count, c_int scenario, bytes input)
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+func measurePolicy(int count, c_int scenario)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        auto prefs = p.Session.tlsPolicyInit()
+        if scenario == 23 then
+            assert prefs.CipherCount == 2 and prefs.Ciphers[0] == TlsCipherSuite.chacha20Poly1305Sha256
+        else
+            auto policy = TlsPolicy.fromPreferences([prefs.Versions[0]], [prefs.Ciphers[0], prefs.Ciphers[1]],
+                [prefs.Groups[0]], [prefs.Signatures[0], prefs.Signatures[1]], prefs.KeySharePolicy)
+            assert policy.cipherCount == 2 and policy.cipherAt(0) == TlsCipherSuite.chacha20Poly1305Sha256
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func queueRudp(int count, c_int scenario, r.Session sender)
+    auto session = p.Session.open(p.Session.configInit(), messageReceived)
+    p.Lane lane
+    lane.ID = 1
+    lane.Reliable = true
+    array<p.Lane> lanes = [lane]
+    auto status, id = session.bind(true, false, uint64(1), lanes)
+    assert status == p.XTP_OK and id == 1
+    p.Message item
+    item.Type = p.XTP_NOTIFY
+    item.CommandKind = p.XTP_COMMAND_ID
+    item.CommandID = 7
+    p.SubmitOptions options
+    options.LaneID = 1
+    bytes name = b""
+    bytes body = b"hi"
+    p.Writer write = func(p.OutputView view, p.Accepted accepted) as c_int
+        return view.writeRudp(sender, 0, 0, uint64(1), accepted)
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        auto queued, op = session.submit(item, name, body, options, uint64(1))
+        assert queued == p.XTP_OK
+        if scenario == 25 then
+            auto sent, done = session.drainRudp(1, sender, 0, 0, uint64(1))
+            assert sent == p.XTP_OK and done.Bytes == 34 and done.Frames == 1
+        else
+            auto flushed, n = session.drain(1, write, uint64(1))
+            assert flushed == p.XTP_OK and n.Bytes == 34 and n.Frames == 1
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    auto result, totals = session.info()
+    assert result == p.XTP_OK and totals.Completed == uint64(count)
+    assert session.close(uint64(1)) == p.XTP_CLOSED
+    session.release()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func measureRudp(bool native, int count, c_int scenario)
+    auto sender = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        return r.XRUDP_BACKPRESSURE
+    end)
+    try
+        auto peer = r.Session.allocate(func(r.SessionPacket packet) as c_int
+            return r.XRUDP_BACKPRESSURE
+        end)
+        try
+            connect(sender, peer, r.Session.configInit())
+            if native then
+                auto sample = referenceRudp(sender, c_size(count))
+                println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+            else
+                queueRudp(count, scenario, sender)
+            end
+        finally
+            peer.close()
+        end
+    finally
+        sender.close()
+    end
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario >= 25 then
+        measureRudp(native, count, scenario)
+        return
+    end
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
@@ -176,6 +281,10 @@ func measure(bool native, int count, c_int scenario)
     array<bytes> keys = [b"z", b"aa"]
     array<bytes> values = [b"\x00ab", b""]
     bytes input = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
+    if scenario >= 23 then
+        measurePolicy(count, scenario)
+        return
+    end
     if scenario >= 15 then
         measureSession(count, scenario, input)
         return
@@ -268,6 +377,11 @@ func main(...) as int
     if name == "offer" then mode = 19 end
     if name == "drain" then mode = 20 end
     if name == "batch" then mode = 21 end
+    if name == "wsInput" then mode = 22 end
+    if name == "preferences" then mode = 23 end
+    if name == "policy" then mode = 24 end
+    if name == "rudp" then mode = 25 end
+    if name == "rudpCallback" then mode = 26 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

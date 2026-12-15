@@ -2,6 +2,7 @@
 #define XL6_XTP_REFERENCE_H
 
 #include "xlang_xtp.h"
+#include "xlang_xrudp_session.h"
 
 typedef struct XtpSample {
     double Elapsed;
@@ -11,5 +12,6 @@ typedef struct XtpSample {
 
 void xtpSampleHeap(XtpSample* sample);
 int xtpReference(size_t count, int scenario, XtpSample* sample);
+int xtpReferenceRudp(const XL6RudpSession* transport, size_t count, XtpSample* sample);
 
 #endif

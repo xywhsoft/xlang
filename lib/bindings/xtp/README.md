@@ -1,6 +1,6 @@
 # xtp
 
-这组练习用 XTP 3.0 在内存中编解码单帧、增量读取字节流和记录，并处理双向会话。配套包包括 xws 和 xrudp，无需连接服务器。包版本 3.0.0 对应本次协议接入，包 ABI 1 由 xlang 使用。上游没有单独声明这两项版本号，协议版本取自 `XTP_WIRE_VERSION`。
+这组练习用 XTP 3.0 在内存中编解码单帧、增量读取字节流和记录，处理双向会话，并把消息送到已有的传输层。配套包包括 xws 和 xrudp，无需连接服务器。包版本 3.0.0 对应本次协议接入，包 ABI 1 由 xlang 使用。上游没有单独声明这两项版本号，协议版本取自 `XTP_WIRE_VERSION`。
 
 从安装目录执行 `.\xl.exe run extlibs/xtp/examples/limits.xl`。Linux 下使用 `./xl`。其余练习只需要替换文件名。
 
@@ -20,6 +20,10 @@
 14. [answer.xl](examples/answer.xl) 收到编号为 7 的请求，在消息回调内回复。先打印 `ping`，解码应答后打印 `7 pong`。
 15. [writer.xl](examples/writer.xl) 限制每块最多八字节。先打印四次 `8` 和一次 `2`，最后打印 `34 1`。将每块上限改为 17，观察写入次数。
 16. [operation_deadline.xl](examples/operation_deadline.xl) 让请求在发出前超时。打印 `20` 和 `true true`。这次期限约束一次请求，与第十个例子的接收期限不同。
+
+17. [ws_fragments.xl](examples/ws_fragments.xl) 用一条二进制消息的两个分片模拟 WebSocket 输入。依次打印 `7`、命令号 `42`、`25 1` 和 `false`。把首次读取长度从 7 改为 10，观察剩余字节数。
+18. [tls_preferences.xl](examples/tls_preferences.xl) 用原生偏好创建标准库的 `TlsPolicy`，打印 `true 2` 和 `1`。这里只构造策略，不建立连接。
+19. [rudp_stream.xl](examples/rudp_stream.xl) 复用 [XRUDP 的双端握手](../xrudp/examples/fixtures/session_pair.xl)，打印排队的帧数和字节数 `1 34`，对端解码后打印命令号 `7`。在调用 `poll` 前检查队列，观察什么时候才真正生成报文。
 
 `Codec` 的写入方法只编码一个帧。命令为数字时读取 `Header.CommandID`，命令为名称时读取 `command` 字节。普通方法采用空表。数组和键值表方法默认处理全部参数，键与值列必须等长。可选的非负 `limit` 限制处理的前缀，以最短列为界。数组映射会临时分配描述符。列长度不符或分配失败会抛出语言错误。上游编解码错误通过返回码报告，写入失败保留缓冲区。
 
@@ -67,4 +71,22 @@
 
 可选的可靠投递使用 `bindDelivery`，要求宿主已验证身份和投递证明。不要把测试中的模拟数据用于实际连接。会话默认关闭此功能。启用时还需设置有效期、重试间隔、容量和操作期限。
 
-目前支持默认 XRT 分配器。提交和回复使用空参数表，未暴露原生用户指针。单帧编解码仍可读写数组和键值表。批量编解码、直接连接 TCP、TLS、WebSocket 和 XRUDP 的传输适配尚未向语言层开放。
+目前支持默认 XRT 分配器。提交和回复使用空参数表，未暴露原生用户指针。单帧编解码仍可读写数组和键值表。批量编码以及 TCP、TLS 和 WebSocket 的原生写入函数尚未接入。
+
+## 传输适配
+
+### 按一条 WebSocket 消息读取记录
+
+每个会话和可靠记录通道分别准备一个 `WsInput`，填入绑定编号和通道号，保持 `Active` 为假。可靠记录通道的 `RecordLimit` 必须至少达到会话的 `MaxResponseBytes`。在消息开始时调用 `wsBegin`，传入实际收到的操作码，只接收二进制消息。这个游标是值类型，只记录绑定、通道和活动状态。每次调用都在当前会话上进行。不要在不同会话之间交换游标，重绑后也要更换游标。
+
+保留 `wsBegin` 和 `wsEnd` 返回的新游标。中间的分片用 `wsData` 或 `wsDataRange` 送入。按返回的 `Used` 推进。遇到 `XTP_PAUSED` 时先恢复对应通道，遇到 `XTP_AGAIN` 时另安排一轮，保留未消费的后缀。等数据处理完毕才调用 `wsEnd`。若在暂停时提前结束，上游会记住这个边界，恢复后再提供剩余数据会导致致命的状态错误。若结束时仍有未处理的内部数据，则在恢复或驱动后用仍处于活动状态的游标继续结束。只有确认本条消息结束后才处理下一条。
+
+### 读取 TLS 偏好
+
+`Session.tlsPolicyInit()` 将上游静态列表转换为独立的枚举值。每组只使用计数范围内的条目。传入 `true` 时只读取 `Ciphers[0]`。标准库的 `TlsPolicy.fromPreferences` 还会创建自己的策略对象。配置偏好不会替宿主设置 ALPN、身份与验证参数。
+
+### 将发送队列交给 XRUDP
+
+使用已完成认证和会话移交的 `xrudp.Session`。调用 `drainRudp(lane, transport, streamID, channelID, nowUs)` 直接把原生写入函数交给 XTP。也可在时间参数前传入 `WriteBudget`。可靠字节流的 `streamID` 为零时选流 1。不可靠记录需要已配置的数据报通道，且只能是一整条通知。超过当前数据报上限时，检查 `XTP_DROPPED`、本轮 `Dropped` 和完成原因。不要自动改为字节流重发。
+
+若宿主已经在用 `drain`，也可在写入回调内调用 `view.writeRudp(transport, streamID, channelID, nowUs, accepted)`。传入同一次回调的接收计数对象，直接返回写入状态，不要再覆盖计数。两种方式都借用传输对象。会话不代管连接。宿主仍需在有工作或定时到期时调用 XRUDP 的 `poll`，并按输入类型分发收到的字节或完整数据报。

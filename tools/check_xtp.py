@@ -1,4 +1,4 @@
-"""Qualify the XTP 3.0 codec, reader and session with the full XWS and XRUDP provider set."""
+"""Qualify the XTP 3.0 codec, reader, session and transport adapters with the full XWS and XRUDP provider set."""
 
 import argparse
 import hashlib
@@ -38,7 +38,10 @@ CONTRACTS = {"packets": "xtp packet boundaries passed", "params": "xtp table and
              "session_allocations": "xtp session allocation failures, retry and retirement passed",
              "submit_batch": "xtp atomic submission, operation tokens and batch prefixes passed",
              "session_delivery": "xtp delivery lost ack, retained push and deduplication passed",
-             "drain": "xtp drain accepted prefixes, writer lifetime and record drops passed"}
+             "drain": "xtp drain accepted prefixes, writer lifetime and record drops passed",
+             "ws_input": "xtp websocket record boundaries, pause, stale binding and errors passed",
+             "rudp_writer": "xtp xrudp stream prefixes, datagram retry, drop and lifetime passed",
+             "tls_policy": "xtp TLS policy lists, order and standard library copies passed"}
 EXAMPLES = {"limits": "1048576 64 256", "packet": "35 42 true", "table": "true 0\ntrue",
             "array": "true 3", "delivery": "256 5 -1", "iterate": "topic 4\nnote 0",
             "stream": "12 0\nhi\n22 1", "pause": "0 0\n42\n32 1",
@@ -48,7 +51,10 @@ EXAMPLES = {"limits": "1048576 64 256", "packet": "35 42 true", "table": "true 0
             "batch": "2 2 68",
             "answer": "ping\n7 pong",
             "writer": "8\n8\n8\n8\n2\n34 1",
-            "operation_deadline": "20\ntrue true"}
+            "operation_deadline": "20\ntrue true",
+            "ws_fragments": "7\n42\n25 1\nfalse",
+            "rudp_stream": "1 34\n7",
+            "tls_preferences": "true 2\n1"}
 CONTROLS = {"codec_control": ("codec_peer.c", "0")}
 CODEC = {
     "xtpCodecConfigInit": ["configInit"],
@@ -93,7 +99,14 @@ SESSION = {
     "xtpClose": ["Session.close", "SessionView.close"],
     "xtpInfo": ["Session.info", "SessionView.info"],
 }
-MAPPING = {**CODEC, **READER, **SESSION}
+ADAPTERS = {
+    "xtpWsBegin": ["Session.wsBegin"],
+    "xtpWsData": ["Session.wsData", "Session.wsDataRange"],
+    "xtpWsEnd": ["Session.wsEnd"],
+    "xtpTlsPolicyInit": ["Session.tlsPolicyInit"],
+    "xtpXrudpWrite": ["OutputView.writeRudp", "Session.drainRudp"],
+}
+MAPPING = {**CODEC, **READER, **SESSION, **ADAPTERS}
 INLINE = {"xtpDeliveryConfigInit": "configInit", "xtpAccept": "accept", "xtpBusy": "busy",
           "xtpPause": "pause", "xtpReject": "reject", "xtpCommandIsName": "FrameView.commandIsName"}
 SCOPED = {
@@ -150,6 +163,13 @@ SCOPED = {
     "Session.output": "xl6XtpSessionOutput",
     "Session.advance": "xl6XtpSessionAdvance",
     "Session.drain": "xl6XtpSessionDrain",
+    "Session.wsBegin": "xl6XtpWsBegin",
+    "Session.wsData": "xl6XtpWsData",
+    "Session.wsDataRange": "xl6XtpWsDataRange",
+    "Session.wsEnd": "xl6XtpWsEnd",
+    "Session.tlsPolicyInit": "xl6XtpTlsPolicyInit",
+    "OutputView.writeRudp": "xl6XtpWriteRudp",
+    "Session.drainRudp": "xl6XtpDrainRudp",
     "Session.lastWrite": "xl6XtpSessionWritten",
     "Session.drive": "xl6XtpSessionDrive",
     "Session.close": "xl6XtpSessionClose",
@@ -169,6 +189,9 @@ def language_mapping(table, source):
         if source.splitlines().count(declaration) != 1:
             raise ValueError(f"expected one callback-scoped {owner}")
     required = [
+        'import "xrudp" as rudp',
+        'export extern "XL6XtpWsInput" struct WsInput @header("xlang_xtp_session.h")',
+        'export extern "XL6XtpTlsPolicy" struct TlsPreferences @header("xlang_xtp_session.h")',
         'export extern "XL6XtpReader*" class Reader @header("xlang_xtp_reader.h") '
         '@lifetime("owned") @policy("xl6XtpReaderPolicy")',
         'export extern "xtpreader*" class ReaderView @header("xlang_xtp_reader.h") @lifetime("callback")',
@@ -241,8 +264,9 @@ def language_mapping(table, source):
             tag = f'@c_sync_callback({slot},-1,0,"last","xlang_xtp_codec.h")'
             if any(tag not in row for row in lines):
                 raise ValueError(f"missing synchronous visitor for {member}")
-        if count == 2 and member != "Session.drain":
-            inputs = {kind for row in lines for kind in re.findall(r"\b(bytes|Buffer) input", row)}
+        if count == 2 and member not in ("Session.drain", "Session.drainRudp"):
+            param = "data" if member.startswith("Session.ws") else "input"
+            inputs = {kind for row in lines for kind in re.findall(r"\b(bytes|Buffer) " + param, row)}
             if inputs != {"bytes", "Buffer"}:
                 raise ValueError(f"wrong XTP input pair for {member}")
         return lines
@@ -256,9 +280,29 @@ def language_mapping(table, source):
         for name in names:
             entry = symbol if symbol == "xtpCodecConfigInit" else "xl6Xtp" + name[0].upper() + name[1:]
             dual = name in ("decode", "paramAt", "paramFind", "visit", "Reader.input", "Reader.inputRange",
-                            "Session.input", "Session.inputRange", "Session.drain")
+                            "Session.input", "Session.inputRange", "Session.drain", "Session.drainRudp",
+                            "Session.wsData", "Session.wsDataRange")
             signatures.extend(take(name, entry, 2 if dual else 1))
         mapping[symbol] = dict(c=single(table["functions"][symbol]), language=signatures)
+    if '@c_output(1,1) func tlsPolicyInit(bool chachaOnly=false) as TlsPreferences' not in mapping["xtpTlsPolicyInit"]["language"][0]:
+        raise ValueError("invalid XTP TLS policy")
+    if ('@c_outputs(-1,3) func wsBegin(WsInput cursor, c_uchar opcode) as (c_int,WsInput)'
+            not in mapping["xtpWsBegin"]["language"][0]
+            or '@c_outputs(-1,3,4) func wsEnd(WsInput cursor, uint64 nowUs) as (c_int,WsInput,ReadProgress)'
+            not in mapping["xtpWsEnd"]["language"][0]):
+        raise ValueError("invalid XTP WebSocket cursor")
+    for line in mapping["xtpWsData"]["language"]:
+        index = 7 if "func wsDataRange(" in line else 5
+        if ('@c_span(1,"const void*","size_t")' not in line or f"@c_outputs(-1,{index})" not in line
+                or "WsInput cursor" not in line or not line.endswith("as (c_int,ReadProgress)")):
+            raise ValueError("invalid XTP WebSocket progress")
+    write, *turns = mapping["xtpXrudpWrite"]["language"]
+    if ("uint64 nowUs, Accepted accepted) as c_int" not in write
+            or any("rudp.Session transport, c_uint streamID, c_uint channelID" not in v for v in [write, *turns])
+            or any("@c_outputs(-1,7)" not in v for v in turns)
+            or sum("@c_ref(4)" in v for v in turns) != 1
+            or sum('@c_null(5,"const xtpwritebudget*")' in v for v in turns) != 1):
+        raise ValueError("invalid XTP XRUDP owner, writer or budget")
     session_create = mapping["xtpCreate"]["language"][0]
     for tag in ('@c_ref(0)', '@c_pack(1,"XL6XtpEvents",1,3)', '@c_pack_callback_group(1,"Data",2)',
                 '@c_result("owned_view")', '@factory(3,0,_dropSession)'):

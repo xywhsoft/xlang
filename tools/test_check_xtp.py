@@ -1,4 +1,4 @@
-"""Check codec, reader and session mappings independently of the provider build."""
+"""Check codec, reader, session and transport mappings independently of the provider build."""
 
 import re
 import unittest
@@ -21,7 +21,7 @@ class CodecMapping(unittest.TestCase):
         mapping, constants = language_mapping(self.table, self.source)
         self.assertEqual(mapping.keys(), MAPPING.keys() | INLINE.keys())
         self.assertEqual((len(self.table["functions"]), len(self.table["inline"])), (42, 10))
-        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (34, 6, 72))
+        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (39, 6, 72))
         self.assertEqual(constants["XTP_E_LIMIT"], -2)
         self.assertEqual(constants["XTP_WIRE_VERSION"], 3)
 
@@ -114,6 +114,22 @@ class CodecMapping(unittest.TestCase):
                 members.extend(types[kind] + " " + key.strip() for key in names.split(","))
             body = re.search(r'export extern "' + name + r'" struct [^\n]+\n(.+?)\nend', self.source, re.S)
             self.assertEqual([line.strip() for line in body[1].splitlines()], members)
+
+    def test_transport_contract(self):
+        mapping, _ = language_mapping(self.table, self.source)
+        self.assertEqual(len(mapping["xtpWsData"]["language"]), 4)
+        self.assertEqual(len(mapping["xtpXrudpWrite"]["language"]), 3)
+        for old, new in (('import "xrudp" as rudp', 'import "xws" as rudp'),
+                         ('@c_output(1,1) func tlsPolicyInit', '@c_output(1) func tlsPolicyInit'),
+                         ("WsInput cursor, c_uchar opcode", "WsInput cursor, c_uint opcode"),
+                         ('@c_outputs(-1,7) func wsDataRange', '@c_outputs(-1,6) func wsDataRange'),
+                         ('@c_outputs(-1,3,4) func wsEnd', '@c_outputs(-1,4,3) func wsEnd'),
+                         ("rudp.Session transport", "Session transport"),
+                         ("Accepted accepted", "c_size accepted"),
+                         ('@c_ref(4) @c_outputs(-1,7)', '@c_ref(3) @c_outputs(-1,7)')):
+            self.assertIn(old, self.source)
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                language_mapping(self.table, self.source.replace(old, new))
 
     def test_probe(self):
         _, constants = language_mapping(self.table, self.source)

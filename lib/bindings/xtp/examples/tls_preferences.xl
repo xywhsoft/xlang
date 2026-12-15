@@ -1,0 +1,12 @@
+import "xtp" as t
+
+func main(...) as int
+    auto p = t.Session.tlsPolicyInit()
+    assert p.VersionCount == 1 and p.CipherCount == 2 and p.GroupCount == 1 and p.SignatureCount == 2
+    auto policy = TlsPolicy.fromPreferences([p.Versions[0]], [p.Ciphers[0], p.Ciphers[1]],
+        [p.Groups[0]], [p.Signatures[0], p.Signatures[1]], p.KeySharePolicy)
+    println(policy.versionAt(0) == TlsVersion.v13, policy.cipherCount)
+    auto single = t.Session.tlsPolicyInit(true)
+    println(single.CipherCount)
+    return 0
+end

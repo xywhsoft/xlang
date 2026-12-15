@@ -164,7 +164,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
-| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 34/42，另有 6 个直接映射的内联函数。支持单帧编解码、增量读取、会话、批量提交和同步写入。8 个传输函数待接入。[候选回执](../dev/release-materials/provenance/xrt-xtp-session-candidate-20261216.json) |
+| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 39/42，另有 6 个直接映射的内联函数。已接入 WebSocket 输入、TLS 偏好和 XRUDP 写入，仍缺 TCP、TLS 和 WebSocket 原生写入。[候选回执](../dev/release-materials/provenance/xrt-xtp-transport-candidate-20261216.json) |
 | 5 | `xllm` | | 离线候选，已映射 5/71，完成独立原生对照和请求序列化检查 |
 | 5 | `xllm-session` | `xllm` | 离线候选，已映射 3/97，两项同名估算只计入 xllm |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 六包已在两端隔离联验，原生 198 个函数，语言层 2/198，先从错误名与运行配置开始。[联验回执](../dev/release-materials/provenance/xrt-xwork-stack-candidate-20261216.json) |
@@ -1598,7 +1598,7 @@ Windows 首轮还出现两项独立失败，原始结果与复跑分开保存在
 python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-exit"
 ```
 
-## xtp 编解码、增量读取与会话
+## xtp 编解码、增量读取、会话与传输
 
 [双平台回执](../dev/release-materials/provenance/xrt-xtp-codec-candidate-20261216.json)记录 XRT `56bbc31e` 中仍在开发的 XTP 3.0。包版本 3.0.0 和包 ABI 1 由 xlang 指定。线上协议版本来自 `XTP_WIRE_VERSION`。Windows 和 Linux x64 各用原版 Core 和 xlang SDK 核对 42 个函数、10 个内联函数、47 个结构或枚举、2 个前置声明、2 个回调类型、5 个回调字段、64 个枚举值和 8 个宏。另用六处故意改坏的声明验证检查器能发现不同的 ABI。
 
@@ -1608,7 +1608,29 @@ python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-e
 | 核心模块 | 34 | 12 | 3 个宿主符号 |
 | 全部模块 | 42 | 12 | 11 个宿主符号、2 个 xws 函数、3 个 xrudp 函数 |
 
-[十六个独立示例](../lib/bindings/xtp/README.md)从单帧读写和参数遍历逐步过渡到增量读取、会话、请求应答和限量发送。语言层已接入 34 个公开函数、6 个内联函数和全部 72 个常量。读取器和会话使用 XRT 默认分配器。提交和回复目前限空参数表，没有开放用户指针。`xtpEncodeSize` 与 `xtpEncode` 限单帧。批量编码和四种传输的八个函数仍需接入与验收。
+[十九个独立示例](../lib/bindings/xtp/README.md)从单帧读写、参数遍历逐步过渡到增量读取、会话、请求应答和传输适配。语言层已接入 39 个公开函数、6 个内联函数和全部 72 个常量。读取器和会话使用 XRT 默认分配器。提交和回复目前限空参数表，没有开放用户指针。`xtpEncodeSize` 与 `xtpEncode` 限单帧。批量编码和三个原生写入函数 `xtpTcpWrite`、`xtpTlsWrite`、`xtpWsWrite` 仍需接入与验收。
+
+### 传输适配
+
+[WebSocket 分片](../lib/bindings/xtp/examples/ws_fragments.xl)从两个数据片段恢复一条二进制消息。调用方要保存 `wsBegin` 和 `wsEnd` 返回的游标。每个游标只与当前会话的相应通道配套使用。遇到暂停或本轮预算用尽时，保留未消费的后缀，推迟消息结束。[输入契约](../lib/bindings/xtp/test/ws_input.xl)单独重现了提前结束的后果。暂停时传入结束标记会留下待处理的记录边界，恢复后再送入非空后缀，会触发 `XTP_E_STATE` 故障。在此用例中，会话随即关闭，最外层调用返回 `XTP_CLOSED`。
+
+[TLS 偏好](../lib/bindings/xtp/examples/tls_preferences.xl)将原生静态列表投影成标准库枚举。每组列表按实际计数取值。[策略契约](../lib/bindings/xtp/test/tls_policy.xl)逐项核对默认和单套件两种配置，检查修改源数组后已构造的策略仍然独立。配置一致时，可在多次使用中复用已建好的策略。这两项均未发起 TLS 握手。
+
+[XRUDP 字节流](../lib/bindings/xtp/examples/rudp_stream.xl)通过已有的内存握手练习建立两个会话。先将 XTP 输出排入 XRUDP，再用 `poll` 产生报文。接收端读回 34 字节并解码命令号。[写入契约](../lib/bindings/xtp/test/rudp_writer.xl)另测了数据报通道选错后重试、过大通知单独丢弃、字节流按 9 和 25 字节两次推进、关闭后拒绝使用。传输对象仍由宿主管理。
+
+[双平台传输回执](../dev/release-materials/provenance/xrt-xtp-transport-candidate-20261216.json)记录 Windows 和 Linux x64 的隔离安装。每端 154 次 JIT、153 次独立 AOT、108 次独立程序复跑，36 个共享库组合各调用两次并验证卸载，合计核对 193 份编译输入。另将原生测试与原版 Core、xlang SDK 分别编译运行。传输测试使用上游原生编译入口，在其末尾包含 `test_transport.c`。XRUDP 使用上游单文件测试入口在本机 UDP 回环上覆盖四种模拟丢包率和三种往返延迟。这些 C 测试与 xlang 内存传输分别记录。
+
+[手写 C](../lib/bindings/xtp/bench/reference.c)和[语言程序](../lib/bindings/xtp/bench/workload.xl)在同一独立映像中运行。每端静态和动态链接分别比较 27 项负载，每项交替运行 11 对进程。下表为 Windows 静态链接每次热调用耗时中位数。额外分配是相对手写 C 的 XRT 堆分配中位数差，首次和热循环在四个组合中一致。并行验收期间的耗时只供参考。
+
+| 负载 | xlang（微秒） | C（微秒） | 额外分配次数 |
+| --- | ---: | ---: | ---: |
+| WebSocket 开始、送入 58 字节并结束 | 4.7326 | 0.4615 | 0 |
+| 读取 TLS 偏好并检查首选项 | 0.0963 | 0.0048 | 0 |
+| 读取偏好、创建并检查策略 | 57.7174 | 1.1009 | 46 |
+| 直接将 34 字节排入 XRUDP 字节流 | 2.3124 | 1.1498 | 0 |
+| 通过预先准备的写入回调排入同一字节流 | 4.1718 | 1.0273 | 0 |
+
+WebSocket 游标在语言侧占 16 字节，每次调用时重新关联受检查的会话。原生游标为 24 字节。偏好记录为 88 字节。单独编译的分配对照显示，构造四个枚举数组占 26 次分配，复用数组创建并查看策略占 21 次，C 创建并查看上下文占 1 次。数组转换和对象管理等其余成本仍需细分。XRUDP 两项均不计握手和报文发送，C 均直接使用原生写入函数。直接调用仍有传输对象生命周期检查、24 字节写入参数和进度记录，回调方式还要进入语言回调并再次调用原生接口。
 
 ### 会话、批量提交与发送
 

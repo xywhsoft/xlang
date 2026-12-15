@@ -1,0 +1,131 @@
+import "xtp" as t
+import "xws" as ws
+
+class Counts
+    int calls = 0
+    bool fail = false
+end
+
+func prematureEnd(bytes packet, array<t.Lane> lanes)
+    bool faulted = false
+    auto session = t.Session.open(t.Session.configInit(), func(t.SessionView control, t.MessageView message) as t.Decision
+        return t.Delivery.pause()
+    end, null, func(t.SessionView control, t.FaultView fault)
+        faulted = fault.info().Fatal and fault.info().Reason == t.XTP_E_STATE
+    end)
+    auto bound, id = session.bind(false, true, uint64(0), lanes)
+    assert bound == t.XTP_OK
+    t.WsInput cursor
+    cursor.Binding = id
+    cursor.Lane = 2
+    auto started, active = session.wsBegin(cursor, ws.XWS_OPCODE_BINARY)
+    assert started == t.XTP_OK
+    auto paused, read = session.wsData(active, packet, uint64(1))
+    assert paused == t.XTP_PAUSED and read.Used == 0
+    // Deliberately break the host contract. End while paused records a pending
+    // boundary, so submitting the retained suffix afterwards must fail.
+    auto wait, pending, skipped = session.wsEnd(active, uint64(2))
+    assert wait == t.XTP_PAUSED and pending.Active and skipped.Used == 0
+    assert session.resume(id, 2, uint64(2)) == t.XTP_OK
+    auto failed, none = session.wsData(pending, packet, uint64(3))
+    assert faulted and failed == t.XTP_CLOSED and none.Used == 0
+    auto status, state = session.info()
+    assert status == t.XTP_OK and state.Closed
+    assert session.close(uint64(4)) == t.XTP_CLOSED
+    session.release()
+end
+
+func main(...) as int
+    auto cfg = t.Session.configInit()
+    auto log = Counts()
+    auto session = t.Session.open(cfg, func(t.SessionView source, t.MessageView message) as t.Decision
+        log.calls += 1
+        if log.fail then throw RuntimeError "dispatch failed" end
+        if log.calls == 1 then return t.Delivery.pause() end
+        assert message.body() == b"hi"
+        return t.Delivery.accept()
+    end)
+    bytes packet = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
+    t.Lane stream
+    stream.ID = 1
+    stream.Reliable = true
+    t.Lane record
+    record.ID = 2
+    record.Mode = t.XTP_INPUT_RECORD
+    record.Reliable = true
+    record.RecordLimit = cfg.MaxResponseBytes
+    t.Lane unreliable
+    unreliable.ID = 3
+    unreliable.Mode = t.XTP_INPUT_RECORD
+    unreliable.RecordLimit = 100
+    array<t.Lane> lanes = [stream, record, unreliable]
+    prematureEnd(packet, lanes)
+    auto bound, id = session.bind(false, true, uint64(0), lanes)
+    assert bound == t.XTP_OK
+    t.WsInput cursor
+    cursor.Binding = id
+    cursor.Lane = 1
+    auto wrong, a = session.wsBegin(cursor, ws.XWS_OPCODE_BINARY)
+    assert wrong == t.XTP_E_STATE and not a.Active
+    cursor.Lane = 3
+    auto unreliableResult, b = session.wsBegin(cursor, ws.XWS_OPCODE_BINARY)
+    assert unreliableResult == t.XTP_E_STATE and not b.Active
+    cursor.Lane = 2
+    auto invalid, c = session.wsBegin(cursor, ws.XWS_OPCODE_TEXT)
+    assert invalid == t.XTP_E_TYPE and not c.Active
+    auto early, zero = session.wsData(c, packet, uint64(1))
+    assert early == t.XTP_E_STATE and zero.Used == 0
+    auto missing, idle, empty = session.wsEnd(c, uint64(1))
+    assert missing == t.XTP_E_STATE and not idle.Active and empty.Used == 0
+    auto opened, active = session.wsBegin(idle, ws.XWS_OPCODE_BINARY)
+    assert opened == t.XTP_OK and active.Active and not idle.Active
+    auto duplicate, kept = session.wsBegin(active, ws.XWS_OPCODE_BINARY)
+    assert duplicate == t.XTP_E_STATE and kept.Active
+    auto paused, p = session.wsData(kept, packet, uint64(2))
+    assert paused == t.XTP_PAUSED and p.Used == 0
+    auto pending = kept
+    assert session.resume(id, 2, uint64(2)) == t.XTP_OK
+    auto accepted, q = session.wsData(pending, Buffer(packet), uint64(3))
+    assert accepted == t.XTP_OK and q.Used == 58 and q.Frames == 1 and log.calls == 2
+    auto bounds, r = session.wsDataRange(pending, packet, c_size(58), c_size(1), uint64(3))
+    assert bounds == t.XTP_E_ARGUMENT and session.lastProgress().Used == 58
+    auto ended, next, complete = session.wsEnd(pending, uint64(3))
+    assert ended == t.XTP_OK and not next.Active
+    auto openedAgain, partial = session.wsBegin(next, ws.XWS_OPCODE_BINARY)
+    assert openedAgain == t.XTP_OK
+    auto more, first = session.wsDataRange(partial, packet, c_size(0), c_size(9), uint64(4))
+    assert more == t.XTP_MORE and first.Used == 9
+    auto drop, afterDrop, fault = session.wsEnd(partial, uint64(4))
+    assert drop == t.XTP_DROPPED and fault.Dropped == 1 and not afterDrop.Active
+    auto status, stale = session.wsBegin(afterDrop, ws.XWS_OPCODE_BINARY)
+    assert status == t.XTP_OK
+    assert session.unbind(id, uint64(5)) == t.XTP_OK
+    auto rebound, id2 = session.bind(false, true, uint64(6), lanes)
+    assert rebound == t.XTP_OK and id2 != id
+    auto old, none = session.wsData(stale, packet, uint64(7))
+    assert old == t.XTP_E_STATE and none.Used == 0
+    auto late, rejected, ignored = session.wsEnd(stale, uint64(7))
+    assert late == t.XTP_E_STATE and rejected.Active
+    cursor.Binding = id2
+    auto fresh, last = session.wsBegin(cursor, ws.XWS_OPCODE_BINARY)
+    assert fresh == t.XTP_OK
+    log.fail = true
+    bool thrown = false
+    try
+        session.wsData(last, packet, uint64(7))
+    catch RuntimeError
+        thrown = true
+    end
+    assert thrown and session.lastProgress().Used == 58 and log.calls == 3
+    assert session.close(uint64(8)) == t.XTP_CLOSED
+    session.release()
+    bool expired = false
+    try
+        session.wsEnd(last, uint64(8))
+    catch Error
+        expired = true
+    end
+    assert expired
+    println("xtp websocket record boundaries, pause, stale binding and errors passed")
+    return 0
+end

@@ -1,0 +1,128 @@
+import "xtp" as t
+import "xrudp" as r
+from "../../xrudp/examples/fixtures/session_pair.xl" import connect
+
+class Result
+    int sent = 0
+    int dropped = 0
+end
+
+func main(...) as int
+    bytes pending = b""
+    auto left = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        if pending != b"" then return r.XRUDP_BACKPRESSURE end
+        pending = packet.copy()
+        return r.XRUDP_OK
+    end)
+    auto right = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        return r.XRUDP_BACKPRESSURE
+    end)
+    auto cfg = r.Session.configInit()
+    cfg.Datagrams = r.Datagrams.configInit()
+    cfg.Datagrams.Channels = c_uint(1)
+    cfg.Datagrams.SendCapacity = c_uint(2)
+    cfg.Datagrams.ReceiveCapacity = c_uint(2)
+    connect(left, right, cfg)
+    auto channel = r.Datagrams.channelInit()
+    channel.Id = c_uint(1)
+    channel.Mode = r.XRUDP_DATAGRAM_ORDERED
+    assert left.datagramConfigure(channel) == r.XRUDP_OK
+    assert right.datagramConfigure(channel) == r.XRUDP_OK
+    auto rc, state = left.state()
+    assert rc == r.XRUDP_OK and state.DatagramSendLimit >= 34
+    auto log = Result()
+    auto config = t.Session.configInit()
+    auto session = t.Session.open(config,
+        func(t.SessionView source, t.MessageView item) as t.Decision
+            return t.Delivery.accept()
+        end,
+        func(t.SessionView source, t.CompletionView item)
+            auto info = item.info()
+            if info.Reason == t.XTP_FINISH_SENT then
+                log.sent += 1
+            else
+                assert info.Knowledge == t.XTP_KNOW_NOT_SENT and info.LocalResult == t.XTP_E_LIMIT
+                log.dropped += 1
+            end
+        end)
+    t.Lane stream
+    stream.ID = 1
+    stream.Reliable = true
+    t.Lane record
+    record.ID = 2
+    record.Mode = t.XTP_INPUT_RECORD
+    record.RecordLimit = config.MaxResponseBytes
+    array<t.Lane> lanes = [stream, record]
+    auto ok, binding = session.bind(true, false, uint64(0), lanes)
+    assert ok == t.XTP_OK
+
+    t.Message notify
+    notify.Type = t.XTP_NOTIFY
+    notify.CommandKind = t.XTP_COMMAND_ID
+    notify.CommandID = 9
+    t.SubmitOptions opts
+    opts.LaneID = 2
+    opts.DeadlineUs = uint64(50000)
+    auto queued, first = session.submit(notify, b"", b"hi", opts, uint64(0))
+    assert queued == t.XTP_OK
+    auto wrong, refused = session.drainRudp(2, left, 0, 0, uint64(0))
+    assert wrong == t.XTP_E_ARGUMENT and refused.Bytes == 0 and refused.Calls == 1
+    assert log.sent == 0 and log.dropped == 0
+    auto done, accepted = session.drain(2, func(t.OutputView view, t.Accepted count) as c_int
+        return view.writeRudp(left, 0, channel.Id, uint64(0), count)
+    end, uint64(0))
+    assert done == t.XTP_OK and accepted.Frames == 1 and accepted.Bytes == 34 and log.sent == 1
+    auto large = Buffer(int(state.DatagramSendLimit))
+    assert large.resize(int(state.DatagramSendLimit))
+    auto huge, second = session.submit(notify, b"", large.toBytes(), opts, uint64(0))
+    assert huge == t.XTP_OK
+    auto skipped, dropped = session.drainRudp(2, left, 0, channel.Id, uint64(0))
+    assert skipped == t.XTP_DROPPED and dropped.Dropped == 1 and dropped.Bytes == 0
+    assert session.lastWrite().Dropped == 1 and log.dropped == 1
+    opts.LaneID = 1
+    notify.CommandID = 11
+    auto ready, third = session.submit(notify, b"", b"ok", opts, uint64(0))
+    assert ready == t.XTP_OK
+    t.WriteBudget budget
+    budget.Bytes = 9
+    budget.ChunkBytes = 9
+    budget.Frames = 1
+    auto blocked, prefix = session.drainRudp(1, left, 1, 0, budget, uint64(0))
+    assert blocked == t.XTP_AGAIN and prefix.Bytes == 9 and prefix.Frames == 0
+    auto sent, suffix = session.drainRudp(1, left, 0, 0, uint64(0))
+    assert sent == t.XTP_OK and suffix.Bytes == 25 and suffix.Frames == 1
+    assert log.sent == 2 and log.dropped == 1
+    assert pending == b""
+    for tick in range(3)
+        auto now = uint64(tick) * uint64(1000)
+        auto code, due = left.poll(now)
+        assert code == r.XRUDP_OK
+        if pending != b"" then
+            assert right.input(pending, now) == r.XRUDP_OK
+            pending = b""
+        end
+    end
+    auto data = Buffer(34)
+    assert data.resize(34)
+    auto got, info = right.datagramRead(data, uint64(2000))
+    assert got == r.XRUDP_OK and info.Size == 34 and info.Channel == channel.Id
+    auto firstCode, datagram = t.Codec.decode(config.Reader.Codec, data)
+    assert firstCode == t.XTP_OK and datagram.Packet.CommandID == 9
+    auto read, size = right.read(data)
+    assert read == r.XRUDP_OK and size == 34
+    auto secondCode, bytesFrame = t.Codec.decode(config.Reader.Codec, data)
+    assert secondCode == t.XTP_OK and bytesFrame.Packet.CommandID == 11
+    left.close()
+    bool expired = false
+    try
+        session.drainRudp(1, left, 0, 0, uint64(2000))
+    catch Error
+        expired = true
+    end
+    assert expired
+    right.close()
+    assert session.close(uint64(2000)) == t.XTP_CLOSED
+    session.release()
+    println("xtp xrudp stream prefixes, datagram retry, drop and lifetime passed")
+    return 0
+end

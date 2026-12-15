@@ -1,0 +1,36 @@
+import "xtp" as t
+
+func check(bool only)
+    auto p = t.Session.tlsPolicyInit(only)
+    assert p.VersionCount == 1 and p.Versions[0] == TlsVersion.v13
+    assert p.Ciphers[0] == TlsCipherSuite.chacha20Poly1305Sha256
+    assert p.GroupCount == 1 and p.Groups[0] == TlsGroup.x25519
+    assert p.SignatureCount == 2 and p.Signatures[0] == TlsSignature.ed25519
+    assert p.Signatures[1] == TlsSignature.ecdsaP256Sha256
+    assert p.KeySharePolicy == TlsKeySharePolicy.preferGroup
+    array<TlsCipherSuite> ciphers = [p.Ciphers[0]]
+    if only then
+        assert p.CipherCount == 1
+    else
+        assert p.CipherCount == 2 and p.Ciphers[1] == TlsCipherSuite.aes128GcmSha256
+        ciphers = [p.Ciphers[0], p.Ciphers[1]]
+    end
+    auto policy = TlsPolicy.fromPreferences([p.Versions[0]], ciphers, [p.Groups[0]],
+        [p.Signatures[0], p.Signatures[1]], p.KeySharePolicy)
+    ciphers[0] = TlsCipherSuite.aes128GcmSha256
+    assert policy.versionCount == 1 and policy.versionAt(0) == p.Versions[0]
+    assert policy.cipherCount == int(p.CipherCount) and policy.cipherAt(0) == p.Ciphers[0]
+    if not only then assert policy.cipherAt(1) == p.Ciphers[1] end
+    assert policy.groupCount == 1 and policy.groupAt(0) == p.Groups[0]
+    assert policy.signatureCount == 2 and policy.signatureAt(0) == p.Signatures[0]
+    assert policy.signatureAt(1) == p.Signatures[1] and policy.keySharePolicy == p.KeySharePolicy
+end
+
+func main(...) as int
+    for i in range(4)
+        check(true)
+        check(false)
+    end
+    println("xtp TLS policy lists, order and standard library copies passed")
+    return 0
+end

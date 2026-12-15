@@ -2,6 +2,7 @@
 #define XLANG_XTP_SESSION_H
 
 #include "xlang_xtp_reader.h"
+#include "xlang_xrudp_session.h"
 
 typedef struct XL6XtpConfig {
     XL6XtpReaderConfig Reader;
@@ -151,6 +152,75 @@ static inline int xl6XtpSessionRange(XL6XtpSession* s, uint64_t binding, unsigne
 
 static inline void xl6XtpSessionProgress(const XL6XtpSession* s, xtpreadprogress* p) { *p = s->LastProgress; }
 
+/* The initializer borrows static lists. Project them by value without
+ * exporting addresses. Reject changes to the pinned list sizes. */
+typedef struct XL6XtpTlsPolicy {
+    size_t VersionCount, CipherCount, GroupCount, SignatureCount;
+    int64_t Versions[1], Ciphers[2], Groups[1], Signatures[2], KeySharePolicy;
+} XL6XtpTlsPolicy;
+
+static inline int xl6XtpTlsPolicyInit(bool chachaOnly, XL6XtpTlsPolicy* output)
+{
+    xtlspolicy policy;
+    xtpTlsPolicyInit(&policy, chachaOnly);
+    if (policy.VersionCount != 1 || policy.CipherCount != (chachaOnly ? 1u : 2u)
+        || policy.GroupCount != 1 || policy.SignatureCount != 2) {
+        xrtSetErrorInfo(XERR_STATE, "xtp.policy", XTP_E_STATE, "unexpected XTP TLS policy size");
+        return 0;
+    }
+    *output = (XL6XtpTlsPolicy){policy.VersionCount, policy.CipherCount, policy.GroupCount,
+        policy.SignatureCount, {policy.Versions[0]}, {policy.Ciphers[0], chachaOnly ? 0 : policy.Ciphers[1]},
+        {policy.Groups[0]}, {policy.Signatures[0], policy.Signatures[1]}, policy.KeySharePolicy};
+    return 1;
+}
+
+/* An xtpwsinput retains a session pointer, so only the three value fields
+ * cross the language boundary. Bind the native pointer to the checked receiver
+ * for the duration of each call. Data never changes Active. */
+typedef struct XL6XtpWsInput {
+    uint64_t Binding;
+    unsigned int Lane;
+    bool Active;
+} XL6XtpWsInput;
+
+static inline int xl6XtpWsBegin(XL6XtpSession* s, XL6XtpWsInput input, unsigned char opcode,
+    XL6XtpWsInput* next)
+{
+    xtpwsinput cursor = {s->Native, input.Binding, input.Lane, input.Active};
+    int rc = xtpWsBegin(&cursor, (xwsopcode)opcode);
+    *next = (XL6XtpWsInput){cursor.Binding, cursor.Lane, cursor.Active};
+    return rc;
+}
+
+static inline int xl6XtpWsData(XL6XtpSession* s, XL6XtpWsInput input, const void* data,
+    size_t size, uint64_t nowUs, xtpreadprogress* progress)
+{
+    xtpwsinput cursor = {s->Native, input.Binding, input.Lane, input.Active};
+    *progress = (xtpreadprogress){0};
+    int rc = xtpWsData(&cursor, (xbytesview){data, size}, nowUs, progress);
+    if (rc != XTP_E_ARGUMENT && rc != XTP_E_STATE) s->LastProgress = *progress;
+    return rc;
+}
+
+static inline int xl6XtpWsDataRange(XL6XtpSession* s, XL6XtpWsInput input, const void* data,
+    size_t size, size_t offset, size_t count, uint64_t nowUs, xtpreadprogress* progress)
+{
+    if (offset > size || count > size - offset) return XTP_E_ARGUMENT;
+    const uint8_t* first = count ? (const uint8_t*)data + offset : NULL;
+    return xl6XtpWsData(s, input, first, count, nowUs, progress);
+}
+
+static inline int xl6XtpWsEnd(XL6XtpSession* s, XL6XtpWsInput input, uint64_t nowUs,
+    XL6XtpWsInput* next, xtpreadprogress* progress)
+{
+    xtpwsinput cursor = {s->Native, input.Binding, input.Lane, input.Active};
+    *progress = (xtpreadprogress){0};
+    int rc = xtpWsEnd(&cursor, nowUs, progress);
+    if (rc != XTP_E_ARGUMENT && rc != XTP_E_STATE) s->LastProgress = *progress;
+    *next = (XL6XtpWsInput){cursor.Binding, cursor.Lane, cursor.Active};
+    return rc;
+}
+
 static inline int xl6XtpSessionEnd(XL6XtpSession* s, uint64_t binding, unsigned int lane, uint64_t nowUs)
 {
     return xtpEnd(s->Native, binding, lane, nowUs);
@@ -239,6 +309,23 @@ static inline int xl6XtpSessionDrain(XL6XtpSession* s, unsigned int lane, xtpwri
     int rc = xtpDrain(s->Native, lane, write, data, budget, nowUs, progress);
     s->LastWrite = *progress;
     return rc;
+}
+
+/* Keep the typed XRUDP owner under its normal call guard for the complete
+ * synchronous turn. Neither writer escapes or acquires a transport reference. */
+static inline int xl6XtpDrainRudp(XL6XtpSession* s, unsigned int lane, XL6RudpSession* transport,
+    unsigned int streamID, unsigned int channelID, const xtpwritebudget* budget, uint64_t nowUs,
+    xtpwriteprogress* progress)
+{
+    xtpxrudpwriter writer = {transport->Native, streamID, channelID, nowUs};
+    return xl6XtpSessionDrain(s, lane, xtpXrudpWrite, &writer, budget, nowUs, progress);
+}
+
+static inline int xl6XtpWriteRudp(const xtpoutput* output, XL6RudpSession* transport,
+    unsigned int streamID, unsigned int channelID, uint64_t nowUs, size_t* accepted)
+{
+    xtpxrudpwriter writer = {transport->Native, streamID, channelID, nowUs};
+    return xtpXrudpWrite(&writer, output, accepted);
 }
 
 static inline void xl6XtpSessionWritten(const XL6XtpSession* s, xtpwriteprogress* p) { *p = s->LastWrite; }

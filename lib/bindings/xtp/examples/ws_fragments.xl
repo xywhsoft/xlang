@@ -1,0 +1,49 @@
+import "xtp" as t
+import "xws" as ws
+
+// 模拟一条分两次收到的 WebSocket 二进制消息。
+func main(...) as int
+    auto cfg = t.Session.configInit()
+    auto session = t.Session.open(cfg, func(t.SessionView source, t.MessageView message) as t.Decision
+        println(message.info().CommandID)
+        return t.Delivery.accept()
+    end)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_RECORD
+        lane.RecordLimit = cfg.MaxResponseBytes
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        // 只在内存练习中允许明文。
+        auto status, binding = session.bind(false, true, uint64(0), lanes)
+        if status != t.XTP_OK then throw RuntimeError "绑定失败" end
+        t.Header packet
+        packet.Type = t.XTP_NOTIFY
+        packet.CommandKind = t.XTP_COMMAND_ID
+        packet.CommandID = 42
+        auto wire = Buffer(32)
+        assert wire.resize(32)
+        auto encoded, size = t.Codec.encode(wire, cfg.Reader.Codec, packet, b"", b"")
+        assert encoded == t.XTP_OK and size == 32
+
+        t.WsInput initial
+        initial.Binding = binding
+        initial.Lane = lane.ID
+        auto opened, active = session.wsBegin(initial, ws.XWS_OPCODE_BINARY)
+        assert opened == t.XTP_OK and active.Active
+        auto more, first = session.wsDataRange(active, wire, c_size(0), c_size(7), uint64(1))
+        assert more == t.XTP_MORE
+        println(first.Used)
+        auto read, second = session.wsDataRange(active, wire, first.Used, size - first.Used, uint64(2))
+        assert read == t.XTP_OK
+        println(second.Used, second.Frames)
+        auto done, idle, endProgress = session.wsEnd(active, uint64(3))
+        assert done == t.XTP_OK
+        println(idle.Active)
+    finally
+        assert session.close(uint64(4)) == t.XTP_CLOSED
+        session.release()
+    end
+    return 0
+end

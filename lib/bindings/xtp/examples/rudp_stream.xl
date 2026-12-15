@@ -1,0 +1,68 @@
+import "xtp" as t
+import "xrudp" as r
+from "../../xrudp/examples/fixtures/session_pair.xl" import connect
+
+// 一个在内存中交换报文的连接。提交和写入只排队，poll 才产生报文。
+func transmit(r.Session sender)
+    auto session = t.Session.open(t.Session.configInit(),
+        func(t.SessionView source, t.MessageView message) as t.Decision
+            return t.Delivery.accept()
+        end)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        auto bound, id = session.bind(true, false, uint64(0), lanes)
+        assert bound == t.XTP_OK
+        t.Message notify
+        notify.Type = t.XTP_NOTIFY
+        notify.CommandKind = t.XTP_COMMAND_ID
+        notify.CommandID = 7
+        t.SubmitOptions options
+        options.LaneID = lane.ID
+        auto status, op = session.submit(notify, b"", b"hi", options, uint64(0))
+        assert status == t.XTP_OK
+        // 通道 1 使用默认字节流，不设置数据报通道。
+        auto code, written = session.drainRudp(1, sender, 0, 0, uint64(0))
+        assert code == t.XTP_OK
+        println(written.Frames, written.Bytes)
+    finally
+        assert session.close(uint64(1)) == t.XTP_CLOSED
+        session.release()
+    end
+end
+
+func main(...) as int
+    bytes pending = b""
+    auto sender = r.Session.allocate(func(r.SessionPacket packet) as c_int
+        if pending != b"" then return r.XRUDP_BACKPRESSURE end
+        pending = packet.copy()
+        return r.XRUDP_OK
+    end)
+    try
+        auto receiver = r.Session.allocate(func(r.SessionPacket packet) as c_int
+            return r.XRUDP_BACKPRESSURE
+        end)
+        try
+            connect(sender, receiver, r.Session.configInit())
+            transmit(sender)
+            assert pending == b""
+            auto sent, due = sender.poll(uint64(0))
+            assert sent == r.XRUDP_OK and pending != b""
+            assert receiver.input(pending, uint64(0)) == r.XRUDP_OK
+            auto wire = Buffer(34)
+            assert wire.resize(34)
+            auto read, count = receiver.read(wire)
+            assert read == r.XRUDP_OK and count == 34
+            auto decoded, info = t.Codec.decode(t.Codec.configInit(), wire)
+            assert decoded == t.XTP_OK
+            println(info.Packet.CommandID)
+        finally
+            receiver.close()
+        end
+    finally
+        sender.close()
+    end
+    return 0
+end

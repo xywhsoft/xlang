@@ -87,12 +87,84 @@ static xtpresult writeOffer(void* user, const xtpoutput* offer, size_t* accepted
     return XTP_OK;
 }
 
+static int measurePolicy(size_t count, int scenario, XtpSample* sample)
+{
+    XtpSample before;
+    xtpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xtlspolicy policy;
+        xtpTlsPolicyInit(&policy, false);
+        if (scenario == 23) {
+            if (policy.CipherCount != 2 || policy.Ciphers[0] != XTLS_CHACHA20_POLY1305_SHA256) return 0;
+        } else {
+            xtlscontextconfig config;
+            xrtTlsContextConfigInit(&config);
+            config.Policy = &policy;
+            xtlscontext* context = xrtTlsContextCreate(&config);
+            if (!context) return 0;
+            const xtlspolicy* actual = xrtTlsContextPolicy(context);
+            bool ok = actual && actual->CipherCount == 2 && actual->Ciphers[0] == XTLS_CHACHA20_POLY1305_SHA256;
+            xrtTlsContextRelease(context);
+            if (!ok) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xtpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}
+
+/* Both paths receive a promoted in-memory carrier from the same fixture.
+ * No packet polling inside the measurement. Count fits the flow-control window. */
+int xtpReferenceRudp(const XL6RudpSession* transport, size_t count, XtpSample* sample)
+{
+    xtpevents events = {.OnMessage = receiveMessage};
+    xtplane lane = {1, XTP_INPUT_STREAM, true, 0};
+    xtpbinding binding = {&lane, 1, true, false, NULL};
+    xtpsession* s = NULL;
+    uint64_t id = 0;
+    if (xtpCreate(NULL, &events, NULL, &s) != XTP_OK) return 0;
+    if (xtpBind(s, &binding, 1, &id) != XTP_OK || id != 1) goto fail;
+    xtpmessage message = {XTP_NOTIFY, xtpCmdID(7), xtpTable(NULL, 0), {(const uint8_t*)"hi", 2}};
+    xtpsubmitoptions option = {.LaneID = 1};
+    XtpSample before;
+    xtpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xtpoperationtoken op;
+        xtpwriteprogress p;
+        xtpxrudpwriter writer = {transport->Native, 0, 0, 1};
+        if (xtpSubmit(s, &message, &option, 1, &op) != XTP_OK ||
+            xtpDrain(s, 1, xtpXrudpWrite, &writer, NULL, 1, &p) != XTP_OK ||
+            p.Bytes != 34 || p.Frames != 1) goto fail;
+    }
+    double elapsed = xrtTimer() - start;
+    xtpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xtpinfo info;
+    if (xtpInfo(s, &info) != XTP_OK || info.Completed != count) goto fail;
+    return xtpClose(s, 1) == XTP_CLOSED && xtpDestroy(s) == XTP_OK;
+fail:
+    while (xtpClose(s, 1) == XTP_AGAIN) {}
+    xtpDestroy(s);
+    return 0;
+}
+
 static int measureSession(size_t count, int scenario, xbytesview input, XtpSample* sample)
 {
     xtpconfig config;
     xtpConfigInit(&config);
     xtpevents events = {.OnMessage = receiveMessage};
     xtplane lane = {1, XTP_INPUT_STREAM, true, 0};
+    if (scenario == 22) {
+        lane.Mode = XTP_INPUT_RECORD;
+        lane.RecordLimit = config.MaxResponseBytes;
+    }
     xtpbinding binding = {&lane, 1, false, true, NULL};
     xtpsession* s = NULL;
     uint64_t id = 0;
@@ -136,6 +208,12 @@ static int measureSession(size_t count, int scenario, xbytesview input, XtpSampl
             if (xtpSubmitBatch(s, messages, 2, options, 1, ops) != XTP_OK ||
                 xtpDrain(s, 1, writeOffer, NULL, NULL, 1, &p) != XTP_OK || p.Bytes != 68 || p.Frames != 2)
                 goto fail;
+        } else if (scenario == 22) {
+            xtpwsinput cursor = {s, 1, 1, false};
+            xtpreadprogress p;
+            if (xtpWsBegin(&cursor, XWS_OPCODE_BINARY) != XTP_OK || !cursor.Active ||
+                xtpWsData(&cursor, input, 1, &p) != XTP_OK || p.Used != 58 || p.Frames != 1 ||
+                xtpWsEnd(&cursor, 1, &p) != XTP_OK || cursor.Active) goto fail;
         } else goto fail;
     }
     double elapsed = xrtTimer() - start;
@@ -144,7 +222,7 @@ static int measureSession(size_t count, int scenario, xbytesview input, XtpSampl
     sample->Allocations -= before.Allocations;
     sample->Reallocations -= before.Reallocations;
     if (!s) return 1;
-    if (xtpInfo(s, &info) != XTP_OK || (scenario == 18 && info.Messages != count) ||
+    if (xtpInfo(s, &info) != XTP_OK || ((scenario == 18 || scenario == 22) && info.Messages != count) ||
         ((scenario == 19 || scenario == 20) && info.Completed != count) ||
         (scenario == 21 && info.Completed != count * 2)) goto fail;
     return xtpClose(s, 1) == XTP_CLOSED && xtpDestroy(s) == XTP_OK;
@@ -162,6 +240,7 @@ int xtpReference(size_t count, int scenario, XtpSample* sample)
         'x','t','p',3,58,0,0,0,0,0,0,0,0,0,0,0,5,0,4,0,20,0,0,0,0,0,0,0,0,0,0,0,
         'p','o','s','t',2,0,1,0,4,0,0,0,2,0,6,0,0,0,'z',0,'a','b','a','a','h','i'
     };
+    if (scenario == 23 || scenario == 24) return measurePolicy(count, scenario, sample);
     if (scenario >= 15) return measureSession(count, scenario, (xbytesview){input, sizeof(input)}, sample);
     if (scenario >= 8) return measureReader(count, scenario, (xbytesview){input, sizeof(input)}, sample);
     unsigned char output[sizeof(input)];

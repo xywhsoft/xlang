@@ -1,3 +1,5 @@
+import "xrudp" as rudp
+
 export extern "XL6XtpConfig" struct SessionConfig @header("xlang_xtp_session.h")
     ReaderConfig Reader
     c_size MaxPending
@@ -131,6 +133,24 @@ export extern "XL6XtpOperations" struct Operations @header("xlang_xtp_session.h"
     OperationToken[64] Entries
 end
 
+export extern "XL6XtpTlsPolicy" struct TlsPreferences @header("xlang_xtp_session.h")
+    c_size VersionCount
+    c_size CipherCount
+    c_size GroupCount
+    c_size SignatureCount
+    TlsVersion[1] Versions
+    TlsCipherSuite[2] Ciphers
+    TlsGroup[1] Groups
+    TlsSignature[2] Signatures
+    TlsKeySharePolicy KeySharePolicy
+end
+
+export extern "XL6XtpWsInput" struct WsInput @header("xlang_xtp_session.h")
+    uint64 Binding
+    c_uint Lane
+    bool Active
+end
+
 export extern "xtpwritebudget" struct WriteBudget @header("xlang_xtp_session.h")
     c_size Bytes
     c_size Frames
@@ -148,6 +168,7 @@ export extern "const xtpoutput*" class OutputView @header("xlang_xtp_session.h")
     native point handle
     extern "xl6XtpOutputInfo" @no_raise @c_output(1) func info() as OutputInfo
     extern "xl6XtpOutputSize" @no_raise func size() as c_size
+    extern "xl6XtpWriteRudp" @no_raise func writeRudp(rudp.Session transport, c_uint streamID, c_uint channelID, uint64 nowUs, Accepted accepted) as c_int
     extern "xl6XtpOutputData" @no_raise @c_output(1) @c_output_view(1,"bytes") func data() as bytes
 end
 
@@ -207,6 +228,7 @@ extern "xl6XtpSessionRollback" @header("xlang_xtp_session.h") @no_raise @nonbloc
 
 export extern "XL6XtpSession*" class Session @header("xlang_xtp_session.h") @lifetime("owned") @policy("xl6XtpSessionPolicy")
     native point handle
+    static extern "xl6XtpTlsPolicyInit" @no_raise @c_output(1,1) func tlsPolicyInit(bool chachaOnly=false) as TlsPreferences
     static extern "xl6XtpConfigInit" @no_raise @c_output(0) func configInit() as SessionConfig
     static extern "xl6XtpSessionCreate" @no_raise @c_ref(0) @c_pack(1,"XL6XtpEvents",1,3) @c_pack_callback_group(1,"Data",2) @c_pack_field(1,"OnMessage",1,"owned_callback") @c_pack_field(1,"OnComplete",2,"owned_callback") @c_pack_field(1,"OnFault",3,"owned_callback") @c_owned_callback(1,-1,"XL6XtpReaderOwner",0) @c_owned_callback(2,-1,"XL6XtpReaderOwner",0) @c_owned_callback(3,-1,"XL6XtpReaderOwner",0) @c_result("owned_view") @factory(3,0,_dropSession) func open(SessionConfig config, MessageHandler onMessage, CompletionHandler? onComplete=null, FaultHandler? onFault=null) as Session
     extern "xl6XtpSessionInfo" @no_raise @c_const(0) @c_outputs(-1,1) func info() as (c_int,SessionInfo)
@@ -218,6 +240,12 @@ export extern "XL6XtpSession*" class Session @header("xlang_xtp_session.h") @lif
     extern "xl6XtpSessionRange" @no_raise @c_span(2,"const void*","size_t") @c_outputs(-1,9) func inputRange(uint64 binding, c_uint lane, bytes input, c_size offset, c_size count, bool recordEnd, uint64 nowUs) as (c_int,ReadProgress)
     extern "xl6XtpSessionRange" @no_raise @c_span(2,"const void*","size_t") @c_outputs(-1,9) func inputRange(uint64 binding, c_uint lane, Buffer input, c_size offset, c_size count, bool recordEnd, uint64 nowUs) as (c_int,ReadProgress)
     extern "xl6XtpSessionProgress" @no_raise @c_const(0) @c_output(1) func lastProgress() as ReadProgress
+    extern "xl6XtpWsBegin" @no_raise @c_outputs(-1,3) func wsBegin(WsInput cursor, c_uchar opcode) as (c_int,WsInput)
+    extern "xl6XtpWsData" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func wsData(WsInput cursor, bytes data, uint64 nowUs) as (c_int,ReadProgress)
+    extern "xl6XtpWsData" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,5) func wsData(WsInput cursor, Buffer data, uint64 nowUs) as (c_int,ReadProgress)
+    extern "xl6XtpWsDataRange" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,7) func wsDataRange(WsInput cursor, bytes data, c_size offset, c_size count, uint64 nowUs) as (c_int,ReadProgress)
+    extern "xl6XtpWsDataRange" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,7) func wsDataRange(WsInput cursor, Buffer data, c_size offset, c_size count, uint64 nowUs) as (c_int,ReadProgress)
+    extern "xl6XtpWsEnd" @no_raise @c_outputs(-1,3,4) func wsEnd(WsInput cursor, uint64 nowUs) as (c_int,WsInput,ReadProgress)
     extern "xl6XtpSessionEnd" @no_raise func finish(uint64 binding, c_uint lane, uint64 nowUs) as c_int
     extern "xl6XtpSessionResume" @no_raise func resume(uint64 binding, c_uint lane, uint64 nowUs) as c_int
     extern "xl6XtpSessionSubmit" @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_ref(3) @c_outputs(-1,6) func submit(Message message, bytes name, bytes body, SubmitOptions options, uint64 nowUs) as (c_int,OperationToken)
@@ -227,6 +255,8 @@ export extern "XL6XtpSession*" class Session @header("xlang_xtp_session.h") @lif
     extern "xl6XtpSessionAdvance" @no_raise func advance(OutputTicket ticket, c_size accepted, uint64 nowUs) as c_int
     extern "xl6XtpSessionDrain" @no_raise @c_sync_callback(1,-1,-4,"first","xlang_xtp_session.h") @c_null(4,"const xtpwritebudget*") @c_outputs(-1,6) func drain(c_uint lane, Writer write, uint64 nowUs) as (c_int,WriteProgress)
     extern "xl6XtpSessionDrain" @no_raise @c_sync_callback(1,-1,-4,"first","xlang_xtp_session.h") @c_ref(2) @c_outputs(-1,6) func drain(c_uint lane, Writer write, WriteBudget budget, uint64 nowUs) as (c_int,WriteProgress)
+    extern "xl6XtpDrainRudp" @no_raise @c_null(5,"const xtpwritebudget*") @c_outputs(-1,7) func drainRudp(c_uint lane, rudp.Session transport, c_uint streamID, c_uint channelID, uint64 nowUs) as (c_int,WriteProgress)
+    extern "xl6XtpDrainRudp" @no_raise @c_ref(4) @c_outputs(-1,7) func drainRudp(c_uint lane, rudp.Session transport, c_uint streamID, c_uint channelID, WriteBudget budget, uint64 nowUs) as (c_int,WriteProgress)
     extern "xl6XtpSessionWritten" @no_raise @c_const(0) @c_output(1) func lastWrite() as WriteProgress
     extern "xl6XtpSessionDrive" @no_raise @c_outputs(-1,2) func drive(uint64 nowUs) as (c_int,uint64)
     extern "xl6XtpSessionClose" @no_raise func close(uint64 nowUs) as c_int
