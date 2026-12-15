@@ -1,0 +1,78 @@
+import "xrpc" as rpc
+
+extern "RpcSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrpcSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrpcSampleReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto config = rpc.Pending.configInit()
+    config.MaxCalls = c_size(16)
+    auto table = rpc.Pending.open(config)
+    auto scratch = rpc.Resolutions.allocate(c_size(3))
+    string input = "12345.00e+8"
+    array<string> ids = ["42.00", "42", "43"]
+    string raw = "42"
+    string answer = "42.00"
+    auto buffer = Buffer(64)
+    assert buffer.resize(64)
+    auto expected = rpc.Id.keySize(input)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert rpc.Id.keySize(input) == expected
+        elseif scenario == 1 then
+            assert rpc.Id.keyWrite(buffer, input) == expected
+        elseif scenario == 2 then
+            auto copy = rpc.Pending.open(config)
+            copy.close()
+        elseif scenario == 5 then
+            auto accepted, current = table.insert(ids[1], uint64(123))
+            assert accepted == rpc.XRPC_PENDING_OK
+            auto done, reply = table.takeId(ids[0])
+            assert done == rpc.XRPC_PENDING_OK and reply.Token.Serial == current.Serial
+        else
+            auto status, token = table.insert(raw, uint64(123))
+            assert status == rpc.XRPC_PENDING_OK
+            if scenario == 3 then
+                auto result, call = table.takeId(answer)
+                assert result == rpc.XRPC_PENDING_OK and call.Token.Serial == token.Serial
+            else
+                table.takeBatch(ids, -1, scratch)
+                auto first = scratch.get(c_size(0))
+                assert first.Status == rpc.XRPC_PENDING_MATCHED and first.Call.Token.Serial == token.Serial
+                assert scratch.get(c_size(1)).Status == rpc.XRPC_PENDING_REPEATED
+                assert scratch.get(c_size(2)).Status == rpc.XRPC_PENDING_UNKNOWN
+            end
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    table.close()
+    scratch.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "size" or name == "write" or name == "create" or name == "match" or name == "batch" or name == "indexed"
+    auto mode = c_int(name == "size" ? 0 : (name == "write" ? 1 : (name == "create" ? 2 : (name == "match" ? 3 : (name == "batch" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

@@ -1,0 +1,49 @@
+import "xrpc" as rpc
+
+func reject(string raw, rpc.IdConfig config, int expected=0)
+    bool failed = false
+    try
+        auto ignored = rpc.Id.keySize(raw, config)
+    catch Error e
+        failed = expected == 0 or e.code == expected
+    end
+    assert failed
+    auto out = Buffer(b"unchanged")
+    failed = false
+    try
+        auto ignored = rpc.Id.keyWrite(out, raw, config)
+    catch Error e
+        failed = expected == 0 or e.code == expected
+    end
+    assert failed and out.toBytes() == b"unchanged"
+end
+
+func main(...) as int
+    auto limits = rpc.Id.configInit()
+    for raw in ["", " ", "true", "[]", "{}", "1 2", "01", "2.", "0e", "\"\\uD800\"", "\"\\uDC00\""]
+        reject(raw, limits)
+    end
+    auto small = Buffer(b"-")
+    bool failed = false
+    try
+        auto ignored = rpc.Id.keyWrite(small, "12", limits)
+    catch Error e
+        failed = e.code == rpc.XRPC_ID_CAPACITY
+    end
+    assert failed and small.toBytes() == b"-"
+    limits.MaxInputBytes = c_size(3)
+    reject("null", limits, rpc.XRPC_ID_LIMIT)
+    limits.MaxInputBytes = c_size(0)
+    reject("0", limits, rpc.XRPC_ID_ARGUMENT)
+    limits = rpc.Id.configInit()
+    limits.MaxStringBytes = c_size(1)
+    reject("\"ab\"", limits)
+    limits = rpc.Id.configInit()
+    limits.MaxKeyBytes = c_size(1)
+    reject("\"x\"", limits, rpc.XRPC_ID_LIMIT)
+    assert rpc.Id.keySize("null", limits) == 1
+    limits.Size = c_size(0)
+    reject("null", limits, rpc.XRPC_ID_ARGUMENT)
+    println("xrpc ID errors, bounds and unchanged destination passed")
+    return 0
+end

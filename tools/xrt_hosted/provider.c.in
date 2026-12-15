@@ -1,0 +1,64 @@
+#include "@NAME@_host.h"
+#include <string.h>
+
+#define @UPPER@_HOST_SLOT(name) static __typeof__(&name) host_##name;
+#include "@NAME@_slots.inc"
+#undef @UPPER@_HOST_SLOT
+
+static const char* const required[] = {
+#define @UPPER@_HOST_SLOT(name) #name,
+#include "@NAME@_slots.inc"
+#undef @UPPER@_HOST_SLOT
+};
+
+static int binding;
+static bool bound;
+
+int xl6@TITLE@NativeBindV1(const @TITLE@Contract* contract,
+    XL6_HostXrtFunctionV1 (*resolve)(const char*), const char** missing)
+{
+    static const @TITLE@Contract expected = XL6_@UPPER@_CONTRACT_INIT;
+    if (missing) *missing = NULL;
+    if (!contract || !resolve || contract->size != expected.size || contract->revision != expected.revision ||
+        contract->platform != expected.platform || contract->layoutSize != expected.layoutSize ||
+        !contract->layout || memcmp(contract->layout, expected.layout, expected.layoutSize) ||
+        !contract->xrtSha256 || !contract->implementationSha256 ||
+        strcmp(contract->xrtSha256, expected.xrtSha256) ||
+        strcmp(contract->implementationSha256, expected.implementationSha256))
+        return @UPPER@_HOST_CONTRACT;
+    if (__atomic_exchange_n(&binding, 1, __ATOMIC_ACQUIRE) != 0) return @UPPER@_HOST_BUSY;
+
+    XL6_HostXrtFunctionV1 addresses[sizeof(required) / sizeof(required[0])];
+    int result = @UPPER@_HOST_OK;
+    for (size_t index = 0; index < sizeof(required) / sizeof(required[0]); ++index) {
+        addresses[index] = resolve(required[index]);
+        if (!addresses[index]) {
+            if (missing) *missing = required[index];
+            result = @UPPER@_HOST_SYMBOL;
+            goto done;
+        }
+    }
+
+    size_t index = 0;
+    if (bound) {
+#define @UPPER@_HOST_SLOT(name) \
+        if ((XL6_HostXrtFunctionV1)host_##name != addresses[index++]) { \
+            result = @UPPER@_HOST_RUNTIME; \
+            goto done; \
+        }
+#include "@NAME@_slots.inc"
+#undef @UPPER@_HOST_SLOT
+    } else {
+#define @UPPER@_HOST_SLOT(name) host_##name = (__typeof__(host_##name))addresses[index++];
+#include "@NAME@_slots.inc"
+#undef @UPPER@_HOST_SLOT
+        bound = true;
+    }
+
+done:
+    __atomic_store_n(&binding, 0, __ATOMIC_RELEASE);
+    return result;
+}
+
+#include "@NAME@_redirects.h"
+#include "@NAME@.c"

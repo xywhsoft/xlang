@@ -1,0 +1,2935 @@
+{
+  "format": "xlang-xrt-xrpc-id-pending-candidate-1",
+  "status": "isolated-candidate",
+  "upstream": {
+    "inventory": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+    "trees": {
+      "8893b2f87d318a55fdd2c49c2213e7665e0ac7bf": "2ba215c2462fb35240e0139b7f5f4fb9bc27d232",
+      "d6c5d48553160b537f24b75b5872125deb3e8fe4": "2ba215c2462fb35240e0139b7f5f4fb9bc27d232",
+      "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa": "2ba215c2462fb35240e0139b7f5f4fb9bc27d232"
+    },
+    "verifiedLocal": "8893b2f87d318a55fdd2c49c2213e7665e0ac7bf",
+    "verifiedRemote": "d6c5d48553160b537f24b75b5872125deb3e8fe4",
+    "productTree": "2ba215c2462fb35240e0139b7f5f4fb9bc27d232",
+    "implementation": {
+      "path": "single/extlibs/xrpc.h",
+      "sha256": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f"
+    },
+    "declaration": {
+      "path": "single/extlibs/xrpc_decl.h",
+      "sha256": "f033726f4a43f94b2e95e94f8d6894468b0e5746126a726c1c177601bedb5846"
+    },
+    "manifest": {
+      "path": "extlibs/xrpc/config/modules.json",
+      "sha256": "387a23b370469d34d2a9f61a46c1abc513a9eebe069520a954af09d6fcebe8c8"
+    },
+    "license": {
+      "path": "LICENSE",
+      "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+    },
+    "core": "Both restored xlang SDKs use XRT 2.0.0. Independent upstream controls use XRT 2.1.0 at the revision in originalTests."
+  },
+  "engineNames": [
+    "libxl.so",
+    "libxlc.so",
+    "xl.dll",
+    "xlc.dll"
+  ],
+  "inputsSha256": {
+    "dev/extlibs/xrt-integration/declarations.json": "17db6898be077aa7a12ad91f4d4f50e7bf012a0890644c6dfb682097fe0f5d65",
+    "dev/extlibs/xrt-integration/upstream.json": "b558da179af144aae52b38ed90b6b89d8fafea982c4ec2673fe9e71a69ff886d",
+    "lib/bindings/xmqtt/hosted/win_stack_probe.S": "23130e615000925d6ecdc705cec5f1ba1cfb85d48f072b779b44707699a76070",
+    "lib/bindings/xrpc/.gitattributes": "915eadd82782b320e22b7a86a498a5aabda213e5d040e86f46c67b9a569fdaf1",
+    "lib/bindings/xrpc/bench/pending.xl": "7ae0cbca1294bfb3719f4f2ab16bf4ca483d1b12915762c26f0d92f2f9e05994",
+    "lib/bindings/xrpc/bench/reference.c": "93f9bf900d35f92f9d3209ae7f67f1f3e9fcc26d8e16538eb838937c947aeda9",
+    "lib/bindings/xrpc/bench/reference.h": "ece1bf725e92a29ff900bdf705f5de7b4f1649493a59200ef9ee37fc194aac77",
+    "lib/bindings/xrpc/examples/id_keys.xl": "5ab9d6ea1ba000ba8f05caecc1bd574ca80c0c6b23070ddfa8f138357efa1692",
+    "lib/bindings/xrpc/examples/pending_batch.xl": "1ee162e12d02ed520c53216505706630ac101239fb4cb8307c28692f7d670038",
+    "lib/bindings/xrpc/examples/pending_reply.xl": "aa711d29358ba0d016ebc1c244d2eff4f1658a5610244758fb1efdb67f9dd9ca",
+    "lib/bindings/xrpc/include/xlang_xrpc.h": "b79625ed94123a7aa203f9f411c1270171f6ac5f2f87d9c100a854279df9fa3e",
+    "lib/bindings/xrpc/include/xlang_xrpc_pending.h": "6033d36110f660223f58546b6ba540068abaa2260fec93f6c8c6eaa9eaffee23",
+    "lib/bindings/xrpc/native/pending.c": "7c7c0b4b00cdb63ece7cb18839026227f31a65fecd033f4cb6b32ca3fb4c5bc3",
+    "lib/bindings/xrpc/native/xrpc.c": "d5954fa528ba514faf8eac1eb72bb3d7f231c1a8a30f3e6120052d403590dd74",
+    "lib/bindings/xrpc/README.md": "8b8618090b679863251a7c7327fc095cfa37b04d5e7315d5c7e483af8b5bbc5b",
+    "lib/bindings/xrpc/src/id.xl": "98cf43d3e5cbf59141a051ab42474dee1696086e292ff02dc2f88dc464ac8914",
+    "lib/bindings/xrpc/src/pending.xl": "5b3092beb91784b1b93c6bd9e91c8a5d31517101e2c956bdef7c2aa32af1f727",
+    "lib/bindings/xrpc/test/id_contract.xl": "826a536396ac1062f0bf5d15c5ddbbb0b1a40015c65deee055135fdbe7552eca",
+    "lib/bindings/xrpc/test/id_failures.xl": "8639324cc2edee279c2b40515f3096f21644c24408af2d6a395f24a8f2d03109",
+    "lib/bindings/xrpc/test/native_binding_contract.xl": "49a09ca95cc54ad3dac7efa5308dde9bbf69862660bcb6b39fe8d2ec8bfee535",
+    "lib/bindings/xrpc/test/native_peer.c": "9f7e4d85ebec604129dd7060d884e6997d2acbe649916bb3738705a7fd7b5d40",
+    "lib/bindings/xrpc/test/pending_allocations.xl": "a88e61e9c37a3711557abff0641be15195613d18a7e54a9c95437fe94054f7e7",
+    "lib/bindings/xrpc/test/pending_contract.xl": "db1879ac8a5539b6b8dc5821ab4e2ab525b37979b53220c8ede27aa4d8e86d37",
+    "lib/bindings/xrpc/test/pending_failures.xl": "c386291295418209f6df64adddde25e1e39ef6e08633eeade1b79e82e1e17345",
+    "lib/bindings/xrpc/test/pending_owner.xl": "defc980a5d6d109e7d937f07156ebb7fe467a0df3d8e3a03f7c92e87eee780f0",
+    "lib/bindings/xrpc/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xrpc/vendor/xrpc.h": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f",
+    "lib/bindings/xrpc/xlang.package.json": "b131f020fbba6a366cc0dcc258f01cc1e8ba488d2aa3b3154bab9cc1efbb3691",
+    "src/runtime/xl6_host_xrt.h": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+    "src/runtime/xl6_host_xrt_symbols.h": "9f48a4666c11d0fa0dab7a8a5f17f8aa61e86431086e3fd6add3a397c771bb12",
+    "tools/check_xhttp_client.py": "0e0bd96e4768cc72efbed3464d64c11dd7851defe0500c794d941e12bf05b9d5",
+    "tools/check_xhttp_policy.py": "8a3526646e573a71e862050a49b15395a26c51798cbff7b486c836af69c62d90",
+    "tools/check_xhttp_server_bench.py": "fcf85942da473d94ef37b4744c8785f8c551401769411c7b6f2dd8921f128a04",
+    "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+    "tools/check_xrpc.py": "ab5e0bc8b3693b7b8df9b8971a2e92e348a0c8973daa63f8aeb9ca91eae0e40d",
+    "tools/check_xrpc_bench.py": "aa3a9b93bed7002fe6cb488dad51849499b1ef78031b6b525a4dac7684e5a132",
+    "tools/check_xrpc_host.py": "70b284b136632b767e677bc8f36c814f5188f4f4c2a13abd90d3e27ed54d1f5a",
+    "tools/check_xrt_extlib_regeneration.py": "a0a963e09d90f98baf11734b88492cfc2a02131900a52baf8c2cb7125a1acd9f",
+    "tools/check_xrt_shared_consumer.py": "6a2e18dfe054ad15bb10287a5818dbad4374c9aa292cc5260b4118cc65cd10dd",
+    "tools/inventory_xrt_extlibs.py": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434",
+    "tools/snapshot_xrt_extlibs.py": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0",
+    "tools/stage_xjwt_dynamic.py": "992cadaea9eb35d1845dae4f4d0986cce796619ddf2e226a1adc4755a14b7e5c",
+    "tools/stage_xrpc_native.py": "1ffa39c744eacec941efc1285183e443d2a8d46950ab60777ffbaaa90ca3bdb8",
+    "tools/stage_xrt_native.py": "63acb267e8d1d3af0fe1f177481e7bc053b7d3c2ff037a689cd011c6a9d49e03",
+    "tools/stage_xrt_source_package.py": "b9c9741d065a8ebf5e0ce9e53d63518b3dcb5faaae18a56bfcf5acf9a296f10b",
+    "tools/test_check_xrpc.py": "910244618cdda5e3dc5902dabb905e821fb9fade8e20dafd02178c696afd5ea2",
+    "tools/test_check_xrt_extlib_regeneration.py": "9536d5ea7343404913503531febead8fc29b2e05f7a67402d53515f501a47310",
+    "tools/test_check_xrt_shared_consumer.py": "98c3a2d9f4c71f08b327a64067f4dbdc526a6072f5d0ad3e82c6fc08bc5a0f85",
+    "tools/test_inventory_xrt_extlibs.py": "72fad52e70f69410357e2c99ad5872ed789f333cad6820b80c6bb7a7245e3776",
+    "tools/test_xrt_declaration_probe.py": "d7cf6ba91986d84d2d661b0aa149228757e090b52b3c449e582c09f4408ef22f",
+    "tools/xrt_declaration_probe.py": "b70545092c6432179d79b665da6deff777be38f28475f20d4626d966a1b5d5a3",
+    "tools/xrt_hosted/bootstrap.c.in": "10b3c5df412f6ab388ae4d0b72e9eaf9e24de254643d0b2bb408897fd42b1dff",
+    "tools/xrt_hosted/bootstrap.xl.in": "7b26ece00a3b6f1424632a0d8161ec296b9389ac5f66a0513ce31f8c72df884d",
+    "tools/xrt_hosted/contract.h.in": "acda3d79d00b936ca22fdb937c5ee1e0361d6e6773a473652167d7a5870b678c",
+    "tools/xrt_hosted/provider.c.in": "0e3bd988d3bf2b55ddb4aac75a993b5621bf89ee6d1c1c76cf9148e9f7c786c8",
+    "tools/xrt_hosted/static_bootstrap.c.in": "3b870e433c4a0728006a8ed092af7bb862c43fd3b1eeea7322edec4c210bb108"
+  },
+  "normalizedLfSha256": {},
+  "recipeRoot": "F:/xlang-acceptance/xrpc-id-20261215",
+  "recipeSha256": {
+    "freeze.py": "83fb2a5af3d7db82a433430abb2279ba7278987d648056686cf1c2d69d51ff79",
+    "install.py": "e3a1f3230d6aed5561fd946ce8da663dc53a536ce7110e2bc733e858eb2e1c17",
+    "job.py": "607378d4893bdb8f715f11b2dfc3cb2e530db77393f2924e7ea2691b71dfc76b",
+    "shared.py": "4f2ffd05404a0b8a316aaf75e9ca4bc03e99d5e85ca377a9c217989159437f48",
+    "owner.py": "58ceeb691587f213370d594a3db32e5238eedd4d927a1b4f1d93a5c86b7062ae",
+    "stress.py": "56b283d904746559d7fbbfe3e301a207baad00dbd063d82e92132d5a35bc9125",
+    "negative.py": "6221ca11676ea877e37782173666ff039df143edb122aa6db0cb3e49417cf957",
+    "original.py": "9f24a436acc9b033e9a42ee2f54b84b58d100f2e401c8bfc6834b804a4aa44e4",
+    "proof.py": "c8c12d7afef92719336b75f0951bfbdd93485dadf9560ceac1470ca3bc4fea69",
+    "mirror.py": "1eeeea02e814207eec30419430d824a6283be666efc90c1458d4fc8e80ce05b9",
+    "unpack.py": "060e929392afeeeb2698e22bf4a106962de6894bd4c0e4c7f5282eb31fc3a3b1",
+    "paths.json": "8c2fdf91b1d6a87727b28af0a9d3a319e50402df5b78804e9419e5ef6f357527"
+  },
+  "coverage": {
+    "full": {
+      "aliases": 7,
+      "callbackFields": 3,
+      "callbacks": 3,
+      "enumerators": 102,
+      "functions": 63,
+      "macros": 6,
+      "records": 48
+    },
+    "allMembersProbed": 170,
+    "mapping": {
+      "xrpcIdConfigInit": "Id.configInit",
+      "xrpcIdKeySize": "Id.keySize",
+      "xrpcIdKeyWrite": "Id.keyWrite",
+      "xrpcPendingConfigInit": "Pending.configInit",
+      "xrpcPendingCreate": "Pending.open",
+      "xrpcPendingDestroy": "Pending.close",
+      "xrpcPendingExpire": "Pending.expire",
+      "xrpcPendingInfo": "Pending.info",
+      "xrpcPendingInsert": "Pending.insert",
+      "xrpcPendingTakeBatch": "Pending.takeBatch",
+      "xrpcPendingTakeFirst": "Pending.takeFirst",
+      "xrpcPendingTakeId": "Pending.takeId",
+      "xrpcPendingTakeToken": "Pending.takeToken"
+    },
+    "remaining": [
+      "xrpcBatchCallCreate",
+      "xrpcBatchCallFinish",
+      "xrpcCallCancellationRequested",
+      "xrpcCallConfigInit",
+      "xrpcCallCreate",
+      "xrpcCallDeadline",
+      "xrpcCallDestroy",
+      "xrpcCallFinish",
+      "xrpcCallMarkSent",
+      "xrpcCallPoll",
+      "xrpcDecode",
+      "xrpcDecodeConfigInit",
+      "xrpcDispatch",
+      "xrpcDispatchConfigInit",
+      "xrpcDuplexBatch",
+      "xrpcDuplexCall",
+      "xrpcDuplexClose",
+      "xrpcDuplexConfigInit",
+      "xrpcDuplexCreate",
+      "xrpcDuplexDestroy",
+      "xrpcDuplexInfo",
+      "xrpcDuplexNext",
+      "xrpcDuplexNotify",
+      "xrpcDuplexOutputRelease",
+      "xrpcDuplexOutputRetain",
+      "xrpcDuplexOutputWire",
+      "xrpcDuplexReceive",
+      "xrpcDuplexReply",
+      "xrpcDuplexSent",
+      "xrpcDuplexStarted",
+      "xrpcDuplexStep",
+      "xrpcEncodeConfigInit",
+      "xrpcEncodeSize",
+      "xrpcEncodeWrite",
+      "xrpcMethodsCall",
+      "xrpcMethodsConfigInit",
+      "xrpcMethodsCreate",
+      "xrpcMethodsFind",
+      "xrpcMethodsInfo",
+      "xrpcMethodsRelease",
+      "xrpcMethodsRetain",
+      "xrpcReceive",
+      "xrpcReplyAbort",
+      "xrpcReplyError",
+      "xrpcReplyResult",
+      "xrpcResponseConfigInit",
+      "xrpcResponsesInfo",
+      "xrpcResponsesRead",
+      "xrpcResponsesRelease",
+      "xrpcResponsesRetain"
+    ],
+    "constants": {
+      "XRPC_ID_ARGUMENT": "4001",
+      "XRPC_ID_CAPACITY": "4003",
+      "XRPC_ID_LIMIT": "4002",
+      "XRPC_ID_VALUE": "4004",
+      "XRPC_PENDING_ARGUMENT": "5001",
+      "XRPC_PENDING_DUPLICATE": "2",
+      "XRPC_PENDING_ERROR": "-1",
+      "XRPC_PENDING_FULL": "3",
+      "XRPC_PENDING_LIMIT": "5002",
+      "XRPC_PENDING_MATCHED": "1",
+      "XRPC_PENDING_MEMORY": "5003",
+      "XRPC_PENDING_MISSING": "0",
+      "XRPC_PENDING_OK": "1",
+      "XRPC_PENDING_REPEATED": "2",
+      "XRPC_PENDING_UNKNOWN": "0"
+    },
+    "fields": {
+      "xrpcidconfig": [
+        "Size",
+        "MaxInputBytes",
+        "MaxStringBytes",
+        "MaxKeyBytes"
+      ],
+      "xrpcpendingcall": [
+        "Token",
+        "Deadline",
+        "User"
+      ],
+      "xrpcpendingconfig": [
+        "Size",
+        "MaxCalls",
+        "MaxOwnedBytes",
+        "Id"
+      ],
+      "xrpcpendinginfo": [
+        "Size",
+        "Capacity",
+        "Count",
+        "OwnedBytes",
+        "NextDeadline"
+      ],
+      "xrpcpendingresolution": [
+        "Status",
+        "Call"
+      ],
+      "xrpcpendingtoken": [
+        "Serial",
+        "Slot"
+      ]
+    },
+    "callbacks": [],
+    "mappingTests": 29,
+    "sharedTests": 19,
+    "inventorySha256": "5f0938ee31ea19183cb2fd103aa7236b951f0367fc72fe30c60debc655d2f34e",
+    "fullDependencyAudit": {
+      "exports": [
+        "xrpcBatchCallCreate",
+        "xrpcBatchCallFinish",
+        "xrpcCallCancellationRequested",
+        "xrpcCallConfigInit",
+        "xrpcCallCreate",
+        "xrpcCallDeadline",
+        "xrpcCallDestroy",
+        "xrpcCallFinish",
+        "xrpcCallMarkSent",
+        "xrpcCallPoll",
+        "xrpcDecode",
+        "xrpcDecodeConfigInit",
+        "xrpcDispatch",
+        "xrpcDispatchConfigInit",
+        "xrpcDuplexBatch",
+        "xrpcDuplexCall",
+        "xrpcDuplexClose",
+        "xrpcDuplexConfigInit",
+        "xrpcDuplexCreate",
+        "xrpcDuplexDestroy",
+        "xrpcDuplexInfo",
+        "xrpcDuplexNext",
+        "xrpcDuplexNotify",
+        "xrpcDuplexOutputRelease",
+        "xrpcDuplexOutputRetain",
+        "xrpcDuplexOutputWire",
+        "xrpcDuplexReceive",
+        "xrpcDuplexReply",
+        "xrpcDuplexSent",
+        "xrpcDuplexStarted",
+        "xrpcDuplexStep",
+        "xrpcEncodeConfigInit",
+        "xrpcEncodeSize",
+        "xrpcEncodeWrite",
+        "xrpcIdConfigInit",
+        "xrpcIdKeySize",
+        "xrpcIdKeyWrite",
+        "xrpcMethodsCall",
+        "xrpcMethodsConfigInit",
+        "xrpcMethodsCreate",
+        "xrpcMethodsFind",
+        "xrpcMethodsInfo",
+        "xrpcMethodsRelease",
+        "xrpcMethodsRetain",
+        "xrpcPendingConfigInit",
+        "xrpcPendingCreate",
+        "xrpcPendingDestroy",
+        "xrpcPendingExpire",
+        "xrpcPendingInfo",
+        "xrpcPendingInsert",
+        "xrpcPendingTakeBatch",
+        "xrpcPendingTakeFirst",
+        "xrpcPendingTakeId",
+        "xrpcPendingTakeToken",
+        "xrpcReceive",
+        "xrpcReplyAbort",
+        "xrpcReplyError",
+        "xrpcReplyResult",
+        "xrpcResponseConfigInit",
+        "xrpcResponsesInfo",
+        "xrpcResponsesRead",
+        "xrpcResponsesRelease",
+        "xrpcResponsesRetain"
+      ],
+      "internal": [
+        "xrpcBatchCallCreateEntered",
+        "xrpcCallCreateEntered",
+        "xrpcCallCreateQuota",
+        "xrpcCallPollAt",
+        "xrpcCallPollReplied",
+        "xrpcEncodeWriteMeasured",
+        "xrpcPendingProbeBatch",
+        "xrpcResponsesReadQuota",
+        "xrpcResultQuotaAlloc",
+        "xrpcResultQuotaAllocCharged",
+        "xrpcResultQuotaCreate",
+        "xrpcResultQuotaFits",
+        "xrpcResultQuotaFree",
+        "xrpcResultQuotaInfo",
+        "xrpcResultQuotaRelease"
+      ],
+      "missing": [],
+      "objectSha256": "fe8e78bc116b9f08e1b1208de5d547ceec168322d1fa8be58dc26ccbe3a24f5f",
+      "resident": [
+        "xrtAtomic32CompareExchange",
+        "xrtAtomic32Exchange",
+        "xrtAtomic32FetchAdd",
+        "xrtAtomic32FetchSub",
+        "xrtAtomic32Init",
+        "xrtAtomic32Load",
+        "xrtAtomic32Store",
+        "xrtCalloc",
+        "xrtCancelDestroy",
+        "xrtCancelRequested",
+        "xrtClearError",
+        "xrtErrorCode",
+        "xrtErrorDomain",
+        "xrtErrorFree",
+        "xrtErrorKind",
+        "xrtErrorRef",
+        "xrtFree",
+        "xrtFutureDestroy",
+        "xrtGetError",
+        "xrtJsonQuoteWrite",
+        "xrtJsonReadConfigInit",
+        "xrtJsonScan",
+        "xrtMalloc",
+        "xrtMutexInit",
+        "xrtMutexLock",
+        "xrtMutexUnit",
+        "xrtMutexUnlock",
+        "xrtPromiseCancelToken",
+        "xrtPromiseCreate",
+        "xrtPromiseDestroy",
+        "xrtPromiseProducerBindTakeV2",
+        "xrtPromiseResolveOwned",
+        "xrtSetErrorInfo",
+        "xrtSetErrorTake",
+        "xrtTakeError",
+        "xrtTimer",
+        "xrtTrySwapErrorTake",
+        "xrtUtf8Encode",
+        "xrtUtf8Valid"
+      ]
+    }
+  },
+  "ownership": "Creator-thread owned table and reusable resolution output. IDs are borrowed spans. The pending call User slot transports an unowned pointer-sized numeric cookie, not a managed object. Returned records are values. The caller validates the response envelope. Batch validation and allocation precede removals.",
+  "scope": "Two 64-bit isolated candidates for ID and Pending only. No message codec, endpoint, callbacks or runtime promotion in this step. Negative C probes cover return type, member width, enum value and callback qualifier. Shared consumers execute each test twice before unloading. The original upstream test programs are built separately and also run against the restored providers.",
+  "performance": {
+    "pairs": 11,
+    "warm": 512,
+    "scope": "Alternating C and xlang processes use the same installed provider. Time first measured operation after setup and a batch of 512. Prepared table, output storage, ID array, comparison buffer and reference key size are outside the timed loop. Setup invokes keySize and creates a table even in the cold case. Match includes insertion and lookup. Batch returns matched, repeated, unknown. Indexed measures the same match with two string array lookups.",
+    "costs": "Both sides pay exact key scans and native table work. Scalar text uses a borrowed pointer and length. The language adds status conversion, output values, owner and bounds checks, foreign view lifetime, object creation and release, loop and assertions. Batch builds a temporary span array and projects three values into language records. Indexed string access can add allocations. C uses stack resolution and byte buffers. Heap counters describe XRT process deltas only. No zero-overhead claim."
+  },
+  "platforms": {
+    "win": {
+      "evidenceRoot": "F:/xlang-acceptance/xrpc-id-20261215/win",
+      "fileIndexSha256": "8c21445f42ce000b09bcd8ecd28d5bf291a261d9759fcaf4f3988167bcbee4d2",
+      "verifiedFiles": 2385,
+      "verifiedInputReports": 55,
+      "snapshotSha256": "bd5ac05362115da1c448b0fdd5f7675f3320722894a6d4a8a605044ee975b40b",
+      "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+      "compiler": "xlang 0.8.0 (0x00000800)",
+      "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "runtimeFiles": {
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+      },
+      "build": {
+        "templates": {
+          "contract.h.in": "acda3d79d00b936ca22fdb937c5ee1e0361d6e6773a473652167d7a5870b678c",
+          "provider.c.in": "0e3bd988d3bf2b55ddb4aac75a993b5621bf89ee6d1c1c76cf9148e9f7c786c8",
+          "bootstrap.xl.in": "7b26ece00a3b6f1424632a0d8161ec296b9389ac5f66a0513ce31f8c72df884d",
+          "static_bootstrap.c.in": "3b870e433c4a0728006a8ed092af7bb862c43fd3b1eeea7322edec4c210bb108",
+          "bootstrap.c.in": "10b3c5df412f6ab388ae4d0b72e9eaf9e24de254643d0b2bb408897fd42b1dff"
+        },
+        "platform": "win_x64",
+        "nativeCompiler": "gcc (GCC) 16.2.0",
+        "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "upstreamSha256": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f",
+        "exports": [
+          "xl6XrpcNativeBindV1",
+          "xrpcIdConfigInit",
+          "xrpcIdKeySize",
+          "xrpcIdKeyWrite",
+          "xrpcPendingConfigInit",
+          "xrpcPendingCreate",
+          "xrpcPendingDestroy",
+          "xrpcPendingExpire",
+          "xrpcPendingInfo",
+          "xrpcPendingInsert",
+          "xrpcPendingTakeBatch",
+          "xrpcPendingTakeFirst",
+          "xrpcPendingTakeId",
+          "xrpcPendingTakeToken"
+        ],
+        "imports": [
+          "xrtFree",
+          "xrtJsonReadConfigInit",
+          "xrtJsonScan",
+          "xrtMalloc",
+          "xrtSetErrorInfo",
+          "xrtUtf8Encode"
+        ],
+        "stackProbe": null,
+        "adapters": {
+          "native/pending.c": {
+            "sha256": "58ea8f189bfc776a5979f475e754ba7a4e18268e418ec68a2b432284edbc6417",
+            "imports": [
+              "xrtFree",
+              "xrtMalloc",
+              "xrtSetErrorKind"
+            ]
+          }
+        },
+        "layoutSha256": "dddd4dbf06f2b8ff15d81987232fd47e1f16a3d4cc006450273e6811d3905b78",
+        "auditSha256": "5a4a539a1413aaf754d3894fc9dabb474eb458d376821928ef7dc39f5ebf011a",
+        "contractSha256": "24cb8d02234175624126ef62f91803e82ed82d71c0fd2b017c4f20c30613df96",
+        "hostHeaderSha256": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+        "archiveSha256": "b5e3b81e5cfaf123dfa42dae134063ed4119ca0a1055707f339e5c43d16b1ec5",
+        "imageSha256": "5f0b43dae806ed26ec99c21fce44dcf0e2b1f07dc54a2ae3ebf107c4c990c1c3",
+        "manifestSha256": "5bf9f20d819ebd8abc69dc33343e59419b6ac930e0d4704b700d7b07256201cb",
+        "variantManifestSha256": "4a10ab5adaf2a15b880b8ccb042f01343a78d7085535b8475173a981801380d3"
+      },
+      "archive": {
+        "file": "xrpc-id-win-x64-1.zip",
+        "sha256": "b53112eaedf8c39e705885b57ba5ac065e3761434f4a9d581f9b1d9667424a3e",
+        "files": 22,
+        "restorationSha256": "f6ede0b2cc302a7af15ae06d052d1341c1c803c90bc232423765b439abcfb697"
+      },
+      "hostTests": {
+        "reportSha256": "b5d0a2949dd43c0e304886100df0eb2b7b0754e51fa60a94e9fda8cf78dbfcc5",
+        "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+        "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "upstream": {
+          "tests/test.h": "c54873d938b950b9a9708e4ff19ccc70b963d5e36f8e8b75a9e570d903de6e22",
+          "extlibs/xrpc/tests/test.h": "35ca12d0bd636eef24e0632d5344397660af5632812108f3039c54cfe2c9edeb",
+          "extlibs/xrpc/tests/test_id.c": "da078647149c9cba1728b4b8f02e957c494e74beac5891b159c387ddb6b3226e",
+          "extlibs/xrpc/tests/test_pending.c": "b34523b0caa8468a1707e63aabce7fa8fcd1f43116d2e6dd82eaf1ff9f6df5d8"
+        },
+        "harnessSha256": "70b284b136632b767e677bc8f36c814f5188f4f4c2a13abd90d3e27ed54d1f5a",
+        "cases": {
+          "id-static": {
+            "jit": "[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/rational-properties/limits/atomicity/zero-heap/OOM",
+            "aot": "[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/rational-properties/limits/atomicity/zero-heap/OOM",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll"
+            ],
+            "inputsSha256": "c01aec8fae5c72642c11a757648444aee841b3b1f310c56fa34a27f0d0be9271",
+            "imageSha256": "7673f4f9c25871e7e68907651aa533232151b8a17853c8d372d7b9b880990f63",
+            "providerSha256": "b5e3b81e5cfaf123dfa42dae134063ed4119ca0a1055707f339e5c43d16b1ec5",
+            "probeSha256": "df49a0c91f30414b81e182e0ed5bfc00cd47a9e360d5a295f65cd37928a8ed90",
+            "entrySha256": "8fc11a74965e49e0682fb483283fb5e7d32d6852dc2e177477f80e8466f240c9"
+          },
+          "id-dynamic": {
+            "jit": "[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/rational-properties/limits/atomicity/zero-heap/OOM",
+            "aot": "[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/rational-properties/limits/atomicity/zero-heap/OOM",
+            "imports": [
+              "msvcrt.dll",
+              "xrpc_native.dll",
+              "kernel32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "SHELL32.dll",
+              "ucrtbase.dll"
+            ],
+            "inputsSha256": "7b17111585dc51b0741c02ff55ae744a85fb803e7d2e40ed1fcca7dbccfc48bc",
+            "imageSha256": "57b2babef0a66effbf1a185352ba517d29be2aeb9513a9fa4314618b628265c3",
+            "providerSha256": "5f0b43dae806ed26ec99c21fce44dcf0e2b1f07dc54a2ae3ebf107c4c990c1c3",
+            "probeSha256": "df49a0c91f30414b81e182e0ed5bfc00cd47a9e360d5a295f65cd37928a8ed90",
+            "entrySha256": "8fc11a74965e49e0682fb483283fb5e7d32d6852dc2e177477f80e8466f240c9"
+          },
+          "pending-static": {
+            "jit": "[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/deadline-heap/100k-model/atomicity/zero-heap/OOM",
+            "aot": "[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/deadline-heap/100k-model/atomicity/zero-heap/OOM",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll"
+            ],
+            "inputsSha256": "8adfaea42925375972b9726eeec67290be35d4496210acf7041b6be7a13be128",
+            "imageSha256": "1c939b2ac2b0d8ae0ec759b5af9cc14a7c151271634ed7443cb37e91da630b0d",
+            "providerSha256": "b5e3b81e5cfaf123dfa42dae134063ed4119ca0a1055707f339e5c43d16b1ec5",
+            "probeSha256": "bca13054859fbab83472371bba6962fabdb6dcc660a19af3a421eb4f4c538bc5",
+            "entrySha256": "8fc11a74965e49e0682fb483283fb5e7d32d6852dc2e177477f80e8466f240c9"
+          },
+          "pending-dynamic": {
+            "jit": "[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/deadline-heap/100k-model/atomicity/zero-heap/OOM",
+            "aot": "[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/deadline-heap/100k-model/atomicity/zero-heap/OOM",
+            "imports": [
+              "msvcrt.dll",
+              "xrpc_native.dll",
+              "kernel32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "SHELL32.dll",
+              "ucrtbase.dll"
+            ],
+            "inputsSha256": "4b0158c05636fa3810eb4a9247f467b999b22f4a370c00363e048375d11d4bdf",
+            "imageSha256": "8280fd8c8dfe0699ca17a8e2bc0f406a246088dbade8977491dc662d081c23fa",
+            "providerSha256": "5f0b43dae806ed26ec99c21fce44dcf0e2b1f07dc54a2ae3ebf107c4c990c1c3",
+            "probeSha256": "bca13054859fbab83472371bba6962fabdb6dcc660a19af3a421eb4f4c538bc5",
+            "entrySha256": "8fc11a74965e49e0682fb483283fb5e7d32d6852dc2e177477f80e8466f240c9"
+          }
+        }
+      },
+      "originalTests": {
+        "reportSha256": "bdc164a10369de19d69ec6142787fc6bacd7758c62113d83734e59d147e57bc1",
+        "revision": "00a693482d5c28fdf6df2d4e3f62ea22922c2c57",
+        "inputs": {
+          "single/xrt.h": "7f53ba3e3914c4adcf444f8532cd5e362ac58d40cdcbb24af549625d8ff03060",
+          "single/extlibs/xrpc.h": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f",
+          "extlibs/xrpc/include/xrpc/features.h": "ea2c1b14779f9ce2dff07ad080f9e6335be04099848cbdb4efd7a7c924b1d399",
+          "tests/test.h": "c54873d938b950b9a9708e4ff19ccc70b963d5e36f8e8b75a9e570d903de6e22",
+          "extlibs/xrpc/tests/test.h": "35ca12d0bd636eef24e0632d5344397660af5632812108f3039c54cfe2c9edeb",
+          "extlibs/xrpc/tests/single/test_single_xrpc_id.c": "bdc5f9cbdf2ae251f1d9aa9c74dd47a159780a4d6e3ee76627d76e7922ad3484",
+          "extlibs/xrpc/tests/single/test_single_xrpc_pending.c": "07dfec1e67af4734feebdb2411f8d09347144830198ce1594671f3c42bc96d40",
+          "extlibs/xrpc/tests/test_id.c": "da078647149c9cba1728b4b8f02e957c494e74beac5891b159c387ddb6b3226e",
+          "extlibs/xrpc/tests/test_pending.c": "b34523b0caa8468a1707e63aabce7fa8fcd1f43116d2e6dd82eaf1ff9f6df5d8"
+        },
+        "compiler": "gcc (GCC) 16.2.0",
+        "cases": {
+          "id": {
+            "command": [
+              "gcc",
+              "-std=gnu11",
+              "-O1",
+              "-Isingle",
+              "-Isingle/extlibs",
+              "-Iextlibs/xrpc/include",
+              "-MMD",
+              "-MF",
+              "id.d",
+              "extlibs/xrpc/tests/single/test_single_xrpc_id.c",
+              "-o",
+              "id.exe",
+              "-lws2_32",
+              "-lmswsock",
+              "-lbcrypt",
+              "-liphlpapi",
+              "-ldnsapi",
+              "-ladvapi32"
+            ],
+            "dependenciesSha256": "b008cd6cb9314cfc30f5ca91514cf677469244cdb1a51bdab044bdf4c8fe4d78",
+            "imageSha256": "f47f29cce167fa5bd4683e020db3564a94f696f2aca4744e9727baa396e1484f",
+            "logSha256": "2fb0a8940f0635898e421e7bfdef1e0a040d14d1af8b5c944e87e6ce283ec576",
+            "output": "[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/rational-properties/limits/atomicity/zero-heap/OOM"
+          },
+          "pending": {
+            "command": [
+              "gcc",
+              "-std=gnu11",
+              "-O1",
+              "-Isingle",
+              "-Isingle/extlibs",
+              "-Iextlibs/xrpc/include",
+              "-MMD",
+              "-MF",
+              "pending.d",
+              "extlibs/xrpc/tests/single/test_single_xrpc_pending.c",
+              "-o",
+              "pending.exe",
+              "-lws2_32",
+              "-lmswsock",
+              "-lbcrypt",
+              "-liphlpapi",
+              "-ldnsapi",
+              "-ladvapi32"
+            ],
+            "dependenciesSha256": "08ca1f6cee1717c9095c0b7b3240fe1149afea8407f917eff62e90f2831ebde4",
+            "imageSha256": "ca13c1553e38e0f00bd0aa29825dbf02e6724e8264866757ebc790412ff9341d",
+            "logSha256": "bfb824458bad2beff7f20f01a72d01d49bdcb3307f62927589d629067bf18662",
+            "output": "[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/deadline-heap/100k-model/atomicity/zero-heap/OOM"
+          }
+        }
+      },
+      "runs": {
+        "source": {
+          "executions": 18,
+          "reportSha256": "c0fbedcbe5c77192ecb8c1ba0458b4918969ee55d083ab400a406276d8e16758"
+        },
+        "native": {
+          "executions": 57,
+          "reportSha256": "dbbd011c7c5411ac4791254459618b2045072df8349bf38180a5830b67e16c48"
+        }
+      },
+      "shared": {
+        "id_contract": {
+          "reportSha256": "199312f4d8897dadb08b0425e9b60bafb662dae8b736a239ec09cd0ffbf1e3bb",
+          "images": {
+            "static": "c376568687123e4f73f394a274820ec3003b7da0ecd5fb5e126575a994f68612",
+            "dynamic": "9ede68b5b9e051a604b532413b293426094eee16aad207351be8d34b09af7571"
+          }
+        },
+        "id_failures": {
+          "reportSha256": "7cbaaea738e86c744ab12ea8934acd532e311f5bb5eaafe8105e6cb3487d9442",
+          "images": {
+            "static": "96f1f98449ea12489e79ec2d2a8c9a1fd1d0d971ee78a0441b49143f69577c34",
+            "dynamic": "8d38418abcfc18f56bbac21e8f21764d1e881bfa7de3ee860fb54cd76dcb013b"
+          }
+        },
+        "pending_contract": {
+          "reportSha256": "34b2a5a192b802e4716cde0a66ed94edff415ec76419f6a8289feefd33050b05",
+          "images": {
+            "static": "a54320a212510e318ecc9db68cd72c39b4d85a7f541b860d668226938cebc697",
+            "dynamic": "7fe262cfabf881c0764cb006e1dbbeb21be8fe5a07ad652cfb202052fade67cd"
+          }
+        },
+        "pending_failures": {
+          "reportSha256": "60d69c8c913e5d9a285dcd515b2281c8c01a99d2d716bd387bf3166e1624fd16",
+          "images": {
+            "static": "b5651d6590f55f552efbb7684cb3de9fca7ca0dd8194f8fbdd756928cfd71c9d",
+            "dynamic": "66464430b4b024bc853a16451b2ec53b5a431a72ec1c9043d39735de491f6bf1"
+          }
+        },
+        "pending_allocations": {
+          "reportSha256": "7a6d9e14334fd588b02b63ea0db19df94d5332529d0c3a6ce5f0925022439f6a",
+          "images": {
+            "static": "29ff9b7602f0f6cdc0a48544f87309c55c3e757920c8c697dc0c33d71a878727",
+            "dynamic": "b8fc5f44c6e2ef3b4f786429378debb60131f9082ddebfd9b5fb01c4fb4467d1"
+          }
+        },
+        "pending_owner": {
+          "reportSha256": "8924595116f6c49afd3a93c8c49c1ede091ea289155cc49280f4938ca1e052d6",
+          "images": {
+            "static": "39b7d643510edfdc246c13ecc7e27f72ea69ca0b023544d098b38aa1c49f471c",
+            "dynamic": "ef0ffe0b4dcfd17cee0e7ef4447db9b91560ec51d5aa00cf7ac7b0cb7578cf52"
+          }
+        }
+      },
+      "repeatedExecutions": 288,
+      "repetitionReportSha256": "8e4ed2ab4e2ead165ba3fbe8ba5ded6c9f8e812f20b7f84483513b47a5522921",
+      "rejected": {
+        "reportSha256": "7caaa3202900aed89dc015019304d3a55ecc770bd7b8bd0cdb16b58326584ee5",
+        "cases": {
+          "return": {
+            "rejected": 1,
+            "logSha256": "faa7e61eed294c1f193299b9a66d820a23415ba168d2a17266acf53bec94561e",
+            "sourceSha256": "1b64424914b5eb5182ccd0204800c5381e8c8f62f74e43bb8a576f9c90389df9",
+            "before": "extern bool expected_xrpcIdKeySize",
+            "after": "extern int expected_xrpcIdKeySize"
+          },
+          "field": {
+            "rejected": 1,
+            "logSha256": "48b6421beb8285e5e9eca9d1c1b0771d96b6d743241f363a6fbe114cee488fdd",
+            "sourceSha256": "9a9d02cd66305caab621d15d6c666285385215261b3c77cd91d54f0c7c8f7480",
+            "before": "expected_xrpcpendingtoken { uint64 Serial",
+            "after": "expected_xrpcpendingtoken { uint32 Serial"
+          },
+          "status": {
+            "rejected": 1,
+            "logSha256": "6e58dbcd0b9fe487dad0fac925e39e3e1c4bc777dae0c661773fcbdf86448d6d",
+            "sourceSha256": "3e8cdcbd1d7a57a077f84bec2ba6f17900a66b525c778ca4550dd53051ec565e",
+            "before": "SAME((long long)XRPC_PENDING_OK, 1);",
+            "after": "SAME((long long)XRPC_PENDING_OK, 0);"
+          },
+          "callback": {
+            "rejected": 1,
+            "logSha256": "01a1da73ea6de251e2d6bca05c05de9d4cdf688f28552897152606eb63556996",
+            "sourceSha256": "8b5748acc226d6b0acbe1a9a5fc90e226ef35d35029cedbe2b2af69c81f7eceb",
+            "before": "expected_xrpcdispatchcall)(const xrpcmessage*",
+            "after": "expected_xrpcdispatchcall)(xrpcmessage*"
+          }
+        },
+        "units": {
+          "surface": {
+            "tests": [
+              "test_check_xrpc"
+            ],
+            "logSha256": "7314f901edc5a4e05c8c658fcbbe85a552fd1eb03e3a99cfc2f137baf32c5fff"
+          },
+          "support": {
+            "tests": [
+              "test_check_xrt_extlib_regeneration",
+              "test_inventory_xrt_extlibs",
+              "test_xrt_declaration_probe",
+              "test_check_xrt_shared_consumer"
+            ],
+            "logSha256": "8a3d4efe5182497b41a021663929eff47d95c7fad38cb5af0de8ad001c5fb8a4"
+          }
+        }
+      },
+      "benchmarks": {
+        "static": {
+          "size": {
+            "reportSha256": "702151a829664c693dfb8286dd503c23e813d4acef7e719ad79de5908769bf47",
+            "imageSha256": "966b6ffb68337088abdb372f08663b82e68d58fa9bfde4d0244d63b5ba825b98",
+            "inputsSha256": "08d1597755b1842e3b86fc5860383877614a99e7b9b40f32acf62e6e2db2be80",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "d06c8feb98abc434f45d24fa0288617edc5ecf4a88127ccf6fa347c6cfc55c2e",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.7999988156370819,
+                  "microsecondsRange": [
+                    0.7999988156370819,
+                    1.400003384333104
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.8999999156221747,
+                  "microsecondsRange": [
+                    1.6999983927235007,
+                    3.4999975468963385
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.30820312701962393,
+                  "microsecondsRange": [
+                    0.29707031501402525,
+                    0.5818359340992174
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.38261718771082087,
+                  "microsecondsRange": [
+                    0.3755859410148332,
+                    0.6564453087776201
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "write": {
+            "reportSha256": "dc5d00695c01135e05957b62c0fff72d7e4672cbc3d2b3fbdbbca845ed8c3dad",
+            "imageSha256": "966b6ffb68337088abdb372f08663b82e68d58fa9bfde4d0244d63b5ba825b98",
+            "inputsSha256": "08d1597755b1842e3b86fc5860383877614a99e7b9b40f32acf62e6e2db2be80",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "bc33900c3db8e4e9b9c39d037f51d5fea8fab9d8f8bad7c4ebe71589a0b75446",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.800006091594696,
+                  "microsecondsRange": [
+                    0.7999988156370819,
+                    1.0000003385357559
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 4.1000021155923605,
+                  "microsecondsRange": [
+                    3.4999975468963385,
+                    9.199997293762863
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.31171875036761776,
+                  "microsecondsRange": [
+                    0.30605468737121555,
+                    0.49492187770283635
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.1421875001360604,
+                  "microsecondsRange": [
+                    1.129101562469259,
+                    1.8535156272037057
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "create": {
+            "reportSha256": "f9b812c09c8da17fb48e37d1c24e51277b16917b1192ef69f7a98d994da4a8a0",
+            "imageSha256": "966b6ffb68337088abdb372f08663b82e68d58fa9bfde4d0244d63b5ba825b98",
+            "inputsSha256": "08d1597755b1842e3b86fc5860383877614a99e7b9b40f32acf62e6e2db2be80",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "ef186ff0d4343cdd832075c51ae499a4f4f9480cf84ab7a366122ef4569f4e56",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.4000037228688598,
+                  "microsecondsRange": [
+                    2.1000014385208488,
+                    3.7999998312443495
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 20.8000055863522,
+                  "microsecondsRange": [
+                    16.500001947861165,
+                    40.39999475935474
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.4015624973117156,
+                  "microsecondsRange": [
+                    2.0039062462728907,
+                    3.2558593687781467
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 7.513671874903594,
+                  "microsecondsRange": [
+                    6.706835947056788,
+                    10.838867197549007
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "match": {
+            "reportSha256": "2e554028ab588ececf8cf732a89904232495b5e0fb1aca11c4525d08194b45a7",
+            "imageSha256": "966b6ffb68337088abdb372f08663b82e68d58fa9bfde4d0244d63b5ba825b98",
+            "inputsSha256": "08d1597755b1842e3b86fc5860383877614a99e7b9b40f32acf62e6e2db2be80",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "a696308f7ec06b3f7483eaa0622eb6cfa4ed725628ecfd34a3523f4110c1ed38",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.5999976312741637,
+                  "microsecondsRange": [
+                    1.3999961083754897,
+                    2.4999972083605826
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 10.9999964479357,
+                  "microsecondsRange": [
+                    9.399998816661537,
+                    24.900000425986946
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.5537109331044121,
+                  "microsecondsRange": [
+                    0.5402343674631993,
+                    0.7423828094488272
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.231835938142467,
+                  "microsecondsRange": [
+                    1.2148437491532604,
+                    1.5234375041472958
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "batch": {
+            "reportSha256": "1f3403aa2ea5829eb86614d4fba826b6db613268d28c67f97dfb12b6012db6ac",
+            "imageSha256": "966b6ffb68337088abdb372f08663b82e68d58fa9bfde4d0244d63b5ba825b98",
+            "inputsSha256": "08d1597755b1842e3b86fc5860383877614a99e7b9b40f32acf62e6e2db2be80",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "be3bc920c3734e21766632de05a6621b2654196a24a70c75d3c5411f4b9abd92",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.3000029614195228,
+                  "microsecondsRange": [
+                    2.1000014385208488,
+                    3.2999960239976645
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 19.999999494757503,
+                  "microsecondsRange": [
+                    18.09999957913533,
+                    37.89999755099416
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.0728515746905032,
+                  "microsecondsRange": [
+                    1.0392578104756467,
+                    1.4507812551300958
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 5.470117187655887,
+                  "microsecondsRange": [
+                    5.38789062431988,
+                    5.560742181387468
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "indexed": {
+            "reportSha256": "fe0136effd1b7e0ffbe17027c52f4b67a7700cf2808955a770e5814d78bb88db",
+            "imageSha256": "966b6ffb68337088abdb372f08663b82e68d58fa9bfde4d0244d63b5ba825b98",
+            "inputsSha256": "08d1597755b1842e3b86fc5860383877614a99e7b9b40f32acf62e6e2db2be80",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "78ff84f49e4ae604343e3a8429bd6e0a216d04b55db2aba9820bc45e4c4f82c3",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.5999976312741637,
+                  "microsecondsRange": [
+                    1.3999961083754897,
+                    1.7999991541728377
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 15.500001609325409,
+                  "microsecondsRange": [
+                    13.40000017080456,
+                    25.200002710334957
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.5593749961008143,
+                  "microsecondsRange": [
+                    0.5296874974192178,
+                    0.6792968747504347
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.5847656363330316,
+                  "microsecondsRange": [
+                    3.5193359337881702,
+                    3.9634765585105924
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          }
+        },
+        "dynamic": {
+          "size": {
+            "reportSha256": "e6342ef21bdd430ca998da0fc9b2f360618b6e8c547764d0d1970c0952291fd9",
+            "imageSha256": "f10db2a6f95286b768505ccf5a5082ce8925974af4c244e9493686129e0f3ba5",
+            "inputsSha256": "5e6163fb60b78ac8d4bee80a9feb07141fac28213fa3057159f91b0a9aaba4d6",
+            "imports": [
+              "msvcrt.dll",
+              "xrpc_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "52cbf1dd4ae8de2927c318d9eecd9e766228241fcf04791ed450aa87d6c2fa8e",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.500004145782441,
+                  "microsecondsRange": [
+                    1.3999961083754897,
+                    3.1000017770566046
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.600005245767534,
+                  "microsecondsRange": [
+                    2.2999956854619086,
+                    5.199995939619839
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.30039062437481334,
+                  "microsecondsRange": [
+                    0.2906249960688001,
+                    0.32167969266083674
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.36230468936082616,
+                  "microsecondsRange": [
+                    0.35507811446677806,
+                    0.4451171946584509
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "write": {
+            "reportSha256": "62bffd233d920e6f01c71fcc2632e958f5c59799b1fd366d724adf72a1ae8b4e",
+            "imageSha256": "f10db2a6f95286b768505ccf5a5082ce8925974af4c244e9493686129e0f3ba5",
+            "inputsSha256": "5e6163fb60b78ac8d4bee80a9feb07141fac28213fa3057159f91b0a9aaba4d6",
+            "imports": [
+              "msvcrt.dll",
+              "xrpc_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "a9bf82684070de0d5d8fee6a1e0a2ed8e9c450e987d2cc64d3ae2388156f60bb",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.600004907231778,
+                  "microsecondsRange": [
+                    1.400003384333104,
+                    2.2999956854619086
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 4.699999408330768,
+                  "microsecondsRange": [
+                    4.0000013541430235,
+                    16.500001947861165
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.32070312272480805,
+                  "microsecondsRange": [
+                    0.29999999640040187,
+                    0.6689453186936589
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.2031249951860445,
+                  "microsecondsRange": [
+                    1.1244140551980308,
+                    1.9287109438437255
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "create": {
+            "reportSha256": "28eb3686651494d26b0d55f2199856a0fad7c9b015a57e46d2e3edc2a30dfbe2",
+            "imageSha256": "f10db2a6f95286b768505ccf5a5082ce8925974af4c244e9493686129e0f3ba5",
+            "inputsSha256": "5e6163fb60b78ac8d4bee80a9feb07141fac28213fa3057159f91b0a9aaba4d6",
+            "imports": [
+              "msvcrt.dll",
+              "xrpc_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "03a514cf81223b9a6ae760b1a61bfd23a67b060f73d47e1be8789e7092e2b2ea",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.0000010156072676,
+                  "microsecondsRange": [
+                    2.7999994927085936,
+                    4.1000021155923605
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 20.99999983329326,
+                  "microsecondsRange": [
+                    19.099999917671084,
+                    35.899996873922646
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.31601562461492,
+                  "microsecondsRange": [
+                    1.9750000035401172,
+                    2.8373046916385647
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 7.280078122562372,
+                  "microsecondsRange": [
+                    6.785937500808359,
+                    8.535937510600888
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "match": {
+            "reportSha256": "fa6982cade5f691caceb02462c99faffa174ecc957a5ef3d67ecf633c2672cd3",
+            "imageSha256": "f10db2a6f95286b768505ccf5a5082ce8925974af4c244e9493686129e0f3ba5",
+            "inputsSha256": "5e6163fb60b78ac8d4bee80a9feb07141fac28213fa3057159f91b0a9aaba4d6",
+            "imports": [
+              "msvcrt.dll",
+              "xrpc_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "9f466157aab8819758ff56d144c7a98043c4c4ee4701804ec54c4de96f18f453",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.7999998312443495,
+                  "microsecondsRange": [
+                    2.9000002541579306,
+                    16.79999695625156
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 14.500001270789653,
+                  "microsecondsRange": [
+                    11.299998732283711,
+                    31.799994758330286
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.5876953110828254,
+                  "microsecondsRange": [
+                    0.5296874974192178,
+                    1.1486328190812856
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.2732421907912794,
+                  "microsecondsRange": [
+                    1.2224609378108653,
+                    2.3339843835401552
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "batch": {
+            "reportSha256": "422c3ac6bdba9c726e9a2ba1362dce3001e2ba046dd0c1b1d86706b68b595d67",
+            "imageSha256": "f10db2a6f95286b768505ccf5a5082ce8925974af4c244e9493686129e0f3ba5",
+            "inputsSha256": "5e6163fb60b78ac8d4bee80a9feb07141fac28213fa3057159f91b0a9aaba4d6",
+            "imports": [
+              "msvcrt.dll",
+              "xrpc_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "35847c4e2b6d2a209e702daaaac56f205718dc847e0acfa9177a0f0710e40973",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.9000005926936865,
+                  "microsecondsRange": [
+                    3.5000048228539526,
+                    6.099995516706258
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 24.100001610349864,
+                  "microsecondsRange": [
+                    20.799998310394585,
+                    35.90000414988026
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.0906249912068233,
+                  "microsecondsRange": [
+                    1.0654296858092493,
+                    1.8736328115664946
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 6.036132816689133,
+                  "microsecondsRange": [
+                    5.387109382581912,
+                    9.35078125507971
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "indexed": {
+            "reportSha256": "4f86ea7b7b5e10523358adb8ac1be19bbf0d5195353fc81ea6f0b9084ff53d02",
+            "imageSha256": "f10db2a6f95286b768505ccf5a5082ce8925974af4c244e9493686129e0f3ba5",
+            "inputsSha256": "5e6163fb60b78ac8d4bee80a9feb07141fac28213fa3057159f91b0a9aaba4d6",
+            "imports": [
+              "msvcrt.dll",
+              "xrpc_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "7be950f40f7a443463e1bdbe728ecf1b3a984d4f8f1cdaf3f2c7f8a3c9c78cef",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.2000025385059416,
+                  "microsecondsRange": [
+                    2.9000002541579306,
+                    5.200003215577453
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 15.900004655122757,
+                  "microsecondsRange": [
+                    14.60000203223899,
+                    33.30000618007034
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.590624992469202,
+                  "microsecondsRange": [
+                    0.5300781253936293,
+                    1.0419921920856723
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.614648434790979,
+                  "microsecondsRange": [
+                    3.527148436432981,
+                    4.804687492310222
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "linux": {
+      "evidenceRoot": "F:/xlang-acceptance/xrpc-id-20261215/linux",
+      "fileIndexSha256": "e58239c1f765f652542a81fdf8870f58f951d530bf6edce6701c1b4be84fcad0",
+      "verifiedFiles": 2373,
+      "verifiedInputReports": 55,
+      "snapshotSha256": "8856c18ebf01a9ba9cc1349bea827cf3afa2e62b0ca38f095a10962866d3e155",
+      "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+      "compiler": "xlang 0.8.0 (0x00000800)",
+      "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+      "runtimeFiles": {
+        "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+        "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b"
+      },
+      "build": {
+        "templates": {
+          "contract.h.in": "acda3d79d00b936ca22fdb937c5ee1e0361d6e6773a473652167d7a5870b678c",
+          "provider.c.in": "0e3bd988d3bf2b55ddb4aac75a993b5621bf89ee6d1c1c76cf9148e9f7c786c8",
+          "bootstrap.xl.in": "7b26ece00a3b6f1424632a0d8161ec296b9389ac5f66a0513ce31f8c72df884d",
+          "static_bootstrap.c.in": "3b870e433c4a0728006a8ed092af7bb862c43fd3b1eeea7322edec4c210bb108",
+          "bootstrap.c.in": "10b3c5df412f6ab388ae4d0b72e9eaf9e24de254643d0b2bb408897fd42b1dff"
+        },
+        "platform": "linux_x64",
+        "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+        "upstreamSha256": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f",
+        "exports": [
+          "xl6XrpcNativeBindV1",
+          "xrpcIdConfigInit",
+          "xrpcIdKeySize",
+          "xrpcIdKeyWrite",
+          "xrpcPendingConfigInit",
+          "xrpcPendingCreate",
+          "xrpcPendingDestroy",
+          "xrpcPendingExpire",
+          "xrpcPendingInfo",
+          "xrpcPendingInsert",
+          "xrpcPendingTakeBatch",
+          "xrpcPendingTakeFirst",
+          "xrpcPendingTakeId",
+          "xrpcPendingTakeToken"
+        ],
+        "imports": [
+          "xrtFree",
+          "xrtJsonReadConfigInit",
+          "xrtJsonScan",
+          "xrtMalloc",
+          "xrtSetErrorInfo",
+          "xrtUtf8Encode"
+        ],
+        "stackProbe": null,
+        "adapters": {
+          "native/pending.c": {
+            "sha256": "454e84b414619451c1bb1c98f2b3c45fc798daed5f4c1c8827f05867bb479b83",
+            "imports": [
+              "xrtFree",
+              "xrtMalloc",
+              "xrtSetErrorKind"
+            ]
+          }
+        },
+        "layoutSha256": "dddd4dbf06f2b8ff15d81987232fd47e1f16a3d4cc006450273e6811d3905b78",
+        "auditSha256": "89485600fabb8d70232b7e8e5dc4fc21632b42d9959989a568dec7b4725fb1a3",
+        "contractSha256": "24cb8d02234175624126ef62f91803e82ed82d71c0fd2b017c4f20c30613df96",
+        "hostHeaderSha256": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+        "archiveSha256": "321b994d9a15885905b35485de11ce56c1cecc8d1af978f6c845852a76cc6cae",
+        "imageSha256": "7be3cf43eb736181ff8ddba8b0cf74de95d64cb3da35b741772b129abe2af169",
+        "manifestSha256": "99b659b4b4899cf55b098328d84a711437f08357aad64f62aa9ee28d3d83a1be",
+        "variantManifestSha256": "5272eaed3f7cd72a68dc340bc2eef8ca87ec3e639e6d9f3d434bbfe6a60ad1aa"
+      },
+      "archive": {
+        "file": "xrpc-id-linux-x64-1.zip",
+        "sha256": "fe5715b3503078f9cf30dad2cb39c8afd28c5bfa265ac33160a28d61b3bc6e65",
+        "files": 22,
+        "restorationSha256": "de09f5daf2e4394661ec7610bb73de90c7ed5ff8fd703c72475925687a35ec6a"
+      },
+      "hostTests": {
+        "reportSha256": "aeed7187aa4600fdc8faf31de3327a38c40bcb8f5790d55695c4fa2ad2070044",
+        "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+        "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+        "upstream": {
+          "tests/test.h": "c54873d938b950b9a9708e4ff19ccc70b963d5e36f8e8b75a9e570d903de6e22",
+          "extlibs/xrpc/tests/test.h": "35ca12d0bd636eef24e0632d5344397660af5632812108f3039c54cfe2c9edeb",
+          "extlibs/xrpc/tests/test_id.c": "da078647149c9cba1728b4b8f02e957c494e74beac5891b159c387ddb6b3226e",
+          "extlibs/xrpc/tests/test_pending.c": "b34523b0caa8468a1707e63aabce7fa8fcd1f43116d2e6dd82eaf1ff9f6df5d8"
+        },
+        "harnessSha256": "70b284b136632b767e677bc8f36c814f5188f4f4c2a13abd90d3e27ed54d1f5a",
+        "cases": {
+          "id-static": {
+            "jit": "[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/rational-properties/limits/atomicity/zero-heap/OOM",
+            "aot": "[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/rational-properties/limits/atomicity/zero-heap/OOM",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "inputsSha256": "51317908c58c5e7adeb00cdacc538c5e52f6c1bb1862e96dfe2849463616e8d5",
+            "imageSha256": "fd0fddf487c82f453e732f47676e6c85323b7f1ea2d2d6d0833cc59dcc0fa64d",
+            "providerSha256": "321b994d9a15885905b35485de11ce56c1cecc8d1af978f6c845852a76cc6cae",
+            "probeSha256": "df49a0c91f30414b81e182e0ed5bfc00cd47a9e360d5a295f65cd37928a8ed90",
+            "entrySha256": "8fc11a74965e49e0682fb483283fb5e7d32d6852dc2e177477f80e8466f240c9"
+          },
+          "id-dynamic": {
+            "jit": "[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/rational-properties/limits/atomicity/zero-heap/OOM",
+            "aot": "[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/rational-properties/limits/atomicity/zero-heap/OOM",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxrpc_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "inputsSha256": "ad4f31af5e971e93e09902d6e669db9c3e6d8e3ed522e559c19c0941d31c82ca",
+            "imageSha256": "b36d7155fb2b5e22fae307aa2d8119ed682bf47cff1d3fb94d66e1d19177a7f2",
+            "providerSha256": "7be3cf43eb736181ff8ddba8b0cf74de95d64cb3da35b741772b129abe2af169",
+            "probeSha256": "df49a0c91f30414b81e182e0ed5bfc00cd47a9e360d5a295f65cd37928a8ed90",
+            "entrySha256": "8fc11a74965e49e0682fb483283fb5e7d32d6852dc2e177477f80e8466f240c9"
+          },
+          "pending-static": {
+            "jit": "[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/deadline-heap/100k-model/atomicity/zero-heap/OOM",
+            "aot": "[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/deadline-heap/100k-model/atomicity/zero-heap/OOM",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "inputsSha256": "200ab5b1e2222c396fa6344eb99945bd213b0155f21c5a0fb2aae78444aa6c8a",
+            "imageSha256": "959691cdb49be7987730811cfa1db03733042c5c91e3e26b4dd6d0c8368dc3ee",
+            "providerSha256": "321b994d9a15885905b35485de11ce56c1cecc8d1af978f6c845852a76cc6cae",
+            "probeSha256": "bca13054859fbab83472371bba6962fabdb6dcc660a19af3a421eb4f4c538bc5",
+            "entrySha256": "8fc11a74965e49e0682fb483283fb5e7d32d6852dc2e177477f80e8466f240c9"
+          },
+          "pending-dynamic": {
+            "jit": "[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/deadline-heap/100k-model/atomicity/zero-heap/OOM",
+            "aot": "[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/deadline-heap/100k-model/atomicity/zero-heap/OOM",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxrpc_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "inputsSha256": "81071abb5ccb3c04f29dc622741332b344db6c6cbb4968f6252ef98f06875595",
+            "imageSha256": "808017352301ce4506c5a8f56ceabd46a65a4107d7eb26285218253caaee5a16",
+            "providerSha256": "7be3cf43eb736181ff8ddba8b0cf74de95d64cb3da35b741772b129abe2af169",
+            "probeSha256": "bca13054859fbab83472371bba6962fabdb6dcc660a19af3a421eb4f4c538bc5",
+            "entrySha256": "8fc11a74965e49e0682fb483283fb5e7d32d6852dc2e177477f80e8466f240c9"
+          }
+        }
+      },
+      "originalTests": {
+        "reportSha256": "3a20243bf8492c309767e42e1e4119971f4a5c59e3a34a924a425f529d6e72f1",
+        "revision": "00a693482d5c28fdf6df2d4e3f62ea22922c2c57",
+        "inputs": {
+          "single/xrt.h": "7f53ba3e3914c4adcf444f8532cd5e362ac58d40cdcbb24af549625d8ff03060",
+          "single/extlibs/xrpc.h": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f",
+          "extlibs/xrpc/include/xrpc/features.h": "ea2c1b14779f9ce2dff07ad080f9e6335be04099848cbdb4efd7a7c924b1d399",
+          "tests/test.h": "c54873d938b950b9a9708e4ff19ccc70b963d5e36f8e8b75a9e570d903de6e22",
+          "extlibs/xrpc/tests/test.h": "35ca12d0bd636eef24e0632d5344397660af5632812108f3039c54cfe2c9edeb",
+          "extlibs/xrpc/tests/single/test_single_xrpc_id.c": "bdc5f9cbdf2ae251f1d9aa9c74dd47a159780a4d6e3ee76627d76e7922ad3484",
+          "extlibs/xrpc/tests/single/test_single_xrpc_pending.c": "07dfec1e67af4734feebdb2411f8d09347144830198ce1594671f3c42bc96d40",
+          "extlibs/xrpc/tests/test_id.c": "da078647149c9cba1728b4b8f02e957c494e74beac5891b159c387ddb6b3226e",
+          "extlibs/xrpc/tests/test_pending.c": "b34523b0caa8468a1707e63aabce7fa8fcd1f43116d2e6dd82eaf1ff9f6df5d8"
+        },
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "cases": {
+          "id": {
+            "command": [
+              "gcc",
+              "-std=gnu11",
+              "-O1",
+              "-Isingle",
+              "-Isingle/extlibs",
+              "-Iextlibs/xrpc/include",
+              "-MMD",
+              "-MF",
+              "id.d",
+              "extlibs/xrpc/tests/single/test_single_xrpc_id.c",
+              "-o",
+              "id",
+              "-pthread",
+              "-lm",
+              "-ldl"
+            ],
+            "dependenciesSha256": "4aaa609f0d5743871e27c9d330744b9787b818dfdfd6b5ebcd2466cba26d7cbd",
+            "imageSha256": "e33c73542671aba111d6d47088c84f19af8cd15d886f491ac90c241421344f27",
+            "logSha256": "c60bf9b3b7dcec85bb350bf36d402d0b2fc97b58386e4dcbf4e3fb5245161d9d",
+            "output": "[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/rational-properties/limits/atomicity/zero-heap/OOM"
+          },
+          "pending": {
+            "command": [
+              "gcc",
+              "-std=gnu11",
+              "-O1",
+              "-Isingle",
+              "-Isingle/extlibs",
+              "-Iextlibs/xrpc/include",
+              "-MMD",
+              "-MF",
+              "pending.d",
+              "extlibs/xrpc/tests/single/test_single_xrpc_pending.c",
+              "-o",
+              "pending",
+              "-pthread",
+              "-lm",
+              "-ldl"
+            ],
+            "dependenciesSha256": "c2611b13c4ccc0a5903eb4730a527c58197c815e1ff3cb2313e5d0382da73824",
+            "imageSha256": "e9b16a3ae44a8e68e606da21968bd121c0341e95ca5e42ce7523ef8382e5da41",
+            "logSha256": "2ea906cd590bcf4541eaa6d7f72e6c819011488a19837c7ee1e7d3ca2e8228ee",
+            "output": "[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/deadline-heap/100k-model/atomicity/zero-heap/OOM"
+          }
+        }
+      },
+      "runs": {
+        "source": {
+          "executions": 18,
+          "reportSha256": "e1b2af5ad0015d667e4186a0d05a0d69fe9cb907dd6a220a937dcad5630f4ccf"
+        },
+        "native": {
+          "executions": 57,
+          "reportSha256": "a812d75ca4ac05a3a44e448a08513425d32d415d4fb9acef4a537cb2c87f9409"
+        }
+      },
+      "shared": {
+        "id_contract": {
+          "reportSha256": "8f0d90c34c69f97e65fc1225b6c4f23d7f1d4ff0bfa6c3567b0f3640d7434185",
+          "images": {
+            "static": "6f84c5b2205064875f68f2095edd6f7eabae99d6113b20293c9c73205f9115b7",
+            "dynamic": "1bc701a19a03a587fe7ba6fd8b431578f29e59e65aff97330fe7f85d5475f394"
+          }
+        },
+        "id_failures": {
+          "reportSha256": "28dd7866c7bd5edfda3b27e6800688cfc180f432ac680ec6c3c7a8f9f2826e3d",
+          "images": {
+            "static": "3e26c84bd09589c939097d054971d0190d77eabe150e2212a2de764e7fa7005a",
+            "dynamic": "b1afdb869b84a149618c974caf3100ec9e665e4caa91d0a0a67144910da5a24b"
+          }
+        },
+        "pending_contract": {
+          "reportSha256": "cea414af5360972fdfe918de45d3bdd9f6b505369ebfdaa25b3b7e4fe5e4a44d",
+          "images": {
+            "static": "d08ae7bcc14a7c3c7de0e9197cfbfebf4e208edf34f1da429f479e45d8f0a5fe",
+            "dynamic": "be29cf743678d189bb18484b988aaaa77d53a18ae56e8ffabb2751dc879e3bbd"
+          }
+        },
+        "pending_failures": {
+          "reportSha256": "e4dcea52c6074f9b9ed33a61de4f28c8d8d8167191d766e3d4e8cabe6a050fa8",
+          "images": {
+            "static": "957ea82d7922a9b78a06a508d77c0bb0a46a35fcfac3462db75a7832d2f5aded",
+            "dynamic": "b6f21fc5c8d601d300d5644b590e127eb9ef4143a0adeed7f648711587bdf02d"
+          }
+        },
+        "pending_allocations": {
+          "reportSha256": "97a96524076434a6d44351418dd5d8829667792de94de1cba5be29dd4ca91e47",
+          "images": {
+            "static": "233447af6cd60cc8626e38e18678694db13035deb0daac42e4e7c2456e710e63",
+            "dynamic": "4bfc9d21409543b4ba74a4549a353dd6b57c01fa4aff5a7e841d6f640be2fb63"
+          }
+        },
+        "pending_owner": {
+          "reportSha256": "41a8ac90c9a31442dcea956a5a1e0d4de61b3943f23d38d4078f8402e2635228",
+          "images": {
+            "static": "cadc02b972fe5c525fea9075729f81843375e831fbb5ca33d8a4eb2cf3f95a53",
+            "dynamic": "9106938ca4ffb4a26945d43cae41955645403904759fdca273a5d050ed673e2b"
+          }
+        }
+      },
+      "repeatedExecutions": 288,
+      "repetitionReportSha256": "4a95f14f0c05ba2810c5391bd1072a75e72f566cf00daf6f1bfb9426f13db18f",
+      "rejected": {
+        "reportSha256": "f177e88d109243ac064d0d354528888fe91c1a1cb91dfbcc5e92240e3b6b94d6",
+        "cases": {
+          "return": {
+            "rejected": 1,
+            "logSha256": "bdf036b541f6119e9aa2e978bfc4a2fd20901510f561cc10fc174723fe6fd389",
+            "sourceSha256": "1b64424914b5eb5182ccd0204800c5381e8c8f62f74e43bb8a576f9c90389df9",
+            "before": "extern bool expected_xrpcIdKeySize",
+            "after": "extern int expected_xrpcIdKeySize"
+          },
+          "field": {
+            "rejected": 1,
+            "logSha256": "345300c2addac18bd05a691002ce76d0726f039e7c44f9553d6a2f4df59bcdf1",
+            "sourceSha256": "9a9d02cd66305caab621d15d6c666285385215261b3c77cd91d54f0c7c8f7480",
+            "before": "expected_xrpcpendingtoken { uint64 Serial",
+            "after": "expected_xrpcpendingtoken { uint32 Serial"
+          },
+          "status": {
+            "rejected": 1,
+            "logSha256": "51ca9944fbfbb4c3248f3e315d8b387958f0ba6b55698d7baff690ec48a971cf",
+            "sourceSha256": "3e8cdcbd1d7a57a077f84bec2ba6f17900a66b525c778ca4550dd53051ec565e",
+            "before": "SAME((long long)XRPC_PENDING_OK, 1);",
+            "after": "SAME((long long)XRPC_PENDING_OK, 0);"
+          },
+          "callback": {
+            "rejected": 1,
+            "logSha256": "274131704be4d12aba2c2c72d9ac512b88d3458e5b74966598a37c42b8b66007",
+            "sourceSha256": "8b5748acc226d6b0acbe1a9a5fc90e226ef35d35029cedbe2b2af69c81f7eceb",
+            "before": "expected_xrpcdispatchcall)(const xrpcmessage*",
+            "after": "expected_xrpcdispatchcall)(xrpcmessage*"
+          }
+        },
+        "units": {
+          "surface": {
+            "tests": [
+              "test_check_xrpc"
+            ],
+            "logSha256": "ee2ba974d9e73804b849038f0f4200ddce06ef3a35590f258fdb95558c860ffe"
+          },
+          "support": {
+            "tests": [
+              "test_check_xrt_extlib_regeneration",
+              "test_inventory_xrt_extlibs",
+              "test_xrt_declaration_probe",
+              "test_check_xrt_shared_consumer"
+            ],
+            "logSha256": "59865bfe6fb062c8aa0050bb33c023e825fbe1921a112c619ed01bb0af5b4260"
+          }
+        }
+      },
+      "benchmarks": {
+        "static": {
+          "size": {
+            "reportSha256": "6019637eba3c4122396e8cff0de73c5cd292850498eeebe5aee5c31d308d8fdc",
+            "imageSha256": "97c74d690d2efd2f9c93c396dc96cd275fd16fe73d786e876d4a5098eb6a17bf",
+            "inputsSha256": "5aea5324fb9c301588dd52d056c97b7cb6b4d381bf939da5dbd6c3fe26276551",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "06f0314558b190a34a8177c1b4b4d4e291dc0390a31869a673e10d353f664177",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.5000001692678779,
+                  "microsecondsRange": [
+                    0.3000000106112566,
+                    0.6999998731771484
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.6000000212225132,
+                  "microsecondsRange": [
+                    0.3999998625658918,
+                    3.000000106112566
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.15585937518380888,
+                  "microsecondsRange": [
+                    0.12382812464295512,
+                    0.24316406221913667
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.18769531262563532,
+                  "microsecondsRange": [
+                    0.16582031214795734,
+                    0.21035156283488732
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "write": {
+            "reportSha256": "3e5006afbc28d3f2503da0362418d0b06fb39dba9c127d893dd8a49c4107949c",
+            "imageSha256": "97c74d690d2efd2f9c93c396dc96cd275fd16fe73d786e876d4a5098eb6a17bf",
+            "inputsSha256": "5aea5324fb9c301588dd52d056c97b7cb6b4d381bf939da5dbd6c3fe26276551",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "4d3ece5d47907327e48ce4171b31897072999a693bf850bf60504e10d0d11f0f",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.5000001692678779,
+                  "microsecondsRange": [
+                    0.3999998625658918,
+                    0.6999998731771484
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.2999998943996616,
+                  "microsecondsRange": [
+                    1.0999997357430402,
+                    3.6999999792897142
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.16503906241638333,
+                  "microsecondsRange": [
+                    0.1291015623294811,
+                    0.2099609375250111
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.4910156246040742,
+                  "microsecondsRange": [
+                    0.39375000060459797,
+                    0.7349609374429633
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "create": {
+            "reportSha256": "49b1bada09f01ff24fb2fde620b9bc54b013032b48ec6224d491d40e394e3789",
+            "imageSha256": "97c74d690d2efd2f9c93c396dc96cd275fd16fe73d786e876d4a5098eb6a17bf",
+            "inputsSha256": "5aea5324fb9c301588dd52d056c97b7cb6b4d381bf939da5dbd6c3fe26276551",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "41b5bf87eda8f896238360a882b8de81ecc3d617ddf1d615672cbce434c0ece5",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 4.100000296602957,
+                  "microsecondsRange": [
+                    3.3999999686784577,
+                    4.800000169780105
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 10.49999991664663,
+                  "microsecondsRange": [
+                    7.999999979801942,
+                    45.70000010062358
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.691796875176067,
+                  "microsecondsRange": [
+                    2.1945312500548653,
+                    3.1671874998195904
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 4.639648437887445,
+                  "microsecondsRange": [
+                    4.054687499532861,
+                    5.233007812854851
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "match": {
+            "reportSha256": "bba86a3c045596a84a05ff6236c3bab194f0494e171cd32a0a2567ffdbdeec2b",
+            "imageSha256": "97c74d690d2efd2f9c93c396dc96cd275fd16fe73d786e876d4a5098eb6a17bf",
+            "inputsSha256": "5aea5324fb9c301588dd52d056c97b7cb6b4d381bf939da5dbd6c3fe26276551",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "ed0ff8b979d3966cf7cfb0113ed2469d8110d75e8e07358e1a8cbc53cba9d660",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.100000190490391,
+                  "microsecondsRange": [
+                    0.9000000318337698,
+                    2.8999997994105797
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.499999936844688,
+                  "microsecondsRange": [
+                    1.9000003703695256,
+                    4.699999863078119
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.3369140628706191,
+                  "microsecondsRange": [
+                    0.32734374943999,
+                    0.39863281209306933
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.7074218748570615,
+                  "microsecondsRange": [
+                    0.5437499996929773,
+                    0.991015624229874
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "batch": {
+            "reportSha256": "18210c7e74cef3d3354611587328541018309947df89bcd5287b45a3f87d4b91",
+            "imageSha256": "97c74d690d2efd2f9c93c396dc96cd275fd16fe73d786e876d4a5098eb6a17bf",
+            "inputsSha256": "5aea5324fb9c301588dd52d056c97b7cb6b4d381bf939da5dbd6c3fe26276551",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "4bd98bf26240fc406252e1e24a1c3b5613c7a18f0e637e2d5935dd6ae7919de4",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.500000053056283,
+                  "microsecondsRange": [
+                    1.2999998943996616,
+                    3.499999820633093
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 6.100000064179767,
+                  "microsecondsRange": [
+                    4.600000011123484,
+                    8.400000297115184
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.6251953124092324,
+                  "microsecondsRange": [
+                    0.4970703120221742,
+                    0.9777343752404022
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.611328125290413,
+                  "microsecondsRange": [
+                    2.384960937185099,
+                    3.3775390626544777
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "indexed": {
+            "reportSha256": "9d06901f14c9183c0abc7e7f5d9c8822c36744649e734bd45617dcebb421e233",
+            "imageSha256": "97c74d690d2efd2f9c93c396dc96cd275fd16fe73d786e876d4a5098eb6a17bf",
+            "inputsSha256": "5aea5324fb9c301588dd52d056c97b7cb6b4d381bf939da5dbd6c3fe26276551",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "static",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "a141fc9493edf5f02173db8358e60429c8d84b926728c166137c3ee2ed48c4e3",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.0000003385357559,
+                  "microsecondsRange": [
+                    0.9000000318337698,
+                    2.8999997994105797
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.8000002859917004,
+                  "microsecondsRange": [
+                    3.499999820633093,
+                    6.199999916134402
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.33066406235349177,
+                  "microsecondsRange": [
+                    0.3150390623929411,
+                    0.3857421875252953
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.5115234370810526,
+                  "microsecondsRange": [
+                    1.3179687501363446,
+                    1.825976562841447
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          }
+        },
+        "dynamic": {
+          "size": {
+            "reportSha256": "5f1f8c30d1988f1be704494808d39dc60ef0ddcfeba6a084679583387ce6cd82",
+            "imageSha256": "ef1bdf86ed4d79237c3a18b8fe6630687c335bb165c3800bd2b254a69455cccd",
+            "inputsSha256": "32bc6246a58116ea2c91290fc0ac2ac75e8444cb5625b7f37fa1dd866ddc1b12",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxrpc_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "29deed8e6471c68d2e589b48168dd446ce6901308af023b7d84dde48ab6c6fd2",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.8000001798791345,
+                  "microsecondsRange": [
+                    0.6000000212225132,
+                    1.0000003385357559
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.9000000318337698,
+                  "microsecondsRange": [
+                    0.7999997251317836,
+                    1.1999995876976755
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.3191406250380169,
+                  "microsecondsRange": [
+                    0.28828124953861334,
+                    0.3738281248999442
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.35332031256274377,
+                  "microsecondsRange": [
+                    0.342970703393064,
+                    0.6072265623657813
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "write": {
+            "reportSha256": "0599c0b996058227f7e5eea6e9e59a70d22b9b307cc624ee55a881f03f882376",
+            "imageSha256": "ef1bdf86ed4d79237c3a18b8fe6630687c335bb165c3800bd2b254a69455cccd",
+            "inputsSha256": "32bc6246a58116ea2c91290fc0ac2ac75e8444cb5625b7f37fa1dd866ddc1b12",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxrpc_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "f5866618ae2f636864cdb9a5deb9cb9d5729704075c1bc43262b3aacf6cb9a04",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.9000000318337698,
+                  "microsecondsRange": [
+                    0.6999998731771484,
+                    1.100000190490391
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.599999788799323,
+                  "microsecondsRange": [
+                    1.8000000636675395,
+                    2.7999999474559445
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.3158203121245151,
+                  "microsecondsRange": [
+                    0.30117187499456577,
+                    0.5556640623183284
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.0292968743996767,
+                  "microsecondsRange": [
+                    0.9964843750154273,
+                    1.7857421878986202
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "create": {
+            "reportSha256": "c74a11bef711604daf3b53d59a6fd392fa2b851d6ef478b07fd90d5a5708118d",
+            "imageSha256": "ef1bdf86ed4d79237c3a18b8fe6630687c335bb165c3800bd2b254a69455cccd",
+            "inputsSha256": "32bc6246a58116ea2c91290fc0ac2ac75e8444cb5625b7f37fa1dd866ddc1b12",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxrpc_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "75cc14209564f4d1f074b022aa0401b7cf1d444fc28d68e0dca05041a80221f7",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.999999989900971,
+                  "microsecondsRange": [
+                    3.7999998312443495,
+                    6.799999937356915
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 13.200000012147939,
+                  "microsecondsRange": [
+                    9.899999895424116,
+                    40.09999975096434
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.6894531250931664,
+                  "microsecondsRange": [
+                    2.4380859366956997,
+                    3.7019531253790205
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 7.898242188275617,
+                  "microsecondsRange": [
+                    6.906251953431308,
+                    10.984570312011499
+                  ],
+                  "medianAllocations": 3.0,
+                  "allocationRange": [
+                    3.0,
+                    3.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "match": {
+            "reportSha256": "0ad46f3158dc7bd3efcfe3562e322a268c684426331b12d97fc0463dfe8ec817",
+            "imageSha256": "ef1bdf86ed4d79237c3a18b8fe6630687c335bb165c3800bd2b254a69455cccd",
+            "inputsSha256": "32bc6246a58116ea2c91290fc0ac2ac75e8444cb5625b7f37fa1dd866ddc1b12",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxrpc_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "29b4a5a49f7e0ae0f140791feee8ac8317f6cb05c96a847eb4a9af2504432c21",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.1999999262334313,
+                  "microsecondsRange": [
+                    1.99999976757681,
+                    4.099999841855606
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.600000127335079,
+                  "microsecondsRange": [
+                    3.3999999686784577,
+                    5.299999884300632
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.5439453127920046,
+                  "microsecondsRange": [
+                    0.5054687495231747,
+                    0.890429687316896
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.0185546868157758,
+                  "microsecondsRange": [
+                    0.9664062492475978,
+                    1.8333984375118462
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "batch": {
+            "reportSha256": "fcbe5ea0b46de61f6e42f9eddc0a5de9b54ff91cf477a6ef76c65f108de03b76",
+            "imageSha256": "ef1bdf86ed4d79237c3a18b8fe6630687c335bb165c3800bd2b254a69455cccd",
+            "inputsSha256": "32bc6246a58116ea2c91290fc0ac2ac75e8444cb5625b7f37fa1dd866ddc1b12",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxrpc_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "7a3de0e2f56327962fc4148a6af1dee7e4ea87ac5a5cd99826c9c0cf8d8159af",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.000000106112566,
+                  "microsecondsRange": [
+                    2.7999999474559445,
+                    3.600000127335079
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 9.000000318337698,
+                  "microsecondsRange": [
+                    8.799999704933725,
+                    14.30000020263833
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 1.041601562334904,
+                  "microsecondsRange": [
+                    0.9937499996226506,
+                    1.3535156249133706
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 4.859765624587453,
+                  "microsecondsRange": [
+                    4.709960936821744,
+                    8.101367187762776
+                  ],
+                  "medianAllocations": 1.0,
+                  "allocationRange": [
+                    1.0,
+                    1.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          },
+          "indexed": {
+            "reportSha256": "18b5606dfb808d79db8327693561f9769b87c4d4f2a7c324dcfc5cd5a122519f",
+            "imageSha256": "ef1bdf86ed4d79237c3a18b8fe6630687c335bb165c3800bd2b254a69455cccd",
+            "inputsSha256": "32bc6246a58116ea2c91290fc0ac2ac75e8444cb5625b7f37fa1dd866ddc1b12",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxrpc_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+            "linkage": "dynamic",
+            "pairs": 11,
+            "warm": 512,
+            "samplesSha256": "31f3246ca5a99a48f580382c04866afb39e697c29bce7d04b109a54f8f61db3e",
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 2.1999999262334313,
+                  "microsecondsRange": [
+                    2.099999619531445,
+                    3.999999989900971
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 6.4000000747910235,
+                  "microsecondsRange": [
+                    5.9000003602704965,
+                    10.799999927257886
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              },
+              "warm": {
+                "c": {
+                  "samples": 11,
+                  "medianMicroseconds": 0.5513671874624038,
+                  "microsecondsRange": [
+                    0.5023437497087002,
+                    0.9041015625044224
+                  ],
+                  "medianAllocations": 0.0,
+                  "allocationRange": [
+                    0.0,
+                    0.0
+                  ],
+                  "medianReallocations": 0.0
+                },
+                "xlang": {
+                  "samples": 11,
+                  "medianMicroseconds": 3.2623046868351935,
+                  "microsecondsRange": [
+                    3.111525391119585,
+                    3.949218750243233
+                  ],
+                  "medianAllocations": 2.0,
+                  "allocationRange": [
+                    2.0,
+                    2.0
+                  ],
+                  "medianReallocations": 0.0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

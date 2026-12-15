@@ -1,0 +1,2 @@
+extern "xl6@TITLE@RuntimeBindV1" @header("@NAME@_host.h") @no_raise @c_result("status",0) func _bind@TITLE@()
+_bind@TITLE@()

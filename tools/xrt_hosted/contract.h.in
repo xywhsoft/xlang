@@ -1,0 +1,47 @@
+#ifndef XL6_@UPPER@_CONTRACT_H
+#define XL6_@UPPER@_CONTRACT_H
+
+#include "xlang_@NAME@.h"
+#include "@NAME@_host_sha.h"
+#include <__xl_runtime/xl6_host_xrt.h>
+
+#if defined(_WIN64) && defined(__x86_64__)
+#define XL6_@UPPER@_TARGET 1u
+#elif defined(__linux__) && defined(__x86_64__)
+#define XL6_@UPPER@_TARGET 2u
+#else
+#error "@NAME@ requires a qualified target ABI"
+#endif
+
+#define XL6_LAYOUT_TYPE(Type) sizeof(Type), _Alignof(Type)
+#define XL6_LAYOUT_FIELD(Type, Field) offsetof(Type, Field), sizeof(((Type*)0)->Field)
+static const uint32 xl6@TITLE@Layout[] = {
+#include "@NAME@_layout.inc"
+};
+#undef XL6_LAYOUT_TYPE
+#undef XL6_LAYOUT_FIELD
+
+typedef struct @TITLE@Contract {
+    size_t size;
+    uint32 revision, platform;
+    size_t layoutSize;
+    const uint32* layout;
+    const char* xrtSha256;
+    const char* implementationSha256;
+} @TITLE@Contract;
+
+#define XL6_@UPPER@_CONTRACT_INIT {sizeof(@TITLE@Contract), 1u, XL6_@UPPER@_TARGET, \
+    sizeof(xl6@TITLE@Layout), xl6@TITLE@Layout, XL6_@UPPER@_XRT_SHA256, \
+    XL6_@UPPER@_SHA256}
+
+enum {
+    @UPPER@_HOST_OK = 0,
+    @UPPER@_HOST_CONTRACT = 1,
+    @UPPER@_HOST_SYMBOL = 2,
+    @UPPER@_HOST_RUNTIME = 3,
+    @UPPER@_HOST_BUSY = 4
+};
+
+int xl6@TITLE@NativeBindV1(const @TITLE@Contract*, XL6_HostXrtFunctionV1 (*)(const char*), const char**);
+int xl6@TITLE@RuntimeBindV1(void);
+#endif

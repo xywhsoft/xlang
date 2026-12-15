@@ -1,0 +1,82 @@
+import "xrpc" as rpc
+
+func check(rpc.Pending table, rpc.Resolutions results)
+    uint64 never = 18446744073709551615
+    auto status, current = table.insert("null", never, c_size(never))
+    assert status == rpc.XRPC_PENDING_OK and current.Serial != 0
+    auto early, first = table.insert("1e1", uint64(10))
+    auto tie, second = table.insert("\"10\"", uint64(10))
+    assert early == rpc.XRPC_PENDING_OK and tie == early and table.info().NextDeadline == 10
+    bool rejected = false
+    try
+        table.takeBatch(["10.0", "null", "true"], -1, results)
+    catch Error e
+        rejected = e.code == rpc.XRPC_ID_VALUE
+    end
+    assert rejected and table.info().Count == 3 and results.count() == 0
+    rejected = false
+    try
+        table.takeBatch(["10.0", "null", "3", "4"], -1, results)
+    catch Error
+        rejected = true
+    end
+    assert rejected and table.info().Count == 3 and results.count() == 0
+    rejected = false
+    try
+        auto code, unused = table.insert("false", uint64(0))
+    catch Error e
+        rejected = e.code == rpc.XRPC_ID_VALUE
+    end
+    assert rejected and table.info().Count == 3
+    auto e1, expired = table.expire(uint64(10))
+    assert e1 == rpc.XRPC_PENDING_OK and expired.Token.Serial == first.Serial
+    auto e2, cancelled = table.takeToken(second)
+    assert e2 == rpc.XRPC_PENDING_OK and cancelled.Deadline == 10
+    auto e3, notDue = table.expire(never)
+    assert e3 == rpc.XRPC_PENDING_MISSING and table.info().NextDeadline == never
+    auto e4, found = table.takeId(" null ")
+    assert e4 == rpc.XRPC_PENDING_OK and found.User == c_size(never)
+    auto e5, old = table.takeId("null")
+    assert e5 == rpc.XRPC_PENDING_MISSING and old.Token.Serial == 0
+    auto e6, inserted = table.insert("1", never, c_size(5))
+    assert e6 == rpc.XRPC_PENDING_OK
+    auto e7, last = table.takeFirst()
+    assert e7 == rpc.XRPC_PENDING_OK and last.User == 5 and last.Deadline == never
+    auto e8, empty = table.takeFirst()
+    assert e8 == rpc.XRPC_PENDING_MISSING and table.info().Count == 0
+    table.takeBatch(["null"], -1, results)
+    assert results.count() == 1 and results.get(c_size(0)).Status == rpc.XRPC_PENDING_UNKNOWN
+    table.takeBatch([], -1, results)
+    assert results.count() == 0
+    rejected = false
+    try
+        auto stale = results.get(c_size(0))
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...) as int
+    auto config = rpc.Pending.configInit()
+    assert config.MaxCalls == 1024 and config.MaxOwnedBytes == 2097152
+    assert config.Id.MaxStringBytes == 256 and config.Id.MaxKeyBytes == 512
+    config.MaxCalls = c_size(3)
+    auto table = rpc.Pending.open(config)
+    auto results = rpc.Resolutions.allocate(c_size(3))
+    try
+        check(table, results)
+    finally
+        table.close()
+        results.close()
+    end
+    bool rejected = false
+    try
+        auto state = table.info()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    println("xrpc pending failed batch rollback, deadline order, draining and closed access passed")
+    return 0
+end

@@ -1,0 +1,34 @@
+import concurrent
+import "xrpc" as rpc
+
+func main(...) as int
+    auto table = rpc.Pending.open()
+    auto output = rpc.Resolutions.allocate(c_size(1))
+    try
+        auto status, token = table.insert("7", uint64(123))
+        assert status == rpc.XRPC_PENDING_OK
+        auto other = thread(func() as int
+            int denied = 0
+            try
+                auto rejected, item = table.takeToken(token)
+            catch Error
+                denied = denied + 1
+            end
+            try
+                auto n = output.count()
+            catch Error
+                denied = denied + 1
+            end
+            return denied
+        end)
+        assert other.waitTimeout(5000) and other.wait() and other.exitCode() == 2
+        assert table.info().Count == 1
+        table.takeBatch(["7"], -1, output)
+        assert output.get(c_size(0)).Call.Token.Serial == token.Serial
+    finally
+        output.close()
+        table.close()
+    end
+    println("xrpc pending rejects cross-thread access without removing the call")
+    return 0
+end

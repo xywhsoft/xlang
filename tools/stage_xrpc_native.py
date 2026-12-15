@@ -1,0 +1,14 @@
+"""Stage the audited XRT xrpc ID and pending-call providers."""
+
+from check_xrpc import audit
+from stage_xrt_native import build as build_provider, run_cli
+
+
+def build(package, sdk, host_include, repository, out):
+    core = {"xstrview": ["Data", "Size"], "xrpcpendingstatus": [], "xrpcpendingresolutionstatus": [],
+            "xrpcpendingerror": [], "xrpciderror": []}
+    return build_provider(package, sdk, host_include, repository, out, product="xrpc", audit=audit, core_records=core)
+
+
+if __name__ == "__main__":
+    run_cli(__doc__, "xrpc", build)

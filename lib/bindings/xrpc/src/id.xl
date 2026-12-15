@@ -1,0 +1,19 @@
+export const c_int XRPC_ID_ARGUMENT = 4001
+export const c_int XRPC_ID_LIMIT = 4002
+export const c_int XRPC_ID_CAPACITY = 4003
+export const c_int XRPC_ID_VALUE = 4004
+
+export extern "xrpcidconfig" struct IdConfig @header("xlang_xrpc.h")
+    c_size Size
+    c_size MaxInputBytes
+    c_size MaxStringBytes
+    c_size MaxKeyBytes
+end
+
+export class Id
+    static extern "xl6RpcIdConfigInit" @header("xlang_xrpc.h") @no_raise @c_output(0,1) func configInit() as IdConfig
+    static extern "xl6RpcIdKeySize" @header("xlang_xrpc.h") @no_raise @c_text_view(0) @c_null(1,"const xrpcidconfig*") @c_output(2,1) func keySize(string input) as c_size
+    static extern "xl6RpcIdKeySize" @header("xlang_xrpc.h") @no_raise @c_text_view(0) @c_ref(1) @c_output(2,1) func keySize(string input, IdConfig config) as c_size
+    static extern "xl6RpcIdKeyWrite" @header("xlang_xrpc.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_null(3,"const xrpcidconfig*") @c_output(4,1) func keyWrite(Buffer output, string input) as c_size
+    static extern "xl6RpcIdKeyWrite" @header("xlang_xrpc.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_ref(2) @c_output(4,1) func keyWrite(Buffer output, string input, IdConfig config) as c_size
+end

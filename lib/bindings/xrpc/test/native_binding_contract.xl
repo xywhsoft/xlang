@@ -1,0 +1,14 @@
+import "xrpc" as rpc
+
+extern "xrpcRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    auto size = rpc.Id.keySize("42")
+    assert rejectBadHost()
+    assert rpc.Id.keySize("42e0") == size
+    auto table = rpc.Pending.open()
+    assert table.info().Count == 0
+    table.close()
+    println("xrpc provider rejected ABI and symbol mismatches")
+    return 0
+end

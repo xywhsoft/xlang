@@ -1,0 +1,29 @@
+import "xrpc" as rpc
+
+func key(string raw) as bytes
+    auto size = rpc.Id.keySize(raw)
+    auto result = Buffer(int(size))
+    assert result.resize(int(size))
+    assert rpc.Id.keyWrite(result, raw) == size
+    return result.toBytes()
+end
+
+func main(...) as int
+    auto config = rpc.Id.configInit()
+    assert config.MaxInputBytes == 4096 and config.MaxStringBytes == 4096 and config.MaxKeyBytes == 8192
+    assert key("1") == key("1.0") and key("1.0") == key("1e0")
+    assert key("-0.0") == key("0")
+    assert key("42") != key("\"42\"")
+    assert key("null") != key("\"null\"")
+    assert key("\"\\u0061\"") == key("\"a\"")
+    assert key("\"\\u0000\"") != key("\"\"")
+    assert key("9007199254740993") != key("9007199254740992")
+    assert key("100e999999999999999999") == key("1e1000000000000000001")
+    auto n = rpc.Id.keySize("1", config)
+    auto output = Buffer(int(n))
+    assert output.resize(int(n))
+    assert rpc.Id.keyWrite(output, "1", config) == n
+    assert output.toBytes() == key("1.0")
+    println("xrpc exact decimal, string and null ID comparison passed")
+    return 0
+end

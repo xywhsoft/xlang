@@ -1,0 +1,19 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto calls = rpc.Pending.open()
+    try
+        auto status, local = calls.insert("42", uint64(100))
+        assert status == rpc.XRPC_PENDING_OK
+        // A reply uses the wire ID. A local timeout or cancellation uses the token.
+        auto matched, call = calls.takeId("42.0")
+        assert matched == rpc.XRPC_PENDING_OK and call.Token.Serial == local.Serial
+        println("reply matched", call.Deadline)
+        auto cancelled, missing = calls.takeToken(local)
+        assert cancelled == rpc.XRPC_PENDING_MISSING
+        println("still pending", calls.info().Count)
+    finally
+        calls.close()
+    end
+    return 0
+end

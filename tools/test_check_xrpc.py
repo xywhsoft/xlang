@@ -1,0 +1,134 @@
+"""Guard the Rpc binding surface independently of execution or a release tree."""
+
+import json
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import check_xrpc as rpc
+from inventory_xrt_extlibs import inventory
+
+
+class RpcMappingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        body = (rpc.PACKAGE / "vendor/xrpc.h").read_text(encoding="utf8")
+        cls.table = inventory(body.split("#if defined(XRPC_IMPLEMENTATION) && !defined(XRPC_IMPLEMENTATION_ONCE)")[0])
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.package = Path(folder.name) / "xrpc"
+        shutil.copytree(rpc.PACKAGE, self.package)
+        self.manifest = json.loads((self.package / "xlang.package.json").read_bytes())
+
+    def audit(self):
+        with patch.object(rpc, "PACKAGE", self.package):
+            return rpc.language_mapping(self.table, self.manifest)
+
+    def reject(self, file, before, after):
+        path = self.package / file
+        text = path.read_text(encoding="utf8")
+        self.assertIn(before, text)
+        path.write_text(text.replace(before, after, 1), encoding="utf8")
+        with self.assertRaises(ValueError):
+            self.audit()
+
+    def test_profile(self):
+        mapping, constants, fields = self.audit()
+        self.assertEqual(len(mapping), 13)
+        self.assertEqual(len(constants), 15)
+        self.assertEqual(sum(map(len, fields.values())), 20)
+        self.assertEqual(mapping["xrpcPendingTakeBatch"], "Pending.takeBatch")
+
+    def test_broader_sources_need_review(self):
+        self.manifest["artifact"]["cSources"].append("native/second.c")
+        with self.assertRaises(ValueError):
+            self.audit()
+
+    def test_id_defaults(self):
+        self.reject("src/id.xl", "@c_null(1,", "@c_null(0,")
+
+    def test_id_placement(self):
+        self.reject("src/id.xl", "@c_ref(2)", "@c_ref(1)")
+
+    def test_id_buffer(self):
+        self.reject("include/xlang_xrpc.h", "output, capacity, input", "output, 0, input")
+
+    def test_id_width(self):
+        self.reject("src/id.xl", "c_size MaxKeyBytes", "c_uint MaxKeyBytes")
+
+    def test_key_constant(self):
+        self.reject("src/id.xl", "XRPC_ID_VALUE", "XRPC_ID_VAL")
+
+    def test_pending_tag(self):
+        self.reject("src/pending.xl", "c_size User", "uint64 User")
+
+    def test_token_order(self):
+        self.reject("src/pending.xl", "uint64 Serial", "c_size Serial")
+
+    def test_token_width(self):
+        self.reject("src/pending.xl", "c_size Slot", "int Slot")
+
+    def test_expiry(self):
+        self.reject("src/pending.xl", "uint64 now", "int64 now")
+
+    def test_constructor(self):
+        self.reject("src/pending.xl", "@factory(1,0,_destroyPending)", "@factory(0,0,_destroyPending)")
+
+    def test_table_policy(self):
+        self.reject("native/pending.c", ".Destroy = dropPending", ".Destroy = dropResolutions")
+
+    def test_batch_policy(self):
+        self.reject("native/pending.c", ".Destroy = dropResolutions", ".Destroy = dropPending")
+
+    def test_thread_affinity(self):
+        self.reject("native/pending.c", ".Destroy = dropPending", ".flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF, .Destroy = dropPending")
+
+    def test_user_word(self):
+        self.reject("include/xlang_xrpc_pending.h", "(ptr)(uintptr_t)user", "NULL")
+
+    def test_user_result(self):
+        self.reject("include/xlang_xrpc_pending.h", "(size_t)(uintptr_t)call->User", "0")
+
+    def test_pending_tags(self):
+        self.reject("src/pending.xl", "c_uint XRPC_PENDING_MATCHED", "c_int XRPC_PENDING_MATCHED")
+
+    def test_output(self):
+        self.reject("include/xlang_xrpc_pending.h", "*out = xl6RpcCallValue(&call);", "")
+
+    def test_missing_call(self):
+        self.reject("include/xlang_xrpc_pending.h", "call = {0};", "call;")
+
+    def test_missing_token(self):
+        self.reject("include/xlang_xrpc_pending.h", "*token = (xrpcpendingtoken){0};", "")
+
+    def test_capacity(self):
+        self.reject("native/pending.c", "count > output->Capacity", "count >= output->Capacity")
+
+    def test_overflow(self):
+        self.reject("native/pending.c", "SIZE_MAX - sizeof", "SIZE_MAX + sizeof")
+
+    def test_batch_publish(self):
+        self.reject("native/pending.c", "output->Count = count;", "output->Count = 0;")
+
+    def test_batch_preflight(self):
+        self.reject("native/pending.c", "output->Count = 0;", "")
+
+    def test_resolution_index(self):
+        self.reject("native/pending.c", "index >= items->Count", "index > items->Count")
+
+    def test_batch_array(self):
+        self.reject("src/pending.xl", '@c_array_record(1,"xstrview")', '@c_array_record(1,"xbytesview")')
+
+    def test_take_error(self):
+        self.reject("include/xlang_xrpc_pending.h", "*status != XRPC_PENDING_ERROR", "true")
+
+    def test_wrong_client(self):
+        self.reject("include/xlang_xrpc_pending.h", "xrpcPendingTakeId(table, id, &call)", "xrpcPendingTakeId(NULL, id, &call)")
+
+
+if __name__ == "__main__":
+    unittest.main()

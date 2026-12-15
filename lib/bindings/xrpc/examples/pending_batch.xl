@@ -1,0 +1,26 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto calls = rpc.Pending.open()
+    auto answers = rpc.Resolutions.allocate(c_size(3))
+    try
+        auto accepted, token = calls.insert("7", uint64(100))
+        assert accepted == rpc.XRPC_PENDING_OK
+        // "7" is a string. It does not refer to the pending numeric ID.
+        calls.takeBatch(["7.0", "7", "\"7\""], -1, answers)
+        for i in range(int(answers.count()))
+            auto answer = answers.get(c_size(i))
+            if answer.Status == rpc.XRPC_PENDING_MATCHED then
+                println("matched", answer.Call.Token.Serial)
+            elseif answer.Status == rpc.XRPC_PENDING_REPEATED then
+                println("repeated in batch")
+            else
+                println("unknown ID")
+            end
+        end
+    finally
+        answers.close()
+        calls.close()
+    end
+    return 0
+end

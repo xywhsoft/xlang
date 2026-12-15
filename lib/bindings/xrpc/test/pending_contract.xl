@@ -1,0 +1,36 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto cfg = rpc.Pending.configInit()
+    cfg.MaxCalls = c_size(2)
+    auto pending = rpc.Pending.open(cfg)
+    auto batch = rpc.Resolutions.allocate(c_size(4))
+    try
+        assert pending.info().Capacity == 2
+        auto s1, one = pending.insert("12", uint64(20), c_size(88))
+        auto s2, two = pending.insert("13", uint64(10))
+        assert s1 == rpc.XRPC_PENDING_OK and s2 == s1
+        auto s3, dup = pending.insert("12.00", uint64(30))
+        assert s3 == rpc.XRPC_PENDING_DUPLICATE and dup.Serial == 0
+        auto s4, full = pending.insert("14", uint64(30))
+        assert s4 == rpc.XRPC_PENDING_FULL and full.Serial == 0
+        auto s5, late = pending.expire(uint64(10))
+        assert s5 == rpc.XRPC_PENDING_OK and late.Token.Serial == two.Serial
+        auto s6, again = pending.insert("13", uint64(40))
+        assert s6 == rpc.XRPC_PENDING_OK and again.Slot == two.Slot and again.Serial != two.Serial
+        auto s7, missing = pending.takeToken(two)
+        assert s7 == rpc.XRPC_PENDING_MISSING
+        pending.takeBatch(["12.00", "12", "14", "13"], -1, batch)
+        assert batch.count() == 4 and pending.info().Count == 0
+        assert batch.get(c_size(0)).Status == rpc.XRPC_PENDING_MATCHED
+        assert batch.get(c_size(0)).Call.User == 88
+        assert batch.get(c_size(1)).Status == rpc.XRPC_PENDING_REPEATED
+        assert batch.get(c_size(2)).Status == rpc.XRPC_PENDING_UNKNOWN
+        assert batch.get(c_size(3)).Call.Token.Serial == again.Serial
+    finally
+        pending.close()
+        batch.close()
+    end
+    println("xrpc pending exact ID, quota, expiry, slot reuse and batch passed")
+    return 0
+end

@@ -1,0 +1,70 @@
+export const c_uint XRPC_PENDING_UNKNOWN = 0
+export const c_uint XRPC_PENDING_MATCHED = 1
+export const c_uint XRPC_PENDING_REPEATED = 2
+
+export const c_int XRPC_PENDING_ERROR = -1
+export const c_int XRPC_PENDING_MISSING = 0
+export const c_int XRPC_PENDING_OK = 1
+export const c_int XRPC_PENDING_DUPLICATE = 2
+export const c_int XRPC_PENDING_FULL = 3
+
+export const c_int XRPC_PENDING_ARGUMENT = 5001
+export const c_int XRPC_PENDING_LIMIT = 5002
+export const c_int XRPC_PENDING_MEMORY = 5003
+
+export extern "xrpcpendingconfig" struct PendingConfig @header("xlang_xrpc_pending.h")
+    c_size Size
+    c_size MaxCalls
+    c_size MaxOwnedBytes
+    IdConfig Id
+end
+
+export extern "xrpcpendingtoken" struct PendingToken @header("xlang_xrpc_pending.h")
+    uint64 Serial
+    c_size Slot
+end
+
+export extern "XL6RpcPendingCall" struct PendingCall @header("xlang_xrpc_pending.h")
+    PendingToken Token
+    uint64 Deadline
+    c_size User
+end
+
+export extern "XL6RpcPendingResolution" struct PendingResolution @header("xlang_xrpc_pending.h")
+    c_uint Status
+    PendingCall Call
+end
+
+export extern "xrpcpendinginfo" struct PendingInfo @header("xlang_xrpc_pending.h")
+    c_size Size
+    c_size Capacity
+    c_size Count
+    c_size OwnedBytes
+    uint64 NextDeadline
+end
+
+extern "xrpcPendingDestroy" @header("xlang_xrpc_pending.h") @no_raise @nonblocking @c_result("local_drop") func _destroyPending(Pending table)
+extern "xl6RpcResolutionsFree" @header("xlang_xrpc_pending.h") @no_raise @nonblocking @c_result("local_drop") func _destroyResolutions(Resolutions items)
+
+export extern "XL6RpcResolutions*" class Resolutions @header("xlang_xrpc_pending.h") @lifetime("owned") @policy("xl6RpcResolutionsPolicy")
+    native point handle
+    static extern "xl6RpcResolutionsAllocate" @no_raise @c_result("owned_view") @factory(1,0,_destroyResolutions) func allocate(c_size capacity) as Resolutions
+    extern "xl6RpcResolutionsCount" @no_raise func count() as c_size
+    extern "xl6RpcResolutionsGet" @no_raise @c_output(2,1) func get(c_size index) as PendingResolution
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xrpcpending*" class Pending @header("xlang_xrpc_pending.h") @lifetime("owned") @policy("xl6RpcPendingPolicy")
+    native point handle
+    static extern "xl6RpcPendingConfigInit" @no_raise @c_output(0,1) func configInit() as PendingConfig
+    static extern "xl6RpcPendingCreate" @no_raise @c_null(0,"const xrpcpendingconfig*") @c_result("owned_view") @factory(1,0,_destroyPending) func open() as Pending
+    static extern "xl6RpcPendingCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_destroyPending) func open(PendingConfig config) as Pending
+    extern "xl6RpcPendingInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as PendingInfo
+    extern "xl6RpcPendingInsert" @no_raise @c_text_view(0) @c_outputs(4,5) @c_status(1) func insert(string id, uint64 deadline, c_size user=0) as (c_int, PendingToken)
+    extern "xl6RpcPendingTakeId" @no_raise @c_text_view(0) @c_outputs(2,3) @c_status(1) func takeId(string id) as (c_int, PendingCall)
+    extern "xl6RpcPendingTakeToken" @no_raise @c_outputs(2,3) @c_status(1) func takeToken(PendingToken token) as (c_int, PendingCall)
+    extern "xl6RpcPendingExpire" @no_raise @c_outputs(2,3) @c_status(1) func expire(uint64 now) as (c_int, PendingCall)
+    extern "xl6RpcPendingTakeFirst" @no_raise @c_outputs(1,2) @c_status(1) func takeFirst() as (c_int, PendingCall)
+    extern "xl6RpcPendingTakeBatch" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xstrview") @c_array_span_field(1,"Data","Size",0,"const char*","size_t") @c_result("bool_status") func takeBatch(array<string> ids, int count, Resolutions output)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

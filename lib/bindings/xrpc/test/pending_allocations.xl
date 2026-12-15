@@ -1,0 +1,105 @@
+import "xrpc" as rpc
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func allocate(rpc.PendingConfig config) as rpc.Pending
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        rpc.Pending? table = null
+        assert failAfter(uint64(i))
+        try
+            table = rpc.Pending.open(config)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if table != null then
+            assert i > 0 and not failed and not injected
+            return table
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful table allocation"
+end
+
+func reserve() as rpc.Resolutions
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        rpc.Resolutions? results = null
+        assert failAfter(uint64(i))
+        try
+            results = rpc.Resolutions.allocate(c_size(2))
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if results != null then
+            assert i > 0 and not failed and not injected
+            return results
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful scratch allocation"
+end
+
+func batch(rpc.Pending table, rpc.Resolutions results)
+    array<string> ids = ["1", "2"]
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(i))
+        try
+            table.takeBatch(ids, -1, results)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if not failed then
+            assert not injected and table.info().Count == 0
+            assert results.count() == 2 and results.get(c_size(1)).Call.User == 42
+            return
+        end
+        assert injected and table.info().Count == 2 and results.count() == 0
+    end
+    throw RuntimeError "no successful batch"
+end
+
+func main(...) as int
+    auto cfg = rpc.Pending.configInit()
+    cfg.MaxCalls = c_size(2)
+    cfg.MaxOwnedBytes = c_size(1)
+    bool refused = false
+    try
+        auto tooLarge = rpc.Pending.open(cfg)
+        tooLarge.close()
+    catch Error e
+        refused = e.code == rpc.XRPC_PENDING_LIMIT
+    end
+    assert refused
+    cfg.MaxOwnedBytes = c_size(8192)
+    auto table = allocate(cfg)
+    auto results = reserve()
+    try
+        auto status, first = table.insert("1", uint64(0))
+        assert status == rpc.XRPC_PENDING_OK
+        auto accepted, second = table.insert("2", uint64(1), c_size(42))
+        assert accepted == rpc.XRPC_PENDING_OK
+        batch(table, results)
+    finally
+        table.close()
+    end
+    assert results.get(c_size(1)).Call.User == 42
+    results.close()
+    println("xrpc pending allocation rollback and independent results passed")
+    return 0
+end

@@ -1,0 +1,17 @@
+import "xrpc" as rpc
+
+// A comparison key is binary. Send the original spelling in a JSON response.
+func key(string raw) as bytes
+    auto size = rpc.Id.keySize(raw)
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    assert rpc.Id.keyWrite(output, raw) == size
+    return output.toBytes()
+end
+
+func main(...) as int
+    println("equal numbers", key("42") == key("4.2e1"))
+    println("same as text", key("42") == key("\"42\""))
+    println("escaped text", key("\"A\"") == key("\"\\u0041\""))
+    return 0
+end
