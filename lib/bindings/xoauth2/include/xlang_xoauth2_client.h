@@ -11,6 +11,20 @@ extern "C" {
 extern const XL6_ForeignViewDescriptorV1 xl6Xoauth2ClientPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6Xoauth2TokenPolicy;
 
+typedef struct XL6Xoauth2Preset {
+    const char* id;
+    const char* secret;
+    const char* redirect;
+    const char* tenant;
+} XL6Xoauth2Preset;
+
+int xl6Xoauth2NewClient(xoauth2client** output);
+void xl6Xoauth2ClientUnit(xoauth2client* client);
+bool xl6Xoauth2UseGithub(xoauth2client* client, const XL6Xoauth2Preset* preset);
+bool xl6Xoauth2UseGoogle(xoauth2client* client, const XL6Xoauth2Preset* preset);
+bool xl6Xoauth2UseWechat(xoauth2client* client, const XL6Xoauth2Preset* preset);
+bool xl6Xoauth2UseMicrosoft(xoauth2client* client, const XL6Xoauth2Preset* preset);
+bool xl6Xoauth2UseCustom(xoauth2client* client, const xoauth2config* config);
 int xl6Xoauth2CreateClient(const xoauth2config* config, xoauth2client** output);
 void xl6Xoauth2RollbackClient(xoauth2client* client);
 int xl6Xoauth2AttachHttp(xoauth2client* client, const char* caPem, int64_t timeoutMs);

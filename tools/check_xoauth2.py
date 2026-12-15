@@ -18,6 +18,13 @@ PACKAGE = BINDINGS / "xoauth2"
 FIXTURES = BINDINGS / "xjwt/test/fixtures"
 BASELINE = ROOT / "dev/extlibs/xrt-integration/upstream.json"
 
+EXAMPLES = {
+    "select_provider": "GitHub authorization URL prepared locally",
+    "reset_client": "Client reset and configured for a new provider",
+    "prepare_pkce": "PKCE S256 pair prepared",
+    "build_authorization_url": "Authorization URL includes PKCE, state and nonce",
+}
+
 
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -145,10 +152,7 @@ def verify(xl, out):
         finally:
             server.shutdown()
             worker.join()
-    examples = {
-        "prepare_pkce.xl": "PKCE S256 pair prepared",
-        "build_authorization_url.xl": "Authorization URL includes PKCE, state and nonce",
-    }
+    examples = {name + ".xl": expected for name, expected in EXAMPLES.items()}
     for name, expected in examples.items():
         run([xl, "run", PACKAGE / "examples" / name], out, package_env, expected)
     evidence["examples"] = list(examples)

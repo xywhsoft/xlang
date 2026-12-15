@@ -1,0 +1,32 @@
+import xoauth2
+
+extern "xoauth2CheckCleared" @header("preset_peer.h") @no_raise @c_const(0) func cleared(xoauth2.Client client) as bool
+extern "xoauth2CheckGoogle" @header("preset_peer.h") @no_raise @c_const(0) func google(xoauth2.Client client) as bool
+extern "xoauth2CheckMicrosoft" @header("preset_peer.h") @no_raise @c_const(0) func microsoft(xoauth2.Client client) as bool
+
+func main(...) as int
+    auto client = xoauth2.createClient()
+    string callback = "http://127.0.0.1/callback"
+    try
+        assert(cleared(client))
+        client.useMicrosoft("local", null, callback)
+        assert(microsoft(client))
+        string? first = client.beginLogin()
+        assert(first != null and not cleared(client))
+        client.useDirectHttp(5000)
+        client.useGoogle("local", "", callback)
+        assert(google(client))
+        client.stopDirectHttp()
+        client.stopDirectHttp()
+        client.useMicrosoft("local", null, callback)
+        assert(microsoft(client))
+        client.useDirectHttp(5000)
+        client.unit()
+        assert(cleared(client))
+        // Closing must also retire an owned transport after a reset.
+    finally
+        client.close()
+    end
+    println("xoauth2 native reset state checks passed")
+    return 0
+end

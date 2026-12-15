@@ -1,0 +1,79 @@
+import xoauth2
+
+extern "xoauth2BenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xoauth2BenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xoauth2BenchReference" @header("reference.h") @no_raise func reference(c_int workload, c_int count, xoauth2.Client reusable) as int64
+extern "xoauth2BenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xoauth2BenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func language(c_int workload, c_int count, xoauth2.Client reusable, string id, string redirect, string auth, string token) as int64
+    int64 sum = 0
+    if workload == 0 then
+        for unused in range(int(count))
+            auto config = xoauth2.configInit()
+            if config.UsePkce then sum += 1 end
+        end
+    elseif workload == 1 then
+        for unused in range(int(count))
+            auto client = xoauth2.createClient(auth, token, id, redirect)
+            client.close()
+            sum += 1
+        end
+    elseif workload == 2 then
+        for unused in range(int(count))
+            reusable.useGithub(id, null, redirect)
+            sum += 1
+        end
+    else
+        for unused in range(int(count))
+            auto client = xoauth2.createClient()
+            client.useMicrosoft(id, null, redirect)
+            client.close()
+            sum += 1
+        end
+    end
+    return sum
+end
+
+func run(c_int workload, c_int mode, c_int count, xoauth2.Client reusable, string id, string redirect, string auth, string token) as int64
+    if mode == 0 then return reference(workload, count, reusable) end
+    return language(workload, count, reusable, id, redirect, auth, token)
+end
+
+func sample(c_int workload, c_int mode, c_int count, xoauth2.Client reusable, string id, string redirect, string auth, string token, int trial)
+    auto begin = ticks()
+    int64 result = run(workload, mode, count, reusable, id, redirect, auth, token)
+    auto elapsed = ticks() - begin
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 2)
+    c_int initial = c_int(int(arg[1]))
+    assert(initial == 0 or initial == 1)
+    string id = "demo"
+    string redirect = "http://127.0.0.1/callback"
+    string auth = "https://id.example.test/auth"
+    string token = "https://id.example.test/token"
+    auto reusable = xoauth2.createClient()
+    for workload in range(4)
+        c_int kind = c_int(workload)
+        sample(kind, initial, 1, reusable, id, redirect, auth, token, -1)
+        sample(kind, c_int(1 - initial), 1, reusable, id, redirect, auth, token, -1)
+        c_int count = c_int(workload == 0 or workload == 2 ? 20000 : 5000)
+        for trial in range(7)
+            c_int first = c_int((trial + initial) % 2)
+            sample(kind, first, count, reusable, id, redirect, auth, token, trial)
+            sample(kind, c_int(1 - first), count, reusable, id, redirect, auth, token, trial)
+        end
+        for mode in range(2)
+            startCounts()
+            int64 result = run(kind, c_int(mode), 128, reusable, id, redirect, auth, token)
+            printCounts(kind, c_int(mode), 128)
+            assert(result == 128)
+        end
+    end
+    reusable.close()
+    return 0
+end

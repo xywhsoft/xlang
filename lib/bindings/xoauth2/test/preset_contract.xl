@@ -1,0 +1,88 @@
+import xoauth2
+
+func request(xoauth2.Client client) as string
+    string? url = client.beginLogin()
+    if url != null then
+        return url
+    end
+    throw RuntimeError "Missing authorization URL"
+end
+
+func requireUnconfigured(xoauth2.Client client)
+    bool rejected = false
+    try
+        string? invalid = client.beginLogin()
+        rejected = invalid == null and xoauth2.lastError() == xoauth2.XOAUTH2_ERROR_ARGUMENT
+    catch RuntimeError error
+        rejected = error.domain == "xrt.oauth2" and error.code == xoauth2.XOAUTH2_ERROR_ARGUMENT
+    end
+    assert(rejected)
+end
+
+func setTemporary(xoauth2.Client client, string app)
+    client.useGithub(app + " demo", null, "http://127.0.0.1/" + app)
+end
+
+func main(...) as int
+    auto client = xoauth2.createClient()
+    auto alias = client
+    string redirect = "http://127.0.0.1/callback"
+    try
+        requireUnconfigured(client)
+        setTemporary(client, "local")
+        string github = request(alias)
+        assert(string.startsWith(github, "https://github.com/login/oauth/authorize?"))
+        assert(string.contains(github, "&client_id=local%20demo&redirect_uri=http%3A%2F%2F127.0.0.1%2Flocal&"))
+        assert(string.contains(github, "&scope=read%3Auser%20user%3Aemail"))
+        assert(string.contains(github, "&code_challenge_method=S256") and not string.contains(github, "&nonce="))
+
+        client.useGoogle("demo", "", redirect)
+        string google = request(client)
+        assert(string.startsWith(google, "https://accounts.google.com/o/oauth2/v2/auth?"))
+        assert(not string.contains(google, "&code_challenge=") and string.contains(google, "&nonce="))
+        assert(string.contains(google, "&scope=openid%20email%20profile"))
+        client.useWechat("test-app", null, redirect)
+        string wechat = request(client)
+        assert(string.startsWith(wechat, "https://open.weixin.qq.com/connect/qrconnect?appid=test-app&"))
+        assert(string.contains(wechat, "&scope=snsapi_login&") and string.endsWith(wechat, "#wechat_redirect"))
+        assert(not string.contains(wechat, "&nonce=") and not string.contains(wechat, "&code_challenge="))
+
+        client.useMicrosoft("demo", null, redirect)
+        assert(string.startsWith(request(client), "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?"))
+        client.useMicrosoft("demo", null, redirect, "lab.example.test")
+        string scoped = request(client)
+        assert(string.startsWith(scoped, "https://login.microsoftonline.com/lab.example.test/oauth2/v2.0/authorize?"))
+        assert(string.contains(scoped, "&code_challenge_method=S256") and string.contains(scoped, "&nonce="))
+        bool rejected = false
+        try
+            client.useMicrosoft("demo", null, redirect, "")
+        catch RuntimeError error
+            rejected = error.domain == "xrt.oauth2" and error.code == xoauth2.XOAUTH2_ERROR_ARGUMENT
+        end
+        assert(rejected)
+        requireUnconfigured(client)
+        client.useMicrosoft("demo", null, redirect)
+        client.useCustom("https://id.example.test/auth?lang=en", "https://id.example.test/token",
+            "custom", redirect, scope="one two", usePkce=false)
+        string custom = request(client)
+        assert(string.startsWith(custom, "https://id.example.test/auth?lang=en&response_type=code&client_id=custom&"))
+        assert(string.contains(custom, "&scope=one%20two") and not string.contains(custom, "&nonce="))
+        assert(not string.contains(custom, "&code_challenge="))
+        client.unit()
+        client.unit()
+        requireUnconfigured(alias)
+        alias.useGithub("new", null, redirect)
+        assert(string.contains(request(client), "&client_id=new&"))
+    finally
+        client.close()
+    end
+    bool closed = false
+    try
+        alias.unit()
+    catch Error
+        closed = true
+    end
+    assert(closed)
+    println("xoauth2 preset contract checks passed")
+    return 0
+end

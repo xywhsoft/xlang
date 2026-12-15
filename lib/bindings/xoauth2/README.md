@@ -1,40 +1,66 @@
-# xoauth2 源码候选
+# xoauth2
 
-此包使用锁定的 XRT OAuth2 2.0.0 实现。包清单声明所需的 XRT 模块，源文件复用编译器的 XRT。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+此包使用锁定的 XRT OAuth2 2.0.0 实现。可以从源码运行，也可以用配套 SDK 构建动态和静态原生候选。上游模块、实现与许可证见[基线清单](../../../dev/extlibs/xrt-integration/upstream.json)。
 
-## 运行例子
+## 从本地练习开始
 
-第一个示例在调用方缓冲区生成 S256 PKCE 配对。第二个示例在本地生成含 scope、state 和 nonce 的授权 URL，并释放客户端。两个示例都可离线运行。
+四个示例都可离线运行。只在本地构造 URL，不打开浏览器，不需要服务商账号。
+
+| 顺序 | 示例 | 练习与预期结果 |
+| --- | --- | --- |
+| 1 | [生成 PKCE 配对](examples/prepare_pkce.xl) | 为 verifier 和 challenge 准备缓冲区，核对 S256 计算。输出 `PKCE S256 pair prepared` |
+| 2 | [选择预设](examples/select_provider.xl) | 从空客户端开始，使用 GitHub 预设，核对端点和客户端标识。输出 `GitHub authorization URL prepared locally` |
+| 3 | [自定义端点](examples/build_authorization_url.xl) | 配置 scope 与 nonce，检查请求参数。输出 `Authorization URL includes PKCE, state and nonce` |
+| 4 | [清理后重配](examples/reset_client.xl) | 先使用带租户的 Microsoft 预设，再切换到自定义端点，观察 nonce 的变化。输出 `Client reset and configured for a new provider` |
+
+从仓库根目录运行第二课，替换文件名即可练习其他三课。
 
 ```powershell
 $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
-release/win_x64/xl.exe run lib/bindings/xoauth2/examples/prepare_pkce.xl
-release/win_x64/xl.exe run lib/bindings/xoauth2/examples/build_authorization_url.xl
+release/win_x64/xl.exe run lib/bindings/xoauth2/examples/select_provider.xl
 ```
 
-## 当前调用合同
+```sh
+XLANG_PACKAGE_PATH="$PWD/lib/bindings" release/linux_x64/xl run lib/bindings/xoauth2/examples/select_provider.xl
+```
 
-`createClient` 创建由创建线程管理的 `Client`。原生客户端借用配置，适配层将配置文本复制到客户端同一次分配的尾部。`beginLogin` 生成 PKCE、state 和可选 nonce。调用 `useDirectHttp` 后，客户端可交换授权码、刷新令牌、读取用户资料及响应文本。`useDirectHttp` 支持系统 CA 和显式 CA PEM 文本。请在创建线程调用 `close`。`stopDirectHttp` 退场后可重新附加传输。若替换传输失败，客户端可能处于已拆除状态。
+## 配置和生命周期
+
+`createClient()` 对应零初始化的原生客户端。先使用 `useGithub`、`useGoogle`、`useWechat`、`useMicrosoft` 或 `useCustom`，再调用 `beginLogin`。也可直接传自定义端点给 `createClient`。预设的端点、认证方式、PKCE 和 nonce 开关均来自上游。Microsoft 的租户参数省略或为 `null` 时使用 `common`，传空串会触发参数错误并清掉旧端点。
+
+原生配置借用文本。绑定在调用期间检查字符串，并为需要跨调用使用的字段各复制一次。带配置构造时文本存入客户端分配的尾部。重配时复用已有空间，空间不足时先申请一块新存储，成功后擦除旧文本。若这一步失败，原配置仍然有效。Microsoft 的三个动态地址由 XRT 分配和释放，分配失败后需重新配置。租户参数只用于本次调用。
+
+重配会清除旧登录事务并解除传输关联。`unit()` 清除会话和配置，客户端仍可重用。直接 HTTP 传输由客户端单独持有，可用 `stopDirectHttp()` 退场，或由下次 `useDirectHttp` 和最终 `close()` 负责退场。替换失败时传输可能已拆除。请在创建线程调用 `close()`，例如放在 `finally` 中。关闭后别名也失效。
 
 `Token` 持有原生令牌，可用 `close` 释放。字段读取把原生字符串复制到语言管理的存储，保留可选字段的 null。时间字段和 `expiring` 使用原生值，时间单位是秒。`httpGet` 对上游返回的 NUL 结尾文本扫描一次得到长度，然后接管原分配，并返回 HTTP 状态码。
 
 | 上游入口 | 当前范围 |
 | --- | --- |
 | `xoauth2ConfigInit`、`xoauth2PkceGenerate`、`xoauth2StateGenerate`、`xoauth2UrlEncode`、`xoauth2LastError` | 基础工具直接声明 |
-| `xoauth2UseCustom`、`xoauth2ClientUnit` | 由 `createClient` 和 `Client.close` 管理分配、配置复制及退场。已有客户端重配待接入 |
+| `xoauth2UseCustom`、`xoauth2ClientUnit` | `createClient`、`Client.useCustom`、`Client.unit` 与 `Client.close` |
 | `xoauth2BeginLogin`、`xoauth2CompleteLogin`、`xoauth2NonceConsume`、`xoauth2Refresh` | 回环测试覆盖授权 URL、状态消费、令牌交换、nonce 和刷新 |
 | `xoauth2TokenFree`、`xoauth2TokenExpiring` | `Token.close` 和 `Token.expiring` |
 | `xoauth2HttpGet`、`xoauth2GetUserInfo`、`xoauth2GetWechatUserInfo` | 通用 GET 和 Bearer 用户资料已跑通。微信分支待验收 |
 | `xoauth2HttpXrtCreate`、`xoauth2HttpXrtCleanup`、`xoauth2HttpXrtDestroy`、`xoauth2HttpXrt` | 由客户端的直接 HTTP 传输托管。独立传输对象和回调收发调用待接入 |
-| `xoauth2UseGithub`、`xoauth2UseGoogle`、`xoauth2UseWechat`、`xoauth2UseMicrosoft` | 服务商预设待接入 |
+| `xoauth2UseGithub`、`xoauth2UseGoogle`、`xoauth2UseWechat`、`xoauth2UseMicrosoft` | 四种预设均通过本地 URL 测试。真实服务商互通待验收 |
 | `xoauth2HttpXrtInit`、`xoauth2HttpXrtUnit`、`xoauth2HttpXrtCleanupPending` | 借用引擎、分离退场和挂起队列待接入 |
 
-`Config` 映射 14 个原生字段，测试会核对全部 14 个版本、错误和认证方式常量。`Token` 的九个字段直接映射原生字段。仍需验证 `xoauth2httpproc` 的完整签名、同步调用和返回分配的所有权。完整 ABI 对照、HTTPS 信任、分配失败及手写 C 成本对照待验收。
+`Config` 映射 14 个原生字段。`Token` 的九个字段直接映射原生字段。构建检查 27 个公开函数、回调签名、结构布局和 14 个常量，隐藏 11 个内部函数。独立传输、语言回调、真实 HTTPS 信任与微信用户资料仍需专门验收。
 
 ## 验证
 
-```powershell
-python tools/check_xoauth2.py --xl release/win_x64/xl.exe --out build/xoauth2-verification
-```
+`check_xoauth2.py` 运行源码回环测试。`check_xoauth2_native.py` 另行验证安装包。回环使用本地测试凭据和只供测试的 XJWT 源码，不向外部服务发送请求。故障注入依赖启用内存诊断的测试 SDK。性能测试在同一进程中对照同一上游实现的手写 C，记录两种启动顺序、首轮、七轮热测和堆分配。
 
-Linux 使用 `release/linux_x64/xl` 和 `python3`。测试用回环 HTTP 服务和本地签名材料检查授权码交换、刷新、Bearer 用户资料、通过 `xjwt` 的 JWKS 验签及 state 和 nonce 单次消费。脚本验证 JIT 和独立 AOT，并运行两个教学示例。 [回环候选回执](../../../dev/release-materials/provenance/xrt-xoauth2-loopback-candidate-20261204.json)
+以下命令使用一套包含编译器、运行库与头文件的独立 SDK 副本。`extlibs/xoauth2` 及各输出目录须为空缺。Linux 使用 `python3` 和 `xl`。
+
+```powershell
+$sdk = (Resolve-Path build/test-sdk).Path
+$xl = Join-Path $sdk xl.exe
+python tools/check_xoauth2.py --xl $xl --out build/xoauth2-source
+python tools/stage_xoauth2_native.py --sdk "$sdk/include" --host-include "$sdk/include" --xrt ../xrt --package-root "$sdk/extlibs" --out build/xoauth2-native
+python tools/check_xoauth2_native.py --xl $xl --source --out build/xoauth2-check-source
+python tools/check_xoauth2_native.py --xl $xl --out build/xoauth2-check-installed
+foreach ($mode in 'dynamic', 'static') {
+    python tools/check_xoauth2_bench.py --xl $xl --native-linkage $mode --out "build/xoauth2-bench-$mode"
+}
+```

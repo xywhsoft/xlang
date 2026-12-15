@@ -1,0 +1,128 @@
+import xoauth2
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func sweepNew(bool configured)
+    string auth = "https://id.example.test/auth"
+    string token = "https://id.example.test/token"
+    string redirect = "http://127.0.0.1/callback"
+    string id = "demo"
+    for budget in range(32)
+        bool rejected = false
+        bool injected = false
+        assert(failAfter(uint64(budget)))
+        try
+            if configured then
+                auto client = xoauth2.createClient(auth, token, id, redirect)
+                client.close()
+            else
+                auto client = xoauth2.createClient()
+                client.close()
+            end
+        catch Error
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert(injected == rejected)
+        if not injected then
+            assert(budget > 0)
+            return
+        end
+    end
+    throw RuntimeError "No successful client creation"
+end
+
+func sweepChange()
+    string redirect = "http://127.0.0.1/callback"
+    string id = "desktop"
+    string tenant = "example.test"
+    for budget in range(32)
+        auto client = xoauth2.createClient()
+        bool rejected = false
+        bool injected = false
+        try
+            client.useGithub("a", null, redirect)
+            assert(failAfter(uint64(budget)))
+            try
+                client.useMicrosoft(id, null, redirect, tenant)
+            catch Error
+                rejected = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert(injected == rejected)
+            if budget == 0 then
+                // Growing the managed text buffer failed before the C call.
+                string? previous = client.beginLogin()
+                assert(previous != null and string.startsWith(previous, "https://github.com/"))
+            else
+                if injected then
+                    // XRT already cleared the old preset before allocating URLs.
+                    bool missing = false
+                    try
+                        string? invalid = client.beginLogin()
+                        missing = invalid == null
+                    catch RuntimeError error
+                        missing = error.domain == "xrt.oauth2" and error.code == xoauth2.XOAUTH2_ERROR_ARGUMENT
+                    end
+                    assert(missing)
+                end
+            end
+            client.useGithub(id, null, redirect)
+            client.unit()
+        finally
+            client.close()
+        end
+        if not injected then
+            assert(budget == 4)
+            return
+        end
+    end
+    throw RuntimeError "No successful preset change"
+end
+
+func main(...) as int
+    sweepNew(false)
+    sweepNew(true)
+    sweepChange()
+    auto start = heapSnapshot()
+    assert(start.Enabled)
+    sweepNew(false)
+    sweepNew(true)
+    sweepChange()
+    auto finish = heapSnapshot()
+    assert(finish.LiveCount == start.LiveCount and finish.LiveBytes == start.LiveBytes)
+    assert(finish.DoubleFreeCount == start.DoubleFreeCount and finish.InvalidFreeCount == start.InvalidFreeCount)
+    assert(finish.UseAfterFreeCount == start.UseAfterFreeCount and finish.OverflowCount == start.OverflowCount)
+    println("xoauth2 allocation checks passed")
+    return 0
+end

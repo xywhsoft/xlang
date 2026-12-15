@@ -1,0 +1,29 @@
+import xoauth2
+
+// Each provider defines its own endpoint and parameters. Start a fresh
+// transaction after a change, even when you reuse the same client.
+auto client = xoauth2.createClient()
+string callback = "http://127.0.0.1/callback"
+try
+    client.useMicrosoft("demo", null, callback, "example.test")
+    string? first = client.beginLogin()
+    if first == null then
+        throw RuntimeError "Missing Microsoft URL"
+    end
+    assert(string.startsWith(first, "https://login.microsoftonline.com/example.test/"))
+    assert(string.contains(first, "&nonce="))
+
+    // unit clears the transaction. The object remains available for reuse.
+    client.unit()
+    client.useCustom("https://login.example.test/auth", "https://login.example.test/token",
+        "demo", callback, scope="profile")
+    string? second = client.beginLogin()
+    if second == null then
+        throw RuntimeError "Missing custom URL"
+    end
+    assert(string.startsWith(second, "https://login.example.test/auth?"))
+    assert(not string.contains(second, "&nonce="))
+    println("Client reset and configured for a new provider")
+finally
+    client.close()
+end

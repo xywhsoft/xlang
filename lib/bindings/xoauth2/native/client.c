@@ -4,13 +4,23 @@
 typedef struct XL6Xoauth2Client {
     xoauth2client client;
     xoauth2httpxrt* http;
-    size_t textBytes;
+    char* text;
+    size_t capacity;
+    size_t used;
 } XL6Xoauth2Client;
+
+void xl6Xoauth2ClientUnit(xoauth2client* client)
+{
+    XL6Xoauth2Client* owner = (XL6Xoauth2Client*)client;
+    xoauth2ClientUnit(client);
+    if (owner->used) xrtSecureZero(owner->text, owner->used);
+    owner->used = 0;
+}
 
 static void xl6Xoauth2FreeClient(XL6Xoauth2Client* owner)
 {
-    xoauth2ClientUnit(&owner->client);
-    xrtSecureZero(owner + 1, owner->textBytes);
+    xl6Xoauth2ClientUnit(&owner->client);
+    if (owner->text && owner->text != (char*)(owner + 1)) xrtFree(owner->text);
     xrtFree(owner);
 }
 
@@ -60,43 +70,122 @@ const XL6_ForeignViewDescriptorV1 xl6Xoauth2TokenPolicy = {
     .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
 };
 
-int xl6Xoauth2CreateClient(const xoauth2config* config, xoauth2client** output)
+/* All source strings come from the current xlang call, never from the
+ * client. Only the native preset may refer to previously owned endpoints.
+ * Reserve space before changing a published owner so OOM keeps it usable. */
+static XL6Xoauth2Client* xl6Xoauth2KeepText(XL6Xoauth2Client* owner, const char*** fields, size_t count)
 {
-    *output = NULL;
-    /* The C client borrows its configuration. Copy each present string once,
-     * into the same allocation as the client, and keep null distinct. */
+    size_t lengths[9] = {0};
+    size_t bytes = 0;
+    if (count > sizeof(lengths) / sizeof(lengths[0])) return NULL;
+    for (size_t i = 0; i < count; ++i) {
+        if (*fields[i] == NULL) continue;
+        size_t length = strlen(*fields[i]);
+        if (length >= SIZE_MAX - sizeof(*owner) - bytes) {
+            xrtSetErrorInfo(XERR_RANGE, "xrt.oauth2", XOAUTH2_ERROR_ARGUMENT,
+                "OAuth2 configuration strings exceed the allocation range");
+            return NULL;
+        }
+        lengths[i] = length + 1;
+        bytes += lengths[i];
+    }
+    if (!owner) {
+        owner = xrtCalloc(1, sizeof(*owner) + bytes);
+        if (!owner) return NULL;
+        owner->text = (char*)(owner + 1);
+        owner->capacity = bytes;
+    } else {
+        char* text = owner->text;
+        if (bytes > owner->capacity) {
+            text = xrtMalloc(bytes);
+            if (!text) return NULL;
+        }
+        if (owner->used) xrtSecureZero(owner->text, owner->used);
+        if (text != owner->text) {
+            if (owner->text && owner->text != (char*)(owner + 1)) xrtFree(owner->text);
+            owner->text = text;
+            owner->capacity = bytes;
+        }
+    }
+    owner->used = bytes;
+    char* text = owner->text;
+    for (size_t i = 0; i < count; ++i) {
+        if (lengths[i] == 0) continue;
+        memcpy(text, *fields[i], lengths[i]);
+        *fields[i] = text;
+        text += lengths[i];
+    }
+    return owner;
+}
+
+static XL6Xoauth2Client* xl6Xoauth2Configure(XL6Xoauth2Client* owner, const xoauth2config* config)
+{
     xoauth2config owned = *config;
     const char** fields[] = {
         &owned.AuthorizeUrl, &owned.TokenUrl, &owned.UserInfoUrl, &owned.JwksUrl,
         &owned.Issuer, &owned.ClientId, &owned.ClientSecret, &owned.RedirectUri,
         &owned.Scope
     };
-    size_t lengths[sizeof(fields) / sizeof(fields[0])] = {0};
-    size_t bytes = sizeof(XL6Xoauth2Client);
-    for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); ++i) {
-        if (*fields[i] == NULL) continue;
-        size_t length = strlen(*fields[i]);
-        if (length >= SIZE_MAX - bytes) {
-            xrtSetErrorInfo(XERR_RANGE, "xrt.oauth2", XOAUTH2_ERROR_ARGUMENT,
-                "OAuth2 configuration strings exceed the allocation range");
-            return -1;
-        }
-        lengths[i] = length + 1;
-        bytes += lengths[i];
-    }
-    XL6Xoauth2Client* owner = xrtCalloc(1, bytes);
-    if (owner == NULL) return -1;
-    owner->textBytes = bytes - sizeof(*owner);
-    char* text = (char*)(owner + 1);
-    for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); ++i) {
-        if (lengths[i] == 0) continue;
-        memcpy(text, *fields[i], lengths[i]);
-        *fields[i] = text;
-        text += lengths[i];
-    }
-    xoauth2UseCustom(&owner->client, &owned);
-    *output = &owner->client;
-    return 0;
+    owner = xl6Xoauth2KeepText(owner, fields, sizeof(fields) / sizeof(fields[0]));
+    if (owner) xoauth2UseCustom(&owner->client, &owned);
+    return owner;
+}
+
+int xl6Xoauth2NewClient(xoauth2client** output)
+{
+    *output = xrtCalloc(1, sizeof(XL6Xoauth2Client));
+    return *output ? 0 : -1;
+}
+
+int xl6Xoauth2CreateClient(const xoauth2config* config, xoauth2client** output)
+{
+    XL6Xoauth2Client* owner = xl6Xoauth2Configure(NULL, config);
+    *output = owner ? &owner->client : NULL;
+    return owner ? 0 : -1;
+}
+
+bool xl6Xoauth2UseCustom(xoauth2client* client, const xoauth2config* config)
+{
+    return xl6Xoauth2Configure((XL6Xoauth2Client*)client, config) != NULL;
+}
+
+static bool xl6Xoauth2KeepPreset(xoauth2client* client, XL6Xoauth2Preset* args)
+{
+    /* The tenant is read synchronously. The other three inputs are borrowed. */
+    const char** fields[] = { &args->id, &args->secret, &args->redirect };
+    return xl6Xoauth2KeepText((XL6Xoauth2Client*)client, fields, 3) != NULL;
+}
+
+bool xl6Xoauth2UseGithub(xoauth2client* client, const XL6Xoauth2Preset* preset)
+{
+    XL6Xoauth2Preset args = *preset;
+    if (!xl6Xoauth2KeepPreset(client, &args)) return false;
+    xoauth2UseGithub(client, args.id, args.secret, args.redirect);
+    return true;
+}
+
+bool xl6Xoauth2UseGoogle(xoauth2client* client, const XL6Xoauth2Preset* preset)
+{
+    XL6Xoauth2Preset args = *preset;
+    if (!xl6Xoauth2KeepPreset(client, &args)) return false;
+    xoauth2UseGoogle(client, args.id, args.secret, args.redirect);
+    return true;
+}
+
+bool xl6Xoauth2UseWechat(xoauth2client* client, const XL6Xoauth2Preset* preset)
+{
+    XL6Xoauth2Preset args = *preset;
+    if (!xl6Xoauth2KeepPreset(client, &args)) return false;
+    xoauth2UseWechat(client, args.id, args.secret, args.redirect);
+    return true;
+}
+
+bool xl6Xoauth2UseMicrosoft(xoauth2client* client, const XL6Xoauth2Preset* preset)
+{
+    XL6Xoauth2Preset args = *preset;
+    if (!xl6Xoauth2KeepPreset(client, &args)) return false;
+    xoauth2UseMicrosoft(client, args.id, args.secret, args.redirect, args.tenant);
+    return client->Config.AuthorizeUrl != NULL;
 }
 
 void xl6Xoauth2RollbackClient(xoauth2client* client)

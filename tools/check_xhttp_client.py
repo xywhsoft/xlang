@@ -41,7 +41,7 @@ EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request
 
 
 def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None, contracts=None, examples=None,
-           check_binding=True, native_controls=None):
+           check_binding=True, native_controls=None, control_includes=()):
     name = source_root.name
     peers = PEERS if peers is None else peers
     contracts = CONTRACTS if contracts is None else contracts
@@ -59,7 +59,8 @@ def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None,
         if case in cases or case == "native_binding_contract":
             raise ValueError(f"duplicate control {case}")
         cases[case] = (source_root / "test" / f"{case}.xl",
-                       [source_root / "test" / peer, "--inc-path", package / "include"], expected)
+                       [source_root / "test" / peer, "--inc-path", package / "include",
+                    *(arg for path in control_includes for arg in ("--inc-path", path))], expected)
     if not source_package and check_binding:
         helper = [source_root / "test/native_peer.c", "--inc-path", package / "include"]
         cases["native_binding_contract"] = (source_root / "test/native_binding_contract.xl", helper,

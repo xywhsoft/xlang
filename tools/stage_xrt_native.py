@@ -228,7 +228,15 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         marker = f'#include "{stem}_redirects.h"'
         if "xrtTimer" not in imports or code.count(marker) != 1:
             raise ValueError("missing timer slot or provider inclusion point")
-        write_text(provider, code.replace(marker, "double xrtTimer(void) { return host_xrtTimer(); }\n" + marker))
+        forwarding = "double xrtTimer(void) { return host_xrtTimer(); }\n"
+        if checked["codec"].get("inlineWaitErrors"):
+            # __xrtWaitInvalid also precedes redirects. Preserve the SDK's
+            # error descriptor and transfer its error object to this host.
+            if not {"xrtErrorBuild", "xrtSetErrorTake"} <= set(imports):
+                raise ValueError("missing SDK wait error slots")
+            forwarding += ("xerror* xrtErrorBuild(const xerrordesc* desc) { return host_xrtErrorBuild(desc); }\n"
+                           "void xrtSetErrorTake(xerror* error) { host_xrtSetErrorTake(error); }\n")
+        write_text(provider, code.replace(marker, forwarding + marker))
     run(["gcc", *flags, "-c", provider, "-o", hosted], out, env)
     check_peers(hosted)
     if remaining := resident(hosted):

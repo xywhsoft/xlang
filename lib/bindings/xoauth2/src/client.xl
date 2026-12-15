@@ -15,6 +15,16 @@ end
 
 export extern "xoauth2client*" class Client @header("xlang_xoauth2_client.h") @lifetime("owned") @policy("xl6Xoauth2ClientPolicy")
     native point handle
+    extern "xl6Xoauth2ClientUnit" @no_raise func unit()
+    extern "xl6Xoauth2UseGithub" @no_raise @c_result("bool_status") @c_pack(1,"XL6Xoauth2Preset",0,3) @c_pack_field(1,"id",0,"c_string") @c_pack_field(1,"secret",1,"c_string") @c_pack_field(1,"redirect",2,"c_string") func useGithub(string id, string? secret, string redirect)
+    extern "xl6Xoauth2UseGoogle" @no_raise @c_result("bool_status") @c_pack(1,"XL6Xoauth2Preset",0,3) @c_pack_field(1,"id",0,"c_string") @c_pack_field(1,"secret",1,"c_string") @c_pack_field(1,"redirect",2,"c_string") func useGoogle(string id, string? secret, string redirect)
+    extern "xl6Xoauth2UseWechat" @no_raise @c_result("bool_status") @c_pack(1,"XL6Xoauth2Preset",0,3) @c_pack_field(1,"id",0,"c_string") @c_pack_field(1,"secret",1,"c_string") @c_pack_field(1,"redirect",2,"c_string") func useWechat(string appId, string? appSecret, string redirect)
+    extern "xl6Xoauth2UseMicrosoft" @no_raise @c_result("bool_status") @c_pack(1,"XL6Xoauth2Preset",0,4) @c_pack_field(1,"id",0,"c_string") @c_pack_field(1,"secret",1,"c_string") @c_pack_field(1,"redirect",2,"c_string") @c_pack_field(1,"tenant",3,"c_string") func useMicrosoft(string id, string? secret, string redirect, string? tenant=null)
+    extern "xl6Xoauth2UseCustom" @no_raise @c_result("bool_status") @c_pack(1,"xoauth2config",0,12) @c_pack_field(1,"AuthorizeUrl",0,"c_string") @c_pack_field(1,"TokenUrl",1,"c_string") @c_pack_field(1,"ClientId",2,"c_string") @c_pack_field(1,"RedirectUri",3,"c_string") @c_pack_field(1,"ClientSecret",4,"c_string") @c_pack_field(1,"Scope",5,"c_string") @c_pack_field(1,"UserInfoUrl",6,"c_string") @c_pack_field(1,"JwksUrl",7,"c_string") @c_pack_field(1,"Issuer",8,"c_string") @c_pack_field(1,"UsePkce",9,"value") @c_pack_field(1,"UseNonce",10,"value") @c_pack_field(1,"AuthStyle",11,"value") func useCustom(
+        string authorizeUrl, string tokenUrl, string clientId, string redirectUri,
+        string? clientSecret=null, string? scope=null, string? userInfoUrl=null,
+        string? jwksUrl=null, string? issuer=null, bool usePkce=true, bool useNonce=false,
+        c_int authStyle=XOAUTH2_AUTH_AUTO)
     extern "xl6Xoauth2AttachHttp" @no_raise @c_null(1,"const char*") @c_result("status",0) func useDirectHttp(int64 timeoutMs=0)
     extern "xl6Xoauth2AttachHttpWithCa" @no_raise @c_cstr(0) @c_result("status",0) func useDirectHttp(string caPem, int64 timeoutMs=0)
     extern "xl6Xoauth2DetachHttp" @no_raise @c_result("bool_status") func stopDirectHttp()
@@ -32,6 +42,7 @@ end
 extern "xl6Xoauth2RollbackClient" @header("xlang_xoauth2_client.h") @no_raise @nonblocking @c_result("local_drop") func rollbackClient(Client value)
 extern "xoauth2TokenFree" @header("xlang_xoauth2_client.h") @no_raise @nonblocking @c_result("local_drop") func rollbackToken(Token value)
 
+export extern "xl6Xoauth2NewClient" @header("xlang_xoauth2_client.h") @no_raise @c_result("owned_view") @factory(0,0,rollbackClient) func createClient() as Client
 export extern "xl6Xoauth2CreateClient" @header("xlang_xoauth2_client.h") @no_raise @c_result("owned_view") @factory(1,0,rollbackClient) @c_pack(0,"xoauth2config",0,12) @c_pack_field(0,"AuthorizeUrl",0,"c_string") @c_pack_field(0,"TokenUrl",1,"c_string") @c_pack_field(0,"ClientId",2,"c_string") @c_pack_field(0,"RedirectUri",3,"c_string") @c_pack_field(0,"ClientSecret",4,"c_string") @c_pack_field(0,"Scope",5,"c_string") @c_pack_field(0,"UserInfoUrl",6,"c_string") @c_pack_field(0,"JwksUrl",7,"c_string") @c_pack_field(0,"Issuer",8,"c_string") @c_pack_field(0,"UsePkce",9,"value") @c_pack_field(0,"UseNonce",10,"value") @c_pack_field(0,"AuthStyle",11,"value") func createClient(
     string authorizeUrl, string tokenUrl, string clientId, string redirectUri,
     string? clientSecret=null, string? scope=null, string? userInfoUrl=null,

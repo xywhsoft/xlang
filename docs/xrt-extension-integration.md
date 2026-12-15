@@ -104,7 +104,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 批次 | 产品 | 上游扩展依赖 | xlang 起点 |
 | --- | --- | --- | --- |
 | 1 | `xjwt` | | 候选覆盖 24 个函数。Windows 和 Linux 统一安装包通过默认选择、显式切换、独立 AOT 与下游共享模块验收。正式交付待完成 |
-| 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
+| 1 | `xoauth2` | `xjwt` | 双平台静态与动态候选含全部 27 个原生函数。20 个有独立语言入口，4 个在客户端内部使用。已验证四种服务商预设的本地行为、重配、回环与 OIDC 组合。独立传输、语言回调、微信资料和正式交付待验收 |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
 | 2 | `xhttp` | | 双平台静态和动态候选含 605 个原生入口。覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证、服务端缓冲请求和应答、URL 编码表单、multipart、Retry-After 和 SSE 封包及解析。服务端会话事件、其余消息模块、旧包退役和正式运行包验收继续推进 |
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
@@ -131,7 +131,9 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
 
-`xoauth2` 的 Windows、Linux 源码候选验证覆盖授权码交换、刷新、Bearer 用户资料及与 `xjwt` 组合的 JWKS 验签。测试使用回环 HTTP，无外部账户和凭据。正式交付前需要补齐服务商预设、回调与传输合同、故障、成本和联接验收。 [回环候选回执](../dev/release-materials/provenance/xrt-xoauth2-loopback-candidate-20261204.json) · [xoauth2 候选说明](../lib/bindings/xoauth2/README.md)
+2026-12-16 [XOAUTH2 原生候选回执](../dev/release-materials/provenance/xrt-xoauth2-presets-candidate-20261216.json)逐项列出 27 个函数的上游签名和语言映射。两端核对全部 14 个常量、三个结构体、回调与别名，隐藏 11 个内部函数。安装包解压后每端通过 28 次 JIT 和 27 次独立 AOT，含使用测试专用 XJWT 的动态与静态回环。六个共享消费者分别调用两次并确认卸载。四种服务商预设只在本地生成 URL。见[四个练习与所有权说明](../lib/bindings/xoauth2/README.md)。
+
+两端均验证了新建客户端失败回滚、配置扩容失败保留旧状态，以及进入 Microsoft 预设后地址分配失败清空端点。复用 GitHub 预设时未观察到额外的热路径堆分配，仍有字符串检查、复制和擦除。自定义客户端每次创建并关闭比手写 C 多 3 次分配，分平台顺序复测的热调用为 C 的 21.75 到 87.20 倍。Microsoft 预设的完整创建和关闭多 4 次分配。三轮对照的首轮值与热测样本摘要分别保留。真实 HTTPS 服务商、独立传输和语言回调等仍待补齐。[早期回环回执](../dev/release-materials/provenance/xrt-xoauth2-loopback-candidate-20261204.json)
 
 [2026-12-16 XACME 隔离运行包回执](../dev/release-materials/provenance/xrt-xacme-resident-candidate-20261216.json)覆盖 Windows 和 Linux 的新编译器。各平台在原目录及独立解压目录验证默认导入、六组本地签发与生命周期用例、[三课离线示例](../lib/bindings/xacme/examples/README.md)、分配失败重试和下游共享模块卸载。每端复核 31 份编译输入报告。当前实现随宿主构建。独立原生动态库、静态库和正式运行包仍待验收。
 

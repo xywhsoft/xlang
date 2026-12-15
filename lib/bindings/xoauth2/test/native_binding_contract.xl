@@ -1,0 +1,13 @@
+import xoauth2
+
+extern "xoauth2RejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    auto before = xoauth2.configInit()
+    assert(before.UsePkce and rejectBadHost())
+    // A refused replacement must not change the original host's allocator.
+    string? encoded = xoauth2.urlEncode("one two")
+    assert(encoded != null and encoded == "one%20two")
+    println("xoauth2 provider rejected ABI and symbol mismatches")
+    return 0
+end

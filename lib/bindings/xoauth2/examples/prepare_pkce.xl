@@ -9,4 +9,9 @@ assert(xoauth2.pkceGenerate(verifier, challenge))
 // A real client sends only the challenge in the authorization request.
 // It keeps the verifier for the subsequent token exchange.
 assert(verifier[43] == 0 and challenge[43] == 0)
+string plain = encoding.decodeUtf8(verifier.toBytes(), size=43)
+string proof = encoding.decodeUtf8(challenge.toBytes(), size=43)
+string expected = codec.base64Encode(crypto.sha256(plain),
+    flags=codec.base64Url + codec.base64NoPadding)
+assert(proof == expected)
 println("PKCE S256 pair prepared")

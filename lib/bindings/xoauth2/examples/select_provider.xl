@@ -1,0 +1,16 @@
+import xoauth2
+
+// Building an authorization URL is local. This example sends no requests.
+auto client = xoauth2.createClient()
+try
+    client.useGithub("desktop-demo", null, "http://127.0.0.1/callback")
+    string? url = client.beginLogin()
+    if url == null then
+        throw RuntimeError "Expected an authorization URL"
+    end
+    assert(string.startsWith(url, "https://github.com/login/oauth/authorize?"))
+    assert(string.contains(url, "client_id=desktop-demo"))
+    println("GitHub authorization URL prepared locally")
+finally
+    client.close()
+end
