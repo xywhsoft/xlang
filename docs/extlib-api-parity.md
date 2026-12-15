@@ -468,7 +468,10 @@ PDF 1.7 文档信息字段中的非 ASCII 文本以带 BOM 的 UTF-16BE 写入�
 也兼容该版本早期文件中能通过严格校验的无 BOM UTF-8。该回退会优先按 UTF-8 解读有歧义的字节。
 XMP 字段用流式方式转义和写入。测试覆盖字面字符串和十六进制字符串、补充平面字符、空字段，
 以及转义后超过 8 KiB 的元数据。
+Windows 和 Linux x64 各通过 15 个用例的静态检查、JIT 和独立 AOT。
+pypdf 互读验证覆盖明文、AES-128 和 RC4-128，核对了信息字典和解密后的 XMP 内容。
 [ISO 32000-1 文本字符串](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf#page=94)
+[2.7.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-text-20261215.json)
 
 ## Sciter 窗口与文档配置
 
