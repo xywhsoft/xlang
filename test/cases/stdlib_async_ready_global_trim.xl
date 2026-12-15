@@ -1,0 +1,6 @@
+// A globally traced Future requires the resident policy address for graph admission.
+async func answer() as int
+    return 42
+end
+future<int> pending = answer()
+assert (await pending) == 42

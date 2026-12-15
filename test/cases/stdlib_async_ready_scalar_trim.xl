@@ -1,0 +1,4 @@
+async func flag() as bool
+    return true
+end
+assert await flag()

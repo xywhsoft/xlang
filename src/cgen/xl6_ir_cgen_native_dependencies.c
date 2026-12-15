@@ -158,7 +158,7 @@ typedef enum XL6_IrCgenNativeGroup {
 } XL6_IrCgenNativeGroup;
 
 static int xl6IrCgenVisitNativeGroup(XL6_IrCgenNativeGroup group, uint64_t operations,
-    XL6_IrCgenNativeModuleVisitor visitor, void* context)
+    unsigned privateReadyPayloads, XL6_IrCgenNativeModuleVisitor visitor, void* context)
 {
     static const char* const modules[][32] = {
 #define XL6_IR_CGEN_NATIVE_GROUP(Name, ...) {__VA_ARGS__},
@@ -167,6 +167,8 @@ static int xl6IrCgenVisitNativeGroup(XL6_IrCgenNativeGroup group, uint64_t opera
     };
     _Static_assert(sizeof(modules)/sizeof(modules[0])==XL6_IR_CGEN_NATIVE_COUNT,
         "Every native implementation group needs a dependency descriptor");
+    if (group==XL6_IR_CGEN_NATIVE_FUTURE && privateReadyPayloads)
+        group=XL6_IR_CGEN_NATIVE_READY_FUTURE;
     for (size_t i=0;i<32 && modules[group][i];++i)
         if (!visitor(context,modules[group][i])) return 0;
 #define REQUIRE(Name) do { if (!visitor(context,Name)) return 0; } while (0)
@@ -370,7 +372,7 @@ int xl6IrCgenVisitNativeModulesForPlan(const XL6_IrCgenPlan* plan,
     }
 #define XL6_IR_CGEN_NEED(Type, Field, Group) \
     if (needs.Field && !xl6IrCgenVisitNativeGroup(XL6_IR_CGEN_NATIVE_##Group, \
-            (uint64_t)needs.Field,visitor,context)) return 0;
+            (uint64_t)needs.Field,needs.privateReadyPayloads,visitor,context)) return 0;
 #include "src/cgen/xl6_ir_cgen_needs.inc"
 #undef XL6_IR_CGEN_NEED
     if(needs.needsCOwnedRuntime && !visitor(context,"XRT_MODULE_ATOMIC"))return 0;

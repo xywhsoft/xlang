@@ -405,6 +405,35 @@ static int emission_contract(XL6_CompileUnit* unit, const XL6_ArtifactRuntimePla
     return 1;
 }
 
+static int private_control_contract(XL6_CompileUnit* unit, bool future)
+{
+    XL6_IrCgenPlan emission;
+    XL6_ArtifactRuntimePlan runtime;
+    XL6_IrCgenOptions options={.exactExecutableNativeModules=true};
+    XL6_ArtifactRuntimeId provider=future ? XL6_ARTIFACT_FUTURE_PAYLOAD : XL6_ARTIFACT_GENERATOR;
+    const char* plain[]={"xl6ErrorScopeBegin"};
+    const char* invalid[]={"xl6ClosureRuntimeV1Get","not_a_registered_symbol"};
+    const char* graph[]={"xl6ClosureRuntimeV1Get"};
+    CHECK(xl6ArtifactPrepareEmission(&unit->ir,XL6_ARTIFACT_ENTRY_EXECUTABLE_V1,
+        &options,&runtime,&emission,&unit->parse.diags));
+    CHECK(xl6ArtifactRequireEmissionSymbols(&runtime,&emission,plain,1));
+    CHECK(runtime.entryOwnershipAbi==XL6_ARTIFACT_ENTRY_OWNERSHIP_DIRECT &&
+        !xl6ArtifactRuntimeSetHas(&runtime.components,provider));
+    CHECK(future ? emission.needs.privateReadyPayloads!=0 : emission.needs.privateGeneratorControl!=0);
+    XL6_ArtifactRuntimePlan prior=runtime;
+    XL6_IrCgenNeeds needs;
+    memcpy(&needs,&emission.needs,sizeof(needs));
+    CHECK(!xl6ArtifactRequireEmissionSymbols(&runtime,&emission,invalid,2));
+    CHECK(!memcmp(&prior,&runtime,sizeof(runtime)) && !memcmp(&needs,&emission.needs,sizeof(needs)));
+    CHECK(xl6ArtifactRequireEmissionSymbols(&runtime,&emission,graph,1));
+    CHECK(runtime.entryOwnershipAbi==XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH &&
+        xl6ArtifactRuntimeSetHas(&runtime.components,provider));
+    CHECK(!emission.needs.privateReadyPayloads && !emission.needs.privateGeneratorControl);
+    if (future) CHECK(has_native_module(&runtime,"XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE") &&
+        has_native_module(&runtime,"XRT_MODULE_FUTURE_CONTINUE"));
+    return 1;
+}
+
 static int fixture_contract(const char* path)
 {
     XL6_CompileUnit unit;
@@ -426,6 +455,8 @@ static int fixture_contract(const char* path)
         !xl6ArtifactRuntimePlanBuild(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&repeat,&unit.parse.diags) ||
         memcmp(&plan,&repeat,sizeof(plan))) goto done;
     if (strstr(path,"cgen_basic") && !emission_contract(&unit,&plan)) goto done;
+    if (strstr(path,"stdlib_async_ready_scalar_trim") && !private_control_contract(&unit,true)) goto done;
+    if (strstr(path,"stdlib_generator_private_trim") && !private_control_contract(&unit,false)) goto done;
     options.debugMode=1;
     if(!xl6ArtifactRuntimePlanBuildWithOptions(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,
         &options,&repeat,&unit.parse.diags))goto done;

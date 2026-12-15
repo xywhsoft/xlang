@@ -112,7 +112,13 @@ static int xl6IrCgenEmitRuntimePrelude(
             "#define xlir_xvalue_iterator_destroy (xl6ValueIteratorRuntimeV2Get()->Destroy)\n"
             "#define xlir_xvalue_iterator_ownership (xl6ValueIteratorRuntimeV2Get()->Ownership)\n", out);
     }
-    if (needs->needsAsyncErrorResult || needs->needsAsyncFutureResult ||
+    if (needs->privateReadyPayloads) {
+        xl6OutputPuts("#include <__xl_runtime/xl6_future_leaf.h>\n",out);
+        if (needs->privateReadyPayloads & XL6_IR_CGEN_LEAF_VALUE)
+            xl6OutputPuts("static const xfuturepayloadownershipv1 xlir_ready_value = XL6_FUTURE_LEAF_POLICY(xl6FuturePayloadDropValue);\n",out);
+        if (needs->privateReadyPayloads & XL6_IR_CGEN_LEAF_STRING)
+            xl6OutputPuts("static const xfuturepayloadownershipv1 xlir_ready_string = XL6_FUTURE_LEAF_POLICY(xl6FuturePayloadDropString);\n",out);
+    } else if (needs->needsAsyncErrorResult || needs->needsAsyncFutureResult ||
         needs->needsAsyncStringResult || needs->needsAsyncXValueResult ||
         needs->needsAsyncTaskRuntime || needs->needsAsyncReadyRuntime ||
         needs->needsAsyncMachineRuntime || needs->needsFutureContinuationRuntime ||
@@ -464,7 +470,7 @@ static int xl6IrCgenEmitRuntimePrelude(
                 ? "#define xlir_future_aggregate_owner (xlir_code_owner.size != 0 ? &xlir_code_owner : NULL)\n"
                 : "#define xlir_future_aggregate_owner NULL\n", out);
         }
-        if ( needs->needsFutureAwaitRuntime )
+        if ( needs->needsFutureAwaitRuntime ) {
             xl6OutputPuts("#ifndef XLIR_XRT_DECLARATIONS\nextern int xrtFutureWait(xfuture*);\n#endif\n"
                           "extern xfuturestate xrtFutureState(const xfuture*);\n"
                           "extern const xerror* xrtFutureError(const xfuture*);\n"
@@ -475,9 +481,12 @@ static int xl6IrCgenEmitRuntimePrelude(
                           "        xrtSetErrorTake(xlir_error_create_at(\"StateError\", \"await on null future\", line, column));\n"
                           "        return false;\n"
                           "    }\n"
-                          "    (void)xrtFutureWait(future);\n"
-                          "    return xl6PayloadObserveOutcome(xrtFutureState(future), xrtFutureError(future));\n"
-                          "}\n", out);
+                          "    (void)xrtFutureWait(future);\n",out);
+            xl6OutputPuts(needs->privateReadyPayloads
+                ? "    return xl6FutureLeafObserveOutcome(xrtFutureState(future), xrtFutureError(future));\n"
+                : "    return xl6PayloadObserveOutcome(xrtFutureState(future), xrtFutureError(future));\n",out);
+            xl6OutputPuts("}\n",out);
+        }
         /* AWAIT payload acquisition is emitted once from its verified ABI. */
         if (needs->needsFutureAwaitString) xl6OutputPuts("extern char* xrtStrDup(const char*);\n", out);
         if (needs->needsFutureAwaitXValue)

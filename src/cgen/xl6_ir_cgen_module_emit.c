@@ -1,3 +1,42 @@
+/* A raw foreign declaration can introduce another producer or consumer
+ * outside the verified machines, including a resident runtime address. */
+static bool xl6IrCgenPrivateExecution(const XL6_IrModule* module, const XL6_IrCgenOptions* options)
+{
+    if (!options->emitMainWrapper || !options->exactExecutableNativeModules || options->debugMode ||
+        module->asyncMachineCount || module->exportCount || module->globalExportCount ||
+        xl6IrCgenHasNativeGraph(module)) return false;
+    for (size_t i=0;i<module->callTargetCount;++i) {
+        const XL6_IrCallTarget* target=&module->callTargets[i];
+        if (target->reachability!=XL6_IR_REACHABILITY_UNREACHABLE &&
+            target->kind==XL6_IR_CALL_TARGET_EXTERN_C &&
+            target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_NONE &&
+            !xl6IrRuntimeDirectBridgeTargetMatches(module,target)) return false;
+    }
+    return true;
+}
+
+static unsigned xl6IrCgenReadyLeaves(const XL6_IrModule* module, const XL6_IrCgenNeeds* needs)
+{
+    unsigned leaves=0;
+    if (needs->needsXValueFutureRuntime || needs->needsXValueFutureReader ||
+        needs->needsNativeFuturePayloadRuntime || needs->needsFutureContinuationRuntime ||
+        needs->needsAsyncTaskRuntime || needs->needsTaskSpawnRuntime ||
+        module->abi.continuationAbi!=XL6_IR_MODULE_CONTINUATION_NONE ||
+        module->abi.taskPoolAbi!=XL6_IR_MODULE_TASK_POOL_NONE ||
+        module->abi.futureAggregateAbi!=XL6_IR_FUTURE_AGGREGATE_NONE ||
+        module->abi.nativeFutureMapAbi!=XL6_IR_NATIVE_FUTURE_MAP_NONE) return 0;
+    for (size_t i=0;i<module->callTargetCount;++i) {
+        const XL6_IrCallTarget* target=&module->callTargets[i];
+        if (target->reachability==XL6_IR_REACHABILITY_UNREACHABLE ||
+            target->kind!=XL6_IR_CALL_TARGET_INTERNAL_ASYNC) continue;
+        const XL6_IrCgenAsyncPayloadContract* contract=xl6IrCgenAsyncPayloadContract(target->asyncResultAbi);
+        if (target->asyncDispatch!=XL6_IR_ASYNC_DISPATCH_XRT_READY_FUTURE ||
+            !contract || !contract->leaf) return 0;
+        leaves|=contract->leaf;
+    }
+    return leaves;
+}
+
 int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
                      XL6_DiagList* diags, const XL6_IrCgenOptions* options)
 {
@@ -5,9 +44,12 @@ int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
     plan->module = NULL;
     plan->options = options ? *options : (XL6_IrCgenOptions){0};
     if (!xl6IrCgenBuildNeeds(module,&plan->needs,diags,options)) return 0;
-    plan->needs.privateGeneratorControl = plan->needs.needsGeneratorRuntime &&
-        plan->options.emitMainWrapper && plan->options.exactExecutableNativeModules &&
-        !plan->options.debugMode && xl6IrCgenTrivialGenerators(module);
+    if ((plan->needs.needsGeneratorRuntime || plan->needs.needsAsyncReadyRuntime) &&
+        xl6IrCgenPrivateExecution(module,&plan->options)) {
+        plan->needs.privateGeneratorControl = plan->needs.needsGeneratorRuntime && xl6IrCgenTrivialGenerators(module);
+        if (plan->needs.needsAsyncReadyRuntime)
+            plan->needs.privateReadyPayloads = xl6IrCgenReadyLeaves(module,&plan->needs);
+    }
     plan->module = module;
     return 1;
 }
@@ -17,6 +59,8 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
 {
     size_t i;
     if (!xl6IrCgenVerifyEntryContract(module,diags,options)) return 0;
+    if (needs.privateReadyPayloads && options->entryContract->managed)
+        return xl6IrCgenDiag(diags,module,XL6_IR_NODE_INVALID,"XLIR graph lifetime requires resident Future policies");
     if(options && options->emitMainWrapper && !options->entryContract->managed &&
         (needs.needsXValueClassFinalizerRuntime || needs.needsClassValueIdentityRuntime ||
          module->exportCount || needs.needsClosureRuntime || needs.needsCellRuntime ||

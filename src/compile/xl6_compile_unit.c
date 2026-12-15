@@ -1255,7 +1255,49 @@ int xl6ArtifactRuntimeClosePlan(const XL6_ArtifactRuntimeSet* roots, XL6_Artifac
     return 1;
 }
 
+/* Recheck private policies after closing resident dependencies. A package
+ * may request an ownership domain after the initial language-only plan.
+ * Restore the matching providers, C emission and native groups together. */
+static int xl6ArtifactApplyEntryOwnership(XL6_ArtifactRuntimePlan* plan, XL6_IrCgenPlan* emission)
+{
+    if (plan->entry!=XL6_ARTIFACT_ENTRY_EXECUTABLE_V1) return 1;
+    bool graph=plan->entryOwnershipAbi==XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH;
+    bool generator=emission && emission->needs.privateGeneratorControl &&
+        (graph || xl6ArtifactRuntimeSetHas(&plan->components,R(GENERATOR)));
+    bool future=emission && emission->needs.privateReadyPayloads &&
+        (graph || xl6ArtifactRuntimeSetHas(&plan->components,R(FUTURE_PAYLOAD)));
+    if (future) {
+        XL6_IrCgenPlan resident=*emission;
+        resident.needs.privateReadyPayloads=0;
+        if (!xl6IrCgenVisitNativeModulesForPlan(&resident,xl6ArtifactVisitNativeModule,plan)) return 0;
+    }
+    if (graph) {
+        XL6_ArtifactRuntimeSet roots=plan->roots;
+        XL6_ArtifactRuntimePlan entryPlan;
+        XL6_ArtifactOwnershipPlan ownership;
+        if ((generator && !xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(GENERATOR))) ||
+            (future && !xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(FUTURE_PAYLOAD))) ||
+            !xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(STATIC_MODULE)) ||
+            !xl6ArtifactRuntimeClosePlan(&roots,&entryPlan)) return 0;
+        for (size_t i=0;i<plan->nativeModuleCount;++i)
+            if (!xl6ArtifactNativeModuleRequire(&entryPlan,plan->nativeModules[i])) return 0;
+        entryPlan.entry=plan->entry;
+        entryPlan.entryOwnershipAbi=XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH;
+        if (!xl6ArtifactOwnershipPlanBuild(&entryPlan,&ownership)) return 0;
+        *plan=ownership.runtime;
+    }
+    if (generator) emission->needs.privateGeneratorControl=0;
+    if (future) emission->needs.privateReadyPayloads=0;
+    return 1;
+}
+
 int xl6ArtifactRuntimeRequireSymbols(XL6_ArtifactRuntimePlan* plan,const char* const* symbols,size_t count)
+{
+    return xl6ArtifactRequireEmissionSymbols(plan,NULL,symbols,count);
+}
+
+int xl6ArtifactRequireEmissionSymbols(XL6_ArtifactRuntimePlan* plan,XL6_IrCgenPlan* emission,
+    const char* const* symbols,size_t count)
 {
     if(!plan||(count&&!symbols))return 0;
     if(!count)return 1;
@@ -1275,18 +1317,7 @@ int xl6ArtifactRuntimeRequireSymbols(XL6_ArtifactRuntimePlan* plan,const char* c
        (xl6ArtifactRuntimeSetHas(&result.components,R(CLOSURE))||
         xl6ArtifactRuntimeSetHas(&result.components,R(OWNERSHIP_CATALOG))))
         result.entryOwnershipAbi=XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH;
-    if(result.entryOwnershipAbi==XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH){
-        XL6_ArtifactRuntimeSet entryRoots=result.roots;
-        XL6_ArtifactRuntimePlan entryPlan;
-        XL6_ArtifactOwnershipPlan ownership;
-        if(!xl6ComponentSetAdd(entryRoots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(STATIC_MODULE))||
-           !xl6ArtifactRuntimeClosePlan(&entryRoots,&entryPlan))return 0;
-        for(size_t i=0;i<result.nativeModuleCount;++i)
-            if(!xl6ArtifactNativeModuleRequire(&entryPlan,result.nativeModules[i]))return 0;
-        entryPlan.entry=result.entry;entryPlan.entryOwnershipAbi=result.entryOwnershipAbi;
-        if(!xl6ArtifactOwnershipPlanBuild(&entryPlan,&ownership))return 0;
-        result=ownership.runtime;
-    }
+    if(!xl6ArtifactApplyEntryOwnership(&result,emission))return 0;
     result.hostAbi|=plan->hostAbi;*plan=result;return 1;
 }
 
@@ -1476,7 +1507,7 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
         xl6ArtifactTypeRequire(&work,instruction->type);
         xl6ArtifactTypeRequire(&work,instruction->calleeType);
         xl6ArtifactTypeRequire(&work,instruction->payloadType);
-        if (instruction->kind==XL6_IR_INSTR_AWAIT) REQUIRE(R(FUTURE_PAYLOAD));
+        if (instruction->kind==XL6_IR_INSTR_AWAIT && !emission->needs.privateReadyPayloads) REQUIRE(R(FUTURE_PAYLOAD));
         if (instruction->kind!=XL6_IR_INSTR_RUNTIME_CALL) continue;
         if (instruction->runtimeOp == XL6_IR_RUNTIME_STACK_CREATE ||
             instruction->runtimeOp == XL6_IR_RUNTIME_ARRAY_CREATE ||
@@ -1708,7 +1739,10 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
         XL6_ArtifactRuntimeId owner = xl6ArtifactRuntimeSymbolOwner(target->cName);
         if (owner != XL6_ARTIFACT_RUNTIME_COUNT) REQUIRE(owner);
         if (target->errorPhysicalAbi==XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE) REQUIRE(R(FOREIGN_ERROR));
-        if (target->kind==XL6_IR_CALL_TARGET_INTERNAL_ASYNC) REQUIRE(R(FUTURE_PAYLOAD),R(FOREIGN_ERROR));
+        if (target->kind==XL6_IR_CALL_TARGET_INTERNAL_ASYNC) {
+            REQUIRE(R(FOREIGN_ERROR));
+            if (!emission->needs.privateReadyPayloads) REQUIRE(R(FUTURE_PAYLOAD));
+        }
         xl6ArtifactTypeRequire(&work,target->returnType);
         for (size_t p=0;p<target->parameterCount;++p) xl6ArtifactTypeRequire(&work,target->parameterTypes[p]);
     }
@@ -1727,7 +1761,9 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
             if (!emission->needs.privateGeneratorControl) REQUIRE(R(GENERATOR));
             break;
         case XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR: REQUIRE(R(VALUE_ITERATOR)); break;
-        case XL6_IR_C_ABI_RUNTIME_FUTURE_PTR: REQUIRE(R(FUTURE_PAYLOAD)); break;
+        case XL6_IR_C_ABI_RUNTIME_FUTURE_PTR:
+            if (!emission->needs.privateReadyPayloads) REQUIRE(R(FUTURE_PAYLOAD));
+            break;
         default: break;
         }
         for (size_t p=0;p<type->paramCount;++p) xl6ArtifactTypeRequire(&work,type->params[p]);
@@ -1780,27 +1816,8 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
             if(storage->kind==XL6_IR_STORAGE_GLOBAL && storage->moduleTraceAbi!=XL6_IR_FRAME_TRACE_NONE &&
                 storage->moduleTraceAbi!=XL6_IR_FRAME_TRACE_INVALID && storage->moduleTraceAbi!=XL6_IR_FRAME_TRACE_OPAQUE)graph=true;
         }
-        /* Resident consumers and the graph collector require the complete
-         * capture tables, even if every yielded item is a scalar. */
-        if (xl6ArtifactRuntimeSetHas(&plan->components,R(GENERATOR)))
-            emission->needs.privateGeneratorControl=0;
         plan->entryOwnershipAbi=graph ? XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH : XL6_ARTIFACT_ENTRY_OWNERSHIP_DIRECT;
-        if(graph){
-            XL6_ArtifactRuntimeSet entryRoots=plan->roots;
-            XL6_ArtifactRuntimePlan entryPlan={0};XL6_ArtifactOwnershipPlan ownership={0};
-            if (emission->needs.privateGeneratorControl) {
-                if (!xl6ComponentSetAdd(entryRoots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(GENERATOR)))
-                    goto native_capacity_failure;
-                emission->needs.privateGeneratorControl=0;
-            }
-            if(!xl6ComponentSetAdd(entryRoots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(STATIC_MODULE)) ||
-                !xl6ArtifactRuntimeClosePlan(&entryRoots,&entryPlan))goto native_capacity_failure;
-            for(size_t i=0;i<plan->nativeModuleCount;++i)
-                if(!xl6ArtifactNativeModuleRequire(&entryPlan,plan->nativeModules[i]))goto native_capacity_failure;
-            entryPlan.entry=entry;entryPlan.entryOwnershipAbi=XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH;
-            if(!xl6ArtifactOwnershipPlanBuild(&entryPlan,&ownership))goto native_capacity_failure;
-            *plan=ownership.runtime;
-        }
+        if (!xl6ArtifactApplyEntryOwnership(plan,emission)) goto native_capacity_failure;
     }
     return 1;
 native_capacity_failure:

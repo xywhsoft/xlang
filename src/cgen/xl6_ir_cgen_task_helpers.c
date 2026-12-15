@@ -133,9 +133,12 @@ static int xl6IrCgenEmitFuturePayloadBoxer(
     return !xl6OutputHasFailed(out);
 }
 
+enum { XL6_IR_CGEN_LEAF_VALUE = 1u, XL6_IR_CGEN_LEAF_STRING = 2u };
+
 typedef struct XL6_IrCgenAsyncPayloadContract {
     const char* destroy;
     const char* residentKind;
+    unsigned leaf;
 } XL6_IrCgenAsyncPayloadContract;
 
 static const XL6_IrCgenAsyncPayloadContract* xl6IrCgenAsyncPayloadContract(
@@ -143,14 +146,14 @@ static const XL6_IrCgenAsyncPayloadContract* xl6IrCgenAsyncPayloadContract(
 {
     /* One verified ABI selects both destruction and the matching trace.
      * Contained code-bearing objects still require their own residency. */
-    static const XL6_IrCgenAsyncPayloadContract value = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_VALUE)", "XL6_FUTURE_PAYLOAD_VALUE"};
-    static const XL6_IrCgenAsyncPayloadContract string = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_STRING)", "XL6_FUTURE_PAYLOAD_STRING"};
-    static const XL6_IrCgenAsyncPayloadContract xvalue = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_XVALUE)", "XL6_FUTURE_PAYLOAD_XVALUE"};
-    static const XL6_IrCgenAsyncPayloadContract closure = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_CLOSURE)", "XL6_FUTURE_PAYLOAD_CLOSURE"};
-    static const XL6_IrCgenAsyncPayloadContract error = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_ERROR)", "XL6_FUTURE_PAYLOAD_ERROR"};
-    static const XL6_IrCgenAsyncPayloadContract future = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_FUTURE)", "XL6_FUTURE_PAYLOAD_FUTURE"};
-    static const XL6_IrCgenAsyncPayloadContract generator = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_GENERATOR)", "XL6_FUTURE_PAYLOAD_GENERATOR"};
-    static const XL6_IrCgenAsyncPayloadContract native = {"xl6NativeFuturePayloadRuntimeV1Get()->Drop", NULL};
+    static const XL6_IrCgenAsyncPayloadContract value = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_VALUE)", "XL6_FUTURE_PAYLOAD_VALUE", XL6_IR_CGEN_LEAF_VALUE};
+    static const XL6_IrCgenAsyncPayloadContract string = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_STRING)", "XL6_FUTURE_PAYLOAD_STRING", XL6_IR_CGEN_LEAF_STRING};
+    static const XL6_IrCgenAsyncPayloadContract xvalue = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_XVALUE)", "XL6_FUTURE_PAYLOAD_XVALUE", 0};
+    static const XL6_IrCgenAsyncPayloadContract closure = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_CLOSURE)", "XL6_FUTURE_PAYLOAD_CLOSURE", 0};
+    static const XL6_IrCgenAsyncPayloadContract error = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_ERROR)", "XL6_FUTURE_PAYLOAD_ERROR", 0};
+    static const XL6_IrCgenAsyncPayloadContract future = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_FUTURE)", "XL6_FUTURE_PAYLOAD_FUTURE", 0};
+    static const XL6_IrCgenAsyncPayloadContract generator = {"xl6PayloadDropGet(XL6_FUTURE_PAYLOAD_GENERATOR)", "XL6_FUTURE_PAYLOAD_GENERATOR", 0};
+    static const XL6_IrCgenAsyncPayloadContract native = {"xl6NativeFuturePayloadRuntimeV1Get()->Drop", NULL, 0};
     switch ( abi ) {
     case XL6_IR_ASYNC_RESULT_OWNED_STRING:
         return &string;

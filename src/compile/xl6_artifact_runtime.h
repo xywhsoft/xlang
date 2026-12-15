@@ -1142,6 +1142,9 @@ struct XL6_IrCgenOptions;
 int xl6ArtifactRuntimePlanBuildWithOptions(const XL6_IrModule* module, XL6_ArtifactEntryAbi entry,
     const struct XL6_IrCgenOptions* options, XL6_ArtifactRuntimePlan* plan, XL6_DiagList* diags);
 struct XL6_IrCgenPlan;
+/* Keep a pending C emission consistent when package symbols extend the plan. */
+int xl6ArtifactRequireEmissionSymbols(XL6_ArtifactRuntimePlan*,struct XL6_IrCgenPlan*,
+    const char* const*,size_t);
 int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi entry,
     const struct XL6_IrCgenOptions* options, XL6_ArtifactRuntimePlan* plan,
     struct XL6_IrCgenPlan* emission, XL6_DiagList* diags);

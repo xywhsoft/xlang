@@ -415,7 +415,7 @@ done:
  * There is no implicit blocking-pool fallback for a language async body. */
 static int xl6IrCgenEmitAsyncLauncher(
     XL6_Output* out, const XL6_IrModule* module, const XL6_IrCallTarget* target,
-    XL6_DiagList* diags)
+    unsigned privateReadyPayloads, XL6_DiagList* diags)
 {
     const XL6_IrType* worker;
     const XL6_IrAsyncMachine* machine;
@@ -449,7 +449,7 @@ static int xl6IrCgenEmitAsyncLauncher(
     machine = xl6IrCgenAsyncMachine(module, target);
     if ( target->asyncDispatch == XL6_IR_ASYNC_DISPATCH_XRT_READY_FUTURE )
         return xl6IrCgenEmitAsyncReadyLauncher(
-            out, module, target, resultType, valueDestroy, workerMayRaise, workerResultType, diags);
+            out, module, target, resultType, valueDestroy, workerMayRaise, workerResultType, privateReadyPayloads, diags);
     if ( machine != NULL ) {
         int machineEmitted = 0;
         if ( !xl6IrCgenEmitAsyncMachine(

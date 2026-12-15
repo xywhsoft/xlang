@@ -14,7 +14,7 @@ static int xl6IrCgenNeedsXrtDeclarations(const XL6_IrCgenNeeds* needs)
          /* Even scalar-only machines emit physical Future/Promise frame
           * traces. Consume the canonical DECLARATION header, not a second
           * handwritten ownership ABI or an implementation amalgamation. */
-         needs->needsAsyncMachineRuntime || needs->needsAsyncTaskRuntime || needs->needsFutureContinuationRuntime || needs->needsGeneratorRuntime || needs->needsXValueIteratorRuntime ||
+         needs->privateReadyPayloads || needs->needsAsyncMachineRuntime || needs->needsAsyncTaskRuntime || needs->needsFutureContinuationRuntime || needs->needsGeneratorRuntime || needs->needsXValueIteratorRuntime ||
          needs->needsPersistenceDynamicFields ||
          needs->needsPrintRuntime || needs->needsDebugConsoleRuntime ||
          needs->textOutputBridgeOperations != 0 ||

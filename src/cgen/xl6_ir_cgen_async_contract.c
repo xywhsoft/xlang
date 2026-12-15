@@ -345,15 +345,24 @@ static int xl6IrCgenEmitActivationCapture(
 static int xl6IrCgenEmitAsyncReadyLauncher(
     XL6_Output* out, const XL6_IrModule* module, const XL6_IrCallTarget* target,
     const char* resultType, const char* valueDestroy, int workerMayRaise,
-    const char* workerResultType, XL6_DiagList* diags)
+    const char* workerResultType, unsigned privateReadyPayloads, XL6_DiagList* diags)
 {
     size_t parameter;
+    const char* policy = NULL;
     if ( target == NULL || target->asyncDispatch != XL6_IR_ASYNC_DISPATCH_XRT_READY_FUTURE ||
          resultType == NULL || valueDestroy == NULL ||
          (workerMayRaise && workerResultType == NULL) ||
          xl6IrCgenFindFunction(module, target->symbol) == NULL )
         return xl6IrCgenDiag(diags, module, target != NULL ? target->declaration : XL6_IR_NODE_INVALID,
                              "XLIR C emitter async ready-Future ABI is unresolved");
+    if (privateReadyPayloads) {
+        const XL6_IrCgenAsyncPayloadContract* contract = xl6IrCgenAsyncPayloadContract(target->asyncResultAbi);
+        if (!contract || !(contract->leaf & privateReadyPayloads))
+            return xl6IrCgenDiag(diags,module,target->declaration,"XLIR ready-Future policy is missing");
+        bool string = contract->leaf == XL6_IR_CGEN_LEAF_STRING;
+        valueDestroy = string ? "xl6FuturePayloadDropString" : "xl6FuturePayloadDropValue";
+        policy = string ? "xlir_ready_string" : "xlir_ready_value";
+    }
     xl6OutputPrintf(out, "static xfuture* xlir_async_start_raw_%u(", (unsigned int)target->symbol);
     if ( target->parameterCount == 0 ) xl6OutputPuts("void", out);
     for ( parameter = 0; parameter < target->parameterCount; ++parameter ) {
@@ -395,7 +404,8 @@ static int xl6IrCgenEmitAsyncReadyLauncher(
             "        xrtErrorFree(error); xrtPromiseDestroy(promise); return future; }\n"
             "    *value = worker.value;\n", valueDestroy);
     xl6OutputPuts("    if (!", out);
-    if (!xl6IrCgenEmitAsyncPayloadPublish(out,module,target->workerReturnType, target->asyncResultAbi, "promise", "value")) return 0;
+    if (policy) xl6OutputPrintf(out,"xrtPromiseResolveOwnedPolicyV1(promise, value, &%s)",policy);
+    else if (!xl6IrCgenEmitAsyncPayloadPublish(out,module,target->workerReturnType, target->asyncResultAbi, "promise", "value")) return 0;
     xl6OutputPuts(") {\n", out);
     xl6IrCgenEmitActivationFailure(out);
     xl6IrCgenEmitActivationCleanupBegin(out, 1);

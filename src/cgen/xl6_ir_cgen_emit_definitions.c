@@ -346,7 +346,7 @@ static int xl6IrCgenEmitModuleDefinitions(
     for ( i = 0; i < module->callTargetCount; ++i ) {
         if ( module->callTargets[i].reachability != XL6_IR_REACHABILITY_UNREACHABLE &&
              module->callTargets[i].kind == XL6_IR_CALL_TARGET_INTERNAL_ASYNC &&
-             (!xl6IrCgenEmitAsyncLauncher(out, module, &module->callTargets[i], diags) ||
+             (!xl6IrCgenEmitAsyncLauncher(out, module, &module->callTargets[i], needs->privateReadyPayloads, diags) ||
               !xl6IrCgenEmitLaunchOutcomeBoundary(out, module, &module->callTargets[i], diags)) ) return 0;
     }
     for ( i = 0; i < module->callTargetCount; ++i ) {

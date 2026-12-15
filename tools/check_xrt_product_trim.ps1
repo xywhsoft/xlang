@@ -323,6 +323,33 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "ready_future_scalar"
+        Source = "test\cases\stdlib_async_ready_scalar_trim.xl"
+        Required = @("XRT_MODULE_FUTURE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_FUTURE_CONTINUE", "XRT_MODULE_CANCEL")
+        RequiredGeneratedC = @("xl6_future_leaf.h", "xrtPromiseResolveOwnedPolicyV1(promise, value, &xlir_ready_value)", "xl6FutureLeafObserveOutcome(")
+        ForbiddenGeneratedC = @("xl6PayloadResolveOwned(", "xlir_ready_string", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "ready_future_text_and_failure"
+        Source = "test\cases\stdlib_async_ready_trim.xl"
+        Required = @("XRT_MODULE_FUTURE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_FUTURE_CONTINUE")
+        RequiredGeneratedC = @("xl6_future_leaf.h", "&xlir_ready_value", "&xlir_ready_string", "xl6FuturePayloadDropString(value, NULL)", "xl6FutureLeafObserveOutcome(")
+        ForbiddenGeneratedC = @("xl6PayloadResolveOwned(", "xl6PayloadDropGet(", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "ready_future_global"
+        Source = "test\cases\stdlib_async_ready_global_trim.xl"
+        Required = @("XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE")
+        Forbidden = @()
+        RequiredGeneratedC = @("xl6PayloadResolveOwned(promise, value, XL6_FUTURE_PAYLOAD_VALUE)", "xl6PayloadObserveOutcome(")
+        ForbiddenGeneratedC = @("xl6_future_leaf.h", "xlir_ready_value")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "generator_regex_private"
         Source = "test\cases\stdlib_generator_private_trim.xl"
         Required = @("XRT_MODULE_REGEX_MATCH", "XRT_MODULE_ATOMIC")

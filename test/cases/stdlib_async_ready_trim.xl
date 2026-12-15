@@ -1,0 +1,41 @@
+// Awaiting a ready string twice must produce independent owned results.
+async func label(string name) as string
+    return "ready:" + name
+end
+
+async func answer(int n) as int
+    assert n >= 0
+    return n + 1
+end
+
+async func present() as bool
+    return true
+end
+
+if await present()
+    future<string> text = label("one")
+    string first = await text
+    assert first == "ready:one"
+    first += "!"
+    assert first == "ready:one!" and (await text) == "ready:one"
+    assert text.isDone() and not task.cancel(text)
+    assert (await answer(41)) == 42
+
+    // Worker failures must be published and remain observable on a second await.
+    future<int> failure = answer(-1)
+    assert failure.isFailed() and not failure.wait()
+    int caught = 0
+    int attempts = 0
+    while attempts < 2
+        attempts += 1
+        try
+            int unexpected = await failure
+            caught -= 1
+        catch e
+            if e.kind == "AssertionError" then caught += 1 end
+        end
+    end
+    assert caught == 2
+else
+    assert false
+end

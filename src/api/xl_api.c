@@ -2772,7 +2772,7 @@ static int xlCompileUnitToExternalOutputWithC(
         xlSetCompileDiagError(ctx, unit);
         goto cleanup;
     }
-    if(!xl6ArtifactRuntimeRequireSymbols(&artifactRuntime,
+    if(!xl6ArtifactRequireEmissionSymbols(&artifactRuntime,&emission,
         (const char* const*)unit->importDeps.runtimeSymbols.items,unit->importDeps.runtimeSymbols.count)){
         xlSetError(ctx,"package declares an unknown resident runtime symbol");goto cleanup;
     }

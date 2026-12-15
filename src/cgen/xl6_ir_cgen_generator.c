@@ -665,17 +665,7 @@ static bool xl6IrCgenTrivialGeneratorItem(XL6_IrGeneratorYieldAbi abi)
  * string still owns storage, so require both transfer and cleanup proofs. */
 static bool xl6IrCgenTrivialGenerators(const XL6_IrModule* module)
 {
-    if (!module->generatorMachineCount || module->asyncMachineCount ||
-        module->exportCount || module->globalExportCount || xl6IrCgenHasNativeGraph(module)) return false;
-    /* A raw foreign declaration can introduce another producer or consumer
-     * outside the verified machines, including a resident runtime address. */
-    for (size_t i=0;i<module->callTargetCount;++i) {
-        const XL6_IrCallTarget* target=&module->callTargets[i];
-        if (target->reachability!=XL6_IR_REACHABILITY_UNREACHABLE &&
-            target->kind==XL6_IR_CALL_TARGET_EXTERN_C &&
-            target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_NONE &&
-            !xl6IrRuntimeDirectBridgeTargetMatches(module,target)) return false;
-    }
+    if (!module->generatorMachineCount) return false;
     for (size_t i=0;i<module->generatorMachineCount;++i) {
         const XL6_IrGeneratorMachine* machine=&module->generatorMachines[i];
         if (machine->status!=XL6_IR_GENERATOR_MACHINE_ANALYZED ||
