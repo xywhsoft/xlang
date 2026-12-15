@@ -15,11 +15,7 @@ static xtypedarray* live;
 static unsigned creates, drops, missing;
 static bool watchItems, reading, appending, relocate;
 static unsigned typedCounts;
-static size_t typedCount(const xtypedarray* array)
-{
-    ++typedCounts;
-    return xrtTypedArrayCount(array);
-}
+static bool watchExtents;
 static xtypedarray* create(const xrttype* type)
 {
     assert(!live && type==xrtTypeInt64());
@@ -54,6 +50,17 @@ static int64_t observe(int64_t value)
 }
 static int64_t count(const xvalue* array) { return observe(xl6CollectionCountV1(array)); }
 static int64_t capacity(const xvalue* array) { return observe(xl6ArrayMethodCapacityV1(array)); }
+static size_t typedCount(const xtypedarray* array)
+{
+    ++typedCounts;
+    size_t n=xrtTypedArrayCount(array);
+    return watchExtents ? (size_t)observe((int64_t)n) : n;
+}
+static size_t typedCapacity(const xtypedarray* array)
+{
+    size_t n=xrtTypedArrayCapacity(array);
+    return watchExtents ? (size_t)observe((int64_t)n) : n;
+}
 static bool run(void)
 {
     ++drained;
@@ -86,6 +93,7 @@ static xvalue* snapshot(const xvalue* array)
 #define xrtTypedArrayCreate create
 #define xrtTypedArrayDestroy destroy
 #define xrtTypedArrayCount typedCount
+#define xrtTypedArrayCapacity typedCapacity
 #define xrtTypedArrayData writable
 #define xrtTypedArrayConstData readable
 #define __atomic_load_n(p,order) (poll(),__atomic_load_n((p),(order)))
@@ -94,6 +102,7 @@ static xvalue* snapshot(const xvalue* array)
 #undef xrtTypedArrayConstData
 #undef xrtTypedArrayData
 #undef xrtTypedArrayCount
+#undef xrtTypedArrayCapacity
 #undef xrtTypedArrayDestroy
 #undef xrtTypedArrayCreate
 #undef xl6ArrayMethodCapacityV1
@@ -105,8 +114,12 @@ int main(void)
     assert(xrtMemDebugEnable(true));
     xmemdebugsnapshot before,after;
     xrtMemDebugSnapshot(&before);
-    for (int cap=0;cap<=1;++cap) {
-        xlir_result_i64 (*measure)(int64_t,int64_t)=cap ? xlir_fn_2 : xlir_fn_1;
+    watchExtents=true;
+    for (int path=0;path<4;++path) {
+        int cap=path%2;
+        xlir_result_i64 (*measure)(int64_t,int64_t)=path<2 ?
+            (cap ? xlir_fn_2 : xlir_fn_1) : (cap ? xlir_fn_17 : xlir_fn_16);
+        unsigned entered=creates;
         reads=polls=at=0;
         failRead=true;
         xlir_result_i64 r=measure(8,0);
@@ -140,7 +153,10 @@ int main(void)
 #else
         assert(reads==7);
 #endif
+        assert(!live && creates==drops && (creates!=entered)==(path<2));
     }
+    watchExtents=false;
+    creates=drops=0;
     reads=0;
     xlir_result_i64 r=xlir_fn_3(7);
     assert(r.ok && r.value==18 && reads==7);
@@ -238,6 +254,27 @@ int main(void)
     r=xlir_fn_14(7,INT64_MAX);
     assert(!r.ok && !live && xrtErrorKind(xrtGetError())==XERR_RANGE);
     xrtClearError();
+    // Size methods alone also qualify. Keep the checked range error
+    // and unwind the single owner when either allocation fails.
+    for (unsigned path=0;path<3;++path) {
+        r=path==0 ? xlir_fn_1(-1,1) : path==1 ? xlir_fn_2(-1,1) : xlir_fn_18(-1);
+        assert(!r.ok && !live && creates==drops && xrtErrorKind(xrtGetError())==XERR_RANGE);
+        xrtClearError();
+        for (unsigned point=0;point<=2;++point) {
+            unsigned entered=creates;
+            assert(xrtMemDebugFailAfter(point));
+            r=path==0 ? xlir_fn_1(19,1) : path==1 ? xlir_fn_2(19,1) : xlir_fn_18(19);
+            bool failed=xrtMemDebugFailTriggered();
+            xrtMemDebugFailClear();
+            assert(!live && creates==drops && failed==(point<2));
+            if (failed) {
+                assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_MEMORY);
+                xrtClearError();
+            } else {
+                assert(creates==entered+1 && r.ok && (path==1 ? r.value>=19 : r.value==19));
+            }
+        }
+    }
     for (unsigned growth=0;growth<2;++growth) for (unsigned point=0;;++point) {
         assert(point<32 && xrtMemDebugFailAfter(point));
         r=growth ? xlir_fn_15(513) : xlir_fn_14(513,513);

@@ -183,6 +183,42 @@ func appendEnds(int size) as int
     return data[0] + data[-1]
 end
 
+// Keep a managed receiver as a control for the same extent and cleanup
+// operations. The private native owner proof is specific to array<int>.
+func managedLength(int size, int limit) as int
+    array<uint8> data = array<uint8>[]
+    assert data.resize(size)
+    int total = 0
+    for i in range(limit)
+        total += data.length + i
+    end
+    return total
+end
+
+func managedCapacity(int size, int limit) as int
+    array<uint8> data = array<uint8>[]
+    assert data.reserve(size)
+    int total = 0
+    for i in range(limit)
+        total += data.capacity() + i
+    end
+    return total
+end
+
+func sizedSnapshot(int size) as int
+    array<int> data = array<int>[]
+    assert data.reserve(size)
+    assert data.resize(size)
+    int total = 0
+    for item in data
+        total += item + 1
+    end
+    return total
+end
+
+assert managedLength(8, 7) == 77
+assert managedCapacity(8, 7) == 7 * managedCapacity(8, 1) + 21
+assert sizedSnapshot(0) == 0 and sizedSnapshot(19) == 19
 assert fillOnly(0, 0) == 0 and fillOnly(8, 3) == 8
 assert appendEnds(0) == 0 and appendEnds(513) == 514
 assert growAndRead(0, 3) == 21 and growAndRead(8, 3) == 129

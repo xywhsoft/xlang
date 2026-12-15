@@ -723,7 +723,7 @@ static bool xl6IrCgenPlanArrayOwner(const XL6_IrModule* module,const XL6_IrFunct
         !element->displayName || strcmp(element->displayName,"int")!=0) return false;
 
     const XL6_IrInstruction* binding=NULL;
-    bool populated=false,local=true;
+    bool needsStorage=false,local=true;
     size_t end=function->firstInstruction+function->instructionCount;
     for (size_t i=function->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
@@ -751,6 +751,7 @@ static bool xl6IrCgenPlanArrayOwner(const XL6_IrModule* module,const XL6_IrFunct
             xl6IrCgenByteLoopArgs(module,use,ins->result,0)) continue;
         if (xl6IrCgenPrivateArrayExtent(module,function,ins,use)) {
             if (!table->sites[use->result].borrowedXvalueRetain) local=false;
+            needsStorage=true;
             continue;
         }
         if (use->kind==XL6_IR_INSTR_RUNTIME_CALL &&
@@ -758,7 +759,7 @@ static bool xl6IrCgenPlanArrayOwner(const XL6_IrModule* module,const XL6_IrFunct
              use->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) &&
             use->result && table->sites[use->result].nativeArrayWrite &&
             module->operands[use->firstOperand]==ins->result) {
-            populated=true;
+            needsStorage=true;
             continue;
         }
         if (use->kind!=XL6_IR_INSTR_RUNTIME_CALL || use->runtimeOp!=XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW ||
@@ -769,9 +770,9 @@ static bool xl6IrCgenPlanArrayOwner(const XL6_IrModule* module,const XL6_IrFunct
         const XL6_IrInstruction* scalar=xl6IrCgenValueDefinition(module,module->operands[box->firstOperand],NULL);
         if (!scalar || scalar->type!=itemType) return false;
         local=false;
-        populated=true;
+        needsStorage=true;
     }
-    if (!binding || !populated) return false;
+    if (!binding || !needsStorage) return false;
     const XL6_IrInstruction* create=xl6IrCgenFreshArrayLiteral(module,function,binding);
     if (!create || create->type!=source->type || !xl6IrCgenStackArrayCheckedUses(module,create,2)) return false;
     if (local && table->borrowSlots[source-module->storages].nativeI64Array &&
@@ -803,7 +804,7 @@ static bool xl6IrCgenNativeArrayLoad(const XL6_IrModule* module,const XL6_IrFunc
         xl6IrCgenActiveValues->borrowSlots[slot-module->storages].nativeI64Array;
 }
 
-static void xl6IrCgenPlanNativeArrayWrites(const XL6_IrModule* module,const XL6_IrFunction* function,
+static void xl6IrCgenPlanNativeArrays(const XL6_IrModule* module,const XL6_IrFunction* function,
     size_t first,size_t end)
 {
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
@@ -865,18 +866,20 @@ static bool xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,cons
     if (!xl6IrCgenActiveValues || xl6IrCgenActiveValues->module!=module) return false;
     size_t end=function->firstInstruction+function->instructionCount;
     size_t first=end;
-    bool append=false,set=false,clone=false;
+    bool writes=false,extent=false,clone=false;
     for (size_t i=function->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
         if (ins->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE && first==end && xl6IrCgenNativeI64Array(module,ins->type)) first=i;
-        if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) append=true;
-        if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) set=true;
+        if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW ||
+            ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) writes=true;
+        if (!extent && ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_TYPED_COLLECTION_METHOD &&
+            xl6IrCgenArrayExtentMethod(module,ins)) extent=true;
         if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_CLONE) clone=true;
     }
-    bool writes=first<end && (append || set);
-    if (writes) xl6IrCgenPlanNativeArrayWrites(module,function,first,end);
+    if (first==end || (!writes && !extent)) return false;
+    xl6IrCgenPlanNativeArrays(module,function,first,end);
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
-    if (!writes || !table->borrowSlots) return writes;
+    if (!table->borrowSlots) return writes;
     size_t blockEnd=function->firstBlock+function->blockCount;
     for (size_t b=function->firstBlock;clone && b<blockEnd;++b) {
         XL6_IrCgenArrayLoop loop;
@@ -888,15 +891,16 @@ static bool xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,cons
                 table->sites[loop.clone->result].retainArraySnapshot=true;
         }
     }
-    /* A private writer need not have a subsequent traversal. Prove the
-     * complete use set once per binding, after all its write sites and
-     * any scalar snapshot have been classified. */
+    /* A private builder need not have a subsequent traversal. Extent
+     * methods use a staged receiver, so start at the original borrow.
+     * The whole-binding proof still has to approve every use. */
     if (readBlocks) return writes;
     for (size_t i=first;i<end;++i) {
-        const XL6_IrInstruction* write=&module->instructions[i];
-        if (write->kind!=XL6_IR_INSTR_RUNTIME_CALL || !write->operandCount || !write->result ||
-            !table->sites[write->result].nativeArrayWrite || table->sites[write->result].reassigned) continue;
-        const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,module->operands[write->firstOperand],NULL);
+        const XL6_IrInstruction* use=&module->instructions[i];
+        if (use->kind!=XL6_IR_INSTR_RUNTIME_CALL || !use->operandCount || !use->result) continue;
+        const XL6_IrCgenValueSite* site=&table->sites[use->result];
+        if (site->reassigned || (!site->nativeArrayWrite && !(extent && site->borrowedXvalueRetain))) continue;
+        const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,module->operands[use->firstOperand],NULL);
         if (!xl6IrCgenNativeArrayLoad(module,function,load) || table->sites[load->result].localI64Array) continue;
         const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,load->targetSymbol);
         if (slot->kind!=XL6_IR_STORAGE_LOCAL) continue;
