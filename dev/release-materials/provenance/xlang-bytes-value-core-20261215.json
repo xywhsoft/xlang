@@ -1,0 +1,158 @@
+{
+  "date": "2026-12-15",
+  "scope": "Win64 TCC standalone binaries. Public ABI and generated release trees unchanged.",
+  "commits": {
+    "core": "6763f0a49471d11c6489f8d72ef15b613c38c2d7",
+    "split": "671230587f1c64bc5e431fc3c0b8edd89a6b5907"
+  },
+  "method": [
+    "Arrays give PE length and .text virtual size in bytes. Use a fixed path per pair. Different filenames or alignment can change file length. Isolate concurrent Cgen edits and link the changed compiler units against the same baseline.",
+    "Run JIT and AOT, build checked modules and compare stdout, stderr, status, generated module C and preprocessed XRT features. Check for unwanted runtime DLL imports. Cross-check the five end-to-end changes with independent paired builds.",
+    "The 200-case product run uses an isolated source driver, the tracked trim case table and the refreshed packed VFS. Count transitive XRT_FEATURE_VALUE with gcc -E -dM. Every common case outside the five listed retained its .text size and VALUE presence."
+  ],
+  "selection": [
+    "Private byte reads, writes, primitive checked casts and type identity need only core value APIs. Dynamic equality, public boundaries and global graph ownership retain their providers.",
+    "Only the extracted collection checker imports xrtValueIterCreate, xrtValueIterAdvance and xrtValueIterDestroy. The scalar object still owns type identity, primitive domain and range checks. The collection provider depends on that same scalar implementation.",
+    "All five measured programs still use xvalue. The first three remove collection and graph features. The other two retain the same features and save the unreferenced iterator code."
+  ],
+  "pairedBeforeAndAfter": {
+    "nullable_bytes_cast": {
+      "before": [
+        368128,
+        336117
+      ],
+      "after": [
+        196608,
+        174133
+      ],
+      "removed": [
+        "ARRAY",
+        "AVL",
+        "AVL_TREE",
+        "INT_MAP",
+        "MAP",
+        "POOL",
+        "POOL_PAGE",
+        "PTR_ARRAY",
+        "SET",
+        "VALUE_CONTAINER",
+        "VALUE_GRAPH"
+      ]
+    },
+    "checked_bytes": {
+      "before": [
+        357888,
+        325685
+      ],
+      "after": [
+        186880,
+        164645
+      ],
+      "removed": [
+        "ARRAY",
+        "AVL",
+        "AVL_TREE",
+        "INT_MAP",
+        "MAP",
+        "POOL",
+        "POOL_PAGE",
+        "PTR_ARRAY",
+        "SET",
+        "VALUE_CONTAINER",
+        "VALUE_GRAPH"
+      ]
+    },
+    "hmac_buffer_digest_mixed": {
+      "before": [
+        399872,
+        366303
+      ],
+      "after": [
+        239104,
+        214559
+      ],
+      "removed": [
+        "AVL",
+        "AVL_TREE",
+        "INT_MAP",
+        "MAP",
+        "POOL",
+        "POOL_PAGE",
+        "PTR_ARRAY",
+        "SET",
+        "VALUE_CONTAINER",
+        "VALUE_GRAPH"
+      ]
+    },
+    "typed_set": {
+      "before": [
+        764928,
+        681733
+      ],
+      "after": [
+        763904,
+        680773
+      ],
+      "removed": []
+    },
+    "async_global_boxed": {
+      "before": [
+        937472,
+        846789
+      ],
+      "after": [
+        936960,
+        845829
+      ],
+      "removed": []
+    }
+  },
+  "stagePairs": {
+    "stable": {
+      "count": 19,
+      "changed": [
+        "checked_bytes",
+        "nullable_bytes_cast",
+        "hmac_buffer_digest_mixed",
+        "mutable"
+      ]
+    },
+    "split": {
+      "count": 20,
+      "changed": [
+        "nullable_bytes_cast",
+        "async_global_boxed",
+        "typed_set",
+        "stdlib_bytes_defaults",
+        "clone",
+        "collections"
+      ]
+    }
+  },
+  "checks": {
+    "productCases": 200,
+    "withoutValue": 186,
+    "withValue": 14,
+    "artifactFixtures": 32,
+    "dependencyPairs": 2205225,
+    "precompiledObjects": 1660,
+    "native": "Windows GCC and Ubuntu GCC with ASan and UBSan on Ubuntu, both at -O0 and -O2. 14 checks with eight allocation prefixes per platform.",
+    "nativeFixture": "The original float32 probe failed against the pre-split implementation too. Check zero identity as an argument error, then use a valid identity for precision and signed zero. Distinguish nominal IDs from primitive byte domains. Use the selected platform SDK."
+  },
+  "remaining": [
+    "async_global_boxed",
+    "async_worker_boxed",
+    "checked_bytes",
+    "bytes_dynamic_equality",
+    "nullable_bytes_cast",
+    "var_number_text",
+    "hmac_digest_mixed",
+    "hmac_buffer_digest_mixed",
+    "chacha20_mixed",
+    "crypto_buffer_hex_mixed",
+    "crypto_byte_pairs_mixed",
+    "digest_stream_mixed",
+    "class_lifetime",
+    "typed_set"
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-15",
+  "commit": "cbd422a5866b7299664ef3f9ac8b1d4420e01574",
+  "scope": "Verified private Windows x64 standalone generators. No change to the release tree or to public ABI.",
+  "selection": "Only typed generator roots without a continuation frame or a Future payload use the smaller capture object. The object rejects Future slots. Full and typed async objects retain their previous text bytes.",
+  "object": {
+    "tccCombinedTextBytes": {
+      "full": 6150,
+      "typedAsync": 5132,
+      "typedGenerator": 4971
+    },
+    "removedUndefinedSymbols": [
+      "xrtFutureDestroy",
+      "xrtFutureOwnership"
+    ],
+    "extraPrecompiledObjects": 1,
+    "removedFeatures": [
+      "FUTURE",
+      "CANCEL",
+      "COND"
+    ],
+    "valuePresentBeforeAndAfter": false
+  },
+  "method": "Each array gives PE length and .text virtual size in bytes. Paired paths and compiler lowering were fixed. Compare JIT and standalone output and status, build a checked module, compare generated module C and inspect PE imports and preprocessed XRT features. Exact file lengths may vary with path and alignment.",
+  "windowsPairs": {
+    "cgen_generator_string_resource": {
+      "before": [
+        353280,
+        324468
+      ],
+      "after": [
+        307712,
+        282020
+      ]
+    },
+    "genLive": {
+      "before": [
+        315392,
+        287556
+      ],
+      "after": [
+        269312,
+        245108
+      ]
+    },
+    "globalErrorGen": {
+      "before": [
+        311808,
+        284148
+      ],
+      "after": [
+        266240,
+        241700
+      ]
+    },
+    "genInt": {
+      "before": [
+        308736,
+        281540
+      ],
+      "after": [
+        263168,
+        239076
+      ]
+    }
+  },
+  "probes": {
+    "genLive": [
+      "func seq(string source) as generator<string>",
+      "    yield source",
+      "    yield \"last\"",
+      "end",
+      "generator<string> pending = seq(\"first\")",
+      "generator<string> next = seq(\"second\")",
+      "int hits = 0",
+      "for v in pending",
+      "    hits += 1",
+      "    break",
+      "end",
+      "assert hits == 1"
+    ],
+    "globalErrorGen": [
+      "func cause() as error",
+      "    try",
+      "        throw ValueError \"original\"",
+      "    catch reason",
+      "        return reason",
+      "    end",
+      "    return null",
+      "end",
+      "error retained = cause()",
+      "assert retained.message == \"original\"",
+      "",
+      "func seq(error value) as generator<error>",
+      "    yield value",
+      "end",
+      "generator<error> pending = seq(retained)"
+    ],
+    "genInt": [
+      "func seq(int x) as generator<int>",
+      "    yield x",
+      "    yield x+1",
+      "end",
+      "generator<int> pending = seq(41)",
+      "int total = 0",
+      "for v in pending",
+      "    total += v",
+      "end",
+      "assert total == 83"
+    ]
+  },
+  "checks": {
+    "paired": 21,
+    "unchangedControls": 17,
+    "rebuiltWithConcurrentLowering": 23,
+    "integratedCases": "The 21 paired sources plus the ready-only Future capture and the typed set. Outputs and sizes matched. The two additional programs matched the earlier compiler.",
+    "productCases": 199,
+    "withoutValue": 186,
+    "priorProductCases": 198,
+    "priorCasesChanged": [
+      "generator_string_global"
+    ],
+    "dependencyPairs": 2202256,
+    "fixtures": 30,
+    "vfsTests": 5,
+    "layout": "V1, V2 and V3 ordinary and activation slots checked in both restricted variants.",
+    "hosts": "Windows and Ubuntu GCC at -O0 and -O2, including external retention on live generators and allocation counters.",
+    "windowsAllocationFailurePositions": {
+      "genLive": 59,
+      "globalErrorGen": 55,
+      "globalFutureGen": 65,
+      "cgen_generator_string_resource": 95,
+      "genInt": 39
+    }
+  },
+  "limitations": "Private local fast paths and real Future captures keep their existing behavior. The separate dropped active worker retirement issue documented in xlang-typed-global-owners-20261215.json remains outside this change."
+}
