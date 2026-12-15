@@ -1,0 +1,208 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64 standalone TCC, source-built test drivers. No release update or public ABI change.",
+  "commits": {
+    "priorSizeBaseline": "dbe17fe273feda4b3de8b28ee8597a456673adfa",
+    "sharedCore": "9a2c6e1ab7b630fb6fe7f167a36dc2122d8c71ff",
+    "residentSpecialization": "49ba0f648287c3abcef1efdbe33860142921ebb9",
+    "privateCalls": "c98b2f6c268a866399db7dc7fd10586e240e6868"
+  },
+  "casesBlob": "979ffbb834923364c96452f785039fe1736c2cd5",
+  "measurement": [
+    "For each PE file measure on-disk bytes and the virtual size of .text. File alignment and paths can shift the first number. The candidate includes parallel loop and boxing emitter work through 1666c6dd2. Tests used isolated source drivers and the product case table, not the installed SDK CLI.",
+    "Inspect generated C and preprocess xl6_xrt_impl.c with the matching headers using gcc -E -dM. Check XRT_FEATURE_VALUE after transitive expansion. The three focused cases also checked DLL imports, native plans, C syntax at O0/O2 and the legacy-name rejection.",
+    "Private outputs retain the independent output allocation, validation, error handling and ownership cleanup. No input copy is required for proven private views. Escaping or writable results, shared handles and suspended calls keep the resident ABI. This measures executable size, not zero execution overhead."
+  ],
+  "stdlib_crypto_chacha20_only": {
+    "before": {
+      "peBytes": 433664,
+      "textBytes": 398852
+    },
+    "after": {
+      "peBytes": 156672,
+      "textBytes": 136885
+    },
+    "removedDefines": [
+      "XRT_MODULE_MUTEX",
+      "XRT_MODULE_VALUE",
+      "XRT_MODULE_VALUE_CONTAINER",
+      "XRT_MODULE_VALUE_GRAPH"
+    ]
+  },
+  "productSuite": {
+    "executed": 179,
+    "passed": 179,
+    "withoutValue": 167,
+    "retainingValue": [
+      "regex_presence_worker_private",
+      "checked_bytes",
+      "nullable_bytes_cast",
+      "var_number_text",
+      "hmac_digest_mixed",
+      "hmac_buffer_digest_mixed",
+      "chacha20_mixed",
+      "crypto_buffer_hex_mixed",
+      "crypto_byte_pairs_mixed",
+      "digest_stream_mixed",
+      "class_lifetime",
+      "typed_set"
+    ],
+    "selected": {
+      "chacha20_without_buffer": {
+        "peBytes": 156672,
+        "textBytes": 136885,
+        "xrtFeatureValue": false
+      },
+      "chacha20_private_inputs": {
+        "peBytes": 278016,
+        "textBytes": 253676,
+        "xrtFeatureValue": false
+      },
+      "chacha20_mixed": {
+        "peBytes": 535552,
+        "textBytes": 498012,
+        "xrtFeatureValue": true
+      }
+    }
+  },
+  "pairedProbes": {
+    "comparison": "Build the same 44 inputs before and after for sizes. Compare the new AOT output with the JIT output of both the previous lowering and the new compiler. Include named arguments, mixed views, nested calls, empty input, bad limits and counters, mutability, dynamic and asynchronous uses.",
+    "peSmaller": 40,
+    "textSmaller": 40,
+    "unchanged": [
+      "bytes-111-return",
+      "text-11-return",
+      "shared",
+      "async"
+    ],
+    "larger": 0,
+    "withoutValue": 11,
+    "notes": "The suffix digits select literal (0) or managed parameter (1) in key, nonce and optionally data order. The cbytes probe explicitly adopts three XRT buffers and compares text, bytes and Buffer inputs.",
+    "selected": {
+      "bytes-000": {
+        "before": {
+          "peBytes": 368640,
+          "textBytes": 336261
+        },
+        "after": {
+          "peBytes": 160256,
+          "textBytes": 140741
+        },
+        "xrtFeatureValueAfter": false
+      },
+      "text-00": {
+        "before": {
+          "peBytes": 368640,
+          "textBytes": 336277
+        },
+        "after": {
+          "peBytes": 161280,
+          "textBytes": 141061
+        },
+        "xrtFeatureValueAfter": false
+      },
+      "buffer-00": {
+        "before": {
+          "peBytes": 476160,
+          "textBytes": 438844
+        },
+        "after": {
+          "peBytes": 185856,
+          "textBytes": 164444
+        },
+        "xrtFeatureValueAfter": false
+      },
+      "bytes-111": {
+        "before": {
+          "peBytes": 371200,
+          "textBytes": 338581
+        },
+        "after": {
+          "peBytes": 369152,
+          "textBytes": 336517
+        },
+        "xrtFeatureValueAfter": true
+      },
+      "cbytes": {
+        "before": {
+          "peBytes": 583168,
+          "textBytes": 533852
+        },
+        "after": {
+          "peBytes": 286208,
+          "textBytes": 252732
+        },
+        "xrtFeatureValueAfter": false
+      },
+      "shared": {
+        "before": {
+          "peBytes": 476672,
+          "textBytes": 439372
+        },
+        "after": {
+          "peBytes": 476672,
+          "textBytes": 439372
+        },
+        "xrtFeatureValueAfter": true
+      },
+      "async": {
+        "before": {
+          "peBytes": 808448,
+          "textBytes": 735524
+        },
+        "after": {
+          "peBytes": 808448,
+          "textBytes": 735524
+        },
+        "xrtFeatureValueAfter": true
+      }
+    }
+  },
+  "checks": [
+    "Three focused cases passed JIT, module, Windows AOT and Linux embedded execution. The XLIR contract driver rejected 20, 56 and 51 mutations. Fifteen adjacent JIT pairs matched. Two had only renamed view locals and identical PE and .text sizes, and the other thirteen had byte-identical generated C.",
+    "Windows and Linux native managed hosts passed 48 allocation prefixes each. Paired generated-C hosts checked five error cases and allocation failure at every prefix with balanced live bytes, counts and invalid/double free counters. The combined three-call probe exercised 22 vs 6 failing prefixes, a final-block variant 25 vs 7 and an empty-result variant 25 vs 7. Sixteen Windows DLL exports and three exported results matched.",
+    "Windows blocked execution of older AOT control images for stdlib_crypto_chacha20_values and stdlib_crypto with WinError 225. No successful execution of those Windows controls is claimed. The new values case passed the Windows suite."
+  ],
+  "followUp": {
+    "scope": "Seven separate JIT and Windows AOT probes of test/cases/stdlib_regex_presence_worker_trim.xl and smaller controls. No generated module called xrtValue directly. The local regex probe omits the value runtime. A bool-only generator and an async bool result each retain it without regex.",
+    "controls": {
+      "local": {
+        "peBytes": 307200,
+        "textBytes": 250741,
+        "xrtFeatureValue": false
+      },
+      "simple": {
+        "peBytes": 147968,
+        "textBytes": 128053,
+        "xrtFeatureValue": false
+      },
+      "yield": {
+        "peBytes": 831488,
+        "textBytes": 731332,
+        "xrtFeatureValue": true
+      },
+      "yieldScalar": {
+        "peBytes": 667136,
+        "textBytes": 604404,
+        "xrtFeatureValue": true
+      },
+      "awaitText": {
+        "peBytes": 958976,
+        "textBytes": 850020,
+        "xrtFeatureValue": true
+      },
+      "awaitBool": {
+        "peBytes": 677376,
+        "textBytes": 613172,
+        "xrtFeatureValue": true
+      },
+      "both": {
+        "peBytes": 971776,
+        "textBytes": 862340,
+        "xrtFeatureValue": true
+      }
+    },
+    "generator": "The bool generator has an empty frame and one XL6_CAPTURE_TRIVIAL item. xl6_generator.c selects CAPTURE_V3, then CAPTURE_V2 and CAPTURE. The latter selects VALUE, CLOSURE, CELL and VALUE_ITERATOR. Evaluate a private trivial-frame path while preserving reentry, error scopes, ownership and code leases.",
+    "async": "FUTURE_PAYLOAD independently requires VALUE, RUNTIME_VALUE_FUTURE, CLOSURE and GENERATOR. Removing a regex dependency alone cannot remove these roots."
+  }
+}
