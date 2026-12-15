@@ -1,0 +1,168 @@
+import "xhttp-server" as http
+
+const int LIFECYCLE = 0
+const int VALIDATE = 1
+const int MISS = 2
+const int LOOKUP = 3
+const int CAPTURE = 4
+const int METHODS = 5
+
+extern "IndexHeap" struct Heap @header("index_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "indexBenchHeap" @header("index_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "indexBenchOpen" @header("index_reference.h") @no_raise func cOpen() as point
+extern "indexBenchClose" @header("index_reference.h") @no_raise func cClose(point index)
+extern "indexBenchLifecycle" @header("index_reference.h") @no_raise func cLifecycle(c_int n) as bool
+extern "indexBenchValidate" @header("index_reference.h") @no_raise func cValidate(c_int n) as bool
+extern "indexBenchMiss" @header("index_reference.h") @no_raise func cMiss(point index, c_int n) as bool
+extern "indexBenchLookup" @header("index_reference.h") @no_raise func cLookup(point index, c_int n) as bool
+extern "indexBenchCapture" @header("index_reference.h") @no_raise func cCapture(point index, c_int n) as bool
+extern "indexBenchMethods" @header("index_reference.h") @no_raise func cMethods(point index, c_int n) as bool
+
+func create(string getMethod, string routePattern) as http.HttpRouter
+    auto index = http.HttpRouter.open(http.HttpRouter.defaults())
+    bool ready = false
+    try
+        index.add(getMethod, routePattern, c_size(10))
+        index.freeze()
+        ready = true
+        return index
+    finally
+        if not ready then index.close() end
+    end
+end
+
+func nativeBatch(int task, point index, c_int n)
+    if task == LIFECYCLE then
+        assert cLifecycle(n)
+    elseif task == VALIDATE then
+        assert cValidate(n)
+    elseif task == MISS then
+        assert cMiss(index, n)
+    elseif task == LOOKUP then
+        assert cLookup(index, n)
+    elseif task == CAPTURE then
+        assert cCapture(index, n)
+    else
+        assert task == METHODS and cMethods(index, n)
+    end
+end
+
+func languageBatch(string getMethod, string headMethod, string routePattern, string path, string missing,
+                   http.HttpRouteVisitor readId, http.HttpMethodsVisitor readMethods,
+                   int task, http.HttpRouter? index, int n)
+    if task == LIFECYCLE then
+        for i in range(n)
+            auto route = create(getMethod, routePattern)
+            route.close()
+        end
+    elseif task == VALIDATE then
+        for i in range(n)
+            assert http.HttpRoute.validate(routePattern) == c_size(1)
+        end
+    elseif index == null then
+        throw RuntimeError "missing index"
+    elseif task == MISS then
+        for i in range(n)
+            auto s, count, flags, method, pattern, tag = index.lookup(getMethod, missing)
+            assert s == http.XHTTP_ROUTER_NOT_FOUND and count == c_size(0) and flags == c_uint(0)
+            assert tag == c_size(0) and method == null and pattern == null
+        end
+    elseif task == LOOKUP then
+        for i in range(n)
+            auto s, count, flags, method, pattern, tag = index.lookup(headMethod, path)
+            assert s == http.XHTTP_ROUTER_MORE and count == c_size(1)
+            assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
+            if method == null then throw RuntimeError "missing method" end
+            if pattern == null then throw RuntimeError "missing template" end
+            assert method == getMethod and pattern == routePattern
+        end
+    elseif task == CAPTURE then
+        for i in range(n)
+            auto s, count, flags, method, pattern, tag = index.lookup(headMethod, path, c_size(1), readId)
+            assert s == http.XHTTP_ROUTER_MATCH and count == c_size(1)
+            assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
+            if method == null then throw RuntimeError "missing method" end
+            if pattern == null then throw RuntimeError "missing template" end
+            assert method == getMethod and pattern == routePattern
+        end
+    else
+        assert task == METHODS
+        for i in range(n)
+            auto s, count = index.methods(path, c_size(2), readMethods)
+            assert s == http.XHTTP_ROUTER_MATCH and count == c_size(2)
+        end
+    end
+end
+
+func measure(string getMethod, string headMethod, string routePattern, string path, string missing,
+                   http.HttpRouteVisitor readId, http.HttpMethodsVisitor readMethods,
+                   int task, bool native, point raw, http.HttpRouter? index, int n)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        nativeBatch(task, raw, c_int(n))
+    else
+        languageBatch(getMethod, headMethod, routePattern, path, missing, readId, readMethods, task, index, n)
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func selectTask(string name) as int
+    if name == "lifecycle" then return LIFECYCLE end
+    if name == "validate" then return VALIDATE end
+    if name == "miss" then return MISS end
+    if name == "lookup" then return LOOKUP end
+    if name == "capture" then return CAPTURE end
+    if name == "methods" then return METHODS end
+    throw RuntimeError "unknown scenario"
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    int n = int(args[2])
+    int task = selectTask(string(args[3]))
+    // Prepare all input values and closures outside the timed intervals.
+    string getMethod = "GET"
+    string headMethod = "HEAD"
+    string routePattern = "/books/{id}"
+    string missing = "/gone"
+    string path = "/books/42"
+    string name = "id"
+    bytes id = b"42"
+    bytes getBytes = b"GET"
+    bytes headBytes = b"HEAD"
+    bytes blank = b""
+    http.HttpRouteVisitor readId = func(http.HttpRouteParams params)
+        assert (params.value(name) ?? blank) == id
+    end
+    http.HttpMethodsVisitor readMethods = func(http.HttpRouteMethods methods)
+        assert (methods.at(0) ?? blank) == getBytes and (methods.at(1) ?? blank) == headBytes
+    end
+    point raw = null
+    http.HttpRouter? index = null
+    try
+        if task != LIFECYCLE and task != VALIDATE then
+            if native then
+                raw = cOpen()
+                assert raw != null
+            else
+                index = create(getMethod, routePattern)
+            end
+        end
+        measure(getMethod, headMethod, routePattern, path, missing, readId, readMethods, task, native, raw, index, 1)
+        measure(getMethod, headMethod, routePattern, path, missing, readId, readMethods, task, native, raw, index, n)
+    finally
+        if raw != null then cClose(raw) end
+        if index != null then index.close() end
+    end
+    return 0
+end

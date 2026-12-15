@@ -21,12 +21,23 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.assertEqual(rows["xrtHttpServerRouteEvents"]["status"], "mapped")
         self.assertEqual(rows["xrtHttpConnResumeRequestBody"]["status"], "limited")
 
+    def test_route_surface(self):
+        rows = language_functions(self.names, self.sources)
+        self.assertEqual(rows["xrtHttpRouteValidate"]["members"], ["HttpRoute.validate"])
+        self.assertEqual(rows["xrtHttpRouterAdd"]["status"], "limited")
+        self.assertIn("HttpRouteMethods.at", rows["xrtHttpRouterMethods"]["members"])
+        self.sources["src/server.xl"] = self.sources["src/server.xl"].replace("func validate(", "func other(")
+        with self.assertRaisesRegex(ValueError, "HttpRoute.validate"):
+            language_functions(self.names, self.sources)
+
     def test_all_constants_checked_during_staging(self):
         source = constant_probe(self.sources["src/server.xl"])
         self.assertIn("XHTTP_SERVER_ERROR_TIMEOUT_REQUEST == 11", source)
         self.assertIn("XHTTP_SERVER_ERROR_TIMEOUT_IDLE == 12", source)
         self.assertIn("XHTTP_SERVER_BODY_DISCARD == 3", source)
         self.assertIn("XWAIT_OK == 0", source)
+        self.assertIn("XHTTP_ROUTER_ANY_METHOD == 2", source)
+        self.assertIn("XHTTP_ROUTER_METHOD_NOT_ALLOWED == 3", source)
         for bad in ("", "export const c_int A = B", "export const c_int A = 1\nexport const c_int A = 2"):
             with self.assertRaises(ValueError):
                 constant_probe(bad)

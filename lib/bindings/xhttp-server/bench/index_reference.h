@@ -1,0 +1,21 @@
+#ifndef XL6_HTTP_INDEX_REFERENCE_H
+#define XL6_HTTP_INDEX_REFERENCE_H
+
+#include "xlang_xhttp_server_runtime.h"
+
+typedef struct IndexHeap {
+    uint64 Allocations;
+    uint64 Reallocations;
+} IndexHeap;
+
+void indexBenchHeap(IndexHeap*);
+void* indexBenchOpen(void);
+void indexBenchClose(void*);
+bool indexBenchLifecycle(int);
+bool indexBenchValidate(int);
+bool indexBenchMiss(void*, int);
+bool indexBenchLookup(void*, int);
+bool indexBenchCapture(void*, int);
+bool indexBenchMethods(void*, int);
+
+#endif

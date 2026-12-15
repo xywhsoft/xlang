@@ -1,0 +1,27 @@
+import "xhttp-server" as http
+
+func main(...) as int
+    auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
+    try
+        routes.add("GET", "/books/{id}")
+        routes.add("POST", "/books/{id}")
+        routes.freeze()
+
+        // 先用默认的零容量取得准确数量，再一次读出允许的方法。
+        string path = "/books/42"
+        auto first, needed = routes.methods(path)
+        assert first == http.XHTTP_ROUTER_MORE
+        auto status, count = routes.methods(path, needed,
+            func(http.HttpRouteMethods methods)
+                // GET 会额外允许 HEAD。方法列表只在当前回调中有效。
+                for i in range(int(methods.count))
+                    auto method = methods.at(c_size(i)) ?? b""
+                    println(encoding.decodeUtf8(method))
+                end
+            end)
+        assert status == http.XHTTP_ROUTER_MATCH and count == needed
+    finally
+        routes.close()
+    end
+    return 0
+end

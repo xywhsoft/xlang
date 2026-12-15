@@ -1,0 +1,18 @@
+import "xhttp-server" as http
+
+func main(...) as int
+    // 先检查模板。一个参数匹配单段，末尾的 ... 匹配剩余路径。
+    string pattern = "/files/{user}/{path...}"
+    auto capacity = http.HttpRoute.validate(pattern)
+    assert capacity == c_size(2)
+
+    // 路径按原始字节匹配。%2F 不会在匹配时变成分隔符。
+    auto status, count = http.HttpRoute.lookup(pattern, "/files/lee/a%2Fb/c", capacity,
+        func(http.HttpRouteParams params)
+            auto user = params.value("user") ?? b""
+            auto path = params.value("path") ?? b""
+            println(encoding.decodeUtf8(user), encoding.decodeUtf8(path))
+        end)
+    assert status == http.XHTTP_ROUTE_MATCH and count == capacity
+    return 0
+end

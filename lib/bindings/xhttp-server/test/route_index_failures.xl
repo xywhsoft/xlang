@@ -1,0 +1,130 @@
+import "xhttp-server" as http
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func registration()
+    for limit in range(64)
+        auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
+        try
+            bool rejected = false
+            bool injected = false
+            assert failAfter(uint64(limit))
+            try
+                routes.add("GET", "/books/{id}")
+            catch Error
+                rejected = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert rejected == injected
+            if not rejected then
+                assert limit > 0 and routes.count == c_size(1)
+                return
+            end
+            assert routes.count == c_size(0) and routes.nodes == c_size(1) and routes.bytes == c_size(0)
+            routes.add("GET", "/books/{id}")
+            routes.freeze()
+            assert routes.frozen and routes.count == c_size(1)
+        finally
+            routes.close()
+        end
+    end
+    throw RuntimeError "no successful registration"
+end
+
+func outputs(http.HttpRouter routes)
+    // Exercise heap scratch storage and both copies of borrowed output text.
+    for limit in range(64)
+        bool rejected = false
+        bool injected = false
+        assert failAfter(uint64(limit))
+        try
+            auto s, n, f, m, p, id = routes.lookup("GET", "/books/9", c_size(9))
+            assert s == http.XHTTP_ROUTER_MATCH and n == c_size(1) and f == c_uint(0) and id == c_size(1)
+            assert (m ?? "") == "GET" and (p ?? "") == "/books/{id}"
+        catch Error
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected == rejected and routes.frozen
+        if not rejected then
+            assert limit >= 3
+            return
+        end
+    end
+    throw RuntimeError "no successful lookup"
+end
+
+func closeDuringVisit()
+    auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
+    try
+        routes.add("GET","/items/{id}")
+        routes.freeze()
+        auto code, count, flags, method, pattern, tag = routes.lookup("GET", "/items/foo", c_size(1),
+            func(http.HttpRouteParams params)
+                routes.close()
+                assert (params.nameAt(0) ?? b"") == b"id" and (params.value("id") ?? b"") == b"foo"
+            end)
+        assert (method ?? "") == "GET" and (pattern ?? "") == "/items/{id}"
+        assert code == http.XHTTP_ROUTER_MATCH and count == c_size(1) and flags == c_uint(0) and tag == c_size(0)
+    finally
+        routes.close()
+    end
+end
+
+func main(...) as int
+    registration()
+    closeDuringVisit()
+    auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
+    try
+        routes.add("GET", "/books/{id}", c_size(1))
+        bool early = false
+        try
+            routes.methods("/books/1")
+        catch Error
+            early = true
+        end
+        assert early
+        bool rejected = false
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            routes.freeze()
+        catch Error
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert rejected and injected and not routes.frozen
+        routes.add("GET", "/other")
+        routes.freeze()
+        bool threw = false
+        try
+            routes.lookup("GET", "/books/9", c_size(10),
+                func(http.HttpRouteParams p)
+                    throw RuntimeError "visitor failed"
+                end)
+        catch RuntimeError
+            threw = true
+        end
+        assert threw
+        outputs(routes)
+    finally
+        routes.close()
+    end
+    bool expired = false
+    try
+        routes.methods("/other")
+    catch Error
+        expired = true
+    end
+    assert expired
+    println("xhttp-server index rollback, output failures and close during visit passed")
+    return 0
+end

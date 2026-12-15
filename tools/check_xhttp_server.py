@@ -75,6 +75,8 @@ def main():
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
                contracts={
+                   "route_index_contract": "xhttp-server route templates, index, method selection and scoped reads passed",
+                   "route_index_failures": "xhttp-server index rollback, output failures and close during visit passed",
                    "route_events_contract":
                    "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed",
                    "route_events_failures":
@@ -85,7 +87,9 @@ def main():
                    "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
                    "service_tls_failures":
                    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
-               }, examples={"serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure",
+               }, examples={"route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",
+                            "route_methods": "GET\nHEAD\nPOST",
+                            "serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure",
                             "route_over_loopback": "200 blue", "route_https_over_loopback": "200 blue",
                             "stream_upload_over_loopback": "200 streamed"})
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:

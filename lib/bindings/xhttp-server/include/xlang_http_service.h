@@ -68,6 +68,58 @@ int xl6HttpServiceStartTls(xvalue*, xvalue*, const XL6HttpServiceConfig*, xvalue
 #define xl6HttpServiceStartTlsWithOptions xl6HttpServiceStartTls
 void xl6HttpServiceDropStartup(xhttpserver*);
 
+typedef struct XL6HttpRouteMethods {
+    const xstrview* Items;
+    size_t Count;
+} XL6HttpRouteMethods;
+typedef void (*XL6HttpRouteVisitor)(const XL6HttpRouteParams*, void*);
+typedef void (*XL6HttpMethodsVisitor)(const XL6HttpRouteMethods*, void*);
+extern const XL6_ForeignViewDescriptorV1 xl6HttpRouterPolicy;
+
+static inline int xl6HttpRouteValidate(xstrview pattern, size_t* count)
+{
+    return xrtHttpRouteValidate(pattern, count) ? 0 : -1;
+}
+
+static inline int xl6HttpRouterOpen(const xhttprouterconfig* config, xhttprouter** output)
+{
+    *output = xrtHttpRouterCreate(config);
+    return *output ? 0 : -1;
+}
+
+/* The native router stores this opaque tag without dereferencing or retaining it. */
+static inline bool xl6HttpRouterAdd(xhttprouter* router, xstrview method, xstrview pattern, size_t tag)
+{
+    _Static_assert(sizeof(uintptr_t) == sizeof(size_t), "route tag width");
+    return xrtHttpRouterAdd(router, method, pattern, (ptr)(uintptr_t)tag);
+}
+
+static inline xbytesview xl6HttpRouteNameAt(const XL6HttpRouteParams* params, size_t index)
+{
+    if (index >= params->Count) return (xbytesview){0};
+    xstrview name = params->Items[index].Name;
+    return (xbytesview){(const uint8*)name.Data, name.Size};
+}
+
+static inline xbytesview xl6HttpRouteValueAt(const XL6HttpRouteParams* params, size_t index)
+{
+    if (index >= params->Count) return (xbytesview){0};
+    xstrview value = params->Items[index].Value;
+    return (xbytesview){(const uint8*)value.Data, value.Size};
+}
+
+static inline xbytesview xl6HttpMethodAt(const XL6HttpRouteMethods* methods, size_t index)
+{
+    if (index >= methods->Count) return (xbytesview){0};
+    xstrview name = methods->Items[index];
+    return (xbytesview){(const uint8*)name.Data, name.Size};
+}
+
+int xl6HttpRouteMatch(xstrview, xstrview, size_t, XL6HttpRouteVisitor, void*, int*, size_t*);
+int xl6HttpRouterMatch(const xhttprouter*, xstrview, xstrview, size_t, XL6HttpRouteVisitor, void*,
+    int*, size_t*, uint32*, xstrview*, xstrview*, size_t*);
+int xl6HttpRouterMethods(const xhttprouter*, xstrview, size_t, XL6HttpMethodsVisitor, void*, int*, size_t*);
+
 static inline int xl6HttpServerRouterOpen(const xhttprouterconfig* config, xhttpserverrouter** output)
 {
     *output = xrtHttpServerRouterCreate(config);

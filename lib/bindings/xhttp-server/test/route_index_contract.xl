@@ -1,0 +1,137 @@
+import "xhttp-server" as http
+
+class Saved
+    http.HttpRouteParams? captures = null
+    http.HttpRouteMethods? methods = null
+    bytes? value = null
+end
+
+func unexpected(http.HttpRouteParams params)
+    throw RuntimeError "unexpected captures"
+end
+
+func templates()
+    bool invalid = false
+    try
+        http.HttpRoute.validate("/a/{tail...}/b")
+    catch Error
+        invalid = true
+    end
+    assert invalid
+    auto root, count = http.HttpRoute.lookup("/", "/")
+    assert root == http.XHTTP_ROUTE_MATCH and count == c_size(0)
+    auto miss, none = http.HttpRoute.lookup("/a//b", "/a/b", c_size(2), unexpected)
+    assert miss == http.XHTTP_ROUTE_MISS and none == c_size(0)
+    auto slash, empty = http.HttpRoute.lookup("/a", "/a/")
+    assert slash == http.XHTTP_ROUTE_MISS and empty == c_size(0)
+    auto shortStatus, required = http.HttpRoute.lookup("/{user}/{rest...}", "/lee/a%2Fb/c", c_size(1), unexpected)
+    assert shortStatus == http.XHTTP_ROUTE_MORE and required == c_size(2)
+    auto status, total = http.HttpRoute.lookup("/{user}/{rest...}", "/lee/a%2Fb/c", required,
+        func(http.HttpRouteParams p)
+            assert p.count == c_size(2) and p.nameAt(2) == null and p.valueAt(2) == null
+            assert (p.nameAt(0) ?? b"") == b"user" and p.value("User") == null
+            assert (p.valueAt(1) ?? b"") == b"a%2Fb/c" and (p.value("user") ?? b"") == b"lee"
+        end)
+    assert status == http.XHTTP_ROUTE_MATCH and total == required
+end
+
+func reject(http.HttpRouter routes, string pattern)
+    bool refused = false
+    auto before = routes.count
+    try
+        routes.add("GET", pattern)
+    catch Error
+        refused = true
+    end
+    assert refused and routes.count == before
+end
+
+func search(http.HttpRouter routes, Saved saved)
+    auto s, n, f, m, p, tag = routes.lookup("HEAD", "/users/alice", c_size(0), unexpected)
+    assert s == http.XHTTP_ROUTER_MORE and n == c_size(1) and f == http.XHTTP_ROUTER_HEAD_FALLBACK
+    assert (m ?? "") == "GET" and (p ?? "") == "/users/{id}" and tag == c_size(41)
+    auto post, size, flags, method, pattern, code = routes.lookup("POST", "/users/a%2Fb", c_size(9),
+        func(http.HttpRouteParams fields)
+            assert (fields.nameAt(0) ?? b"") == b"name" and fields.value("id") == null
+            saved.captures = fields
+            saved.value = fields.value("name")
+        end)
+    assert post == http.XHTTP_ROUTER_MATCH and size == n and flags == c_uint(0)
+    assert (method ?? "") == "POST" and (pattern ?? "") == "/users/{name}" and code == c_size(42)
+    auto any, len, mask, wildcard, path, label = routes.lookup("PATCH", "/status")
+    assert any == http.XHTTP_ROUTER_MATCH and mask == http.XHTTP_ROUTER_ANY_METHOD
+    assert len == c_size(0) and (wildcard ?? "") == "*" and (path ?? "") == "/status" and label == c_size(0)
+    auto missing, zero, bits, absent, source, id = routes.lookup("GET", "/missing")
+    assert missing == http.XHTTP_ROUTER_NOT_FOUND and zero == c_size(0) and bits == c_uint(0)
+    assert absent == null and source == null and id == c_size(0)
+    auto bad, count, fact, key, text, number = routes.lookup("DELETE", "/users/3")
+    assert bad == http.XHTTP_ROUTER_METHOD_NOT_ALLOWED and count == c_size(0) and fact == c_uint(0)
+    assert key == null and text == null and number == c_size(0)
+end
+
+func allowed(http.HttpRouter routes, Saved saved)
+    auto missing, zero = routes.methods("/missing")
+    assert missing == http.XHTTP_ROUTER_NOT_FOUND and zero == c_size(0)
+    auto shortStatus, need = routes.methods("/users/7", c_size(2),
+        func(http.HttpRouteMethods list)
+            throw RuntimeError "unexpected partial list"
+        end)
+    assert shortStatus == http.XHTTP_ROUTER_MORE and need == c_size(3)
+    auto status, size = routes.methods("/users/7", c_size(12),
+        func(http.HttpRouteMethods list)
+            saved.methods = list
+            assert list.count == c_size(3) and list.at(3) == null
+            assert (list.at(0) ?? b"") == b"GET" and (list.at(1) ?? b"") == b"HEAD"
+            assert (list.at(2) ?? b"") == b"POST"
+        end)
+    assert status == http.XHTTP_ROUTER_MATCH and size == need
+end
+
+func expired(Saved saved)
+    auto captures = saved.captures
+    auto methods = saved.methods
+    if captures == null then throw RuntimeError "missing capture view" end
+    if methods == null then throw RuntimeError "missing method view" end
+    bool first = false
+    bool second = false
+    try
+        captures.nameAt(0)
+    catch Error
+        first = true
+    end
+    try
+        methods.at(0)
+    catch Error
+        second = true
+    end
+    assert first and second and (saved.value ?? b"") == b"a%2Fb"
+end
+
+func main(...) as int
+    templates()
+    auto config = http.HttpRouter.defaults()
+    assert config.MaxRoutes == c_size(4096) and config.MaxNodes == c_size(16384) and config.MaxBytes == c_size(4194304)
+    config.MaxRoutes = c_size(3)
+    auto routes = http.HttpRouter.open(config)
+    auto saved = Saved()
+    try
+        assert not routes.frozen and routes.nodes == c_size(1) and routes.bytes == c_size(0)
+        reject(routes, "relative")
+        routes.add("GET", "/users/{id}", c_size(41))
+        reject(routes, "/users/{other}")
+        routes.add("POST", "/users/{name}", c_size(42))
+        routes.add("*", "/status")
+        reject(routes, "/extra")
+        routes.freeze()
+        routes.freeze()
+        assert routes.frozen and routes.count == c_size(3) and routes.bytes > c_size(0) and routes.nodes > c_size(1)
+        reject(routes, "/late")
+        search(routes, saved)
+        allowed(routes, saved)
+    finally
+        routes.close()
+    end
+    expired(saved)
+    println("xhttp-server route templates, index, method selection and scoped reads passed")
+    return 0
+end

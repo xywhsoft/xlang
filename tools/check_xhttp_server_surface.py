@@ -36,7 +36,15 @@ MAPPED = {
     "ServerAbort": "HttpServer.abort",
     "ServerWaitAsync": "HttpServer.waitAsync",
     "ConnReply": "HttpConnection.reply",
-    "RouterConfigInit": "HttpServerRouter.defaults",
+    "RouteValidate": "HttpRoute.validate",
+    "RouterConfigInit": "HttpRouter.defaults HttpServerRouter.defaults",
+    "RouterCreate": "HttpRouter.open",
+    "RouterDestroy": "HttpRouter.close",
+    "RouterFreeze": "HttpRouter.freeze",
+    "RouterFrozen": "HttpRouter.frozen",
+    "RouterCount": "HttpRouter.count",
+    "RouterNodes": "HttpRouter.nodes",
+    "RouterBytes": "HttpRouter.bytes",
     "ServerRouterCreate": "HttpServerRouter.open",
     "ServerRouterRef": "HttpServerRouter.retain",
     "ServerRouterDestroy": "HttpServerRouter.close",
@@ -54,7 +62,12 @@ LIMITED = {
     "ServerLocal": ("HttpServer.localPort", "Only the host-order port is returned."),
     "ServerError": ("HttpServer.raiseCause", "Raise a copy of the error instead of lending the native pointer."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
-    "RouteParam": ("HttpRouteParams.value", "Raw value copied into bytes, no borrowed name/value record."),
+    "RouteParam": ("HttpRouteParams.value", "Name lookup copies the raw value into bytes."),
+    "RouteMatch": ("HttpRoute.lookup HttpRouteParams.nameAt HttpRouteParams.valueAt",
+                   "Scoped captures on complete matches only. Native errors raise."),
+    "RouterAdd": ("HttpRouter.add", "Opaque size_t tag only. No object ownership or pointer access."),
+    "RouterMatch": ("HttpRouter.lookup", "Returns copied method and template, tag and scoped captures."),
+    "RouterMethods": ("HttpRouter.methods HttpRouteMethods.at", "Scoped list, copies selected method bytes."),
     "ConnServer": ("HttpConnection.server", "Borrowed HttpServerControl valid during this callback only."),
     "ConnRequest": ("HttpConnection.request", "Nullable scoped request with a subset of request operations."),
     "ConnResumeRequestBody": ("HttpConnection.resumeRequestBody", "No retained cross-thread connection yet."),
@@ -117,7 +130,7 @@ def probe(data, constants):
 def language_functions(functions, sources):
     xl = sources["src/server.xl"]
     members = set()
-    for owner, body in re.findall(r'^export extern "[^"]+" class (\w+).*?\n(.*?)^end$', xl, re.M | re.S):
+    for owner, body in re.findall(r'^export (?:extern "[^"]+" )?class (\w+)[^\n]*\n(.*?)^end$', xl, re.M | re.S):
         for name in re.findall(r'^\s*(?:static )?extern [^\n]*? (?:get|func) (\w+)\(', body, re.M):
             members.add(owner + "." + name)
     refs = set()
@@ -162,7 +175,9 @@ def language_types(data, xl):
             raise ValueError(f"missing callback declaration {alias}")
     projections = {
         "xhttpserverconfig": {"Network": "limited: NetAddress for one endpoint"},
-        "xhttprouteparam": {"Name": "lookup key only", "Value": "HttpRouteParams.value copies bytes"},
+        "xhttprouteparam": {"Name": "HttpRouteParams.nameAt", "Value": "HttpRouteParams.value or valueAt"},
+        "xhttproutermatch": {"Flags": "HttpRouter.lookup flags", "Method": "copied registered method",
+                            "Pattern": "copied registered template", "Value": "opaque size_t tag"},
         "xhttpserverevents": {"Request": callbacks["xhttpserverevents.Request"],
                               "Shutdown": callbacks["xhttpserverevents.Shutdown"], "Data": "internal"},
         "xhttpserverrouteevents": {"Request": callbacks["xhttpserverrouteproc"],
@@ -192,7 +207,7 @@ def language_types(data, xl):
         if fields.keys() - actual:
             raise ValueError(f"unknown fields in {name}")
     return {"opaqueViews": handles, "callbacks": callbacks, "fields": projections,
-            "scope": "Omitted items have no reviewed public mapping. Route data and ownership stay private."}
+            "scope": "Omitted items have no reviewed public mapping. Native route pointers stay private."}
 
 
 def reject_changes(command, source, out):
@@ -211,6 +226,8 @@ def reject_changes(command, source, out):
                      "expected_XHTTP_SERVER_ERROR_TIMEOUT_IDLE,\n\texpected_XHTTP_SERVER_ERROR_TIMEOUT_REQUEST,"),
         "flag": ("SAME(XHTTP_ROUTER_HEAD_FALLBACK, (UINT32_C(0x00000001)));",
                  "SAME(XHTTP_ROUTER_HEAD_FALLBACK, (UINT32_C(0x00000002)));"),
+        "capture_flag": ("SAME((long long)XHTTP_ROUTER_ANY_METHOD, 2);",
+                         "SAME((long long)XHTTP_ROUTER_ANY_METHOD, 1);"),
         "body_policy": ("SAME((long long)XHTTP_SERVER_BODY_STREAM, 1);",
                         "SAME((long long)XHTTP_SERVER_BODY_STREAM, 2);"),
     }
@@ -241,12 +258,13 @@ def run(xrt, sdk, packages, out):
     types = language_types(data, sources["src/server.xl"])
     constants = {k: v for k, v in exported_constants(sources["src/server.xl"]).items() if k.startswith("XHTTP_")}
     policies = {"XHTTP_SERVER_BODY_" + key for key in ("BUFFER", "STREAM", "REJECT", "DISCARD")}
-    delta = (constants.keys() - data["enumerators"].keys()) ^ policies
+    flags = {"XHTTP_ROUTER_HEAD_FALLBACK", "XHTTP_ROUTER_ANY_METHOD"}
+    delta = (constants.keys() - data["enumerators"].keys()) ^ (policies | flags)
     if delta:
         raise ValueError(f"unmatched or missing public XHTTP constants: {sorted(delta)}")
     for key, entries in data["enumerators"].items():
         if entries[0]["owner"] in ("xhttpserverstate", "xhttpserverroutererror", "xhttpservererror",
-                                    "xhttpconnstate") and key not in constants:
+                                    "xhttpconnstate", "xhttproutestatus", "xhttprouterstatus") and key not in constants:
             raise ValueError(f"missing language constant {key}")
     modules = {}
     for name in ("xhttp", PRODUCT):

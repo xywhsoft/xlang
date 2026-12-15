@@ -2,6 +2,28 @@
 
 `import "xhttp-server" as server` 将原生 HTTP/1.1 服务器绑定到已启动的 `NetEngine`。包依赖同版本的 `xhttp`。
 
+## 先离线学习路由
+
+下面三个程序直接使用 XRT 的路径匹配器和路由索引，无需监听端口。
+
+```powershell
+xl run lib/bindings/xhttp-server/examples/route_pattern.xl
+xl run lib/bindings/xhttp-server/examples/route_index.xl
+xl run lib/bindings/xhttp-server/examples/route_methods.xl
+```
+
+1. [单个模板](examples/route_pattern.xl) 输出 `lee a%2Fb/c`。`HttpRoute.validate` 返回捕获数。试着把末尾的 `{path...}` 改成 `{path}`，再观察为何没有输出。单段参数只匹配一个非空段，重复斜杠和尾斜杠都有意义。
+2. [路由索引](examples/route_index.xl) 输出 `GET /books/latest 11`。`HttpRouter.open` 按值保存配置，`add` 复制方法名和模板。默认上限为 4096 条路由、16384 个节点、4 MiB 文本。`freeze` 成功后可重复查询，继续注册会报错。把请求方法改成 POST，可以观察方法不允许的状态。
+3. [允许的方法](examples/route_methods.xl) 依次输出 `GET`、`HEAD`、`POST`。试着去掉 GET 注册，再观察 HEAD 是否还在。
+
+`HttpRoute.lookup(pattern, path, capacity, visit)` 和 `routes.methods(path, capacity, visit)` 返回状态及数量。`routes.lookup(method, path, capacity, visit)` 还返回标志、注册的方法、模板和路由编号。`tag` 仅用作不透明的 `c_size` 编号，默认值为 0。它不持有语言对象。标志可区分 `XHTTP_ROUTER_HEAD_FALLBACK` 和 `XHTTP_ROUTER_ANY_METHOD`。
+
+- 容量默认是 0。容量不足返回对应的 `MORE` 和所需数量，不调用访问函数。索引仍返回命中信息。路径不存在返回 `XHTTP_ROUTER_NOT_FOUND`，方法不允许返回 `XHTTP_ROUTER_METHOD_NOT_ALLOWED`。无效模板、非法路径和分配失败抛出错误。
+- 完整命中时才同步调用可选的 `visit`。参数的 `nameAt`、`valueAt` 和方法列表的 `at` 从 0 开始计数，越界返回 `null`。按名称查询的 `value` 区分大小写。两个视图都在回调结束时失效，读出的字节和返回的方法名、模板可以继续使用。
+- 容量不超过 8 时描述符使用栈空间，更大的请求会临时分配数组。索引属于创建线程，使用 `finally` 调用 `close()`。要在 HTTP 服务里注册请求处理函数，请继续学习 `HttpServerRouter`。
+
+## 本机服务
+
 ```powershell
 xl run lib/bindings/xhttp-server/examples/serve_over_loopback.xl
 xl run lib/bindings/xhttp-server/examples/route_over_loopback.xl

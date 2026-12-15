@@ -426,6 +426,83 @@ static bool destroyService(void* raw)
     return true;
 }
 
+static bool destroyIndex(void* raw)
+{
+    xrtHttpRouterDestroy(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6HttpRouterPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp-server.index", .watchAlignment = 1, .callAlignment = 1, .Destroy = destroyIndex
+};
+
+/* Views borrow the call's text or the frozen index. No descriptor survives the visit. */
+enum { XL6_HTTP_LOCAL_SLOTS = 8 };
+
+static void* routeStorage(size_t capacity, size_t width, void* local)
+{
+    if (capacity <= XL6_HTTP_LOCAL_SLOTS) return local;
+    if (capacity > SIZE_MAX / width) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return NULL;
+    }
+    return xrtMalloc(capacity * width);
+}
+
+int xl6HttpRouteMatch(xstrview pattern, xstrview path, size_t capacity,
+    XL6HttpRouteVisitor visit, void* user, int* status, size_t* count)
+{
+    xhttprouteparam local[XL6_HTTP_LOCAL_SLOTS];
+    xhttprouteparam* items = routeStorage(capacity, sizeof(*items), local);
+    if (!items) return -1;
+    *status = xrtHttpRouteMatch(pattern, path, items, capacity, count);
+    if (*status == XHTTP_ROUTE_MATCH && visit) {
+        const XL6HttpRouteParams captures = {items, *count};
+        visit(&captures, user);
+    }
+    if (items != local) xrtFree(items);
+    return *status == XHTTP_ROUTE_ERROR ? -1 : 0;
+}
+
+int xl6HttpRouterMatch(const xhttprouter* router, xstrview method, xstrview path, size_t capacity,
+    XL6HttpRouteVisitor visit, void* user, int* status, size_t* count,
+    uint32* flags, xstrview* registered, xstrview* pattern, size_t* tag)
+{
+    xhttprouteparam local[XL6_HTTP_LOCAL_SLOTS];
+    xhttprouteparam* items = routeStorage(capacity, sizeof(*items), local);
+    xhttproutermatch match;
+    if (!items) return -1;
+    *status = xrtHttpRouterMatch(router, method, path, items, capacity, count, &match);
+    if (*status == XHTTP_ROUTER_MATCH || *status == XHTTP_ROUTER_MORE) {
+        *flags = match.Flags;
+        *registered = match.Method;
+        *pattern = match.Pattern;
+        *tag = (size_t)(uintptr_t)match.Value;
+        if (*status == XHTTP_ROUTER_MATCH && visit) {
+            const XL6HttpRouteParams captures = {items, *count};
+            visit(&captures, user);
+        }
+    }
+    if (items != local) xrtFree(items);
+    return *status == XHTTP_ROUTER_ERROR ? -1 : 0;
+}
+
+int xl6HttpRouterMethods(const xhttprouter* router, xstrview path, size_t capacity,
+    XL6HttpMethodsVisitor visit, void* user, int* status, size_t* count)
+{
+    xstrview local[XL6_HTTP_LOCAL_SLOTS];
+    xstrview* items = routeStorage(capacity, sizeof(*items), local);
+    if (!items) return -1;
+    *status = xrtHttpRouterMethods(router, path, items, capacity, count);
+    if (*status == XHTTP_ROUTER_MATCH && visit) {
+        const XL6HttpRouteMethods methods = {items, *count};
+        visit(&methods, user);
+    }
+    if (items != local) xrtFree(items);
+    return *status == XHTTP_ROUTER_ERROR ? -1 : 0;
+}
+
 static bool destroyRouter(void* raw)
 {
     xrtHttpServerRouterDestroy(raw);

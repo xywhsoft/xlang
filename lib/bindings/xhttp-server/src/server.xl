@@ -1,5 +1,16 @@
 import xhttp
 
+export const c_int XHTTP_ROUTE_ERROR = -1
+export const c_int XHTTP_ROUTE_MISS = 0
+export const c_int XHTTP_ROUTE_MATCH = 1
+export const c_int XHTTP_ROUTE_MORE = 2
+export const c_int XHTTP_ROUTER_ERROR = -1
+export const c_int XHTTP_ROUTER_NOT_FOUND = 0
+export const c_int XHTTP_ROUTER_MATCH = 1
+export const c_int XHTTP_ROUTER_MORE = 2
+export const c_int XHTTP_ROUTER_METHOD_NOT_ALLOWED = 3
+export const c_uint XHTTP_ROUTER_HEAD_FALLBACK = 1
+export const c_uint XHTTP_ROUTER_ANY_METHOD = 2
 export const c_uint XHTTP_SERVER_RUNNING = 0
 export const c_uint XHTTP_SERVER_DRAINING = 1
 export const c_uint XHTTP_SERVER_ABORTING = 2
@@ -118,7 +129,40 @@ end
 export extern "const XL6HttpRouteParams*" class HttpRouteParams @header("xlang_http_service.h") @lifetime("callback")
     native point handle
     extern "Count" @c_field get count() as c_size
+    extern "xl6HttpRouteNameAt" @no_raise @c_result("bytes_view") func nameAt(c_size index) as bytes?
+    extern "xl6HttpRouteValueAt" @no_raise @c_result("bytes_view") func valueAt(c_size index) as bytes?
     extern "xl6HttpRouteValue" @no_raise @c_text_view(0) @c_result("bytes_view") func value(string name) as bytes?
+end
+
+export typedef HttpRouteVisitor = func(HttpRouteParams)
+export typedef HttpMethodsVisitor = func(HttpRouteMethods)
+
+export extern "const XL6HttpRouteMethods*" class HttpRouteMethods @header("xlang_http_service.h") @lifetime("callback")
+    native point handle
+    extern "Count" @c_field get count() as c_size
+    extern "xl6HttpMethodAt" @no_raise @c_result("bytes_view") func at(c_size index) as bytes?
+end
+
+export class HttpRoute
+    static extern "xl6HttpRouteValidate" @header("xlang_http_service.h") @no_raise @c_text_view(0) @c_output(1,0) func validate(string pattern) as c_size
+    static extern "xl6HttpRouteMatch" @header("xlang_http_service.h") @no_raise @c_text_view(0) @c_text_view(1) @c_sync_callback(3,-1,0,"last","xlang_http_service.h") @c_outputs(5,6) @c_status(0) func lookup(string pattern, string path, c_size capacity=0, HttpRouteVisitor? visit=null) as (c_int,c_size)
+end
+
+extern "xrtHttpRouterDestroy" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropRouter(HttpRouter router)
+
+export extern "xhttprouter*" class HttpRouter @header("xlang_http_service.h") @lifetime("owned") @policy("xl6HttpRouterPolicy")
+    native point handle
+    static extern "xrtHttpRouterConfigInit" @no_raise @c_output(0) func defaults() as HttpRouterConfig
+    static extern "xl6HttpRouterOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropRouter) func open(HttpRouterConfig config) as HttpRouter
+    extern "xl6HttpRouterAdd" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func add(string method, string pattern, c_size tag=0)
+    extern "xrtHttpRouterFreeze" @no_raise @c_result("bool_status") func freeze()
+    extern "xrtHttpRouterFrozen" @no_raise @c_const(0) get frozen() as bool
+    extern "xrtHttpRouterCount" @no_raise @c_const(0) get count() as c_size
+    extern "xrtHttpRouterNodes" @no_raise @c_const(0) get nodes() as c_size
+    extern "xrtHttpRouterBytes" @no_raise @c_const(0) get bytes() as c_size
+    extern "xl6HttpRouterMatch" @no_raise @c_const(0) @c_text_view(0) @c_text_view(1) @c_sync_callback(3,-1,0,"last","xlang_http_service.h") @c_outputs(6,7,8,9,10,11) @c_status(0) @c_output_view(9,"text") @c_output_view(10,"text") func lookup(string method, string path, c_size capacity=0, HttpRouteVisitor? visit=null) as (c_int,c_size,c_uint,string?,string?,c_size)
+    extern "xl6HttpRouterMethods" @no_raise @c_const(0) @c_text_view(0) @c_sync_callback(2,-1,0,"last","xlang_http_service.h") @c_outputs(5,6) @c_status(0) func methods(string path, c_size capacity=0, HttpMethodsVisitor? visit=null) as (c_int,c_size)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
 export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @lifetime("owned") @policy("xl6HttpServicePolicy")

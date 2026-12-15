@@ -1,0 +1,20 @@
+import "xhttp-server" as http
+
+func main(...) as int
+    // 在注册阶段给路由分配自己的编号，冻结后就可以重复查询。
+    auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
+    try
+        routes.add("GET", "/books/{id}", c_size(10))
+        routes.add("GET", "/books/latest", c_size(11))
+        routes.freeze()
+
+        // 静态路径优先。没有专门的 HEAD 路由时会回退到 GET。
+        auto status, count, flags, method, pattern, tag = routes.lookup("HEAD", "/books/latest")
+        assert status == http.XHTTP_ROUTER_MATCH and count == c_size(0)
+        assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(11)
+        println(method ?? "", pattern ?? "", int(tag))
+    finally
+        routes.close()
+    end
+    return 0
+end
