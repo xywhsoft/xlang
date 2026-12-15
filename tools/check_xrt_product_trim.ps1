@@ -619,6 +619,15 @@ $cases = @(
         ExpectedOutput = "native digest`n"
     },
     @{
+        Name = "crypto_literal"
+        Source = "test\cases\stdlib_crypto_literal_trim.xl"
+        Required = @("XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA256")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("static_text_", " = xl6CryptoSha256TextHexV1(", " = xlir_Sha256_digest_span(", " = xl6CryptoHmacSha256TextHexSpanV1(")
+        ForbiddenGeneratedC = @("xrtValue", " = xlir_string_from_utf8((const char*)(const unsigned char[])")
+        ExpectedOutput = "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138`n32`n29c5f0eea2d0a51b661193b3a56191192b2861f543ea0499a7f9725f7e7062fc`n"
+    },
+    @{
         Name = "hmac_text_span"
         Source = "test\cases\stdlib_hmac_text_span_trim.xl"
         Required = @("XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA512")

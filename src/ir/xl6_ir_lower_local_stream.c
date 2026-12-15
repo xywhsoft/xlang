@@ -77,9 +77,10 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
             (call->netAddress && call->netAddress->result == XL6_IR_LOCAL_NET_ADDRESS_CREATE) || call->hash.symbol || xid;
         const bool sipText = sip && parameter == 1 &&
             call->native->runtimeBridgeOperation == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_UPDATE_STRING;
-        const bool hmacText = parameter == 1 && xl6IrLocalHmac(call) && xl6IrLowerTypeIsManagedString(ctx->module, type);
-        if (((!parameter && textView) || sipText || hmacText) && expression && expression->sourceKind == XL6_AST_STRING &&
-            expression->literalDecoded && expression->storageType == type) {
+        if (expression && expression->sourceKind == XL6_AST_STRING &&
+            expression->literalDecoded && expression->storageType == type &&
+            ((!parameter && textView) || sipText ||
+             xl6IrLocalDigestTextBorrow(ctx->module, origin, call->target, parameter))) {
             operands[parameter] = xl6IrLowerTextViewArgument(ctx, origin, binding, type);
             if (!operands[parameter]) return 0;
             continue;

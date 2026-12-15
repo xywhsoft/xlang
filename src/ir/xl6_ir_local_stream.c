@@ -897,11 +897,11 @@ static bool xl6IrLocalSpanBridgeAbi(const XL6_IrModule* module, const XL6_IrCall
 const XL6_IrLocalDigest* xl6IrLocalDigestGet(size_t index)
 {
 #define DIGEST_ENTRY(Bit, Name, Module, Size, Keyed) \
-    {1u << (Bit), "xl6Crypto" #Name "TextV1", "xl6Crypto" #Name "BytesV1", \
+    {1u << (Bit), "xl6Crypto" #Name "TextV1", "xl6Crypto" #Name "TextHexV1", "xl6Crypto" #Name "BytesV1", \
      "xl6Crypto" #Name "BytesSpanV1", "xl6Crypto" #Name "BufferV1", "xl6Crypto" #Name "BufferHexV1", \
      "xrt" #Name, "XRT_MODULE_CRYPTO_" #Module, "xlir_" #Name "_digest_span", Size, \
-     Keyed ? "xl6Crypto" #Name "TextSpanV1" : NULL, Keyed ? "xl6Crypto" #Name "BufferSpanV1" : NULL, \
-     Keyed ? "xl6Crypto" #Name "BufferHexSpanV1" : NULL}
+     Keyed ? "xl6Crypto" #Name "TextSpanV1" : NULL, Keyed ? "xl6Crypto" #Name "TextHexSpanV1" : NULL, \
+     Keyed ? "xl6Crypto" #Name "BufferSpanV1" : NULL, Keyed ? "xl6Crypto" #Name "BufferHexSpanV1" : NULL}
 #define DIGEST(Bit, Name, Module, Size) DIGEST_ENTRY(Bit, Name, Module, Size, false)
 #define HMAC_DIGEST(Bit, Name, Module, Size) DIGEST_ENTRY(Bit, Name, Module, Size, true)
     static const XL6_IrLocalDigest digests[] = {
@@ -922,6 +922,32 @@ const XL6_IrLocalDigest* xl6IrLocalDigestGet(size_t index)
     _Static_assert(sizeof(digests) / sizeof(digests[0]) == XL6_IR_LOCAL_DIGEST_COUNT,
         "Local digest table must match its feature mask");
     return index < XL6_IR_LOCAL_DIGEST_COUNT ? &digests[index] : NULL;
+}
+
+/* These one-shot entries consume counted text synchronously and return
+ * independent storage. A borrowed literal has no managed allocation header. */
+bool xl6IrLocalDigestTextBorrow(const XL6_IrModule* module, XL6_IrNodeId origin,
+    const XL6_IrCallTarget* target, size_t parameter)
+{
+    if (!target || !target->cName || target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE ||
+        target->effectAbi != XL6_IR_CALL_EFFECT_PURE ||
+        target->executionBoundaryAbi != XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING ||
+        parameter > 1 || target->parameterCount != parameter + 2 ||
+        !target->parameterAbis || !target->parameterPhysicalAbis ||
+        target->parameterAbis[parameter] != XL6_IR_PARAMETER_ABI_BORROW ||
+        target->parameterPhysicalAbis[parameter] != XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT) return false;
+    for (size_t n = 0; n < XL6_IR_LOCAL_DIGEST_COUNT; ++n) {
+        const XL6_IrLocalDigest* digest = xl6IrLocalDigestGet(n);
+        if (parameter != (digest->textSpan ? 1u : 0u)) continue;
+        if (strcmp(target->cName, digest->text) && strcmp(target->cName, digest->textHex) &&
+            (!parameter || (strcmp(target->cName, digest->textSpan) && strcmp(target->cName, digest->textHexSpan))))
+            continue;
+        const XL6_IrCallSite* site = xl6IrCallSiteGet(module, origin);
+        return site && site->dispatchKind == XL6_IR_CALL_DISPATCH_DIRECT && !site->receiver &&
+            xl6IrCallTargetGet(module, site->targetSymbol) == target &&
+            xl6IrLocalReadSpanSyncContext(module, origin) && xl6IrRuntimeDirectBridgeTargetMatches(module, target);
+    }
+    return false;
 }
 
 static const XL6_IrCallTarget* xl6IrLocalSpanOverload(const XL6_IrModule* module,
@@ -956,9 +982,6 @@ static const XL6_IrCallTarget* xl6IrLocalSpanConsumer(const XL6_IrModule* module
 #define HASH(Name) {"xl6Crypto" #Name "BytesHexV1", "xl6Crypto" #Name "BytesHexSpanV1"}
         HASH(Md5), HASH(Sha1), HASH(Sha224), HASH(Sha256), HASH(Sha384), HASH(Sha512), HASH(Sha512_256),
 #undef HASH
-        {"xl6CryptoHmacSha256TextHexV1", "xl6CryptoHmacSha256TextHexSpanV1"},
-        {"xl6CryptoHmacSha384TextHexV1", "xl6CryptoHmacSha384TextHexSpanV1"},
-        {"xl6CryptoHmacSha512TextHexV1", "xl6CryptoHmacSha512TextHexSpanV1"},
         {"xl6CodecHexBytesV1", "xl6CodecHexBytesSpanV1"},
         {"xl6CodecBase64BytesV1", "xl6CodecBase64BytesSpanV1"},
         {"xl6CodecPercentBytesV1", "xl6CodecPercentBytesSpanV1"},
@@ -973,6 +996,11 @@ static const XL6_IrCallTarget* xl6IrLocalSpanConsumer(const XL6_IrModule* module
     for (size_t n = 0; n < sizeof(pairs) / sizeof(pairs[0]); ++n)
         if (!strcmp(pairs[n].boxed, boxed->cName))
             return xl6IrLocalSpanOverload(module, boxed, pairs[n].span, 1);
+    for (size_t n = 0; n < XL6_IR_LOCAL_DIGEST_COUNT; ++n) {
+        const XL6_IrLocalDigest* digest = xl6IrLocalDigestGet(n);
+        if (digest->textHexSpan && !strcmp(digest->textHex, boxed->cName))
+            return xl6IrLocalSpanOverload(module, boxed, digest->textHexSpan, 1);
+    }
     return NULL;
 }
 

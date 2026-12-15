@@ -8455,6 +8455,7 @@ enum {
 typedef struct XL6_IrLocalDigest {
     uint32_t bit;
     const char* text;
+    const char* textHex;
     const char* boxed;
     const char* span;
     const char* buffer;
@@ -8464,6 +8465,7 @@ typedef struct XL6_IrLocalDigest {
     const char* helper;
     unsigned size;
     const char* textSpan; /* A keyed digest can borrow its key even with text data. */
+    const char* textHexSpan;
     const char* bufferSpan;
     const char* bufferHexSpan;
 } XL6_IrLocalDigest;
@@ -8478,6 +8480,7 @@ typedef struct XL6_IrLocalBinaryOutput {
 } XL6_IrLocalBinaryOutput;
 
 const XL6_IrLocalDigest* xl6IrLocalDigestGet(size_t index);
+bool xl6IrLocalDigestTextBorrow(const XL6_IrModule*, XL6_IrNodeId, const XL6_IrCallTarget*, size_t);
 
 typedef enum XL6_IrLocalSpanResult {
     XL6_IR_LOCAL_SPAN_RESULT_DIRECT = 0,

@@ -1,0 +1,5 @@
+// Inputs here are counted literal views. Keeping the expected strings in
+// the runner makes any managed literal in the generated calls visible.
+println(crypto.sha256Hex("a\0b"))
+println(crypto.sha256("a\0b", 1).length)
+println(crypto.hmacSha256Hex(size = 3, data = "a\0bc", key = b"key"))

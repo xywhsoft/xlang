@@ -32756,6 +32756,14 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                     argumentExprId = ctx->module->children[argument->firstChild];
                 }
                 argumentExpr = xl6IrNodeGet(ctx->module, argumentExprId);
+                if (binding && !argumentOffset && binding->source == XL6_IR_CALL_ARGUMENT_EXPLICIT &&
+                    argumentExpr && argumentExpr->sourceKind == XL6_AST_STRING && argumentExpr->literalDecoded &&
+                    argumentExpr->storageType == target->parameterTypes[parameterIndex] &&
+                    xl6IrLocalDigestTextBorrow(ctx->module, id, target, parameterIndex)) {
+                    operands[parameterIndex] = xl6IrLowerTextViewArgument(ctx, id, binding, argumentExpr->storageType);
+                    if (!operands[parameterIndex]) { xrtFree(operands); xrtFree(borrowedTemps); return 0; }
+                    continue;
+                }
                 if ( target->parameterAbis[parameterIndex] ==
                          XL6_IR_PARAMETER_ABI_INOUT ||
                      target->parameterAbis[parameterIndex] ==
