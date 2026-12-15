@@ -40,7 +40,7 @@ func check_writes()
     assert alias[-1] == 17 and dynamic_items[0] == "still dynamic"
 end
 
-// Each inner overwrite loop has a stable count. Reacquire on each pass.
+// The array stays private across the scalar outer latch, even with negative indexes.
 func overwrite_values(int count, int rounds) as int
     array<int> values = array<int>[]
     for i in range(count)
@@ -171,6 +171,45 @@ func check_offset_expressions(int count, int bias)
     end
 end
 
+// The last write can precede several empty passes. A growing bound can
+// instead fail in the middle of a later pass after a valid prefix.
+func repeat_offsets(int size, int rounds, int shrink) as int
+    array<int> values = array<int>[]
+    for i in range(size)
+        values.append(-1)
+    end
+    for pass in range(rounds)
+        for i in range(size - pass * shrink)
+            values[i] = 100 * pass + i
+        end
+    end
+    if size == 0 then return 0 end
+    return values[0] + values[-1]
+end
+
+func append_rows(int rows, int cols) as int
+    array<int> values = array<int>[]
+    for row in range(rows)
+        for col in range(cols)
+            assert values.append(row * 100 + col)
+        end
+    end
+    if values.length == 0 then return 0 end
+    return values.length * 1000 + values[-1]
+end
+
+// A possible assertion failure between passes must end the pin first.
+func guarded_rows(int count, int stop) as int
+    array<int> values = array<int>[]
+    for pass in range(3)
+        assert pass < stop
+        for i in range(count)
+            values.append(i)
+        end
+    end
+    return values.length
+end
+
 assert build_values(0) == 0
 assert build_values(1) == 8589934602
 assert build_values(513) == 4294959108
@@ -190,3 +229,10 @@ check_short_destination()
 for count in range(21)
     check_offset_expressions(count, 4294967301)
 end
+assert repeat_offsets(0, 5, 0) == 0
+assert repeat_offsets(7, 0, 0) == -2
+assert repeat_offsets(7, 3, 0) == 406
+assert repeat_offsets(7, 6, 3) == 206
+assert append_rows(3, 7) == 21206
+assert append_rows(3, 0) == 0
+assert guarded_rows(7, 3) == 21

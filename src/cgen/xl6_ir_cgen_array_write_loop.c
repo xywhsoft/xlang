@@ -44,15 +44,47 @@ static bool xl6IrCgenPrivateAtWrite(const XL6_IrModule* module,const XL6_IrFunct
     return ok && reached;
 }
 
+typedef struct XL6_IrCgenWriteBlock {
+    XL6_IrBlockId latch;
+    XL6_IrBlockId outerExit;
+    XL6_IrValueId releaseWrite;
+} XL6_IrCgenWriteBlock;
+
+/* The inner exit must go straight to the enclosing scalar latch. Its
+ * only successors are the final exit and a scalar setup that jumps back
+ * to this same inner header. Keep the exit guard even when a later pass
+ * is empty, since the last successful write can be several passes back. */
+static XL6_IrBlockId xl6IrCgenRepeatedWriteExit(const XL6_IrModule* module,
+    const XL6_IrFunction* function,size_t header)
+{
+    if (header-function->firstBlock<4) return 0;
+    const XL6_IrBlock* exit=&module->blocks[header+3];
+    if (exit->instructionCount!=1) return 0;
+    const XL6_IrInstruction* edge=&module->instructions[exit->firstInstruction];
+    if (edge->kind!=XL6_IR_INSTR_JUMP || edge->trueTarget!=header-1) return 0;
+    const XL6_IrInstruction* jump=xl6IrCgenByteLoopLast(module,edge->trueTarget);
+    if (!jump || !xl6IrCgenScalarLoopBackedge(module,function,header-2,jump)) return 0;
+    for (size_t b=header-3;b<=header-2;++b) {
+        const XL6_IrBlock* block=&module->blocks[b];
+        if (!block->instructionCount) return 0;
+        const XL6_IrInstruction* first=&module->instructions[block->firstInstruction];
+        const XL6_IrInstruction* last=first+block->instructionCount-1;
+        if (b==header-3 && (last->kind!=XL6_IR_INSTR_JUMP || last->trueTarget!=header+1)) return 0;
+        for (const XL6_IrInstruction* ins=first;ins<last;++ins)
+            if (!xl6IrCgenTextLoopScalar(module,function,ins)) return 0;
+    }
+    return (XL6_IrBlockId)header;
+}
+
 /* Only cross a backedge made entirely of scalar operations. A byte loop
  * may start with a proven in-bounds read from an immutable snapshot. Its
  * error edge has already been removed by the byte-loop proof. */
-static XL6_IrBlockId* xl6IrCgenPlanArrayWriteLoops(XL6_Output* out,const XL6_IrModule* module,
+static XL6_IrCgenWriteBlock* xl6IrCgenPlanArrayWriteLoops(XL6_Output* out,const XL6_IrModule* module,
     const XL6_IrFunction* function)
 {
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     if (!table || table->module!=module || !table->borrowSlots) return NULL;
-    XL6_IrBlockId* result=NULL;
+    XL6_IrCgenWriteBlock* result=NULL;
     bool indexed=false;
     size_t end=function->firstBlock+function->blockCount;
     for (size_t header=function->firstBlock;header+3<end;++header) {
@@ -104,7 +136,12 @@ static XL6_IrBlockId* xl6IrCgenPlanArrayWriteLoops(XL6_Output* out,const XL6_IrM
             result=calloc(function->blockCount,sizeof(*result));
             if (!result) break;
         }
-        result[target-module->blocks-function->firstBlock]=(XL6_IrBlockId)(header+3);
+        XL6_IrCgenWriteBlock* plan=&result[target-module->blocks-function->firstBlock];
+        plan->latch=(XL6_IrBlockId)(header+3);
+        if (body==&module->blocks[header+1]) {
+            plan->outerExit=xl6IrCgenRepeatedWriteExit(module,function,header);
+            if (plan->outerExit) result[plan->outerExit-1-function->firstBlock].releaseWrite=write->result;
+        }
         indexed|=write->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW;
     }
     if (result) {
@@ -194,8 +231,9 @@ static void xl6IrCgenEmitBoundedStores(XL6_Output* out,const XL6_IrModule* modul
  * Resume through the original error test and latch without replaying it. */
 static int xl6IrCgenEmitPinnedArrayWrite(XL6_Output* out,const XL6_IrModule* module,
     const XL6_IrFunction* function,const XL6_IrInstruction* write,size_t index,
-    XL6_IrBlockId latchId,XL6_DiagList* diags,const XL6_IrLocalForeignPlan* owners)
+    const XL6_IrCgenWriteBlock* plan,XL6_DiagList* diags,const XL6_IrLocalForeignPlan* owners)
 {
+    XL6_IrBlockId latchId=plan->latch;
     const XL6_IrBlock* latch=&module->blocks[latchId-1];
     const XL6_IrInstruction* branch=xl6IrCgenByteLoopLast(module,latchId-2);
     const XL6_IrValueId* args=&module->operands[write->firstOperand];
@@ -249,12 +287,19 @@ static int xl6IrCgenEmitPinnedArrayWrite(XL6_Output* out,const XL6_IrModule* mod
             return 0;
     xl6OutputPuts("    if (",out);
     xl6IrCgenPutScalarValue(out,module,module->operands[branch->firstOperand]);
-    xl6OutputPrintf(out,") goto b%u;\n"
+    xl6OutputPrintf(out,") goto b%u;\n",(unsigned)branch->trueTarget);
+    if (plan->outerExit) {
+        /* Append already checks diagnostics after each push. A storage
+         * diagnostic on overwrite must fail before another pass starts. */
+        xl6OutputPrintf(out,"    %sgoto b%u;\nwrite_release_%u:;\n",
+            set ? "if (!write_scope.failed && !xrtGetError()) " : "",(unsigned)branch->falseTarget,id);
+    }
+    xl6OutputPrintf(out,
         "    xl6SequenceEndV1(write_owner); write_owner=NULL;\n"
         "    fr%zu=xl6ErrorScopeEnd(&write_scope);\n"
         "    v%u=true;\n"
         "    if (fr%zu.ok) goto b%u;\n"
-        "write_checked_%u:;\n#else\n",(unsigned)branch->trueTarget,index,id,index,(unsigned)branch->falseTarget,id);
+        "write_checked_%u:;\n#else\n",index,id,index,(unsigned)(plan->outerExit ? plan->outerExit : branch->falseTarget),id);
     if (!xl6IrCgenEmitRuntimeCallInstruction(out,module,write,index,diags)) return 0;
     xl6OutputPuts("#endif\n",out);
     return !xl6OutputHasFailed(out);

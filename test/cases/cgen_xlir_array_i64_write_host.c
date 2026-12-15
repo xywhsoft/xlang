@@ -8,7 +8,8 @@
 #include <__xl_runtime/xl6_deferred_cleanup.h>
 
 static enum { NORMAL, BUSY, DEFER_PUSH, DEFER_SET, BOTH, RESUME_PUSH, DEFER_OVERWRITE,
-    DIAGNOSTIC, SHORT_DESTINATION, RESUME_STORE, FAIL_STORE } mode;
+    DIAGNOSTIC, SHORT_DESTINATION, RESUME_STORE, FAIL_STORE,
+    RESUME_PASSES, FAIL_PASSES, SHRINK_PASSES, STORE_DIAGNOSTIC, RESUME_ROWS } mode;
 static unsigned pushes, sets, drained, pins, drops, polls, interrupt_at;
 static const int64_t* writing;
 static const xvalue* observed;
@@ -16,17 +17,31 @@ static uint64_t identity, element_id;
 static bool deferred_failure(void)
 {
     ++drained;
-    if (mode==RESUME_STORE || mode==FAIL_STORE) {
+    if (mode==SHRINK_PASSES || mode==RESUME_ROWS) {
+        /* A successful callback may change both the data address and
+         * the number of available slots before the next pass. */
+        assert(!writing && pushes==7);
+        assert(xl6ArrayReserveV1(observed,identity,element_id,1,sizeof(int64_t),xrtTypeInt64(),4096));
+        if (mode==SHRINK_PASSES)
+            assert(xl6ArrayResizeV1(observed,identity,element_id,1,sizeof(int64_t),xrtTypeInt64(),3));
+        return true;
+    }
+    if (mode==RESUME_STORE || mode==FAIL_STORE || mode==RESUME_PASSES || mode==FAIL_PASSES) {
         XL6_SequenceReadPinV1 pin={0};
         assert(!writing && polls==interrupt_at);
         assert(xl6SequenceReadPinBeginV1(observed,identity,element_id,1,sizeof(int64_t),xrtTypeInt64(),&pin));
         assert(pin.count==pushes);
         for (size_t i=0;i<pin.count;++i) {
             const int64_t* item=xl6SequenceReadPinSlotV1(&pin,i);
-            assert(item && *item==(i<interrupt_at ? 100+(int64_t)i : -1));
+            int64_t expected=-1;
+            if (i<interrupt_at) {
+                size_t pass=(mode==RESUME_PASSES || mode==FAIL_PASSES) ? (interrupt_at-1-i)/pin.count : 1u;
+                expected=100*(int64_t)pass+(int64_t)i;
+            }
+            assert(item && *item==expected);
         }
         assert(xl6SequenceReadPinEndV1(&pin));
-        if (mode==RESUME_STORE) return true;
+        if (mode==RESUME_STORE || mode==RESUME_PASSES) return true;
     }
     if (mode==DEFER_PUSH || mode==RESUME_PUSH || mode==DEFER_OVERWRITE) {
         /* Acquiring a new read pin proves that BUSY was dropped before
@@ -82,6 +97,7 @@ static bool storage_push(xtypedarray* storage,const void* item)
     ++pushes;
     bool ok=xrtTypedArrayPush(storage,item);
     if ((mode==DEFER_PUSH || mode==RESUME_PUSH) && pushes==3) xl6DeferredCleanupScheduleV1(&work);
+    if (mode==RESUME_ROWS && pushes==7) xl6DeferredCleanupScheduleV1(&work);
     if (mode==DIAGNOSTIC && pushes==3) xrtSetErrorKind(XERR_STATE);
     return ok;
 }
@@ -89,7 +105,8 @@ static void* storage_data(xtypedarray* storage)
 {
     if (mode==DEFER_OVERWRITE) xl6DeferredCleanupScheduleV1(&work);
     void* data=xrtTypedArrayData(storage);
-    if (mode==SHORT_DESTINATION || mode==RESUME_STORE || mode==FAIL_STORE) writing=data;
+    if (mode==STORE_DIAGNOSTIC) xrtSetErrorKind(XERR_STATE);
+    if (mode>=SHORT_DESTINATION) writing=data;
     return data;
 }
 static bool set_checked(PARAMS,int64_t index,const void* item)
@@ -113,7 +130,8 @@ static bool set_checked(PARAMS,int64_t index,const void* item)
  * Keep the generated acquire load and avoid any production test hook. */
 static void on_poll(void)
 {
-    if (writing && ++polls==interrupt_at && mode!=SHORT_DESTINATION) xl6DeferredCleanupScheduleV1(&work);
+    if (writing && ++polls==interrupt_at && mode>=RESUME_STORE && mode<=SHRINK_PASSES)
+        xl6DeferredCleanupScheduleV1(&work);
 }
 #define __atomic_load_n(p,order) (on_poll(),__atomic_load_n((p),(order)))
 #endif
@@ -149,7 +167,25 @@ int main(void)
     assert(pins==1 && drops==1);
     pins=drops=pushes=sets=0;
     result=xlir_fn_4(17,3);
-    assert(result.ok && result.value==416 && pushes==17 && sets==0 && pins==4 && drops==4);
+    assert(result.ok && result.value==416 && pushes==17 && sets==0 && pins==2 && drops==2);
+    pins=drops=pushes=0;
+    result=xlir_fn_14(0,5,0);
+    assert(result.ok && result.value==0 && !pins && !drops);
+    result=xlir_fn_14(7,6,3);
+    assert(result.ok && result.value==206 && pins==2 && drops==2 && pushes==7);
+    pins=drops=pushes=0;
+    result=xlir_fn_15(3,0);
+    assert(result.ok && result.value==0 && !pins && !drops);
+    result=xlir_fn_15(3,7);
+    assert(result.ok && result.value==21206 && pins==1 && drops==1 && pushes==21);
+    pins=drops=pushes=0;
+    result=xlir_fn_16(7,3);
+    assert(result.ok && result.value==21 && pins==3 && drops==3 && pushes==21);
+    pins=drops=pushes=0;
+    result=xlir_fn_16(7,1);
+    assert(!result.ok && xrtGetError() && pins==1 && drops==1 && pushes==7);
+    xrtClearError();
+    balanced(before);
     pins=drops=pushes=0;
     result=xlir_fn_5(3,0);
     assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_RANGE && pins==2 && drops==2);
@@ -218,6 +254,50 @@ int main(void)
         }
 #endif
     }
+    /* The first pass fits. The second overwrites all three entries before
+     * failing, with no leaked owner and no delayed third pass. */
+    mode=SHORT_DESTINATION;
+    polls=pushes=pins=drops=0;
+    result=xlir_fn_14(3,3,-1);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_RANGE && pins==2 && drops==2);
+    xrtClearError();
+    balanced(before);
+    mode=RESUME_ROWS;
+    pins=drops=pushes=drained=0;
+    result=xlir_fn_15(3,7);
+    assert(result.ok && result.value==21206 && drained==1 && pushes==21 && pins==2 && drops==2);
+    balanced(before);
+    mode=STORE_DIAGNOSTIC;
+    polls=pushes=pins=drops=0;
+    result=xlir_fn_14(7,3,0);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_STATE && pins==2 && drops==2);
+    xrtClearError();
+    balanced(before);
+#if !defined(__TINYC__) && (defined(__GNUC__) || defined(__clang__))
+    assert(polls==7);
+    mode=SHRINK_PASSES;
+    polls=drained=pushes=pins=drops=0;
+    interrupt_at=7;
+    result=xlir_fn_14(7,3,0);
+    assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
+    assert(drained==1 && pins==3 && drops==3 && polls==10);
+    xrtClearError();
+    balanced(before);
+    for (interrupt_at=1;interrupt_at<=21;++interrupt_at) {
+        for (mode=RESUME_PASSES;mode<=FAIL_PASSES;++mode) {
+            polls=drained=pushes=sets=pins=drops=0;
+            result=xlir_fn_14(7,3,0);
+            assert(drained==1 && !writing && pins==drops && pushes==7 && !sets);
+            if (mode==RESUME_PASSES) {
+                assert(result.ok && result.value==406 && polls==21 && pins==(interrupt_at<21 ? 3u : 2u));
+            } else {
+                assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_ARGUMENT && pins==2 && polls==interrupt_at);
+                xrtClearError();
+            }
+            balanced(before);
+        }
+    }
+#endif
 #else
     assert(!pins && !drops);
     result=xlir_fn_4(17,3);

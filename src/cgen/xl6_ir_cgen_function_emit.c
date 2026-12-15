@@ -1112,7 +1112,7 @@ static int xl6IrCgenEmitFunction(
         }
     }
     if (readBlocks || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
-    XL6_IrBlockId* writeLatches=arrayWrites && !readBlocks
+    XL6_IrCgenWriteBlock* writes=arrayWrites && !readBlocks
         ? xl6IrCgenPlanArrayWriteLoops(out,module,function) : NULL;
     int ok=1;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
@@ -1133,6 +1133,10 @@ static int xl6IrCgenEmitFunction(
         /* A label must precede a statement in C11. The first IR operation
          * may declare a call/error carrier, so use a null statement. */
         xl6OutputPrintf(out, "b%lu:;\n", (unsigned long)(i + 1));
+        if (writes && writes[blockOffset].releaseWrite)
+            xl6OutputPrintf(out,"#ifdef xlir_leaf_cleanup_head\n"
+                "    if (write_owner) goto write_release_%u;\n#endif\n",
+                (unsigned)writes[blockOffset].releaseWrite);
         if (readFlags&XL6_CGEN_READ_EXIT)
             xl6OutputPuts("    if (native_view_0.self) xl6ForeignViewReadLoopLeaveV1(&native_view_0);\n",out);
         /* An unmarked block has no live read pin. An exit block has just
@@ -1147,9 +1151,9 @@ static int xl6IrCgenEmitFunction(
             !(ok=xl6IrCgenEmitArrayLoop(out,module,function,&arrayLoop,diags,&localOwner))) break;
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
-            if (writeLatches && writeLatches[blockOffset] && j==block->firstInstruction) {
+            if (writes && writes[blockOffset].latch && j==block->firstInstruction) {
                 ok=xl6IrCgenEmitPinnedArrayWrite(out,module,function,instruction,j,
-                    writeLatches[blockOffset],diags,&localOwner);
+                    &writes[blockOffset],diags,&localOwner);
                 if (!ok) break;
                 continue;
             }
@@ -1295,7 +1299,7 @@ static int xl6IrCgenEmitFunction(
     }
     xl6OutputPuts("}\n\n", out);
     if (boundedReadBlocks && xl6IrCgenActiveValues) xl6IrCgenActiveValues->boundedRead=NULL;
-    free(writeLatches);
+    free(writes);
     free(boundedReadBlocks);
     free(readBlocks);
     free(localOwner.owners);
