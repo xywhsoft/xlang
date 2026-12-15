@@ -1830,7 +1830,9 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
             xl6IrAvlKeyOrderAbi(module,work.queue[i])==XL6_IR_RUNTIME_RESOURCE_KEY_ORDER_BYTES)
             REQUIRE(R(TREE_BYTES_KEY));
         switch (type->cAbi) {
-        case XL6_IR_C_ABI_CLOSURE_PTR: REQUIRE(R(CLOSURE)); break;
+        case XL6_IR_C_ABI_CLOSURE_PTR:
+            if (!emission->options.directNamedCalls) REQUIRE(R(CLOSURE));
+            break;
         case XL6_IR_C_ABI_RUNTIME_CELL_PTR: REQUIRE(R(CELL)); break;
         case XL6_IR_C_ABI_RUNTIME_GENERATOR_PTR:
             if (!emission->needs.privateGeneratorControl) REQUIRE(R(GENERATOR));

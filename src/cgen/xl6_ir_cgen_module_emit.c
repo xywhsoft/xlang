@@ -267,6 +267,127 @@ static bool xl6IrCgenPinStackArrays(const XL6_IrModule* module,XL6_IrCgenPlan* p
     return true;
 }
 
+static bool xl6IrCgenNamedValue(const XL6_IrModule* module,XL6_IrTypeId id)
+{
+    const XL6_IrType* type=xl6IrTypeGet(&module->types,id);
+    return type && type->kind==XL6_IR_TYPE_BUILTIN &&
+        (type->cAbi==XL6_IR_C_ABI_MANAGED_STRING || type->cAbi==XL6_IR_C_ABI_BOOL ||
+         type->cAbi==XL6_IR_C_ABI_I64 || type->cAbi==XL6_IR_C_ABI_F64);
+}
+
+/* A named adapter may have its own conversion, default program, or raw
+ * callback entry. Only erase an exact, capture-free resident bridge. */
+static bool xl6IrCgenFixedBridge(const XL6_IrModule* module,const XL6_IrClosureTarget* closure)
+{
+    if (closure->kind!=XL6_IR_CLOSURE_TARGET_NAMED_ADAPTER || closure->captureCount ||
+        closure->rawCallbackAbi!=XL6_IR_CLOSURE_RAW_CALLBACK_NONE || closure->rawExecutionAbi ||
+        closure->forwardCallMetadata) return false;
+    const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,closure->adaptedTargetSymbol);
+    const XL6_IrType* sig=xl6IrTypeGet(&module->types,closure->signatureType);
+    if (!target || target->kind!=XL6_IR_CALL_TARGET_EXTERN_C ||
+        target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_NONE || target->variadicAbi!=XL6_IR_CALL_VARIADIC_NONE ||
+        target->resultPhysicalAbi!=XL6_IR_CALL_RESULT_PHYSICAL_DIRECT ||
+        target->resultConversionAbi!=XL6_IR_CALL_RESULT_CONVERSION_DIRECT ||
+        (target->errorPhysicalAbi!=XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR &&
+         target->errorPhysicalAbi!=XL6_IR_CALL_ERROR_PHYSICAL_NONE) ||
+        !sig || sig->callableErasureAbi!=XL6_IR_CALLABLE_ERASURE_FIXED ||
+        sig->callableResultType!=target->returnType || !xl6IrCgenNamedValue(module,target->returnType) ||
+        sig->paramCount!=target->parameterCount || closure->callParameterCount!=sig->paramCount) return false;
+    for (size_t p=0;p<sig->paramCount;++p) {
+        if (closure->callParameterDefaultFunctions[p] || sig->params[p]!=target->parameterTypes[p] ||
+            !xl6IrCgenNamedValue(module,sig->params[p]) ||
+            sig->parameterAbis[p]!=target->parameterAbis[p] ||
+            (sig->parameterAbis[p]!=XL6_IR_PARAMETER_ABI_VALUE && sig->parameterAbis[p]!=XL6_IR_PARAMETER_ABI_BORROW) ||
+            target->parameterPhysicalAbis[p]!=XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT) return false;
+    }
+    return true;
+}
+
+/* Prove the complete set of uses before removing the CALL dependency.
+ * The verified declaration initializer dominates reads of the local. No
+ * alias, second write, indirect parameter or copy can observe its identity. */
+static bool xl6IrCgenOnlyNamedCalls(const XL6_IrModule* module,const XL6_IrCgenValueIndex* index,bool* stored)
+{
+    size_t makes=0,stores=0,calls=0;
+    for (size_t f=0;f<module->functionCount;++f) {
+        const XL6_IrFunction* fn=&module->functions[f];
+        if (fn->reachability==XL6_IR_REACHABILITY_UNREACHABLE) continue;
+        if (xl6IrCgenClosureType(module,fn->returnType)) return false;
+        for (size_t i=fn->firstInstruction;i<fn->firstInstruction+fn->instructionCount;++i) {
+            const XL6_IrInstruction* ins=&module->instructions[i];
+            if (ins->kind==XL6_IR_INSTR_STORAGE_ADDRESS) return false;
+            if (ins->kind==XL6_IR_INSTR_CLOSURE_CALL) {
+                if (!xl6IrCgenClosureCallAbi(module,ins)) return false;
+                const XL6_IrNode* node=xl6IrNodeGet(module,ins->origin);
+                const XL6_IrValueId value=module->operands[ins->firstOperand];
+                if (!node || value>=index->count || !index->sites[value].definition) return false;
+                const XL6_IrInstruction* load=&module->instructions[index->sites[value].definition-1];
+                if (load->kind!=XL6_IR_INSTR_LOAD || load->type!=ins->calleeType ||
+                    load->targetSymbol!=node->targetSymbol || index->sites[value].definition>i) return false;
+                ++calls;
+            }
+            if (!xl6IrCgenClosureType(module,ins->type)) continue;
+            if (fn->kind!=XL6_IR_FUNCTION_USER) return false;
+            const XL6_IrCgenValueSite* site=&index->sites[ins->result];
+            if (ins->kind==XL6_IR_INSTR_CLOSURE_MAKE) {
+                if (ins->operandCount || site->reassigned || site->useCount!=2 ||
+                    module->instructions[site->firstUse-1].kind!=XL6_IR_INSTR_ERROR_TEST) return false;
+                ++makes;
+                continue;
+            }
+            const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,ins->targetSymbol);
+            if (!slot || slot->type!=ins->type || slot->owner!=fn->declaration) return false;
+            size_t pos=slot-module->storages;
+            if (ins->kind==XL6_IR_INSTR_RELEASE && !ins->operandCount) continue;
+            if (ins->kind==XL6_IR_INSTR_STORE && ins->operandCount==1) {
+                const XL6_IrValueId value=module->operands[ins->firstOperand];
+                if (stored[pos] || ins->origin!=slot->declaration || value>=index->count ||
+                    !index->sites[value].definition || index->sites[value].definition>i) return false;
+                const XL6_IrInstruction* make=&module->instructions[index->sites[value].definition-1];
+                const XL6_IrValueInitializer* init=xl6IrValueInitializerGet(module,slot->declaration);
+                const XL6_IrNode* node=init ? xl6IrNodeGet(module,init->expression) : NULL;
+                const XL6_IrClosureTarget* closure=xl6IrCgenClosureTargetGet(module,make->targetSymbol);
+                if (make->kind!=XL6_IR_INSTR_CLOSURE_MAKE || make->type!=ins->type ||
+                    !node || init->abi!=XL6_IR_INITIALIZER_EXPLICIT || make->origin!=init->expression ||
+                    node->namedCallableAbi!=XL6_IR_NAMED_CALLABLE_CAPTURE_FREE_ADAPTER ||
+                    !closure || closure->signatureType!=ins->type ||
+                    closure->adaptedTargetSymbol!=node->namedCallableTargetSymbol) return false;
+                stored[pos]=true;
+                ++stores;
+            } else if (ins->kind==XL6_IR_INSTR_LOAD && stored[pos] && !site->reassigned && site->useCount==1) {
+                const XL6_IrInstruction* use=&module->instructions[site->firstUse-1];
+                if (use->kind!=XL6_IR_INSTR_CLOSURE_CALL || !use->operandCount ||
+                    module->operands[use->firstOperand]!=ins->result) return false;
+            } else return false;
+        }
+    }
+    return calls && makes && makes==stores;
+}
+
+static bool xl6IrCgenPrivateNamedCalls(const XL6_IrCgenPlan* plan)
+{
+    const XL6_IrModule* module=plan->module;
+    const XL6_IrCgenNeeds* needs=&plan->needs;
+    if (!needs->needsClosureRuntime || !module->closureTargetCount || !module->storageCount ||
+        needs->needsXValueRuntime || needs->needsXCallRuntime || needs->needsCellRuntime ||
+        needs->needsModuleOwnershipViews || needs->needsRawCallbackRuntime ||
+        module->asyncMachineCount || module->generatorMachineCount || module->closureCaptureCount ||
+        !xl6IrCgenPrivateExecution(module,&plan->options)) return false;
+    for (size_t i=0;i<module->closureTargetCount;++i)
+        if (!xl6IrCgenFixedBridge(module,&module->closureTargets[i])) return false;
+    for (size_t i=0;i<module->storageCount;++i) {
+        const XL6_IrStorage* slot=&module->storages[i];
+        if (xl6IrCgenClosureType(module,slot->type) && (slot->kind!=XL6_IR_STORAGE_LOCAL || slot->cellType))
+            return false;
+    }
+    XL6_IrCgenValueIndex index=xl6IrCgenBuildValueIndex(module);
+    bool* stored=calloc(module->storageCount,sizeof(*stored));
+    bool ok=index.sites && stored && xl6IrCgenOnlyNamedCalls(module,&index,stored);
+    free(stored);
+    xl6IrCgenFreeIndex(&index);
+    return ok;
+}
+
 int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
                      XL6_DiagList* diags, const XL6_IrCgenOptions* options)
 {
@@ -282,6 +403,8 @@ int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
             plan->needs.privateReadyPayloads = xl6IrCgenReadyPayloadMask(module,&plan->needs);
     }
     plan->module = module;
+    plan->options.directNamedCalls=xl6IrCgenPrivateNamedCalls(plan);
+    if (plan->options.directNamedCalls) plan->needs.needsClosureRuntime=0;
     if (!xl6IrCgenPinStackArrays(module,plan)) plan->options.arrayScope=NULL;
     return 1;
 }

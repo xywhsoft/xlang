@@ -546,6 +546,32 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "static_function"
+        Source = "test\cases\stdlib_static_function_trim.xl"
+        Required = @("XRT_MODULE_STRING")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_RUNTIME_CALL")
+        RequiredGeneratedC = @(" = xl6TextLowerV1(", " = xl6TextUpperV1(", "if (xrtGetError() == NULL)")
+        ForbiddenGeneratedC = @("xlir_closure_new(", "xlir_closure_invoke_", "xl6ClosureRuntime", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "static_function_escape"
+        Source = "test\cases\stdlib_static_function_escape_trim.xl"
+        Required = @("XRT_MODULE_STRING", "XRUNTIME_MODULE_RUNTIME_CALL", "XRT_MODULE_VALUE_GRAPH")
+        Forbidden = @()
+        RequiredGeneratedC = @(" = xlir_closure_new(", "->invoke)")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "text_resident_contracts"
+        Source = "test\cases\stdlib_text_resident_contracts.xl"
+        Required = @("XRT_MODULE_STRING")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_RUNTIME_CALL")
+        RequiredGeneratedC = @(" = xl6TextLowerV1(")
+        ForbiddenGeneratedC = @("xlir_closure_new(", "xlir_closure_invoke_", "xl6ClosureRuntime", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "local_int_array"
         Source = "test\cases\stdlib_local_int_array_trim.xl"
         Required = @("XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_CONSOLE")

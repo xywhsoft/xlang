@@ -959,6 +959,29 @@ static int xl6IrCgenClosureCallAbi(
           xl6IrCgenType(module, instruction->type) != NULL));
 }
 
+static bool xl6IrCgenClosureType(const XL6_IrModule* module,XL6_IrTypeId id)
+{
+    const XL6_IrType* type=xl6IrTypeGet(&module->types,id);
+    return type && type->cAbi==XL6_IR_C_ABI_CLOSURE_PTR;
+}
+
+/* Only used after proving that the sole store of this local is its
+ * named initializer and every load is the callee of a full-arity call.
+ * Keep the verified argument evaluations and the caller's cleanup edges. */
+static XL6_IrInstruction xl6IrCgenNamedCall(const XL6_IrModule* module,const XL6_IrInstruction* source)
+{
+    const XL6_IrNode* call=xl6IrNodeGet(module,source->origin);
+    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,call->targetSymbol);
+    const XL6_IrValueInitializer* init=xl6IrValueInitializerGet(module,slot->declaration);
+    XL6_IrInstruction direct=*source;
+    direct.kind=XL6_IR_INSTR_CALL;
+    direct.calleeType=XL6_IR_TYPE_INVALID;
+    direct.targetSymbol=xl6IrNodeGet(module,init->expression)->namedCallableTargetSymbol;
+    ++direct.firstOperand;
+    --direct.operandCount;
+    return direct;
+}
+
 #include "src/cgen/xl6_ir_cgen_native_variadic.c"
 
 static int xl6IrCgenEmitClosureCallInstruction(

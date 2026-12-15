@@ -536,6 +536,26 @@ static int local_array_contract(XL6_CompileUnit* unit, bool mixed, bool managedB
     return 1;
 }
 
+static int named_call_contract(XL6_CompileUnit* unit, bool escapes)
+{
+    XL6_IrCgenPlan emission;
+    XL6_ArtifactRuntimePlan runtime;
+    for (int mode=0;mode<4;++mode) {
+        /* A caller cannot force the optimization across a public boundary. */
+        XL6_IrCgenOptions options={.exactExecutableNativeModules=mode!=2,
+            .debugMode=mode==1,.directNamedCalls=true};
+        XL6_ArtifactEntryAbi entry=mode==3 ? XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1 :
+            XL6_ARTIFACT_ENTRY_EXECUTABLE_V1;
+        bool lean=!escapes && mode==0;
+        CHECK(xl6ArtifactPrepareEmission(&unit->ir,entry,&options,&runtime,&emission,&unit->parse.diags));
+        CHECK(emission.options.directNamedCalls==lean && !!emission.needs.needsClosureRuntime==!lean);
+        CHECK(xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_CLOSURE)==!lean);
+        CHECK(has_native_module(&runtime,"XRUNTIME_MODULE_RUNTIME_CALL")==!lean);
+        CHECK(has_native_module(&runtime,"XRT_MODULE_VALUE_GRAPH")==!lean);
+    }
+    return 1;
+}
+
 static int fixture_contract(const char* path)
 {
     XL6_CompileUnit unit;
@@ -557,6 +577,8 @@ static int fixture_contract(const char* path)
         !xl6ArtifactRuntimePlanBuild(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&repeat,&unit.parse.diags) ||
         memcmp(&plan,&repeat,sizeof(plan))) goto done;
     if (strstr(path,"cgen_basic") && !emission_contract(&unit,&plan)) goto done;
+    if ((strstr(path,"stdlib_static_function_") || strstr(path,"stdlib_text_resident_contracts")) &&
+        !named_call_contract(&unit,strstr(path,"_escape_")!=NULL)) goto done;
     if (strstr(path,"stdlib_local_int_array_") || strstr(path,"stdlib_int_literal_loop_trim") ||
         strstr(path,"stdlib_literal_loop_") || strstr(path,"stdlib_encoding_detect.xl") ||
         strstr(path,"stdlib_encoding.xl")) {

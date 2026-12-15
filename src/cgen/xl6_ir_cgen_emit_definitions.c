@@ -49,6 +49,8 @@ static int xl6IrCgenEmitModuleDefinitions(
 {
     size_t i;
     size_t parameter;
+    bool direct=options && options->directNamedCalls;
+    size_t closureCount=direct ? 0 : module->closureTargetCount;
     if (!xl6IrCgenEmitPersistenceProjectPlans(out, module, diags)) return 0;
     for ( i = 0; i < module->types.count; ++i ) {
         XL6_IrTypeId type = (XL6_IrTypeId)(i + 1);
@@ -81,7 +83,7 @@ static int xl6IrCgenEmitModuleDefinitions(
     /* Keyword binding is value-specific metadata.  Emit it from the lowered
      * closure registry once, before any function that may construct the
      * corresponding closure; Cgen never recovers names from source nodes. */
-    for ( i = 0; i < module->closureTargetCount; ++i ) {
+    for ( i = 0; i < closureCount; ++i ) {
         const XL6_IrClosureTarget* closure = &module->closureTargets[i];
         size_t parameter;
         if ( closure->reachability == XL6_IR_REACHABILITY_UNREACHABLE ||
@@ -175,8 +177,8 @@ static int xl6IrCgenEmitModuleDefinitions(
         }
         xl6OutputPuts("};\n", out);
     }
-    if ( module->closureTargetCount != 0 ) xl6OutputPuts("\n", out);
-    for ( i = 0; i < module->closureTargetCount; ++i ) {
+    if ( closureCount != 0 ) xl6OutputPuts("\n", out);
+    for ( i = 0; i < closureCount; ++i ) {
         const XL6_IrClosureTarget* closure = &module->closureTargets[i];
         size_t capture;
         if ( closure->reachability == XL6_IR_REACHABILITY_UNREACHABLE ||
@@ -281,14 +283,14 @@ static int xl6IrCgenEmitModuleDefinitions(
      * the thunk definitions emitted below.  Publish the exact verified thunk
      * signatures here; this is also the single declaration source used by
      * strict generated-C builds. */
-    for ( i = 0; i < module->closureTargetCount; ++i ) {
+    for ( i = 0; i < closureCount; ++i ) {
         if ( module->closureTargets[i].reachability == XL6_IR_REACHABILITY_UNREACHABLE )
             continue;
         if ( !xl6IrCgenEmitClosureInvokePrototype(
                 out, module, &module->closureTargets[i], diags) ) return 0;
     }
-    if ( module->closureTargetCount != 0 ) xl6OutputPuts("\n", out);
-    for ( i = 0; i < module->closureTargetCount; ++i ) {
+    if ( closureCount != 0 ) xl6OutputPuts("\n", out);
+    for ( i = 0; i < closureCount; ++i ) {
         if ( module->closureTargets[i].reachability ==
                  XL6_IR_REACHABILITY_UNREACHABLE ||
              !xl6IrClosureRawCallbackAbiHasEntry(
@@ -311,6 +313,7 @@ static int xl6IrCgenEmitModuleDefinitions(
     if ( module->callTargetCount != 0 ) xl6OutputPuts("\n", out);
     for ( i = 0; i < module->functionCount; ++i ) {
         if ( module->functions[i].reachability == XL6_IR_REACHABILITY_UNREACHABLE ||
+             (direct && module->functions[i].kind==XL6_IR_FUNCTION_NAMED_ADAPTER) ||
              xl6IrCgenFunctionIsCanonicalMachineProgram(
                  module, &module->functions[i]) ) continue;
         if ( !xl6IrCgenEmitPrototype(out, module, &module->functions[i], diags) ) return 0;
@@ -318,7 +321,7 @@ static int xl6IrCgenEmitModuleDefinitions(
     }
     xl6OutputPuts("\n", out);
     if (!xl6IrCgenEmitModuleFiniBoundary(out, module)) return 0;
-    if (!xl6IrCgenEmitClosureDefaultPrograms(out, module, diags)) return 0;
+    if (closureCount && !xl6IrCgenEmitClosureDefaultPrograms(out, module, diags)) return 0;
     /* Continuation bodies are emitted by async/generator launchers before the
      * dispatcher definitions below.  Publish the same verified signature
      * once so protocol calls never depend on C declaration order. */
@@ -360,7 +363,7 @@ static int xl6IrCgenEmitModuleDefinitions(
     }
     if ( !xl6IrCgenEmitVirtualDispatchers(out, module, diags) ||
          !xl6IrCgenEmitProtocolDispatchers(out, module, diags) ) return 0;
-    for ( i = 0; i < module->closureTargetCount; ++i ) {
+    for ( i = 0; i < closureCount; ++i ) {
         if ( module->closureTargets[i].reachability == XL6_IR_REACHABILITY_UNREACHABLE ) continue;
         if ( !xl6IrCgenEmitClosureInvoke(out, module, &module->closureTargets[i], diags) ) return 0;
     }
@@ -401,6 +404,7 @@ static int xl6IrCgenEmitModuleDefinitions(
     XL6_IrCgenWriteLocals emittedWrites={0};
     for ( i = 0; i < module->functionCount; ++i ) {
         if ( module->functions[i].reachability == XL6_IR_REACHABILITY_UNREACHABLE ||
+             (direct && module->functions[i].kind==XL6_IR_FUNCTION_NAMED_ADAPTER) ||
              xl6IrCgenFunctionIsCanonicalMachineProgram(
                  module, &module->functions[i]) ) continue;
         const XL6_IrLocalForeignReturn raw=rawReturns ? rawReturns[i] : (XL6_IrLocalForeignReturn){0};

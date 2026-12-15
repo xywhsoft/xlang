@@ -1,0 +1,12 @@
+func apply(func(string, int) as string change) as string
+    return change("a\0B", -1)
+end
+
+func main(...) as int
+    // An argument can outlive the expression that initialized the local.
+    func(string, int) as string change = string.lower
+    assert apply(change) == "a\0b"
+    change = string.upper
+    assert apply(change) == "A\0B"
+    return 0
+end

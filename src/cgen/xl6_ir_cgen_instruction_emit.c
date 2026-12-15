@@ -1038,7 +1038,8 @@ static bool xl6IrCgenLocalStringSlot(const XL6_IrModule* module,const XL6_IrFunc
 
 enum {
     XL6_CGEN_LOCAL_STRING_RELEASE = 1u,
-    XL6_CGEN_LOCAL_XVALUE_TRANSFER = 2u
+    XL6_CGEN_LOCAL_XVALUE_TRANSFER = 2u,
+    XL6_CGEN_LOCAL_NAMED_CALL = 4u
 };
 
 static bool xl6IrCgenLocalXvalueSlot(const XL6_IrModule* module,const XL6_IrFunction* function,
@@ -1257,6 +1258,14 @@ static int xl6IrCgenEmitInstruction(
     size_t instructionIndex, XL6_DiagList* diags,bool readLoop,XL6_IrBlockId leafSuccess,
     const XL6_IrLocalForeignPlan* plan,bool shortTextViews,unsigned localTransfers)
 {
+    if (localTransfers&XL6_CGEN_LOCAL_NAMED_CALL) {
+        if (xl6IrCgenClosureType(module,instruction->type)) return 1;
+        if (instruction->kind==XL6_IR_INSTR_CLOSURE_CALL) {
+            XL6_IrInstruction call=xl6IrCgenNamedCall(module,instruction);
+            return xl6IrCgenEmitDirectCall(out,module,&call,instructionIndex,diags,
+                "XLIR local named call ABI is unresolved",XL6_CGEN_VIEW_CHECKED,false,0);
+        }
+    }
     const XL6_IrCgenTextValue* textValue=xl6IrCgenTextValue(module,instruction->result);
     if (textValue) return xl6IrCgenEmitTextValue(out,module,instruction,textValue);
     const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
@@ -1816,7 +1825,14 @@ static int xl6IrCgenEmitInstruction(
                                              "XLIR C emitter error-result test has no source carrier");
                     const XL6_IrCgenValueSite* array=xl6IrCgenValueSite(module,value);
                     const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,value);
-                    if (xl6IrCgenBoundedByteLoopRead(module, source)) {
+                    if ((localTransfers&XL6_CGEN_LOCAL_NAMED_CALL) && source->kind==XL6_IR_INSTR_CLOSURE_CALL) {
+                        XL6_IrInstruction call=xl6IrCgenNamedCall(module,source);
+                        if (xl6IrCallInstructionErrorAbi(module,&call)==XL6_IR_ERROR_ABI_NO_RAISE)
+                            xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);
+                        else if (!xl6IrCgenEmitCallErrorTest(out,module,&call,callIndex,"b",
+                            instruction->trueTarget,instruction->falseTarget,diags)) return 0;
+                    } else if (((localTransfers&XL6_CGEN_LOCAL_NAMED_CALL) && source->kind==XL6_IR_INSTR_CLOSURE_MAKE) ||
+                               xl6IrCgenBoundedByteLoopRead(module, source)) {
                         xl6OutputPrintf(out, "    goto b%u;\n", (unsigned)instruction->trueTarget);
                     } else if (array && array->stackArrayOp==XL6_STACK_ARRAY_INDEX) {
                         xl6IrCgenEmitStackArrayIndexTest(out,module,function,source,instruction,array);

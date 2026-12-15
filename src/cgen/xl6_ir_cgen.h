@@ -31,6 +31,8 @@ typedef struct XL6_IrCgenOptions {
     bool exactExecutableNativeModules;
     /* Native archive with no host module entry or persistent module state. */
     bool emitStaticLibrary;
+    /* Derived by Prepare only. All live closures are local, fixed calls. */
+    bool directNamedCalls;
     XL6_IrCgenArrayScope* arrayScope;
 } XL6_IrCgenOptions;
 typedef struct XL6_IrCgenEntryContractV1 {

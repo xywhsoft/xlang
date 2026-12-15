@@ -1646,6 +1646,7 @@ static int xl6IrCgenEmitFunction(
         if ( (storage->kind == XL6_IR_STORAGE_LOCAL ||
               storage->kind == XL6_IR_STORAGE_TEMPORARY) &&
              storage->owner == function->declaration ) {
+            if (options && options->directNamedCalls && xl6IrCgenClosureType(module,storage->type)) continue;
             const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
             if (array && (array->onStack || array->elidedScalar || array->borrowedValue)) continue;
             const XL6_IrCgenTextSlot* text=xl6IrCgenTextSlot(module,storage);
@@ -1683,8 +1684,10 @@ static int xl6IrCgenEmitFunction(
     unsigned localTransfers=shortTextViews &&
         module->abi.slotTransferAbi==XL6_IR_SLOT_TRANSFER_RESIDENT_ORDERED_WRITES_V1
         ? XL6_CGEN_LOCAL_STRING_RELEASE|XL6_CGEN_LOCAL_XVALUE_TRANSFER : 0;
+    if (options && options->directNamedCalls) localTransfers|=XL6_CGEN_LOCAL_NAMED_CALL;
     for ( i = function->firstInstruction; i < function->firstInstruction + function->instructionCount; ++i ) {
         const XL6_IrInstruction* instruction = &module->instructions[i];
+        if ((localTransfers&XL6_CGEN_LOCAL_NAMED_CALL) && xl6IrCgenClosureType(module,instruction->type)) continue;
         if (localTransfers && instruction->kind==XL6_IR_INSTR_STORAGE_ADDRESS) {
             const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,instruction->targetSymbol);
             if (xl6IrCgenLocalStringSlot(module,function,slot)) localTransfers&=~XL6_CGEN_LOCAL_STRING_RELEASE;
