@@ -1,0 +1,28 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.open(path, exclusive=true)
+    auto write = rocksdb.WriteOptions()
+    write.setSync(true)
+    db.putWith(write, b"apple", b"red")
+    db.putWith(write, b"pear", b"green")
+    db.putWith(write, b"plum", b"purple")
+    write.close()
+
+    auto settings = rocksdb.ReadOptions()
+    settings.setLowerBound(b"p")
+    settings.setUpperBound(b"plum")
+    auto cursor = db.iterator(settings)
+    settings.close()
+    db.close()
+    cursor.first()
+    assert cursor.valid() and cursor.key() == b"pear" and cursor.value() == b"green"
+    cursor.next()
+    cursor.check()
+    assert not cursor.valid()
+    cursor.close()
+    print("RocksDB bounded scan example ok")
+    return 0
+end

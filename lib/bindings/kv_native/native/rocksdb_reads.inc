@@ -23,23 +23,28 @@ static void adopt_pin(XlKvDatabase *db, rocksdb_pinnableslice_t *slice, char *er
     *out = pin;
 }
 
-void xl_rocksdb_get_pinned(void *database, void *column, const char *key, size_t length,
-                           void **out, void **failure)
+static void rocks_get_pinned(XlKvDatabase *db, XlRocksFamily *family, const rocksdb_readoptions_t *options,
+                             const char *key, size_t length, void **out, void **failure)
 {
-    XlKvDatabase *db = database;
-    XlRocksFamily *family = column;
     char *err = NULL;
     rocksdb_pinnableslice_t *slice;
     if (!key) key = "";
     if (db->transaction_db)
         slice = family
-            ? rocksdb_transactiondb_get_pinned_cf(db->transaction_db, db->read_options, family->native, key, length, &err)
-            : rocksdb_transactiondb_get_pinned(db->transaction_db, db->read_options, key, length, &err);
+            ? rocksdb_transactiondb_get_pinned_cf(db->transaction_db, options, family->native, key, length, &err)
+            : rocksdb_transactiondb_get_pinned(db->transaction_db, options, key, length, &err);
     else
         slice = family
-            ? rocksdb_get_pinned_cf(db->database, db->read_options, family->native, key, length, &err)
-            : rocksdb_get_pinned(db->database, db->read_options, key, length, &err);
+            ? rocksdb_get_pinned_cf(db->database, options, family->native, key, length, &err)
+            : rocksdb_get_pinned(db->database, options, key, length, &err);
     adopt_pin(db, slice, err, out, failure);
+}
+
+void xl_rocksdb_get_pinned(void *database, void *column, const char *key, size_t length,
+                           void **out, void **failure)
+{
+    XlKvDatabase *db = database;
+    rocks_get_pinned(db, column, db->read_options, key, length, out, failure);
 }
 
 void xl_rocksdb_txn_get_pinned(void *handle, void *column, int snapshot, int for_update, int exclusive,
@@ -190,14 +195,11 @@ void xl_rocksdb_multi_take_timestamp(void *handle, size_t index, void **data, si
     m->timestamps[index] = NULL;
 }
 
-int xl_rocksdb_multi_get(void *handle, void *database, void *transaction, int snapshot, int for_update,
-                         const XlRocksKey *keys, size_t count)
+static int rocks_multi_read(XlRocksMulti *m, XlKvDatabase *db, XlRocksTransaction *txn,
+                            const rocksdb_readoptions_t *read, int for_update,
+                            const XlRocksKey *keys, size_t count)
 {
-    XlRocksMulti *m = handle;
-    XlKvDatabase *db = database;
-    XlRocksTransaction *txn = transaction;
     if (!rocks_multi_keys(m, keys, count)) return 0;
-    const rocksdb_readoptions_t *read = snapshot ? txn->snapshot_read : db->read_options;
     if (txn && for_update) {
         if (m->families)
             rocksdb_transaction_multi_get_for_update_cf(txn->native, read, m->families, count,
@@ -228,6 +230,15 @@ int xl_rocksdb_multi_get(void *handle, void *database, void *transaction, int sn
                 m->values, m->sizes, m->errors);
     }
     return 1;
+}
+
+int xl_rocksdb_multi_get(void *handle, void *database, void *transaction, int snapshot, int for_update,
+                         const XlRocksKey *keys, size_t count)
+{
+    XlKvDatabase *db = database;
+    XlRocksTransaction *txn = transaction;
+    return rocks_multi_read(handle, db, txn, snapshot ? txn->snapshot_read : db->read_options,
+                            for_update, keys, count);
 }
 
 void *xl_rocksdb_multi_error(void *handle, size_t index)

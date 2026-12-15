@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import socket
 import subprocess
@@ -131,8 +132,13 @@ def main():
     parser.add_argument('--cli', type=Path, required=True)
     parser.add_argument('--package-root', type=Path)
     parser.add_argument('--receipt', type=Path)
+    parser.add_argument('--rocksdb-imports', action='store_true',
+                        help='Record direct RocksDB option imports of the standalone option tests')
     parser.add_argument('--timeout', type=int, default=180, help='maximum seconds for each check')
     args = parser.parse_args()
+    option_imports = {}
+    if args.rocksdb_imports and args.name != 'rocksdb':
+        parser.error('--rocksdb-imports only applies to RocksDB')
     if args.timeout <= 0:
         parser.error('--timeout must be positive')
     cli = args.cli.resolve(strict=True)
@@ -237,6 +243,16 @@ def main():
                           'test/rocksdb_sst_errors.xl': 'RocksDB SST failure recovery ok'})
         if 'test/rocksdb_sst_manager.xl' in metadata['coverage']['tests']:
             cases['test/rocksdb_sst_manager.xl'] = 'RocksDB SST space manager lifetime ok'
+        if 'test/rocksdb_options.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/scan.xl': 'RocksDB bounded scan example ok',
+                          'test/rocksdb_options.xl': 'RocksDB read controls and option copies ok',
+                          'test/rocksdb_write_settings.xl': 'RocksDB per-write settings ok',
+                          'test/rocksdb_history.xl': 'RocksDB timestamp history and internal keys ok',
+                          'test/rocksdb_iterators.xl': 'RocksDB shared snapshot iterators and refresh ok',
+                          'test/rocksdb_pin_batch.xl': 'RocksDB cache probes and pinned batch ownership ok',
+                          'test/rocksdb_tiers.xl': 'RocksDB tailing and cache tier outcomes ok'})
+        if 'test/rocksdb_legacy_read.xl' in metadata['coverage']['tests']:
+            cases['test/rocksdb_legacy_read.xl'] = 'RocksDB legacy managed setter compatibility ok'
     if args.name == 'pdf' and 'test/object_graph.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/inspect.xl': 'PDF page inspection ok',
                  'test/object_graph.xl': 'PDF object graph and read streams ok'}
@@ -557,6 +573,8 @@ def main():
             test_fixtures.append(package / 'test/rocksdb_indexed_native.c')
         if 'test/rocksdb_sst.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_sst_native.c')
+        if 'test/rocksdb_options.xl' in cases:
+            test_fixtures.append(package / 'test/rocksdb_options_native.c')
     if args.name == 'pdf' and 'test/object_graph.xl' in cases:
         test_fixtures.append(package / 'test/stream_native.c')
     if args.name == 'pdf' and 'test/writing.xl' in cases:
@@ -704,6 +722,11 @@ def main():
                                       numeric_lines, **failure)
             if jit_output != aot_output:
                 raise RuntimeError(f'{source} printed different JIT and standalone AOT output')
+            if args.rocksdb_imports and case in ('test/rocksdb_options.xl', 'test/rocksdb_write_settings.xl'):
+                command = ['objdump', '-p'] if windows else ['nm', '-D', '--undefined-only']
+                imports = subprocess.check_output([*command, str(executable)], timeout=args.timeout)
+                names = set(re.findall(r'\b(rocksdb_(?:read|write)options_\w+)\b', imports.decode('utf-8', 'replace')))
+                option_imports[case] = {'sha256': sha256(executable), 'imports': sorted(names)}
             if args.name in KV_NAMES and not all(
                 Path(context['XLANG_KV_PATH']).is_dir() for context in (environ, deploy_env)
             ):
@@ -725,6 +748,8 @@ def main():
               'results': results}
     if public_headers:
         report['header_sha256'] = {file.relative_to(package).as_posix(): hashes[file] for file in public_headers}
+    if args.rocksdb_imports:
+        report['option_imports'] = option_imports
     result = json.dumps(report, indent=2) + '\n'
     if args.receipt:
         args.receipt.write_text(result, encoding='utf-8')

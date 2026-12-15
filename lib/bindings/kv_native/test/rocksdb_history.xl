@@ -1,0 +1,74 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    bytes t1 = b"\x01\0\0\0\0\0\0\0"
+    bytes t2 = b"\x02\0\0\0\0\0\0\0"
+    bytes t3 = b"\x03\0\0\0\0\0\0\0"
+    bytes t4 = b"\x04\0\0\0\0\0\0\0"
+    auto db, columns = rocksdb.openColumnFamilies(path, ["default"], options=rocksdb.UINT64_TIMESTAMPS)
+    db.putAt(b"a\0", t1, b"first")
+    db.putAt(b"a\0", t2, b"second")
+    uint64 second = db.latestSequence()
+    db.removeAt(b"a\0", t3)
+    uint64 removed = db.latestSequence()
+    db.putAt(b"a\0", t4, b"fourth")
+    db.putAt(b"b", t2, b"last")
+
+    auto options = rocksdb.ReadOptions()
+    options.setIterStartTimestamp(t2)
+    bool rejected = false
+    try
+        db.iterator(options)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+    options.setTimestamp(t3)
+    auto history = db.iterator(options)
+    options.setIterStartTimestamp()
+    options.setTimestamp(t2)
+    auto latest = db.iterator(options)
+    assert (db.getWith(options, b"a\0") ?? b"") == b"second"
+    auto hits = db.multiGet([b"a\0", b"b"], options=options)
+    assert hits[0].found and hits[0].value == b"second" and hits[1].value == b"last"
+    options.setTimestamp()
+    options.close()
+    columns[0].close()
+    db.close()
+
+    history.first()
+    history.check()
+    assert history.valid()
+    auto deletionSequence, deletionKind = history.versionInfo()
+    assert history.userKey() == b"a\0" and history.timestamp() == t3
+    assert deletionSequence == removed and deletionKind == c_int(20)
+    assert history.key().length == 18
+    history.next()
+    auto sequence, kind = history.versionInfo()
+    assert sequence == second and kind == c_int(1)
+    assert history.userKey() == b"a\0" and history.timestamp() == t2 and history.value() == b"second"
+    history.next()
+    assert history.userKey() == b"b" and history.timestamp() == t2
+    history.next()
+    history.check()
+    assert not history.valid()
+    history.close()
+    latest.first()
+    latest.check()
+    assert latest.key() == b"a\0" and latest.timestamp() == t2
+    assert latest.userKey() == b"a\0" and latest.value() == b"second"
+    bool plain = false
+    try
+        latest.versionInfo()
+    catch RuntimeError
+        plain = true
+    end
+    assert plain
+    latest.last()
+    assert latest.userKey() == b"b" and latest.timestamp() == t2
+    latest.close()
+    print("RocksDB timestamp history and internal keys ok")
+    return 0
+end

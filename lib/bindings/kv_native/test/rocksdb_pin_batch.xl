@@ -1,0 +1,61 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db, columns = rocksdb.openColumnFamilies(path, ["default", "data"], true, true)
+    auto data = columns[1]
+    db.put(b"x", b"found")
+    data.put(b"", b"")
+    data.put(b"k\0", b"v\0")
+    data.put(b"x", b"other")
+    auto options = rocksdb.ReadOptions()
+    auto before = db.snapshot()
+    options.setSnapshot(before)
+    before.close()
+    db.remove(b"x")
+    data.remove(b"k\0")
+    auto probe = db.keyMayExist(b"x", options=options)
+    assert probe.mayExist and probe.valueFound and probe.value == b"found"
+    auto empty = db.keyMayExist(b"", data, options)
+    assert empty.mayExist and empty.valueFound and empty.value == b""
+    auto unchecked = db.keyMayExist(b"x", data, options, false)
+    assert unchecked.mayExist and not unchecked.valueFound
+    auto absent = db.keyMayExist(b"missing")
+    assert not absent.mayExist and not absent.valueFound
+    auto group = db.multiGetPinned([b"x", b"x", b"z"], options=options, sortedInput=true)
+    auto mixed = db.multiGetPinned([b"x", b"", b"missing", b"k\0"], data, options)
+    auto single = db.getPinned(b"k\0", data, options)
+    auto regular = db.multiGet([b"x", b"k\0"], columns, options)
+    assert regular[0].value == b"found" and regular[1].value == b"v\0"
+    assert (db.getWith(options, b"k\0", data) ?? b"") == b"v\0"
+    options.close()
+    assert db.getPinned(b"x") == null
+    for column in columns
+        column.close()
+    end
+    db.close()
+    assert group.length == 3 and group[2].value == null and group[2].errorMessage == ""
+    auto first = group[0].value
+    auto again = group[1].value
+    if first == null or again == null then throw RuntimeError "Missing duplicate pin" end
+    assert first.copy() == b"found"
+    first.close()
+    assert again.copy() == b"found"
+    again.close()
+    auto item = mixed[0].value
+    auto blank = mixed[1].value
+    auto binary = mixed[3].value
+    if item == null or blank == null or binary == null or single == null then
+        throw RuntimeError "Missing binary or empty pin"
+    end
+    assert item.copy() == b"other" and blank.size() == 0 and blank.copy() == b""
+    assert mixed[2].value == null and mixed[2].errorMessage == ""
+    assert binary.copy() == b"v\0" and single.copy() == b"v\0"
+    item.close()
+    blank.close()
+    single.close()
+    binary.close()
+    print("RocksDB cache probes and pinned batch ownership ok")
+    return 0
+end

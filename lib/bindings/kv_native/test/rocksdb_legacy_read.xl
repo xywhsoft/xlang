@@ -1,0 +1,29 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.open(path, exclusive=true)
+    db.put(b"k", b"v")
+    auto options = rocksdb.ReadOptions()
+    // 9.11.2 still exports the setter but returns an error iterator when enabled.
+    options.setManaged(true)
+    auto first = db.iterator(options)
+    options.setManaged(false)
+    auto second = db.iterator(options)
+    options.close()
+    db.close()
+    bool unsupported = false
+    try
+        first.check()
+    catch RuntimeError error
+        unsupported = string.indexOf(error.message, "Managed iterator") >= 0
+    end
+    assert unsupported
+    second.first()
+    assert second.value() == b"v"
+    first.close()
+    second.close()
+    print("RocksDB legacy managed setter compatibility ok")
+    return 0
+end

@@ -139,6 +139,15 @@ def main():
                                                'test/rocksdb_columns.xl', 'test/rocksdb_columns_native.c')})
         methods = (BINDING / 'src/rocksdb_methods.xl.in').read_text(encoding='utf-8').rstrip()
         files['src/rocksdb_files.xl.in'] = 'src/rocksdb_files.xl'
+        files['src/rocksdb_options.xl.in'] = 'src/rocksdb_options.xl'
+        files['include/rocksdb_options_abi.h'] = 'include/rocksdb_options_abi.h'
+        files['examples/scan.xl'] = 'examples/scan.xl'
+        files['test/rocksdb_options_native.c'] = 'test/rocksdb_options_native.c'
+        files.update({name: name for name in ('test/rocksdb_options.xl', 'test/rocksdb_write_settings.xl',
+                                               'test/rocksdb_history.xl', 'test/rocksdb_iterators.xl',
+                                               'test/rocksdb_pin_batch.xl', 'test/rocksdb_tiers.xl')})
+        if not windows:
+            files['test/rocksdb_legacy_read.xl'] = 'test/rocksdb_legacy_read.xl'
         if windows:
             methods += (BINDING / 'src/rocksdb_import_methods.xl.in').read_text(encoding='utf-8').rstrip()
             files.update({name: name for name in ('src/rocksdb_import.xl', 'test/rocksdb_import.xl')})
@@ -151,6 +160,16 @@ def main():
         text = (BINDING / template).read_text(encoding='utf-8')
         if template == 'src/database.xl.in':
             text = text.replace('\n@ENGINE_METHODS@', methods)
+        if template == 'src/rocksdb_options.xl.in':
+            # Array record ABI checks require the SDK's actual struct tag.
+            if windows:
+                text = text.replace('XlRocksScanKey', 'rocksdb_slice_t')
+            decl = ('extern "xl_rocksdb_read_managed" @header("rocksdb_options_abi.h") @no_raise '
+                    'func _readManaged(point settings, c_int enabled)')
+            method = ('\n    func setManaged(bool enabled)\n'
+                      '        _readManaged(self.writable(), c_int(enabled))\n    end')
+            text = text.replace('@MANAGED_DECL@', '' if windows else decl)
+            text = text.replace('@MANAGED_METHOD@', '' if windows else method)
         if template == 'src/rocksdb_files.xl.in':
             extra = '    string directory\n    uint64 smallestSequence\n    uint64 largestSequence'
             text = text.replace('@FILE_FIELDS@', extra if windows else '')
@@ -190,6 +209,12 @@ def main():
         tests.extend(('test/rocksdb_restart.xl', 'test/rocksdb_replay.xl', 'test/rocksdb_merge.xl'))
         sources.append('src/rocksdb_indexed.xl')
         sources.append('src/rocksdb_sst.xl')
+        sources.append('src/rocksdb_options.xl')
+        tests.extend(('test/rocksdb_options.xl', 'test/rocksdb_write_settings.xl',
+                      'test/rocksdb_history.xl', 'test/rocksdb_iterators.xl', 'test/rocksdb_pin_batch.xl',
+                      'test/rocksdb_tiers.xl'))
+        if not windows:
+            tests.append('test/rocksdb_legacy_read.xl')
         tests.extend(('test/rocksdb_sst.xl', 'test/rocksdb_ingest.xl', 'test/rocksdb_sst_comparator.xl',
                       'test/rocksdb_timestamps.xl', 'test/rocksdb_sst_errors.xl'))
         tests.extend(('test/rocksdb_indexed.xl', 'test/rocksdb_records.xl', 'test/rocksdb_comparator.xl'))
@@ -201,7 +226,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.6.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

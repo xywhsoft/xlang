@@ -1,0 +1,85 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.open(path, exclusive=true)
+    db.put(b"aa", b"one")
+    db.put(b"bb", b"two")
+    auto tailOptions = rocksdb.ReadOptions()
+    tailOptions.setTailing(true)
+    auto tail = db.iterator(tailOptions)
+    tailOptions.close()
+    tail.seek(b"bb")
+    assert tail.valid() and tail.value() == b"two"
+    db.put(b"cc", b"fresh")
+    tail.next()
+    tail.check()
+    assert tail.valid() and tail.key() == b"cc" and tail.value() == b"fresh"
+    tail.close()
+
+    auto memory = rocksdb.ReadOptions()
+    memory.setReadTier(rocksdb.READ_MEMTABLE)
+    auto hot = db.iterator(memory)
+    hot.first()
+    assert hot.valid() and hot.key() == b"aa"
+    hot.close()
+    db.flush()
+    auto cold = db.iterator(memory)
+    cold.first()
+    cold.check()
+    assert not cold.valid()
+    cold.close()
+    memory.close()
+
+    auto persisted = rocksdb.ReadOptions()
+    persisted.setReadTier(rocksdb.READ_PERSISTED)
+    assert (db.getWith(persisted, b"aa") ?? b"") == b"one"
+    auto unsupported = db.iterator(persisted)
+    bool rejected = false
+    try
+        unsupported.check()
+    catch RuntimeError error
+        rejected = error.message != ""
+    end
+    unsupported.close()
+    assert rejected
+    persisted.close()
+    db.close()
+
+    auto writer = rocksdb.SstFileWriter()
+    writer.open(path + "-cold.sst")
+    writer.put(b"aa", b"one")
+    writer.put(b"cc", b"three")
+    writer.finish()
+    writer.close()
+    auto reopened = rocksdb.open(path + "-cold")
+    reopened.ingestExternalFiles([path + "-cold.sst"])
+    reopened.close()
+    auto coldDb = rocksdb.open(path + "-cold", createIfMissing=false)
+    auto cache = rocksdb.ReadOptions()
+    cache.setReadTier(rocksdb.READ_BLOCK_CACHE)
+    cache.setFillCache(false)
+    auto probe = coldDb.keyMayExist(b"aa", options=cache)
+    assert probe.mayExist and not probe.valueFound
+    bool incomplete = false
+    try
+        coldDb.getWith(cache, b"aa")
+    catch RuntimeError error
+        incomplete = error.message != ""
+    end
+    assert incomplete
+    cache.setTimestamp(b"x")
+    auto batch = coldDb.multiGetPinned([b"aa", b"cc"], options=cache)
+    assert batch[0].value == null and batch[0].errorMessage != ""
+    assert batch[1].value == null and batch[1].errorMessage != ""
+    auto reads = coldDb.multiGet([b"aa"], options=cache)
+    assert not reads[0].found and reads[0].errorMessage != ""
+    cache.setTimestamp()
+    assert (coldDb.get(b"aa") ?? b"") == b"one"
+    assert (coldDb.getWith(cache, b"aa") ?? b"") == b"one"
+    cache.close()
+    coldDb.close()
+    print("RocksDB tailing and cache tier outcomes ok")
+    return 0
+end

@@ -239,6 +239,82 @@ ratio and query current usage as in `test/rocksdb_sst_manager.xl`. Closing
 the manager or environment does not invalidate existing databases. The
 9.11.2 Linux SDK has no C interface for this manager.
 
+## Read and write options
+
+Run `examples/scan.xl` with a fresh `XLANG_KV_PATH`. A lower bound is
+inclusive and an upper bound is exclusive. The bounds follow the database
+comparator. Call either bound setter with no argument to remove it. An
+empty byte string is a real key.
+
+```xl
+auto options = rocksdb.ReadOptions()
+options.setLowerBound(b"p")
+options.setUpperBound(b"q")
+options.setFillCache(false)
+auto cursor = db.iterator(options)
+options.close()
+cursor.first()
+while cursor.valid()
+    print(cursor.key(), cursor.value())
+    cursor.next()
+end
+cursor.check()
+cursor.close()
+```
+
+- `setSnapshot(view)` retains the snapshot. Call `setSnapshot()` to clear it.
+  A snapshot from another database is rejected. An iterator retains the
+  database, the column and the original read options until close. Changing
+  a shared options object copies its fields and owned bounds or timestamps
+  before the mutation. Closing the public handles does not invalidate the
+  iterator. Do not mutate an options object concurrently with its use.
+- Pass settings to `getWith(options, key, family)`, `getPinned`, `multiGet`,
+  `multiGetPinned`, `keyMayExist`, `iterator` or `iterators`. Read controls
+  include checksum verification, cache fills, tier, tailing, readahead,
+  automatic readahead, prefix and total-order seeks, pinning, internal key
+  skip limit, background purge, ignoring range deletions and asynchronous
+  I/O. The deadline is in microseconds since the Unix epoch. The I/O
+  timeout is a duration in microseconds. Backend support for these settings
+  depends on the filesystem and table format.
+- `READ_ALL` allows storage reads. `READ_BLOCK_CACHE` permits memory and
+  block cache reads and can report an incomplete result. `READ_PERSISTED`
+  is for Get and MultiGet. `READ_MEMTABLE` is for iterators over memtables.
+  Use tailing iterators for forward scans. The 9.11.2 Linux SDK retains
+  `setManaged` but returns a not-supported error iterator when enabled.
+- `db.iterators(families, options)` acquires a consistent set in a single
+  native operation. Repeated columns produce independent cursors. Check
+  errors with `check()` after a scan. `refresh()` requests the latest view
+  and requires repositioning on success. Native unsupported errors propagate.
+- `setTimestamp(upper)` selects the latest visible version. With
+  `setIterStartTimestamp(lower)` the range includes both timestamps and
+  historical deletions. Use the comparator's timestamp width. In history
+  mode `key()` preserves RocksDB's internal bytes, including the timestamp
+  and eight-byte trailer. `userKey()` removes both. `timestamp()` returns
+  the current version's timestamp. `versionInfo()` returns the sequence
+  number and native record kind, for example 1 for a value or 20 for a
+  timestamped deletion. See `test/rocksdb_history.xl`.
+- `keyMayExist(key, family, options, fetch)` is a cache probe. A false
+  `mayExist` means no cached value was obtained and RocksDB returned false.
+  True with `valueFound=false` is inconclusive. Use `get` or `getWith` for
+  a definitive read with error reporting. Pass `fetch=false` to omit the
+  value. A cached empty value has `valueFound=true`.
+- `multiGetPinned(keys, family, options, sortedInput)` returns an item per
+  key including duplicates. The optional family applies to the whole list.
+  Set `sortedInput=true` only if keys are already sorted by the column
+  comparator. Each item contains an optional `PinnedValue` and an
+  `errorMessage`. A null value with no error denotes a miss. Close every
+  acquired pin independently. The Windows SDK accepts a prebuilt slice
+  array. Empty keys use the portable path on both platforms.
+
+`WriteOptions` controls synchronous writes, disabling the WAL, ignoring
+missing column families, no slowdown, low priority and per-batch memtable
+insertion hints. Disabling the WAL can lose unflushed writes on crash.
+Use `putWith`, `mergeWith`, `removeWith`, `removeRangeWith`, `writeWith` and
+`writeIndexedWith` with the options as the first argument. Range deletion
+requires a column handle, including for the default column. Use
+`singleDelete(key, family, options)` only for a key with one unmatched
+put and no intervening merge. See `test/rocksdb_write_settings.xl`.
+
 ## Pinned and batched reads
 
 `getPinned(key, family)` returns null for missing keys. For a hit, `size()`

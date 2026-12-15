@@ -1,0 +1,73 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db, columns = rocksdb.openColumnFamilies(path, ["default", "data"], true, true)
+    auto data = columns[1]
+    db.put(b"a", b"old")
+    data.put(b"a", b"side")
+    data.put(b"b", b"tail")
+    auto before = db.snapshot()
+    auto options = rocksdb.ReadOptions()
+    options.setSnapshot(before)
+    before.close()
+    db.put(b"a", b"new")
+    data.put(b"a", b"changed")
+    auto cursors = db.iterators([data, columns[0], data], options)
+    options.setSnapshot()
+    assert (db.getWith(options, b"a") ?? b"") == b"new"
+    auto now = db.iterator(options, data)
+    now.first()
+    assert now.value() == b"changed"
+    data.put(b"a", b"again")
+    now.refresh()
+    now.seek(b"a")
+    assert now.valid() and now.value() == b"again"
+    bool noTime = false
+    try
+        now.timestamp()
+    catch RuntimeError
+        noTime = true
+    end
+    assert noTime
+    now.close()
+    auto other = rocksdb.open(path + "-extra")
+    auto foreign = other.defaultColumnFamily()
+    bool wrong = false
+    try
+        db.iterators([data, foreign], options)
+    catch ValueError
+        wrong = true
+    end
+    assert wrong
+    auto foreignSnapshot = other.snapshot()
+    options.setSnapshot(foreignSnapshot)
+    foreignSnapshot.close()
+    wrong = false
+    try
+        db.getWith(options, b"a")
+    catch ValueError
+        wrong = true
+    end
+    assert wrong
+    options.close()
+    foreign.close()
+    other.close()
+    for column in columns
+        column.close()
+    end
+    db.close()
+    assert cursors.length == 3
+    cursors[0].first()
+    assert cursors[0].value() == b"side"
+    cursors[0].close()
+    cursors[1].first()
+    assert cursors[1].value() == b"old"
+    cursors[1].close()
+    cursors[2].last()
+    assert cursors[2].value() == b"tail"
+    cursors[2].close()
+    print("RocksDB shared snapshot iterators and refresh ok")
+    return 0
+end

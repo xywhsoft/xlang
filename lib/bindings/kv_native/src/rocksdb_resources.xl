@@ -83,6 +83,20 @@ export class Iterator
         return result
     end
 
+    static func _configured(point db, point settings, point column) as Iterator
+        auto result = Iterator()
+        result.native = _iteratorWith(db, settings, column)
+        if result.native == null then throw RuntimeError "Unable to create configured RocksDB iterator" end
+        return result
+    end
+
+    static func _take(point group, c_size index, point settings) as Iterator
+        auto result = Iterator()
+        result.native = _iteratorsTake(group, index, settings)
+        if result.native == null then throw RuntimeError "Unable to adopt RocksDB iterator" end
+        return result
+    end
+
     static func _indexed(point batch, point db, point column, point snapshot) as Iterator
         auto result = Iterator()
         result.native = _indexedIterator(batch, db, column, snapshot)
@@ -158,6 +172,26 @@ export class Iterator
 
     func previous()
         _iteratorPrevious(self.positioned())
+    end
+
+    func refresh()
+        _raise(_iteratorRefresh(self.checked()))
+    end
+
+    func timestamp() as bytes
+        point handle = self.positioned()
+        if _iteratorHasTimestamp(handle) == 0 then throw RuntimeError "RocksDB iterator has no timestamp" end
+        return _iteratorTimestamp(handle)
+    end
+
+    func userKey() as bytes
+        return _iteratorUserKey(self.positioned())
+    end
+
+    func versionInfo() as (uint64,c_int)
+        auto sequence, kind = _iteratorVersion(self.positioned())
+        if kind < 0 then throw RuntimeError "RocksDB iterator has no historical version header" end
+        return sequence, kind
     end
 
     func key() as bytes

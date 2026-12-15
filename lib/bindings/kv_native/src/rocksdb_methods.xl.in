@@ -11,13 +11,82 @@
         _raise(_merge(self.checkedHandle(), null, key, operand))
     end
 
-    func getPinned(bytes key, ColumnFamily? family = null) as PinnedValue?
+    func getWith(ReadOptions options, bytes key, ColumnFamily? family = null) as cbytes?
         point db = self.checkedHandle()
-        return PinnedValue._read(db, _transactionColumn(db, family), key)
+        return _readValue(_getWith(db, options._forRead(db), _transactionColumn(db, family), key))
     end
 
-    func multiGet(array<bytes> keys, array<ColumnFamily>? families = null) as array<ReadResult>
-        return _multiRead(self.checkedHandle(), null, c_int(0), false, keys, families)
+    func getPinned(bytes key, ColumnFamily? family = null, ReadOptions? options = null) as PinnedValue?
+        point db = self.checkedHandle()
+        point column = _transactionColumn(db, family)
+        if options == null then return PinnedValue._read(db, column, key) end
+        auto pin, failure = _pinnedWith(db, options._forRead(db), column, key)
+        _checkRocks(failure)
+        return PinnedValue._adopt(pin)
+    end
+
+    func multiGet(array<bytes> keys, array<ColumnFamily>? families = null, ReadOptions? options = null) as array<ReadResult>
+        point db = self.checkedHandle()
+        return _multiRead(db, null, c_int(0), false, keys, families, _readSettings(db, options))
+    end
+
+    func multiGetPinned(array<bytes> keys, ColumnFamily? family = null, ReadOptions? options = null,
+        bool sortedInput = false) as array<PinnedReadResult>
+        point db = self.checkedHandle()
+        return _readPinBatch(db, _readSettings(db, options), _transactionColumn(db, family), keys, sortedInput)
+    end
+
+    func keyMayExist(bytes key, ColumnFamily? family = null, ReadOptions? options = null, bool fetch = true) as KeyProbe
+        point db = self.checkedHandle()
+        auto result = KeyProbe()
+        auto possible, found, data, size = _keyMayExist(db, _readSettings(db, options),
+            _transactionColumn(db, family), key, c_int(fetch))
+        result.mayExist = possible != 0
+        result.valueFound = found != 0
+        if data != null then
+            result.value = cbytes.take(data, int(size), _free)
+        else
+            if result.valueFound and size != 0 then throw RuntimeError "Missing RocksDB probe value" end
+        end
+        return result
+    end
+
+    func putWith(WriteOptions options, bytes key, bytes value, ColumnFamily? family = null)
+        point db = self.checkedHandle()
+        _raise(_putWith(db, options._handle(), _transactionColumn(db, family), key, value))
+    end
+
+    func mergeWith(WriteOptions options, bytes key, bytes operand, ColumnFamily? family = null)
+        point db = self.checkedHandle()
+        _raise(_mergeWith(db, options._handle(), _transactionColumn(db, family), key, operand))
+    end
+
+    func removeWith(WriteOptions options, bytes key, ColumnFamily? family = null)
+        point db = self.checkedHandle()
+        _raise(_removeWith(db, options._handle(), _transactionColumn(db, family), key))
+    end
+
+    func singleDelete(bytes key, ColumnFamily? family = null, WriteOptions? options = null)
+        point db = self.checkedHandle()
+        _WriteNative? settings = null
+        if options != null then settings = options._handle() end
+        _raise(_singleDelete(db, settings, _transactionColumn(db, family), key))
+    end
+
+    func removeRangeWith(WriteOptions options, bytes first, bytes limit, ColumnFamily family)
+        point db = self.checkedHandle()
+        _raise(_removeRangeWith(db, options._handle(), _transactionColumn(db, family), first, limit))
+    end
+
+    func writeWith(WriteOptions options, WriteBatch batch)
+        auto accepted, failure = _writeWith(self.checkedHandle(), options._handle(), batch._handle())
+        if accepted == 0 then throw ValueError "RocksDB batch belongs to another database" end
+        _raise(failure)
+    end
+
+    func writeIndexedWith(WriteOptions options, IndexedWriteBatch batch)
+        point db = self.checkedHandle()
+        _raise(_writeIndexedWith(db, options._handle(), batch._forWrite(db)))
     end
 
     func createColumnFamily(string name) as ColumnFamily
@@ -32,8 +101,15 @@
         return Snapshot._create(self.checkedHandle())
     end
 
-    func iterator() as Iterator
-        return Iterator._create(self.checkedHandle(), null, null)
+    func iterator(ReadOptions? options = null, ColumnFamily? family = null) as Iterator
+        point db = self.checkedHandle()
+        point column = _transactionColumn(db, family)
+        if options == null then return Iterator._create(db, column, null) end
+        return Iterator._configured(db, options._forIterator(db), column)
+    end
+
+    func iterators(array<ColumnFamily> families, ReadOptions? options = null) as array<Iterator>
+        return _readIterators(self.checkedHandle(), families, options)
     end
 
     func writeIndexed(IndexedWriteBatch batch)

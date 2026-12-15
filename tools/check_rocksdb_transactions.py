@@ -1,4 +1,4 @@
-"""Trace RocksDB transaction, indexed batch and SST C calls made by the xlang suite.
+"""Trace RocksDB transaction, indexed batch, SST and configured I/O calls made by the xlang suite.
 
 The regular candidate is never instrumented. Use after check_native_extlib.py
 with the same package root and runtime, and compare both sets of evidence.
@@ -74,6 +74,34 @@ def sst_inventory(src, declarations, symbols, windows):
     return {'groups': groups, 'directBindings': sorted(direct), 'traced': len(traced)}, sorted(traced)
 
 
+def option_inventory(src, declarations, symbols, windows):
+    groups = {}
+    for name, pattern, expected in (
+        ('read', r'readoptions_\w+', 36 if windows else 37),
+        ('write', r'writeoptions_\w+', 14),
+        ('iterators', r'iter_\w+|create_iterators?|create_iterator_cf', 19 if windows else 16),
+        ('batchAndProbe', r'key_may_exist(?:_cf)?|batched_multi_get_cf(?:_slice)?', 4 if windows else 3),
+        ('singleDelete', r'singledelete(?:_cf)?', 2),
+    ):
+        symbol = rf'\b(rocksdb_(?:{pattern}))'
+        public = set(re.findall(symbol + r'\s*\(', declarations))
+        exports = set(re.findall(symbol + r'\s*$', symbols, re.M))
+        if len(public) != expected or exports != public:
+            raise RuntimeError(f'Unexpected {name} API inventory ({len(public)}, {len(exports)})')
+        groups[name] = sorted(public)
+    source = (src / 'src/rocksdb_options.xl').read_text(encoding='utf-8')
+    direct = set(re.findall(r'extern "(rocksdb_(?:read|write)options_\w+)" @header\("rocksdb/c.h"\)', source))
+    if len(direct) != 42 or not set(groups['write']) <= direct or not direct <= set(groups['write'] + groups['read']):
+        raise RuntimeError('Unexpected direct option bindings')
+    # All read accessors are also called during copy-on-write. Only three
+    # write accessors participate in the bridge's default database setup.
+    direct_only = set(groups['write']) - {'rocksdb_writeoptions_create', 'rocksdb_writeoptions_destroy',
+                                          'rocksdb_writeoptions_set_sync'}
+    traced = set().union(*groups.values()) - direct_only
+    return {'groups': groups, 'directBindings': sorted(direct), 'directOnly': sorted(direct_only),
+            'traced': len(traced)}, traced
+
+
 def public_references(src, metadata, declarations, symbols, windows, timeout):
     """Measure name coverage separately from traced calls and ABI checks."""
     declared = set(re.findall(r'\b(rocksdb_\w+)\s*\(', declarations))
@@ -104,6 +132,8 @@ def main():
     parser.add_argument('--receipt', type=Path, required=True)
     parser.add_argument('--timeout', type=int, default=90)
     parser.add_argument('--include-indexed', action='store_true')
+    parser.add_argument('--include-options', action='store_true',
+                        help='Trace read/write options, iterators, batched pins, probes and single deletions')
     parser.add_argument('--include-sst', action='store_true',
                         help='Trace SST, metadata and timestamp adapters. List direct xlang declarations separately.')
     args = parser.parse_args()
@@ -116,7 +146,7 @@ def main():
         raise RuntimeError(f'Unexpected transaction API inventory ({len(names)}). Review the SDK change.')
     windows = os.name == 'nt'
     indexed = {}
-    if args.include_indexed or args.include_sst:
+    if args.include_indexed or args.include_sst or args.include_options:
         sdk = src / 'native' / ('librocksdb.dll' if windows else 'librocksdb.so.9.11')
         command = ['objdump', '-p'] if windows else ['nm', '-D', '--defined-only']
         symbols = subprocess.check_output([*command, str(sdk)], timeout=args.timeout).decode('utf-8', 'replace')
@@ -136,6 +166,10 @@ def main():
     if args.include_sst:
         sst, sst_names = sst_inventory(src, declarations, symbols, windows)
         names.extend(sst_names)
+    options = {}
+    if args.include_options:
+        options, adapters = option_inventory(src, declarations, symbols, windows)
+        names.extend(sorted(adapters - set(names)))
     with tempfile.TemporaryDirectory(prefix='xlang-rocksdb-trace-') as directory:
         work = Path(directory).resolve()
         pkg = work / 'rocksdb'
@@ -168,7 +202,8 @@ def main():
         result = work / 'result.json'
         subprocess.run([sys.executable, str(ROOT / 'tools/check_native_extlib.py'), 'rocksdb',
                         '--cli', str(cli), '--package-root', str(work), '--receipt', str(result),
-                        '--timeout', str(args.timeout)], env={**os.environ, 'XLANG_ROCKSDB_TRACE': str(trace)},
+                        '--timeout', str(args.timeout), *(['--rocksdb-imports'] if args.include_options else [])],
+                       env={**os.environ, 'XLANG_ROCKSDB_TRACE': str(trace)},
                        stdout=subprocess.DEVNULL, check=True)
         counts = {mode: collections.Counter() for mode in ('jit', 'aot')}
         for line in trace.read_text(encoding='ascii').splitlines():
@@ -183,6 +218,7 @@ def main():
                   'traceBridgeSha256': digest(bridge), 'runtimeSha256': checks['runtime_sha256'],
                   'sourceSha256': checks['source_sha256'], 'results': checks['results'],
                   'declared': len(names) + len(sst.get('directBindings', [])) +
+                              len(options.get('directOnly', [])) +
                               sum(len(indexed.get(key, [])) for key in ('unexported', 'unsupportedBySdk')),
                   'calls': {name: {mode: seen[name] for mode, seen in counts.items()} for name in names},
                   'missing': missing}
@@ -190,6 +226,14 @@ def main():
             report['indexed'] = indexed
         if sst:
             report['sst'] = sst
+        if options:
+            imports = checks['option_imports']
+            imported = set().union(*(v['imports'] for v in imports.values()))
+            if len(imports) != 2 or imported != set(options['directBindings']):
+                raise RuntimeError(f'Unexpected standalone option imports: {imported ^ set(options["directBindings"])}')
+            options['standalone'] = imports
+            report['options'] = options
+        if sst or options:
             report['publicReferences'] = public_references(src, metadata, declarations, symbols, windows, args.timeout)
         args.receipt.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
         for mode, seen in counts.items():

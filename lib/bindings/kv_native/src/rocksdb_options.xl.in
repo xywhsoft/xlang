@@ -1,0 +1,441 @@
+extern "rocksdb_readoptions_t*" class _ReadNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+
+extern "rocksdb_writeoptions_t*" class _WriteNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_rocksdb_read_create" @header("rocksdb_options_abi.h") @no_raise func _readCreate() as point
+extern "xl_rocksdb_read_close" @header("rocksdb_options_abi.h") @no_raise func _readClose(point settings)
+extern "xl_rocksdb_read_native" @header("rocksdb_options_abi.h") @no_raise func _readNative(point settings) as _ReadNative
+extern "xl_rocksdb_read_compatible" @header("rocksdb_options_abi.h") @no_raise func _readCompatible(point settings, point db) as c_int
+extern "xl_rocksdb_read_valid_range" @header("rocksdb_options_abi.h") @no_raise func _readValidRange(point settings) as c_int
+extern "xl_rocksdb_read_unique" @header("rocksdb_options_abi.h") @no_raise func _readUnique(point settings) as point
+extern "xl_rocksdb_read_snapshot" @header("rocksdb_options_abi.h") @no_raise func _readSnapshot(point settings, point view)
+extern "xl_rocksdb_read_auto_readahead" @header("rocksdb_options_abi.h") @no_raise func _readAutoReadahead(point settings, c_int enabled)
+@MANAGED_DECL@
+extern "xl_rocksdb_read_lower" @header("rocksdb_options_abi.h") @no_raise @c_span(2,"const char*","size_t") func _readLowerBound(point settings, c_int present, bytes data) as c_int
+extern "xl_rocksdb_read_upper" @header("rocksdb_options_abi.h") @no_raise @c_span(2,"const char*","size_t") func _readUpperBound(point settings, c_int present, bytes data) as c_int
+extern "xl_rocksdb_read_timestamp" @header("rocksdb_options_abi.h") @no_raise @c_span(2,"const char*","size_t") func _readTimestamp(point settings, c_int present, bytes data) as c_int
+extern "xl_rocksdb_read_start" @header("rocksdb_options_abi.h") @no_raise @c_span(2,"const char*","size_t") func _readIterStartTimestamp(point settings, c_int present, bytes data) as c_int
+
+extern "rocksdb_readoptions_set_verify_checksums" @header("rocksdb/c.h") @no_raise func _readSetVerifyChecksums(_ReadNative settings, c_uchar value)
+extern "rocksdb_readoptions_get_verify_checksums" @header("rocksdb/c.h") @no_raise func _readGetVerifyChecksums(_ReadNative settings) as c_uchar
+extern "rocksdb_readoptions_set_fill_cache" @header("rocksdb/c.h") @no_raise func _readSetFillCache(_ReadNative settings, c_uchar value)
+extern "rocksdb_readoptions_get_fill_cache" @header("rocksdb/c.h") @no_raise func _readGetFillCache(_ReadNative settings) as c_uchar
+extern "rocksdb_readoptions_set_read_tier" @header("rocksdb/c.h") @no_raise func _readSetReadTier(_ReadNative settings, c_int value)
+extern "rocksdb_readoptions_get_read_tier" @header("rocksdb/c.h") @no_raise func _readGetReadTier(_ReadNative settings) as c_int
+extern "rocksdb_readoptions_set_tailing" @header("rocksdb/c.h") @no_raise func _readSetTailing(_ReadNative settings, c_uchar value)
+extern "rocksdb_readoptions_get_tailing" @header("rocksdb/c.h") @no_raise func _readGetTailing(_ReadNative settings) as c_uchar
+extern "rocksdb_readoptions_set_readahead_size" @header("rocksdb/c.h") @no_raise func _readSetReadaheadSize(_ReadNative settings, c_size value)
+extern "rocksdb_readoptions_get_readahead_size" @header("rocksdb/c.h") @no_raise func _readGetReadaheadSize(_ReadNative settings) as c_size
+extern "rocksdb_readoptions_set_prefix_same_as_start" @header("rocksdb/c.h") @no_raise func _readSetPrefixSameAsStart(_ReadNative settings, c_uchar value)
+extern "rocksdb_readoptions_get_prefix_same_as_start" @header("rocksdb/c.h") @no_raise func _readGetPrefixSameAsStart(_ReadNative settings) as c_uchar
+extern "rocksdb_readoptions_set_pin_data" @header("rocksdb/c.h") @no_raise func _readSetPinData(_ReadNative settings, c_uchar value)
+extern "rocksdb_readoptions_get_pin_data" @header("rocksdb/c.h") @no_raise func _readGetPinData(_ReadNative settings) as c_uchar
+extern "rocksdb_readoptions_set_total_order_seek" @header("rocksdb/c.h") @no_raise func _readSetTotalOrderSeek(_ReadNative settings, c_uchar value)
+extern "rocksdb_readoptions_get_total_order_seek" @header("rocksdb/c.h") @no_raise func _readGetTotalOrderSeek(_ReadNative settings) as c_uchar
+extern "rocksdb_readoptions_set_max_skippable_internal_keys" @header("rocksdb/c.h") @no_raise func _readSetMaxSkippableInternalKeys(_ReadNative settings, uint64 value)
+extern "rocksdb_readoptions_get_max_skippable_internal_keys" @header("rocksdb/c.h") @no_raise func _readGetMaxSkippableInternalKeys(_ReadNative settings) as uint64
+extern "rocksdb_readoptions_set_background_purge_on_iterator_cleanup" @header("rocksdb/c.h") @no_raise func _readSetBackgroundPurgeOnIteratorCleanup(_ReadNative settings, c_uchar value)
+extern "rocksdb_readoptions_get_background_purge_on_iterator_cleanup" @header("rocksdb/c.h") @no_raise func _readGetBackgroundPurgeOnIteratorCleanup(_ReadNative settings) as c_uchar
+extern "rocksdb_readoptions_set_ignore_range_deletions" @header("rocksdb/c.h") @no_raise func _readSetIgnoreRangeDeletions(_ReadNative settings, c_uchar value)
+extern "rocksdb_readoptions_get_ignore_range_deletions" @header("rocksdb/c.h") @no_raise func _readGetIgnoreRangeDeletions(_ReadNative settings) as c_uchar
+extern "rocksdb_readoptions_set_deadline" @header("rocksdb/c.h") @no_raise func _readSetDeadline(_ReadNative settings, uint64 value)
+extern "rocksdb_readoptions_get_deadline" @header("rocksdb/c.h") @no_raise func _readGetDeadline(_ReadNative settings) as uint64
+extern "rocksdb_readoptions_set_io_timeout" @header("rocksdb/c.h") @no_raise func _readSetIoTimeout(_ReadNative settings, uint64 value)
+extern "rocksdb_readoptions_get_io_timeout" @header("rocksdb/c.h") @no_raise func _readGetIoTimeout(_ReadNative settings) as uint64
+extern "rocksdb_readoptions_set_async_io" @header("rocksdb/c.h") @no_raise func _readSetAsyncIo(_ReadNative settings, c_uchar value)
+extern "rocksdb_readoptions_get_async_io" @header("rocksdb/c.h") @no_raise func _readGetAsyncIo(_ReadNative settings) as c_uchar
+
+extern "rocksdb_writeoptions_create" @header("rocksdb/c.h") @no_raise func _writeCreate() as _WriteNative?
+extern "rocksdb_writeoptions_destroy" @header("rocksdb/c.h") @no_raise func _writeDestroy(_WriteNative settings)
+extern "rocksdb_writeoptions_set_sync" @header("rocksdb/c.h") @no_raise func _writeSetSync(_WriteNative settings, c_uchar value)
+extern "rocksdb_writeoptions_get_sync" @header("rocksdb/c.h") @no_raise func _writeGetSync(_WriteNative settings) as c_uchar
+extern "rocksdb_writeoptions_disable_WAL" @header("rocksdb/c.h") @no_raise func _writeSetDisableWal(_WriteNative settings, c_int value)
+extern "rocksdb_writeoptions_get_disable_WAL" @header("rocksdb/c.h") @no_raise func _writeGetDisableWal(_WriteNative settings) as c_uchar
+extern "rocksdb_writeoptions_set_ignore_missing_column_families" @header("rocksdb/c.h") @no_raise func _writeSetIgnoreMissingColumnFamilies(_WriteNative settings, c_uchar value)
+extern "rocksdb_writeoptions_get_ignore_missing_column_families" @header("rocksdb/c.h") @no_raise func _writeGetIgnoreMissingColumnFamilies(_WriteNative settings) as c_uchar
+extern "rocksdb_writeoptions_set_no_slowdown" @header("rocksdb/c.h") @no_raise func _writeSetNoSlowdown(_WriteNative settings, c_uchar value)
+extern "rocksdb_writeoptions_get_no_slowdown" @header("rocksdb/c.h") @no_raise func _writeGetNoSlowdown(_WriteNative settings) as c_uchar
+extern "rocksdb_writeoptions_set_low_pri" @header("rocksdb/c.h") @no_raise func _writeSetLowPriority(_WriteNative settings, c_uchar value)
+extern "rocksdb_writeoptions_get_low_pri" @header("rocksdb/c.h") @no_raise func _writeGetLowPriority(_WriteNative settings) as c_uchar
+extern "rocksdb_writeoptions_set_memtable_insert_hint_per_batch" @header("rocksdb/c.h") @no_raise func _writeSetMemtableInsertHintPerBatch(_WriteNative settings, c_uchar value)
+extern "rocksdb_writeoptions_get_memtable_insert_hint_per_batch" @header("rocksdb/c.h") @no_raise func _writeGetMemtableInsertHintPerBatch(_WriteNative settings) as c_uchar
+
+extern "xl_rocksdb_get_with" @header("rocksdb_options_abi.h") @no_raise @c_span(3,"const char*","size_t") func _getWith(point db, point settings, point column, bytes key) as point
+extern "xl_rocksdb_pinned_with" @header("rocksdb_options_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_outputs(5,6) func _pinnedWith(point db, point settings, point column, bytes key) as (point,point)
+extern "xl_rocksdb_multi_with" @header("rocksdb_options_abi.h") @no_raise @c_array_group(3,3,1,"size_t",4) @c_array_record(3,"XlRocksKey") @c_array_span_field(3,"data","length",0,"const char*","size_t") func _multiWith(point batch, point db, point settings, array<bytes> keys, int count) as c_int
+extern "xl_rocksdb_pin_batch" @header("rocksdb_options_abi.h") @no_raise @c_array_group(4,4,1,"size_t",5) @c_array_record(4,"XlRocksScanKey") @c_array_span_field(4,"data","size",0,"const char*","size_t") func _pinBatch(point db, point settings, point column, c_int sorted, array<bytes> keys, int count) as point
+extern "xl_rocksdb_pin_batch_error" @header("rocksdb_options_abi.h") @no_raise func _pinBatchError(point batch, c_size index) as point
+extern "xl_rocksdb_pin_batch_take" @header("rocksdb_options_abi.h") @no_raise @c_outputs(2,3) func _pinBatchTake(point batch, c_size index) as (point,point)
+extern "xl_rocksdb_pin_batch_close" @header("rocksdb_options_abi.h") @no_raise func _pinBatchClose(point batch)
+extern "xl_rocksdb_key_may_exist" @header("rocksdb_options_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_outputs(6,7,8,9) func _keyMayExist(point db, point settings, point column, bytes key, c_int fetch) as (c_int,c_int,point,c_size)
+extern "xl_rocksdb_iterator_with" @header("rocksdb_options_abi.h") @no_raise func _iteratorWith(point db, point settings, point column) as point
+extern "xl_rocksdb_iterators_create" @header("rocksdb_options_abi.h") @no_raise func _iteratorsCreate(c_size count) as point
+extern "xl_rocksdb_iterators_set" @header("rocksdb_options_abi.h") @no_raise func _iteratorsSet(point group, c_size index, point column)
+extern "xl_rocksdb_iterators_open" @header("rocksdb_options_abi.h") @no_raise func _iteratorsOpen(point group, point db, point settings) as point
+extern "xl_rocksdb_iterators_take" @header("rocksdb_options_abi.h") @no_raise func _iteratorsTake(point group, c_size index, point settings) as point
+extern "xl_rocksdb_iterators_close" @header("rocksdb_options_abi.h") @no_raise func _iteratorsClose(point group)
+extern "xl_rocksdb_iterator_refresh" @header("rocksdb_options_abi.h") @no_raise func _iteratorRefresh(point iterator) as point
+extern "xl_rocksdb_iterator_has_timestamp" @header("rocksdb_options_abi.h") @no_raise func _iteratorHasTimestamp(point iterator) as c_int
+extern "xl_rocksdb_iterator_timestamp" @header("rocksdb_options_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _iteratorTimestamp(point iterator) as bytes
+extern "xl_rocksdb_iterator_user_key" @header("rocksdb_options_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _iteratorUserKey(point iterator) as bytes
+extern "xl_rocksdb_iterator_version" @header("rocksdb_options_abi.h") @no_raise @c_outputs(1,2) func _iteratorVersion(point iterator) as (uint64,c_int)
+extern "xl_rocksdb_put_with" @header("rocksdb_options_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_span(4,"const char*","size_t") func _putWith(point db, _WriteNative settings, point family, bytes key, bytes value) as point
+extern "xl_rocksdb_merge_with" @header("rocksdb_options_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_span(4,"const char*","size_t") func _mergeWith(point db, _WriteNative settings, point family, bytes key, bytes value) as point
+extern "xl_rocksdb_remove_with" @header("rocksdb_options_abi.h") @no_raise @c_span(3,"const char*","size_t") func _removeWith(point db, _WriteNative settings, point family, bytes key) as point
+extern "xl_rocksdb_single_delete" @header("rocksdb_options_abi.h") @no_raise @c_span(3,"const char*","size_t") func _singleDelete(point db, _WriteNative? settings, point family, bytes key) as point
+extern "xl_rocksdb_remove_range_with" @header("rocksdb_options_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_span(4,"const char*","size_t") func _removeRangeWith(point db, _WriteNative settings, point family, bytes first, bytes limit) as point
+extern "xl_rocksdb_write_with" @header("rocksdb_options_abi.h") @no_raise @c_outputs(-1,3) func _writeWith(point db, _WriteNative settings, point batch) as (c_int,point)
+extern "xl_rocksdb_indexed_write_with" @header("rocksdb_options_abi.h") @no_raise func _writeIndexedWith(point db, _WriteNative settings, point batch) as point
+
+export const c_int READ_ALL = 0
+export const c_int READ_BLOCK_CACHE = 1
+export const c_int READ_PERSISTED = 2
+export const c_int READ_MEMTABLE = 3
+
+export class ReadOptions
+    private point native
+
+    create()
+        self.native = _readCreate()
+        if self.native == null then throw RuntimeError "Unable to allocate RocksDB read options" end
+    end
+
+    destroy()
+        _readClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _readClose(old)
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "RocksDB read options are closed" end
+        return self.native
+    end
+
+    private func writable() as point
+        point settings = _readUnique(self.checked())
+        if settings == null then throw RuntimeError "Unable to copy RocksDB read options" end
+        self.native = settings
+        return settings
+    end
+
+    func _forRead(point db) as point
+        point settings = self.checked()
+        if _readCompatible(settings, db) == 0 then throw ValueError "RocksDB snapshot belongs to another database" end
+        return settings
+    end
+
+    func _forIterator(point db) as point
+        point settings = self._forRead(db)
+        if _readValidRange(settings) == 0 then throw ValueError "RocksDB iterator timestamps require matching widths" end
+        return settings
+    end
+
+    func setSnapshot(Snapshot? snapshot = null)
+        point view = null
+        if snapshot != null then view = snapshot._handle() end
+        _readSnapshot(self.writable(), view)
+    end
+
+    func setLowerBound(bytes? value = null)
+        if _readLowerBound(self.writable(), c_int(value != null), value ?? b"") == 0 then
+            throw RuntimeError "Unable to retain RocksDB iterate lower bound"
+        end
+    end
+
+    func setUpperBound(bytes? value = null)
+        if _readUpperBound(self.writable(), c_int(value != null), value ?? b"") == 0 then
+            throw RuntimeError "Unable to retain RocksDB iterate upper bound"
+        end
+    end
+
+    func setTimestamp(bytes? value = null)
+        if value != null and value.length == 0 then throw ValueError "Empty RocksDB timestamp" end
+        if _readTimestamp(self.writable(), c_int(value != null), value ?? b"") == 0 then
+            throw RuntimeError "Unable to retain RocksDB timestamp"
+        end
+    end
+
+    func setIterStartTimestamp(bytes? value = null)
+        if value != null and value.length == 0 then throw ValueError "Empty RocksDB timestamp" end
+        if _readIterStartTimestamp(self.writable(), c_int(value != null), value ?? b"") == 0 then
+            throw RuntimeError "Unable to retain RocksDB iter start ts"
+        end
+    end
+
+    func setAutoReadaheadSize(bool enabled)
+        _readAutoReadahead(self.writable(), c_int(enabled))
+    end
+@MANAGED_METHOD@
+
+    func setVerifyChecksums(bool value)
+        _readSetVerifyChecksums(_readNative(self.writable()), c_uchar(value))
+    end
+
+    func verifyChecksums() as bool
+        return _readGetVerifyChecksums(_readNative(self.checked())) != 0
+    end
+
+    func setFillCache(bool value)
+        _readSetFillCache(_readNative(self.writable()), c_uchar(value))
+    end
+
+    func fillCache() as bool
+        return _readGetFillCache(_readNative(self.checked())) != 0
+    end
+
+    func setReadTier(c_int value)
+        if value < READ_ALL or value > READ_MEMTABLE then throw ValueError "Invalid RocksDB read tier" end
+        _readSetReadTier(_readNative(self.writable()), value)
+    end
+
+    func readTier() as c_int
+        return _readGetReadTier(_readNative(self.checked()))
+    end
+
+    func setTailing(bool value)
+        _readSetTailing(_readNative(self.writable()), c_uchar(value))
+    end
+
+    func tailing() as bool
+        return _readGetTailing(_readNative(self.checked())) != 0
+    end
+
+    func setReadaheadSize(c_size value)
+        _readSetReadaheadSize(_readNative(self.writable()), value)
+    end
+
+    func readaheadSize() as c_size
+        return _readGetReadaheadSize(_readNative(self.checked()))
+    end
+
+    func setPrefixSameAsStart(bool value)
+        _readSetPrefixSameAsStart(_readNative(self.writable()), c_uchar(value))
+    end
+
+    func prefixSameAsStart() as bool
+        return _readGetPrefixSameAsStart(_readNative(self.checked())) != 0
+    end
+
+    func setPinData(bool value)
+        _readSetPinData(_readNative(self.writable()), c_uchar(value))
+    end
+
+    func pinData() as bool
+        return _readGetPinData(_readNative(self.checked())) != 0
+    end
+
+    func setTotalOrderSeek(bool value)
+        _readSetTotalOrderSeek(_readNative(self.writable()), c_uchar(value))
+    end
+
+    func totalOrderSeek() as bool
+        return _readGetTotalOrderSeek(_readNative(self.checked())) != 0
+    end
+
+    func setMaxSkippableInternalKeys(uint64 value)
+        _readSetMaxSkippableInternalKeys(_readNative(self.writable()), value)
+    end
+
+    func maxSkippableInternalKeys() as uint64
+        return _readGetMaxSkippableInternalKeys(_readNative(self.checked()))
+    end
+
+    func setBackgroundPurgeOnIteratorCleanup(bool value)
+        _readSetBackgroundPurgeOnIteratorCleanup(_readNative(self.writable()), c_uchar(value))
+    end
+
+    func backgroundPurgeOnIteratorCleanup() as bool
+        return _readGetBackgroundPurgeOnIteratorCleanup(_readNative(self.checked())) != 0
+    end
+
+    func setIgnoreRangeDeletions(bool value)
+        _readSetIgnoreRangeDeletions(_readNative(self.writable()), c_uchar(value))
+    end
+
+    func ignoreRangeDeletions() as bool
+        return _readGetIgnoreRangeDeletions(_readNative(self.checked())) != 0
+    end
+
+    func setDeadline(uint64 value)
+        _readSetDeadline(_readNative(self.writable()), value)
+    end
+
+    func deadline() as uint64
+        return _readGetDeadline(_readNative(self.checked()))
+    end
+
+    func setIoTimeout(uint64 value)
+        _readSetIoTimeout(_readNative(self.writable()), value)
+    end
+
+    func ioTimeout() as uint64
+        return _readGetIoTimeout(_readNative(self.checked()))
+    end
+
+    func setAsyncIo(bool value)
+        _readSetAsyncIo(_readNative(self.writable()), c_uchar(value))
+    end
+
+    func asyncIo() as bool
+        return _readGetAsyncIo(_readNative(self.checked())) != 0
+    end
+end
+
+export class WriteOptions
+    private _WriteNative? handle
+
+    create()
+        self.handle = _writeCreate()
+        if self.handle == null then throw RuntimeError "Unable to allocate RocksDB write options" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _WriteNative? old = self.handle
+        self.handle = null
+        if old != null then _writeDestroy(old) end
+    end
+
+    func _handle() as _WriteNative
+        _WriteNative? settings = self.handle
+        if settings == null then throw RuntimeError "RocksDB write options are closed" end
+        return settings
+    end
+
+    func setSync(bool enabled)
+        _writeSetSync(self._handle(), c_uchar(enabled))
+    end
+
+    func sync() as bool
+        return _writeGetSync(self._handle()) != 0
+    end
+
+    func setDisableWal(bool enabled)
+        _writeSetDisableWal(self._handle(), c_int(enabled))
+    end
+
+    func disableWal() as bool
+        return _writeGetDisableWal(self._handle()) != 0
+    end
+
+    func setIgnoreMissingColumnFamilies(bool enabled)
+        _writeSetIgnoreMissingColumnFamilies(self._handle(), c_uchar(enabled))
+    end
+
+    func ignoreMissingColumnFamilies() as bool
+        return _writeGetIgnoreMissingColumnFamilies(self._handle()) != 0
+    end
+
+    func setNoSlowdown(bool enabled)
+        _writeSetNoSlowdown(self._handle(), c_uchar(enabled))
+    end
+
+    func noSlowdown() as bool
+        return _writeGetNoSlowdown(self._handle()) != 0
+    end
+
+    func setLowPriority(bool enabled)
+        _writeSetLowPriority(self._handle(), c_uchar(enabled))
+    end
+
+    func lowPriority() as bool
+        return _writeGetLowPriority(self._handle()) != 0
+    end
+
+    func setMemtableInsertHintPerBatch(bool enabled)
+        _writeSetMemtableInsertHintPerBatch(self._handle(), c_uchar(enabled))
+    end
+
+    func memtableInsertHintPerBatch() as bool
+        return _writeGetMemtableInsertHintPerBatch(self._handle()) != 0
+    end
+end
+
+func _readSettings(point db, ReadOptions? options) as point
+    if options == null then return null end
+    return options._forRead(db)
+end
+
+export class KeyProbe
+    bool mayExist
+    bool valueFound
+    bytes value
+end
+
+export class PinnedReadResult
+    PinnedValue? value = null
+    string errorMessage
+end
+
+func _readPinBatch(point db, point settings, point column, array<bytes> keys, bool sortedInput) as array<PinnedReadResult>
+    array<PinnedReadResult> results = []
+    if keys.length == 0 then return results end
+    point batch = _pinBatch(db, settings, column, c_int(sortedInput), keys, keys.length)
+    if batch == null then throw RuntimeError "Unable to allocate RocksDB pinned batch" end
+    try
+        for i in range(keys.length)
+            auto result = PinnedReadResult()
+            point failure = _pinBatchError(batch, c_size(i))
+            if failure != null then
+                result.errorMessage = _errorText(failure)
+            else
+                auto pin, status = _pinBatchTake(batch, c_size(i))
+                _checkRocks(status)
+                result.value = PinnedValue._adopt(pin)
+            end
+            results.append(result)
+        end
+        return results
+    catch error
+        for item in results
+            auto saved = item.value
+            if saved != null then saved.close() end
+        end
+        throw
+    finally
+        _pinBatchClose(batch)
+    end
+end
+
+func _readIterators(point db, array<ColumnFamily> families, ReadOptions? options) as array<Iterator>
+    array<Iterator> result = []
+    point settings = null
+    if options != null then settings = options._forIterator(db) end
+    if families.length == 0 then return result end
+    point group = _iteratorsCreate(c_size(families.length))
+    if group == null then throw RuntimeError "Unable to allocate RocksDB iterators" end
+    try
+        for i in range(families.length)
+            _iteratorsSet(group, c_size(i), _transactionColumn(db, families[i]))
+        end
+        _raise(_iteratorsOpen(group, db, settings))
+        for i in range(families.length)
+            auto cursor = Iterator._take(group, c_size(i), settings)
+            try
+                result.append(cursor)
+            catch error
+                cursor.close()
+                throw
+            end
+        end
+        return result
+    catch error
+        for cursor in result
+            cursor.close()
+        end
+        throw
+    finally
+        _iteratorsClose(group)
+    end
+end

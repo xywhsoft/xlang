@@ -126,7 +126,7 @@ func _multiReadAt(point db, array<bytes> keys, bytes timestamp, array<ColumnFami
 end
 
 func _multiRead(point db, point txn, c_int snapshot, bool forUpdate, array<bytes> keys,
-    array<ColumnFamily>? families) as array<ReadResult>
+    array<ColumnFamily>? families, point settings = null) as array<ReadResult>
     array<ReadResult> results = []
     int count = keys.length
     if families != null and families.length != count then throw ValueError "RocksDB requires one column per key" end
@@ -139,7 +139,13 @@ func _multiRead(point db, point txn, c_int snapshot, bool forUpdate, array<bytes
                 _multiFamily(batch, c_size(index), _transactionColumn(db, families[index]))
             end
         end
-        if _multiGet(batch, db, txn, snapshot, c_int(forUpdate), keys, count) == 0 then
+        c_int accepted = 0
+        if settings == null then
+            accepted = _multiGet(batch, db, txn, snapshot, c_int(forUpdate), keys, count)
+        else
+            accepted = _multiWith(batch, db, settings, keys, count)
+        end
+        if accepted == 0 then
             throw ValueError "Inconsistent RocksDB multi-get arguments"
         end
         for index in range(count)

@@ -1,0 +1,100 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.open(path, exclusive=true)
+    db.put(b"a", b"A")
+    db.put(b"b", b"B")
+    auto opts = rocksdb.ReadOptions()
+    assert opts.verifyChecksums() and opts.fillCache()
+    assert opts.readTier() == rocksdb.READ_ALL
+    bool invalid = false
+    try
+        opts.setReadTier(c_int(4))
+    catch ValueError
+        invalid = true
+    end
+    assert invalid
+    opts.setVerifyChecksums(false)
+    opts.setFillCache(false)
+    opts.setReadTier(rocksdb.READ_BLOCK_CACHE)
+    opts.setTailing(true)
+    opts.setReadaheadSize(c_size(16384))
+    opts.setPrefixSameAsStart(true)
+    opts.setPinData(true)
+    opts.setTotalOrderSeek(true)
+    opts.setMaxSkippableInternalKeys(uint64(4294967297))
+    opts.setBackgroundPurgeOnIteratorCleanup(true)
+    opts.setIgnoreRangeDeletions(true)
+    opts.setDeadline(uint64(5000000000000000))
+    opts.setIoTimeout(uint64(88776))
+    opts.setAsyncIo(true)
+    opts.setAutoReadaheadSize(false)
+    assert opts.verifyChecksums() == false
+    assert opts.fillCache() == false
+    assert opts.readTier() == rocksdb.READ_BLOCK_CACHE
+    assert opts.tailing() == true
+    assert opts.readaheadSize() == c_size(16384)
+    assert opts.prefixSameAsStart() == true
+    assert opts.pinData() == true
+    assert opts.totalOrderSeek() == true
+    assert opts.maxSkippableInternalKeys() == uint64(4294967297)
+    assert opts.backgroundPurgeOnIteratorCleanup() == true
+    assert opts.ignoreRangeDeletions() == true
+    assert opts.deadline() == uint64(5000000000000000)
+    assert opts.ioTimeout() == uint64(88776)
+    assert opts.asyncIo() == true
+    opts.setTailing(false)
+    opts.setPrefixSameAsStart(false)
+    opts.setReadTier(rocksdb.READ_ALL)
+    opts.setLowerBound(b"a")
+    opts.setUpperBound(b"c")
+    auto old = db.iterator(opts)
+    opts.setUpperBound(b"b")
+    assert opts.verifyChecksums() == false
+    assert opts.fillCache() == false
+    assert opts.readTier() == rocksdb.READ_ALL
+    assert not opts.tailing()
+    assert opts.readaheadSize() == c_size(16384)
+    assert not opts.prefixSameAsStart()
+    assert opts.pinData() == true
+    assert opts.totalOrderSeek() == true
+    assert opts.maxSkippableInternalKeys() == uint64(4294967297)
+    assert opts.backgroundPurgeOnIteratorCleanup() == true
+    assert opts.ignoreRangeDeletions() == true
+    assert opts.deadline() == uint64(5000000000000000)
+    assert opts.ioTimeout() == uint64(88776)
+    assert opts.asyncIo() == true
+    auto current = db.iterator(opts)
+    opts.setUpperBound(b"")
+    auto empty = db.iterator(opts)
+    opts.setLowerBound()
+    opts.setUpperBound()
+    auto all = db.iterator(opts)
+    opts.close()
+    opts.close()
+    db.close()
+    old.last()
+    assert old.valid() and old.key() == b"b"
+    current.last()
+    assert current.valid() and current.key() == b"a"
+    empty.first()
+    empty.check()
+    assert not empty.valid()
+    all.last()
+    assert all.valid() and all.userKey() == b"b"
+    old.close()
+    current.close()
+    empty.close()
+    all.close()
+    bool closed = false
+    try
+        opts.setPinData(false)
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    print("RocksDB read controls and option copies ok")
+    return 0
+end

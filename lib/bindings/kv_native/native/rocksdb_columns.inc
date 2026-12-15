@@ -1,5 +1,6 @@
 #include "../include/rocksdb_columns_abi.h"
 #include "../include/rocksdb_indexed_abi.h"
+#include "../include/rocksdb_options_abi.h"
 
 typedef struct {
     XlKvDatabase *database;
@@ -34,6 +35,7 @@ typedef struct XlRocksIterator {
     struct XlRocksIterator **previous;
     struct XlRocksIterator *next;
     struct XlRocksIndexed *indexed;
+    struct XlRocksRead *settings;
 } XlRocksIterator;
 
 static void link_rocks_iterator(XlRocksIterator **head, XlRocksIterator *iterator)
@@ -444,15 +446,12 @@ void *xl_rocksdb_snapshot_get(void *handle, const char *key, size_t key_length)
     return read_value(snapshot->database, snapshot->options, key, key_length);
 }
 
-void *xl_rocksdb_iterator_create(void *handle, void *column, void *view)
+static XlRocksIterator *create_rocks_iterator(XlKvDatabase *database, XlRocksFamily *family,
+                                              XlRocksSnapshot *snapshot, const rocksdb_readoptions_t *options)
 {
-    XlKvDatabase *database = handle;
-    XlRocksFamily *family = column;
-    XlRocksSnapshot *snapshot = view;
     if ((family && family->database != database) || (snapshot && snapshot->database != database)) return NULL;
     XlRocksIterator *iterator = malloc(sizeof(*iterator));
     if (!iterator) return NULL;
-    const rocksdb_readoptions_t *options = snapshot ? snapshot->options : database->read_options;
     rocksdb_iterator_t *native;
     if (database->transaction_db) {
         native = family ? rocksdb_transactiondb_create_iterator_cf(database->transaction_db, options, family->native)
@@ -472,6 +471,13 @@ void *xl_rocksdb_iterator_create(void *handle, void *column, void *view)
     return iterator;
 }
 
+void *xl_rocksdb_iterator_create(void *handle, void *column, void *view)
+{
+    XlKvDatabase *database = handle;
+    XlRocksSnapshot *snapshot = view;
+    return create_rocks_iterator(database, column, snapshot, snapshot ? snapshot->options : database->read_options);
+}
+
 void xl_rocksdb_iterator_close(void *handle)
 {
     XlRocksIterator *iterator = handle;
@@ -481,6 +487,7 @@ void xl_rocksdb_iterator_close(void *handle)
     if (iterator->indexed) xl_rocksdb_indexed_close(iterator->indexed);
     xl_rocksdb_family_close(iterator->family);
     xl_rocksdb_snapshot_close(iterator->snapshot);
+    if (iterator->settings) xl_rocksdb_read_close(iterator->settings);
     xl_rocksdb_close(iterator->database);
     free(iterator);
 }
@@ -520,6 +527,13 @@ void xl_rocksdb_iterator_seek(void *handle, const char *key, size_t key_length, 
 void xl_rocksdb_iterator_value(void *handle, int key, xbytesview *out)
 {
     rocksdb_iterator_t *iterator = ((XlRocksIterator *)handle)->native;
+#ifdef _WIN32
+    if (((XlRocksIterator *)handle)->settings) {
+        rocksdb_slice_t s = key ? rocksdb_iter_key_slice(iterator) : rocksdb_iter_value_slice(iterator);
+        *out = (xbytesview){(const unsigned char *)(s.size ? s.data : ""), s.size};
+        return;
+    }
+#endif
     size_t length = 0;
     const char *value = key ? rocksdb_iter_key(iterator, &length) : rocksdb_iter_value(iterator, &length);
     *out = (xbytesview){(const unsigned char *)(length ? value : ""), length};

@@ -1,0 +1,62 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db, columns = rocksdb.openColumnFamilies(path, ["default", "counts"], true, true, uint64Add=true)
+    auto counts = columns[1]
+    auto settings = rocksdb.WriteOptions()
+    assert not settings.sync() and not settings.disableWal()
+    settings.setDisableWal(true)
+    settings.setIgnoreMissingColumnFamilies(true)
+    settings.setNoSlowdown(true)
+    settings.setLowPriority(true)
+    settings.setMemtableInsertHintPerBatch(true)
+    assert settings.disableWal() and settings.ignoreMissingColumnFamilies()
+    assert settings.noSlowdown() and settings.lowPriority() and settings.memtableInsertHintPerBatch()
+    db.putWith(settings, b"temporary", b"wal-off")
+    db.putWith(settings, b"a", b"one", counts)
+    settings.setDisableWal(false)
+    settings.setSync(true)
+    assert not settings.disableWal() and settings.sync()
+    db.removeWith(settings, b"temporary")
+    db.removeWith(settings, b"a", counts)
+    assert db.get(b"temporary") == null and counts.get(b"a") == null
+
+    db.putWith(settings, b"unpaired", b"single")
+    db.putWith(settings, b"unpaired", b"single", counts)
+    db.singleDelete(b"unpaired")
+    db.singleDelete(b"unpaired", counts, settings)
+    assert db.get(b"unpaired") == null and counts.get(b"unpaired") == null
+
+    auto batch = rocksdb.WriteBatch()
+    batch.put(b"b", b"2", counts)
+    batch.put(b"c", b"3", counts)
+    db.writeWith(settings, batch)
+    batch.close()
+    auto indexed = rocksdb.IndexedWriteBatch()
+    indexed.put(b"d", b"4", counts)
+    db.writeIndexedWith(settings, indexed)
+    indexed.close()
+    db.removeRangeWith(settings, b"b", b"d", counts)
+    assert counts.get(b"b") == null and counts.get(b"c") == null
+    assert (counts.get(b"d") ?? b"") == b"4"
+    bytes one = b"\x01\0\0\0\0\0\0\0"
+    db.mergeWith(settings, b"sum", one)
+    db.mergeWith(settings, b"sum", one, counts)
+    settings.close()
+    settings.close()
+    for column in columns
+        column.close()
+    end
+    db.close()
+    auto read, handles = rocksdb.openColumnFamiliesReadOnly(path, ["default", "counts"], uint64Add=true)
+    assert (read.get(b"sum") ?? b"") == one and (handles[1].get(b"sum") ?? b"") == one
+    assert (handles[1].get(b"d") ?? b"") == b"4"
+    for handle in handles
+        handle.close()
+    end
+    read.close()
+    print("RocksDB per-write settings ok")
+    return 0
+end
