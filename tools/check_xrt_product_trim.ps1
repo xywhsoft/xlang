@@ -546,6 +546,22 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "bytes_global_owner"
+        Source = "test\cases\stdlib_bytes_global_owner_trim.xl"
+        Required = @("XRT_MODULE_VALUE")
+        Forbidden = @("XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_VALUE_GRAPH")
+        RequiredGeneratedC = @("visit(xrtValueOwnership(", "xl6OwnershipCatalogCreateV1(", "xl6StaticModuleDrainForV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "bytes_global_var"
+        Source = "test\cases\stdlib_bytes_global_var_trim.xl"
+        Required = @("XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER")
+        RequiredGeneratedC = @("visit(xrtValueOwnership(", "xlir_xvalue_cast_checked(")
+        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "checked_bytes"
         Source = "test\cases\stdlib_checked_bytes_trim.xl"
         Required = @("XRT_MODULE_VALUE")
@@ -834,8 +850,8 @@ $cases = @(
     @{
         Name = "hmac_digest_mixed"
         Source = "test\cases\stdlib_hmac_digest_mixed.xl"
-        Required = @("XRT_MODULE_CRYPTO_HMAC_SHA256")
-        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        Required = @("XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_VALUE")
+        Forbidden = @("XRUNTIME_MODULE_TYPED_", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_VALUE_GRAPH")
         RequiredGeneratedC = @("xlir_HmacSha256_digest_span(key, data,", "xrtValueGetBytes(", " = xl6CryptoHmacSha256BytesSpanV1(")
         ExpectedOutput = ""
     },
@@ -928,8 +944,8 @@ $cases = @(
     @{
         Name = "crypto_byte_pairs_mixed"
         Source = "test\cases\stdlib_crypto_byte_pairs_mixed.xl"
-        Required = @("XRT_MODULE_CRYPTO_CORE", "XRT_MODULE_CRYPTO_HMAC_SHA256")
-        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        Required = @("XRT_MODULE_CRYPTO_CORE", "XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_VALUE")
+        Forbidden = @("XRUNTIME_MODULE_TYPED_", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_VALUE_GRAPH")
         RequiredGeneratedC = @(" = xl6CryptoTimingSafeEqualSpanV1(", " = xl6CryptoTimingSafeEqualV1(", " = xl6CryptoHmacSha256BytesHexSpanV1(", " = xl6CryptoHmacSha256BytesHexV1(", "xrtValueGetBytes(")
         ExpectedOutput = ""
     },

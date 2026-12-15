@@ -16,25 +16,37 @@ class OutputDirectoryTests(unittest.TestCase):
             root = Path(directory)
             catalog = root / "src/compile/xl6_typed_async.inc"
             catalog.parent.mkdir(parents=True)
-            catalog.write_text('XL6_TYPED_ASYNC_OBJECT(CAPTURE, "src/runtime/xl6_capture.c", D(), {NULL})')
+            catalog.write_text('XL6_TYPED_ASYNC_OBJECT(CAPTURE, "src/runtime/xl6_capture.c", D(), {NULL})\n'
+                               'XL6_TYPED_ASYNC_OBJECT(OWNERSHIP_CATALOG, "src/runtime/xl6_ownership_catalog.c", D(), {NULL})')
             normal = dict(virtual="__xl_objects/static-compiler/src/runtime/xl6_capture.c.o")
             typed = dict(virtual="__xl_objects/typed-async/src/runtime/xl6_capture.c.o")
             generator = dict(virtual="__xl_objects/typed-generator/src/runtime/xl6_capture.c.o")
-            manifest = dict(schema=1, flags=[], objects=[normal, typed, generator])
+            full_catalog, async_catalog, byte_catalog = [
+                dict(virtual=f"__xl_objects/{profile}/src/runtime/xl6_ownership_catalog.c.o")
+                for profile in ("static-compiler", "typed-async", "typed-bytes")]
+            objects = [normal, typed, generator, full_catalog, async_catalog, byte_catalog]
+            manifest = dict(schema=1, flags=[], objects=objects)
             validate_trimmed_profiles(root, manifest)
             self.assertEqual(flags_for(manifest, normal), ["-DXL_STATIC_EMBED"])
             flags = flags_for(manifest, typed)
             self.assertEqual(flags, ["-DXL_STATIC_EMBED", "-DXL6_TYPED_ASYNC"])
             narrow_flags = flags_for(manifest, generator)
             self.assertEqual(narrow_flags, flags + ["-DXL6_CAPTURE_NO_FUTURE"])
-            for rows in ([normal, typed], [normal, generator], [typed, generator],
-                         [normal, typed, typed, generator], [normal, typed, generator, generator]):
+            byte_flags = flags_for(manifest, byte_catalog)
+            self.assertEqual(byte_flags, ["-DXL_STATIC_EMBED", "-DXL6_BYTE_OWNERS"])
+            for i in range(len(objects)):
                 with self.assertRaises(ValueError):
-                    validate_trimmed_profiles(root, dict(manifest, objects=rows))
+                    validate_trimmed_profiles(root, dict(manifest, objects=objects[:i] + objects[i+1:]))
+            for row in (typed, generator, async_catalog, byte_catalog):
+                with self.assertRaises(ValueError):
+                    validate_trimmed_profiles(root, dict(manifest, objects=objects + [row]))
             typed["compileFlags"] = flags
             generator["compileFlags"] = narrow_flags
+            async_catalog["compileFlags"] = flags
+            byte_catalog["compileFlags"] = byte_flags
             validate_trimmed_profiles(root, dict(manifest, schema=2))
-            for row, invalid in ((typed, flags_for(manifest, normal)), (typed, narrow_flags), (generator, flags)):
+            for row, invalid in ((typed, flags_for(manifest, normal)), (typed, narrow_flags), (generator, flags),
+                                 (byte_catalog, flags), (async_catalog, byte_flags), (byte_catalog, flags + byte_flags)):
                 previous = row["compileFlags"]
                 row["compileFlags"] = invalid
                 with self.assertRaises(ValueError):

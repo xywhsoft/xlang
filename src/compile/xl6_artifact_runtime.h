@@ -1101,6 +1101,11 @@ typedef enum XL6_ArtifactEntryOwnershipAbi {
     XL6_ARTIFACT_ENTRY_OWNERSHIP_DIRECT,
     XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH
 } XL6_ArtifactEntryOwnershipAbi;
+typedef enum XL6_ArtifactRuntimeProfile {
+    XL6_ARTIFACT_PROFILE_FULL,
+    XL6_ARTIFACT_PROFILE_TYPED_ASYNC,
+    XL6_ARTIFACT_PROFILE_BYTE_OWNERS
+} XL6_ArtifactRuntimeProfile;
 typedef struct XL6_ArtifactRuntimePlan {
     XL6_ArtifactEntryAbi entry;
     /* Executable deployment only: 0 for fragments/modules, 1 direct checked
@@ -1111,7 +1116,7 @@ typedef struct XL6_ArtifactRuntimePlan {
     unsigned hostAbi;
     /* Private executable selection. Revalidated when closing ownership roots.
      * Late package symbols restore the unrestricted resident implementation. */
-    bool typedAsync;
+    XL6_ArtifactRuntimeProfile profile;
     XL6_ArtifactRuntimeSet roots;
     XL6_ArtifactRuntimeSet components;
     size_t sourceCount;
@@ -1127,7 +1132,8 @@ typedef struct XL6_ArtifactRuntimePlan {
  * generator at graph entry. Queued frames always retain Future visitors. */
 static inline bool xl6ArtifactGeneratorOnlyCapture(const XL6_ArtifactRuntimePlan* plan)
 {
-    return plan->typedAsync && xl6ArtifactRuntimeSetHas(&plan->roots,XL6_ARTIFACT_GENERATOR) &&
+    return plan->profile==XL6_ARTIFACT_PROFILE_TYPED_ASYNC &&
+        xl6ArtifactRuntimeSetHas(&plan->roots,XL6_ARTIFACT_GENERATOR) &&
         !xl6ArtifactRuntimeSetHas(&plan->roots,XL6_ARTIFACT_CONTINUATION_FRAME) &&
         !xl6ArtifactRuntimeSetHas(&plan->roots,XL6_ARTIFACT_FUTURE_PAYLOAD);
 }

@@ -376,10 +376,10 @@ int xl6IrCgenVisitNativeModulesForPlan(const XL6_IrCgenPlan* plan,
     }
     /* Byte storage, scalar casts and type IDs use only the value core.
      * Dynamic equality calls xrtValueEqual. Preserve graph support there,
-     * at external boundaries and for the module ownership catalog. Other
+     * at external boundaries and for unrestricted global owners. Other
      * adapters and resident providers still request their own modules. */
-    const bool coreBytes=needs.needsBytesRuntime && !needs.needsXValueCompareRuntime &&
-        !needs.needsModuleOwnershipViews && xl6IrCgenPrivateExecution(module,options);
+    const bool coreBytes=needs.needsModuleOwnershipViews ? xl6IrCgenPrivateByteOwners(plan) :
+        needs.needsBytesRuntime && !needs.needsXValueCompareRuntime && xl6IrCgenPrivateExecution(module,options);
 #define XL6_IR_CGEN_NEED(Type, Field, Group) \
     if (needs.Field && !xl6IrCgenVisitNativeGroup(XL6_IR_CGEN_NATIVE_##Group, \
             (uint64_t)needs.Field,needs.privateReadyPayloads,coreBytes,visitor,context)) return 0;

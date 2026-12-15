@@ -1,5 +1,7 @@
 #define XRT_MODULE_MEMORY
-#ifndef XL6_TYPED_ASYNC
+#if defined(XL6_BYTE_OWNERS)
+#define XRT_MODULE_VALUE
+#elif !defined(XL6_TYPED_ASYNC)
 #define XRT_MODULE_VALUE_GRAPH
 #define XRT_MODULE_VALUE_CONTAINER
 #endif
@@ -167,7 +169,9 @@ bool xl6OwnershipCatalogResolveV1(xrtownershipref ref,void* data,
 #else
     const xrtownershipadapterv1* selected=xrtValueOwnershipAdapterV1(ref);
     if(!selected)selected=xrtErrorOwnershipAdapterV1(ref);
+#ifndef XL6_BYTE_OWNERS
     if(!selected)selected=xrtValueCursorOwnershipAdapterV1(ref);
+#endif
 #endif
     const xrtownershippreparationv1* pending=NULL;
     const XL6_OwnershipFinishV1* finish=NULL;

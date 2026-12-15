@@ -165,6 +165,7 @@ def component_sources(text):
 TYPED_FLAGS = {
     "typed-async": ["-DXL6_TYPED_ASYNC"],
     "typed-generator": ["-DXL6_TYPED_ASYNC", "-DXL6_CAPTURE_NO_FUTURE"],
+    "typed-bytes": ["-DXL6_BYTE_OWNERS"],
 }
 
 
@@ -173,10 +174,11 @@ def typed_async_profiles(root, components):
     entries = re.findall(r'^XL6_TYPED_ASYNC_OBJECT\((\w+),\s*"([^"]+)"', catalog, re.M)
     units = [path for _, path in entries]
     captures = [path for name, path in entries if name == "CAPTURE"]
-    if (len(captures) != 1 or len(units) != catalog.count("XL6_TYPED_ASYNC_OBJECT(")
+    owners = [path for name, path in entries if name == "OWNERSHIP_CATALOG"]
+    if (len(captures) != 1 or len(owners) != 1 or len(units) != catalog.count("XL6_TYPED_ASYNC_OBJECT(")
             or len(set(units)) != len(units) or not set(units) <= set(components)):
         raise ValueError("Invalid typed async object catalog")
-    return {"typed-async": units, "typed-generator": captures}
+    return {"typed-async": units, "typed-generator": captures, "typed-bytes": owners}
 
 
 def validate_typed_async_profiles(root, manifest):

@@ -1,0 +1,5 @@
+// The same trace tag covers bytes and var. A var can later hold a graph.
+bytes source = b"old\0value"
+var saved = source
+source = b"new"
+assert (saved as bytes) == b"old\0value"

@@ -451,8 +451,9 @@ static int resident_control_contract(XL6_CompileUnit* unit, const char* path)
     const bool future=worker || emission.needs.needsAsyncReadyRuntime;
     const char* existing[]={generator ? "xl6GeneratorRuntimeV3Get" :
         future ? "xl6PayloadResolveOwned" : "xl6ErrorScopeBegin"};
-    CHECK(runtime.typedAsync==!boxed && runtime.entryOwnershipAbi==XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH);
-    CHECK(xl6ArtifactOwnershipPlanBuild(&runtime,&deployment) && deployment.runtime.typedAsync==!boxed);
+    const XL6_ArtifactRuntimeProfile expected=boxed ? XL6_ARTIFACT_PROFILE_FULL : XL6_ARTIFACT_PROFILE_TYPED_ASYNC;
+    CHECK(runtime.profile==expected && runtime.entryOwnershipAbi==XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH);
+    CHECK(xl6ArtifactOwnershipPlanBuild(&runtime,&deployment) && deployment.runtime.profile==expected);
     CHECK(xl6ArtifactGeneratorOnlyCapture(&runtime)==(generator && !future && !boxed));
     CHECK(xl6ArtifactGeneratorOnlyCapture(&deployment.runtime)==xl6ArtifactGeneratorOnlyCapture(&runtime));
     if (generator) CHECK(has_native_module(&runtime,"XRT_MODULE_FUTURE")== (future || boxed));
@@ -467,17 +468,45 @@ static int resident_control_contract(XL6_CompileUnit* unit, const char* path)
     CHECK(has_native_module(&runtime,"XRT_MODULE_VALUE_GRAPH")==boxed);
     CHECK(has_native_module(&runtime,"XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE")==boxed);
     CHECK(!xl6ArtifactRequireEmissionSymbols(&runtime,&emission,invalid,2));
-    CHECK(runtime.typedAsync==!boxed);
+    CHECK(runtime.profile==expected);
     /* An existing producer name can be used with any payload by a package. */
     CHECK(xl6ArtifactRequireEmissionSymbols(&runtime,&emission,existing,1));
-    CHECK(!runtime.typedAsync && has_native_module(&runtime,"XRT_MODULE_VALUE_GRAPH"));
+    CHECK(runtime.profile==XL6_ARTIFACT_PROFILE_FULL && has_native_module(&runtime,"XRT_MODULE_VALUE_GRAPH"));
     CHECK(!xl6ArtifactGeneratorOnlyCapture(&runtime));
     if (generator) CHECK(has_native_module(&runtime,"XRT_MODULE_FUTURE"));
     if (future) CHECK(has_native_module(&runtime,"XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE"));
-    CHECK(xl6ArtifactOwnershipPlanBuild(&runtime,&deployment) && !deployment.runtime.typedAsync);
+    CHECK(xl6ArtifactOwnershipPlanBuild(&runtime,&deployment) && deployment.runtime.profile==XL6_ARTIFACT_PROFILE_FULL);
     options.debugMode=true;
     CHECK(xl6ArtifactPrepareEmission(&unit->ir,XL6_ARTIFACT_ENTRY_EXECUTABLE_V1,
-        &options,&runtime,&emission,&unit->parse.diags) && !runtime.typedAsync);
+        &options,&runtime,&emission,&unit->parse.diags) && runtime.profile==XL6_ARTIFACT_PROFILE_FULL);
+    return 1;
+}
+
+static int byte_owner_contract(XL6_CompileUnit* unit, bool restricted)
+{
+    XL6_IrCgenPlan emission;
+    XL6_ArtifactRuntimePlan runtime;
+    XL6_ArtifactOwnershipPlan deployment;
+    XL6_IrCgenOptions options={.exactExecutableNativeModules=true};
+    const XL6_ArtifactRuntimeProfile profile=restricted ?
+        XL6_ARTIFACT_PROFILE_BYTE_OWNERS : XL6_ARTIFACT_PROFILE_FULL;
+    CHECK(xl6ArtifactPrepareEmission(&unit->ir,XL6_ARTIFACT_ENTRY_EXECUTABLE_V1,
+        &options,&runtime,&emission,&unit->parse.diags));
+    CHECK(runtime.profile==profile && runtime.entryOwnershipAbi==XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH);
+    CHECK(xl6ArtifactOwnershipPlanBuild(&runtime,&deployment) && deployment.runtime.profile==profile);
+    CHECK(has_native_module(&runtime,"XRT_MODULE_VALUE_GRAPH")==!restricted);
+    CHECK(has_native_module(&runtime,"XRT_MODULE_VALUE_CONTAINER")==!restricted);
+    if (restricted) {
+        const char* symbol="xl6OwnershipCatalogCreateV1";
+        CHECK(has_native_module(&runtime,"XRT_MODULE_VALUE") && deployment.domainCount==1);
+        CHECK(xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_OWNERSHIP_DOMAIN_CODE_LEASE));
+        CHECK(xl6ArtifactRequireEmissionSymbols(&runtime,&emission,&symbol,1));
+        CHECK(runtime.profile==XL6_ARTIFACT_PROFILE_FULL && has_native_module(&runtime,"XRT_MODULE_VALUE_GRAPH") &&
+              has_native_module(&runtime,"XRT_MODULE_VALUE_CONTAINER"));
+        options.debugMode=true;
+        CHECK(xl6ArtifactPrepareEmission(&unit->ir,XL6_ARTIFACT_ENTRY_EXECUTABLE_V1,
+            &options,&runtime,&emission,&unit->parse.diags) && runtime.profile==XL6_ARTIFACT_PROFILE_FULL);
+    }
     return 1;
 }
 
@@ -502,6 +531,11 @@ static int fixture_contract(const char* path)
         !xl6ArtifactRuntimePlanBuild(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&repeat,&unit.parse.diags) ||
         memcmp(&plan,&repeat,sizeof(plan))) goto done;
     if (strstr(path,"cgen_basic") && !emission_contract(&unit,&plan)) goto done;
+    if (strstr(path,"stdlib_bytes_global_") || strstr(path,"stdlib_hmac_digest_mixed") ||
+        strstr(path,"stdlib_crypto_byte_pairs_mixed") || strstr(path,"stdlib_crypto_buffer_hex_mixed")) {
+        const bool restricted=!strstr(path,"_global_var_") && !strstr(path,"_buffer_hex_");
+        if (plan.profile!=XL6_ARTIFACT_PROFILE_FULL || !byte_owner_contract(&unit,restricted)) goto done;
+    }
     if (strstr(path,"stdlib_nullable_bytes_cast_trim") || strstr(path,"stdlib_collection_admission")) {
         const char* checked[]={"xl6CollectionCheckedTakeV1"};
         XL6_IrCgenOptions exact={.exactExecutableNativeModules=true};
@@ -524,7 +558,7 @@ static int fixture_contract(const char* path)
          strstr(path,"stdlib_async_ready_global_trim") || strstr(path,"cgen_generator_string_resource") ||
          strstr(path,"stdlib_generator_global_ready_trim") ||
          strstr(path,"stdlib_error_global_trim") || strstr(path,"stdlib_future_metadata_only")) &&
-        (plan.typedAsync || !resident_control_contract(&unit,path))) goto done;
+        (plan.profile!=XL6_ARTIFACT_PROFILE_FULL || !resident_control_contract(&unit,path))) goto done;
     options.debugMode=1;
     if(!xl6ArtifactRuntimePlanBuildWithOptions(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,
         &options,&repeat,&unit.parse.diags))goto done;

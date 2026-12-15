@@ -1,0 +1,10 @@
+// Overwriting the module slot must not change another owner's bytes.
+bytes source = b"old\0value"
+bytes original = source
+source = b"new"
+source[0] = uint8(78)
+assert original == b"old\0value" and source == b"New"
+
+// Keep the alias live until module cleanup. Both slots reference one value.
+bytes retained = original
+assert retained.length == 9

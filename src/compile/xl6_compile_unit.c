@@ -1162,10 +1162,16 @@ static const XL6_ArtifactRuntimeComponent xl6TypedAsyncCapture={"src/runtime/xl6
     D(R(CAPTURE),R(FOREIGN_ERROR)),{NULL}};
 static const XL6_ArtifactRuntimeComponent xl6TypedGeneratorCapture={"src/runtime/xl6_capture.c",
     D(R(FOREIGN_ERROR)),{"XRT_MODULE_MEMORY"}};
+static const XL6_ArtifactRuntimeComponent xl6ByteOwnerCatalog={"src/runtime/xl6_ownership_catalog.c",
+    D(R(FOREIGN_ERROR)),{"XRT_MODULE_MEMORY","XRT_MODULE_ERROR","XRT_MODULE_VALUE"}};
 static const XL6_ArtifactRuntimeComponent* xl6ArtifactComponentFor(size_t id, const XL6_ArtifactRuntimePlan* plan)
 {
+    if (plan->profile==XL6_ARTIFACT_PROFILE_BYTE_OWNERS) {
+        if (id==R(OWNERSHIP_CATALOG)) return &xl6ByteOwnerCatalog;
+        if (id==R(STATIC_MODULE)) return &xl6TypedAsyncStatic;
+    }
     if (id==R(CAPTURE) && xl6ArtifactGeneratorOnlyCapture(plan)) return &xl6TypedGeneratorCapture;
-    if (plan->typedAsync) switch (id) {
+    if (plan->profile==XL6_ARTIFACT_PROFILE_TYPED_ASYNC) switch (id) {
 #define XL6_TYPED_ASYNC_OBJECT(Id, Path, ...) case R(Id): return &xl6TypedAsync_##Id;
 #include "src/compile/xl6_typed_async.inc"
 #undef XL6_TYPED_ASYNC_OBJECT
@@ -1235,7 +1241,8 @@ static int xl6ArtifactVisitNativeModule(void* context, const char* module)
 {
     /* The FUTURE group also serves erased reads/boxing in a full host. */
     XL6_ArtifactRuntimePlan* plan=context;
-    if (plan->typedAsync && module && !strcmp(module,"XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE")) return 1;
+    if (plan->profile==XL6_ARTIFACT_PROFILE_TYPED_ASYNC && module &&
+        !strcmp(module,"XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE")) return 1;
     return xl6ArtifactNativeModuleRequire(plan,module);
 }
 
@@ -1249,7 +1256,8 @@ static int xl6ArtifactDependencies(void* context, size_t id,
     return 1;
 }
 
-static int xl6ArtifactCloseFor(const XL6_ArtifactRuntimeSet* roots, XL6_ArtifactRuntimePlan* plan, bool typedAsync)
+static int xl6ArtifactCloseFor(const XL6_ArtifactRuntimeSet* roots, XL6_ArtifactRuntimePlan* plan,
+                               XL6_ArtifactRuntimeProfile profile)
 {
     XL6_ArtifactRuntimePlan result;
     XL6_ArtifactRuntimeSet copy = {{0}};
@@ -1259,7 +1267,7 @@ static int xl6ArtifactCloseFor(const XL6_ArtifactRuntimeSet* roots, XL6_Artifact
     memset(plan,0,sizeof(*plan));
     if (roots == NULL || !xl6ComponentSetValid(copy.words,XL6_ARTIFACT_RUNTIME_COUNT)) return 0;
     memset(&result,0,sizeof(result));
-    result.roots=copy; result.components=copy; result.typedAsync=typedAsync;
+    result.roots=copy; result.components=copy; result.profile=profile;
     if (!xl6ComponentSetClose(result.components.words,XL6_ARTIFACT_RUNTIME_COUNT,
             xl6ArtifactDependencies,&result)) return 0;
     for (unsigned i=0;i<XL6_ARTIFACT_RUNTIME_COUNT;++i) {
@@ -1285,7 +1293,7 @@ static int xl6ArtifactCloseFor(const XL6_ArtifactRuntimeSet* roots, XL6_Artifact
 }
 
 int xl6ArtifactRuntimeClosePlan(const XL6_ArtifactRuntimeSet* roots, XL6_ArtifactRuntimePlan* plan)
-{ return xl6ArtifactCloseFor(roots,plan,false); }
+{ return xl6ArtifactCloseFor(roots,plan,XL6_ARTIFACT_PROFILE_FULL); }
 
 /* The compiler knows every possible producer in this closure. Do not
  * specialize unreviewed bridge, package or callback dependencies. */
@@ -1345,7 +1353,7 @@ static int xl6ArtifactApplyEntryOwnership(XL6_ArtifactRuntimePlan* plan, XL6_IrC
         if ((generator && !xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(GENERATOR))) ||
             (future && !xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(FUTURE_PAYLOAD))) ||
             !xl6ComponentSetAdd(roots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(STATIC_MODULE)) ||
-            !xl6ArtifactCloseFor(&roots,&entryPlan,plan->typedAsync)) return 0;
+            !xl6ArtifactCloseFor(&roots,&entryPlan,plan->profile)) return 0;
         for (size_t i=0;i<plan->nativeModuleCount;++i)
             if (!xl6ArtifactNativeModuleRequire(&entryPlan,plan->nativeModules[i])) return 0;
         entryPlan.entry=plan->entry;
@@ -1440,13 +1448,14 @@ int xl6ArtifactOwnershipPlanBuild(const XL6_ArtifactRuntimePlan* base,XL6_Artifa
     if(!base || base->entry<XL6_ARTIFACT_ENTRY_FRAGMENT || base->entry>XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 ||
         base->sourceCount>XL6_ARTIFACT_RUNTIME_COUNT || base->xrtSourceCount>XL6_ARTIFACT_RUNTIME_COUNT ||
         base->nativeModuleCount>XL6_ARTIFACT_NATIVE_MODULE_LIMIT)return 0;
-    if(base->typedAsync && (base->entry!=XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 ||
+    if((unsigned)base->profile>XL6_ARTIFACT_PROFILE_BYTE_OWNERS)return 0;
+    if(base->profile!=XL6_ARTIFACT_PROFILE_FULL && (base->entry!=XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 ||
         base->entryOwnershipAbi!=XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH ||
-        !xl6ArtifactRuntimeSetHas(&base->roots,R(STATIC_MODULE)) ||
-        !xl6ArtifactTypedAsyncRoots(&base->roots,true)))return 0;
+        !xl6ArtifactRuntimeSetHas(&base->roots,R(STATIC_MODULE))))return 0;
+    if(base->profile==XL6_ARTIFACT_PROFILE_TYPED_ASYNC && !xl6ArtifactTypedAsyncRoots(&base->roots,true))return 0;
     XL6_ArtifactOwnershipPlan result={0};
     XL6_ArtifactRuntimePlan closed={0};
-    if(!xl6ArtifactCloseFor(&base->roots,&closed,base->typedAsync) ||
+    if(!xl6ArtifactCloseFor(&base->roots,&closed,base->profile) ||
         !xl6ArtifactRuntimeSetEqual(&base->components,&closed.components) || base->sourceCount!=closed.sourceCount ||
         base->xrtSourceCount!=closed.xrtSourceCount ||
         base->hostAbi!=closed.hostAbi)return 0;
@@ -1463,7 +1472,13 @@ int xl6ArtifactOwnershipPlanBuild(const XL6_ArtifactRuntimePlan* base,XL6_Artifa
     }
 #include "src/runtime/xl6_ownership_domains.inc"
 #undef XL6_OWNERSHIP_DOMAIN_ENTRY
-    if(!xl6ArtifactCloseFor(&roots,&result.runtime,base->typedAsync))return 0;
+    /* A resident producer may supply additional graph edges independently
+     * of the global storage types. Only code leases have no such edges. */
+    XL6_ArtifactRuntimeProfile profile=base->profile;
+    if(profile==XL6_ARTIFACT_PROFILE_BYTE_OWNERS &&
+       (result.domainCount!=1 || !xl6ArtifactRuntimeSetHas(&roots,R(OWNERSHIP_DOMAIN_CODE_LEASE))))
+        profile=XL6_ARTIFACT_PROFILE_FULL;
+    if(!xl6ArtifactCloseFor(&roots,&result.runtime,profile))return 0;
     for(size_t i=0;i<base->nativeModuleCount;++i)
         if(!xl6ArtifactNativeModuleRequire(&result.runtime,base->nativeModules[i]))return 0;
     result.runtime.entry=base->entry;result.runtime.entryOwnershipAbi=base->entryOwnershipAbi;*output=result;return 1;
@@ -1848,7 +1863,10 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
     bool typedAsync=entry==XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 &&
         (!module->asyncMachineCount || xl6ArtifactRuntimeSetHas(&roots,R(CONTINUATION_FRAME))) &&
         xl6IrCgenTypedAsyncEligible(emission) && xl6ArtifactTypedAsyncRoots(&roots,false);
-    if (!xl6ArtifactCloseFor(&roots,plan,typedAsync)) return 0;
+    XL6_ArtifactRuntimeProfile profile=typedAsync ? XL6_ARTIFACT_PROFILE_TYPED_ASYNC : XL6_ARTIFACT_PROFILE_FULL;
+    if (entry==XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 && xl6IrCgenPrivateByteOwners(emission))
+        profile=XL6_ARTIFACT_PROFILE_BYTE_OWNERS;
+    if (!xl6ArtifactCloseFor(&roots,plan,profile)) return 0;
     if (!xl6ArtifactNativeModuleRequire(plan,"XRT_MODULE_TEMP_MEMORY") ||
         !xl6ArtifactNativeModuleRequire(plan,"XRT_MODULE_THREAD_KEY") ||
         !xl6ArtifactNativeModuleRequire(plan,"XRT_MODULE_ONCE")) goto native_capacity_failure;

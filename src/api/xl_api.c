@@ -2125,7 +2125,12 @@ static int xlAddPrivateLanguageRuntimeSources(XL_Context* ctx, TCCState* s,
     xlAddEmbeddedSourceIncludePaths(s);
     for (size_t i=0;i<plan->sourceCount;++i) {
         const char* path=plan->sources[i];
-        if (plan->typedAsync) {
+        if (plan->profile==XL6_ARTIFACT_PROFILE_BYTE_OWNERS &&
+            !strcmp(path,xl6ArtifactRuntimeComponentGet(XL6_ARTIFACT_OWNERSHIP_CATALOG)->source)) {
+            if (!xlAddPrecompiledSourceFile(ctx,s,path,"typed-bytes")) return 0;
+            continue;
+        }
+        if (plan->profile==XL6_ARTIFACT_PROFILE_TYPED_ASYNC) {
 #define XL6_TYPED_ASYNC_OBJECT(Id, Path, ...) \
             if (!strcmp(path,Path)) { \
                 const char* profile=XL6_ARTIFACT_##Id==XL6_ARTIFACT_CAPTURE && xl6ArtifactGeneratorOnlyCapture(plan) \

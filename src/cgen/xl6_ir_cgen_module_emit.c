@@ -15,6 +15,29 @@ static bool xl6IrCgenPrivateExecution(const XL6_IrModule* module, const XL6_IrCg
     return true;
 }
 
+/* Bytes have the physical trace tag of a boxed value. Require the precise
+ * storage ABI as well. A var holding bytes can later own a cursor or graph. */
+bool xl6IrCgenPrivateByteOwners(const XL6_IrCgenPlan* plan)
+{
+    const XL6_IrModule* module=plan->module;
+    if (!module || !plan->needs.needsBytesRuntime || !plan->needs.needsModuleOwnershipViews ||
+        plan->needs.needsXValueCompareRuntime || module->asyncMachineCount || module->generatorMachineCount ||
+        module->abi.entryArgumentAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ||
+        module->abi.readBoundaryAbi!=XL6_IR_MODULE_READ_BOUNDARY_NONE ||
+        !xl6IrCgenPrivateExecution(module,&plan->options)) return false;
+    bool bytes=false;
+    for (size_t i=0;i<module->storageCount;++i) {
+        const XL6_IrStorage* storage=&module->storages[i];
+        if (storage->kind!=XL6_IR_STORAGE_GLOBAL || storage->moduleTraceAbi==XL6_IR_FRAME_TRACE_NONE ||
+            storage->moduleTraceAbi==XL6_IR_FRAME_TRACE_ERROR) continue;
+        const XL6_IrType* type=xl6IrTypeGet(&module->types,storage->type);
+        if (storage->moduleTraceAbi!=XL6_IR_FRAME_TRACE_XVALUE || !type ||
+            type->cAbi!=XL6_IR_C_ABI_MANAGED_BYTES) return false;
+        bytes=true;
+    }
+    return bytes;
+}
+
 /* Apply the same resident policy to queued workers and global owners.
  * A global ready Future or generator needs the resident policy address
  * during retirement, even when its producer also qualifies for inlining. */
