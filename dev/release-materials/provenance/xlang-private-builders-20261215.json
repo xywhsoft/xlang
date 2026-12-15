@@ -1,0 +1,667 @@
+{
+  "date": "2026-12-15",
+  "scope": "xlang C generation for private, initially empty local array<int> without a required full traversal. No change to XGE, language semantics, runtime ABI or XLIR.",
+  "commits": {
+    "head": "d7ad47549fc7479aaa6af9d990b6178ae71f9faf",
+    "writer-stage": "37feec27cad2fcbc7dd459cba927c6f7379dafd0",
+    "bench-stage": "e60892188b5c121f440d87aa29e6f74b85ed2898",
+    "size-stage": "2dadb47abcc997c9ec4dcc2b82920cb5c9767cec",
+    "sizebench-stage": "cd6e241182745565c39254570801256c87dcd717"
+  },
+  "approach": [
+    "Find write candidates even in functions without iterator clones. Also handle borrowed receivers for reserve and resize with no element writes. Reuse the whole-binding proof once per candidate.",
+    "Keep existing managed handling when ownership cannot be proven, including later aliasing, publication, unknown uses and unsupported layouts. Leave the traversal planner in charge where applicable.",
+    "Typed storage removes the managed wrapper on eligible paths. Creation, backing storage, resize, destruction, error propagation, polls, index checks and potential calls remain. No general claim of zero overhead."
+  ],
+  "build": {
+    "platform": "Windows x64, Ryzen 5 5600. Other work ran concurrently. Affinity does not isolate system load.",
+    "root": "F:/xlang-validation/xlang-extent-fold-20261215",
+    "comparison": "before is 0df366836 with no src diff up to head. Isolate only the two cgen units on that baseline to separate concurrent compiler changes. extentopt contains both stages. verified rebuilds master at size-stage from the 41-unit writer-stage build and the sole changed compiler unit.",
+    "commonAndBaseline": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "5b884e4f254d77129fdc35ae91055137a9e0646baf8f022930daf229466992fa",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "xlcSha256": {
+      "before": "5b884e4f254d77129fdc35ae91055137a9e0646baf8f022930daf229466992fa",
+      "native": "d9056dd4a82f3098f5ba88fb1cb052a8e2ba2f1b3a777856c6c92e714a1ffecc",
+      "current": "c57a417f5d6ad9b13f2adb38ae97bf047a9d24b568619f3b9a3471f7a8c07625",
+      "extentopt": "671e0404e9fd9e961db8d2eb80ea828b3b377b48fba52a9969cc1ff8c5ff6c28",
+      "verified": "b31d3c82f4086a1c26b439d017cbffc41d44e70a49b1b68e319f7ecdab17c877"
+    },
+    "generatedC": "Normalized only compiler roots. All 9 verified outputs equal the isolated candidate. Full traversal and signed-index traversal also equal baseline.",
+    "normalizedSha256BeforeIsolatedVerified": {
+      "sized": [
+        "8b253d1f903e59712520f3d7e52d15777b4fc8dadd3beab691fd911229c77486",
+        "b3af6ac6e0a2ee4af0e1aaa011a6d7dbaed25f121ac7a15c291589ff355f777b",
+        "b3af6ac6e0a2ee4af0e1aaa011a6d7dbaed25f121ac7a15c291589ff355f777b"
+      ],
+      "endpoints": [
+        "6ac48ce07f52a5c09563f71dea1433de145187819ae9b8d1eb6ba01c7bcd268f",
+        "2c9d439ef1ef54371cde94e4ba2f9f20cca054595b58a8776bba85d504eaa6fa",
+        "2c9d439ef1ef54371cde94e4ba2f9f20cca054595b58a8776bba85d504eaa6fa"
+      ],
+      "private": [
+        "a367fc21f8a270cca820b2161917dd532fffec4d5df34531576e89a69252c93c",
+        "0adeaadb46a8b9defd4396593dfae212c4e551c6b8699213bce4fe276ef5d995",
+        "0adeaadb46a8b9defd4396593dfae212c4e551c6b8699213bce4fe276ef5d995"
+      ],
+      "indexed": [
+        "a9b65ffe980645cb3a6c330ec4dcd01b5ae2a67bf389df611405ab2e04141cc6",
+        "a9b65ffe980645cb3a6c330ec4dcd01b5ae2a67bf389df611405ab2e04141cc6",
+        "a9b65ffe980645cb3a6c330ec4dcd01b5ae2a67bf389df611405ab2e04141cc6"
+      ],
+      "control": [
+        "693f5ec71443ccd1ca30d0d0872eba31b0a4ff79d2a1245d19a4f29e1b87ad3e",
+        "693f5ec71443ccd1ca30d0d0872eba31b0a4ff79d2a1245d19a4f29e1b87ad3e",
+        "693f5ec71443ccd1ca30d0d0872eba31b0a4ff79d2a1245d19a4f29e1b87ad3e"
+      ],
+      "mixed": [
+        "56eb231daeefce443eb3c656be4afaebf3a49537b10d019d1557ef0d32b01ce9",
+        "9da052b634ec43753556ce2b76f71a4eb0e853b58891d6394f44ed0aa7c14215",
+        "9da052b634ec43753556ce2b76f71a4eb0e853b58891d6394f44ed0aa7c14215"
+      ],
+      "write": [
+        "d6428f61de04edce4e04d9db9b4686324f47e3e786e44cb69263d9dd427de3de",
+        "73c525051d2d9a7d981836bfdf9810f18d9b87f522fc3da5faa6ca87721ee590",
+        "73c525051d2d9a7d981836bfdf9810f18d9b87f522fc3da5faa6ca87721ee590"
+      ],
+      "extent": [
+        "323072eeb9389754954accc92e1745ad815a28b1ece0a25658669fabdf005ece",
+        "5344ea0fbc8c8b289fa98a0cf6bf2bf99ff4f062507113e799078e1623cc9dd2",
+        "5344ea0fbc8c8b289fa98a0cf6bf2bf99ff4f062507113e799078e1623cc9dd2"
+      ],
+      "stress": [
+        "dd7c789715711dea2e001e92178980d7569abbb79e3e22a50793556fc753cdf7",
+        "85997b22678c8e6fca071f6cf1c31f86707da786e13c91c686bd2f48e6286a03",
+        "85997b22678c8e6fca071f6cf1c31f86707da786e13c91c686bd2f48e6286a03"
+      ]
+    }
+  },
+  "benchmark": {
+    "command": "python test/interop/array_extents/compare.py BEFORE AFTER FRESH_OUTPUT --core N --paths 240 [--endpoints | --resize-only | --indexed]",
+    "work": "Same XGE 64-segment SVG path export, 383 bytes, resize and fold suffix lengths in both languages. Endpoints fills offsets and reads the first and last. Resize-only skips element writes and reads. Control traverses all offsets.",
+    "checksums": {
+      "endpoints": 51699902,
+      "resizeOnly": 51691328,
+      "full": 53333249
+    },
+    "sampling": "8 process medians per compiler. 13 retained rotations per AOT/JIT process, 15 DLL with both libraries and unload check. Use within-rotation ratios to the same cached-length handwritten C control. Lower is better.",
+    "cores": [
+      6,
+      8,
+      10
+    ],
+    "columns": [
+      "baselineNsPerPath",
+      "candidateNsPerPath",
+      "baselineOverC",
+      "candidateOverC",
+      "rawSavedPct",
+      "pairedSavedPct"
+    ],
+    "median": "Last four columns independently across cores. Paired savings per core = 100 * (1 - candidateOverC / baselineOverC). Single-core controls and integrated checks are not pooled with the isolated primary results.",
+    "endpoints": {
+      "aot": {
+        "cores": [
+          [
+            21350.625,
+            9062.708,
+            2.792021,
+            1.268759,
+            57.553,
+            54.558
+          ],
+          [
+            16888.75,
+            8342.292,
+            2.642919,
+            1.262973,
+            50.604,
+            52.213
+          ],
+          [
+            15871.25,
+            7639.375,
+            2.560365,
+            1.250122,
+            51.867,
+            51.174
+          ]
+        ],
+        "median": [
+          2.6429,
+          1.263,
+          51.867,
+          52.213
+        ]
+      },
+      "jit": {
+        "cores": [
+          [
+            9326.875,
+            6470.0,
+            1.815734,
+            1.262448,
+            30.631,
+            30.472
+          ],
+          [
+            8419.583,
+            5799.792,
+            1.794793,
+            1.201273,
+            31.115,
+            33.069
+          ],
+          [
+            7392.292,
+            5045.417,
+            1.735958,
+            1.201412,
+            31.748,
+            30.793
+          ]
+        ],
+        "median": [
+          1.7948,
+          1.2014,
+          31.115,
+          30.793
+        ]
+      },
+      "dll": {
+        "cores": [
+          [
+            20860.833,
+            9642.917,
+            2.562595,
+            1.299316,
+            53.775,
+            49.297
+          ],
+          [
+            17835.417,
+            8834.167,
+            2.595739,
+            1.269823,
+            50.468,
+            51.08
+          ],
+          [
+            15871.875,
+            8085.417,
+            2.492992,
+            1.237,
+            49.058,
+            50.381
+          ]
+        ],
+        "median": [
+          2.5626,
+          1.2698,
+          50.468,
+          50.381
+        ]
+      }
+    },
+    "resizeOnly": {
+      "aot": {
+        "cores": [
+          [
+            17259.792,
+            7353.75,
+            2.543069,
+            1.205841,
+            57.394,
+            52.583
+          ],
+          [
+            8674.167,
+            4073.75,
+            2.638846,
+            1.257418,
+            53.036,
+            52.35
+          ],
+          [
+            12614.167,
+            6206.875,
+            2.456777,
+            1.180529,
+            50.794,
+            51.948
+          ]
+        ],
+        "median": [
+          2.5431,
+          1.2058,
+          53.036,
+          52.35
+        ]
+      },
+      "jit": {
+        "cores": [
+          [
+            8117.292,
+            4973.958,
+            1.705273,
+            1.23709,
+            38.724,
+            27.455
+          ],
+          [
+            6535.417,
+            4697.708,
+            1.71615,
+            1.262389,
+            28.119,
+            26.441
+          ],
+          [
+            6154.792,
+            4168.542,
+            1.704731,
+            1.227197,
+            32.272,
+            28.012
+          ]
+        ],
+        "median": [
+          1.7053,
+          1.2371,
+          32.272,
+          27.455
+        ]
+      },
+      "dll": {
+        "cores": [
+          [
+            18393.542,
+            7753.333,
+            2.681209,
+            1.243193,
+            57.848,
+            53.633
+          ],
+          [
+            9622.5,
+            4762.292,
+            2.541428,
+            1.300939,
+            50.509,
+            48.811
+          ],
+          [
+            13205.417,
+            6559.375,
+            2.515426,
+            1.243858,
+            50.328,
+            50.551
+          ]
+        ],
+        "median": [
+          2.5414,
+          1.2439,
+          50.509,
+          50.551
+        ]
+      }
+    },
+    "controlsCore8": {
+      "indexed": {
+        "aot": {
+          "cores": [
+            [
+              8085.417,
+              8304.375,
+              1.138417,
+              1.183021,
+              -2.708,
+              -3.918
+            ]
+          ],
+          "median": [
+            1.1384,
+            1.183,
+            -2.708,
+            -3.918
+          ]
+        },
+        "jit": {
+          "cores": [
+            [
+              6760.625,
+              6111.458,
+              1.160912,
+              1.166366,
+              9.602,
+              -0.47
+            ]
+          ],
+          "median": [
+            1.1609,
+            1.1664,
+            9.602,
+            -0.47
+          ]
+        },
+        "dll": {
+          "cores": [
+            [
+              9120.417,
+              9357.917,
+              1.213751,
+              1.194478,
+              -2.604,
+              1.588
+            ]
+          ],
+          "median": [
+            1.2138,
+            1.1945,
+            -2.604,
+            1.588
+          ]
+        }
+      },
+      "control": {
+        "aot": {
+          "cores": [
+            [
+              8667.083,
+              8707.708,
+              1.19682,
+              1.233823,
+              -0.469,
+              -3.092
+            ]
+          ],
+          "median": [
+            1.1968,
+            1.2338,
+            -0.469,
+            -3.092
+          ]
+        },
+        "jit": {
+          "cores": [
+            [
+              6340.625,
+              6344.792,
+              1.209226,
+              1.170032,
+              -0.066,
+              3.241
+            ]
+          ],
+          "median": [
+            1.2092,
+            1.17,
+            -0.066,
+            3.241
+          ]
+        },
+        "dll": {
+          "cores": [
+            [
+              9944.583,
+              9657.708,
+              1.220989,
+              1.222921,
+              2.885,
+              -0.158
+            ]
+          ],
+          "median": [
+            1.221,
+            1.2229,
+            2.885,
+            -0.158
+          ]
+        }
+      }
+    },
+    "masterCore6": {
+      "endpoints": {
+        "aot": {
+          "cores": [
+            [
+              22480.208,
+              9886.25,
+              2.75446,
+              1.318104,
+              56.022,
+              52.147
+            ]
+          ],
+          "median": [
+            2.7545,
+            1.3181,
+            56.022,
+            52.147
+          ]
+        },
+        "jit": {
+          "cores": [
+            [
+              10484.375,
+              6968.125,
+              1.730889,
+              1.241069,
+              33.538,
+              28.299
+            ]
+          ],
+          "median": [
+            1.7309,
+            1.2411,
+            33.538,
+            28.299
+          ]
+        },
+        "dll": {
+          "cores": [
+            [
+              22827.292,
+              10685.208,
+              2.873924,
+              1.298352,
+              53.191,
+              54.823
+            ]
+          ],
+          "median": [
+            2.8739,
+            1.2984,
+            53.191,
+            54.823
+          ]
+        }
+      },
+      "resize-only": {
+        "aot": {
+          "cores": [
+            [
+              17069.167,
+              8737.5,
+              2.528022,
+              1.208461,
+              48.811,
+              52.197
+            ]
+          ],
+          "median": [
+            2.528,
+            1.2085,
+            48.811,
+            52.197
+          ]
+        },
+        "jit": {
+          "cores": [
+            [
+              7133.75,
+              5089.583,
+              1.61826,
+              1.287211,
+              28.655,
+              20.457
+            ]
+          ],
+          "median": [
+            1.6183,
+            1.2872,
+            28.655,
+            20.457
+          ]
+        },
+        "dll": {
+          "cores": [
+            [
+              18345.0,
+              8431.875,
+              2.765858,
+              1.217631,
+              54.037,
+              55.976
+            ]
+          ],
+          "median": [
+            2.7659,
+            1.2176,
+            54.037,
+            55.976
+          ]
+        }
+      }
+    },
+    "interpretation": "Only the private builder variants have a demonstrated gain. Both full traversal controls emit unchanged C. Differences there reflect noise. No whole-application speedup inferred."
+  },
+  "verification": {
+    "directCounts": "Run original cgen_xlir_array_i64_write.xl from head without added aliases, functions 19 and 20. XRT allocation deltas under O0, O2 and forced portable agree, live counts balance. Later alias versions retain the original counts.",
+    "sizes": [
+      0,
+      1,
+      8,
+      513,
+      8192
+    ],
+    "beforeAndAliased": [
+      4,
+      5,
+      5,
+      5,
+      5
+    ],
+    "verifiedPrivate": [
+      1,
+      2,
+      2,
+      2,
+      2
+    ],
+    "fixtures": "26 before/after JIT and AOT cases with equal lowered IR, including expected bounds rejection. 94 generated C comparisons, 91 identical, 3 changed passed GCC syntax checks.",
+    "additionalTypedSites": {
+      "cgen_xlir_array_extent_loop": 6,
+      "cgen_xlir_array_i64_write": 7,
+      "cgen_xlir_array_index_loop": 1
+    },
+    "checks": [
+      "Array extent, index and write hosts under O0/O2/portable, 28 interruption scenarios including relocation and failures, empty/negative sizes, managed uint8 controls, aliasing and allocation failures.",
+      "Private resize and append cover 2 and 10 allocation failures respectively. Pinned write host covers 13. C owner harness covers 296 failures and 1624 completions per configuration.",
+      "Static XLIR contract and array<i64> for ABI gate including seven collection continuation checks passed. No full repository suite or non-Windows qualification."
+    ]
+  },
+  "stress": {
+    "work": "120 private builders alternating resize with indexed stores and append, then endpoint reads. CLI on CPU 4, 14 alternating pairs, discard two. JIT includes run. No general compiler speed claim. Negative byte savings mean growth.",
+    "risks": "Candidate discovery and whole-binding scans cost compile time, especially with many locals. Typed paths grow emitted C and native text in this stress case.",
+    "inputs": {
+      "many_run.xl": "013d0aba4b51eddc53ff33cfdf6a086d80f3a547073e10b155ce9cb1a2939c7e",
+      "sized.xl": "3cec6682780c0070be1a2b3abf5d45b629b01a7ee8a83bc0d719f2b19a407fdc"
+    },
+    "results": {
+      "aot": {
+        "medians": {
+          "before": {
+            "wallMs": 1178.022,
+            "millionCycles": 2579.757,
+            "bytes": 1658368.0,
+            "textBytes": 1540532.0
+          },
+          "after": {
+            "wallMs": 1014.593,
+            "millionCycles": 2405.554,
+            "bytes": 1694720.0,
+            "textBytes": 1576468.0
+          }
+        },
+        "percentSaved": {
+          "wallMs": 13.87,
+          "millionCycles": 6.75,
+          "bytes": -2.19,
+          "textBytes": -2.33
+        }
+      },
+      "jit": {
+        "medians": {
+          "before": {
+            "wallMs": 691.04,
+            "millionCycles": 1481.191
+          },
+          "after": {
+            "wallMs": 627.892,
+            "millionCycles": 1373.577
+          }
+        },
+        "percentSaved": {
+          "wallMs": 9.14,
+          "millionCycles": 7.27
+        }
+      },
+      "dll": {
+        "medians": {
+          "before": {
+            "wallMs": 952.124,
+            "millionCycles": 2273.307,
+            "bytes": 1505792.0,
+            "textBytes": 1397813.0
+          },
+          "after": {
+            "wallMs": 929.455,
+            "millionCycles": 2119.105,
+            "bytes": 1541632.0,
+            "textBytes": 1433749.0
+          }
+        },
+        "percentSaved": {
+          "wallMs": 2.38,
+          "millionCycles": 6.78,
+          "bytes": -2.38,
+          "textBytes": -2.57
+        }
+      },
+      "cgen": {
+        "medians": {
+          "before": {
+            "wallMs": 541.358,
+            "millionCycles": 870.717,
+            "bytes": 1580781.0
+          },
+          "after": {
+            "wallMs": 505.678,
+            "millionCycles": 795.389,
+            "bytes": 1623017.0
+          }
+        },
+        "percentSaved": {
+          "wallMs": 6.59,
+          "millionCycles": 8.65,
+          "bytes": -2.67
+        }
+      }
+    }
+  }
+}
