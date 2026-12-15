@@ -1,3 +1,18 @@
+/* Preparation has no emission value index. Recheck the conservative byte
+ * dependency with the same cached bounds proof used to emit each read.
+ * A missing index, a failed proof or any indexed write keeps the helper. */
+static bool xl6IrCgenNeedsCheckedByteIndex(const XL6_IrModule* module)
+{
+    for (size_t i = 0; i < module->instructionCount; ++i) {
+        const XL6_IrInstruction* ins = &module->instructions[i];
+        if (ins->runtimeOp != XL6_IR_RUNTIME_CBYTES_AT && ins->runtimeOp != XL6_IR_RUNTIME_CBYTES_SET_COPY)
+            continue;
+        if (xl6IrCgenInstructionIsReachable(module, i) && !xl6IrCgenBoundedByteLoopRead(module, ins))
+            return true;
+    }
+    return false;
+}
+
 static int xl6IrCgenEmitRuntimeSupport(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrCgenNeeds* needs, XL6_DiagList* diags)
@@ -63,7 +78,8 @@ static int xl6IrCgenEmitRuntimeSupport(
         if ( needs->needsStringContainsOperation )
             xl6OutputPuts("extern bool xrtStrContains(xlir_string_view, xlir_string_view);\n", out);
     }
-    if ( needs->needsStringScalarRuntime || needs->needsBytesRuntime || needs->needsSequenceIndexRuntime )
+    if ( needs->needsStringScalarRuntime || needs->needsBytesRuntime ||
+         (needs->needsSequenceIndexRuntime && xl6IrCgenNeedsCheckedByteIndex(module)) )
         xl6OutputPuts(
             "#include <string.h>\n"
             "static bool xlir_sequence_index(size_t length, int64_t index, size_t* resolved)\n"
