@@ -2482,6 +2482,19 @@ XL6_IrNodeId xl6IrLocalFsDirBytesPresence(const XL6_IrModule* module, const XL6_
     return 0;
 }
 
+static XL6_IrNodeId xl6IrLocalBytesCoalesceInput(const XL6_IrModule* module, const XL6_IrNode* node)
+{
+    if (!node || node->kind != XL6_IR_NODE_BINARY || node->opcode != XL6_IR_OPCODE_NULL_COALESCE ||
+        node->childCount != 2 || node->callKind != XL6_SEM_CALL_NONE || node->compoundOperatorSymbol) return 0;
+    const XL6_IrNodeId input = xl6IrLocalStreamChild(module, node, 0);
+    const XL6_IrNode* left = xl6IrNodeGet(module, input);
+    const XL6_IrType* optional = left ? xl6IrTypeGet(&module->types, left->storageType) : NULL;
+    const XL6_IrType* result = xl6IrTypeGet(&module->types, node->storageType);
+    return result && result->kind == XL6_IR_TYPE_BUILTIN && result->cAbi == XL6_IR_C_ABI_MANAGED_BYTES &&
+        optional && optional->kind == XL6_IR_TYPE_NULLABLE && optional->paramCount == 1 &&
+        optional->params && optional->params[0] == node->storageType ? input : 0;
+}
+
 /* An iteration's entry is present and the name-bytes getter either fails or
  * returns present bytes, including an empty name. Thus the fallback is
  * unreachable, while the selected getter still uses the normal span path. */
@@ -2490,16 +2503,15 @@ static bool xl6IrLocalFsDirBytesUse(const XL6_IrModule* module, XL6_IrNodeId ori
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, origin);
     if (!node) return false;
-    if (node->sourceKind == XL6_AST_SAFE_MEMBER &&
-        xl6IrLocalFsDirBytesPresence(module, xl6IrNodeGet(module, node->parent)) == origin)
-        return xl6IrLocalFsDirSafeGetter(module, origin, true, call);
-    if (node->kind != XL6_IR_NODE_BINARY || node->opcode != XL6_IR_OPCODE_NULL_COALESCE ||
-        node->childCount != 2 || node->callKind != XL6_SEM_CALL_NONE ||
-        node->compoundOperatorSymbol) return false;
-    const XL6_IrNodeId getter = xl6IrLocalStreamChild(module, node, 0);
-    const XL6_IrType* result = xl6IrTypeGet(&module->types, node->storageType);
-    return result && result->kind == XL6_IR_TYPE_BUILTIN && result->cAbi == XL6_IR_C_ABI_MANAGED_BYTES &&
-        xl6IrLocalFsDirSafeGetter(module, getter, true, call) && node->storageType == call->target->returnType;
+    if (node->sourceKind == XL6_AST_SAFE_MEMBER) {
+        const XL6_IrNode* parent = xl6IrNodeGet(module, node->parent);
+        return parent && (parent->kind == XL6_IR_NODE_VALUE_DECL ||
+            xl6IrLocalLoopNullComparison(module, parent, origin)) &&
+            xl6IrLocalFsDirSafeGetter(module, origin, true, call);
+    }
+    const XL6_IrNodeId getter = xl6IrLocalBytesCoalesceInput(module, node);
+    return getter && xl6IrLocalFsDirSafeGetter(module, getter, true, call) &&
+        node->storageType == call->target->returnType;
 }
 
 int xl6IrLocalStreamCallGet(
@@ -3196,14 +3208,32 @@ XL6_IrNodeId xl6IrLocalFsDirLoopItemStorage(const XL6_IrModule* module, const XL
         xl6IrLocalFsDirItemType(module, name->storageType) ? targets->parent : 0;
 }
 
+/* A stored optional name has already evaluated its getter. Only borrow the
+ * private snapshot after the directory loop and the local both went native. */
+static const XL6_IrStorage* xl6IrLocalFsDirNameStorage(const XL6_IrModule* module, const XL6_IrNode* name)
+{
+    if (!name || name->kind != XL6_IR_NODE_NAME) return NULL;
+    const XL6_IrType* type = xl6IrTypeGet(&module->types, name->storageType);
+    if (!type || type->kind != XL6_IR_TYPE_NULLABLE || type->cAbi != XL6_IR_C_ABI_MANAGED_BYTES)
+        return NULL;
+    const XL6_IrStorage* slot = xl6IrStorageGet(module, name->targetSymbol);
+    if (!slot || slot->kind != XL6_IR_STORAGE_LOCAL) return NULL;
+    const XL6_IrNodeId init = xl6IrLocalReadSpanStorageInitializer(module, slot);
+    XL6_IrLocalStreamCall call;
+    if (!init || !xl6IrLocalFsDirSafeGetter(module, init, true, &call) ||
+        call.site->resultType != name->storageType) return NULL;
+    const XL6_IrNode* receiver = xl6IrNodeGet(module, call.site->receiver);
+    return xl6IrLocalFsDirLoopItemStorage(module, xl6IrStorageGet(module, receiver->targetSymbol)) ? slot : NULL;
+}
+
 bool xl6IrLocalFsDirLoopNonNullTest(const XL6_IrModule* module, const XL6_IrNode* test)
 {
     for (size_t i = 0; i < 2; ++i) {
         const XL6_IrNodeId id = xl6IrLocalStreamChild(module, test, i);
         const XL6_IrNode* name = xl6IrNodeGet(module, id);
-        if (name && name->kind == XL6_IR_NODE_NAME &&
-            xl6IrLocalFsDirLoopItemStorage(module, xl6IrStorageGet(module, name->targetSymbol)) &&
-            xl6IrLocalLoopNullComparison(module, test, id)) return true;
+        if (name && name->kind == XL6_IR_NODE_NAME && xl6IrLocalLoopNullComparison(module, test, id) &&
+            (xl6IrLocalFsDirLoopItemStorage(module, xl6IrStorageGet(module, name->targetSymbol)) ||
+             xl6IrLocalFsDirNameStorage(module, name))) return true;
     }
     return false;
 }
@@ -3482,9 +3512,20 @@ static int xl6IrLocalStreamUses(const XL6_IrModule* module, XL6_IrNodeId id, XL6
         if (node->kind != XL6_IR_NODE_NAME || node->targetSymbol != symbol ||
             !xl6IrLocalOwnerBindingAccess(module, id, declaration, owner)) return 0;
         if (bytes) {
-            if (!xl6IrLocalReadSpanScalarUse(module, id) && !xl6IrLocalReadSpanLoopUse(module, parent, id) &&
-                !xl6IrLocalReadSpanArgumentUse(module, id, proof) &&
-                !xl6IrLocalReadSpanCompareUse(module, id) && !xl6IrLocalReadSpanConcatUse(module, id, memo, proof))
+            XL6_IrNodeId read = id;
+            const XL6_IrType* type = xl6IrTypeGet(&module->types, node->storageType);
+            /* Only an exact nullable name getter can initialize this span.
+             * Test the use of the selected bytes, never the fallback. */
+            if (type && type->kind == XL6_IR_TYPE_NULLABLE) {
+                if (xl6IrLocalLoopNullComparison(module, parent, id)) return !node->childCount;
+                if (xl6IrLocalBytesCoalesceInput(module, parent) == id) {
+                    read = node->parent;
+                    parent = xl6IrNodeGet(module, parent->parent);
+                } else if (!type->params || type->paramCount != 1 || node->type != type->params[0]) return 0;
+            }
+            if (!xl6IrLocalReadSpanScalarUse(module, read) && !xl6IrLocalReadSpanLoopUse(module, parent, read) &&
+                !xl6IrLocalReadSpanArgumentUse(module, read, proof) &&
+                !xl6IrLocalReadSpanCompareUse(module, read) && !xl6IrLocalReadSpanConcatUse(module, read, memo, proof))
                 return 0;
         } else if (!xl6IrLocalOwnerReceiverUse(module, id, kind, proof) &&
             !xl6IrLocalOwnerArgumentUse(module, id, kind, proof)) return 0;
@@ -3539,9 +3580,11 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
     } else {
         XL6_IrLocalStreamCall call;
         if (!xl6IrLocalStreamCallGet(module, init->expression, &call)) goto complete;
-        const bool coalescedName = bytes && xl6IrLocalFsInfoNameBytes(&call) &&
+        const bool optionalName = bytes && xl6IrLocalFsInfoNameBytes(&call) &&
             call.site->receiverGate == XL6_IR_CALL_RECEIVER_NULLABLE_GETTER;
-        const XL6_IrTypeId resultType = coalescedName ? call.native->returnType : call.site->resultType;
+        if (bytes && type->kind == XL6_IR_TYPE_NULLABLE && !optionalName) goto complete;
+        const XL6_IrTypeId resultType = optionalName && call.site->origin != init->expression ?
+            call.native->returnType : call.site->resultType;
         if (resultType != node->storageType ||
             (bytes ? !xl6IrLocalStreamReadSpanSymbol(&call) :
                 call.site->receiver && !xl6IrLocalOwnerTransform(&call)) ||
@@ -3876,6 +3919,8 @@ static XL6_IrNodeId xl6IrLocalReadSpanStorageInitializer(const XL6_IrModule* mod
 const XL6_IrStorage* xl6IrLocalReadSpanStorage(const XL6_IrModule* module, XL6_IrNodeId id)
 {
     const XL6_IrNode* name = xl6IrNodeGet(module, id);
+    const XL6_IrNodeId input = xl6IrLocalBytesCoalesceInput(module, name);
+    if (input) return xl6IrLocalFsDirNameStorage(module, xl6IrNodeGet(module, input));
     const XL6_IrStorage* storage = name && name->kind == XL6_IR_NODE_NAME ?
         xl6IrStorageGet(module, name->targetSymbol) : NULL;
     return xl6IrLocalReadSpanStorageInitializer(module, storage) ||

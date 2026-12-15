@@ -17,6 +17,21 @@ try
             total += octet
         end
         assert total == 921
+
+        // Keep one snapshot for every observation of this optional local.
+        bytes? saved = item?.nameBytes
+        assert null != saved
+        assert not (saved == null)
+        if saved != null
+            assert saved.length == 9 and saved[-1] == 110
+        end
+        assert (saved ?? fallbackName()) == b"entry.bin"
+        assert hash.u64(saved ?? fallbackName()) == hash.u64(b"entry.bin")
+        int sum = 0
+        for octet in (saved ?? fallbackName())
+            sum += octet
+        end
+        assert sum == total
         visited += 1
     end
     assert visited == 1 and root.close()
