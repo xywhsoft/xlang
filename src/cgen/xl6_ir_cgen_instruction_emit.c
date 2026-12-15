@@ -309,6 +309,24 @@ static bool xl6IrCgenBorrowingArithmetic(const XL6_IrInstruction* instruction)
           op>=XL6_IR_RUNTIME_XVALUE_UNARY_POS && op<=XL6_IR_RUNTIME_XVALUE_UNARY_BIT_NOT;
 }
 
+/* These built-ins observe a receiver owned by the caller. Require plain
+ * element storage so resizing cannot invoke a user initializer or drop.
+ * This proves lifetime only. Shared arrays still use their normal methods. */
+static bool xl6IrCgenArrayExtentMethod(const XL6_IrModule* module,const XL6_IrInstruction* call)
+{
+    if (call->kind!=XL6_IR_INSTR_RUNTIME_CALL || call->runtimeOp!=XL6_IR_RUNTIME_XVALUE_TYPED_COLLECTION_METHOD ||
+        call->collectionAbi!=XL6_IR_COLLECTION_ARRAY ||
+        (call->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_RESERVE &&
+         call->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_RESIZE &&
+         call->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_CAPACITY) ||
+        call->operandCount!=(call->typedCollectionOp==XL6_IR_TYPED_COLLECTION_CAPACITY ? 1u : 2u)) return false;
+    const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,module->operands[call->firstOperand],NULL);
+    const XL6_IrType* type=load ? xl6IrTypeGet(&module->types,load->type) : NULL;
+    return type && type->sequenceLayout.role==XL6_IR_SEQUENCE_ROLE_ARRAY &&
+        type->sequenceLayout.abi==XL6_IR_SEQUENCE_LAYOUT_PRIMITIVE_V2 &&
+        type->sequenceLayout.transferAbi==XL6_IR_RUNTIME_RESOURCE_PAYLOAD_TRIVIAL_COPY;
+}
+
 /* Walk the evaluated operands and the matching cleanup releases backwards
  * through the caller's acquisition order. A later impure evaluation blocks
  * borrowing earlier operands. Already proved later operands can still use
@@ -326,7 +344,7 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
         const XL6_IrInstruction* consumer=start+block->instructionCount-2;
         const XL6_IrInstruction* test=consumer+1;
         const XL6_IrCallTarget* target=NULL;
-        bool arrayRead=false;
+        bool arrayRead=false,extent=false;
         if (!consumer->result || table->sites[consumer->result].stackArrayOp ||
             table->sites[consumer->result].arrayView) continue;
         if (consumer->kind==XL6_IR_INSTR_CALL) {
@@ -336,16 +354,18 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
                 !target->parameterAbis || !target->parameterPhysicalAbis) continue;
         } else if (consumer->kind==XL6_IR_INSTR_RUNTIME_CALL) {
             arrayRead=consumer->operandCount==2 && xl6IrArrayScalarReadRuntimeOpIs(consumer->runtimeOp);
-            if (!arrayRead && !xl6IrCgenBorrowingArithmetic(consumer)) continue;
+            extent=xl6IrCgenArrayExtentMethod(module,consumer);
+            if (!arrayRead && !extent && !xl6IrCgenBorrowingArithmetic(consumer)) continue;
         } else continue;
 
+        bool receiverOnly=arrayRead || extent;
         const XL6_IrBlock* normal=xl6IrCgenUniqueCheckedSuccess(module,function,test,consumer->result);
         if (!normal || test->falseTarget==test->trueTarget ||
             test->falseTarget<=function->firstBlock ||
             test->falseTarget>function->firstBlock+function->blockCount) continue;
         const XL6_IrInstruction* cleanup=&module->instructions[normal->firstInstruction];
         size_t cleanupCount=normal->instructionCount;
-        if (!arrayRead && cleanupCount>=5 && cleanup[0].kind==XL6_IR_INSTR_STORE &&
+        if (!receiverOnly && cleanupCount>=5 && cleanup[0].kind==XL6_IR_INSTR_STORE &&
             cleanup[0].operandCount==1 && module->operands[cleanup[0].firstOperand]==consumer->result &&
             cleanup[0].targetSymbol==cleanup[1].evaluationResult &&
             cleanup[0].evaluationScope==cleanup[1].errorScope) {
@@ -353,13 +373,13 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
             --cleanupCount;
         }
         const XL6_IrInstruction* end=xl6IrCgenBorrowedXvalueCleanupEnd(module,cleanup,cleanupCount);
-        if (!end || (arrayRead && end!=cleanup+2) ||
+        if (!end || (receiverOnly && end!=cleanup+2) ||
             table->sites[end->result].reassigned || table->sites[end->result].useCount!=1) continue;
         const XL6_IrBlock* failure=&module->blocks[test->falseTarget-1];
         const XL6_IrInstruction* unwind=&module->instructions[failure->firstInstruction];
         if (failure->instructionCount<2 || unwind[0].kind!=XL6_IR_INSTR_ERROR_UNWIND_BEGIN) continue;
 
-        if (!arrayRead) {
+        if (!receiverOnly) {
             for (size_t p=0;p<consumer->operandCount;++p) {
                 XL6_IrCgenValueSite* site=&table->sites[module->operands[consumer->firstOperand+p]];
                 if (site->useCount!=1 || site->firstUse!=(size_t)(consumer-module->instructions)+1) continue;
@@ -373,6 +393,13 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
         }
 
         const XL6_IrInstruction* cursor=consumer;
+        /* reserve(payload.length) reads only the length of a direct bytes
+         * slot. Never skip an arbitrary argument evaluation or a call. */
+        if (extent && consumer->operandCount==2 && cursor[-1].kind==XL6_IR_INSTR_RUNTIME_CALL &&
+            cursor[-1].runtimeOp==XL6_IR_RUNTIME_BYTES_LENGTH && cursor[-1].operandCount==1 &&
+            cursor[-1].result==module->operands[consumer->firstOperand+1] &&
+            cursor[-2].kind==XL6_IR_INSTR_LOAD && cursor[-2].result==module->operands[cursor[-1].firstOperand] &&
+            xl6IrCgenDirectScalarSlot(module,function,cursor-2)) cursor-=2;
         bool anchoredAdd=consumer->kind==XL6_IR_INSTR_RUNTIME_CALL &&
             consumer->runtimeOp==XL6_IR_RUNTIME_XVALUE_BINARY_ADD && end==cleanup+3;
         const XL6_IrInstruction* drop=cleanup+1;
@@ -386,7 +413,7 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
             const XL6_IrInstruction* input=cursor-1;
             if (input->kind!=XL6_IR_INSTR_LOAD || input->targetSymbol!=drop->targetSymbol ||
                 table->sites[input->result].useCount!=1 || table->sites[input->result].reassigned) break;
-            if (arrayRead ? input->result!=module->operands[consumer->firstOperand] :
+            if (receiverOnly ? input->result!=module->operands[consumer->firstOperand] :
                 !table->sites[input->result].borrowedCallArgument) break;
             if (!xl6IrCgenBorrowStagedXvalue(module,function,table,input,!arrayRead)) break;
             cursor=input-3;

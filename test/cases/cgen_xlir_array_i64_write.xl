@@ -296,6 +296,12 @@ func resize_after_call(int size) as int
     return values[0] + values.length
 end
 
+func reserve_payload(bytes payload) as int
+    array<int> values = array<int>[]
+    assert values.reserve(payload.length)
+    return values.capacity()
+end
+
 assert build_values(0) == 0
 assert build_values(1) == 8589934602
 assert build_values(513) == 4294959108
@@ -331,3 +337,4 @@ assert fill_sized(0, 0) == 0 and fill_reserved(0) == 0
 assert fill_sized(19, 17) == 100 and fill_sized(19, 19) == 218
 assert fill_reserved(513) == -15874
 assert resize_shared(23) == 122 and resize_after_call(23) == -47
+assert reserve_payload(b"\xff\x00A") >= 3

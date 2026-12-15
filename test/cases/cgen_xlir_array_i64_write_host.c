@@ -6,6 +6,7 @@
 #include <__xl_runtime/xruntime_decl.h>
 #include <__xl_runtime/xl6_array.h>
 #include <__xl_runtime/xl6_deferred_cleanup.h>
+#include <__xl_runtime/xl_foreign_error.h>
 
 static enum { NORMAL, BUSY, DEFER_PUSH, DEFER_SET, BOTH, RESUME_PUSH, DEFER_OVERWRITE,
     DIAGNOSTIC, SHORT_DESTINATION, RESUME_STORE, FAIL_STORE,
@@ -91,6 +92,24 @@ static bool deferred_failure(void)
     return false;
 }
 static XL6_DeferredCleanupV1 work={.Run=deferred_failure};
+
+/* Inject between method completion and the lowering temporary's cleanup.
+ * Dropping a redundant receiver retain must not skip the latter safe point. */
+static unsigned retains, inject_after, completed;
+static xvalue* count_retain(const xvalue* value)
+{
+    ++retains;
+    return xrtValueRetain(value);
+}
+static xl6_foreign_error_result checked_call_end(xl6_foreign_error_scope* scope)
+{
+    xl6_foreign_error_result result=xl6ForeignCallEnd(scope);
+    if (inject_after && ++completed==inject_after) {
+        assert(result.ok);
+        xl6DeferredCleanupScheduleV1(&work);
+    }
+    return result;
+}
 
 #define PARAMS const xvalue* source,uint64_t id,uint64_t element,unsigned transfer,size_t size,const xrttype* type
 #define ARGS source,id,element,transfer,size,type
@@ -188,6 +207,8 @@ static bool set_checked(PARAMS,int64_t index,const void* item)
 #undef PARAMS
 
 #define xl6ArrayPushV1 push_checked
+#define xrtValueRetain count_retain
+#define xl6ForeignCallEnd checked_call_end
 #define xl6ArraySetV1 set_checked
 #define xl6SequenceBeginRoleV1 begin_checked
 #define xl6SequenceEndV1 end_checked
@@ -222,6 +243,8 @@ static void on_poll(void)
 #undef xl6SequenceBeginRoleV1
 #undef xl6ArraySetV1
 #undef xl6ArrayPushV1
+#undef xl6ForeignCallEnd
+#undef xrtValueRetain
 
 static void balanced(xmemdebugsnapshot before)
 {
@@ -434,6 +457,25 @@ int main(void)
     balanced(before);
 #endif
     mode=NORMAL;
+    for (inject_after=1;inject_after<=2;++inject_after) {
+        drained=retains=completed=pins=sets=0;
+        result=xlir_fn_19(19,19);
+        assert(!result.ok && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
+        assert(!retains && !pins && !sets && drained==1 && completed==inject_after);
+        xrtClearError();
+        balanced(before);
+    }
+    inject_after=0;
+    retains=0;
+    result=xlir_fn_20(0);
+    assert(result.ok && !result.value && !retains);
+    xvalue* bytes=xrtValueBytes((xbytesview){(const unsigned char*)"abc",3});
+    assert(bytes);
+    result=xlir_fn_23(bytes);
+    /* The bytes parameter may retain its own owner on entry. */
+    assert(result.ok && result.value>=3 && retains<=1);
+    xrtValueRelease(bytes);
+    balanced(before);
     pins=drops=sets=pushes=push_calls=spans=0;
     result=xlir_fn_21(23);
     assert(result.ok && result.value==122 && !pins && !drops && sets==23);

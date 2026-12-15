@@ -1,6 +1,5 @@
-/* A typed size method retains its receiver in a lowering temporary. Account
- * for every use of that slot, including both releases. The call, allocation,
- * cleanup and errors still run in place; no storage pointer crosses them. */
+/* Account for the lowered receiver slot even if its retain is elided.
+ * The method may change the backing store. No pointer crosses it. */
 static bool xl6IrCgenPrivateArrayExtent(const XL6_IrModule* module,const XL6_IrFunction* function,
     const XL6_IrInstruction* source,const XL6_IrInstruction* retain)
 {
@@ -20,13 +19,7 @@ static bool xl6IrCgenPrivateArrayExtent(const XL6_IrModule* module,const XL6_IrF
     const XL6_IrCgenBorrowSlot* slot=&xl6IrCgenActiveValues->borrowSlots[stage-module->storages];
     if (slot->mayAlias || slot->uses!=XL6_CGEN_STAGED_BORROW_USES) return false;
     const XL6_IrInstruction* call=&module->instructions[input->firstUse-1];
-    if (call<=load || call>=end-1 || call->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
-        call->runtimeOp!=XL6_IR_RUNTIME_XVALUE_TYPED_COLLECTION_METHOD ||
-        call->collectionAbi!=XL6_IR_COLLECTION_ARRAY ||
-        (call->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_RESERVE &&
-         call->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_RESIZE &&
-         call->typedCollectionOp!=XL6_IR_TYPED_COLLECTION_CAPACITY) ||
-        call->operandCount!=(call->typedCollectionOp==XL6_IR_TYPED_COLLECTION_CAPACITY ? 1u : 2u) ||
+    if (call<=load || call>=end-1 || !xl6IrCgenArrayExtentMethod(module,call) ||
         module->operands[call->firstOperand]!=load->result) return false;
     const XL6_IrInstruction* test=call+1;
     const XL6_IrBlock* normal=xl6IrCgenUniqueCheckedSuccess(module,function,test,call->result);
