@@ -26,6 +26,7 @@ export class Snapshot
     private point native
 
     private create()
+        self.native = null
     end
 
     destroy()
@@ -63,8 +64,10 @@ end
 
 export class Iterator
     private point native
+    private bool transactional
 
     private create()
+        self.native = null
     end
 
     destroy()
@@ -79,6 +82,15 @@ export class Iterator
         return result
     end
 
+    static func _transaction(point transaction, point family, bool snapshot) as Iterator
+        auto result = Iterator()
+        point iterator = _txnIterator(transaction, family, c_int(snapshot))
+        if iterator == null then throw RuntimeError "Unable to allocate RocksDB transaction iterator" end
+        result.native = iterator
+        result.transactional = true
+        return result
+    end
+
     func close()
         point saved = self.native
         self.native = null
@@ -87,6 +99,9 @@ export class Iterator
 
     private func checked() as point
         if self.native == null then throw RuntimeError "RocksDB iterator is closed" end
+        if self.transactional and _txnIteratorLive(self.native) == 0 then
+            throw RuntimeError "RocksDB transaction iterator has expired"
+        end
         return self.native
     end
 
@@ -138,6 +153,7 @@ end
 
 export class WriteBatch
     private point native
+    private bool containsRange
 
     create()
         point batch = _batchCreate()
@@ -162,6 +178,11 @@ export class WriteBatch
 
     func clear()
         _batchClear(self._handle())
+        self.containsRange = false
+    end
+
+    func _hasRanges() as bool
+        return self.containsRange
     end
 
     func count() as int
@@ -189,5 +210,6 @@ export class WriteBatch
         if _batchRemoveRange(self._handle(), self.familyHandle(family), start, limit) == 0 then
             throw ValueError "RocksDB column family belongs to another database"
         end
+        self.containsRange = true
     end
 end

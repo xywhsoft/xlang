@@ -25,12 +25,23 @@ typedef struct {
     atomic_size_t references;
 } XlRocksSnapshot;
 
-typedef struct {
+typedef struct XlRocksIterator {
     XlKvDatabase *database;
     XlRocksFamily *family;
     XlRocksSnapshot *snapshot;
     rocksdb_iterator_t *native;
+    struct XlRocksIterator **previous;
+    struct XlRocksIterator *next;
 } XlRocksIterator;
+
+static void unlink_rocks_iterator(XlRocksIterator *iterator)
+{
+    if (!iterator->previous) return;
+    *iterator->previous = iterator->next;
+    if (iterator->next) iterator->next->previous = iterator->previous;
+    iterator->previous = NULL;
+    iterator->next = NULL;
+}
 
 typedef struct {
     XlKvDatabase *database;
@@ -244,8 +255,11 @@ void *xl_rocksdb_family_put(void *handle, const char *key, size_t key_length, co
     XlRocksFamily *family = handle;
     XlKvDatabase *db = family->database;
     char *error = NULL;
-    rocksdb_put_cf(db->database, db->write_options, family->native, key ? key : "", key_length,
-                   value ? value : "", value_length, &error);
+    if (db->transaction_db)
+        rocksdb_transactiondb_put_cf(db->transaction_db, db->write_options, family->native,
+                                     key ? key : "", key_length, value ? value : "", value_length, &error);
+    else rocksdb_put_cf(db->database, db->write_options, family->native, key ? key : "", key_length,
+                        value ? value : "", value_length, &error);
     return error;
 }
 
@@ -254,7 +268,10 @@ void *xl_rocksdb_family_remove(void *handle, const char *key, size_t key_length)
     XlRocksFamily *family = handle;
     XlKvDatabase *db = family->database;
     char *error = NULL;
-    rocksdb_delete_cf(db->database, db->write_options, family->native, key ? key : "", key_length, &error);
+    if (db->transaction_db)
+        rocksdb_transactiondb_delete_cf(db->transaction_db, db->write_options, family->native,
+                                        key ? key : "", key_length, &error);
+    else rocksdb_delete_cf(db->database, db->write_options, family->native, key ? key : "", key_length, &error);
     return error;
 }
 
@@ -278,8 +295,11 @@ void *xl_rocksdb_family_get(void *handle, void *view, const char *key, size_t ke
     XlKvResult *result = calloc(1, sizeof(*result));
     if (!result) return NULL;
     const rocksdb_readoptions_t *options = snapshot ? snapshot->options : db->read_options;
-    result->data = rocksdb_get_cf(db->database, options, family->native, key ? key : "", key_length,
-                                  &result->length, &result->error);
+    if (db->transaction_db)
+        result->data = rocksdb_transactiondb_get_cf(db->transaction_db, options, family->native,
+                                                     key ? key : "", key_length, &result->length, &result->error);
+    else result->data = rocksdb_get_cf(db->database, options, family->native, key ? key : "", key_length,
+                                       &result->length, &result->error);
     return result;
 }
 
@@ -289,7 +309,11 @@ void *xl_rocksdb_snapshot_create(void *handle)
     XlRocksSnapshot *snapshot = calloc(1, sizeof(*snapshot));
     if (!snapshot) return NULL;
     snapshot->options = rocksdb_readoptions_create();
-    if (snapshot->options) snapshot->native = rocksdb_create_snapshot(database->database);
+    if (snapshot->options) {
+        snapshot->native = database->transaction_db
+            ? rocksdb_transactiondb_create_snapshot(database->transaction_db)
+            : rocksdb_create_snapshot(database->database);
+    }
     if (!snapshot->native) {
         if (snapshot->options) rocksdb_readoptions_destroy(snapshot->options);
         free(snapshot);
@@ -307,7 +331,9 @@ void xl_rocksdb_snapshot_close(void *handle)
     XlRocksSnapshot *snapshot = handle;
     if (!snapshot || atomic_fetch_sub_explicit(&snapshot->references, 1, memory_order_acq_rel) != 1) return;
     rocksdb_readoptions_destroy(snapshot->options);
-    rocksdb_release_snapshot(snapshot->database->database, snapshot->native);
+    if (snapshot->database->transaction_db)
+        rocksdb_transactiondb_release_snapshot(snapshot->database->transaction_db, snapshot->native);
+    else rocksdb_release_snapshot(snapshot->database->database, snapshot->native);
     xl_rocksdb_close(snapshot->database);
     free(snapshot);
 }
@@ -332,13 +358,19 @@ void *xl_rocksdb_iterator_create(void *handle, void *column, void *view)
     XlRocksIterator *iterator = malloc(sizeof(*iterator));
     if (!iterator) return NULL;
     const rocksdb_readoptions_t *options = snapshot ? snapshot->options : database->read_options;
-    rocksdb_iterator_t *native = family ? rocksdb_create_iterator_cf(database->database, options, family->native)
-                                        : rocksdb_create_iterator(database->database, options);
+    rocksdb_iterator_t *native;
+    if (database->transaction_db) {
+        native = family ? rocksdb_transactiondb_create_iterator_cf(database->transaction_db, options, family->native)
+                        : rocksdb_transactiondb_create_iterator(database->transaction_db, options);
+    } else {
+        native = family ? rocksdb_create_iterator_cf(database->database, options, family->native)
+                        : rocksdb_create_iterator(database->database, options);
+    }
     if (!native) {
         free(iterator);
         return NULL;
     }
-    *iterator = (XlRocksIterator){database, family, snapshot, native};
+    *iterator = (XlRocksIterator){database, family, snapshot, native, NULL, NULL};
     retain_rocks_database(database);
     if (family) atomic_fetch_add_explicit(&family->references, 1, memory_order_relaxed);
     if (snapshot) atomic_fetch_add_explicit(&snapshot->references, 1, memory_order_relaxed);
@@ -349,7 +381,8 @@ void xl_rocksdb_iterator_close(void *handle)
 {
     XlRocksIterator *iterator = handle;
     if (!iterator) return;
-    rocksdb_iter_destroy(iterator->native);
+    unlink_rocks_iterator(iterator);
+    if (iterator->native) rocksdb_iter_destroy(iterator->native);
     xl_rocksdb_family_close(iterator->family);
     xl_rocksdb_snapshot_close(iterator->snapshot);
     xl_rocksdb_close(iterator->database);
@@ -496,7 +529,11 @@ int xl_rocksdb_batch_write(void *handle, void *operation, void **out_error)
     *out_error = NULL;
     if (batch->database && batch->database != database) return 0;
     char *error = NULL;
-    rocksdb_write(database->database, database->write_options, batch->native, &error);
+    if (database->transaction_db)
+        rocksdb_transactiondb_write(database->transaction_db, database->write_options, batch->native, &error);
+    else if (database->optimistic_db)
+        rocksdb_optimistictransactiondb_write(database->optimistic_db, database->write_options, batch->native, &error);
+    else rocksdb_write(database->database, database->write_options, batch->native, &error);
     *out_error = error;
     return 1;
 }

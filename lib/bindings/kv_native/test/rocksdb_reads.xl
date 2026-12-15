@@ -1,0 +1,135 @@
+import rocksdb
+
+func checkPin(rocksdb.PinnedValue? pin, bytes expected)
+    if pin == null then throw RuntimeError "Missing pinned key" end
+    assert pin.copy() == expected
+    assert pin.size() == uint64(expected.length)
+    pin.close()
+    pin.close()
+    bool rejected = false
+    try
+        pin.copy()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+end
+
+func ordinary(string path)
+    auto db, columns = rocksdb.openColumnFamilies(path, ["default", "other"], true, true)
+    auto other = columns[1]
+    db.put(b"k\0", b"v\0a")
+    db.put(b"", b"")
+    other.put(b"k\0", b"column")
+    db.flush()
+    auto pin = db.getPinned(b"k\0")
+    assert db.getPinned(b"missing") == null
+    checkPin(db.getPinned(b"k\0", other), b"column")
+    checkPin(db.getPinned(b""), b"")
+    array<bytes> empty = []
+    assert db.multiGet(empty).length == 0
+    auto values = db.multiGet([b"k\0", b"", b"missing", b"k\0"])
+    assert values.length == 4
+    assert values[0].errorMessage == ""
+    assert values[1].found
+    assert values[1].value == b""
+    assert not values[2].found and values[2].errorMessage == ""
+    auto mixed = db.multiGet([b"k\0", b"k\0"], [other, columns[0]])
+    assert mixed[0].value == b"column"
+    assert mixed[1].value == b"v\0a"
+    bool rejected = false
+    try
+        db.multiGet([b"k\0"], [other, other])
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+    auto foreign = rocksdb.openTransactionDatabase(path + "-foreign")
+    bool mismatch = false
+    try
+        foreign.multiGet([b"k\0"], [other])
+    catch ValueError
+        mismatch = true
+    end
+    assert mismatch
+    foreign.close()
+    db.remove(b"k\0")
+    for column in columns
+        column.close()
+    end
+    db.close()
+    checkPin(pin, b"v\0a")
+    assert values[0].value == b"v\0a"
+    assert values[3].value == b"v\0a"
+end
+
+func transaction(string path, bool optimistic)
+    auto db, columns = rocksdb.openTransactionColumnFamilies(path, ["default","other"], optimistic, true, true)
+    auto other = columns[1]
+    db.put(b"k", b"old")
+    other.put(b"k", b"col")
+    auto txn = db.begin(true)
+    db.put(b"k", b"now")
+    checkPin(txn.getPinned(b"k", snapshot=true), b"old")
+    checkPin(db.getPinned(b"k"), b"now")
+    checkPin(db.getPinned(b"k", other), b"col")
+    auto before = txn.multiGet([b"k", b"missing"], snapshot=true)
+    assert before[0].value == b"old" and not before[1].found
+    assert db.multiGet([b"k"])[0].value == b"now"
+    auto stored = db.multiGet([b"k", b"k"], columns)
+    assert stored[1].value == b"col"
+    txn.put(b"local", b"uncommitted", other)
+    auto dirty = txn.getPinned(b"local", other)
+    auto own = txn.multiGet([b"k", b"local"], columns)
+    assert own[1].value == b"uncommitted"
+    checkPin(txn.getPinnedForUpdate(b"k", other, false), b"col")
+    assert txn.getPinnedForUpdate(b"absent") == null
+    auto locked = txn.multiGetForUpdate([b"absent", b"local"], columns)
+    assert not locked[0].found and locked[0].errorMessage == ""
+    assert locked[1].value == b"uncommitted"
+    txn.rollback()
+    assert other.get(b"local") == null
+    for column in columns
+        column.close()
+    end
+    db.close()
+    checkPin(dirty, b"uncommitted")
+end
+
+func conflicts(string path)
+    auto options = rocksdb.TransactionDatabaseOptions()
+    options.transactionLockTimeout = 0
+    auto db = rocksdb.openTransactionDatabase(path, options=options)
+    db.put(b"a", b"before")
+    auto first = db.begin()
+    first.put(b"a", b"pending")
+    auto second = db.begin()
+    auto result = second.multiGetForUpdate([b"a", b"b"])
+    assert result.length == 2
+    assert not result[0].found and result[0].errorMessage != ""
+    bool blocked = false
+    try
+        second.getPinnedForUpdate(b"a")
+    catch RuntimeError e
+        blocked = e.message != ""
+    end
+    assert blocked
+    second.close()
+    first.commit()
+    auto next = db.begin()
+    auto pinned = next.getPinnedForUpdate(b"a")
+    next.commit()
+    db.close()
+    checkPin(pinned, b"pending")
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    ordinary(path)
+    transaction(path + "-locked", false)
+    transaction(path + "-optimistic", true)
+    conflicts(path + "-conflict")
+    print("RocksDB pinned and multi-get ok")
+    return 0
+end

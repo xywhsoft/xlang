@@ -118,6 +118,11 @@ def main():
                                                'include/rocksdb_files_abi.h',
                                                'examples/recovery.xl', 'test/rocksdb_recovery.xl',
                                                'test/rocksdb_recovery_native.c',
+                                               'src/rocksdb_transactions.xl', 'include/rocksdb_transactions_abi.h',
+                                               'examples/transactions.xl', 'test/rocksdb_transactions.xl',
+                                               'src/rocksdb_reads.xl', 'include/rocksdb_reads_abi.h',
+                                               'test/rocksdb_prepare.xl', 'test/rocksdb_reads.xl',
+                                               'test/rocksdb_transactions_native.c',
                                                'include/rocksdb_columns_abi.h', 'examples/column_families.xl',
                                                'test/rocksdb_columns.xl', 'test/rocksdb_columns_native.c')})
         methods = (BINDING / 'src/rocksdb_methods.xl.in').read_text(encoding='utf-8').rstrip()
@@ -165,13 +170,14 @@ def main():
     else:
         sources.extend(('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl', 'src/rocksdb_recovery.xl'))
         tests.extend(('test/rocksdb_columns.xl', 'test/rocksdb_recovery.xl'))
-        sources.append('src/rocksdb_files.xl')
+        sources.extend(('src/rocksdb_files.xl', 'src/rocksdb_transactions.xl', 'src/rocksdb_reads.xl'))
+        tests.extend(('test/rocksdb_transactions.xl', 'test/rocksdb_prepare.xl', 'test/rocksdb_reads.xl'))
         if windows:
             sources.append('src/rocksdb_import.xl')
             tests.append('test/rocksdb_import.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.2.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.3.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

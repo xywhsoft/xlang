@@ -31,7 +31,10 @@ typedef struct {
     ENGINE(writeoptions_t) *write_options;
     XlKvStatus status;
     atomic_size_t references;
-#ifndef XL_KV_ROCKSDB
+#ifdef XL_KV_ROCKSDB
+    rocksdb_transactiondb_t *transaction_db;
+    rocksdb_optimistictransactiondb_t *optimistic_db;
+#else
     XlLevelDependencies dependencies;
 #endif
 } XlKvDatabase;
@@ -158,8 +161,16 @@ void XL_KV(close)(void *handle)
     if (!database) return;
     if (atomic_fetch_sub_explicit(&database->references, 1, memory_order_acq_rel) != 1)
         return;
+#ifdef XL_KV_ROCKSDB
+    if (database->transaction_db) {
+        if (database->database) rocksdb_transactiondb_close_base_db(database->database);
+        rocksdb_transactiondb_close(database->transaction_db);
+    } else if (database->optimistic_db) {
+        if (database->database) rocksdb_optimistictransactiondb_close_base_db(database->database);
+        rocksdb_optimistictransactiondb_close(database->optimistic_db);
+    } else if (database->database) rocksdb_close(database->database);
+#else
     if (database->database) ENGINE(close)(database->database);
-#ifndef XL_KV_ROCKSDB
     xl_level_dependencies_release(&database->dependencies);
 #endif
     if (database->read_options) ENGINE(readoptions_destroy)(database->read_options);
@@ -262,6 +273,8 @@ void XL_KV(free_text)(void *data)
 #include "rocksdb_columns.inc"
 #include "rocksdb_recovery.inc"
 #include "rocksdb_files.inc"
+#include "rocksdb_transactions.inc"
+#include "rocksdb_reads.inc"
 #else
 _Static_assert(leveldb_no_compression == 0 && leveldb_snappy_compression == 1,
                "LevelDB compression constants used by xlang");

@@ -1,0 +1,23 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path, exclusive=true)
+    db.put(b"available", b"one")
+    auto transaction = db.begin()
+    try
+        auto item = transaction.getForUpdate(b"available")
+        if item == null then throw RuntimeError "Item already claimed" end
+        transaction.remove(b"available")
+        transaction.put(b"claimed", item)
+        transaction.commit()
+    finally
+        transaction.close()
+    end
+    assert db.get(b"available") == null
+    assert (db.get(b"claimed") ?? b"") == b"one"
+    db.close()
+    print("RocksDB transaction example ok")
+    return 0
+end

@@ -1,0 +1,189 @@
+#include "../include/rocksdb_reads_abi.h"
+
+typedef struct {
+    XlKvDatabase *db;
+    rocksdb_pinnableslice_t *slice;
+} XlRocksPin;
+
+static void adopt_pin(XlKvDatabase *db, rocksdb_pinnableslice_t *slice, char *err,
+                      void **out, void **failure)
+{
+    *out = NULL;
+    *failure = rocks_io_status(err);
+    if (!slice) return;
+    XlRocksPin *pin = *failure ? NULL : malloc(sizeof(*pin));
+    if (!pin) {
+        rocksdb_pinnableslice_destroy(slice);
+        if (!*failure) *failure = &rocks_no_memory;
+        return;
+    }
+    retain_rocks_database(db);
+    pin->db = db;
+    pin->slice = slice;
+    *out = pin;
+}
+
+void xl_rocksdb_get_pinned(void *database, void *column, const char *key, size_t length,
+                           void **out, void **failure)
+{
+    XlKvDatabase *db = database;
+    XlRocksFamily *family = column;
+    char *err = NULL;
+    rocksdb_pinnableslice_t *slice;
+    if (!key) key = "";
+    if (db->transaction_db)
+        slice = family
+            ? rocksdb_transactiondb_get_pinned_cf(db->transaction_db, db->read_options, family->native, key, length, &err)
+            : rocksdb_transactiondb_get_pinned(db->transaction_db, db->read_options, key, length, &err);
+    else
+        slice = family
+            ? rocksdb_get_pinned_cf(db->database, db->read_options, family->native, key, length, &err)
+            : rocksdb_get_pinned(db->database, db->read_options, key, length, &err);
+    adopt_pin(db, slice, err, out, failure);
+}
+
+void xl_rocksdb_txn_get_pinned(void *handle, void *column, int snapshot, int for_update, int exclusive,
+                               const char *key, size_t length, void **out, void **failure)
+{
+    XlRocksTransaction *txn = handle;
+    XlRocksFamily *family = column;
+    const rocksdb_readoptions_t *read = snapshot ? txn->snapshot_read : txn->db->read_options;
+    char *err = NULL;
+    rocksdb_pinnableslice_t *slice;
+    if (!key) key = "";
+    if (for_update)
+        slice = family
+            ? rocksdb_transaction_get_pinned_for_update_cf(txn->native, read, family->native, key, length, exclusive != 0, &err)
+            : rocksdb_transaction_get_pinned_for_update(txn->native, read, key, length, exclusive != 0, &err);
+    else
+        slice = family
+            ? rocksdb_transaction_get_pinned_cf(txn->native, read, family->native, key, length, &err)
+            : rocksdb_transaction_get_pinned(txn->native, read, key, length, &err);
+    adopt_pin(txn->db, slice, err, out, failure);
+}
+
+void xl_rocksdb_pin_close(void *handle)
+{
+    XlRocksPin *pin = handle;
+    if (!pin) return;
+    rocksdb_pinnableslice_destroy(pin->slice);
+    xl_rocksdb_close(pin->db);
+    free(pin);
+}
+
+uint64_t xl_rocksdb_pin_size(void *handle)
+{
+    size_t size;
+    rocksdb_pinnableslice_value(((XlRocksPin *)handle)->slice, &size);
+    return size;
+}
+
+void xl_rocksdb_pin_value(void *handle, xbytesview *out)
+{
+    size_t size;
+    const char *data = rocksdb_pinnableslice_value(((XlRocksPin *)handle)->slice, &size);
+    *out = (xbytesview){(const unsigned char *)(size ? data : ""), size};
+}
+
+typedef struct {
+    size_t count;
+    const char **keys;
+    size_t *lengths;
+    char **values;
+    size_t *sizes;
+    char **errors;
+    const rocksdb_column_family_handle_t **families;
+} XlRocksMulti;
+
+void *xl_rocksdb_multi_create(size_t count, int with_columns)
+{
+    /* The C API takes parallel arrays. Allocate all of them together. */
+    size_t slot = 3 * sizeof(char *) + 2 * sizeof(size_t) +
+                  (with_columns ? sizeof(rocksdb_column_family_handle_t *) : 0);
+    if (!count || count > (SIZE_MAX - sizeof(XlRocksMulti)) / slot) return NULL;
+    XlRocksMulti *m = calloc(1, sizeof(*m) + count * slot);
+    if (!m) return NULL;
+    m->count = count;
+    m->keys = (void *)(m + 1);
+    m->values = (void *)(m->keys + count);
+    m->errors = m->values + count;
+    m->lengths = (void *)(m->errors + count);
+    m->sizes = m->lengths + count;
+    if (with_columns) m->families = (void *)(m->sizes + count);
+    return m;
+}
+
+void xl_rocksdb_multi_family(void *handle, size_t index, void *column)
+{
+    XlRocksMulti *m = handle;
+    m->families[index] = ((XlRocksFamily *)column)->native;
+}
+
+void xl_rocksdb_multi_close(void *handle)
+{
+    XlRocksMulti *m = handle;
+    if (!m) return;
+    for (size_t i = 0; i < m->count; ++i) {
+        if (m->values[i]) rocksdb_free(m->values[i]);
+        if (m->errors[i]) rocksdb_free(m->errors[i]);
+    }
+    free(m);
+}
+
+int xl_rocksdb_multi_get(void *handle, void *database, void *transaction, int snapshot, int for_update,
+                         const XlRocksKey *keys, size_t count)
+{
+    XlRocksMulti *m = handle;
+    XlKvDatabase *db = database;
+    XlRocksTransaction *txn = transaction;
+    if (m->count != count) return 0;
+    for (size_t i = 0; i < count; ++i) {
+        m->keys[i] = keys[i].data ? keys[i].data : "";
+        m->lengths[i] = keys[i].length;
+        if (m->families && !m->families[i]) return 0;
+    }
+    const rocksdb_readoptions_t *read = snapshot ? txn->snapshot_read : db->read_options;
+    if (txn && for_update) {
+        if (m->families)
+            rocksdb_transaction_multi_get_for_update_cf(txn->native, read, m->families, count,
+                m->keys, m->lengths, m->values, m->sizes, m->errors);
+        else
+            rocksdb_transaction_multi_get_for_update(txn->native, read, count, m->keys, m->lengths,
+                m->values, m->sizes, m->errors);
+    } else if (txn) {
+        if (m->families)
+            rocksdb_transaction_multi_get_cf(txn->native, read, m->families, count,
+                m->keys, m->lengths, m->values, m->sizes, m->errors);
+        else
+            rocksdb_transaction_multi_get(txn->native, read, count, m->keys, m->lengths,
+                m->values, m->sizes, m->errors);
+    } else if (db->transaction_db) {
+        if (m->families)
+            rocksdb_transactiondb_multi_get_cf(db->transaction_db, read, m->families, count,
+                m->keys, m->lengths, m->values, m->sizes, m->errors);
+        else
+            rocksdb_transactiondb_multi_get(db->transaction_db, read, count, m->keys, m->lengths,
+                m->values, m->sizes, m->errors);
+    } else {
+        if (m->families)
+            rocksdb_multi_get_cf(db->database, read, m->families, count, m->keys, m->lengths,
+                m->values, m->sizes, m->errors);
+        else
+            rocksdb_multi_get(db->database, read, count, m->keys, m->lengths,
+                m->values, m->sizes, m->errors);
+    }
+    return 1;
+}
+
+void *xl_rocksdb_multi_error(void *handle, size_t index)
+{
+    return ((XlRocksMulti *)handle)->errors[index];
+}
+
+void xl_rocksdb_multi_take(void *handle, size_t index, void **data, size_t *size)
+{
+    XlRocksMulti *m = handle;
+    *data = m->values[index];
+    *size = m->sizes[index];
+    m->values[index] = NULL;
+}

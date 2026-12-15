@@ -182,6 +182,11 @@ def main():
                           'test/rocksdb_recovery.xl': 'RocksDB backups and checkpoints ok'})
         if 'test/rocksdb_import.xl' in metadata['coverage']['tests']:
             cases['test/rocksdb_import.xl'] = 'RocksDB export and import ok'
+        if 'test/rocksdb_transactions.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/transactions.xl': 'RocksDB transaction example ok',
+                          'test/rocksdb_transactions.xl': 'RocksDB transaction isolation and lifetime ok',
+                          'test/rocksdb_prepare.xl': 'RocksDB named prepare ok',
+                          'test/rocksdb_reads.xl': 'RocksDB pinned and multi-get ok'})
     if args.name == 'pdf' and 'test/object_graph.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/inspect.xl': 'PDF page inspection ok',
                  'test/object_graph.xl': 'PDF object graph and read streams ok'}
@@ -496,6 +501,8 @@ def main():
         test_fixtures.append(package / 'test/rocksdb_columns_native.c')
         if 'test/rocksdb_recovery.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_recovery_native.c')
+        if 'test/rocksdb_transactions.xl' in cases:
+            test_fixtures.append(package / 'test/rocksdb_transactions_native.c')
     if args.name == 'pdf' and 'test/object_graph.xl' in cases:
         test_fixtures.append(package / 'test/stream_native.c')
     if args.name == 'pdf' and 'test/writing.xl' in cases:

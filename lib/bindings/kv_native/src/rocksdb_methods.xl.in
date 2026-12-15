@@ -1,9 +1,19 @@
 
     protected create()
+        self.handle = null
     end
 
     protected func adoptColumns(point db)
         self.handle = db
+    end
+
+    func getPinned(bytes key, ColumnFamily? family = null) as PinnedValue?
+        point db = self.checkedHandle()
+        return PinnedValue._read(db, _transactionColumn(db, family), key)
+    end
+
+    func multiGet(array<bytes> keys, array<ColumnFamily>? families = null) as array<ReadResult>
+        return _multiRead(self.checkedHandle(), null, c_int(0), false, keys, families)
     end
 
     func createColumnFamily(string name) as ColumnFamily

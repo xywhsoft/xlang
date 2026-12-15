@@ -1,0 +1,343 @@
+extern "xl_rocksdb_locked_store" @header("rocksdb_transactions_abi.h") @no_raise func _lockedStore(point database) as c_int
+extern "xl_rocksdb_txdb_open" @header("rocksdb_transactions_abi.h") @no_raise @c_array_group(10,10,1,"int",11) @c_array_input(10,0,"const char* const*","c_string") func _txdbOpen(string path, c_int optimistic, c_int create, c_int exclusive, c_int sync, c_int createColumns, int64 locks, c_size stripes, int64 transactionTimeout, int64 writeTimeout, array<string> names, int count) as point
+extern "xl_rocksdb_txdb_put" @header("rocksdb_transactions_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _txdbPut(point database, bytes key, bytes value) as point
+extern "xl_rocksdb_txdb_get" @header("rocksdb_transactions_abi.h") @no_raise @c_span(1,"const char*","size_t") func _txdbGet(point database, bytes key) as point
+extern "xl_rocksdb_txdb_delete" @header("rocksdb_transactions_abi.h") @no_raise @c_span(1,"const char*","size_t") func _txdbDelete(point database, bytes key) as point
+extern "xl_rocksdb_txdb_property" @header("rocksdb_transactions_abi.h") @no_raise func _txdbProperty(point database, string name) as point
+extern "xl_rocksdb_txdb_property_int" @header("rocksdb_transactions_abi.h") @no_raise @c_outputs(-1,2) func _txdbPropertyInt(point database, string name) as (c_int,uint64)
+extern "xl_rocksdb_txn_begin" @header("rocksdb_transactions_abi.h") @no_raise func _txnBegin(point database, c_int snapshot, c_int deadlock, int64 timeout, int64 expiration, int64 depth, c_size maximum, c_int skipPrepare) as point
+extern "xl_rocksdb_txn_close" @header("rocksdb_transactions_abi.h") @no_raise func _txnClose(point transaction)
+extern "xl_rocksdb_txn_set_name" @header("rocksdb_transactions_abi.h") @no_raise @c_span(1,"const char*","size_t") func _txnSetName(point transaction, bytes name) as point
+extern "xl_rocksdb_txn_name" @header("rocksdb_transactions_abi.h") @no_raise func _txnName(point transaction) as point
+extern "xl_rocksdb_txn_prepare" @header("rocksdb_transactions_abi.h") @no_raise func _txnPrepare(point transaction) as point
+extern "xl_rocksdb_txn_commit" @header("rocksdb_transactions_abi.h") @no_raise func _txnCommit(point transaction) as point
+extern "xl_rocksdb_txn_rollback" @header("rocksdb_transactions_abi.h") @no_raise func _txnRollback(point transaction) as point
+extern "xl_rocksdb_txn_savepoint" @header("rocksdb_transactions_abi.h") @no_raise func _txnSavepoint(point transaction)
+extern "xl_rocksdb_txn_rollback_savepoint" @header("rocksdb_transactions_abi.h") @no_raise func _txnRollbackSavepoint(point transaction) as point
+extern "xl_rocksdb_txn_get" @header("rocksdb_transactions_abi.h") @no_raise @c_span(3,"const char*","size_t") func _txnGet(point transaction, point column, c_int snapshot, bytes key) as point
+extern "xl_rocksdb_txn_get_for_update" @header("rocksdb_transactions_abi.h") @no_raise @c_span(4,"const char*","size_t") func _txnGetForUpdate(point transaction, point column, c_int snapshot, c_int exclusive, bytes key) as point
+extern "xl_rocksdb_txn_put" @header("rocksdb_transactions_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _txnPut(point transaction, point column, bytes key, bytes value) as point
+extern "xl_rocksdb_txn_delete" @header("rocksdb_transactions_abi.h") @no_raise @c_span(2,"const char*","size_t") func _txnDelete(point transaction, point column, bytes key) as point
+extern "xl_rocksdb_txn_iterator" @header("rocksdb_transactions_abi.h") @no_raise func _txnIterator(point transaction, point column, c_int snapshot) as point
+extern "xl_rocksdb_txn_iterator_live" @header("rocksdb_transactions_abi.h") @no_raise func _txnIteratorLive(point iterator) as c_int
+
+export class TransactionDatabaseOptions
+    int64 maxNumLocks = -1
+    c_size numStripes = 16
+    int64 transactionLockTimeout = 1000
+    int64 defaultLockTimeout = 1000
+end
+
+export class TransactionOptions
+    bool deadlockDetect
+    int64 lockTimeout = -1
+    int64 expiration = -1
+    int64 deadlockDetectDepth = 50
+    c_size maxWriteBatchSize = 0
+    bool skipPrepare = true
+end
+
+func _transactionColumn(point database, ColumnFamily? family) as point
+    if family == null then return null end
+    point handle = family._handle()
+    if _familyDatabase(handle) != database then throw ValueError "RocksDB column belongs to another database" end
+    return handle
+end
+
+export class TransactionDatabase
+    private point native
+    private bool optimistic
+
+    private create(bool optimistic)
+        self.optimistic = optimistic
+    end
+
+    static func _take(point operation, bool optimistic) as TransactionDatabase
+        auto db = TransactionDatabase(optimistic)
+        db.native = _columnsDatabase(operation)
+        if db.native == null then throw RuntimeError _columnsError(operation) end
+        return db
+    end
+
+    destroy()
+        _close(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _close(old)
+    end
+
+    private func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB transaction database is closed" end
+        return self.native
+    end
+
+    func put(bytes key, bytes value)
+        _raise(_txdbPut(self._handle(), key, value))
+    end
+
+    func get(bytes key) as cbytes?
+        return _readValue(_txdbGet(self._handle(), key))
+    end
+
+    func getPinned(bytes key, ColumnFamily? family = null) as PinnedValue?
+        point db = self._handle()
+        return PinnedValue._read(db, _transactionColumn(db, family), key)
+    end
+
+    func multiGet(array<bytes> keys, array<ColumnFamily>? families = null) as array<ReadResult>
+        return _multiRead(self._handle(), null, c_int(0), false, keys, families)
+    end
+
+    func remove(bytes key)
+        _raise(_txdbDelete(self._handle(), key))
+    end
+
+    func write(WriteBatch batch)
+        if not self.optimistic and batch._hasRanges() then
+            throw ValueError "RocksDB pessimistic writes cannot lock a range deletion"
+        end
+        auto accepted, failure = _batchWrite(self._handle(), batch._handle())
+        if accepted == 0 then throw ValueError "RocksDB batch belongs to another database" end
+        _raise(failure)
+    end
+
+    func property(string name) as string?
+        _checkColumnName(name)
+        point value = _txdbProperty(self._handle(), name)
+        if value == null then return null end
+        try
+            return _errorText(value)
+        finally
+            _free(value)
+        end
+    end
+
+    func propertyInt(string name) as (bool,uint64)
+        _checkColumnName(name)
+        auto status, value = _txdbPropertyInt(self._handle(), name)
+        return status == 0, value
+    end
+
+    func defaultColumnFamily() as ColumnFamily
+        return ColumnFamily._default(self._handle())
+    end
+
+    func snapshot() as Snapshot
+        return Snapshot._create(self._handle())
+    end
+
+    func iterator() as Iterator
+        return Iterator._create(self._handle(), null, null)
+    end
+
+    func checkpoint() as Checkpoint
+        return Checkpoint._create(self._handle())
+    end
+
+    func flush(bool wait = true, ColumnFamily? family = null)
+        point db = self._handle()
+        _checkRocks(_flush(db, _transactionColumn(db, family), c_int(wait)))
+    end
+
+    func flushWal(bool sync = true)
+        _checkRocks(_flushWal(self._handle(), c_int(sync)))
+    end
+
+    func begin(bool setSnapshot = false, TransactionOptions? options = null) as Transaction
+        if self.optimistic and options != null then throw ValueError "Optimistic transactions only accept setSnapshot" end
+        return Transaction._create(self._handle(), setSnapshot, options)
+    end
+end
+
+export func openTransactionDatabase(string path, bool optimistic = false, bool createIfMissing = true,
+    bool exclusive = false, bool syncWrite = false, TransactionDatabaseOptions? options = null) as TransactionDatabase
+    array<string> names = []
+    auto db, families = _openTransactionColumns(path, names, optimistic, createIfMissing, false, exclusive, syncWrite, options)
+    return db
+end
+
+export func openTransactionColumnFamilies(string path, array<string> names, bool optimistic = false,
+    bool createIfMissing = true, bool createMissingFamilies = false, bool exclusive = false,
+    bool syncWrite = false, TransactionDatabaseOptions? options = null) as (TransactionDatabase,array<ColumnFamily>)
+    if names.length == 0 then throw ValueError "RocksDB transaction column names are empty" end
+    return _openTransactionColumns(path, names, optimistic, createIfMissing, createMissingFamilies, exclusive, syncWrite, options)
+end
+
+func _openTransactionColumns(string path, array<string> names, bool optimistic, bool createIfMissing,
+    bool createMissingFamilies, bool exclusive, bool syncWrite, TransactionDatabaseOptions? options) as (TransactionDatabase,array<ColumnFamily>)
+    _checkPath(path)
+    if names.length > 2147483647 then throw ValueError "Too many RocksDB column families" end
+    for name in names
+        _checkColumnName(name)
+    end
+    if optimistic and options != null then throw ValueError "Optimistic databases cannot configure pessimistic locks" end
+    int64 locks = -1
+    c_size stripes = 16
+    int64 transactionTimeout = 1000
+    int64 writeTimeout = 1000
+    if options != null then
+        locks = options.maxNumLocks
+        stripes = options.numStripes
+        if stripes == c_size(0) then throw ValueError "RocksDB lock stripe count must be positive" end
+        transactionTimeout = options.transactionLockTimeout
+        writeTimeout = options.defaultLockTimeout
+    end
+    array<ColumnFamily> columns = []
+    point operation = _txdbOpen(path, c_int(optimistic), c_int(createIfMissing), c_int(exclusive), c_int(syncWrite),
+        c_int(createMissingFamilies), locks, stripes, transactionTimeout, writeTimeout, names, names.length)
+    if operation == null then throw RuntimeError "Unable to allocate RocksDB transaction database" end
+    try
+        auto db = TransactionDatabase._take(operation, optimistic)
+        try
+            for index in range(names.length)
+                auto column = ColumnFamily._take(operation, c_int(index), names[index])
+                try
+                    columns.append(column)
+                catch error
+                    column.close()
+                    throw
+                end
+            end
+            return db, columns
+        catch error
+            for column in columns
+                column.close()
+            end
+            db.close()
+            throw
+        end
+    finally
+        _columnsDispose(operation)
+    end
+end
+
+export class Transaction
+    private point native
+    private point database
+    private bool hasSnapshot
+    private bool prepared
+
+    private create()
+        self.native = null
+    end
+
+    static func _create(point db, bool setSnapshot, TransactionOptions? options) as Transaction
+        auto result = Transaction()
+        result.database = db
+        result.hasSnapshot = setSnapshot
+        if options == null then
+            result.native = _txnBegin(db, c_int(setSnapshot), c_int(0), -1, -1, 50, c_size(0), c_int(1))
+        else
+            if options.deadlockDetectDepth < 0 then throw ValueError "Negative RocksDB deadlock detection depth" end
+            result.native = _txnBegin(db, c_int(setSnapshot), c_int(options.deadlockDetect), options.lockTimeout,
+                options.expiration, options.deadlockDetectDepth, options.maxWriteBatchSize, c_int(options.skipPrepare))
+        end
+        if result.native == null then throw RuntimeError "Unable to begin RocksDB transaction" end
+        return result
+    end
+
+    destroy()
+        _txnClose(self.native)
+    end
+
+    private func finish()
+        point saved = self.native
+        self.native = null
+        self.database = null
+        self.prepared = false
+        _txnClose(saved)
+    end
+
+    func close()
+        if self.native != null then self.rollback() end
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "RocksDB transaction is closed" end
+        return self.native
+    end
+
+    private func active() as point
+        if self.prepared then throw RuntimeError "RocksDB transaction is prepared" end
+        return self.checked()
+    end
+
+    private func readSnapshot(bool snapshot) as c_int
+        if snapshot and not self.hasSnapshot then throw ValueError "RocksDB transaction has no initial snapshot" end
+        return c_int(snapshot)
+    end
+
+    func get(bytes key, ColumnFamily? family = null, bool snapshot = false) as cbytes?
+        return _readValue(_txnGet(self.active(), _transactionColumn(self.database, family), self.readSnapshot(snapshot), key))
+    end
+
+    func getPinned(bytes key, ColumnFamily? family = null, bool snapshot = false) as PinnedValue?
+        return PinnedValue._readTransaction(self.active(), _transactionColumn(self.database, family),
+            self.readSnapshot(snapshot), false, false, key)
+    end
+
+    func getPinnedForUpdate(bytes key, ColumnFamily? family = null, bool exclusive = true, bool snapshot = false) as PinnedValue?
+        return PinnedValue._readTransaction(self.active(), _transactionColumn(self.database, family),
+            self.readSnapshot(snapshot), true, exclusive, key)
+    end
+
+    func multiGet(array<bytes> keys, array<ColumnFamily>? families = null, bool snapshot = false) as array<ReadResult>
+        return _multiRead(self.database, self.active(), self.readSnapshot(snapshot), false, keys, families)
+    end
+
+    func multiGetForUpdate(array<bytes> keys, array<ColumnFamily>? families = null, bool snapshot = false) as array<ReadResult>
+        return _multiRead(self.database, self.active(), self.readSnapshot(snapshot), true, keys, families)
+    end
+
+    func getForUpdate(bytes key, ColumnFamily? family = null, bool exclusive = true, bool snapshot = false) as cbytes?
+        return _readValue(_txnGetForUpdate(self.active(), _transactionColumn(self.database, family),
+            self.readSnapshot(snapshot), c_int(exclusive), key))
+    end
+
+    func put(bytes key, bytes value, ColumnFamily? family = null)
+        _raise(_txnPut(self.active(), _transactionColumn(self.database, family), key, value))
+    end
+
+    func remove(bytes key, ColumnFamily? family = null)
+        _raise(_txnDelete(self.active(), _transactionColumn(self.database, family), key))
+    end
+
+    func iterator(ColumnFamily? family = null, bool snapshot = false) as Iterator
+        self.readSnapshot(snapshot)
+        return Iterator._transaction(self.active(), _transactionColumn(self.database, family), snapshot)
+    end
+
+    func savepoint()
+        _txnSavepoint(self.active())
+    end
+
+    func rollbackToSavepoint()
+        _raise(_txnRollbackSavepoint(self.active()))
+    end
+
+    func setName(bytes name)
+        _raise(_txnSetName(self.active(), name))
+    end
+
+    func name() as cbytes?
+        return _readValue(_txnName(self.checked()))
+    end
+
+    func prepare()
+        _raise(_txnPrepare(self.active()))
+        self.prepared = true
+    end
+
+    func commit()
+        _raise(_txnCommit(self.checked()))
+        self.finish()
+    end
+
+    func rollback()
+        _raise(_txnRollback(self.checked()))
+        self.finish()
+    end
+end

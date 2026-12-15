@@ -381,6 +381,7 @@ export class Checkpoint
     private point native
 
     private create()
+        self.native = null
     end
 
     static func _create(point database) as Checkpoint

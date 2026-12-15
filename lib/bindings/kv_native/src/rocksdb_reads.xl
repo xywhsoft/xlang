@@ -1,0 +1,103 @@
+extern "xl_rocksdb_get_pinned" @header("rocksdb_reads_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_outputs(4,5) func _getPinned(point db, point column, bytes key) as (point,point)
+extern "xl_rocksdb_txn_get_pinned" @header("rocksdb_reads_abi.h") @no_raise @c_span(5,"const char*","size_t") @c_outputs(7,8) func _txnGetPinned(point txn, point column, c_int snapshot, c_int forUpdate, c_int exclusive, bytes key) as (point,point)
+extern "xl_rocksdb_pin_close" @header("rocksdb_reads_abi.h") @no_raise func _pinClose(point pin)
+extern "xl_rocksdb_pin_size" @header("rocksdb_reads_abi.h") @no_raise func _pinSize(point pin) as uint64
+extern "xl_rocksdb_pin_value" @header("rocksdb_reads_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _pinValue(point pin) as bytes
+extern "xl_rocksdb_multi_create" @header("rocksdb_reads_abi.h") @no_raise func _multiCreate(c_size count, c_int columns) as point
+extern "xl_rocksdb_multi_family" @header("rocksdb_reads_abi.h") @no_raise func _multiFamily(point batch, c_size index, point column)
+extern "xl_rocksdb_multi_close" @header("rocksdb_reads_abi.h") @no_raise func _multiClose(point batch)
+extern "xl_rocksdb_multi_get" @header("rocksdb_reads_abi.h") @no_raise @c_array_group(5,5,1,"size_t",6) @c_array_record(5,"XlRocksKey") @c_array_span_field(5,"data","length",0,"const char*","size_t") func _multiGet(point batch, point db, point txn, c_int snapshot, c_int forUpdate, array<bytes> keys, int count) as c_int
+extern "xl_rocksdb_multi_error" @header("rocksdb_reads_abi.h") @no_raise func _multiError(point batch, c_size index) as point
+extern "xl_rocksdb_multi_take" @header("rocksdb_reads_abi.h") @no_raise @c_outputs(2,3) func _multiTake(point batch, c_size index) as (point,c_size)
+
+export class PinnedValue
+    private point native
+
+    private create()
+        self.native = null
+    end
+
+    static func _read(point db, point column, bytes key) as PinnedValue?
+        auto result = PinnedValue()
+        auto pin, failure = _getPinned(db, column, key)
+        _checkRocks(failure)
+        if pin == null then return null end
+        result.native = pin
+        return result
+    end
+
+    static func _readTransaction(point txn, point column, c_int snapshot, bool forUpdate, bool exclusive, bytes key) as PinnedValue?
+        auto result = PinnedValue()
+        auto pin, failure = _txnGetPinned(txn, column, snapshot, c_int(forUpdate), c_int(exclusive), key)
+        _checkRocks(failure)
+        if pin == null then return null end
+        result.native = pin
+        return result
+    end
+
+    destroy()
+        _pinClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _pinClose(old)
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "RocksDB pinned value is closed" end
+        return self.native
+    end
+
+    func size() as uint64
+        return _pinSize(self.checked())
+    end
+
+    func copy() as bytes
+        return _pinValue(self.checked())
+    end
+end
+
+export class ReadResult
+    bool found
+    bytes value
+    string errorMessage
+end
+
+func _multiRead(point db, point txn, c_int snapshot, bool forUpdate, array<bytes> keys,
+    array<ColumnFamily>? families) as array<ReadResult>
+    array<ReadResult> results = []
+    int count = keys.length
+    if families != null and families.length != count then throw ValueError "RocksDB requires one column per key" end
+    if count == 0 then return results end
+    point batch = _multiCreate(c_size(count), c_int(families != null))
+    if batch == null then throw RuntimeError "Unable to allocate RocksDB multi-get" end
+    try
+        if families != null then
+            for index in range(count)
+                _multiFamily(batch, c_size(index), _transactionColumn(db, families[index]))
+            end
+        end
+        if _multiGet(batch, db, txn, snapshot, c_int(forUpdate), keys, count) == 0 then
+            throw ValueError "Inconsistent RocksDB multi-get arguments"
+        end
+        for index in range(count)
+            auto item = ReadResult()
+            point failure = _multiError(batch, c_size(index))
+            if failure != null then
+                item.errorMessage = _errorText(failure)
+            else
+                auto data, size = _multiTake(batch, c_size(index))
+                if data != null then
+                    item.value = cbytes.take(data, int(size), _free)
+                    item.found = true
+                end
+            end
+            results.append(item)
+        end
+        return results
+    finally
+        _multiClose(batch)
+    end
+end

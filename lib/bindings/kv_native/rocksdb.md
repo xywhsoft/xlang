@@ -41,3 +41,42 @@ Exported files and metadata can outlive the source database. Import them with
 and files can be copied to a new `ExportMetadata()`. Exported SST counts can
 be zero even when keys are present. The Linux 9.11.2 C API lacks this export
 and import interface.
+
+## Transactions
+
+Run `examples/transactions.xl` with a fresh `XLANG_KV_PATH` to move a value
+between two keys under an exclusive lock. `openTransactionDatabase(path)`
+opens a pessimistic store. Pass `optimistic=true` for conflict detection at
+commit. `openTransactionColumnFamilies(path, names, ...)` also returns the
+ordered column handles. Use `TransactionDatabaseOptions` to set lock limits,
+stripe count and timeouts in milliseconds for a pessimistic store. Its writes
+reject range deletion because the C write API cannot lock the range.
+
+- `db.begin(setSnapshot=true)` captures the initial view. To read that view,
+  pass `snapshot=true` to a transaction read or iterator. Ordinary reads see
+  the latest committed data plus local changes. Use `getForUpdate` to track
+  a dependency, including on a missing key.
+- Use `savepoint()` and `rollbackToSavepoint()` for partial rollback. A rollback
+  to a savepoint, prepare, commit or rollback attempt expires transaction
+  iterators. Close them to release their database and column references.
+- Successful `commit()` or `rollback()` closes the transaction. Use `close()`
+  in a finally block to roll back after an exception or a failed commit.
+  A transaction retains its database even when the public database closes.
+- For a named two-phase transaction, set `TransactionOptions.skipPrepare` to
+  false, call `setName(bytes)` before writing, then `prepare()` before the
+  final commit or rollback. See `test/rocksdb_prepare.xl`. Recovery of
+  in-doubt transactions after a crash is still pending.
+
+## Pinned and batched reads
+
+`getPinned(key, family)` returns null for missing keys. For a hit, `size()`
+reports the byte length and `copy()` returns owned bytes. Call `close()` on
+the pin to release the native slice and its database reference. RocksDB may
+copy data internally. A transaction also offers `getPinnedForUpdate`.
+
+`multiGet(keys, families)` returns one `ReadResult` per input in order,
+including duplicates. Omit families to use the default column or supply
+one handle per key from the same database. Check `errorMessage` for a
+per-key failure, then `found` before using `value`. An empty value has
+`found=true`. Transactions also provide `multiGetForUpdate`. Use
+`test/rocksdb_reads.xl` for examples with binary keys and lock conflicts.

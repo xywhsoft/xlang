@@ -1,0 +1,37 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path, syncWrite=true)
+    auto settings = rocksdb.TransactionOptions()
+    settings.skipPrepare = false
+    auto first = db.begin(false, settings)
+    first.setName(b"named\0one")
+    assert (first.name() ?? b"") == b"named\0one"
+    first.put(b"published", b"yes")
+    first.prepare()
+    assert db.get(b"published") == null
+    bool rejected = false
+    try
+        first.put(b"late", b"wrong")
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+    first.commit()
+    assert (db.get(b"published") ?? b"") == b"yes"
+    auto second = db.begin(false, settings)
+    second.setName(b"named-two")
+    second.remove(b"published")
+    second.prepare()
+    second.close()
+    assert (db.get(b"published") ?? b"") == b"yes"
+    db.close()
+    auto reopened = rocksdb.openTransactionDatabase(path, createIfMissing=false)
+    assert (reopened.get(b"published") ?? b"") == b"yes"
+    assert reopened.get(b"late") == null
+    reopened.close()
+    print("RocksDB named prepare ok")
+    return 0
+end

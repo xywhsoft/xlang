@@ -279,7 +279,11 @@ void xl_rocksdb_checkpoint_open(void *database, void **out, void **failure)
     *failure = NULL;
     if (!owner) return;
     char *err = NULL;
-    owner->checkpoint = rocksdb_checkpoint_object_create(db->database, &err);
+    if (db->transaction_db)
+        owner->checkpoint = rocksdb_transactiondb_checkpoint_object_create(db->transaction_db, &err);
+    else if (db->optimistic_db)
+        owner->checkpoint = rocksdb_optimistictransactiondb_checkpoint_object_create(db->optimistic_db, &err);
+    else owner->checkpoint = rocksdb_checkpoint_object_create(db->database, &err);
     if (!owner->checkpoint || err) {
         if (owner->checkpoint) rocksdb_checkpoint_object_destroy(owner->checkpoint);
         free(owner);
@@ -323,7 +327,10 @@ void *xl_rocksdb_flush(void *database, void *family, int wait)
     if (!opts) return &rocks_no_memory;
     rocksdb_flushoptions_set_wait(opts, wait != 0);
     XlKvStatus status = {0};
-    if (column) rocksdb_flush_cf(db->database, opts, column->native, &status.error);
+    if (db->transaction_db) {
+        if (column) rocksdb_transactiondb_flush_cf(db->transaction_db, opts, column->native, &status.error);
+        else rocksdb_transactiondb_flush(db->transaction_db, opts, &status.error);
+    } else if (column) rocksdb_flush_cf(db->database, opts, column->native, &status.error);
     else rocksdb_flush(db->database, opts, &status.error);
     rocksdb_flushoptions_destroy(opts);
     return rocks_status(status);
@@ -332,6 +339,8 @@ void *xl_rocksdb_flush(void *database, void *family, int wait)
 void *xl_rocksdb_flush_wal(void *handle, int sync)
 {
     char *err = NULL;
-    rocksdb_flush_wal(((XlKvDatabase *)handle)->database, sync != 0, &err);
+    XlKvDatabase *db = handle;
+    if (db->transaction_db) rocksdb_transactiondb_flush_wal(db->transaction_db, sync != 0, &err);
+    else rocksdb_flush_wal(db->database, sync != 0, &err);
     return rocks_io_status(err);
 }

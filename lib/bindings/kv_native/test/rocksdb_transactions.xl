@@ -1,0 +1,193 @@
+import rocksdb
+
+func expired(rocksdb.Iterator cursor)
+    bool rejected = false
+    try
+        cursor.first()
+    catch RuntimeError e
+        rejected = e.message == "RocksDB transaction iterator has expired"
+    end
+    assert rejected
+    cursor.close()
+end
+
+func exercise(string path, bool optimistic)
+    auto db, families = rocksdb.openTransactionColumnFamilies(path, ["default","accounts"], optimistic, true, true)
+    auto accounts = families[1]
+    db.put(b"key", b"base")
+    accounts.put(b"a\0", b"old")
+    auto snapshot = db.snapshot()
+    auto tx = db.begin(true)
+    assert (tx.getForUpdate(b"a\0", accounts, false, true) ?? b"") == b"old"
+    tx.put(b"a\0", b"one\0two", accounts)
+    tx.put(b"key", b"new")
+    assert (accounts.get(b"a\0") ?? b"") == b"old"
+    assert (db.get(b"key") ?? b"") == b"base"
+    assert (tx.get(b"a\0", accounts) ?? b"") == b"one\0two"
+    tx.savepoint()
+    tx.remove(b"a\0", accounts)
+    tx.put(b"extra", b"discard")
+    assert tx.get(b"a\0", accounts) == null
+    auto invalid = tx.iterator()
+    auto closed = tx.iterator(accounts)
+    auto last = tx.iterator()
+    closed.close()
+    tx.rollbackToSavepoint()
+    expired(invalid)
+    expired(last)
+    assert tx.get(b"extra") == null
+    auto cursor = tx.iterator(accounts, true)
+    cursor.first()
+    assert cursor.valid() and cursor.key() == b"a\0" and cursor.value() == b"one\0two"
+    tx.commit()
+    expired(cursor)
+    assert (db.get(b"key") ?? b"") == b"new"
+    assert (accounts.get(b"a\0") ?? b"") == b"one\0two"
+    assert (accounts.get(b"a\0", snapshot) ?? b"") == b"old"
+    snapshot.close()
+    bool finished = false
+    try
+        tx.commit()
+    catch RuntimeError
+        finished = true
+    end
+    assert finished
+    auto tentative = db.begin()
+    tentative.put(b"empty", b"")
+    assert tentative.get(b"empty") != null
+    auto stale = tentative.iterator()
+    tentative.close()
+    expired(stale)
+    assert db.get(b"empty") == null
+    auto batch = rocksdb.WriteBatch()
+    if not optimistic then
+        batch.removeRange(b"a", b"z")
+        bool unsafeRange = false
+        try
+            db.write(batch)
+        catch ValueError
+            unsafeRange = true
+        end
+        assert unsafeRange
+        batch.clear()
+    end
+    batch.put(b"item", b"written", accounts)
+    db.write(batch)
+    batch.close()
+    assert (accounts.get(b"item") ?? b"") == b"written"
+    db.flush(true, accounts)
+    db.flushWal()
+    auto cp = db.checkpoint()
+    cp.save(path + "-copy")
+    cp.close()
+    auto read, copies = rocksdb.openColumnFamiliesReadOnly(path + "-copy", ["default","accounts"])
+    assert (copies[1].get(b"item") ?? b"") == b"written"
+    for column in copies
+        column.close()
+    end
+    read.close()
+    auto unrelated = rocksdb.open(path + "-other")
+    auto other = unrelated.defaultColumnFamily()
+    auto pending = db.begin()
+    bool mismatch = false
+    try
+        pending.put(b"key", b"wrong", other)
+    catch ValueError
+        mismatch = true
+    end
+    assert mismatch
+    other.close()
+    unrelated.close()
+    pending.put(b"final", b"persist", accounts)
+    for column in families
+        column.close()
+    end
+    db.close()
+    pending.commit()
+    auto reopened, after = rocksdb.openColumnFamilies(path, ["default","accounts"], false)
+    assert (after[1].get(b"final") ?? b"") == b"persist"
+    for column in after
+        column.close()
+    end
+    reopened.close()
+end
+
+func conflicts(string path)
+    auto options = rocksdb.TransactionDatabaseOptions()
+    options.transactionLockTimeout = 0
+    options.defaultLockTimeout = 0
+    options.maxNumLocks = 32
+    options.numStripes = c_size(4)
+    auto db = rocksdb.openTransactionDatabase(path, options=options)
+    db.put(b"locked", b"before")
+    auto owner = db.begin()
+    assert (owner.getForUpdate(b"locked") ?? b"") == b"before"
+    auto settings = rocksdb.TransactionOptions()
+    settings.lockTimeout = 0
+    settings.deadlockDetect = true
+    settings.deadlockDetectDepth = -1
+    bool invalid = false
+    try
+        db.begin(false, settings)
+    catch ValueError
+        invalid = true
+    end
+    assert invalid
+    settings.deadlockDetectDepth = 50
+    auto contender = db.begin(false, settings)
+    bool conflict = false
+    try
+        contender.put(b"locked", b"other")
+    catch RuntimeError e
+        conflict = e.message != ""
+    end
+    assert conflict
+    contender.rollback()
+    bool blocked = false
+    try
+        db.remove(b"locked")
+    catch RuntimeError e
+        blocked = e.message != ""
+    end
+    assert blocked
+    owner.rollback()
+    db.remove(b"locked")
+    assert db.get(b"locked") == null
+    assert db.property("rocksdb.stats") != null
+    auto found, count = db.propertyInt("rocksdb.estimate-num-keys")
+    assert found
+    auto missing, unused = db.propertyInt("rocksdb.no-such-property")
+    assert not missing and unused == uint64(0)
+    db.close()
+
+    auto optimisticDb = rocksdb.openTransactionDatabase(path + "-optimistic", true)
+    optimisticDb.put(b"check", b"old")
+    auto first = optimisticDb.begin(true)
+    assert (first.getForUpdate(b"check") ?? b"") == b"old"
+    auto second = optimisticDb.begin()
+    second.put(b"check", b"new")
+    second.commit()
+    assert (first.get(b"check", snapshot=true) ?? b"") == b"old"
+    assert (first.get(b"check") ?? b"") == b"new"
+    first.put(b"other", b"must not commit")
+    bool failed = false
+    try
+        first.commit()
+    catch RuntimeError e
+        failed = e.message != ""
+    end
+    assert failed
+    first.rollback()
+    assert optimisticDb.get(b"other") == null
+    optimisticDb.close()
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    exercise(path, false)
+    exercise(path + "-versioned", true)
+    conflicts(path + "-conflict")
+    print("RocksDB transaction isolation and lifetime ok")
+    return 0
+end
