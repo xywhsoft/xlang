@@ -152,9 +152,12 @@ static int xl6IrCgenOutputRawDeclare(XL6_Output* out,const XL6_IrModule* module,
     }
     const XL6_ForeignOwnedOutputContract* ownedBytes=xl6IrForeignOwnedOutputGet(module,target);
     if(ownedBytes){
-        xl6OutputPrintf(out,"    struct { %s e0; %s e1;%s } native_raw={0};\n",
+        /* Only the individual field addresses cross this ABI. Explicit
+         * defaults avoid a memset call in TinyCC, including on success. */
+        xl6OutputPrintf(out,"    struct { %s e0; %s e1;%s } native_raw;\n"
+            "    native_raw.e0=NULL; native_raw.e1=0;%s\n",
             xl6ForeignOwnedOutputPointerCName(ownedBytes->pointerAbi),xl6ForeignOwnedOutputSizeCName(ownedBytes->sizeAbi),
-            ownedBytes->scalarIndexPlusOne ? " int e2;":"");
+            ownedBytes->scalarIndexPlusOne ? " int e2;":"",ownedBytes->scalarIndexPlusOne ? " native_raw.e2=0;":"");
         return !xl6OutputHasFailed(out);
     }
     const XL6_ForeignNativeSequenceContract* sequence=xl6IrForeignNativeSequenceGet(module,target);

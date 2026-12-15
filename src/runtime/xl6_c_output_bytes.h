@@ -4,9 +4,9 @@
  * allocation in a private owning view until its ordinary cleanup edge. */
 static inline bool xl6COutputBytesTakeUnboxedV1(void* data,uint64_t size,bool accepted,xbytesview* output)
 {
-    *output=(xbytesview){0};
+    output->Data=NULL;output->Size=0;
     if(accepted && size<=INT64_MAX && size<=SIZE_MAX && (data || !size)){
-        *output=(xbytesview){(cbytes)data,(size_t)size};
+        output->Data=(cbytes)data;output->Size=(size_t)size;
         return true;
     }
     if(accepted)xrtSetErrorKind(size>INT64_MAX || size>SIZE_MAX ? XERR_RANGE : XERR_STATE);

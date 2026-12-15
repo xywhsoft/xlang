@@ -6,7 +6,7 @@ static void xl6IrCgenEmitLocalForeignFactory(XL6_Output* out,
     const XL6_IrCallTarget* target=owner->factory;
     unsigned result=instruction->result;
     xl6OutputPrintf(out,"    v%u = NULL;\n"
-        "    xl6_foreign_error_scope fs%zu = {0}; xl6_foreign_error_result fr%zu = {false, NULL};\n"
+        "    xl6_foreign_error_scope fs%zu; xl6_foreign_error_result fr%zu;\n"
         "    if (xl6ForeignCallBegin(&fs%zu)) {\n"
         "      int native_status = %s(&v%u);\n"
         "      if (xrtGetError()) xl6ErrorScopeCaptureFailure(&fs%zu);\n"
@@ -16,9 +16,9 @@ static void xl6IrCgenEmitLocalForeignFactory(XL6_Output* out,
         "      if (!fs%zu.failed && !v%u) { xrtSetErrorKind(XERR_STATE); xl6ErrorScopeCaptureFailure(&fs%zu); }\n"
         "      if (fs%zu.failed && v%u) { %s(v%u); v%u=NULL; }\n"
         "      fr%zu = xl6ForeignCallEnd(&fs%zu);\n"
-        "    } else { fr%zu.error = xrtTakeError(); }\n",
+        "    } else { fr%zu.ok = false; fr%zu.error = xrtTakeError(); }\n",
         result,index,index,index,target->cName,result,index,index,target->nativeSuccessCode,
-        target->cName,index,index,result,index,index,result,owner->destroy->cName,result,result,index,index,index);
+        target->cName,index,index,result,index,index,result,owner->destroy->cName,result,result,index,index,index,index);
 }
 
 /* Lowering keeps a string rvalue in a temporary across the checked box. Only
@@ -1018,12 +1018,20 @@ static int xl6IrCgenEmitTextValue(XL6_Output* out,const XL6_IrModule* module,
     return !xl6OutputHasFailed(out);
 }
 
+/* An unboxed local view owns only its data pointer. Clear both fields
+ * before freeing, without copying a whole view through the drop ABI. */
+static void xl6IrCgenEmitLocalBufferDrop(XL6_Output* out,unsigned slot,bool skipNull,unsigned borrow)
+{
+    xl6OutputPrintf(out,"    { void* detached=(void*)s%u.Data; s%u.Data=NULL; s%u.Size=0; ",slot,slot,slot);
+    if (borrow) xl6OutputPrintf(out,"if (detached && !text_borrow_%u) ",borrow);
+    else if (skipNull) xl6OutputPuts("if (detached) ",out);
+    xl6OutputPuts("xrtFree(detached); }\n",out);
+}
+
 static void xl6IrCgenEmitTextRelease(XL6_Output* out,const XL6_IrCgenTextSlot* slot,size_t instructionIndex)
 {
     if (xl6IrCgenTextReleaseOmitted(slot,instructionIndex)) return;
-    unsigned owner=slot->owner;
-    xl6OutputPrintf(out,"    { xlir_string detached=s%u; s%u=(xlir_string){0};\n"
-        "      if (detached.Data) xlir_string_drop(detached); }\n",owner,owner);
+    xl6IrCgenEmitLocalBufferDrop(out,slot->owner,true,0);
 }
 
 static bool xl6IrCgenLocalStringSlot(const XL6_IrModule* module,const XL6_IrFunction* function,
@@ -1332,7 +1340,7 @@ static int xl6IrCgenEmitInstruction(
         if (slot && instruction->kind==XL6_IR_INSTR_RELEASE) {
             unsigned symbol=storage->symbol;
             if (slot->rawBytes)
-                xl6OutputPrintf(out,"    { xbytesview detached=s%u; s%u=(xbytesview){0}; xrtFree((void*)detached.Data); }\n",symbol,symbol);
+                xl6IrCgenEmitLocalBufferDrop(out,symbol,false,0);
             else {
                 const XL6_IrType* type=xl6IrTypeGet(&module->types,storage->type);
                 xl6OutputPrintf(out,"    { %s detached=s%u; s%u=NULL; if (detached) %s(detached); }\n",
@@ -1663,10 +1671,7 @@ static int xl6IrCgenEmitInstruction(
                 }
                 const XL6_IrInstruction* text=shortTextViews ? xl6IrCgenTextViewRelease(module,function,storage) : NULL;
                 if (text) {
-                    unsigned slot=storage->symbol;
-                    xl6OutputPrintf(out,"    { xlir_string detached=s%u; s%u=(xlir_string){0};\n"
-                        "      if (detached.Data && !text_borrow_%u) xlir_string_drop(detached); }\n",
-                        slot,slot,(unsigned)text->result);
+                    xl6IrCgenEmitLocalBufferDrop(out,storage->symbol,true,text->result);
                     break;
                 }
                 int indirect = xl6IrCgenParameterAbiIsIndirect(
@@ -1678,9 +1683,7 @@ static int xl6IrCgenEmitInstruction(
                                          "XLIR C emitter ownership runtime ABI is not implemented");
                 if ((localTransfers&XL6_CGEN_LOCAL_STRING_RELEASE) && !indirect && storage->type==instruction->type &&
                     xl6IrCgenLocalStringSlot(module,function,storage)) {
-                    unsigned symbol=storage->symbol;
-                    xl6OutputPrintf(out,"    { xlir_string detached=s%u; s%u=(xlir_string){0};\n"
-                        "      xlir_string_drop(detached); }\n",symbol,symbol);
+                    xl6IrCgenEmitLocalBufferDrop(out,storage->symbol,false,0);
                     break;
                 }
                 if ((localTransfers&XL6_CGEN_LOCAL_XVALUE_TRANSFER) && storage->type==instruction->type &&

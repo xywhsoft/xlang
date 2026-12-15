@@ -332,6 +332,42 @@ foreach ( $forbidden in @(
         throw "Generated C recovered array-loop semantics outside verified XLIR: $forbidden"
     }
 }
+# A synchronous throw may end in a jump to an earlier identical unwind.
+# Follow that edge and check the physical release for each logical exit.
+$renderedBlocks = @{}
+foreach ($label in [regex]::Matches($generated, '(?ms)^b(\d+):;\s*(.*?)(?=^b\d+:;|^\}|\z)')) {
+    $renderedBlocks[$label.Groups[1].Value] = $label.Groups[2].Value
+}
+$releaseSites = @{}
+foreach ($block in $lowered.blocks) {
+    $end = $block.firstInstruction + $block.instructionCount
+    for ($i = $block.firstInstruction; $i -lt $end; ++$i) {
+        $release = $lowered.instructions[$i]
+        if ($release.kindName -ne 'release') { continue }
+        $id = [string]$block.id
+        if ($release.errorScope -gt 0 -and $lowered.instructions[$end-1].kindName -eq 'throw' -and
+            $lowered.instructions[$release.errorScope-1].kindName -eq 'error-unwind-begin' -and
+            $renderedBlocks[$id] -match '(?m)^ *goto b(\d+);\s*\z') {
+            $id = $Matches[1]
+            if ($renderedBlocks[$id] -notmatch '^\{ xerror\* original = xrtTakeError\(\);' -or
+                $renderedBlocks[$id] -notmatch 'return \(xlir_result_\w+\)\{ false \};\s*\z') {
+                throw "Invalid shared unwind from b$($block.id) to b$id"
+            }
+        }
+        $releaseSites[[string]$release.targetSymbol] += @($id)
+    }
+}
+function Assert-IteratorRelease($resource, [string]$pattern) {
+    $sites = @($releaseSites[[string]$resource.Symbol] | Sort-Object -Unique)
+    foreach ($id in $sites) {
+        if (!$renderedBlocks[$id] -or [regex]::Matches($renderedBlocks[$id], $pattern).Count -ne 1) {
+            throw "Expected one release for s$($resource.Symbol) in b$id"
+        }
+    }
+    if (!$sites.Count -or [regex]::Matches($generated, $pattern).Count -ne $sites.Count) {
+        throw "Unexpected release sites for s$($resource.Symbol)"
+    }
+}
 foreach ( $resource in $itemResources ) {
     $frame = @($lowered.asyncMachineFrameSlots | Where-Object {
         $_.storageSymbol -eq $resource.Symbol
@@ -344,22 +380,19 @@ foreach ( $resource in $itemResources ) {
     $escaped = [regex]::Escape($slot)
     $pattern = "&\(xlir_released\), &\($escaped\), sizeof\(xlir_released\) \},\s*" +
         "\{ &\($escaped\), &\(xlir_empty\), sizeof\($escaped\) \}[\s\S]{0,400}?$drop\(xlir_released\);"
-    $rendered = ([regex]::Matches($generated, $pattern)).Count
     if ($frame.Count -eq 0) {
         $direct = if ($drop -eq 'xrtValueRelease') {
             [regex]::Escape("{ xvalue* detached = $slot; $slot = NULL; xrtValueRelease(detached); }")
         } else {
-            [regex]::Escape("{ xlir_string detached=$slot; $slot=(xlir_string){0};") +
-                "\s*" + [regex]::Escape("xlir_string_drop(detached); }")
+            [regex]::Escape("{ void* detached=(void*)$slot.Data; $slot.Data=NULL; $slot.Size=0; xrtFree(detached); }")
         }
-        $rendered += ([regex]::Matches($generated, $direct)).Count
+        Assert-IteratorRelease $resource "$pattern|$direct"
+        continue
     }
-    $calls = if ($frame.Count -eq 1) {
-        $helper = "xlir_async_machine_release_$($machines[0].targetSymbol)_$field"
-        ([regex]::Matches($generated, ([regex]::Escape($helper) + '\(frame\);'))).Count
-    } else { 0 }
-    if ( ($frame.Count -eq 0 -and $rendered -ne $resource.ReleaseCount) -or
-         ($frame.Count -eq 1 -and ($rendered -ne 1 -or $calls -ne $resource.ReleaseCount)) ) {
+    $rendered = ([regex]::Matches($generated, $pattern)).Count
+    $helper = "xlir_async_machine_release_$($machines[0].targetSymbol)_$field"
+    $calls = ([regex]::Matches($generated, ([regex]::Escape($helper) + '\(frame\);'))).Count
+    if ($frame.Count -ne 1 -or $rendered -ne 1 -or $calls -ne $resource.ReleaseCount) {
         throw "Generated C lost an owned array-item release: s$($resource.Symbol)"
     }
 }
@@ -374,13 +407,14 @@ foreach ( $resource in $cursorResources ) {
     $escaped = [regex]::Escape($slot)
     $pattern = "&\(xlir_released\), &\($escaped\), sizeof\(xlir_released\) \},\s*" +
         "\{ &\($escaped\), &\(xlir_empty\), sizeof\($escaped\) \}[\s\S]{0,400}?xlir_xvalue_iterator_destroy\(xlir_released\);"
+    if ($frame.Count -eq 0) {
+        Assert-IteratorRelease $resource $pattern
+        continue
+    }
     $rendered = ([regex]::Matches($generated, $pattern)).Count
-    $calls = if ($frame.Count -eq 1) {
-        $helper = "xlir_async_machine_release_$($machines[0].targetSymbol)_$field"
-        ([regex]::Matches($generated, ([regex]::Escape($helper) + '\(frame\);'))).Count
-    } else { 0 }
-    if ( ($frame.Count -eq 0 -and $rendered -ne $resource.ReleaseCount) -or
-         ($frame.Count -eq 1 -and ($rendered -ne 1 -or $calls -ne $resource.ReleaseCount)) ) {
+    $helper = "xlir_async_machine_release_$($machines[0].targetSymbol)_$field"
+    $calls = ([regex]::Matches($generated, ([regex]::Escape($helper) + '\(frame\);'))).Count
+    if ($frame.Count -ne 1 -or $rendered -ne 1 -or $calls -ne $resource.ReleaseCount) {
         throw "Generated C lost an array-cursor destroy edge: s$($resource.Symbol)"
     }
 }

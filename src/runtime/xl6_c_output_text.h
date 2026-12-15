@@ -10,17 +10,16 @@ static inline bool xl6COutputTextTake(void* data,uint64_t size,bool accepted,
     bool trustedUtf8,int line,int column,xstrview* output)
 {
     char* owned=(char*)data;
-    *output=(xstrview){NULL,0};
+    output->Data=NULL;output->Size=0;
     if(accepted && !xrtGetError()) {
         if(size>INT64_MAX || size>=SIZE_MAX)xrtSetErrorKind(XERR_RANGE);
         else if(!owned && size)xrtSetErrorKind(XERR_STATE);
         else if(owned && owned[size]!=0)xrtSetErrorKind(XERR_VALUE);
         else {
-            xstrview text={owned?owned:"",(size_t)size};
-            if(!trustedUtf8 && xrtUtf8Count(text)==XRT_NPOS)
+            if(!trustedUtf8 && xrtUtf8Count((xstrview){owned?owned:"",(size_t)size})==XRT_NPOS)
                 xrtSetErrorTake(xl6ErrorCreateV1("EncodingError",
                     xrtStrView("native output is not valid UTF-8"),line,column));
-            else {*output=(xstrview){owned,(size_t)size};return true;}
+            else {output->Data=owned;output->Size=(size_t)size;return true;}
         }
     }
     xerror* error=xrtTakeError();
