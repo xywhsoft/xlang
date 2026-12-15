@@ -154,9 +154,30 @@ void xl6IrCgenEndArrayScope(XL6_IrCgenArrayScope* scope)
     *scope=(XL6_IrCgenArrayScope){0};
 }
 
+/* These scalar and span operations have their own dependency flags. Keep
+ * those flags, including core value support for actual managed bytes. */
+static bool xl6IrCgenScalarOrSpanOperation(const XL6_IrInstruction* ins)
+{
+    switch (ins->runtimeOp) {
+    case XL6_IR_RUNTIME_C_PRINT: case XL6_IR_RUNTIME_C_PRINTLN:
+    case XL6_IR_RUNTIME_ERROR_KIND_IS:
+    case XL6_IR_RUNTIME_INTEGER_CONVERT_WRAPPING:
+    case XL6_IR_RUNTIME_STRING_FROM_UTF8: case XL6_IR_RUNTIME_STRING_COPY:
+    case XL6_IR_RUNTIME_STRING_EQUAL:
+    case XL6_IR_RUNTIME_BYTES_RETAIN: case XL6_IR_RUNTIME_BYTES_SET_COPY:
+    case XL6_IR_RUNTIME_CBYTES_AT:
+    case XL6_IR_RUNTIME_C_COMPARE_EQ: case XL6_IR_RUNTIME_C_COMPARE_NE:
+    case XL6_IR_RUNTIME_C_COMPARE_LT: case XL6_IR_RUNTIME_C_COMPARE_LE:
+    case XL6_IR_RUNTIME_C_COMPARE_GT: case XL6_IR_RUNTIME_C_COMPARE_GE:
+    case XL6_IR_RUNTIME_STATIC_BYTES_VIEW:
+    case XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN:
+    case XL6_IR_RUNTIME_LOCAL_LEAF_READ: return true;
+    default: return false;
+    }
+}
+
 /* A local array view alone is insufficient: the literal, each boxed element,
- * the snapshot, the loop reads and every owner must have a stack lowering.
- * Reject mixed modules, including scalar operations which consume a var. */
+ * the snapshot, the loop reads and every xvalue owner must have a stack lowering. */
 static bool xl6IrCgenOnlyStackArrays(const XL6_IrModule* module,XL6_IrCgenValueIndex* index)
 {
     for (size_t i=0;i<module->functionCount;++i) {
@@ -180,7 +201,8 @@ static bool xl6IrCgenOnlyStackArrays(const XL6_IrModule* module,XL6_IrCgenValueI
         if (!xl6IrCgenInstructionIsReachable(module,i)) continue;
         const XL6_IrType* type=xl6IrTypeGet(&module->types,ins->type);
         if (ins->kind==XL6_IR_INSTR_RUNTIME_CALL) {
-            if (ins->runtimeOp==XL6_IR_RUNTIME_C_PRINT || ins->runtimeOp==XL6_IR_RUNTIME_C_PRINTLN) continue;
+            if (xl6IrCgenScalarOrSpanOperation(ins) &&
+                (!type || type->cAbi!=XL6_IR_C_ABI_RUNTIME_XVALUE_PTR)) continue;
             if (!xl6IrCgenStackArrayOperation(ins)) return false;
             if (ins->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE) created=true;
         } else if (!ins->result || !type || type->cAbi!=XL6_IR_C_ABI_RUNTIME_XVALUE_PTR) continue;
@@ -196,16 +218,22 @@ static bool xl6IrCgenPinStackArrays(const XL6_IrModule* module,XL6_IrCgenPlan* p
     XL6_IrCgenNeeds needs=plan->needs;
     if (!scope || scope->values || !needs.needsArrayCreateRuntime || !needs.needsXValueArrayIntegerReadRuntime ||
         (needs.needsCOwnedPrintRuntime & (1u<<XL6_IR_PRINT_VALUE)) ||
+        (needs.needsModuleOwnershipViews && !xl6IrCgenPrivateByteOwners(plan)) ||
         module->abi.entryArgumentAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ||
         module->abi.readBoundaryAbi!=XL6_IR_MODULE_READ_BOUNDARY_NONE ||
         !xl6IrCgenPrivateExecution(module,&plan->options)) return false;
     needs.needsArrayCreateRuntime=needs.needsXValueCountRuntime=needs.needsXValueArrayRuntime=0;
     needs.needsXValueArrayReadRuntime=needs.needsXValueArrayIntegerReadRuntime=0;
-    needs.needsXValueRuntime=needs.needsXValueHandleRuntime=needs.needsNominalIdentityRuntime=0;
+    needs.needsXValueHandleRuntime=needs.needsNominalIdentityRuntime=0;
+    needs.needsXValueRuntime=needs.needsBytesRuntime;
     /* Fail closed on additional consumers, including future need flags. */
     XL6_IrCgenNeeds other=needs;
+    other.needsXValueRuntime=other.needsBytesRuntime=other.needsBytesSet=other.needsModuleOwnershipViews=0;
+    other.needsStringRuntime=other.needsStringViews=other.needsStringViewOperations=0;
+    other.needsCOwnedRuntime=other.needsTextAdapterDeclarations=other.needsStaticBytesView=0;
+    other.localBinaryOutputOperations=other.needsSequenceIndexRuntime=other.needsWrappingIntegerRuntime=0;
     other.needsCOwnedPrintRuntime=other.needsRuntimeTrap=other.needsErrorRuntime=other.needsForeignErrorRuntime=0;
-    other.needsResultI64=other.needsResultBool=other.needsResultU64=other.needsResultF64=0;
+    other.needsResultVoid=other.needsResultI64=other.needsResultBool=other.needsResultU64=other.needsResultF64=0;
 #define XL6_IR_CGEN_NEED(Type, Field, Group) if (other.Field) return false;
 #include "src/cgen/xl6_ir_cgen_needs.inc"
 #undef XL6_IR_CGEN_NEED
@@ -236,7 +264,6 @@ int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
     plan->module = NULL;
     plan->options = options ? *options : (XL6_IrCgenOptions){0};
     if (!xl6IrCgenBuildNeeds(module,&plan->needs,diags,options)) return 0;
-    if (!xl6IrCgenPinStackArrays(module,plan)) plan->options.arrayScope=NULL;
     if (!module->asyncMachineCount && (plan->needs.needsGeneratorRuntime || plan->needs.needsAsyncReadyRuntime) &&
         xl6IrCgenPrivateExecution(module,&plan->options)) {
         if (plan->needs.needsGeneratorRuntime)
@@ -245,6 +272,7 @@ int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
             plan->needs.privateReadyPayloads = xl6IrCgenReadyPayloadMask(module,&plan->needs);
     }
     plan->module = module;
+    if (!xl6IrCgenPinStackArrays(module,plan)) plan->options.arrayScope=NULL;
     return 1;
 }
 

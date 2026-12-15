@@ -826,6 +826,24 @@ $cases = @(
         ExpectedOutput = "unicode text`n"
     },
     @{
+        Name = "encoding_detect_literal_loop"
+        Source = "test\cases\stdlib_encoding_detect.xl"
+        Required = @("XRT_MODULE_CHARSET_DETECT", "XRT_MODULE_CHARSET")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("int64_t stack_array_", " = xl6EncodingEncodeRaw(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6ArrayPushV1(", "xl6ArrayValueAppendTakeV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "encoding_managed_bytes_literal_loop"
+        Source = "test\cases\stdlib_encoding.xl"
+        Required = @("XRT_MODULE_CHARSET", "XRT_MODULE_VALUE")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("int64_t stack_array_", " = xlir_bytes_set_copy(", "visit(xrtValueOwnership(")
+        ForbiddenGeneratedC = @(" = xrtValueInt(", "xl6ArrayPushV1(", "xl6ArrayValueAppendTakeV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "encoding_detect_text"
         Source = "test\cases\stdlib_encoding_detect_text_trim.xl"
         Required = @("XRT_MODULE_CHARSET_DETECT")
