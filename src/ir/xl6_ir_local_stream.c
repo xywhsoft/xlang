@@ -1530,55 +1530,38 @@ static bool xl6IrLocalFileWriteCall(const XL6_IrModule* module, XL6_IrLocalStrea
     return true;
 }
 
-/* Prove the source independently of Buffer ownership. In particular, a
- * snapshot of this Buffer needs a separate lifetime proof. */
-static bool xl6IrLocalBufferStaticBytes(const XL6_IrModule* module, XL6_IrNodeId id)
-{
-    if (xl6IrLocalStaticBytesData(module, id, NULL, NULL)) return true;
-    const XL6_IrNode* use = xl6IrNodeGet(module, id);
-    const XL6_IrNode* decl = use && use->kind == XL6_IR_NODE_NAME ?
-        xl6IrSymbolNodeGet(module, use->targetSymbol) : NULL;
-    if (!decl) return false;
-    XL6_IrNodeId declaration = (XL6_IrNodeId)(decl - module->nodes + 1);
-    const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, declaration);
-    return init && init->abi == XL6_IR_INITIALIZER_EXPLICIT &&
-        xl6IrLocalStaticBytesData(module, init->expression, NULL, NULL);
-}
-
 static void xl6IrLocalBufferSelectSpan(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
 {
     const XL6_IrCallTarget* boxed = call->native;
     const XL6_IrLocalBufferBytesOverload* overload = xl6IrLocalBufferBytesOverload(boxed);
     if (!overload || strcmp(boxed->cName, overload->boxed) ||
         !xl6IrLocalSpanArgument(module, call, overload->operand)) return;
-    /* A constructor copies its source into a new Buffer. Keep mutation
-     * restricted to static bytes so a snapshot of its receiver cannot make
-     * the receiver and argument proofs depend on each other. */
-    if (!call->site->receiver || xl6IrLocalBufferStaticBytes(module, call->spanArgument)) {
-        for (size_t i = 0; i < module->callTargetCount; ++i) {
-            const XL6_IrCallTarget* span = &module->callTargets[i];
-            if (!span->cName || strcmp(span->cName, overload->span) ||
-                span->returnType != boxed->returnType || span->parameterCount != boxed->parameterCount ||
-                span->effectAbi != boxed->effectAbi || span->executionBoundaryAbi != boxed->executionBoundaryAbi ||
-                span->errorAbi != boxed->errorAbi || span->errorPhysicalAbi != boxed->errorPhysicalAbi ||
-                span->producerErrorPhysicalAbi != boxed->producerErrorPhysicalAbi ||
-                span->resultPhysicalAbi != boxed->resultPhysicalAbi ||
-                span->resultConversionAbi != boxed->resultConversionAbi ||
-                (call->site->receiver ? !xl6IrLocalLeafMethod(module, span, XL6_IR_TYPE_LOCAL_BUFFER) :
-                    !xl6IrLocalOwnerNativeFactory(module, span, XL6_IR_TYPE_LOCAL_BUFFER, 0))) continue;
-            bool equivalent = true;
-            for (size_t p = 0; p < span->parameterCount; ++p) {
-                if (span->parameterAbis[p] != boxed->parameterAbis[p] ||
-                    (p != overload->operand && (span->parameterTypes[p] != boxed->parameterTypes[p] ||
-                     span->parameterPhysicalAbis[p] != boxed->parameterPhysicalAbis[p]))) {
-                    equivalent = false;
-                    break;
-                }
+    /* Lowering selects this overload only for a verified byte span.
+     * A Buffer snapshot owns independent bytes even when written back
+     * to its source. Managed arguments keep the original target. */
+    for (size_t i = 0; i < module->callTargetCount; ++i) {
+        const XL6_IrCallTarget* span = &module->callTargets[i];
+        if (!span->cName || strcmp(span->cName, overload->span) ||
+            span->returnType != boxed->returnType || span->parameterCount != boxed->parameterCount ||
+            span->effectAbi != boxed->effectAbi || span->executionBoundaryAbi != boxed->executionBoundaryAbi ||
+            span->errorAbi != boxed->errorAbi || span->errorPhysicalAbi != boxed->errorPhysicalAbi ||
+            span->producerErrorPhysicalAbi != boxed->producerErrorPhysicalAbi ||
+            span->resultPhysicalAbi != boxed->resultPhysicalAbi ||
+            span->resultConversionAbi != boxed->resultConversionAbi ||
+            (call->site->receiver ? !xl6IrLocalLeafMethod(module, span, XL6_IR_TYPE_LOCAL_BUFFER) :
+                !xl6IrLocalOwnerNativeFactory(module, span, XL6_IR_TYPE_LOCAL_BUFFER, 0))) continue;
+        bool equivalent = true;
+        for (size_t p = 0; p < span->parameterCount; ++p) {
+            if (span->parameterAbis[p] != boxed->parameterAbis[p] ||
+                (p != overload->operand && (span->parameterTypes[p] != boxed->parameterTypes[p] ||
+                 span->parameterPhysicalAbis[p] != boxed->parameterPhysicalAbis[p]))) {
+                equivalent = false;
+                break;
             }
-            if (equivalent) {
-                call->alternateSpan = span;
-                return;
-            }
+        }
+        if (equivalent) {
+            call->alternateSpan = span;
+            return;
         }
     }
     call->spanArgument = 0;
@@ -3337,14 +3320,23 @@ static bool xl6IrLocalFsDirItemUses(const XL6_IrModule* module, XL6_IrNodeId id,
     return true;
 }
 
-XL6_IrNodeId xl6IrLocalLinesLoopItem(const XL6_IrModule* module, const XL6_IrNode* loop)
+/* A line may be written back to the Buffer that supplied its reader.
+ * Carry the current proof through line bindings so this cycle closes
+ * at the original owner and any escaping use rejects the whole group. */
+static XL6_IrNodeId xl6IrLocalLinesLoopItemFor(const XL6_IrModule* module, const XL6_IrNode* loop,
+    const XL6_IrLocalOwnerProof* proof)
 {
     XL6_IrNodeId item = xl6IrLocalLinesLoopBinding(module, loop);
     if (!item) return 0;
     XL6_IrLocalStreamCall advance, snapshot;
     if (!xl6IrLocalLinesLoopMethods(module, loop, &advance, &snapshot)) return 0;
     return xl6IrLocalBindingUses(module, xl6IrLocalStreamChild(module, loop, 2),
-        item, 0, XL6_IR_TYPE_INVALID, NULL, NULL) ? item : 0;
+        item, 0, XL6_IR_TYPE_INVALID, NULL, proof) ? item : 0;
+}
+
+XL6_IrNodeId xl6IrLocalLinesLoopItem(const XL6_IrModule* module, const XL6_IrNode* loop)
+{
+    return xl6IrLocalLinesLoopItemFor(module, loop, NULL);
 }
 
 /* The original tuple type describes the source. The physical bytes carrier
@@ -3393,7 +3385,8 @@ static XL6_IrNodeId xl6IrLocalLinesNextTarget(const XL6_IrModule* module, XL6_Ir
     return id;
 }
 
-bool xl6IrLocalLinesNextCall(const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
+static bool xl6IrLocalLinesNextCallFor(const XL6_IrModule* module, XL6_IrNodeId origin,
+    XL6_IrLocalStreamCall* call, const XL6_IrLocalOwnerProof* proof)
 {
     XL6_IrNodeId id = xl6IrLocalLinesNextTarget(module, origin, call);
     if (!id) return false;
@@ -3401,12 +3394,12 @@ bool xl6IrLocalLinesNextCall(const XL6_IrModule* module, XL6_IrNodeId origin, XL
     const XL6_IrNode* site = xl6IrNodeGet(module, origin);
     XL6_IrNodeId function = xl6IrCleanupEnclosingCallable(module, origin);
     return !binding->symbol || xl6IrLocalBindingUses(module, function, id, site->parent,
-        XL6_IR_TYPE_INVALID, NULL, NULL);
+        XL6_IR_TYPE_INVALID, NULL, proof);
 }
 
-static bool xl6IrLocalLinesLoopUse(const XL6_IrModule* module, const XL6_IrNode* loop, XL6_IrNodeId source)
+bool xl6IrLocalLinesNextCall(const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
-    return xl6IrLocalStreamChild(module, loop, 1) == source && xl6IrLocalLinesLoopItem(module, loop);
+    return xl6IrLocalLinesNextCallFor(module, origin, call, NULL);
 }
 
 static bool xl6IrLocalXidSyntaxUse(const XL6_IrModule* module, XL6_IrNodeId operand,
@@ -3453,7 +3446,8 @@ static int xl6IrLocalOwnerReceiverUse(const XL6_IrModule* module, XL6_IrNodeId r
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, receiver);
     const XL6_IrNode* parent = node ? xl6IrNodeGet(module, node->parent) : NULL;
-    if (kind == XL6_IR_TYPE_LOCAL_LINES && xl6IrLocalLinesLoopUse(module, parent, receiver)) return 1;
+    if (kind == XL6_IR_TYPE_LOCAL_LINES && xl6IrLocalStreamChild(module, parent, 1) == receiver &&
+        xl6IrLocalLinesLoopItemFor(module, parent, proof)) return 1;
     if (kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR && xl6IrLocalStreamChild(module, parent, 1) == receiver &&
         xl6IrLocalPathLoopItem(module, parent)) return 1;
     if (kind == XL6_IR_TYPE_LOCAL_FS_DIR && xl6IrLocalStreamChild(module, parent, 1) == receiver &&
@@ -3485,7 +3479,7 @@ static int xl6IrLocalOwnerReceiverUse(const XL6_IrModule* module, XL6_IrNodeId r
     if (kind == XL6_IR_TYPE_LOCAL_REGEX &&
         (xl6IrLocalRegexPresenceCall(module, origin, &call) || xl6IrLocalRegexOffsetsCall(module, origin, &call)) &&
         call.site->receiver == receiver) return 1;
-    if (kind == XL6_IR_TYPE_LOCAL_LINES && xl6IrLocalLinesNextCall(module, origin, &call) &&
+    if (kind == XL6_IR_TYPE_LOCAL_LINES && xl6IrLocalLinesNextCallFor(module, origin, &call, proof) &&
         call.site->receiver == receiver) return 1;
     if (!xl6IrLocalStreamCallGet(module, origin, &call) ||
         call.ownerKind != kind || call.site->receiver != receiver) return 0;

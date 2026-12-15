@@ -1,0 +1,56 @@
+int order = 0
+func step(int digit, int result) as int
+    order = order * 10 + digit
+    return result
+end
+
+func mutate()
+    auto dest = Buffer("old")
+    auto decoded = codec.hexDecode("4100ff")
+    assert dest.assign(decoded)
+    bytes? saved = dest.toBytes()
+    auto alias = saved ?? b""
+    assert dest.append(alias, 2)
+    assert dest.toBytes() == b"A\0\xffA\0"
+
+    // Evaluate the named arguments once, in source order. The independent
+    // snapshot must stay valid while insert moves the target bytes.
+    assert dest.insert(size = step(1, 2), data = dest.toBytes(step(2, 3)), index = step(3, 1))
+    assert order == 123 and dest.toBytes() == b"AA\0\0\xffA\0"
+    assert dest.assign(dest.toBytes(), 3)
+    assert dest.append(dest.toBytes())
+    assert dest.toBytes() == b"AA\0AA\0" and alias == decoded
+
+    int caught = 0
+    try
+        assert dest.insert(-1, dest.toBytes())
+    catch RangeError
+        caught += 1
+    end
+    try
+        assert dest.assign(decoded, -2)
+    catch RangeError
+        caught += 1
+    end
+    assert caught == 2 and dest.toBytes() == b"AA\0AA\0"
+end
+mutate()
+
+// A reader snapshots the Buffer before any row is written back. These
+// loops must stop at the original EOF, even when the output grows.
+auto buffer = Buffer("a\nb\n")
+auto reader = io.fromBuffer(buffer)
+auto lines = io.lines(reader)
+for row in lines
+    auto saved = row
+    assert buffer.append(saved)
+end
+assert buffer.text() == "a\nb\nab"
+
+auto more = io.lines(io.fromBuffer(buffer))
+auto found, first, ending = more.next()
+assert found and buffer.assign(first)
+auto nextFound, second, nextEnding = more.next()
+assert nextFound and buffer.insert(0, second)
+more.close()
+assert buffer.text() == "ba" and first == b"a"

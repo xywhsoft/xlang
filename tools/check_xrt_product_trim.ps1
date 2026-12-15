@@ -179,6 +179,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "buffer_span_writes"
+        Source = "test\cases\stdlib_buffer_span_writes_trim.xl"
+        Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CODEC_HEX")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xl6BufferAssignBytesSpanV1(", " = xl6BufferAppendBytesSpanV1(", " = xl6BufferInsertBytesSpanV1(", "xl6BufferBytesSnapshotV1(", "xl6CodecHexDecodeRaw(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6BufferBytesV1(", "xl6BufferAssignBytesV1(", "xl6BufferAppendBytesV1(", "xl6BufferInsertBytesV1(", "xl6COwnedCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "module_byte_spans"
         Source = "test\cases\stdlib_module_byte_spans_trim.xl"
         Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CODEC_HEX", "XRT_MODULE_CHARSET")
