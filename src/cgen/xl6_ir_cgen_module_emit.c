@@ -62,6 +62,8 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
     if (!xl6IrCgenVerifyEntryContract(module,diags,options)) return 0;
     if (needs.privateReadyPayloads && options->entryContract->managed)
         return xl6IrCgenDiag(diags,module,XL6_IR_NODE_INVALID,"XLIR graph lifetime requires resident Future policies");
+    if (needs.privateGeneratorControl && options->entryContract->managed)
+        return xl6IrCgenDiag(diags,module,XL6_IR_NODE_INVALID,"XLIR graph lifetime requires resident generator controls");
     if(options && options->emitMainWrapper && !options->entryContract->managed &&
         (needs.needsXValueClassFinalizerRuntime || needs.needsClassValueIdentityRuntime ||
          module->exportCount || needs.needsClosureRuntime || needs.needsCellRuntime ||

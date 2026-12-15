@@ -1,0 +1,33 @@
+// The yielded Future owns its own reference. Awaiting it after closing
+// the producer must preserve both successful and failed outcomes.
+async func checked(int n) as int
+    assert n >= 0
+    return n
+end
+
+func results(future<int> original) as generator<future<int>>
+    yield original
+    yield original
+end
+
+int sum = 0
+for result in results(checked(21))
+    sum += await result
+end
+assert sum == 42
+
+if true
+    future<int> saved = checked(0)
+    for result in results(checked(-1))
+        saved = result
+        break
+    end
+    assert saved.isFailed()
+    bool caught = false
+    try
+        int unused = await saved
+    catch reason
+        caught = reason.kind == "AssertionError"
+    end
+    assert caught
+end

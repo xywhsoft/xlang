@@ -1,0 +1,53 @@
+// A yield in finally keeps a pending exception alive until the next resume.
+// Breaking at that yield must still finish cleanup and report the exception.
+int completed = 0
+func values(string label) as generator<string>
+    try
+        yield label
+        throw ValueError label
+    finally
+        yield label + "!"
+        completed += 1
+    end
+end
+
+func consume(bool stop) as int
+    int n = 0
+    try
+        for item in values("pending")
+            n += 1
+            if n == 1 then
+                assert item == "pending"
+            else
+                assert item == "pending!"
+                if stop then break end
+            end
+        end
+    catch reason
+        assert reason.kind == "ValueError" and reason.message == "pending"
+        return n
+    end
+    return -1
+end
+assert consume(false) == 2 and consume(true) == 2 and completed == 2
+
+// Closing drains the finally block. Its failure must not replace the
+// consumer's earlier failure, and its yielded item must not escape.
+func cleanup() as generator<int>
+    try
+        yield 1
+    finally
+        yield 2
+        completed += 1
+        throw "during close"
+    end
+end
+bool caught = false
+try
+    for item in cleanup()
+        throw ValueError "primary"
+    end
+catch reason
+    caught = reason.kind == "ValueError" and reason.message == "primary"
+end
+assert caught and completed == 3

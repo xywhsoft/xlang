@@ -395,6 +395,33 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "generator_pending_error"
+        Source = "test\cases\stdlib_generator_pending_error_trim.xl"
+        Required = @("XRT_MODULE_ERROR", "XRT_MODULE_STRING")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_FUTURE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("#define XL6_GENERATOR_ERROR_FRAME", "#define XL6_GENERATOR_STRING_FRAME", "#define XL6_GENERATOR_STRING_ITEM", "XL6_CAPTURE_ERROR")
+        ForbiddenGeneratedC = @("#define XL6_GENERATOR_ERROR_ITEM", "xl6GeneratorRuntimeV", "xl6CaptureRuntimeV", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "generator_error_frame_and_item"
+        Source = "test\cases\stdlib_generator_error_trim.xl"
+        Required = @("XRT_MODULE_ERROR", "XRT_MODULE_STRING")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_FUTURE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("#define XL6_GENERATOR_ERROR_FRAME", "#define XL6_GENERATOR_ERROR_ITEM", "XL6_CAPTURE_ERROR", "xrtErrorRef(")
+        ForbiddenGeneratedC = @("#define XL6_GENERATOR_FUTURE_", "xl6GeneratorRuntimeV", "xl6CaptureRuntimeV", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "generator_future_frame_and_item"
+        Source = "test\cases\stdlib_generator_future_trim.xl"
+        Required = @("XRT_MODULE_FUTURE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("#define XL6_GENERATOR_FUTURE_FRAME", "#define XL6_GENERATOR_FUTURE_ITEM", "XL6_CAPTURE_FUTURE", "xrtFutureRef(", "xl6_future_leaf.h")
+        ForbiddenGeneratedC = @("#define XL6_GENERATOR_ERROR_", "xl6GeneratorRuntimeV", "xl6CaptureRuntimeV", "xl6PayloadResolveOwned(", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "generator_string_global"
         Source = "test\cases\cgen_generator_string_resource.xl"
         Required = @("XRT_MODULE_STRING", "XRT_MODULE_VALUE_GRAPH")

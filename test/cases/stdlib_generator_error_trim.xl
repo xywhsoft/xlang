@@ -1,0 +1,28 @@
+// The same error belongs to both the suspended frame and the transferred
+// item. Closing the frame must leave the caller's copy valid.
+func reasons(error original, string label) as generator<error>
+    yield original
+    if label == "again" then yield original end
+end
+
+func first() as error
+    try
+        throw ValueError "retained"
+    catch original
+        for reason in reasons(original, "once")
+            return reason
+        end
+    end
+    return null
+end
+
+func check() as int
+    error saved = first()
+    int n = 0
+    for reason in reasons(saved, "again")
+        assert reason.kind == "ValueError" and reason.message == "retained"
+        n += 1
+    end
+    return n
+end
+assert check() == 2

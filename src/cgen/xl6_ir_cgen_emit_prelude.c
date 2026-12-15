@@ -282,14 +282,22 @@ static int xl6IrCgenEmitRuntimePrelude(
         xl6OutputPuts("typedef XL6_GeneratorStep xlir_generator_step;\n",out);
         if (needs->privateGeneratorControl) {
             int mode=needs->privateGeneratorControl;
+            static const struct { int flag; const char* name; } options[] = {
+                {XL6_IR_CGEN_GENERATOR_STRING_FRAME, "STRING_FRAME"},
+                {XL6_IR_CGEN_GENERATOR_STRING_ITEM, "STRING_ITEM"},
+                {XL6_IR_CGEN_GENERATOR_ERROR_FRAME, "ERROR_FRAME"},
+                {XL6_IR_CGEN_GENERATOR_ERROR_ITEM, "ERROR_ITEM"},
+                {XL6_IR_CGEN_GENERATOR_FUTURE_FRAME, "FUTURE_FRAME"},
+                {XL6_IR_CGEN_GENERATOR_FUTURE_ITEM, "FUTURE_ITEM"}
+            };
             xl6OutputPuts("#include <__xl_runtime/xl6_ownership_scope.h>\n",out);
             if (mode==XL6_IR_CGEN_GENERATOR_DIRECT) xl6OutputPuts("#define XL6_GENERATOR_TRIVIAL\n",out);
-            if (mode & XL6_IR_CGEN_GENERATOR_STRING_FRAME) xl6OutputPuts("#define XL6_GENERATOR_STRING_FRAME\n",out);
-            if (mode & XL6_IR_CGEN_GENERATOR_STRING_ITEM) xl6OutputPuts("#define XL6_GENERATOR_STRING_ITEM\n",out);
+            for (size_t i=0;i<sizeof(options)/sizeof(*options);++i)
+                if (mode & options[i].flag) xl6OutputPrintf(out,"#define XL6_GENERATOR_%s\n",options[i].name);
             xl6OutputPuts("#include <__xl_runtime/xl6_generator_control.h>\n",out);
             if (mode==XL6_IR_CGEN_GENERATOR_DIRECT) xl6OutputPuts("#undef XL6_GENERATOR_TRIVIAL\n",out);
-            if (mode & XL6_IR_CGEN_GENERATOR_STRING_FRAME) xl6OutputPuts("#undef XL6_GENERATOR_STRING_FRAME\n",out);
-            if (mode & XL6_IR_CGEN_GENERATOR_STRING_ITEM) xl6OutputPuts("#undef XL6_GENERATOR_STRING_ITEM\n",out);
+            for (size_t i=0;i<sizeof(options)/sizeof(*options);++i)
+                if (mode & options[i].flag) xl6OutputPrintf(out,"#undef XL6_GENERATOR_%s\n",options[i].name);
             xl6OutputPuts(
             "#define xlir_generator_create(...) generator_create_v3(xlir_generator_owner, __VA_ARGS__)\n"
             "#define xlir_generator_next generator_next\n"
