@@ -20,7 +20,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括�
 由对象生命周期调用的函数及 xlang 直接声明。还需分别验收运行时分支、类型与字段、
 回调、错误及资源寿命。LevelDB 的公开 C++ 接口另行核对。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 241 个、Linux x64 有 240 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 244 个、Linux x64 有 243 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。差异为 Windows 专有的 RocksDB 列族导入测试。
 各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
@@ -33,7 +33,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。差异为 Windows 专
 | MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
 | PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 | 24 |
 | RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 | 25 |
-| RocksDB | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-transactions-20261215.json) | 11 | 10 |
+| RocksDB | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-prepared-20261215.json) | 14 | 13 |
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
 | GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
 | ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
@@ -1053,6 +1053,32 @@ Windows 11.1.1 的 `ExportMetadata` 和 `importColumnFamily` 支持从另一数�
 部分取走批量结果、销毁未提交事务和游标释放顺序。Linux 通过 ASan、UBSan 和泄漏检测。
 两端均保留 2.2.0 的全部桥接导出，并用 2.0.0 的示例独立构建后加载新桥接库验证持久化。
 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rocksdb-transactions-20261215.json)
+
+### RocksDB 2.4.0 候选包
+
+Windows 11.1.1 与 Linux 9.11.2 的事务相关 C 函数均已覆盖 **94/94**。逐项对照
+公开头、运行库导出、候选桥接库导入与 xlang 入口。常规验收后，用同一份包的临时副本
+运行[事务调用检查](../tools/check_rocksdb_transactions.py)。两端的 JIT 和独立 AOT
+各记录到 718 次调用，四组均覆盖这 94 个入口。跟踪代码仅用于测试，计数包含被中断的
+写入进程。调用次数与函数覆盖率均不代表全部分支或整个 RocksDB 的验收进度。
+
+| 新增接口 | 验证内容 |
+| --- | --- |
+| `preparedTransactions()`、`isRecovered()` | 同一事务只有一个原生所有者，别名共享决议。枚举对象关闭后，尚未决定的恢复事务可再次打开。 |
+| `createColumnFamily()`、`flushColumns()` | 动态创建、重复创建失败、多列族刷盘和跨库拒绝。Linux 9.11.2 创建失败时仅释放外层 C++ 包装对象。 |
+| `writeBatch()`、`rebuildFromWriteBatch()`、`rebuildFromIndexedBatch()` | 只读索引视图、读取未提交写入、回退到数据库读取、保存点回滚、重放及视图失效。 |
+| `merge()` 与 `uint64Add=true` | 默认列、命名列、事务及批量写入、溢出、撤销、重开和只读校验。 |
+| `setCommitTimestamp()`、`setReadTimestampForValidation()` | 上游 C 接口返回 void，已验证传参和调用。启用用户时间戳的比较器及其验证行为仍待测试。 |
+
+[重启用例](../lib/bindings/kv_native/test/rocksdb_restart.xl)准备两个命名事务并同步 WAL，
+随后由测试工具终止写入进程。第一次打开仅检查并关闭，第二次打开后提交一个事务、
+回滚另一个，第三次打开验证跨列族数据和未准备事务的处理。恢复事务可能未重新加锁，
+应先由协调者确认每个事务的结果，再接受新写入。该测试只模拟进程中断。
+
+原生测试覆盖接管第一个及第二个恢复事务时分配失败、部分领取枚举结果和重复创建列族。
+Linux 通过 ASan、UBSan 与泄漏检查。两端保留 2.3.0 的全部桥接导出，并用 2.0.0
+和 2.3.0 的独立程序加载新桥接库复测。后续仍需补齐自定义合并回调、独立索引批次、
+外部 SST 和其他配置接口。[2.4.0 验收记录及逐函数调用次数](../dev/release-materials/provenance/extlib-api-parity-rocksdb-prepared-20261215.json)
 
 ## libusb 2.1.0 候选包
 
