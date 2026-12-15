@@ -1,0 +1,990 @@
+{
+  "date": "2026-12-15",
+  "scope": "xlang synchronous XLIR C emission on Windows x64. No changes to XGE, XRT, XLIR, exception ABI or public API.",
+  "commits": {
+    "head": "648da901c89c27ff9dcfa6dba11c09a2296e1ac1",
+    "helper": "6b0277ad91b4a180e415297ca155c59c47183de6",
+    "fold-stage": "cba3dc5fe8edee710e86315007de028b2ebc3b9e",
+    "borrow-stage": "b45cb577921add0557f636b75ec70907a346910f",
+    "repro-stage": "c98e4a3910cef6ed157eb3d3f72f54cf9bbebc22"
+  },
+  "mechanism": [
+    "Only non-debug user functions without closure adapters can forward a terminal unwind to an already emitted standalone unwind in the same function. Keep all prefix operations, origin attachment, suspension, catch/finally and normal cleanup edges. Do not enter a native read or write prologue.",
+    "Compare the ordered release symbols, types and per-instruction string elision. The second stage skips leading array releases only where the existing emitter produces no operation. It disables the prefix shortcut for functions with foreign owner plans.",
+    "An eight-entry direct-mapped compiler stack table caches previously emitted blocks. Lookup is bounded by the current tail and collisions only evict candidates. No new runtime data, allocations, copies, checks, callbacks or synchronization. Each shared cold edge can add one unconditional branch before the original scope handling. Hot instructions are unchanged in the audited C, but code placement can affect performance."
+  ],
+  "build": {
+    "validationRoot": "F:/xlang-validation/xlang-unwind-20261215",
+    "platform": "Windows x64 AMD Ryzen 5 5600. Shared load, reaching 100 percent utilization on all logical processors during validation.",
+    "method": "before, verified and integrated rebuild 41 units from head, fold-stage and borrow-stage Git archives. fold and borrow isolate each stage on before. Concurrent commits in integrated affect other compiler units. Existing CLI, engine, SDK, XGE and link inputs retained. No installation into release.",
+    "hashes": {
+      "before": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "8bf17dd9579bb2dd90ed4ca2fd7f9d3665a09793cab2ca2946ff08e84793e9aa",
+        "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+      },
+      "fold": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "efd83cefabb07418ac947b40baa8b7f9986e1c86cc3026415301de46c66b6a1e",
+        "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+      },
+      "verified": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "e153be83034c7ca6afc18bcf25e7b7ae7db86484370687d66a7f02847965658e",
+        "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+      },
+      "borrow": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "57a77fde9d20066e53c54a051ac2de9d7251624ebd27472e139a26a44d157702",
+        "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+      },
+      "integrated": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "4f6e9eb73ddb2b71c792cebb19dca266c1ef7a361279a78d9a4e9d004aeefc4e",
+        "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+      }
+    },
+    "normalizedC": "In all 11 entries each isolated compiler and the corresponding mainline rebuild produced byte-identical C after normalizing SDK root names. Full normalized digests in verified/compare.json and integrated/compare.json. Six integrated JIT runs including both XGE workloads passed.",
+    "profiles": "GCC and four TCC compiler and runtime profiles compiled at both stages."
+  },
+  "verification": {
+    "firstStage": {
+      "files": 1477,
+      "changed": 1091,
+      "same": 362,
+      "shared": 55273,
+      "matchedRejections": 24,
+      "different": {}
+    },
+    "arrayStage": {
+      "files": 94,
+      "changed": 90,
+      "same": 4,
+      "shared": 6735,
+      "matchedRejections": 0,
+      "different": {}
+    },
+    "coverage": "First stage selects exception or array/range sources in test/cases. Second stage selects array/range cases. These overlap. Each new jump was expanded to the earlier unwind and checked against the original C line by line. Matching rejection means both compilers rejected the file with the same normalized diagnostic. This is a codegen comparison, not execution of the full suite.",
+    "additional": "26 before/after programs with identical lowered IR, JIT, AOT and expected negative checks. Ten array allocation counts unchanged. 84 hybrid and 288 scalar assertions on JIT and AOT. O0, O2 and portable fallback array hosts covered reads, mutation, pending cleanup, reentry and allocation failures. O0 and O2 C owner host exercised 296 failures and 1624 completions each.",
+    "commands": [
+      "tools/check_xlir_contract.ps1 -StaticOnly",
+      "tools/check_xlir_array_i64_for_abi.ps1",
+      "tools/check_xlir_error_unwind.ps1"
+    ],
+    "unwindGate": "Native host exercised 37600 cases, 12500 diagnostic allocation failures and 935100 balanced allocations. JIT and AOT hosts each exercised 25100 smoke cases. Two distinct source lines survive shared unwind and cleanup errors. Contract rejected 4701 invalid region mutations and 92 invalid call outcomes.",
+    "compareColumns": "bytes are before, fold, borrow. expandedSites are fold then borrow versus before.",
+    "examples": {
+      "repeated": {
+        "bytes": [
+          483611,
+          470105,
+          470105
+        ],
+        "expandedSites": [
+          26,
+          26
+        ]
+      },
+      "two-pass": {
+        "bytes": [
+          483253,
+          469747,
+          469747
+        ],
+        "expandedSites": [
+          26,
+          26
+        ]
+      },
+      "indexed": {
+        "bytes": [
+          473405,
+          463406,
+          463406
+        ],
+        "expandedSites": [
+          19,
+          19
+        ]
+      },
+      "control": {
+        "bytes": [
+          474816,
+          464315,
+          464315
+        ],
+        "expandedSites": [
+          20,
+          20
+        ]
+      },
+      "resize-only": {
+        "bytes": [
+          462969,
+          455475,
+          455475
+        ],
+        "expandedSites": [
+          14,
+          14
+        ]
+      },
+      "hybrid": {
+        "bytes": [
+          238441,
+          211022,
+          202379
+        ],
+        "expandedSites": [
+          60,
+          78
+        ]
+      },
+      "extent": {
+        "bytes": [
+          365063,
+          290036,
+          272475
+        ],
+        "expandedSites": [
+          185,
+          227
+        ]
+      },
+      "write": {
+        "bytes": [
+          498925,
+          390862,
+          362927
+        ],
+        "expandedSites": [
+          241,
+          298
+        ]
+      },
+      "stress": {
+        "bytes": [
+          2115386,
+          1633250,
+          1456467
+        ],
+        "expandedSites": [
+          1200,
+          1632
+        ]
+      },
+      "index": {
+        "bytes": [
+          276213,
+          229420,
+          214408
+        ],
+        "expandedSites": [
+          120,
+          157
+        ]
+      },
+      "unwind": {
+        "bytes": [
+          521981,
+          481696,
+          481696
+        ],
+        "expandedSites": [
+          86,
+          86
+        ]
+      }
+    },
+    "notes": "One preliminary baseline XGE build reported TCC memory exhaustion and one array build failed under the same low commit headroom. Both processes exited. Fresh attempts after memory recovered passed and no partial samples were used."
+  },
+  "compiler": {
+    "reproduction": "python test/interop/array_extents/unwind.py BEFORE INTEGRATED NEW_OUTPUT --core 4. Same 96 generated functions and run assertions as stress/. Source path length affects diagnostic string size. The tool rejected five controls with missing or changed source, cleanup, target or no sharing.",
+    "cli": "Use xl.exe cgen sized.xl --emit out.c, build sized.xl -shared -o out.dll, build many_run.xl -o out.exe and run many_run.xl. Compare before and borrow. Alternate order, discard two warmup pairs, keep eight pairs per CPU. Positive reduction means less time, fewer cycles or fewer bytes. Cores 6, 8, 10. AOT and DLL textBytes use PE virtual sizes. JIT includes running the assertions.",
+    "reductionPct": {
+      "cgen": {
+        "perCore": [
+          {
+            "wallMs": -1.14,
+            "millionCycles": 4.26,
+            "bytes": 31.15
+          },
+          {
+            "wallMs": 11.26,
+            "millionCycles": 2.71,
+            "bytes": 31.15
+          },
+          {
+            "wallMs": 0.1,
+            "millionCycles": 1.71,
+            "bytes": 31.15
+          }
+        ],
+        "medians": {
+          "wallMs": 0.1,
+          "millionCycles": 2.71,
+          "bytes": 31.15
+        },
+        "sizes": {
+          "bytes": [
+            2115386.0,
+            1456467.0
+          ]
+        }
+      },
+      "aot": {
+        "perCore": [
+          {
+            "wallMs": -4.0,
+            "millionCycles": -4.12,
+            "bytes": 21.73,
+            "textBytes": 23.11
+          },
+          {
+            "wallMs": 6.71,
+            "millionCycles": 5.09,
+            "bytes": 21.73,
+            "textBytes": 23.11
+          },
+          {
+            "wallMs": -0.58,
+            "millionCycles": 0.46,
+            "bytes": 21.73,
+            "textBytes": 23.11
+          }
+        ],
+        "medians": {
+          "wallMs": -0.58,
+          "millionCycles": 0.46,
+          "bytes": 21.73,
+          "textBytes": 23.11
+        },
+        "sizes": {
+          "bytes": [
+            1899520.0,
+            1486848.0
+          ],
+          "textBytes": [
+            1785444.0,
+            1372836.0
+          ]
+        }
+      },
+      "dll": {
+        "perCore": [
+          {
+            "wallMs": -3.65,
+            "millionCycles": -3.07,
+            "bytes": 23.4,
+            "textBytes": 24.89
+          },
+          {
+            "wallMs": 1.44,
+            "millionCycles": 2.38,
+            "bytes": 23.4,
+            "textBytes": 24.89
+          },
+          {
+            "wallMs": 1.27,
+            "millionCycles": -0.83,
+            "bytes": 23.4,
+            "textBytes": 24.89
+          }
+        ],
+        "medians": {
+          "wallMs": 1.27,
+          "millionCycles": -0.83,
+          "bytes": 23.4,
+          "textBytes": 24.89
+        },
+        "sizes": {
+          "bytes": [
+            1763328.0,
+            1350656.0
+          ],
+          "textBytes": [
+            1657909.0,
+            1245301.0
+          ]
+        }
+      },
+      "jit": {
+        "perCore": [
+          {
+            "wallMs": -0.61,
+            "millionCycles": 0.05
+          },
+          {
+            "wallMs": 8.42,
+            "millionCycles": 3.93
+          },
+          {
+            "wallMs": -1.94,
+            "millionCycles": 2.57
+          }
+        ],
+        "medians": {
+          "wallMs": -0.61,
+          "millionCycles": 2.57
+        },
+        "sizes": {}
+      }
+    },
+    "tcc": "Time tcc_compile_string on the two generated buffers in one baseline backend with fresh TCC_OUTPUT_OBJ states, two warmup pairs and 32 alternating pairs per core. Rows give before/after medians in ms and thread million cycles. pairedSavingPct gives the paired medians for these two metrics. Linking and XLIR generation excluded.",
+    "tccByCore": {
+      "4": {
+        "medians": [
+          [
+            62.4117,
+            216.8971
+          ],
+          [
+            54.4281,
+            188.1806
+          ]
+        ],
+        "pairedSavingPct": [
+          16.408,
+          16.548
+        ]
+      },
+      "6": {
+        "medians": [
+          [
+            75.3156,
+            249.6077
+          ],
+          [
+            61.0519,
+            205.5289
+          ]
+        ],
+        "pairedSavingPct": [
+          16.293,
+          16.058
+        ]
+      },
+      "8": {
+        "medians": [
+          [
+            56.7153,
+            184.2638
+          ],
+          [
+            48.9314,
+            162.0263
+          ]
+        ],
+        "pairedSavingPct": [
+          11.273,
+          12.972
+        ]
+      },
+      "10": {
+        "medians": [
+          [
+            74.6041,
+            254.1772
+          ],
+          [
+            63.0514,
+            216.6129
+          ]
+        ],
+        "pairedSavingPct": [
+          16.414,
+          15.273
+        ]
+      }
+    },
+    "tccMedianPairedSavingsPct": [
+      16.351,
+      15.665
+    ],
+    "interpretation": "Code size and the isolated TCC step improved. End-to-end CLI wall time did not improve consistently. Build and runtime improvements should not be inferred from smaller code alone."
+  },
+  "xge": {
+    "reproduction": "python test/interop/array_extents/compare.py BEFORE BORROW OUT --core N --paths 240 --repeated or --two-pass. Cores 6, 8, 10. Same XGE export, xlang checksum and handwritten C cached-count control. Eight processes per mode. AOT and JIT use 13 timed rotations, DLL uses 15 after warmup. Checksum and DLL retirement passed.",
+    "columns": "Per core rows give before and after xlang ns per path, before and after xlang/cached C ratio, raw saving percent and C-normalized saving percent. Median rows contain the last four metrics. Negative saving is a regression.",
+    "preliminary": {
+      "repeated": {
+        "aot": {
+          "cores": [
+            [
+              19001.875,
+              18604.792,
+              1.509099,
+              1.473436,
+              2.09,
+              2.363
+            ],
+            [
+              19637.292,
+              17822.708,
+              1.457703,
+              1.409526,
+              9.241,
+              3.305
+            ],
+            [
+              18367.5,
+              17942.708,
+              1.504392,
+              1.46915,
+              2.313,
+              2.343
+            ]
+          ],
+          "median": [
+            1.5044,
+            1.4691,
+            2.313,
+            2.363
+          ]
+        },
+        "jit": {
+          "cores": [
+            [
+              14047.292,
+              16283.542,
+              1.204799,
+              1.204692,
+              -15.919,
+              0.009
+            ],
+            [
+              13561.042,
+              13972.083,
+              1.208109,
+              1.217597,
+              -3.031,
+              -0.785
+            ],
+            [
+              20034.375,
+              19642.917,
+              1.044342,
+              1.025286,
+              1.954,
+              1.825
+            ]
+          ],
+          "median": [
+            1.2048,
+            1.2047,
+            -3.031,
+            0.009
+          ]
+        },
+        "dll": {
+          "cores": [
+            [
+              19666.042,
+              19930.0,
+              1.448456,
+              1.481069,
+              -1.342,
+              -2.252
+            ],
+            [
+              19612.083,
+              18941.25,
+              1.431493,
+              1.432075,
+              3.421,
+              -0.041
+            ],
+            [
+              18758.333,
+              18899.167,
+              1.442234,
+              1.451812,
+              -0.751,
+              -0.664
+            ]
+          ],
+          "median": [
+            1.4422,
+            1.4518,
+            -0.751,
+            -0.664
+          ]
+        }
+      },
+      "two-pass": {
+        "aot": {
+          "cores": [
+            [
+              5111.875,
+              5148.125,
+              1.273602,
+              1.245765,
+              -0.709,
+              2.186
+            ],
+            [
+              5119.375,
+              5083.542,
+              1.264459,
+              1.235924,
+              0.7,
+              2.257
+            ],
+            [
+              8620.625,
+              8477.292,
+              1.1964,
+              1.129079,
+              1.663,
+              5.627
+            ]
+          ],
+          "median": [
+            1.2645,
+            1.2359,
+            0.7,
+            2.257
+          ]
+        },
+        "jit": {
+          "cores": [
+            [
+              3512.708,
+              3447.292,
+              1.195235,
+              1.183149,
+              1.862,
+              1.011
+            ],
+            [
+              3505.833,
+              3455.208,
+              1.200086,
+              1.188902,
+              1.444,
+              0.932
+            ],
+            [
+              5667.083,
+              6230.833,
+              1.103247,
+              1.073289,
+              -9.948,
+              2.715
+            ]
+          ],
+          "median": [
+            1.1952,
+            1.1831,
+            1.444,
+            1.011
+          ]
+        },
+        "dll": {
+          "cores": [
+            [
+              5293.125,
+              5464.583,
+              1.274041,
+              1.319013,
+              -3.239,
+              -3.53
+            ],
+            [
+              5181.875,
+              5350.625,
+              1.293346,
+              1.312221,
+              -3.257,
+              -1.459
+            ],
+            [
+              8973.125,
+              8874.792,
+              1.210276,
+              1.156256,
+              1.096,
+              4.463
+            ]
+          ],
+          "median": [
+            1.274,
+            1.3122,
+            -3.239,
+            -1.459
+          ]
+        }
+      }
+    },
+    "final": {
+      "repeated": {
+        "aot": {
+          "cores": [
+            [
+              34906.875,
+              39657.292,
+              1.208807,
+              1.208183,
+              -13.609,
+              0.052
+            ],
+            [
+              33812.292,
+              37013.75,
+              1.21567,
+              1.23275,
+              -9.468,
+              -1.405
+            ],
+            [
+              30990.208,
+              31905.625,
+              1.128399,
+              1.138242,
+              -2.954,
+              -0.872
+            ]
+          ],
+          "median": [
+            1.2088,
+            1.2082,
+            -9.468,
+            -0.872
+          ]
+        },
+        "jit": {
+          "cores": [
+            [
+              26660.833,
+              30219.583,
+              0.993746,
+              1.073831,
+              -13.348,
+              -8.059
+            ],
+            [
+              31880.625,
+              26387.292,
+              1.027949,
+              1.064207,
+              17.231,
+              -3.527
+            ],
+            [
+              24708.542,
+              26553.333,
+              0.930586,
+              0.996622,
+              -7.466,
+              -7.096
+            ]
+          ],
+          "median": [
+            0.9937,
+            1.0642,
+            -7.466,
+            -7.096
+          ]
+        },
+        "dll": {
+          "cores": [
+            [
+              35724.375,
+              35831.667,
+              1.301292,
+              1.305724,
+              -0.3,
+              -0.341
+            ],
+            [
+              33352.5,
+              34467.292,
+              1.358829,
+              1.481176,
+              -3.342,
+              -9.004
+            ],
+            [
+              35931.458,
+              36258.333,
+              1.302084,
+              1.303001,
+              -0.91,
+              -0.07
+            ]
+          ],
+          "median": [
+            1.3021,
+            1.3057,
+            -0.91,
+            -0.341
+          ]
+        }
+      },
+      "two-pass": {
+        "aot": {
+          "cores": [
+            [
+              9007.083,
+              8794.375,
+              1.220509,
+              1.198813,
+              2.362,
+              1.778
+            ],
+            [
+              9536.667,
+              9346.042,
+              1.237905,
+              1.126262,
+              1.999,
+              9.019
+            ],
+            [
+              8795.833,
+              8727.083,
+              1.172501,
+              1.130262,
+              0.782,
+              3.602
+            ]
+          ],
+          "median": [
+            1.2205,
+            1.1303,
+            1.999,
+            3.602
+          ]
+        },
+        "jit": {
+          "cores": [
+            [
+              6888.333,
+              7219.167,
+              1.115706,
+              1.125983,
+              -4.803,
+              -0.921
+            ],
+            [
+              7385.833,
+              6873.333,
+              1.081194,
+              1.074269,
+              6.939,
+              0.64
+            ],
+            [
+              6468.542,
+              6710.0,
+              1.048582,
+              1.069636,
+              -3.733,
+              -2.008
+            ]
+          ],
+          "median": [
+            1.0812,
+            1.0743,
+            -3.733,
+            -0.921
+          ]
+        },
+        "dll": {
+          "cores": [
+            [
+              8867.292,
+              9096.25,
+              1.224669,
+              1.196182,
+              -2.582,
+              2.326
+            ],
+            [
+              9791.458,
+              9634.583,
+              1.227145,
+              1.178632,
+              1.602,
+              3.953
+            ],
+            [
+              9351.875,
+              9498.75,
+              1.184849,
+              1.17005,
+              -1.571,
+              1.249
+            ]
+          ],
+          "median": [
+            1.2247,
+            1.1786,
+            -1.571,
+            2.326
+          ]
+        }
+      }
+    },
+    "followupColumns": "Within each before/after row the medians are xlang, cached C, paired xlang/cached C. Units are ns per path unless marked cycles. Each follow-up alternates the process order on the same three cores.",
+    "jitRepeated12Pairs": {
+      "cores": {
+        "6": {
+          "medians": [
+            [
+              22965.41667,
+              24205.0,
+              0.96974
+            ],
+            [
+              22069.58333,
+              18842.91667,
+              1.08586
+            ]
+          ],
+          "normalizedSavingPct": -11.974
+        },
+        "8": {
+          "medians": [
+            [
+              33294.16667,
+              30495.83333,
+              1.01338
+            ],
+            [
+              28234.79167,
+              27288.54167,
+              1.06442
+            ]
+          ],
+          "normalizedSavingPct": -5.037
+        },
+        "10": {
+          "medians": [
+            [
+              24724.16667,
+              26798.33333,
+              0.93866
+            ],
+            [
+              25778.125,
+              25530.41667,
+              1.01789
+            ]
+          ],
+          "normalizedSavingPct": -8.441
+        }
+      },
+      "medianNormalizedSavingPct": -8.441,
+      "medianRawSavingPct": 3.901
+    },
+    "jitRepeated8PairsThreadCycles": {
+      "cores": {
+        "6": {
+          "medians": [
+            [
+              84794.57292,
+              86401.21875,
+              0.97538
+            ],
+            [
+              86798.39583,
+              86507.38542,
+              1.0521
+            ]
+          ],
+          "normalizedSavingPct": -7.866
+        },
+        "8": {
+          "medians": [
+            [
+              70748.34375,
+              55870.28125,
+              1.16459
+            ],
+            [
+              63738.86458,
+              58419.44792,
+              1.09995
+            ]
+          ],
+          "normalizedSavingPct": 5.55
+        },
+        "10": {
+          "medians": [
+            [
+              84893.8125,
+              90895.21875,
+              0.92872
+            ],
+            [
+              88125.47917,
+              89164.10417,
+              0.99465
+            ]
+          ],
+          "normalizedSavingPct": -7.099
+        }
+      },
+      "medianNormalizedSavingPct": -7.099,
+      "medianRawSavingPct": -2.363
+    },
+    "jitBaselineAgainstItself8Pairs": {
+      "cores": {
+        "6": {
+          "medians": [
+            [
+              26035.0,
+              27014.79167,
+              0.99784
+            ],
+            [
+              27509.58333,
+              30061.04167,
+              1.00365
+            ]
+          ],
+          "normalizedSavingPct": -0.582
+        },
+        "8": {
+          "medians": [
+            [
+              21672.08333,
+              21095.625,
+              1.13941
+            ],
+            [
+              25402.91667,
+              25055.20833,
+              1.04712
+            ]
+          ],
+          "normalizedSavingPct": 8.1
+        },
+        "10": {
+          "medians": [
+            [
+              24429.16667,
+              26345.41667,
+              0.92581
+            ],
+            [
+              24467.5,
+              26343.33333,
+              0.93064
+            ]
+          ],
+          "normalizedSavingPct": -0.522
+        }
+      },
+      "medianNormalizedSavingPct": -0.522,
+      "medianRawSavingPct": -5.664
+    },
+    "interpretation": "No reliable end-to-end XGE win. The repeated JIT ratio worsened on the final run and the interleaved recheck. Raw time, thread cycles and ratios vary with core and contention. Code layout and the native control cost need low-contention investigation before attributing this to a particular instruction. The native XGE library is unchanged."
+  }
+}
