@@ -1,0 +1,363 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64",
+  "branch": "master",
+  "commits": {
+    "head": "5543f8ba1257cb6cef5ef67432ec72ac336cb725",
+    "size": "4ed782913eb548cdbfe066c2155a87216f678773",
+    "direct": "09e9f20d128eb041224c094f078d6884b1786f1f",
+    "box": "fd62822709603fec2005930108c9b1237de9226d",
+    "loop": "389d090ed5cb28f47bf1bd1ad4b30903ba785b14",
+    "node": "1666c6dd24b1918ee7894d9f6a34d50f152bf62c",
+    "text": "ea7f81ea8ce8891d420903d58231b4e71b196ccd",
+    "contracts": "06cc3ca1b9ea1b9d77ae7634fdacb20dd26d8bbc",
+    "numeric": "7950b128b23d652a76dfe26e7242ea613cdfb109"
+  },
+  "protocol": [
+    "Compiler comparison against head with unrelated compiler objects, runtime and XGE held fixed. The chosen compiler includes size and direct. Stage overlays the nine changed IR/Cgen files on head. It does not include unrelated concurrent work.",
+    "After compiler-directory normalization, all 12 C outputs (program and library per workload) match chosen vs stage. Both stress inputs match bridge vs stage. Timings exclude the later numeric fix. No installed files changed.",
+    "QPC inside the workload. Median ns per operation over 8 process medians per lane on each logical CPU. AOT and JIT use counterbalanced execution with three warmups and 13 measured iterations. DLL pairs swap load order over 8 hosts, 3 warmups then 15 measured iterations per lane, checked shutdown/unload. No process launch or compiler time included.",
+    "Sizes 0/8/256/8192 use 4096/4096/512/32 repetitions for call and capacity, 800/256/64/4 for append and reserve. XGE uses 24 exports of a 64-segment shape producing 383 bytes with checksums 1641921 and 18857. Runners check output against C.",
+    "Positive reduction means less time. Relative reduction divides each xlang time by its colocated C0. Lower ratios are faster. C1 for call is a batched algorithm with a different call count, not a per-call comparison. Concurrent work adds noise. No general performance parity or stable XGE speedup inferred."
+  ],
+  "workload_xlang_c0_c1": {
+    "call": [
+      "scan_array_c(data,1) per iteration on a prepared int array",
+      "same scan and call count from C",
+      "scan_array_c(data,rounds), one pointer resolution"
+    ],
+    "capacity": [
+      "data.capacity() per iteration",
+      "xl6ArrayMethodCapacityV1 on same handle",
+      "xrtTypedArrayCapacity on raw typed array"
+    ],
+    "append": [
+      "resize, index fill i-8193, native sum",
+      "typed array push and sum",
+      "typed resize and direct write and sum"
+    ],
+    "reserve": [
+      "reserve, append i-8193, native sum",
+      "typed reserve and push and sum",
+      "typed resize and direct write and sum"
+    ],
+    "offset": [
+      "export SVG bytes, resize and fill i+4096, native sum",
+      "C export and push then fill",
+      "C export and resize then fill"
+    ],
+    "bytes": [
+      "export SVG bytes, reserve by length, append octets, native sum",
+      "C export and reserve and push",
+      "C export and resize and fill unsigned octets"
+    ]
+  },
+  "costs": [
+    "Stable primitive array receivers and one borrowed xvalue pointer in an eligible direct no-raise C call avoid a conditional retain and paired release. The original leaf cleanup safe point remains. Unproven aliases, lifetime changes, complex arguments and snapshots keep the ordinary path.",
+    "No change in observed allocations over the 10 size and construction probes. Array storage, signed bounds, typed access validation, handle management, exception paths and safe point checks remain. No claim that all allocations, copies or synchronization have disappeared.",
+    "C0 and xlang both resolve the array data inside each scan. The much faster batched C1 highlights repeated handle resolution. XGE is unchanged. Raw typed capacity and resize/fill remain faster than the xlang end-to-end paths."
+  ],
+  "checks": {
+    "staticXLIR": "tools/check_xlir_contract.ps1 -StaticOnly passed",
+    "casesJitAotSameLoweredIR": [
+      "cgen_xlir_array_i64_write",
+      "cgen_xlir_array_i64_private_snapshot",
+      "cgen_array_negative_index",
+      "xlir_erased_array_append",
+      "cgen_generic_array_param",
+      "cgen_array_literal_expr_elements",
+      "cgen_typed_array_class_return",
+      "index_ownership_dynamic_array_write",
+      "cgen_static_typed_containers",
+      "cgen_issue_dynamic_array_oob_set",
+      "cgen_range",
+      "cgen_range_assert",
+      "cgen_container_index_errors",
+      "cgen_basic",
+      "container_methods",
+      "stdlib_array_methods",
+      "cgen_xlir_direct_borrow",
+      "foreign_data_snapshot",
+      "foreign_result_snapshot",
+      "foreign_output_snapshots",
+      "stdlib_array_defaults",
+      "stdlib_array_resident_defaults",
+      "foreign_owned_text",
+      "xlir_native_static_factory",
+      "runtime_uint64_format",
+      "runtime_uint64_large_print"
+    ],
+    "corpus": {
+      "total": 1329,
+      "exact": 895,
+      "compilerHomeOnly": 336,
+      "matchedRejections": 90,
+      "baselineToChosenRetainsRemoved": {
+        "cgen_xlir_array_i64_write": 7,
+        "cgen_xlir_direct_borrow": 3,
+        "foreign_output_snapshots": 4,
+        "foreign_result_snapshot": 1,
+        "stdlib_array_defaults": 20,
+        "stdlib_array_methods": 3,
+        "stdlib_array_resident_defaults": 3,
+        "xlir_c_owned_boundary_fault": 2
+      },
+      "matchedLeafCleanupChecksAdded": 43,
+      "syntax": "All eight changed outputs passed GCC syntax checks.",
+      "stageRecheck": "1328 unchanged inputs matched chosen generated C or diagnostics. Expanded array write fixture tested separately, 9 fewer retains instead of 7 and 2 additional bounded unit loops. Offset, stride, reverse and short-destination assertions passed."
+    },
+    "host": "Array writes GCC O0/O2 and portable fallback, 13 balanced allocation failures. Direct borrow GCC O0/O2 including delayed release, aliasing and failure injection. Callable boundary fixture through a separate host with global adapter bindings, 296 injected failures and 1624 completions per run without XRT or foreign leaks.",
+    "allocationCounts": [
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        8,
+        5
+      ],
+      [
+        513,
+        5
+      ],
+      [
+        8192,
+        5
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        8,
+        5
+      ],
+      [
+        513,
+        5
+      ],
+      [
+        8192,
+        5
+      ]
+    ],
+    "numeric": "U64 gate passed in isolated prepared environment with four updated numeric objects linked ahead of the pinned runtime DLL. Integer source host and JIT/AOT diagnostic fixture passed. Additional GCC O0/O2 nested conversion checks covered six caught and six escaping failures, unchanged outputs on failure and restoration of a preexisting diagnostic on success. Installed DLL has not been replaced."
+  },
+  "compilerStress": {
+    "description": "120 resize functions. CPU 10, 14 alternating pairs, discard 2 warmup pairs. Reductions in median wall time, cycles and file or text sizes, in percent. Throughput is bridge vs head, stage-throughput is stage vs head. JIT includes execution. Timing variance includes a slower stage DLL build. C output shrank from 1506604 to 1446214 bytes.",
+    "throughput": {
+      "jit": {
+        "wallMs": 1.65,
+        "millionCycles": 1.84
+      },
+      "cgen": {
+        "wallMs": 2.42,
+        "millionCycles": 1.37,
+        "bytes": 4.01
+      },
+      "aot": {
+        "wallMs": -1.39,
+        "millionCycles": -1.27,
+        "bytes": 2.02,
+        "textBytes": 2.19
+      },
+      "dll": {
+        "wallMs": 0.29,
+        "millionCycles": 0.6,
+        "bytes": 2.23,
+        "textBytes": 2.42
+      }
+    },
+    "stage-throughput": {
+      "jit": {
+        "wallMs": 3.56,
+        "millionCycles": 2.31
+      },
+      "cgen": {
+        "wallMs": -0.68,
+        "millionCycles": 4.1,
+        "bytes": 4.01
+      },
+      "aot": {
+        "wallMs": 9.47,
+        "millionCycles": 3.75,
+        "bytes": 2.02,
+        "textBytes": 2.19
+      },
+      "dll": {
+        "wallMs": -5.49,
+        "millionCycles": -4.57,
+        "bytes": 2.23,
+        "textBytes": 2.42
+      }
+    }
+  },
+  "localArtifacts": {
+    "directory": "F:/xlang-validation/xlang-array-receiver-20261215",
+    "scripts": [
+      "bench.py",
+      "measure_extra.py",
+      "xgedll.py",
+      "quiet.py",
+      "stage.py",
+      "host.py",
+      "directtest.py",
+      "fault.py",
+      "corpus.py",
+      "recheck.py",
+      "equivalent.py"
+    ],
+    "runtimeResults": "chosen{8,10}/{workload}-{mode}/results.json",
+    "workloadSha256BySortedFileNameNulAndBytes": {
+      "call": "7aaa9cf18550d6b0d939ef83140d9ef836516e3c123282bad3b419c3ce658832",
+      "capacity": "2b1098d1b1c17a2cd78ef20a3e5bb147d3b4e2acdec34c9e3ae81566bff3f3a1",
+      "append": "5eaa780dcd9631cf0d41e9a4369e1b1d25bfe67cc7bb21465ffef1d1b46d9184",
+      "reserve": "14724a6a951d041b64ccb968f49fa01439979e082a699bad8616f0961140ad5f",
+      "offset": "5440002ada388b220be8a907b759418bafa8ddb9b3867d25a7929519a0f967fc",
+      "bytes": "13a23a05b0b737e06e849c30445d29362d080919c4b14500194a29c0eb0e668f"
+    },
+    "xlcSha256": {
+      "before": "67c6cc6e88e7b6adaa7b7c81fa7d1248dc4b21a2adec1b8c30d71b7c5b8c8d59",
+      "chosen": "dc8448447478b6be66b75b5c668b6e9f2b9551031a70b99025e3f9eff395b0bb",
+      "bridge": "1626331fe0b53ad77a46462b7cec3a1110c55826022e8008f9c8610ef2e06498",
+      "stage": "2889ea0722f7f17302a861a8b5bdd4b096b0412b3d2e8e9fb77abac4cb37e71e"
+    },
+    "pinnedSha256": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    }
+  },
+  "columns": [
+    "workload",
+    "cpu",
+    "mode",
+    "size",
+    "beforeNs",
+    "afterNs",
+    "C0Ns",
+    "C1Ns",
+    "reductionPct",
+    "relativeToC0ReductionPct",
+    "afterOverC0",
+    "afterOverC1"
+  ],
+  "rows": [
+    ["call", 8, "aot", 0, 468.653, 309.412, 303.161, 1.221, 33.98, 39.45, 1.021, 253.409],
+    ["call", 8, "aot", 8, 497.583, 337.854, 336.926, 10.034, 32.1, 33.7, 1.003, 33.671],
+    ["call", 8, "aot", 256, 733.203, 574.902, 571.485, 237.891, 21.59, 27.1, 1.006, 2.417],
+    ["call", 8, "aot", 8192, 7918.75, 7746.875, 7776.562, 7421.875, 2.17, 2.48, 0.996, 1.044],
+    ["call", 8, "jit", 0, 122.473, 66.748, 65.381, 1.147, 45.5, 43.59, 1.021, 58.194],
+    ["call", 8, "jit", 8, 138.233, 86.548, 83.154, 10.352, 37.39, 34.21, 1.041, 8.361],
+    ["call", 8, "jit", 256, 383.691, 331.25, 328.222, 243.164, 13.67, 12.61, 1.009, 1.362],
+    ["call", 8, "jit", 8192, 7832.812, 7753.125, 7750.0, 7665.625, 1.02, 0.62, 1.0, 1.011],
+    ["call", 8, "dll", 0, 494.104, 279.993, 265.784, 1.221, 43.33, 35.03, 1.053, 229.314],
+    ["call", 8, "dll", 8, 517.016, 324.536, 319.629, 10.376, 37.23, 32.9, 1.015, 31.278],
+    ["call", 8, "dll", 256, 752.832, 541.601, 531.152, 243.457, 28.06, 22.16, 1.02, 2.225],
+    ["call", 8, "dll", 8192, 7917.188, 8007.812, 7998.438, 7676.562, -1.14, 2.02, 1.001, 1.043],
+    ["call", 10, "aot", 0, 463.111, 309.644, 306.006, 1.221, 33.14, 41.25, 1.012, 253.599],
+    ["call", 10, "aot", 8, 489.257, 336.67, 337.769, 10.034, 31.19, 34.88, 0.997, 33.553],
+    ["call", 10, "aot", 256, 730.273, 571.582, 570.019, 237.695, 21.73, 26.77, 1.003, 2.405],
+    ["call", 10, "aot", 8192, 7914.062, 7906.25, 7853.125, 7570.312, 0.1, 1.45, 1.007, 1.044],
+    ["call", 10, "jit", 0, 123.035, 66.748, 65.381, 1.147, 45.75, 43.7, 1.021, 58.194],
+    ["call", 10, "jit", 8, 142.993, 86.535, 83.106, 10.327, 39.48, 34.96, 1.041, 8.379],
+    ["call", 10, "jit", 256, 386.914, 329.297, 328.027, 243.164, 14.89, 13.4, 1.004, 1.354],
+    ["call", 10, "jit", 8192, 7835.938, 7751.562, 7750.0, 7665.625, 1.08, 0.68, 1.0, 1.011],
+    ["call", 10, "dll", 0, 487.842, 269.971, 274.597, 1.221, 44.66, 39.28, 0.983, 221.106],
+    ["call", 10, "dll", 8, 512.646, 324.427, 316.565, 10.4, 36.72, 32.1, 1.025, 31.195],
+    ["call", 10, "dll", 256, 747.754, 541.894, 532.422, 243.653, 27.53, 21.75, 1.018, 2.224],
+    ["call", 10, "dll", 8192, 7915.625, 8007.812, 7998.438, 7671.875, -1.16, 2.08, 1.001, 1.044],
+    ["capacity", 8, "aot", 0, 504.724, 355.896, 290.637, 9.521, 29.49, 30.1, 1.225, 37.38],
+    ["capacity", 8, "aot", 8, 510.205, 363.794, 295.825, 12.793, 28.7, 29.49, 1.23, 28.437],
+    ["capacity", 8, "aot", 256, 509.668, 361.524, 295.508, 13.086, 29.07, 29.63, 1.223, 27.627],
+    ["capacity", 8, "aot", 8192, 517.188, 368.75, 306.25, 15.625, 28.7, 27.97, 1.204, 23.6],
+    ["capacity", 8, "jit", 0, 137.329, 93.371, 62.219, 6.104, 32.01, 32.0, 1.501, 15.297],
+    ["capacity", 8, "jit", 8, 140.027, 94.275, 63.354, 6.323, 32.67, 32.65, 1.488, 14.91],
+    ["capacity", 8, "jit", 256, 140.43, 94.336, 63.477, 6.348, 32.82, 32.62, 1.486, 14.861],
+    ["capacity", 8, "jit", 8192, 146.875, 96.875, 65.625, 6.25, 34.04, 30.9, 1.476, 15.5],
+    ["capacity", 8, "dll", 0, 543.054, 336.365, 285.901, 11.377, 38.06, 37.28, 1.177, 29.565],
+    ["capacity", 8, "dll", 8, 551.233, 342.786, 292.908, 15.625, 37.81, 36.58, 1.17, 21.938],
+    ["capacity", 8, "dll", 256, 550.195, 343.359, 292.871, 16.016, 37.59, 36.2, 1.172, 21.438],
+    ["capacity", 8, "dll", 8192, 556.25, 354.688, 300.0, 18.75, 36.24, 33.58, 1.182, 18.917],
+    ["capacity", 10, "aot", 0, 590.857, 448.901, 351.245, 12.183, 24.03, 33.55, 1.278, 36.847],
+    ["capacity", 10, "aot", 8, 563.111, 371.289, 303.552, 12.939, 34.06, 35.74, 1.223, 28.695],
+    ["capacity", 10, "aot", 256, 516.699, 363.672, 310.254, 13.281, 29.62, 33.21, 1.172, 27.383],
+    ["capacity", 10, "aot", 8192, 521.875, 373.438, 312.5, 17.188, 28.44, 29.16, 1.195, 21.727],
+    ["capacity", 10, "jit", 0, 146.252, 102.344, 66.26, 6.104, 30.02, 22.96, 1.545, 16.767],
+    ["capacity", 10, "jit", 8, 144.799, 96.96, 63.806, 6.323, 33.04, 33.24, 1.52, 15.334],
+    ["capacity", 10, "jit", 256, 142.383, 95.703, 63.477, 6.25, 32.78, 32.58, 1.508, 15.312],
+    ["capacity", 10, "jit", 8192, 146.875, 98.438, 65.625, 6.25, 32.98, 29.79, 1.5, 15.75],
+    ["capacity", 10, "dll", 0, 518.029, 346.509, 288.526, 11.389, 33.11, 34.47, 1.201, 30.425],
+    ["capacity", 10, "dll", 8, 527.209, 350.037, 294.678, 15.601, 33.61, 34.28, 1.188, 22.437],
+    ["capacity", 10, "dll", 256, 525.976, 349.511, 295.117, 16.211, 33.55, 34.08, 1.184, 21.56],
+    ["capacity", 10, "dll", 8192, 540.625, 364.062, 303.125, 20.312, 32.66, 31.27, 1.201, 17.923],
+    ["append", 8, "aot", 0, 4879.125, 4443.25, 527.125, 559.125, 8.93, 7.7, 8.429, 7.947],
+    ["append", 8, "aot", 8, 5853.906, 5357.226, 1581.446, 1009.961, 8.48, 8.09, 3.388, 5.304],
+    ["append", 8, "aot", 256, 6566.407, 6192.969, 25840.625, 2104.687, 5.69, 8.51, 0.24, 2.942],
+    ["append", 8, "aot", 8192, 41700.0, 40525.0, 660737.5, 24862.5, 2.82, 5.22, 0.061, 1.63],
+    ["append", 8, "jit", 0, 1185.438, 1075.062, 111.5, 124.75, 9.31, 11.55, 9.642, 8.618],
+    ["append", 8, "jit", 8, 1492.188, 1353.906, 395.117, 237.695, 9.27, 10.66, 3.427, 5.696],
+    ["append", 8, "jit", 256, 2114.843, 2003.125, 7973.438, 1159.375, 5.28, 6.12, 0.251, 1.728],
+    ["append", 8, "jit", 8192, 35650.0, 35087.5, 244575.0, 29625.0, 1.58, 4.73, 0.143, 1.184],
+    ["append", 8, "dll", 0, 4736.688, 4430.938, 550.75, 576.25, 6.45, 5.55, 8.045, 7.689],
+    ["append", 8, "dll", 8, 5696.289, 5364.844, 1596.094, 1060.938, 5.82, 5.22, 3.361, 5.057],
+    ["append", 8, "dll", 256, 6485.938, 6115.625, 26166.406, 1832.812, 5.71, 6.81, 0.234, 3.337],
+    ["append", 8, "dll", 8192, 32612.5, 30887.5, 627337.5, 27400.0, 5.29, 5.32, 0.049, 1.127],
+    ["append", 10, "aot", 0, 5509.25, 5626.0, 748.438, 860.688, -2.12, 7.65, 7.517, 6.537],
+    ["append", 10, "aot", 8, 6978.906, 7912.5, 2269.532, 1506.835, -13.38, 11.52, 3.486, 5.251],
+    ["append", 10, "aot", 256, 7804.688, 8060.937, 35396.875, 3072.657, -3.28, 2.08, 0.228, 2.623],
+    ["append", 10, "aot", 8192, 57400.0, 62600.0, 936587.5, 44912.5, -9.06, 4.47, 0.067, 1.394],
+    ["append", 10, "jit", 0, 2059.0, 1456.0, 119.375, 164.0, 29.29, -15.77, 12.197, 8.878],
+    ["append", 10, "jit", 8, 2508.008, 2026.757, 642.383, 421.875, 19.19, 9.73, 3.155, 4.804],
+    ["append", 10, "jit", 256, 3870.312, 4085.157, 15989.062, 2396.093, -5.55, 2.03, 0.255, 1.705],
+    ["append", 10, "jit", 8192, 50837.5, 51000.0, 439425.0, 48037.5, -0.32, 2.16, 0.116, 1.062],
+    ["append", 10, "dll", 0, 5083.062, 5297.75, 611.812, 631.375, -4.22, -3.31, 8.659, 8.391],
+    ["append", 10, "dll", 8, 5898.438, 5568.945, 1600.782, 1056.446, 5.59, 2.98, 3.479, 5.271],
+    ["append", 10, "dll", 256, 6877.344, 6481.25, 27032.812, 2122.657, 5.76, 5.63, 0.24, 3.053],
+    ["append", 10, "dll", 8192, 46762.5, 41425.0, 702025.0, 43287.5, 11.41, 11.7, 0.059, 0.957],
+    ["reserve", 8, "aot", 0, 4682.562, 4336.5, 577.625, 582.125, 7.39, 5.75, 7.507, 7.449],
+    ["reserve", 8, "aot", 8, 5771.875, 5409.375, 1626.758, 1046.093, 6.28, 5.01, 3.325, 5.171],
+    ["reserve", 8, "aot", 256, 6860.157, 6512.5, 19567.969, 1866.407, 5.07, 2.36, 0.333, 3.489],
+    ["reserve", 8, "aot", 8192, 59087.5, 59625.0, 636275.0, 46225.0, -0.91, 0.08, 0.094, 1.29],
+    ["reserve", 8, "jit", 0, 1145.688, 1027.125, 122.25, 126.688, 10.35, 14.02, 8.402, 8.108],
+    ["reserve", 8, "jit", 8, 1518.164, 1389.844, 412.696, 243.164, 8.45, 10.19, 3.368, 5.716],
+    ["reserve", 8, "jit", 256, 2397.656, 2292.188, 6368.75, 864.843, 4.4, 4.33, 0.36, 2.65],
+    ["reserve", 8, "jit", 8192, 54087.5, 51850.0, 219575.0, 40200.0, 4.14, 2.06, 0.236, 1.29],
+    ["reserve", 8, "dll", 0, 4698.438, 4347.938, 582.625, 580.375, 7.46, 7.23, 7.463, 7.492],
+    ["reserve", 8, "dll", 8, 5763.282, 5418.555, 1625.0, 1071.679, 5.98, 6.68, 3.334, 5.056],
+    ["reserve", 8, "dll", 256, 6855.468, 6535.938, 19114.844, 1878.125, 4.66, 4.71, 0.342, 3.48],
+    ["reserve", 8, "dll", 8192, 56125.0, 55912.5, 598337.5, 41862.5, 0.38, -0.06, 0.093, 1.336],
+    ["reserve", 10, "aot", 0, 6186.75, 5956.188, 755.688, 803.375, 3.73, -4.24, 7.882, 7.414],
+    ["reserve", 10, "aot", 8, 6131.64, 5589.062, 1630.86, 1063.282, 8.85, 2.2, 3.427, 5.256],
+    ["reserve", 10, "aot", 256, 7042.968, 6785.157, 20788.281, 2035.938, 3.66, 5.59, 0.326, 3.333],
+    ["reserve", 10, "aot", 8192, 60937.5, 75162.5, 765400.0, 57537.5, -23.34, -8.4, 0.098, 1.306],
+    ["reserve", 10, "jit", 0, 2167.75, 1040.25, 121.875, 128.0, 52.01, 9.68, 8.535, 8.127],
+    ["reserve", 10, "jit", 8, 2962.109, 1524.219, 418.36, 252.93, 48.54, -1.02, 3.643, 6.026],
+    ["reserve", 10, "jit", 256, 4525.781, 3755.468, 9175.781, 1459.375, 17.02, -6.76, 0.409, 2.573],
+    ["reserve", 10, "jit", 8192, 82212.5, 75825.0, 322975.0, 58762.5, 7.77, 3.27, 0.235, 1.29],
+    ["reserve", 10, "dll", 0, 5006.688, 4627.375, 631.625, 577.688, 7.58, 3.06, 7.326, 8.01],
+    ["reserve", 10, "dll", 8, 6478.125, 6511.719, 1956.64, 1091.21, -0.52, -3.95, 3.328, 5.967],
+    ["reserve", 10, "dll", 256, 7765.625, 6920.312, 21264.062, 2153.125, 10.89, 15.35, 0.325, 3.214],
+    ["reserve", 10, "dll", 8192, 69425.0, 70300.0, 646375.0, 49862.5, -1.26, 1.04, 0.109, 1.41],
+    ["offset", 8, "aot", 383, 8722.917, 8327.084, 34516.667, 3535.417, 4.54, 2.92, 0.241, 2.355],
+    ["offset", 8, "jit", 383, 3760.417, 3695.833, 12547.916, 2239.583, 1.72, 3.25, 0.295, 1.65],
+    ["offset", 8, "dll", 383, 9152.084, 8562.5, 36447.916, 3806.25, 6.44, 0.04, 0.235, 2.25],
+    ["offset", 10, "aot", 383, 12522.917, 8875.0, 38093.75, 4352.084, 29.13, 9.36, 0.233, 2.039],
+    ["offset", 10, "jit", 383, 5958.333, 4731.25, 15939.584, 2931.25, 20.59, -11.41, 0.297, 1.614],
+    ["offset", 10, "dll", 383, 9350.0, 8847.916, 37237.5, 4131.25, 5.37, 2.17, 0.238, 2.142],
+    ["bytes", 8, "aot", 383, 10335.416, 10027.084, 28654.166, 3554.167, 2.98, 2.71, 0.35, 2.821],
+    ["bytes", 8, "jit", 383, 4708.334, 4600.0, 10533.334, 2225.0, 2.3, 3.07, 0.437, 2.067],
+    ["bytes", 8, "dll", 383, 10147.917, 10031.25, 29431.25, 3556.25, 1.15, 3.96, 0.341, 2.821],
+    ["bytes", 10, "aot", 383, 11139.583, 11714.584, 32808.333, 4031.25, -5.16, 1.93, 0.357, 2.906],
+    ["bytes", 10, "jit", 383, 5195.833, 5575.0, 11427.083, 3168.75, -7.3, -2.09, 0.488, 1.759],
+    ["bytes", 10, "dll", 383, 10831.25, 10531.25, 29643.75, 4122.916, 2.77, 3.78, 0.355, 2.554]
+  ]
+}
