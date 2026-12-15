@@ -22,7 +22,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 293 个、Linux x64 有 291 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 298 个、Linux x64 有 296 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。最近一次重新运行了 YAML，
@@ -30,7 +30,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
-| YAML | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-yaml-stream-20261215.json) | 8 | 8 |
+| YAML | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-yaml-path-20261215.json) | 13 | 13 |
 | LevelDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-background-20261204.json) | 15 | 15 |
 | MongoDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collections-20261215.json) | 13 | 13 |
 | MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
@@ -868,9 +868,29 @@ Writer 的输出回调由实例持有。输出块仅在回调期间有效，可�
 Windows 和 Linux x64 各通过 8 个静态检查、JIT 与独立 AOT 用例，并在编译时
 对照了 160 个常量。两端均保留 2.1.0 的 66 个桥接导出，增加 41 个，
 并用旧版流测试构建的 AOT 程序加载新版原生库运行通过。Linux 另对原生桥接
-分配失败用例运行了 ASan 和 UBSan。令牌迭代器、路径表达式、解析器复用、
-其余文档树操作及完整上游接口核对仍待完成。
+分配失败用例运行了 ASan 和 UBSan。
 [2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-yaml-stream-20261215.json)
+
+### YAML 2.3.0 节点与路径查询
+
+| 上游入口 | xlang 映射 |
+| --- | --- |
+| `fy_path_parser_create/reset/destroy`、`fy_path_parse_expr_from_string` | `PathParser` 可复用，`compile()` 保留表达式所需的输入 |
+| `fy_path_expr_build_from_string/free/dump/to_document` | `PathExpression` 支持独立编译、诊断文本及表达式树 |
+| `fy_path_exec_create/reset/destroy/execute/results_iterate` | `PathExecutor.execute()` 和 `query()` 收集所有匹配节点，未命中时返回空数组 |
+| `fy_node_by_path`、`fy_node_get_path*`、`fy_node_get_*reference` | `Document.node()`、`Node.find()`、路径、引用和别名查找 |
+| 序列与映射迭代、键值对和下标查找 | `Node.items()`、`entries()`、`pairAt()`、`lookup()`、`lookupSimple()`、`lookupKey()`、`lookupNull()` |
+
+节点保留所属文档，在关闭文档或成功修改树结构后失效。上游 0.9.6 在路径解析错误后
+可能残留错误的表达式模式，绑定会在下一次编译时重建失败的解析器。原生 JSON 指针
+经过数组时可能丢失下一个分隔符。`jsonPointer()` 逐段处理，`find()` 保留上游行为。
+
+两端各通过 13 个检查、JIT 和独立 AOT 用例。YPath 头文件的 13 个公开函数均有
+映射，另核对了 185 个常量和 49 个由 xlang 直接或经头文件适配调用的上游导出。
+2.2.0 的三个旧版 AOT 用例分别加载新版原生库通过。Linux 原生桥接故障测试
+通过了 ASan 和 UBSan。通用诊断对象、令牌迭代器、流解析器复用、文档复制与
+插入、排序回调及其余公开头文件仍需逐项核对。
+[2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-yaml-path-20261215.json)
 
 ## Jieba 词典、模型与 TextRank
 
