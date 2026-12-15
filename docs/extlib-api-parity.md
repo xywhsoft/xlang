@@ -22,7 +22,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 268 个、Linux x64 有 266 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 274 个、Linux x64 有 272 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB 和 libusb，
@@ -36,7 +36,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
 | PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 | 24 |
 | RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 | 25 |
-| RocksDB | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-configuration-20261215.json) | 38 | 36 |
+| RocksDB | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-storage-20261215.json) | 44 | 42 |
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
 | GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
 | ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
@@ -1206,6 +1206,39 @@ ASan、UBSan 和泄漏检测。保留 2.7.0 全部桥接导出，另用 2.0.0 �
 公开头和实际导出交集中的函数名引用增至 Windows 752/1,048、Linux 696/881。
 这项数字包含内部依赖。缓存、表工厂、限速器、自定义合并及压实回调等仍有缺项。
 [2.8.0 验收记录与逐函数映射](../dev/release-materials/provenance/extlib-api-parity-rocksdb-configuration-20261215.json)
+
+### RocksDB 2.9.0 候选包
+
+[共享缓存示例](../lib/bindings/kv_native/examples/cache.xl)演示如何配置表工厂、
+让数据库继续持有缓存，以及读取内存统计。过滤策略交给表设置后不能再次转移。
+环境由原生库借用，配置副本、打开的数据库和仍存活的子对象需要保留它。
+[接口及使用限制](../lib/bindings/kv_native/rocksdb.md)列出了关闭顺序、缓存和大小估计的单位。
+
+| 本轮公开 C 接口 | Windows 11.1.1 | Linux 9.11.2 |
+| --- | ---: | ---: |
+| LRU、HyperClock 与缓存统计 | 24 | 24 |
+| 块表、Cuckoo 表和过滤策略 | 41 | 38 |
+| 写缓冲区与限速 | 15 | 15 |
+| 内存统计与分配器 | 12 | 12 |
+| 数据路径与范围大小估计 | 5 | 5 |
+| 文件校验及 SST 分区工厂 | 4 | 0 |
+| 以上对象与数据库配置的关联 | 11 | 9 |
+| 合计 | 112 | 103 |
+
+[签名与常量检查](../tools/check_rocksdb_storage.py)使用 `--package-root`、`--headers` 和 `--receipt`。
+`--headers` 指向对应版本源码的 `include/rocksdb`，需含 `db.h`、`table.h` 和 `rate_limiter.h`。
+按函数指针类型核对了 102 / 93 个直接绑定，另核对 23 / 20 个常量，含 Windows 版的
+`INDEX_BLOCK_AUTO`。六个新增示例及用例的独立程序合计导入了上述全部直接绑定。
+
+在 2.8 跟踪参数上增加 `--include-storage`，本轮新增 10 个适配调用。
+JIT 和独立 AOT 分别执行全部 290 / 280 个目标原生函数。两平台各通过 8 组原生回归，
+Linux 启用 ASan、UBSan 和泄漏检测。2.0.0 与 2.8.0 的独立程序均能加载新版桥接库。
+两个 SDK 都未启用 jemalloc nodump，已验证失败和释放，未执行成功创建及配置该分配器的分支。
+
+公开声明与导出交集内的函数名引用增至 Windows 863/1,048、Linux 799/881，含内部依赖。
+尚有 8 / 5 个 `rocksdb_options_*` 名称没有引用，包括合并运算符、日志器和压实过滤器。
+普通写批次、部分打开模式、回调及仅 C++ 提供的功能仍需补齐。
+[2.9.0 验收记录与逐函数映射](../dev/release-materials/provenance/extlib-api-parity-rocksdb-storage-20261215.json)
 
 ## libusb 2.1.0 候选包
 
