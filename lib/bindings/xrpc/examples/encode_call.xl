@@ -1,0 +1,14 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    // 方法名是普通字符串，ID 和参数是保留原文的 JSON 值。
+    string id = "42"
+    string method = "add"
+    string params = "[2,3]"
+    auto size = rpc.Encoder.size(rpc.XRPC_MESSAGE_CALL, id, method, params)
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    auto written = rpc.Encoder.write(output, rpc.XRPC_MESSAGE_CALL, id, method, params)
+    println(output.text(int(written)))
+    return 0
+end

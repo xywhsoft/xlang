@@ -1,0 +1,22 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto out = Buffer(1024)
+    assert out.resize(1024)
+    auto note = rpc.XRPC_MESSAGE_NOTIFICATION
+    auto call = rpc.XRPC_MESSAGE_CALL
+    auto result = rpc.XRPC_MESSAGE_RESULT
+    auto error = rpc.XRPC_MESSAGE_ERROR
+    assert rpc.Encoder.write(out, note) == rpc.Encoder.size(note)
+    assert rpc.Encoder.write(out, call, "null") == rpc.Encoder.size(call, "null")
+    assert rpc.Encoder.write(out, call, "1", "echo") == rpc.Encoder.size(call, "1", "echo")
+    assert rpc.Encoder.write(out, call, "1", "echo", "[]") == rpc.Encoder.size(call, "1", "echo", "[]")
+    assert rpc.Encoder.write(out, result, "1", "", "", "null") == rpc.Encoder.size(result, "1", "", "", "null")
+    assert rpc.Encoder.write(out, error, "2", "", "", "", "0") == rpc.Encoder.size(error, "2", "", "", "", "0")
+    assert rpc.Encoder.write(out, error, "2", "", "", "", "0", "why") == rpc.Encoder.size(error, "2", "", "", "", "0", "why")
+    auto n = rpc.Encoder.size(error, "2", "", "", "", "0", "why", "null")
+    assert rpc.Encoder.write(out, error, "2", "", "", "", "0", "why", "null") == n
+    assert out.text(int(n)) == "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":0,\"message\":\"why\",\"data\":null},\"id\":2}"
+    println("xrpc all eight scalar field projections passed")
+    return 0
+end

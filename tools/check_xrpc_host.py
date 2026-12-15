@@ -15,6 +15,7 @@ from stage_xjwt_dynamic import write_text
 
 
 CASES = {
+    "encode": "[PASS] xrpc encode: requests/notifications/responses/batch/escaping/exact-id/limits/atomicity/zero-heap/OOM",
     "decode": "[PASS] xrpc decode: roles/batch/notification/exact-id/error/duplicate/limits/zero-heap/OOM",
     "response": ("[PASS] xrpc response: complete-envelope/owned-copy/rebased-views/raw-IDs/"
                  "10000-properties/limits/atomic-output/OOM/concurrent-refs"),

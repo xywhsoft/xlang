@@ -65,10 +65,30 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     entry = package / f"native/{product}.c"
     run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
     imports = xrt_imports(direct, out, env)
-    defined = run(["nm", "-g", "--defined-only", direct], out, env)
-    exports = sorted(set(re.findall(rf"^\w+\s+T\s+({product}[A-Z]\w+)$", defined, re.M)))
-    if exports != checked["codec"]["exports"] or imports != checked["codec"]["resident"]:
+
+    def external_functions(obj):
+        defined = run(["nm", "-g", "--defined-only", obj], out, env)
+        return sorted(set(re.findall(rf"^\w+\s+T\s+({product}[A-Z]\w+)$", defined, re.M)))
+
+    exports = checked["codec"]["exports"]
+    internal = checked["codec"].get("internal", [])
+    if (external_functions(direct) != sorted(exports + internal)
+            or imports != checked["codec"]["resident"]):
         raise ValueError("compiled object differs from the audited surface")
+    # Single-header products may use external linkage between their own
+    # translation units. Keep the implementations callable inside the object
+    # without exposing a second API to consumers of the static archive.
+    localized = None
+    if internal:
+        public = out / f"{product}-public.o"
+        run(["objcopy", *(f"--localize-symbol={name}" for name in internal), direct, public], out, env)
+        local_symbols = run(["nm", "--defined-only", public], out, env)
+        if (external_functions(public) != exports or xrt_imports(public, out, env) != imports
+                or any(not re.search(rf"^\w+\s+t\s+{re.escape(name)}$", local_symbols, re.M) for name in internal)):
+            raise ValueError("unexpected symbols after localizing private functions")
+        localized = dict(names=internal, inputSha256=sha256(direct), outputSha256=sha256(public),
+                         tool=run(["objcopy", "--version"], out, env).splitlines()[0])
+        direct = public
     if not imports:
         raise ValueError("this hosted profile needs at least one XRT import")
     # Some MinGW objects reference the stack probe. Standalone
@@ -148,7 +168,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         raise ValueError("a native input changed during artifact construction")
     return {"templates": templates, "platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
             "sdkSha256": xrt_sha, "upstreamSha256": source_sha, "exports": shared_exports, "imports": imports,
-            "stackProbe": stack_receipt, "adapters": adapters, "layoutSha256": sha256(include / f"{product}_layout.inc"),
+            "stackProbe": stack_receipt, "adapters": adapters, "localized": localized, "layoutSha256": sha256(include / f"{product}_layout.inc"),
             "auditSha256": sha256(audit_path), "contractSha256": sha256(include / f"{product}_host.h"),
             "hostHeaderSha256": sha256(host_header),
             "archiveSha256": sha256(archive), "imageSha256": sha256(image),

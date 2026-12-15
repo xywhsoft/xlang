@@ -1,0 +1,23 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    array<c_uint> kinds = [rpc.XRPC_MESSAGE_RESULT, rpc.XRPC_MESSAGE_ERROR]
+    array<string> ids = ["-0", "\"a\\u0062\""]
+    array<string> blank = ["", ""]
+    array<string> results = ["null", ""]
+    array<string> codes = ["", "-1"]
+    array<string> messages = ["", "bad"]
+    array<string> data = ["", "[1,2]"]
+    auto size = rpc.Encoder.size(kinds, ids, blank, blank, results, codes, messages, data)
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    assert rpc.Encoder.write(output, kinds, ids, blank, blank, results, codes, messages, data) == size
+    assert output.toBytes() == b"[{\"jsonrpc\":\"2.0\",\"result\":null,\"id\":-0},{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-1,\"message\":\"bad\",\"data\":[1,2]},\"id\":\"a\\u0062\"}]"
+    auto config = rpc.Encoder.configInit()
+    auto n = rpc.Encoder.size(kinds, ids, blank, blank, results, codes, messages, data, 1, false, config)
+    assert output.resize(int(n))
+    assert rpc.Encoder.write(output, kinds, ids, blank, blank, results, codes, messages, data, 1, false, config) == n
+    assert output.toBytes() == b"{\"jsonrpc\":\"2.0\",\"result\":null,\"id\":-0}"
+    println("xrpc response vector, escaped ID, explicit null and bounded prefix passed")
+    return 0
+end

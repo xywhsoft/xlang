@@ -1,0 +1,24 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto config = rpc.Encoder.configInit()
+    assert config.MaxDepth == 64 and config.MaxMessages == 256 and config.MaxOutputBytes == 1048576
+    auto size = rpc.Encoder.size(rpc.XRPC_MESSAGE_CALL, " 1e999 ", "add", "[1,2]")
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    assert rpc.Encoder.write(output, rpc.XRPC_MESSAGE_CALL, " 1e999 ", "add", "[1,2]") == size
+    assert output.toBytes() == b"{\"jsonrpc\":\"2.0\",\"method\":\"add\",\"params\":[1,2],\"id\": 1e999 }"
+
+    string method = "say\"\n\x00"
+    auto n = rpc.Encoder.size(rpc.XRPC_MESSAGE_NOTIFICATION, "", method)
+    assert output.resize(int(n))
+    assert rpc.Encoder.write(output, rpc.XRPC_MESSAGE_NOTIFICATION, "", method) == n
+    assert output.toBytes() == b"{\"jsonrpc\":\"2.0\",\"method\":\"say\\\"\\n\\u0000\"}"
+
+    auto e = rpc.Encoder.size(rpc.XRPC_MESSAGE_ERROR, "null", "", "", "", "-32601.0", "bad", "false", true, config)
+    assert output.resize(int(e))
+    assert rpc.Encoder.write(output, rpc.XRPC_MESSAGE_ERROR, "null", "", "", "", "-32601.0", "bad", "false", true, config) == e
+    assert output.toBytes() == b"[{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32601.0,\"message\":\"bad\",\"data\":false},\"id\":null}]"
+    println("xrpc single call, notification and error escaping with exact tokens passed")
+    return 0
+end

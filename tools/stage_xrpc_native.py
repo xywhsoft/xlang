@@ -1,4 +1,4 @@
-"""Stage the audited XRT xrpc decoder and pending-call providers."""
+"""Stage the audited XRT xrpc codec and pending-call providers."""
 
 from check_xrpc import audit
 from stage_xrt_native import build as build_provider, run_cli

@@ -1,4 +1,4 @@
-"""Audit all xrpc declarations and verify decoding, snapshots and pending calls with xl."""
+"""Audit all xrpc declarations and verify encoding, decoding, snapshots and pending calls with xl."""
 
 import argparse
 import hashlib
@@ -33,6 +33,11 @@ CONTRACTS = {
     "receive_contract": "xrpc receive batch correlation, repeated, unknown and null IDs passed",
     "receive_failures": "xrpc failed receive preserves pending calls, prior snapshot and receipt passed",
     "receive_allocations": "xrpc response allocation, removal commit and retryable snapshot passed",
+    "encode_contract": "xrpc single call, notification and error escaping with exact tokens passed",
+    "encode_batch": "xrpc response vector, escaped ID, explicit null and bounded prefix passed",
+    "encode_failures": "xrpc invalid raw tokens, batch shape, limits and unchanged wire passed",
+    "encode_allocations": "xrpc prepared single encode without heap and vector preflight rollback passed",
+    "encode_fields": "xrpc all eight scalar field projections passed",
 }
 EXAMPLES = {
     "id_keys": "equal numbers true\nsame as text false\nescaped text true",
@@ -41,8 +46,10 @@ EXAMPLES = {
     "decode_requests": "call \"add\" id 42\nnotification \"log\"",
     "response_snapshot": "result 9007199254740993",
     "receive_reply": "still pending 1\nmatched user 7",
+    "encode_call": "{\"jsonrpc\":\"2.0\",\"method\":\"add\",\"params\":[2,3],\"id\":42}",
+    "encode_requests": "messages 2\nnotification \"log\"",
 }
-MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE")
+MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE")
 
 
 def lock_inputs(xrt, out):
@@ -77,6 +84,7 @@ def selected(items):
 # C inputs are the source of truth. Keep the public overloads and the
 # physical call expressions separate so a swapped slot or argument is visible.
 OPERATIONS = {
+    "EncodeConfigInit": ("Encoder.configInit", "config"),
     "IdConfigInit": ("Id.configInit", "config"),
     "IdKeySize": ("Id.keySize", "input, config, required"),
     "IdKeyWrite": ("Id.keyWrite", "output, capacity, input, config, written"),
@@ -101,6 +109,7 @@ OPERATIONS = {
 }
 
 RECORDS = {
+    "xrpcencodeconfig": ("EncodeConfig", "c_size c_size c_uint c_size c_size c_size c_size c_size c_size"),
     "xrpcdecodeconfig": ("DecodeConfig", "c_size c_uint c_size c_uint c_size c_size c_size c_size c_size c_size"),
     "xrpcdocument": ("Document", "bool c_size c_size"),
     "xrpcmessage": ("Message", "c_uint c_uint c_uint TextRange Value Value Value Value Value Value Value Value"),
@@ -119,18 +128,20 @@ RECORDS = {
 
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
-    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl"]
+    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl"]
             or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c"]
-            or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC"]):
+            or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE"]):
         raise ValueError("review the xrpc module selection")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
     adapter = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
                         ("include/xlang_xrpc.h", "include/xlang_xrpc_pending.h", "native/pending.c"))
     decoder = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
                         ("include/xlang_xrpc_decode.h", "native/decode.c"))
-    combined = adapter + "\n" + re.sub(r",\s*\n +", ", ", decoder)
+    encoder = (PACKAGE / "include/xlang_xrpc_encode.h").read_text(encoding="utf8")
+    combined = adapter + "\n" + encoder + "\n" + re.sub(r",\s*\n +", ", ", decoder)
     records = selected(table["records"])
-    fields = {}
+    fields = {"xrpcoutgoing": list(field_names(records["xrpcoutgoing"][0]["fieldDeclarations"]))}
+    check_encoder(language, encoder, fields["xrpcoutgoing"])
     for name, (public, types) in RECORDS.items():
         native = "XL6Rpc" + public if public in ("PendingCall", "PendingResolution", "Value", "Message", "ResponseInfo") else name
         block, = re.findall(rf'^export extern "{native}" struct {public} .*?\n(.*?)^end$', language, re.M | re.S)
@@ -160,7 +171,7 @@ def language_mapping(table, manifest):
         constants[key] = value
     if set(constants) != selected(table["enumerators"]).keys() | selected(table["macros"]).keys():
         raise ValueError("review xrpc constants")
-    mapping = {}
+    mapping = {"xrpcEncodeSize": "Encoder.size", "xrpcEncodeWrite": "Encoder.write"}
     for suffix, (method, args) in OPERATIONS.items():
         symbol = "xrpc" + suffix
         owner, operation = method.split(".")
@@ -217,6 +228,69 @@ def language_mapping(table, manifest):
         raise ValueError("review xrpc error, batch and owner boundaries")
     check_decoder(language, decoder)
     return mapping, constants, fields
+
+
+def check_encoder(language, header, fields):
+    # A missing column is zero-initialized by c_pack. Default string literals
+    # would allocate even when the wire has no such field.
+    columns = ["Kind", "Id", "Method", "Params", "Result", "ErrorCode", "ErrorMessage", "ErrorData"]
+    if fields != columns:
+        raise ValueError("review xrpc outgoing fields")
+    block, = re.findall(r"^export class Encoder\n(.*?)^end$", language, re.M | re.S)
+    declarations = block.splitlines()
+    for method in ("Size", "Write"):
+        writing = method == "Write"
+        start, slot = int(writing), 2 * int(writing)
+        for vector in (False, True):
+            target = "xl6RpcEncode" + ("" if vector else "One") + method
+            args = (["output", "capacity"] if writing else []) + (["items", "count"] if vector else ["item", "1"])
+            args += ["batch", "config", "written" if writing else "required"]
+            body, = re.findall(rf"static inline int {target}\([^;{{}}]*\)\s*\{{([^{{}}]*)\}}", header)
+            if body.strip() != f"return xrpcEncode{method}({', '.join(args)});":
+                raise ValueError(f"review native RPC call {target}")
+            for width in ([8] if vector else range(1, 9)):
+                for configured in ([False, True] if width == 8 else [False]):
+                    suffix = "Default" if vector and not configured else f"Fields{width}" if width < 8 else ""
+                    if suffix and f"#define {target}{suffix} {target}\n" not in header:
+                        raise ValueError(f"RPC overload alias {target}{suffix}")
+                    attrs = [f'static extern "{target}{suffix}"', '@header("xlang_xrpc_encode.h")', '@no_raise']
+                    params = ["Buffer output"] if writing else []
+                    if writing:
+                        attrs.append('@c_span(0,"void*","size_t")')
+                    if vector:
+                        attrs.extend([f'@c_array_group({slot},{start},8,"size_t",{8 + start})',
+                                      f'@c_array_record({slot},"xrpcoutgoing")', f'@c_array_field({slot},"Kind",0,"value")'])
+                        params.append("array<c_uint> kinds")
+                    else:
+                        attrs.extend([f'@c_pack({slot},"xrpcoutgoing",{start},{width})',
+                                      f'@c_pack_field({slot},"Kind",{start},"value")'])
+                        params.append("c_uint kind")
+                    for i, field in enumerate(columns[1:width], 1):
+                        key = field[0].lower() + field[1:]
+                        if vector:
+                            attrs.append(f'@c_array_span_field({slot},"{field}.Data","{field}.Size",{i},"const char*","size_t")')
+                            plural = {"params": "parameterSets", "errorData": "errorData"}.get(key, key + "s")
+                            params.append("array<string> " + plural)
+                        else:
+                            attrs.extend([f'@c_pack_record({slot},"{field}","xstrview")',
+                                          f'@c_pack_field({slot},"{field}.Data",{start+i},"text_data")',
+                                          f'@c_pack_field({slot},"{field}.Size",{start+i},"text_size","size_t")'])
+                            params.append("string " + key)
+                    if vector:
+                        params.append("int count" + ("" if configured else "=-1"))
+                    params.append("bool batch" + ("" if configured else "=true" if vector else "=false"))
+                    config = slot + 2 + int(vector)
+                    if configured:
+                        attrs.append(f"@c_ref({len(params)})")
+                        params.append("EncodeConfig config")
+                    else:
+                        attrs.append(f'@c_null({config},"const xrpcencodeconfig*")')
+                    attrs.append(f"@c_output({config+1},1)")
+                    contract = f"    {' '.join(attrs)} func {method.lower()}({', '.join(params)}) as c_size"
+                    if declarations.count(contract) != 1:
+                        raise ValueError(f"review RPC encoder {target}{suffix} config={configured}")
+    if len(declarations) != 23:
+        raise ValueError("review the RPC encoder overloads")
 
 
 def check_decoder(language, decoder):
@@ -277,7 +351,7 @@ def audit(xrt, sdk, out):
     probe = out / "abi.c"
     write_text(probe, declaration_probe(table, constants, include='#include "full.c"', api="XRPC_API"))
     with probe.open("a", encoding="utf8", newline="\n") as f:
-        f.write('TYPE(uint32, unsigned int);\nTYPE(xrpcdecodemode, unsigned int);\n')
+        f.write('TYPE(uint32, unsigned int);\nTYPE(xrpcdecodemode, unsigned int);\nTYPE(xrpcmessagekind, unsigned int);\n')
     run([*flags, "-fsyntax-only", probe], out, env)
     catalog = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
 
@@ -300,7 +374,10 @@ def audit(xrt, sdk, out):
 
     complete = compile_object(full, out / "full.o", [], table["functions"].keys(), private)
     options = ["-D" + key for key in manifest["artifact"]["xrtModules"]]
-    candidate = compile_object(PACKAGE / "native/xrpc.c", out / "codec.o", options, mapping.keys())
+    helpers = {"xrpcEncodeWriteMeasured"}
+    if not helpers.issubset(private):
+        raise ValueError("review the internal RPC encoder symbols")
+    candidate = compile_object(PACKAGE / "native/xrpc.c", out / "codec.o", options, mapping.keys(), helpers)
     if candidate["missing"]:
         raise ValueError("RPC implementation requires missing host symbols")
     result = dict(revision=table["revision"], implementationSha256=sha256(PACKAGE / "vendor/xrpc.h"),

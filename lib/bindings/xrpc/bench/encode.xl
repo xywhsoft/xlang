@@ -1,0 +1,75 @@
+import "xrpc" as rpc
+
+extern "RpcSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrpcSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrpcSampleEncodeReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    string id = "1e999"
+    string method = "add"
+    string params = "[2,3]"
+    string escaped = "echo\"\n\x00"
+    string empty = ""
+    auto out = Buffer(256)
+    assert out.resize(256)
+    auto small = Buffer(b"X")
+    array<c_uint> kinds = [rpc.XRPC_MESSAGE_CALL, rpc.XRPC_MESSAGE_NOTIFICATION]
+    array<string> ids = [id, empty]
+    array<string> names = [method, escaped]
+    array<string> values = [params, empty]
+    array<string> blank = [empty, empty]
+    auto expected = rpc.Encoder.size(rpc.XRPC_MESSAGE_CALL, id, method, params)
+    auto quoted = rpc.Encoder.size(rpc.XRPC_MESSAGE_NOTIFICATION, empty, escaped)
+    auto both = expected + quoted + c_size(3)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert rpc.Encoder.size(rpc.XRPC_MESSAGE_CALL, id, method, params) == expected
+        elseif scenario == 1 then
+            assert rpc.Encoder.write(out, rpc.XRPC_MESSAGE_CALL, id, method, params) == expected
+        elseif scenario == 2 then
+            assert rpc.Encoder.write(out, rpc.XRPC_MESSAGE_NOTIFICATION, empty, escaped) == quoted
+        elseif scenario == 3 then
+            assert rpc.Encoder.size(kinds, ids, names, values, blank, blank, blank, blank) == both
+        elseif scenario == 4 then
+            assert rpc.Encoder.write(out, kinds, ids, names, values, blank, blank, blank, blank) == both
+        else
+            bool refused = false
+            try
+                rpc.Encoder.write(small, rpc.XRPC_MESSAGE_CALL, id, method, params)
+            catch Error e
+                refused = e.code == rpc.XRPC_CODEC_CAPACITY
+            end
+            assert refused
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    assert small.toBytes() == b"X"
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "size" or name == "write" or name == "escape" or name == "vector" or name == "batch" or name == "capacity"
+    auto mode = c_int(name == "size" ? 0 : (name == "write" ? 1 : (name == "escape" ? 2 : (name == "vector" ? 3 : (name == "batch" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

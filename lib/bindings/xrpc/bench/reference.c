@@ -124,3 +124,48 @@ int xrpcSampleReceiveReference(size_t count, int scenario, RpcSample* sample)
     xrpcPendingDestroy(table);
     return ok;
 }
+
+int xrpcSampleEncodeReference(size_t count, int scenario, RpcSample* sample)
+{
+    const xstrview id = XRT_STR_LITERAL("1e999");
+    const xstrview method = XRT_STR_LITERAL("add");
+    const xstrview params = XRT_STR_LITERAL("[2,3]");
+    const xstrview escaped = XRT_STR_LITERAL("echo\"\n\0");
+    xrpcoutgoing pair[2] = {
+        {.Kind = XRPC_MESSAGE_CALL, .Id = id, .Method = method, .Params = params},
+        {.Kind = XRPC_MESSAGE_NOTIFICATION, .Method = escaped}
+    };
+    char out[256], small[1] = {'X'};
+    size_t expected = 0, quoted = 0;
+    if (!xrpcEncodeSize(pair, 1, false, NULL, &expected) ||
+        !xrpcEncodeSize(pair + 1, 1, false, NULL, &quoted)) return 0;
+    size_t both = expected + quoted + 3;
+    bool ok = true;
+    RpcSample before;
+    xrpcSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        size_t n = 0;
+        if (scenario == 0)
+            ok = xrpcEncodeSize(pair, 1, false, NULL, &n) && n == expected;
+        else if (scenario == 1)
+            ok = xrpcEncodeWrite(out, sizeof(out), pair, 1, false, NULL, &n) && n == expected;
+        else if (scenario == 2)
+            ok = xrpcEncodeWrite(out, sizeof(out), pair + 1, 1, false, NULL, &n) && n == quoted;
+        else if (scenario == 3)
+            ok = xrpcEncodeSize(pair, 2, true, NULL, &n) && n == both;
+        else if (scenario == 4)
+            ok = xrpcEncodeWrite(out, sizeof(out), pair, 2, true, NULL, &n) && n == both;
+        else {
+            ok = !xrpcEncodeWrite(small, sizeof(small), pair, 1, false, NULL, &n) &&
+                 xrtErrorCode(xrtGetError()) == XRPC_CODEC_CAPACITY;
+            xrtClearError();
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrpcSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok && small[0] == 'X';
+}

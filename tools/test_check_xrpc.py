@@ -38,9 +38,9 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 21)
+        self.assertEqual(len(mapping), 24)
         self.assertEqual(len(constants), 64)
-        self.assertEqual(sum(map(len, fields.values())), 63)
+        self.assertEqual(sum(map(len, fields.values())), 80)
         self.assertEqual(mapping["xrpcPendingTakeBatch"], "Pending.takeBatch")
 
     def test_broader_sources_need_review(self):
@@ -239,6 +239,60 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_receive_receipt(self):
         self.reject("native/decode.c", "decoder->Receipt = receipt", "decoder->Receipt = (xrpcreceiveinfo){0}")
+
+    def test_encode_fields_number(self):
+        self.reject("src/encode.xl", "@c_pack(0,\"xrpcoutgoing\",0,2)", "@c_pack(0,\"xrpcoutgoing\",0,1)")
+
+    def test_encode_field_size(self):
+        self.reject("src/encode.xl", "\"Id.Size\",1,\"text_size\",\"size_t\"", "\"Id.Size\",1,\"text_size\",\"int\"")
+
+    def test_encode_field_data(self):
+        self.reject("src/encode.xl", "\"Method.Data\",2", "\"Method.Data\",1")
+
+    def test_encode_array_data(self):
+        self.reject("src/encode.xl", "\"ErrorData.Data\",\"ErrorData.Size\",7", "\"ErrorData.Data\",\"ErrorData.Size\",1")
+
+    def test_encode_array_count(self):
+        self.reject("src/encode.xl", "@c_array_group(2,1,8,\"size_t\",9)", "@c_array_group(2,1,8,\"size_t\",8)")
+
+    def test_encode_array_shape(self):
+        self.reject("src/encode.xl", "int count=-1, bool batch=true", "int count=0, bool batch=true")
+
+    def test_encode_array_kind(self):
+        self.reject("src/encode.xl", "array<c_uint> kinds", "array<c_int> kinds")
+
+    def test_encode_config(self):
+        self.reject("src/encode.xl", "c_size MaxOutputBytes", "c_uint MaxOutputBytes")
+
+    def test_encode_config_slot(self):
+        self.reject("src/encode.xl", "@c_ref(9)", "@c_ref(8)")
+
+    def test_encode_capacity(self):
+        self.reject("src/encode.xl", "@c_span(0,\"void*\",\"size_t\")", "@c_span(0,\"void*\",\"int\")")
+
+    def test_encode_default_string(self):
+        self.reject("src/encode.xl", "string id, bool batch=false", "string id=\"\", bool batch=false")
+
+    def test_encode_default_shape(self):
+        self.reject("src/encode.xl", "bool batch=false", "bool batch=true")
+
+    def test_encode_array_target(self):
+        self.reject("src/encode.xl", "xl6RpcEncodeWriteDefault", "xl6RpcEncodeOneWrite")
+
+    def test_encode_vector_alias(self):
+        self.reject("include/xlang_xrpc_encode.h", "#define xl6RpcEncodeSizeDefault xl6RpcEncodeSize", "#define xl6RpcEncodeSizeDefault xl6RpcEncodeOneSize")
+
+    def test_encode_single_alias(self):
+        self.reject("include/xlang_xrpc_encode.h", "#define xl6RpcEncodeOneWriteFields1 xl6RpcEncodeOneWrite", "#define xl6RpcEncodeOneWriteFields1 xl6RpcEncodeWrite")
+
+    def test_encode_single_count(self):
+        self.reject("include/xlang_xrpc_encode.h", "xrpcEncodeSize(item, 1,", "xrpcEncodeSize(item, 2,")
+
+    def test_encode_write_count(self):
+        self.reject("include/xlang_xrpc_encode.h", "capacity, items, count,", "capacity, items, 1,")
+
+    def test_encode_size_config(self):
+        self.reject("include/xlang_xrpc_encode.h", "xrpcEncodeSize(items, count, batch, config", "xrpcEncodeSize(items, count, batch, NULL")
 
 
 if __name__ == "__main__":

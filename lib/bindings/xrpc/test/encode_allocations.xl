@@ -1,0 +1,51 @@
+import "xrpc" as rpc
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func main(...) as int
+    string id = "42"
+    string method = "echo"
+    auto size = rpc.Encoder.size(rpc.XRPC_MESSAGE_CALL, id, method)
+    auto out = Buffer(int(size))
+    assert out.resize(int(size))
+    assert failAfter(uint64(0))
+    try
+        assert rpc.Encoder.size(rpc.XRPC_MESSAGE_CALL, id, method) == size
+        assert rpc.Encoder.write(out, rpc.XRPC_MESSAGE_CALL, id, method) == size
+        assert not triggered()
+    finally
+        clearFailure()
+    end
+    array<c_uint> kinds = [rpc.XRPC_MESSAGE_CALL]
+    array<string> ids = [id]
+    array<string> names = [method]
+    array<string> blank = [""]
+    auto next = Buffer(int(size))
+    assert next.resize(int(size))
+    auto prior = next.toBytes()
+    bool done = false
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(i))
+        try
+            assert rpc.Encoder.write(next, kinds, ids, names, blank, blank, blank, blank, blank, 1, false) == size
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if not failed then
+            assert i > 0 and not injected and next.toBytes() == out.toBytes()
+            done = true
+            break
+        end
+        assert injected and next.toBytes() == prior
+    end
+    assert done
+    println("xrpc prepared single encode without heap and vector preflight rollback passed")
+    return 0
+end

@@ -1,0 +1,71 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto buffer = Buffer(b"keep")
+    bool failed = false
+    try
+        rpc.Encoder.write(buffer, rpc.XRPC_MESSAGE_CALL, "1", "m")
+    catch Error e
+        failed = e.code == rpc.XRPC_CODEC_CAPACITY
+    end
+    assert failed and buffer.toBytes() == b"keep"
+    for id in ["", "true", "{}", "[]", "01", "1 2", "\"\\uD800\""]
+        failed = false
+        try
+            rpc.Encoder.write(buffer, rpc.XRPC_MESSAGE_CALL, id, "m")
+        catch Error
+            failed = true
+        end
+        assert failed and buffer.toBytes() == b"keep"
+    end
+    auto config = rpc.Encoder.configInit()
+    config.MaxOutputBytes = c_size(10)
+    failed = false
+    try
+        auto n = rpc.Encoder.size(rpc.XRPC_MESSAGE_CALL, "1", "m", "", "", "", "", "", false, config)
+    catch Error e
+        failed = e.code == rpc.XRPC_CODEC_LIMIT
+    end
+    assert failed
+    failed = false
+    try
+        auto n = rpc.Encoder.size(rpc.XRPC_MESSAGE_ERROR, "1", "", "", "", "-3.5", "bad")
+    catch Error e
+        failed = e.code == rpc.XRPC_CODEC_VALUE
+    end
+    assert failed
+    array<c_uint> kinds = [rpc.XRPC_MESSAGE_CALL, rpc.XRPC_MESSAGE_NOTIFICATION]
+    array<string> ids = ["42", ""]
+    array<string> names = ["add", "log"]
+    array<string> blank = ["", ""]
+    array<string> short = [""]
+    failed = false
+    try
+        rpc.Encoder.write(buffer, kinds, ids, names, blank, blank, blank, short, blank)
+    catch Error
+        failed = true
+    end
+    assert failed and buffer.toBytes() == b"keep"
+    auto full = rpc.Encoder.size(kinds, ids, names, blank, blank, blank, blank, blank)
+    assert rpc.Encoder.size(kinds, ids, names, blank, blank, blank, blank, blank, 3) == full
+    failed = false
+    try
+        auto n = rpc.Encoder.size(kinds, ids, names, blank, blank, blank, blank, blank, -2)
+    catch Error
+        failed = true
+    end
+    assert failed
+    kinds[1] = rpc.XRPC_MESSAGE_RESULT
+    names[1] = ""
+    ids[1] = "2"
+    array<string> results = ["", "null"]
+    failed = false
+    try
+        rpc.Encoder.write(buffer, kinds, ids, names, blank, results, blank, blank, blank)
+    catch Error e
+        failed = e.code == rpc.XRPC_CODEC_ARGUMENT
+    end
+    assert failed and buffer.toBytes() == b"keep"
+    println("xrpc invalid raw tokens, batch shape, limits and unchanged wire passed")
+    return 0
+end

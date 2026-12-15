@@ -1,6 +1,6 @@
 # xrpc 的请求、响应和精确 ID
 
-这六个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息解码和响应接收。编码、服务端分派、异步调用和双向端点仍待接入。
+这八个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码和响应接收。服务端分派、异步调用和双向端点仍待接入。
 
 1. [比较 ID](examples/id_keys.xl) 分别比较数字、字符串和转义写法。预期输出为 `equal numbers true`、`same as text false`、`escaped text true`。尝试将例子里的数字换成 9007199254740992 和 9007199254740993，观察精确十进制比较。
 2. [匹配单条回复](examples/pending_reply.xl) 用数字 42 登记调用，收到 42.0 后按 ID 取出。此时旧令牌不能再次取消它。观察 `reply matched 100` 和 `still pending 0`。
@@ -8,6 +8,8 @@
 4. [识别请求和通知](examples/decode_requests.xl) 读取一批消息，输出 `call "add" id 42` 和 `notification "log"`。把第一项的 ID 改为 null，比较它和省略 ID 的区别。
 5. [保存响应](examples/response_snapshot.xl) 关闭解码器以后，仍能从快照读出 `result 9007199254740993`。这个数字没有经过浮点转换。
 6. [完整验证后再匹配](examples/receive_reply.xl) 故意给第二项传入 false，观察 `still pending 1`。只发送第一项后得到 `matched user 7`。
+7. [编码一条请求](examples/encode_call.xl) 先计算长度，再准备 Buffer，输出 `{"jsonrpc":"2.0","method":"add","params":[2,3],"id":42}`。将 ID 改成带 JSON 引号的字符串，再看结果。
+8. [批量编码并解码](examples/encode_requests.xl) 在同一个数组里发送请求和通知。解码后输出 `messages 2` 和 `notification "log"`。试着给第二项加上 ID，观察通知的限制。
 
 在仓库根目录运行源码示例。已安装候选包时，用相同目录下的 xl 运行包内示例即可。
 
@@ -21,6 +23,8 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/decode_requests.xl
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/response_snapshot.xl
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/receive_reply.xl
+    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/encode_call.xl
+    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/encode_requests.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $previous
 }
@@ -63,5 +67,24 @@ try {
 - 只有返回 `XRPC_RESPONSE_DONE` 时才有新快照。调用 `decoder.snapshot()` 取得独立引用。可用 `info()`、`wire()`、`id(index)`、`get(index)` 和 `text(range)` 读取，索引从零开始。文本按需复制。可用 `retain()` 取得另一份引用，安全交给其他线程。每个引用和解码器都要独立调用 `close()`。
 - 接收成功后用 `decoder.receiveInfo()` 查看各类计数，按相同索引访问 results 和快照。请求此时已经移除。如果创建独立引用失败，只重试 `snapshot()`。不要重复提交整份响应。快照不会接管 User 标记关联的应用数据。
 - 接收失败时请求仍在表内，前一次成功的快照和接收统计保持不变，本次结果区不可用。单独调用 `read` 成功会替换快照并清空接收统计。应用仍需决定哪些连接和响应允许参与匹配。
+
+## 编码时区分原始 JSON 和普通文本
+
+`Encoder.size(...)` 给出精确的字节数。`Encoder.write(output, ...)` 写入已有可写长度的 Buffer 并返回实际字节数，不添加结束符。已有足够空间可跳过 size。write 会独立验证所有输入，失败时不改变输出。用 `output.text(int(written))` 只读出写入部分。
+
+| 参数顺序 | 输入形式 |
+|---|---|
+| kind | CALL、NOTIFICATION、RESULT 或 ERROR 对应的 `XRPC_MESSAGE_*` 常量 |
+| id | 原始 JSON 数字、字符串或 null，通知必须省略 |
+| method | 普通方法名，编码器负责引号和转义 |
+| params | 可选的原始 JSON 数组或对象 |
+| result | 结果消息必须提供的原始 JSON 值 |
+| errorCode | 错误消息必须提供的整数值 JSON 数字原文 |
+| errorMessage | 普通错误文本，可为空，编码器负责引号和转义 |
+| errorData | 可选的原始 JSON 值 |
+
+单条消息可省略尾部未用字段，中间的空位填 `""`。原始 JSON 中的显式 null 写作 `"null"`。最后可传入 batch 控制是否加外层数组，单条默认 false。调整上限时用 `Encoder.configInit()`，填齐全部字段和 batch 后再传入配置。初始化后的默认消息数为 256，输出上限为 1 MiB。
+
+批量时将上表的八个字段分别换成按相同顺序排列的八列数组，之后可传入 count 和 batch。默认 count 为 -1，要求八列等长。非负 count 是上限，只取所有列共有的前缀，最长不超过 count。批量默认 batch 为 true，只有一条消息时才可以设为 false。每批至少一条。请求和通知可以混合，结果和错误可以混合，不能把这两组放进同一个批次。
 
 `vendor/xrpc.h` 和 `vendor/LICENSE` 来自 XRT，构建清单记录具体版本和校验值。

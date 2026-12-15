@@ -1,0 +1,25 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    // 每一列按消息顺序排列。第二条是通知，省略 ID。
+    array<c_uint> kinds = [rpc.XRPC_MESSAGE_CALL, rpc.XRPC_MESSAGE_NOTIFICATION]
+    array<string> ids = ["42", ""]
+    array<string> methods = ["add", "log"]
+    array<string> params = ["[2,3]", "[]"]
+    array<string> absent = ["", ""]
+    auto output = Buffer(256)
+    assert output.resize(256)
+    auto count = rpc.Encoder.write(output, kinds, ids, methods, params, absent, absent, absent, absent)
+    string wire = output.text(int(count))
+    auto decoder = rpc.Decoder.allocate(c_size(2))
+    try
+        auto status, document = decoder.decode(wire)
+        assert status == rpc.XRPC_DECODE_DONE and document.Batch
+        println("messages", document.Count)
+        auto note = decoder.get(c_size(1))
+        println("notification", rpc.Decoder.text(wire, note.Method.Raw))
+    finally
+        decoder.close()
+    end
+    return 0
+end
