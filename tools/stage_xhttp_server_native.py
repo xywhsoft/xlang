@@ -46,9 +46,9 @@ def build(package, sdk, root, out):
         flags.append("-fPIC")
     includes = [sdk, peer["include"], package / "include", package / "native", out]
     flags += [*(f"-D{module}" for module in modules), *(arg for include in includes for arg in ("-I", include))]
-    language = package / "src/server.xl"
+    language = "\n".join((package / file).read_text(encoding="utf-8") for file in artifact["xlSources"])
     constants = out / "server_constants.c"
-    write_text(constants, constant_probe(language.read_text(encoding="utf-8")))
+    write_text(constants, constant_probe(language))
     probes = {"constantsAbiSha256": constants,
               "routerTlsAbiSha256": HOSTED.parent / "test/router_tls_abi.c",
               "routeEventsAbiSha256": HOSTED.parent / "test/route_events_abi.c"}

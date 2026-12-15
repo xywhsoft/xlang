@@ -21,7 +21,8 @@ from xrt_declaration_probe import declaration_probe, field_name
 
 PRODUCT = "xhttp-server"
 BINDINGS = BASELINE.parents[3] / "lib/bindings"
-ADAPTERS = ("src/server.xl", "native/server.c", "include/xlang_http_service.h")
+ADAPTERS = ("src/server.xl", "src/static.xl", "native/server.c",
+            "include/xlang_http_service.h", "include/xlang_http_static.h")
 # Abbreviate only the common xrtHttp prefix. An entry without a restriction
 # describes the ordinary mapping, not proof of testing or delivery.
 MAPPED = {
@@ -36,6 +37,13 @@ MAPPED = {
     "ServerAbort": "HttpServer.abort",
     "ServerWaitAsync": "HttpServer.waitAsync",
     "ConnReply": "HttpConnection.reply",
+    "StaticPathConfigInit": "HttpStaticPath.defaults",
+    "StaticPathInit": "HttpStaticPath.open",
+    "StaticPathMap": "HttpStaticPath.map HttpStaticPath.path",
+    "StaticPathFree": "HttpStaticPath.clear HttpStaticPath.close",
+    "StaticPlanConfigInit": "HttpStaticPlan.defaults",
+    "StaticPlanBuild": "HttpStaticPlan.build",
+    "StaticResponseConfigInit": "HttpStaticResponse.defaults",
     "RouteValidate": "HttpRoute.validate",
     "RouterConfigInit": "HttpRouter.defaults HttpServerRouter.defaults",
     "RouterCreate": "HttpRouter.open",
@@ -56,6 +64,10 @@ MAPPED = {
     "ConnPauseRequestBody": "HttpConnection.pauseRequestBody",
 }
 LIMITED = {
+    "StaticPathWrite": ("HttpStaticPath.measure HttpStaticPath.writeInto",
+                        "Explicit size query. Short capacity raises without returning size."),
+    "StaticResponseBuild": ("HttpStaticResponse.measure HttpStaticResponse.build HttpStaticResponse.fieldAt",
+                            "Scoped response. Short capacity raises. Measure first for the exact byte count."),
     "ServerConfigInit": ("HttpServer.defaults", "One listen address. Other Network fields use native defaults."),
     "ServerStart": ("HttpServer.start", "One address, buffered request and optional shutdown."),
     "ServerStartTls": ("HttpServer.startTls", "Same event restrictions with TLS context and optional stream options."),
@@ -127,8 +139,12 @@ def probe(data, constants):
     return declaration_probe(data, constants, include='#include "xlang_http_service.h"', api="XHTTP_SERVER_API")
 
 
+def language_source(sources):
+    return "\n".join(sources[key] for key in ADAPTERS if key.endswith(".xl"))
+
+
 def language_functions(functions, sources):
-    xl = sources["src/server.xl"]
+    xl = language_source(sources)
     members = set()
     for owner, body in re.findall(r'^export (?:extern "[^"]+" )?class (\w+)[^\n]*\n(.*?)^end$', xl, re.M | re.S):
         for name in re.findall(r'^\s*(?:static )?extern [^\n]*? (?:get|func) (\w+)\(', body, re.M):
@@ -175,6 +191,14 @@ def language_types(data, xl):
             raise ValueError(f"missing callback declaration {alias}")
     projections = {
         "xhttpserverconfig": {"Network": "limited: NetAddress for one endpoint"},
+        "xhttpstaticpathconfig": {"Mount": "decoded mount", "Flags": "raw flags"},
+        "xhttpstaticpath": {"Path": "HttpStaticPath.path copies bytes", "Size": "HttpStaticPath.size",
+                            "Matched": "HttpStaticPath.matched", "TrailingSlash": "HttpStaticPath.trailingSlash"},
+        "xhttpstaticresponseconfig": {"ContentType": "contentType", "CacheControl": "cacheControl",
+                                      "Boundary": "boundary"},
+        "xhttpstaticresponse": {"Status": "status", "SendBody": "sendBody", "Multipart": "multipart",
+                                "BodyLength": "bodyLength", "ContentType": "contentType", "Boundary": "boundary",
+                                "Fields": "fieldAt", "FieldCount": "fieldCount"},
         "xhttprouteparam": {"Name": "HttpRouteParams.nameAt", "Value": "HttpRouteParams.value or valueAt"},
         "xhttproutermatch": {"Flags": "HttpRouter.lookup flags", "Method": "copied registered method",
                             "Pattern": "copied registered template", "Value": "opaque size_t tag"},
@@ -187,10 +211,11 @@ def language_types(data, xl):
                                    "Data": "internal"},
         "xhttpservertlsconfig": {"Handshake": "TlsServerContext", "Stream": "TlsStreamOptions"},
     }
-    scalar_types = {"size_t": "c_size", "xhttpserverstate": "c_uint", "xhttpconnstate": "c_uint",
+    scalar_types = {"uint16": "c_ushort", "size_t": "c_size", "xhttpserverstate": "c_uint", "xhttpconnstate": "c_uint",
                     "xhttp1serverconfig": "xhttp.Http1ServerConfig"}
     for record, name in (("xhttpserverconfig", "HttpServerConfig"), ("xhttpserverstats", "HttpServerStats"),
-                         ("xhttpconnstats", "HttpConnectionStats"), ("xhttprouterconfig", "HttpRouterConfig")):
+                         ("xhttpconnstats", "HttpConnectionStats"), ("xhttprouterconfig", "HttpRouterConfig"),
+                         ("xhttpstaticplanconfig", "HttpStaticPlanConfig"), ("xhttpstaticplan", "HttpStaticPlanData")):
         ctype = "XL6HttpServiceConfig" if name == "HttpServerConfig" else record
         match = re.search(rf'^export extern "{ctype}" struct {name} [^\n]+\n(.*?)^end$', xl, re.M | re.S)
         fields = projections.setdefault(record, {})
@@ -226,6 +251,9 @@ def reject_changes(command, source, out):
                      "expected_XHTTP_SERVER_ERROR_TIMEOUT_IDLE,\n\texpected_XHTTP_SERVER_ERROR_TIMEOUT_REQUEST,"),
         "flag": ("SAME(XHTTP_ROUTER_HEAD_FALLBACK, (UINT32_C(0x00000001)));",
                  "SAME(XHTTP_ROUTER_HEAD_FALLBACK, (UINT32_C(0x00000002)));"),
+        "static_limit": ("SAME((long long)XHTTP_STATIC_RESPONSE_MAX_FIELDS, 7);",
+                         "SAME((long long)XHTTP_STATIC_RESPONSE_MAX_FIELDS, 8);"),
+        "static_plan": ("uint64 SelectedLength;", "int64 SelectedLength;"),
         "capture_flag": ("SAME((long long)XHTTP_ROUTER_ANY_METHOD, 2);",
                          "SAME((long long)XHTTP_ROUTER_ANY_METHOD, 1);"),
         "body_policy": ("SAME((long long)XHTTP_SERVER_BODY_STREAM, 1);",
@@ -255,16 +283,18 @@ def run(xrt, sdk, packages, out):
         if sources[relative] != (BINDINGS / PRODUCT / relative).read_text(encoding="utf-8"):
             raise ValueError(f"restage {PRODUCT}/{relative}")
     functions = language_functions(data["functions"], sources)
-    types = language_types(data, sources["src/server.xl"])
-    constants = {k: v for k, v in exported_constants(sources["src/server.xl"]).items() if k.startswith("XHTTP_")}
+    xl = language_source(sources)
+    types = language_types(data, xl)
+    constants = {k: v for k, v in exported_constants(xl).items() if k.startswith("XHTTP_")}
     policies = {"XHTTP_SERVER_BODY_" + key for key in ("BUFFER", "STREAM", "REJECT", "DISCARD")}
-    flags = {"XHTTP_ROUTER_HEAD_FALLBACK", "XHTTP_ROUTER_ANY_METHOD"}
+    flags = {"XHTTP_ROUTER_HEAD_FALLBACK", "XHTTP_ROUTER_ANY_METHOD", "XHTTP_STATIC_RESPONSE_MAX_FIELDS"}
     delta = (constants.keys() - data["enumerators"].keys()) ^ (policies | flags)
     if delta:
         raise ValueError(f"unmatched or missing public XHTTP constants: {sorted(delta)}")
     for key, entries in data["enumerators"].items():
         if entries[0]["owner"] in ("xhttpserverstate", "xhttpserverroutererror", "xhttpservererror",
-                                    "xhttpconnstate", "xhttproutestatus", "xhttprouterstatus") and key not in constants:
+                                    "xhttpconnstate", "xhttproutestatus", "xhttprouterstatus", "xhttpstaticpathflag",
+                                    "xhttpstaticpathstatus") and key not in constants:
             raise ValueError(f"missing language constant {key}")
     modules = {}
     for name in ("xhttp", PRODUCT):

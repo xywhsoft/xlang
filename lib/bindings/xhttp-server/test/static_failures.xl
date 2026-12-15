@@ -1,0 +1,136 @@
+import "xhttp-server" as server
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func pathFailures()
+    auto data = Buffer(b"xxxxxx")
+    bool refused = false
+    try
+        server.HttpStaticPath.writeInto("/assets/app.js", data, "/assets")
+    catch Error
+        refused = true
+    end
+    assert refused and data.toBytes() == b"xxxxxx"
+    auto empty = Buffer()
+    refused = false
+    try
+        server.HttpStaticPath.writeInto("/assets/app.js", empty, "/assets")
+    catch Error
+        refused = true
+    end
+    assert refused and empty.length == 0
+    auto miss, zero, absentSlash = server.HttpStaticPath.writeInto("/other", empty, "/assets")
+    assert miss == server.XHTTP_STATIC_PATH_NO_MATCH and zero == c_size(0) and not absentSlash
+    auto path = server.HttpStaticPath.open()
+    try
+        string raw = "/assets/app.js"
+        string mount = "/assets"
+        bool injected = false
+        refused = false
+        assert failAfter(uint64(0))
+        try
+            path.map(raw, mount)
+        catch Error
+            refused = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert refused and injected and not path.matched and path.path() == null
+        path.map(raw, mount)
+        refused = false
+        try
+            path.map("/assets/icon.svg", mount)
+        catch Error
+            refused = true
+        end
+        assert refused and (path.path() ?? b"") == b"app.js"
+        path.clear()
+        refused = false
+        try
+            path.map(raw, "/assets/")
+        catch Error
+            refused = true
+        end
+        assert refused and path.path() == null
+    finally
+        path.close()
+    end
+    refused = false
+    try
+        path.clear()
+    catch Error
+        refused = true
+    end
+    assert refused
+end
+
+class Calls
+    int count = 0
+end
+
+func main(...) as int
+    pathFailures()
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Range", b"bytes=2-4")
+        auto config = server.HttpStaticPlan.defaults()
+        auto facts = xhttp.Preconditions.representation()
+        auto ranges = Buffer(b"xxxx")
+        bool refused = false
+        try
+            server.HttpStaticPlan.build("GET", headers, facts, uint64(12), ranges, config)
+        catch Error
+            refused = true
+        end
+        assert refused and ranges.toBytes() == b"xxxx"
+        assert ranges.resize(int(config.MaxRanges * xhttp.ByteRanges.recordSize()))
+        auto plan = server.HttpStaticPlan.build("GET", headers, facts, uint64(12), ranges, config)
+        refused = false
+        try
+            server.HttpStaticResponse.measure(plan, Buffer(b"x"), facts)
+        catch Error
+            refused = true
+        end
+        assert refused
+        auto need = server.HttpStaticResponse.measure(plan, ranges, facts)
+        auto workspace = Buffer()
+        assert need > c_size(0) and workspace.resize(int(need) - 1)
+        auto calls = Calls()
+        refused = false
+        try
+            server.HttpStaticResponse.build(plan, ranges, facts, workspace,
+                func(server.HttpStaticResponse response)
+                    calls.count += 1
+                end)
+        catch Error
+            refused = true
+        end
+        assert refused and calls.count == 0
+        assert workspace.resize(int(need))
+        refused = false
+        try
+            server.HttpStaticResponse.build(plan, ranges, facts, workspace,
+                func(server.HttpStaticResponse response)
+                    calls.count += 1
+                    response.fieldAt(response.fieldCount)
+                end)
+        catch Error
+            refused = true
+        end
+        assert refused and calls.count == 1
+        auto used = server.HttpStaticResponse.build(plan, ranges, facts, workspace,
+            func(server.HttpStaticResponse response)
+                calls.count += 1
+                assert response.status == c_ushort(206) and response.bodyLength == uint64(3)
+            end)
+        assert used == need and calls.count == 2
+    finally
+        headers.close()
+    end
+    println("xhttp-server static path rollback, short buffers and visitor errors passed")
+    return 0
+end

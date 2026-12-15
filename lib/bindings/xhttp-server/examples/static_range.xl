@@ -1,0 +1,21 @@
+import xhttp
+import "xhttp-server" as server
+
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        // 范围的两个端点都计入结果。请求第 2 至第 4 字节，共 3 字节。
+        assert headers.add(b"Range", b"bytes=2-4")
+        auto current = xhttp.Preconditions.representation()
+        auto config = server.HttpStaticPlan.defaults()
+        auto ranges = Buffer()
+        assert ranges.resize(int(config.MaxRanges * xhttp.ByteRanges.recordSize()))
+        auto plan = server.HttpStaticPlan.build("GET", headers, current, uint64(10), ranges, config)
+        assert plan.RangeCount == c_size(1)
+        auto first = xhttp.ByteRanges.recordAt(ranges, c_size(0))
+        println(int(plan.Status), int(first.First), int(first.Last), int(plan.SelectedLength))
+    finally
+        headers.close()
+    end
+    return 0
+end

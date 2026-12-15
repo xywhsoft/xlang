@@ -1,7 +1,8 @@
 import unittest
 
 from check_xhttp_server_surface import (
-    ADAPTERS, BINDINGS, INTERNAL, LIMITED, MAPPED, PRODUCT, constant_probe, field_name, language_functions, probe,
+    ADAPTERS, BINDINGS, INTERNAL, LIMITED, MAPPED, PRODUCT, constant_probe, field_name, language_functions,
+    language_source, probe,
 )
 from inventory_xrt_extlibs import inventory
 
@@ -30,12 +31,22 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpRoute.validate"):
             language_functions(self.names, self.sources)
 
+    def test_static_surface(self):
+        rows = language_functions(self.names, self.sources)
+        self.assertEqual(rows["xrtHttpStaticPlanBuild"]["members"], ["HttpStaticPlan.build"])
+        self.assertEqual(rows["xrtHttpStaticPathWrite"]["status"], "limited")
+        self.assertIn("HttpStaticResponse.fieldAt", rows["xrtHttpStaticResponseBuild"]["members"])
+        self.sources["src/static.xl"] = self.sources["src/static.xl"].replace("func fieldAt(", "func other(")
+        with self.assertRaisesRegex(ValueError, "HttpStaticResponse.fieldAt"):
+            language_functions(self.names, self.sources)
+
     def test_all_constants_checked_during_staging(self):
-        source = constant_probe(self.sources["src/server.xl"])
+        source = constant_probe(language_source(self.sources))
         self.assertIn("XHTTP_SERVER_ERROR_TIMEOUT_REQUEST == 11", source)
         self.assertIn("XHTTP_SERVER_ERROR_TIMEOUT_IDLE == 12", source)
         self.assertIn("XHTTP_SERVER_BODY_DISCARD == 3", source)
         self.assertIn("XWAIT_OK == 0", source)
+        self.assertIn("XHTTP_STATIC_RESPONSE_MAX_FIELDS == 7", source)
         self.assertIn("XHTTP_ROUTER_ANY_METHOD == 2", source)
         self.assertIn("XHTTP_ROUTER_METHOD_NOT_ALLOWED == 3", source)
         for bad in ("", "export const c_int A = B", "export const c_int A = 1\nexport const c_int A = 2"):

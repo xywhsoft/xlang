@@ -1,0 +1,17 @@
+import "xhttp-server" as server
+
+func main(...) as int
+    string path = "/assets/app.js"
+    // 先测量所需长度。这里得到的长度不含结尾的零字节。
+    auto status, size, directory = server.HttpStaticPath.measure(path, mount="/assets")
+    assert status == server.XHTTP_STATIC_PATH_MATCH and not directory
+    auto output = Buffer()
+    assert output.resize(int(size) + 1)
+
+    auto written, used, slash = server.HttpStaticPath.writeInto(path, output, "/assets")
+    assert written == status and used == size and not slash
+    // 转成文本前去掉结尾的零字节。
+    assert output.resize(int(used))
+    println(output.text())
+    return 0
+end

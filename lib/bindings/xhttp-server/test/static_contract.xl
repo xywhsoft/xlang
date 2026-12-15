@@ -1,0 +1,133 @@
+import "xhttp-server" as server
+import xhttp
+
+func paths()
+    auto mount, flags = server.HttpStaticPath.defaults()
+    assert mount == "/" and flags == server.XHTTP_STATIC_PATH_PORTABLE
+    auto path = server.HttpStaticPath.open()
+    try
+        assert not path.matched and path.path() == null
+        path.map("/assets-old/a", "/assets")
+        assert not path.matched and path.size == c_size(0)
+        path.map("/%61ssets/icons/%E6%96%87%E4%BB%B6+one.txt", "/assets")
+        assert path.matched and not path.trailingSlash
+        auto copy = path.path()
+        path.clear()
+        path.clear()
+        assert not path.matched and (copy ?? b"") == string.bytes("icons/文件+one.txt")
+        path.map("/assets/", "/assets")
+        assert path.matched and path.trailingSlash and (path.path() ?? b"") == b"."
+        path.clear()
+        path.map("/assets", "/assets")
+        assert path.matched and not path.trailingSlash and path.size == c_size(1)
+    finally
+        path.close()
+    end
+    auto data = Buffer(b"........")
+    auto miss, zero, noSlash = server.HttpStaticPath.writeInto("/Assets/x", data, "/assets")
+    assert miss == server.XHTTP_STATIC_PATH_NO_MATCH and zero == c_size(0) and not noSlash
+    assert data.toBytes() == b"........"
+    auto matchStatus, used, slash = server.HttpStaticPath.writeInto("/assets/a%20b", data, "/assets")
+    assert matchStatus == server.XHTTP_STATIC_PATH_MATCH and used == c_size(3) and not slash
+    assert data.toBytes() == b"a b\0...."
+end
+
+func planning(xhttp.HttpHeaders headers, Buffer ranges, server.HttpStaticPlanConfig config)
+    auto facts = xhttp.Preconditions.representation()
+    auto head = server.HttpStaticPlan.build("HEAD", headers, facts, uint64(100), ranges, config)
+    assert head.Status == c_ushort(200) and not head.SendBody and head.AcceptRanges
+    auto post = server.HttpStaticPlan.build("POST", headers, facts, uint64(100), ranges, config)
+    assert post.Status == c_ushort(405) and not post.SendBody and not post.AcceptRanges
+    assert headers.add(b"Range", b"bytes=80-120, 0-9, 8-19, 30-39, 40-49")
+    auto part = server.HttpStaticPlan.build("GET", headers, facts, uint64(100), ranges, config)
+    assert part.Status == c_ushort(206) and part.SendBody and part.RangeCount == c_size(3)
+    assert part.CompleteLength == uint64(100) and part.SelectedLength == uint64(60)
+    auto first = xhttp.ByteRanges.recordAt(ranges, c_size(0))
+    auto second = xhttp.ByteRanges.recordAt(ranges, c_size(1))
+    auto last = xhttp.ByteRanges.recordAt(ranges, c_size(2))
+    assert first.First == uint64(0) and first.Last == uint64(19)
+    assert second.First == uint64(30) and second.Last == uint64(49)
+    assert last.First == uint64(80) and last.Last == uint64(99)
+    assert headers.set(b"Range", b"bytes=100-199")
+    auto empty = server.HttpStaticPlan.build("GET", headers, facts, uint64(100), ranges, config)
+    assert empty.Status == c_ushort(416) and not empty.SendBody
+    assert headers.set(b"Range", b"bytes=0-9")
+    facts.HasETag = true
+    assert headers.add(b"If-None-Match", b"\"v7\"")
+    auto cached = server.HttpStaticPlan.build("GET", headers, facts, uint64(100), ranges, config, b"v7")
+    assert cached.Status == c_ushort(304) and not cached.SendBody and cached.RangeCount == c_size(0)
+    assert headers.remove("If-None-Match") == c_size(1)
+    assert headers.add(b"If-Match", b"\"v6\"")
+    auto old = server.HttpStaticPlan.build("GET", headers, facts, uint64(100), ranges, config, b"v7")
+    assert old.Status == c_ushort(412) and not old.SendBody
+end
+
+class Saved
+    server.HttpStaticResponse? response = null
+    bytes? value = null
+end
+
+func multipart(xhttp.HttpHeaders headers, Buffer ranges, server.HttpStaticPlanConfig config)
+    auto mime, cache, boundary = server.HttpStaticResponse.defaults()
+    assert mime == "application/octet-stream" and cache == null and boundary == null
+    auto facts = xhttp.Preconditions.representation()
+    facts.HasETag = true
+    headers.clear()
+    assert headers.add(b"Range", b"bytes=10-19, 40-49")
+    auto plan = server.HttpStaticPlan.build("GET", headers, facts, uint64(100), ranges, config, b"v7", true)
+    assert plan.RangeCount == c_size(2)
+    auto needed = server.HttpStaticResponse.measure(plan, ranges, facts, b"v7", true, "text/plain", "public", "demo")
+    auto workspace = Buffer()
+    assert workspace.resize(int(needed))
+    auto saved = Saved()
+    auto used = server.HttpStaticResponse.build(plan, ranges, facts, workspace,
+        func(server.HttpStaticResponse response)
+            saved.response = response
+            assert response.status == c_ushort(206) and response.sendBody and response.multipart
+            assert response.bodyLength > plan.SelectedLength and response.fieldCount <= c_size(7)
+            assert (response.boundary() ?? b"") == b"demo"
+            assert response.contentType() != null
+            bool mimeFound = false
+            bool cacheFound = false
+            for i in range(int(response.fieldCount))
+                auto key, value = response.fieldAt(c_size(i))
+                if key == b"Content-Type" then
+                    mimeFound = value == b"multipart/byteranges; boundary=demo"
+                elseif key == b"ETag" then
+                    saved.value = value
+                elseif key == b"Cache-Control" then
+                    cacheFound = value == b"public"
+                end
+                assert key != b"Content-Range"
+            end
+            assert mimeFound and cacheFound
+        end, b"v7", true, "text/plain", "public", "demo")
+    assert used == needed and workspace.resize(0)
+    assert (saved.value ?? b"") == b"W/\"v7\""
+    auto expired = saved.response
+    if expired == null then throw RuntimeError "missing response" end
+    bool refused = false
+    try
+        expired.fieldAt(0)
+    catch Error
+        refused = true
+    end
+    assert refused
+end
+
+func main(...) as int
+    paths()
+    auto config = server.HttpStaticPlan.defaults()
+    assert config.MaxRanges == c_size(16) and config.MergeGap == uint64(0)
+    auto ranges = Buffer()
+    assert ranges.resize(int(config.MaxRanges * xhttp.ByteRanges.recordSize()))
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        planning(headers, ranges, config)
+        multipart(headers, ranges, config)
+    finally
+        headers.close()
+    end
+    println("xhttp-server static path, conditions, ranges and response fields passed")
+    return 0
+end

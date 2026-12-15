@@ -22,6 +22,22 @@ xl run lib/bindings/xhttp-server/examples/route_methods.xl
 - 完整命中时才同步调用可选的 `visit`。参数的 `nameAt`、`valueAt` 和方法列表的 `at` 从 0 开始计数，越界返回 `null`。按名称查询的 `value` 区分大小写。两个视图都在回调结束时失效，读出的字节和返回的方法名、模板可以继续使用。
 - 容量不超过 8 时描述符使用栈空间，更大的请求会临时分配数组。索引属于创建线程，使用 `finally` 调用 `close()`。要在 HTTP 服务里注册请求处理函数，请继续学习 `HttpServerRouter`。
 
+## 离线处理静态资源请求
+
+这四步只处理路径和 HTTP 协议字段，不会访问磁盘或启动服务。
+
+```powershell
+xl run lib/bindings/xhttp-server/examples/static_path.xl
+xl run lib/bindings/xhttp-server/examples/static_buffer.xl
+xl run lib/bindings/xhttp-server/examples/static_range.xl
+xl run lib/bindings/xhttp-server/examples/static_response.xl
+```
+
+1. [映射路径](examples/static_path.xl) 输出 `icons/blue sky.svg`。`HttpStaticPath.defaults()` 返回根挂载点和可移植文件名标志。挂载点按解码后的完整路径段匹配，未命中时 `matched` 为假，`path()` 返回 `null`。命中后先用 `clear()` 释放结果再复用对象，最后用 `close()` 关闭对象。
+2. [复用缓冲区](examples/static_buffer.xl) 输出 `app.js`。`measure` 返回状态、相对路径的字节数和原路径是否有尾斜杠。用 `writeInto` 写入时需要多留一个字节。命中时传入空缓冲区或容量不足会抛错，保留缓冲区字节，不能同时取回长度。
+3. [计算范围](examples/static_range.xl) 输出 `206 2 4 3`。试着把 `bytes=2-4` 改为 `bytes=8-20`，观察结尾如何裁剪。范围缓冲区要容纳配置中的 `MaxRanges` 个原生记录。仅使用结果中前 `RangeCount` 条，单条大小和读取方法由 `xhttp.ByteRanges` 提供。
+4. [构造响应字段](examples/static_response.xl) 输出 `bytes 2-4/10`。测量和构建使用同一份计划、范围记录、实体信息和配置。多个区间需要指定 `boundary`。在同步回调中读取状态、正文长度和字段，结束后只保留复制出的字节。工作区独立于范围缓冲区，构建期间不要改写。空间不足时先前的 `measure` 结果可用于重新分配。
+
 ## 本机服务
 
 ```powershell

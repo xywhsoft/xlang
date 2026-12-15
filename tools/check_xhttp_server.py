@@ -7,6 +7,7 @@ import subprocess
 
 from check_xhttp_client import BINDINGS, verify
 from check_xhttp_policy import artifacts
+from check_xhttp_server_surface import ADAPTERS
 from check_xjwt import sha256
 
 
@@ -47,8 +48,7 @@ def check_server_adapters(root, xhttp_build=None):
     # requests gained cross-thread retirement. A stale adapter can run the
     # entire test and then spin while the JIT drains the exited Worker.
     manifest = json.loads((root / "xhttp/xlang.package.json").read_bytes())
-    required = ["xhttp-server/native/server.c", "xhttp-server/include/xlang_http_service.h",
-                "xhttp-server/src/server.xl"]
+    required = ["xhttp-server/" + path for path in ADAPTERS]
     if manifest["artifact"]["cSources"]:
         if "native/server.c" not in manifest["artifact"]["cSources"]:
             raise ValueError("the xhttp manifest does not compile its server adapter")
@@ -75,6 +75,8 @@ def main():
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
                contracts={
+                   "static_contract": "xhttp-server static path, conditions, ranges and response fields passed",
+                   "static_failures": "xhttp-server static path rollback, short buffers and visitor errors passed",
                    "route_index_contract": "xhttp-server route templates, index, method selection and scoped reads passed",
                    "route_index_failures": "xhttp-server index rollback, output failures and close during visit passed",
                    "route_events_contract":
@@ -87,7 +89,9 @@ def main():
                    "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
                    "service_tls_failures":
                    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
-               }, examples={"route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",
+               }, examples={"static_path": "icons/blue sky.svg", "static_buffer": "app.js",
+                            "static_range": "206 2 4 3", "static_response": "bytes 2-4/10",
+                            "route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",
                             "route_methods": "GET\nHEAD\nPOST",
                             "serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure",
                             "route_over_loopback": "200 blue", "route_https_over_loopback": "200 blue",

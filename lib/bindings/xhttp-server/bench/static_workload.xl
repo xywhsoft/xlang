@@ -1,0 +1,117 @@
+import xhttp
+import "xhttp-server" as server
+
+const int WRITE = 0
+const int MAP_PATH = 1
+const int PLAN = 2
+const int RESPONSE = 3
+
+extern "StaticHeap" struct Heap @header("static_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "staticBenchHeap" @header("static_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "staticBenchWrite" @header("static_reference.h") @no_raise func cWrite(c_int n) as bool
+extern "staticBenchMap" @header("static_reference.h") @no_raise func cMap(c_int n) as bool
+extern "staticBenchPlan" @header("static_reference.h") @no_raise @c_const(0) func cPlan(xhttp.HttpHeaders headers, c_int n) as bool
+extern "staticBenchResponse" @header("static_reference.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"void*","size_t") func cResponse(server.HttpStaticPlanData plan, Buffer ranges, Buffer workspace, c_int n) as bool
+
+func inspect(server.HttpStaticResponse response)
+    assert response.status == c_ushort(206) and response.bodyLength == uint64(3)
+    assert response.fieldCount == c_size(4)
+end
+
+func selectTask(string name) as int
+    if name == "write" then return WRITE end
+    if name == "map" then return MAP_PATH end
+    if name == "plan" then return PLAN end
+    if name == "response" then return RESPONSE end
+    throw RuntimeError "unknown scenario"
+end
+
+func measure(int task, bool native, int n, xhttp.HttpHeaders headers, xhttp.RepresentationFacts facts,
+             server.HttpStaticPlanConfig config, Buffer ranges, server.HttpStaticPlanData plan, Buffer workspace)
+    string path = "/assets/app.js"
+    string mount = "/assets"
+    string method = "GET"
+    string empty = ""
+    bytes blank = b""
+    bytes expected = b"app.js"
+    auto data = Buffer()
+    assert data.resize(7)
+    c_size capacity = c_size(workspace.length)
+    server.HttpStaticVisitor visit = inspect
+    auto before = heap()
+    c_double start = now()
+    if native then
+        if task == WRITE then
+            assert cWrite(c_int(n))
+        elseif task == MAP_PATH then
+            assert cMap(c_int(n))
+        elseif task == PLAN then
+            assert cPlan(headers, c_int(n))
+        else
+            assert cResponse(plan, ranges, workspace, c_int(n))
+        end
+    elseif task == WRITE then
+        for i in range(n)
+            auto status, used, slash = server.HttpStaticPath.writeInto(path, data, mount)
+            assert status == server.XHTTP_STATIC_PATH_MATCH and used == c_size(6) and not slash and data[6] == 0
+        end
+    elseif task == MAP_PATH then
+        for i in range(n)
+            auto mapped = server.HttpStaticPath.open()
+            try
+                mapped.map(path, mount)
+                assert mapped.matched and mapped.size == c_size(6)
+                assert (mapped.path() ?? blank) == expected
+            finally
+                mapped.close()
+            end
+        end
+    elseif task == PLAN then
+        for i in range(n)
+            auto part = server.HttpStaticPlan.build(method, headers, facts, uint64(10), ranges, config, blank)
+            assert part.Status == c_ushort(206) and part.SelectedLength == uint64(3) and part.RangeCount == c_size(1)
+        end
+    else
+        for i in range(n)
+            auto used = server.HttpStaticResponse.build(plan, ranges, facts, workspace, visit,
+                                                       blank, false, empty, empty, empty)
+            assert used == capacity
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    int task = selectTask(string(args[3]))
+    int n = int(args[2])
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Range", b"bytes=2-4")
+        auto facts = xhttp.Preconditions.representation()
+        auto config = server.HttpStaticPlan.defaults()
+        auto ranges = Buffer()
+        auto workspace = Buffer()
+        assert ranges.resize(int(config.MaxRanges * xhttp.ByteRanges.recordSize()))
+        auto plan = server.HttpStaticPlanData()
+        if task == RESPONSE then
+            plan = server.HttpStaticPlan.build("GET", headers, facts, uint64(10), ranges, config)
+            auto size = server.HttpStaticResponse.measure(plan, ranges, facts)
+            assert workspace.resize(int(size))
+        end
+        measure(task, native, 1, headers, facts, config, ranges, plan, workspace)
+        measure(task, native, n, headers, facts, config, ranges, plan, workspace)
+    finally
+        headers.close()
+    end
+    return 0
+end

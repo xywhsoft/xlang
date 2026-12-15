@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from check_xhttp_server import check_server_adapters
+from check_xhttp_server import ADAPTERS, check_server_adapters
 from check_xjwt import sha256
 
 
@@ -23,7 +23,7 @@ class ServerAdapterTests(unittest.TestCase):
         replacement = patch("check_xhttp_server.BINDINGS", self.source)
         replacement.start()
         self.addCleanup(replacement.stop)
-        for name in ("native/server.c", "include/xlang_http_service.h", "src/server.xl"):
+        for name in ADAPTERS:
             for root in (self.root, self.source):
                 self.write(root / "xhttp-server" / name, "adapter")
         self.write(self.source / "xhttp/native/server.c", "source")
@@ -87,7 +87,8 @@ class ServerAdapterTests(unittest.TestCase):
         self.precompile()
         for path in (self.source / "xhttp/native/server.c", self.http / "native/libxhttp_adapters.a",
                      self.http / "native/static/all.a", self.http / "native/provider",
-                     self.sdk / "__xl_runtime/xrt_decl.h", self.root / "xhttp-server/native/server.c"):
+                     self.sdk / "__xl_runtime/xrt_decl.h", self.root / "xhttp-server/native/server.c",
+                     self.root / "xhttp-server/src/static.xl", self.root / "xhttp-server/include/xlang_http_static.h"):
             with self.subTest(path=path):
                 before = path.read_bytes()
                 path.write_bytes(b"old")

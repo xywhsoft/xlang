@@ -1,4 +1,5 @@
 #include "xlang_http_service.h"
+#include "xlang_http_static.h"
 #include <__xl_runtime/xl6_native_handle.h>
 #include <__xl_runtime/xl6_callback_failure.h>
 #include "xhttp_service_tls_role.h"
@@ -425,6 +426,17 @@ static bool destroyService(void* raw)
     xrtHttpServerDestroy(raw);
     return true;
 }
+
+static bool destroyStaticPath(void* raw)
+{
+    xl6StaticPathDrop(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6StaticPathPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp-server.static-path", .watchAlignment = 1, .callAlignment = 1, .Destroy = destroyStaticPath
+};
 
 static bool destroyIndex(void* raw)
 {

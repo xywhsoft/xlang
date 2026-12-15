@@ -7,7 +7,7 @@
   "artifact": {
     "kind": "source",
     "cSources": ["native/xhttp_server.c", "native/server.c"],
-    "xlSources": ["src/server.xl"],
+    "xlSources": ["src/server.xl", "src/static.xl"],
     "includeDirs": ["include"],
     "runtimeSymbols": ["xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
       "xl6NetAddressHandlePolicyV1Get", "xl6TlsServerContextHandlePolicyV1Get",

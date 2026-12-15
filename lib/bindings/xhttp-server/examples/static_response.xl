@@ -1,0 +1,34 @@
+import xhttp
+import "xhttp-server" as server
+
+func showRange(server.HttpStaticResponse response)
+    // 回调结束后，响应视图失效。fieldAt 返回的字节可以保留。
+    for i in range(int(response.fieldCount))
+        auto name, value = response.fieldAt(c_size(i))
+        if name == b"Content-Range" then
+            println(encoding.decodeUtf8(value))
+        end
+    end
+end
+
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Range", b"bytes=2-4")
+        auto current = xhttp.Preconditions.representation()
+        auto config = server.HttpStaticPlan.defaults()
+        auto ranges = Buffer()
+        assert ranges.resize(int(config.MaxRanges * xhttp.ByteRanges.recordSize()))
+        auto plan = server.HttpStaticPlan.build("GET", headers, current, uint64(10), ranges, config)
+
+        // 保留原来的范围记录，另备一块工作区存放生成的字段。
+        auto required = server.HttpStaticResponse.measure(plan, ranges, current)
+        auto workspace = Buffer()
+        assert workspace.resize(int(required))
+        auto used = server.HttpStaticResponse.build(plan, ranges, current, workspace, showRange)
+        assert used == required
+    finally
+        headers.close()
+    end
+    return 0
+end

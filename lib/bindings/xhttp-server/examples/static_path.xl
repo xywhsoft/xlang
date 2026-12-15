@@ -1,0 +1,20 @@
+import "xhttp-server" as server
+
+func main(...) as int
+    // /assets 是挂载点，结果只包含挂载点下的相对路径。
+    auto path = server.HttpStaticPath.open()
+    try
+        path.map("/assets/icons/blue%20sky.svg", "/assets")
+        auto relative = path.path()
+        if relative == null then throw RuntimeError "path did not match" end
+        println(encoding.decodeUtf8(relative))
+
+        // 先释放本次结果，再复用同一个对象。前缀需要完整匹配一个路径段。
+        path.clear()
+        path.map("/assets-old/icon.svg", "/assets")
+        assert not path.matched
+    finally
+        path.close()
+    end
+    return 0
+end
