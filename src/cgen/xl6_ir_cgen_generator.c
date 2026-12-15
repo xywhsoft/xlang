@@ -644,6 +644,53 @@ static int xl6IrCgenEmitGeneratorInstruction(
     return !xl6OutputHasFailed(out);
 }
 
+static bool xl6IrCgenTrivialGeneratorItem(XL6_IrGeneratorYieldAbi abi)
+{
+    switch (abi) {
+    case XL6_IR_GENERATOR_YIELD_COPY_BOOL:
+    case XL6_IR_GENERATOR_YIELD_COPY_CHAR:
+    case XL6_IR_GENERATOR_YIELD_COPY_I64:
+    case XL6_IR_GENERATOR_YIELD_COPY_U64:
+    case XL6_IR_GENERATOR_YIELD_COPY_TYPE_ID:
+    case XL6_IR_GENERATOR_YIELD_COPY_F64:
+    case XL6_IR_GENERATOR_YIELD_COPY_TIME:
+    case XL6_IR_GENERATOR_YIELD_COPY_RAW_POINTER:
+    case XL6_IR_GENERATOR_YIELD_COPY_TAGGED: return true;
+    default: return false;
+    }
+}
+
+/* A consumer can receive any generator of its item type. Select one control
+ * implementation for the whole program after verification. A trace-free
+ * string still owns storage, so require both transfer and cleanup proofs. */
+static bool xl6IrCgenTrivialGenerators(const XL6_IrModule* module)
+{
+    if (!module->generatorMachineCount || module->asyncMachineCount ||
+        module->exportCount || module->globalExportCount || xl6IrCgenHasNativeGraph(module)) return false;
+    /* A raw foreign declaration can introduce another producer or consumer
+     * outside the verified machines, including a resident runtime address. */
+    for (size_t i=0;i<module->callTargetCount;++i) {
+        const XL6_IrCallTarget* target=&module->callTargets[i];
+        if (target->reachability!=XL6_IR_REACHABILITY_UNREACHABLE &&
+            target->kind==XL6_IR_CALL_TARGET_EXTERN_C &&
+            target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_NONE &&
+            !xl6IrRuntimeDirectBridgeTargetMatches(module,target)) return false;
+    }
+    for (size_t i=0;i<module->generatorMachineCount;++i) {
+        const XL6_IrGeneratorMachine* machine=&module->generatorMachines[i];
+        if (machine->status!=XL6_IR_GENERATOR_MACHINE_ANALYZED ||
+            !xl6IrCgenTrivialGeneratorItem(machine->yieldAbi) ||
+            machine->itemTraceAbi!=XL6_IR_FRAME_TRACE_NONE || machine->destroyActionCount ||
+            machine->initBitCount) return false;
+        for (size_t j=0;j<machine->frameSlotCount;++j) {
+            const XL6_IrContinuationFrameSlot* slot=&module->generatorFrameSlots[machine->firstFrameSlot+j];
+            if (slot->destroyAbi!=XL6_IR_ASYNC_FRAME_DESTROY_NONE ||
+                slot->traceAbi!=XL6_IR_FRAME_TRACE_NONE || slot->initBit!=SIZE_MAX) return false;
+        }
+    }
+    return true;
+}
+
 static int xl6IrCgenEmitGeneratorMachine(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrCallTarget* target, XL6_DiagList* diags)
@@ -674,16 +721,8 @@ static int xl6IrCgenEmitGeneratorMachine(
     }
     /* Serialize the closed, verified transfer ABI. No producer cleanup or
      * ownership callback is synthesized from a C type or source name. */
-        switch (machine->yieldAbi) {
-        case XL6_IR_GENERATOR_YIELD_COPY_BOOL:
-        case XL6_IR_GENERATOR_YIELD_COPY_CHAR:
-        case XL6_IR_GENERATOR_YIELD_COPY_I64:
-    case XL6_IR_GENERATOR_YIELD_COPY_U64:
-    case XL6_IR_GENERATOR_YIELD_COPY_TYPE_ID:
-    case XL6_IR_GENERATOR_YIELD_COPY_F64:
-    case XL6_IR_GENERATOR_YIELD_COPY_TIME:
-    case XL6_IR_GENERATOR_YIELD_COPY_RAW_POINTER:
-    case XL6_IR_GENERATOR_YIELD_COPY_TAGGED: itemKind = "XL6_CAPTURE_TRIVIAL"; break;
+    if (xl6IrCgenTrivialGeneratorItem(machine->yieldAbi)) itemKind = "XL6_CAPTURE_TRIVIAL";
+    else switch (machine->yieldAbi) {
     case XL6_IR_GENERATOR_YIELD_MOVE_STRING: itemKind = "XL6_CAPTURE_STRING"; break;
     case XL6_IR_GENERATOR_YIELD_MOVE_XVALUE: itemKind = "XL6_CAPTURE_XVALUE"; break;
     case XL6_IR_GENERATOR_YIELD_MOVE_CLOSURE: itemKind = "XL6_CAPTURE_CLOSURE"; break;

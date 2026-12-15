@@ -314,6 +314,33 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "generator_scalar_private"
+        Source = "test\cases\cgen_generator_two_targets.xl"
+        Required = @("XRT_MODULE_ATOMIC")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_FUTURE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_generator_control.h", "XL6_CAPTURE_TRIVIAL", "xlir_generator_next(")
+        ForbiddenGeneratedC = @("xl6GeneratorRuntimeV", "xl6CaptureRuntimeV", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "generator_regex_private"
+        Source = "test\cases\stdlib_generator_private_trim.xl"
+        Required = @("XRT_MODULE_REGEX_MATCH", "XRT_MODULE_ATOMIC")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_FUTURE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_generator_control.h", "XL6_CAPTURE_TRIVIAL", "xl6RegexMatchPresent(", "xlir_generator_destroy(")
+        ForbiddenGeneratedC = @("xl6GeneratorRuntimeV", "xl6CaptureRuntimeV", "xl6RegexMatchCreateV1(", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "generator_mixed_frame"
+        Source = "test\cases\stdlib_generator_mixed_trim.xl"
+        Required = @("XRT_MODULE_STRING")
+        Forbidden = @()
+        RequiredGeneratedC = @("XL6_CAPTURE_STRING", "XL6_CAPTURE_TRIVIAL", "xl6GeneratorRuntimeV3Get()")
+        ForbiddenGeneratedC = @("#define XL6_GENERATOR_TRIVIAL")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "regex_presence_worker_private"
         Source = "test\cases\stdlib_regex_presence_worker_trim.xl"
         Required = @("XRT_MODULE_REGEX_MATCH")

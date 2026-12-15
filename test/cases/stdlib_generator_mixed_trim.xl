@@ -1,0 +1,26 @@
+// Both producers yield plain integers. The second must keep its string
+// parameter alive across a yield, including when the input is replaced.
+func plain() as generator<int>
+    yield 1
+end
+
+func lengths(string original) as generator<int>
+    yield 2
+    yield original.length
+end
+
+func check() as int
+    int total = 0
+    for value in plain()
+        total += value
+    end
+    string label = "abc"
+    auto stream = lengths(label)
+    label = "replaced"
+    for value in stream
+        total += value
+    end
+    return total
+end
+
+assert check() == 6

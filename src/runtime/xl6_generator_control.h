@@ -32,9 +32,33 @@ static GeneratorControl* control_header(const XL6_Generator* generator)
 static bool frame_managed(const XL6_GeneratorFrame* f) { return f->layout || f->layoutV2; }
 static bool control_managed(const GeneratorControl* c) { return c->itemLayout || c->itemLayoutV2; }
 
+#ifdef XL6_GENERATOR_TRIVIAL
+/* Only compiler-emitted, private layouts reach this translation unit. Reject
+ * any cleanup, initialization bit or publisher before accepting the frame. */
+static bool generator_trivial_frame(const XL6_ActivationCaptureLayoutV2* layout,size_t bytes)
+{
+    if (!layout || layout->size!=sizeof(*layout) || !bytes || layout->bytes!=bytes ||
+        layout->cleanupCount || layout->cleanup || (!!layout->count != !!layout->slots) ||
+        layout->count>bytes || layout->count>SIZE_MAX/sizeof(*layout->slots)) return false;
+    size_t end=0;
+    for (size_t i=0;i<layout->count;++i) {
+        const XL6_ActivationCaptureSlotV2* slot=&layout->slots[i];
+        const XL6_CaptureSlot* value=&slot->value.value;
+        if (value->kind!=XL6_CAPTURE_TRIVIAL || slot->value.native || slot->initialized!=SIZE_MAX ||
+            !value->bytes || value->offset<end || value->offset>bytes ||
+            value->bytes>bytes-value->offset) return false;
+        end=value->offset+value->bytes;
+    }
+    return true;
+}
+/* TCC keeps even empty inline calls in the per-yield path. */
+#define item_owned(generator) false
+#define item_release(generator) ((void)0)
+#else
 static bool frame_layout_valid(const XL6_GeneratorFrame*);
 static bool item_owned(const XL6_Generator*);
 static void item_release(XL6_Generator*);
+#endif
 static void frame_discard(void*);
 static void frame_release(void*);
 static void generator_destroy(XL6_Generator*);
@@ -65,6 +89,13 @@ static XL6_Generator* generator_create_body(const XL6_CodeOwner* owner,void* dat
         frame_header(data)->owner || frame_header(data)->published ||
         frame_header(data)->references!=1 || frame_header(data)->active ||
         frame_header(data)->cleared || !frame_header(data)->payloadLive ||
+#ifdef XL6_GENERATOR_TRIVIAL
+        graph || item_layout || !frame_header(data)->layoutV2 || !item_layout_v2 ||
+        item_layout_v2->size!=sizeof(*item_layout_v2) || item_layout_v2->count!=1 ||
+        !item_layout_v2->slots || item_layout_v2->slots[0].native ||
+        item_layout_v2->slots[0].value.kind!=XL6_CAPTURE_TRIVIAL ||
+        item_layout_v2->slots[0].value.offset || item_layout_v2->slots[0].value.bytes!=item_size) {
+#else
         (item_layout_v2 ? item_layout || !frame_header(data)->layoutV2 || !frame_layout_valid(frame_header(data)) ||
             !(graph ? xl6CaptureRuntimeV3Get() : xl6CaptureRuntimeV2Get())->Validate(item_layout_v2,item_size) || frame_header(data)->graph!=graph ||
             item_layout_v2->count!=1 || item_layout_v2->slots[0].value.offset!=0 || item_layout_v2->slots[0].value.bytes!=item_size :
@@ -72,6 +103,7 @@ static XL6_Generator* generator_create_body(const XL6_CodeOwner* owner,void* dat
             !frame_layout_valid(frame_header(data)) ||
             item_layout->count!=1 || item_layout->slots[0].offset!=0 || item_layout->slots[0].bytes!=item_size :
             frame_managed(frame_header(data)) || !drop || !trace || !item_trace)) {
+#endif
         xrtSetErrorTake(generator_error(XERR_STATE,"RuntimeError","invalid generator machine ABI")); return NULL;
     }
     admission=xl6CodeLeaseAcquireScoped(owner,&lease);
@@ -236,7 +268,11 @@ static xl6_error_result generator_close_active(XL6_Generator* generator)
     }
     return xl6ErrorScopeEnd(&closing);
 }
-static xl6_error_result generator_close(XL6_Generator* generator)
+#ifdef XL6_GENERATOR_TRIVIAL
+#undef item_owned
+#undef item_release
+#endif
+static inline xl6_error_result generator_close(XL6_Generator* generator)
 {
     XL6_CodeScope code={0}; xl6_error_result outcome;
     if (!generator) return (xl6_error_result){true,NULL};
@@ -298,7 +334,11 @@ static void generator_destroy(XL6_Generator* generator)
 
 static void* frame_allocate_v3_body(size_t bytes,const XL6_ActivationCaptureLayoutV2* layout)
 {
+#ifdef XL6_GENERATOR_TRIVIAL
+    if(!generator_trivial_frame(layout,bytes)){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
+#else
     if(!xl6ActivationCaptureRuntimeV2Get()->Validate(layout,bytes)){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
+#endif
     void* data=frame_allocate_body(bytes);
     if(data)frame_header(data)->layoutV2=layout;
     return data;
@@ -326,9 +366,11 @@ static void frame_discard(void* data)
     frame->active=true;xl6CodeScopeEnter(&code,frame->lease);
     if(!xrtOwnershipScopeEnd(&mutation))abort();
     if(!xl6ErrorScopeBeginCleanup(&cleanup,false))abort();
+#ifndef XL6_GENERATOR_TRIVIAL
     outcome=frame->layoutV2 ? (frame->graph ? xl6ActivationCaptureRuntimeV3Get() : xl6ActivationCaptureRuntimeV2Get())->Cleanup(frame->layoutV2,data,frame->bytes,(xl6_error_result){true,NULL}) :
         xl6ActivationCaptureRuntimeV1Get()->Cleanup(frame->layout,data,(xl6_error_result){true,NULL});
     if(!outcome.ok)xl6ErrorScopePropagateFailure(outcome);
+#endif
     outcome=xl6ErrorScopeEnd(&cleanup);
     if(!xrtOwnershipMutationBegin(&mutation))abort();
     frame->payloadLive=false;frame->active=false;
@@ -341,19 +383,19 @@ static XL6_Generator* generator_create_v3(const XL6_CodeOwner* owner,void* frame
 {
     XL6_OWNERSHIP_RETURN(XL6_Generator*,generator_create_body(owner,frame,resume,NULL,item?item->bytes:0,NULL,NULL,NULL,NULL,item,false));
 }
-static bool control_hold(const void* data)
+static inline bool control_hold(const void* data)
 {
     GeneratorControl* control=control_header(data);
     return control->references>0&&control->references<INT32_MAX&&xrtRefRetain(&control->references)>0;
 }
-static XL6_Generator* generator_retain_body(XL6_Generator* generator)
+static inline XL6_Generator* generator_retain_body(XL6_Generator* generator)
 {
     if(!generator)return NULL;
     GeneratorControl* control=control_header(generator);
     if(!control_managed(control)||control->cleared||!control_hold(generator)){xrtSetErrorKind(XERR_STATE);return NULL;}
     return generator;
 }
-static XL6_Generator* generator_retain(XL6_Generator* generator)
+static inline XL6_Generator* generator_retain(XL6_Generator* generator)
 {XL6_OWNERSHIP_RETURN(XL6_Generator*,generator_retain_body(generator));}
 
 #endif

@@ -1449,7 +1449,8 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
     if (module->abi.futureAggregateAbi != XL6_IR_FUTURE_AGGREGATE_NONE) REQUIRE(R(FUTURE_AGGREGATE));
     if (module->abi.nativeFutureMapAbi != XL6_IR_NATIVE_FUTURE_MAP_NONE) REQUIRE(R(FUTURE_CALLBACK),R(FUTURE_PAYLOAD));
     if (module->asyncMachineCount) REQUIRE(R(CONTINUATION_FRAME),R(FUTURE_PAYLOAD));
-    if (module->generatorMachineCount) REQUIRE(R(GENERATOR));
+    if (emission->needs.privateGeneratorControl) REQUIRE(R(CODE_LEASE));
+    else if (module->generatorMachineCount) REQUIRE(R(GENERATOR));
     /* Exact standalone builds discover class support from reachable emitted
      * operations. Hosted and exported artifacts also serve external callers. */
     if (module->classLayoutCount && (entry != XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 ||
@@ -1722,7 +1723,9 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
         switch (type->cAbi) {
         case XL6_IR_C_ABI_CLOSURE_PTR: REQUIRE(R(CLOSURE)); break;
         case XL6_IR_C_ABI_RUNTIME_CELL_PTR: REQUIRE(R(CELL)); break;
-        case XL6_IR_C_ABI_RUNTIME_GENERATOR_PTR: REQUIRE(R(GENERATOR)); break;
+        case XL6_IR_C_ABI_RUNTIME_GENERATOR_PTR:
+            if (!emission->needs.privateGeneratorControl) REQUIRE(R(GENERATOR));
+            break;
         case XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR: REQUIRE(R(VALUE_ITERATOR)); break;
         case XL6_IR_C_ABI_RUNTIME_FUTURE_PTR: REQUIRE(R(FUTURE_PAYLOAD)); break;
         default: break;
@@ -1777,10 +1780,19 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
             if(storage->kind==XL6_IR_STORAGE_GLOBAL && storage->moduleTraceAbi!=XL6_IR_FRAME_TRACE_NONE &&
                 storage->moduleTraceAbi!=XL6_IR_FRAME_TRACE_INVALID && storage->moduleTraceAbi!=XL6_IR_FRAME_TRACE_OPAQUE)graph=true;
         }
+        /* Resident consumers and the graph collector require the complete
+         * capture tables, even if every yielded item is a scalar. */
+        if (xl6ArtifactRuntimeSetHas(&plan->components,R(GENERATOR)))
+            emission->needs.privateGeneratorControl=0;
         plan->entryOwnershipAbi=graph ? XL6_ARTIFACT_ENTRY_OWNERSHIP_GRAPH : XL6_ARTIFACT_ENTRY_OWNERSHIP_DIRECT;
         if(graph){
             XL6_ArtifactRuntimeSet entryRoots=plan->roots;
             XL6_ArtifactRuntimePlan entryPlan={0};XL6_ArtifactOwnershipPlan ownership={0};
+            if (emission->needs.privateGeneratorControl) {
+                if (!xl6ComponentSetAdd(entryRoots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(GENERATOR)))
+                    goto native_capacity_failure;
+                emission->needs.privateGeneratorControl=0;
+            }
             if(!xl6ComponentSetAdd(entryRoots.words,XL6_ARTIFACT_RUNTIME_COUNT,R(STATIC_MODULE)) ||
                 !xl6ArtifactRuntimeClosePlan(&entryRoots,&entryPlan))goto native_capacity_failure;
             for(size_t i=0;i<plan->nativeModuleCount;++i)

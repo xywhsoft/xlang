@@ -5,6 +5,9 @@ int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
     plan->module = NULL;
     plan->options = options ? *options : (XL6_IrCgenOptions){0};
     if (!xl6IrCgenBuildNeeds(module,&plan->needs,diags,options)) return 0;
+    plan->needs.privateGeneratorControl = plan->needs.needsGeneratorRuntime &&
+        plan->options.emitMainWrapper && plan->options.exactExecutableNativeModules &&
+        !plan->options.debugMode && xl6IrCgenTrivialGenerators(module);
     plan->module = module;
     return 1;
 }

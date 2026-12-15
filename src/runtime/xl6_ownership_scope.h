@@ -1,6 +1,8 @@
 #ifndef XL6_OWNERSHIP_SCOPE_H
 #define XL6_OWNERSHIP_SCOPE_H
+#ifndef XLIR_XRT_DECLARATIONS
 #include "src/common/xl6_xrt.h"
+#endif
 #include <stdlib.h>
 
 /* Resident ownership transitions, not execution/root admission. Enter before
