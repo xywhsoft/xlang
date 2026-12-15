@@ -65,6 +65,7 @@ end
 export class Iterator
     private point native
     private bool transactional
+    private bool indexed
 
     private create()
         self.native = null
@@ -82,6 +83,14 @@ export class Iterator
         return result
     end
 
+    static func _indexed(point batch, point db, point column, point snapshot) as Iterator
+        auto result = Iterator()
+        result.native = _indexedIterator(batch, db, column, snapshot)
+        if result.native == null then throw RuntimeError "Unable to create RocksDB indexed iterator" end
+        result.indexed = true
+        return result
+    end
+
     static func _transaction(point transaction, point family, bool snapshot) as Iterator
         auto result = Iterator()
         point iterator = _txnIterator(transaction, family, c_int(snapshot))
@@ -92,6 +101,9 @@ export class Iterator
     end
 
     func close()
+        if self.indexed and self.native != null and _indexedCursorState(self.native) > 0 then
+            throw RuntimeError "Cannot close a RocksDB iterator in its comparator"
+        end
         point saved = self.native
         self.native = null
         _iteratorClose(saved)
@@ -99,6 +111,12 @@ export class Iterator
 
     private func checked() as point
         if self.native == null then throw RuntimeError "RocksDB iterator is closed" end
+        if self.indexed and _txnIteratorLive(self.native) == 0 then
+            throw RuntimeError "RocksDB indexed iterator has expired"
+        end
+        if self.indexed and _indexedCursorState(self.native) != 0 then
+            throw RuntimeError "RocksDB indexed comparator is active or failed"
+        end
         if self.transactional and _txnIteratorLive(self.native) == 0 then
             throw RuntimeError "RocksDB transaction iterator has expired"
         end

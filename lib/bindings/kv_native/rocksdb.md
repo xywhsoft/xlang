@@ -113,6 +113,57 @@ are eight-byte unsigned little-endian counters. Use `merge(key, operand)`
 on the database or column, or `merge(key, operand, family)` on a transaction
 or write batch. Addition wraps modulo 2^64. See `test/rocksdb_merge.xl`.
 
+## Independent indexed write batches
+
+Run `examples/indexed.xl` with a fresh `XLANG_KV_PATH`. An
+`IndexedWriteBatch()` can be built before opening a database. It indexes
+pending edits and supports savepoints. Use `db.writeIndexed(batch)` for an
+atomic write, or `transaction.rebuildFromIndex(batch)` to replay into a
+transaction with its normal conflict checks.
+
+- `put`, `remove`, `singleDelete` and `merge` accept an optional column.
+  Follow RocksDB's single-delete contract of one preceding put and no
+  intervening merge or overwrite. The first named write retains the database
+  until `clear()` or final release. A rollback preserves this association.
+- `putParts`, `mergeParts` and `removeParts` concatenate the supplied parts into
+  one logical key and, where applicable, one operand. `putLogData` adds a
+  log record that does not contribute to `count()`.
+- `batch.get(key, family)` reads only the batch. Use
+  `db.getIndexed(batch, key, family, snapshot)` for fallback to stored data.
+  The Windows 11.1.1 SDK also provides `db.getPinnedIndexed`. Close each pin
+  after use. `db.indexedIterator(batch, family, snapshot)` merges a new base
+  cursor with pending changes. It retains the batch, database, column and
+  snapshot. A mutation or rollback attempt expires outstanding cursors.
+  Close cursors even after expiration.
+- The default `overwriteKeys=true` indexes the latest value while keeping
+  the operations in the write batch. Set `reservedBytes` to preallocate
+  storage, `maxBytes` to bound it and `protectionBytesPerKey` to 0 or 8.
+  A custom `comparator` takes two callback-scoped `BatchSlice` values and
+  returns a negative integer, zero or a positive integer. Its ordering must match
+  any database used with this batch. Do not reenter the batch from its
+  comparator. A failed comparison makes the index unusable. Release it with
+  `close()`. The comparator stays alive while a cursor still needs it.
+- `visit(visitor)` receives key and value slices, record kind and column ID.
+  The visitor returns zero to continue. Use `.copy` before retaining bytes.
+  Kinds are `INDEX_PUT`, `INDEX_DELETE`, `INDEX_SINGLE_DELETE`, `INDEX_MERGE`
+  and `INDEX_LOG`. Log bytes are passed in the value. Neither mutation nor
+  close is allowed during a visit.
+- `data()` copies the serialized batch. `IndexedWriteBatch.fromData(data,
+  families)` recreates its edits with a fresh sequence header. Supply the
+  matching column handles for named edits. IDs belong to the source database.
+  Both SDKs declare `rocksdb_writebatch_wi_create_from` without exporting it.
+  The binding decodes the supported records with bounds and count checks.
+  Unsupported tags and missing columns are errors. Both SDKs explicitly
+  exclude range deletion on indexed batches.
+- `updateTimestamps(stamp, width)` replaces an existing key suffix. The
+  callback takes the column ID and returns zero to skip or the exact byte
+  length of the stamp. All key lengths are checked before the first change.
+  The index is rebuilt afterwards. This does not configure the comparator
+  for timestamp-aware database reads.
+
+See `test/rocksdb_indexed.xl`, `test/rocksdb_records.xl` and
+`test/rocksdb_comparator.xl` for complete examples.
+
 ## Pinned and batched reads
 
 `getPinned(key, family)` returns null for missing keys. For a hit, `size()`

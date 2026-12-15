@@ -283,6 +283,7 @@ void XL_KV(free_text)(void *data)
 #include "rocksdb_files.inc"
 #include "rocksdb_transactions.inc"
 #include "rocksdb_reads.inc"
+#include "rocksdb_indexed.inc"
 #else
 _Static_assert(leveldb_no_compression == 0 && leveldb_snappy_compression == 1,
                "LevelDB compression constants used by xlang");

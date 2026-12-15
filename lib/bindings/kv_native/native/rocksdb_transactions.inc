@@ -301,16 +301,6 @@ failed:
     return NULL;
 }
 
-static void retire_transaction_views(XlRocksTransaction *txn)
-{
-    while (txn->views) {
-        XlRocksIterator *view = txn->views;
-        unlink_rocks_iterator(view);
-        rocksdb_iter_destroy(view->native);
-        view->native = NULL;
-    }
-}
-
 void xl_rocksdb_txn_close(void *handle)
 {
     XlRocksTransaction *txn = handle;
@@ -326,7 +316,7 @@ void xl_rocksdb_txn_close(void *handle)
             return;
         }
     }
-    retire_transaction_views(txn);
+    retire_rocks_iterators(&txn->views);
     if (txn->prepared) {
         char *error = NULL;
         rocksdb_transaction_rollback(txn->native, &error);
@@ -357,7 +347,7 @@ void *xl_rocksdb_txn_prepare(void *handle)
 {
     XlRocksTransaction *txn = handle;
     char *error = NULL;
-    retire_transaction_views(txn);
+    retire_rocks_iterators(&txn->views);
     rocksdb_transaction_prepare(txn->native, &error);
     if (!error) register_prepared(txn);
     return error;
@@ -367,7 +357,7 @@ void *xl_rocksdb_txn_commit(void *handle)
 {
     XlRocksTransaction *txn = handle;
     char *error = NULL;
-    retire_transaction_views(txn);
+    retire_rocks_iterators(&txn->views);
     rocksdb_transaction_commit(txn->native, &error);
     if (!error) resolve_prepared(txn);
     return error;
@@ -377,7 +367,7 @@ void *xl_rocksdb_txn_rollback(void *handle)
 {
     XlRocksTransaction *txn = handle;
     char *error = NULL;
-    retire_transaction_views(txn);
+    retire_rocks_iterators(&txn->views);
     rocksdb_transaction_rollback(txn->native, &error);
     if (!error) resolve_prepared(txn);
     return error;
@@ -392,7 +382,7 @@ void *xl_rocksdb_txn_rollback_savepoint(void *handle)
 {
     XlRocksTransaction *txn = handle;
     char *error = NULL;
-    retire_transaction_views(txn);
+    retire_rocks_iterators(&txn->views);
     rocksdb_transaction_rollback_to_savepoint(txn->native, &error);
     return error;
 }
@@ -467,10 +457,7 @@ void *xl_rocksdb_txn_iterator(void *handle, void *column, int snapshot)
     retain_rocks_database(txn->db);
     view->family = family;
     if (family) atomic_fetch_add_explicit(&family->references, 1, memory_order_relaxed);
-    view->previous = &txn->views;
-    view->next = txn->views;
-    if (view->next) view->next->previous = &view->next;
-    txn->views = view;
+    link_rocks_iterator(&txn->views, view);
     return view;
 }
 
@@ -529,7 +516,7 @@ int xl_rocksdb_txn_rebuild(void *handle, void *source, void **error)
     *error = NULL;
     if (batch->database && batch->database != txn->db) return 0;
     char *err = NULL;
-    retire_transaction_views(txn);
+    retire_rocks_iterators(&txn->views);
     rocksdb_transaction_rebuild_from_writebatch(txn->native, batch->native, &err);
     *error = err;
     return 1;
@@ -545,7 +532,7 @@ void *xl_rocksdb_txn_rebuild_index(void *handle, void *source)
 {
     XlRocksTransaction *txn = handle;
     char *error = NULL;
-    retire_transaction_views(txn);
+    retire_rocks_iterators(&txn->views);
     rocksdb_transaction_rebuild_from_writebatch_wi(txn->native, source, &error);
     return error;
 }
@@ -581,7 +568,7 @@ void *xl_rocksdb_index_get(void *handle, void *column, void *database, int with_
             free(result);
             return NULL;
         }
-        if (db->uint64_add) rocksdb_options_set_uint64add_merge_operator(options);
+        if (db && db->uint64_add) rocksdb_options_set_uint64add_merge_operator(options);
         result->data = family
             ? rocksdb_writebatch_wi_get_from_batch_cf(handle, options, family->native,
                 key, length, &result->length, &result->error)

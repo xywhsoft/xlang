@@ -36,6 +36,21 @@
         return Iterator._create(self.checkedHandle(), null, null)
     end
 
+    func writeIndexed(IndexedWriteBatch batch)
+        point db = self.checkedHandle()
+        _raise(_indexedWrite(db, batch._forWrite(db)))
+    end
+
+    func getIndexed(IndexedWriteBatch batch, bytes key, ColumnFamily? family = null, Snapshot? snapshot = null) as cbytes?
+        point db = self.checkedHandle()
+        return batch._read(_indexedGet(batch._forDatabase(db), db, _transactionColumn(db, family), _indexedSnapshot(db, snapshot), key))
+    end
+
+    func indexedIterator(IndexedWriteBatch batch, ColumnFamily? family = null, Snapshot? snapshot = null) as Iterator
+        point db = self.checkedHandle()
+        return Iterator._indexed(batch._forDatabase(db), db, _transactionColumn(db, family), _indexedSnapshot(db, snapshot))
+    end
+
     func write(WriteBatch batch)
         auto accepted, failure = _batchWrite(self.checkedHandle(), batch._handle())
         if accepted == 0 then throw ValueError "RocksDB batch belongs to another database" end

@@ -1,0 +1,166 @@
+import rocksdb
+
+func invalid(bytes data)
+    bool rejected = false
+    try
+        rocksdb.IndexedWriteBatch.fromData(data)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+end
+
+func callbacks()
+    auto batch = rocksdb.IndexedWriteBatch()
+    batch.put(b"", b"a\0b")
+    batch.remove(b"deleted")
+    int calls = 0
+    rocksdb.BatchSlice? expired = null
+    bytes owned = b""
+    auto status = batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint column) as c_int
+        calls += 1
+        assert column == c_uint(0)
+        if kind == rocksdb.INDEX_PUT then
+            assert key.length == c_size(0)
+            owned = value.copy
+            expired = value
+        else
+            assert kind == rocksdb.INDEX_DELETE and key.copy == b"deleted"
+        end
+        return c_int(0)
+    end)
+    assert status == 0 and calls == 2 and owned == b"a\0b"
+    bool stale = false
+    try
+        auto saved = expired
+        if saved != null then
+            auto n = saved.length
+        end
+    catch RuntimeError
+        stale = true
+    end
+    assert stale
+    calls = 0
+    assert batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint column) as c_int
+        calls += 1
+        return c_int(17)
+    end) == 17
+    assert calls == 1
+    bool guarded = false
+    try
+        batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint column) as c_int
+            batch.clear()
+            return c_int(0)
+        end)
+    catch RuntimeError
+        guarded = true
+    end
+    assert guarded and batch.count() == 2
+    batch.putLogData(b"log\0data")
+    guarded = false
+    try
+        batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint column) as c_int
+            batch.close()
+            return c_int(0)
+        end)
+    catch RuntimeError
+        guarded = true
+    end
+    assert guarded
+    batch.clear()
+    assert batch.count() == 0
+    batch.close()
+end
+
+func serialization(string path)
+    auto db, handles = rocksdb.openColumnFamilies(path, ["default", "special"], true, true)
+    auto special = handles[1]
+    auto batch = rocksdb.IndexedWriteBatch()
+    batch.put(b"k\0", b"v")
+    batch.put(b"k\0", b"named", special)
+    batch.remove(b"gone", special)
+    batch.putLogData(b"log\0data")
+    batch.singleDelete(b"single", special)
+    batch.merge(b"merge", b"delta", special)
+    auto raw = batch.data()
+    invalid(raw)
+    auto restored = rocksdb.IndexedWriteBatch.fromData(raw, handles)
+    assert restored.data() == raw and restored.count() == 5
+    assert (restored.get(b"k\0") ?? b"") == b"v"
+    assert (restored.get(b"k\0", special) ?? b"") == b"named"
+    int calls = 0
+    c_uint expected = c_uint(special.id())
+    c_int result = restored.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint column) as c_int
+        calls += 1
+        if calls == 1 then
+            assert kind == rocksdb.INDEX_PUT and column == c_uint(0) and value.copy == b"v"
+        elseif calls == 2 then
+            assert kind == rocksdb.INDEX_PUT and column == expected and key.copy == b"k\0"
+        elseif calls == 3 then
+            assert kind == rocksdb.INDEX_DELETE and column == expected
+        elseif calls == 4 then
+            assert kind == rocksdb.INDEX_LOG and value.copy == b"log\0data"
+        elseif calls == 5 then
+            assert kind == rocksdb.INDEX_SINGLE_DELETE and column == expected
+        else
+            assert kind == rocksdb.INDEX_MERGE and value.copy == b"delta" and column == expected
+        end
+        return c_int(0)
+    end)
+    assert result == 0 and calls == 6
+    invalid(b"")
+    invalid(b"\0\0\0\0\0\0\0\0\x01\0\0\0")
+    invalid(b"\0\0\0\0\0\0\0\0\x01\0\0\0\x01\xff\xff\xff\xff\x10")
+    invalid(b"\0\0\0\0\0\0\0\0\x01\0\0\0\x01\x20x")
+    invalid(b"\0\0\0\0\0\0\0\0\x01\0\0\0\x0f\0\0")
+    invalid(b"\0\0\0\0\0\0\0\0\0\0\0\0\0\0")
+    restored.close()
+    batch.close()
+    for column in handles
+        column.close()
+    end
+    db.close()
+end
+
+func timestamps()
+    auto batch = rocksdb.IndexedWriteBatch()
+    batch.put(b"k00", b"v")
+    batch.putLogData(b"keep")
+    batch.savepoint()
+    batch.put(b"x00", b"v2")
+    int calls = 0
+    batch.updateTimestamps(b"42", func(c_uint column) as c_int
+        calls += 1
+        return c_int(2)
+    end)
+    assert calls == 2 and (batch.get(b"k42") ?? b"") == b"v"
+    assert batch.get(b"x00") == null and (batch.get(b"x42") ?? b"") == b"v2"
+    batch.rollbackToSavepoint()
+    assert batch.get(b"x42") == null
+    assert (batch.get(b"k42") ?? b"") == b"v"
+    batch.put(b"z", b"short")
+    bool rejected = false
+    try
+        batch.updateTimestamps(b"99", func(c_uint column) as c_int
+            return c_int(2)
+        end)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected and (batch.get(b"k42") ?? b"") == b"v"
+    batch.updateTimestamps(b"99", func(c_uint column) as c_int
+        return c_int(0)
+    end)
+    assert (batch.get(b"k42") ?? b"") == b"v"
+    batch.close()
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    callbacks()
+    serialization(path)
+    timestamps()
+    print("RocksDB indexed record replay and callbacks ok")
+    return 0
+end

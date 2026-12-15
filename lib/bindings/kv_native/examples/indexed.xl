@@ -1,0 +1,24 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.open(path, exclusive=true)
+    db.put(b"order", b"draft")
+    auto edits = rocksdb.IndexedWriteBatch()
+    edits.put(b"order", b"ready")
+    edits.savepoint()
+    edits.remove(b"order")
+    assert db.getIndexed(edits, b"order") == null
+    edits.rollbackToSavepoint()
+    assert (db.get(b"order") ?? b"") == b"draft"
+    assert (db.getIndexed(edits, b"order") ?? b"") == b"ready"
+    auto restored = rocksdb.IndexedWriteBatch.fromData(edits.data())
+    db.writeIndexed(restored)
+    assert (db.get(b"order") ?? b"") == b"ready"
+    restored.close()
+    edits.close()
+    db.close()
+    print("RocksDB indexed write example ok")
+    return 0
+end

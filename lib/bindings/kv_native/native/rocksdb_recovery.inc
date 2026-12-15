@@ -24,6 +24,7 @@ typedef struct {
 /* No allocation on the successful path. Keep native and converted strings
  * paired with their respective deallocators until xlang copies the message. */
 static char rocks_no_memory;
+static char indexed_invalid_width;
 
 static void *rocks_status(XlKvStatus status)
 {
@@ -49,12 +50,13 @@ static void *rocks_io_status(char *error)
 
 const char *xl_rocksdb_status_message(void *status)
 {
+    if (status == &indexed_invalid_width) return "Invalid RocksDB indexed batch timestamp widths";
     return status == &rocks_no_memory ? "Unable to allocate RocksDB resources" : status_error(status);
 }
 
 void xl_rocksdb_status_dispose(void *status)
 {
-    if (!status || status == &rocks_no_memory) return;
+    if (!status || status == &rocks_no_memory || status == &indexed_invalid_width) return;
     dispose_status(status);
     free(status);
 }

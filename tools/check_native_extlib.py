@@ -221,6 +221,13 @@ def main():
             cases['test/rocksdb_replay.xl'] = 'RocksDB transaction batch and columns ok'
         if 'test/rocksdb_merge.xl' in metadata['coverage']['tests']:
             cases['test/rocksdb_merge.xl'] = 'RocksDB UInt64Add merge ok'
+        if 'test/rocksdb_indexed.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/indexed.xl': 'RocksDB indexed write example ok',
+                          'test/rocksdb_indexed.xl': 'RocksDB indexed batches and iterators ok',
+                          'test/rocksdb_records.xl': 'RocksDB indexed record replay and callbacks ok',
+                          'test/rocksdb_comparator.xl': 'RocksDB indexed comparator lifetime ok'})
+        if 'test/rocksdb_indexed_pins.xl' in metadata['coverage']['tests']:
+            cases['test/rocksdb_indexed_pins.xl'] = 'RocksDB indexed pinned reads ok'
     if args.name == 'pdf' and 'test/object_graph.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/inspect.xl': 'PDF page inspection ok',
                  'test/object_graph.xl': 'PDF object graph and read streams ok'}
@@ -537,6 +544,8 @@ def main():
             test_fixtures.append(package / 'test/rocksdb_recovery_native.c')
         if 'test/rocksdb_transactions.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_transactions_native.c')
+        if 'test/rocksdb_indexed.xl' in cases:
+            test_fixtures.append(package / 'test/rocksdb_indexed_native.c')
     if args.name == 'pdf' and 'test/object_graph.xl' in cases:
         test_fixtures.append(package / 'test/stream_native.c')
     if args.name == 'pdf' and 'test/writing.xl' in cases:

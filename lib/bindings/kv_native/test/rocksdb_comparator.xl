@@ -1,0 +1,59 @@
+import rocksdb
+
+class State
+    rocksdb.IndexedWriteBatch? active = null
+    bool guarded
+    int calls
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto state = State()
+    rocksdb.IndexedComparator compare = func(rocksdb.BatchSlice a, rocksdb.BatchSlice b) as c_int
+        state.calls += 1
+        auto batch = state.active
+        if batch != null then
+            try
+                batch.close()
+            catch RuntimeError
+                state.guarded = true
+            end
+        end
+        if a.length < b.length then return c_int(-16) end
+        if a.length > b.length then return c_int(25) end
+        return c_int(0)
+    end
+    auto batch = rocksdb.IndexedWriteBatch(comparator=compare)
+    state.active = batch
+    batch.put(b"aa", b"two")
+    batch.put(b"z", b"one")
+    assert (batch.get(b"xx") ?? b"") == b"two"
+    assert (batch.get(b"y") ?? b"") == b"one"
+    assert state.calls > 0 and state.guarded
+    state.active = null
+    batch.close()
+    auto broken = rocksdb.IndexedWriteBatch(comparator=func(rocksdb.BatchSlice a, rocksdb.BatchSlice b) as c_int
+        throw RuntimeError "comparison failed"
+    end)
+    bool invalid = false
+    try
+        broken.put(b"foo", b"one")
+        broken.put(b"bar", b"two")
+    catch RuntimeError
+        invalid = true
+    end
+    assert invalid
+    auto db = rocksdb.open(path)
+    bool refused = false
+    try
+        db.writeIndexed(broken)
+    catch RuntimeError
+        refused = true
+    end
+    assert refused and db.get(b"bar") == null
+    broken.close()
+    db.close()
+    print("RocksDB indexed comparator lifetime ok")
+    return 0
+end

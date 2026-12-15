@@ -1,3 +1,4 @@
+extern "xl_rocksdb_indexed_pin" @header("rocksdb_indexed_abi.h") @no_raise @c_span(4,"const char*","size_t") @c_outputs(6,7) func _indexedPin(point batch, point database, point column, point snapshot, bytes key) as (point,point)
 extern "xl_rocksdb_file_sequence" @header("rocksdb_files_abi.h") @no_raise @c_outputs(2,3) func _fileSequence(point files, c_int index) as (uint64,uint64)
 extern "xl_rocksdb_file_directory" @header("rocksdb_files_abi.h") @no_raise func _fileDirectory(point files, c_int index) as point
 extern "xl_rocksdb_file_directory_free" @header("rocksdb_files_abi.h") @no_raise func _fileDirectoryFree(point directory)

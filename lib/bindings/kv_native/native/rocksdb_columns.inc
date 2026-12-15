@@ -1,4 +1,5 @@
 #include "../include/rocksdb_columns_abi.h"
+#include "../include/rocksdb_indexed_abi.h"
 
 typedef struct {
     XlKvDatabase *database;
@@ -32,7 +33,16 @@ typedef struct XlRocksIterator {
     rocksdb_iterator_t *native;
     struct XlRocksIterator **previous;
     struct XlRocksIterator *next;
+    struct XlRocksIndexed *indexed;
 } XlRocksIterator;
+
+static void link_rocks_iterator(XlRocksIterator **head, XlRocksIterator *iterator)
+{
+    iterator->previous = head;
+    iterator->next = *head;
+    if (iterator->next) iterator->next->previous = &iterator->next;
+    *head = iterator;
+}
 
 static void unlink_rocks_iterator(XlRocksIterator *iterator)
 {
@@ -41,6 +51,20 @@ static void unlink_rocks_iterator(XlRocksIterator *iterator)
     if (iterator->next) iterator->next->previous = iterator->previous;
     iterator->previous = NULL;
     iterator->next = NULL;
+}
+
+static void retire_rocks_iterators(XlRocksIterator **head)
+{
+    while (*head) {
+        XlRocksIterator *view = *head;
+        unlink_rocks_iterator(view);
+        rocksdb_iter_destroy(view->native);
+        view->native = NULL;
+        if (view->indexed) {
+            xl_rocksdb_indexed_close(view->indexed);
+            view->indexed = NULL;
+        }
+    }
 }
 
 typedef struct {
@@ -405,7 +429,7 @@ void *xl_rocksdb_iterator_create(void *handle, void *column, void *view)
         free(iterator);
         return NULL;
     }
-    *iterator = (XlRocksIterator){database, family, snapshot, native, NULL, NULL};
+    *iterator = (XlRocksIterator){.database = database, .family = family, .snapshot = snapshot, .native = native};
     retain_rocks_database(database);
     if (family) atomic_fetch_add_explicit(&family->references, 1, memory_order_relaxed);
     if (snapshot) atomic_fetch_add_explicit(&snapshot->references, 1, memory_order_relaxed);
@@ -418,6 +442,7 @@ void xl_rocksdb_iterator_close(void *handle)
     if (!iterator) return;
     unlink_rocks_iterator(iterator);
     if (iterator->native) rocksdb_iter_destroy(iterator->native);
+    if (iterator->indexed) xl_rocksdb_indexed_close(iterator->indexed);
     xl_rocksdb_family_close(iterator->family);
     xl_rocksdb_snapshot_close(iterator->snapshot);
     xl_rocksdb_close(iterator->database);

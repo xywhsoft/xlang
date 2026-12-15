@@ -1,5 +1,13 @@
 
 
+    func getPinnedIndexed(IndexedWriteBatch batch, bytes key, ColumnFamily? family = null, Snapshot? snapshot = null) as PinnedValue?
+        point db = self.checkedHandle()
+        auto pin, failure = _indexedPin(batch._forDatabase(db), db, _transactionColumn(db, family), _indexedSnapshot(db, snapshot), key)
+        _checkRocks(failure)
+        if pin == null then batch._forDatabase(db) end
+        return PinnedValue._adopt(pin)
+    end
+
     func importColumnFamily(string name, ExportMetadata metadata, bool moveFiles = false) as ColumnFamily
         _checkColumnName(name)
         auto native, failure = _importFamily(self.checkedHandle(), name, metadata._handle(), c_int(moveFiles))

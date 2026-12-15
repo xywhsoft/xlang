@@ -1,0 +1,36 @@
+import rocksdb
+
+func checkPin(rocksdb.PinnedValue? pin, bytes expected)
+    if pin == null then throw RuntimeError "Expected indexed pin" end
+    assert pin.copy() == expected
+    pin.close()
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db, families = rocksdb.openColumnFamilies(path, ["default", "test"], true, true)
+    auto family = families[1]
+    family.put(b"prior", b"old")
+    auto snapshot = db.snapshot()
+    family.put(b"prior", b"latest")
+    auto batch = rocksdb.IndexedWriteBatch()
+    batch.put(b"k", b"staged\0")
+    batch.put(b"empty", b"", family)
+    assert db.getPinnedIndexed(batch, b"none") == null
+    auto staged = db.getPinnedIndexed(batch, b"k")
+    auto empty = db.getPinnedIndexed(batch, b"empty", family)
+    auto prior = db.getPinnedIndexed(batch, b"prior", family, snapshot)
+    batch.clear()
+    batch.close()
+    snapshot.close()
+    for column in families
+        column.close()
+    end
+    db.close()
+    checkPin(staged, b"staged\0")
+    checkPin(empty, b"")
+    checkPin(prior, b"old")
+    print("RocksDB indexed pinned reads ok")
+    return 0
+end

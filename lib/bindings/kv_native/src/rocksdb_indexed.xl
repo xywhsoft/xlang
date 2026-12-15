@@ -1,0 +1,257 @@
+export extern "const xbytesview*" class BatchSlice @header("__xl_runtime/xrt_decl.h") @lifetime("callback")
+    native point handle
+    extern "Size" @c_field get length() as c_size
+    extern "Data" @c_field @c_length("Size","size_t") @c_result("bytes_view") get copy() as bytes
+end
+
+export const c_int INDEX_DELETE = 0
+export const c_int INDEX_PUT = 1
+export const c_int INDEX_MERGE = 2
+export const c_int INDEX_LOG = 3
+export const c_int INDEX_SINGLE_DELETE = 7
+
+export typedef IndexedVisitor = func(BatchSlice, BatchSlice, c_int, c_uint) as c_int
+export typedef TimestampWidth = func(c_uint) as c_int
+export typedef IndexedComparator = func(BatchSlice, BatchSlice) as c_int
+
+// Keep the ABI callback failure value (-16) distinct from every valid
+// comparator result, including implementations that return a byte difference.
+func _indexedOrdering(IndexedComparator compare) as IndexedComparator
+    return func(BatchSlice left, BatchSlice right) as c_int
+        c_int order = compare(left, right)
+        if order < 0 then return c_int(-1) end
+        if order > 0 then return c_int(1) end
+        return c_int(0)
+    end
+end
+
+extern "xl_rocksdb_indexed_custom" @header("rocksdb_indexed_abi.h") @no_raise @c_owned_callback(4,-1,"XlRocksIndexOwner",-16) @c_callback_span(4,0,"const char*","size_t") @c_callback_span(4,1,"const char*","size_t") func _indexedCustom(c_size reserve, c_int overwrite, c_size maximum, c_size protection, IndexedComparator compare) as point
+extern "xl_rocksdb_indexed_state" @header("rocksdb_indexed_abi.h") @no_raise func _indexedState(point batch) as c_int
+extern "xl_rocksdb_indexed_cursor_state" @header("rocksdb_indexed_abi.h") @no_raise func _indexedCursorState(point iterator) as c_int
+
+extern "xl_rocksdb_indexed_visit" @header("rocksdb_indexed_abi.h") @no_raise @c_sync_callback(1,-1,-16,"first","rocksdb_indexed_abi.h") @c_callback_span(1,0,"const char*","size_t") @c_callback_span(1,1,"const char*","size_t") func _indexedVisit(point batch, IndexedVisitor visitor) as c_int
+extern "xl_rocksdb_indexed_columns" @header("rocksdb_indexed_abi.h") @no_raise func _indexedColumns(c_int count) as point
+extern "xl_rocksdb_indexed_column_set" @header("rocksdb_indexed_abi.h") @no_raise func _indexedColumnSet(point list, c_int index, point column) as c_int
+extern "xl_rocksdb_indexed_columns_close" @header("rocksdb_indexed_abi.h") @no_raise func _indexedColumnsClose(point list)
+extern "xl_rocksdb_indexed_restore" @header("rocksdb_indexed_abi.h") @no_raise @c_span(1,"const char*","size_t") func _indexedRestore(point batch, bytes data, point list, c_int count) as c_int
+extern "xl_rocksdb_indexed_update_timestamps" @header("rocksdb_indexed_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") @c_span(3,"const char*","size_t") func _indexedUpdateTimestamps(point batch, array<c_int> widths, int count, bytes stamp) as point
+extern "xl_rocksdb_indexed_create" @header("rocksdb_indexed_abi.h") @no_raise func _indexedCreate(c_size reserve, c_int overwrite, c_size maximum, c_size protection) as point
+extern "xl_rocksdb_indexed_close" @header("rocksdb_indexed_abi.h") @no_raise func _indexedClose(point batch)
+extern "xl_rocksdb_indexed_native" @header("rocksdb_indexed_abi.h") @no_raise func _indexedNative(point batch) as point
+extern "xl_rocksdb_indexed_owner" @header("rocksdb_indexed_abi.h") @no_raise func _indexedOwner(point batch) as point
+extern "xl_rocksdb_indexed_clear" @header("rocksdb_indexed_abi.h") @no_raise func _indexedClear(point batch)
+extern "xl_rocksdb_indexed_savepoint" @header("rocksdb_indexed_abi.h") @no_raise func _indexedSavepoint(point batch)
+extern "xl_rocksdb_indexed_rollback" @header("rocksdb_indexed_abi.h") @no_raise func _indexedRollback(point batch) as point
+extern "xl_rocksdb_indexed_write" @header("rocksdb_indexed_abi.h") @no_raise func _indexedWrite(point database, point batch) as point
+extern "xl_rocksdb_indexed_get" @header("rocksdb_indexed_abi.h") @no_raise @c_span(4,"const char*","size_t") func _indexedGet(point batch, point database, point column, point snapshot, bytes key) as point
+extern "xl_rocksdb_indexed_iterator" @header("rocksdb_indexed_abi.h") @no_raise func _indexedIterator(point batch, point database, point column, point snapshot) as point
+extern "xl_rocksdb_indexed_put" @header("rocksdb_indexed_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _indexedPut(point batch, point column, bytes key, bytes data) as c_int
+extern "xl_rocksdb_indexed_merge" @header("rocksdb_indexed_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _indexedMerge(point batch, point column, bytes key, bytes data) as c_int
+extern "xl_rocksdb_indexed_delete" @header("rocksdb_indexed_abi.h") @no_raise @c_span(2,"const char*","size_t") func _indexedDelete(point batch, point column, bytes key) as c_int
+extern "xl_rocksdb_indexed_singledelete" @header("rocksdb_indexed_abi.h") @no_raise @c_span(2,"const char*","size_t") func _indexedSingleDelete(point batch, point column, bytes key) as c_int
+extern "xl_rocksdb_indexed_log" @header("rocksdb_indexed_abi.h") @no_raise @c_span(1,"const char*","size_t") func _indexedLog(point batch, bytes data) as c_int
+extern "xl_rocksdb_indexed_putv" @header("rocksdb_indexed_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_record(2,"XlRocksKey") @c_array_span_field(2,"data","length",0,"const char*","size_t") @c_array_group(4,4,1,"int",5) @c_array_record(4,"XlRocksKey") @c_array_span_field(4,"data","length",0,"const char*","size_t") func _indexedPutParts(point batch, point column, array<bytes> keys, int nkeys, array<bytes> values, int nvalues) as c_int
+extern "xl_rocksdb_indexed_mergev" @header("rocksdb_indexed_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_record(2,"XlRocksKey") @c_array_span_field(2,"data","length",0,"const char*","size_t") @c_array_group(4,4,1,"int",5) @c_array_record(4,"XlRocksKey") @c_array_span_field(4,"data","length",0,"const char*","size_t") func _indexedMergeParts(point batch, point column, array<bytes> keys, int nkeys, array<bytes> values, int nvalues) as c_int
+extern "xl_rocksdb_indexed_deletev" @header("rocksdb_indexed_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_record(2,"XlRocksKey") @c_array_span_field(2,"data","length",0,"const char*","size_t") func _indexedDeleteParts(point batch, point column, array<bytes> keys, int nkeys) as c_int
+
+func _indexedSnapshot(point db, Snapshot? snapshot) as point
+    if snapshot == null then return null end
+    point handle = snapshot._handle()
+    if _snapshotDatabase(handle) != db then throw ValueError "RocksDB snapshot belongs to another database" end
+    return handle
+end
+
+func _checkIndexedWrite(c_int result)
+    if result == 0 then throw RuntimeError "RocksDB indexed write exceeds the batch size limit" end
+    if result == -2 then throw RuntimeError "RocksDB indexed comparator failed" end
+    if result < 0 then throw RuntimeError "Unable to allocate RocksDB indexed write" end
+end
+
+func _partCount(array<bytes> parts) as int
+    if parts.length > 2147483647 then throw ValueError "Too many RocksDB slice parts" end
+    return parts.length
+end
+
+export class IndexedWriteBatch
+    private point native
+    private bool visiting
+    private bool custom
+
+    create(bool overwriteKeys = true, c_size reservedBytes = 0, c_size maxBytes = 0, c_size protectionBytesPerKey = 0, IndexedComparator? comparator = null)
+        self.native = null
+        if protectionBytesPerKey != c_size(0) and protectionBytesPerKey != c_size(8) then
+            throw ValueError "RocksDB protection bytes per key must be zero or eight"
+        end
+        if comparator == null then
+            self.native = _indexedCreate(reservedBytes, c_int(overwriteKeys), maxBytes, protectionBytesPerKey)
+        else
+            self.custom = true
+            self.native = _indexedCustom(reservedBytes, c_int(overwriteKeys), maxBytes, protectionBytesPerKey, _indexedOrdering(comparator))
+        end
+        if self.native == null then throw RuntimeError "Unable to allocate RocksDB indexed write batch" end
+    end
+
+    destroy()
+        _indexedClose(self.native)
+    end
+
+    func close()
+        if self.visiting or (self.custom and _indexedState(self.native) > 0) then
+            throw RuntimeError "Cannot close a RocksDB batch in its callback"
+        end
+        point old = self.native
+        self.native = null
+        _indexedClose(old)
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "RocksDB indexed write batch is closed" end
+        if self.custom and _indexedState(self.native) != 0 then
+            throw RuntimeError "RocksDB indexed comparator is active or failed"
+        end
+        return self.native
+    end
+
+    private func writable() as point
+        if self.visiting then throw RuntimeError "Cannot mutate a RocksDB batch during a visit" end
+        return self.checked()
+    end
+
+    func _forWrite(point db) as point
+        self.writable()
+        return self._forDatabase(db)
+    end
+
+    func _forDatabase(point db) as point
+        point batch = self.checked()
+        point owner = _indexedOwner(batch)
+        if owner != null and owner != db then throw ValueError "RocksDB batch belongs to another database" end
+        return batch
+    end
+
+    private func column(ColumnFamily? family) as point
+        if family == null then return null end
+        point column = family._handle()
+        self._forDatabase(_familyDatabase(column))
+        return column
+    end
+
+    func count() as int
+        return int(_indexCount(_indexedNative(self.checked())))
+    end
+
+    func data() as bytes
+        return _indexData(_indexedNative(self.checked()))
+    end
+
+    func clear()
+        _indexedClear(self.writable())
+    end
+
+    func savepoint()
+        _indexedSavepoint(self.writable())
+    end
+
+    func rollbackToSavepoint()
+        _raise(_indexedRollback(self.writable()))
+        if self.custom then self.checked() end
+    end
+
+    func get(bytes key, ColumnFamily? family = null) as cbytes?
+        point result = _indexedGet(self.checked(), null, self.column(family), null, key)
+        return self._read(result)
+    end
+
+    func _read(point result) as cbytes?
+        if result == null and self.custom then self.checked() end
+        return _readValue(result)
+    end
+
+    func put(bytes key, bytes value, ColumnFamily? family = null)
+        _checkIndexedWrite(_indexedPut(self.writable(), self.column(family), key, value))
+    end
+
+    func merge(bytes key, bytes operand, ColumnFamily? family = null)
+        _checkIndexedWrite(_indexedMerge(self.writable(), self.column(family), key, operand))
+    end
+
+    func remove(bytes key, ColumnFamily? family = null)
+        _checkIndexedWrite(_indexedDelete(self.writable(), self.column(family), key))
+    end
+
+    func singleDelete(bytes key, ColumnFamily? family = null)
+        _checkIndexedWrite(_indexedSingleDelete(self.writable(), self.column(family), key))
+    end
+
+    func putLogData(bytes data)
+        _checkIndexedWrite(_indexedLog(self.writable(), data))
+    end
+
+    func putParts(array<bytes> key, array<bytes> value, ColumnFamily? family = null)
+        _checkIndexedWrite(_indexedPutParts(self.writable(), self.column(family), key, _partCount(key), value, _partCount(value)))
+    end
+
+    func mergeParts(array<bytes> key, array<bytes> operand, ColumnFamily? family = null)
+        _checkIndexedWrite(_indexedMergeParts(self.writable(), self.column(family), key, _partCount(key), operand, _partCount(operand)))
+    end
+
+    func removeParts(array<bytes> key, ColumnFamily? family = null)
+        _checkIndexedWrite(_indexedDeleteParts(self.writable(), self.column(family), key, _partCount(key)))
+    end
+
+    static func fromData(bytes data, array<ColumnFamily>? families = null, bool overwriteKeys = true, IndexedComparator? comparator = null) as IndexedWriteBatch
+        auto result = IndexedWriteBatch(overwriteKeys, comparator=comparator)
+        point mapping = null
+        int count = 0
+        try
+            if families != null then
+                count = families.length
+                if count > 2147483647 then throw ValueError "Too many RocksDB column families" end
+                if count > 0 then
+                    mapping = _indexedColumns(c_int(count))
+                    if mapping == null then throw RuntimeError "Unable to allocate RocksDB column mapping" end
+                    for index in range(count)
+                        if _indexedColumnSet(mapping, c_int(index), families[index]._handle()) == 0 then
+                            throw ValueError "RocksDB column families must belong to the same database"
+                        end
+                    end
+                end
+            end
+            c_int status = _indexedRestore(result.native, data, mapping, c_int(count))
+            if result.custom then result.checked() end
+            if status < 0 then throw ValueError "RocksDB indexed batch column is missing" end
+            if status == 0 then throw ValueError "Malformed or unsupported RocksDB indexed write batch" end
+            return result
+        finally
+            _indexedColumnsClose(mapping)
+        end
+    end
+
+    func visit(IndexedVisitor visitor) as c_int
+        point batch = self.writable()
+        self.visiting = true
+        try
+            return _indexedVisit(batch, visitor)
+        finally
+            self.visiting = false
+        end
+    end
+
+    func updateTimestamps(bytes stamp, TimestampWidth width)
+        if stamp.length == 0 then throw ValueError "Empty RocksDB timestamp" end
+        array<c_int> widths = []
+        c_int status = self.visit(func(BatchSlice key, BatchSlice value, c_int kind, c_uint column) as c_int
+            if kind != INDEX_LOG then
+                c_int size = width(column)
+                if size != 0 and (int(size) != stamp.length or int(key.length) < stamp.length) then
+                    throw ValueError "RocksDB timestamp width does not fit the key"
+                end
+                widths.append(size)
+            end
+            return c_int(0)
+        end)
+        if status != 0 then throw RuntimeError "Unable to inspect RocksDB batch keys" end
+        _checkRocks(_indexedUpdateTimestamps(self.writable(), widths, widths.length, stamp))
+        if self.custom then self.checked() end
+    end
+end

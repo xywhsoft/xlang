@@ -17,6 +17,18 @@ export class PinnedValue
         self.native = null
     end
 
+    static func _adopt(point pin) as PinnedValue?
+        if pin == null then return null end
+        try
+            auto result = PinnedValue()
+            result.native = pin
+            return result
+        catch error
+            _pinClose(pin)
+            throw
+        end
+    end
+
     static func _read(point db, point column, bytes key) as PinnedValue?
         auto result = PinnedValue()
         auto pin, failure = _getPinned(db, column, key)

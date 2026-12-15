@@ -417,6 +417,11 @@ export class Transaction
         _raise(failure)
     end
 
+    func rebuildFromIndex(IndexedWriteBatch source)
+        point target = self.active()
+        _raise(_txnRebuildIndex(target, _indexedNative(source._forDatabase(self.database))))
+    end
+
     func rebuildFromIndexedBatch(TransactionBatch source)
         point target = self.active()
         _raise(_txnRebuildIndex(target, source._source(target, self.database)))

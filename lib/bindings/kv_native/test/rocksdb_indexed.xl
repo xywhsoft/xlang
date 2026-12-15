@@ -1,0 +1,169 @@
+import rocksdb
+
+func overlay(string path)
+    auto db, families = rocksdb.openColumnFamilies(path, ["default", "items"], true, true)
+    auto items = families[1]
+    db.put(b"a", b"base")
+    db.put(b"b", b"remove")
+    db.put(b"z", b"old")
+    items.put(b"k", b"earlier")
+    auto before = db.snapshot()
+    db.put(b"z", b"current")
+    items.put(b"k", b"now")
+    auto batch = rocksdb.IndexedWriteBatch()
+    assert batch.count() == 0
+    batch.put(b"a", b"changed")
+    batch.put(b"a", b"latest")
+    batch.remove(b"b")
+    batch.putParts([b"c", b"\0", b"d"], [b"x\0", b"y"])
+    batch.putParts([b"j", b"\0"], [b"", b"col"], items)
+    assert batch.count() == 5
+    assert (batch.get(b"a") ?? b"") == b"latest"
+    assert batch.get(b"z") == null
+    assert (batch.get(b"j\0", items) ?? b"") == b"col"
+    assert (db.getIndexed(batch, b"z") ?? b"") == b"current"
+    assert (db.getIndexed(batch, b"z", snapshot=before) ?? b"") == b"old"
+    assert db.getIndexed(batch, b"b") == null
+    assert (db.getIndexed(batch, b"k", items, before) ?? b"") == b"earlier"
+    assert (db.getIndexed(batch, b"k", items) ?? b"") == b"now"
+    assert (db.get(b"a") ?? b"") == b"base"
+    auto view = db.indexedIterator(batch)
+    view.first()
+    assert view.valid() and view.key() == b"a" and view.value() == b"latest"
+    view.next()
+    assert view.valid() and view.key() == b"c\0d" and view.value() == b"x\0y"
+    view.next()
+    assert view.valid() and view.key() == b"z" and view.value() == b"current"
+    view.next()
+    assert not view.valid()
+    view.check()
+    auto other = db.indexedIterator(batch, items)
+    other.first()
+    assert other.key() == b"j\0" and other.value() == b"col"
+    other.close()
+    batch.savepoint()
+    batch.removeParts([b"c\0", b"d"])
+    batch.removeParts([b"j", b"\0"], items)
+    assert batch.get(b"c\0d") == null
+    assert batch.get(b"j\0", items) == null
+    bool expired = false
+    try
+        view.first()
+    catch RuntimeError
+        expired = true
+    end
+    assert expired
+    view.close()
+    batch.rollbackToSavepoint()
+    assert batch.count() == 5
+    assert (batch.get(b"c\0d") ?? b"") == b"x\0y"
+    bool rejected = false
+    try
+        batch.rollbackToSavepoint()
+    catch RuntimeError e
+        rejected = e.message != ""
+    end
+    assert rejected
+    auto foreign = rocksdb.open(path + "-foreign")
+    rejected = false
+    try
+        foreign.writeIndexed(batch)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+    foreign.close()
+    auto retained = db.indexedIterator(batch, items, before)
+    auto frozen = db.indexedIterator(batch, snapshot=before)
+    db.writeIndexed(batch)
+    assert db.get(b"b") == null
+    assert (db.get(b"a") ?? b"") == b"latest"
+    assert (items.get(b"j\0") ?? b"") == b"col"
+    batch.close()
+    batch.close()
+    before.close()
+    for family in families
+        family.close()
+    end
+    db.close()
+    frozen.last()
+    assert frozen.value() == b"old"
+    frozen.close()
+    retained.last()
+    assert retained.key() == b"k" and retained.value() == b"earlier"
+    retained.previous()
+    assert retained.key() == b"j\0" and retained.value() == b"col"
+    retained.close()
+    auto reopened, columns = rocksdb.openColumnFamilies(path, ["default", "items"], false)
+    assert (columns[1].get(b"j\0") ?? b"") == b"col"
+    for family in columns
+        family.close()
+    end
+    reopened.close()
+end
+
+func limits(string path)
+    auto batch = rocksdb.IndexedWriteBatch(false, c_size(16), c_size(42), c_size(8))
+    batch.put(b"first", b"")
+    assert batch.get(b"first") != null
+    bool failed = false
+    try
+        batch.put(b"first", b"too many bytes to fit into forty two")
+    catch RuntimeError
+        failed = true
+    end
+    assert failed and batch.count() == 1 and (batch.get(b"first") ?? b"wrong") == b""
+    batch.clear()
+    assert batch.count() == 0
+    batch.put(b"", b"a")
+    batch.put(b"", b"b")
+    assert (batch.get(b"") ?? b"") == b"b"
+    auto db = rocksdb.openTransactionDatabase(path)
+    auto txn = db.begin()
+    txn.rebuildFromIndex(batch)
+    txn.commit()
+    assert (db.get(b"") ?? b"") == b"b"
+    batch.close()
+    db.close()
+end
+
+func operations(string path)
+    auto db, families = rocksdb.openColumnFamilies(path, ["default", "items"], true, true, uint64Add=true)
+    auto items = families[1]
+    auto batch = rocksdb.IndexedWriteBatch()
+    bytes one = b"\x01\0\0\0\0\0\0\0"
+    bytes three = b"\x03\0\0\0\0\0\0\0"
+    batch.put(b"once", b"v")
+    batch.singleDelete(b"once")
+    batch.put(b"once", b"v", items)
+    batch.singleDelete(b"once", items)
+    batch.put(b"gone", b"v", items)
+    batch.remove(b"gone", items)
+    batch.merge(b"k", one)
+    batch.merge(b"k", one, items)
+    batch.mergeParts([b"", b"k"], [b"\x02\0", b"\0\0\0\0\0\0"])
+    batch.mergeParts([b"k"], [b"\x02", b"\0\0\0\0\0\0\0"], items)
+    batch.putLogData(b"metadata\0")
+    assert batch.count() == 10
+    assert (db.getIndexed(batch, b"k") ?? b"") == three
+    assert (db.getIndexed(batch, b"k", items) ?? b"") == three
+    db.writeIndexed(batch)
+    assert db.get(b"once") == null and items.get(b"once") == null
+    assert (db.get(b"k") ?? b"") == three and (items.get(b"k") ?? b"") == three
+    batch.clear()
+    batch.close()
+    for family in families
+        family.close()
+    end
+    db.close()
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    overlay(path)
+    limits(path + "-limit")
+    operations(path + "-merge")
+    print("RocksDB indexed batches and iterators ok")
+    return 0
+end
