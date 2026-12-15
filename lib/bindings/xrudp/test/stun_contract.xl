@@ -1,0 +1,45 @@
+import "xrudp" as r
+
+func main(...) as int
+    c_uchar[12] tx
+    tx[0] = c_uchar(77)
+    tx[11] = c_uchar(99)
+    auto packet = Buffer(48)
+    assert packet.resize(28)
+    auto code, n = r.Stun.request(tx, true, packet)
+    assert code == r.XRUDP_OK and n == 28
+    auto status, message = r.Stun.decode(packet)
+    assert status == r.XRUDP_OK and message.Type == r.XRUDP_STUN_BINDING_REQUEST
+    assert message.Fingerprint and message.Transaction[0] == 77 and message.Transaction[11] == 99
+    r.Address address
+    address.Family = c_uchar(4)
+    address.Port = c_ushort(1234)
+    address.Address[0] = c_uchar(127)
+    address.Address[3] = c_uchar(1)
+    assert packet.resize(40)
+    auto sent, size = r.Stun.response(message.Transaction, address, true, packet)
+    assert sent == r.XRUDP_OK and size == 40
+    auto result, answer = r.Stun.decode(packet.toBytes())
+    assert result == r.XRUDP_OK and answer.HasMapped and answer.Mapped.Port == 1234
+    assert answer.Mapped.Address[0] == 127 and answer.Mapped.Address[3] == 1
+    array<c_ushort> unknown = [c_ushort(17), c_ushort(18)]
+    assert packet.resize(48)
+    auto failed, length = r.Stun.error(tx, c_ushort(420), unknown, -1, true, packet)
+    assert failed == r.XRUDP_OK and length == 44
+    assert packet.resize(int(length))
+    auto got, errorMessage = r.Stun.decode(packet)
+    assert got == r.XRUDP_OK and errorMessage.Type == r.XRUDP_STUN_BINDING_ERROR
+    assert errorMessage.ErrorCode == 420 and errorMessage.UnknownCount == 0
+    auto before = packet.toBytes()
+    auto rejected, count = r.Stun.error(tx, c_ushort(400), unknown, -1, true, packet)
+    assert rejected == r.XRUDP_ARGUMENT and count == 0 and packet.toBytes() == before
+    auto empty, missing = r.Stun.error(tx, c_ushort(420), unknown, 0, false, packet)
+    assert empty == r.XRUDP_ARGUMENT and missing == 0
+    unknown[1] = c_ushort(32768)
+    auto optional, skipped = r.Stun.error(tx, c_ushort(420), unknown, -1, false, packet)
+    assert optional == r.XRUDP_ARGUMENT and skipped == 0 and packet.toBytes() == before
+    auto prefix, used = r.Stun.error(tx, c_ushort(420), unknown, 1, false, packet)
+    assert prefix == r.XRUDP_OK and used == 36
+    println("xrudp STUN transaction and address passed")
+    return 0
+end

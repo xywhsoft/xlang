@@ -267,3 +267,79 @@ int xrudpStreamReference(size_t count, int scenario, RudpSample* sample)
     xrtRudpReceiveDestroy(rx);
     return ok;
 }
+
+int xrudpAddressReference(size_t count, int scenario, RudpSample* sample)
+{
+    xrudpaddress server = {4, 3478, 0, {127, 0, 0, 1}}, mapped = server;
+    mapped.Port = 4040;
+    unsigned char tx[12] = {1}, output[44], input[40];
+    tx[11] = 7;
+    xrudpaddress addresses[] = {server, mapped};
+    uint16_t unknown[] = {17, 18};
+    xrudpdiscovery job;
+    xrudppunch sender;
+    size_t n;
+    uint64_t due;
+    int ok = xrtRudpDiscoveryInit(&job, &server, 0, 0, true) == XRUDP_OK &&
+             xrtRudpPunchInit(&sender, addresses, 2, 0, 0) == XRUDP_OK &&
+             xrtRudpStunResponse(tx, &mapped, true, input, sizeof(input), &n) == XRUDP_OK && n == 40;
+    if (ok && scenario == 7)
+        ok = xrtRudpDiscoveryNext(&job, 1, output, sizeof(output), &n, &due) == XRUDP_OK &&
+             n == 28 && xrtRudpDiscoverySent(&job, 1) == XRUDP_OK;
+    RudpSample before;
+    xrudpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        xrudpstunmessage packet;
+        if (scenario == 0)
+            ok = xrtRudpStunRequest(tx, true, output, sizeof(output), &n) == XRUDP_OK && n == 28;
+        else if (scenario == 1)
+            ok = xrtRudpStunIndication(tx, true, output, sizeof(output), &n) == XRUDP_OK && n == 28;
+        else if (scenario == 2)
+            ok = xrtRudpStunResponse(tx, &mapped, true, output, sizeof(output), &n) == XRUDP_OK && n == 40;
+        else if (scenario == 3)
+            ok = xrtRudpStunError(tx, 420, unknown, 2, true, output, sizeof(output), &n) == XRUDP_OK && n == 44;
+        else if (scenario == 4)
+            ok = xrtRudpStunDecode(input, sizeof(input), &packet) == XRUDP_OK &&
+                 packet.Mapped.Port == 4040 && packet.Transaction[11] == 7;
+        else if (scenario == 5)
+            ok = xrtRudpStunDecode(input, sizeof(input) - 1, &packet) == XRUDP_TRUNCATED;
+        else if (scenario == 6)
+            ok = xrtRudpDiscoveryNext(&job, 1, output, sizeof(output), &n, &due) == XRUDP_OK && n == 28;
+        else if (scenario == 7)
+            ok = xrtRudpDiscoveryNext(&job, 2, output, sizeof(output), &n, &due) == XRUDP_TIMEOUT &&
+                 n == 0 && due == 500001;
+        else if (scenario == 8) {
+            xrudpdiscoverystate state;
+            ok = xrtRudpDiscoveryState(&job, &state) == XRUDP_OK &&
+                 state.Server.Port == 3478 && state.DeadlineUs == 39500000;
+        } else if (scenario == 9) {
+            xrudpaddress target;
+            uint32_t index;
+            ok = xrtRudpPunchNext(&sender, 1, output, sizeof(output), &n, &target, &index, &due) == XRUDP_OK &&
+                 n == 28 && target.Port == 3478 && index == 0;
+        } else if (scenario == 10) {
+            xrudppunchstate state;
+            ok = xrtRudpPunchState(&sender, &state) == XRUDP_OK &&
+                 state.Count == 2 && state.Candidates[1].Address.Port == 4040;
+        } else if (scenario == 11) {
+            ok = xrtRudpPunchInit(&sender, addresses, 2, 0, 0) == XRUDP_OK;
+        } else if (scenario == 12) {
+            xrudpdiscovery fresh;
+            ok = xrtRudpDiscoveryInit(&fresh, &server, 0, 0, true) == XRUDP_OK;
+            xrtSecureZero(&fresh, sizeof(fresh));
+        } else {
+            xrudppunch fresh;
+            ok = xrtRudpPunchInit(&fresh, addresses, 2, 0, 0) == XRUDP_OK;
+            xrtSecureZero(&fresh, sizeof(fresh));
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrudpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xrtSecureZero(&sender, sizeof(sender));
+    xrtSecureZero(&job, sizeof(job));
+    return ok;
+}

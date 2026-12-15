@@ -1,0 +1,19 @@
+import "xrudp" as r
+
+// 固定事务号仅用于离线观察报文。真实查询由 Discovery 生成新的随机事务号。
+func main(...) as int
+    c_uchar[12] id
+    id[0] = c_uchar(7)
+    id[11] = c_uchar(42)
+    auto packet = Buffer(28)
+    if not packet.resize(28) then throw RuntimeError "无法准备输出空间" end
+    auto sent, n = r.Stun.request(id, true, packet)
+    if sent != r.XRUDP_OK or n != 28 then throw RuntimeError "无法编码请求" end
+    auto result, message = r.Stun.decode(packet)
+    if result != r.XRUDP_OK then throw RuntimeError "请求格式有误" end
+    println("request bytes", n)
+    println("transaction ends", message.Transaction[0], message.Transaction[11])
+    // 指纹用于检查报文内容，身份需要独立验证。
+    println("fingerprint", message.Fingerprint)
+    return 0
+end

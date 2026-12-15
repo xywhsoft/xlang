@@ -1,0 +1,33 @@
+import "xrudp" as r
+
+// 只推进内存中的时钟，不调用网络。超时参数用毫秒，时钟用微秒。
+func main(...) as int
+    r.Address server
+    server.Family = c_uchar(4)
+    server.Port = c_ushort(3478)
+    server.Address[0] = c_uchar(127)
+    server.Address[3] = c_uchar(1)
+    auto query = r.Discovery.open(server, uint64(0), c_uint(1000))
+    try
+        auto output = Buffer(28)
+        if not output.resize(28) then throw RuntimeError "无法准备输出空间" end
+        auto code, length, start = query.next(uint64(0), output)
+        if code != r.XRUDP_OK then throw RuntimeError "无法生成查询" end
+        auto first = output.toBytes()
+
+        // 模拟本地队列满，先不调用 sent。再次取出的内容和事务号不变。
+        auto again, n, due = query.next(uint64(10), output)
+        if again != r.XRUDP_OK then throw RuntimeError "无法继续查询" end
+        println("same offer", n == length and output.toBytes() == first)
+        if query.sent(uint64(10)) != r.XRUDP_OK then throw RuntimeError "无法登记发送" end
+        auto waiting, empty, next = query.next(uint64(11), output)
+        if waiting != r.XRUDP_TIMEOUT then throw RuntimeError "预期等待" end
+        auto read, state = query.state()
+        if read != r.XRUDP_OK then throw RuntimeError "无法读取状态" end
+        println("still pending", state.Reason == r.XRUDP_OK)
+        println("attempts and next time", state.Attempts, next)
+    finally
+        query.close()
+    end
+    return 0
+end

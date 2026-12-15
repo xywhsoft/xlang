@@ -39,9 +39,9 @@ class RudpMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 92)
-        self.assertEqual(len(constants), 86)
-        self.assertEqual(sum(map(len, fields.values())), 173)
+        self.assertEqual(len(mapping), 109)
+        self.assertEqual(len(constants), 101)
+        self.assertEqual(sum(map(len, fields.values())), 223)
         self.assertEqual(mapping["xrtRudpDatagramSent"], "Datagrams.sent")
 
     def test_broader_sources_need_review(self):
@@ -76,6 +76,50 @@ class RudpMappingTests(unittest.TestCase):
 
 # Exercise every class, record projection, lifetime and physical argument check.
 MUTATIONS = {
+    "address_StunDecode": ("include/xlang_xrudp_address.h", "xrtRudpStunDecode(data, size, message)"),
+    "address_StunRequest": ("include/xlang_xrudp_address.h", "xrtRudpStunRequest(transaction, fingerprint, output, capacity, written)"),
+    "address_StunIndication": ("include/xlang_xrudp_address.h", "xrtRudpStunIndication(transaction, fingerprint, output, capacity, written)"),
+    "address_StunResponse": ("include/xlang_xrudp_address.h", "xrtRudpStunResponse(transaction, mapped, fingerprint, output, capacity, written)"),
+    "address_StunError": ("include/xlang_xrudp_address.h", "xrtRudpStunError(transaction, code, unknown, count, fingerprint, output, capacity, written)"),
+    "address_DiscoveryInit": ("src/address.xl", "xrtRudpDiscoveryInit"),
+    "address_DiscoveryNext": ("include/xlang_xrudp_address.h", "xrtRudpDiscoveryNext(job, now, output, capacity, written, next)"),
+    "address_DiscoverySent": ("src/address.xl", "xrtRudpDiscoverySent"),
+    "address_DiscoveryInput": ("src/address.xl", "xrtRudpDiscoveryInput"),
+    "address_DiscoveryCancel": ("src/address.xl", "xrtRudpDiscoveryCancel"),
+    "address_DiscoveryState": ("include/xlang_xrudp_address.h", "xrtRudpDiscoveryState(job, state)"),
+    "address_PunchInit": ("src/address.xl", "xrtRudpPunchInit"),
+    "address_PunchNext": ("include/xlang_xrudp_address.h", "xrtRudpPunchNext(job, now, output, capacity, written, target, index, next)"),
+    "address_PunchSent": ("src/address.xl", "xrtRudpPunchSent"),
+    "address_PunchReject": ("src/address.xl", "xrtRudpPunchReject"),
+    "address_PunchCancel": ("src/address.xl", "xrtRudpPunchCancel"),
+    "address_PunchState": ("include/xlang_xrudp_address.h", "xrtRudpPunchState(job, state)"),
+    "address_interval": ("src/address.xl", "uint64 XRUDP_PUNCH_INTERVAL_US"),
+    "address_type": ("src/address.xl", "c_ushort XRUDP_STUN_BINDING_INDICATION"),
+    "address_wire": ("src/address.xl", "c_uchar[16] Address"),
+    "address_transaction": ("src/address.xl", "c_uchar[12] Transaction"),
+    "address_unknown": ("src/address.xl", "c_ushort[16] Unknown"),
+    "address_mapped": ("src/address.xl", "Address Mapped"),
+    "address_remote": ("src/address.xl", "c_ushort RemoteError"),
+    "address_candidate": ("src/address.xl", "Address Address"),
+    "address_targets": ("src/address.xl", "PunchCandidate[8] Candidates"),
+    "address_discovery_open": ("src/address.xl", "@factory(0,0,_rollbackDiscovery)"),
+    "address_punch_open": ("src/address.xl", "@factory(0,0,_rollbackPunch)"),
+    "address_request_id": ("src/address.xl", "request(c_uchar[12]"),
+    "address_indication_id": ("src/address.xl", "indication(c_uchar[12]"),
+    "address_response_id": ("src/address.xl", "response(c_uchar[12]"),
+    "address_error_id": ("src/address.xl", "error(c_uchar[12]"),
+    "address_error_list": ("src/address.xl", "@c_array_input(2,0,\"const uint16_t*\",\"value\")"),
+    "address_punch_list": ("src/address.xl", "@c_array_input(1,0,\"const xrudpaddress*\",\"value\")"),
+    "address_punch_state": ("src/address.xl", "@c_outputs(-1,4,5,6,7)"),
+    "address_discovery_result": ("src/address.xl", "@c_outputs(-1,4,5)"),
+    "address_discovery_input": ("src/address.xl", "input(Address source, Buffer packet"),
+    "address_stun_input": ("src/address.xl", "decode(Buffer packet"),
+    "address_drop_Discovery": ("native/address.c", ".DestroyUnadopted = dropDiscovery"),
+    "address_clear_Discovery": ("native/address.c", "xrtSecureZero(raw, sizeof(xrudpdiscovery))"),
+    "address_open_Discovery": ("include/xlang_xrudp_address.h", "xrtRudpDiscoveryInit(job,"),
+    "address_drop_Punch": ("native/address.c", ".DestroyUnadopted = dropPunch"),
+    "address_clear_Punch": ("native/address.c", "xrtSecureZero(raw, sizeof(xrudppunch))"),
+    "address_open_Punch": ("include/xlang_xrudp_address.h", "xrtRudpPunchInit(job,"),
     "stream_ReceiveDestroy": ("native/stream.c", "xrtRudpReceiveDestroy(raw)"),
     "stream_ReceiveAllocationSize": ("include/xlang_xrudp_stream.h", "xrtRudpReceiveAllocationSize(capacity, output)"),
     "stream_ReceiveCreate": ("include/xlang_xrudp_stream.h", "xrtRudpReceiveCreate(capacity, initialLimit, output)"),

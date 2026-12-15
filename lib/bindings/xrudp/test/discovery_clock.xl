@@ -1,0 +1,43 @@
+import "xrudp" as r
+
+func main(...) as int
+    r.Address server
+    server.Family = c_uchar(4)
+    server.Port = c_ushort(3478)
+    server.Address[0] = c_uchar(127)
+    server.Address[3] = c_uchar(1)
+    auto job = r.Discovery.open(server, uint64(10), c_uint(1000), false)
+    auto packet = Buffer(28)
+    assert packet.resize(19)
+    auto short, zero, due = job.next(uint64(10), packet)
+    assert short == r.XRUDP_LIMIT and zero == 0 and due == 10
+    assert job.sent(uint64(10)) == r.XRUDP_ARGUMENT
+    assert packet.resize(20)
+    auto ok, n, first = job.next(uint64(10), packet)
+    assert ok == r.XRUDP_OK and n == 20
+    auto saved = packet.toBytes()
+    auto again, length, pending = job.next(uint64(30), packet)
+    assert again == r.XRUDP_OK and length == 20 and packet.toBytes() == saved
+    assert job.sent(uint64(31)) == r.XRUDP_OK
+    auto wait, none, next = job.next(uint64(31), packet)
+    assert wait == r.XRUDP_TIMEOUT and none == 0 and next == 500031
+    assert job.init(server, uint64(0), c_uint(999), true) == r.XRUDP_ARGUMENT
+    auto stateCode, before = job.state()
+    assert stateCode == r.XRUDP_OK and before.Reason == r.XRUDP_OK and before.Attempts == 1 and not before.Fingerprint
+    assert before.DeadlineUs == 1000010
+    auto retry, size, now = job.next(next, packet)
+    assert retry == r.XRUDP_OK and size == 20 and packet.toBytes() == saved
+    assert job.sent(next) == r.XRUDP_OK
+    auto expired, last, wake = job.next(before.DeadlineUs, packet)
+    assert expired == r.XRUDP_TIMEOUT and last == 0 and wake == uint64(-1)
+    auto final, after = job.state()
+    assert final == r.XRUDP_OK and after.Reason == r.XRUDP_TIMEOUT and after.Attempts == 2
+    assert job.cancel() == r.XRUDP_DONE
+    assert job.init(server, uint64(100), c_uint(0), true) == r.XRUDP_OK
+    auto fresh, restarted = job.state()
+    assert fresh == r.XRUDP_OK and restarted.DeadlineUs == 39500100 and restarted.Attempts == 0
+    assert r.XRUDP_DISCOVERY_ATTEMPTS_MAX == 7 and r.XRUDP_DISCOVERY_DEFAULT_TIMEOUT_MS == 39500
+    job.close()
+    println("xrudp discovery reoffers, backoff, absolute timeout and failed reinitialization passed")
+    return 0
+end

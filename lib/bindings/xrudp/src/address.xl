@@ -1,0 +1,104 @@
+export const c_uint XRUDP_STUN_HEADER_SIZE = 20
+export const c_uint XRUDP_STUN_TRANSACTION_SIZE = 12
+export const c_uint XRUDP_STUN_PACKET_MAX = 512
+export const c_uint XRUDP_STUN_ATTRIBUTES_MAX = 64
+export const c_uint XRUDP_STUN_UNKNOWN_MAX = 16
+export const c_ushort XRUDP_STUN_BINDING_REQUEST = 1
+export const c_ushort XRUDP_STUN_BINDING_INDICATION = 17
+export const c_ushort XRUDP_STUN_BINDING_SUCCESS = 257
+export const c_ushort XRUDP_STUN_BINDING_ERROR = 273
+
+export extern "xrudpaddress" struct Address @header("xlang_xrudp_address.h")
+    c_uchar Family
+    c_ushort Port
+    c_uint Zone
+    c_uchar[16] Address
+end
+
+export extern "xrudpstunmessage" struct StunMessage @header("xlang_xrudp_address.h")
+    Address Mapped
+    c_uchar[12] Transaction
+    c_ushort Type
+    c_ushort ErrorCode
+    c_ushort[16] Unknown
+    c_uchar UnknownCount
+    bool HasMapped
+    bool Fingerprint
+    bool Integrity
+end
+
+export class Stun
+    static extern "xl6RudpStunDecode" @header("xlang_xrudp_address.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func decode(bytes packet) as (c_int, StunMessage)
+    static extern "xl6RudpStunDecode" @header("xlang_xrudp_address.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func decode(Buffer packet) as (c_int, StunMessage)
+    static extern "xl6RudpStunRequest" @header("xlang_xrudp_address.h") @no_raise @c_ref(0) @c_span(2,"void*","size_t") @c_outputs(-1,4) func request(c_uchar[12] transaction, bool fingerprint, Buffer output) as (c_int, c_size)
+    static extern "xl6RudpStunIndication" @header("xlang_xrudp_address.h") @no_raise @c_ref(0) @c_span(2,"void*","size_t") @c_outputs(-1,4) func indication(c_uchar[12] transaction, bool fingerprint, Buffer output) as (c_int, c_size)
+    static extern "xl6RudpStunResponse" @header("xlang_xrudp_address.h") @no_raise @c_ref(0) @c_ref(1) @c_span(3,"void*","size_t") @c_outputs(-1,5) func response(c_uchar[12] transaction, Address mapped, bool fingerprint, Buffer output) as (c_int, c_size)
+    static extern "xl6RudpStunError" @header("xlang_xrudp_address.h") @no_raise @c_ref(0) @c_array_group(2,2,1,"size_t",3) @c_array_input(2,0,"const uint16_t*","value") @c_span(5,"void*","size_t") @c_outputs(-1,7) func error(c_uchar[12] transaction, c_ushort code, array<c_ushort> unknown, int count, bool fingerprint, Buffer output) as (c_int, c_size)
+end
+
+export const c_uint XRUDP_DISCOVERY_ATTEMPTS_MAX = 7
+export const c_uint XRUDP_DISCOVERY_DEFAULT_TIMEOUT_MS = 39500
+export const c_uint XRUDP_PUNCH_CANDIDATES_MAX = 8
+export const c_uint XRUDP_PUNCH_INDICATIONS_MAX = 6
+export const c_uint XRUDP_PUNCH_DEFAULT_TIMEOUT_MS = 8000
+export const uint64 XRUDP_PUNCH_INTERVAL_US = 50000
+
+export extern "xrudpdiscoverystate" struct DiscoveryState @header("xlang_xrudp_address.h")
+    Address Server
+    Address Mapped
+    c_uint Reason
+    uint64 StartedUs
+    uint64 DeadlineUs
+    uint64 NextUs
+    uint64 Discarded
+    c_uint Attempts
+    c_ushort RemoteError
+    bool Fingerprint
+end
+
+extern "xl6RudpDiscoveryRollback" @header("xlang_xrudp_address.h") @no_raise func _rollbackDiscovery(Discovery job)
+
+export extern "xrudpdiscovery*" class Discovery @header("xlang_xrudp_address.h") @lifetime("owned") @policy("xl6RudpDiscoveryPolicy")
+    native point handle
+    static extern "xl6RudpDiscoveryOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(0,0,_rollbackDiscovery) @c_inplace("xrudpdiscovery") func open(Address server, uint64 nowUs, c_uint timeoutMs=0, bool fingerprint=true) as Discovery
+    extern "xrtRudpDiscoveryInit" @no_raise @c_ref(0) func init(Address server, uint64 nowUs, c_uint timeoutMs, bool fingerprint) as c_uint
+    extern "xl6RudpDiscoveryNext" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4,5) func next(uint64 nowUs, Buffer output) as (c_int, c_size, uint64)
+    extern "xrtRudpDiscoverySent" @no_raise func sent(uint64 nowUs) as c_uint
+    extern "xrtRudpDiscoveryInput" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") func input(Address source, bytes packet, uint64 nowUs) as c_uint
+    extern "xrtRudpDiscoveryInput" @no_raise @c_ref(0) @c_span(1,"const void*","size_t") func input(Address source, Buffer packet, uint64 nowUs) as c_uint
+    extern "xrtRudpDiscoveryCancel" @no_raise func cancel() as c_uint
+    extern "xl6RudpDiscoveryState" @no_raise @c_const(0) @c_outputs(-1,1) func state() as (c_int, DiscoveryState)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xrudppunchcandidate" struct PunchCandidate @header("xlang_xrudp_address.h")
+    Address Address
+    c_uint Reason
+    c_uint Sent
+end
+
+export extern "xrudppunchstate" struct PunchState @header("xlang_xrudp_address.h")
+    PunchCandidate[8] Candidates
+    c_uint Reason
+    c_uint Count
+    c_uint Sent
+    c_uint Completed
+    c_uint Failed
+    uint64 StartedUs
+    uint64 DeadlineUs
+    uint64 NextUs
+end
+
+extern "xl6RudpPunchRollback" @header("xlang_xrudp_address.h") @no_raise func _rollbackPunch(Punch job)
+
+export extern "xrudppunch*" class Punch @header("xlang_xrudp_address.h") @lifetime("owned") @policy("xl6RudpPunchPolicy")
+    native point handle
+    static extern "xl6RudpPunchOpen" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const xrudpaddress*","value") @c_result("owned_view") @factory(0,0,_rollbackPunch) @c_inplace("xrudppunch") func open(array<Address> candidates, int count, uint64 nowUs, c_uint timeoutMs=0) as Punch
+    extern "xrtRudpPunchInit" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const xrudpaddress*","value") func init(array<Address> candidates, int count, uint64 nowUs, c_uint timeoutMs) as c_uint
+    extern "xl6RudpPunchNext" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4,5,6,7) func next(uint64 nowUs, Buffer output) as (c_int, c_size, Address, c_uint, uint64)
+    extern "xrtRudpPunchSent" @no_raise func sent(c_uint index, uint64 nowUs) as c_uint
+    extern "xrtRudpPunchReject" @no_raise func reject(c_uint index, uint64 nowUs) as c_uint
+    extern "xrtRudpPunchCancel" @no_raise func cancel() as c_uint
+    extern "xl6RudpPunchState" @no_raise @c_const(0) @c_outputs(-1,1) func state() as (c_int, PunchState)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

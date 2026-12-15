@@ -1,0 +1,32 @@
+import "xrudp" as r
+
+// 对两个预先选定的本机地址做离线调度。示例只模拟本地发送队列接收数据。
+func main(...) as int
+    r.Address first
+    first.Family = c_uchar(4)
+    first.Port = c_ushort(31001)
+    first.Address[0] = c_uchar(127)
+    first.Address[3] = c_uchar(1)
+    auto second = first
+    second.Port = c_ushort(31002)
+    array<r.Address> candidates = [first, second]
+    auto job = r.Punch.open(candidates, -1, uint64(0))
+    try
+        auto packet = Buffer(28)
+        if not packet.resize(28) then throw RuntimeError "无法准备输出空间" end
+        for turn in range(2)
+            auto code, state = job.state()
+            if code != r.XRUDP_OK or state.Reason != r.XRUDP_OK then throw RuntimeError "本轮已结束" end
+            auto now = state.NextUs
+            auto ready, size, target, index, due = job.next(now, packet)
+            if ready != r.XRUDP_OK then throw RuntimeError "无法取得待发数据" end
+            println("time and port", now, target.Port)
+            if job.sent(index, now) != r.XRUDP_OK then throw RuntimeError "无法登记发送" end
+        end
+        // 得到本地接收确认后仍不知道对方是否收到。本例到这里就取消余下调度。
+        println("cancelled", job.cancel() == r.XRUDP_CANCELLED)
+    finally
+        job.close()
+    end
+    return 0
+end

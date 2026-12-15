@@ -1,0 +1,39 @@
+import "xrudp" as r
+
+// Independent vectors from XRT extlibs/xrudp/tests/test_stun.c.
+func checkResponse(bytes packet, int family)
+    auto ok, m = r.Stun.decode(packet)
+    assert ok == r.XRUDP_OK and m.Type == r.XRUDP_STUN_BINDING_SUCCESS
+    assert m.HasMapped and m.Fingerprint and not m.Integrity and m.UnknownCount == 0
+    assert m.Mapped.Family == family and m.Mapped.Port == 32853 and m.Mapped.Zone == 0
+    assert m.Transaction[0] == 1 and m.Transaction[11] == 118
+    if family == 4 then
+        assert m.Mapped.Address[0] == 192 and m.Mapped.Address[3] == 1 and m.Mapped.Address[15] == 0
+    else
+        assert m.Mapped.Address[0] == 32 and m.Mapped.Address[3] == 184 and m.Mapped.Address[15] == 119
+    end
+    auto output = Buffer(packet.length)
+    assert output.resize(packet.length)
+    auto written, n = r.Stun.response(m.Transaction, m.Mapped, true, output)
+    assert written == r.XRUDP_OK and n == c_size(packet.length) and output.toBytes() == packet
+    for i in range(packet.length)
+        assert output.resize(i)
+        auto truncated, unused = r.Stun.decode(r.Wire.slice(packet, c_size(0), c_size(i)))
+        assert truncated != r.XRUDP_OK
+        auto before = output.toBytes()
+        auto small, none = r.Stun.response(m.Transaction, m.Mapped, true, output)
+        assert small != r.XRUDP_OK and none == 0 and output.toBytes() == before
+    end
+    assert output.resize(28)
+    auto sent, bytesWritten = r.Stun.indication(m.Transaction, true, output)
+    assert sent == r.XRUDP_OK and bytesWritten == 28 and output.toBytes() == b"\x00\x11\x00\x08\x21\x12\xa4\x42\x01\x23\x45\x67\x89\xab\xcd\xef\x10\x32\x54\x76\x80\x28\x00\x04\x7b\xcf\x29\xf5"
+end
+
+func main(...) as int
+    checkResponse(b"\x01\x01\x00\x14\x21\x12\xa4\x42\x01\x23\x45\x67\x89\xab\xcd\xef\x10\x32\x54\x76\x00\x20\x00\x08\x00\x01\xa1\x47\xe1\x12\xa6\x43\x80\x28\x00\x04\x7c\x30\x65\xf9", 4)
+    checkResponse(b"\x01\x01\x00\x20\x21\x12\xa4\x42\x01\x23\x45\x67\x89\xab\xcd\xef\x10\x32\x54\x76\x00\x20\x00\x14\x00\x02\xa1\x47\x01\x13\xa9\xfa\x13\x17\x13\x1f\x89\xba\xef\xdc\x54\x67\x32\x01\x80\x28\x00\x04\xba\xd7\x1e\x9d", 6)
+    auto corrupted, invalid = r.Stun.decode(b"\x01\x01\x00\x14\x21\x12\xa4\x42\x01\x23\x45\x67\x89\xab\xcd\xef\x10\x32\x54\x76\x00\x20\x00\x08\x00\x01\xa1\x47\xe1\x12\xa6\x43\x80\x28\x00\x04\x7c\x30\x65\xf8")
+    assert corrupted == r.XRUDP_MALFORMED
+    println("xrudp STUN independent IPv4 and IPv6 vectors, truncated input and short output passed")
+    return 0
+end

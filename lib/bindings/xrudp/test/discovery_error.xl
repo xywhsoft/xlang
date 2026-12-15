@@ -1,0 +1,37 @@
+import "xrudp" as r
+
+func main(...) as int
+    r.Address server
+    server.Family = c_uchar(4)
+    server.Port = c_ushort(3478)
+    server.Address[0] = c_uchar(127)
+    server.Address[3] = c_uchar(1)
+    auto job = r.Discovery.open(server, uint64(0))
+    auto buffer = Buffer(40)
+    assert buffer.resize(28)
+    auto ready, n, due = job.next(uint64(1), buffer)
+    assert ready == r.XRUDP_OK and n == 28 and job.sent(uint64(1)) == r.XRUDP_OK
+    auto status, req = r.Stun.decode(buffer)
+    assert status == r.XRUDP_OK
+    assert buffer.resize(32)
+    auto untagged, bytesWritten = r.Stun.response(req.Transaction, server, false, buffer)
+    assert untagged == r.XRUDP_OK and bytesWritten == 32
+    assert job.input(server, buffer, uint64(2)) == r.XRUDP_BACKPRESSURE
+    auto other = req.Transaction
+    other[0] = c_uchar(int(other[0]) ^ 1)
+    assert buffer.resize(40)
+    auto mismatch, size = r.Stun.response(other, server, true, buffer)
+    assert mismatch == r.XRUDP_OK and size == 40
+    assert job.input(server, buffer, uint64(3)) == r.XRUDP_BACKPRESSURE
+    array<c_ushort> empty = []
+    assert buffer.resize(36)
+    auto sent, length = r.Stun.error(req.Transaction, c_ushort(400), empty, -1, true, buffer)
+    assert sent == r.XRUDP_OK and length == 36
+    assert job.input(server, buffer, uint64(4)) == r.XRUDP_PROTOCOL_MISMATCH
+    auto got, final = job.state()
+    assert got == r.XRUDP_OK and final.Reason == r.XRUDP_PROTOCOL_MISMATCH
+    assert final.Discarded == 2 and final.RemoteError == 400 and final.Mapped.Port == 0
+    job.close()
+    println("xrudp discovery ignores unmatched transactions and reports remote errors passed")
+    return 0
+end

@@ -7,6 +7,8 @@
 #define XRUDP_MODULE_RUDP_CONGESTION
 #define XRUDP_MODULE_RUDP_RECEIVE
 #define XRUDP_MODULE_RUDP_MESSAGE
+#define XRUDP_MODULE_RUDP_DISCOVERY
+#define XRUDP_MODULE_RUDP_PUNCH
 #include "../vendor/xrudp.h"
 
 #endif

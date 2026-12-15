@@ -1,4 +1,4 @@
-"""Audit all XRUDP declarations and verify wire, datagram, recovery and stream contracts with xl."""
+"""Audit all XRUDP declarations and verify wire, datagram, recovery, stream and address contracts with xl."""
 
 import argparse
 import hashlib
@@ -19,6 +19,16 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xrudp"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "stun_contract": "xrudp STUN transaction and address passed",
+    "stun_vectors": "xrudp STUN independent IPv4 and IPv6 vectors, truncated input and short output passed",
+    "stun_attributes": "xrudp STUN required attributes, integrity presence and address constraints passed",
+    "discovery_contract": "xrudp discovery requires admission and the configured source before publishing a mapping",
+    "discovery_clock": "xrudp discovery reoffers, backoff, absolute timeout and failed reinitialization passed",
+    "discovery_error": "xrudp discovery ignores unmatched transactions and reports remote errors passed",
+    "punch_contract": "xrudp punch fairness, indication admission, hard route failure and candidate snapshots passed",
+    "punch_limits": "xrudp punch invalid input, retries, six admissions and absolute deadline passed",
+    "address_owner": "xrudp address job owner checks, aliases and snapshot lifetime passed",
+    "address_allocations": "xrudp address constructor rollback and allocation-free wire and admission operations passed",
     "receive_contract": "xrudp receive holes, overlap, credit and final offsets passed",
     "receive_batch": "xrudp multi-stream preflight, aggregate credit and atomic overlap rejection passed",
     "receive_stop": "xrudp local stop, discarded offsets, reset and credit release passed",
@@ -50,6 +60,10 @@ CONTRACTS = {
     "allocation_contract": "xrudp allocation rollback, snapshot retry and fixed-memory operations passed",
 }
 EXAMPLES = {
+    "stun_packet": "request bytes 28\ntransaction ends 7 42\nfingerprint true",
+    "discovery_retry": "same offer true\nstill pending true\nattempts and next time 1 500010",
+    "discovery_mapping": "server port 3478\nmapped port 40000",
+    "candidate_turns": "time and port 0 31001\ntime and port 50000 31002\ncancelled true",
     "fill_gap": "charged and stored 6 3\nready false\nadditional credit 0\nin order true\nclean EOF true",
     "send_credit": "queued and sendable 4 2\ncredit used 2\nnext offset and size 2 2\ncarries FIN true",
     "batch_credit": "unchanged true\ncredit required 6\nstreams and bytes 2 6",
@@ -65,7 +79,8 @@ EXAMPLES = {
     "ack_commit": "events needed 1\ntag 42\nbytes acknowledged 120",
     "pacing": "send at us 0\nsend at us 0\nsend at us 10000",
 }
-MODULES = ("WIRE", "DATAGRAM", "ACK", "TIMING", "SENT", "CONGESTION", "RECEIVE", "TRANSMIT", "MESSAGE")
+MODULES = ("WIRE", "DATAGRAM", "ACK", "TIMING", "SENT", "CONGESTION", "RECEIVE", "TRANSMIT", "MESSAGE",
+           "STUN", "DISCOVERY", "PUNCH")
 
 
 def lock_inputs(xrt, out):
@@ -100,6 +115,23 @@ def selected(items):
 # physical arguments below are independent of the declarations being tested.
 # Empty call expressions denote direct declarations.
 OPERATIONS = {
+    "StunDecode": ("Stun.decode", "xl6RudpStunDecode", "data, size, message"),
+    "StunRequest": ("Stun.request", "xl6RudpStunRequest", "transaction, fingerprint, output, capacity, written"),
+    "StunIndication": ("Stun.indication", "xl6RudpStunIndication", "transaction, fingerprint, output, capacity, written"),
+    "StunResponse": ("Stun.response", "xl6RudpStunResponse", "transaction, mapped, fingerprint, output, capacity, written"),
+    "StunError": ("Stun.error", "xl6RudpStunError", "transaction, code, unknown, count, fingerprint, output, capacity, written"),
+    "DiscoveryInit": ("Discovery.init", "xrtRudpDiscoveryInit", ""),
+    "DiscoveryNext": ("Discovery.next", "xl6RudpDiscoveryNext", "job, now, output, capacity, written, next"),
+    "DiscoverySent": ("Discovery.sent", "xrtRudpDiscoverySent", ""),
+    "DiscoveryInput": ("Discovery.input", "xrtRudpDiscoveryInput", ""),
+    "DiscoveryCancel": ("Discovery.cancel", "xrtRudpDiscoveryCancel", ""),
+    "DiscoveryState": ("Discovery.state", "xl6RudpDiscoveryState", "job, state"),
+    "PunchInit": ("Punch.init", "xrtRudpPunchInit", ""),
+    "PunchNext": ("Punch.next", "xl6RudpPunchNext", "job, now, output, capacity, written, target, index, next"),
+    "PunchSent": ("Punch.sent", "xrtRudpPunchSent", ""),
+    "PunchReject": ("Punch.reject", "xrtRudpPunchReject", ""),
+    "PunchCancel": ("Punch.cancel", "xrtRudpPunchCancel", ""),
+    "PunchState": ("Punch.state", "xl6RudpPunchState", "job, state"),
     "ReceiveDestroy": ("Receive.close", "xrtRudpReceiveDestroy", "raw"),
     "ReceiveAllocationSize": ("Receive.allocationSize", "xl6RudpReceiveAllocationSize", "capacity, output"),
     "ReceiveCreate": ("Receive.open", "xl6RudpReceiveCreate", "capacity, initialLimit, output"),
@@ -201,6 +233,11 @@ OPERATIONS = {
     "DatagramRead": ("Datagrams.read", "xl6RudpDatagramRead", "pool, output, capacity, now, info"),
 }
 DIRECT_RECORDS = {
+    "Address": "c_uchar c_ushort c_uint c_uchar[16]",
+    "StunMessage": "Address c_uchar[12] c_ushort c_ushort c_ushort[16] c_uchar bool bool bool",
+    "DiscoveryState": "Address Address c_uint uint64 uint64 uint64 uint64 c_uint c_ushort bool",
+    "PunchCandidate": "Address c_uint c_uint",
+    "PunchState": "PunchCandidate[8] c_uint c_uint c_uint c_uint c_uint uint64 uint64 uint64",
     "ReceiveState": "uint64 " * 5 + "c_uint " * 6,
     "ReceiveChange": "uint64 uint64 uint64 c_uint c_uint",
     "ReceiveBatchChange": "uint64 uint64 uint64 c_uint c_uint",
@@ -234,14 +271,15 @@ BYTE_CONSTANTS = {"XRUDP_STREAM_FIN", "XRUDP_DATAGRAM_SEQUENCED", "XRUDP_DATAGRA
 
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
-    if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl"]
-            or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c"]
-            or artifact["xrtModules"] != ["XRT_MODULE_CORE"] or artifact["includeDirs"] != ["include"]):
+    if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl", "src/recovery.xl", "src/stream.xl", "src/address.xl"]
+            or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c", "native/recovery.c", "native/stream.c", "native/address.c"]
+            or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_CRC32", "XRT_MODULE_RANDOM_SECURE"]
+            or artifact["includeDirs"] != ["include"]):
         raise ValueError("unexpected XRUDP module selection")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
     native = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
                        (*artifact["cSources"], "include/xlang_xrudp_wire.h", "include/xlang_xrudp_datagram.h",
-                        "include/xlang_xrudp_recovery.h", "include/xlang_xrudp_stream.h"))
+                        "include/xlang_xrudp_recovery.h", "include/xlang_xrudp_stream.h", "include/xlang_xrudp_address.h"))
     source = " ".join(native.split())
     constants = {}
     expected = selected(table["macros"]) | selected(table["enumerators"])
@@ -249,9 +287,10 @@ def language_mapping(table, manifest):
         if key not in expected or key in constants:
             raise ValueError(f"unexpected or duplicate constant {key}")
         required = ("c_int" if expected[key][0].get("owner") == "xrudpresult" else
+                    "c_ushort" if key.startswith("XRUDP_STUN_BINDING_") else
                     "c_uchar" if key in BYTE_CONSTANTS else
                     "uint64" if key in ("XRUDP_DATAGRAM_LIFETIME_MAX_US", "XRUDP_INITIAL_RTT_US",
-                                         "XRUDP_TIMER_GRANULARITY_US") else "c_uint")
+                                         "XRUDP_TIMER_GRANULARITY_US", "XRUDP_PUNCH_INTERVAL_US") else "c_uint")
         if kind != required:
             raise ValueError(f"wrong type for {key}")
         constants[key] = int(value)
@@ -263,10 +302,8 @@ def language_mapping(table, manifest):
         if [row.split() for row in block.splitlines()] != [[t, k] for t, k in zip(types.split(), names, strict=True)]:
             raise ValueError(f"review XRUDP record {public}")
 
-    # Address is declared alongside the codec but is first used by later
-    # transport APIs. Keep its ABI in the full probe, outside current coverage.
     fields = {key: list(field_names(row[0].get("fieldDeclarations", [])))
-              for key, row in selected(table["records"]).items() if key != "xrudpaddress"}
+              for key, row in selected(table["records"]).items()}
     for public, kinds in DIRECT_RECORDS.items():
         name = "xrudp" + (public.removesuffix("State") if public in ("CongestionState", "RttState") else public).lower()
         record(name, public, fields[name], kinds)
@@ -274,7 +311,10 @@ def language_mapping(table, manifest):
         if fields[key] != original.split():
             raise ValueError(f"review XRUDP projection {key}")
         record("XL6Rudp" + alias, public, names.split(), kinds)
-    if (len(fields) != 31 or fields["xrudpreceiveframe"] != ["Receive", "Offset", "Data", "Size", "Fin"]
+    if (len(fields) != 38
+            or fields["xrudpdiscovery"] != ["State", "_Now", "_SendAt", "_FinishAt", "_Transaction", "_Request", "_Size", "_Offered"]
+            or fields["xrudppunch"] != ["State", "_Now", "_SendAt", "_Due", "_Transactions", "_Cursor", "_Offered"]
+            or fields["xrudpreceiveframe"] != ["Receive", "Offset", "Data", "Size", "Fin"]
             or fields["xrudpack"] != ["DelayUs", "Count", "Ranges"]
             or fields["xrudpackset"] != ["Count", "LargestAtUs", "Ranges"] or fields["xrudpreplay"] != ["Largest", "Bits"]
             or fields["xrudpdatagramview"] != ["Info", "Data"]
@@ -302,7 +342,7 @@ def language_mapping(table, manifest):
         rows = [line for line in blocks[owner].splitlines() if re.search(call, line)]
         spans = suffix in {"PacketEncode", "PacketDecode", "FrameNext", "FrameAppend", "FramesValidate",
                            "DatagramInput", "DatagramWrite", "AckDecode", "ReceivePush", "ReceiveCheck",
-                           "TransmitWrite", "TransmitMessageWrite", "MessagePush"}
+                           "TransmitWrite", "TransmitMessageWrite", "MessagePush", "StunDecode", "DiscoveryInput"}
         if not rows or len(rows) != 1 + int(spans):
             raise ValueError(f"missing or duplicate declaration for {name}")
         if spans and ("bytes " not in rows[0] or rows[0].replace("bytes ", "Buffer ") != rows[1]
@@ -323,6 +363,15 @@ def language_mapping(table, manifest):
     columns = ('(array<Receive> receivers, array<uint64> offsets, array<bytes> payloads, array<bool> fins, '
                'int count, uint64 remainingCredit) as (c_int, ReceiveBatchChange)')
     contracts = (
+        '@factory(0,0,_rollbackDiscovery) @c_inplace("xrudpdiscovery") func open(Address server, uint64 nowUs,',
+        '@factory(0,0,_rollbackPunch) @c_inplace("xrudppunch") func open(array<Address> candidates, int count,',
+        '@c_outputs(-1,4,5) func next(uint64 nowUs, Buffer output) as (c_int, c_size, uint64)',
+        '@c_outputs(-1,4,5,6,7) func next(uint64 nowUs, Buffer output) as (c_int, c_size, Address, c_uint, uint64)',
+        'func request(c_uchar[12] transaction, bool fingerprint, Buffer output)',
+        'func indication(c_uchar[12] transaction, bool fingerprint, Buffer output)',
+        'func response(c_uchar[12] transaction, Address mapped, bool fingerprint, Buffer output)',
+        'func error(c_uchar[12] transaction, c_ushort code, array<c_ushort> unknown, int count,',
+        '@c_array_group(2,2,1,"size_t",3) @c_array_input(2,0,"const uint16_t*","value")',
         frame + "checkBatch" + columns, frame + "pushBatch" + columns,
         '@factory(2,0,_destroyReceive) func open(c_uint capacity, uint64 initialLimit) as Receive',
         '@factory(2,0,_destroyTransmit) func open(c_uint capacity, uint64 peerLimit) as Transmit',
@@ -357,6 +406,11 @@ def language_mapping(table, manifest):
         '@c_const(0) func largest() as uint64', '@c_output(2,1) func word(c_size index) as uint64',
     )
     projections = (
+        ".Destroy = dropDiscovery, .DestroyUnadopted = dropDiscovery",
+        ".Destroy = dropPunch, .DestroyUnadopted = dropPunch",
+        "xrtSecureZero(raw, sizeof(xrudpdiscovery))", "xrtSecureZero(raw, sizeof(xrudppunch))",
+        "xrtRudpDiscoveryInit(job, server, now, timeout, fingerprint)",
+        "xrtRudpPunchInit(job, candidates, count, now, timeout)",
         ".Destroy = dropReceive", ".Destroy = dropTransmit", ".Destroy = dropMessage",
         "#define xl6RudpAckSetInit xrtRudpAckSetInit", "return set->LargestAtUs", "return ack->DelayUs",
         "getRange(ack->Ranges, ack->Count, index, output)", "getRange(set->Ranges, set->Count, index, output)",
@@ -384,6 +438,10 @@ def language_mapping(table, manifest):
             or source.count(".Destroy = freeRecord, .DestroyUnadopted = freeRecord") != 4
             or language.count("func get(c_size index) as AckRange") != 2):
         raise ValueError("review event accounting and recovery record storage")
+    if language.count('@c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const xrudpaddress*","value")') != 2:
+        raise ValueError("review the punch candidate projection")
+    mapping["xrtRudpDiscoveryInit"] += " / Discovery.open"
+    mapping["xrtRudpPunchInit"] += " / Punch.open"
     mapping["xrtRudpAckSetInit"] += " / AckSet.open"
     mapping["xrtRudpRttInit"] += " / Rtt.open"
     mapping["xrtRudpCongestionInit"] += " / Congestion.open"
@@ -440,7 +498,7 @@ def audit(xrt, sdk, out):
     if not helpers <= private:
         raise ValueError("review the internal XRUDP stream symbols")
     candidate = compile_object(PACKAGE / "native/xrudp.c", out / "codec.o", options, mapping.keys(), helpers)
-    if candidate["missing"] or candidate["resident"] != ["xrtFree", "xrtMalloc", "xrtSecureZero"]:
+    if candidate["missing"] or candidate["resident"] != ["xrtCrc32", "xrtFree", "xrtMalloc", "xrtSecureRandom", "xrtSecureZero"]:
         raise ValueError("unexpected XRUDP host dependencies")
     result = dict(revision=table["revision"], implementationSha256=sha256(PACKAGE / "vendor/xrudp.h"),
                   sdkSha256=sha256(sdk / "xrt.h"), hostSha256=sha256(HOST),

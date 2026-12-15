@@ -1,0 +1,34 @@
+import "xrudp" as r
+
+func main(...) as int
+    r.Address a
+    a.Family = c_uchar(4)
+    a.Port = c_ushort(31001)
+    a.Address[0] = c_uchar(127)
+    a.Address[3] = c_uchar(1)
+    auto b = a
+    b.Port = c_ushort(31002)
+    array<r.Address> targets = [a, b]
+    auto job = r.Punch.open(targets, -1, uint64(1))
+    auto output = Buffer(28)
+    assert output.resize(28)
+    auto ok, n, target, index, due = job.next(uint64(1), output)
+    assert ok == r.XRUDP_OK and n == 28 and index == 0 and target.Port == 31001
+    auto result, message = r.Stun.decode(output)
+    assert result == r.XRUDP_OK and message.Type == r.XRUDP_STUN_BINDING_INDICATION
+    assert job.sent(index, uint64(1)) == r.XRUDP_OK
+    auto wait, none, unused, other, next = job.next(uint64(2), output)
+    assert wait == r.XRUDP_TIMEOUT and none == 0 and next == 50001
+    auto second, length, destination, slot, after = job.next(next, output)
+    assert second == r.XRUDP_OK and length == 28 and destination.Port == 31002 and slot == 1
+    assert job.reject(slot, next) == r.XRUDP_OK
+    auto status, state = job.state()
+    assert status == r.XRUDP_OK and state.Sent == 1 and state.Failed == 1 and state.Count == 2
+    assert state.Candidates[0].Sent == 1 and state.Candidates[1].Reason == r.XRUDP_IO_ERROR
+    assert job.cancel() == r.XRUDP_CANCELLED
+    assert job.init(targets, 1, uint64(10), c_uint(1000)) == r.XRUDP_OK
+    job.close()
+    assert state.Candidates[1].Address.Port == 31002
+    println("xrudp punch fairness, indication admission, hard route failure and candidate snapshots passed")
+    return 0
+end

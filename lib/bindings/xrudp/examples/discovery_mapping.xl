@@ -1,0 +1,36 @@
+import "xrudp" as r
+
+// 在内存中模拟查询与响应。学习如何关联一问一答，映射结果只作地址提示。
+func main(...) as int
+    r.Address server
+    server.Family = c_uchar(4)
+    server.Port = c_ushort(3478)
+    server.Address[0] = c_uchar(127)
+    server.Address[3] = c_uchar(1)
+    auto query = r.Discovery.open(server, uint64(0))
+    try
+        auto packet = Buffer(40)
+        if not packet.resize(28) then throw RuntimeError "无法准备请求空间" end
+        auto ready, n, due = query.next(uint64(0), packet)
+        if ready != r.XRUDP_OK or n != 28 then throw RuntimeError "无法取得请求" end
+        if query.sent(uint64(0)) != r.XRUDP_OK then throw RuntimeError "无法登记发送" end
+
+        // 模拟服务端沿用请求的事务号，并返回它观察到的地址。
+        auto read, request = r.Stun.decode(packet)
+        if read != r.XRUDP_OK then throw RuntimeError "请求格式有误" end
+        auto observed = server
+        observed.Port = c_ushort(40000)
+        if not packet.resize(40) then throw RuntimeError "无法准备响应空间" end
+        auto code, length = r.Stun.response(request.Transaction, observed, true, packet)
+        if code != r.XRUDP_OK or length != 40 then throw RuntimeError "无法生成响应" end
+
+        if query.input(server, packet, uint64(15)) != r.XRUDP_DONE then throw RuntimeError "响应与查询不匹配" end
+        auto got, result = query.state()
+        if got != r.XRUDP_OK then throw RuntimeError "无法读取结果" end
+        println("server port", result.Server.Port)
+        println("mapped port", result.Mapped.Port)
+    finally
+        query.close()
+    end
+    return 0
+end

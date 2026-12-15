@@ -1,0 +1,95 @@
+import "xrudp" as r
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func tryDiscovery(r.Address address) as r.Discovery
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Discovery? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Discovery.open(address, uint64(0))
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Discovery allocation"
+end
+
+func tryPunch(array<r.Address> targets) as r.Punch
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Punch? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Punch.open(targets, -1, uint64(0))
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Punch allocation"
+end
+
+func main(...) as int
+    r.Address a
+    a.Family = c_uchar(4)
+    a.Port = c_ushort(31001)
+    a.Address[0] = c_uchar(127)
+    a.Address[3] = c_uchar(1)
+    auto b = a
+    b.Port = c_ushort(31002)
+    array<r.Address> targets = [a, b]
+    auto check = tryDiscovery(a)
+    auto job = tryPunch(targets)
+    auto request = Buffer(28)
+    auto reply = Buffer(40)
+    auto error = Buffer(44)
+    assert request.resize(28) and reply.resize(40) and error.resize(44)
+    array<c_ushort> unknown = [c_ushort(1), c_ushort(2)]
+    bool hit = false
+    assert failAfter(uint64(0))
+    try
+        auto offer, size, when = check.next(uint64(1), request)
+        assert offer == r.XRUDP_OK and size == 28
+        auto decoded, message = r.Stun.decode(request)
+        assert decoded == r.XRUDP_OK and message.Fingerprint
+        auto encoded, bytesWritten = r.Stun.response(message.Transaction, b, true, reply)
+        assert encoded == r.XRUDP_OK and bytesWritten == 40
+        auto code, length = r.Stun.error(message.Transaction, c_ushort(420), unknown, -1, true, error)
+        assert code == r.XRUDP_OK and length == 44
+        assert check.sent(uint64(1)) == r.XRUDP_OK and check.input(a, reply, uint64(2)) == r.XRUDP_DONE
+        auto result, n, target, index, due = job.next(uint64(3), request)
+        assert result == r.XRUDP_OK and n == 28 and target.Port == a.Port
+        assert job.sent(index, uint64(3)) == r.XRUDP_OK
+        auto stateCode, state = job.state()
+        assert stateCode == r.XRUDP_OK and state.Candidates[0].Sent == 1
+    finally
+        hit = triggered()
+        clearFailure()
+    end
+    assert not hit
+    job.close()
+    check.close()
+    println("xrudp address constructor rollback and allocation-free wire and admission operations passed")
+    return 0
+end

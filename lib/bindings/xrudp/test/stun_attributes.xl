@@ -1,0 +1,29 @@
+import "xrudp" as r
+
+func main(...) as int
+    // One required attribute twice, an optional one and another required type.
+    auto frame = b"\x00\x01\x00\x10\x21\x12\xa4\x42abcdefghijkl\x00\x41\x00\x00\x00\x41\x00\x00\x80\x99\x00\x00\x00\x42\x00\x00"
+    auto ok, request = r.Stun.decode(frame)
+    assert ok == r.XRUDP_OK and request.UnknownCount == 2
+    assert request.Unknown[0] == 65 and request.Unknown[1] == 66
+    assert not request.Fingerprint and not request.HasMapped and not request.Integrity
+    auto tagged = b"\x00\x01\x00\x1c\x21\x12\xa4\x42abcdefghijkl\x00\x08\x00\x14abcdefghijklmnopqrst\x00\x41\x00\x00"
+    auto result, meta = r.Stun.decode(tagged)
+    assert result == r.XRUDP_OK and meta.Integrity and meta.UnknownCount == 0
+    auto short = Buffer(513)
+    assert short.resize(513)
+    auto rejected, unused = r.Stun.decode(short)
+    assert rejected == r.XRUDP_LIMIT
+    r.Address invalid
+    invalid.Family = c_uchar(4)
+    invalid.Port = c_ushort(1)
+    invalid.Address[0] = c_uchar(127)
+    invalid.Address[3] = c_uchar(1)
+    invalid.Address[15] = c_uchar(1)
+    auto bad, n = r.Stun.response(request.Transaction, invalid, true, short)
+    assert bad == r.XRUDP_ARGUMENT and n == 0
+    assert r.XRUDP_STUN_HEADER_SIZE == 20 and r.XRUDP_STUN_TRANSACTION_SIZE == 12
+    assert r.XRUDP_STUN_PACKET_MAX == 512 and r.XRUDP_STUN_ATTRIBUTES_MAX == 64 and r.XRUDP_STUN_UNKNOWN_MAX == 16
+    println("xrudp STUN required attributes, integrity presence and address constraints passed")
+    return 0
+end

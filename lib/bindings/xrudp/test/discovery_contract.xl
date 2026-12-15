@@ -1,0 +1,35 @@
+import "xrudp" as r
+
+func main(...) as int
+    r.Address server
+    server.Family = c_uchar(4)
+    server.Port = c_ushort(3478)
+    server.Address[0] = c_uchar(127)
+    server.Address[3] = c_uchar(1)
+    auto job = r.Discovery.open(server, uint64(20))
+    auto request = Buffer(28)
+    assert request.resize(28)
+    auto offer, size, next = job.next(uint64(20), request)
+    assert offer == r.XRUDP_OK and size == 28
+    auto decode, input = r.Stun.decode(request)
+    assert decode == r.XRUDP_OK and input.Type == r.XRUDP_STUN_BINDING_REQUEST
+    auto output = Buffer(40)
+    assert output.resize(40)
+    auto mapped = server
+    mapped.Port = c_ushort(5678)
+    auto sent, n = r.Stun.response(input.Transaction, mapped, true, output)
+    assert sent == r.XRUDP_OK and n == 40
+    assert job.input(server, output, uint64(20)) == r.XRUDP_BACKPRESSURE
+    assert job.sent(uint64(21)) == r.XRUDP_OK
+    assert job.input(mapped, output, uint64(22)) == r.XRUDP_BACKPRESSURE
+    assert job.input(server, output.toBytes(), uint64(23)) == r.XRUDP_DONE
+    auto ok, state = job.state()
+    assert ok == r.XRUDP_OK and state.Reason == r.XRUDP_DONE and state.Mapped.Port == 5678
+    assert state.Attempts == 1 and state.Discarded == 2 and state.Server.Port == 3478
+    assert job.cancel() == r.XRUDP_DONE
+    assert job.init(server, uint64(40), c_uint(1000), true) == r.XRUDP_OK
+    assert job.cancel() == r.XRUDP_CANCELLED
+    job.close()
+    println("xrudp discovery requires admission and the configured source before publishing a mapping")
+    return 0
+end

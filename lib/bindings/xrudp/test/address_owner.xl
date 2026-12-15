@@ -1,0 +1,51 @@
+import concurrent
+import "xrudp" as r
+
+func main(...) as int
+    r.Address a
+    a.Family = c_uchar(4)
+    a.Port = c_ushort(31001)
+    a.Address[0] = c_uchar(127)
+    a.Address[3] = c_uchar(1)
+    auto b = a
+    b.Port = c_ushort(31002)
+    array<r.Address> targets = [a, b]
+    auto check = r.Discovery.open(a, uint64(1))
+    auto job = r.Punch.open(targets, -1, uint64(1))
+    auto worker = thread(func() as int
+        int denied = 0
+        try
+            auto status = check.cancel()
+        catch Error
+            denied = denied + 1
+        end
+        try
+            auto status, state = job.state()
+        catch Error
+            denied = denied + 1
+        end
+        return denied
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 2
+    auto alias = check
+    auto other = job
+    auto ok, snapshot = check.state()
+    assert ok == r.XRUDP_OK and snapshot.Reason == r.XRUDP_OK
+    check.close()
+    job.close()
+    bool expired = false
+    bool stale = false
+    try
+        auto code = alias.cancel()
+    catch Error
+        expired = true
+    end
+    try
+        auto code = other.cancel()
+    catch Error
+        stale = true
+    end
+    assert expired and stale and snapshot.Server.Port == a.Port
+    println("xrudp address job owner checks, aliases and snapshot lifetime passed")
+    return 0
+end

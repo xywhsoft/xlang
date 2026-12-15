@@ -1,6 +1,6 @@
-# xrudp 报文、队列、发送恢复与有序流
+# xrudp 报文、有序流与地址管理
 
-导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit` 和 `rudp_message` 九个模块，覆盖 92 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流和消息边界，所有示例都能离线运行。尚未接入会话、加密、握手、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
+导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery` 和 `rudp_punch` 十二个模块，覆盖 109 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界和地址管理，所有示例都能离线运行。尚未接入会话、加密、握手、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
 
 ## 按顺序练习
 
@@ -22,6 +22,10 @@
 | 12 | [按对端额度发送](examples/send_credit.xl) | 排队 4 字节，前 2 字节先发，额度增加后取出带 FIN 的后半段 |
 | 13 | [批量接收两个流](examples/batch_credit.xl) | 对同一批数据分别模拟 5 和 6 字节连接额度，观察提交的原子性 |
 | 14 | [处理连续两条消息](examples/message_tail.xl) | 先读出两字节正文，保留余下四字节并解出空消息，再确认流结束 |
+| 15 | [检查 STUN 请求](examples/stun_packet.xl) | 用固定的 12 字节事务号写入并解析一条带指纹的请求 |
+| 16 | [区分等待与超时](examples/discovery_retry.xl) | 观察本地队列暂满时的重复取包，再登记发送并检查下一次重试时间 |
+| 17 | [关联请求与响应](examples/discovery_mapping.xl) | 由模拟服务端生成响应，比较服务端口与观察到的映射端口 |
+| 18 | [轮流处理两个目标](examples/candidate_turns.xl) | 用虚拟时钟观察两个本机端口的调度先后，最后取消 |
 
 ## 读写报文
 
@@ -72,6 +76,28 @@
 - `Message.open(maximum)` 使用显式上限，0 仅接受空消息。`push` 消费到下一条完整消息为止。即使成功也可能还在等待长度或正文。按返回值保存未消费的后缀，释放已消费的字节流额度。长度超限时也会报告已消费的头部长度。
 - `peek` 查询完整载荷长度。`read` 输出空间不足时返回 `XRUDP_TRUNCATED` 和所需大小，保留消息。`read(null)` 会消费空消息。收到流终点时调用 `finish`，不完整的头部或正文会留下持续的格式错误。`reset` 丢弃正常状态下的暂存消息并取消读取。失败、取消或干净结束且已读完后，可以用 `restart` 复用。
 
+## 地址、STUN 与本地调度
+
+这些接口在内存中生成和解析报文，使用调用方传入的单调时钟，不会自行打开套接字。示例只模拟本地发送和接收。时间戳、截止时间及下次可操作时间用微秒，初始化的超时参数用毫秒。
+
+### 固定长度字段
+
+- `Address` 的 `Family` 为 4 或 6，`Port` 是数值端口，`Zone` 是区域编号。`Address[0..15]` 按网络字节序存放地址，IPv4 填前四字节并把其余字节清零。STUN 映射要求有效单播地址、非零端口和零区域编号。
+- `Stun.request`、`indication`、`response` 和 `error` 接受固定的 `c_uchar[12]` 事务号。指纹开启时请求和单向通知各占 28 字节，IPv4 响应 40 字节，IPv6 响应 52 字节。先为输出 `Buffer` 设置足够的可写长度，只使用实际写入的前缀。错误码范围是 300 到 699。仅 420 需要非空的必选属性编号数组，上限 16 个。传 `-1` 使用整个数组。
+- `Stun.decode` 接收一个完整的 `bytes` 或 `Buffer` 数据报。按状态码判断成功后再读结果。`Unknown` 的前 `UnknownCount` 个元素为解码时遇到的未识别必选属性，去重保存。它与 420 响应正文中的编号列表含义不同。`Fingerprint` 表明报文携带了经检查的指纹。`Integrity` 仅报告属性存在，未验证凭据。映射地址只作提示，不能据此确认对方身份。
+
+### 查询映射
+
+- `Discovery.open(server, nowUs, timeoutMs=0, fingerprint=true)` 要求调用方提供可信的服务地址。0 选用 39500 毫秒，显式超时范围是 1000 至 60000 毫秒。默认要求响应带有指纹。随机事务号由初始化过程生成。
+- `next` 给出状态、写入长度和下次可操作时间。仅在数据报实际交给 UDP 后调用 `sent`。本地队列暂满时保留请求，再取一次不会多算发送次数。遇到 `XRUDP_TIMEOUT` 时用 `auto code, snapshot = query.state()` 取快照，确认读取成功再看 `snapshot.Reason`。值为 `XRUDP_OK` 表示还可以等待，值为 `XRUDP_TIMEOUT` 表示已经结束。
+- `input` 传入实际来源、完整报文和本地时间。无关响应会增加 `Discarded`，不会延长截止时间。`XRUDP_DONE` 表示已取得映射，读取状态中的 `Mapped`。远端报错时检查 `RemoteError`。
+
+### 候选地址调度
+
+- `Punch.open(candidates, count, nowUs, timeoutMs=0)` 只接收应用授权的 1 至 8 个不同地址。传 `-1` 使用全数组，非负数取不超过现有长度的前缀。0 选用 8000 毫秒超时，显式范围是 1000 至 10000 毫秒。
+- `next` 返回状态、写入长度、目标地址、索引和下次可操作时间。成功时才可使用目标与索引。确认本次本地发送用 `sent`，该路由确定不可用才调用 `reject`。临时背压保留同一份待发数据。每个目标最多六次，本地提交间隔至少 50000 微秒。同一个套接字上有多项任务时由调用方统一限制频率。完成仅表示本地调度结束，对方是否收到仍需独立确认。
+- 两种任务都限创建线程访问。`state` 返回状态码和可独立保存的快照。`cancel` 终止未完成的工作。重新 `init` 前先结束旧的发送，初始化失败保留原状态。用完后 `close` 释放原生存储。
+
 ## 验证
 
-上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。
+上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。

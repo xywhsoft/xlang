@@ -1,0 +1,61 @@
+import "xrudp" as r
+
+func main(...) as int
+    r.Address a
+    a.Family = c_uchar(4)
+    a.Port = c_ushort(31001)
+    a.Address[0] = c_uchar(127)
+    a.Address[3] = c_uchar(1)
+    auto b = a
+    b.Port = c_ushort(31002)
+    array<r.Address> targets = [a, b]
+    int failures = 0
+    array<r.Address> invalid = [a, a]
+    try
+        auto bad = r.Punch.open(invalid, -1, uint64(0))
+        bad.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then failures = failures + 1 end
+    end
+    try
+        auto empty = r.Punch.open(targets, 0, uint64(0))
+        empty.close()
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then failures = failures + 1 end
+    end
+    assert failures == 2
+    auto job = r.Punch.open(targets, 1, uint64(0))
+    assert job.init(targets, -1, uint64(0), c_uint(10001)) == r.XRUDP_ARGUMENT
+    auto buffer = Buffer(28)
+    assert buffer.resize(28)
+    auto began, state = job.state()
+    assert began == r.XRUDP_OK and state.Count == 1 and state.DeadlineUs == 8000000
+    for i in range(6)
+        auto check, plan = job.state()
+        assert check == r.XRUDP_OK and plan.Sent == c_uint(i)
+        auto now = plan.NextUs
+        auto ok, size, address, index, wake = job.next(now, buffer)
+        assert ok == r.XRUDP_OK and size == 28 and address.Port == a.Port and index == 0
+        auto before = buffer.toBytes()
+        auto repeat, n, target, slot, same = job.next(now, buffer)
+        assert repeat == r.XRUDP_OK and n == size and index == slot and buffer.toBytes() == before
+        assert job.sent(c_uint(1), now) == r.XRUDP_ARGUMENT
+        auto outcome = job.sent(index, now)
+        if i < 5 then
+            assert outcome == r.XRUDP_OK
+        else
+            assert outcome == r.XRUDP_DONE
+        end
+    end
+    auto got, final = job.state()
+    assert got == r.XRUDP_OK and final.Reason == r.XRUDP_DONE and final.Completed == 1
+    assert final.Candidates[0].Sent == r.XRUDP_PUNCH_INDICATIONS_MAX
+    assert job.cancel() == r.XRUDP_DONE
+    assert job.init(targets, -1, uint64(100), c_uint(1000)) == r.XRUDP_OK
+    auto expired, none, unused, which, at = job.next(uint64(1000100), buffer)
+    assert expired == r.XRUDP_TIMEOUT and none == 0 and at == uint64(-1)
+    assert r.XRUDP_PUNCH_CANDIDATES_MAX == 8 and r.XRUDP_PUNCH_DEFAULT_TIMEOUT_MS == 8000 and r.XRUDP_PUNCH_INTERVAL_US == 50000
+    job.close()
+    println("xrudp punch invalid input, retries, six admissions and absolute deadline passed")
+    return 0
+end

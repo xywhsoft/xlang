@@ -1,0 +1,111 @@
+import "xrudp" as r
+
+extern "RudpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrudpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrudpAddressReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    r.Address server
+    server.Family = c_uchar(4)
+    server.Port = c_ushort(3478)
+    server.Address[0] = c_uchar(127)
+    server.Address[3] = c_uchar(1)
+    auto mapped = server
+    mapped.Port = c_ushort(4040)
+    c_uchar[12] tx
+    tx[0] = c_uchar(1)
+    tx[11] = c_uchar(7)
+    array<r.Address> addresses = [server, mapped]
+    array<c_ushort> unknown = [c_ushort(17), c_ushort(18)]
+    auto job = r.Discovery.open(server, uint64(0))
+    auto sender = r.Punch.open(addresses, -1, uint64(0))
+    auto output = Buffer(44)
+    auto input = Buffer(40)
+    assert output.resize(44) and input.resize(40)
+    auto ready, length = r.Stun.response(tx, mapped, true, input)
+    assert ready == r.XRUDP_OK and length == 40
+    if scenario == 5 then
+        assert input.resize(39)
+    elseif scenario == 7 then
+        auto code, n, due = job.next(uint64(1), output)
+        assert code == r.XRUDP_OK and n == 28 and job.sent(uint64(1)) == r.XRUDP_OK
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto result, n = r.Stun.request(tx, true, output)
+            assert result == r.XRUDP_OK and n == 28
+        elseif scenario == 1 then
+            auto result, n = r.Stun.indication(tx, true, output)
+            assert result == r.XRUDP_OK and n == 28
+        elseif scenario == 2 then
+            auto result, n = r.Stun.response(tx, mapped, true, output)
+            assert result == r.XRUDP_OK and n == 40
+        elseif scenario == 3 then
+            auto result, n = r.Stun.error(tx, c_ushort(420), unknown, -1, true, output)
+            assert result == r.XRUDP_OK and n == 44
+        elseif scenario == 4 then
+            auto result, packet = r.Stun.decode(input)
+            assert result == r.XRUDP_OK and packet.Mapped.Port == 4040 and packet.Transaction[11] == 7
+        elseif scenario == 5 then
+            auto result, packet = r.Stun.decode(input)
+            assert result == r.XRUDP_TRUNCATED
+        elseif scenario == 6 then
+            auto result, n, due = job.next(uint64(1), output)
+            assert result == r.XRUDP_OK and n == 28
+        elseif scenario == 7 then
+            auto result, n, due = job.next(uint64(2), output)
+            assert result == r.XRUDP_TIMEOUT and n == 0 and due == 500001
+        elseif scenario == 8 then
+            auto result, state = job.state()
+            assert result == r.XRUDP_OK and state.Server.Port == 3478 and state.DeadlineUs == 39500000
+        elseif scenario == 9 then
+            auto result, n, target, index, due = sender.next(uint64(1), output)
+            assert result == r.XRUDP_OK and n == 28 and target.Port == 3478 and index == 0
+        elseif scenario == 10 then
+            auto result, state = sender.state()
+            assert result == r.XRUDP_OK and state.Count == 2 and state.Candidates[1].Address.Port == 4040
+        elseif scenario == 11 then
+            assert sender.init(addresses, -1, uint64(0), c_uint(0)) == r.XRUDP_OK
+        elseif scenario == 12 then
+            auto fresh = r.Discovery.open(server, uint64(0))
+            fresh.close()
+        else
+            auto fresh = r.Punch.open(addresses, -1, uint64(0))
+            fresh.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    sender.close()
+    job.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    array<string> names = ["request", "indication", "response", "error", "decode", "bad", "offer", "wait", "state", "turn", "candidates", "init", "open", "group"]
+    for i in range(names.length)
+        if args[3] == names[i] then
+            measure(args[1] == "c", 1, c_int(i))
+            measure(args[1] == "c", count, c_int(i))
+            return 0
+        end
+    end
+    throw RuntimeError "unknown address scenario"
+end
