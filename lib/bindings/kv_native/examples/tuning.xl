@@ -1,0 +1,27 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setWriteBufferSize(4194304)
+    options.setCompression(rocksdb.NO_COMPRESSION)
+    options.enableStatistics()
+    options.setStatisticsLevel(rocksdb.STATISTICS_LEVEL_ALL)
+    auto db = rocksdb.openWith(path, options)
+    db.put(b"language", b"xlang")
+    db.flush()
+    db.compact()
+    auto wait = rocksdb.WaitForCompactOptions()
+    wait.setTimeout(10000000)
+    db.waitForCompact(wait)
+    wait.close()
+    db.close()
+    assert options.tickerCount(rocksdb.TICKER_NUMBER_KEYS_WRITTEN) >= 1
+    assert options.histogram(rocksdb.HISTOGRAM_DB_WRITE).count >= 1
+    options.close()
+    print("RocksDB configuration and statistics example ok")
+    return 0
+end

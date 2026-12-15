@@ -141,8 +141,13 @@ def main():
         files['src/rocksdb_files.xl.in'] = 'src/rocksdb_files.xl'
         files['src/rocksdb_options.xl.in'] = 'src/rocksdb_options.xl'
         files['include/rocksdb_options_abi.h'] = 'include/rocksdb_options_abi.h'
+        files['include/rocksdb_configuration_abi.h'] = 'include/rocksdb_configuration_abi.h'
+        files['src/rocksdb_maintenance.xl'] = 'src/rocksdb_maintenance.xl'
+        files.update({name: name for name in ('examples/tuning.xl', 'test/rocksdb_statistics.xl',
+                                               'test/rocksdb_maintenance.xl', 'test/rocksdb_history_low.xl')})
         files['examples/scan.xl'] = 'examples/scan.xl'
         files['test/rocksdb_options_native.c'] = 'test/rocksdb_options_native.c'
+        files['test/rocksdb_configuration_native.c'] = 'test/rocksdb_configuration_native.c'
         files.update({name: name for name in ('test/rocksdb_options.xl', 'test/rocksdb_write_settings.xl',
                                                'test/rocksdb_history.xl', 'test/rocksdb_iterators.xl',
                                                'test/rocksdb_pin_batch.xl', 'test/rocksdb_tiers.xl')})
@@ -210,6 +215,17 @@ def main():
         sources.append('src/rocksdb_indexed.xl')
         sources.append('src/rocksdb_sst.xl')
         sources.append('src/rocksdb_options.xl')
+        from rocksdb_configuration import generate
+        config, accessors = generate(public_headers[0].read_text(encoding='utf-8'),
+                                     (BINDING / 'src/rocksdb_configuration.xl.in').read_text(encoding='utf-8'),
+                                     (BINDING / 'test/rocksdb_configuration.xl.in').read_text(encoding='utf-8'),
+                                     windows, json.loads((BINDING / 'rocksdb_statistics.json').read_text(encoding='utf-8')))
+        (destination / 'src/rocksdb_configuration.xl').write_text(config, encoding='utf-8', newline='\n')
+        (destination / 'test/rocksdb_configuration.xl').write_text(accessors, encoding='utf-8', newline='\n')
+        sources.append('src/rocksdb_configuration.xl')
+        sources.append('src/rocksdb_maintenance.xl')
+        tests.append('test/rocksdb_configuration.xl')
+        tests.extend(('test/rocksdb_statistics.xl', 'test/rocksdb_maintenance.xl', 'test/rocksdb_history_low.xl'))
         tests.extend(('test/rocksdb_options.xl', 'test/rocksdb_write_settings.xl',
                       'test/rocksdb_history.xl', 'test/rocksdb_iterators.xl', 'test/rocksdb_pin_batch.xl',
                       'test/rocksdb_tiers.xl'))
@@ -226,7 +242,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.8.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

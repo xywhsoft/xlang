@@ -1,0 +1,68 @@
+import rocksdb
+
+func checkAccessors()
+@ACCESSORS@
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Missing database path" end
+    checkAccessors()
+    auto opts = rocksdb.Options()
+    opts.increaseParallelism(2)
+    opts.optimizeForPointLookup(8)
+    opts.optimizeLevelStyleCompaction(16777216)
+    opts.optimizeUniversalStyleCompaction(16777216)
+    opts.prepareForBulkLoad()
+    opts.setFifoCompactionOptions(rocksdb.FifoCompactionOptions())
+    opts.setUniversalCompactionOptions(rocksdb.UniversalCompactionOptions())
+    opts.setUint64AddMergeOperator()
+    opts.addCompactOnDeletion(100, 50)
+    opts.addCompactOnDeletionRatio(100, 50, 0.5)
+@MINIMUM@
+    opts.setCompressionOptions(-14, 2, 0, 0)
+    opts.setBottommostCompressionOptions(-14, 3, 0, 0)
+    opts.setBottommostCompressionOptionsMaxDictBufferBytes(512)
+    opts.setBottommostCompressionOptionsZstdMaxTrainBytes(32)
+    opts.setMinLevelToCompress(1)
+    bool invalid = false
+    try
+        opts.setMinLevelToCompress(99)
+    catch ValueError
+        invalid = true
+    end
+    assert invalid
+    opts.setCompressionPerLevel([rocksdb.NO_COMPRESSION, rocksdb.SNAPPY_COMPRESSION])
+    opts.setMemtableWholeKeyFiltering(true)
+    opts.setDumpMallocStats(false)
+    opts.setMemtableVectorRep()
+    opts.setHashLinkListRep(64)
+    opts.setHashSkipListRep(64, 4, 4)
+    opts.setPlainTableFactory(8, 10, 0.75, 16, 0, 0, false, false)
+    opts.setDbLogDir("")
+    opts.setWalDir("")
+    bool nul = false
+    try
+        opts.setDbLogDir("db\0logs")
+    catch ValueError
+        nul = true
+    end
+    assert nul
+    opts.setMaxOpenFiles(100)
+    auto copied = opts.copy()
+    opts.setMaxOpenFiles(200)
+    opts.close()
+    assert copied.maxOpenFiles() == 100
+    copied.close()
+    bool closed = false
+    try
+        opts.setMaxOpenFiles(21)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    auto db = rocksdb.open(path)
+    db.close()
+    print("RocksDB generated option accessors ok")
+    return 0
+end

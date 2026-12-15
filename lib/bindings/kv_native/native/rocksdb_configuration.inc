@@ -1,0 +1,202 @@
+#include "../include/rocksdb_configuration_abi.h"
+
+void *xl_rocksdb_option_parse(rocksdb_options_t *base, const char *text, rocksdb_options_t *target)
+{
+    char *error = NULL;
+    rocksdb_get_options_from_string(base, text, target, &error);
+    return error;
+}
+
+void *xl_rocksdb_option_stats(rocksdb_options_t *options)
+{
+    return rocksdb_options_statistics_get_string(options);
+}
+
+int xl_rocksdb_log_dir(rocksdb_options_t *options, const char *path)
+{
+    XlKvStatus status = {0};
+    XlKvPath native = prepare_path(path, &status);
+    if (!native.text) return 0;
+    rocksdb_options_set_db_log_dir(options, native.text);
+    finish_path(native, &status);
+    return 1;
+}
+
+int xl_rocksdb_wal_dir(rocksdb_options_t *options, const char *path)
+{
+    XlKvStatus status = {0};
+    XlKvPath native = prepare_path(path, &status);
+    if (!native.text) return 0;
+    rocksdb_options_set_wal_dir(options, native.text);
+    finish_path(native, &status);
+    return 1;
+}
+
+void xl_rocksdb_option_multipliers(rocksdb_options_t *options, const int *values, size_t count)
+{
+    /* The pinned C implementations only read this array, despite the signature. */
+    rocksdb_options_set_max_bytes_for_level_multiplier_additional(options, (int *)values, count);
+}
+
+int xl_rocksdb_option_prefix(rocksdb_options_t *options, int identity, size_t length)
+{
+    rocksdb_slicetransform_t *prefix = identity ? rocksdb_slicetransform_create_noop()
+                                               : rocksdb_slicetransform_create_fixed_prefix(length);
+    if (!prefix) return 0;
+    /* set_prefix_extractor takes ownership. Copies use RocksDB's shared_ptr. */
+    rocksdb_options_set_prefix_extractor(options, prefix);
+    return 1;
+}
+
+void *xl_rocksdb_with_options(const char *path, rocksdb_options_t *options, int sync,
+                              int read_only, int reject_wal, int with_ttl, int ttl)
+{
+    XlKvDatabase *db;
+    if (!read_only && !with_ttl) {
+        db = open_with_options(path, options, sync);
+    } else {
+        db = allocate_database();
+        if (!db) return NULL;
+        XlKvPath native = prepare_path(path, &db->status);
+        if (native.text) {
+            db->database = read_only
+                ? rocksdb_open_for_read_only(options, native.text, reject_wal != 0, &db->status.error)
+                : rocksdb_open_with_ttl(options, native.text, ttl, &db->status.error);
+        }
+        finish_path(native, &db->status);
+        prepare_database_io(db, sync);
+    }
+    if (db && db->database) {
+        db->column_options = rocksdb_options_create_copy(options);
+        if (!db->column_options) {
+            xl_rocksdb_close(db);
+            return NULL;
+        }
+    }
+    return db;
+}
+
+typedef struct {
+    int count;
+    const rocksdb_options_t *values[];
+} XlRocksDescriptors;
+
+void *xl_rocksdb_descriptors_create(int count)
+{
+    if (count <= 0 || (size_t)count > (SIZE_MAX - sizeof(XlRocksDescriptors)) / sizeof(void *)) return NULL;
+    XlRocksDescriptors *list = calloc(1, sizeof(*list) + (size_t)count * sizeof(list->values[0]));
+    if (list) list->count = count;
+    return list;
+}
+
+void xl_rocksdb_descriptors_set(void *handle, int index, rocksdb_options_t *config)
+{
+    XlRocksDescriptors *list = handle;
+    if (index >= 0 && index < list->count) list->values[index] = config;
+}
+
+void xl_rocksdb_descriptors_close(void *handle)
+{
+    free(handle);
+}
+
+void *xl_rocksdb_descriptors_open(const char *path, rocksdb_options_t *config, void *handle,
+                                  int sync, int read_only, int reject_wal, const char *const *names, int count)
+{
+    XlRocksDescriptors *list = handle;
+    if (list) {
+        if (list->count != count) return NULL;
+        for (int i = 0; i < count; ++i) if (!list->values[i]) return NULL;
+    }
+    return open_rocks_columns(path, 0, 0, read_only, reject_wal, sync, 0, NULL, NULL, names, count,
+                              config, list ? list->values : NULL);
+}
+
+void *xl_rocksdb_property(void *handle, void *column, const char *name)
+{
+    XlKvDatabase *db = handle;
+    XlRocksFamily *cf = column;
+    return cf ? rocksdb_property_value_cf(db->database, cf->native, name)
+              : rocksdb_property_value(db->database, name);
+}
+
+int xl_rocksdb_property_int(void *handle, void *column, const char *name, uint64_t *value)
+{
+    XlKvDatabase *db = handle;
+    XlRocksFamily *cf = column;
+    *value = 0;
+    return cf ? rocksdb_property_int_cf(db->database, cf->native, name, value)
+              : rocksdb_property_int(db->database, name, value);
+}
+
+void *xl_rocksdb_set_options(void *handle, void *column, const char *const *keys, const char *const *values, int count)
+{
+    XlKvDatabase *db = handle;
+    XlRocksFamily *cf = column;
+    char *error = NULL;
+    if (cf) rocksdb_set_options_cf(db->database, cf->native, count, keys, values, &error);
+    else rocksdb_set_options(db->database, count, keys, values, &error);
+    return error;
+}
+
+void *xl_rocksdb_suggest_compact(void *handle, void *column, int has_first, const char *first, size_t n,
+                                 int has_limit, const char *limit, size_t m)
+{
+    XlKvDatabase *db = handle;
+    XlRocksFamily *cf = column;
+    char *error = NULL;
+    first = has_first ? (first ? first : "") : NULL;
+    limit = has_limit ? (limit ? limit : "") : NULL;
+    if (cf) rocksdb_suggest_compact_range_cf(db->database, cf->native, first, n, limit, m, &error);
+    else rocksdb_suggest_compact_range(db->database, first, n, limit, m, &error);
+    return error;
+}
+
+void xl_rocksdb_compact(void *handle, void *column, rocksdb_compactoptions_t *settings,
+                        int has_first, const char *first, size_t n, int has_limit, const char *limit, size_t m,
+                        int has_history, const char *history, size_t size)
+{
+    XlKvDatabase *db = handle;
+    XlRocksFamily *cf = column;
+    first = has_first ? (first ? first : "") : NULL;
+    limit = has_limit ? (limit ? limit : "") : NULL;
+    if (settings) {
+        /* c.cc points a borrowed Slice at the caller buffer until explicitly reset. */
+        if (has_history) rocksdb_compactoptions_set_full_history_ts_low(settings, (char *)(history ? history : ""), size);
+        if (cf) rocksdb_compact_range_cf_opt(db->database, cf->native, settings, first, n, limit, m);
+        else rocksdb_compact_range_opt(db->database, settings, first, n, limit, m);
+        if (has_history) rocksdb_compactoptions_set_full_history_ts_low(settings, NULL, 0);
+    } else if (cf) {
+        rocksdb_compact_range_cf(db->database, cf->native, first, n, limit, m);
+    } else {
+        rocksdb_compact_range(db->database, first, n, limit, m);
+    }
+}
+
+int xl_rocksdb_wait_compact(void *handle, rocksdb_wait_for_compact_options_t *settings, void **failure)
+{
+    XlKvDatabase *db = handle;
+    char *error = NULL;
+    *failure = NULL;
+    int close_db = rocksdb_wait_for_compact_options_get_close_db(settings);
+    if (close_db && atomic_load_explicit(&db->references, memory_order_acquire) != 1) return -1;
+    rocksdb_wait_for_compact(db->database, settings, &error);
+    *failure = error;
+    return close_db;
+}
+
+void xl_rocksdb_history_low(void *column, void **data, size_t *size, void **failure)
+{
+    XlRocksFamily *cf = column;
+    char *error = NULL;
+    *data = rocksdb_get_full_history_ts_low(cf->database->database, cf->native, size, &error);
+    *failure = error;
+}
+
+void *xl_rocksdb_history_increase(void *column, const char *timestamp, size_t size)
+{
+    XlRocksFamily *cf = column;
+    char *error = NULL;
+    rocksdb_increase_full_history_ts_low(cf->database->database, cf->native, timestamp ? timestamp : "", size, &error);
+    return error;
+}

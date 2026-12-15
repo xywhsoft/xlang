@@ -9,6 +9,75 @@ Each `ColumnFamily` supports counted-byte reads, writes, deletes and half-open r
 
 Run `examples/column_families.xl` with a fresh `XLANG_KV_PATH` to try a cross-family batch and read its contents through a snapshot.
 
+## Database configuration
+
+Run `examples/tuning.xl` with `XLANG_KV_PATH` set to a fresh directory.
+It creates a database, writes and compacts a record, waits for completion
+and reads counters after closing the database.
+
+Use `Options()` for database and column family settings. It starts with
+RocksDB defaults, so call `setCreateIfMissing(true)` to create a database.
+Call `openWith(path, options, syncWrite=false)` or
+`openReadOnly(path, options, rejectWal=false)`. For a TTL database,
+use `openWithTtl(path, options, seconds)` every time you open it. The TTL
+format stores a timestamp with each value. Expiration is applied during
+compaction and an expired value can still be visible before compaction.
+
+- `copy()` makes a native options copy. Scalar assignments on the copy
+  are independent. Resources such as statistics and prefix extractors use
+  RocksDB's shared ownership. `parse(text)` applies the SDK settings parser
+  to a new options object using the current one as the base.
+- `openColumnFamiliesWith(path, options, names, familyOptions=null,
+  syncWrite=false, readOnly=false, rejectWal=false)` accepts one options
+  object per name or applies the common settings to all columns. Set
+  `setCreateMissingColumnFamilies(true)` on the common options to create
+  missing families. `db.createColumnFamily(name, options)` takes explicit
+  settings. Omit them to inherit the common open settings.
+- Close options after the open returns. Avoid concurrent mutation during
+  an operation. Changing an option after opening does not reconfigure
+  that database. For a running database, use
+  `db.setOptions(names, values, family=null)` with matching arrays for
+  native mutable column settings. A rejected setting raises a runtime
+  error. `db.property(name, family=null)` returns null for unknown names.
+  `propertyInt` returns a success flag and an unsigned 64-bit value.
+- The `rocksdb_options_set_*` and `get_*` scalar pairs map to `setX(value)`
+  and `x()` in `src/rocksdb_configuration.xl`. For example, use
+  `setWalTtlSeconds`, `setNumLevels` and `writeBufferSize()`.
+  The generated surface matches the packaged SDK. See
+  `test/rocksdb_configuration.xl` for every accessor and the available
+  compression, prefix, memtable, tuning and compaction settings.
+  Use the field widths and valid combinations for that SDK. Some native
+  setters store values without checking them until the next open.
+- Call `enableStatistics()` before opening and use
+  `setStatisticsLevel(STATISTICS_LEVEL_ALL)` for detailed metrics.
+  `tickerCount(TICKER_NUMBER_KEYS_WRITTEN)`, `histogram(HISTOGRAM_DB_WRITE)`
+  and `statistics()` read the shared collector. Histograms are snapshots.
+  A disabled collector returns zero counts and a null statistics string.
+  Use symbolic IDs from this package because numbering varies by version.
+
+## Manual compaction
+
+`db.compact(first=null, limit=null, family=null, options=null,
+fullHistoryTsLow=null)` distinguishes omitted boundaries from empty keys.
+Use `CompactOptions` to configure the target level, path, parallelism and
+manual compaction behavior. The native C compact-range functions discard
+the underlying status. Verify the intended result with properties,
+metadata or a history query. `suggestCompact(first, limit, family)`
+requests background work and propagates native errors.
+
+`db.increaseFullHistoryTsLow(family, timestamp)` advances the retained
+history boundary. This can permanently remove older versions. Query
+`db.fullHistoryTsLow(family)` to inspect it. Passing a timestamp directly
+to `compact` requires a `CompactOptions` object. The native options borrow
+that buffer only for this call. See `test/rocksdb_history_low.xl`.
+
+Pass `WaitForCompactOptions()` to `db.waitForCompact`. The timeout is in
+microseconds and zero waits indefinitely. Use `setFlush(true)` to flush
+all columns first. When `setCloseDb(true)` is requested, release child
+handles and stop other access to the database before waiting. The binding
+rejects this mode while children are alive. After a successful close,
+the database object rejects subsequent operations.
+
 ## Recovery
 
 Use a fresh temporary directory prefix for `XLANG_KV_PATH` and run

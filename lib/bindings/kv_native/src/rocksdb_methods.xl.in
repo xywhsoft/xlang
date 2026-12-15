@@ -89,8 +89,70 @@
         _raise(_writeIndexedWith(db, options._handle(), batch._forWrite(db)))
     end
 
-    func createColumnFamily(string name) as ColumnFamily
-        return ColumnFamily._create(self.checkedHandle(), name)
+    func createColumnFamily(string name, Options? options = null) as ColumnFamily
+        if options == null then return ColumnFamily._create(self.checkedHandle(), name) end
+        _checkColumnName(name)
+        auto native, failure = _familyCreateWith(self.checkedHandle(), name, options._handle())
+        _raise(failure)
+        return ColumnFamily._adopt(name, native)
+    end
+
+    func property(string name, ColumnFamily? family = null) as string?
+        _checkRocksOptions(name)
+        point db = self.checkedHandle()
+        return _ownedRocksText(_dbProperty(db, _transactionColumn(db, family), name))
+    end
+
+    func propertyInt(string name, ColumnFamily? family = null) as (bool,uint64)
+        _checkRocksOptions(name)
+        point db = self.checkedHandle()
+        auto code, value = _dbPropertyInt(db, _transactionColumn(db, family), name)
+        return code == 0, value
+    end
+
+    func setOptions(array<string> names, array<string> values, ColumnFamily? family = null)
+        if names.length != values.length or names.length > 2147483647 then throw ValueError "Invalid RocksDB option list" end
+        for name in names
+            _checkRocksOptions(name)
+        end
+        for value in values
+            _checkRocksOptions(value)
+        end
+        point db = self.checkedHandle()
+        _raise(_dbSetOptions(db, _transactionColumn(db, family), names, values, names.length))
+    end
+
+    func suggestCompact(bytes? first = null, bytes? limit = null, ColumnFamily? family = null)
+        point db = self.checkedHandle()
+        _raise(_suggestCompact(db, _transactionColumn(db, family), c_int(first != null), first ?? b"",
+            c_int(limit != null), limit ?? b""))
+    end
+
+    func compact(bytes? first = null, bytes? limit = null, ColumnFamily? family = null,
+        CompactOptions? options = null, bytes? fullHistoryTsLow = null)
+        point db = self.checkedHandle()
+        _CompactOptionsNative? settings = null
+        if options != null then settings = options._handle() end
+        if settings == null and fullHistoryTsLow != null then throw ValueError "Historical compaction requires CompactOptions" end
+        _compactRange(db, _transactionColumn(db, family), settings, c_int(first != null), first ?? b"",
+            c_int(limit != null), limit ?? b"", c_int(fullHistoryTsLow != null), fullHistoryTsLow ?? b"")
+    end
+
+    func waitForCompact(WaitForCompactOptions options)
+        auto closing, failure = _waitCompact(self.checkedHandle(), options._handle())
+        if closing < 0 then throw RuntimeError "Close RocksDB snapshots, iterators, pins and column handles before waiting with closeDb" end
+        _raise(failure)
+        if closing != 0 then self.close() end
+    end
+
+    func fullHistoryTsLow(ColumnFamily family) as cbytes
+        auto data, size, failure = _historyLow(_transactionColumn(self.checkedHandle(), family))
+        _raise(failure)
+        return cbytes.take(data, int(size), _free)
+    end
+
+    func increaseFullHistoryTsLow(ColumnFamily family, bytes timestamp)
+        _raise(_historyIncrease(_transactionColumn(self.checkedHandle(), family), timestamp))
     end
 
     func defaultColumnFamily() as ColumnFamily

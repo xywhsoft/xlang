@@ -102,6 +102,35 @@ def option_inventory(src, declarations, symbols, windows):
             'traced': len(traced)}, traced
 
 
+def configuration_inventory(src, declarations, symbols, windows):
+    """Keep directly linked option calls separate from C adapter counters."""
+    source = (src / 'src/rocksdb_configuration.xl').read_text(encoding='utf-8')
+    direct = set(re.findall(r'extern "(rocksdb_\w+)" @header\("rocksdb/c.h"\)', source))
+    adapters = {'rocksdb_' + name for name in (
+        'options_create_copy get_options_from_string options_set_max_bytes_for_level_multiplier_additional '
+        'options_statistics_get_string options_set_prefix_extractor options_set_db_log_dir options_set_wal_dir '
+        'slicetransform_create_fixed_prefix slicetransform_create_noop open_for_read_only open_with_ttl '
+        'property_value property_value_cf property_int property_int_cf set_options set_options_cf '
+        'compact_range compact_range_cf compact_range_opt compact_range_cf_opt suggest_compact_range '
+        'suggest_compact_range_cf compactoptions_set_full_history_ts_low wait_for_compact '
+        'wait_for_compact_options_get_close_db get_full_history_ts_low increase_full_history_ts_low'
+    ).split()}
+    declared = set(re.findall(r'\b(rocksdb_\w+)\s*\(', declarations))
+    exports = set(re.findall(r'\b(rocksdb_\w+)\s*$', symbols, re.M))
+    expected = 298 if windows else 291
+    if len(direct) != expected or (direct | adapters) - (declared & exports):
+        raise RuntimeError('Unexpected RocksDB configuration declarations or exports')
+    groups = {}
+    for group in ('options', 'compactoptions', 'fifo_compaction_options', 'universal_compaction_options',
+                  'wait_for_compact_options', 'statistics_histogram_data'):
+        public = {name for name in declared if name.startswith(f'rocksdb_{group}_')}
+        missing = public - direct - adapters
+        if len(missing) != ((21 if windows else 15) if group == 'options' else 0):
+            raise RuntimeError(f'Unexpected configuration inventory for {group}: {sorted(missing)}')
+        groups[group] = {'declared': len(public), 'outsideGroup': sorted(missing)}
+    return {'groups': groups, 'directBindings': sorted(direct), 'adapterCalls': sorted(adapters)}, adapters
+
+
 def public_references(src, metadata, declarations, symbols, windows, timeout):
     """Measure name coverage separately from traced calls and ABI checks."""
     declared = set(re.findall(r'\b(rocksdb_\w+)\s*\(', declarations))
@@ -132,6 +161,8 @@ def main():
     parser.add_argument('--receipt', type=Path, required=True)
     parser.add_argument('--timeout', type=int, default=90)
     parser.add_argument('--include-indexed', action='store_true')
+    parser.add_argument('--include-configuration', action='store_true',
+                        help='Check database configuration, statistics and compaction imports and adapters')
     parser.add_argument('--include-options', action='store_true',
                         help='Trace read/write options, iterators, batched pins, probes and single deletions')
     parser.add_argument('--include-sst', action='store_true',
@@ -146,7 +177,7 @@ def main():
         raise RuntimeError(f'Unexpected transaction API inventory ({len(names)}). Review the SDK change.')
     windows = os.name == 'nt'
     indexed = {}
-    if args.include_indexed or args.include_sst or args.include_options:
+    if args.include_indexed or args.include_sst or args.include_options or args.include_configuration:
         sdk = src / 'native' / ('librocksdb.dll' if windows else 'librocksdb.so.9.11')
         command = ['objdump', '-p'] if windows else ['nm', '-D', '--defined-only']
         symbols = subprocess.check_output([*command, str(sdk)], timeout=args.timeout).decode('utf-8', 'replace')
@@ -170,6 +201,12 @@ def main():
     if args.include_options:
         options, adapters = option_inventory(src, declarations, symbols, windows)
         names.extend(sorted(adapters - set(names)))
+    configuration = {}
+    direct_only = set()
+    if args.include_configuration:
+        configuration, adapters = configuration_inventory(src, declarations, symbols, windows)
+        names.extend(sorted(adapters - set(names)))
+        direct_only = set(configuration['directBindings']) - set(names)
     with tempfile.TemporaryDirectory(prefix='xlang-rocksdb-trace-') as directory:
         work = Path(directory).resolve()
         pkg = work / 'rocksdb'
@@ -202,7 +239,8 @@ def main():
         result = work / 'result.json'
         subprocess.run([sys.executable, str(ROOT / 'tools/check_native_extlib.py'), 'rocksdb',
                         '--cli', str(cli), '--package-root', str(work), '--receipt', str(result),
-                        '--timeout', str(args.timeout), *(['--rocksdb-imports'] if args.include_options else [])],
+                        '--timeout', str(args.timeout),
+                        *(['--rocksdb-imports'] if args.include_options or args.include_configuration else [])],
                        env={**os.environ, 'XLANG_ROCKSDB_TRACE': str(trace)},
                        stdout=subprocess.DEVNULL, check=True)
         counts = {mode: collections.Counter() for mode in ('jit', 'aot')}
@@ -218,7 +256,7 @@ def main():
                   'traceBridgeSha256': digest(bridge), 'runtimeSha256': checks['runtime_sha256'],
                   'sourceSha256': checks['source_sha256'], 'results': checks['results'],
                   'declared': len(names) + len(sst.get('directBindings', [])) +
-                              len(options.get('directOnly', [])) +
+                              len(options.get('directOnly', [])) + len(direct_only) +
                               sum(len(indexed.get(key, [])) for key in ('unexported', 'unsupportedBySdk')),
                   'calls': {name: {mode: seen[name] for mode, seen in counts.items()} for name in names},
                   'missing': missing}
@@ -233,7 +271,15 @@ def main():
                 raise RuntimeError(f'Unexpected standalone option imports: {imported ^ set(options["directBindings"])}')
             options['standalone'] = imports
             report['options'] = options
-        if sst or options:
+        if configuration:
+            imports = checks['configuration_imports']
+            imported = set().union(*(v['imports'] for v in imports.values()))
+            expected = set(configuration['directBindings'])
+            if len(imports) != 5 or imported != expected:
+                raise RuntimeError(f'Unexpected standalone configuration imports: {sorted(imported ^ expected)}')
+            configuration['standalone'] = imports
+            report['configuration'] = configuration
+        if sst or options or configuration:
             report['publicReferences'] = public_references(src, metadata, declarations, symbols, windows, args.timeout)
         args.receipt.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
         for mode, seen in counts.items():

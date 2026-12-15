@@ -1,0 +1,84 @@
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static int fail_at;
+
+static void *config_malloc(size_t size)
+{
+    if (fail_at && --fail_at == 0) return NULL;
+    return malloc(size);
+}
+
+static void *config_calloc(size_t count, size_t size)
+{
+    if (fail_at && --fail_at == 0) return NULL;
+    return calloc(count, size);
+}
+
+#define XL_KV_ROCKSDB
+#define malloc config_malloc
+#define calloc config_calloc
+#include "../native/kv_binding.c"
+#undef malloc
+#undef calloc
+
+int main(void)
+{
+    const char *path = getenv("XLANG_KV_PATH");
+    const char *names[] = {"default", "data"};
+    assert(path);
+    rocksdb_options_t *opts = rocksdb_options_create();
+    rocksdb_options_set_create_if_missing(opts, 1);
+    rocksdb_options_set_create_missing_column_families(opts, 1);
+    assert(xl_rocksdb_option_prefix(opts, 0, 1));
+    assert(!xl_rocksdb_descriptors_create(-1));
+    fail_at = 1;
+    assert(!xl_rocksdb_descriptors_create(2) && !fail_at);
+    XlRocksDescriptors *list = xl_rocksdb_descriptors_create(2);
+    assert(list);
+    xl_rocksdb_descriptors_set(list, 0, opts);
+    assert(!xl_rocksdb_descriptors_open(path, opts, list, 0, 0, 0, names, 1));
+    assert(!xl_rocksdb_descriptors_open(path, opts, list, 0, 0, 0, names, 2));
+    xl_rocksdb_descriptors_set(list, 1, opts);
+    for (int i = 1; i <= 3; ++i) {
+        fail_at = i;
+        assert(!xl_rocksdb_descriptors_open(path, opts, NULL, 0, 0, 0, names, 2) && !fail_at);
+    }
+    fail_at = 1;
+    assert(!xl_rocksdb_with_options(path, opts, 0, 0, 0, 0, 0) && !fail_at);
+    fail_at = 1;
+    assert(!xl_rocksdb_with_options(path, opts, 0, 1, 0, 0, 0) && !fail_at);
+#ifdef _WIN32
+    if (file_code_page() != CP_UTF8) {
+        fail_at = 1;
+        assert(!xl_rocksdb_log_dir(opts, path) && !fail_at);
+        fail_at = 2;
+        assert(!xl_rocksdb_wal_dir(opts, path) && !fail_at);
+    }
+#endif
+    XlRocksOpen *opened = xl_rocksdb_descriptors_open(path, opts, list, 0, 0, 0, names, 2);
+    xl_rocksdb_descriptors_close(list);
+    assert(opened);
+    XlKvDatabase *db = xl_rocksdb_columns_database(opened);
+    assert(db && db->column_options);
+    void *out, *error;
+    fail_at = 1;
+    xl_rocksdb_family_create_with(db, "abandoned", opts, &out, &error);
+    assert(!fail_at && !out && !error);
+    rocksdb_options_destroy(opts);
+    XlRocksFamily *cf = xl_rocksdb_columns_take(opened, 1);
+    xl_rocksdb_columns_dispose(opened);
+    assert(cf && !xl_rocksdb_family_put(cf, "key", 3, "value", 5));
+    rocksdb_wait_for_compact_options_t *wait = rocksdb_wait_for_compact_options_create();
+    rocksdb_wait_for_compact_options_set_close_db(wait, 1);
+    rocksdb_wait_for_compact_options_set_timeout(wait, 10000000);
+    assert(xl_rocksdb_wait_compact(db, wait, &error) == -1 && !error);
+    xl_rocksdb_family_close(cf);
+    assert(xl_rocksdb_wait_compact(db, wait, &error) == 1 && !error);
+    rocksdb_wait_for_compact_options_destroy(wait);
+    xl_rocksdb_close(db);
+    puts("RocksDB descriptors, option allocation and close ordering ok");
+    return 0;
+}

@@ -137,6 +137,7 @@ def main():
     parser.add_argument('--timeout', type=int, default=180, help='maximum seconds for each check')
     args = parser.parse_args()
     option_imports = {}
+    configuration_imports = {}
     if args.rocksdb_imports and args.name != 'rocksdb':
         parser.error('--rocksdb-imports only applies to RocksDB')
     if args.timeout <= 0:
@@ -253,6 +254,12 @@ def main():
                           'test/rocksdb_tiers.xl': 'RocksDB tailing and cache tier outcomes ok'})
         if 'test/rocksdb_legacy_read.xl' in metadata['coverage']['tests']:
             cases['test/rocksdb_legacy_read.xl'] = 'RocksDB legacy managed setter compatibility ok'
+        if 'test/rocksdb_configuration.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/tuning.xl': 'RocksDB configuration and statistics example ok',
+                          'test/rocksdb_configuration.xl': 'RocksDB generated option accessors ok',
+                          'test/rocksdb_statistics.xl': 'RocksDB metric IDs, read-only and TTL ok',
+                          'test/rocksdb_maintenance.xl': 'RocksDB column configuration, properties and compaction ok',
+                          'test/rocksdb_history_low.xl': 'RocksDB history lower bounds ok'})
     if args.name == 'pdf' and 'test/object_graph.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/inspect.xl': 'PDF page inspection ok',
                  'test/object_graph.xl': 'PDF object graph and read streams ok'}
@@ -575,6 +582,8 @@ def main():
             test_fixtures.append(package / 'test/rocksdb_sst_native.c')
         if 'test/rocksdb_options.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_options_native.c')
+        if 'test/rocksdb_configuration.xl' in cases:
+            test_fixtures.append(package / 'test/rocksdb_configuration_native.c')
     if args.name == 'pdf' and 'test/object_graph.xl' in cases:
         test_fixtures.append(package / 'test/stream_native.c')
     if args.name == 'pdf' and 'test/writing.xl' in cases:
@@ -722,11 +731,18 @@ def main():
                                       numeric_lines, **failure)
             if jit_output != aot_output:
                 raise RuntimeError(f'{source} printed different JIT and standalone AOT output')
-            if args.rocksdb_imports and case in ('test/rocksdb_options.xl', 'test/rocksdb_write_settings.xl'):
+            read_write = case in ('test/rocksdb_options.xl', 'test/rocksdb_write_settings.xl')
+            configuration = case in ('examples/tuning.xl', 'test/rocksdb_configuration.xl',
+                                     'test/rocksdb_statistics.xl', 'test/rocksdb_maintenance.xl',
+                                     'test/rocksdb_history_low.xl')
+            if args.rocksdb_imports and (read_write or configuration):
                 command = ['objdump', '-p'] if windows else ['nm', '-D', '--undefined-only']
                 imports = subprocess.check_output([*command, str(executable)], timeout=args.timeout)
-                names = set(re.findall(r'\b(rocksdb_(?:read|write)options_\w+)\b', imports.decode('utf-8', 'replace')))
-                option_imports[case] = {'sha256': sha256(executable), 'imports': sorted(names)}
+                group = (r'(?:read|write)options' if read_write else
+                         r'(?:options|compactoptions|wait_for_compact_options|(?:fifo|universal)_compaction_options|statistics_histogram_data)')
+                names = set(re.findall(rf'\b(rocksdb_{group}_\w+)\b', imports.decode('utf-8', 'replace')))
+                target = option_imports if read_write else configuration_imports
+                target[case] = {'sha256': sha256(executable), 'imports': sorted(names)}
             if args.name in KV_NAMES and not all(
                 Path(context['XLANG_KV_PATH']).is_dir() for context in (environ, deploy_env)
             ):
@@ -750,6 +766,8 @@ def main():
         report['header_sha256'] = {file.relative_to(package).as_posix(): hashes[file] for file in public_headers}
     if args.rocksdb_imports:
         report['option_imports'] = option_imports
+        if configuration_imports:
+            report['configuration_imports'] = configuration_imports
     result = json.dumps(report, indent=2) + '\n'
     if args.receipt:
         args.receipt.write_text(result, encoding='utf-8')

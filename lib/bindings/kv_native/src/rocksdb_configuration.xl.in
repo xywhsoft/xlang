@@ -1,0 +1,229 @@
+extern "rocksdb_options_create_copy" @header("rocksdb/c.h") @no_raise func _optionsClone(_OptionsNative settings) as _OptionsNative?
+extern "rocksdb_options_enable_statistics" @header("rocksdb/c.h") @no_raise func _enableStatistics(_OptionsNative settings)
+extern "rocksdb_options_statistics_get_ticker_count" @header("rocksdb/c.h") @no_raise func _tickerCount(_OptionsNative settings, c_uint ticker) as uint64
+extern "rocksdb_statistics_histogram_data_t*" class _HistogramNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_statistics_histogram_data_create" @header("rocksdb/c.h") @no_raise func _histogramCreate() as _HistogramNative?
+extern "rocksdb_statistics_histogram_data_destroy" @header("rocksdb/c.h") @no_raise func _histogramDestroy(_HistogramNative data)
+extern "rocksdb_options_statistics_get_histogram_data" @header("rocksdb/c.h") @no_raise func _histogramRead(_OptionsNative settings, c_uint index, _HistogramNative data)
+extern "rocksdb_statistics_histogram_data_get_median" @header("rocksdb/c.h") @no_raise func _histogramMedian(_HistogramNative data) as c_double
+extern "rocksdb_statistics_histogram_data_get_p95" @header("rocksdb/c.h") @no_raise func _histogramP95(_HistogramNative data) as c_double
+extern "rocksdb_statistics_histogram_data_get_p99" @header("rocksdb/c.h") @no_raise func _histogramP99(_HistogramNative data) as c_double
+extern "rocksdb_statistics_histogram_data_get_average" @header("rocksdb/c.h") @no_raise func _histogramAverage(_HistogramNative data) as c_double
+extern "rocksdb_statistics_histogram_data_get_std_dev" @header("rocksdb/c.h") @no_raise func _histogramStdDev(_HistogramNative data) as c_double
+extern "rocksdb_statistics_histogram_data_get_max" @header("rocksdb/c.h") @no_raise func _histogramMax(_HistogramNative data) as c_double
+extern "rocksdb_statistics_histogram_data_get_count" @header("rocksdb/c.h") @no_raise func _histogramCount(_HistogramNative data) as uint64
+extern "rocksdb_statistics_histogram_data_get_sum" @header("rocksdb/c.h") @no_raise func _histogramSum(_HistogramNative data) as uint64
+extern "rocksdb_statistics_histogram_data_get_min" @header("rocksdb/c.h") @no_raise func _histogramMin(_HistogramNative data) as c_double
+
+export class Histogram
+    c_double median
+    c_double p95
+    c_double p99
+    c_double average
+    c_double stdDev
+    c_double maximum
+    uint64 count
+    uint64 sum
+    c_double minimum
+end
+
+extern "rocksdb_options_set_fifo_compaction_options" @header("rocksdb/c.h") @no_raise func _setFifo(_OptionsNative settings, _FifoCompactionOptionsNative options)
+extern "rocksdb_options_set_universal_compaction_options" @header("rocksdb/c.h") @no_raise func _setUniversal(_OptionsNative settings, _UniversalCompactionOptionsNative options)
+extern "rocksdb_options_set_uint64add_merge_operator" @header("rocksdb/c.h") @no_raise func _setUint64Add(_OptionsNative settings)
+extern "rocksdb_options_optimize_for_point_lookup" @header("rocksdb/c.h") @no_raise func _pointLookup(_OptionsNative settings, uint64 memoryMb)
+extern "rocksdb_options_optimize_level_style_compaction" @header("rocksdb/c.h") @no_raise func _optLevel(_OptionsNative settings, uint64 budget)
+extern "rocksdb_options_optimize_universal_style_compaction" @header("rocksdb/c.h") @no_raise func _optUniversal(_OptionsNative settings, uint64 budget)
+extern "rocksdb_options_prepare_for_bulk_load" @header("rocksdb/c.h") @no_raise func _optBulk(_OptionsNative settings)
+extern "rocksdb_options_increase_parallelism" @header("rocksdb/c.h") @no_raise func _optThreads(_OptionsNative settings, c_int threads)
+extern "rocksdb_options_add_compact_on_deletion_collector_factory" @header("rocksdb/c.h") @no_raise func _collectDeleted(_OptionsNative settings, c_size window, c_size count)
+extern "rocksdb_options_add_compact_on_deletion_collector_factory_del_ratio" @header("rocksdb/c.h") @no_raise func _collectRatio(_OptionsNative settings, c_size window, c_size count, c_double ratio)
+extern "rocksdb_options_set_compression_options" @header("rocksdb/c.h") @no_raise func _compressionSettings(_OptionsNative settings, c_int windowBits, c_int level, c_int strategy, c_int maxDictBytes)
+extern "rocksdb_options_set_bottommost_compression_options" @header("rocksdb/c.h") @no_raise func _bottomSettings(_OptionsNative settings, c_int windowBits, c_int level, c_int strategy, c_int maxDictBytes, c_uchar enabled)
+extern "rocksdb_options_set_bottommost_compression_options_max_dict_buffer_bytes" @header("rocksdb/c.h") @no_raise func _bottomDict(_OptionsNative settings, uint64 size, c_uchar enabled)
+extern "rocksdb_options_set_bottommost_compression_options_zstd_max_train_bytes" @header("rocksdb/c.h") @no_raise func _bottomTrain(_OptionsNative settings, c_int size, c_uchar enabled)
+extern "rocksdb_options_set_min_level_to_compress" @header("rocksdb/c.h") @no_raise func _minCompress(_OptionsNative settings, c_int level)
+extern "rocksdb_options_set_compression_per_level" @header("rocksdb/c.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_input(1,0,"const int*","value") func _perLevel(_OptionsNative settings, array<c_int> levels, int count)
+extern "rocksdb_options_set_memtable_whole_key_filtering" @header("rocksdb/c.h") @no_raise func _wholeKey(_OptionsNative settings, c_uchar value)
+extern "rocksdb_options_set_dump_malloc_stats" @header("rocksdb/c.h") @no_raise func _mallocStats(_OptionsNative settings, c_uchar value)
+extern "rocksdb_options_set_memtable_vector_rep" @header("rocksdb/c.h") @no_raise func _vectorRep(_OptionsNative settings)
+extern "rocksdb_options_set_hash_link_list_rep" @header("rocksdb/c.h") @no_raise func _linkedRep(_OptionsNative settings, c_size buckets)
+extern "rocksdb_options_set_hash_skip_list_rep" @header("rocksdb/c.h") @no_raise func _skipRep(_OptionsNative settings, c_size buckets, c_int height, c_int branching)
+extern "rocksdb_options_set_plain_table_factory" @header("rocksdb/c.h") @no_raise func _plainTable(_OptionsNative settings, c_uint keyLength, c_int bloomBits, c_double ratio, c_size indexSparseness, c_size hugePageSize, c_char encoding, c_uchar scan, c_uchar store)
+extern "xl_rocksdb_log_dir" @header("rocksdb_configuration_abi.h") @no_raise func _logDir(_OptionsNative settings, string path) as c_int
+extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise func _walDir(_OptionsNative settings, string path) as c_int
+
+@OPTIONS_METHODS@
+    func parse(string text) as Options
+        _checkRocksOptions(text)
+        auto result = Options()
+        try
+            _raise(_optionParse(self._handle(), text, result._handle()))
+            return result
+        catch error
+            result.close()
+            throw
+        end
+    end
+
+    func setFixedPrefix(c_size length)
+        if length == 0 then throw ValueError "Invalid RocksDB prefix length" end
+        if _optionPrefix(self._handle(), 0, length) == 0 then throw RuntimeError "Unable to allocate prefix extractor" end
+    end
+
+    func setIdentityPrefix()
+        if _optionPrefix(self._handle(), 1, 0) == 0 then throw RuntimeError "Unable to allocate prefix extractor" end
+    end
+
+    func setMaxBytesForLevelMultiplierAdditional(array<c_int> values)
+        _optionMultipliers(self._handle(), values, values.length)
+    end
+
+    func statistics() as string?
+        return _ownedRocksText(_optionStats(self._handle()))
+    end
+
+    private create(_OptionsNative original)
+        self.handle = _optionsClone(original)
+        if self.handle == null then throw RuntimeError "Unable to copy RocksDB options" end
+    end
+
+    func copy() as Options
+        return Options(self._handle())
+    end
+
+    func enableStatistics()
+        _enableStatistics(self._handle())
+    end
+
+    func tickerCount(c_uint ticker) as uint64
+        if ticker >= TICKER_ENUM_MAX then throw ValueError "Invalid RocksDB ticker" end
+        return _tickerCount(self._handle(), ticker)
+    end
+
+    func histogram(c_uint index) as Histogram
+        if index >= HISTOGRAM_ENUM_MAX then throw ValueError "Invalid RocksDB histogram" end
+        auto result = Histogram()
+        auto data = _histogramCreate()
+        if data == null then throw RuntimeError "Unable to allocate RocksDB histogram" end
+        try
+            _histogramRead(self._handle(), index, data)
+            result.median = _histogramMedian(data)
+            result.p95 = _histogramP95(data)
+            result.p99 = _histogramP99(data)
+            result.average = _histogramAverage(data)
+            result.stdDev = _histogramStdDev(data)
+            result.maximum = _histogramMax(data)
+            result.count = _histogramCount(data)
+            result.sum = _histogramSum(data)
+            result.minimum = _histogramMin(data)
+            return result
+        finally
+            _histogramDestroy(data)
+        end
+    end
+
+    func setFifoCompactionOptions(FifoCompactionOptions options)
+        _setFifo(self._handle(), options._handle())
+    end
+
+    func setUniversalCompactionOptions(UniversalCompactionOptions options)
+        _setUniversal(self._handle(), options._handle())
+    end
+
+    func setUint64AddMergeOperator()
+        _setUint64Add(self._handle())
+    end
+
+    func optimizeForPointLookup(uint64 memoryMb)
+        _pointLookup(self._handle(), memoryMb)
+    end
+
+    func optimizeLevelStyleCompaction(uint64 budget)
+        _optLevel(self._handle(), budget)
+    end
+
+    func optimizeUniversalStyleCompaction(uint64 budget)
+        _optUniversal(self._handle(), budget)
+    end
+
+    func prepareForBulkLoad()
+        _optBulk(self._handle())
+    end
+
+    func increaseParallelism(c_int threads)
+        if threads < 1 then throw ValueError "Invalid RocksDB thread count" end
+        _optThreads(self._handle(), threads)
+    end
+
+    func addCompactOnDeletion(c_size window, c_size count)
+        _collectDeleted(self._handle(), window, count)
+    end
+
+    func addCompactOnDeletionRatio(c_size window, c_size count, c_double ratio)
+        _collectRatio(self._handle(), window, count, ratio)
+    end
+@MINIMUM@
+    func setCompressionOptions(c_int windowBits, c_int level, c_int strategy, c_int maxDictBytes)
+        _compressionSettings(self._handle(), windowBits, level, strategy, maxDictBytes)
+    end
+
+    func setBottommostCompressionOptions(c_int windowBits, c_int level, c_int strategy, c_int maxDictBytes, bool enabled = true)
+        _bottomSettings(self._handle(), windowBits, level, strategy, maxDictBytes, c_uchar(enabled))
+    end
+
+    func setBottommostCompressionOptionsMaxDictBufferBytes(uint64 size, bool enabled = true)
+        _bottomDict(self._handle(), size, c_uchar(enabled))
+    end
+
+    func setBottommostCompressionOptionsZstdMaxTrainBytes(c_int size, bool enabled = true)
+        _bottomTrain(self._handle(), size, c_uchar(enabled))
+    end
+
+    func setMinLevelToCompress(c_int level)
+        if level > self.numLevels() then throw ValueError "Invalid RocksDB compression level" end
+        _minCompress(self._handle(), level)
+    end
+
+    func setCompressionPerLevel(array<c_int> levels)
+        _perLevel(self._handle(), levels, levels.length)
+    end
+
+    func setMemtableWholeKeyFiltering(bool enabled)
+        _wholeKey(self._handle(), c_uchar(enabled))
+    end
+
+    func setDumpMallocStats(bool enabled)
+        _mallocStats(self._handle(), c_uchar(enabled))
+    end
+
+    func setMemtableVectorRep()
+        _vectorRep(self._handle())
+    end
+
+    func setHashLinkListRep(c_size buckets)
+        if buckets == 0 then throw ValueError "Invalid RocksDB bucket count" end
+        _linkedRep(self._handle(), buckets)
+    end
+
+    func setHashSkipListRep(c_size buckets, c_int height, c_int branching)
+        if buckets == 0 or height < 1 or branching < 2 then throw ValueError "Invalid RocksDB hash skip list" end
+        _skipRep(self._handle(), buckets, height, branching)
+    end
+
+    func setPlainTableFactory(c_uint keyLength, c_int bloomBits, c_double ratio, c_size indexSparseness,
+        c_size hugePageSize, c_char encoding, bool fullScanMode, bool storeIndexInFile)
+        _plainTable(self._handle(), keyLength, bloomBits, ratio, indexSparseness, hugePageSize, encoding,
+            c_uchar(fullScanMode), c_uchar(storeIndexInFile))
+    end
+
+    func setDbLogDir(string path)
+        _checkRocksOptions(path)
+        if _logDir(self._handle(), path) == 0 then throw RuntimeError "Cannot encode RocksDB log directory" end
+    end
+
+    func setWalDir(string path)
+        _checkRocksOptions(path)
+        if _walDir(self._handle(), path) == 0 then throw RuntimeError "Cannot encode RocksDB WAL directory" end
+    end

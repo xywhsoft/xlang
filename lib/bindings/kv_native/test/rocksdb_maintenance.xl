@@ -1,0 +1,117 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Missing database path" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setCreateMissingColumnFamilies(true)
+    options.setDisableAutoCompactions(true)
+    auto counters = options.copy()
+    counters.setUint64AddMergeOperator()
+    bool mismatch = false
+    try
+        rocksdb.openColumnFamiliesWith(path, options, ["default"], [options, counters])
+    catch ValueError
+        mismatch = true
+    end
+    assert mismatch
+    auto db, families = rocksdb.openColumnFamiliesWith(path, options, ["default", "counters"], [options, counters])
+    auto other = db.createColumnFamily("more", counters)
+    bytes one = b"\x01\0\0\0\0\0\0\0"
+    bytes two = b"\x02\0\0\0\0\0\0\0"
+    auto named = families[1]
+    options.close()
+    counters.close()
+    named.merge(b"c", one)
+    other.merge(b"c", one)
+    named.merge(b"c", one)
+    other.merge(b"c", one)
+    assert (named.get(b"c") ?? b"") == two and (other.get(b"c") ?? b"") == two
+    db.setOptions(["write_buffer_size", "max_write_buffer_number"], ["4194304", "3"])
+    db.setOptions(["write_buffer_size"], ["4194304"], named)
+    bool bad = false
+    try
+        db.setOptions(["write_buffer_size"], ["bad"])
+    catch RuntimeError error
+        bad = error.message != ""
+    end
+    assert bad
+    bool badCount = false
+    try
+        db.setOptions(["write_buffer_size"], [])
+    catch ValueError
+        badCount = true
+    end
+    assert badCount
+    bool badText = false
+    try
+        db.setOptions(["write_buffer_size"], ["4096\0tail"])
+    catch ValueError
+        badText = true
+    end
+    assert badText
+    for i in range(3)
+        db.put(b"k\0", b"v")
+        db.flush()
+    end
+    db.flush(family=named)
+    assert (db.property("rocksdb.stats") ?? "") != ""
+    assert (db.property("rocksdb.stats", named) ?? "") != ""
+    assert db.property("rocksdb.unknown") == null
+    auto found, estimate = db.propertyInt("rocksdb.estimate-num-keys")
+    auto ok, total = db.propertyInt("rocksdb.total-sst-files-size", named)
+    auto unknown, zero = db.propertyInt("rocksdb.unknown", named)
+    assert found and estimate > 0 and ok and total > 0 and not unknown and zero == 0
+    auto compact = rocksdb.CompactOptions()
+    compact.setExclusiveManualCompaction(true)
+    compact.setChangeLevel(true)
+    compact.setTargetLevel(1)
+    compact.setMaxSubcompactions(1)
+    db.compact(b"", b"z", options=compact)
+    assert (db.property("rocksdb.num-files-at-level0") ?? "") == "0"
+    db.compact(family=named, options=compact)
+    compact.close()
+    db.compact(b"k\0")
+    db.compact(family=named)
+    db.suggestCompact()
+    db.suggestCompact(b"a", b"z", named)
+    auto wait = rocksdb.WaitForCompactOptions()
+    wait.setTimeout(15000000)
+    wait.setFlush(true)
+    wait.setCloseDb(true)
+    bool retained = false
+    try
+        db.waitForCompact(wait)
+    catch RuntimeError
+        retained = true
+    end
+    assert retained
+    other.close()
+    for column in families
+        column.close()
+    end
+    assert (db.get(b"k\0") ?? b"") == b"v"
+    db.waitForCompact(wait)
+    wait.close()
+    bool closed = false
+    try
+        db.get(b"k\0")
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    db.close()
+    auto read = rocksdb.Options()
+    read.setUint64AddMergeOperator()
+    auto reopened, columns = rocksdb.openColumnFamiliesWith(path, read, ["default", "counters", "more"], readOnly=true)
+    read.close()
+    assert (columns[1].get(b"c") ?? b"") == two
+    assert (columns[2].get(b"c") ?? b"") == two
+    for column in columns
+        column.close()
+    end
+    reopened.close()
+    print("RocksDB column configuration, properties and compaction ok")
+    return 0
+end

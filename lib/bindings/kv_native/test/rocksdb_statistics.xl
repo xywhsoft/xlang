@@ -1,0 +1,76 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Missing database path" end
+    auto baseOptions = rocksdb.Options()
+    assert baseOptions.statistics() == null
+    assert baseOptions.tickerCount(rocksdb.TICKER_BYTES_WRITTEN) == 0
+    assert baseOptions.histogram(rocksdb.HISTOGRAM_DB_GET).count == 0
+    bool invalid = false
+    try
+        baseOptions.parse("not_an_option=12")
+    catch RuntimeError error
+        invalid = error.message != ""
+    end
+    assert invalid
+    baseOptions.setMaxOpenFiles(99)
+    auto options = baseOptions.parse("create_if_missing=true;write_buffer_size=1048576;max_open_files=123")
+    assert options.maxOpenFiles() == 123 and baseOptions.maxOpenFiles() == 99
+    assert options.writeBufferSize() == 1048576
+    baseOptions.close()
+    options.setIdentityPrefix()
+    options.setFixedPrefix(1)
+    options.setMaxBytesForLevelMultiplierAdditional([c_int(1), c_int(2), c_int(1)])
+    options.enableStatistics()
+    options.setStatisticsLevel(rocksdb.STATISTICS_LEVEL_ALL)
+    auto observed = options.copy()
+    auto db = rocksdb.openWith(path, options)
+    options.close()
+    for i in range(10)
+        db.put(b"k\0", b"binary\0value")
+        assert (db.get(b"k\0") ?? b"") == b"binary\0value"
+    end
+    db.flush()
+    db.close()
+    assert observed.tickerCount(rocksdb.TICKER_BYTES_WRITTEN) >= 120
+    assert observed.tickerCount(rocksdb.TICKER_NUMBER_KEYS_WRITTEN) >= 10
+    auto writes = observed.histogram(rocksdb.HISTOGRAM_DB_WRITE)
+    assert writes.count >= 10 and writes.minimum <= writes.maximum
+    assert writes.median <= writes.p99 and writes.average >= 0
+    assert (observed.statistics() ?? "") != ""
+    bool badTicker = false
+    try
+        observed.tickerCount(rocksdb.TICKER_ENUM_MAX)
+    catch ValueError
+        badTicker = true
+    end
+    bool badHistogram = false
+    try
+        observed.histogram(rocksdb.HISTOGRAM_ENUM_MAX)
+    catch ValueError
+        badHistogram = true
+    end
+    assert badTicker and badHistogram
+    observed.close()
+    assert writes.count >= 10
+    auto reader = rocksdb.openReadOnly(path, rocksdb.Options())
+    assert (reader.get(b"k\0") ?? b"") == b"binary\0value"
+    bool denied = false
+    try
+        reader.put(b"k", b"new")
+    catch RuntimeError error
+        denied = error.message != ""
+    end
+    assert denied
+    reader.close()
+    auto ttl = rocksdb.Options()
+    ttl.setCreateIfMissing(true)
+    auto timed = rocksdb.openWithTtl(path + "-ttl", ttl, 600)
+    ttl.close()
+    timed.put(b"k", b"v\0")
+    assert (timed.get(b"k") ?? b"") == b"v\0"
+    timed.close()
+    print("RocksDB metric IDs, read-only and TTL ok")
+    return 0
+end

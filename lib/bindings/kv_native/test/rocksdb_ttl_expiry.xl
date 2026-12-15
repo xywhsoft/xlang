@@ -1,0 +1,38 @@
+import rocksdb
+
+// Timed integration test, kept separate from the clock-independent package suite.
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto opts = rocksdb.Options()
+    opts.setCreateIfMissing(true)
+    opts.setErrorIfExists(true)
+    opts.setDisableAutoCompactions(true)
+    auto shortLived = rocksdb.openWithTtl(path, opts, 1)
+    auto control = rocksdb.openWithTtl(path + "-control", opts, 3600)
+    shortLived.put(b"old", b"x\0y")
+    control.put(b"old", b"x\0y")
+    shortLived.flush()
+    control.flush()
+    shortLived.close()
+    control.close()
+    opts.setCreateIfMissing(false)
+    opts.setErrorIfExists(false)
+    time.sleep(3100)
+    auto db = rocksdb.openWithTtl(path, opts, 1)
+    auto other = rocksdb.openWithTtl(path + "-control", opts, 3600)
+    opts.close()
+    assert (db.get(b"old") ?? b"") == b"x\0y"
+    auto settings = rocksdb.CompactOptions()
+    // BottommostLevelCompaction::kForce in both pinned options.h versions.
+    settings.setBottommostLevelCompaction(c_uchar(2))
+    db.compact(options=settings)
+    other.compact(options=settings)
+    settings.close()
+    assert db.get(b"old") == null
+    assert (other.get(b"old") ?? b"") == b"x\0y"
+    db.close()
+    other.close()
+    print("RocksDB TTL expiry on compaction ok")
+    return 0
+end

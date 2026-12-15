@@ -72,14 +72,26 @@ func _openColumns(string path, array<string> names, bool createIfMissing, bool c
     for name in names
         _checkColumnName(name)
     end
-    auto database = _OpenedRocksDatabase()
-    array<ColumnFamily> families = []
     point operation = _columnsOpen(path, c_int(createIfMissing), c_int(createMissingFamilies), c_int(readOnly),
         c_int(rejectWal), c_int(syncWrite), c_int(uint64Add), options, manager, names, count)
+    return _takeColumns(operation, names)
+end
+
+func _takeColumns(point operation, array<string> names) as (Database,array<ColumnFamily>)
     if operation == null then throw RuntimeError "Unable to allocate RocksDB column open operation" end
     try
+        auto database = _OpenedRocksDatabase()
+        array<ColumnFamily> families = []
+        return _adoptColumns(operation, names, database, families)
+    finally
+        _columnsDispose(operation)
+    end
+end
+
+func _adoptColumns(point operation, array<string> names, _OpenedRocksDatabase database, array<ColumnFamily> families) as (Database,array<ColumnFamily>)
+    try
         database.take(operation)
-        for index in range(count)
+        for index in range(names.length)
             auto family = ColumnFamily._take(operation, index, names[index])
             try
                 families.append(family)
@@ -95,8 +107,6 @@ func _openColumns(string path, array<string> names, bool createIfMissing, bool c
         end
         database.close()
         throw
-    finally
-        _columnsDispose(operation)
     end
 end
 

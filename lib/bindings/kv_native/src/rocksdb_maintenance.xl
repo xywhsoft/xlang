@@ -1,0 +1,75 @@
+extern "xl_rocksdb_option_parse" @header("rocksdb_configuration_abi.h") @no_raise func _optionParse(_OptionsNative settings, string text, _OptionsNative target) as point
+extern "xl_rocksdb_option_stats" @header("rocksdb_configuration_abi.h") @no_raise func _optionStats(_OptionsNative settings) as point
+extern "xl_rocksdb_option_multipliers" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_input(1,0,"const int*","value") func _optionMultipliers(_OptionsNative settings, array<c_int> values, int count)
+extern "xl_rocksdb_option_prefix" @header("rocksdb_configuration_abi.h") @no_raise func _optionPrefix(_OptionsNative settings, c_int identity, c_size length) as c_int
+extern "xl_rocksdb_with_options" @header("rocksdb_configuration_abi.h") @no_raise func _withOptions(string path, _OptionsNative settings, c_int sync, c_int readOnly, c_int rejectWal, c_int withTtl, c_int ttl) as point
+extern "xl_rocksdb_descriptors_create" @header("rocksdb_configuration_abi.h") @no_raise func _descriptorsCreate(c_int count) as point
+extern "xl_rocksdb_descriptors_set" @header("rocksdb_configuration_abi.h") @no_raise func _descriptorsSet(point list, c_int index, _OptionsNative settings)
+extern "xl_rocksdb_descriptors_close" @header("rocksdb_configuration_abi.h") @no_raise func _descriptorsClose(point list)
+extern "xl_rocksdb_descriptors_open" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(6,6,1,"int",7) @c_array_input(6,0,"const char* const*","c_string") func _descriptorsOpen(string path, _OptionsNative settings, point list, c_int sync, c_int readOnly, c_int rejectWal, array<string> names, int count) as point
+extern "xl_rocksdb_family_create_with" @header("rocksdb_configuration_abi.h") @no_raise @c_outputs(3,4) func _familyCreateWith(point db, string name, _OptionsNative settings) as (point,point)
+extern "xl_rocksdb_property" @header("rocksdb_configuration_abi.h") @no_raise func _dbProperty(point db, point column, string name) as point
+extern "xl_rocksdb_property_int" @header("rocksdb_configuration_abi.h") @no_raise @c_outputs(-1,3) func _dbPropertyInt(point db, point column, string name) as (c_int,uint64)
+extern "xl_rocksdb_set_options" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(2,2,2,"int",4) @c_array_input(2,0,"const char* const*","c_string") @c_array_input(2,1,"const char* const*","c_string") func _dbSetOptions(point db, point column, array<string> names, array<string> values, int count) as point
+extern "xl_rocksdb_suggest_compact" @header("rocksdb_configuration_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_span(5,"const char*","size_t") func _suggestCompact(point db, point column, c_int hasFirst, bytes first, c_int hasLimit, bytes limit) as point
+extern "xl_rocksdb_compact" @header("rocksdb_configuration_abi.h") @no_raise @c_span(4,"const char*","size_t") @c_span(6,"const char*","size_t") @c_span(8,"const char*","size_t") func _compactRange(point db, point column, _CompactOptionsNative? settings, c_int hasFirst, bytes first, c_int hasLimit, bytes limit, c_int hasHistory, bytes history)
+extern "xl_rocksdb_wait_compact" @header("rocksdb_configuration_abi.h") @no_raise @c_outputs(-1,2) func _waitCompact(point db, _WaitForCompactOptionsNative settings) as (c_int,point)
+extern "xl_rocksdb_history_low" @header("rocksdb_configuration_abi.h") @no_raise @c_outputs(1,2,3) func _historyLow(point column) as (point,c_size,point)
+extern "xl_rocksdb_history_increase" @header("rocksdb_configuration_abi.h") @no_raise @c_span(1,"const char*","size_t") func _historyIncrease(point column, bytes timestamp) as point
+
+func _ownedRocksText(point buffer) as string?
+    if buffer == null then return null end
+    try
+        return _errorText(buffer)
+    finally
+        _free(buffer)
+    end
+end
+
+class _ConfiguredDatabase extends Database
+    create(string path, Options options, bool sync, bool readOnly, bool rejectWal, bool withTtl, c_int ttl)
+        base()
+        _checkPath(path)
+        self.adoptColumns(_openedDatabase(_withOptions(path, options._handle(), c_int(sync), c_int(readOnly),
+            c_int(rejectWal), c_int(withTtl), ttl)))
+    end
+end
+
+export func openWith(string path, Options options, bool syncWrite = false) as Database
+    return _ConfiguredDatabase(path, options, syncWrite, false, false, false, 0)
+end
+
+export func openReadOnly(string path, Options options, bool rejectWal = false) as Database
+    return _ConfiguredDatabase(path, options, false, true, rejectWal, false, 0)
+end
+
+export func openWithTtl(string path, Options options, c_int seconds, bool syncWrite = false) as Database
+    return _ConfiguredDatabase(path, options, syncWrite, false, false, true, seconds)
+end
+
+export func openColumnFamiliesWith(string path, Options options, array<string> names,
+    array<Options>? familyOptions = null, bool syncWrite = false, bool readOnly = false,
+    bool rejectWal = false) as (Database,array<ColumnFamily>)
+    _checkPath(path)
+    int count = names.length
+    if count < 1 or count > 2147483647 then throw ValueError "Invalid RocksDB column family count" end
+    for name in names
+        _checkColumnName(name)
+    end
+    point list = null
+    try
+        if familyOptions != null then
+            if familyOptions.length != count then throw ValueError "One RocksDB options object per column family is required" end
+            list = _descriptorsCreate(c_int(count))
+            if list == null then throw RuntimeError "Unable to allocate RocksDB descriptors" end
+            for i in range(count)
+                _descriptorsSet(list, c_int(i), familyOptions[i]._handle())
+            end
+        end
+        point operation = _descriptorsOpen(path, options._handle(), list, c_int(syncWrite), c_int(readOnly),
+            c_int(rejectWal), names, count)
+        return _takeColumns(operation, names)
+    finally
+        _descriptorsClose(list)
+    end
+end
