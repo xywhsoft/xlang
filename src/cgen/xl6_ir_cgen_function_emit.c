@@ -744,7 +744,9 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
             if (!table->sites[use->result].borrowedXvalueRetain) local=false;
             continue;
         }
-        if (use->kind==XL6_IR_INSTR_RUNTIME_CALL && use->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW &&
+        if (use->kind==XL6_IR_INSTR_RUNTIME_CALL &&
+            (use->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW ||
+             use->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) &&
             use->result && table->sites[use->result].nativeArrayWrite &&
             module->operands[use->firstOperand]==ins->result) {
             populated=true;

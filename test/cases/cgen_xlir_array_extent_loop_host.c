@@ -13,7 +13,7 @@ static unsigned reads, polls, at, drained, clones;
 static bool failRead, failCleanup;
 static xtypedarray* live;
 static unsigned creates, drops, missing;
-static bool watchItems, reading;
+static bool watchItems, reading, appending;
 static xtypedarray* create(const xrttype* type)
 {
     assert(!live && type==xrtTypeInt64());
@@ -52,9 +52,11 @@ static bool run(void)
 {
     ++drained;
     if (watchItems) {
-        assert(live && xrtTypedArrayCount(live)==7 && polls==at && reading==(at>7));
+        assert(live && polls==at && reading==(at>7));
+        size_t size=appending && !reading ? at : 7;
+        assert(xrtTypedArrayCount(live)==size);
         const int64_t* items=xrtTypedArrayConstData(live);
-        for (unsigned i=0;i<7;++i) assert(items[i]==(i<at ? (int64_t)i+1 : 0));
+        for (unsigned i=0;i<size;++i) assert(items[i]==(i<at ? (int64_t)i+1 : 0));
     }
     if (failCleanup) xrtSetErrorKind(XERR_ARGUMENT);
     return !failCleanup;
@@ -172,12 +174,13 @@ int main(void)
     missing=0;
 #ifdef xlir_leaf_cleanup_head
     watchItems=true;
-    for (at=1;at<=14;++at) {
+    for (unsigned growth=0;growth<2;++growth) for (at=1;at<=14;++at) {
+        appending=growth!=0;
         for (unsigned fail=0;fail<=1;++fail) {
             polls=drained=0;
             reading=false;
             failCleanup=fail!=0;
-            r=xlir_fn_11(7,7);
+            r=appending ? xlir_fn_13(7,1) : xlir_fn_11(7,7);
             assert(drained==1 && !live);
             if (fail) {
                 assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
@@ -188,15 +191,16 @@ int main(void)
     watchItems=failCleanup=false;
     at=0;
 #endif
-    for (unsigned point=0;;++point) {
+    for (unsigned growth=0;growth<2;++growth) for (unsigned point=0;;++point) {
         assert(point<32 && xrtMemDebugFailAfter(point));
-        r=xlir_fn_11(513,513);
+        r=growth ? xlir_fn_13(513,3) : xlir_fn_11(513,513);
         bool failed=xrtMemDebugFailTriggered();
         xrtMemDebugFailClear();
         assert(!live && creates==drops);
         if (!failed) {
-            assert(point && r.ok && r.value==131841);
-            printf("Private typed array balanced at %u allocation failures\n",point);
+            assert(point && r.ok && r.value==(growth ? 395544 : 131841));
+            printf("Private typed array %s balanced at %u allocation failures\n",
+                growth ? "append" : "resize",point);
             break;
         }
         assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_MEMORY);

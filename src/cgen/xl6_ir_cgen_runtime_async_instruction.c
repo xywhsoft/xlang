@@ -300,6 +300,14 @@ static int xl6IrCgenEmitLocalI64Operation(XL6_Output* out,const XL6_IrModule* mo
             ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_COUNT ? "xrtTypedArrayCount" : "xrtTypedArrayCapacity",
             array,result,result);
         break;
+    case XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW: {
+        const XL6_IrInstruction* box=xl6IrCgenValueDefinition(module,args[1],NULL);
+        xl6OutputPrintf(out,
+            "    v%u=xrtTypedArrayPush(v%u,&v%u);\n"
+            "    if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_MEMORY);\n",
+            result,array,(unsigned)module->operands[box->firstOperand],result);
+        break;
+    }
     case XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW: {
         const XL6_IrInstruction* box=xl6IrCgenValueDefinition(module,args[2],NULL);
         xl6OutputPrintf(out,

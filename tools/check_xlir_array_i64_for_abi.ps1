@@ -354,10 +354,12 @@ if ( $LASTEXITCODE -ne 0 ) {
 & $xl cgen $privateSource --backend xlir --emit $privateCPath
 if ( $LASTEXITCODE -ne 0 ) { throw 'Private integer array snapshot Cgen failed' }
 $privateGenerated = [System.IO.File]::ReadAllText($privateCPath, [System.Text.Encoding]::UTF8)
-if ( ([regex]::Matches($privateGenerated, "v\d+ = xrtValueRetain\(v\d+\);")).Count -ne 1 -or
+if ( ([regex]::Matches($privateGenerated, "v\d+ = xrtValueRetain\(v\d+\);")).Count -ne 0 -or
+     ([regex]::Matches($privateGenerated, "v\d+=xrtTypedArrayCreate\(xrtTypeInt64\(\)\);")).Count -ne 1 -or
+     ([regex]::Matches($privateGenerated, "array_items=\(const int64_t\*\)xrtTypedArrayConstData\(s\d+\);")).Count -ne 1 -or
      ([regex]::Matches($privateGenerated, "v\d+ = xl6ValueCloneV1\(v\d+\);")).Count -ne 2 -or
-     ([regex]::Matches($privateGenerated, "array_items=xl6ArrayPrivateI64DataV1\(")).Count -ne 2 ) {
-    throw 'Only the private read-only integer array loop may replace its clone with a retained reference'
+     ([regex]::Matches($privateGenerated, "array_items=xl6ArrayPrivateI64DataV1\(")).Count -ne 1 ) {
+    throw 'Only the private scalar traversal may use local typed storage. Publication and mutation require snapshots'
 }
 & $xl run $privateSource --backend xlir
 if ( $LASTEXITCODE -ne 0 ) { throw 'Private integer array snapshot runtime checks failed' }

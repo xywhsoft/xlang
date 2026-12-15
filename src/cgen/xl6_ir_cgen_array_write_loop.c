@@ -92,7 +92,7 @@ typedef struct XL6_IrCgenWriteBlock {
 } XL6_IrCgenWriteBlock;
 
 typedef struct XL6_IrCgenWriteLocals {
-    bool indexed, pinnedSet, localSet, repeatedSet, append, appendSpan;
+    bool indexed, pinnedSet, localLoop, repeatedSet, append, pinnedAppend, appendSpan;
 } XL6_IrCgenWriteLocals;
 
 static bool xl6IrCgenBoundedStoreBody(const XL6_IrModule* module,const XL6_IrFunction* function,
@@ -233,9 +233,11 @@ static XL6_IrCgenWriteBlock* xl6IrCgenPlanArrayWriteLoops(const XL6_IrModule* mo
             locals->repeatedSet|=plan->outerExit!=0;
             if (xl6IrCgenBoundedStoreBody(module,function,write,receiver,box,plan->latch))
                 result[header+1-function->firstBlock].boundedTarget=box[1].trueTarget;
-            else if (local) locals->localSet=true;
+            else if (local) locals->localLoop=true;
         } else {
             locals->append=true;
+            if (local) locals->localLoop=true;
+            else locals->pinnedAppend=true;
             if (xl6IrCgenAppendProgression(module,body,plan->latch)) {
                 plan->appendSpan=true;
                 locals->appendSpan=true;
@@ -248,8 +250,8 @@ static XL6_IrCgenWriteBlock* xl6IrCgenPlanArrayWriteLoops(const XL6_IrModule* mo
 static void xl6IrCgenEmitWriteLocals(XL6_Output* out,const XL6_IrCgenWriteLocals* locals)
 {
     xl6OutputPuts("#ifdef xlir_leaf_cleanup_head\n",out);
-    if (locals->pinnedSet || locals->append) xl6OutputPuts("    XL6_Sequence* write_owner=NULL;\n",out);
-    if (locals->localSet) xl6OutputPuts("    bool write_active=false;\n",out);
+    if (locals->pinnedSet || locals->pinnedAppend) xl6OutputPuts("    XL6_Sequence* write_owner=NULL;\n",out);
+    if (locals->localLoop) xl6OutputPuts("    bool write_active=false;\n",out);
     if (locals->append) xl6OutputPuts("    xtypedarray* write_storage=NULL;\n",out);
     xl6OutputPuts("    xl6_foreign_error_scope write_scope;\n",out);
     if (locals->indexed) xl6OutputPuts("    int64_t* write_items=NULL;\n    size_t write_count=0;\n",out);
@@ -445,7 +447,9 @@ static int xl6IrCgenEmitPinnedArrayWrite(XL6_Output* out,const XL6_IrModule* mod
         unsigned slot=bounded ? receiver->targetSymbol : args[0];
         const char* prefix=bounded ? "s" : "v";
         xl6OutputPuts(bounded ? "    {\n" : "    if (!write_active) {\n      write_active=true;\n",out);
-        xl6OutputPrintf(out,"      if (!xl6ForeignCallBegin(&write_scope)) abort();\n"
+        xl6OutputPuts("      if (!xl6ForeignCallBegin(&write_scope)) abort();\n",out);
+        if (!set) xl6OutputPrintf(out,"      write_storage=v%u;\n",slot);
+        else xl6OutputPrintf(out,
             "      write_count=xrtTypedArrayCount(%s%u);\n"
             "      write_items=(int64_t*)xrtTypedArrayData(%s%u);\n"
             "      if (write_count && !write_items) { if (!xrtGetError()) xrtSetErrorKind(XERR_STATE); goto write_failed_%u; }\n",
@@ -460,7 +464,7 @@ static int xl6IrCgenEmitPinnedArrayWrite(XL6_Output* out,const XL6_IrModule* mod
             (unsigned long long)array->typeValueId,(unsigned long long)element->typeValueId);
         xl6OutputPrintf(out,"      if (!write_owner) goto write_failed_%u;\n",id);
     }
-    if (!set) xl6OutputPuts("      write_storage=xl6SequenceStorageV1(write_owner);\n",out);
+    if (!local && !set) xl6OutputPuts("      write_storage=xl6SequenceStorageV1(write_owner);\n",out);
     if (set) {
         /* No fallible call remains between successful overwrites. Recheck
          * storage diagnostics on each acquisition, including after reentry. */
