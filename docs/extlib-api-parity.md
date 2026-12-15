@@ -15,27 +15,28 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。15 �
 该 C 接口不提供 C++ 异常链和构造失败的详细诊断。按全部公开接口和错误语义计算，
 尚无包通过完整验收。各库的接口规模与剩余工作量不同，候选包比例不能表示总工作量完成比例。
 
-下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 234 个 xlang 用例同时
-通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了独立 WebView，
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 237 个、Linux x64 有 236 个
+xlang 用例同时通过静态检查、JIT 和独立 AOT。差异为 Windows 专有的 RocksDB 列族导入测试。
+各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
-| 扩展库 | 候选版本与验收记录 | Windows 和 Linux 各自通过的 xlang 用例 |
-| --- | --- | ---: |
-| YAML | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 4 |
-| LevelDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-background-20261204.json) | 15 |
-| MongoDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collections-20261215.json) | 13 |
-| MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 |
-| PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 |
-| RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 |
-| RocksDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-columns-20261205.json) | 4 |
-| FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 |
-| GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 |
-| ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 |
-| Jieba | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 2 |
-| PDF | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json) | 25 |
-| Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 |
-| 独立 WebView | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json) | 10 |
-| libusb | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-libusb-event-timeouts-20261204.json) | 17 |
+| 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
+| --- | --- | ---: | ---: |
+| YAML | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 4 | 4 |
+| LevelDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-background-20261204.json) | 15 | 15 |
+| MongoDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collections-20261215.json) | 13 | 13 |
+| MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
+| PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 | 24 |
+| RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 | 25 |
+| RocksDB | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-recovery-20261215.json) | 7 | 6 |
+| FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
+| GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
+| ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
+| Jieba | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 2 | 2 |
+| PDF | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json) | 25 | 25 |
+| Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 | 35 |
+| 独立 WebView | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json) | 10 | 10 |
+| libusb | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-libusb-event-timeouts-20261204.json) | 17 | 17 |
 
 ## 上游基线
 
@@ -1009,6 +1010,23 @@ Windows x64 和 Linux x64 各通过 4 个静态检查、JIT 和独立 AOT 用例
 重复列族、分配失败、快照资源寿命和释放后重新打开，Linux 用例启用 ASan 和 UBSan。
 事务、合并运算符、检查点、备份、外部 SST 和完整选项继续补齐。
 [2.1.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rocksdb-columns-20261205.json)
+
+### RocksDB 2.2.0 候选包
+
+两端都支持备份、按 ID 或最新版本恢复、验证、清理和检查点。通过
+`BackupOptions` 配置备份目录、环境、共享文件、限速及并行度等选项。
+检查点持有数据库引用，打开的备份引擎独立持有环境。备份和文件信息复制为
+xlang 数据，文件的最小键和最大键按字节长度读取。示例见 [recovery.xl](../lib/bindings/kv_native/examples/recovery.xl)。
+
+Windows 11.1.1 的 `ExportMetadata` 和 `importColumnFamily` 支持从另一数据库
+导入列族，测试覆盖关闭源库后导入，以及把导出信息重建后再次导入。非空导出文件
+的原生条目计数可能为零，测试独立检查导入后的实际内容。Linux 9.11.2 的 C 接口
+未提供这组函数。
+
+两端均保留 14 个基础包导出，使用候选桥接库通过旧版独立程序的持久化测试。
+原生故障注入覆盖内存分配失败、内存环境和备份信息寿命。Linux 另通过 ASan、UBSan
+和泄漏检测。事务、合并运算符、外部 SST 和其他选项仍在补齐。
+[2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rocksdb-recovery-20261215.json)
 
 ## libusb 2.1.0 候选包
 
