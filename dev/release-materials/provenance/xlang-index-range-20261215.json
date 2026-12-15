@@ -1,0 +1,613 @@
+{
+  "date": "2026-12-15",
+  "subject": "Private int array signed reads in direct and reverse unit ranges",
+  "baseline": "99e9adbc46b11379f84257a1481d6b65dbf7c4bf",
+  "master": "a9f998839d27f2ac989e477803b7d747a02bbdb9",
+  "isolatedOverlay": [
+    "src/cgen/xl6_ir_cgen_function_emit.c",
+    "src/cgen/xl6_ir_cgen_instruction_emit.c"
+  ],
+  "machine": "Windows x64, Ryzen 5 5600. Separate runs pinned to logical CPUs 6, 8 and 10.",
+  "binariesSha256": {
+    "before": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "a3cffc51397b3ccc957db6974fe2bee7c316a865283d3ce7f5bd2be4eacd5754",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "after": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "fc715dbf1eefe31e6ea9d60a4ac40b5e7b55ec23efd3e93e6f5b3fb68e95daff",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "masterCompiler": "51ccaeb4c0c559c7623ab68ade45bd6a7b21a917a545a3ca3a94db7eadbd94de"
+  },
+  "isolation": "Compared the baseline compiler with only the two emitter changes. Same engine, CLI, SDK and XGE. Rebuilt 41 units from the master commit including concurrent changes. All eight outputs matched the isolated candidate after normalizing compiler paths. No runtime was installed.",
+  "costs": [
+    "The compiler verifies cursor initialization, guard, binding, unit step and exclusive private storage. New work includes walking the function for eligible loops. No XLIR or ABI changes.",
+    "For data[i] and data[-1-i] hoist the signed index check into a segment ending at min(count,limit). A first-poll interruption reconstructs the pending operand. A second-poll interruption keeps the loaded value. A short array re-enters the original guard for the failing iteration.",
+    "No new runtime helper, allocation, copy, reference count or synchronization. Setup still checks errors, count and pointer. Two deferred-cleanup polls per read remain. Missing views, aliases, writes and portable targets retain their checked paths. Arbitrary offsets still resolve signed indices.",
+    "XGE is unchanged. Time includes export, byte lifetime, resize, initialization, length fold, readback and disposal. Checked calls, cleanup polls and error routing remain unlike the C control. Not a zero-overhead claim."
+  ],
+  "test": {
+    "masterEqualCodegen": [
+      "control",
+      "extent",
+      "forward",
+      "indexed",
+      "mixed",
+      "reverse",
+      "stress",
+      "write"
+    ],
+    "baselineEqualCodegen": [
+      "control",
+      "extent",
+      "write"
+    ],
+    "fixture": "test/cases/cgen_xlir_array_index_loop.xl and companion C host. Equal lowered IR. Baseline, isolated and rebuilt master passed JIT and AOT. Both candidates passed GCC O0/O2 and forced portable host.",
+    "coverage": "Forward, reverse, offsets crossing zero, visible index, empty and overlong ranges, INT64 limits, aliases and resize. For the native fast path 3 walks x 14 poll positions x success/failure. Exact partial sums, error kind, one drain, no reread after the second poll, allocation failures and memory balance.",
+    "regression": "26 cases with identical emitted C and lowered IR plus AOT/JIT outcomes. Separate 94-case emitter comparison had 93 equal, one changed fixture with three optimized sites and clean GCC syntax. Ten unchanged allocation counts in the write controls.",
+    "gates": "XLIR static contract and array<i64> for ABI passed. Extent, write, direct borrow and foreign owner checks passed, including 296 injected failures in each callable boundary run."
+  },
+  "method": {
+    "xgeCommand": "python test/interop/array_extents/compare.py BEFORE AFTER FRESH_DIRECTORY --core N --indexed (omit --indexed for traversal control)",
+    "sample": "383 offsets, 24 paths per sample, checksum 53333249, eight process medians per compiler, 3 warmups then 13 measurements per column in AOT/JIT or 15 for paired DLL. Use the cached-count handwritten C control.",
+    "byCore": "[xlang before ns, xlang after ns, cached C before ns, cached C after ns, time saved %, time saved % relative to C, after xlang/C]",
+    "median": "Coordinate-wise median of the three per-core [time saved %, time saved % relative to C, after xlang/C]. Relative saving is 100*(1-(after/Cafter)/(before/Cbefore)). Positive is faster.",
+    "sizes": "Per build, resize a private int array, write i-8193 and sum by i or -1-i. Match sized handwritten C using the same XRT typed array. Rounds for 0/8/256/8192 items: 800/256/64/4. Compare column 1 to 2 (zero based). Ignore the push-only column. Same process and warmup counts as XGE.",
+    "noise": "Keep all three cores. CPU 10 had substantial frequency or scheduling variation in the unchanged traversal control. Do not interpret its individual timings as speedups. No consistent gain for zero and eight elements. A 256-item JIT forward run loses the apparent gain after C normalization."
+  },
+  "paths": {
+    "xge": {
+      "byCore": {
+        "6": {
+          "aot": [
+            5195.833,
+            4956.25,
+            3770.833,
+            3802.083,
+            4.61,
+            5.4,
+            1.304
+          ],
+          "jit": [
+            3683.333,
+            3345.833,
+            2577.083,
+            2614.583,
+            9.16,
+            10.47,
+            1.28
+          ],
+          "dll": [
+            5254.167,
+            4862.5,
+            3795.833,
+            3722.917,
+            7.45,
+            5.64,
+            1.306
+          ]
+        },
+        "8": {
+          "aot": [
+            5185.417,
+            4862.5,
+            3770.833,
+            3739.583,
+            6.23,
+            5.44,
+            1.3
+          ],
+          "jit": [
+            3691.667,
+            3300.0,
+            2579.167,
+            2579.167,
+            10.61,
+            10.61,
+            1.279
+          ],
+          "dll": [
+            5200.0,
+            4814.583,
+            3733.333,
+            3685.417,
+            7.41,
+            6.21,
+            1.306
+          ]
+        },
+        "10": {
+          "aot": [
+            8918.75,
+            8114.583,
+            6670.833,
+            6495.833,
+            9.02,
+            6.57,
+            1.249
+          ],
+          "jit": [
+            6564.583,
+            6081.25,
+            5187.5,
+            5093.75,
+            7.36,
+            5.66,
+            1.194
+          ],
+          "dll": [
+            8933.333,
+            8154.167,
+            6506.25,
+            6500.0,
+            8.72,
+            8.63,
+            1.254
+          ]
+        }
+      },
+      "median": {
+        "aot": [
+          6.23,
+          5.44,
+          1.3
+        ],
+        "jit": [
+          9.16,
+          10.47,
+          1.279
+        ],
+        "dll": [
+          7.45,
+          6.21,
+          1.306
+        ]
+      }
+    },
+    "control": {
+      "byCore": {
+        "6": {
+          "aot": [
+            5066.667,
+            5008.333,
+            3991.667,
+            3985.417,
+            1.15,
+            1.0,
+            1.257
+          ],
+          "jit": [
+            3279.167,
+            3264.583,
+            2595.833,
+            2570.833,
+            0.44,
+            -0.52,
+            1.27
+          ],
+          "dll": [
+            4847.917,
+            4881.25,
+            3775.0,
+            3772.917,
+            -0.69,
+            -0.74,
+            1.294
+          ]
+        },
+        "8": {
+          "aot": [
+            4922.917,
+            5037.5,
+            3839.583,
+            4022.917,
+            -2.33,
+            2.34,
+            1.252
+          ],
+          "jit": [
+            3254.167,
+            3268.75,
+            2568.75,
+            2579.167,
+            -0.45,
+            -0.04,
+            1.267
+          ],
+          "dll": [
+            5062.5,
+            5112.5,
+            3983.333,
+            3954.167,
+            -0.99,
+            -1.73,
+            1.293
+          ]
+        },
+        "10": {
+          "aot": [
+            7695.833,
+            4850.0,
+            6612.5,
+            3775.0,
+            36.98,
+            -10.39,
+            1.285
+          ],
+          "jit": [
+            5729.167,
+            5679.167,
+            5081.25,
+            5091.667,
+            0.87,
+            1.08,
+            1.115
+          ],
+          "dll": [
+            4856.25,
+            4952.083,
+            3766.667,
+            3779.167,
+            -1.97,
+            -1.64,
+            1.31
+          ]
+        }
+      },
+      "median": {
+        "aot": [
+          1.15,
+          1.0,
+          1.257
+        ],
+        "jit": [
+          0.44,
+          -0.04,
+          1.267
+        ],
+        "dll": [
+          -0.99,
+          -1.64,
+          1.294
+        ]
+      }
+    }
+  },
+  "sizedMedian": {
+    "forward": {
+      "0": {
+        "aot": [
+          1.13,
+          3.16,
+          1.158
+        ],
+        "jit": [
+          2.43,
+          -2.66,
+          1.373
+        ],
+        "dll": [
+          -1.65,
+          -1.92,
+          1.166
+        ]
+      },
+      "8": {
+        "aot": [
+          -1.39,
+          1.55,
+          1.231
+        ],
+        "jit": [
+          6.49,
+          3.44,
+          1.432
+        ],
+        "dll": [
+          -1.15,
+          0.87,
+          1.237
+        ]
+      },
+      "256": {
+        "aot": [
+          9.96,
+          10.82,
+          1.087
+        ],
+        "jit": [
+          17.37,
+          -1.66,
+          1.233
+        ],
+        "dll": [
+          10.49,
+          9.23,
+          1.177
+        ]
+      },
+      "8192": {
+        "aot": [
+          14.31,
+          12.35,
+          1.663
+        ],
+        "jit": [
+          20.7,
+          14.57,
+          1.516
+        ],
+        "dll": [
+          18.36,
+          18.68,
+          1.133
+        ]
+      }
+    },
+    "reverse": {
+      "0": {
+        "aot": [
+          -3.39,
+          -0.24,
+          1.17
+        ],
+        "jit": [
+          2.43,
+          -1.95,
+          1.366
+        ],
+        "dll": [
+          0.83,
+          0.81,
+          1.165
+        ]
+      },
+      "8": {
+        "aot": [
+          -1.79,
+          -0.1,
+          1.233
+        ],
+        "jit": [
+          6.87,
+          2.69,
+          1.439
+        ],
+        "dll": [
+          1.03,
+          2.91,
+          1.229
+        ]
+      },
+      "256": {
+        "aot": [
+          11.2,
+          10.84,
+          1.077
+        ],
+        "jit": [
+          20.82,
+          22.26,
+          1.194
+        ],
+        "dll": [
+          12.78,
+          13.98,
+          1.187
+        ]
+      },
+      "8192": {
+        "aot": [
+          17.7,
+          16.05,
+          1.714
+        ],
+        "jit": [
+          21.2,
+          24.56,
+          1.371
+        ],
+        "dll": [
+          24.12,
+          28.77,
+          1.071
+        ]
+      }
+    }
+  },
+  "compiler": {
+    "method": "120 functions alternating resize and append, each ending in a direct sum. Logical CPU 4. Alternate order in 14 pairs, discard two, report medians. JIT includes execution. AOT and DLL measure build. Use quiet for the repeat after the main suite. Initial throughput run overlapped other work and its wall times were noisy.",
+    "caveat": "Small increase in C emission cost on the repeated kernel, including 1706 extra C bytes. AOT and DLL .text shrink slightly. No general compiler throughput gain claimed.",
+    "runs": {
+      "quiet": {
+        "aot": {
+          "times": {
+            "before": {
+              "wallMs": 449.134,
+              "millionCycles": 1471.602,
+              "bytes": 1575936.0,
+              "textBytes": 1457908.0
+            },
+            "after": {
+              "wallMs": 452.627,
+              "millionCycles": 1484.214,
+              "bytes": 1573376.0,
+              "textBytes": 1455156.0
+            }
+          },
+          "reductionPct": {
+            "wallMs": -0.78,
+            "millionCycles": -0.86,
+            "bytes": 0.16,
+            "textBytes": 0.19
+          }
+        },
+        "jit": {
+          "times": {
+            "before": {
+              "wallMs": 224.906,
+              "millionCycles": 726.515
+            },
+            "after": {
+              "wallMs": 224.304,
+              "millionCycles": 720.161
+            }
+          },
+          "reductionPct": {
+            "wallMs": 0.27,
+            "millionCycles": 0.87
+          }
+        },
+        "dll": {
+          "times": {
+            "before": {
+              "wallMs": 401.784,
+              "millionCycles": 1308.394,
+              "bytes": 1422848.0,
+              "textBytes": 1315189.0
+            },
+            "after": {
+              "wallMs": 389.683,
+              "millionCycles": 1291.785,
+              "bytes": 1420288.0,
+              "textBytes": 1312421.0
+            }
+          },
+          "reductionPct": {
+            "wallMs": 3.01,
+            "millionCycles": 1.27,
+            "bytes": 0.18,
+            "textBytes": 0.21
+          }
+        },
+        "cgen": {
+          "times": {
+            "before": {
+              "wallMs": 208.104,
+              "millionCycles": 502.016,
+              "bytes": 1490553.0
+            },
+            "after": {
+              "wallMs": 212.478,
+              "millionCycles": 518.16,
+              "bytes": 1492259.0
+            }
+          },
+          "reductionPct": {
+            "wallMs": -2.1,
+            "millionCycles": -3.22,
+            "bytes": -0.11
+          }
+        }
+      },
+      "throughput": {
+        "aot": {
+          "times": {
+            "before": {
+              "wallMs": 661.147,
+              "millionCycles": 1373.008,
+              "bytes": 1575936.0,
+              "textBytes": 1457908.0
+            },
+            "after": {
+              "wallMs": 554.125,
+              "millionCycles": 1378.037,
+              "bytes": 1573376.0,
+              "textBytes": 1455156.0
+            }
+          },
+          "reductionPct": {
+            "wallMs": 16.19,
+            "millionCycles": -0.37,
+            "bytes": 0.16,
+            "textBytes": 0.19
+          }
+        },
+        "jit": {
+          "times": {
+            "before": {
+              "wallMs": 274.281,
+              "millionCycles": 732.101
+            },
+            "after": {
+              "wallMs": 396.345,
+              "millionCycles": 724.795
+            }
+          },
+          "reductionPct": {
+            "wallMs": -44.5,
+            "millionCycles": 1.0
+          }
+        },
+        "dll": {
+          "times": {
+            "before": {
+              "wallMs": 632.208,
+              "millionCycles": 1208.525,
+              "bytes": 1422848.0,
+              "textBytes": 1315189.0
+            },
+            "after": {
+              "wallMs": 644.308,
+              "millionCycles": 1205.718,
+              "bytes": 1420288.0,
+              "textBytes": 1312421.0
+            }
+          },
+          "reductionPct": {
+            "wallMs": -1.91,
+            "millionCycles": 0.23,
+            "bytes": 0.18,
+            "textBytes": 0.21
+          }
+        },
+        "cgen": {
+          "times": {
+            "before": {
+              "wallMs": 278.982,
+              "millionCycles": 426.812,
+              "bytes": 1490553.0
+            },
+            "after": {
+              "wallMs": 231.891,
+              "millionCycles": 435.296,
+              "bytes": 1492259.0
+            }
+          },
+          "reductionPct": {
+            "wallMs": 16.88,
+            "millionCycles": -1.99,
+            "bytes": -0.11
+          }
+        }
+      }
+    }
+  },
+  "external": {
+    "root": "F:/xlang-validation/xlang-index-range-20261215",
+    "paths": [
+      "master.log",
+      "current/compare.json",
+      "index-current.log",
+      "*-bound.log",
+      "bound-xge*/",
+      "bound-control*/",
+      "bound-sizes*/",
+      "workloads/reserve/ (forward)",
+      "workloads/append/ (reverse)",
+      "stress/",
+      "throughput-bound/",
+      "quiet-bound/",
+      "bench.py",
+      "master.py",
+      "observe.py",
+      "through.py",
+      "quiet.py",
+      "report.py"
+    ]
+  }
+}

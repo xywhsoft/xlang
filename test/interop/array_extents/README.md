@@ -11,8 +11,18 @@ python test/interop/array_extents/compare.py D:/baseline/win_x64 D:/candidate/wi
 Add `--indexed` to use `for i in range(n)` and `offsets[i]` in the final
 sum. The runner saves this version as `indexed.xl` in the output directory.
 Both modes keep the XGE input, C controls, access order and checksum fixed.
-The indexed mode exercises signed index resolution and two cleanup polls
-per element on the private read path.
+In the indexed mode, the compiler can prove that the cursor starts at
+zero and advances by one. On the private read path it checks the span
+once and keeps both cleanup polls per element. If the loop outlasts the
+array, the first invalid read takes the normal checked path. The default
+iteration mode provides a control for changes unrelated to indexing.
+
+The companion regression in `test/cases/cgen_xlir_array_index_loop.xl`
+also covers `data[-1 - i]`, signed offsets crossing zero and limits
+larger than the array. Its C host interrupts both polls and checks
+that resuming or catching an error preserves the exact partial sum.
+Run it through `test/suites/09_artifact_closure.bat` with the test
+environment configured.
 
 For a single JIT smoke test run
 `release/win_x64/xl.exe run test/interop/array_extents/workload.xl`.
