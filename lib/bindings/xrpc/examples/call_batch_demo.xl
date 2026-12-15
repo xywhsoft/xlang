@@ -1,0 +1,44 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    // 依次发送请求 1、通知、请求 2。返回的两个结果逆序到达。
+    string wire = "[{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":20},{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":10}]"
+    auto decoder = rpc.Decoder.allocate(c_size(2))
+    try
+        if decoder.read(wire) != rpc.XRPC_RESPONSE_DONE then throw RuntimeError "批量应答无效" end
+        auto responses = decoder.snapshot()
+        try
+            // 这个例子使用固定 ID。实际程序先匹配每个 ID，再提交索引表。
+            if responses.id(c_size(0)) != "2" or responses.id(c_size(1)) != "1" then
+                throw RuntimeError "意外的应答 ID"
+            end
+            array<c_size> indices = [c_size(1), rpc.Call.noIndex(), c_size(0)]
+            auto observer = rpc.CallFuture.allocate()
+            try
+                auto call = rpc.Call.openBatch(c_size(3), observer)
+                try
+                    auto state = call.finishBatch(responses, indices)
+                    if state != rpc.XRPC_CALL_FINISHED then throw RuntimeError "调用已经结束" end
+                finally
+                    call.close()
+                end
+                if observer.result().Status != rpc.XRPC_CALL_BATCH_DONE then throw RuntimeError "批量调用未成功" end
+                for i in range(3)
+                    auto index = observer.index(c_size(i))
+                    if index == rpc.Call.noIndex() then
+                        println("notification")
+                    else
+                        println(responses.text(responses.get(index).Result.Raw))
+                    end
+                end
+            finally
+                observer.close()
+            end
+        finally
+            responses.close()
+        end
+    finally
+        decoder.close()
+    end
+    return 0
+end

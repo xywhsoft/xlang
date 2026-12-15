@@ -1,0 +1,50 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto table = rpc.Pending.open()
+    auto decoder = rpc.Decoder.allocate(c_size(3))
+    auto resolutions = rpc.Resolutions.allocate(c_size(3))
+    auto left = rpc.CallFuture.allocate()
+    auto right = rpc.CallFuture.allocate()
+    auto a = rpc.Call.open(left)
+    auto b = rpc.Call.open(right)
+    auto sa, ta = table.insert("10", uint64(100), c_size(1))
+    auto sb, tb = table.insert("20", uint64(100), c_size(2))
+    assert sa == rpc.XRPC_PENDING_OK and sb == rpc.XRPC_PENDING_OK
+    string wire = "[{\"jsonrpc\":\"2.0\",\"id\":20,\"error\":{\"code\":-4,\"message\":\"x\"}},{\"jsonrpc\":\"2.0\",\"id\":20,\"result\":0},{\"jsonrpc\":\"2.0\",\"id\":1e1,\"result\":123}]"
+    assert table.receive(wire, decoder, resolutions) == rpc.XRPC_RESPONSE_DONE
+    auto snapshot = decoder.snapshot()
+    assert resolutions.get(c_size(0)).Call.Token.Serial == tb.Serial
+    assert resolutions.get(c_size(1)).Status == rpc.XRPC_PENDING_REPEATED
+    assert resolutions.get(c_size(2)).Call.Token.Serial == ta.Serial
+    resolutions.close()
+    table.close()
+    decoder.close()
+    bool failed = false
+    try
+        auto mismatch = b.finish(rpc.XRPC_CALL_OK, snapshot, c_size(0))
+    catch Error e
+        failed = e.code == rpc.XRPC_CALL_ARGUMENT
+    end
+    assert failed and not right.done()
+    assert b.finish(rpc.XRPC_CALL_REMOTE_ERROR, snapshot, c_size(0)) == rpc.XRPC_CALL_FINISHED
+    assert a.finish(rpc.XRPC_CALL_OK, snapshot, c_size(2)) == rpc.XRPC_CALL_FINISHED
+    snapshot.close()
+    b.close()
+    a.close()
+    auto remote = right.result()
+    assert remote.Status == rpc.XRPC_CALL_REMOTE_ERROR and remote.Index == 0
+    auto errors = right.responses()
+    right.close()
+    if errors == null then throw RuntimeError "no error payload" end
+    assert errors.text(errors.get(remote.Index).ErrorCode.Raw) == "-4"
+    errors.close()
+    assert left.result().Index == 2
+    auto values = left.responses()
+    left.close()
+    if values == null then throw RuntimeError "no response" end
+    assert values.text(values.get(c_size(2)).Result.Raw) == "123"
+    values.close()
+    println("xrpc correlated out-of-order results, repeated IDs and shared immutable replies passed")
+    return 0
+end

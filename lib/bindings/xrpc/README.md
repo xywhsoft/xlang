@@ -1,6 +1,6 @@
 # xrpc 的请求、响应和精确 ID
 
-这十个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码、响应接收和同步分派。方法表、异步调用和双向端点仍待接入。
+这十三个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码、同步分派、响应接收、单次和批量调用。方法表和双向端点仍待接入。
 
 1. [比较 ID](examples/id_keys.xl) 分别比较数字、字符串和转义写法。预期输出为 `equal numbers true`、`same as text false`、`escaped text true`。尝试将例子里的数字换成 9007199254740992 和 9007199254740993，观察精确十进制比较。
 2. [匹配单条回复](examples/pending_reply.xl) 用数字 42 登记调用，收到 42.0 后按 ID 取出。此时旧令牌不能再次取消它。观察 `reply matched 100` 和 `still pending 0`。
@@ -12,6 +12,9 @@
 8. [批量编码并解码](examples/encode_requests.xl) 在同一个数组里发送请求和通知。解码后输出 `messages 2` 和 `notification "log"`。试着给第二项加上 ID，观察通知的限制。
 9. [响应一次调用](examples/dispatch_reply.xl) 把 ping 交给处理函数，得到 `{"jsonrpc":"2.0","result":"pong","id":42}`。把请求中的 ping 改为 ping2，观察未知方法的错误响应。
 10. [批次中的通知](examples/dispatch_batch.xl) 同时处理通知和请求，输出 `notifications 1 replies 1` 和 `[{"jsonrpc":"2.0","result":true,"id":1}]`。把输入换成两个通知，检查第二行是否消失。
+11. [取回调用结果](examples/call_reply.xl) 用已匹配的响应完成一次调用，关闭生产者后输出 `42`。将响应中的 ID 改为 8，观察匹配失败。
+12. [观察取消](examples/call_cancel_demo.xl) 先请求取消，再由生产者检查。依次输出 `pending true`、`cancelled true` 和 `not sent true`。把 Timeout 改为 0，观察超时和取消同时出现时的结果。
+13. [按输入顺序取回一批响应](examples/call_batch_demo.xl) 把逆序的两条响应放回请求、通知、请求的原始顺序，依次输出 `10`、`notification` 和 `20`。尝试把首项索引改为 0，检查重复索引怎样被拒绝。
 
 在仓库根目录运行源码示例。已安装候选包时，用相同目录下的 xl 运行包内示例即可。
 
@@ -29,6 +32,9 @@ try {
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/encode_requests.xl
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/dispatch_reply.xl
     ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/dispatch_batch.xl
+    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/call_reply.xl
+    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/call_cancel_demo.xl
+    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/call_batch_demo.xl
 } finally {
     $env:XLANG_PACKAGE_PATH = $previous
 }
@@ -99,8 +105,21 @@ try {
 4. 已处理时返回 `rpc.HANDLED`。未知方法返回 `rpc.UNHANDLED`，或者把整个处理函数传为 null。负数保留给回调失败。对带 ID 的调用，用 `reply.result(raw)` 返回一个 JSON 值，或用 `reply.error(code, message[, data])` 回复错误。code 是整数的 JSON 原文，message 是普通文本，data 是可选 JSON 原文。每项最多尝试一次。已处理却未回复会产生 Internal error。通知始终没有响应。
 5. `emit(item, batch, bytes)` 同步接收一个回复。bytes 只计算单个对象，`item.write(output)` 将其写入 Buffer。调整了 Reply 上限时把同一份 EncodeConfig 传给 write。batch 为 true 时，用逗号拼接对象再加一对方括号。零个回复就没有输出。回调返回 true 表示已接收，false 表示拒收并中止整批。请求、回复和输出对象只在各自回调期间有效。
 
-语法错误会生成一条 Parse error，批内无效项生成 Invalid Request。独立的本地错误可调用 `reply.abort()`，也可传入由 `Diagnostic.state(domain, code, message)` 创建的诊断。abort 返回 false，分派结束时抛错。传入的诊断仍由调用者关闭。处理函数抛异常也会中止分派，保留原异常。
+语法错误会生成一条 Parse error，批内无效项生成 Invalid Request。独立的本地错误可调用 `reply.abort()`，也可传入由 `Diagnostic.state(domain, code, message)` 创建的诊断，或直接传入 catch 捕获的错误。abort 返回 false，分派结束时抛错。传入的诊断仍由调用者关闭。处理函数抛异常也会中止分派，保留原异常。
 
 用 `dispatcher.info()` 检查统计。输入容量、配置或回复数量在处理前被拒绝时，前一次统计保持不变。开始处理后即使失败，统计仍保留实际进度。Invoked 是已调用的处理函数次数，Visited 是已完成的消息数，Replies 和 OutputBytes 只计算接收端已确认的输出，包含批次分隔符。失败时丢弃未完成的输出，已执行的业务操作可能生效，请勿盲目重放。
+
+## 管理一次调用
+
+1. 用 `CallFuture.allocate()` 预留一个观察对象，调用 `Call.open(observer)` 取得生产者。需要调整超时时，用 `config = Call.configInit()` 得到原生默认值，修改毫秒数 Timeout，再调用 `Call.open(config, observer)`。保留 Size。默认 5000 毫秒，0 表示立即到期，`XRT_WAIT_FOREVER` 表示无期限。创建失败可复用同一个观察对象，成功后只允许绑定一次。
+2. 创建线程独占生产者。其他线程可通过 observer 查询、等待或请求取消。库不会自行发送请求，也不启动线程或定时器。传输首次接受请求字节时调用 `markSent()`。用 `deadline()` 取得单调时钟的绝对秒数，在截止时间或收到取消后调用 `poll()`。其结果为 `XRPC_CALL_PENDING`、`XRPC_CALL_FINISHED` 或 `XRPC_CALL_ALREADY_DONE`。
+3. 观察线程可调用 `observer.cancel()` 请求取消。想立即唤醒调用方时，将独立的 `WakeSignal.allocate()` 作为 open 的最后一个参数。用 `signal.waitFor(ms)` 等待取消信号，触发后保持有信号。信号不代表完成，完成也不保证产生信号。用有限等待兼顾截止时间和其他工作。原生 Wake 只发信号，不会执行语言代码。每个成功的生产者独立保活信号，最后一次原生引用释放时归还。调用方仍需关闭自己的句柄。
+4. 手动关联 ID 后，用 `finish(status, responses, index[, cause])` 提交响应。成功结果用 `XRPC_CALL_OK`，远端错误用 `XRPC_CALL_REMOTE_ERROR`。其他状态不传响应，索引保持 0。通知必须先标记已发送，再用 `XRPC_CALL_NOTIFY_DONE` 结束。配置、状态或响应不合法会抛出错误，未发布的调用可以更正后重试。已经结束时返回 `XRPC_CALL_ALREADY_DONE`。
+5. `observer.waitFor(ms)` 返回等待状态，等待超时不会改变调用。即使 `state()` 为 `XFUTURE_RESOLVED`，也要读 `result().Status` 判断业务结果。Delivery 为 `XRPC_NOT_SENT`、`XRPC_MAY_HAVE_EXECUTED` 或 `XRPC_REPLIED`。截止时间和取消同时可见时超时优先。已验证的响应仍会记录 REPLIED，但这两种停止结果不再保留响应。不要据此自动重发。
+6. 观察者未完成时读取结果会抛错。完成后 `responses()` 返回独立的响应引用，没有响应时返回 null。显式诊断可以来自 Diagnostic 或捕获的错误，通过 `raiseCause()` 重新抛出。没有诊断时该方法直接返回。分别关闭响应、生产者和观察者。关闭观察者不取消工作，关闭未完成的生产者会尝试提交 CLOSED，仍遵循超时和取消优先级。
+
+## 管理一批调用
+
+`Call.openBatch(count, observer)` 接受 1 到 65536 个输入项，包含通知。也可以在 count 前面加上配置。按输入顺序准备 `array<c_size>`，通知填 `Call.noIndex()`，其他项填自己已匹配的响应下标。用 `finishBatch(responses, indices)` 完成整批。每条响应必须恰好出现一次。库检查范围和覆盖情况，调用方负责核对 ID 和通知身份。成功后返回的 Count 是输入项数，通过 `observer.index(item)` 分别读取结果映射。状态 `XRPC_CALL_BATCH_DONE` 仍可能包含远端错误。整批超时、取消或失败时所有下标都返回 noIndex。
 
 `vendor/xrpc.h` 和 `vendor/LICENSE` 来自 XRT，构建清单记录具体版本和校验值。

@@ -38,9 +38,9 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 29)
-        self.assertEqual(len(constants), 69)
-        self.assertEqual(sum(map(len, fields.values())), 94)
+        self.assertEqual(len(mapping), 39)
+        self.assertEqual(len(constants), 91)
+        self.assertEqual(sum(map(len, fields.values())), 107)
         self.assertEqual(mapping["xrpcPendingTakeBatch"], "Pending.takeBatch")
 
     def test_broader_sources_need_review(self):
@@ -365,6 +365,93 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_dispatch_projection(self):
         self.reject("include/xlang_xrpc_dispatch.h", "xl6RpcProjectMessage(request->Wire", "xl6RpcProjectMessage(request->Method.Raw")
+
+    def test_call_timeout(self):
+        self.reject("src/call.xl", "int64 Timeout", "c_int Timeout")
+
+    def test_call_result(self):
+        self.reject("src/call.xl", "c_size Count", "c_int Count")
+
+    def test_call_status(self):
+        self.reject("src/call.xl", "c_uint XRPC_CALL_OK", "c_int XRPC_CALL_OK")
+
+    def test_call_wait(self):
+        self.reject("src/call.xl", "XWAIT_CLOSED = 3", "XWAIT_CLOSED = 4")
+
+    def test_call_factory(self):
+        self.reject("src/call.xl", "@factory(3,0,_dropCall)", "@factory(2,0,_dropCall)")
+
+    def test_call_sent(self):
+        self.reject("src/call.xl", "func markSent() as bool", "func markSent() as c_int")
+
+    def test_call_deadline(self):
+        self.reject("src/call.xl", "@c_const(0) func deadline()", "func deadline()")
+
+    def test_call_close(self):
+        self.reject("src/call.xl", "@policy(\"xl6RpcCallPolicy\")", "@policy(\"xl6RpcWakeSignalPolicy\")")
+
+    def test_call_finish(self):
+        self.reject("src/call.xl", "@c_const(4) @c_result", "@c_const(3) @c_result")
+
+    def test_call_array(self):
+        self.reject("src/call.xl", "\"const size_t*\"", "\"const unsigned int*\"")
+
+    def test_call_nullable(self):
+        self.reject("src/call.xl", "responses() as Responses?", "responses() as Responses")
+
+    def test_call_completed(self):
+        self.reject("src/call.xl", "@c_result(\"integer_min\",0) func poll()", "@c_result(\"integer_min\",1) func poll()")
+
+    def test_call_config(self):
+        self.reject("include/xlang_xrpc_call.h", "config.Size, config.Timeout", "config.Size, 0")
+
+    def test_call_none(self):
+        self.reject("include/xlang_xrpc_call.h", "return SIZE_MAX;", "return 0;")
+
+    def test_call_map(self):
+        self.reject("include/xlang_xrpc_call.h", "indices, count, cause);", "indices, 1, cause);")
+
+    def test_call_reclaim(self):
+        self.reject("native/call.c", ".DestroyUnadopted = destroyCall", ".DestroyUnadopted = NULL")
+
+    def test_call_signal(self):
+        self.reject("native/call.c", "config.Wake = wake;", "config.Wake = NULL;")
+
+    def test_call_drop(self):
+        self.reject("native/call.c", "config.Drop = dropSignal;", "config.Drop = NULL;")
+
+    def test_call_direction(self):
+        self.reject("native/call.c", "return create(config, true, count", "return create(config, false, count")
+
+    def test_call_admit(self):
+        self.reject("native/call.c", "&empty, slot, XMEMORY_ACQ_REL", "&empty, NULL, XMEMORY_ACQ_REL")
+
+    def test_call_publish(self):
+        self.reject("native/call.c", "slot->Batch = batch;", "slot->Batch = false;")
+
+    def test_call_retry(self):
+        self.reject("native/call.c", "&slot->Observer, NULL, XMEMORY_RELEASE", "&slot->Observer, NULL, XMEMORY_RELAXED")
+
+    def test_call_consume(self):
+        self.reject("native/call.c", "if (raw && raw != slot)", "if (raw)")
+
+    def test_call_hold(self):
+        self.reject("native/call.c", "xl6RpcResponsesRetain(r->Responses, output)", "0")
+
+    def test_call_bounds(self):
+        self.reject("native/call.c", "!slot->Batch || item >=", "!slot->Batch || item >")
+
+    def test_call_cause(self):
+        self.reject("native/call.c", "xrtSetError(r->Cause);", "xrtSetError(NULL);")
+
+    def test_call_project(self):
+        self.reject("native/call.c", "r->Index,", "0,")
+
+    def test_call_release(self):
+        self.reject("native/call.c", "xrtFutureDestroy(xrtAtomicPtrLoad(&slot->Observer, XMEMORY_ACQUIRE));", "")
+
+    def test_call_error(self):
+        self.reject("src/dispatch.xl", "abort(error cause)", "abort(string cause)")
 
 
 if __name__ == "__main__":

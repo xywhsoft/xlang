@@ -1,0 +1,44 @@
+import "xrpc" as rpc
+
+// 一个已经按 ID 匹配的应答。更完整的匹配过程见 receive_reply 示例。
+func complete(rpc.Call call, string wire)
+    auto decoder = rpc.Decoder.allocate(c_size(1))
+    try
+        if decoder.read(wire) != rpc.XRPC_RESPONSE_DONE then throw RuntimeError "无法读取应答" end
+        auto input = decoder.snapshot()
+        try
+            if input.id(c_size(0)) != "7" then throw RuntimeError "应答 ID 不匹配" end
+            auto state = call.finish(rpc.XRPC_CALL_OK, input)
+            if state != rpc.XRPC_CALL_FINISHED then throw RuntimeError "调用已经结束" end
+        finally
+            input.close()
+        end
+    finally
+        decoder.close()
+    end
+end
+
+func main(...) as int
+    auto observer = rpc.CallFuture.allocate()
+    try
+        auto call = rpc.Call.open(observer)
+        try
+            complete(call, "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":42}")
+        finally
+            call.close()
+        end
+        // 生产者已关闭。结果由 observer 持有，responses() 返回独立引用。
+        auto result = observer.result()
+        if result.Status != rpc.XRPC_CALL_OK then throw RuntimeError "调用未成功" end
+        auto replies = observer.responses()
+        if replies == null then throw RuntimeError "缺少应答" end
+        try
+            println(replies.text(replies.get(result.Index).Result.Raw))
+        finally
+            replies.close()
+        end
+    finally
+        observer.close()
+    end
+    return 0
+end

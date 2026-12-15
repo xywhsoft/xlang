@@ -1,0 +1,63 @@
+import concurrent
+import "xrpc" as rpc
+
+func main(...) as int
+    auto config = rpc.Call.configInit()
+    config.Timeout = rpc.XRT_WAIT_FOREVER
+    auto observer = rpc.CallFuture.allocate()
+    auto signal = rpc.WakeSignal.allocate()
+    auto call = rpc.Call.open(config, observer, signal)
+    auto worker = thread(func() as int
+        bool rejected = false
+        try
+            auto invalid = call.markSent()
+        catch Error
+            rejected = true
+        end
+        if not rejected then return 1 end
+        if not observer.cancel() then return 2 end
+        if observer.waitFor(5000) != rpc.XWAIT_OK then return 3 end
+        auto r = observer.result()
+        if r.Status != rpc.XRPC_CALL_CANCELLED or r.Delivery != rpc.XRPC_NOT_SENT then return 4 end
+        return 5
+    end)
+    assert signal.waitFor(5000) == rpc.XWAIT_OK
+    assert call.cancellationRequested() and call.poll() == rpc.XRPC_CALL_FINISHED
+    call.close()
+    signal.close()
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 5
+    observer.close()
+
+    // Both constructors target a single independent observer. Only its actual
+    // producer may set the tag used to interpret a variable-length batch result.
+    auto target = rpc.CallFuture.allocate()
+    auto other = thread(func() as int
+        try
+            auto many = rpc.Call.openBatch(config, c_size(7), target)
+            many.close()
+            return 7
+        catch Error
+            return 8
+        end
+    end)
+    bool won = false
+    try
+        auto one = rpc.Call.open(config, target)
+        one.close()
+        won = true
+    catch Error
+        won = false
+    end
+    assert other.waitTimeout(5000) and other.wait()
+    auto final = target.result()
+    assert final.Status == rpc.XRPC_CALL_CLOSED
+    if won then
+        assert other.exitCode() == 8 and final.Count == 0
+    else
+        assert other.exitCode() == 7 and final.Count == 7
+        assert target.index(c_size(6)) == rpc.Call.noIndex()
+    end
+    target.close()
+    println("xrpc concurrent cancellation, serialized producer and competing observer admission passed")
+    return 0
+end

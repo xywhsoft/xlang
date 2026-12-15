@@ -15,6 +15,8 @@ from stage_xjwt_dynamic import write_text
 
 
 CASES = {
+    "call": ("[PASS] xrpc call: typed-Future/delivery/cancel-deadline/retained-payload/cause/"
+             "observer-drop/reentry/nonblocking-cancel-tail/4096-OOM-prefixes/preallocated-completion"),
     "dispatch": ("[PASS] xrpc dispatch: full-validation/batches/notifications/exact-id/stack-lifetime/"
                  "reentry/sticky-failure/limits/10000-properties/zero-heap/OOM"),
     "dispatch_errors": ("".join(f"[DISPATCH NOTICES] old=0 fresh={n} expected={n}\n"

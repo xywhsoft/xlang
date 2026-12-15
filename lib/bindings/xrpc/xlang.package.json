@@ -6,10 +6,10 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c"],
-    "xlSources": ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl"],
+    "cSources": ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c", "native/call.c"],
+    "xlSources": ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl", "src/call.xl"],
     "includeDirs": ["include"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE"]
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE", "XRT_MODULE_FUTURE", "XRT_MODULE_TIME", "XRT_MODULE_EVENT"]
   },
   "links": [],
   "loadlibs": [],

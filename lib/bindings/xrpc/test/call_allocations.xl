@@ -1,0 +1,113 @@
+import "xrpc" as rpc
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func allocateCallFuture() as rpc.CallFuture
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        rpc.CallFuture? output = null
+        assert failAfter(uint64(i))
+        try
+            output = rpc.CallFuture.allocate()
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if output != null then
+            assert i > 0 and not failed and not injected
+            return output
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful CallFuture allocation"
+end
+
+func allocateWakeSignal() as rpc.WakeSignal
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        rpc.WakeSignal? output = null
+        assert failAfter(uint64(i))
+        try
+            output = rpc.WakeSignal.allocate()
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if output != null then
+            assert i > 0 and not failed and not injected
+            return output
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful WakeSignal allocation"
+end
+
+func check(bool batch)
+    auto signal = allocateWakeSignal()
+    auto output = allocateCallFuture()
+    auto config = rpc.Call.configInit()
+    config.Timeout = rpc.XRT_WAIT_FOREVER
+    bool completed = false
+    for i in range(64)
+        bool failed = false
+        bool injected = false
+        rpc.Call? created = null
+        assert failAfter(uint64(i))
+        try
+            if batch then
+                created = rpc.Call.openBatch(config, c_size(2), output, signal)
+            else
+                created = rpc.Call.open(config, output, signal)
+            end
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if created != null then
+            assert not failed and not injected and i > 0
+            assert output.state() == rpc.XFUTURE_PENDING and not output.done()
+            assert signal.waitFor(0) == rpc.XWAIT_TIMEOUT
+            signal.close()
+            assert failAfter(uint64(0))
+            try
+                assert created.poll() == rpc.XRPC_CALL_PENDING
+                assert created.markSent() and output.cancel()
+                assert created.poll() == rpc.XRPC_CALL_FINISHED
+                assert output.result().Status == rpc.XRPC_CALL_CANCELLED
+                assert not triggered()
+            finally
+                clearFailure()
+                created.close()
+            end
+            completed = true
+            break
+        end
+        assert failed and injected and signal.waitFor(0) == rpc.XWAIT_TIMEOUT
+        bool empty = false
+        try
+            auto invalid = output.state()
+        catch Error
+            empty = true
+        end
+        assert empty
+    end
+    assert completed
+    output.close()
+end
+
+func main(...) as int
+    check(false)
+    check(true)
+    println("xrpc allocation rollback, observer retry and preallocated completion passed")
+    return 0
+end

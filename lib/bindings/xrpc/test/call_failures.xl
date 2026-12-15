@@ -1,0 +1,91 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto slot = rpc.CallFuture.allocate()
+    auto signal = rpc.WakeSignal.allocate()
+    int rejected = 0
+    try
+        auto premature = slot.state()
+    catch Error
+        rejected += 1
+    end
+    auto config = rpc.Call.configInit()
+    config.Timeout = -2
+    try
+        auto invalid = rpc.Call.open(config, slot, signal)
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    config.Size = c_size(0)
+    config.Timeout = rpc.XRT_WAIT_FOREVER
+    try
+        auto invalid = rpc.Call.openBatch(config, c_size(1), slot, signal)
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto empty = rpc.Call.openBatch(c_size(0), slot)
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto huge = rpc.Call.openBatch(c_size(65537), slot)
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    assert rejected == 5 and signal.waitFor(0) == rpc.XWAIT_TIMEOUT
+    auto call = rpc.Call.open(slot, signal)
+    try
+        auto again = rpc.Call.openBatch(c_size(1), slot)
+    catch Error
+        rejected += 1
+    end
+    try
+        auto pending = slot.result()
+    catch Error
+        rejected += 1
+    end
+    try
+        auto absent = slot.responses()
+    catch Error
+        rejected += 1
+    end
+    try
+        auto wrong = call.finish(rpc.XRPC_CALL_OK)
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto early = call.finish(rpc.XRPC_CALL_NOTIFY_DONE)
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    assert rejected == 10 and call.poll() == rpc.XRPC_CALL_PENDING
+    assert call.markSent() and call.markSent()
+    assert call.finish(rpc.XRPC_CALL_NOTIFY_DONE) == rpc.XRPC_CALL_FINISHED
+    call.close()
+    assert slot.result().Status == rpc.XRPC_CALL_NOTIFY_DONE and slot.result().Delivery == rpc.XRPC_MAY_HAVE_EXECUTED
+    try
+        auto outside = slot.index(c_size(0))
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 11
+    signal.close()
+    slot.close()
+
+    auto stopped = rpc.CallFuture.allocate()
+    auto batch = rpc.Call.openBatch(c_size(65536), stopped)
+    batch.close()
+    assert stopped.result().Status == rpc.XRPC_CALL_CLOSED and stopped.result().Count == 65536
+    assert stopped.index(c_size(65535)) == rpc.Call.noIndex()
+    stopped.close()
+    auto dropped = rpc.CallFuture.allocate()
+    auto live = rpc.Call.open(dropped)
+    dropped.close()
+    assert not live.cancellationRequested() and live.poll() == rpc.XRPC_CALL_PENDING
+    assert live.finish(rpc.XRPC_CALL_LIMIT) == rpc.XRPC_CALL_FINISHED
+    live.close()
+    println("xrpc rejected construction, pending retries, notification rules and independent close passed")
+    return 0
+end

@@ -1,0 +1,27 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto config = rpc.Call.configInit()
+    config.Timeout = rpc.XRT_WAIT_FOREVER
+    auto observer = rpc.CallFuture.allocate()
+    try
+        auto call = rpc.Call.open(config, observer)
+        try
+            // 观察者请求取消。此刻调用仍在等待生产者处理。
+            if not observer.cancel() then throw RuntimeError "未能请求取消" end
+            println("pending", not observer.done())
+
+            // 由持有生产者的线程检查取消和截止时间。库不会启动定时器。
+            auto state = call.poll()
+            if state != rpc.XRPC_CALL_FINISHED then throw RuntimeError "调用仍未结束" end
+            auto result = observer.result()
+            println("cancelled", result.Status == rpc.XRPC_CALL_CANCELLED)
+            println("not sent", result.Delivery == rpc.XRPC_NOT_SENT)
+        finally
+            call.close()
+        end
+    finally
+        observer.close()
+    end
+    return 0
+end

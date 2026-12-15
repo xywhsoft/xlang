@@ -1,0 +1,60 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto config = rpc.Call.configInit()
+    config.Timeout = rpc.XRT_WAIT_FOREVER
+    auto signal = rpc.WakeSignal.allocate()
+    auto observer = rpc.CallFuture.allocate()
+    auto call = rpc.Call.open(config, observer, signal)
+    assert signal.waitFor(0) == rpc.XWAIT_TIMEOUT and not call.cancellationRequested()
+    assert observer.cancel() and not observer.cancel() and call.cancellationRequested()
+    assert signal.waitFor(0) == rpc.XWAIT_OK and signal.waitFor(0) == rpc.XWAIT_OK
+    signal.close()
+    assert not observer.done() and observer.waitFor(0) == rpc.XWAIT_TIMEOUT
+    assert call.poll() == rpc.XRPC_CALL_FINISHED and call.poll() == rpc.XRPC_CALL_ALREADY_DONE
+    call.close()
+    assert observer.state() == rpc.XFUTURE_RESOLVED
+    assert observer.result().Status == rpc.XRPC_CALL_CANCELLED
+    assert observer.result().Delivery == rpc.XRPC_NOT_SENT and observer.responses() == null
+    observer.close()
+
+    auto decoder = rpc.Decoder.allocate(c_size(1))
+    assert decoder.read("[{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":42}]") == rpc.XRPC_RESPONSE_DONE
+    auto input = decoder.snapshot()
+    decoder.close()
+    config.Timeout = 0
+    auto late = rpc.CallFuture.allocate()
+    auto timeout = rpc.Call.open(config, late)
+    assert not late.done() and late.cancel()
+    assert timeout.finish(rpc.XRPC_CALL_OK, input) == rpc.XRPC_CALL_FINISHED
+    timeout.close()
+    auto result = late.result()
+    assert result.Status == rpc.XRPC_CALL_TIMEOUT and result.Delivery == rpc.XRPC_REPLIED
+    assert not result.HasResponses and not result.HasCause and late.responses() == null
+    late.close()
+
+    auto batch = rpc.CallFuture.allocate()
+    auto producer = rpc.Call.openBatch(config, c_size(2), batch)
+    assert batch.cancel()
+    array<c_size> map = [rpc.Call.noIndex(), c_size(0)]
+    try
+        throw RuntimeError "deadline diagnostic"
+    catch Error e
+        assert producer.finishBatch(input, map, -1, e) == rpc.XRPC_CALL_FINISHED
+    end
+    producer.close()
+    input.close()
+    assert batch.result().Status == rpc.XRPC_CALL_TIMEOUT and batch.result().Count == 2
+    assert batch.result().Delivery == rpc.XRPC_REPLIED and batch.responses() == null
+    assert batch.index(c_size(0)) == rpc.Call.noIndex() and batch.index(c_size(1)) == rpc.Call.noIndex()
+    bool raised = false
+    try
+        batch.raiseCause()
+    catch Error e
+        raised = e.message == "deadline diagnostic"
+    end
+    assert raised
+    batch.close()
+    println("xrpc wake, cooperative cancellation, deadline precedence and discarded payloads passed")
+    return 0
+end

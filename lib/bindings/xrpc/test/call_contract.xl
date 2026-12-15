@@ -1,0 +1,35 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto config = rpc.Call.configInit()
+    assert config.Timeout == 5000 and config.Size > 0
+    auto future = rpc.CallFuture.allocate()
+    auto call = rpc.Call.open(config, future)
+    assert call.deadline() > 0 and not call.cancellationRequested()
+    assert future.state() == rpc.XFUTURE_PENDING and not future.done()
+    assert call.poll() == rpc.XRPC_CALL_PENDING
+    assert future.waitFor(0) == rpc.XWAIT_TIMEOUT
+    assert call.markSent()
+    auto decoder = rpc.Decoder.allocate(c_size(1))
+    assert decoder.read("{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":42}") == rpc.XRPC_RESPONSE_DONE
+    auto input = decoder.snapshot()
+    decoder.close()
+    assert call.finish(rpc.XRPC_CALL_OK, input) == rpc.XRPC_CALL_FINISHED
+    input.close()
+    assert not call.markSent() and call.poll() == rpc.XRPC_CALL_ALREADY_DONE
+    assert call.finish(rpc.XRPC_CALL_OK) == rpc.XRPC_CALL_ALREADY_DONE
+    call.close()
+    assert future.done() and future.waitFor(0) == rpc.XWAIT_OK
+    assert future.state() == rpc.XFUTURE_RESOLVED and not future.cancel()
+    auto r = future.result()
+    assert r.Status == rpc.XRPC_CALL_OK and r.Delivery == rpc.XRPC_REPLIED
+    assert r.HasResponses and not r.HasCause and r.Index == 0 and r.Count == 0
+    future.raiseCause()
+    auto copy = future.responses()
+    future.close()
+    if copy == null then throw RuntimeError "missing response" end
+    assert copy.id(r.Index) == "4" and copy.text(copy.get(r.Index).Result.Raw) == "42"
+    copy.close()
+    println("xrpc immutable result outlives both producer and observer")
+    return 0
+end

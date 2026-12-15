@@ -1,0 +1,89 @@
+import "xrpc" as rpc
+
+extern "RpcSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrpcSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrpcSampleCallReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto config = rpc.Call.configInit()
+    config.Timeout = rpc.XRT_WAIT_FOREVER
+    auto decoder = rpc.Decoder.allocate(c_size(1))
+    assert decoder.read("[{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true}]") == rpc.XRPC_RESPONSE_DONE
+    auto replies = decoder.snapshot()
+    decoder.close()
+    auto pending = rpc.CallFuture.allocate()
+    auto done = rpc.CallFuture.allocate()
+    auto idle = rpc.Call.open(config, pending)
+    auto ready = rpc.Call.open(config, done)
+    assert ready.finish(rpc.XRPC_CALL_OK, replies) == rpc.XRPC_CALL_FINISHED
+    array<c_size> indices = [rpc.Call.noIndex(), c_size(0)]
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert idle.poll() == rpc.XRPC_CALL_PENDING
+        elseif scenario == 1 then
+            assert pending.state() == rpc.XFUTURE_PENDING
+        elseif scenario == 2 then
+            auto r = done.result()
+            assert r.Status == rpc.XRPC_CALL_OK and r.Delivery == rpc.XRPC_REPLIED and r.Index == 0 and r.HasResponses and not r.HasCause
+        elseif scenario == 3 then
+            auto held = done.responses()
+            if held == null then throw RuntimeError "missing responses" end
+            held.close()
+        elseif scenario == 8 then
+            bool rejected = false
+            try
+                auto invalid = idle.finish(rpc.XRPC_CALL_OK)
+            catch Error e
+                rejected = e.code == rpc.XRPC_CALL_ARGUMENT
+            end
+            assert rejected
+        else
+            auto future = rpc.CallFuture.allocate()
+            auto producer = scenario == 6 ? rpc.Call.openBatch(config, c_size(2), future) : rpc.Call.open(config, future)
+            if scenario == 5 then
+                assert producer.markSent()
+                assert producer.finish(rpc.XRPC_CALL_NOTIFY_DONE) == rpc.XRPC_CALL_FINISHED
+            elseif scenario == 6 then
+                assert producer.finishBatch(replies, indices) == rpc.XRPC_CALL_FINISHED
+            elseif scenario == 7 then
+                assert future.cancel() and producer.poll() == rpc.XRPC_CALL_FINISHED
+            end
+            producer.close()
+            future.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    idle.close()
+    ready.close()
+    pending.close()
+    done.close()
+    replies.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "poll" or name == "state" or name == "result" or name == "responses" or name == "close" or name == "notify" or name == "batch" or name == "cancel" or name == "invalid"
+    auto mode = c_int((name == "poll" ? 0 : (name == "state" ? 1 : (name == "result" ? 2 : (name == "responses" ? 3 : (name == "close" ? 4 : (name == "notify" ? 5 : (name == "batch" ? 6 : (name == "cancel" ? 7 : 8)))))))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

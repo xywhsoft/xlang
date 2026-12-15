@@ -32,6 +32,11 @@ static inline bool xl6RpcReplyAbort(xrpcreply* reply)
     return xrpcReplyAbort(reply, NULL);
 }
 
+static inline bool xl6RpcReplyAbortError(xrpcreply* reply, xerror* cause)
+{
+    return xrpcReplyAbort(reply, cause);
+}
+
 static inline bool xl6RpcReplyError(xrpcreply* reply, xstrview code, xstrview message)
 {
     return xrpcReplyError(reply, code, message, (xstrview){0});

@@ -1,0 +1,43 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto observer = rpc.CallFuture.allocate()
+    auto call = rpc.Call.open(observer)
+    auto cause = rpc.Diagnostic.state("transport", c_int(514), "gateway\x00timeout")
+    assert call.markSent()
+    assert call.finish(rpc.XRPC_CALL_HTTP_ERROR, null, c_size(0), cause) == rpc.XRPC_CALL_FINISHED
+    cause.close()
+    call.close()
+    auto r = observer.result()
+    assert r.Status == rpc.XRPC_CALL_HTTP_ERROR and r.HasCause and not r.HasResponses
+    assert r.Delivery == rpc.XRPC_MAY_HAVE_EXECUTED and observer.responses() == null
+    int caught = 0
+    for i in range(2)
+        try
+            observer.raiseCause()
+        catch Error e
+            if e.code == 514 and e.message == "gateway\x00timeout" then caught += 1 end
+        end
+    end
+    assert caught == 2
+    observer.close()
+    auto original = rpc.CallFuture.allocate()
+    auto transport = rpc.Call.open(original)
+    try
+        throw RuntimeError "explicit fault"
+    catch Error e
+        assert transport.finish(rpc.XRPC_CALL_TRANSPORT, null, c_size(0), e) == rpc.XRPC_CALL_FINISHED
+    end
+    transport.close()
+    assert original.result().Status == rpc.XRPC_CALL_TRANSPORT and original.result().HasCause
+    bool raised = false
+    try
+        original.raiseCause()
+    catch Error e
+        raised = e.message == "explicit fault"
+    end
+    assert raised
+    original.close()
+    println("xrpc explicit retained diagnostics and caught errors passed")
+    return 0
+end

@@ -238,3 +238,65 @@ int xrpcSampleDispatchReference(size_t count, int scenario, RpcSample* sample)
     sample->Reallocations -= before.Reallocations;
     return ok && info.Replies == (scenario == 4 ? 2u : ((scenario == 1 || scenario >= 5) ? 0u : 1u));
 }
+
+int xrpcSampleCallReference(size_t count, int scenario, RpcSample* sample)
+{
+    xstrview raw = XRT_STR_LITERAL("[{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true}]");
+    xrpcmessage scratch[1];
+    xrpcresponses* replies = NULL;
+    xrpccallconfig config;
+    if (!xrpcCallConfigInit(&config)) return 0;
+    config.Timeout = XRT_WAIT_FOREVER;
+    if (xrpcResponsesRead(raw, NULL, scratch, 1, &replies) != XRPC_RESPONSE_DONE) return 0;
+    xrpccall *idle = NULL, *ready = NULL;
+    xfuture *pending = NULL, *done = NULL;
+    const size_t indices[] = {SIZE_MAX, 0};
+    bool ok = xrpcCallCreate(&config, &idle, &pending) && xrpcCallCreate(&config, &ready, &done) &&
+              xrpcCallFinish(ready, XRPC_CALL_OK, replies, 0, NULL) == XRPC_CALL_FINISHED;
+    RpcSample before;
+    xrpcSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 0)
+            ok = xrpcCallPoll(idle) == XRPC_CALL_PENDING;
+        else if (scenario == 1)
+            ok = xrtFutureState(pending) == XFUTURE_PENDING;
+        else if (scenario == 2) {
+            const xrpccallresult* r = xrtFutureValue(done);
+            ok = r && r->Status == XRPC_CALL_OK && r->Delivery == XRPC_REPLIED && r->Index == 0 &&
+                 r->Responses && !r->Cause;
+        } else if (scenario == 3) {
+            const xrpccallresult* r = xrtFutureValue(done);
+            ok = r && r->Responses && xrpcResponsesRetain(r->Responses);
+            if (ok) xrpcResponsesRelease(r->Responses);
+        } else if (scenario == 8) {
+            ok = xrpcCallFinish(idle, XRPC_CALL_OK, NULL, 0, NULL) == XRPC_CALL_FINISH_ERROR &&
+                 xrtErrorCode(xrtGetError()) == XRPC_CALL_ARGUMENT;
+            xrtClearError();
+        } else {
+            xrpccall* producer = NULL;
+            xfuture* future = NULL;
+            ok = scenario == 6 ? xrpcBatchCallCreate(&config, 2, &producer, &future)
+                               : xrpcCallCreate(&config, &producer, &future);
+            if (ok && scenario == 5)
+                ok = xrpcCallMarkSent(producer) &&
+                     xrpcCallFinish(producer, XRPC_CALL_NOTIFY_DONE, NULL, 0, NULL) == XRPC_CALL_FINISHED;
+            else if (ok && scenario == 6)
+                ok = xrpcBatchCallFinish(producer, replies, indices, 2, NULL) == XRPC_CALL_FINISHED;
+            else if (ok && scenario == 7)
+                ok = xrtFutureCancel(future) && xrpcCallPoll(producer) == XRPC_CALL_FINISHED;
+            ok = xrpcCallDestroy(producer) && ok;
+            xrtFutureDestroy(future);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrpcSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = xrpcCallDestroy(idle) && xrpcCallDestroy(ready) && ok;
+    xrtFutureDestroy(pending);
+    xrtFutureDestroy(done);
+    xrpcResponsesRelease(replies);
+    return ok;
+}

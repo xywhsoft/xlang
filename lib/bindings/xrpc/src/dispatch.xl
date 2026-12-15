@@ -49,6 +49,7 @@ export extern "xrpcreply*" class Reply @header("xlang_xrpc_dispatch.h") @lifetim
     extern "xl6RpcReplyError" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func error(string code, string message)
     extern "xrpcReplyError" @no_raise @c_text_view(0) @c_text_view(1) @c_text_view(2) @c_result("bool_status") func error(string code, string message, string data)
     extern "xl6RpcReplyAbort" @no_raise func abort() as bool
+    extern "xl6RpcReplyAbortError" @no_raise func abort(error cause) as bool
     extern "xrpcReplyAbort" @no_raise @c_const(1) func abort(Diagnostic cause) as bool
 end
 

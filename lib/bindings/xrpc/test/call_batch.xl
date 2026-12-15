@@ -1,0 +1,70 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto decoder = rpc.Decoder.allocate(c_size(2))
+    string raw = "[{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-5,\"message\":\"oops\"}},{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":true}]"
+    assert decoder.read(raw) == rpc.XRPC_RESPONSE_DONE
+    auto responses = decoder.snapshot()
+    decoder.close()
+    auto observer = rpc.CallFuture.allocate()
+    auto call = rpc.Call.openBatch(c_size(3), observer)
+    auto skip = rpc.Call.noIndex()
+    array<c_size> map = [c_size(1), skip, c_size(0)]
+    int rejected = 0
+    try
+        auto wrong = call.finish(rpc.XRPC_CALL_OK, responses, c_size(1))
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto short = call.finishBatch(responses, map, 2)
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    map[0] = c_size(0)
+    try
+        auto duplicate = call.finishBatch(responses, map)
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    map[0] = skip
+    try
+        auto partial = call.finishBatch(responses, map)
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    map[0] = c_size(2)
+    try
+        auto outside = call.finishBatch(responses, map)
+    catch Error e
+        if e.code == rpc.XRPC_CALL_ARGUMENT then rejected += 1 end
+    end
+    assert rejected == 5 and not observer.done()
+    map[0] = c_size(1)
+    assert call.finishBatch(responses, map) == rpc.XRPC_CALL_FINISHED
+    map[0] = skip
+    assert call.finishBatch(responses, map) == rpc.XRPC_CALL_ALREADY_DONE
+    responses.close()
+    call.close()
+    auto r = observer.result()
+    assert r.Count == 3 and r.Index == skip and r.Delivery == rpc.XRPC_REPLIED
+    assert r.Status == rpc.XRPC_CALL_BATCH_DONE and r.HasResponses
+    auto first = observer.index(c_size(0))
+    auto last = observer.index(c_size(2))
+    assert first == 1 and observer.index(c_size(1)) == skip and last == 0
+    bool failed = false
+    try
+        auto beyond = observer.index(c_size(3))
+    catch Error
+        failed = true
+    end
+    assert failed
+    auto held = observer.responses()
+    observer.close()
+    if held == null then throw RuntimeError "no batch response" end
+    assert held.id(first) == "1" and held.id(last) == "2"
+    assert held.get(last).Kind == rpc.XRPC_MESSAGE_ERROR and held.text(held.get(first).Result.Raw) == "true"
+    held.close()
+    println("xrpc checked batch maps, notifications and retained remote errors passed")
+    return 0
+end

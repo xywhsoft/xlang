@@ -1,0 +1,96 @@
+export const c_uint XRPC_CALL_OK = 0
+export const c_uint XRPC_CALL_REMOTE_ERROR = 1
+export const c_uint XRPC_CALL_TIMEOUT = 2
+export const c_uint XRPC_CALL_CANCELLED = 3
+export const c_uint XRPC_CALL_CLOSED = 4
+export const c_uint XRPC_CALL_TRANSPORT = 5
+export const c_uint XRPC_CALL_PROTOCOL = 6
+export const c_uint XRPC_CALL_LIMIT = 7
+export const c_uint XRPC_CALL_MEMORY = 8
+export const c_uint XRPC_CALL_NOTIFY_DONE = 9
+export const c_uint XRPC_CALL_BATCH_DONE = 10
+export const c_uint XRPC_CALL_HTTP_ERROR = 11
+
+export const c_uint XRPC_NOT_SENT = 0
+export const c_uint XRPC_MAY_HAVE_EXECUTED = 1
+export const c_uint XRPC_REPLIED = 2
+
+export const c_int XRPC_CALL_FINISH_ERROR = -1
+export const c_int XRPC_CALL_PENDING = 0
+export const c_int XRPC_CALL_FINISHED = 1
+export const c_int XRPC_CALL_ALREADY_DONE = 2
+
+export const c_int XRPC_CALL_ARGUMENT = 8001
+export const c_int XRPC_CALL_STATE = 8002
+export const c_int XRPC_CALL_ALLOCATION = 8003
+
+export const c_int XFUTURE_PENDING = 0
+export const c_int XFUTURE_RESOLVED = 1
+export const c_int XFUTURE_FAILED = 2
+export const c_int XFUTURE_CANCELLED = 3
+export const c_int XFUTURE_CLOSED = 4
+
+export const c_int XWAIT_ERROR = -1
+export const c_int XWAIT_OK = 0
+export const c_int XWAIT_TIMEOUT = 1
+export const c_int XWAIT_CANCELLED = 2
+export const c_int XWAIT_CLOSED = 3
+export const int64 XRT_WAIT_FOREVER = -1
+
+export extern "XL6RpcCallConfig" struct CallConfig @header("xlang_xrpc_call.h")
+    c_size Size
+    int64 Timeout
+end
+
+export extern "XL6RpcCallResult" struct CallResult @header("xlang_xrpc_call.h")
+    c_uint Status
+    c_uint Delivery
+    c_size Index
+    c_size Count
+    bool HasResponses
+    bool HasCause
+end
+
+extern "xl6RpcCallDrop" @header("xlang_xrpc_call.h") @no_raise @nonblocking @c_result("local_drop") func _dropCall(Call producer)
+extern "xl6RpcCallFutureDrop" @header("xlang_xrpc_call.h") @no_raise @nonblocking @c_result("local_drop") func _dropCallFuture(CallFuture future)
+extern "xl6RpcWakeSignalDrop" @header("xlang_xrpc_call.h") @no_raise @nonblocking @c_result("local_drop") func _dropWakeSignal(WakeSignal signal)
+
+export extern "XL6RpcWakeSignal*" class WakeSignal @header("xlang_xrpc_call.h") @lifetime("owned") @policy("xl6RpcWakeSignalPolicy")
+    native point handle
+    static extern "xl6RpcWakeSignalAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropWakeSignal) func allocate() as WakeSignal
+    extern "xl6RpcWakeSignalWaitFor" @no_raise @c_result("integer_min",0) func waitFor(int64 timeout) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RpcCallFuture*" class CallFuture @header("xlang_xrpc_call.h") @lifetime("owned") @policy("xl6RpcCallFuturePolicy")
+    native point handle
+    static extern "xl6RpcCallFutureAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropCallFuture) func allocate() as CallFuture
+    extern "xl6RpcCallFutureState" @no_raise @c_result("integer_min",0) func state() as c_int
+    extern "xl6RpcCallFutureDone" @no_raise @c_output(1,1) func done() as bool
+    extern "xl6RpcCallFutureCancel" @no_raise @c_output(1,1) func cancel() as bool
+    extern "xl6RpcCallFutureWaitFor" @no_raise @c_result("integer_min",0) func waitFor(int64 timeout) as c_int
+    extern "xl6RpcCallFutureResult" @no_raise @c_output(1,1) func result() as CallResult
+    extern "xl6RpcCallFutureIndex" @no_raise @c_output(2,1) func index(c_size item) as c_size
+    extern "xl6RpcCallFutureResponses" @no_raise @c_result("owned_view") @factory(1,0,_releaseResponses) func responses() as Responses?
+    extern "xl6RpcCallFutureRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xrpccall*" class Call @header("xlang_xrpc_call.h") @lifetime("owned") @policy("xl6RpcCallPolicy")
+    native point handle
+    static extern "xl6RpcCallConfigInit" @no_raise @c_output(0,1) func configInit() as CallConfig
+    static extern "xl6RpcNoIndex" @no_raise func noIndex() as c_size
+    static extern "xl6RpcCallCreate" @no_raise @c_null(0,"const XL6RpcCallConfig*") @c_result("owned_view") @factory(3,0,_dropCall) func open(CallFuture output, WakeSignal? wake=null) as Call
+    static extern "xl6RpcCallCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(3,0,_dropCall) func open(CallConfig config, CallFuture output, WakeSignal? wake=null) as Call
+    static extern "xl6RpcBatchCallCreate" @no_raise @c_null(0,"const XL6RpcCallConfig*") @c_result("owned_view") @factory(4,0,_dropCall) func openBatch(c_size count, CallFuture output, WakeSignal? wake=null) as Call
+    static extern "xl6RpcBatchCallCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(4,0,_dropCall) func openBatch(CallConfig config, c_size count, CallFuture output, WakeSignal? wake=null) as Call
+    extern "xrpcCallMarkSent" @no_raise func markSent() as bool
+    extern "xrpcCallDeadline" @no_raise @c_const(0) func deadline() as c_double
+    extern "xrpcCallCancellationRequested" @no_raise @c_const(0) func cancellationRequested() as bool
+    extern "xl6RpcCallPoll" @no_raise @c_result("integer_min",0) func poll() as c_int
+    extern "xl6RpcCallFinish" @no_raise @c_const(4) @c_result("integer_min",0) func finish(c_uint status, Responses? responses=null, c_size index=0, Diagnostic? cause=null) as c_int
+    extern "xl6RpcCallFinishError" @no_raise @c_result("integer_min",0) func finish(c_uint status, Responses? responses, c_size index, error cause) as c_int
+    extern "xl6RpcBatchCallFinish" @no_raise @c_array_group(2,1,1,"size_t",2) @c_array_input(2,0,"const size_t*","value") @c_const(4) @c_result("integer_min",0) func finishBatch(Responses responses, array<c_size> indices, int count=-1, Diagnostic? cause=null) as c_int
+    extern "xl6RpcBatchCallFinishError" @no_raise @c_array_group(2,1,1,"size_t",2) @c_array_input(2,0,"const size_t*","value") @c_result("integer_min",0) func finishBatch(Responses responses, array<c_size> indices, int count, error cause) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

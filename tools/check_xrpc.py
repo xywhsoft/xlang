@@ -1,4 +1,4 @@
-"""Audit all xrpc declarations and verify dispatch, encoding, decoding, snapshots and pending calls with xl."""
+"""Audit all xrpc declarations and verify calls, dispatch, encoding, decoding, snapshots and pending calls with xl."""
 
 import argparse
 import hashlib
@@ -19,6 +19,14 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xrpc"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "call_contract": "xrpc immutable result outlives both producer and observer",
+    "call_batch": "xrpc checked batch maps, notifications and retained remote errors passed",
+    "call_cancel": "xrpc wake, cooperative cancellation, deadline precedence and discarded payloads passed",
+    "call_causes": "xrpc explicit retained diagnostics and caught errors passed",
+    "call_failures": "xrpc rejected construction, pending retries, notification rules and independent close passed",
+    "call_owner": "xrpc concurrent cancellation, serialized producer and competing observer admission passed",
+    "call_allocations": "xrpc allocation rollback, observer retry and preallocated completion passed",
+    "call_receive": "xrpc correlated out-of-order results, repeated IDs and shared immutable replies passed",
     "id_contract": "xrpc exact decimal, string and null ID comparison passed",
     "id_failures": "xrpc ID errors, bounds and unchanged destination passed",
     "pending_contract": "xrpc pending exact ID, quota, expiry, slot reuse and batch passed",
@@ -46,6 +54,9 @@ CONTRACTS = {
     "dispatch_allocations": "xrpc dispatcher and callback allocation failure, accepted prefix and retry passed",
 }
 EXAMPLES = {
+    "call_reply": "42",
+    "call_cancel_demo": "pending true\ncancelled true\nnot sent true",
+    "call_batch_demo": "10\nnotification\n20",
     "id_keys": "equal numbers true\nsame as text false\nescaped text true",
     "pending_reply": "reply matched 100\nstill pending 0",
     "pending_batch": "matched 1\nrepeated in batch\nunknown ID",
@@ -57,7 +68,7 @@ EXAMPLES = {
     "dispatch_reply": "{\"jsonrpc\":\"2.0\",\"result\":\"pong\",\"id\":42}",
     "dispatch_batch": "notifications 1 replies 1\n[{\"jsonrpc\":\"2.0\",\"result\":true,\"id\":1}]",
 }
-MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE", "DISPATCH")
+MODULES = ("ID", "PENDING", "DECODE", "RESPONSE", "RECEIVE", "ENCODE", "DISPATCH", "CALL")
 
 
 def lock_inputs(xrt, out):
@@ -137,11 +148,121 @@ RECORDS = {
 }
 
 
+
+CALL_API = {
+    "CallConfigInit": ("configInit", "xrpcCallConfigInit(&config)"),
+    "CallCreate": ("open", "xrpcCallCreate(options, output, &observer)"),
+    "BatchCallCreate": ("openBatch", "xrpcBatchCallCreate(options, count, output, &observer)"),
+    "CallDestroy": ("close", "return xrpcCallDestroy(raw);"),
+    "CallFinish": ("finish", "xrpcCallFinish(call, (xrpccallstatus)status, responses, index, cause)"),
+    "BatchCallFinish": ("finishBatch", "xrpcBatchCallFinish(call, responses, indices, count, cause)"),
+    "CallPoll": ("poll", "return xrpcCallPoll(call);"),
+    "CallMarkSent": ("markSent", 'extern "xrpcCallMarkSent" @no_raise func markSent() as bool'),
+    "CallDeadline": ("deadline", 'extern "xrpcCallDeadline" @no_raise @c_const(0) func deadline() as c_double'),
+    "CallCancellationRequested": ("cancellationRequested", 'extern "xrpcCallCancellationRequested" @no_raise @c_const(0) func cancellationRequested() as bool'),
+}
+XRT_CONSTANTS = {
+    **{f"XFUTURE_{k}": ("c_int", str(i)) for i, k in enumerate(("PENDING", "RESOLVED", "FAILED", "CANCELLED", "CLOSED"))},
+    **{f"XWAIT_{k}": ("c_int", str(i)) for i, k in enumerate(("ERROR", "OK", "TIMEOUT", "CANCELLED", "CLOSED"), -1)},
+    "XRT_WAIT_FOREVER": ("int64", "-1"),
+}
+
+
+def check_calls(language, records, callbacks, fields):
+    source = "\n".join((PACKAGE / path).read_text(encoding="utf8") for path in
+                       ("include/xlang_xrpc_call.h", "native/call.c"))
+    flat = " ".join(source.split())
+    if set(callbacks) != {"xrpccallconfig.Wake", "xrpccallconfig.Drop"}:
+        raise ValueError("review RPC cancellation callback fields")
+    for name, keys in (("xrpccallconfig", "Size Timeout Wake Drop User"),
+                       ("xrpccallresult", "Status Delivery Responses Index Cause"),
+                       ("xrpcbatchcallresult", "Call Count Indices")):
+        names = list(field_names(records[name][0]["fieldDeclarations"]))
+        if names != keys.split():
+            raise ValueError(f"review call record {name}")
+        fields[name] = names
+    for public, keys in (("CallConfig", "c_size Size int64 Timeout"),
+                         ("CallResult", "c_uint Status c_uint Delivery c_size Index c_size Count bool HasResponses bool HasCause")):
+        token = f'export extern "XL6Rpc{public}" struct {public} @header("xlang_xrpc_call.h") {keys} end'
+        if token not in " ".join(language.split()):
+            raise ValueError(f"review return types for {public}")
+    producer, = re.findall(r'^export extern "xrpccall\*" class Call\b.*?\nend$', language, re.M | re.S)
+    for suffix, (method, expression) in CALL_API.items():
+        targets = [line for line in producer.splitlines() if f" func {method}(" in line]
+        finish = suffix.endswith("Finish")
+        if len(targets) != (2 if finish or suffix.endswith("Create") else 1):
+            raise ValueError(f"review RPC call overloads {method}")
+        if expression.startswith("extern"):
+            if expression not in targets[0]:
+                raise ValueError(f"review direct operation {suffix}")
+            continue
+        if flat.count(expression) != (2 if finish or suffix == "CallConfigInit" else 1):
+            raise ValueError(f"review physical RPC call {expression}")
+        for i, line in enumerate(targets):
+            adapter = "xl6Rpc" + suffix + ("Error" if finish and i else "")
+            if suffix == "CallDestroy":
+                adapter = "xl6ForeignViewCloseV1"
+            if f'extern "{adapter}"' not in line:
+                raise ValueError(f"review producer mapping {adapter}")
+            if finish or suffix == "CallPoll":
+                if '@c_result("integer_min",0)' not in line or not line.endswith(" as c_int"):
+                    raise ValueError(f"review completion status {suffix}")
+            if finish:
+                tail = "error cause)" if i else "Diagnostic? cause=null)"
+                if tail not in line or (not i and "@c_const(4)" not in line):
+                    raise ValueError("review borrowed RPC cause")
+                if suffix == "BatchCallFinish" and ('@c_array_group(2,1,1,"size_t",2) '
+                        '@c_array_input(2,0,"const size_t*","value")' not in line or
+                        "finishBatch(Responses responses, array<c_size> indices, int count" not in line):
+                    raise ValueError("review batch index ABI")
+            if suffix.endswith("Create"):
+                output = 4 if suffix.startswith("Batch") else 3
+                config = '@c_ref(0)' if i else '@c_null(0,"const XL6RpcCallConfig*")'
+                if (f'{config} @c_result("owned_view") @factory({output},0,_dropCall)' not in line or
+                        "CallFuture output, WakeSignal? wake=null) as Call" not in line):
+                    raise ValueError("review producer and observer ownership")
+    for name in ("Call", "CallFuture", "WakeSignal"):
+        if f'@lifetime("owned") @policy("xl6Rpc{name}Policy")' not in language:
+            raise ValueError(f"review owner {name}")
+    for token in ('@factory(0,0,_dropCallFuture) func allocate() as CallFuture',
+                  '@factory(0,0,_dropWakeSignal) func allocate() as WakeSignal',
+                  '@factory(1,0,_releaseResponses) func responses() as Responses?',
+                  '@c_output(1,1) func result() as CallResult', '@c_output(2,1) func index(c_size item) as c_size',
+                  'extern "xl6RpcReplyAbortError" @no_raise func abort(error cause) as bool'):
+        if token not in language:
+            raise ValueError(f"review observer or error API {token}")
+    if (flat.count("XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF") != 2 or
+            "XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF" in flat.split("int xl6RpcWakeSignalAllocate(XL6RpcWakeSignal** output)")[0]):
+        raise ValueError("review RPC producer thread affinity")
+    for token in ("config.Size, config.Timeout", "config.Size = source->Size; config.Timeout = source->Timeout;",
+                  "return SIZE_MAX;", ".Destroy = destroyCall, .DestroyUnadopted = destroyCall",
+                  "return create(config, false, 0, slot, signal, output);",
+                  "return create(config, true, count, slot, signal, output);",
+                  "if (!retainSignal(signal)) goto rollback; config.Wake = wake; config.Drop = dropSignal; config.User = signal;",
+                  "xrtEventSet(&signal->Event);", "xrtAtomic32FetchSub(&signal->References, 1, XMEMORY_ACQ_REL) == 1",
+                  "if (signal) dropSignal(signal); goto rollback;", "xrtEventWaitFor(&signal->Event, timeout)",
+                  "xrtAtomicPtrCompareExchange(&slot->Observer, &empty, slot, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE)",
+                  "slot->Batch = batch; xrtAtomicPtrStore(&slot->Observer, observer, XMEMORY_RELEASE);",
+                  "rollback: xrtAtomicPtrStore(&slot->Observer, NULL, XMEMORY_RELEASE);",
+                  "xrtAtomicPtrLoad(&slot->Observer, XMEMORY_ACQUIRE); if (raw && raw != slot) return raw;",
+                  "xrtFutureDestroy(xrtAtomicPtrLoad(&slot->Observer, XMEMORY_ACQUIRE));",
+                  "xrtFutureCancel(future)", "xrtFutureDone(future)", "xrtFutureState(future)",
+                  "xrtFutureWaitFor(future, timeout)", "xrtFutureValue(future)",
+                  "r->Status, r->Delivery, r->Index, slot->Batch ? ((const xrpcbatchcallresult*)r)->Count : 0, "
+                  "r->Responses != NULL, r->Cause != NULL",
+                  "!slot->Batch || item >= ((const xrpcbatchcallresult*)r)->Count",
+                  "*output = ((const xrpcbatchcallresult*)r)->Indices[item];",
+                  "r->Responses ? xl6RpcResponsesRetain(r->Responses, output) : 0", "xrtSetError(r->Cause);"):
+        if token not in flat:
+            raise ValueError(f"review RPC call lifecycle {token}")
+    return {"xrpc" + suffix: "Call." + row[0] for suffix, row in CALL_API.items()}
+
+
 def language_mapping(table, manifest):
     artifact = manifest["artifact"]
-    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl"]
-            or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c"]
-            or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE"]):
+    if (artifact["xlSources"] != ["src/id.xl", "src/pending.xl", "src/decode.xl", "src/encode.xl", "src/dispatch.xl", "src/call.xl"]
+            or artifact["cSources"] != ["native/xrpc.c", "native/pending.c", "native/decode.c", "native/dispatch.c", "native/call.c"]
+            or artifact["xrtModules"] != ["XRT_MODULE_CORE", "XRT_MODULE_JSON_READ", "XRT_MODULE_UNICODE", "XRT_MODULE_ATOMIC", "XRT_MODULE_JSON_ESCAPE", "XRT_MODULE_FUTURE", "XRT_MODULE_TIME", "XRT_MODULE_EVENT"]):
         raise ValueError("review the xrpc module selection")
     language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
     adapter = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
@@ -167,13 +288,18 @@ def language_mapping(table, manifest):
             expected = expected[:4]
         if [row.split() for row in block.splitlines()] != [[t, k] for t, k in zip(types.split(), expected, strict=True)]:
             raise ValueError(f"review xrpc record {name}")
+    calls = check_calls(language, records, selected(table["callbackFields"]), fields)
     if set(fields) != {n for n, (row,) in records.items() if row["kind"] != "enum"}:
         raise ValueError("incomplete RPC record coverage")
     constants = {}
     statuses = {}
+    core = {}
     for kind, key, value in re.findall(r"^export const (\w+) (\w+) = (-?\d+)$", language, re.M):
         if key in ("HANDLED", "UNHANDLED") and kind == "c_int" and key not in statuses:
             statuses[key] = value
+            continue
+        if key in XRT_CONSTANTS and key not in core:
+            core[key] = (kind, value)
             continue
         if key in table["macros"]:
             if key in constants or kind != ("c_uint" if key == "XRPC_METHOD_RESERVED" else "c_int"):
@@ -183,10 +309,12 @@ def language_mapping(table, manifest):
         if key not in table["enumerators"]:
             raise ValueError(f"unknown xrpc constant {key}")
         entry, = table["enumerators"][key]
-        unsigned = {"xrpcpendingresolutionstatus", "xrpcdecodemode", "xrpcvaluekind", "xrpcmessagekind", "xrpcinvalidreason"}
+        unsigned = {"xrpcpendingresolutionstatus", "xrpcdecodemode", "xrpcvaluekind", "xrpcmessagekind", "xrpcinvalidreason", "xrpccallstatus", "xrpcdelivery"}
         if key in constants or kind != ("c_uint" if entry["owner"] in unsigned else "c_int"):
             raise ValueError(f"review xrpc constant {key}")
         constants[key] = value
+    if core != XRT_CONSTANTS:
+        raise ValueError("review future and wait constants")
     if statuses != {"HANDLED": "1", "UNHANDLED": "0"}:
         raise ValueError("review xrpc handler result mapping")
     if set(constants) != selected(table["enumerators"]).keys() | selected(table["macros"]).keys():
@@ -194,6 +322,7 @@ def language_mapping(table, manifest):
     mapping = {"xrpcEncodeSize": "Encoder.size", "xrpcEncodeWrite": "Encoder.write",
                "xrpcDispatch": "Dispatcher.dispatch", "xrpcReplyResult": "Reply.result",
                "xrpcReplyError": "Reply.error", "xrpcReplyAbort": "Reply.abort"}
+    mapping.update(calls)
     for suffix, (method, args) in OPERATIONS.items():
         symbol = "xrpc" + suffix
         owner, operation = method.split(".")
@@ -438,6 +567,9 @@ def audit(xrt, sdk, out):
     write_text(probe, declaration_probe(table, constants, include='#include "full.c"', api="XRPC_API"))
     with probe.open("a", encoding="utf8", newline="\n") as f:
         f.write('TYPE(uint32, unsigned int);\nTYPE(xrpcdecodemode, unsigned int);\nTYPE(xrpcmessagekind, unsigned int);\n')
+        f.write("TYPE(xrpccallstatus, unsigned int); TYPE(xrpcdelivery, unsigned int); TYPE(xrpccallfinish, int);\n")
+        for key, (_, value) in XRT_CONSTANTS.items():
+            f.write(f'_Static_assert({key} == {value}, "{key}");\n')
     run([*flags, "-fsyntax-only", probe], out, env)
     catalog = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
 
@@ -460,9 +592,9 @@ def audit(xrt, sdk, out):
 
     complete = compile_object(full, out / "full.o", [], table["functions"].keys(), private)
     options = ["-D" + key for key in manifest["artifact"]["xrtModules"]]
-    helpers = {"xrpcEncodeWriteMeasured"}
+    helpers = {"xrpcEncodeWriteMeasured", "xrpcCallCreateEntered", "xrpcBatchCallCreateEntered", "xrpcCallPollAt"}
     if not helpers.issubset(private):
-        raise ValueError("review the internal RPC encoder symbols")
+        raise ValueError("review the internal RPC symbols")
     candidate = compile_object(PACKAGE / "native/xrpc.c", out / "codec.o", options, mapping.keys(), helpers)
     if candidate["missing"]:
         raise ValueError("RPC implementation requires missing host symbols")
@@ -475,6 +607,7 @@ def audit(xrt, sdk, out):
                   fields=sum(len(list(field_names(r[0].get("fieldDeclarations", [])))) for r in table["records"].values()),
                   diagnostic=complete, codec=candidate, mapping=mapping, constants=constants, codecFields=fields,
                   mappedCallbacks=sorted(selected(table["callbacks"])),
+                  mappedCallbackFields=sorted(selected(table["callbackFields"])), coreConstants=XRT_CONSTANTS,
                   unmapped=sorted(table["functions"].keys() - mapping.keys()))
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result

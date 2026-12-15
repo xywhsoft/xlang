@@ -58,6 +58,21 @@ func main(...) as int
         end
         assert failed and emitted == 1 and dispatcher.info().Invoked == 1
 
+        failed = false
+        try
+            dispatcher.dispatch(batch, func(rpc.Request message, rpc.Reply reply) as c_int
+                try
+                    throw RuntimeError "caught native cause"
+                catch Error original
+                    reply.abort(original)
+                end
+                return rpc.HANDLED
+            end, accept)
+        catch Error e
+            failed = e.message == "caught native cause"
+        end
+        assert failed and emitted == 1 and dispatcher.info().Invoked == 1
+
         auto cause = rpc.Diagnostic.state("local", c_int(4567), "specific\x00cause")
         failed = false
         try
