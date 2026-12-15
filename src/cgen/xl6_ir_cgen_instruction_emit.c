@@ -225,8 +225,8 @@ static const XL6_IrInstruction* xl6IrCgenBorrowedXvalueCleanupEnd(
     return end;
 }
 
-/* One staged store, one load, and one release on each outcome. */
-enum { XL6_CGEN_STAGED_BORROW_USES = 4 };
+/* One staged store, one load, and one release on each call outcome. */
+enum { XL6_CGEN_DIRECT_BORROW_USES = 3, XL6_CGEN_STAGED_BORROW_USES = 4 };
 
 /* Index publication and staged uses once. A captured or address-taken
  * slot may be replaced by reentrant code while a call is active. */
@@ -255,10 +255,10 @@ static bool xl6IrCgenIndexBorrowSlots(const XL6_IrModule* module,XL6_IrCgenValue
 }
 
 /* Match one unescaped staging slot and the owner that remains live for
- * the call. Both staging releases were matched before examining this load. */
+ * the call. The caller has checked the releases on every outcome. */
 static bool xl6IrCgenBorrowStagedXvalue(const XL6_IrModule* module,
     const XL6_IrFunction* function,XL6_IrCgenValueIndex* table,
-    const XL6_IrInstruction* input,bool call)
+    const XL6_IrInstruction* input,bool call,unsigned expectedUses)
 {
     const XL6_IrInstruction* store=input-1;
     const XL6_IrInstruction* retain=input-2;
@@ -286,7 +286,7 @@ static bool xl6IrCgenBorrowStagedXvalue(const XL6_IrModule* module,
     }
     if (!xl6IrCgenIndexBorrowSlots(module,table)) return false;
     const XL6_IrCgenBorrowSlot* stagedUse=&table->borrowSlots[stage-module->storages];
-    if (stagedUse->uses!=XL6_CGEN_STAGED_BORROW_USES || stagedUse->mayAlias ||
+    if (stagedUse->uses!=expectedUses || stagedUse->mayAlias ||
         table->borrowSlots[owner-module->storages].mayAlias) return false;
     if (!table->arraySlots)
         table->arraySlots=calloc(module->storageCount,sizeof(*table->arraySlots));
@@ -296,6 +296,55 @@ static bool xl6IrCgenBorrowStagedXvalue(const XL6_IrModule* module,
     slot->borrowedCall=call;
     table->sites[retain->result].borrowedXvalueRetain=true;
     return true;
+}
+
+static bool xl6IrCgenDirectBorrowScalar(const XL6_IrModule* module,XL6_IrTypeId id)
+{
+    const XL6_IrType* type=xl6IrTypeGet(&module->types,id);
+    return type && type->ownershipAbi==XL6_IR_OWNERSHIP_ABI_TRIVIAL && type->nullAbi==XL6_IR_NULL_ABI_NONE &&
+        (type->cAbi==XL6_IR_C_ABI_BOOL || type->cAbi==XL6_IR_C_ABI_I64 || type->cAbi==XL6_IR_C_ABI_U64 ||
+         type->cAbi==XL6_IR_C_ABI_F64 || (type->cAbi>=XL6_IR_C_ABI_C_CHAR && type->cAbi<=XL6_IR_C_ABI_C_WCHAR));
+}
+
+/* A direct no-raise C call has no error edge between the call and argument
+ * cleanup. Match one borrowed xvalue and only trivial scalar companions.
+ * Cleanup itself can still fail and retains its original error branch. */
+static void xl6IrCgenBorrowDirectArgument(const XL6_IrModule* module,const XL6_IrFunction* function,
+    XL6_IrCgenValueIndex* table,const XL6_IrInstruction* start,const XL6_IrInstruction* end)
+{
+    const XL6_IrInstruction* call=end-3;
+    if (call->kind!=XL6_IR_INSTR_CALL || call->dispatchSlot || !call->operandCount ||
+        ((call->result || call->type) && !xl6IrCgenDirectBorrowScalar(module,call->type)) ||
+        xl6IrCgenBorrowedXvalueCleanupEnd(module,call+1,4)!=end ||
+        table->sites[end->result].reassigned || table->sites[end->result].useCount!=1) return;
+    const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,call->targetSymbol);
+    if (!target || target->kind!=XL6_IR_CALL_TARGET_EXTERN_C || target->runtimeBridge!=XL6_IR_RUNTIME_BRIDGE_NONE ||
+        target->foreignOperationAbi!=XL6_IR_FOREIGN_OPERATION_CALL || target->returnType!=call->type ||
+        target->errorAbi!=XL6_IR_ERROR_ABI_NO_RAISE || target->errorPhysicalAbi!=XL6_IR_CALL_ERROR_PHYSICAL_NONE ||
+        target->resultPhysicalAbi!=XL6_IR_CALL_RESULT_PHYSICAL_DIRECT ||
+        target->resultConversionAbi!=XL6_IR_CALL_RESULT_CONVERSION_DIRECT ||
+        target->variadicAbi!=XL6_IR_CALL_VARIADIC_NONE || target->parameterCount!=call->operandCount ||
+        !target->parameterAbis || !target->parameterPhysicalAbis || !target->parameterTypes ||
+        xl6IrForeignRetainGet(module,target)) return;
+    XL6_IrValueId argument=0;
+    for (size_t p=0;p<call->operandCount;++p) {
+        if (target->parameterConstraintAbis && target->parameterConstraintAbis[p]!=XL6_IR_CALL_PARAMETER_CONSTRAINT_NONE) return;
+        bool direct=target->parameterPhysicalAbis[p]==XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT;
+        if (direct && target->parameterAbis[p]==XL6_IR_PARAMETER_ABI_VALUE &&
+            xl6IrCgenDirectBorrowScalar(module,target->parameterTypes[p])) continue;
+        const XL6_IrType* type=xl6IrTypeGet(&module->types,target->parameterTypes[p]);
+        if (argument || target->parameterAbis[p]!=XL6_IR_PARAMETER_ABI_BORROW ||
+            (!direct && target->parameterPhysicalAbis[p]!=XL6_IR_CALL_PARAMETER_PHYSICAL_CONST_XVALUE_BORROW) ||
+            !type || type->cAbi!=XL6_IR_C_ABI_RUNTIME_XVALUE_PTR || xl6IrForeignDataSnapshotGet(module,target,p)) return;
+        argument=module->operands[call->firstOperand+p];
+    }
+    if (!argument || table->sites[argument].useCount!=1 || table->sites[argument].reassigned) return;
+    const XL6_IrInstruction* cursor=call;
+    while (cursor>start && xl6IrCgenPureScalar(module,function,cursor-1)) --cursor;
+    if (cursor<start+4 || cursor[-1].kind!=XL6_IR_INSTR_LOAD || cursor[-1].result!=argument ||
+        cursor[-1].targetSymbol!=end[-1].targetSymbol) return;
+    if (xl6IrCgenBorrowStagedXvalue(module,function,table,cursor-1,true,XL6_CGEN_DIRECT_BORROW_USES))
+        table->sites[end->result].stackCleanupBranch=true;
 }
 
 static bool xl6IrCgenBorrowingArithmetic(const XL6_IrInstruction* instruction)
@@ -343,6 +392,10 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
         const XL6_IrInstruction* start=&module->instructions[block->firstInstruction];
         const XL6_IrInstruction* consumer=start+block->instructionCount-2;
         const XL6_IrInstruction* test=consumer+1;
+        if (consumer->kind==XL6_IR_INSTR_CLEANUP_END && block->instructionCount>=9) {
+            xl6IrCgenBorrowDirectArgument(module,function,table,start,consumer);
+            continue;
+        }
         const XL6_IrCallTarget* target=NULL;
         bool arrayRead=false,extent=false;
         if (!consumer->result || table->sites[consumer->result].stackArrayOp ||
@@ -415,7 +468,7 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
                 table->sites[input->result].useCount!=1 || table->sites[input->result].reassigned) break;
             if (receiverOnly ? input->result!=module->operands[consumer->firstOperand] :
                 !table->sites[input->result].borrowedCallArgument) break;
-            if (!xl6IrCgenBorrowStagedXvalue(module,function,table,input,!arrayRead)) break;
+            if (!xl6IrCgenBorrowStagedXvalue(module,function,table,input,!arrayRead,XL6_CGEN_STAGED_BORROW_USES)) break;
             cursor=input-3;
             plannedArray|=arrayRead;
         }

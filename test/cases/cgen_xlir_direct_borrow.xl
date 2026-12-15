@@ -1,0 +1,50 @@
+extern "fixture_read" @no_raise func readNumber(var value, int extra) as int
+extern "fixture_pair" @no_raise func readPair(var left, var right) as int
+extern "fixture_length" @no_raise func byteCount(bytes payload) as int
+extern "fixture_saved" @no_raise func savedNumber() as int
+
+func readLocal(int seed, int extra) as int
+    var number = seed
+    return readNumber(number, extra + 1)
+end
+
+func readTwo(int seed) as int
+    var left = seed
+    var right = seed + 1
+    return readPair(left, right)
+end
+
+func readBytes() as int
+    bytes payload = b"\x00A\xff"
+    return byteCount(payload)
+end
+
+var sharedNumber = 7
+
+func replaceNumber() as int
+    sharedNumber = 400
+    return 3
+end
+
+// The first argument must still refer to the old value across this call.
+func readAcrossReplacement() as int
+    return readNumber(sharedNumber, replaceNumber())
+end
+
+extern "fixture_peek" @no_raise @c_const(0) func peek(var value) as c_int
+extern "fixture_remember" @no_raise func remember(var value)
+
+func passThrough(int n) as int
+    var item = n
+    remember(item)
+    return int(peek(item))
+end
+
+assert readLocal(7, 2) == 10
+assert readTwo(21) == 43
+assert readBytes() == 3
+assert readAcrossReplacement() == 10 and sharedNumber == 400
+// The C callee retains its own copy of the owner beyond the activation.
+assert readLocal(19, 776) == 796
+assert savedNumber() == 19
+assert passThrough(13) == 13 and savedNumber() == 13
