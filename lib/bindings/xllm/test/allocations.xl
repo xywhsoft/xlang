@@ -1,0 +1,81 @@
+import "xllm" as p
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func cycle()
+    string text = "hello中文"
+    c_uint index = p.XLLM_ERROR_TIMEOUT
+    assert p.Llm.errorCodeName(index) == "timeout"
+    assert failAfter(0)
+    try
+        assert p.Llm.estimateTextTokens(text) == 4
+        assert not failureTriggered()
+    finally
+        clearFailure()
+    end
+
+    bool complete = false
+    for budget in range(8)
+        bool failed = false
+        bool injected = false
+        string value = ""
+        assert failAfter(uint64(budget))
+        try
+            value = p.Llm.errorCodeName(index)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected == failed
+        if not failed then
+            assert budget >= 1 and value == "timeout"
+            complete = true
+            break
+        end
+    end
+    assert complete
+    assert p.Llm.errorCodeName(index) == "timeout"
+end
+
+func main(...) as int
+    cycle()
+    auto before = heapSnapshot()
+    for i in range(16)
+        cycle()
+    end
+    auto after = heapSnapshot()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount and before.OverflowCount == after.OverflowCount
+    assert before.UnderflowCount == after.UnderflowCount
+    println("xllm scalar allocation check and name copy recovery passed")
+    return 0
+end

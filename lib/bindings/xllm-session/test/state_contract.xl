@@ -1,0 +1,18 @@
+import "xllm-session" as s
+
+func main(...) as int
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_IDLE) == "idle"
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_USER_APPENDED) == "user_appended"
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_MODEL_IN_FLIGHT) == "model_in_flight"
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_TOOLS_PENDING) == "tools_pending"
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_TOOLS_PARTIAL) == "tools_partial"
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_TURN_COMPLETE) == "turn_complete"
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_COMPACTION_PREPARED) == "compaction_prepared"
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_COMPACTION_IN_FLIGHT) == "compaction_in_flight"
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_COMPACTION_COMMITTING) == "compaction_committing"
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_RECOVERY_REQUIRED) == "recovery_required"
+    assert s.Session.stateName(s.XLLM_SESSION_STATE_CORRUPT) == "corrupt"
+    assert s.Session.stateName(c_uint(999)) == "unknown"
+    println("xllm-session state names and unknown value passed")
+    return 0
+end

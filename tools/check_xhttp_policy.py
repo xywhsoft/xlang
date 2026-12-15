@@ -19,8 +19,9 @@ def artifacts(package):
     native = manifest["native"]
     variant = package / native["variants"]["static"]
     static = json.loads(variant.read_bytes())
+    links = manifest["links"] or manifest["loadlibs"]
     choice = {
-        "dynamic": (package / manifest["links"][0]).resolve(),
+        "dynamic": (package / links[0]).resolve(),
         "static": (variant.parent / static["links"][0]).resolve(),
     }
     if not all(file.is_relative_to(package) for file in choice.values()):

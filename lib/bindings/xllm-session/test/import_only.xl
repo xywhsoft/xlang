@@ -1,0 +1,7 @@
+import "xllm-session" as session
+
+func main(...) as int
+    // A session-only consumer still needs both provider bootstraps.
+    println("xllm-session import passed")
+    return 0
+end

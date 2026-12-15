@@ -1,0 +1,21 @@
+"""Compare model and session calls with handwritten C in one installed image."""
+
+from check_xhttp_server_bench import measure_installed, run_cli
+from check_xllm import check_installed
+from check_xllm_host import BINDINGS, PRODUCTS
+
+
+WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish"),
+             "xllm-session": ("state", "safety", "output")}
+
+
+def measure(xl, out, workload, mode, pairs, warm):
+    peers = PRODUCTS if workload == "xllm-session" else ("xllm",)
+    check_installed(xl.parent / "extlibs", peers)
+    bench = BINDINGS / workload / "bench"
+    measure_installed(xl, out, workload, mode, pairs, warm, source=bench / "workload.xl",
+                      reference=bench / "reference.c", peers=peers, scenarios=WORKLOADS[workload])
+
+
+if __name__ == "__main__":
+    run_cli(__doc__, WORKLOADS, "xllm", measure)

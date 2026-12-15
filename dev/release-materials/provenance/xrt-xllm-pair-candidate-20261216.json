@@ -1,0 +1,1582 @@
+{
+  "format": "xlang-xrt-xllm-pair-candidate-1",
+  "status": "isolated-candidate",
+  "revision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+  "upstreamCheck": {
+    "refs": {
+      "local": "f69f5f924d170b1506a55ba6d5e54f3e3f8948cd",
+      "locked": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "remote": "fc10b6bd621f876ea0cb97b1a2dd5c7b1786be00"
+    },
+    "upstreamSha256": "b558da179af144aae52b38ed90b6b89d8fafea982c4ec2673fe9e71a69ff886d",
+    "verified": {
+      "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa": {
+        "changes": [],
+        "files": 78,
+        "trees": 25
+      },
+      "f69f5f924d170b1506a55ba6d5e54f3e3f8948cd": {
+        "changes": [],
+        "files": 78,
+        "trees": 25
+      },
+      "fc10b6bd621f876ea0cb97b1a2dd5c7b1786be00": {
+        "changes": [],
+        "files": 78,
+        "trees": 25
+      }
+    },
+    "verifiedCheckoutAfterLf": true
+  },
+  "products": {
+    "xllm": {
+      "tree": "2f1c412b70896fb0057848640db3abb271aa670e",
+      "manifestProduct": "xllm",
+      "manifest": {
+        "path": "extlibs/xllm/config/modules.json",
+        "sha256": "b5cf48bba565dff953418a2ff715559e44e4606330982c40aa5b47e4a11cf995"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xllm.h",
+        "sha256": "4d8a8fee4af2502d29aaef139f896537a05aae6cc7f66580c16b998727f13b8b"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xllm_decl.h",
+        "sha256": "103d02d395a90ec245a10b5ca23e69b50f3cf7f7d7dd5673a1bdc38b91956d3a"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xllm-session": {
+      "tree": "95dc6c86e660bac8da5563cb5aa91c1fd31dc628",
+      "manifestProduct": "xllm_session",
+      "manifest": {
+        "path": "extlibs/xllm-session/config/modules.json",
+        "sha256": "bde9f07018cd19adbfd8af4033a554b9daf51e97213cb145470c8ad90748ade1"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xllm-session.h",
+        "sha256": "9a911acdf3a0b8212f88c64c35accbff5b39aeb3072d4b9b9cf485b721068ba1"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xllm-session_decl.h",
+        "sha256": "27465d762e64803a77fc77c7b2bf8d5d42fb286b73e354760f29540d738f142a"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xllm/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    }
+  },
+  "sdkNote": "The xlang SDK and these upstream controls both use the same Core 2.0.0 header. Live provider suites were not run.",
+  "inputsSha256": {
+    "dev/extlibs/xrt-integration/declarations.json": "17db6898be077aa7a12ad91f4d4f50e7bf012a0890644c6dfb682097fe0f5d65",
+    "dev/extlibs/xrt-integration/upstream.json": "b558da179af144aae52b38ed90b6b89d8fafea982c4ec2673fe9e71a69ff886d",
+    "lib/bindings/xllm/bench/reference.c": "cef399f1515896973b27606ebcfcca6b3c9fb214fea30b1f5ac6d2ad0113a49b",
+    "lib/bindings/xllm/bench/reference.h": "c3e2d28a0a353d955f983a69643d743c642e9ccc5c8183b1c2c516419d00348c",
+    "lib/bindings/xllm/bench/workload.xl": "e6a187efadf3dac2313c16bab32ef2bbce58a115a334619b27dcede8b44c8fa8",
+    "lib/bindings/xllm/examples/diagnostic_names.xl": "ee2fe9b9034c1de14d26ea98bdd69395e7c0e24b34ee85d6987cc8ac468d0ed7",
+    "lib/bindings/xllm/examples/estimate_text.xl": "38aaa709b9586af3d4217b663fc9b70b8588cb5fba77e383db43db618775267c",
+    "lib/bindings/xllm/include/xlang_xllm.h": "ae78ab4dd5f451f1051cd5296a30395748c0bf83b94c5a178eddf60ce9eb3962",
+    "lib/bindings/xllm/include/xllm_time.h": "7e739502f3bdca3c631799e468cf86d3806cf70c354c1ff40de33c16d405ecfe",
+    "lib/bindings/xllm/native/xllm.c": "5ecd9db70330b15b1a93c771fad7fb056e2982edc05511af6cac21069bb0de17",
+    "lib/bindings/xllm/README.md": "fa9bf61e47113e69d1447b9852c371f46d4a4bfd8ddca27d4f59b6c8199afc76",
+    "lib/bindings/xllm/src/xllm.xl": "726ca0be4665c343509ceca97bf64b3b046c2947915745a824797c1c6dc3ab97",
+    "lib/bindings/xllm/test/allocations.xl": "c0005b2ab9259fef45db39632746be820394e7e80e1caa67d5e16f4cc0b46d05",
+    "lib/bindings/xllm/test/estimate_contract.xl": "0f89c7cb8c7fcdd78415ae52cbc45d4cb97cbbb4e6506f7204354eb15a2c7a68",
+    "lib/bindings/xllm/test/name_contract.xl": "ac2f32aa438f4627e94818b4b469ab0af9699550cc751a916c1cd4afb4dd4d07",
+    "lib/bindings/xllm/test/native_binding_contract.xl": "a6d5aa91efeb6f868f6ebe9d58a1209634d82b05a49515fcb33458903de169e6",
+    "lib/bindings/xllm/test/native_peer.c": "1683947b58155ea54b69b7f1af486a0b91d1a7f30d9e3241d03a6537fd79d663",
+    "lib/bindings/xllm/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xllm/vendor/xllm.h": "4d8a8fee4af2502d29aaef139f896537a05aae6cc7f66580c16b998727f13b8b",
+    "lib/bindings/xllm/xlang.package.json": "3b1aa0b9b6cfe18b372987f17d81e88ad4681752a1114cf91d69601f21edbe9f",
+    "lib/bindings/xllm-session/bench/reference.c": "ee7f230c611f0202b9d2d1fef1c2f11736cf2a57550c5929ce6d1bf7979f479c",
+    "lib/bindings/xllm-session/bench/reference.h": "5730a71a8b92256409be038f99db6f7d673e1a2ce7bfcfe62ab63303bc3e7c74",
+    "lib/bindings/xllm-session/bench/workload.xl": "d83046894b3464e1c723ebf68b53ec985ba20a6b249a1f221d98ed207dce9b2f",
+    "lib/bindings/xllm-session/examples/output_budget.xl": "55994282518140803cda5c8930b5e6a437a2304698c3f8594b11d09b5186888c",
+    "lib/bindings/xllm-session/examples/safety_budget.xl": "64497bacf9fd609e4a5108e40e2b67dbe300e9b07bf152cd201b499c0566abab",
+    "lib/bindings/xllm-session/examples/state_names.xl": "6cfd386463169cdeb2828b1f0ae04731efc72f17f4ee96a368ff47ea137f52de",
+    "lib/bindings/xllm-session/include/xlang_xllm_session.h": "e1258b38b6b314daa94e99da6e4eb70e1d833f28ce4440dab0b839b87225faae",
+    "lib/bindings/xllm-session/native/xllm_session.c": "9eb7d7ea42a8471bb11e926bc47b2093a6194dbc165f251dacf17c08700e6264",
+    "lib/bindings/xllm-session/README.md": "7ae33d3379de114611b22d3ce885cc83bba52473b0cc7fbb9104f937a44988ce",
+    "lib/bindings/xllm-session/src/xllm_session.xl": "2d0dcbc726c4b537a468d35eeebe6326027bf1b9a005326cd641c71ee7800005",
+    "lib/bindings/xllm-session/test/allocations.xl": "4e73c105669d85604dc172f430fb073849a74c821a15e18f0c76bdbacf2477b4",
+    "lib/bindings/xllm-session/test/import_only.xl": "508cf76e611ae93504fa92583968d36594997ef525f017088d16aaa2402d0537",
+    "lib/bindings/xllm-session/test/model_control.xl": "ffeedc467d1c0243781577469825746cdd88f7103e32d7a251d6f4e70f9def18",
+    "lib/bindings/xllm-session/test/model_peer.c": "ba3a5b20f5608367592fcb63b7ef6aa332fea051f9b7a4dfde57136b67065d16",
+    "lib/bindings/xllm-session/test/native_binding_contract.xl": "bb2629848d7d30cfc275c3acebcb4217478e4a51509259424095e3a6a8df7e4c",
+    "lib/bindings/xllm-session/test/native_peer.c": "aed08f1e3884e5188c24cca6a976980a5f05b3cca31b60e43d14ae84943ecdca",
+    "lib/bindings/xllm-session/test/profile_contract.xl": "e2d0bb10889cd42ea9945b54d3580b04540832c2fa72e18b648de7aca4cc5454",
+    "lib/bindings/xllm-session/test/reserve_contract.xl": "67d349487925e066e17affc9596b2737ef33aedc26be939471972bcd6338cfaf",
+    "lib/bindings/xllm-session/test/state_contract.xl": "cb32deed8461851a15f2a9e2de0d3e0f3af750e197d1c375601616e08cfbbebf",
+    "lib/bindings/xllm-session/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xllm-session/vendor/xllm-session.h": "9a911acdf3a0b8212f88c64c35accbff5b39aeb3072d4b9b9cf485b721068ba1",
+    "lib/bindings/xllm-session/xlang.package.json": "1691cd62cb5f6aa4cc9a87b04802b8d3762bd4edf3ff31dbebe6611f473471a0",
+    "lib/bindings/xmqtt/hosted/win_stack_probe.S": "23130e615000925d6ecdc705cec5f1ba1cfb85d48f072b779b44707699a76070",
+    "src/runtime/xl6_host_xrt.h": "511285dda32f38c4e5937663929bec384094778338ee7fd11efa47fd42e4ea33",
+    "src/runtime/xl6_host_xrt_symbols.h": "9f48a4666c11d0fa0dab7a8a5f17f8aa61e86431086e3fd6add3a397c771bb12",
+    "tools/check_xhttp_client.py": "979a0c157a8fc4dcaff88c2943660e9fe63a7a582878e4366829d7abe0831ba2",
+    "tools/check_xhttp_policy.py": "2362abec55861a0e0e48116c38e50a7c2503fdf1fd324f9c6879bfc258f4a146",
+    "tools/check_xhttp_server_bench.py": "fcf85942da473d94ef37b4744c8785f8c551401769411c7b6f2dd8921f128a04",
+    "tools/check_xjwt.py": "1c18875130ecd2667e1d4aabe650bc36d1f77a34572195bce3da9a648e221161",
+    "tools/check_xllm.py": "0450ddd7f609d3359b7e117d2ff625fc089e7d1fac78920e657780af1bbc95d3",
+    "tools/check_xllm_bench.py": "072cec2f4756188a0153444ec71a6828baa83c77649fdf65659c167cd1586f2d",
+    "tools/check_xllm_host.py": "f3c35c4da2ac754cd3c70e0c70c21f1bbcce8623b22405226a4bcca9e487e15d",
+    "tools/check_xllm_upstream.py": "5091a874106eaf06be3fddd8b5b44ac78ff9c67e5e40cfa3e74457ce79e61b7b",
+    "tools/check_xrt_shared_consumer.py": "41c5b0fad53cf05022dd118ab610bfcd4cd3a1f074c8ef67e53f701ceaed9e8e",
+    "tools/inventory_xrt_extlibs.py": "85f76770f41613c64e7f6fe244373f4f11106d6dcbc43df83e5c014af97b5434",
+    "tools/snapshot_xrt_extlibs.py": "3b51aefbae18f8de5e0b68b4377fa64fc40cf9fa69d92ec0a75ae8f74de522d0",
+    "tools/stage_xjwt_dynamic.py": "992cadaea9eb35d1845dae4f4d0986cce796619ddf2e226a1adc4755a14b7e5c",
+    "tools/stage_xllm_native.py": "2cda14d4a04122cb0a5b6b75308079f8ae19b558a105b0c5da33736721b72007",
+    "tools/stage_xllm_session_native.py": "32506f2d6b1539778606ea140a22bef63895d52aa0df87998576d6243335ff21",
+    "tools/stage_xrt_native.py": "50209fbc78b62bcaa4350e0c9e7dfb6259f9569999abded2ae16d12fef7a1961",
+    "tools/stage_xrt_source_package.py": "56d0d080d93639d8d6c8f9a5154101922a0411912c1723a88bbfa4e6f3cb5ae7",
+    "tools/test_check_xllm.py": "d04b9e9ca990b709b646fa27dd9bbdbe30c76b7a026567496e5b91bb8487cc80",
+    "tools/test_xrt_declaration_probe.py": "226b810cc9332a52739db2d8141c00a8b543d238ad1d23f1cef4ebc5ff4b8e68",
+    "tools/xrt_declaration_probe.py": "53404f80ee65ed44b6d8b1cb927f45544a2e9d92f3c41e8143aabb905a187065",
+    "tools/xrt_hosted/bootstrap.c.in": "10b3c5df412f6ab388ae4d0b72e9eaf9e24de254643d0b2bb408897fd42b1dff",
+    "tools/xrt_hosted/bootstrap.xl.in": "7b26ece00a3b6f1424632a0d8161ec296b9389ac5f66a0513ce31f8c72df884d",
+    "tools/xrt_hosted/contract.h.in": "acda3d79d00b936ca22fdb937c5ee1e0361d6e6773a473652167d7a5870b678c",
+    "tools/xrt_hosted/provider.c.in": "0e3bd988d3bf2b55ddb4aac75a993b5621bf89ee6d1c1c76cf9148e9f7c786c8",
+    "tools/xrt_hosted/static_bootstrap.c.in": "3b870e433c4a0728006a8ed092af7bb862c43fd3b1eeea7322edec4c210bb108"
+  },
+  "normalizedLfSha256": {},
+  "lab": "F:\\xlang-acceptance\\xllm-native-20261215",
+  "recipesSha256": {
+    "install.py": "97b3983497ad958450fd63a1165f546af840657a9d3f048309c863ecf40e528b",
+    "pipeline.py": "36ba9be8d14aa4bca0a588d2d50fab3a9d90c385fd5885bbcec34ee5b6837b65",
+    "stages.py": "446ac2e987c7c1049be0b59bb8494de5edfc1a321e4c5aff854b2989d8d87669",
+    "unit.py": "5394d3da1cd0d4042c747cfb109ceccc7dfc3bb8240dae1ee1b9b8fbb1b07fad",
+    "qualify.py": "15f622fd6c520090b95e57a6fa73d9cc54885352c7cbfca0d578b155875c7665",
+    "stress.py": "7590f53a2df16df17e939db9073c94c82dcd649e2cb5e498c5e61f065106669c",
+    "emit.py": "bbed36b400cb6687a2dea01e987bf9bac8710b9fc088912dc57876b81650a6cc",
+    "bench.py": "ba30a2025d36829d9a011d87b6762bc0d524ab325908b7c6042c585c95abab03",
+    "mirror.py": "f0e109572b790a256723ab2cf960949055bc8f6b30aed662fe22138e51845813",
+    "mirror_bench.py": "2b198412fd9f1b159cb8f82d5ef627ddbf74882341a8a0cc6175f6cd07911012",
+    "unpack.py": "060e929392afeeeb2698e22bf4a106962de6894bd4c0e4c7f5282eb31fc3a3b1",
+    "unpack_bench.py": "f08d07204e8910375cbc34096aa91ebce16d41fdbcd9d1c3d2daaa68d6e694f4",
+    "review-1.json": "d417e89af2d6290c4dd31f27ce2bc4e247b81afb672fdb17165cd38bd08a4d36",
+    "upstream.py": "4d32abbf94cf074deaece3a6542fb4990eabe6f54ddf8d89d5f362d8f4ac0a84",
+    "proof.py": "716abc0fd422bdcdc9a21c0bd29f665ed73db9c577498c2f280d3a4b7e8324ad",
+    "make_patch.py": "924fcb2aed0977ea6a14039a4e09a2adab5ca6c748bf5d6b59700532d743c8ff",
+    "transfer.py": "c354574cc94f119cd790998f084f9ca998020a16e29a581a4723dd1d4283c795",
+    "changes.json": "127d3a4ba14a4cf69c8a488c2f3a5d05b83394c6c47042a040933f5390bf9202",
+    "seed.py": "4e3e19cf008d45c682fcf97d54bfffe72f1515252c3a70f4b66cd1a9329e0b5f",
+    "seed.json": "93cc5975f0d1b9d005f9fd72e89944d2770457a5ae13e148f3612d698c790446"
+  },
+  "platforms": {
+    "win": {
+      "sdkSource": "D:\\GIT\\x-lang\\release\\win_x64",
+      "sdkManifestSha256": "ae5c6340c26ee71025ec8719bfb56a4a35ce86f629f285ff9f000e36ceb01f8e",
+      "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+      "compiler": "xlang 0.8.0 (0x00000800)",
+      "compilerSha256": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "toolchain": {
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+      },
+      "candidate": "F:\\xlang-acceptance\\xllm-native-20261215\\win\\xllm-pair-win-x64-2.zip",
+      "candidateSha256": "00eac463f7ce05cb05a1bd0234a2cee4806161ca0216f45e6df02abafc2e205e",
+      "packedFiles": 39,
+      "restoreManifestSha256": "100b4c6d2368ba862e7b94da30a8e8b024a40dabea10e8d8f59689a331628b31",
+      "originalIndexSha256": "f4848229122e095c695f49f0f727c5cf90d03c2a9cb73d9dc46c7b7bf1c748f2",
+      "measuredIndexSha256": "0156d4a71bb537649c05287aabce2f3e77d43920c4b2b082f4708fc98a7d97c3",
+      "verifiedFiles": 2611,
+      "products": {
+        "xllm": {
+          "version": "3.2.0",
+          "abi": "1",
+          "inventory": "8ea8882f4b2e9f4ba1841a81aef899678e00f6d08641180f2bd84b2cca026ea7",
+          "counts": {
+            "aliases": 11,
+            "callbackFields": 8,
+            "callbacks": 3,
+            "enumerators": 85,
+            "functions": 71,
+            "macros": 19,
+            "records": 36
+          },
+          "layoutPaths": 242,
+          "functions": 71,
+          "private": 67,
+          "resident": 116,
+          "imports": {},
+          "constants": {
+            "XLLM_ERROR_AUTH": 6,
+            "XLLM_ERROR_CANCELLED": 5,
+            "XLLM_ERROR_DOMAIN_API": 1,
+            "XLLM_ERROR_DOMAIN_HOOK": 6,
+            "XLLM_ERROR_DOMAIN_MEMORY": 2,
+            "XLLM_ERROR_DOMAIN_NONE": 0,
+            "XLLM_ERROR_DOMAIN_PARSER": 5,
+            "XLLM_ERROR_DOMAIN_PROVIDER": 4,
+            "XLLM_ERROR_DOMAIN_RESOURCE": 7,
+            "XLLM_ERROR_DOMAIN_TRANSPORT": 3,
+            "XLLM_ERROR_HOOK": 13,
+            "XLLM_ERROR_INCOMPLETE_RESPONSE": 14,
+            "XLLM_ERROR_INVALID_ARGUMENT": 1,
+            "XLLM_ERROR_LIMIT": 12,
+            "XLLM_ERROR_MODEL_NOT_FOUND": 8,
+            "XLLM_ERROR_NETWORK": 3,
+            "XLLM_ERROR_NONE": 0,
+            "XLLM_ERROR_OUTPUT_LIMIT": 15,
+            "XLLM_ERROR_OUT_OF_MEMORY": 2,
+            "XLLM_ERROR_PARSE": 11,
+            "XLLM_ERROR_PROTOCOL": 10,
+            "XLLM_ERROR_RATE_LIMIT": 7,
+            "XLLM_ERROR_STAGE_BUILD_REQUEST": 2,
+            "XLLM_ERROR_STAGE_CONNECT": 4,
+            "XLLM_ERROR_STAGE_HOOK": 12,
+            "XLLM_ERROR_STAGE_HTTP": 9,
+            "XLLM_ERROR_STAGE_LIMIT": 13,
+            "XLLM_ERROR_STAGE_NONE": 0,
+            "XLLM_ERROR_STAGE_PARSE": 10,
+            "XLLM_ERROR_STAGE_PROVIDER": 11,
+            "XLLM_ERROR_STAGE_PROXY": 5,
+            "XLLM_ERROR_STAGE_READ": 8,
+            "XLLM_ERROR_STAGE_RESOLVE": 3,
+            "XLLM_ERROR_STAGE_TLS": 6,
+            "XLLM_ERROR_STAGE_VALIDATE": 1,
+            "XLLM_ERROR_STAGE_WAIT": 14,
+            "XLLM_ERROR_STAGE_WRITE": 7,
+            "XLLM_ERROR_TIMEOUT": 4,
+            "XLLM_ERROR_UPSTREAM": 9,
+            "XLLM_FINISH_CONTENT_FILTER": 3,
+            "XLLM_FINISH_LENGTH": 1,
+            "XLLM_FINISH_OTHER": 5,
+            "XLLM_FINISH_REFUSAL": 4,
+            "XLLM_FINISH_STOP": 0,
+            "XLLM_FINISH_TOOL_CALLS": 2,
+            "XLLM_VERSION_MAJOR": 3,
+            "XLLM_VERSION_MINOR": 2,
+            "XLLM_VERSION_PATCH": 0
+          },
+          "methods": {
+            "xllmErrorCodeName": {
+              "c": "XRT_API const char* xllmErrorCodeName(xllm_error_code eCode);",
+              "conversion": "@c_result(\"cstring\")",
+              "language": "errorCodeName(c_uint code) as string",
+              "method": "Llm.errorCodeName"
+            },
+            "xllmErrorDomainName": {
+              "c": "XRT_API const char* xllmErrorDomainName(xllm_error_domain eDomain);",
+              "conversion": "@c_result(\"cstring\")",
+              "language": "errorDomainName(c_uint domain) as string",
+              "method": "Llm.errorDomainName"
+            },
+            "xllmErrorStageName": {
+              "c": "XRT_API const char* xllmErrorStageName(xllm_error_stage eStage);",
+              "conversion": "@c_result(\"cstring\")",
+              "language": "errorStageName(c_uint stage) as string",
+              "method": "Llm.errorStageName"
+            },
+            "xllmEstimateTextTokens": {
+              "c": "XRT_API uint64_t xllmEstimateTextTokens(const char* sText);",
+              "conversion": "@c_cstr(0)",
+              "language": "estimateTextTokens(string text) as uint64",
+              "method": "Llm.estimateTextTokens"
+            },
+            "xllmFinishReasonName": {
+              "c": "XRT_API const char* xllmFinishReasonName(xllm_finish eFinish);",
+              "conversion": "@c_result(\"cstring\")",
+              "language": "finishReasonName(c_uint reason) as string",
+              "method": "Llm.finishReasonName"
+            }
+          },
+          "unmapped": [
+            "xllmCallCancel",
+            "xllmCallDestroy",
+            "xllmCallFuture",
+            "xllmCallWait",
+            "xllmClientBuildRequestJson",
+            "xllmClientComplete",
+            "xllmClientConfigInit",
+            "xllmClientCreate",
+            "xllmClientDestroy",
+            "xllmClientGetModelProfile",
+            "xllmClientSetHooks",
+            "xllmClientSetModelProfile",
+            "xllmClientStart",
+            "xllmErrorInit",
+            "xllmErrorRetryable",
+            "xllmEstimateMessageTokens",
+            "xllmFree",
+            "xllmHistoryAdd",
+            "xllmHistoryAddFromResponse",
+            "xllmHistoryAddText",
+            "xllmHistoryAddToolResult",
+            "xllmHistoryAppendInto",
+            "xllmHistoryAt",
+            "xllmHistoryCount",
+            "xllmHistoryCreate",
+            "xllmHistoryDestroy",
+            "xllmHistoryRemove",
+            "xllmMessageAddPart",
+            "xllmMessageAddToolCall",
+            "xllmMessageFromResponse",
+            "xllmMessageInit",
+            "xllmMessageSetContent",
+            "xllmMessageSetNative",
+            "xllmMessageSetReasoning",
+            "xllmMessageSetToolCallId",
+            "xllmMessageUnit",
+            "xllmModelProfileBuiltin",
+            "xllmModelProfileInit",
+            "xllmModelProfileSupports",
+            "xllmModelProfileValidate",
+            "xllmModelProfileValidateRequest",
+            "xllmPartInit",
+            "xllmPartSetAudioData",
+            "xllmPartSetFileData",
+            "xllmPartSetImageData",
+            "xllmPartSetImageUrl",
+            "xllmPartSetNative",
+            "xllmPartSetText",
+            "xllmPartUnit",
+            "xllmRequestAddMessage",
+            "xllmRequestAddMessageView",
+            "xllmRequestAddTextMessage",
+            "xllmRequestAddTool",
+            "xllmRequestAddToolResult",
+            "xllmRequestInit",
+            "xllmRequestSetCancel",
+            "xllmRequestSetDeadline",
+            "xllmRequestSetExtraBody",
+            "xllmRequestSetModel",
+            "xllmRequestSetReasoningEffort",
+            "xllmRequestSetStop",
+            "xllmRequestSetTimeout",
+            "xllmRequestSetToolChoice",
+            "xllmRequestSetToolsView",
+            "xllmRequestUnit",
+            "xllmResponseDestroy"
+          ],
+          "buildSha256": "0c65514540965998e05288024dbc3bebdabce0f3a2de965acdb2ca51a85a9ddf",
+          "auditSha256": "506dbabeba05b6f389975bbdedc311248bb4c0a6ea1d8ce58b9ee29cf254cfe4",
+          "compiler": "gcc (GCC) 16.2.0",
+          "manifests": [
+            "07cba6da5394f19dfb0b535f4a0bb2c8da0c0ae09e6a883027c11cb9250f428c",
+            "78b03cf3fd0934453b0254b7897109163a41dab9078036438565c987b05b5b4f"
+          ],
+          "staticCrt": {
+            "inputSha256": "a3f651c20759d848515978c948dc736e1260e9080fa154baa62677197b50b8e7",
+            "outputSha256": "c7492ca0f9a9ad152bc8293cee052a80307c0bee518feb5a5e8d2d85a69f90b5",
+            "tool": "GNU objcopy (GNU Binutils) 2.47.20260726",
+            "symbol": "__mingw_snprintf",
+            "replacement": "snprintf"
+          }
+        },
+        "xllm-session": {
+          "version": "3.0.0-dev",
+          "abi": "2",
+          "inventory": "43d82adf9f1d02cc6a90874c4323c0463b513a3b4afb41fa5821634fa0f774dd",
+          "counts": {
+            "aliases": 4,
+            "callbackFields": 12,
+            "callbacks": 1,
+            "enumerators": 41,
+            "functions": 99,
+            "macros": 30,
+            "records": 22
+          },
+          "layoutPaths": 140,
+          "functions": 97,
+          "private": 84,
+          "resident": 43,
+          "imports": {
+            "xllm": [
+              "xllmClientComplete",
+              "xllmClientGetModelProfile",
+              "xllmErrorInit",
+              "xllmEstimateMessageTokens",
+              "xllmEstimateTextTokens",
+              "xllmMessageAddPart",
+              "xllmMessageAddToolCall",
+              "xllmMessageFromResponse",
+              "xllmMessageInit",
+              "xllmMessageSetContent",
+              "xllmMessageSetNative",
+              "xllmMessageSetReasoning",
+              "xllmMessageSetToolCallId",
+              "xllmMessageUnit",
+              "xllmModelProfileValidate",
+              "xllmPartInit",
+              "xllmPartSetImageData",
+              "xllmPartSetText",
+              "xllmPartUnit",
+              "xllmRequestAddMessage",
+              "xllmRequestAddMessageView",
+              "xllmRequestAddTextMessage",
+              "xllmRequestAddTool",
+              "xllmRequestInit",
+              "xllmRequestSetCancel",
+              "xllmRequestSetDeadline",
+              "xllmRequestSetExtraBody",
+              "xllmRequestSetModel",
+              "xllmRequestSetReasoningEffort",
+              "xllmRequestSetStop",
+              "xllmRequestSetToolChoice",
+              "xllmRequestUnit",
+              "xllmResponseDestroy"
+            ]
+          },
+          "constants": {
+            "XLLM_SESSION_ABI_VERSION": 2,
+            "XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS": 204800,
+            "XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS": 131072,
+            "XLLM_SESSION_STATE_COMPACTION_COMMITTING": 8,
+            "XLLM_SESSION_STATE_COMPACTION_IN_FLIGHT": 7,
+            "XLLM_SESSION_STATE_COMPACTION_PREPARED": 6,
+            "XLLM_SESSION_STATE_CORRUPT": 10,
+            "XLLM_SESSION_STATE_IDLE": 0,
+            "XLLM_SESSION_STATE_MODEL_IN_FLIGHT": 2,
+            "XLLM_SESSION_STATE_RECOVERY_REQUIRED": 9,
+            "XLLM_SESSION_STATE_TOOLS_PARTIAL": 4,
+            "XLLM_SESSION_STATE_TOOLS_PENDING": 3,
+            "XLLM_SESSION_STATE_TURN_COMPLETE": 5,
+            "XLLM_SESSION_STATE_USER_APPENDED": 1,
+            "XLLM_SESSION_VERSION_MAJOR": 3,
+            "XLLM_SESSION_VERSION_MINOR": 0,
+            "XLLM_SESSION_VERSION_PATCH": 0
+          },
+          "methods": {
+            "xllmSessionComputeOutputReserve": {
+              "c": "XRT_API uint32_t xllmSessionComputeOutputReserve(uint64_t uContextWindowTokens, uint32_t uMaxOutputTokens);",
+              "conversion": "direct",
+              "language": "computeOutputReserve(uint64 contextWindowTokens, c_uint maxOutputTokens) as c_uint",
+              "method": "Session.computeOutputReserve"
+            },
+            "xllmSessionComputeSafetyReserve": {
+              "c": "XRT_API uint64_t xllmSessionComputeSafetyReserve(uint64_t uContextWindowTokens);",
+              "conversion": "direct",
+              "language": "computeSafetyReserve(uint64 contextWindowTokens) as uint64",
+              "method": "Session.computeSafetyReserve"
+            },
+            "xllmSessionStateName": {
+              "c": "XRT_API const char* xllmSessionStateName(xllm_session_state eState);",
+              "conversion": "@c_result(\"cstring\")",
+              "language": "stateName(c_uint state) as string",
+              "method": "Session.stateName"
+            }
+          },
+          "unmapped": [
+            "xllmCompactionAbort",
+            "xllmCompactionBegin",
+            "xllmCompactionDestroy",
+            "xllmCompactionEstimatedTokens",
+            "xllmCompactionEvaluateSummary",
+            "xllmCompactionNormalizeSummary",
+            "xllmCompactionPrompt",
+            "xllmCompactionSetUsage",
+            "xllmCompactionThroughSequence",
+            "xllmRunPolicyInit",
+            "xllmRunSummaryUnit",
+            "xllmSessionAbortModelCall",
+            "xllmSessionAddAssistantResponse",
+            "xllmSessionAddMessage",
+            "xllmSessionAddReference",
+            "xllmSessionAddText",
+            "xllmSessionAddToolResult",
+            "xllmSessionAddToolResultWithImage",
+            "xllmSessionApplyProfile",
+            "xllmSessionBeginModelCall",
+            "xllmSessionBeginTurn",
+            "xllmSessionBindClient",
+            "xllmSessionBudgetInit",
+            "xllmSessionBuildRequest",
+            "xllmSessionBuildRequestView",
+            "xllmSessionCheckpoint",
+            "xllmSessionClear",
+            "xllmSessionCommitCompaction",
+            "xllmSessionComplete",
+            "xllmSessionConfigInit",
+            "xllmSessionConfigInitFromProfile",
+            "xllmSessionCreate",
+            "xllmSessionCreateBound",
+            "xllmSessionCreateForProfile",
+            "xllmSessionCreateForTest",
+            "xllmSessionCurrentTurn",
+            "xllmSessionDefaultCompactionOps",
+            "xllmSessionDestroy",
+            "xllmSessionDisableJournal",
+            "xllmSessionDispatchRequest",
+            "xllmSessionEnableJournal",
+            "xllmSessionEntryAt",
+            "xllmSessionEntryCount",
+            "xllmSessionFlushJournal",
+            "xllmSessionFork",
+            "xllmSessionForkAt",
+            "xllmSessionForwardDriver",
+            "xllmSessionGetBudget",
+            "xllmSessionGetConfig",
+            "xllmSessionGetFileLedger",
+            "xllmSessionGetLastPersistenceError",
+            "xllmSessionGetState",
+            "xllmSessionGetStats",
+            "xllmSessionGetSummary",
+            "xllmSessionGetSystemPrompt",
+            "xllmSessionGetTail",
+            "xllmSessionHasDriver",
+            "xllmSessionJournalPath",
+            "xllmSessionLastSequence",
+            "xllmSessionLoad",
+            "xllmSessionMaybeCompact",
+            "xllmSessionNoteFileModified",
+            "xllmSessionNoteFileRead",
+            "xllmSessionOverflowLadder",
+            "xllmSessionPendingToolCallAt",
+            "xllmSessionPendingToolCallCount",
+            "xllmSessionPrepareCompaction",
+            "xllmSessionPrepareCompactionWithBudget",
+            "xllmSessionRecordUsage",
+            "xllmSessionRecover",
+            "xllmSessionRestore",
+            "xllmSessionRestoreOptionsInit",
+            "xllmSessionRunWithTools",
+            "xllmSessionSave",
+            "xllmSessionSend",
+            "xllmSessionSetCompactionOps",
+            "xllmSessionSetHooks",
+            "xllmSessionSetSystemPrompt",
+            "xllmSessionSetTestCall",
+            "xllmSessionSnapshotBuildRequest",
+            "xllmSessionSnapshotCreate",
+            "xllmSessionSnapshotCurrentTurn",
+            "xllmSessionSnapshotGetBudget",
+            "xllmSessionSnapshotGetConfig",
+            "xllmSessionSnapshotGetFileLedger",
+            "xllmSessionSnapshotGetState",
+            "xllmSessionSnapshotGetStats",
+            "xllmSessionSnapshotGetSummary",
+            "xllmSessionSnapshotGetTail",
+            "xllmSessionSnapshotPendingToolCallAt",
+            "xllmSessionSnapshotPendingToolCallCount",
+            "xllmSessionSnapshotRelease",
+            "xllmSessionSnapshotRetain",
+            "xllmSessionTruncateAfter"
+          ],
+          "buildSha256": "268f2b5a4bffb8125ec6b35b7130376a706f7483035608c212110b4861e6a644",
+          "auditSha256": "2801b737f2de5014979693303f3853084a899580f0e5e8d19f2bbebc4ca4d99b",
+          "compiler": "gcc (GCC) 16.2.0",
+          "manifests": [
+            "462806f393b8d31db9bab43017e9f5480c737cfbe4aaf7716728f2de7d442d66",
+            "963ab52de8380ff3c8e241a93651c1481888b28372be2a1c78feea7534dae9f6"
+          ],
+          "staticCrt": {
+            "inputSha256": "5da05ee479cec1a216ebd94161282be42c0dfc20fc1eb8d730491cce3ec4070f",
+            "outputSha256": "b6ef96b2ea3ca40ec2e5e9985329e76cd3d670d5e56a968403c5dff2b502000d",
+            "tool": "GNU objcopy (GNU Binutils) 2.47.20260726",
+            "symbol": "__mingw_snprintf",
+            "replacement": "snprintf"
+          }
+        }
+      },
+      "providers": {
+        "xllm": {
+          "dynamic": "be28ff4095923a1d145d2e10008d4c9b8e6062e6618412ed9ee17b5f672a777a",
+          "static": "67d782d528cfce357e347f05fb5a44804ba453272006e150b59589be71a6a483"
+        },
+        "xllm-session": {
+          "dynamic": "fcea043d3aed371d35f6b9b13ce612eb94a979165a02d30d9ae6c43f9eeda3ba",
+          "static": "7f76995d107eefb37290bbd638877a3b413d08a9caebba1522eb897ad76bdff1"
+        }
+      },
+      "checks": {
+        "source-xllm-2-2": "d1be00219604678ac8feaa18ec596bbfee598548629c6a05d6780500ef0851fe",
+        "installed-xllm-2-2": "935bade6a5d8f965c166a89346b2a9043c46f1abebe11a589e7b6adde624513f",
+        "shared-xllm-2-2/estimate_contract": "fb6ca01e098699108c6edd4e1346f414f1c1e573e574c7c443ae35db67be366b",
+        "shared-xllm-2-2/name_contract": "c3c34e7fdecd3cd062f3d191f7fc4f4a3e016b7a668a4c84b87c2cbc45389cfc",
+        "shared-xllm-2-2/allocations": "752d734fff0a78bf0d592cd4c7e92011f4b7ab573ccbc4ea2d91b376aa40bea1",
+        "bench-xllm-cgen-2-3": "2358fd462d28fc5d37fc47bf7cb1298461a31e0e7fac04b20b71188d73c10352",
+        "source-xllm-session-2-2": "9c8779897626ac123bbed9d130085f0eac962314a3f57af7dfd3eaf98212f257",
+        "installed-xllm-session-2-2": "10ee0c56aafe9bb29adc8fff2168811e32b0b650b588feecd9a3f698fb7a5298",
+        "shared-xllm-session-2-2/reserve_contract": "2ae9e9e5ecff4a0a08fd1340cccb2a6822431b7c364ba44e085a9d09013a7740",
+        "shared-xllm-session-2-2/state_contract": "fbe60e82681ea63401433a73cc852ae58c7ed96aad4e30d29a19cef9900c0007",
+        "shared-xllm-session-2-2/allocations": "5acf47f0ae09a0685343763cc7fd1c1243059cfd6fc0e4c221cd553b46a28725",
+        "shared-xllm-session-2-2/import_only": "62f8c206c59650dd1cceb4d51ac82f0a8a75cbd48a263bbd2fd9e9c0421fab42",
+        "shared-xllm-session-2-2/profile_contract": "6967ce0def58f438fabb4e5e99b9483d40ce8c7f2d30a7c948678f97d533903f",
+        "bench-xllm-session-cgen-2-3": "7e93e4948c2be9ad37493f4ef1d98abbfa3fda726b06bbe88fa300b673b12e56",
+        "test_check_xllm": "a8edbda595f73a57e2f563973413fe14498b808c4f001ca1e9a872ad20069785",
+        "test_xrt_declaration_probe": "f1ef173cd80b02e4286c6a1b63dc73f401540641b24290c1d0709441f5c7dbef"
+      },
+      "completeInputTraces": 78,
+      "sourceRuns": 28,
+      "installedRuns": 90,
+      "standaloneRepeats": 448,
+      "standaloneRepeatIndexSha256": "79be55643febe753187c4fb188ed2786b450976793aa64510bef69a3fe8fffe9",
+      "sharedVariants": 16,
+      "callsPerVariant": 2,
+      "allSelectedImagesUnloaded": true,
+      "upstreamControlSha256": "8fc402986f6ee450a4fc37e189be0889330a3b25347cf277ae6ff6616d4f5b9e",
+      "upstreamSuites": {
+        "test_single_xllm": {
+          "image": "test_single_xllm.exe",
+          "imageSha256": "c89262f5786a0d070b6a398129c5444453dbe5c3a53b7c005f8bc197ce9a33c2",
+          "stdoutSha256": "31c2795a655c67d8aabca3f038bfbda1ddeae615ff3a00123b419c799e8f9048",
+          "passes": 267,
+          "result": "xllm v2: PASS (0 failures)"
+        },
+        "test_single_xllm_mdo": {
+          "image": "test_single_xllm_mdo.exe",
+          "imageSha256": "f1329c5cbfd321a0d69b9ef68455bcd29e67c14bfa176dc027647b85c6a56bab",
+          "stdoutSha256": "146697cc2f4ee7ed8217cc4f3a476ad9638b3af49b9090789f9100412cc58668",
+          "passes": 797,
+          "result": "xllm v3.2.0: PASS (0 failures)"
+        },
+        "test_single_xllm_mdo--oom-public-mutators": {
+          "image": "test_single_xllm_mdo.exe",
+          "imageSha256": "f1329c5cbfd321a0d69b9ef68455bcd29e67c14bfa176dc027647b85c6a56bab",
+          "stdoutSha256": "68868a30e1a93a5652af9850600280a158f0bd390a9c78a4118e24529e4f8991",
+          "passes": 5,
+          "result": "xllm v3.2.0 public mutator OOM: PASS (0 failures)"
+        },
+        "test_single_xllm_mdo--oom-public-client": {
+          "image": "test_single_xllm_mdo.exe",
+          "imageSha256": "f1329c5cbfd321a0d69b9ef68455bcd29e67c14bfa176dc027647b85c6a56bab",
+          "stdoutSha256": "1d8ab3174bdd43e978ab6473993d48105841a9074996582d94c08a882a8f390c",
+          "passes": 6,
+          "result": "xllm v3.2.0 public client OOM: PASS (0 failures)"
+        },
+        "test_single_xllm_mdo--oom-adapters": {
+          "image": "test_single_xllm_mdo.exe",
+          "imageSha256": "f1329c5cbfd321a0d69b9ef68455bcd29e67c14bfa176dc027647b85c6a56bab",
+          "stdoutSha256": "d2ae9357166c544b7ccdfa10821645cf69eeef191fac2489628463f43292180e",
+          "passes": 8,
+          "result": "xllm v3.2.0 adapter assembly OOM: PASS (0 failures)"
+        },
+        "test_single_xllm_session": {
+          "image": "test_single_xllm_session.exe",
+          "imageSha256": "15a2c039e18158a55f48fefcd0a5da2738f62fe130e5bf56b9e9819d21265390",
+          "stdoutSha256": "e0ff00aa5636139218b7139f68b7a2fe7c67fe3da73a2544d5115a4144df77cd",
+          "passes": 494,
+          "result": "xllm-session v3: PASS (0 failures)"
+        },
+        "test_single_xllm_session_mdo--full": {
+          "image": "test_single_xllm_session_mdo.exe",
+          "imageSha256": "78b4502cdf70b0bef69ff42c878a42f7f3e8ffae8b0f4d5dc7f6d7a2f71cd912",
+          "stdoutSha256": "723298b20289966f279835c1c3843f6d52dafba7eb5f710d6c5342295c8c3e4c",
+          "passes": 504,
+          "result": "xllm-session v3: PASS (0 failures)"
+        },
+        "test_single_xllm_session_mdo--faults": {
+          "image": "test_single_xllm_session_mdo.exe",
+          "imageSha256": "78b4502cdf70b0bef69ff42c878a42f7f3e8ffae8b0f4d5dc7f6d7a2f71cd912",
+          "stdoutSha256": "94e4da7612be1ec57596364e0bb212f75a234da6d6bc0d3903a86f9281c92bda",
+          "passes": 65,
+          "result": "xllm-session faults: PASS (0 failures)"
+        }
+      },
+      "timings": {
+        "xllm/static/text": {
+          "cold": [
+            1300.01,
+            1999.99
+          ],
+          "warm": [
+            7.3,
+            96.8
+          ],
+          "sha256": "ce4dc3e764b7622cc250750de1f7257b0e6a98ea87e3f138c6e17e5ad2a6622a"
+        },
+        "xllm/static/long": {
+          "cold": [
+            1800.0,
+            3100.01
+          ],
+          "warm": [
+            474.1,
+            782.7
+          ],
+          "sha256": "cd651847572a873e2555e9399eddea03defd50b8cbbb2033abe765da2a0439f2"
+        },
+        "xllm/static/error": {
+          "cold": [
+            1400.0,
+            3800.0
+          ],
+          "warm": [
+            17.5,
+            505.0
+          ],
+          "sha256": "4a5797c5f33c586af0453bdb668f3b1817428c7a7c5a28e0506a6d9205dbe4a3"
+        },
+        "xllm/static/domain": {
+          "cold": [
+            1700.0,
+            5000.01
+          ],
+          "warm": [
+            23.0,
+            515.0
+          ],
+          "sha256": "696054fd8f42e1bdb97b4926eaeb0defad7ee0ab49f640eeb76415799cf2120d"
+        },
+        "xllm/static/stage": {
+          "cold": [
+            1400.01,
+            4800.01
+          ],
+          "warm": [
+            17.9,
+            493.0
+          ],
+          "sha256": "9195c54cefb0d3eb1ed75c5ba95e00be7b82e370a23f69351a1661201a167b67"
+        },
+        "xllm/static/finish": {
+          "cold": [
+            1700.0,
+            6300.0
+          ],
+          "warm": [
+            18.9,
+            499.5
+          ],
+          "sha256": "efc000e9f7ac7bb8be67e66dc3809f13d350eab255d4661848f6b6902d03fc9a"
+        },
+        "xllm/dynamic/text": {
+          "cold": [
+            1400.0,
+            1700.0
+          ],
+          "warm": [
+            7.1,
+            58.5
+          ],
+          "sha256": "66562e26f8e985fa3f616a15abbd2798ae53da4e0c54840e4401937dc6f56f5e"
+        },
+        "xllm/dynamic/long": {
+          "cold": [
+            1600.0,
+            2300.0
+          ],
+          "warm": [
+            239.7,
+            544.0
+          ],
+          "sha256": "6f5c1f658019c76c603921327729709c9e62d190edce54091ddacfe1d8c53bae"
+        },
+        "xllm/dynamic/error": {
+          "cold": [
+            2599.99,
+            4900.01
+          ],
+          "warm": [
+            18.1,
+            500.4
+          ],
+          "sha256": "722a8aef4ab8fa450b3d9a17a9d7b9d77f58df9a3bb861e93ed2dc8686c68c2f"
+        },
+        "xllm/dynamic/domain": {
+          "cold": [
+            2500.0,
+            4900.01
+          ],
+          "warm": [
+            23.3,
+            505.8
+          ],
+          "sha256": "208dcec8596c59e393e8711c281964e25aba092f343bd9a64e9cf99bd0c28310"
+        },
+        "xllm/dynamic/stage": {
+          "cold": [
+            2400.0,
+            5600.0
+          ],
+          "warm": [
+            20.3,
+            505.7
+          ],
+          "sha256": "c70780589d2e8e2fb13410315720af72f5ee2bfed5aa347a0b53a0d7be9421ec"
+        },
+        "xllm/dynamic/finish": {
+          "cold": [
+            2500.0,
+            5899.99
+          ],
+          "warm": [
+            19.4,
+            508.2
+          ],
+          "sha256": "79f14876193fc8b8654f518df7d10dd8a884672fd9db3a6c0e991a3122a9bec3"
+        },
+        "xllm-session/static/state": {
+          "cold": [
+            500.0,
+            2100.0
+          ],
+          "warm": [
+            24.7,
+            495.3
+          ],
+          "sha256": "3e6db3aadcd168679733cce376ef7f7c00b0240176bccf1e5381910f101fb9f9"
+        },
+        "xllm-session/static/safety": {
+          "cold": [
+            300.0,
+            1400.01
+          ],
+          "warm": [
+            3.2,
+            3.9
+          ],
+          "sha256": "efcc5379d8700dc7ed45748d759efabb320ea145933be10b2b080786a72df464"
+        },
+        "xllm-session/static/output": {
+          "cold": [
+            200.0,
+            1600.0
+          ],
+          "warm": [
+            5.1,
+            5.1
+          ],
+          "sha256": "301db5f1928ca011d8b95e7db89268208e372a56e73d250cb3537800679d2aff"
+        },
+        "xllm-session/dynamic/state": {
+          "cold": [
+            3400.0,
+            4700.01
+          ],
+          "warm": [
+            25.4,
+            472.2
+          ],
+          "sha256": "756c2aabdd2c70f9ab18c86bf738f1c360cd3b23fb75f03389600e1068c404f3"
+        },
+        "xllm-session/dynamic/safety": {
+          "cold": [
+            1400.0,
+            2400.0
+          ],
+          "warm": [
+            3.9,
+            4.6
+          ],
+          "sha256": "6c883ed716fec103ad0bcfe0095f08501beefcff9e4db06117198fb053a368bd"
+        },
+        "xllm-session/dynamic/output": {
+          "cold": [
+            1500.0,
+            2599.99
+          ],
+          "warm": [
+            4.2,
+            6.0
+          ],
+          "sha256": "1901ebea34d0cff7609922cc0bc0ed3aae50a641084a65b6496c4884d8a3c826"
+        }
+      }
+    },
+    "linux": {
+      "sdkSource": "/mnt/d/GIT/x-lang/release/linux_x64",
+      "sdkManifestSha256": "8856c18ebf01a9ba9cc1349bea827cf3afa2e62b0ca38f095a10962866d3e155",
+      "sdkSha256": "de2141bd90ac867c505945d6d191642dc591a7481a68016a53f3225e5981c875",
+      "compiler": "xlang 0.8.0 (0x00000800)",
+      "compilerSha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+      "toolchain": {
+        "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+        "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b",
+        "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8"
+      },
+      "candidate": "/var/tmp/xllm-native-20261215/linux/xllm-pair-linux-x64-2.zip",
+      "candidateSha256": "75cb10975e4e46f1fe55d3e1a7c11ca8f832c93791930f57ac0ba9981a002481",
+      "packedFiles": 38,
+      "restoreManifestSha256": "2a4750b092ff3a0778a0eea93cdd48738ecc953905304f95278f85bf0932be54",
+      "originalIndexSha256": "2a72836b5c7e211bfc1b1bde23f6d3f5e1172289ff8ca84bcf839a763f576c95",
+      "measuredIndexSha256": "cfb0c443f197625d34e25d5112dc99bf44ce58bda1b9a97f98cfda5c9942481c",
+      "verifiedFiles": 2484,
+      "products": {
+        "xllm": {
+          "version": "3.2.0",
+          "abi": "1",
+          "inventory": "8ea8882f4b2e9f4ba1841a81aef899678e00f6d08641180f2bd84b2cca026ea7",
+          "counts": {
+            "aliases": 11,
+            "callbackFields": 8,
+            "callbacks": 3,
+            "enumerators": 85,
+            "functions": 71,
+            "macros": 19,
+            "records": 36
+          },
+          "layoutPaths": 242,
+          "functions": 71,
+          "private": 67,
+          "resident": 116,
+          "imports": {},
+          "constants": {
+            "XLLM_ERROR_AUTH": 6,
+            "XLLM_ERROR_CANCELLED": 5,
+            "XLLM_ERROR_DOMAIN_API": 1,
+            "XLLM_ERROR_DOMAIN_HOOK": 6,
+            "XLLM_ERROR_DOMAIN_MEMORY": 2,
+            "XLLM_ERROR_DOMAIN_NONE": 0,
+            "XLLM_ERROR_DOMAIN_PARSER": 5,
+            "XLLM_ERROR_DOMAIN_PROVIDER": 4,
+            "XLLM_ERROR_DOMAIN_RESOURCE": 7,
+            "XLLM_ERROR_DOMAIN_TRANSPORT": 3,
+            "XLLM_ERROR_HOOK": 13,
+            "XLLM_ERROR_INCOMPLETE_RESPONSE": 14,
+            "XLLM_ERROR_INVALID_ARGUMENT": 1,
+            "XLLM_ERROR_LIMIT": 12,
+            "XLLM_ERROR_MODEL_NOT_FOUND": 8,
+            "XLLM_ERROR_NETWORK": 3,
+            "XLLM_ERROR_NONE": 0,
+            "XLLM_ERROR_OUTPUT_LIMIT": 15,
+            "XLLM_ERROR_OUT_OF_MEMORY": 2,
+            "XLLM_ERROR_PARSE": 11,
+            "XLLM_ERROR_PROTOCOL": 10,
+            "XLLM_ERROR_RATE_LIMIT": 7,
+            "XLLM_ERROR_STAGE_BUILD_REQUEST": 2,
+            "XLLM_ERROR_STAGE_CONNECT": 4,
+            "XLLM_ERROR_STAGE_HOOK": 12,
+            "XLLM_ERROR_STAGE_HTTP": 9,
+            "XLLM_ERROR_STAGE_LIMIT": 13,
+            "XLLM_ERROR_STAGE_NONE": 0,
+            "XLLM_ERROR_STAGE_PARSE": 10,
+            "XLLM_ERROR_STAGE_PROVIDER": 11,
+            "XLLM_ERROR_STAGE_PROXY": 5,
+            "XLLM_ERROR_STAGE_READ": 8,
+            "XLLM_ERROR_STAGE_RESOLVE": 3,
+            "XLLM_ERROR_STAGE_TLS": 6,
+            "XLLM_ERROR_STAGE_VALIDATE": 1,
+            "XLLM_ERROR_STAGE_WAIT": 14,
+            "XLLM_ERROR_STAGE_WRITE": 7,
+            "XLLM_ERROR_TIMEOUT": 4,
+            "XLLM_ERROR_UPSTREAM": 9,
+            "XLLM_FINISH_CONTENT_FILTER": 3,
+            "XLLM_FINISH_LENGTH": 1,
+            "XLLM_FINISH_OTHER": 5,
+            "XLLM_FINISH_REFUSAL": 4,
+            "XLLM_FINISH_STOP": 0,
+            "XLLM_FINISH_TOOL_CALLS": 2,
+            "XLLM_VERSION_MAJOR": 3,
+            "XLLM_VERSION_MINOR": 2,
+            "XLLM_VERSION_PATCH": 0
+          },
+          "methods": {
+            "xllmErrorCodeName": {
+              "c": "XRT_API const char* xllmErrorCodeName(xllm_error_code eCode);",
+              "conversion": "@c_result(\"cstring\")",
+              "language": "errorCodeName(c_uint code) as string",
+              "method": "Llm.errorCodeName"
+            },
+            "xllmErrorDomainName": {
+              "c": "XRT_API const char* xllmErrorDomainName(xllm_error_domain eDomain);",
+              "conversion": "@c_result(\"cstring\")",
+              "language": "errorDomainName(c_uint domain) as string",
+              "method": "Llm.errorDomainName"
+            },
+            "xllmErrorStageName": {
+              "c": "XRT_API const char* xllmErrorStageName(xllm_error_stage eStage);",
+              "conversion": "@c_result(\"cstring\")",
+              "language": "errorStageName(c_uint stage) as string",
+              "method": "Llm.errorStageName"
+            },
+            "xllmEstimateTextTokens": {
+              "c": "XRT_API uint64_t xllmEstimateTextTokens(const char* sText);",
+              "conversion": "@c_cstr(0)",
+              "language": "estimateTextTokens(string text) as uint64",
+              "method": "Llm.estimateTextTokens"
+            },
+            "xllmFinishReasonName": {
+              "c": "XRT_API const char* xllmFinishReasonName(xllm_finish eFinish);",
+              "conversion": "@c_result(\"cstring\")",
+              "language": "finishReasonName(c_uint reason) as string",
+              "method": "Llm.finishReasonName"
+            }
+          },
+          "unmapped": [
+            "xllmCallCancel",
+            "xllmCallDestroy",
+            "xllmCallFuture",
+            "xllmCallWait",
+            "xllmClientBuildRequestJson",
+            "xllmClientComplete",
+            "xllmClientConfigInit",
+            "xllmClientCreate",
+            "xllmClientDestroy",
+            "xllmClientGetModelProfile",
+            "xllmClientSetHooks",
+            "xllmClientSetModelProfile",
+            "xllmClientStart",
+            "xllmErrorInit",
+            "xllmErrorRetryable",
+            "xllmEstimateMessageTokens",
+            "xllmFree",
+            "xllmHistoryAdd",
+            "xllmHistoryAddFromResponse",
+            "xllmHistoryAddText",
+            "xllmHistoryAddToolResult",
+            "xllmHistoryAppendInto",
+            "xllmHistoryAt",
+            "xllmHistoryCount",
+            "xllmHistoryCreate",
+            "xllmHistoryDestroy",
+            "xllmHistoryRemove",
+            "xllmMessageAddPart",
+            "xllmMessageAddToolCall",
+            "xllmMessageFromResponse",
+            "xllmMessageInit",
+            "xllmMessageSetContent",
+            "xllmMessageSetNative",
+            "xllmMessageSetReasoning",
+            "xllmMessageSetToolCallId",
+            "xllmMessageUnit",
+            "xllmModelProfileBuiltin",
+            "xllmModelProfileInit",
+            "xllmModelProfileSupports",
+            "xllmModelProfileValidate",
+            "xllmModelProfileValidateRequest",
+            "xllmPartInit",
+            "xllmPartSetAudioData",
+            "xllmPartSetFileData",
+            "xllmPartSetImageData",
+            "xllmPartSetImageUrl",
+            "xllmPartSetNative",
+            "xllmPartSetText",
+            "xllmPartUnit",
+            "xllmRequestAddMessage",
+            "xllmRequestAddMessageView",
+            "xllmRequestAddTextMessage",
+            "xllmRequestAddTool",
+            "xllmRequestAddToolResult",
+            "xllmRequestInit",
+            "xllmRequestSetCancel",
+            "xllmRequestSetDeadline",
+            "xllmRequestSetExtraBody",
+            "xllmRequestSetModel",
+            "xllmRequestSetReasoningEffort",
+            "xllmRequestSetStop",
+            "xllmRequestSetTimeout",
+            "xllmRequestSetToolChoice",
+            "xllmRequestSetToolsView",
+            "xllmRequestUnit",
+            "xllmResponseDestroy"
+          ],
+          "buildSha256": "4b94a38f13f354aa19e590520785e557eb84495c0cce994dd348600a7d1685e5",
+          "auditSha256": "1d92f0cbe773a1f4bb93f6b406adbcc41b41d1e1649c6a87ba02f895b91b7685",
+          "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+          "manifests": [
+            "7bb7a3f13e981e143625538d20ded995801076f916ccab330190c8183193d45b",
+            "06f6059a0c5252ed029ca5ace1629a45f137593018e3227a7ac6fa7f7beb390a"
+          ],
+          "staticCrt": null
+        },
+        "xllm-session": {
+          "version": "3.0.0-dev",
+          "abi": "2",
+          "inventory": "43d82adf9f1d02cc6a90874c4323c0463b513a3b4afb41fa5821634fa0f774dd",
+          "counts": {
+            "aliases": 4,
+            "callbackFields": 12,
+            "callbacks": 1,
+            "enumerators": 41,
+            "functions": 99,
+            "macros": 30,
+            "records": 22
+          },
+          "layoutPaths": 140,
+          "functions": 97,
+          "private": 84,
+          "resident": 43,
+          "imports": {
+            "xllm": [
+              "xllmClientComplete",
+              "xllmClientGetModelProfile",
+              "xllmErrorInit",
+              "xllmEstimateMessageTokens",
+              "xllmEstimateTextTokens",
+              "xllmMessageAddPart",
+              "xllmMessageAddToolCall",
+              "xllmMessageFromResponse",
+              "xllmMessageInit",
+              "xllmMessageSetContent",
+              "xllmMessageSetNative",
+              "xllmMessageSetReasoning",
+              "xllmMessageSetToolCallId",
+              "xllmMessageUnit",
+              "xllmModelProfileValidate",
+              "xllmPartInit",
+              "xllmPartSetImageData",
+              "xllmPartSetText",
+              "xllmPartUnit",
+              "xllmRequestAddMessage",
+              "xllmRequestAddMessageView",
+              "xllmRequestAddTextMessage",
+              "xllmRequestAddTool",
+              "xllmRequestInit",
+              "xllmRequestSetCancel",
+              "xllmRequestSetDeadline",
+              "xllmRequestSetExtraBody",
+              "xllmRequestSetModel",
+              "xllmRequestSetReasoningEffort",
+              "xllmRequestSetStop",
+              "xllmRequestSetToolChoice",
+              "xllmRequestUnit",
+              "xllmResponseDestroy"
+            ]
+          },
+          "constants": {
+            "XLLM_SESSION_ABI_VERSION": 2,
+            "XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS": 204800,
+            "XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS": 131072,
+            "XLLM_SESSION_STATE_COMPACTION_COMMITTING": 8,
+            "XLLM_SESSION_STATE_COMPACTION_IN_FLIGHT": 7,
+            "XLLM_SESSION_STATE_COMPACTION_PREPARED": 6,
+            "XLLM_SESSION_STATE_CORRUPT": 10,
+            "XLLM_SESSION_STATE_IDLE": 0,
+            "XLLM_SESSION_STATE_MODEL_IN_FLIGHT": 2,
+            "XLLM_SESSION_STATE_RECOVERY_REQUIRED": 9,
+            "XLLM_SESSION_STATE_TOOLS_PARTIAL": 4,
+            "XLLM_SESSION_STATE_TOOLS_PENDING": 3,
+            "XLLM_SESSION_STATE_TURN_COMPLETE": 5,
+            "XLLM_SESSION_STATE_USER_APPENDED": 1,
+            "XLLM_SESSION_VERSION_MAJOR": 3,
+            "XLLM_SESSION_VERSION_MINOR": 0,
+            "XLLM_SESSION_VERSION_PATCH": 0
+          },
+          "methods": {
+            "xllmSessionComputeOutputReserve": {
+              "c": "XRT_API uint32_t xllmSessionComputeOutputReserve(uint64_t uContextWindowTokens, uint32_t uMaxOutputTokens);",
+              "conversion": "direct",
+              "language": "computeOutputReserve(uint64 contextWindowTokens, c_uint maxOutputTokens) as c_uint",
+              "method": "Session.computeOutputReserve"
+            },
+            "xllmSessionComputeSafetyReserve": {
+              "c": "XRT_API uint64_t xllmSessionComputeSafetyReserve(uint64_t uContextWindowTokens);",
+              "conversion": "direct",
+              "language": "computeSafetyReserve(uint64 contextWindowTokens) as uint64",
+              "method": "Session.computeSafetyReserve"
+            },
+            "xllmSessionStateName": {
+              "c": "XRT_API const char* xllmSessionStateName(xllm_session_state eState);",
+              "conversion": "@c_result(\"cstring\")",
+              "language": "stateName(c_uint state) as string",
+              "method": "Session.stateName"
+            }
+          },
+          "unmapped": [
+            "xllmCompactionAbort",
+            "xllmCompactionBegin",
+            "xllmCompactionDestroy",
+            "xllmCompactionEstimatedTokens",
+            "xllmCompactionEvaluateSummary",
+            "xllmCompactionNormalizeSummary",
+            "xllmCompactionPrompt",
+            "xllmCompactionSetUsage",
+            "xllmCompactionThroughSequence",
+            "xllmRunPolicyInit",
+            "xllmRunSummaryUnit",
+            "xllmSessionAbortModelCall",
+            "xllmSessionAddAssistantResponse",
+            "xllmSessionAddMessage",
+            "xllmSessionAddReference",
+            "xllmSessionAddText",
+            "xllmSessionAddToolResult",
+            "xllmSessionAddToolResultWithImage",
+            "xllmSessionApplyProfile",
+            "xllmSessionBeginModelCall",
+            "xllmSessionBeginTurn",
+            "xllmSessionBindClient",
+            "xllmSessionBudgetInit",
+            "xllmSessionBuildRequest",
+            "xllmSessionBuildRequestView",
+            "xllmSessionCheckpoint",
+            "xllmSessionClear",
+            "xllmSessionCommitCompaction",
+            "xllmSessionComplete",
+            "xllmSessionConfigInit",
+            "xllmSessionConfigInitFromProfile",
+            "xllmSessionCreate",
+            "xllmSessionCreateBound",
+            "xllmSessionCreateForProfile",
+            "xllmSessionCreateForTest",
+            "xllmSessionCurrentTurn",
+            "xllmSessionDefaultCompactionOps",
+            "xllmSessionDestroy",
+            "xllmSessionDisableJournal",
+            "xllmSessionDispatchRequest",
+            "xllmSessionEnableJournal",
+            "xllmSessionEntryAt",
+            "xllmSessionEntryCount",
+            "xllmSessionFlushJournal",
+            "xllmSessionFork",
+            "xllmSessionForkAt",
+            "xllmSessionForwardDriver",
+            "xllmSessionGetBudget",
+            "xllmSessionGetConfig",
+            "xllmSessionGetFileLedger",
+            "xllmSessionGetLastPersistenceError",
+            "xllmSessionGetState",
+            "xllmSessionGetStats",
+            "xllmSessionGetSummary",
+            "xllmSessionGetSystemPrompt",
+            "xllmSessionGetTail",
+            "xllmSessionHasDriver",
+            "xllmSessionJournalPath",
+            "xllmSessionLastSequence",
+            "xllmSessionLoad",
+            "xllmSessionMaybeCompact",
+            "xllmSessionNoteFileModified",
+            "xllmSessionNoteFileRead",
+            "xllmSessionOverflowLadder",
+            "xllmSessionPendingToolCallAt",
+            "xllmSessionPendingToolCallCount",
+            "xllmSessionPrepareCompaction",
+            "xllmSessionPrepareCompactionWithBudget",
+            "xllmSessionRecordUsage",
+            "xllmSessionRecover",
+            "xllmSessionRestore",
+            "xllmSessionRestoreOptionsInit",
+            "xllmSessionRunWithTools",
+            "xllmSessionSave",
+            "xllmSessionSend",
+            "xllmSessionSetCompactionOps",
+            "xllmSessionSetHooks",
+            "xllmSessionSetSystemPrompt",
+            "xllmSessionSetTestCall",
+            "xllmSessionSnapshotBuildRequest",
+            "xllmSessionSnapshotCreate",
+            "xllmSessionSnapshotCurrentTurn",
+            "xllmSessionSnapshotGetBudget",
+            "xllmSessionSnapshotGetConfig",
+            "xllmSessionSnapshotGetFileLedger",
+            "xllmSessionSnapshotGetState",
+            "xllmSessionSnapshotGetStats",
+            "xllmSessionSnapshotGetSummary",
+            "xllmSessionSnapshotGetTail",
+            "xllmSessionSnapshotPendingToolCallAt",
+            "xllmSessionSnapshotPendingToolCallCount",
+            "xllmSessionSnapshotRelease",
+            "xllmSessionSnapshotRetain",
+            "xllmSessionTruncateAfter"
+          ],
+          "buildSha256": "1b49e838ad2976de157daab94cfbcb9689e7ebb147409d8f2316acffb5d8b26b",
+          "auditSha256": "f72bf7505c2f24a1817b62a29ef5109947c95f620b70768c27e38665177ad72f",
+          "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+          "manifests": [
+            "f15635280942f35df33f01b702e1272c660baf6df9967a010cfdf4d5d05dfa88",
+            "25be8e6d903c7daa78db6c6a72222e9294485840472e5ca08a20f1abcf28ca92"
+          ],
+          "staticCrt": null
+        }
+      },
+      "providers": {
+        "xllm": {
+          "dynamic": "303a66157b5667262bc27258a87b3cc270f9730e699869e1b4c549f1a249994f",
+          "static": "e9af987e07df7a0583c861cd52f491e6e853544e01eee6032332b149524b438f"
+        },
+        "xllm-session": {
+          "dynamic": "07873500ce214c38be989017534bcf79dea828055421488942540fe1246e0929",
+          "static": "a48ebf437562da43bd39dd555fbba95c18988d631b4a75be1280fc9a621211a8"
+        }
+      },
+      "checks": {
+        "source-xllm-2-1": "e0352dddfa49637ec2795089571cd0e6e274126794a400492acbb3113f3dae3c",
+        "installed-xllm-2-1": "debf8cbab2ba439877435e210155cc6dcb3605442914784727b50e4d11a9926d",
+        "shared-xllm-2-1/estimate_contract": "f63e7c529405a0050c34a26b3e2fc9bb2fe67d16f556ab5f57174c8e6b49b66d",
+        "shared-xllm-2-1/name_contract": "d90c43d28407e7fc6c0a720a83526b8f3ea3897ab672d851fd3a429c50ba79d0",
+        "shared-xllm-2-1/allocations": "4c15d9299e0eb31cf40dc38055dd212145b090126f6db90291847ca67b148573",
+        "bench-xllm-cgen-2-3": "1b49e7749e8c580d43f6b0fc1fb7ef8e37b5e1b3e1a8f56763c4dd56061139a3",
+        "source-xllm-session-2-1": "a5b9caa4507e14a137d212cb5033a9c2cf2249a4e371f9b856c5db60aaec1707",
+        "installed-xllm-session-2-1": "72d89b1c86b2e9412c059ee01739d39371f83b2d733d1173dba10e4c513296ba",
+        "shared-xllm-session-2-1/reserve_contract": "81dde9548c84987b7793593912c6d134f450d98ffb2440b5ed8fbe0db2d3e485",
+        "shared-xllm-session-2-1/state_contract": "84f6729bf459cd8893a6745c9926671fdff6670a7ddc22946ef95a0a07d5533e",
+        "shared-xllm-session-2-1/allocations": "c23e8c148d57ecd5bb79ee64641339490356c32af2ec12dcff9e453ef7ed3811",
+        "shared-xllm-session-2-1/import_only": "ab1ffce703d883687d0abd78108b38fd3627f43df255d49863a1cd06b8f9d327",
+        "shared-xllm-session-2-1/profile_contract": "c09d34ced7db9c37340cc8c8d7e3d233c15c2c2d71f35449b8d55e544c50301f",
+        "bench-xllm-session-cgen-2-3": "1e282e87173b8f870a670408a6823f11d5ea9a5c87e767f01ae5ad14ed7f4d16",
+        "test_check_xllm": "d7bef8e54d67f57392a85c35ce4fa7e39242305a81d033fd0bc873a950c2feee",
+        "test_xrt_declaration_probe": "e9a0b26be1dc275bb0f7a4addccc338810dd66adfcae3eb2126a974681b76bc2"
+      },
+      "completeInputTraces": 78,
+      "sourceRuns": 28,
+      "installedRuns": 90,
+      "standaloneRepeats": 448,
+      "standaloneRepeatIndexSha256": "b37fd1cc75a1389fbaeaaf046d0a529da4fe894c8bcb1cfb135441458719f7c9",
+      "sharedVariants": 16,
+      "callsPerVariant": 2,
+      "allSelectedImagesUnloaded": true,
+      "upstreamControlSha256": "875c614bc0b2ac70ad294c7523b36f9dc15895b376fdbbb751f88d2ee7064ad0",
+      "upstreamSuites": {
+        "test_single_xllm": {
+          "image": "test_single_xllm",
+          "imageSha256": "3aa52594d142b24a9866ff08d7fc3208bc868f03250d59d22214bee3798de31d",
+          "stdoutSha256": "31c2795a655c67d8aabca3f038bfbda1ddeae615ff3a00123b419c799e8f9048",
+          "passes": 267,
+          "result": "xllm v2: PASS (0 failures)"
+        },
+        "test_single_xllm_mdo": {
+          "image": "test_single_xllm_mdo",
+          "imageSha256": "6cbace5cc4483acd3e81a6a26849bf375b613fda50cbcaf00c0aef2c4e89fd91",
+          "stdoutSha256": "146697cc2f4ee7ed8217cc4f3a476ad9638b3af49b9090789f9100412cc58668",
+          "passes": 797,
+          "result": "xllm v3.2.0: PASS (0 failures)"
+        },
+        "test_single_xllm_mdo--oom-public-mutators": {
+          "image": "test_single_xllm_mdo",
+          "imageSha256": "6cbace5cc4483acd3e81a6a26849bf375b613fda50cbcaf00c0aef2c4e89fd91",
+          "stdoutSha256": "68868a30e1a93a5652af9850600280a158f0bd390a9c78a4118e24529e4f8991",
+          "passes": 5,
+          "result": "xllm v3.2.0 public mutator OOM: PASS (0 failures)"
+        },
+        "test_single_xllm_mdo--oom-public-client": {
+          "image": "test_single_xllm_mdo",
+          "imageSha256": "6cbace5cc4483acd3e81a6a26849bf375b613fda50cbcaf00c0aef2c4e89fd91",
+          "stdoutSha256": "1d8ab3174bdd43e978ab6473993d48105841a9074996582d94c08a882a8f390c",
+          "passes": 6,
+          "result": "xllm v3.2.0 public client OOM: PASS (0 failures)"
+        },
+        "test_single_xllm_mdo--oom-adapters": {
+          "image": "test_single_xllm_mdo",
+          "imageSha256": "6cbace5cc4483acd3e81a6a26849bf375b613fda50cbcaf00c0aef2c4e89fd91",
+          "stdoutSha256": "d2ae9357166c544b7ccdfa10821645cf69eeef191fac2489628463f43292180e",
+          "passes": 8,
+          "result": "xllm v3.2.0 adapter assembly OOM: PASS (0 failures)"
+        },
+        "test_single_xllm_session": {
+          "image": "test_single_xllm_session",
+          "imageSha256": "e926c6b637df31dcee289aeb814f8684e4e4a8bfee9e901532a3ce553794a2a9",
+          "stdoutSha256": "e0ff00aa5636139218b7139f68b7a2fe7c67fe3da73a2544d5115a4144df77cd",
+          "passes": 494,
+          "result": "xllm-session v3: PASS (0 failures)"
+        },
+        "test_single_xllm_session_mdo--full": {
+          "image": "test_single_xllm_session_mdo",
+          "imageSha256": "81dcaef9bd8692645a7b27897b6bf957b6a96a0af4d588d3884f86a172b471e7",
+          "stdoutSha256": "723298b20289966f279835c1c3843f6d52dafba7eb5f710d6c5342295c8c3e4c",
+          "passes": 504,
+          "result": "xllm-session v3: PASS (0 failures)"
+        },
+        "test_single_xllm_session_mdo--faults": {
+          "image": "test_single_xllm_session_mdo",
+          "imageSha256": "81dcaef9bd8692645a7b27897b6bf957b6a96a0af4d588d3884f86a172b471e7",
+          "stdoutSha256": "94e4da7612be1ec57596364e0bb212f75a234da6d6bc0d3903a86f9281c92bda",
+          "passes": 65,
+          "result": "xllm-session faults: PASS (0 failures)"
+        }
+      },
+      "timings": {
+        "xllm/static/text": {
+          "cold": [
+            200.0,
+            400.0
+          ],
+          "warm": [
+            7.4,
+            55.0
+          ],
+          "sha256": "149c2f4dbb8d2dce7af09f9a8f792c9bee6052bc0a93d65cdf1c18fa07e185c3"
+        },
+        "xllm/static/long": {
+          "cold": [
+            500.0,
+            800.0
+          ],
+          "warm": [
+            297.9,
+            351.9
+          ],
+          "sha256": "c54cb25869613beb488df57236a9c339b76474cea5c724cbf86e77f2e7cc2167"
+        },
+        "xllm/static/error": {
+          "cold": [
+            300.0,
+            800.0
+          ],
+          "warm": [
+            12.2,
+            188.6
+          ],
+          "sha256": "71980778e6142a2676da58b6aa78509490f3b9baf6eb10af67aeb8eebe7246fd"
+        },
+        "xllm/static/domain": {
+          "cold": [
+            300.0,
+            900.0
+          ],
+          "warm": [
+            16.4,
+            182.1
+          ],
+          "sha256": "a2134f4535a35b37bd612214c10730293b88e7e2c0989f495174ab6513b125f5"
+        },
+        "xllm/static/stage": {
+          "cold": [
+            300.0,
+            900.0
+          ],
+          "warm": [
+            13.1,
+            188.2
+          ],
+          "sha256": "ae6a3dec6ad45af1660eb62817d49b519b22886924eb96b0aa771456723197ac"
+        },
+        "xllm/static/finish": {
+          "cold": [
+            300.0,
+            900.0
+          ],
+          "warm": [
+            13.9,
+            184.9
+          ],
+          "sha256": "ad229b704880f4ba3a46e7efa2b1d7d92d240d08c619414420d5908cbf025b1c"
+        },
+        "xllm/dynamic/text": {
+          "cold": [
+            300.0,
+            500.0
+          ],
+          "warm": [
+            7.1,
+            62.7
+          ],
+          "sha256": "8c5e62fc20c66a0a2b98c6749e88c60a7a9563ff86f90532c6b1b81b71715138"
+        },
+        "xllm/dynamic/long": {
+          "cold": [
+            500.0,
+            900.0
+          ],
+          "warm": [
+            292.2,
+            322.6
+          ],
+          "sha256": "3807c46225ca626a17f44c16ac87fb027dfb56361584fc9883d16071d93e0e2a"
+        },
+        "xllm/dynamic/error": {
+          "cold": [
+            400.0,
+            1300.0
+          ],
+          "warm": [
+            18.0,
+            519.8
+          ],
+          "sha256": "fe0a98b4d380e6eb866f35350397c2a1ead32f6d6582c6aa3d3986dbc6f3c43b"
+        },
+        "xllm/dynamic/domain": {
+          "cold": [
+            400.0,
+            1400.0
+          ],
+          "warm": [
+            22.0,
+            521.0
+          ],
+          "sha256": "e14416ba1065bdae82f5d27334adf5fd098ec365ab5463f3dc0c0b0c28b27376"
+        },
+        "xllm/dynamic/stage": {
+          "cold": [
+            400.0,
+            1300.0
+          ],
+          "warm": [
+            18.8,
+            500.9
+          ],
+          "sha256": "93c62b906d16962b041a02083d80a384b4d998b9be4dba96dc736a05ad2fc3ee"
+        },
+        "xllm/dynamic/finish": {
+          "cold": [
+            400.0,
+            1400.0
+          ],
+          "warm": [
+            19.4,
+            534.8
+          ],
+          "sha256": "6e3755e9c6a1dd603eac3d7376ed36552273c539ac06af8dad1989a7e9d66d35"
+        },
+        "xllm-session/static/state": {
+          "cold": [
+            300.0,
+            600.0
+          ],
+          "warm": [
+            14.4,
+            191.4
+          ],
+          "sha256": "7f398aec2838422fa7ad61585301a11bc8f787ec1ec055df8fd269cb8aff4552"
+        },
+        "xllm-session/static/safety": {
+          "cold": [
+            100.0,
+            200.0
+          ],
+          "warm": [
+            3.7,
+            5.2
+          ],
+          "sha256": "24b336d89079568985463d06dd4804c0ec723639da6f2b06543ffc454e56bae1"
+        },
+        "xllm-session/static/output": {
+          "cold": [
+            200.0,
+            200.0
+          ],
+          "warm": [
+            3.7,
+            6.6
+          ],
+          "sha256": "81c8acf2331239dfae21ecd6f6db02598ca715019679ffaed50b506bf55f0d97"
+        },
+        "xllm-session/dynamic/state": {
+          "cold": [
+            400.0,
+            1100.0
+          ],
+          "warm": [
+            25.2,
+            434.9
+          ],
+          "sha256": "fc287712c92b1fbdff914a9b1867fe8e643fff9ccd993cb00758e57f93dd3ce4"
+        },
+        "xllm-session/dynamic/safety": {
+          "cold": [
+            200.0,
+            300.0
+          ],
+          "warm": [
+            4.6,
+            5.7
+          ],
+          "sha256": "57f1889a668e551a2ed62471bf3b337fda1a2fa596a11949fc23f356bb61a206"
+        },
+        "xllm-session/dynamic/output": {
+          "cold": [
+            200.0,
+            300.0
+          ],
+          "warm": [
+            4.8,
+            7.4
+          ],
+          "sha256": "66b34f8e4d86b70768a2f19115e50b52e39c345d61e73526ceb54e4efdef2ab8"
+        }
+      }
+    }
+  },
+  "benchmark": {
+    "pairs": 11,
+    "warmIterations": 1000,
+    "unit": "median ns per operation, [handwritten C, xlang]",
+    "cold": "First call in each fresh process after runtime and provider startup, including checking the result.",
+    "warm": "1000 subsequent calls, same provider, input, process and result consumption. Name cases count UTF-8 scalars on both sides.",
+    "heap": "XRT debug counters, not libc. Every observed C sample allocated zero. Both paths had zero median reallocations. Name calls allocated once per xlang result; all other xlang cases zero.",
+    "cost": "Input text checks embedded NUL and uses a foreign error scope. Results from borrowed names require error scope, strlen, duplication, allocation and release. Scalar budget calls are direct. Includes loop, validation and timing costs. No zero-cost claim.",
+    "raw": "Use files-bench.json for measurements. The earlier files-v2.json includes superseded comparison trials."
+  },
+  "pending": [
+    "66 model and 94 session definitions not yet bound, including lifetime, callback and persistence APIs.",
+    "Neither product is published. Provider bootstrap, imports and Windows PE relocation are cold costs outside the measured inner loop.",
+    "Original suites run independently with built-in private test hooks. The installed language path is limited to mapped APIs and an offline C control."
+  ]
+}

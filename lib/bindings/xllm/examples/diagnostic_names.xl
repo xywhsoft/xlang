@@ -1,0 +1,10 @@
+import "xllm" as model
+
+func main(...) as int
+    // 用一组固定的返回值练习读取错误来源、发生阶段和具体原因。
+    auto domain = model.Llm.errorDomainName(model.XLLM_ERROR_DOMAIN_PARSER)
+    auto stage = model.Llm.errorStageName(model.XLLM_ERROR_STAGE_PARSE)
+    auto code = model.Llm.errorCodeName(model.XLLM_ERROR_PARSE)
+    println(domain, stage, code)
+    return 0
+end

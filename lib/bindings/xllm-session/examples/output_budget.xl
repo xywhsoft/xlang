@@ -1,0 +1,10 @@
+import "xllm-session" as session
+
+func main(...) as int
+    // 上下文窗口和单次最大输出是两个不同的限制。
+    uint64 window = 120000
+    c_uint maxOutput = 8192
+    // 这个窗口的六分之一是 20000，最终预留量还要受单次最大输出限制。
+    println(session.Session.computeOutputReserve(window, maxOutput))
+    return 0
+end

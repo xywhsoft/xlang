@@ -1,0 +1,9 @@
+import "xllm" as model
+
+func main(...) as int
+    // 每四个 ASCII 字符估算一个 token，余数向上取整。
+    // 两个非 ASCII 字符各计一个，这个估算不需要请求模型。
+    println(model.Llm.estimateTextTokens("hello"))
+    println(model.Llm.estimateTextTokens("hello中文"))
+    return 0
+end

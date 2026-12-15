@@ -1,0 +1,60 @@
+export const c_int XLLM_VERSION_MAJOR = 3
+export const c_int XLLM_VERSION_MINOR = 2
+export const c_int XLLM_VERSION_PATCH = 0
+
+export const c_uint XLLM_ERROR_NONE = 0
+export const c_uint XLLM_ERROR_INVALID_ARGUMENT = 1
+export const c_uint XLLM_ERROR_OUT_OF_MEMORY = 2
+export const c_uint XLLM_ERROR_NETWORK = 3
+export const c_uint XLLM_ERROR_TIMEOUT = 4
+export const c_uint XLLM_ERROR_CANCELLED = 5
+export const c_uint XLLM_ERROR_AUTH = 6
+export const c_uint XLLM_ERROR_RATE_LIMIT = 7
+export const c_uint XLLM_ERROR_MODEL_NOT_FOUND = 8
+export const c_uint XLLM_ERROR_UPSTREAM = 9
+export const c_uint XLLM_ERROR_PROTOCOL = 10
+export const c_uint XLLM_ERROR_PARSE = 11
+export const c_uint XLLM_ERROR_LIMIT = 12
+export const c_uint XLLM_ERROR_HOOK = 13
+export const c_uint XLLM_ERROR_INCOMPLETE_RESPONSE = 14
+export const c_uint XLLM_ERROR_OUTPUT_LIMIT = 15
+
+export const c_uint XLLM_ERROR_DOMAIN_NONE = 0
+export const c_uint XLLM_ERROR_DOMAIN_API = 1
+export const c_uint XLLM_ERROR_DOMAIN_MEMORY = 2
+export const c_uint XLLM_ERROR_DOMAIN_TRANSPORT = 3
+export const c_uint XLLM_ERROR_DOMAIN_PROVIDER = 4
+export const c_uint XLLM_ERROR_DOMAIN_PARSER = 5
+export const c_uint XLLM_ERROR_DOMAIN_HOOK = 6
+export const c_uint XLLM_ERROR_DOMAIN_RESOURCE = 7
+
+export const c_uint XLLM_ERROR_STAGE_NONE = 0
+export const c_uint XLLM_ERROR_STAGE_VALIDATE = 1
+export const c_uint XLLM_ERROR_STAGE_BUILD_REQUEST = 2
+export const c_uint XLLM_ERROR_STAGE_RESOLVE = 3
+export const c_uint XLLM_ERROR_STAGE_CONNECT = 4
+export const c_uint XLLM_ERROR_STAGE_PROXY = 5
+export const c_uint XLLM_ERROR_STAGE_TLS = 6
+export const c_uint XLLM_ERROR_STAGE_WRITE = 7
+export const c_uint XLLM_ERROR_STAGE_READ = 8
+export const c_uint XLLM_ERROR_STAGE_HTTP = 9
+export const c_uint XLLM_ERROR_STAGE_PARSE = 10
+export const c_uint XLLM_ERROR_STAGE_PROVIDER = 11
+export const c_uint XLLM_ERROR_STAGE_HOOK = 12
+export const c_uint XLLM_ERROR_STAGE_LIMIT = 13
+export const c_uint XLLM_ERROR_STAGE_WAIT = 14
+
+export const c_uint XLLM_FINISH_STOP = 0
+export const c_uint XLLM_FINISH_LENGTH = 1
+export const c_uint XLLM_FINISH_TOOL_CALLS = 2
+export const c_uint XLLM_FINISH_CONTENT_FILTER = 3
+export const c_uint XLLM_FINISH_REFUSAL = 4
+export const c_uint XLLM_FINISH_OTHER = 5
+
+export class Llm
+    static extern "xllmEstimateTextTokens" @header("xlang_xllm.h") @no_raise @c_cstr(0) func estimateTextTokens(string text) as uint64
+    static extern "xllmErrorCodeName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func errorCodeName(c_uint code) as string
+    static extern "xllmErrorDomainName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func errorDomainName(c_uint domain) as string
+    static extern "xllmErrorStageName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func errorStageName(c_uint stage) as string
+    static extern "xllmFinishReasonName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func finishReasonName(c_uint reason) as string
+end

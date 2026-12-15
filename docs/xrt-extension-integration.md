@@ -115,8 +115,8 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
 | 4 | `xtp` | `xws`, `xrudp` | 按传输模块验证，覆盖 TCP、TLS、WS 和 XRUDP |
-| 5 | `xllm` | | 独立语言包和离线 provider 测试 |
-| 5 | `xllm-session` | `xllm` | 独立会话 API 与生命周期验收 |
+| 5 | `xllm` | | 离线候选，已映射 5/71，完成独立原生对照和请求序列化检查 |
+| 5 | `xllm-session` | `xllm` | 离线候选，已映射 3/97，两项同名估算只计入 xllm |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 合并头已同步。双平台核对 198 个原生函数、605 个字段和 245 个直接依赖符号。尚未链接或接入语言层。[原生回执](../dev/release-materials/provenance/xrt-xwork-abi-64b4e808-20261214.json) |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
@@ -1585,6 +1585,51 @@ python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-e
 | 不跟踪序列号 | 1.1/26.6 → 0.051/3.606 | 4.6/35.3 → 0.029/3.202 | 0.3/5.4 → 0.038/0.891 | 5.8/8.3 → 0.046/2.152 | 0/0 |
 
 复用回调时两侧都将 8 字节填充复制到原生临时区，再由上游写入报文。xlang 还要借用输出、进入语言回调、检查追加边界和最终长度、转换结果并释放借用。每次新建捕获闭包增加 3 次分配。读取 Buffer 和进入回调在未观察到新增分配时仍有耗时差距。以上结果仅适用于隔离候选。
+
+## xllm 与 xllm-session 离线候选
+
+[双平台回执](../dev/release-materials/provenance/xrt-xllm-pair-candidate-20261216.json)锁定 XRT `56bbc31e`。2026-12-16 复核本地 `f69f5f92` 与远端 `fc10b6bd`，25 棵扩展源码树和 78 个输入文件均相同。Windows 和 Linux 的 xlang 0.8.0 及上游原生对照均用随编译器提供的 Core 2.0.0 SDK。两个候选包只在独立目录验收，尚未发布。
+
+| 包 | 上游版本 | 声明与实现 | 本批 xlang 接口 | 尚未映射的自身定义 |
+| --- | --- | --- | --- | ---: |
+| [xllm](../lib/bindings/xllm/README.md) | 3.2.0，包 ABI 1 | 71 项声明，71 项定义 | `Llm` 的文本估算、错误码、域、阶段和结束原因名称，48 个常量 | 66 |
+| [xllm-session](../lib/bindings/xllm-session/README.md) | 3.0.0-dev，ABI 2 | 99 项声明，97 项定义 | `Session` 的安全余量、输出预留和状态名称，17 个常量 | 94 |
+
+会话包引用模型库 33 个符号，其中 `xllmEstimateTextTokens`、`xllmEstimateMessageTokens` 在两份头文件都有声明，定义只计入模型库。两包各需 116 和 43 个常驻 XRT 符号。构建时分别隐藏 67 和 84 个内部函数，核对嵌套成员、回调、枚举底层类型、弃用开关与内联初始化器。会话内联使用的 `xllm_time.h` 与同版模型库合并头中的原文一致。
+
+先构建模型库，再构建会话包。以下命令使用编译器副本所在的全新验收目录，包根目录最初为空。Linux 使用同样的脚本和对应平台的 `xl`。两个 `--out` 目录及每组测试输出目录都应使用新路径。
+
+```powershell
+$root = "F:/accept/models"
+$sdk = "$root/include"
+$xl = "$root/xl.exe"
+$xrt = "D:/GIT/xrt"
+python tools/stage_xllm_native.py --xrt $xrt --sdk $sdk --host-include $sdk --package-root "$root/extlibs" --out "$root/build-model"
+python tools/stage_xllm_session_native.py --xrt $xrt --sdk $sdk --host-include $sdk --package-root "$root/extlibs" --out "$root/build-session"
+foreach ($name in "xllm", "xllm-session") {
+    python tools/check_xllm.py $name --xl $xl --source --out "$root/source-$name"
+    python tools/check_xllm.py $name --xl $xl --out "$root/installed-$name"
+    foreach ($link in "static", "dynamic") {
+        python tools/check_xllm_bench.py --xl $xl --workload $name --linkage $link --pairs 11 --warm 1000 --out "$root/bench-$name-$link"
+    }
+}
+python tools/check_xllm_upstream.py --xrt $xrt --sdk $sdk --out "$root/upstream"
+```
+
+- 动态会话库直接链接匹配的模型库。JIT 先从 `links` 打开模型库，随后从 `loadlibs` 打开会话库。Windows 的 TCC 会按程序引用符号的次序装载 DLL，动态宿主头先引用模型绑定函数的地址。静态头避开这项重定位。Windows 静态对象若引用 `__mingw_snprintf`，构建脚本映射到最终编译器提供的 `snprintf`，核对其余导入和变换前后哈希。原始实现头保持不变。
+- 每个平台从压缩包恢复后执行 28 次源码、90 次安装版 JIT 或独立程序运行，另有 448 次独立静态与动态复跑。8 个契约分别编成静态和动态依赖的共享库，每个调用两次并检查实际卸载。共核对 78 份构建输入报告。单独导入会话库、只导入不调用、两个包联合使用及不兼容宿主均有专门用例。
+- 原生对照在本地序列化请求，检查小数和转义字符，创建会话并检查错误、回滚与清空。上游四个单头测试程序使用独立 GCC 进程和测试专用钩子，覆盖回环、内存耗尽、持久化故障和历史格式恢复。未连接外部模型。客户端、流事件、执行器和会话对象等仍需语言接口及独立生命周期验收。
+
+两端各测 9 种场景、2 种链接方式，每种交替运行 11 对独立进程。冷数据取运行时和库初始化后的首次调用，热数据取随后 1000 次的单次均值，再对各进程取中位数。下表为静态热路径，单位为纳秒，包含循环与结果检查。
+
+| 场景 | Windows C | Windows xlang | Linux C | Linux xlang |
+| --- | ---: | ---: | ---: | ---: |
+| 短文本估算 | 7.3 | 96.8 | 7.4 | 55.0 |
+| 1024 字节估算 | 474.1 | 782.7 | 297.9 | 351.9 |
+| 错误名长度 | 17.5 | 505.0 | 12.2 | 188.6 |
+| 安全余量 | 3.2 | 3.9 | 3.7 | 5.2 |
+
+预算计算直接传标量。估算入口另做内嵌 NUL 扫描和外部调用错误管理，两类操作均未观测到新增 XRT 堆分配。名称是上游借用指针，语言层检查错误、扫描长度、复制内容并释放结果，每次新增一次 XRT 分配。对照两端均计算 UTF-8 字符数，内容由契约另验。统计不含 libc 堆。宿主初始化的符号解析、布局校验、绑定同步和动态装载在计时区间外。当前数据不足以认定零开销。
 
 ## xwork 原生接口与依赖
 

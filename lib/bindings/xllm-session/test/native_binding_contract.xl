@@ -1,0 +1,11 @@
+import "xllm-session" as p
+
+extern "xllm_sessionRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert p.Session.computeSafetyReserve(0) == 8000
+    assert rejectBadHost()
+    assert p.Session.stateName(p.XLLM_SESSION_STATE_IDLE) == "idle"
+    println("xllm-session provider rejected ABI and symbol mismatches")
+    return 0
+end

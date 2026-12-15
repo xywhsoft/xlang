@@ -1,0 +1,10 @@
+import "xllm-session" as session
+
+func main(...) as int
+    // 安全余量按上下文窗口估算，给输入和输出之外的开销留出空间。
+    // 同时观察较小窗口的下限与较大窗口的上限。
+    println(session.Session.computeSafetyReserve(100000))
+    println(session.Session.computeSafetyReserve(300000))
+    println(session.Session.computeSafetyReserve(2000000))
+    return 0
+end

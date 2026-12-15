@@ -1,0 +1,65 @@
+import "xllm" as p
+
+extern "XllmSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xllmSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xllmReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto text = "hello中文"
+    auto longer = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    for j in range(4)
+        longer = longer + longer
+    end
+    // Exact values are covered by the contracts. Consume only the length here
+    // so the comparison itself needs no second string allocation.
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert p.Llm.estimateTextTokens(text) == 4
+        elseif scenario == 1 then
+            assert p.Llm.estimateTextTokens(longer) == 256
+        elseif scenario == 2 then
+            assert p.Llm.errorCodeName(p.XLLM_ERROR_PARSE).length == 5
+        elseif scenario == 3 then
+            assert p.Llm.errorDomainName(p.XLLM_ERROR_DOMAIN_PARSER).length == 11
+        elseif scenario == 4 then
+            assert p.Llm.errorStageName(p.XLLM_ERROR_STAGE_PARSE).length == 5
+        elseif scenario == 5 then
+            assert p.Llm.finishReasonName(p.XLLM_FINISH_LENGTH).length == 6
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    c_int mode = -1
+    if name == "text" then mode = 0 end
+    if name == "long" then mode = 1 end
+    if name == "error" then mode = 2 end
+    if name == "domain" then mode = 3 end
+    if name == "stage" then mode = 4 end
+    if name == "finish" then mode = 5 end
+    assert mode >= 0
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

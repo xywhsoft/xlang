@@ -32,16 +32,17 @@ def header_contract_sha256(source_sha, headers):
 
 
 def build(package, sdk, host_include, repository, out, *, product, audit, core_records, dependencies=()):
-    if not re.fullmatch(r"x[a-z0-9]+", product) or package.name != product:
+    if not re.fullmatch(r"x[a-z0-9]+(?:-[a-z0-9]+)*", product) or package.name != product:
         raise ValueError("unexpected native product name")
-    upper, title = product.upper(), product.capitalize()
+    stem = product.replace("-", "_")
+    upper, title = stem.upper(), "".join(p.capitalize() for p in product.split("-"))
     templates = {}
 
     def generate(template, path):
         src = TEMPLATES / (template + ".in")
         templates[src.name] = sha256(src)
         code = src.read_text(encoding="utf8")
-        for key, value in (("@NAME@", product), ("@TITLE@", title), ("@UPPER@", upper)):
+        for key, value in (("@NAME@", stem), ("@TITLE@", title), ("@UPPER@", upper)):
             code = code.replace(key, value)
         write_text(path, code)
 
@@ -71,6 +72,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     # staged peer and bind its exact headers into the provider contract.
     contract_sha = source_sha
     peer_inputs = {}
+    images = []
     if dependencies or checked.get("headers"):
         peers = {p.name: p for p in dependencies}
         if (len(peers) != len(dependencies) or len(peers) != len(manifest["dependencies"])
@@ -89,11 +91,54 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
                 if sha256(peer / path) != digest:
                     raise ValueError(f"stale dependency header {name}/{path}")
                 peer_inputs[peer / path] = digest
+            if name in checked.get("linkDependencies", {}):
+                choice = info["native"]
+                link, = info["links"] or info["loadlibs"]
+                image = (peer / link).resolve()
+                if (choice["platform"] != platform or choice["linkage"] != "dynamic"
+                        or choice["loadName"] != image.name or not image.is_relative_to(peer.resolve())
+                        or sha256(image) != choice["sha256"]):
+                    raise ValueError(f"invalid shared dependency {name}")
+                required = checked["linkDependencies"][name]
+                if not required or not set(required).issubset(exports_from_binary(image, out, env)):
+                    raise ValueError(f"missing exports for {name}")
+                images.append(image)
+                peer_inputs[image] = choice["sha256"]
             flags += ["-I", peer / "include", *(f"-D{m}" for m in headers["modules"] if m not in native["xrtModules"])]
         contract_sha = header_contract_sha256(source_sha, checked["headers"])
+    if len(images) != len(checked.get("linkDependencies", {})):
+        raise ValueError("missing native dependency")
+
+    def undefined(obj):
+        return set(re.findall(r"^\s+U\s+(\S+)$", run(["nm", "-u", obj], out, env), re.M))
+
+    def check_peers(obj):
+        for name, required in checked.get("linkDependencies", {}).items():
+            prefix = name.replace("-", "_")
+            actual = {symbol for symbol in undefined(obj) if symbol.startswith(prefix)}
+            if actual != set(required):
+                raise ValueError(f"unexpected {name} references from {obj.name}: {sorted(actual ^ set(required))}")
+
     direct = out / f"{product}-direct.o"
-    entry = package / f"native/{product}.c"
+    entry = package / f"native/{stem}.c"
     run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
+    check_peers(direct)
+    # MinGW's inline snprintf can introduce a libmingwex dependency. The
+    # standalone compiler provides C snprintf. Only apply the audited static
+    # substitution, never change the vendor header or the hosted GCC image.
+    crt = None
+    if windows and checked["codec"].get("mingwSnprintf"):
+        before = undefined(direct)
+        if "__mingw_snprintf" not in before or "snprintf" in before:
+            raise ValueError("unexpected MinGW snprintf references")
+        mapped = out / f"{product}-crt.o"
+        run(["objcopy", "--redefine-sym", "__mingw_snprintf=snprintf", direct, mapped], out, env)
+        if undefined(mapped) != (before - {"__mingw_snprintf"}) | {"snprintf"}:
+            raise ValueError("unexpected changes to static C runtime imports")
+        crt = dict(inputSha256=sha256(direct), outputSha256=sha256(mapped),
+                   tool=run(["objcopy", "--version"], out, env).splitlines()[0],
+                   symbol="__mingw_snprintf", replacement="snprintf")
+        direct = mapped
     imports = xrt_imports(direct, out, env)
 
     def external_functions(obj):
@@ -139,25 +184,26 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         stack_receipt = {"sourceSha256": sha256(copied), "objectSha256": sha256(probe)}
     adapters = {}
     for name in native["cSources"]:
-        if name == f"native/{product}.c":
+        if name == f"native/{stem}.c":
             continue
         obj = out / (Path(name).stem + ".o")
         run(["gcc", *flags, "-c", package / name, "-o", obj], out, env)
         adapters[name] = {"sha256": sha256(obj), "imports": xrt_imports(obj, out, env)}
-    write_text(include / f"{product}_layout.inc", layout(checked, core_records))
-    write_text(out / f"{product}_slots.inc", "".join(f"{upper}_HOST_SLOT({name})\n" for name in imports))
-    write_text(out / f"{product}_redirects.h", "".join(f"#undef {name}\n#define {name} (*host_{name})\n" for name in imports))
-    write_text(include / f"{product}_host_sha.h",
+    write_text(include / f"{stem}_layout.inc", layout(checked, core_records))
+    write_text(out / f"{stem}_slots.inc", "".join(f"{upper}_HOST_SLOT({name})\n" for name in imports))
+    write_text(out / f"{stem}_redirects.h", "".join(f"#undef {name}\n#define {name} (*host_{name})\n" for name in imports))
+    write_text(include / f"{stem}_host_sha.h",
                f'#define XL6_{upper}_REQUIRED_COUNT {len(imports)}u\n#define XL6_{upper}_FIRST_SYMBOL "{imports[0]}"\n'
                f'#define XL6_{upper}_XRT_SHA256 "{xrt_sha}"\n#define XL6_{upper}_SHA256 "{contract_sha}"\n')
-    generate("contract.h", include / f"{product}_host.h")
+    generate("contract.h", include / f"{stem}_host.h")
     hosted = out / f"{product}-hosted.o"
     provider = out / "provider.c"
     generate("provider.c", provider)
     run(["gcc", *flags, "-c", provider, "-o", hosted], out, env)
+    check_peers(hosted)
     if remaining := xrt_imports(hosted, out, env):
         raise ValueError(f"hosted {product} still references unbound XRT symbols: {remaining}")
-    image = package / "native" / (f"{product}_native.dll" if windows else f"lib{product}_native.so")
+    image = package / "native" / (f"{stem}_native.dll" if windows else f"lib{stem}_native.so")
     shared_exports = sorted([*exports, f"xl6{title}NativeBindV1"])
     if windows:
         table = out / f"{product}.def"
@@ -167,21 +213,43 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         table = out / f"{product}.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
+    run(["gcc", "-shared", hosted, *images, *link, "-o", image], out, env)
     if exports_from_binary(image, out, env) != shared_exports:
         raise ValueError(f"the shared image exports a different {product} ABI")
 
-    native["cSources"].remove(f"native/{product}.c")
+    native["cSources"].remove(f"native/{stem}.c")
     native["xlSources"].append("src/host_bootstrap.xl")
     generate("bootstrap.xl", package / "src/host_bootstrap.xl")
     static = deepcopy(manifest)
     static_dir = package / "native/static"
     static_dir.mkdir()
-    archive = static_dir / f"lib{product}_native.a"
+    archive = static_dir / f"lib{stem}_native.a"
     run(["ar", "rcs", archive, direct, *stack], out, env)
     generate("static_bootstrap.c", static_dir / "bootstrap.c")
     static["artifact"]["cSources"] = [f"../../{name}" for name in native["cSources"]] + ["bootstrap.c"]
     static["artifact"]["includeDirs"] = ["../../include"]
+    if windows and images:
+        # PE JIT resolves DLLs in order of referenced symbols, before the
+        # bootstrap runs. Emit a relocation to each peer's existing binder
+        # in the generated module. Keep static consumers free of DLL imports.
+        host = include / f"{stem}_host.h"
+        anchors = ["#if defined(__TINYC__)"]
+        for name in checked["linkDependencies"]:
+            prefix = name.replace("-", "_")
+            binder = "xl6" + "".join(s.capitalize() for s in name.split("-")) + "NativeBindV1"
+            anchors.extend([f'#include "{prefix}_host.h"',
+                            f'static __typeof__(&{binder}) const xl6{title}Requires_{prefix} = &{binder};'])
+            for suffix in ("host.h", "host_sha.h", "layout.inc"):
+                header = peers[name] / "include" / f"{prefix}_{suffix}"
+                peer_inputs[header] = sha256(header)
+        anchors.append("#endif")
+        code = host.read_text(encoding="utf8")
+        marker = f'#include "xlang_{stem}.h"'
+        if code.count(marker) != 1:
+            raise ValueError("unexpected host header template")
+        write_text(host, code.replace(marker, "\n".join([*anchors, marker])))
+        write_text(static_dir / host.name, f'{marker}\nint xl6{title}RuntimeBindV1(void);\n')
+        static["artifact"]["includeDirs"].insert(0, ".")
     static["artifact"]["nativeLink"] = {"functionSections": True, "dataSections": True, "gcSections": True}
     static["links"] = [f"./{archive.name}"]
     static["native"] = {"linkage": "static", "platform": platform, "version": manifest["version"], "sha256": sha256(archive)}
@@ -190,7 +258,10 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     native["cSources"].append("native/host_bootstrap.c")
     native.setdefault("runtimeSymbols", []).append("xl6HostXrtResolveV1")
     generate("bootstrap.c", package / "native/host_bootstrap.c")
-    manifest["links"] = manifest["loadlibs"] = [image.relative_to(package).as_posix()]
+    # JIT opens links before loadlibs. Defer a dependent image until the
+    # direct provider has been opened, even for a session-only import.
+    manifest["loadlibs"] = [image.relative_to(package).as_posix()]
+    manifest["links"] = [] if images else list(manifest["loadlibs"])
     manifest["native"] = {"linkage": "dynamic", "singleton": True, "platform": platform, "version": manifest["version"],
                           "loadName": image.name, "sha256": sha256(image),
                           "variants": {"static": variant.relative_to(package).as_posix()}}
@@ -200,11 +271,13 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         raise ValueError("a native input changed during artifact construction")
     if any(sha256(p) != h for p, h in peer_inputs.items()):
         raise ValueError("a dependency header changed during artifact construction")
-    return {**({"contractInputSha256": contract_sha} if dependencies else {}),
+    return {**({"staticCrt": crt} if crt else {}),
+            **({"linkedImages": {img.name: peer_inputs[img] for img in images}} if images else {}),
+            **({"contractInputSha256": contract_sha} if dependencies else {}),
             "templates": templates, "platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
             "sdkSha256": xrt_sha, "upstreamSha256": source_sha, "exports": shared_exports, "imports": imports,
-            "stackProbe": stack_receipt, "adapters": adapters, "localized": localized, "layoutSha256": sha256(include / f"{product}_layout.inc"),
-            "auditSha256": sha256(audit_path), "contractSha256": sha256(include / f"{product}_host.h"),
+            "stackProbe": stack_receipt, "adapters": adapters, "localized": localized, "layoutSha256": sha256(include / f"{stem}_layout.inc"),
+            "auditSha256": sha256(audit_path), "contractSha256": sha256(include / f"{stem}_host.h"),
             "hostHeaderSha256": sha256(host_header),
             "archiveSha256": sha256(archive), "imageSha256": sha256(image),
             "manifestSha256": sha256(manifest_path), "variantManifestSha256": sha256(variant)}

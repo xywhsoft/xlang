@@ -1,0 +1,11 @@
+import "xllm" as p
+
+extern "xllmRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert p.Llm.estimateTextTokens("1234") == 1
+    assert rejectBadHost()
+    assert p.Llm.errorCodeName(p.XLLM_ERROR_NONE) == "none"
+    println("xllm provider rejected ABI and symbol mismatches")
+    return 0
+end

@@ -1,0 +1,51 @@
+import "xllm-session" as p
+
+extern "XllmSessionSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xllm_sessionSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xllm_sessionReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    // Exact values are covered by the contracts. Consume only the length here
+    // so the comparison itself needs no second string allocation.
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            assert p.Session.stateName(p.XLLM_SESSION_STATE_MODEL_IN_FLIGHT).length == 15
+        elseif scenario == 1 then
+            assert p.Session.computeSafetyReserve(300000) == 9000
+        elseif scenario == 2 then
+            assert p.Session.computeOutputReserve(120000, 8192) == 8192
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    c_int mode = -1
+    if name == "state" then mode = 0 end
+    if name == "safety" then mode = 1 end
+    if name == "output" then mode = 2 end
+    assert mode >= 0
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

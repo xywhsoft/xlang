@@ -1,0 +1,18 @@
+import "xllm-session" as s
+
+func main(...) as int
+    assert s.Session.computeSafetyReserve(0) == 8000
+    assert s.Session.computeSafetyReserve(266699) == 8000
+    assert s.Session.computeSafetyReserve(266700) == 8001
+    assert s.Session.computeSafetyReserve(1000000) == 30000
+    assert s.Session.computeSafetyReserve(uint64(0) - uint64(1)) == 32000
+    assert s.Session.computeOutputReserve(0, 0) == 0
+    assert s.Session.computeOutputReserve(16384, 1024) == 1024
+    assert s.Session.computeOutputReserve(24581, 6000) == 4096
+    assert s.Session.computeOutputReserve(24582, 6000) == 4097
+    assert s.Session.computeOutputReserve(120000, 30000) == 20000
+    assert s.Session.computeOutputReserve(s.XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS, s.XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS) == 32768
+    assert s.Session.computeOutputReserve(uint64(0) - uint64(1), 1500) == 1500
+    println("xllm-session reserve floors, caps, rounding and 64-bit maximum passed")
+    return 0
+end

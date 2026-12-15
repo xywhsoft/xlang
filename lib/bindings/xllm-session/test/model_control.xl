@@ -1,0 +1,11 @@
+import "xllm" as l
+import "xllm-session" as s
+
+extern "xl6ModelContract" @no_raise func checkPeer() as c_int
+
+func main(...) as int
+    assert l.Llm.estimateTextTokens("abcd") == 1
+    assert s.Session.computeSafetyReserve(0) == 8000
+    println(checkPeer())
+    return 0
+end

@@ -1,0 +1,26 @@
+import xllm
+
+export const c_int XLLM_SESSION_VERSION_MAJOR = 3
+export const c_int XLLM_SESSION_VERSION_MINOR = 0
+export const c_int XLLM_SESSION_VERSION_PATCH = 0
+export const c_uint XLLM_SESSION_ABI_VERSION = 2
+export const uint64 XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS = 204800
+export const c_uint XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS = 131072
+
+export const c_uint XLLM_SESSION_STATE_IDLE = 0
+export const c_uint XLLM_SESSION_STATE_USER_APPENDED = 1
+export const c_uint XLLM_SESSION_STATE_MODEL_IN_FLIGHT = 2
+export const c_uint XLLM_SESSION_STATE_TOOLS_PENDING = 3
+export const c_uint XLLM_SESSION_STATE_TOOLS_PARTIAL = 4
+export const c_uint XLLM_SESSION_STATE_TURN_COMPLETE = 5
+export const c_uint XLLM_SESSION_STATE_COMPACTION_PREPARED = 6
+export const c_uint XLLM_SESSION_STATE_COMPACTION_IN_FLIGHT = 7
+export const c_uint XLLM_SESSION_STATE_COMPACTION_COMMITTING = 8
+export const c_uint XLLM_SESSION_STATE_RECOVERY_REQUIRED = 9
+export const c_uint XLLM_SESSION_STATE_CORRUPT = 10
+
+export class Session
+    static extern "xllmSessionStateName" @header("xlang_xllm_session.h") @no_raise @c_result("cstring") func stateName(c_uint state) as string
+    static extern "xllmSessionComputeSafetyReserve" @header("xlang_xllm_session.h") @no_raise func computeSafetyReserve(uint64 contextWindowTokens) as uint64
+    static extern "xllmSessionComputeOutputReserve" @header("xlang_xllm_session.h") @no_raise func computeOutputReserve(uint64 contextWindowTokens, c_uint maxOutputTokens) as c_uint
+end

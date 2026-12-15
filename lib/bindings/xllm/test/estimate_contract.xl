@@ -1,0 +1,19 @@
+import "xllm" as l
+
+func main(...) as int
+    assert l.Llm.estimateTextTokens("") == 0
+    assert l.Llm.estimateTextTokens("abcd") == 1
+    assert l.Llm.estimateTextTokens("abcde") == 2
+    assert l.Llm.estimateTextTokens("中é🙂") == 3
+    assert l.Llm.estimateTextTokens("a中b文c🙂d") == 4
+    bool rejected = false
+    try
+        l.Llm.estimateTextTokens("a\x00bcdef")
+    catch Error reason
+        rejected = reason.code == 1 and reason.message.length > 0
+    end
+    assert rejected
+    assert l.Llm.estimateTextTokens("hello中文") == 4
+    println("xllm text estimates, NUL rejection and retry passed")
+    return 0
+end

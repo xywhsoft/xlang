@@ -1,0 +1,8 @@
+import "xllm-session" as session
+
+func main(...) as int
+    // 名称来自会话库，可用于日志。查询名称不会改变会话状态。
+    println(session.Session.stateName(session.XLLM_SESSION_STATE_USER_APPENDED))
+    println(session.Session.stateName(session.XLLM_SESSION_STATE_MODEL_IN_FLIGHT))
+    return 0
+end

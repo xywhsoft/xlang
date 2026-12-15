@@ -1,0 +1,14 @@
+import "xllm" as l
+import "xllm-session" as s
+
+func main(...) as int
+    assert l.Llm.estimateTextTokens("hello中文") == 4
+    assert l.Llm.errorCodeName(l.XLLM_ERROR_NONE) == "none"
+    assert l.Llm.errorDomainName(l.XLLM_ERROR_DOMAIN_API) == "xllm.api"
+    assert l.Llm.errorStageName(l.XLLM_ERROR_STAGE_VALIDATE) == "validate"
+    assert l.Llm.finishReasonName(l.XLLM_FINISH_STOP) == "stop"
+    assert s.Session.computeSafetyReserve(300000) == 9000
+    assert s.Session.computeOutputReserve(300000, 1300) == 1300
+    println("xllm models and session reserves passed")
+    return 0
+end

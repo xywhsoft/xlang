@@ -1,0 +1,212 @@
+"""Verify both model inventories, native definitions and direct language declarations."""
+
+from functools import partial
+import hashlib
+import json
+import os
+import re
+import subprocess
+
+from check_xjwt import ROOT, run, sha256
+from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, inventory, render
+from snapshot_xrt_extlibs import read_blobs
+from stage_xjwt_dynamic import write_text, xrt_imports
+from xrt_declaration_probe import declaration_probe, field_layout, single
+
+
+BINDINGS = ROOT / "lib/bindings"
+HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
+PRODUCTS = ("xllm", "xllm-session")
+CLOCK = "extlibs/xllm/src/internal/xllm_time.h"
+SHARED = {"xllmEstimateTextTokens", "xllmEstimateMessageTokens"}
+NAMES = {
+    "xllm": {"ErrorCode": ("xllm_error_code", "code"), "ErrorDomain": ("xllm_error_domain", "domain"),
+             "ErrorStage": ("xllm_error_stage", "stage"), "FinishReason": ("xllm_finish", "reason")},
+    "xllm-session": {"SessionState": ("xllm_session_state", "state")},
+}
+VERSION = {"xllm": ("3.2.0", "1"), "xllm-session": ("3.0.0-dev", "2")}
+
+
+def language_mapping(name, table, source):
+    session = name == "xllm-session"
+    stem = name.replace("-", "_")
+    owner = "Session" if session else "Llm"
+    functions, assertions = {}, []
+    lines = [s.strip() for s in source.splitlines() if s.strip()]
+    expected = ["import xllm"] if session else []
+    types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
+    pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_")
+    types.update({k: "c_uint" for k in table["enumerators"] if k.startswith(pattern)})
+    if session:
+        types.update(XLLM_SESSION_ABI_VERSION="c_uint", XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS="uint64",
+                     XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS="c_uint")
+    constants = {}
+    for line in lines:
+        if match := re.fullmatch(r"export const (\w+) (\w+) = (\d+)", line):
+            kind, key, value = match.groups()
+            if key in constants or types.get(key) != kind:
+                raise ValueError(f"unexpected {name} constant {line}")
+            constants[key] = int(value)
+            expected.append(line)
+    if types.keys() != constants.keys():
+        raise ValueError(f"missing constants: {sorted(types.keys() - constants.keys())}")
+    expected.append("export class " + owner)
+
+    def bind(symbol, result, args, declaration, conversion=""):
+        actual = single(table["functions"][symbol])
+        signature = re.fullmatch(r"XRT_API (.+?) " + symbol + r"\((.*)\);", actual)
+        if not signature or signature[1] != result or args != [
+            arg.strip().rsplit(" ", 1)[0] for arg in signature[2].split(",")
+        ]:
+            raise ValueError(f"unexpected source signature {actual}")
+        label = declaration.split("(")[0]
+        functions[symbol] = dict(c=actual, method=owner + "." + label, language=declaration,
+                                 conversion=conversion.strip() or "direct")
+        expected.append(f'static extern "{symbol}" @header("xlang_{stem}.h") @no_raise{conversion} func {declaration}')
+
+    if not session:
+        bind("xllmEstimateTextTokens", "uint64_t", ["const char*"], "estimateTextTokens(string text) as uint64",
+             " @c_cstr(0)")
+    for suffix, (ctype, arg) in NAMES[name].items():
+        key = suffix.removeprefix("Session")
+        method = key[0].lower() + key[1:] + "Name"
+        bind("xllm" + suffix + "Name", "const char*", [ctype], f"{method}(c_uint {arg}) as string",
+             ' @c_result("cstring")')
+        assertions.append(f'TYPE({ctype}, unsigned int);')
+    if session:
+        bind("xllmSessionComputeSafetyReserve", "uint64_t", ["uint64_t"],
+             "computeSafetyReserve(uint64 contextWindowTokens) as uint64")
+        bind("xllmSessionComputeOutputReserve", "uint32_t", ["uint64_t", "uint32_t"],
+             "computeOutputReserve(uint64 contextWindowTokens, c_uint maxOutputTokens) as c_uint")
+        assertions.append("TYPE(uint32_t, unsigned int);")
+    if lines != [*expected, "end"]:
+        raise ValueError(f"unexpected {name} direct extern or package surface")
+    return functions, constants, assertions
+
+
+def locked_inputs(xrt, out, names):
+    lock = json.loads(BASELINE.read_bytes())
+    index = json.loads(DEFAULT_OUT.read_bytes())
+    revision = lock["revision"]
+    if revision != index["revision"]:
+        raise ValueError("stale XRT inventory")
+    specs = [lock["rootLicense"], *(lock["products"][k][kind] for k in names
+                                     for kind in ("implementationHeader", "declarationHeader", "manifest"))]
+    blobs = read_blobs(xrt, revision, [CLOCK, *(row["path"] for row in specs)])
+    for spec in specs:
+        if hashlib.sha256(blobs[spec["path"]]).hexdigest() != spec["sha256"]:
+            raise ValueError(f"stale XRT input {spec['path']}")
+    modules, tables = {}, {}
+    for k in names:
+        pkg, product = BINDINGS / k, lock["products"][k]
+        manifest = json.loads((pkg / "xlang.package.json").read_bytes())
+        header = product["declarationHeader"]
+        body = blobs[product["implementationHeader"]["path"]]
+        if (body != (pkg / f"vendor/{k}.h").read_bytes() or
+                blobs[lock["rootLicense"]["path"]] != (pkg / "vendor/LICENSE").read_bytes()):
+            raise ValueError(f"wrong {k} vendor bytes")
+        if k == "xllm" and (blobs[CLOCK] != (pkg / "include/xllm_time.h").read_bytes()
+                            or blobs[CLOCK].strip() not in body):
+            raise ValueError("clock helpers differ from xllm")
+        table = dict(product=k, revision=revision, header=header, **inventory(blobs[header["path"]].decode("utf8")))
+        (out / (k + ".json")).write_bytes(render(table))
+        if sha256(out / (k + ".json")) != index["products"][k]["inventorySha256"]:
+            raise ValueError(f"stale inventory for {k}")
+        tables[k] = table
+        spec, live = json.loads(blobs[product["manifest"]["path"]])["modules"]
+        key = k.replace("-", "_")
+        if spec["name"] != key or live["name"] != key + "_live" or live["depends"] != [key]:
+            raise ValueError(f"unexpected module split for {k}")
+        modules[k] = ["XRT_MODULE_" + m.upper() for m in spec["depends"] if m != "xllm"]
+        deps = [dict(name=m, version=VERSION[m][0], abiVersion=VERSION[m][1]) for m in spec["depends"] if m == "xllm"]
+        if (manifest["name"] != k or (manifest["version"], manifest["abiVersion"]) != VERSION[k]
+                or manifest["artifact"]["xrtModules"] != modules[k] or manifest["dependencies"] != deps):
+            raise ValueError(f"wrong {k} version or module closure")
+    return revision, modules, tables
+
+
+def deprecation(table, flags, out, env):
+    # This is an annotation with four preprocessor branches, not a value macro.
+    variants = sorted(row["declaration"] for row in table["macros"].pop("XLLM_DEPRECATED"))
+    key = "define XLLM_DEPRECATED(sMessage)"
+    if variants != sorted([key, key, key + " __declspec(deprecated(sMessage))",
+                           key + " __attribute__((deprecated(sMessage)))"]):
+        raise ValueError("unexpected deprecation branches")
+    source = out / "deprecated.c"
+    write_text(source, '#include "xlang_xllm.h"\nsize_t count(xllm_history* p) { return xllmHistoryCount(p); }\n')
+    command = [*flags, "-Werror=deprecated-declarations", "-fsyntax-only", source]
+    run(command, out, env)
+    result = subprocess.run([*command, "-DXLLM_ENABLE_DEPRECATED_WARNINGS"], cwd=out, env=dict(env, LC_ALL="C"),
+                            capture_output=True, timeout=60)
+    if not result.returncode or b"xllmHistoryCount" not in result.stderr or b"use xllm-session" not in result.stderr:
+        raise ValueError("deprecated history still needs the opt-in diagnostic")
+    return dict(branches=variants, probeSha256=sha256(source), defaultAccepted=True, enabledRejected=True)
+
+
+def audit(xrt, sdk, out, *, name):
+    out.mkdir(parents=True)
+    session = name == "xllm-session"
+    names = PRODUCTS if session else ("xllm",)
+    revision, modules, tables = locked_inputs(xrt, out, names)
+    table, pkg, stem = tables[name], BINDINGS / name, name.replace("-", "_")
+    source = pkg / f"src/{stem}.xl"
+    mapping, constants, checks = language_mapping(name, table, source.read_text(encoding="utf8"))
+    flags = ["gcc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-ffunction-sections", "-fdata-sections",
+             "-I", sdk, *("-D" + m for m in dict.fromkeys(m for group in modules.values() for m in group))]
+    if os.name != "nt":
+        flags.append("-fPIC")
+    for k in names:
+        flags.extend(["-I", BINDINGS / k / "include"])
+    env = dict(os.environ)
+    counts = {k: len(table[k]) for k in ("functions", "records", "aliases", "macros", "enumerators",
+                                        "callbacks", "callbackFields")}
+    extra = {}
+    if session:
+        base = tables["xllm"]["functions"]
+        if base.keys() & table["functions"].keys() != SHARED or any(
+                single(base[k]) != single(table["functions"][k]) for k in SHARED):
+            raise ValueError("the common estimate signatures must match xllm")
+    else:
+        extra["deprecation"] = deprecation(table, flags, out, env)
+        checks.append("TYPE(__typeof__(&xllmExecutorInit), void (*)(xllm_executor*));")
+    abi = out / "abi.c"
+    code = declaration_probe(table, constants, include=f'#include "xlang_{stem}.h"', api="XRT_API")
+    write_text(abi, code + "\n" + "\n".join(checks) + "\n")
+    run([*flags, "-fsyntax-only", abi], out, env)
+    obj = out / (name + ".o")
+    run([*flags, "-c", pkg / f"native/{stem}.c", "-o", obj], out, env)
+    defined = set(re.findall(r"^\w+\s+T\s+(\S+)$", run(["nm", "-g", "--defined-only", obj], out, env), re.M))
+    symbols = table["functions"].keys() - (SHARED if session else set())
+    internal = defined - symbols
+    if not symbols.issubset(defined) or any(not s.startswith(stem + "__") for s in internal):
+        raise ValueError(f"unexpected {name} definitions: {sorted(defined ^ symbols)}")
+    host = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
+    resident = xrt_imports(obj, out, env)
+    if missing := set(resident) - host:
+        raise ValueError(f"missing {name} host symbols: {sorted(missing)}")
+    imports = set(re.findall(r"^\s+U\s+(\S+)$", run(["nm", "-u", obj], out, env), re.M))
+    peers = {k for k in imports if k.startswith("xllm")}
+    if session:
+        if not SHARED.issubset(peers) or peers - base.keys():
+            raise ValueError("session requires unknown xllm exports or lacks estimates")
+        files = ("vendor/xllm.h", "include/xlang_xllm.h", "include/xllm_time.h")
+        extra["headers"] = {"xllm": dict(modules=modules["xllm"], files={f: sha256(BINDINGS / "xllm" / f) for f in files})}
+        extra["linkDependencies"] = {"xllm": sorted(peers)}
+    elif peers:
+        raise ValueError("unexpected xllm peer references")
+    fields = {key: [] if record["kind"] == "enum" else [path for path, _ in field_layout(record["fieldDeclarations"])]
+              for key, (record,) in table["records"].items()}
+    report = dict(revision=revision, product=name, compiler=run(["gcc", "--version"], out, env).splitlines()[0],
+                  sdkSha256=sha256(sdk / "xrt.h"), implementationSha256=sha256(pkg / f"vendor/{name}.h"),
+                  hostSha256=sha256(HOST), probeSha256=sha256(abi), objectSha256=sha256(obj),
+                  inventorySha256=sha256(out / (name + ".json")), counts=counts, constants=constants, mapping=mapping,
+                  sourceSha256=sha256(source), unmapped=sorted(symbols - mapping.keys()), codecFields=fields,
+                  codec=dict(exports=sorted(symbols), internal=sorted(internal), resident=resident,
+                             platform=sorted(imports - peers - set(resident)), mingwSnprintf="__mingw_snprintf" in imports),
+                  **extra)
+    write_text(out / "report.json", json.dumps(report, sort_keys=True, indent=2) + "\n")
+    return report
+
+
+model_audit = partial(audit, name="xllm")
+session_audit = partial(audit, name="xllm-session")
