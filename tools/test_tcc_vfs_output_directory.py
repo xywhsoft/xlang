@@ -7,9 +7,32 @@ import unittest
 
 import gen_tcc_vfs_resources as vfs
 from precompile_builtin import validate_trimmed_profiles
+from precompile_builtin_successor import flags_for
 
 
 class OutputDirectoryTests(unittest.TestCase):
+    def test_typed_async_rebuild_and_reuse(self):
+        with tempfile.TemporaryDirectory(prefix="xl-vfs-async-") as directory:
+            root = Path(directory)
+            catalog = root / "src/compile/xl6_typed_async.inc"
+            catalog.parent.mkdir(parents=True)
+            catalog.write_text('XL6_TYPED_ASYNC_OBJECT(CAPTURE, "src/runtime/xl6_capture.c", D(), {NULL})')
+            normal = dict(virtual="__xl_objects/static-compiler/src/runtime/xl6_capture.c.o")
+            typed = dict(virtual="__xl_objects/typed-async/src/runtime/xl6_capture.c.o")
+            manifest = dict(schema=1, flags=[], objects=[normal, typed])
+            validate_trimmed_profiles(root, manifest)
+            self.assertEqual(flags_for(manifest, normal), ["-DXL_STATIC_EMBED"])
+            flags = flags_for(manifest, typed)
+            self.assertEqual(flags, ["-DXL_STATIC_EMBED", "-DXL6_TYPED_ASYNC"])
+            for rows in ([normal], [typed], [normal, typed, typed]):
+                with self.assertRaises(ValueError):
+                    validate_trimmed_profiles(root, dict(manifest, objects=rows))
+            typed["compileFlags"] = flags
+            validate_trimmed_profiles(root, dict(manifest, schema=2))
+            typed["compileFlags"] = flags_for(manifest, normal)
+            with self.assertRaises(ValueError):
+                validate_trimmed_profiles(root, dict(manifest, schema=2))
+
     def test_trimmed_profile_reuse_requires_the_same_implementation(self):
         with tempfile.TemporaryDirectory(prefix="xl-vfs-profile-") as directory:
             root = Path(directory)

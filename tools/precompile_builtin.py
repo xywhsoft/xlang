@@ -24,6 +24,7 @@ def trimmed_recipes(root):
 
 def validate_trimmed_profiles(root, manifest):
     """Recipes live outside the normal C source inventory. Check them on reuse."""
+    validate_typed_async_profiles(root, manifest)
     prefix = "__xl_objects/trimmed-native/"
     entries = [row for row in manifest["objects"]
                if row["virtual"].startswith(prefix) or "recipeSha256" in row]
@@ -161,6 +162,34 @@ def component_sources(text):
     return list(dict.fromkeys(fixed)),list(dict.fromkeys(placed))
 
 
+def typed_async_sources(root, components):
+    catalog = (root / "src/compile/xl6_typed_async.inc").read_text(encoding="utf-8")
+    units = re.findall(r'^XL6_TYPED_ASYNC_OBJECT\(\w+,\s*"([^"]+)"', catalog, re.M)
+    if (not units or len(units) != catalog.count("XL6_TYPED_ASYNC_OBJECT(")
+            or len(set(units)) != len(units) or not set(units) <= set(components)):
+        raise ValueError("Invalid typed async object catalog")
+    return units
+
+
+def validate_typed_async_profiles(root, manifest):
+    """A missing or normal-ABI object here would break static async linkage."""
+    normal, typed = "__xl_objects/static-compiler/", "__xl_objects/typed-async/"
+    rows = manifest["objects"]
+    entries = [row for row in rows if row["virtual"].startswith(typed)]
+    if not entries and not (root / "src/compile/xl6_typed_async.inc").exists():
+        return  # Older source trees without the private executable policy.
+    components = {row["virtual"][len(normal):-2] for row in rows
+                  if row["virtual"].startswith(normal) and row["virtual"].endswith(".c.o")}
+    expected = {typed + source + ".o" for source in typed_async_sources(root, components)}
+    for row in entries:
+        if (row["virtual"] not in expected or row.get("product") == "xrt"
+                or (manifest.get("schema") == 2 and "-DXL6_TYPED_ASYNC" not in row["compileFlags"])):
+            raise ValueError("Invalid typed async object: " + row["virtual"])
+        expected.remove(row["virtual"])
+    if expected:
+        raise ValueError("Missing typed async objects: " + ", ".join(sorted(expected)))
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, required=True)
@@ -237,17 +266,21 @@ def main():
             units=list(dict.fromkeys(units))
             flags=native_common+(["-DXL_BUILD_DLL","-DLIBTCC_AS_DLL"] if shared else ["-DXL_STATIC_EMBED"])
             if not compiler:flags += ["-DXL_RUNTIME_ONLY_DLL","-DXL_RUNTIME_ONLY_API"]
-            cache_base=json.dumps(dict(version=3,nativeCompiler=fingerprint["nativeCompiler"],nativeSystemHeaders=fingerprint["nativeSystemHeaders"],headers=header_hash.hexdigest(),sdk=sdk.hexdigest(),tcc=fingerprint["tcc"],flags=flags),sort_keys=True)
-            for source in units:
-                profile_signature=hashlib.sha256((cache_base+source_dependencies(root,source)).encode()).hexdigest()
-                dest=out/profile/(source+".o");dest.parent.mkdir(parents=True,exist_ok=True)
-                key=Path(str(dest)+".key")
-                if dest.exists() and key.exists() and key.read_text()==profile_signature+":"+hashlib.sha256(dest.read_bytes()).hexdigest():reused+=1
-                else:
-                    run([native_cc,*flags,"-c",source,"-o",dest],root)
-                    key.write_text(profile_signature+":"+hashlib.sha256(dest.read_bytes()).hexdigest())
-                rows.append(dict(virtual="__xl_objects/"+profile+"/"+source+".o",source=str(dest),sha256=hashlib.sha256(dest.read_bytes()).hexdigest(),bytes=dest.stat().st_size))
-            print(profile+": "+str(len(units))+" objects",flush=True)
+            profiles=[(profile,units,flags)]
+            if not shared and compiler:
+                profiles.append(("typed-async",typed_async_sources(root,components),flags+["-DXL6_TYPED_ASYNC"]))
+            for object_profile, sources, object_flags in profiles:
+                cache_base=json.dumps(dict(version=3,nativeCompiler=fingerprint["nativeCompiler"],nativeSystemHeaders=fingerprint["nativeSystemHeaders"],headers=header_hash.hexdigest(),sdk=sdk.hexdigest(),tcc=fingerprint["tcc"],flags=object_flags),sort_keys=True)
+                for source in sources:
+                    profile_signature=hashlib.sha256((cache_base+source_dependencies(root,source)).encode()).hexdigest()
+                    dest=out/object_profile/(source+".o");dest.parent.mkdir(parents=True,exist_ok=True)
+                    key=Path(str(dest)+".key")
+                    if dest.exists() and key.exists() and key.read_text()==profile_signature+":"+hashlib.sha256(dest.read_bytes()).hexdigest():reused+=1
+                    else:
+                        run([native_cc,*object_flags,"-c",source,"-o",dest],root)
+                        key.write_text(profile_signature+":"+hashlib.sha256(dest.read_bytes()).hexdigest())
+                    rows.append(dict(virtual="__xl_objects/"+object_profile+"/"+source+".o",source=str(dest),sha256=hashlib.sha256(dest.read_bytes()).hexdigest(),bytes=dest.stat().st_size))
+                print(object_profile+": "+str(len(sources))+" objects",flush=True)
     # Shared artifacts retain the checked-error release export contract; the
     # remaining implementation bytes are identical and shared by the catalog.
     native_source=out/"xrt_impl.c"

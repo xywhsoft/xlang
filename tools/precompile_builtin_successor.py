@@ -43,6 +43,7 @@ def flags_for(parent,row):
         return flags+['-DXL_STATIC_EMBED']+(['-DXL6_BUILD_SHARED']if'/shared-native/'in row['virtual']else[])
     shared=profile.startswith('shared-')
     flags+=['-DXL_BUILD_DLL','-DLIBTCC_AS_DLL']if shared else['-DXL_STATIC_EMBED']
+    if profile=='typed-async':flags+=['-DXL6_TYPED_ASYNC']
     if profile.endswith('-runtime'):flags+=['-DXL_RUNTIME_ONLY_DLL','-DXL_RUNTIME_ONLY_API']
     return flags
 

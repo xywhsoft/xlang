@@ -2123,8 +2123,19 @@ static int xlAddPrivateLanguageRuntimeSources(XL_Context* ctx, TCCState* s,
     (void)xl__tcc.tcc_add_include_path(s, "release");
     (void)xl__tcc.tcc_add_include_path(s, "release/include");
     xlAddEmbeddedSourceIncludePaths(s);
-    for (size_t i=0;i<plan->sourceCount;++i)
-        if (!xlAddTccSourceFile(ctx,s,plan->sources[i])) return 0;
+    for (size_t i=0;i<plan->sourceCount;++i) {
+        const char* path=plan->sources[i];
+        if (plan->typedAsync) {
+#define XL6_TYPED_ASYNC_OBJECT(Id, Path, ...) \
+            if (!strcmp(path,Path)) { \
+                if (!xlAddPrecompiledSourceFile(ctx,s,path,"typed-async")) return 0; \
+                continue; \
+            }
+#include "src/compile/xl6_typed_async.inc"
+#undef XL6_TYPED_ASYNC_OBJECT
+        }
+        if (!xlAddTccSourceFile(ctx,s,path)) return 0;
+    }
     return 1;
 }
 

@@ -3,7 +3,7 @@
 static bool xl6IrCgenPrivateExecution(const XL6_IrModule* module, const XL6_IrCgenOptions* options)
 {
     if (!options->emitMainWrapper || !options->exactExecutableNativeModules || options->debugMode ||
-        module->asyncMachineCount || module->exportCount || module->globalExportCount ||
+        module->exportCount || module->globalExportCount ||
         xl6IrCgenHasNativeGraph(module)) return false;
     for (size_t i=0;i<module->callTargetCount;++i) {
         const XL6_IrCallTarget* target=&module->callTargets[i];
@@ -13,6 +13,47 @@ static bool xl6IrCgenPrivateExecution(const XL6_IrModule* module, const XL6_IrCg
             !xl6IrRuntimeDirectBridgeTargetMatches(module,target)) return false;
     }
     return true;
+}
+
+/* Retain the real queued worker, Watch, cancellation and graph lifetime.
+ * Only the sets of legal captures and published payloads are smaller. */
+int xl6IrCgenTypedAsyncEligible(const XL6_IrCgenPlan* plan)
+{
+    const XL6_IrModule* module=plan->module;
+    const XL6_IrCgenNeeds* needs=&plan->needs;
+    if (!module || !module->asyncMachineCount || !xl6IrCgenPrivateExecution(module,&plan->options) ||
+        module->abi.readBoundaryAbi!=XL6_IR_MODULE_READ_BOUNDARY_NONE ||
+        module->abi.taskPoolAbi!=XL6_IR_MODULE_TASK_POOL_NONE ||
+        module->abi.futureAggregateAbi!=XL6_IR_FUTURE_AGGREGATE_NONE ||
+        module->abi.nativeFutureMapAbi!=XL6_IR_NATIVE_FUTURE_MAP_NONE ||
+        module->abi.entryArgumentAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ||
+        needs->needsXValueFutureRuntime || needs->needsXValueFutureReader || needs->needsNativeFuturePayloadRuntime ||
+        needs->needsFutureAwaitXValue || needs->needsFutureAwaitClosure ||
+        needs->needsClosureRuntime || needs->needsCellRuntime || needs->needsModuleOwnershipViews ||
+        needs->needsXValueRuntime || needs->needsBytesRuntime ||
+        (module->generatorMachineCount && !xl6IrCgenPrivateGenerators(module))) return 0;
+    for (size_t i=0;i<module->callTargetCount;++i) {
+        const XL6_IrCallTarget* target=&module->callTargets[i];
+        if (target->reachability==XL6_IR_REACHABILITY_UNREACHABLE ||
+            target->kind!=XL6_IR_CALL_TARGET_INTERNAL_ASYNC) continue;
+        const XL6_IrCgenAsyncPayloadContract* contract=xl6IrCgenAsyncPayloadContract(target->asyncResultAbi);
+        if (!contract || contract->ready==XL6_IR_CGEN_READY_NONE ||
+            (target->asyncDispatch!=XL6_IR_ASYNC_DISPATCH_XRT_READY_FUTURE &&
+             target->asyncDispatch!=XL6_IR_ASYNC_DISPATCH_FIXED_READY_QUEUE)) return 0;
+    }
+    for (size_t i=0;i<module->asyncMachineCount;++i) {
+        const XL6_IrAsyncMachine* machine=&module->asyncMachines[i];
+        if (machine->status!=XL6_IR_ASYNC_MACHINE_ANALYZED) return 0;
+        for (size_t j=0;j<machine->frameSlotCount;++j) {
+            const XL6_IrContinuationFrameSlot* slot=&module->asyncMachineFrameSlots[machine->firstFrameSlot+j];
+            if ((slot->destroyAbi==XL6_IR_ASYNC_FRAME_DESTROY_NONE ||
+                 slot->destroyAbi==XL6_IR_ASYNC_FRAME_DESTROY_FREE_STRING) && slot->traceAbi==XL6_IR_FRAME_TRACE_NONE) continue;
+            if (slot->destroyAbi==XL6_IR_ASYNC_FRAME_DESTROY_FREE_ERROR && slot->traceAbi==XL6_IR_FRAME_TRACE_ERROR) continue;
+            if (slot->destroyAbi==XL6_IR_ASYNC_FRAME_DESTROY_DESTROY_FUTURE && slot->traceAbi==XL6_IR_FRAME_TRACE_FUTURE) continue;
+            return 0;
+        }
+    }
+    return 1;
 }
 
 static unsigned xl6IrCgenReadyPayloadMask(const XL6_IrModule* module, const XL6_IrCgenNeeds* needs)
@@ -44,7 +85,7 @@ int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
     plan->module = NULL;
     plan->options = options ? *options : (XL6_IrCgenOptions){0};
     if (!xl6IrCgenBuildNeeds(module,&plan->needs,diags,options)) return 0;
-    if ((plan->needs.needsGeneratorRuntime || plan->needs.needsAsyncReadyRuntime) &&
+    if (!module->asyncMachineCount && (plan->needs.needsGeneratorRuntime || plan->needs.needsAsyncReadyRuntime) &&
         xl6IrCgenPrivateExecution(module,&plan->options)) {
         if (plan->needs.needsGeneratorRuntime)
             plan->needs.privateGeneratorControl = xl6IrCgenPrivateGenerators(module);

@@ -48,6 +48,7 @@ typedef struct XL6_IrCgenPlan {
 } XL6_IrCgenPlan;
 int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
     XL6_DiagList* diags, const XL6_IrCgenOptions* options);
+int xl6IrCgenTypedAsyncEligible(const XL6_IrCgenPlan* plan);
 int xl6IrCgenVisitNativeModulesForPlan(const XL6_IrCgenPlan* plan,
     XL6_IrCgenNativeModuleVisitor visitor, void* context);
 int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,

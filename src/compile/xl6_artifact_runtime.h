@@ -1108,6 +1108,9 @@ typedef struct XL6_ArtifactRuntimePlan {
     /* Separate from resident components and XRT module closure. A deployment
      * must explicitly provide these versioned host capabilities. */
     unsigned hostAbi;
+    /* Private executable selection. Revalidated when closing ownership roots.
+     * Late package symbols restore the unrestricted resident implementation. */
+    bool typedAsync;
     XL6_ArtifactRuntimeSet roots;
     XL6_ArtifactRuntimeSet components;
     size_t sourceCount;
