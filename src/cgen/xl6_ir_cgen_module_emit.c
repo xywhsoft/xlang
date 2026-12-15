@@ -120,6 +120,114 @@ static unsigned xl6IrCgenReadyPayloadMask(const XL6_IrModule* module, const XL6_
     return mask;
 }
 
+bool xl6IrCgenStorageReachable(const XL6_IrModule* module, const XL6_IrStorage* storage)
+{
+    if (storage->kind==XL6_IR_STORAGE_GLOBAL || storage->kind==XL6_IR_STORAGE_EXTERN_GLOBAL)
+        return true;
+    bool matched=false;
+    for (size_t i=0;i<module->functionCount;++i) {
+        const XL6_IrFunction* function=&module->functions[i];
+        if (function->declaration!=storage->owner) continue;
+        if (function->reachability!=XL6_IR_REACHABILITY_UNREACHABLE) return true;
+        matched=true;
+    }
+    return !matched;
+}
+
+static void xl6IrCgenFreeIndex(XL6_IrCgenValueIndex* index)
+{
+    free(index->arraySlots);
+    free(index->borrowSlots);
+    free(index->managedByteLoopViews);
+    free(index->storagePositions);
+    free(index->textValues);
+    free(index->textSlots);
+    free(index->sites);
+}
+
+void xl6IrCgenEndArrayScope(XL6_IrCgenArrayScope* scope)
+{
+    if (!scope->values) return;
+    if (xl6IrCgenActiveValues!=scope->values || !xl6IrCgenSetActiveValues(scope->previous)) abort();
+    xl6IrCgenFreeIndex(scope->values);
+    free(scope->values);
+    *scope=(XL6_IrCgenArrayScope){0};
+}
+
+/* A local array view alone is insufficient: the literal, each boxed element,
+ * the snapshot, the loop reads and every owner must have a stack lowering.
+ * Reject mixed modules, including scalar operations which consume a var. */
+static bool xl6IrCgenOnlyStackArrays(const XL6_IrModule* module,XL6_IrCgenValueIndex* index)
+{
+    for (size_t i=0;i<module->functionCount;++i) {
+        const XL6_IrFunction* fn=&module->functions[i];
+        if (fn->reachability==XL6_IR_REACHABILITY_UNREACHABLE || fn->kind!=XL6_IR_FUNCTION_USER ||
+            xl6IrCgenClosureTargetGet(module,fn->symbol)) continue;
+        size_t words=0;
+        xl6IrCgenPlanPrivateI64Arrays(module,fn,&words);
+    }
+    if (!index->arraySlots) return false;
+    for (size_t i=0;i<module->storageCount;++i) {
+        const XL6_IrStorage* storage=&module->storages[i];
+        const XL6_IrType* type=xl6IrTypeGet(&module->types,storage->type);
+        if (type && type->cAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR && !index->arraySlots[i].onStack &&
+            xl6IrCgenStorageReachable(module,storage)) return false;
+    }
+    bool created=false;
+    for (size_t i=0;i<module->instructionCount;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (!xl6IrCgenInstructionIsReachable(module,i)) continue;
+        const XL6_IrType* type=xl6IrTypeGet(&module->types,ins->type);
+        if (ins->kind==XL6_IR_INSTR_RUNTIME_CALL) {
+            if (ins->runtimeOp==XL6_IR_RUNTIME_C_PRINT || ins->runtimeOp==XL6_IR_RUNTIME_C_PRINTLN) continue;
+            if (!xl6IrCgenStackArrayOperation(ins)) return false;
+            if (ins->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE) created=true;
+        } else if (!ins->result || !type || type->cAbi!=XL6_IR_C_ABI_RUNTIME_XVALUE_PTR) continue;
+        const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,ins->result);
+        if (!site || !site->stackArrayOp || site->reassigned) return false;
+    }
+    return created;
+}
+
+static bool xl6IrCgenPinStackArrays(const XL6_IrModule* module,XL6_IrCgenPlan* plan)
+{
+    XL6_IrCgenArrayScope* scope=plan->options.arrayScope;
+    XL6_IrCgenNeeds needs=plan->needs;
+    if (!scope || scope->values || !needs.needsArrayCreateRuntime || !needs.needsXValueArrayIntegerReadRuntime ||
+        (needs.needsCOwnedPrintRuntime & (1u<<XL6_IR_PRINT_VALUE)) ||
+        module->abi.entryArgumentAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ||
+        module->abi.readBoundaryAbi!=XL6_IR_MODULE_READ_BOUNDARY_NONE ||
+        !xl6IrCgenPrivateExecution(module,&plan->options)) return false;
+    needs.needsArrayCreateRuntime=needs.needsXValueCountRuntime=needs.needsXValueArrayRuntime=0;
+    needs.needsXValueArrayReadRuntime=needs.needsXValueArrayIntegerReadRuntime=0;
+    needs.needsXValueRuntime=needs.needsXValueHandleRuntime=needs.needsNominalIdentityRuntime=0;
+    /* Fail closed on additional consumers, including future need flags. */
+    XL6_IrCgenNeeds other=needs;
+    other.needsCOwnedPrintRuntime=other.needsRuntimeTrap=other.needsErrorRuntime=other.needsForeignErrorRuntime=0;
+    other.needsResultI64=other.needsResultBool=other.needsResultU64=other.needsResultF64=0;
+#define XL6_IR_CGEN_NEED(Type, Field, Group) if (other.Field) return false;
+#include "src/cgen/xl6_ir_cgen_needs.inc"
+#undef XL6_IR_CGEN_NEED
+    XL6_IrCgenValueIndex* index=malloc(sizeof(*index));
+    if (!index) return false;
+    *index=xl6IrCgenBuildValueIndex(module);
+    XL6_IrCgenValueIndex* previous=xl6IrCgenActiveValues;
+    if (!index->sites || !xl6IrCgenSetActiveValues(index)) {
+        xl6IrCgenFreeIndex(index);
+        free(index);
+        return false;
+    }
+    /* No second allocation or TLS install may invalidate the proof after
+     * the resident and native providers have been removed. */
+    *scope=(XL6_IrCgenArrayScope){index,previous};
+    if (!xl6IrCgenOnlyStackArrays(module,index)) {
+        xl6IrCgenEndArrayScope(scope);
+        return false;
+    }
+    plan->needs=needs;
+    return true;
+}
+
 int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
                      XL6_DiagList* diags, const XL6_IrCgenOptions* options)
 {
@@ -127,6 +235,7 @@ int xl6IrCgenPrepare(XL6_IrCgenPlan* plan, const XL6_IrModule* module,
     plan->module = NULL;
     plan->options = options ? *options : (XL6_IrCgenOptions){0};
     if (!xl6IrCgenBuildNeeds(module,&plan->needs,diags,options)) return 0;
+    if (!xl6IrCgenPinStackArrays(module,plan)) plan->options.arrayScope=NULL;
     if (!module->asyncMachineCount && (plan->needs.needsGeneratorRuntime || plan->needs.needsAsyncReadyRuntime) &&
         xl6IrCgenPrivateExecution(module,&plan->options)) {
         if (plan->needs.needsGeneratorRuntime)
@@ -329,18 +438,18 @@ int xl6IrCgenEmitPrepared(XL6_Output* out, const XL6_IrCgenPlan* plan, XL6_DiagL
 {
     if (!out || !plan || !plan->module) return 0;
     const XL6_IrModule* module = plan->module;
+    if (plan->options.arrayScope) {
+        const XL6_IrCgenValueIndex* index=plan->options.arrayScope->values;
+        if (!index || index!=xl6IrCgenActiveValues || index->module!=module)
+            return xl6IrCgenDiag(diags,module,XL6_IR_NODE_INVALID,"XLIR array emission scope is no longer active");
+        return xl6IrCgenEmitIndexedModule(out,module,diags,&plan->options,plan->needs);
+    }
     XL6_IrCgenValueIndex* previous=xl6IrCgenActiveValues;
     XL6_IrCgenValueIndex index=xl6IrCgenBuildValueIndex(module);
     bool installed = index.sites && xl6IrCgenSetActiveValues(&index);
     int result=xl6IrCgenEmitIndexedModule(out,module,diags,&plan->options,plan->needs);
     if (installed && !xl6IrCgenSetActiveValues(previous)) abort();
-    free(index.arraySlots);
-    free(index.borrowSlots);
-    free(index.managedByteLoopViews);
-    free(index.storagePositions);
-    free(index.textValues);
-    free(index.textSlots);
-    free(index.sites);
+    xl6IrCgenFreeIndex(&index);
     return result;
 }
 

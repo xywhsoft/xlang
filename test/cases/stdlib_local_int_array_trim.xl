@@ -1,0 +1,13 @@
+// The parameter keeps the literal dependent on the call. The loop and
+// integer print have no dynamic consumer once the local array is on stack.
+func total(int seed) as int
+    array<int> items = [seed, 2, 3, 4, 5]
+    int result = 0
+    for item in items
+        result += item
+    end
+    return result
+end
+
+assert total(-14) == 0
+println(total(1))

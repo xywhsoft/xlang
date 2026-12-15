@@ -5,6 +5,13 @@
 
 /* Deterministic C emission for lowered XLIR. */
 int xl6IrCgenVerifyEmittable(const XL6_IrModule* module, XL6_DiagList* diags);
+/* Optional single-use scope owned by the standalone compiler. Keep the
+ * actual array layout alive from dependency selection through emission. */
+typedef struct XL6_IrCgenArrayScope {
+    struct XL6_IrCgenValueIndex *values, *previous;
+} XL6_IrCgenArrayScope;
+void xl6IrCgenEndArrayScope(XL6_IrCgenArrayScope* scope);
+bool xl6IrCgenStorageReachable(const XL6_IrModule* module, const XL6_IrStorage* storage);
 typedef struct XL6_IrCgenOptions {
     /* Emit the stable xlang host/module entry even when the source consists
      * only of executable top-level statements. */
@@ -24,6 +31,7 @@ typedef struct XL6_IrCgenOptions {
     bool exactExecutableNativeModules;
     /* Native archive with no host module entry or persistent module state. */
     bool emitStaticLibrary;
+    XL6_IrCgenArrayScope* arrayScope;
 } XL6_IrCgenOptions;
 typedef struct XL6_IrCgenEntryContractV1 {
     size_t size;

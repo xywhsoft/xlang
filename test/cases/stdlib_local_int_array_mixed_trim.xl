@@ -1,0 +1,15 @@
+// One stack array must not hide the ordinary allocation in the same body.
+func total(int seed) as int
+    array<int> items = [seed, 2, 3, 4, 5]
+    int result = 0
+    for item in items
+        result += item
+    end
+    for extra in [1, 2]
+        result += extra
+    end
+    return result
+end
+
+assert total(-14) == 3
+println(total(1))

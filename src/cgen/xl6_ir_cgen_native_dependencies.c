@@ -596,6 +596,20 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
         xl6IrCgenVisitResidentSymbolsForPlan(&plan,visitor,context);
 }
 
+static bool xl6IrCgenStackArrayOperation(const XL6_IrInstruction* instruction)
+{
+    if (instruction->kind!=XL6_IR_INSTR_RUNTIME_CALL) return false;
+    switch (instruction->runtimeOp) {
+    case XL6_IR_RUNTIME_ARRAY_CREATE:
+    case XL6_IR_RUNTIME_XVALUE_I64:
+    case XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW:
+    case XL6_IR_RUNTIME_XVALUE_CLONE:
+    case XL6_IR_RUNTIME_XVALUE_COUNT:
+    case XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER: return true;
+    default: return false;
+    }
+}
+
 int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
     XL6_IrCgenNativeModuleVisitor visitor, void* context)
 {
@@ -951,6 +965,7 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
     for (size_t i=0;i<module->instructionCount;++i) {
         if (!xl6IrCgenInstructionIsReachable(module,i)) continue;
         const XL6_IrInstruction* instruction=&module->instructions[i];
+        if (options->arrayScope && xl6IrCgenStackArrayOperation(instruction)) continue;
         if (xl6IrRuntimeOpIsLocalOwner(instruction->runtimeOp)) {
             XL6_IrLocalStreamCall call;
             if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;

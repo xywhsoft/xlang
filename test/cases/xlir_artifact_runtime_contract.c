@@ -510,6 +510,30 @@ static int byte_owner_contract(XL6_CompileUnit* unit, bool restricted)
     return 1;
 }
 
+static int local_array_contract(XL6_CompileUnit* unit, bool mixed)
+{
+    XL6_IrCgenArrayScope scope={0};
+    XL6_IrCgenOptions options={.exactExecutableNativeModules=true,.arrayScope=&scope};
+    XL6_IrCgenPlan emission;
+    XL6_ArtifactRuntimePlan runtime;
+    for (int mode=0;mode<4;++mode) {
+        options.debugMode=mode==1;
+        options.arrayScope=mode==2 ? NULL : &scope;
+        bool lean=!mixed && (mode==0 || mode==3);
+        int ok=xl6ArtifactPrepareEmission(&unit->ir,XL6_ARTIFACT_ENTRY_EXECUTABLE_V1,
+            &options,&runtime,&emission,&unit->parse.diags);
+        ok=ok && (scope.values!=NULL)==lean && (emission.options.arrayScope!=NULL)==lean &&
+            has_native_module(&runtime,"XRT_MODULE_VALUE")==!lean &&
+            xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_ARRAY_PRIMITIVE_ADMISSION)==!lean &&
+            xl6ArtifactRuntimeSetHas(&runtime.components,XL6_ARTIFACT_ARRAY_SCALAR_READ)==!lean;
+        /* Releasing a prepared plan before emission must also restore the
+         * calling thread's index for later checked and executable builds. */
+        xl6IrCgenEndArrayScope(&scope);
+        CHECK(ok && !scope.values && !scope.previous);
+    }
+    return 1;
+}
+
 static int fixture_contract(const char* path)
 {
     XL6_CompileUnit unit;
@@ -531,6 +555,9 @@ static int fixture_contract(const char* path)
         !xl6ArtifactRuntimePlanBuild(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&repeat,&unit.parse.diags) ||
         memcmp(&plan,&repeat,sizeof(plan))) goto done;
     if (strstr(path,"cgen_basic") && !emission_contract(&unit,&plan)) goto done;
+    if (strstr(path,"stdlib_local_int_array_") &&
+        (!has_native_module(&plan,"XRT_MODULE_VALUE") ||
+         !local_array_contract(&unit,strstr(path,"_mixed_")!=NULL))) goto done;
     if (strstr(path,"stdlib_bytes_global_") || strstr(path,"stdlib_hmac_digest_mixed") ||
         strstr(path,"stdlib_crypto_byte_pairs_mixed") || strstr(path,"stdlib_crypto_buffer_hex_mixed")) {
         const bool restricted=!strstr(path,"_global_var_") && !strstr(path,"_buffer_hex_");

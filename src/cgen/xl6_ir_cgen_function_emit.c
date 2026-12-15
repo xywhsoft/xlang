@@ -1504,7 +1504,8 @@ static int xl6IrCgenEmitFunction(
         function->kind==XL6_IR_FUNCTION_USER && !closure;
     bool hasLocalText=shortTextViews && xl6IrCgenPlanUnboxedText(module,function);
     size_t stackWords=0;
-    bool hasPrivateArrays=shortTextViews && xl6IrCgenPlanPrivateI64Arrays(module,function,&stackWords);
+    bool hasPrivateArrays=shortTextViews && ((options && options->arrayScope) ||
+        xl6IrCgenPlanPrivateI64Arrays(module,function,&stackWords));
     if (shortTextViews && xl6IrCgenPlanBorrowedXvalueOperands(module,function)) {
         if (xl6IrCgenPlanIndexedStackArrays(module,function,&stackWords)) hasPrivateArrays=true;
     }

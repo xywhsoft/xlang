@@ -2752,6 +2752,7 @@ static int xlCompileUnitToExternalOutputWithC(
     XL_StaticImportDefinition* definitions = NULL;
     XL6_ArtifactRuntimePlan artifactRuntime;
     XL6_IrCgenPlan emission;
+    XL6_IrCgenArrayScope arrays={0};
     XL6_ArtifactOwnershipPlan entryOwnership={0};
     XL6_IrCgenEntryContractV1 entryContract={sizeof(entryContract),false,NULL,0,NULL};
     XL6_IrCgenOptions options = {0};
@@ -2784,6 +2785,7 @@ static int xlCompileUnitToExternalOutputWithC(
     if (!xlEnsureUnitXlirLowered(ctx, unit)) goto cleanup;
     options.staticNativeReadLoops = options.emitMainWrapper && !options.debugMode &&
         xlCanOptimizeStaticNative(ctx, unit, &definitions);
+    options.arrayScope=options.exactExecutableNativeModules ? &arrays : NULL;
     if (!xl6ArtifactPrepareEmission(&unit->ir, options.emitMainWrapper
             ? XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 : XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,
             &options, &artifactRuntime, &emission, &unit->parse.diags)) {
@@ -2820,6 +2822,7 @@ static int xlCompileUnitToExternalOutputWithC(
         emission.options.entryContract=&entryContract;
     }
     if(!xlEmitCgenMemory(ctx,unit,&cText,&emission))goto cleanup;
+    xl6IrCgenEndArrayScope(&arrays);
     if ( !xlSaveTempTextByName(ctx, "module.c", cText) ) {
         goto cleanup;
     }
@@ -2912,6 +2915,7 @@ static int xlCompileUnitToExternalOutputWithC(
     ok = 1;
 
 cleanup:
+    xl6IrCgenEndArrayScope(&arrays);
     if ( s != NULL ) {
         xl__tcc.tcc_delete(s);
     }

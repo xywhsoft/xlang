@@ -546,6 +546,23 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "local_int_array"
+        Source = "test\cases\stdlib_local_int_array_trim.xl"
+        Required = @("XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_CONSOLE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("int64_t stack_array_")
+        ForbiddenGeneratedC = @("xrtValue", "xl6ArrayPushV1(", "xlir_xvalue_array_at_i64_or_null(")
+        ExpectedOutput = "15`n"
+    },
+    @{
+        Name = "local_int_array_mixed"
+        Source = "test\cases\stdlib_local_int_array_mixed_trim.xl"
+        Required = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_TYPED_ARRAY")
+        RequiredGeneratedC = @("int64_t stack_array_", " = xl6ArrayPushV1(")
+        Forbidden = @("XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE")
+        ExpectedOutput = "18`n"
+    },
+    @{
         Name = "bytes_global_owner"
         Source = "test\cases\stdlib_bytes_global_owner_trim.xl"
         Required = @("XRT_MODULE_VALUE")
