@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from check_xjwt import binary_imports, run, sha256
+from check_xjwt_artifacts import SHARED_HOST
 from check_xmqtt_wire import CASES, CODEC_CASES, IMAGE_CASES, JOURNAL_CASES, NEGOTIATION_CASES, PACKAGE, PROPERTY_CASES, SESSION_CASES
 
 
@@ -133,20 +134,13 @@ def check(xl, out, timeout, store_writer=False, online_checkpoint=False, checkpo
         "func main(...) as int", 'export "xmqtt_check_native_worker" func check() as c_int').replace(
         "    return 0\n", "    return c_int(0)\n"), encoding="utf-8", newline="\n")
     host = out / "host.py"
-    host.write_text("""\
-import ctypes
-import sys
+    host.write_text(SHARED_HOST.replace("xjwt_delivery_check", "xmqtt_check_native_worker"),
+                    encoding="utf-8", newline="\n")
 
-module = ctypes.CDLL(sys.argv[1])
-exercise = module.xmqtt_check_native_worker
-exercise.argtypes = []
-exercise.restype = ctypes.c_int
-assert exercise() == 0
-retire = module.xl_script_module_unit_checked
-retire.argtypes = []
-retire.restype = ctypes.c_int
-assert retire() == 1
-""", encoding="utf-8", newline="\n")
+    def exercise_shared(artifact, env, expected):
+        return run_command([sys.executable, "-B", host, artifact], artifact.parent, env, expected + "\n" + expected)
+
+    report["sharedHost"] = {"sha256": sha256(host), "calls": 2, "checkedUnit": True, "unload": True}
     typed_input = out / "typed_worker_export.xl"
     typed_input.write_text(typed.read_text(encoding="utf-8").replace(
         "func main(...) as int", 'export "xmqtt_check_native_worker" func check() as c_int').replace(
@@ -154,11 +148,11 @@ assert retire() == 1
     for mode in ("static", "dynamic"):
         folder = out / f"shared-{mode}"
         artifact, execute_env, result = build(mode, shared_input, folder, shared=True)
-        result["stdout"] = run_command([sys.executable, "-B", host, artifact], folder, execute_env, WORKER_OUTPUT)
+        result["stdout"] = exercise_shared(artifact, execute_env, WORKER_OUTPUT)
         report["sharedConsumers"][mode] = result
         print(f"worker downstream shared {mode} passed", flush=True)
         artifact, execute_env, result = build(mode, typed_input, out / f"typed-shared-{mode}", shared=True, helpers=())
-        result["stdout"] = run_command([sys.executable, "-B", host, artifact], artifact.parent, execute_env, TYPED_OUTPUT)
+        result["stdout"] = exercise_shared(artifact, execute_env, TYPED_OUTPUT)
         typed_results["sharedConsumers"][mode] = result
         print(f"typed worker downstream shared {mode} passed", flush=True)
 
@@ -202,8 +196,7 @@ assert retire() == 1
         for mode in ("static", "dynamic"):
             artifact, run_env, result = build(mode, writer_input, out / f"writer-shared-{mode}", shared=True,
                                               helpers=(writer_peer,))
-            result["stdout"] = run_command([sys.executable, "-B", host, artifact], artifact.parent, run_env,
-                                           STORE_WRITER_OUTPUT)
+            result["stdout"] = exercise_shared(artifact, run_env, STORE_WRITER_OUTPUT)
             writer_report["sharedConsumers"][mode] = result
         print("live writer two-version example and downstream checked teardown passed", flush=True)
 
@@ -238,7 +231,7 @@ assert retire() == 1
             result["stdout"] = run_command([artifact], artifact.parent, run_env, ONLINE_DEMO)
             online["example"][mode] = result
             artifact, run_env, result = build(mode, shared_input, out / f"online-shared-{mode}", shared=True, helpers=())
-            result["stdout"] = run_command([sys.executable, "-B", host, artifact], artifact.parent, run_env, ONLINE_OUTPUT)
+            result["stdout"] = exercise_shared(artifact, run_env, ONLINE_OUTPUT)
             online["sharedConsumers"][mode] = result
         print("online checkpoint example and downstream checked teardown passed", flush=True)
 
@@ -273,7 +266,7 @@ assert retire() == 1
             evidence["stdout"] = run_command([artifact], artifact.parent, run_env, CALLBACK_DEMO)
             result["example"][mode] = evidence
             artifact, run_env, evidence = build(mode, export, out / f"callbacks-shared-{mode}", shared=True, helpers=())
-            evidence["stdout"] = run_command([sys.executable, "-B", host, artifact], artifact.parent, run_env, CALLBACK_OUTPUT)
+            evidence["stdout"] = exercise_shared(artifact, run_env, CALLBACK_OUTPUT)
             result["sharedConsumers"][mode] = evidence
         print("checkpoint callback example and downstream checked teardown passed", flush=True)
 

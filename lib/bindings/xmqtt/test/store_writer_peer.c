@@ -3,6 +3,12 @@
 
 static xatomic32 entered, released;
 
+void xmqttTestResetStoreRead(void)
+{
+    xrtAtomic32Store(&entered, 0, XMEMORY_RELEASE);
+    xrtAtomic32Store(&released, 0, XMEMORY_RELEASE);
+}
+
 bool xmqttTestHoldStoreRead(XL6XmqttStoreState* state)
 {
     const xmqttstorestate* native = xl6XmqttStoreStateReadBegin(state);

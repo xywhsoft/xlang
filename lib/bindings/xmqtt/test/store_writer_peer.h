@@ -3,6 +3,7 @@
 
 #include "xlang_xmqtt_store_writer.h"
 
+void xmqttTestResetStoreRead(void);
 bool xmqttTestHoldStoreRead(XL6XmqttStoreState* state);
 bool xmqttTestAwaitStoreRead(void);
 void xmqttTestReleaseStoreRead(void);

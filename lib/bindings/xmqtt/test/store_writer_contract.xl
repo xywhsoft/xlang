@@ -1,5 +1,6 @@
 import xmqtt
 
+extern "xmqttTestResetStoreRead" @header("store_writer_peer.h") @no_raise func resetRead()
 extern "xmqttTestHoldStoreRead" @header("store_writer_peer.h") @no_raise func holdRead(xmqtt.StoreState state) as bool
 extern "xmqttTestAwaitStoreRead" @header("store_writer_peer.h") @no_raise func awaitRead() as bool
 extern "xmqttTestReleaseStoreRead" @header("store_writer_peer.h") @no_raise func releaseRead()
@@ -120,6 +121,7 @@ func main(...) as int
     auto settings = xmqtt.StoreWriter.defaults()
     assert(settings.MaxScratchBytes == 1048576 and settings.MaxModelWork == 65536 and settings.Worker.MaxRequests == 128)
     if state != null then
+        resetRead()
         auto reader = thread(reading(state))
         try
             assert(awaitRead())
