@@ -473,6 +473,29 @@ pypdf 互读验证覆盖明文、AES-128 和 RC4-128，核对了信息字典和�
 [ISO 32000-1 文本字符串](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf#page=94)
 [2.7.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-text-20261215.json)
 
+### PDF 2.8.0 候选包
+
+| PDFio 1.6.6 入口 | xlang 调用与行为 |
+| --- | --- |
+| `pdfioPageCopy` | `Document.copyPage()` 追加来自读文档的页面，保留继承属性并重映射共享对象 |
+| `pdfioObjCopy` | `Document.copyObject()` 递归复制间接引用和流，返回已写完的目标对象 |
+| `pdfioArrayCopy`、`pdfioDictCopy` | `copyArray()`、`copyDictionary()` 返回可编辑容器。跨文档复制后可关闭源文档，同一写文档内复制共享嵌套容器 |
+| `pdfioDictIterateKeys` | `Dictionary.iterateKeys()` 支持嵌套读取、返回 false 提前停止和异常传播。遍历时阻止修改文档、打开流和关闭文档 |
+| `pdfioStreamGetToken` | `ReadStream.nextToken()` 返回独立持有的字节。上游对文件结束和解析错误均返回 false，映射为 null |
+
+[合并示例](../lib/bindings/pdf/examples/merge.xl)展示了逐个打开、复制和关闭源文档。
+[复制补丁](../lib/bindings/pdf/native/pdfio-1.6.6-copy.patch)处理显式 null、空容器、
+非流对象的数值 `/Length`、源流提前结束和部分写入失败。原生复制失败后应丢弃输出文件。
+
+两平台的公开头各有 195 个函数，xlang 直接声明了 140 个，编译后的桥接库另外引用 47 个。
+这些数字只统计声明及引用。仍需处理文件输出和错误回调、临时文件、创建选项及五个可变参数格式化入口。
+`setLanguage()` 通过文档持有的字符串写入目录，规避 `pdfioFileSetLanguage` 借用临时文本的问题。
+
+Windows 和 Linux x64 各通过 19 个用例的静态检查、JIT 和独立 AOT。pypdf 独立读取两平台的
+AOT 结果，验证共享引用、循环引用、页面资源和加密文件的解码内容。Linux 原生测试使用
+ASan、UBSan 和泄漏检测，验证了源流提前结束及该页面复制路径上的 64 个分配失败点。
+[2.8.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-copy-20261215.json)
+
 ## Sciter 窗口与文档配置
 
 | SDK 入口 | xlang 调用 |
