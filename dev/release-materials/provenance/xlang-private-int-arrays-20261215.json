@@ -1,0 +1,665 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64",
+  "branch": "master",
+  "commits": {
+    "baseline": "87dc34da5a24db252eb1513b8e31dd4c1dd6653b",
+    "indexed": "5afebef519134268068572874237e941db8e7e7b",
+    "append": "c83bfb44bb9bbbe4b866afa01caaf247810a644f",
+    "span": "6cec8334e1ae447f7b5ddd619bd2a25a40c2da5b"
+  },
+  "build": [
+    "Compared compiler changes only. Fixed CLI, runtime, support libraries and XGE across builds. No installed or delivery files replaced.",
+    "The baseline compiler was built for the previous array extent report. The span compiler overlays five Cgen files at the three stage commits. Independently rebuilt 41 compiler translation units from master at span, including concurrent Future changes. GCC -O2 and four TCC profiles checked for the Cgen unit.",
+    "After compiler path normalization all six C outputs matched between isolated and rebuilt master: XGE extents, XGE offsets, XGE byte expansion, append, resize and compiler stress. The offset and byte expansion controls were also identical to baseline. XGE extents C was unchanged between append and span."
+  ],
+  "sha256": {
+    "before": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "4996490ce84c97a7935d069c4871115905ce8d9233e2cfdba086fed95fec5a98",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "after": {
+      "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "xlc.dll": "a3d25591adc1759f75f80daf88adecd425e8e5266d5fc44acee43c4e5c17bfec",
+      "xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88"
+    },
+    "isolatedCompiler": "4e81d662dbda7af445437a483b18ab5f687e363a8cd95c3ff464ab7329fe1091",
+    "indexedCompiler": "ef756ee24b06914dd0e0ea80c2464b71440db0d3bd20c2cb3d1de1ac94c4887b",
+    "appendCompiler": "0492adbafbd91683c70ca49c5ec22594fce8fa87a9adf817e464f5132f8a99a9"
+  },
+  "protocol": [
+    "QPC median ns per operation, independently pinned to each logical CPU. AOT and JIT use 8 process medians per variant, 3 warmup batches then 13 timed batches. DLL uses 8 hosts with both builds, alternating load order, rotating modes, 3 warmups and 15 samples per lane, double retirement and verified unload. Excludes startup and compilation.",
+    "Run python test/interop/array_extents/compare.py BASE_DIR CANDIDATE_DIR NEW_OUTPUT --core 8 and repeat with 10. XGE rows [C repeated count, xlang, C cached count]. Export a 383-byte 64-segment path, fill offsets, hash suffix lengths and sum stored entries. 24 paths per batch. This is synthetic table work using a real export, not general XGE rendering.",
+    "finalXge compares rebuilt master with baseline in a sequential repeat. Prior runs are retained for variability. CPU 10 C timings rose markedly in some runs. The first master run on CPU 10 overlapped the start of the long AOT repeat. An isolated JIT run on CPU 10 slowed 2.42% while both C lanes slowed over 50%. Do not extrapolate individual timings to all code.",
+    "The isolated array rows [C push, xlang, C resize and fill] include creation, filling i-8193, full summation and disposal. For sizes 0,8,256,8192 use 800,256,64,4 operations per batch. Compare append with C push, resize with C resize. xlang already batches append within existing capacity. Per-item C push is not an optimized lower bound.",
+    "Long 8192 repeats use 16 process medians per variant. JIT uses 32 arrays per batch, AOT uses 16. Positive lessPct means time saved. The relative field divides xlang by the C resize control within each process before taking the median."
+  ],
+  "finalXge": {
+    "8": {
+      "dll": {
+        "before": [9152.083, 10379.167, 4162.5],
+        "after": [8933.333, 5262.5, 4133.333],
+        "lessTimePct": 49.3,
+        "afterVsCached": 1.273
+      },
+      "aot": {
+        "before": [8833.333, 9991.667, 3939.583],
+        "after": [8947.917, 4868.75, 3791.667],
+        "lessTimePct": 51.27,
+        "afterVsCached": 1.284
+      },
+      "jit": {
+        "before": [4662.5, 4722.917, 2620.833],
+        "after": [4587.5, 3285.417, 2612.5],
+        "lessTimePct": 30.44,
+        "afterVsCached": 1.258
+      }
+    },
+    "10": {
+      "dll": {
+        "before": [14112.5, 15472.917, 6629.167],
+        "after": [14289.583, 7464.583, 6664.583],
+        "lessTimePct": 51.76,
+        "afterVsCached": 1.12
+      },
+      "aot": {
+        "before": [14441.667, 14950.0, 6133.333],
+        "after": [15516.667, 7983.333, 6870.833],
+        "lessTimePct": 46.6,
+        "afterVsCached": 1.162
+      },
+      "jit": {
+        "before": [9575.0, 9020.833, 5487.5],
+        "after": [8231.25, 5543.75, 5166.667],
+        "lessTimePct": 38.55,
+        "afterVsCached": 1.073
+      }
+    }
+  },
+  "earlierXge": {
+    "8": {
+      "xge": {
+        "dll": {
+          "before": [8685.417, 9847.917, 3783.333],
+          "after": [8487.5, 4850.0, 3754.167]
+        },
+        "aot": {
+          "before": [8625.0, 9716.667, 3733.333],
+          "after": [8954.167, 4820.833, 3779.167]
+        },
+        "jit": {
+          "before": [4614.583, 4602.083, 2552.083],
+          "after": [4520.833, 3239.583, 2552.083]
+        }
+      },
+      "span-xge": {
+        "dll": {
+          "before": [8656.25, 9827.083, 3756.25],
+          "after": [8456.25, 4850.0, 3743.75]
+        },
+        "aot": {
+          "before": [8666.667, 9837.5, 3789.583],
+          "after": [8958.333, 4968.75, 3881.25]
+        },
+        "jit": {
+          "before": [4625.0, 4629.167, 2577.083],
+          "after": [4552.083, 3258.333, 2566.667]
+        }
+      },
+      "master-xge": {
+        "dll": {
+          "before": [8635.417, 9889.583, 3762.5],
+          "after": [8456.25, 4889.583, 3783.333]
+        },
+        "aot": {
+          "before": [8741.667, 9872.917, 3812.5],
+          "after": [8879.167, 4839.583, 3785.417]
+        },
+        "jit": {
+          "before": [4902.083, 4825.0, 2710.417],
+          "after": [5418.75, 3764.583, 3481.25]
+        }
+      }
+    },
+    "10": {
+      "xge": {
+        "dll": {
+          "before": [8618.75, 9818.75, 3752.083],
+          "after": [8422.917, 4804.167, 3720.833]
+        },
+        "aot": {
+          "before": [8516.667, 9618.75, 3689.583],
+          "after": [8875.0, 4814.583, 3752.083]
+        },
+        "jit": {
+          "before": [4608.333, 4604.167, 2547.917],
+          "after": [4531.25, 3231.25, 2558.333]
+        }
+      },
+      "span-xge": {
+        "dll": {
+          "before": [9181.25, 10518.75, 3922.917],
+          "after": [9043.75, 4977.083, 3879.167]
+        },
+        "aot": {
+          "before": [9031.25, 10158.333, 3929.167],
+          "after": [9145.833, 5014.583, 4335.417]
+        },
+        "jit": {
+          "before": [5079.167, 5425.0, 2727.083],
+          "after": [8045.833, 5556.25, 4935.417]
+        }
+      },
+      "master-xge": {
+        "dll": {
+          "before": [15935.417, 17466.667, 7560.417],
+          "after": [15325.0, 8647.917, 7581.25]
+        },
+        "aot": {
+          "before": [15793.75, 16883.333, 7079.167],
+          "after": [16120.833, 8520.833, 7214.583]
+        },
+        "jit": {
+          "before": [8964.583, 8862.5, 5418.75],
+          "after": [8625.0, 5862.5, 5333.333]
+        }
+      }
+    }
+  },
+  "arrayNs": {
+    "8": {
+      "append": {
+        "aot": {
+          "0": {
+            "before": [545.625, 4197.0, 568.312],
+            "after": [553.0, 733.062, 578.25],
+            "lessTimePct": 82.53
+          },
+          "8": {
+            "before": [1602.93, 5628.32, 1034.765],
+            "after": [1594.922, 1515.821, 1057.812],
+            "lessTimePct": 73.07
+          },
+          "256": {
+            "before": [25909.375, 13847.657, 1680.469],
+            "after": [25365.625, 9569.532, 1716.407],
+            "lessTimePct": 30.89
+          },
+          "8192": {
+            "before": [659562.5, 95612.5, 39012.5],
+            "after": [620087.5, 89912.5, 36850.0],
+            "lessTimePct": 5.96
+          }
+        },
+        "jit": {
+          "0": {
+            "before": [115.625, 973.812, 131.125],
+            "after": [112.25, 193.625, 128.0],
+            "lessTimePct": 80.12
+          },
+          "8": {
+            "before": [396.289, 1410.743, 233.007],
+            "after": [417.383, 423.828, 234.961],
+            "lessTimePct": 69.96
+          },
+          "256": {
+            "before": [7914.843, 4348.438, 863.281],
+            "after": [8669.531, 3109.375, 867.188],
+            "lessTimePct": 28.49
+          },
+          "8192": {
+            "before": [214162.5, 47650.0, 19937.5],
+            "after": [236187.5, 41475.0, 20012.5],
+            "lessTimePct": 12.96
+          }
+        },
+        "dll": {
+          "0": {
+            "before": [539.0, 4160.062, 574.75],
+            "after": [541.375, 736.0, 582.438],
+            "lessTimePct": 82.31
+          },
+          "8": {
+            "before": [1605.078, 5564.257, 1039.453],
+            "after": [1585.938, 1487.89, 1049.414],
+            "lessTimePct": 73.26
+          },
+          "256": {
+            "before": [26017.187, 13999.218, 1728.906],
+            "after": [25337.5, 9676.562, 1717.188],
+            "lessTimePct": 30.88
+          },
+          "8192": {
+            "before": [635862.5, 79400.0, 29112.5],
+            "after": [607412.5, 67075.0, 28350.0],
+            "lessTimePct": 15.52
+          }
+        }
+      },
+      "resize": {
+        "aot": {
+          "0": {
+            "before": [538.562, 4671.188, 575.5],
+            "after": [542.375, 812.5, 563.75],
+            "lessTimePct": 82.61
+          },
+          "8": {
+            "before": [1585.351, 5934.765, 1044.726],
+            "after": [1604.883, 1396.485, 1030.664],
+            "lessTimePct": 76.47
+          },
+          "256": {
+            "before": [24967.188, 6693.75, 1942.968],
+            "after": [26471.094, 2144.531, 1928.125],
+            "lessTimePct": 67.96
+          },
+          "8192": {
+            "before": [617637.5, 43425.0, 23375.0],
+            "after": [682137.5, 39125.0, 23462.5],
+            "lessTimePct": 9.9
+          }
+        },
+        "jit": {
+          "0": {
+            "before": [114.938, 1137.938, 131.125],
+            "after": [112.938, 229.312, 127.938],
+            "lessTimePct": 79.85
+          },
+          "8": {
+            "before": [392.774, 1523.438, 235.156],
+            "after": [394.726, 382.617, 230.469],
+            "lessTimePct": 74.88
+          },
+          "256": {
+            "before": [7858.593, 2304.688, 888.281],
+            "after": [8117.188, 1135.938, 1132.812],
+            "lessTimePct": 50.71
+          },
+          "8192": {
+            "before": [228087.5, 35050.0, 22012.5],
+            "after": [237212.5, 31950.0, 23162.5],
+            "lessTimePct": 8.84
+          }
+        },
+        "dll": {
+          "0": {
+            "before": [543.812, 4686.938, 568.438],
+            "after": [540.312, 817.25, 567.438],
+            "lessTimePct": 82.56
+          },
+          "8": {
+            "before": [1583.203, 5942.578, 1037.89],
+            "after": [1567.188, 1407.422, 1041.993],
+            "lessTimePct": 76.32
+          },
+          "256": {
+            "before": [25778.125, 6742.969, 1695.312],
+            "after": [24942.188, 2130.469, 1725.0],
+            "lessTimePct": 68.4
+          },
+          "8192": {
+            "before": [641975.0, 33825.0, 27625.0],
+            "after": [599900.0, 27550.0, 26925.0],
+            "lessTimePct": 18.55
+          }
+        }
+      }
+    },
+    "10": {
+      "append": {
+        "aot": {
+          "0": {
+            "before": [877.625, 6687.812, 914.0],
+            "after": [878.812, 1136.188, 914.688],
+            "lessTimePct": 83.01
+          },
+          "8": {
+            "before": [2544.531, 8757.812, 1666.797],
+            "after": [2535.547, 2155.078, 1650.196],
+            "lessTimePct": 75.39
+          },
+          "256": {
+            "before": [38481.25, 21342.969, 2737.5],
+            "after": [42348.438, 15787.5, 3016.407],
+            "lessTimePct": 26.03
+          },
+          "8192": {
+            "before": [819887.5, 115250.0, 59675.0],
+            "after": [979737.5, 123300.0, 62450.0],
+            "lessTimePct": -6.98
+          }
+        },
+        "jit": {
+          "0": {
+            "before": [185.125, 1683.562, 220.438],
+            "after": [216.0, 372.812, 245.625],
+            "lessTimePct": 77.86
+          },
+          "8": {
+            "before": [702.344, 2347.461, 407.031],
+            "after": [791.992, 791.407, 460.157],
+            "lessTimePct": 66.29
+          },
+          "256": {
+            "before": [13497.657, 6935.938, 1696.875],
+            "after": [15553.125, 5671.094, 1728.907],
+            "lessTimePct": 18.24
+          },
+          "8192": {
+            "before": [308700.0, 80512.5, 36675.0],
+            "after": [427537.5, 71925.0, 43787.5],
+            "lessTimePct": 10.67
+          }
+        },
+        "dll": {
+          "0": {
+            "before": [883.812, 6687.062, 915.875],
+            "after": [912.562, 1156.062, 941.062],
+            "lessTimePct": 82.71
+          },
+          "8": {
+            "before": [2576.758, 9273.632, 1706.25],
+            "after": [2704.493, 2455.86, 1747.657],
+            "lessTimePct": 73.52
+          },
+          "256": {
+            "before": [42889.844, 25146.094, 3242.188],
+            "after": [44099.219, 17122.656, 3382.812],
+            "lessTimePct": 31.91
+          },
+          "8192": {
+            "before": [1005075.0, 125437.5, 53412.5],
+            "after": [1037400.0, 104887.5, 53712.5],
+            "lessTimePct": 16.38
+          }
+        }
+      },
+      "resize": {
+        "aot": {
+          "0": {
+            "before": [578.75, 4978.625, 600.125],
+            "after": [618.875, 915.312, 643.375],
+            "lessTimePct": 81.62
+          },
+          "8": {
+            "before": [2206.25, 8095.508, 1435.351],
+            "after": [1747.657, 1550.976, 1138.281],
+            "lessTimePct": 80.84
+          },
+          "256": {
+            "before": [27309.375, 7469.532, 2181.25],
+            "after": [34865.625, 2839.062, 2526.563],
+            "lessTimePct": 61.99
+          },
+          "8192": {
+            "before": [642900.0, 47862.5, 28400.0],
+            "after": [704887.5, 43937.5, 37637.5],
+            "lessTimePct": 8.2
+          }
+        },
+        "jit": {
+          "0": {
+            "before": [217.375, 2085.5, 236.25],
+            "after": [219.875, 439.0, 238.562],
+            "lessTimePct": 78.95
+          },
+          "8": {
+            "before": [750.781, 2735.938, 447.656],
+            "after": [742.774, 722.852, 449.218],
+            "lessTimePct": 73.58
+          },
+          "256": {
+            "before": [14965.625, 4025.0, 1736.719],
+            "after": [11998.437, 1683.594, 1634.375],
+            "lessTimePct": 58.17
+          },
+          "8192": {
+            "before": [257112.5, 40912.5, 31562.5],
+            "after": [335462.5, 41112.5, 34925.0],
+            "lessTimePct": -0.49
+          }
+        },
+        "dll": {
+          "0": {
+            "before": [722.125, 7092.25, 866.875],
+            "after": [720.312, 1145.625, 856.25],
+            "lessTimePct": 83.85
+          },
+          "8": {
+            "before": [2171.289, 8168.555, 1410.547],
+            "after": [2196.093, 1849.219, 1453.906],
+            "lessTimePct": 77.36
+          },
+          "256": {
+            "before": [36783.594, 9326.563, 2463.281],
+            "after": [35020.313, 2878.125, 2490.625],
+            "lessTimePct": 69.14
+          },
+          "8192": {
+            "before": [993837.5, 51425.0, 43150.0],
+            "after": [977025.0, 39725.0, 44787.5],
+            "lessTimePct": 22.75
+          }
+        }
+      }
+    }
+  },
+  "long8192": {
+    "8": {
+      "jitAppendBeforeSpan": {
+        "median": {
+          "before": [233825.0, 57490.625, 40156.25],
+          "after": [241170.312, 60329.688, 37443.75]
+        },
+        "relative": {
+          "before": 1.4330545608651162,
+          "after": 1.5152766060187663
+        },
+        "lessPct": -4.94,
+        "normalizedLessPct": -5.74
+      },
+      "jitAppendFinal": {
+        "median": {
+          "before": [220518.75, 46579.688, 31873.438],
+          "after": [215303.125, 41251.562, 31864.062]
+        },
+        "relative": {
+          "before": 1.4742352205882168,
+          "after": 1.2956178272999044
+        },
+        "lessPct": 11.44,
+        "normalizedLessPct": 12.12
+      },
+      "jitResize": {
+        "median": {
+          "before": [275842.188, 48689.062, 45198.438],
+          "after": [269051.562, 45096.875, 45389.062]
+        },
+        "relative": {
+          "before": 1.100026365044736,
+          "after": 0.9943239060136875
+        },
+        "lessPct": 7.38,
+        "normalizedLessPct": 9.61
+      }
+    },
+    "10": {
+      "jitAppendBeforeSpan": {
+        "median": {
+          "before": [389709.375, 88473.438, 60546.875],
+          "after": [369070.312, 85581.25, 57857.812]
+        },
+        "relative": {
+          "before": 1.4697708660295077,
+          "after": 1.5355573707532835
+        },
+        "lessPct": 3.27,
+        "normalizedLessPct": -4.48
+      },
+      "jitAppendFinal": {
+        "median": {
+          "before": [223667.188, 47576.562, 32864.062],
+          "after": [219496.875, 42967.188, 34112.5]
+        },
+        "relative": {
+          "before": 1.455873484104809,
+          "after": 1.2627889766713651
+        },
+        "lessPct": 9.69,
+        "normalizedLessPct": 13.26
+      },
+      "jitResize": {
+        "median": {
+          "before": [424325.0, 64043.75, 67114.062],
+          "after": [433267.188, 58295.312, 64818.75]
+        },
+        "relative": {
+          "before": 0.9545682203107266,
+          "after": 0.8929572515956294
+        },
+        "lessPct": 8.98,
+        "normalizedLessPct": 6.45
+      },
+      "aotAppendMaster": {
+        "median": {
+          "before": [1020062.5, 120362.5, 57150.0],
+          "after": [1003550.0, 102021.875, 59340.625]
+        },
+        "relative": {
+          "before": 2.0700028497625222,
+          "after": 1.6533927029283066
+        },
+        "lessPct": 15.24,
+        "normalizedLessPct": 20.13
+      }
+    }
+  },
+  "allocationTest": {
+    "protocol": "GCC -O2 host with XRT MemDebug. Rows [0 resize or 1 append, size, allocations]. Call fillAndRead(n,n) or growAndRead(n,1) from test/cases/cgen_xlir_array_extent_loop.xl. The append case also appends 7 after the sum. Each row returned the expected value with live bytes and counts restored.",
+    "results": {
+      "before": [
+        [0, 0, 4],
+        [0, 8, 5],
+        [0, 256, 5],
+        [0, 513, 5],
+        [0, 8192, 5],
+        [1, 0, 5],
+        [1, 8, 6],
+        [1, 256, 12],
+        [1, 513, 13],
+        [1, 8192, 20]
+      ],
+      "span": [
+        [0, 0, 1],
+        [0, 8, 2],
+        [0, 256, 2],
+        [0, 513, 2],
+        [0, 8192, 2],
+        [1, 0, 2],
+        [1, 8, 3],
+        [1, 256, 9],
+        [1, 513, 10],
+        [1, 8192, 17]
+      ]
+    }
+  },
+  "compiler": {
+    "protocol": "120 exported functions, half resizing and half appending before summation. 120 direct typed constructors in generated C. Pin CPU 4 and alternate tools for 14 pairs with two warmups. CLI run includes all 120 calls. AOT, C generation and shared builds measure tool process time. Positive reduction indicates improvement. Specialized stress only.",
+    "results": {
+      "aot": {
+        "medians": {
+          "before": {
+            "wallMs": 480.295,
+            "millionCycles": 1593.418,
+            "bytes": 1670656.0,
+            "textBytes": 1551204.0
+          },
+          "after": {
+            "wallMs": 436.783,
+            "millionCycles": 1447.437,
+            "bytes": 1659904.0,
+            "textBytes": 1540564.0
+          }
+        },
+        "reduction": {
+          "wallMs": 9.06,
+          "millionCycles": 9.16,
+          "bytes": 0.64,
+          "textBytes": 0.69
+        }
+      },
+      "jit": {
+        "medians": {
+          "before": {
+            "wallMs": 257.746,
+            "millionCycles": 834.433
+          },
+          "after": {
+            "wallMs": 244.529,
+            "millionCycles": 787.632
+          }
+        },
+        "reduction": {
+          "wallMs": 5.13,
+          "millionCycles": 5.61
+        }
+      },
+      "dll": {
+        "medians": {
+          "before": {
+            "wallMs": 409.226,
+            "millionCycles": 1358.103,
+            "bytes": 1516544.0,
+            "textBytes": 1408469.0
+          },
+          "after": {
+            "wallMs": 386.071,
+            "millionCycles": 1285.133,
+            "bytes": 1506304.0,
+            "textBytes": 1397829.0
+          }
+        },
+        "reduction": {
+          "wallMs": 5.66,
+          "millionCycles": 5.37,
+          "bytes": 0.68,
+          "textBytes": 0.76
+        }
+      },
+      "cgen": {
+        "medians": {
+          "before": {
+            "wallMs": 195.861,
+            "millionCycles": 474.231,
+            "bytes": 1687453.0
+          },
+          "after": {
+            "wallMs": 185.524,
+            "millionCycles": 453.911,
+            "bytes": 1653472.0
+          }
+        },
+        "reduction": {
+          "wallMs": 5.28,
+          "millionCycles": 4.28,
+          "bytes": 2.01
+        }
+      }
+    }
+  },
+  "checks": [
+    "26 matched cases, identical lowered IR and tested JIT/AOT behavior including expected RangeError. Ten existing write allocation patterns unchanged. Sweep of 38 array candidates found 31 identical outputs, 4 matching rejections and changes only in the three array fixtures.",
+    "New extent cases and both compiler builds pass JIT and AOT. GCC O0, O2 and forced portable hosts check zero trips, resize, negative and invalid indexes, missing data, aliases and mutation. Allocation failures at both resize sites and ten append sites leave no live owner. All 14 write/read positions tested with successful and failing cleanup for both fill modes.",
+    "Existing write host at O0, O2 and fallback checks all 65 append interruption points, reentry, relocation, short destination, wire receivers and 13 allocation failures. Snapshot ABI gate and continuation host passed including the checked TypeError. Static XLIR contract passed. Direct borrows, C owner adapters and 296 fault injections per run passed.",
+    "No full release suite, Linux build or sanitizer run in this round."
+  ],
+  "scope": [
+    "The direct typed owner requires a fresh empty exact int array, proven private use set and a single verified scalar iteration site. Method receivers must already have a proven borrow. The hidden scalar snapshot borrows that owner without an extra allocation or reference count. Growth can move data and each traversal obtains the current pointer.",
+    "All short eligible scalar append ranges may fill within existing capacity. Unit-step and pure-body proof, original growth points, committed-prefix rollback, per-item deferred polls and checked failure edges remain. Byte iteration and longer bodies retain ordinary span dispatch.",
+    "Escaping and aliased arrays, unsupported methods, mutating traversals and other element types retain managed handling. There are still typed array allocations, capacity growth, initialization, checked calls, cleanup polls and XGE foreign view handling. No zero overhead or whole-language C parity claim."
+  ],
+  "externalMeasurements": "F:\\xlang-validation\\xlang-private-array-20261215"
+}
