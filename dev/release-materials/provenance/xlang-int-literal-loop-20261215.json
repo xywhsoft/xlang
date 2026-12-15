@@ -1,0 +1,516 @@
+{
+  "date": "2026-12-15",
+  "base": "9713f5d1fd0293bfb6fd80e00dd2b8dc593017b6",
+  "changes": [
+    "7ed09978d0b90f6b74f539a423b9eba60036d460",
+    "05a8953388462ef003d3cd66656a7e6bed1ba52d",
+    "966ade20730654f844e163fa441bc72e745c7bd6"
+  ],
+  "scope": [
+    "Typed integer literal loops may use owned iteration without a shallow clone. Verify the fresh literal, moves, element types and uses, private storage, hidden bound and cursor before using the existing stack layout. This includes top-level module initialization.",
+    "The private executable plan can remove array dependencies alongside checked scalar, span, string and encoding operations. Managed bytes keep core value and ownership support. Debug, unknown operations and live general arrays keep conservative dependencies.",
+    "Test builds use isolated source drivers. The compiler and runtime packages under release were not replaced. No changes to public ABI or language rules. No compile time or execution speed claim."
+  ],
+  "windows": {
+    "method": "Windows x64. Rebuild Cgen from base and candidate in otherwise matched source drivers, using the same adjacent TCC DLL for each pair. Compare identical input and artifact prefixes. Execute JIT, checked module main and standalone main. Verify stdout and stderr, inspect generated module.c and runtime source, check PE imports and preprocess XRT_FEATURE_VALUE.",
+    "pairSummary": "39 complete pairs. 28 smaller, including 19 without the previously enabled value feature. 11 unchanged pairs with identical generated module C and implementation source. One additional Windows product was blocked. Sizes are PE file length and .text virtual size in bytes.",
+    "products": {
+      "7ed09978d": {
+        "cases": 205,
+        "passed": 205,
+        "withoutValue": 188
+      },
+      "05a895338": {
+        "cases": 207,
+        "passed": 207,
+        "withoutValue": 189
+      },
+      "966ade207": {
+        "cases": 209,
+        "passed": 208,
+        "withoutValue": 190
+      }
+    },
+    "limits": "The 209-case run used the repository product case table with additional PE and feature measurements. For stdlib_literal_loop_bytes_trim, Windows reported WinError 225. The C checks passed before the PE read failed. The direct pair was also blocked. Windows JIT and checked module passed against both drivers. No standalone Windows size or run is claimed for that fixture. Linux checks are separate.",
+    "columns": [
+      "before PE",
+      "after PE",
+      "before .text",
+      "after .text",
+      "before value",
+      "after value",
+      "after stack arrays"
+    ],
+    "pairs": {
+      "sum_bound": [
+        148992,
+        148992,
+        129253,
+        129253,
+        false,
+        false,
+        1
+      ],
+      "sum_literal": [
+        485376,
+        148992,
+        434741,
+        129205,
+        true,
+        false,
+        1
+      ],
+      "sum_range": [
+        147968,
+        147968,
+        128229,
+        128229,
+        false,
+        false,
+        0
+      ],
+      "global": [
+        488960,
+        151040,
+        438693,
+        131349,
+        true,
+        false,
+        1
+      ],
+      "nested": [
+        487424,
+        148992,
+        436757,
+        129397,
+        true,
+        false,
+        2
+      ],
+      "early_return": [
+        486400,
+        150528,
+        436005,
+        130565,
+        true,
+        false,
+        1
+      ],
+      "break_continue": [
+        485376,
+        148992,
+        435029,
+        129349,
+        true,
+        false,
+        1
+      ],
+      "global_branch": [
+        488448,
+        150528,
+        437797,
+        131061,
+        true,
+        false,
+        1
+      ],
+      "effects": [
+        485376,
+        149504,
+        435141,
+        129925,
+        true,
+        false,
+        1
+      ],
+      "failure": [
+        489472,
+        152064,
+        439173,
+        132469,
+        true,
+        false,
+        1
+      ],
+      "dynamic": [
+        954368,
+        951296,
+        857764,
+        854884,
+        true,
+        true,
+        1
+      ],
+      "non_int": [
+        502784,
+        502784,
+        451365,
+        451365,
+        true,
+        true,
+        0
+      ],
+      "mixed_local": [
+        484864,
+        149504,
+        434469,
+        129605,
+        true,
+        false,
+        2
+      ],
+      "n1": [
+        483840,
+        148480,
+        433461,
+        128853,
+        true,
+        false,
+        1
+      ],
+      "n64": [
+        503808,
+        154112,
+        453573,
+        134229,
+        true,
+        false,
+        1
+      ],
+      "n65": [
+        504320,
+        504320,
+        453877,
+        453877,
+        true,
+        true,
+        0
+      ],
+      "stdlib_local_int_array_mixed_trim": [
+        498688,
+        498688,
+        447285,
+        447285,
+        true,
+        true,
+        1
+      ],
+      "stdlib_local_int_array_trim": [
+        156160,
+        156160,
+        135973,
+        135973,
+        false,
+        false,
+        1
+      ],
+      "stdlib_int_literal_loop_trim": [
+        498176,
+        158208,
+        446773,
+        138085,
+        true,
+        false,
+        2
+      ],
+      "stdlib_encoding_detect": [
+        541184,
+        201728,
+        488069,
+        179717,
+        true,
+        false,
+        1
+      ],
+      "stdlib_encoding": [
+        737792,
+        427520,
+        678468,
+        396932,
+        true,
+        true,
+        1
+      ],
+      "stdlib_net_buffer_limits": [
+        655872,
+        652288,
+        597188,
+        593668,
+        true,
+        true,
+        1
+      ],
+      "cgen_xlir_array_i64_private_snapshot": [
+        501248,
+        501248,
+        449349,
+        449349,
+        true,
+        true,
+        0
+      ],
+      "cgen_xlir_array_extent_loop": [
+        693760,
+        693760,
+        634788,
+        634788,
+        true,
+        true,
+        0
+      ],
+      "stdlib_array_scalar_read_only": [
+        147456,
+        147456,
+        128053,
+        128053,
+        false,
+        false,
+        0
+      ],
+      "stdlib_text_resident_contracts": [
+        671232,
+        671232,
+        613604,
+        613604,
+        true,
+        true,
+        0
+      ],
+      "stdlib_literal_loop_string_trim": [
+        496640,
+        158720,
+        446277,
+        139525,
+        true,
+        false,
+        1
+      ],
+      "int_view_variable": [
+        484352,
+        148992,
+        434133,
+        129045,
+        true,
+        false,
+        1
+      ],
+      "bytes_with_var": [
+        957952,
+        954368,
+        861572,
+        857892,
+        true,
+        true,
+        1
+      ],
+      "string_with_dict": [
+        673792,
+        669696,
+        611956,
+        607876,
+        true,
+        true,
+        1
+      ],
+      "byte_range_error": [
+        560128,
+        253952,
+        507684,
+        230292,
+        true,
+        true,
+        1
+      ],
+      "embedded_nul": [
+        496640,
+        158720,
+        445509,
+        138757,
+        true,
+        false,
+        1
+      ],
+      "channel_boundary": [
+        529408,
+        526848,
+        475685,
+        473429,
+        true,
+        true,
+        1
+      ],
+      "dynamic_in_loop": [
+        885248,
+        883200,
+        791301,
+        789109,
+        true,
+        true,
+        1
+      ],
+      "text_static": [
+        499200,
+        161792,
+        447301,
+        140805,
+        true,
+        false,
+        1
+      ],
+      "bytes_mixed": [
+        559616,
+        253440,
+        507108,
+        229732,
+        true,
+        true,
+        1
+      ],
+      "typed_input": [
+        487936,
+        487936,
+        437589,
+        437589,
+        true,
+        true,
+        0
+      ],
+      "print_formatted": [
+        492544,
+        156160,
+        440933,
+        136085,
+        true,
+        false,
+        1
+      ],
+      "error_unwind": [
+        484864,
+        149504,
+        434661,
+        129621,
+        true,
+        false,
+        1
+      ]
+    },
+    "probeSources": {
+      "sum_literal": "func test() as int\n    int result = 0\n    for id in [1,2,3,4,5]\n        result += id\n    end\n    return result\nend\nassert test() == 15\n",
+      "global": "int result = 0\nfor id in [1,2,3,4,5]\n    result += id\nend\nassert result == 15\n",
+      "bytes_mixed": "bytes buf = b\"abc\"\nfor n in [0, 1, 2]\n    buf[n] = 65\nend\nassert buf == b\"AAA\"\n",
+      "failure": "int seq = 0\nfunc read(int n) as int\n    seq = seq * 10 + n\n    assert n != 2\n    return n\nend\nint caught = 0\ntry\n    for i in [read(1),read(2),read(3)]\n        seq += 10\n    end\ncatch Error\n    caught += 1\nend\nassert seq == 12 and caught == 1\n",
+      "effects": "int seq = 0\nfunc tick(int n) as int\n    seq = seq * 10 + n\n    return n\nend\nfunc test() as int\n    for i in [tick(1),tick(2),tick(3)]\n        return i\n    end\n    return 0\nend\nassert test() == 1\nassert seq == 123\n",
+      "channel_boundary": "func probe()\n    channel<int> pipe = channel::<int>(1)\n    for bad in [-1, 9223372036854775807]\n        bool caught = false\n        bool sent = false\n        try\n            sent = pipe.sendTimeout(10, bad)\n        catch Error\n            caught = true\n        end\n        println(bad, caught, sent, pipe.count())\n    end\n    pipe.close()\nend\nprobe()\n"
+    },
+    "frames": "Eight 64-element literal loops consumed 512 words. A ninth required ordinary array providers. Both produced the expected result. A single 65-element literal kept its heap lowering.",
+    "frameResults": {
+      "frame512": [
+        [
+          [
+            662016,
+            611589
+          ],
+          true
+        ],
+        [
+          [
+            193024,
+            173557
+          ],
+          false
+        ],
+        8
+      ],
+      "frame576": [
+        [
+          [
+            684544,
+            634133
+          ],
+          true
+        ],
+        [
+          [
+            549376,
+            498709
+          ],
+          true
+        ],
+        8
+      ]
+    },
+    "contract": "44 fixtures. 2205225 component pairs. Includes repeat, debug, checked and no-index plans, forced abandonment and byte owner distinction.",
+    "fallback": "At 05a895338 simulated unavailable index, TLS install, value sites, array slots and optional storage lookup for stdlib_int_literal_loop_trim, stdlib_encoding_detect and stdlib_encoding. All 15 runs preserved output. The first four modes retained full dependencies, storage lookup used linear fallback.",
+    "embedding": "1661 objects regenerated. Both resource snapshots checked. Nine TCC imports matched xlc.dll. Six JIT, checked and standalone runs include TCC and a nested xlang compiler running the integer loop, encoding detection and string loop fixtures.",
+    "embeddedSizes": {
+      "stdlib_literal_loop_string_trim": [
+        158720,
+        139525
+      ],
+      "stdlib_int_literal_loop_trim": [
+        158208,
+        138085
+      ],
+      "stdlib_encoding_detect": [
+        201728,
+        179717
+      ],
+      "stdlib_encoding": [
+        427520,
+        396932
+      ],
+      "stdlib_tcc_embed": [
+        7351808,
+        4139393
+      ],
+      "nested": [
+        20036096,
+        12791233
+      ]
+    }
+  },
+  "linux": {
+    "method": "Ubuntu WSL x64. Emit executable module C and implementation from each compiler plan with the actual resident source list. Build with GCC, XL_STATIC_EMBED, memory debugging, the selected byte owner profile where required, and no stripping. All eight executions passed, including copy-on-write, comparison, concatenation and byte indexing.",
+    "columns": [
+      "before ELF",
+      "after ELF",
+      "before .text",
+      "after .text"
+    ],
+    "fixtures": "test/cases/stdlib_literal_loop_{bytes,string}_trim.xl",
+    "sources": {
+      "base-bytes": 21,
+      "span-bytes": 11,
+      "base-string": 14,
+      "span-string": 5
+    },
+    "pairs": {
+      "bytes-O0": [
+        635248,
+        305712,
+        407060,
+        186700
+      ],
+      "bytes-O2": [
+        559656,
+        256440,
+        340347,
+        148651
+      ],
+      "string-O0": [
+        569128,
+        196528,
+        356830,
+        109835
+      ],
+      "string-O2": [
+        502008,
+        164720,
+        302191,
+        91247
+      ]
+    }
+  },
+  "outsideProductSuite": "stdlib_channel_timeout.xl failed at line 21 in both 9713f5d1f and 7ed09978d. The independent boundary probe agrees across final and base. An empty buffered channel rejects -1 but accepts INT64_MAX milliseconds. The fixture expects both to throw. xl6ConcurrentDeadline uses a uint64_t clock and protects UINT64_MAX. No timeout contract was changed.",
+  "next": "The stored standard library function reference in stdlib_text_resident_contracts still links the value feature. Caller-provided arrays, genuinely dynamic consumers and other element types remain on their existing paths."
+}
