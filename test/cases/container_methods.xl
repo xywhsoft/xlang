@@ -59,14 +59,27 @@ int typedPop = typedArr.pop()
 assert typedPop == 3, "typed array.pop should return element type"
 assert(typedArr.reserve(8))
 assert(typedArr.capacity() >= 8)
-assert(not typedArr.reserve(-1))
+int reserved = typedArr.capacity()
+bool invalidCapacity = false
+try
+    typedArr.reserve(-1)
+catch RangeError
+    invalidCapacity = true
+end
+assert invalidCapacity and typedArr.length == 0 and typedArr.capacity() == reserved
 assert(typedArr.resize(3))
 assert(typedArr.length == 3 and typedArr[0] == 0 and typedArr[2] == 0)
 typedArr[0] = 7
 typedArr[2] = 9
 assert(typedArr.swap(0, 2))
 assert(typedArr[0] == 9 and typedArr[2] == 7)
-assert(not typedArr.swap(-1, 0))
+bool invalidSwap = false
+try
+    typedArr.swap(-1, 0)
+catch RangeError
+    invalidSwap = true
+end
+assert invalidSwap and typedArr.length == 3 and typedArr[0] == 9 and typedArr[2] == 7
 assert(typedArr.trim())
 assert(typedArr.capacity() == typedArr.length)
 
