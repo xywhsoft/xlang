@@ -1,0 +1,31 @@
+int order = 0
+func step(int digit, int result) as int
+    order = order * 10 + digit
+    return result
+end
+
+func check()
+    auto key = codec.hexDecode("6b6579")
+    auto input = Buffer("a\0bc")
+    bytes? snapshot = input.toBytes()
+    auto data = snapshot ?? b""
+    assert crypto.timingSafeEqual(data, b"a\0bc")
+    assert crypto.timingSafeEqual(b"", b"")
+    assert not crypto.timingSafeEqual(data, b"a\0bd")
+    assert not crypto.timingSafeEqual(data, b"a\0b")
+    assert crypto.hmacSha256Hex(key, data, 3) == "29c5f0eea2d0a51b661193b3a56191192b2861f543ea0499a7f9725f7e7062fc"
+    assert crypto.hmacSha384Hex(b"key", b"a" + b"\0b") == "a721e53df2e42ad151d5f0a03a809233550e446524ed637a2f76bbcf3c8db14412cf91fe6020cbb11f4828143ec6395e"
+
+    // Keep both snapshots alive and evaluate named arguments in source order.
+    auto result = crypto.hmacSha512Hex(data = input.toBytes(step(1, 4)),
+        size = step(2, 3), key = Buffer("key!").toBytes(step(3, 3)))
+    assert order == 123
+    assert result == "9a2a9ad5fdae649a896fe0c09184a9770a8f69222da6bab62053425a801afa12e3de0bef66098380a1f05771a6ec5317feaf625e44d17599c4603f9b4dc9f85f"
+    try
+        crypto.hmacSha256Hex(key, data, -2)
+        assert false
+    catch RangeError
+        assert crypto.timingSafeEqual(key, key)
+    end
+end
+check()

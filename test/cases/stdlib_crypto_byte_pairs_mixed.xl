@@ -1,0 +1,28 @@
+// A bytes parameter retains the public ABI. Only the other input can
+// borrow a private snapshot or a static literal.
+func check(bytes key, bytes data)
+    assert crypto.timingSafeEqual(key, b"key")
+    assert crypto.timingSafeEqual(codec.hexDecode("610062"), data)
+    assert not crypto.timingSafeEqual(key, data)
+    auto expected = crypto.hmacSha256Hex(key, data)
+    assert crypto.hmacSha256Hex(key, b"a\0b") == expected
+    assert crypto.hmacSha256Hex(b"key", data) == expected
+    try
+        crypto.hmacSha256Hex(b"key", data, -2)
+        assert false
+    catch RangeError
+        assert data == b"a\0b"
+    end
+end
+check(b"key", b"a\0b")
+
+// Evaluating size replaces the variable. The first argument still owns
+// the original bytes when the native function receives the borrowed view.
+bytes payload = b"abcd"
+func replacePayload() as int
+    payload = b"xyz"
+    return 4
+end
+auto result = crypto.hmacSha256Hex(data = payload, key = b"k", size = replacePayload())
+assert result == "756d7c2af4fae2338eb66fcb2eea2a6a4bf5b8ec75a0561b967ce1c215ba740f"
+assert payload == b"xyz"

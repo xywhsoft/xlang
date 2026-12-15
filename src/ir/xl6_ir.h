@@ -8618,8 +8618,10 @@ typedef struct XL6_IrLocalStreamCall {
     /* Native operand order, including an optional receiver. */
     XL6_IrLocalOwnerArgument ownerArguments[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     XL6_IrNodeId spanArgument;
+    XL6_IrNodeId secondSpanArgument; /* Only for two leading byte inputs. */
     size_t spanOperand;
     XL6_IrLocalSpanResult spanResult;
+    unsigned managedSpanPlusOne; /* Set by verification for a mixed pair. */
     const XL6_IrCallTarget* alternateSpan;
     /* Constants inserted by a verified single-return forwarding function. */
     XL6_IrNodeId forwardLiterals[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
@@ -8632,6 +8634,12 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrNode* sipUpdateFailure;
     const XL6_IrNode* sipUpdateMessage;
 } XL6_IrLocalStreamCall;
+
+static inline XL6_IrNodeId xl6IrLocalSpanInput(const XL6_IrLocalStreamCall* call, size_t operand)
+{
+    return operand == call->spanOperand ? call->spanArgument :
+        operand == 1 ? call->secondSpanArgument : 0;
+}
 
 static inline XL6_IrNodeId xl6IrLocalHashSpan(const XL6_IrLocalStreamCall* call, size_t operand)
 {

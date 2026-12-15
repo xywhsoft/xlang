@@ -642,6 +642,23 @@ $cases = @(
         ExpectedOutput = "timing-safe equality`n"
     },
     @{
+        Name = "crypto_byte_pairs"
+        Source = "test\cases\stdlib_crypto_byte_pairs_trim.xl"
+        Required = @("XRT_MODULE_CRYPTO_CORE", "XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA512")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xl6CryptoTimingSafeEqualSpanV1(", " = xl6CryptoHmacSha256BytesHexSpanV1(", " = xl6CryptoHmacSha384BytesHexSpanV1(", " = xl6CryptoHmacSha512BytesHexSpanV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6CryptoTimingSafeEqualV1(", "BytesHexV1(", "xl6COwnedCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "crypto_byte_pairs_mixed"
+        Source = "test\cases\stdlib_crypto_byte_pairs_mixed.xl"
+        Required = @("XRT_MODULE_CRYPTO_CORE", "XRT_MODULE_CRYPTO_HMAC_SHA256")
+        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xl6CryptoTimingSafeEqualSpanV1(", " = xl6CryptoTimingSafeEqualV1(", " = xl6CryptoHmacSha256BytesHexSpanV1(", " = xl6CryptoHmacSha256BytesHexV1(", "xrtValueGetBytes(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "string_join_literal"
         Source = "test\cases\stdlib_text_join_literal_trim.xl"
         Required = @("XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT")

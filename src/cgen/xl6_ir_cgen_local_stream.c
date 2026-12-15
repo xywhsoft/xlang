@@ -722,7 +722,14 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 "      void* buffer = xl6BufferHandleV1(v%u);\n"
                 "      v%u = buffer && xrtGetError() == NULL ? %s(",
                 module->operands[instruction->firstOperand + bufferOperand], instruction->result, symbol);
-        else if (call.spanResult) xl6OutputPrintf(out, ");\n      int64_t offset = %s(", symbol);
+        else if (call.managedSpanPlusOne) {
+            /* Match xl6BufferBytesInput's error for a missing or invalid managed
+             * operand. Both arguments have already been evaluated and anchored. */
+            unsigned managed = module->operands[instruction->firstOperand + call.managedSpanPlusOne - 1];
+            xl6OutputPrintf(out, ");\n      xbytesview view;\n"
+                "      if (!v%u || !xrtValueGetBytes(v%u, &view)) { xrtSetErrorKind(XERR_ARGUMENT); v%u = (%s){0}; }\n"
+                "      else v%u = %s(", managed, managed, instruction->result, resultType, instruction->result, symbol);
+        } else if (call.spanResult) xl6OutputPrintf(out, ");\n      int64_t offset = %s(", symbol);
         else if (returnsVoid) xl6OutputPrintf(out, ");\n      %s(", symbol);
         else xl6OutputPrintf(out, ");\n      v%u = %s(", instruction->result, symbol);
     }
@@ -732,6 +739,8 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             xl6OutputPrintf(out, "%s(xstrview){(const char*)v%u.Data, v%u.Size}", n ? ", " : "", value, value);
         else if (bufferArgument && n == bufferOperand)
             xl6OutputPrintf(out, "%s%s", n ? ", " : "", bufferReader ? "xrtBufferView((xbuffer*)buffer)" : "buffer");
+        else if (n + 1 == call.managedSpanPlusOne)
+            xl6OutputPrintf(out, "%sview", n ? ", " : "");
         else if ((!n && memoryReaderSpan) || xl6IrCgenLocalStreamByteParameter(module, call.native, n))
             xl6OutputPrintf(out, "%s(xbytesview){(const uint8*)v%u.Data, v%u.Size}", n ? ", " : "", value, value);
         else xl6OutputPrintf(out, "%sv%u", n ? ", " : "", value);
