@@ -1,0 +1,62 @@
+import "xtp" as t
+
+// 在本机回环连接上把一条通知分成几次写入。
+func onMessage(t.SessionView control, t.MessageView item) as t.Decision
+    return t.Delivery.accept()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto client = TcpStream(engine, listener.localAddress())
+    auto peer = listener.accept(5000)
+    auto config = t.Session.configInit()
+    auto session = t.Session.open(config, onMessage)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_STREAM
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        // 仅用于本机回环练习，显式允许明文。
+        auto status, id = session.bind(false, true, uint64(0), lanes)
+        if status != t.XTP_OK then throw RuntimeError "绑定通道失败" end
+        t.Message message
+        message.Type = t.XTP_NOTIFY
+        message.CommandKind = t.XTP_COMMAND_ID
+        message.CommandID = 7
+        t.SubmitOptions options
+        options.LaneID = lane.ID
+        auto queued, op = session.submit(message, b"", b"ok", options, uint64(1))
+        assert queued == t.XTP_OK
+        t.WriteBudget budget
+        budget.Bytes = 64
+        budget.Frames = 2
+        budget.ChunkBytes = 8
+        auto code, progress = session.drainTcp(lane.ID, client, budget, uint64(2))
+        if code != t.XTP_OK then throw RuntimeError "发送未完成" end
+
+        // TCP 接收块的大小和写入块的大小可能不同。
+        int received = 0
+        while received < int(progress.Bytes)
+            auto chunk = peer.recv(int(progress.Bytes) - received, 5000)
+            if chunk.length == 0 then throw RuntimeError "连接提前关闭" end
+            received += chunk.length
+        end
+        println(received, progress.Frames, progress.Calls)
+    finally
+        auto closing = session.close(uint64(100))
+        while closing == t.XTP_AGAIN
+            closing = session.close(uint64(100))
+        end
+        assert closing == t.XTP_CLOSED
+        session.release()
+        client.close()
+        peer.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

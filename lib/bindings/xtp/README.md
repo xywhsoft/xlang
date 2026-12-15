@@ -1,6 +1,6 @@
 # xtp
 
-这组练习用 XTP 3.0 在内存中编解码单帧或一批帧、增量读取字节流和记录，处理双向会话，并把消息送到已有的传输层。配套包包括 xws 和 xrudp，无需连接服务器。包版本 3.0.0 对应本次协议接入，包 ABI 1 由 xlang 使用。上游没有单独声明这两项版本号，协议版本取自 `XTP_WIRE_VERSION`。
+这组练习用 XTP 3.0 在内存中编解码单帧或一批帧、增量读取字节流和记录，处理双向会话，并把消息送到已有的传输层。配套包包括 xws 和 xrudp，网络练习只用本机回环。包版本 3.0.0 对应本次协议接入，包 ABI 1 由 xlang 使用。上游没有单独声明这两项版本号，协议版本取自 `XTP_WIRE_VERSION`。
 
 从安装目录执行 `.\xl.exe run extlibs/xtp/examples/limits.xl`。Linux 下使用 `./xl`。其余练习只需要替换文件名。
 
@@ -29,7 +29,8 @@
 22. [tls_preferences.xl](examples/tls_preferences.xl) 用原生偏好创建标准库的 `TlsPolicy`，打印 `true 2` 和 `1`。这里只构造策略，不建立连接。
 23. [rudp_stream.xl](examples/rudp_stream.xl) 复用 [XRUDP 的双端握手](../xrudp/examples/fixtures/session_pair.xl)，打印排队的帧数和字节数 `1 34`，对端解码后打印命令号 `7`。在调用 `poll` 前检查队列，观察什么时候才真正生成报文。
 
-24. [interop/ws_write.xl](examples/interop/ws_write.xl) 是选修课。另需安装 `xws-client`、`xhttp-client`、`xhttp-policy` 和 `xhttp`。使用本机回环建立 WebSocket 连接，协商 `xtp.v3`，发送一条二进制记录。输出 `11 34`。把正文从 `hi` 改成 `hello`，观察第二个数的变化。
+24. [tcp_stream.xl](examples/tcp_stream.xl) 在本机发送一帧，输出接收字节数、完成帧数和写入调用次数 `34 1 5`。把 `ChunkBytes` 从 8 改为 16，再看前两项是否变化。
+25. [interop/ws_write.xl](examples/interop/ws_write.xl) 是选修课。另需安装 `xws-client`、`xhttp-client`、`xhttp-policy` 和 `xhttp`。使用本机回环建立 WebSocket 连接，协商 `xtp.v3`，发送一条二进制记录。输出 `11 34`。把正文从 `hi` 改成 `hello`，观察第二个数的变化。
 
 `Codec.encode`、`encodeArray` 和 `encodeTable` 每次编码一帧。命令为数字时读取 `Header.CommandID`，命令为名称时读取 `command` 字节。普通方法采用空表。数组和键值表方法默认处理全部参数，键与值列必须等长。可选的非负 `limit` 限制处理的前缀，以最短列为界。数组映射会临时分配描述符。列长度不符或分配失败会抛出语言错误。上游编解码错误通过返回码报告，写入失败保留缓冲区。
 
@@ -96,7 +97,7 @@
 
 可选的可靠投递使用 `bindDelivery`，要求宿主已验证身份和投递证明。不要把测试中的模拟数据用于实际连接。会话默认关闭此功能。启用时还需设置有效期、重试间隔、容量和操作期限。
 
-目前支持默认 XRT 分配器。没有开放原生用户指针。TCP、TLS 的原生写入函数尚未接入。
+目前支持默认 XRT 分配器。没有开放原生用户指针。TLS 的原生写入函数尚未接入。
 
 ## 传输适配
 
@@ -115,6 +116,12 @@
 ### 读取 TLS 偏好
 
 `Session.tlsPolicyInit()` 将上游静态列表转换为独立的枚举值。每组只使用计数范围内的条目。传入 `true` 时只读取 `Ciphers[0]`。标准库的 `TlsPolicy.fromPreferences` 还会创建自己的策略对象。配置偏好不会替宿主设置 ALPN、身份与验证参数。
+
+### 通过 TCP 发送
+
+使用已连接的 `TcpStream` 和可靠字节流通道。调用 `drainTcp(lane, stream, nowUs)`，也可在时间参数前传入 `WriteBudget`。本次调用结束后释放对流的借用，连接仍归调用方管理。检查进度中的字节数和完成帧数。返回 `XTP_AGAIN` 时已接收的前缀仍有效，下一次继续排空即可，请勿重新提交整条消息。
+
+自定义 `drain` 写入回调可以直接返回 `view.writeTcp(stream, accepted)`。传入本次回调的接收计数对象，保持原生写入结果。记录通道会被拒绝。已关闭的流会触发错误，发送前请确认流仍可用。
 
 ### 将发送队列交给 XRUDP
 

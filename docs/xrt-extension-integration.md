@@ -164,7 +164,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
-| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 40/42，另有 6 个直接映射的内联函数。编码、提交和回复均支持数组与键值表，批量编码和提交可以混用两种参数。仍缺 TCP 和 TLS 原生写入。[候选回执](../dev/release-materials/provenance/xrt-xtp-batch-candidate-20261216.json) |
+| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 41/42，另有 6 个直接映射的内联函数。已验证批量混合参数和 TCP、WebSocket、XRUDP 写入。仍缺 TLS 原生写入。[候选回执](../dev/release-materials/provenance/xrt-xtp-tcp-candidate-20261216.json) |
 | 5 | `xllm` | | 离线候选，已映射 35/71，支持请求构造、消息、片段、工具调用及估算。[十个范例](../lib/bindings/xllm/README.md) |
 | 5 | `xllm-session` | `xllm` | 离线候选，已映射 3/97，两项同名估算只计入 xllm |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 六包已在两端隔离联验，原生 198 个函数，语言层 2/198，先从错误名与运行配置开始。[联验回执](../dev/release-materials/provenance/xrt-xwork-stack-candidate-20261216.json) |
@@ -1608,7 +1608,26 @@ python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-e
 | 核心模块 | 34 | 12 | 3 个宿主符号 |
 | 全部模块 | 42 | 12 | 11 个宿主符号、2 个 xws 函数、3 个 xrudp 函数 |
 
-[二十四个独立示例](../lib/bindings/xtp/README.md)从单帧读写、参数遍历逐步过渡到增量读取、批量编解码、会话、请求应答和传输适配。前二十三课使用基础依赖，最后一课选修。语言层已接入 40 个公开函数、6 个内联函数和全部 72 个常量。读取器和会话使用 XRT 默认分配器，没有开放用户指针。原生写入函数 `xtpTcpWrite` 和 `xtpTlsWrite` 仍需受检查的原生流借用支持。
+[二十五个独立示例](../lib/bindings/xtp/README.md)从单帧读写、参数遍历逐步过渡到增量读取、批量编解码、会话、请求应答和传输适配。前二十四课使用基础依赖，最后一课选修。语言层已接入 41 个公开函数、6 个内联函数和全部 72 个常量。读取器和会话使用 XRT 默认分配器，没有开放用户指针。`xtpTlsWrite` 仍缺可供扩展使用的受检查 TLS 流借用接口。
+
+### TCP 字节流写入
+
+[第二十四课](../lib/bindings/xtp/examples/tcp_stream.xl)在本机回环发送一帧。`Session.drainTcp` 在一次同步调用内借用流，原生 `xtpDrain` 直接使用 `xtpTcpWrite`。自定义回调可调用 `OutputView.writeTcp` 并传回原有接收计数对象。两条路径均复用既有的 `xl6ForeignTcpVisitV1`，检查真实流类型并在访问期间保留所有者，调用结束后退出作用域。适配代码不保留流指针，不复制帧。底层发送和接收仍会有自己的存储成本。
+
+- [分段写入测试](../lib/bindings/xtp/test/tcp.xl)把含零字节的 35 字节帧先写入 15 字节，再写余下 20 字节。直接路径和回调路径都与单独编码的帧逐字节相等。检查记录通道拒绝、过期回调、关闭后重试和更换连接。
+- [分配失败测试](../lib/bindings/xtp/test/tcp_allocations.xl)每轮使用新引擎，避免复用缓冲区跳过分配。两条路径各试 0 至 3 的预算，首次分配失败时发送进度为零。重试后核对帧和紧随其后的标记。运行 `python tools/check_xtp_tcp_allocations.py --xl $xl --out "$root/tcp-allocations"` 可检查源码、安装包、独立程序和共享模块。
+- [双平台回执](../dev/release-materials/provenance/xrt-xtp-tcp-candidate-20261216.json)锁定原始实现、依赖、构建输入及恢复的安装包。每端常规及 WebSocket 验证包含 198 次 JIT、197 次独立程序运行、144 次复跑和 48 个共享库组合。分配失败专项另有 4 次 JIT、4 次独立运行、24 次复跑和两个共享库组合。每个共享模块连续调用两次并卸载，每端核对 257 份编译输入报告。仅为开发候选。
+
+每种链接方式测量 41 项负载。TCP 另可用 `python tools/check_xtp_bench.py --xl $xl --workload tcp --linkage static --pairs 11 --warm 1000 --out "$root/tcp-static"` 复测。下表给出 11 对交替启动进程的静态热路径中位数，每次计时单位为微秒，完整首次调用和动态结果见回执。
+
+| 操作 | Windows C | Windows xlang | Linux C | Linux xlang |
+| --- | ---: | ---: | ---: | ---: |
+| 提交通知并直接排空 | 4.4050 | 7.0066 | 2.0177 | 3.0358 |
+| 提交通知并经回调发送 | 4.5155 | 9.7605 | 2.0392 | 4.2632 |
+| 直接拒绝记录 | 0.5693 | 2.4608 | 0.3469 | 1.0407 |
+| 经回调拒绝记录 | 0.5957 | 4.7407 | 0.3286 | 1.9742 |
+
+手写 C 在计时前取得原生流，直接调用上游写入函数。语言端每次排空或回调都会获取句柄、检查作用域、保留和释放所有者，另有进度投影与错误处理。回调路径还要管理临时视图。发送测试每次提交并排空 34 字节，循环后检查对端接收总量。计时不含连接初始化、接收等待、会话构造及最终清理。进程级 XRT 分配计数受后台网络活动影响。拒绝测试不发送字节，两端静态热路径均未观察到新增堆分配，仍有调用和作用域成本。
 
 ### 批量编码与混合参数
 

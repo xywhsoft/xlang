@@ -10,7 +10,8 @@
       "native/xtp.c",
       "native/codec.c",
       "native/reader.c",
-      "native/session.c"
+      "native/session.c",
+      "native/tcp.c"
     ],
     "xlSources": [
       "src/codec.xl",
@@ -34,6 +35,9 @@
       "XRT_MODULE_TLS_KEY_EXCHANGE_X25519",
       "XRT_MODULE_NET_TCP",
       "XRT_MODULE_RANDOM_SECURE"
+    ],
+    "runtimeSymbols": [
+      "xl6ForeignTcpVisitV1"
     ]
   },
   "links": [],

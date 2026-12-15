@@ -430,6 +430,10 @@ static inline int xl6XtpSessionDrain(XL6XtpSession* s, unsigned int lane, xtpwri
     return rc;
 }
 
+int xl6XtpDrainTcp(XL6XtpSession* session, unsigned int lane, xvalue* transport,
+    const xtpwritebudget* budget, uint64_t nowUs, xtpwriteprogress* progress);
+int xl6XtpWriteTcp(const xtpoutput* output, xvalue* transport, size_t* accepted);
+
 /* Keep the typed XRUDP owner under its normal call guard for the complete
  * synchronous turn. Neither writer escapes or acquires a transport reference. */
 static inline int xl6XtpDrainRudp(XL6XtpSession* s, unsigned int lane, XL6RudpSession* transport,

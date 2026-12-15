@@ -10,15 +10,16 @@ WORKLOADS = {"xtp": ("table", "decode", "find", "size", "visit", "iterate", "buf
                      "wsInput", "preferences", "policy", "rudp", "rudpCallback",
                      "submitArray", "submitTable", "messageFind", "replyTable",
                      "batchSize", "batchEncode", "mixedSize", "mixedEncode", "mixedSubmit"),
-             "ws_write": ("wsWrite",)}
+             "ws_write": ("wsWrite",), "tcp": ("tcp", "tcpCallback", "tcpReject", "tcpCallbackReject")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):
     check_installed(xl.parent / "extlibs")
     bench = PACKAGE / "bench"
-    source = "ws_workload.xl" if workload == "ws_write" else "workload.xl"
+    source = {"ws_write": "ws_workload.xl", "tcp": "tcp_workload.xl"}.get(workload, "workload.xl")
+    reference = "tcp_reference.c" if workload == "tcp" else "reference.c"
     measure_installed(xl, out, workload, mode, pairs, warm, source=bench / source,
-                      reference=bench / "reference.c", peers=WS_PEERS if workload == "ws_write" else PEERS,
+                      reference=bench / reference, peers=WS_PEERS if workload == "ws_write" else PEERS,
                       scenarios=WORKLOADS[workload])
 
 

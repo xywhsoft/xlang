@@ -1,0 +1,106 @@
+import "xtp" as t
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func expect(TcpStream peer, bytes reference)
+    bytes received = b""
+    while received.length < reference.length
+        auto part = peer.recv(reference.length - received.length, 5000)
+        assert part.length > 0
+        received = received + part
+    end
+    assert received == reference
+end
+
+func main(...) as int
+    auto config = t.Session.configInit()
+    t.Lane lane
+    lane.ID = 1
+    lane.Mode = t.XTP_INPUT_STREAM
+    lane.Reliable = true
+    array<t.Lane> lanes = [lane]
+    t.Message message
+    message.Type = t.XTP_NOTIFY
+    message.CommandKind = t.XTP_COMMAND_ID
+    message.CommandID = 7
+    t.Header header
+    header.Type = message.Type
+    header.CommandKind = message.CommandKind
+    header.CommandID = message.CommandID
+    auto payload = b"A\x00B"
+    auto wire = Buffer(35)
+    assert wire.resize(35)
+    auto encoded, length = t.Codec.encode(wire, config.Reader.Codec, header, b"", payload)
+    assert encoded == t.XTP_OK and length == 35
+    t.SubmitOptions options
+    options.LaneID = lane.ID
+    for mode in range(2)
+        for budget in range(4)
+            // A reused engine can service a send from a previously allocated buffer.
+            auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+            engine.start()
+            auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+            auto session = t.Session.open(config, func(t.SessionView source, t.MessageView item) as t.Decision
+                return t.Delivery.accept()
+            end)
+            auto status, id = session.bind(false, true, uint64(0), lanes)
+            assert status == t.XTP_OK
+            auto client = TcpStream(engine, listener.localAddress())
+            auto peer = listener.accept(5000)
+            t.Writer write = func(t.OutputView view, t.Accepted accepted) as c_int
+                return view.writeTcp(client, accepted)
+            end
+            auto queued, op = session.submit(message, b"", payload, options, uint64(1))
+            assert queued == t.XTP_OK
+            bool hit = false
+            bool failed = false
+            int written = 0
+            assert failAfter(uint64(budget))
+            try
+                if mode == 0 then
+                    auto state, done = session.drainTcp(lane.ID, client, uint64(1))
+                    failed = state != t.XTP_OK
+                    written = int(done.Bytes)
+                else
+                    auto state, done = session.drain(lane.ID, write, uint64(1))
+                    failed = state != t.XTP_OK
+                    written = int(done.Bytes)
+                end
+            catch Error
+                failed = true
+            finally
+                hit = failureTriggered()
+                clearFailure()
+            end
+            assert hit == failed and hit == (budget == 0)
+            if failed then
+                assert written == 0 and session.lastWrite().Bytes == 0 and session.lastWrite().Frames == 0
+                if mode == 0 then
+                    auto retried, rest = session.drainTcp(lane.ID, client, uint64(1))
+                    assert retried == t.XTP_OK and rest.Bytes == length and rest.Frames == 1
+                else
+                    auto retried, rest = session.drain(lane.ID, write, uint64(1))
+                    assert retried == t.XTP_OK and rest.Bytes == length and rest.Frames == 1
+                end
+            else
+                assert written == int(length) and session.lastWrite().Bytes == length
+            end
+            // A duplicate prefix would arrive before this marker.
+            auto rc, totals = session.info()
+            assert rc == t.XTP_OK and totals.Completed == 1
+            assert client.send(Buffer(b"end")) == NetStatus.ok
+            expect(peer, wire.toBytes() + b"end")
+            client.close()
+            peer.close()
+            assert session.close(uint64(12)) == t.XTP_CLOSED
+            session.release()
+            listener.close()
+            engine.close()
+            assert engine.wait(5000)
+        end
+    end
+    println("xtp TCP send allocation recovery passed")
+    return 0
+end

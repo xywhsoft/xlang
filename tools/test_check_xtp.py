@@ -21,7 +21,7 @@ class CodecMapping(unittest.TestCase):
         mapping, constants = language_mapping(self.table, self.source)
         self.assertEqual(mapping.keys(), MAPPING.keys() | INLINE.keys())
         self.assertEqual((len(self.table["functions"]), len(self.table["inline"])), (42, 10))
-        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (40, 6, 72))
+        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (41, 6, 72))
         self.assertEqual(constants["XTP_E_LIMIT"], -2)
         self.assertEqual(constants["XTP_WIRE_VERSION"], 3)
 
@@ -162,6 +162,7 @@ class CodecMapping(unittest.TestCase):
     def test_transport_contract(self):
         mapping, _ = language_mapping(self.table, self.source)
         self.assertEqual(len(mapping["xtpWsData"]["language"]), 4)
+        self.assertEqual(len(mapping["xtpTcpWrite"]["language"]), 3)
         self.assertEqual(len(mapping["xtpXrudpWrite"]["language"]), 3)
         for old, new in (('import "xrudp" as rudp', 'import "xws" as rudp'),
                          ('@c_output(1,1) func tlsPolicyInit', '@c_output(1) func tlsPolicyInit'),
@@ -170,6 +171,9 @@ class CodecMapping(unittest.TestCase):
                          ("WsInput cursor, c_uchar opcode", "WsInput cursor, c_uint opcode"),
                          ('@c_outputs(-1,7) func wsDataRange', '@c_outputs(-1,6) func wsDataRange'),
                          ('@c_outputs(-1,3,4) func wsEnd', '@c_outputs(-1,4,3) func wsEnd'),
+                         ("TcpStream transport", "TlsStream transport"),
+                         ('@c_ref(2) @c_outputs(-1,5) func drainTcp', '@c_ref(1) @c_outputs(-1,5) func drainTcp'),
+                         ('@c_null(3,"const xtpwritebudget*")', '@c_null(2,"const xtpwritebudget*")'),
                          ("rudp.Session transport", "Session transport"),
                          ("Accepted accepted", "c_size accepted"),
                          ('@c_ref(4) @c_outputs(-1,7)', '@c_ref(3) @c_outputs(-1,7)')):
