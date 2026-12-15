@@ -32,6 +32,22 @@ def field_names(declarations):
             yield field_name(field[left:right].strip())
 
 
+def field_layout(declarations, prefix=""):
+    """Yield member paths and identify untagged aggregates with a field name."""
+    for field in declarations:
+        aggregate = re.fullmatch(r"(?:union|struct)\s*\{(.*)\}\s*(\w+)?", field, re.S)
+        if aggregate:
+            body, name = aggregate.groups()
+            nested = prefix
+            if name:
+                yield prefix + name, True
+                nested += name + "."
+            yield from field_layout((body[a:b].strip() for a, b in statements(body, ";")), nested)
+        else:
+            for key in field_names([field]):
+                yield prefix + key, False
+
+
 def declaration_probe(data, constants, *, include, api):
     # Compare actual types, not casts or assignments. Keep nested field types
     # intact, changing only the new record's tag and typedef name.
@@ -95,9 +111,18 @@ def declaration_probe(data, constants, *, include, api):
                     lines.append(f"SAME((long long){key}, {constants[key]});")
         else:
             lines.append(definition)
-            for key in field_names(record["fieldDeclarations"]):
+            for key, aggregate in field_layout(record["fieldDeclarations"]):
                 lines.append(f"SAME(offsetof({name}, {key}), offsetof({expected}, {key}));")
-                lines.append(f"TYPE(__typeof__((({name}*)0)->{key}), __typeof__((({expected}*)0)->{key}));")
+                actual = f"(({name}*)0)->{key}"
+                witness = f"(({expected}*)0)->{key}"
+                if aggregate:
+                    # Separate definitions of an untagged struct or union give
+                    # distinct C types. Compare its kind, layout and every leaf.
+                    for op in ("__builtin_classify_type", "sizeof"):
+                        lines.append(f"SAME({op}({actual}), {op}({witness}));")
+                    lines.append(f"SAME(_Alignof(__typeof__({actual})), _Alignof(__typeof__({witness})));")
+                else:
+                    lines.append(f"TYPE(__typeof__({actual}), __typeof__({witness}));")
         lines.append(f"SAME(sizeof({name}), sizeof({expected}));")
         lines.append(f"SAME(_Alignof({name}), _Alignof({expected}));")
     # Also check constants inherited from dependencies.

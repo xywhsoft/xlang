@@ -35,6 +35,29 @@ class DeclarationProbeTests(unittest.TestCase):
         self.assertEqual(list(field_names(fields)), ["A", "B", "Raw", "As", "Data"])
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_named_union_with_nested_struct(self):
+        source = """typedef struct event {
+            union {
+                struct { unsigned start, end; void (*callback)(int, int); } text;
+                unsigned char raw[24];
+            } payload;
+        } event;
+        """
+        for before, after in (("", ""), ("unsigned start", "int start"), ("start, end", "end, start"),
+                              ("int, int", "int, long"), ("raw[24]", "raw[23]")):
+            with self.subTest(after=after):
+                probe = declaration_probe(inventory(source), {}, include=source.replace(before, after), api="XRT_API")
+                self.assertIn("offsetof(event, payload.text.start)", probe)
+                self.assertIn("offsetof(event, payload.text.callback)", probe)
+                proc = subprocess.run(["gcc", "-std=gnu11", "-Wall", "-Werror", "-fsyntax-only", "-x", "c", "-"],
+                                      input=probe, text=True, capture_output=True, timeout=30)
+                if after:
+                    self.assertNotEqual(proc.returncode, 0)
+                    self.assertIn("static assertion failed", proc.stderr)
+                else:
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_swapped_middle_fields_same_size(self):
         source = "typedef struct info { int Total, Idle, Busy, Pending; } info;\n"
         probe = declaration_probe(inventory(source), {}, include=source.replace("Idle, Busy", "Busy, Idle"),
