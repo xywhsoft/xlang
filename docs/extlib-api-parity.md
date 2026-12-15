@@ -22,7 +22,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 278 个、Linux x64 有 276 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 282 个、Linux x64 有 280 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB、Jieba 和 libusb，
@@ -36,7 +36,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
 | PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 | 24 |
 | RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 | 25 |
-| RocksDB | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-storage-20261215.json) | 44 | 42 |
+| RocksDB | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-batches-20261215.json) | 48 | 46 |
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
 | GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
 | ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
@@ -1256,6 +1256,32 @@ Linux 启用 ASan、UBSan 和泄漏检测。2.0.0 与 2.8.0 的独立程序均�
 尚有 8 / 5 个 `rocksdb_options_*` 名称没有引用，包括合并运算符、日志器和压实过滤器。
 普通写批次、部分打开模式、回调及仅 C++ 提供的功能仍需补齐。
 [2.9.0 验收记录与逐函数映射](../dev/release-materials/provenance/extlib-api-parity-rocksdb-storage-20261215.json)
+
+### RocksDB 2.10.0 候选包
+
+[写批次示例](../lib/bindings/kv_native/examples/batches.xl)演示保存点、回滚、序列化和恢复。
+`WriteBatch` 还支持分片键值、单次删除、范围删除、日志记录、访问回调和时间戳。
+普通写批次与索引写批次分别核验。恢复时校验每条记录和非默认列族的 ID。
+编码没有数据库身份，调用方需要传入目标库的列族。恢复支持用户写操作和日志数据，
+遇到内部事务或引擎记录会拒绝。访问期间借用的字节只能在回调内读取或复制。
+
+| 原生调用跟踪 | Windows 11.1.1 | Linux 9.11.2 |
+| --- | ---: | ---: |
+| 普通写批次实际调用函数数 / 公开函数数 | 37/37 | 35/35 |
+| 普通写批次调用次数，每种运行方式 | 287 | 287 |
+| 所有跟踪组实际调用的不同函数数 | 327 | 315 |
+| 公开声明和导出交集内有引用的函数名 | 888/1,048 | 822/881 |
+
+[跟踪工具](../tools/check_rocksdb_transactions.py)在 2.9 的参数上增加 `--include-batches`。
+JIT 与独立 AOT 分别命中每一个跟踪目标。两平台各通过九组原生回归，Linux 同时启用
+ASan、UBSan 和泄漏检测。两端均复测 2.0.0 和 2.9.0 独立程序加载新桥接库，
+另测过期数据压实清除。引用数包含内部依赖，不能由此推断行为覆盖率。
+
+两个锁定 SDK 的时间戳更新器按范围的两个端点推进保护信息索引，但每个范围只存一个校验值。
+开启逐键保护后，在范围删除处及后续记录更新非零宽度的时间戳会在修改前被拒绝。
+上游 C 追加函数丢弃详细状态，绑定可检测拒绝，无法给出具体原因。自定义合并与压实回调、
+部分打开模式和仅 C++ 提供的功能仍需补齐。
+[2.10.0 验收记录与逐函数映射](../dev/release-materials/provenance/extlib-api-parity-rocksdb-batches-20261215.json)
 
 ## libusb 2.1.0 候选包
 
