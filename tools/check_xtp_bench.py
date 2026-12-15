@@ -5,7 +5,8 @@ from check_xtp import PACKAGE, PEERS, check_installed
 
 
 WORKLOADS = {"xtp": ("table", "decode", "find", "size", "visit", "iterate", "buffer", "twice",
-                     "reader", "frame", "split", "idle", "cached", "cachedSplit", "prepare")}
+                     "reader", "frame", "split", "idle", "cached", "cachedSplit", "prepare",
+                     "session", "lanes", "sessionInfo", "inbound", "offer", "drain", "batch")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

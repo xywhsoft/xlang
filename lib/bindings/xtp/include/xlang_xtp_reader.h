@@ -13,6 +13,18 @@ typedef struct XL6XtpReaderConfig {
     uint64_t ReceiveTimeoutUs;
 } XL6XtpReaderConfig;
 
+static inline XL6XtpReaderConfig xl6XtpReaderOptions(xtpreaderconfig c)
+{
+    return (XL6XtpReaderConfig){c.Codec, c.Mode, c.RetainBytes, c.MaxStorageBytes, c.MaxWorkBytes,
+        c.MaxFrames, c.MaxConsecutiveBad, c.MaxBad, c.ReceiveTimeoutUs};
+}
+
+static inline xtpreaderconfig xl6XtpReaderNativeOptions(const XL6XtpReaderConfig* c)
+{
+    return (xtpreaderconfig){c->Codec, (xtpinputmode)c->Mode, c->RetainBytes, c->MaxStorageBytes,
+        c->MaxWorkBytes, c->MaxFrames, c->MaxConsecutiveBad, c->MaxBad, c->ReceiveTimeoutUs, NULL, NULL};
+}
+
 typedef struct XL6XtpReaderOwner {
     xrtownershipref reference;
     bool (*Hold)(const void*);

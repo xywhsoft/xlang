@@ -1,0 +1,120 @@
+import "xtp" as t
+
+class Sink
+    t.OutputView? offer = null
+    t.Accepted? accepted = null
+    int count = 0
+    int completed = 0
+    int discarded = 0
+end
+
+func main(...) as int
+    auto sink = Sink()
+    auto session = t.Session.open(t.Session.configInit(),
+        func(t.SessionView source, t.MessageView message) as t.Decision
+            return t.Delivery.accept()
+        end,
+        func(t.SessionView control, t.CompletionView completion)
+            auto state = completion.info()
+            if state.Reason == t.XTP_FINISH_LOCAL_ERROR then
+                assert state.Knowledge == t.XTP_KNOW_NOT_SENT and state.LocalResult == t.XTP_E_LIMIT
+                sink.discarded += 1
+            else
+                assert state.Reason == t.XTP_FINISH_SENT
+                sink.completed += 1
+            end
+        end)
+    t.Lane stream
+    stream.ID = 1
+    stream.Reliable = true
+    t.Lane record
+    record.ID = 2
+    record.Mode = t.XTP_INPUT_RECORD
+    record.RecordLimit = 150
+    array<t.Lane> lanes = [stream, record]
+    auto ok, id = session.bind(false, true, uint64(0), lanes)
+    assert ok == t.XTP_OK
+    t.Message message
+    message.Type = t.XTP_NOTIFY
+    message.CommandKind = t.XTP_COMMAND_ID
+    message.CommandID = 11
+    t.SubmitOptions options
+    options.LaneID = 1
+    auto ready, op = session.submit(message, b"", b"ok", options, uint64(1))
+    assert ready == t.XTP_OK
+    auto rejected, a = session.drain(1, func(t.OutputView view, t.Accepted accepted) as c_int
+        sink.offer = view
+        sink.accepted = accepted
+        assert view.info().LaneID == 1 and view.size() == 34
+        assert view.data().length == 34
+        accepted.report(c_size(3))
+        return t.XTP_E_LIMIT
+    end, uint64(2))
+    assert rejected == t.XTP_E_LIMIT and a.Calls == 1 and a.Bytes == 3 and a.Frames == 0
+    auto stale = sink.offer
+    auto invalid = sink.accepted
+    if stale == null or invalid == null then throw RuntimeError "no writer call" end
+    bool expired = false
+    try
+        stale.data()
+    catch Error
+        expired = true
+    end
+    assert expired
+    expired = false
+    try
+        invalid.report(c_size(1))
+    catch Error
+        expired = true
+    end
+    assert expired
+    auto blocked, b = session.drain(1, func(t.OutputView view, t.Accepted accepted) as c_int
+        assert view.size() == 31
+        return t.XTP_AGAIN
+    end, uint64(2))
+    assert blocked == t.XTP_AGAIN and b.Bytes == 0 and b.Calls == 1
+    bool caught = false
+    try
+        session.drain(1, func(t.OutputView view, t.Accepted accepted) as c_int
+            accepted.report(c_size(1))
+            if view.size() > 0 then throw RuntimeError "write interrupted" end
+            return t.XTP_OK
+        end, uint64(3))
+    catch RuntimeError
+        caught = true
+    end
+    assert caught and session.lastWrite().Bytes == 1 and session.lastWrite().Frames == 0
+    t.WriteBudget budget
+    budget.Bytes = 15
+    budget.Frames = 2
+    budget.ChunkBytes = 8
+    t.Writer send = func(t.OutputView view, t.Accepted accepted) as c_int
+        assert view.info().Mode == t.XTP_INPUT_STREAM and view.size() <= 8
+        sink.count += int(view.size())
+        accepted.report(view.size())
+        return t.XTP_OK
+    end
+    auto partial, c = session.drain(1, send, budget, uint64(4))
+    assert partial == t.XTP_AGAIN and c.Bytes == 15 and c.Calls == 2 and sink.count == 15
+    budget.Bytes = 16
+    auto flushed, d = session.drain(1, send, budget, uint64(5))
+    assert flushed == t.XTP_OK and d.Bytes == 15 and d.Frames == 1 and sink.count == 30
+    assert sink.completed == 1
+    options.LaneID = 2
+    auto sent, token = session.submit(message, b"", b"ok", options, uint64(6))
+    assert sent == t.XTP_OK
+    auto wrong, zero = session.drain(2, func(t.OutputView view, t.Accepted accepted) as c_int
+        accepted.report(c_size(1))
+        return t.XTP_OK
+    end, uint64(7))
+    assert wrong == t.XTP_E_STATE and zero.Bytes == 0
+    auto dropped, last = session.drain(2, func(t.OutputView view, t.Accepted accepted) as c_int
+        assert view.size() == 34
+        return t.XTP_E_LIMIT
+    end, uint64(8))
+    assert dropped == t.XTP_DROPPED and last.Dropped == 1 and last.Bytes == 0 and sink.discarded == 1
+    assert session.close(uint64(9)) == t.XTP_CLOSED
+    session.release()
+    println("xtp drain accepted prefixes, writer lifetime and record drops passed")
+    return 0
+end

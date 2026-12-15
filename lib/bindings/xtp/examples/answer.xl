@@ -1,0 +1,50 @@
+import "xtp" as t
+
+// 收到请求后在回调中使用该请求的令牌回复。
+func onMessage(t.SessionView control, t.MessageView item) as t.Decision
+    auto info = item.info()
+    if info.Type != t.XTP_REQUEST then return t.Delivery.busy() end
+    println(encoding.decodeUtf8(item.body()))
+    assert control.reply(info.Request, t.XTP_STATUS_OK, b"pong", uint64(1)) == t.XTP_OK
+    return t.Delivery.accept()
+end
+
+func main(...) as int
+    auto config = t.Session.configInit()
+    auto session = t.Session.open(config, onMessage)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_STREAM
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        // 仅用于本地内存练习，显式允许明文。
+        auto status, id = session.bind(false, true, uint64(0), lanes)
+        if status != t.XTP_OK then throw RuntimeError "绑定通道失败" end
+        t.Header request
+        request.Type = t.XTP_REQUEST
+        request.MessageID = uint64(7)
+        request.CommandKind = t.XTP_COMMAND_ID
+        request.CommandID = 42
+        auto wire = Buffer(36)
+        assert wire.resize(36)
+        auto encoded, size = t.Codec.encode(wire, config.Reader.Codec, request, b"", b"ping")
+        assert encoded == t.XTP_OK and size == 36
+        auto read, progress = session.input(id, lane.ID, wire, false, uint64(1))
+        assert read == t.XTP_OK and progress.Frames == 1
+        auto sent, out, data = session.output()
+        if sent != t.XTP_OK or data == null then throw RuntimeError "没有应答" end
+        auto code, frame = t.Codec.decode(config.Reader.Codec, data)
+        assert code == t.XTP_OK and frame.Packet.Type == t.XTP_RESPONSE
+        println(frame.Packet.MessageID, encoding.decodeUtf8(t.Codec.slice(data, frame.Body)))
+        assert session.advance(out.Ticket, c_size(data.length), uint64(2)) == t.XTP_OK
+    finally
+        auto closing = session.close(uint64(100))
+        while closing == t.XTP_AGAIN
+            closing = session.close(uint64(100))
+        end
+        assert closing == t.XTP_CLOSED
+        session.release()
+    end
+    return 0
+end

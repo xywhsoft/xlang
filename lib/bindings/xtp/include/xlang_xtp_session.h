@@ -1,0 +1,278 @@
+#ifndef XLANG_XTP_SESSION_H
+#define XLANG_XTP_SESSION_H
+
+#include "xlang_xtp_reader.h"
+
+typedef struct XL6XtpConfig {
+    XL6XtpReaderConfig Reader;
+    size_t MaxPending, MaxIncomingRequests, MaxLanes, MaxTxFrames, MaxTxBytes, BatchBytes;
+    size_t ResponseReserveBytes, ResponseReserveFrames, MaxResponseBytes, MaxSessionBytes, DedupWindow;
+    uint64_t DefaultOperationTimeoutUs, IncomingRequestTimeoutUs;
+    xtpdeliveryconfig Delivery;
+} XL6XtpConfig;
+
+typedef struct XL6XtpEvents {
+    xtpdecision (*OnMessage)(xtpsession*, const xtpmessageview*, void*);
+    void (*OnComplete)(xtpsession*, const xtpcompletion*, void*);
+    void (*OnFault)(xtpsession*, const xtpfault*, void*);
+    void* Data;
+} XL6XtpEvents;
+
+typedef struct XL6XtpSession {
+    xtpsession* Native;
+    XL6XtpReaderOwner Owner;
+    xtpreadprogress LastProgress;
+    xtpwriteprogress LastWrite;
+} XL6XtpSession;
+
+typedef struct XL6XtpMessageInfo {
+    unsigned int Type;
+    uint64_t MessageID;
+    unsigned int CommandKind, CommandID, ParamKind;
+    size_t ParamCount;
+    xtprequesttoken Request;
+} XL6XtpMessageInfo;
+
+typedef struct XL6XtpCompletionInfo {
+    xtpoperationtoken Operation;
+    unsigned int Type;
+    uint64_t MessageID;
+    unsigned int Reason, Knowledge;
+    int LocalResult;
+    bool HasRemoteStatus;
+    int Status;
+    unsigned int ParamKind;
+    size_t ParamCount;
+} XL6XtpCompletionInfo;
+
+typedef struct XL6XtpMessage {
+    unsigned int Type, CommandKind, CommandID;
+} XL6XtpMessage;
+
+typedef struct XL6XtpOptions {
+    uint64_t DeadlineUs;
+    unsigned int LaneID;
+    bool Replay;
+} XL6XtpOptions;
+
+typedef struct XL6XtpOutputInfo {
+    xtpoutputticket Ticket;
+    uint64_t BindingID, DeadlineUs;
+    unsigned int LaneID, Mode;
+    bool Reliable;
+    unsigned char Priority;
+    size_t Frames;
+} XL6XtpOutputInfo;
+
+extern const XL6_ForeignViewDescriptorV1 xl6XtpSessionPolicy;
+void xl6XtpConfigInit(XL6XtpConfig*);
+int xl6XtpSessionCreate(const XL6XtpConfig*, const XL6XtpEvents*, const XL6XtpReaderOwner*, XL6XtpSession**);
+void xl6XtpSessionRollback(XL6XtpSession*);
+
+/* Emit the checked release only for programs that actually use an owned
+ * session. A codec-only standalone need not link the foreign-view runtime. */
+static inline bool xl6XtpSessionRelease(XL6_ForeignView* view)
+{
+    XL6_ForeignViewCallV1 call = {0};
+    if (!xl6ForeignViewCallBeginV1(view, &call, NULL, 0)) return false;
+    xtpinfo info;
+    bool closed = xtpInfo(((const XL6XtpSession*)call.raw)->Native, &info) == XTP_OK && info.Closed;
+    bool ended = xl6ForeignViewCallEndV1(&call);
+    if (!ended) return false;
+    if (!closed) {
+        xrtSetErrorInfo(XERR_STATE, "xtp.session", XTP_E_STATE, "finish closing the XTP session before release");
+        return false;
+    }
+    return xl6ForeignViewCloseV1(view);
+}
+
+static inline void xl6XtpFaultInfo(const xtpfault* fault, xtpfault* info) { *info = *fault; }
+
+static inline void xl6XtpMessageInfo(const xtpmessageview* m, XL6XtpMessageInfo* info)
+{
+    *info = (XL6XtpMessageInfo){m->Type, m->MessageID, m->Command.Kind,
+        m->Command.Kind == XTP_COMMAND_ID ? m->Command.As.ID : 0, m->Params.Kind, m->Params.Count, m->Request};
+}
+
+static inline void xl6XtpCompletionInfo(const xtpcompletion* c, XL6XtpCompletionInfo* info)
+{
+    *info = (XL6XtpCompletionInfo){c->Operation, c->Type, c->MessageID, c->Reason, c->Knowledge,
+        c->LocalResult, c->HasRemoteStatus, c->Status, c->Params.Kind, c->Params.Count};
+}
+
+static inline void xl6XtpMessageName(const xtpmessageview* m, xbytesview* output)
+{
+    xstrview name = m->Command.Kind == XTP_COMMAND_NAME ? m->Command.As.Name : (xstrview){"", 0};
+    *output = (xbytesview){(const uint8_t*)name.Data, name.Size};
+}
+
+static inline void xl6XtpMessageBody(const xtpmessageview* m, xbytesview* data) { *data = m->Body; }
+static inline void xl6XtpMessagePacket(const xtpmessageview* m, xbytesview* data) { *data = m->Packet; }
+
+static inline void xl6XtpCompletionBody(const xtpcompletion* c, xbytesview* data)
+{
+    *data = c->Body.Size ? c->Body : (xbytesview){(const uint8_t*)"", 0};
+}
+
+static inline void xl6XtpCompletionPacket(const xtpcompletion* c, xbytesview* data)
+{
+    *data = c->Packet.Size ? c->Packet : (xbytesview){(const uint8_t*)"", 0};
+}
+
+static inline int xl6XtpSessionBind(XL6XtpSession* s, bool authenticated, bool allowPlaintext, uint64_t nowUs,
+    const xtplane* lanes, size_t count, uint64_t* id)
+{
+    xtpbinding binding = {lanes, count, authenticated, allowPlaintext, NULL};
+    return xtpBind(s->Native, &binding, nowUs, id);
+}
+
+static inline int xl6XtpSessionUnbind(XL6XtpSession* s, uint64_t binding, uint64_t nowUs)
+{
+    return xtpUnbind(s->Native, binding, nowUs);
+}
+
+static inline int xl6XtpSessionInput(XL6XtpSession* s, uint64_t binding, unsigned int lane,
+    const void* input, size_t size, bool recordEnd, uint64_t nowUs, xtpreadprogress* progress)
+{
+    *progress = (xtpreadprogress){0};
+    int rc = xtpInput(s->Native, binding, lane, (xbytesview){input, size}, recordEnd, nowUs, progress);
+    if (rc != XTP_E_ARGUMENT && rc != XTP_E_STATE) s->LastProgress = *progress;
+    return rc;
+}
+
+static inline int xl6XtpSessionRange(XL6XtpSession* s, uint64_t binding, unsigned int lane,
+    const void* data, size_t size, size_t offset, size_t count, bool recordEnd, uint64_t nowUs,
+    xtpreadprogress* progress)
+{
+    if (offset > size || count > size - offset) return XTP_E_ARGUMENT;
+    const uint8_t* first = count ? (const uint8_t*)data + offset : NULL;
+    return xl6XtpSessionInput(s, binding, lane, first, count, recordEnd, nowUs, progress);
+}
+
+static inline void xl6XtpSessionProgress(const XL6XtpSession* s, xtpreadprogress* p) { *p = s->LastProgress; }
+
+static inline int xl6XtpSessionEnd(XL6XtpSession* s, uint64_t binding, unsigned int lane, uint64_t nowUs)
+{
+    return xtpEnd(s->Native, binding, lane, nowUs);
+}
+
+static inline int xl6XtpSessionResume(XL6XtpSession* s, uint64_t binding, unsigned int lane, uint64_t nowUs)
+{
+    return xtpResume(s->Native, binding, lane, nowUs);
+}
+
+static inline xtpmessage xl6XtpNativeMessage(const XL6XtpMessage* message, xbytesview name, xbytesview body)
+{
+    xtpcommand command = {(xtpcommandkind)message->CommandKind, {0}};
+    if (command.Kind == XTP_COMMAND_ID) command = xtpCmdID(message->CommandID);
+    if (command.Kind == XTP_COMMAND_NAME) command = xtpCmdName((xstrview){(const char*)name.Data, name.Size});
+    return (xtpmessage){(xtpmessagekind)message->Type, command, xtpTable(NULL, 0), body};
+}
+
+typedef struct XL6XtpItem {
+    XL6XtpMessage Message;
+    xbytesview Name, Body;
+    XL6XtpOptions Options;
+} XL6XtpItem;
+
+typedef struct XL6XtpOperations {
+    size_t Count;
+    xtpoperationtoken Entries[XTP_BATCH_MAX];
+} XL6XtpOperations;
+
+int xl6XtpSessionViewBatch(xtpsession*, uint64_t, const XL6XtpItem*, size_t, XL6XtpOperations*);
+
+static inline int xl6XtpSessionBatch(XL6XtpSession* s, uint64_t nowUs, const XL6XtpItem* items,
+    size_t count, XL6XtpOperations* operations)
+{
+    return xl6XtpSessionViewBatch(s->Native, nowUs, items, count, operations);
+}
+
+static inline int xl6XtpSessionBindDelivery(XL6XtpSession* s, bool authenticated, const xtpdeliveryproof* proof,
+    uint64_t nowUs, const xtplane* lanes, size_t count, uint64_t* id)
+{
+    xtpbinding binding = {lanes, count, authenticated, false, proof};
+    return xtpBind(s->Native, &binding, nowUs, id);
+}
+
+static inline int xl6XtpSessionViewSubmit(xtpsession* s, const XL6XtpMessage* message, xbytesview name,
+    xbytesview body, const XL6XtpOptions* options, uint64_t nowUs, xtpoperationtoken* token)
+{
+    xtpmessage m = xl6XtpNativeMessage(message, name, body);
+    xtpsubmitoptions opts = {options->DeadlineUs, options->LaneID, options->Replay, NULL};
+    return xtpSubmit(s, &m, &opts, nowUs, token);
+}
+
+static inline int xl6XtpSessionSubmit(XL6XtpSession* s, const XL6XtpMessage* message, xbytesview name,
+    xbytesview body, const XL6XtpOptions* options, uint64_t nowUs, xtpoperationtoken* token)
+{
+    return xl6XtpSessionViewSubmit(s->Native, message, name, body, options, nowUs, token);
+}
+
+static inline int xl6XtpSessionViewReply(xtpsession* s, xtprequesttoken request, int status,
+    xbytesview body, uint64_t nowUs)
+{
+    xtpresponse response = {status, xtpTable(NULL, 0), body};
+    return xtpReply(s, request, &response, nowUs);
+}
+
+static inline int xl6XtpSessionReply(XL6XtpSession* s, xtprequesttoken request, int status,
+    xbytesview body, uint64_t nowUs)
+{
+    return xl6XtpSessionViewReply(s->Native, request, status, body, nowUs);
+}
+
+static inline void xl6XtpOutputInfo(const xtpoutput* o, XL6XtpOutputInfo* info)
+{
+    *info = (XL6XtpOutputInfo){o->Ticket, o->BindingID, o->DeadlineUs, o->LaneID, o->Mode, o->Reliable,
+        o->Priority, o->Frames};
+}
+
+static inline size_t xl6XtpOutputSize(const xtpoutput* o) { return o->Data.Size; }
+static inline void xl6XtpOutputData(const xtpoutput* o, xbytesview* data) { *data = o->Data; }
+static inline void xl6XtpAccepted(size_t* accepted, size_t count) { *accepted = count; }
+
+static inline int xl6XtpSessionDrain(XL6XtpSession* s, unsigned int lane, xtpwriteproc write, void* data,
+    const xtpwritebudget* budget, uint64_t nowUs, xtpwriteprogress* progress)
+{
+    *progress = (xtpwriteprogress){0};
+    int rc = xtpDrain(s->Native, lane, write, data, budget, nowUs, progress);
+    s->LastWrite = *progress;
+    return rc;
+}
+
+static inline void xl6XtpSessionWritten(const XL6XtpSession* s, xtpwriteprogress* p) { *p = s->LastWrite; }
+
+/* Keep the native status independent from checked view conversion.
+ * Copy the borrowed offer before the caller may enter this session again. */
+static inline int xl6XtpSessionOutput(XL6XtpSession* s, unsigned int lane, int* status,
+    XL6XtpOutputInfo* info, xbytesview* data)
+{
+    xtpoutput o;
+    *status = xtpOutput(s->Native, lane, &o);
+    if (*status == XTP_OK) {
+        xl6XtpOutputInfo(&o, info);
+        *data = o.Data;
+    } else {
+        *info = (XL6XtpOutputInfo){0};
+        *data = (xbytesview){0};
+    }
+    return 1;
+}
+
+static inline int xl6XtpSessionAdvance(XL6XtpSession* s, xtpoutputticket ticket, size_t count, uint64_t nowUs)
+{
+    return xtpAdvance(s->Native, ticket, count, nowUs);
+}
+
+static inline int xl6XtpSessionDrive(XL6XtpSession* s, uint64_t nowUs, uint64_t* due)
+{
+    return xtpDrive(s->Native, nowUs, due);
+}
+
+static inline int xl6XtpSessionClose(XL6XtpSession* s, uint64_t nowUs) { return xtpClose(s->Native, nowUs); }
+static inline int xl6XtpSessionViewClose(xtpsession* s, uint64_t nowUs) { return xtpClose(s, nowUs); }
+static inline int xl6XtpSessionInfo(const XL6XtpSession* s, xtpinfo* info) { return xtpInfo(s->Native, info); }
+static inline int xl6XtpSessionViewInfo(const xtpsession* s, xtpinfo* info) { return xtpInfo(s, info); }
+
+#endif

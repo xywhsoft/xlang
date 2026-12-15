@@ -1,0 +1,48 @@
+import "xtp" as t
+
+// output 给出本轮可发送的内容，advance 报告实际接收的字节数。
+func onMessage(t.SessionView control, t.MessageView item) as t.Decision
+    return t.Delivery.accept()
+end
+
+func main(...) as int
+    auto config = t.Session.configInit()
+    auto session = t.Session.open(config, onMessage)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_STREAM
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        // 仅用于本地内存练习，显式允许明文。
+        auto status, id = session.bind(false, true, uint64(0), lanes)
+        if status != t.XTP_OK then throw RuntimeError "绑定通道失败" end
+        t.Message message
+        message.Type = t.XTP_NOTIFY
+        message.CommandKind = t.XTP_COMMAND_ID
+        message.CommandID = 7
+        t.SubmitOptions options
+        options.LaneID = lane.ID
+        auto queued, operation = session.submit(message, b"", b"ok", options, uint64(1))
+        assert queued == t.XTP_OK
+        auto first, offer, data = session.output()
+        if first != t.XTP_OK or data == null then throw RuntimeError "没有可发送数据" end
+        println(data.length)
+        // 模拟下层只接收前三个字节。后续使用新的发送凭据。
+        assert session.advance(offer.Ticket, c_size(3), uint64(2)) == t.XTP_OK
+        auto again, rest, tail = session.output()
+        if again != t.XTP_OK or tail == null then throw RuntimeError "缺少剩余数据" end
+        println(tail.length)
+        assert session.advance(rest.Ticket, c_size(tail.length), uint64(3)) == t.XTP_OK
+        auto empty, unused, none = session.output()
+        println(empty == t.XTP_AGAIN and none == null)
+    finally
+        auto closing = session.close(uint64(100))
+        while closing == t.XTP_AGAIN
+            closing = session.close(uint64(100))
+        end
+        assert closing == t.XTP_CLOSED
+        session.release()
+    end
+    return 0
+end

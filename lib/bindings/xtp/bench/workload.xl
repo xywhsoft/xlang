@@ -70,6 +70,97 @@ func measureReader(int count, c_int scenario, bytes input)
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+func messageReceived(p.SessionView session, p.MessageView item) as p.Decision
+    if item.info().Type != p.XTP_NOTIFY then return p.Delivery.busy() end
+    return p.Delivery.accept()
+end
+
+func writeOffer(p.OutputView output, p.Accepted accepted) as c_int
+    accepted.report(output.size())
+    return p.XTP_OK
+end
+
+func measureSession(int count, c_int scenario, bytes input)
+    auto config = p.Session.configInit()
+    p.MessageHandler receiveMessage = messageReceived
+    p.Writer write = writeOffer
+    if scenario == 15 then
+        auto prior = heap()
+        auto started = now()
+        for i in range(count)
+            auto instance = p.Session.open(config, receiveMessage)
+            assert instance.close(uint64(1)) == p.XTP_CLOSED
+            instance.release()
+        end
+        auto elapsedCreate = now() - started
+        auto current = heap()
+        println(count, elapsedCreate, current.Allocations - prior.Allocations, current.Reallocations - prior.Reallocations)
+        return
+    end
+    auto session = p.Session.open(config, receiveMessage)
+    p.Lane lane
+    lane.ID = 1
+    lane.Reliable = true
+    array<p.Lane> lanes = [lane]
+    if scenario != 16 then
+        auto status, id = session.bind(false, true, uint64(1), lanes)
+        assert status == p.XTP_OK and id == 1
+    end
+    p.Message message
+    message.Type = p.XTP_NOTIFY
+    message.CommandKind = p.XTP_COMMAND_ID
+    message.CommandID = 7
+    p.SubmitOptions options
+    options.LaneID = 1
+    bytes name = b""
+    bytes body = b"hi"
+    array<p.Message> messages = [message, message]
+    array<p.SubmitOptions> choices = [options, options]
+    array<bytes> names = [name, name]
+    array<bytes> bodies = [body, body]
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 16 then
+            auto ok, next = session.bind(false, true, uint64(1), lanes)
+            assert ok == p.XTP_OK and session.unbind(next, uint64(1)) == p.XTP_OK
+        elseif scenario == 17 then
+            auto result, info = session.info()
+            assert result == p.XTP_OK and info.Bound and info.BindingID == 1 and info.Pending == 0
+        elseif scenario == 18 then
+            auto read, progress = session.input(uint64(1), 1, input, false, uint64(1))
+            assert read == p.XTP_OK and progress.Used == 58 and progress.Frames == 1
+        elseif scenario == 19 or scenario == 20 then
+            auto queued, op = session.submit(message, name, body, options, uint64(1))
+            assert queued == p.XTP_OK
+            if scenario == 19 then
+                auto offered, offer, data = session.output(1)
+                if offered != p.XTP_OK or data == null then throw RuntimeError "missing frame" end
+                assert data.length == 34 and offer.Frames == 1
+                assert session.advance(offer.Ticket, c_size(data.length), uint64(1)) == p.XTP_OK
+            else
+                auto flushed, n = session.drain(1, write, uint64(1))
+                assert flushed == p.XTP_OK and n.Bytes == 34 and n.Frames == 1
+            end
+        elseif scenario == 21 then
+            auto submitted, ops = session.submitBatch(uint64(1), messages, names, bodies, choices)
+            assert submitted == p.XTP_OK and ops.Count == 2
+            auto sent, done = session.drain(1, write, uint64(1))
+            assert sent == p.XTP_OK and done.Bytes == 68 and done.Frames == 2
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    auto checked, totals = session.info()
+    assert checked == p.XTP_OK
+    if scenario == 18 then assert totals.Messages == uint64(count) end
+    if scenario == 19 or scenario == 20 then assert totals.Completed == uint64(count) end
+    if scenario == 21 then assert totals.Completed == uint64(count * 2) end
+    assert session.close(uint64(1)) == p.XTP_CLOSED
+    session.release()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
@@ -85,6 +176,10 @@ func measure(bool native, int count, c_int scenario)
     array<bytes> keys = [b"z", b"aa"]
     array<bytes> values = [b"\x00ab", b""]
     bytes input = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
+    if scenario >= 15 then
+        measureSession(count, scenario, input)
+        return
+    end
     if scenario >= 8 then
         measureReader(count, scenario, input)
         return
@@ -166,6 +261,13 @@ func main(...) as int
     if name == "cached" then mode = 12 end
     if name == "cachedSplit" then mode = 13 end
     if name == "prepare" then mode = 14 end
+    if name == "session" then mode = 15 end
+    if name == "lanes" then mode = 16 end
+    if name == "sessionInfo" then mode = 17 end
+    if name == "inbound" then mode = 18 end
+    if name == "offer" then mode = 19 end
+    if name == "drain" then mode = 20 end
+    if name == "batch" then mode = 21 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

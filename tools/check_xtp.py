@@ -1,4 +1,4 @@
-"""Qualify the XTP 3.0 codec and reader with the full XWS and XRUDP provider set."""
+"""Qualify the XTP 3.0 codec, reader and session with the full XWS and XRUDP provider set."""
 
 import argparse
 import hashlib
@@ -31,11 +31,24 @@ CONTRACTS = {"packets": "xtp packet boundaries passed", "params": "xtp table and
              "visit_failures": "xtp visitor invalid input, exception cleanup and allocation failure guard passed",
              "reader": "xtp reader fragments, pause, record drops and deadlines passed",
              "reader_failures": "xtp reader callback errors, reentry and expiry passed",
-             "reader_allocations": "xtp reader allocation rollback and prefix progress passed"}
+             "reader_allocations": "xtp reader allocation rollback and prefix progress passed",
+             "duplex": "xtp session duplex, short writes and request lifetime passed",
+             "session_pressure": "xtp session lanes, pause, record limits and bounded close passed",
+             "session_failures": "xtp session handler failure and callback expiry passed",
+             "session_allocations": "xtp session allocation failures, retry and retirement passed",
+             "submit_batch": "xtp atomic submission, operation tokens and batch prefixes passed",
+             "session_delivery": "xtp delivery lost ack, retained push and deduplication passed",
+             "drain": "xtp drain accepted prefixes, writer lifetime and record drops passed"}
 EXAMPLES = {"limits": "1048576 64 256", "packet": "35 42 true", "table": "true 0\ntrue",
             "array": "true 3", "delivery": "256 5 -1", "iterate": "topic 4\nnote 0",
             "stream": "12 0\nhi\n22 1", "pause": "0 0\n42\n32 1",
-            "records": "true\n1 1 1", "deadline": "110\ntrue\ntrue"}
+            "records": "true\n1 1 1", "deadline": "110\ntrue\ntrue",
+            "lanes": "1 true\n2 true",
+            "offer": "34\n31\ntrue",
+            "batch": "2 2 68",
+            "answer": "ping\n7 pong",
+            "writer": "8\n8\n8\n8\n2\n34 1",
+            "operation_deadline": "20\ntrue true"}
 CONTROLS = {"codec_control": ("codec_peer.c", "0")}
 CODEC = {
     "xtpCodecConfigInit": ["configInit"],
@@ -58,7 +71,29 @@ READER = {
     "xtpReaderDrive": ["Reader.drive"],
     "xtpReaderInfo": ["Reader.info", "ReaderView.info"],
 }
-MAPPING = {**CODEC, **READER}
+SESSION = {
+    "xtpConfigInit": ["Session.configInit"],
+    "xtpCreate": ["Session.open", "MessageView.info", "MessageView.name",
+                  "MessageView.body", "MessageView.packet", "CompletionView.info",
+                  "CompletionView.body", "CompletionView.packet", "FaultView.info"],
+    "xtpDestroy": ["Session.release"],
+    "xtpBind": ["Session.bind", "Session.bindDelivery"],
+    "xtpUnbind": ["Session.unbind"],
+    "xtpInput": ["Session.input", "Session.inputRange", "Session.lastProgress"],
+    "xtpEnd": ["Session.finish"],
+    "xtpResume": ["Session.resume"],
+    "xtpSubmit": ["Session.submit", "SessionView.submit"],
+    "xtpSubmitBatch": ["Session.submitBatch", "SessionView.submitBatch"],
+    "xtpReply": ["Session.reply", "SessionView.reply"],
+    "xtpOutput": ["Session.output"],
+    "xtpAdvance": ["Session.advance"],
+    "xtpDrain": ["Session.drain", "Session.lastWrite", "OutputView.info",
+                  "OutputView.data", "OutputView.size", "Accepted.report"],
+    "xtpDrive": ["Session.drive"],
+    "xtpClose": ["Session.close", "SessionView.close"],
+    "xtpInfo": ["Session.info", "SessionView.info"],
+}
+MAPPING = {**CODEC, **READER, **SESSION}
 INLINE = {"xtpDeliveryConfigInit": "configInit", "xtpAccept": "accept", "xtpBusy": "busy",
           "xtpPause": "pause", "xtpReject": "reject", "xtpCommandIsName": "FrameView.commandIsName"}
 SCOPED = {
@@ -81,6 +116,44 @@ SCOPED = {
     "Reader.drive": "xl6XtpReaderDrive",
     "Reader.info": "xl6XtpReaderInfo",
     "ReaderView.info": "xl6XtpReaderViewInfo",
+    "OutputView.info": "xl6XtpOutputInfo",
+    "OutputView.size": "xl6XtpOutputSize",
+    "OutputView.data": "xl6XtpOutputData",
+    "Accepted.report": "xl6XtpAccepted",
+    "FaultView.info": "xl6XtpFaultInfo",
+    "MessageView.info": "xl6XtpMessageInfo",
+    "MessageView.name": "xl6XtpMessageName",
+    "MessageView.body": "xl6XtpMessageBody",
+    "MessageView.packet": "xl6XtpMessagePacket",
+    "CompletionView.info": "xl6XtpCompletionInfo",
+    "CompletionView.body": "xl6XtpCompletionBody",
+    "CompletionView.packet": "xl6XtpCompletionPacket",
+    "SessionView.info": "xl6XtpSessionViewInfo",
+    "SessionView.close": "xl6XtpSessionViewClose",
+    "SessionView.submit": "xl6XtpSessionViewSubmit",
+    "SessionView.submitBatch": "xl6XtpSessionViewBatch",
+    "SessionView.reply": "xl6XtpSessionViewReply",
+    "Session.configInit": "xl6XtpConfigInit",
+    "Session.open": "xl6XtpSessionCreate",
+    "Session.info": "xl6XtpSessionInfo",
+    "Session.bind": "xl6XtpSessionBind",
+    "Session.bindDelivery": "xl6XtpSessionBindDelivery",
+    "Session.unbind": "xl6XtpSessionUnbind",
+    "Session.input": "xl6XtpSessionInput",
+    "Session.inputRange": "xl6XtpSessionRange",
+    "Session.lastProgress": "xl6XtpSessionProgress",
+    "Session.finish": "xl6XtpSessionEnd",
+    "Session.resume": "xl6XtpSessionResume",
+    "Session.submit": "xl6XtpSessionSubmit",
+    "Session.submitBatch": "xl6XtpSessionBatch",
+    "Session.reply": "xl6XtpSessionReply",
+    "Session.output": "xl6XtpSessionOutput",
+    "Session.advance": "xl6XtpSessionAdvance",
+    "Session.drain": "xl6XtpSessionDrain",
+    "Session.lastWrite": "xl6XtpSessionWritten",
+    "Session.drive": "xl6XtpSessionDrive",
+    "Session.close": "xl6XtpSessionClose",
+    "Session.release": "xl6XtpSessionRelease",
 }
 TRANSPORT = {"xtpTcpWrite", "xtpTlsWrite", "xtpTlsPolicyInit", "xtpWsBegin", "xtpWsData",
              "xtpWsEnd", "xtpWsWrite", "xtpXrudpWrite"}
@@ -101,9 +174,20 @@ def language_mapping(table, source):
         'export extern "xtpreader*" class ReaderView @header("xlang_xtp_reader.h") @lifetime("callback")',
         'export typedef ReaderFrame = func(ReaderView,FrameView) as c_uint',
         'export typedef ReaderDrop = func(ReaderView,c_int)',
+        'export extern "const xtpoutput*" class OutputView @header("xlang_xtp_session.h") @lifetime("callback")',
+        'export extern "size_t*" class Accepted @header("xlang_xtp_session.h") @lifetime("callback")',
+        'export typedef Writer = func(OutputView,Accepted) as c_int',
+        'export extern "const xtpfault*" class FaultView @header("xlang_xtp_session.h") @lifetime("callback")',
+        'export extern "const xtpmessageview*" class MessageView @header("xlang_xtp_session.h") @lifetime("callback")',
+        'export extern "const xtpcompletion*" class CompletionView @header("xlang_xtp_session.h") @lifetime("callback")',
+        'export extern "xtpsession*" class SessionView @header("xlang_xtp_session.h") @lifetime("callback")',
+        'export typedef MessageHandler = func(SessionView,MessageView) as Decision',
+        'export typedef CompletionHandler = func(SessionView,CompletionView)',
+        'export typedef FaultHandler = func(SessionView,FaultView)',
+        'export extern "XL6XtpSession*" class Session @header("xlang_xtp_session.h") @lifetime("owned") @policy("xl6XtpSessionPolicy")',
     ]
     if any(source.splitlines().count(line) != 1 for line in required):
-        raise ValueError("invalid reader lifetime or handler type")
+        raise ValueError("invalid XTP lifetime or handler type")
     owner_class = None
     for row in source.splitlines():
         line = row.strip()
@@ -123,13 +207,17 @@ def language_mapping(table, source):
             owner_class = None
         if line.startswith(("static extern ", "extern ")):
             if owner_class is None:
-                if line != ('extern "xl6XtpReaderRollback" @header("xlang_xtp_reader.h") @no_raise '
-                            '@nonblocking @c_result("local_drop") func _dropReader(Reader reader)'):
+                for target in ("Reader", "Session"):
+                    rollback = (f'extern "xl6Xtp{target}Rollback" @header("xlang_xtp_{target.lower()}.h") '
+                                f'@no_raise @nonblocking @c_result("local_drop") func _drop{target}({target} {target.lower()})')
+                    if line == rollback:
+                        methods.setdefault((None, "_drop" + target, "xl6Xtp" + target + "Rollback"), []).append(line)
+                        break
+                else:
                     raise ValueError(f"unexpected XTP helper {line}")
-                methods.setdefault((None, "_dropReader", "xl6XtpReaderRollback"), []).append(line)
                 continue
             prefix = (r'static extern "(\w+)" @header\("xlang_xtp_codec\.h"\)'
-                      if line.startswith("static ") and owner_class != "Reader" else
+                      if line.startswith("static ") and owner_class not in ("Reader", "Session") else
                       r'static extern "(\w+)"' if line.startswith("static ") else r'extern "(\w+)"')
             match = re.fullmatch(prefix + r' @no_raise .*?func (\w+)\(.*', line)
             if not match:
@@ -153,22 +241,47 @@ def language_mapping(table, source):
             tag = f'@c_sync_callback({slot},-1,0,"last","xlang_xtp_codec.h")'
             if any(tag not in row for row in lines):
                 raise ValueError(f"missing synchronous visitor for {member}")
-        if count == 2:
+        if count == 2 and member != "Session.drain":
             inputs = {kind for row in lines for kind in re.findall(r"\b(bytes|Buffer) input", row)}
             if inputs != {"bytes", "Buffer"}:
                 raise ValueError(f"wrong XTP input pair for {member}")
         return lines
 
-    if len(methods.pop((None, "_dropReader", "xl6XtpReaderRollback"), [])) != 1:
-        raise ValueError("missing or duplicate reader rollback")
+    for target in ("Reader", "Session"):
+        if len(methods.pop((None, "_drop" + target, "xl6Xtp" + target + "Rollback"), [])) != 1:
+            raise ValueError(f"missing or duplicate {target} rollback")
     mapping = {}
     for symbol, names in MAPPING.items():
         signatures = []
         for name in names:
             entry = symbol if symbol == "xtpCodecConfigInit" else "xl6Xtp" + name[0].upper() + name[1:]
-            dual = name in ("decode", "paramAt", "paramFind", "visit", "Reader.input", "Reader.inputRange")
+            dual = name in ("decode", "paramAt", "paramFind", "visit", "Reader.input", "Reader.inputRange",
+                            "Session.input", "Session.inputRange", "Session.drain")
             signatures.extend(take(name, entry, 2 if dual else 1))
         mapping[symbol] = dict(c=single(table["functions"][symbol]), language=signatures)
+    session_create = mapping["xtpCreate"]["language"][0]
+    for tag in ('@c_ref(0)', '@c_pack(1,"XL6XtpEvents",1,3)', '@c_pack_callback_group(1,"Data",2)',
+                '@c_result("owned_view")', '@factory(3,0,_dropSession)'):
+        if session_create.count(tag) != 1:
+            raise ValueError(f"invalid XTP session factory {tag}")
+    for slot, role in enumerate(("OnMessage", "OnComplete", "OnFault"), 1):
+        if (f'@c_pack_field(1,"{role}",{slot},"owned_callback")' not in session_create
+                or f'@c_owned_callback({slot},-1,"XL6XtpReaderOwner",0)' not in session_create):
+            raise ValueError(f"wrong XTP session callback {role}")
+    for line in mapping["xtpSubmitBatch"]["language"]:
+        for tag in ('@c_array_group(2,1,4,"size_t",5)', '@c_array_record(2,"XL6XtpItem")',
+                    '@c_array_field(2,"Message",0,"value")', '@c_array_field(2,"Options",3,"value")',
+                    '@c_outputs(-1,4)', 'as (c_int,Operations)'):
+            if tag not in line:
+                raise ValueError(f"invalid XTP batch projection {tag}")
+    drains = mapping["xtpDrain"]["language"][:2]
+    if (any('@c_sync_callback(1,-1,-4,"first","xlang_xtp_session.h")' not in line
+            or '@c_outputs(-1,6)' not in line for line in drains)
+            or sum('@c_ref(2)' in line for line in drains) != 1
+            or sum('@c_null(4,"const xtpwritebudget*")' in line for line in drains) != 1):
+        raise ValueError("invalid XTP drain callback or budget")
+    if '@c_output_view(4,"bytes")' not in mapping["xtpOutput"]["language"][0]:
+        raise ValueError("missing XTP output conversion")
     reader_create = mapping["xtpReaderCreate"]["language"][0]
     for tag in ('@c_ref(0)', '@c_pack(1,"XL6XtpReaderEvents",1,2)', '@c_pack_callback_group(1,"Data",2)',
                 '@c_pack_field(1,"Frame",1,"owned_callback")', '@c_pack_field(1,"Drop",2,"owned_callback")',
@@ -286,11 +399,12 @@ def audit(xrt, sdk, out):
         raise ValueError("stale XTP Core modules")
     source = PACKAGE / "src/codec.xl"
     reader = PACKAGE / "src/reader.xl"
-    if (data["artifact"]["xlSources"] != ["src/codec.xl", "src/reader.xl"]
-            or data["artifact"]["cSources"] != ["native/xtp.c", "native/codec.c", "native/reader.c"]):
+    session = PACKAGE / "src/session.xl"
+    if (data["artifact"]["xlSources"] != ["src/codec.xl", "src/reader.xl", "src/session.xl"]
+            or data["artifact"]["cSources"] != ["native/xtp.c", "native/codec.c", "native/reader.c", "native/session.c"]):
         raise ValueError("unexpected XTP source set")
     mapping, constants = language_mapping(table, source.read_text(encoding="utf8") + "\n" +
-                                          reader.read_text(encoding="utf8"))
+                                          reader.read_text(encoding="utf8") + "\n" + session.read_text(encoding="utf8"))
     abi = out / "abi.c"
     code = probe(table, constants)
     write_text(abi, code)
@@ -343,7 +457,7 @@ def audit(xrt, sdk, out):
                   linkDependencies=LINK, objects=objects, codec=objects["sdk-full"], codecFields=fields,
                   probeSha256=sha256(abi), negative=negative, constants=constants, mapping=mapping,
                   unmapped=sorted(exports - MAPPING.keys()), sourceSha256=sha256(source),
-                  readerSourceSha256=sha256(reader))
+                  readerSourceSha256=sha256(reader), sessionSourceSha256=sha256(session))
     write_text(out / "report.json", json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
 
@@ -355,7 +469,7 @@ def check_installed(root):
         for path in (f"vendor/{name}.h", "vendor/LICENSE"):
             if sha256(pkg / path) != sha256(original / path):
                 raise ValueError(f"wrong {name} input {path}")
-    for adapter in ("native/codec.c", "native/reader.c"):
+    for adapter in ("native/codec.c", "native/reader.c", "native/session.c"):
         if sha256(PACKAGE / adapter) != sha256(root / "xtp" / adapter):
             raise ValueError(f"stale xtp adapter {adapter}")
     for folder in ("examples", "include", "src"):

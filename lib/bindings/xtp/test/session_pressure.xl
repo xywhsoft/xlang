@@ -1,0 +1,145 @@
+import "xtp" as t
+
+class Events
+    int messages = 0
+    int faults = 0
+    int closed = 0
+    int sent = 0
+    bool stop = false
+    t.FaultView? fault = null
+end
+
+func sessionWith(t.SessionConfig config, Events e) as t.Session
+    return t.Session.open(config, func(t.SessionView control, t.MessageView message) as t.Decision
+        assert message.info().Type == t.XTP_NOTIFY and message.body() == b"hi"
+        e.messages += 1
+        if e.messages == 1 then return t.Delivery.pause() end
+        if e.stop then assert control.close(uint64(10)) == t.XTP_OK end
+        return t.Delivery.accept()
+    end, func(t.SessionView control, t.CompletionView completion)
+        auto item = completion.info()
+        assert item.Type == t.XTP_NOTIFY and not item.HasRemoteStatus
+        assert completion.body() == b"" and completion.packet() == b""
+        if item.Reason == t.XTP_FINISH_CLOSED then
+            e.closed += 1
+        elseif item.Reason == t.XTP_FINISH_SENT then
+            e.sent += 1
+        else
+            throw RuntimeError "unexpected completion"
+        end
+    end, func(t.SessionView control, t.FaultView fault)
+        e.fault = fault
+        assert fault.info().LaneID == 2 and not fault.info().Fatal
+        e.faults += 1
+    end)
+end
+
+func receive(array<t.Lane> lanes)
+    auto events = Events()
+    auto session = sessionWith(t.Session.configInit(), events)
+    auto denied, missing = session.bind(false, false, uint64(0), lanes)
+    assert denied == t.XTP_E_ARGUMENT
+    auto duplicate, invalid = session.bind(false, true, uint64(0), [lanes[0], lanes[0]])
+    assert duplicate == t.XTP_E_ARGUMENT
+    auto bound, id = session.bind(false, true, uint64(1), lanes)
+    assert bound == t.XTP_OK
+    auto reject, ignored = session.input(id, 1, b"", true, uint64(1))
+    assert reject == t.XTP_E_ARGUMENT
+    bytes packet = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
+    auto paused, a = session.input(id, 1, packet, false, uint64(2))
+    assert paused == t.XTP_PAUSED and a.Used == 0
+    assert session.resume(id, 1, uint64(3)) == t.XTP_OK
+    auto done, b = session.inputRange(id, 1, Buffer(packet), a.Used, c_size(58), false, uint64(4))
+    assert done == t.XTP_OK and b.Used == 58 and events.messages == 2
+    auto dropped, c = session.input(id, 2, b"x", true, uint64(4))
+    assert dropped == t.XTP_DROPPED and c.Dropped == 1 and events.faults == 1
+    auto expired = events.fault
+    if expired == null then throw RuntimeError "missing fault" end
+    bool stale = false
+    try
+        expired.info()
+    catch Error
+        stale = true
+    end
+    assert stale
+    assert session.finish(id, 1, uint64(5)) == t.XTP_END
+    assert session.unbind(id, uint64(6)) == t.XTP_OK
+    auto again, newID = session.bind(false, true, uint64(7), lanes)
+    assert again == t.XTP_OK and newID > id
+    auto old, zero = session.input(id, 1, packet, false, uint64(8))
+    assert old == t.XTP_E_STATE
+    events.stop = true
+    auto stop, final = session.input(newID, 1, packet, false, uint64(9))
+    assert stop == t.XTP_CLOSED and events.messages == 3
+    assert session.lastProgress().Used == 58
+    session.release()
+end
+
+func send(array<t.Lane> lanes)
+    auto events = Events()
+    auto config = t.Session.configInit()
+    auto limits = config.Reader
+    limits.MaxFrames = 2
+    config.Reader = limits
+    auto session = sessionWith(config, events)
+    auto bound, id = session.bind(false, true, uint64(1), lanes)
+    assert bound == t.XTP_OK
+    bool rejected = false
+    try
+        session.release()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    t.Message m
+    m.Type = t.XTP_REQUEST
+    m.CommandKind = t.XTP_COMMAND_ID
+    m.CommandID = 1
+    t.SubmitOptions options
+    options.LaneID = 2
+    auto bad, notQueued = session.submit(m, b"", b"hi", options, uint64(1))
+    assert bad == t.XTP_E_STATE
+    m.Type = t.XTP_NOTIFY
+    auto queued, token = session.submit(m, b"", b"hi", options, uint64(1))
+    assert queued == t.XTP_OK
+    auto status, info, data = session.output(2)
+    if status != t.XTP_OK or data == null then throw RuntimeError "missing record" end
+    assert info.Mode == t.XTP_INPUT_RECORD and not info.Reliable
+    assert session.advance(info.Ticket, c_size(1), uint64(2)) == t.XTP_E_ARGUMENT
+    assert session.advance(info.Ticket, c_size(data.length), uint64(2)) == t.XTP_OK
+    assert events.sent == 1
+    options.LaneID = 1
+    for i in range(8)
+        auto ok, op = session.submit(m, b"", b"hi", options, uint64(3))
+        assert ok == t.XTP_OK
+    end
+    auto offered, batch, wire = session.output(1)
+    if offered != t.XTP_OK or wire == null then throw RuntimeError "missing aggregate" end
+    assert batch.Frames == 2 and wire.length == 68
+    auto first = session.close(uint64(4))
+    assert first == t.XTP_AGAIN and events.closed == 2
+    auto rc, closing = session.info()
+    assert rc == t.XTP_OK and closing.Closing and not closing.Closed
+    assert session.advance(batch.Ticket, c_size(68), uint64(5)) == t.XTP_E_STATE
+    auto second, due = session.drive(uint64(5))
+    assert second == t.XTP_AGAIN and due == 0 and events.closed == 4
+    assert session.close(uint64(6)) == t.XTP_AGAIN
+    assert session.close(uint64(7)) == t.XTP_CLOSED and events.closed == 8
+    assert session.close(uint64(7)) == t.XTP_CLOSED
+    session.release()
+end
+
+func main(...) as int
+    t.Lane stream
+    stream.ID = 1
+    stream.Reliable = true
+    t.Lane record
+    record.ID = 2
+    record.Mode = t.XTP_INPUT_RECORD
+    record.RecordLimit = 100
+    array<t.Lane> lanes = [stream, record]
+    receive(lanes)
+    send(lanes)
+    println("xtp session lanes, pause, record limits and bounded close passed")
+    return 0
+end

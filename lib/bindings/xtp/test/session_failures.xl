@@ -1,0 +1,113 @@
+import "xtp" as t
+
+class Journal
+    int delivered = 0
+    int finished = 0
+    bool fatal = false
+    bool fail = true
+    t.SessionView? saved = null
+    t.MessageView? message = null
+    t.CompletionView? completion = null
+end
+
+func inbound(Journal journal, bytes packet, array<t.Lane> lanes)
+    auto session = t.Session.open(t.Session.configInit(),
+        func(t.SessionView control, t.MessageView item) as t.Decision
+            journal.saved = control
+            journal.message = item
+            journal.delivered += 1
+            if journal.fail then throw RuntimeError "message failed" end
+            return t.Delivery.accept()
+        end, null,
+        func(t.SessionView control, t.FaultView error)
+            auto info = error.info()
+            journal.fatal = info.Fatal and info.Reason == t.XTP_E_STATE
+        end)
+    auto bound, id = session.bind(false, true, uint64(1), lanes)
+    assert bound == t.XTP_OK
+    bool failed = false
+    try
+        session.input(id, 1, packet, false, uint64(2))
+    catch RuntimeError
+        failed = true
+    end
+    auto status, info = session.info()
+    assert failed and journal.fatal and journal.delivered == 1
+    assert status == t.XTP_OK and info.Closed and session.lastProgress().Used == 58
+    assert session.close(uint64(3)) == t.XTP_CLOSED
+    session.release()
+    auto old = journal.saved
+    auto previous = journal.message
+    if old == null or previous == null then throw RuntimeError "missing message or control" end
+    bool expired = false
+    try
+        old.info()
+    catch Error
+        expired = true
+    end
+    assert expired
+    expired = false
+    try
+        previous.packet()
+    catch Error
+        expired = true
+    end
+    assert expired
+end
+
+func outgoing(Journal journal, array<t.Lane> lanes)
+    auto session = t.Session.open(t.Session.configInit(),
+        func(t.SessionView control, t.MessageView message) as t.Decision
+            return t.Delivery.busy()
+        end,
+        func(t.SessionView control, t.CompletionView done)
+            journal.finished += 1
+            journal.completion = done
+            if journal.fail then throw RuntimeError "completion failed" end
+        end)
+    auto bound, id = session.bind(false, true, uint64(1), lanes)
+    assert bound == t.XTP_OK
+    t.Message message
+    message.Type = t.XTP_NOTIFY
+    message.CommandKind = t.XTP_COMMAND_ID
+    t.SubmitOptions options
+    options.DeadlineUs = uint64(10)
+    auto queued, operation = session.submit(message, b"", b"", options, uint64(2))
+    assert queued == t.XTP_OK
+    auto rc, out, wire = session.output()
+    if rc != t.XTP_OK or wire == null then throw RuntimeError "missing output" end
+    bool failed = false
+    try
+        session.advance(out.Ticket, c_size(wire.length), uint64(3))
+    catch RuntimeError
+        failed = true
+    end
+    auto status, after = session.info()
+    assert failed and journal.finished == 1 and status == t.XTP_OK
+    assert after.Completed == 1 and after.TxFrames == 0
+    auto stale = journal.completion
+    if stale == null then throw RuntimeError "missing completion" end
+    bool expired = false
+    try
+        stale.info()
+    catch Error
+        expired = true
+    end
+    assert expired
+    journal.fail = false
+    auto sent, token = session.submit(message, b"", b"", options, uint64(4))
+    assert sent == t.XTP_OK
+    assert session.close(uint64(4)) == t.XTP_CLOSED and journal.finished == 2
+    session.release()
+end
+
+func main(...) as int
+    t.Lane lane
+    lane.ID = 1
+    lane.Reliable = true
+    array<t.Lane> lanes = [lane]
+    inbound(Journal(), b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi", lanes)
+    outgoing(Journal(), lanes)
+    println("xtp session handler failure and callback expiry passed")
+    return 0
+end

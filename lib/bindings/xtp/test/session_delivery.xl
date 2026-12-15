@@ -1,0 +1,109 @@
+import "xtp" as t
+
+// All identities are local fixture data for the in-memory delivery contract.
+func proof(bool peer, bool resume) as t.DeliveryProof
+    t.DeliveryProof result
+    result.UntilUs = uint64(1000000)
+    auto identity = result.Identity
+    identity.SessionID[0] = 1
+    identity.Domain[0] = 2
+    identity.Local[0] = 3
+    identity.Peer[0] = 4
+    if peer then
+        identity.Local[0] = 4
+        identity.Peer[0] = 3
+    end
+    result.Identity = identity
+    result.LifetimeUs = uint64(1000)
+    result.PeerReceiveFloor = uint64(1)
+    result.PeerResultFloor = uint64(1)
+    result.Resume = resume
+    result.StateRetained = true
+    result.OldBindingDetached = resume
+    return result
+end
+
+class Events
+    int received = 0
+    int completed = 0
+end
+
+func openSession(Events events) as t.Session
+    auto config = t.Session.configInit()
+    auto delivery = t.Delivery.configInit()
+    delivery.MaxLifetimeUs = uint64(1000)
+    delivery.RetryMinUs = uint64(50)
+    delivery.RetryMaxUs = uint64(200)
+    config.Delivery = delivery
+    config.MaxResponseBytes = 256
+    config.DefaultOperationTimeoutUs = uint64(800)
+    config.IncomingRequestTimeoutUs = uint64(400)
+    return t.Session.open(config, func(t.SessionView control, t.MessageView item) as t.Decision
+        assert item.info().Type == t.XTP_PUSH and item.body() == b"notice"
+        events.received += 1
+        return t.Delivery.accept()
+    end, func(t.SessionView control, t.CompletionView item)
+        auto state = item.info()
+        assert state.Reason == t.XTP_FINISH_ACK and state.Knowledge == t.XTP_KNOW_ACCEPTED
+        events.completed += 1
+    end)
+end
+
+func take(t.Session session, uint64 nowUs) as bytes
+    auto code, offer, data = session.output()
+    if code != t.XTP_OK or data == null then throw RuntimeError "missing frame" end
+    assert session.advance(offer.Ticket, c_size(data.length), nowUs) == t.XTP_OK
+    return data
+end
+
+func main(...) as int
+    t.Lane lane
+    lane.ID = 1
+    lane.Reliable = true
+    array<t.Lane> lanes = [lane]
+    auto sent = Events()
+    auto received = Events()
+    auto a = openSession(sent)
+    auto b = openSession(received)
+    auto missing, none = a.bind(false, true, uint64(0), lanes)
+    assert missing == t.XTP_E_STATE
+    auto denied, absent = a.bindDelivery(false, proof(false, false), uint64(0), lanes)
+    assert denied == t.XTP_E_ARGUMENT
+    auto left, aid = a.bindDelivery(true, proof(false, false), uint64(0), lanes)
+    auto right, bid = b.bindDelivery(true, proof(true, false), uint64(0), lanes)
+    assert left == t.XTP_OK and right == t.XTP_OK
+    t.Message message
+    message.Type = t.XTP_PUSH
+    message.CommandKind = t.XTP_COMMAND_ID
+    message.CommandID = 1
+    t.SubmitOptions options
+    options.Replay = true
+    auto queued, operation = a.submit(message, b"", b"notice", options, uint64(0))
+    assert queued == t.XTP_OK
+    auto packet = take(a, uint64(0))
+    auto input, p = b.input(bid, 1, packet, false, uint64(0))
+    assert input == t.XTP_OK and p.Frames == 1 and received.received == 1
+    auto lost = take(b, uint64(0))
+    assert lost.length == 32 and sent.completed == 0
+    assert a.unbind(aid, uint64(100)) == t.XTP_OK
+    assert b.unbind(bid, uint64(100)) == t.XTP_OK
+    auto read, state = a.info()
+    assert read == t.XTP_OK and state.Suspended and state.Retained == 1
+    auto again, aid2 = a.bindDelivery(true, proof(false, true), uint64(100), lanes)
+    auto waiting, bid2 = b.bindDelivery(true, proof(true, true), uint64(100), lanes)
+    assert again == t.XTP_OK and waiting == t.XTP_OK and aid2 != aid and bid2 != bid
+    auto repeated = take(a, uint64(100))
+    assert repeated == packet
+    auto duplicate, second = b.input(bid2, 1, repeated, false, uint64(100))
+    assert duplicate == t.XTP_OK and received.received == 1
+    auto response = take(b, uint64(100))
+    auto accepted, last = a.input(aid2, 1, response, false, uint64(100))
+    assert accepted == t.XTP_OK and sent.completed == 1
+    auto code, done = a.info()
+    assert code == t.XTP_OK and done.Attempts == 2 and done.Retained == 0
+    assert a.close(uint64(101)) == t.XTP_CLOSED and b.close(uint64(101)) == t.XTP_CLOSED
+    a.release()
+    b.release()
+    println("xtp delivery lost ack, retained push and deduplication passed")
+    return 0
+end

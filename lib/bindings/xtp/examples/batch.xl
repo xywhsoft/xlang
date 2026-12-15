@@ -1,0 +1,45 @@
+import "xtp" as t
+
+// 两条通知一次提交，可靠流允许把两帧合在同一次输出中。
+func onMessage(t.SessionView control, t.MessageView item) as t.Decision
+    return t.Delivery.accept()
+end
+
+func main(...) as int
+    auto config = t.Session.configInit()
+    auto session = t.Session.open(config, onMessage)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_STREAM
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        // 仅用于本地内存练习，显式允许明文。
+        auto status, id = session.bind(false, true, uint64(0), lanes)
+        if status != t.XTP_OK then throw RuntimeError "绑定通道失败" end
+        t.Message message
+        message.Type = t.XTP_NOTIFY
+        message.CommandKind = t.XTP_COMMAND_ID
+        message.CommandID = 7
+        t.SubmitOptions options
+        options.LaneID = lane.ID
+        array<t.Message> messages = [message, message]
+        array<bytes> names = [b"", b""]
+        array<bytes> bodies = [b"hi", b"ok"]
+        array<t.SubmitOptions> choices = [options, options]
+        auto code, tokens = session.submitBatch(uint64(1), messages, names, bodies, choices)
+        assert code == t.XTP_OK
+        auto offered, batch, wire = session.output()
+        if offered != t.XTP_OK or wire == null then throw RuntimeError "没有可发送数据" end
+        println(tokens.Count, batch.Frames, wire.length)
+        assert session.advance(batch.Ticket, c_size(wire.length), uint64(2)) == t.XTP_OK
+    finally
+        auto closing = session.close(uint64(100))
+        while closing == t.XTP_AGAIN
+            closing = session.close(uint64(100))
+        end
+        assert closing == t.XTP_CLOSED
+        session.release()
+    end
+    return 0
+end

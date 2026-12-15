@@ -9,11 +9,13 @@
     "cSources": [
       "native/xtp.c",
       "native/codec.c",
-      "native/reader.c"
+      "native/reader.c",
+      "native/session.c"
     ],
     "xlSources": [
       "src/codec.xl",
-      "src/reader.xl"
+      "src/reader.xl",
+      "src/session.xl"
     ],
     "includeDirs": [
       "include"

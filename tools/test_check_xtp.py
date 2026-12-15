@@ -1,4 +1,4 @@
-"""Check codec and reader mappings independently of the provider build."""
+"""Check codec, reader and session mappings independently of the provider build."""
 
 import re
 import unittest
@@ -12,6 +12,7 @@ class CodecMapping(unittest.TestCase):
     def setUpClass(cls):
         cls.source = (PACKAGE / "src/codec.xl").read_text(encoding="utf8")
         cls.source += "\n" + (PACKAGE / "src/reader.xl").read_text(encoding="utf8")
+        cls.source += "\n" + (PACKAGE / "src/session.xl").read_text(encoding="utf8")
         header = (PACKAGE / "vendor/xtp.h").read_text(encoding="utf8")
         cls.table = inventory(header[header.index("#ifndef XTP_TYPES_H"):
                                      header.index("#ifndef XTP_H\n")])
@@ -20,7 +21,7 @@ class CodecMapping(unittest.TestCase):
         mapping, constants = language_mapping(self.table, self.source)
         self.assertEqual(mapping.keys(), MAPPING.keys() | INLINE.keys())
         self.assertEqual((len(self.table["functions"]), len(self.table["inline"])), (42, 10))
-        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (17, 6, 72))
+        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (34, 6, 72))
         self.assertEqual(constants["XTP_E_LIMIT"], -2)
         self.assertEqual(constants["XTP_WIRE_VERSION"], 3)
 
@@ -69,6 +70,17 @@ class CodecMapping(unittest.TestCase):
             with self.subTest(change=old), self.assertRaises(ValueError):
                 language_mapping(self.table, self.source.replace(old, new))
 
+    def test_session_handlers(self):
+        for old, new in (("xtpsession*", "xtpsession**"), ("@factory(3,0,_dropSession)", ""),
+                         ("func(SessionView,MessageView) as Decision", "func(SessionView,MessageView) as c_int"),
+                         ('@c_pack_field(1,"OnComplete",2,', '@c_pack_field(1,"OnComplete",3,'),
+                         ('@c_owned_callback(3,-1,', '@c_owned_callback(2,-1,'),
+                         ('@c_sync_callback(1,-1,-4,', '@c_sync_callback(1,-1,0,'),
+                         ('@c_null(4,"const xtpwritebudget*")', ''), ('@c_output_view(4,"bytes")', ''),
+                         ('@c_array_field(2,"Options",3,', '@c_array_field(2,"Options",0,')):
+            with self.subTest(change=old), self.assertRaises(ValueError):
+                language_mapping(self.table, self.source.replace(old, new))
+
     def test_array_layout_and_output_slots(self):
         mapping, _ = language_mapping(self.table, self.source)
         for write in (False, True):
@@ -93,8 +105,9 @@ class CodecMapping(unittest.TestCase):
 
     def test_record_members(self):
         types = {"size_t": "c_size", "uint64_t": "uint64", "bool": "bool", "int32_t": "c_int", "xtpaction": "c_uint",
-                 "xtpresult": "c_int", "uint32_t": "c_uint"}
-        for name in ("xtpcodecconfig", "xtpdecision", "xtpdeliveryconfig", "xtpreaderinfo", "xtpreadprogress"):
+                 "xtpresult": "c_int", "uint32_t": "c_uint", "xtpinputmode": "c_uint"}
+        for name in ("xtpcodecconfig", "xtpdecision", "xtpdeliveryconfig", "xtpreaderinfo", "xtpreadprogress",
+                     "xtplane", "xtpfault", "xtpinfo", "xtpwritebudget", "xtpwriteprogress"):
             members = []
             for field in self.table["records"][name][0]["fieldDeclarations"]:
                 kind, names = field.split(maxsplit=1)

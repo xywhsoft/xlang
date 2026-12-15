@@ -4,8 +4,7 @@ void xl6XtpReaderConfigInit(XL6XtpReaderConfig* output)
 {
     xtpreaderconfig c;
     xtpReaderConfigInit(&c);
-    *output = (XL6XtpReaderConfig){c.Codec, c.Mode, c.RetainBytes, c.MaxStorageBytes, c.MaxWorkBytes,
-        c.MaxFrames, c.MaxConsecutiveBad, c.MaxBad, c.ReceiveTimeoutUs};
+    *output = xl6XtpReaderOptions(c);
 }
 
 static bool allowClose(void* raw)
@@ -47,8 +46,7 @@ void xl6XtpReaderRollback(XL6XtpReader* reader)
 int xl6XtpReaderCreate(const XL6XtpReaderConfig* c, const XL6XtpReaderEvents* hooks,
     const XL6XtpReaderOwner* owner, XL6XtpReader** output)
 {
-    const xtpreaderconfig config = {c->Codec, (xtpinputmode)c->Mode, c->RetainBytes, c->MaxStorageBytes,
-        c->MaxWorkBytes, c->MaxFrames, c->MaxConsecutiveBad, c->MaxBad, c->ReceiveTimeoutUs, NULL, NULL};
+    const xtpreaderconfig config = xl6XtpReaderNativeOptions(c);
     const xtpreaderevents events = {hooks->Frame, hooks->Drop};
     xtpreader* native = NULL;
     xtpresult code = xtpReaderCreate(&config, &events, hooks->Data, &native);

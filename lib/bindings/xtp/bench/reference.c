@@ -73,12 +73,96 @@ fail:
     return 0;
 }
 
+static xtpdecision receiveMessage(xtpsession* s, const xtpmessageview* item, void* user)
+{
+    (void)s;
+    (void)user;
+    return item->Type == XTP_NOTIFY ? xtpAccept() : xtpBusy();
+}
+
+static xtpresult writeOffer(void* user, const xtpoutput* offer, size_t* accepted)
+{
+    (void)user;
+    *accepted = offer->Data.Size;
+    return XTP_OK;
+}
+
+static int measureSession(size_t count, int scenario, xbytesview input, XtpSample* sample)
+{
+    xtpconfig config;
+    xtpConfigInit(&config);
+    xtpevents events = {.OnMessage = receiveMessage};
+    xtplane lane = {1, XTP_INPUT_STREAM, true, 0};
+    xtpbinding binding = {&lane, 1, false, true, NULL};
+    xtpsession* s = NULL;
+    uint64_t id = 0;
+    if (scenario != 15 && xtpCreate(&config, &events, NULL, &s) != XTP_OK) return 0;
+    if (s && scenario != 16 && (xtpBind(s, &binding, 1, &id) != XTP_OK || id != 1)) goto fail;
+    xtpmessage message = {XTP_NOTIFY, xtpCmdID(7), xtpTable(NULL, 0), {(const uint8_t*)"hi", 2}};
+    xtpsubmitoptions option = {.LaneID = 1};
+    xtpmessage messages[2] = {message, message};
+    xtpsubmitoptions options[2] = {option, option};
+    xtpinfo info;
+    XtpSample before;
+    xtpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 15) {
+            xtpsession* instance = NULL;
+            if (xtpCreate(&config, &events, NULL, &instance) != XTP_OK ||
+                xtpClose(instance, 1) != XTP_CLOSED || xtpDestroy(instance) != XTP_OK) return 0;
+        } else if (scenario == 16) {
+            if (xtpBind(s, &binding, 1, &id) != XTP_OK || xtpUnbind(s, id, 1) != XTP_OK) goto fail;
+        } else if (scenario == 17) {
+            if (xtpInfo(s, &info) != XTP_OK || !info.Bound || info.BindingID != 1 || info.Pending) goto fail;
+        } else if (scenario == 18) {
+            xtpreadprogress p;
+            if (xtpInput(s, 1, 1, input, false, 1, &p) != XTP_OK || p.Used != 58 || p.Frames != 1) goto fail;
+        } else if (scenario == 19 || scenario == 20) {
+            xtpoperationtoken op;
+            if (xtpSubmit(s, &message, &option, 1, &op) != XTP_OK) goto fail;
+            if (scenario == 19) {
+                xtpoutput out;
+                if (xtpOutput(s, 1, &out) != XTP_OK || out.Data.Size != 34 || out.Frames != 1 ||
+                    xtpAdvance(s, out.Ticket, out.Data.Size, 1) != XTP_OK) goto fail;
+            } else {
+                xtpwriteprogress p;
+                if (xtpDrain(s, 1, writeOffer, NULL, NULL, 1, &p) != XTP_OK || p.Bytes != 34 || p.Frames != 1)
+                    goto fail;
+            }
+        } else if (scenario == 21) {
+            xtpoperationtoken ops[2];
+            xtpwriteprogress p;
+            if (xtpSubmitBatch(s, messages, 2, options, 1, ops) != XTP_OK ||
+                xtpDrain(s, 1, writeOffer, NULL, NULL, 1, &p) != XTP_OK || p.Bytes != 68 || p.Frames != 2)
+                goto fail;
+        } else goto fail;
+    }
+    double elapsed = xrtTimer() - start;
+    xtpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    if (!s) return 1;
+    if (xtpInfo(s, &info) != XTP_OK || (scenario == 18 && info.Messages != count) ||
+        ((scenario == 19 || scenario == 20) && info.Completed != count) ||
+        (scenario == 21 && info.Completed != count * 2)) goto fail;
+    return xtpClose(s, 1) == XTP_CLOSED && xtpDestroy(s) == XTP_OK;
+fail:
+    if (s) {
+        while (xtpClose(s, 1) == XTP_AGAIN) {}
+        xtpDestroy(s);
+    }
+    return 0;
+}
+
 int xtpReference(size_t count, int scenario, XtpSample* sample)
 {
     static const unsigned char input[] = {
         'x','t','p',3,58,0,0,0,0,0,0,0,0,0,0,0,5,0,4,0,20,0,0,0,0,0,0,0,0,0,0,0,
         'p','o','s','t',2,0,1,0,4,0,0,0,2,0,6,0,0,0,'z',0,'a','b','a','a','h','i'
     };
+    if (scenario >= 15) return measureSession(count, scenario, (xbytesview){input, sizeof(input)}, sample);
     if (scenario >= 8) return measureReader(count, scenario, (xbytesview){input, sizeof(input)}, sample);
     unsigned char output[sizeof(input)];
     xtpcodecconfig config;

@@ -1,0 +1,48 @@
+import "xtp" as t
+
+// 提交后不发送，观察期限到达时操作的完成原因。
+func onMessage(t.SessionView control, t.MessageView item) as t.Decision
+    return t.Delivery.accept()
+end
+
+func onDone(t.SessionView control, t.CompletionView completion)
+    auto result = completion.info()
+    println(result.Reason == t.XTP_FINISH_TIMEOUT, result.Knowledge == t.XTP_KNOW_NOT_SENT)
+end
+
+func main(...) as int
+    auto config = t.Session.configInit()
+    auto session = t.Session.open(config, onMessage, onDone)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_STREAM
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        // 仅用于本地内存练习，显式允许明文。
+        auto status, id = session.bind(false, true, uint64(0), lanes)
+        if status != t.XTP_OK then throw RuntimeError "绑定通道失败" end
+        t.Message message
+        message.Type = t.XTP_REQUEST
+        message.CommandKind = t.XTP_COMMAND_ID
+        message.CommandID = 7
+        t.SubmitOptions options
+        options.LaneID = lane.ID
+        options.DeadlineUs = uint64(20)
+        auto queued, op = session.submit(message, b"", b"ok", options, uint64(1))
+        assert queued == t.XTP_OK
+        auto waiting, due = session.drive(uint64(19))
+        assert waiting == t.XTP_OK
+        println(due)
+        auto result, next = session.drive(due)
+        assert result == t.XTP_OK and next == 0
+    finally
+        auto closing = session.close(uint64(100))
+        while closing == t.XTP_AGAIN
+            closing = session.close(uint64(100))
+        end
+        assert closing == t.XTP_CLOSED
+        session.release()
+    end
+    return 0
+end

@@ -1,0 +1,36 @@
+import "xtp" as t
+
+// 同一组通道重新绑定后，要改用新的绑定编号。
+func onMessage(t.SessionView control, t.MessageView item) as t.Decision
+    return t.Delivery.accept()
+end
+
+func main(...) as int
+    auto config = t.Session.configInit()
+    auto session = t.Session.open(config, onMessage)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_STREAM
+        lane.Reliable = true
+        array<t.Lane> lanes = [lane]
+        // 仅用于本地内存练习，显式允许明文。
+        auto status, id = session.bind(false, true, uint64(0), lanes)
+        if status != t.XTP_OK then throw RuntimeError "绑定通道失败" end
+        auto result, info = session.info()
+        assert result == t.XTP_OK
+        println(id, info.Bound)
+        assert session.unbind(id, uint64(1)) == t.XTP_OK
+        auto again, next = session.bind(false, true, uint64(2), lanes)
+        assert again == t.XTP_OK
+        println(next, next != id)
+    finally
+        auto closing = session.close(uint64(100))
+        while closing == t.XTP_AGAIN
+            closing = session.close(uint64(100))
+        end
+        assert closing == t.XTP_CLOSED
+        session.release()
+    end
+    return 0
+end

@@ -164,7 +164,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
-| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 17/42，另有 6 个直接映射的内联函数。支持单帧编解码、参数遍历和增量读取。读取器限默认分配器。[候选回执](../dev/release-materials/provenance/xrt-xtp-reader-candidate-20261216.json) |
+| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 34/42，另有 6 个直接映射的内联函数。支持单帧编解码、增量读取、会话、批量提交和同步写入。8 个传输函数待接入。[候选回执](../dev/release-materials/provenance/xrt-xtp-session-candidate-20261216.json) |
 | 5 | `xllm` | | 离线候选，已映射 5/71，完成独立原生对照和请求序列化检查 |
 | 5 | `xllm-session` | `xllm` | 离线候选，已映射 3/97，两项同名估算只计入 xllm |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 六包已在两端隔离联验，原生 198 个函数，语言层 2/198，先从错误名与运行配置开始。[联验回执](../dev/release-materials/provenance/xrt-xwork-stack-candidate-20261216.json) |
@@ -1598,7 +1598,7 @@ Windows 首轮还出现两项独立失败，原始结果与复跑分开保存在
 python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-exit"
 ```
 
-## xtp 编解码与增量读取
+## xtp 编解码、增量读取与会话
 
 [双平台回执](../dev/release-materials/provenance/xrt-xtp-codec-candidate-20261216.json)记录 XRT `56bbc31e` 中仍在开发的 XTP 3.0。包版本 3.0.0 和包 ABI 1 由 xlang 指定。线上协议版本来自 `XTP_WIRE_VERSION`。Windows 和 Linux x64 各用原版 Core 和 xlang SDK 核对 42 个函数、10 个内联函数、47 个结构或枚举、2 个前置声明、2 个回调类型、5 个回调字段、64 个枚举值和 8 个宏。另用六处故意改坏的声明验证检查器能发现不同的 ABI。
 
@@ -1608,7 +1608,31 @@ python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-e
 | 核心模块 | 34 | 12 | 3 个宿主符号 |
 | 全部模块 | 42 | 12 | 11 个宿主符号、2 个 xws 函数、3 个 xrudp 函数 |
 
-[十个独立示例](../lib/bindings/xtp/README.md)从单帧读写和参数遍历逐步过渡到增量读取。语言层已接入 17 个公开函数、6 个内联函数和全部 72 个常量。`xtpEncodeSize` 与 `xtpEncode` 限单帧。读取器保留 XRT 默认内存管理。批量编码、自定义分配器、会话和四种传输仍需语言接入与验收。
+[十六个独立示例](../lib/bindings/xtp/README.md)从单帧读写和参数遍历逐步过渡到增量读取、会话、请求应答和限量发送。语言层已接入 34 个公开函数、6 个内联函数和全部 72 个常量。读取器和会话使用 XRT 默认分配器。提交和回复目前限空参数表，没有开放用户指针。`xtpEncodeSize` 与 `xtpEncode` 限单帧。批量编码和四种传输的八个函数仍需接入与验收。
+
+### 会话、批量提交与发送
+
+按[通道绑定](../lib/bindings/xtp/examples/lanes.xl)、[部分发送](../lib/bindings/xtp/examples/offer.xl)和[批量提交](../lib/bindings/xtp/examples/batch.xl)的顺序练习。重绑会换一个绑定编号。发送凭据还包含当时的偏移量，确认过部分字节后需再次取出剩余部分。`output` 会复制可发送的字节，底层只接收一部分时按实际长度调用 `advance`。批量提交要么全部成功，要么全部失败。一次提交多条和一次合并输出多帧由不同设置控制。
+
+[请求应答](../lib/bindings/xtp/examples/answer.xl)展示如何在回调内使用请求令牌。[同步写入](../lib/bindings/xtp/examples/writer.xl)用 `drain` 直接处理本轮输出。回调报告已接收的前缀后，即使抛错也要用 `lastWrite()` 核对进度，防止重发。[操作期限](../lib/bindings/xtp/examples/operation_deadline.xl)展示如何在没有新输入时处理到期操作。关闭仍可能触发完成回调，逐轮处理到 `XTP_CLOSED` 后再释放。
+
+[双向会话](../lib/bindings/xtp/test/duplex.xl)、[背压和关闭](../lib/bindings/xtp/test/session_pressure.xl)、[失败路径](../lib/bindings/xtp/test/session_failures.xl)、[分配故障](../lib/bindings/xtp/test/session_allocations.xl)、[批量回滚](../lib/bindings/xtp/test/submit_batch.xl)、[重绑投递](../lib/bindings/xtp/test/session_delivery.xl)和[写入契约](../lib/bindings/xtp/test/drain.xl)独立运行。投递测试使用内存中的模拟证明，实际宿主仍需对连接和投递身份进行验证。
+
+[会话回执](../dev/release-materials/provenance/xrt-xtp-session-candidate-20261216.json)保留两次被淘汰的构建。首次将视图释放逻辑放进通用原生对象，导致仅编解码的独立程序也需要视图运行时符号。改成头文件内联后又暴露出声明顺序问题。最终版内联调用 `xtpInfo` 检查关闭状态。Windows 和 Linux x64 每端各通过 130 次 JIT、129 次独立 AOT 和 234 次独立程序复跑。30 个共享库组合分别调用两次并验证卸载。每端核对 161 份编译输入。全部使用隔离恢复的候选包，未替换发行目录。
+
+[语言负载](../lib/bindings/xtp/bench/workload.xl)和[手写 C](../lib/bindings/xtp/bench/reference.c)在同一映像中测量首次调用和千次循环。两端静态和动态链接各有 22 项负载，每项交替运行 11 对进程。下表取 Windows 静态链接的热调用中位数。额外分配按相对 C 的 XRT 堆分配中位数计算，四种组合一致。并行验收期间的耗时只供参考。
+
+| 负载 | xlang（微秒） | C（微秒） | 额外分配次数 |
+| --- | ---: | ---: | ---: |
+| 已备好配置和回调，创建、关闭并释放 | 27.4951 | 12.2826 | 6 |
+| 绑定和解绑一个通道 | 4.4137 | 2.1083 | 1 |
+| 查询会话状态 | 0.6363 | 0.1628 | 0 |
+| 接收 58 字节通知，回调检查消息类型 | 3.0926 | 0.3926 | 0 |
+| 提交、取出 34 字节并确认 | 4.0384 | 0.8626 | 1 |
+| 提交、按长度接受 34 字节 | 4.1201 | 1.2231 | 0 |
+| 批量提交两条通知并发送给计数回调 | 9.3045 | 1.9958 | 1 |
+
+会话保存并追踪回调组。释放前查询状态，析构时还会执行一次幂等关闭。同步写入的计数回调只读长度，调用 `data()` 另有字节复制。读写进度各保存 32 字节。批量提交临时记录每项 64 字节，两个原生描述符数组声明共 6144 字节，固定容量操作令牌结果占 1032 字节。两端均从安装包头文件实测类型大小，优化后的实际栈占用可能不同。表中的零仅表示该负载没有额外的 XRT 堆分配，仍有参数转换、回调检查和进度记录等成本。
 
 ### 增量读取
 

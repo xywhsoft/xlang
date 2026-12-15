@@ -1,0 +1,79 @@
+import "xtp" as t
+
+class Completed
+    int count = 0
+    t.OperationToken first
+    t.OperationToken second
+end
+
+func main(...) as int
+    auto completed = Completed()
+    auto session = t.Session.open(t.Session.configInit(),
+        func(t.SessionView control, t.MessageView item) as t.Decision
+            return t.Delivery.accept()
+        end,
+        func(t.SessionView control, t.CompletionView item)
+            auto info = item.info()
+            assert info.Reason == t.XTP_FINISH_SENT
+            if completed.count == 0 then
+                completed.first = info.Operation
+            else
+                completed.second = info.Operation
+            end
+            completed.count += 1
+        end)
+    t.Lane lane
+    lane.ID = 5
+    lane.Reliable = true
+    array<t.Lane> lanes = [lane]
+    auto bound, id = session.bind(false, true, uint64(0), lanes)
+    assert bound == t.XTP_OK
+    t.Message one
+    one.Type = t.XTP_NOTIFY
+    one.CommandKind = t.XTP_COMMAND_NAME
+    t.Message two
+    two.Type = t.XTP_NOTIFY
+    two.CommandKind = t.XTP_COMMAND_ID
+    two.CommandID = 7
+    t.SubmitOptions option
+    option.LaneID = 5
+    t.SubmitOptions bad
+    bad.LaneID = 7
+    array<t.Message> messages = [one, two]
+    array<bytes> names = [b"test", b""]
+    array<bytes> bodies = [b"hi", b"x"]
+    array<t.SubmitOptions> options = [option, bad]
+    auto rejected, noResults = session.submitBatch(uint64(1), messages, names, bodies, options)
+    assert rejected == t.XTP_E_ARGUMENT
+    auto code, unchanged = session.info()
+    assert code == t.XTP_OK and unchanged.Submitted == 0 and unchanged.TxFrames == 0
+    options[1] = option
+    bool mismatched = false
+    try
+        session.submitBatch(uint64(1), messages, names, [b"hi"], options)
+    catch Error
+        mismatched = true
+    end
+    assert mismatched
+    auto ready, operations = session.submitBatch(uint64(1), messages, names, bodies, options)
+    assert ready == t.XTP_OK and operations.Count == 2
+    auto first = operations.Entries[0]
+    auto second = operations.Entries[1]
+    assert first._Opaque[1] != second._Opaque[1]
+    auto offer, batch, data = session.output(5)
+    if offer != t.XTP_OK or data == null then throw RuntimeError "missing output" end
+    assert batch.Frames == 2 and data.length == 71
+    assert session.advance(batch.Ticket, c_size(39), uint64(2)) == t.XTP_OK
+    assert completed.count == 1 and first._Opaque[1] == completed.first._Opaque[1]
+    auto partial, tail, remaining = session.output(5)
+    if partial != t.XTP_OK or remaining == null then throw RuntimeError "missing suffix" end
+    assert tail.Frames == 1 and remaining.length == 32
+    assert session.advance(tail.Ticket, c_size(32), uint64(3)) == t.XTP_OK
+    assert completed.count == 2 and second._Opaque[1] == completed.second._Opaque[1]
+    auto status, info = session.info()
+    assert status == t.XTP_OK and info.Submitted == 2 and info.Completed == 2 and info.TxBytes == 0
+    assert session.close(uint64(3)) == t.XTP_CLOSED
+    session.release()
+    println("xtp atomic submission, operation tokens and batch prefixes passed")
+    return 0
+end
