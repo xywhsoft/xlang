@@ -1,14 +1,18 @@
 #include <glad/gl.h>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../include/glad_binding_abi.h"
 
 #ifdef XL_SERVICE_BUILD_DLL
 #define XL_EXPORT __declspec(dllexport)
 #else
 #define XL_EXPORT __attribute__((visibility("default")))
 #endif
+
+#include "glad_core.inc"
 
 typedef struct {
     GLFWwindow *window;
@@ -21,12 +25,15 @@ static unsigned int windows;
 XL_EXPORT void xl_gl_destroy(xl_gl_context *context)
 {
     if (!context) return;
-    glfwDestroyWindow(context->window);
-    if (--windows == 0) glfwTerminate();
+    if (context->window) {
+        glfwDestroyWindow(context->window);
+        if (--windows == 0) glfwTerminate();
+    }
     free(context);
 }
 
-XL_EXPORT xl_gl_context *xl_gl_create(int width, int height, const char *title, int visible)
+XL_EXPORT xl_gl_context *xl_gl_create_shared(int width, int height, const char *title, int visible,
+                                             xl_gl_context *shared)
 {
     xl_gl_context *context = calloc(1, sizeof(*context));
     if (!context) return NULL;
@@ -39,7 +46,8 @@ XL_EXPORT xl_gl_context *xl_gl_create(int width, int height, const char *title, 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_VISIBLE, visible ? GLFW_TRUE : GLFW_FALSE);
-    context->window = glfwCreateWindow(width, height, title, NULL, NULL);
+    GLFWwindow *previous = glfwGetCurrentContext();
+    context->window = glfwCreateWindow(width, height, title, NULL, shared ? shared->window : NULL);
     if (!context->window) {
         if (windows == 0) glfwTerminate();
         free(context);
@@ -47,12 +55,73 @@ XL_EXPORT xl_gl_context *xl_gl_create(int width, int height, const char *title, 
     }
     ++windows;
     glfwMakeContextCurrent(context->window);
-    context->version = gladLoadGLContext(&context->gl, glfwGetProcAddress);
-    if (!context->version || !context->gl.VERSION_3_3) {
+    if (glfwGetCurrentContext() == context->window)
+        context->version = gladLoadGLContext(&context->gl, glfwGetProcAddress);
+    if (!context->version || !context->gl.VERSION_3_3 || missing_command(&context->gl)) {
         xl_gl_destroy(context);
+        if (previous && windows) glfwMakeContextCurrent(previous);
         return NULL;
     }
     return context;
+}
+
+XL_EXPORT xl_gl_context *xl_gl_create(int width, int height, const char *title, int visible)
+{
+    return xl_gl_create_shared(width, height, title, visible, NULL);
+}
+
+/* External tables never initialize, switch or destroy the host's context. */
+XL_EXPORT void *xl_gl_empty(void) { return calloc(1, sizeof(xl_gl_context)); }
+XL_EXPORT const char *xl_gl_proc_name(const char *name) { return name; }
+
+typedef struct {
+    xl_gl_resolver callback;
+    void *user;
+} Resolver;
+
+static GLADapiproc resolve(void *opaque, const char *name)
+{
+    Resolver *resolver = opaque;
+    return (GLADapiproc)resolver->callback(resolver->user, name);
+}
+
+static int validate(xl_gl_context *context, int version)
+{
+    if (!version || !context->gl.VERSION_3_3 || missing_command(&context->gl)) return 0;
+    context->version = version;
+    return 1;
+}
+
+XL_EXPORT int xl_gl_load(void *handle, xl_gl_resolver resolver, void *user)
+{
+    xl_gl_context *context = handle;
+    Resolver local = {resolver, user};
+    return validate(context, gladLoadGLContextUserPtr(&context->gl, resolve, &local));
+}
+
+XL_EXPORT int xl_gl_load_native(xl_gl_context *context, GLADloadfunc load)
+{
+    return validate(context, gladLoadGLContext(&context->gl, load));
+}
+
+XL_EXPORT int xl_gl_load_native_user(xl_gl_context *context, GLADuserptrloadfunc load, void *user)
+{
+    return validate(context, gladLoadGLContextUserPtr(&context->gl, load, user));
+}
+
+XL_EXPORT const char *xl_gl_missing(xl_gl_context *context)
+{
+    const char *name = missing_command(&context->gl);
+    return name ? name : "OpenGL 3.3";
+}
+
+XL_EXPORT void *xl_gl_table(xl_gl_context *context)
+{
+    if (context->window && glfwGetCurrentContext() != context->window) {
+        glfwMakeContextCurrent(context->window);
+        if (glfwGetCurrentContext() != context->window) return NULL;
+    }
+    return &context->gl;
 }
 
 static GladGLContext *current(xl_gl_context *context)
@@ -88,7 +157,19 @@ XL_EXPORT int xl_gl_pixel(xl_gl_context *context, int x, int y)
     glfwGetFramebufferSize(context->window, &width, &height);
     if (x < 0 || y < 0 || x >= width || y >= height) return -1;
     unsigned char pixel[4] = {0};
-    current(context)->ReadPixels(x, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+    GladGLContext *gl = current(context);
+    /* Raw GL calls may have installed a pack buffer or a nonzero write offset. */
+    GLint pack = 0, rows = 0, columns = 0;
+    gl->GetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &pack);
+    gl->GetIntegerv(GL_PACK_SKIP_ROWS, &rows);
+    gl->GetIntegerv(GL_PACK_SKIP_PIXELS, &columns);
+    if (pack) gl->BindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    if (rows) gl->PixelStorei(GL_PACK_SKIP_ROWS, 0);
+    if (columns) gl->PixelStorei(GL_PACK_SKIP_PIXELS, 0);
+    gl->ReadPixels(x, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+    if (columns) gl->PixelStorei(GL_PACK_SKIP_PIXELS, columns);
+    if (rows) gl->PixelStorei(GL_PACK_SKIP_ROWS, rows);
+    if (pack) gl->BindBuffer(GL_PIXEL_PACK_BUFFER, (GLuint)pack);
     return (pixel[0] << 16) | (pixel[1] << 8) | pixel[2];
 }
 
@@ -100,3 +181,64 @@ XL_EXPORT void xl_gl_swap(xl_gl_context *context)
 
 XL_EXPORT void xl_gl_poll(void) { if (windows) glfwPollEvents(); }
 XL_EXPORT int xl_gl_should_close(xl_gl_context *context) { return glfwWindowShouldClose(context->window); }
+
+XL_EXPORT const char *xl_gl_string(GladGLContext *gl, GLenum name)
+{
+    return (const char *)gl->GetString(name);
+}
+
+XL_EXPORT const char *xl_gl_string_i(GladGLContext *gl, GLenum name, GLuint index)
+{
+    return (const char *)gl->GetStringi(name, index);
+}
+
+XL_EXPORT void *xl_gl_userptr(GladGLContext *gl) { return gl->userptr; }
+XL_EXPORT void xl_gl_set_userptr(GladGLContext *gl, void *user) { gl->userptr = user; }
+XL_EXPORT void *xl_gl_buffer_offset(uintptr_t offset) { return (void *)offset; }
+
+XL_EXPORT int xl_gl_has_extension(GladGLContext *gl, const char *name)
+{
+    GLint count = 0;
+    gl->GetIntegerv(GL_NUM_EXTENSIONS, &count);
+    for (GLint i = 0; i < count; ++i) {
+        const char *extension = (const char *)gl->GetStringi(GL_EXTENSIONS, (GLuint)i);
+        if (extension && !strcmp(extension, name)) return 1;
+    }
+    return 0;
+}
+
+XL_EXPORT void xl_gl_shader_source(void *table, unsigned int shader, const char *text, size_t length)
+{
+    GLint size = (GLint)length;
+    if (!text) text = "";
+    ((GladGLContext *)table)->ShaderSource(shader, 1, &text, &size);
+}
+
+XL_EXPORT void *xl_gl_alloc(size_t size) { return calloc(1, size); }
+XL_EXPORT void xl_gl_free(void *data) { free(data); }
+XL_EXPORT void *xl_gl_offset(void *data, size_t offset) { return (char *)data + offset; }
+XL_EXPORT void xl_gl_write(void *destination, const char *bytes, size_t length)
+{
+    if (length) memcpy(destination, bytes, length);
+}
+XL_EXPORT void *xl_gl_read(const void *source, size_t length)
+{
+    void *result = malloc(length ? length : 1);
+    if (result && length) memcpy(result, source, length);
+    return result;
+}
+
+/* Client memory may be unaligned, including interleaved vertex data. */
+#define GL_MEMORY(name, type) \
+    XL_EXPORT type xl_gl_read_##name(const void *src) \
+    { type value; memcpy(&value, src, sizeof(value)); return value; } \
+    XL_EXPORT void xl_gl_write_##name(void *dest, type value) \
+    { memcpy(dest, &value, sizeof(value)); }
+GL_MEMORY(uint, GLuint)
+GL_MEMORY(int, GLint)
+GL_MEMORY(float, GLfloat)
+GL_MEMORY(double, GLdouble)
+GL_MEMORY(uint64, GLuint64)
+GL_MEMORY(int64, GLint64)
+GL_MEMORY(pointer, void *)
+#undef GL_MEMORY

@@ -1,0 +1,68 @@
+import glad
+
+func main(...)
+    auto context = glad.Context(16, 16, "Loader", false)
+    glad.Resolver resolver = func(string name) as point
+        return context.procedure(name)
+    end
+    auto loaded = glad.loadGL(resolver)
+    assert loaded.version() == context.version()
+    assert loaded.hasVersion(3, 3) and loaded.hasVersion(1, 0)
+    assert not loaded.hasVersion(3, 4) and not loaded.hasVersion(4, 0)
+    assert (loaded.getString(glad.GL_RENDERER) ?? "") == context.renderer()
+    loaded.glClearColor(1, 0, 1, 1)
+    loaded.glClear(glad.GL_COLOR_BUFFER_BIT)
+    assert context.pixel(4, 4) == 16711935
+    loaded.close()
+    loaded.close()
+    bool closed = false
+    try
+        loaded.glFinish()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+
+    glad.Resolver partial = func(string name) as point
+        if name == "glClear" then return null end
+        return context.procedure(name)
+    end
+    bool missing = false
+    try
+        glad.loadGL(partial)
+    catch RuntimeError error
+        missing = true
+    end
+    assert missing
+    glad.Resolver failing = func(string name) as point
+        if name == "glBindBuffer" then throw ValueError "resolver sentinel" end
+        return context.procedure(name)
+    end
+    bool raised = false
+    try
+        glad.loadGL(failing)
+    catch ValueError error
+        raised = true
+    end
+    assert raised
+    glad.Resolver none = func(string name) as point
+        return null
+    end
+    bool noVersion = false
+    try
+        glad.loadGL(none)
+    catch RuntimeError error
+        noVersion = true
+    end
+    assert noVersion
+    bool invalid = false
+    try
+        context.procedure("glClear\0bad")
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid
+    assert context.api().glGetString(glad.GL_RENDERER) != null
+    context.close()
+    print("GLAD resolver ok")
+end

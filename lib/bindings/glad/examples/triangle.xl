@@ -1,0 +1,44 @@
+import glad
+
+func shader(glad.GL gl, c_uint kind, string source) as c_uint
+    c_uint id = gl.glCreateShader(kind)
+    gl.shaderSource(id, source)
+    gl.glCompileShader(id)
+    auto status = glad.Memory(4)
+    gl.glGetShaderiv(id, glad.GL_COMPILE_STATUS, status.pointer())
+    assert status.readInt() == 1
+    return id
+end
+
+func main(...)
+    auto window = glad.Context(32, 32, "OpenGL triangle", false)
+    auto gl = window.api()
+    auto vertex = shader(gl, glad.GL_VERTEX_SHADER, "#version 330 core\nconst vec2 p[3] = vec2[3](vec2(-1,-1), vec2(1,-1), vec2(0,1));\nvoid main() { gl_Position = vec4(p[gl_VertexID], 0, 1); }")
+    auto fragment = shader(gl, glad.GL_FRAGMENT_SHADER, "#version 330 core\nout vec4 color;\nvoid main() { color = vec4(0, 1, 0, 1); }")
+    c_uint program = gl.glCreateProgram()
+    gl.glAttachShader(program, vertex)
+    gl.glAttachShader(program, fragment)
+    gl.glLinkProgram(program)
+    auto value = glad.Memory(4)
+    gl.glGetProgramiv(program, glad.GL_LINK_STATUS, value.pointer())
+    assert value.readInt() == 1
+    gl.glUseProgram(program)
+    gl.glDeleteShader(vertex)
+    gl.glDeleteShader(fragment)
+
+    gl.glGenVertexArrays(1, value.pointer())
+    gl.glBindVertexArray(value.readUInt())
+    gl.glViewport(0, 0, 32, 32)
+    gl.glClearColor(0, 0, 1, 1)
+    gl.glClear(glad.GL_COLOR_BUFFER_BIT)
+    gl.glDrawArrays(glad.GL_TRIANGLES, 0, 3)
+    assert window.pixel(16, 16) == 65280
+    assert window.pixel(1, 30) == 255
+    gl.glDeleteVertexArrays(1, value.pointer())
+    gl.glUseProgram(0)
+    gl.glDeleteProgram(program)
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.present()
+    window.close()
+    print("GLAD triangle ok")
+end

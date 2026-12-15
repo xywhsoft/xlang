@@ -1,6 +1,7 @@
 """Stage a native extension binding against matching SDK inputs."""
 
 import argparse
+from contextlib import ExitStack
 import hashlib
 import json
 from pathlib import Path
@@ -90,6 +91,19 @@ def main():
     notices = [path.resolve(strict=True) for path in args.notice]
     headers = [path.resolve(strict=True) for path in args.headers]
     native_sources = [path.resolve() for path in args.source]
+    if args.name == 'glad':
+        if __package__:
+            from .generate_glad_binding import generate, read_sdk
+        else:
+            from generate_glad_binding import generate, read_sdk
+        glad_headers = next((path for path in headers if (path / 'glad/gl.h').is_file()), None)
+        if not glad_headers or len(native_sources) != 1 or len(args.library) != 1 or args.cxx:
+            parser.error('Supply GLAD 2.0.8 MX headers, its gl.c source and one GLFW runtime library')
+        try:
+            glad_sdk = read_sdk(glad_headers, native_sources[0])
+            glad_c, glad_api, glad_module = generate(glad_sdk, (source / 'src/glad.xl').read_text(encoding='utf-8'))
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
     if args.name == 'rabbitmq':
         native_sources.extend(source / 'native' / file for file in ('rabbitmq_fields.c', 'rabbitmq_uri.c'))
         if args.rabbitmq_tls:
@@ -158,15 +172,27 @@ def main():
         platform_options.append('-DXL_RABBITMQ_TLS')
         if not windows:
             system_libraries.extend(('-l:libssl.so.3', '-l:libcrypto.so.3'))
-    subprocess.run([*compiler, '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *platform_options,
-                    *include_options, str(binding), *map(str, native_sources),
-                    *libraries, *system_libraries,
-                    '-o', str(native / bridge)], check=True)
+    with ExitStack() as stack:
+        if args.name == 'glad':
+            generated = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='xl-glad-')))
+            (generated / 'glad_core.inc').write_text(glad_c, encoding='utf-8', newline='\n')
+            include_options[:0] = ['-I', str(generated)]
+        subprocess.run([*compiler, '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *platform_options,
+                        *include_options, str(binding), *map(str, native_sources),
+                        *libraries, *system_libraries,
+                        '-o', str(native / bridge)], check=True)
     shutil.copytree(source / 'src', package / 'src')
     shutil.copytree(source / 'examples', package / 'examples')
     shutil.copytree(source / 'test', package / 'test')
     if (source / 'include').is_dir():
         shutil.copytree(source / 'include', package / 'include')
+    if args.name == 'glad':
+        (package / 'src/glad.xl').write_text(glad_module, encoding='utf-8', newline='\n')
+        (package / 'src/core.xl').write_text(glad_api, encoding='utf-8', newline='\n')
+        for header in ('glad/gl.h', 'KHR/khrplatform.h'):
+            dest = package / 'include' / header
+            dest.parent.mkdir(exist_ok=True)
+            shutil.copy2(glad_headers / header, dest)
     if args.name == 'freetype':
         shutil.copy2(freetype_headers / 'ft2build.h', package / 'include/ft2build.h')
         shutil.copytree(freetype_headers / 'freetype', package / 'include/freetype')
@@ -187,7 +213,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.10.0', 'rabbitmq': '2.9.0',
-                        'sciter': '2.14.0', 'webview': '2.2.0', 'mysql': '2.1.0'}
+                        'sciter': '2.14.0', 'webview': '2.2.0', 'mysql': '2.1.0', 'glad': '2.1.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -200,6 +226,12 @@ def main():
     }
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
+    if args.name == 'glad':
+        manifest['artifact']['xlSources'].extend(('src/core.xl', 'src/memory.xl'))
+        manifest['coverage']['tests'].extend(('examples/triangle.xl', 'test/buffers.xl',
+                                              'test/resolver.xl', 'test/memory.xl', 'test/lifetime.xl'))
+        manifest['native']['glad'] = {'api': 'gl:core=3.3', 'extensions': [], 'mx': True,
+                                      'commands': len(glad_sdk[0]), 'constants': len(glad_sdk[2])}
     if args.name == 'mysql':
         vendor_link = f'native/{args.library[0].name}'
         manifest['links'].append(vendor_link)

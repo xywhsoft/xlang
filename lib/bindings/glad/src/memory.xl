@@ -1,0 +1,123 @@
+extern "xl_gl_alloc" @no_raise func _alloc(c_size size) as point
+extern "xl_gl_free" @no_raise func _free(point data)
+extern "xl_gl_offset" @no_raise func _offset(point data, c_size offset) as point
+extern "xl_gl_write" @header("glad_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _write(point dest, bytes data)
+extern "xl_gl_read" @no_raise func _read(point source, c_size size) as point
+extern "xl_gl_read_uint" @no_raise func _readUInt(point source) as c_uint
+extern "xl_gl_write_uint" @no_raise func _writeUInt(point dest, c_uint value)
+extern "xl_gl_read_int" @no_raise func _readInt(point source) as c_int
+extern "xl_gl_write_int" @no_raise func _writeInt(point dest, c_int value)
+extern "xl_gl_read_float" @no_raise func _readFloat(point source) as c_float
+extern "xl_gl_write_float" @no_raise func _writeFloat(point dest, c_float value)
+extern "xl_gl_read_double" @no_raise func _readDouble(point source) as c_double
+extern "xl_gl_write_double" @no_raise func _writeDouble(point dest, c_double value)
+extern "xl_gl_read_uint64" @no_raise func _readUInt64(point source) as uint64
+extern "xl_gl_write_uint64" @no_raise func _writeUInt64(point dest, uint64 value)
+extern "xl_gl_read_int64" @no_raise func _readInt64(point source) as int64
+extern "xl_gl_write_int64" @no_raise func _writeInt64(point dest, int64 value)
+extern "xl_gl_read_pointer" @no_raise func _readPointer(point source) as point
+extern "xl_gl_write_pointer" @no_raise func _writePointer(point dest, point value)
+
+// CPU memory for the GL pointer parameters. All offsets are in bytes.
+// Raw addresses do not keep this allocation or any stored pointee alive.
+export class Memory
+    private point handle
+    private int capacity
+
+    create(int size)
+        if size < 1 then throw ValueError "Invalid GL memory size" end
+        self.handle = _alloc(c_size(size))
+        if self.handle == null then throw RuntimeError "Unable to allocate GL memory" end
+        self.capacity = size
+    end
+
+    destroy()
+        _free(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _free(old)
+    end
+
+    func size() as int
+        return self.capacity
+    end
+
+    private func checked(int offset, int count) as point
+        if self.handle == null then throw RuntimeError "GL memory is closed" end
+        if offset < 0 or count < 0 or offset > self.capacity - count then throw ValueError "Invalid GL memory range" end
+        return _offset(self.handle, c_size(offset))
+    end
+
+    func pointer(int offset=0) as point
+        return self.checked(offset, 1)
+    end
+
+    func read(int offset, int count) as bytes
+        point data = _read(self.checked(offset, count), c_size(count))
+        if data == null then throw RuntimeError "Unable to copy GL memory" end
+        return cbytes.take(data, count, _free)
+    end
+
+    func write(int offset, bytes data)
+        _write(self.checked(offset, data.length), data)
+    end
+
+    func readUInt(int offset=0) as c_uint
+        return _readUInt(self.checked(offset, 4))
+    end
+
+    func writeUInt(int offset, c_uint value)
+        _writeUInt(self.checked(offset, 4), value)
+    end
+
+    func readInt(int offset=0) as c_int
+        return _readInt(self.checked(offset, 4))
+    end
+
+    func writeInt(int offset, c_int value)
+        _writeInt(self.checked(offset, 4), value)
+    end
+
+    func readFloat(int offset=0) as c_float
+        return _readFloat(self.checked(offset, 4))
+    end
+
+    func writeFloat(int offset, c_float value)
+        _writeFloat(self.checked(offset, 4), value)
+    end
+
+    func readDouble(int offset=0) as c_double
+        return _readDouble(self.checked(offset, 8))
+    end
+
+    func writeDouble(int offset, c_double value)
+        _writeDouble(self.checked(offset, 8), value)
+    end
+
+    func readUInt64(int offset=0) as uint64
+        return _readUInt64(self.checked(offset, 8))
+    end
+
+    func writeUInt64(int offset, uint64 value)
+        _writeUInt64(self.checked(offset, 8), value)
+    end
+
+    func readInt64(int offset=0) as int64
+        return _readInt64(self.checked(offset, 8))
+    end
+
+    func writeInt64(int offset, int64 value)
+        _writeInt64(self.checked(offset, 8), value)
+    end
+
+    func readPointer(int offset=0) as point
+        return _readPointer(self.checked(offset, 8))
+    end
+
+    func writePointer(int offset, point value)
+        _writePointer(self.checked(offset, 8), value)
+    end
+end

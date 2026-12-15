@@ -125,6 +125,14 @@ def main():
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
     public_headers = []
+    if args.name == 'glad' and 'examples/triangle.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/triangle.xl': 'GLAD triangle ok',
+                 'test/buffers.xl': 'GLAD shared buffers and sync ok',
+                 'test/resolver.xl': 'GLAD resolver ok',
+                 'test/memory.xl': 'GLAD client memory ok',
+                 'test/lifetime.xl': 'GLAD dispatch lifetime ok'}
+        public_headers = [package / 'include' / name
+                          for name in ('glad_binding_abi.h', 'glad/gl.h', 'KHR/khrplatform.h')]
     if args.name == 'mysql' and 'test/prepared.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_query.xl': 'MySQL prepared query ok',
                  'test/prepared.xl': 'MySQL prepared parameters and results ok',

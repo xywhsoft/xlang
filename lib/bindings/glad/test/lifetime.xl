@@ -1,0 +1,67 @@
+import glad
+
+func escaped() as glad.GL
+    auto owner = glad.Context(32, 32, "Pinned", false)
+    return owner.api()
+end
+
+func main(...)
+    bool invalid = false
+    try
+        auto bad = glad.Context(0, 16, "Invalid", false)
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid
+    auto other = escaped()
+    auto window = glad.Context(32, 32, "Main", false)
+    auto gl = window.api()
+    auto number = glad.Memory(4)
+    assert glad.GLAD_GENERATOR_VERSION == "2.0.8"
+    assert glad.makeVersion(glad.versionMajor(gl.version()), glad.versionMinor(gl.version())) == gl.version()
+    assert gl.userPtr() == null
+    gl.setUserPtr(number.pointer())
+    assert gl.userPtr() == number.pointer() and other.userPtr() == null
+    gl.setUserPtr(null)
+    gl.glGetIntegerv(glad.GL_NUM_EXTENSIONS, number.pointer())
+    if number.readInt() > 0 then
+        string first = gl.getStringi(glad.GL_EXTENSIONS, 0) ?? ""
+        assert first != "" and gl.hasExtension(first)
+        assert not gl.hasExtension(first + "_not_a_real_extension")
+    end
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    gl.glEnable(glad.GL_BLEND)
+    assert other.glIsEnabled(glad.GL_BLEND) == glad.GL_FALSE
+    assert gl.glIsEnabled(glad.GL_BLEND) == glad.GL_TRUE
+    other.close()
+    other.close()
+    gl.glEnable(glad.GL_INVALID_INDEX)
+    assert gl.glGetError() == glad.GL_INVALID_ENUM
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    bool rejected = false
+    try
+        gl.glGetError()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    bool cannotShare = false
+    try
+        auto unused = glad.Context(16, 16, "Closed", false, window)
+    catch RuntimeError error
+        cannotShare = true
+    end
+    assert cannotShare
+    auto reopened = glad.Context(16, 16, "Reopened", false)
+    assert reopened.api().hasVersion(3, 3)
+    reopened.close()
+    bool noLoader = false
+    try
+        glad.loadGLNative(null)
+    catch ValueError error
+        noLoader = true
+    end
+    assert noLoader
+    print("GLAD dispatch lifetime ok")
+end

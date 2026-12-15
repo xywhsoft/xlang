@@ -1,0 +1,42 @@
+import glad
+
+func main(...)
+    auto memory = glad.Memory(64)
+    assert memory.size() == 64 and memory.readInt() == 0
+    memory.write(0, b"A\0B")
+    memory.writeFloat(3, c_float(1.25))
+    memory.writeDouble(7, c_double(-2.5))
+    memory.writeUInt64(15, uint64(18446744073709551615))
+    memory.writePointer(23, memory.pointer(1))
+    memory.writeUInt(31, c_uint(4294967295))
+    memory.writeInt(35, c_int(-123456))
+    assert memory.read(0, 3) == b"A\0B" and memory.read(64, 0) == b""
+    assert memory.readFloat(3) == 1.25 and memory.readDouble(7) == -2.5
+    assert memory.readUInt64(15) == glad.GL_TIMEOUT_IGNORED
+    assert memory.readPointer(23) == memory.pointer(1)
+    assert memory.readUInt(31) == glad.GL_INVALID_INDEX and memory.readInt(35) == -123456
+    bool oversized = false
+    try
+        memory.read(9223372036854775807, 10)
+    catch ValueError error
+        oversized = true
+    end
+    assert oversized
+    bool overflow = false
+    try
+        memory.writeDouble(57, c_double(0))
+    catch ValueError error
+        overflow = true
+    end
+    assert overflow
+    memory.close()
+    memory.close()
+    bool closed = false
+    try
+        memory.pointer()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    print("GLAD client memory ok")
+end

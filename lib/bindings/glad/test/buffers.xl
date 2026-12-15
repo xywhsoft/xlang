@@ -1,0 +1,56 @@
+import glad
+
+func main(...)
+    auto first = glad.Context(32, 32, "Buffer A", false)
+    auto second = glad.Context(32, 32, "Buffer B", false, first)
+    auto a = first.api()
+    auto b = second.api()
+    auto id = glad.Memory(4)
+    auto data = glad.Memory(16)
+    data.write(0, b"abc\0def\xff")
+    data.writeInt64(8, int64(-23456789123))
+    a.glGenBuffers(1, id.pointer())
+    glad.GLuint buffer = id.readUInt()
+    a.glBindBuffer(glad.GL_ARRAY_BUFFER, buffer)
+    a.glBufferData(glad.GL_ARRAY_BUFFER, c_ssize(16), data.pointer(), glad.GL_DYNAMIC_DRAW)
+    a.glFinish()
+    assert a.glGetError() == glad.GL_NO_ERROR
+    assert b.glIsBuffer(buffer) == glad.GL_TRUE
+    b.glBindBuffer(glad.GL_ARRAY_BUFFER, buffer)
+    auto readback = glad.Memory(16)
+    b.glGetBufferSubData(glad.GL_ARRAY_BUFFER, c_intptr(0), c_ssize(16), readback.pointer())
+    assert readback.read(0, 16) == data.read(0, 16)
+    assert readback.readInt64(8) == int64(-23456789123)
+
+    point mapped = b.glMapBufferRange(glad.GL_ARRAY_BUFFER, c_intptr(0), c_ssize(16), glad.GL_MAP_READ_BIT)
+    assert mapped != null
+    b.glGetBufferPointerv(glad.GL_ARRAY_BUFFER, glad.GL_BUFFER_MAP_POINTER, readback.pointer())
+    assert mapped == readback.readPointer()
+    assert b.glUnmapBuffer(glad.GL_ARRAY_BUFFER) == glad.GL_TRUE
+    glad.GLsync fence = b.glFenceSync(glad.GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
+    assert fence != null and b.glIsSync(fence) == glad.GL_TRUE
+    b.glWaitSync(fence, 0, glad.GL_TIMEOUT_IGNORED)
+    b.glFinish()
+    assert b.glClientWaitSync(fence, 0, uint64(0)) == glad.GL_ALREADY_SIGNALED
+    b.glDeleteSync(fence)
+    first.close()
+    assert b.glIsBuffer(buffer) == glad.GL_TRUE
+    b.glBindBuffer(glad.GL_PIXEL_PACK_BUFFER, buffer)
+    b.glPixelStorei(glad.GL_PACK_SKIP_ROWS, 1)
+    b.glPixelStorei(glad.GL_PACK_SKIP_PIXELS, 3)
+    second.clear(0, 1, 1)
+    assert second.pixel(0, 0) == 65535
+    b.glGetIntegerv(glad.GL_PIXEL_PACK_BUFFER_BINDING, data.pointer())
+    assert data.readUInt() == buffer
+    b.glGetIntegerv(glad.GL_PACK_SKIP_ROWS, data.pointer())
+    assert data.readInt() == 1
+    b.glGetIntegerv(glad.GL_PACK_SKIP_PIXELS, data.pointer())
+    assert data.readInt() == 3
+    b.glDeleteBuffers(1, id.pointer())
+    assert b.glIsBuffer(buffer) == glad.GL_FALSE
+    assert b.glGetError() == glad.GL_NO_ERROR
+    assert glad.bufferOffset(0) == null
+    assert glad.bufferOffset(16) != null
+    second.close()
+    print("GLAD shared buffers and sync ok")
+end

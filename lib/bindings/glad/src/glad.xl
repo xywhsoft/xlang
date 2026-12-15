@@ -1,4 +1,4 @@
-extern "xl_gl_create" @no_raise func _create(c_int width, c_int height, string title, c_int visible) as point
+extern "xl_gl_create_shared" @no_raise func _create(c_int width, c_int height, string title, c_int visible, point shared) as point
 extern "xl_gl_destroy" @no_raise func _destroy(point context)
 extern "xl_gl_current" @no_raise func _current(point context)
 extern "xl_gl_version" @no_raise func _version(point context) as c_int
@@ -10,19 +10,38 @@ extern "xl_gl_swap" @no_raise func _swap(point context)
 extern "xl_gl_poll" @no_raise func _poll()
 extern "xl_gl_should_close" @no_raise func _shouldClose(point context) as c_int
 
-export class Context
-    private point handle
+extern "xl_gl_empty" @no_raise func _empty() as point
+extern "xl_gl_table" @no_raise func _table(point context) as point
+extern "xl_gl_feature" @no_raise func _feature(point table, c_int version) as c_int
+extern "xl_gl_userptr" @no_raise func _userPtr(point table) as point
+extern "xl_gl_set_userptr" @no_raise func _setUserPtr(point table, point user)
+extern "xl_gl_buffer_offset" @no_raise func _bufferOffset(c_uintptr offset) as point
+extern "xl_gl_missing" @no_raise func _missing(point context) as string
+extern "xl_gl_load_native" @no_raise func _loadNative(point context, point resolver) as c_int
+extern "xl_gl_load_native_user" @no_raise func _loadNativeUser(point context, point resolver, point user) as c_int
+extern "xl_gl_string" @no_raise @c_result("cstring") func _string(point table, c_uint name) as string?
+extern "xl_gl_string_i" @no_raise @c_result("cstring") func _stringI(point table, c_uint name, c_uint index) as string?
+extern "xl_gl_has_extension" @no_raise func _hasExtension(point table, string name) as c_int
+extern "xl_gl_shader_source" @header("glad_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _shaderSource(point table, c_uint shader, string source)
 
-    create(int width, int height, string title="OpenGL", bool visible=true)
-        if width < 1 or width > 2147483647 or height < 1 or height > 2147483647 or string.indexOf(title, "\0") >= 0 then
-            throw ValueError "Invalid OpenGL window dimensions or title"
-        end
-        self.handle = _create(c_int(width), c_int(height), title, c_int(int(visible)))
-        if self.handle == null then throw RuntimeError "Unable to load an OpenGL 3.3 core context" end
-    end
+extern "const char*" class _ProcName @header("glad_binding_abi.h") @lifetime("callback")
+    private native point handle
+    extern "xl_gl_proc_name" @no_raise @c_result("cstring") func text() as string
+end
+
+export typedef Resolver = func(string) as point
+typedef _NativeResolver = func(_ProcName) as point
+extern "xl_gl_load" @header("glad_binding_abi.h") @no_raise @c_sync_callback(1,-1,0,"first","glad_binding_abi.h") func _load(point context, _NativeResolver resolver) as c_int
+
+func _validateName(string name)
+    if name == "" or string.indexOf(name, "\0", false, string.byteLen(name), 1) >= 0 then throw ValueError "Invalid OpenGL name" end
+end
+
+class _State
+    point handle
 
     destroy()
-        _destroy(self.handle)
+        if self.handle != null then _destroy(self.handle) end
     end
 
     func close()
@@ -31,9 +50,43 @@ export class Context
         _destroy(old)
     end
 
-    private func checked() as point
+    func checked() as point
         if self.handle == null then throw RuntimeError "OpenGL context is closed" end
         return self.handle
+    end
+end
+
+export class Context
+    private _State state
+
+    create(int width, int height, string title="OpenGL", bool visible=true, Context? shared=null)
+        if width < 1 or width > 2147483647 or height < 1 or height > 2147483647 or string.indexOf(title, "\0", false, string.byteLen(title), 1) >= 0 then
+            throw ValueError "Invalid OpenGL window dimensions or title"
+        end
+        point other = null
+        if shared != null then other = shared.checked() end
+        point window = _create(c_int(width), c_int(height), title, c_int(int(visible)), other)
+        if window == null then throw RuntimeError "Unable to load an OpenGL 3.3 core context" end
+        try
+            self.state = _State()
+            self.state.handle = window
+            window = null
+        finally
+            if window != null then _destroy(window) end
+        end
+    end
+
+    func close()
+        self.state.close()
+    end
+
+    private func checked() as point
+        return self.state.checked()
+    end
+
+    func api() as GL
+        self.checked()
+        return GL(self.state)
     end
 
     func makeCurrent()
@@ -49,7 +102,7 @@ export class Context
     end
 
     func procedure(string name) as point
-        if name == "" or string.indexOf(name, "\0") >= 0 then throw ValueError "Invalid OpenGL procedure name" end
+        _validateName(name)
         return _procedure(self.checked(), name)
     end
 
@@ -75,4 +128,117 @@ end
 
 export func pollEvents()
     _poll()
+end
+
+export const string GLAD_GENERATOR_VERSION = "2.0.8"
+
+export func makeVersion(int major, int minor) as int
+    return major * 10000 + minor
+end
+
+export func versionMajor(int version) as int
+    return int(version / 10000)
+end
+
+export func versionMinor(int version) as int
+    return version % 10000
+end
+
+// For GL commands whose pointer slot denotes an offset into a bound buffer.
+export func bufferOffset(int offset) as point
+    if offset < 0 then throw ValueError "Negative OpenGL buffer offset" end
+    return _bufferOffset(c_uintptr(offset))
+end
+
+export class GL
+    private _State? state
+
+    create(_State owner)
+        self.state = owner
+    end
+
+    func close()
+        self.state = null
+    end
+
+    private func context() as point
+        auto owner = self.state
+        if owner == null then throw RuntimeError "OpenGL dispatch table is closed" end
+        return owner.checked()
+    end
+
+    private func checked() as point
+        point table = _table(self.context())
+        if table == null then throw RuntimeError "Unable to activate OpenGL context" end
+        return table
+    end
+
+    func version() as int
+        return int(_version(self.context()))
+    end
+
+    func userPtr() as point
+        return _userPtr(self.checked())
+    end
+
+    func setUserPtr(point user)
+        _setUserPtr(self.checked(), user)
+    end
+
+    func hasVersion(int major, int minor) as bool
+        if major < 1 or major > 3 or minor < 0 or minor > 9 then return false end
+        return _feature(self.checked(), c_int(major * 10000 + minor)) != 0
+    end
+
+    func hasExtension(string name) as bool
+        _validateName(name)
+        return _hasExtension(self.checked(), name) != 0
+    end
+
+    func getString(c_uint name) as string?
+        return _string(self.checked(), name)
+    end
+
+    func getStringi(c_uint name, c_uint index) as string?
+        return _stringI(self.checked(), name, index)
+    end
+
+    func shaderSource(c_uint shader, string source)
+        if string.byteLen(source) > 2147483647 then throw ValueError "Shader source exceeds GLsizei" end
+        _shaderSource(self.checked(), shader, source)
+    end
+
+    // Generated GLAD MX methods
+end
+
+func _external() as _State
+    auto owner = _State()
+    owner.handle = _empty()
+    if owner.handle == null then throw RuntimeError "Unable to allocate OpenGL dispatch table" end
+    return owner
+end
+
+func _loaded(_State owner, c_int valid) as GL
+    if valid == 0 then throw RuntimeError "Unable to load OpenGL dispatch table: " + _missing(owner.handle) end
+    return GL(owner)
+end
+
+export func loadGL(Resolver resolver) as GL
+    auto owner = _external()
+    _NativeResolver callback = func(_ProcName name) as point
+        return resolver(name.text())
+    end
+    return _loaded(owner, _load(owner.handle, callback))
+end
+
+export func loadGLNative(point resolver) as GL
+    if resolver == null then throw ValueError "Missing GLADloadfunc" end
+    auto owner = _external()
+    return _loaded(owner, _loadNative(owner.handle, resolver))
+end
+
+export func loadGLUserPtr(point resolver, point user) as GL
+    if resolver == null then throw ValueError "Missing GLADuserptrloadfunc" end
+    auto owner = _external()
+    return _loaded(owner, _loadNativeUser(owner.handle, resolver, user))
 end
