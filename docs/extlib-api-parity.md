@@ -10,12 +10,12 @@
 
 ## 2026-12-15 进度
 
-Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已有 13 个包完成至少一轮
-增强候选验收，另有 MongoDB、ImGui 仍在基础版。尚无包通过全部公开 API
+Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已有 14 个包完成至少一轮
+增强候选验收，MongoDB 尚在基础版。尚无包通过全部公开 API
 和生命周期验收。各库的接口规模与剩余工作量不同，候选包比例不能表示总工作量完成比例。
 
-下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 207 个 xlang 用例同时
-通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 GLAD 和 MySQL，
+下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 214 个 xlang 用例同时
+通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 ImGui，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
 | 扩展库 | 候选版本与验收记录 | Windows 和 Linux 各自通过的 xlang 用例 |
@@ -28,6 +28,7 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已�
 | RocksDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-columns-20261205.json) | 4 |
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 |
 | GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 |
+| ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 |
 | Jieba | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 2 |
 | PDF | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json) | 25 |
 | Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 |
@@ -62,6 +63,25 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已�
 `--public-root` 纳入公开头引用的下级目录。使用 `--target` 选择目标平台，
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
+
+## ImGui 2.1.0 候选包
+
+[生成器](../tools/generate_imgui_binding.py) 校验 Dear ImGui 1.92.5 和 Dear Bindings 0.29
+的源码、配置、C 头文件及 JSON。当前配置保留旧版接口，使用 16 位 `ImWchar`，未启用
+`IMGUI_HAS_IMSTR`。[双平台报告](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json)
+记录了构建命令、交付输入和测试范围。
+
+| 范围 | 已验证的内容 |
+| --- | --- |
+| C 函数 | [接口检查](../tools/check_imgui_api.py) 预处理头文件，核对 744 个有效函数的原生导出和 xlang 声明。15 个 V 变体在调用处构造 `va_list`。 |
+| 类型和常量 | 生成 528 个字段映射。包含只读视图和辅助函数在内，编译验证 1,144 条函数声明和 592 项字段访问，另用 C 静态断言核对 718 个枚举值和 15 个数字宏。 |
+| 文本和指针 | 普通字符串的范围由一个地址和实际字节数计算。239 个 `Raw` 变体保留可空 C 字符指针。向量的 `_At` 方法检查下标，裸指针读写由调用方保证边界。 |
+| 控件和回调 | [控件示例](../lib/bindings/imgui/examples/widgets.xl) 展示复选框、滑块、颜色编辑和两种图表。验证同步回调抛错、阻止回调期间关闭所属上下文、切换后恢复上下文。 |
+| 输入和帧 | 验证键盘、中文输入、滚轮和跨帧点击。检查窗口布局、表格、样式、存储、取消帧以及绘制命令、顶点和索引。绘制视图在下一帧或关闭后失效。 |
+
+接口检查中的占位调用只参与编译和链接。两个平台另有 7 个实际行为用例通过静态检查、JIT 和独立 AOT。
+仍需逐项验证 C++ 公开面与绑定差异、持久回调、内存分配失败、原生借用生命周期和真实图形后端。
+本轮没有替换 `release/` 中的基础包。
 
 ## GLAD 2.1.0 候选包
 

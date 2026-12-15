@@ -1,0 +1,266 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "status": "candidate",
+  "package": "imgui",
+  "packageVersion": "2.1.0",
+  "sourceRevision": "028c2791a7f8b9d293e1e6c9ef0eb474cd918ffe",
+  "previousQualification": {
+    "path": "dev/release-materials/provenance/desktop-extlibs-installed-20261203.json",
+    "sha256": "a3b3cdcd38a1f612f15a7c209056180a750eaea3d1424848d972e48f587d189c"
+  },
+  "upstream": {
+    "record": {
+      "path": "dev/release-materials/provenance/desktop-extlibs-upstream-20261203.json",
+      "sha256": "ee5a68aa7b1e2354d0baf1900adc9f547341a8482c669d611b14b12a549c5ed7"
+    },
+    "imgui": {
+      "url": "https://codeload.github.com/ocornut/imgui/tar.gz/refs/tags/v1.92.5",
+      "sha256": "0eb50fe9aeba1a51f96b5843c7f630a32ed2e9362d693c61b87e4fa870cf826d"
+    },
+    "dear_bindings": {
+      "url": "https://codeload.github.com/dearimgui/dear_bindings/tar.gz/20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+      "sha256": "5594eaaa58f616559091644a5cbdedf4c896aba5f0318db9f0ccfeae118c40c4"
+    },
+    "generatedInputs": {
+      "dcimgui.cpp": "d7d4dd16b79c79bae68d268a62d7340a7c384eed71d3da2f46fa4b524f4b5ca9",
+      "dcimgui.h": "4195a487b7a89fecc500ac6f5a947d1ae14d4e232768ddec12eb25774c214483",
+      "dcimgui.json": "2f9009ce2c7f422f6dc1ffa4b1741c46262ee5f9528c099f814f7cea09a90854"
+    },
+    "sdkDigest": "225cff60b2fcce9510e83fd2cc4a8ee6e25d55843393d53c11ba1ce5906eb8ca",
+    "sdkDigestRule": "SHA256 over sorted ImGui filenames, each followed by NUL and binary SHA256 of the file. See HEADERS and SOURCES[1:] in tools/generate_imgui_binding.py.",
+    "notices": {
+      "dear_bindings-LICENSE.txt": "75108e16e8e33198c1fecc09741466cf1fbd4e4dea8e6e2a90efa44de317ff31",
+      "imgui-LICENSE.txt": "c80c5789748d955c4a650562baa0d750494e2c7128c2ca66aaebe2e3c4e198bf"
+    }
+  },
+  "source_git_blob_sha256": {
+    "lib/bindings/imgui/README.md": "12c94e6338bdd851152af44c0b7a40e75b9bf072c20f5ea893d19f1944e23079",
+    "lib/bindings/imgui/examples/widgets.xl": "fa4735daa4e1b92e01efc427a4207222e40292e620be7fc0527b283bc261394b",
+    "lib/bindings/imgui/include/imgui_widgets.h": "5a65ba83eaabc14e6862f878da97aa57508dc59a9ff7e1c2786b5144256c2d50",
+    "lib/bindings/imgui/src/imgui.xl": "498a31067ab6c63495fe20cee6940138fd2f556b7fe6f864e53c9f25c2616c21",
+    "lib/bindings/imgui/test/abi.xl": "534603f156b6b535ceddb692f47129f233bfb92909d50317eaddf420287f0528",
+    "lib/bindings/imgui/test/draw.xl": "485dfb52c40ca386a313e2aa70f7f9f4c3924d233605921e9979a3f238edcb26",
+    "lib/bindings/imgui/test/input.xl": "cb75b222dae6bfcb4e3fae31fe7b3340a5ddcea804306c2811444c89a61feaad",
+    "lib/bindings/imgui/test/lifetime.xl": "101769aab850824d0ee548bef9f4fe365dd8058f4cabfcc4243359037f484192",
+    "tools/check_imgui_api.py": "b2571771362a425ef27261c505b17a5481eaaa6ebc2393350063634205ddeab3",
+    "tools/check_native_extlib.py": "8ee0fa5f116e0c5e08e5248930cb197318e89cc43ec96d6aa60a7e04fdfc7f64",
+    "tools/generate_imgui_binding.py": "7cbef5963f487dc7ec30c6f410f11a5186747830240349c017aa4f12cd1fee18",
+    "tools/stage_service_extlib.py": "a0006da3bf8c76534d3190ad54d4bc9c50a23776c7b22292ff3d0aa7fc0c1895"
+  },
+  "candidateRoots": {
+    "win_x64": "F:/xlang-acceptance/imgui-20261215/candidate2",
+    "linux_x64": "/var/tmp/xlang-imgui-20261215/candidate2"
+  },
+  "reproduction": [
+    "Use unmodified ImGui 1.92.5 plus the three pinned dcimgui files in $src. Use a fresh $out and matching $cli.",
+    "python tools/stage_service_extlib.py imgui --cxx --headers \"$src\" --source \"$src/dcimgui.cpp\" --source \"$src/imgui.cpp\" --source \"$src/imgui_widgets.cpp\" --source \"$src/imgui_draw.cpp\" --source \"$src/imgui_tables.cpp\" --source \"$src/imgui_demo.cpp\" --package-root \"$out\" --notice \"$notices/imgui-LICENSE.txt\" --notice \"$notices/dear_bindings-LICENSE.txt\" --native-version \"Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56\"",
+    "Append --system-library imm32 --system-library dwmapi --system-library gdi32 for Windows.",
+    "python tools/check_imgui_api.py --cli \"$cli\" --package-root \"$out\" --receipt \"$out/abi.json\"",
+    "python tools/check_native_extlib.py imgui --cli \"$cli\" --package-root \"$out\" --receipt \"$out/qualification.json\""
+  ],
+  "mapping": {
+    "configuration": "Default ImGui 1.92.5 and Dear Bindings 0.29 with obsolete APIs, 16-bit ImWchar and no IMGUI_HAS_IMSTR. ImStrv_FromCharStr excluded.",
+    "counts": {
+      "functions": 744,
+      "vaList": 15,
+      "constants": 718,
+      "fields": 528,
+      "stringAlternatives": 239
+    },
+    "functions": "All active CIMGUI_API declarations matched by xlang names and native exports. C varargs passed directly, V variants use a local C va_list. 239 Raw alternatives preserve string addresses. Managed begin/end ranges derive from one string. Combo lists require a final explicit NUL.",
+    "types": "Scalar aliases, ImVec2, ImVec4, ImColor and ImTextureRef by value. Pointer and callback types are caller-lifetime views. Embedded records and arrays use borrowed addresses. Bit fields use inline accessors. Vector _At returns null on bounds failure.",
+    "callbacks": "Synchronous xlang samples for plots and histograms. Tested exceptions, rejection of same-context close during sampling and restoration after context switch. Other callbacks use native function pointers.",
+    "ownership": "The managed Context owns the context and font atlas. Frame data is borrowed until a new frame or close. Cancel unwinds managed windows. Raw calls require balanced scopes, valid pointers and the upstream allocator rules."
+  },
+  "checks": {
+    "abi": "Preprocessed dcimgui.h with a marker for CIMGUI_API. Looked up the active symbols, checked generated xlang declarations and cgen type assertions with GCC, compiled the fixture in JIT and standalone AOT. Dummy calls are deliberately unreachable. Counts include aliases, helpers and const projections. 733 numeric values include 718 enum elements and 15 macros.",
+    "behavior": "Real CPU-side frames. Window settings, style colors, string ranges, formatted and V text, state storage, tables, combo buffers, UTF-8, keyboard, mouse, multi-frame checkbox edits, plots, nested windows, cancellation and draw list vertices, indices and commands.",
+    "inputValidation": "Local copies with one byte appended to dcimgui.h, dcimgui.json, dcimgui.cpp, imgui_draw.cpp and imconfig.h were rejected individually. Independent generation from matching copies was identical."
+  },
+  "qualifications": {
+    "win_x64": {
+      "compiler": "MinGW-w64 GCC 16.2.0",
+      "qualified_receipt": {
+        "package": "imgui",
+        "platform": "win_x64",
+        "backend_version": "Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+          "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+          "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+        },
+        "manifest_sha256": "cdaea4221ad92e8072ebd3e0deb792e90f224462be44c4a0c8efd13809b42003",
+        "native_sha256": {
+          "xlang_imgui.dll": "d2fef6a35e6b0e546e035c5adabebccde1878bfb520899aa6917f5af07a0a83d"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/binding.xl": "8772101affc4ef1a0ab849550a984a356cb9d5bb5930ee15e7a55833eb078995",
+          "src/imgui.xl": "498a31067ab6c63495fe20cee6940138fd2f556b7fe6f864e53c9f25c2616c21",
+          "examples/frame.xl": "25abb405060c87e4092e42d0177d79bfc21cfd00dde11c755f600cfa7967e111",
+          "test/integration.xl": "11995998f65c32ae94e1c279741a41a7242327d73a909628f987c5cdeea84b6d",
+          "examples/widgets.xl": "fa4735daa4e1b92e01efc427a4207222e40292e620be7fc0527b283bc261394b",
+          "test/abi.xl": "534603f156b6b535ceddb692f47129f233bfb92909d50317eaddf420287f0528",
+          "test/input.xl": "cb75b222dae6bfcb4e3fae31fe7b3340a5ddcea804306c2811444c89a61feaad",
+          "test/lifetime.xl": "101769aab850824d0ee548bef9f4fe365dd8058f4cabfcc4243359037f484192",
+          "test/draw.xl": "485dfb52c40ca386a313e2aa70f7f9f4c3924d233605921e9979a3f238edcb26"
+        },
+        "results": [
+          {
+            "case": "examples/frame.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/widgets.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/abi.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/draw.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/imgui_binding_abi.h": "37cc9f35c194320d1c6e9b856fa77885866407705096b7f5c839db0a4a36f275",
+          "include/imgui_widgets.h": "5a65ba83eaabc14e6862f878da97aa57508dc59a9ff7e1c2786b5144256c2d50",
+          "include/dcimgui.h": "4195a487b7a89fecc500ac6f5a947d1ae14d4e232768ddec12eb25774c214483",
+          "include/imconfig.h": "6e5687893594ebfaf8569280cfea83d025904a8a4e23bec073086f6c5bc8f7fb"
+        }
+      },
+      "abi": {
+        "exports": 744,
+        "declarations": 1144,
+        "fields": 592,
+        "constants": 733,
+        "jit": true,
+        "standalone": true
+      }
+    },
+    "linux_x64": {
+      "compiler": "Ubuntu GCC 15.2.0 (WSL)",
+      "qualified_receipt": {
+        "package": "imgui",
+        "platform": "linux_x64",
+        "backend_version": "Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+          "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+          "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b"
+        },
+        "manifest_sha256": "608465b408ad6cc7e0ac3782db4eadf89e9d4adba1766699126c42abd4aaeaa9",
+        "native_sha256": {
+          "libxlang_imgui.so": "6d8a0aea30c7cb0bb9f7983b0797b4ed64797ae375d7cc5b036586b2f9a0514d"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/binding.xl": "8772101affc4ef1a0ab849550a984a356cb9d5bb5930ee15e7a55833eb078995",
+          "src/imgui.xl": "498a31067ab6c63495fe20cee6940138fd2f556b7fe6f864e53c9f25c2616c21",
+          "examples/frame.xl": "25abb405060c87e4092e42d0177d79bfc21cfd00dde11c755f600cfa7967e111",
+          "test/integration.xl": "11995998f65c32ae94e1c279741a41a7242327d73a909628f987c5cdeea84b6d",
+          "examples/widgets.xl": "fa4735daa4e1b92e01efc427a4207222e40292e620be7fc0527b283bc261394b",
+          "test/abi.xl": "534603f156b6b535ceddb692f47129f233bfb92909d50317eaddf420287f0528",
+          "test/input.xl": "cb75b222dae6bfcb4e3fae31fe7b3340a5ddcea804306c2811444c89a61feaad",
+          "test/lifetime.xl": "101769aab850824d0ee548bef9f4fe365dd8058f4cabfcc4243359037f484192",
+          "test/draw.xl": "485dfb52c40ca386a313e2aa70f7f9f4c3924d233605921e9979a3f238edcb26"
+        },
+        "results": [
+          {
+            "case": "examples/frame.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/widgets.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/abi.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/draw.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/imgui_binding_abi.h": "37cc9f35c194320d1c6e9b856fa77885866407705096b7f5c839db0a4a36f275",
+          "include/imgui_widgets.h": "5a65ba83eaabc14e6862f878da97aa57508dc59a9ff7e1c2786b5144256c2d50",
+          "include/dcimgui.h": "4195a487b7a89fecc500ac6f5a947d1ae14d4e232768ddec12eb25774c214483",
+          "include/imconfig.h": "6e5687893594ebfaf8569280cfea83d025904a8a4e23bec073086f6c5bc8f7fb"
+        }
+      },
+      "abi": {
+        "exports": 744,
+        "declarations": 1144,
+        "fields": 592,
+        "constants": 733,
+        "jit": true,
+        "standalone": true
+      }
+    }
+  },
+  "remaining": [
+    "A declaration check is not per-function behavioral qualification. Full C++ surface beyond Dear Bindings, retained callbacks, allocator failures and raw lifetime misuse remain unaudited.",
+    "No platform or GPU renderer, physical input, clipboard, IME or external font and texture backend qualification in this pass.",
+    "The installed 2.0.0 packages were not replaced. No publication or performance equivalence claim."
+  ]
+}
