@@ -1,0 +1,394 @@
+{
+  "date": "2026-12-15",
+  "change": "d59d9d73f424c6232b3a052090a7bb20f65d5bd7",
+  "parent": "3a0b55bbcaef84e91dba30403403fc1a451bf118",
+  "branch": "master",
+  "scope": "Compiler C generation for checked scalar loops on private non-nullable array<int> and exact signed i64 elements. No public API, XRT, XGE or runtime changes.",
+  "build": {
+    "comparison": "Windows x64. Same isolated compiler pair as xlang-native-array-writes-20261215.json, using its candidate as the new baseline. Reproduced GCC Cgen object 1373 byte for byte before replacing it in the same link inputs. Both sides share the driver, xl.dll, XGE and package sources. No full mainline rebuild or release installation.",
+    "sourceCheck": "The three edited Cgen files at the change parent match the previously measured inputs. The additional loop emitter and edits in the candidate match the committed code. Strict GCC syntax checked against the master checkout and tested four TCC compilation profiles.",
+    "baselineCompilerSha256": "fa54f757a16667c76ed2412fa9c515778691bec0898956014d72e535cf0754e0",
+    "baselineFolder": "F:/xlang-validation/xlang-int-push-20261215/current"
+  },
+  "method": {
+    "clock": "QueryPerformanceCounter, CPU 8. Alternating handwritten C and xlang in one workload package. Per-call median in ns from medians of 8 paired processes, AB BA BA AB BA AB AB BA with 3 warmups then 13 observations per lane. DLL uses the first 4 pairs, rotating 4 lanes in each host, 4 warmups then 17 observations, 2 checked retirements and verified unload per image. No startup, compile, load or unload time in measurements.",
+    "append": "Create and grow an empty int64 array without reserving, append i-8193, verify checksum and release. C uses xrtTypedArrayPush and a direct checksum. The xlang checksum uses a native span call once per completed array.",
+    "overwrite": "Preallocated int64 storage. Write j+pass-8193. C takes a writable data pointer and verifies count once per pass. Final checksum, allocation and teardown outside timing. 4096, 128 and 8 passes per observation at lengths 8, 256 and 8192. The DLL performs a non-timed probe to include the private array read provider used by the C checksum.",
+    "xge": "JIT, 24 rounds of SVG path export from the same 64-segment shape, append 383 unsigned bytes as i64, verify checksum 18857, release. Shape creation excluded. XGE implementation unchanged. This measures the combined workload, not a speedup of native SVG export.",
+    "columns": [
+      "baselineNs",
+      "baselineCns",
+      "candidateNs",
+      "candidateCns",
+      "elapsedReductionPct",
+      "reductionOfRatioToCPct",
+      "candidateOverC"
+    ]
+  },
+  "append": {
+    "aot": {
+      "0": [
+        4129.312,
+        535.625,
+        4111.938,
+        539.562,
+        0.42,
+        1.15,
+        7.621
+      ],
+      "8": [
+        8335.352,
+        1547.266,
+        5573.633,
+        1556.446,
+        33.13,
+        33.53,
+        3.581
+      ],
+      "256": [
+        127831.25,
+        25225.0,
+        30650.0,
+        24812.5,
+        76.02,
+        75.62,
+        1.235
+      ],
+      "8192": [
+        3792550.0,
+        653550.0,
+        692450.0,
+        632000.0,
+        81.74,
+        81.12,
+        1.096
+      ]
+    },
+    "jit": {
+      "0": [
+        996.938,
+        112.188,
+        925.625,
+        111.25,
+        7.15,
+        6.37,
+        8.32
+      ],
+      "8": [
+        2166.601,
+        405.273,
+        1408.789,
+        396.484,
+        34.98,
+        33.54,
+        3.553
+      ],
+      "256": [
+        34650.0,
+        7718.75,
+        9659.375,
+        7700.0,
+        72.12,
+        72.06,
+        1.254
+      ],
+      "8192": [
+        1080550.0,
+        250100.0,
+        285250.0,
+        257300.0,
+        73.6,
+        74.34,
+        1.109
+      ]
+    },
+    "dll": {
+      "0": [
+        4120.562,
+        555.5,
+        4103.812,
+        552.375,
+        0.41,
+        -0.16,
+        7.429
+      ],
+      "8": [
+        8346.484,
+        1593.554,
+        5622.265,
+        1558.789,
+        32.64,
+        31.14,
+        3.607
+      ],
+      "256": [
+        126265.625,
+        25250.0,
+        30434.375,
+        24634.375,
+        75.9,
+        75.29,
+        1.235
+      ],
+      "8192": [
+        3720600.0,
+        633950.0,
+        653550.0,
+        600900.0,
+        82.43,
+        81.47,
+        1.088
+      ]
+    }
+  },
+  "overwrite": {
+    "aot": {
+      "8": [
+        3420.654,
+        34.009,
+        394.312,
+        35.998,
+        88.47,
+        89.11,
+        10.954
+      ],
+      "256": [
+        109197.656,
+        260.938,
+        970.313,
+        271.094,
+        99.11,
+        99.14,
+        3.579
+      ],
+      "8192": [
+        3490262.5,
+        7468.75,
+        18843.75,
+        7500.0,
+        99.46,
+        99.46,
+        2.513
+      ]
+    },
+    "jit": {
+      "8": [
+        959.876,
+        19.409,
+        117.92,
+        19.629,
+        87.72,
+        87.85,
+        6.007
+      ],
+      "256": [
+        30404.688,
+        248.438,
+        684.375,
+        253.906,
+        97.75,
+        97.8,
+        2.695
+      ],
+      "8192": [
+        974031.25,
+        7462.5,
+        18512.5,
+        7625.0,
+        98.1,
+        98.14,
+        2.428
+      ]
+    },
+    "dll": {
+      "8": [
+        3759.839,
+        37.219,
+        408.728,
+        35.828,
+        89.13,
+        88.71,
+        11.408
+      ],
+      "256": [
+        122729.688,
+        270.312,
+        970.312,
+        319.531,
+        99.21,
+        99.33,
+        3.037
+      ],
+      "8192": [
+        3881562.5,
+        7656.25,
+        18868.75,
+        9325.0,
+        99.51,
+        99.6,
+        2.023
+      ]
+    }
+  },
+  "xge": {
+    "jit": {
+      "383": [
+        54612.5,
+        11777.083,
+        14641.666,
+        11775.0,
+        73.19,
+        73.19,
+        1.243
+      ]
+    }
+  },
+  "remainingCosts": [
+    "Nonempty eligible loops still acquire an operation reference, validate the exact owner and layout, enter the error scope and release the pin on exit. Allocation counts for appends plus one assignment were unchanged. Empty arrays still allocate four times.",
+    "Appending calls XRT per element and checks the diagnostic and deferred cleanup queue. Both implementations pay for growth, element copies and storage lifetime. Indexed writes use a borrowed span while pinned, with per-item bounds, negative index resolution when needed and a queue observation.",
+    "Deferred work closes the pin and drains under the existing error scope before continuing. Escaped arrays, wire arrays, complex bodies, debug code and targets without the queue-head shortcut use the existing checked paths. No pointer is cached across a resize or cleanup.",
+    "The compiler checks control flow and array escapes, allocates a work queue and may emit both fast and portable paths. A 120-function case grew in generated C size. Compile CPU medians are mixed. No compiler throughput gain claimed."
+  ],
+  "countsByLength": {
+    "base": {
+      "0": 4,
+      "1": 5,
+      "8": 5,
+      "513": 13,
+      "8192": 20
+    },
+    "new": {
+      "0": 4,
+      "1": 5,
+      "8": 5,
+      "513": 13,
+      "8192": 20
+    }
+  },
+  "bytesBeforeAfter": {
+    "appendExe": [
+      4119040,
+      4119552
+    ],
+    "appendDll": [
+      4113408,
+      4113920
+    ],
+    "overwriteExe": [
+      4120064,
+      4121088
+    ],
+    "overwriteDll": [
+      4116480,
+      4117504
+    ],
+    "generatedC120Functions": [
+      1031250,
+      1112138
+    ]
+  },
+  "compilerCliCgenEightPairsPerCpu": {
+    "8": {
+      "baseline": {
+        "wallMs": 220.473,
+        "cpuMs": 171.875
+      },
+      "candidate": {
+        "wallMs": 217.426,
+        "cpuMs": 171.875
+      }
+    },
+    "10": {
+      "baseline": {
+        "wallMs": 243.6385,
+        "cpuMs": 164.0625
+      },
+      "candidate": {
+        "wallMs": 225.925,
+        "cpuMs": 171.875
+      }
+    }
+  },
+  "validation": {
+    "pairedJitAotIdenticalLoweredIr": [
+      "cgen_xlir_array_i64_write",
+      "cgen_xlir_array_i64_private_snapshot",
+      "cgen_array_negative_index",
+      "xlir_erased_array_append",
+      "cgen_generic_array_param",
+      "cgen_array_literal_expr_elements",
+      "cgen_typed_array_class_return",
+      "index_ownership_dynamic_array_write",
+      "cgen_static_typed_containers",
+      "cgen_issue_dynamic_array_oob_set"
+    ],
+    "expectedFailure": "cgen_issue_dynamic_array_oob_set must raise RangeError in both modes.",
+    "testCoverage": "New write cases cover one pin for 513 appends and none for zero, plain and asserted append, negative indices and INT64_MIN, immutable bytes, reentry after three writes, diagnostics on successful push, competing read pin, original failure priority, 13 allocation failures, wire parameters, aliases and publication between passes. Windows GCC and WSL Linux GCC hosts passed at O0 and O2. Linux instrumented the host and emitted C with ASan, UBSan and leak detection, using the delivered uninstrumented libxl.so.",
+    "portability": "Disabled x86 queue fast path in a disposable generated C file and ran the GCC fallback checks. No cross-architecture run.",
+    "additionalContracts": "Ran tools/check_xlir_scalar_container_contract.ps1 for all five cases against each compiler. Four failed with identical baseline messages. The emitted IR matched for all five after normalizing the test roots. No full repository test run.",
+    "contractResultsOnBoth": {
+      "cgen_container_ops": "XLIR scalar/container contract ok: cgen_container_ops",
+      "cgen_containers": "cgen_containers lost its explicit xvalue-array-new contract (actual=0, expected=4)",
+      "cgen_dynamic_container_reference": "cgen_dynamic_container_reference lost its explicit xvalue-index-get-xvalue-key contract (actual=0, expected=-1)",
+      "cgen_primitive_widths": "cgen_primitive_widths lost its explicit integer-convert-wrapping contract (actual=1, expected=7)",
+      "cgen_static_typed_containers": "cgen_static_typed_containers lost its explicit xvalue-int-map-at-i64-string-copy contract (actual=0, expected=1)"
+    }
+  },
+  "external": {
+    "root": "F:/xlang-validation/xlang-i64-loop-20261215",
+    "replay": "From D:/GIT/x-lang on Windows with GCC, run python F:/xlang-validation/xlang-i64-loop-20261215/replay.py <fresh-directory>. Run python F:/xlang-validation/xlang-i64-loop-20261215/dll_set.py <fresh-subdirectory-name> for DLL overwrite using retained fast/run/overwrite sources. All four summary files were independently regenerated from the retained measurement logs.",
+    "sha256": {
+      "before.o": "4d1dd2a1ce9d4d2a01e5cfed52c93a73ec325e834773df98a91f0262be3c2f53",
+      "current/1373.o": "a3de9d44b8b89888214c9bcbf3e5b57bb71a08ba02349f63b73ae3d5e778a5a2",
+      "current/xlc.dll": "b2a5a9b957178c28cb3f6e781340814ac642b3aa773178106cff3fcf6235ab1a",
+      "current/xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+      "current/xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+      "current/xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88",
+      "compile.py": "bc691022d654be1b89e073e091a96fb79be6b733c9a3321a3d1b5a3dcc1e1ba5",
+      "compile4.log": "060602eb177aee4946bb324871e5f40e2263373db4a02fd3b9a5598f94315920",
+      "syntax.log": "af2f856b0ebf41ce18189a18c73423f8191fbf210491bb09cf4a516d3edefdad",
+      "accept.py": "23cce8d76605aac76fa00c9e879ad888a4bfe33318f296087e19d6ec18c7593b",
+      "verified.log": "a4f87af4f39be8c0e0290cbf6af5fe4a2233c777ab9fbddf378211bb95da0eb8",
+      "linux.sh": "d46926f61833d99d2c7f761892f70c90e52da04c8e3f0f0c322d63d9402d63bc",
+      "linux-final.log": "b8cbee00b43acab0d0310bb78b5fb80574561efe284e81d4ee6b4db2730f2b7f",
+      "batch/verify.bat": "4b563c61571df7c80a4e3726382752ebf300ca11161855d00d700e71c1cdf599",
+      "batch/verify.log": "b8cbee00b43acab0d0310bb78b5fb80574561efe284e81d4ee6b4db2730f2b7f",
+      "alloc.json": "f234e3610a021fd3784da908da8be59ce915cff7f815162ee5768a801250bd73",
+      "replay.py": "4db3dd1ffad502d5331339846008f712bc32032bdb29a3f69f8d5b79e4a7566f",
+      "dll_set.py": "0695a102b989a1ad852c4562d574545d2e30cf773d0c41af2345e7c7e69066cf",
+      "measurements.py": "6db52ceca2f60b934a98deb7cd074adf371ed6f31afb1c41c358f432839fe35a",
+      "dll_host.c": "17b428d3f04bbec36bcc66d23e494506c7656ccfb3919532085c83866a9f2b1b",
+      "xge.xl": "af5ad9d042da878f6f6d9d69e55d1d6245dcc7c90bca9dc6f6989a2672510c24",
+      "api.xl": "7cfe7b9b6f740029cfeedd69e13ff1d685164eba8d31edb4774a20280f03d53e",
+      "xlang.package.json": "2898d02dc0fee46ca54473d0a1bdcdf4264b2c4aca679ae35dc4b7f5ec16d72c",
+      "reference.h": "ab73f61d514269f6d10e62cc20626b0105cb8a363eb7fc569709d5682ce99a52",
+      "reference.c": "a1f7b8cc349af94bd53194ab6f29b5221f486306e74de2647ef9219810f842b6",
+      "workload.xl": "696f288340861b092b89435f6ce0a86e213227414812ecc7f2b20b0529edce35",
+      "library.xl": "3ce68283113c363d15199e01e9df9005c81fb029df1e2051d37a800ed0e648f5",
+      "fast/run/measurements.json": "d77a01302003bcfe6b276c8db6bd32010212808324bb4a04724bee224dfccc5d",
+      "fast/run/overwrite/measurements.json": "07a5e4359da044141e08c8e5bb2a299fdf13916988c0a6e8c7a5c061cdff4cf5",
+      "fast/run/xge/measurements.json": "4bce3a865cff49bda4010d459d05fdb659c84eb6213aded4193c9023151267fb",
+      "dll-set/measurements.json": "9396c4bcd691d6a6b3f454dc4df19ca23cbcd1a2d409cab7c0b49d078c00b7cc",
+      "fast/run/overwrite/reference.c": "40be780c814765741095d48dbd8a36ddf8fc0e4d4aed8a46352fda5d8eee2514",
+      "fast/run/overwrite/workload.xl": "ead4e970b03a1dc01aff5685ecf6d08179bc76faf3ab25fbff99843827e228d8",
+      "fast/run/xge/reference.c": "a31b65d8eefb610cdc6d340a430365494b146c43b0da37f85419c6a503ca4638",
+      "fast/run/xge/workload.xl": "4b098ca69d0362a5a0a959b8d8289c1b3c6e3ba2dc9d48f2785948de2d4da626",
+      "dll-set/library.xl": "37d2aea70c05c7305452b734a60e39693f92638099e3e105a91e46581931690d",
+      "dll-set/host.c": "2054f62de01f0151b1b55f081233128ad87f47af22252853d435edea50dfe09a",
+      "fast.log": "0c8f15e4805f4b434fb3478482406d9f5ec17c3d9b9783b67270dc1d187e2e9c",
+      "cpu.py": "e50361b26381ee8b312df1cc92fe66b72cf2b0c434202cbc54df198f4efe5c76",
+      "compiler-cpu.json": "e57ddee3cbde7de081597181cbc1b08411a5d3f368e93053f1d0a7bf7fc0cea1",
+      "many_loops.xl": "5fee6ad08db7e9877f5deca03d91a156b886abd6b7bb06a205109885974ab5d2",
+      "before-gate-cgen_container_ops.log": "97f63ebe53780871f11e178743df50c07bb1b7328c24d74c0b5e8edca10a8aad",
+      "gate-cgen_container_ops.log": "97f63ebe53780871f11e178743df50c07bb1b7328c24d74c0b5e8edca10a8aad",
+      "before-gate-cgen_containers.log": "a1f5beb170d2b827bc29c2f1e4551210c18751146e4fc1796cbc7587ffb2a330",
+      "gate-cgen_containers.log": "a1f5beb170d2b827bc29c2f1e4551210c18751146e4fc1796cbc7587ffb2a330",
+      "before-gate-cgen_dynamic_container_reference.log": "e26c0e925aa47c4136c16334dc04d6e6c0c85977438dc88a6832ebedbe63749d",
+      "gate-cgen_dynamic_container_reference.log": "e26c0e925aa47c4136c16334dc04d6e6c0c85977438dc88a6832ebedbe63749d",
+      "before-gate-cgen_primitive_widths.log": "bcd20342c8af1520aff204162f774b6cb172eebe10369f889e5bc9049007fa44",
+      "gate-cgen_primitive_widths.log": "bcd20342c8af1520aff204162f774b6cb172eebe10369f889e5bc9049007fa44",
+      "before-gate-cgen_static_typed_containers.log": "5ca34fd8cf2557b8737c386d6de90b29b5496c6dce978dcdd6fa53c5a0308bc5",
+      "gate-cgen_static_typed_containers.log": "5ca34fd8cf2557b8737c386d6de90b29b5496c6dce978dcdd6fa53c5a0308bc5"
+    }
+  }
+}
