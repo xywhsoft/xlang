@@ -1,0 +1,423 @@
+export const c_uint BSON_TYPE_EOD = 0
+export const c_uint BSON_TYPE_DOUBLE = 1
+export const c_uint BSON_TYPE_UTF8 = 2
+export const c_uint BSON_TYPE_DOCUMENT = 3
+export const c_uint BSON_TYPE_ARRAY = 4
+export const c_uint BSON_TYPE_BINARY = 5
+export const c_uint BSON_TYPE_UNDEFINED = 6
+export const c_uint BSON_TYPE_OID = 7
+export const c_uint BSON_TYPE_BOOL = 8
+export const c_uint BSON_TYPE_DATE_TIME = 9
+export const c_uint BSON_TYPE_NULL = 10
+export const c_uint BSON_TYPE_REGEX = 11
+export const c_uint BSON_TYPE_DBPOINTER = 12
+export const c_uint BSON_TYPE_CODE = 13
+export const c_uint BSON_TYPE_SYMBOL = 14
+export const c_uint BSON_TYPE_CODEWSCOPE = 15
+export const c_uint BSON_TYPE_INT32 = 16
+export const c_uint BSON_TYPE_TIMESTAMP = 17
+export const c_uint BSON_TYPE_INT64 = 18
+export const c_uint BSON_TYPE_DECIMAL128 = 19
+export const c_uint BSON_TYPE_MAXKEY = 127
+export const c_uint BSON_TYPE_MINKEY = 255
+
+extern "bson_t*" class _Bson @header("mongodb_binding_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "bson_iter_t*" class _Iter @header("mongodb_binding_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "bson_new" @header("mongodb_binding_abi.h") @no_raise func _newDoc() as _Bson?
+extern "bson_destroy" @header("mongodb_binding_abi.h") @no_raise func _dropDoc(_Bson? doc)
+extern "bson_reinit" @header("mongodb_binding_abi.h") @no_raise func _clearDoc(_Bson doc)
+extern "bson_count_keys" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _keys(_Bson doc) as c_uint
+extern "bson_has_field" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _has(_Bson doc, string key) as bool
+extern "bson_equal" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _same(_Bson left, _Bson right) as bool
+extern "bson_concat" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _concat(_Bson doc, _Bson source) as bool
+extern "xl_bson_parse" @header("mongodb_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") func _parseDoc(string json) as _Bson?
+extern "xl_bson_decode" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _decodeDoc(bytes wire) as _Bson?
+extern "xl_bson_wire" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _wire(_Bson doc) as bytes
+extern "xl_bson_json" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _json(_Bson doc, bool relaxed) as point
+extern "bson_append_int32" @header("mongodb_binding_abi.h") @no_raise func _addInt32(_Bson doc, string key, c_int length, c_int value) as bool
+extern "bson_append_int64" @header("mongodb_binding_abi.h") @no_raise func _addInt64(_Bson doc, string key, c_int length, int64 value) as bool
+extern "bson_append_double" @header("mongodb_binding_abi.h") @no_raise func _addDouble(_Bson doc, string key, c_int length, c_double value) as bool
+extern "bson_append_bool" @header("mongodb_binding_abi.h") @no_raise func _addBool(_Bson doc, string key, c_int length, bool value) as bool
+extern "bson_append_date_time" @header("mongodb_binding_abi.h") @no_raise func _addDateTime(_Bson doc, string key, c_int length, int64 value) as bool
+extern "bson_append_timestamp" @header("mongodb_binding_abi.h") @no_raise func _addTimestamp(_Bson doc, string key, c_int length, c_uint value, c_uint extra) as bool
+extern "bson_append_null" @header("mongodb_binding_abi.h") @no_raise func _addNull(_Bson doc, string key, c_int length) as bool
+extern "bson_append_minkey" @header("mongodb_binding_abi.h") @no_raise func _addMinKey(_Bson doc, string key, c_int length) as bool
+extern "bson_append_maxkey" @header("mongodb_binding_abi.h") @no_raise func _addMaxKey(_Bson doc, string key, c_int length) as bool
+extern "bson_append_code" @header("mongodb_binding_abi.h") @no_raise func _addCode(_Bson doc, string key, c_int length, string value) as bool
+extern "bson_append_code_with_scope" @header("mongodb_binding_abi.h") @no_raise @c_const(4) func _addScope(_Bson doc, string key, c_int length, string value, _Bson scope) as bool
+extern "bson_append_undefined" @header("mongodb_binding_abi.h") @no_raise func _addUndefined(_Bson doc, string key, c_int length) as bool
+extern "xl_bson_append_symbol" @header("mongodb_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _addSymbol(_Bson doc, string key, string value) as bool
+extern "xl_bson_append_dbpointer" @header("mongodb_binding_abi.h") @no_raise func _addPointer(_Bson doc, string key, string collection, string oid) as bool
+extern "bson_append_regex" @header("mongodb_binding_abi.h") @no_raise func _addRegex(_Bson doc, string key, c_int length, string value, string extra) as bool
+extern "bson_append_document" @header("mongodb_binding_abi.h") @no_raise @c_const(3) func _addDoc(_Bson doc, string key, c_int length, _Bson value) as bool
+extern "xl_bson_append_utf8" @header("mongodb_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _addString(_Bson doc, string key, string value) as bool
+extern "xl_bson_append_binary" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(3) func _addBinary(_Bson doc, string key, c_uint subtype, bytes value) as bool
+extern "xl_bson_append_array" @header("mongodb_binding_abi.h") @no_raise @c_const(2) func _addArray(_Bson doc, string key, _Bson source) as bool
+extern "xl_bson_append_oid" @header("mongodb_binding_abi.h") @no_raise func _addOid(_Bson doc, string key, string value) as bool
+extern "xl_bson_append_decimal" @header("mongodb_binding_abi.h") @no_raise func _addDecimal(_Bson doc, string key, string value) as bool
+extern "xl_bson_append_field" @header("mongodb_binding_abi.h") @no_raise func _addField(_Bson doc, string key, _Iter source) as bool
+extern "xl_bson_fields" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _fields(_Bson doc) as _Iter?
+extern "xl_bson_fields_destroy" @header("mongodb_binding_abi.h") @no_raise func _dropFields(_Iter? fields)
+extern "bson_iter_next" @header("mongodb_binding_abi.h") @no_raise func _advance(_Iter fields) as bool
+extern "bson_iter_key" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("cstring") func _key(_Iter fields) as string
+extern "xl_bson_type" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _type(_Iter fields) as c_uint
+extern "bson_iter_int32" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _readInt32(_Iter fields) as c_int
+extern "bson_iter_int64" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _readInt64(_Iter fields) as int64
+extern "bson_iter_double" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _readDouble(_Iter fields) as c_double
+extern "bson_iter_bool" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _readBool(_Iter fields) as bool
+extern "bson_iter_date_time" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _readDateTime(_Iter fields) as int64
+extern "bson_iter_timestamp" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_outputs(1,2) func _timestamp(_Iter fields) as (c_uint,c_uint)
+extern "xl_bson_text" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("text_view") func _text(_Iter fields) as string
+extern "xl_bson_code" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("text_view") func _javascript(_Iter fields) as string
+extern "xl_bson_symbol" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("text_view") func _symbol(_Iter fields) as string
+extern "xl_bson_collection" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("text_view") func _collection(_Iter fields) as string
+extern "xl_bson_reference" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _reference(_Iter fields) as string
+extern "xl_bson_binary" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _binary(_Iter fields) as bytes
+extern "xl_bson_subtype" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _subtype(_Iter fields) as c_uint
+extern "xl_bson_decimal" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _decimal(_Iter fields) as string
+extern "xl_bson_oid" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _oid(_Iter fields) as string
+extern "xl_bson_regex" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("cstring") func _regex(_Iter fields) as string
+extern "xl_bson_regex_options" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("cstring") func _regexOptions(_Iter fields) as string
+extern "xl_bson_nested" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _nested(_Iter fields) as bytes
+
+func _appended(bool ok)
+    if not ok then throw ValueError "Invalid or oversized BSON element" end
+end
+
+export class Document
+    private _Bson? data
+
+    create(string? json=null, bytes? wire=null)
+        if json != null then
+            if wire != null then throw ValueError "Provide either JSON or BSON" end
+            self.data = _parseDoc(json)
+        elseif wire != null then
+            self.data = _decodeDoc(wire)
+        else
+            self.data = _newDoc()
+        end
+        if self.data == null then throw ValueError "Cannot construct BSON document from input" end
+    end
+
+    static func fromBytes(bytes wire) as Document
+        return Document(null, wire)
+    end
+
+    destroy()
+        _dropDoc(self.data)
+    end
+
+    func close()
+        _Bson? old = self.data
+        self.data = null
+        _dropDoc(old)
+    end
+
+    private func checked() as _Bson
+        _Bson? doc = self.data
+        if doc == null then throw RuntimeError "BSON document is closed" end
+        return doc
+    end
+
+    func nativeHandle() as point
+        return self.checked().handle
+    end
+
+    func toBytes() as bytes
+        return _wire(self.checked())
+    end
+
+    func toJson(bool relaxed=false) as string
+        point json = _json(self.checked(), relaxed)
+        if json == null then throw RuntimeError "BSON to Extended JSON conversion failed" end
+        return cstring.take(json, _free)
+    end
+
+    func size() as c_uint
+        return _keys(self.checked())
+    end
+
+    func has(string key) as bool
+        _validate(key)
+        return _has(self.checked(), key)
+    end
+
+    func clear()
+        _clearDoc(self.checked())
+    end
+
+    func equal(Document other) as bool
+        return _same(self.checked(), other.checked())
+    end
+
+    private func source(Document other) as _Bson
+        if self.nativeHandle() == other.nativeHandle() then throw ValueError "Cannot append a BSON document to itself" end
+        return other.checked()
+    end
+
+    func concat(Document other)
+        _appended(_concat(self.checked(), self.source(other)))
+    end
+
+    func fields() as Fields
+        return Fields(self)
+    end
+
+    func appendInt32(string key, c_int value)
+        _validate(key)
+        _appended(_addInt32(self.checked(), key, -1, value))
+    end
+
+    func appendInt64(string key, int64 value)
+        _validate(key)
+        _appended(_addInt64(self.checked(), key, -1, value))
+    end
+
+    func appendDouble(string key, c_double value)
+        _validate(key)
+        _appended(_addDouble(self.checked(), key, -1, value))
+    end
+
+    func appendBool(string key, bool value)
+        _validate(key)
+        _appended(_addBool(self.checked(), key, -1, value))
+    end
+
+    func appendDateTime(string key, int64 value)
+        _validate(key)
+        _appended(_addDateTime(self.checked(), key, -1, value))
+    end
+
+    func appendTimestamp(string key, c_uint value, c_uint increment)
+        _validate(key)
+        _appended(_addTimestamp(self.checked(), key, -1, value, increment))
+    end
+
+    func appendNull(string key)
+        _validate(key)
+        _appended(_addNull(self.checked(), key, -1))
+    end
+
+    func appendMinKey(string key)
+        _validate(key)
+        _appended(_addMinKey(self.checked(), key, -1))
+    end
+
+    func appendMaxKey(string key)
+        _validate(key)
+        _appended(_addMaxKey(self.checked(), key, -1))
+    end
+
+    func appendCode(string key, string value)
+        _validate(key)
+        _validate(value)
+        _appended(_addCode(self.checked(), key, -1, value))
+    end
+
+    func appendCodeWithScope(string key, string value, Document scope)
+        _validate(key)
+        _validate(value)
+        _appended(_addScope(self.checked(), key, -1, value, self.source(scope)))
+    end
+
+    func appendSymbol(string key, string value)
+        _validate(key)
+        _appended(_addSymbol(self.checked(), key, value))
+    end
+
+    func appendUndefined(string key)
+        _validate(key)
+        _appended(_addUndefined(self.checked(), key, -1))
+    end
+
+    func appendDBPointer(string key, string collection, string oid)
+        _validate(key)
+        _validate(collection)
+        _validate(oid)
+        _appended(_addPointer(self.checked(), key, collection, oid))
+    end
+
+    func appendRegex(string key, string value, string options="")
+        _validate(key)
+        _validate(value)
+        _validate(options)
+        _appended(_addRegex(self.checked(), key, -1, value, options))
+    end
+
+    func appendString(string key, string value)
+        _validate(key)
+        _appended(_addString(self.checked(), key, value))
+    end
+
+    func appendBinary(string key, bytes value, int subtype=0)
+        _validate(key)
+        if subtype < 0 or subtype > 255 then throw ValueError "BSON subtype must fit in a byte" end
+        _appended(_addBinary(self.checked(), key, c_uint(subtype), value))
+    end
+
+    func appendObjectId(string key, string value="")
+        _validate(key)
+        _validate(value)
+        _appended(_addOid(self.checked(), key, value))
+    end
+
+    func appendDecimal128(string key, string value)
+        _validate(key)
+        _validate(value)
+        _appended(_addDecimal(self.checked(), key, value))
+    end
+
+    func appendDocument(string key, Document other)
+        _validate(key)
+        _appended(_addDoc(self.checked(), key, -1, self.source(other)))
+    end
+
+    func appendArray(string key, Document other)
+        _validate(key)
+        _appended(_addArray(self.checked(), key, self.source(other)))
+    end
+
+    func appendField(string key, Fields source)
+        _validate(key)
+        _appended(_addField(self.checked(), key, _Iter(source.nativeHandle())))
+    end
+end
+
+export class Fields
+    private _Iter? handle
+    private bool valid
+    private bool done
+
+    create(Document doc)
+        self.handle = _fields(_Bson(doc.nativeHandle()))
+        if self.handle == null then throw RuntimeError "Cannot initialize BSON iterator" end
+    end
+
+    destroy()
+        _dropFields(self.handle)
+    end
+
+    func close()
+        _Iter? old = self.handle
+        self.handle = null
+        _dropFields(old)
+    end
+
+    private func checked() as _Iter
+        _Iter? fields = self.handle
+        if fields == null then throw RuntimeError "BSON iterator is closed" end
+        return fields
+    end
+
+    func next() as bool
+        auto fields = self.checked()
+        if self.done then return false end
+        self.valid = _advance(fields)
+        self.done = not self.valid
+        return self.valid
+    end
+
+    private func current() as _Iter
+        auto fields = self.checked()
+        if not self.valid then throw RuntimeError "BSON iterator is not on a field" end
+        return fields
+    end
+
+    func nativeHandle() as point
+        return self.current().handle
+    end
+
+    private func require(c_uint kind) as _Iter
+        auto fields = self.current()
+        if _type(fields) != kind then throw ValueError "BSON field type mismatch" end
+        return fields
+    end
+
+    func key() as string
+        return _key(self.current())
+    end
+
+    func kind() as c_uint
+        return _type(self.current())
+    end
+
+    func asInt32() as c_int
+        return _readInt32(self.require(BSON_TYPE_INT32))
+    end
+
+    func asInt64() as int64
+        return _readInt64(self.require(BSON_TYPE_INT64))
+    end
+
+    func asDouble() as c_double
+        return _readDouble(self.require(BSON_TYPE_DOUBLE))
+    end
+
+    func asBool() as bool
+        return _readBool(self.require(BSON_TYPE_BOOL))
+    end
+
+    func asDateTime() as int64
+        return _readDateTime(self.require(BSON_TYPE_DATE_TIME))
+    end
+
+    func asTimestamp() as (c_uint,c_uint)
+        return _timestamp(self.require(BSON_TYPE_TIMESTAMP))
+    end
+
+    func asString() as string
+        return _text(self.require(BSON_TYPE_UTF8))
+    end
+
+    func asBinary() as bytes
+        return _binary(self.require(BSON_TYPE_BINARY))
+    end
+
+    func subtype() as c_uint
+        return _subtype(self.require(BSON_TYPE_BINARY))
+    end
+
+    func asObjectId() as string
+        return _oid(self.require(BSON_TYPE_OID))
+    end
+
+    func asDecimal128() as string
+        return _decimal(self.require(BSON_TYPE_DECIMAL128))
+    end
+
+    func asRegex() as (string,string)
+        auto field = self.require(BSON_TYPE_REGEX)
+        return _regex(field), _regexOptions(field)
+    end
+
+    func asCode() as string
+        c_uint kind = self.kind()
+        if kind != BSON_TYPE_CODE and kind != BSON_TYPE_CODEWSCOPE then throw ValueError "Expected BSON code" end
+        return _javascript(self.current())
+    end
+
+    func scope() as Document
+        return Document.fromBytes(_nested(self.require(BSON_TYPE_CODEWSCOPE)))
+    end
+
+    func asSymbol() as string
+        return _symbol(self.require(BSON_TYPE_SYMBOL))
+    end
+
+    func asDBPointer() as (string,string)
+        auto field = self.require(BSON_TYPE_DBPOINTER)
+        return _collection(field), _reference(field)
+    end
+
+    func asDocument() as Document
+        c_uint kind = self.kind()
+        if kind != BSON_TYPE_DOCUMENT and kind != BSON_TYPE_ARRAY then throw ValueError "Expected a document or array" end
+        return Document.fromBytes(_nested(self.current()))
+    end
+end

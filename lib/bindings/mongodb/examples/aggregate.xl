@@ -1,0 +1,19 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? "mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=2000"
+    string database = env.get("XLANG_MONGODB_TEST_DB") ?? "sample"
+    string collection = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? "orders"
+    auto db = mongodb.connect(uri)
+    auto rows = db.aggregate(database, collection, "[{\"$group\":{\"_id\":\"$category\",\"total\":{\"$sum\":\"$amount\"}}},{\"$sort\":{\"total\":-1}}]")
+    int count = 0
+    while true
+        auto row = rows.next()
+        if not row.ok() then throw RuntimeError row.errorMessage end
+        if row.document == null then break end
+        count += 1
+    end
+    rows.close()
+    db.close()
+    println("MongoDB aggregation ok")
+end

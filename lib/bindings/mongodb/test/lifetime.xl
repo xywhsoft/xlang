@@ -1,0 +1,88 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    int rejected = 0
+    try
+        mongodb.connect("invalid://")
+    catch RuntimeError failure
+        rejected += 1
+    end
+    try
+        mongodb.connect(uri + "\0extra")
+    catch ValueError failure
+        rejected += 1
+    end
+    auto db = mongodb.connect(uri)
+    auto error = db.command(name, "{\"xlangUnknownCommand\":1}")
+    assert not error.ok() and error.errorDomain != 0 and error.errorDocument != null
+    assert db.command("admin", "{\"ping\":1}").ok()
+    try
+        db.find(name, "invalid", "{}", "{\"sessionId\":123}")
+    catch RuntimeError failure
+        rejected += 1
+    end
+    try
+        db.aggregate(name, "invalid", "[]", "{}\0bad")
+    catch ValueError failure
+        rejected += 1
+    end
+    auto bucket = mongodb.Bucket(db, name)
+    auto disposed = mongodb.Document()
+    disposed.close()
+    try
+        bucket.download(disposed)
+    catch RuntimeError failure
+        rejected += 1
+    end
+    try
+        db.findDocuments(name, "unused", disposed)
+    catch RuntimeError failure
+        rejected += 1
+    end
+    bucket.close()
+    try
+        bucket.upload("unused")
+    catch RuntimeError failure
+        rejected += 1
+    end
+    try
+        bucket.find()
+    catch RuntimeError failure
+        rejected += 1
+    end
+    db.close()
+    try
+        db.find(name, "invalid")
+    catch RuntimeError failure
+        rejected += 1
+    end
+    auto original = mongodb.Document()
+    original.appendString("key", "abc\0def")
+    original.appendBinary("bytes", string.bytes("A\0B"))
+    auto fields = original.fields()
+    original.close()
+    try
+        fields.kind()
+    catch RuntimeError failure
+        rejected += 1
+    end
+    assert fields.next()
+    auto key = fields.key()
+    auto value = fields.asString()
+    assert fields.next()
+    auto binary = fields.asBinary()
+    fields.close()
+    fields.close()
+    assert key == "key" and value == "abc\0def" and binary == string.bytes("A\0B")
+    try
+        original.toBytes()
+    catch RuntimeError failure
+        rejected += 1
+    end
+    assert rejected == 11
+    assert string.indexOf(error.errorDocument ?? "", "xlangUnknownCommand") >= 0
+    println("MongoDB lifetime ok")
+end

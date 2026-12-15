@@ -1,0 +1,213 @@
+#include "mongodb_internal.h"
+#include "../include/mongodb_binding_abi.h"
+#include <limits.h>
+
+API bson_t *xl_bson_parse(const char *json, size_t size)
+{
+    if (size > INT_MAX || memchr(json, 0, size)) return NULL;
+    return bson_new_from_json((const uint8_t *)json, (ssize_t)size, NULL);
+}
+
+API bson_t *xl_bson_decode(xbytesview bytes)
+{
+    if (!bytes.Data || bytes.Size < 5 || bytes.Size > INT_MAX) return NULL;
+    bson_t view;
+    if (!bson_init_static(&view, bytes.Data, bytes.Size)) return NULL;
+    bool ok = bson_validate(&view, BSON_VALIDATE_UTF8 | BSON_VALIDATE_UTF8_ALLOW_NULL, NULL);
+    bson_t *copy = ok ? bson_copy(&view) : NULL;
+    bson_destroy(&view);
+    return copy;
+}
+
+API xbytesview xl_bson_wire(const bson_t *doc)
+{
+    return (xbytesview){bson_get_data(doc), doc->len};
+}
+
+API void *xl_bson_json(const bson_t *doc, bool relaxed)
+{
+    return relaxed ? bson_as_relaxed_extended_json(doc, NULL) : bson_as_canonical_extended_json(doc, NULL);
+}
+
+API bool xl_bson_append_utf8(bson_t *doc, const char *key, const char *value, size_t size)
+{
+    return size <= INT_MAX && bson_utf8_validate(value, size, true) &&
+           bson_append_utf8(doc, key, -1, value, (int)size);
+}
+
+API bool xl_bson_append_binary(bson_t *doc, const char *key, unsigned int subtype, xbytesview bytes)
+{
+    return subtype <= UINT8_MAX && bytes.Size <= INT_MAX &&
+           bson_append_binary(doc, key, -1, (bson_subtype_t)subtype, bytes.Data, (uint32_t)bytes.Size);
+}
+
+API bool xl_bson_append_oid(bson_t *doc, const char *key, const char *text)
+{
+    bson_oid_t oid;
+    if (!*text) {
+        if (!mongo_initialize()) return false;
+        bson_oid_init(&oid, NULL);
+    } else {
+        if (!bson_oid_is_valid(text, strlen(text))) return false;
+        bson_oid_init_from_string(&oid, text);
+    }
+    return bson_append_oid(doc, key, -1, &oid);
+}
+
+API bool xl_bson_append_decimal(bson_t *doc, const char *key, const char *value)
+{
+    bson_decimal128_t decimal;
+    return bson_decimal128_from_string(value, &decimal) && bson_append_decimal128(doc, key, -1, &decimal);
+}
+
+API bool xl_bson_append_dbpointer(bson_t *doc, const char *key, const char *collection, const char *text)
+{
+    bson_oid_t oid;
+    if (!bson_oid_is_valid(text, strlen(text))) return false;
+    bson_oid_init_from_string(&oid, text);
+    return bson_append_dbpointer(doc, key, -1, collection, &oid);
+}
+
+API bool xl_bson_append_symbol(bson_t *doc, const char *key, const char *text, size_t size)
+{
+    return size <= INT_MAX && bson_utf8_validate(text, size, true) &&
+           bson_append_symbol(doc, key, -1, text, (int)size);
+}
+
+API bool xl_bson_append_array(bson_t *doc, const char *key, const bson_t *array)
+{
+    bson_iter_t iter;
+    if (!bson_iter_init(&iter, array)) return false;
+    uint32_t i = 0;
+    while (bson_iter_next(&iter)) {
+        char buf[16];
+        const char *index;
+        bson_uint32_to_string(i++, &index, buf, sizeof(buf));
+        if (strcmp(index, bson_iter_key(&iter)) != 0) return false;
+    }
+    return bson_append_array(doc, key, -1, array);
+}
+
+/* A snapshot allows independent iteration after a document is mutated or
+ * released. The first member has the exact address required by bson_iter_*. */
+typedef struct {
+    bson_iter_t iterator;
+    bson_t *snapshot;
+    char text[BSON_DECIMAL128_STRING];
+} Fields;
+
+API bson_iter_t *xl_bson_fields(const bson_t *doc)
+{
+    Fields *fields = BSON_ALIGNED_ALLOC0(Fields);
+    fields->snapshot = bson_copy(doc);
+    if (!bson_iter_init(&fields->iterator, fields->snapshot)) {
+        xl_bson_fields_destroy(&fields->iterator);
+        return NULL;
+    }
+    return &fields->iterator;
+}
+
+API void xl_bson_fields_destroy(bson_iter_t *iter)
+{
+    if (!iter) return;
+    Fields *fields = (Fields *)iter;
+    bson_destroy(fields->snapshot);
+    bson_free(fields);
+}
+
+API unsigned int xl_bson_type(const bson_iter_t *iter) { return bson_iter_type(iter); }
+
+API xstrview xl_bson_text(const bson_iter_t *iter)
+{
+    uint32_t size = 0;
+    const char *text = bson_iter_utf8(iter, &size);
+    return (xstrview){text, size};
+}
+
+API xstrview xl_bson_code(const bson_iter_t *iter)
+{
+    uint32_t size = 0, scope_len;
+    const uint8_t *scope;
+    const char *text = BSON_ITER_HOLDS_CODE(iter) ? bson_iter_code(iter, &size) :
+                                                   bson_iter_codewscope(iter, &size, &scope_len, &scope);
+    return (xstrview){text, size};
+}
+
+API xstrview xl_bson_symbol(const bson_iter_t *iter)
+{
+    uint32_t size = 0;
+    const char *text = bson_iter_symbol(iter, &size);
+    return (xstrview){text, size};
+}
+
+API xstrview xl_bson_collection(const bson_iter_t *iter)
+{
+    uint32_t size = 0;
+    const char *name;
+    bson_iter_dbpointer(iter, &size, &name, NULL);
+    return (xstrview){name, size};
+}
+
+API const char *xl_bson_reference(bson_iter_t *iter)
+{
+    const bson_oid_t *id;
+    bson_iter_dbpointer(iter, NULL, NULL, &id);
+    char *text = ((Fields *)iter)->text;
+    bson_oid_to_string(id, text);
+    return text;
+}
+
+API xbytesview xl_bson_binary(const bson_iter_t *iter)
+{
+    uint32_t size = 0;
+    const uint8_t *data = NULL;
+    bson_iter_binary(iter, NULL, &size, &data);
+    return (xbytesview){data, size};
+}
+
+API unsigned int xl_bson_subtype(const bson_iter_t *iter)
+{
+    bson_subtype_t subtype;
+    bson_iter_binary(iter, &subtype, NULL, NULL);
+    return subtype;
+}
+
+API const char *xl_bson_decimal(bson_iter_t *iter)
+{
+    bson_decimal128_t decimal;
+    if (!bson_iter_decimal128(iter, &decimal)) return NULL;
+    char *text = ((Fields *)iter)->text;
+    bson_decimal128_to_string(&decimal, text);
+    return text;
+}
+
+API const char *xl_bson_oid(bson_iter_t *iter)
+{
+    char *text = ((Fields *)iter)->text;
+    bson_oid_to_string(bson_iter_oid(iter), text);
+    return text;
+}
+
+API const char *xl_bson_regex(const bson_iter_t *iter) { return bson_iter_regex(iter, NULL); }
+
+API const char *xl_bson_regex_options(const bson_iter_t *iter)
+{
+    const char *options;
+    bson_iter_regex(iter, &options);
+    return options;
+}
+
+API xbytesview xl_bson_nested(const bson_iter_t *iter)
+{
+    uint32_t size = 0;
+    const uint8_t *data = NULL;
+    if (BSON_ITER_HOLDS_DOCUMENT(iter)) bson_iter_document(iter, &size, &data);
+    else if (BSON_ITER_HOLDS_ARRAY(iter)) bson_iter_array(iter, &size, &data);
+    else if (BSON_ITER_HOLDS_CODEWSCOPE(iter)) bson_iter_codewscope(iter, NULL, &size, &data);
+    return (xbytesview){data, size};
+}
+
+API bool xl_bson_append_field(bson_t *doc, const char *key, bson_iter_t *iter)
+{
+    return bson_append_iter(doc, key, -1, iter);
+}

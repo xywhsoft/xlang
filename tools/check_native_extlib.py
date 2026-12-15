@@ -125,6 +125,15 @@ def main():
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
     public_headers = []
+    if args.name == 'mongodb' and 'test/crud.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/aggregate.xl': 'MongoDB aggregation ok',
+                 'test/crud.xl': 'MongoDB CRUD ok', 'test/pool.xl': 'MongoDB pool ok',
+                 'test/cursors.xl': 'MongoDB cursors ok', 'examples/bson.xl': 'MongoDB BSON example ok',
+                 'test/bson.xl': 'MongoDB BSON ok', 'test/documents.xl': 'MongoDB documents ok',
+                 'test/gridfs.xl': 'MongoDB GridFS ok', 'test/lifetime.xl': 'MongoDB lifetime ok'}
+        public_headers = [package / 'include/mongodb_binding_abi.h']
+        if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
+            cases.update({'test/sessions.xl': 'MongoDB sessions ok', 'test/changes.xl': 'MongoDB changes ok'})
     if args.name == 'imgui' and 'examples/widgets.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/widgets.xl': 'ImGui widgets ok',
                  'test/abi.xl': 'ImGui native API ok', 'test/input.xl': 'ImGui input ok',

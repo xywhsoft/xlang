@@ -1,0 +1,68 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    assert db.command(name, "{\"create\":\"" + table + ".files\"}").ok()
+    assert db.command(name, "{\"create\":\"" + table + ".chunks\"}").ok()
+    string options = "{\"bucketName\":\"" + table + "\",\"chunkSizeBytes\":4}"
+    auto client = mongodb.connect(uri)
+    auto bucket = mongodb.Bucket(client, name, options)
+    client.close()
+    auto upload = bucket.upload("data.bin", "{\"metadata\":{\"tag\":\"测试\"}}")
+    assert upload.write(string.bytes("a\0b")).count == 3
+    assert upload.write(string.bytes("cdefgh")).count == 6
+    auto result = upload.finish()
+    if not result.ok() then throw RuntimeError result.errorMessage end
+    auto file = mongodb.Document(result.document ?? "")
+    assert file.has("_id")
+    upload.close()
+    bool closed = false
+    try
+        upload.write(string.bytes("late"))
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    auto rows = bucket.find("{\"metadata.tag\":\"测试\"}")
+    auto row = rows.next()
+    assert row.ok() and string.indexOf(row.document ?? "", "data.bin") >= 0
+    rows.close()
+    assert db.countDocuments(name, table + ".chunks").count == 3
+    auto cancelled = bucket.upload("abort.bin")
+    assert cancelled.write(string.bytes("12345678")).count == 8
+    assert cancelled.abort().ok()
+    auto abandoned = bucket.upload("abandoned.bin")
+    assert abandoned.write(string.bytes("12345678")).count == 8
+    abandoned.close()
+    assert db.countDocuments(name, table + ".chunks").count == 3
+    assert db.countDocuments(name, table + ".files").count == 1
+    auto stream = bucket.download(file)
+    bucket.close()
+    auto start = stream.read(3)
+    assert stream.read(1) == string.bytes("c")
+    assert stream.read(4) == string.bytes("defg")
+    assert stream.read(100) == string.bytes("h")
+    assert stream.read() == string.bytes("")
+    assert stream.finish().ok()
+    assert start == string.bytes("a\0b")
+    auto cleanup = mongodb.Bucket(db, name, options)
+    assert not cleanup.deleteFile(mongodb.Document()).ok()
+    assert cleanup.deleteFile(file).ok()
+    assert db.countDocuments(name, table + ".chunks").count == 0
+    bool missing = false
+    try
+        cleanup.download(file)
+    catch RuntimeError error
+        missing = true
+    end
+    assert missing
+    cleanup.close()
+    assert db.command(name, "{\"drop\":\"" + table + ".chunks\"}").ok()
+    assert db.command(name, "{\"drop\":\"" + table + ".files\"}").ok()
+    db.close()
+    println("MongoDB GridFS ok")
+end

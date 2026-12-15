@@ -1,0 +1,39 @@
+import mongodb
+
+func awaitChange(mongodb.Cursor stream) as mongodb.Reply
+    int attempts = 0
+    while attempts < 10
+        auto row = stream.next()
+        if not row.ok() or row.document != null then return row end
+        attempts += 1
+    end
+    throw RuntimeError "Timed out waiting for a change event"
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    assert db.command(name, "{\"create\":\"" + table + "\"}").ok()
+    auto reader = mongodb.connect(uri)
+    auto changes = reader.watch(name, table, "[]", "{\"maxAwaitTimeMS\":150}")
+    reader.close()
+    auto idle = changes.next()
+    assert idle.ok() and idle.document == null and not changes.exhausted()
+    assert db.insertOne(name, table, "{\"_id\":1,\"event\":\"first\"}").ok()
+    auto added = awaitChange(changes)
+    assert added.ok() and string.indexOf(added.document ?? "", "first") >= 0
+    auto token = changes.resumeToken()
+    assert token.ok() and token.document != null
+    changes.close()
+    assert db.insertOne(name, table, "{\"_id\":2,\"event\":\"second\"}").ok()
+    auto resumed = db.watch(name, table, "[{\"$match\":{\"operationType\":\"insert\"}}]", "{\"maxAwaitTimeMS\":500,\"resumeAfter\":" + (token.document ?? "{}") + "}")
+    auto after = awaitChange(resumed)
+    assert after.ok() and string.indexOf(after.document ?? "", "second") >= 0
+    resumed.close()
+    assert db.command(name, "{\"drop\":\"" + table + "\"}").ok()
+    db.close()
+    println("MongoDB changes ok")
+end

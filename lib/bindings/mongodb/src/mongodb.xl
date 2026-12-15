@@ -4,8 +4,29 @@ extern "xl_mongo_close" @no_raise func _close(point connection)
 extern "xl_mongo_message" @no_raise func _message(point connection) as string
 extern "xl_mongo_error_code" @no_raise func _code(point connection) as c_uint
 extern "xl_mongo_error_domain" @no_raise func _domain(point connection) as c_uint
-extern "xl_mongo_command" @no_raise func _command(point connection, string database, string document) as point
-extern "xl_mongo_insert" @no_raise func _insert(point connection, string database, string collection, string document) as point
+extern "xl_mongo_error_document" @no_raise func _failure(point connection) as point
+extern "xl_mongo_pool_open" @no_raise func _poolOpen(string uri) as point
+extern "xl_mongo_pool_error" @no_raise @c_result("cstring") func _poolError(point pool) as string?
+extern "xl_mongo_pool_close" @no_raise func _poolClose(point pool)
+extern "xl_mongo_try_pop" @no_raise func _tryPop(point pool) as point
+extern "xl_mongo_pool_max_size" @no_raise func _poolMaxSize(point pool, c_uint size)
+extern "xl_mongo_session" @no_raise func _session(point connection) as point
+extern "xl_mongo_session_id" @no_raise func _sessionId(point connection) as point
+extern "xl_mongo_begin" @no_raise func _begin(point connection) as point
+extern "xl_mongo_commit" @no_raise func _commit(point connection) as point
+extern "xl_mongo_abort" @no_raise func _abort(point connection) as point
+extern "xl_mongo_in_transaction" @no_raise func _inTransaction(point connection) as c_int
+extern "xl_mongo_command_opts" @no_raise func _command(point connection, string database, string document, string options) as point
+extern "xl_mongo_insert_opts" @no_raise func _insert(point connection, string database, string collection, string document, string options) as point
+extern "xl_mongo_insert_document" @no_raise func _insertDocument(point connection, string database, string collection, point document, string options) as point
+extern "xl_mongo_insert_many" @no_raise func _insertMany(point connection, string database, string collection, string documents, string options) as point
+extern "xl_mongo_count" @no_raise func _count(point connection, string database, string collection, string filter, string options) as int64
+extern "xl_mongo_estimate" @no_raise func _estimate(point connection, string database, string collection, string options) as int64
+extern "xl_mongo_update_one" @no_raise func _updateOne(point connection, string database, string collection, string filter, string document, string options) as point
+extern "xl_mongo_update_many" @no_raise func _updateMany(point connection, string database, string collection, string filter, string document, string options) as point
+extern "xl_mongo_replace_one" @no_raise func _replaceOne(point connection, string database, string collection, string filter, string document, string options) as point
+extern "xl_mongo_delete_one" @no_raise func _deleteOne(point connection, string database, string collection, string filter, string options) as point
+extern "xl_mongo_delete_many" @no_raise func _deleteMany(point connection, string database, string collection, string filter, string options) as point
 extern "xl_mongo_find" @no_raise func _find(point connection, string database, string collection, string filter) as point
 extern "xl_mongo_free" @no_raise func _free(point json)
 
@@ -15,11 +36,21 @@ func _validate(string input)
     end
 end
 
+func _request(string database, string collection, string filter, string options)
+    _validate(database)
+    _validate(collection)
+    if database == "" or collection == "" then throw ValueError "Empty MongoDB namespace" end
+    _validate(filter)
+    _validate(options)
+end
+
 export class Reply
     int errorDomain
     int errorCode
     string errorMessage = ""
     string? document
+    string? errorDocument
+    int64 count = -1
 
     func ok() as bool
         return self.errorCode == 0
@@ -32,25 +63,83 @@ func _reply(Reply result, point connection, point json) as Reply
     else
         result.errorCode = int(_code(connection))
         result.errorDomain = int(_domain(connection))
-        if result.errorCode != 0 then result.errorMessage = _message(connection) end
+        if result.errorCode != 0 then
+            result.errorMessage = _message(connection)
+            point details = _failure(connection)
+            if details != null then result.errorDocument = cstring.take(details, _free) end
+        end
     end
     return result
+end
+
+export class Pool
+    private point handle
+
+    create(string uri)
+        _validate(uri)
+        self.handle = _poolOpen(uri)
+        string? error = _poolError(self.handle)
+        if error != null then
+            string message = error
+            self.close()
+            throw RuntimeError message
+        end
+    end
+
+    destroy()
+        _poolClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _poolClose(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "MongoDB pool is closed" end
+        return self.handle
+    end
+
+    func tryAcquire() as Connection?
+        auto client = Connection("", self)
+        if not client.isOpen() then
+            client.close()
+            return null
+        end
+        return client
+    end
+
+    func maxSize(int size)
+        if size < 1 or size > 4294967295 then throw ValueError "Invalid MongoDB pool size" end
+        _poolMaxSize(self.nativeHandle(), c_uint(size))
+    end
 end
 
 export class Connection
     private point handle
 
-    create(string uri)
-        _validate(uri)
-        point connection = _open(uri)
-        if _ready(connection) == 0 then
+    create(string uri, Pool? pool=null, Connection? sessionOf=null)
+        point connection = null
+        if pool != null then
+            if uri != "" or sessionOf != null then throw ValueError "Conflicting MongoDB sources" end
+            connection = _tryPop(pool.nativeHandle())
+        elseif sessionOf != null then
+            if uri != "" then throw ValueError "A session uses its parent client" end
+            connection = _session(sessionOf.nativeHandle())
+        else
+            _validate(uri)
+            connection = _open(uri)
+        end
+        if connection == null or (pool == null and _ready(connection) == 0) then
             try
                 throw RuntimeError _message(connection)
             finally
                 _close(connection)
             end
+        else
+            self.handle = connection
         end
-        self.handle = connection
     end
 
     destroy()
@@ -63,33 +152,152 @@ export class Connection
         _close(connection)
     end
 
-    private func checked() as point
-        if self.handle == null then throw RuntimeError "MongoDB connection is closed" end
+    func isOpen() as bool
+        return _ready(self.handle) != 0
+    end
+
+    func nativeHandle() as point
+        if not self.isOpen() then throw RuntimeError "MongoDB connection is closed" end
         return self.handle
     end
 
-    func command(string database, string document) as Reply
+    func command(string database, string document, string options="{}") as Reply
         _validate(database)
+        if database == "" then throw ValueError "Empty MongoDB database name" end
         _validate(document)
-        point connection = self.checked()
+        _validate(options)
+        point connection = self.nativeHandle()
         Reply result = Reply()
-        return _reply(result, connection, _command(connection, database, document))
+        return _reply(result, connection, _command(connection, database, document, options))
     end
 
-    func insertOne(string database, string collection, string document) as Reply
-        _validate(database)
-        _validate(collection)
+    func insertOne(string database, string collection, string document, string options="{}") as Reply
+        _request(database, collection, document, options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _insert(c, database, collection, document, options))
+    end
+
+    func insertDocument(string database, string collection, Document document, string options="{}") as Reply
+        _request(database, collection, "{}", options)
+        point c = self.nativeHandle()
+        point doc = document.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _insertDocument(c, database, collection, doc, options))
+    end
+
+    func insertMany(string database, string collection, string documents, string options="{}") as Reply
+        _request(database, collection, documents, options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _insertMany(c, database, collection, documents, options))
+    end
+
+    func updateOne(string database, string collection, string filter, string document, string options="{}") as Reply
+        _request(database, collection, filter, options)
         _validate(document)
-        point connection = self.checked()
-        Reply result = Reply()
-        return _reply(result, connection, _insert(connection, database, collection, document))
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _updateOne(c, database, collection, filter, document, options))
+    end
+
+    func updateMany(string database, string collection, string filter, string document, string options="{}") as Reply
+        _request(database, collection, filter, options)
+        _validate(document)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _updateMany(c, database, collection, filter, document, options))
+    end
+
+    func replaceOne(string database, string collection, string filter, string document, string options="{}") as Reply
+        _request(database, collection, filter, options)
+        _validate(document)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _replaceOne(c, database, collection, filter, document, options))
+    end
+
+    func deleteOne(string database, string collection, string filter, string options="{}") as Reply
+        _request(database, collection, filter, options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _deleteOne(c, database, collection, filter, options))
+    end
+
+    func deleteMany(string database, string collection, string filter, string options="{}") as Reply
+        _request(database, collection, filter, options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _deleteMany(c, database, collection, filter, options))
+    end
+
+    func countDocuments(string database, string collection, string filter="{}", string options="{}") as Reply
+        _request(database, collection, filter, options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        result.count = _count(c, database, collection, filter, options)
+        return _reply(result, c, null)
+    end
+
+    func estimatedDocumentCount(string database, string collection, string options="{}") as Reply
+        _request(database, collection, "{}", options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        result.count = _estimate(c, database, collection, options)
+        return _reply(result, c, null)
+    end
+
+    func find(string database, string collection, string filter="{}", string options="{}") as Cursor
+        return Cursor.find(self, database, collection, filter, options)
+    end
+
+    func findDocuments(string database, string collection, Document filter, string options="{}") as Cursor
+        return Cursor.findDocuments(self, database, collection, filter, options)
+    end
+
+    func aggregate(string database, string collection, string pipeline, string options="{}") as Cursor
+        return Cursor.aggregate(self, database, collection, pipeline, options)
+    end
+
+    func watch(string database, string collection, string pipeline="[]", string options="{}") as Cursor
+        return Cursor.watch(self, database, collection, pipeline, options)
+    end
+
+    func startSession() as Connection
+        return Connection("", null, self)
+    end
+
+    func inTransaction() as bool
+        return _inTransaction(self.nativeHandle()) != 0
+    end
+
+    func sessionId() as Reply
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _sessionId(c))
+    end
+
+    func startTransaction() as Reply
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _begin(c))
+    end
+
+    func commitTransaction() as Reply
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _commit(c))
+    end
+
+    func abortTransaction() as Reply
+        point c = self.nativeHandle()
+        auto result = Reply()
+        return _reply(result, c, _abort(c))
     end
 
     func findOne(string database, string collection, string filter = "{}") as Reply
-        _validate(database)
-        _validate(collection)
-        _validate(filter)
-        point connection = self.checked()
+        _request(database, collection, filter, "{}")
+        point connection = self.nativeHandle()
         Reply result = Reply()
         return _reply(result, connection, _find(connection, database, collection, filter))
     end

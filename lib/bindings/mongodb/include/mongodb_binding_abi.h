@@ -1,0 +1,71 @@
+#ifndef XL_MONGODB_BINDING_ABI_H
+#define XL_MONGODB_BINDING_ABI_H
+
+#include <__xl_runtime/xrt_decl.h>
+#include <stdint.h>
+#include <stdbool.h>
+
+/* A self-contained declaration subset for JIT and standalone builds. The
+ * bridge compiles these declarations together with the pinned C headers. */
+typedef struct _bson_t bson_t;
+typedef struct bson_iter_t bson_iter_t;
+bson_t *bson_new(void);
+void bson_destroy(bson_t *);
+void bson_reinit(bson_t *);
+uint32_t bson_count_keys(const bson_t *);
+bool bson_has_field(const bson_t *, const char *);
+bool bson_equal(const bson_t *, const bson_t *);
+bool bson_concat(bson_t *, const bson_t *);
+bool bson_append_int32(bson_t *, const char *, int, int32_t);
+bool bson_append_int64(bson_t *, const char *, int, int64_t);
+bool bson_append_double(bson_t *, const char *, int, double);
+bool bson_append_bool(bson_t *, const char *, int, bool);
+bool bson_append_date_time(bson_t *, const char *, int, int64_t);
+bool bson_append_timestamp(bson_t *, const char *, int, uint32_t, uint32_t);
+bool bson_append_null(bson_t *, const char *, int);
+bool bson_append_minkey(bson_t *, const char *, int);
+bool bson_append_maxkey(bson_t *, const char *, int);
+bool bson_append_document(bson_t *, const char *, int, const bson_t *);
+bool bson_append_regex(bson_t *, const char *, int, const char *, const char *);
+bool bson_append_code(bson_t *, const char *, int, const char *);
+bool bson_append_code_with_scope(bson_t *, const char *, int, const char *, const bson_t *);
+bool bson_append_undefined(bson_t *, const char *, int);
+bool bson_iter_next(bson_iter_t *);
+const char *bson_iter_key(const bson_iter_t *);
+int32_t bson_iter_int32(const bson_iter_t *);
+int64_t bson_iter_int64(const bson_iter_t *);
+int64_t bson_iter_date_time(const bson_iter_t *);
+double bson_iter_double(const bson_iter_t *);
+bool bson_iter_bool(const bson_iter_t *);
+void bson_iter_timestamp(const bson_iter_t *, uint32_t *, uint32_t *);
+
+bson_t *xl_bson_parse(const char *, size_t);
+bson_t *xl_bson_decode(xbytesview);
+xbytesview xl_bson_wire(const bson_t *);
+void *xl_bson_json(const bson_t *, bool);
+bool xl_bson_append_utf8(bson_t *, const char *, const char *, size_t);
+bool xl_bson_append_binary(bson_t *, const char *, unsigned int, xbytesview);
+bool xl_bson_append_oid(bson_t *, const char *, const char *);
+bool xl_bson_append_decimal(bson_t *, const char *, const char *);
+bool xl_bson_append_array(bson_t *, const char *, const bson_t *);
+bool xl_bson_append_dbpointer(bson_t *, const char *, const char *, const char *);
+bool xl_bson_append_symbol(bson_t *, const char *, const char *, size_t);
+bson_iter_t *xl_bson_fields(const bson_t *);
+void xl_bson_fields_destroy(bson_iter_t *);
+unsigned int xl_bson_type(const bson_iter_t *);
+xstrview xl_bson_text(const bson_iter_t *);
+xstrview xl_bson_code(const bson_iter_t *);
+xstrview xl_bson_symbol(const bson_iter_t *);
+xstrview xl_bson_collection(const bson_iter_t *);
+const char *xl_bson_reference(bson_iter_t *);
+xbytesview xl_bson_binary(const bson_iter_t *);
+unsigned int xl_bson_subtype(const bson_iter_t *);
+const char *xl_bson_decimal(bson_iter_t *);
+const char *xl_bson_oid(bson_iter_t *);
+const char *xl_bson_regex(const bson_iter_t *);
+const char *xl_bson_regex_options(const bson_iter_t *);
+xbytesview xl_bson_nested(const bson_iter_t *);
+bool xl_bson_append_field(bson_t *, const char *, bson_iter_t *);
+int64_t xl_grid_write(void *, xbytesview);
+xbytesview xl_grid_buffer(void *);
+#endif

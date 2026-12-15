@@ -1,0 +1,109 @@
+extern "xl_mongo_query" @no_raise func _query(point db, string database, string collection, string filter, string options) as point
+extern "xl_mongo_aggregate" @no_raise func _aggregate(point db, string database, string collection, string pipeline, string options) as point
+extern "xl_mongo_watch" @no_raise func _watch(point db, string database, string collection, string pipeline, string options) as point
+extern "xl_mongo_next" @no_raise func _next(point cursor) as point
+extern "xl_mongo_query_document" @no_raise func _queryDocument(point db, string database, string collection, point filter, string options) as point
+extern "xl_mongo_read_into" @no_raise func _readInto(point cursor, point doc) as int64
+extern "xl_mongo_cursor_owner" @no_raise func _owner(point cursor) as point
+extern "xl_mongo_cursor_close" @no_raise func _cursorClose(point cursor)
+extern "xl_mongo_cursor_id" @no_raise func _cursorId(point cursor) as int64
+extern "xl_mongo_exhausted" @no_raise func _exhausted(point cursor) as c_int
+extern "xl_mongo_resume_token" @no_raise func _token(point cursor) as point
+extern "xl_grid_find" @no_raise func _files(point bucket, string filter, string options) as point
+
+export class Cursor
+    private point handle
+
+    private create()
+    end
+
+    static func files(Bucket owner, string filter, string options) as Cursor
+        _validate(filter)
+        _validate(options)
+        point bucket = owner.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _files(bucket, filter, options)
+        if cursor.handle == null then throw RuntimeError _message(_bucketOwner(bucket)) end
+        return cursor
+    end
+
+    static func find(Connection db, string database, string collection, string filter, string options) as Cursor
+        _request(database, collection, filter, options)
+        point client = db.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _query(client, database, collection, filter, options)
+        if cursor.handle == null then throw RuntimeError _message(client) end
+        return cursor
+    end
+
+    static func findDocuments(Connection db, string database, string collection, Document filter, string options) as Cursor
+        _request(database, collection, "{}", options)
+        point client = db.nativeHandle()
+        point query = filter.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _queryDocument(client, database, collection, query, options)
+        if cursor.handle == null then throw RuntimeError _message(client) end
+        return cursor
+    end
+
+    static func aggregate(Connection db, string database, string collection, string pipeline, string options) as Cursor
+        _request(database, collection, pipeline, options)
+        point client = db.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _aggregate(client, database, collection, pipeline, options)
+        if cursor.handle == null then throw RuntimeError _message(client) end
+        return cursor
+    end
+
+    static func watch(Connection db, string database, string collection, string pipeline, string options) as Cursor
+        _request(database, collection, pipeline, options)
+        point client = db.nativeHandle()
+        auto cursor = Cursor()
+        cursor.handle = _watch(client, database, collection, pipeline, options)
+        if cursor.handle == null then throw RuntimeError _message(client) end
+        return cursor
+    end
+
+    destroy()
+        _cursorClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _cursorClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "MongoDB cursor is closed" end
+        return self.handle
+    end
+
+    func id() as int64
+        return _cursorId(self.checked())
+    end
+
+    func exhausted() as bool
+        return _exhausted(self.checked()) != 0
+    end
+
+    func next() as Reply
+        point cursor = self.checked()
+        auto result = Reply()
+        return _reply(result, _owner(cursor), _next(cursor))
+    end
+
+    func readInto(Document target) as Reply
+        point cursor = self.checked()
+        point doc = target.nativeHandle()
+        auto result = Reply()
+        result.count = _readInto(cursor, doc)
+        return _reply(result, _owner(cursor), null)
+    end
+
+    func resumeToken() as Reply
+        point cursor = self.checked()
+        auto result = Reply()
+        return _reply(result, _owner(cursor), _token(cursor))
+    end
+end

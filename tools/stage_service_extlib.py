@@ -121,11 +121,18 @@ def main():
         native_sources.extend(source / 'native' / file for file in ('rabbitmq_fields.c', 'rabbitmq_uri.c'))
         if args.rabbitmq_tls:
             native_sources.append(source / 'native/rabbitmq_tls.c')
-    if args.name in ('freetype', 'libusb', 'pdf', 'rabbitmq', 'sciter'):
+    if args.name in ('freetype', 'libusb', 'pdf', 'rabbitmq', 'sciter', 'mongodb'):
         runtime_include = (args.runtime_include or ROOT / 'release' / platform_name / 'include').resolve()
         if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
             parser.error(f'Missing xlang runtime declarations in {runtime_include}')
         headers.append(runtime_include)
+    if args.name == 'mongodb':
+        mongo_suffix = '.dll' if windows else '.so.2'
+        required = {'libbson2' + mongo_suffix, 'libmongoc2' + mongo_suffix}
+        if {path.name for path in args.library} != required or args.cxx:
+            parser.error('Supply the pinned libmongoc2 and libbson2 libraries')
+        native_sources.extend(source / 'native' / name for name in
+                              ('mongodb_operations.c', 'mongodb_bson.c', 'mongodb_gridfs.c'))
     if args.name == 'freetype':
         freetype_headers = next((path for path in headers if (path / 'ft2build.h').is_file()
                                  and (path / 'freetype/freetype.h').is_file()), None)
@@ -235,7 +242,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.10.0', 'rabbitmq': '2.9.0',
                         'sciter': '2.14.0', 'webview': '2.2.0', 'mysql': '2.1.1', 'glad': '2.1.0',
-                        'imgui': '2.1.0'}
+                        'imgui': '2.1.0', 'mongodb': '2.1.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -248,6 +255,15 @@ def main():
     }
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
+    if args.name == 'mongodb':
+        bson_spec = f'native/libbson2{mongo_suffix}'
+        manifest['links'].append(bson_spec)
+        manifest['loadlibs'].append(bson_spec)
+        manifest['artifact']['xlSources'].extend(('src/cursor.xl', 'src/document.xl', 'src/gridfs.xl'))
+        manifest['coverage']['tests'].extend(('examples/aggregate.xl', 'test/crud.xl', 'test/pool.xl',
+                                              'test/cursors.xl', 'test/sessions.xl', 'test/changes.xl',
+                                              'examples/bson.xl', 'test/bson.xl', 'test/documents.xl', 'test/gridfs.xl',
+                                              'test/lifetime.xl'))
     if args.name == 'imgui':
         manifest['artifact']['xlSources'].append('src/binding.xl')
         manifest['coverage']['tests'].extend(('examples/widgets.xl', 'test/abi.xl',

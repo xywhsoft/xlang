@@ -1,0 +1,47 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    assert db.command(name, "{\"create\":\"" + table + "\"}").ok()
+    assert db.countDocuments(name, table).count == 0
+    assert not db.insertMany(name, table, "[]").ok()
+    assert not db.insertMany(name, table, "[{\"_id\":1},42]").ok()
+    assert db.countDocuments(name, table).count == 0
+    auto partial = db.insertMany(name, table, "[{\"_id\":1},{\"_id\":1},{\"_id\":2}]", "{\"ordered\":false}")
+    assert not partial.ok() and partial.errorCode == 11000 and partial.errorDomain != 0
+    assert string.indexOf(partial.errorDocument ?? "", "writeErrors") >= 0
+    assert db.countDocuments(name, table).count == 2
+    assert db.estimatedDocumentCount(name, table).count == 2
+    assert db.updateMany(name, table, "{}", "{\"$inc\":{\"qty\":2}}").ok()
+    assert db.updateOne(name, table, "{\"_id\":2}", "{\"$set\":{\"name\":\"茶\"}}").ok()
+    assert db.countDocuments(name, table, "{\"qty\":2}").count == 2
+    assert db.countDocuments(name, table, "{}", "{\"limit\":1}").count == 1
+    assert db.replaceOne(name, table, "{\"_id\":1}", "{\"qty\":8}").ok()
+    assert db.updateOne(name, table, "{\"_id\":3}", "{\"$set\":{\"qty\":4}}", "{\"upsert\":true}").ok()
+    assert db.countDocuments(name, table, "{\"qty\":{\"$gte\":4}}").count == 2
+    assert not db.updateOne(name, table, "{}", "{\"qty\":5}").ok()
+    assert not db.replaceOne(name, table, "{}", "{\"$set\":{\"qty\":5}}").ok()
+    assert not db.deleteMany(name, table, "{}", "{").ok()
+    assert not db.insertOne(name, table, "{}", "{\"sessionId\":1}").ok()
+    auto invalid = db.countDocuments(name, table, "{")
+    assert not invalid.ok() and invalid.count == -1
+    bool rejected = false
+    try
+        db.deleteMany(name, table, "{}\0hidden")
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    assert db.countDocuments(name, table).count == 3
+    assert db.deleteOne(name, table, "{\"_id\":1}").ok()
+    assert db.deleteMany(name, table, "{\"qty\":{\"$gt\":1}}").ok()
+    assert db.countDocuments(name, table).count == 0
+    assert db.command(name, "{\"drop\":\"" + table + "\"}").ok()
+    db.close()
+    assert partial.errorMessage != "" and partial.errorDocument != null
+    println("MongoDB CRUD ok")
+end

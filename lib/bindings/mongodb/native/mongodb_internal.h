@@ -1,0 +1,49 @@
+#ifndef XL_MONGODB_INTERNAL_H
+#define XL_MONGODB_INTERNAL_H
+
+#include <bson/bson.h>
+#include <mongoc/mongoc.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#if BSON_MAJOR_VERSION != 2 || BSON_MINOR_VERSION != 5 || BSON_MICRO_VERSION != 10 || \
+    MONGOC_MAJOR_VERSION != 2 || MONGOC_MINOR_VERSION != 5 || MONGOC_MICRO_VERSION != 10
+#error Expected the pinned MongoDB C driver 2.5.10 headers
+#endif
+
+#if defined(_WIN32) && defined(XL_SERVICE_BUILD_DLL)
+#define API __declspec(dllexport)
+#else
+#define API
+#endif
+
+typedef struct {
+    mongoc_client_pool_t *pool;
+    bson_error_t error;
+    size_t references;
+} MongoPool;
+
+/* Each session owns a reference to the exact client from which it was
+ * created. A cursor retains its connection until the cursor is destroyed. */
+typedef struct MongoConnection {
+    mongoc_client_t *client;
+    bson_error_t error;
+    bson_t *failure;
+    size_t references;
+    MongoPool *pool;
+    struct MongoConnection *parent;
+    mongoc_client_session_t *session;
+} MongoConnection;
+
+void xl_mongo_close(void *handle);
+bool mongo_initialize(void);
+void *mongo_cursor(MongoConnection *connection, mongoc_cursor_t *cursor);
+void mongo_clear(MongoConnection *connection);
+void mongo_report(MongoConnection *connection, const char *message);
+void *mongo_json(MongoConnection *connection, const bson_t *document);
+void *mongo_result(MongoConnection *connection, bool ok, const bson_t *reply);
+bson_t *mongo_parse(MongoConnection *connection, const char *text);
+bson_t *mongo_options(MongoConnection *connection, const char *text);
+mongoc_collection_t *mongo_collection(MongoConnection *connection, const char *db, const char *name);
+#endif

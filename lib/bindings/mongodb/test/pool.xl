@@ -1,0 +1,38 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    auto pool = mongodb.Pool(uri)
+    pool.maxSize(1)
+    auto client = pool.tryAcquire()
+    if client == null then throw RuntimeError "Expected an available MongoDB client" end
+    assert pool.tryAcquire() == null
+    auto cursor = client.find(name, "pool_missing")
+    client.close()
+    assert pool.tryAcquire() == null
+    assert cursor.next().ok()
+    cursor.close()
+    auto again = pool.tryAcquire()
+    if again == null then throw RuntimeError "Client was not returned to the pool" end
+    pool.close()
+    pool.close()
+    assert again.command("admin", "{\"ping\":1}").ok()
+    again.close()
+    bool closed = false
+    try
+        pool.tryAcquire()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    bool invalid = false
+    try
+        mongodb.Pool("invalid://")
+    catch RuntimeError error
+        invalid = true
+    end
+    assert invalid
+    println("MongoDB pool ok")
+end

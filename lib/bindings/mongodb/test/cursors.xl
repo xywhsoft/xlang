@@ -1,0 +1,56 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    assert db.command(name, "{\"create\":\"" + table + "\"}").ok()
+    assert db.insertMany(name, table, "[{\"_id\":1,\"n\":4},{\"_id\":2,\"n\":5},{\"_id\":3,\"n\":6}]").ok()
+    auto sum = db.aggregate(name, table, "[{\"$group\":{\"_id\":null,\"sum\":{\"$sum\":\"$n\"}}}]")
+    auto total = sum.next()
+    assert total.ok() and string.indexOf(total.document ?? "", "15") >= 0
+    assert sum.next().document == null and sum.exhausted()
+    assert sum.next().ok()
+    sum.close()
+    auto invalid = db.find(name, table, "{\"$invalid\":2}")
+    auto failed = invalid.next()
+    assert not failed.ok() and failed.errorCode != 0 and failed.errorDocument != null
+    invalid.close()
+    auto broken = db.find(name, table, "{\"$invalid\":1}")
+    auto previous = mongodb.Document("{\"saved\":true}")
+    auto errorRow = broken.readInto(previous)
+    assert not errorRow.ok() and errorRow.count == -1 and previous.has("saved")
+    broken.close()
+    bool bad = false
+    try
+        db.find(name, table, "{")
+    catch RuntimeError error
+        bad = true
+    end
+    assert bad
+    auto client = mongodb.connect(uri)
+    auto rows = client.find(name, table, "{}", "{\"sort\":{\"n\":-1},\"projection\":{\"_id\":0},\"batchSize\":1}")
+    client.close()
+    auto first = rows.next()
+    assert first.ok() and string.indexOf(first.document ?? "", "6") >= 0
+    assert string.indexOf(first.document ?? "", "_id") < 0 and rows.id() != 0
+    assert string.indexOf(rows.next().document ?? "", "5") >= 0
+    assert string.indexOf(rows.next().document ?? "", "4") >= 0
+    assert rows.next().document == null and rows.exhausted()
+    assert not rows.resumeToken().ok()
+    rows.close()
+    rows.close()
+    bool closed = false
+    try
+        rows.next()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    assert db.command(name, "{\"drop\":\"" + table + "\"}").ok()
+    db.close()
+    assert string.indexOf(first.document ?? "", "6") >= 0
+    println("MongoDB cursors ok")
+end

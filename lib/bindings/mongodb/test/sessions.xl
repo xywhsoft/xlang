@@ -1,0 +1,41 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    assert db.command(name, "{\"create\":\"" + table + "\"}").ok()
+    assert not db.startTransaction().ok()
+    auto parent = mongodb.connect(uri)
+    auto session = parent.startSession()
+    parent.close()
+    auto id = session.sessionId()
+    assert id.ok() and id.document != null
+    assert not session.inTransaction()
+    assert session.startTransaction().ok()
+    assert session.inTransaction()
+    assert not session.startTransaction().ok()
+    assert session.insertOne(name, table, "{\"_id\":1}").ok()
+    assert session.countDocuments(name, table).count == 1
+    assert db.countDocuments(name, table).count == 0
+    assert session.abortTransaction().ok()
+    assert not session.inTransaction() and db.countDocuments(name, table).count == 0
+    assert session.startTransaction().ok()
+    assert session.insertMany(name, table, "[{\"_id\":1},{\"_id\":2}]").ok()
+    assert session.updateMany(name, table, "{}", "{\"$set\":{\"flag\":true}}").ok()
+    auto cursor = session.find(name, table)
+    assert cursor.next().document != null
+    cursor.close()
+    assert session.commitTransaction().ok()
+    assert not session.inTransaction()
+    assert db.countDocuments(name, table, "{\"flag\":true}").count == 2
+    assert session.startTransaction().ok()
+    assert session.deleteMany(name, table, "{}").ok()
+    session.close()
+    assert db.countDocuments(name, table).count == 2
+    assert db.command(name, "{\"drop\":\"" + table + "\"}").ok()
+    db.close()
+    println("MongoDB sessions ok")
+end

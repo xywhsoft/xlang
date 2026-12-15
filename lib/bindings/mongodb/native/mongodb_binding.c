@@ -7,22 +7,7 @@
 #include <windows.h>
 #endif
 
-#include <bson/bson.h>
-#include <mongoc/mongoc.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
-#if defined(_WIN32) && defined(XL_SERVICE_BUILD_DLL)
-#define API __declspec(dllexport)
-#else
-#define API
-#endif
-
-typedef struct {
-    mongoc_client_t *client;
-    bson_error_t error;
-} MongoConnection;
+#include "mongodb_internal.h"
 
 static int process_driver_ready;
 
@@ -68,129 +53,253 @@ static void ensure_process_driver(void)
 }
 #endif
 
-static void report(MongoConnection *connection, const char *message)
+bool mongo_initialize(void)
+{
+    ensure_process_driver();
+    return process_driver_ready != 0;
+}
+
+void mongo_clear(MongoConnection *connection)
+{
+    connection->error = (bson_error_t){0};
+    bson_destroy(connection->failure);
+    connection->failure = NULL;
+}
+
+void mongo_report(MongoConnection *connection, const char *message)
 {
     connection->error.domain = 0;
     connection->error.code = 1;
     snprintf(connection->error.message, sizeof(connection->error.message), "%s", message);
 }
 
-API void *xl_mongo_open(const char *uri_text)
+static mongoc_uri_t *parse_uri(const char *text, bson_error_t *error)
 {
-    MongoConnection *connection = calloc(1, sizeof(*connection));
-    if (!connection) return NULL;
-    ensure_process_driver();
-    if (!process_driver_ready) {
-        report(connection, "Unable to establish process-wide libmongoc lifetime");
-        return connection;
+    if (!mongo_initialize()) {
+        bson_set_error(error, 0, 1, "Unable to establish process-wide libmongoc lifetime");
+        return NULL;
     }
-    mongoc_uri_t *uri = mongoc_uri_new_with_error(uri_text, &connection->error);
-    if (!uri) return connection;
-    connection->client = mongoc_client_new_from_uri_with_error(uri, &connection->error);
-    mongoc_uri_destroy(uri);
-    return connection;
+    return mongoc_uri_new_with_error(text, error);
+}
+
+static MongoConnection *new_connection(void)
+{
+    MongoConnection *c = calloc(1, sizeof(*c));
+    if (c) c->references = 1;
+    return c;
+}
+
+API void *xl_mongo_open(const char *text)
+{
+    MongoConnection *c = new_connection();
+    if (!c) return NULL;
+    mongoc_uri_t *uri = parse_uri(text, &c->error);
+    if (uri) {
+        c->client = mongoc_client_new_from_uri_with_error(uri, &c->error);
+        mongoc_uri_destroy(uri);
+    }
+    return c;
+}
+
+API void *xl_mongo_pool_open(const char *text)
+{
+    MongoPool *pool = calloc(1, sizeof(*pool));
+    if (!pool) return NULL;
+    pool->references = 1;
+    mongoc_uri_t *uri = parse_uri(text, &pool->error);
+    if (uri) {
+        pool->pool = mongoc_client_pool_new_with_error(uri, &pool->error);
+        mongoc_uri_destroy(uri);
+    }
+    return pool;
+}
+
+API const char *xl_mongo_pool_error(void *handle)
+{
+    MongoPool *pool = handle;
+    if (!pool) return "Unable to allocate MongoDB pool";
+    if (pool->pool) return NULL;
+    return pool->error.message;
+}
+
+API void xl_mongo_pool_close(void *handle)
+{
+    MongoPool *pool = handle;
+    if (!pool || --pool->references) return;
+    if (pool->pool) mongoc_client_pool_destroy(pool->pool);
+    free(pool);
+}
+
+API void *xl_mongo_try_pop(void *handle)
+{
+    MongoPool *pool = handle;
+    MongoConnection *c = new_connection();
+    if (!c) return NULL;
+    c->client = mongoc_client_pool_try_pop(pool->pool);
+    if (c->client) {
+        ++pool->references;
+        c->pool = pool;
+    }
+    return c;
+}
+
+API void xl_mongo_pool_max_size(void *handle, unsigned int size)
+{
+    mongoc_client_pool_max_size(((MongoPool *)handle)->pool, size);
+}
+
+API void *xl_mongo_session(void *handle)
+{
+    MongoConnection *owner = handle;
+    MongoConnection *c = new_connection();
+    if (!c) return NULL;
+    if (owner->session) {
+        mongo_report(c, "Cannot create a session from another session");
+        return c;
+    }
+    c->session = mongoc_client_start_session(owner->client, NULL, &c->error);
+    if (c->session) {
+        ++owner->references;
+        c->parent = owner;
+        c->client = owner->client;
+    }
+    return c;
 }
 
 API int xl_mongo_ready(void *handle)
 {
-    MongoConnection *connection = handle;
-    return connection && connection->client;
+    MongoConnection *c = handle;
+    return c && c->client;
 }
 
 API void xl_mongo_close(void *handle)
 {
-    MongoConnection *connection = handle;
-    if (!connection) return;
-    if (connection->client) mongoc_client_destroy(connection->client);
-    free(connection);
+    MongoConnection *c = handle;
+    if (!c || --c->references) return;
+    if (c->session) {
+        mongoc_client_session_destroy(c->session);
+        xl_mongo_close(c->parent);
+    } else if (c->pool) {
+        mongoc_client_pool_push(c->pool->pool, c->client);
+        xl_mongo_pool_close(c->pool);
+    } else if (c->client) {
+        mongoc_client_destroy(c->client);
+    }
+    bson_destroy(c->failure);
+    free(c);
 }
 
 API const char *xl_mongo_message(void *handle)
 {
-    MongoConnection *connection = handle;
-    return connection ? connection->error.message : "Unable to allocate MongoDB connection";
+    MongoConnection *c = handle;
+    return c ? c->error.message : "Unable to allocate MongoDB connection";
 }
 
 API unsigned int xl_mongo_error_code(void *handle) { return ((MongoConnection *)handle)->error.code; }
 API unsigned int xl_mongo_error_domain(void *handle) { return ((MongoConnection *)handle)->error.domain; }
 
-static bson_t *parse_json(MongoConnection *connection, const char *text)
+API void *xl_mongo_error_document(void *handle)
 {
-    connection->error = (bson_error_t){0};
-    return bson_new_from_json((const uint8_t *)text, -1, &connection->error);
+    MongoConnection *c = handle;
+    return c->failure ? bson_as_canonical_extended_json(c->failure, NULL) : NULL;
 }
 
-static void *json_reply(MongoConnection *connection, const bson_t *reply)
+bson_t *mongo_parse(MongoConnection *c, const char *text)
 {
-    char *json = bson_as_canonical_extended_json(reply, NULL);
-    if (!json) report(connection, "Unable to encode MongoDB response as Extended JSON");
+    return bson_new_from_json((const uint8_t *)text, -1, &c->error);
+}
+
+static bool attach_session(MongoConnection *c, bson_t *opts)
+{
+    /* Never allow a user-supplied numeric index into the driver's session registry. */
+    if (bson_has_field(opts, "sessionId")) {
+        mongo_report(c, "Use startSession() to bind a session");
+        return false;
+    }
+    return !c->session || mongoc_client_session_append(c->session, opts, &c->error);
+}
+
+bson_t *mongo_options(MongoConnection *c, const char *text)
+{
+    bson_t *opts = strcmp(text, "{}") == 0 ? bson_new() : mongo_parse(c, text);
+    if (opts && !attach_session(c, opts)) {
+        bson_destroy(opts);
+        return NULL;
+    }
+    return opts;
+}
+
+mongoc_collection_t *mongo_collection(MongoConnection *c, const char *db, const char *name)
+{
+    mongoc_collection_t *collection = mongoc_client_get_collection(c->client, db, name);
+    if (!collection) mongo_report(c, "Unable to allocate MongoDB collection");
+    return collection;
+}
+
+void *mongo_json(MongoConnection *c, const bson_t *document)
+{
+    char *json = bson_as_canonical_extended_json(document, NULL);
+    if (!json) mongo_report(c, "Unable to encode MongoDB response as Extended JSON");
     return json;
 }
 
-API void *xl_mongo_command(void *handle, const char *database, const char *text)
+void *mongo_result(MongoConnection *c, bool ok, const bson_t *reply)
 {
-    MongoConnection *connection = handle;
-    bson_t *command = parse_json(connection, text);
+    if (ok) return mongo_json(c, reply);
+    if (reply && !bson_empty(reply)) c->failure = bson_copy(reply);
+    if (!c->error.code) mongo_report(c, "MongoDB operation failed without a driver code");
+    return NULL;
+}
+
+API void *xl_mongo_command_opts(void *handle, const char *database, const char *text, const char *options)
+{
+    MongoConnection *c = handle;
+    mongo_clear(c);
+    bson_t *command = mongo_parse(c, text);
     if (!command) return NULL;
-    bson_t reply = BSON_INITIALIZER;
-    bool ok = mongoc_client_command_simple(connection->client, database, command, NULL, &reply, &connection->error);
-    void *json = ok ? json_reply(connection, &reply) : NULL;
-    bson_destroy(&reply);
+    bson_t *opts = mongo_options(c, options);
+    void *json = NULL;
+    if (opts) {
+        bson_t reply = BSON_INITIALIZER;
+        bool ok = mongoc_client_command_with_opts(c->client, database, command, NULL, opts, &reply, &c->error);
+        json = mongo_result(c, ok, &reply);
+        bson_destroy(&reply);
+        bson_destroy(opts);
+    }
     bson_destroy(command);
     return json;
 }
 
-API void *xl_mongo_insert(void *handle, const char *database, const char *name, const char *text)
+/* Keep the original entry points for standalone clients built with 2.0. */
+API void *xl_mongo_command(void *handle, const char *database, const char *text)
 {
-    MongoConnection *connection = handle;
-    bson_t *document = parse_json(connection, text);
-    if (!document) return NULL;
-    mongoc_collection_t *collection = mongoc_client_get_collection(connection->client, database, name);
-    if (!collection) {
-        report(connection, "Unable to allocate MongoDB collection");
-        bson_destroy(document);
-        return NULL;
-    }
-    bson_t reply = BSON_INITIALIZER;
-    bool ok = mongoc_collection_insert_one(collection, document, NULL, &reply, &connection->error);
-    void *json = ok ? json_reply(connection, &reply) : NULL;
-    bson_destroy(&reply);
-    mongoc_collection_destroy(collection);
-    bson_destroy(document);
-    return json;
+    return xl_mongo_command_opts(handle, database, text, "{}");
 }
 
 API void *xl_mongo_find(void *handle, const char *database, const char *name, const char *text)
 {
-    MongoConnection *connection = handle;
-    bson_t *filter = parse_json(connection, text);
+    MongoConnection *c = handle;
+    mongo_clear(c);
+    bson_t *filter = mongo_parse(c, text);
     if (!filter) return NULL;
-    mongoc_collection_t *collection = mongoc_client_get_collection(connection->client, database, name);
-    if (!collection) {
-        report(connection, "Unable to allocate MongoDB collection");
-        bson_destroy(filter);
-        return NULL;
-    }
+    mongoc_collection_t *collection = mongo_collection(c, database, name);
     bson_t options = BSON_INITIALIZER;
     void *json = NULL;
-    if (!BSON_APPEND_INT32(&options, "limit", 1)) {
-        report(connection, "Unable to allocate MongoDB query options");
-    } else {
+    if (collection && attach_session(c, &options) && BSON_APPEND_INT32(&options, "limit", 1)) {
         mongoc_cursor_t *cursor = mongoc_collection_find_with_opts(collection, filter, &options, NULL);
         if (cursor) {
-            const bson_t *document;
-            if (mongoc_cursor_next(cursor, &document)) {
-                json = json_reply(connection, document);
-            } else {
-                (void)mongoc_cursor_error(cursor, &connection->error);
-            }
+            const bson_t *document = NULL;
+            if (mongoc_cursor_next(cursor, &document)) json = mongo_json(c, document);
+            else if (mongoc_cursor_error_document(cursor, &c->error, &document)) mongo_result(c, false, document);
             mongoc_cursor_destroy(cursor);
         } else {
-            report(connection, "Unable to allocate MongoDB cursor");
+            mongo_report(c, "Unable to allocate MongoDB cursor");
         }
+    } else if (!c->error.code) {
+        mongo_report(c, "Unable to initialize MongoDB query");
     }
     bson_destroy(&options);
-    mongoc_collection_destroy(collection);
+    if (collection) mongoc_collection_destroy(collection);
     bson_destroy(filter);
     return json;
 }

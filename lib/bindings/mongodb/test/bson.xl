@@ -1,0 +1,137 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendString("utf8", "文\0字")
+    doc.appendBinary("blob", string.bytes("a\0b"), 128)
+    doc.appendBinary("empty", string.bytes(""))
+    doc.appendInt32("i", -2147483647)
+    doc.appendInt64("l", -9007199254740993)
+    doc.appendBool("b", true)
+    doc.appendDouble("d", -0.25)
+    doc.appendDateTime("date", -876543210)
+    doc.appendTimestamp("time", 12345, 7)
+    doc.appendObjectId("id", "0123456789abcdef01234567")
+    doc.appendDecimal128("amount", "123456789012345678901234567890.12")
+    doc.appendRegex("pattern", "^test", "im")
+    doc.appendCode("fn", "return true")
+    doc.appendMinKey("low")
+    doc.appendMaxKey("high")
+    doc.appendNull("missing")
+    auto sub = mongodb.Document("{\"x\":1}")
+    auto array = mongodb.Document("[1,true,null]")
+    doc.appendDocument("nested", sub)
+    doc.appendArray("array", array)
+    doc.appendCodeWithScope("scoped", "return x", sub)
+    doc.appendSymbol("symbol", "note")
+    doc.appendDBPointer("reference", "items", "00112233445566778899aabb")
+    doc.appendUndefined("undefined")
+    assert doc.size() == 22 and doc.has("nested.x") and not doc.has("absent")
+    auto raw = doc.toBytes()
+    auto copy = mongodb.Document.fromBytes(raw)
+    assert doc.equal(copy)
+    auto fields = doc.fields()
+    doc.clear()
+    assert doc.size() == 0
+    doc.concat(sub)
+    assert doc.equal(sub)
+    doc.close()
+    doc.close()
+    auto rebuilt = mongodb.Document()
+    auto other = copy.fields()
+    while other.next()
+        rebuilt.appendField(other.key(), other)
+    end
+    other.close()
+    assert copy.equal(rebuilt)
+    assert fields.next() and fields.asString() == "文\0字"
+    assert fields.next() and fields.subtype() == 128 and fields.asBinary() == string.bytes("a\0b")
+    assert fields.next() and fields.asBinary() == string.bytes("")
+    assert fields.next() and fields.asInt32() == -2147483647
+    assert fields.next() and fields.asInt64() == -9007199254740993
+    assert fields.next() and fields.asBool()
+    assert fields.next() and fields.asDouble() == -0.25
+    assert fields.next() and fields.asDateTime() == -876543210
+    assert fields.next()
+    auto seconds, increment = fields.asTimestamp()
+    assert seconds == 12345 and increment == 7
+    assert fields.next() and fields.asObjectId() == "0123456789abcdef01234567"
+    assert fields.next() and fields.asDecimal128() == "123456789012345678901234567890.12"
+    assert fields.next()
+    auto pattern, flags = fields.asRegex()
+    assert pattern == "^test" and flags == "im"
+    assert fields.next() and fields.asCode() == "return true"
+    assert fields.next() and fields.kind() == mongodb.BSON_TYPE_MINKEY
+    assert fields.next() and fields.kind() == mongodb.BSON_TYPE_MAXKEY
+    assert fields.next() and fields.kind() == mongodb.BSON_TYPE_NULL
+    assert fields.next() and fields.asDocument().equal(sub)
+    assert fields.next() and fields.asDocument().equal(array)
+    assert fields.next() and fields.asCode() == "return x" and fields.scope().equal(sub)
+    assert fields.next() and fields.asSymbol() == "note"
+    assert fields.next()
+    auto collection, oid = fields.asDBPointer()
+    assert collection == "items" and oid == "00112233445566778899aabb"
+    assert fields.next() and fields.kind() == mongodb.BSON_TYPE_UNDEFINED
+    assert not fields.next() and not fields.next()
+    int rejected = 0
+    try
+        fields.key()
+    catch RuntimeError error
+        rejected += 1
+    end
+    fields.close()
+    try
+        fields.next()
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        mongodb.Document.fromBytes(string.bytes("\x05\0\0\0\x01"))
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        mongodb.Document("{")
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        sub.appendBinary("bad", string.bytes(""), 256)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        sub.appendArray("bad", copy)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        sub.appendDocument("self", sub)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        sub.appendObjectId("bad", "zzzz")
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        sub.appendDecimal128("bad", "invalid")
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        sub.appendInt32("a\0b", 1)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        auto wrong = sub.fields()
+        assert wrong.next()
+        wrong.asString()
+    catch ValueError error
+        rejected += 1
+    end
+    assert rejected == 11 and sub.size() == 1
+    println("MongoDB BSON ok")
+end

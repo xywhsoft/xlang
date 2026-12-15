@@ -1,0 +1,135 @@
+extern "xl_grid_bucket" @no_raise func _bucket(point client, string database, string options) as point
+extern "xl_grid_bucket_close" @no_raise func _bucketClose(point bucket)
+extern "xl_grid_owner" @no_raise func _bucketOwner(point bucket) as point
+extern "xl_grid_delete" @no_raise func _bucketDelete(point bucket, point document) as point
+extern "xl_grid_upload" @no_raise func _upload(point bucket, string filename, string options) as point
+extern "xl_grid_download" @no_raise func _download(point bucket, point document) as point
+extern "xl_grid_client" @no_raise func _fileOwner(point file) as point
+extern "xl_grid_close" @no_raise func _fileClose(point file)
+extern "xl_grid_finish" @no_raise func _fileFinish(point file) as point
+extern "xl_grid_abort" @no_raise func _fileAbort(point file) as point
+extern "xl_grid_write" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) func _fileWrite(point file, bytes data) as int64
+extern "xl_grid_read" @no_raise func _fileRead(point file, c_uint size) as int64
+extern "xl_grid_buffer" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _fileBuffer(point file) as bytes
+
+export class Bucket
+    private point handle
+
+    create(Connection db, string database, string options="{}")
+        _validate(database)
+        _validate(options)
+        if database == "" then throw ValueError "Empty GridFS database name" end
+        point client = db.nativeHandle()
+        self.handle = _bucket(client, database, options)
+        if self.handle == null then throw RuntimeError _message(client) end
+    end
+
+    destroy()
+        _bucketClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _bucketClose(old)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "GridFS bucket is closed" end
+        return self.handle
+    end
+
+    func upload(string filename, string options="{}") as GridFile
+        return GridFile.upload(self, filename, options)
+    end
+
+    func download(Document file) as GridFile
+        return GridFile.download(self, file)
+    end
+
+    func find(string filter="{}", string options="{}") as Cursor
+        return Cursor.files(self, filter, options)
+    end
+
+    func deleteFile(Document file) as Reply
+        point bucket = self.nativeHandle()
+        point id = file.nativeHandle()
+        auto result = Reply()
+        return _reply(result, _bucketOwner(bucket), _bucketDelete(bucket, id))
+    end
+end
+
+export class GridFile
+    private point handle
+
+    private create()
+    end
+
+    static func upload(Bucket owner, string filename, string options) as GridFile
+        _validate(filename)
+        _validate(options)
+        point bucket = owner.nativeHandle()
+        auto file = GridFile()
+        file.handle = _upload(bucket, filename, options)
+        if file.handle == null then throw RuntimeError _message(_bucketOwner(bucket)) end
+        return file
+    end
+
+    static func download(Bucket owner, Document document) as GridFile
+        point bucket = owner.nativeHandle()
+        point id = document.nativeHandle()
+        auto file = GridFile()
+        file.handle = _download(bucket, id)
+        if file.handle == null then throw RuntimeError _message(_bucketOwner(bucket)) end
+        return file
+    end
+
+    destroy()
+        _fileClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _fileClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "GridFS stream is closed" end
+        return self.handle
+    end
+
+    func write(bytes data) as Reply
+        point file = self.checked()
+        auto result = Reply()
+        result.count = _fileWrite(file, data)
+        return _reply(result, _fileOwner(file), null)
+    end
+
+    func read(int maximum=65536) as bytes
+        if maximum < 1 or maximum > 2147483647 then throw ValueError "Invalid GridFS read size" end
+        point file = self.checked()
+        if _fileRead(file, c_uint(maximum)) < 0 then throw RuntimeError _message(_fileOwner(file)) end
+        return _fileBuffer(file)
+    end
+
+    func finish() as Reply
+        point file = self.checked()
+        auto result = Reply()
+        try
+            return _reply(result, _fileOwner(file), _fileFinish(file))
+        finally
+            self.close()
+        end
+    end
+
+    func abort() as Reply
+        point file = self.checked()
+        auto result = Reply()
+        try
+            return _reply(result, _fileOwner(file), _fileAbort(file))
+        finally
+            self.close()
+        end
+    end
+end

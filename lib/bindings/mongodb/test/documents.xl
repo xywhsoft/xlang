@@ -1,0 +1,46 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    assert db.command(name, "{\"create\":\"" + table + "\"}").ok()
+    auto doc = mongodb.Document()
+    doc.appendInt32("_id", 1)
+    doc.appendInt64("sequence", 9007199254740993)
+    doc.appendDecimal128("price", "120.90")
+    doc.appendBinary("data", string.bytes("a\0b"), 128)
+    doc.appendString("label", "中\0文")
+    assert db.insertDocument(name, table, doc).ok()
+    auto filter = mongodb.Document()
+    filter.appendBinary("data", string.bytes("a\0b"), 128)
+    auto cursor = db.findDocuments(name, table, filter)
+    filter.close()
+    auto target = mongodb.Document("{\"old\":true}")
+    auto read = cursor.readInto(target)
+    assert read.ok() and read.count == 1 and target.equal(doc)
+    assert cursor.readInto(target).count == 0
+    cursor.close()
+    assert target.equal(doc)
+    auto duplicate = db.insertDocument(name, table, doc)
+    assert not duplicate.ok() and duplicate.errorCode == 11000
+    auto row = db.findOne(name, table)
+    assert row.ok()
+    auto copy = mongodb.Document(row.document ?? "")
+    assert doc.equal(copy)
+    assert string.indexOf(copy.toJson(), "$numberLong") >= 0
+    assert string.indexOf(copy.toJson(true), "$numberLong") < 0
+    doc.close()
+    bool closed = false
+    try
+        db.insertDocument(name, table, doc)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    assert db.command(name, "{\"drop\":\"" + table + "\"}").ok()
+    db.close()
+    println("MongoDB documents ok")
+end

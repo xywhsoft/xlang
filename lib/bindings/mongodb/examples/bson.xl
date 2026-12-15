@@ -1,0 +1,23 @@
+import mongodb
+
+func main(...)
+    auto item = mongodb.Document()
+    item.appendObjectId("_id")
+    item.appendString("name", "龙井")
+    item.appendDecimal128("price", "126.50")
+    item.appendInt64("sequence", 9007199254740993)
+    auto binary = item.toBytes()
+    auto restored = mongodb.Document.fromBytes(binary)
+    assert restored.equal(item)
+    auto fields = restored.fields()
+    restored.close()
+    assert fields.next() and fields.key() == "_id"
+    assert string.byteLen(fields.asObjectId()) == 24
+    assert fields.next() and fields.asString() == "龙井"
+    assert fields.next() and fields.asDecimal128() == "126.50"
+    assert fields.next() and fields.asInt64() == 9007199254740993
+    assert not fields.next()
+    fields.close()
+    item.close()
+    println("MongoDB BSON example ok")
+end
