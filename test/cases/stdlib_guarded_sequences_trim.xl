@@ -1,0 +1,24 @@
+func countUnits(string? text) as int
+    int total = 0
+    if text != null
+        bytes? encoded = string.bytes(text)
+        // The string loop must keep its snapshot when the source changes.
+        for index, scalar in text
+            total += 1
+            text = null
+        end
+        if total > 0 then assert text == null end
+        // The byte loop can borrow its own unchanged, non-null input.
+        if encoded != null
+            for octet in encoded
+                total += 10
+            end
+        end
+    end
+    return total
+end
+
+assert countUnits(null) == 0
+assert countUnits("") == 0
+// Three Unicode scalars occupy eight UTF-8 bytes.
+assert countUnits("a汉🙂") == 83

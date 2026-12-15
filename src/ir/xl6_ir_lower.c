@@ -22009,9 +22009,9 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
          (!ownedIterator &&
           (iterator->kind != XL6_IR_NODE_NAME || iterator->symbol == 0 ||
            iterator->targetSymbol != iterator->symbol)) ||
-         node->loopResourceType != iterator->storageType ||
+         node->loopResourceType != xl6IrNodeMaterializedValueType(ctx->module, iterator) ||
          (sequenceType = xl6IrTypeGet(
-              &ctx->module->types, iterator->storageType)) == NULL ||
+              &ctx->module->types, node->loopResourceType)) == NULL ||
          sequenceType->kind != XL6_IR_TYPE_BUILTIN ||
          (!xl6IrTypeIsCOwned(sequenceType) && sequenceType->cAbi != (stringSequence
              ? XL6_IR_C_ABI_MANAGED_STRING : XL6_IR_C_ABI_MANAGED_BYTES)) ||
@@ -22027,7 +22027,7 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
     bool directSpan = ownedIterator && xl6IrLocalReadSpanLoopSource(ctx->module, node) == iteratorId;
     bool staticSnapshot = directSpan && xl6IrLocalStaticBytesData(ctx->module, iteratorId, NULL, NULL);
     bool cOwned = borrowed || directSpan || xl6IrTypeIsCOwned(sequenceType);
-    XL6_IrTypeId snapshotType = borrowed ? borrowed->type : iterator->storageType;
+    XL6_IrTypeId snapshotType = borrowed ? borrowed->type : node->loopResourceType;
     XL6_SymbolId borrowedSymbol = borrowed ? borrowed->symbol : 0;
     bool ownsSnapshot = !borrowedSymbol && !staticSnapshot;
     if (directSpan) {

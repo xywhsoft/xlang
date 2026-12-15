@@ -350,6 +350,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "guarded_sequences"
+        Source = "test\cases\stdlib_guarded_sequences_trim.xl"
+        Required = @("XRT_MODULE_UNICODE_TEXT", "XRT_MODULE_STRING")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xlir_string_scalar_at(v", "xl6COwnedDropValueV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6COwnedCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "file_read_span"
         Source = "test\cases\stdlib_file_read_span_trim.xl"
         Required = @("XRT_MODULE_FILE_WHOLE")

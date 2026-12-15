@@ -39,6 +39,12 @@ func inspect(string path)
         assert refined == b"before" and b"before!" > alias
         auto framed = b"[" + refined + b"]"
         assert framed == b"[before]"
+        int sum = 0
+        for index, octet in alias
+            if index == 0 then continue end
+            sum += octet
+        end
+        assert sum == 529
     else
         assert false
     end

@@ -21464,6 +21464,17 @@ static XL6_IrLoopAbi xl6IrClassifyLoopAbi(
         return indexTarget == NULL ? XL6_IR_LOOP_ABI_GENERATOR_VALUE
                                    : XL6_IR_LOOP_ABI_GENERATOR_INDEX_VALUE;
     }
+    /* A guarded string? or bytes? name produces its non-null payload.
+     * The iteration snapshot owns that payload, not the nullable slot. */
+    XL6_IrTypeId sequence = iterator->storageType;
+    if ( stableNamedIterator && iteratorType != NULL &&
+         iteratorType->kind == XL6_IR_TYPE_NULLABLE && iteratorType->paramCount == 1 &&
+         iteratorType->params != NULL && iteratorType->params[0] == xl6IrNodeMaterializedValueType(module, iterator) &&
+         ((iteratorType->cAbi == XL6_IR_C_ABI_MANAGED_STRING && iteratorType->nullAbi == XL6_IR_NULL_ABI_POINTER_SENTINEL) ||
+          (iteratorType->cAbi == XL6_IR_C_ABI_MANAGED_BYTES && iteratorType->nullAbi == XL6_IR_NULL_ABI_XVALUE_SENTINEL)) ) {
+        sequence = iteratorType->params[0];
+        iteratorType = xl6IrTypeGet(&module->types, sequence);
+    }
     if ( (stableNamedIterator || ownedTemporaryIterator) &&
          iteratorType != NULL &&
          iteratorType->kind == XL6_IR_TYPE_BUILTIN &&
@@ -21517,7 +21528,7 @@ static XL6_IrLoopAbi xl6IrClassifyLoopAbi(
         if ( resourceAbi != NULL ) *resourceAbi = stringSequence
             ? XL6_IR_LOOP_RESOURCE_STRING_SNAPSHOT_RELEASE
             : XL6_IR_LOOP_RESOURCE_BYTES_SNAPSHOT_RELEASE;
-        if ( resourceType != NULL ) *resourceType = iterator->storageType;
+        if ( resourceType != NULL ) *resourceType = sequence;
         if ( stringSequence ) return indexTarget == NULL
             ? XL6_IR_LOOP_ABI_STRING_UTF8_VALUE
             : XL6_IR_LOOP_ABI_STRING_UTF8_INDEX_VALUE;
