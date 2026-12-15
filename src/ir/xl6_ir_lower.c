@@ -34425,6 +34425,11 @@ static int xl6IrLowerClosureDefaultPrograms(XL6_IrLowerContext* ctx, size_t clos
             XL6_IrNodeId sourceId = input < p ? module->children[parameters->firstChild + input] : closure.declaration;
             const XL6_IrNode* source = xl6IrNodeGet(module, sourceId);
             XL6_SymbolId sourceSymbol = capture ? capture->sourceSymbol : source ? source->symbol : 0;
+            /* A bound default expression names the method's self. Map
+             * that name to this default program's receiver argument only. */
+            if (capture && closure.kind == XL6_IR_CLOSURE_TARGET_BOUND_METHOD_ADAPTER &&
+                target->parameterCount && target->parameterLifetimes && target->parameterLifetimes[0].sourceSymbol)
+                sourceSymbol = target->parameterLifetimes[0].sourceSymbol;
             XL6_IrTypeId type = capture ? capture->type : signature->params[input];
             XL6_SymbolId symbol = xl6IrLowerNewSyntheticSymbol(ctx);
             if (!sourceSymbol || !symbol || !xl6IrLowerGrow((void**)&module->functionParameters,

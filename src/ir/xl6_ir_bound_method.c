@@ -191,9 +191,10 @@ static int xl6IrLowerTryTypedBoundMethod(XL6_IrLowerContext* ctx,XL6_IrNodeId or
         closure->firstCapture=module->closureCaptureCount;closure->captureCount=1;
         closure->rawCallbackAbi=XL6_IR_CLOSURE_RAW_CALLBACK_NONE;
         XL6_IrClosureCapture* capture=&module->closureCaptures[module->closureCaptureCount++];
-        XL6_IrNodeId selfId=xl6IrLowerFindClassReceiverInSubtree(module,target->declaration);
-        const XL6_IrNode* self=xl6IrNodeGet(module,selfId);
-        *capture=(XL6_IrClosureCapture){.sourceSymbol=self && self->targetSymbol ? self->targetSymbol : xl6IrLowerNewSyntheticSymbol(ctx),
+        /* The adapter owns an independently evaluated receiver. Reusing
+         * the callee's self symbol would turn a borrow into a lexical
+         * capture after parameter lifetimes have already been fixed. */
+        *capture=(XL6_IrClosureCapture){.sourceSymbol=xl6IrLowerNewSyntheticSymbol(ctx),
             .storageSymbol=xl6IrLowerNewSyntheticSymbol(ctx),.type=receiverType,
             .abi=xl6IrBoundMethodReceiverCaptureAbi(module,target)};
         const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);

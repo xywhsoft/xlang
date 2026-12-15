@@ -6,3 +6,25 @@ func callback(func(int) as int action = increment) as int
 end
 var callable = xcall(callback)
 assert int(callable()) == 8
+
+// Binding copies the receiver reference. The default expression reads the
+// original instance at invocation, even after the caller rebinds its slot.
+class Box
+    int value = 3
+    func add(int delta = self.value) as int
+        return self.value + delta
+    end
+end
+
+func checkReceiverDefaults()
+    Box first = Box()
+    Box alias = first
+    func() as int saved = first.add
+    first = Box()
+    first.value = 8
+    func() as int other = first.add
+    assert saved() == 6 and other() == 16
+    alias.value = 11
+    assert saved() == 22 and other() == 16
+end
+checkReceiverDefaults()
