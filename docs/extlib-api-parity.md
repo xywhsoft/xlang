@@ -10,23 +10,24 @@
 
 ## 2026-12-15 进度
 
-Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已有 12 个包完成至少一轮
-增强候选验收，另有 MongoDB、GLAD、ImGui 仍在基础版。尚无包通过全部公开 API
+Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已有 13 个包完成至少一轮
+增强候选验收，另有 MongoDB、ImGui 仍在基础版。尚无包通过全部公开 API
 和生命周期验收。各库的接口规模与剩余工作量不同，候选包比例不能表示总工作量完成比例。
 
-下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 200 个 xlang 用例同时
-通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 MySQL，
+下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 207 个 xlang 用例同时
+通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 GLAD 和 MySQL，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
 | 扩展库 | 候选版本与验收记录 | Windows 和 Linux 各自通过的 xlang 用例 |
 | --- | --- | ---: |
 | YAML | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 4 |
 | LevelDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-background-20261204.json) | 15 |
-| MySQL | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-mysql-prepared-20261215.json) | 8 |
+| MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 |
 | PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 |
 | RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 |
 | RocksDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-columns-20261205.json) | 4 |
 | FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 |
+| GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 |
 | Jieba | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 2 |
 | PDF | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json) | 25 |
 | Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 |
@@ -61,6 +62,31 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已�
 `--public-root` 纳入公开头引用的下级目录。使用 `--target` 选择目标平台，
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
+
+## GLAD 2.1.0 候选包
+
+[上游生成配置](../dev/release-materials/provenance/desktop-extlibs-upstream-20261203.json) 固定为
+GLAD 2.0.8、`gl:core=3.3`、`--mx` 和空扩展列表。已用内置注册表复现相同的 `gl.c` 和 `gl.h`。
+[生成工具](../tools/generate_glad_binding.py) 校验三个输入文件，按函数指针声明生成 xlang 方法和 C 调用。
+
+| GLAD 接口 | xlang 对应功能 |
+| --- | --- |
+| `GladGLContext` | `Context.api()` 的 344 个 `gl*` 方法、12 个版本标志、`userPtr` 和 `setUserPtr`。每个窗口独立绑定，创建时可选择共享 GL 对象。 |
+| `gladLoadGLContext`、`gladLoadGLContextUserPtr` | `loadGLNative`、`loadGLUserPtr` 接收原生函数指针。`loadGL` 同步调用 xlang 闭包，外部上下文归宿主。缺少核心函数时拒绝该表。 |
+| GL 类型和常量 | 提供标量别名、830 个 GL 常量和 GLAD 版本换算。裸指针保留为 `point`，使用 `Memory` 管理客户端内存。 |
+
+[双平台验收](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json)
+各 7 项，覆盖着色器编译和链接、三角形像素、共享缓冲区、同步对象、外部解析回调、内存边界和关闭顺序。
+Windows 使用 Radeon RX 5700，Linux 在 Xvfb 下使用 Mesa llvmpipe 软件渲染。Linux 另测无显示服务的构造失败。
+[独立 ABI 测试](../tools/check_glad_api.py) 用临时测试库对照上游函数指针类型，逐一验证 344 个方法、
+1,066 个参数位置、返回值和 830 个常量。尚未逐个验证所有命令的实际渲染效果、其他生成配置、
+扩展组合、分配失败和裸指针生命周期。
+
+## MySQL 2.1.1 候选包
+
+[2.1.1 复测](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json)
+修复了构造失败时异常退出的问题。连接成功后才绑定会话，无效端口和不存在的数据库分别抛出
+`ValueError` 和 `RuntimeError`，捕获后可以重新连接。双平台各 8 项和原生分配失败检查重新通过。
 
 ## MySQL 2.1.0 候选包
 
