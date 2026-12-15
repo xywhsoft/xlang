@@ -628,6 +628,23 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "hmac_digest"
+        Source = "test\cases\stdlib_hmac_digest_trim.xl"
+        Required = @("XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA512")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_HmacSha256_digest_span(key, data,", "xlir_HmacSha384_digest_span(key, data,", "xlir_HmacSha512_digest_span(key, data,", "static_text_", "xrtSecureZero(digest,")
+        ForbiddenGeneratedC = @("xrtValue", "xl6CryptoHmac", "xl6COwnedCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "hmac_digest_mixed"
+        Source = "test\cases\stdlib_hmac_digest_mixed.xl"
+        Required = @("XRT_MODULE_CRYPTO_HMAC_SHA256")
+        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_HmacSha256_digest_span(key, data,", "xrtValueGetBytes(", " = xl6CryptoHmacSha256BytesSpanV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "chacha20_without_buffer"
         Source = "test\cases\stdlib_crypto_chacha20_only.xl"
         Required = @("XRT_MODULE_CRYPTO_CHACHA20", "XRT_MODULE_VALUE")

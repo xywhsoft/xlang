@@ -1,0 +1,25 @@
+// A later argument can replace a managed input. Keep the old value anchored
+// until the synchronous native call has read both byte views.
+bytes message = b"abc"
+func replaceMessage() as int
+    message = b"xyz"
+    return 3
+end
+
+func sign(bytes key) as bytes
+    return crypto.hmacSha256(key, b"abc")
+end
+
+func check(bytes key, bytes data)
+    auto expected = codec.hexDecode("9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")
+    assert crypto.hmacSha256(key, data) == expected
+    assert crypto.hmacSha256(key, "abc") == expected
+    assert crypto.hmacSha256(b"key", message, replaceMessage()) == expected
+    assert message == b"xyz"
+    // The function result escapes and must retain its writable bytes ABI.
+    auto result = sign(key)
+    assert result == expected
+    result[0] = uint8(42)
+    assert result[0] == uint8(42)
+end
+check(b"key", b"abc")

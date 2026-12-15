@@ -1,0 +1,30 @@
+int order = 0
+func step(int digit, int value) as int
+    order = order * 10 + digit
+    return value
+end
+
+func check()
+    auto key = codec.hexDecode("6b6579")
+    bytes? raw = crypto.hmacSha256(key, "a\0bc", 3)
+    auto digest = raw ?? b""
+    assert codec.hexEncode(digest) == "29c5f0eea2d0a51b661193b3a56191192b2861f543ea0499a7f9725f7e7062fc"
+    assert digest == crypto.hmacSha256(b"key", b"a\0b")
+    assert crypto.hmacSha384(key, b"a\0b", 99) == crypto.hmacSha384(key, "a\0b")
+    assert codec.hexEncode(crypto.hmacSha256(b"", b"")) == "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad"
+
+    // Named arguments run in source order. Only the message is truncated.
+    auto mac = crypto.hmacSha512(data = Buffer("a\0bc").toBytes(step(1, 4)),
+        size = step(2, 3), key = Buffer("key!").toBytes(step(3, 3)))
+    assert order == 123
+    assert codec.hexEncode(mac) == "9a2a9ad5fdae649a896fe0c09184a9770a8f69222da6bab62053425a801afa12e3de0bef66098380a1f05771a6ec5317feaf625e44d17599c4603f9b4dc9f85f"
+    assert mac == crypto.hmacSha512(key, "a\0b")
+    assert crypto.hmacSha256(digest, digest).length == 32
+    try
+        assert crypto.hmacSha256(key, "abc", -2).length == 32
+        assert false
+    catch RangeError
+        assert key == b"key"
+    end
+end
+check()

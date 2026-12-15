@@ -8445,7 +8445,7 @@ XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule*, XL6_IrNodeId);
 
 enum {
     XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT = 8,
-    XL6_IR_LOCAL_DIGEST_COUNT = 7,
+    XL6_IR_LOCAL_DIGEST_COUNT = 10,
     XL6_IR_LOCAL_BINARY_OUTPUT_COUNT = 12,
     XL6_IR_LOCAL_CODEC_OUTPUT_MASK = (1u << 3) - 1u,
     XL6_IR_LOCAL_ENCODING_OUTPUT_MASK = ((1u << 6) - 1u) & ~XL6_IR_LOCAL_CODEC_OUTPUT_MASK,
@@ -8463,6 +8463,7 @@ typedef struct XL6_IrLocalDigest {
     const char* nativeModule;
     const char* helper;
     unsigned size;
+    const char* textSpan; /* A keyed digest can borrow its key even with text data. */
 } XL6_IrLocalDigest;
 typedef struct XL6_IrLocalBinaryOutput {
     uint32_t bit;
@@ -8624,6 +8625,7 @@ typedef struct XL6_IrLocalStreamCall {
     size_t spanOperand;
     XL6_IrLocalSpanResult spanResult;
     unsigned managedSpanPlusOne; /* Set by verification for a mixed pair. */
+    unsigned managedDigestInputs; /* Verified borrowed bytes for a private HMAC result. */
     bool crc32; /* Preserve wrapper operands, including the optional uint32 seed. */
     bool bufferHex; /* The digest ABI already borrows the raw xbuffer. */
     const XL6_IrCallTarget* alternateSpan;
@@ -8638,6 +8640,11 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrNode* sipUpdateFailure;
     const XL6_IrNode* sipUpdateMessage;
 } XL6_IrLocalStreamCall;
+
+static inline bool xl6IrLocalHmac(const XL6_IrLocalStreamCall* call)
+{
+    return call->digest && call->digest->textSpan;
+}
 
 static inline XL6_IrNodeId xl6IrLocalSpanInput(const XL6_IrLocalStreamCall* call, size_t operand)
 {

@@ -82,6 +82,30 @@ static void xl6IrCgenEmitHashByteView(XL6_Output* out, const XL6_IrModule* modul
     else xl6OutputPrintf(out, "      xbytesview %s = {(const uint8*)v%u.Data, v%u.Size};\n", name, value, value);
 }
 
+/* Borrow only after all expressions have been evaluated and anchored.
+ * Preserve the native key-before-message validation and error ordering. */
+static void xl6IrCgenEmitLocalHmac(XL6_Output* out, const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction, const XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+    const unsigned result = instruction->result;
+    const XL6_IrType* data = xl6IrTypeGet(&module->types, call->target->parameterTypes[1]);
+    xl6OutputPrintf(out, "    v%u = (XL6_COwnedV1){0};\n    bool projection_ok_%u = false;\n    {\n", result, result);
+    for (size_t p = 0; p < 2; ++p) {
+        const char* name = p ? "data" : "key";
+        if (call->managedDigestInputs & (1u << p))
+            xl6OutputPrintf(out,
+                "      xbytesview %s;\n"
+                "      if (!v%u || !xrtValueGetBytes(v%u, &%s)) xrtSetErrorKind(XERR_ARGUMENT);\n"
+                "      else ", name, args[p], args[p], name);
+        else xl6OutputPrintf(out, "      xbytesview %s = {(const uint8*)v%u.Data, v%u.Size};\n      ",
+            name, args[p], args[p]);
+        if (!p) xl6OutputPuts("if (xlir_digest_prefix(&key, -1, false)) {\n", out);
+    }
+    xl6OutputPrintf(out, "projection_ok_%u = %s(key, data, v%u, %s, &v%u);\n      }\n    }\n",
+        result, call->digest->helper, args[2], data->cAbi == XL6_IR_C_ABI_MANAGED_STRING ? "true" : "false", result);
+}
+
 static void xl6IrCgenEmitLocalThrow(XL6_Output* out, const char* kind, const XL6_IrNode* failure,
     const XL6_IrNode* message)
 {
@@ -509,6 +533,10 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT) {
         unsigned result = instruction->result;
         const char* symbol = xl6IrLocalStreamReadSpanSymbol(&call);
+        if (xl6IrLocalHmac(&call)) {
+            xl6IrCgenEmitLocalHmac(out, module, instruction, &call);
+            return 1;
+        }
         if (call.digest) {
             unsigned input = module->operands[instruction->firstOperand];
             if (call.ownerArguments[0].kind == XL6_IR_TYPE_LOCAL_BUFFER) {

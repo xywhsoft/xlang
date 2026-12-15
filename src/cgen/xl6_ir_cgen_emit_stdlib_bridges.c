@@ -14,14 +14,15 @@ static void xl6IrCgenEmitLocalDigestRuntime(XL6_Output* out, uint32_t operations
         const XL6_IrLocalDigest* digest = xl6IrLocalDigestGet(i);
         if (!(operations & digest->bit)) continue;
         xl6OutputPrintf(out,
-            "static bool %s(xbytesview data, int64_t limit, bool text, XL6_COwnedV1* output)\n"
+            "static bool %s(%sxbytesview data, int64_t limit, bool text, XL6_COwnedV1* output)\n"
             "{ uint8 digest[%u]; void* copy = NULL;\n"
             "  if (!xlir_digest_prefix(&data,limit,text)) return false;\n"
-            "  if (%s(data.Data,data.Size,digest) && xrtGetError() == NULL) copy = xrtMemDup(digest,sizeof(digest));\n"
+            "  if (%s(%sdata.Data,data.Size,digest) && xrtGetError() == NULL) copy = xrtMemDup(digest,sizeof(digest));\n"
             "  xrtSecureZero(digest,sizeof(digest));\n"
             "  if (!copy) return false;\n"
             "  *output = (XL6_COwnedV1){copy,sizeof(digest),NULL}; return true; }\n",
-            digest->helper, digest->size, digest->native);
+            digest->helper, digest->textSpan ? "xbytesview key, " : "", digest->size,
+            digest->native, digest->textSpan ? "key.Data,key.Size," : "");
     }
 }
 
