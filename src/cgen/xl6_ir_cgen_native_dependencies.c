@@ -589,6 +589,7 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
     const XL6_IrModule* module = plan->module;
     const XL6_IrCgenOptions* options = &plan->options;
     const XL6_IrCgenNeeds needs = plan->needs;
+    bool nativeArray=false,arrayAppend=false,arraySet=false;
     if (xl6IrCgenNeedsTccRuntime(module) &&
         !visitor(context,"xl6ArrayInputAcquireBoundedV1")) return 0;
     if (needs.needsLocalReader && !visitor(context, "xl6_xrt_io_reader_destroy")) return 0;
@@ -1292,6 +1293,8 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
         if (instruction->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE &&
             (!xl6IrArrayCreateRuntimeInstructionCompatible(module,instruction) ||
              !visitor(context,"xl6ArrayProjectionTakeV1"))) return 0;
+        if (instruction->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE && xl6IrCgenNativeI64Array(module,instruction->type))
+            nativeArray=true;
         if (instruction->runtimeOp==XL6_IR_RUNTIME_ARRAY_IMPORT_CHAIN &&
             (!xl6IrArrayImportRuntimeInstructionCompatible(module,instruction) ||
              !visitor(context,"xl6ArrayImportChainSourceTakeV1") ||
@@ -1366,6 +1369,8 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
             if (setMethod && !visitor(context,setMethod)) return 0;
             const char* dictMethod=xl6IrCgenDictMethodSymbol(module,instruction);
             if (dictMethod && !visitor(context,dictMethod)) return 0;
+            if (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) arrayAppend=true;
+            if (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) arraySet=true;
             const char* symbol=instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW ?
                 "xl6ArrayValueAppendTakeV1" : instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW ?
                 "xl6ArrayValueSetTakeV1" : instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_INDEX_SET_XVALUE_KEY_NEW ?
@@ -1378,6 +1383,11 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
         const char* symbol=xl6IrCgenCollectionCountSymbol(module,instruction);
         if (!visitor(context,symbol)) return 0;
     }
+    /* Emission may prove individual local receivers. Retain the erased
+     * providers for wire arrays and for fallback without the value index. */
+    if (!options->debugMode && nativeArray &&
+        ((arrayAppend && !visitor(context,"xl6ArrayPushV1")) ||
+         (arraySet && !visitor(context,"xl6ArraySetV1")))) return 0;
     if ((needs.randomBridgeOperations & XL6_CGEN_RNG_SHUFFLE_ARRAY) &&
         !visitor(context,"xl6ArrayRngShuffleV1")) return 0;
     if ((needs.randomBridgeOperations & XL6_CGEN_RAND_SHUFFLE_ARRAY) &&

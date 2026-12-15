@@ -254,11 +254,33 @@ static int xl6IrCgenEmitAsyncRuntimeInstruction(
 
 #include "src/cgen/xl6_ir_cgen_local_stream.c"
 
+static int xl6IrCgenEmitNativeArrayWrite(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction)
+{
+    bool set=instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW;
+    const XL6_IrValueId* args=&module->operands[instruction->firstOperand];
+    const XL6_IrInstruction* box=xl6IrCgenValueDefinition(module,args[set ? 2 : 1],NULL);
+    const XL6_IrInstruction* receiver=xl6IrCgenValueDefinition(module,args[0],NULL);
+    const XL6_IrType* array=xl6IrTypeGet(&module->types,receiver->type);
+    const XL6_IrType* element=xl6IrTypeGet(&module->types,array->sequenceLayout.elementType);
+    xl6OutputPrintf(out,"    v%u = %s(v%u, 0x%016llXULL, 0x%016llXULL, 1, sizeof(int64_t), xrtTypeInt64(), ",
+        (unsigned)instruction->result,set ? "xl6ArraySetV1" : "xl6ArrayPushV1",(unsigned)args[0],
+        (unsigned long long)array->typeValueId,(unsigned long long)element->typeValueId);
+    if (set) xl6OutputPrintf(out,"v%u, ",(unsigned)args[1]);
+    xl6OutputPrintf(out,"&v%u);\n",(unsigned)module->operands[box->firstOperand]);
+    return !xl6OutputHasFailed(out);
+}
+
 static int xl6IrCgenEmitRawRuntimeCallInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex,
     XL6_DiagList* diags)
 {
+    if (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW ||
+        instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) {
+        const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
+        if (site && site->nativeArrayWrite) return xl6IrCgenEmitNativeArrayWrite(out,module,instruction);
+    }
     if (xl6IrRuntimeOpIsLocalOwner(instruction->runtimeOp))
         return xl6IrCgenEmitLocalStream(out, module, instruction, instructionIndex);
     int nativeSequence=xl6IrCgenNativeSequenceInstruction(out,module,instruction);

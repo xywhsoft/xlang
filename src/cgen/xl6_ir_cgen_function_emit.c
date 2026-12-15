@@ -706,14 +706,86 @@ static bool xl6IrCgenCanRetainArraySnapshot(const XL6_IrModule* module,const XL6
     return create && create->type==source->type && xl6IrCgenStackArrayCheckedUses(module,create,2);
 }
 
-static void xl6IrCgenPlanRetainedArraySnapshots(const XL6_IrModule* module,const XL6_IrFunction* function,
+static bool xl6IrCgenNativeI64Array(const XL6_IrModule* module,XL6_IrTypeId id)
+{
+    const XL6_IrType* type=xl6IrTypeGet(&module->types,id);
+    if (!type || type->collectionAbi!=XL6_IR_COLLECTION_ARRAY) return false;
+    const XL6_IrSequenceLayout* layout=&type->sequenceLayout;
+    return layout->role==XL6_IR_SEQUENCE_ROLE_ARRAY && layout->abi==XL6_IR_SEQUENCE_LAYOUT_PRIMITIVE_V2 &&
+        layout->slotAbi==XL6_IR_NATIVE_SLOT_I64 && layout->admissionAbi==XL6_VALUE_ADMIT_I64 &&
+        layout->transferAbi==XL6_IR_RUNTIME_RESOURCE_PAYLOAD_TRIVIAL_COPY && !layout->nullable;
+}
+
+/* A typed parameter can still be a wire array. Follow only the local, single
+ * assignment chain from a resident constructor. Aliases may mutate the array,
+ * but cannot replace a slot whose address never escapes. */
+static bool xl6IrCgenNativeArrayLoad(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* load)
+{
+    if (!load || load->kind!=XL6_IR_INSTR_LOAD || xl6IrCgenActiveValues->sites[load->result].reassigned)
+        return false;
+    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,load->targetSymbol);
+    return slot && slot->owner==function->declaration && slot->type==load->type &&
+        xl6IrCgenActiveValues->borrowSlots[slot-module->storages].nativeI64Array;
+}
+
+static void xl6IrCgenPlanNativeArrayWrites(const XL6_IrModule* module,const XL6_IrFunction* function,
+    size_t first,size_t end)
+{
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!xl6IrCgenIndexBorrowSlots(module,table)) return;
+    for (size_t i=first;i<end;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins->kind==XL6_IR_INSTR_STORE && ins->operandCount==1 && xl6IrCgenNativeI64Array(module,ins->type)) {
+            const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,ins->targetSymbol);
+            if (!slot || slot->cellType || slot->owner!=function->declaration || slot->type!=ins->type ||
+                (slot->kind!=XL6_IR_STORAGE_TEMPORARY && slot->kind!=XL6_IR_STORAGE_LOCAL)) continue;
+            XL6_IrCgenBorrowSlot* target=&table->borrowSlots[slot-module->storages];
+            if (target->stores!=1 || target->mayAlias) continue;
+            const XL6_IrInstruction* source=xl6IrCgenValueDefinition(module,module->operands[ins->firstOperand],NULL);
+            if (!source || source>=ins || source->type!=ins->type || table->sites[source->result].reassigned) continue;
+            target->nativeI64Array=(source->kind==XL6_IR_INSTR_RUNTIME_CALL &&
+                source->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE) || xl6IrCgenNativeArrayLoad(module,function,source);
+            continue;
+        }
+        bool set=ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW;
+        if (ins->kind!=XL6_IR_INSTR_RUNTIME_CALL || (!set && ins->runtimeOp!=XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) ||
+            ins->operandCount!=(set ? 3u : 2u) || table->sites[ins->result].stackArrayOp) continue;
+        const XL6_IrInstruction* receiver=xl6IrCgenValueDefinition(module,module->operands[ins->firstOperand],NULL);
+        if (!xl6IrCgenNativeArrayLoad(module,function,receiver)) continue;
+        const XL6_IrInstruction* box=xl6IrCgenValueDefinition(module,module->operands[ins->firstOperand+ins->operandCount-1],NULL);
+        if (!box || box>=ins || box->kind!=XL6_IR_INSTR_RUNTIME_CALL || box->runtimeOp!=XL6_IR_RUNTIME_XVALUE_I64 ||
+            box->operandCount!=1 || !xl6IrCgenStackArrayCheckedUses(module,box,2) ||
+            xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module,box)) ||
+            !xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module,ins))) continue;
+        /* The checked box's sole consumer must be first on its success edge.
+         * Keep the write's foreign scope, safe point and both error edges. */
+        XL6_IrBlockId success=box[1].trueTarget;
+        if (success<=function->firstBlock || success>function->firstBlock+function->blockCount ||
+            module->blocks[success-1].firstInstruction!=i) continue;
+        const XL6_IrInstruction* scalar=xl6IrCgenValueDefinition(module,module->operands[box->firstOperand],NULL);
+        const XL6_IrType* array=xl6IrTypeGet(&module->types,receiver->type);
+        if (!scalar || scalar->type!=array->sequenceLayout.elementType || table->sites[scalar->result].reassigned) continue;
+        table->sites[box->result].stackArrayOp=XL6_STACK_ARRAY_OMIT;
+        table->sites[ins->result].nativeArrayWrite=true;
+    }
+}
+
+static void xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,const XL6_IrFunction* function,
     const unsigned char* readBlocks)
 {
     if (!xl6IrCgenActiveValues || xl6IrCgenActiveValues->module!=module) return;
     size_t end=function->firstInstruction+function->instructionCount;
-    size_t i=function->firstInstruction;
-    while (i<end && module->instructions[i].runtimeOp!=XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) ++i;
-    if (i==end) return;
+    size_t first=end;
+    bool append=false,set=false;
+    for (size_t i=function->firstInstruction;i<end;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins->runtimeOp==XL6_IR_RUNTIME_ARRAY_CREATE && first==end && xl6IrCgenNativeI64Array(module,ins->type)) first=i;
+        if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW) append=true;
+        if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW) set=true;
+    }
+    if (first<end && (append || set)) xl6IrCgenPlanNativeArrayWrites(module,function,first,end);
+    if (!append) return;
     size_t blockEnd=function->firstBlock+function->blockCount;
     for (size_t b=function->firstBlock;b<blockEnd;++b) {
         XL6_IrCgenArrayLoop loop;
@@ -931,7 +1003,7 @@ static int xl6IrCgenEmitFunction(
             }
         }
     }
-    if (shortTextViews) xl6IrCgenPlanRetainedArraySnapshots(module,function,readBlocks);
+    if (shortTextViews) xl6IrCgenPlanArrayWritesAndSnapshots(module,function,readBlocks);
     /* A native read-loop exit can emit work before the first IR instruction. */
     if (hasLocalText) xl6IrCgenPlanTextDiagnostics(module,function,readBlocks,XL6_CGEN_READ_EXIT);
     XL6_IrCgenBoundedReadBlock* boundedReadBlocks=(localOwner.owners || hasPrivateArrays || hasManagedByteLoops)

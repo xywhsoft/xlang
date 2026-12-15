@@ -20,7 +20,8 @@ typedef struct XL6_IrCgenValueSite {
     unsigned char anchoredXvalueAdd:1;
     unsigned char unusedByteLoopLoad:1;
     unsigned char reuseByteLoopView:1;
-    unsigned char stackArrayOp:6;
+    unsigned char stackArrayOp:5;
+    unsigned char nativeArrayWrite:1;
     unsigned char retainArraySnapshot:1;
     uint8_t stackArrayIndex;
     uint8_t scalarDepth;
@@ -37,7 +38,9 @@ typedef struct XL6_IrCgenArraySlot {
 
 typedef struct XL6_IrCgenBorrowSlot {
     uint8_t uses;
-    bool mayAlias;
+    unsigned char mayAlias:1;
+    unsigned char stores:2;
+    unsigned char nativeI64Array:1;
 } XL6_IrCgenBorrowSlot;
 
 typedef struct XL6_IrCgenTextSlot {

@@ -1,0 +1,46 @@
+// A native constructor followed by local writes needs no temporary xvalue.
+func build_values(int count) as int
+    array<int> values = array<int>[]
+    for i in range(count)
+        assert values.append(i - 8193)
+    end
+    if count == 0 then return values.length end
+    values[-1] = 4294967301
+    return values[0] + values[-1]
+end
+
+func write_parameter(array<int> values, int item)
+    assert values.append(item)
+    values[0] = -item
+end
+
+func check_writes()
+    array<int> values = array<int>[1, 2]
+    array<int> alias = values
+    assert values.append(3)
+    values[-2] = -92
+    assert alias.length == 3 and alias[1] == -92
+    bool failed = false
+    try
+        values[-4] = 88
+    catch RangeError
+        failed = true
+    end
+    assert failed and values.length == 3 and values[0] == 1
+    write_parameter(values, 7000)
+    assert alias[0] == -7000 and alias[-1] == 7000
+
+    // A second binding and an erased receiver keep the checked boxed path.
+    array<int> other = array<int>[]
+    other = values
+    assert other.append(17)
+    array<var> dynamic_items = array<var>[]
+    assert dynamic_items.append(81)
+    dynamic_items[0] = "still dynamic"
+    assert alias[-1] == 17 and dynamic_items[0] == "still dynamic"
+end
+
+assert build_values(0) == 0
+assert build_values(1) == 8589934602
+assert build_values(513) == 4294959108
+check_writes()

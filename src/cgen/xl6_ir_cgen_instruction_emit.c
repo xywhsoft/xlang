@@ -246,6 +246,7 @@ static bool xl6IrCgenIndexBorrowSlots(const XL6_IrModule* module,XL6_IrCgenValue
         if (!storage) continue;
         XL6_IrCgenBorrowSlot* slot=&table->borrowSlots[storage-module->storages];
         if (slot->uses<=XL6_CGEN_STAGED_BORROW_USES) ++slot->uses;
+        if (use->kind==XL6_IR_INSTR_STORE && slot->stores<2) ++slot->stores;
         if (use->kind!=XL6_IR_INSTR_LOAD && use->kind!=XL6_IR_INSTR_STORE &&
             use->kind!=XL6_IR_INSTR_MOVE && use->kind!=XL6_IR_INSTR_RELEASE)
             slot->mayAlias=true;
