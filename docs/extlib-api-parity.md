@@ -44,6 +44,10 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | 独立 WebView | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json) | 10 | 10 |
 | libusb | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-libusb-event-timeouts-20261204.json) | 17 | 17 |
 
+运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
+可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
+用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
+
 ## 上游基线
 
 | 包 | 对照基线 | 首批需要补齐的公开功能 |
