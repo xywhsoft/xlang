@@ -42,7 +42,8 @@ func main(...)
     string fixtures = env.get("XLANG_PDF_TEXT_FIXTURES") ?? "pdf-text-fixtures"
     string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-metadata-text.pdf"
     checkReferenceFiles(fixtures)
-    string keywords = "多语言 Ω"
+    // XML escaping expands this value beyond PDFio's 8 KiB format buffer.
+    string keywords = "多语言 Ω<&>"
     for index in range(9)
         keywords = keywords + keywords
     end

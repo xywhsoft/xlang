@@ -466,7 +466,8 @@ Windows 和 Linux x64 各通过 14 个静态检查、JIT 和独立 AOT 用例，
 PDF 1.7 文档信息字段中的非 ASCII 文本以带 BOM 的 UTF-16BE 写入，适用于明文和加密文件。
 读取识别 PDFDocEncoding、UTF-16 和 PDF 2.0 带 BOM 的 UTF-8。生产工具字段标明 PDFio 1.6.6 时，
 也兼容该版本早期文件中能通过严格校验的无 BOM UTF-8。该回退会优先按 UTF-8 解读有歧义的字节。
-测试覆盖字面字符串和十六进制字符串、补充平面字符、空字段及超过 4 KiB 的元数据。
+XMP 字段用流式方式转义和写入。测试覆盖字面字符串和十六进制字符串、补充平面字符、空字段，
+以及转义后超过 8 KiB 的元数据。
 [ISO 32000-1 文本字符串](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf#page=94)
 
 ## Sciter 窗口与文档配置

@@ -143,12 +143,16 @@ static bool encode_info_text(pdfio_dict_t *dict, const char *key)
     if (!value || value->type != PDFIO_VALTYPE_STRING) return true;
     const unsigned char *text = (const unsigned char *)value->value.string;
     size_t size = strlen(value->value.string);
-    if (info_ascii(text, size) && !_pdfioValueParseDate(value->value.string)) return true;
 
     /* Hex strings need two token bytes per encoded byte. Reserve room for
        the AES IV and padding even if the current writer is unencrypted. */
     const size_t max_size = (PDFIO_MAX_STRING - 2) / 2 - 32;
     if (size > max_size) return false;
+    if (info_ascii(text, size) && !_pdfioValueParseDate(value->value.string)) {
+        /* Keep short ASCII values in literal form. Hex form avoids the
+           fixed-size formatter when writing longer literal strings. */
+        return size <= 1024 || pdfioDictSetBinary(dict, key, text, size);
+    }
     unsigned char *buffer = malloc(2 + 2 * size);
     if (!buffer) return false;
     unsigned char *out = buffer;
@@ -186,6 +190,22 @@ static bool encode_document_info(pdfio_file_t *pdf)
         }
     }
     return true;
+}
+
+static bool write_xmp_text(pdfio_stream_t *stream, const char *before, const char *text, const char *after)
+{
+    if (!pdfioStreamPuts(stream, before)) return false;
+    if (!text) text = "(null)";
+    while (*text) {
+        size_t length = strcspn(text, "&<>");
+        if (length && !pdfioStreamWrite(stream, text, length)) return false;
+        text += length;
+        if (!*text) break;
+        const char *escape = *text == '&' ? "&amp;" : *text == '<' ? "&lt;" : "&gt;";
+        if (!pdfioStreamPuts(stream, escape)) return false;
+        ++text;
+    }
+    return pdfioStreamPuts(stream, after);
 }
 
 #endif

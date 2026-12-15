@@ -16,15 +16,30 @@
 +#include "pdfio_info_text.h"
 @@ -135 +136 @@
 -    if (write_metadata(pdf) && pdfioObjClose(pdf->info_obj) && write_pages(pdf) && pdfioObjClose(pdf->root_obj) && write_trailer(pdf))
-+    if (write_metadata(pdf) && encode_document_info(pdf) && pdfioObjClose(pdf->info_obj) && write_pages(pdf) && pdfioObjClose(pdf->root_obj) && write_trailer(pdf))
++    if (encode_document_info(pdf) && write_metadata(pdf) && pdfioObjClose(pdf->info_obj) && write_pages(pdf) && pdfioObjClose(pdf->root_obj) && write_trailer(pdf))
 @@ -604,0 +606 @@
 +  value.string_utf8  = true;
-@@ -1778,0 +1781,2 @@
-+  else if (pdf->mode == _PDFIO_MODE_WRITE)
-+    return (pdfioDictGetString(dict, key));
-@@ -1780 +1784 @@
+@@ -1780 +1782 @@
 -    return (pdfioDictGetString(dict, key));
 +    return (read_info_text(dict, key));
+@@ -2861 +2863 @@
+-    status &= pdfioStreamPrintf(st, "            <xmp:CreatorTool>%H</xmp:CreatorTool>\n", value);
++    status &= write_xmp_text(st, "            <xmp:CreatorTool>", value, "</xmp:CreatorTool>\n");
+@@ -2868 +2870 @@
+-  status &= pdfioStreamPrintf(st, "            <pdf:Producer>%H</pdf:Producer>\n", pdfioFileGetProducer(pdf));
++  status &= write_xmp_text(st, "            <pdf:Producer>", pdfioFileGetProducer(pdf), "</pdf:Producer>\n");
+@@ -2870 +2872 @@
+-    status &= pdfioStreamPrintf(st, "            <pdf:Keywords>%H</pdf:Keywords>\n", value);
++    status &= write_xmp_text(st, "            <pdf:Keywords>", value, "</pdf:Keywords>\n");
+@@ -2876 +2878 @@
+-    status &= pdfioStreamPrintf(st, "            <dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">%H</rdf:li></rdf:Alt></dc:title>\n", value);
++    status &= write_xmp_text(st, "            <dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">", value, "</rdf:li></rdf:Alt></dc:title>\n");
+@@ -2878 +2880 @@
+-    status &= pdfioStreamPrintf(st, "            <dc:creator><rdf:Seq><rdf:li>%H</rdf:li></rdf:Seq></dc:creator>\n", value);
++    status &= write_xmp_text(st, "            <dc:creator><rdf:Seq><rdf:li>", value, "</rdf:li></rdf:Seq></dc:creator>\n");
+@@ -2880 +2882 @@
+-    status &= pdfioStreamPrintf(st, "            <dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">%H</rdf:li></rdf:Alt></dc:description>\n", value);
++    status &= write_xmp_text(st, "            <dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">", value, "</rdf:li></rdf:Alt></dc:description>\n");
 --- a/pdfio-private.h
 +++ b/pdfio-private.h
 @@ -149,0 +150,2 @@
