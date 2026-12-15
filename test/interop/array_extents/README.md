@@ -16,6 +16,9 @@ zero and advances by one. On the private read path it checks the span
 once and keeps both cleanup polls per element. If the loop outlasts the
 array, the first invalid read takes the normal checked path. The default
 iteration mode provides a control for changes unrelated to indexing.
+For a private integer accumulator, the indexed loop can process pairs in
+order. An odd range enters at the second item of the first pair. A pending
+callback still sees exactly the updates completed before its own poll.
 
 The companion regression in `test/cases/cgen_xlir_array_index_loop.xl`
 also covers `data[-1 - i]`, signed offsets crossing zero and limits
@@ -32,9 +35,11 @@ Each measured operation exports a 64-segment SVG path, builds a table of
 the table. The checksum is 53333249. The table processing is synthetic and
 depends on the length of the export, not on the individual SVG characters.
 Shape construction, closing, printing, compilation and process startup are
-outside the clock interval. Each sample covers 24 paths.
+outside the clock interval. Each sample covers 24 paths by default.
+Use `--paths 240` to time longer batches on a busy machine. The setting
+applies to all three modes, both compiler builds and both C controls.
 
-The three columns of each `summary.json` row are nanoseconds per path.
+The three columns under `nsPerPath` in `summary.json` are nanoseconds per path.
 
 1. Handwritten C calls the typed-array count getter on every iteration.
 2. xlang uses `offsets.length` in the loop and then iterates over the array.
@@ -43,6 +48,10 @@ The three columns of each `summary.json` row are nanoseconds per path.
 Use the third column to measure the remaining gap to cached C. Both controls
 use the same XGE producer and XRT typed arrays. They abort on invalid results.
 xlang also has managed array ownership, checked calls and cleanup polls.
+The `xlangOverCachedC` field divides the xlang time by the cached C time
+in the same rotation, then takes the median within each process and across
+processes. For example, 1.20 means xlang took 20% longer. This paired
+ratio can differ from dividing the two independent time medians.
 
 For AOT and JIT, each result is the median of eight process medians with
 three warmups and 13 samples per column. Each DLL host loads both builds,

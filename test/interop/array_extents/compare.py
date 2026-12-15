@@ -10,14 +10,21 @@ import subprocess
 from pathlib import Path
 
 
-def measure(text, lanes, count):
+def measure(text, lanes, count, paths):
     clock = int(re.search(r"^clock (\d+)$", text, re.M)[1])
     ticks = [[] for _ in range(lanes)]
-    for index, value in re.findall(r"^sample 383 (\d+) 24 (\d+)$", text, re.M):
-        ticks[int(index)].append(int(value))
-    if any(len(row) != count or min(row) <= 0 for row in ticks):
+    for i, (index, size, value) in enumerate(re.findall(r"^sample 383 (\d+) (\d+) (\d+)$", text, re.M)):
+        lane = int(index)
+        if int(size) != paths or lane >= lanes or len(ticks[lane]) != i // lanes:
+            raise ValueError("invalid extent sample rotation or batch size")
+        ticks[lane].append(int(value))
+    if clock <= 0 or any(len(row) != count or min(row) <= 0 for row in ticks):
         raise ValueError("incomplete extent measurements")
-    return [statistics.median(row) * 1e9 / clock / 24 for row in ticks]
+    # Each rotation visits each lane once. DLL lanes interleave two builds.
+    stride = lanes // 3
+    ratios = [statistics.median(x / c for x, c in zip(ticks[stride+j], ticks[2*stride+j]))
+              for j in range(stride)]
+    return [statistics.median(row) * 1e9 / clock / paths for row in ticks], ratios
 
 
 def main():
@@ -26,8 +33,11 @@ def main():
     parser.add_argument("after", type=Path, help="directory containing the candidate xl.exe")
     parser.add_argument("output", type=Path, help="new directory for logs and binaries")
     parser.add_argument("--core", type=int, help="Windows logical processor index")
+    parser.add_argument("--paths", type=int, default=24, help="paths per timed batch (default 24)")
     parser.add_argument("--indexed", action="store_true", help="read the offset table by signed index")
     args = parser.parse_args()
+    if not 1 <= args.paths <= 1_000_000:
+        parser.error("--paths must be between 1 and 1000000")
     if args.core is not None:
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
@@ -48,16 +58,21 @@ def main():
         shutil.copyfile(root / name, out / name)
     # The shared build cannot contain the CLI driver. Compile the same batch.
     source = root / "workload.xl"
+    body = source.read_text(encoding="utf8")
+    if args.paths != 24:
+        if body.count("int paths = 24") != 1:
+            parser.error("unexpected workload batch size")
+        body = body.replace("int paths = 24", f"int paths = {args.paths}")
     if args.indexed:
-        body = source.read_text(encoding="utf8")
         traversal = "for offset in offsets\n        hash += offset"
         if body.count(traversal) != 1:
             parser.error("unexpected workload traversal")
-        source = out / "indexed.xl"
-        source.write_text(body.replace(traversal, "for i in range(n)\n        hash += offsets[i]"),
-                          encoding="utf8")
+        body = body.replace(traversal, "for i in range(n)\n        hash += offsets[i]")
+    if args.indexed or args.paths != 24:
+        source = out / ("indexed.xl" if args.indexed else "traversal.xl")
+        source.write_text(body, encoding="utf8")
     library = out / "library.xl"
-    library.write_text(source.read_text(encoding="utf8").split("func main(")[0], encoding="utf8")
+    library.write_text(body.split("func main(")[0], encoding="utf8")
 
     def run(tag, *command):
         log = out / (tag + ".log")
@@ -66,33 +81,41 @@ def main():
         return log.read_text(encoding="utf8", errors="replace")
 
     host = out / "host.exe"
-    run("gcc", "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", root / "dll_host.c", "-o", host)
+    run("gcc", "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+        f"-DXGE_EXTENT_PATHS={args.paths}", root / "dll_host.c", "-o", host)
     for label, folder in compilers.items():
         run(label + "-aot", folder / "xl.exe", "build", source, "-o", out / (label + ".exe"))
         run(label + "-dll", folder / "xl.exe", "build", library, "-shared", "-o", out / (label + ".dll"))
     order = ["before", "after", "after", "before", "after", "before", "before", "after"]
-    report = {"sha256": hashes, "core": args.core, "indexed": args.indexed, "nsPerPath": {}}
+    report = {"sha256": hashes, "core": args.core, "indexed": args.indexed,
+              "paths": args.paths, "nsPerPath": {}, "xlangOverCachedC": {}}
     for mode in ("dll", "aot", "jit"):
         rows = {label: [] for label in compilers}
+        ratios = {label: [] for label in compilers}
         if mode == "dll":
             for i, first in enumerate(order):
                 pair = [first, "after" if first == "before" else "before"]
                 text = run(f"dll-{i}", host, *(out / (label + ".dll") for label in pair))
                 if "DLLs unloaded" not in text:
                     raise ValueError("missing retirement check")
-                medians = measure(text, 6, 15)
+                medians, paired = measure(text, 6, 15, args.paths)
                 for j, label in enumerate(pair):
                     rows[label].append(medians[j::2])
+                    ratios[label].append(paired[j])
         else:
             for i, label in enumerate(order + order[::-1]):
                 cmd = [out / (label + ".exe")] if mode == "aot" else [compilers[label] / "xl.exe", "run", source]
                 text = run(f"{mode}-{label}-{i}", *cmd)
                 if "XGE_EXTENTS_OK" not in text:
                     raise ValueError("missing XGE checksum confirmation")
-                rows[label].append(measure(text, 3, 13))
+                medians, paired = measure(text, 3, 13, args.paths)
+                rows[label].append(medians)
+                ratios[label].append(paired[0])
         result = {label: [round(statistics.median(col), 3) for col in zip(*samples)]
                   for label, samples in rows.items()}
         report["nsPerPath"][mode] = result
+        report["xlangOverCachedC"][mode] = {
+            label: round(statistics.median(samples), 6) for label, samples in ratios.items()}
         print(mode, result)
     (out / "summary.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
 

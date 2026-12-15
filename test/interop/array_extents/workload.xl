@@ -48,14 +48,15 @@ export "array_extent_batch" func batch(int size, int rounds, int mode) as int
 end
 
 func main(...) as int
+    int paths = 24
     println("clock", native.frequency())
     // Rotate the three modes and discard the first three passes.
     for pass in range(-3, 13)
         for j in range(3)
             int mode = (pass + 3 + j) % 3
-            int ticks = batch(383, 24, mode)
+            int ticks = batch(383, paths, mode)
             assert ticks > 0
-            if pass >= 0 then println("sample", 383, mode, 24, ticks) end
+            if pass >= 0 then println("sample", 383, mode, paths, ticks) end
         end
     end
     println("XGE_EXTENTS_OK")
