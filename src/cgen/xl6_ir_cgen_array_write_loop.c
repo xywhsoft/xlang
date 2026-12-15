@@ -98,7 +98,7 @@ typedef struct XL6_IrCgenWriteBlock {
 } XL6_IrCgenWriteBlock;
 
 typedef struct XL6_IrCgenWriteLocals {
-    bool indexed, pinnedSet, localLoop, repeatedSet, append, pinnedAppend, appendSpan;
+    bool indexed, pinnedSet, localLoop, repeatedSet, append, pinnedAppend, appendSpan, localAccess;
 } XL6_IrCgenWriteLocals;
 
 static bool xl6IrCgenBoundedStoreBody(const XL6_IrModule* module,const XL6_IrFunction* function,

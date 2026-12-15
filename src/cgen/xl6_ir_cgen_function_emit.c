@@ -872,7 +872,7 @@ static const XL6_IrInstruction* xl6IrCgenIndexedReceiver(const XL6_IrModule* mod
 }
 
 static bool xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,const XL6_IrFunction* function,
-    const unsigned char* readBlocks)
+    const unsigned char* readBlocks,bool* localAccess)
 {
     if (!xl6IrCgenActiveValues || xl6IrCgenActiveValues->module!=module) return false;
     size_t end=function->firstInstruction+function->instructionCount;
@@ -923,6 +923,7 @@ static bool xl6IrCgenPlanArrayWritesAndSnapshots(const XL6_IrModule* module,cons
         owner->arrayOwnerChecked=true;
         const XL6_IrType* type=xl6IrTypeGet(&module->types,load->type);
         xl6IrCgenPlanArrayOwner(module,function,load,type->sequenceLayout.elementType);
+        if (table->sites[load->result].localI64Array) *localAccess=true;
     }
     return writes;
 }
@@ -1398,6 +1399,83 @@ static XL6_IrBlockId xl6IrCgenSharedUnwind(const XL6_IrModule* module,
     return 0;
 }
 
+/* A getter can supply a diagnostic even with a usable native result.
+ * When the ambient slot was empty, late binding takes that diagnostic.
+ * Transfer it to the first failure before any destructor can run. */
+static void xl6IrCgenEmitLocalAccessSupport(XL6_Output* out)
+{
+    xl6OutputPuts(
+        "static inline bool xlir_array_access_end(xl6_foreign_error_scope* bound,bool valid,bool missing)\n"
+        "{\n"
+        "    xl6_foreign_error_scope local;\n"
+        "    if (!bound) {\n"
+        "        bound=&local;\n"
+        "        if (!xl6ForeignCallBegin(bound)) abort();\n"
+        "        if (local.previous_diagnostic) {\n"
+        "            local.pending=local.previous_diagnostic;\n"
+        "            local.previous_diagnostic=NULL; local.failed=true;\n"
+        "        }\n"
+        "    }\n"
+        "    if (!valid) xrtSetErrorKind(XERR_RANGE);\n"
+        "    if (missing && !bound->failed && !xrtGetError()) xrtSetErrorKind(XERR_STATE);\n"
+        "    xl6_foreign_error_result r=xl6ForeignCallEnd(bound);\n"
+        "    if (!r.ok) xrtSetErrorTake(r.error);\n"
+        "    return r.ok;\n"
+        "}\n",out);
+}
+
+/* A private typed int array has no user copy hooks and cannot be
+ * published. Only successful scalar accesses are leaves. Bind the
+ * ordinary scope before touching an ambient diagnostic or reporting
+ * an invalid index, and retain the original checked snapshot retry. */
+static bool xl6IrCgenEmitLocalArrayLeaf(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrInstruction* ins)
+{
+    bool count=ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_COUNT;
+    bool capacity=ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_TYPED_COLLECTION_METHOD &&
+        ins->typedCollectionOp==XL6_IR_TYPED_COLLECTION_CAPACITY;
+    bool set=ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW;
+    bool read=ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER;
+    if ((!count && !capacity && !set && !read) || !ins->operandCount) return false;
+    const XL6_IrValueId* args=module->operands+ins->firstOperand;
+    const XL6_IrCgenValueSite* input=xl6IrCgenValueSite(module,args[0]);
+    if (!input || !input->localI64Array ||
+        xl6IrCallInstructionErrorPhysicalAbi(module,ins)!=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE) return false;
+    unsigned array=args[0],result=ins->result;
+    if (read) {
+        const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,array,NULL);
+        const XL6_IrStorage* slot=load ? xl6IrCgenStorageGet(module,load->targetSymbol) : NULL;
+        if (slot && xl6IrCgenActiveValues->arraySlots[slot-module->storages].borrowedSnapshot) return false;
+    }
+    xl6OutputPuts("    { xl6_foreign_error_scope errors;\n"
+        "      xl6_foreign_error_scope* bound=xrtGetError() ? &errors : NULL;\n"
+        "      if (bound && !xl6ForeignCallBegin(bound)) abort();\n",out);
+    if (count || capacity) {
+        xl6OutputPrintf(out,"      size_t n=%s(v%u);\n"
+            "      bool valid=n<=INT64_MAX;\n"
+            "      v%u=valid ? (int64_t)n : 0;\n",
+            count ? "xrtTypedArrayCount" : "xrtTypedArrayCapacity",array,result);
+    } else {
+        xl6OutputPrintf(out,"      size_t at; bool valid=xl6ArrayIndexTryV1(v%u,xrtTypedArrayCount(v%u),false,&at);\n"
+            "      %sint64_t* items=valid ? (%sint64_t*)%s(v%u%s) : NULL;\n",
+            (unsigned)args[1],array,set ? "" : "const ",set ? "" : "const ",
+            set ? "xrtTypedArrayData" : "xrtTypedArrayConstGet",array,set ? "" : ",at");
+        if (set) {
+            const XL6_IrInstruction* box=xl6IrCgenValueDefinition(module,args[2],NULL);
+            xl6OutputPrintf(out,"      v%u=items!=NULL; if (items) items[at]=v%u;\n",
+                result,(unsigned)module->operands[box->firstOperand]);
+        } else xl6OutputPrintf(out,"      v%u=items ? *items : 0;\n",result);
+    }
+    xl6OutputPrintf(out,
+        "      if ((!bound && %s && !xrtGetError()) ? xl6ErrorScopeCompleteLeafCleanupV1()\n"
+        "          : xlir_array_access_end(bound,valid,%s)) goto b%u;\n      ",
+        (read || set) ? "items" : "valid",read ? "!items" : set ? "valid && !items" : "false",
+        (unsigned)ins[1].trueTarget);
+    xl6IrCgenEmitErrorSource(out,module,ins);
+    xl6OutputPrintf(out,"goto b%u; }\n",(unsigned)ins[1].falseTarget);
+    return true;
+}
+
 static int xl6IrCgenEmitFunction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function,
@@ -1542,13 +1620,18 @@ static int xl6IrCgenEmitFunction(
             }
         }
     }
-    bool arrayWrites=shortTextViews && xl6IrCgenPlanArrayWritesAndSnapshots(module,function,readBlocks);
+    bool localAccess=false;
+    bool arrayWrites=shortTextViews && xl6IrCgenPlanArrayWritesAndSnapshots(module,function,readBlocks,&localAccess);
     XL6_IrCgenWriteLocals writeLocals={0};
     XL6_IrCgenWriteBlock* writes=arrayWrites && !readBlocks
         ? xl6IrCgenPlanArrayWriteLoops(module,function,&writeLocals) : NULL;
-    /* Emit each shared write helper immediately before its first caller.
+    /* Emit each shared array helper immediately before its first caller.
      * The module initializer has already opened its body and never pins. */
     if (function->kind!=XL6_IR_FUNCTION_MODULE_INIT) {
+        if (localAccess && !emitted->localAccess) {
+            xl6IrCgenEmitLocalAccessSupport(out);
+            emitted->localAccess=true;
+        }
         if (writeLocals.pinnedSet && !emitted->indexed) {
             xl6IrCgenEmitIndexedWriteSupport(out);
             emitted->indexed=true;
@@ -1846,8 +1929,13 @@ static int xl6IrCgenEmitFunction(
                     j+=3;
                     continue;
                 }
-                const XL6_IrCgenArraySlot* array=hasPrivateArrays
+                const XL6_IrCgenArraySlot* array=(hasPrivateArrays || localAccess)
                     ? xl6IrCgenPrivateArraySlot(module,xl6IrCgenStorageGet(module,released)) : NULL;
+                if (array && array->localI64Array && array->borrowedSnapshot) {
+                    xl6OutputPrintf(out,"    v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n",outcome);
+                    j+=3;
+                    continue;
+                }
                 if (array && array->onStack) {
                     const XL6_IrCgenValueSite* result=xl6IrCgenValueSite(module,outcome);
                     if (result && result->stackCleanupBranch) {
@@ -1888,6 +1976,13 @@ static int xl6IrCgenEmitFunction(
                 if ( !xl6IrCgenEmitDebugProbe(
                         out, function, instruction, options) ) { ok=0;break; }
                 lastDebugLine = instruction->sourceSpan.line;
+            }
+            if (localAccess && instruction->kind==XL6_IR_INSTR_RUNTIME_CALL &&
+                remaining==2 && instruction->result && instruction[1].kind==XL6_IR_INSTR_ERROR_TEST &&
+                module->operands[instruction[1].firstOperand]==instruction->result &&
+                xl6IrCgenEmitLocalArrayLeaf(out,module,instruction)) {
+                ++j;
+                continue;
             }
             XL6_IrBlockId leafSuccess=0;
             if (instruction->kind==XL6_IR_INSTR_CALL && instruction->result &&

@@ -1414,14 +1414,10 @@ static int xl6IrCgenEmitForeignResultRollback(
     return !xl6OutputHasFailed(out);
 }
 
-static void xl6IrCgenEmitForeignErrorTest(
-    XL6_Output* out, const XL6_IrModule* module, const XL6_IrInstruction* source,
-    size_t sourceIndex, const char* blockPrefix, size_t success, size_t failure, int scopedBool)
+static void xl6IrCgenEmitErrorSource(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrInstruction* source)
 {
     const XL6_IrNode* origin = xl6IrNodeGet(module, source->origin);
-    xl6OutputPrintf(out,
-        "    if (!fr%zu.ok) { xrtSetErrorTake(fr%zu.error); fr%zu.error = NULL; ",
-        sourceIndex, sourceIndex, sourceIndex);
     /* Restore the first error before adding a missing location. The callee's
      * own diagnostic, including a callback's source location, has priority. */
     if (origin && origin->errorSourcePath) {
@@ -1429,6 +1425,16 @@ static void xl6IrCgenEmitForeignErrorTest(
         xl6IrCgenEmitCStringLiteral(out, origin->errorSourcePath);
         xl6OutputPrintf(out, ", %d, %d); ", source->sourceSpan.line, source->sourceSpan.column);
     }
+}
+
+static void xl6IrCgenEmitForeignErrorTest(
+    XL6_Output* out, const XL6_IrModule* module, const XL6_IrInstruction* source,
+    size_t sourceIndex, const char* blockPrefix, size_t success, size_t failure, int scopedBool)
+{
+    xl6OutputPrintf(out,
+        "    if (!fr%zu.ok) { xrtSetErrorTake(fr%zu.error); fr%zu.error = NULL; ",
+        sourceIndex, sourceIndex, sourceIndex);
+    xl6IrCgenEmitErrorSource(out,module,source);
     xl6OutputPrintf(out, "goto %s%zu; }\n", blockPrefix, failure);
     if (scopedBool)
         xl6OutputPrintf(out, "    if (!v%u) goto %s%zu;\n", (unsigned)source->result, blockPrefix, failure);
