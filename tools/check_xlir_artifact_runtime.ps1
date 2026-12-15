@@ -33,7 +33,7 @@ try {
         'stdlib_int_literal_loop_trim','stdlib_encoding_detect','stdlib_encoding',
         'stdlib_literal_loop_bytes_trim','stdlib_literal_loop_string_trim',
         'stdlib_static_function_trim','stdlib_static_function_escape_trim','stdlib_text_resident_contracts',
-        'stdlib_static_predicate_trim',
+        'stdlib_static_predicate_trim','stdlib_static_math_trim',
         'stdlib_future_aggregate_variadic_only','stdlib_future_aggregate_array_only','stdlib_future_metadata_only') }
     $fixtures=@($cases|ForEach-Object {"test/cases/$_.xl"})
     $processInputs=@()

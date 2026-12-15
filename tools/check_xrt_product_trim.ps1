@@ -555,6 +555,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "static_math"
+        Source = "test\cases\stdlib_static_math_trim.xl"
+        Required = @("XRT_MODULE_ERROR")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_RUNTIME_CALL")
+        RequiredGeneratedC = @(" = xlir_fn_", ".ok) { ", ".value; goto b")
+        ForbiddenGeneratedC = @("xlir_raw_callback_entry_", "xlir_closure_new(", "xlir_closure_invoke_", "xl6ClosureRuntime", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "static_predicate"
         Source = "test\cases\stdlib_static_predicate_trim.xl"
         Required = @("XRT_MODULE_STRING")

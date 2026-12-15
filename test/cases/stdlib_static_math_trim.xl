@@ -1,0 +1,19 @@
+func plus(int a, int b) as int
+    return a + b
+end
+
+func main(...) as int
+    func(int) as int magnitude = math.abs
+    func(int, int) as int add = plus
+    assert add(magnitude(-4), magnitude(3)) == 7
+    // An ignored return value must still propagate the original error.
+    int caught = 0
+    try
+        magnitude(-9223372036854775808)
+    catch RangeError
+        caught += 1
+    end
+    assert caught == 1
+    assert magnitude(0) == 0
+    return 0
+end
