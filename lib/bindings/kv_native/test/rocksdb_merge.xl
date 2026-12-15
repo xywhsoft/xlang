@@ -1,0 +1,71 @@
+import rocksdb
+
+func counters(string path, bool optimistic)
+    bytes one = b"\x01\0\0\0\0\0\0\0"
+    bytes two = b"\x02\0\0\0\0\0\0\0"
+    bytes three = b"\x03\0\0\0\0\0\0\0"
+    bytes four = b"\x04\0\0\0\0\0\0\0"
+    bytes five = b"\x05\0\0\0\0\0\0\0"
+    auto db = rocksdb.openTransactionDatabase(path, optimistic, uint64Add=true)
+    auto named = db.createColumnFamily("counts")
+    db.merge(b"k\0", one)
+    named.merge(b"k\0", two)
+    auto batch = rocksdb.WriteBatch()
+    batch.merge(b"k\0", two)
+    batch.merge(b"k\0", one, named)
+    db.write(batch)
+    assert (db.get(b"k\0") ?? b"") == three
+    assert (named.get(b"k\0") ?? b"") == three
+    auto tentative = db.begin()
+    tentative.merge(b"k\0", one)
+    tentative.merge(b"k\0", two, named)
+    assert (tentative.get(b"k\0") ?? b"") == four
+    assert (tentative.get(b"k\0", named) ?? b"") == five
+    tentative.rollback()
+    assert (db.get(b"k\0") ?? b"") == three
+    auto commit = db.begin()
+    commit.rebuildFromWriteBatch(batch)
+    batch.close()
+    commit.commit()
+    assert (db.get(b"k\0") ?? b"") == five
+    assert (named.get(b"k\0") ?? b"") == four
+    named.close()
+    db.close()
+
+    auto opened, handles = rocksdb.openTransactionColumnFamilies(path, ["default", "counts"],
+        optimistic, createIfMissing=false, uint64Add=true)
+    assert (opened.get(b"k\0") ?? b"") == five
+    assert (handles[1].get(b"k\0") ?? b"") == four
+    for column in handles
+        column.close()
+    end
+    opened.close()
+
+    auto ordinary, columns = rocksdb.openColumnFamilies(path, ["default", "counts"], false, uint64Add=true)
+    ordinary.merge(b"k\0", one)
+    columns[1].merge(b"k\0", one)
+    ordinary.merge(b"overflow", b"\xff\xff\xff\xff\xff\xff\xff\xff")
+    ordinary.merge(b"overflow", one)
+    assert (ordinary.get(b"overflow") ?? b"") == b"\0\0\0\0\0\0\0\0"
+    ordinary.flushColumns(columns)
+    for column in columns
+        column.close()
+    end
+    ordinary.close()
+    auto read, after = rocksdb.openColumnFamiliesReadOnly(path, ["default", "counts"], uint64Add=true)
+    assert (read.get(b"k\0") ?? b"") == b"\x06\0\0\0\0\0\0\0"
+    assert (after[1].get(b"k\0") ?? b"") == five
+    for column in after
+        column.close()
+    end
+    read.close()
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    counters(path, false)
+    counters(path + "-optimistic", true)
+    print("RocksDB UInt64Add merge ok")
+    return 0
+end

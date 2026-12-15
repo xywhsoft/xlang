@@ -1,12 +1,142 @@
 #include "../include/rocksdb_transactions_abi.h"
 
-typedef struct {
+typedef struct XlRocksTransaction {
     XlKvDatabase *db;
     rocksdb_transaction_t *native;
     rocksdb_readoptions_t *snapshot_read;
     XlRocksIterator *views;
     int prepared;
+    int recovered;
+    int resolved;
+    size_t handles;
+    struct XlRocksTransaction *next;
+    struct XlRocksTransaction **previous;
 } XlRocksTransaction;
+
+/* Different transactions may prepare concurrently. The list owns unresolved
+ * recovered transactions, but only exported handles hold database references.
+ * Access to any single transaction (including its aliases) must be serialized. */
+static void lock_prepared(XlKvDatabase *db)
+{
+    while (atomic_exchange_explicit(&db->prepared_lock, 1, memory_order_acquire)) {}
+}
+
+static void unlock_prepared(XlKvDatabase *db)
+{
+    atomic_store_explicit(&db->prepared_lock, 0, memory_order_release);
+}
+
+static void register_prepared(XlRocksTransaction *txn)
+{
+    XlKvDatabase *db = txn->db;
+    lock_prepared(db);
+    txn->prepared = 1;
+    txn->next = db->prepared;
+    txn->previous = &db->prepared;
+    if (txn->next) txn->next->previous = &txn->next;
+    db->prepared = txn;
+    unlock_prepared(db);
+}
+
+static void unlink_prepared(XlRocksTransaction *txn)
+{
+    *txn->previous = txn->next;
+    if (txn->next) txn->next->previous = txn->previous;
+    txn->previous = NULL;
+    txn->next = NULL;
+}
+
+static void resolve_prepared(XlRocksTransaction *txn)
+{
+    if (!txn->prepared) return;
+    lock_prepared(txn->db);
+    unlink_prepared(txn);
+    txn->prepared = 0;
+    txn->resolved = 1;
+    unlock_prepared(txn->db);
+}
+
+static void discard_recovered_handles(XlKvDatabase *db)
+{
+    /* Destroying a recovered handle unregisters it without writing a decision
+     * to the log. A later open can still recover it. No reference is live. */
+    while (db->prepared) {
+        XlRocksTransaction *txn = db->prepared;
+        db->prepared = txn->next;
+        rocksdb_transaction_destroy(txn->native);
+        free(txn);
+    }
+}
+
+static int collect_recovered(XlKvDatabase *db)
+{
+    /* The C API creates owning wrappers around the same underlying pointers
+     * on every enumeration. Collect exactly once, before exposing the DB. */
+    size_t count = 0;
+    rocksdb_transaction_t **items = rocksdb_transactiondb_get_prepared_transactions(db->transaction_db, &count);
+    for (size_t i = 0; i < count; ++i) {
+        XlRocksTransaction *txn = calloc(1, sizeof(*txn));
+        if (!txn) {
+            for (; i < count; ++i) rocksdb_transaction_destroy(items[i]);
+            rocksdb_free(items);
+            return 0;
+        }
+        txn->db = db;
+        txn->native = items[i];
+        txn->recovered = 1;
+        register_prepared(txn);
+    }
+    if (items) rocksdb_free(items);
+    return 1;
+}
+
+void xl_rocksdb_txdb_prepared(void *handle, void **out, size_t *count)
+{
+    XlKvDatabase *db = handle;
+    *out = NULL;
+    *count = 0;
+    lock_prepared(db);
+    for (XlRocksTransaction *txn = db->prepared; txn; txn = txn->next) ++*count;
+    if (*count && *count <= SIZE_MAX / sizeof(XlRocksTransaction *)) {
+        XlRocksTransaction **items = malloc(*count * sizeof(*items));
+        if (items) {
+            size_t i = 0;
+            for (XlRocksTransaction *txn = db->prepared; txn; txn = txn->next) {
+                items[i++] = txn;
+                ++txn->handles;
+                retain_rocks_database(db);
+            }
+            *out = items;
+        }
+    }
+    unlock_prepared(db);
+}
+
+void *xl_rocksdb_prepared_take(void *handle, size_t index)
+{
+    XlRocksTransaction **items = handle;
+    XlRocksTransaction *txn = items[index];
+    items[index] = NULL;
+    return txn;
+}
+
+void xl_rocksdb_prepared_dispose(void *handle, size_t count)
+{
+    XlRocksTransaction **items = handle;
+    if (!items) return;
+    for (size_t i = 0; i < count; ++i) xl_rocksdb_txn_close(items[i]);
+    free(items);
+}
+
+int xl_rocksdb_txn_resolved(void *handle)
+{
+    return ((XlRocksTransaction *)handle)->resolved;
+}
+
+int xl_rocksdb_txn_recovered(void *handle)
+{
+    return ((XlRocksTransaction *)handle)->recovered;
+}
 
 int xl_rocksdb_locked_store(void *database)
 {
@@ -17,11 +147,21 @@ void *xl_rocksdb_txdb_open(const char *path, int optimistic, int create, int exc
                           int sync, int create_columns, int64_t locks, size_t stripes,
                           int64_t transaction_timeout, int64_t write_timeout, const char *const *names, int count)
 {
+    return xl_rocksdb_txdb_open_configured(path, optimistic, create, exclusive, sync, create_columns,
+                                          locks, stripes, transaction_timeout, write_timeout, 0, names, count);
+}
+
+void *xl_rocksdb_txdb_open_configured(const char *path, int optimistic, int create, int exclusive,
+                                     int sync, int create_columns, int64_t locks, size_t stripes,
+                                     int64_t transaction_timeout, int64_t write_timeout, int uint64_add,
+                                     const char *const *names, int count)
+{
     if (count < 0 || (size_t)count > (SIZE_MAX - sizeof(XlRocksOpen)) / sizeof(void *)) return NULL;
     XlRocksOpen *operation = calloc(1, sizeof(*operation) + (size_t)count * sizeof(operation->handles[0]));
     if (!operation) return NULL;
     operation->count = count;
     XlKvDatabase *db = operation->database = allocate_database();
+    if (db) atomic_init(&db->prepared_lock, 0);
     rocksdb_options_t *options = rocksdb_options_create();
     rocksdb_transactiondb_options_t *txn = optimistic ? NULL : rocksdb_transactiondb_options_create();
     const rocksdb_options_t **columns = count ? malloc((size_t)count * sizeof(*columns)) : NULL;
@@ -31,6 +171,8 @@ void *xl_rocksdb_txdb_open(const char *path, int optimistic, int create, int exc
         goto done;
     }
     rocksdb_options_set_create_if_missing(options, create != 0);
+    db->uint64_add = uint64_add;
+    if (uint64_add) rocksdb_options_set_uint64add_merge_operator(options);
     rocksdb_options_set_error_if_exists(options, exclusive != 0);
     rocksdb_options_set_create_missing_column_families(options, create_columns != 0);
     for (int i = 0; i < count; ++i) columns[i] = options;
@@ -54,6 +196,11 @@ void *xl_rocksdb_txdb_open(const char *path, int optimistic, int create, int exc
         if (db->transaction_db) db->database = rocksdb_transactiondb_get_base_db(db->transaction_db);
     }
     finish_path(location, &db->status);
+    if (db->transaction_db && !collect_recovered(db)) {
+        xl_rocksdb_columns_dispose(operation);
+        operation = NULL;
+        goto done;
+    }
     prepare_database_io(db, sync);
 done:
     free(columns);
@@ -145,6 +292,7 @@ void *xl_rocksdb_txn_begin(void *handle, int snapshot, int deadlock, int64_t tim
     }
     retain_rocks_database(db);
     txn->db = db;
+    txn->handles = 1;
     return txn;
 failed:
     if (txn->snapshot_read) rocksdb_readoptions_destroy(txn->snapshot_read);
@@ -167,6 +315,17 @@ void xl_rocksdb_txn_close(void *handle)
 {
     XlRocksTransaction *txn = handle;
     if (!txn) return;
+    XlKvDatabase *db = txn->db;
+    if (txn->prepared || txn->resolved) {
+        lock_prepared(db);
+        int keep = --txn->handles != 0 || (txn->recovered && txn->prepared);
+        if (!keep && txn->prepared) unlink_prepared(txn);
+        unlock_prepared(db);
+        if (keep) {
+            xl_rocksdb_close(db);
+            return;
+        }
+    }
     retire_transaction_views(txn);
     if (txn->prepared) {
         char *error = NULL;
@@ -200,7 +359,7 @@ void *xl_rocksdb_txn_prepare(void *handle)
     char *error = NULL;
     retire_transaction_views(txn);
     rocksdb_transaction_prepare(txn->native, &error);
-    if (!error) txn->prepared = 1;
+    if (!error) register_prepared(txn);
     return error;
 }
 
@@ -210,7 +369,7 @@ void *xl_rocksdb_txn_commit(void *handle)
     char *error = NULL;
     retire_transaction_views(txn);
     rocksdb_transaction_commit(txn->native, &error);
-    if (!error) txn->prepared = 0;
+    if (!error) resolve_prepared(txn);
     return error;
 }
 
@@ -220,7 +379,7 @@ void *xl_rocksdb_txn_rollback(void *handle)
     char *error = NULL;
     retire_transaction_views(txn);
     rocksdb_transaction_rollback(txn->native, &error);
-    if (!error) txn->prepared = 0;
+    if (!error) resolve_prepared(txn);
     return error;
 }
 
@@ -318,4 +477,164 @@ void *xl_rocksdb_txn_iterator(void *handle, void *column, int snapshot)
 int xl_rocksdb_txn_iterator_live(void *handle)
 {
     return ((XlRocksIterator *)handle)->native != NULL;
+}
+
+void *xl_rocksdb_flush_columns_create(int count)
+{
+    if (count <= 0 || (size_t)count > SIZE_MAX / sizeof(rocksdb_column_family_handle_t *)) return NULL;
+    return malloc((size_t)count * sizeof(rocksdb_column_family_handle_t *));
+}
+
+void xl_rocksdb_flush_column_set(void *list, int index, void *handle)
+{
+    rocksdb_column_family_handle_t **columns = list;
+    columns[index] = ((XlRocksFamily *)handle)->native;
+}
+
+void xl_rocksdb_flush_columns_close(void *list)
+{
+    free(list);
+}
+
+void *xl_rocksdb_flush_columns(void *database, int wait, void *list, int count)
+{
+    rocksdb_column_family_handle_t **columns = list;
+    XlKvDatabase *db = database;
+    rocksdb_flushoptions_t *options = rocksdb_flushoptions_create();
+    if (!options) return &rocks_no_memory;
+    rocksdb_flushoptions_set_wait(options, wait != 0);
+    char *error = NULL;
+    if (db->transaction_db)
+        rocksdb_transactiondb_flush_cfs(db->transaction_db, options, columns, count, &error);
+    else
+        rocksdb_flush_cfs(db->database, options, columns, count, &error);
+    rocksdb_flushoptions_destroy(options);
+    return rocks_io_status(error);
+}
+
+void xl_rocksdb_txn_commit_timestamp(void *handle, uint64_t timestamp)
+{
+    rocksdb_transaction_set_commit_timestamp(((XlRocksTransaction *)handle)->native, timestamp);
+}
+
+void xl_rocksdb_txn_read_timestamp(void *handle, uint64_t timestamp)
+{
+    rocksdb_transaction_set_read_timestamp_for_validation(((XlRocksTransaction *)handle)->native, timestamp);
+}
+
+int xl_rocksdb_txn_rebuild(void *handle, void *source, void **error)
+{
+    XlRocksTransaction *txn = handle;
+    XlRocksBatch *batch = source;
+    *error = NULL;
+    if (batch->database && batch->database != txn->db) return 0;
+    char *err = NULL;
+    retire_transaction_views(txn);
+    rocksdb_transaction_rebuild_from_writebatch(txn->native, batch->native, &err);
+    *error = err;
+    return 1;
+}
+
+void *xl_rocksdb_txn_index(void *handle)
+{
+    /* Only the wrapper is owned. Its index is part of the transaction. */
+    return rocksdb_transaction_get_writebatch_wi(((XlRocksTransaction *)handle)->native);
+}
+
+void *xl_rocksdb_txn_rebuild_index(void *handle, void *source)
+{
+    XlRocksTransaction *txn = handle;
+    char *error = NULL;
+    retire_transaction_views(txn);
+    rocksdb_transaction_rebuild_from_writebatch_wi(txn->native, source, &error);
+    return error;
+}
+
+int xl_rocksdb_index_count(void *handle)
+{
+    return rocksdb_writebatch_wi_count(handle);
+}
+
+void xl_rocksdb_index_data(void *handle, xbytesview *out)
+{
+    size_t length;
+    const char *data = rocksdb_writebatch_wi_data(handle, &length);
+    *out = (xbytesview){(const unsigned char *)(length ? data : ""), length};
+}
+
+void *xl_rocksdb_index_get(void *handle, void *column, void *database, int with_db, const char *key, size_t length)
+{
+    XlRocksFamily *family = column;
+    XlKvDatabase *db = database;
+    XlKvResult *result = calloc(1, sizeof(*result));
+    if (!result) return NULL;
+    if (!key) key = "";
+    if (with_db) {
+        result->data = family
+            ? rocksdb_writebatch_wi_get_from_batch_and_db_cf(handle, db->database, db->read_options,
+                family->native, key, length, &result->length, &result->error)
+            : rocksdb_writebatch_wi_get_from_batch_and_db(handle, db->database, db->read_options,
+                key, length, &result->length, &result->error);
+    } else {
+        rocksdb_options_t *options = rocksdb_options_create();
+        if (!options) {
+            free(result);
+            return NULL;
+        }
+        if (db->uint64_add) rocksdb_options_set_uint64add_merge_operator(options);
+        result->data = family
+            ? rocksdb_writebatch_wi_get_from_batch_cf(handle, options, family->native,
+                key, length, &result->length, &result->error)
+            : rocksdb_writebatch_wi_get_from_batch(handle, options, key, length, &result->length, &result->error);
+        rocksdb_options_destroy(options);
+    }
+    return result;
+}
+
+void *xl_rocksdb_merge(void *handle, void *column, const char *key, size_t key_length,
+                       const char *operand, size_t size)
+{
+    XlKvDatabase *db = handle;
+    XlRocksFamily *family = column;
+    char *error = NULL;
+    if (!key) key = "";
+    if (!operand) operand = "";
+    if (db->transaction_db) {
+        if (family) rocksdb_transactiondb_merge_cf(db->transaction_db, db->write_options,
+            family->native, key, key_length, operand, size, &error);
+        else rocksdb_transactiondb_merge(db->transaction_db, db->write_options,
+            key, key_length, operand, size, &error);
+    } else {
+        if (family) rocksdb_merge_cf(db->database, db->write_options, family->native,
+            key, key_length, operand, size, &error);
+        else rocksdb_merge(db->database, db->write_options, key, key_length, operand, size, &error);
+    }
+    return error;
+}
+
+void *xl_rocksdb_txn_merge(void *handle, void *column, const char *key, size_t key_length,
+                           const char *operand, size_t size)
+{
+    XlRocksTransaction *txn = handle;
+    XlRocksFamily *family = column;
+    char *error = NULL;
+    if (!key) key = "";
+    if (!operand) operand = "";
+    if (family) rocksdb_transaction_merge_cf(txn->native, family->native, key, key_length, operand, size, &error);
+    else rocksdb_transaction_merge(txn->native, key, key_length, operand, size, &error);
+    return error;
+}
+
+int xl_rocksdb_batch_merge(void *handle, void *column, const char *key, size_t key_length,
+                           const char *operand, size_t size)
+{
+    XlRocksBatch *batch = handle;
+    XlRocksFamily *family = column;
+    if (!key) key = "";
+    if (!operand) operand = "";
+    if (family) {
+        if (!bind_rocks_batch(batch, family)) return 0;
+        rocksdb_writebatch_merge_cf(batch->native, family->native, key, key_length, operand, size);
+    } else rocksdb_writebatch_merge(batch->native, key, key_length, operand, size);
+    return 1;
 }

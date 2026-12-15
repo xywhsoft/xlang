@@ -1,0 +1,97 @@
+import rocksdb
+
+func prepare(string path, string ready)
+    auto db, columns = rocksdb.openTransactionColumnFamilies(path, ["default", "account"], false, true, true, true, true)
+    db.put(b"balance", b"old")
+    auto settings = rocksdb.TransactionOptions()
+    settings.skipPrepare = false
+    auto publish = db.begin(false, settings)
+    publish.setName(b"publish\0v2")
+    publish.put(b"balance", b"new")
+    publish.put(b"delta", b"one\0two", columns[1])
+    publish.prepare()
+    auto cancel = db.begin(false, settings)
+    cancel.setName(b"cancel")
+    cancel.put(b"discard", b"no")
+    cancel.prepare()
+    auto incomplete = db.begin()
+    incomplete.put(b"unprepared", b"no")
+    assert db.preparedTransactions().length == 2
+    db.flushWal(true)
+    assert file.writeTextAtomic(ready, "prepared")
+    time.sleep(120000)
+    throw RuntimeError "Expected the recovery harness to interrupt this process"
+end
+
+func inspect(string path)
+    auto db, columns = rocksdb.openTransactionColumnFamilies(path, ["default", "account"], false, false)
+    assert (db.get(b"balance") ?? b"") == b"old"
+    assert columns[1].get(b"delta") == null
+    auto items = db.preparedTransactions()
+    assert items.length == 2
+    for item in items
+        assert item.isRecovered()
+        item.close()
+    end
+    assert db.preparedTransactions().length == 2
+    for column in columns
+        column.close()
+    end
+    db.close()
+end
+
+func resolve(string path)
+    auto db, columns = rocksdb.openTransactionColumnFamilies(path, ["default", "account"], false, false)
+    auto items = db.preparedTransactions()
+    auto aliases = db.preparedTransactions()
+    assert items.length == 2 and aliases.length == 2
+    for column in columns
+        column.close()
+    end
+    db.close()
+    for item in items
+        assert item.isRecovered()
+        auto name = item.name() ?? b""
+        if name == b"publish\0v2" then
+            item.commit()
+        else
+            assert name == b"cancel"
+            item.rollback()
+        end
+    end
+    for alias in aliases
+        bool rejected = false
+        try
+            alias.commit()
+        catch RuntimeError
+            rejected = true
+        end
+        assert rejected
+        alias.close()
+    end
+end
+
+func verify(string path)
+    auto db, columns = rocksdb.openTransactionColumnFamilies(path, ["default", "account"], false, false)
+    assert db.preparedTransactions().length == 0
+    assert (db.get(b"balance") ?? b"") == b"new"
+    assert (columns[1].get(b"delta") ?? b"") == b"one\0two"
+    assert db.get(b"discard") == null
+    assert db.get(b"unprepared") == null
+    for column in columns
+        column.close()
+    end
+    db.close()
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    string ready = env.get("XLANG_KV_PREPARE_READY") ?? ""
+    if ready != "" then prepare(path, ready) end
+    inspect(path)
+    resolve(path)
+    verify(path)
+    print("RocksDB prepared transaction crash recovery ok")
+    return 0
+end

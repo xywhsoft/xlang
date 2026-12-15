@@ -68,6 +68,14 @@ void *xl_rocksdb_columns_open(const char *path, int create, int create_columns,
                              int read_only, int reject_wal, int sync,
                              const char *const *names, int count)
 {
+    return xl_rocksdb_columns_open_configured(path, create, create_columns, read_only, reject_wal,
+                                             sync, 0, names, count);
+}
+
+void *xl_rocksdb_columns_open_configured(const char *path, int create, int create_columns,
+                                        int read_only, int reject_wal, int sync, int uint64_add,
+                                        const char *const *names, int count)
+{
     if (count <= 0 || (size_t)count > (SIZE_MAX - sizeof(XlRocksOpen)) / sizeof(void *)) return NULL;
     XlRocksOpen *operation = calloc(1, sizeof(*operation) + (size_t)count * sizeof(operation->handles[0]));
     if (!operation) return NULL;
@@ -85,6 +93,8 @@ void *xl_rocksdb_columns_open(const char *path, int create, int create_columns,
     rocksdb_options_set_create_if_missing(options, create != 0);
     rocksdb_options_set_create_missing_column_families(options, create_columns != 0);
     XlKvDatabase *database = operation->database;
+    database->uint64_add = uint64_add;
+    if (uint64_add) rocksdb_options_set_uint64add_merge_operator(options);
     XlKvPath native_path = prepare_path(path, &database->status);
     if (native_path.text && read_only) {
         database->database = rocksdb_open_for_read_only_column_families(options, native_path.text,
@@ -180,6 +190,14 @@ void xl_rocksdb_columns_list_dispose(void *handle)
     free(operation);
 }
 
+#ifdef __linux__
+/* In the pinned Ubuntu 9.11.2 c.cc, transactiondb_create_column_family
+ * returns a new two-field wrapper even when creation fails. Its rep is
+ * uninitialized on error. Release just that trivial C++ allocation using
+ * the matching libstdc++ global operator delete(void*) on Linux x86_64. */
+extern void rocks_discard_failed_column(void *) __asm__("_ZdlPv");
+#endif
+
 void xl_rocksdb_family_create(void *handle, const char *name, void **out_family, void **out_error)
 {
     XlKvDatabase *database = handle;
@@ -194,6 +212,23 @@ void xl_rocksdb_family_create(void *handle, const char *name, void **out_family,
     }
     char *error = NULL;
     size_t created = 0;
+    if (database->uint64_add) rocksdb_options_set_uint64add_merge_operator(options);
+    if (database->transaction_db) {
+        /* Going through the base DB bypasses TransactionDB's lock manager. */
+        rocksdb_column_family_handle_t *native = rocksdb_transactiondb_create_column_family(
+            database->transaction_db, options, name, &error);
+        rocksdb_options_destroy(options);
+        if (native && !error) {
+            *out_family = adopt_rocks_family(family, database, native);
+        } else {
+#ifdef __linux__
+            if (native) rocks_discard_failed_column(native);
+#endif
+            free(family);
+            *out_error = error;
+        }
+        return;
+    }
     /* CreateColumnFamilies returns only handles actually initialized on error. */
     rocksdb_column_family_handle_t **handles =
         rocksdb_create_column_families(database->database, options, 1, &name, &created, &error);

@@ -200,6 +200,12 @@ export class WriteBatch
         end
     end
 
+    func merge(bytes key, bytes operand, ColumnFamily? family = null)
+        if _batchMerge(self._handle(), self.familyHandle(family), key, operand) == 0 then
+            throw ValueError "RocksDB column family belongs to another database"
+        end
+    end
+
     func remove(bytes key, ColumnFamily? family = null)
         if _batchRemove(self._handle(), self.familyHandle(family), key) == 0 then
             throw ValueError "RocksDB column family belongs to another database"

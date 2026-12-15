@@ -34,10 +34,17 @@ typedef struct {
 #ifdef XL_KV_ROCKSDB
     rocksdb_transactiondb_t *transaction_db;
     rocksdb_optimistictransactiondb_t *optimistic_db;
+    struct XlRocksTransaction *prepared;
+    atomic_bool prepared_lock;
+    int uint64_add;
 #else
     XlLevelDependencies dependencies;
 #endif
 } XlKvDatabase;
+
+#ifdef XL_KV_ROCKSDB
+static void discard_recovered_handles(XlKvDatabase *db);
+#endif
 
 typedef struct {
     char *data;
@@ -163,6 +170,7 @@ void XL_KV(close)(void *handle)
         return;
 #ifdef XL_KV_ROCKSDB
     if (database->transaction_db) {
+        discard_recovered_handles(database);
         if (database->database) rocksdb_transactiondb_close_base_db(database->database);
         rocksdb_transactiondb_close(database->transaction_db);
     } else if (database->optimistic_db) {

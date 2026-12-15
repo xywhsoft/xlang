@@ -12,6 +12,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 
 
@@ -86,6 +87,33 @@ def check_output(cmd, environ, work, expected, timeout, numeric_lines=0, *, expe
     elif actual != expected:
         raise RuntimeError(f'{cmd[-1]} printed {actual!r}; expected {expected!r}')
     return actual
+
+
+def interrupt_prepared_writer(cmd, env, cwd, timeout):
+    # Kill only the fixture launched here, after it has synced its WAL.
+    ready = Path(env['XLANG_KV_PATH'] + '.ready')
+    if ready.exists() or Path(env['XLANG_KV_PATH']).exists():
+        raise RuntimeError('Expected a fresh RocksDB recovery fixture')
+    limit = time.monotonic() + timeout
+    with subprocess.Popen([str(arg) for arg in cmd], cwd=cwd,
+                          env={**env, 'XLANG_KV_PREPARE_READY': str(ready)},
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as writer:
+        try:
+            while not ready.is_file():
+                if writer.poll() is not None:
+                    output, _ = writer.communicate()
+                    raise RuntimeError(f'RocksDB writer exited before prepare: {output!r}')
+                if time.monotonic() >= limit:
+                    raise TimeoutError('RocksDB writer did not prepare in time')
+                time.sleep(0.02)
+            if ready.read_bytes() != b'prepared' or writer.poll() is not None:
+                raise RuntimeError('Invalid RocksDB prepare signal')
+        finally:
+            if writer.poll() is None:
+                writer.kill()
+            writer.wait(timeout=timeout)
+        if writer.returncode == 0:
+            raise RuntimeError('Expected an interrupted RocksDB writer')
 
 
 def sciter_window_fixtures(env, directory, windows):
@@ -187,6 +215,12 @@ def main():
                           'test/rocksdb_transactions.xl': 'RocksDB transaction isolation and lifetime ok',
                           'test/rocksdb_prepare.xl': 'RocksDB named prepare ok',
                           'test/rocksdb_reads.xl': 'RocksDB pinned and multi-get ok'})
+        if 'test/rocksdb_restart.xl' in metadata['coverage']['tests']:
+            cases['test/rocksdb_restart.xl'] = 'RocksDB prepared transaction crash recovery ok'
+        if 'test/rocksdb_replay.xl' in metadata['coverage']['tests']:
+            cases['test/rocksdb_replay.xl'] = 'RocksDB transaction batch and columns ok'
+        if 'test/rocksdb_merge.xl' in metadata['coverage']['tests']:
+            cases['test/rocksdb_merge.xl'] = 'RocksDB UInt64Add merge ok'
     if args.name == 'pdf' and 'test/object_graph.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/inspect.xl': 'PDF page inspection ok',
                  'test/object_graph.xl': 'PDF object graph and read streams ok'}
@@ -534,6 +568,7 @@ def main():
              *(package / case for case in cases)]
     hashes = {file: sha256(file) for file in files}
     environ = os.environ.copy()
+    environ.pop('XLANG_KV_PREPARE_READY', None)
     environ.pop('XLANG_PACKAGE_PATH', None)
     if args.package_root:
         environ['XLANG_PACKAGE_PATH'] = str(package_root)
@@ -638,9 +673,13 @@ def main():
             numeric_lines = FREETYPE_TRACES.get(case, 0) if args.name == 'freetype' else 0
             failure = ({'expected_exit': 1, 'diagnostic': 'Sciter window failure sentinel'}
                        if args.name == 'sciter' and case == 'test/window_unwind.xl' else {})
+            if case == 'test/rocksdb_restart.xl':
+                interrupt_prepared_writer([cli, 'run', source], environ, cli.parent, args.timeout)
             jit_output = check_output([cli, 'run', source], environ, cli.parent, expected, args.timeout,
                                       numeric_lines, **failure)
             run([cli, 'build', source, '-o', executable], environ, cli.parent, timeout=args.timeout)
+            if case == 'test/rocksdb_restart.xl':
+                interrupt_prepared_writer([executable], deploy_env, work, args.timeout)
             aot_output = check_output([executable], deploy_env, work, expected, args.timeout,
                                       numeric_lines, **failure)
             if jit_output != aot_output:

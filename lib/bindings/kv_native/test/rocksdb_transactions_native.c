@@ -4,6 +4,8 @@
 #include <string.h>
 
 static int fail_at;
+static int fail_recovered;
+static size_t recovered_size;
 
 static void *test_malloc(size_t size)
 {
@@ -14,6 +16,7 @@ static void *test_malloc(size_t size)
 static void *test_calloc(size_t count, size_t size)
 {
     if (fail_at && --fail_at == 0) return NULL;
+    if (fail_recovered && count == 1 && size == recovered_size && --fail_recovered == 0) return NULL;
     return calloc(count, size);
 }
 
@@ -46,6 +49,17 @@ static void exercise(const char *path, int optimistic)
     assert(notes);
     xl_rocksdb_columns_dispose(op);
     assert(atomic_load(&db->references) == 2);
+    void *duplicate = NULL, *failure = NULL;
+    xl_rocksdb_family_create(db, "notes", &duplicate, &failure);
+    assert(!duplicate && failure);
+    rocksdb_free(failure);
+    fail_at = 1;
+    assert(!xl_rocksdb_flush_columns_create(1));
+    void *flush = xl_rocksdb_flush_columns_create(1);
+    assert(flush);
+    xl_rocksdb_flush_column_set(flush, 0, notes);
+    assert(!xl_rocksdb_flush_columns(db, 1, flush, 1));
+    xl_rocksdb_flush_columns_close(flush);
     fail_at = 1;
     assert(!xl_rocksdb_txn_begin(db, 1, 0, 0, -1, 50, 0, 1));
     assert(atomic_load(&db->references) == 2);
@@ -53,6 +67,14 @@ static void exercise(const char *path, int optimistic)
     void *txn = xl_rocksdb_txn_begin(db, 1, 0, 0, -1, 50, 0, 1);
     assert(txn && atomic_load(&db->references) == 3);
     assert(!xl_rocksdb_txn_put(txn, notes, "x", 1, "a\0b", 3));
+    void *index = xl_rocksdb_txn_index(txn);
+    assert(index && xl_rocksdb_index_count(index) == 1);
+    fail_at = 1;
+    assert(!xl_rocksdb_index_get(index, notes, db, 0, "x", 1));
+    XlKvResult *indexed = xl_rocksdb_index_get(index, notes, db, 0, "x", 1);
+    assert(indexed && indexed->length == 3 && !memcmp(indexed->data, "a\0b", 3));
+    xl_rocksdb_dispose(indexed);
+    xl_rocksdb_free_text(index);
     fail_at = 1;
     assert(!xl_rocksdb_txn_get(txn, notes, 0, "x", 1));
     fail_at = 1;
@@ -119,6 +141,61 @@ static void exercise(const char *path, int optimistic)
     xl_rocksdb_columns_dispose(op);
 }
 
+/* Write two decisions left open by a previous process. The xlang crash
+ * fixture separately exercises abrupt process termination in JIT and AOT. */
+static void check_recovery_allocations(const char *path)
+{
+    void *op = open_columns(path, 0);
+    assert(op);
+    XlKvDatabase *db = xl_rocksdb_columns_database(op);
+    xl_rocksdb_columns_dispose(op);
+    assert(db);
+    for (char key = 'a'; key <= 'b'; ++key) {
+        XlRocksTransaction *txn = xl_rocksdb_txn_begin(db, 0, 0, 0, -1, 50, 0, 0);
+        assert(txn && !xl_rocksdb_txn_set_name(txn, &key, 1));
+        assert(!xl_rocksdb_txn_put(txn, NULL, &key, 1, "pending", 7));
+        char *error = NULL;
+        rocksdb_transaction_prepare(txn->native, &error);
+        assert(!error);
+        xl_rocksdb_txn_close(txn);
+    }
+    assert(!xl_rocksdb_flush_wal(db, 1));
+    xl_rocksdb_close(db);
+
+    for (int index = 1; index <= 2; ++index) {
+        fail_recovered = index;
+        assert(!open_columns(path, 0) && fail_recovered == 0);
+    }
+    op = open_columns(path, 0);
+    assert(op);
+    db = xl_rocksdb_columns_database(op);
+    xl_rocksdb_columns_dispose(op);
+    assert(db);
+    void *items = NULL;
+    size_t count = 0;
+    fail_at = 1;
+    xl_rocksdb_txdb_prepared(db, &items, &count);
+    assert(!items && count == 2 && atomic_load(&db->references) == 1);
+    xl_rocksdb_txdb_prepared(db, &items, &count);
+    assert(items && count == 2 && atomic_load(&db->references) == 3);
+    void *alias = xl_rocksdb_prepared_take(items, 1);
+    xl_rocksdb_prepared_dispose(items, count);
+    assert(atomic_load(&db->references) == 2);
+    xl_rocksdb_txdb_prepared(db, &items, &count);
+    assert(items && count == 2 && atomic_load(&db->references) == 4);
+    void *one = xl_rocksdb_prepared_take(items, 0);
+    void *two = xl_rocksdb_prepared_take(items, 1);
+    assert(alias == two && xl_rocksdb_txn_recovered(two));
+    xl_rocksdb_prepared_dispose(items, count);
+    xl_rocksdb_close(db);
+    assert(!xl_rocksdb_txn_commit(one));
+    assert(!xl_rocksdb_txn_rollback(two));
+    assert(xl_rocksdb_txn_resolved(alias));
+    xl_rocksdb_txn_close(one);
+    xl_rocksdb_txn_close(two);
+    xl_rocksdb_txn_close(alias);
+}
+
 int main(void)
 {
     const char *path = getenv("XLANG_KV_PATH");
@@ -126,6 +203,8 @@ int main(void)
     assert(path && copy);
     exercise(path, 0);
     exercise(copy, 1);
+    recovered_size = sizeof(XlRocksTransaction);
+    check_recovery_allocations(path);
     puts("RocksDB transaction allocation and release ok");
     return 0;
 }

@@ -14,6 +14,9 @@
 XL_ROCKS_API void *xl_rocksdb_columns_open(const char *path, int create, int create_columns,
                                          int read_only, int reject_wal, int sync,
                                          const char *const *names, int count);
+XL_ROCKS_API void *xl_rocksdb_columns_open_configured(const char *path, int create, int create_columns,
+                                                    int read_only, int reject_wal, int sync, int uint64_add,
+                                                    const char *const *names, int count);
 XL_ROCKS_API const char *xl_rocksdb_columns_error(void *operation);
 XL_ROCKS_API void *xl_rocksdb_columns_database(void *operation);
 XL_ROCKS_API void *xl_rocksdb_columns_take(void *operation, int index);

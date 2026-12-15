@@ -77,7 +77,8 @@ def main():
             options.append('-DXL_ROCKSDB_COLUMN_EXPORT')
     subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                     *options, '-isystem', str(headers), '-isystem', str(runtime_include), *map(str, native_sources),
-                    str(native / library.name), '-o', str(native / bridge)], check=True)
+                    str(native / library.name), *(['-lstdc++'] if not windows and not leveldb else []),
+                    '-o', str(native / bridge)], check=True)
     if leveldb:
         cxx_flags = (['-DXL_LEVELDB_SST_BUILD', '-mcrtdll=ucrt'] if windows else options)
         cxx_link = [str(native / library.name)]
@@ -123,6 +124,8 @@ def main():
                                                'src/rocksdb_reads.xl', 'include/rocksdb_reads_abi.h',
                                                'test/rocksdb_prepare.xl', 'test/rocksdb_reads.xl',
                                                'test/rocksdb_transactions_native.c',
+                                               'test/rocksdb_restart.xl', 'test/rocksdb_replay.xl',
+                                               'test/rocksdb_merge.xl',
                                                'include/rocksdb_columns_abi.h', 'examples/column_families.xl',
                                                'test/rocksdb_columns.xl', 'test/rocksdb_columns_native.c')})
         methods = (BINDING / 'src/rocksdb_methods.xl.in').read_text(encoding='utf-8').rstrip()
@@ -172,12 +175,13 @@ def main():
         tests.extend(('test/rocksdb_columns.xl', 'test/rocksdb_recovery.xl'))
         sources.extend(('src/rocksdb_files.xl', 'src/rocksdb_transactions.xl', 'src/rocksdb_reads.xl'))
         tests.extend(('test/rocksdb_transactions.xl', 'test/rocksdb_prepare.xl', 'test/rocksdb_reads.xl'))
+        tests.extend(('test/rocksdb_restart.xl', 'test/rocksdb_replay.xl', 'test/rocksdb_merge.xl'))
         if windows:
             sources.append('src/rocksdb_import.xl')
             tests.append('test/rocksdb_import.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.3.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.4.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

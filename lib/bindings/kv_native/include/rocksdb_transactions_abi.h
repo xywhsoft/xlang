@@ -4,8 +4,14 @@
 #include "rocksdb_columns_abi.h"
 #include <rocksdb/c.h>
 
+XL_ROCKS_API void xl_rocksdb_txdb_prepared(void *handle, void **out, size_t *count);
+XL_ROCKS_API void *xl_rocksdb_prepared_take(void *handle, size_t index);
+XL_ROCKS_API void xl_rocksdb_prepared_dispose(void *handle, size_t count);
+XL_ROCKS_API int xl_rocksdb_txn_resolved(void *handle);
+XL_ROCKS_API int xl_rocksdb_txn_recovered(void *handle);
 XL_ROCKS_API int xl_rocksdb_locked_store(void *database);
 XL_ROCKS_API void *xl_rocksdb_txdb_open(const char *path, int optimistic, int create, int exclusive, int sync, int create_columns, int64_t locks, size_t stripes, int64_t transaction_timeout, int64_t write_timeout, const char *const *names, int count);
+XL_ROCKS_API void *xl_rocksdb_txdb_open_configured(const char *path, int optimistic, int create, int exclusive, int sync, int create_columns, int64_t locks, size_t stripes, int64_t transaction_timeout, int64_t write_timeout, int uint64_add, const char *const *names, int count);
 XL_ROCKS_API void *xl_rocksdb_txdb_put(void *handle, const char *key, size_t length, const char *data, size_t size);
 XL_ROCKS_API void *xl_rocksdb_txdb_delete(void *handle, const char *key, size_t length);
 XL_ROCKS_API void *xl_rocksdb_txdb_get(void *handle, const char *key, size_t length);
@@ -26,5 +32,20 @@ XL_ROCKS_API void *xl_rocksdb_txn_put(void *handle, void *column, const char *ke
 XL_ROCKS_API void *xl_rocksdb_txn_delete(void *handle, void *column, const char *key, size_t length);
 XL_ROCKS_API void *xl_rocksdb_txn_iterator(void *handle, void *column, int snapshot);
 XL_ROCKS_API int xl_rocksdb_txn_iterator_live(void *handle);
+XL_ROCKS_API void *xl_rocksdb_flush_columns_create(int count);
+XL_ROCKS_API void xl_rocksdb_flush_column_set(void *list, int index, void *handle);
+XL_ROCKS_API void xl_rocksdb_flush_columns_close(void *list);
+XL_ROCKS_API void *xl_rocksdb_flush_columns(void *database, int wait, void *list, int count);
+XL_ROCKS_API void xl_rocksdb_txn_commit_timestamp(void *handle, uint64_t timestamp);
+XL_ROCKS_API void xl_rocksdb_txn_read_timestamp(void *handle, uint64_t timestamp);
+XL_ROCKS_API int xl_rocksdb_txn_rebuild(void *handle, void *source, void **error);
+XL_ROCKS_API void *xl_rocksdb_txn_index(void *handle);
+XL_ROCKS_API void *xl_rocksdb_txn_rebuild_index(void *handle, void *source);
+XL_ROCKS_API int xl_rocksdb_index_count(void *handle);
+XL_ROCKS_API void xl_rocksdb_index_data(void *handle, xbytesview *out);
+XL_ROCKS_API void *xl_rocksdb_index_get(void *handle, void *column, void *database, int with_db, const char *key, size_t length);
+XL_ROCKS_API void *xl_rocksdb_merge(void *handle, void *column, const char *key, size_t key_length, const char *operand, size_t size);
+XL_ROCKS_API void *xl_rocksdb_txn_merge(void *handle, void *column, const char *key, size_t key_length, const char *operand, size_t size);
+XL_ROCKS_API int xl_rocksdb_batch_merge(void *handle, void *column, const char *key, size_t key_length, const char *operand, size_t size);
 
 #endif

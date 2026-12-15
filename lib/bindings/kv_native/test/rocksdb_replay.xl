@@ -1,0 +1,116 @@
+import rocksdb
+
+func testBatch(string path, bool optimistic)
+    auto db = rocksdb.openTransactionDatabase(path, optimistic)
+    auto items = db.createColumnFamily("items")
+    bool duplicate = false
+    try
+        db.createColumnFamily("items")
+    catch RuntimeError e
+        duplicate = e.message != ""
+    end
+    assert duplicate
+    auto primary = db.defaultColumnFamily()
+    items.put(b"existing", b"one")
+    db.put(b"fallback", b"base")
+    db.put(b"removed", b"old")
+    auto updates = rocksdb.WriteBatch()
+    updates.put(b"key", b"value\0")
+    updates.remove(b"removed")
+    updates.put(b"key", b"other", items)
+    auto txn = db.begin()
+    auto view = txn.writeBatch()
+    assert view.count() == 0
+    txn.rebuildFromWriteBatch(updates)
+    updates.close()
+    assert view.count() == 3
+    assert (view.get(b"key") ?? b"") == b"value\0"
+    assert (view.get(b"key", items) ?? b"") == b"other"
+    assert view.get(b"fallback") == null
+    assert (view.getWithDatabase(b"fallback") ?? b"") == b"base"
+    assert (view.getWithDatabase(b"existing", items) ?? b"") == b"one"
+    assert view.getWithDatabase(b"removed") == null
+    assert (txn.get(b"key", items) ?? b"") == b"other"
+    assert items.get(b"key") == null
+    bool selfReplay = false
+    try
+        txn.rebuildFromIndexedBatch(view)
+    catch ValueError
+        selfReplay = true
+    end
+    assert selfReplay
+    txn.savepoint()
+    txn.put(b"temporary", b"hidden", items)
+    assert view.count() == 4
+    txn.rollbackToSavepoint()
+    assert view.count() == 3
+    auto snapshot = view.data()
+    assert snapshot.length > 12
+    if optimistic then
+        auto target = db.begin()
+        target.rebuildFromIndexedBatch(view)
+        assert (target.get(b"key", items) ?? b"") == b"other"
+        txn.rollback()
+        target.commit()
+    else
+        txn.setCommitTimestamp(uint64(1000))
+        txn.commit()
+        auto timestamped = db.begin()
+        timestamped.setReadTimestampForValidation(uint64(999))
+        timestamped.rollback()
+    end
+    bool expired = false
+    try
+        view.data()
+    catch RuntimeError
+        expired = true
+    end
+    assert expired
+    view.close()
+    view.close()
+    assert snapshot.length > 12
+    assert db.get(b"removed") == null
+    assert (db.get(b"key") ?? b"") == b"value\0"
+    assert (items.get(b"key") ?? b"") == b"other"
+    auto other = rocksdb.openTransactionDatabase(path + "-other")
+    bool rejected = false
+    try
+        other.flushColumns([primary, items])
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+    auto unrelated = other.begin()
+    auto mixed = rocksdb.WriteBatch()
+    mixed.put(b"x", b"y", items)
+    rejected = false
+    try
+        unrelated.rebuildFromWriteBatch(mixed)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+    unrelated.close()
+    mixed.close()
+    other.close()
+    db.flushColumns([primary, items])
+    primary.close()
+    items.close()
+    db.close()
+    auto ordinary, columns = rocksdb.openColumnFamilies(path, ["default", "items"], false)
+    assert (columns[1].get(b"key") ?? b"") == b"other"
+    ordinary.flushColumns(columns)
+    for column in columns
+        column.close()
+    end
+    ordinary.close()
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    testBatch(path, false)
+    testBatch(path + "-optimistic", true)
+    print("RocksDB transaction batch and columns ok")
+    return 0
+end

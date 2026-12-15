@@ -16,6 +16,21 @@ func exercise(string path, bool optimistic)
     auto accounts = families[1]
     db.put(b"key", b"base")
     accounts.put(b"a\0", b"old")
+    accounts.put(b"removed", b"gone")
+    accounts.remove(b"removed")
+    assert accounts.get(b"removed") == null
+    db.flush()
+    assert db.property("rocksdb.stats") != null
+    auto available, estimate = db.propertyInt("rocksdb.estimate-num-keys")
+    assert available
+    auto baseCursor = db.iterator()
+    baseCursor.first()
+    assert baseCursor.valid() and baseCursor.key() == b"key"
+    baseCursor.close()
+    auto byColumn = accounts.iterator()
+    byColumn.first()
+    assert byColumn.valid() and byColumn.key() == b"a\0"
+    byColumn.close()
     auto snapshot = db.snapshot()
     auto tx = db.begin(true)
     assert (tx.getForUpdate(b"a\0", accounts, false, true) ?? b"") == b"old"

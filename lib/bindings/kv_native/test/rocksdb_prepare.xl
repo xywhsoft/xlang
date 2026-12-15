@@ -5,12 +5,19 @@ func main(...) as int
     if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
     auto db = rocksdb.openTransactionDatabase(path, syncWrite=true)
     auto settings = rocksdb.TransactionOptions()
+    assert db.preparedTransactions().length == 0
     settings.skipPrepare = false
     auto first = db.begin(false, settings)
     first.setName(b"named\0one")
     assert (first.name() ?? b"") == b"named\0one"
     first.put(b"published", b"yes")
     first.prepare()
+    auto available = db.preparedTransactions()
+    assert available.length == 1
+    assert not available[0].isRecovered()
+    assert (available[0].name() ?? b"") == b"named\0one"
+    auto duplicate = db.preparedTransactions()
+    duplicate[0].close()
     assert db.get(b"published") == null
     bool rejected = false
     try
@@ -20,12 +27,25 @@ func main(...) as int
     end
     assert rejected
     first.commit()
+    assert db.preparedTransactions().length == 0
+    bool stale = false
+    try
+        available[0].rollback()
+    catch RuntimeError
+        stale = true
+    end
+    assert stale
+    available[0].close()
     assert (db.get(b"published") ?? b"") == b"yes"
     auto second = db.begin(false, settings)
     second.setName(b"named-two")
     second.remove(b"published")
     second.prepare()
+    auto aliases = db.preparedTransactions()
+    assert aliases.length == 1
+    aliases[0].rollback()
     second.close()
+    assert db.preparedTransactions().length == 0
     assert (db.get(b"published") ?? b"") == b"yes"
     db.close()
     auto reopened = rocksdb.openTransactionDatabase(path, createIfMissing=false)

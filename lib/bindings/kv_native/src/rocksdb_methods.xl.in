@@ -7,6 +7,10 @@
         self.handle = db
     end
 
+    func merge(bytes key, bytes operand)
+        _raise(_merge(self.checkedHandle(), null, key, operand))
+    end
+
     func getPinned(bytes key, ColumnFamily? family = null) as PinnedValue?
         point db = self.checkedHandle()
         return PinnedValue._read(db, _transactionColumn(db, family), key)
@@ -54,6 +58,10 @@
             if _familyDatabase(column) != database then throw ValueError "RocksDB column belongs to another database" end
         end
         _checkRocks(_flush(database, column, c_int(wait)))
+    end
+
+    func flushColumns(array<ColumnFamily> families, bool wait = true)
+        _flushFamilies(self.checkedHandle(), families, wait)
     end
 
     func flushWal(bool sync = true)

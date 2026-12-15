@@ -64,8 +64,54 @@ reject range deletion because the C write API cannot lock the range.
   A transaction retains its database even when the public database closes.
 - For a named two-phase transaction, set `TransactionOptions.skipPrepare` to
   false, call `setName(bytes)` before writing, then `prepare()` before the
-  final commit or rollback. See `test/rocksdb_prepare.xl`. Recovery of
-  in-doubt transactions after a crash is still pending.
+  final commit or rollback. See `test/rocksdb_prepare.xl`.
+
+### Resolving prepared transactions after a restart
+
+Open the pessimistic database with its original column names, then call
+`db.preparedTransactions()` before accepting writes. A recovered transaction
+may have been rebuilt without acquiring concurrency locks. Consult your
+coordinator using each binary `transaction.name()` before calling either
+`commit()` or `rollback()`. A second enumeration shares the same decisions.
+Use `isRecovered()` to distinguish transactions found at startup from local
+transactions that have since reached prepare.
+
+Closing an enumerated handle only releases that reference. An unresolved
+recovered transaction remains recoverable on a later open. Explicitly closing
+the original locally created transaction still rolls it back. All aliases
+reject further decisions after resolution. Serialize access to a transaction
+across all its aliases. The integration harness runs `test/rocksdb_restart.xl`
+in separate writer and recovery processes and interrupts the writer after
+its WAL has been synced.
+
+### Transaction batches and column families
+
+- `createColumnFamily(name)` works on ordinary and transactional databases.
+  `flushColumns(families, wait=true)` submits one multi-column flush.
+- `transaction.rebuildFromWriteBatch(batch)` replays mutations into the
+  current transaction. Use a savepoint before replay if a failed operation
+  must be undone. Range deletion is unsupported during replay.
+- `transaction.writeBatch()` returns a live, read-only indexed batch. Use
+  `count()`, `data()`, `get(key, family)` or `getWithDatabase(key, family)`.
+  A copied data buffer survives the transaction. Access to the view expires
+  at prepare or transaction end. Close the view to release its owner.
+  `target.rebuildFromIndexedBatch(view)` replays another transaction's batch
+  in the same database, subject to normal lock conflicts.
+- `setReadTimestampForValidation(uint64)` and `setCommitTimestamp(uint64)`
+  forward to the upstream void setters. Neither setter reports whether the
+  underlying engine accepted the value. The default comparator does not
+  enable user-defined timestamps. See `test/rocksdb_replay.xl`.
+
+### UInt64Add
+
+Pass `uint64Add=true` on each open, including reopen and read-only opens,
+via `openColumnFamilies`, `openColumnFamiliesReadOnly`,
+`openTransactionDatabase` or `openTransactionColumnFamilies`.
+The built-in operator applies to the opened families and to new families
+created from that database. Keys are arbitrary bytes. Values and operands
+are eight-byte unsigned little-endian counters. Use `merge(key, operand)`
+on the database or column, or `merge(key, operand, family)` on a transaction
+or write batch. Addition wraps modulo 2^64. See `test/rocksdb_merge.xl`.
 
 ## Pinned and batched reads
 
