@@ -1,0 +1,422 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64 standalone TCC. Isolated compiler drivers and SDK. No release output replaced.",
+  "commits": {
+    "baseline": "be2913ac85e23c10f6ef12a07a657a9e2f1835f0",
+    "sharedLeaf": "2e9639d439e5cd552a7e0bc2b41013eca67c4fa8",
+    "selection": "65b3d60bcd98faba32626ee3ee4f937738ae1652",
+    "concurrentCgenInIntegration": "c83bfb44bb9bbbe4b866afa01caaf247810a644f"
+  },
+  "casesBlob": "1afa37aaf2753e2cde8c551424e611f817d7f5aa",
+  "selection": [
+    "Require an exact, closed, non-debug executable and verified immediate workers returning only copyable results or owned strings. Use a distinct static policy for each required representation. Preserve the XRT promise, Future, result allocation, checked wait, failure rollback and repeated observation.",
+    "The resident policy table retains closures, generators, capture machinery and value bridges. For private results the launcher calls xrtPromiseResolveOwnedPolicyV1 directly. Both implementations share drop, leaf trace and outcome logic. This removes unrelated linkage and leaves allocation and scheduling semantics intact.",
+    "Hosted builds, exports, opaque native code, unknown C declarations, boxed Futures, native payloads, suspension, continuations, aggregation, resident consumers and traced globals retain the original policies. Recheck after runtimeSymbols resolution. A package can require a graph with no C sources."
+  ],
+  "measurement": [
+    "Same source and matched scratch drivers, JIT run, checked module build and standalone build/run. Compare stdout, stderr, PE file length and virtual size of .text. Use gcc -E -dM on the generated implementation for transitive XRT_FEATURE_VALUE and objdump -p to check for xl, xlc, xrt or xruntime DLL imports.",
+    "All 17 unchanged controls have matching emitted module.c, xl6_xrt_impl.c, PE and .text sizes. The 9 private programs no longer reference xrtValue or xl6PayloadResolveOwned in generated C. Paths and PE section alignment affect sizes. In the product harness the combined string and error fixture is 236032 bytes with the same 211669-byte .text as the size pair.",
+    "Standalone product cases use the tracked case table with a private source driver. A second compiler with concurrent Cgen changes and fresh packed resources, no external private headers, reproduced generated C, implementation module selection and PE and .text sizes on 12 programs."
+  ],
+  "scalarRoots": {
+    "beforeCount": 24,
+    "after": [
+      "XRT_MODULE_MEMORY",
+      "XRT_MODULE_ATOMIC",
+      "XRT_MODULE_THREAD",
+      "XRT_MODULE_ONCE",
+      "XRT_MODULE_ERROR",
+      "XRT_MODULE_STRING",
+      "XRT_MODULE_TEMP_MEMORY",
+      "XRT_MODULE_THREAD_KEY",
+      "XRT_MODULE_CONSOLE",
+      "XRT_MODULE_FUTURE"
+    ],
+    "removed": [
+      "XRUNTIME_MODULE_RUNTIME_CALL",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE",
+      "XRT_MODULE_VALUE_CONTAINER",
+      "XRT_MODULE_VALUE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE",
+      "XRUNTIME_MODULE_TYPED_ARRAY",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_TYPE",
+      "XRUNTIME_MODULE_RUNTIME_TYPE_STRING_VALUE",
+      "XRUNTIME_MODULE_TYPED_ARRAY_VALUE",
+      "XRUNTIME_MODULE_RUNTIME_TYPE",
+      "XRT_MODULE_MUTEX",
+      "XRT_MODULE_VALUE_GRAPH",
+      "XRT_MODULE_FUTURE_CONTINUE",
+      "XRT_MODULE_CANCEL"
+    ]
+  },
+  "pairs": {
+    "stdlib_async_ready_scalar_trim": {
+      "before": {
+        "peBytes": 677376,
+        "textBytes": 613172,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 198656,
+        "textBytes": 175813,
+        "xrtFeatureValue": false
+      },
+      "privateReady": true
+    },
+    "stdlib_async_ready_trim": {
+      "before": {
+        "peBytes": 714240,
+        "textBytes": 649044,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 235520,
+        "textBytes": 211669,
+        "xrtFeatureValue": false
+      },
+      "privateReady": true
+    },
+    "stdlib_async_ready_global_trim": {
+      "before": {
+        "peBytes": 677888,
+        "textBytes": 613828,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 677888,
+        "textBytes": 613828,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "text": {
+      "before": {
+        "peBytes": 684032,
+        "textBytes": 619812,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 205824,
+        "textBytes": 182469,
+        "xrtFeatureValue": false
+      },
+      "privateReady": true
+    },
+    "mixed": {
+      "before": {
+        "peBytes": 714752,
+        "textBytes": 647892,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 714752,
+        "textBytes": 647892,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "embedded": {
+      "before": {
+        "peBytes": 680960,
+        "textBytes": 616516,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 202240,
+        "textBytes": 179173,
+        "xrtFeatureValue": false
+      },
+      "privateReady": true
+    },
+    "nullable": {
+      "before": {
+        "peBytes": 680448,
+        "textBytes": 615444,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 200704,
+        "textBytes": 178085,
+        "xrtFeatureValue": false
+      },
+      "privateReady": true
+    },
+    "float": {
+      "before": {
+        "peBytes": 677888,
+        "textBytes": 613396,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 198656,
+        "textBytes": 176037,
+        "xrtFeatureValue": false
+      },
+      "privateReady": true
+    },
+    "noawait": {
+      "before": {
+        "peBytes": 676864,
+        "textBytes": 612660,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 197632,
+        "textBytes": 174949,
+        "xrtFeatureValue": false
+      },
+      "privateReady": true
+    },
+    "generator": {
+      "before": {
+        "peBytes": 681984,
+        "textBytes": 617444,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 213504,
+        "textBytes": 189589,
+        "xrtFeatureValue": false
+      },
+      "privateReady": true
+    },
+    "exported": {
+      "before": {
+        "peBytes": 844288,
+        "textBytes": 754852,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 844288,
+        "textBytes": 754852,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "boxed": {
+      "before": {
+        "peBytes": 680448,
+        "textBytes": 615956,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 680448,
+        "textBytes": 615956,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "raw": {
+      "before": {
+        "peBytes": 678400,
+        "textBytes": 613732,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 678400,
+        "textBytes": 613732,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "separateVar": {
+      "before": {
+        "peBytes": 710656,
+        "textBytes": 644596,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 710656,
+        "textBytes": 644596,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "stdlib_future_metadata_only": {
+      "before": {
+        "peBytes": 739328,
+        "textBytes": 672036,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 739328,
+        "textBytes": 672036,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "stdlib_future_aggregate_variadic_only": {
+      "before": {
+        "peBytes": 737792,
+        "textBytes": 670068,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 737792,
+        "textBytes": 670068,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "stdlib_regex_presence_worker_trim": {
+      "before": {
+        "peBytes": 971776,
+        "textBytes": 862340,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 971776,
+        "textBytes": 862340,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "cgen_async_string_ownership": {
+      "before": {
+        "peBytes": 1180672,
+        "textBytes": 1068004,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 1180672,
+        "textBytes": 1068004,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "xlir_async_error_abi": {
+      "before": {
+        "peBytes": 826880,
+        "textBytes": 754372,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 826880,
+        "textBytes": 754372,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "xlir_async_closure_result": {
+      "before": {
+        "peBytes": 825344,
+        "textBytes": 752164,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 825344,
+        "textBytes": 752164,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "stdlib_generator_private_trim": {
+      "before": {
+        "peBytes": 349696,
+        "textBytes": 290853,
+        "xrtFeatureValue": false
+      },
+      "after": {
+        "peBytes": 349696,
+        "textBytes": 290853,
+        "xrtFeatureValue": false
+      },
+      "privateReady": false
+    },
+    "stdlib_generator_mixed_trim": {
+      "before": {
+        "peBytes": 702976,
+        "textBytes": 637860,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 702976,
+        "textBytes": 637860,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "asyncfs": {
+      "before": {
+        "peBytes": 865280,
+        "textBytes": 785844,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 865280,
+        "textBytes": 785844,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "asyncchannel": {
+      "before": {
+        "peBytes": 934400,
+        "textBytes": 855476,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 934400,
+        "textBytes": 855476,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    },
+    "localmeta": {
+      "before": {
+        "peBytes": 751616,
+        "textBytes": 682660,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 272384,
+        "textBytes": 245301,
+        "xrtFeatureValue": false
+      },
+      "privateReady": true
+    },
+    "readyError": {
+      "before": {
+        "peBytes": 686592,
+        "textBytes": 622020,
+        "xrtFeatureValue": true
+      },
+      "after": {
+        "peBytes": 686592,
+        "textBytes": 622020,
+        "xrtFeatureValue": true
+      },
+      "privateReady": false
+    }
+  },
+  "probeNotes": [
+    "Tracked cases are named by test/cases source stem. text concatenates a string argument and a prefix. embedded returns a string with NUL and non-ASCII text. nullable passes an optional int and null. float echoes 1.25. noawait calls waitTimeout on a temporary. generator awaits a scalar in a generator consumer. localmeta scopes stdlib_future_metadata_only in an if block.",
+    "mixed returns var and bool from separate ready workers. boxed casts a boxed Future back. raw uses a direct C declaration for xrtClearError. exported adds a public function. separateVar compares the result with a global var. readyError returns a captured error and an int. asyncfs and asyncchannel combine a ready bool with stdlib_fs_async_minimal and stdlib_channel_direct_ready."
+  ],
+  "checks": {
+    "productCases": 185,
+    "productCasesWithoutValue": 171,
+    "packed": [
+      "stdlib_async_ready_scalar_trim",
+      "stdlib_async_ready_trim",
+      "stdlib_async_ready_global_trim",
+      "mixed",
+      "boxed",
+      "stdlib_regex_presence_worker_trim",
+      "stdlib_future_aggregate_variadic_only",
+      "stdlib_generator_private_trim",
+      "text",
+      "embedded",
+      "nullable",
+      "localmeta"
+    ],
+    "artifact": "2202256 component pairs, 4049 native symbols and 4049 near misses. Ten fixtures included exact executable, hosted and late graph selection. Unknown package symbols leave input plans unchanged. Foreign graph plan and source-only XLIR checks passed.",
+    "packages": "Six source-only package combinations. xl6ErrorScopeBegin preserves private Future and generator control. xl6PayloadResolveOwned and xl6ClosureRuntimeV1Get restore resident controls in both programs. JIT, checked module and AOT passed.",
+    "ownership": "Windows and Linux x64 resident payload tests per platform covered 600 outcomes and 1500 payload cases. The resident TCC object .text grew from 3137 to 3138 bytes. None of the 17 matched controls grew.",
+    "embedded": "Windows and Linux x64 GCC O0 and O2, old and new generated C. Each of eight runs checked 400 launches, original error identity on repeated waits, ambient diagnostics, retained handles, embedded NUL, rejected publication, cancellation OOM and closed Futures. The same 16 allocation failure positions were reached per run (6 string, 3 int, 4 failing int, 3 bool). Balanced live counts and bytes, no invalid or double frees."
+  },
+  "followUp": [
+    "An immediate worker returning error is still on the resident path. Its result owns an error reference and has non-leaf tracing. Preserve xrtErrorOwnership, rejection rollback and the distinction between a resolved error value and a failed Future before considering a smaller policy.",
+    "Ordinary suspension needs audited continuation frame and capture dependencies. Traced globals and mixed generator frames need their actual ownership and cleanup paths. Checked and nullable bytes controls start from var and legitimately use xvalue."
+  ]
+}
