@@ -10,7 +10,7 @@
 #include "src/api/xl_foreign_error.h"
 #include <string.h>
 #include <stdlib.h>
-#include "xl6_capture_string.h"
+#include "xl6_capture_slot.h"
 
 static bool layout_valid(const XL6_CaptureLayoutV1* layout, size_t bytes)
 {
@@ -70,7 +70,7 @@ static void capture_cleanup(const XL6_CaptureSlot* slot, void* data, unsigned ch
             break;
         }
 #define CAPTURE_DROP(KIND, TYPE, DROP) \
-        case KIND: { TYPE item; TYPE empty = NULL; xl6CaptureSlotTake(target, &item, &empty, sizeof(item), initialized); DROP(item); break; }
+        case KIND: XL6_CAPTURE_DROP_REFERENCE(target, initialized, TYPE, DROP); break;
         CAPTURE_DROP(XL6_CAPTURE_XVALUE, xvalue*, xrtValueRelease)
         CAPTURE_DROP(XL6_CAPTURE_FUTURE, xfuture*, xrtFutureDestroy)
         CAPTURE_DROP(XL6_CAPTURE_CLOSURE, XL6_Closure*, xl6ClosureRuntimeV1Get()->Release)

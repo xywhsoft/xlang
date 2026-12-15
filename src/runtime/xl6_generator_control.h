@@ -33,7 +33,7 @@ static bool frame_managed(const XL6_GeneratorFrame* f) { return f->layout || f->
 static bool control_managed(const GeneratorControl* c) { return c->itemLayout || c->itemLayoutV2; }
 
 #if defined(XL6_GENERATOR_STRING_FRAME) || defined(XL6_GENERATOR_STRING_ITEM)
-#include "xl6_capture_string.h"
+#include "xl6_capture_slot.h"
 #endif
 #if defined(XL6_GENERATOR_TRIVIAL) || defined(XL6_GENERATOR_STRING_FRAME) || defined(XL6_GENERATOR_STRING_ITEM)
 #define XL6_GENERATOR_PRIVATE
