@@ -1,0 +1,53 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto writer = rocksdb.SstFileWriter()
+    string file = path + "-bulk.sst"
+    writer.open(file)
+    writer.put(b"a", b"backfill")
+    writer.put(b"b", b"older")
+    writer.finish()
+    writer.close()
+    auto db, columns = rocksdb.openColumnFamilies(path, ["default"], options=rocksdb.ALLOW_INGEST_BEHIND)
+    db.put(b"a", b"new")
+    db.ingestExternalFiles([file], ingestBehind=true)
+    assert (db.get(b"a") ?? b"") == b"new"
+    assert (db.get(b"b") ?? b"") == b"older"
+    columns[0].close()
+    db.close()
+
+    auto plain = rocksdb.open(path + "-plain")
+    plain.put(b"a", b"locked")
+    bool rejected = false
+    try
+        plain.ingestExternalFiles([file], allowBlockingFlush=false)
+    catch RuntimeError error
+        rejected = error.message != ""
+    end
+    assert rejected and plain.get(b"b") == null
+    plain.flush()
+    bool overlap = false
+    try
+        plain.ingestExternalFiles([file], allowGlobalSeqno=false)
+    catch RuntimeError
+        overlap = true
+    end
+    assert overlap and (plain.get(b"a") ?? b"") == b"locked"
+    auto before = plain.snapshot()
+    plain.ingestExternalFiles([file], moveFiles=true)
+    assert (before.get(b"a") ?? b"") == b"locked" and before.get(b"b") == null
+    assert (plain.get(b"a") ?? b"") == b"backfill"
+    before.close()
+    bool moved = false
+    try
+        plain.ingestExternalFiles([file])
+    catch RuntimeError
+        moved = true
+    end
+    assert moved
+    plain.close()
+    print("RocksDB ingestion policies and snapshots ok")
+    return 0
+end

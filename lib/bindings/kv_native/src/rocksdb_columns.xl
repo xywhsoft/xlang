@@ -1,4 +1,4 @@
-extern "xl_rocksdb_columns_open_configured" @header("rocksdb_columns_abi.h") @no_raise @c_array_group(7,7,1,"int",8) @c_array_input(7,0,"const char* const*","c_string") func _columnsOpen(string path, c_int create, c_int createColumns, c_int readOnly, c_int rejectWal, c_int sync, c_int uint64Add, array<string> names, int count) as point
+extern "xl_rocksdb_columns_open_options" @header("rocksdb_columns_abi.h") @no_raise @c_array_group(9,9,1,"int",10) @c_array_input(9,0,"const char* const*","c_string") func _columnsOpen(string path, c_int create, c_int createColumns, c_int readOnly, c_int rejectWal, c_int sync, c_int uint64Add, string options, point manager, array<string> names, int count) as point
 extern "xl_rocksdb_columns_error" @header("rocksdb_columns_abi.h") @no_raise func _columnsError(point operation) as string
 extern "xl_rocksdb_columns_database" @header("rocksdb_columns_abi.h") @no_raise func _columnsDatabase(point operation) as point
 extern "xl_rocksdb_columns_take" @header("rocksdb_columns_abi.h") @no_raise func _columnsTake(point operation, c_int index) as point
@@ -55,17 +55,18 @@ export func listColumnFamilies(string path) as array<string>
 end
 
 export func openColumnFamilies(string path, array<string> names, bool createIfMissing = true,
-    bool createMissingFamilies = false, bool syncWrite = false, bool uint64Add = false) as (Database,array<ColumnFamily>)
-    return _openColumns(path, names, createIfMissing, createMissingFamilies, syncWrite, false, false, uint64Add)
+    bool createMissingFamilies = false, bool syncWrite = false, bool uint64Add = false, string options = "") as (Database,array<ColumnFamily>)
+    return _openColumns(path, names, createIfMissing, createMissingFamilies, syncWrite, false, false, uint64Add, options)
 end
 
-export func openColumnFamiliesReadOnly(string path, array<string> names, bool rejectWal = false, bool uint64Add = false) as (Database,array<ColumnFamily>)
-    return _openColumns(path, names, false, false, false, true, rejectWal, uint64Add)
+export func openColumnFamiliesReadOnly(string path, array<string> names, bool rejectWal = false, bool uint64Add = false, string options = "") as (Database,array<ColumnFamily>)
+    return _openColumns(path, names, false, false, false, true, rejectWal, uint64Add, options)
 end
 
 func _openColumns(string path, array<string> names, bool createIfMissing, bool createMissingFamilies, bool syncWrite,
-    bool readOnly, bool rejectWal, bool uint64Add) as (Database,array<ColumnFamily>)
+    bool readOnly, bool rejectWal, bool uint64Add, string options, point manager = null) as (Database,array<ColumnFamily>)
     _checkPath(path)
+    _checkRocksOptions(options)
     int count = names.length
     if count < 1 or count > 2147483647 then throw ValueError "Invalid RocksDB column family count" end
     for name in names
@@ -74,7 +75,7 @@ func _openColumns(string path, array<string> names, bool createIfMissing, bool c
     auto database = _OpenedRocksDatabase()
     array<ColumnFamily> families = []
     point operation = _columnsOpen(path, c_int(createIfMissing), c_int(createMissingFamilies), c_int(readOnly),
-        c_int(rejectWal), c_int(syncWrite), c_int(uint64Add), names, count)
+        c_int(rejectWal), c_int(syncWrite), c_int(uint64Add), options, manager, names, count)
     if operation == null then throw RuntimeError "Unable to allocate RocksDB column open operation" end
     try
         database.take(operation)

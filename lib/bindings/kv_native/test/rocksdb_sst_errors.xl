@@ -1,0 +1,102 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    bool invalid = false
+    try
+        auto bad = rocksdb.SstFileWriter("invalid_sst_option=1")
+        bad.close()
+    catch RuntimeError error
+        invalid = error.message != ""
+    end
+    assert invalid
+    bool invalidDb = false
+    try
+        auto badDb, handles = rocksdb.openColumnFamilies(path, ["default"], options="unknown_option=1")
+        badDb.close()
+    catch RuntimeError error
+        invalidDb = string.indexOf(error.message, "option") >= 0
+    end
+    assert invalidDb
+    auto writer = rocksdb.SstFileWriter()
+    bool notOpen = false
+    try
+        writer.put(b"key", b"x")
+    catch RuntimeError
+        notOpen = true
+    end
+    assert notOpen
+    bool noDirectory = false
+    try
+        writer.open(path + "/missing/data.sst")
+    catch RuntimeError error
+        noDirectory = error.message != ""
+    end
+    assert noDirectory
+    writer.open(path + "-empty.sst")
+    bool empty = false
+    try
+        writer.finish()
+    catch RuntimeError
+        empty = true
+    end
+    assert empty
+    writer.put(b"ok", b"yes")
+    bool openAgain = false
+    try
+        writer.open(path + "-empty.sst")
+    catch RuntimeError
+        openAgain = true
+    end
+    assert openAgain
+    writer.finish()
+    writer.close()
+    auto db = rocksdb.open(path, exclusive=true)
+    bool noFiles = false
+    try
+        db.ingestExternalFiles([])
+    catch ValueError
+        noFiles = true
+    end
+    assert noFiles
+    bool nul = false
+    try
+        db.ingestExternalFiles([path + "-empty.sst", path + "\0.sst"])
+    catch ValueError
+        nul = true
+    end
+    assert nul and db.get(b"ok") == null
+    auto other = rocksdb.open(path + "-other")
+    auto foreign = other.defaultColumnFamily()
+    bool wrong = false
+    try
+        db.ingestExternalFiles([path + "-empty.sst"], foreign)
+    catch ValueError
+        wrong = true
+    end
+    assert wrong
+    bool wrongMetadata = false
+    try
+        db.columnFamilyMetadata(foreign)
+    catch ValueError
+        wrongMetadata = true
+    end
+    assert wrongMetadata
+    auto view = other.snapshot()
+    bool wrongView = false
+    try
+        db.multiGetAt([b"ok"], b"12345678", snapshot=view)
+    catch ValueError
+        wrongView = true
+    end
+    assert wrongView
+    view.close()
+    foreign.close()
+    other.close()
+    db.ingestExternalFiles([path + "-empty.sst"])
+    assert (db.get(b"ok") ?? b"") == b"yes"
+    db.close()
+    print("RocksDB SST failure recovery ok")
+    return 0
+end

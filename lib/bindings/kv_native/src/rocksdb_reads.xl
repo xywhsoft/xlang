@@ -10,6 +10,10 @@ extern "xl_rocksdb_multi_get" @header("rocksdb_reads_abi.h") @no_raise @c_array_
 extern "xl_rocksdb_multi_error" @header("rocksdb_reads_abi.h") @no_raise func _multiError(point batch, c_size index) as point
 extern "xl_rocksdb_multi_take" @header("rocksdb_reads_abi.h") @no_raise @c_outputs(2,3) func _multiTake(point batch, c_size index) as (point,c_size)
 
+extern "xl_rocksdb_multi_create_at" @header("rocksdb_reads_abi.h") @no_raise func _multiCreateAt(c_size count, c_int columns) as point
+extern "xl_rocksdb_multi_get_at" @header("rocksdb_reads_abi.h") @no_raise @c_array_group(3,3,1,"size_t",4) @c_array_record(3,"XlRocksKey") @c_array_span_field(3,"data","length",0,"const char*","size_t") @c_span(5,"const char*","size_t") func _multiGetAt(point batch, point db, point view, array<bytes> keys, int count, bytes timestamp) as c_int
+extern "xl_rocksdb_multi_take_timestamp" @header("rocksdb_reads_abi.h") @no_raise @c_outputs(2,3) func _multiTakeTimestamp(point batch, c_size index) as (point,c_size)
+
 export class PinnedValue
     private point native
 
@@ -75,6 +79,50 @@ export class ReadResult
     bool found
     bytes value
     string errorMessage
+end
+
+export class TimestampedReadResult extends ReadResult
+    bytes timestamp
+end
+
+func _multiReadAt(point db, array<bytes> keys, bytes timestamp, array<ColumnFamily>? families,
+    point view) as array<TimestampedReadResult>
+    array<TimestampedReadResult> results = []
+    int count = keys.length
+    if families != null and families.length != count then throw ValueError "RocksDB requires one column per key" end
+    if count == 0 then return results end
+    point batch = _multiCreateAt(c_size(count), c_int(families != null))
+    if batch == null then throw RuntimeError "Unable to allocate RocksDB timestamped multi-get" end
+    try
+        if families != null then
+            for index in range(count)
+                _multiFamily(batch, c_size(index), _transactionColumn(db, families[index]))
+            end
+        end
+        c_int status = _multiGetAt(batch, db, view, keys, count, timestamp)
+        if status < 0 then throw RuntimeError "Unable to allocate RocksDB read options" end
+        if status == 0 then throw ValueError "Inconsistent RocksDB multi-get arguments" end
+        for index in range(count)
+            auto item = TimestampedReadResult()
+            point failure = _multiError(batch, c_size(index))
+            if failure != null then
+                item.errorMessage = _errorText(failure)
+            else
+                auto data, size = _multiTake(batch, c_size(index))
+                if data != null then
+                    item.value = cbytes.take(data, int(size), _free)
+                    auto stamp, width = _multiTakeTimestamp(batch, c_size(index))
+                    if stamp == null then throw RuntimeError "Missing RocksDB timestamp" end
+                    item.timestamp = cbytes.take(stamp, int(width), _free)
+                    item.found = true
+                end
+            end
+            results.append(item)
+        end
+        return results
+    finally
+        _multiClose(batch)
+    end
 end
 
 func _multiRead(point db, point txn, c_int snapshot, bool forUpdate, array<bytes> keys,

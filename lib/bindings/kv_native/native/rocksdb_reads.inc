@@ -92,13 +92,16 @@ typedef struct {
     char **values;
     size_t *sizes;
     char **errors;
+    char **timestamps;
+    size_t *widths;
     const rocksdb_column_family_handle_t **families;
 } XlRocksMulti;
 
-void *xl_rocksdb_multi_create(size_t count, int with_columns)
+static XlRocksMulti *rocks_multi_create(size_t count, int with_columns, int timestamps)
 {
     /* The C API takes parallel arrays. Allocate all of them together. */
     size_t slot = 3 * sizeof(char *) + 2 * sizeof(size_t) +
+                  (timestamps ? sizeof(char *) + sizeof(size_t) : 0) +
                   (with_columns ? sizeof(rocksdb_column_family_handle_t *) : 0);
     if (!count || count > (SIZE_MAX - sizeof(XlRocksMulti)) / slot) return NULL;
     XlRocksMulti *m = calloc(1, sizeof(*m) + count * slot);
@@ -109,8 +112,24 @@ void *xl_rocksdb_multi_create(size_t count, int with_columns)
     m->errors = m->values + count;
     m->lengths = (void *)(m->errors + count);
     m->sizes = m->lengths + count;
-    if (with_columns) m->families = (void *)(m->sizes + count);
+    void *next = m->sizes + count;
+    if (timestamps) {
+        m->timestamps = next;
+        m->widths = (void *)(m->timestamps + count);
+        next = m->widths + count;
+    }
+    if (with_columns) m->families = next;
     return m;
+}
+
+void *xl_rocksdb_multi_create(size_t count, int with_columns)
+{
+    return rocks_multi_create(count, with_columns, 0);
+}
+
+void *xl_rocksdb_multi_create_at(size_t count, int with_columns)
+{
+    return rocks_multi_create(count, with_columns, 1);
 }
 
 void xl_rocksdb_multi_family(void *handle, size_t index, void *column)
@@ -125,9 +144,50 @@ void xl_rocksdb_multi_close(void *handle)
     if (!m) return;
     for (size_t i = 0; i < m->count; ++i) {
         if (m->values[i]) rocksdb_free(m->values[i]);
+        if (m->timestamps && m->timestamps[i]) rocksdb_free(m->timestamps[i]);
         if (m->errors[i]) rocksdb_free(m->errors[i]);
     }
     free(m);
+}
+
+static int rocks_multi_keys(XlRocksMulti *m, const XlRocksKey *keys, size_t count)
+{
+    if (m->count != count) return 0;
+    for (size_t i = 0; i < count; ++i) {
+        m->keys[i] = keys[i].data ? keys[i].data : "";
+        m->lengths[i] = keys[i].length;
+        if (m->families && !m->families[i]) return 0;
+    }
+    return 1;
+}
+
+int xl_rocksdb_multi_get_at(void *handle, void *database, void *view, const XlRocksKey *keys,
+                            size_t count, const char *ts, size_t width)
+{
+    XlRocksMulti *m = handle;
+    XlKvDatabase *db = database;
+    XlRocksSnapshot *snapshot = view;
+    if (!m->timestamps || !rocks_multi_keys(m, keys, count)) return 0;
+    rocksdb_readoptions_t *options = rocksdb_readoptions_create();
+    if (!options) return -1;
+    if (snapshot) rocksdb_readoptions_set_snapshot(options, snapshot->native);
+    rocksdb_readoptions_set_timestamp(options, ts, width);
+    if (m->families)
+        rocksdb_multi_get_cf_with_ts(db->database, options, m->families, count, m->keys, m->lengths,
+            m->values, m->sizes, m->timestamps, m->widths, m->errors);
+    else
+        rocksdb_multi_get_with_ts(db->database, options, count, m->keys, m->lengths, m->values,
+            m->sizes, m->timestamps, m->widths, m->errors);
+    rocksdb_readoptions_destroy(options);
+    return 1;
+}
+
+void xl_rocksdb_multi_take_timestamp(void *handle, size_t index, void **data, size_t *width)
+{
+    XlRocksMulti *m = handle;
+    *data = m->timestamps[index];
+    *width = m->widths[index];
+    m->timestamps[index] = NULL;
 }
 
 int xl_rocksdb_multi_get(void *handle, void *database, void *transaction, int snapshot, int for_update,
@@ -136,12 +196,7 @@ int xl_rocksdb_multi_get(void *handle, void *database, void *transaction, int sn
     XlRocksMulti *m = handle;
     XlKvDatabase *db = database;
     XlRocksTransaction *txn = transaction;
-    if (m->count != count) return 0;
-    for (size_t i = 0; i < count; ++i) {
-        m->keys[i] = keys[i].data ? keys[i].data : "";
-        m->lengths[i] = keys[i].length;
-        if (m->families && !m->families[i]) return 0;
-    }
+    if (!rocks_multi_keys(m, keys, count)) return 0;
     const rocksdb_readoptions_t *read = snapshot ? txn->snapshot_read : db->read_options;
     if (txn && for_update) {
         if (m->families)

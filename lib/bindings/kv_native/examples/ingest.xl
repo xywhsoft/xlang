@@ -1,0 +1,23 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    string file = path + "-items.sst"
+    auto writer = rocksdb.SstFileWriter()
+    writer.open(file)
+    writer.put(b"apple", b"green")
+    writer.put(b"pear", b"yellow")
+    writer.finish()
+    assert writer.fileSize() > 0
+    writer.close()
+
+    auto db = rocksdb.open(path, exclusive=true)
+    db.ingestExternalFiles([file])
+    assert (db.get(b"pear") ?? b"") == b"yellow"
+    auto info = db.columnFamilyMetadata()
+    db.close()
+    assert info.name == "default" and info.fileCount == 1
+    print("RocksDB external SST example ok")
+    return 0
+end

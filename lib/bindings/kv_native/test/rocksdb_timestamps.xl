@@ -1,0 +1,95 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    bytes t1 = b"\x01\0\0\0\0\0\0\0"
+    bytes t2 = b"\x02\0\0\0\0\0\0\0"
+    bytes t3 = b"\0\x01\0\0\0\0\0\0"
+    bytes t4 = b"\0\x02\0\0\0\0\0\0"
+    auto writer = rocksdb.SstFileWriter(rocksdb.UINT64_TIMESTAMPS)
+    writer.open(path + "-versions.sst")
+    bool badWidth = false
+    try
+        writer.putAt(b"k", b"x", b"value")
+    catch RuntimeError error
+        badWidth = string.indexOf(error.message, "imestamp") >= 0
+    end
+    assert badWidth
+    bool missing = false
+    try
+        writer.removeAt(b"k", b"")
+    catch ValueError
+        missing = true
+    end
+    assert missing
+    writer.removeAt(b"k\0", t3)
+    writer.putAt(b"k\0", t2, b"second")
+    writer.putAt(b"k\0", t1, b"first")
+    writer.finish()
+    writer.close()
+    auto db, handles = rocksdb.openColumnFamilies(path, ["default"], options=rocksdb.UINT64_TIMESTAMPS)
+    bool badRead = false
+    try
+        db.getAt(b"k", b"x")
+    catch RuntimeError error
+        badRead = error.message != ""
+    end
+    assert badRead
+    auto extra = db.createColumnFamily("history")
+    db.ingestExternalFiles([path + "-versions.sst"])
+    auto first = db.getAt(b"k\0", t1)
+    auto second = db.getAt(b"k\0", t2)
+    if first == null or second == null then throw RuntimeError "Timestamped file did not round-trip" end
+    assert first.value == b"first" and first.timestamp == t1
+    assert second.value == b"second" and second.timestamp == t2
+    assert db.getAt(b"k\0", t3) == null
+    db.putAt(b"a", t1, b"one")
+    db.putAt(b"a", t1, b"named", extra)
+    auto before = db.snapshot()
+    db.removeAt(b"a", t2)
+    db.removeAt(b"a", t2, extra)
+    assert db.getAt(b"a", t4) == null and db.getAt(b"a", t4, extra) == null
+    auto old = db.getAt(b"a", t4, extra, before)
+    if old == null then throw RuntimeError "Snapshot lost the old version" end
+    assert old.value == b"named" and old.timestamp == t1
+    auto mixed = db.multiGetAt([b"a", b"a", b"none", b"a"], t4, [extra, handles[0], extra, extra], before)
+    bool mismatched = false
+    try
+        db.multiGetAt([b"a", b"a"], t4, [extra])
+    catch ValueError
+        mismatched = true
+    end
+    assert mismatched
+    assert mixed[0].found and mixed[0].timestamp == t1 and mixed[0].value == b"named"
+    assert mixed[1].found and mixed[1].value == b"one"
+    assert not mixed[2].found and mixed[2].errorMessage == ""
+    assert mixed[3].value == mixed[0].value
+    before.close()
+    db.putAt(b"once", t1, b"value")
+    db.putAt(b"once", t1, b"value", extra)
+    db.singleDeleteAt(b"once", t2)
+    db.singleDeleteAt(b"once", t2, extra)
+    assert db.getAt(b"once", t4) == null and db.getAt(b"once", t4, extra) == null
+    db.putAt(b"k\0", t4, b"")
+    db.flush()
+    extra.close()
+    handles[0].close()
+    db.close()
+    auto read, columns = rocksdb.openColumnFamiliesReadOnly(path, ["default", "history"], options=rocksdb.UINT64_TIMESTAMPS)
+    auto last = read.getAt(b"k\0", t4)
+    if last == null then throw RuntimeError "Timestamped empty value missing" end
+    assert last.value == b"" and last.timestamp == t4
+    auto all = read.multiGetAt([b"k\0", b"absent"], t4)
+    assert all[0].found and all[0].value == b"" and all[0].timestamp == t4
+    assert not all[1].found and all[1].errorMessage == ""
+    assert read.getAt(b"a", t3, columns[1]) == null
+    for column in columns
+        column.close()
+    end
+    read.close()
+    assert first.value == b"first" and old.timestamp == t1
+    assert mixed[1].timestamp == t1 and all[0].timestamp == t4
+    print("RocksDB timestamped files and historical reads ok")
+    return 0
+end

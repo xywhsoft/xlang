@@ -100,25 +100,59 @@ void *xl_rocksdb_columns_open_configured(const char *path, int create, int creat
                                         int read_only, int reject_wal, int sync, int uint64_add,
                                         const char *const *names, int count)
 {
+    return xl_rocksdb_columns_open_options(path, create, create_columns, read_only, reject_wal,
+                                          sync, uint64_add, NULL, NULL, names, count);
+}
+
+static rocksdb_options_t *rocks_options_from_string(const char *settings, char **error)
+{
+    rocksdb_options_t *options = rocksdb_options_create();
+    if (!options || !settings || !*settings) return options;
+    rocksdb_options_t *base = rocksdb_options_create();
+    if (!base) {
+        rocksdb_options_destroy(options);
+        return NULL;
+    }
+    rocksdb_get_options_from_string(base, settings, options, error);
+    rocksdb_options_destroy(base);
+    if (!*error) return options;
+    rocksdb_options_destroy(options);
+    return NULL;
+}
+
+void *xl_rocksdb_columns_open_options(const char *path, int create, int create_columns,
+                                     int read_only, int reject_wal, int sync, int uint64_add,
+                                     const char *settings, void *manager, const char *const *names, int count)
+{
+#ifndef _WIN32
+    if (manager) return NULL;
+#endif
     if (count <= 0 || (size_t)count > (SIZE_MAX - sizeof(XlRocksOpen)) / sizeof(void *)) return NULL;
     XlRocksOpen *operation = calloc(1, sizeof(*operation) + (size_t)count * sizeof(operation->handles[0]));
     if (!operation) return NULL;
     operation->count = count;
     operation->database = allocate_database();
-    rocksdb_options_t *options = rocksdb_options_create();
+    XlKvDatabase *database = operation->database;
+    if (!database) {
+        free(operation);
+        return NULL;
+    }
+    rocksdb_options_t *options = rocks_options_from_string(settings, &database->status.error);
+    if (!options) return operation;
     const rocksdb_options_t **family_options = malloc((size_t)count * sizeof(*family_options));
-    if (!operation->database || !options || !family_options) {
-        if (options) rocksdb_options_destroy(options);
-        free(family_options);
+    if (!family_options) {
+        rocksdb_options_destroy(options);
         xl_rocksdb_columns_dispose(operation);
         return NULL;
     }
     for (int index = 0; index < count; ++index) family_options[index] = options;
     rocksdb_options_set_create_if_missing(options, create != 0);
     rocksdb_options_set_create_missing_column_families(options, create_columns != 0);
-    XlKvDatabase *database = operation->database;
     database->uint64_add = uint64_add;
     if (uint64_add) rocksdb_options_set_uint64add_merge_operator(options);
+#ifdef _WIN32
+    if (manager) attach_sst_manager(database, options, manager);
+#endif
     XlKvPath native_path = prepare_path(path, &database->status);
     if (native_path.text && read_only) {
         database->database = rocksdb_open_for_read_only_column_families(options, native_path.text,
@@ -129,7 +163,8 @@ void *xl_rocksdb_columns_open_configured(const char *path, int create, int creat
     }
     finish_path(native_path, &database->status);
     free(family_options);
-    rocksdb_options_destroy(options);
+    if ((manager || (settings && *settings)) && database->database) database->column_options = options;
+    else rocksdb_options_destroy(options);
     prepare_database_io(database, sync);
     return operation;
 }
@@ -229,7 +264,8 @@ void xl_rocksdb_family_create(void *handle, const char *name, void **out_family,
     *out_error = NULL;
     XlRocksFamily *family = malloc(sizeof(*family));
     if (!family) return;
-    rocksdb_options_t *options = rocksdb_options_create();
+    rocksdb_options_t *options = database->column_options
+        ? rocksdb_options_create_copy(database->column_options) : rocksdb_options_create();
     if (!options) {
         free(family);
         return;

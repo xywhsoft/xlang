@@ -1,0 +1,265 @@
+extern "xl_rocksdb_sst_create" @header("rocksdb_sst_abi.h") @no_raise func _sstCreate() as point
+extern "xl_rocksdb_sst_custom" @header("rocksdb_sst_abi.h") @no_raise @c_owned_callback(1,-1,"XlRocksIndexOwner",-16) @c_callback_span(1,0,"const char*","size_t") @c_callback_span(1,1,"const char*","size_t") func _sstCustom(string name, IndexedComparator compare) as point
+extern "xl_rocksdb_sst_configure" @header("rocksdb_sst_abi.h") @no_raise func _sstConfigure(point handle, string options) as point
+extern "xl_rocksdb_sst_state" @header("rocksdb_sst_abi.h") @no_raise func _sstState(point handle) as c_int
+extern "xl_rocksdb_sst_close" @header("rocksdb_sst_abi.h") @no_raise func _sstClose(point handle)
+extern "xl_rocksdb_sst_open" @header("rocksdb_sst_abi.h") @no_raise func _sstOpen(point handle, string path) as point
+extern "xl_rocksdb_sst_size" @header("rocksdb_sst_abi.h") @no_raise func _sstSize(point handle) as uint64
+extern "xl_rocksdb_sst_put" @header("rocksdb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _sstPut(point handle, bytes key, bytes value) as point
+extern "xl_rocksdb_sst_add" @header("rocksdb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _sstAdd(point handle, bytes key, bytes value) as point
+extern "xl_rocksdb_sst_merge" @header("rocksdb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _sstMerge(point handle, bytes key, bytes operand) as point
+extern "xl_rocksdb_sst_delete" @header("rocksdb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _sstRemove(point handle, bytes key) as point
+extern "xl_rocksdb_sst_delete_range" @header("rocksdb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _sstRemoveRange(point handle, bytes first, bytes limit) as point
+extern "xl_rocksdb_sst_put_with_ts" @header("rocksdb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _sstPutAt(point handle, bytes key, bytes timestamp, bytes value) as point
+extern "xl_rocksdb_sst_delete_with_ts" @header("rocksdb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _sstRemoveAt(point handle, bytes key, bytes timestamp) as point
+extern "xl_rocksdb_sst_finish" @header("rocksdb_sst_abi.h") @no_raise func _sstFinish(point handle) as point
+extern "xl_rocksdb_ingest" @header("rocksdb_sst_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const char* const*","c_string") func _ingest(point db, point family, array<string> files, int count, c_int moveFiles, c_int consistent, c_int globalSeqno, c_int blockingFlush, c_int behind, c_int bottommost) as point
+extern "xl_rocksdb_put_at" @header("rocksdb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") @c_span(4,"const char*","size_t") func _putAt(point db, point family, bytes key, bytes timestamp, bytes value) as point
+extern "xl_rocksdb_single_delete_at" @header("rocksdb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _singleDeleteAt(point db, point family, bytes key, bytes timestamp) as point
+extern "xl_rocksdb_remove_at" @header("rocksdb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _removeAt(point db, point family, bytes key, bytes timestamp) as point
+extern "xl_rocksdb_get_at" @header("rocksdb_sst_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_span(4,"const char*","size_t") func _getAt(point db, point family, point view, bytes key, bytes timestamp) as point
+extern "xl_rocksdb_version_take_timestamp" @header("rocksdb_sst_abi.h") @no_raise @c_outputs(1,2) func _versionTakeTimestamp(point version) as (point,c_size)
+extern "xl_rocksdb_version_close" @header("rocksdb_sst_abi.h") @no_raise func _versionClose(point version)
+extern "xl_rocksdb_column_metadata" @header("rocksdb_sst_abi.h") @no_raise func _columnMetadata(point db, point family) as point
+extern "xl_rocksdb_column_metadata_close" @header("rocksdb_sst_abi.h") @no_raise func _columnMetadataClose(point handle)
+extern "xl_rocksdb_column_metadata_info" @header("rocksdb_sst_abi.h") @no_raise @c_outputs(1,2,3) func _columnMetadataInfo(point handle) as (uint64,c_size,c_size)
+extern "xl_rocksdb_column_metadata_name" @header("rocksdb_sst_abi.h") @no_raise func _columnMetadataName(point handle) as point
+extern "xl_rocksdb_level_metadata" @header("rocksdb_sst_abi.h") @no_raise func _levelMetadata(point column, c_size index) as point
+extern "xl_rocksdb_level_metadata_info" @header("rocksdb_sst_abi.h") @no_raise @c_outputs(1,2,3) func _levelMetadataInfo(point handle) as (c_int,uint64,c_size)
+extern "xl_rocksdb_level_metadata_close" @header("rocksdb_sst_abi.h") @no_raise func _levelMetadataClose(point handle)
+extern "xl_rocksdb_sst_metadata" @header("rocksdb_sst_abi.h") @no_raise func _sstMetadata(point level, c_size index) as point
+extern "xl_rocksdb_sst_metadata_close" @header("rocksdb_sst_abi.h") @no_raise func _sstMetadataClose(point file)
+extern "xl_rocksdb_sst_metadata_size" @header("rocksdb_sst_abi.h") @no_raise func _sstMetadataSize(point file) as uint64
+extern "xl_rocksdb_sst_metadata_name" @header("rocksdb_sst_abi.h") @no_raise func _sstMetadataName(point file) as point
+extern "xl_rocksdb_sst_metadata_directory" @header("rocksdb_sst_abi.h") @no_raise func _sstMetadataDirectory(point file) as point
+extern "xl_rocksdb_sst_directory_free" @header("rocksdb_sst_abi.h") @no_raise func _sstDirectoryFree(point path)
+extern "xl_rocksdb_sst_metadata_key" @header("rocksdb_sst_abi.h") @no_raise @c_outputs(2,3) func _sstMetadataKey(point file, c_int largest) as (point,c_size)
+
+export const string UINT64_TIMESTAMPS = "comparator=leveldb.BytewiseComparator.u64ts"
+export const string REVERSE_BYTEWISE = "comparator=rocksdb.ReverseBytewiseComparator"
+export const string ALLOW_INGEST_BEHIND = "compaction_style=kCompactionStyleUniversal;allow_ingest_behind=true"
+
+func _checkRocksOptions(string options)
+    if string.indexOf(options, "\0", false, string.byteLen(options), 1) >= 0 then
+        throw ValueError "RocksDB options contain NUL"
+    end
+end
+
+export class SstFileWriter
+    private point native
+    private bool opened
+    private bool custom
+
+    create(string options = "", IndexedComparator? comparator = null, string comparatorName = "")
+        _checkRocksOptions(options)
+        if comparator == null then
+            if comparatorName != "" then throw ValueError "Missing RocksDB SST comparator" end
+            self.native = _sstCreate()
+        else
+            if comparatorName == "" then throw ValueError "A custom SST comparator requires its persistent name" end
+            _checkRocksOptions(comparatorName)
+            self.custom = true
+            self.native = _sstCustom(comparatorName, _indexedOrdering(comparator))
+        end
+        if self.native == null then throw RuntimeError "Unable to allocate RocksDB SST writer" end
+        try
+            _checkRocks(_sstConfigure(self.native, options))
+        catch error
+            self.close()
+            throw
+        end
+    end
+
+    destroy()
+        _sstClose(self.native)
+    end
+
+    func close()
+        if self.custom and _sstState(self.native) > 0 then
+            throw RuntimeError "Cannot close an SST writer from its comparator"
+        end
+        point saved = self.native
+        self.native = null
+        self.opened = false
+        _sstClose(saved)
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "RocksDB SST writer is closed" end
+        if self.custom and _sstState(self.native) != 0 then throw RuntimeError "SST comparator is active or failed" end
+        return self.native
+    end
+
+    private func writable() as point
+        point handle = self.checked()
+        if not self.opened then throw RuntimeError "Open a RocksDB SST file before writing" end
+        return handle
+    end
+
+    private func checkResult(point status)
+        _checkRocks(status)
+        if self.custom then self.checked() end
+    end
+
+    func open(string path)
+        _checkPath(path)
+        if self.opened then throw RuntimeError "Finish the current SST file before reopening" end
+        self.checkResult(_sstOpen(self.checked(), path))
+        self.opened = true
+    end
+
+    func fileSize() as uint64
+        return _sstSize(self.checked())
+    end
+
+    func put(bytes key, bytes value)
+        self.checkResult(_sstPut(self.writable(), key, value))
+    end
+
+    func add(bytes key, bytes value)
+        self.checkResult(_sstAdd(self.writable(), key, value))
+    end
+
+    func merge(bytes key, bytes operand)
+        self.checkResult(_sstMerge(self.writable(), key, operand))
+    end
+
+    func remove(bytes key)
+        self.checkResult(_sstRemove(self.writable(), key))
+    end
+
+    func removeRange(bytes first, bytes limit)
+        self.checkResult(_sstRemoveRange(self.writable(), first, limit))
+    end
+
+    func putAt(bytes key, bytes timestamp, bytes value)
+        if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
+        self.checkResult(_sstPutAt(self.writable(), key, timestamp, value))
+    end
+
+    func removeAt(bytes key, bytes timestamp)
+        if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
+        self.checkResult(_sstRemoveAt(self.writable(), key, timestamp))
+    end
+
+    func finish()
+        self.checkResult(_sstFinish(self.writable()))
+        self.opened = false
+    end
+end
+
+export class TimestampedValue
+    bytes value
+    bytes timestamp
+end
+
+func _readVersion(point native) as TimestampedValue?
+    if native == null then throw RuntimeError "Unable to allocate RocksDB timestamped result" end
+    try
+        string failure = _readError(native)
+        if failure != "" then throw RuntimeError failure end
+        if _found(native) == 0 then return null end
+        auto result = TimestampedValue()
+        int length = int(_length(native))
+        result.value = cbytes.take(_take(native), length, _free)
+        auto stamp, width = _versionTakeTimestamp(native)
+        if stamp == null then throw RuntimeError "Unable to read the RocksDB timestamp" end
+        result.timestamp = cbytes.take(stamp, int(width), _free)
+        return result
+    finally
+        _versionClose(native)
+    end
+end
+
+export class SstFileMetadata
+    string relativeFilename
+    string directory
+    uint64 size
+    bytes smallestKey
+    bytes largestKey
+end
+
+export class LevelMetadata
+    c_int level
+    uint64 size
+    array<SstFileMetadata> files = []
+end
+
+export class ColumnFamilyMetadata
+    string name
+    uint64 size
+    c_size fileCount
+    array<LevelMetadata> levels = []
+end
+
+func _metadataName(point text) as string
+    if text == null then throw RuntimeError "Unable to allocate RocksDB metadata name" end
+    try
+        return _errorText(text)
+    finally
+        _free(text)
+    end
+end
+
+func _metadataKey(point file, c_int largest) as bytes
+    auto data, length = _sstMetadataKey(file, largest)
+    if data == null then
+        if length == 0 then return b"" end
+        throw RuntimeError "Unable to allocate RocksDB metadata key"
+    end
+    return cbytes.take(data, int(length), _free)
+end
+
+func _readSstFile(point file) as SstFileMetadata
+    if file == null then throw RuntimeError "Missing RocksDB file metadata" end
+    try
+        auto result = SstFileMetadata()
+        result.relativeFilename = _metadataName(_sstMetadataName(file))
+        point path = _sstMetadataDirectory(file)
+        if path == null then throw RuntimeError "Cannot decode RocksDB SST directory" end
+        try
+            result.directory = _errorText(path)
+        finally
+            _sstDirectoryFree(path)
+        end
+        result.size = _sstMetadataSize(file)
+        result.smallestKey = _metadataKey(file, c_int(0))
+        result.largestKey = _metadataKey(file, c_int(1))
+        return result
+    finally
+        _sstMetadataClose(file)
+    end
+end
+
+func _readLevel(point level) as LevelMetadata
+    if level == null then throw RuntimeError "Missing RocksDB level metadata" end
+    try
+        auto result = LevelMetadata()
+        auto number, size, count = _levelMetadataInfo(level)
+        result.level = number
+        result.size = size
+        for i in range(int(count))
+            result.files.append(_readSstFile(_sstMetadata(level, c_size(i))))
+        end
+        return result
+    finally
+        _levelMetadataClose(level)
+    end
+end
+
+func _readColumnMetadata(point column) as ColumnFamilyMetadata
+    if column == null then throw RuntimeError "Missing RocksDB column metadata" end
+    try
+        auto result = ColumnFamilyMetadata()
+        auto size, count, levels = _columnMetadataInfo(column)
+        result.size = size
+        result.fileCount = count
+        result.name = _metadataName(_columnMetadataName(column))
+        for i in range(int(levels))
+            result.levels.append(_readLevel(_levelMetadata(column, c_size(i))))
+        end
+        return result
+    finally
+        _columnMetadataClose(column)
+    end
+end

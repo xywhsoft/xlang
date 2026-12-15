@@ -1,4 +1,4 @@
-"""Trace RocksDB transaction and optional indexed batch C calls made by the xlang suite.
+"""Trace RocksDB transaction, indexed batch and SST C calls made by the xlang suite.
 
 The regular candidate is never instrumented. Use after check_native_extlib.py
 with the same package root and runtime, and compare both sets of evidence.
@@ -42,6 +42,61 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+SST_GROUPS = {
+    'external': (r'sstfilewriter_\w+|envoptions_\w+|ingestexternalfileoptions_\w+|ingest_external_file(?:_cf)?', 25),
+    'metadata': (r'get_column_family_metadata(?:_cf)?|(?:column_family|level|sst_file)_metadata_\w+', 19),
+    'timestamps': (r'(?:put|delete|singledelete|get|multi_get)(?:_cf)?_with_ts|readoptions_set_timestamp', 11),
+    'settings': (r'get_options_from_string|options_create_copy|options_set_comparator', 3),
+    'manager': (r'sst_file_manager_\w+|options_set_sst_file_manager', 13),
+}
+
+
+def sst_inventory(src, declarations, symbols, windows):
+    groups = {}
+    direct = set()
+    if windows:
+        source = (src / 'src/rocksdb_sst_manager.xl').read_text(encoding='utf-8')
+        direct = set(re.findall(r'extern "(rocksdb_sst_file_manager_\w+)" @header\("rocksdb/c.h"\)', source))
+        if len(direct) != 10:
+            raise RuntimeError('Unexpected direct SST manager bindings')
+    traced = set()
+    for group, (pattern, count) in SST_GROUPS.items():
+        name = rf'\b(rocksdb_(?:{pattern}))'
+        public = set(re.findall(name + r'\s*\(', declarations))
+        exports = set(re.findall(name + r'\s*$', symbols, re.M))
+        expected = 0 if group == 'manager' and not windows else count
+        if len(public) != expected or exports != public:
+            raise RuntimeError(f'Unexpected SST {group} declarations or exports ({len(public)}, {len(exports)})')
+        groups[group] = sorted(public)
+        traced.update(public - direct)
+    if not direct <= set(groups['manager']):
+        raise RuntimeError('SST manager binding absent from SDK')
+    return {'groups': groups, 'directBindings': sorted(direct), 'traced': len(traced)}, sorted(traced)
+
+
+def public_references(src, metadata, declarations, symbols, windows, timeout):
+    """Measure name coverage separately from traced calls and ABI checks."""
+    declared = set(re.findall(r'\b(rocksdb_\w+)\s*\(', declarations))
+    exports = set(re.findall(r'\b(rocksdb_\w+)\s*$', symbols, re.M))
+    bridge = src / 'native' / metadata['native']['loadName']
+    command = ['objdump', '-p'] if windows else ['nm', '-D', '--undefined-only']
+    imports = subprocess.check_output([*command, str(bridge)], timeout=timeout).decode('utf-8', 'replace')
+    native = set(re.findall(r'\b(rocksdb_\w+)\s*$', imports, re.M))
+    direct = set()
+    for name in metadata['artifact']['xlSources']:
+        source = (src / name).read_text(encoding='utf-8')
+        direct.update(re.findall(r'^\s*(?:export\s+)?extern\s+"(rocksdb_\w+)"', source, re.M))
+    missing = (native | direct) - exports
+    if missing:
+        raise RuntimeError(f'RocksDB references missing from the runtime: {sorted(missing)}')
+    public = declared & exports
+    return {'headerFunctionNames': len(declared), 'runtimeExportsMatchedToHeader': len(public),
+            'bridgeImports': len(native), 'directDeclarations': len(direct), 'both': len(native & direct),
+            'publicNamesReferenced': len(public & (native | direct)),
+            'publicNamesWithoutReference': sorted(public - (native | direct)),
+            'declaredNotExported': sorted(declared - exports)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cli', type=Path, required=True)
@@ -49,6 +104,8 @@ def main():
     parser.add_argument('--receipt', type=Path, required=True)
     parser.add_argument('--timeout', type=int, default=90)
     parser.add_argument('--include-indexed', action='store_true')
+    parser.add_argument('--include-sst', action='store_true',
+                        help='Trace SST, metadata and timestamp adapters. List direct xlang declarations separately.')
     args = parser.parse_args()
     cli = args.cli.resolve(strict=True)
     src = args.package_root.resolve(strict=True) / 'rocksdb'
@@ -59,11 +116,12 @@ def main():
         raise RuntimeError(f'Unexpected transaction API inventory ({len(names)}). Review the SDK change.')
     windows = os.name == 'nt'
     indexed = {}
-    if args.include_indexed:
-        api = set(re.findall(r'\b(rocksdb_(?:writebatch_wi_\w+|write_writebatch_wi))\s*\(', declarations))
+    if args.include_indexed or args.include_sst:
         sdk = src / 'native' / ('librocksdb.dll' if windows else 'librocksdb.so.9.11')
         command = ['objdump', '-p'] if windows else ['nm', '-D', '--defined-only']
         symbols = subprocess.check_output([*command, str(sdk)], timeout=args.timeout).decode('utf-8', 'replace')
+    if args.include_indexed:
+        api = set(re.findall(r'\b(rocksdb_(?:writebatch_wi_\w+|write_writebatch_wi))\s*\(', declarations))
         exports = set(re.findall(r'\b(rocksdb_(?:writebatch_wi_\w+|write_writebatch_wi))\s*$', symbols, re.M))
         unsupported = {'rocksdb_writebatch_wi_delete_range' + suffix for suffix in ('', '_cf', 'v', 'v_cf')}
         warnings = set(re.findall(r'DO NOT USE - (rocksdb_writebatch_wi_\w+) is not yet supported',
@@ -74,6 +132,10 @@ def main():
         indexed = {'declared': len(api), 'unexported': sorted(api - exports),
                    'unsupportedBySdk': sorted(unsupported), 'traced': len(exports - unsupported)}
         names.extend(sorted(exports - unsupported))
+    sst = {}
+    if args.include_sst:
+        sst, sst_names = sst_inventory(src, declarations, symbols, windows)
+        names.extend(sst_names)
     with tempfile.TemporaryDirectory(prefix='xlang-rocksdb-trace-') as directory:
         work = Path(directory).resolve()
         pkg = work / 'rocksdb'
@@ -120,11 +182,15 @@ def main():
                   'headerSha256': digest(header), 'candidateSha256': candidate,
                   'traceBridgeSha256': digest(bridge), 'runtimeSha256': checks['runtime_sha256'],
                   'sourceSha256': checks['source_sha256'], 'results': checks['results'],
-                  'declared': len(names) + sum(len(indexed.get(key, [])) for key in ('unexported', 'unsupportedBySdk')),
+                  'declared': len(names) + len(sst.get('directBindings', [])) +
+                              sum(len(indexed.get(key, [])) for key in ('unexported', 'unsupportedBySdk')),
                   'calls': {name: {mode: seen[name] for mode, seen in counts.items()} for name in names},
                   'missing': missing}
         if indexed:
             report['indexed'] = indexed
+        if sst:
+            report['sst'] = sst
+            report['publicReferences'] = public_references(src, metadata, declarations, symbols, windows, args.timeout)
         args.receipt.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
         for mode, seen in counts.items():
             print(f'{mode}: {len(seen)}/{len(names)} targeted functions, {sum(seen.values())} calls')

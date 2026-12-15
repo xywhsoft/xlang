@@ -1,0 +1,79 @@
+import rocksdb
+
+class Guard
+    rocksdb.SstFileWriter? writer = null
+    bool guarded
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto state = Guard()
+    rocksdb.IndexedComparator compare = func(rocksdb.BatchSlice a, rocksdb.BatchSlice b) as c_int
+        auto active = state.writer
+        if active != null then
+            try
+                active.close()
+            catch RuntimeError
+                state.guarded = true
+            end
+        end
+        if a.length < b.length then return c_int(25) end
+        if a.length > b.length then return c_int(-16) end
+        return c_int(0)
+    end
+    auto writer = rocksdb.SstFileWriter(comparator=compare, comparatorName="test.LengthDescending")
+    state.writer = writer
+    writer.open(path + "-custom.sst")
+    writer.put(b"zzz", b"first")
+    writer.put(b"a", b"last")
+    writer.finish()
+    assert state.guarded
+    state.writer = null
+    writer.close()
+
+    auto broken = rocksdb.SstFileWriter(comparator=func(rocksdb.BatchSlice a, rocksdb.BatchSlice b) as c_int
+        throw RuntimeError "cannot order"
+    end, comparatorName="test.Broken")
+    broken.open(path + "-broken.sst")
+    bool failure = false
+    try
+        broken.put(b"a", b"x")
+        broken.put(b"b", b"y")
+    catch RuntimeError
+        failure = true
+    end
+    assert failure
+    bool poisoned = false
+    try
+        broken.finish()
+    catch RuntimeError
+        poisoned = true
+    end
+    assert poisoned
+    broken.close()
+
+    auto ordered = rocksdb.SstFileWriter(rocksdb.REVERSE_BYTEWISE)
+    ordered.open(path + "-reverse.sst")
+    ordered.put(b"z", b"first")
+    bool duplicate = false
+    try
+        ordered.put(b"z", b"duplicate")
+    catch RuntimeError error
+        duplicate = string.indexOf(error.message, "order") >= 0
+    end
+    assert duplicate
+    ordered.put(b"a", b"last")
+    ordered.finish()
+    ordered.close()
+    ordered.close()
+    auto db, columns = rocksdb.openColumnFamilies(path, ["default"], options=rocksdb.REVERSE_BYTEWISE)
+    db.ingestExternalFiles([path + "-reverse.sst"])
+    assert (db.get(b"a") ?? b"") == b"last"
+    auto meta = db.columnFamilyMetadata()
+    assert meta.fileCount == 1
+    columns[0].close()
+    db.close()
+    print("RocksDB SST comparator and state guards ok")
+    return 0
+end

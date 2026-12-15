@@ -164,6 +164,81 @@ transaction with its normal conflict checks.
 See `test/rocksdb_indexed.xl`, `test/rocksdb_records.xl` and
 `test/rocksdb_comparator.xl` for complete examples.
 
+## External SST files
+
+Run `examples/ingest.xl` with `XLANG_KV_PATH` set to a fresh database path.
+The parent directory must already exist and be writable. The example creates
+a sibling SST and imports a copy. Use new file names because opening an SST
+for writing can truncate an existing file.
+
+```xl
+auto writer = rocksdb.SstFileWriter()
+writer.open(file)
+writer.put(b"alice", b"green")
+writer.put(b"bob", b"blue")
+writer.finish()
+writer.close()
+db.ingestExternalFiles([file])
+auto info = db.columnFamilyMetadata()
+```
+
+- Write point keys in strict comparator order. Binary keys and values may be
+  empty. `add` is the older spelling of `put`. The other operations are
+  `merge`, `remove` and half-open `removeRange`. Configure the matching merge
+  operator on the destination, for example `uint64Add=true` for little-endian
+  counters. A writer can open the next file after a successful `finish()`.
+  `fileSize()` reports the native size estimate during writes and final bytes
+  after finish. Closing an unfinished writer abandons the file. Do not import
+  abandoned or failed files.
+- `ingestExternalFiles(files, family)` accepts one or more paths for the same
+  column. Omitting the column uses the default. With `moveFiles=true` RocksDB
+  can remove sources on success. The default is to copy. The defaults for
+  `snapshotConsistency`, `allowGlobalSeqno` and `allowBlockingFlush` are true.
+  Disabling them can expose ingested keys in older snapshots or reject
+  overlapping files. Both `ingestBehind` and `failIfNotBottommostLevel` default
+  to false. To backfill without overwriting newer values, use
+  `options=rocksdb.ALLOW_INGEST_BEHIND` from database creation onward and
+  `ingestBehind=true` on ingestion. This uses universal compaction.
+- `columnFamilyMetadata(family)` returns a snapshot of the column name, size,
+  file count and levels. Each level includes its number, size and files.
+  The relative file names, directories, sizes and binary smallest/largest keys
+  remain valid after database close. Physical files can change during compaction.
+- `SstFileWriter`, `openColumnFamilies` and `openColumnFamiliesReadOnly` accept
+  an `options` string in the locked RocksDB parser's syntax. Open flags and
+  an explicitly enabled uint64 merge operator take precedence. Newly created
+  columns inherit the configured options. Use the same comparator for writing,
+  ingestion and reopening. Both SDKs can silently ignore unknown comparator
+  names. Use `rocksdb.REVERSE_BYTEWISE` for descending byte order.
+- To export for an external database with a custom order, supply a synchronous
+  `comparator` and its persistent `comparatorName` to the writer. The callback
+  borrows two `BatchSlice` inputs and returns a signed comparison. The writer
+  retains it until close. Reentry is forbidden. A callback exception invalidates
+  the writer. The database must implement exactly the same order independently.
+  The writer callback is never installed on RocksDB background threads.
+
+## Timestamped data
+
+Use `options=rocksdb.UINT64_TIMESTAMPS` on both the SST writer and database.
+Timestamps for this comparator are eight little-endian bytes. Write newest
+versions first for each key in an SST. Both writers and databases expose
+`putAt(key, timestamp, value)` and `removeAt(key, timestamp)`. The database
+also provides `singleDeleteAt` for a key written exactly once since its last
+single deletion. Pass a column as the last argument for named columns.
+
+`getAt(key, timestamp, family, snapshot)` reads the newest version at or below
+the requested time and returns its value and actual timestamp, or null.
+`multiGetAt(keys, timestamp, families, snapshot)` keeps the input order and
+duplicates, with separate found, errorMessage, value and timestamp fields.
+The optional snapshot also constrains visibility by sequence number. Supply
+one family per key or omit the entire family list. See `test/rocksdb_timestamps.xl`.
+
+The 11.1.1 Windows package also exposes `SstFileManager`. Its
+`openColumnFamilies` associates the manager and its environment with the
+database. Set the size limit, compaction buffer, deletion rate and trash
+ratio and query current usage as in `test/rocksdb_sst_manager.xl`. Closing
+the manager or environment does not invalidate existing databases. The
+9.11.2 Linux SDK has no C interface for this manager.
+
 ## Pinned and batched reads
 
 `getPinned(key, family)` returns null for missing keys. For a hit, `size()`

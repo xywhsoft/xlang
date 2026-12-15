@@ -7,6 +7,7 @@
 
 #if defined(XL_KV_ROCKSDB)
 #include <rocksdb/c.h>
+#include "../include/rocksdb_recovery_abi.h"
 #define ENGINE(name) XL_KV_JOIN(rocksdb_, name)
 typedef rocksdb_t Database;
 #else
@@ -37,6 +38,10 @@ typedef struct {
     struct XlRocksTransaction *prepared;
     atomic_bool prepared_lock;
     int uint64_add;
+    rocksdb_options_t *column_options;
+#ifdef _WIN32
+    void *sst_environment;
+#endif
 #else
     XlLevelDependencies dependencies;
 #endif
@@ -44,6 +49,9 @@ typedef struct {
 
 #ifdef XL_KV_ROCKSDB
 static void discard_recovered_handles(XlKvDatabase *db);
+#ifdef _WIN32
+static void attach_sst_manager(XlKvDatabase *db, rocksdb_options_t *options, void *manager);
+#endif
 #endif
 
 typedef struct {
@@ -177,6 +185,10 @@ void XL_KV(close)(void *handle)
         if (database->database) rocksdb_optimistictransactiondb_close_base_db(database->database);
         rocksdb_optimistictransactiondb_close(database->optimistic_db);
     } else if (database->database) rocksdb_close(database->database);
+    if (database->column_options) rocksdb_options_destroy(database->column_options);
+#ifdef _WIN32
+    xl_rocksdb_environment_close(database->sst_environment);
+#endif
 #else
     if (database->database) ENGINE(close)(database->database);
     xl_level_dependencies_release(&database->dependencies);
@@ -284,6 +296,7 @@ void XL_KV(free_text)(void *data)
 #include "rocksdb_transactions.inc"
 #include "rocksdb_reads.inc"
 #include "rocksdb_indexed.inc"
+#include "rocksdb_sst.inc"
 #else
 _Static_assert(leveldb_no_compression == 0 && leveldb_snappy_compression == 1,
                "LevelDB compression constants used by xlang");

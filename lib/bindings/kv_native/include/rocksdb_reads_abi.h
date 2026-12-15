@@ -21,4 +21,7 @@ XL_ROCKS_API int xl_rocksdb_multi_get(void *handle, void *database, void *transa
 XL_ROCKS_API void *xl_rocksdb_multi_error(void *handle, size_t index);
 XL_ROCKS_API void xl_rocksdb_multi_take(void *handle, size_t index, void **data, size_t *size);
 
+XL_ROCKS_API void *xl_rocksdb_multi_create_at(size_t count, int with_columns);
+XL_ROCKS_API int xl_rocksdb_multi_get_at(void *handle, void *database, void *view, const XlRocksKey *keys, size_t count, const char *ts, size_t width);
+XL_ROCKS_API void xl_rocksdb_multi_take_timestamp(void *handle, size_t index, void **data, size_t *width);
 #endif

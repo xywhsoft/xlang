@@ -1,0 +1,85 @@
+extern "rocksdb_sst_file_manager_t*" class _SstManager @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_rocksdb_manager_create" @header("rocksdb_sst_abi.h") @no_raise func _managerCreate(point environment) as point
+extern "xl_rocksdb_manager_close" @header("rocksdb_sst_abi.h") @no_raise func _managerClose(point handle)
+extern "xl_rocksdb_manager_native" @header("rocksdb_sst_abi.h") @no_raise func _managerNative(point handle) as _SstManager
+extern "rocksdb_sst_file_manager_set_max_allowed_space_usage" @header("rocksdb/c.h") @no_raise func _setSpaceLimit(_SstManager handle, uint64 limit)
+extern "rocksdb_sst_file_manager_set_compaction_buffer_size" @header("rocksdb/c.h") @no_raise func _setCompactionBuffer(_SstManager handle, uint64 size)
+extern "rocksdb_sst_file_manager_is_max_allowed_space_reached" @header("rocksdb/c.h") @no_raise func _spaceReached(_SstManager handle) as bool
+extern "rocksdb_sst_file_manager_is_max_allowed_space_reached_including_compactions" @header("rocksdb/c.h") @no_raise func _spaceReachedCompactions(_SstManager handle) as bool
+extern "rocksdb_sst_file_manager_get_total_size" @header("rocksdb/c.h") @no_raise func _totalSize(_SstManager handle) as uint64
+extern "rocksdb_sst_file_manager_get_delete_rate_bytes_per_second" @header("rocksdb/c.h") @no_raise func _deleteRate(_SstManager handle) as int64
+extern "rocksdb_sst_file_manager_set_delete_rate_bytes_per_second" @header("rocksdb/c.h") @no_raise func _setDeleteRate(_SstManager handle, int64 rate)
+extern "rocksdb_sst_file_manager_get_max_trash_db_ratio" @header("rocksdb/c.h") @no_raise func _trashRatio(_SstManager handle) as c_double
+extern "rocksdb_sst_file_manager_set_max_trash_db_ratio" @header("rocksdb/c.h") @no_raise func _setTrashRatio(_SstManager handle, c_double ratio)
+extern "rocksdb_sst_file_manager_get_total_trash_size" @header("rocksdb/c.h") @no_raise func _trashSize(_SstManager handle) as uint64
+
+export class SstFileManager
+    private point native
+
+    create(Environment? environment = null)
+        point source = null
+        if environment != null then source = environment._handle() end
+        self.native = _managerCreate(source)
+        if self.native == null then throw RuntimeError "Unable to allocate RocksDB SST manager" end
+    end
+
+    destroy()
+        _managerClose(self.native)
+    end
+
+    func close()
+        point saved = self.native
+        self.native = null
+        _managerClose(saved)
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "RocksDB SST manager is closed" end
+        return self.native
+    end
+
+    func openColumnFamilies(string path, array<string> names, bool createIfMissing = true,
+        bool createMissingFamilies = false, bool syncWrite = false, bool uint64Add = false, string options = "") as (Database,array<ColumnFamily>)
+        return _openColumns(path, names, createIfMissing, createMissingFamilies, syncWrite, false, false, uint64Add, options, self.checked())
+    end
+
+    func setMaxAllowedSpaceUsage(uint64 limit)
+        _setSpaceLimit(_managerNative(self.checked()), limit)
+    end
+
+    func setCompactionBufferSize(uint64 size)
+        _setCompactionBuffer(_managerNative(self.checked()), size)
+    end
+
+    func isMaxAllowedSpaceReached(bool includingCompactions = false) as bool
+        if includingCompactions then return _spaceReachedCompactions(_managerNative(self.checked())) end
+        return _spaceReached(_managerNative(self.checked()))
+    end
+
+    func totalSize() as uint64
+        return _totalSize(_managerNative(self.checked()))
+    end
+
+    func deleteRateBytesPerSecond() as int64
+        return _deleteRate(_managerNative(self.checked()))
+    end
+
+    func setDeleteRateBytesPerSecond(int64 rate)
+        _setDeleteRate(_managerNative(self.checked()), rate)
+    end
+
+    func maxTrashDbRatio() as c_double
+        return _trashRatio(_managerNative(self.checked()))
+    end
+
+    func setMaxTrashDbRatio(c_double ratio)
+        _setTrashRatio(_managerNative(self.checked()), ratio)
+    end
+
+    func totalTrashSize() as uint64
+        return _trashSize(_managerNative(self.checked()))
+    end
+end

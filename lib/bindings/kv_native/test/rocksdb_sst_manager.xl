@@ -1,0 +1,47 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto manager = rocksdb.SstFileManager()
+    manager.setMaxAllowedSpaceUsage(104857600)
+    manager.setCompactionBufferSize(1024)
+    assert not manager.isMaxAllowedSpaceReached()
+    assert not manager.isMaxAllowedSpaceReached(true)
+    manager.setDeleteRateBytesPerSecond(1048576)
+    manager.setMaxTrashDbRatio(0.25)
+    assert manager.deleteRateBytesPerSecond() == 1048576
+    assert manager.maxTrashDbRatio() == 0.25 and manager.totalTrashSize() == 0
+    auto db, columns = manager.openColumnFamilies(path, ["default"])
+    db.put(b"key", b"stored")
+    db.flush()
+    assert manager.totalSize() > 0
+    manager.setMaxAllowedSpaceUsage(1)
+    assert manager.isMaxAllowedSpaceReached() and manager.isMaxAllowedSpaceReached(true)
+    manager.setMaxAllowedSpaceUsage(0)
+    manager.close()
+    manager.close()
+    bool closed = false
+    try
+        manager.totalSize()
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    db.put(b"second", b"live")
+    db.flush()
+    columns[0].close()
+    db.close()
+    auto envStore = rocksdb.Environment(true)
+    auto memory = rocksdb.SstFileManager(envStore)
+    envStore.close()
+    auto ephemeral, refs = memory.openColumnFamilies("/mem-db", ["default"])
+    memory.close()
+    ephemeral.put(b"x", b"mem")
+    ephemeral.flush()
+    ephemeral.close()
+    assert (refs[0].get(b"x") ?? b"") == b"mem"
+    refs[0].close()
+    print("RocksDB SST space manager lifetime ok")
+    return 0
+end

@@ -130,6 +130,11 @@ def main():
                                                'test/rocksdb_indexed.xl',
                                                'examples/indexed.xl', 'test/rocksdb_records.xl',
                                                'test/rocksdb_comparator.xl', 'test/rocksdb_indexed_native.c',
+                                               'src/rocksdb_sst.xl', 'include/rocksdb_sst_abi.h',
+                                               'examples/ingest.xl', 'test/rocksdb_sst.xl',
+                                               'test/rocksdb_ingest.xl', 'test/rocksdb_sst_comparator.xl',
+                                               'test/rocksdb_timestamps.xl', 'test/rocksdb_sst_errors.xl',
+                                               'test/rocksdb_sst_native.c',
                                                'include/rocksdb_columns_abi.h', 'examples/column_families.xl',
                                                'test/rocksdb_columns.xl', 'test/rocksdb_columns_native.c')})
         methods = (BINDING / 'src/rocksdb_methods.xl.in').read_text(encoding='utf-8').rstrip()
@@ -138,6 +143,8 @@ def main():
             methods += (BINDING / 'src/rocksdb_import_methods.xl.in').read_text(encoding='utf-8').rstrip()
             files.update({name: name for name in ('src/rocksdb_import.xl', 'test/rocksdb_import.xl')})
             files['test/rocksdb_indexed_pins.xl'] = 'test/rocksdb_indexed_pins.xl'
+            files['src/rocksdb_sst_manager.xl'] = 'src/rocksdb_sst_manager.xl'
+            files['test/rocksdb_sst_manager.xl'] = 'test/rocksdb_sst_manager.xl'
     for template, staged in files.items():
         path = destination / staged
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -182,14 +189,19 @@ def main():
         tests.extend(('test/rocksdb_transactions.xl', 'test/rocksdb_prepare.xl', 'test/rocksdb_reads.xl'))
         tests.extend(('test/rocksdb_restart.xl', 'test/rocksdb_replay.xl', 'test/rocksdb_merge.xl'))
         sources.append('src/rocksdb_indexed.xl')
+        sources.append('src/rocksdb_sst.xl')
+        tests.extend(('test/rocksdb_sst.xl', 'test/rocksdb_ingest.xl', 'test/rocksdb_sst_comparator.xl',
+                      'test/rocksdb_timestamps.xl', 'test/rocksdb_sst_errors.xl'))
         tests.extend(('test/rocksdb_indexed.xl', 'test/rocksdb_records.xl', 'test/rocksdb_comparator.xl'))
         if windows:
             sources.append('src/rocksdb_import.xl')
             tests.append('test/rocksdb_import.xl')
             tests.append('test/rocksdb_indexed_pins.xl')
+            sources.append('src/rocksdb_sst_manager.xl')
+            tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.5.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.6.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

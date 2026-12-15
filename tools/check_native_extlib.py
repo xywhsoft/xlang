@@ -228,6 +228,15 @@ def main():
                           'test/rocksdb_comparator.xl': 'RocksDB indexed comparator lifetime ok'})
         if 'test/rocksdb_indexed_pins.xl' in metadata['coverage']['tests']:
             cases['test/rocksdb_indexed_pins.xl'] = 'RocksDB indexed pinned reads ok'
+        if 'test/rocksdb_sst.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/ingest.xl': 'RocksDB external SST example ok',
+                          'test/rocksdb_sst.xl': 'RocksDB multi-file ingestion and metadata ok',
+                          'test/rocksdb_ingest.xl': 'RocksDB ingestion policies and snapshots ok',
+                          'test/rocksdb_sst_comparator.xl': 'RocksDB SST comparator and state guards ok',
+                          'test/rocksdb_timestamps.xl': 'RocksDB timestamped files and historical reads ok',
+                          'test/rocksdb_sst_errors.xl': 'RocksDB SST failure recovery ok'})
+        if 'test/rocksdb_sst_manager.xl' in metadata['coverage']['tests']:
+            cases['test/rocksdb_sst_manager.xl'] = 'RocksDB SST space manager lifetime ok'
     if args.name == 'pdf' and 'test/object_graph.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/inspect.xl': 'PDF page inspection ok',
                  'test/object_graph.xl': 'PDF object graph and read streams ok'}
@@ -546,6 +555,8 @@ def main():
             test_fixtures.append(package / 'test/rocksdb_transactions_native.c')
         if 'test/rocksdb_indexed.xl' in cases:
             test_fixtures.append(package / 'test/rocksdb_indexed_native.c')
+        if 'test/rocksdb_sst.xl' in cases:
+            test_fixtures.append(package / 'test/rocksdb_sst_native.c')
     if args.name == 'pdf' and 'test/object_graph.xl' in cases:
         test_fixtures.append(package / 'test/stream_native.c')
     if args.name == 'pdf' and 'test/writing.xl' in cases:

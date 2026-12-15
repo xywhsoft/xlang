@@ -1,0 +1,74 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    string first = path + "-part 1.sst"
+    string second = path + "-part 2.sst"
+    auto writer = rocksdb.SstFileWriter()
+    writer.open(first)
+    writer.add(b"", b"")
+    writer.put(b"a\0", b"v\0x")
+    writer.put(b"b\xff", b"tail")
+    writer.finish()
+    uint64 size1 = writer.fileSize()
+    writer.open(second)
+    writer.put(b"w\0", b"one")
+    writer.put(b"z\0", b"two")
+    writer.finish()
+    uint64 size2 = writer.fileSize()
+    writer.close()
+    auto db, columns = rocksdb.openColumnFamilies(path, ["default", "items"], true, true, uint64Add=true)
+    auto items = columns[1]
+    auto empty = db.columnFamilyMetadata(items)
+    assert empty.fileCount == 0
+    bool failed = false
+    try
+        db.ingestExternalFiles([first, path + "-missing.sst"], items)
+    catch RuntimeError error
+        failed = error.message != ""
+    end
+    assert failed and items.get(b"a\0") == null
+    db.ingestExternalFiles([first, second], items, snapshotConsistency=false, failIfNotBottommostLevel=true)
+    auto info = db.columnFamilyMetadata(items)
+    assert info.fileCount == 2 and info.name == "items" and info.size == size1 + size2
+    assert db.get(b"a\0") == null and (items.get(b"a\0") ?? b"") == b"v\0x"
+    auto blank = items.get(b"")
+    if blank == null then throw RuntimeError "Lost empty key" end
+    assert blank == b""
+    auto edits = rocksdb.SstFileWriter()
+    edits.open(path + "-edits.sst")
+    edits.remove(b"a\0")
+    edits.merge(b"c", b"\x03\0\0\0\0\0\0\0")
+    edits.removeRange(b"w", b"z")
+    edits.finish()
+    edits.close()
+    items.put(b"c", b"\x01\0\0\0\0\0\0\0")
+    db.ingestExternalFiles([path + "-edits.sst"], items)
+    assert items.get(b"a\0") == null and items.get(b"w\0") == null
+    assert (items.get(b"c") ?? b"") == b"\x04\0\0\0\0\0\0\0"
+    assert (items.get(b"z\0") ?? b"") == b"two"
+    for column in columns
+        column.close()
+    end
+    db.close()
+    int seen = 0
+    for level in info.levels
+        assert int(level.level) >= 0
+        uint64 total = 0
+        for file in level.files
+            assert file.directory != "" and file.relativeFilename != ""
+            if file.smallestKey == b"" then
+                assert file.largestKey == b"b\xff" and file.size == size1
+            else
+                assert file.smallestKey == b"w\0" and file.largestKey == b"z\0" and file.size == size2
+            end
+            seen += 1
+            total += file.size
+        end
+        assert total == level.size
+    end
+    assert seen == 2 and empty.fileCount == 0
+    print("RocksDB multi-file ingestion and metadata ok")
+    return 0
+end

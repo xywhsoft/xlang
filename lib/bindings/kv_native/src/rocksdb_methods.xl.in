@@ -57,6 +57,55 @@
         _raise(failure)
     end
 
+    func ingestExternalFiles(array<string> files, ColumnFamily? family = null, bool moveFiles = false,
+        bool snapshotConsistency = true, bool allowGlobalSeqno = true, bool allowBlockingFlush = true,
+        bool ingestBehind = false, bool failIfNotBottommostLevel = false)
+        point db = self.checkedHandle()
+        if files.length < 1 or files.length > 2147483647 then throw ValueError "Invalid number of SST files" end
+        for path in files
+            _checkPath(path)
+        end
+        _checkRocks(_ingest(db, _transactionColumn(db, family), files, files.length, c_int(moveFiles),
+            c_int(snapshotConsistency), c_int(allowGlobalSeqno), c_int(allowBlockingFlush),
+            c_int(ingestBehind), c_int(failIfNotBottommostLevel)))
+    end
+
+    func columnFamilyMetadata(ColumnFamily? family = null) as ColumnFamilyMetadata
+        point db = self.checkedHandle()
+        return _readColumnMetadata(_columnMetadata(db, _transactionColumn(db, family)))
+    end
+
+    func putAt(bytes key, bytes timestamp, bytes value, ColumnFamily? family = null)
+        point db = self.checkedHandle()
+        if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
+        _raise(_putAt(db, _transactionColumn(db, family), key, timestamp, value))
+    end
+
+    func removeAt(bytes key, bytes timestamp, ColumnFamily? family = null)
+        point db = self.checkedHandle()
+        if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
+        _raise(_removeAt(db, _transactionColumn(db, family), key, timestamp))
+    end
+
+    func singleDeleteAt(bytes key, bytes timestamp, ColumnFamily? family = null)
+        point db = self.checkedHandle()
+        if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
+        _raise(_singleDeleteAt(db, _transactionColumn(db, family), key, timestamp))
+    end
+
+    func multiGetAt(array<bytes> keys, bytes timestamp, array<ColumnFamily>? families = null,
+        Snapshot? snapshot = null) as array<TimestampedReadResult>
+        point db = self.checkedHandle()
+        if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
+        return _multiReadAt(db, keys, timestamp, families, _indexedSnapshot(db, snapshot))
+    end
+
+    func getAt(bytes key, bytes timestamp, ColumnFamily? family = null, Snapshot? snapshot = null) as TimestampedValue?
+        point db = self.checkedHandle()
+        if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
+        return _readVersion(_getAt(db, _transactionColumn(db, family), _indexedSnapshot(db, snapshot), key, timestamp))
+    end
+
     func latestSequence() as uint64
         return _latestSequence(self.checkedHandle())
     end
