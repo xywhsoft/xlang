@@ -64,11 +64,14 @@ def main():
                 if 'hit=0' in text:break
             else:raise AssertionError('incomplete native allocation prefix')
             prefixes.append(dict(Optimization=opt,Lane='native-allocation',Runs=at+1,Complete=True))
-        mutations=[('missing-frame-cleanup','outcome=frame->layoutV2 ? xl6ActivationCaptureRuntimeV2Get()->Cleanup(frame->layoutV2,data,frame->bytes,(xl6_error_result){true,NULL}) :','outcome=frame->layoutV2 ? (xl6_error_result){true,NULL} :'),
+        mutations=[('missing-frame-cleanup','outcome=frame->layoutV2 ? (frame->graph ? xl6ActivationCaptureRuntimeV3Get() : xl6ActivationCaptureRuntimeV2Get())->Cleanup(frame->layoutV2,data,frame->bytes,(xl6_error_result){true,NULL}) :','outcome=frame->layoutV2 ? (xl6_error_result){true,NULL} :'),
             ('missing-item-cleanup','if(v2){\n        xl6_error_result r=','if(v2)return;\n    if(v2){\n        xl6_error_result r='),
             ('wrong-native-item-owner','if(v2)return v2->slots[0].value.kind!=XL6_CAPTURE_TRIVIAL;','if(v2)return false;')]
         for name,old,new in mutations:
-            body=(root/'src/runtime/xl6_generator.c').read_text(encoding='utf-8-sig');assert body.count(old)==1,name
+            body=(root/'src/runtime/xl6_generator.c').read_text(encoding='utf-8-sig')
+            control=(root/'src/runtime/xl6_generator_control.h').read_text(encoding='utf-8-sig')
+            body=body.replace('#include "xl6_generator_control.h"',control)
+            assert body.count(old)==1,name
             bad=out/(name+'.c');bad.write_text(body.replace(old,new),encoding='utf-8');obj=out/(name+'.o');binary=out/(name+ext)
             run(name+'-compile',[cc,*flags,'-Isrc/runtime','-O0','-c',bad,'-o',obj]);providers=selected['O0'].copy();providers[1+suppliers.index('src/runtime/xl6_generator.c')]=obj
             run(name+'-link',[cc,*flags,'-O0',host,*providers,*systems,'-o',binary]);run(name+'-refused',[binary],True)
