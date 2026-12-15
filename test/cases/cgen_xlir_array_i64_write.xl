@@ -302,6 +302,38 @@ func reserve_payload(bytes payload) as int
     return values.capacity()
 end
 
+// The lowered cursor and latch determine eligibility, including when
+// the source spells out the default start or stride.
+func explicit_ranges(int size, int limit) as int
+    array<int> values = array<int>[]
+    assert values.resize(size)
+    for i in range(0, limit)
+        values[i] = i + 10
+    end
+    for i in range(0, limit, 1)
+        values[i] = i + 20
+    end
+    if size == 0 then return 0 end
+    return values[0] + values[-1]
+end
+
+func check_sparse_ranges(int size)
+    array<int> values = array<int>[]
+    assert values.resize(size)
+    for i in range(1, size)
+        values[i] = i + 10
+    end
+    assert values[0] == 0 and values[1] == 11
+    for i in range(0, size, 2)
+        values[i] = i + 20
+    end
+    assert values[0] == 20 and values[1] == 11 and values[2] == 22
+    for i in range(size - 1, 0, -2)
+        values[i] = i + 30
+    end
+    assert values[0] == 20 and values[-1] == size + 29 and values[-2] == size + 18
+end
+
 assert build_values(0) == 0
 assert build_values(1) == 8589934602
 assert build_values(513) == 4294959108
@@ -338,3 +370,13 @@ assert fill_sized(19, 17) == 100 and fill_sized(19, 19) == 218
 assert fill_reserved(513) == -15874
 assert resize_shared(23) == 122 and resize_after_call(23) == -47
 assert reserve_payload(b"\xff\x00A") >= 3
+assert explicit_ranges(0, 0) == 0 and explicit_ranges(7, -1) == 0
+assert explicit_ranges(7, 7) == 46 and explicit_ranges(7, 6) == 20
+check_sparse_ranges(8)
+bool short_range = false
+try
+    explicit_ranges(7, 8)
+catch RangeError
+    short_range = true
+end
+assert short_range

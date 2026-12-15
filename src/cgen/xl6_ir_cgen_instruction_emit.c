@@ -1038,9 +1038,8 @@ static bool xl6IrCgenLocalXvalueSlot(const XL6_IrModule* module,const XL6_IrFunc
           !xl6IrCgenParameterAbiIsIndirect(xl6IrCgenStorageParameterAbi(module,slot,NULL))));
 }
 
-/* The canonical one-argument range starts at zero and advances by one.
- * Prove that the entry block still indexes by its published cursor and
- * recover the upper limit captured before iteration. */
+/* Prove the zero-based unit progression from the lowered stores, guard
+ * and latch. Explicit zero and unit arguments can produce the same loop. */
 static const XL6_IrInstruction* xl6IrCgenUnitRangeLimit(const XL6_IrModule* module,
     const XL6_IrFunction* function,const XL6_IrInstruction* access,size_t index,
     const XL6_IrInstruction* receiver)
@@ -1066,13 +1065,13 @@ static const XL6_IrInstruction* xl6IrCgenUnitRangeLimit(const XL6_IrModule* modu
         receiver<binding+1 || receiver>=access || cursor->kind!=XL6_IR_INSTR_LOAD ||
         !xl6IrCgenDirectScalarStore(module,function,binding) || binding->targetSymbol!=subscript->targetSymbol ||
         module->operands[binding->firstOperand]!=cursor->result) return NULL;
-    const XL6_IrNode* loop=xl6IrNodeGet(module,binding->origin);
-    if (!loop || loop->sourceKind!=XL6_AST_FOR || loop->childCount!=3 ||
-        loop->loopAbi!=XL6_IR_LOOP_ABI_RANGE_I64_VALUE) return NULL;
-    const XL6_IrIntrinsicCall* range=xl6IrIntrinsicCallGet(module,module->children[loop->firstChild+1]);
-    if (!range || range->kind!=XL6_IR_INTRINSIC_RANGE || range->operandCount!=1) return NULL;
     const XL6_IrStorage* indexSlot=xl6IrCgenStorageGet(module,binding->targetSymbol);
-    if (indexSlot->kind!=XL6_IR_STORAGE_LOCAL) return NULL;
+    const XL6_IrType* type=xl6IrTypeGet(&module->types,binding->type);
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!type || type->cAbi!=XL6_IR_C_ABI_I64 || !xl6IrCgenScalarType(module,binding->type) ||
+        cursor->type!=binding->type || indexSlot->kind!=XL6_IR_STORAGE_LOCAL ||
+        !xl6IrCgenIndexBorrowSlots(module,table) || table->borrowSlots[indexSlot-module->storages].mayAlias)
+        return NULL;
 
     const XL6_IrBlock* positive=&module->blocks[bodyId-1];
     if (positive->instructionCount!=4) return NULL;
@@ -1086,7 +1085,15 @@ static const XL6_IrInstruction* xl6IrCgenUnitRangeLimit(const XL6_IrModule* modu
         module->operands[guard[2].firstOperand+1]!=guard[1].result ||
         guard[3].kind!=XL6_IR_INSTR_BRANCH || guard[3].trueTarget!=target ||
         guard[3].operandCount!=1 || module->operands[guard[3].firstOperand]!=guard[2].result ||
-        guard[3].origin!=binding->origin) return NULL;
+        guard[3].origin!=binding->origin || guard[3].falseTarget==target ||
+        function->entryBlock==target || function->entryBlock==header ||
+        guard[0].targetSymbol==guard[1].targetSymbol) return NULL;
+    for (unsigned k=0;k<2;++k) {
+        const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,guard[k].targetSymbol);
+        if (guard[k].type!=binding->type || !xl6IrCgenDirectScalarSlot(module,function,&guard[k]) ||
+            slot->kind!=XL6_IR_STORAGE_TEMPORARY || table->borrowSlots[slot-module->storages].mayAlias)
+            return NULL;
+    }
 
     const XL6_IrInstruction* first=module->instructions+function->firstInstruction;
     const XL6_IrInstruction* end=first+function->instructionCount;
@@ -1122,6 +1129,13 @@ static const XL6_IrInstruction* xl6IrCgenUnitRangeLimit(const XL6_IrModule* modu
     const XL6_IrInstruction* one=xl6IrCgenValueDefinition(module,module->operands[next->firstOperand+1],NULL);
     if (current!=advance-2 || current->kind!=XL6_IR_INSTR_LOAD || current->targetSymbol!=cursor->targetSymbol ||
         !one || one->kind!=XL6_IR_INSTR_CONST || !one->immediateText || strcmp(one->immediateText,"1LL")) return NULL;
+    const XL6_IrInstruction* chain[]={zero,one,current,next,cursor,guard,guard+1,guard+2};
+    for (size_t i=0;i<sizeof(chain)/sizeof(chain[0]);++i) {
+        const XL6_IrCgenValueSite* def=xl6IrCgenValueSite(module,chain[i]->result);
+        if (!def || def->reassigned || def->definition!=(size_t)(chain[i]-module->instructions)+1) return NULL;
+    }
+    if (zero->type!=binding->type || one->type!=binding->type ||
+        current->type!=binding->type || next->type!=binding->type) return NULL;
     XL6_IrValueId limit=module->operands[publish->firstOperand];
     const XL6_IrCgenValueSite* value=xl6IrCgenValueSite(module,limit);
     return value && !value->reassigned ? xl6IrCgenValueDefinition(module,limit,NULL) : NULL;
