@@ -1,0 +1,460 @@
+{
+  "schema": 1,
+  "date": "2026-12-15",
+  "package": "webview",
+  "version": "2.3.0",
+  "status": "candidate",
+  "sourceRevision": "c5ea0030bb4c07ec7ace73f6c58c68329085d49a",
+  "previousCandidate": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-webview-status-20261204.json",
+    "sha256": "edbc1b6da271dffdff94b8866d76453b071ca1a89867a02bd24fe3257d12673a"
+  },
+  "baseline": {
+    "version": "0.12.0",
+    "header": "https://raw.githubusercontent.com/webview/webview/0.12.0/core/include/webview/webview.h",
+    "headerSha256": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b",
+    "linuxGtkPatch": "lib/bindings/webview/native/webview-0.12.0-gtk-size.patch",
+    "patchSha256": "3c745e6183ee1c3d4a68014be8beb68c0c53b0b88d9031e3b0419e27ea148505",
+    "catalogTool": "tools/catalog_extlib_header.py",
+    "windowsTarget": "x86_64-w64-windows-gnu",
+    "linuxTarget": "x86_64-linux-gnu",
+    "declarationsAndMacrosIdentical": true,
+    "pinnedHeaderMismatchRejected": true
+  },
+  "coverage": {
+    "functions": {
+      "webview_bind": {
+        "signature": "webview_error_t (webview_t, const char *, void (*)(const char *, const char *, void *), void *)",
+        "binding": "Window.bindStatus",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_create": {
+        "signature": "webview_t (int, void *)",
+        "binding": "Window.tryCreate",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_destroy": {
+        "signature": "webview_error_t (webview_t)",
+        "binding": "Window.closeStatus",
+        "exampleTest": "test/hosted.xl"
+      },
+      "webview_dispatch": {
+        "signature": "webview_error_t (webview_t, void (*)(webview_t, void *), void *)",
+        "binding": "Window.dispatchStatus",
+        "exampleTest": "test/worker.xl"
+      },
+      "webview_eval": {
+        "signature": "webview_error_t (webview_t, const char *)",
+        "binding": "Window.evalStatus",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_get_native_handle": {
+        "signature": "void *(webview_t, webview_native_handle_kind_t)",
+        "binding": "Window.tryNativeHandle",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_get_window": {
+        "signature": "void *(webview_t)",
+        "binding": "Window.nativeWindow",
+        "exampleTest": "test/hosted.xl"
+      },
+      "webview_init": {
+        "signature": "webview_error_t (webview_t, const char *)",
+        "binding": "Window.initStatus",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_navigate": {
+        "signature": "webview_error_t (webview_t, const char *)",
+        "binding": "Window.navigateStatus",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_return": {
+        "signature": "webview_error_t (webview_t, const char *, int, const char *)",
+        "binding": "Window.returnStatus",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_run": {
+        "signature": "webview_error_t (webview_t)",
+        "binding": "Window.runStatus",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_set_html": {
+        "signature": "webview_error_t (webview_t, const char *)",
+        "binding": "Window.htmlStatus",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_set_size": {
+        "signature": "webview_error_t (webview_t, int, int, webview_hint_t)",
+        "binding": "Window.sizeStatus",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_set_title": {
+        "signature": "webview_error_t (webview_t, const char *)",
+        "binding": "Window.titleStatus",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_terminate": {
+        "signature": "webview_error_t (webview_t)",
+        "binding": "Window.stopStatus",
+        "exampleTest": "test/worker.xl"
+      },
+      "webview_unbind": {
+        "signature": "webview_error_t (webview_t, const char *)",
+        "binding": "Window.unbindStatus",
+        "exampleTest": "test/status.xl"
+      },
+      "webview_version": {
+        "signature": "const webview_version_info_t *(void)",
+        "binding": "version",
+        "exampleTest": "test/integration.xl"
+      }
+    },
+    "types": {
+      "webview_t": "Window owns the instance. It borrows a caller-provided host. Native handles are borrowed.",
+      "webview_native_handle_kind_t": "c_int restricted to three constants by nativeHandle, nullable lookup via tryNativeHandle",
+      "webview_hint_t": "c_int, four size hints",
+      "webview_error_t": "c_int, eight status constants",
+      "webview_version_t": "Version.major, minor and patch widen unsigned int to int",
+      "webview_version_info_t": "Version owns copies of the three C strings and snapshots the nested version."
+    },
+    "fields": {
+      "major": {
+        "type": "unsigned int",
+        "binding": "major"
+      },
+      "minor": {
+        "type": "unsigned int",
+        "binding": "minor"
+      },
+      "patch": {
+        "type": "unsigned int",
+        "binding": "patch"
+      },
+      "version": {
+        "type": "webview_version_t",
+        "binding": "Version (flattened)"
+      },
+      "version_number": {
+        "type": "char[32]",
+        "binding": "number"
+      },
+      "pre_release": {
+        "type": "char[48]",
+        "binding": "preRelease"
+      },
+      "build_metadata": {
+        "type": "char[48]",
+        "binding": "buildMetadata"
+      }
+    },
+    "constants": {
+      "WEBVIEW_VERSION_MAJOR": "0",
+      "WEBVIEW_VERSION_MINOR": "12",
+      "WEBVIEW_VERSION_PATCH": "0",
+      "WEBVIEW_VERSION_NUMBER": "\"0.12.0\"",
+      "WEBVIEW_VERSION_PRE_RELEASE": "\"\"",
+      "WEBVIEW_VERSION_BUILD_METADATA": "\"\"",
+      "WEBVIEW_HINT_NONE": "0",
+      "WEBVIEW_HINT_MIN": "1",
+      "WEBVIEW_HINT_MAX": "2",
+      "WEBVIEW_HINT_FIXED": "3",
+      "WEBVIEW_NATIVE_HANDLE_KIND_UI_WINDOW": "0",
+      "WEBVIEW_NATIVE_HANDLE_KIND_UI_WIDGET": "1",
+      "WEBVIEW_NATIVE_HANDLE_KIND_BROWSER_CONTROLLER": "2",
+      "WEBVIEW_ERROR_MISSING_DEPENDENCY": "-5",
+      "WEBVIEW_ERROR_CANCELED": "-4",
+      "WEBVIEW_ERROR_INVALID_STATE": "-3",
+      "WEBVIEW_ERROR_INVALID_ARGUMENT": "-2",
+      "WEBVIEW_ERROR_UNSPECIFIED": "-1",
+      "WEBVIEW_ERROR_OK": "0",
+      "WEBVIEW_ERROR_DUPLICATE": "1",
+      "WEBVIEW_ERROR_NOT_FOUND": "2"
+    },
+    "statusMacros": {
+      "WEBVIEW_SUCCEEDED": "succeeded",
+      "WEBVIEW_FAILED": "failed"
+    },
+    "callbacks": {
+      "dispatch": "Action captures the arguments and window. One invocation or cancellation on close.",
+      "bind": "Handler receives copied ID and JSON. The registration holds the closure until unbind or close. A separate invocation reference protects self-unbind.",
+      "synchronousOverload": "Window.bindSync and bindSyncStatus take SyncHandler, reply with status zero and its returned JSON or undefined.",
+      "runWith": "Synchronous callback lifetime. Cleanup detaches only the original token, including after a native unbind error."
+    },
+    "limits": [
+      "C API status and nullable creation are verified. The C ABI does not carry C++ exception_ptr causes or detailed C++ construction diagnostics.",
+      "Application must keep an embedded host alive, release captured windows explicitly and finish worker submissions before close.",
+      "Windows backend failure used incompatible COM apartment initialization. Missing WebView2 installation was not simulated.",
+      "No macOS or non-x64 claims."
+    ]
+  },
+  "tools": {
+    "tools/stage_service_extlib.py": "ba96ecf46b0da3e73605ec0fea24d8b174a1021b6d7914daa3d9c579e32d9745",
+    "tools/check_native_extlib.py": "126c950bdddf6aaf41beec517fee3afd189dee3cdb473311a7584ecd87bf9882",
+    "tools/check_webview_host.py": "a073d5dabad3fbf7fe750b518820c7660149feda11d5e65cbf625cb482c95abb",
+    "tools/catalog_extlib_header.py": "ec13b4bdc591aa9bf028673457f79dbe9b621ff5b20a1cc85aec375b65401d9b"
+  },
+  "readmeSha256": "d2d31e29b915152ccf289edb36f9de5f51b3133e92eb8a61599b52445ca037e7",
+  "qualification": {
+    "win_x64": {
+      "platform": "Win32 WebView2",
+      "externalRoot": "F:/xlang-acceptance/webview-20261215/candidate",
+      "receiptSha256": {
+        "standard": "dbb016dc0b80d8fdd0daff7629173becb664d4ae21bdcfadb1e96fc8532253b5",
+        "host": "fd1c69a6f489f74908fe713ec32635e6229544b059eced2bf915633a8bc47d2e"
+      },
+      "results": [
+        {
+          "case": "examples/window.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/status.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/synchronous.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/synchronous.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/binding_scope.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/callback_errors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/worker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/hosted.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/unavailable.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "runtime": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+        "xlc.dll": "9f618f8b204d8d4c6328b38b0864705c280e3d3db949b036c55afa7e62c21009"
+      },
+      "manifest": "60e416b7f376e043ddcfb3c31593ea2caa0bcd07a2b0321db4887089530d8024",
+      "native": {
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwebview-0.12.dll": "a13223bb4aa6019c26bba4c15f5883c3d08fd0cb9f5b3953c6a408c98cbb34fc",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_webview.dll": "ad489acd9807bfb00cf7b007d3b599d4478d8937f2442fe9ceb87b326dd50070"
+      },
+      "notices": {
+        "libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+        "webview-LICENSE": "22c4c38a605ae5362bdbd795b4358f3599c7a7e58d4824c4ed55e3be192386e0"
+      },
+      "inputs": {
+        "examples/synchronous.xl": "cd22912fa1cc9d1bc41969f3ad5a48bda4d5365affcc9ced22e827e625cea166",
+        "examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+        "include/webview_binding_abi.h": "f669006f7337f8893598f597168faa531bfc89e0dfc80904dfd2f9f2fe89243c",
+        "src/webview.xl": "f6067b05146e7d2a3a480fdff2b22f29629d41547978755f29fb10175140b1ed",
+        "test/binding_scope.xl": "b8e56aad5ae268d6fea185d05b9d335ed0d6295e5513c291b1c00c51f01d85b5",
+        "test/callback_errors.xl": "7fb6a741e14d6ad1fd76b6ba3190f073236bfa5406aeed6375f9e099be123ac5",
+        "test/embedding.c": "b15332598da579f733ac7c96eb48210f8f4dfc65e3787341438fc25436efa7a2",
+        "test/host_fixture.c": "10842fa3a52e0829fd0ce409f911f1719303cf6a093ef7ef220a85a5301a5986",
+        "test/host_fixture.xl": "c1da41ff704a0b0fc7b97d2bb248bc7ddbb973a62d7f30b4487feefbe87098be",
+        "test/hosted.xl": "5c90f7e575162d2da99db75a9171d81e03d9d5a4c18349621d2348723e9fc6d1",
+        "test/integration.xl": "32801e5d52fbe6d8fcc13b828c7abacebf3dbb2db9cf407d4840537af86126ab",
+        "test/slot_lifetime.c": "f72c1fcb3e286c802b5fa2212fe3ff83aef8cfdce600fb20707f4f85c5a645cc",
+        "test/status.xl": "0a4592c188dd12843eab784a59fd439f01e5a4af434c9f113525fdc5dd92cde6",
+        "test/synchronous.xl": "99a4b5d36de5f82648154d561dbd14be358cd2b2ce5cff054c3f73ce907800e5",
+        "test/unavailable.xl": "0f8a02f2ef6a378812c59e96cbc3a690d15cb0859994f539b92fa69fc40098ec",
+        "test/worker.xl": "ad699b074da9f932906513ee235ea6bcb520ae87909524690ebd2249861bcbaf"
+      },
+      "sdkHeader": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b",
+      "bindingSource": "6899e4c15693f3df0aec0be5d35dec6203e486b1ae9d1bfddf5e83db281dbb0d",
+      "imports": [
+        "KERNEL32.dll",
+        "msvcrt.dll",
+        "libwebview-0.12.dll"
+      ],
+      "importedAll17CFunctions": true,
+      "host": {
+        "nativeEmbedding": true,
+        "failureCondition": "COM MTA instead of STA",
+        "closureLifetimeFaultInjection": true,
+        "slotLifetimeSanitizers": []
+      },
+      "legacy": {
+        "consumer": "2.0.0 test/integration.xl, standalone AOT",
+        "uses": "xl_webview_run_binding",
+        "sourceSha256": "0412f88fe3c4e8b294e8a2bfc9a2c6f1c984e58313f69cf098693ef52cb0587a",
+        "executableSha256": "716d45cce0c80457a2e87a9d44fb699c25467a6a8a509d90d4ee792541c9a028",
+        "candidateBridgePassed": true
+      }
+    },
+    "linux_x64": {
+      "platform": "Unprivileged WSL2 Ubuntu 26.04 x86_64, Xvfb, GTK 3.24.52, WebKitGTK 4.1 2.52.6",
+      "externalRoot": "/var/tmp/xlang-webview-20261215",
+      "receiptSha256": {
+        "standard": "8853a6ecae6f191609e62ac23f55564b4974eccfd63a9a82c668a1927b8d6d16",
+        "host": "cc1a3fcd2057899d632dd05ea652798baf5772c44f5c5e2f83b50d82e496b305"
+      },
+      "results": [
+        {
+          "case": "examples/window.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/status.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/synchronous.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/synchronous.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/binding_scope.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/callback_errors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/worker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/hosted.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/unavailable.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "runtime": {
+        "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+        "libxl.so": "87b6ffbd416d5fd32acc4eac631dd4c1f8c8921326a17f2a28a98bf6a692709d",
+        "libxlc.so": "5891fd71fbd0e61400520c6b3d8ea07f67b370bf7f3579530ca755a86500474b"
+      },
+      "manifest": "9fe3f0aae11f7a75ba1acdbc55ead6c5bd82f618e893f09594f95afa87fd18cf",
+      "native": {
+        "libwebview.so": "03157e9f5762c287e6eeda4306e7b8ad5997288d89547f92e26616a6bffdfbd9",
+        "libxlang_webview.so": "c6c31dd4ebad6195981181429a6c6b2982697f9ce94e6632f000bdf054c86ffd"
+      },
+      "notices": {
+        "LICENSE": "22c4c38a605ae5362bdbd795b4358f3599c7a7e58d4824c4ed55e3be192386e0"
+      },
+      "inputs": {
+        "examples/synchronous.xl": "cd22912fa1cc9d1bc41969f3ad5a48bda4d5365affcc9ced22e827e625cea166",
+        "examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+        "include/webview_binding_abi.h": "f669006f7337f8893598f597168faa531bfc89e0dfc80904dfd2f9f2fe89243c",
+        "src/webview.xl": "f6067b05146e7d2a3a480fdff2b22f29629d41547978755f29fb10175140b1ed",
+        "test/binding_scope.xl": "b8e56aad5ae268d6fea185d05b9d335ed0d6295e5513c291b1c00c51f01d85b5",
+        "test/callback_errors.xl": "7fb6a741e14d6ad1fd76b6ba3190f073236bfa5406aeed6375f9e099be123ac5",
+        "test/embedding.c": "b15332598da579f733ac7c96eb48210f8f4dfc65e3787341438fc25436efa7a2",
+        "test/host_fixture.c": "10842fa3a52e0829fd0ce409f911f1719303cf6a093ef7ef220a85a5301a5986",
+        "test/host_fixture.xl": "c1da41ff704a0b0fc7b97d2bb248bc7ddbb973a62d7f30b4487feefbe87098be",
+        "test/hosted.xl": "5c90f7e575162d2da99db75a9171d81e03d9d5a4c18349621d2348723e9fc6d1",
+        "test/integration.xl": "32801e5d52fbe6d8fcc13b828c7abacebf3dbb2db9cf407d4840537af86126ab",
+        "test/slot_lifetime.c": "f72c1fcb3e286c802b5fa2212fe3ff83aef8cfdce600fb20707f4f85c5a645cc",
+        "test/status.xl": "0a4592c188dd12843eab784a59fd439f01e5a4af434c9f113525fdc5dd92cde6",
+        "test/synchronous.xl": "99a4b5d36de5f82648154d561dbd14be358cd2b2ce5cff054c3f73ce907800e5",
+        "test/unavailable.xl": "0f8a02f2ef6a378812c59e96cbc3a690d15cb0859994f539b92fa69fc40098ec",
+        "test/worker.xl": "ad699b074da9f932906513ee235ea6bcb520ae87909524690ebd2249861bcbaf"
+      },
+      "sdkHeader": "b7ee9f1d01a136d7cb58865cb6154d54cbe0e40392a949ce802268db7ba67d7e",
+      "bindingSource": "6899e4c15693f3df0aec0be5d35dec6203e486b1ae9d1bfddf5e83db281dbb0d",
+      "imports": [
+        "libwebview.so",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "importedAll17CFunctions": true,
+      "host": {
+        "nativeEmbedding": true,
+        "failureCondition": "no GTK display",
+        "closureLifetimeFaultInjection": true,
+        "slotLifetimeSanitizers": [
+          "AddressSanitizer",
+          "UndefinedBehaviorSanitizer",
+          "detect_leaks=1"
+        ]
+      },
+      "legacy": {
+        "consumer": "2.0.0 test/integration.xl, standalone AOT",
+        "uses": "xl_webview_run_binding",
+        "sourceSha256": "0412f88fe3c4e8b294e8a2bfc9a2c6f1c984e58313f69cf098693ef52cb0587a",
+        "executableSha256": "ef2f7469d2cbd84e5b3ff7c1ebb5f41c5d7a637c8e6dd0a2da3083ff26d1fb03",
+        "candidateBridgePassed": true
+      }
+    }
+  },
+  "distribution": {
+    "xlangPackageDependencies": [],
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}

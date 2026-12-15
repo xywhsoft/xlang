@@ -11,11 +11,12 @@
 ## 2026-12-15 进度
 
 Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。15 个包均已完成至少一轮
-增强候选验收，尚无包通过全部公开 API 和生命周期验收。各库的接口规模与剩余工作量不同，
-候选包比例不能表示总工作量完成比例。
+增强候选验收。独立 WebView 的 17 项公开 C 函数、常量、字段和回调生命周期已通过双端验证。
+该 C 接口不提供 C++ 异常链和构造失败的详细诊断。按全部公开接口和错误语义计算，
+尚无包通过完整验收。各库的接口规模与剩余工作量不同，候选包比例不能表示总工作量完成比例。
 
-下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 227 个 xlang 用例同时
-通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 MongoDB，
+下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 234 个 xlang 用例同时
+通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了独立 WebView，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
 | 扩展库 | 候选版本与验收记录 | Windows 和 Linux 各自通过的 xlang 用例 |
@@ -33,7 +34,7 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。15 �
 | Jieba | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 2 |
 | PDF | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json) | 25 |
 | Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 |
-| 独立 WebView | [2.2.0](../dev/release-materials/provenance/extlib-api-parity-webview-status-20261204.json) | 3 |
+| 独立 WebView | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json) | 10 |
 | libusb | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-libusb-event-timeouts-20261204.json) | 17 |
 
 ## 上游基线
@@ -491,6 +492,26 @@ Windows x64 和 Linux x64 各通过 25 个静态检查、JIT 和独立 AOT 用�
 沿用 C API 常量。状态宏对应 `succeeded()` 和 `failed()`。
 绑定和调度持有各自闭包，原生排队回调保存标识。窗口销毁时清理注册和
 等待调度的闭包。解绑时正在执行的回调持有独立的调用期引用。
+
+### 独立 WebView 2.3.0 候选包
+
+两端按锁定头文件分别提取了 17 项 C 函数签名、6 个类型别名、2 个结构的 7 个字段、
+15 个枚举值、6 个版本常量和 2 个状态判断宏。Linux 沿用 GTK 尺寸状态修正，
+两端的公开 C 声明一致。运行时动态依赖中均无 XUI。
+
+`Window.bindSync` 和 `bindSyncStatus` 对应上游 C++ 同步绑定重载，回调返回 JSON
+或表示 JavaScript `undefined` 的空串。`tryNativeHandle` 对无效种类返回空指针。
+修复了 Windows 工作线程停止循环失败和 `runWith` 误删同名替代回调的问题。
+独立窗口和外部宿主窗口均拒绝在自身回调中关闭或重入事件循环。
+
+每端 8 个常规用例与 2 个宿主用例通过静态检查、JIT 和独立 AOT。Windows 通过 COM
+多线程单元与所需单线程单元的冲突触发创建失败，Linux 通过移除显示环境触发。
+两端还验证了 2.0.0 独立程序加载候选桥接库、分配与保留失败、解绑失败和迟到回调。
+Linux 的回调生命周期原生测试另通过 ASan、UBSan 和泄漏检测。
+
+上游 C 接口在创建失败时仅返回空指针。C++ 异常原因链、缺少 WebView2 安装的真实环境、
+macOS 与非 x64 平台未在本次验收中验证。复现命令见[包说明](../lib/bindings/webview/README.md)。
+[2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json)
 
 ## PDF 2.1.0 候选包
 
