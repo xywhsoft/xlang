@@ -1,0 +1,53 @@
+import "xrudp" as r
+
+// 两端仅在当前进程内模拟。用各自的私钥推导公钥，私钥不写入输出。
+func keyBuffer() as Buffer
+    auto key = Buffer(32)
+    if not key.resize(32) then throw RuntimeError "无法准备密钥空间" end
+    return key
+end
+
+func publicOf(Buffer secret) as Buffer
+    auto key = keyBuffer()
+    if not r.Noise.publicKey(secret, key) then throw RuntimeError "无法生成公钥" end
+    return key
+end
+
+func main(...) as int
+    auto a = keyBuffer()
+    auto b = keyBuffer()
+    try
+        crypto.fillRandomBytes(a)
+        crypto.fillRandomBytes(b)
+        auto pubA = publicOf(a)
+        auto pubB = publicOf(b)
+        auto prologue = b"demo-1|client-000000001|server-000000001"
+        auto client = r.Noise.open(r.XRUDP_INITIATOR, a, pubB, prologue)
+        try
+            // 用已知公钥模拟只读授权表。实际查询应有界、无副作用。
+            auto server = r.Noise.responder(b, prologue, func(r.NoisePeer peer) as bool
+                return peer.matches(pubA)
+            end)
+            try
+                auto request = Buffer(96)
+                if not request.resize(96) then throw RuntimeError "无法准备首包" end
+                auto sent, count = client.write(b"", request)
+                if sent != r.XRUDP_OK or count != 96 then throw RuntimeError "首包生成失败" end
+                if server.read(request) != r.XRUDP_OK then throw RuntimeError "未接受对端" end
+
+                auto status, state = server.info()
+                if status != r.XRUDP_OK then throw RuntimeError "无法读取协商进度" end
+                println("peer verified", state.PeerVerified)
+                println("complete before reply", state.Complete)
+            finally
+                server.close()
+            end
+        finally
+            client.close()
+        end
+    finally
+        a.fill(0)
+        b.fill(0)
+    end
+    return 0
+end

@@ -1,4 +1,4 @@
-"""Compare installed XRUDP wire, datagram, recovery, stream, address and cipher operations against handwritten C."""
+"""Compare installed XRUDP wire, datagram, recovery, stream, address, cipher and Noise operations against handwritten C."""
 
 from check_xhttp_server_bench import measure_installed, run_cli
 from check_xrudp import PACKAGE, check_installed
@@ -13,7 +13,9 @@ WORKLOADS = {"wire": ("decode", "encode", "frames", "accept", "window", "info", 
              "address": ("request", "indication", "response", "error", "decode", "bad", "offer", "wait",
                          "state", "turn", "candidates", "init", "open", "group"),
              "cipher": ("state", "seal", "inspect", "roundtrip", "inplace", "duplicate", "short", "issue",
-                        "verify", "previous", "expired", "create", "update")}
+                        "verify", "previous", "expired", "create", "update"),
+             "noise": ("info", "short", "truncated", "parameters", "public", "create", "register", "reject",
+                       "handshake", "transfer", "authorize", "shortLiteral")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

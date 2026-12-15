@@ -407,3 +407,86 @@ int xrudpCipherReference(size_t count, int scenario, RudpSample* sample)
     xrtRudpCipherDestroy(sender);
     return ok;
 }
+
+static bool matchNoisePeer(const unsigned char* key, void* context)
+{
+    return xrtConstTimeEqual(key, context, XRUDP_KEY_SIZE);
+}
+
+int xrudpNoiseReference(size_t count, int scenario, RudpSample* sample)
+{
+    static const unsigned char a[32] = {8}, b[32] = {16}, idA[16] = {1}, idB[16] = {2};
+    unsigned char pubA[32], pubB[32], first[99], second[50], small[3] = {0};
+    unsigned char prologue[45] = "xlang-test-v1";
+    prologue[13] = 1;
+    prologue[29] = 2;
+    const xrudpnoiseconfig init = { XRUDP_INITIATOR, a, pubB, prologue, sizeof(prologue), NULL, NULL };
+    const xrudpnoiseconfig respond = { XRUDP_RESPONDER, b, pubA, prologue, sizeof(prologue), NULL, NULL };
+    const xrudpnoiseconfig trust = { XRUDP_RESPONDER, b, NULL, prologue, sizeof(prologue), matchNoisePeer, pubA };
+    const xrudpnoiseconfig decline = { XRUDP_RESPONDER, b, NULL, prologue, sizeof(prologue), matchNoisePeer, pubB };
+    xrudpnoise *left = NULL, *right = NULL, *deny = NULL;
+    size_t n, m;
+    int ok = xrtX25519Public(a, pubA) && xrtX25519Public(b, pubB) &&
+             xrtRudpNoiseCreate(&init, &left) == XRUDP_OK &&
+             xrtRudpNoiseCreate(&respond, &right) == XRUDP_OK &&
+             xrtRudpNoiseCreate(&decline, &deny) == XRUDP_OK;
+    if (ok && (scenario == 3 || scenario == 7 || scenario == 10)) {
+        ok = xrtRudpNoiseWrite(left, "one", 3, first, sizeof(first), &n) == XRUDP_OK && n == 99;
+        if (ok && scenario == 3)
+            ok = xrtRudpNoiseRead(right, first, n) == XRUDP_OK &&
+                 xrtRudpNoiseWrite(right, "ok", 2, second, sizeof(second), &m) == XRUDP_OK && m == 50;
+    }
+    RudpSample before;
+    xrudpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 0) {
+            xrudpnoiseinfo state;
+            ok = xrtRudpNoiseInfo(left, &state) == XRUDP_OK && state.MessageIndex == 0;
+        } else if (scenario == 1 || scenario == 11) {
+            ok = xrtRudpNoiseWrite(left, "one", 3, small, sizeof(small), &n) == XRUDP_LIMIT && n == 0;
+        } else if (scenario == 2) {
+            ok = xrtRudpNoiseRead(right, small, sizeof(small)) == XRUDP_TRUNCATED;
+        } else if (scenario == 3) {
+            ok = xrtRudpNoisePeerParameters(right, small, sizeof(small), &n) == XRUDP_OK && n == 3;
+        } else if (scenario == 4) {
+            ok = xrtX25519Public(a, pubA);
+        } else if (scenario == 5) {
+            xrudpnoise* fresh = NULL;
+            ok = xrtRudpNoiseCreate(&respond, &fresh) == XRUDP_OK;
+            xrtRudpNoiseDestroy(fresh);
+        } else if (scenario == 6 || scenario == 10) {
+            xrudpnoise* fresh = NULL;
+            ok = xrtRudpNoiseCreate(&trust, &fresh) == XRUDP_OK;
+            if (ok && scenario == 10) ok = xrtRudpNoiseRead(fresh, first, sizeof(first)) == XRUDP_OK;
+            xrtRudpNoiseDestroy(fresh);
+        } else if (scenario == 7) {
+            ok = xrtRudpNoiseRead(deny, first, sizeof(first)) == XRUDP_AUTH_FAILED;
+        } else {
+            xrudpnoise *sender = NULL, *receiver = NULL;
+            ok = xrtRudpNoiseCreate(&init, &sender) == XRUDP_OK && xrtRudpNoiseCreate(&respond, &receiver) == XRUDP_OK &&
+                 xrtRudpNoiseWrite(sender, "one", 3, first, sizeof(first), &n) == XRUDP_OK && n == 99 &&
+                 xrtRudpNoiseRead(receiver, first, sizeof(first)) == XRUDP_OK &&
+                 xrtRudpNoiseWrite(receiver, "ok", 2, second, sizeof(second), &m) == XRUDP_OK && m == 50 &&
+                 xrtRudpNoiseRead(sender, second, sizeof(second)) == XRUDP_OK;
+            if (ok && scenario == 9) {
+                xrudpcipher *tx = NULL, *rx = NULL;
+                ok = xrtRudpNoiseCreateCipher(sender, idA, idB, 0, &tx) == XRUDP_OK &&
+                     xrtRudpNoiseCreateCipher(receiver, idB, idA, 0, &rx) == XRUDP_OK;
+                xrtRudpCipherDestroy(tx);
+                xrtRudpCipherDestroy(rx);
+            }
+            xrtRudpNoiseDestroy(receiver);
+            xrtRudpNoiseDestroy(sender);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrudpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xrtRudpNoiseDestroy(deny);
+    xrtRudpNoiseDestroy(right);
+    xrtRudpNoiseDestroy(left);
+    return ok;
+}

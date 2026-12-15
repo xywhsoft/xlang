@@ -1,0 +1,89 @@
+import "xrudp" as r
+
+class Handler
+    r.AuthorizedNoise? owner = null
+end
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto context = b"xlang-test-v1\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    auto holder = Handler()
+    r.NoisePeer? borrowed = null
+    int calls = 0
+    int denied = 0
+    auto left = r.Noise.withTrust(r.XRUDP_INITIATOR, a, pubB, context, func(r.NoisePeer peer) as bool
+        return peer.matches(pubB)
+    end)
+    auto right = r.Noise.responder(b, context, func(r.NoisePeer peer) as bool
+        calls += 1
+        assert peer.matches(pubA) and not peer.matches(pubB)
+        assert not peer.matches(b"") and peer.matches(pubA.toBytes())
+        assert peer.copy() == pubA.toBytes()
+        borrowed = peer
+        if calls == 1 then throw RuntimeError "policy unavailable" end
+        if calls == 2 then return false end
+        auto owner = holder.owner
+        if owner == null then throw RuntimeError "missing owner" end
+        try
+            auto code, state = owner.info()
+        catch Error
+            denied += 1
+        end
+        try
+            owner.close()
+        catch Error
+            denied += 1
+        end
+        return true
+    end)
+    holder.owner = right
+    auto first = Buffer(99)
+    auto second = Buffer(50)
+    assert first.resize(99) and second.resize(50)
+    auto written, n = left.write(b"one", first)
+    assert written == r.XRUDP_OK and n == 99
+    bool failed = false
+    try
+        auto status = right.read(first)
+    catch Error e
+        failed = e.message == "policy unavailable"
+    end
+    assert failed and calls == 1
+    assert right.read(first.toBytes()) == r.XRUDP_AUTH_FAILED and calls == 2
+    auto checked, initial = right.info()
+    assert checked == r.XRUDP_OK and initial.MessageIndex == 0 and not initial.PeerVerified
+    assert right.read(first) == r.XRUDP_OK and calls == 3 and denied == 2
+    auto saved = borrowed
+    if saved == null then throw RuntimeError "peer missing" end
+    bool expired = false
+    try
+        auto key = saved.copy()
+    catch Error
+        expired = true
+    end
+    assert expired
+    auto sent, m = right.write(b"ok", second)
+    assert sent == r.XRUDP_OK and m == 50
+    assert left.read(second) == r.XRUDP_OK
+    auto params = Buffer(3)
+    assert params.resize(3)
+    auto read, size = right.peerParameters(params)
+    assert read == r.XRUDP_OK and size == 3 and params.toBytes() == b"one"
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(1)
+    idB[0] = c_uchar(2)
+    auto cipher = right.createCipher(idB, idA)
+    right.close()
+    left.close()
+    cipher.close()
+    println("xrudp Noise trust decisions, callback failures, reentry and borrowed peer lifetime passed")
+    return 0
+end

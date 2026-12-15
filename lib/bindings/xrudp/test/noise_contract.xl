@@ -1,0 +1,60 @@
+import "xrudp" as r
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto context = b"xlang-test-v1\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    assert r.Noise.allocationSize() > 256
+    auto left = r.Noise.open(r.XRUDP_INITIATOR, a, pubB, context)
+    auto right = r.Noise.open(r.XRUDP_RESPONDER, b, pubA, context)
+    auto first = Buffer(99)
+    auto second = Buffer(50)
+    assert first.resize(99) and second.resize(50)
+    auto written, n = left.write(b"one", first)
+    assert written == r.XRUDP_OK and n == 99
+    assert right.read(first) == r.XRUDP_OK
+    auto sent, m = right.write(b"ok", second)
+    assert sent == r.XRUDP_OK and m == 50
+    assert left.read(second) == r.XRUDP_OK
+    auto status, l = left.info()
+    auto read, h = right.info()
+    assert status == r.XRUDP_OK and read == r.XRUDP_OK
+    assert l.Complete and h.Complete and l.PeerVerified and h.PeerVerified
+    assert not l.KeysTaken and not h.KeysTaken
+    assert l.PeerParameterSize == 2 and h.PeerParameterSize == 3
+    for i in range(32)
+        assert l.HandshakeHash[i] == h.HandshakeHash[i]
+    end
+    auto data = Buffer(2)
+    assert data.resize(2)
+    auto fetched, len = left.peerParameters(data)
+    assert fetched == r.XRUDP_OK and len == 2 and data.toBytes() == b"ok"
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(1)
+    idB[0] = c_uchar(2)
+    auto tx = left.createCipher(idA, idB)
+    auto rx = right.createCipher(idB, idA)
+    auto after, taken = left.info()
+    assert after == r.XRUDP_OK and taken.KeysTaken
+    left.close()
+    right.close()
+    auto ping = b"\x01\x00\x00\x00"
+    auto packet = Buffer(68)
+    auto plain = Buffer(4)
+    assert packet.resize(68) and plain.resize(4)
+    auto sealed, size = tx.seal(ping, packet)
+    assert sealed == r.XRUDP_OK and size == 68
+    auto opened, used = rx.open(packet, plain)
+    assert opened == r.XRUDP_OK and used == 4 and plain.toBytes() == ping
+    tx.close()
+    rx.close()
+    println("xrudp Noise IK verified transcript, peer parameters and one-way cipher handoff passed")
+    return 0
+end

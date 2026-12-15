@@ -1,4 +1,4 @@
-"""Stage the audited XRT xrudp wire, datagram, recovery, stream, address and cipher providers."""
+"""Stage the audited XRT xrudp wire, datagram, recovery, stream, address, cipher and Noise providers."""
 
 from check_xrudp import audit
 from stage_xrt_native import build as build_provider, run_cli

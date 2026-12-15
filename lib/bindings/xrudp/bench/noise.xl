@@ -1,0 +1,123 @@
+import "xrudp" as r
+
+extern "RudpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrudpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrudpNoiseReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto context = b"xlang-test-v1\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(1)
+    idB[0] = c_uchar(2)
+    auto request = b"one"
+    auto reply = b"ok"
+    auto first = Buffer(99)
+    auto second = Buffer(50)
+    auto small = Buffer(3)
+    assert first.resize(99) and second.resize(50) and small.resize(3)
+    auto trust = func(r.NoisePeer key) as bool
+        return key.matches(pubA)
+    end
+    auto decline = func(r.NoisePeer key) as bool
+        return key.matches(pubB)
+    end
+    auto left = r.Noise.open(r.XRUDP_INITIATOR, a, pubB, context)
+    auto right = r.Noise.open(r.XRUDP_RESPONDER, b, pubA, context)
+    auto deny = r.Noise.responder(b, context, decline)
+    if scenario == 3 or scenario == 7 or scenario == 10 then
+        auto wrote, n = left.write(request, first)
+        assert wrote == r.XRUDP_OK and n == 99
+        if scenario == 3 then
+            assert right.read(first) == r.XRUDP_OK
+            auto sent, m = right.write(reply, second)
+            assert sent == r.XRUDP_OK and m == 50
+        end
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto code, state = left.info()
+            assert code == r.XRUDP_OK and state.MessageIndex == 0
+        elseif scenario == 1 then
+            auto code, size = left.write(request, small)
+            assert code == r.XRUDP_LIMIT and size == 0
+        elseif scenario == 11 then
+            auto code, size = left.write(b"one", small)
+            assert code == r.XRUDP_LIMIT and size == 0
+        elseif scenario == 2 then
+            assert right.read(small) == r.XRUDP_TRUNCATED
+        elseif scenario == 3 then
+            auto code, n = right.peerParameters(small)
+            assert code == r.XRUDP_OK and n == 3
+        elseif scenario == 4 then
+            assert r.Noise.publicKey(a, pubA)
+        elseif scenario == 5 then
+            auto fresh = r.Noise.open(r.XRUDP_RESPONDER, b, pubA, context)
+            fresh.close()
+        elseif scenario == 6 or scenario == 10 then
+            auto fresh = r.Noise.responder(b, context, trust)
+            if scenario == 10 then assert fresh.read(first) == r.XRUDP_OK end
+            fresh.close()
+        elseif scenario == 7 then
+            assert deny.read(first) == r.XRUDP_AUTH_FAILED
+        else
+            auto sender = r.Noise.open(r.XRUDP_INITIATOR, a, pubB, context)
+            auto receiver = r.Noise.open(r.XRUDP_RESPONDER, b, pubA, context)
+            auto wrote, n = sender.write(request, first)
+            assert wrote == r.XRUDP_OK and n == 99 and receiver.read(first) == r.XRUDP_OK
+            auto sent, m = receiver.write(reply, second)
+            assert sent == r.XRUDP_OK and m == 50 and sender.read(second) == r.XRUDP_OK
+            if scenario == 9 then
+                auto tx = sender.createCipher(idA, idB)
+                auto rx = receiver.createCipher(idB, idA)
+                tx.close()
+                rx.close()
+            end
+            receiver.close()
+            sender.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    deny.close()
+    right.close()
+    left.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    array<string> names = ["info", "short", "truncated", "parameters", "public", "create", "register", "reject", "handshake", "transfer", "authorize", "shortLiteral"]
+    for i in range(names.length)
+        if args[3] == names[i] then
+            measure(args[1] == "c", 1, c_int(i))
+            measure(args[1] == "c", count, c_int(i))
+            return 0
+        end
+    end
+    throw RuntimeError "unknown Noise scenario"
+end

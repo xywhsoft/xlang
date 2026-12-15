@@ -1,0 +1,46 @@
+import "xrudp" as r
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto context = b"xlang-test-v1\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    int calls = 0
+    auto trust = func(r.NoisePeer key) as bool
+        calls += 1
+        return key.matches(pubA)
+    end
+    auto left = r.Noise.open(r.XRUDP_INITIATOR, a, pubB, context)
+    auto wrong = r.Noise.withTrust(r.XRUDP_RESPONDER, b, pubB, context, trust)
+    auto other = r.Noise.responder(b, b"different", trust)
+    auto right = r.Noise.withTrust(r.XRUDP_RESPONDER, b, pubA, context, trust)
+    auto first = Buffer(96)
+    auto second = Buffer(48)
+    assert first.resize(96) and second.resize(48)
+    auto sent, n = left.write(b"", first)
+    assert sent == r.XRUDP_OK and n == 96
+    auto original = first.toBytes()
+    assert wrong.read(first) == r.XRUDP_AUTH_FAILED and calls == 0
+    assert other.read(first) == r.XRUDP_AUTH_FAILED and calls == 0
+    wrong.close()
+    other.close()
+    auto prefix = b"\x01"
+    if original[0] == 1 then prefix = b"\x02" end
+    assert right.read(prefix + r.Wire.slice(original, c_size(1), c_size(95))) == r.XRUDP_AUTH_FAILED
+    auto status, state = right.info()
+    assert calls == 0 and status == r.XRUDP_OK and state.MessageIndex == 0 and not state.PeerVerified
+    assert right.read(first) == r.XRUDP_OK and calls == 1
+    auto wrote, size = right.write(b"", second)
+    assert wrote == r.XRUDP_OK and size == 48 and left.read(second) == r.XRUDP_OK
+    auto code, len = left.peerParameters(null)
+    assert code == r.XRUDP_OK and len == 0
+    right.close()
+    left.close()
+    println("xrudp Noise trust callback runs only after key proof, prologue and pin checks passed")
+    return 0
+end

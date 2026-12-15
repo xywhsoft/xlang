@@ -1,0 +1,118 @@
+import "xrudp" as r
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto context = b"xlang-test-v1\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    auto small = Buffer(31)
+    assert small.resize(31)
+    assert not r.Noise.publicKey(small, pubA) and not r.Noise.publicKey(a, small)
+    auto trust = func(r.NoisePeer peer) as bool
+        return peer.matches(pubA)
+    end
+    auto big = Buffer(257)
+    assert big.resize(257)
+    int rejected = 0
+    try
+        auto invalid = r.Noise.open(c_uint(0), a, pubB, context)
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto invalid = r.Noise.open(r.XRUDP_INITIATOR, small, pubB, context)
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto invalid = r.Noise.open(r.XRUDP_RESPONDER, a, small, context)
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto invalid = r.Noise.open(r.XRUDP_INITIATOR, a, pubB, big.toBytes())
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto invalid = r.Noise.withTrust(r.XRUDP_INITIATOR, a, small, context, trust)
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto invalid = r.Noise.withTrust(r.XRUDP_RESPONDER, b, pubA, big.toBytes(), trust)
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto invalid = r.Noise.withTrust(c_uint(3), b, pubA, context, trust)
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then rejected += 1 end
+    end
+    try
+        auto invalid = r.Noise.responder(small, context, trust)
+    catch Error e
+        if e.code == r.XRUDP_ARGUMENT then rejected += 1 end
+    end
+    assert rejected == 8
+    auto left = r.Noise.open(r.XRUDP_INITIATOR, a, pubB, context)
+    auto right = r.Noise.responder(b, context, trust)
+    assert a.resize(0) and b.resize(0) and pubB.resize(0)
+    auto worker = thread(func() as int
+        int denied = 0
+        try
+            auto code, info = left.info()
+        catch Error
+            denied += 1
+        end
+        try
+            auto code, info = right.info()
+        catch Error
+            denied += 1
+        end
+        return denied
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 2
+    auto first = Buffer(99)
+    auto second = Buffer(50)
+    assert first.resize(99) and second.resize(50)
+    auto written, n = left.write(b"one", first)
+    assert written == r.XRUDP_OK and n == 99
+    assert right.read(first) == r.XRUDP_OK
+    auto sent, m = right.write(b"ok", second)
+    assert sent == r.XRUDP_OK and m == 50
+    assert left.read(second) == r.XRUDP_OK
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(1)
+    idB[0] = c_uchar(2)
+    c_uchar[16] empty
+    bool bad = false
+    try
+        auto missing = right.createCipher(idB, empty)
+    catch Error e
+        bad = e.code == r.XRUDP_ARGUMENT
+    end
+    assert bad
+    auto ready, after = right.info()
+    assert ready == r.XRUDP_OK and not after.KeysTaken
+    auto cipher = right.createCipher(idB, idA)
+    auto alias = right
+    right.close()
+    bool expired = false
+    try
+        auto code, info = alias.info()
+    catch Error
+        expired = true
+    end
+    assert expired
+    left.close()
+    cipher.close()
+    println("xrudp Noise key extents, invalid configurations, thread affinity and closed aliases passed")
+    return 0
+end

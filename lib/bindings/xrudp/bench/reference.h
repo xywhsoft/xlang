@@ -16,5 +16,6 @@ int xrudpRecoveryReference(size_t count, int scenario, RudpSample* sample);
 int xrudpStreamReference(size_t count, int scenario, RudpSample* sample);
 int xrudpAddressReference(size_t count, int scenario, RudpSample* sample);
 int xrudpCipherReference(size_t count, int scenario, RudpSample* sample);
+int xrudpNoiseReference(size_t count, int scenario, RudpSample* sample);
 
 #endif

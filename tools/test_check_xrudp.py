@@ -39,9 +39,9 @@ class RudpMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 120)
-        self.assertEqual(len(constants), 105)
-        self.assertEqual(sum(map(len, fields.values())), 230)
+        self.assertEqual(len(mapping), 128)
+        self.assertEqual(len(constants), 109)
+        self.assertEqual(sum(map(len, fields.values())), 244)
         self.assertEqual(mapping["xrtRudpDatagramSent"], "Datagrams.sent")
 
     def test_broader_sources_need_review(self):
@@ -76,6 +76,59 @@ class RudpMappingTests(unittest.TestCase):
 
 # Exercise every class, record projection, lifetime and physical argument check.
 MUTATIONS = {
+    "noise_NoiseAllocationSize": ("src/noise.xl", "xrtRudpNoiseAllocationSize"),
+    "noise_NoiseCreate": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseCreate(&config, output)"),
+    "noise_NoiseDestroy": ("native/noise.c", "xrtRudpNoiseDestroy(raw)"),
+    "noise_AuthorizedNoiseDestroy": ("native/noise.c", "xrtRudpNoiseDestroy(owner->Native)"),
+    "noise_NoiseInfo": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseInfo(noise, output)"),
+    "noise_AuthorizedNoiseInfo": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseInfo(noise->Native, output)"),
+    "noise_NoiseWrite": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseWrite(noise, input, size, output, capacity, written)"),
+    "noise_AuthorizedNoiseWrite": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseWrite(noise->Native, input, size, output, capacity, written)"),
+    "noise_NoiseRead": ("src/noise.xl", "xrtRudpNoiseRead"),
+    "noise_AuthorizedNoiseRead": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseRead(noise->Native, input, size)"),
+    "noise_NoisePeerParameters": ("include/xlang_xrudp_noise.h", "xrtRudpNoisePeerParameters(noise, output, capacity, written)"),
+    "noise_AuthorizedNoisePeerParameters": ("include/xlang_xrudp_noise.h", "xrtRudpNoisePeerParameters(noise->Native, output, capacity, written)"),
+    "noise_NoiseCreateCipher": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseCreateCipher(noise, local, peer, limit, output)"),
+    "noise_AuthorizedNoiseCreateCipher": ("include/xlang_xrudp_noise.h", "xrtRudpNoiseCreateCipher(noise->Native, local, peer, limit, output)"),
+    "noise_message": ("src/noise.xl", "c_uint XRUDP_NOISE_MESSAGE_MAX"),
+    "noise_role": ("src/noise.xl", "c_uint XRUDP_INITIATOR"),
+    "noise_taken": ("src/noise.xl", "bool KeysTaken"),
+    "noise_hash": ("src/noise.xl", "c_uchar[32] HandshakeHash"),
+    "noise_peer": ("src/noise.xl", "c_uchar[32] PeerPublic"),
+    "noise_param": ("src/noise.xl", "c_size PeerParameterSize"),
+    "noise_callbackType": ("src/noise.xl", "typedef NoiseTrust = func(NoisePeer)"),
+    "noise_peerType": ("src/noise.xl", "\"const xbytesview*\" class NoisePeer"),
+    "noise_trustOwner": ("src/noise.xl", "@c_owned_callback(4,-1"),
+    "noise_responderSpan": ("src/noise.xl", "@c_callback_span(2,0"),
+    "noise_scope": ("src/noise.xl", "@scope(\"XL6RudpNoiseScope\")"),
+    "noise_transfer": ("src/noise.xl", "@factory(4,0,_destroyCipher)"),
+    "noise_transferId": ("src/noise.xl", "func createCipher(c_uchar[16] localId"),
+    "noise_rollback": ("src/noise.xl", "_destroyAuthorizedNoise(AuthorizedNoise owner)"),
+    "noise_read": ("src/noise.xl", "func read(bytes message)"),
+    "noise_staticKey": ("src/noise.xl", "func publicKey(Buffer secret"),
+    "noise_open": ("src/noise.xl", "func open(c_uint role"),
+    "noise_withTrust": ("src/noise.xl", "func withTrust(c_uint role"),
+    "noise_assign": ("native/noise.c", "config->Trust = authorizePeer"),
+    "noise_context": ("native/noise.c", "config->TrustContext = owner"),
+    "noise_handler": ("native/noise.c", "owner->Handler(key, XRUDP_KEY_SIZE"),
+    "noise_release": ("native/noise.c", "owner->Owner.Drop(owner->Owner.reference.Data)"),
+    "noise_trace": ("native/noise.c", "visit(owner->Owner.reference, context)"),
+    "noise_hold": ("native/noise.c", "callback->Hold(callback->reference.Data)"),
+    "noise_defaultRole": ("native/noise.c", "XRUDP_RESPONDER, secret, NULL"),
+    "noise_requestClose": ("native/noise.c", ".RequestClose = allowNoiseCall"),
+    "noise_active": ("native/noise.c", "owner->InTrust = true"),
+    "noise_pending": ("native/noise.c", ".flags = XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY"),
+    "noise_pinSize": ("native/noise.c", "pinSize != XRUDP_KEY_SIZE"),
+    "noise_size": ("native/noise.c", "if (size != XRUDP_KEY_SIZE) return"),
+    "noise_allocate": ("native/noise.c", "xrtRudpNoiseCreate(config, &owner->Native)"),
+    "noise_callbackGuard": ("native/noise.c", "if (!((const XL6RudpAuthorizedNoise*)raw)->InTrust)"),
+    "noise_authorizedDrop": ("native/noise.c", ".Destroy = dropAuthorized"),
+    "noise_drop": ("native/noise.c", ".Destroy = dropNoise"),
+    "noise_cancel": ("native/noise.c", "if (result != XRUDP_OK) xl6RudpAuthorizedNoiseDestroy(owner)"),
+    "noise_publicKey": ("include/xlang_xrudp_noise.h", "xrtX25519Public(secret, output)"),
+    "noise_cfg": ("include/xlang_xrudp_noise.h", "(xrudprole)role, secret, pin"),
+    "noise_matches": ("include/xlang_xrudp_noise.h", "xrtConstTimeEqual(peer->Data, pin, size)"),
+    "noise_pinned": ("include/xlang_xrudp_noise.h", "pinSize != XRUDP_KEY_SIZE"),
     "cipher_CipherAllocationSize": ("src/cipher.xl", "xrtRudpCipherAllocationSize"),
     "cipher_CipherCreate": ("include/xlang_xrudp_cipher.h", "xrtRudpCipherCreate(send, receive, local, peer, limit, output)"),
     "cipher_CipherDestroy": ("native/cipher.c", "xrtRudpCipherDestroy(raw)"),

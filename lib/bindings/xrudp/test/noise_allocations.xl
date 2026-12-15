@@ -1,0 +1,119 @@
+import "xrudp" as r
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func tryNoise(Buffer secret, Buffer pin, bytes context) as r.Noise
+    for i in range(64)
+        bool failed = false
+        bool injected = false
+        r.Noise? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Noise.open(r.XRUDP_INITIATOR, secret, pin, context)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Noise allocation"
+end
+
+func tryTrust(Buffer secret, bytes context, r.NoiseTrust trust) as r.AuthorizedNoise
+    for i in range(64)
+        bool failed = false
+        bool injected = false
+        r.AuthorizedNoise? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Noise.responder(secret, context, trust)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful trust allocation"
+end
+
+func tryCipher(r.Noise noise, c_uchar[16] a, c_uchar[16] b) as r.Cipher
+    for i in range(64)
+        bool failed = false
+        bool injected = false
+        r.Cipher? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = noise.createCipher(a, b)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        auto code, snapshot = noise.info()
+        assert code == r.XRUDP_OK and snapshot.Complete
+        if owner != null then
+            assert snapshot.KeysTaken
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected and not snapshot.KeysTaken
+    end
+    throw RuntimeError "no successful Cipher allocation"
+end
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto context = b"xlang-test-v1\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    auto left = tryNoise(a, pubB, context)
+    auto right = tryTrust(b, context, func(r.NoisePeer peer) as bool
+        return peer.matches(pubA)
+    end)
+    auto first = Buffer(99)
+    auto second = Buffer(50)
+    assert first.resize(99) and second.resize(50)
+    auto written, n = left.write(b"one", first)
+    assert written == r.XRUDP_OK and n == 99
+    assert right.read(first) == r.XRUDP_OK
+    auto sent, m = right.write(b"ok", second)
+    assert sent == r.XRUDP_OK and m == 50
+    assert left.read(second) == r.XRUDP_OK
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(1)
+    idB[0] = c_uchar(2)
+    auto cipher = tryCipher(left, idA, idB)
+    bool consumed = false
+    try
+        auto extra = left.createCipher(idA, idB)
+    catch Error e
+        consumed = e.code == r.XRUDP_DONE
+    end
+    assert consumed
+    left.close()
+    right.close()
+    cipher.close()
+    println("xrudp Noise constructor rollback and single successful cipher transfer under allocation failures passed")
+    return 0
+end

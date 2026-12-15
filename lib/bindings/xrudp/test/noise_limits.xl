@@ -1,0 +1,67 @@
+import "xrudp" as r
+
+func main(...) as int
+    // Distinct synthetic test inputs. Production code supplies independent keys.
+    auto a = Buffer(32)
+    auto b = Buffer(32)
+    auto pubA = Buffer(32)
+    auto pubB = Buffer(32)
+    assert a.append(b"\x08") and a.resize(32) and pubA.resize(32)
+    assert b.append(b"\x10") and b.resize(32) and pubB.resize(32)
+    assert r.Noise.publicKey(a, pubA) and r.Noise.publicKey(b, pubB)
+    auto context = b"xlang-test-v1\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    auto left = r.Noise.open(r.XRUDP_INITIATOR, a, pubB, context)
+    auto right = r.Noise.open(r.XRUDP_RESPONDER, b, pubA, context)
+    auto first = Buffer(352)
+    auto second = Buffer(304)
+    auto data = Buffer(257)
+    assert first.resize(351) and second.resize(304) and data.resize(257)
+    auto before = first.toBytes()
+    auto large, written = left.write(data, first)
+    assert large == r.XRUDP_LIMIT and written == 0 and first.toBytes() == before
+    assert data.resize(256)
+    auto shortCode, zero = left.write(data, first)
+    assert shortCode == r.XRUDP_LIMIT and zero == 0 and first.toBytes() == before
+    assert first.resize(352)
+    auto pending, bytesNeeded = right.write(data, second)
+    assert pending == r.XRUDP_BACKPRESSURE and bytesNeeded == 0
+    assert left.read(second) == r.XRUDP_BACKPRESSURE
+    auto encoded, size = left.write(data, first)
+    assert encoded == r.XRUDP_OK and size == r.XRUDP_NOISE_MESSAGE_MAX
+    auto saved = first.toBytes()
+    auto retry, none = left.write(data, first)
+    assert retry == r.XRUDP_BACKPRESSURE and none == 0 and first.toBytes() == saved
+    assert right.read(b"short") == r.XRUDP_TRUNCATED
+    assert right.read(saved + b"!") == r.XRUDP_LIMIT
+    assert right.read(saved) == r.XRUDP_OK
+    assert right.read(saved) == r.XRUDP_BACKPRESSURE
+    auto early, n = right.peerParameters(data)
+    assert early == r.XRUDP_BACKPRESSURE and n == 0
+    c_uchar[16] idA
+    c_uchar[16] idB
+    idA[0] = c_uchar(1)
+    idB[0] = c_uchar(2)
+    bool waiting = false
+    try
+        auto unusable = right.createCipher(idB, idA)
+    catch Error e
+        waiting = e.code == r.XRUDP_BACKPRESSURE
+    end
+    assert waiting
+    auto sent, m = right.write(data, second)
+    assert sent == r.XRUDP_OK and m == 304
+    assert left.read(second.toBytes()) == r.XRUDP_OK
+    assert left.read(second) == r.XRUDP_DONE
+    auto finished, ignored = left.write(data, first)
+    assert finished == r.XRUDP_DONE and ignored == 0
+    assert data.resize(255)
+    auto incomplete, used = right.peerParameters(data)
+    assert incomplete == r.XRUDP_LIMIT and used == 0
+    assert data.resize(256)
+    auto ok, count = right.peerParameters(data)
+    assert ok == r.XRUDP_OK and count == r.XRUDP_NOISE_PARAMETERS_MAX
+    left.close()
+    right.close()
+    println("xrudp Noise output boundaries, flight order, retransmission and parameter limits passed")
+    return 0
+end

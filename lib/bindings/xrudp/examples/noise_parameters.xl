@@ -1,0 +1,68 @@
+import "xrudp" as r
+
+// 两端仅在当前进程内模拟。用各自的私钥推导公钥，私钥不写入输出。
+func keyBuffer() as Buffer
+    auto key = Buffer(32)
+    if not key.resize(32) then throw RuntimeError "无法准备密钥空间" end
+    return key
+end
+
+func publicOf(Buffer secret) as Buffer
+    auto key = keyBuffer()
+    if not r.Noise.publicKey(secret, key) then throw RuntimeError "无法生成公钥" end
+    return key
+end
+
+func exchange(r.Noise client, r.Noise server)
+    auto request = Buffer(99)
+    auto response = Buffer(50)
+    if not request.resize(99) or not response.resize(50) then throw RuntimeError "无法准备缓冲区" end
+    auto sent, n = client.write(b"v01", request)
+    if sent != r.XRUDP_OK or n != 99 or server.read(request) != r.XRUDP_OK then
+        throw RuntimeError "首包失败"
+    end
+    auto replied, m = server.write(b"ok", response)
+    if replied != r.XRUDP_OK or m != 50 or client.read(response) != r.XRUDP_OK then
+        throw RuntimeError "应答失败"
+    end
+
+    // 协商完成后，再读取对端参数并检查约定的版本。
+    auto params = Buffer(3)
+    if not params.resize(3) then throw RuntimeError "无法准备参数空间" end
+    auto fetched, length = server.peerParameters(params)
+    if fetched != r.XRUDP_OK or length != 3 or params.toBytes() != b"v01" then
+        throw RuntimeError "不支持的客户端版本"
+    end
+    println("version accepted", true)
+    auto checked, state = client.info()
+    if checked != r.XRUDP_OK then throw RuntimeError "无法读取客户端状态" end
+    println("complete", state.Complete)
+    println("reply bytes", state.PeerParameterSize)
+end
+
+func main(...) as int
+    auto a = keyBuffer()
+    auto b = keyBuffer()
+    try
+        crypto.fillRandomBytes(a)
+        crypto.fillRandomBytes(b)
+        auto pubA = publicOf(a)
+        auto pubB = publicOf(b)
+        auto prologue = b"demo-1|client-000000001|server-000000001"
+        auto client = r.Noise.open(r.XRUDP_INITIATOR, a, pubB, prologue)
+        try
+            auto server = r.Noise.open(r.XRUDP_RESPONDER, b, pubA, prologue)
+            try
+                exchange(client, server)
+            finally
+                server.close()
+            end
+        finally
+            client.close()
+        end
+    finally
+        a.fill(0)
+        b.fill(0)
+    end
+    return 0
+end

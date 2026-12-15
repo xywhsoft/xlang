@@ -1,6 +1,6 @@
-# xrudp 报文、有序流、地址管理与报文保护
+# xrudp 报文、有序流、地址管理、报文保护与 Noise 协商
 
-导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery`、`rudp_punch`、`rudp_crypto` 和 `rudp_cookie` 十四个模块，覆盖 120 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界、地址管理和报文保护，所有示例都能离线运行。尚未接入会话、Noise 协商、握手、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
+导入 `import "xrudp" as r`。本包目前提供 XRT 的 `rudp_wire`、`rudp_datagram`、`rudp_ack`、`rudp_timing`、`rudp_sent`、`rudp_congestion`、`rudp_receive`、`rudp_transmit`、`rudp_message`、`rudp_stun`、`rudp_discovery`、`rudp_punch`、`rudp_crypto`、`rudp_cookie` 和 `rudp_noise` 十五个模块，覆盖 128 个原生函数。适合学习二进制报文、窗口、有界队列、发送恢复、字节流、消息边界、地址管理、报文保护和密钥协商，所有示例都能离线运行。尚未接入会话、握手驱动、UDP 端点和异步操作。不要把解码成功当作对端已通过认证。
 
 ## 按顺序练习
 
@@ -29,6 +29,9 @@
 | 19 | [预读和提交受保护报文](examples/packet_protection.xl) | 同一报文预读后接收序号仍为 0，提交后变成 1 |
 | 20 | [观察发送上限](examples/packet_budget.xl) | 每轮只允许发送一个包，更新密钥后下一序号仍是 2 |
 | 21 | [检查地址校验值的有效期](examples/cookie_age.xl) | 用同一份输入比较年龄上限和多一微秒时的结果 |
+| 22 | [缓存握手首包](examples/noise_first.xl) | 首次写出 99 字节，等待应答时再次写出得到 0 字节 |
+| 23 | [核对业务授权](examples/noise_policy.xl) | 首包被接受后，对端公钥已验证，此时响应方还未发出应答 |
+| 24 | [检查协商参数](examples/noise_parameters.xl) | 完成两次传递，核对三字节版本和两字节应答 |
 
 ## 读写报文
 
@@ -118,6 +121,21 @@
 - `Cookie.issue` 对应 `xrtRudpCookieCreate`，向调用方提供的缓冲区写入 40 字节。参数包含 32 字节密钥、16 字节非零域标识、32 字节 HELLO 摘要、地址和本地单调时钟读数。域标识和摘要分别用固定数组传入。示例用虚构摘要展示时间边界。实际应用须使用上游规定的完整 HELLO 摘要。
 - `Cookie.verify` 使用当前密钥，轮换期可在其后显式传入上一把密钥。两个版本都接受 `bytes` 或 `Buffer` 校验值。时间与最大年龄都按微秒计，最大年龄传 0 选用 30000000 微秒。通过内容校验后，恰好达到上限仍有效，再过一微秒返回 `XRUDP_TIMEOUT`。地址校验只用于确认地址可达性，身份与业务授权由上层处理。
 
+## Noise IK 协商
+
+### 固定对端公钥
+
+- `Noise.publicKey` 用 XRT 的 `xrtX25519Public` 推导本地公钥，输入输出各用独立的 32 字节缓冲区。示例每次运行都新建两把测试密钥。应用须妥善保存长期私钥，通过可信途径预先取得对端公钥。
+- `Noise.open(role, secret, pin, prologue)` 创建 `Noise`。发起方和响应方分别传 `XRUDP_INITIATOR` 与 `XRUDP_RESPONDER`。两个密钥缓冲区必须各有 32 字节。原生构造期间复制密钥并混入上下文，调用返回后可清理输入。双方要按约定顺序编码相同的应用标识、版本、角色与连接标识。上下文和每次传入的协议参数各自最多 256 字节。
+- 发起方先 `write`，响应方 `read` 成功后再 `write`，发起方最后 `read`。两次输出的长度分别为 96 和 48 加参数长度。准备最多 352 字节，按返回的长度缩短消息后再交给 `read`。每次成功写出后缓存那一份报文供重发，另行处理截止时间和重复包。短输出不会推进状态。
+- `info` 返回状态和独立快照。`PeerVerified` 成立后才能读取已验证的公钥。`Complete` 表示密钥派生完成，此时才能读取握手摘要和通过 `peerParameters` 获取对端协议参数。检查返回状态、实际长度和协议约定。应用仍需确认对端存活、完成最终密钥确认和业务准入。
+
+### 追加授权条件
+
+- `Noise.withTrust(role, secret, pin, prologue, trust)` 同时要求固定公钥匹配和回调同意。只有响应方可以用 `Noise.responder(secret, prologue, trust)` 单独指定授权回调。两者返回 `AuthorizedNoise`，收发与状态接口和 `Noise` 一致。回调在创建线程执行，直到销毁才释放注册。
+- `NoisePeer` 仅在当前回调有效。`matches` 可以直接比较 32 字节的 `bytes` 或 `Buffer`，确实需要保存时才使用 `copy`。查询要有界、非阻塞、无副作用，勿在其中消耗一次性凭据或重入、关闭当前对象。拒绝返回 `XRUDP_AUTH_FAILED`，回调抛出的异常原样交给调用方，两种情况都保留原状态。
+- 本地策略接受身份和参数后，用 `createCipher(localId, peerId, packetLimit)` 将密钥交给一个独立的 `Cipher`。两个 16 字节标识须与上下文绑定，另一端交换顺序。创建失败可重试，成功后 `KeysTaken` 为真，再次请求会抛出代码为 `XRUDP_DONE` 的错误。两个对象各自在创建线程调用 `close`。
+
 ## 验证
 
-上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)、[报文保护工作负载](bench/cipher.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。
+上游单头和许可原样保存在 `vendor`。安装包的 `upstream.json` 记录两个内容相同的许可来源。原生静态和动态提供者共享同一版实现，动态提供者校验宿主布局和头文件哈希。独立契约、分配失败与线程测试放在 `test`，[报文工作负载](bench/wire.xl)、[发送恢复工作负载](bench/recovery.xl)、[有序流工作负载](bench/stream.xl)、[地址工作负载](bench/address.xl)、[报文保护工作负载](bench/cipher.xl)、[协商工作负载](bench/noise.xl)和[手写 C 对照](bench/reference.c)放在 `bench`。从仓库根目录运行 `python tools/check_xrudp.py --help`、`python tools/check_xrudp_host.py --help` 和 `python tools/check_xrudp_bench.py --help` 可查看验证命令。

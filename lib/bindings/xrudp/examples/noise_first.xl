@@ -1,0 +1,44 @@
+import "xrudp" as r
+
+// 两端仅在当前进程内模拟。用各自的私钥推导公钥，私钥不写入输出。
+func keyBuffer() as Buffer
+    auto key = Buffer(32)
+    if not key.resize(32) then throw RuntimeError "无法准备密钥空间" end
+    return key
+end
+
+func publicOf(Buffer secret) as Buffer
+    auto key = keyBuffer()
+    if not r.Noise.publicKey(secret, key) then throw RuntimeError "无法生成公钥" end
+    return key
+end
+
+func main(...) as int
+    auto a = keyBuffer()
+    auto b = keyBuffer()
+    try
+        crypto.fillRandomBytes(a)
+        crypto.fillRandomBytes(b)
+        auto pubB = publicOf(b)
+        auto prologue = b"demo-1|client-000000001|server-000000001"
+        auto client = r.Noise.open(r.XRUDP_INITIATOR, a, pubB, prologue)
+        try
+            auto message = Buffer(99)
+            if not message.resize(99) then throw RuntimeError "无法准备首包" end
+            auto sent, count = client.write(b"v01", message)
+            if sent != r.XRUDP_OK then throw RuntimeError "生成首包失败" end
+            println("first bytes", count)
+
+            // 首包已生成。丢包时重发缓存中的原始字节。
+            auto again, n = client.write(b"v01", message)
+            println("waiting for reply", again == r.XRUDP_BACKPRESSURE)
+            println("new bytes", n)
+        finally
+            client.close()
+        end
+    finally
+        a.fill(0)
+        b.fill(0)
+    end
+    return 0
+end

@@ -11,6 +11,7 @@
 #define XRUDP_MODULE_RUDP_PUNCH
 #define XRUDP_MODULE_RUDP_CRYPTO
 #define XRUDP_MODULE_RUDP_COOKIE
+#define XRUDP_MODULE_RUDP_NOISE
 #include "../vendor/xrudp.h"
 
 #endif

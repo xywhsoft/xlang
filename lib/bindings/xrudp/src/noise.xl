@@ -1,0 +1,55 @@
+export const c_uint XRUDP_NOISE_PARAMETERS_MAX = 256
+export const c_uint XRUDP_NOISE_MESSAGE_MAX = 352
+export const c_uint XRUDP_INITIATOR = 1
+export const c_uint XRUDP_RESPONDER = 2
+
+export extern "xrudpnoiseinfo" struct NoiseInfo @header("xlang_xrudp_noise.h")
+    c_uint MessageIndex
+    bool Complete
+    bool PeerVerified
+    bool KeysTaken
+    c_size PeerParameterSize
+    c_uchar[32] PeerPublic
+    c_uchar[32] HandshakeHash
+end
+
+export extern "const xbytesview*" class NoisePeer @header("xlang_xrudp_noise.h") @lifetime("callback")
+    native point handle
+    extern "xl6RudpPeerMatches" @no_raise @c_span(0,"const void*","size_t") func matches(bytes pin) as bool
+    extern "xl6RudpPeerMatches" @no_raise @c_span(0,"const void*","size_t") func matches(Buffer pin) as bool
+    extern "xl6RudpPeerCopy" @no_raise @c_result("bytes_view") func copy() as bytes
+end
+
+export typedef NoiseTrust = func(NoisePeer) as bool
+
+extern "xrtRudpNoiseDestroy" @header("xlang_xrudp_noise.h") @no_raise @nonblocking @c_result("local_drop") func _destroyNoise(Noise owner)
+extern "xl6RudpAuthorizedNoiseDestroy" @header("xlang_xrudp_noise.h") @no_raise @nonblocking @c_result("local_drop") func _destroyAuthorizedNoise(AuthorizedNoise owner)
+
+export extern "xrudpnoise*" class Noise @header("xlang_xrudp_noise.h") @lifetime("owned") @policy("xl6RudpNoisePolicy")
+    native point handle
+    static extern "xrtRudpNoiseAllocationSize" @no_raise func allocationSize() as c_size
+    static extern "xl6RudpNoisePublic" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") func publicKey(Buffer secret, Buffer output) as bool
+    static extern "xl6RudpNoiseCreate" @no_raise @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_result("owned_view") @factory(7,0,_destroyNoise) func open(c_uint role, Buffer secret, Buffer pin, bytes prologue) as Noise
+    static extern "xl6RudpNoiseWithTrust" @no_raise @c_span(1,"const void*","size_t") @c_span(2,"const void*","size_t") @c_span(3,"const void*","size_t") @c_owned_callback(4,-1,"XL6RudpTrustOwner",0) @c_callback_span(4,0,"const unsigned char*","size_t") @c_result("owned_view") @factory(10,0,_destroyAuthorizedNoise) func withTrust(c_uint role, Buffer secret, Buffer pin, bytes prologue, NoiseTrust trust) as AuthorizedNoise
+    static extern "xl6RudpNoiseResponder" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_owned_callback(2,-1,"XL6RudpTrustOwner",0) @c_callback_span(2,0,"const unsigned char*","size_t") @c_result("owned_view") @factory(7,0,_destroyAuthorizedNoise) func responder(Buffer secret, bytes prologue, NoiseTrust trust) as AuthorizedNoise
+    extern "xl6RudpNoiseInfo" @no_raise @c_const(0) @c_outputs(-1,1) func info() as (c_int, NoiseInfo)
+    extern "xl6RudpNoiseWrite" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) func write(bytes parameters, Buffer output) as (c_int, c_size)
+    extern "xl6RudpNoiseWrite" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) func write(Buffer parameters, Buffer output) as (c_int, c_size)
+    extern "xrtRudpNoiseRead" @no_raise @c_span(0,"const void*","size_t") func read(bytes message) as c_uint
+    extern "xrtRudpNoiseRead" @no_raise @c_span(0,"const void*","size_t") func read(Buffer message) as c_uint
+    extern "xl6RudpNoisePeerParameters" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func peerParameters(Buffer? output) as (c_int, c_size)
+    extern "xl6RudpNoiseCreateCipher" @no_raise @c_ref(0) @c_ref(1) @c_result("owned_view") @factory(4,0,_destroyCipher) func createCipher(c_uchar[16] localId, c_uchar[16] peerId, uint64 packetLimit=0) as Cipher
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RudpAuthorizedNoise*" class AuthorizedNoise @header("xlang_xrudp_noise.h") @lifetime("owned") @policy("xl6RudpAuthorizedNoisePolicy") @scope("XL6RudpNoiseScope")
+    native point handle
+    extern "xl6RudpAuthorizedNoiseInfo" @no_raise @c_const(0) @c_outputs(-1,1) func info() as (c_int, NoiseInfo)
+    extern "xl6RudpAuthorizedNoiseWrite" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) func write(bytes parameters, Buffer output) as (c_int, c_size)
+    extern "xl6RudpAuthorizedNoiseWrite" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,5) func write(Buffer parameters, Buffer output) as (c_int, c_size)
+    extern "xl6RudpAuthorizedNoiseRead" @no_raise @c_span(0,"const void*","size_t") func read(bytes message) as c_uint
+    extern "xl6RudpAuthorizedNoiseRead" @no_raise @c_span(0,"const void*","size_t") func read(Buffer message) as c_uint
+    extern "xl6RudpAuthorizedNoisePeerParameters" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func peerParameters(Buffer? output) as (c_int, c_size)
+    extern "xl6RudpAuthorizedNoiseCreateCipher" @no_raise @c_ref(0) @c_ref(1) @c_result("owned_view") @factory(4,0,_destroyCipher) func createCipher(c_uchar[16] localId, c_uchar[16] peerId, uint64 packetLimit=0) as Cipher
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
