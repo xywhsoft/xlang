@@ -501,7 +501,7 @@ static const XL6_IrInstruction* xl6IrCgenFreshArrayLiteral(const XL6_IrModule* m
         move->targetSymbol!=load->targetSymbol || move->operandCount!=1 ||
         module->operands[move->firstOperand]!=value) return NULL;
     const XL6_IrNode* literal=xl6IrNodeGet(module,load->origin);
-    if (!literal || (literal->kind!=XL6_IR_NODE_COLLECTION && literal->sourceKind!=XL6_AST_TYPED_LITERAL)) return NULL;
+    if (!literal || literal->kind!=XL6_IR_NODE_COLLECTION) return NULL;
     const XL6_IrInstruction* create=NULL;
     size_t end=function->firstInstruction+function->instructionCount;
     for (size_t i=function->firstInstruction;i<end;++i) {
@@ -610,7 +610,7 @@ static bool xl6IrCgenPlanPrivateI64Arrays(const XL6_IrModule* module,
         if (clone->kind!=XL6_IR_INSTR_RUNTIME_CALL || clone->runtimeOp!=XL6_IR_RUNTIME_XVALUE_CLONE ||
             clone->operandCount!=1) continue;
         const XL6_IrNode* loop=xl6IrNodeGet(module,clone->origin);
-        if (!loop || loop->sourceKind!=XL6_AST_FOR ||
+        if (!loop || loop->kind!=XL6_IR_NODE_LOOP ||
             (loop->loopAbi!=XL6_IR_LOOP_ABI_XVALUE_ARRAY_I64_VALUE &&
              loop->loopAbi!=XL6_IR_LOOP_ABI_XVALUE_ARRAY_I64_INDEX_VALUE)) continue;
         XL6_IrValueId input=module->operands[clone->firstOperand];

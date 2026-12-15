@@ -177,7 +177,7 @@ static bool xl6IrCgenProveByteLoopRead(const XL6_IrModule* module, const XL6_IrF
     const XL6_IrNode* item = xl6IrNodeGet(module, access->origin);
     const XL6_IrNode* targets = item ? xl6IrNodeGet(module, item->parent) : NULL;
     const XL6_IrNode* loop = targets ? xl6IrNodeGet(module, targets->parent) : NULL;
-    if (!loop || loop->kind != XL6_IR_NODE_LOOP || loop->sourceKind != XL6_AST_FOR || loop->childCount != 3 ||
+    if (!loop || loop->kind != XL6_IR_NODE_LOOP || loop->childCount != 3 ||
         (loop->loopAbi != XL6_IR_LOOP_ABI_BYTES_VALUE && loop->loopAbi != XL6_IR_LOOP_ABI_BYTES_INDEX_VALUE) ||
         module->children[loop->firstChild] != item->parent) return false;
 
