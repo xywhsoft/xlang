@@ -36,6 +36,9 @@ func inspect(string path)
     if alias != null
         auto refined = alias
         assert refined.length == 6 and refined[-1] == 101
+        assert refined == b"before" and b"before!" > alias
+        auto framed = b"[" + refined + b"]"
+        assert framed == b"[before]"
     else
         assert false
     end

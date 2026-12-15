@@ -2732,6 +2732,17 @@ static int xl6IrLocalReadSpanScalarUse(const XL6_IrModule* module, XL6_IrNodeId 
            (parent->kind == XL6_IR_NODE_MEMBER && parent->memberAbi == XL6_IR_MEMBER_ABI_BYTES_LENGTH);
 }
 
+/* A null guard narrows the read, while the declared slot stays optional.
+ * Only accept the exact payload of bytes?, never a projection from var. */
+static XL6_IrTypeId xl6IrLocalBytesOperand(const XL6_IrModule* module, const XL6_IrNode* value)
+{
+    const XL6_IrTypeId type = xl6IrNodeMaterializedValueType(module, value);
+    if (!type || (type != value->storageType &&
+        type != xl6IrLocalOptionalBytesElement(module, value->storageType))) return 0;
+    const XL6_IrType* bytes = xl6IrTypeGet(&module->types, type);
+    return bytes && bytes->kind == XL6_IR_TYPE_BUILTIN && bytes->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ? type : 0;
+}
+
 bool xl6IrLocalBytesConcat(const XL6_IrModule* module, XL6_IrNodeId id)
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, id);
@@ -2743,8 +2754,7 @@ bool xl6IrLocalBytesConcat(const XL6_IrModule* module, XL6_IrNodeId id)
         node->childCount != 2 || !xl6IrLocalReadSpanSyncContext(module, id)) return false;
     for (size_t i = 0; i < 2; ++i) {
         const XL6_IrNode* operand = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, node, i));
-        if (!operand || operand->storageType != node->storageType ||
-            xl6IrNodeMaterializedValueType(module, operand) != node->storageType) return false;
+        if (xl6IrLocalBytesOperand(module, operand) != node->storageType) return false;
     }
     return true;
 }
@@ -2766,9 +2776,7 @@ XL6_IrRuntimeOp xl6IrLocalReadSpanCompareOp(const XL6_IrModule* module, XL6_IrNo
     }
     for (size_t i = 0; i < 2; ++i) {
         const XL6_IrNode* child = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, node, i));
-        const XL6_IrType* type = child ? xl6IrTypeGet(&module->types, child->storageType) : NULL;
-        if (!type || type->kind != XL6_IR_TYPE_BUILTIN || type->cAbi != XL6_IR_C_ABI_MANAGED_BYTES ||
-            xl6IrNodeMaterializedValueType(module, child) != child->storageType) return XL6_IR_RUNTIME_NONE;
+        if (!xl6IrLocalBytesOperand(module, child)) return XL6_IR_RUNTIME_NONE;
     }
     return op;
 }
