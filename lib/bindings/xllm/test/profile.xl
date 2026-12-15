@@ -1,0 +1,162 @@
+import "xllm" as m
+
+func lookup()
+    auto item = m.BuiltinProfile.find("GLM-5.2")
+    if item == null then throw RuntimeError "missing profile" end
+    assert m.BuiltinProfile.find("gLm-5.1-coding") != null
+    assert m.BuiltinProfile.find("glm-5") != null
+    assert m.BuiltinProfile.find("missing") == null and m.BuiltinProfile.find("") == null
+    bool rejected = false
+    try
+        m.BuiltinProfile.find("glm-5\x00unused")
+    catch Error
+        rejected = true
+    end
+    assert rejected and item.id == "glm-5.2-coding" and item.model == "glm-5.2"
+    assert item.validate() and item.provider == m.XLLM_PROVIDER_GLM
+    assert item.windowMode == m.XLLM_WINDOW_SHARED_CONTEXT
+    assert item.contextWindowTokens == 1000000 and item.maxInputTokens == 999999
+    assert item.maxOutputTokens == 131072 and item.recommendedOutputReserveTokens == 65536
+    assert item.recommendedSummaryTokens == 32768
+    assert item.supports(m.XLLM_CAP_TEXT_IN | m.XLLM_CAP_TEXT_OUT)
+    assert not item.supports(m.XLLM_CAP_TEXT_OUT | m.XLLM_CAP_IMAGE_IN)
+
+    auto request = m.Request.open()
+    auto issue = m.ModelError.open()
+    assert issue.code == m.XLLM_ERROR_NONE and not issue.retryable()
+    assert issue.causeVersion == m.XLLM_ERROR_CAUSE_VERSION and issue.causeSize > 0
+    assert item.validateRequest(request)
+    assert request.setModel("other") and not item.validateRequest(request, issue)
+    auto reason = issue.message
+    assert reason == "request model does not match the active model profile"
+    assert issue.code == m.XLLM_ERROR_MODEL_NOT_FOUND and not issue.retryable()
+    assert issue.causeDomain == m.XLLM_ERROR_DOMAIN_PROVIDER and issue.causeStage == m.XLLM_ERROR_STAGE_PROVIDER
+    assert issue.causeOperation == "provider-response" and issue.causeMessage == reason
+    assert issue.transportStatus == 0 and issue.httpStatus == 0 and issue.providerCode == ""
+    assert issue.diagnosticAttemptCount == 0 and not issue.diagnosticRetryable
+    assert request.setModel("GLM-5.2") and item.validateRequest(request, issue)
+    assert issue.message == "" and issue.code == m.XLLM_ERROR_NONE
+    request.maxOutputTokens = item.maxOutputTokens
+    assert item.validateRequest(request)
+    request.maxOutputTokens = c_uint(131073)
+    assert not item.validateRequest(request, issue)
+    assert issue.message == "request output limit exceeds the model profile"
+    assert issue.causeDomain == m.XLLM_ERROR_DOMAIN_API and issue.causeStage == m.XLLM_ERROR_STAGE_VALIDATE
+    issue.reset()
+    assert issue.message == "" and issue.causeMessage == "" and item.validate(issue)
+    issue.close()
+    request.close()
+    assert reason == "request model does not match the active model profile"
+end
+
+func custom()
+    auto item = m.ModelProfile.open()
+    auto issue = m.ModelError.open()
+    assert item.model == null and item.id == null and item.windowMode == m.XLLM_WINDOW_SHARED_CONTEXT
+    assert not item.validate(issue) and issue.message == "model profile id and model are required"
+    item.setIdentityCopy("", "")
+    assert item.model != null and item.id != null and not item.validate()
+    item.setIdentityCopy("first", "原始")
+    auto saved = item.model
+    item.setIdentityCopy("second", "local")
+    assert (saved ?? "") == "原始"
+    int errors = 0
+    try
+        item.setIdentityCopy("bad\x00key", "lost")
+    catch Error
+        errors += 1
+    end
+    try
+        item.setIdentityCopy("lost", "bad\x00value")
+    catch Error
+        errors += 1
+    end
+    assert errors == 2 and (item.id ?? "") == "second" and (item.model ?? "") == "local"
+    item.provider = m.XLLM_PROVIDER_ANTHROPIC
+    item.contextWindowTokens = uint64(4294967298)
+    item.maxInputTokens = uint64(4294967299)
+    item.maxOutputTokens = c_uint(512)
+    item.windowMode = m.XLLM_WINDOW_SPLIT_INPUT_OUTPUT
+    item.recommendedOutputReserveTokens = c_uint(128)
+    item.recommendedSummaryTokens = c_uint(64)
+    auto base = m.XLLM_CAP_TEXT_IN | m.XLLM_CAP_TEXT_OUT | m.XLLM_CAP_STREAM
+    item.capabilities = base
+    assert not item.validate(issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    item.maxInputTokens = item.contextWindowTokens
+    assert item.maxInputTokens == uint64(4294967298) and item.validate() and item.supports(base)
+    item.capabilities = base | m.XLLM_CAP_PARALLEL_TOOL_CALL
+    assert not item.validate(issue) and issue.message == "parallel tools require tool-call output capability"
+    item.capabilities = base
+    auto request = m.Request.open()
+    assert not item.validateRequest(request, issue)
+    request.parallelToolCalls = false
+    assert item.validateRequest(request, issue)
+    assert request.addTool("local", "offline", false)
+    assert not item.validateRequest(request)
+    item.capabilities = base | m.XLLM_CAP_TOOL_CALL_OUT
+    assert item.validateRequest(request)
+    auto message = m.Message.open(m.XLLM_ROLE_USER)
+    auto part = m.Part.open(m.XLLM_PART_FILE)
+    assert part.setFileData(b"a", "text/plain") and message.addPart(part) and request.addMessage(message)
+    part.close()
+    message.close()
+    assert not item.validateRequest(request, issue)
+    assert issue.message == "request requires capabilities not declared by the model profile"
+    item.capabilities = item.capabilities | m.XLLM_CAP_IMAGE_IN
+    assert item.validateRequest(request, issue) and issue.message == ""
+    request.close()
+    item.reset()
+    assert item.id == null and item.model == null and item.maxInputTokens == 0 and not item.validate()
+    item.close()
+    issue.close()
+end
+
+func lifetime()
+    auto item = m.ModelProfile.open()
+    auto issue = m.ModelError.open()
+    assert not item.validate(issue)
+    auto worker = thread(func() as int
+        int n = 0
+        try
+            item.setIdentityCopy("changed", "worker")
+        catch Error
+            n += 1
+        end
+        try
+            issue.reset()
+        catch Error
+            n += 1
+        end
+        return n
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 2
+    assert item.id == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    issue.close()
+    int failures = 0
+    try
+        item.validate(issue)
+    catch Error
+        failures += 1
+    end
+    assert not item.validate()
+    item.close()
+    try
+        item.maxOutputTokens = c_uint(123)
+    catch Error
+        failures += 1
+    end
+    try
+        issue.retryable()
+    catch Error
+        failures += 1
+    end
+    assert failures == 3
+end
+
+func main(...) as int
+    lookup()
+    custom()
+    lifetime()
+    println("xllm builtins, profile limits, request capabilities and error reuse passed")
+    return 0
+end

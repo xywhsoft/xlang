@@ -1,0 +1,14 @@
+import "xllm" as model
+
+func main(...) as int
+    auto item = model.BuiltinProfile.find("glm-5.2-coding")
+    if item == null then throw RuntimeError "没有这项内置配置" end
+    auto request = model.Request.open()
+    // 先用允许的最大输出长度，再多请求一个词元。
+    request.maxOutputTokens = item.maxOutputTokens
+    println(item.validateRequest(request))
+    request.maxOutputTokens = c_uint(item.maxOutputTokens + 1)
+    println(item.validateRequest(request))
+    request.close()
+    return 0
+end

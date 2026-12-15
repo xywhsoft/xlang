@@ -8,8 +8,80 @@ void xllmSampleHeap(XllmSample* sample)
     *sample = (XllmSample){0, stats.AllocCount, stats.ReallocCount};
 }
 
+static int profileReference(size_t count, int scenario, XllmSample* sample)
+{
+    const char* key = "glm-5.2";
+    const xllm_model_profile* builtin = NULL;
+    xllm_model_profile custom;
+    xllm_error issue;
+    xllm_request request;
+    if (scenario >= 30) {
+        builtin = xllmModelProfileBuiltin(key);
+        if (!builtin) return 0;
+        xllmRequestInit(&request);
+        xllmErrorInit(&issue);
+        xllmModelProfileInit(&custom);
+        custom.uContextWindowTokens = builtin->uContextWindowTokens;
+        custom.uMaxInputTokens = builtin->uMaxInputTokens;
+        custom.uMaxOutputTokens = builtin->uMaxOutputTokens;
+        custom.uCapabilities = builtin->uCapabilities;
+        if (scenario >= 34) {
+            request.uMaxOutputTokens = 131073;
+            if (xllmModelProfileValidateRequest(builtin, &request, &issue)) {
+                xllmRequestUnit(&request);
+                return 0;
+            }
+        }
+    }
+    XllmSample before;
+    xllmSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        bool ok = false;
+        if (scenario == 27) {
+            xllmModelProfileInit(&custom);
+            ok = custom.eWindowMode == XLLM_WINDOW_SHARED_CONTEXT;
+        } else if (scenario == 28) {
+            xllmErrorInit(&issue);
+            ok = issue.eCode == XLLM_ERROR_NONE;
+        } else if (scenario == 29) {
+            const xllm_model_profile* found = xllmModelProfileBuiltin(key);
+            ok = found && found->uMaxOutputTokens == 131072;
+        } else if (scenario == 30) ok = xllmModelProfileSupports(builtin, XLLM_CAP_TEXT_OUT);
+        else if (scenario == 31) ok = xllmModelProfileValidate(builtin, NULL);
+        else if (scenario == 32) ok = xllmModelProfileValidateRequest(builtin, &request, NULL);
+        else if (scenario == 33) ok = xllmModelProfileValidateRequest(builtin, &request, &issue);
+        else if (scenario == 34) ok = !xllmModelProfileValidateRequest(builtin, &request, &issue);
+        else if (scenario == 35) ok = xrtUtf8Count(xrtStrView(issue.sMessage)) == 46;
+        else if (scenario == 36) ok = issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+        else if (scenario == 37) ok = !xllmErrorRetryable(&issue);
+        else if (scenario == 38) {
+            /* The original C record borrows both pointers from live literals. */
+            custom.sId = "glm-5.2-coding";
+            custom.sModel = key;
+            ok = xllmModelProfileValidate(&custom, NULL);
+        } else if (scenario == 39) {
+            xllmErrorInit(&issue);
+            ok = issue.eCode == XLLM_ERROR_NONE;
+        } else if (scenario == 40) ok = issue.tCause.eStage == XLLM_ERROR_STAGE_VALIDATE;
+        else if (scenario == 41) ok = xrtUtf8Count(xrtStrView(builtin->sModel)) == 7;
+        if (!ok) {
+            if (scenario >= 30) xllmRequestUnit(&request);
+            return 0;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xllmSampleHeap(sample);
+    if (scenario >= 30) xllmRequestUnit(&request);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}
+
 int xllmReference(size_t count, int scenario, XllmSample* sample)
 {
+    if (scenario >= 27) return profileReference(count, scenario, sample);
     const char text[] = "hello中文";
     char longer[1025];
     memset(longer, 'a', 1024);

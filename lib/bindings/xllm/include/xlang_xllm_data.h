@@ -79,4 +79,75 @@ XL6_XLLM_REQUEST_AT(xl6XllmRequestToolStrictAt, iToolCount, pTools, bStrict, boo
 
 #undef XL6_XLLM_REQUEST_AT
 
+extern const XL6_ForeignViewDescriptorV1 xl6XllmErrorPolicy;
+/* @c_inplace and a method have different factory contracts. */
+#define xl6XllmErrorReset xllmErrorInit
+static inline void xl6XllmErrorRollback(xllm_error* error) { (void)error; }
+
+/* The optional NULL slot has a distinct lifetime contract from a live error. */
+#define xl6XllmModelProfileValidateQuiet xllmModelProfileValidate
+#define xl6XllmModelProfileValidateRequestQuiet xllmModelProfileValidateRequest
+
+/* Fixed char arrays and nested structs are not pointer fields. Expose only
+ * individual values while the error is pinned. Text is copied by cstring. */
+#define XL6_XLLM_ERROR_GET(name, type, member)                      \
+    static inline type name(const xllm_error* error)                \
+    {                                                               \
+        return error->member;                                       \
+    }
+
+XL6_XLLM_ERROR_GET(xl6XllmErrorMessage, const char*, sMessage)
+XL6_XLLM_ERROR_GET(xl6XllmErrorProviderMessage, const char*, sProviderMessage)
+XL6_XLLM_ERROR_GET(xl6XllmErrorProviderCode, const char*, sProviderCode)
+XL6_XLLM_ERROR_GET(xl6XllmErrorProviderType, const char*, sProviderType)
+XL6_XLLM_ERROR_GET(xl6XllmErrorRequestId, const char*, sRequestId)
+XL6_XLLM_ERROR_GET(xl6XllmErrorCauseSize, unsigned int, tCause.Size)
+XL6_XLLM_ERROR_GET(xl6XllmErrorCauseVersion, unsigned int, tCause.Version)
+XL6_XLLM_ERROR_GET(xl6XllmErrorCauseDomain, unsigned int, tCause.eDomain)
+XL6_XLLM_ERROR_GET(xl6XllmErrorCauseStage, unsigned int, tCause.eStage)
+XL6_XLLM_ERROR_GET(xl6XllmErrorCauseRuntimeKind, int, tCause.iRuntimeKind)
+XL6_XLLM_ERROR_GET(xl6XllmErrorCauseRuntimeCode, int, tCause.iRuntimeCode)
+XL6_XLLM_ERROR_GET(xl6XllmErrorCauseSystemCode, int, tCause.iSystemCode)
+XL6_XLLM_ERROR_GET(xl6XllmErrorCauseOperation, const char*, tCause.sOperation)
+XL6_XLLM_ERROR_GET(xl6XllmErrorCauseMessage, const char*, tCause.sMessage)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticAttemptCount, unsigned int, tDiagnostics.uAttemptCount)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticMaxAttempts, unsigned int, tDiagnostics.uMaxAttempts)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticRetryAfterMs, unsigned int, tDiagnostics.uRetryAfterMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticRetryable, bool, tDiagnostics.bRetryable)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticRetryExhausted, bool, tDiagnostics.bRetryExhausted)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticResponseStarted, bool, tDiagnostics.bResponseStarted)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticModelDataDelivered, bool, tDiagnostics.bModelDataDelivered)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticReusedConnection, bool, tDiagnostics.bReusedConnection)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticContextAttached, bool, tDiagnostics.bContextAttached)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticToolCallDropped, bool, tDiagnostics.bToolCallDropped)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticTransportStatus, int, tDiagnostics.iTransportStatus)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticSystemError, int, tDiagnostics.iSystemError)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticStartedMs, uint64_t, tDiagnostics.uStartedMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticConnectedMs, uint64_t, tDiagnostics.uConnectedMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticRequestSentMs, uint64_t, tDiagnostics.uRequestSentMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticFirstByteMs, uint64_t, tDiagnostics.uFirstByteMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticFirstTokenMs, uint64_t, tDiagnostics.uFirstTokenMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticHeadersMs, uint64_t, tDiagnostics.uHeadersMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticCompletedMs, uint64_t, tDiagnostics.uCompletedMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticConnectDurationMs, uint64_t, tDiagnostics.uConnectDurationMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticTimeToFirstByteMs, uint64_t, tDiagnostics.uTimeToFirstByteMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticTransferDurationMs, uint64_t, tDiagnostics.uTransferDurationMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticTotalDurationMs, uint64_t, tDiagnostics.uTotalDurationMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticRequestBytes, uint64_t, tDiagnostics.uRequestBytes)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticResponseBodyBytes, uint64_t, tDiagnostics.uResponseBodyBytes)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticContextDeadlineMs, uint64_t, tDiagnostics.uContextDeadlineMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticEffectiveTimeoutMs, uint64_t, tDiagnostics.uEffectiveTimeoutMs)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticTransportError, const char*, tDiagnostics.sTransportError)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticTransportPhase, const char*, tDiagnostics.sTransportPhase)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticContextStatus, const char*, tDiagnostics.sContextStatus)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticDialect, const char*, tDiagnostics.sDialect)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticIdempotencyKeyPresent, bool, tDiagnostics.bIdempotencyKeyPresent)
+
+#undef XL6_XLLM_ERROR_GET
+
+extern const XL6_ForeignViewDescriptorV1 xl6XllmProfilePolicy;
+static inline void xl6XllmProfileRollback(xllm_model_profile* profile) { (void)profile; }
+bool xl6XllmProfileCopyIdentity(xllm_model_profile* profile, xstrview id, xstrview model);
+void xl6XllmProfileReset(xllm_model_profile* profile);
+
 #endif

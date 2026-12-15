@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import os
+import subprocess
 from pathlib import Path
 
 from check_xhttp_client import verify
@@ -12,6 +14,7 @@ from check_xllm_host import BINDINGS, PRODUCTS, VERSION
 
 CONTRACTS = {
     "xllm": {
+        "profile": "xllm builtins, profile limits, request capabilities and error reuse passed",
         "request": "xllm request fields, deadlines, deep messages and tool defaults passed",
         "part_message": "xllm message, parts, optional strings, indexed copies and tools passed",
         "data_allocations": "xllm owner allocation, copied fields and cleanup passed",
@@ -32,11 +35,17 @@ EXAMPLES = {
              "message_budget": "12\n14", "text_part": "first second", "file_part": "1 3\n0 3",
              "tool_arguments": 'today {}\ncalendar {"day":1}', "request_messages": "2 Hello",
              "request_time": "250\n-1 0", "request_options": "false\ntrue 256",
+             "profile_lookup": "glm-5.2-coding 1000000\n999999 131072",
+             "profile_limits": "true\nfalse", "profile_custom": "true\nfalse\ntrue",
+             "profile_errors": "request model does not match the active model profile\nprovider-response false\ntrue 0",
              "request_tools": 'today\n{"type":"object","properties":{}}'},
     "xllm-session": {"safety_budget": "8000\n9000\n32000", "output_budget": "8192",
                      "state_names": "user_appended\nmodel_in_flight"},
 }
-CONTROLS = {"xllm": {}, "xllm-session": {"model_control": ("model_peer.c", "0")}}
+CONTROLS = {
+    "xllm": {"profile_control": ("profile_peer.c", "xllm fixed buffers, cause, diagnostic flags, 64-bit counts and retry decisions passed")},
+    "xllm-session": {"model_control": ("model_peer.c", "0")},
+}
 
 
 def check_installed(root, peers):
@@ -49,7 +58,7 @@ def check_installed(root, peers):
                 or manifest["dependencies"] != baseline["dependencies"]):
             raise ValueError(f"stale {name} manifest")
         if name == "xllm" and sha256(original / "native/data.c") != sha256(pkg / "native/data.c"):
-            raise ValueError("stale xllm message and part adapter")
+            raise ValueError("stale xllm data adapter")
         for folder in ("vendor", "include", "examples", "src"):
             for path in (original / folder).rglob("*"):
                 if path.is_file() and path.name != ".gitattributes" and sha256(pkg / path.relative_to(original)) != sha256(path):
@@ -58,14 +67,44 @@ def check_installed(root, peers):
             raise ValueError(f"stale {name} lessons")
 
 
+def check_profile_rejections(xl, out, source):
+    out.mkdir()
+    env = dict(os.environ)
+    env.pop("XLANG_PACKAGE_PATH", None)
+    if source:
+        env["XLANG_PACKAGE_PATH"] = str(BINDINGS)
+    checks = {
+        "constructor": ("auto forged = m.BuiltinProfile()", "constructor call has no resolved class object ABI"),
+        "handle": ("auto pointer = item.handle", "private class member is not accessible"),
+        "mutate": ("item.maxOutputTokens = c_uint(1)", "class property assignment requires matching let"),
+    }
+    rejected = {}
+    for name, (line, expected) in checks.items():
+        path = out / (name + ".xl")
+        path.write_text('import "xllm" as m\nfunc main(...) as int\n'
+                        '    auto item = m.BuiltinProfile.find("glm-5")\n'
+                        '    if item == null then throw RuntimeError "missing" end\n'
+                        f'    {line}\n    return 0\nend\n', encoding="utf8")
+        image = out / (name + (".exe" if os.name == "nt" else ""))
+        result = subprocess.run([xl, "build", path, "-o", image], cwd=out, env=env,
+                                capture_output=True, timeout=120)
+        if result.returncode == 0 or expected.encode() not in result.stdout + result.stderr or image.exists():
+            raise ValueError(f"unexpected rejection for {name}: {result.stdout!r} {result.stderr!r}")
+        rejected[name] = dict(sourceSha256=sha256(path), diagnostic=expected)
+    (out / "rejected.json").write_text(json.dumps(rejected, indent=2) + "\n", encoding="utf8")
+
+
 def check(xl, out, source, name):
     peers = PRODUCTS if name == "xllm-session" else ("xllm",)
     if not source:
         check_installed(xl.parent / "extlibs", peers)
     if {f.stem for f in (BINDINGS / name / "examples").glob("*.xl")} != EXAMPLES[name].keys():
         raise ValueError(f"unverified {name} lesson")
+    if name == "xllm":
+        out.parent.mkdir(parents=True, exist_ok=True)
+        check_profile_rejections(xl, out.with_name(out.name + "-profile-invalid"), source)
     verify(xl, out, source, 240, source_root=BINDINGS / name, peers=peers, contracts=CONTRACTS[name],
-           examples=EXAMPLES[name], native_controls=CONTROLS[name])
+           examples=EXAMPLES[name], native_controls=CONTROLS[name], control_includes=(BINDINGS / name / "test",))
 
 
 if __name__ == "__main__":

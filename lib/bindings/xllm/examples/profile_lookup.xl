@@ -1,0 +1,10 @@
+import "xllm" as model
+
+func main(...) as int
+    // 按模型名查找，也可以用完整的配置 ID。
+    auto item = model.BuiltinProfile.find("GLM-5.2")
+    if item == null then throw RuntimeError "没有这项内置配置" end
+    println(item.id, item.contextWindowTokens)
+    println(item.maxInputTokens, item.maxOutputTokens)
+    return 0
+end

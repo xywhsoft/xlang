@@ -8,7 +8,10 @@ from check_xllm_host import BINDINGS, PRODUCTS
 WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "part", "message", "tool",
                        "estimate", "write", "copy", "bytes", "append", "file", "json", "role",
                        "request", "times", "options", "model", "textMessage", "messageClone", "toolSchema",
-                       "choice", "toolName", "toolResult"),
+                       "choice", "toolName", "toolResult",
+                       "profile", "modelError", "lookup", "supports", "validate", "validateRequest",
+                       "validateDetailed", "rejectRequest", "errorText", "errorCode", "retryable",
+                       "identity", "resetError", "readCause", "builtinName"),
              "xllm-session": ("state", "safety", "output")}
 
 

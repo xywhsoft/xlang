@@ -35,7 +35,13 @@ func creation(int mode)
         bool injected = false
         assert failAfter(uint64(budget))
         try
-            if mode == 2 then
+            if mode == 4 then
+                auto issue = p.ModelError.open()
+                issue.close()
+            elseif mode == 3 then
+                auto profile = p.ModelProfile.open()
+                profile.close()
+            elseif mode == 2 then
                 auto request = p.Request.open()
                 request.close()
             elseif mode == 1 then
@@ -101,7 +107,53 @@ func copyFailures()
     part.close()
 end
 
+func profileFailures()
+    auto item = p.ModelProfile.open()
+    auto issue = p.ModelError.open()
+    item.setIdentityCopy("previous", "working")
+    assert not item.validate(issue)
+    auto saved = issue.message
+    auto fixed = p.BuiltinProfile.find("glm-5")
+    if fixed == null then throw RuntimeError "unknown" end
+    string key = "first"
+    string model = "second"
+    for which in range(5)
+        bool rejected = false
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            if which == 0 then
+                item.setIdentityCopy(key, model)
+            elseif which == 1 then
+                auto a = item.id
+            elseif which == 2 then
+                auto b = issue.message
+            elseif which == 3 then
+                auto c = fixed.model
+            else
+                auto d = issue.causeMessage
+            end
+        catch Error
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert rejected and injected
+        assert (item.id ?? "") == "previous" and (item.model ?? "") == "working"
+        assert issue.message == saved
+    end
+    item.setIdentityCopy(key, model)
+    assert (item.id ?? "") == key and (item.model ?? "") == model
+    issue.close()
+    item.close()
+end
+
 func abandon()
+    auto editable = p.ModelProfile.open()
+    editable.setIdentityCopy("abandon", "paired")
+    auto issue = p.ModelError.open()
+    assert not editable.validate(issue)
     auto part = p.Part.open(p.XLLM_PART_TEXT)
     auto item = p.Message.open(p.XLLM_ROLE_USER)
     assert part.setText("saved") and item.addPart(part)
@@ -110,10 +162,11 @@ func abandon()
 end
 
 func cycle()
-    for i in range(3)
+    for i in range(5)
         creation(i)
     end
     copyFailures()
+    profileFailures()
     abandon()
 end
 

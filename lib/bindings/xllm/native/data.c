@@ -1,4 +1,5 @@
 #include "xlang_xllm_data.h"
+#include <string.h>
 
 static bool destroyPart(void* raw)
 {
@@ -38,3 +39,65 @@ const XL6_ForeignViewDescriptorV1 xl6XllmRequestPolicy = {
     .family = "xllm.request", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = destroyRequest, .DestroyUnadopted = destroyRequest
 };
+
+static bool destroyError(void* raw)
+{
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmErrorPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.error", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyError, .DestroyUnadopted = destroyError
+};
+
+/* Only mutable profiles reach this policy. Their sId owns one contiguous
+ * allocation, with sModel pointing inside it. Built-ins own neither. */
+static bool destroyProfile(void* raw)
+{
+    xllm_model_profile* profile = raw;
+    if (profile->sId) xrtFree((void*)profile->sId);
+    xrtFree(profile);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmProfilePolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.profile", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyProfile, .DestroyUnadopted = destroyProfile
+};
+
+void xl6XllmProfileReset(xllm_model_profile* profile)
+{
+    if (profile->sId) xrtFree((void*)profile->sId);
+    xllmModelProfileInit(profile);
+}
+
+bool xl6XllmProfileCopyIdentity(xllm_model_profile* profile, xstrview id, xstrview model)
+{
+    if (id.Size > SIZE_MAX - 2 || model.Size > SIZE_MAX - 2 - id.Size) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    if ((id.Size && (!id.Data || memchr(id.Data, 0, id.Size))) ||
+        (model.Size && (!model.Data || memchr(model.Data, 0, model.Size)))) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return false;
+    }
+    char* pair = xrtMalloc(id.Size + model.Size + 2);
+    if (!pair) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return false;
+    }
+    if (id.Size) memcpy(pair, id.Data, id.Size);
+    pair[id.Size] = 0;
+    char* next = pair + id.Size + 1;
+    if (model.Size) memcpy(next, model.Data, model.Size);
+    next[model.Size] = 0;
+    const char* old = profile->sId;
+    profile->sId = pair;
+    profile->sModel = next;
+    if (old) xrtFree((void*)old);
+    return true;
+}

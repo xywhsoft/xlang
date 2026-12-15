@@ -1,0 +1,20 @@
+import "xllm" as model
+
+func main(...) as int
+    auto item = model.ModelProfile.open()
+    item.setIdentityCopy("local-text", "local")
+    item.contextWindowTokens = uint64(8192)
+    item.maxInputTokens = uint64(7168)
+    item.maxOutputTokens = c_uint(1024)
+    item.capabilities = model.XLLM_CAP_TEXT_IN | model.XLLM_CAP_TEXT_OUT | model.XLLM_CAP_STREAM
+    println(item.validate())
+
+    auto request = model.Request.open()
+    // 默认开启并行工具调用，纯文本配置没有声明此能力。
+    println(item.validateRequest(request))
+    request.parallelToolCalls = false
+    println(item.validateRequest(request))
+    request.close()
+    item.close()
+    return 0
+end

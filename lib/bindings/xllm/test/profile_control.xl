@@ -1,0 +1,73 @@
+import "xllm" as m
+
+extern "xl6ModelErrorFixture" @header("profile_peer.h") @no_raise func fill(m.ModelError issue, c_int mode) as c_uint
+
+func inspect(m.ModelError issue, int i)
+    auto size = fill(issue, c_int(i))
+    assert issue.code == m.XLLM_ERROR_RATE_LIMIT and issue.httpStatus == 429 and issue.transportStatus == -37
+    assert issue.message == "field-0"
+    assert issue.providerMessage == "field-1"
+    assert issue.providerCode == "field-2"
+    assert issue.providerType == "field-3"
+    assert issue.requestId == "field-4"
+    assert issue.causeSize == size
+    assert issue.causeVersion == m.XLLM_ERROR_CAUSE_VERSION
+    assert issue.causeDomain == m.XLLM_ERROR_DOMAIN_PROVIDER
+    assert issue.causeStage == m.XLLM_ERROR_STAGE_HTTP
+    assert issue.causeRuntimeKind == -89
+    assert issue.causeRuntimeCode == -90
+    assert issue.causeSystemCode == -91
+    assert issue.causeOperation == "field-12"
+    assert issue.causeMessage == "field-13"
+    assert issue.diagnosticAttemptCount == 94
+    assert issue.diagnosticMaxAttempts == 95
+    assert issue.diagnosticRetryAfterMs == 96
+    assert issue.diagnosticRetryable == (i == 1)
+    assert issue.diagnosticRetryExhausted == (i == 2)
+    assert issue.diagnosticResponseStarted == (i == 3)
+    assert issue.diagnosticModelDataDelivered == (i == 4)
+    assert issue.diagnosticReusedConnection == (i == 5)
+    assert issue.diagnosticContextAttached == (i == 6)
+    assert issue.diagnosticToolCallDropped == (i == 7)
+    assert issue.diagnosticTransportStatus == -104
+    assert issue.diagnosticSystemError == -105
+    assert issue.diagnosticStartedMs == uint64(4294967326)
+    assert issue.diagnosticConnectedMs == uint64(4294967327)
+    assert issue.diagnosticRequestSentMs == uint64(4294967328)
+    assert issue.diagnosticFirstByteMs == uint64(4294967329)
+    assert issue.diagnosticFirstTokenMs == uint64(4294967330)
+    assert issue.diagnosticHeadersMs == uint64(4294967331)
+    assert issue.diagnosticCompletedMs == uint64(4294967332)
+    assert issue.diagnosticConnectDurationMs == uint64(4294967333)
+    assert issue.diagnosticTimeToFirstByteMs == uint64(4294967334)
+    assert issue.diagnosticTransferDurationMs == uint64(4294967335)
+    assert issue.diagnosticTotalDurationMs == uint64(4294967336)
+    assert issue.diagnosticRequestBytes == uint64(4294967337)
+    assert issue.diagnosticResponseBodyBytes == uint64(4294967338)
+    assert issue.diagnosticContextDeadlineMs == uint64(4294967339)
+    assert issue.diagnosticEffectiveTimeoutMs == uint64(4294967340)
+    assert issue.diagnosticTransportError == "field-41"
+    assert issue.diagnosticTransportPhase == "field-42"
+    assert issue.diagnosticContextStatus == "field-43"
+    assert issue.diagnosticDialect == "field-44"
+    assert issue.diagnosticIdempotencyKeyPresent == (i == 8)
+    assert issue.retryable() == (not issue.diagnosticModelDataDelivered)
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    for i in range(9)
+        inspect(issue, i)
+    end
+    auto saved = issue.providerMessage
+    fill(issue, c_int(-1))
+    assert not issue.retryable()
+    fill(issue, c_int(-2))
+    assert not issue.retryable()
+    issue.reset()
+    assert not issue.retryable() and issue.providerMessage == "" and issue.diagnosticContextDeadlineMs == 0
+    issue.close()
+    assert saved == "field-1"
+    println("xllm fixed buffers, cause, diagnostic flags, 64-bit counts and retry decisions passed")
+    return 0
+end

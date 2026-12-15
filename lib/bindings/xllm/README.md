@@ -1,6 +1,6 @@
 # xllm
 
-从十段离线程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
+从十四段离线程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
 1. 运行 `.\xl.exe run extlibs/xllm/examples/estimate_text.xl`，输出 2 和 4。把 `hello` 缩短为四个字母，观察第一个结果变为 1。上游把所有 ASCII 字符合计后除以四并向上取整，再加上非 ASCII 字符数。这是近似估算，服务端使用的分词器可能给出不同结果。
 2. 运行 `.\xl.exe run extlibs/xllm/examples/diagnostic_names.xl`，输出 `xllm.parser parse parse`。依次读出错误来源、发生阶段和原因。试着把错误码换成 `XLLM_ERROR_TIMEOUT`，观察第三项的变化。
@@ -12,6 +12,10 @@
 8. 运行 `.\xl.exe run extlibs/xllm/examples/request_options.xl`，输出 `false` 和 `true 256`。温度值与是否启用温度分开保存，试着只改值，观察标志是否变化。
 9. 运行 `.\xl.exe run extlibs/xllm/examples/request_time.xl`，输出 `250` 和 `-1 0`。相对超时按毫秒计，绝对截止时间使用单调时钟的微秒值。后一次设置会取消前一个限制。示例里的 0 只为演示替换规则。
 10. 运行 `.\xl.exe run extlibs/xllm/examples/request_tools.xl`，输出工具名 `today` 和缺省参数模式 `{"type":"object","properties":{}}`。将末尾的 `true` 改成 `"{}", true`，观察显式模式如何替换缺省值。
+11. 运行 `.\xl.exe run extlibs/xllm/examples/profile_lookup.xl`，查看配置 ID 和上下文窗口 `glm-5.2-coding 1000000`，以及输入、输出上限 `999999 131072`。改为 `glm-5.1`，比较两个窗口。共享窗口的输入和输出还要合计考虑。
+12. 运行 `.\xl.exe run extlibs/xllm/examples/profile_limits.xl`，先输出 `true` 再输出 `false`。多申请一个输出词元就超过上限。这里做请求参数检查，不会精确计算输入词元。
+13. 运行 `.\xl.exe run extlibs/xllm/examples/profile_errors.xl`，先读到 `request model does not match the active model profile` 与 `provider-response false`，修正模型名后看到 `true 0`。试试保存错误文本，再做下一次校验。
+14. 运行 `.\xl.exe run extlibs/xllm/examples/profile_custom.xl`，依次输出 `true`、`false`、`true`。比较配置本身有效与请求符合配置这两个条件。试着声明 `XLLM_CAP_PARALLEL_TOOL_CALL`，观察还缺少哪种能力。
 
 ## 读写和释放
 
@@ -30,4 +34,10 @@
 - `stream`、`parallelToolCalls` 默认开启，`temperature` 与 `topP` 分别由 `hasTemperature` 与 `hasTopP` 标记是否启用。发送前才会确定相对超时的起点。`timeout` 的缺省值为 -1，`deadline` 缺省为 64 位无符号整数最大值。
 - `setToolChoice(XLLM_TOOL_CHOICE_NAMED, name)` 要求非空名称。切换到其他模式时会清除旧名称。示例定义和选择工具，实际执行由调用方负责。
 
-当前候选映射上游 71 个函数中的 35 个和 64 个常量。借用消息和工具表、取消令牌、模型客户端、响应、流事件和执行器仍需单独映射和验收。离线请求序列化只在原生对照中调用。
+## 模型配置与诊断
+
+- `BuiltinProfile.find` 忽略大小写，找不到返回 `null`。内置项由上游持有，只读，无需关闭。`supports(mask)` 检查掩码内的全部能力。
+- `ModelProfile.open()` 使用上游默认值，两项名称均为 `null`。C 结构只借用字符串地址，`setIdentityCopy(id, model)` 会将二者复制到同一块存储，拒绝内嵌 NUL 或分配失败时保留旧值。`reset()` 释放名称并恢复默认设置。
+- `validate()` 与 `validateRequest(request)` 直接返回原生布尔值。需要详细信息时，把 `ModelError.open()` 得到的对象作为最后一个参数。每次都会重写它，错误原因读 `cause` 开头的属性，诊断记录读 `diagnostic` 开头的属性。`retryable()` 使用上游重试规则，和诊断记录中的单个标志有不同含义。读出的文本为独立副本。可写配置和错误对象均需在创建线程使用和关闭。
+
+当前候选映射上游 71 个函数中的 42 个和 84 个常量。借用消息和工具表、取消令牌、模型客户端、响应、流事件和执行器仍需单独映射和验收。离线请求序列化只在原生对照中调用。

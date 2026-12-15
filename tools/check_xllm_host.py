@@ -29,6 +29,35 @@ VERSION = {"xllm": ("3.2.0", "1"), "xllm-session": ("3.0.0-dev", "2")}
 
 def data_mapping(table, expected, functions):
     fields = {
+        "xllm_error": [
+            "xllm_error_code eCode", "int32_t iTransportStatus", "int32_t iHttpStatus", "char sMessage[512]",
+            "char sProviderMessage[2048]", "char sProviderCode[64]", "char sProviderType[64]",
+            "char sRequestId[160]", "xllm_diagnostics tDiagnostics", "xllm_error_cause tCause",
+        ],
+        "xllm_error_cause": [
+            "uint32_t Size", "uint32_t Version", "xllm_error_domain eDomain", "xllm_error_stage eStage",
+            "int32_t iRuntimeKind", "int32_t iRuntimeCode", "int32_t iSystemCode", "char sOperation[48]",
+            "char sMessage[192]",
+        ],
+        "xllm_diagnostics": [
+            "uint32_t uAttemptCount", "uint32_t uMaxAttempts", "uint32_t uRetryAfterMs", "bool bRetryable",
+            "bool bRetryExhausted", "bool bResponseStarted", "bool bModelDataDelivered",
+            "bool bReusedConnection", "bool bContextAttached", "bool bToolCallDropped",
+            "int32_t iTransportStatus", "int32_t iSystemError", "uint64_t uStartedMs",
+            "uint64_t uConnectedMs", "uint64_t uRequestSentMs", "uint64_t uFirstByteMs",
+            "uint64_t uFirstTokenMs", "uint64_t uHeadersMs", "uint64_t uCompletedMs",
+            "uint64_t uConnectDurationMs", "uint64_t uTimeToFirstByteMs", "uint64_t uTransferDurationMs",
+            "uint64_t uTotalDurationMs", "uint64_t uRequestBytes", "uint64_t uResponseBodyBytes",
+            "uint64_t uContextDeadlineMs", "uint64_t uEffectiveTimeoutMs", "char sTransportError[32]",
+            "char sTransportPhase[32]", "char sContextStatus[32]", "char sDialect[24]",
+            "bool bIdempotencyKeyPresent",
+        ],
+        "xllm_model_profile": [
+            "const char* sId", "const char* sModel", "xllm_provider eProvider",
+            "xllm_capability_flags uCapabilities", "xllm_window_mode eWindowMode",
+            "uint64_t uContextWindowTokens", "uint64_t uMaxInputTokens", "uint32_t uMaxOutputTokens",
+            "uint32_t uRecommendedOutputReserveTokens", "uint32_t uRecommendedSummaryTokens",
+        ],
         "xllm_tool": ["char* sName", "char* sDescription", "char* sParametersJson", "bool bStrict"],
         "xllm_request": [
             "xllm_message* pMessages", "size_t iMessageCount", "size_t iMessageCap", "xllm_tool* pTools",
@@ -53,7 +82,7 @@ def data_mapping(table, expected, functions):
 
     def remember(symbol, result, types, method, declaration, conversion):
         actual = single(table["functions"][symbol])
-        signature = re.fullmatch(r"XRT_API (.+?) " + symbol + r"\((.*)\);", actual)
+        signature = re.fullmatch(r"XRT_API (.+?) " + symbol + r"\((.*)\);", actual, re.S)
         if not signature or signature[1] != result or types != [
             arg.strip().rsplit(" ", 1)[0] for arg in signature[2].split(",")
         ]:
@@ -210,6 +239,87 @@ def data_mapping(table, expected, functions):
     expected.append("end")
 
 
+    def record_factory(symbol, tag, native, param):
+        expected.extend([
+            f'extern "xl6Xllm{tag}Rollback" @header("xlang_xllm_data.h") @no_raise @nonblocking '
+            f'@c_result("local_drop") func _drop{tag}({owner} {param})',
+            f'export extern "{native}*" class {owner} @header("xlang_xllm_data.h") @lifetime("owned") '
+            f'@policy("xl6Xllm{tag}Policy")', "native point handle",
+            f'static extern "{symbol}" @no_raise @c_result("owned_view") '
+            f'@factory(0,_drop{tag}) @c_inplace("{native}") func open() as {owner}',
+            'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
+        ])
+        remember(symbol, "void", [native + "*"], "open", f"open() as {owner}", "in-place init, no nested owner")
+        remember(symbol, "void", [native + "*"], "reset", "reset()",
+                 "release identity before init" if tag == "Profile" else "init alias")
+
+    owner = "ModelError"
+    record_factory("xllmErrorInit", "Error", "xllm_error", "issue")
+    expected.extend(['extern "xl6XllmErrorReset" @no_raise func reset()',
+                     'extern "xllmErrorRetryable" @no_raise @c_const(0) func retryable() as bool'])
+    remember("xllmErrorRetryable", "bool", ["const xllm_error*"], "retryable", "retryable() as bool", "@c_const(0)")
+    field("eCode", "code", "c_uint")
+    field("iTransportStatus", "transportStatus", "c_int")
+    field("iHttpStatus", "httpStatus", "c_int")
+    scalar = {"char": "string", "uint32_t": "c_uint", "uint64_t": "uint64", "int32_t": "c_int", "bool": "bool",
+              "xllm_error_domain": "c_uint", "xllm_error_stage": "c_uint"}
+    for prefix, members in (("", fields["xllm_error"][3:8]), ("Cause", fields["xllm_error_cause"]),
+                            ("Diagnostic", fields["xllm_diagnostics"])):
+        for member in members:
+            ctype, key = member.split(" ")
+            suffix = prefix + re.sub(r"^[eibus](?=[A-Z])", "", key.split("[")[0])
+            conversion = ' @c_result("cstring")' if ctype == "char" else ""
+            expected.append(f'extern "xl6XllmError{suffix}" @no_raise @c_const(0){conversion} '
+                            f'get {suffix[0].lower() + suffix[1:]}() as {scalar[ctype]}')
+    expected.append("end")
+
+    profile = "const xllm_model_profile*"
+    for owner in ("BuiltinProfile", "ModelProfile"):
+        fixed = owner == "BuiltinProfile"
+        if fixed:
+            declaration = "find(string idOrModel) as BuiltinProfile?"
+            remember("xllmModelProfileBuiltin", profile, [text], "find", declaration, "static storage, @c_cstr(0)")
+            expected.extend([f'export extern "{profile}" class {owner} @header("xlang_xllm_data.h") @lifetime("caller")',
+                             "private native point handle",
+                             f'static extern "xllmModelProfileBuiltin" @no_raise @c_cstr(0) func {declaration}'])
+        else:
+            record_factory("xllmModelProfileInit", "Profile", "xllm_model_profile", "item")
+            expected.extend(['extern "xl6XllmProfileCopyIdentity" @no_raise @c_text_view(0) @c_text_view(1) '
+                             '@c_result("bool_status") func setIdentityCopy(string id, string model)',
+                             'extern "xl6XllmProfileReset" @no_raise func reset()'])
+        for key in ("Id", "Model"):
+            expected.append(f'extern "s{key}" @c_field @c_result("cstring") get {key.lower()}() as string'
+                            + ("" if fixed else "?"))
+        for member in fields["xllm_model_profile"][2:]:
+            ctype, key = member.split()
+            prop = key[1].lower() + key[2:]
+            kind = "uint64" if ctype in ("uint64_t", "xllm_capability_flags") else "c_uint"
+            field(key, prop, kind)
+            if not fixed:
+                expected.append(f'extern "{key}" @c_field let {prop}({kind} value)')
+        qualifiers = "" if fixed else " @c_const(0)"
+        declaration = "supports(uint64 required) as bool"
+        remember("xllmModelProfileSupports", "bool", [profile, "xllm_capability_flags"], "supports", declaration,
+                 qualifiers.strip() or "direct")
+        expected.append(f'extern "xllmModelProfileSupports" @no_raise{qualifiers} func {declaration}')
+        for quiet in (True, False):
+            for request in (False, True):
+                args = ["Request request"] if request else []
+                types = [profile, "const xllm_request*"] if request else [profile]
+                target = "ModelProfileValidate" + ("Request" if request else "")
+                method = "validateRequest" if request else "validate"
+                symbol = "xl6Xllm" + target + "Quiet" if quiet else "xllm" + target
+                specs = qualifiers + (" @c_const(1)" if request else "")
+                if quiet:
+                    specs += f' @c_null({len(types)},"xllm_error*")'
+                else:
+                    args.append("ModelError issue")
+                declaration = f"{method}({', '.join(args)}) as bool"
+                remember("xllm" + target, "bool", [*types, "xllm_error*"], method, declaration,
+                         specs.strip() or "direct")
+                expected.append(f'extern "{symbol}" @no_raise{specs} func {declaration}')
+        expected.append("end")
+
 def language_mapping(name, table, source):
     session = name == "xllm-session"
     stem = name.replace("-", "_")
@@ -218,11 +328,15 @@ def language_mapping(name, table, source):
     lines = [s.strip() for s in source.splitlines() if s.strip()]
     expected = ["import xllm"] if session else []
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
-    pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_")
+    pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
+                                               "XLLM_PROVIDER_", "XLLM_WINDOW_")
     types.update({k: "c_uint" for k in table["enumerators"] if k.startswith(pattern)})
     if session:
         types.update(XLLM_SESSION_ABI_VERSION="c_uint", XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS="uint64",
                      XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS="c_uint")
+    else:
+        types.update({k: "uint64" for k in table["macros"] if k.startswith("XLLM_CAP_")})
+        types["XLLM_ERROR_CAUSE_VERSION"] = "c_uint"
     constants = {}
     for line in lines:
         if match := re.fullmatch(r"export const (\w+) (\w+) = (\d+)", line):
@@ -265,6 +379,8 @@ def language_mapping(name, table, source):
     expected.append("end")
     if not session:
         data_mapping(table, expected, functions)
+        assertions.extend(["TYPE(xllm_provider, unsigned int);", "TYPE(xllm_window_mode, unsigned int);",
+                           "TYPE(xllm_capability_flags, uint64_t);", "TYPE(int32_t, int);"])
         assertions.extend(["TYPE(xllm_tool_choice, unsigned int);", "TYPE(xllm_json_mode, unsigned int);",
                            "TYPE(uint32_t, unsigned int);"])
         assertions.extend(["TYPE(xllm_role, unsigned int);", "TYPE(xllm_part_kind, unsigned int);"])

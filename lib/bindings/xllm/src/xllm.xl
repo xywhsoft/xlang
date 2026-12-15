@@ -71,6 +71,30 @@ export const c_uint XLLM_TOOL_CHOICE_NAMED = 3
 export const c_uint XLLM_JSON_NONE = 0
 export const c_uint XLLM_JSON_OBJECT = 1
 
+export const c_uint XLLM_PROVIDER_OPENAI_COMPAT = 0
+export const c_uint XLLM_PROVIDER_GLM = 1
+export const c_uint XLLM_PROVIDER_OPENAI_RESPONSES = 2
+export const c_uint XLLM_PROVIDER_ANTHROPIC = 3
+
+export const c_uint XLLM_WINDOW_UNSPECIFIED = 0
+export const c_uint XLLM_WINDOW_SHARED_CONTEXT = 1
+export const c_uint XLLM_WINDOW_SPLIT_INPUT_OUTPUT = 2
+
+export const c_uint XLLM_ERROR_CAUSE_VERSION = 1
+
+export const uint64 XLLM_CAP_TEXT_IN = 1
+export const uint64 XLLM_CAP_TOOL_RESULT_IN = 2
+export const uint64 XLLM_CAP_TEXT_OUT = 4
+export const uint64 XLLM_CAP_JSON_OUT = 8
+export const uint64 XLLM_CAP_TOOL_CALL_OUT = 16
+export const uint64 XLLM_CAP_REASONING_OUT = 32
+export const uint64 XLLM_CAP_STREAM = 64
+export const uint64 XLLM_CAP_REASONING_CONTROL = 128
+export const uint64 XLLM_CAP_PARALLEL_TOOL_CALL = 256
+export const uint64 XLLM_CAP_MAX_COMPLETION_TOKENS = 512
+export const uint64 XLLM_CAP_DEVELOPER_ROLE = 1024
+export const uint64 XLLM_CAP_IMAGE_IN = 2048
+
 export class Llm
     static extern "xllmEstimateTextTokens" @header("xlang_xllm.h") @no_raise @c_cstr(0) func estimateTextTokens(string text) as uint64
     static extern "xllmErrorCodeName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func errorCodeName(c_uint code) as string
@@ -198,4 +222,116 @@ export extern "xllm_request*" class Request @header("xlang_xllm_data.h") @lifeti
     extern "xllmRequestAddToolResult" @no_raise @c_cstr(0) @c_cstr(1) func addToolResult(string id, string text) as bool
     extern "xllmRequestAddTool" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) func addTool(string name, string description, string parametersJson, bool strict) as bool
     extern "xllmRequestAddTool" @no_raise @c_cstr(0) @c_cstr(1) @c_null(3,"const char*") func addTool(string name, string description, bool strict) as bool
+end
+
+extern "xl6XllmErrorRollback" @header("xlang_xllm_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropError(ModelError issue)
+
+export extern "xllm_error*" class ModelError @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmErrorPolicy")
+    native point handle
+    static extern "xllmErrorInit" @no_raise @c_result("owned_view") @factory(0,_dropError) @c_inplace("xllm_error") func open() as ModelError
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "xl6XllmErrorReset" @no_raise func reset()
+    extern "xllmErrorRetryable" @no_raise @c_const(0) func retryable() as bool
+    extern "eCode" @c_field get code() as c_uint
+    extern "iTransportStatus" @c_field get transportStatus() as c_int
+    extern "iHttpStatus" @c_field get httpStatus() as c_int
+    extern "xl6XllmErrorMessage" @no_raise @c_const(0) @c_result("cstring") get message() as string
+    extern "xl6XllmErrorProviderMessage" @no_raise @c_const(0) @c_result("cstring") get providerMessage() as string
+    extern "xl6XllmErrorProviderCode" @no_raise @c_const(0) @c_result("cstring") get providerCode() as string
+    extern "xl6XllmErrorProviderType" @no_raise @c_const(0) @c_result("cstring") get providerType() as string
+    extern "xl6XllmErrorRequestId" @no_raise @c_const(0) @c_result("cstring") get requestId() as string
+    extern "xl6XllmErrorCauseSize" @no_raise @c_const(0) get causeSize() as c_uint
+    extern "xl6XllmErrorCauseVersion" @no_raise @c_const(0) get causeVersion() as c_uint
+    extern "xl6XllmErrorCauseDomain" @no_raise @c_const(0) get causeDomain() as c_uint
+    extern "xl6XllmErrorCauseStage" @no_raise @c_const(0) get causeStage() as c_uint
+    extern "xl6XllmErrorCauseRuntimeKind" @no_raise @c_const(0) get causeRuntimeKind() as c_int
+    extern "xl6XllmErrorCauseRuntimeCode" @no_raise @c_const(0) get causeRuntimeCode() as c_int
+    extern "xl6XllmErrorCauseSystemCode" @no_raise @c_const(0) get causeSystemCode() as c_int
+    extern "xl6XllmErrorCauseOperation" @no_raise @c_const(0) @c_result("cstring") get causeOperation() as string
+    extern "xl6XllmErrorCauseMessage" @no_raise @c_const(0) @c_result("cstring") get causeMessage() as string
+    extern "xl6XllmErrorDiagnosticAttemptCount" @no_raise @c_const(0) get diagnosticAttemptCount() as c_uint
+    extern "xl6XllmErrorDiagnosticMaxAttempts" @no_raise @c_const(0) get diagnosticMaxAttempts() as c_uint
+    extern "xl6XllmErrorDiagnosticRetryAfterMs" @no_raise @c_const(0) get diagnosticRetryAfterMs() as c_uint
+    extern "xl6XllmErrorDiagnosticRetryable" @no_raise @c_const(0) get diagnosticRetryable() as bool
+    extern "xl6XllmErrorDiagnosticRetryExhausted" @no_raise @c_const(0) get diagnosticRetryExhausted() as bool
+    extern "xl6XllmErrorDiagnosticResponseStarted" @no_raise @c_const(0) get diagnosticResponseStarted() as bool
+    extern "xl6XllmErrorDiagnosticModelDataDelivered" @no_raise @c_const(0) get diagnosticModelDataDelivered() as bool
+    extern "xl6XllmErrorDiagnosticReusedConnection" @no_raise @c_const(0) get diagnosticReusedConnection() as bool
+    extern "xl6XllmErrorDiagnosticContextAttached" @no_raise @c_const(0) get diagnosticContextAttached() as bool
+    extern "xl6XllmErrorDiagnosticToolCallDropped" @no_raise @c_const(0) get diagnosticToolCallDropped() as bool
+    extern "xl6XllmErrorDiagnosticTransportStatus" @no_raise @c_const(0) get diagnosticTransportStatus() as c_int
+    extern "xl6XllmErrorDiagnosticSystemError" @no_raise @c_const(0) get diagnosticSystemError() as c_int
+    extern "xl6XllmErrorDiagnosticStartedMs" @no_raise @c_const(0) get diagnosticStartedMs() as uint64
+    extern "xl6XllmErrorDiagnosticConnectedMs" @no_raise @c_const(0) get diagnosticConnectedMs() as uint64
+    extern "xl6XllmErrorDiagnosticRequestSentMs" @no_raise @c_const(0) get diagnosticRequestSentMs() as uint64
+    extern "xl6XllmErrorDiagnosticFirstByteMs" @no_raise @c_const(0) get diagnosticFirstByteMs() as uint64
+    extern "xl6XllmErrorDiagnosticFirstTokenMs" @no_raise @c_const(0) get diagnosticFirstTokenMs() as uint64
+    extern "xl6XllmErrorDiagnosticHeadersMs" @no_raise @c_const(0) get diagnosticHeadersMs() as uint64
+    extern "xl6XllmErrorDiagnosticCompletedMs" @no_raise @c_const(0) get diagnosticCompletedMs() as uint64
+    extern "xl6XllmErrorDiagnosticConnectDurationMs" @no_raise @c_const(0) get diagnosticConnectDurationMs() as uint64
+    extern "xl6XllmErrorDiagnosticTimeToFirstByteMs" @no_raise @c_const(0) get diagnosticTimeToFirstByteMs() as uint64
+    extern "xl6XllmErrorDiagnosticTransferDurationMs" @no_raise @c_const(0) get diagnosticTransferDurationMs() as uint64
+    extern "xl6XllmErrorDiagnosticTotalDurationMs" @no_raise @c_const(0) get diagnosticTotalDurationMs() as uint64
+    extern "xl6XllmErrorDiagnosticRequestBytes" @no_raise @c_const(0) get diagnosticRequestBytes() as uint64
+    extern "xl6XllmErrorDiagnosticResponseBodyBytes" @no_raise @c_const(0) get diagnosticResponseBodyBytes() as uint64
+    extern "xl6XllmErrorDiagnosticContextDeadlineMs" @no_raise @c_const(0) get diagnosticContextDeadlineMs() as uint64
+    extern "xl6XllmErrorDiagnosticEffectiveTimeoutMs" @no_raise @c_const(0) get diagnosticEffectiveTimeoutMs() as uint64
+    extern "xl6XllmErrorDiagnosticTransportError" @no_raise @c_const(0) @c_result("cstring") get diagnosticTransportError() as string
+    extern "xl6XllmErrorDiagnosticTransportPhase" @no_raise @c_const(0) @c_result("cstring") get diagnosticTransportPhase() as string
+    extern "xl6XllmErrorDiagnosticContextStatus" @no_raise @c_const(0) @c_result("cstring") get diagnosticContextStatus() as string
+    extern "xl6XllmErrorDiagnosticDialect" @no_raise @c_const(0) @c_result("cstring") get diagnosticDialect() as string
+    extern "xl6XllmErrorDiagnosticIdempotencyKeyPresent" @no_raise @c_const(0) get diagnosticIdempotencyKeyPresent() as bool
+end
+
+export extern "const xllm_model_profile*" class BuiltinProfile @header("xlang_xllm_data.h") @lifetime("caller")
+    private native point handle
+    static extern "xllmModelProfileBuiltin" @no_raise @c_cstr(0) func find(string idOrModel) as BuiltinProfile?
+    extern "sId" @c_field @c_result("cstring") get id() as string
+    extern "sModel" @c_field @c_result("cstring") get model() as string
+    extern "eProvider" @c_field get provider() as c_uint
+    extern "uCapabilities" @c_field get capabilities() as uint64
+    extern "eWindowMode" @c_field get windowMode() as c_uint
+    extern "uContextWindowTokens" @c_field get contextWindowTokens() as uint64
+    extern "uMaxInputTokens" @c_field get maxInputTokens() as uint64
+    extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint
+    extern "uRecommendedOutputReserveTokens" @c_field get recommendedOutputReserveTokens() as c_uint
+    extern "uRecommendedSummaryTokens" @c_field get recommendedSummaryTokens() as c_uint
+    extern "xllmModelProfileSupports" @no_raise func supports(uint64 required) as bool
+    extern "xl6XllmModelProfileValidateQuiet" @no_raise @c_null(1,"xllm_error*") func validate() as bool
+    extern "xl6XllmModelProfileValidateRequestQuiet" @no_raise @c_const(1) @c_null(2,"xllm_error*") func validateRequest(Request request) as bool
+    extern "xllmModelProfileValidate" @no_raise func validate(ModelError issue) as bool
+    extern "xllmModelProfileValidateRequest" @no_raise @c_const(1) func validateRequest(Request request, ModelError issue) as bool
+end
+
+extern "xl6XllmProfileRollback" @header("xlang_xllm_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropProfile(ModelProfile item)
+
+export extern "xllm_model_profile*" class ModelProfile @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmProfilePolicy")
+    native point handle
+    static extern "xllmModelProfileInit" @no_raise @c_result("owned_view") @factory(0,_dropProfile) @c_inplace("xllm_model_profile") func open() as ModelProfile
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "xl6XllmProfileCopyIdentity" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func setIdentityCopy(string id, string model)
+    extern "xl6XllmProfileReset" @no_raise func reset()
+    extern "sId" @c_field @c_result("cstring") get id() as string?
+    extern "sModel" @c_field @c_result("cstring") get model() as string?
+    extern "eProvider" @c_field get provider() as c_uint
+    extern "eProvider" @c_field let provider(c_uint value)
+    extern "uCapabilities" @c_field get capabilities() as uint64
+    extern "uCapabilities" @c_field let capabilities(uint64 value)
+    extern "eWindowMode" @c_field get windowMode() as c_uint
+    extern "eWindowMode" @c_field let windowMode(c_uint value)
+    extern "uContextWindowTokens" @c_field get contextWindowTokens() as uint64
+    extern "uContextWindowTokens" @c_field let contextWindowTokens(uint64 value)
+    extern "uMaxInputTokens" @c_field get maxInputTokens() as uint64
+    extern "uMaxInputTokens" @c_field let maxInputTokens(uint64 value)
+    extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint
+    extern "uMaxOutputTokens" @c_field let maxOutputTokens(c_uint value)
+    extern "uRecommendedOutputReserveTokens" @c_field get recommendedOutputReserveTokens() as c_uint
+    extern "uRecommendedOutputReserveTokens" @c_field let recommendedOutputReserveTokens(c_uint value)
+    extern "uRecommendedSummaryTokens" @c_field get recommendedSummaryTokens() as c_uint
+    extern "uRecommendedSummaryTokens" @c_field let recommendedSummaryTokens(c_uint value)
+    extern "xllmModelProfileSupports" @no_raise @c_const(0) func supports(uint64 required) as bool
+    extern "xl6XllmModelProfileValidateQuiet" @no_raise @c_const(0) @c_null(1,"xllm_error*") func validate() as bool
+    extern "xl6XllmModelProfileValidateRequestQuiet" @no_raise @c_const(0) @c_const(1) @c_null(2,"xllm_error*") func validateRequest(Request request) as bool
+    extern "xllmModelProfileValidate" @no_raise @c_const(0) func validate(ModelError issue) as bool
+    extern "xllmModelProfileValidateRequest" @no_raise @c_const(0) @c_const(1) func validateRequest(Request request, ModelError issue) as bool
 end

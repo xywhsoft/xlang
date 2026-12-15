@@ -1,0 +1,20 @@
+import "xllm" as model
+
+func main(...) as int
+    auto item = model.BuiltinProfile.find("glm-5")
+    if item == null then throw RuntimeError "没有这项内置配置" end
+    auto request = model.Request.open()
+    auto issue = model.ModelError.open()
+    assert request.setModel("other")
+    if not item.validateRequest(request, issue) then
+        println(issue.message)
+        println(issue.causeOperation, issue.retryable())
+    end
+
+    // 改正请求后再次校验，同一个错误对象会刷新。
+    assert request.setModel(item.model)
+    println(item.validateRequest(request, issue), issue.code)
+    issue.close()
+    request.close()
+    return 0
+end

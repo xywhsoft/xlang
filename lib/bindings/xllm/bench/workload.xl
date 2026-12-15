@@ -137,13 +137,95 @@ func measureRequest(int count, c_int scenario)
     request.close()
 end
 
+func measureProfiles(int count, c_int scenario)
+    auto key = "glm-5.2"
+    auto id = "glm-5.2-coding"
+    if scenario <= 29 then
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            if scenario == 27 then
+                auto item = p.ModelProfile.open()
+                assert item.windowMode == p.XLLM_WINDOW_SHARED_CONTEXT
+                item.close()
+            elseif scenario == 28 then
+                auto error = p.ModelError.open()
+                assert error.code == p.XLLM_ERROR_NONE
+                error.close()
+            else
+                auto found = p.BuiltinProfile.find(key)
+                if found == null then throw RuntimeError "lookup failed" end
+                assert found.maxOutputTokens == 131072
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        return
+    end
+
+    auto builtin = p.BuiltinProfile.find(key)
+    if builtin == null then throw RuntimeError "lookup failed" end
+    auto request = p.Request.open()
+    auto issue = p.ModelError.open()
+    auto custom = p.ModelProfile.open()
+    custom.contextWindowTokens = builtin.contextWindowTokens
+    custom.maxInputTokens = builtin.maxInputTokens
+    custom.maxOutputTokens = builtin.maxOutputTokens
+    custom.capabilities = builtin.capabilities
+    if scenario >= 34 then
+        request.maxOutputTokens = c_uint(131073)
+        assert not builtin.validateRequest(request, issue)
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 30 then
+            assert builtin.supports(p.XLLM_CAP_TEXT_OUT)
+        elseif scenario == 31 then
+            assert builtin.validate()
+        elseif scenario == 32 then
+            assert builtin.validateRequest(request)
+        elseif scenario == 33 then
+            assert builtin.validateRequest(request, issue)
+        elseif scenario == 34 then
+            assert not builtin.validateRequest(request, issue)
+        elseif scenario == 35 then
+            assert issue.message.length == 46
+        elseif scenario == 36 then
+            assert issue.code == p.XLLM_ERROR_INVALID_ARGUMENT
+        elseif scenario == 37 then
+            assert not issue.retryable()
+        elseif scenario == 38 then
+            custom.setIdentityCopy(id, key)
+            assert custom.validate()
+        elseif scenario == 39 then
+            issue.reset()
+            assert issue.code == p.XLLM_ERROR_NONE
+        elseif scenario == 40 then
+            assert issue.causeStage == p.XLLM_ERROR_STAGE_VALIDATE
+        elseif scenario == 41 then
+            assert builtin.model.length == 7
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    custom.close()
+    issue.close()
+    request.close()
+end
+
 func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
         return
     end
-    if scenario >= 17 then
+    if scenario >= 27 then
+        measureProfiles(count, scenario)
+        return
+    elseif scenario >= 17 then
         measureRequest(count, scenario)
         return
     elseif scenario >= 9 then
@@ -216,6 +298,21 @@ func main(...) as int
     if name == "choice" then mode = 24 end
     if name == "toolName" then mode = 25 end
     if name == "toolResult" then mode = 26 end
+    if name == "profile" then mode = 27 end
+    if name == "modelError" then mode = 28 end
+    if name == "lookup" then mode = 29 end
+    if name == "supports" then mode = 30 end
+    if name == "validate" then mode = 31 end
+    if name == "validateRequest" then mode = 32 end
+    if name == "validateDetailed" then mode = 33 end
+    if name == "rejectRequest" then mode = 34 end
+    if name == "errorText" then mode = 35 end
+    if name == "errorCode" then mode = 36 end
+    if name == "retryable" then mode = 37 end
+    if name == "identity" then mode = 38 end
+    if name == "resetError" then mode = 39 end
+    if name == "readCause" then mode = 40 end
+    if name == "builtinName" then mode = 41 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)
