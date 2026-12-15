@@ -2,11 +2,6 @@
 
 _Static_assert(sizeof(uintptr_t) == sizeof(size_t), "RPC user word");
 
-struct XL6RpcResolutions {
-    size_t Capacity, Count;
-    xrpcpendingresolution Items[];
-};
-
 static bool dropPending(void* raw)
 {
     xrpcPendingDestroy(raw);

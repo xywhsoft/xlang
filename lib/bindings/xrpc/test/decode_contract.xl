@@ -1,0 +1,29 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto decoder = rpc.Decoder.allocate(c_size(4))
+    try
+        auto config = rpc.Decoder.configInit()
+        assert config.Mode == rpc.XRPC_DECODE_DUPLEX and config.MaxMessages == 256
+        string input = "[{\"jsonrpc\":\"2.0\",\"method\":\"rpc.测试\",\"params\":[1],\"id\":1e999},{\"jsonrpc\":\"2.0\",\"method\":\"hello\"},false]"
+        auto status, doc = decoder.decode(input, config)
+        assert status == rpc.XRPC_DECODE_DONE and doc.Batch and doc.Count == 3 and doc.InvalidCount == 1
+        auto call = decoder.get(c_size(0))
+        assert call.Kind == rpc.XRPC_MESSAGE_CALL and call.Flags == rpc.XRPC_METHOD_RESERVED
+        assert call.Id.Kind == rpc.XRPC_VALUE_NUMBER and rpc.Decoder.text(input, call.Id.Raw) == "1e999"
+        assert rpc.Decoder.text(input, call.Method.Raw) == "\"rpc.测试\""
+        assert call.Params.Kind == rpc.XRPC_VALUE_ARRAY and rpc.Decoder.text(input, call.Params.Raw) == "[1]"
+        auto note = decoder.get(c_size(1))
+        assert note.Kind == rpc.XRPC_MESSAGE_NOTIFICATION and note.Id.Kind == rpc.XRPC_VALUE_MISSING
+        assert rpc.Decoder.text(input, note.Id.Raw) == ""
+        assert decoder.get(c_size(2)).Reason == rpc.XRPC_INVALID_OBJECT
+        auto empty, batch = decoder.decode("[]")
+        assert empty == rpc.XRPC_DECODE_DONE and not batch.Batch and batch.Count == 1 and batch.InvalidCount == 1
+        assert decoder.get(c_size(0)).Reason == rpc.XRPC_INVALID_EMPTY_BATCH
+        assert rpc.Decoder.text(input, call.Method.Raw) == "\"rpc.测试\""
+    finally
+        decoder.close()
+    end
+    println("xrpc decode exact spans, roles, reserved names and invalid items passed")
+    return 0
+end

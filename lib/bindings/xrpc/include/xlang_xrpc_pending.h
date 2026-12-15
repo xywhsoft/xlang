@@ -17,6 +17,10 @@ typedef struct XL6RpcPendingResolution {
     XL6RpcPendingCall Call;
 } XL6RpcPendingResolution;
 
+struct XL6RpcResolutions {
+    size_t Capacity, Count;
+    xrpcpendingresolution Items[];
+};
 typedef struct XL6RpcResolutions XL6RpcResolutions;
 extern const XL6_ForeignViewDescriptorV1 xl6RpcPendingPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6RpcResolutionsPolicy;

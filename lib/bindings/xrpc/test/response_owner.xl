@@ -1,0 +1,42 @@
+import concurrent
+import "xrpc" as rpc
+
+func main(...) as int
+    auto decoder = rpc.Decoder.allocate(c_size(1))
+    assert decoder.read("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":42}") == rpc.XRPC_RESPONSE_DONE
+    auto snapshot = decoder.snapshot()
+    try
+        auto reader = thread(func() as int
+            bool denied = false
+            try
+                auto invalid = decoder.read("[]")
+            catch Error
+                denied = true
+            end
+            if not denied then return 1 end
+            auto local = snapshot.retain()
+            try
+                for i in range(100)
+                    auto msg = local.get(c_size(0))
+                    if local.text(msg.Result.Raw) != "42" then return 2 end
+                end
+            finally
+                local.close()
+            end
+            return 3
+        end)
+        for i in range(100)
+            assert decoder.read("{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":false}") == rpc.XRPC_RESPONSE_DONE
+            assert snapshot.id(c_size(0)) == "1"
+        end
+        assert reader.waitTimeout(5000) and reader.wait() and reader.exitCode() == 3
+        auto next = decoder.snapshot()
+        assert next.id(c_size(0)) == "2"
+        next.close()
+    finally
+        snapshot.close()
+        decoder.close()
+    end
+    println("xrpc cross-thread immutable response and creator-only scratch passed")
+    return 0
+end

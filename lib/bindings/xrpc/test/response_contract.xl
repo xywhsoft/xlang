@@ -1,0 +1,36 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto decoder = rpc.Decoder.allocate(c_size(2))
+    auto config = rpc.Responses.configInit()
+    assert config.Decode.Mode == rpc.XRPC_DECODE_RESPONSES and config.MaxOwnedBytes == 2097152
+    string raw = " [{\"jsonrpc\":\"2.0\",\"id\":null,\"result\":9e9999},{\"jsonrpc\":\"2.0\",\"id\":\"\\u0061\",\"error\":{\"code\":-31.0,\"message\":\"不可用\",\"data\":[0]}}] "
+    assert decoder.read(raw, config) == rpc.XRPC_RESPONSE_DONE
+    auto first = decoder.snapshot()
+    auto copy = first.retain()
+    first.close()
+    assert decoder.read("{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":null}") == rpc.XRPC_RESPONSE_DONE
+    auto next = decoder.snapshot()
+    decoder.close()
+    try
+        auto meta = copy.info()
+        assert meta.Count == 2 and meta.Batch and meta.OwnedBytes > 0
+        assert copy.wire() == raw and copy.id(c_size(0)) == "null" and copy.id(c_size(1)) == "\"\\u0061\""
+        auto good = copy.get(c_size(0))
+        assert good.Kind == rpc.XRPC_MESSAGE_RESULT and good.Id.Kind == rpc.XRPC_VALUE_NULL
+        assert copy.text(good.Result.Raw) == "9e9999"
+        auto bad = copy.get(c_size(1))
+        assert bad.Kind == rpc.XRPC_MESSAGE_ERROR and bad.Error.Kind == rpc.XRPC_VALUE_OBJECT
+        assert copy.text(bad.ErrorCode.Raw) == "-31.0" and copy.text(bad.ErrorMessage.Raw) == "\"不可用\""
+        assert copy.text(bad.ErrorData.Raw) == "[0]"
+        assert next.id(c_size(0)) == "3" and next.get(c_size(0)).Result.Kind == rpc.XRPC_VALUE_NULL
+        auto text = copy.text(bad.Error.Raw)
+        copy.close()
+        assert text == "{\"code\":-31.0,\"message\":\"不可用\",\"data\":[0]}"
+    finally
+        next.close()
+        copy.close()
+    end
+    println("xrpc response owned wire, raw error fields and independent readers passed")
+    return 0
+end

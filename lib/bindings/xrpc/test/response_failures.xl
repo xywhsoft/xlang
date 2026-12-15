@@ -1,0 +1,60 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto decoder = rpc.Decoder.allocate(c_size(2))
+    bool failed = false
+    try
+        auto absent = decoder.snapshot()
+        absent.close()
+    catch Error e
+        failed = e.code == rpc.XRPC_RESPONSE_ARGUMENT
+    end
+    assert failed
+    string packet = "{\"jsonrpc\":\"2.0\",\"id\":\"x\",\"result\":null}"
+    assert decoder.read(packet) == rpc.XRPC_RESPONSE_DONE
+    auto config = rpc.Responses.configInit()
+    config.Decode.Mode = rpc.XRPC_DECODE_REQUESTS
+    failed = false
+    try
+        decoder.read(packet, config)
+    catch Error e
+        failed = e.code == rpc.XRPC_RESPONSE_ARGUMENT
+    end
+    assert failed
+    auto snapshot = decoder.snapshot()
+    decoder.close()
+    assert snapshot.wire() == packet
+    failed = false
+    try
+        auto bad = snapshot.id(c_size(1))
+    catch Error
+        failed = true
+    end
+    assert failed
+    failed = false
+    try
+        auto bad = snapshot.get(c_size(1))
+    catch Error
+        failed = true
+    end
+    assert failed
+    auto slice = snapshot.get(c_size(0)).Id.Raw
+    slice.Offset = c_size(999)
+    failed = false
+    try
+        auto bad = snapshot.text(slice)
+    catch Error
+        failed = true
+    end
+    assert failed
+    snapshot.close()
+    failed = false
+    try
+        auto bad = snapshot.wire()
+    catch Error
+        failed = true
+    end
+    assert failed
+    println("xrpc response mode, empty and closed roots, index and span guards passed")
+    return 0
+end

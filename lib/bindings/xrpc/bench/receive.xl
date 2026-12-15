@@ -1,0 +1,77 @@
+import "xrpc" as rpc
+
+extern "RpcSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrpcSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrpcSampleReceiveReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto config = rpc.Pending.configInit()
+    config.MaxCalls = c_size(16)
+    auto table = rpc.Pending.open(config)
+    auto scratch = rpc.Resolutions.allocate(c_size(3))
+    auto decoder = rpc.Decoder.allocate(c_size(3))
+    string input = "{\"jsonrpc\":\"2.0\",\"id\":42.0,\"result\":123456789}"
+    string key = "42"
+    string invalid = "[]"
+    rpc.Responses? initial = null
+    if scenario == 2 or scenario == 4 then
+        assert decoder.read(input) == rpc.XRPC_RESPONSE_DONE
+        initial = decoder.snapshot()
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto status, doc = decoder.decode(input)
+            assert status == rpc.XRPC_DECODE_DONE and doc.Count == 1
+            assert decoder.get(c_size(0)).Result.Kind == rpc.XRPC_VALUE_NUMBER
+        elseif scenario == 1 then
+            assert decoder.read(input) == rpc.XRPC_RESPONSE_DONE
+        elseif scenario == 2 and initial != null then
+            auto view = initial.retain()
+            assert view.info().Count == 1
+            view.close()
+        elseif scenario == 3 then
+            auto accepted, token = table.insert(key, uint64(123))
+            assert accepted == rpc.XRPC_PENDING_OK
+            assert table.receive(input, decoder, scratch) == rpc.XRPC_RESPONSE_DONE
+            assert decoder.receiveInfo().Matched == 1 and scratch.get(c_size(0)).Call.Token.Serial == token.Serial
+        elseif scenario == 4 and initial != null then
+            auto msg = initial.get(c_size(0))
+            assert initial.text(msg.Result.Raw) == "123456789"
+        else
+            assert decoder.read(invalid) == rpc.XRPC_RESPONSE_INVALID
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if initial != null then initial.close() end
+    decoder.close()
+    table.close()
+    scratch.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "decode" or name == "read" or name == "retain" or name == "receive" or name == "text" or name == "invalid"
+    auto mode = c_int(name == "decode" ? 0 : (name == "read" ? 1 : (name == "retain" ? 2 : (name == "receive" ? 3 : (name == "text" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

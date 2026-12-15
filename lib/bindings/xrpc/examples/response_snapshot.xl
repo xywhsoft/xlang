@@ -1,0 +1,29 @@
+import "xrpc" as rpc
+
+func readReply(string wire) as rpc.Responses
+    auto decoder = rpc.Decoder.allocate(c_size(1))
+    try
+        if decoder.read(wire) != rpc.XRPC_RESPONSE_DONE then
+            decoder.raiseDiagnostic()
+        end
+        // 保存一份独立引用，调用者可以在解码器关闭后读取结果。
+        return decoder.snapshot()
+    finally
+        decoder.close()
+    end
+end
+
+func main(...) as int
+    auto reply = readReply("{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":9007199254740993}")
+    try
+        auto item = reply.get(c_size(0))
+        if item.Kind == rpc.XRPC_MESSAGE_RESULT then
+            println("result", reply.text(item.Result.Raw))
+        else
+            println("error", reply.text(item.ErrorMessage.Raw))
+        end
+    finally
+        reply.close()
+    end
+    return 0
+end

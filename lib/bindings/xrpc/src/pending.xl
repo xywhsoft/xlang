@@ -54,7 +54,7 @@ export extern "XL6RpcResolutions*" class Resolutions @header("xlang_xrpc_pending
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
-export extern "xrpcpending*" class Pending @header("xlang_xrpc_pending.h") @lifetime("owned") @policy("xl6RpcPendingPolicy")
+export extern "xrpcpending*" class Pending @header("xlang_xrpc_decode.h") @lifetime("owned") @policy("xl6RpcPendingPolicy")
     native point handle
     static extern "xl6RpcPendingConfigInit" @no_raise @c_output(0,1) func configInit() as PendingConfig
     static extern "xl6RpcPendingCreate" @no_raise @c_null(0,"const xrpcpendingconfig*") @c_result("owned_view") @factory(1,0,_destroyPending) func open() as Pending
@@ -65,6 +65,8 @@ export extern "xrpcpending*" class Pending @header("xlang_xrpc_pending.h") @life
     extern "xl6RpcPendingTakeToken" @no_raise @c_outputs(2,3) @c_status(1) func takeToken(PendingToken token) as (c_int, PendingCall)
     extern "xl6RpcPendingExpire" @no_raise @c_outputs(2,3) @c_status(1) func expire(uint64 now) as (c_int, PendingCall)
     extern "xl6RpcPendingTakeFirst" @no_raise @c_outputs(1,2) @c_status(1) func takeFirst() as (c_int, PendingCall)
+    extern "xl6RpcReceive" @no_raise @c_text_view(0) @c_null(4,"const xrpcresponseconfig*") @c_output(5,1) func receive(string input, Decoder decoder, Resolutions output) as c_int
+    extern "xl6RpcReceive" @no_raise @c_text_view(0) @c_ref(3) @c_output(5,1) func receive(string input, Decoder decoder, Resolutions output, ResponseConfig config) as c_int
     extern "xl6RpcPendingTakeBatch" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_record(1,"xstrview") @c_array_span_field(1,"Data","Size",0,"const char*","size_t") @c_result("bool_status") func takeBatch(array<string> ids, int count, Resolutions output)
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

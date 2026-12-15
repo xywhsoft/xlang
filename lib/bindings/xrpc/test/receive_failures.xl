@@ -1,0 +1,60 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto table = rpc.Pending.open()
+    auto decoder = rpc.Decoder.allocate(c_size(3))
+    auto output = rpc.Resolutions.allocate(c_size(2))
+    auto small = rpc.Resolutions.allocate(c_size(1))
+    try
+        string seed = "{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":0}"
+        string good = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":0}"
+        string pair = "[" + good + ",{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1}]"
+        assert table.receive(seed, decoder, output) == rpc.XRPC_RESPONSE_DONE
+        auto a, first = table.insert("1", uint64(1))
+        auto b, second = table.insert("2", uint64(2))
+        assert a == rpc.XRPC_PENDING_OK and b == rpc.XRPC_PENDING_OK
+        assert table.receive("[" + good + ",false]", decoder, output) == rpc.XRPC_RESPONSE_INVALID
+        bool diagnostic = false
+        try
+            decoder.raiseDiagnostic()
+        catch Error e
+            diagnostic = e.code == rpc.XRPC_RESPONSE_ENVELOPE
+        end
+        assert diagnostic
+        assert table.info().Count == 2 and output.count() == 0
+        assert table.receive("[" + good + ",", decoder, output) == rpc.XRPC_RESPONSE_PARSE_ERROR
+        assert table.info().Count == 2 and output.count() == 0
+        bool refused = false
+        try
+            table.receive(pair, decoder, small)
+        catch Error
+            refused = true
+        end
+        assert refused and table.info().Count == 2 and small.count() == 0
+        auto limits = rpc.Responses.configInit()
+        limits.MaxOwnedBytes = c_size(1)
+        refused = false
+        try
+            table.receive(pair, decoder, output, limits)
+        catch Error
+            refused = true
+        end
+        assert refused and table.info().Count == 2 and output.count() == 0
+        assert decoder.read("[]") == rpc.XRPC_RESPONSE_INVALID
+        assert decoder.read("[") == rpc.XRPC_RESPONSE_PARSE_ERROR
+        assert decoder.receiveInfo().Unknown == 1
+        auto prior = decoder.snapshot()
+        assert prior.wire() == seed
+        prior.close()
+        assert table.receive(pair, decoder, output) == rpc.XRPC_RESPONSE_DONE
+        assert decoder.receiveInfo().Matched == 2 and table.info().Count == 0
+        assert output.get(c_size(0)).Call.Token.Serial == first.Serial and output.get(c_size(1)).Call.Token.Serial == second.Serial
+    finally
+        small.close()
+        output.close()
+        decoder.close()
+        table.close()
+    end
+    println("xrpc failed receive preserves pending calls, prior snapshot and receipt passed")
+    return 0
+end

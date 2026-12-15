@@ -15,6 +15,11 @@ from stage_xjwt_dynamic import write_text
 
 
 CASES = {
+    "decode": "[PASS] xrpc decode: roles/batch/notification/exact-id/error/duplicate/limits/zero-heap/OOM",
+    "response": ("[PASS] xrpc response: complete-envelope/owned-copy/rebased-views/raw-IDs/"
+                 "10000-properties/limits/atomic-output/OOM/concurrent-refs"),
+    "receive": ("[PASS] xrpc receive: full-document-before-removal/10000-batches/results-errors/repeated-unknown/"
+                "owned-lifetime/key-capacity-OOM/atomic-pending/aliases"),
     "id": ("[PASS] xrpc ID keys: exact-decimal/huge-exponents/signed-zero/type-domains/all-Unicode/"
            "rational-properties/limits/atomicity/zero-heap/OOM"),
     "pending": ("[PASS] xrpc pending: exact-ID/response-cancel-expiry/single-removal/ABA/bounded-AVL/"
@@ -30,7 +35,11 @@ end
 """
 
 PROBE = """#define XRT_MODULE_MEMORY_STATS
+#define XRT_MODULE_THREAD
 #include "xlang_xrpc.h"
+#ifndef XRT_FEATURE_THREAD
+#error "the RPC response reader test needs real thread support"
+#endif
 #define main xrpcTestRun
 #include "extlibs/xrpc/tests/test_@CASE@.c"
 #undef main

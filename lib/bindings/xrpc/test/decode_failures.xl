@@ -1,0 +1,66 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto decoder = rpc.Decoder.allocate(c_size(1))
+    try
+        auto ok, doc = decoder.decode("{\"jsonrpc\":\"2.0\",\"method\":\"写\",\"id\":42}")
+        assert ok == rpc.XRPC_DECODE_DONE
+        auto value = decoder.get(c_size(0))
+        auto broken, empty = decoder.decode("[{")
+        assert broken == rpc.XRPC_DECODE_PARSE_ERROR and empty.Count == 0
+        bool diagnostic = false
+        try
+            decoder.raiseDiagnostic()
+        catch Error e
+            diagnostic = e.code != 0
+        end
+        assert diagnostic
+        bool denied = false
+        try
+            auto stale = decoder.get(c_size(0))
+        catch Error
+            denied = true
+        end
+        assert denied
+        denied = false
+        try
+            auto bad, ignored = decoder.decode("[1,2]")
+        catch Error
+            denied = true
+        end
+        assert denied
+        auto duplicate, item = decoder.decode("{\"jsonrpc\":\"2.0\",\"id\":1,\"\\u0069d\":2,\"method\":\"m\"}")
+        decoder.raiseDiagnostic()
+        assert duplicate == rpc.XRPC_DECODE_DONE and item.InvalidCount == 1
+        assert decoder.get(c_size(0)).Reason == rpc.XRPC_INVALID_DUPLICATE
+        auto ambiguous, mixed = decoder.decode("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"m\",\"result\":1}")
+        assert mixed.InvalidCount == 1 and decoder.get(c_size(0)).Reason == rpc.XRPC_INVALID_AMBIGUOUS
+        auto config = rpc.Decoder.configInit()
+        config.Mode = rpc.XRPC_DECODE_REQUESTS
+        auto request, only = decoder.decode("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"m\",\"result\":1}", config)
+        assert request == rpc.XRPC_DECODE_DONE and only.InvalidCount == 0 and decoder.get(c_size(0)).Kind == rpc.XRPC_MESSAGE_CALL
+        auto span = value.Method.Raw
+        span.Offset = c_size(1)
+        span.Size = c_size(1)
+        denied = false
+        try
+            auto fragment = rpc.Decoder.text("写", span)
+        catch Error
+            denied = true
+        end
+        assert denied
+        denied = false
+        uint64 maximum = 18446744073709551615
+        span.Size = c_size(maximum)
+        try
+            auto overflow = rpc.Decoder.text("abcd", span)
+        catch Error
+            denied = true
+        end
+        assert denied
+    finally
+        decoder.close()
+    end
+    println("xrpc decode local vs parse errors, duplicate names, ambiguity and bounds passed")
+    return 0
+end

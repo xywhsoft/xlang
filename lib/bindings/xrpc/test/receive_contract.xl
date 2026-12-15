@@ -1,0 +1,38 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto table = rpc.Pending.open()
+    auto decoder = rpc.Decoder.allocate(c_size(3))
+    auto output = rpc.Resolutions.allocate(c_size(3))
+    try
+        auto status, tok = table.insert("1.00", uint64(100), c_size(17))
+        assert status == rpc.XRPC_PENDING_OK
+        string wire = "[{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":true},{\"jsonrpc\":\"2.0\",\"id\":10e-1,\"result\":false},{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-3,\"message\":\"e\"}}]"
+        assert table.receive(wire, decoder, output) == rpc.XRPC_RESPONSE_DONE
+        auto stats = decoder.receiveInfo()
+        assert stats.Batch and stats.Count == 3 and stats.Matched == 1 and stats.Unknown == 1 and stats.Repeated == 1
+        assert table.info().Count == 0 and output.count() == 3
+        auto first = output.get(c_size(0))
+        assert first.Status == rpc.XRPC_PENDING_MATCHED and first.Call.User == 17 and first.Call.Token.Serial == tok.Serial
+        assert output.get(c_size(1)).Status == rpc.XRPC_PENDING_REPEATED and output.get(c_size(2)).Status == rpc.XRPC_PENDING_UNKNOWN
+        auto previous = decoder.snapshot()
+        auto config = rpc.Responses.configInit()
+        assert table.receive(wire, decoder, output, config) == rpc.XRPC_RESPONSE_DONE
+        assert decoder.receiveInfo().Unknown == 3
+        auto now = decoder.snapshot()
+        assert now.wire() == wire
+        now.close()
+        auto accepted, second = table.insert("null", uint64(30))
+        assert accepted == rpc.XRPC_PENDING_OK
+        assert table.receive("{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-4,\"message\":\"x\"},\"id\":null}", decoder, output) == rpc.XRPC_RESPONSE_DONE
+        assert not decoder.receiveInfo().Batch and output.get(c_size(0)).Call.Token.Serial == second.Serial
+        assert previous.id(c_size(1)) == "10e-1"
+        previous.close()
+    finally
+        output.close()
+        decoder.close()
+        table.close()
+    end
+    println("xrpc receive batch correlation, repeated, unknown and null IDs passed")
+    return 0
+end

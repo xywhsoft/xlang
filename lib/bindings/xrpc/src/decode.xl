@@ -1,0 +1,155 @@
+export const c_int XRPC_ERROR_INTERNAL = -32603
+export const c_int XRPC_ERROR_INVALID_PARAMS = -32602
+export const c_int XRPC_ERROR_INVALID_REQUEST = -32600
+export const c_int XRPC_ERROR_METHOD_NOT_FOUND = -32601
+export const c_int XRPC_ERROR_PARSE = -32700
+export const c_uint XRPC_METHOD_RESERVED = 1
+
+export const c_int XRPC_CODEC_ARGUMENT = 1001
+export const c_int XRPC_CODEC_LIMIT = 1002
+export const c_int XRPC_CODEC_CAPACITY = 1003
+export const c_int XRPC_CODEC_VALUE = 1004
+
+export const c_uint XRPC_DECODE_REQUESTS = 1
+export const c_uint XRPC_DECODE_RESPONSES = 2
+export const c_uint XRPC_DECODE_DUPLEX = 3
+
+export const c_int XRPC_DECODE_LOCAL_ERROR = -1
+export const c_int XRPC_DECODE_PARSE_ERROR = 0
+export const c_int XRPC_DECODE_DONE = 1
+
+export const c_uint XRPC_INVALID_NONE = 0
+export const c_uint XRPC_INVALID_OBJECT = 1
+export const c_uint XRPC_INVALID_EMPTY_BATCH = 2
+export const c_uint XRPC_INVALID_DUPLICATE = 3
+export const c_uint XRPC_INVALID_VERSION = 4
+export const c_uint XRPC_INVALID_METHOD = 5
+export const c_uint XRPC_INVALID_ID = 6
+export const c_uint XRPC_INVALID_PARAMS = 7
+export const c_uint XRPC_INVALID_RESPONSE = 8
+export const c_uint XRPC_INVALID_ERROR = 9
+export const c_uint XRPC_INVALID_AMBIGUOUS = 10
+
+export const c_uint XRPC_MESSAGE_INVALID = 0
+export const c_uint XRPC_MESSAGE_CALL = 1
+export const c_uint XRPC_MESSAGE_NOTIFICATION = 2
+export const c_uint XRPC_MESSAGE_RESULT = 3
+export const c_uint XRPC_MESSAGE_ERROR = 4
+
+export const c_int XRPC_RECEIVE_ARGUMENT = 7001
+export const c_int XRPC_RECEIVE_CAPACITY = 7002
+
+export const c_int XRPC_RESPONSE_ARGUMENT = 6001
+export const c_int XRPC_RESPONSE_LIMIT = 6002
+export const c_int XRPC_RESPONSE_MEMORY = 6003
+export const c_int XRPC_RESPONSE_ENVELOPE = 6004
+
+export const c_int XRPC_RESPONSE_LOCAL_ERROR = -1
+export const c_int XRPC_RESPONSE_PARSE_ERROR = 0
+export const c_int XRPC_RESPONSE_INVALID = 1
+export const c_int XRPC_RESPONSE_DONE = 2
+
+export const c_uint XRPC_VALUE_MISSING = 0
+export const c_uint XRPC_VALUE_NULL = 1
+export const c_uint XRPC_VALUE_BOOLEAN = 2
+export const c_uint XRPC_VALUE_NUMBER = 3
+export const c_uint XRPC_VALUE_STRING = 4
+export const c_uint XRPC_VALUE_ARRAY = 5
+export const c_uint XRPC_VALUE_OBJECT = 6
+
+export extern "XL6RpcTextRange" struct TextRange @header("xlang_xrpc_decode.h")
+    c_size Offset
+    c_size Size
+end
+
+export extern "XL6RpcValue" struct Value @header("xlang_xrpc_decode.h")
+    c_uint Kind
+    TextRange Raw
+end
+
+export extern "XL6RpcMessage" struct Message @header("xlang_xrpc_decode.h")
+    c_uint Kind
+    c_uint Reason
+    c_uint Flags
+    TextRange Wire
+    Value Id
+    Value Method
+    Value Params
+    Value Result
+    Value Error
+    Value ErrorCode
+    Value ErrorMessage
+    Value ErrorData
+end
+
+export extern "xrpcdecodeconfig" struct DecodeConfig @header("xlang_xrpc_decode.h")
+    c_size Size
+    c_uint Mode
+    c_size MaxInputBytes
+    c_uint MaxDepth
+    c_size MaxStringBytes
+    c_size MaxValues
+    c_size MaxContainerItems
+    c_size MaxMessages
+    c_size MaxIdBytes
+    c_size MaxMethodBytes
+end
+
+export extern "xrpcdocument" struct Document @header("xlang_xrpc_decode.h")
+    bool Batch
+    c_size Count
+    c_size InvalidCount
+end
+
+export extern "xrpcresponseconfig" struct ResponseConfig @header("xlang_xrpc_decode.h")
+    c_size Size
+    c_size MaxOwnedBytes
+    DecodeConfig Decode
+end
+
+export extern "XL6RpcResponseInfo" struct ResponseInfo @header("xlang_xrpc_decode.h")
+    c_size Size
+    c_size Count
+    c_size OwnedBytes
+    bool Batch
+end
+
+export extern "xrpcreceiveinfo" struct ReceiveInfo @header("xlang_xrpc_decode.h")
+    c_size Size
+    bool Batch
+    c_size Count
+    c_size Matched
+    c_size Unknown
+    c_size Repeated
+end
+
+extern "xl6RpcDecoderFree" @header("xlang_xrpc_decode.h") @no_raise @nonblocking @c_result("local_drop") func _dropDecoder(Decoder decoder)
+extern "xrpcResponsesRelease" @header("xlang_xrpc_decode.h") @no_raise @nonblocking @c_result("local_drop") func _releaseResponses(Responses responses)
+
+export extern "XL6RpcDecoder*" class Decoder @header("xlang_xrpc_decode.h") @lifetime("owned") @policy("xl6RpcDecoderPolicy")
+    native point handle
+    static extern "xl6RpcDecodeConfigInit" @no_raise @c_output(0,1) func configInit() as DecodeConfig
+    static extern "xl6RpcDecoderAllocate" @no_raise @c_result("owned_view") @factory(1,0,_dropDecoder) func allocate(c_size capacity) as Decoder
+    static extern "xl6RpcText" @no_raise @c_text_view(0) @c_output(2,1) @c_output_view(2,"text") func text(string input, TextRange span) as string
+    extern "xl6RpcDecode" @no_raise @c_text_view(0) @c_null(2,"const xrpcdecodeconfig*") @c_outputs(3,4) @c_status(1) func decode(string input) as (c_int, Document)
+    extern "xl6RpcDecode" @no_raise @c_text_view(0) @c_ref(1) @c_outputs(3,4) @c_status(1) func decode(string input, DecodeConfig config) as (c_int, Document)
+    extern "xl6RpcDecoderGet" @no_raise @c_output(2,1) func get(c_size index) as Message
+    extern "xl6RpcResponsesRead" @no_raise @c_text_view(0) @c_null(2,"const xrpcresponseconfig*") @c_output(3,1) func read(string input) as c_int
+    extern "xl6RpcResponsesRead" @no_raise @c_text_view(0) @c_ref(1) @c_output(3,1) func read(string input, ResponseConfig config) as c_int
+    extern "xl6RpcDecoderRaiseDiagnostic" @no_raise @c_result("bool_status") func raiseDiagnostic()
+    extern "xl6RpcDecoderSnapshot" @no_raise @c_result("owned_view") @factory(1,0,_releaseResponses) func snapshot() as Responses
+    extern "xl6RpcReceiveInfo" @no_raise @c_output(1,1) func receiveInfo() as ReceiveInfo
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xrpcresponses*" class Responses @header("xlang_xrpc_decode.h") @lifetime("owned") @policy("xl6RpcResponsesPolicy")
+    native point handle
+    static extern "xl6RpcResponseConfigInit" @no_raise @c_output(0,1) func configInit() as ResponseConfig
+    extern "xl6RpcResponsesRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseResponses) func retain() as Responses
+    extern "xl6RpcResponsesInfo" @no_raise @c_output(1,1) func info() as ResponseInfo
+    extern "xl6RpcResponsesGet" @no_raise @c_output(2,1) func get(c_size index) as Message
+    extern "xl6RpcResponsesId" @no_raise @c_output(2,1) @c_output_view(2,"text") func id(c_size index) as string
+    extern "xl6RpcResponsesWire" @no_raise @c_output(1,1) @c_output_view(1,"text") func wire() as string
+    extern "xl6RpcResponsesText" @no_raise @c_output(2,1) @c_output_view(2,"text") func text(TextRange span) as string
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

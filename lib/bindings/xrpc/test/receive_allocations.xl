@@ -1,0 +1,110 @@
+import "xrpc" as rpc
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func reserve() as rpc.Decoder
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        rpc.Decoder? decoder = null
+        assert failAfter(uint64(i))
+        try
+            decoder = rpc.Decoder.allocate(c_size(2))
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if decoder != null then
+            assert i > 0 and not failed and not injected
+            return decoder
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no decoder allocation"
+end
+
+func takeSnapshot(rpc.Decoder decoder) as rpc.Responses
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        rpc.Responses? snapshot = null
+        assert failAfter(uint64(i))
+        try
+            snapshot = decoder.snapshot()
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if snapshot != null then
+            assert i > 0 and not failed and not injected
+            return snapshot
+        end
+        assert failed and injected and decoder.receiveInfo().Matched == 1
+    end
+    throw RuntimeError "could not obtain a snapshot"
+end
+
+func receive(rpc.Pending table, rpc.Decoder decoder, rpc.Resolutions output, string packet)
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        c_int status = rpc.XRPC_RESPONSE_LOCAL_ERROR
+        assert failAfter(uint64(i))
+        try
+            status = table.receive(packet, decoder, output)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if not failed then
+            assert i > 0 and not injected and status == rpc.XRPC_RESPONSE_DONE
+            assert table.info().Count == 0 and decoder.receiveInfo().Matched == 1
+            return
+        end
+        assert injected and table.info().Count == 1 and output.count() == 0
+        auto old = decoder.snapshot()
+        assert old.id(c_size(0)) == "0"
+        old.close()
+    end
+    throw RuntimeError "no response was accepted"
+end
+
+func main(...) as int
+    auto decoder = reserve()
+    auto table = rpc.Pending.open()
+    auto output = rpc.Resolutions.allocate(c_size(1))
+    string wire = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"done\"}"
+    try
+        auto valid, document = decoder.decode(wire)
+        assert valid == rpc.XRPC_DECODE_DONE and document.Count == 1
+        assert failAfter(uint64(0))
+        try
+            auto again, parsed = decoder.decode(wire)
+            assert again == rpc.XRPC_DECODE_DONE and parsed.Count == 1 and not triggered()
+        finally
+            clearFailure()
+        end
+        assert decoder.read("{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":true}") == rpc.XRPC_RESPONSE_DONE
+        auto status, token = table.insert("1", uint64(240))
+        assert status == rpc.XRPC_PENDING_OK
+        receive(table, decoder, output, wire)
+        auto snapshot = takeSnapshot(decoder)
+        decoder.close()
+        assert output.get(c_size(0)).Call.Token.Serial == token.Serial and snapshot.wire() == wire
+        snapshot.close()
+    finally
+        output.close()
+        table.close()
+        decoder.close()
+    end
+    println("xrpc response allocation, removal commit and retryable snapshot passed")
+    return 0
+end

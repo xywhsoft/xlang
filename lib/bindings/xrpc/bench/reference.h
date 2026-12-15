@@ -11,5 +11,6 @@ typedef struct RpcSample {
 
 void xrpcSampleHeap(RpcSample* sample);
 int xrpcSampleReference(size_t count, int scenario, RpcSample* sample);
+int xrpcSampleReceiveReference(size_t count, int scenario, RpcSample* sample);
 
 #endif

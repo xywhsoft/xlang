@@ -38,9 +38,9 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_profile(self):
         mapping, constants, fields = self.audit()
-        self.assertEqual(len(mapping), 13)
-        self.assertEqual(len(constants), 15)
-        self.assertEqual(sum(map(len, fields.values())), 20)
+        self.assertEqual(len(mapping), 21)
+        self.assertEqual(len(constants), 64)
+        self.assertEqual(sum(map(len, fields.values())), 63)
         self.assertEqual(mapping["xrpcPendingTakeBatch"], "Pending.takeBatch")
 
     def test_broader_sources_need_review(self):
@@ -128,6 +128,117 @@ class RpcMappingTests(unittest.TestCase):
 
     def test_wrong_client(self):
         self.reject("include/xlang_xrpc_pending.h", "xrpcPendingTakeId(table, id, &call)", "xrpcPendingTakeId(NULL, id, &call)")
+
+    def test_decode_mode(self):
+        self.reject("src/decode.xl", "c_uint Mode", "c_int Mode")
+
+    def test_decode_depth(self):
+        self.reject("src/decode.xl", "c_uint MaxDepth", "c_size MaxDepth")
+
+    def test_decode_id(self):
+        self.reject("src/decode.xl", "Value Id", "Value Result")
+
+    def test_decode_text(self):
+        self.reject("src/decode.xl", "c_size Offset", "c_int Offset")
+
+    def test_decode_flags(self):
+        self.reject("src/decode.xl", "c_uint XRPC_METHOD_RESERVED", "c_int XRPC_METHOD_RESERVED")
+
+    def test_decode_config(self):
+        self.reject("src/decode.xl", "@c_null(2,", "@c_null(3,")
+
+    def test_decode_role(self):
+        self.reject("src/decode.xl", "c_uint XRPC_INVALID_NONE", "c_int XRPC_INVALID_NONE")
+
+    def test_document_size(self):
+        self.reject("src/decode.xl", "c_size InvalidCount", "int InvalidCount")
+
+    def test_output_kind(self):
+        self.reject("src/decode.xl", "@c_output_view(2,\"text\") func text(TextRange", "@c_output_view(2,\"bytes\") func text(TextRange")
+
+    def test_snapshot_order(self):
+        self.reject("src/decode.xl", "_releaseResponses) func snapshot()", "_dropDecoder) func snapshot()")
+
+    def test_response_config(self):
+        self.reject("src/decode.xl", "DecodeConfig Decode", "IdConfig Decode")
+
+    def test_response_info(self):
+        self.reject("src/decode.xl", "c_size OwnedBytes", "c_int OwnedBytes")
+
+    def test_receive_info(self):
+        self.reject("src/decode.xl", "c_size Repeated", "c_uint Repeated")
+
+    def test_receive_status(self):
+        self.reject("src/pending.xl", "@c_output(5,1) func receive", "@c_output(5,0) func receive")
+
+    def test_decode_rollback(self):
+        self.reject("native/decode.c", "decoder->Count = 0;", "")
+
+    def test_decode_bounds(self):
+        self.reject("native/decode.c", "index >= decoder->Count", "index > decoder->Count")
+
+    def test_offset(self):
+        self.reject("native/decode.c", "span.Data - input.Data", "span.Data - span.Data")
+
+    def test_size(self):
+        self.reject("native/decode.c", "span.Size > input.Size - span.Offset", "span.Size > input.Size")
+
+    def test_boundary(self):
+        self.reject("native/decode.c", "!boundary(input, span.Offset + span.Size)", "false")
+
+    def test_message_projection(self):
+        self.reject("native/decode.c", "valueOf(input, m->ErrorCode)", "valueOf(input, m->ErrorData)")
+
+    def test_decode_diagnostic(self):
+        self.reject("native/decode.c", "decoder->Diagnostic = xrtTakeError();", "xrtClearError();")
+
+    def test_drop_diagnostic(self):
+        self.reject("native/decode.c", "xrtErrorFree(decoder->Diagnostic)", "xrtClearError()")
+
+    def test_snapshot_count(self):
+        self.reject("native/decode.c", "xrpcResponsesRelease(decoder->Snapshot);", "")
+
+    def test_snapshot_policy(self):
+        self.reject("native/decode.c", ".Destroy = dropResponses,", ".Destroy = dropDecoder,")
+
+    def test_snapshot_thread(self):
+        self.reject("native/decode.c", "XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF", "0")
+
+    def test_snapshot_retain(self):
+        self.reject("native/decode.c", "return xl6RpcResponsesRetain(decoder->Snapshot, output)", "return 0")
+
+    def test_snapshot_output(self):
+        self.reject("native/decode.c", "decoder->Snapshot = snapshot;", "")
+
+    def test_response_local(self):
+        self.reject("native/decode.c", "*status == XRPC_RESPONSE_LOCAL_ERROR", "false")
+
+    def test_response_bounds(self):
+        self.reject("native/decode.c", "index >= info.Count", "index > info.Count")
+
+    def test_response_info_call(self):
+        self.reject("native/decode.c", "xrpcResponsesInfo(responses, info)", "xrpcResponsesInfo(NULL, info)")
+
+    def test_response_info_ids(self):
+        self.reject("native/decode.c", "info.Ids[index]", "info.Ids[0]")
+
+    def test_response_info_messages(self):
+        self.reject("native/decode.c", "info.Wire, &info.Messages[index]", "info.Wire, &info.Messages[0]")
+
+    def test_response_wire(self):
+        self.reject("native/decode.c", "*output = info.Wire;", "")
+
+    def test_receive_target(self):
+        self.reject("native/decode.c", "xrpcReceive(table, input", "xrpcReceive(NULL, input")
+
+    def test_receive_capacity(self):
+        self.reject("native/decode.c", "output->Items, output->Capacity", "output->Items, decoder->Capacity")
+
+    def test_receive_results(self):
+        self.reject("native/decode.c", "output->Count = receipt.Count", "output->Count = 0")
+
+    def test_receive_receipt(self):
+        self.reject("native/decode.c", "decoder->Receipt = receipt", "decoder->Receipt = (xrpcreceiveinfo){0}")
 
 
 if __name__ == "__main__":

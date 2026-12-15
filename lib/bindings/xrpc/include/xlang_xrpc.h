@@ -2,7 +2,7 @@
 #define XLANG_XRPC_H
 
 #include <xrt.h>
-#define XRPC_MODULE_XRPC_PENDING
+#define XRPC_MODULE_XRPC_RECEIVE
 #include "../vendor/xrpc.h"
 
 /* @c_output consumes int status. Only widen the native bool. */

@@ -1,0 +1,24 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    // 保留原文，解码器只返回其中的字节位置。
+    string wire = "[{\"jsonrpc\":\"2.0\",\"method\":\"add\",\"id\":42},{\"jsonrpc\":\"2.0\",\"method\":\"log\"}]"
+    auto decoder = rpc.Decoder.allocate(c_size(2))
+    try
+        auto status, document = decoder.decode(wire)
+        if status == rpc.XRPC_DECODE_PARSE_ERROR then
+            decoder.raiseDiagnostic()
+        end
+        for i in range(int(document.Count))
+            auto message = decoder.get(c_size(i))
+            if message.Kind == rpc.XRPC_MESSAGE_CALL then
+                println("call", rpc.Decoder.text(wire, message.Method.Raw), "id", rpc.Decoder.text(wire, message.Id.Raw))
+            elseif message.Kind == rpc.XRPC_MESSAGE_NOTIFICATION then
+                println("notification", rpc.Decoder.text(wire, message.Method.Raw))
+            end
+        end
+    finally
+        decoder.close()
+    end
+    return 0
+end

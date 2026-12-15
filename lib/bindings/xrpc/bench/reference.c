@@ -1,4 +1,5 @@
 #include "reference.h"
+#include <string.h>
 
 void xrpcSampleHeap(RpcSample* sample)
 {
@@ -54,6 +55,72 @@ int xrpcSampleReference(size_t count, int scenario, RpcSample* sample)
     sample->Elapsed = elapsed;
     sample->Allocations -= before.Allocations;
     sample->Reallocations -= before.Reallocations;
+    xrpcPendingDestroy(table);
+    return ok;
+}
+
+int xrpcSampleReceiveReference(size_t count, int scenario, RpcSample* sample)
+{
+    xrpcpendingconfig config;
+    if (!xrpcPendingConfigInit(&config)) return 0;
+    config.MaxCalls = 16;
+    xrpcpending* table = NULL;
+    if (!xrpcPendingCreate(&config, &table)) return 0;
+    const xstrview input = XRT_STR_LITERAL("{\"jsonrpc\":\"2.0\",\"id\":42.0,\"result\":123456789}");
+    const xstrview key = XRT_STR_LITERAL("42");
+    const xstrview invalid = XRT_STR_LITERAL("[]");
+    xrpcmessage scratch[3];
+    xrpcpendingresolution output[3];
+    xrpcresponses* current = NULL;
+    xerror* diagnostic = NULL;
+    bool ok = true;
+    if (scenario == 2 || scenario == 4)
+        ok = xrpcResponsesRead(input, NULL, scratch, 3, &current) == XRPC_RESPONSE_DONE;
+    RpcSample before;
+    xrpcSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        xrpcresponses* next = NULL;
+        if (scenario == 0) {
+            xrpcdocument doc;
+            ok = xrpcDecode(input, NULL, scratch, 3, &doc) == XRPC_DECODE_DONE &&
+                 doc.Count == 1 && scratch[0].Result.Kind == XRPC_VALUE_NUMBER;
+        } else if (scenario == 1) {
+            ok = xrpcResponsesRead(input, NULL, scratch, 3, &next) == XRPC_RESPONSE_DONE;
+            xrpcResponsesRelease(current);
+            current = next;
+        } else if (scenario == 2) {
+            xrpcresponseinfo info = {.Size = sizeof(info)};
+            ok = xrpcResponsesRetain(current);
+            if (ok) {
+                ok = xrpcResponsesInfo(current, &info) && info.Count == 1;
+                xrpcResponsesRelease(current);
+            }
+        } else if (scenario == 3) {
+            xrpcpendingtoken token;
+            xrpcreceiveinfo receipt = {.Size = sizeof(receipt)};
+            ok = xrpcPendingInsert(table, key, 123, NULL, &token) == XRPC_PENDING_OK &&
+                 xrpcReceive(table, input, NULL, scratch, 3, output, 3, &next, &receipt) == XRPC_RESPONSE_DONE &&
+                 receipt.Matched == 1 && output[0].Call.Token.Serial == token.Serial;
+            xrpcResponsesRelease(current);
+            current = next;
+        } else if (scenario == 4) {
+            xrpcresponseinfo info = {.Size = sizeof(info)};
+            ok = xrpcResponsesInfo(current, &info) && info.Count == 1 && info.Messages[0].Result.Raw.Size == 9 &&
+                 !memcmp(info.Messages[0].Result.Raw.Data, "123456789", 9);
+        } else {
+            if (diagnostic) xrtErrorFree(diagnostic);
+            ok = xrpcResponsesRead(invalid, NULL, scratch, 3, &next) == XRPC_RESPONSE_INVALID;
+            diagnostic = xrtTakeError();
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xrpcSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xrpcResponsesRelease(current);
+    if (diagnostic) xrtErrorFree(diagnostic);
     xrpcPendingDestroy(table);
     return ok;
 }

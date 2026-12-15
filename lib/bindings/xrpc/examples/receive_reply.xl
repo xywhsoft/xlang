@@ -1,0 +1,28 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto table = rpc.Pending.open()
+    auto decoder = rpc.Decoder.allocate(c_size(2))
+    auto results = rpc.Resolutions.allocate(c_size(2))
+    try
+        auto status, token = table.insert("42", uint64(100), c_size(7))
+        assert status == rpc.XRPC_PENDING_OK
+        string reply = "{\"jsonrpc\":\"2.0\",\"id\":42.0,\"result\":true}"
+        // 第二项不是合法响应。整批被拒绝，第一项也不会移除请求。
+        auto rejected = table.receive("[" + reply + ",false]", decoder, results)
+        assert rejected == rpc.XRPC_RESPONSE_INVALID
+        println("still pending", table.info().Count)
+        if table.receive(reply, decoder, results) == rpc.XRPC_RESPONSE_DONE then
+            auto item = results.get(c_size(0))
+            if item.Status == rpc.XRPC_PENDING_MATCHED then
+                assert item.Call.Token.Serial == token.Serial
+                println("matched user", item.Call.User)
+            end
+        end
+    finally
+        results.close()
+        decoder.close()
+        table.close()
+    end
+    return 0
+end
