@@ -1,0 +1,334 @@
+{
+  "date": "2026-12-15",
+  "commit": "8689c82e82555798b2b634bac079daa9bd2cc019",
+  "base": "cba3dc5fe8edee710e86315007de028b2ebc3b9e",
+  "scope": "Private standalone globals with a verified managed bytes storage ABI. Ordinary error owners can coexist. Late package symbols restore the full catalog. Exported, debug, dynamic comparison and other ownership domains retain full support.",
+  "method": [
+    "Win64 TCC, PE length and .text virtual size in bytes. Build each pair using identical paths. File alignment can affect totals. Compare checked module builds, JIT and standalone execution, stdout, stderr, status, generated module C and XRT feature macros. Verify no runtime DLL import.",
+    "Two separate comparison series with 23 programs each. The first pinned unrelated Cgen changes to 671230587. The second ran both sides with cba3dc5fe, including its terminal unwind optimization. Sizes below use the second series. Both kept generated module C identical, with four reductions and 19 unchanged controls.",
+    "The extra precompiled catalog drops the undefined reference to xrtValueCursorOwnershipAdapterV1 while retaining ordinary value, handle and error adapters. Base xvalue remains necessary in all four cases."
+  ],
+  "pairs": {
+    "hmac_digest_mixed": {
+      "before": [
+        457728,
+        422164
+      ],
+      "after": [
+        286720,
+        261076
+      ],
+      "removed": [
+        "ARRAY",
+        "AVL",
+        "AVL_TREE",
+        "INT_MAP",
+        "MAP",
+        "POOL",
+        "POOL_PAGE",
+        "PTR_ARRAY",
+        "SET",
+        "VALUE_CONTAINER",
+        "VALUE_GRAPH"
+      ]
+    },
+    "crypto_byte_pairs_mixed": {
+      "before": [
+        464384,
+        428100
+      ],
+      "after": [
+        292864,
+        266996
+      ],
+      "removed": [
+        "ARRAY",
+        "AVL",
+        "AVL_TREE",
+        "INT_MAP",
+        "MAP",
+        "POOL",
+        "POOL_PAGE",
+        "PTR_ARRAY",
+        "SET",
+        "VALUE_CONTAINER",
+        "VALUE_GRAPH"
+      ]
+    },
+    "bytes_global_owner_trim": {
+      "before": [
+        426496,
+        392548
+      ],
+      "after": [
+        255488,
+        231460
+      ],
+      "removed": [
+        "ARRAY",
+        "AVL",
+        "AVL_TREE",
+        "INT_MAP",
+        "MAP",
+        "POOL",
+        "POOL_PAGE",
+        "PTR_ARRAY",
+        "SET",
+        "VALUE_CONTAINER",
+        "VALUE_GRAPH"
+      ]
+    },
+    "mixedError": {
+      "before": [
+        427520,
+        393364
+      ],
+      "after": [
+        256512,
+        232276
+      ],
+      "removed": [
+        "ARRAY",
+        "AVL",
+        "AVL_TREE",
+        "INT_MAP",
+        "MAP",
+        "POOL",
+        "POOL_PAGE",
+        "PTR_ARRAY",
+        "SET",
+        "VALUE_CONTAINER",
+        "VALUE_GRAPH"
+      ]
+    }
+  },
+  "controls": [
+    "bytes_global_var_trim",
+    "bytes_dynamic_equality_trim",
+    "async_global_owners_trim",
+    "generator_global_ready_trim",
+    "async_global_boxed",
+    "async_worker_boxed",
+    "checked_bytes",
+    "nullable_bytes_cast",
+    "var_number_text",
+    "hmac_buffer_digest_mixed",
+    "chacha20_mixed",
+    "crypto_buffer_hex_mixed",
+    "digest_stream_mixed",
+    "class_lifetime",
+    "typed_set",
+    "clone",
+    "exported",
+    "globalCompare",
+    "globalArray"
+  ],
+  "mixedError": [
+    "func cause() as error",
+    "    try",
+    "        throw ValueError \"original\"",
+    "    catch reason",
+    "        return reason",
+    "    end",
+    "    return null",
+    "end",
+    "error retained = cause()",
+    "assert retained.message == \"original\"",
+    "",
+    "",
+    "bytes slot = b\"ready\"",
+    "slot[0] = uint8(82)",
+    "assert slot == b\"Ready\""
+  ],
+  "checks": {
+    "productCases": 202,
+    "withoutValue": 186,
+    "withValue": [
+      "async_global_boxed",
+      "async_worker_boxed",
+      "bytes_global_owner",
+      "bytes_global_var",
+      "checked_bytes",
+      "bytes_dynamic_equality",
+      "nullable_bytes_cast",
+      "var_number_text",
+      "hmac_digest_mixed",
+      "hmac_buffer_digest_mixed",
+      "chacha20_mixed",
+      "crypto_buffer_hex_mixed",
+      "crypto_byte_pairs_mixed",
+      "digest_stream_mixed",
+      "class_lifetime",
+      "typed_set"
+    ],
+    "previousCases": 200,
+    "changedAtFixedLowering": [
+      "crypto_byte_pairs_mixed",
+      "hmac_digest_mixed"
+    ],
+    "fixtures": 37,
+    "dependencyPairs": 2205225,
+    "precompiledObjects": 1661,
+    "vfsTests": 5,
+    "hosts": "Windows and Ubuntu at -O0 and -O2 on all four reductions, checking direct cleanup and retaining the byte owner across retirement. Address and size remained valid until final release. An unrestricted catalog control also retired successfully with the external reference. Memory counts balanced.",
+    "windowsAllocationFailurePositions": {
+      "bytes_global_owner_trim": 45,
+      "hmac_digest_mixed": 53,
+      "crypto_byte_pairs_mixed": 55,
+      "mixedError": 48
+    }
+  },
+  "survey": {
+    "scope": "53 additional standard library sources outside the product table. Compile and inspect transitive features. This is not a runtime pass. PE sizes were unavailable for three outputs, reported by generated C and preprocessor results only.",
+    "withoutValue": 22,
+    "withValue": 31,
+    "noPeSize": [
+      "compress_values",
+      "random_extended",
+      "text_binary"
+    ],
+    "valueByCase": {
+      "buffer_base64": true,
+      "buffer_core": true,
+      "buffer_hex": true,
+      "buffer_snapshot": true,
+      "buffer_value": true,
+      "bytes_defaults": true,
+      "codec": false,
+      "codec_values": false,
+      "compress_values": true,
+      "encoding": true,
+      "encoding_detect": true,
+      "hash": false,
+      "json_config_minimal": true,
+      "json_quote_minimal": false,
+      "json_write_config_minimal": true,
+      "path_random": false,
+      "random_extended": true,
+      "random_minimal": false,
+      "random_object_minimal": false,
+      "random_secure_minimal": false,
+      "regex_byte_boundaries": true,
+      "regex_iterators": true,
+      "regex_match": true,
+      "regex_replace_buffer": true,
+      "regex_replace_func": true,
+      "regex_replace_func_buffer": true,
+      "structured_sink": true,
+      "structured_visit_options": true,
+      "structured_writer_complete": true,
+      "text_binary": true,
+      "text_class_surface": true,
+      "text_distance": false,
+      "text_glob": false,
+      "text_interpolation": false,
+      "text_iterator": true,
+      "text_join": true,
+      "text_literals_nested": true,
+      "text_queries": false,
+      "text_resident_contracts": true,
+      "text_sizes": false,
+      "text_split": true,
+      "text_values": false,
+      "time_calendar": false,
+      "time_core": false,
+      "time_datetime": true,
+      "time_dst": false,
+      "time_fields_text": true,
+      "time_protocol": false,
+      "time_runtime": false,
+      "time_text": false,
+      "unicode": false,
+      "unicode_repair": false,
+      "unicode_validator": true
+    }
+  },
+  "followup": {
+    "scope": "Exploratory JIT and AOT probes, not credited as compiler savings. The alternatives change source form. For encoding_literal and encoding_range see stdlib_encoding_detect.xl. For stored_lower and direct_lower see stdlib_text_resident_contracts.xl.",
+    "probes": {
+      "encoding_literal": {
+        "size": [
+          542208,
+          488069
+        ],
+        "value": true,
+        "boxes": 5,
+        "closure": false
+      },
+      "encoding_range": {
+        "size": [
+          199680,
+          177077
+        ],
+        "value": false,
+        "boxes": 0,
+        "closure": false
+      },
+      "encoding_bound": {
+        "size": [
+          611328,
+          555796
+        ],
+        "value": true,
+        "boxes": 5,
+        "closure": false
+      },
+      "stored_lower": {
+        "size": [
+          672768,
+          613604
+        ],
+        "value": true,
+        "boxes": 0,
+        "closure": true
+      },
+      "direct_lower": {
+        "size": [
+          279552,
+          251381
+        ],
+        "value": false,
+        "boxes": 0,
+        "closure": false
+      },
+      "sum_literal": {
+        "size": [
+          485376,
+          434741
+        ],
+        "value": true,
+        "boxes": 0,
+        "closure": false
+      },
+      "sum_bound": {
+        "size": [
+          483328,
+          432757
+        ],
+        "value": true,
+        "boxes": 0,
+        "closure": false
+      },
+      "sum_range": {
+        "size": [
+          147968,
+          128229
+        ],
+        "value": false,
+        "boxes": 0,
+        "closure": false
+      }
+    },
+    "sumBound": [
+      "func test() as int",
+      "    int result = 0",
+      "    array<int> ids = [1,2,3,4,5]",
+      "    for id in ids",
+      "        result += id",
+      "    end",
+      "    return result",
+      "end",
+      "assert test() == 15"
+    ]
+  }
+}
