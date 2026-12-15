@@ -116,6 +116,35 @@ class DeclarationProbeTests(unittest.TestCase):
                     self.assertNotEqual(proc.returncode, 0)
                     self.assertIn("static assertion failed", proc.stderr)
 
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_anonymous_enums_and_tag_alias(self):
+        header = ("struct payload;\ntypedef struct payload payload;\n"
+                  "enum { START = 3, NEXT, LAST = NEXT + 1 };\n"
+                  "enum { OTHER = -1, EMPTY };\n")
+        table = inventory(header)
+        self.assertEqual(len(table["records"]), 2)
+        self.assertEqual(len(table["aliases"]["payload"]), 2)
+        for before, after in (("", ""), ("3", "4"), ("-1", "-2"),
+                              ("typedef struct payload", "typedef struct other")):
+            with self.subTest(change=after):
+                text = header.replace(before, after)
+                probe = declaration_probe(table, {}, include=text, api="XRT_API")
+                proc = subprocess.run(["gcc", "-std=gnu11", "-Werror", "-fsyntax-only", "-x", "c", "-"],
+                                      input=probe, text=True, capture_output=True, timeout=30)
+                if after:
+                    self.assertNotEqual(proc.returncode, 0)
+                    self.assertIn("static assertion failed", proc.stderr)
+                else:
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_unrelated_duplicate_aliases_are_not_combined(self):
+        for alias in ("typedef union payload payload;", "typedef struct other payload;",
+                      "#if defined(MODE)\ntypedef struct payload payload;\n#endif"):
+            with self.subTest(alias=alias):
+                table = inventory("struct payload;\n" + alias + "\n")
+                with self.assertRaisesRegex(ValueError, "ambiguous"):
+                    declaration_probe(table, {}, include="", api="XRT_API")
+
 
 if __name__ == "__main__":
     unittest.main()

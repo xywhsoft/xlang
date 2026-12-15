@@ -66,6 +66,15 @@ def declaration_probe(data, constants, *, include, api):
     for section in ("aliases", "callbacks"):
         for name, rows in data[section].items():
             # A forward declaration has the same tag as the typedef.
+            if section == "aliases" and len(rows) == 2:
+                tag, alias = rows
+                match = re.fullmatch(rf"(struct|union)\s+{name};", tag["declaration"])
+                if (not match or tag["guards"] != alias["guards"] or not re.fullmatch(
+                        rf"typedef\s+{match[1]}\s+{name}\s+{name};", alias["declaration"])):
+                    raise ValueError(f"ambiguous forward declaration for {name}")
+                # The declaration and typedef must denote the very same tag.
+                lines.append(f"TYPE({tag['declaration'][:-1]}, {name});")
+                continue
             old = single(rows)
             if name in data["records"] and re.fullmatch(rf"(?:struct|union)\s+{name};", old):
                 # A tag-only declaration such as "struct result;" introduces
@@ -91,7 +100,13 @@ def declaration_probe(data, constants, *, include, api):
         record, = rows
         expected = "expected_" + name
         definition = record["declaration"]
-        if definition.startswith("typedef "):
+        anonymous = record["kind"] == "enum" and name.startswith("anonymous@")
+        if anonymous:
+            # There is no tag or typedef whose alignment can be queried.
+            # Verify the exposed integer constants individually instead.
+            if not re.match(r"enum\s*\{", definition):
+                raise ValueError(f"unexpected anonymous declaration for {name}")
+        elif definition.startswith("typedef "):
             definition = re.sub(rf"\b{name}\b", expected, definition)
         else:
             # A separately declared recursive struct keeps pointers to the
@@ -107,6 +122,8 @@ def declaration_probe(data, constants, *, include, api):
             lines.append(definition)
             for key in members:
                 lines.append(f"SAME((long long){key}, (long long)expected_{key});")
+                if anonymous:
+                    lines.append(f"TYPE(__typeof__({key}), __typeof__(expected_{key}));")
                 if key in constants:
                     lines.append(f"SAME((long long){key}, {constants[key]});")
         else:
@@ -123,6 +140,8 @@ def declaration_probe(data, constants, *, include, api):
                     lines.append(f"SAME(_Alignof(__typeof__({actual})), _Alignof(__typeof__({witness})));")
                 else:
                     lines.append(f"TYPE(__typeof__({actual}), __typeof__({witness}));")
+        if anonymous:
+            continue
         lines.append(f"SAME(sizeof({name}), sizeof({expected}));")
         lines.append(f"SAME(_Alignof({name}), _Alignof({expected}));")
     # Also check constants inherited from dependencies.
