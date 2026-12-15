@@ -15,6 +15,7 @@ struct XlYamlDocument;
 struct XlYamlReader;
 struct fy_node;
 struct fy_token;
+struct fy_emitter;
 
 /* An invalid document retains its diagnostic and still requires close. */
 XL_YAML_API void *xl_yaml_open(const char *input, size_t length);
@@ -40,5 +41,6 @@ XL_YAML_API struct XlYamlReader *xl_yaml_reader_open(const char *source, size_t 
 XL_YAML_API void xl_yaml_reader_close(struct XlYamlReader *reader);
 XL_YAML_API struct fy_token *xl_yaml_reader_token(struct XlYamlReader *reader);
 XL_YAML_API char *xl_yaml_token_copy(struct fy_token *token);
+XL_YAML_API void xl_yaml_writer_close(struct fy_emitter *emitter);
 
 #endif

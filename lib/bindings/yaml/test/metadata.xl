@@ -1,0 +1,110 @@
+import yaml
+
+func main(...) as int
+    auto defaultVersion = yaml.defaultVersion()
+    assert defaultVersion.major == 1 and defaultVersion.minor == 2
+    int versions = 0
+    for v in yaml.supportedVersions()
+        versions += 1
+        assert v.major == 1 and v.minor == versions and v.supported()
+        assert v.compare(defaultVersion) == versions - 2
+    end
+    assert versions == 3
+    auto unsupported = yaml.Version()
+    unsupported.major = 2
+    assert not unsupported.supported()
+    unsupported.major = 257
+    bool range = false
+    try
+        unsupported.supported()
+    catch ValueError err
+        range = true
+    end
+    assert range and yaml.eventName(yaml.EVENT_SCALAR) == "=VAL"
+    assert yaml.emitIndent(4) == yaml.EMIT_INDENT_4
+    assert yaml.emitWidth(132) == yaml.EMIT_WIDTH_132
+    string source = "%YAML 1.2\n%TAG !ex! tag:example.org,2026:\n---\n# above\nname: &a !ex!word \"a\\0β\" # note\nmissing:\nempty: ''\nref: *a\nlist: [3]\n...\n"
+    auto tokens = yaml.Reader(source, yaml.PARSE_COMMENTS)
+    bool version = false
+    bool directive = false
+    bool mapping = false
+    bool sequence = false
+    yaml.Token? savedTag = null
+    yaml.Token? savedValue = null
+    while true
+        auto token = tokens.nextToken()
+        if token == null then break end
+        if token.kind == yaml.TOKEN_VERSION_DIRECTIVE then
+            version = (token.version?.minor ?? 0) == 2
+        end
+        if token.kind == yaml.TOKEN_TAG_DIRECTIVE then
+            directive = (token.tagHandle ?? "") == "!ex!" and (token.tagPrefix ?? "") == "tag:example.org,2026:"
+        end
+        if token.kind == yaml.TOKEN_BLOCK_MAPPING_START then
+            mapping = token.collectionStyle == yaml.COLLECTION_STYLE_BLOCK and (token.topComment ?? "") == "above"
+        end
+        if token.kind == yaml.TOKEN_FLOW_SEQUENCE_START then
+            sequence = token.collectionStyle == yaml.COLLECTION_STYLE_FLOW
+        end
+        if token.kind == yaml.TOKEN_TAG then savedTag = token end
+        if token.scalarStyle == yaml.SCALAR_STYLE_DOUBLE_QUOTED then savedValue = token end
+    end
+    tokens.close()
+    assert mapping and sequence and version and directive
+    if savedTag == null or savedValue == null then throw RuntimeError "Missing tag or scalar" end
+    assert (savedTag.tagHandle ?? "") == "!ex!" and (savedTag.tagSuffix ?? "") == "word"
+    assert (savedTag.tagShort ?? "") == "!ex!word" and (savedTag.text ?? "") == "tag:example.org,2026:word"
+    assert (savedValue.text ?? "") == "a\0β" and (savedValue.rightComment ?? "") == "note"
+    assert (savedValue.comments ?? "") == "note\n" and savedValue.bottomComment == null
+    assert (savedValue.startMark?.column ?? -1) == 19 and (savedValue.styleStartMark?.column ?? -1) == 18
+    assert (savedValue.endMark?.column ?? -1) == 23 and (savedValue.styleEndMark?.column ?? -1) == 24
+
+    auto reader = yaml.Reader(source, yaml.PARSE_COMMENTS)
+    yaml.DocumentState? state = null
+    yaml.Event? anchored = null
+    int missing = 0
+    int quoted = 0
+    while true
+        auto event = reader.nextEvent()
+        if event == null then break end
+        if event.kind == yaml.EVENT_DOCUMENT_START then state = event.documentState end
+        if event.anchorToken != null then anchored = event end
+        if event.kind == yaml.EVENT_SCALAR and (event.text ?? "absent") == "" then
+            auto scalar = event.token
+            if scalar == null then throw RuntimeError "Missing scalar" end
+            if scalar.scalarNull then
+                missing += 1
+            else
+                assert scalar.scalarStyle == yaml.SCALAR_STYLE_SINGLE_QUOTED
+                quoted += 1
+            end
+        end
+    end
+    reader.close()
+    assert missing == 1 and quoted == 1
+    if anchored == null or state == null then throw RuntimeError "Missing event metadata" end
+    assert (anchored.tagToken?.tagShort ?? "") == "!ex!word"
+    assert (anchored.anchorToken?.text ?? "") == "a" and (anchored.token?.rightComment ?? "") == "note"
+    assert (anchored.styleStartMark?.column ?? -1) == 9 and (anchored.styleEndMark?.column ?? -1) == 24
+    assert state.versionExplicit and state.tagsExplicit and not state.startImplicit and not state.jsonMode
+    assert (state.version?.minor ?? -1) == 2 and state.startMark != null
+    int explicitTags = 0
+    int defaults = 0
+    for tag in state.directives
+        if tag.isDefault then
+            defaults += 1
+        else
+            assert tag.handle == "!ex!" and tag.prefix == "tag:example.org,2026:"
+            explicitTags += 1
+        end
+    end
+    assert explicitTags == 1 and defaults == 3
+    auto json = yaml.Reader("{\"one\": 2}", yaml.PARSE_JSON_FORCE)
+    json.nextEvent()
+    auto doc = json.nextEvent()
+    if doc == null then throw RuntimeError "Missing document" end
+    assert (doc.documentState?.jsonMode ?? false)
+    json.close()
+    println("YAML metadata ok")
+    return 0
+end

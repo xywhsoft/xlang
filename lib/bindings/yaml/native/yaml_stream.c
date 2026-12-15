@@ -1,6 +1,8 @@
 #include "yaml_binding.h"
 #include "../include/yaml_stream_abi.h"
+#include "../include/yaml_io_abi.h"
 
+#include <limits.h>
 #include <libfyaml.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -12,10 +14,29 @@ typedef struct XlYamlReader {
     char *source;
     struct fy_event *event;
     struct fy_token *token;
+    XlYamlInput input;
+    void *context;
+    XlYamlOwner owner;
+    bool busy;
+    const char *input_error;
 } XlYamlReader;
+
+static bool hold_callback(XlYamlOwner *storage, const XlYamlOwner *owner)
+{
+    if (!owner || !owner->reference.Data || !owner->Hold || !owner->Drop ||
+        !owner->Hold(owner->reference.Data)) return false;
+    *storage = *owner;
+    return true;
+}
+
+XL_YAML_API int xl_yaml_reader_busy(void *handle)
+{
+    return handle && ((XlYamlReader *)handle)->busy;
+}
 
 static const char *reader_error(XlYamlReader *reader, int *line, int *column)
 {
+    if (reader->input_error) return reader->input_error;
     void *cursor = NULL;
     struct fy_diag_error *error;
     while ((error = fy_diag_errors_iterate(reader->diag, &cursor))) {
@@ -34,33 +55,88 @@ XL_YAML_API void xl_yaml_reader_close(XlYamlReader *reader)
     if (reader->token) fy_scan_token_free(reader->parser, reader->token);
     if (reader->parser) fy_parser_destroy(reader->parser);
     if (reader->diag) fy_diag_destroy(reader->diag);
+    if (reader->owner.Drop) reader->owner.Drop(reader->owner.reference.Data);
     free(reader->source);
     free(reader);
 }
 
-XL_YAML_API XlYamlReader *xl_yaml_reader_open(const char *source, size_t size, unsigned flags)
+static XlYamlReader *new_reader(unsigned flags)
 {
-    if (!source || size == SIZE_MAX) return NULL;
     XlYamlReader *reader = calloc(1, sizeof(*reader));
     if (!reader) return NULL;
-    reader->source = malloc(size + 1);
     reader->diag = fy_diag_create(NULL);
-    if (!reader->source || !reader->diag) goto fail;
-    memcpy(reader->source, source, size);
-    reader->source[size] = '\0';
+    if (!reader->diag) goto fail;
     fy_diag_set_collect_errors(reader->diag, true);
     struct fy_parse_cfg config = {.flags = flags | FYPCF_QUIET, .diag = reader->diag};
     reader->parser = fy_parser_create(&config);
-    if (!reader->parser || fy_parser_set_string(reader->parser, reader->source, size)) goto fail;
+    if (!reader->parser) goto fail;
     return reader;
 fail:
     xl_yaml_reader_close(reader);
     return NULL;
 }
 
+XL_YAML_API XlYamlReader *xl_yaml_reader_open(const char *source, size_t size, unsigned flags)
+{
+    if (!source || size == SIZE_MAX) return NULL;
+    XlYamlReader *reader = new_reader(flags);
+    if (!reader) return NULL;
+    reader->source = malloc(size + 1);
+    if (!reader->source) goto fail;
+    memcpy(reader->source, source, size);
+    reader->source[size] = '\0';
+    if (fy_parser_set_string(reader->parser, reader->source, size)) goto fail;
+    return reader;
+fail:
+    xl_yaml_reader_close(reader);
+    return NULL;
+}
+
+XL_YAML_API int xl_yaml_input_copy(void *buffer, int capacity, const void *data, size_t length)
+{
+    if (capacity < 0 || length > (size_t)capacity) return -2;
+    if (!length) return 0;
+    if (!buffer || !data) return -1;
+    if (memchr(data, 0, length)) return -3;
+    memcpy(buffer, data, length);
+    return (int)length;
+}
+
+static ssize_t read_input(void *context, void *buffer, size_t length)
+{
+    XlYamlReader *reader = context;
+    if (reader->input_error) return 0;
+    int capacity = length > INT_MAX ? INT_MAX : (int)length;
+    bool busy = reader->busy;
+    reader->busy = true;
+    int result = reader->input(buffer, capacity, reader->context);
+    reader->busy = busy;
+    if (result >= 0 && result <= capacity) return result;
+    /* libfyaml 0.9.6 stores the return value in a size_t. Stop with EOF and
+       report the callback error separately, even if the prefix was valid. */
+    reader->input_error = result == -3 ? "YAML input contains an embedded NUL" :
+                          result == -2 || result > capacity ? "YAML input chunk exceeds capacity" :
+                          "YAML input callback failed";
+    return 0;
+}
+
+XL_YAML_API void *xl_yaml_reader_input(unsigned flags, XlYamlInput input, void *context, const XlYamlOwner *owner)
+{
+    if (!input) return NULL;
+    XlYamlReader *reader = new_reader(flags);
+    if (!reader) return NULL;
+    reader->input = input;
+    reader->context = context;
+    if (!hold_callback(&reader->owner, owner) || fy_parser_set_input_callback(reader->parser, reader, read_input)) {
+        xl_yaml_reader_close(reader);
+        return NULL;
+    }
+    return reader;
+}
+
 XL_YAML_API int xl_yaml_reader_failed(XlYamlReader *reader)
 {
-    return fy_parser_get_stream_error(reader->parser);
+    return reader->input_error || fy_parser_get_stream_error(reader->parser);
 }
 
 XL_YAML_API const char *xl_yaml_reader_error(XlYamlReader *reader)
@@ -85,24 +161,52 @@ XL_YAML_API int xl_yaml_reader_error_column(XlYamlReader *reader)
 XL_YAML_API struct fy_event *xl_yaml_reader_event(XlYamlReader *reader)
 {
     if (reader->event) fy_parser_event_free(reader->parser, reader->event);
-    return reader->event = fy_parser_parse(reader->parser);
+    reader->event = reader->input_error ? NULL : fy_parser_parse(reader->parser);
+    return reader->input_error ? NULL : reader->event;
 }
 
 XL_YAML_API struct fy_token *xl_yaml_reader_token(XlYamlReader *reader)
 {
     if (reader->token) fy_scan_token_free(reader->parser, reader->token);
-    return reader->token = fy_scan(reader->parser);
+    reader->token = reader->input_error ? NULL : fy_scan(reader->parser);
+    return reader->input_error ? NULL : reader->token;
 }
 
 XL_YAML_API int xl_yaml_event_type(struct fy_event *event) { return fy_event_get_type(event); }
 XL_YAML_API int xl_yaml_event_style(struct fy_event *event) { return fy_event_get_node_style(event); }
 XL_YAML_API int xl_yaml_event_implicit(struct fy_event *event) { return fy_event_is_implicit(event); }
+XL_YAML_API int xl_yaml_event_tag_implicit(struct fy_event *event)
+{
+    return event->type == FYET_SCALAR && event->scalar.tag_implicit;
+}
+XL_YAML_API const char *xl_yaml_event_name(int type) { return fy_event_type_get_text(type); }
+XL_YAML_API const struct fy_mark *xl_yaml_event_style_start(struct fy_event *event) { return fy_event_style_start_mark(event); }
+XL_YAML_API const struct fy_mark *xl_yaml_event_style_end(struct fy_event *event) { return fy_event_style_end_mark(event); }
 XL_YAML_API struct fy_token *xl_yaml_event_main_token(struct fy_event *event) { return fy_event_get_token(event); }
 XL_YAML_API struct fy_token *xl_yaml_event_anchor_token(struct fy_event *event) { return fy_event_get_anchor_token(event); }
 XL_YAML_API struct fy_token *xl_yaml_event_tag_token(struct fy_event *event) { return fy_event_get_tag_token(event); }
 XL_YAML_API const struct fy_mark *xl_yaml_event_start(struct fy_event *event) { return fy_event_start_mark(event); }
 XL_YAML_API const struct fy_mark *xl_yaml_event_end(struct fy_event *event) { return fy_event_end_mark(event); }
 XL_YAML_API int xl_yaml_token_type(struct fy_token *token) { return fy_token_get_type(token); }
+XL_YAML_API int xl_yaml_token_scalar_style(struct fy_token *token) { return fy_token_scalar_style(token); }
+XL_YAML_API int xl_yaml_token_collection_style(struct fy_token *token) { return fy_token_collection_style(token); }
+XL_YAML_API int xl_yaml_token_scalar_null(struct fy_token *token) { return fy_token_scalar_is_null(token); }
+XL_YAML_API const struct fy_mark *xl_yaml_token_style_start(struct fy_token *token) { return fy_token_style_start_mark(token); }
+XL_YAML_API const struct fy_mark *xl_yaml_token_style_end(struct fy_token *token) { return fy_token_style_end_mark(token); }
+XL_YAML_API const char *xl_yaml_token_comment(void *token, int placement) { return fy_token_get_comment(token, placement); }
+XL_YAML_API const char *xl_yaml_token_comments(void *token) { return fy_token_get_comments(token); }
+XL_YAML_API const char *xl_yaml_token_handle(void *token)
+{
+    return fy_token_get_type(token) == FYTT_TAG_DIRECTIVE ?
+        fy_tag_directive_token_handle0(token) : fy_tag_token_handle0(token);
+}
+XL_YAML_API const char *xl_yaml_token_prefix(void *token) { return fy_tag_directive_token_prefix0(token); }
+XL_YAML_API const char *xl_yaml_token_suffix(void *token) { return fy_tag_token_suffix0(token); }
+XL_YAML_API const char *xl_yaml_token_short(void *token) { return fy_tag_token_short0(token); }
+XL_YAML_API const struct fy_version *xl_yaml_token_version(struct fy_token *token)
+{
+    return fy_version_directive_token_version(token);
+}
 XL_YAML_API const struct fy_mark *xl_yaml_token_start(struct fy_token *token) { return fy_token_start_mark(token); }
 XL_YAML_API const struct fy_mark *xl_yaml_token_end(struct fy_token *token) { return fy_token_end_mark(token); }
 XL_YAML_API int xl_yaml_mark_line(const struct fy_mark *mark) { return mark->line; }
@@ -116,41 +220,154 @@ XL_YAML_API const struct fy_version *xl_yaml_event_version(struct fy_event *even
     return event->type == FYET_DOCUMENT_START ? fy_document_start_event_version(event) : NULL;
 }
 
+XL_YAML_API const struct fy_version *xl_yaml_version_default(void) { return fy_version_default(); }
+XL_YAML_API int xl_yaml_version_supported(int major, int minor)
+{
+    return fy_version_is_supported(fy_version_make(major, minor));
+}
+XL_YAML_API int xl_yaml_version_compare(int am, int an, int bm, int bn)
+{
+    return fy_version_compare(fy_version_make(am, an), fy_version_make(bm, bn));
+}
+XL_YAML_API void xl_yaml_next_version(void *previous, void **cursor, void **version)
+{
+    *cursor = previous;
+    *version = (void *)fy_version_supported_iterate(cursor);
+}
+XL_YAML_API struct fy_document_state *xl_yaml_event_state(struct fy_event *event)
+{
+    return event->type == FYET_DOCUMENT_START ? event->document_start.document_state : NULL;
+}
+XL_YAML_API const struct fy_mark *xl_yaml_state_start(void *state) { return fy_document_state_start_mark(state); }
+XL_YAML_API const struct fy_mark *xl_yaml_state_end(void *state) { return fy_document_state_end_mark(state); }
+XL_YAML_API const struct fy_version *xl_yaml_state_version(void *state) { return fy_document_state_version(state); }
+XL_YAML_API int xl_yaml_state_version_explicit(void *state) { return fy_document_state_version_explicit(state); }
+XL_YAML_API int xl_yaml_state_tags_explicit(void *state) { return fy_document_state_tags_explicit(state); }
+XL_YAML_API int xl_yaml_state_start_implicit(void *state) { return fy_document_state_start_implicit(state); }
+XL_YAML_API int xl_yaml_state_end_implicit(void *state) { return fy_document_state_end_implicit(state); }
+XL_YAML_API int xl_yaml_state_json_mode(void *state) { return fy_document_state_json_mode(state); }
+XL_YAML_API void xl_yaml_state_next_tag(void *state, void *previous, void **cursor, void **tag)
+{
+    *cursor = previous;
+    *tag = (void *)fy_document_state_tag_directive_iterate(state, cursor);
+}
+XL_YAML_API int xl_yaml_state_default_tag(void *state, const struct fy_tag *tag)
+{
+    return fy_document_state_tag_is_default(state, tag);
+}
+XL_YAML_API const char *xl_yaml_tag_handle(const struct fy_tag *tag) { return tag->handle; }
+XL_YAML_API const char *xl_yaml_tag_prefix(const struct fy_tag *tag) { return tag->prefix; }
+
 XL_YAML_API size_t xl_yaml_token_length(struct fy_token *token)
 {
     return fy_token_get_text_length(token);
 }
 
-XL_YAML_API char *xl_yaml_token_copy(struct fy_token *token)
+XL_YAML_API void xl_yaml_token_snapshot(void *token, void **data, size_t *length)
 {
     size_t size = 0;
     const char *source = fy_token_get_text(token, &size);
-    if (size == SIZE_MAX || (!source && size)) return NULL;
+    *data = NULL;
+    *length = 0;
+    if (size == SIZE_MAX || !source) return;
     char *copy = malloc(size + 1);
-    if (!copy) return NULL;
+    if (!copy) return;
     if (size) memcpy(copy, source, size);
     copy[size] = '\0';
+    *length = size;
+    *data = copy;
+}
+
+XL_YAML_API char *xl_yaml_token_copy(struct fy_token *token)
+{
+    size_t length;
+    void *copy;
+    xl_yaml_token_snapshot(token, &copy, &length);
     return copy;
 }
 
 XL_YAML_API const char *xl_yaml_library_version(void) { return fy_library_version(); }
 
+typedef struct {
+    XlYamlOutput output;
+    void *context;
+    XlYamlOwner owner;
+    bool busy;
+    bool failed;
+} XlYamlSink;
+
+static int write_chunk(struct fy_emitter *emitter, enum fy_emitter_write_type kind,
+                       const char *data, int length, void *user)
+{
+    (void)emitter;
+    XlYamlSink *sink = user;
+    if (sink->failed) return -1;
+    sink->busy = true;
+    int n = length < 0 ? -1 : sink->output(kind, data, (size_t)length, sink->context);
+    sink->busy = false;
+    sink->failed = n < 0 || n != length;
+    return sink->failed ? -1 : n;
+}
+
+static struct fy_emitter *create_output(XlYamlSink *sink, unsigned flags, unsigned extra)
+{
+    const unsigned allowed = FYEXCF_VISIBLE_WS | FYEXCF_EXTENDED_INDICATORS |
+                             FYEXCF_INDENTED_SEQ_IN_MAP | FYEXCF_PRESERVE_FLOW_LAYOUT;
+    if (!sink->output || (extra & ~allowed) || (flags & FYECF_EXTENDED_CFG)) return NULL;
+    struct fy_emitter_xcfg config = {
+        .cfg = {.flags = (flags ? flags : FYECF_DEFAULT) | FYECF_EXTENDED_CFG,
+                .output = write_chunk, .userdata = sink},
+        .xflags = extra,
+    };
+    return fy_emitter_create(&config.cfg);
+}
+
+static XlYamlSink *writer_sink(struct fy_emitter *emitter)
+{
+    const struct fy_emitter_cfg *cfg = fy_emitter_get_cfg(emitter);
+    return cfg && cfg->output == write_chunk ? cfg->userdata : NULL;
+}
+
+XL_YAML_API int xl_yaml_writer_busy(void *emitter)
+{
+    XlYamlSink *sink = writer_sink(emitter);
+    return sink && sink->busy;
+}
+
+static bool transfer_stream(XlYamlReader *reader, struct fy_emitter *emitter, XlYamlSink *sink)
+{
+    struct fy_event *event;
+    while ((event = fy_parser_parse(reader->parser))) {
+        if (reader->input_error) {
+            fy_parser_event_free(reader->parser, event);
+            return false;
+        }
+        bool last = event->type == FYET_STREAM_END;
+        if (fy_emit_event_from_parser(emitter, reader->parser, event) || (sink && sink->failed)) return false;
+        if (last) return !xl_yaml_reader_failed(reader);
+    }
+    return false;
+}
+
+XL_YAML_API int xl_yaml_reader_write(void *handle, unsigned flags, unsigned extra, XlYamlOutput output, void *context)
+{
+    XlYamlReader *reader = handle;
+    XlYamlSink sink = {.output = output, .context = context};
+    struct fy_emitter *emitter = create_output(&sink, flags, extra);
+    if (!emitter) return -1;
+    reader->busy = true;
+    bool ok = transfer_stream(reader, emitter, &sink);
+    fy_emitter_destroy(emitter);
+    reader->busy = false;
+    return sink.failed ? -2 : ok ? 0 : -1;
+}
+
 XL_YAML_API char *xl_yaml_reader_format(XlYamlReader *reader, unsigned flags)
 {
     struct fy_emitter *emitter = fy_emit_to_string(flags ? flags : FYECF_DEFAULT);
     if (!emitter) return NULL;
-    bool ended = false;
-    struct fy_event *event;
-    while ((event = fy_parser_parse(reader->parser))) {
-        bool last = event->type == FYET_STREAM_END;
-        if (fy_emit_event_from_parser(emitter, reader->parser, event)) break;
-        if (last) {
-            ended = true;
-            break;
-        }
-    }
     char *result = NULL;
-    if (ended && !fy_parser_get_stream_error(reader->parser)) {
+    if (transfer_stream(reader, emitter, NULL)) {
         size_t size;
         result = fy_emit_to_string_collect(emitter, &size);
     }
@@ -160,7 +377,9 @@ XL_YAML_API char *xl_yaml_reader_format(XlYamlReader *reader, unsigned flags)
 
 static int emit_event(struct fy_emitter *emitter, struct fy_event *event)
 {
-    return event ? fy_emit_event(emitter, event) : -1;
+    int rc = event ? fy_emit_event(emitter, event) : -1;
+    XlYamlSink *sink = writer_sink(emitter);
+    return sink && sink->failed ? -2 : rc;
 }
 
 static const char *optional_symbol(const char *symbol) { return symbol && *symbol ? symbol : NULL; }
@@ -177,7 +396,42 @@ XL_YAML_API struct fy_emitter *xl_yaml_writer_open(unsigned flags)
 
 XL_YAML_API void xl_yaml_writer_close(struct fy_emitter *emitter)
 {
+    XlYamlSink *sink = writer_sink(emitter);
     if (emitter) fy_emitter_destroy(emitter);
+    if (sink) {
+        sink->owner.Drop(sink->owner.reference.Data);
+        free(sink);
+    }
+}
+
+XL_YAML_API void *xl_yaml_writer_output(unsigned flags, unsigned extra, XlYamlOutput output,
+                                        void *context, const XlYamlOwner *owner)
+{
+    XlYamlSink *sink = calloc(1, sizeof(*sink));
+    if (!sink) return NULL;
+    sink->output = output;
+    sink->context = context;
+    if (!hold_callback(&sink->owner, owner)) {
+        free(sink);
+        return NULL;
+    }
+    struct fy_emitter *emitter = create_output(sink, flags, extra);
+    if (!emitter) {
+        sink->owner.Drop(sink->owner.reference.Data);
+        free(sink);
+        return NULL;
+    }
+    if (emit_event(emitter, fy_emit_event_create(emitter, FYET_STREAM_START))) {
+        xl_yaml_writer_close(emitter);
+        return NULL;
+    }
+    return emitter;
+}
+
+XL_YAML_API int xl_yaml_writer_end_output(void *emitter)
+{
+    if (!writer_sink(emitter)) return -1;
+    return emit_event(emitter, fy_emit_event_create(emitter, FYET_STREAM_END));
 }
 
 XL_YAML_API int xl_yaml_writer_document(void *writer, int implicit, int major, int minor,
@@ -251,6 +505,7 @@ XL_YAML_API int xl_yaml_writer_alias(struct fy_emitter *emitter, const char *nam
 
 XL_YAML_API char *xl_yaml_writer_finish(struct fy_emitter *emitter)
 {
+    if (writer_sink(emitter)) return NULL;
     if (emit_event(emitter, fy_emit_event_create(emitter, FYET_STREAM_END))) return NULL;
     size_t size;
     return fy_emit_to_string_collect(emitter, &size);

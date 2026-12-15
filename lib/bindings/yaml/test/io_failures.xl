@@ -1,0 +1,106 @@
+import yaml
+
+func failingInput(int mode)
+    int calls = 0
+    auto reader = yaml.Reader(input=func(int capacity) as bytes
+        calls += 1
+        if calls == 1 then return b"x: 1\n" end
+        if mode == 0 then throw RuntimeError "input failure" end
+        if mode == 1 then return b"nul: \0\n" end
+        bytes large = b"x"
+        int count = 1
+        while count <= capacity
+            large = large + large
+            count *= 2
+        end
+        return large
+    end)
+    bool failed = false
+    try
+        if mode == 0 then
+            while reader.nextEvent() != null
+            end
+        else
+            if mode == 1 then
+                while reader.nextToken() != null
+                end
+            else
+                reader.format()
+            end
+        end
+    catch RuntimeError err
+        failed = mode == 0
+    catch ValueError err
+        failed = mode != 0
+    end
+    assert failed and calls == 2
+    reader.close()
+    reader.close()
+end
+
+func failingOutput(bool throwing)
+    int calls = 0
+    auto writer = yaml.Writer(output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        calls += 1
+        if throwing then throw RuntimeError "output failure" end
+        return c_int(chunk.length) - 1
+    end)
+    bool failed = false
+    try
+        writer.startDocument()
+        writer.startMapping()
+        writer.scalar("key")
+        writer.scalar("value")
+        writer.endMapping()
+        writer.endDocument()
+        writer.finishOutput()
+    catch ValueError err
+        failed = not throwing
+    catch RuntimeError err
+        failed = throwing
+    end
+    assert failed and calls == 1
+    failed = false
+    try
+        writer.scalar("late")
+    catch RuntimeError err
+        failed = true
+    end
+    writer.close()
+    writer.close()
+    assert failed and calls == 1
+end
+
+func main(...) as int
+    failingInput(0)
+    failingInput(1)
+    failingInput(2)
+    failingOutput(false)
+    failingOutput(true)
+    int calls = 0
+    auto reader = yaml.Reader("[one, two]")
+    bool failed = false
+    try
+        reader.formatTo(func(c_int kind, yaml.OutputChunk chunk) as c_int
+            calls += 1
+            return c_int(0)
+        end)
+    catch ValueError err
+        failed = true
+    end
+    assert failed and calls == 1
+    reader.close()
+    bool parseError = false
+    auto malformed = yaml.Reader("one: [}")
+    try
+        malformed.formatTo(func(c_int kind, yaml.OutputChunk chunk) as c_int
+            return c_int(chunk.length)
+        end)
+    catch ValueError err
+        parseError = true
+    end
+    assert parseError and malformed.errorLine() > 0 and malformed.errorColumn() > 0
+    malformed.close()
+    println("YAML I/O failures ok")
+    return 0
+end

@@ -1,0 +1,128 @@
+import yaml
+
+class Streams
+    yaml.Reader? source
+    yaml.Writer? sink
+    int guards
+end
+
+func makeReader() as yaml.Reader
+    int step = 0
+    return yaml.Reader(input=func(int capacity) as bytes
+        step += 1
+        if step == 1 then return b"---\nk: &id one\n" end
+        if step == 2 then return b"other: *id\n...\n---\nsecond\n" end
+        return b""
+    end)
+end
+
+func main(...) as int
+    auto events = makeReader()
+    int docs = 0
+    yaml.Event? first = null
+    while true
+        auto e = events.nextEvent()
+        if e == null then break end
+        if e.kind == yaml.EVENT_DOCUMENT_START then docs += 1 end
+        if e.anchor != null then first = e end
+    end
+    events.close()
+    assert docs == 2
+    if first == null then throw RuntimeError "Missing first anchor" end
+    assert (first.anchor ?? "") == "id" and (first.token?.text ?? "") == "one"
+    auto tokens = makeReader()
+    int aliases = 0
+    while true
+        auto t = tokens.nextToken()
+        if t == null then break end
+        if t.kind == yaml.TOKEN_ALIAS then aliases += 1 end
+    end
+    tokens.close()
+    assert aliases == 1
+    auto formatted = makeReader()
+    string result = formatted.format()
+    formatted.close()
+    assert string.indexOf(result, "second") > 0
+
+    auto streams = Streams()
+    int reads = 0
+    auto reader = yaml.Reader(input=func(int capacity) as bytes
+        reads += 1
+        if reads > 1 then return b"" end
+        auto current = streams.source
+        if current != null then
+            try
+                current.close()
+            catch RuntimeError err
+                streams.guards += 1
+            end
+            try
+                current.nextEvent()
+            catch RuntimeError err
+                streams.guards += 1
+            end
+        end
+        return b"word\n"
+    end)
+    streams.source = reader
+    yaml.OutputChunk? expired = null
+    bytes retained = b""
+    reader.formatTo(func(c_int kind, yaml.OutputChunk chunk) as c_int
+        if kind == yaml.WRITE_PLAIN_SCALAR then
+            expired = chunk
+            retained = chunk.copy
+            try
+                reader.close()
+            catch RuntimeError err
+                streams.guards += 1
+            end
+        end
+        return c_int(chunk.length)
+    end)
+    reader.close()
+    streams.source = null
+    assert streams.guards == 3 and retained == b"word"
+    bool stale = false
+    try
+        auto late = expired
+        if late != null then
+            auto data = late.copy
+        end
+    catch RuntimeError err
+        stale = true
+    end
+    assert stale
+
+    auto writer = yaml.Writer(output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        auto current = streams.sink
+        if current != null and kind == yaml.WRITE_PLAIN_SCALAR then
+            try
+                current.close()
+            catch RuntimeError err
+                streams.guards += 1
+            end
+            try
+                current.scalar("nested")
+            catch RuntimeError err
+                streams.guards += 1
+            end
+        end
+        return c_int(chunk.length)
+    end)
+    streams.sink = writer
+    writer.startDocument()
+    writer.scalar("value")
+    writer.endDocument()
+    writer.finishOutput()
+    streams.sink = null
+    assert streams.guards == 5
+    int earlyCalls = 0
+    auto early = yaml.Reader(input=func(int capacity) as bytes
+        earlyCalls += 1
+        return b""
+    end)
+    early.close()
+    assert earlyCalls == 0
+    println("YAML I/O lifetime ok")
+    return 0
+end

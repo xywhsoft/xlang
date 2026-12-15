@@ -21,8 +21,6 @@ extern "xl_yaml_version_minor" @no_raise func _versionMinor(point version) as c_
 extern "xl_yaml_token_type" @no_raise func _tokenType(point token) as c_int
 extern "xl_yaml_token_start" @no_raise func _tokenStart(point token) as point
 extern "xl_yaml_token_end" @no_raise func _tokenEnd(point token) as point
-extern "xl_yaml_token_length" @no_raise func _tokenLength(point token) as c_size
-extern "xl_yaml_token_copy" @no_raise func _tokenCopy(point token) as point
 extern "xl_yaml_mark_line" @no_raise func _markLine(point mark) as c_int
 extern "xl_yaml_mark_column" @no_raise func _markColumn(point mark) as c_int
 extern "xl_yaml_mark_offset" @no_raise func _markOffset(point mark) as c_size
@@ -39,6 +37,30 @@ extern "xl_yaml_writer_end_sequence" @no_raise func _writerEndSequence(point emi
 extern "xl_yaml_writer_alias" @no_raise func _writerAlias(point emitter, string name) as c_int
 extern "xl_yaml_writer_finish" @no_raise func _writerFinish(point emitter) as point
 
+export extern "const xbytesview*" class OutputChunk @header("__xl_runtime/xrt_decl.h") @lifetime("callback")
+    native point handle
+    extern "Size" @c_field get length() as c_size
+    extern "Data" @c_field @c_length("Size","size_t") @c_result("bytes_view") get copy() as bytes
+end
+
+export typedef Input = func(int) as bytes
+export typedef Output = func(c_int, OutputChunk) as c_int
+typedef _NativeInput = func(point, c_int) as c_int
+extern "xl_yaml_input_copy" @header("yaml_io_abi.h") @no_raise @c_span(2,"const void*","size_t") func _inputCopy(point buffer, c_int capacity, bytes data) as c_int
+extern "xl_yaml_reader_input" @header("yaml_io_abi.h") @no_raise @c_owned_callback(1,-1,"XlYamlOwner",-1) func _readerInput(c_uint flags, _NativeInput callback) as point
+extern "xl_yaml_reader_write" @header("yaml_io_abi.h") @no_raise @c_sync_callback(3,-1,-1,"last","yaml_io_abi.h") @c_callback_span(3,1,"const char*","size_t") func _readerWrite(point reader, c_uint flags, c_uint extra, Output callback) as c_int
+extern "xl_yaml_writer_output" @header("yaml_io_abi.h") @no_raise @c_owned_callback(2,-1,"XlYamlOwner",-1) @c_callback_span(2,1,"const char*","size_t") func _writerOutput(c_uint flags, c_uint extra, Output callback) as point
+extern "xl_yaml_writer_end_output" @header("yaml_io_abi.h") @no_raise func _writerEndOutput(point writer) as c_int
+extern "xl_yaml_reader_busy" @header("yaml_io_abi.h") @no_raise func _readerBusy(point reader) as c_int
+extern "xl_yaml_writer_busy" @header("yaml_io_abi.h") @no_raise func _writerBusy(point writer) as c_int
+
+func streamInput(Input read) as _NativeInput
+    return func(point buffer, c_int capacity) as c_int
+        return _inputCopy(buffer, capacity, read(int(capacity)))
+    end
+end
+
+export const int EVENT_NONE = 0
 export const int EVENT_STREAM_START = 1
 export const int EVENT_STREAM_END = 2
 export const int EVENT_DOCUMENT_START = 3
@@ -50,6 +72,7 @@ export const int EVENT_SEQUENCE_END = 8
 export const int EVENT_SCALAR = 9
 export const int EVENT_ALIAS = 10
 
+export const int TOKEN_NONE = 0
 export const int TOKEN_STREAM_START = 1
 export const int TOKEN_STREAM_END = 2
 export const int TOKEN_VERSION_DIRECTIVE = 3
@@ -71,6 +94,11 @@ export const int TOKEN_ALIAS = 18
 export const int TOKEN_ANCHOR = 19
 export const int TOKEN_TAG = 20
 export const int TOKEN_SCALAR = 21
+export const int TOKEN_INPUT_MARKER = 22
+
+export const int COLLECTION_STYLE_ANY = -1
+export const int COLLECTION_STYLE_BLOCK = 0
+export const int COLLECTION_STYLE_FLOW = 1
 
 export const int STYLE_ANY = -1
 export const int STYLE_FLOW = 0
@@ -98,11 +126,29 @@ end
 export class Version
     int major
     int minor
+
+    private func checkRange()
+        if self.major < 0 or self.major > 255 or self.minor < 0 or self.minor > 255 then
+            throw ValueError "YAML version components must fit one byte"
+        end
+    end
+
+    func supported() as bool
+        self.checkRange()
+        return _versionSupported(c_int(self.major), c_int(self.minor)) != 0
+    end
+
+    func compare(Version other) as int
+        self.checkRange()
+        other.checkRange()
+        return int(_versionCompare(c_int(self.major), c_int(self.minor), c_int(other.major), c_int(other.minor)))
+    end
 end
 
 export class TagDirective
     string handle
     string prefix
+    bool isDefault
 
     create(string handle, string prefix)
         self.handle = handle
@@ -114,6 +160,13 @@ export class Event
     int kind
     int style
     bool implicit
+    bool tagImplicit
+    Token? token
+    Token? anchorToken
+    Token? tagToken
+    DocumentState? documentState
+    Mark? styleStartMark
+    Mark? styleEndMark
     Mark? startMark
     Mark? endMark
     string? text
@@ -126,7 +179,21 @@ export class Token
     int kind
     Mark? startMark
     Mark? endMark
+    Mark? styleStartMark
+    Mark? styleEndMark
     string? text
+    int scalarStyle = SCALAR_STYLE_ANY
+    int collectionStyle = COLLECTION_STYLE_ANY
+    bool scalarNull
+    Version? version
+    string? comments
+    string? topComment
+    string? rightComment
+    string? bottomComment
+    string? tagHandle
+    string? tagPrefix
+    string? tagSuffix
+    string? tagShort
 end
 
 func streamMark(point handle) as Mark?
@@ -140,8 +207,7 @@ end
 
 func streamText(point token) as string?
     if token == null then return null end
-    c_size length = _tokenLength(token)
-    point copy = _tokenCopy(token)
+    auto copy, length = _tokenSnapshot(token)
     if copy == null then throw RuntimeError "Unable to copy the YAML token" end
     return cstring.take(copy, int(length), _free)
 end
@@ -154,13 +220,20 @@ export class Reader
     private point handle
     private int mode
     private bool finished
+    private bool comments
 
-    create(string source, c_uint parserFlags=0)
-        int length = string.byteLen(source)
-        if string.indexOf(source, "\0", false, length, 1) >= 0 then
-            throw ValueError "YAML source contains an embedded NUL"
+    create(string source="", c_uint parserFlags=0, Input? input=null)
+        self.comments = (parserFlags & PARSE_COMMENTS) != 0
+        if input != null then
+            if source != "" then throw ValueError "Specify only one YAML input" end
+            self.handle = _readerInput(parserFlags, streamInput(input))
+        else
+            int length = string.byteLen(source)
+            if string.indexOf(source, "\0", false, length, 1) >= 0 then
+                throw ValueError "YAML source contains an embedded NUL"
+            end
+            self.handle = _readerOpen(source, c_size(length), parserFlags)
         end
-        self.handle = _readerOpen(source, c_size(length), parserFlags)
         if self.handle == null then throw RuntimeError "Unable to open a YAML stream" end
     end
 
@@ -169,6 +242,7 @@ export class Reader
     end
 
     func close()
+        if _readerBusy(self.handle) != 0 then throw RuntimeError "Cannot close a YAML reader in its callback" end
         point old = self.handle
         self.handle = null
         _readerClose(old)
@@ -176,6 +250,7 @@ export class Reader
 
     private func checked(int requestedMode) as point
         if self.handle == null then throw RuntimeError "YAML stream is closed" end
+        if _readerBusy(self.handle) != 0 then throw RuntimeError "Cannot reenter a YAML reader" end
         if self.mode != 0 and self.mode != requestedMode then
             throw ValueError "Use one read mode per YAML stream"
         end
@@ -214,16 +289,18 @@ export class Reader
         event.implicit = _eventImplicit(native) != 0
         event.startMark = streamMark(_eventStart(native))
         event.endMark = streamMark(_eventEnd(native))
-        event.text = streamText(_eventToken(native))
-        event.anchor = streamText(_eventAnchor(native))
-        event.tag = streamText(_eventTag(native))
+        event.styleStartMark = streamMark(_eventStyleStart(native))
+        event.styleEndMark = streamMark(_eventStyleEnd(native))
+        event.tagImplicit = _eventTagImplicit(native) != 0
+        event.token = streamToken(_eventToken(native), self.comments)
+        event.anchorToken = streamToken(_eventAnchor(native), self.comments)
+        event.tagToken = streamToken(_eventTag(native), self.comments)
+        event.text = event.token?.text
+        event.anchor = event.anchorToken?.text
+        event.tag = event.tagToken?.text
+        event.documentState = streamState(_eventState(native))
         point version = _eventVersion(native)
-        if version != null then
-            Version result = Version()
-            result.major = int(_versionMajor(version))
-            result.minor = int(_versionMinor(version))
-            event.version = result
-        end
+        if version != null then event.version = streamVersion(version) end
         if event.kind == EVENT_STREAM_END then self.finished = true end
         return event
     end
@@ -237,13 +314,21 @@ export class Reader
             self.finished = true
             return null
         end
-        Token token = Token()
-        token.kind = int(_tokenType(native))
-        token.startMark = streamMark(_tokenStart(native))
-        token.endMark = streamMark(_tokenEnd(native))
-        token.text = streamText(native)
-        if token.kind == TOKEN_STREAM_END then self.finished = true end
+        auto token = streamToken(native, self.comments)
+        if token != null and token.kind == TOKEN_STREAM_END then self.finished = true end
         return token
+    end
+
+    func formatTo(Output output, c_uint emitterFlags=0, c_uint extraFlags=0)
+        point reader = self.checked(3)
+        if self.finished then throw RuntimeError "YAML stream has already been formatted" end
+        self.finished = true
+        auto rc = _readerWrite(reader, emitterFlags, extraFlags, output)
+        if rc == -2 then throw ValueError "YAML output callback failed or wrote a partial chunk" end
+        if rc != 0 then
+            self.checkError(reader)
+            throw ValueError "Unable to emit the YAML stream"
+        end
     end
 
     func format(c_uint emitterFlags=0) as cstring
@@ -283,9 +368,16 @@ end
 export class Writer
     private point handle
     private bool broken
+    private bool streaming
 
-    create(c_uint flags=0)
-        self.handle = _writerOpen(flags)
+    create(c_uint flags=0, Output? output=null, c_uint extraFlags=0)
+        if output != null then
+            self.streaming = true
+            self.handle = _writerOutput(flags, extraFlags, output)
+        else
+            if extraFlags != 0 then throw ValueError "Extra emitter flags require an output callback" end
+            self.handle = _writerOpen(flags)
+        end
         if self.handle == null then throw RuntimeError "Unable to create a YAML writer" end
     end
 
@@ -294,6 +386,7 @@ export class Writer
     end
 
     func close()
+        if self.streaming and _writerBusy(self.handle) != 0 then throw RuntimeError "Cannot close a YAML writer in its callback" end
         point old = self.handle
         self.handle = null
         _writerClose(old)
@@ -301,6 +394,7 @@ export class Writer
 
     private func checked() as point
         if self.handle == null then throw RuntimeError "YAML writer is closed" end
+        if self.streaming and _writerBusy(self.handle) != 0 then throw RuntimeError "Cannot reenter a YAML writer" end
         if self.broken then throw RuntimeError "YAML writer stopped after an emission error" end
         return self.handle
     end
@@ -308,6 +402,7 @@ export class Writer
     private func status(c_int result)
         if result != 0 then
             self.broken = true
+            if result == -2 then throw ValueError "YAML output callback failed or wrote a partial chunk" end
             throw ValueError "libfyaml rejected the YAML emitter event"
         end
     end
@@ -317,7 +412,7 @@ export class Writer
         c_int major = 0
         c_int minor = 0
         if version != null then
-            if version.major < 1 or version.major > 2147483647 or version.minor < 0 or version.minor > 2147483647 then
+            if not version.supported() then
                 throw ValueError "Invalid YAML version"
             end
             major = c_int(version.major)
@@ -364,8 +459,19 @@ export class Writer
         self.status(_writerAlias(self.checked(), yamlSymbol(name)))
     end
 
+    func finishOutput()
+        point writer = self.checked()
+        if not self.streaming then throw ValueError "Use finish for a buffered YAML writer" end
+        try
+            self.status(_writerEndOutput(writer))
+        finally
+            self.close()
+        end
+    end
+
     func finish() as cstring
         point writer = self.checked()
+        if self.streaming then throw ValueError "Use finishOutput for a YAML output callback" end
         try
             point output = _writerFinish(writer)
             if output == null then throw ValueError "Unable to finish the YAML stream" end

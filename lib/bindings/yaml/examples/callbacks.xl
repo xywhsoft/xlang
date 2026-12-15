@@ -1,0 +1,37 @@
+import yaml
+
+func main(...) as int
+    int position = 0
+    auto source = yaml.Reader(input=func(int capacity) as bytes
+        assert capacity > 0
+        position += 1
+        if position == 1 then return b"items: [a, " end
+        if position == 2 then return b"\xce" end
+        if position == 3 then return b"\xb2]\n" end
+        return b""
+    end)
+    bytes result = b""
+    int colons = 0
+    yaml.Output collect = func(c_int kind, yaml.OutputChunk chunk) as c_int
+        if kind == yaml.WRITE_INDICATOR_COLON then colons += 1 end
+        result = result + chunk.copy
+        return c_int(chunk.length)
+    end
+    source.formatTo(collect, yaml.EMIT_MODE_FLOW_ONELINE, yaml.EXTRA_EXTENDED_INDICATORS)
+    source.close()
+    assert position == 4 and colons == 1
+    assert result == b"{items: [a, \xce\xb2]}\n"
+
+    result = b""
+    auto writer = yaml.Writer(output=collect)
+    writer.startDocument()
+    writer.startSequence()
+    writer.scalar("one")
+    writer.scalar("two")
+    writer.endSequence()
+    writer.endDocument()
+    writer.finishOutput()
+    assert result == b"- one\n- two\n"
+    println("YAML callbacks ok")
+    return 0
+end
