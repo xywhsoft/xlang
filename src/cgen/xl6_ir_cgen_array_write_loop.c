@@ -395,18 +395,29 @@ static void xl6IrCgenEmitAppendTailSupport(XL6_Output* out)
 
 /* Grow only through the original checked push. Restore the exact committed
  * prefix before a cleanup can inspect the sequence or relocate storage. */
-static void xl6IrCgenEmitAppendSpan(XL6_Output* out,const XL6_IrModule* module,
-    XL6_IrBlockId latchId,unsigned id,unsigned item)
+static int xl6IrCgenEmitAppendSpan(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrFunction* function,XL6_IrBlockId latchId,unsigned id,unsigned item,
+    const XL6_IrInstruction* receiver,const XL6_IrInstruction* box,
+    XL6_DiagList* diags,const XL6_IrLocalForeignPlan* owners)
 {
     const XL6_IrInstruction* guard=&module->instructions[module->blocks[latchId-3].firstInstruction];
-    xl6OutputPrintf(out,
-        "      write_tail.pos=write_tail.end=0;\n"
-        "    }\n"
+    const XL6_IrBlock* body=&module->blocks[latchId-2];
+    const XL6_IrBlock* latch=&module->blocks[latchId-1];
+    /* A scalar range can consume its reserved tail here. Byte iteration
+     * has an additional checked block and must return to its own header.
+     * Limit duplicated expressions to short bodies. */
+    bool fill=body->instructionCount<=12 && body->instructionCount>=3 &&
+        box==&module->instructions[body->firstInstruction+body->instructionCount-2] &&
+        xl6IrCgenActiveValues->sites[receiver->result].useCount==1;
+    xl6OutputPuts("      write_tail.pos=write_tail.end=0;\n    }\n",out);
+    if (!fill) xl6OutputPrintf(out,
         "    if (write_tail.pos<write_tail.end) {\n"
         "      write_tail.items[write_tail.pos++]=v%u;\n"
         "      xlir_jump_if_leaf_cleanup_empty(write_next_%u);\n"
         "      if (write_tail.pos<write_tail.end && !xrtTypedArrayResize(write_storage,write_tail.pos)) goto write_failed_%u;\n"
-        "    } else {\n"
+        "    } else {\n",item,id,id);
+    else xl6OutputPuts("    {\n",out);
+    xl6OutputPrintf(out,
         "      if (!xrtTypedArrayPush(write_storage,&v%u)) {\n"
         "        if (!xrtGetError()) xrtSetErrorKind(XERR_MEMORY);\n"
         "        goto write_failed_%u;\n"
@@ -417,9 +428,32 @@ static void xl6IrCgenEmitAppendSpan(XL6_Output* out,const XL6_IrModule* module,
         "write_extend_%u:;\n"
         "    { uint64_t left=(uint64_t)s%u-(uint64_t)s%u-1;\n"
         "      if (left>=4 && !xlir_i64_tail_open(&write_tail,write_storage,&write_scope,left)) goto write_failed_%u;\n"
-        "    }\n"
-        "    goto write_next_%u;\n",
-        item,id,id,item,id,id,id,id,id,(unsigned)guard[1].targetSymbol,(unsigned)guard[0].targetSymbol,id,id);
+        "    }\n",
+        item,id,id,id,id,id,(unsigned)guard[1].targetSymbol,(unsigned)guard[0].targetSymbol,id);
+    if (fill) {
+        /* The remaining trip count bounds the reservation. Execute exactly
+         * the original induction and scalar operations for every item.
+         * On interruption the cursor still denotes the committed element. */
+        xl6OutputPuts("    while (write_tail.pos<write_tail.end) {\n",out);
+        const XL6_IrBlock* steps[]={latch,body};
+        for (size_t k=0;k<2;++k) {
+            size_t end=steps[k]->firstInstruction+steps[k]->instructionCount-1-k;
+            for (size_t i=steps[k]->firstInstruction;i<end;++i) {
+                const XL6_IrInstruction* ins=&module->instructions[i];
+                if (ins!=receiver && !xl6IrCgenEmitInstruction(out,module,function,ins,NULL,i,diags,false,0,owners,true,0))
+                    return 0;
+            }
+        }
+        xl6OutputPrintf(out,
+            "      write_tail.items[write_tail.pos++]=v%u;\n"
+            "      xlir_jump_if_leaf_cleanup_empty(write_more_%u);\n"
+            "      if (write_tail.pos<write_tail.end && !xrtTypedArrayResize(write_storage,write_tail.pos)) goto write_failed_%u;\n"
+            "      v%u=true; goto write_finish_%u;\n"
+            "write_more_%u:;\n"
+            "    }\n",item,id,id,id,id,id);
+    }
+    xl6OutputPrintf(out,"    goto write_next_%u;\n",id);
+    return !xl6OutputHasFailed(out);
 }
 
 /* Enter at the first actual write, never on a zero-trip path. The private
@@ -478,7 +512,7 @@ static int xl6IrCgenEmitPinnedArrayWrite(XL6_Output* out,const XL6_IrModule* mod
             "    xlir_jump_if_leaf_cleanup_empty(write_next_%u);\n",
             (unsigned)args[1],(unsigned)args[1],(unsigned)args[1],id,item,id);
     } else if (plan->appendSpan) {
-        xl6IrCgenEmitAppendSpan(out,module,latchId,id,item);
+        if (!xl6IrCgenEmitAppendSpan(out,module,function,latchId,id,item,receiver,box,diags,owners)) return 0;
     } else {
         xl6OutputPrintf(out,"    }\n"
             "    if (!xrtTypedArrayPush(write_storage,&v%u)) {\n"

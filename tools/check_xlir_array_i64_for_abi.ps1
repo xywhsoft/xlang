@@ -354,6 +354,12 @@ if ( $LASTEXITCODE -ne 0 ) {
 & $xl cgen $privateSource --backend xlir --emit $privateCPath
 if ( $LASTEXITCODE -ne 0 ) { throw 'Private integer array snapshot Cgen failed' }
 $privateGenerated = [System.IO.File]::ReadAllText($privateCPath, [System.Text.Encoding]::UTF8)
+# All three producers have unit-step scalar range bodies. Their consumers
+# differ in whether an alias or mutation requires a snapshot.
+if ( ([regex]::Matches($privateGenerated, 'while \(write_tail\.pos<write_tail\.end\) \{')).Count -ne 3 -or
+     ([regex]::Matches($privateGenerated, 'xlir_jump_if_leaf_cleanup_empty\(write_more_\d+\);')).Count -ne 3 ) {
+    throw 'Scalar append loops must check deferred cleanup after each reserved slot'
+}
 if ( ([regex]::Matches($privateGenerated, "v\d+ = xrtValueRetain\(v\d+\);")).Count -ne 0 -or
      ([regex]::Matches($privateGenerated, "v\d+=xrtTypedArrayCreate\(xrtTypeInt64\(\)\);")).Count -ne 1 -or
      ([regex]::Matches($privateGenerated, "array_items=\(const int64_t\*\)xrtTypedArrayConstData\(s\d+\);")).Count -ne 1 -or
