@@ -1,0 +1,117 @@
+import concurrent
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import respondRoute, expectValue
+from "./fixtures/cluster_frames.xl" import readMap, slots
+
+func routed(redis.ClusterNodes cache, TcpStream peer)
+    auto topology = readMap(slots(), redis.XREDIS_CLUSTER_LEGACY_SLOTS)
+    auto config = redis.ClusterRoute.configInit()
+    auto route = redis.ClusterRoute.open(topology, b"origin", c_ushort(42), [b"PING"], -1, config, cache)
+    topology.release()
+    try
+        respondRoute(route, peer, b"*1\r\n$4\r\nPING\r\n", b"+PONG\r\n")
+        assert route.step() == redis.XREDIS_CLUSTER_ROUTE_DONE
+        auto result, host, last = route.result()
+        assert result.Status == redis.XREDIS_CLUSTER_ROUTE_COMPLETE and result.ProviderCalls == 1
+        auto future = route.resultFuture()
+        if future == null then throw RuntimeError "no result" end
+        expectValue(future.reply(), b"PONG")
+        future.close()
+    finally
+        route.close()
+    end
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto auth = AtomicInt64()
+    auto runs = AtomicInt64()
+    auto drops = AtomicInt64()
+    auto options = redis.ClusterNodes.configInit()
+    assert options.MaxNodes == 64 and options.MaxLookups == 1024 and options.Protocol == redis.XREDIS_RESP3
+    options.Protocol = redis.XREDIS_RESP2
+    options.MaxNodes = c_size(1)
+    auto local = listener.localAddress()
+    auto nodes = redis.ClusterNodes.open(engine, uint64(0), options,
+        func(redis.ClusterEndpoint endpoint) as bool
+            auth.fetchAdd(1)
+            return endpoint.slot != 9 and (endpoint.host() ?? b"") == b"h"
+        end,
+        func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            assert endpoint.port == 6379 and endpoint.slot == 0 and not endpoint.tls and endpoint.reason == 0
+            assert (endpoint.host() ?? b"") == b"h"
+            assert attempt.slot == 0 and attempt.attempt == 1 and attempt.timeout == 5000
+            runs.fetchAdd(1)
+            auto init = redis.Client.initConfigInit()
+            init.Mode = redis.XREDIS_INIT_RESP2
+            attempt.connectInit(local, uint64(0), redis.Client.configInit(), init)
+        end, func()
+            drops.fetchAdd(1)
+        end)
+    auto cache = nodes.retain()
+    nodes.release()
+    auto done = cache.closed()
+    auto slot = redis.SharedPoolSlot.allocate()
+    auto addr = redis.ClusterAddress()
+    addr.Port = c_ushort(6379)
+    addr.Slot = c_ushort(42)
+    assert cache.getPool(addr, b"h", 0, slot) == redis.XREDIS_CLUSTER_POOL_WAIT
+    assert auth.load() == 0
+    assert cache.getPool(addr, b"h", 5000, slot) == redis.XREDIS_CLUSTER_POOL_READY
+    auto first = slot.take()
+    auto closed = first.closed()
+    auto peer = listener.accept(5000)
+    for i in range(5000)
+        if first.connectInfo().Connected == 1 then break end
+        time.sleep(1)
+    end
+    assert first.connectInfo().Connected == 1
+    first.release()
+    assert closed.waitFor(0) == redis.XWAIT_TIMEOUT
+
+    addr.Slot = c_ushort(9)
+    assert cache.getPool(addr, b"h", 5000, slot) == redis.XREDIS_CLUSTER_POOL_DENIED
+    addr.Slot = c_ushort(7)
+    addr.Reason = redis.XREDIS_CLUSTER_MOVED
+    assert cache.getPool(addr, b"h", 5000, slot) == redis.XREDIS_CLUSTER_POOL_READY
+    auto second = slot.take()
+    addr.Port = c_ushort(6380)
+    assert cache.getPool(addr, b"h", 5000, slot) == redis.XREDIS_CLUSTER_POOL_WAIT
+    routed(cache, peer)
+    auto info = cache.info()
+    assert info.Nodes == 1 and info.Created == 1 and info.Hits == 2 and info.Misses == 1
+    assert info.Waits == 2 and info.Denied == 1 and auth.load() == 5 and runs.load() == 1
+
+    addr.Port = c_ushort(6379)
+    cache.retire(addr, b"h")
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    second.release()
+    cache.retire(addr, b"h")
+    peer.close()
+    cache.close()
+    cache.close()
+    assert done.waitFor(5000) == redis.XWAIT_OK and drops.load() == 1
+    assert cache.getPool(addr, b"h", 5000, slot) == redis.XREDIS_CLUSTER_POOL_CLOSED
+    assert cache.info().Retired == 1 and cache.info().State == redis.XREDIS_CLUSTER_NODES_CLOSED
+    slot.close()
+    cache.release()
+    done.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            exercise(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Cluster node policy, cache hits, native routes and retirement passed")
+    return 0
+end

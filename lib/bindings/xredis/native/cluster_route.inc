@@ -5,6 +5,7 @@ struct XL6RedisClusterRoute {
     XL6RedisClusterProvider Provider;
     void* Data;
     XL6RedisPoolOwner Owner;
+    XL6RedisClusterNodes* Cache;
     bool Active;
 };
 
@@ -83,8 +84,27 @@ void xl6RedisClusterRouteDestroy(XL6RedisClusterRoute* route)
 {
     if (!route) return;
     xredisClusterRouteDestroy(route->Native);
-    (void)route->Owner.Drop(route->Owner.reference.Data);
+    if (route->Cache) xl6RedisClusterNodesRelease(route->Cache);
+    else (void)route->Owner.Drop(route->Owner.reference.Data);
     xrtFree(route);
+}
+
+static int createClusterRoute(XL6RedisClusterRoute* route, const xredisclustertopology* topology,
+    xbytesview origin, uint16 slot, const xbytesview* args, size_t count, const XL6RedisClusterRouteConfig* config,
+    xredisclusterpoolproc selectPool, ptr context, XL6RedisClusterRoute** output)
+{
+    xredisclusterrouteconfig options = {config->Size, config->MaxRedirects, config->MaxWaits,
+        config->MaxArguments, config->MaxCommandBytes, config->MaxHostBytes, config->MaxStorageBytes,
+        config->Timeout, config->RetryDelay, config->Tls, selectPool, context};
+    if (xredisClusterRouteCreate(topology, origin, slot, args, count, &options, &route->Native)
+            != XREDIS_ADMISSION_ACCEPTED) {
+        xerror* error = xrtTakeError();
+        xl6RedisClusterRouteDestroy(route);
+        xrtSetErrorTake(error);
+        return -1;
+    }
+    *output = route;
+    return 0;
 }
 
 int xl6RedisClusterRouteCreate(const xredisclustertopology* topology, xbytesview origin, uint16 slot,
@@ -101,18 +121,22 @@ int xl6RedisClusterRouteCreate(const xredisclustertopology* topology, xbytesview
     route->Provider = provider;
     route->Data = data;
     route->Owner = *owner;
-    xredisclusterrouteconfig options = {config->Size, config->MaxRedirects, config->MaxWaits,
-        config->MaxArguments, config->MaxCommandBytes, config->MaxHostBytes, config->MaxStorageBytes,
-        config->Timeout, config->RetryDelay, config->Tls, clusterProvider, route};
-    if (xredisClusterRouteCreate(topology, origin, slot, args, count, &options, &route->Native)
-            != XREDIS_ADMISSION_ACCEPTED) {
-        xerror* error = xrtTakeError();
-        xl6RedisClusterRouteDestroy(route);
-        xrtSetErrorTake(error);
+    return createClusterRoute(route, topology, origin, slot, args, count, config, clusterProvider, route, output);
+}
+
+int xl6RedisClusterRouteNodes(const xredisclustertopology* topology, xbytesview origin, uint16 slot,
+    const xbytesview* args, size_t count, const XL6RedisClusterRouteConfig* config,
+    XL6RedisClusterNodes* cache, XL6RedisClusterRoute** output)
+{
+    *output = NULL;
+    XL6RedisClusterRoute* route = xrtCalloc(1, sizeof(*route));
+    if (!route) return -1;
+    if (xl6RedisClusterNodesRetain(cache, &route->Cache) < 0) {
+        xrtFree(route);
         return -1;
     }
-    *output = route;
-    return 0;
+    return createClusterRoute(route, topology, origin, slot, args, count, config,
+        xredisClusterNodesGetPool, cache->Native, output);
 }
 
 int xl6RedisClusterRouteStep(XL6RedisClusterRoute* route)
@@ -239,7 +263,7 @@ static bool releaseClusterRoute(void* raw) { xl6RedisClusterRouteDestroy(raw); r
 static bool traceClusterRoute(const void* raw, XL6_ModuleOwnershipVisit visit, void* user)
 {
     const XL6RedisClusterRoute* route = raw;
-    return visit(route->Owner.reference, user);
+    return route->Cache || visit(route->Owner.reference, user);
 }
 const XL6_ForeignViewDescriptorV1 xl6RedisClusterRoutePolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,

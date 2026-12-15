@@ -18,6 +18,8 @@ from stage_xjwt_dynamic import write_text, xrt_imports
 
 
 CASES = {
+    "test_cluster_nodes": ("bounded Cluster node pools: lazy/coalesced setup, per-hit authority, quotas, physical "
+                           "retirement, no hot allocations, OOM and retained outcomes"),
     "test_cluster_topology": ("Cluster slots/redirects/SHARDS/SLOTS: binary oracle, complete slot table, fragments, "
                               "limits, ownership, aliases, OOM and concurrent snapshots"),
     "test_cluster_route": ("Cluster routes: copied input, automatic MOVED/ASK, original deadlines, bounded policy/waits, "
@@ -72,14 +74,15 @@ CASES = {
 TESTS = "extlibs/xredis/tests"
 HEADER = "single/extlibs/xredis.h"
 POOL_HEADERS = {
-    "pool_connect_peer.h": {"test_pool_connect", "test_pool_shared_connect"},
-    "pool_peer.h": {"test_pool", "test_pool_shared", "test_cluster_route"},
+    "pool_connect_peer.h": {"test_pool_connect", "test_pool_shared_connect", "test_cluster_nodes"},
+    "pool_peer.h": {"test_pool", "test_pool_shared", "test_cluster_route", "test_cluster_nodes"},
     "pool_asking_peer.h": {"test_pool_asking", "test_pool_shared_asking"},
     "pool_sessions_peer.h": {"test_pool_sessions"},
 }
 SCOPED_HEADERS = {
+    "tests/support/cluster_nodes_peer.h": {"test_cluster_nodes"},
     "tests/support/cluster_topology_fixture.h": {"test_cluster_topology", "test_cluster_route"},
-    "tests/support/cluster_route_peer.h": {"test_cluster_route"},
+    "tests/support/cluster_route_peer.h": {"test_cluster_route", "test_cluster_nodes"},
     "tests/support/sentinel_peer.h": {"test_sentinel"},
     "examples/sentinel/replica_policy.h": {"test_sentinel"},
     "src/internal/sentinel_config.h": {"test_sentinel", "test_sentinel_pool"},
@@ -91,7 +94,7 @@ GUARDS = {f"if defined(XREDIS_FEATURE_XREDIS_{name})" for name in
            "POOL_ASKING", "POOL_SHARED_ASKING", "POOL_TRANSACTION", "POOL_WATCH",
            "POOL_CONNECT", "POOL_SHARED_CONNECT", "PUBSUB", "SUBSCRIBER", "SUBSCRIBER_NOTIFY", "SUBSCRIPTIONS",
            "SUBSCRIPTION_SESSION", "TRACKING", "ROLE", "ROLE_CLIENT", "SENTINEL", "SENTINEL_POOL", "SENTINEL_EVENTS",
-           "CLUSTER_TOPOLOGY", "CLUSTER_ROUTE")}
+           "CLUSTER_TOPOLOGY", "CLUSTER_ROUTE", "CLUSTER_NODES")}
 PUBLIC = r"xredis(?:Client|Watch|Pool|Lease|SharedPool|PubSub|Subscriber|Subscriptions|SubscriptionSnapshot|SubscriptionReplay|SubscriptionSession|Role|Tracking|Sentinel|Cluster)[A-Z]\w+"
 INFERENCE = "tests/fixtures/tls_host_inference.h"
 FIXTURES = ("tests/fixtures/tls_server.h", "tests/fixtures/tls_identity_legacy.h",
@@ -114,7 +117,7 @@ PREAMBLE = "".join(f"#define XRT_MODULE_{name}\n" for name in MODULES) + """\
 #define XREDIS_MODULE_XREDIS_TRACKING
 #define XREDIS_MODULE_XREDIS_ROLE_CLIENT
 #define XREDIS_MODULE_XREDIS_SENTINEL_EVENTS
-#define XREDIS_MODULE_XREDIS_CLUSTER_ROUTE
+#define XREDIS_MODULE_XREDIS_CLUSTER_NODES
 #include <xredis.h>
 """
 IMPLEMENTATION = """\
@@ -227,6 +230,12 @@ def expect_run(command, work, env, case):
     if case == "test_subscription_session":
         expected = ["[case] " + name for name in ("flow3", "flow2", "held target", "concurrent", "large", "failures")]
         if text.splitlines() != [*expected, "[PASS] " + CASES[case], "xredis host done"]:
+            raise ValueError(f"unexpected {case} output: {text}")
+        return {"backend": None, "output": text}
+    if case == "test_cluster_nodes":
+        note, _, result = text.partition("\n")
+        if (not re.fullmatch(r"\[NOTE\] warm lookup process allocations=\d+, caller peak=0/rejections=0", note)
+                or result != f"[PASS] {CASES[case]}\nxredis host done"):
             raise ValueError(f"unexpected {case} output: {text}")
         return {"backend": None, "output": text}
     # redisConnectPeerStart runs its own listener and prints no backend.
@@ -453,14 +462,17 @@ def check(xl, xrt, ref, out):
         if case == "test_tls_auth":
             required.remove(source / TESTS / "test_tls_auth.c")
             required.append(source / TESTS / "test_tls.c")
-        if case in ("test_cluster_topology", "test_cluster_route", "test_client", "test_client_init", "test_dial", "test_pool_connect", "test_pubsub",
+        if case in ("test_cluster_nodes", "test_cluster_topology", "test_cluster_route",
+                    "test_client", "test_client_init", "test_dial", "test_pool_connect", "test_pubsub",
                     "test_tracking", "test_role"):
             for path in FIXTURES:
                 required.remove(source / path)
-        if case in ("test_cluster_topology", "test_cluster_route", "test_client", "test_client_init", "test_pool_connect", "test_pubsub",
+        if case in ("test_cluster_nodes", "test_cluster_topology", "test_cluster_route",
+                    "test_client", "test_client_init", "test_pool_connect", "test_pubsub",
                     "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_tracking", "test_role"):
             required.remove(source / TESTS / "support/dial_peer.h")
-        if case in ("test_cluster_topology", "test_cluster_route", "test_client", "test_pool_connect", "test_pubsub",
+        if case in ("test_cluster_nodes", "test_cluster_topology", "test_cluster_route",
+                    "test_client", "test_pool_connect", "test_pubsub",
                     "test_subscriber", "test_subscriber_notify", "test_subscriptions", "test_tracking", "test_role"):
             required.remove(source / TESTS / "support/client_init_peer.h")
         for name, users in SCOPED_HEADERS.items():

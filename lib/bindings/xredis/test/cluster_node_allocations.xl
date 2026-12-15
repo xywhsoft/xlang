@@ -1,0 +1,105 @@
+import concurrent
+import "xredis" as redis
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func allocate(NetEngine engine, redis.ClusterAuthorize allow, redis.ClusterConnect start, redis.PoolConnectDrop drop) as redis.ClusterNodes
+    auto config = redis.ClusterNodes.configInit()
+    config.Protocol = redis.XREDIS_RESP2
+    for budget in range(96)
+        bool failed = false
+        bool injected = false
+        redis.ClusterNodes? cache = null
+        assert failAfter(uint64(budget))
+        try
+            cache = redis.ClusterNodes.open(engine, uint64(0), config, allow, start, drop)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if cache != null then
+            assert not failed and not injected and budget > 0
+            return cache
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Cluster cache construction"
+end
+
+func recover(redis.SharedPoolSlot slot) as redis.SharedPool
+    bool failed = false
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        auto invalid = slot.take()
+        invalid.release()
+    catch Error
+        failed = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert failed and injected
+    return slot.take()
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto drops = AtomicInt64()
+    auto local = listener.localAddress()
+    auto cache = allocate(engine,
+        func(redis.ClusterEndpoint target) as bool
+            return target.port == 6379
+        end,
+        func(redis.ClusterEndpoint target, redis.PoolConnectAttempt attempt)
+            auto setup = redis.Client.initConfigInit()
+            setup.Mode = redis.XREDIS_INIT_RESP2
+            attempt.connectInit(local, uint64(0), redis.Client.configInit(), setup)
+        end,
+        func()
+            drops.fetchAdd(1)
+        end)
+    auto closed = cache.closed()
+    auto key = redis.ClusterAddress()
+    key.Port = c_ushort(6379)
+    auto slot = redis.SharedPoolSlot.allocate()
+    assert cache.getPool(key, b"h", 5000, slot) == redis.XREDIS_CLUSTER_POOL_READY
+    auto peer = listener.accept(5000)
+    assert cache.getPool(key, b"h", 5000, slot) == redis.XREDIS_CLUSTER_POOL_ERROR
+    auto pool = recover(slot)
+    assert cache.getPool(key, b"h", 5000, slot) == redis.XREDIS_CLUSTER_POOL_READY
+    slot.close()
+    assert cache.info().Hits == 1 and drops.load() == 0
+    auto done = pool.closed()
+    assert done.waitFor(0) == redis.XWAIT_TIMEOUT
+    cache.close()
+    cache.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    assert done.waitFor(0) == redis.XWAIT_OK and drops.load() == 1
+    assert pool.info().State == redis.XREDIS_POOL_CLOSED
+    pool.release()
+    done.close()
+    closed.close()
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            exercise(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Cluster cache allocation rollback, selected pool retry and retained metadata passed")
+    return 0
+end

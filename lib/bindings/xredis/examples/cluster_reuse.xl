@@ -1,0 +1,64 @@
+import "xredis" as redis
+
+// A loopback listener stands in for the node. The factory connects only to it.
+func demo(NetEngine engine, TcpListener listener)
+    auto local = listener.localAddress()
+    auto options = redis.ClusterNodes.configInit()
+    options.Protocol = redis.XREDIS_RESP2
+    auto cache = redis.ClusterNodes.open(engine, uint64(0), options,
+        func(redis.ClusterEndpoint endpoint) as bool
+            return (endpoint.host() ?? b"") == b"demo" and endpoint.port == local.port and not endpoint.tls
+        end,
+        func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            auto init = redis.Client.initConfigInit()
+            init.Mode = redis.XREDIS_INIT_RESP2
+            attempt.connectInit(local, uint64(0), redis.Client.configInit(), init)
+        end)
+    auto closed = cache.closed()
+    auto output = redis.SharedPoolSlot.allocate()
+    try
+        auto key = redis.ClusterAddress()
+        key.Port = c_ushort(local.port)
+        key.Slot = c_ushort(42)
+        auto first = cache.getPool(key, b"demo", 5000, output)
+        if first != redis.XREDIS_CLUSTER_POOL_READY then throw RuntimeError "missing first pool" end
+        auto pool = output.take()
+        // The pool exists before its connection has finished starting.
+        auto peer = listener.accept(5000)
+        pool.release()
+
+        // Different slots may share a pool. Releasing a caller's reference keeps it cached.
+        key.Slot = c_ushort(43)
+        auto next = cache.getPool(key, b"demo", 5000, output)
+        if next != redis.XREDIS_CLUSTER_POOL_READY then throw RuntimeError "missing cached pool" end
+        auto reused = output.take()
+        println("created", cache.info().Created, "hits", cache.info().Hits)
+        reused.release()
+        cache.retire(key, b"demo")
+        peer.close()
+    finally
+        output.close()
+        cache.close()
+        cache.release()
+        assert closed.waitFor(5000) == redis.XWAIT_OK
+        closed.close()
+    end
+    println("cache closed")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            demo(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

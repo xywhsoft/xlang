@@ -1,0 +1,84 @@
+import concurrent
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import expect, send
+
+func waitReady(redis.SharedPool pool)
+    for i in range(5000)
+        if pool.connectInfo().Connected == 1 then return end
+        time.sleep(1)
+    end
+    throw RuntimeError "Cluster pool did not become ready"
+end
+
+func exercise(NetEngine engine, TcpListener listener)
+    auto started = AtomicInt64()
+    auto config = redis.ClusterNodes.configInit()
+    config.Protocol = redis.XREDIS_RESP2
+    config.MaxNodes = c_size(2)
+    auto local = listener.localAddress()
+    auto cache = redis.ClusterNodes.open(engine, uint64(0), config,
+        func(redis.ClusterEndpoint endpoint) as bool
+            return endpoint.port == 6379 and (endpoint.host() ?? b"") == b"h"
+        end,
+        func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            auto init = redis.Client.initConfigInit()
+            init.Mode = redis.XREDIS_INIT_RESP2
+            if endpoint.reason == redis.XREDIS_CLUSTER_REPLICA_READ then
+                init.Flags = redis.XREDIS_INIT_CLUSTER_READONLY
+            end
+            started.fetchAdd(1)
+            attempt.connectInit(local, uint64(0), redis.Client.configInit(), init)
+        end)
+    auto closed = cache.closed()
+    auto slot = redis.SharedPoolSlot.allocate()
+    auto key = redis.ClusterAddress()
+    key.Port = c_ushort(6379)
+    assert cache.getPool(key, b"h", 5000, slot) == redis.XREDIS_CLUSTER_POOL_READY
+    auto primary = slot.take()
+    auto one = listener.accept(5000)
+    waitReady(primary)
+    key.Reason = redis.XREDIS_CLUSTER_REPLICA_READ
+    assert cache.getPool(key, b"h", 5000, slot) == redis.XREDIS_CLUSTER_POOL_READY
+    auto replica = slot.take()
+    auto two = listener.accept(5000)
+    expect(two, b"*1\r\n$8\r\nREADONLY\r\n")
+    assert replica.connectInfo().Connected == 0
+    send(two, b"+OK\r\n")
+    waitReady(replica)
+    assert cache.info().Created == 2 and started.load() == 2
+
+    auto replicaClosed = replica.closed()
+    auto primaryClosed = primary.closed()
+    cache.retire(key, b"h")
+    assert replicaClosed.waitFor(5000) == redis.XWAIT_OK
+    assert primaryClosed.waitFor(0) == redis.XWAIT_TIMEOUT
+    replica.release()
+    primary.release()
+    slot.close()
+    cache.close()
+    cache.release()
+    assert primaryClosed.waitFor(5000) == redis.XWAIT_OK and closed.waitFor(5000) == redis.XWAIT_OK
+    primaryClosed.close()
+    replicaClosed.close()
+    closed.close()
+    one.close()
+    two.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            exercise(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Cluster primary and replica profiles, READONLY and separate retirement passed")
+    return 0
+end

@@ -1,0 +1,40 @@
+import "xredis" as redis
+
+// No network traffic is needed to see how authorization and deadlines work.
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto config = redis.ClusterNodes.configInit()
+        auto cache = redis.ClusterNodes.open(engine, uint64(0), config,
+            func(redis.ClusterEndpoint endpoint) as bool
+                println("check port", endpoint.port)
+                return false
+            end, func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+                throw RuntimeError "a denied address must never reach the factory"
+            end)
+        auto closed = cache.closed()
+        auto output = redis.SharedPoolSlot.allocate()
+        try
+            auto endpoint = redis.ClusterAddress()
+            endpoint.Port = c_ushort(6381)
+            // With no time left even the policy is skipped.
+            auto first = cache.getPool(endpoint, b"unlisted", 0, output)
+            if first == redis.XREDIS_CLUSTER_POOL_WAIT then println("no time left") end
+            auto next = cache.getPool(endpoint, b"unlisted", 5000, output)
+            if next == redis.XREDIS_CLUSTER_POOL_DENIED then
+                println("denied", cache.info().Denied, "created", cache.info().Created)
+            end
+        finally
+            output.close()
+            cache.close()
+            cache.release()
+            assert closed.waitFor(5000) == redis.XWAIT_OK
+            closed.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

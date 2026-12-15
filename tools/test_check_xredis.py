@@ -38,10 +38,13 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_upstream_subset(self):
         mapping, constants, records = self.audit()
-        self.assertEqual(len(mapping), 177)
-        self.assertEqual(len(constants), 269)
-        self.assertEqual(sum(map(len, records.values())), 437)
-        self.assertEqual(len(records), 65)
+        self.assertEqual(len(mapping), 186)
+        self.assertEqual(len(constants), 272)
+        self.assertEqual(sum(map(len, records.values())), 473)
+        self.assertEqual(len(records), 67)
+        self.assertEqual(mapping["xredisClusterNodesCreate"], "ClusterNodes.open")
+        self.assertEqual(mapping["xredisClusterNodesGetPool"], "ClusterNodes.getPool")
+        self.assertEqual(mapping["xredisClusterNodesRetire"], "ClusterNodes.retire")
         self.assertEqual(mapping["xredisClusterKeySlot"], "Cluster.keySlot")
         self.assertEqual(mapping["xredisClusterTopologyCreate"], "ClusterTopology.open")
         self.assertEqual(mapping["xredisClusterTopologyLookup"], "ClusterTopology.lookup")
@@ -103,6 +106,54 @@ class RedisMappingTests(unittest.TestCase):
 
     def test_pubsub_wrong_prefix(self):
         self.reject("src/pubsub.xl", '@c_array_group(3,2,1,"size_t",3)', '@c_array_group(3,2,1,"size_t",2)')
+
+    def test_node_ownership(self):
+        self.reject("native/pool.inc", "(*output)->NodeOwned = true;",
+                    "(*output)->NodeOwned = false;")
+
+    def test_node_last_owner(self):
+        self.reject("native/pool.inc", "if (!pool->NodeOwned) xredisPoolClose(native);",
+                    "xredisPoolClose(native);")
+
+    def test_node_recursive_lookup(self):
+        self.reject("native/cluster_nodes.inc", "p->Thread == frame.Thread",
+                    "false")
+
+    def test_node_factory(self):
+        self.reject("native/cluster_nodes.inc", "&view, &current, cache->Handlers.Data",
+                    "&view, NULL, cache->Handlers.Data")
+
+    def test_node_tls_key(self):
+        self.reject("native/cluster_nodes.inc", "address->Port, address->Slot, address->Tls",
+                    "address->Port, address->Slot, false")
+
+    def test_node_defaults(self):
+        self.reject("native/cluster_nodes.inc", "config.MaxNodes, config.MaxHostBytes",
+                    "config.MaxHostBytes, config.MaxNodes")
+
+    def test_node_config(self):
+        self.reject("native/cluster_nodes.inc", "config->RetryMin, config->RetryMax",
+                    "config->RetryMax, config->RetryMin")
+
+    def test_node_authorize_eager(self):
+        self.reject("src/cluster_nodes.xl", "func(ClusterEndpoint) as bool",
+                    "func(ClusterEndpoint) as c_uint")
+
+    def test_node_retained_route(self):
+        self.reject("native/cluster_route.inc", "xl6RedisClusterNodesRelease(route->Cache)",
+                    "xrtFree(route->Cache)")
+
+    def test_node_route_callback(self):
+        self.reject("native/cluster_route.inc", "xredisClusterNodesGetPool, cache->Native",
+                    "clusterProvider, route")
+
+    def test_node_expired_slot(self):
+        self.reject("native/pool.inc", ".RequestClose = sharedPoolSlotIdle",
+                    ".RequestClose = NULL")
+
+    def test_node_drop(self):
+        self.reject("native/cluster_nodes.inc", "cache->Owner.Drop(cache->Owner.reference.Data)",
+                    "false")
 
     def test_sentinel_recursion(self):
         self.reject("native/sentinel.inc", ".RequestClose = discoveryIdle",

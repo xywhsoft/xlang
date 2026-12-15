@@ -66,15 +66,45 @@ func snapshot(redis.SharedPool pool, bool legacy) as redis.ClusterTopology
     end
 end
 
-func query(redis.SharedPool pool, int port, bool legacy, bytes key, bytes data)
-    auto topology = snapshot(pool, legacy)
-    auto info = topology.info()
-    assert info.AssignedSlots == 16384 and info.Nodes == 1
-    auto options = redis.ClusterRoute.configInit()
-    options.Tls = (env.get("XREDIS_TEST_TLS_DIR") ?? "") != ""
-    options.Timeout = 10000
+func nodeFactory(NetAddress address, c_uint version) as redis.ClusterConnect
+    auto config = redis.Client.configInit()
+    auto setup = redis.Client.initConfigInit()
+    setup.Flags = redis.XREDIS_INIT_REQUIRE_MASTER
+    if version == redis.XREDIS_RESP2 then setup.Mode = redis.XREDIS_INIT_RESP2 end
+    string root = env.get("XREDIS_TEST_TLS_DIR") ?? ""
+    if root == "" then
+        return func(redis.ClusterEndpoint target, redis.PoolConnectAttempt attempt)
+            assert target.port == address.port and target.slot == 0
+            attempt.connectInit(address, uint64(0), config, setup)
+        end
+    end
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(root + "/ca.der")))
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto tls = redis.Client.tlsConfigInit()
+    if (env.get("XREDIS_TEST_AUTH") ?? "") == "required" then
+        auto cert = Certificate.fromDer(file.readBytes(root + "/client.der"))
+        auto key = RsaPrivateKey.fromPkcs1(file.readBytes(root + "/client-key.der"))
+        auto identity = TlsIdentity.fromRsa([cert], key)
+        auto auth = redis.Client.tlsAuthConfigInitV1()
+        return func(redis.ClusterEndpoint target, redis.PoolConnectAttempt attempt)
+            assert target.port == address.port and target.slot == 0
+            attempt.tlsAuthConnectV1(address, uint64(0), config, setup, tls, context, auth, identity, "", "127.0.0.1")
+        end
+    end
+    return func(redis.ClusterEndpoint target, redis.PoolConnectAttempt attempt)
+        assert target.port == address.port and target.slot == 0
+        attempt.tlsConnect(address, uint64(0), config, setup, tls, context, "", "127.0.0.1")
+    end
+end
+
+func openRoute(redis.SharedPool pool, int port, redis.ClusterTopology topology, bytes key,
+               redis.ClusterRouteConfig options, redis.ClusterNodes? cache) as redis.ClusterRoute
     auto slot = redis.Cluster.keySlot(key)
-    auto route = redis.ClusterRoute.open(topology, b"127.0.0.1", slot, [b"GET", key], -1, options,
+    if cache != null then
+        return redis.ClusterRoute.open(topology, b"127.0.0.1", slot, [b"GET", key], -1, options, cache)
+    end
+    return redis.ClusterRoute.open(topology, b"127.0.0.1", slot, [b"GET", key], -1, options,
         func(redis.ClusterPoolOffer offer) as c_uint
             auto endpoint, host = offer.address()
             if (host ?? b"") != b"127.0.0.1" or endpoint.Port != port or endpoint.Tls != options.Tls then
@@ -84,6 +114,16 @@ func query(redis.SharedPool pool, int port, bool legacy, bytes key, bytes data)
             offer.selectPool(pool)
             return redis.XREDIS_CLUSTER_POOL_READY
         end)
+end
+
+func query(redis.SharedPool pool, int port, bool legacy, bytes key, bytes data, redis.ClusterNodes? cache=null)
+    auto topology = snapshot(pool, legacy)
+    auto info = topology.info()
+    assert info.AssignedSlots == 16384 and info.Nodes == 1
+    auto options = redis.ClusterRoute.configInit()
+    options.Tls = (env.get("XREDIS_TEST_TLS_DIR") ?? "") != ""
+    options.Timeout = 10000
+    auto route = openRoute(pool, port, topology, key, options, cache)
     topology.release()
     try
         while route.step() != redis.XREDIS_CLUSTER_ROUTE_DONE
@@ -120,6 +160,28 @@ func check(NetEngine engine, int port, c_uint version)
         expectValue(write.reply(), b"OK")
         query(pool, port, false, key, data)
         query(pool, port, true, key, data)
+
+        auto options = redis.ClusterNodes.configInit()
+        options.Protocol = version
+        bool tls = (env.get("XREDIS_TEST_TLS_DIR") ?? "") != ""
+        auto expected = redis.Cluster.keySlot(key)
+        auto cache = redis.ClusterNodes.open(engine, uint64(0), options,
+            func(redis.ClusterEndpoint endpoint) as bool
+                if endpoint.slot != expected or endpoint.reason != 0 or endpoint.port != port then return false end
+                return endpoint.tls == tls and (endpoint.host() ?? b"") == b"127.0.0.1"
+            end, nodeFactory(NetAddress.loopback(4, port), version))
+        auto done = cache.closed()
+        try
+            query(pool, port, false, key, data, cache)
+            query(pool, port, true, key, data, cache)
+            auto info = cache.info()
+            assert info.Created == 1 and info.Hits >= 1 and info.Misses == 1 and info.Denied == 0
+        finally
+            cache.close()
+            cache.release()
+            assert done.waitFor(10000) == redis.XWAIT_OK
+            done.close()
+        end
     finally
         write.close()
         pool.close()
@@ -141,6 +203,6 @@ func main(...) as int
         engine.close()
         assert engine.wait(10000)
     end
-    println("xredis live Cluster RESP2 and RESP3 SHARDS, SLOTS and routed binary reads passed")
+    println("xredis live Cluster RESP2 and RESP3 SHARDS, SLOTS and cached binary routes passed")
     return 0
 end

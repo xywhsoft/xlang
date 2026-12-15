@@ -1,0 +1,68 @@
+export const c_uint XREDIS_CLUSTER_NODES_OPEN = 0
+export const c_uint XREDIS_CLUSTER_NODES_CLOSING = 1
+export const c_uint XREDIS_CLUSTER_NODES_CLOSED = 2
+
+export extern "XL6RedisClusterNodesConfig" struct ClusterNodesConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_size MaxNodes
+    c_size MaxHostBytes
+    c_size MaxStorageBytes
+    c_size ConnectionsPerNode
+    c_size MaxConnections
+    c_size MaxLookups
+    PoolConfig Pool
+    c_uint Protocol
+    c_size MaxConnecting
+    int64 AttemptTimeout
+    int64 RetryMin
+    int64 RetryMax
+end
+
+export extern "xredisclusternodesinfo" struct ClusterNodesInfo @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint State
+    c_size Capacity
+    c_size Nodes
+    c_size Opening
+    c_size APIs
+    c_size StorageBytes
+    c_size ConnectionBound
+    c_size ConnectingBound
+    c_size LookupBound
+    uint64 RequestBound
+    uint64 CommandBytesBound
+    uint64 Hits
+    uint64 Misses
+    uint64 Waits
+    uint64 Denied
+    uint64 Created
+    uint64 Retired
+    uint64 Failures
+end
+
+export extern "xredisclusteraddress*" class ClusterEndpoint @header("xlang_xredis_client.h") @lifetime("callback")
+    native point handle
+    extern "Port" @c_field get port() as c_ushort
+    extern "Slot" @c_field get slot() as c_ushort
+    extern "Tls" @c_field get tls() as bool
+    extern "Reason" @c_field get reason() as c_uint
+    extern "xl6RedisClusterEndpointHost" @no_raise @c_result("bytes_view") func host() as bytes?
+end
+
+export typedef ClusterAuthorize = func(ClusterEndpoint) as bool
+export typedef ClusterConnect = func(ClusterEndpoint, PoolConnectAttempt)
+
+extern "xl6RedisClusterNodesRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _releaseNodes(ClusterNodes cache)
+
+export extern "XL6RedisClusterNodes*" class ClusterNodes @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterNodesPolicy")
+    native point handle
+    static extern "xl6RedisClusterNodesConfigInit" @no_raise @c_output(0,1) func configInit() as ClusterNodesConfig
+    static extern "xl6RedisClusterNodesCreate" @no_raise @c_ref(2) @c_pack(3,"XL6RedisClusterNodeHandlers",3,3) @c_pack_callback_group(3,"Data",4) @c_pack_field(3,"Authorize",3,"owned_callback") @c_pack_field(3,"Connect",4,"owned_callback") @c_pack_field(3,"Drop",5,"owned_callback") @c_owned_callback(3,-1,"XL6RedisPoolOwner",0) @c_owned_callback(4,-1,"XL6RedisPoolOwner",0) @c_owned_callback(5,-1,"XL6RedisPoolOwner",0) @c_result("owned_view") @factory(5,0,_releaseNodes) func open(NetEngine engine, uint64 affinity, ClusterNodesConfig config, ClusterAuthorize authorize, ClusterConnect connect, PoolConnectDrop? drop=null) as ClusterNodes
+    extern "xl6RedisClusterNodesRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseNodes) func retain() as ClusterNodes
+    extern "xl6RedisClusterNodesGetPool" @no_raise @c_ref(0) @c_bytes_view(1) func getPool(ClusterAddress address, bytes host, int64 remaining, SharedPoolSlot output) as c_uint
+    extern "xl6RedisClusterNodesRetire" @no_raise @c_ref(0) @c_bytes_view(1) @c_result("bool_status") func retire(ClusterAddress address, bytes host)
+    extern "xl6RedisClusterNodesInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as ClusterNodesInfo
+    extern "xl6RedisClusterNodesClose" @no_raise @c_result("bool_status") func close()
+    extern "xl6RedisClusterNodesClosed" @no_raise @c_result("owned_view") @factory(1,0,_destroyClosed) func closed() as Closed
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end

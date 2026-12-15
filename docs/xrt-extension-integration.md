@@ -110,7 +110,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `xsmtp` | `xmail` | 已核对 43 个 C 函数，依赖 25 个邮件符号。独立包和 SMTP 语言接口待接入。 |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
-| 4 | `xredis` | | 已核对 215 个原生函数，映射 177 个函数、269 个常量、437 个字段和 10 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑与逐次路由。其余 38 个集群函数、旧包退役和正式交付待完成。[集群回执](../dev/release-materials/provenance/xrt-xredis-cluster-topology-candidate-20261215.json) |
+| 4 | `xredis` | | 已核对 215 个原生函数，映射 186 个函数、272 个常量、473 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由与节点连接池。其余 29 个集群函数、旧包退役和正式交付待完成。[节点池回执](../dev/release-materials/provenance/xrt-xredis-cluster-nodes-candidate-20261215.json) |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
 | 4 | `xssh` | | 升级现有源码绑定并补齐接口 |
@@ -912,6 +912,38 @@ python tools/check_xredis_bench.py --xl $xl --workload sentinel --linkage dynami
 ```powershell
 python tools/check_xredis_bench.py --xl $xl --workload cluster --linkage static --pairs 11 --warm 1000 --out "$out/cluster-static"
 python tools/check_xredis_bench.py --xl $xl --workload cluster --linkage dynamic --pairs 11 --warm 1000 --out "$out/cluster-dynamic"
+```
+
+## xredis 集群节点池与逐次授权
+
+[第 32 课](../lib/bindings/xredis/examples/cluster_permissions.xl)用剩余时间为零和明确拒绝两个例子解释为什么没有建连。[第 33 课](../lib/bindings/xredis/examples/cluster_reuse.xl)在回环地址上用两个槽访问同一端点，观察一次创建和一次命中。两课均无需安装 Redis。[包内指南](../lib/bindings/xredis/README.md)说明连接上限、回调作用域和副本连接的 READONLY 初始化。
+
+[双平台回执](../dev/release-materials/provenance/xrt-xredis-cluster-nodes-candidate-20261215.json)覆盖新增的 9 个节点池函数。累计映射 186/215 个函数、272 个常量、67 个结构中的 473 个字段和 12 种回调。XRT 本机和远端 HEAD 均为 `d6c5d485`，相对锁定的 `56bbc31e` 未改变扩展源码。剩余 17 个刷新与地图快照函数、12 个托管客户端与同步调用函数。旧包退役及正式交付仍待完成。
+
+- 每次查找都按端点重新授权。每个缓存独立记录授权线程，允许并发，拒绝同线程递归。回调期间借用地址，读取主机名时才转换为字节串。原生路由直接使用 `xredisClusterNodesGetPool`，同时持有缓存。
+- 成功选池后，输出槽持有原生池引用。`take()` 分配包装对象失败时可以重试，关闭槽时释放尚未取走的引用。调用方释放已经取出的池只归还自己的引用。最后一个缓存持有者触发关闭，原生 Drop 完成后才释放回调资源。
+- 两端各执行 71 个测试、33 个教学示例。源码 JIT 和独立 AOT 共 208 次，安装包自动、静态、动态共 627 次，含 3 次绑定拒绝检查。每端另核对 30 组上游 C 测试、168 项映射测试和 39 项公共测试。5 项共享库测试各在静态和动态模式调用两次再验证物理卸载。5 项测试与两课另跑了 224 次独立程序。
+- 两端各拒绝 21 处 C ABI 变异、16 处字段宽度变异和 12 种类型误用。逐次注入分配失败时，创建缓存的首次成功预算是 11，路由是 7。真实 Redis 8.0.5 单主节点持有全部 16,384 个槽。明文、TLS、双向 TLS 均实跑 RESP2、RESP3、SHARDS、SLOTS 和二进制键路由。多节点故障转移尚待验证。
+- Windows 首轮上游 Sentinel JIT 失败，诊断截断。相同入口独立复跑 4 次及整套重跑通过。另有一次独立拨号分配测试在第 92 行比较进程存活字节和分配数时失败，原程序随后的 24 次运行和重新构建均通过。两项原因均未确定。
+
+同版手写 C / xlang 每次调用的中位耗时，单位为微秒。每种链接方式交替执行 11 对新进程，各测首次和 128 次重复。创建列包含关闭并等待，命中列包含取池和释放，拒绝路由在网络提交前结束。引擎启动、地图解析、命中前预建连接和输出槽准备均在计时外。同期有其他编译和回归任务。
+
+| 平台和链接 | 阶段 | 创建至关闭 | 拒绝查询 | 命中取池 | 拒绝路由 |
+| --- | --- | --- | --- | --- | --- |
+| Windows 静态 | 首次 | 60.4 / 103.4 | 1 / 26.4 | 3.4 / 39.8 | 16.5 / 69.8 |
+| Windows 静态 | 重复 | 74.3219 / 119.3813 | 0.1727 / 7.5844 | 0.3125 / 17.5531 | 2.5195 / 44.1609 |
+| Windows 动态 | 首次 | 60.6 / 107.1 | 3 / 27.9 | 3.2 / 46 | 18 / 77.6 |
+| Windows 动态 | 重复 | 60.707 / 113.8242 | 0.1813 / 7.4773 | 0.3187 / 16.568 | 2.6383 / 45.0219 |
+| Linux 静态 | 首次 | 46.5 / 59.6 | 0.6 / 10.8 | 1.1 / 11.8 | 9.3 / 27 |
+| Linux 静态 | 重复 | 72.9906 / 80.9523 | 0.0836 / 2.7109 | 0.1359 / 5.8211 | 0.8477 / 9.1727 |
+| Linux 动态 | 首次 | 59.6 / 89.9 | 0.9 / 11.5 | 1.5 / 20.5 | 12.4 / 44.4 |
+| Linux 动态 | 重复 | 64.0531 / 94.0922 | 0.1719 / 5.9547 | 0.2617 / 14.1195 | 2.3195 / 25.3922 |
+
+命中路径的 XRT 堆分配中位数为 0 / 4。每种链接方式另用 7 组进程分段测量，首次和重复结果一致。授权中读取主机名占 1 次，`take()` 取得受管池引用占 3 次，释放为 0。仅在诊断中跳过主机名读取后总数降至 3。正常授权仍核对主机名。创建还需打包配置、持有回调、管理关闭观察者和引用。查询包含互斥、重入检查、回调作用域和对象访问检查。路由还需投影参数、结果和主机名。计数器覆盖进程级 XRT 调试堆，可能包含后台活动。完整计数、时间范围和采样摘要见回执。当前实现仍有桥接开销。
+
+```powershell
+python tools/check_xredis_bench.py --xl $xl --workload nodes --linkage static --pairs 11 --warm 128 --out "$out/nodes-static"
+python tools/check_xredis_bench.py --xl $xl --workload nodes --linkage dynamic --pairs 11 --warm 128 --out "$out/nodes-dynamic"
 ```
 
 ## xwork 原生接口与依赖

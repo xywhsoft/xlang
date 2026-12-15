@@ -16,6 +16,7 @@
 #define XREDIS_MODULE_XREDIS_SENTINEL_EVENTS
 #define XREDIS_MODULE_XREDIS_CLUSTER_TOPOLOGY
 #define XREDIS_MODULE_XREDIS_CLUSTER_ROUTE
+#define XREDIS_MODULE_XREDIS_CLUSTER_NODES
 #include "../vendor/xredis.h"
 
 /* @c_output reads an int status. Widen only the bool, preserving the XRT

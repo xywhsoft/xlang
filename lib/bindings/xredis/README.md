@@ -1,6 +1,6 @@
 # xredis 命令、回复、发布订阅、客户端与连接池
 
-从 `import "xredis" as redis` 开始。31 个示例都无需安装 Redis。第 1 至 8 课、第 19、22、24 和 28 至 31 课只处理内存中的数据。第 25 课只模拟种子连接失败。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，然后通过 Sentinel 发现主节点并跟随切换，最后从键的槽号找到集群中的目标节点。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
+从 `import "xredis" as redis` 开始。33 个示例都无需安装 Redis。第 1 至 8 课、第 19、22、24 和 28 至 31 课只处理内存中的数据。第 25 课只模拟种子连接失败。第 32 课只检查授权。其他示例在本机回环地址分配临时端口。先学命令和回复，再练习辨认推送消息、建立和复用连接，接着学习订阅消息和断线重连，随后处理缓存失效、检查服务角色，然后通过 Sentinel 发现主节点并跟随切换，最后从键的槽号找到集群中的目标节点并复用连接池。旧 `redis` 的动态回复接口和快捷命令仍在迁移范围内。
 
 ## 按顺序练习
 
@@ -76,6 +76,8 @@ try {
 29. [读懂重定向](examples/cluster_redirect.xl) 区分 MOVED 和 ASK。从地址中读出端口，识别省略主机的情况。
 30. [查找主节点](examples/cluster_shards.xl) 读取一条 SHARDS 回复，查槽 15880 和槽 1。观察命中与空缺时的返回值。
 31. [在发包前检查目标](examples/cluster_policy.xl) 用 SLOTS 回复创建路由。地址没有列入允许连接的清单时，回调拒绝提供池，最终发送次数为 0。
+32. [检查节点权限](examples/cluster_permissions.xl) 给同一端点传入两个时间预算。剩余时间为 0 时跳过授权，给足时间后拒绝该地址。观察 `denied 1 created 0`。
+33. [跨槽复用节点池](examples/cluster_reuse.xl) 本地监听器模拟目标节点。第一次查槽 42，释放池引用后再查槽 43。输出 `created 1 hits 1`，说明只创建了一个池。
 
 ## 输入、输出与错误
 
@@ -333,6 +335,17 @@ end
 - 完成后，`result()` 同时给出当前地址和最后尝试的地址。`resultFuture()` 在有原生请求时返回独立引用。用 `usedAsking()` 区分请求类型，用 `poll()`、`reply()` 和 `controlReply()` 检查两条回复。每条取出的回复分别释放，请求句柄和路由分别关闭。
 
 完整的本地重定向流程见 [双连接测试](test/cluster_route.xl)。[集群互操作测试](test/cluster_interop.xl) 通过 `tools/check_xredis_interop.py --cluster` 启动临时单节点集群，分别以 RESP2 和 RESP3 读取两种拓扑，并用路由取回带零字节的值。
+
+## 让同一节点的不同槽共用连接
+
+单次路由会多次请求连接池。用 `ClusterNodes` 统一管理一组连接配置相同的端点，可以在下一次请求时复用已经建立的连接。
+
+1. 从 `ClusterNodes.configInit()` 取得默认配置。默认最多容纳 64 个节点，每节点一条连接，总上限为 64。增加 `ConnectionsPerNode` 时同时检查 `MaxConnections` 能否容纳所有节点。连接池的配额在 `config.Pool` 中。
+2. 调用 `ClusterNodes.open(engine, affinity, config, authorize, connect, drop)`。创建缓存时还没有连接。每次查找都要检查端点权限，包括缓存命中。授权回调可以检查状态或关闭缓存，禁止递归选池。连接回调可能在不同节点上同时运行。回调内的 `ClusterEndpoint` 和 `PoolConnectAttempt` 仅当次有效。
+3. 连接回调收到的端点是节点身份，槽号为 0。按原端点的主机、端口、TLS 要求和凭据建连，遵守本次尝试的时间预算。同一端点的副本读连接单独缓存。收到 `XREDIS_CLUSTER_REPLICA_READ` 时要设置 `XREDIS_INIT_CLUSTER_READONLY`。可对照 [READONLY 测试](test/cluster_node_replica.xl) 观察初始化和退役顺序。
+4. 常用路径直接把缓存作为 `ClusterRoute.open` 的最后一个参数。路由保留缓存，原生选池函数负责查找连接池。查看[单节点集群测试](test/cluster_interop.xl)，比较自定义选池回调和直接传缓存的两条路径。
+5. 如果需要自己持有池引用，先创建 `SharedPoolSlot`，再调用 `cache.getPool(address, host, remaining, output)`。时间单位是毫秒。仅在返回 `XREDIS_CLUSTER_POOL_READY` 时调用 `output.take()`。此时池已创建，成员可能还在连接。返回 WAIT 时按剩余时间安排重试，返回 ERROR 时用 `output.raiseAdmissionError()` 查看原因。释放取出的引用用 `pool.release()`，关闭共享池会影响其他使用者。
+6. 用 `cache.retire(address, host)` 退役指定端点，之前的连接完全关闭后才会释放容量。结束时先取得 `cache.closed()`，再 `close()`、`release()`，等待关闭通知并释放等待句柄。可选的 `drop` 只在已接管的上下文退役时调用一次。
 
 ## 源码来源
 

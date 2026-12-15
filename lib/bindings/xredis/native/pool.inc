@@ -9,10 +9,13 @@ struct XL6RedisPool {
     /* One reference for all language owners, plus one for a Sentinel
      * notification worker until its final Drop. */
     xatomic32 Storage;
+    bool NodeOwned;
 };
 
 struct XL6RedisPoolSlot {
     XL6RedisPool* Pending;
+    xredispool* Selected;
+    bool Selecting;
     xerror* AdmissionError;
 };
 
@@ -26,12 +29,25 @@ void xl6RedisPoolSlotDestroy(XL6RedisPoolSlot* slot)
 {
     if (!slot) return;
     xl6RedisPoolRelease(slot->Pending);
+    if (slot->Selected) xredisPoolRelease(slot->Selected);
     xrtErrorFree(slot->AdmissionError);
     xrtFree(slot);
 }
 
 int xl6RedisPoolSlotTake(XL6RedisPoolSlot* slot, XL6RedisPool** output)
 {
+    /* A successful cache hit transfers one pool reference. Delay allocation
+     * of its language owner until take(), preserving the reference on OOM. */
+    if (slot->Selected) {
+        *output = xrtMalloc(sizeof(**output));
+        if (!*output) return -1;
+        (*output)->Native = slot->Selected;
+        (*output)->NodeOwned = true;
+        xrtAtomic32Init(&(*output)->Owners, 1);
+        xrtAtomic32Init(&(*output)->Storage, 1);
+        slot->Selected = NULL;
+        return 0;
+    }
     *output = slot->Pending;
     if (!*output) {
         xrtSetErrorInfo(XERR_STATE, "xrt.redis", XREDIS_CLIENT_STATE, "no accepted pool to take");
@@ -59,7 +75,7 @@ static bool preparePool(RedisPoolInput* input, xvalue* engine, XL6RedisClient* c
 {
     xrtErrorFree(slot->AdmissionError);
     slot->AdmissionError = NULL;
-    if (slot->Pending) {
+    if (slot->Pending || slot->Selected || slot->Selecting) {
         xrtSetErrorInfo(XERR_STATE, "xrt.redis", XREDIS_CLIENT_STATE, "take the previous pool before reuse");
         slot->AdmissionError = xrtTakeError();
         return false;
@@ -80,6 +96,7 @@ static bool preparePool(RedisPoolInput* input, xvalue* engine, XL6RedisClient* c
         input->Owner = xrtMalloc(sizeof(*input->Owner));
         if (input->Owner) {
             input->Owner->Native = NULL;
+            input->Owner->NodeOwned = false;
             xrtAtomic32Init(&input->Owner->Owners, 1);
             xrtAtomic32Init(&input->Owner->Storage, 1);
             return true;
@@ -444,7 +461,7 @@ void xl6RedisPoolRelease(XL6RedisPool* pool)
     if (!pool) return;
     xredispool* native = pool->Native;
     if (xrtAtomic32FetchSub(&pool->Owners, 1, XMEMORY_ACQ_REL) == 1) {
-        xredisPoolClose(native);
+        if (!pool->NodeOwned) xredisPoolClose(native);
         releasePoolStorage(pool);
     }
     xredisPoolRelease(native);
@@ -684,7 +701,17 @@ static bool releaseLease(void* raw) { xredisLeaseRelease(raw); return true; }
 REDIS_POLICY(Pool, "xredis.pool", releasePool, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
 REDIS_POLICY(SharedPool, "xredis.shared.pool", releasePool, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
 REDIS_POLICY(PoolSlot, "xredis.pool.slot", releasePoolSlot, 0);
-REDIS_POLICY(SharedPoolSlot, "xredis.shared.pool.slot", releasePoolSlot, 0);
+static bool sharedPoolSlotIdle(void* raw)
+{
+    if (!((XL6RedisPoolSlot*)raw)->Selecting) return true;
+    xrtSetErrorInfo(XERR_STATE, "xrt.redis", XREDIS_CLIENT_STATE, "cannot close an active pool lookup");
+    return false;
+}
+const XL6_ForeignViewDescriptorV1 xl6RedisSharedPoolSlotPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xredis.shared.pool.slot", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = releasePoolSlot, .RequestClose = sharedPoolSlotIdle
+};
 REDIS_POLICY(Lease, "xredis.lease", releaseLease, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
 REDIS_POLICY(LeaseClosed, "xredis.lease.closed", releaseObserver, XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF);
 REDIS_POLICY(LeaseRequest, "xredis.lease.request", releaseRequest, 0);

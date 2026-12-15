@@ -298,7 +298,7 @@ def check(xl, out, wsl, transport, sentinel=False, cluster=False):
     expected = SENTINEL_EXPECTED if sentinel else EXPECTED
     if cluster:
         test = PACKAGE / "test/cluster_interop.xl"
-        expected = "xredis live Cluster RESP2 and RESP3 SHARDS, SLOTS and routed binary reads passed"
+        expected = "xredis live Cluster RESP2 and RESP3 SHARDS, SLOTS and cached binary routes passed"
     fixtures = [test.parent / "fixtures/pool_peer.xl"]
     if not sentinel and not cluster:
         fixtures.append(test.parent / "fixtures/client_idle.xl")

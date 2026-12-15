@@ -1,0 +1,79 @@
+import concurrent
+import "xredis" as redis
+
+func lookup(redis.ClusterNodes cache, int port) as func() as int
+    return func() as int
+        auto key = redis.ClusterAddress()
+        key.Port = c_ushort(port)
+        auto output = redis.SharedPoolSlot.allocate()
+        try
+            return int(cache.getPool(key, b"origin", 10000, output))
+        finally
+            output.close()
+            cache.release()
+        end
+    end
+end
+
+func check(NetEngine engine)
+    auto first = Event()
+    auto second = Event()
+    auto resumeFirst = Event()
+    auto resumeSecond = Event()
+    auto drops = AtomicInt64()
+    auto config = redis.ClusterNodes.configInit()
+    config.MaxLookups = c_size(2)
+    auto cache = redis.ClusterNodes.open(engine, uint64(0), config,
+        func(redis.ClusterEndpoint addr) as bool
+            // Deliberately stall two test callbacks to expose the close race.
+            if addr.port == 6379 then
+                first.set()
+                assert resumeFirst.wait(10000)
+            else
+                second.set()
+                assert resumeSecond.wait(10000)
+            end
+            return true
+        end, func(redis.ClusterEndpoint addr, redis.PoolConnectAttempt attempt)
+            throw RuntimeError "no factory after close"
+        end, func()
+            drops.fetchAdd(1)
+        end)
+    auto closed = cache.closed()
+    auto one = thread(lookup(cache.retain(), 6379))
+    auto two = thread(lookup(cache.retain(), 6380))
+    bool active = first.wait(5000) and second.wait(5000)
+    try
+        assert active
+        auto key = redis.ClusterAddress()
+        key.Port = c_ushort(6381)
+        auto output = redis.SharedPoolSlot.allocate()
+        assert cache.getPool(key, b"origin", 5000, output) == redis.XREDIS_CLUSTER_POOL_WAIT
+        output.close()
+        assert cache.info().APIs == 2 and cache.info().Waits == 1
+        cache.close()
+        assert closed.waitFor(0) == redis.XWAIT_TIMEOUT and drops.load() == 0
+    finally
+        resumeFirst.set()
+        resumeSecond.set()
+    end
+    assert one.waitTimeout(15000) and one.wait() and one.exitCode() == int(redis.XREDIS_CLUSTER_POOL_CLOSED)
+    assert two.waitTimeout(15000) and two.wait() and two.exitCode() == int(redis.XREDIS_CLUSTER_POOL_CLOSED)
+    assert closed.waitFor(5000) == redis.XWAIT_OK and drops.load() == 1
+    assert cache.info().Created == 0 and cache.info().State == redis.XREDIS_CLUSTER_NODES_CLOSED
+    cache.release()
+    closed.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        check(engine)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Cluster simultaneous authorizations, capacity fence and physical close passed")
+    return 0
+end

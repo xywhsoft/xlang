@@ -1,0 +1,105 @@
+import concurrent
+import "xredis" as redis
+
+class Captured
+    redis.ClusterNodes? cache = null
+    redis.ClusterEndpoint? address = null
+end
+
+func expired(redis.ClusterEndpoint? endpoint)
+    if endpoint == null then throw RuntimeError "missing saved address" end
+    bool failed = false
+    try
+        auto port = endpoint.port
+    catch Error
+        failed = true
+    end
+    assert failed
+end
+
+func nested(redis.ClusterNodes? cache, redis.SharedPoolSlot outer)
+    if cache == null then throw RuntimeError "no cache" end
+    auto key = redis.ClusterAddress()
+    key.Port = c_ushort(6379)
+    assert cache.info().Nodes == 0
+    assert cache.getPool(key, b"same", 1000, outer) == redis.XREDIS_CLUSTER_POOL_ERROR
+    bool denied = false
+    try
+        outer.close()
+    catch Error
+        denied = true
+    end
+    assert denied
+    auto inner = redis.SharedPoolSlot.allocate()
+    assert cache.getPool(key, b"same", 1000, inner) == redis.XREDIS_CLUSTER_POOL_DENIED
+    inner.close()
+end
+
+func inspect(NetEngine engine, int mode)
+    auto captured = Captured()
+    auto slot = redis.SharedPoolSlot.allocate()
+    auto drops = AtomicInt64()
+    auto cache = redis.ClusterNodes.open(engine, uint64(0), redis.ClusterNodes.configInit(),
+        func(redis.ClusterEndpoint endpoint) as bool
+            captured.address = endpoint
+            if mode == 0 then
+                nested(captured.cache, slot)
+                return false
+            elseif mode == 1 then
+                throw RuntimeError "authorization failure"
+            end
+            auto owner = captured.cache
+            if owner == null then throw RuntimeError "no owner" end
+            owner.close()
+            return true
+        end, func(redis.ClusterEndpoint endpoint, redis.PoolConnectAttempt attempt)
+            throw RuntimeError "unexpected connect"
+        end, func()
+            drops.fetchAdd(1)
+        end)
+    auto done = cache.closed()
+    captured.cache = cache
+    auto key = redis.ClusterAddress()
+    key.Port = c_ushort(6379)
+    assert cache.getPool(key, b"?", 1000, slot) == redis.XREDIS_CLUSTER_POOL_ERROR
+    bool invalid = false
+    try
+        slot.raiseAdmissionError()
+    catch Error
+        invalid = true
+    end
+    assert invalid
+    bool raised = false
+    try
+        auto status = cache.getPool(key, b"same", 5000, slot)
+        assert status == (mode == 2 ? redis.XREDIS_CLUSTER_POOL_CLOSED : redis.XREDIS_CLUSTER_POOL_DENIED)
+        slot.raiseAdmissionError()
+    catch RuntimeError failure
+        assert failure.message == "authorization failure"
+        raised = true
+    end
+    assert raised == (mode == 1)
+    expired(captured.address)
+    captured.cache = null
+    assert cache.info().Created == 0
+    if mode == 0 then assert cache.info().Denied == 2 end
+    cache.release()
+    assert done.waitFor(5000) == redis.XWAIT_OK and drops.load() == 1
+    done.close()
+    slot.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        for mode in range(3)
+            inspect(engine, mode)
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis Cluster node authorization failure, recursion, callback expiry and close passed")
+    return 0
+end

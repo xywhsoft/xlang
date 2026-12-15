@@ -101,6 +101,7 @@ export extern "XL6RedisClusterRoute*" class ClusterRoute @header("xlang_xredis_c
     native point handle
     static extern "xl6RedisClusterRouteConfigInit" @no_raise @c_output(0,1) func configInit() as ClusterRouteConfig
     static extern "xl6RedisClusterRouteCreate" @no_raise @c_const(0) @c_bytes_view(1) @c_array_group(3,3,1,"size_t",4) @c_array_record(3,"xbytesview") @c_array_span_field(3,"Data","Size",0,"const uint8_t*","size_t") @c_ref(5) @c_owned_callback(6,-1,"XL6RedisPoolOwner",2) @c_result("owned_view") @factory(9,0,_destroyRoute) func open(ClusterTopology topology, bytes origin, c_ushort slot, array<bytes> arguments, int count, ClusterRouteConfig config, ClusterPoolProc provider) as ClusterRoute
+    static extern "xl6RedisClusterRouteNodes" @no_raise @c_const(0) @c_bytes_view(1) @c_array_group(3,3,1,"size_t",4) @c_array_record(3,"xbytesview") @c_array_span_field(3,"Data","Size",0,"const uint8_t*","size_t") @c_ref(5) @c_result("owned_view") @factory(7,0,_destroyRoute) func open(ClusterTopology topology, bytes origin, c_ushort slot, array<bytes> arguments, int count, ClusterRouteConfig config, ClusterNodes cache) as ClusterRoute
     extern "xl6RedisClusterRouteStep" @no_raise @c_result("integer_min",0) func step() as c_int
     extern "xl6RedisClusterRoutePending" @no_raise @c_result("owned_view") @factory(1,0,_dropClusterPending) func pending() as ClusterPending?
     extern "xl6RedisClusterRouteNextWake" @no_raise @c_output(1,1) func nextWake() as c_double
