@@ -1,0 +1,389 @@
+{
+  "date": "2026-12-15",
+  "base": "90ae699aa581523aa7f8a13bb6b7e9e875a7ea55",
+  "optimization": "4697ce40f",
+  "harness": "4fd6b68d4",
+  "importFix": "880658d44e68ae60aa7202d99684c8a3c1d8778c",
+  "scope": "Win64 x86-64 AMD Ryzen 5 5600. Isolated compiler overlays on F using the same CLI, resident runtime, bootstrap TCC and SDK. Rebuilt Cgen for GCC and four TinyCC profiles. Timed compiler uses the candidate Cgen and an embedded resource catalog with only the two output headers changed in its two header namespaces. No release install or full SDK qualification.",
+  "changes": [
+    "Begin initializes every scope field. Cold failure assigns both result fields. A borrowed view retains its conditional release. Detach clears Data and Size before xrtFree. Raw outputs still have defaults for partial writes. The trusted path skips constructing a validator view.",
+    "No change to XRT, XGE, allocator, language ownership or the ABI. Per call, checked Begin/End, context lookup/binding, diagnostic reads, length and terminator checks, deferred cleanup polls and status handling remain. Validation of untrusted UTF-8 still scans bytes. Escaping bytes may still require an xvalue shell. Errors keep rollback, diagnostics and source attachment."
+  ],
+  "core": {
+    "command": "python -B test/interop/core_performance/compare.py <base> <new> <fresh> --cores 6 8 10 --pairs 8",
+    "method": "Alternating order. Each process alternates C/xlang, two warmups, nine measured pairs, equal counts and checksums. Each column is the median of 24 per-process statistics per revision. Real DLL built by exporting the driver and loaded in a fresh child. Successful retirement and FreeLibrary. Normal CLI static and dynamic flags alone can emit identical binaries.",
+    "sha256": {
+      "before": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xlc.dll": "cb63cad165c6434160479c1ce2aa179a6e2ec2a07a39353bc14c5afc0a1af1d9",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650"
+      },
+      "after": {
+        "xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+        "xlc.dll": "826c4f933bb98819d42940a09f0b3a8ba89a4670449b1f8a66931702f5b2bca0",
+        "xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650"
+      }
+    },
+    "columns": [
+      "xlangNs",
+      "cNs",
+      "xlangOverC"
+    ],
+    "medians": {
+      "jit": {
+        "fixed_range": {
+          "before": [
+            0.9268,
+            0.90673,
+            1.02382
+          ],
+          "after": [
+            0.9282,
+            0.90668,
+            1.0256
+          ]
+        },
+        "native_bytes_scan": {
+          "before": [
+            1.10683,
+            0.94803,
+            1.16586
+          ],
+          "after": [
+            1.09269,
+            0.93419,
+            1.17347
+          ]
+        },
+        "short_var_text": {
+          "before": [
+            140.68,
+            73.25375,
+            1.91743
+          ],
+          "after": [
+            128.51,
+            73.80375,
+            1.74822
+          ]
+        },
+        "private_i64_array": {
+          "before": [
+            1.37363,
+            1.22989,
+            1.11759
+          ],
+          "after": [
+            1.34006,
+            1.19022,
+            1.12853
+          ]
+        }
+      },
+      "aot": {
+        "fixed_range": {
+          "before": [
+            0.92715,
+            0.90233,
+            1.02669
+          ],
+          "after": [
+            0.92835,
+            0.90498,
+            1.02656
+          ]
+        },
+        "native_bytes_scan": {
+          "before": [
+            1.10584,
+            0.9322,
+            1.18728
+          ],
+          "after": [
+            1.0959,
+            0.95227,
+            1.14999
+          ]
+        },
+        "short_var_text": {
+          "before": [
+            423.23875,
+            303.23125,
+            1.39183
+          ],
+          "after": [
+            407.23375,
+            306.38625,
+            1.32614
+          ]
+        },
+        "private_i64_array": {
+          "before": [
+            1.37553,
+            1.15425,
+            1.19125
+          ],
+          "after": [
+            1.34045,
+            1.21475,
+            1.10393
+          ]
+        }
+      },
+      "dll": {
+        "fixed_range": {
+          "before": [
+            0.92613,
+            0.90587,
+            1.02511
+          ],
+          "after": [
+            0.9265,
+            0.90627,
+            1.02514
+          ]
+        },
+        "native_bytes_scan": {
+          "before": [
+            1.10261,
+            0.94849,
+            1.16242
+          ],
+          "after": [
+            1.09214,
+            0.93451,
+            1.17008
+          ]
+        },
+        "short_var_text": {
+          "before": [
+            416.96,
+            301.73625,
+            1.383
+          ],
+          "after": [
+            423.14375,
+            314.51125,
+            1.34348
+          ]
+        },
+        "private_i64_array": {
+          "before": [
+            1.37553,
+            1.22208,
+            1.12586
+          ],
+          "after": [
+            1.33827,
+            1.1843,
+            1.13174
+          ]
+        }
+      }
+    },
+    "counts": "Both modes per process, 256 iterations. 256 short string allocations and frees. One owned scan buffer. No reallocation, live count or live byte delta.",
+    "matchedDLL": {
+      "command": "Repeat with --pairs 4 --dll-control-offset N for each N in 0,16,32,48",
+      "addresses": "core_perf_text, core_perf_reference, xrtMalloc and xrtFree modulo 64. Other code may move.",
+      "summary": {
+        "before": [
+          402.3075,
+          304.7225,
+          1.32048
+        ],
+        "after": [
+          399.0575,
+          302.27875,
+          1.32969
+        ]
+      },
+      "offsets": {
+        "0": {
+          "addresses": [
+            0,
+            0,
+            61,
+            21
+          ],
+          "before": [
+            405.27125,
+            298.78,
+            1.35272
+          ],
+          "after": [
+            400.2,
+            304.53375,
+            1.31171
+          ]
+        },
+        "16": {
+          "addresses": [
+            16,
+            16,
+            13,
+            37
+          ],
+          "before": [
+            401.6975,
+            307.6725,
+            1.30563
+          ],
+          "after": [
+            398.15625,
+            297.04,
+            1.34069
+          ]
+        },
+        "32": {
+          "addresses": [
+            32,
+            32,
+            29,
+            53
+          ],
+          "before": [
+            404.31375,
+            305.89875,
+            1.32007
+          ],
+          "after": [
+            406.675,
+            303.18625,
+            1.33639
+          ]
+        },
+        "48": {
+          "addresses": [
+            48,
+            48,
+            45,
+            5
+          ],
+          "before": [
+            397.93125,
+            301.1775,
+            1.32306
+          ],
+          "after": [
+            391.47125,
+            298.0225,
+            1.31574
+          ]
+        }
+      },
+      "medianSavingAcross12CellsPct": [
+        0.92903,
+        0.84648,
+        -0.43778
+      ],
+      "fasterCells": [
+        10,
+        9,
+        6
+      ]
+    },
+    "interpretation": "The short-text loop was faster in JIT and static AOT on all three cores. Default DLL xlang median increased 1.48% and C increased 4.23%. Paired control alignment gives mixed results. No stable DLL gain. Small changes to unrelated loops also reflect placement and background work."
+  },
+  "tccObject": {
+    "method": "Bootstrap TinyCC -c on emitted workload.c, objdump -dr. Counts cover static relocation sites in runXlang including cold paths. The four memset calls immediately before core_perf_text are absent.",
+    "before": {
+      "functionSpanBytes": 7646,
+      "memsetSites": 33,
+      "stringDropSites": 5,
+      "freeSites": 3,
+      "moduleObjectBytes": 52122
+    },
+    "after": {
+      "functionSpanBytes": 6909,
+      "memsetSites": 17,
+      "stringDropSites": 0,
+      "freeSites": 8,
+      "moduleObjectBytes": 50538
+    }
+  },
+  "xge": {
+    "case": "test/interop/xge_ownership/workload.xl static, operation 3. Each batch exports 12000 paths of 383 bytes from the same 64-line Shape and checks 460 per result. C holds one scope for the batch. Per-call xlang view and checked scope costs remain.",
+    "order": "C adopt, xlang local, internal return, var. Medians in ns per export over 8 alternating pairs per core on 6/8/10.",
+    "ns": {
+      "base": [
+        1221.07083,
+        1551.97917,
+        1680.35,
+        1560.67917
+      ],
+      "new": [
+        1208.25417,
+        1537.775,
+        1675.39583,
+        1563.45833
+      ]
+    },
+    "exeBytes": [
+      2563072,
+      2558976
+    ],
+    "counts": "Each mode balances 256 allocations and frees for 256 paths without reallocation. All median changes within 1.1%, including C. No clear end-to-end speedup."
+  },
+  "compile": {
+    "method": "128 distinct native text calls in separate functions, verified in JIT. tcc_compile_string only using array_extents/unwind.py on both generated C inputs with corresponding private output headers inlined. 32 alternating pairs per core after warmup.",
+    "bytes": [
+      710436,
+      715387
+    ],
+    "medianSavingPct": -0.32334,
+    "byCore": [
+      2.08331,
+      -1.69157,
+      3.04467
+    ]
+  },
+  "checks": {
+    "loweredIRIdenticalAndJitAotPassed": [
+      "foreign_callback_owned_output",
+      "foreign_fixed_output",
+      "foreign_output_record",
+      "foreign_output_storage",
+      "foreign_output_values",
+      "foreign_owned_admission_calls",
+      "foreign_owned_bytes",
+      "foreign_owned_error_priority",
+      "foreign_owned_signed_output",
+      "foreign_owned_text",
+      "foreign_xge3_binding_output_view",
+      "xge"
+    ],
+    "xgeCase": "test/interop/xge_ownership/scope_safety.xl",
+    "host": "External GCC O0, O2 and Win64 TinyCC. Reject entry or fail pending cleanup at every producer, with and without diagnostics. Check producer/drop equality, pointer identity, no invalid frees and live balance.",
+    "rawPE": "Manual TCC consumers of xl.def need XL6_FOREIGN_API=__declspec(dllimport) for the queue data import. Bare TCC linking without this definition misread an import thunk on both versions. Generated extern now honors the declaration. Fixture selects it. Ordinary JIT runs and static EXE, dynamic-flag EXE and shared DLL builds passed after the fix. Each of these three binaries matched the pre-import-fix hash.",
+    "gates": [
+      "check_xlir_contract.ps1 -StaticOnly",
+      "check_xlir_xvalue_array_iterator_projection.ps1 under the staged compiler, strict GCC host and deterministic emission",
+      "Corrupting a shared unwind jump rejected by the iterator gate"
+    ]
+  },
+  "rawDirectory": "F:\\xlang-validation\\xlang-core-20261215b",
+  "evidenceSha256": {
+    "published/results.json": "dad13a0f0ad60ad90a64b4eb95cff7b3e752bf2e9e14114f361d545c2ce1f59f",
+    "final-offset-0/results.json": "3b408d17741ca3541477337da654eb2282709eb68c78a99d9272063523553b70",
+    "final-offset-16/results.json": "dd2b7f360380a2a7255ec269a2884d4500dcaf83daa4c6eae4b52d0bdcafdfa1",
+    "final-offset-32/results.json": "7d48adc5ec2b3c90c4a28667f3aa5ca6b79a77006960c00f438b2078b0dae0ab",
+    "final-offset-48/results.json": "9166cb835fddfc5af169498090fc3230db93f9623bcb2978d1a34729af0eee2c",
+    "xge/rows.json": "65a7b58ceb5b5332db76335d3155fc0e42111bb13490a52ab83bd71deb12b9d2",
+    "compile/times.json": "00a81d1e2ec5dd8771d6d2e44a6d6427dbb15895a989674eb8b341a66530f7bb",
+    "compile/driver.xl": "313e25f6d2ab583adbffedcad616bb7da8b7536fb03489988a3ae0d6b8e0cce5",
+    "iter-pe.log": "1b905112a180be6e95663a759178fe3a911b886dea99bb03f540d62c0586e924",
+    "pe-static.log": "122ff5f972039409eeb5d70a5ffe262f9f257348fd179c26edbd41cba6f0157f",
+    "negative.log": "f521ed16bed5de03b2971d41a542e8c0ab4f8d34d98dafe4c496ff3129e7821f",
+    "pe/host/host-tcc-raw.log": "a7de456a79cab8bdb871c5b57377998cab83eb08b05ad32914f60bcf0891fcf7",
+    "pe/host/O0.log": "a7de456a79cab8bdb871c5b57377998cab83eb08b05ad32914f60bcf0891fcf7",
+    "pe/host/O2.log": "a7de456a79cab8bdb871c5b57377998cab83eb08b05ad32914f60bcf0891fcf7",
+    "new/host/dis.txt": "bf25521325306bcad0cc989e0a129218bf170653c52e89419ff054bbbc99f728",
+    "base/host/dis.txt": "d9031b598d0181b347f90ae53a52056b6461df9591f00555b9164614c7b16477",
+    "xge.py": "6d51c8ce5cb37eb2104e99496b622bb86d5898da49cf8a3d53876ca4eac15878",
+    "speed.py": "d19a16fb6492f518ed39bfe5e17dda3b0112d834d0ba6b14a1ef0c68cd6528b0",
+    "header.py": "60e6d3f7d5c42d18798723adf4f8cc2b97898dacca8d327ab51bc47dddad81e6",
+    "paired.py": "1e9d8a28557a7eb4bdf6cc4ae1632b03e42aec37573967cb2b57796660e7073f",
+    "pe.py": "c3717a0fd47e4fb41135dfe6b5e1ef2bad0332311a94fccacd5a42cc126fffa0",
+    "valid2.py": "95e17a47c71ed1240b4b32b154861022df1baf5bc122e989d6cb782cbc27fa56"
+  }
+}
