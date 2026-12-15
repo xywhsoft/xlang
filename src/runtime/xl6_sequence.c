@@ -91,22 +91,30 @@ static void destroyStorage(xtypedarray* storage)
     xerror* saved = xrtTakeError();
     xrtTypedArrayDestroy(storage); xrtClearError(); xrtSetErrorTake(saved);
 }
-static void drop(void* opaque, void* user)
+static void releaseOwner(XL6_Sequence* owner, bool endOperation)
 {
-    (void)user;
-    XL6_Sequence* owner = opaque;
-    if (!owner) return;
     xrtownershipscope mutation = {0}; mutationBegin(&mutation);
+    if (endOperation) {
+        if (!xrtAtomic32Load(&owner->busy,XMEMORY_ACQUIRE)) abort();
+        xrtAtomic32Store(&owner->busy,0,XMEMORY_RELEASE);
+    }
     int32_t refs = xrtRefRelease(&owner->refs);
     if (refs < 0) abort();
     if (refs != 0) { mutationEnd(&mutation); return; }
     if (owner->retired || owner->readPins || xrtAtomic32Load(&owner->busy,XMEMORY_ACQUIRE)) abort();
-    xerror* saved = xrtTakeError();
+    xerror* saved = xrtGetError() ? xrtTakeError() : NULL;
     /* Detach first: destruction may invoke language object/allocator hooks. */
     xtypedarray* storage = owner->storage; owner->storage = NULL;
     mutationEnd(&mutation);
     xrtTypedArrayDestroy(storage); xl6SequenceAdmissionDropV3(&owner->admission); xrtFree(owner);
-    xrtClearError(); xrtSetErrorTake(saved);
+    if (saved || xrtGetError()) {
+        xrtClearError(); xrtSetErrorTake(saved);
+    }
+}
+static void drop(void* opaque, void* user)
+{
+    (void)user;
+    if (opaque) releaseOwner(opaque,false);
 }
 static bool retain(void* opaque, void** result, void* user)
 {
@@ -145,10 +153,10 @@ static bool beginBody(XL6_Sequence* owner)
 {return beginBodyMode(owner,false);}
 void xl6SequenceEndV1(XL6_Sequence* owner)
 {
-    if (!owner || !xrtAtomic32Load(&owner->busy,XMEMORY_ACQUIRE)) abort();
-    xrtownershipscope mutation = {0}; mutationBegin(&mutation);
-    xrtAtomic32Store(&owner->busy,0,XMEMORY_RELEASE);
-    mutationEnd(&mutation); drop(owner,NULL);
+    if (!owner) abort();
+    /* Clear BUSY and return the operation's reference under one admission.
+     * A final drop detaches storage before any allocator or element callback. */
+    releaseOwner(owner,true);
 }
 XL6_SequenceIteratorStateV1* xl6SequenceIteratorStateV1(XL6_Sequence* owner)
 {

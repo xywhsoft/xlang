@@ -301,14 +301,20 @@ static void primitiveSnapshotAdmission(void)
         /* Native code can supply storage with the right physical layout
          * and an invalid logical value. Reject that whenever a policy binds. */
         assert(xrtTypedArrayPush(xl6SequenceStorageV1(owner),&values[1]));
+        xrtSetErrorKind(XERR_RANGE);
+        assert(!xl6ValueCloneV1(array));
+        error(XERR_STATE);
         xl6SequenceEndV1(owner);
+        xrtSetErrorKind(XERR_RANGE);
+        const xerror* previous=xrtGetError();
         xvalue* snapshot=xl6ValueCloneV1(array);
         if (rules[i]==XL6_VALUE_ADMIT_I8) {
             assert(!snapshot); error(XERR_TYPE);
             assert(!xl6ArrayIteratorCreateV1(array,id,element,1,sizeof(int64_t),type,7201));
             error(XERR_TYPE);
         } else {
-            assert(snapshot && xl6SequenceAdmitsArrayV1(snapshot,id));
+            assert(snapshot && xrtGetError()==previous && xl6SequenceAdmitsArrayV1(snapshot,id));
+            xrtClearError();
             xvalue* item=xl6ArrayErasedReadV1(snapshot,1);
             int64_t value=0;
             assert(item && xrtValueGetInt(item,&value) && value==INT64_MIN);
@@ -317,7 +323,17 @@ static void primitiveSnapshotAdmission(void)
             error(XERR_TYPE);
         }
         xrtValueRelease(snapshot);
+        owner=xl6SequenceBeginRoleV1(array,XL6_SEQUENCE_ARRAY_V1,id,element,
+            1,sizeof(int64_t),type);
+        assert(owner);
         xrtValueRelease(array);
+        /* The operation pin is now the last reference to the storage. */
+        assert(xrtTypedArrayCount(xl6SequenceStorageV1(owner))==2);
+        xrtSetErrorKind(XERR_RANGE);
+        previous=xrtGetError();
+        xl6SequenceEndV1(owner);
+        assert(xrtGetError()==previous);
+        xrtClearError();
     }
 }
 int main(int argc,char** argv)

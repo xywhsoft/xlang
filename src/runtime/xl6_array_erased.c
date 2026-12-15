@@ -155,11 +155,10 @@ int64_t xl6ArrayErasedSizeV1(const xvalue* source)
     if (count>INT64_MAX) { xrtSetErrorKind(XERR_RANGE); return 0; }
     return (int64_t)count;
 }
-xvalue* xl6ArrayErasedCloneV1(const xvalue* source)
+/* Consumes the source operation pin, including on allocation failure. */
+static xvalue* clonePinned(XL6_Sequence* owner, const XL6_SequenceLayoutV1* layout,
+    const xvalueconverter* converter)
 {
-    XL6_SequenceLayoutV1 layout; const xvalueconverter* converter;
-    XL6_Sequence* owner=beginRead(source,&layout,&converter);
-    if (!owner) return NULL;
     xtypedarray* storage=xrtTypedArrayClone(xl6SequenceStorageV1(owner));
     XL6_SequenceAdmissionV3 admission={0};
     if (storage && !xl6SequenceAdmissionCopyV3(owner,&admission)) {
@@ -167,11 +166,11 @@ xvalue* xl6ArrayErasedCloneV1(const xvalue* source)
         xrtClearError(); xrtSetErrorTake(error);
     }
     xl6SequenceEndV1(owner);
-    xvalue* result=xl6SequenceWrapV1(storage,layout.identity,layout.elementIdentity,
-        layout.transfer,layout.size,layout.type);
+    xvalue* result=xl6SequenceWrapV1(storage,layout->identity,layout->elementIdentity,
+        layout->transfer,layout->size,layout->type);
     if (!result) { xl6SequenceAdmissionDropV3(&admission); return NULL; }
-    owner=xl6SequenceBeginRoleV1(result,XL6_SEQUENCE_ARRAY_V1,layout.identity,
-        layout.elementIdentity,layout.transfer,layout.size,layout.type);
+    owner=xl6SequenceBeginRoleV1(result,XL6_SEQUENCE_ARRAY_V1,layout->identity,
+        layout->elementIdentity,layout->transfer,layout->size,layout->type);
     if (!owner || !xl6SequenceAdmissionTakeV3(owner,&admission) || !xl6SequenceBindProjectionV1(owner,converter)) {
         if (owner) xl6SequenceEndV1(owner);
         xerror* saved=xrtTakeError(); xrtValueRelease(result); xrtClearError(); xrtSetErrorTake(saved);
@@ -180,9 +179,15 @@ xvalue* xl6ArrayErasedCloneV1(const xvalue* source)
     }
     xl6SequenceEndV1(owner); return result;
 }
+xvalue* xl6ArrayErasedCloneV1(const xvalue* source)
+{
+    XL6_SequenceLayoutV1 layout; const xvalueconverter* converter;
+    XL6_Sequence* owner=beginRead(source,&layout,&converter);
+    return owner ? clonePinned(owner,&layout,converter) : NULL;
+}
 xvalue* xl6ValueCloneV1(const xvalue* source)
 {
-    xerror* incoming=xrtTakeError();
+    xerror* incoming=xrtGetError() ? xrtTakeError() : NULL;
     xl6_error_scope operation={0};
     if (!xl6ErrorScopeBegin(&operation)) {
         xrtErrorFree(incoming);
@@ -191,13 +196,12 @@ xvalue* xl6ValueCloneV1(const xvalue* source)
     XL6_Sequence* owner=NULL; XL6_SequenceLayoutV1 layout;
     const xvalueconverter* converter=NULL;
     int status=xl6SequenceBeginErasedReadRoleV1(source,XL6_SEQUENCE_ARRAY_V1,&owner,&layout,&converter);
-    if (owner) xl6SequenceEndV1(owner);
-    xvalue* result=status<0 ? NULL : status ? xl6ArrayErasedCloneV1(source) : xrtValueClone(source);
+    xvalue* result=status<0 ? NULL : status ? clonePinned(owner,&layout,converter) : xrtValueClone(source);
     if (!result || xrtGetError()) xl6ErrorScopeCaptureFailure(&operation);
     if (operation.failed) { consume(result); result=NULL; }
     xl6_error_result outcome=xl6ErrorScopeEnd(&operation);
     if (!outcome.ok) { xrtErrorFree(incoming); xrtSetErrorTake(outcome.error); }
-    else xrtSetErrorTake(incoming);
+    else if (incoming) xrtSetErrorTake(incoming);
     return result;
 }
 bool xl6ArrayErasedClearV1(const xvalue* source)
