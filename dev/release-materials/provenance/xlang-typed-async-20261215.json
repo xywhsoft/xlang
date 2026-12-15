@@ -1,0 +1,527 @@
+{
+  "date": "2026-12-15",
+  "platform": "Windows x64 standalone TCC. Isolated compiler drivers and packed SDK. No release installation changed.",
+  "commits": {
+    "baseline": "f622f1fb96c3803b4e3365976af061ff7074e16f",
+    "runtime": "8171a39be2e42a61bd214397fe3ac10e67e4c8bc",
+    "compiler": "9ae2a18088e4ef06aaf19ffbf6ce95fb98654240",
+    "regression": "015a1f3f20ff2c56ae2b4613cc237977b4c587b0"
+  },
+  "method": [
+    "Each pair uses the same source and output paths. Run JIT, build the checked module, build and run the standalone PE. Check exit status, stdout and stderr. Check objdump -p for imports of xl, xlc, xrt and xruntime. Each before/after array contains the file length and virtual size of .text in bytes. File alignment and paths can change the total.",
+    "Check generated module.c, xl6_xrt_impl.c and gcc -E -dM for transitive XRT_FEATURE_VALUE. All 12 optimized rows lost VALUE and retained the queued executor, Watch registration, native Future policy and module drain. All six controls kept identical generated C, implementation, PE length and .text size.",
+    "The compiler harness isolates unrelated parallel code generation work. Repeat all 18 candidates with the final serialized object pack. The final registry macro line formatting also yielded an identical GCC compiler unit object.",
+    "Typed variants are private to exact standalone executable plans with an audited root set and verified stack slots and payloads. Checked modules, debug, exported, dynamically boxed and unreviewed roots use ordinary policies. No public ABI or scheduling changes."
+  ],
+  "linkage": {
+    "integerWorkerRemoved": [
+      "XRT_MODULE_FUTURE_COMBINE",
+      "XRT_MODULE_TASK_GROUP",
+      "XRT_MODULE_VALUE",
+      "XRT_MODULE_VALUE_CONTAINER",
+      "XRT_MODULE_VALUE_GRAPH",
+      "XRUNTIME_MODULE_RUNTIME_CALL",
+      "XRUNTIME_MODULE_RUNTIME_TYPE",
+      "XRUNTIME_MODULE_RUNTIME_TYPE_STRING_VALUE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_FUTURE",
+      "XRUNTIME_MODULE_RUNTIME_VALUE_TYPE",
+      "XRUNTIME_MODULE_TYPED_ARRAY",
+      "XRUNTIME_MODULE_TYPED_ARRAY_VALUE"
+    ],
+    "integerWorkerKept": [
+      "XRT_MODULE_MEMORY",
+      "XRT_MODULE_ATOMIC",
+      "XRT_MODULE_THREAD",
+      "XRT_MODULE_MUTEX",
+      "XRT_MODULE_COND",
+      "XRT_MODULE_ERROR",
+      "XRT_MODULE_FUTURE",
+      "XRT_MODULE_ONCE",
+      "XRT_MODULE_STRING",
+      "XRT_MODULE_TEMP_MEMORY",
+      "XRT_MODULE_THREAD_KEY",
+      "XRT_MODULE_CONSOLE",
+      "XRT_MODULE_FUTURE_CONTINUE",
+      "XRT_MODULE_CANCEL"
+    ],
+    "producerObjects": 5,
+    "additionalRawObjectBytes": 92206,
+    "objectTextBeforeAfter": {
+      "xl6_capture": [
+        6150,
+        5132
+      ],
+      "xl6_future_payload": [
+        3136,
+        1463
+      ],
+      "xl6_future_wait": [
+        6700,
+        5655
+      ],
+      "xl6_ownership_catalog": [
+        30072,
+        29668
+      ],
+      "xl6_ownership_domain_future_payload": [
+        239,
+        167
+      ]
+    },
+    "description": "Sum of TCC .text and .text.* sections for each object. Full profile sections matched their previous bodies byte for byte. nm -u found no xrtValue, callback wait, task group, combine, closure, cell, generator or value iterator references in the specialized objects. Most of the PE reduction comes from cutting transitive dependencies."
+  },
+  "pairs": {
+    "input": {
+      "before": [
+        796160,
+        724948
+      ],
+      "after": [
+        359424,
+        328724
+      ],
+      "featureValueAfter": false,
+      "xl": [
+        "async func source(int n) as int",
+        "    return n+1",
+        "end",
+        "async func worker(future<int> input) as int",
+        "    return (await input) + 1",
+        "end",
+        "assert (await worker(source(40))) == 42"
+      ],
+      "savedPE": 436736,
+      "savedText": 396224
+    },
+    "awaitInside": {
+      "before": [
+        796160,
+        724788
+      ],
+      "after": [
+        358912,
+        328580
+      ],
+      "featureValueAfter": false,
+      "xl": [
+        "async func source(int n) as int",
+        "    return n+1",
+        "end",
+        "async func worker(int input) as int",
+        "    return await source(input)",
+        "end",
+        "assert (await worker(41))==42"
+      ],
+      "savedPE": 437248,
+      "savedText": 396208
+    },
+    "stdlib_async_worker_trim": {
+      "before": [
+        806400,
+        735124
+      ],
+      "after": [
+        369152,
+        338916
+      ],
+      "featureValueAfter": false,
+      "fixture": "test/cases/stdlib_async_worker_trim.xl",
+      "savedPE": 437248,
+      "savedText": 396208
+    },
+    "regexOnly": {
+      "before": [
+        958976,
+        850020
+      ],
+      "after": [
+        520704,
+        453812
+      ],
+      "featureValueAfter": false,
+      "xl": [
+        "async func sourceText() as string",
+        "    return \"za\"",
+        "end",
+        "",
+        "async func matches() as bool",
+        "    string text = await sourceText()",
+        "    return Regex(\"a\").at(text, start = 1) != null",
+        "end",
+        "",
+        "assert await matches()"
+      ],
+      "savedPE": 438272,
+      "savedText": 396208
+    },
+    "stdlib_regex_presence_worker_trim": {
+      "before": [
+        971776,
+        862340
+      ],
+      "after": [
+        555520,
+        486052
+      ],
+      "featureValueAfter": false,
+      "fixture": "test/cases/stdlib_regex_presence_worker_trim.xl",
+      "savedPE": 416256,
+      "savedText": 376288
+    },
+    "awaitInsideString": {
+      "before": [
+        800768,
+        729588
+      ],
+      "after": [
+        363520,
+        333380
+      ],
+      "featureValueAfter": false,
+      "xl": [
+        "async func sourceText() as string",
+        "    return \"za\"",
+        "end",
+        "async func worker() as bool",
+        "    string text=await sourceText()",
+        "    return text==\"za\"",
+        "end",
+        "assert await worker()"
+      ],
+      "savedPE": 437248,
+      "savedText": 396208
+    },
+    "awaitPair": {
+      "before": [
+        801792,
+        730020
+      ],
+      "after": [
+        364032,
+        333812
+      ],
+      "featureValueAfter": false,
+      "xl": [
+        "async func source(int n) as int",
+        "    return n+1",
+        "end",
+        "async func worker(int input) as int",
+        "    int middle=await source(input)",
+        "    return await source(middle)",
+        "end",
+        "assert (await worker(40))==42"
+      ],
+      "savedPE": 437760,
+      "savedText": 396208
+    },
+    "errorControl": {
+      "before": [
+        802816,
+        731460
+      ],
+      "after": [
+        365568,
+        335252
+      ],
+      "featureValueAfter": false,
+      "xl": [
+        "async func source(int n) as int",
+        "    assert n>=0",
+        "    return n",
+        "end",
+        "async func worker(int n) as int",
+        "    try",
+        "        return await source(n)",
+        "    catch reason",
+        "        if reason.kind==\"AssertionError\" then return 42 end",
+        "    end",
+        "    return 0",
+        "end",
+        "assert (await worker(-1))==42"
+      ],
+      "savedPE": 437248,
+      "savedText": 396208
+    },
+    "mixed": {
+      "before": [
+        819200,
+        746548
+      ],
+      "after": [
+        380928,
+        350340
+      ],
+      "featureValueAfter": false,
+      "xl": [
+        "async func text(string s) as string",
+        "    return s + \"!\"",
+        "end",
+        "async func combined(string prefix, future<string> f) as string",
+        "    string left = await f",
+        "    string right = await text(prefix)",
+        "    return left + right",
+        "end",
+        "assert await combined(\"r\",text(\"l\")) == \"l!r!\""
+      ],
+      "savedPE": 438272,
+      "savedText": 396208
+    },
+    "intPrint": {
+      "before": [
+        810496,
+        737780
+      ],
+      "after": [
+        373248,
+        341572
+      ],
+      "featureValueAfter": false,
+      "xl": [
+        "async func source(int n) as int",
+        "    return n+1",
+        "end",
+        "async func worker(int input) as int",
+        "    int middle=await source(input)",
+        "    return await source(middle)",
+        "end",
+        "assert (await worker(40))==42",
+        "print(await worker(40))"
+      ],
+      "savedPE": 437248,
+      "savedText": 396208
+    },
+    "errorRef": {
+      "before": [
+        805376,
+        733924
+      ],
+      "after": [
+        368128,
+        337716
+      ],
+      "featureValueAfter": false,
+      "xl": [
+        "async func copy(error old) as error",
+        "    return old",
+        "end",
+        "async func worker(error old) as error",
+        "    return await copy(old)",
+        "end",
+        "try",
+        "    throw ValueError \"kept\"",
+        "catch reason",
+        "    error value = await worker(reason)",
+        "    assert value.kind==\"ValueError\" and value.message==\"kept\"",
+        "end"
+      ],
+      "savedPE": 437248,
+      "savedText": 396208
+    },
+    "cancel": {
+      "before": [
+        799232,
+        727908
+      ],
+      "after": [
+        361984,
+        331700
+      ],
+      "featureValueAfter": false,
+      "xl": [
+        "async func source() as int",
+        "    return 42",
+        "end",
+        "async func worker() as int",
+        "    return await source()",
+        "end",
+        "if true",
+        "    auto job = worker()",
+        "    task.cancel(job)",
+        "    try",
+        "        int answer = await job",
+        "        assert answer==42",
+        "    catch reason",
+        "        assert reason.kind==\"CancelledError\"",
+        "    end",
+        "end"
+      ],
+      "savedPE": 437248,
+      "savedText": 396208
+    },
+    "boxed": {
+      "before": [
+        845824,
+        769733
+      ],
+      "after": [
+        845824,
+        769733
+      ],
+      "featureValueAfter": true,
+      "xl": [
+        "async func source() as var",
+        "    return 42",
+        "end",
+        "async func worker() as int",
+        "    return int(await source())",
+        "end",
+        "assert await worker()==42"
+      ],
+      "savedPE": 0,
+      "savedText": 0
+    },
+    "export": {
+      "before": [
+        962560,
+        866068
+      ],
+      "after": [
+        962560,
+        866068
+      ],
+      "featureValueAfter": true,
+      "xl": [
+        "async func source() as int",
+        "    return 42",
+        "end",
+        "async func worker() as int",
+        "    return await source()",
+        "end",
+        "export func exported() as int",
+        "    return 7",
+        "end",
+        "assert (await worker())==42 and exported()==7"
+      ],
+      "savedPE": 0,
+      "savedText": 0
+    },
+    "genBoxed": {
+      "before": [
+        850944,
+        774437
+      ],
+      "after": [
+        850944,
+        774437
+      ],
+      "featureValueAfter": true,
+      "xl": [
+        "async func source(int n) as int",
+        "    return n+1",
+        "end",
+        "async func worker(int input) as int",
+        "    return await source(input)",
+        "end",
+        "assert (await worker(41))==42",
+        "func numbers() as generator<var>",
+        "    yield 5",
+        "    yield 7",
+        "end",
+        "int n=0",
+        "for v in numbers()",
+        "    n+=int(v)",
+        "end",
+        "assert n==12"
+      ],
+      "savedPE": 0,
+      "savedText": 0
+    },
+    "global": {
+      "before": [
+        795648,
+        724356
+      ],
+      "after": [
+        795648,
+        724356
+      ],
+      "featureValueAfter": true,
+      "xl": [
+        "async func number() as int",
+        "    return 9",
+        "end",
+        "async func step() as int",
+        "    return await number()",
+        "end",
+        "future<int> globalTask = step()",
+        "assert await globalTask == 9"
+      ],
+      "savedPE": 0,
+      "savedText": 0
+    },
+    "stdlib_async_worker_boxed_trim": {
+      "before": [
+        845824,
+        769733
+      ],
+      "after": [
+        845824,
+        769733
+      ],
+      "featureValueAfter": true,
+      "fixture": "test/cases/stdlib_async_worker_boxed_trim.xl",
+      "savedPE": 0,
+      "savedText": 0
+    },
+    "stdlib_async_ready_global_trim": {
+      "before": [
+        677888,
+        613828
+      ],
+      "after": [
+        677888,
+        613828
+      ],
+      "featureValueAfter": true,
+      "fixture": "test/cases/stdlib_async_ready_global_trim.xl",
+      "savedPE": 0,
+      "savedText": 0
+    }
+  },
+  "tests": [
+    "Product trim table with isolated compiler driver and per-artifact preprocessing passed 194/194. 180 had no XRT_FEATURE_VALUE. The boxed worker is a new positive VALUE control.",
+    "Artifact runtime contract checked all 2202256 dependency pairs, 4049 native symbol near misses and 24 fixtures including invalid late additions, existing producer fallback and debug mode.",
+    "A source-only test package kept the specialization. Adding xl6ErrorScopeBegin, xl6GeneratorRuntimeV3Get, xl6ClosureRuntimeV1Get, xl6PayloadResolveOwned or xl6PayloadReadFutureV1 individually restored the full graph and VALUE. JIT and standalone runs passed and checked modules built.",
+    "Windows GCC -O0 and -O2 tested 600 observations, 1500 ordinary and 1200 typed Future payload cases per respective lane, seven allocation prefixes and 32 single-worker barriers per lane. The typed root harness uses error captures. The C host JIT and AOT smoke tests exercised the ordinary ABI.",
+    "Generated input worker with a single worker thread and a test barrier after successful Watch registration. GCC on Windows and Linux at -O0 and -O2. Per run 33 resolutions, 33 rejections, 33 input cancellations and 33 output cancellations. All 528 suspensions observed pending first and the expected terminal state. Debug live counts and bytes were zero at entry and exit with unchanged double and invalid free counters.",
+    "Same-source ordinary queued callback proof passed 52 phases with the Windows SDK and src/compile include paths. Five VFS unit tests passed. 1658 serialized objects. Runtime and compiler VFS freshness checks passed.",
+    "Seven normal and cancellation programs completed successfully on 36 repeated launches per compiler. The unawaited launch control is recorded separately."
+  ],
+  "remainingValueCases": [
+    "ready_future_global",
+    "generator_string_global",
+    "async_worker_boxed",
+    "checked_bytes",
+    "nullable_bytes_cast",
+    "var_number_text",
+    "hmac_digest_mixed",
+    "hmac_buffer_digest_mixed",
+    "chacha20_mixed",
+    "crypto_buffer_hex_mixed",
+    "crypto_byte_pairs_mixed",
+    "digest_stream_mixed",
+    "class_lifetime",
+    "typed_set"
+  ],
+  "openCases": [
+    {
+      "probe": "unawaited local Future",
+      "xl": [
+        "async func source(int n) as int",
+        "    return n+1",
+        "end",
+        "async func worker(int n) as int",
+        "    return await source(n)",
+        "end",
+        "func launch()",
+        "    auto result = worker(41)",
+        "end",
+        "launch()"
+      ],
+      "observed": "Exit 1 with empty stdout and stderr on 36/36 additional standalone launches on both builds. Excluded from the successful pairs. Investigate teardown admission while the queue has active unfinished work. Preserve the existing nonblocking retirement policy pending separate investigation."
+    },
+    "Global Future and generator storage still requires ownership views and resident policy identity. Audit these with live graph and retirement controls before narrowing the producer set.",
+    "Audit the class_lifetime fixture separately. It still includes VALUE_GRAPH. The static async policy does not cover class finalizers, dynamic casts, boxed containers or mixed crypto calls."
+  ]
+}
