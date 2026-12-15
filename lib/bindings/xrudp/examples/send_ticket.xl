@@ -1,0 +1,29 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto pool = r.Datagrams.open(r.Datagrams.configInit())
+    try
+        auto channel = r.Datagrams.channelInit()
+        channel.Id = c_uint(1)
+        channel.Mode = r.XRUDP_DATAGRAM_ORDERED
+        if pool.configure(channel) != r.XRUDP_OK then throw RuntimeError "通道配置失败" end
+
+        // 时间单位是本地单调时钟的微秒。此处借用固定时间演示。
+        auto status, sequence = pool.write(channel.Id, b"hello", uint64(100))
+        if status != r.XRUDP_OK then throw RuntimeError "写入队列失败" end
+        println("sequence", sequence)
+        auto selected, item, data = pool.peekSend()
+        if selected != r.XRUDP_OK then throw RuntimeError "没有可发送的消息" end
+        println("ready", data == b"hello")
+
+        // 用 100 字节的完整报文模拟传输层已接收发送任务。
+        // 实际发送被拒绝时应保留队列，不调用 sent。
+        if pool.sent(item.Ticket, c_uint(100)) != r.XRUDP_OK then throw RuntimeError "发送确认失败" end
+        auto check, state = pool.state()
+        if check != r.XRUDP_OK then throw RuntimeError "读取统计失败" end
+        println("sent", state.Sent)
+    finally
+        pool.close()
+    end
+    return 0
+end

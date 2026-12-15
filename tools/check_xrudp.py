@@ -1,0 +1,314 @@
+"""Audit all XRUDP declarations and verify wire, replay and datagram contracts with xl."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+from check_xhttp_client import BINDINGS, verify
+from check_xjwt import ROOT, run, sha256
+from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, inventory, render
+from snapshot_xrt_extlibs import read_blobs
+from stage_xjwt_dynamic import write_text, xrt_imports
+from xrt_declaration_probe import declaration_probe, field_names
+
+
+PACKAGE = BINDINGS / "xrudp"
+HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
+CONTRACTS = {
+    "wire_contract": "xrudp packet golden bytes, truncation, ranges and unchanged destinations passed",
+    "frame_contract": "xrudp frame iteration, bounds and cursor preservation passed",
+    "replay_contract": "xrudp replay shifts, high water and word bounds passed",
+    "buffer_contract": "xrudp protected buffers passed",
+    "datagram_contract": "xrudp datagram contract passed",
+    "datagram_errors": "xrudp configuration, backpressure, clocks, expiry and trimming passed",
+    "datagram_latest": "xrudp immutable tickets, retained snapshots, replacement and abort passed",
+    "datagram_arrival": "xrudp receive admission, stale suppression, retry and empty records passed",
+    "owner_contract": "xrudp creator thread and alias invalidation passed",
+    "allocation_contract": "xrudp allocation rollback, snapshot retry and fixed-memory operations passed",
+}
+EXAMPLES = {
+    "packet": "packet bytes 51\nsame payload true",
+    "frames": "frames 2\nbody bytes 0\nbody bytes 2",
+    "replay": "new true\nlargest before 0\nlargest after 42\nduplicate true",
+    "send_ticket": "sequence 1\nready true\nsent 1",
+    "read_retry": "required 5\nsame ticket true\nreceived true",
+    "latest": "latest 3\nreplaced 1\nstale 1\nexpired 1",
+}
+MODULES = ("WIRE", "DATAGRAM")
+
+
+def lock_inputs(xrt, out):
+    lock, index = (json.loads(p.read_bytes()) for p in (BASELINE, DEFAULT_OUT))
+    product = lock["products"]["xrudp"]
+    header = product["declarationHeader"]
+    revision = lock["revision"]
+    if revision != index["revision"]:
+        raise ValueError("rebuild the XRT inventory")
+    items = [product["implementationHeader"], header, product["manifest"], *product["licenses"], lock["rootLicense"]]
+    blobs = read_blobs(xrt, revision, [item["path"] for item in items])
+    for item in items:
+        if hashlib.sha256(blobs[item["path"]]).hexdigest() != item["sha256"]:
+            raise ValueError(f"unexpected upstream input: {item['path']}")
+    for key in (items[0], *items[3:]):
+        if sha256(PACKAGE / "vendor" / Path(key["path"]).name) != key["sha256"]:
+            raise ValueError(f"restage upstream file: {key['path']}")
+    table = dict(product="xrudp", revision=revision, header=header, **inventory(blobs[header["path"]].decode("utf8")))
+    path = out / "xrudp.json"
+    path.write_bytes(render(table))
+    if sha256(path) != index["products"]["xrudp"]["inventorySha256"]:
+        raise ValueError("xrudp inventory changed")
+    return table
+
+
+def selected(items):
+    guards = {f"if defined(XRUDP_FEATURE_RUDP_{module})" for module in MODULES}
+    return {name: rows for name, rows in items.items() if guards.intersection(rows[0]["guards"])}
+
+
+# Native function names come from the inventory. The binding targets and
+# physical arguments below are independent of the declarations being tested.
+# Empty call expressions denote direct declarations.
+OPERATIONS = {
+    "PacketDecode": ("Wire.packetDecode", "xl6RudpPacketDecode", "input, size, &packet"),
+    "PacketEncode": ("Wire.packetEncode", "xl6RudpPacketEncode", "output, capacity, written, &h, payload, size"),
+    "FrameNext": ("Wire.frameNext", "xl6RudpFrameNext", "input, size, &offset, &frame"),
+    "FrameAppend": ("Wire.frameAppend", "xl6RudpFrameAppend",
+                    "output ? (unsigned char*)output + offset : NULL, capacity - offset, written, "
+                    "(xrudpframetype)type, flags, body, size"),
+    "FramesValidate": ("Wire.framesValidate", "xl6RudpFramesValidate", "input, size, count"),
+    "ReplayInit": ("Replay.init", "xrtRudpReplayInit", ""),
+    "ReplayCheck": ("Replay.check", "xrtRudpReplayCheck", ""),
+    "ReplayAccept": ("Replay.accept", "xrtRudpReplayAccept", ""),
+    "DatagramConfigInit": ("Datagrams.configInit", "xrtRudpDatagramConfigInit", ""),
+    "DatagramChannelInit": ("Datagrams.channelInit", "xrtRudpDatagramChannelInit", ""),
+    "DatagramAllocationSize": ("Datagrams.allocationSize", "xl6RudpDatagramAllocationSize", "config, output"),
+    "DatagramCreate": ("Datagrams.open", "xl6RudpDatagramCreate", "config, output"),
+    "DatagramDestroy": ("Datagrams.close", "xrtRudpDatagramDestroy", "raw"),
+    "DatagramAbort": ("Datagrams.abort", "xrtRudpDatagramAbort", ""),
+    "DatagramConfigure": ("Datagrams.configure", "xrtRudpDatagramConfigure", ""),
+    "DatagramChannelState": ("Datagrams.channelState", "xl6RudpDatagramChannelState", "pool, id, output"),
+    "DatagramState": ("Datagrams.state", "xl6RudpDatagramState", "pool, output"),
+    "DatagramWrite": ("Datagrams.write", "xl6RudpDatagramWrite", "pool, id, data, size, now, deadline, &value"),
+    "DatagramMaintain": ("Datagrams.maintain", "xrtRudpDatagramMaintain", ""),
+    "DatagramPeekSend": ("Datagrams.peekSend", "xl6RudpDatagramPeekSend", "pool, &view"),
+    "DatagramSent": ("Datagrams.sent", "xrtRudpDatagramSent", ""),
+    "DatagramTrimSend": ("Datagrams.trimSend", "xl6RudpDatagramTrimSend", "pool, maximum, count"),
+    "DatagramInput": ("Datagrams.input", "xrtRudpDatagramInput", ""),
+    "DatagramPeek": ("Datagrams.peek", "xl6RudpDatagramPeek", "pool, info"),
+    "DatagramRead": ("Datagrams.read", "xl6RudpDatagramRead", "pool, output, capacity, now, info"),
+}
+DIRECT_RECORDS = {
+    "DatagramConfig": "c_uint c_uint c_uint c_uint",
+    "DatagramChannel": "c_uint c_uchar c_uchar c_ushort bool uint64",
+    "DatagramInfo": "c_uint c_uint uint64 uint64 uint64 uint64 bool",
+    "DatagramState": "DatagramConfig " + "c_uint " * 5 + "uint64 " * 17 + "bool",
+    "DatagramChannelState": "DatagramChannel uint64 uint64 c_uint c_uint c_uint",
+}
+PROJECTED = {
+    "xrudpwireheader": ("Type PayloadSize KeyEpoch ConnectionId PacketNumber", "Header", "WireHeader",
+                        "Type PayloadSize KeyEpoch ConnectionHigh ConnectionLow PacketNumber",
+                        "c_uint c_ushort c_uint uint64 uint64 uint64"),
+    "xrudpwirepacket": ("Header Payload", "Packet", "WirePacket", "Header PayloadOffset", "WireHeader c_size"),
+    "xrudpwireframe": ("Type Flags Size Data", "Frame", "WireFrame", "Type Flags Size DataOffset Next",
+                       "c_uint c_uchar c_ushort c_size c_size"),
+}
+BYTE_CONSTANTS = {"XRUDP_STREAM_FIN", "XRUDP_DATAGRAM_SEQUENCED", "XRUDP_DATAGRAM_INDEPENDENT",
+                  "XRUDP_DATAGRAM_ORDERED", "XRUDP_DATAGRAM_LATEST"}
+
+
+def language_mapping(table, manifest):
+    artifact = manifest["artifact"]
+    if (artifact["xlSources"] != ["src/wire.xl", "src/datagram.xl"]
+            or artifact["cSources"] != ["native/xrudp.c", "native/wire.c", "native/datagram.c"]
+            or artifact["xrtModules"] != ["XRT_MODULE_CORE"] or artifact["includeDirs"] != ["include"]):
+        raise ValueError("unexpected XRUDP module selection")
+    language = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in artifact["xlSources"])
+    native = "\n".join((PACKAGE / name).read_text(encoding="utf8") for name in
+                       (*artifact["cSources"], "include/xlang_xrudp_wire.h", "include/xlang_xrudp_datagram.h"))
+    source = " ".join(native.split())
+    constants = {}
+    expected = selected(table["macros"]) | selected(table["enumerators"])
+    for kind, key, value in re.findall(r"^export const (\w+) (\w+) = (\d+)$", language, re.M):
+        if key not in expected or key in constants:
+            raise ValueError(f"unexpected or duplicate constant {key}")
+        required = ("c_int" if expected[key][0].get("owner") == "xrudpresult" else
+                    "c_uchar" if key in BYTE_CONSTANTS else
+                    "uint64" if key == "XRUDP_DATAGRAM_LIFETIME_MAX_US" else "c_uint")
+        if kind != required:
+            raise ValueError(f"wrong type for {key}")
+        constants[key] = int(value)
+    if set(constants) != set(expected):
+        raise ValueError("incomplete XRUDP constants")
+
+    def record(native_name, public, names, types):
+        block, = re.findall(rf'^export extern "{native_name}" struct {public} .*?\n(.*?)^end$', language, re.S | re.M)
+        if [row.split() for row in block.splitlines()] != [[t, k] for t, k in zip(types.split(), names, strict=True)]:
+            raise ValueError(f"review XRUDP record {public}")
+
+    # Address is declared alongside the codec but is first used by later
+    # transport APIs. Keep its ABI in the full probe, outside current coverage.
+    fields = {key: list(field_names(row[0].get("fieldDeclarations", [])))
+              for key, row in selected(table["records"]).items() if key != "xrudpaddress"}
+    for public, kinds in DIRECT_RECORDS.items():
+        name = "xrudp" + public.lower()
+        record(name, public, fields[name], kinds)
+    for key, (original, alias, public, names, kinds) in PROJECTED.items():
+        if fields[key] != original.split():
+            raise ValueError(f"review XRUDP projection {key}")
+        record("XL6Rudp" + alias, public, names.split(), kinds)
+    if (len(fields) != 13 or fields["xrudpreplay"] != ["Largest", "Bits"]
+            or fields["xrudpdatagramview"] != ["Info", "Data"]
+            or selected(table["callbacks"]) or selected(table["callbackFields"])):
+        raise ValueError("unexpected XRUDP types")
+
+    blocks = dict(re.findall(r'^export (?:extern "\w+\*" )?class (\w+).*?\n(.*?)^end$', language, re.M | re.S))
+    mapping = {}
+    for suffix, (public, target, args) in OPERATIONS.items():
+        name = "xrtRudp" + suffix
+        owner, method = public.split(".")
+        call = rf'extern "{target}" .*? func {method}\('
+        if suffix == "DatagramDestroy":
+            if ('extern "xrtRudpDatagramDestroy"' not in language
+                    or '@c_result("local_drop") func _destroyDatagrams(Datagrams pool)' not in language):
+                raise ValueError("missing native rollback")
+            call = r'extern "xl6ForeignViewCloseV1" .*?@c_control\(0\).*? func close\('
+        rows = [line for line in blocks[owner].splitlines() if re.search(call, line)]
+        spans = suffix in {"PacketEncode", "PacketDecode", "FrameNext", "FrameAppend", "FramesValidate",
+                           "DatagramInput", "DatagramWrite"}
+        if not rows or len(rows) != 1 + int(spans):
+            raise ValueError(f"missing or duplicate declaration for {name}")
+        if spans and ("bytes " not in rows[0] or rows[0].replace("bytes ", "Buffer ") != rows[1]
+                      or '"const void*","size_t"' not in rows[0]):
+            raise ValueError(f"review bytes and Buffer overloads for {name}")
+        if args:
+            function = "dropDatagrams" if suffix == "DatagramDestroy" else target
+            body, = re.findall(rf'\b{function}\([^;{{}}]*\)\s*{{(.*?)^}}', native, re.M | re.S)
+            if f"{name}({args})" not in " ".join(body.split()):
+                raise ValueError(f"unexpected call to {name}")
+        mapping[name] = public
+    if mapping.keys() != selected(table["functions"]).keys():
+        raise ValueError("review the XRUDP API surface")
+    contracts = (
+        '@factory(0,_resetReplay) @c_inplace("xrudpreplay") func open() as Replay',
+        '@factory(1,0,_destroyDatagrams) func open(DatagramConfig config) as Datagrams',
+        '@c_outputs(1,2,3) @c_status(1) @c_output_view(3,"bytes") func peekSend() as (c_int, DatagramInfo, bytes)',
+        '@c_outputs(-1,1) func peekSendInfo() as (c_int, DatagramInfo)',
+        '@c_outputs(-1,4) func read(Buffer? output, uint64 nowUs) as (c_int, DatagramInfo)',
+        '@c_output(3,1) @c_output_view(3,"bytes") func slice(bytes input, c_size offset, c_size size) as bytes',
+        '@c_outputs(-1,2) func packetEncodeInPlace(Buffer output, WireHeader header, c_size payloadOffset=0)',
+        '@c_outputs(-1,2) func frameAppendInPlace(Buffer output, c_uint kind, c_uchar flags, c_size start, c_size size, c_size offset=0)',
+        '@c_const(0) func largest() as uint64', '@c_output(2,1) func word(c_size index) as uint64',
+    )
+    projections = (
+        "#define xl6RudpReplayInit xrtRudpReplayInit", "#define xl6RudpReplayReset xrtRudpReplayInit",
+        ".Destroy = dropReplay, .DestroyUnadopted = dropReplay", ".Destroy = dropDatagrams",
+        "index >= XRUDP_REPLAY_WORDS", "*output = window->Bits[index]", "return window->Largest",
+        "h->Type, h->PayloadSize, h->KeyEpoch, readWord(h->ConnectionId), readWord(h->ConnectionId + 8), h->PacketNumber",
+        "writeWord(h.ConnectionId, header->ConnectionHigh)", "writeWord(h.ConnectionId + 8, header->ConnectionLow)",
+        "packet.Payload - (const unsigned char*)input", "frame.Data - (const unsigned char*)input",
+        "output->Next = offset", "offset > input.Size || size > input.Size - offset",
+        "offset > capacity || header->PayloadSize > capacity - offset", "start > capacity || size > capacity - start",
+        "*output = (xbytesview){view.Data, view.Info.Size}", "if (result == XRUDP_OK) *sequence = value",
+    )
+    if (any(language.count(item) != 1 for item in contracts) or any(item not in source for item in projections)
+            or source.count("xrtRudpDatagramPeekSend(pool, &view)") != 2 or source.count("*info = view.Info") != 2):
+        raise ValueError("review lifetime, range or output projection")
+    mapping["xrtRudpReplayInit"] += " / Replay.open"
+    mapping["xrtRudpPacketEncode"] += " / Wire.packetEncodeInPlace"
+    mapping["xrtRudpFrameAppend"] += " / Wire.frameAppendInPlace"
+    mapping["xrtRudpDatagramPeekSend"] += " / Datagrams.peekSendInfo"
+    return mapping, constants, fields
+
+
+def audit(xrt, sdk, out):
+    out.mkdir(parents=True)
+    table = lock_inputs(xrt, out)
+    env = dict(os.environ)
+    flags = ["gcc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-I", sdk, "-I", PACKAGE / "include"]
+    manifest = json.loads((PACKAGE / "xlang.package.json").read_bytes())
+    mapping, constants, fields = language_mapping(table, manifest)
+    single = (PACKAGE / "vendor/xrudp.h").read_text(encoding="utf8")
+    # The feature table normally precedes declarations in an upstream build.
+    modules = sorted(set(re.findall(r"^#define (XRT_MODULE_\w+)", single, re.M)))
+    full = out / "full.c"
+    write_text(full, "".join("#define " + key + "\n" for key in modules) +
+               '#include <xrt.h>\n#define XRUDP_MODULE_ALL\n#define XRUDP_IMPLEMENTATION\n#include "../vendor/xrudp.h"\n')
+    probe = out / "abi.c"
+    write_text(probe, declaration_probe(table, constants, include='#include "full.c"', api="XRUDP_API"))
+    with probe.open("a", encoding="utf8", newline="\n") as f:
+        f.write("TYPE(uint32_t, unsigned int); TYPE(uint16_t, unsigned short); TYPE(uint8_t, unsigned char);\n")
+        f.write("TYPE(xrudpresult, unsigned int); TYPE(xrudppackettype, unsigned int); TYPE(xrudpframetype, unsigned int);\n")
+    run([*flags, "-fsyntax-only", probe], out, env)
+    catalog = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
+
+    # The full amalgamation gives a few helpers external linkage. Review
+    # these against the locked internal declarations, never as public API.
+    internal = single.split("/* internal: extlibs/xrudp/src/internal/", 1)[1].split("/* source:", 1)[0]
+    private = set(re.findall(r"^\w+\*?\s+(xrudp__\w+)\s*\(", internal, re.M))
+    if len(private) != 14 or private.intersection(table["functions"]):
+        raise ValueError("review the internal xrudp declarations")
+
+    def compile_object(source, obj, options, expected, helpers=frozenset()):
+        run([*flags, *options, "-c", source, "-o", obj], out, env, timeout=240)
+        symbols = run(["nm", "-g", "--defined-only", obj], out, env)
+        public = set(re.findall(r"^\w+\s+T\s+(\S+)$", symbols, re.M))
+        if delta := public ^ (expected | helpers):
+            raise ValueError(f"unexpected exports in {obj.name}: {sorted(delta)}")
+        imports = xrt_imports(obj, out, env)
+        return dict(exports=sorted(public - helpers), internal=sorted(helpers), resident=sorted(catalog.intersection(imports)),
+                    missing=sorted(set(imports) - catalog), objectSha256=sha256(obj))
+
+    complete = compile_object(full, out / "full.o", [], table["functions"].keys(), private)
+    options = ["-D" + key for key in manifest["artifact"]["xrtModules"]]
+    candidate = compile_object(PACKAGE / "native/xrudp.c", out / "codec.o", options, mapping.keys())
+    if candidate["missing"] or candidate["resident"] != ["xrtFree", "xrtMalloc", "xrtSecureZero"]:
+        raise ValueError("unexpected XRUDP wire or datagram host dependencies")
+    result = dict(revision=table["revision"], implementationSha256=sha256(PACKAGE / "vendor/xrudp.h"),
+                  sdkSha256=sha256(sdk / "xrt.h"), hostSha256=sha256(HOST),
+                  inventorySha256=sha256(out / "xrudp.json"), probeSha256=sha256(probe), unitSha256=sha256(full),
+                  compiler=run(["gcc", "--version"], out, env).splitlines()[0], coreModules=modules,
+                  counts={key: len(table[key]) for key in ("functions", "aliases", "records", "macros",
+                                                           "enumerators", "callbacks", "callbackFields")},
+                  fields=sum(len(list(field_names(r[0].get("fieldDeclarations", [])))) for r in table["records"].values()),
+                  diagnostic=complete, codec=candidate, mapping=mapping, constants=constants, codecFields=fields,
+                  mappedCallbacks=sorted(selected(table["callbacks"])),
+                  mappedCallbackFields=sorted(selected(table["callbackFields"])),
+                  unmapped=sorted(table["functions"].keys() - mapping.keys()))
+    write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
+    return result
+
+
+def check_installed(package):
+    artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
+    for name in (*artifact["xlSources"], *(p for p in artifact["cSources"] if p != "native/xrudp.c"),
+                 *(p.relative_to(PACKAGE) for p in (PACKAGE / "include").glob("*.h")), "vendor/xrudp.h", "vendor/LICENSE",
+                 *(p.relative_to(PACKAGE) for p in (PACKAGE / "native").glob("*.inc")),
+                 *(f"examples/{name}.xl" for name in EXAMPLES)):
+        if sha256(package / name) != sha256(PACKAGE / name):
+            raise ValueError(f"restage the native xrudp package before testing {name}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("xl", "out", "xrt"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--source", action="store_true")
+    args = parser.parse_args()
+    xl, out = args.xl.resolve(), args.out.resolve()
+    try:
+        out.mkdir(parents=True)
+        if not args.source:
+            check_installed(xl.parent / "extlibs/xrudp")
+        audit(args.xrt.resolve(), xl.parent / "include", out / "audit")
+        verify(xl, out / "runs", args.source, 180, source_root=PACKAGE, peers=("xrudp",),
+               contracts=CONTRACTS, examples=EXAMPLES)
+    except (ValueError, KeyError, OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"xrudp verification failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

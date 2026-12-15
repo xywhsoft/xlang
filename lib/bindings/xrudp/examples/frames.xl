@@ -1,0 +1,20 @@
+import "xrudp" as r
+
+func main(...) as int
+    // 已经得到明文的两帧，分别为 PING 和带两个零字节的 PADDING。
+    auto input = b"\x01\0\0\0\0\0\0\x02\0\0"
+    auto status, count = r.Wire.framesValidate(input)
+    if status != r.XRUDP_OK then throw RuntimeError "整组帧验证失败" end
+    println("frames", count)
+
+    // 先验证完整输入，再逐帧处理。只有成功时才前移游标。
+    c_size cursor = 0
+    while true
+        auto code, frame = r.Wire.frameNext(input, cursor)
+        if code == r.XRUDP_DONE then break end
+        if code != r.XRUDP_OK then throw RuntimeError "帧读取失败" end
+        println("body bytes", frame.Size)
+        cursor = frame.Next
+    end
+    return 0
+end

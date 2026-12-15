@@ -1,0 +1,52 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto input = Buffer(51)
+    assert input.append(b"XRUDP001\x01\0\0\x03\0\0\0\0\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x01\x02\x03\x04\x05\x06\x07\x08\0\0\0\0\0\0\0\0abc")
+    auto code, packet = r.Wire.packetDecode(input)
+    assert code == r.XRUDP_OK
+    auto output = Buffer(51)
+    assert output.append(b"abc") and output.resize(51)
+    auto shared, size = r.Wire.packetEncodeInPlace(output, packet.Header)
+    assert shared == r.XRUDP_OK and size == 51 and output.toBytes() == input.toBytes()
+    auto refused, zero = r.Wire.packetEncodeInPlace(output, packet.Header, c_size(49))
+    assert refused == r.XRUDP_ARGUMENT and zero == 0 and output.toBytes() == input.toBytes()
+    auto overlapping = Buffer(12)
+    assert overlapping.append(b"\0\0\0\x03\x12\x34\x56\x78") and overlapping.resize(12)
+    auto kind = r.XRUDP_FRAME_STOP_SENDING
+    auto copied, n = r.Wire.frameAppendInPlace(overlapping, kind, c_uchar(0), c_size(0), c_size(8))
+    assert copied == r.XRUDP_OK and n == 12
+    auto before = overlapping.toBytes()
+    assert before == b"\x0e\0\0\x08\0\0\0\x03\x12\x34\x56\x78"
+    auto invalid, skipped = r.Wire.frameAppendInPlace(overlapping, kind, c_uchar(0), c_size(1), c_size(uint64(-1)))
+    assert invalid == r.XRUDP_ARGUMENT and skipped == 0 and overlapping.toBytes() == before
+    auto body = Buffer(3)
+    assert body.append(b"abc")
+    auto status, length = r.Wire.packetEncode(output, packet.Header, body)
+    assert status == r.XRUDP_OK and length == 51 and output.toBytes() == input.toBytes()
+    auto frames = Buffer(4)
+    assert frames.resize(4)
+    auto empty = Buffer(0)
+    auto wrote, count = r.Wire.frameAppend(frames, r.XRUDP_FRAME_PING, c_uchar(0), empty)
+    assert wrote == r.XRUDP_OK and count == 4
+    auto checked, total = r.Wire.framesValidate(frames)
+    assert checked == r.XRUDP_OK and total == 1
+    auto one, frame = r.Wire.frameNext(frames)
+    assert one == r.XRUDP_OK and frame.Next == count
+    auto pool = r.Datagrams.open(r.Datagrams.configInit())
+    auto channel = r.Datagrams.channelInit()
+    channel.Id = c_uint(1)
+    assert pool.configure(channel) == r.XRUDP_OK
+    auto put, sequence = pool.write(channel.Id, body, uint64(2))
+    assert put == r.XRUDP_OK and sequence == 0
+    assert pool.input(channel.Id, false, sequence, body, uint64(3)) == r.XRUDP_OK
+    assert body.resize(0)
+    auto peek, info, data = pool.peekSend()
+    assert peek == r.XRUDP_OK and data == b"abc"
+    assert body.resize(3)
+    auto got, read = pool.read(body, uint64(3))
+    assert got == r.XRUDP_OK and body.toBytes() == data
+    pool.close()
+    println("xrudp protected buffers passed")
+    return 0
+end

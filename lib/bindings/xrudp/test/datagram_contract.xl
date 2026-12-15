@@ -1,0 +1,41 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto cfg = r.Datagrams.configInit()
+    assert cfg.Channels == 16 and cfg.SendCapacity == 32 and cfg.ReceiveCapacity == 32
+    assert cfg.PayloadCapacity == r.XRUDP_DATAGRAM_PAYLOAD_MAX
+    auto rc, size = r.Datagrams.allocationSize(cfg)
+    assert rc == r.XRUDP_OK and size > 0
+    auto queue = r.Datagrams.open(cfg)
+    auto ch = r.Datagrams.channelInit()
+    assert ch.Priority == 1 and ch.Weight == 1 and not ch.ReplacePending
+    ch.Id = c_uint(1)
+    ch.Mode = r.XRUDP_DATAGRAM_ORDERED
+    assert queue.configure(ch) == r.XRUDP_OK
+    auto put, seq = queue.write(ch.Id, b"abc", uint64(1))
+    assert put == r.XRUDP_OK and seq == 1
+    auto check, meta = queue.peekSendInfo()
+    assert check == r.XRUDP_OK and meta.Sequenced and meta.Sequence == seq
+    auto seen, item, data = queue.peekSend()
+    assert seen == r.XRUDP_OK and item.Ticket == meta.Ticket and data == b"abc"
+    assert queue.sent(item.Ticket, c_uint(91)) == r.XRUDP_OK
+    auto none, noItem, emptyData = queue.peekSend()
+    assert none == r.XRUDP_BACKPRESSURE and noItem.Ticket == 0 and emptyData == b""
+    assert queue.input(item.Channel, true, item.Sequence, data, uint64(2)) == r.XRUDP_OK
+    auto peek, ready = queue.peek()
+    assert peek == r.XRUDP_OK and ready.Size == 3
+    auto shortRead, needed = queue.read(null, uint64(2))
+    assert shortRead == r.XRUDP_TRUNCATED and needed.Size == ready.Size
+    auto output = Buffer(3)
+    assert output.resize(3)
+    auto read, full = queue.read(output, uint64(3))
+    assert read == r.XRUDP_OK and full.Sequence == seq and output.toBytes() == data
+    auto report, state = queue.state()
+    assert report == r.XRUDP_OK and state.Sent == 1 and state.Accepted == 1 and state.Read == 1
+    auto byId, stats = queue.channelState(ch.Id)
+    assert byId == r.XRUDP_OK and stats.ReceiveSequence == seq and stats.SendSequence == seq
+    assert queue.abort() == r.XRUDP_OK and queue.abort() == r.XRUDP_DONE
+    queue.close()
+    println("xrudp datagram contract passed")
+    return 0
+end

@@ -1,0 +1,45 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto golden = b"XRUDP001\x01\0\0\x03\0\0\0\0\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x01\x02\x03\x04\x05\x06\x07\x08\0\0\0\0\0\0\0\0abc"
+    auto code, packet = r.Wire.packetDecode(golden)
+    assert code == r.XRUDP_OK and packet.PayloadOffset == r.XRUDP_HEADER_SIZE
+    auto header = packet.Header
+    assert header.Type == r.XRUDP_PACKET_HELLO and header.PayloadSize == 3 and header.KeyEpoch == 0
+    assert header.ConnectionHigh == uint64(72623859790382856)
+    assert header.ConnectionLow == uint64(651345242494996240)
+    assert header.PacketNumber == header.ConnectionHigh
+    auto body = r.Wire.slice(golden, packet.PayloadOffset, c_size(header.PayloadSize))
+    assert body == b"abc"
+    auto output = Buffer(51)
+    assert output.resize(51)
+    auto status, written = r.Wire.packetEncode(output, header, body)
+    assert status == r.XRUDP_OK and written == 51 and output.toBytes() == golden
+    for i in range(51)
+        auto cut = r.Wire.slice(golden, c_size(0), c_size(i))
+        auto truncated, missing = r.Wire.packetDecode(cut)
+        assert truncated == r.XRUDP_TRUNCATED and missing.PayloadOffset == 0 and missing.Header.PacketNumber == 0
+    end
+    auto mismatch, unknown = r.Wire.packetDecode(b"XRUDP000")
+    assert mismatch == r.XRUDP_PROTOCOL_MISMATCH and unknown.Header.Type == 0
+    assert output.resize(50)
+    auto previous = output.toBytes()
+    auto shortBuffer, count = r.Wire.packetEncode(output, header, body)
+    assert shortBuffer == r.XRUDP_LIMIT and count == 0 and output.toBytes() == previous
+    auto badSize, zero = r.Wire.packetEncode(output, header, b"ab")
+    assert badSize == r.XRUDP_ARGUMENT and zero == 0 and output.toBytes() == previous
+    header.ConnectionHigh = uint64(0)
+    header.ConnectionLow = uint64(0)
+    auto malformed, noBytes = r.Wire.packetEncode(output, header, body)
+    assert malformed == r.XRUDP_MALFORMED and noBytes == 0 and output.toBytes() == previous
+    auto huge = c_size(uint64(-1))
+    bool rejected = false
+    try
+        auto outside = r.Wire.slice(golden, c_size(1), huge)
+    catch Error
+        rejected = true
+    end
+    assert rejected and r.Wire.slice(golden, c_size(51), c_size(0)) == b""
+    println("xrudp packet golden bytes, truncation, ranges and unchanged destinations passed")
+    return 0
+end

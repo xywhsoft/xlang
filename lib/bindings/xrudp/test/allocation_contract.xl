@@ -1,0 +1,111 @@
+import "xrudp" as r
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func createPool(r.DatagramConfig cfg) as r.Datagrams
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Datagrams? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Datagrams.open(cfg)
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Datagrams allocation"
+end
+
+func createWindow() as r.Replay
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        r.Replay? owner = null
+        assert failAfter(uint64(i))
+        try
+            owner = r.Replay.open()
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        if owner != null then
+            assert i > 0 and not failed and not injected
+            return owner
+        end
+        assert failed and injected
+    end
+    throw RuntimeError "no successful Replay allocation"
+end
+
+func copyPayload(r.Datagrams pool, uint64 ticket)
+    for i in range(32)
+        bool failed = false
+        bool injected = false
+        bool delivered = false
+        assert failAfter(uint64(i))
+        try
+            auto rc, current, data = pool.peekSend()
+            delivered = rc == r.XRUDP_OK and current.Ticket == ticket and data == b"sample"
+        catch Error
+            failed = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        auto check, preserved = pool.peekSendInfo()
+        assert check == r.XRUDP_OK and preserved.Ticket == ticket
+        if not failed then
+            assert delivered and not injected and i > 0
+            return
+        end
+        assert injected
+    end
+    throw RuntimeError "no successful payload copy"
+end
+
+func main(...) as int
+    auto pool = createPool(r.Datagrams.configInit())
+    auto window = createWindow()
+    auto ch = r.Datagrams.channelInit()
+    ch.Id = c_uint(1)
+    assert pool.configure(ch) == r.XRUDP_OK
+    auto put, seq = pool.write(ch.Id, b"sample", uint64(1))
+    assert put == r.XRUDP_OK and seq == 0
+    auto status, info = pool.peekSendInfo()
+    assert status == r.XRUDP_OK
+    copyPayload(pool, info.Ticket)
+    auto input = b"sample"
+    auto dest = Buffer(6)
+    assert dest.resize(6)
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        assert window.accept(uint64(1)) == r.XRUDP_OK
+        assert window.check(uint64(1)) == r.XRUDP_DUPLICATE
+        assert pool.sent(info.Ticket, c_uint(100)) == r.XRUDP_OK
+        assert pool.input(ch.Id, false, seq, input, uint64(3)) == r.XRUDP_OK
+        auto read, record = pool.read(dest, uint64(4))
+        assert read == r.XRUDP_OK and record.Size == 6
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert not injected and dest.toBytes() == input
+    window.close()
+    pool.close()
+    println("xrudp allocation rollback, snapshot retry and fixed-memory operations passed")
+    return 0
+end

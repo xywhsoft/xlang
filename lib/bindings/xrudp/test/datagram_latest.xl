@@ -1,0 +1,46 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto cfg = r.Datagrams.configInit()
+    cfg.ReceiveCapacity = c_uint(1)
+    auto q = r.Datagrams.open(cfg)
+    auto ch = r.Datagrams.channelInit()
+    auto id = c_uint(2)
+    ch.Id = id
+    ch.Mode = r.XRUDP_DATAGRAM_LATEST
+    ch.ReplacePending = true
+    ch.ReceiveLifetimeUs = uint64(10)
+    assert q.configure(ch) == r.XRUDP_OK
+    auto original, previous = q.write(id, b"old", uint64(1))
+    auto held, old, snapshot = q.peekSend()
+    assert original == r.XRUDP_OK and previous == 1 and held == r.XRUDP_OK
+    auto replace, next = q.write(id, b"new", uint64(2))
+    assert replace == r.XRUDP_OK and next == 2
+    assert q.sent(old.Ticket, c_uint(100)) == r.XRUDP_ARGUMENT
+    auto peek, fresh, data = q.peekSend()
+    assert peek == r.XRUDP_OK and fresh.Ticket != old.Ticket and fresh.Sequence == next and data == b"new"
+    assert q.input(id, true, uint64(1), snapshot, uint64(3)) == r.XRUDP_OK
+    assert q.input(id, true, uint64(3), data, uint64(4)) == r.XRUDP_OK
+    assert q.input(id, true, uint64(2), b"late", uint64(5)) == r.XRUDP_OK
+    auto found, ready = q.peek()
+    assert found == r.XRUDP_OK and ready.Sequence == 3 and ready.AtUs == 4 and ready.DeadlineUs == 14
+    auto before, stats = q.state()
+    assert before == r.XRUDP_OK and stats.ReceiveReplaced == 1 and stats.SendReplaced == 1
+    assert stats.NextDeadlineUs == 14 and stats.DroppedStale == 1
+    auto expired, gone = q.read(null, uint64(14))
+    assert expired == r.XRUDP_BACKPRESSURE and gone.Ticket == 0
+    assert q.input(id, true, uint64(4), data, uint64(15)) == r.XRUDP_OK
+    assert q.abort() == r.XRUDP_OK
+    auto after, stopped = q.state()
+    assert after == r.XRUDP_OK and stopped.Stopped and stopped.ReceiveExpired == 1
+    assert stopped.SendCancelled == 1 and stopped.ReceiveCancelled == 1
+    assert stopped.SendQueued == 0 and stopped.ReceiveBytes == 0
+    auto closed, noInfo, none = q.peekSend()
+    assert closed == r.XRUDP_CLOSED and noInfo.Size == 0 and none == b""
+    assert q.input(id, true, uint64(5), b"", uint64(16)) == r.XRUDP_CLOSED
+    assert q.configure(ch) == r.XRUDP_CLOSED and q.maintain(uint64(16)) == r.XRUDP_CLOSED
+    q.close()
+    assert snapshot == b"old" and data == b"new" and ready.Sequence == 3
+    println("xrudp immutable tickets, retained snapshots, replacement and abort passed")
+    return 0
+end

@@ -1,0 +1,39 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto cfg = r.Datagrams.configInit()
+    cfg.ReceiveCapacity = c_uint(1)
+    auto q = r.Datagrams.open(cfg)
+    auto ch = r.Datagrams.channelInit()
+    auto id = c_uint(3)
+    ch.Id = id
+    ch.Mode = r.XRUDP_DATAGRAM_ORDERED
+    assert q.configure(ch) == r.XRUDP_OK
+    auto now = uint64(1)
+    assert q.input(id, true, uint64(0), b"x", now) == r.XRUDP_ARGUMENT
+    assert q.input(c_uint(9), false, uint64(0), b"x", now) == r.XRUDP_OK
+    assert q.input(id, false, uint64(0), b"x", now) == r.XRUDP_OK
+    assert q.input(id, true, uint64(5), b"five", now) == r.XRUDP_OK
+    assert q.input(id, true, uint64(7), b"seven", now) == r.XRUDP_OK
+    auto dest = Buffer(4)
+    assert dest.append(b"***")
+    auto small, needed = q.read(dest, now)
+    assert small == r.XRUDP_TRUNCATED and needed.Size == 4 and dest.toBytes() == b"***"
+    assert dest.resize(4)
+    auto got, msg = q.read(dest, now)
+    assert got == r.XRUDP_OK and msg.Sequence == 5 and msg.Ticket == needed.Ticket and dest.toBytes() == b"five"
+    assert q.input(id, true, uint64(6), b"six", now) == r.XRUDP_OK
+    auto peek, empty = q.peek()
+    assert peek == r.XRUDP_BACKPRESSURE and empty.Ticket == 0
+    auto check, channel = q.channelState(id)
+    assert check == r.XRUDP_OK and channel.ReceiveSequence == 7
+    assert q.input(id, true, uint64(-1), b"", now) == r.XRUDP_OK
+    auto consumed, last = q.read(null, now)
+    assert consumed == r.XRUDP_OK and last.Sequence == uint64(-1) and last.Size == 0
+    auto code, counts = q.state()
+    assert code == r.XRUDP_OK and counts.DroppedUnknown == 1 and counts.DroppedMode == 1
+    assert counts.DroppedCapacity == 1 and counts.DroppedStale == 1 and counts.Read == 2
+    q.close()
+    println("xrudp receive admission, stale suppression, retry and empty records passed")
+    return 0
+end

@@ -68,7 +68,9 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
 
     def external_functions(obj):
         defined = run(["nm", "-g", "--defined-only", obj], out, env)
-        return sorted(set(re.findall(rf"^\w+\s+T\s+({product}[A-Z]\w+)$", defined, re.M)))
+        # Product names need not match C symbols (xrudp uses xrtRudp*).
+        # Compare the whole external text section, including private helpers.
+        return sorted(set(re.findall(r"^\w+\s+T\s+(\S+)$", defined, re.M)))
 
     exports = checked["codec"]["exports"]
     internal = checked["codec"].get("internal", [])

@@ -1,0 +1,30 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto pool = r.Datagrams.open(r.Datagrams.configInit())
+    try
+        // 最新快照通道只留一条未读记录，收到时起保留 10 微秒。
+        auto ch = r.Datagrams.channelInit()
+        ch.Id = c_uint(2)
+        ch.Mode = r.XRUDP_DATAGRAM_LATEST
+        ch.ReceiveLifetimeUs = uint64(10)
+        if pool.configure(ch) != r.XRUDP_OK then throw RuntimeError "通道配置失败" end
+
+        // 模拟已认证的快照先后到达，序号 2 迟于 3。
+        if pool.input(ch.Id, true, uint64(1), b"a", uint64(10)) != r.XRUDP_OK then throw RuntimeError "输入无效" end
+        if pool.input(ch.Id, true, uint64(3), b"c", uint64(11)) != r.XRUDP_OK then throw RuntimeError "输入无效" end
+        if pool.input(ch.Id, true, uint64(2), b"b", uint64(12)) != r.XRUDP_OK then throw RuntimeError "输入无效" end
+        auto status, item = pool.peek()
+        if status != r.XRUDP_OK then throw RuntimeError "没有快照" end
+        println("latest", item.Sequence)
+        if pool.maintain(item.DeadlineUs) != r.XRUDP_OK then throw RuntimeError "时间无效" end
+        auto checked, state = pool.state()
+        if checked != r.XRUDP_OK then throw RuntimeError "读取统计失败" end
+        println("replaced", state.ReceiveReplaced)
+        println("stale", state.DroppedStale)
+        println("expired", state.ReceiveExpired)
+    finally
+        pool.close()
+    end
+    return 0
+end

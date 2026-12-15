@@ -1,0 +1,14 @@
+import "xrudp" as r
+
+extern "xrudpRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    auto config = r.Datagrams.configInit()
+    auto pool = r.Datagrams.open(config)
+    assert rejectBadHost()
+    auto status, report = pool.state()
+    assert status == r.XRUDP_OK and report.Config.PayloadCapacity == config.PayloadCapacity
+    pool.close()
+    println("xrudp provider rejected ABI and symbol mismatches")
+    return 0
+end

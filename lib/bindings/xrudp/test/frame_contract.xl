@@ -1,0 +1,53 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto output = Buffer(16)
+    assert output.resize(16)
+    auto ping, n = r.Wire.frameAppend(output, r.XRUDP_FRAME_PING, c_uchar(0), b"")
+    assert ping == r.XRUDP_OK and n == 4
+    auto body = b"\0\0\0\x03\x12\x34\x56\x78"
+    auto stop, m = r.Wire.frameAppend(output, r.XRUDP_FRAME_STOP_SENDING, c_uchar(0), body, n)
+    assert stop == r.XRUDP_OK and m == 12
+    auto input = output.toBytes()
+    assert input == b"\x01\0\0\0\x0e\0\0\x08\0\0\0\x03\x12\x34\x56\x78"
+    auto valid, count = r.Wire.framesValidate(input)
+    assert valid == r.XRUDP_OK and count == 2
+    auto first, a = r.Wire.frameNext(input)
+    assert first == r.XRUDP_OK and a.Type == r.XRUDP_FRAME_PING and a.Next == n
+    assert a.Flags == 0 and a.Size == 0 and a.DataOffset == n
+    auto second, b = r.Wire.frameNext(input, a.Next)
+    assert second == r.XRUDP_OK and b.Type == r.XRUDP_FRAME_STOP_SENDING and b.Next == 16
+    assert r.Wire.slice(input, b.DataOffset, c_size(b.Size)) == body
+    auto done, last = r.Wire.frameNext(input, b.Next)
+    assert done == r.XRUDP_DONE and last.Next == 16
+    auto badOffset, after = r.Wire.frameNext(input, c_size(17))
+    assert badOffset == r.XRUDP_ARGUMENT and after.Next == 17 and after.Size == 0
+    for i in range(11)
+        auto prefix = r.Wire.slice(input, c_size(0), c_size(5 + i))
+        auto truncated, partial = r.Wire.frameNext(prefix, a.Next)
+        assert truncated == r.XRUDP_TRUNCATED and partial.Next == a.Next and partial.Size == 0
+        auto invalid, none = r.Wire.framesValidate(prefix)
+        assert invalid == r.XRUDP_TRUNCATED and none == 0
+    end
+    auto shortBuffer, untouched = r.Wire.frameAppend(output, r.XRUDP_FRAME_PING, c_uchar(0), b"", c_size(13))
+    assert shortBuffer == r.XRUDP_LIMIT and untouched == 0
+    auto bad, size = r.Wire.frameAppend(output, r.XRUDP_FRAME_PING, c_uchar(1), b"")
+    assert bad == r.XRUDP_MALFORMED and size == 0
+    auto past, zero = r.Wire.frameAppend(output, r.XRUDP_FRAME_PING, c_uchar(0), b"", c_size(uint64(-1)))
+    assert past == r.XRUDP_ARGUMENT and zero == 0 and output.toBytes() == input
+    auto empty, noFrames = r.Wire.framesValidate(b"")
+    assert empty == r.XRUDP_MALFORMED and noFrames == 0
+    auto many = Buffer(260)
+    assert many.resize(260)
+    for i in range(65)
+        auto written, length = r.Wire.frameAppend(many, r.XRUDP_FRAME_PING, c_uchar(0), b"", c_size(i * 4))
+        assert written == r.XRUDP_OK and length == 4
+    end
+    auto limit, tooMany = r.Wire.framesValidate(many.toBytes())
+    assert limit == r.XRUDP_LIMIT and tooMany == 0
+    assert many.resize(256)
+    auto full, all = r.Wire.framesValidate(many.toBytes())
+    assert full == r.XRUDP_OK and all == r.XRUDP_FRAMES_MAX
+    println("xrudp frame iteration, bounds and cursor preservation passed")
+    return 0
+end

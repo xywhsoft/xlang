@@ -59,10 +59,10 @@ def stage(name, root):
     if sha256(implementation) != product["implementationHeader"]["sha256"]:
         raise ValueError(f"{implementation} differs from the pinned XRT implementation")
     licenses = [baseline["rootLicense"], *product["licenses"]]
-    source_notices = [source / "vendor" / Path(item["path"]).name for item in licenses]
-    if len(set(source_notices)) != len(source_notices):
-        raise ValueError(f"{name} uses an ambiguous vendor license layout")
-    for license_entry, file in zip(licenses, source_notices):
+    # A product and the root may carry byte-identical LICENSE files. Keep
+    # both source records in upstream.json and verify each against the copy.
+    for license_entry in licenses:
+        file = source / "vendor" / Path(license_entry["path"]).name
         if sha256(file) != license_entry["sha256"]:
             raise ValueError(f"{file} differs from the pinned XRT license")
 

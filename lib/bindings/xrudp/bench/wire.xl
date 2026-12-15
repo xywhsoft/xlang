@@ -1,0 +1,109 @@
+import "xrudp" as r
+
+extern "RudpSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xrudpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xrudpSampleReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto golden = b"XRUDP001\x01\0\0\x03\0\0\0\0\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x01\x02\x03\x04\x05\x06\x07\x08\0\0\0\0\0\0\0\0abc"
+    auto input = b"abc"
+    auto bad = b"XRUDP000"
+    auto frames = b"\x01\0\0\0\0\0\0\x02\0\0"
+    r.WireHeader header
+    header.Type = r.XRUDP_PACKET_HELLO
+    header.PayloadSize = c_ushort(3)
+    header.ConnectionHigh = uint64(72623859790382856)
+    header.ConnectionLow = uint64(651345242494996240)
+    header.PacketNumber = header.ConnectionHigh
+    auto encoded = Buffer(51)
+    auto received = Buffer(3)
+    assert encoded.resize(51) and received.resize(3)
+    auto window = r.Replay.open()
+    auto cfg = r.Datagrams.configInit()
+    cfg.Channels = c_uint(1)
+    cfg.SendCapacity = c_uint(1)
+    cfg.ReceiveCapacity = c_uint(1)
+    cfg.PayloadCapacity = c_uint(8)
+    auto channel = r.Datagrams.channelInit()
+    channel.Id = c_uint(1)
+    channel.Mode = r.XRUDP_DATAGRAM_ORDERED
+    auto held = r.Datagrams.open(cfg)
+    auto queue = r.Datagrams.open(cfg)
+    assert held.configure(channel) == r.XRUDP_OK and queue.configure(channel) == r.XRUDP_OK
+    auto put, sequence = held.write(channel.Id, input, uint64(0))
+    assert put == r.XRUDP_OK and sequence == 1
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto result, packet = r.Wire.packetDecode(golden)
+            assert result == r.XRUDP_OK and packet.Header.PacketNumber == header.PacketNumber and packet.PayloadOffset == 48
+        elseif scenario == 1 then
+            auto result, size = r.Wire.packetEncode(encoded, header, input)
+            assert result == r.XRUDP_OK and size == 51
+        elseif scenario == 2 then
+            auto result, total = r.Wire.framesValidate(frames)
+            assert result == r.XRUDP_OK and total == 2
+        elseif scenario == 3 then
+            assert window.accept(uint64(i + 1)) == r.XRUDP_OK
+        elseif scenario == 4 then
+            auto fresh = r.Replay.open()
+            assert fresh.accept(uint64(1)) == r.XRUDP_OK
+            fresh.close()
+        elseif scenario == 5 then
+            auto result, meta = held.peekSendInfo()
+            assert result == r.XRUDP_OK and meta.Ticket == 1
+        elseif scenario == 6 then
+            auto result, item, data = held.peekSend()
+            assert result == r.XRUDP_OK and item.Ticket == 1 and item.Size == 3 and data == input
+        elseif scenario == 7 then
+            auto result, sent = queue.write(channel.Id, input, uint64(i))
+            assert result == r.XRUDP_OK and sent == uint64(i + 1)
+            auto code, item = queue.peekSendInfo()
+            assert code == r.XRUDP_OK and queue.sent(item.Ticket, c_uint(91)) == r.XRUDP_OK
+        elseif scenario == 8 then
+            assert queue.input(channel.Id, true, uint64(i + 1), input, uint64(i)) == r.XRUDP_OK
+            auto result, item = queue.read(received, uint64(i))
+            assert result == r.XRUDP_OK and item.Sequence == uint64(i + 1)
+        elseif scenario == 9 then
+            auto result, ignored = held.write(channel.Id, input, uint64(i))
+            assert result == r.XRUDP_BACKPRESSURE
+        elseif scenario == 10 then
+            auto result, ignored = r.Wire.packetDecode(bad)
+            assert result == r.XRUDP_PROTOCOL_MISMATCH
+        else
+            auto fresh = r.Datagrams.open(cfg)
+            fresh.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    held.close()
+    queue.close()
+    window.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "decode" or name == "encode" or name == "frames" or name == "accept" or name == "window" or name == "info" or name == "payload" or name == "send" or name == "read" or name == "full" or name == "invalid" or name == "create"
+    auto mode = c_int((name == "decode" ? 0 : (name == "encode" ? 1 : (name == "frames" ? 2 : (name == "accept" ? 3 : (name == "window" ? 4 : (name == "info" ? 5 : (name == "payload" ? 6 : (name == "send" ? 7 : (name == "read" ? 8 : (name == "full" ? 9 : (name == "invalid" ? 10 : 11))))))))))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

@@ -1,0 +1,24 @@
+import "xrudp" as r
+
+// 先在内存里生成一个 HELLO 包。连接标识的两半按网络字节序排列。
+func main(...) as int
+    r.WireHeader header
+    header.Type = r.XRUDP_PACKET_HELLO
+    header.PayloadSize = c_ushort(3)
+    header.ConnectionLow = uint64(7)
+    header.PacketNumber = uint64(1)
+
+    auto target = Buffer(51)
+    if not target.resize(51) then throw RuntimeError "无法准备输出空间" end
+    auto encoded, length = r.Wire.packetEncode(target, header, b"abc")
+    if encoded != r.XRUDP_OK then throw RuntimeError "编码失败" end
+    println("packet bytes", length)
+
+    // 解码只检查结构。偏移相对于传入的原始字节，连接标识不表示身份。
+    auto input = target.toBytes()
+    auto status, packet = r.Wire.packetDecode(input)
+    if status != r.XRUDP_OK then throw RuntimeError "报文格式有误" end
+    auto payload = r.Wire.slice(input, packet.PayloadOffset, c_size(packet.Header.PayloadSize))
+    println("same payload", payload == b"abc")
+    return 0
+end

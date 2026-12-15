@@ -1,0 +1,104 @@
+export const c_uint XRUDP_HEADER_SIZE = 48
+export const c_uint XRUDP_TAG_SIZE = 16
+export const c_uint XRUDP_PACKET_MAX = 1200
+export const c_uint XRUDP_FRAME_HEADER_SIZE = 4
+export const c_uint XRUDP_STREAM_CHUNK_MAX = 1120
+export const c_uint XRUDP_ACK_RANGES_MAX = 32
+export const c_uint XRUDP_FRAMES_MAX = 64
+export const c_uint XRUDP_MESSAGE_SIZE_MAX = 1048576
+export const c_uint XRUDP_REPLAY_WORDS = 16
+export const c_uint XRUDP_REPLAY_BITS = 1024
+export const c_uchar XRUDP_STREAM_FIN = 1
+export const c_uchar XRUDP_DATAGRAM_SEQUENCED = 1
+
+export const c_int XRUDP_OK = 0
+export const c_int XRUDP_DONE = 1
+export const c_int XRUDP_ARGUMENT = 2
+export const c_int XRUDP_TRUNCATED = 3
+export const c_int XRUDP_PROTOCOL_MISMATCH = 4
+export const c_int XRUDP_MALFORMED = 5
+export const c_int XRUDP_LIMIT = 6
+export const c_int XRUDP_DUPLICATE = 7
+export const c_int XRUDP_TOO_OLD = 8
+export const c_int XRUDP_AUTH_FAILED = 9
+export const c_int XRUDP_BACKPRESSURE = 10
+export const c_int XRUDP_CANCELLED = 11
+export const c_int XRUDP_TIMEOUT = 12
+export const c_int XRUDP_CLOSED = 13
+export const c_int XRUDP_NO_MEMORY = 14
+export const c_int XRUDP_IO_ERROR = 15
+
+export const c_uint XRUDP_PACKET_HELLO = 1
+export const c_uint XRUDP_PACKET_RETRY = 2
+export const c_uint XRUDP_PACKET_HANDSHAKE = 3
+export const c_uint XRUDP_PACKET_DATA = 4
+export const c_uint XRUDP_PACKET_PATH = 5
+
+export const c_uint XRUDP_FRAME_PADDING = 0
+export const c_uint XRUDP_FRAME_PING = 1
+export const c_uint XRUDP_FRAME_ACK = 2
+export const c_uint XRUDP_FRAME_STREAM = 3
+export const c_uint XRUDP_FRAME_RESET = 4
+export const c_uint XRUDP_FRAME_MAX_DATA = 5
+export const c_uint XRUDP_FRAME_MAX_STREAM_DATA = 6
+export const c_uint XRUDP_FRAME_MAX_STREAMS = 7
+export const c_uint XRUDP_FRAME_DATAGRAM = 8
+export const c_uint XRUDP_FRAME_CLOSE = 9
+export const c_uint XRUDP_FRAME_PATH_CHALLENGE = 10
+export const c_uint XRUDP_FRAME_PATH_RESPONSE = 11
+export const c_uint XRUDP_FRAME_KEY_CONFIRM = 12
+export const c_uint XRUDP_FRAME_OPEN = 13
+export const c_uint XRUDP_FRAME_STOP_SENDING = 14
+export const c_uint XRUDP_FRAME_SHUTDOWN = 15
+export const c_uint XRUDP_FRAME_DRAINED = 16
+
+export extern "XL6RudpHeader" struct WireHeader @header("xlang_xrudp_wire.h")
+    c_uint Type
+    c_ushort PayloadSize
+    c_uint KeyEpoch
+    uint64 ConnectionHigh
+    uint64 ConnectionLow
+    uint64 PacketNumber
+end
+
+export extern "XL6RudpPacket" struct WirePacket @header("xlang_xrudp_wire.h")
+    WireHeader Header
+    c_size PayloadOffset
+end
+
+export extern "XL6RudpFrame" struct WireFrame @header("xlang_xrudp_wire.h")
+    c_uint Type
+    c_uchar Flags
+    c_ushort Size
+    c_size DataOffset
+    c_size Next
+end
+
+export class Wire
+    static extern "xl6RudpPacketDecode" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func packetDecode(bytes input) as (c_int, WirePacket)
+    static extern "xl6RudpPacketDecode" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func packetDecode(Buffer input) as (c_int, WirePacket)
+    static extern "xl6RudpPacketEncode" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_outputs(-1,2) func packetEncode(Buffer output, WireHeader header, bytes payload) as (c_int, c_size)
+    static extern "xl6RudpPacketEncode" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_outputs(-1,2) func packetEncode(Buffer output, WireHeader header, Buffer payload) as (c_int, c_size)
+    static extern "xl6RudpFrameNext" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func frameNext(bytes input, c_size offset=0) as (c_int, WireFrame)
+    static extern "xl6RudpFrameNext" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,3) func frameNext(Buffer input, c_size offset=0) as (c_int, WireFrame)
+    static extern "xl6RudpFrameAppend" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"void*","size_t") @c_span(3,"const void*","size_t") @c_outputs(-1,2) func frameAppend(Buffer output, c_uint kind, c_uchar flags, bytes data, c_size offset=0) as (c_int, c_size)
+    static extern "xl6RudpFrameAppend" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"void*","size_t") @c_span(3,"const void*","size_t") @c_outputs(-1,2) func frameAppend(Buffer output, c_uint kind, c_uchar flags, Buffer data, c_size offset=0) as (c_int, c_size)
+    static extern "xl6RudpFramesValidate" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func framesValidate(bytes input) as (c_int, c_size)
+    static extern "xl6RudpFramesValidate" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func framesValidate(Buffer input) as (c_int, c_size)
+    static extern "xl6RudpPacketEncodeInPlace" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_outputs(-1,2) func packetEncodeInPlace(Buffer output, WireHeader header, c_size payloadOffset=0) as (c_int, c_size)
+    static extern "xl6RudpFrameAppendInPlace" @header("xlang_xrudp_wire.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,2) func frameAppendInPlace(Buffer output, c_uint kind, c_uchar flags, c_size start, c_size size, c_size offset=0) as (c_int, c_size)
+    static extern "xl6RudpSlice" @header("xlang_xrudp_wire.h") @no_raise @c_bytes_view(0) @c_output(3,1) @c_output_view(3,"bytes") func slice(bytes input, c_size offset, c_size size) as bytes
+end
+
+extern "xl6RudpReplayReset" @header("xlang_xrudp_wire.h") @no_raise func _resetReplay(Replay window)
+
+export extern "xrudpreplay*" class Replay @header("xlang_xrudp_wire.h") @lifetime("owned") @policy("xl6RudpReplayPolicy")
+    native point handle
+    static extern "xl6RudpReplayInit" @no_raise @c_result("owned_view") @factory(0,_resetReplay) @c_inplace("xrudpreplay") func open() as Replay
+    extern "xrtRudpReplayInit" @no_raise func init()
+    extern "xrtRudpReplayCheck" @no_raise @c_const(0) func check(uint64 packetNumber) as c_uint
+    extern "xrtRudpReplayAccept" @no_raise func accept(uint64 packetNumber) as c_uint
+    extern "xl6RudpReplayLargest" @no_raise @c_const(0) func largest() as uint64
+    extern "xl6RudpReplayWord" @no_raise @c_const(0) @c_output(2,1) func word(c_size index) as uint64
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

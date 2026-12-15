@@ -1,0 +1,41 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto window = r.Replay.open()
+    assert window.check(uint64(0)) == r.XRUDP_ARGUMENT
+    for i in range(1025)
+        window.init()
+        assert window.accept(uint64(1)) == r.XRUDP_OK
+        auto number = uint64(2 + i)
+        assert window.check(number) == r.XRUDP_OK and window.largest() == 1
+        assert window.accept(number) == r.XRUDP_OK and window.largest() == number
+        assert window.accept(number) == r.XRUDP_DUPLICATE
+        if i < 1023 then
+            assert window.check(uint64(1)) == r.XRUDP_DUPLICATE
+        else
+            assert window.check(uint64(1)) == r.XRUDP_TOO_OLD
+        end
+    end
+    assert window.word(c_size(0)) == 1
+    for i in range(15)
+        assert window.word(c_size(i + 1)) == 0
+    end
+    auto maximum = uint64(-1)
+    assert window.accept(maximum) == r.XRUDP_OK
+    assert window.check(maximum) == r.XRUDP_DUPLICATE
+    assert window.check(maximum - uint64(1024)) == r.XRUDP_TOO_OLD
+    assert window.accept(maximum - uint64(1023)) == r.XRUDP_OK
+    assert window.word(c_size(15)) != 0
+    bool refused = false
+    try
+        auto outside = window.word(c_size(16))
+    catch Error
+        refused = true
+    end
+    assert refused
+    window.init()
+    assert window.largest() == 0 and window.word(c_size(15)) == 0
+    window.close()
+    println("xrudp replay shifts, high water and word bounds passed")
+    return 0
+end

@@ -1,0 +1,67 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto cfg = r.Datagrams.configInit()
+    cfg.Channels = c_uint(0)
+    auto bad, size = r.Datagrams.allocationSize(cfg)
+    assert bad == r.XRUDP_ARGUMENT and size == 0
+    bool refused = false
+    try
+        auto pool = r.Datagrams.open(cfg)
+        pool.close()
+    catch Error e
+        refused = e.code == r.XRUDP_ARGUMENT
+    end
+    assert refused
+    cfg.Channels = c_uint(1)
+    cfg.PayloadCapacity = c_uint(3)
+    cfg.SendCapacity = c_uint(1)
+    auto q = r.Datagrams.open(cfg)
+    auto ch = r.Datagrams.channelInit()
+    assert q.configure(ch) == r.XRUDP_ARGUMENT
+    ch.Id = c_uint(8)
+    ch.Mode = r.XRUDP_DATAGRAM_ORDERED
+    assert q.configure(ch) == r.XRUDP_OK and q.configure(ch) == r.XRUDP_DUPLICATE
+    ch.Weight = c_ushort(2)
+    assert q.configure(ch) == r.XRUDP_ARGUMENT
+    ch.Id = c_uint(9)
+    assert q.configure(ch) == r.XRUDP_LIMIT
+    auto unknown, empty = q.channelState(ch.Id)
+    assert unknown == r.XRUDP_ARGUMENT and empty.Config.Id == 0
+    auto id = c_uint(8)
+    auto large, unused1 = q.write(id, b"abcd", uint64(1))
+    assert large == r.XRUDP_LIMIT and unused1 == 0
+    auto expired, unused2 = q.write(id, b"abc", uint64(2), uint64(2))
+    assert expired == r.XRUDP_TIMEOUT and unused2 == 0
+    auto far, unused3 = q.write(id, b"a", uint64(1), uint64(600000002))
+    assert far == r.XRUDP_ARGUMENT and unused3 == 0
+    auto accepted, first = q.write(id, b"abc", uint64(2), uint64(4))
+    assert accepted == r.XRUDP_OK and first == 1
+    auto full, ignored = q.write(id, b"", uint64(3))
+    assert full == r.XRUDP_BACKPRESSURE and ignored == 0
+    assert q.maintain(uint64(2)) == r.XRUDP_ARGUMENT
+    assert q.maintain(uint64(-1)) == r.XRUDP_ARGUMENT
+    auto peek, item = q.peekSendInfo()
+    assert peek == r.XRUDP_OK and item.Ticket == 1 and item.DeadlineUs == 4
+    assert q.sent(item.Ticket, c_uint(90)) == r.XRUDP_ARGUMENT
+    assert q.maintain(uint64(4)) == r.XRUDP_OK
+    auto retry, next = q.write(id, b"", uint64(4))
+    assert retry == r.XRUDP_OK and next == 2
+    auto rc, current, body = q.peekSend()
+    assert rc == r.XRUDP_OK and current.Ticket == 2 and body == b""
+    auto invalid, dropped = q.trimSend(c_uint(1113))
+    assert invalid == r.XRUDP_ARGUMENT and dropped == 0
+    auto keep, removed = q.trimSend(c_uint(0))
+    assert keep == r.XRUDP_OK and removed == 0
+    assert q.sent(current.Ticket, r.XRUDP_DATAGRAM_OVERHEAD) == r.XRUDP_OK
+    auto put, third = q.write(id, b"xyz", uint64(5))
+    assert put == r.XRUDP_OK and third == 3
+    auto trim, trimmed = q.trimSend(c_uint(2))
+    assert trim == r.XRUDP_OK and trimmed == 1
+    auto summary, state = q.state()
+    assert summary == r.XRUDP_OK and state.SendExpired == 1 and state.SendSizeDropped == 1
+    assert state.SendBytes == 0 and state.SendQueued == 0 and state.LastNowUs == 5
+    q.close()
+    println("xrudp configuration, backpressure, clocks, expiry and trimming passed")
+    return 0
+end

@@ -1,0 +1,43 @@
+import concurrent
+import "xrudp" as r
+
+func main(...) as int
+    auto pool = r.Datagrams.open(r.Datagrams.configInit())
+    auto window = r.Replay.open()
+    auto alias = pool
+    auto copy = window
+    auto other = thread(func() as int
+        int denied = 0
+        try
+            auto code = pool.abort()
+        catch Error
+            denied = denied + 1
+        end
+        try
+            auto accepted = window.accept(uint64(1))
+        catch Error
+            denied = denied + 1
+        end
+        return denied
+    end)
+    assert other.waitTimeout(5000) and other.wait() and other.exitCode() == 2
+    assert window.largest() == 0
+    auto code, preserved = pool.state()
+    assert code == r.XRUDP_OK and not preserved.Stopped
+    window.close()
+    pool.close()
+    int stale = 0
+    try
+        auto status = copy.check(uint64(2))
+    catch Error
+        stale = stale + 1
+    end
+    try
+        auto result, info = alias.peek()
+    catch Error
+        stale = stale + 1
+    end
+    assert stale == 2
+    println("xrudp creator thread and alias invalidation passed")
+    return 0
+end

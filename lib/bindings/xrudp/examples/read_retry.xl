@@ -1,0 +1,31 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto pool = r.Datagrams.open(r.Datagrams.configInit())
+    try
+        auto channel = r.Datagrams.channelInit()
+        channel.Id = c_uint(1)
+        if pool.configure(channel) != r.XRUDP_OK then throw RuntimeError "通道配置失败" end
+
+        // 以已认证的独立数据报为例。此模式不带序号。
+        uint64 now = 10
+        auto result = pool.input(channel.Id, false, uint64(0), b"hello", now)
+        if result != r.XRUDP_OK then throw RuntimeError "输入无效" end
+
+        auto output = Buffer(2)
+        if not output.resize(2) then throw RuntimeError "无法准备接收空间" end
+        auto first, needed = pool.read(output, now)
+        if first != r.XRUDP_TRUNCATED then throw RuntimeError "本例应需要更大的缓冲区" end
+        println("required", needed.Size)
+
+        // 短读保留原记录，可以在相同时间扩大缓冲区重试。
+        if not output.resize(int(needed.Size)) then throw RuntimeError "无法扩大接收空间" end
+        auto second, item = pool.read(output, now)
+        if second != r.XRUDP_OK then throw RuntimeError "读取失败" end
+        println("same ticket", item.Ticket == needed.Ticket)
+        println("received", output.toBytes() == b"hello")
+    finally
+        pool.close()
+    end
+    return 0
+end

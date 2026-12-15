@@ -1,0 +1,19 @@
+import "xrudp" as r
+
+func main(...) as int
+    auto window = r.Replay.open()
+    try
+        // 每个接收方向维护自己的窗口。预查不会占用序号。
+        uint64 number = 42
+        println("new", window.check(number) == r.XRUDP_OK)
+        println("largest before", window.largest())
+
+        // 这里只演示已通过身份验证的输入。真实应用必须先完成认证再提交。
+        if window.accept(number) != r.XRUDP_OK then throw RuntimeError "无法提交序号" end
+        println("largest after", window.largest())
+        println("duplicate", window.check(number) == r.XRUDP_DUPLICATE)
+    finally
+        window.close()
+    end
+    return 0
+end

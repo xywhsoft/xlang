@@ -1,0 +1,96 @@
+export const c_uint XRUDP_DATAGRAM_CHANNELS_MAX = 64
+export const c_uint XRUDP_DATAGRAM_QUEUE_MAX = 256
+export const c_uint XRUDP_DATAGRAM_OVERHEAD = 88
+export const c_uint XRUDP_DATAGRAM_PAYLOAD_MAX = 1112
+export const uint64 XRUDP_DATAGRAM_LIFETIME_MAX_US = 600000000
+export const c_uchar XRUDP_DATAGRAM_INDEPENDENT = 0
+export const c_uchar XRUDP_DATAGRAM_ORDERED = 1
+export const c_uchar XRUDP_DATAGRAM_LATEST = 2
+
+export extern "xrudpdatagramconfig" struct DatagramConfig @header("xlang_xrudp_datagram.h")
+    c_uint Channels
+    c_uint SendCapacity
+    c_uint ReceiveCapacity
+    c_uint PayloadCapacity
+end
+
+export extern "xrudpdatagramchannel" struct DatagramChannel @header("xlang_xrudp_datagram.h")
+    c_uint Id
+    c_uchar Mode
+    c_uchar Priority
+    c_ushort Weight
+    bool ReplacePending
+    uint64 ReceiveLifetimeUs
+end
+
+export extern "xrudpdatagraminfo" struct DatagramInfo @header("xlang_xrudp_datagram.h")
+    c_uint Channel
+    c_uint Size
+    uint64 Sequence
+    uint64 Ticket
+    uint64 AtUs
+    uint64 DeadlineUs
+    bool Sequenced
+end
+
+export extern "xrudpdatagramstate" struct DatagramState @header("xlang_xrudp_datagram.h")
+    DatagramConfig Config
+    c_uint Channels
+    c_uint SendQueued
+    c_uint ReceiveQueued
+    c_uint SendBytes
+    c_uint ReceiveBytes
+    uint64 Sent
+    uint64 Received
+    uint64 Accepted
+    uint64 Read
+    uint64 SendExpired
+    uint64 ReceiveExpired
+    uint64 SendReplaced
+    uint64 ReceiveReplaced
+    uint64 DroppedUnknown
+    uint64 DroppedMode
+    uint64 DroppedStale
+    uint64 DroppedCapacity
+    uint64 LastNowUs
+    uint64 NextDeadlineUs
+    uint64 SendCancelled
+    uint64 ReceiveCancelled
+    uint64 SendSizeDropped
+    bool Stopped
+end
+
+export extern "xrudpdatagramchannelstate" struct DatagramChannelState @header("xlang_xrudp_datagram.h")
+    DatagramChannel Config
+    uint64 SendSequence
+    uint64 ReceiveSequence
+    c_uint SendQueued
+    c_uint ReceiveQueued
+    c_uint Deficit
+end
+
+extern "xrtRudpDatagramDestroy" @header("xlang_xrudp_datagram.h") @no_raise @nonblocking @c_result("local_drop") func _destroyDatagrams(Datagrams pool)
+
+export extern "xrudpdatagrams*" class Datagrams @header("xlang_xrudp_datagram.h") @lifetime("owned") @policy("xl6RudpDatagramPolicy")
+    native point handle
+    static extern "xrtRudpDatagramConfigInit" @no_raise @c_output(0) func configInit() as DatagramConfig
+    static extern "xrtRudpDatagramChannelInit" @no_raise @c_output(0) func channelInit() as DatagramChannel
+    static extern "xl6RudpDatagramAllocationSize" @no_raise @c_ref(0) @c_outputs(-1,1) func allocationSize(DatagramConfig config) as (c_int, c_size)
+    static extern "xl6RudpDatagramCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_destroyDatagrams) func open(DatagramConfig config) as Datagrams
+    extern "xrtRudpDatagramAbort" @no_raise func abort() as c_uint
+    extern "xrtRudpDatagramConfigure" @no_raise @c_ref(0) func configure(DatagramChannel channel) as c_uint
+    extern "xl6RudpDatagramChannelState" @no_raise @c_const(0) @c_outputs(-1,2) func channelState(c_uint id) as (c_int, DatagramChannelState)
+    extern "xl6RudpDatagramState" @no_raise @c_const(0) @c_outputs(-1,1) func state() as (c_int, DatagramState)
+    extern "xl6RudpDatagramWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,6) func write(c_uint id, bytes data, uint64 nowUs, uint64 deadlineUs=0) as (c_int, uint64)
+    extern "xl6RudpDatagramWrite" @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,6) func write(c_uint id, Buffer data, uint64 nowUs, uint64 deadlineUs=0) as (c_int, uint64)
+    extern "xrtRudpDatagramMaintain" @no_raise func maintain(uint64 nowUs) as c_uint
+    extern "xl6RudpDatagramPeekSendInfo" @no_raise @c_const(0) @c_outputs(-1,1) func peekSendInfo() as (c_int, DatagramInfo)
+    extern "xl6RudpDatagramPeekSend" @no_raise @c_const(0) @c_outputs(1,2,3) @c_status(1) @c_output_view(3,"bytes") func peekSend() as (c_int, DatagramInfo, bytes)
+    extern "xrtRudpDatagramSent" @no_raise func sent(uint64 ticket, c_uint wireSize) as c_uint
+    extern "xl6RudpDatagramTrimSend" @no_raise @c_outputs(-1,2) func trimSend(c_uint maximumPayload) as (c_int, c_uint)
+    extern "xrtRudpDatagramInput" @no_raise @c_span(3,"const void*","size_t") func input(c_uint id, bool sequenced, uint64 sequence, bytes data, uint64 nowUs) as c_uint
+    extern "xrtRudpDatagramInput" @no_raise @c_span(3,"const void*","size_t") func input(c_uint id, bool sequenced, uint64 sequence, Buffer data, uint64 nowUs) as c_uint
+    extern "xl6RudpDatagramPeek" @no_raise @c_const(0) @c_outputs(-1,1) func peek() as (c_int, DatagramInfo)
+    extern "xl6RudpDatagramRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,4) func read(Buffer? output, uint64 nowUs) as (c_int, DatagramInfo)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
