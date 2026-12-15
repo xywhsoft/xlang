@@ -10,18 +10,19 @@
 
 ## 2026-12-15 进度
 
-Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已有 11 个包完成至少一轮
-增强候选验收，另有 MongoDB、MySQL、GLAD、ImGui 仍在基础版。尚无包通过全部公开 API
+Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已有 12 个包完成至少一轮
+增强候选验收，另有 MongoDB、GLAD、ImGui 仍在基础版。尚无包通过全部公开 API
 和生命周期验收。各库的接口规模与剩余工作量不同，候选包比例不能表示总工作量完成比例。
 
-下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 192 个 xlang 用例同时
-通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 PDF，
+下表取每个库一份候选报告，按包名和用例路径去重。每个平台各有 200 个 xlang 用例同时
+通过静态检查、JIT 和独立 AOT。各次验收的运行时版本见对应记录。本轮重新运行了 MySQL，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
 | 扩展库 | 候选版本与验收记录 | Windows 和 Linux 各自通过的 xlang 用例 |
 | --- | --- | ---: |
 | YAML | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-phase2-20261204.json) | 4 |
 | LevelDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-background-20261204.json) | 15 |
+| MySQL | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-mysql-prepared-20261215.json) | 8 |
 | PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 |
 | RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 |
 | RocksDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-columns-20261205.json) | 4 |
@@ -40,7 +41,7 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已�
 | `leveldb` | LevelDB 1.23 `leveldb/c.h` 与公开 C++ 接口 | 属性、压实与修复、比较器、过滤器、缓存、环境和完整读写选项 |
 | `rocksdb` | Windows 11.1.1、Linux 9.11.2 的公开头 | 列族、事务、合并运算符、检查点、备份、外部 SST、批写和选项 |
 | `mongodb` | MongoDB C Driver 2.5.10 的 libmongoc、libbson | BSON 类型及构建、客户端池、扩展 CRUD、会话、事务、监视流和 GridFS |
-| `mysql` | Windows MariaDB Connector/C 3.4.11、Linux 的已交付 libmariadb3 | 预处理语句、参数和结果类型、异步调用、事务、元数据和连接选项 |
+| `mysql` | Windows MariaDB Connector/C 3.4.11、Linux 3.4.9（Ubuntu libmariadb3 1:11.8.6-5ubuntu0.1） | 预处理语句、参数和结果类型、异步调用、事务、元数据和连接选项 |
 | `postgresql` | libpq Windows 18.7、Linux 18.6 | 非阻塞连接与查询、参数化与预处理、流水线、COPY、通知和 Large Object |
 | `rabbitmq` | rabbitmq-c Windows 0.18.1、Linux 0.15.0 | TLS、确认和退回、协议方法与属性、消费及重连时的状态处理 |
 | `freetype` | Windows 2.15.0、Linux 2.14.2 的公开头 | 字体和字符映射、轮廓、字距、变体、颜色、缓存和流 |
@@ -60,6 +61,27 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。已�
 `--public-root` 纳入公开头引用的下级目录。使用 `--target` 选择目标平台，
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
+
+## MySQL 2.1.0 候选包
+
+| Connector/C 接口组 | xlang 调用和边界 |
+| --- | --- |
+| `mysql_stmt_init/prepare/param_count/bind_param/execute/reset/close`、`mysql_stmt_send_long_data` | `Connection.prepare`、`Statement` 的参数绑定、分块写入、重置和重复执行。文本和二进制按长度复制保留。连接显式关闭会使所有子语句失效。 |
+| `mysql_stmt_attr_get/set` | 最大长度统计、游标类型和预取行数。只读游标仍以缓存快照返回，驱动拒绝的滚动游标保留错误。 |
+| `mysql_stmt_store_result/result_metadata/bind_result/fetch/fetch_column/free_result` | `executePrepared` 和 `Statement.execute` 可返回数据行。大字段按实际长度读取，结果和字段元数据在连接关闭后仍可使用。 |
+| `mysql_stmt_more_results/next_result` | 返回第一组，清理后续结果。后续错误会传给语句和结果，丢弃已读数据行。 |
+| `mysql_autocommit/commit/rollback`、连接信息、数据库和字符集选择、错误接口 | 直接声明 17 个 Connector/C 函数。布尔返回类型按 `my_bool`，版本和线程编号按平台的 `unsigned long`。 |
+
+[真实 MySQL 8.4.13 验收记录](../dev/release-materials/provenance/extlib-api-parity-mysql-prepared-20261215.json)
+包含 Windows 回环 TCP 和 Linux 私有 Unix 套接字各 8 项静态检查、JIT 和独立 AOT。
+其中存储过程测试需要在隔离实例执行 [夹具 SQL](../lib/bindings/mysql/test/procedures.sql) 并设定 `XLANG_MYSQL_PROCEDURES=1`。
+另有原生分配失败和生命周期测试，两平台各注入 8 个失败点，验证 128 轮提前退出和重用。
+Linux 对原生桥测试启用 ASan、泄漏检测和 UBSan。
+
+[SDK 检查](../tools/check_mysql_api.py) 的范围是 `mysql.h` 和引用的 SDK 头文件。
+Windows 与 Linux 分别收录 236 和 235 个函数声明，包含内部辅助函数。
+直接声明的 17 个函数签名均通过编译检查。常量分别通过 55 和 54 项，Linux SDK 缺少 `MYSQL_TYPE_VECTOR`。
+仍需补齐多组结果逐组访问、流式读取、行定位、原生输出类型、批量回调、连接选项、非阻塞接口及其他声明和生命周期验证。
 
 ## PostgreSQL 2.1.0 候选包
 
