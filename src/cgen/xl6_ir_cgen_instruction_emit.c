@@ -1039,12 +1039,11 @@ static bool xl6IrCgenLocalXvalueSlot(const XL6_IrModule* module,const XL6_IrFunc
 
 /* Prove the zero-based unit progression from the lowered stores, guard
  * and latch. Explicit zero and unit arguments can produce the same loop. */
-static const XL6_IrInstruction* xl6IrCgenUnitRangeLimit(const XL6_IrModule* module,
+static const XL6_IrInstruction* xl6IrCgenUnitRangeLimitForValue(const XL6_IrModule* module,
     const XL6_IrFunction* function,const XL6_IrInstruction* access,size_t index,
-    const XL6_IrInstruction* receiver)
+    const XL6_IrInstruction* receiver,XL6_IrValueId subscriptValue)
 {
     size_t subscriptIndex;
-    XL6_IrValueId subscriptValue=module->operands[access->firstOperand+1];
     const XL6_IrInstruction* subscript=xl6IrCgenValueDefinition(module,subscriptValue,&subscriptIndex);
     const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,subscriptValue);
     if (!subscript || subscript->kind!=XL6_IR_INSTR_LOAD || !site || site->reassigned ||
@@ -1138,6 +1137,14 @@ static const XL6_IrInstruction* xl6IrCgenUnitRangeLimit(const XL6_IrModule* modu
     XL6_IrValueId limit=module->operands[publish->firstOperand];
     const XL6_IrCgenValueSite* value=xl6IrCgenValueSite(module,limit);
     return value && !value->reassigned ? xl6IrCgenValueDefinition(module,limit,NULL) : NULL;
+}
+
+static const XL6_IrInstruction* xl6IrCgenUnitRangeLimit(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* access,size_t index,
+    const XL6_IrInstruction* receiver)
+{
+    return xl6IrCgenUnitRangeLimitForValue(module,function,access,index,receiver,
+        module->operands[access->firstOperand+1]);
 }
 
 static bool xl6IrCgenRawBytesRangeIndex(const XL6_IrModule* module,const XL6_IrFunction* function,

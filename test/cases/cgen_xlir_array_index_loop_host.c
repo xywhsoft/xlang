@@ -70,16 +70,26 @@ int main(void)
     assert(r.ok && r.value==56);
 #ifdef xlir_leaf_cleanup_head
     assert(views==1 && localViews==1 && !reads && polls==14);
-    for (interrupt=1;interrupt<=14;++interrupt) {
-        for (unsigned fail=0;fail<=1;++fail) {
-            views=reads=polls=drained=0;
-            failCleanup=fail!=0;
-            r=xlir_fn_1(7,-7,7);
-            assert(drained==1 && reads==(interrupt%2));
-            if (fail) {
-                assert(!r.ok && polls==interrupt && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
-                xrtClearError();
-            } else assert(r.ok && r.value==56 && !xrtGetError());
+    // A pending read resumes with its original signed operand. Work at
+    // the second poll sees the value and must not repeat the read.
+    for (unsigned path=0;path<3;++path) {
+        int64_t expected=path==0 ? 56 : path==1 ? 140 : 769;
+        for (interrupt=1;interrupt<=14;++interrupt) {
+            for (unsigned fail=0;fail<=1;++fail) {
+                views=reads=polls=drained=0;
+                failCleanup=fail!=0;
+                r=path==0 ? xlir_fn_1(7,-7,7) : path==1 ? xlir_fn_8(7,7) : xlir_fn_5(7,7);
+                assert(drained==1 && reads==(interrupt%2));
+                if (fail && path==1) {
+                    // The current prefix ran, but its read never contributed.
+                    int64_t i=(interrupt-1)/2;
+                    int64_t prefix=11*i+3*i*(i-1)/2+i+1;
+                    assert(r.ok && r.value==-prefix && !xrtGetError());
+                } else if (fail) {
+                    assert(!r.ok && polls==interrupt && xrtErrorKind(xrtGetError())==XERR_ARGUMENT);
+                    xrtClearError();
+                } else assert(r.ok && r.value==expected && !xrtGetError());
+            }
         }
     }
     interrupt=0;
@@ -96,6 +106,18 @@ int main(void)
 #else
     assert(!views && reads==7);
 #endif
+    views=reads=polls=0;
+    r=xlir_fn_8(7,INT64_MAX);
+    assert(r.ok && r.value==-148 && !xrtGetError());
+#ifdef xlir_leaf_cleanup_head
+    assert(views==2 && !reads && polls==14);
+#endif
+    r=xlir_fn_5(7,INT64_MAX);
+    assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
+    xrtClearError();
+    r=xlir_fn_5(0,1);
+    assert(!r.ok && xrtErrorKind(xrtGetError())==XERR_RANGE);
+    xrtClearError();
     for (unsigned k=0;k<6;++k) {
         int64_t index[]={INT64_MIN,INT64_MAX,-8,7,5,0};
         r=xlir_fn_1(k==5 ? 0 : 7,index[k],k==4 ? 3 : 1);

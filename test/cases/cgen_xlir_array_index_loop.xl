@@ -98,6 +98,43 @@ func mixed(int size, int index) as int
     return total + data[-1]
 end
 
+// The last valid prefix and the failing iteration must both run once.
+// The visible index is also used before and after the read.
+func direct(int size, int limit) as int
+    array<int> data = array<int>[]
+    assert data.resize(size)
+    for i in range(size)
+        data[i] = 10 + i
+    end
+    int total = 0
+    try
+        for i in range(limit)
+            total += i + 1
+            total += data[i] + i
+        end
+    catch err
+        return -total
+    end
+    return total
+end
+
+// Start inside the tail and cross zero. This is not a zero-based walk.
+func crossing(int start, int stop) as int
+    array<int> data = array<int>[]
+    assert data.resize(5)
+    for i in range(5)
+        data[i] = 1 + i
+    end
+    int total = 0
+    for i in range(start, stop, 1)
+        total = total * 2 + data[i]
+    end
+    return total
+end
+
+assert crossing(-2, 2) == 56
+assert direct(7, 0) == 0 and direct(0, 1) == -1
+assert direct(7, 7) == 140 and direct(7, 8) == -148
 assert mixed(7, -1) == 71 and mixed(8, 0) == 82
 assert measure(0, 99, 0) == 0 and measure(7, 0, 7) == 56
 assert measure(7, -7, 14) == 161 and measure(7, -1, 2) == 11

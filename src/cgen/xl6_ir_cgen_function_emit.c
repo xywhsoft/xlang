@@ -995,6 +995,32 @@ static int xl6IrCgenEmitExtentBackedge(XL6_Output* out,const XL6_IrModule* modul
     return !xl6OutputHasFailed(out);
 }
 
+/* A direct range cursor is nonnegative. Its distance from the end
+ * is also the exact magnitude for the spelling -1-i. Prove the same
+ * progression as a bounded store before replacing the signed resolver. */
+static int xl6IrCgenIndexDirection(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* read,const XL6_IrCgenExtentLoop* plan)
+{
+    const XL6_IrInstruction* index=read-1;
+    const XL6_IrInstruction* load=index;
+    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,index->result);
+    if (!site || site->useCount!=1 || site->reassigned ||
+        module->operands[read->firstOperand+1]!=index->result || index->type!=read->type) return 0;
+    if (index->kind==XL6_IR_INSTR_BINARY) {
+        if (index!=plan->receiver+6 || index->opcode!=XL6_IR_OPCODE_SUB ||
+            index[-2].kind!=XL6_IR_INSTR_CONST || index[-2].type!=index->type ||
+            !index[-2].immediateText || strcmp(index[-2].immediateText,"-1LL") ||
+            !xl6IrCgenForwardedScalar(module,index[-2].result) ||
+            !xl6IrCgenForwardedScalar(module,index[-1].result) ||
+            !xl6IrCgenByteLoopArgs(module,index,index[-2].result,index[-1].result)) return 0;
+        load=index-1;
+    } else if (index!=plan->receiver+4) return 0;
+    if (load->kind!=XL6_IR_INSTR_LOAD || load->type!=read->type ||
+        !xl6IrCgenUnitRangeLimitForValue(module,function,read,(size_t)(read-module->instructions),
+            plan->receiver,load->result)) return 0;
+    return index==load ? 1 : -1;
+}
+
 /* Enter after evaluating the first index. A miss or pending work at the
  * read falls through with this iteration's operands already materialized.
  * The second poll belongs to the receiver cleanup, after the value is read.
@@ -1029,29 +1055,54 @@ static int xl6IrCgenEmitIndexLoop(XL6_Output* out,const XL6_IrModule* module,
         "      size_t index_count=0;\n"
         "      const int64_t* index_items=xl6ArrayPrivateI64DataV1(v%u,0x%016llXULL,0x%016llXULL,&index_count);\n",
         args[0],(unsigned long long)receiver->typeValueId,(unsigned long long)element->typeValueId);
-    xl6OutputPuts(
-        "      if (xrtGetError()!=NULL) xrtErrorFree(xrtTakeError());\n"
-        "      else if (index_items && index_count<=INT64_MAX) for (;;) {\n",out);
-    xl6OutputPrintf(out,
+    int direction=xl6IrCgenIndexDirection(module,function,read,&plan);
+    const XL6_IrInstruction* prefix=plan.first;
+    const XL6_IrInstruction* indexEnd=read;
+    unsigned cursor=branch[-3].targetSymbol,limit=branch[-2].targetSymbol;
+    xl6OutputPuts("      if (xrtGetError()!=NULL) xrtErrorFree(xrtTakeError());\n",out);
+    if (direction) {
+        /* Only materialize the checked operand on a first-poll miss.
+         * Keep the user-visible binding if any other instruction uses it. */
+        const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,prefix[1].targetSymbol);
+        if (xl6IrCgenActiveValues->borrowSlots[slot-module->storages].uses==2 &&
+            xl6IrCgenForwardedScalar(module,prefix->result)) prefix+=2;
+        indexEnd=plan.receiver+4;
+        xl6OutputPrintf(out,
+            "      else if (index_items && (uint64_t)s%u<index_count && index_count<=INT64_MAX) {\n"
+            "        int64_t index_until=(uint64_t)s%u<=index_count ? s%u : (int64_t)index_count;\n"
+            "        for (;;) {\n"
+            "          xlir_jump_if_leaf_cleanup_empty(index_item_%u);\n"
+            "          v%u=%ss%u; break;\n"
+            "index_item_%u:;\n"
+            "          v%u=index_items[%ss%u];\n",
+            cursor,limit,limit,id,args[1],direction>0 ? "" : "-1-",cursor,
+            id,id,direction>0 ? "" : "index_count-1-(size_t)",cursor);
+    } else xl6OutputPrintf(out,
+        "      else if (index_items && index_count<=INT64_MAX) for (;;) {\n"
         "        int64_t at=v%u;\n"
         "        if (at<0) at+=(int64_t)index_count;\n"
         "        if ((uint64_t)at>=index_count) break;\n"
         "        xlir_jump_if_leaf_cleanup_empty(index_item_%u);\n"
         "        break;\n"
         "index_item_%u:;\n"
-        "        v%u=index_items[(size_t)at];\n"
+        "        v%u=index_items[(size_t)at];\n",args[1],id,id,id);
+    xl6OutputPrintf(out,
         "        xlir_jump_if_leaf_cleanup_empty(index_ready_%u);\n"
         "        if (!xl6ErrorScopeCompleteLeafCleanupV1()) goto b%u;\n"
         "        goto b%u;\n"
-        "index_ready_%u:;\n",args[1],id,id,id,id,(unsigned)cleanup->falseTarget,
+        "index_ready_%u:;\n",id,(unsigned)cleanup->falseTarget,
         (unsigned)plan.afterCleanup,id);
     const XL6_IrInstruction* start=&module->instructions[normal->firstInstruction];
     const XL6_IrInstruction* ranges[][2]={
         {start,start+normal->instructionCount-1},{&module->instructions[latch->firstInstruction],jump},
-        {plan.first,plan.receiver},{plan.receiver+4,read}
+        {prefix,plan.receiver},{plan.receiver+4,indexEnd}
     };
     for (size_t r=0;r<sizeof(ranges)/sizeof(ranges[0]);++r) {
-        if (r==2) {
+        /* At the first missing item, re-enter through the original
+         * guard. It executes that item's prefix and checked error once. */
+        if (r==2 && direction)
+            xl6OutputPrintf(out,"          if (s%u>=index_until) goto b%u;\n",cursor,(unsigned)jump->trueTarget);
+        else if (r==2) {
             xl6OutputPuts("        if (!(",out);
             xl6IrCgenPutScalarValue(out,module,module->operands[branch->firstOperand]);
             xl6OutputPrintf(out,")) goto b%u;\n",(unsigned)branch->falseTarget);
@@ -1060,6 +1111,7 @@ static int xl6IrCgenEmitIndexLoop(XL6_Output* out,const XL6_IrModule* module,
             if (!xl6IrCgenEmitInstruction(out,module,function,ins,NULL,ins-module->instructions,
                 diags,false,0,owners,true,0)) return 0;
     }
+    if (direction) xl6OutputPuts("        }\n",out);
     xl6OutputPuts("      }\n    }\n#endif\n",out);
     return !xl6OutputHasFailed(out);
 }
