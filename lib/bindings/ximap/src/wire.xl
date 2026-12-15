@@ -1,0 +1,122 @@
+import xmail
+
+export const c_uint XIMAP_COMMAND_LINE_DEFAULT = 65536
+export const uint64 XIMAP_CAP_IMAP4REV1 = 1
+export const uint64 XIMAP_CAP_IMAP4REV2 = 2
+export const uint64 XIMAP_CAP_STARTTLS = 4
+export const uint64 XIMAP_CAP_AUTH_PLAIN = 8
+export const uint64 XIMAP_CAP_AUTH_XOAUTH2 = 16
+export const uint64 XIMAP_CAP_IDLE = 32
+export const uint64 XIMAP_CAP_UIDPLUS = 64
+export const uint64 XIMAP_CAP_MOVE = 128
+export const uint64 XIMAP_CAP_NAMESPACE = 256
+export const uint64 XIMAP_CAP_ENABLE = 512
+export const uint64 XIMAP_CAP_UTF8_ACCEPT = 1024
+export const uint64 XIMAP_CAP_CONDSTORE = 2048
+export const uint64 XIMAP_CAP_QRESYNC = 4096
+export const uint64 XIMAP_CAP_LITERAL_PLUS = 8192
+export const uint64 XIMAP_CAP_SASL_IR = 16384
+export const uint64 XIMAP_CAP_BINARY = 32768
+export const uint64 XIMAP_CAP_LOGIN_DISABLED = 65536
+export const uint64 XIMAP_CAP_AUTH_OAUTHBEARER = 131072
+export const uint64 XIMAP_CAP_UNSELECT = 262144
+export const uint64 XIMAP_CAP_ESEARCH = 524288
+export const uint64 XIMAP_CAP_LIST_EXTENDED = 1048576
+export const uint64 XIMAP_CAP_SPECIAL_USE = 2097152
+export const uint64 XIMAP_CAP_SORT = 4194304
+export const uint64 XIMAP_CAP_THREAD_REFERENCES = 8388608
+export const uint64 XIMAP_CAP_QUOTA = 16777216
+export const uint64 XIMAP_CAP_ACL = 33554432
+export const uint64 XIMAP_CAP_METADATA = 67108864
+export const uint64 XIMAP_CAP_NOTIFY = 134217728
+export const uint64 XIMAP_CAP_COMPRESS_DEFLATE = 268435456
+export const uint64 XIMAP_CAP_APPENDLIMIT = 536870912
+export const uint64 XIMAP_CAP_LITERAL_MINUS = 1073741824
+
+export const c_int XIMAP_RESPONSE_TAGGED = 1
+export const c_int XIMAP_RESPONSE_UNTAGGED = 2
+export const c_int XIMAP_RESPONSE_CONTINUATION = 3
+export const c_int XIMAP_STATUS_NONE = 0
+export const c_int XIMAP_STATUS_OK = 1
+export const c_int XIMAP_STATUS_NO = 2
+export const c_int XIMAP_STATUS_BAD = 3
+export const c_int XIMAP_STATUS_PREAUTH = 4
+export const c_int XIMAP_STATUS_BYE = 5
+
+export extern "XL6ImapRange" struct ByteRange @header("xlang_ximap.h")
+    c_size Offset
+    c_size Size
+    bool Present
+end
+
+export extern "XL6ImapResponse" struct ResponseView @header("xlang_ximap.h")
+    ByteRange Source
+    ByteRange Tag
+    ByteRange Text
+    c_int Kind
+    c_int Status
+end
+
+export extern "XL6ImapLiteral" struct LiteralView @header("xlang_ximap.h")
+    ByteRange Source
+    c_size Size
+    bool NonSynchronizing
+    bool Binary
+end
+
+export extern "XL6ImapCode" struct CodeView @header("xlang_ximap.h")
+    ByteRange Source
+    ByteRange Name
+    ByteRange Arguments
+    ByteRange Text
+end
+
+export extern "XL6ImapNumber" struct NumberView @header("xlang_ximap.h")
+    ByteRange Source
+    ByteRange Name
+    ByteRange Text
+    uint64 Number
+end
+
+export extern "XL6ImapCursor" struct AtomCursor @header("xlang_ximap.h")
+    c_size Position
+    bool Done
+end
+
+export class Imap
+    static extern "xrtImapAtomValid" @header("xlang_ximap.h") @no_raise @c_text_view(0) func atomValid(string text) as bool
+    static extern "xl6ImapAtomValid" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") func atomValid(bytes text) as bool
+    static extern "xrtImapSequenceSetValid" @header("xlang_ximap.h") @no_raise @c_text_view(0) func sequenceSetValid(string text) as bool
+    static extern "xl6ImapSequenceSetValid" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") func sequenceSetValid(bytes text) as bool
+    static extern "xrtImapCapability" @header("xlang_ximap.h") @no_raise @c_text_view(0) func capability(string text) as uint64
+    static extern "xl6ImapCapability" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") func capability(bytes text) as uint64
+
+    static extern "xl6ImapResponseParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func responseParse(bytes text) as ResponseView
+    static extern "xl6ImapResponseParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func responseParse(Buffer text) as ResponseView
+    static extern "xl6ImapResponseParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func responseParse(string text) as ResponseView
+
+    static extern "xl6ImapLiteralParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(2,3) @c_status(0) func literalParse(bytes text) as (c_int, LiteralView)
+    static extern "xl6ImapLiteralParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(2,3) @c_status(0) func literalParse(Buffer text) as (c_int, LiteralView)
+    static extern "xl6ImapLiteralParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(2,3) @c_status(0) func literalParse(string text) as (c_int, LiteralView)
+
+    static extern "xl6ImapCodeParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(2,3) @c_status(0) func codeParse(bytes text) as (c_int, CodeView)
+    static extern "xl6ImapCodeParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(2,3) @c_status(0) func codeParse(Buffer text) as (c_int, CodeView)
+    static extern "xl6ImapCodeParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(2,3) @c_status(0) func codeParse(string text) as (c_int, CodeView)
+
+    static extern "xl6ImapNumberParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(2,3) @c_status(0) func numberParse(bytes text) as (c_int, NumberView)
+    static extern "xl6ImapNumberParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(2,3) @c_status(0) func numberParse(Buffer text) as (c_int, NumberView)
+    static extern "xl6ImapNumberParse" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(2,3) @c_status(0) func numberParse(string text) as (c_int, NumberView)
+
+    static extern "xl6ImapAtomCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func atomCursorInit(bytes text) as AtomCursor
+    static extern "xl6ImapAtomCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func atomCursorInit(Buffer text) as AtomCursor
+    static extern "xl6ImapAtomCursorInit" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output(2,1) func atomCursorInit(string text) as AtomCursor
+
+    static extern "xl6ImapAtomNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func atomNext(AtomCursor cursor, bytes text) as (c_int, AtomCursor, ByteRange)
+    static extern "xl6ImapAtomNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func atomNext(AtomCursor cursor, Buffer text) as (c_int, AtomCursor, ByteRange)
+    static extern "xl6ImapAtomNext" @header("xlang_ximap.h") @no_raise @c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0) func atomNext(AtomCursor cursor, string text) as (c_int, AtomCursor, ByteRange)
+
+    static extern "xl6ImapQuote" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func quote(string text) as string
+    static extern "xl6ImapQuote" @header("xlang_ximap.h") @no_raise @c_span(0,"const char*","size_t") @c_output_bytes(2,3,"char*","size_t","xrt",0) func quote(bytes text) as bytes
+    static extern "xl6ImapCommand" @header("xlang_ximap.h") @no_raise @c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_output_text(5,6,"char*","size_t","xrt",0,utf8) func command(string tag, string verb, string arguments="", c_size maxLine=0) as string
+    static extern "xl6ImapCommand" @header("xlang_ximap.h") @no_raise @c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_output_bytes(5,6,"char*","size_t","xrt",0) func command(string tag, string verb, bytes arguments, c_size maxLine=0) as bytes
+end

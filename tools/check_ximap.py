@@ -1,0 +1,99 @@
+"""Audit IMAP mappings and exercise the XMail dependency through real packages."""
+
+import re
+
+from check_xhttp_client import BINDINGS
+import check_xmail_wire as protocol
+
+PACKAGE = BINDINGS / "ximap"
+PEERS = ("xmail", "ximap")
+CONTRACTS = {
+    "wire_contract": "ximap atom and sequence limits, reply kinds and status fields passed",
+    "wire_metadata": "ximap literal, code and number optional views and integer boundaries passed",
+    "wire_capabilities": "ximap all 31 capability flags, atom traversal and repeated end passed",
+    "wire_buffer": "ximap buffer release, truncated cursor rejection and retry passed",
+    "wire_command": "ximap owned quoted text and binary commands with exact limits passed",
+    "wire_failures": "ximap syntax and range diagnostics with unchanged cursor passed",
+    "wire_allocations": "ximap allocation-free reads and quote and command failure recovery passed"
+}
+EXAMPLES = {
+    "reply_line": "2 6 4",
+    "message_count": "23",
+    "literal_marker": "12 6",
+    "capabilities": "IMAP4rev1\nIDLE\nMOVE",
+    "command_line": "A1 SELECT \"Project Notes\""
+}
+
+
+def wire(items):
+    return {key: v for key, v in items.items() if "if defined(XIMAP_FEATURE_IMAP)" in v[0]["guards"]}
+
+
+def expected_api():
+    span = '@c_span(0,"const char*","size_t")'
+    for name, result in (("AtomValid", "bool"), ("SequenceSetValid", "bool"), ("Capability", "uint64")):
+        method = name[0].lower() + name[1:]
+        yield name, True, f"@c_text_view(0) func {method}(string text) as {result}"
+        yield name, False, f"{span} func {method}(bytes text) as {result}"
+    inputs = ("bytes", "Buffer", "string")
+    for typ in inputs:
+        yield "ResponseParse", False, f"{span} @c_output(2,1) func responseParse({typ} text) as ResponseView"
+    for name in ("Literal", "Code", "Number"):
+        for typ in inputs:
+            signature = f"func {name.lower()}Parse({typ} text) as (c_int, {name}View)"
+            yield name + "Parse", False, f"{span} @c_outputs(2,3) @c_status(0) {signature}"
+    for typ in inputs:
+        yield "AtomCursorInit", False, f"{span} @c_output(2,1) func atomCursorInit({typ} text) as AtomCursor"
+    cursor = '@c_ref(0) @c_span(1,"const char*","size_t") @c_outputs(3,4,5) @c_status(0)'
+    for typ in inputs:
+        yield "AtomNext", False, f"{cursor} func atomNext(AtomCursor cursor, {typ} text) as (c_int, AtomCursor, ByteRange)"
+    yield "Quote", False, span + ' @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func quote(string text) as string'
+    yield "Quote", False, span + ' @c_output_bytes(2,3,"char*","size_t","xrt",0) func quote(bytes text) as bytes'
+    command = '@c_text_view(0) @c_text_view(1) @c_span(2,"const char*","size_t") @c_output_'
+    yield "Command", False, (command + 'text(5,6,"char*","size_t","xrt",0,utf8) func command('
+                             'string tag, string verb, string arguments="", c_size maxLine=0) as string')
+    yield "Command", False, (command + 'bytes(5,6,"char*","size_t","xrt",0) func command('
+                             'string tag, string verb, bytes arguments, c_size maxLine=0) as bytes')
+
+
+def language_mapping(source, header, table):
+    if not source.startswith("import xmail\n") or source.count("export class Imap\n") != 1:
+        raise ValueError("expected XMail initialization and Imap methods")
+    expected = []
+    mapping = {}
+    for suffix, direct, signature in expected_api():
+        name = "xrtImap" + suffix
+        symbol = name if direct else "xl6Imap" + suffix
+        expected.append(f'    static extern "{symbol}" @header("xlang_ximap.h") @no_raise {signature}')
+        row = mapping.setdefault(name, {"overloads": []})
+        row["overloads"].append({"direct": direct, "symbol": symbol, "signature": signature})
+        if not direct:
+            bodies = re.findall(rf"^static inline (?:int|bool|uint64) {symbol}\([^{{]+\)\n\{{\n(.*?)^\}}", header, re.M | re.S)
+            if len(bodies) != 1 or re.findall(r"\b(xrt\w+)\(", bodies[0]) != [name]:
+                raise ValueError(f"unexpected native call for {symbol}")
+    body = source.split("export class Imap\n")[1]
+    if [s for s in body.splitlines() if s.strip()] != [*expected, "end"]:
+        raise ValueError("unexpected IMAP signature or ownership mapping")
+    if set(mapping) | {"xrtImapQuoteWrite", "xrtImapCommandWrite"} != wire(table["functions"]).keys():
+        raise ValueError("IMAP wire coverage changed")
+    values = re.findall(r"^export const (c_uint|uint64|c_int) (\w+) = (\d+)$", source, re.M)
+    enums = wire(table["enumerators"])
+    for typ, key, _ in values:
+        if typ != ("c_int" if key in enums else "uint64" if key.startswith("XIMAP_CAP_") else "c_uint"):
+            raise ValueError(f"unexpected constant width for {key}")
+    constants = {k: int(v) for _, k, v in values}
+    if len(constants) != len(values) or constants.keys() != wire(table["macros"]).keys() | enums.keys():
+        raise ValueError("unexpected IMAP constants")
+    return mapping, constants
+
+
+def audit(xrt, sdk, out):
+    return protocol.audit(xrt, sdk, out, PACKAGE, wire, language_mapping)
+
+
+def check_installed(packages):
+    protocol.check_installed(packages, PACKAGE, EXAMPLES)
+
+
+if __name__ == "__main__":
+    protocol.run_cli(__doc__, PACKAGE, audit, check_installed, CONTRACTS, EXAMPLES)

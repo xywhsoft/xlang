@@ -1,0 +1,32 @@
+import "ximap" as p
+import "xmail" as m
+
+func main(...) as int
+    auto item, marker = p.Imap.literalParse(b"x ~{0+}")
+    assert item == m.XMAIL_NEXT_ITEM and marker.Size == 0 and marker.NonSynchronizing and marker.Binary
+    assert marker.Source.Present and marker.Source.Offset == 2 and marker.Source.Size == 5
+    auto big, limit = p.Imap.literalParse("{9223372036854775807}")
+    assert big == m.XMAIL_NEXT_ITEM and not limit.Binary and not limit.NonSynchronizing
+    assert limit.Size == c_size(9223372036854775807)
+    auto absent, empty = p.Imap.literalParse("no marker")
+    assert absent == m.XMAIL_NEXT_END and not empty.Source.Present and empty.Size == 0
+    auto found, code = p.Imap.codeParse("[UIDNEXT   7  ] ok")
+    assert found == m.XMAIL_NEXT_ITEM and code.Name.Size == 7 and code.Name.Offset == 1
+    assert code.Arguments.Offset == 11 and code.Arguments.Size == 1
+    assert code.Text.Offset == 16 and code.Text.Size == 2 and code.Source.Size == 15
+    auto yes, zero = p.Imap.codeParse(b"[ALERT]")
+    assert yes == m.XMAIL_NEXT_ITEM and zero.Arguments.Present and zero.Arguments.Size == 0
+    assert zero.Text.Present and zero.Text.Offset == 7 and zero.Text.Size == 0
+    auto plain, none = p.Imap.codeParse("ok")
+    assert plain == m.XMAIL_NEXT_END and not none.Text.Present and not none.Source.Present
+    auto numeric, maximum = p.Imap.numberParse("18446744073709551615 EXISTS")
+    assert numeric == m.XMAIL_NEXT_ITEM and maximum.Number == uint64(0) - uint64(1)
+    assert maximum.Name.Offset == 21 and maximum.Name.Size == 6 and maximum.Text.Size == 0
+    auto fetch, message = p.Imap.numberParse(b"23 FETCH (UID 7)")
+    assert fetch == m.XMAIL_NEXT_ITEM and message.Number == 23 and message.Source.Size == 16
+    assert message.Text.Offset == 9 and message.Text.Size == 7
+    auto other, blank = p.Imap.numberParse(b"SEARCH")
+    assert other == m.XMAIL_NEXT_END and blank.Number == 0 and not blank.Name.Present
+    println("ximap literal, code and number optional views and integer boundaries passed")
+    return 0
+end

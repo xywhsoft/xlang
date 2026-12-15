@@ -1,0 +1,26 @@
+import "ximap" as p
+
+func main(...) as int
+    assert p.Imap.atomValid("OK") and p.Imap.atomValid(b"\xff")
+    assert not p.Imap.atomValid("") and not p.Imap.atomValid(b"abc]") and not p.Imap.atomValid(b"a\x00b")
+    assert p.Imap.sequenceSetValid("1,3:9,*") and p.Imap.sequenceSetValid(b"4294967295:$") == false
+    assert p.Imap.sequenceSetValid("$") and p.Imap.sequenceSetValid(b"4294967295:*")
+    assert not p.Imap.sequenceSetValid("4294967296") and not p.Imap.sequenceSetValid(b"0:4")
+    assert not p.Imap.sequenceSetValid("1,,2") and not p.Imap.sequenceSetValid("01")
+    auto tagged = p.Imap.responseParse("A1 OK hello")
+    assert tagged.Kind == p.XIMAP_RESPONSE_TAGGED and tagged.Status == p.XIMAP_STATUS_OK
+    assert tagged.Source.Size == 11 and tagged.Tag.Present and tagged.Tag.Size == 2 and tagged.Tag.Offset == 0
+    assert tagged.Text.Offset == 6 and tagged.Text.Size == 5
+    auto list = p.Imap.responseParse(b"* 24 EXISTS")
+    assert list.Kind == p.XIMAP_RESPONSE_UNTAGGED and list.Status == p.XIMAP_STATUS_NONE
+    assert not list.Tag.Present and list.Text.Offset == 2 and list.Text.Size == 9
+    auto more = p.Imap.responseParse("+")
+    assert more.Kind == p.XIMAP_RESPONSE_CONTINUATION and not more.Tag.Present
+    assert more.Text.Present and more.Text.Size == 0 and more.Text.Offset == 1
+    assert p.Imap.responseParse("* BYE closing").Status == p.XIMAP_STATUS_BYE
+    assert p.Imap.responseParse("* PREAUTH ready").Status == p.XIMAP_STATUS_PREAUTH
+    assert p.Imap.responseParse("z BAD syntax").Status == p.XIMAP_STATUS_BAD
+    assert p.Imap.responseParse(b"z no \xff").Status == p.XIMAP_STATUS_NO
+    println("ximap atom and sequence limits, reply kinds and status fields passed")
+    return 0
+end

@@ -1,0 +1,15 @@
+#ifndef XL6_XIMAP_REFERENCE_H
+#define XL6_XIMAP_REFERENCE_H
+
+#include "xlang_ximap.h"
+
+typedef struct ImapSample {
+    double Elapsed;
+    uint64 Allocations;
+    uint64 Reallocations;
+} ImapSample;
+
+void ximapSampleHeap(ImapSample* sample);
+int ximapReference(size_t count, int scenario, ImapSample* sample);
+
+#endif

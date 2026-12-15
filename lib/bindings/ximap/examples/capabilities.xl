@@ -1,0 +1,19 @@
+import "ximap" as imap
+import "xmail" as mail
+
+func main(...) as int
+    // 每次把上次返回的游标和同一份输入交回去，遇到 END 再停止。
+    auto names = "IMAP4rev1 IDLE MOVE"
+    auto cursor = imap.Imap.atomCursorInit(names)
+    while not cursor.Done
+        auto status, next, span = imap.Imap.atomNext(cursor, names)
+        cursor = next
+        if status == mail.XMAIL_NEXT_ITEM then
+            // 这里的能力名都是 ASCII。
+            auto name = string.slice(names, int(span.Offset), int(span.Size))
+            assert imap.Imap.capability(name) != 0
+            println(name)
+        end
+    end
+    return 0
+end

@@ -1,0 +1,10 @@
+import "ximap" as imap
+
+func main(...) as int
+    // 邮箱名含空格，先转成带引号的参数。命令末尾的 CRLF 由库补充。
+    auto mailbox = imap.Imap.quote("Project Notes")
+    auto line = imap.Imap.command("A1", "SELECT", mailbox)
+    assert line == "A1 SELECT \"Project Notes\"\r\n"
+    print(line)
+    return 0
+end

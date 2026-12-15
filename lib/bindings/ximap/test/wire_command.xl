@@ -1,0 +1,15 @@
+import "ximap" as p
+
+func main(...) as int
+    assert p.Imap.quote("") == "\"\""
+    assert p.Imap.quote("收件箱") == "\"收件箱\""
+    assert p.Imap.quote("a\"\\b") == "\"a\\\"\\\\b\""
+    assert p.Imap.quote(b"\xff") == b"\"\xff\""
+    assert p.Imap.command("A1", "NOOP") == "A1 NOOP\r\n"
+    assert p.Imap.command("A", "NOOP", "", 8) == "A NOOP\r\n"
+    auto args = p.Imap.quote(b"a\xff")
+    assert p.Imap.command("A", "SELECT", args) == b"A SELECT \"a\xff\"\r\n"
+    assert p.Imap.command("A", "SELECT", p.Imap.quote("x y")) == "A SELECT \"x y\"\r\n"
+    println("ximap owned quoted text and binary commands with exact limits passed")
+    return 0
+end

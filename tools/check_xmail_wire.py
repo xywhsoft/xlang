@@ -55,7 +55,10 @@ def audit(xrt, sdk, out, package, wire, language_mapping):
                                           (package / f"include/xlang_{product}.h").read_text(encoding="utf8"), table)
     keys = ("functions", "aliases", "records", "macros", "enumerators", "callbacks", "callbackFields")
     selected = {key: wire(table[key]) for key in keys}
-    fields = {key: list(field_names(rows[0]["fieldDeclarations"])) for key, rows in selected["records"].items()}
+    # Keep enum size and alignment in the loader contract. The declaration probe
+    # checks each enumerator value separately, with no offsetof on an enum.
+    fields = {key: [] if rows[0]["kind"] == "enum" else list(field_names(rows[0]["fieldDeclarations"]))
+              for key, rows in selected["records"].items()}
     unit = package / f"native/{product}.c"
     probe = out / "probe.c"
     write_text(probe, declaration_probe(selected, constants, include=f'#include "xlang_{product}.h"', api="XRT_API"))

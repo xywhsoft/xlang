@@ -1,0 +1,11 @@
+import "ximap" as p
+
+extern "ximapRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert p.Imap.capability("IDLE") == p.XIMAP_CAP_IDLE
+    assert rejectBadHost()
+    assert p.Imap.command("A", "NOOP") == "A NOOP\r\n"
+    println("ximap provider rejected ABI and symbol mismatches")
+    return 0
+end

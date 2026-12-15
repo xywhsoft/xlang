@@ -1,0 +1,52 @@
+import "ximap" as p
+import "xmail" as m
+
+func main(...) as int
+    assert p.Imap.capability("IMAP4REV1") == p.XIMAP_CAP_IMAP4REV1
+    assert p.Imap.capability("IMAP4REV2") == p.XIMAP_CAP_IMAP4REV2
+    assert p.Imap.capability("STARTTLS") == p.XIMAP_CAP_STARTTLS
+    assert p.Imap.capability("AUTH=PLAIN") == p.XIMAP_CAP_AUTH_PLAIN
+    assert p.Imap.capability("AUTH=XOAUTH2") == p.XIMAP_CAP_AUTH_XOAUTH2
+    assert p.Imap.capability("IDLE") == p.XIMAP_CAP_IDLE
+    assert p.Imap.capability("UIDPLUS") == p.XIMAP_CAP_UIDPLUS
+    assert p.Imap.capability("MOVE") == p.XIMAP_CAP_MOVE
+    assert p.Imap.capability("NAMESPACE") == p.XIMAP_CAP_NAMESPACE
+    assert p.Imap.capability("ENABLE") == p.XIMAP_CAP_ENABLE
+    assert p.Imap.capability("UTF8=ACCEPT") == p.XIMAP_CAP_UTF8_ACCEPT
+    assert p.Imap.capability("CONDSTORE") == p.XIMAP_CAP_CONDSTORE
+    assert p.Imap.capability("QRESYNC") == p.XIMAP_CAP_QRESYNC
+    assert p.Imap.capability("LITERAL+") == p.XIMAP_CAP_LITERAL_PLUS
+    assert p.Imap.capability("SASL-IR") == p.XIMAP_CAP_SASL_IR
+    assert p.Imap.capability("BINARY") == p.XIMAP_CAP_BINARY
+    assert p.Imap.capability("LOGINDISABLED") == p.XIMAP_CAP_LOGIN_DISABLED
+    assert p.Imap.capability("AUTH=OAUTHBEARER") == p.XIMAP_CAP_AUTH_OAUTHBEARER
+    assert p.Imap.capability("UNSELECT") == p.XIMAP_CAP_UNSELECT
+    assert p.Imap.capability("ESEARCH") == p.XIMAP_CAP_ESEARCH
+    assert p.Imap.capability("LIST-EXTENDED") == p.XIMAP_CAP_LIST_EXTENDED
+    assert p.Imap.capability("SPECIAL-USE") == p.XIMAP_CAP_SPECIAL_USE
+    assert p.Imap.capability("SORT") == p.XIMAP_CAP_SORT
+    assert p.Imap.capability("THREAD=REFERENCES") == p.XIMAP_CAP_THREAD_REFERENCES
+    assert p.Imap.capability("QUOTA") == p.XIMAP_CAP_QUOTA
+    assert p.Imap.capability("ACL") == p.XIMAP_CAP_ACL
+    assert p.Imap.capability("METADATA") == p.XIMAP_CAP_METADATA
+    assert p.Imap.capability("NOTIFY") == p.XIMAP_CAP_NOTIFY
+    assert p.Imap.capability("COMPRESS=DEFLATE") == p.XIMAP_CAP_COMPRESS_DEFLATE
+    assert p.Imap.capability("APPENDLIMIT") == p.XIMAP_CAP_APPENDLIMIT
+    assert p.Imap.capability("LITERAL-") == p.XIMAP_CAP_LITERAL_MINUS
+    assert p.Imap.capability(b"appendlimit=42") == p.XIMAP_CAP_APPENDLIMIT
+    assert p.Imap.capability("unknown") == 0 and p.Imap.capability(b"IDLE\x00") == 0
+    auto input = b" IDLE   MOVE  "
+    auto start = p.Imap.atomCursorInit(input)
+    assert start.Position == 0 and not start.Done
+    auto first, one, idle = p.Imap.atomNext(start, input)
+    assert first == m.XMAIL_NEXT_ITEM and idle.Offset == 1 and idle.Size == 4 and idle.Present
+    assert one.Position == 5 and not one.Done and start.Position == 0
+    auto second, two, move = p.Imap.atomNext(one, input)
+    assert second == m.XMAIL_NEXT_ITEM and move.Offset == 8 and move.Size == 4
+    auto status, done, endAtom = p.Imap.atomNext(two, input)
+    assert status == m.XMAIL_NEXT_END and done.Done and done.Position == 14 and not endAtom.Present
+    auto again, finalState, stillEmpty = p.Imap.atomNext(done, input)
+    assert again == m.XMAIL_NEXT_END and not stillEmpty.Present and finalState.Done and finalState.Position == 14
+    println("ximap all 31 capability flags, atom traversal and repeated end passed")
+    return 0
+end

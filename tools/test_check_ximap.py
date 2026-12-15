@@ -1,0 +1,52 @@
+"""Guard IMAP and XMail declarations, ownership and the inline dependency."""
+
+import copy
+import unittest
+
+from check_ximap import PACKAGE, language_mapping
+from inventory_xrt_extlibs import inventory
+
+
+class ImapMapping(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = (PACKAGE / "src/wire.xl").read_text(encoding="utf8")
+        cls.header = (PACKAGE / "include/xlang_ximap.h").read_text(encoding="utf8")
+        body = (PACKAGE / "vendor/ximap.h").read_text(encoding="utf8")
+        cls.table = inventory(body.split("#if defined(XIMAP_IMPLEMENTATION) && !defined(XIMAP_IMPLEMENTATION_ONCE)")[0])
+
+    def test_wire_scope(self):
+        mapping, constants = language_mapping(self.source, self.header, self.table)
+        self.assertEqual(len(mapping), 11)
+        self.assertEqual(sum(len(item["overloads"]) for item in mapping.values()), 28)
+        self.assertEqual(sum(sig["direct"] for item in mapping.values() for sig in item["overloads"]), 3)
+        self.assertNotIn("xrtImapQuoteWrite", mapping)
+        self.assertNotIn("xrtImapCommandWrite", mapping)
+        self.assertEqual(len(constants), 41)
+
+    def test_reject_source_drift(self):
+        for old, new in (("import xmail", ""), ("as ResponseView", "as LiteralView"), ("Buffer text", "string text"),
+                         ("@c_output(2,1)", "@c_output(2,0)"), ("@c_span(0,", "@c_span(1,"),
+                         ('"xrt",0,utf8', '"free",0,utf8'), ("@c_output_bytes", "@c_output_text"),
+                         ("xrtImapCapability", "xrtImapAtomValid"), ("XIMAP_CAP_IDLE", "XIMAP_CAP_MOVE"),
+                         ("@c_ref(0)", "@c_ref(1)"), ("uint64 XIMAP_CAP_MOVE", "c_uint XIMAP_CAP_MOVE")):
+            with self.subTest(old=old):
+                self.assertIn(old, self.source)
+                with self.assertRaises(ValueError):
+                    language_mapping(self.source.replace(old, new, 1), self.header, self.table)
+
+    def test_reject_wrong_function(self):
+        for suffix in ("AtomValid", "SequenceSetValid", "Capability", "ResponseParse", "CodeParse", "NumberParse",
+                       "LiteralParse", "AtomCursorInit", "AtomNext", "Quote", "Command"):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                language_mapping(self.source, self.header.replace("xrtImap" + suffix, "xrtOther"), self.table)
+
+    def test_reject_missing_declaration(self):
+        table = copy.deepcopy(self.table)
+        del table["functions"]["xrtImapAtomNext"]
+        with self.assertRaises(ValueError):
+            language_mapping(self.source, self.header, table)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,10 @@
+import "ximap" as imap
+
+func main(...) as int
+    // 输入是一行去掉 CRLF 的回复。A1 指出哪条命令完成了。
+    auto reply = imap.Imap.responseParse("A1 OK done")
+    assert reply.Kind == imap.XIMAP_RESPONSE_TAGGED and reply.Status == imap.XIMAP_STATUS_OK
+    // 在原始字节中，标签从 0 开始，说明文字从 6 开始。
+    println(reply.Tag.Size, reply.Text.Offset, reply.Text.Size)
+    return 0
+end

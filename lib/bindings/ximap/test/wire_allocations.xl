@@ -1,0 +1,105 @@
+import "ximap" as p
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func cycle()
+    auto input = b"42 EXISTS"
+    auto buffer = Buffer(input)
+    auto tag = "A1"
+    auto verb = "NOOP"
+    auto argument = b"1"
+    auto expected = b"A1 NOOP 1\r\n"
+    auto quoted = b"\"1\""
+    assert p.Imap.command(tag, verb, argument) == expected and p.Imap.quote(argument) == quoted
+    auto line = b"* 42 EXISTS"
+    auto marker = b"~{47+}"
+    auto statusText = b"[ALERT]"
+    auto start = heapSnapshot()
+    assert failAfter(uint64(0))
+    try
+        assert p.Imap.responseParse(line).Text.Size == 9
+        auto first, count = p.Imap.numberParse(buffer)
+        auto second, literal = p.Imap.literalParse(marker)
+        auto third, code = p.Imap.codeParse(statusText)
+        assert first == 1 and second == 1 and third == 1
+        assert count.Number == 42 and literal.Size == 47 and code.Name.Size == 5
+        auto state = p.Imap.atomCursorInit(input)
+        auto found, next, word = p.Imap.atomNext(state, input)
+        assert found == 1 and next.Position == 2 and word.Size == 2
+        assert not failureTriggered()
+    finally
+        clearFailure()
+    end
+    auto finish = heapSnapshot()
+    assert start.Enabled and start.AllocCount == finish.AllocCount
+    for mode in range(2)
+        bool complete = false
+        for budget in range(8)
+            bool failed = false
+            bool injected = false
+            bytes value = b""
+            assert failAfter(uint64(budget))
+            try
+                if mode == 0 then
+                    value = p.Imap.command(tag, verb, argument)
+                else
+                    value = p.Imap.quote(argument)
+                end
+            catch Error
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert injected == failed and input == buffer.toBytes()
+            if not failed then
+                assert budget >= 1
+                if mode == 0 then assert value == expected else assert value == quoted end
+                complete = true
+                break
+            end
+        end
+        assert complete and p.Imap.command(tag, verb, argument) == expected and p.Imap.quote(argument) == quoted
+    end
+end
+
+func main(...) as int
+    cycle()
+    auto before = heapSnapshot()
+    for i in range(16)
+        cycle()
+    end
+    auto after = heapSnapshot()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount and before.OverflowCount == after.OverflowCount
+    assert before.UnderflowCount == after.UnderflowCount
+    println("ximap allocation-free reads and quote and command failure recovery passed")
+    return 0
+end

@@ -1,0 +1,17 @@
+import "ximap" as imap
+import "xmail" as mail
+
+func main(...) as int
+    // 星号引出未标记响应。先取出文本，再按数字响应解析。
+    auto line = "* 23 EXISTS"
+    auto reply = imap.Imap.responseParse(line)
+    assert not reply.Tag.Present
+    // 这条输入全是 ASCII，字节下标和字符下标一致。
+    auto text = string.slice(line, int(reply.Text.Offset), int(reply.Text.Size))
+    auto status, count = imap.Imap.numberParse(text)
+    if status == mail.XMAIL_NEXT_ITEM then
+        assert text == "23 EXISTS"
+        println(count.Number)
+    end
+    return 0
+end

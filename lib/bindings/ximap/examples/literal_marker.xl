@@ -1,0 +1,13 @@
+import "ximap" as imap
+import "xmail" as mail
+
+func main(...) as int
+    // 末尾的 ~ 表示二进制，+ 表示无需等待继续响应。
+    auto found, marker = imap.Imap.literalParse(b"BODY[] ~{12+}")
+    assert found == mail.XMAIL_NEXT_ITEM and marker.Binary and marker.NonSynchronizing
+    // Size 是接下来要读的字节数，Source.Size 是标记本身的长度。
+    println(marker.Size, marker.Source.Size)
+    auto missing, blank = imap.Imap.literalParse("OK done")
+    assert missing == mail.XMAIL_NEXT_END and not blank.Source.Present
+    return 0
+end

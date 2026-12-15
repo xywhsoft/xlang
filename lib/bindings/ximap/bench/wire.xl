@@ -1,0 +1,114 @@
+import "ximap" as p
+
+extern "ImapSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "ximapSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "ximapReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto reply = b"A OK ready"
+    auto buf = Buffer(reply)
+    auto marker = b"~{12+}"
+    auto code = b"[UIDNEXT 42] ok"
+    auto message = b"23 EXISTS"
+    auto words = b"IDLE MOVE"
+    auto atom = "EXISTS"
+    auto numbers = "1,3:9,*"
+    auto name = "IDLE"
+    auto tag = "A"
+    auto verb = "NOOP"
+    auto args = "42"
+    auto data = b"42"
+    auto invalid = b"A UNKNOWN"
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto line = p.Imap.responseParse(reply)
+            assert line.Status == p.XIMAP_STATUS_OK and line.Text.Offset == 5 and line.Text.Size == 5
+        elseif scenario == 1 then
+            auto line = p.Imap.responseParse(buf)
+            assert line.Status == p.XIMAP_STATUS_OK and line.Text.Offset == 5 and line.Text.Size == 5
+        elseif scenario == 2 then
+            auto status, view = p.Imap.literalParse(marker)
+            assert status == 1 and view.Size == 12 and view.Binary and view.NonSynchronizing
+        elseif scenario == 3 then
+            auto status, view = p.Imap.codeParse(code)
+            assert status == 1 and view.Arguments.Size == 2 and view.Text.Size == 2
+        elseif scenario == 4 then
+            auto status, view = p.Imap.numberParse(message)
+            assert status == 1 and view.Number == 23 and view.Name.Size == 6
+        elseif scenario == 5 then
+            auto status, view = p.Imap.numberParse(words)
+            assert status == 0
+        elseif scenario == 6 then
+            auto init = p.Imap.atomCursorInit(words)
+            auto a, next, first = p.Imap.atomNext(init, words)
+            auto b, tail, second = p.Imap.atomNext(next, words)
+            auto c, done, blank = p.Imap.atomNext(tail, words)
+            assert a == 1 and b == 1 and c == 0 and first.Size == 4 and second.Size == 4 and done.Done
+        elseif scenario == 7 then
+            assert p.Imap.atomValid(atom)
+        elseif scenario == 8 then
+            assert p.Imap.sequenceSetValid(numbers)
+        elseif scenario == 9 then
+            assert p.Imap.capability(name) == p.XIMAP_CAP_IDLE
+        elseif scenario == 10 then
+            auto value = p.Imap.quote(args)
+            assert value.length == 4
+        elseif scenario == 11 then
+            auto value = p.Imap.command(tag, verb, args)
+            assert value.length == 11
+        elseif scenario == 12 then
+            auto value = p.Imap.command(tag, verb, data)
+            assert value.length == 11
+        else
+            bool failed = false
+            try
+                p.Imap.responseParse(invalid)
+            catch Error reason
+                failed = reason.code == 1608
+            end
+            assert failed
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "reply" or name == "buffer" or name == "literal" or name == "code" or name == "number" or name == "miss" or name == "cursor" or name == "atom" or name == "sequence" or name == "lookup" or name == "quote" or name == "command" or name == "binary" or name == "invalid"
+    c_int mode = 0
+    if name == "buffer" then mode = 1 end
+    if name == "literal" then mode = 2 end
+    if name == "code" then mode = 3 end
+    if name == "number" then mode = 4 end
+    if name == "miss" then mode = 5 end
+    if name == "cursor" then mode = 6 end
+    if name == "atom" then mode = 7 end
+    if name == "sequence" then mode = 8 end
+    if name == "lookup" then mode = 9 end
+    if name == "quote" then mode = 10 end
+    if name == "command" then mode = 11 end
+    if name == "binary" then mode = 12 end
+    if name == "invalid" then mode = 13 end
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

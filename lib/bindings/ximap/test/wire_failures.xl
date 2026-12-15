@@ -1,0 +1,39 @@
+import "ximap" as p
+
+func main(...) as int
+    auto cursor = p.Imap.atomCursorInit("IDLE bad]")
+    auto item, first, atom = p.Imap.atomNext(cursor, "IDLE bad]")
+    assert item == 1 and atom.Size == 4
+    for k in range(15)
+        bool rejected = false
+        try
+            if k == 0 then p.Imap.responseParse("z BYE invalid") end
+            if k == 1 then p.Imap.responseParse(b"* OK \x00") end
+            if k == 2 then p.Imap.responseParse("+invalid") end
+            if k == 3 then p.Imap.atomNext(first, "IDLE bad]") end
+            if k == 4 then p.Imap.codeParse("[ALERT") end
+            if k == 5 then p.Imap.codeParse(b"[ALERT]bad") end
+            if k == 6 then p.Imap.numberParse("23FETCH") end
+            if k == 7 then p.Imap.literalParse("{a}") end
+            if k == 8 then p.Imap.quote(b"a\x00b") end
+            if k == 9 then p.Imap.command("+tag", "NOOP") end
+            if k == 10 then p.Imap.command("A", "NOOP", b"x\r\n") end
+            if k == 11 then p.Imap.command("A", "NOOP", "", 7) end
+            if k == 12 then p.Imap.literalParse("{9223372036854775808}") end
+            if k == 13 then p.Imap.numberParse("18446744073709551616 FETCH") end
+            if k == 14 then p.Imap.literalParse("x {+}") end
+        catch Error reason
+            assert reason.domain == "xrt.mail" and reason.message.length > 0
+            if k >= 11 then
+                rejected = reason.code == 1609
+            else
+                rejected = reason.code == 1608
+            end
+        end
+        assert rejected and not first.Done and first.Position == 4
+    end
+    auto again, state, word = p.Imap.atomNext(cursor, "IDLE bad]")
+    assert again == 1 and state.Position == first.Position and word.Size == 4
+    println("ximap syntax and range diagnostics with unchanged cursor passed")
+    return 0
+end
