@@ -1,15 +1,15 @@
-// One stack array must not hide the ordinary allocation in the same body.
-func total(int seed) as int
+// One stack array must not hide an array supplied by another function.
+func total(int seed, array<int> extras) as int
     array<int> items = [seed, 2, 3, 4, 5]
     int result = 0
     for item in items
         result += item
     end
-    for extra in [1, 2]
+    for extra in extras
         result += extra
     end
     return result
 end
 
-assert total(-14) == 3
-println(total(1))
+assert total(-14, [1, 2]) == 3
+println(total(1, [1, 2]))

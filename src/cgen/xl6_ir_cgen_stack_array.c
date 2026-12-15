@@ -212,22 +212,23 @@ static void xl6IrCgenPlanStackArray(const XL6_IrModule* module,const XL6_IrFunct
     const XL6_IrInstruction* fixedBound=NULL;
     if (!staged || staged->kind!=XL6_IR_INSTR_LOAD || table->sites[staged->result].useCount!=3 ||
         !snapshot || table->sites[snapshot->result].useCount!=1 ||
-        !xl6IrCgenStackArrayCheckedUses(module,clone,2) ||
+        (clone && !xl6IrCgenStackArrayCheckedUses(module,clone,2)) ||
         !xl6IrCgenStackArrayCheckedUses(module,count,2) ||
         !xl6IrCgenArrayLoopCursor(module,function,count,item,publish,&fixedBound)) return;
 
+    const XL6_IrInstruction* owner=clone ? clone : create;
     const XL6_IrStorage* stage=xl6IrStorageGet(module,staged->targetSymbol);
     const XL6_IrInstruction* take=publish-1;
     if (!stage || stage->kind!=XL6_IR_STORAGE_TEMPORARY || stage->owner!=function->declaration || stage->cellType ||
-        stage->type!=clone->type || take->kind!=XL6_IR_INSTR_MOVE || take->operandCount!=1 ||
+        stage->type!=owner->type || take->kind!=XL6_IR_INSTR_MOVE || take->operandCount!=1 ||
         take->targetSymbol!=stage->symbol || module->operands[take->firstOperand]!=staged->result) return;
     bool stagedOnce=false;
     size_t end=function->firstInstruction+function->instructionCount;
     for (size_t j=function->firstInstruction;j<end;++j) {
         const XL6_IrInstruction* ins=&module->instructions[j];
         if (ins->targetSymbol!=stage->symbol || ins==staged || ins==take || ins->kind==XL6_IR_INSTR_RELEASE) continue;
-        if (stagedOnce || ins<=clone || ins>=staged || ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1 ||
-            module->operands[ins->firstOperand]!=clone->result) return;
+        if (stagedOnce || ins>=staged || ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1) return;
+        if (clone ? (ins<=clone || module->operands[ins->firstOperand]!=clone->result) : ins!=binding) return;
         stagedOnce=true;
     }
     if (!stagedOnce) return;
@@ -235,23 +236,28 @@ static void xl6IrCgenPlanStackArray(const XL6_IrModule* module,const XL6_IrFunct
     XL6_IrCgenStackLiteral shape;
     if (!xl6IrCgenStackLiteralLayout(module,create,binding,item->type,*frameWords,&shape)) return;
 
-    const XL6_IrStorage* storage[]={xl6IrStorageGet(module,shape.load->targetSymbol),
-        xl6IrStorageGet(module,sourceLoad->targetSymbol),stage,xl6IrStorageGet(module,snapshot->targetSymbol)};
-    for (size_t i=0;i<sizeof(storage)/sizeof(*storage);++i) {
+    const XL6_IrStorage* storage[]={xl6IrStorageGet(module,shape.load->targetSymbol),stage,
+        xl6IrStorageGet(module,snapshot->targetSymbol),xl6IrStorageGet(module,sourceLoad->targetSymbol)};
+    size_t slots=clone ? 4 : 3;
+    for (size_t i=0;i<slots;++i) {
         if (!storage[i]) return;
     }
-    for (size_t i=0;i<sizeof(storage)/sizeof(*storage);++i) {
+    for (size_t i=0;i<slots;++i) {
         XL6_IrCgenArraySlot* slot=&table->arraySlots[storage[i]-module->storages];
-        slot->iterator=clone->result;
+        slot->iterator=owner->result;
         slot->onStack=true;
     }
-    XL6_IrValueId array=clone->result;
-    const XL6_IrInstruction* omitted[]={create,sourceLoad,staged,snapshot};
-    for (size_t i=0;i<sizeof(omitted)/sizeof(*omitted);++i)
-        xl6IrCgenMarkStackArrayValue(table,omitted[i],array,XL6_STACK_ARRAY_OMIT,0);
+    XL6_IrValueId array=owner->result;
+    if (clone) {
+        xl6IrCgenMarkStackArrayValue(table,create,array,XL6_STACK_ARRAY_OMIT,0);
+        xl6IrCgenMarkStackArrayValue(table,sourceLoad,array,XL6_STACK_ARRAY_OMIT,0);
+    }
+    xl6IrCgenMarkStackArrayValue(table,staged,array,XL6_STACK_ARRAY_OMIT,0);
+    xl6IrCgenMarkStackArrayValue(table,snapshot,array,XL6_STACK_ARRAY_OMIT,0);
     xl6IrCgenMarkStackLiteral(table,&shape,array,frameWords);
-    xl6IrCgenMarkStackArrayValue(table,clone,array,XL6_STACK_ARRAY_STORAGE,shape.length);
-    bool fixed=xl6IrCgenFoldStackArrayBound(module,function,fixedBound,publish+2,array,shape.length);
+    xl6IrCgenMarkStackArrayValue(table,owner,array,XL6_STACK_ARRAY_STORAGE,shape.length);
+    bool fixed=function->kind==XL6_IR_FUNCTION_USER &&
+        xl6IrCgenFoldStackArrayBound(module,function,fixedBound,publish+2,array,shape.length);
     xl6IrCgenMarkStackArrayValue(table,count,array,fixed ? XL6_STACK_ARRAY_OMIT : XL6_STACK_ARRAY_COUNT,shape.length);
     xl6IrCgenMarkStackArrayValue(table,item,array,XL6_STACK_ARRAY_AT,0);
 }

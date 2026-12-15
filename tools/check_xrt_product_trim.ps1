@@ -555,10 +555,19 @@ $cases = @(
         ExpectedOutput = "15`n"
     },
     @{
+        Name = "int_literal_loop"
+        Source = "test\cases\stdlib_int_literal_loop_trim.xl"
+        Required = @("XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_CONSOLE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("int64_t stack_array_")
+        ForbiddenGeneratedC = @("xrtValue", "xl6ArrayPushV1(", "xlir_xvalue_array_at_i64_or_null(")
+        ExpectedOutput = "6`n"
+    },
+    @{
         Name = "local_int_array_mixed"
         Source = "test\cases\stdlib_local_int_array_mixed_trim.xl"
         Required = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_TYPED_ARRAY")
-        RequiredGeneratedC = @("int64_t stack_array_", " = xl6ArrayPushV1(")
+        RequiredGeneratedC = @("int64_t stack_array_", " = xl6ArrayReadI64V1(")
         Forbidden = @("XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE")
         ExpectedOutput = "18`n"
     },

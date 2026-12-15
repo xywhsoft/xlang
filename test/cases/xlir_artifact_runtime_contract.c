@@ -555,7 +555,7 @@ static int fixture_contract(const char* path)
         !xl6ArtifactRuntimePlanBuild(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&repeat,&unit.parse.diags) ||
         memcmp(&plan,&repeat,sizeof(plan))) goto done;
     if (strstr(path,"cgen_basic") && !emission_contract(&unit,&plan)) goto done;
-    if (strstr(path,"stdlib_local_int_array_") &&
+    if ((strstr(path,"stdlib_local_int_array_") || strstr(path,"stdlib_int_literal_loop_trim")) &&
         (!has_native_module(&plan,"XRT_MODULE_VALUE") ||
          !local_array_contract(&unit,strstr(path,"_mixed_")!=NULL))) goto done;
     if (strstr(path,"stdlib_bytes_global_") || strstr(path,"stdlib_hmac_digest_mixed") ||

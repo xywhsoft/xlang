@@ -161,8 +161,9 @@ static bool xl6IrCgenOnlyStackArrays(const XL6_IrModule* module,XL6_IrCgenValueI
 {
     for (size_t i=0;i<module->functionCount;++i) {
         const XL6_IrFunction* fn=&module->functions[i];
-        if (fn->reachability==XL6_IR_REACHABILITY_UNREACHABLE || fn->kind!=XL6_IR_FUNCTION_USER ||
-            xl6IrCgenClosureTargetGet(module,fn->symbol)) continue;
+        if (fn->reachability==XL6_IR_REACHABILITY_UNREACHABLE ||
+            (fn->kind!=XL6_IR_FUNCTION_MODULE_INIT &&
+             (fn->kind!=XL6_IR_FUNCTION_USER || xl6IrCgenClosureTargetGet(module,fn->symbol)))) continue;
         size_t words=0;
         xl6IrCgenPlanPrivateI64Arrays(module,fn,&words);
     }

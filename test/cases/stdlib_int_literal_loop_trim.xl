@@ -1,0 +1,17 @@
+// A literal supplies the iterator directly. Both its storage and the hidden
+// loop carrier must stay local, even when the elements require evaluation.
+func weighted(int seed) as int
+    int total = 0
+    for index, value in [seed, seed + 1, -2]
+        total += (index + 1) * value
+    end
+    return total
+end
+
+// Top-level statements execute in the module initializer.
+int result = 0
+for seed in [1, 2, 3]
+    result += weighted(seed)
+end
+assert result == 6
+println(result)
