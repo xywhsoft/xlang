@@ -7,6 +7,7 @@
 #define XL6_FUTURE_PAYLOAD_RESIDENT
 #include "xl6_future_leaf.h"
 #undef XL6_FUTURE_PAYLOAD_RESIDENT
+#include "xl6_future_refs.h"
 #include "xl6_closure.h"
 #include "xl6_generator.h"
 #include "src/api/xl_foreign_error.h"
@@ -56,16 +57,6 @@ static void xl6FuturePayloadDropXValue(void* value, void* context)
     (void)context;
     if (value != NULL) { xrtValueRelease(*(xvalue**)value); xrtFree(value); }
 }
-static void xl6FuturePayloadDropError(void* value, void* context)
-{
-    (void)context;
-    if (value != NULL) { xrtErrorFree(*(xerror**)value); xrtFree(value); }
-}
-static void xl6FuturePayloadDropFuture(void* value, void* context)
-{
-    (void)context;
-    if (value != NULL) { xrtFutureDestroy(*(xfuture**)value); xrtFree(value); }
-}
 static void xl6FuturePayloadDropClosure(void* value, void* context)
 { xl6ClosureRuntimeV1Get()->PayloadDrop(value, context); }
 static void xl6FuturePayloadDropGenerator(void* value, void* context)
@@ -82,16 +73,6 @@ static bool xl6PayloadTraceXValue(const void* value, const void* data, xrtowners
     return data == NULL && visit != NULL && (value == NULL ||
         visit(xrtValueOwnership(*(xvalue* const*)value), context));
 }
-static bool xl6PayloadTraceError(const void* value, const void* data, xrtownershipvisitor visit, void* context)
-{
-    return data == NULL && visit != NULL && (value == NULL ||
-        visit(xrtErrorOwnership(*(xerror* const*)value), context));
-}
-static bool xl6PayloadTraceFuture(const void* value, const void* data, xrtownershipvisitor visit, void* context)
-{
-    return data == NULL && visit != NULL && (value == NULL ||
-        visit(xrtFutureOwnership(*(xfuture* const*)value), context));
-}
 static bool xl6PayloadTraceClosure(const void* value, const void* data, xrtownershipvisitor visit, void* context)
 { return xl6ClosureRuntimeV1Get()->PayloadTrace(value, data, visit, context); }
 static bool xl6PayloadTraceGenerator(const void* value, const void* data, xrtownershipvisitor visit, void* context)
@@ -103,8 +84,8 @@ static const xfuturepayloadownershipv1 payloadPolicies[] = {
     XL6_FUTURE_LEAF_POLICY(xl6FuturePayloadDropValue),
     XL6_FUTURE_LEAF_POLICY(xl6FuturePayloadDropString),
     {sizeof(xfuturepayloadownershipv1), xl6FuturePayloadDropXValue, xl6PayloadTraceXValue},
-    {sizeof(xfuturepayloadownershipv1), xl6FuturePayloadDropError, xl6PayloadTraceError},
-    {sizeof(xfuturepayloadownershipv1), xl6FuturePayloadDropFuture, xl6PayloadTraceFuture},
+    XL6_FUTURE_ERROR_POLICY(xl6FuturePayloadDropError),
+    XL6_FUTURE_NESTED_POLICY(xl6FuturePayloadDropFuture),
     {sizeof(xfuturepayloadownershipv1), xl6FuturePayloadDropClosure, xl6PayloadTraceClosure},
     {sizeof(xfuturepayloadownershipv1), xl6FuturePayloadDropGenerator, xl6PayloadTraceGenerator}
 };
