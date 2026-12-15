@@ -944,6 +944,9 @@ static const XL6_IrCallTarget* xl6IrLocalSpanConsumer(const XL6_IrModule* module
 #define HASH(Name) {"xl6Crypto" #Name "BytesHexV1", "xl6Crypto" #Name "BytesHexSpanV1"}
         HASH(Md5), HASH(Sha1), HASH(Sha224), HASH(Sha256), HASH(Sha384), HASH(Sha512), HASH(Sha512_256),
 #undef HASH
+        {"xl6CryptoHmacSha256TextHexV1", "xl6CryptoHmacSha256TextHexSpanV1"},
+        {"xl6CryptoHmacSha384TextHexV1", "xl6CryptoHmacSha384TextHexSpanV1"},
+        {"xl6CryptoHmacSha512TextHexV1", "xl6CryptoHmacSha512TextHexSpanV1"},
         {"xl6CodecHexBytesV1", "xl6CodecHexBytesSpanV1"},
         {"xl6CodecBase64BytesV1", "xl6CodecBase64BytesSpanV1"},
         {"xl6CodecPercentBytesV1", "xl6CodecPercentBytesSpanV1"},
