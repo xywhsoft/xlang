@@ -1,0 +1,29 @@
+// Discarding bytes must still evaluate the call, advance state and report errors.
+func checkDiscard()
+    auto reader = io.fromBytes(b"AB\0CD")
+    reader.readExact(2)
+    assert reader.tell() == 2
+    assert reader.readAll() == b"\0CD"
+    bool failed = false
+    try
+        reader.readExact(1)
+    catch Error
+        failed = true
+    end
+    assert failed
+
+    auto rng = Random(uint64(42), uint64(9))
+    rng.bytes(9)
+    assert rng.u64() == uint64(9172809521378894511)
+
+    // Releasing a snapshot must leave its source usable.
+    auto buffer = Buffer("abc")
+    buffer.toBytes()
+    assert buffer.len() == 3
+    auto hash = crypto.sha256Stream()
+    hash.updateBuffer(buffer)
+    hash.final()
+    assert hash.hex() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+end
+
+checkDiscard()

@@ -34085,7 +34085,12 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
         if ( node->sourceKind == XL6_AST_EXPR_STMT && node->childCount == 1 ) {
             XL6_IrNodeId expressionId = ctx->module->children[node->firstChild];
             const XL6_IrNode* expression = xl6IrNodeGet(ctx->module, expressionId);
-            XL6_IrValueId discarded = xl6IrLowerNode(ctx, expressionId);
+            /* Evaluate the call including all error edges, then release its
+             * private byte result with the normal statement cleanup below. */
+            XL6_IrValueId discarded = XL6_IR_VALUE_INVALID;
+            if (!xl6IrLocalReadSpanDiscardUse(ctx->module, expressionId) ||
+                !xl6IrLowerLocalStreamReadSpan(ctx, expressionId, &discarded))
+                discarded = xl6IrLowerNode(ctx, expressionId);
             if ( discarded != XL6_IR_VALUE_INVALID ) {
                 XL6_IrTypeId discardedType = xl6IrLowerValueType(ctx, discarded);
                 if ( discardedType != XL6_IR_TYPE_INVALID &&

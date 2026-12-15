@@ -2899,6 +2899,20 @@ XL6_IrTypeId xl6IrTypeInternStaticBytesView(XL6_IrModule* module)
     return (XL6_IrTypeId)++module->types.count;
 }
 
+/* Only a direct, non-nullable call result has no consumer beyond the
+ * statement's owned temporary. Never discard a borrowed slot this way. */
+bool xl6IrLocalReadSpanDiscardUse(const XL6_IrModule* module, XL6_IrNodeId id)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, id);
+    if (!node || node->kind != XL6_IR_NODE_CALL || node->valueCategory != XL6_IR_VALUE_RVALUE) return false;
+    const XL6_IrType* type = xl6IrTypeGet(&module->types, node->storageType);
+    if (!type || type->kind != XL6_IR_TYPE_BUILTIN || type->cAbi != XL6_IR_C_ABI_MANAGED_BYTES) return false;
+    const XL6_IrNode* parent = xl6IrNodeGet(module, node->parent);
+    return parent && parent->kind == XL6_IR_NODE_OTHER && parent->sourceKind == XL6_AST_EXPR_STMT &&
+        parent->childCount == 1 && xl6IrLocalStreamChild(module, parent, 0) == id &&
+        xl6IrLocalReadSpanSyncContext(module, id);
+}
+
 static int xl6IrLocalReadSpanScalarUse(const XL6_IrModule* module, XL6_IrNodeId id)
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, id);
@@ -3695,6 +3709,7 @@ static int xl6IrLocalOwnerReceiverUse(const XL6_IrModule* module, XL6_IrNodeId r
     if (call.site->receiverGate == XL6_IR_CALL_RECEIVER_NULLABLE_GETTER &&
         xl6IrLocalFsDirBytesPresence(module, consumer) == origin) return 1;
     return consumer && (xl6IrLocalReadSpanScalarUse(module, origin) ||
+        xl6IrLocalReadSpanDiscardUse(module, origin) ||
         xl6IrLocalReadSpanArgumentUse(module, origin, proof) ||
         xl6IrLocalReadSpanCompareUse(module, origin) ||
         xl6IrLocalReadSpanConcatUse(module, origin, NULL, proof) ||
@@ -3723,7 +3738,8 @@ static bool xl6IrLocalOwnerArgumentUse(const XL6_IrModule* module, XL6_IrNodeId 
         const XL6_IrNode* producer = xl6IrNodeGet(module, origin);
         const XL6_IrNode* consumer = producer ? xl6IrNodeGet(module, producer->parent) : NULL;
         return consumer && xl6IrLocalReadSpanSyncContext(module, origin) &&
-            (xl6IrLocalReadSpanScalarUse(module, origin) || xl6IrLocalReadSpanArgumentUse(module, origin, proof) ||
+            (xl6IrLocalReadSpanDiscardUse(module, origin) || xl6IrLocalReadSpanScalarUse(module, origin) ||
+             xl6IrLocalReadSpanArgumentUse(module, origin, proof) ||
              xl6IrLocalReadSpanCompareUse(module, origin) || xl6IrLocalReadSpanConcatUse(module, origin, NULL, proof) ||
              xl6IrLocalReadSpanLoopProducer(module, consumer, origin, &call) ||
              xl6IrLocalReadSpanInitializerFor(module, producer->parent, proof) == origin);
@@ -4512,6 +4528,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         const XL6_IrType* type = xl6IrTypeGet(&module->types, i->type);
         if (!xl6IrLocalStreamReadSpanSymbol(call) ||
             (!xl6IrLocalReadSpanScalarUse(module, i->origin) &&
+             !xl6IrLocalReadSpanDiscardUse(module, i->origin) &&
              !xl6IrLocalReadSpanArgumentUse(module, i->origin, NULL) &&
              !xl6IrLocalReadSpanCompareUse(module, i->origin) &&
              !xl6IrLocalReadSpanConcatUse(module, i->origin, NULL, NULL) &&

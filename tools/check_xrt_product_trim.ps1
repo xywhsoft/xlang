@@ -833,6 +833,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "discard_private_bytes"
+        Source = "test\cases\stdlib_discard_bytes_trim.xl"
+        Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_IO", "XRT_MODULE_RANDOM", "XRT_MODULE_CRYPTO_SHA256")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xl6_xrt_io_reader_read_span(v", " = xlir_rng_bytes_span(v", "xl6BufferBytesSnapshotV1(v", " = xlir_Sha256_final_span(v", "xl6COwnedDropValueV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NativeHandle", "xl6CryptoSha256FinalV1(", "xl6COwnedCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "digest_stream_mixed"
         Source = "test\cases\stdlib_crypto_stream_mixed.xl"
         Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA256")
