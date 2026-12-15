@@ -382,6 +382,12 @@ static int xl6IrCgenTypedDictLiteralRuntimeOpIs(
  * or callable metadata, including whether a closure is nullable.  Both
  * synchronous and continuation paths render exactly that operation; neither
  * sees the collection/index/loop which produced the borrowed xvalue operand. */
+static bool xl6IrCgenIntegerCastReader(const XL6_IrType* result)
+{
+    return result && result->kind == XL6_IR_TYPE_BUILTIN &&
+        (result->cAbi == XL6_IR_C_ABI_I64 || result->cAbi == XL6_IR_C_ABI_U64);
+}
+
 static int xl6IrCgenEmitXValueProjectionInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction)
@@ -483,7 +489,9 @@ static int xl6IrCgenEmitXValueProjectionInstruction(
         if ( identity == NULL || instruction->payloadType !=
                  instruction->type || identity->typeValueId == 0 ) return 0;
         if (identity->cAbi==XL6_IR_C_ABI_MANAGED_BYTES) {
-            xl6OutputPrintf(out,"    v%u = xl6ValueCheckedRetainV1(v%u, %u, false, 0x%016llXULL);\n",
+            xl6OutputPrintf(out,
+                "    extern xvalue* xl6ValueCheckedRetainV1(const xvalue*, unsigned int, bool, uint64_t);\n"
+                "    v%u = xl6ValueCheckedRetainV1(v%u, %u, false, 0x%016llXULL);\n",
                 (unsigned int)instruction->result,(unsigned int)operand,
                 (unsigned int)identity->xvalueAdmissionAbi,
                 (unsigned long long)identity->xvalueAdmissionTypeValueId);
@@ -619,8 +627,7 @@ static int xl6IrCgenEmitXValueProjectionInstruction(
         if ( instruction->payloadType != instruction->type ||
              result->kind == XL6_IR_TYPE_NULLABLE ||
              result->typeValueId == 0 || !matchingResult ) return 0;
-        if (result->kind == XL6_IR_TYPE_BUILTIN &&
-            (result->cAbi == XL6_IR_C_ABI_I64 || result->cAbi == XL6_IR_C_ABI_U64)) {
+        if (xl6IrCgenIntegerCastReader(result)) {
             xl6OutputPrintf(out,
                 "    extern bool xl6ValueReadIntegerV1(const xvalue*, unsigned int, uint64_t, bool, void*);\n"
                 "    bool projection_ok_%u = xl6ValueReadIntegerV1(v%u, %u, 0x%016llXULL, false, &v%u);\n",
@@ -695,7 +702,9 @@ static int xl6IrCgenEmitXValueProjectionInstruction(
         if (!identity || identity->cAbi != XL6_IR_C_ABI_MANAGED_BYTES ||
             !xl6IrNullableManagedRepresentationCompatible(&module->types,
                 instruction->type, instruction->payloadType)) return 0;
-        xl6OutputPrintf(out, "    v%u = xl6ValueTryBytesV1(v%u, 0x%016llXULL);\n",
+        xl6OutputPrintf(out,
+            "    extern xvalue* xl6ValueTryBytesV1(const xvalue*, uint64_t);\n"
+            "    v%u = xl6ValueTryBytesV1(v%u, 0x%016llXULL);\n",
             (unsigned int)instruction->result, (unsigned int)operand,
             (unsigned long long)identity->typeValueId);
     } else if ( instruction->runtimeOp ==

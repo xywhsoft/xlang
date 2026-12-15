@@ -1,3 +1,71 @@
+/* Keep the reset and projection for a cast together. A byte or scalar
+ * projection must not pull in the text allocator or error-handle reader. */
+static void xl6IrCgenEmitCheckedCasts(XL6_Output* out, int mask)
+{
+    static const struct {
+        XL6_IrCastAbi abi;
+        const char* declaration;
+        const char* reset;
+        const char* read;
+    } casts[] = {
+        {XL6_IR_CAST_XVALUE_TO_BOOL_CHECKED, "extern bool xrtValueGetBool(const xvalue*, bool*);\n",
+            "*(bool*)outValue = false;", "if (xrtValueGetBool(source, (bool*)outValue)) return true; break;"},
+        {XL6_IR_CAST_XVALUE_TO_I64_CHECKED, "extern bool xrtValueGetInt(const xvalue*, int64_t*);\n",
+            "*(int64_t*)outValue = 0;", "if (xrtValueGetInt(source, (int64_t*)outValue)) return true; break;"},
+        {XL6_IR_CAST_XVALUE_TO_U64_CHECKED, "extern bool xrtValueGetUInt(const xvalue*, uint64_t*);\n",
+            "*(uint64_t*)outValue = 0;", "if (xrtValueGetUInt(source, (uint64_t*)outValue)) return true; break;"},
+        {XL6_IR_CAST_XVALUE_TO_F64_CHECKED, "extern bool xrtValueGetFloat(const xvalue*, double*);\n",
+            "*(double*)outValue = 0.0;", "if (xrtValueGetFloat(source, (double*)outValue)) return true; break;"},
+        {XL6_IR_CAST_XVALUE_TO_TIME_CHECKED, "extern bool xrtValueGetTime(const xvalue*, int64_t*);\n",
+            "*(int64_t*)outValue = 0;", "if (xrtValueGetTime(source, (int64_t*)outValue)) return true; break;"},
+        {XL6_IR_CAST_XVALUE_TO_STRING_CHECKED, "extern bool xrtValueGetString(const xvalue*, xlir_string_view*);\n",
+            "*(xlir_string*)outValue = (xlir_string){0};",
+            "{ xlir_string_view text = {0}; xlir_string copy;\n"
+            "        if (!xrtValueGetString(source, &text)) break;\n"
+            "        copy = xlir_string_from_utf8(text.Data, text.Size);\n"
+            "        if (copy.Data == NULL) goto runtime_failure;\n"
+            "        *(xlir_string*)outValue = copy; return true; }"},
+        {XL6_IR_CAST_XVALUE_TO_RAW_POINTER_CHECKED, "extern bool xrtValueGetPointer(const xvalue*, void**);\n",
+            "*(void**)outValue = NULL;", "if (xrtValueGetPointer(source, (void**)outValue)) return true; break;"},
+        {XL6_IR_CAST_XVALUE_TO_ERROR_CHECKED, "extern bool xl6ErrorValueReadRefV1(const xvalue*, uint64_t, xerror**);\n",
+            "*(xerror**)outValue = NULL;",
+            "if (xl6ErrorValueReadRefV1(source, expectedTypeId, (xerror**)outValue)) return true; break;"},
+        {XL6_IR_CAST_XVALUE_TO_BYTES_CHECKED, "", "*(xvalue**)outValue = NULL;",
+            "*(xvalue**)outValue = xrtValueRetain(source);\n"
+            "        if (*(xvalue**)outValue != NULL) return true;\n"
+            "        goto runtime_failure;"}
+    };
+    const size_t count = sizeof(casts) / sizeof(casts[0]);
+    for (size_t i = 0; i < count; ++i)
+        if (mask & xl6IrCgenCheckedCastBit(casts[i].abi)) xl6OutputPuts(casts[i].declaration, out);
+    xl6OutputPuts(
+        "static bool xlir_xvalue_cast_checked(const xvalue* source, uint64_t expectedTypeId, int castAbi, void* outValue)\n"
+        "{\n"
+        "    if (outValue == NULL || expectedTypeId == 0) goto runtime_failure;\n"
+        "    switch (castAbi) {\n", out);
+    for (size_t i = 0; i < count; ++i)
+        if (mask & xl6IrCgenCheckedCastBit(casts[i].abi))
+            xl6OutputPrintf(out, "    case %d: %s break;\n", (int)casts[i].abi, casts[i].reset);
+    xl6OutputPuts(
+        "    default: goto runtime_failure;\n"
+        "    }\n"
+        "    if (source == NULL || xlir_xvalue_type_id(source) != expectedTypeId) goto incompatible;\n"
+        "    switch (castAbi) {\n", out);
+    for (size_t i = 0; i < count; ++i)
+        if (mask & xl6IrCgenCheckedCastBit(casts[i].abi))
+            xl6OutputPrintf(out, "    case %d: %s\n", (int)casts[i].abi, casts[i].read);
+    xl6OutputPuts(
+        "    default: goto runtime_failure;\n"
+        "    }\n"
+        "incompatible:\n"
+        "    if (xrtGetError() == NULL) xrtSetErrorTake(xlir_error_create(\"TypeError\", \"dynamic value does not match requested as target\"));\n"
+        "    return false;\n"
+        "runtime_failure:\n"
+        "    if (xrtGetError() == NULL) xrtSetErrorTake(xlir_error_create(\"MemoryError\", \"checked cast result allocation failed\"));\n"
+        "    return false;\n"
+        "}\n", out);
+}
+
 static int xl6IrCgenEmitXValueCoreRuntime(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrCgenNeeds* needs, XL6_DiagList* diags)
@@ -148,81 +216,8 @@ static int xl6IrCgenEmitXValueCoreRuntime(
                 (unsigned long long)map->currencyTypeValueId,
                 (unsigned long long)map->fallbackTypeValueId);
         }
-        if ( needs->needsXValueCheckedCastRuntime )
-            xl6OutputPrintf(out,
-                "struct xvaluehandleops;\n"
-                "extern bool xrtValueGetBool(const xvalue*, bool*);\n"
-                "extern bool xrtValueGetInt(const xvalue*, int64_t*);\n"
-                "extern bool xrtValueGetUInt(const xvalue*, uint64_t*);\n"
-                "extern bool xrtValueGetFloat(const xvalue*, double*);\n"
-                "extern bool xrtValueGetTime(const xvalue*, int64_t*);\n"
-                "extern bool xrtValueGetString(const xvalue*, xlir_string_view*);\n"
-                "extern bool xrtValueGetPointer(const xvalue*, void**);\n"
-                "extern bool xl6ErrorValueReadRefV1(const xvalue*, uint64_t, xerror**);\n"
-                "extern char* xrtStrDupN(const char*, size_t);\n"
-                "static bool xlir_xvalue_cast_checked(const xvalue* source, uint64_t expectedTypeId, int castAbi, void* outValue)\n"
-                "{\n"
-                "    xlir_string_view text = { 0 }; xlir_string copy = {0};\n"
-                "    if (outValue == NULL || expectedTypeId == 0) goto runtime_failure;\n"
-                "    switch (castAbi) {\n"
-                "    case %d: *(bool*)outValue = false; break;\n"
-                "    case %d: *(int64_t*)outValue = 0; break;\n"
-                "    case %d: *(uint64_t*)outValue = 0; break;\n"
-                "    case %d: *(double*)outValue = 0.0; break;\n"
-                "    case %d: *(int64_t*)outValue = 0; break;\n"
-                "    case %d: *(xlir_string*)outValue = (xlir_string){0}; break;\n"
-                "    case %d: *(void**)outValue = NULL; break;\n"
-                "    case %d: *(xerror**)outValue = NULL; break;\n"
-                "    case %d: *(xvalue**)outValue = NULL; break;\n"
-                "    default: goto runtime_failure;\n"
-                "    }\n"
-                "    if (source == NULL || xlir_xvalue_type_id(source) != expectedTypeId) goto incompatible;\n"
-                "    switch (castAbi) {\n"
-                "    case %d: if (xrtValueGetBool(source, (bool*)outValue)) return true; break;\n"
-                "    case %d: if (xrtValueGetInt(source, (int64_t*)outValue)) return true; break;\n"
-                "    case %d: if (xrtValueGetUInt(source, (uint64_t*)outValue)) return true; break;\n"
-                "    case %d: if (xrtValueGetFloat(source, (double*)outValue)) return true; break;\n"
-                "    case %d: if (xrtValueGetTime(source, (int64_t*)outValue)) return true; break;\n"
-                "    case %d:\n"
-                "        if (!xrtValueGetString(source, &text)) break;\n"
-                "        copy = xlir_string_from_utf8(text.Data, text.Size);\n"
-                "        if (copy.Data == NULL) goto runtime_failure;\n"
-                "        *(xlir_string*)outValue = copy; return true;\n"
-                "    case %d: if (xrtValueGetPointer(source, (void**)outValue)) return true; break;\n"
-                "    case %d:\n"
-                "        if (xl6ErrorValueReadRefV1(source, expectedTypeId, (xerror**)outValue)) return true;\n"
-                "        break;\n"
-                "    case %d:\n"
-                "        *(xvalue**)outValue = xrtValueRetain(source);\n"
-                "        if (*(xvalue**)outValue != NULL) return true;\n"
-                "        goto runtime_failure;\n"
-                "    default: goto runtime_failure;\n"
-                "    }\n"
-                "incompatible:\n"
-                "    if (xrtGetError() == NULL) xrtSetErrorTake(xlir_error_create(\"TypeError\", \"dynamic value does not match requested as target\"));\n"
-                "    return false;\n"
-                "runtime_failure:\n"
-                "    if (xrtGetError() == NULL) xrtSetErrorTake(xlir_error_create(\"MemoryError\", \"checked cast result allocation failed\"));\n"
-                "    return false;\n"
-                "}\n",
-                (int)XL6_IR_CAST_XVALUE_TO_BOOL_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_I64_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_U64_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_F64_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_TIME_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_STRING_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_RAW_POINTER_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_ERROR_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_BYTES_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_BOOL_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_I64_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_U64_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_F64_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_TIME_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_STRING_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_RAW_POINTER_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_ERROR_CHECKED,
-                (int)XL6_IR_CAST_XVALUE_TO_BYTES_CHECKED);
+        if (needs->needsXValueCheckedCastRuntime)
+            xl6IrCgenEmitCheckedCasts(out, needs->needsXValueCheckedCastRuntime);
         if ( needs->needsXValueNullableStringCastRuntime )
             xl6OutputPuts(
                 "extern bool xrtValueGetString(const xvalue*, xlir_string_view*);\n"
@@ -471,9 +466,6 @@ static int xl6IrCgenEmitXValueCoreRuntime(
             xl6OutputPuts(
                 "extern xvalue* xl6CollectionCheckedTakeV1(xvalue*, int, unsigned int, bool, uint64_t);\n",
                 out);
-        if (needs->needsXValueRetainProjectionRuntime)
-            xl6OutputPuts("extern xvalue* xl6ValueCheckedRetainV1(const xvalue*, unsigned int, bool, uint64_t);\n"
-                "extern xvalue* xl6ValueTryBytesV1(const xvalue*, uint64_t);\n",out);
         if (needs->needsXValueScalarProjectionRuntime)
             xl6OutputPuts("extern bool xl6ValueReadF32V1(const xvalue*, uint64_t, float*);\n",out);
         if ( needs->needsXValueRuntime )

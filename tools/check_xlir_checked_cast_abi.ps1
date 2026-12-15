@@ -94,11 +94,11 @@ foreach ( $intrinsic in $pointerIntrinsics ) {
     }
 }
 $cBoolIntrinsics = @($typed.intrinsicCalls | Where-Object {
-    $_.kindName -eq "bool-convert" -and $_.admissionName -eq "verified"
+    $_.kindName -eq "checked-native-scalar-convert" -and $_.admissionName -eq "verified" -and
+    $_.operandCount -eq 1 -and $_.resultAbiName -eq "value" -and $_.errorAbiName -eq "may-raise" -and
+    $typed.types[$_.resultType - 1].nativeSlotAbiName -eq "c-bool"
 })
-if ( $cBoolIntrinsics.Count -lt 2 ) {
-    throw "Typed XLIR did not preserve c_bool conversion through the bool intrinsic family"
-}
+Assert-Count $cBoolIntrinsics 2 "Typed XLIR did not preserve both checked c_bool conversions"
 foreach ( $cast in $casts ) {
     if ( $cast.castErrorAbiName -ne "may-raise" -or $cast.storageType -eq 0 ) {
         throw "Typed XLIR checked cast has no exact target/effect ABI"
@@ -153,8 +153,7 @@ foreach ( $required in @(
     "static bool xlir_xvalue_cast_checked(",
     "xlir_xvalue_type_id(source) != expectedTypeId",
     "xrtValueGetBool(source, (bool*)outValue)",
-    "xrtValueGetInt(source, (int64_t*)outValue)",
-    "xrtValueGetUInt(source, (uint64_t*)outValue)",
+    " = xl6ValueReadIntegerV1(v",
     "xrtValueGetFloat(source, (double*)outValue)",
     "xrtValueGetTime(source, (int64_t*)outValue)",
     "xrtValueGetString(source, &text)",
@@ -165,6 +164,18 @@ foreach ( $required in @(
     if ( ! $generated.Contains($required) ) {
         throw "XLIR checked cast mechanical C emission is incomplete: $required"
     }
+}
+
+# The signed and unsigned builtin projections use their exact admission rules.
+# Reject stale generic cases, even when no call site reaches them.
+foreach ( $operation in $operations ) {
+    if ( $operation.castAbiName -notin @("xvalue-to-i64-checked", "xvalue-to-u64-checked") ) { continue }
+    $target = $lowered.types[$operation.type - 1]
+    $expected = "xl6ValueReadIntegerV1\(v\d+, $($target.xvalueAdmissionAbi), $($target.typeValueId)ULL, false, &v$($operation.result)\)"
+    if ( $generated -notmatch $expected ) { throw "Incorrect integer projection for checked cast $($operation.id)" }
+}
+foreach ( $unused in @("xrtValueGetInt(source,", "xrtValueGetUInt(source,", "xl6ErrorValueReadRefV1(") ) {
+    if ( $generated.Contains($unused) ) { throw "Unreachable checked cast emitted: $unused" }
 }
 
 Push-Location $Root

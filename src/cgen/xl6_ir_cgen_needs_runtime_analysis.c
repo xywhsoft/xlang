@@ -1023,7 +1023,7 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             if ( (forward && errorResult) || (reverse && errorParameter) )
                 needs->needsXValueErrorBoxRuntime = 1;
             if ( (forward && errorParameter) || (reverse && errorResult) )
-                needs->needsXValueCheckedCastRuntime = 1;
+                needs->needsXValueCheckedCastRuntime |= xl6IrCgenCheckedCastBit(XL6_IR_CAST_XVALUE_TO_ERROR_CHECKED);
             if ( ((forward || reverse) &&
                   (errorParameter || errorResult)) ) {
                 needs->needsXValueHandleRuntime = 1;

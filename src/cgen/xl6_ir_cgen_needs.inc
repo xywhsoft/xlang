@@ -115,6 +115,7 @@ XL6_IR_CGEN_NEED(int, needsXValueRetainProjectionRuntime, VALUE)
 XL6_IR_CGEN_NEED(int, needsXValueScalarProjectionRuntime, VALUE)
 XL6_IR_CGEN_NEED(int, needsXValueRawPointerProjectionRuntime, VALUE)
 XL6_IR_CGEN_NEED(int, needsXValueStringProjectionRuntime, VALUE)
+/* Bit per reachable XL6_IrCastAbi handled by xlir_xvalue_cast_checked. */
 XL6_IR_CGEN_NEED(int, needsXValueCheckedCastRuntime, VALUE)
 XL6_IR_CGEN_NEED(int, needsXValueNullableStringCastRuntime, VALUE)
 XL6_IR_CGEN_NEED(int, needsNominalIdentityRuntime, VALUE)

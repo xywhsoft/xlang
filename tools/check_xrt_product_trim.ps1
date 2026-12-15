@@ -359,6 +359,24 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "checked_bytes"
+        Source = "test\cases\stdlib_checked_bytes_trim.xl"
+        Required = @("XRT_MODULE_VALUE_GRAPH")
+        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_xvalue_cast_checked(", "*(xvalue**)outValue = xrtValueRetain(source)")
+        ForbiddenGeneratedC = @("xlir_string_from_utf8(", "xl6ErrorValueReadRefV1(", "xrtValueGetString(source,", "xrtValueGetInt(source,")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "nullable_bytes_cast"
+        Source = "test\cases\stdlib_nullable_bytes_cast_trim.xl"
+        Required = @("XRT_MODULE_VALUE_GRAPH")
+        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @(" = xl6ValueTryBytesV1(v")
+        ForbiddenGeneratedC = @("xlir_xvalue_project_retain(", "xlir_xvalue_cast_checked(", "xlir_string_from_utf8(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "file_read_span"
         Source = "test\cases\stdlib_file_read_span_trim.xl"
         Required = @("XRT_MODULE_FILE_WHOLE")

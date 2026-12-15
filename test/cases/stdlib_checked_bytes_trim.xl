@@ -1,0 +1,15 @@
+func verify(var input)
+    bytes data = input as bytes
+    input = null
+    // The projected bytes own a reference after the box has been cleared.
+    assert data == b"A\0\xff"
+end
+
+verify(b"A\0\xff")
+int caught = 0
+try
+    verify(7)
+catch TypeError
+    caught += 1
+end
+assert caught == 1

@@ -1412,7 +1412,8 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
         !visitor(context,"xl6ValueNumericUnaryV1"))) return 0;
     if (needs.needsXValueFutureRuntime && !visitor(context,"xl6PayloadBoxFutureV1")) return 0;
     if (needs.needsXValueFutureReader && !visitor(context,"xl6PayloadReadFutureV1")) return 0;
-    if ((needs.needsXValueErrorProjectionRuntime || needs.needsXValueCheckedCastRuntime) &&
+    if ((needs.needsXValueErrorProjectionRuntime ||
+         (needs.needsXValueCheckedCastRuntime & xl6IrCgenCheckedCastBit(XL6_IR_CAST_XVALUE_TO_ERROR_CHECKED))) &&
         !visitor(context,"xl6ErrorValueReadRefV1")) return 0;
     if (needs.needsXValueToStringRuntime && !visitor(context,"xl6ValueTextNativeV1")) return 0;
     if (needs.needsClassDerivedToStringRuntime && !visitor(context,"xl6ClassValueTextNativeV1")) return 0;

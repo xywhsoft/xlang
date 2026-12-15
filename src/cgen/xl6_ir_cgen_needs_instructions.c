@@ -1,3 +1,10 @@
+/* Only generic checked casts use this mask. The direct readers for char,
+ * currency and builtin integers do not call the generated switch. */
+static int xl6IrCgenCheckedCastBit(XL6_IrCastAbi abi)
+{
+    return (unsigned)abi < 31 ? (int)(1u << (unsigned)abi) : 0;
+}
+
 /* Reachable instruction dependencies, using their verified physical ABI. */
 static int xl6IrCgenAnalyzeInstructionNeeds(const XL6_IrModule* module,
     XL6_IrCgenNeeds* needs,XL6_DiagList* diags)
@@ -169,8 +176,10 @@ static int xl6IrCgenAnalyzeInstructionNeeds(const XL6_IrModule* module,
         if ( module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL &&
              module->instructions[i].runtimeOp ==
                  XL6_IR_RUNTIME_XVALUE_PROJECT_XVALUE_RETAIN ) {
-            needs->needsXValueRetainProjectionRuntime = 1;
-            needs->needsXValueTypeIdentityRuntime = 1;
+            if (!instructionType || instructionType->cAbi != XL6_IR_C_ABI_MANAGED_BYTES) {
+                needs->needsXValueRetainProjectionRuntime = 1;
+                needs->needsXValueTypeIdentityRuntime = 1;
+            }
             needs->needsXValueRuntime = 1;
             needs->needsRuntimeTrap = 1;
         }
@@ -200,15 +209,21 @@ static int xl6IrCgenAnalyzeInstructionNeeds(const XL6_IrModule* module,
         if ( module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL &&
              module->instructions[i].runtimeOp ==
                  XL6_IR_RUNTIME_XVALUE_CAST_CHECKED ) {
-            if (module->instructions[i].castAbi==XL6_IR_CAST_XVALUE_TO_CHAR_CHECKED)
+            const XL6_IrCastAbi abi = module->instructions[i].castAbi;
+            if (abi == XL6_IR_CAST_XVALUE_TO_CHAR_CHECKED)
                 needs->needsCharValueCheckedRuntime=1;
-            else needs->needsXValueCheckedCastRuntime = 1;
-            needs->needsXValueTypeIdentityRuntime = 1;
+            else if (abi != XL6_IR_CAST_XVALUE_TO_CURRENCY_CHECKED &&
+                     !xl6IrCgenIntegerCastReader(instructionType)) {
+                const int bit = xl6IrCgenCheckedCastBit(abi);
+                if (!bit) return 0;
+                needs->needsXValueCheckedCastRuntime |= bit;
+                needs->needsXValueTypeIdentityRuntime = 1;
+            }
             needs->needsXValueRuntime = 1;
-            needs->needsStringViews = 1;
             needs->needsErrorRuntime = 1;
-            if ( module->instructions[i].castAbi ==
-                     XL6_IR_CAST_XVALUE_TO_ERROR_CHECKED )
+            if (abi == XL6_IR_CAST_XVALUE_TO_STRING_CHECKED)
+                needs->needsStringRuntime = needs->needsStringViews = 1;
+            if (abi == XL6_IR_CAST_XVALUE_TO_ERROR_CHECKED)
                 needs->needsXValueHandleRuntime = 1;
         }
         if ( module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL &&
@@ -220,7 +235,6 @@ static int xl6IrCgenAnalyzeInstructionNeeds(const XL6_IrModule* module,
         }
         if (module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL &&
             module->instructions[i].runtimeOp == XL6_IR_RUNTIME_XVALUE_CAST_NULLABLE_BYTES) {
-            needs->needsXValueRetainProjectionRuntime = 1;
             needs->needsXValueRuntime = 1;
         }
         if ( module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL &&

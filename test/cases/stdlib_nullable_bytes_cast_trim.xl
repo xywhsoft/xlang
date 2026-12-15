@@ -1,0 +1,8 @@
+func project(var input) as bytes?
+    return input as bytes?
+end
+
+assert (project(b"A\0B") ?? b"") == b"A\0B"
+assert (project(b"") ?? b"fallback").length == 0
+assert project(123) == null
+assert project(null) == null
