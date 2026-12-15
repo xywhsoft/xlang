@@ -55,11 +55,86 @@ extern "xl_rocksdb_log_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
 extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise func _walDir(_OptionsNative settings, string path) as c_int
 
 @OPTIONS_METHODS@
+    func setBlockBasedTableFactory(BlockBasedTableOptions table)
+        _setBlockTable(self._handle(), table._handle())
+    end
+
+    func setCuckooTableFactory(CuckooTableOptions table)
+        _setCuckooTable(self._handle(), table._handle())
+    end
+
+    func setWriteBufferManager(WriteBufferManager manager)
+        _setWbm(self._handle(), manager._handle())
+    end
+
+    func setRateLimiter(RateLimiter limiter)
+        _setLimiter(self._handle(), limiter._handle())
+    end
+
+    func setRowCache(Cache cache)
+        _setRowCache(self._handle(), cache._handle())
+    end
+
+    func setBlobCache(Cache cache)
+        _setBlobCache(self._handle(), cache._handle())
+    end
+
+    func setDbPaths(array<string> paths, array<uint64> targetSizes)
+        _checkStoragePaths(paths, targetSizes)
+        if _dbPaths(self._handle(), paths, targetSizes, paths.length) == 0 then
+            throw RuntimeError "Cannot allocate or encode RocksDB paths"
+        end
+    end
+
+    func setCfPaths(array<string> paths, array<uint64> targetSizes)
+        _checkStoragePaths(paths, targetSizes)
+        if _cfPaths(self._handle(), paths, targetSizes, paths.length) == 0 then
+            throw RuntimeError "Cannot allocate or encode RocksDB column family paths"
+        end
+    end
+
+    func setEnvironment(Environment environment)
+        auto options = self._handle()
+        point owner = environment._handle()
+        _storageSetEnv(options, _environmentNative(owner))
+        point previous = self.storageEnvironment
+        self.storageEnvironment = _storageRetainEnv(owner)
+        _environmentClose(previous)
+    end
+
+    func _keepDatabaseEnvironment(point db)
+        if self.storageEnvironment != null then _storageAdoptEnv(db, self.storageEnvironment) end
+    end
+
+    func _keepColumnEnvironment(point operation)
+        if self.storageEnvironment != null then _storageColumnsEnv(operation, self.storageEnvironment) end
+    end
+
+@WINDOWS_ONLY@
+    func setFileChecksumCrc32c()
+        auto options = self._handle()
+        auto factory = _crcFactory()
+        if factory == null then throw RuntimeError "Cannot create RocksDB CRC32C factory" end
+        _setCrc(options, factory)
+        _crcClose(factory)
+    end
+
+    func setSstPartitionerFixedPrefix(c_size length)
+        if length == 0 then throw ValueError "RocksDB partition prefix must be nonempty" end
+        auto options = self._handle()
+        auto factory = _partitionerCreate(length)
+        if factory == null then throw RuntimeError "Cannot create RocksDB partitioner" end
+        _setPartitioner(options, factory)
+        _partitionerClose(factory)
+    end
+
+@END_WINDOWS@
     func parse(string text) as Options
         _checkRocksOptions(text)
         auto result = Options()
         try
             _raise(_optionParse(self._handle(), text, result._handle()))
+            if self.storageEnvironment != null then result.storageEnvironment = _storageRetainEnv(self.storageEnvironment) end
             return result
         catch error
             result.close()
@@ -85,12 +160,15 @@ extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise fun
     end
 
     private create(_OptionsNative original)
+        self.storageEnvironment = null
         self.handle = _optionsClone(original)
         if self.handle == null then throw RuntimeError "Unable to copy RocksDB options" end
     end
 
     func copy() as Options
-        return Options(self._handle())
+        auto result = Options(self._handle())
+        if self.storageEnvironment != null then result.storageEnvironment = _storageRetainEnv(self.storageEnvironment) end
+        return result
     end
 
     func enableStatistics()

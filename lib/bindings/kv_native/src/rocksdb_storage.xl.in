@@ -1,0 +1,777 @@
+extern "rocksdb_cache_t*" class _CacheNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_lru_cache_options_t*" class _LruNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_hyper_clock_cache_options_t*" class _ClockNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_block_based_table_options_t*" class _BlockNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_cuckoo_table_options_t*" class _CuckooNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_memory_allocator_t*" class _AllocatorNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_filterpolicy_t*" class _FilterNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_write_buffer_manager_t*" class _WbmNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_ratelimiter_t*" class _LimiterNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_memory_consumers_t*" class _ConsumersNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_memory_usage_t*" class _UsageNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+
+// Generation keeps the target-specific SDK declarations out of the other package.
+export const c_int INCLUDE_MEMTABLES = 1
+export const c_int INCLUDE_FILES = 2
+export const c_int RATE_READS_ONLY = 0
+export const c_int RATE_WRITES_ONLY = 1
+export const c_int RATE_ALL_IO = 2
+export const c_char CHECKSUM_NONE = 0
+export const c_char CHECKSUM_CRC32C = 1
+export const c_char CHECKSUM_XXHASH = 2
+export const c_char CHECKSUM_XXHASH64 = 3
+export const c_char CHECKSUM_XXH3 = 4
+export const c_int INDEX_BINARY_SEARCH = 0
+export const c_int INDEX_HASH_SEARCH = 1
+export const c_int INDEX_TWO_LEVEL = 2
+export const c_int INDEX_BINARY_FIRST_KEY = 3
+export const c_int DATA_BLOCK_BINARY_SEARCH = 0
+export const c_int DATA_BLOCK_BINARY_AND_HASH = 1
+export const c_int PINNING_FALLBACK = 0
+export const c_int PINNING_NONE = 1
+export const c_int PINNING_FLUSH_AND_SIMILAR = 2
+export const c_int PINNING_ALL = 3
+@WINDOWS_ONLY@
+export const c_int INDEX_BLOCK_BINARY = 0
+export const c_int INDEX_BLOCK_INTERPOLATION = 1
+export const c_int INDEX_BLOCK_AUTO = 2
+@END_WINDOWS@
+
+extern "xl_rocksdb_storage_retain_env" @header("rocksdb_storage_abi.h") @no_raise func _storageRetainEnv(point environment) as point
+extern "xl_rocksdb_storage_adopt_env" @header("rocksdb_storage_abi.h") @no_raise func _storageAdoptEnv(point database, point environment)
+extern "xl_rocksdb_storage_columns_env" @header("rocksdb_storage_abi.h") @no_raise func _storageColumnsEnv(point operation, point environment)
+extern "xl_rocksdb_allocator_create" @header("rocksdb_storage_abi.h") @no_raise @c_outputs(0,1) func _allocatorCreate() as (_AllocatorNative?,point)
+extern "xl_rocksdb_consumers_db" @header("rocksdb_storage_abi.h") @no_raise func _consumerDatabase(_ConsumersNative consumers, point db)
+extern "xl_rocksdb_consumers_usage" @header("rocksdb_storage_abi.h") @no_raise @c_outputs(1,2) func _consumerUsage(_ConsumersNative consumers) as (_UsageNative?,point)
+extern "xl_rocksdb_db_paths" @header("rocksdb_storage_abi.h") @no_raise @c_array_group(1,1,2,"size_t",3) @c_array_input(1,0,"const char* const*","c_string") @c_array_input(1,1,"const uint64_t*","value") func _dbPaths(_OptionsNative settings, array<string> paths, array<uint64> sizes, int count) as c_int
+extern "xl_rocksdb_cf_paths" @header("rocksdb_storage_abi.h") @no_raise @c_array_group(1,1,2,"size_t",3) @c_array_input(1,0,"const char* const*","c_string") @c_array_input(1,1,"const uint64_t*","value") func _cfPaths(_OptionsNative settings, array<string> paths, array<uint64> sizes, int count) as c_int
+extern "xl_rocksdb_range_sizes" @header("rocksdb_storage_abi.h") @no_raise @c_array_group(3,3,2,"int",5) @c_array_record(3,"XlRocksRange") @c_array_span_field(3,"start","start_size",0,"const char*","size_t") @c_array_span_field(3,"limit","limit_size",1,"const char*","size_t") @c_outputs(5,6) func _rangeSizes(point db, point column, c_int flags, array<bytes> starts, array<bytes> limits, int count) as (point,point)
+extern "xl_rocksdb_range_size" @header("rocksdb_storage_abi.h") @no_raise func _rangeSize(point sizes, c_size index) as uint64
+extern "xl_rocksdb_range_close" @header("rocksdb_storage_abi.h") @no_raise func _rangeClose(point sizes)
+
+extern "rocksdb_options_set_env" @header("rocksdb/c.h") @no_raise func _storageSetEnv(_OptionsNative options, _RocksEnv environment)
+extern "rocksdb_options_set_block_based_table_factory" @header("rocksdb/c.h") @no_raise func _setBlockTable(_OptionsNative options, _BlockNative table)
+extern "rocksdb_options_set_cuckoo_table_factory" @header("rocksdb/c.h") @no_raise func _setCuckooTable(_OptionsNative options, _CuckooNative table)
+extern "rocksdb_options_set_row_cache" @header("rocksdb/c.h") @no_raise func _setRowCache(_OptionsNative options, _CacheNative cache)
+extern "rocksdb_options_set_blob_cache" @header("rocksdb/c.h") @no_raise func _setBlobCache(_OptionsNative options, _CacheNative cache)
+extern "rocksdb_options_set_ratelimiter" @header("rocksdb/c.h") @no_raise func _setLimiter(_OptionsNative options, _LimiterNative limiter)
+extern "rocksdb_options_set_write_buffer_manager" @header("rocksdb/c.h") @no_raise func _setWbm(_OptionsNative options, _WbmNative manager)
+
+extern "rocksdb_memory_allocator_destroy" @header("rocksdb/c.h") @no_raise func _allocatorClose(_AllocatorNative allocator)
+extern "rocksdb_lru_cache_options_create" @header("rocksdb/c.h") @no_raise func _lruSettings() as _LruNative?
+extern "rocksdb_lru_cache_options_destroy" @header("rocksdb/c.h") @no_raise func _lruClose(_LruNative options)
+extern "rocksdb_lru_cache_options_set_capacity" @header("rocksdb/c.h") @no_raise func _lruCapacity(_LruNative options, c_size capacity)
+extern "rocksdb_lru_cache_options_set_num_shard_bits" @header("rocksdb/c.h") @no_raise func _lruShards(_LruNative options, c_int bits)
+extern "rocksdb_lru_cache_options_set_memory_allocator" @header("rocksdb/c.h") @no_raise func _lruAllocator(_LruNative options, _AllocatorNative allocator)
+extern "rocksdb_hyper_clock_cache_options_create" @header("rocksdb/c.h") @no_raise func _clockSettings(c_size capacity, c_size charge) as _ClockNative?
+extern "rocksdb_hyper_clock_cache_options_destroy" @header("rocksdb/c.h") @no_raise func _clockClose(_ClockNative options)
+extern "rocksdb_hyper_clock_cache_options_set_capacity" @header("rocksdb/c.h") @no_raise func _clockCapacity(_ClockNative options, c_size capacity)
+extern "rocksdb_hyper_clock_cache_options_set_num_shard_bits" @header("rocksdb/c.h") @no_raise func _clockShards(_ClockNative options, c_int bits)
+extern "rocksdb_hyper_clock_cache_options_set_estimated_entry_charge" @header("rocksdb/c.h") @no_raise func _clockCharge(_ClockNative options, c_size charge)
+extern "rocksdb_hyper_clock_cache_options_set_memory_allocator" @header("rocksdb/c.h") @no_raise func _clockAllocator(_ClockNative options, _AllocatorNative allocator)
+extern "rocksdb_cache_create_lru" @header("rocksdb/c.h") @no_raise func _cacheLru(c_size capacity) as _CacheNative?
+extern "rocksdb_cache_create_lru_with_strict_capacity_limit" @header("rocksdb/c.h") @no_raise func _cacheStrict(c_size capacity) as _CacheNative?
+extern "rocksdb_cache_create_lru_opts" @header("rocksdb/c.h") @no_raise @c_const(0) func _cacheConfigured(_LruNative options) as _CacheNative?
+extern "rocksdb_cache_create_hyper_clock" @header("rocksdb/c.h") @no_raise func _cacheClock(c_size capacity, c_size charge) as _CacheNative?
+extern "rocksdb_cache_create_hyper_clock_opts" @header("rocksdb/c.h") @no_raise @c_const(0) func _cacheClockConfigured(_ClockNative options) as _CacheNative?
+extern "rocksdb_cache_destroy" @header("rocksdb/c.h") @no_raise func _cacheClose(_CacheNative cache)
+extern "rocksdb_cache_set_capacity" @header("rocksdb/c.h") @no_raise func _cacheResize(_CacheNative cache, c_size capacity)
+extern "rocksdb_cache_disown_data" @header("rocksdb/c.h") @no_raise func _cacheDisown(_CacheNative cache)
+extern "rocksdb_cache_get_capacity" @header("rocksdb/c.h") @no_raise @c_const(0) func _cacheCapacity(_CacheNative cache) as c_size
+extern "rocksdb_cache_get_usage" @header("rocksdb/c.h") @no_raise @c_const(0) func _cacheUsage(_CacheNative cache) as c_size
+extern "rocksdb_cache_get_pinned_usage" @header("rocksdb/c.h") @no_raise @c_const(0) func _cachePinned(_CacheNative cache) as c_size
+extern "rocksdb_cache_get_occupancy_count" @header("rocksdb/c.h") @no_raise @c_const(0) func _cacheOccupancy(_CacheNative cache) as c_size
+extern "rocksdb_cache_get_table_address_count" @header("rocksdb/c.h") @no_raise @c_const(0) func _cacheTableAddresses(_CacheNative cache) as c_size
+
+extern "rocksdb_write_buffer_manager_create" @header("rocksdb/c.h") @no_raise func _wbmCreate(c_size size, bool allowStall) as _WbmNative?
+extern "rocksdb_write_buffer_manager_create_with_cache" @header("rocksdb/c.h") @no_raise @c_const(1) func _wbmCached(c_size size, _CacheNative cache, bool allowStall) as _WbmNative?
+extern "rocksdb_write_buffer_manager_destroy" @header("rocksdb/c.h") @no_raise func _wbmClose(_WbmNative manager)
+extern "rocksdb_write_buffer_manager_enabled" @header("rocksdb/c.h") @no_raise func _wbmEnabled(_WbmNative manager) as bool
+extern "rocksdb_write_buffer_manager_cost_to_cache" @header("rocksdb/c.h") @no_raise func _wbmCost(_WbmNative manager) as bool
+extern "rocksdb_write_buffer_manager_memory_usage" @header("rocksdb/c.h") @no_raise func _wbmUsage(_WbmNative manager) as c_size
+extern "rocksdb_write_buffer_manager_mutable_memtable_memory_usage" @header("rocksdb/c.h") @no_raise func _wbmMutable(_WbmNative manager) as c_size
+extern "rocksdb_write_buffer_manager_dummy_entries_in_cache_usage" @header("rocksdb/c.h") @no_raise func _wbmDummy(_WbmNative manager) as c_size
+extern "rocksdb_write_buffer_manager_buffer_size" @header("rocksdb/c.h") @no_raise func _wbmSize(_WbmNative manager) as c_size
+extern "rocksdb_write_buffer_manager_set_buffer_size" @header("rocksdb/c.h") @no_raise func _wbmResize(_WbmNative manager, c_size size)
+extern "rocksdb_write_buffer_manager_set_allow_stall" @header("rocksdb/c.h") @no_raise func _wbmStall(_WbmNative manager, bool allowStall)
+extern "rocksdb_ratelimiter_create" @header("rocksdb/c.h") @no_raise func _limiterCreate(int64 rate, int64 refill, c_int fairness) as _LimiterNative?
+extern "rocksdb_ratelimiter_create_auto_tuned" @header("rocksdb/c.h") @no_raise func _limiterAuto(int64 rate, int64 refill, c_int fairness) as _LimiterNative?
+extern "rocksdb_ratelimiter_create_with_mode" @header("rocksdb/c.h") @no_raise func _limiterMode(int64 rate, int64 refill, c_int fairness, c_int mode, bool tune) as _LimiterNative?
+extern "rocksdb_ratelimiter_destroy" @header("rocksdb/c.h") @no_raise func _limiterClose(_LimiterNative limiter)
+extern "rocksdb_memory_consumers_create" @header("rocksdb/c.h") @no_raise func _consumersCreate() as _ConsumersNative?
+extern "rocksdb_memory_consumers_add_cache" @header("rocksdb/c.h") @no_raise func _consumerCache(_ConsumersNative consumers, _CacheNative cache)
+extern "rocksdb_memory_consumers_destroy" @header("rocksdb/c.h") @no_raise func _consumersClose(_ConsumersNative consumers)
+extern "rocksdb_approximate_memory_usage_destroy" @header("rocksdb/c.h") @no_raise func _usageClose(_UsageNative usage)
+extern "rocksdb_approximate_memory_usage_get_mem_table_total" @header("rocksdb/c.h") @no_raise func _usageMemtables(_UsageNative usage) as uint64
+extern "rocksdb_approximate_memory_usage_get_mem_table_unflushed" @header("rocksdb/c.h") @no_raise func _usageUnflushed(_UsageNative usage) as uint64
+extern "rocksdb_approximate_memory_usage_get_mem_table_readers_total" @header("rocksdb/c.h") @no_raise func _usageReaders(_UsageNative usage) as uint64
+extern "rocksdb_approximate_memory_usage_get_cache_total" @header("rocksdb/c.h") @no_raise func _usageCache(_UsageNative usage) as uint64
+extern "rocksdb_filterpolicy_create_bloom" @header("rocksdb/c.h") @no_raise func _filterBloom(c_double bits) as _FilterNative?
+extern "rocksdb_filterpolicy_create_bloom_full" @header("rocksdb/c.h") @no_raise func _filterFull(c_double bits) as _FilterNative?
+extern "rocksdb_filterpolicy_create_ribbon" @header("rocksdb/c.h") @no_raise func _filterRibbon(c_double bits) as _FilterNative?
+extern "rocksdb_filterpolicy_create_ribbon_hybrid" @header("rocksdb/c.h") @no_raise func _filterHybrid(c_double bits, c_int level) as _FilterNative?
+extern "rocksdb_filterpolicy_destroy" @header("rocksdb/c.h") @no_raise func _filterClose(_FilterNative filter)
+extern "rocksdb_block_based_options_set_filter_policy" @header("rocksdb/c.h") @no_raise func _blockFilter(_BlockNative table, _FilterNative? filter)
+extern "rocksdb_block_based_options_set_block_cache" @header("rocksdb/c.h") @no_raise func _blockCache(_BlockNative table, _CacheNative cache)
+@WINDOWS_ONLY@
+extern "rocksdb_sst_partitioner_factory_t*" class _PartitionerNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_file_checksum_gen_factory_t*" class _ChecksumNative @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+extern "rocksdb_file_checksum_gen_crc32c_factory_create" @header("rocksdb/c.h") @no_raise func _crcFactory() as _ChecksumNative?
+extern "rocksdb_file_checksum_gen_factory_destroy" @header("rocksdb/c.h") @no_raise func _crcClose(_ChecksumNative factory)
+extern "rocksdb_options_set_file_checksum_gen_factory" @header("rocksdb/c.h") @no_raise func _setCrc(_OptionsNative options, _ChecksumNative factory)
+extern "rocksdb_sst_partitioner_fixed_prefix_factory_create" @header("rocksdb/c.h") @no_raise func _partitionerCreate(c_size length) as _PartitionerNative?
+extern "rocksdb_sst_partitioner_factory_destroy" @header("rocksdb/c.h") @no_raise func _partitionerClose(_PartitionerNative factory)
+extern "rocksdb_options_set_sst_partitioner_factory" @header("rocksdb/c.h") @no_raise func _setPartitioner(_OptionsNative options, _PartitionerNative factory)
+@END_WINDOWS@
+extern "rocksdb_block_based_options_create" @header("rocksdb/c.h") @no_raise func _blockCreate() as _BlockNative?
+extern "rocksdb_block_based_options_destroy" @header("rocksdb/c.h") @no_raise func _blockClose(_BlockNative table)
+extern "rocksdb_block_based_options_set_block_size" @header("rocksdb/c.h") @no_raise func _blockSetBlockSize(_BlockNative table, c_size value)
+extern "rocksdb_block_based_options_set_block_size_deviation" @header("rocksdb/c.h") @no_raise func _blockSetBlockSizeDeviation(_BlockNative table, c_int value)
+extern "rocksdb_block_based_options_set_block_restart_interval" @header("rocksdb/c.h") @no_raise func _blockSetBlockRestartInterval(_BlockNative table, c_int value)
+extern "rocksdb_block_based_options_set_index_block_restart_interval" @header("rocksdb/c.h") @no_raise func _blockSetIndexBlockRestartInterval(_BlockNative table, c_int value)
+extern "rocksdb_block_based_options_set_metadata_block_size" @header("rocksdb/c.h") @no_raise func _blockSetMetadataBlockSize(_BlockNative table, uint64 value)
+extern "rocksdb_block_based_options_set_partition_filters" @header("rocksdb/c.h") @no_raise func _blockSetPartitionFilters(_BlockNative table, c_uchar value)
+extern "rocksdb_block_based_options_set_optimize_filters_for_memory" @header("rocksdb/c.h") @no_raise func _blockSetOptimizeFiltersForMemory(_BlockNative table, c_uchar value)
+extern "rocksdb_block_based_options_set_use_delta_encoding" @header("rocksdb/c.h") @no_raise func _blockSetUseDeltaEncoding(_BlockNative table, c_uchar value)
+extern "rocksdb_block_based_options_set_no_block_cache" @header("rocksdb/c.h") @no_raise func _blockSetNoBlockCache(_BlockNative table, c_uchar value)
+extern "rocksdb_block_based_options_set_whole_key_filtering" @header("rocksdb/c.h") @no_raise func _blockSetWholeKeyFiltering(_BlockNative table, c_uchar value)
+extern "rocksdb_block_based_options_set_checksum" @header("rocksdb/c.h") @no_raise func _blockSetChecksum(_BlockNative table, c_char value)
+extern "rocksdb_block_based_options_set_format_version" @header("rocksdb/c.h") @no_raise func _blockSetFormatVersion(_BlockNative table, c_int value)
+extern "rocksdb_block_based_options_set_index_type" @header("rocksdb/c.h") @no_raise func _blockSetIndexType(_BlockNative table, c_int value)
+extern "rocksdb_block_based_options_set_data_block_index_type" @header("rocksdb/c.h") @no_raise func _blockSetDataBlockIndexType(_BlockNative table, c_int value)
+extern "rocksdb_block_based_options_set_data_block_hash_ratio" @header("rocksdb/c.h") @no_raise func _blockSetDataBlockHashRatio(_BlockNative table, c_double value)
+extern "rocksdb_block_based_options_set_cache_index_and_filter_blocks" @header("rocksdb/c.h") @no_raise func _blockSetCacheIndexAndFilterBlocks(_BlockNative table, c_uchar value)
+extern "rocksdb_block_based_options_set_cache_index_and_filter_blocks_with_high_priority" @header("rocksdb/c.h") @no_raise func _blockSetCacheIndexAndFilterBlocksWithHighPriority(_BlockNative table, c_uchar value)
+extern "rocksdb_block_based_options_set_pin_l0_filter_and_index_blocks_in_cache" @header("rocksdb/c.h") @no_raise func _blockSetPinL0FilterAndIndexBlocksInCache(_BlockNative table, c_uchar value)
+extern "rocksdb_block_based_options_set_pin_top_level_index_and_filter" @header("rocksdb/c.h") @no_raise func _blockSetPinTopLevelIndexAndFilter(_BlockNative table, c_uchar value)
+extern "rocksdb_block_based_options_set_top_level_index_pinning_tier" @header("rocksdb/c.h") @no_raise func _blockSetTopLevelIndexPinningTier(_BlockNative table, c_int value)
+extern "rocksdb_block_based_options_set_partition_pinning_tier" @header("rocksdb/c.h") @no_raise func _blockSetPartitionPinningTier(_BlockNative table, c_int value)
+extern "rocksdb_block_based_options_set_unpartitioned_pinning_tier" @header("rocksdb/c.h") @no_raise func _blockSetUnpartitionedPinningTier(_BlockNative table, c_int value)
+@WINDOWS_ONLY@
+extern "rocksdb_block_based_options_set_block_align" @header("rocksdb/c.h") @no_raise func _blockSetBlockAlign(_BlockNative table, c_uchar value)
+extern "rocksdb_block_based_options_set_index_block_search_type" @header("rocksdb/c.h") @no_raise func _blockSetIndexBlockSearchType(_BlockNative table, c_int value)
+extern "rocksdb_block_based_options_set_separate_key_value_in_data_block" @header("rocksdb/c.h") @no_raise func _blockSetSeparateKeyValueInDataBlock(_BlockNative table, c_uchar value)
+@END_WINDOWS@
+extern "rocksdb_cuckoo_options_create" @header("rocksdb/c.h") @no_raise func _cuckooCreate() as _CuckooNative?
+extern "rocksdb_cuckoo_options_destroy" @header("rocksdb/c.h") @no_raise func _cuckooClose(_CuckooNative table)
+extern "rocksdb_cuckoo_options_set_hash_ratio" @header("rocksdb/c.h") @no_raise func _cuckooSetHashRatio(_CuckooNative table, c_double value)
+extern "rocksdb_cuckoo_options_set_max_search_depth" @header("rocksdb/c.h") @no_raise func _cuckooSetMaxSearchDepth(_CuckooNative table, c_uint value)
+extern "rocksdb_cuckoo_options_set_cuckoo_block_size" @header("rocksdb/c.h") @no_raise func _cuckooSetCuckooBlockSize(_CuckooNative table, c_uint value)
+extern "rocksdb_cuckoo_options_set_identity_as_first_hash" @header("rocksdb/c.h") @no_raise func _cuckooSetIdentityAsFirstHash(_CuckooNative table, c_uchar value)
+extern "rocksdb_cuckoo_options_set_use_module_hash" @header("rocksdb/c.h") @no_raise func _cuckooSetUseModuleHash(_CuckooNative table, c_uchar value)
+
+export class MemoryAllocator
+    private _AllocatorNative? handle
+
+    create()
+        self.handle = null
+        auto allocator, failure = _allocatorCreate()
+        _raise(failure)
+        if allocator == null then throw RuntimeError "Unable to create RocksDB jemalloc nodump allocator" end
+        self.handle = allocator
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _AllocatorNative? old = self.handle
+        self.handle = null
+        if old != null then _allocatorClose(old) end
+    end
+
+    func _handle() as _AllocatorNative
+        _AllocatorNative? value = self.handle
+        if value == null then throw RuntimeError "RocksDB MemoryAllocator is closed" end
+        return value
+    end
+end
+
+export class LruCacheOptions
+    private _LruNative? handle
+
+    create()
+        self.handle = _lruSettings()
+        if self.handle == null then throw RuntimeError "Unable to allocate RocksDB LRU settings" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _LruNative? old = self.handle
+        self.handle = null
+        if old != null then _lruClose(old) end
+    end
+
+    func _handle() as _LruNative
+        _LruNative? value = self.handle
+        if value == null then throw RuntimeError "RocksDB LruCacheOptions is closed" end
+        return value
+    end
+
+    func setCapacity(c_size capacity)
+        _lruCapacity(self._handle(), capacity)
+    end
+
+    func setNumShardBits(c_int bits)
+        if bits >= 20 then throw ValueError "RocksDB cache shard bits must be below 20" end
+        _lruShards(self._handle(), bits)
+    end
+
+    func setMemoryAllocator(MemoryAllocator allocator)
+        _lruAllocator(self._handle(), allocator._handle())
+    end
+end
+
+export class HyperClockCacheOptions
+    private _ClockNative? handle
+
+    create(c_size capacity, c_size estimatedEntryCharge = 0)
+        self.handle = _clockSettings(capacity, estimatedEntryCharge)
+        if self.handle == null then throw RuntimeError "Unable to allocate RocksDB HyperClock settings" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _ClockNative? old = self.handle
+        self.handle = null
+        if old != null then _clockClose(old) end
+    end
+
+    func _handle() as _ClockNative
+        _ClockNative? value = self.handle
+        if value == null then throw RuntimeError "RocksDB HyperClockCacheOptions is closed" end
+        return value
+    end
+
+    func setCapacity(c_size capacity)
+        _clockCapacity(self._handle(), capacity)
+    end
+
+    func setNumShardBits(c_int bits)
+        if bits >= 20 then throw ValueError "RocksDB cache shard bits must be below 20" end
+        _clockShards(self._handle(), bits)
+    end
+
+    func setEstimatedEntryCharge(c_size charge)
+        _clockCharge(self._handle(), charge)
+    end
+
+    func setMemoryAllocator(MemoryAllocator allocator)
+        _clockAllocator(self._handle(), allocator._handle())
+    end
+end
+
+export class Cache
+    private _CacheNative? handle
+
+    private create()
+        self.handle = null
+    end
+
+    private func attach(_CacheNative? value)
+        if value == null then throw RuntimeError "Unable to allocate RocksDB cache" end
+        self.handle = value
+    end
+
+    static func lru(c_size capacity, bool strict = false) as Cache
+        auto result = Cache()
+        if strict then
+            result.attach(_cacheStrict(capacity))
+        else
+            result.attach(_cacheLru(capacity))
+        end
+        return result
+    end
+
+    static func lruWith(LruCacheOptions options) as Cache
+        auto result = Cache()
+        result.attach(_cacheConfigured(options._handle()))
+        return result
+    end
+
+    static func hyperClock(c_size capacity, c_size estimatedEntryCharge = 0) as Cache
+        auto result = Cache()
+        result.attach(_cacheClock(capacity, estimatedEntryCharge))
+        return result
+    end
+
+    static func hyperClockWith(HyperClockCacheOptions options) as Cache
+        auto result = Cache()
+        result.attach(_cacheClockConfigured(options._handle()))
+        return result
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _CacheNative? old = self.handle
+        self.handle = null
+        if old != null then _cacheClose(old) end
+    end
+
+    func _handle() as _CacheNative
+        _CacheNative? value = self.handle
+        if value == null then throw RuntimeError "RocksDB Cache is closed" end
+        return value
+    end
+
+    func capacity() as c_size
+        return _cacheCapacity(self._handle())
+    end
+
+    func setCapacity(c_size capacity)
+        _cacheResize(self._handle(), capacity)
+    end
+
+    func usage() as c_size
+        return _cacheUsage(self._handle())
+    end
+
+    func pinnedUsage() as c_size
+        return _cachePinned(self._handle())
+    end
+
+    func occupancyCount() as c_size
+        return _cacheOccupancy(self._handle())
+    end
+
+    func tableAddressCount() as c_size
+        return _cacheTableAddresses(self._handle())
+    end
+
+    // Terminal process-shutdown hint. Never call on a cache still used by a DB.
+    func disownData()
+        _cacheDisown(self._handle())
+        self.close()
+    end
+end
+
+export class WriteBufferManager
+    private _WbmNative? handle
+
+    create(c_size size, Cache? cache = null, bool allowStall = false)
+        self.handle = null
+        if cache == null then
+            self.handle = _wbmCreate(size, allowStall)
+        else
+            self.handle = _wbmCached(size, cache._handle(), allowStall)
+        end
+        if self.handle == null then throw RuntimeError "Unable to allocate RocksDB write buffer manager" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _WbmNative? old = self.handle
+        self.handle = null
+        if old != null then _wbmClose(old) end
+    end
+
+    func _handle() as _WbmNative
+        _WbmNative? value = self.handle
+        if value == null then throw RuntimeError "RocksDB WriteBufferManager is closed" end
+        return value
+    end
+
+    func enabled() as bool
+        return _wbmEnabled(self._handle())
+    end
+
+    func costToCache() as bool
+        return _wbmCost(self._handle())
+    end
+
+    func memoryUsage() as c_size
+        return _wbmUsage(self._handle())
+    end
+
+    func mutableMemtableMemoryUsage() as c_size
+        return _wbmMutable(self._handle())
+    end
+
+    func dummyEntriesInCacheUsage() as c_size
+        return _wbmDummy(self._handle())
+    end
+
+    func bufferSize() as c_size
+        return _wbmSize(self._handle())
+    end
+
+    func setBufferSize(c_size size)
+        if size == 0 then throw ValueError "RocksDB write buffer size must be positive" end
+        _wbmResize(self._handle(), size)
+    end
+
+    func setAllowStall(bool allowStall)
+        _wbmStall(self._handle(), allowStall)
+    end
+end
+
+export class RateLimiter
+    private _LimiterNative? handle
+
+    create(int64 bytesPerSecond, int64 refillPeriodUs = 100000, c_int fairness = 10,
+        c_int mode = -1, bool autoTuned = false)
+        self.handle = null
+        if bytesPerSecond <= 0 or refillPeriodUs <= 0 or fairness <= 0 then throw ValueError "Invalid RocksDB rate limits" end
+        if mode < -1 or mode > RATE_ALL_IO then throw ValueError "Invalid RocksDB rate limiter mode" end
+        if mode != -1 then
+            self.handle = _limiterMode(bytesPerSecond, refillPeriodUs, fairness, mode, autoTuned)
+        else
+            if autoTuned then
+                self.handle = _limiterAuto(bytesPerSecond, refillPeriodUs, fairness)
+            else
+                self.handle = _limiterCreate(bytesPerSecond, refillPeriodUs, fairness)
+            end
+        end
+        if self.handle == null then throw RuntimeError "Unable to allocate RocksDB rate limiter" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _LimiterNative? old = self.handle
+        self.handle = null
+        if old != null then _limiterClose(old) end
+    end
+
+    func _handle() as _LimiterNative
+        _LimiterNative? value = self.handle
+        if value == null then throw RuntimeError "RocksDB RateLimiter is closed" end
+        return value
+    end
+end
+
+export class MemoryUsage
+    uint64 memTableTotal
+    uint64 memTableUnflushed
+    uint64 memTableReadersTotal
+    uint64 cacheTotal
+end
+
+// The upstream consumer list borrows raw database and cache pointers.
+// Build and release it within the call while the two argument arrays are alive.
+export func approximateMemoryUsage(array<Database> databases, array<Cache> caches) as MemoryUsage
+    auto result = MemoryUsage()
+    auto list = _consumersCreate()
+    if list == null then throw RuntimeError "Unable to allocate RocksDB memory consumers" end
+    try
+        for db in databases
+            db._addConsumer(list)
+        end
+        for cache in caches
+            _consumerCache(list, cache._handle())
+        end
+        auto usage, failure = _consumerUsage(list)
+        _raise(failure)
+        if usage == null then throw RuntimeError "Unable to allocate RocksDB memory usage" end
+        try
+            result.memTableTotal = _usageMemtables(usage)
+            result.memTableUnflushed = _usageUnflushed(usage)
+            result.memTableReadersTotal = _usageReaders(usage)
+            result.cacheTotal = _usageCache(usage)
+            return result
+        finally
+            _usageClose(usage)
+        end
+    finally
+        _consumersClose(list)
+    end
+end
+
+func _checkStoragePaths(array<string> paths, array<uint64> targetSizes)
+    if paths.length != targetSizes.length then throw ValueError "One size per RocksDB path is required" end
+    for path in paths
+        _checkPath(path)
+    end
+end
+
+export class FilterPolicy
+    private _FilterNative? handle
+
+    private create()
+        self.handle = null
+    end
+
+    static func bloom(c_double bitsPerKey, bool full = false) as FilterPolicy
+        auto result = FilterPolicy()
+        if full then
+            result.handle = _filterFull(bitsPerKey)
+        else
+            result.handle = _filterBloom(bitsPerKey)
+        end
+        if result.handle == null then throw RuntimeError "Unable to create Bloom filter" end
+        return result
+    end
+
+    static func ribbon(c_double bitsPerKey) as FilterPolicy
+        auto result = FilterPolicy()
+        result.handle = _filterRibbon(bitsPerKey)
+        if result.handle == null then throw RuntimeError "Unable to create Ribbon filter" end
+        return result
+    end
+
+    static func ribbonHybrid(c_double bitsPerKey, c_int bloomBeforeLevel) as FilterPolicy
+        auto result = FilterPolicy()
+        result.handle = _filterHybrid(bitsPerKey, bloomBeforeLevel)
+        if result.handle == null then throw RuntimeError "Unable to create hybrid Ribbon filter" end
+        return result
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _FilterNative? old = self.handle
+        self.handle = null
+        if old != null then _filterClose(old) end
+    end
+
+    private func _handle() as _FilterNative
+        _FilterNative? value = self.handle
+        if value == null then throw RuntimeError "RocksDB FilterPolicy is closed or transferred" end
+        return value
+    end
+
+    func _moveTo(_BlockNative table)
+        _blockFilter(table, self._handle())
+        self.handle = null
+    end
+end
+
+export class BlockBasedTableOptions
+    private _BlockNative? handle
+
+    create()
+        self.handle = _blockCreate()
+        if self.handle == null then throw RuntimeError "Unable to allocate RocksDB BlockBasedTableOptions" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _BlockNative? old = self.handle
+        self.handle = null
+        if old != null then _blockClose(old) end
+    end
+
+    func _handle() as _BlockNative
+        _BlockNative? value = self.handle
+        if value == null then throw RuntimeError "RocksDB BlockBasedTableOptions is closed" end
+        return value
+    end
+
+    func setFilterPolicy(FilterPolicy? policy = null)
+        auto table = self._handle()
+        if policy == null then
+            _blockFilter(table, null)
+        else
+            policy._moveTo(table)
+        end
+    end
+
+    func setBlockCache(Cache cache)
+        _blockCache(self._handle(), cache._handle())
+    end
+
+    func setBlockSize(c_size value)
+        _blockSetBlockSize(self._handle(), value)
+    end
+
+    func setBlockSizeDeviation(c_int value)
+        _blockSetBlockSizeDeviation(self._handle(), value)
+    end
+
+    func setBlockRestartInterval(c_int value)
+        _blockSetBlockRestartInterval(self._handle(), value)
+    end
+
+    func setIndexBlockRestartInterval(c_int value)
+        _blockSetIndexBlockRestartInterval(self._handle(), value)
+    end
+
+    func setMetadataBlockSize(uint64 value)
+        _blockSetMetadataBlockSize(self._handle(), value)
+    end
+
+    func setPartitionFilters(bool value)
+        _blockSetPartitionFilters(self._handle(), c_uchar(value))
+    end
+
+    func setOptimizeFiltersForMemory(bool value)
+        _blockSetOptimizeFiltersForMemory(self._handle(), c_uchar(value))
+    end
+
+    func setUseDeltaEncoding(bool value)
+        _blockSetUseDeltaEncoding(self._handle(), c_uchar(value))
+    end
+
+    func setNoBlockCache(bool value)
+        _blockSetNoBlockCache(self._handle(), c_uchar(value))
+    end
+
+    func setWholeKeyFiltering(bool value)
+        _blockSetWholeKeyFiltering(self._handle(), c_uchar(value))
+    end
+
+    func setChecksum(c_char value)
+        if value < 0 or value > 4 then throw ValueError "Invalid RocksDB checksum" end
+        _blockSetChecksum(self._handle(), value)
+    end
+
+    func setFormatVersion(c_int value)
+        _blockSetFormatVersion(self._handle(), value)
+    end
+
+    func setIndexType(c_int value)
+        if value < 0 or value > 3 then throw ValueError "Invalid RocksDB index type" end
+        _blockSetIndexType(self._handle(), value)
+    end
+
+    func setDataBlockIndexType(c_int value)
+        if value < 0 or value > 1 then throw ValueError "Invalid RocksDB data block index type" end
+        _blockSetDataBlockIndexType(self._handle(), value)
+    end
+
+    func setDataBlockHashRatio(c_double value)
+        // Entries per bucket may exceed one. The SDK uses its default for nonpositive values.
+        if value != value then throw ValueError "Invalid RocksDB data block hash ratio" end
+        _blockSetDataBlockHashRatio(self._handle(), value)
+    end
+
+    func setCacheIndexAndFilterBlocks(bool value)
+        _blockSetCacheIndexAndFilterBlocks(self._handle(), c_uchar(value))
+    end
+
+    func setCacheIndexAndFilterBlocksWithHighPriority(bool value)
+        _blockSetCacheIndexAndFilterBlocksWithHighPriority(self._handle(), c_uchar(value))
+    end
+
+    func setPinL0FilterAndIndexBlocksInCache(bool value)
+        _blockSetPinL0FilterAndIndexBlocksInCache(self._handle(), c_uchar(value))
+    end
+
+    func setPinTopLevelIndexAndFilter(bool value)
+        _blockSetPinTopLevelIndexAndFilter(self._handle(), c_uchar(value))
+    end
+
+    func setTopLevelIndexPinningTier(c_int value)
+        if value < 0 or value > 3 then throw ValueError "Invalid RocksDB top level index pinning tier" end
+        _blockSetTopLevelIndexPinningTier(self._handle(), value)
+    end
+
+    func setPartitionPinningTier(c_int value)
+        if value < 0 or value > 3 then throw ValueError "Invalid RocksDB partition pinning tier" end
+        _blockSetPartitionPinningTier(self._handle(), value)
+    end
+
+    func setUnpartitionedPinningTier(c_int value)
+        if value < 0 or value > 3 then throw ValueError "Invalid RocksDB unpartitioned pinning tier" end
+        _blockSetUnpartitionedPinningTier(self._handle(), value)
+    end
+
+@WINDOWS_ONLY@
+    func setBlockAlign(bool value)
+        _blockSetBlockAlign(self._handle(), c_uchar(value))
+    end
+
+    func setIndexBlockSearchType(c_int value)
+        if value < 0 or value > INDEX_BLOCK_AUTO then throw ValueError "Invalid RocksDB index block search type" end
+        _blockSetIndexBlockSearchType(self._handle(), value)
+    end
+
+    func setSeparateKeyValueInDataBlock(bool value)
+        _blockSetSeparateKeyValueInDataBlock(self._handle(), c_uchar(value))
+    end
+
+@END_WINDOWS@
+end
+
+export class CuckooTableOptions
+    private _CuckooNative? handle
+
+    create()
+        self.handle = _cuckooCreate()
+        if self.handle == null then throw RuntimeError "Unable to allocate RocksDB CuckooTableOptions" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _CuckooNative? old = self.handle
+        self.handle = null
+        if old != null then _cuckooClose(old) end
+    end
+
+    func _handle() as _CuckooNative
+        _CuckooNative? value = self.handle
+        if value == null then throw RuntimeError "RocksDB CuckooTableOptions is closed" end
+        return value
+    end
+
+    func setHashRatio(c_double value)
+        if not (value > 0 and value <= 1) then throw ValueError "Invalid RocksDB hash ratio" end
+        _cuckooSetHashRatio(self._handle(), value)
+    end
+
+    func setMaxSearchDepth(c_uint value)
+        _cuckooSetMaxSearchDepth(self._handle(), value)
+    end
+
+    func setCuckooBlockSize(c_uint value)
+        if value == 0 then throw ValueError "Invalid RocksDB cuckoo block size" end
+        _cuckooSetCuckooBlockSize(self._handle(), value)
+    end
+
+    func setIdentityAsFirstHash(bool value)
+        _cuckooSetIdentityAsFirstHash(self._handle(), c_uchar(value))
+    end
+
+    func setUseModuleHash(bool value)
+        _cuckooSetUseModuleHash(self._handle(), c_uchar(value))
+    end
+end

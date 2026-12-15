@@ -40,7 +40,7 @@ static void attach_sst_manager(XlKvDatabase *db, rocksdb_options_t *options, voi
 {
     XlRocksManager *manager = handle;
     /* The options copy the manager's shared_ptr but only borrow Env. */
-    db->sst_environment = retain_rocks_environment(manager->environment);
+    db->environment = retain_rocks_environment(manager->environment);
     rocksdb_options_set_env(options, manager->environment->env);
     rocksdb_options_set_sst_file_manager(options, manager->native);
 }

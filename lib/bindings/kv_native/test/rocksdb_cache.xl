@@ -1,0 +1,119 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto strict = rocksdb.Cache.lru(1048576, true)
+    assert strict.capacity() == 1048576
+    strict.setCapacity(2097152)
+    assert strict.capacity() == 2097152
+    strict.close()
+    bool closed = false
+    try
+        strict.usage()
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    auto lru = rocksdb.LruCacheOptions()
+    lru.setCapacity(8388608)
+    lru.setNumShardBits(1)
+    auto clock = rocksdb.HyperClockCacheOptions(1048576, 2048)
+    clock.setCapacity(4194304)
+    clock.setEstimatedEntryCharge(4096)
+    clock.setNumShardBits(0)
+    bool badLru = false
+    bool badClock = false
+    try
+        lru.setNumShardBits(20)
+    catch ValueError
+        badLru = true
+    end
+    try
+        clock.setNumShardBits(24)
+    catch ValueError
+        badClock = true
+    end
+    assert badLru and badClock
+    try
+        auto allocator = rocksdb.MemoryAllocator()
+        lru.setMemoryAllocator(allocator)
+        clock.setMemoryAllocator(allocator)
+        allocator.close()
+    catch RuntimeError error
+        assert string.indexOf(error.message, "Not implemented") >= 0
+    end
+    auto first = rocksdb.Cache.lruWith(lru)
+    auto second = rocksdb.Cache.hyperClockWith(clock)
+    lru.close()
+    clock.close()
+    assert first.capacity() == 8388608 and second.capacity() == 4194304
+    assert second.tableAddressCount() > 0 and second.occupancyCount() <= second.tableAddressCount()
+    auto third = rocksdb.Cache.hyperClock(4194304)
+    assert third.capacity() == 4194304
+    auto simple = rocksdb.WriteBufferManager(0)
+    assert not simple.enabled() and not simple.costToCache()
+    assert simple.dummyEntriesInCacheUsage() == 0
+    bool badSize = false
+    try
+        simple.setBufferSize(0)
+    catch ValueError
+        badSize = true
+    end
+    assert badSize
+    simple.close()
+
+    auto manager = rocksdb.WriteBufferManager(4194304, first, true)
+    assert manager.enabled() and manager.costToCache()
+    manager.setBufferSize(6291456)
+    assert manager.bufferSize() == 6291456
+    manager.setAllowStall(false)
+    auto table = rocksdb.BlockBasedTableOptions()
+    table.setBlockCache(second)
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setBlockBasedTableFactory(table)
+    options.setWriteBufferManager(manager)
+    options.setRowCache(first)
+    options.setBlobCache(third)
+    options.setEnableBlobFiles(true)
+    options.setMinBlobSize(1)
+    options.enableStatistics()
+    options.setStatisticsLevel(rocksdb.STATISTICS_LEVEL_ALL)
+    table.close()
+    auto db = rocksdb.openWith(path, options)
+    db.put(b"key", b"blob\0value")
+    assert manager.memoryUsage() > 0 and manager.mutableMemtableMemoryUsage() > 0
+    assert manager.dummyEntriesInCacheUsage() > 0
+    assert first.usage() >= first.pinnedUsage()
+    auto pending = rocksdb.approximateMemoryUsage([db], [first, second, first])
+    assert pending.memTableTotal >= pending.memTableUnflushed and pending.memTableUnflushed > 0
+    assert pending.cacheTotal == uint64(first.usage()) + uint64(second.usage())
+    db.flush()
+    for i in range(3)
+        assert (db.get(b"key") ?? b"") == b"blob\0value"
+    end
+    assert options.tickerCount(rocksdb.TICKER_BLOB_DB_CACHE_ADD) > 0
+    assert options.tickerCount(rocksdb.TICKER_ROW_CACHE_HIT) > 0
+    options.close()
+    first.close()
+    second.close()
+    third.close()
+    manager.close()
+    db.put(b"key2", b"latest")
+    db.flush()
+    assert (db.get(b"key2") ?? b"") == b"latest"
+    auto empty = rocksdb.approximateMemoryUsage([], [])
+    assert empty.cacheTotal == 0 and empty.memTableTotal == 0
+    bool stale = false
+    try
+        rocksdb.approximateMemoryUsage([db], [first])
+    catch RuntimeError
+        stale = true
+    end
+    assert stale
+    db.close()
+    assert pending.memTableTotal > 0
+    print("RocksDB LRU, clock and write buffer management ok")
+    return 0
+end

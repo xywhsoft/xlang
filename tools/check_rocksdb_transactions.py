@@ -131,6 +131,38 @@ def configuration_inventory(src, declarations, symbols, windows):
     return {'groups': groups, 'directBindings': sorted(direct), 'adapterCalls': sorted(adapters)}, adapters
 
 
+def storage_inventory(src, declarations, symbols, windows):
+    patterns = {
+        'cache': r'(?:cache|lru_cache_options|hyper_clock_cache_options)_\w+',
+        'tables': r'(?:block_based_options|cuckoo_options|filterpolicy)_\w+',
+        'buffersAndRate': r'(?:write_buffer_manager|ratelimiter)_\w+',
+        'memory': r'(?:memory_consumers|approximate_memory_usage)_\w+|memory_allocator_destroy|jemalloc_nodump_allocator_create',
+        'pathsAndSizes': r'dbpath_\w+|approximate_sizes(?:_cf(?:_with_flags)?)?',
+        'factories': r'file_checksum_gen_\w+|sst_partitioner_\w+',
+        'options': (r'options_set_(?:env|blob_cache|row_cache|block_based_table_factory|cuckoo_table_factory|'
+                    r'write_buffer_manager|ratelimiter|db_paths|cf_paths|file_checksum_gen_factory|sst_partitioner_factory)'),
+    }
+    source = (src / 'src/rocksdb_storage.xl').read_text(encoding='utf-8')
+    direct = set(re.findall(r'extern "(rocksdb_\w+)" @header\("rocksdb/c.h"\)', source))
+    groups = {}
+    for group, pattern in patterns.items():
+        name = rf'\b(rocksdb_(?:{pattern}))'
+        public = set(re.findall(name + r'\s*\(', declarations))
+        exported = set(re.findall(name + r'\s*$', symbols, re.M))
+        # Ubuntu also exports the two local implementation helpers from c.cc.
+        # Neither is part of the SDK's public header.
+        internal = ({'rocksdb_filterpolicy_create_bloom_format', 'rocksdb_filterpolicy_create_ribbon_format'}
+                    if group == 'tables' and not windows else set())
+        if public & internal or public | internal != exported:
+            raise RuntimeError(f'Unexpected storage exports: {sorted(public ^ exported)}')
+        groups[group] = sorted(public)
+    inventory = set().union(*groups.values())
+    adapters = inventory - direct
+    if len(direct) != (102 if windows else 93) or not direct <= inventory or len(adapters) != 10:
+        raise RuntimeError(f'Unexpected storage inventory: {sorted(inventory ^ direct)}')
+    return {'groups': groups, 'directBindings': sorted(direct), 'adapterCalls': sorted(adapters)}, adapters
+
+
 def public_references(src, metadata, declarations, symbols, windows, timeout):
     """Measure name coverage separately from traced calls and ABI checks."""
     declared = set(re.findall(r'\b(rocksdb_\w+)\s*\(', declarations))
@@ -161,6 +193,8 @@ def main():
     parser.add_argument('--receipt', type=Path, required=True)
     parser.add_argument('--timeout', type=int, default=90)
     parser.add_argument('--include-indexed', action='store_true')
+    parser.add_argument('--include-storage', action='store_true',
+                        help='Check table, cache, buffer manager, storage and memory use APIs')
     parser.add_argument('--include-configuration', action='store_true',
                         help='Check database configuration, statistics and compaction imports and adapters')
     parser.add_argument('--include-options', action='store_true',
@@ -177,7 +211,7 @@ def main():
         raise RuntimeError(f'Unexpected transaction API inventory ({len(names)}). Review the SDK change.')
     windows = os.name == 'nt'
     indexed = {}
-    if args.include_indexed or args.include_sst or args.include_options or args.include_configuration:
+    if args.include_indexed or args.include_sst or args.include_options or args.include_configuration or args.include_storage:
         sdk = src / 'native' / ('librocksdb.dll' if windows else 'librocksdb.so.9.11')
         command = ['objdump', '-p'] if windows else ['nm', '-D', '--defined-only']
         symbols = subprocess.check_output([*command, str(sdk)], timeout=args.timeout).decode('utf-8', 'replace')
@@ -207,6 +241,11 @@ def main():
         configuration, adapters = configuration_inventory(src, declarations, symbols, windows)
         names.extend(sorted(adapters - set(names)))
         direct_only = set(configuration['directBindings']) - set(names)
+    storage = {}
+    if args.include_storage:
+        storage, adapters = storage_inventory(src, declarations, symbols, windows)
+        names.extend(sorted(adapters - set(names)))
+        direct_only.update(set(storage['directBindings']) - set(names))
     with tempfile.TemporaryDirectory(prefix='xlang-rocksdb-trace-') as directory:
         work = Path(directory).resolve()
         pkg = work / 'rocksdb'
@@ -240,7 +279,7 @@ def main():
         subprocess.run([sys.executable, str(ROOT / 'tools/check_native_extlib.py'), 'rocksdb',
                         '--cli', str(cli), '--package-root', str(work), '--receipt', str(result),
                         '--timeout', str(args.timeout),
-                        *(['--rocksdb-imports'] if args.include_options or args.include_configuration else [])],
+                        *(['--rocksdb-imports'] if args.include_options or args.include_configuration or args.include_storage else [])],
                        env={**os.environ, 'XLANG_ROCKSDB_TRACE': str(trace)},
                        stdout=subprocess.DEVNULL, check=True)
         counts = {mode: collections.Counter() for mode in ('jit', 'aot')}
@@ -279,7 +318,15 @@ def main():
                 raise RuntimeError(f'Unexpected standalone configuration imports: {sorted(imported ^ expected)}')
             configuration['standalone'] = imports
             report['configuration'] = configuration
-        if sst or options or configuration:
+        if storage:
+            imports = checks['storage_imports']
+            imported = set().union(*(v['imports'] for v in imports.values()))
+            expected = set(storage['directBindings'])
+            if len(imports) != 6 or imported != expected:
+                raise RuntimeError(f'Unexpected standalone storage imports: {sorted(imported ^ expected)}')
+            storage['standalone'] = imports
+            report['storage'] = storage
+        if sst or options or configuration or storage:
             report['publicReferences'] = public_references(src, metadata, declarations, symbols, windows, args.timeout)
         args.receipt.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
         for mode, seen in counts.items():

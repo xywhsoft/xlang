@@ -1,0 +1,26 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto cache = rocksdb.Cache.lru(16777216)
+    auto blocks = rocksdb.BlockBasedTableOptions()
+    blocks.setBlockCache(cache)
+    blocks.setFilterPolicy(rocksdb.FilterPolicy.bloom(10.0, true))
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setBlockBasedTableFactory(blocks)
+    blocks.close()
+    auto db = rocksdb.openWith(path, options)
+    options.close()
+    db.put(b"key", b"value")
+    db.flush()
+    assert (db.get(b"key") ?? b"") == b"value"
+    auto usage = rocksdb.approximateMemoryUsage([db], [cache])
+    assert usage.cacheTotal > 0
+    cache.close()
+    assert (db.get(b"key") ?? b"") == b"value"
+    db.close()
+    print("RocksDB shared cache example ok")
+    return 0
+end

@@ -39,9 +39,7 @@ typedef struct {
     atomic_bool prepared_lock;
     int uint64_add;
     rocksdb_options_t *column_options;
-#ifdef _WIN32
-    void *sst_environment;
-#endif
+    void *environment;
 #else
     XlLevelDependencies dependencies;
 #endif
@@ -186,9 +184,7 @@ void XL_KV(close)(void *handle)
         rocksdb_optimistictransactiondb_close(database->optimistic_db);
     } else if (database->database) rocksdb_close(database->database);
     if (database->column_options) rocksdb_options_destroy(database->column_options);
-#ifdef _WIN32
-    xl_rocksdb_environment_close(database->sst_environment);
-#endif
+    xl_rocksdb_environment_close(database->environment);
 #else
     if (database->database) ENGINE(close)(database->database);
     xl_level_dependencies_release(&database->dependencies);
@@ -299,6 +295,7 @@ void XL_KV(free_text)(void *data)
 #include "rocksdb_sst.inc"
 #include "rocksdb_options.inc"
 #include "rocksdb_configuration.inc"
+#include "rocksdb_storage.inc"
 #else
 _Static_assert(leveldb_no_compression == 0 && leveldb_snappy_compression == 1,
                "LevelDB compression constants used by xlang");

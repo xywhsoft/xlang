@@ -1,0 +1,99 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setCompression(rocksdb.NO_COMPRESSION)
+    options.enableStatistics()
+    options.setStatisticsLevel(rocksdb.STATISTICS_LEVEL_ALL)
+    auto block = rocksdb.BlockBasedTableOptions()
+    block.setBlockSize(1024)
+    block.setBlockSizeDeviation(10)
+    block.setBlockRestartInterval(8)
+    block.setIndexBlockRestartInterval(1)
+    block.setMetadataBlockSize(1024)
+    block.setPartitionFilters(true)
+    block.setOptimizeFiltersForMemory(true)
+    block.setUseDeltaEncoding(true)
+    block.setNoBlockCache(false)
+    block.setWholeKeyFiltering(true)
+    block.setChecksum(rocksdb.CHECKSUM_CRC32C)
+    block.setFormatVersion(5)
+    block.setIndexType(rocksdb.INDEX_TWO_LEVEL)
+    block.setDataBlockIndexType(rocksdb.DATA_BLOCK_BINARY_AND_HASH)
+    block.setDataBlockHashRatio(0.0)
+    block.setDataBlockHashRatio(1.25)
+    block.setCacheIndexAndFilterBlocks(true)
+    block.setCacheIndexAndFilterBlocksWithHighPriority(true)
+    block.setPinL0FilterAndIndexBlocksInCache(true)
+    block.setPinTopLevelIndexAndFilter(true)
+    block.setTopLevelIndexPinningTier(rocksdb.PINNING_ALL)
+    block.setPartitionPinningTier(rocksdb.PINNING_NONE)
+    block.setUnpartitionedPinningTier(rocksdb.PINNING_FLUSH_AND_SIMILAR)
+@WINDOWS_ONLY@
+    block.setBlockAlign(false)
+    block.setIndexBlockSearchType(rocksdb.INDEX_BLOCK_BINARY)
+    block.setIndexBlockSearchType(rocksdb.INDEX_BLOCK_INTERPOLATION)
+    block.setIndexBlockSearchType(rocksdb.INDEX_BLOCK_AUTO)
+    block.setSeparateKeyValueInDataBlock(false)
+    options.setFileChecksumCrc32c()
+    options.setSstPartitionerFixedPrefix(2)
+@END_WINDOWS@
+    auto policy = rocksdb.FilterPolicy.bloom(12.0)
+    block.setFilterPolicy(policy)
+    bool moved = false
+    try
+        block.setFilterPolicy(policy)
+    catch RuntimeError
+        moved = true
+    end
+    assert moved
+    policy.close()
+    block.setFilterPolicy()
+    auto unused = rocksdb.FilterPolicy.ribbon(10.0)
+    unused.close()
+    block.setFilterPolicy(rocksdb.FilterPolicy.ribbonHybrid(10.0, 1))
+    auto cache = rocksdb.Cache.lru(8388608)
+    block.setBlockCache(cache)
+    options.setBlockBasedTableFactory(block)
+    block.close()
+    auto db = rocksdb.openWith(path, options)
+    db.put(b"a", b"lo")
+    db.put(b"m\0", b"test\0")
+    db.put(b"z", b"hi")
+    db.flush()
+    for i in range(4)
+        assert (db.get(b"m\0") ?? b"") == b"test\0"
+        assert db.get(b"missing") == null
+    end
+    assert options.tickerCount(rocksdb.TICKER_BLOCK_CACHE_HIT) > 0
+    assert options.tickerCount(rocksdb.TICKER_BLOOM_FILTER_USEFUL) > 0
+    db.close()
+    options.close()
+    cache.close()
+    auto cuckoo = rocksdb.CuckooTableOptions()
+    cuckoo.setHashRatio(0.9)
+    cuckoo.setMaxSearchDepth(100)
+    cuckoo.setCuckooBlockSize(5)
+    cuckoo.setIdentityAsFirstHash(false)
+    cuckoo.setUseModuleHash(true)
+    auto hashed = rocksdb.Options()
+    hashed.setCreateIfMissing(true)
+    hashed.setCuckooTableFactory(cuckoo)
+    hashed.setAllowMmapReads(true)
+    hashed.setCompression(rocksdb.NO_COMPRESSION)
+    cuckoo.close()
+    auto data = rocksdb.openWith(path + "-hash", hashed)
+    data.put(b"00000001", b"AAA")
+    data.put(b"00000002", b"BBB")
+    data.flush()
+    data.close()
+    auto reader = rocksdb.openReadOnly(path + "-hash", hashed)
+    hashed.close()
+    assert (reader.get(b"00000002") ?? b"") == b"BBB"
+    reader.close()
+    print("RocksDB block and cuckoo tables ok")
+    return 0
+end

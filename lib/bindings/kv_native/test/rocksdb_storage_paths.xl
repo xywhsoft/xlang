@@ -1,0 +1,76 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setCreateMissingColumnFamilies(true)
+    bool lengths = false
+    try
+        options.setDbPaths([path], [])
+    catch ValueError
+        lengths = true
+    end
+    bool invalid = false
+    try
+        options.setCfPaths([path + "\0bad"], [uint64(4096)])
+    catch ValueError
+        invalid = true
+    end
+    assert lengths and invalid
+    options.setDbPaths([path + "-unused"], [uint64(10000000)])
+    options.setDbPaths([], [])
+    options.setDbPaths([path + "-primary", path + "-spill"], [uint64(67108864), uint64(4294967351)])
+    auto named = options.copy()
+    named.setCfPaths([path + "-column"], [uint64(16777216)])
+    auto db, columns = rocksdb.openColumnFamiliesWith(path, options, ["default", "separate"], [options, named])
+    named.close()
+    options.close()
+    db.put(b"a\0", b"first")
+    db.put(b"z\0", b"last")
+    columns[1].put(b"a\0", b"named")
+    auto inMemory = db.approximateSizes([b"", b"a\0"], [b"zz", b"zz"], flags=rocksdb.INCLUDE_MEMTABLES)
+    assert inMemory.length == 2 and inMemory[0] > 0
+    db.flush()
+    db.flush(family=columns[1])
+    auto sizes = db.approximateSizes([b"", b"", b"zz"], [b"zz", b"zz", b"zzz"])
+    assert sizes.length == 3 and sizes[0] > 0 and sizes[0] == sizes[1] and sizes[2] == 0
+    auto cfSizes = db.approximateSizes([b""], [b"zz"], columns[1])
+    auto all = db.approximateSizes([b""], [b"zz"], columns[1], rocksdb.INCLUDE_FILES + rocksdb.INCLUDE_MEMTABLES)
+    assert cfSizes[0] > 0 and all[0] == cfSizes[0]
+    assert db.approximateSizes([], []).length == 0
+    bool malformed = false
+    try
+        db.approximateSizes([b"a"], [])
+    catch ValueError
+        malformed = true
+    end
+    bool flags = false
+    try
+        db.approximateSizes([b""], [b"zz"], flags=0)
+    catch ValueError
+        flags = true
+    end
+    assert malformed and flags
+    auto ordinary = db.columnFamilyMetadata()
+    auto separate = db.columnFamilyMetadata(columns[1])
+    assert ordinary.fileCount > 0 and separate.fileCount > 0
+    for level in ordinary.levels
+        for file in level.files
+            assert string.indexOf(file.directory, "-primary") >= 0
+        end
+    end
+    for level in separate.levels
+        for file in level.files
+            assert string.indexOf(file.directory, "-column") >= 0
+        end
+    end
+    for column in columns
+        column.close()
+    end
+    db.close()
+    assert sizes[0] > 0
+    print("RocksDB data paths and range sizes ok")
+    return 0
+end

@@ -30,8 +30,10 @@ class _ConfiguredDatabase extends Database
     create(string path, Options options, bool sync, bool readOnly, bool rejectWal, bool withTtl, c_int ttl)
         base()
         _checkPath(path)
-        self.adoptColumns(_openedDatabase(_withOptions(path, options._handle(), c_int(sync), c_int(readOnly),
-            c_int(rejectWal), c_int(withTtl), ttl)))
+        point db = _openedDatabase(_withOptions(path, options._handle(), c_int(sync), c_int(readOnly),
+            c_int(rejectWal), c_int(withTtl), ttl))
+        self.adoptColumns(db)
+        options._keepDatabaseEnvironment(db)
     end
 end
 
@@ -68,6 +70,7 @@ export func openColumnFamiliesWith(string path, Options options, array<string> n
         end
         point operation = _descriptorsOpen(path, options._handle(), list, c_int(syncWrite), c_int(readOnly),
             c_int(rejectWal), names, count)
+        options._keepColumnEnvironment(operation)
         return _takeColumns(operation, names)
     finally
         _descriptorsClose(list)

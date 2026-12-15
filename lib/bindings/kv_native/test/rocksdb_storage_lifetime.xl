@@ -1,0 +1,51 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto disk = rocksdb.open(path)
+    disk.put(b"where", b"disk")
+    auto mem = rocksdb.Environment(true)
+    auto options = rocksdb.Options()
+    options.setEnvironment(rocksdb.Environment())
+    options.setEnvironment(mem)
+    options.setCreateIfMissing(true)
+    options.setCreateMissingColumnFamilies(true)
+    auto copied = options.copy()
+    auto configured = options.parse("max_open_files=128")
+    mem.close()
+    options.close()
+    // The memory filesystem expects a rooted virtual path even on Windows.
+    auto data = rocksdb.openWith("/mem-lifetime", copied)
+    copied.close()
+    assert data.get(b"where") == null
+    data.put(b"where", b"ram")
+    data.flush()
+    data.close()
+    auto reopened, columns = rocksdb.openColumnFamiliesWith("/mem-lifetime", configured, ["default", "ram"])
+    configured.close()
+    assert (reopened.get(b"where") ?? b"") == b"ram"
+    assert (disk.get(b"where") ?? b"") == b"disk"
+    columns[1].put(b"a", b"retained")
+    auto pin = reopened.getPinned(b"a", columns[1])
+    if pin == null then throw RuntimeError "Missing pinned value" end
+    auto report = rocksdb.approximateMemoryUsage([disk, reopened], [])
+    assert report.memTableTotal > 0
+    reopened.close()
+    assert (columns[1].get(b"a") ?? b"") == b"retained"
+    columns[0].close()
+    columns[1].close()
+    assert pin.copy() == b"retained"
+    pin.close()
+    bool expired = false
+    try
+        rocksdb.approximateMemoryUsage([disk, reopened], [])
+    catch RuntimeError
+        expired = true
+    end
+    assert expired
+    disk.close()
+    assert report.memTableTotal > 0
+    print("RocksDB environment and consumer lifetimes ok")
+    return 0
+end

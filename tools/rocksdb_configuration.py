@@ -35,7 +35,13 @@ def constants(header):
             yield f'export const c_int {name[8:].upper()} = {values[name]}'
 
 
+def platform_source(template, windows):
+    return re.sub(r'^@WINDOWS_ONLY@\n(.*?)^@END_WINDOWS@\n', r'\1' if windows else '',
+                  template, flags=re.M | re.S)
+
+
 def generate(header, template, test, windows, statistics):
+    template = platform_source(template, windows)
     header = re.sub(r'/\*.*?\*/|//[^\n]*', '', header, flags=re.S)
     api = {name: (ret.strip(), ' '.join(args.split())) for ret, name, args in
            re.findall(r'ROCKSDB_LIBRARY_API\s+([\w\s*]+?)(rocksdb_\w+)\s*\(([^();]*)\)\s*;', header)}
@@ -114,12 +120,18 @@ def generate(header, template, test, windows, statistics):
         checks.append(f'    {variable}.close()')
         blocks = '\n\n'.join(methods)
         extras = ''
+        owner = ''
+        init_owner = ''
+        release_owner = ''
         if cls == 'Options':
             template, extras = template.split('@OPTIONS_METHODS@')
+            owner = '\n    private point storageEnvironment'
+            init_owner = '\n        self.storageEnvironment = null'
+            release_owner = '\n        _environmentClose(self.storageEnvironment)\n        self.storageEnvironment = null'
         classes.append(f"""export class {cls}
-    private {opaque}? handle
+    private {opaque}? handle{owner}
 
-    create()
+    create(){init_owner}
         self.handle = {init}()
         if self.handle == null then throw RuntimeError "Unable to allocate RocksDB {cls}" end
     end
@@ -131,7 +143,7 @@ def generate(header, template, test, windows, statistics):
     func close()
         {opaque}? old = self.handle
         self.handle = null
-        if old != null then {release}(old) end
+        if old != null then {release}(old) end{release_owner}
     end
 
     func _handle() as {opaque}

@@ -1,0 +1,41 @@
+import rocksdb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto opts = rocksdb.Options()
+    opts.setCreateIfMissing(true)
+    auto regular = rocksdb.RateLimiter(67108864)
+    opts.setRateLimiter(regular)
+    regular.close()
+    auto tuned = rocksdb.RateLimiter(67108864, autoTuned=true)
+    opts.setRateLimiter(tuned)
+    tuned.close()
+    auto both = rocksdb.RateLimiter(67108864, 100000, 10, rocksdb.RATE_ALL_IO, false)
+    opts.setRateLimiter(both)
+    both.close()
+    bool invalid = false
+    try
+        rocksdb.RateLimiter(1, 0)
+    catch ValueError
+        invalid = true
+    end
+    assert invalid
+    auto data = rocksdb.openWith(path, opts)
+    opts.close()
+    data.put(b"a", b"rate")
+    data.flush()
+    assert (data.get(b"a") ?? b"") == b"rate"
+    data.close()
+    auto disposable = rocksdb.Cache.lru(1024)
+    disposable.disownData()
+    bool gone = false
+    try
+        disposable.capacity()
+    catch RuntimeError
+        gone = true
+    end
+    assert gone
+    print("RocksDB rate limits and cache shutdown ok")
+    return 0
+end

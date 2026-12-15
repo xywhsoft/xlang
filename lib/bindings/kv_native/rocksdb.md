@@ -55,6 +55,63 @@ compaction and an expired value can still be visible before compaction.
   A disabled collector returns zero counts and a null statistics string.
   Use symbolic IDs from this package because numbering varies by version.
 
+## Tables, cache and write buffer management
+
+Run `examples/cache.xl` with a fresh `XLANG_KV_PATH` to share a block cache
+with a database, measure usage, then read after closing the cache handle.
+Use the following objects with `Options` and the configured open functions.
+
+- `Cache.lru(capacity, strict=false)` and
+  `Cache.hyperClock(capacity, estimatedEntryCharge=0)` use byte units.
+  For shard configuration use `Cache.lruWith(LruCacheOptions)` or
+  `Cache.hyperClockWith(HyperClockCacheOptions)`. A negative shard bit
+  count requests automatic selection. Both SDKs reject 20 or more bits.
+  HyperClock uses automatic sizing when the charge estimate is zero.
+  `MemoryAllocator()` requests the jemalloc nodump allocator and raises
+  the SDK error if that backend was omitted. In that case use the default
+  allocator by leaving the option unset.
+- Use `capacity()`, `setCapacity(bytes)`, `usage()`, `pinnedUsage()`,
+  `occupancyCount()` and `tableAddressCount()` on an open cache.
+  Use `close()` to release it. Reserve `disownData()` for process shutdown
+  after all consumers have gone away. It can abandon cached allocations
+  and closes the xlang handle.
+- `BlockBasedTableOptions.setFilterPolicy(policy)` transfers the policy to
+  RocksDB. All aliases of that policy become unusable. Call without an
+  argument to clear the filter. Choose `FilterPolicy.bloom(bitsPerKey,
+  full=false)`, `ribbon(bitsPerKey)` or `ribbonHybrid(bitsPerKey,
+  bloomBeforeLevel)`. The SDK determines the actual filter encoding.
+  Cache and write buffer handles use shared ownership instead. Call
+  `setBlockCache` on the table and `setRowCache`, `setBlobCache` or
+  `setWriteBufferManager` on database options. The table factory snapshots
+  the settings when attached. Reattach after editing the table object.
+- See `test/rocksdb_tables.xl` for two-level indexes, partitioned filters,
+  data-block hashing and Cuckoo tables with fixed-width keys and values.
+  `setDataBlockHashRatio` uses entries per bucket. A nonpositive value
+  selects the SDK default.
+  The 11.1.1 C API also has block alignment, index block search mode,
+  separate keys and values, file checksum and fixed-prefix partitioning.
+  Use `INDEX_BLOCK_AUTO` for the automatic search mode defined in the
+  11.1.1 C++ table header and accepted by the C setter.
+- `WriteBufferManager(size, cache=null, allowStall=false)` can charge a
+  shared cache for memtables. The initial limit can be zero to disable
+  size-based flushing. `setBufferSize` requires a positive byte count.
+  `RateLimiter(bytesPerSecond, refillPeriodUs=100000, fairness=10,
+  mode=-1, autoTuned=false)` uses the SDK default mode when omitted.
+  Explicit modes are `RATE_READS_ONLY`, `RATE_WRITES_ONLY` and `RATE_ALL_IO`.
+- `setDbPaths(paths, targetSizes)` and `setCfPaths(paths, targetSizes)`
+  accept parallel arrays of directory names and unsigned 64-bit target
+  sizes in bytes. Empty arrays reset the setting. Use rooted virtual
+  paths such as `/mem-store` with `setEnvironment(Environment(true))`.
+  Configured databases, their children and options copies keep the
+  borrowed native environment alive after the public object closes.
+- `approximateMemoryUsage(databases, caches)` returns a snapshot of
+  memtable, unflushed, table reader and cache bytes. Pass each database
+  once. Repeated cache handles are counted once. Keep inputs open for
+  the duration of the call. `db.approximateSizes(starts, limits,
+  family=null, flags=-1)` estimates bytes for each half-open range.
+  The default measures files. Set `INCLUDE_MEMTABLES`, `INCLUDE_FILES`
+  or both flags to choose the sources. Results are estimates.
+
 ## Manual compaction
 
 `db.compact(first=null, limit=null, family=null, options=null,

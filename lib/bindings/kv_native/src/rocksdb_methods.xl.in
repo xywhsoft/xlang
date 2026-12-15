@@ -103,6 +103,32 @@
         return _ownedRocksText(_dbProperty(db, _transactionColumn(db, family), name))
     end
 
+    func _addConsumer(_ConsumersNative consumers)
+        _consumerDatabase(consumers, self.checkedHandle())
+    end
+
+    func approximateSizes(array<bytes> starts, array<bytes> limits, ColumnFamily? family = null,
+        c_int flags = -1) as array<uint64>
+        point db = self.checkedHandle()
+        point column = _transactionColumn(db, family)
+        if flags != -1 and (flags < 1 or flags > 3) then throw ValueError "Invalid RocksDB size approximation flags" end
+        int count = starts.length
+        if limits.length != count or count > 2147483647 then throw ValueError "Invalid RocksDB range arrays" end
+        array<uint64> result = []
+        if count == 0 then return result end
+        auto sizes, failure = _rangeSizes(db, column, flags, starts, limits, count)
+        _raise(failure)
+        if sizes == null then throw RuntimeError "Unable to allocate RocksDB range results" end
+        try
+            for i in range(count)
+                result.append(_rangeSize(sizes, c_size(i)))
+            end
+        finally
+            _rangeClose(sizes)
+        end
+        return result
+    end
+
     func propertyInt(string name, ColumnFamily? family = null) as (bool,uint64)
         _checkRocksOptions(name)
         point db = self.checkedHandle()
