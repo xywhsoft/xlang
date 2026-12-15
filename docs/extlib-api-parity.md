@@ -19,11 +19,13 @@ Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。15 �
 PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括原生适配、
 由对象生命周期调用的函数及 xlang 直接声明。还需分别验收运行时分支、类型与字段、
 回调、错误及资源寿命。LevelDB 的公开 C++ 接口另行核对。
+libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
+标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
 下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 268 个、Linux x64 有 266 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
-各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB，
+各次验收的运行时版本见对应记录。本轮重新运行了 RocksDB 和 libusb，
 其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
@@ -42,7 +44,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | PDF | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json) | 25 | 25 |
 | Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 | 35 |
 | 独立 WebView | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json) | 10 | 10 |
-| libusb | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-libusb-event-timeouts-20261204.json) | 17 | 17 |
+| libusb | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-libusb-inventory-20261215.json) | 17 | 17 |
 
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
@@ -1317,3 +1319,26 @@ BOS 先复制通用记录，调用者选择类型化解码时才调用匹配版�
 [libusb 1.0.30 设备查询](https://github.com/libusb/libusb/blob/v1.0.30/libusb/core.c) ·
 [libusb 1.0.29 设备查询](https://github.com/libusb/libusb/blob/v1.0.29/libusb/core.c) ·
 [libusb 1.0.30 设备字符串](https://github.com/libusb/libusb/blob/v1.0.30/libusb/descriptor.c)
+
+### libusb 2.16.0 公开接口核对
+
+[接口检查工具](../tools/check_libusb_api.py)使用 `--package-root` 和 `--receipt` 读取候选包、
+校验头文件摘要、核对 SDK 导出与桥接库导入，并检查每个对应的 xlang 公开方法是否存在。
+[逐项记录](../dev/release-materials/provenance/extlib-api-parity-libusb-inventory-20261215.json)
+将资源释放归到拥有该资源的操作。调用方只能通过 `HotplugWatch.active()` 检查已保留的
+回调数据是否仍与该对象匹配，不能直接取得任意用户指针。
+
+| 范围 | Windows 1.0.30 | Linux 1.0.29 |
+| --- | ---: | ---: |
+| 公开函数与 SDK 导出一致 | 104 | 99 |
+| 头文件内联函数及字节序宏别名 | 14 + 1 | 14 + 1 |
+| 直接声明或桥接库导入，按名称去重 | 113 | 111 |
+| 通过其他 SDK 入口实现的旧接口 | 3 | 3 |
+| 平台不支持的轮询接口 | 3 | 0 |
+
+`Context()` 用无选项的 `libusb_init_context` 初始化，`setDebug` 调用 `setLogLevel` 并忽略返回值，
+`DeviceReference.portPath` 按旧接口的容量范围检查后调用 `portNumbers`。
+Windows 端 `pollDescriptors` 和 `setPollNotifiers` 返回 `ERROR_NOT_SUPPORTED`，没有可释放的描述符列表。
+Linux 端使用三个轮询入口。两个版本均复测 17 个常规用例。
+[常量检查](../tools/check_libusb_constants.py)另在两端验证 183 个 xlang 数值声明。
+其中 Linux 端的 11 个较新常量用于源码兼容。实机插拔、专用设备传输和驱动切换仍待验证。
