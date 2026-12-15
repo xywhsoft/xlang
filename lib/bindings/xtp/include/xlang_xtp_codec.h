@@ -45,6 +45,11 @@ int xl6XtpParamAt(const xtpcodecconfig* config, const void* input, size_t size,
 int xl6XtpParamFind(const xtpcodecconfig* config, const void* input, size_t size,
     xbytesview key, int* status, XL6XtpSpan* output);
 int xl6XtpSlice(xbytesview input, const XL6XtpSpan* part, xbytesview* output);
+static inline int xl6XtpFrameSlice(const xtpframeview* frame, const XL6XtpSpan* part, xbytesview* output)
+{
+    return xl6XtpSlice(frame->Packet, part, output);
+}
+
 static inline int xl6XtpBufferSlice(const void* input, size_t size, const XL6XtpSpan* part, xbytesview* output)
 {
     return xl6XtpSlice((xbytesview){input, size}, part, output);

@@ -1,0 +1,124 @@
+import "xtp" as t
+
+class Box
+    t.Reader? reader = null
+    t.ReaderView? saved = null
+    t.FrameView? frame = null
+    int calls = 0
+end
+
+func check(Box box, t.ReaderView view, t.FrameView frame) as c_uint
+    box.saved = view
+    box.frame = frame
+    box.calls += 1
+    auto reader = box.reader
+    if reader == null then throw RuntimeError "missing reader" end
+    assert reader.reset() == t.XTP_E_STATE
+    assert reader.resume() == t.XTP_E_STATE
+    assert reader.finish(uint64(9)) == t.XTP_E_ARGUMENT
+    auto nested, unused = reader.input(b"", false, uint64(8))
+    assert nested == t.XTP_E_ARGUMENT
+    auto status, ignored = reader.drive(uint64(8))
+    assert status == t.XTP_E_ARGUMENT
+    bool caught = false
+    try
+        reader.close()
+    catch Error
+        caught = true
+    end
+    assert caught
+    bool invalid = false
+    try
+        t.Span bad
+        bad.Offset = c_size(58)
+        bad.Size = c_size(1)
+        frame.slice(bad)
+    catch Error
+        invalid = true
+    end
+    assert invalid
+    return t.XTP_FLOW_ACCEPT
+end
+
+func main(...) as int
+    auto c = t.Reader.configInit()
+    auto box = Box()
+    bytes packet = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
+    auto r = t.Reader.open(c, func(t.ReaderView view, t.FrameView frame) as c_uint
+        return check(box, view, frame)
+    end)
+    box.reader = r
+    auto result, p = r.input(packet, false, uint64(1))
+    assert result == t.XTP_OK and p.Used == 58 and box.calls == 1
+    auto expired = box.saved
+    auto previous = box.frame
+    if expired == null or previous == null then throw RuntimeError "missing callback views" end
+    bool rejected = false
+    try
+        expired.info()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    rejected = false
+    try
+        previous.info()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    box.reader = null
+    r.close()
+    auto r2 = t.Reader.open(c, func(t.ReaderView view, t.FrameView frame) as c_uint
+        if frame.info().Body.Size > 0 then throw RuntimeError "callback error" end
+        return t.XTP_FLOW_ACCEPT
+    end)
+    bool failed = false
+    try
+        r2.input(packet, false, uint64(1))
+    catch Error
+        failed = true
+    end
+    auto ok, state = r2.info()
+    assert failed and ok == t.XTP_OK and state.Failure == t.XTP_E_STATE and state.Frames == 0
+    assert r2.lastProgress().Used == 58
+    assert r2.reset() == t.XTP_OK
+    r2.close()
+    c.Mode = t.XTP_INPUT_RECORD
+    auto r3 = t.Reader.open(c, func(t.ReaderView view, t.FrameView frame) as c_uint
+        return t.XTP_FLOW_ACCEPT
+    end, func(t.ReaderView view, c_int code)
+        throw RuntimeError "drop error"
+    end)
+    failed = false
+    try
+        r3.input(b"x", true, uint64(1))
+    catch Error
+        failed = true
+    end
+    auto ok3, state3 = r3.info()
+    assert failed and ok3 == t.XTP_OK and state3.Failure == t.XTP_OK and state3.Dropped == 1
+    auto dropped = r3.lastProgress()
+    assert dropped.Dropped == 1 and dropped.Used == 1
+    assert r3.reset() == t.XTP_OK
+    r3.close()
+    rejected = false
+    try
+        r3.info()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    c.MaxFrames = 0
+    rejected = false
+    try
+        t.Reader.open(c, func(t.ReaderView view, t.FrameView frame) as c_uint
+            return t.XTP_FLOW_ACCEPT
+        end)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    println("xtp reader callback errors, reentry and expiry passed")
+    return 0
+end

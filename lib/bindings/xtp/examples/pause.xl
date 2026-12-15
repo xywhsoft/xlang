@@ -1,0 +1,40 @@
+import "xtp" as t
+
+// 暂停时尚未接收这条消息。只重送本轮没有被消费的部分。
+class Inbox
+    bool ready = false
+end
+
+func main(...) as int
+    auto config = t.Reader.configInit()
+    config.Mode = t.XTP_INPUT_RECORD
+    t.Header message
+    message.Type = t.XTP_NOTIFY
+    message.CommandKind = t.XTP_COMMAND_ID
+    message.CommandID = 42
+    auto wire = Buffer(32)
+    assert wire.resize(32)
+    auto result, size = t.Codec.encode(wire, config.Codec, message, b"", b"")
+    assert result == t.XTP_OK and size == 32
+
+    auto inbox = Inbox()
+    auto reader = t.Reader.open(config, func(t.ReaderView source, t.FrameView frame) as c_uint
+        if not inbox.ready then return t.XTP_FLOW_PAUSE end
+        println(frame.info().Packet.CommandID)
+        return t.XTP_FLOW_ACCEPT
+    end)
+    try
+        auto status, first = reader.input(wire, true, uint64(1))
+        assert status == t.XTP_PAUSED
+        println(first.Used, first.Frames)
+        inbox.ready = true
+        assert reader.resume() == t.XTP_OK
+        // 完整帧仍在调用方的 wire 中，沿用相同的记录结束标志。
+        auto next, second = reader.inputRange(wire, first.Used, c_size(32-int(first.Used)), true, uint64(2))
+        assert next == t.XTP_OK
+        println(second.Used, second.Frames)
+    finally
+        reader.close()
+    end
+    return 0
+end

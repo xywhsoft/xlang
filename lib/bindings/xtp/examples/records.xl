@@ -1,0 +1,24 @@
+import "xtp" as t
+
+// 一条记录只收到一个字节就结束了。观察丢弃原因和累计计数。
+func main(...) as int
+    auto config = t.Reader.configInit()
+    config.Mode = t.XTP_INPUT_RECORD
+    auto reader = t.Reader.open(config,
+        func(t.ReaderView source, t.FrameView frame) as c_uint
+            return t.XTP_FLOW_ACCEPT
+        end,
+        func(t.ReaderView source, c_int reason)
+            println(reason == t.XTP_E_TRUNCATED)
+        end)
+    try
+        auto code, progress = reader.input(b"x", true, uint64(1))
+        assert code == t.XTP_DROPPED
+        auto status, info = reader.info()
+        assert status == t.XTP_OK
+        println(progress.Used, progress.Dropped, info.Dropped)
+    finally
+        reader.close()
+    end
+    return 0
+end

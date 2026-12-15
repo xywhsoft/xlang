@@ -1,0 +1,148 @@
+import "xtp" as t
+
+class Events
+    int calls = 0
+    int accepted = 0
+    int drops = 0
+    c_int reason = 0
+    c_uint flow = t.XTP_FLOW_ACCEPT
+end
+
+func openReader(t.ReaderConfig config, Events events) as t.Reader
+    return t.Reader.open(config, func(t.ReaderView view, t.FrameView frame) as c_uint
+        auto status, state = view.info()
+        assert status == t.XTP_OK and state.Failure == t.XTP_OK
+        assert frame.commandIsName("post") and frame.slice(frame.info().Body) == b"hi"
+        auto key, value = frame.paramFind(b"z")
+        assert key == t.XTP_PARAM_FOUND and frame.slice(value) == b"\x00ab"
+        frame.params(func(t.ParamIterator it)
+            auto found, first = it.next()
+            assert found == t.XTP_PARAM_FOUND and frame.slice(first.Key) == b"z"
+        end)
+        events.calls += 1
+        if events.flow != t.XTP_FLOW_PAUSE then events.accepted += 1 end
+        return events.flow
+    end, func(t.ReaderView view, c_int reason)
+        auto rc, info = view.info()
+        assert rc == t.XTP_OK and info.Dropped > 0
+        events.drops += 1
+        events.reason = reason
+    end)
+end
+
+func fragments(bytes packet)
+    auto c = t.Reader.configInit()
+    assert c.Mode == t.XTP_INPUT_STREAM and c.Codec.MaxParams == 64
+    assert c.RetainBytes == 65536 and c.MaxStorageBytes == 3145728
+    assert c.MaxWorkBytes == 262144 and c.MaxFrames == 64
+    assert c.MaxConsecutiveBad == 8 and c.MaxBad == 64 and c.ReceiveTimeoutUs == 5000000
+    auto e = Events()
+    auto r = openReader(c, e)
+    c.MaxFrames = 0
+    for i in range(59)
+        auto first, a = r.inputRange(packet, c_size(0), c_size(i), false, uint64(i))
+        assert first >= 0 and a.Used == c_size(i)
+        auto second, b = r.inputRange(packet, a.Used, c_size(58-i), false, uint64(i))
+        assert second == t.XTP_OK and b.Used == c_size(58-i)
+        assert e.accepted == i+1 and e.drops == 0
+        assert r.finish(uint64(i)) == t.XTP_END
+        assert r.finish(uint64(i)) == t.XTP_END
+        auto ended, tail = r.input(packet, false, uint64(i))
+        assert ended == t.XTP_END and tail.Used == 0
+        assert r.reset() == t.XTP_OK
+    end
+    auto buffer = Buffer(packet)
+    for i in range(58)
+        auto status, p = r.inputRange(buffer, c_size(i), c_size(1), false, uint64(59+i))
+        assert status >= 0 and p.Used == 1
+    end
+    auto rc, info = r.info()
+    assert rc == t.XTP_OK and info.Frames == 1 and info.BufferedBytes == 0
+    assert info.StorageBytes <= info.PeakReservedBytes and info.PeakReservedBytes <= 3145728
+    auto bad, unused = r.inputRange(buffer, c_size(58), c_size(1), false, uint64(120))
+    assert bad == t.XTP_E_ARGUMENT and r.lastProgress().Used == 1
+    auto back, ignored = r.input(buffer, false, uint64(1))
+    assert back == t.XTP_E_ARGUMENT and r.lastProgress().Used == 1
+    auto boundary, empty = r.input(b"", true, uint64(120))
+    assert boundary == t.XTP_E_ARGUMENT
+    assert r.finish(uint64(121)) == t.XTP_END
+    r.close()
+end
+
+func pauseAndRetry(bytes packet)
+    auto c = t.Reader.configInit()
+    c.Mode = t.XTP_INPUT_RECORD
+    auto e = Events()
+    e.flow = t.XTP_FLOW_PAUSE
+    auto r = openReader(c, e)
+    auto paused, a = r.input(packet, true, uint64(0))
+    assert paused == t.XTP_PAUSED and a.Used == 0 and e.calls == 1
+    auto waiting, b = r.input(packet, true, uint64(0))
+    assert waiting == t.XTP_PAUSED and b.Used == 0 and e.calls == 1
+    auto rc, info = r.info()
+    assert rc == t.XTP_OK and info.Paused and info.BufferedBytes == 0
+    assert r.resume() == t.XTP_OK
+    e.flow = t.XTP_FLOW_ACCEPT
+    auto accepted, next = r.input(packet, true, uint64(1))
+    assert accepted == t.XTP_OK and next.Used == 58 and e.accepted == 1
+    e.flow = t.XTP_FLOW_PAUSE
+    auto partial, p = r.inputRange(packet, c_size(0), c_size(1), false, uint64(2))
+    assert partial == t.XTP_MORE and p.Used == 1
+    auto pending, q = r.inputRange(packet, p.Used, c_size(57), true, uint64(3))
+    assert pending == t.XTP_PAUSED and q.Used == 57
+    auto ok, state = r.info()
+    assert ok == t.XTP_OK and state.Paused and state.BufferedBytes == 58
+    assert r.resume() == t.XTP_OK
+    e.flow = t.XTP_FLOW_ACCEPT
+    auto drained, due = r.drive(uint64(4))
+    assert drained == t.XTP_OK and due == 0 and e.accepted == 2
+    assert r.lastProgress().Used == 57
+    auto lost, short = r.input(b"x", true, uint64(5))
+    assert lost == t.XTP_DROPPED and short.Dropped == 1 and e.reason == t.XTP_E_TRUNCATED
+    auto corrupt, skip = r.input(b"01234567890123456789012345678901", true, uint64(6))
+    assert corrupt == t.XTP_DROPPED and skip.Used == 32 and e.reason == t.XTP_E_MAGIC and e.drops == 2
+    e.flow = t.XTP_FLOW_STOP
+    auto stop, last = r.input(packet, true, uint64(7))
+    assert stop == t.XTP_CLOSED and last.Used == 58 and e.accepted == 3
+    assert r.finish(uint64(8)) == t.XTP_END
+    r.close()
+end
+
+func limits(bytes packet)
+    auto c = t.Reader.configInit()
+    c.ReceiveTimeoutUs = uint64(10)
+    c.MaxFrames = 1
+    auto events = Events()
+    auto r = openReader(c, events)
+    auto combined = Buffer(packet)
+    assert combined.append(packet)
+    auto first, p = r.input(combined, false, uint64(1))
+    assert first == t.XTP_AGAIN and p.Used == 58 and p.Frames == 1
+    auto second, q = r.inputRange(combined, p.Used, c_size(58), false, uint64(1))
+    assert second == t.XTP_OK and q.Frames == 1 and events.accepted == 2
+    auto part, one = r.input(b"x", false, uint64(2))
+    assert part == t.XTP_MORE and one.Used == 1
+    auto ok, deadline = r.drive(uint64(11))
+    assert ok == t.XTP_OK and deadline == 12
+    auto timed, due = r.drive(uint64(12))
+    assert timed == t.XTP_E_DEADLINE
+    auto sticky, empty = r.input(packet, false, uint64(13))
+    assert sticky == t.XTP_E_DEADLINE and empty.Used == 0
+    assert r.reset() == t.XTP_OK
+    auto last, count = r.input(b"x", false, uint64(14))
+    assert last == t.XTP_MORE and count.Used == 1
+    assert r.finish(uint64(14)) == t.XTP_E_TRUNCATED
+    assert r.finish(uint64(15)) == t.XTP_E_TRUNCATED
+    assert r.reset() == t.XTP_OK
+    assert r.finish(uint64(16)) == t.XTP_END
+    r.close()
+end
+
+func main(...) as int
+    bytes packet = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
+    fragments(packet)
+    pauseAndRetry(packet)
+    limits(packet)
+    println("xtp reader fragments, pause, record drops and deadlines passed")
+    return 0
+end

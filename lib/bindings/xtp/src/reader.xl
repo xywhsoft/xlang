@@ -1,0 +1,60 @@
+export extern "XL6XtpReaderConfig" struct ReaderConfig @header("xlang_xtp_reader.h")
+    CodecConfig Codec
+    c_uint Mode
+    c_size RetainBytes
+    c_size MaxStorageBytes
+    c_size MaxWorkBytes
+    c_size MaxFrames
+    c_uint MaxConsecutiveBad
+    c_uint MaxBad
+    uint64 ReceiveTimeoutUs
+end
+
+export extern "xtpreadprogress" struct ReadProgress @header("xlang_xtp_reader.h")
+    c_size Used
+    c_size Frames
+    c_size Dropped
+    c_size WorkBytes
+end
+
+export extern "xtpreaderinfo" struct ReaderInfo @header("xlang_xtp_reader.h")
+    c_size BufferedBytes
+    c_size Capacity
+    c_size StorageBytes
+    c_size PeakReservedBytes
+    uint64 Frames
+    uint64 Dropped
+    uint64 NextDeadlineUs
+    c_uint ConsecutiveBad
+    c_int Failure
+    bool Paused
+    bool Ended
+    bool DiscardingRecord
+end
+
+export extern "xtpreader*" class ReaderView @header("xlang_xtp_reader.h") @lifetime("callback")
+    native point handle
+    extern "xl6XtpReaderViewInfo" @no_raise @c_const(0) @c_outputs(-1,1) func info() as (c_int,ReaderInfo)
+end
+
+export typedef ReaderFrame = func(ReaderView,FrameView) as c_uint
+export typedef ReaderDrop = func(ReaderView,c_int)
+
+extern "xl6XtpReaderRollback" @header("xlang_xtp_reader.h") @no_raise @nonblocking @c_result("local_drop") func _dropReader(Reader reader)
+
+export extern "XL6XtpReader*" class Reader @header("xlang_xtp_reader.h") @lifetime("owned") @policy("xl6XtpReaderPolicy")
+    native point handle
+    static extern "xl6XtpReaderConfigInit" @no_raise @c_output(0) func configInit() as ReaderConfig
+    static extern "xl6XtpReaderCreate" @no_raise @c_ref(0) @c_pack(1,"XL6XtpReaderEvents",1,2) @c_pack_callback_group(1,"Data",2) @c_pack_field(1,"Frame",1,"owned_callback") @c_pack_field(1,"Drop",2,"owned_callback") @c_owned_callback(1,-1,"XL6XtpReaderOwner",0) @c_owned_callback(2,-1,"XL6XtpReaderOwner",0) @c_result("owned_view") @factory(3,0,_dropReader) func open(ReaderConfig config, ReaderFrame frame, ReaderDrop? drop=null) as Reader
+    extern "xl6XtpReaderInput" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,5) func input(bytes input, bool recordEnd, uint64 nowUs) as (c_int,ReadProgress)
+    extern "xl6XtpReaderInput" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,5) func input(Buffer input, bool recordEnd, uint64 nowUs) as (c_int,ReadProgress)
+    extern "xl6XtpReaderRange" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,7) func inputRange(bytes input, c_size offset, c_size count, bool recordEnd, uint64 nowUs) as (c_int,ReadProgress)
+    extern "xl6XtpReaderRange" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,7) func inputRange(Buffer input, c_size offset, c_size count, bool recordEnd, uint64 nowUs) as (c_int,ReadProgress)
+    extern "xl6XtpReaderResume" @no_raise func resume() as c_int
+    extern "xl6XtpReaderEnd" @no_raise func finish(uint64 nowUs) as c_int
+    extern "xl6XtpReaderReset" @no_raise func reset() as c_int
+    extern "xl6XtpReaderDrive" @no_raise @c_outputs(-1,2) func drive(uint64 nowUs) as (c_int,uint64)
+    extern "xl6XtpReaderProgress" @no_raise @c_const(0) @c_output(1) func lastProgress() as ReadProgress
+    extern "xl6XtpReaderInfo" @no_raise @c_const(0) @c_outputs(-1,1) func info() as (c_int,ReaderInfo)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

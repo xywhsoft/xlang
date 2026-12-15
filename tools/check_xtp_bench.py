@@ -4,7 +4,8 @@ from check_xhttp_server_bench import measure_installed, run_cli
 from check_xtp import PACKAGE, PEERS, check_installed
 
 
-WORKLOADS = {"xtp": ("table", "decode", "find", "size", "visit", "iterate", "buffer", "twice")}
+WORKLOADS = {"xtp": ("table", "decode", "find", "size", "visit", "iterate", "buffer", "twice",
+                     "reader", "frame", "split", "idle", "cached", "cachedSplit", "prepare")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

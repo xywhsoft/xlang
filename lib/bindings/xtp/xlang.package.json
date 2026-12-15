@@ -8,10 +8,12 @@
     "kind": "source",
     "cSources": [
       "native/xtp.c",
-      "native/codec.c"
+      "native/codec.c",
+      "native/reader.c"
     ],
     "xlSources": [
-      "src/codec.xl"
+      "src/codec.xl",
+      "src/reader.xl"
     ],
     "includeDirs": [
       "include"

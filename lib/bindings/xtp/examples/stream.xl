@@ -1,0 +1,34 @@
+import "xtp" as t
+
+// 模拟两次读取。第一段只有帧头的一部分，第二段才拼成完整的帧。
+func main(...) as int
+    auto config = t.Reader.configInit()
+    t.Header message
+    message.Type = t.XTP_NOTIFY
+    message.CommandKind = t.XTP_COMMAND_ID
+    message.CommandID = 42
+    auto wire = Buffer(34)
+    assert wire.resize(34)
+    auto code, size = t.Codec.encode(wire, config.Codec, message, b"", b"hi")
+    assert code == t.XTP_OK and size == 34
+
+    auto reader = t.Reader.open(config, func(t.ReaderView source, t.FrameView frame) as c_uint
+        // 分片可能来自不同缓冲区，使用帧本身的范围取正文。
+        auto body = frame.slice(frame.info().Body)
+        println(encoding.decodeUtf8(body))
+        return t.XTP_FLOW_ACCEPT
+    end)
+    try
+        int split = 12
+        auto first, a = reader.inputRange(wire, c_size(0), c_size(split), false, uint64(1))
+        assert first == t.XTP_MORE
+        println(a.Used, a.Frames)
+        auto second, b = reader.inputRange(wire, a.Used, c_size(34 - split), false, uint64(2))
+        assert second == t.XTP_OK
+        println(b.Used, b.Frames)
+        assert reader.finish(uint64(3)) == t.XTP_END
+    finally
+        reader.close()
+    end
+    return 0
+end

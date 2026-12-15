@@ -164,7 +164,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
-| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 8/42，另有 6 个直接映射的内联函数。支持单帧编解码和参数遍历。[候选回执](../dev/release-materials/provenance/xrt-xtp-visit-candidate-20261216.json) |
+| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 17/42，另有 6 个直接映射的内联函数。支持单帧编解码、参数遍历和增量读取。读取器限默认分配器。[候选回执](../dev/release-materials/provenance/xrt-xtp-reader-candidate-20261216.json) |
 | 5 | `xllm` | | 离线候选，已映射 5/71，完成独立原生对照和请求序列化检查 |
 | 5 | `xllm-session` | `xllm` | 离线候选，已映射 3/97，两项同名估算只计入 xllm |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 六包已在两端隔离联验，原生 198 个函数，语言层 2/198，先从错误名与运行配置开始。[联验回执](../dev/release-materials/provenance/xrt-xwork-stack-candidate-20261216.json) |
@@ -1598,7 +1598,7 @@ Windows 首轮还出现两项独立失败，原始结果与复跑分开保存在
 python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-exit"
 ```
 
-## xtp 单帧编解码
+## xtp 编解码与增量读取
 
 [双平台回执](../dev/release-materials/provenance/xrt-xtp-codec-candidate-20261216.json)记录 XRT `56bbc31e` 中仍在开发的 XTP 3.0。包版本 3.0.0 和包 ABI 1 由 xlang 指定。线上协议版本来自 `XTP_WIRE_VERSION`。Windows 和 Linux x64 各用原版 Core 和 xlang SDK 核对 42 个函数、10 个内联函数、47 个结构或枚举、2 个前置声明、2 个回调类型、5 个回调字段、64 个枚举值和 8 个宏。另用六处故意改坏的声明验证检查器能发现不同的 ABI。
 
@@ -1608,7 +1608,31 @@ python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-e
 | 核心模块 | 34 | 12 | 3 个宿主符号 |
 | 全部模块 | 42 | 12 | 11 个宿主符号、2 个 xws 函数、3 个 xrudp 函数 |
 
-[六个独立示例](../lib/bindings/xtp/README.md)从默认限制开始，逐步读写普通帧、数组和键值表，按报文顺序遍历参数，最后观察投递配置与接收决定。语言层已接入 8 个公开函数、6 个内联函数和全部 72 个常量。`xtpEncodeSize` 与 `xtpEncode` 限单帧。批量编码、增量读取、会话和四种传输仍需语言接入与验收。
+[十个独立示例](../lib/bindings/xtp/README.md)从单帧读写和参数遍历逐步过渡到增量读取。语言层已接入 17 个公开函数、6 个内联函数和全部 72 个常量。`xtpEncodeSize` 与 `xtpEncode` 限单帧。读取器保留 XRT 默认内存管理。批量编码、自定义分配器、会话和四种传输仍需语言接入与验收。
+
+### 增量读取
+
+先看[分片拼帧](../lib/bindings/xtp/examples/stream.xl)，再对比[暂停后重送](../lib/bindings/xtp/examples/pause.xl)。同样返回 `XTP_PAUSED`，如果完整帧仍在调用方的输入中，应在 `resume()` 后从本轮 `Used` 指定的位置重送后缀。如果完整帧已经由读取器内部拼好，`Used` 会包含最后一段，恢复后直接调用 `drive`。分片的正文应从回调中的 `frame.slice` 取出。把整帧的偏移量用于最后一次送入的分片会读错数据。
+
+接着查看[丢弃损坏的记录](../lib/bindings/xtp/examples/records.xl)和[驱动截止时间](../lib/bindings/xtp/examples/deadline.xl)。[读取器契约](../lib/bindings/xtp/test/reader.xl)用同一份 58 字节的报文覆盖全部 59 个切分位置、逐字节送入、合并帧预算、两种暂停路径、单调时间和结束输入。[异常用例](../lib/bindings/xtp/test/reader_failures.xl)检查回调重入、关闭拒绝、视图过期、无效配置和回调抛错。
+
+[内存故障测试](../lib/bindings/xtp/test/reader_allocations.xl)先送入 1 字节。第二次调用再消费 31 字节，随后扩容失败。异常使调用方无法取得普通返回元组。此时 `lastProgress().Used` 等于 31，`info()` 报告已缓存 32 字节。适配层为此保存了最近一次通过参数检查的输入进度，每次复制四个 `size_t` 字段。发生回调异常时，应分别核对消费进度和业务结果。
+
+[双平台读取器回执](../dev/release-materials/provenance/xrt-xtp-reader-candidate-20261216.json)记录每端 78 次 JIT、77 次独立 AOT、额外 126 次独立程序复跑和 95 份编译输入记录。16 个共享库组合各调用两次后检查实际卸载。另用四个独立的静态程序核对回调内分配。候选归档只在隔离目录恢复。
+
+[语言负载](../lib/bindings/xtp/bench/workload.xl)与[手写 C](../lib/bindings/xtp/bench/reference.c)在同一独立程序中使用同版实现。每端静态和动态各测 15 项负载，每项交替运行 11 对进程。下表给出 Windows 静态链接每次热调用耗时中位数，以及两端两种链接下相对 C 的 XRT 堆分配中位数差值。
+
+| 负载 | xlang（微秒） | C（微秒） | 额外分配次数 |
+| --- | ---: | ---: | ---: |
+| 创建并关闭，使用已有回调 | 11.0642 | 0.9981 | 6 |
+| 准备命令名与闭包，创建并关闭 | 16.9178 | 0.8863 | 12 |
+| 完整帧，在回调里使用字符串字面量 | 3.1153 | 0.0563 | 1 |
+| 完整帧，使用已捕获的命令名 | 2.4518 | 0.1021 | 0 |
+| 两段输入，在回调里使用字符串字面量 | 6.2911 | 0.1512 | 1 |
+| 两段输入，使用已捕获的命令名 | 5.4206 | 0.1239 | 0 |
+| 空闲时调用 drive | 0.3575 | 0.0157 | 0 |
+
+长期复用读取器时，可以参考 `matchCommand` 在打开前准备命令名。Windows 生成的 C 显示，字面量写法在回调内调用 `xlir_string_from_utf8`，提前捕获则直接读取闭包字段。后者仍有一次性准备成本。分片测试的首帧在两种语言中都需要原生缓冲区，1,000 次热调用共用一次扩容。首次调用、每组计时范围和分配次数见回执。并行验收会影响计时。
 
 ### 一次解码与参数遍历
 

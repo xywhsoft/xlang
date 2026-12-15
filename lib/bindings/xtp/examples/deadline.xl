@@ -1,0 +1,28 @@
+import "xtp" as t
+
+// 这里用模拟的单调时间，单位为微秒。空输入不会结束字节流。
+func main(...) as int
+    auto config = t.Reader.configInit()
+    config.ReceiveTimeoutUs = uint64(10)
+    auto reader = t.Reader.open(config, func(t.ReaderView source, t.FrameView frame) as c_uint
+        return t.XTP_FLOW_ACCEPT
+    end)
+    try
+        auto first, partial = reader.input(b"x", false, uint64(100))
+        assert first == t.XTP_MORE and partial.Used == 1
+        auto waiting, deadline = reader.drive(uint64(109))
+        assert waiting == t.XTP_OK
+        println(deadline)
+        auto status, unused = reader.drive(deadline)
+        println(status == t.XTP_E_DEADLINE)
+
+        // 仅在确认新的流边界后重置读取器。时间仍须单调递增。
+        assert reader.reset() == t.XTP_OK
+        auto empty, progress = reader.input(b"", false, uint64(111))
+        assert empty == t.XTP_OK and progress.Used == 0
+        println(reader.finish(uint64(111)) == t.XTP_END)
+    finally
+        reader.close()
+    end
+    return 0
+end

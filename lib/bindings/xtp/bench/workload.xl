@@ -10,6 +10,66 @@ extern "xtpSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap()
 extern "xtpReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 
+func receive(p.ReaderView source, p.FrameView frame) as c_uint
+    if not frame.commandIsName("post") then return p.XTP_FLOW_STOP end
+    return p.XTP_FLOW_ACCEPT
+end
+
+// Capture the name once when opening a long-lived reader.
+func matchCommand(string query) as p.ReaderFrame
+    return func(p.ReaderView source, p.FrameView frame) as c_uint
+        if not frame.commandIsName(query) then return p.XTP_FLOW_STOP end
+        return p.XTP_FLOW_ACCEPT
+    end
+end
+
+func measureReader(int count, c_int scenario, bytes input)
+    auto config = p.Reader.configInit()
+    p.ReaderFrame callback = receive
+    if scenario == 12 or scenario == 13 then
+        callback = matchCommand("post")
+        scenario = c_int(int(scenario) - 3)
+    end
+    if scenario == 8 or scenario == 14 then
+        auto prior = heap()
+        auto startCreate = now()
+        for n in range(count)
+            if scenario == 14 then
+                auto prepared = p.Reader.open(config, matchCommand("post"))
+                prepared.close()
+            else
+                auto instance = p.Reader.open(config, callback)
+                instance.close()
+            end
+        end
+        auto elapsedCreate = now() - startCreate
+        auto current = heap()
+        println(count, elapsedCreate, current.Allocations - prior.Allocations, current.Reallocations - prior.Reallocations)
+        return
+    end
+    auto reader = p.Reader.open(config, callback)
+    auto before = heap()
+    auto start = now()
+    for n in range(count)
+        if scenario == 9 then
+            auto result, part = reader.input(input, false, uint64(1))
+            assert result == p.XTP_OK and part.Used == 58 and part.Frames == 1
+        elseif scenario == 10 then
+            auto first, a = reader.inputRange(input, c_size(0), c_size(1), false, uint64(1))
+            assert first == p.XTP_MORE and a.Used == 1
+            auto second, b = reader.inputRange(input, a.Used, c_size(57), false, uint64(1))
+            assert second == p.XTP_OK and b.Used == 57 and b.Frames == 1
+        elseif scenario == 11 then
+            auto status, due = reader.drive(uint64(1))
+            assert status == p.XTP_OK and due == 0
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    reader.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
@@ -25,6 +85,10 @@ func measure(bool native, int count, c_int scenario)
     array<bytes> keys = [b"z", b"aa"]
     array<bytes> values = [b"\x00ab", b""]
     bytes input = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
+    if scenario >= 8 then
+        measureReader(count, scenario, input)
+        return
+    end
     bytes query = b"z"
     auto out = Buffer(58)
     assert out.resize(58)
@@ -95,6 +159,13 @@ func main(...) as int
     if name == "iterate" then mode = 5 end
     if name == "buffer" then mode = 6 end
     if name == "twice" then mode = 7 end
+    if name == "reader" then mode = 8 end
+    if name == "frame" then mode = 9 end
+    if name == "split" then mode = 10 end
+    if name == "idle" then mode = 11 end
+    if name == "cached" then mode = 12 end
+    if name == "cachedSplit" then mode = 13 end
+    if name == "prepare" then mode = 14 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)
