@@ -26,18 +26,32 @@ LINK = {
     "xrudp": ["xrtRudpSessionDatagramWrite", "xrtRudpSessionState", "xrtRudpSessionStreamWrite"],
 }
 CONTRACTS = {"packets": "xtp packet boundaries passed", "params": "xtp table and array passed",
-             "allocations": "xtp allocation and retry passed"}
+             "allocations": "xtp allocation and retry passed",
+             "visit": "xtp single decode, table and array iteration and scoped access passed",
+             "visit_failures": "xtp visitor invalid input, exception cleanup and allocation failure guard passed"}
 EXAMPLES = {"limits": "1048576 64 256", "packet": "35 42 true", "table": "true 0\ntrue",
-            "array": "true 3", "delivery": "256 5 -1"}
+            "array": "true 3", "delivery": "256 5 -1", "iterate": "topic 4\nnote 0"}
 CONTROLS = {"codec_control": ("codec_peer.c", "0")}
 MAPPING = {
     "xtpCodecConfigInit": ["configInit"],
     "xtpEncodeSize": ["encodeSize", "encodeSizeArray", "encodeSizeTable"],
     "xtpEncode": ["encode", "encodeArray", "encodeTable"],
-    "xtpDecode": ["decode"], "xtpParamAt": ["paramAt"], "xtpParamFind": ["paramFind"],
+    "xtpDecode": ["decode", "visit", "FrameView.info"],
+    "xtpParamAt": ["paramAt", "FrameView.paramAt"],
+    "xtpParamFind": ["paramFind", "FrameView.paramFind"],
+    "xtpParams": ["FrameView.params"],
+    "xtpParamNext": ["ParamIterator.next"],
 }
 INLINE = {"xtpDeliveryConfigInit": "configInit", "xtpAccept": "accept", "xtpBusy": "busy",
-          "xtpPause": "pause", "xtpReject": "reject"}
+          "xtpPause": "pause", "xtpReject": "reject", "xtpCommandIsName": "FrameView.commandIsName"}
+SCOPED = {
+    "FrameView.info": "xl6XtpFrameInfo",
+    "FrameView.paramAt": "xl6XtpViewAt",
+    "FrameView.paramFind": "xl6XtpViewFind",
+    "FrameView.params": "xl6XtpParams",
+    "FrameView.commandIsName": "xl6XtpCommandIsName",
+    "ParamIterator.next": "xl6XtpParamNext",
+}
 TRANSPORT = {"xtpTcpWrite", "xtpTlsWrite", "xtpTlsPolicyInit", "xtpWsBegin", "xtpWsData",
              "xtpWsEnd", "xtpWsWrite", "xtpXrudpWrite"}
 
@@ -47,6 +61,11 @@ def language_mapping(table, source):
         raise ValueError("missing XTP peer imports")
     constants, methods = {}, {}
     signed = {"xtpresult", "xtpstatus", "xtpparamresult"}
+    for native, owner in (("const xtpframeview*", "FrameView"), ("XL6XtpIterator*", "ParamIterator")):
+        declaration = f'export extern "{native}" class {owner} @header("xlang_xtp_codec.h") @lifetime("callback")'
+        if source.splitlines().count(declaration) != 1:
+            raise ValueError(f"expected one callback-scoped {owner}")
+    owner_class = None
     for row in source.splitlines():
         line = row.strip()
         if line.startswith("export const "):
@@ -58,30 +77,55 @@ def language_mapping(table, source):
             if key in constants or kind != ("c_int" if owner in signed else "c_uint"):
                 raise ValueError(f"invalid XTP constant type or duplicate {line}")
             constants[key] = int(value)
-        if line.startswith("export class "):
-            owner_class = line.split()[-1]
-        if line.startswith("static extern "):
-            match = re.fullmatch(r'static extern "(\w+)" @header\("xlang_xtp_codec.h"\) @no_raise .*?func (\w+)\(.*', line)
+        owner = re.match(r'export (?:extern "[^"]+" )?class (\w+)', line)
+        if owner:
+            owner_class = owner[1]
+        elif line == "end":
+            owner_class = None
+        if line.startswith(("static extern ", "extern ")):
+            prefix = (r'static extern "(\w+)" @header\("xlang_xtp_codec\.h"\)'
+                      if line.startswith("static ") else r'extern "(\w+)"')
+            match = re.fullmatch(prefix + r' @no_raise .*?func (\w+)\(.*', line)
             if not match:
                 raise ValueError(f"invalid XTP method {line}")
             symbol, name = match.groups()
             methods.setdefault((owner_class, name, symbol), []).append(line)
     if constants.keys() != table["macros"].keys() | table["enumerators"].keys():
         raise ValueError("unexpected XTP constants")
+
+    def take(member, entry, count=1):
+        if member in SCOPED:
+            entry = SCOPED[member]
+            owner, name = member.split(".")
+        else:
+            owner, name = ("Delivery" if entry in INLINE else "Codec"), member
+        lines = methods.pop((owner, name, entry), [])
+        if len(lines) != count:
+            raise ValueError(f"unexpected XTP overloads for {member}")
+        if member in ("visit", "FrameView.params"):
+            slot = 2 if member == "visit" else 0
+            tag = f'@c_sync_callback({slot},-1,0,"last","xlang_xtp_codec.h")'
+            if any(tag not in row for row in lines):
+                raise ValueError(f"missing synchronous visitor for {member}")
+        if count == 2:
+            inputs = {kind for row in lines for kind in re.findall(r"\b(bytes|Buffer) input", row)}
+            if inputs != {"bytes", "Buffer"}:
+                raise ValueError(f"wrong XTP input pair for {member}")
+        return lines
+
     mapping = {}
     for symbol, names in MAPPING.items():
         signatures = []
         for name in names:
             entry = symbol if symbol == "xtpCodecConfigInit" else "xl6Xtp" + name[0].upper() + name[1:]
-            lines = methods.pop(("Codec", name, entry), [])
-            if len(lines) != (2 if name in ("decode", "paramAt", "paramFind") else 1):
-                raise ValueError(f"unexpected codec overloads for {name}")
-            signatures.extend(lines)
+            signatures.extend(take(name, entry, 2 if name in ("decode", "paramAt", "paramFind", "visit") else 1))
         mapping[symbol] = dict(c=single(table["functions"][symbol]), language=signatures)
     for symbol, name in INLINE.items():
-        entry, = methods.pop(("Delivery", name, symbol), [])
-        mapping[symbol] = dict(c=single(table["inline"][symbol]), language=[entry])
-    if {k: len(v) for k, v in methods.items()} != {("Codec", "slice", "xl6XtpSlice"): 1}:
+        mapping[symbol] = dict(c=single(table["inline"][symbol]), language=take(name, symbol))
+    for kind, helper in (("bytes", "xl6XtpSlice"), ("Buffer", "xl6XtpBufferSlice")):
+        if f"func slice({kind} input, Span part)" not in take("slice", helper)[0]:
+            raise ValueError(f"wrong XTP slice input for {kind}")
+    if methods:
         raise ValueError("unexpected XTP methods")
     return mapping, constants
 
@@ -189,7 +233,7 @@ def audit(xrt, sdk, out):
     host = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
     catalog = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", host.read_text(encoding="utf8"), re.M))
     exports = set(table["functions"])
-    sets = {"full": exports, "core": exports - TRANSPORT, "codec": set(MAPPING) | {"xtpParams", "xtpParamNext"}}
+    sets = {"full": exports, "core": exports - TRANSPORT, "codec": set(MAPPING)}
     if [len(e) for e in sets.values()] != [42, 34, 8]:
         raise ValueError("unexpected XTP public declarations")
     upstream = out / "upstream"
@@ -240,6 +284,8 @@ def check_installed(root):
         for path in (f"vendor/{name}.h", "vendor/LICENSE"):
             if sha256(pkg / path) != sha256(original / path):
                 raise ValueError(f"wrong {name} input {path}")
+    if sha256(PACKAGE / "native/codec.c") != sha256(root / "xtp/native/codec.c"):
+        raise ValueError("stale xtp codec adapter")
     for folder in ("examples", "include", "src"):
         for path in (PACKAGE / folder).glob("*"):
             if path.is_file() and sha256(path) != sha256(root / "xtp" / folder / path.name):

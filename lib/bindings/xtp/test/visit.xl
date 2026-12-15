@@ -1,0 +1,99 @@
+import "xtp" as t
+
+class Observed
+    t.FrameView? frame = null
+    t.ParamIterator? iter = null
+    int calls = 0
+end
+
+func checkExpired(t.ParamIterator? saved)
+    if saved == null then throw RuntimeError "missing cursor" end
+    bool expired = false
+    try
+        saved.next()
+    catch Error
+        expired = true
+    end
+    assert expired
+end
+
+func iterate(t.FrameView frame, bytes wire, bool table, Observed observed)
+    frame.params(func(t.ParamIterator entries)
+        observed.iter = entries
+        auto s0, first = entries.next()
+        assert s0 == t.XTP_PARAM_FOUND and first.Index == 0 and first.HasKey == table
+        assert t.Codec.slice(wire, first.Value) == b"\0ab"
+        if table then
+            assert t.Codec.slice(wire, first.Key) == b"z"
+        else
+            assert first.Key.Size == 0
+        end
+        auto s1, second = entries.next()
+        assert s1 == t.XTP_PARAM_FOUND and second.Index == 1 and second.HasKey == table
+        assert second.Value.Size == 0
+        if table then assert t.Codec.slice(wire, second.Key) == b"a" end
+        auto done, unused = entries.next()
+        assert done == t.XTP_PARAM_MISSING and unused.Value.Size == 0 and unused.Key.Size == 0
+        auto again, last = entries.next()
+        assert again == t.XTP_PARAM_MISSING and not last.HasKey
+    end)
+    checkExpired(observed.iter)
+end
+
+func inspect(t.CodecConfig config, bytes wire, bool table)
+    auto observed = Observed()
+    auto code = t.Codec.visit(config, wire,
+        func(t.FrameView frame)
+            observed.calls += 1
+            observed.frame = frame
+            auto info = frame.info()
+            assert info.Packet.Type == t.XTP_NOTIFY and info.ParamCount == 2
+            assert frame.commandIsName("post") and not frame.commandIsName("Post")
+            assert t.Codec.slice(wire, info.CommandName) == b"post"
+            assert t.Codec.slice(wire, info.Body) == b"body"
+            auto a, part = frame.paramAt(c_size(0))
+            assert a == t.XTP_PARAM_FOUND and t.Codec.slice(wire, part) == b"\0ab"
+            auto outOfRange, none = frame.paramAt(c_size(2))
+            assert outOfRange == t.XTP_PARAM_MISSING and none.Size == 0
+            auto b, empty = frame.paramFind(b"a")
+            if table then
+                assert b == t.XTP_PARAM_FOUND and empty.Size == 0
+                auto c, notFound = frame.paramFind(b"x")
+                assert c == t.XTP_PARAM_MISSING and notFound.Size == 0
+            else
+                assert b == t.XTP_PARAM_WRONG_MODE and empty.Size == 0
+            end
+            iterate(frame, wire, table, observed)
+            iterate(frame, wire, table, observed)
+            assert frame.info().ParamCount == 2
+        end)
+    assert code == t.XTP_OK and observed.calls == 1
+    auto expired = observed.frame
+    if expired == null then throw RuntimeError "missing frame" end
+    bool refused = false
+    try
+        expired.info()
+    catch Error
+        refused = true
+    end
+    assert refused
+end
+
+func main(...) as int
+    auto config = t.Codec.configInit()
+    t.Header packet
+    packet.Type = t.XTP_NOTIFY
+    packet.CommandKind = t.XTP_COMMAND_NAME
+    array<bytes> keys = [b"z", b"a"]
+    array<bytes> values = [b"\0ab", b""]
+    auto output = Buffer()
+    assert output.resize(128)
+    auto encoded, size = t.Codec.encodeTable(output, config, packet, b"post", b"body", keys, values)
+    assert encoded == t.XTP_OK and output.resize(int(size))
+    inspect(config, output.toBytes(), true)
+    auto other, n = t.Codec.encodeArray(output, config, packet, b"post", b"body", values)
+    assert other == t.XTP_OK and output.resize(int(n))
+    inspect(config, output.toBytes(), false)
+    println("xtp single decode, table and array iteration and scoped access passed")
+    return 0
+end

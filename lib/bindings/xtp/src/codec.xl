@@ -132,6 +132,31 @@ export extern "XL6XtpFrame" struct Frame @header("xlang_xtp_codec.h")
     c_size ParamCount
 end
 
+export extern "XL6XtpEntry" struct ParamEntry @header("xlang_xtp_codec.h")
+    c_size Index
+    bool HasKey
+    Span Key
+    Span Value
+end
+
+export extern "XL6XtpIterator*" class ParamIterator @header("xlang_xtp_codec.h") @lifetime("callback")
+    native point handle
+    extern "xl6XtpParamNext" @no_raise @c_outputs(-1,1) func next() as (c_int,ParamEntry)
+end
+
+export typedef ParamVisitor = func(ParamIterator)
+
+export extern "const xtpframeview*" class FrameView @header("xlang_xtp_codec.h") @lifetime("callback")
+    native point handle
+    extern "xl6XtpFrameInfo" @no_raise @c_output(1) func info() as Frame
+    extern "xl6XtpCommandIsName" @no_raise @c_text_view(0) func commandIsName(string name) as bool
+    extern "xl6XtpViewAt" @no_raise @c_outputs(-1,2) func paramAt(c_size index) as (c_int,Span)
+    extern "xl6XtpViewFind" @no_raise @c_bytes_view(0) @c_outputs(-1,2) func paramFind(bytes key) as (c_int,Span)
+    extern "xl6XtpParams" @no_raise @c_sync_callback(0,-1,0,"last","xlang_xtp_codec.h") func params(ParamVisitor visit)
+end
+
+export typedef FrameVisitor = func(FrameView)
+
 export class Delivery
     static extern "xtpDeliveryConfigInit" @header("xlang_xtp_codec.h") @no_raise @c_output(0) func configInit() as DeliveryConfig
     static extern "xtpAccept" @header("xlang_xtp_codec.h") @no_raise func accept() as Decision
@@ -141,6 +166,8 @@ export class Delivery
 end
 
 export class Codec
+    static extern "xl6XtpVisit" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_sync_callback(2,-1,0,"last","xlang_xtp_codec.h") func visit(CodecConfig config, bytes input, FrameVisitor callback) as c_int
+    static extern "xl6XtpVisit" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_sync_callback(2,-1,0,"last","xlang_xtp_codec.h") func visit(CodecConfig config, Buffer input, FrameVisitor callback) as c_int
     static extern "xtpCodecConfigInit" @header("xlang_xtp_codec.h") @no_raise @c_output(0) func configInit() as CodecConfig
 
     static extern "xl6XtpEncodeSize" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_outputs(-1,4) func encodeSize(CodecConfig config, Header packet, bytes command, bytes body) as (c_int, c_size)
@@ -159,4 +186,5 @@ export class Codec
     static extern "xl6XtpParamAt" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_outputs(-1,4,5) func paramAt(CodecConfig config, Buffer input, c_size index) as (c_int, c_int, Span)
     static extern "xl6XtpParamFind" @header("xlang_xtp_codec.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_bytes_view(2) @c_outputs(-1,4,5) func paramFind(CodecConfig config, Buffer input, bytes key) as (c_int, c_int, Span)
     static extern "xl6XtpSlice" @header("xlang_xtp_codec.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_output(2,1) @c_output_view(2,"bytes") func slice(bytes input, Span part) as bytes
+    static extern "xl6XtpBufferSlice" @header("xlang_xtp_codec.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_output(3,1) @c_output_view(3,"bytes") func slice(Buffer input, Span part) as bytes
 end

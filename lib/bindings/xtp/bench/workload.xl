@@ -28,6 +28,23 @@ func measure(bool native, int count, c_int scenario)
     bytes query = b"z"
     auto out = Buffer(58)
     assert out.resize(58)
+    auto received = Buffer(input)
+    p.FrameVisitor read = func(p.FrameView frame)
+        auto a, first = frame.paramAt(c_size(0))
+        auto b, second = frame.paramAt(c_size(1))
+        assert a == p.XTP_PARAM_FOUND and first.Size == 3
+        assert b == p.XTP_PARAM_FOUND and second.Size == 0
+    end
+    p.ParamVisitor consume = func(p.ParamIterator iter)
+        auto a, first = iter.next()
+        auto b, second = iter.next()
+        auto done, unused = iter.next()
+        assert a == p.XTP_PARAM_FOUND and first.Value.Size == 3
+        assert b == p.XTP_PARAM_FOUND and second.Value.Size == 0 and done == p.XTP_PARAM_MISSING
+    end
+    p.FrameVisitor walk = func(p.FrameView frame)
+        frame.params(consume)
+    end
     auto before = heap()
     auto start = now()
     for i in range(count)
@@ -43,6 +60,18 @@ func measure(bool native, int count, c_int scenario)
         elseif scenario == 3 then
             auto plain, required = p.Codec.encodeSize(c, h, name, body)
             assert plain == p.XTP_OK and required == 38
+        elseif scenario == 4 then
+            assert p.Codec.visit(c, input, read) == p.XTP_OK
+        elseif scenario == 5 then
+            assert p.Codec.visit(c, input, walk) == p.XTP_OK
+        elseif scenario == 6 then
+            assert p.Codec.visit(c, received, read) == p.XTP_OK
+        elseif scenario == 7 then
+            auto decoded, a, first = p.Codec.paramAt(c, input, c_size(0))
+            auto decodedAgain, b, second = p.Codec.paramAt(c, input, c_size(1))
+            assert decoded == p.XTP_OK and decodedAgain == p.XTP_OK
+            assert a == p.XTP_PARAM_FOUND and first.Size == 3
+            assert b == p.XTP_PARAM_FOUND and second.Size == 0
         end
     end
     auto elapsed = now() - start
@@ -62,6 +91,10 @@ func main(...) as int
     if name == "decode" then mode = 1 end
     if name == "find" then mode = 2 end
     if name == "size" then mode = 3 end
+    if name == "visit" then mode = 4 end
+    if name == "iterate" then mode = 5 end
+    if name == "buffer" then mode = 6 end
+    if name == "twice" then mode = 7 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

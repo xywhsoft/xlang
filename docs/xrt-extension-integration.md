@@ -164,7 +164,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | Windows 和 Linux 候选包含 586 个原生函数，已在语言层接入线格式、普通报文和随机填充的 36 个函数。另有 550 个函数、旧包替换及正式交付待完成。[普通报文回执](../dev/release-materials/provenance/xrt-xssh-packet-candidate-20261215.json) |
-| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 6/42，另有 5 个直接映射的内联函数。单帧编解码可用。[候选回执](../dev/release-materials/provenance/xrt-xtp-codec-candidate-20261216.json) |
+| 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 8/42，另有 6 个直接映射的内联函数。支持单帧编解码和参数遍历。[候选回执](../dev/release-materials/provenance/xrt-xtp-visit-candidate-20261216.json) |
 | 5 | `xllm` | | 离线候选，已映射 5/71，完成独立原生对照和请求序列化检查 |
 | 5 | `xllm-session` | `xllm` | 离线候选，已映射 3/97，两项同名估算只计入 xllm |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 六包已在两端隔离联验，原生 198 个函数，语言层 2/198，先从错误名与运行配置开始。[联验回执](../dev/release-materials/provenance/xrt-xwork-stack-candidate-20261216.json) |
@@ -1608,7 +1608,28 @@ python tools/check_xrudp_worker_exit.py --xl $xl --out "$env:TEMP/xrudp-worker-e
 | 核心模块 | 34 | 12 | 3 个宿主符号 |
 | 全部模块 | 42 | 12 | 11 个宿主符号、2 个 xws 函数、3 个 xrudp 函数 |
 
-[五个独立示例](../lib/bindings/xtp/README.md)从默认限制开始，逐步读写普通帧、数组和键值表，最后观察投递配置与接收决定。语言层已接入 6 个公开函数，其中 `xtpEncodeSize` 与 `xtpEncode` 限单帧。另外直接映射 5 个内联函数和全部 72 个常量。输入帧中的借用地址只在本次调用中有效，解码返回相对原始输入的范围。独立查询会重新解码，尤其要注意逐项访问的累计开销。取出独立字节串时会检查范围并复制。批量编码与迭代器只在原生对照中测过。增量读取、会话和四种传输仍需语言接入与验收。
+[六个独立示例](../lib/bindings/xtp/README.md)从默认限制开始，逐步读写普通帧、数组和键值表，按报文顺序遍历参数，最后观察投递配置与接收决定。语言层已接入 8 个公开函数、6 个内联函数和全部 72 个常量。`xtpEncodeSize` 与 `xtpEncode` 限单帧。批量编码、增量读取、会话和四种传输仍需语言接入与验收。
+
+### 一次解码与参数遍历
+
+只查一两个位置时，可以直接调用 `Codec.paramAt`。已知键名可用 `Codec.paramFind`。两者都会重新解码。看[顺序读取示例](../lib/bindings/xtp/examples/iterate.xl)时，先找到 `Codec.visit`，它只在整帧解码成功后进入回调。在回调中多次调用 `frame.paramAt` 会复用这一次解码，按索引直接取值。按键查询仍需顺序比较。
+
+如果需要每个键的名字或发送顺序，用 `frame.params` 获取游标。示例中第二项的值为空，`next()` 仍返回 `XTP_PARAM_FOUND`。再调用一次才会得到 `XTP_PARAM_MISSING`。内层回调结束时游标失效，此时仍可读取外层帧。帧视图也只能在自己的回调里使用。输入为 `Buffer` 时，访问期间禁止写入和调整大小。回调后继续使用相对范围需要保留未修改的原始帧。要独立保存内容，可以用 `Codec.slice` 检查范围并复制指定字节。
+
+[遍历验收回执](../dev/release-materials/provenance/xrt-xtp-visit-candidate-20261216.json)记录 Windows 和 Linux x64 的源码、隔离归档恢复、静态与动态链接验收。每端执行 50 次 JIT、49 次独立 AOT，另复跑 72 次独立程序。10 个共享库组合各调用两次后核对实际卸载。每端核对 61 份编译输入记录。[失败用例](../lib/bindings/xtp/test/visit_failures.xl)覆盖借用过期、回调异常与恢复、访问期间修改输入等情况。
+
+在同一份 58 字节、两个键的报文上，Windows 静态链接热调用的每次耗时中位数如下。两种语言使用同版 XTP。手写 C 直接读取借用视图。
+
+| 操作 | xlang（微秒） | C（微秒） |
+| --- | ---: | ---: |
+| 分两次解码，各查一个索引 | 1.1691 | 0.1018 |
+| 一次解码，在帧回调中查两个索引 | 2.6376 | 0.0568 |
+| 从 Buffer 借用一帧，在回调中查两个索引 | 5.3157 | 0.0704 |
+| 遍历两个条目并检查结束状态 | 3.7707 | 0.0897 |
+
+在这个短报文上，省下一次解码抵不过进入回调的成本。其余报文长度和访问次数应按实际负载测量。两端、两种链接方式各测八项负载，每项交替运行 11 对进程，分别记录首次与 1,000 次热调用。准备输入、缓冲区和闭包的工作在计时前完成。表编码多分配一次临时描述符数组，其余七项的 XRT 堆分配中位数与 C 相同。检查、转换、借用和回调的开销仍然存在。
+
+### 前一批单帧验收
 
 每端先对原版 Core 和配套 SDK 各执行上游五组离线测试。批次与投递测试也会运行部分会话用例。另在 xlang 中运行示例、三个契约和一个独立 C 对照。每端源码 JIT 与独立 AOT 共 18 次，安装版含宿主拒绝用例共 57 次，静态与动态独立程序另复跑 288 次。六个共享库组合各调用两次后确认实际卸载。每端包含 45 份编译输入记录。三个包均从隔离归档恢复，尚未正式发布。
 

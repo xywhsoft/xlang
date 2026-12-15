@@ -43,6 +43,23 @@ int xtpReference(size_t count, int scenario, XtpSample* sample)
             }
         } else if (scenario == 3)
             ok = xtpEncodeSize(&packet, 1, &config, &size) == XTP_OK && size == 38;
+        else if (scenario >= 4 && scenario <= 7) {
+            xtpframeview frame;
+            if (xtpDecode((xbytesview){input, sizeof(input)}, &config, &frame) != XTP_OK) return 0;
+            if (scenario != 5) {
+                xbytesview first, second;
+                if (xtpParamAt(&frame.Params, 0, &first) != XTP_PARAM_FOUND || first.Size != 3) return 0;
+                if (scenario == 7 && xtpDecode((xbytesview){input, sizeof(input)}, &config, &frame) != XTP_OK)
+                    return 0;
+                ok = xtpParamAt(&frame.Params, 1, &second) == XTP_PARAM_FOUND && second.Size == 0;
+            } else {
+                xtpparamiter iter = xtpParams(&frame.Params);
+                xtpparamentry item;
+                ok = xtpParamNext(&iter, &item) == XTP_PARAM_FOUND && item.Value.Size == 3 &&
+                    xtpParamNext(&iter, &item) == XTP_PARAM_FOUND && item.Value.Size == 0 &&
+                    xtpParamNext(&iter, &item) == XTP_PARAM_MISSING;
+            }
+        }
         if (!ok) return 0;
     }
     double elapsed = xrtTimer() - start;

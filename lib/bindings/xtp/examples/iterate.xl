@@ -1,0 +1,34 @@
+import "xtp" as t
+
+// 验证一次报文，按发送顺序依次读取参数。
+func main(...) as int
+    auto config = t.Codec.configInit()
+    t.Header packet
+    packet.Type = t.XTP_NOTIFY
+    packet.CommandKind = t.XTP_COMMAND_NAME
+    array<bytes> keys = [b"topic", b"note"]
+    array<bytes> values = [b"news", b""]
+    auto status, needed = t.Codec.encodeSizeTable(config, packet, b"post", b"", keys, values)
+    if status != t.XTP_OK then throw RuntimeError "参数不合法" end
+    auto output = Buffer(int(needed))
+    if not output.resize(int(needed)) then throw RuntimeError "无法准备输出空间" end
+    auto result, written = t.Codec.encodeTable(output, config, packet, b"post", b"", keys, values)
+    if result != t.XTP_OK or written != needed then throw RuntimeError "写入失败" end
+
+    // 直接借用写好的缓冲区，只复制要打印的键名。
+    auto code = t.Codec.visit(config, output,
+        func(t.FrameView frame)
+            assert frame.commandIsName("post")
+            frame.params(func(t.ParamIterator entries)
+                while true
+                    auto found, item = entries.next()
+                    if found == t.XTP_PARAM_MISSING then break end
+                    assert found == t.XTP_PARAM_FOUND and item.HasKey
+                    auto key = t.Codec.slice(output, item.Key)
+                    println(encoding.decodeUtf8(key), int(item.Value.Size))
+                end
+            end)
+        end)
+    assert code == t.XTP_OK
+    return 0
+end

@@ -45,5 +45,35 @@ int xl6XtpParamAt(const xtpcodecconfig* config, const void* input, size_t size,
 int xl6XtpParamFind(const xtpcodecconfig* config, const void* input, size_t size,
     xbytesview key, int* status, XL6XtpSpan* output);
 int xl6XtpSlice(xbytesview input, const XL6XtpSpan* part, xbytesview* output);
+static inline int xl6XtpBufferSlice(const void* input, size_t size, const XL6XtpSpan* part, xbytesview* output)
+{
+    return xl6XtpSlice((xbytesview){input, size}, part, output);
+}
+
+typedef struct XL6XtpEntry {
+    size_t Index;
+    bool HasKey;
+    XL6XtpSpan Key, Value;
+} XL6XtpEntry;
+
+typedef struct XL6XtpIterator {
+    xtpparamiter Iter;
+    const void* Base;
+} XL6XtpIterator;
+
+typedef void (*XL6XtpFrameVisitor)(const xtpframeview*, void*);
+typedef void (*XL6XtpParamVisitor)(XL6XtpIterator*, void*);
+
+int xl6XtpVisit(const xtpcodecconfig*, const void*, size_t, XL6XtpFrameVisitor, void*);
+void xl6XtpFrameInfo(const xtpframeview*, XL6XtpFrame*);
+int xl6XtpViewAt(const xtpframeview*, size_t, XL6XtpSpan*);
+int xl6XtpViewFind(const xtpframeview*, xbytesview, XL6XtpSpan*);
+void xl6XtpParams(const xtpframeview*, XL6XtpParamVisitor, void*);
+int xl6XtpParamNext(XL6XtpIterator*, XL6XtpEntry*);
+
+static inline bool xl6XtpCommandIsName(const xtpframeview* frame, xstrview name)
+{
+    return xtpCommandIsName(&frame->Command, name);
+}
 
 #endif

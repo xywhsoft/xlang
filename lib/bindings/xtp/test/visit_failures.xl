@@ -1,0 +1,98 @@
+import "xtp" as t
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class Observed
+    t.ParamIterator? saved = null
+    int count = 0
+end
+
+func unexpected(t.FrameView frame)
+    throw RuntimeError "invalid input reached visitor"
+end
+
+func noAllocation(t.CodecConfig config, bytes wire)
+    t.ParamVisitor read = func(t.ParamIterator iter)
+        auto status, item = iter.next()
+        assert status == t.XTP_PARAM_FOUND and item.Index == 0 and item.Value.Size == 3
+    end
+    t.FrameVisitor visit = func(t.FrameView frame)
+        assert frame.info().Packet.CommandID == c_uint(42)
+        frame.params(read)
+    end
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        assert t.Codec.visit(config, wire, visit) == t.XTP_OK
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert not injected
+end
+
+func main(...) as int
+    auto config = t.Codec.configInit()
+    t.Header packet
+    packet.Type = t.XTP_NOTIFY
+    packet.CommandKind = t.XTP_COMMAND_ID
+    packet.CommandID = c_uint(42)
+    array<bytes> values = [b"one"]
+    auto output = Buffer()
+    assert output.resize(128)
+    auto status, size = t.Codec.encodeArray(output, config, packet, b"", b"", values)
+    assert status == t.XTP_OK and output.resize(int(size))
+    auto code = t.Codec.visit(config, output,
+        func(t.FrameView frame)
+            bool refused = false
+            try
+                output.resize(0)
+            catch Error
+                refused = true
+            end
+            assert refused
+            refused = false
+            try
+                output[0] = 120
+            catch Error
+                refused = true
+            end
+            assert refused
+            auto ok, span = frame.paramAt(c_size(0))
+            assert ok == t.XTP_PARAM_FOUND and t.Codec.slice(output, span) == b"one"
+        end)
+    assert code == t.XTP_OK and output.length == int(size)
+    output[0] = 120
+    auto wire = output.toBytes()
+    assert output.resize(int(size) - 1)
+    assert t.Codec.visit(config, output.toBytes(), unexpected) == t.XTP_E_TRUNCATED
+    auto observed = Observed()
+    bool failed = false
+    try
+        t.Codec.visit(config, wire,
+            func(t.FrameView frame)
+                frame.params(func(t.ParamIterator iter)
+                    observed.saved = iter
+                    observed.count += 1
+                    throw RuntimeError "iteration stopped"
+                end)
+            end)
+    catch RuntimeError
+        failed = true
+    end
+    assert failed and observed.count == 1
+    auto expired = observed.saved
+    if expired == null then throw RuntimeError "no saved iterator" end
+    bool refused = false
+    try
+        expired.next()
+    catch Error
+        refused = true
+    end
+    assert refused
+    noAllocation(config, wire)
+    println("xtp visitor invalid input, exception cleanup and allocation failure guard passed")
+    return 0
+end

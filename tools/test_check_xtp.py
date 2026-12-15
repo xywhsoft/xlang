@@ -19,13 +19,13 @@ class CodecMapping(unittest.TestCase):
         mapping, constants = language_mapping(self.table, self.source)
         self.assertEqual(mapping.keys(), MAPPING.keys() | INLINE.keys())
         self.assertEqual((len(self.table["functions"]), len(self.table["inline"])), (42, 10))
-        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (6, 5, 72))
+        self.assertEqual((len(MAPPING), len(INLINE), len(constants)), (8, 6, 72))
         self.assertEqual(constants["XTP_E_LIMIT"], -2)
         self.assertEqual(constants["XTP_WIRE_VERSION"], 3)
 
     def test_missing_or_duplicate_members(self):
         for row in self.source.splitlines():
-            if row.strip().startswith(("export const ", "static extern ")):
+            if row.strip().startswith(("export const ", "static extern ", "extern ")):
                 for modified in ("", row + "\n" + row):
                     with self.subTest(row=row, duplicate=bool(modified)), self.assertRaises(ValueError):
                         language_mapping(self.table, self.source.replace(row, modified, 1))
@@ -39,6 +39,18 @@ class CodecMapping(unittest.TestCase):
                                       ("import xws", "import xtp")]:
             with self.subTest(original=original), self.assertRaises(ValueError):
                 language_mapping(self.table, self.source.replace(original, replacement))
+
+    def test_visitor_contract(self):
+        mapping, _ = language_mapping(self.table, self.source)
+        self.assertIn("func next()", mapping["xtpParamNext"]["language"][0])
+        self.assertEqual(len(mapping["xtpDecode"]["language"]), 5)
+        for old, new in (('@lifetime("callback")', '@lifetime("owned")'),
+                         ("@c_sync_callback(2,", "@c_sync_callback(0,"),
+                         ("@c_sync_callback(0,", "@c_sync_callback(1,"),
+                         ("Buffer input, FrameVisitor", "bytes input, FrameVisitor"),
+                         ("xl6XtpViewAt", "xl6XtpViewFind")):
+            with self.subTest(change=old), self.assertRaises(ValueError):
+                language_mapping(self.table, self.source.replace(old, new))
 
     def test_array_layout_and_output_slots(self):
         mapping, _ = language_mapping(self.table, self.source)
