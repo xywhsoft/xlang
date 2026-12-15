@@ -10,6 +10,7 @@
 #include "src/api/xl_foreign_error.h"
 #include <string.h>
 #include <stdlib.h>
+#include "xl6_capture_string.h"
 
 static bool layout_valid(const XL6_CaptureLayoutV1* layout, size_t bytes)
 {
@@ -59,27 +60,17 @@ static bool layout_trace(const XL6_CaptureLayoutV1* layout, const void* data,
         if (!capture_trace(&layout->slots[i], data, visit, context)) return false;
     return true;
 }
-static void slot_take(void* target, void* output, const void* empty, size_t bytes, unsigned char* initialized)
-{
-    xrtownershipscope mutation = {0};
-    if (!xrtOwnershipMutationBegin(&mutation)) abort();
-    memcpy(output, target, bytes); memcpy(target, empty, bytes);
-    if (initialized) *initialized = 0;
-    if (!xrtOwnershipScopeEnd(&mutation)) abort();
-}
 static void capture_cleanup(const XL6_CaptureSlot* slot, void* data, unsigned char* initialized)
 {
         if (initialized && !*initialized) return;
         void* target = (char*)data + slot->offset;
         switch (slot->kind) {
         case XL6_CAPTURE_STRING: {
-            xstrview item, empty = {0};
-            slot_take(target, &item, &empty, sizeof(item), initialized);
-            xrtFree((void*)item.Data);
+            XL6_CAPTURE_DROP_STRING(target, initialized);
             break;
         }
 #define CAPTURE_DROP(KIND, TYPE, DROP) \
-        case KIND: { TYPE item; TYPE empty = NULL; slot_take(target, &item, &empty, sizeof(item), initialized); DROP(item); break; }
+        case KIND: { TYPE item; TYPE empty = NULL; xl6CaptureSlotTake(target, &item, &empty, sizeof(item), initialized); DROP(item); break; }
         CAPTURE_DROP(XL6_CAPTURE_XVALUE, xvalue*, xrtValueRelease)
         CAPTURE_DROP(XL6_CAPTURE_FUTURE, xfuture*, xrtFutureDestroy)
         CAPTURE_DROP(XL6_CAPTURE_CLOSURE, XL6_Closure*, xl6ClosureRuntimeV1Get()->Release)
