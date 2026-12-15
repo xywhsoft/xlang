@@ -162,7 +162,7 @@ class _Session
     point handle
 
     destroy()
-        _close(self.handle)
+        if self.handle != null then _close(self.handle) end
     end
 
     func close()
@@ -182,7 +182,7 @@ class _Session
 end
 
 export class Connection
-    private _Session session = _Session()
+    private _Session session
 
     create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5)
         _text(host)
@@ -195,13 +195,21 @@ export class Connection
         end
         point conn = _open(host, c_uint(port), user, password, database, socketPath, c_uint(timeout))
         if _ready(conn) == 0 then
+            string reason = ""
             try
-                throw RuntimeError _connectionError(conn)
+                reason = _connectionError(conn)
             finally
                 _close(conn)
             end
+            throw RuntimeError reason
         end
-        self.session.handle = conn
+        try
+            self.session = _Session()
+            self.session.handle = conn
+            conn = null
+        finally
+            if conn != null then _close(conn) end
+        end
     end
 
     func close()

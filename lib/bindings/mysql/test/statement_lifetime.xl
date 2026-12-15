@@ -8,6 +8,23 @@ func escapedStatement() as mysql.Statement
 end
 
 func main(...) as int
+    bool invalidPort = false
+    try
+        auto invalidConnection = mysql.connect("localhost", -1, "", "")
+    catch ValueError error
+        invalidPort = true
+    end
+    assert invalidPort
+    bool rejected = false
+    try
+        auto noDatabase = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+            int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+            env.get("XLANG_MYSQL_PASSWORD") ?? "", database="xl_nonexistent_test_database",
+            socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
     mysql.Statement escaped = escapedStatement()
     assert escaped.ready() and escaped.execute().rowCount == 1
     escaped.close()
