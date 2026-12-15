@@ -1,0 +1,646 @@
+{
+  "date": "2026-12-15",
+  "branch": "master",
+  "base": "2297d8c0a9e20c290b9cb69e968688cbce9d493c",
+  "commits": {
+    "contract": "038ad372ccf59bc83a8c933be31fdd273d942fe4",
+    "opt": "f085ac967e1dfc9f46f78bb9c394d4cef599fd6d",
+    "shared": "d995652a5c89d9b766021846b1ab218c6ec2c452"
+  },
+  "scope": "C emission for private, non-null, resident signed i64 arrays. Existing explicit sizing and length operations keep their timing, error scopes, retain and release. No implicit reservation, runtime change, XGE change or release refresh.",
+  "proof": [
+    "After a fresh array, permit a direct single-use count or a single-use receiver retained into an uncaptured temporary only for typed array reserve, resize and capacity. Match the store, load and both cleanup releases. Never reset a previously escaped owner at a sizing operation.",
+    "The checked write loop acquires a fresh pointer after the size operation and on reentry. Indexed writes still stop at the actual end. Reserved pushes keep the first checked push, grow normally on exhaustion, and use only spare capacity for the private tail. An allocation failure must not change its relative order or committed prefix.",
+    "Share indexed pin acquisition once per emitting module, before its first use. Empty loops never acquire. Preserve diagnostics on null storage and release the busy pin once. Portable code without the leaf cleanup primitive retains checked per-item calls."
+  ],
+  "costs": "The original typed owner, explicit allocation, zero initialization, count checks, cleanup polls per item, safe point on interruption, release and checksum call remain. The module helper may be a call on pin entry, never on each direct store. Small buffers still pay for fixed work. The reference owns a raw typed array. Faster than per-push C does not demonstrate parity with the direct-data C implementation.",
+  "build": "Windows x64. Isolated GCC -O2 compiler built from 41 API and compiler units from the base git archive. Overlaid only the three changed Cgen sources in unit 1373, with the other link inputs and runtime fixed. Compiled the unit with all four TCC profiles and ran strict host syntax checks. This is not an installed release or a rebuild of unrelated concurrent commits.",
+  "method": {
+    "primary": "Final compiler vs base, CPU 8. For each built workload use 8 processes per compiler in counterbalanced order or 8 paired DLL hosts with alternating load order, checked retirement and unload. Each process rotates three timed paths, 3 warmups then 13 samples per path or 15 in the DLL. Median of process medians. QueryPerformanceCounter. JIT compilation is outside runtime timings.",
+    "arrays": "Rounds for sizes 0, 8, 256 and 8192 were 800, 256, 64 and 4. Create, explicitly resize then assign or reserve then append i minus 8193, check the sum and release. C direct uses xrtTypedArrayResize and xrtTypedArrayData. C push uses reserve only for the reserve workload. Directory append contains the resize workload.",
+    "xge": "Create one shape with 64 lines before timing. Each round exports the same SVG bytes, creates an array, fills offsets i plus 4096 after resize or appends unsigned bytes after reserve, sums the array and releases it. 24 rounds of 383 elements, expected checksums 1641921 and 18857. C direct resizes once. C push uses zero fill then overwrite for offsets or reserved byte pushes. Both use the same XGE library.",
+    "repeat": "CPU 10 independently measured the corresponding stages with matching emitted C, after for append-only programs and shared for indexed programs. Compiler path differences normalized. The selected compiler preserves the original declaration order for append-only programs. Stage runs are separate from primary numbers.",
+    "columns": [
+      "beforeNs",
+      "finalNs",
+      "directSizedCNs",
+      "pushCNs",
+      "timeReductionPct",
+      "finalOverDirectC"
+    ]
+  },
+  "primary": {
+    "resize": {
+      "aot": {
+        "0": [
+          4840.375,
+          4927.812,
+          564.562,
+          541.188,
+          -1.81,
+          8.729
+        ],
+        "8": [
+          8929.492,
+          5909.766,
+          1035.743,
+          1574.61,
+          33.82,
+          5.706
+        ],
+        "256": [
+          122414.844,
+          6490.625,
+          2070.313,
+          25392.188,
+          94.7,
+          3.135
+        ],
+        "8192": [
+          3751737.5,
+          40650.0,
+          27850.0,
+          629562.5,
+          98.92,
+          1.46
+        ]
+      },
+      "jit": {
+        "0": [
+          1160.125,
+          1217.0,
+          127.375,
+          114.5,
+          -4.9,
+          9.554
+        ],
+        "8": [
+          2298.829,
+          1466.407,
+          236.328,
+          395.312,
+          36.21,
+          6.205
+        ],
+        "256": [
+          32847.656,
+          2151.562,
+          1125.782,
+          7953.907,
+          93.45,
+          1.911
+        ],
+        "8192": [
+          1022512.5,
+          34975.0,
+          23225.0,
+          233825.0,
+          96.58,
+          1.506
+        ]
+      },
+      "dll": {
+        "0": [
+          4809.312,
+          4793.5,
+          567.812,
+          537.875,
+          0.33,
+          8.442
+        ],
+        "8": [
+          8986.914,
+          5734.961,
+          1036.133,
+          1608.399,
+          36.19,
+          5.535
+        ],
+        "256": [
+          119177.344,
+          6637.5,
+          1990.625,
+          26428.125,
+          94.43,
+          3.334
+        ],
+        "8192": [
+          3646612.5,
+          32937.5,
+          26075.0,
+          642525.0,
+          99.1,
+          1.263
+        ]
+      }
+    },
+    "reserve": {
+      "aot": {
+        "0": [
+          4751.188,
+          4686.438,
+          563.938,
+          571.0,
+          1.36,
+          8.31
+        ],
+        "8": [
+          8850.586,
+          5768.164,
+          1030.469,
+          1677.344,
+          34.83,
+          5.598
+        ],
+        "256": [
+          120142.969,
+          6762.5,
+          1700.0,
+          19862.5,
+          94.37,
+          3.978
+        ],
+        "8192": [
+          3708112.5,
+          57125.0,
+          41600.0,
+          660287.5,
+          98.46,
+          1.373
+        ]
+      },
+      "jit": {
+        "0": [
+          1113.062,
+          1117.5,
+          129.312,
+          124.25,
+          -0.4,
+          8.642
+        ],
+        "8": [
+          2323.046,
+          1514.453,
+          237.695,
+          403.711,
+          34.81,
+          6.371
+        ],
+        "256": [
+          35140.625,
+          2379.688,
+          859.375,
+          6427.343,
+          93.23,
+          2.769
+        ],
+        "8192": [
+          1107437.5,
+          48675.0,
+          38912.5,
+          216625.0,
+          95.6,
+          1.251
+        ]
+      },
+      "dll": {
+        "0": [
+          4783.438,
+          4698.438,
+          569.125,
+          576.0,
+          1.78,
+          8.256
+        ],
+        "8": [
+          8888.867,
+          5756.055,
+          1049.414,
+          1609.179,
+          35.24,
+          5.485
+        ],
+        "256": [
+          118885.156,
+          7147.657,
+          2041.406,
+          19206.25,
+          93.99,
+          3.501
+        ],
+        "8192": [
+          3695225.0,
+          58225.0,
+          42312.5,
+          592312.5,
+          98.42,
+          1.376
+        ]
+      }
+    },
+    "xgeOffset": {
+      "aot": {
+        "383": [
+          173462.5,
+          8481.25,
+          3385.417,
+          34960.417,
+          95.11,
+          2.505
+        ]
+      },
+      "jit": {
+        "383": [
+          48752.084,
+          3847.917,
+          2245.833,
+          12397.916,
+          92.11,
+          1.713
+        ]
+      },
+      "dll": {
+        "383": [
+          239404.167,
+          13066.666,
+          6591.667,
+          53197.917,
+          94.54,
+          1.982
+        ]
+      }
+    },
+    "xgeBytes": {
+      "aot": {
+        "383": [
+          183458.334,
+          10143.75,
+          3320.833,
+          28779.166,
+          94.47,
+          3.055
+        ]
+      },
+      "jit": {
+        "383": [
+          57600.0,
+          4802.084,
+          2295.833,
+          10750.0,
+          91.66,
+          2.092
+        ]
+      },
+      "dll": {
+        "383": [
+          213389.584,
+          12162.5,
+          4485.417,
+          35125.0,
+          94.3,
+          2.712
+        ]
+      }
+    }
+  },
+  "secondCpuChecks": {
+    "resize8192": [
+      98.9,
+      96.73,
+      99.08
+    ],
+    "reserve8192": [
+      98.52,
+      95.67,
+      98.54
+    ],
+    "xgeOffset": [
+      94.98,
+      92.38,
+      94.63
+    ],
+    "xgeBytes": [
+      94.42,
+      91.43,
+      94.23
+    ]
+  },
+  "throughput": {
+    "method": "120 generated functions, each resizing a local array and overwriting it on four passes. JIT and AOT input also checks 120 calls with size 7. CPU 10. Alternating orders, two warmup and twelve measured pairs. JIT includes compile and run. Positive changes mean additional cost or size. Extreme concentration of eligible loops, not typical application overhead.",
+    "finalVsBase": {
+      "cgen": {
+        "median": {
+          "before": {
+            "wallMs": 184.837,
+            "millionCycles": 456.164,
+            "bytes": 1213788.0
+          },
+          "after": {
+            "wallMs": 191.388,
+            "millionCycles": 468.437,
+            "bytes": 1505306.0
+          }
+        },
+        "changePct": {
+          "wallMs": 3.54,
+          "millionCycles": 2.69,
+          "bytes": 24.02
+        }
+      },
+      "jit": {
+        "median": {
+          "before": {
+            "wallMs": 271.27,
+            "millionCycles": 875.662
+          },
+          "after": {
+            "wallMs": 289.574,
+            "millionCycles": 937.698
+          }
+        },
+        "changePct": {
+          "wallMs": 6.75,
+          "millionCycles": 7.08
+        }
+      },
+      "aot": {
+        "median": {
+          "before": {
+            "wallMs": 433.131,
+            "millionCycles": 1446.736,
+            "bytes": 1500672.0,
+            "textBytes": 1380852.0
+          },
+          "after": {
+            "wallMs": 432.745,
+            "millionCycles": 1437.139,
+            "bytes": 1595904.0,
+            "textBytes": 1475860.0
+          }
+        },
+        "changePct": {
+          "wallMs": -0.09,
+          "millionCycles": -0.66,
+          "bytes": 6.35,
+          "textBytes": 6.88
+        }
+      },
+      "dll": {
+        "median": {
+          "before": {
+            "wallMs": 385.897,
+            "millionCycles": 1275.541,
+            "bytes": 1348608.0,
+            "textBytes": 1238117.0
+          },
+          "after": {
+            "wallMs": 386.254,
+            "millionCycles": 1284.471,
+            "bytes": 1443328.0,
+            "textBytes": 1333125.0
+          }
+        },
+        "changePct": {
+          "wallMs": 0.09,
+          "millionCycles": 0.7,
+          "bytes": 7.02,
+          "textBytes": 7.67
+        }
+      }
+    },
+    "concurrentRunPct": {
+      "cgen": {
+        "wallMs": 32.09,
+        "millionCycles": 1.4,
+        "bytes": 24.02
+      },
+      "jit": {
+        "wallMs": -2.2,
+        "millionCycles": -3.84
+      },
+      "aot": {
+        "wallMs": 2.59,
+        "millionCycles": 2.36,
+        "bytes": 6.35,
+        "textBytes": 6.88
+      },
+      "dll": {
+        "wallMs": 0.77,
+        "millionCycles": 1.75,
+        "bytes": 7.02,
+        "textBytes": 7.67
+      }
+    },
+    "variability": "Primary throughput was repeated after the corpus and runtime tests finished. Under simultaneous load the earlier C generation wall time rose 32.09 percent with only 1.4 percent additional cycles. Do not infer broad compile throughput from a single run.",
+    "beforeSharing": {
+      "cgen": 1554847.0,
+      "aot": 1498692.0,
+      "dll": 1355957.0
+    },
+    "bytesSavedBySharing": {
+      "cgen": 49541.0,
+      "aot": 22832.0,
+      "dll": 22832.0
+    }
+  },
+  "validation": {
+    "jitAotAndLoweredIr": [
+      "cgen_xlir_array_i64_write",
+      "cgen_xlir_array_i64_private_snapshot",
+      "cgen_array_negative_index",
+      "xlir_erased_array_append",
+      "cgen_generic_array_param",
+      "cgen_array_literal_expr_elements",
+      "cgen_typed_array_class_return",
+      "index_ownership_dynamic_array_write",
+      "cgen_static_typed_containers",
+      "cgen_issue_dynamic_array_oob_set",
+      "cgen_range",
+      "cgen_range_assert",
+      "cgen_container_index_errors",
+      "cgen_basic",
+      "container_methods",
+      "stdlib_array_methods"
+    ],
+    "caseNotes": "Identical lowered IR for both compilers. Expected RangeError for cgen_issue_dynamic_array_oob_set. Both the baseline and installed driver reproduced stale reserve(-1) expectations in container_methods. Corrected the tests for negative reserve and swap to match stdlib_array_methods and its native host. No language behavior changed.",
+    "host": "GCC O0, O2 and forced portable passed. Includes all 19 interruption positions on a resized array with relocation, both error precedence cases on null data, out-of-bounds, empty, aliased, wire and user-call receivers, exhaustive allocation failure injection on both sizing paths, balance checks and existing tail reentry tests.",
+    "allocationCountsFor0_1_8_513_8192": {
+      "before": [
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          513,
+          5
+        ],
+        [
+          8192,
+          5
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          513,
+          5
+        ],
+        [
+          8192,
+          5
+        ]
+      ],
+      "after": [
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          513,
+          5
+        ],
+        [
+          8192,
+          5
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          513,
+          5
+        ],
+        [
+          8192,
+          5
+        ]
+      ]
+    },
+    "corpus": {
+      "exact": 696,
+      "matched reject": 20,
+      "span": 1,
+      "compiler home only": 84
+    },
+    "changedAndSyntaxChecked": [
+      "cgen_xlir_array_i64_write"
+    ],
+    "corpusNotes": "801 generated-C input comparisons. Compiler home only denotes absolute compiler paths. Matched rejects are identical rejections, not successful compilations. The external comparator uses span for any changed write plan.",
+    "equivalentGeneratedC": {
+      "append-workload": "shared",
+      "append-library": "shared",
+      "offset-workload": "shared",
+      "offset-batch": "shared",
+      "reserve-workload": "after",
+      "reserve-library": "after",
+      "bytes-workload": "after",
+      "bytes-batch": "after",
+      "stress-sized": "shared",
+      "stress-many_run": "shared",
+      "export-workload": "before",
+      "zeros-workload": "before"
+    },
+    "staticGate": "tools/check_xlir_contract.ps1 -StaticOnly still fails at line 544 for instruction_emit. Identical diagnostic to the preceding stage. Gate unchanged."
+  },
+  "repositorySources": [
+    "src/cgen/xl6_ir_cgen_array_write_loop.c",
+    "src/cgen/xl6_ir_cgen_function_emit.c",
+    "src/cgen/xl6_ir_cgen_emit_definitions.c",
+    "test/cases/cgen_xlir_array_i64_write.xl",
+    "test/cases/cgen_xlir_array_i64_write_host.c",
+    "test/cases/container_methods.xl"
+  ],
+  "remaining": "For eight elements the explicit resize path took 5.54 to 6.21 times direct C. Empty loops see no store benefit. The 120-site stress .text and C size still grow. No zero-cost claim.",
+  "localArtifacts": "F:\\xlang-validation\\xlang-sized-i64-20261215",
+  "sha256": {
+    "before/xl.exe": "7c9cf71f58275204f5089c71b4b373a4eeb52b9b77c5b00c5722d782c6dc626f",
+    "before/xl.dll": "9c08c761f0d0d9f720a0c967ab00f0e4ffc537bd83769d3ef4768fd042b33650",
+    "before/xlc.dll": "4ad1721f1cb1bb052448d91f722f05cf84e4f83baddc7d9d2b56729f29b9535a",
+    "selected/xlc.dll": "be671dcfe365ebf931f2ff8922232f480e16bdadf1f70da21096e5d2d5e5d93e",
+    "selected/xge.dll": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88",
+    "bench.py": "f0626fc2db1d28c6c3d66eb732572b208969559d971b436a0f7b29b0255b9c9a",
+    "prepare.py": "c94458c241852fb5fdb0b42c291bc9c5cde8384f43791fc6ae560510ce6409ff",
+    "measure.py": "6f9bab2d3f980cb9b9339494a34dc1b1e4b9fb56bbe02a916b5d6097d9381f92",
+    "xgedll.py": "e4cf332688af8d62f14d711f1848f587f1744e7da3c25728fe1b372155bbf69d",
+    "quiet.py": "bd2488e4efa450b355994dea2a9a22a289c22b2f520433339cf152a1682b38db",
+    "host.py": "799defff66965ae81c1e2f6c8400d569c5892a1a0d8c62db883ce513019e9955",
+    "verify_shared.py": "15127f20b5ba55272e874c15332a98fe5e3e77708d9357684b16d85e7eb93e15",
+    "corpus_shared.py": "1eb4aea0c363208b828d5baaa5cc6cfb9f7483ea3583b4853185d113ce55153b",
+    "stress/sized.xl": "108798ce983535aeecfa4cc35cff21658e09d03e494b022dc5adad5f4386fbfa",
+    "stress/many_run.xl": "57e0ccd6b096bc0b7c4cbb7741fe81dd7d94adb9f6287a0fb1eb8da1bae71e0a",
+    "selected8/append-dll/host.c": "4a574097380493f3ae7bf9a83c6f0da14330316ebdd0865cc3c570365f828fe8",
+    "selected8/offset-dll/host.c": "94619326aaff22f6fbc83d6000203440eb694210e8803784a37a0173f3f848d1",
+    "workloads/append/workload.xl": "50d9d1655968d7d23e007dd2c416d5a1947c35b9a62726c9c4ecc77ff4e7a51b",
+    "workloads/append/reference.c": "3a3aa57fffffc50fc4fc59a228f80a4e4f491a48784112a6330a0b65acf33618",
+    "workloads/append/reference.h": "ab73f61d514269f6d10e62cc20626b0105cb8a363eb7fc569709d5682ce99a52",
+    "workloads/append/api.xl": "d086b2904c6aa1eb3475eedb0173b872cae92cad5d37f312d0e2f34122f3df32",
+    "workloads/append/xlang.package.json": "2898d02dc0fee46ca54473d0a1bdcdf4264b2c4aca679ae35dc4b7f5ec16d72c",
+    "workloads/append/library.xl": "d50a6686bb4a00d882c410822ea4b66b7b0655bfc1ec2aaf83d49d62bb65ce8a",
+    "workloads/reserve/workload.xl": "3037ffbc8f67c0829433807a6350c87431c7dddda35da49a7acc307c0eb7af39",
+    "workloads/reserve/reference.c": "27be1a9bf4ce10660e8bc549bde2ce30c25e1c658e0d074382e87eecfe4f7810",
+    "workloads/reserve/reference.h": "ab73f61d514269f6d10e62cc20626b0105cb8a363eb7fc569709d5682ce99a52",
+    "workloads/reserve/api.xl": "d086b2904c6aa1eb3475eedb0173b872cae92cad5d37f312d0e2f34122f3df32",
+    "workloads/reserve/xlang.package.json": "2898d02dc0fee46ca54473d0a1bdcdf4264b2c4aca679ae35dc4b7f5ec16d72c",
+    "workloads/reserve/library.xl": "59947c76cdfea058a5bdca95d373495f098120bc0ec627c125f47f757d09d266",
+    "workloads/offset/workload.xl": "27f2582d9f9aa2d9aa3e7e10847f4d019442634a9fcb5b2d57610f4dc48930de",
+    "workloads/offset/reference.c": "291c33e6a5d9c82e64c83f7a8a8b9fdad807c3fa1da6df42fca2a668e93ca7ef",
+    "workloads/offset/reference.h": "ab73f61d514269f6d10e62cc20626b0105cb8a363eb7fc569709d5682ce99a52",
+    "workloads/offset/api.xl": "ebc8907c8a600cc676ad879f02da9bb00871e53c0d3ea517fb78d5ac73580c9a",
+    "workloads/offset/xlang.package.json": "2898d02dc0fee46ca54473d0a1bdcdf4264b2c4aca679ae35dc4b7f5ec16d72c",
+    "workloads/offset/batch.xl": "4bb0070f2f38b90e24347ffedf64b1d217d9a47d73ea7c5c9d7e57eed23c7608",
+    "workloads/bytes/workload.xl": "73a0a0ee38cb4fe9bb5b00b5d04fd85b47d88965496a5ba4fe7fd7b91eaba47c",
+    "workloads/bytes/reference.c": "eebad9edd37df0b4bef599663e3761d06f45ffe1e0a051a031d5f0993e1f066f",
+    "workloads/bytes/reference.h": "ab73f61d514269f6d10e62cc20626b0105cb8a363eb7fc569709d5682ce99a52",
+    "workloads/bytes/api.xl": "ebc8907c8a600cc676ad879f02da9bb00871e53c0d3ea517fb78d5ac73580c9a",
+    "workloads/bytes/xlang.package.json": "2898d02dc0fee46ca54473d0a1bdcdf4264b2c4aca679ae35dc4b7f5ec16d72c",
+    "workloads/bytes/batch.xl": "48855ed5d125b3aca71af81269de04255c3b927f9b279f4ee697a81d5ba71b0d"
+  },
+  "commands": [
+    "python bench.py base",
+    "set XL_SIZE_VERSION=selected",
+    "python bench.py build",
+    "python prepare.py",
+    "python host.py",
+    "python verify_shared.py verify alloc",
+    "python corpus_shared.py",
+    "set CORE=8",
+    "python measure.py selected8 append reserve offset bytes",
+    "python xgedll.py selected8",
+    "python quiet.py isolated-throughput"
+  ],
+  "dependencies": "Local harness imports prior build and measurement helpers from adjacent xlang-verify-20261215, xlang-store-prefix-20261215 and xlang-i64-tail-20261215 directories. Run with original baseline and candidate sources, fixed runtime inputs and a fresh output directory."
+}
