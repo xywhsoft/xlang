@@ -638,6 +638,14 @@ int xllm_sessionStorageReference(size_t count, int scenario, const char* filenam
     return ok;
 }
 
+static bool statusEvent(void* data, const xllm_event* event)
+{
+    (void)data;
+    return event->eKind != XLLM_EVENT_RESPONSE_DONE || event->as.tResponse.uHttpStatus == 200;
+}
+
+static const xllm_stream_callbacks streamEvents = {.OnEvent = statusEvent};
+
 int xllm_sessionDriverReference(size_t count, int scenario, const char* url, XllmSessionSample* sample)
 {
     xllm_client_config config;
@@ -659,7 +667,7 @@ int xllm_sessionDriverReference(size_t count, int scenario, const char* url, Xll
     bool ok = client && second && owner && peer && empty &&
               xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hello");
     if (scenario == 107) xllmRequestSetDeadline(&request, 0);
-    if (scenario != 110 && ok) {
+    if (scenario != 110 && scenario != 172 && ok) {
         uint64_t turn = xllmSessionBeginTurn(owner);
         ok = turn && xllmSessionAddText(owner, turn, XLLM_ROLE_USER, "hello", 0);
     }
@@ -707,19 +715,20 @@ int xllm_sessionDriverReference(size_t count, int scenario, const char* url, Xll
             xllm_result status = xllmSessionDispatchRequest(owner, &request, NULL, &response, &issue);
             ok = status == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT;
             xllmResponseDestroy(response);
-        } else if (scenario == 108) {
+        } else if (scenario == 108 || scenario == 170) {
             xllm_response* response = NULL;
-            xllm_result status = xllmSessionDispatchRequest(owner, &request, NULL, &response, &issue);
+            xllm_result status = xllmSessionDispatchRequest(
+                owner, &request, scenario == 170 ? &streamEvents : NULL, &response, &issue);
             ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
             xllmResponseDestroy(response);
-        } else if (scenario == 109) {
+        } else if (scenario == 109 || scenario == 171) {
             xllm_response* response = NULL;
-            xllm_result status = xllmSessionComplete(owner, NULL, &response, &issue);
+            xllm_result status = xllmSessionComplete(owner, scenario == 171 ? &streamEvents : NULL, &response, &issue);
             ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
             xllmResponseDestroy(response);
-        } else if (scenario == 110) {
+        } else if (scenario == 110 || scenario == 172) {
             xllm_response* response = NULL;
-            xllm_result status = xllmSessionSend(owner, "hello", NULL, &response, &issue);
+            xllm_result status = xllmSessionSend(owner, "hello", scenario == 172 ? &streamEvents : NULL, &response, &issue);
             ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
             xllmResponseDestroy(response);
             ok = ok && xllmSessionClear(owner, &issue);
@@ -864,7 +873,7 @@ int xllm_sessionRunReference(size_t count, int scenario, const char* url, XllmSe
                 xllmRunSummaryUnit(&output);
             }
             result = xllmSessionRunWithTools(owner, scenario == 131 ? NULL : "one", &executor,
-                                              NULL, &loop, &output, &issue);
+                                              scenario == 173 ? &streamEvents : NULL, &loop, &output, &issue);
             ok = ok && result == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE &&
                  output.uToolCalls == 1 && output.uRounds == (scenario == 131 ? 1u : 2u);
         }

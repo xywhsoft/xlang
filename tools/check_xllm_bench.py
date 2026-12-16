@@ -22,7 +22,9 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                        "moveMessage", "moveTools", "copy4k", "borrow4k", "replaceTools", "clearTools",
                        "copyNine", "borrowNine", "borrowBoth",
                        "hookRequestSet", "hookClientSet", "hookSix", "hookCloneReject", "hookWireReject", "hookProbeReject",
-                       "hookReply", "hookWait", "hookDrop", "hookChange", "hookDefault", "hookReplace"),
+                       "hookReply", "hookWait", "hookDrop", "hookChange", "hookDefault", "hookReplace",
+                       "eventEmpty", "eventLength", "eventText", "eventUsage", "eventTools",
+                       "eventWait", "eventCancel", "eventFinalCancel", "eventClose"),
              "xllm-lifetime": ("openClient", "openBuiltin", "complete", "startWait"),
              "xllm-session": ("state", "safety", "output", "configOwner", "budgetOwner", "statsOwner",
                               "createSession", "createNamed", "invalidWindow", "copyConfig", "copyNamed",
@@ -56,7 +58,8 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                               "opsPlan", "opsSerialize", "opsPrompt", "opsReject", "opsCommit", "opsAuto",
                               "testOpen", "testSet", "testSwap", "testForward", "testFork", "testRebind",
                               "testBusy", "testTimeout", "testRead", "testComplete", "testSend", "testText", "testTools"),
-             "xllm-session-loopback": ("boundDispatch", "boundComplete", "boundSend", "runLoop", "runPause", "testProxy"),
+             "xllm-session-loopback": ("boundDispatch", "boundComplete", "boundSend", "runLoop", "runPause", "testProxy",
+                                      "streamDispatch", "streamComplete", "streamSend", "streamRounds"),
              "xllm-session-files": ("saveFile", "loadFile", "recoverFile", "attachJournal",
                                     "flushFile", "checkpointFile")}
 

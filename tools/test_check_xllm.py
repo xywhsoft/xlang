@@ -21,10 +21,42 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((71, 96), (97, 69)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((71, 103), (97, 69)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
+
+    def test_stream_abi(self):
+        source, table = self.units["xllm"]
+        mapping, constants, _ = language_mapping("xllm", table, source)
+        self.assertEqual([constants["XLLM_EVENT_" + key] for key in (
+            "RESPONSE_START", "TEXT_DELTA", "REASONING_DELTA", "TOOL_CALL_DELTA",
+            "BLOCK_META", "USAGE", "RESPONSE_DONE")], list(range(7)))
+        for symbol in ("xllmClientStart", "xllmClientComplete"):
+            self.assertIn("EventHandler onEvent", mapping[symbol]["overloads"][0]["language"])
+        for record in ("xllm_event", "xllm_stream_callbacks"):
+            damaged = copy.deepcopy(table)
+            fields = damaged["records"][record][0]["fieldDeclarations"]
+            if record == "xllm_event":
+                fields[1] = fields[1].replace("size_t iLen", "uint32_t iLen")
+            else:
+                fields.reverse()
+            with self.assertRaises(ValueError):
+                language_mapping("xllm", damaged, source)
+        damaged = copy.deepcopy(table)
+        proc = damaged["callbacks"]["xllm_event_fn"][0]
+        proc["declaration"] = proc["declaration"].replace("const xllm_event*", "xllm_event*")
+        with self.assertRaises(ValueError):
+            language_mapping("xllm", damaged, source)
+        for product, old, new in (("xllm", 'func(StreamEvent) as bool', 'func(StreamEvent) as c_int'),
+                                  ("xllm", "c_uint XLLM_EVENT_USAGE", "c_int XLLM_EVENT_USAGE"),
+                                  ("xllm", ',-1,"XL6XllmCallbackOwner",0,"first"', ',-1,"XL6XllmCallbackOwner",0'),
+                                  ("xllm-session", 'xl6SessionRunEventsDefault', 'xl6SessionRunDefault'),
+                                  ("xllm-session", 'xllm.EventHandler onEvent', 'xllm.EventHandler? onEvent')):
+            source, table = self.units[product]
+            self.assertIn(old, source)
+            with self.assertRaises(ValueError):
+                language_mapping(product, table, source.replace(old, new))
 
     def test_operation_hooks(self):
         source, table = self.units["xllm"]

@@ -1,0 +1,44 @@
+import "xllm" as m
+from "./stream_live.xl" import serve, openStreamClient
+
+class Arguments
+    string first = ""
+    string second = ""
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto worker = thread(func() as int
+        return serve(listener)
+    end)
+    auto client = openStreamClient(issue, listener)
+    auto request = m.Request.open()
+    request.stream = true
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    auto args = Arguments()
+    auto result = client.complete(request, issue, func(m.StreamEvent event) as bool
+        if event.kind != m.XLLM_EVENT_TOOL_CALL_DELTA then return true end
+        // 这里的两个工具共用一个内容块。按工具编号拼接参数。
+        auto part = event.argumentsDelta() ?? ""
+        if event.toolIndex() == 0 then
+            args.first += part
+        elseif event.toolIndex() == 1 then
+            args.second += part
+        end
+        return true
+    end)
+    if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    println(args.first, args.second)
+    return 0
+end

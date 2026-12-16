@@ -1,0 +1,33 @@
+import "xllm" as m
+from "./wire_replay.xl" import openLocal, question
+
+export func sample(m.HookClient client, m.Wire wire) as bool
+    return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+end
+
+class Meter
+    uint64 tokens = 0
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto client = openLocal(issue)
+    auto request = question()
+    assert request.setHooks(onResponseBody=sample)
+    auto meter = Meter()
+    auto result = client.complete(request, issue, func(m.StreamEvent event) as bool
+        // 保存需要的值。离开回调后，事件视图就失效了。
+        if event.kind == m.XLLM_EVENT_USAGE then
+            auto usage = event.usage()
+            meter.tokens = usage.uTotalTokens
+        end
+        return true
+    end)
+    if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    println(meter.tokens)
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    return 0
+end

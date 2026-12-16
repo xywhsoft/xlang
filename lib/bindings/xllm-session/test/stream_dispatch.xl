@@ -1,0 +1,56 @@
+import "xllm" as m
+import "xllm-session" as s
+
+class Seen
+    string words = ""
+    int done = 0
+end
+
+func replay(m.HookClient source, m.Wire wire) as bool
+    return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+end
+
+func check(m.Completion result, m.ModelError issue)
+    if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    assert client.setHooks(onResponseBody=replay)
+    auto writer = s.Session.openBound(client, issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto seen = Seen()
+    auto receive = func(m.StreamEvent event) as bool
+        if event.kind == m.XLLM_EVENT_TEXT_DELTA then
+            seen.words += event.text()
+        elseif event.kind == m.XLLM_EVENT_RESPONSE_DONE then
+            seen.done += 1
+        end
+        return true
+    end
+    check(writer.send("first", issue, receive), issue)
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "second")
+    check(writer.complete(issue, receive), issue)
+    check(writer.dispatchRequest(request, issue, receive), issue)
+    assert writer.setTestCall(func(s.TestRequest input, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+        if stream == null then throw RuntimeError "missing stream" end
+        assert stream.hasEvent
+        return output.forward(client, input, stream, failure)
+    end)
+    check(writer.dispatchRequest(request, issue, receive), issue)
+    assert seen.words == "welcomewelcomewelcomewelcome" and seen.done == 4
+    request.close()
+    client.close()
+    writer.close()
+    issue.close()
+    println("xllm-session model events, direct dispatch and test forwarding passed")
+    return 0
+end

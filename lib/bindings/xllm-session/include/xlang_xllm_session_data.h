@@ -390,6 +390,30 @@ static inline int xl6SessionSend(xllm_session* writer, const char* text,
     return 0;
 }
 
+static inline int xl6SessionDispatchRequestEvents(xllm_session* writer, const xllm_request* request, xllm_error* issue,
+    xllm_event_fn event, void* data, const XL6XllmCallbackOwner* owner, XL6XllmCompletion** output)
+{
+    (void)owner;
+    const xllm_stream_callbacks callbacks = {data, event};
+    return xl6SessionDispatchRequest(writer, request, &callbacks, output, issue);
+}
+
+static inline int xl6SessionSendEvents(xllm_session* writer, const char* text, xllm_error* issue,
+    xllm_event_fn event, void* data, const XL6XllmCallbackOwner* owner, XL6XllmCompletion** output)
+{
+    (void)owner;
+    const xllm_stream_callbacks callbacks = {data, event};
+    return xl6SessionSend(writer, text, &callbacks, output, issue);
+}
+
+static inline int xl6SessionCompleteEvents(xllm_session* writer, xllm_error* issue,
+    xllm_event_fn event, void* data, const XL6XllmCallbackOwner* owner, XL6XllmCompletion** output)
+{
+    (void)owner;
+    const xllm_stream_callbacks callbacks = {data, event};
+    return xl6SessionComplete(writer, &callbacks, output, issue);
+}
+
 static inline int xl6SessionFork(const xllm_session* session, xllm_error* issue, xllm_session** output)
 {
     XL6SessionForkRefs held;
@@ -712,8 +736,24 @@ bool xl6ToolSetImage(xllm_executor_result* output, const uint8_t* bytes, size_t 
 void xl6ToolClearImage(xllm_executor_result* output);
 void xl6RunSummaryRelease(xllm_run_summary* summary);
 #define xl6SessionRunDefault xl6SessionRun
-int xl6SessionRun(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
-                   const xllm_run_policy* options, xllm_run_summary** output);
+int xl6SessionRunWithStream(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
+    const xllm_run_policy* options, xllm_run_summary** output, const xllm_stream_callbacks* callbacks);
+
+static inline int xl6SessionRun(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
+                   const xllm_run_policy* options, xllm_run_summary** output)
+{
+    return xl6SessionRunWithStream(writer, issue, token, input, options, output, NULL);
+}
+
+#define xl6SessionRunEventsDefault xl6SessionRunEvents
+static inline int xl6SessionRunEvents(xllm_session* writer, xllm_error* issue, xvalue* token, xllm_event_fn event,
+    void* data, const XL6XllmCallbackOwner* owner, const XL6SessionRunInput* input,
+    const xllm_run_policy* options, xllm_run_summary** output)
+{
+    (void)owner;
+    const xllm_stream_callbacks callbacks = {data, event};
+    return xl6SessionRunWithStream(writer, issue, token, input, options, output, &callbacks);
+}
 
 /* Only the provider's immutable default table is returned by the
  * language class. Delegate selected stages from inside a callback. */

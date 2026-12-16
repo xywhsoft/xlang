@@ -154,7 +154,8 @@ static bool guardRound(xllm_session* writer, uint32_t round, const xllm_response
     return ok;
 }
 
-xllm_result xl6SessionNativeRun(xllm_session* writer, const XL6SessionRunInput* input,
+xllm_result xl6SessionNativeRunEvents(xllm_session* writer, const XL6SessionRunInput* input,
+    const xllm_stream_callbacks* callbacks,
     const xllm_run_policy* options, xcancel* cancel, xllm_run_summary* summary, xllm_error* issue)
 {
     XL6SessionRunState state = {input, writer, NULL, NULL};
@@ -173,7 +174,7 @@ xllm_result xl6SessionNativeRun(xllm_session* writer, const XL6SessionRunInput* 
         policy.pUserData = (void*)input;
     }
     bool manual = writer->pActiveCompaction != NULL;
-    xllm_result result = xllmSessionRunWithTools(writer, input->prompt, &executor, NULL, &policy, summary, issue);
+    xllm_result result = xllmSessionRunWithTools(writer, input->prompt, &executor, callbacks, &policy, summary, issue);
     if (state.content) xrtFree(state.content);
     if (state.image) xrtFree((void*)state.image);
     finishAutomatic(writer, manual);

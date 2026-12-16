@@ -1,0 +1,83 @@
+import "xllm" as m
+
+func replay(m.HookClient client, m.Wire wire) as bool
+    return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+end
+
+func live(c_uint stop)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        auto peer = listener.accept(6000)
+        auto buffer = Buffer()
+        while not string.contains(buffer.text(), "\"include_usage\":true}}")
+            auto part = peer.recv(4096, 5000)
+            assert part.length > 0 and buffer.append(part)
+        end
+        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 720\r\nX-Request-Id: id-1\r\nConnection: close\r\n\r\ndata: {\"id\":\"r2\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"plan\"},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"checking\",\"tool_calls\":[{\"index\":0,\"id\":\"a\",\"type\":\"function\",\"function\":{\"name\":\"today\",\"arguments\":\"{\\\"day\\\"\"}},{\"index\":1,\"id\":\"b\",\"type\":\"function\",\"function\":{\"name\":\"tomorrow\",\"arguments\":\"{\"}}]},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":1}\"}},{\"index\":1,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":4,\"total_tokens\":16,\"completion_tokens_details\":{\"reasoning_tokens\":2}}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+        peer.close()
+        return 0
+    end)
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(5000)
+    config.maxAttempts = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = true
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    auto result = client.complete(request, issue, func(m.StreamEvent event) as bool
+        return event.kind != stop
+    end)
+    assert result.result == m.XLLM_RESULT_CANCELLED and issue.code == m.XLLM_ERROR_CANCELLED
+    assert result.response == null
+    result.close()
+    request.close()
+    client.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    issue.close()
+end
+
+func offline(c_uint stop)
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    assert request.setHooks(onResponseBody=replay)
+    auto result = client.complete(request, issue, func(m.StreamEvent event) as bool
+        return event.kind != stop
+    end)
+    // The provider's JSON decoding failure keeps RESULT_ERROR. The
+    // diagnostic is CANCELLED in both this case and the final event.
+    assert issue.code == m.XLLM_ERROR_CANCELLED
+    if stop == m.XLLM_EVENT_TEXT_DELTA then
+        assert result.result == m.XLLM_RESULT_ERROR
+    else
+        assert result.result == m.XLLM_RESULT_CANCELLED
+    end
+    assert result.response == null
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+end
+
+func main(...) as int
+    offline(m.XLLM_EVENT_TEXT_DELTA)
+    offline(m.XLLM_EVENT_RESPONSE_DONE)
+    live(m.XLLM_EVENT_TEXT_DELTA)
+    live(m.XLLM_EVENT_RESPONSE_DONE)
+    println("xllm callback cancellation at parse and completion passed")
+    return 0
+end

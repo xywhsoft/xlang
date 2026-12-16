@@ -1,0 +1,75 @@
+import "xllm" as m
+
+class Events
+    string text = ""
+    string kinds = ""
+    int done = 0
+    m.StreamEvent? previous = null
+end
+
+func replay(m.HookClient client, m.Wire wire) as bool
+    return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"早安\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+end
+
+func runOnce(bool asyncStart)
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    assert request.setHooks(onResponseBody=replay)
+    auto seen = Events()
+    auto receive = func(m.StreamEvent event) as bool
+        seen.previous = event
+        seen.kinds += string(event.kind)
+        if event.kind == m.XLLM_EVENT_TEXT_DELTA then
+            assert event.byteLength() == 6 and event.block() == 0
+            seen.text += event.text()
+        elseif event.kind == m.XLLM_EVENT_USAGE then
+            auto usage = event.usage()
+            assert usage.uTotalTokens == 5
+        elseif event.kind == m.XLLM_EVENT_RESPONSE_DONE then
+            assert event.httpStatus() == 200
+            seen.done += 1
+        end
+        return true
+    end
+    if asyncStart then
+        auto pending = client.start(request, issue, receive)
+        if pending == null then throw RuntimeError issue.message end
+        request.close()
+        client.close()
+        auto waited = pending.wait(issue)
+        if waited.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+        waited.close()
+        pending.close()
+    else
+        auto result = client.complete(request, issue, receive)
+        if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+        result.close()
+        request.close()
+        client.close()
+    end
+    assert seen.kinds == "4156"
+    assert seen.text == "早安" and seen.done == 1
+    auto stale = seen.previous
+    if stale == null then throw RuntimeError "no event" end
+    bool expired = false
+    try
+        stale.httpStatus()
+    catch Error
+        expired = true
+    end
+    assert expired
+    issue.close()
+end
+
+func main(...) as int
+    runOnce(false)
+    runOnce(true)
+    println("xllm offline event delivery and expiration passed")
+    return 0
+end

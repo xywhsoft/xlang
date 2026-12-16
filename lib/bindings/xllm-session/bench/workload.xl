@@ -559,6 +559,10 @@ end
 
 extern "xllm_sessionDriverReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func driverReference(c_size count, c_int scenario, string url) as Sample
 
+func statusEvent(m.StreamEvent event) as bool
+    return event.kind != m.XLLM_EVENT_RESPONSE_DONE or event.httpStatus() == 200
+end
+
 func drivers(bool native, int count, c_int scenario, string url)
     if native then
         auto sample = driverReference(c_size(count), scenario, url)
@@ -582,7 +586,7 @@ func drivers(bool native, int count, c_int scenario, string url)
     auto request = m.Request.open()
     assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
     if scenario == 107 then request.setDeadline(uint64(0)) end
-    if scenario != 110 then
+    if scenario != 110 and scenario != 172 then
         auto turn = owner.beginTurn()
         assert turn != 0 and owner.addText(turn, m.XLLM_ROLE_USER, "hello")
     end
@@ -637,6 +641,19 @@ func drivers(bool native, int count, c_int scenario, string url)
             completion.close()
         elseif scenario == 110 then
             auto completion = owner.send("hello", issue)
+            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+            completion.close()
+            assert owner.clear(issue)
+        elseif scenario == 170 then
+            auto completion = owner.dispatchRequest(request, issue, statusEvent)
+            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+            completion.close()
+        elseif scenario == 171 then
+            auto completion = owner.complete(issue, statusEvent)
+            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+            completion.close()
+        elseif scenario == 172 then
+            auto completion = owner.send("hello", issue, statusEvent)
             assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
             completion.close()
             assert owner.clear(issue)
@@ -848,6 +865,11 @@ func toolRuns(bool native, int count, c_int scenario, string url)
             end
         elseif scenario == 130 then
             auto run = owner.runWithTools(issue, "one", listCount, countResult, model="override")
+            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+            assert run.toolCalls == 1 and run.rounds == 2
+            run.close()
+        elseif scenario == 173 then
+            auto run = owner.runWithTools(issue, statusEvent, "one", listCount, countResult, model="override")
             assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
             assert run.toolCalls == 1 and run.rounds == 2
             run.close()
@@ -1269,7 +1291,11 @@ func testRuns(bool native, int count, c_int scenario, string url)
 end
 
 func measure(bool native, int count, c_int scenario)
-    if scenario == 169 then
+    if scenario == 173 then
+        toolLoopback(native, count, scenario)
+        return
+    end
+    if scenario >= 169 and scenario <= 172 then
         driverLoopback(native, count, scenario)
         return
     end
@@ -1534,6 +1560,10 @@ func main(...) as int
     if name == "testText" then mode = 167 end
     if name == "testTools" then mode = 168 end
     if name == "testProxy" then mode = 169 end
+    if name == "streamDispatch" then mode = 170 end
+    if name == "streamComplete" then mode = 171 end
+    if name == "streamSend" then mode = 172 end
+    if name == "streamRounds" then mode = 173 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

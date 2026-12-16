@@ -502,6 +502,8 @@ bool xl6XllmTraceClient(const void* raw, XL6_ModuleOwnershipVisit visit, void* c
 static bool traceCall(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
 {
     const XL6XllmCall* call = raw;
+    if (call->streaming && !visit(((const XL6XllmStreamCall*)call)->events.reference, context))
+        return false;
     return xl6XllmTraceClient(call->client, visit, context) &&
            (!call->snapshot || visit(call->snapshot->owner.reference, context));
 }
@@ -689,10 +691,19 @@ static bool destroyClient(void* raw)
     return true;
 }
 
+static void dropEvents(const XL6XllmCallbackOwner* owner)
+{
+    xerror* previous = xrtTakeError();
+    (void)owner->Drop(owner->reference.Data);
+    if (previous) xrtSetErrorTake(previous);
+}
+
 void xl6XllmReleaseCall(XL6XllmCall* call)
 {
     if (!call) return;
+    /* Destroy waits for transport, timers and active callbacks. */
     xllmCallDestroy(call->native);
+    if (call->streaming) dropEvents(&((XL6XllmStreamCall*)call)->events);
     dropHooks(call->snapshot, 1);
     xl6XllmReleaseClient(call->client);
     xrtFree(call);
@@ -710,15 +721,15 @@ const XL6_ForeignViewDescriptorV1 xl6XllmCallPolicy = {
     .TraceRaw = traceCall, .Destroy = destroyCall, .DestroyUnadopted = destroyCall
 };
 
-int xl6XllmStart(XL6XllmClient* client, const xllm_request* request, const xllm_stream_callbacks* callbacks,
-                 XL6XllmCall** output, xllm_error* error)
+static int startCall(XL6XllmClient* client, const xllm_request* request, const xllm_stream_callbacks* callbacks,
+                     XL6XllmCall** output, xllm_error* error, const XL6XllmCallbackOwner* events)
 {
     *output = NULL;
     if (client->references == SIZE_MAX) {
         xrtSetErrorKind(XERR_RANGE);
         return -1;
     }
-    XL6XllmCall* call = xrtMalloc(sizeof(*call));
+    XL6XllmCall* call = xrtMalloc(events ? sizeof(XL6XllmStreamCall) : sizeof(*call));
     if (!call) {
         xrtSetErrorKind(XERR_MEMORY);
         return -1;
@@ -733,16 +744,42 @@ int xl6XllmStart(XL6XllmClient* client, const xllm_request* request, const xllm_
         xrtFree(call);
         return -1;
     }
+    if (events && !events->Hold(events->reference.Data)) {
+        xl6XllmReleaseClient(client);
+        dropHooks(snapshot, 1);
+        xrtFree(call);
+        return -1;
+    }
     xllm_call* native = xllmClientStart(client->native, request, callbacks, error);
     if (!native) {
+        if (events) dropEvents(events);
         xl6XllmReleaseClient(client);
         dropHooks(snapshot, 1);
         xrtFree(call);
         return 0;
     }
-    *call = (XL6XllmCall){native, client, false, snapshot};
+    *call = (XL6XllmCall){native, client, false, events != NULL, snapshot};
+    if (events) ((XL6XllmStreamCall*)call)->events = *events;
     *output = call;
     return 0;
+}
+
+int xl6XllmStart(XL6XllmClient* client, const xllm_request* request, const xllm_stream_callbacks* callbacks,
+                 XL6XllmCall** output, xllm_error* error)
+{
+    return startCall(client, request, callbacks, output, error, NULL);
+}
+
+int xl6XllmStartEvents(XL6XllmClient* client, const xllm_request* request, xllm_error* issue,
+    xllm_event_fn event, void* data, const XL6XllmCallbackOwner* owner, XL6XllmCall** output)
+{
+    if (!event || !data || !owner || !owner->reference.Data || !owner->Hold || !owner->Drop) {
+        *output = NULL;
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    const xllm_stream_callbacks callbacks = {data, event};
+    return startCall(client, request, &callbacks, output, issue, owner);
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XllmClientPolicy = {

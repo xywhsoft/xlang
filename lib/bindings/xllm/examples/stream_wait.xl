@@ -1,0 +1,25 @@
+import "xllm" as m
+from "./wire_replay.xl" import openLocal, question, replay
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto client = openLocal(issue)
+    auto request = question()
+    assert request.setHooks(onResponseBody=replay)
+    auto pending = client.start(request, issue, func(m.StreamEvent event) as bool
+        if event.kind == m.XLLM_EVENT_RESPONSE_DONE then
+            println(event.httpStatus())
+        end
+        return true
+    end)
+    if pending == null then throw RuntimeError issue.message end
+    // Call 持有回调。这个离线应答在 wait 里解析。
+    request.close()
+    client.close()
+    auto result = pending.wait(issue)
+    if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+    pending.close()
+    issue.close()
+    return 0
+end

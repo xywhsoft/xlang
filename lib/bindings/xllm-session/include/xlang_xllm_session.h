@@ -33,7 +33,8 @@ typedef struct XL6SessionRunInput {
     void* guardData;
 } XL6SessionRunInput;
 
-xllm_result xl6SessionNativeRun(xllm_session* writer, const XL6SessionRunInput* input,
+xllm_result xl6SessionNativeRunEvents(xllm_session* writer, const XL6SessionRunInput* input,
+    const xllm_stream_callbacks* callbacks,
     const xllm_run_policy* options, xcancel* cancel, xllm_run_summary* summary, xllm_error* issue);
 
 /* Stage-specific callbacks have one shared userdata argument. Keep

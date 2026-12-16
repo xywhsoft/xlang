@@ -1,0 +1,121 @@
+import "xllm" as m
+
+extern "xrtThreadCurrentId" @header("xrt_decl.h") @no_raise func current() as uint64
+
+class Seen
+    string sequence = ""
+    string location = ""
+    string words = ""
+    string reasoning = ""
+    string calls = ""
+    string left = ""
+    string right = ""
+    uint64 tokens = 0
+    string metadata = ""
+end
+
+func leaveBody(m.HookClient client, m.Wire wire) as bool
+    return true
+end
+
+func collect(bool deferred, bool asyncStart)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        auto peer = listener.accept(6000)
+        auto buffer = Buffer()
+        while not string.contains(buffer.text(), "\"include_usage\":true}}")
+            auto part = peer.recv(4096, 5000)
+            assert part.length > 0 and buffer.append(part)
+        end
+        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 720\r\nX-Request-Id: id-1\r\nConnection: close\r\n\r\ndata: {\"id\":\"r2\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"plan\"},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"checking\",\"tool_calls\":[{\"index\":0,\"id\":\"a\",\"type\":\"function\",\"function\":{\"name\":\"today\",\"arguments\":\"{\\\"day\\\"\"}},{\"index\":1,\"id\":\"b\",\"type\":\"function\",\"function\":{\"name\":\"tomorrow\",\"arguments\":\"{\"}}]},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":1}\"}},{\"index\":1,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":4,\"total_tokens\":16,\"completion_tokens_details\":{\"reasoning_tokens\":2}}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+        peer.close()
+        return 0
+    end)
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(5000)
+    config.maxAttempts = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = true
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    if deferred then assert request.setHooks(onResponseBody=leaveBody) end
+    auto seen = Seen()
+    auto caller = current()
+    auto events = func(m.StreamEvent event) as bool
+        auto kind = event.kind
+        seen.sequence += string(kind)
+        if current() == caller then
+            seen.location += "C"
+        else
+            seen.location += "W"
+        end
+        if kind == m.XLLM_EVENT_RESPONSE_START or kind == m.XLLM_EVENT_RESPONSE_DONE then
+            assert event.httpStatus() == 200 and (event.requestId() ?? "") == "id-1"
+        elseif kind == m.XLLM_EVENT_BLOCK_META then
+            seen.metadata += string(event.block()) + string(event.blockKind()) + string(event.blockEnd()) + " "
+        elseif kind == m.XLLM_EVENT_TEXT_DELTA then
+            seen.words += event.text()
+        elseif kind == m.XLLM_EVENT_REASONING_DELTA then
+            seen.reasoning += event.text()
+        elseif kind == m.XLLM_EVENT_USAGE then
+            auto usage = event.usage()
+            seen.tokens = usage.uTotalTokens
+        elseif kind == m.XLLM_EVENT_TOOL_CALL_DELTA then
+            seen.calls += string(event.toolIndex()) + "/" + string(event.block()) + "/" + (event.idDelta() ?? "") + "/" + (event.nameDelta() ?? "") + " "
+            if event.toolIndex() == 0 then
+                seen.left += event.argumentsDelta() ?? ""
+            else
+                seen.right += event.argumentsDelta() ?? ""
+            end
+        end
+        return true
+    end
+    if asyncStart then
+        auto pending = client.start(request, issue, events)
+        if pending == null then throw RuntimeError issue.message end
+        request.close()
+        client.close()
+        auto waited = pending.wait(issue)
+        if waited.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+        waited.close()
+        pending.close()
+    else
+        auto result = client.complete(request, issue, events)
+        if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+        result.close()
+        request.close()
+        client.close()
+    end
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    assert seen.sequence == "04241333356"
+    // The current transport emits the head on a worker. Completion
+    // runs on the waiting thread, as does parsing after a body hook.
+    if deferred then
+        assert seen.location == "WCCCCCCCCCC"
+    else
+        assert seen.location == "WWWWWWWWWWC"
+    end
+    assert seen.words == "checking" and seen.reasoning == "plan" and seen.tokens == 16
+    assert seen.metadata == "01false 10false "
+    assert seen.calls == "0/2/a/today 1/2/b/tomorrow 0/2// 1/2// "
+    assert seen.left == "{\"day\":1}" and seen.right == "{}"
+    issue.close()
+end
+
+func main(...) as int
+    collect(false, false)
+    collect(false, true)
+    collect(true, false)
+    collect(true, true)
+    println("xllm live SSE event arms and deferred parsing passed")
+    return 0
+end

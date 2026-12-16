@@ -1,0 +1,88 @@
+import concurrent
+import "xllm" as m
+import "xllm-session" as s
+export func listTools(s.ToolList request) as bool
+    assert request.toolCount == 0 and (request.messageCount == 1 or request.messageCount == 3)
+    return request.addTool("count", "count", "{\"type\":\"object\"}", false)
+end
+
+export func execute(s.ToolCall call, s.ToolContext context, s.ToolResult result) as bool
+    assert (call.id ?? "") == "c1" and (call.name ?? "") == "count"
+    assert (call.argumentsJson ?? "") == "{}"
+    assert context.round == 1 and context.turn == 1 and not context.cancelled()
+    result.setTextCopy("count = " + string(context.round))
+    result.success = true
+    return true
+end
+
+func checkRound(s.RoundSession writer, c_uint round, s.RoundResponse response, c_size pending) as bool
+    assert writer.currentTurn == 1 and writer.entryCount == 2 and writer.pendingToolCallCount == 1
+    assert (response.toolNameAt(c_size(0)) ?? "") == "count"
+    assert round == 1 and pending == 1 and response.toolCallCount == 1
+    assert response.usage.uTotalTokens == 5
+    return true
+end
+
+class Stats
+    int calls = 0
+    int done = 0
+    string words = ""
+    string name = ""
+end
+
+func runBoth(bool token)
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto seen = Stats()
+    assert client.setHooks(onResponseBody=func(m.HookClient source, m.Wire wire) as bool
+        seen.calls += 1
+        if seen.calls == 1 then
+            return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"count\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+        end
+        return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+    end)
+    auto writer = s.Session.openBound(client, issue)
+    if writer == null then throw RuntimeError issue.message end
+    client.close()
+    auto receive = func(m.StreamEvent event) as bool
+        if event.kind == m.XLLM_EVENT_TEXT_DELTA then
+            seen.words += event.text()
+        elseif event.kind == m.XLLM_EVENT_RESPONSE_DONE then
+            seen.done += 1
+        elseif event.kind == m.XLLM_EVENT_TOOL_CALL_DELTA then
+            seen.name += (event.nameDelta() ?? "")
+        end
+        return true
+    end
+    if token then
+        auto stop = CancellationSource()
+        auto summary = writer.runWithTools(issue, stop.token, receive, "hello", listTools, execute, checkRound, "override")
+        verify(summary, issue)
+    else
+        auto summary = writer.runWithTools(issue, receive, "hello", listTools, execute, checkRound, "override")
+        verify(summary, issue)
+    end
+    assert writer.entryCount == 4
+    writer.close()
+    assert seen.calls == 2 and seen.done == 2
+    assert seen.words == "welcome" and seen.name == "count"
+    issue.close()
+end
+
+func verify(s.RunSummary summary, m.ModelError issue)
+    if summary.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    assert summary.rounds == 2 and summary.toolCalls == 1
+    assert not summary.stoppedByPolicy and (summary.finalText ?? "") == "welcome"
+    assert summary.lastUsage.uTotalTokens == 5
+    summary.close()
+end
+
+func main(...) as int
+    runBoth(false)
+    runBoth(true)
+    println("xllm-session event delivery through tool execution and the final answer passed")
+    return 0
+end

@@ -433,8 +433,105 @@ static int hooksReference(size_t count, int scenario, XllmSample* sample)
     return ok;
 }
 
+static bool acceptEvent(void* data, const xllm_event* event)
+{
+    (void)data;
+    (void)event;
+    return true;
+}
+
+static bool eventLength(void* data, const xllm_event* event)
+{
+    (void)data;
+    return event->eKind != XLLM_EVENT_TEXT_DELTA || event->as.tText.iLen == 7;
+}
+
+static bool eventText(void* data, const xllm_event* event)
+{
+    (void)data;
+    return event->eKind != XLLM_EVENT_TEXT_DELTA ||
+           (event->as.tText.iLen == 7 && !memcmp(event->as.tText.sData, "welcome", 7));
+}
+
+static bool eventUsage(void* data, const xllm_event* event)
+{
+    (void)data;
+    return event->eKind != XLLM_EVENT_USAGE || event->as.tUsage.uTotalTokens == 5;
+}
+
+static bool eventTools(void* data, const xllm_event* event)
+{
+    (void)data;
+    return event->eKind != XLLM_EVENT_TOOL_CALL_DELTA ||
+           (event->as.tToolCall.sArgumentsDelta && !strcmp(event->as.tToolCall.sArgumentsDelta, "{}"));
+}
+
+static bool cancelDelta(void* data, const xllm_event* event)
+{
+    (void)data;
+    return event->eKind != XLLM_EVENT_TEXT_DELTA;
+}
+
+static bool cancelDone(void* data, const xllm_event* event)
+{
+    (void)data;
+    return event->eKind != XLLM_EVENT_RESPONSE_DONE;
+}
+
+static int eventsReference(size_t count, int scenario, XllmSample* sample)
+{
+    xllm_client_config config;
+    xllm_error issue;
+    xllmClientConfigInit(&config);
+    xllmErrorInit(&issue);
+    config.sBaseUrl = "http://127.0.0.1:1/v1";
+    config.sModel = "local";
+    config.sReasoningEffort = NULL;
+    xllm_client* client = xllmClientCreate(&config, &issue);
+    if (!client) return 0;
+    xllm_request request;
+    xllmRequestInit(&request);
+    request.bStream = false;
+    bool ok = xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hi");
+    xllm_hooks hooks = {.pOnResponseBody = scenario == 106 ? modelTools : modelReply};
+    request.pHooks = &hooks;
+    const xllm_event_fn handlers[] = {acceptEvent, eventLength, eventText, eventUsage, eventTools,
+                                      acceptEvent, cancelDelta, cancelDone, acceptEvent};
+    const xllm_stream_callbacks callbacks = {.OnEvent = handlers[scenario - 102]};
+    XllmSample before;
+    xllmSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        xllm_response* output = NULL;
+        if (scenario == 107 || scenario == 110) {
+            xllm_call* call = xllmClientStart(client, &request, &callbacks, &issue);
+            if (!call) { ok = false; break; }
+            if (scenario == 107) {
+                ok = xllmCallWait(call, &output, &issue) == XLLM_RESULT_OK;
+                xllmResponseDestroy(output);
+            }
+            xllmCallDestroy(call);
+        } else {
+            xllm_result result = xllmClientComplete(client, &request, &callbacks, &output, &issue);
+            if (scenario == 108) ok = result == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_CANCELLED;
+            else if (scenario == 109) ok = result == XLLM_RESULT_CANCELLED && issue.eCode == XLLM_ERROR_CANCELLED;
+            else ok = result == XLLM_RESULT_OK;
+            xllmResponseDestroy(output);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xllmSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xllmRequestUnit(&request);
+    xllmClientDestroy(client);
+    return ok;
+}
+
 int xllmReference(size_t count, int scenario, XllmSample* sample)
 {
+    if (scenario >= 102) return eventsReference(count, scenario, sample);
     if (scenario >= 90) return hooksReference(count, scenario, sample);
     if (scenario >= 81) return viewReference(count, scenario, sample);
     if (scenario >= 61) return historyReference(count, scenario, sample);

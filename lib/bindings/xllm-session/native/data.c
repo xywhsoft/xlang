@@ -577,8 +577,8 @@ const XL6_ForeignViewDescriptorV1 xl6RunOptionsPolicy = {
     .Destroy = destroyRecord, .DestroyUnadopted = destroyRecord
 };
 
-int xl6SessionRun(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
-                   const xllm_run_policy* options, xllm_run_summary** output)
+int xl6SessionRunWithStream(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
+    const xllm_run_policy* options, xllm_run_summary** output, const xllm_stream_callbacks* callbacks)
 {
     *output = NULL;
     XL6_NativeHandleAccessV1 access = {0};
@@ -595,7 +595,7 @@ int xl6SessionRun(xllm_session* writer, xllm_error* issue, xvalue* token, const 
     }
     XL6XllmOperation operation;
     xl6XllmEnter(&operation, xl6SessionGetDriver(writer).client, writer);
-    result->status = xl6SessionNativeRun(writer, input, options, token ? access.raw : NULL, &result->summary, issue);
+    result->status = xl6SessionNativeRunEvents(writer, input, callbacks, options, token ? access.raw : NULL, &result->summary, issue);
     result->transportError = xl6XllmTakeInterruption(result->status);
     xl6XllmLeave(&operation);
     const xerror* error = xrtGetError();

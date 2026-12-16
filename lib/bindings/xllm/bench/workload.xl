@@ -739,6 +739,80 @@ func measureHooks(int count, c_int scenario)
     issue.close()
 end
 
+func acceptEvent(p.StreamEvent event) as bool
+    return true
+end
+
+func eventLength(p.StreamEvent event) as bool
+    return event.kind != p.XLLM_EVENT_TEXT_DELTA or event.byteLength() == 7
+end
+
+func eventText(p.StreamEvent event) as bool
+    return event.kind != p.XLLM_EVENT_TEXT_DELTA or event.text() == "welcome"
+end
+
+func eventUsage(p.StreamEvent event) as bool
+    return event.kind != p.XLLM_EVENT_USAGE or event.usage().uTotalTokens == 5
+end
+
+func eventTools(p.StreamEvent event) as bool
+    return event.kind != p.XLLM_EVENT_TOOL_CALL_DELTA or (event.argumentsDelta() ?? "") == "{}"
+end
+
+func cancelDelta(p.StreamEvent event) as bool
+    return event.kind != p.XLLM_EVENT_TEXT_DELTA
+end
+
+func cancelDone(p.StreamEvent event) as bool
+    return event.kind != p.XLLM_EVENT_RESPONSE_DONE
+end
+
+func measureEvents(int count, c_int scenario, p.EventHandler onEvent)
+    auto issue = p.ModelError.open()
+    auto config = p.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = p.Request.open()
+    request.stream = false
+    assert request.addTextMessage(p.XLLM_ROLE_USER, "hi")
+    if scenario == 106 then
+        assert request.setHooks(onResponseBody=fixedTools)
+    else
+        assert request.setHooks(onResponseBody=fixedReply)
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 107 or scenario == 110 then
+            auto call = client.start(request, issue, onEvent)
+            if call == null then throw RuntimeError issue.message end
+            if scenario == 107 then
+                auto waited = call.wait(issue)
+                assert waited.result == p.XLLM_RESULT_OK
+                waited.close()
+            end
+            call.close()
+        else
+            auto result = client.complete(request, issue, onEvent)
+            if scenario == 108 then
+                assert result.result == p.XLLM_RESULT_ERROR and issue.code == p.XLLM_ERROR_CANCELLED
+            elseif scenario == 109 then
+                assert result.result == p.XLLM_RESULT_CANCELLED and issue.code == p.XLLM_ERROR_CANCELLED
+            else
+                assert result.result == p.XLLM_RESULT_OK
+            end
+            result.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    request.close()
+    client.close()
+    issue.close()
+end
+
 func measure(bool native, int count, c_int scenario)
     if (scenario >= 52 and scenario <= 60) or scenario == 71 or (scenario >= 74 and scenario <= 80) then
         measureCompletion(native, count, scenario)
@@ -749,7 +823,34 @@ func measure(bool native, int count, c_int scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
         return
     end
-    if scenario >= 90 then
+    if scenario == 102 then
+        measureEvents(count, scenario, acceptEvent)
+        return
+    elseif scenario == 103 then
+        measureEvents(count, scenario, eventLength)
+        return
+    elseif scenario == 104 then
+        measureEvents(count, scenario, eventText)
+        return
+    elseif scenario == 105 then
+        measureEvents(count, scenario, eventUsage)
+        return
+    elseif scenario == 106 then
+        measureEvents(count, scenario, eventTools)
+        return
+    elseif scenario == 107 then
+        measureEvents(count, scenario, acceptEvent)
+        return
+    elseif scenario == 108 then
+        measureEvents(count, scenario, cancelDelta)
+        return
+    elseif scenario == 109 then
+        measureEvents(count, scenario, cancelDone)
+        return
+    elseif scenario == 110 then
+        measureEvents(count, scenario, acceptEvent)
+        return
+    elseif scenario >= 90 then
         measureHooks(count, scenario)
         return
     elseif scenario >= 81 then
@@ -912,6 +1013,15 @@ func main(...) as int
     if name == "hookChange" then mode = 99 end
     if name == "hookDefault" then mode = 100 end
     if name == "hookReplace" then mode = 101 end
+    if name == "eventEmpty" then mode = 102 end
+    if name == "eventLength" then mode = 103 end
+    if name == "eventText" then mode = 104 end
+    if name == "eventUsage" then mode = 105 end
+    if name == "eventTools" then mode = 106 end
+    if name == "eventWait" then mode = 107 end
+    if name == "eventCancel" then mode = 108 end
+    if name == "eventFinalCancel" then mode = 109 end
+    if name == "eventClose" then mode = 110 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

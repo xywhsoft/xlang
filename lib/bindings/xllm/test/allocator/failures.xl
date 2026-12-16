@@ -178,6 +178,43 @@ func requestText()
     end
 end
 
+func streamFailures()
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    assert client.setHooks(onResponseBody=func(m.HookClient source, m.Wire wire) as bool
+        return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+    end)
+    auto events = func(m.StreamEvent event) as bool
+        if event.kind == m.XLLM_EVENT_TEXT_DELTA then
+            assert event.text() == "welcome"
+        end
+        return true
+    end
+    auto before = live()
+    for i in range(3)
+        failAfter(c_size(i))
+        auto failed = client.start(request, issue, events)
+        bool hit = disarm()
+        assert hit and failed == null and issue.code == m.XLLM_ERROR_OUT_OF_MEMORY and live() == before
+        auto next = client.start(request, issue, events)
+        if next == null then throw RuntimeError issue.message end
+        auto result = next.wait(issue)
+        assert result.result == m.XLLM_RESULT_OK
+        result.close()
+        next.close()
+        assert live() == before
+    end
+    client.close()
+    request.close()
+    issue.close()
+end
+
 func startFailures()
     auto config = m.ClientConfig.open()
     auto issue = m.ModelError.open()
@@ -738,6 +775,8 @@ func main(...) as int
     transferFailures()
     assert live() == 0
     resultFailures()
+    assert live() == 0
+    streamFailures()
     assert live() == 0
     startFailures()
     assert live() == 0

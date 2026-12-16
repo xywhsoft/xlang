@@ -242,8 +242,14 @@ typedef struct XL6XllmCall {
     xllm_call* native;
     XL6XllmClient* client;
     bool waited;
+    bool streaming;
     XL6XllmHooks* snapshot;
 } XL6XllmCall;
+
+typedef struct XL6XllmStreamCall {
+    XL6XllmCall base;
+    XL6XllmCallbackOwner events;
+} XL6XllmStreamCall;
 
 struct XL6XllmOperation {
     XL6XllmClient* client;
@@ -434,6 +440,94 @@ static inline int xl6XllmComplete(XL6XllmClient* client, const xllm_request* req
     xl6XllmLeave(&operation);
     return 0;
 }
+
+/* xllm_event.as is a tagged union. Check the tag before reading an
+ * arm, including when the wrong field has the same machine width. */
+static inline int xl6XllmWrongEvent(void)
+{
+    xrtSetErrorKind(XERR_STATE);
+    return 0;
+}
+
+static inline int xl6XllmEventBlock(const xllm_event* event, size_t* output)
+{
+    switch (event->eKind) {
+    case XLLM_EVENT_TEXT_DELTA:
+    case XLLM_EVENT_REASONING_DELTA: *output = event->as.tText.iBlock; break;
+    case XLLM_EVENT_TOOL_CALL_DELTA: *output = event->as.tToolCall.iBlock; break;
+    case XLLM_EVENT_BLOCK_META: *output = event->as.tBlockMeta.iBlock; break;
+    default: return xl6XllmWrongEvent();
+    }
+    return 1;
+}
+
+static inline bool xl6XllmTextEvent(const xllm_event* event)
+{
+    return event->eKind == XLLM_EVENT_TEXT_DELTA || event->eKind == XLLM_EVENT_REASONING_DELTA;
+}
+
+static inline int xl6XllmEventText(const xllm_event* event, xstrview* output)
+{
+    if (!xl6XllmTextEvent(event)) return xl6XllmWrongEvent();
+    *output = (xstrview){event->as.tText.sData, event->as.tText.iLen};
+    return 1;
+}
+
+static inline int xl6XllmEventLength(const xllm_event* event, size_t* output)
+{
+    if (!xl6XllmTextEvent(event)) return xl6XllmWrongEvent();
+    *output = event->as.tText.iLen;
+    return 1;
+}
+
+#define XL6_XLLM_EVENT_FIELD(name, kind, type, field)                                      \
+    static inline int xl6XllmEvent##name(const xllm_event* event, type* output)            \
+    {                                                                                       \
+        if (event->eKind != XLLM_EVENT_##kind) return xl6XllmWrongEvent();                    \
+        *output = event->as.field;                                                           \
+        return 1;                                                                            \
+    }
+
+XL6_XLLM_EVENT_FIELD(Tool, TOOL_CALL_DELTA, size_t, tToolCall.iIndex)
+XL6_XLLM_EVENT_FIELD(ToolId, TOOL_CALL_DELTA, const char*, tToolCall.sIdDelta)
+XL6_XLLM_EVENT_FIELD(ToolName, TOOL_CALL_DELTA, const char*, tToolCall.sNameDelta)
+XL6_XLLM_EVENT_FIELD(ToolArguments, TOOL_CALL_DELTA, const char*, tToolCall.sArgumentsDelta)
+XL6_XLLM_EVENT_FIELD(BlockKind, BLOCK_META, unsigned int, tBlockMeta.eKind)
+XL6_XLLM_EVENT_FIELD(BlockEnd, BLOCK_META, bool, tBlockMeta.bEnd)
+XL6_XLLM_EVENT_FIELD(Usage, USAGE, xllm_usage, tUsage)
+#undef XL6_XLLM_EVENT_FIELD
+
+static inline bool xl6XllmResponseEvent(const xllm_event* event)
+{
+    return event->eKind == XLLM_EVENT_RESPONSE_START || event->eKind == XLLM_EVENT_RESPONSE_DONE;
+}
+
+static inline int xl6XllmEventStatus(const xllm_event* event, unsigned int* output)
+{
+    if (!xl6XllmResponseEvent(event)) return xl6XllmWrongEvent();
+    *output = event->as.tResponse.uHttpStatus;
+    return 1;
+}
+
+static inline int xl6XllmEventRequestId(const xllm_event* event, const char** output)
+{
+    if (!xl6XllmResponseEvent(event)) return xl6XllmWrongEvent();
+    *output = event->as.tResponse.sRequestId;
+    return 1;
+}
+
+/* Complete destroys all native attempts before returning. The generated
+ * callback owner lives through this call, including transport callbacks. */
+static inline int xl6XllmCompleteEvents(XL6XllmClient* client, const xllm_request* request, xllm_error* issue,
+    xllm_event_fn event, void* data, const XL6XllmCallbackOwner* owner, XL6XllmCompletion** output)
+{
+    (void)owner;
+    const xllm_stream_callbacks callbacks = {data, event};
+    return xl6XllmComplete(client, request, &callbacks, output, issue);
+}
+
+int xl6XllmStartEvents(XL6XllmClient* client, const xllm_request* request, xllm_error* issue,
+    xllm_event_fn event, void* data, const XL6XllmCallbackOwner* owner, XL6XllmCall** output);
 
 static inline int xl6XllmWait(XL6XllmCall* call, XL6XllmCompletion** output, xllm_error* error)
 {

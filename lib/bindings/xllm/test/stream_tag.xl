@@ -1,0 +1,53 @@
+import "xllm" as m
+
+class Counters
+    int rejected = 0
+    int events = 0
+end
+
+func replay(m.HookClient source, m.Wire wire) as bool
+    return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    assert request.setHooks(onResponseBody=replay)
+    auto seen = Counters()
+    auto reply = client.complete(request, issue, func(m.StreamEvent event) as bool
+        seen.events += 1
+        try
+            event.toolIndex()
+        catch Error
+            seen.rejected += 1
+        end
+        try
+            if event.kind == m.XLLM_EVENT_BLOCK_META then
+                event.text()
+            elseif event.kind == m.XLLM_EVENT_TEXT_DELTA then
+                event.blockEnd()
+            elseif event.kind == m.XLLM_EVENT_USAGE then
+                event.httpStatus()
+            else
+                event.usage()
+            end
+        catch Error
+            seen.rejected += 1
+        end
+        return true
+    end)
+    if reply.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    assert seen.events == 4 and seen.rejected == 8
+    reply.close()
+    request.close()
+    client.close()
+    issue.close()
+    println("xllm event union rejects unrelated fields passed")
+    return 0
+end

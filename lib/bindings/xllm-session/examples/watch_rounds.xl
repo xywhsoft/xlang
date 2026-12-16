@@ -1,0 +1,44 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./dispatch_local.xl" import openLocalSession
+from "./tool_rounds.xl" import listTools, execute, serveRounds
+
+class Observed
+    string tool = ""
+    string answer = ""
+    int finished = 0
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto worker = thread(func() as int
+        return serveRounds(listener)
+    end)
+    auto writer = openLocalSession(issue, listener)
+    auto seen = Observed()
+    auto receive = func(m.StreamEvent event) as bool
+        // 每个模型应答都有完成事件。工具执行之后还会有下一轮。
+        if event.kind == m.XLLM_EVENT_TOOL_CALL_DELTA then
+            seen.tool += event.nameDelta() ?? ""
+        elseif event.kind == m.XLLM_EVENT_TEXT_DELTA then
+            seen.answer += event.text()
+        elseif event.kind == m.XLLM_EVENT_RESPONSE_DONE then
+            seen.finished += 1
+        end
+        return true
+    end
+    auto run = writer.runWithTools(issue, receive, "第几轮？", listTools, execute, model="override")
+    if run.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    println(seen.tool, seen.answer, seen.finished)
+    run.close()
+    writer.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

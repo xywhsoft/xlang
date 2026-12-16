@@ -29,6 +29,7 @@ VERSION = {"xllm": ("3.2.0", "1"), "xllm-session": ("3.0.0-dev", "2")}
 
 def data_mapping(table, expected, functions):
     fields = {
+        "xllm_stream_callbacks": ["void* pUserData", "xllm_event_fn OnEvent"],
         "xllm_wire": ["uint32_t uAttempt", "uint32_t uHttpStatus", "char* sBody", "size_t iBodySize",
                       "size_t iBodyCapacity", "uint32_t uReserved[4]"],
         "xllm_hooks": [
@@ -128,6 +129,21 @@ def data_mapping(table, expected, functions):
     for key, members in fields.items():
         if [row["fieldDeclarations"] for row in table["records"][key]] != [members]:
             raise ValueError(f"unexpected {key} fields")
+
+    event = [
+        "xllm_event_kind eKind",
+        "union { struct { size_t iBlock; const char* sData; size_t iLen; } tText; "
+        "struct { size_t iIndex; size_t iBlock; const char* sIdDelta; const char* sNameDelta; "
+        "const char* sArgumentsDelta; } tToolCall; "
+        "struct { size_t iBlock; xllm_block_kind eKind; bool bEnd; } tBlockMeta; "
+        "xllm_usage tUsage; struct { uint32_t uHttpStatus; const char* sRequestId; } tResponse; } as",
+    ]
+    if [[" ".join(field.split()) for field in row["fieldDeclarations"]]
+            for row in table["records"]["xllm_event"]] != [event]:
+        raise ValueError("unexpected xllm_event fields")
+    if single(table["callbacks"]["xllm_event_fn"]) != (
+            "typedef bool (*xllm_event_fn)(void* pUserData, const xllm_event* pEvent);"):
+        raise ValueError("unexpected xllm_event_fn signature")
 
     def remember(symbol, result, types, method, declaration, conversion):
         actual = single(table["functions"][symbol])
@@ -231,6 +247,23 @@ def data_mapping(table, expected, functions):
         'extern "xl6XllmRequestRollback" @header("xlang_xllm_data.h") @no_raise func _dropRequest(Request request)',
     ])
     expected.extend([
+        'export extern "const xllm_event*" class StreamEvent @header("xlang_xllm_data.h") @lifetime("callback")',
+        'native point handle',
+        'extern "eKind" @c_field get kind() as c_uint',
+        'extern "xl6XllmEventBlock" @no_raise @c_output(1,1) func block() as c_size',
+        'extern "xl6XllmEventText" @no_raise @c_output(1,1) @c_output_view(1,"text") func text() as string',
+        'extern "xl6XllmEventLength" @no_raise @c_output(1,1) func byteLength() as c_size',
+        'extern "xl6XllmEventTool" @no_raise @c_output(1,1) func toolIndex() as c_size',
+        'extern "xl6XllmEventToolId" @no_raise @c_output(1,1) @c_output_view(1,"cstring") func idDelta() as string?',
+        'extern "xl6XllmEventToolName" @no_raise @c_output(1,1) @c_output_view(1,"cstring") func nameDelta() as string?',
+        'extern "xl6XllmEventToolArguments" @no_raise @c_output(1,1) @c_output_view(1,"cstring") func argumentsDelta() as string?',
+        'extern "xl6XllmEventBlockKind" @no_raise @c_output(1,1) func blockKind() as c_uint',
+        'extern "xl6XllmEventBlockEnd" @no_raise @c_output(1,1) func blockEnd() as bool',
+        'extern "xl6XllmEventUsage" @no_raise @c_output(1,1) func usage() as Usage',
+        'extern "xl6XllmEventStatus" @no_raise @c_output(1,1) func httpStatus() as c_uint',
+        'extern "xl6XllmEventRequestId" @no_raise @c_output(1,1) @c_output_view(1,"cstring") func requestId() as string?',
+        'end',
+        'export typedef EventHandler = func(StreamEvent) as bool',
         'export extern "xllm_client*" class HookClient @header("xlang_xllm_data.h") @lifetime("callback")',
         'native point handle',
         'extern "xl6XllmHookModel" @no_raise @c_const(0) @c_result("cstring") get model() as string?',
@@ -616,6 +649,13 @@ def data_mapping(table, expected, functions):
     remember("xllmClientComplete", "xllm_result", [ptr, "const xllm_request*", "const xllm_stream_callbacks*",
              "xllm_response**", "xllm_error*"], "complete", "complete(Request request, ModelError issue) as Completion",
              "synchronous collection, NULL callbacks, preserve result, response and diagnostic")
+    remember("xllmClientStart", "xllm_call*", [ptr, "const xllm_request*", "const xllm_stream_callbacks*",
+             "xllm_error*"], "start", "start(Request request, ModelError issue, EventHandler onEvent) as Call?",
+             "hold event callback and client until native destroy drains transport callbacks")
+    remember("xllmClientComplete", "xllm_result", [ptr, "const xllm_request*", "const xllm_stream_callbacks*",
+             "xllm_response**", "xllm_error*"], "complete",
+             "complete(Request request, ModelError issue, EventHandler onEvent) as Completion",
+             "event handler spans native attempts, callback-scoped event, preserve result and diagnostic")
     expected.extend([
         'extern "xl6XllmReleaseClient" @header("xlang_xllm_data.h") @no_raise func _dropClient(Client item)',
         'extern "xllmFree" @header("xlang_xllm_data.h") @no_raise func _freeJson(point data)',
@@ -625,6 +665,8 @@ def data_mapping(table, expected, functions):
         'extern "xl6XllmStart" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropCall) func start(Request request, ModelError issue) as Call?',
         'extern "xl6XllmComplete" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") '
         '@c_result("owned_view") @factory(3,0,_dropCompletion) func complete(Request request, ModelError issue) as Completion',
+        'extern "xl6XllmStartEvents" @no_raise @c_const(1) @c_owned_callback(2,-1,"XL6XllmCallbackOwner",0,"first") @c_result("owned_view") @factory(6,0,_dropCall) func start(Request request, ModelError issue, EventHandler onEvent) as Call?',
+        'extern "xl6XllmCompleteEvents" @no_raise @c_const(1) @c_owned_callback(2,-1,"XL6XllmCallbackOwner",0,"first") @c_result("owned_view") @factory(6,0,_dropCompletion) func complete(Request request, ModelError issue, EventHandler onEvent) as Completion',
         'extern "xl6XllmClientCopyProfile" @no_raise @c_const(0) @c_output(2,1) '
         'func copyModelProfile(ModelProfile output) as bool',
     ])
@@ -1388,12 +1430,17 @@ def session_methods(table, expected, functions):
         'extern "xl6SessionBindClient" @no_raise func bindClient(xllm.Client client) as bool',
         'extern "xl6SessionForwardDriver" @no_raise @c_const(1) func forwardDriver(Session source) as bool',
         'extern "xl6SessionDispatchRequest" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func dispatchRequest(xllm.Request request, xllm.ModelError issue) as xllm.Completion',
+        'extern "xl6SessionDispatchRequestEvents" @no_raise @c_const(1) @c_owned_callback(2,-1,"XL6XllmCallbackOwner",0,"first") @c_result("owned_view") @factory(6,0,_dropSessionCompletion) func dispatchRequest(xllm.Request request, xllm.ModelError issue, xllm.EventHandler onEvent) as xllm.Completion',
         'extern "xl6SessionComplete" @no_raise @c_null(1,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(2,0,_dropSessionCompletion) func complete(xllm.ModelError issue) as xllm.Completion',
+        'extern "xl6SessionCompleteEvents" @no_raise @c_owned_callback(1,-1,"XL6XllmCallbackOwner",0,"first") @c_result("owned_view") @factory(5,0,_dropSessionCompletion) func complete(xllm.ModelError issue, xllm.EventHandler onEvent) as xllm.Completion',
         'extern "xl6SessionSetStrategy" @no_raise @c_pack(1,"xllm_compaction_ops",0,7) @c_pack_callback_group(1,"pUserData",2,"optional") @c_pack_field(1,"pShouldCompact",0,"owned_callback") @c_pack_field(1,"pPlan",1,"owned_callback") @c_pack_field(1,"pSerialize",2,"owned_callback") @c_pack_field(1,"pBuildPrompt",3,"owned_callback") @c_pack_field(1,"pSummarize",4,"owned_callback") @c_pack_field(1,"pEvaluate",5,"owned_callback") @c_pack_field(1,"pOnCommitted",6,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(4,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(5,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(6,-1,"XL6SessionCallbackOwner",0) func setCompactionOps(ShouldCompact? shouldCompact=null, PlanCompaction? plan=null, SerializeCandidates? serialize=null, BuildPrompt? buildPrompt=null, Summarize? summarize=null, EvaluateSummary? evaluate=null, OnCommitted? onCommitted=null) as bool',
         'extern "xl6SessionSetHooks" @no_raise @c_pack(1,"xllm_session_hooks",0,4) @c_pack_callback_group(1,"pUserData",2,"optional") @c_pack_field(1,"pRenderMessage",0,"owned_callback") @c_pack_field(1,"pRenderSummary",1,"owned_callback") @c_pack_field(1,"pRenderComplete",2,"owned_callback") @c_pack_field(1,"pOnEvent",3,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",0) func setHooks(MessageHook? renderMessage=null, SummaryHook? renderSummary=null, RequestHook? renderComplete=null, EventHook? onEvent=null) as bool',
         'extern "xl6SessionRunDefault" @no_raise @c_null(2,"xvalue*") @c_const(7) @c_result("owned_view") @factory(5,0,_dropRunSummary) @c_sync_callback(2,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(3,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(4,-1,0,"first","xlang_xllm_session_data.h") @c_pack(3,"XL6SessionRunInput",1,5) @c_pack_field(3,"prompt",1,"c_string") @c_pack_field(3,"list",2,"callback") @c_pack_field(3,"listData",2,"callback_user") @c_pack_field(3,"execute",3,"callback") @c_pack_field(3,"executeData",3,"callback_user") @c_pack_field(3,"guard",4,"callback") @c_pack_field(3,"guardData",4,"callback_user") @c_pack_field(3,"model",5,"c_string") func runWithTools(xllm.ModelError issue, string? prompt, ListTools listTools, ExecuteTool execute, RoundGuard? onRound=null, string? model=null, RunPolicy? policy=null) as RunSummary',
+        'extern "xl6SessionRunEventsDefault" @no_raise @c_owned_callback(1,-1,"XL6XllmCallbackOwner",0,"first") @c_null(2,"xvalue*") @c_const(8) @c_result("owned_view") @factory(8,0,_dropRunSummary) @c_sync_callback(3,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(4,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(5,-1,0,"first","xlang_xllm_session_data.h") @c_pack(6,"XL6SessionRunInput",2,5) @c_pack_field(6,"prompt",2,"c_string") @c_pack_field(6,"list",3,"callback") @c_pack_field(6,"listData",3,"callback_user") @c_pack_field(6,"execute",4,"callback") @c_pack_field(6,"executeData",4,"callback_user") @c_pack_field(6,"guard",5,"callback") @c_pack_field(6,"guardData",5,"callback_user") @c_pack_field(6,"model",6,"c_string") func runWithTools(xllm.ModelError issue, xllm.EventHandler onEvent, string? prompt, ListTools listTools, ExecuteTool execute, RoundGuard? onRound=null, string? model=null, RunPolicy? policy=null) as RunSummary',
         'extern "xl6SessionRun" @no_raise @c_const(8) @c_result("owned_view") @factory(5,0,_dropRunSummary) @c_sync_callback(3,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(4,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(5,-1,0,"first","xlang_xllm_session_data.h") @c_pack(3,"XL6SessionRunInput",2,5) @c_pack_field(3,"prompt",2,"c_string") @c_pack_field(3,"list",3,"callback") @c_pack_field(3,"listData",3,"callback_user") @c_pack_field(3,"execute",4,"callback") @c_pack_field(3,"executeData",4,"callback_user") @c_pack_field(3,"guard",5,"callback") @c_pack_field(3,"guardData",5,"callback_user") @c_pack_field(3,"model",6,"c_string") func runWithTools(xllm.ModelError issue, CancellationToken token, string? prompt, ListTools listTools, ExecuteTool execute, RoundGuard? onRound=null, string? model=null, RunPolicy? policy=null) as RunSummary',
+        'extern "xl6SessionRunEvents" @no_raise @c_owned_callback(2,-1,"XL6XllmCallbackOwner",0,"first") @c_const(9) @c_result("owned_view") @factory(8,0,_dropRunSummary) @c_sync_callback(4,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(5,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(6,-1,0,"first","xlang_xllm_session_data.h") @c_pack(6,"XL6SessionRunInput",3,5) @c_pack_field(6,"prompt",3,"c_string") @c_pack_field(6,"list",4,"callback") @c_pack_field(6,"listData",4,"callback_user") @c_pack_field(6,"execute",5,"callback") @c_pack_field(6,"executeData",5,"callback_user") @c_pack_field(6,"guard",6,"callback") @c_pack_field(6,"guardData",6,"callback_user") @c_pack_field(6,"model",7,"c_string") func runWithTools(xllm.ModelError issue, CancellationToken token, xllm.EventHandler onEvent, string? prompt, ListTools listTools, ExecuteTool execute, RoundGuard? onRound=null, string? model=null, RunPolicy? policy=null) as RunSummary',
         'extern "xl6SessionSend" @no_raise @c_cstr(0) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func send(string text, xllm.ModelError issue) as xllm.Completion',
+        'extern "xl6SessionSendEvents" @no_raise @c_cstr(0) @c_owned_callback(2,-1,"XL6XllmCallbackOwner",0,"first") @c_result("owned_view") @factory(6,0,_dropSessionCompletion) func send(string text, xllm.ModelError issue, xllm.EventHandler onEvent) as xllm.Completion',
         'extern "xllmSessionHasDriver" @no_raise @c_const(0) func hasDriver() as bool',
         'extern "xl6SessionFork" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropSession) func fork(xllm.ModelError issue) as Session?',
         'extern "xl6SessionForkAt" @no_raise @c_const(0) @c_result("owned_view") @factory(3,0,_dropSession) func forkAt(uint64 throughSequence, xllm.ModelError issue) as Session?',
@@ -1501,9 +1548,9 @@ def session_methods(table, expected, functions):
         ('XRT_API void xllmRunSummaryUnit(xllm_run_summary* pSummary);',
          "RunSummary.close", "release final text in its allocating provider"),
         ('XRT_API xllm_result xllmSessionRunWithTools(xllm_session* pSession, const char* sPrompt, const xllm_executor* pExecutor, const xllm_stream_callbacks* pCallbacks, const xllm_run_policy* pPolicy , xllm_run_summary* pSummary , xllm_error* pError);',
-         "Session.runWithTools", "synchronous serial executor, scoped guard and result, no batch or stream callbacks"),
+         "Session.runWithTools", "synchronous serial executor, scoped guard and result, optional model events, no batch executor"),
         ('XRT_API xllm_session* xllmSessionCreateForTest(const xllm_session_config* pConfig, xllm_test_call_proc pCall, void* pUserData, xllm_error* pError);',
-         "Session.openForTest", "optional config, retained typed model callback, caller owns reply, no event stream in current calls"),
+         "Session.openForTest", "optional config, retained typed model callback, caller owns reply, optional stream for forwarding"),
         ('XRT_API bool xllmSessionSetTestCall(xllm_session* pSession, xllm_test_call_proc pCall, void* pUserData);',
          "Session.setTestCall", "test driver precedes the bound client, null restores fallback, independent of fork and forwarding"),
         ('XRT_API xllm_session* xllmSessionCreateBound(const xllm_session_config* pConfig, xllm_client* pClient , xllm_error* pError);',
@@ -1513,11 +1560,11 @@ def session_methods(table, expected, functions):
         ('XRT_API bool xllmSessionForwardDriver(xllm_session* pDst, const xllm_session* pSrc);',
          "Session.forwardDriver", "retain source client and test driver independently, preserve failed destination"),
         ('XRT_API xllm_result xllmSessionDispatchRequest(xllm_session* pSession, const xllm_request* pRequest, const xllm_stream_callbacks* pCallbacks , xllm_response** ppResponse, xllm_error* pError);',
-         "Session.dispatchRequest", "borrow request, no callbacks, transfer status and response to Completion"),
+         "Session.dispatchRequest", "borrow request, optional model events, transfer status and response to Completion"),
         ('XRT_API xllm_result xllmSessionComplete(xllm_session* pSession, const xllm_stream_callbacks* pCallbacks , xllm_response** ppResponse, xllm_error* pError);',
-         "Session.complete", "no callbacks, transfer status and response to Completion"),
+         "Session.complete", "optional model events, transfer status and response to Completion"),
         ('XRT_API xllm_result xllmSessionSend(xllm_session* pSession, const char* sUserText, const xllm_stream_callbacks* pCallbacks , xllm_response** ppResponse, xllm_error* pError);',
-         "Session.send", "checked text, no callbacks, preserve partial turns and primary response with diagnostic"),
+         "Session.send", "checked text, optional model events, preserve partial turns and primary response with diagnostic"),
         ('XRT_API bool xllmCompactionAbort(xllm_compaction* pCompaction, xllm_error* pError);',
          "Compaction.abort", "direct"),
         ('XRT_API bool xllmCompactionBegin(xllm_compaction* pCompaction, xllm_error* pError);',
@@ -1726,7 +1773,7 @@ def language_mapping(name, table, source):
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
     pattern = ("XLLM_SESSION_STATE_", "XLLM_SESSION_DURABILITY_", "XLLM_SESSION_PRESSURE_",
                "XLLM_SESSION_EVENT_", "XLLM_RENDER_", "XLLM_COMPACT_") if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
-                                               "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_", "XLLM_BLOCK_")
+                                               "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_", "XLLM_BLOCK_", "XLLM_EVENT_")
     types.update({k: "c_uint" for k in table["enumerators"] if k.startswith(pattern)})
     if session:
         types.update(XLLM_SESSION_ABI_VERSION="c_uint", XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS="uint64",
@@ -1798,7 +1845,8 @@ def language_mapping(name, table, source):
     expected.append("end")
     if not session:
         data_mapping(table, expected, functions)
-        assertions.extend(['TYPE(xllm_result, int);', 'TYPE(xllm_block_kind, unsigned int);'])
+        assertions.extend(['TYPE(xllm_result, int);', 'TYPE(xllm_block_kind, unsigned int);',
+                           'TYPE(xllm_event_kind, unsigned int);'])
         assertions.extend(["TYPE(xllm_proxy_kind, unsigned int);", "TYPE(uint16_t, unsigned short);"])
         assertions.extend(["TYPE(xllm_provider, unsigned int);", "TYPE(xllm_window_mode, unsigned int);",
                            "TYPE(xllm_capability_flags, uint64_t);", "TYPE(int32_t, int);"])
@@ -1928,7 +1976,7 @@ def audit(xrt, sdk, out, *, name):
     cleanup = {"xl6SessionFreeSummary", "xl6SessionDestroyCompaction", "xl6SessionGetDriver",
                "xl6SessionSetDriverData", "xl6SessionNativeOpenTest", "xl6SessionNativeSetTest",
                 "xl6SessionNativeCompact", "xl6SessionNativeLadder", "xl6SessionNativeSend",
-               "xl6SessionRenderGeneration", "xl6SessionNativeRun", "xl6SessionNativeHooks",
+               "xl6SessionRenderGeneration", "xl6SessionNativeRunEvents", "xl6SessionNativeHooks",
                "xl6SessionNativeOps", "xl6SessionNativeSetOps", "xl6SessionOutputCopy",
                "xl6SessionCanClose", "xl6CompactionCanCall"}
     exports = symbols | (cleanup if session else {"xl6XllmCopyInput", "xl6XllmReplyCopy",

@@ -112,6 +112,13 @@ export const c_int XLLM_RESULT_CANCELLED = -3
 export const c_uint XLLM_BLOCK_TEXT = 0
 export const c_uint XLLM_BLOCK_REASONING = 1
 export const c_uint XLLM_BLOCK_TOOL_CALL = 2
+export const c_uint XLLM_EVENT_RESPONSE_START = 0
+export const c_uint XLLM_EVENT_TEXT_DELTA = 1
+export const c_uint XLLM_EVENT_REASONING_DELTA = 2
+export const c_uint XLLM_EVENT_TOOL_CALL_DELTA = 3
+export const c_uint XLLM_EVENT_BLOCK_META = 4
+export const c_uint XLLM_EVENT_USAGE = 5
+export const c_uint XLLM_EVENT_RESPONSE_DONE = 6
 
 export class Llm
     static func buildRequestJson(Client client, Request request, ModelError issue) as cstring?
@@ -200,6 +207,25 @@ export extern "XL6XllmSharedTools*" class SharedTools @header("xlang_xllm_data.h
 end
 
 extern "xl6XllmRequestRollback" @header("xlang_xllm_data.h") @no_raise func _dropRequest(Request request)
+
+export extern "const xllm_event*" class StreamEvent @header("xlang_xllm_data.h") @lifetime("callback")
+    native point handle
+    extern "eKind" @c_field get kind() as c_uint
+    extern "xl6XllmEventBlock" @no_raise @c_output(1,1) func block() as c_size
+    extern "xl6XllmEventText" @no_raise @c_output(1,1) @c_output_view(1,"text") func text() as string
+    extern "xl6XllmEventLength" @no_raise @c_output(1,1) func byteLength() as c_size
+    extern "xl6XllmEventTool" @no_raise @c_output(1,1) func toolIndex() as c_size
+    extern "xl6XllmEventToolId" @no_raise @c_output(1,1) @c_output_view(1,"cstring") func idDelta() as string?
+    extern "xl6XllmEventToolName" @no_raise @c_output(1,1) @c_output_view(1,"cstring") func nameDelta() as string?
+    extern "xl6XllmEventToolArguments" @no_raise @c_output(1,1) @c_output_view(1,"cstring") func argumentsDelta() as string?
+    extern "xl6XllmEventBlockKind" @no_raise @c_output(1,1) func blockKind() as c_uint
+    extern "xl6XllmEventBlockEnd" @no_raise @c_output(1,1) func blockEnd() as bool
+    extern "xl6XllmEventUsage" @no_raise @c_output(1,1) func usage() as Usage
+    extern "xl6XllmEventStatus" @no_raise @c_output(1,1) func httpStatus() as c_uint
+    extern "xl6XllmEventRequestId" @no_raise @c_output(1,1) @c_output_view(1,"cstring") func requestId() as string?
+end
+
+export typedef EventHandler = func(StreamEvent) as bool
 
 export extern "xllm_client*" class HookClient @header("xlang_xllm_data.h") @lifetime("callback")
     native point handle
@@ -587,6 +613,8 @@ export extern "XL6XllmClient*" class Client @header("xlang_xllm_data.h") @lifeti
     extern "xl6XllmClientSetHooks" @no_raise @c_pack(1,"xllm_hooks",0,6) @c_pack_callback_group(1,"pUserData",2,"optional") @c_pack_field(1,"pOnRequest",0,"owned_callback") @c_pack_field(1,"pOnRequestBody",1,"owned_callback") @c_pack_field(1,"pOnRetry",2,"owned_callback") @c_pack_field(1,"pOnResponseBody",3,"owned_callback") @c_pack_field(1,"pOnToolCall",4,"owned_callback") @c_pack_field(1,"pOnResponse",5,"owned_callback") @c_owned_callback(0,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(1,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(2,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(3,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(4,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(5,-1,"XL6XllmCallbackOwner",0) func setHooks(RequestHook? onRequest=null, WireHook? onRequestBody=null, RetryHook? onRetry=null, WireHook? onResponseBody=null, ToolHook? onToolCall=null, ResponseHook? onResponse=null) as bool
     extern "xl6XllmStart" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropCall) func start(Request request, ModelError issue) as Call?
     extern "xl6XllmComplete" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropCompletion) func complete(Request request, ModelError issue) as Completion
+    extern "xl6XllmStartEvents" @no_raise @c_const(1) @c_owned_callback(2,-1,"XL6XllmCallbackOwner",0,"first") @c_result("owned_view") @factory(6,0,_dropCall) func start(Request request, ModelError issue, EventHandler onEvent) as Call?
+    extern "xl6XllmCompleteEvents" @no_raise @c_const(1) @c_owned_callback(2,-1,"XL6XllmCallbackOwner",0,"first") @c_result("owned_view") @factory(6,0,_dropCompletion) func complete(Request request, ModelError issue, EventHandler onEvent) as Completion
     extern "xl6XllmClientCopyProfile" @no_raise @c_const(0) @c_output(2,1) func copyModelProfile(ModelProfile output) as bool
     extern "xl6XllmClientSetProfile" @no_raise @c_const(1) func setModelProfile(ModelProfile profile, ModelError issue) as bool
     extern "xl6XllmClientSetBuiltin" @no_raise func setModelProfile(BuiltinProfile profile, ModelError issue) as bool

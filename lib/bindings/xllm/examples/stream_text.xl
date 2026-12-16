@@ -1,0 +1,25 @@
+import "xllm" as m
+from "./wire_replay.xl" import openLocal, question, replay
+
+func show(m.StreamEvent event) as bool
+    // 先看种类。只有文字增量和推理增量可以读取 text()。
+    if event.kind == m.XLLM_EVENT_TEXT_DELTA then
+        println(event.text(), event.byteLength())
+    end
+    return true
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto client = openLocal(issue)
+    auto request = question()
+    assert request.setHooks(onResponseBody=replay)
+    // 完整的离线应答也能产生事件。回调只在这次调用内有效。
+    auto result = client.complete(request, issue, show)
+    if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    return 0
+end

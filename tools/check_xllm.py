@@ -14,6 +14,11 @@ from check_xllm_host import BINDINGS, PRODUCTS, VERSION
 
 CONTRACTS = {
     "xllm": {
+        "stream_replay": "xllm offline event delivery and expiration passed",
+        "stream_local": "xllm live SSE event arms and deferred parsing passed",
+        "stream_cancel": "xllm callback cancellation at parse and completion passed",
+        "stream_tag": "xllm event union rejects unrelated fields passed",
+        "stream_owner": "xllm retained events, early close and pending cycle passed",
         "hook_replay": "xllm request and client replay hooks passed",
         "hook_rewrite": "xllm clone, wire replacement and final response passed",
         "hook_tools": "xllm selective tool drop, rewrite and block compaction passed",
@@ -35,6 +40,8 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "stream_dispatch": "xllm-session model events, direct dispatch and test forwarding passed",
+        "stream_rounds": "xllm-session event delivery through tool execution and the final answer passed",
         "client_hooks": "xllm-session client hooks across snapshot, fork and forwarding passed",
         "client_hooks_cycle": "xllm-session model callback ownership cycles exercised",
         "test_call": "xllm-session test driver timeout, removal and reinstall passed",
@@ -109,6 +116,8 @@ EXAMPLES = {
              "start_local": "false\nwelcome", "start_cancel": "true true",
              "shared_message": "first second", "shared_tools": "0 1\nsum 0",
              "shared_requests": "2 1\nbrief lookup",
+             "stream_text": "welcome 7", "stream_usage": "5", "stream_wait": "200",
+             "stream_stop": "-1 true\n-3 true", "stream_live": "checking", "stream_tools": '{"day":1} {}',
              "wire_replay": "welcome",
              "hook_clone": "true\nwelcome\n1",
              "hook_tool": "1 second\ntrue",
@@ -172,6 +181,7 @@ EXAMPLES = {
                      "compact_decision": "4 true\ntrue false", "compact_cut": "2 4\ntrue",
                      "compact_prompt": "true true\nfalse", "compact_local": "2 30 5\ntrue 旧问题已回答",
                      "offline_reply": "你好 5\n2", "offline_retry": "true 模拟超时 1\n你好 1",
+                     "watch_rounds": "count done 2",
                      "offline_forward": "true 0\ntrue 2\nfalse", "offline_tools": "2 1 工具返回 count = 1"},
 }
 CONTROLS = {

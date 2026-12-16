@@ -1,0 +1,24 @@
+import "xllm" as m
+from "./wire_replay.xl" import openLocal, question, replay
+
+func stopAt(c_uint kind)
+    auto issue = m.ModelError.open()
+    auto client = openLocal(issue)
+    auto request = question()
+    assert request.setHooks(onResponseBody=replay)
+    auto result = client.complete(request, issue, func(m.StreamEvent event) as bool
+        // 返回 false 结束处理。分别观察 JSON 解析中和完成时的结果。
+        return event.kind != kind
+    end)
+    println(result.result, issue.code == m.XLLM_ERROR_CANCELLED)
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+end
+
+func main(...) as int
+    stopAt(m.XLLM_EVENT_TEXT_DELTA)
+    stopAt(m.XLLM_EVENT_RESPONSE_DONE)
+    return 0
+end

@@ -1,6 +1,6 @@
 # xllm
 
-从三十七段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
+从四十三段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
 1. 运行 `.\xl.exe run extlibs/xllm/examples/estimate_text.xl`，输出 2 和 4。把 `hello` 缩短为四个字母，观察第一个结果变为 1。上游把所有 ASCII 字符合计后除以四并向上取整，再加上非 ASCII 字符数。这是近似估算，服务端使用的分词器可能给出不同结果。
 2. 运行 `.\xl.exe run extlibs/xllm/examples/diagnostic_names.xl`，输出 `xllm.parser parse parse`。依次读出错误来源、发生阶段和原因。试着把错误码换成 `XLLM_ERROR_TIMEOUT`，观察第三项的变化。
@@ -76,6 +76,27 @@
 - `onRequestBody` 收到序列化文本。`onResponseBody` 首次收到空值，保留空值即可正常发送，收到可解析的响应后再次进入。可用 `setBodyCopy` 替换正文，内嵌 NUL 会被拒绝，旧值保持不变。正文长度按字节计算。应答的 `setContentCopy` 修改汇总文本，已生成的内容块保持原样。
 - 请求、请求正文、应答正文和最终应答回调返回 `false` 会产生 `XLLM_ERROR_HOOK`。`onToolCall` 返回 `false` 只移除当前工具。`onRetry` 仅在同步调用将要重试时运行，返回 `false` 会保留本次错误并停止重试。本机 429 的两条路径见 [重试测试](test/hook_retry.xl)。
 
+## 逐个读取应答事件
+
+38. 运行 `.\xl.exe run extlibs/xllm/examples/stream_text.xl`，输出 `welcome 7`。第 33 课的固定应答也会产生事件。把回放文字改成“早安”，观察第二个值如何随 UTF-8 字节数改变。
+39. 运行 `.\xl.exe run extlibs/xllm/examples/stream_usage.xl`，输出 `5`。在用量事件中保存总数，等调用结束再取出。改成读取 `uOutputTokens`，结果应为 `2`。
+40. 运行 `.\xl.exe run extlibs/xllm/examples/stream_wait.xl`，输出 `200`。先启动调用，关闭请求和客户端，再等待结果。试着在等待前后各加一行输出，观察这次离线回放在什么时候收到完成事件。
+41. 运行 `.\xl.exe run extlibs/xllm/examples/stream_stop.xl`，依次输出 `-1 true` 和 `-3 true`。两次都返回 `false` 来停止处理。当前上游在离线 JSON 解析中途停止时返回通用错误，在完成事件停止时返回取消。两次诊断码都表示取消。
+42. 运行 `.\xl.exe run extlibs/xllm/examples/stream_live.xl`，输出 `checking`。本机服务发送一串服务器推送事件（SSE）。把筛选条件从 `XLLM_EVENT_TEXT_DELTA` 换成 `XLLM_EVENT_REASONING_DELTA`，就能单独读到 `plan`。
+43. 运行 `.\xl.exe run extlibs/xllm/examples/stream_tools.xl`，输出 `{"day":1} {}`。同一个内容块里有两次工具调用。按工具编号分别收集参数，收到完整结果后再解析 JSON。接着看[会话第 57 课](../xllm-session/README.md#观察多轮模型应答)。
+
+`request.stream` 控制发往服务的请求。给 `complete` 或 `start` 传入第三个参数即可订阅这次调用的事件。省略时只收集完整应答。回调返回 `true` 继续，返回 `false` 请求停止。实时 SSE 可能在引擎工作线程回调。完成事件及由应答正文钩子推迟的解析可能在等待线程回调。用尽量短的处理函数，只在调用完成后读取收集的内容。不要在回调里等待、关闭当前调用或重入其客户端。
+
+先看 `event.kind`，再读取对应内容。读取不匹配的字段会报错。事件视图在本次回调退出时失效，取出的字符串和用量值可以继续使用。
+
+| `XLLM_EVENT_` 后缀 | 可以读取的内容 |
+| --- | --- |
+| `RESPONSE_START`、`RESPONSE_DONE` | `httpStatus()`、可空的 `requestId()` |
+| `TEXT_DELTA`、`REASONING_DELTA` | `block()`、`text()`、`byteLength()` |
+| `TOOL_CALL_DELTA` | `block()`、`toolIndex()` 及可空的 `idDelta()`、`nameDelta()`、`argumentsDelta()` |
+| `BLOCK_META` | `block()`、`blockKind()`、`blockEnd()` |
+| `USAGE` | `usage()` |
+
 ## 读写和释放
 
 `Llm.estimateTextTokens` 以只读 C 字符串传参。空串返回 0，内嵌 NUL 会抛出 Error，防止 C 端只读入前缀。`errorCodeName`、`errorDomainName`、`errorStageName` 和 `finishReasonName` 将借用的名称复制成独立字符串，未知枚举返回 `unknown`。
@@ -110,4 +131,4 @@
 - `Client.complete(request, issue)` 同步等待，返回的 `Completion.result` 保留上游成功、错误、超时或取消状态。请同时检查 `response` 是否为空。失败时从 `issue` 读取详细原因。请求在上游调用期间必须有效。返回后可关闭客户端及请求。
 - 只读 `Response` 从属于 `Completion`，在创建线程使用。多次读取时建议保留 `auto reply = outcome.response`。最后一个视图离开作用域后，重新取得视图会再次分配控制记录。关闭结果会释放上游响应，之前取得的所有别名随之失效。可先保存独立字符串或 `usage`、`stats` 值。用 `blockCount`、`toolCallCount` 检查索引范围，块顺序由上游决定。工具块的索引指向工具调用表。
 - `copyTo(message)` 要求目标消息没有已分配的文本、片段和工具表。非空时返回 `false` 并保留旧值，复制时分配失败会清理部分结果。成功后新消息独立拥有文本、片段和工具参数。
-- 当前候选已有 71/71 个函数的语言入口和 96 个常量。启动和同步调用均传入空的事件回调表，可收集普通 JSON 或完整的 SSE 响应。已验证本机回环。仍待处理外部共享引擎和证书存储和逐事件回调。
+- 当前候选已有 71/71 个函数的语言入口和 103 个常量。已验证离线回放、本机回环、同步与异步事件。外部共享引擎、证书存储和完整的 Future 访问仍待接入。
