@@ -6,6 +6,15 @@ extern "xl6XllmTestDisarm" @header("test_allocator.h") @no_raise func disarm() a
 extern "xl6XllmTestLive" @header("test_allocator.h") @no_raise func live() as c_size
 extern "xl6XllmTestReset" @header("test_allocator.h") @no_raise func reset()
 
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func heapFail(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func heapClear()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func heapHit() as bool
+
+extern "xl6XllmTestObserve" @header("test_allocator.h") @no_raise func observe()
+extern "xl6XllmTestChanges" @header("test_allocator.h") @no_raise func changes() as c_size
+extern "xl6XllmTestSame" @header("test_allocator.h") @no_raise @c_cstr(0) func same(string value) as bool
+extern "xl6XllmTestReleased" @header("test_allocator.h") @no_raise func released() as bool
+
 func required(string? text) as string
     if text == null then throw RuntimeError "missing string" end
     return text
@@ -169,8 +178,85 @@ func requestText()
     end
 end
 
+func clientFailures()
+    auto config = m.ClientConfig.open()
+    auto issue = m.ModelError.open()
+    auto profile = m.BuiltinProfile.find("glm-5")
+    if profile == null then throw RuntimeError "unknown model" end
+    for i in range(11)
+        failAfter(c_size(i))
+        auto failed = config.openBuiltin(issue, profile, "http://127.0.0.1:1/v1")
+        assert disarm() and failed == null and issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+        assert live() == 0
+    end
+    failAfter(c_size(11))
+    auto client = config.openBuiltin(issue, profile, "http://127.0.0.1:1/v1")
+    if client == null then throw RuntimeError "missing retry" end
+    assert not disarm() and issue.code == m.XLLM_ERROR_NONE
+    auto before = live()
+    failAfter(c_size(0))
+    bool changed = client.setModelProfile(profile, issue)
+    assert disarm() and not changed and issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+    assert live() == before and client.setModelProfile(profile, issue)
+    client.close()
+    config.close()
+    issue.close()
+end
+
+func observeBody(m.Client client, m.Request request, m.ModelError issue)
+    auto body = m.Llm.buildRequestJson(client, request, issue)
+    if body == null then throw RuntimeError "missing output" end
+    assert same(body) and changes() == 2
+    auto alias = body
+    assert same(alias)
+    request.close()
+    client.close()
+    assert same(alias) and alias.length == 176
+end
+
+func serializationFailures()
+    auto config = m.ClientConfig.open()
+    auto issue = m.ModelError.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local")
+    if client == null then throw RuntimeError "missing client" end
+    config.close()
+    auto request = m.Request.open()
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    auto before = live()
+    for i in range(2)
+        failAfter(c_size(i))
+        auto body = m.Llm.buildRequestJson(client, request, issue)
+        assert disarm() and body == null and issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+        assert live() == before
+    end
+
+    // Native serialization succeeds. Reject the XRT owner allocation.
+    bool rejected = false
+    bool injected = false
+    observe()
+    assert heapFail(uint64(0))
+    try
+        auto body = m.Llm.buildRequestJson(client, request, issue)
+    catch Error
+        rejected = true
+    finally
+        injected = heapHit()
+        heapClear()
+    end
+    assert rejected and injected and issue.code == m.XLLM_ERROR_NONE
+    assert changes() == 2 and released() and live() == before
+    observe()
+    observeBody(client, request, issue)
+    assert released() and live() == 0
+    issue.close()
+end
+
 func main(...) as int
     install()
+    clientFailures()
+    assert live() == 0
+    serializationFailures()
+    assert live() == 0
     for i in range(8)
         optionFailures()
         assert live() == 0

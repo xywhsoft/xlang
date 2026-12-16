@@ -150,4 +150,54 @@ static inline void xl6XllmProfileRollback(xllm_model_profile* profile) { (void)p
 bool xl6XllmProfileCopyIdentity(xllm_model_profile* profile, xstrview id, xstrview model);
 void xl6XllmProfileReset(xllm_model_profile* profile);
 
+extern const XL6_ForeignViewDescriptorV1 xl6XllmClientPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6XllmClientConfigPolicy;
+static inline void xl6XllmClientConfigRollback(xllm_client_config* config) { (void)config; }
+
+typedef struct XL6XllmClientText {
+    const char* sBaseUrl;
+    const char* sModel;
+    const char* sApiKey;
+    const char* sReasoningEffort;
+    const char* sUserAgent;
+    const char* sCaPem;
+    const char* sProxyHost;
+    const char* sProxyUser;
+    const char* sProxyPass;
+    const char* sProxyBypass;
+} XL6XllmClientText;
+
+/* The checked input text and optional profile live only through Create.
+ * The provider copies the text it needs. NULL is an ordinary failed Create
+ * with a populated issue, separate from a failed language owner admission. */
+static inline int xl6XllmClientOpen(const xllm_client_config* settings, xllm_error* issue,
+    const XL6XllmClientText* text, const xllm_model_profile* profile, xllm_client** output)
+{
+    xllm_client_config config = *settings;
+    config.pModelProfile = profile;
+    config.sBaseUrl = text->sBaseUrl;
+    config.sModel = text->sModel;
+    config.sApiKey = text->sApiKey;
+    config.sReasoningEffort = text->sReasoningEffort;
+    config.sUserAgent = text->sUserAgent;
+    config.sCaPem = text->sCaPem;
+    config.sProxyHost = text->sProxyHost;
+    config.sProxyUser = text->sProxyUser;
+    config.sProxyPass = text->sProxyPass;
+    config.sProxyBypass = text->sProxyBypass;
+    *output = xllmClientCreate(&config, issue);
+    return 0;
+}
+
+#define xl6XllmClientSetBuiltin xllmClientSetModelProfile
+#define xl6XllmClientOpenBuiltin xl6XllmClientOpen
+
+int xl6XllmClientCopyProfile(const xllm_client* client, xllm_model_profile* output, bool* found);
+
+/* point in cstring.take requires an exact void* ABI. */
+static inline void* xl6XllmClientJson(xllm_client* client, const xllm_request* request, xllm_error* issue)
+{
+    return xllmClientBuildRequestJson(client, request, issue);
+}
+
 #endif

@@ -1,0 +1,162 @@
+import "xllm" as m
+
+const string url = "http://127.0.0.1:1/v1"
+
+func defaults()
+    auto config = m.ClientConfig.open()
+    auto issue = m.ModelError.open()
+    assert config.provider == m.XLLM_PROVIDER_OPENAI_COMPAT and config.verifyPeer
+    assert config.maxOutputTokens == 65536 and config.timeoutMs == 1800000 and config.idleTimeoutMs == 300000
+    assert config.maxAttempts == 3 and config.retryBaseDelayMs == 250 and config.retryMaxDelayMs == 30000
+    assert config.maxIdleConnections == 4 and config.maxHttpHeadBytes == 65536
+    assert config.maxResponseBodyBytes == 67108864 and config.maxSseLineBytes == 1048576
+    assert config.maxSseEventBytes == 16777216 and config.proxyKind == m.XLLM_PROXY_NONE and config.proxyPort == 0
+    assert config.openClient(issue, "") == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert issue.message == "base URL and model are required"
+    config.maxSseLineBytes = c_uint(1048577)
+    assert config.openClient(issue, url, "local") == null and issue.message == "parser limit exceeds the library hard ceiling"
+    config.maxSseLineBytes = c_uint(1048576)
+    config.proxyKind = m.XLLM_PROXY_HTTP_CONNECT
+    config.proxyPort = c_ushort(65535)
+    assert config.proxyPort == 65535
+    assert config.openClient(issue, url, "local") == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    config.proxyKind = m.XLLM_PROXY_NONE
+    config.proxyPort = c_ushort(0)
+    int rejected = 0
+    try
+        config.openClient(issue, url, "local\x00other")
+    catch Error
+        rejected += 1
+    end
+    try
+        config.openClient(issue, url, "local", userAgent="bad\x00agent")
+    catch Error
+        rejected += 1
+    end
+    try
+        config.openClient(issue, url, "local", proxyBypass="bad\x00suffix")
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 3
+    auto client = config.openClient(issue, url, "local")
+    if client == null then throw RuntimeError issue.message end
+    assert issue.code == m.XLLM_ERROR_NONE
+    config.close()
+    auto request = m.Request.open()
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    auto body = m.Llm.buildRequestJson(client, request, issue)
+    if body == null then throw RuntimeError issue.message end
+    client.close()
+    request.close()
+    issue.close()
+    assert body == "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"store\":false,\"max_tokens\":65536,\"reasoning_effort\":\"max\",\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+end
+
+func profiles()
+    auto config = m.ClientConfig.open()
+    auto issue = m.ModelError.open()
+    auto fixed = m.BuiltinProfile.find("glm-5.2")
+    if fixed == null then throw RuntimeError "missing builtin" end
+    assert config.openBuiltin(issue, fixed, url, model="wrong") == null
+    assert issue.message == "client model does not match the model profile"
+    config.maxOutputTokens = c_uint(131073)
+    assert config.openBuiltin(issue, fixed, url) == null
+    assert issue.message == "client output limit exceeds the model profile"
+    config.maxOutputTokens = c_uint(131072)
+    auto first = config.openBuiltin(issue, fixed, url)
+    if first == null then throw RuntimeError issue.message end
+    auto snapshot = m.ModelProfile.open()
+    assert first.copyModelProfile(snapshot)
+    assert not first.setModelProfile(fixed, issue)
+    assert issue.message == "model profile is immutable after the client is first used"
+    first.close()
+    assert (snapshot.id ?? "") == fixed.id and (snapshot.model ?? "") == fixed.model
+    assert snapshot.contextWindowTokens == fixed.contextWindowTokens and snapshot.capabilities == fixed.capabilities
+    snapshot.setIdentityCopy("custom", "offline")
+    auto second = config.openClient(issue, url, profile=snapshot)
+    if second == null then throw RuntimeError issue.message end
+    snapshot.setIdentityCopy("changed", "elsewhere")
+    assert second.copyModelProfile(snapshot) and (snapshot.id ?? "") == "custom"
+    assert (snapshot.model ?? "") == "offline"
+    snapshot.close()
+
+    auto request = m.Request.open()
+    request.maxOutputTokens = c_uint(131073)
+    assert m.Llm.buildRequestJson(second, request, issue) == null
+    assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT and issue.message == "request output limit exceeds the model profile"
+    request.maxOutputTokens = c_uint(128)
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "你好")
+    auto body = m.Llm.buildRequestJson(second, request, issue)
+    if body == null then throw RuntimeError issue.message end
+    assert issue.code == m.XLLM_ERROR_NONE
+    request.close()
+    second.close()
+    assert body.length > 30
+
+    config.provider = m.XLLM_PROVIDER_GLM
+    auto third = config.openClient(issue, url, "wire-model")
+    if third == null then throw RuntimeError issue.message end
+    auto current = m.ModelProfile.open()
+    current.setIdentityCopy("old", "prior")
+    assert not third.copyModelProfile(current) and (current.id ?? "") == "old"
+    assert third.setModelProfile(fixed, issue) and third.copyModelProfile(current)
+    assert (current.id ?? "") == fixed.id and (current.model ?? "") == "wire-model"
+    assert not third.setModelProfile(current, issue)
+    third.close()
+    current.close()
+    config.close()
+    issue.close()
+end
+
+func lifetime()
+    auto config = m.ClientConfig.open()
+    auto issue = m.ModelError.open()
+    auto request = m.Request.open()
+    auto client = config.openClient(issue, url, "model", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    auto worker = thread(func() as int
+        int n = 0
+        try
+            client.close()
+        catch Error
+            n += 1
+        end
+        try
+            config.timeoutMs = c_uint(1)
+        catch Error
+            n += 1
+        end
+        return n
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 2
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    auto body = m.Llm.buildRequestJson(client, request, issue)
+    if body == null then throw RuntimeError issue.message end
+    assert body == "{\"model\":\"model\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"store\":false,\"max_tokens\":65536}"
+    config.close()
+    client.close()
+    int rejected = 0
+    try
+        m.Llm.buildRequestJson(client, request, issue)
+    catch Error
+        rejected += 1
+    end
+    try
+        config.openClient(issue, url, "no")
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 2
+    request.close()
+    issue.close()
+end
+
+func main(...) as int
+    defaults()
+    profiles()
+    lifetime()
+    println("xllm client defaults, profiles, immutable configuration and offline bodies passed")
+    return 0
+end

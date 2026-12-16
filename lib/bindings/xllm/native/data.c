@@ -74,15 +74,10 @@ void xl6XllmProfileReset(xllm_model_profile* profile)
     xllmModelProfileInit(profile);
 }
 
-bool xl6XllmProfileCopyIdentity(xllm_model_profile* profile, xstrview id, xstrview model)
+static bool replaceIdentity(xllm_model_profile* profile, xstrview id, xstrview model)
 {
     if (id.Size > SIZE_MAX - 2 || model.Size > SIZE_MAX - 2 - id.Size) {
         xrtSetErrorKind(XERR_RANGE);
-        return false;
-    }
-    if ((id.Size && (!id.Data || memchr(id.Data, 0, id.Size))) ||
-        (model.Size && (!model.Data || memchr(model.Data, 0, model.Size)))) {
-        xrtSetErrorKind(XERR_ARGUMENT);
         return false;
     }
     char* pair = xrtMalloc(id.Size + model.Size + 2);
@@ -101,3 +96,52 @@ bool xl6XllmProfileCopyIdentity(xllm_model_profile* profile, xstrview id, xstrvi
     if (old) xrtFree((void*)old);
     return true;
 }
+
+bool xl6XllmProfileCopyIdentity(xllm_model_profile* profile, xstrview id, xstrview model)
+{
+    if ((id.Size && (!id.Data || memchr(id.Data, 0, id.Size))) ||
+        (model.Size && (!model.Data || memchr(model.Data, 0, model.Size)))) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return false;
+    }
+    return replaceIdentity(profile, id, model);
+}
+
+/* GetModelProfile seals the client when it succeeds. Its borrowed strings
+ * remain tied to the client. Publish an independent record only after both
+ * strings have been copied. Failure leaves the caller's record unchanged. */
+int xl6XllmClientCopyProfile(const xllm_client* client, xllm_model_profile* output, bool* found)
+{
+    xllm_model_profile current;
+    *found = xllmClientGetModelProfile(client, &current);
+    if (!*found) return 1;
+    if (!replaceIdentity(output, xrtStrView(current.sId), xrtStrView(current.sModel))) return 0;
+    current.sId = output->sId;
+    current.sModel = output->sModel;
+    *output = current;
+    return 1;
+}
+
+static bool destroyClient(void* raw)
+{
+    xllmClientDestroy(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmClientPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.client", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyClient, .DestroyUnadopted = destroyClient
+};
+
+static bool destroyClientConfig(void* raw)
+{
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmClientConfigPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.config", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyClientConfig, .DestroyUnadopted = destroyClientConfig
+};

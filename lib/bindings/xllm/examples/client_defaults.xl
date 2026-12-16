@@ -1,0 +1,12 @@
+import "xllm" as model
+
+func main(...) as int
+    auto config = model.ClientConfig.open()
+    // 超时按毫秒计，输出上限按词元计。
+    println(config.timeoutMs, config.maxOutputTokens)
+    config.timeoutMs = c_uint(5000)
+    config.maxOutputTokens = c_uint(512)
+    println(config.timeoutMs, config.maxOutputTokens)
+    config.close()
+    return 0
+end

@@ -9,5 +9,9 @@ void xl6XllmTestFailAfter(size_t count);
 bool xl6XllmTestDisarm(void);
 size_t xl6XllmTestLive(void);
 void xl6XllmTestReset(void);
+void xl6XllmTestObserve(void);
+size_t xl6XllmTestChanges(void);
+bool xl6XllmTestSame(const char* text);
+bool xl6XllmTestReleased(void);
 
 #endif

@@ -95,7 +95,16 @@ export const uint64 XLLM_CAP_MAX_COMPLETION_TOKENS = 512
 export const uint64 XLLM_CAP_DEVELOPER_ROLE = 1024
 export const uint64 XLLM_CAP_IMAGE_IN = 2048
 
+export const c_uint XLLM_PROXY_NONE = 0
+export const c_uint XLLM_PROXY_SOCKS5 = 1
+export const c_uint XLLM_PROXY_HTTP_CONNECT = 2
+
 export class Llm
+    static func buildRequestJson(Client client, Request request, ModelError issue) as cstring?
+        point body = _json(client, request, issue)
+        if body == null then return null end
+        return cstring.take(body, _freeJson)
+    end
     static extern "xllmEstimateTextTokens" @header("xlang_xllm.h") @no_raise @c_cstr(0) func estimateTextTokens(string text) as uint64
     static extern "xllmErrorCodeName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func errorCodeName(c_uint code) as string
     static extern "xllmErrorDomainName" @header("xlang_xllm.h") @no_raise @c_result("cstring") func errorDomainName(c_uint domain) as string
@@ -334,4 +343,63 @@ export extern "xllm_model_profile*" class ModelProfile @header("xlang_xllm_data.
     extern "xl6XllmModelProfileValidateRequestQuiet" @no_raise @c_const(0) @c_const(1) @c_null(2,"xllm_error*") func validateRequest(Request request) as bool
     extern "xllmModelProfileValidate" @no_raise @c_const(0) func validate(ModelError issue) as bool
     extern "xllmModelProfileValidateRequest" @no_raise @c_const(0) @c_const(1) func validateRequest(Request request, ModelError issue) as bool
+end
+
+extern "xllmClientDestroy" @header("xlang_xllm_data.h") @no_raise func _dropClient(Client item)
+extern "xllmFree" @header("xlang_xllm_data.h") @no_raise func _freeJson(point data)
+
+export extern "xllm_client*" class Client @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmClientPolicy")
+    native point handle
+    extern "xl6XllmClientCopyProfile" @no_raise @c_const(0) @c_output(2,1) func copyModelProfile(ModelProfile output) as bool
+    extern "xllmClientSetModelProfile" @no_raise @c_const(1) func setModelProfile(ModelProfile profile, ModelError issue) as bool
+    extern "xl6XllmClientSetBuiltin" @no_raise func setModelProfile(BuiltinProfile profile, ModelError issue) as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6XllmClientJson" @header("xlang_xllm_data.h") @no_raise @c_const(1) func _json(Client client, Request request, ModelError issue) as point
+
+extern "xl6XllmClientConfigRollback" @header("xlang_xllm_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropConfig(ClientConfig config)
+
+export extern "xllm_client_config*" class ClientConfig @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmClientConfigPolicy")
+    native point handle
+    static extern "xllmClientConfigInit" @no_raise @c_result("owned_view") @factory(0,_dropConfig) @c_inplace("xllm_client_config") func open() as ClientConfig
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint
+    extern "uMaxOutputTokens" @c_field let maxOutputTokens(c_uint value)
+    extern "uTimeoutMs" @c_field get timeoutMs() as c_uint
+    extern "uTimeoutMs" @c_field let timeoutMs(c_uint value)
+    extern "uIdleTimeoutMs" @c_field get idleTimeoutMs() as c_uint
+    extern "uIdleTimeoutMs" @c_field let idleTimeoutMs(c_uint value)
+    extern "uMaxAttempts" @c_field get maxAttempts() as c_uint
+    extern "uMaxAttempts" @c_field let maxAttempts(c_uint value)
+    extern "uRetryBaseDelayMs" @c_field get retryBaseDelayMs() as c_uint
+    extern "uRetryBaseDelayMs" @c_field let retryBaseDelayMs(c_uint value)
+    extern "uRetryMaxDelayMs" @c_field get retryMaxDelayMs() as c_uint
+    extern "uRetryMaxDelayMs" @c_field let retryMaxDelayMs(c_uint value)
+    extern "uMaxIdleConnections" @c_field get maxIdleConnections() as c_uint
+    extern "uMaxIdleConnections" @c_field let maxIdleConnections(c_uint value)
+    extern "bVerifyPeer" @c_field get verifyPeer() as bool
+    extern "bVerifyPeer" @c_field let verifyPeer(bool value)
+    extern "eProvider" @c_field get provider() as c_uint
+    extern "eProvider" @c_field let provider(c_uint value)
+    extern "eProxyKind" @c_field get proxyKind() as c_uint
+    extern "eProxyKind" @c_field let proxyKind(c_uint value)
+    extern "uProxyPort" @c_field get proxyPort() as c_ushort
+    extern "uProxyPort" @c_field let proxyPort(c_ushort value)
+    extern "uMaxHttpHeadBytes" @c_field get maxHttpHeadBytes() as c_uint
+    extern "uMaxHttpHeadBytes" @c_field let maxHttpHeadBytes(c_uint value)
+    extern "uMaxResponseBodyBytes" @c_field get maxResponseBodyBytes() as c_uint
+    extern "uMaxResponseBodyBytes" @c_field let maxResponseBodyBytes(c_uint value)
+    extern "uMaxSseLineBytes" @c_field get maxSseLineBytes() as c_uint
+    extern "uMaxSseLineBytes" @c_field let maxSseLineBytes(c_uint value)
+    extern "uMaxSseEventBytes" @c_field get maxSseEventBytes() as c_uint
+    extern "uMaxSseEventBytes" @c_field let maxSseEventBytes(c_uint value)
+    extern "xl6XllmClientOpen" @no_raise @c_const(0) @c_const(12) @c_result("owned_view") @factory(4,0,_dropClient) @c_pack(2,"XL6XllmClientText",1,10) @c_pack_field(2,"sBaseUrl",1,"c_string") @c_pack_field(2,"sModel",2,"c_string") @c_pack_field(2,"sApiKey",3,"c_string") @c_pack_field(2,"sReasoningEffort",4,"c_string") @c_pack_field(2,"sUserAgent",5,"c_string") @c_pack_field(2,"sCaPem",6,"c_string") @c_pack_field(2,"sProxyHost",7,"c_string") @c_pack_field(2,"sProxyUser",8,"c_string") @c_pack_field(2,"sProxyPass",9,"c_string") @c_pack_field(2,"sProxyBypass",10,"c_string") func openClient(
+        ModelError issue, string baseUrl, string? model=null, string? apiKey=null, string? reasoningEffort="max",
+        string? userAgent="xllm/3.0", string? caPem=null, string? proxyHost=null,
+        string? proxyUser=null, string? proxyPass=null, string? proxyBypass=null, ModelProfile? profile=null) as Client?
+    extern "xl6XllmClientOpenBuiltin" @no_raise @c_const(0) @c_result("owned_view") @factory(4,0,_dropClient) @c_pack(2,"XL6XllmClientText",2,10) @c_pack_field(2,"sBaseUrl",2,"c_string") @c_pack_field(2,"sModel",3,"c_string") @c_pack_field(2,"sApiKey",4,"c_string") @c_pack_field(2,"sReasoningEffort",5,"c_string") @c_pack_field(2,"sUserAgent",6,"c_string") @c_pack_field(2,"sCaPem",7,"c_string") @c_pack_field(2,"sProxyHost",8,"c_string") @c_pack_field(2,"sProxyUser",9,"c_string") @c_pack_field(2,"sProxyPass",10,"c_string") @c_pack_field(2,"sProxyBypass",11,"c_string") func openBuiltin(
+        ModelError issue, BuiltinProfile profile, string baseUrl, string? model=null, string? apiKey=null, string? reasoningEffort="max",
+        string? userAgent="xllm/3.0", string? caPem=null, string? proxyHost=null,
+        string? proxyUser=null, string? proxyPass=null, string? proxyBypass=null) as Client?
 end

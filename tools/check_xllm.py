@@ -14,6 +14,7 @@ from check_xllm_host import BINDINGS, PRODUCTS, VERSION
 
 CONTRACTS = {
     "xllm": {
+        "client": "xllm client defaults, profiles, immutable configuration and offline bodies passed",
         "profile": "xllm builtins, profile limits, request capabilities and error reuse passed",
         "request": "xllm request fields, deadlines, deep messages and tool defaults passed",
         "part_message": "xllm message, parts, optional strings, indexed copies and tools passed",
@@ -35,6 +36,9 @@ EXAMPLES = {
              "message_budget": "12\n14", "text_part": "first second", "file_part": "1 3\n0 3",
              "tool_arguments": 'today {}\ncalendar {"day":1}', "request_messages": "2 Hello",
              "request_time": "250\n-1 0", "request_options": "false\ntrue 256",
+             "client_defaults": "1800000 65536\n5000 512", "client_profile": "glm-5.2 131072",
+             "client_recover": "client model does not match the model profile\n0",
+             "client_body": '{"model":"local","messages":[{"role":"user","content":"hi"}],"store":false,"max_tokens":64}',
              "profile_lookup": "glm-5.2-coding 1000000\n999999 131072",
              "profile_limits": "true\nfalse", "profile_custom": "true\nfalse\ntrue",
              "profile_errors": "request model does not match the active model profile\nprovider-response false\ntrue 0",
@@ -43,7 +47,11 @@ EXAMPLES = {
                      "state_names": "user_appended\nmodel_in_flight"},
 }
 CONTROLS = {
-    "xllm": {"profile_control": ("profile_peer.c", "xllm fixed buffers, cause, diagnostic flags, 64-bit counts and retry decisions passed")},
+    "xllm": {
+        "profile_control": ("profile_peer.c",
+                            "xllm fixed buffers, cause, diagnostic flags, 64-bit counts and retry decisions passed"),
+        "client_control": ("client_peer.c", "xllm client defaults and four offline JSON dialects match C"),
+    },
     "xllm-session": {"model_control": ("model_peer.c", "0")},
 }
 

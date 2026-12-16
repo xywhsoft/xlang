@@ -29,6 +29,16 @@ VERSION = {"xllm": ("3.2.0", "1"), "xllm-session": ("3.0.0-dev", "2")}
 
 def data_mapping(table, expected, functions):
     fields = {
+        "xllm_client_config": [
+            "const char* sBaseUrl", "const char* sApiKey", "const char* sModel", "const char* sReasoningEffort",
+            "const char* sUserAgent", "uint32_t uMaxOutputTokens", "uint32_t uTimeoutMs", "uint32_t uIdleTimeoutMs",
+            "uint32_t uMaxAttempts", "uint32_t uRetryBaseDelayMs", "uint32_t uRetryMaxDelayMs",
+            "uint32_t uMaxIdleConnections", "xnetengine* pNetEngine", "bool bVerifyPeer", "const char* sCaPem",
+            "xx509store* pX509Store", "xllm_provider eProvider", "const xllm_model_profile* pModelProfile",
+            "xllm_proxy_kind eProxyKind", "const char* sProxyHost", "uint16_t uProxyPort", "const char* sProxyUser",
+            "const char* sProxyPass", "const char* sProxyBypass", "uint32_t uMaxHttpHeadBytes",
+            "uint32_t uMaxResponseBodyBytes", "uint32_t uMaxSseLineBytes", "uint32_t uMaxSseEventBytes",
+        ],
         "xllm_error": [
             "xllm_error_code eCode", "int32_t iTransportStatus", "int32_t iHttpStatus", "char sMessage[512]",
             "char sProviderMessage[2048]", "char sProviderCode[64]", "char sProviderType[64]",
@@ -320,6 +330,78 @@ def data_mapping(table, expected, functions):
                 expected.append(f'extern "{symbol}" @no_raise{specs} func {declaration}')
         expected.append("end")
 
+    owner, ptr = "Client", "xllm_client*"
+    expected.extend([
+        'extern "xllmClientDestroy" @header("xlang_xllm_data.h") @no_raise func _dropClient(Client item)',
+        'extern "xllmFree" @header("xlang_xllm_data.h") @no_raise func _freeJson(point data)',
+        'export extern "xllm_client*" class Client @header("xlang_xllm_data.h") @lifetime("owned") '
+        '@policy("xl6XllmClientPolicy")', "native point handle",
+        'extern "xl6XllmClientCopyProfile" @no_raise @c_const(0) @c_output(2,1) '
+        'func copyModelProfile(ModelProfile output) as bool',
+    ])
+    remember("xllmClientGetModelProfile", "bool", ["const xllm_client*", "xllm_model_profile*"],
+             "copyModelProfile", "copyModelProfile(ModelProfile output) as bool", "checked independent identity")
+    for native, kind, const in (("xllmClientSetModelProfile", "ModelProfile", " @c_const(1)"),
+                                ("xl6XllmClientSetBuiltin", "BuiltinProfile", "")):
+        declaration = f"setModelProfile({kind} profile, ModelError issue) as bool"
+        remember("xllmClientSetModelProfile", "bool", [ptr, profile, "xllm_error*"],
+                 "setModelProfile", declaration, "deprecated upstream, before first use")
+        expected.append(f'extern "{native}" @no_raise{const} func {declaration}')
+    close = 'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()'
+    expected.extend([close, "end"])
+    remember("xllmClientDestroy", "void", [ptr], "close", "close()", "rollback or policy destroy")
+    owner = "Llm"
+    expected.append('extern "xl6XllmClientJson" @header("xlang_xllm_data.h") @no_raise @c_const(1) '
+                    'func _json(Client client, Request request, ModelError issue) as point')
+    json_method = "buildRequestJson(Client client, Request request, ModelError issue) as cstring?"
+    remember("xllmClientBuildRequestJson", "char*", [ptr, "const xllm_request*", "xllm_error*"],
+             "buildRequestJson", json_method, "char* to void*, optional cstring.take")
+    remember("xllmFree", "void", ["void*"], "buildRequestJson", json_method, "exact cstring.take releaser")
+
+    owner = "ClientConfig"
+    remember("xllmClientConfigInit", "void", ["xllm_client_config*"], "open", "open() as ClientConfig",
+             "in-place, native defaults")
+    expected.extend([
+        'extern "xl6XllmClientConfigRollback" @header("xlang_xllm_data.h") @no_raise @nonblocking '
+        '@c_result("local_drop") func _dropConfig(ClientConfig config)',
+        'export extern "xllm_client_config*" class ClientConfig @header("xlang_xllm_data.h") @lifetime("owned") '
+        '@policy("xl6XllmClientConfigPolicy")', "native point handle",
+        'static extern "xllmClientConfigInit" @no_raise @c_result("owned_view") @factory(0,_dropConfig) '
+        '@c_inplace("xllm_client_config") func open() as ClientConfig', close,
+    ])
+    for member in fields["xllm_client_config"]:
+        ctype, key = member.rsplit(" ", 1)
+        if ctype.endswith("*"):
+            continue
+        prop = key[1].lower() + key[2:]
+        kind = {"bool": "bool", "uint16_t": "c_ushort"}.get(ctype, "c_uint")
+        field(key, prop, kind)
+        expected.append(f'extern "{key}" @c_field let {prop}({kind} value)')
+    texts = ("sBaseUrl", "sModel", "sApiKey", "sReasoningEffort", "sUserAgent", "sCaPem", "sProxyHost",
+             "sProxyUser", "sProxyPass", "sProxyBypass")
+    for fixed in (False, True):
+        method = "openBuiltin" if fixed else "openClient"
+        native = "xl6XllmClientOpen" + ("Builtin" if fixed else "")
+        first = 2 if fixed else 1
+        const = "" if fixed else " @c_const(12)"
+        pack = f'@c_pack(2,"XL6XllmClientText",{first},10) ' + " ".join(
+            f'@c_pack_field(2,"{key}",{index},"c_string")' for index, key in enumerate(texts, first))
+        before = "BuiltinProfile profile, " if fixed else ""
+        after = "" if fixed else ", ModelProfile? profile=null"
+        lines = [
+            f'ModelError issue, {before}string baseUrl, string? model=null, string? apiKey=null, '
+            'string? reasoningEffort="max",',
+            'string? userAgent="xllm/3.0", string? caPem=null, string? proxyHost=null,',
+            f'string? proxyUser=null, string? proxyPass=null, string? proxyBypass=null{after}) as Client?',
+        ]
+        expected.append(f'extern "{native}" @no_raise @c_const(0){const} @c_result("owned_view") '
+                        f'@factory(4,0,_dropClient) {pack} func {method}(')
+        expected.extend(lines)
+        remember("xllmClientCreate", ptr, ["const xllm_client_config*", "xllm_error*"],
+                 method, method + "(" + " ".join(lines),
+                 "temporary text pack, borrowed profile, native private engine and no external X509 store")
+    expected.append("end")
+
 def language_mapping(name, table, source):
     session = name == "xllm-session"
     stem = name.replace("-", "_")
@@ -329,7 +411,7 @@ def language_mapping(name, table, source):
     expected = ["import xllm"] if session else []
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
     pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
-                                               "XLLM_PROVIDER_", "XLLM_WINDOW_")
+                                               "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_")
     types.update({k: "c_uint" for k in table["enumerators"] if k.startswith(pattern)})
     if session:
         types.update(XLLM_SESSION_ABI_VERSION="c_uint", XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS="uint64",
@@ -362,6 +444,11 @@ def language_mapping(name, table, source):
         expected.append(f'static extern "{symbol}" @header("xlang_{stem}.h") @no_raise{conversion} func {declaration}')
 
     if not session:
+        expected.extend([
+            "static func buildRequestJson(Client client, Request request, ModelError issue) as cstring?",
+            "point body = _json(client, request, issue)", "if body == null then return null end",
+            "return cstring.take(body, _freeJson)", "end",
+        ])
         bind("xllmEstimateTextTokens", "uint64_t", ["const char*"], "estimateTextTokens(string text) as uint64",
              " @c_cstr(0)")
     for suffix, (ctype, arg) in NAMES[name].items():
@@ -379,6 +466,7 @@ def language_mapping(name, table, source):
     expected.append("end")
     if not session:
         data_mapping(table, expected, functions)
+        assertions.extend(["TYPE(xllm_proxy_kind, unsigned int);", "TYPE(uint16_t, unsigned short);"])
         assertions.extend(["TYPE(xllm_provider, unsigned int);", "TYPE(xllm_window_mode, unsigned int);",
                            "TYPE(xllm_capability_flags, uint64_t);", "TYPE(int32_t, int);"])
         assertions.extend(["TYPE(xllm_tool_choice, unsigned int);", "TYPE(xllm_json_mode, unsigned int);",

@@ -1,0 +1,22 @@
+import "xllm" as model
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto config = model.ClientConfig.open()
+    auto fixed = model.BuiltinProfile.find("glm-5")
+    if fixed == null then throw RuntimeError "没有这项内置配置" end
+    auto url = "http://127.0.0.1:1/v1"
+    // 先给出与配置冲突的模型名，观察诊断。
+    auto failed = config.openBuiltin(issue, fixed, url, model="different")
+    if failed != null then throw RuntimeError "模型名应当不匹配" end
+    println(issue.message)
+
+    // 省略模型名，客户端会使用配置里的名称。
+    auto client = config.openBuiltin(issue, fixed, url)
+    if client == null then throw RuntimeError issue.message end
+    println(issue.code)
+    client.close()
+    config.close()
+    issue.close()
+    return 0
+end

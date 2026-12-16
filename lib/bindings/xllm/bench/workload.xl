@@ -216,13 +216,100 @@ func measureProfiles(int count, c_int scenario)
     request.close()
 end
 
+func measureClients(int count, c_int scenario)
+    auto config = p.ClientConfig.open()
+    auto issue = p.ModelError.open()
+    auto url = "http://127.0.0.1:1/v1"
+    auto key = "local"
+    auto empty = ""
+    auto effort = "max"
+    auto agent = "xllm/3.0"
+    auto fixed = p.BuiltinProfile.find("glm-5")
+    if fixed == null then throw RuntimeError "unknown model" end
+    if scenario == 42 or scenario == 43 or scenario >= 50 then
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            if scenario == 42 then
+                auto settings = p.ClientConfig.open()
+                assert settings.timeoutMs == 1800000
+                settings.close()
+            elseif scenario == 43 then
+                auto invalid = config.openClient(issue, empty, key, reasoningEffort=effort, userAgent=agent)
+                assert invalid == null and issue.code == p.XLLM_ERROR_INVALID_ARGUMENT
+            elseif scenario == 50 then
+                auto client = config.openClient(issue, url, key, reasoningEffort=effort, userAgent=agent)
+                if client == null then throw RuntimeError issue.message end
+                client.close()
+            else
+                auto client = config.openBuiltin(issue, fixed, url, reasoningEffort=effort, userAgent=agent)
+                if client == null then throw RuntimeError issue.message end
+                client.close()
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        config.close()
+        issue.close()
+        return
+    end
+
+    auto snapshot = p.ModelProfile.open()
+    auto request = p.Request.open()
+    assert request.addTextMessage(p.XLLM_ROLE_USER, "hello")
+    if scenario == 49 then request.maxOutputTokens = c_uint(131073) end
+    if scenario == 46 then config.provider = p.XLLM_PROVIDER_GLM end
+    p.Client? client = null
+    if scenario == 44 or scenario == 49 then
+        client = config.openBuiltin(issue, fixed, url)
+    else
+        client = config.openClient(issue, url, key)
+    end
+    if client == null then throw RuntimeError issue.message end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 44 then
+            assert client.copyModelProfile(snapshot) and snapshot.maxOutputTokens == 131072
+        elseif scenario == 45 then
+            assert not client.copyModelProfile(snapshot)
+        elseif scenario == 46 then
+            assert client.setModelProfile(fixed, issue)
+        elseif scenario == 47 then
+            auto json = p.Llm.buildRequestJson(client, request, issue)
+            if json == null then throw RuntimeError issue.message end
+            assert json.length == 176
+        elseif scenario == 48 then
+            auto json = p.Llm.buildRequestJson(client, request, issue)
+            if json == null then throw RuntimeError issue.message end
+            auto alias = json
+            assert alias.length == 176 and json.length == 176
+        elseif scenario == 49 then
+            assert p.Llm.buildRequestJson(client, request, issue) == null
+            assert issue.code == p.XLLM_ERROR_INVALID_ARGUMENT
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    client.close()
+    config.close()
+    request.close()
+    snapshot.close()
+    issue.close()
+end
+
 func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
         return
     end
-    if scenario >= 27 then
+    if scenario >= 42 then
+        measureClients(count, scenario)
+        return
+    elseif scenario >= 27 then
         measureProfiles(count, scenario)
         return
     elseif scenario >= 17 then
@@ -313,6 +400,16 @@ func main(...) as int
     if name == "resetError" then mode = 39 end
     if name == "readCause" then mode = 40 end
     if name == "builtinName" then mode = 41 end
+    if name == "config" then mode = 42 end
+    if name == "invalidClient" then mode = 43 end
+    if name == "snapshot" then mode = 44 end
+    if name == "noProfile" then mode = 45 end
+    if name == "setProfile" then mode = 46 end
+    if name == "body" then mode = 47 end
+    if name == "bodyAlias" then mode = 48 end
+    if name == "bodyError" then mode = 49 end
+    if name == "openClient" then mode = 50 end
+    if name == "openBuiltin" then mode = 51 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

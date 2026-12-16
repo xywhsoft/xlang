@@ -79,8 +79,74 @@ static int profileReference(size_t count, int scenario, XllmSample* sample)
     return 1;
 }
 
+static int clientReference(size_t count, int scenario, XllmSample* sample)
+{
+    const char* url = "http://127.0.0.1:1/v1";
+    const xllm_model_profile* fixed = xllmModelProfileBuiltin("glm-5");
+    if (!fixed) return 0;
+    xllm_client_config config;
+    xllm_error issue;
+    xllmClientConfigInit(&config);
+    xllmErrorInit(&issue);
+    config.sBaseUrl = scenario == 43 ? "" : url;
+    if (scenario == 44 || scenario == 49 || scenario == 51) config.pModelProfile = fixed;
+    else config.sModel = "local";
+    if (scenario == 46) config.eProvider = XLLM_PROVIDER_GLM;
+    xllm_client* client = NULL;
+    xllm_model_profile snapshot;
+    xllm_request request;
+    if (scenario >= 44 && scenario <= 49) {
+        xllmModelProfileInit(&snapshot);
+        xllmRequestInit(&request);
+        if (scenario == 49) request.uMaxOutputTokens = 131073;
+        if (!xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hello") ||
+            !(client = xllmClientCreate(&config, &issue))) {
+            xllmRequestUnit(&request);
+            return 0;
+        }
+    }
+    XllmSample before;
+    xllmSampleHeap(&before);
+    double start = xrtTimer();
+    bool ok = true;
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 42) {
+            xllm_client_config local;
+            xllmClientConfigInit(&local);
+            ok = local.uTimeoutMs == 1800000;
+        } else if (scenario == 43 || scenario >= 50) {
+            xllm_client* trial = xllmClientCreate(&config, &issue);
+            ok = scenario == 43 ? (!trial && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT) : trial != NULL;
+            if (trial) xllmClientDestroy(trial);
+        } else if (scenario == 44) {
+            ok = xllmClientGetModelProfile(client, &snapshot) && snapshot.uMaxOutputTokens == 131072;
+        } else if (scenario == 45) ok = !xllmClientGetModelProfile(client, &snapshot);
+        else if (scenario == 46) ok = xllmClientSetModelProfile(client, fixed, &issue);
+        else {
+            char* json = xllmClientBuildRequestJson(client, &request, &issue);
+            if (scenario == 49) ok = !json && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+            else if (scenario == 48) {
+                const char* alias = json;
+                ok = alias && xrtUtf8Count(xrtStrView(alias)) == 176 && xrtUtf8Count(xrtStrView(json)) == 176;
+            } else ok = json && xrtUtf8Count(xrtStrView(json)) == 176;
+            if (json) xllmFree(json);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xllmSampleHeap(sample);
+    if (client) {
+        xllmClientDestroy(client);
+        xllmRequestUnit(&request);
+    }
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}
+
 int xllmReference(size_t count, int scenario, XllmSample* sample)
 {
+    if (scenario >= 42) return clientReference(count, scenario, sample);
     if (scenario >= 27) return profileReference(count, scenario, sample);
     const char text[] = "hello中文";
     char longer[1025];

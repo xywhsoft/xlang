@@ -11,14 +11,17 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                        "choice", "toolName", "toolResult",
                        "profile", "modelError", "lookup", "supports", "validate", "validateRequest",
                        "validateDetailed", "rejectRequest", "errorText", "errorCode", "retryable",
-                       "identity", "resetError", "readCause", "builtinName"),
+                       "identity", "resetError", "readCause", "builtinName",
+                       "config", "invalidClient", "snapshot", "noProfile", "setProfile", "body", "bodyAlias", "bodyError"),
+             "xllm-lifetime": ("openClient", "openBuiltin"),
              "xllm-session": ("state", "safety", "output")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):
     peers = PRODUCTS if workload == "xllm-session" else ("xllm",)
     check_installed(xl.parent / "extlibs", peers)
-    bench = BINDINGS / workload / "bench"
+    package = "xllm" if workload == "xllm-lifetime" else workload
+    bench = BINDINGS / package / "bench"
     measure_installed(xl, out, workload, mode, pairs, warm, source=bench / "workload.xl",
                       reference=bench / "reference.c", peers=peers, scenarios=WORKLOADS[workload])
 

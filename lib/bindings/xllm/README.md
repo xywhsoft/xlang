@@ -1,6 +1,6 @@
 # xllm
 
-从十四段离线程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
+从十八段离线程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
 1. 运行 `.\xl.exe run extlibs/xllm/examples/estimate_text.xl`，输出 2 和 4。把 `hello` 缩短为四个字母，观察第一个结果变为 1。上游把所有 ASCII 字符合计后除以四并向上取整，再加上非 ASCII 字符数。这是近似估算，服务端使用的分词器可能给出不同结果。
 2. 运行 `.\xl.exe run extlibs/xllm/examples/diagnostic_names.xl`，输出 `xllm.parser parse parse`。依次读出错误来源、发生阶段和原因。试着把错误码换成 `XLLM_ERROR_TIMEOUT`，观察第三项的变化。
@@ -16,6 +16,10 @@
 12. 运行 `.\xl.exe run extlibs/xllm/examples/profile_limits.xl`，先输出 `true` 再输出 `false`。多申请一个输出词元就超过上限。这里做请求参数检查，不会精确计算输入词元。
 13. 运行 `.\xl.exe run extlibs/xllm/examples/profile_errors.xl`，先读到 `request model does not match the active model profile` 与 `provider-response false`，修正模型名后看到 `true 0`。试试保存错误文本，再做下一次校验。
 14. 运行 `.\xl.exe run extlibs/xllm/examples/profile_custom.xl`，依次输出 `true`、`false`、`true`。比较配置本身有效与请求符合配置这两个条件。试着声明 `XLLM_CAP_PARALLEL_TOOL_CALL`，观察还缺少哪种能力。
+15. 运行 `.\xl.exe run extlibs/xllm/examples/client_defaults.xl`，查看超时和输出上限的默认值 `1800000 65536`，再把它们改为 `5000 512`。观察输入窗口和输出上限各自的来源。
+16. 运行 `.\xl.exe run extlibs/xllm/examples/client_body.xl`，输出含 `"model":"local"`、`"content":"hi"` 和 `"max_tokens":64` 的完整 JSON。将 `request.stream` 调为 `true`，看看多出了哪些字段。客户端只构造正文，不连接示例地址。
+17. 运行 `.\xl.exe run extlibs/xllm/examples/client_profile.xl`，输出 `glm-5.2 131072`。对比第 11 课，注意这次读取的是从客户端独立复制出来的配置。
+18. 运行 `.\xl.exe run extlibs/xllm/examples/client_recover.xl`，看到 `client model does not match the model profile`，修正参数后错误码归为 0。显式给出的模型名在创建时需要精确匹配。试着只改变大小写，和第 11 课的查找进行比较。
 
 ## 读写和释放
 
@@ -40,4 +44,10 @@
 - `ModelProfile.open()` 使用上游默认值，两项名称均为 `null`。C 结构只借用字符串地址，`setIdentityCopy(id, model)` 会将二者复制到同一块存储，拒绝内嵌 NUL 或分配失败时保留旧值。`reset()` 释放名称并恢复默认设置。
 - `validate()` 与 `validateRequest(request)` 直接返回原生布尔值。需要详细信息时，把 `ModelError.open()` 得到的对象作为最后一个参数。每次都会重写它，错误原因读 `cause` 开头的属性，诊断记录读 `diagnostic` 开头的属性。`retryable()` 使用上游重试规则，和诊断记录中的单个标志有不同含义。读出的文本为独立副本。可写配置和错误对象均需在创建线程使用和关闭。
 
-当前候选映射上游 71 个函数中的 42 个和 84 个常量。借用消息和工具表、取消令牌、模型客户端、响应、流事件和执行器仍需单独映射和验收。离线请求序列化只在原生对照中调用。
+## 客户端与离线序列化
+
+- `ClientConfig.open()` 从上游默认值开始。先设置标量，再用 `openClient(issue, baseUrl, model)` 创建客户端。自定义配置用具名参数 `profile` 传入，内置项用 `openBuiltin(issue, profile, baseUrl)`。带配置时可省略模型名。字符串仅借用至创建返回，上游复制所需内容。默认推理强度为 `"max"`，显式传入 `reasoningEffort=null` 可省略。客户端拥有私有引擎。关闭配置不会关闭客户端。
+- `copyModelProfile(output)` 返回是否存在模型配置。无配置时保留输出对象。上游读取成功便锁定客户端的配置，即使随后复制名称失败，客户端也已锁定。复制失败会抛出错误，原输出对象仍然有效。兼容接口 `setModelProfile` 仅可在首次使用前调用，保留客户端原模型名且要求提供方一致。新程序请在创建时指定配置。
+- `Llm.buildRequestJson(client, request, issue)` 只构造请求正文。失败返回 `null`，检查 `issue`。成功得到 `cstring`，读取时可共享上游缓冲区。最后一个所有者释放时自动调用 `xllmFree`，接管失败时同样归还。正常使用请在创建线程关闭配置、请求、客户端和诊断对象。所有范例均不需要密钥。
+
+当前候选已有 49/71 个函数的语言入口和 87 个常量。客户端创建仅覆盖私有网络引擎与不借用外部证书存储的方式。借用消息与工具表、取消令牌、旧历史记录接口、生命周期钩子、在线请求、响应和流式调用仍未完成验收。

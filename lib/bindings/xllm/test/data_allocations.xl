@@ -35,7 +35,10 @@ func creation(int mode)
         bool injected = false
         assert failAfter(uint64(budget))
         try
-            if mode == 4 then
+            if mode == 5 then
+                auto config = p.ClientConfig.open()
+                config.close()
+            elseif mode == 4 then
                 auto issue = p.ModelError.open()
                 issue.close()
             elseif mode == 3 then
@@ -162,7 +165,7 @@ func abandon()
 end
 
 func cycle()
-    for i in range(5)
+    for i in range(6)
         creation(i)
     end
     copyFailures()
@@ -170,7 +173,42 @@ func cycle()
     abandon()
 end
 
+func copyClientProfile()
+    auto config = p.ClientConfig.open()
+    auto issue = p.ModelError.open()
+    auto profile = p.BuiltinProfile.find("glm-5.1")
+    if profile == null then throw RuntimeError "missing" end
+    auto client = config.openBuiltin(issue, profile, "http://127.0.0.1:1/v1")
+    if client == null then throw RuntimeError issue.message end
+    auto target = p.ModelProfile.open()
+    target.setIdentityCopy("old", "previous")
+    target.maxOutputTokens = c_uint(23)
+    bool injected = false
+    bool rejected = false
+    assert failAfter(uint64(0))
+    try
+        client.copyModelProfile(target)
+    catch Error
+        rejected = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert injected and rejected
+    assert (target.id ?? "") == "old" and (target.model ?? "") == "previous" and target.maxOutputTokens == 23
+    // Native Get sealed the client before the independent copy failed.
+    assert not client.setModelProfile(profile, issue)
+    assert issue.message == "model profile is immutable after the client is first used"
+    assert client.copyModelProfile(target)
+    client.close()
+    config.close()
+    issue.close()
+    assert (target.id ?? "") == profile.id and target.maxOutputTokens == profile.maxOutputTokens
+    target.close()
+end
+
 func main(...) as int
+    copyClientProfile()
     cycle()
     auto before = heapSnapshot()
     for i in range(8)
