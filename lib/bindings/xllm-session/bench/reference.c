@@ -572,3 +572,105 @@ int xllm_sessionStorageReference(size_t count, int scenario, const char* filenam
     sample->Reallocations -= before.Reallocations;
     return ok;
 }
+
+int xllm_sessionDriverReference(size_t count, int scenario, const char* url, XllmSessionSample* sample)
+{
+    xllm_client_config config;
+    xllmClientConfigInit(&config);
+    config.sBaseUrl = url;
+    config.sModel = "local";
+    config.sReasoningEffort = NULL;
+    config.uMaxAttempts = 1;
+    config.uTimeoutMs = 4500;
+    xllm_error issue;
+    xllmErrorInit(&issue);
+    xllm_client* client = xllmClientCreate(&config, &issue);
+    xllm_client* second = xllmClientCreate(&config, &issue);
+    xllm_session* owner = xllmSessionCreateBound(NULL, client, &issue);
+    xllm_session* peer = xllmSessionCreateBound(NULL, second, &issue);
+    xllm_session* empty = xllmSessionCreate(NULL, &issue);
+    xllm_request request;
+    xllmRequestInit(&request);
+    bool ok = client && second && owner && peer && empty &&
+              xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hello");
+    if (scenario == 107) xllmRequestSetDeadline(&request, 0);
+    if (scenario != 110 && ok) {
+        uint64_t turn = xllmSessionBeginTurn(owner);
+        ok = turn && xllmSessionAddText(owner, turn, XLLM_ROLE_USER, "hello", 0);
+    }
+    if (scenario == 102) ok = ok && xllmSessionBeginModelCall(owner, &issue);
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 97) {
+            xllm_session* trial = xllmSessionCreateBound(NULL, client, &issue);
+            ok = trial && xllmSessionHasDriver(trial);
+            xllmSessionDestroy(trial);
+        } else if (scenario == 98) {
+            ok = xllmSessionBindClient(owner, client);
+        } else if (scenario == 99) {
+            ok = xllmSessionBindClient(owner, second) && xllmSessionBindClient(owner, client);
+        } else if (scenario == 100) {
+            ok = xllmSessionForwardDriver(owner, peer) && xllmSessionBindClient(owner, client);
+        } else if (scenario == 101) {
+            ok = !xllmSessionForwardDriver(owner, empty);
+        } else if (scenario == 102) {
+            ok = !xllmSessionBindClient(owner, second);
+        } else if (scenario == 103) {
+            xllm_session* branch = xllmSessionFork(owner, &issue);
+            ok = branch && xllmSessionHasDriver(branch);
+            xllmSessionDestroy(branch);
+        } else if (scenario == 104) {
+            xllm_response* response = NULL;
+            xllm_result status = xllmSessionDispatchRequest(empty, &request, NULL, &response, &issue);
+            ok = status == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+            xllmResponseDestroy(response);
+        } else if (scenario == 105) {
+            xllm_response* response = NULL;
+            xllm_result status = xllmSessionComplete(empty, NULL, &response, &issue);
+            ok = status == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+            xllmResponseDestroy(response);
+        } else if (scenario == 106) {
+            xllm_response* response = NULL;
+            xllm_result status = xllmSessionSend(empty, "hello", NULL, &response, &issue);
+            ok = status == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+            xllmResponseDestroy(response);
+            ok = ok && xllmSessionClear(empty, &issue);
+        } else if (scenario == 107) {
+            xllm_response* response = NULL;
+            xllm_result status = xllmSessionDispatchRequest(owner, &request, NULL, &response, &issue);
+            ok = status == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT;
+            xllmResponseDestroy(response);
+        } else if (scenario == 108) {
+            xllm_response* response = NULL;
+            xllm_result status = xllmSessionDispatchRequest(owner, &request, NULL, &response, &issue);
+            ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
+            xllmResponseDestroy(response);
+        } else if (scenario == 109) {
+            xllm_response* response = NULL;
+            xllm_result status = xllmSessionComplete(owner, NULL, &response, &issue);
+            ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
+            xllmResponseDestroy(response);
+        } else if (scenario == 110) {
+            xllm_response* response = NULL;
+            xllm_result status = xllmSessionSend(owner, "hello", NULL, &response, &issue);
+            ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
+            xllmResponseDestroy(response);
+            ok = ok && xllmSessionClear(owner, &issue);
+        } else ok = false;
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    if (scenario == 102) ok = ok && xllmSessionAbortModelCall(owner, &issue);
+    xllmRequestUnit(&request);
+    xllmSessionDestroy(empty);
+    xllmSessionDestroy(peer);
+    xllmSessionDestroy(owner);
+    xllmClientDestroy(second);
+    xllmClientDestroy(client);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}

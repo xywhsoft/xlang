@@ -12,4 +12,7 @@ size_t xl6SessionTestStorageReset(void);
 bool xl6SessionTestCancelAfterOne(xvalue*);
 void xl6SessionTestCancelReset(void);
 bool xl6SessionTestNativeRestore(const void*, size_t, const void*, size_t, xllm_error*);
+size_t xl6SessionTestClientRefs(const XL6XllmClient*);
+bool xl6SessionTestSummarizer(xllm_session*);
+bool xl6SessionTestIdlePlan(const xllm_session*);
 #endif

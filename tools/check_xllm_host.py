@@ -769,7 +769,8 @@ def session_records(table, expected):
         'c_uint eRole',
         'bool bHasMessage',
         'end',
-        f'extern "xllmSessionDestroy" {header} @no_raise func _dropSession(Session value)',
+        'extern "xl6XllmReleaseCompletion" @header("xlang_xllm_data.h") @no_raise func _dropSessionCompletion(xllm.Completion value)',
+        f'extern "xl6SessionRelease" {header} @no_raise func _dropSession(Session value)',
         f'export extern "xllm_session*" class Session {header} @lifetime("owned") @policy("xl6SessionPolicy")',
         'native point handle',
     ])
@@ -796,6 +797,12 @@ def session_methods(table, expected, functions):
         'extern "xllmSessionAbortModelCall" @no_raise func abortModelCall(xllm.ModelError issue) as bool',
         'extern "xl6SessionAddMessage" @no_raise @c_const(2) func addMessage(uint64 turn, xllm.Message message, c_uint flags=0) as bool',
         'extern "xl6SessionAddText" @no_raise @c_cstr(2) func addText(uint64 turn, c_uint role, string text, c_uint flags=0) as bool',
+        'static extern "xl6SessionOpenBound" @no_raise @c_const(2) @c_result("owned_view") @factory(3,0,_dropSession) func openBound(xllm.Client client, xllm.ModelError issue, SessionConfig? config=null) as Session?',
+        'extern "xl6SessionBindClient" @no_raise func bindClient(xllm.Client client) as bool',
+        'extern "xl6SessionForwardDriver" @no_raise @c_const(1) func forwardDriver(Session source) as bool',
+        'extern "xl6SessionDispatchRequest" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func dispatchRequest(xllm.Request request, xllm.ModelError issue) as xllm.Completion',
+        'extern "xl6SessionComplete" @no_raise @c_null(1,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(2,0,_dropSessionCompletion) func complete(xllm.ModelError issue) as xllm.Completion',
+        'extern "xl6SessionSend" @no_raise @c_cstr(0) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func send(string text, xllm.ModelError issue) as xllm.Completion',
         'extern "xllmSessionHasDriver" @no_raise @c_const(0) func hasDriver() as bool',
         'extern "xl6SessionFork" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropSession) func fork(xllm.ModelError issue) as Session?',
         'extern "xl6SessionForkAt" @no_raise @c_const(0) @c_result("owned_view") @factory(3,0,_dropSession) func forkAt(uint64 throughSequence, xllm.ModelError issue) as Session?',
@@ -898,6 +905,18 @@ def session_methods(table, expected, functions):
         'extern "xl6SnapshotBuildRequest" @no_raise @c_const(0) @c_output(3,1) func buildRequest(xllm.Request output, xllm.ModelError issue) as bool',
     ])
     reviewed = [
+        ('XRT_API xllm_session* xllmSessionCreateBound(const xllm_session_config* pConfig, xllm_client* pClient , xllm_error* pError);',
+         "Session.openBound", "borrow native client, retain creator-thread client owner, optional config"),
+        ('XRT_API bool xllmSessionBindClient(xllm_session* pSession, xllm_client* pClient );',
+         "Session.bindClient", "replace owner only on success"),
+        ('XRT_API bool xllmSessionForwardDriver(xllm_session* pDst, const xllm_session* pSrc);',
+         "Session.forwardDriver", "retain source client independently, preserve failed destination"),
+        ('XRT_API xllm_result xllmSessionDispatchRequest(xllm_session* pSession, const xllm_request* pRequest, const xllm_stream_callbacks* pCallbacks , xllm_response** ppResponse, xllm_error* pError);',
+         "Session.dispatchRequest", "borrow request, no callbacks, transfer status and response to Completion"),
+        ('XRT_API xllm_result xllmSessionComplete(xllm_session* pSession, const xllm_stream_callbacks* pCallbacks , xllm_response** ppResponse, xllm_error* pError);',
+         "Session.complete", "no callbacks, transfer status and response to Completion"),
+        ('XRT_API xllm_result xllmSessionSend(xllm_session* pSession, const char* sUserText, const xllm_stream_callbacks* pCallbacks , xllm_response** ppResponse, xllm_error* pError);',
+         "Session.send", "checked text, no callbacks, preserve partial turns and primary response with diagnostic"),
         ('XRT_API bool xllmCompactionAbort(xllm_compaction* pCompaction, xllm_error* pError);',
          "Compaction.abort", "direct"),
         ('XRT_API bool xllmCompactionBegin(xllm_compaction* pCompaction, xllm_error* pError);',
@@ -977,9 +996,9 @@ def session_methods(table, expected, functions):
         ('XRT_API bool xllmSessionSnapshotBuildRequest(const xllm_session_snapshot* pSnapshot, xllm_request* pRequest, xllm_error* pError);',
          "SessionSnapshot.buildRequest", "replace initialized request and release displaced borrows only on success"),
         ('XRT_API xllm_session* xllmSessionFork(const xllm_session* pSession, xllm_error* pError);',
-         "Session.fork", "owned independent branch"),
+         "Session.fork", "owned independent branch retaining client"),
         ('XRT_API xllm_session* xllmSessionForkAt(const xllm_session* pSession, uint64_t uThroughSequence, xllm_error* pError);',
-         "Session.forkAt", "owned independent branch at retained sequence"),
+         "Session.forkAt", "owned branch at retained sequence retaining client"),
         ('XRT_API bool xllmSessionTruncateAfter(xllm_session* pSession, uint64_t uThroughSequence, xllm_error* pError);',
          "Session.truncateAfter", "direct"),
         ('XRT_API const char* xllmSessionGetSystemPrompt(const xllm_session* pSession);',
@@ -1025,7 +1044,7 @@ def session_methods(table, expected, functions):
         ('XRT_API xllm_session* xllmSessionCreateForProfile(const xllm_session_config* pOverrides, const xllm_model_profile* pProfile, xllm_error* pError);',
          "Session.openForProfile", "mutable or built-in profile and optional overrides, nullable owner"),
         ('XRT_API void xllmSessionDestroy(xllm_session* pSession);',
-         "Session.close", "creator thread, invalidate aliases"),
+         "Session.close", "creator thread, invalidate aliases and release client"),
         ('XRT_API bool xllmSessionApplyProfile(xllm_session* pSession, const xllm_session_config* pOverrides, const xllm_model_profile* pProfile, xllm_error* pError);',
          "Session.applyProfile", "mutable or built-in profile and optional overrides"),
         ('XRT_API bool xllmSessionGetConfig(const xllm_session* pSession, xllm_session_config* pConfig);',
@@ -1262,6 +1281,18 @@ def audit(xrt, sdk, out, *, name):
                                         "callbacks", "callbackFields")}
     extra = {}
     if session:
+        # This driver alignment is an implementation dependency in addition to the public ABI.
+        implementation = (pkg / "vendor/xllm-session.h").read_text(encoding="utf8")
+        uses = [line.strip() for line in implementation.splitlines() if "pTestCallData" in line]
+        if uses != [
+            "void *pTestCallData;",
+            "pFork->pTestCallData = pSession->pTestCallData;",
+            "pSession->pTestCall(pSession->pTestCallData, pRequest, pCallbacks, ppResponse, pError);",
+            "pSession->pTestCallData = pUserData;",
+            "pSession->pTestCallData = pCall ? pUserData : NULL;",
+            "pDst->pTestCallData = pSrc->pTestCall ? pSrc->pTestCallData : NULL;",
+        ] or any(k in mapping for k in ("xllmSessionSetTestCall", "xllmSessionCreateForTest")):
+            raise ValueError("review session driver storage and test callback ownership")
         base = tables["xllm"]["functions"]
         if base.keys() & table["functions"].keys() != SHARED or any(
                 single(base[k]) != single(table["functions"][k]) for k in SHARED):
@@ -1278,7 +1309,9 @@ def audit(xrt, sdk, out, *, name):
     run([*flags, "-c", pkg / f"native/{stem}.c", "-o", obj], out, env)
     defined = set(re.findall(r"^\w+\s+T\s+(\S+)$", run(["nm", "-g", "--defined-only", obj], out, env), re.M))
     symbols = table["functions"].keys() - (SHARED if session else set())
-    exports = symbols | ({"xl6SessionFreeSummary", "xl6SessionDestroyCompaction"} if session else set())
+    cleanup = {"xl6SessionFreeSummary", "xl6SessionDestroyCompaction", "xl6SessionClientOwner",
+               "xl6SessionSetClientOwner", "xl6SessionNativeCompact", "xl6SessionNativeLadder", "xl6SessionNativeSend"}
+    exports = symbols | (cleanup if session else set())
     internal = defined - exports
     if not exports.issubset(defined) or any(not s.startswith(stem + "__") for s in internal):
         raise ValueError(f"unexpected {name} definitions: {sorted(defined ^ exports)}")

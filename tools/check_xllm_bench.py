@@ -40,15 +40,19 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                               "compactIdle", "compactReject", "compactBudget", "compactClose", "compactAbort",
                               "compactEstimate", "compactPrompt", "compactUsage", "compactQuality", "compactEvaluate",
                               "compactNormalize", "compactSkip", "normalizedLength", "normalizedCheck", "compactRetry",
-                              "compactCommit", "compactString", "compactTruncate"),
+                              "compactCommit", "compactString", "compactTruncate",
+                              "boundOpen", "boundAgain", "boundReplace", "boundForward", "boundRefuse",
+                              "boundActive", "boundBranch", "emptyDispatch", "emptyComplete", "emptySend",
+                              "boundDeadline"),
+             "xllm-session-loopback": ("boundDispatch", "boundComplete", "boundSend"),
              "xllm-session-files": ("saveFile", "loadFile", "recoverFile", "attachJournal",
                                     "flushFile", "checkpointFile")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):
-    peers = PRODUCTS if workload in ("xllm-session", "xllm-session-files") else ("xllm",)
+    peers = PRODUCTS if workload in ("xllm-session", "xllm-session-files", "xllm-session-loopback") else ("xllm",)
     check_installed(xl.parent / "extlibs", peers)
-    package = {"xllm-lifetime": "xllm", "xllm-session-files": "xllm-session"}.get(workload, workload)
+    package = "xllm-session" if workload.startswith("xllm-session") else "xllm"
     bench = BINDINGS / package / "bench"
     measure_installed(xl, out, workload, mode, pairs, warm, source=bench / "workload.xl",
                       reference=bench / "reference.c", peers=peers, scenarios=WORKLOADS[workload])

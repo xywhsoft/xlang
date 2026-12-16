@@ -1,0 +1,26 @@
+import "xllm" as m
+import "xllm-session" as s
+
+// 此处只创建客户端，不发起网络请求。
+export func exampleClient(m.ModelError issue) as m.Client
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    return client
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto client = exampleClient(issue)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    println(writer.hasDriver())
+    assert writer.bindClient(client)
+    client.close()
+    // 会话持有独立引用。
+    println(writer.hasDriver())
+    writer.close()
+    issue.close()
+    return 0
+end

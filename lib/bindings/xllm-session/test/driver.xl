@@ -1,0 +1,61 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "question")
+    auto dispatched = writer.dispatchRequest(request, issue)
+    assert dispatched.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert dispatched.response == null and writer.entryCount == 0
+    dispatched.close()
+    request.close()
+    auto plain = writer.complete(issue)
+    assert plain.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert plain.response == null and writer.entryCount == 0
+    plain.close()
+    auto sent = writer.send("hello", issue)
+    assert sent.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert sent.response == null and writer.entryCount == 1
+    assert (writer.entryContentAt(c_size(0)) ?? "") == "hello"
+    sent.close()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto bound = s.Session.openBound(client, issue)
+    if bound == null then throw RuntimeError issue.message end
+    assert writer.bindClient(client)
+    bool rejected = false
+    try
+        writer.send("question\x00tail", issue)
+    catch Error
+        rejected = true
+    end
+    assert rejected and writer.entryCount == 1
+    auto empty = s.Session.open(issue)
+    if empty == null then throw RuntimeError issue.message end
+    assert not writer.forwardDriver(empty) and writer.hasDriver()
+    empty.close()
+    client.close()
+    assert writer.forwardDriver(bound)
+    auto forked = writer.fork(issue)
+    if forked == null then throw RuntimeError issue.message end
+    writer.close()
+    bound.close()
+    assert forked.hasDriver()
+    auto late = m.Request.open()
+    late.setDeadline(uint64(0))
+    auto expired = forked.dispatchRequest(late, issue)
+    assert expired.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+    assert expired.response == null and forked.entryCount == 1
+    expired.close()
+    late.close()
+    forked.close()
+    issue.close()
+    println("xllm-session unbound dispatch, partial send, NUL rejection, fork and deadline passed")
+    return 0
+end

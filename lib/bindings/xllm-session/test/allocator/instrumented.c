@@ -125,3 +125,35 @@ bool xl6SessionTestNativeRestore(const void* snapshot, size_t snapshotSize, cons
     xllmSessionDestroy(restored);
     return true;
 }
+
+/* Access the creator-thread driver count only in this test image. */
+size_t xl6SessionTestClientRefs(const XL6XllmClient* client)
+{
+    return client->references;
+}
+
+static bool summarize(xllm_session* writer, const char* prompt, char** text,
+                      xllm_usage* usage, void* data)
+{
+    (void)writer;
+    (void)data;
+    (void)prompt;
+    usage->uInputTokens = 193;
+    usage->uOutputTokens = 90;
+    *text = xllm_session__strdup("## Goal\nExport records.\n## Constraints & Preferences\nKeep the input order.\n"
+        "## Progress\nThe empty case passed.\n## Key Decisions\nUse the existing column names.\n"
+        "## Next Steps\nVerify the row count and the order of two example records.\n"
+        "## Critical Context\nThe next test needs Unicode input.");
+    return *text != NULL;
+}
+
+bool xl6SessionTestSummarizer(xllm_session* writer)
+{
+    static const xllm_compaction_ops ops = {.pSummarize = summarize};
+    return xllmSessionSetCompactionOps(writer, &ops);
+}
+
+bool xl6SessionTestIdlePlan(const xllm_session* writer)
+{
+    return !writer->pActiveCompaction;
+}

@@ -1,0 +1,25 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./bind_client.xl" import exampleClient
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto client = exampleClient(issue)
+    auto source = s.Session.openBound(client, issue)
+    if source == null then throw RuntimeError issue.message end
+    assert source.addText(source.beginTurn(), m.XLLM_ROLE_USER, "第一条")
+    auto branch = source.fork(issue)
+    if branch == null then throw RuntimeError issue.message end
+    auto target = s.Session.open(issue)
+    if target == null then throw RuntimeError issue.message end
+    assert target.forwardDriver(source)
+    // 分支带着历史，转发只带来模型驱动。
+    println(branch.hasDriver(), branch.entryCount)
+    println(target.hasDriver(), target.entryCount)
+    target.close()
+    branch.close()
+    source.close()
+    client.close()
+    issue.close()
+    return 0
+end

@@ -28,6 +28,10 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "driver": "xllm-session unbound dispatch, partial send, NUL rejection, fork and deadline passed",
+        "driver_recover": "xllm-session bound profile, narrowed budget and explicit rebind after journal recovery passed",
+        "driver_calls": "xllm-session rebind, forwarded and forked clients, dispatch, complete and send passed",
+        "driver_compact": "xllm-session retained primary answer after rejected auto summary and successful retry passed",
         "compact": "xllm-session compaction plan, prompt budget, quality, usage and retry passed",
         "compact_close": "xllm-session explicit and implicit abort, detached transaction and surviving summary passed",
         "compact_log": "xllm-session summary snapshots, usage, journal replay and checkpoint passed",
@@ -97,7 +101,13 @@ EXAMPLES = {
                      "abort_summary": "true\ntrue 4",
                      "check_summary": "true false\ntrue true",
                      "normalize_summary": "false true\ntrue true",
-                     "commit_summary": "1 2 4"},
+                     "commit_summary": "1 2 4",
+                     "no_driver": "false\ntrue 1\n你好",
+                     "bind_client": "false\ntrue",
+                     "forward_driver": "true 1\ntrue 0",
+                     "dispatch_local": "welcome 0",
+                     "complete_local": "welcome 1",
+                     "send_local": "welcome 2\nwelcome"},
 }
 CONTROLS = {
     "xllm": {

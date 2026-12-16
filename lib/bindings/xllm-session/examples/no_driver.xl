@@ -1,0 +1,17 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    println(writer.hasDriver())
+    // send 先记录问题，再尝试调用模型。
+    auto answer = writer.send("你好", issue)
+    println(answer.result == m.XLLM_RESULT_ERROR, writer.entryCount)
+    println(writer.entryContentAt(c_size(0)) ?? "")
+    answer.close()
+    writer.close()
+    issue.close()
+    return 0
+end

@@ -1,0 +1,69 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        for i in range(3)
+            auto peer = listener.accept(6500)
+            auto buffer = Buffer()
+            auto endOfBody = "\"max_tokens\":1000}"
+            if i == 0 then endOfBody = "\"include_usage\":true}}" end
+            while not string.contains(buffer.text(), endOfBody)
+                auto part = peer.recv(4096, 5000)
+                assert part.length > 0 and buffer.append(part)
+            end
+            if i == 0 then
+                assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 242\r\nConnection: close\r\n\r\ndata: {\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":18000,\"completion_tokens\":2,\"total_tokens\":18002}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+            elseif i == 1 then
+                assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nX-Request-Id: id-0\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+            else
+                assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 508\r\nConnection: close\r\n\r\n{\"id\":\"meta\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"## Goal\\nExport a filtered document.\\n## Constraints & Preferences\\nKeep the row order and all column headers.\\n## Progress\\nThe empty case passes.\\n## Key Decisions\\nUse the original column names.\\n## Next Steps\\nTry two rows and confirm the exact order.\\n## Critical Context\\nTest data contains Unicode characters.\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":193,\"completion_tokens\":90,\"total_tokens\":283}}") == NetStatus.ok
+            end
+            peer.close()
+        end
+        return 0
+    end)
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(4500)
+    config.maxAttempts = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto settings = s.SessionConfig.open()
+    settings.contextWindowTokens = uint64(8000)
+    settings.maxOutputTokens = c_uint(1000)
+    settings.outputReserveTokens = c_uint(1000)
+    settings.safetyReserveTokens = c_uint(500)
+    settings.keepRecentTokens = c_uint(1)
+    auto writer = s.Session.openBound(client, issue, settings)
+    if writer == null then throw RuntimeError issue.message end
+    settings.close()
+    client.close()
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+    auto sent = writer.send("recent request", issue)
+    assert sent.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert string.contains(issue.message, "quality") and writer.entryCount == 4 and writer.summaryGeneration == 0
+    auto answer = sent.response
+    if answer == null then throw RuntimeError "missing primary response" end
+    assert (answer.content ?? "") == "welcome" and answer.usage.uInputTokens == 18000
+    sent.close()
+    auto choice = writer.maybeCompact(issue)
+    assert choice.ok and choice.compacted and issue.code == m.XLLM_ERROR_NONE
+    assert writer.summaryGeneration == 1 and writer.summaryThroughSequence == 2
+    assert writer.summaryPromptTokensAtBirth == 193 and writer.summaryOutputTokensAtBirth == 90
+    writer.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    issue.close()
+    println("xllm-session retained primary answer after rejected auto summary and successful retry passed")
+    return 0
+end

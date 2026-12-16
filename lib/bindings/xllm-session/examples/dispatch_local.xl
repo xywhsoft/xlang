@@ -1,0 +1,57 @@
+import "xllm" as m
+import "xllm-session" as s
+
+// 三堂课共用一次本机流式应答。每次运行只接受一个请求。
+export func replyOnce(TcpListener listener) as int
+    auto peer = listener.accept(6000)
+    auto buffer = Buffer()
+    while not string.contains(buffer.text(), "\"include_usage\":true}}")
+        auto part = peer.recv(4096, 5000)
+        assert part.length > 0 and buffer.append(part)
+    end
+    assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 234\r\nConnection: close\r\n\r\ndata: {\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+    peer.close()
+    return 0
+end
+
+export func openLocalSession(m.ModelError issue, TcpListener listener) as s.Session
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(4500)
+    config.maxAttempts = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto writer = s.Session.openBound(client, issue)
+    client.close()
+    if writer == null then throw RuntimeError issue.message end
+    return writer
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto worker = thread(func() as int
+        return replyOnce(listener)
+    end)
+    auto writer = openLocalSession(issue, listener)
+    // 请求由调用者构造，调度不会向历史追加消息。
+    auto request = m.Request.open()
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "你好")
+    auto answer = writer.dispatchRequest(request, issue)
+    request.close()
+    if answer.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    auto reply = answer.response
+    if reply == null then throw RuntimeError "缺少应答" end
+    println(reply.content ?? "", writer.entryCount)
+    answer.close()
+    writer.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

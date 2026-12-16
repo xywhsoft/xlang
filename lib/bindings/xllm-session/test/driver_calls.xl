@@ -1,0 +1,97 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        for i in range(4)
+            auto peer = listener.accept(6500)
+            auto buffer = Buffer()
+            auto endOfBody = "\"include_usage\":true}}"
+            if i == 0 or i == 3 then endOfBody = "\"max_tokens\":128}" end
+            while not string.contains(buffer.text(), endOfBody)
+                auto part = peer.recv(4096, 5000)
+                assert part.length > 0 and buffer.append(part)
+            end
+            auto model = "blue"
+            if i == 0 or i == 3 then model = "green" end
+            assert string.contains(buffer.text(), "\"model\":\"" + model + "\"")
+            if i == 0 then
+                assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nX-Request-Id: id-0\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+            elseif i == 3 then
+                assert peer.send(b"HTTP/1.1 429 Too Many Requests\r\nContent-Type: application/json\r\nContent-Length: 49\r\nX-Request-Id: id-2\r\nConnection: close\r\n\r\n{\"error\":{\"code\":\"rate_limit\",\"message\":\"later\"}}") == NetStatus.ok
+            else
+                assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 234\r\nConnection: close\r\n\r\ndata: {\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+            end
+            peer.close()
+        end
+        return 0
+    end)
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(4500)
+    config.maxAttempts = c_uint(1)
+    auto blue = config.openClient(issue, url, "blue", reasoningEffort=null)
+    if blue == null then throw RuntimeError issue.message end
+    auto green = config.openClient(issue, url, "green", reasoningEffort=null)
+    if green == null then throw RuntimeError issue.message end
+    config.close()
+    auto writer = s.Session.openBound(blue, issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "initial")
+    auto branch = writer.fork(issue)
+    if branch == null then throw RuntimeError issue.message end
+    auto other = s.Session.open(issue)
+    if other == null then throw RuntimeError issue.message end
+    assert other.forwardDriver(writer) and other.forwardDriver(writer)
+    assert writer.bindClient(green) and writer.bindClient(green)
+    blue.close()
+    assert branch.beginModelCall(issue)
+    assert not branch.bindClient(green) and not branch.forwardDriver(writer)
+    assert not writer.forwardDriver(branch)
+    assert branch.abortModelCall(issue)
+    green.close()
+
+    auto request = m.Request.open()
+    request.stream = false
+    request.maxOutputTokens = c_uint(128)
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "dispatch")
+    auto direct = writer.dispatchRequest(request, issue)
+    if direct.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    assert writer.entryCount == 1 and request.messageCount == 1
+    auto state = branch.state
+    auto answer = branch.complete(issue)
+    if answer.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    assert branch.entryCount == 1 and branch.state == state
+    branch.close()
+    auto sent = other.send("new", issue)
+    if sent.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    assert other.entryCount == 2 and (other.entryContentAt(c_size(1)) ?? "") == "welcome"
+    other.close()
+    auto failed = writer.dispatchRequest(request, issue)
+    assert failed.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_RATE_LIMIT
+    assert failed.response == null and writer.entryCount == 1
+    failed.close()
+    request.close()
+    writer.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    auto first = direct.response
+    auto second = answer.response
+    auto third = sent.response
+    if first == null or second == null or third == null then throw RuntimeError "missing response" end
+    assert (first.content ?? "") == "welcome" and second.usage.uInputTokens == 3
+    assert (third.content ?? "") == "welcome" and third.usage.uTotalTokens == 5
+    sent.close()
+    direct.close()
+    answer.close()
+    issue.close()
+    println("xllm-session rebind, forwarded and forked clients, dispatch, complete and send passed")
+    return 0
+end

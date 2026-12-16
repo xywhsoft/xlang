@@ -556,7 +556,139 @@ func compact(int count, c_int scenario)
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+extern "xllm_sessionDriverReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func driverReference(c_size count, c_int scenario, string url) as Sample
+
+func drivers(bool native, int count, c_int scenario, string url)
+    if native then
+        auto sample = driverReference(c_size(count), scenario, url)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(4500)
+    config.maxAttempts = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    auto second = config.openClient(issue, url, "local", reasoningEffort=null)
+    if second == null then throw RuntimeError issue.message end
+    auto owner = p.Session.openBound(client, issue)
+    if owner == null then throw RuntimeError issue.message end
+    auto peer = p.Session.openBound(second, issue)
+    if peer == null then throw RuntimeError issue.message end
+    auto empty = p.Session.open(issue)
+    if empty == null then throw RuntimeError issue.message end
+    auto request = m.Request.open()
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    if scenario == 107 then request.setDeadline(uint64(0)) end
+    if scenario != 110 then
+        auto turn = owner.beginTurn()
+        assert turn != 0 and owner.addText(turn, m.XLLM_ROLE_USER, "hello")
+    end
+    if scenario == 102 then assert owner.beginModelCall(issue) end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 97 then
+            auto trial = p.Session.openBound(client, issue)
+            if trial == null then throw RuntimeError issue.message end
+            assert trial.hasDriver()
+            trial.close()
+        elseif scenario == 98 then
+            assert owner.bindClient(client)
+        elseif scenario == 99 then
+            assert owner.bindClient(second) and owner.bindClient(client)
+        elseif scenario == 100 then
+            assert owner.forwardDriver(peer) and owner.bindClient(client)
+        elseif scenario == 101 then
+            assert not owner.forwardDriver(empty)
+        elseif scenario == 102 then
+            assert not owner.bindClient(second)
+        elseif scenario == 103 then
+            auto branch = owner.fork(issue)
+            if branch == null then throw RuntimeError issue.message end
+            assert branch.hasDriver()
+            branch.close()
+        elseif scenario == 104 then
+            auto completion = empty.dispatchRequest(request, issue)
+            assert completion.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+            completion.close()
+        elseif scenario == 105 then
+            auto completion = empty.complete(issue)
+            assert completion.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+            completion.close()
+        elseif scenario == 106 then
+            auto completion = empty.send("hello", issue)
+            assert completion.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+            completion.close()
+            assert empty.clear(issue)
+        elseif scenario == 107 then
+            auto completion = owner.dispatchRequest(request, issue)
+            assert completion.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+            completion.close()
+        elseif scenario == 108 then
+            auto completion = owner.dispatchRequest(request, issue)
+            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+            completion.close()
+        elseif scenario == 109 then
+            auto completion = owner.complete(issue)
+            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+            completion.close()
+        elseif scenario == 110 then
+            auto completion = owner.send("hello", issue)
+            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+            completion.close()
+            assert owner.clear(issue)
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if scenario == 102 then assert owner.abortModelCall(issue) end
+    request.close()
+    empty.close()
+    peer.close()
+    owner.close()
+    second.close()
+    client.close()
+    config.close()
+    issue.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func driverLoopback(bool native, int count, c_int scenario)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        for i in range(count)
+            auto peer = listener.accept(6000)
+            auto buffer = Buffer()
+            while not string.contains(buffer.text(), "\"include_usage\":true}}")
+                auto part = peer.recv(4096, 5000)
+                assert part.length > 0 and buffer.append(part)
+            end
+            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 234\r\nConnection: close\r\n\r\ndata: {\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+            peer.close()
+        end
+        return 0
+    end)
+    drivers(native, count, scenario, url)
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario >= 108 then
+        driverLoopback(native, count, scenario)
+        return
+    end
+    if scenario >= 97 then
+        drivers(native, count, scenario, "http://127.0.0.1:1/v1")
+        return
+    end
     if scenario >= 62 and scenario < 79 then
         storage(native, count, scenario)
         return
@@ -708,6 +840,20 @@ func main(...) as int
     if name == "compactCommit" then mode = 94 end
     if name == "compactString" then mode = 95 end
     if name == "compactTruncate" then mode = 96 end
+    if name == "boundOpen" then mode = 97 end
+    if name == "boundAgain" then mode = 98 end
+    if name == "boundReplace" then mode = 99 end
+    if name == "boundForward" then mode = 100 end
+    if name == "boundRefuse" then mode = 101 end
+    if name == "boundActive" then mode = 102 end
+    if name == "boundBranch" then mode = 103 end
+    if name == "emptyDispatch" then mode = 104 end
+    if name == "emptyComplete" then mode = 105 end
+    if name == "emptySend" then mode = 106 end
+    if name == "boundDeadline" then mode = 107 end
+    if name == "boundDispatch" then mode = 108 end
+    if name == "boundComplete" then mode = 109 end
+    if name == "boundSend" then mode = 110 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

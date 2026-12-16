@@ -3,7 +3,7 @@
 
 static bool destroySession(void* raw)
 {
-    xllmSessionDestroy(raw);
+    xl6SessionRelease(raw);
     return true;
 }
 

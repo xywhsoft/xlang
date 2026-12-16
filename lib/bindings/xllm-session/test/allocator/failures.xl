@@ -597,6 +597,142 @@ func uncertainSummary(m.ModelError issue, bool sessionFirst)
     end
 end
 
+extern "xl6SessionTestClientRefs" @header("test_allocator.h") @no_raise @c_const(0) func references(m.Client client) as c_size
+extern "xl6SessionTestSummarizer" @header("test_allocator.h") @no_raise func summarizer(s.Session writer) as bool
+extern "xl6SessionTestIdlePlan" @header("test_allocator.h") @no_raise @c_const(0) func idlePlan(s.Session writer) as bool
+
+func autoRecovery(m.ModelError issue)
+    auto config = s.SessionConfig.open()
+    config.contextWindowTokens = uint64(8000)
+    config.maxOutputTokens = c_uint(1000)
+    config.outputReserveTokens = c_uint(1000)
+    config.safetyReserveTokens = c_uint(500)
+    config.keepRecentTokens = c_uint(1)
+    config.journalDurability = s.XLLM_SESSION_DURABILITY_FLUSH
+    auto writer = s.Session.open(issue, config)
+    if writer == null then throw RuntimeError issue.message end
+    config.close()
+    auto root = dir.temp(prefix="xllm-auto-")
+    try
+        auto filename = path.join(root, "state.json")
+        auto journal = path.join(root, "events.jsonl")
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+        turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "recent request")
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+        assert writer.save(filename, issue) and writer.enableJournal(journal, issue)
+        auto usage = m.Usage()
+        usage.uInputTokens = uint64(18000)
+        usage.uTotalTokens = uint64(18000)
+        assert writer.recordUsage(usage) and summarizer(writer)
+        storageFault(c_uint(4))
+        auto result = writer.maybeCompact(issue)
+        assert not result.ok and not result.compacted and idlePlan(writer)
+        assert writer.state == s.XLLM_SESSION_STATE_RECOVERY_REQUIRED
+        storageCause(issue, 4, "journal-flush", m.XLLM_ERROR_STAGE_WRITE)
+        writer.close()
+        auto restored = s.Session.recover(filename, journal, issue)
+        if restored == null then throw RuntimeError issue.message end
+        assert restored.summaryGeneration == 1 and restored.summaryThroughSequence == 2
+        assert restored.summaryPromptTokensAtBirth == 193 and restored.summaryOutputTokensAtBirth == 90
+        restored.close()
+        assert live() == 0 and modelLive() == 0
+    finally
+        storageReset()
+        assert dir.delete(root)
+    end
+end
+
+func driverFailures(m.ModelError issue)
+    auto config = m.ClientConfig.open()
+    auto first = config.openClient(issue, "http://127.0.0.1:1/v1", "first", reasoningEffort=null)
+    if first == null then throw RuntimeError issue.message end
+    auto second = config.openClient(issue, "http://127.0.0.1:1/v1", "second", reasoningEffort=null)
+    if second == null then throw RuntimeError issue.message end
+    config.close()
+    auto modelBefore = modelLive()
+    assert references(first) == 1 and references(second) == 1
+    for op in range(2)
+        for index in range(2)
+            if op == 0 and index > 0 then break end
+            arm(op * 2, index)
+            bool rejected = false
+            try
+                auto local = s.Session.openBound(first, issue)
+                if local == null then
+                    rejected = true
+                else
+                    local.close()
+                end
+            catch Error
+                rejected = true
+            end
+            assert disarm(op * 2, index) and rejected
+            assert references(first) == 1 and live() == 0 and modelLive() == modelBefore
+        end
+    end
+    auto writer = s.Session.openBound(first, issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert references(first) == 2
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "entry")
+    auto before = live()
+    auto previous = modelLive()
+    for index in range(2)
+        bool rejected = false
+        fail(c_size(index + 1))
+        try
+            auto branch = writer.fork(issue)
+            rejected = branch == null
+            if branch != null then branch.close() end
+        catch MemoryError
+            rejected = true
+        end
+        assert reset() == c_size(index + 1) and rejected and issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+        assert references(first) == 2 and live() == before and modelLive() == previous
+    end
+    auto forked = writer.forkAt(uint64(1), issue)
+    if forked == null then throw RuntimeError issue.message end
+    assert references(first) == 3 and forked.hasDriver()
+    assert forked.bindClient(first) and references(first) == 3
+    assert writer.beginModelCall(issue)
+    assert not writer.bindClient(second) and references(first) == 3 and references(second) == 1
+    assert writer.abortModelCall(issue) and writer.bindClient(second)
+    assert references(first) == 2 and references(second) == 2
+    assert writer.forwardDriver(forked) and writer.forwardDriver(forked)
+    assert references(first) == 3 and references(second) == 1
+    writer.close()
+    forked.close()
+    assert references(first) == 1 and references(second) == 1
+    first.close()
+    second.close()
+    assert live() == 0 and modelLive() == 0
+    auto empty = s.Session.open(issue)
+    if empty == null then throw RuntimeError issue.message end
+    for index in range(3)
+        bool rejected = false
+        assert heapFail(uint64(index))
+        try
+            auto result = empty.send("once", issue)
+            result.close()
+        catch Error
+            rejected = true
+        finally
+            bool hit = heapHit()
+            heapClear()
+            assert hit
+        end
+        assert rejected and empty.entryCount == 0 and empty.currentTurn == 0
+    end
+    auto retry = empty.send("once", issue)
+    assert retry.result == m.XLLM_RESULT_ERROR and empty.entryCount == 1
+    retry.close()
+    empty.close()
+    assert live() == 0 and modelLive() == 0
+end
+
 func main(...) as int
     modelInstall()
     auto issue = m.ModelError.open()
@@ -692,6 +828,8 @@ func main(...) as int
     compactionFailures(issue)
     uncertainSummary(issue, true)
     uncertainSummary(issue, false)
+    autoRecovery(issue)
+    driverFailures(issue)
     modelReset()
     issue.close()
     budget.close()

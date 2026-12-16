@@ -230,7 +230,8 @@ export extern "xllm_session_tail" struct SessionTail @header("xlang_xllm_session
     bool bHasMessage
 end
 
-extern "xllmSessionDestroy" @header("xlang_xllm_session_data.h") @no_raise func _dropSession(Session value)
+extern "xl6XllmReleaseCompletion" @header("xlang_xllm_data.h") @no_raise func _dropSessionCompletion(xllm.Completion value)
+extern "xl6SessionRelease" @header("xlang_xllm_session_data.h") @no_raise func _dropSession(Session value)
 
 export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SessionPolicy")
     native point handle
@@ -256,6 +257,12 @@ export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h")
     extern "xllmSessionAbortModelCall" @no_raise func abortModelCall(xllm.ModelError issue) as bool
     extern "xl6SessionAddMessage" @no_raise @c_const(2) func addMessage(uint64 turn, xllm.Message message, c_uint flags=0) as bool
     extern "xl6SessionAddText" @no_raise @c_cstr(2) func addText(uint64 turn, c_uint role, string text, c_uint flags=0) as bool
+    static extern "xl6SessionOpenBound" @no_raise @c_const(2) @c_result("owned_view") @factory(3,0,_dropSession) func openBound(xllm.Client client, xllm.ModelError issue, SessionConfig? config=null) as Session?
+    extern "xl6SessionBindClient" @no_raise func bindClient(xllm.Client client) as bool
+    extern "xl6SessionForwardDriver" @no_raise @c_const(1) func forwardDriver(Session source) as bool
+    extern "xl6SessionDispatchRequest" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func dispatchRequest(xllm.Request request, xllm.ModelError issue) as xllm.Completion
+    extern "xl6SessionComplete" @no_raise @c_null(1,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(2,0,_dropSessionCompletion) func complete(xllm.ModelError issue) as xllm.Completion
+    extern "xl6SessionSend" @no_raise @c_cstr(0) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func send(string text, xllm.ModelError issue) as xllm.Completion
     extern "xllmSessionHasDriver" @no_raise @c_const(0) func hasDriver() as bool
     extern "xl6SessionFork" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropSession) func fork(xllm.ModelError issue) as Session?
     extern "xl6SessionForkAt" @no_raise @c_const(0) @c_result("owned_view") @factory(3,0,_dropSession) func forkAt(uint64 throughSequence, xllm.ModelError issue) as Session?

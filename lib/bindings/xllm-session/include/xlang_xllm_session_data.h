@@ -2,6 +2,7 @@
 #define XLANG_XLLM_SESSION_DATA_H
 
 #include "xlang_xllm_session.h"
+#include "xlang_xllm_data.h"
 #include <__xl_runtime/xl6_foreign_view.h>
 #include <string.h>
 
@@ -157,16 +158,135 @@ static inline bool xl6SessionApplyProfile(xllm_session* session, const xllm_mode
 #define xl6SessionOpenForBuiltin xl6SessionOpenForProfile
 #define xl6SessionApplyBuiltin xl6SessionApplyProfile
 
+/* A fork and a forwarded session each hold their own driver reference.
+ * The binding does not expose a test callback registration on this path. */
+bool xl6SessionNativeCompact(xllm_session*, bool*, xllm_error*);
+bool xl6SessionNativeLadder(xllm_session*, xllm_error*);
+xllm_result xl6SessionNativeSend(xllm_session*, const char*, const xllm_stream_callbacks*, xllm_response**, xllm_error*);
+XL6XllmClient* xl6SessionClientOwner(const xllm_session* writer);
+void xl6SessionSetClientOwner(xllm_session* writer, XL6XllmClient* owner);
+
+static inline void xl6SessionRelease(xllm_session* writer)
+{
+    XL6XllmClient* owner = xl6SessionClientOwner(writer);
+    xllmSessionDestroy(writer);
+    if (owner) xl6XllmReleaseClient(owner);
+}
+
+static inline int xl6SessionOpenBound(XL6XllmClient* client, xllm_error* issue,
+                                      const xllm_session_config* config, xllm_session** output)
+{
+    *output = NULL;
+    if (client->references == SIZE_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return -1;
+    }
+    *output = xllmSessionCreateBound(config, client->native, issue);
+    if (*output) {
+        ++client->references;
+        xl6SessionSetClientOwner(*output, client);
+    }
+    return 0;
+}
+
+static inline bool xl6SessionBindClient(xllm_session* writer, XL6XllmClient* client)
+{
+    XL6XllmClient* old = xl6SessionClientOwner(writer);
+    if (old != client && client->references == SIZE_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    if (!xllmSessionBindClient(writer, client->native)) return false;
+    if (old != client) {
+        ++client->references;
+        xl6SessionSetClientOwner(writer, client);
+        if (old) xl6XllmReleaseClient(old);
+    }
+    return true;
+}
+
+static inline bool xl6SessionForwardDriver(xllm_session* writer, const xllm_session* source)
+{
+    XL6XllmClient* client = xl6SessionClientOwner(source);
+    XL6XllmClient* old = xl6SessionClientOwner(writer);
+    if (client && old != client && client->references == SIZE_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    if (!xllmSessionForwardDriver(writer, source)) return false;
+    xl6SessionSetClientOwner(writer, client);
+    if (old != client) {
+        if (client) ++client->references;
+        if (old) xl6XllmReleaseClient(old);
+    }
+    return true;
+}
+
+static inline int xl6SessionKeepFork(xllm_session* forked, xllm_session** output)
+{
+    XL6XllmClient* client = xl6SessionClientOwner(forked);
+    if (client) {
+        if (client->references == SIZE_MAX) {
+            xllmSessionDestroy(forked);
+            *output = NULL;
+            xrtSetErrorKind(XERR_RANGE);
+            return -1;
+        }
+        ++client->references;
+    }
+    *output = forked;
+    return 0;
+}
+
+static inline XL6XllmCompletion* xl6SessionReserveCompletion(XL6XllmCompletion** output)
+{
+    XL6XllmCompletion* result = xrtMalloc(sizeof(*result));
+    *output = result;
+    if (result) result->response = NULL;
+    else xrtSetErrorKind(XERR_MEMORY);
+    return result;
+}
+
+static inline int xl6SessionDispatchRequest(xllm_session* writer, const xllm_request* request,
+    const xllm_stream_callbacks* callbacks, XL6XllmCompletion** output, xllm_error* issue)
+{
+    XL6XllmCompletion* result = xl6SessionReserveCompletion(output);
+    if (!result) return -1;
+    result->result = xllmSessionDispatchRequest(writer, request, callbacks, &result->response, issue);
+    xl6XllmCaptureInterruption(result);
+    return 0;
+}
+
+static inline int xl6SessionComplete(xllm_session* writer, const xllm_stream_callbacks* callbacks,
+                                      XL6XllmCompletion** output, xllm_error* issue)
+{
+    XL6XllmCompletion* result = xl6SessionReserveCompletion(output);
+    if (!result) return -1;
+    result->result = xllmSessionComplete(writer, callbacks, &result->response, issue);
+    xl6XllmCaptureInterruption(result);
+    return 0;
+}
+
+static inline int xl6SessionSend(xllm_session* writer, const char* text,
+    const xllm_stream_callbacks* callbacks, XL6XllmCompletion** output, xllm_error* issue)
+{
+    XL6XllmCompletion* result = xl6SessionReserveCompletion(output);
+    if (!result) return -1;
+    result->result = xl6SessionNativeSend(writer, text, callbacks, &result->response, issue);
+    xl6XllmCaptureInterruption(result);
+    const xerror* error = xrtGetError();
+    if (error) xl6SessionMatchJournalError(writer, error);
+    return 0;
+}
+
 static inline int xl6SessionFork(const xllm_session* session, xllm_error* issue, xllm_session** output)
 {
-    *output = xllmSessionFork(session, issue);
-    return 0;
+    return xl6SessionKeepFork(xllmSessionFork(session, issue), output);
 }
 
 static inline int xl6SessionForkAt(const xllm_session* session, uint64_t through, xllm_error* issue, xllm_session** output)
 {
-    *output = xllmSessionForkAt(session, through, issue);
-    return 0;
+    return xl6SessionKeepFork(xllmSessionForkAt(session, through, issue), output);
 }
 
 static inline int xl6SessionTail(const xllm_session* session, xllm_session_tail* output)
@@ -176,7 +296,6 @@ static inline int xl6SessionTail(const xllm_session* session, xllm_session_tail*
 
 /* Project each borrowed field in one admitted call. No entry or child
  * pointer survives a subsequent mutation. Reuse the model's child readers. */
-#include "xlang_xllm_data.h"
 
 static inline bool xl6SessionEntry(const xllm_session* session, size_t index,
                                    xllm_session_entry_view* entry, bool required)
@@ -379,12 +498,12 @@ static inline bool xl6CommitCompaction(xllm_session* session, xllm_compaction* t
 
 static inline void xl6MaybeCompact(xllm_session* session, xllm_error* issue, XL6SessionCompactionResult* output)
 {
-    output->ok = xl6SessionStorageResult(xllmSessionMaybeCompact(session, &output->compacted, issue), issue);
+    output->ok = xl6SessionStorageResult(xl6SessionNativeCompact(session, &output->compacted, issue), issue);
 }
 
 static inline bool xl6OverflowLadder(xllm_session* session, xllm_error* issue)
 {
-    return xl6SessionStorageResult(xllmSessionOverflowLadder(session, issue), issue);
+    return xl6SessionStorageResult(xl6SessionNativeLadder(session, issue), issue);
 }
 
 #endif

@@ -1,6 +1,6 @@
 # xllm-session
 
-从会话预算、历史记录、只读快照到持久化和摘要的离线练习。包名中有连字符，用 `import "xllm-session" as session` 导入。上游版本为 3.0.0-dev，ABI 为 2，依赖同批的 xllm 3.2.0。运行时不需要模型、账号或网络。
+从会话预算、历史记录、只读快照到持久化、摘要和模型调用的练习。包名中有连字符，用 `import "xllm-session" as session` 导入。上游版本为 3.0.0-dev，ABI 为 2，依赖同批的 xllm 3.2.0。无需真实模型、账号或外部网络。
 
 从安装目录开始，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
@@ -74,9 +74,24 @@
 - `normalizeSummary` 在章节缺失时尝试补上占位文本，无法补充事实。原文已经合格、内容过短、超出预算或分配失败都可能得不到结果，错误码也可能仍为零。先看质量报告。成功时，可把返回的对象直接用于评估和提交。读取 `text` 才会复制到语言字符串。使用完单独关闭结果和质量报告。
 - `maybeCompact` 在低于阈值时可成功并跳过压缩。真正需要自动生成时还需要模型或回调。`overflowLadder` 可能缩短后续请求使用的历史范围，即使没有生成摘要也可能增加代数。原始历史仍在。
 
+## 绑定模型并发送请求
+
+第 32 至 34 课不发起请求。第 35 至 37 课共用一个本机流式应答示例，每次运行只监听系统分配的回环端口，处理一条请求后关闭。三课使用相同的问题和回答，观察输出中历史条目数的变化。
+
+32. 运行 `.\xl.exe run extlibs/xllm-session/examples/no_driver.xl`，输出 `false`、`true 1`、`你好`。未绑定驱动就调用 `send`，先检查错误，再读第一条记录。遇到失败时请检查历史，避免把同一个问题写入两遍。
+33. 运行 `.\xl.exe run extlibs/xllm-session/examples/bind_client.xl`，输出 `false`、`true`。为已有会话绑定客户端。关闭客户端变量后，会话仍持有自己的引用。这里只检查绑定关系，不发出请求。
+34. 运行 `.\xl.exe run extlibs/xllm-session/examples/forward_driver.xl`，输出 `true 1`、`true 0`。比较复制历史和转发驱动。两者都有客户端，只有分支包含原来的消息。
+35. 运行 `.\xl.exe run extlibs/xllm-session/examples/dispatch_local.xl`，输出 `welcome 0`。构造请求后交给 `dispatchRequest`。单独的请求与会话的历史互相独立。
+36. 运行 `.\xl.exe run extlibs/xllm-session/examples/complete_local.xl`，输出 `welcome 1`。先向会话写入问题，再调用 `complete`。它会用当前上下文构造请求。读取回答后历史仍然只有问题。
+37. 运行 `.\xl.exe run extlibs/xllm-session/examples/send_local.xl`，输出 `welcome 2`、`welcome`。用 `send` 开始新轮次并保存问答。比较应答内容与第二条记录。
+
+- `openBound` 使用客户端的模型配置建立会话。如果已有会话，例如刚通过 `recover` 重新加载了历史，可调用 `bindClient`。绑定和转发都不会复制原会话的预算。模型调用或压缩过程中禁止换绑，失败时保留原绑定。转发时应让来源和目标保持有效。
+- 原生会话借用客户端。语言包为绑定、分支及转发分别持有客户端引用。重新绑定成功后释放之前的引用。请在创建线程操作和关闭这些对象。独立的 `Completion` 拥有返回的应答，关掉它之后就不能再读取其应答视图。
+- `dispatchRequest`、`complete` 和 `send` 当前都使用空的流回调表。先检查返回对象的 `result`，再检查 `issue` 和可空的 `response`。即使自动摘要失败，`send` 也可能成功返回本轮的模型应答，并在 `issue` 中保留摘要错误。这时根据错误处理压缩，避免重发已完成的对话。
+
 ## 失败和所有权
 
 - 在创建线程使用并关闭会话、配置、预算、统计及 `xllm.ModelError`。创建会话可能返回空值，请检查诊断。传入 `openForProfile` 的限制可以收窄模型范围。上下文、输入和输出字段显式置零表示继承。用 `initFromProfile` 开始，可以同时取得模型推荐值，初始化成功会清除原样式与路径。
 - `setSummaryStyleCopy` 和 `setSnapshotPathCopy` 分别保存一份独立文本。空串和未指定不同，后者用 `clearSummaryStyle` 和 `clearSnapshotPath`。这些设置不会立即写入文件。创建会话时上游再复制两项文本。`copyConfig` 把会话的生效配置复制回来，分配失败时保留目标原值。
 - `getBudget` 和 `getStats` 写入可复用的对象。检查返回值后再读取。会话发生变化后请重新取值。精确用量要先看 `fillExactValid`。追加失败不增加序号，`clear` 清空会话内容并保留配置。
-- 本批为 82/97 个会话函数提供语言入口，另有 45 个常量。借用式请求、策略回调、模型调度和自动工具循环仍有缺口。这些程序均可离线运行。
+- 本批为 88/97 个会话函数提供语言入口，另有 45 个常量。借用式请求、自定义回调和自动工具循环仍有缺口。这些程序均可离线运行。

@@ -17,4 +17,6 @@ int xllm_sessionStorageReference(size_t count, int scenario, const char* filenam
                                   const char* destination, const void* state, size_t stateSize,
                                   const void* tail, size_t tailSize, XllmSessionSample* sample);
 
+int xllm_sessionDriverReference(size_t count, int scenario, const char* url, XllmSessionSample* sample);
+
 #endif
