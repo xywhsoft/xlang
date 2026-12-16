@@ -28,6 +28,14 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "test_call": "xllm-session test driver timeout, removal and reinstall passed",
+        "test_reply": "xllm-session test input clone, assistant tools, reply ownership and usage passed",
+        "test_forward": "xllm-session forwarded test and inherited fallback survive parent rebinding passed",
+        "test_proxy": "xllm-session test callback delegates once to a loopback client passed",
+        "test_rounds": "xllm-session injected model, tool list, execution and second-round usage passed",
+        "test_scope": "xllm-session test request alias guard, error fields and expired callback views passed",
+        "test_cycle": "xllm-session test driver capture cycles exercised",
+        "test_checkpoint": "xllm-session busy test driver and checkpoint forwarding passed",
         "strategy_history": "xllm-session previous summary, embedded NUL rejection and output preservation passed",
         "strategy": "xllm-session custom cut point and reset passed",
         "strategy_flow": "xllm-session seven compaction stages, builtin delegation and expired views passed",
@@ -148,7 +156,9 @@ EXAMPLES = {
                      "render_tail": "1 2\n用两行回答",
                      "fork_hooks": "1\n2",
                      "compact_decision": "4 true\ntrue false", "compact_cut": "2 4\ntrue",
-                     "compact_prompt": "true true\nfalse", "compact_local": "2 30 5\ntrue 旧问题已回答"},
+                     "compact_prompt": "true true\nfalse", "compact_local": "2 30 5\ntrue 旧问题已回答",
+                     "offline_reply": "你好 5\n2", "offline_retry": "true 模拟超时 1\n你好 1",
+                     "offline_forward": "true 0\ntrue 2\nfalse", "offline_tools": "2 1 工具返回 count = 1"},
 }
 CONTROLS = {
     "xllm": {

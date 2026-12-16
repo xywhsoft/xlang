@@ -1,0 +1,27 @@
+import "xllm" as m
+import "xllm-session" as s
+
+// 这个回调代替模型。输出和用量完全由本地测试决定。
+export func reply(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(3)
+    usage.uOutputTokens = uint64(2)
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("你好", usage) then return m.XLLM_RESULT_ERROR end
+    return m.XLLM_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.openForTest(reply, issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto result = writer.send("打个招呼", issue)
+    auto answer = result.response
+    if answer == null then throw RuntimeError issue.message end
+    println(answer.content ?? "", answer.usage.uTotalTokens)
+    println(writer.entryCount)
+    result.close()
+    writer.close()
+    issue.close()
+    return 0
+end

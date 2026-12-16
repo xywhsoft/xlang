@@ -51,8 +51,10 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                               "hookEmpty", "hookInstall", "hookAll", "hookReplace", "hookEvent", "hookStats",
                               "hookKeep", "hookSkip", "hookRewrite", "hookTail", "hookRefuse", "hookFork",
                               "opsDefaults", "opsEmpty", "opsInstall", "opsAll", "opsReplace", "opsSkip",
-                              "opsPlan", "opsSerialize", "opsPrompt", "opsReject", "opsCommit", "opsAuto"),
-             "xllm-session-loopback": ("boundDispatch", "boundComplete", "boundSend", "runLoop", "runPause"),
+                              "opsPlan", "opsSerialize", "opsPrompt", "opsReject", "opsCommit", "opsAuto",
+                              "testOpen", "testSet", "testSwap", "testForward", "testFork", "testRebind",
+                              "testBusy", "testTimeout", "testRead", "testComplete", "testSend", "testText", "testTools"),
+             "xllm-session-loopback": ("boundDispatch", "boundComplete", "boundSend", "runLoop", "runPause", "testProxy"),
              "xllm-session-files": ("saveFile", "loadFile", "recoverFile", "attachJournal",
                                     "flushFile", "checkpointFile")}
 

@@ -51,4 +51,29 @@ const xllm_compaction_ops* xl6SessionNativeOps(const xllm_session* writer);
 bool xl6SessionNativeSetOps(xllm_session* writer, XL6SessionOps* ops);
 bool xl6SessionOutputCopy(char** output, xstrview text);
 
+typedef struct XL6SessionCallbackOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6SessionCallbackOwner;
+
+struct XL6XllmClient;
+typedef struct XL6SessionTestSlot {
+    xllm_test_call_proc invoke;
+    void* data;
+    XL6SessionCallbackOwner owner;
+    struct XL6XllmClient* client;
+    size_t writers;
+} XL6SessionTestSlot;
+
+typedef struct XL6SessionDriver {
+    struct XL6XllmClient* client;
+    XL6SessionTestSlot* test;
+} XL6SessionDriver;
+
+XL6SessionDriver xl6SessionGetDriver(const xllm_session* writer);
+void xl6SessionSetDriverData(xllm_session* writer, void* data);
+xllm_session* xl6SessionNativeOpenTest(const xllm_session_config* config, XL6SessionTestSlot* test, xllm_error* issue);
+bool xl6SessionNativeSetTest(xllm_session* writer, XL6SessionTestSlot* test, struct XL6XllmClient* client);
+
 #endif

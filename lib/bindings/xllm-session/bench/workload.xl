@@ -674,7 +674,11 @@ func driverLoopback(bool native, int count, c_int scenario)
         end
         return 0
     end)
-    drivers(native, count, scenario, url)
+    if scenario == 169 then
+        testRuns(native, count, scenario, url)
+    else
+        drivers(native, count, scenario, url)
+    end
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
     listener.close()
     engine.close()
@@ -1137,7 +1141,142 @@ func strategyRuns(bool native, int count, c_int scenario)
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+extern "xllm_sessionTestReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func testReference(c_size count, c_int scenario, string url) as Sample
+
+func testTimeout(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
+    if failure == null then return m.XLLM_RESULT_ERROR end
+    failure.code = m.XLLM_ERROR_TIMEOUT
+    return m.XLLM_RESULT_TIMEOUT
+end
+
+func testRead(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
+    if failure == null or request.messageCount != 1 then return m.XLLM_RESULT_ERROR end
+    if (request.messageContentAt(c_size(0)) ?? "") != "hello" then return m.XLLM_RESULT_ERROR end
+    failure.code = m.XLLM_ERROR_TIMEOUT
+    assert failure.setMessageCopy("timeout")
+    return m.XLLM_RESULT_TIMEOUT
+end
+
+func testText(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(3)
+    usage.uOutputTokens = uint64(2)
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("reply", usage) then return m.XLLM_RESULT_ERROR end
+    return m.XLLM_RESULT_OK
+end
+
+func testRuns(bool native, int count, c_int scenario, string url)
+    if native then
+        auto sample = testReference(c_size(count), scenario, url)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(4500)
+    config.maxAttempts = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto source = p.Session.openForTest(testTimeout, issue)
+    auto target = p.Session.open(issue)
+    if source == null or target == null then throw RuntimeError issue.message end
+    auto input = m.Request.open()
+    assert input.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    auto assistant = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert assistant.addToolCall("a", "count", "{}")
+    if scenario == 162 or scenario == 165 then
+        assert source.addText(source.beginTurn(), m.XLLM_ROLE_USER, "hello")
+    end
+    if scenario == 162 then assert source.beginModelCall(issue) end
+    if scenario == 164 then assert source.setTestCall(testRead) end
+    if scenario == 167 then assert source.setTestCall(testText) end
+    if scenario == 168 then
+        assert source.setTestCall(func(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
+            auto usage = m.Usage()
+            if not output.setMessageCopy(assistant, usage, m.XLLM_FINISH_TOOL_CALLS) then return m.XLLM_RESULT_ERROR end
+            return m.XLLM_RESULT_OK
+        end)
+    end
+    if scenario == 169 then
+        assert source.setTestCall(func(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
+            return output.forward(client, request, stream, failure)
+        end)
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 156 then
+            auto local = p.Session.openForTest(testTimeout, issue)
+            if local == null then throw RuntimeError issue.message end
+            assert local.hasDriver()
+            local.close()
+        elseif scenario == 157 then
+            assert target.setTestCall(testTimeout) and target.setTestCall()
+        elseif scenario == 158 then
+            if i % 2 == 1 then
+                assert source.setTestCall(testTimeout)
+            else
+                assert source.setTestCall(testRead)
+            end
+        elseif scenario == 159 then
+            assert target.forwardDriver(source) and target.setTestCall()
+        elseif scenario == 160 or scenario == 161 then
+            auto child = source.fork(issue)
+            if child == null then throw RuntimeError issue.message end
+            assert child.hasDriver()
+            if scenario == 161 then assert child.bindClient(client) end
+            child.close()
+        elseif scenario == 162 then
+            assert not source.setTestCall(testRead)
+        elseif scenario == 165 then
+            auto done = source.complete(issue)
+            assert done.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+            done.close()
+        elseif scenario == 166 then
+            auto done = source.send("hello", issue)
+            assert done.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+            done.close()
+            assert source.clear(issue)
+        else
+            auto done = source.dispatchRequest(input, issue)
+            if scenario < 167 then
+                assert done.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+            else
+                assert done.result == m.XLLM_RESULT_OK
+                auto response = done.response
+                if response == null then throw RuntimeError "missing output" end
+                if scenario == 168 then
+                    assert response.toolCallCount == 1
+                else
+                    assert response.usage.uTotalTokens == 5
+                end
+            end
+            done.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if scenario == 162 then assert source.abortModelCall(issue) end
+    source.close()
+    target.close()
+    assistant.close()
+    input.close()
+    client.close()
+    issue.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario == 169 then
+        driverLoopback(native, count, scenario)
+        return
+    end
+    if scenario >= 156 then
+        testRuns(native, count, scenario, "http://127.0.0.1:1/v1")
+        return
+    end
     if scenario >= 144 then
         strategyRuns(native, count, scenario)
         return
@@ -1381,6 +1520,20 @@ func main(...) as int
     if name == "opsReject" then mode = 153 end
     if name == "opsCommit" then mode = 154 end
     if name == "opsAuto" then mode = 155 end
+    if name == "testOpen" then mode = 156 end
+    if name == "testSet" then mode = 157 end
+    if name == "testSwap" then mode = 158 end
+    if name == "testForward" then mode = 159 end
+    if name == "testFork" then mode = 160 end
+    if name == "testRebind" then mode = 161 end
+    if name == "testBusy" then mode = 162 end
+    if name == "testTimeout" then mode = 163 end
+    if name == "testRead" then mode = 164 end
+    if name == "testComplete" then mode = 165 end
+    if name == "testSend" then mode = 166 end
+    if name == "testText" then mode = 167 end
+    if name == "testTools" then mode = 168 end
+    if name == "testProxy" then mode = 169 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

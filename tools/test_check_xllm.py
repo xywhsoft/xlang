@@ -21,10 +21,26 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((70, 96), (95, 69)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((70, 96), (97, 69)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
+
+    def test_test_call_abi(self):
+        source, table = self.units["xllm-session"]
+        damaged = copy.deepcopy(table)
+        proc = damaged["callbacks"]["xllm_test_call_proc"][0]
+        self.assertIn("xllm_response**", proc["declaration"])
+        proc["declaration"] = proc["declaration"].replace("xllm_response**", "xllm_response*")
+        with self.assertRaises(ValueError):
+            language_mapping("xllm-session", damaged, source)
+        for before, after in ((',-1,"first"', ',0,"last"'),
+                              ('func(TestRequest, TestStream?', 'func(TestRequest, TestStream'),
+                              ('TestReply, TestError?', 'TestReply, TestError'),
+                              ('"const xllm_request*" class TestRequest', '"xllm_request*" class TestRequest')):
+            self.assertIn(before, source)
+            with self.assertRaises(ValueError):
+                language_mapping("xllm-session", table, source.replace(before, after))
 
     def test_compaction_callback_abi(self):
         source, table = self.units["xllm-session"]

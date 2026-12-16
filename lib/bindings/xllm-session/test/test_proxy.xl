@@ -1,0 +1,46 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/dispatch_local.xl" import replyOnce
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(4500)
+    config.maxAttempts = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto writer = s.Session.openForTest(func(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+        assert stream == null and request.stream and not output.ready
+        auto code = output.forward(client, request, stream, failure)
+        assert output.ready and output.forward(client, request, stream, failure) == m.XLLM_RESULT_ERROR
+        return code
+    end, issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto worker = thread(func() as int
+        return replyOnce(listener)
+    end)
+    auto input = m.Request.open()
+    assert input.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    auto result = writer.dispatchRequest(input, issue)
+    assert writer.entryCount == 0
+    writer.close()
+    input.close()
+    client.close()
+    auto content = result.response
+    if content == null then throw RuntimeError issue.message end
+    assert result.result == m.XLLM_RESULT_OK
+    assert (content.content ?? "") == "welcome" and content.usage.uTotalTokens == 5
+    result.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    println("xllm-session test callback delegates once to a loopback client passed")
+    return 0
+end

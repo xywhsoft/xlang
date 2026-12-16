@@ -88,6 +88,43 @@ static int strategyContract(void)
     return ok ? 0 : 13;
 }
 
+static xllm_result offlineTimeout(void* data, const xllm_request* request,
+                                  const xllm_stream_callbacks* stream, xllm_response** response,
+                                  xllm_error* error)
+{
+    if (stream || !request || request->iMessageCount != 1 || !response || *response || !error)
+        return XLLM_RESULT_ERROR;
+    ++*(int*)data;
+    error->eCode = XLLM_ERROR_TIMEOUT;
+    memcpy(error->sMessage, "offline", sizeof("offline"));
+    return XLLM_RESULT_TIMEOUT;
+}
+
+static int testDriverContract(xllm_client* client)
+{
+    xllm_error issue;
+    xllm_session* empty = xllmSessionCreateForTest(NULL, NULL, NULL, &issue);
+    if (empty || issue.eCode != XLLM_ERROR_INVALID_ARGUMENT) {
+        xllmSessionDestroy(empty);
+        return 14;
+    }
+    int calls = 0;
+    xllm_session* source = xllmSessionCreateForTest(NULL, offlineTimeout, &calls, &issue);
+    if (!source) return 15;
+    xllm_session* target = xllmSessionCreate(NULL, &issue);
+    xllm_response* reply = NULL;
+    bool ok = target && xllmSessionBindClient(source, client) && xllmSessionForwardDriver(target, source) &&
+              xllmSessionSetTestCall(source, NULL, NULL) && xllmSessionHasDriver(source);
+    xllmSessionDestroy(source);
+    ok = ok && xllmSessionSend(target, "test", NULL, &reply, &issue) == XLLM_RESULT_TIMEOUT &&
+         calls == 1 && !reply && issue.eCode == XLLM_ERROR_TIMEOUT && !strcmp(issue.sMessage, "offline") &&
+         xllmSessionEntryCount(target) == 1 && xllmSessionSetTestCall(target, NULL, NULL) &&
+         xllmSessionHasDriver(target);
+    xllmResponseDestroy(reply);
+    xllmSessionDestroy(target);
+    return ok ? 0 : 16;
+}
+
 /* Exercise the packaged C APIs without opening a connection. */
 int xl6ModelContract(void)
 {
@@ -118,6 +155,7 @@ int xl6ModelContract(void)
     xllmRequestUnit(&request);
     if (!result) result = rejectedTools(client, &executor);
     if (!result) result = strategyContract();
+    if (!result) result = testDriverContract(client);
     xllmClientDestroy(client);
     if (result) return result;
 

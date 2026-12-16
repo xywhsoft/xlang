@@ -1175,3 +1175,133 @@ int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample*
     sample->Reallocations -= before.Reallocations;
     return ok;
 }
+
+static xllm_result testTimeout(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+                               xllm_response** output, xllm_error* issue)
+{
+    (void)data;
+    (void)request;
+    (void)stream;
+    (void)output;
+    issue->eCode = XLLM_ERROR_TIMEOUT;
+    return XLLM_RESULT_TIMEOUT;
+}
+
+static xllm_result testRead(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+                            xllm_response** output, xllm_error* issue)
+{
+    (void)data;
+    (void)stream;
+    (void)output;
+    if (request->iMessageCount != 1 || strcmp(request->pMessages[0].sContent, "hello"))
+        return XLLM_RESULT_ERROR;
+    issue->eCode = XLLM_ERROR_TIMEOUT;
+    memcpy(issue->sMessage, "timeout", sizeof("timeout"));
+    return XLLM_RESULT_TIMEOUT;
+}
+
+static xllm_result testProxy(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+                             xllm_response** output, xllm_error* issue)
+{
+    return xllmClientComplete(data, request, stream, output, issue);
+}
+
+/* Both packaged consumers use the same provider-side test builder for
+ * synthetic replies. It is the allocator boundary for these two rows. */
+static xllm_result testText(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+                            xllm_response** output, xllm_error* issue)
+{
+    (void)data;
+    (void)request;
+    (void)stream;
+    (void)issue;
+    const xllm_message answer = {.eRole = XLLM_ROLE_ASSISTANT, .sContent = "reply"};
+    xllm_usage usage = {.uInputTokens = 3, .uOutputTokens = 2, .uTotalTokens = 5};
+    return xl6XllmReplyCopy(output, &answer, &usage, XLLM_FINISH_STOP) ? XLLM_RESULT_OK : XLLM_RESULT_ERROR;
+}
+
+static xllm_result testTools(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+                             xllm_response** output, xllm_error* issue)
+{
+    (void)request;
+    (void)stream;
+    (void)issue;
+    xllm_usage usage = {0};
+    return xl6XllmReplyCopy(output, data, &usage, XLLM_FINISH_TOOL_CALLS) ? XLLM_RESULT_OK : XLLM_RESULT_ERROR;
+}
+
+int xllm_sessionTestReference(size_t count, int scenario, const char* url, XllmSessionSample* sample)
+{
+    xllm_client_config config;
+    xllmClientConfigInit(&config);
+    config.sBaseUrl = url;
+    config.sModel = "local";
+    config.sReasoningEffort = NULL;
+    config.uMaxAttempts = 1;
+    config.uTimeoutMs = 4500;
+    xllm_error issue;
+    xllm_client* client = xllmClientCreate(&config, &issue);
+    xllm_session* source = xllmSessionCreateForTest(NULL, testTimeout, NULL, &issue);
+    xllm_session* target = xllmSessionCreate(NULL, &issue);
+    xllm_request request;
+    xllmRequestInit(&request);
+    xllm_message assistant;
+    xllmMessageInit(&assistant, XLLM_ROLE_ASSISTANT);
+    bool ok = client && source && target && xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hello") &&
+              xllmMessageAddToolCall(&assistant, "a", "count", "{}");
+    if (scenario == 162 || scenario == 165) {
+        uint64_t turn = xllmSessionBeginTurn(source);
+        ok = ok && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "hello", 0);
+    }
+    if (scenario == 162) ok = ok && xllmSessionBeginModelCall(source, &issue);
+    if (scenario == 164) ok = ok && xllmSessionSetTestCall(source, testRead, NULL);
+    if (scenario == 167) ok = ok && xllmSessionSetTestCall(source, testText, NULL);
+    if (scenario == 168) ok = ok && xllmSessionSetTestCall(source, testTools, &assistant);
+    if (scenario == 169) ok = ok && xllmSessionSetTestCall(source, testProxy, client);
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 156) {
+            xllm_session* local = xllmSessionCreateForTest(NULL, testTimeout, NULL, &issue);
+            ok = local && xllmSessionHasDriver(local);
+            xllmSessionDestroy(local);
+        } else if (scenario == 157) {
+            ok = xllmSessionSetTestCall(target, testTimeout, NULL) && xllmSessionSetTestCall(target, NULL, NULL);
+        } else if (scenario == 158) {
+            ok = xllmSessionSetTestCall(source, (i & 1) ? testTimeout : testRead, NULL);
+        } else if (scenario == 159) {
+            ok = xllmSessionForwardDriver(target, source) && xllmSessionSetTestCall(target, NULL, NULL);
+        } else if (scenario == 160 || scenario == 161) {
+            xllm_session* child = xllmSessionFork(source, &issue);
+            ok = child && xllmSessionHasDriver(child);
+            if (scenario == 161) ok = ok && xllmSessionBindClient(child, client);
+            xllmSessionDestroy(child);
+        } else if (scenario == 162) {
+            ok = !xllmSessionSetTestCall(source, testRead, NULL);
+        } else {
+            xllm_response* response = NULL;
+            xllm_result status;
+            if (scenario == 165) status = xllmSessionComplete(source, NULL, &response, &issue);
+            else if (scenario == 166) status = xllmSessionSend(source, "hello", NULL, &response, &issue);
+            else status = xllmSessionDispatchRequest(source, &request, NULL, &response, &issue);
+            if (scenario < 167) ok = status == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT;
+            else ok = status == XLLM_RESULT_OK && response &&
+                      (scenario == 168 ? response->iToolCallCount == 1 : response->tUsage.uTotalTokens == 5);
+            xllmResponseDestroy(response);
+            if (scenario == 166) ok = ok && xllmSessionClear(source, &issue);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    if (scenario == 162) ok = ok && xllmSessionAbortModelCall(source, &issue);
+    xllmSessionDestroy(source);
+    xllmSessionDestroy(target);
+    xllmMessageUnit(&assistant);
+    xllmRequestUnit(&request);
+    xllmClientDestroy(client);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}

@@ -1,0 +1,30 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./offline_reply.xl" import reply
+
+func timeout(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+    if failure != null then
+        failure.code = m.XLLM_ERROR_TIMEOUT
+        assert failure.setMessageCopy("模拟超时")
+    end
+    return m.XLLM_RESULT_TIMEOUT
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.openForTest(timeout, issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto sent = writer.send("打个招呼", issue)
+    println(sent.result == m.XLLM_RESULT_TIMEOUT, issue.message, writer.entryCount)
+    sent.close()
+    // 问题已经入账，重新请求时不用再发一遍问题。
+    assert writer.setTestCall(reply)
+    auto next = writer.complete(issue)
+    auto answer = next.response
+    if answer == null then throw RuntimeError issue.message end
+    println(answer.content ?? "", writer.entryCount)
+    next.close()
+    writer.close()
+    issue.close()
+    return 0
+end

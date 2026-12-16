@@ -135,9 +135,21 @@
 - `RoundSession`、统计、候选、报告和输出对象只在对应回调内有效。原生文字的 `length` 以字节为单位，`copy()` 得到可保留的字符串。用 `setTextCopy` 设置输出，成功后替换前一次内容。内嵌零字节会被拒绝。只在实际写入了输出时返回成功。
 - `evaluate` 返回评估是否完成，`report.accepted` 表示是否接受。评估返回 `false` 时操作失败，当前上游可能仍报告诊断码 0。总要先检查操作结果。提交回调发生在摘要已写入之后。回调抛错时先核对 `summaryGeneration` 和 `summaryThroughSequence`，避免重复提交。
 
+## 不依赖模型服务的测试
+
+53. 运行 `.\xl.exe run extlibs/xllm-session/examples/offline_reply.xl`，输出 `你好 5` 和 `2`。写一个固定回答的函数，给它填入模拟用量。把回答换成自己的文字，再看会话记录数是否改变。
+54. 运行 `.\xl.exe run extlibs/xllm-session/examples/offline_retry.xl`，输出 `true 模拟超时 1` 和 `你好 1`。第一次 `send` 已写入问题。替换回调后用 `complete` 再试，这次只取回结果。对照上一课，看看为什么两次程序最后的记录数不同。
+55. 运行 `.\xl.exe run extlibs/xllm-session/examples/offline_forward.xl`，依次输出 `true 0`、`true 2` 和 `false`。转交驱动时目标的历史保持不变，原会话关闭后目标仍能应答。最后移除回调，检查驱动是否还在。
+56. 运行 `.\xl.exe run extlibs/xllm-session/examples/offline_tools.xl`，输出 `2 1 工具返回 count = 1`。复用第 43 课的工具定义和执行函数，第一轮编排工具调用，第二轮从历史读取执行结果。可以只改执行函数的返回文字再运行，观察回答如何变化。
+
+- `Session.openForTest` 从创建时接入驱动，也可在已有会话调用 `setTestCall`。测试回调优先于客户端。移除回调后，原有客户端继续工作。分支和转交都会保留这两份引用。接收驱动的会话可以独立更换客户端或回调。检查点不会保存它们。
+- 回调收到只读请求、可空的流回调表、应答输出和可空诊断。四个对象只在本次回调内有效。需要保留消息时，用 `request.copyMessageAt` 复制到已有的 `xllm.Message`。当前会话调用传入的流回调表为空，`request.stream` 仍可为真。调用 `output.forward(client, request, stream, failure)` 可以将请求交给已有的客户端，保留其原生输出。转发前确认输出为空。
+- `setTextCopy` 写入正文和用量。需要推理文字或工具调用时，先创建助手消息再用 `setMessageCopy`。这个简化的应答构造器只接受普通助手消息，不接受分段内容、工具结果标识或整条消息的原生重放数据。成功时替换输出，失败时保留旧值。`clear()` 释放原有应答。
+- 回调成功时写入输出并返回 `XLLM_RESULT_OK`。模拟失败时请同时设置诊断码并返回对应的模型结果码。`failure.setMessageCopy` 接受最多 511 个 UTF-8 字节，拒绝内嵌零字节。回调内不要关闭所属会话、通过捕获的原请求修改参数或重入同一个模型调用。
+
 ## 失败和所有权
 
 - 在创建线程使用并关闭会话、配置、预算、统计及 `xllm.ModelError`。创建会话可能返回空值，请检查诊断。传入 `openForProfile` 的限制可以收窄模型范围。上下文、输入和输出字段显式置零表示继承。用 `initFromProfile` 开始，可以同时取得模型推荐值，初始化成功会清除原样式与路径。
 - `setSummaryStyleCopy` 和 `setSnapshotPathCopy` 分别保存一份独立文本。空串和未指定不同，后者用 `clearSummaryStyle` 和 `clearSnapshotPath`。这些设置不会立即写入文件。创建会话时上游再复制两项文本。`copyConfig` 把会话的生效配置复制回来，分配失败时保留目标原值。
 - `getBudget` 和 `getStats` 写入可复用的对象。检查返回值后再读取。会话发生变化后请重新取值。精确用量要先看 `fillExactValid`。追加失败不增加序号，`clear` 清空会话内容并保留配置。
-- 本批为 95/97 个会话函数提供语言入口，另有 69 个常量。测试驱动和工具循环的扩展选项仍有缺口。这些程序均可离线运行。
+- 97 个会话函数均有语言入口，另有 69 个常量。当前只支持串行工具执行，模型流事件尚不能从会话调用订阅。这些程序均可离线运行。

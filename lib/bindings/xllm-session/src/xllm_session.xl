@@ -318,6 +318,69 @@ export extern "const xllm_session_event*" class SessionEvent @header("xlang_xllm
     extern "xl6SessionEventStats" @no_raise func getStats(SessionStats output) as bool
 end
 
+export extern "const xllm_request*" class TestRequest @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "iMessageCount" @c_field get messageCount() as c_size
+    extern "iToolCount" @c_field get toolCount() as c_size
+    extern "sModel" @c_field @c_result("cstring") get model() as string?
+    extern "sReasoningEffort" @c_field @c_result("cstring") get reasoningEffort() as string?
+    extern "sNamedTool" @c_field @c_result("cstring") get namedTool() as string?
+    extern "uReasoningBudgetTokens" @c_field get reasoningBudgetTokens() as c_uint
+    extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint
+    extern "fTemperature" @c_field get temperature() as c_double
+    extern "bHasTemperature" @c_field get hasTemperature() as bool
+    extern "fTopP" @c_field get topP() as c_double
+    extern "bHasTopP" @c_field get hasTopP() as bool
+    extern "sStop" @c_field @c_result("cstring") get stop() as string?
+    extern "bParallelToolCalls" @c_field get parallelToolCalls() as bool
+    extern "eToolChoice" @c_field get toolChoice() as c_uint
+    extern "eJsonMode" @c_field get jsonMode() as c_uint
+    extern "bStream" @c_field get stream() as bool
+    extern "sExtraBodyJson" @c_field @c_result("cstring") get extraBodyJson() as string?
+    extern "uDeadline" @c_field get deadline() as uint64
+    extern "iTimeout" @c_field get timeout() as int64
+    extern "xl6XllmRequestMessageRoleAt" @no_raise @c_output(2,1) func messageRoleAt(c_size index) as c_uint
+    extern "xl6XllmRequestMessageContentAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func messageContentAt(c_size index) as string?
+    extern "xl6XllmRequestMessageReasoningAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func messageReasoningAt(c_size index) as string?
+    extern "xl6XllmRequestMessageToolCallIdAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func messageToolCallIdAt(c_size index) as string?
+    extern "xl6XllmRequestMessageNativeAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func messageNativeAt(c_size index) as string?
+    extern "xl6XllmRequestMessagePartCountAt" @no_raise @c_output(2,1) func messagePartCountAt(c_size index) as c_size
+    extern "xl6XllmRequestMessageToolCallCountAt" @no_raise @c_output(2,1) func messageToolCallCountAt(c_size index) as c_size
+    extern "xl6XllmRequestToolNameAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func toolNameAt(c_size index) as string?
+    extern "xl6XllmRequestToolDescriptionAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func toolDescriptionAt(c_size index) as string?
+    extern "xl6XllmRequestToolParametersAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func toolParametersAt(c_size index) as string?
+    extern "xl6XllmRequestToolStrictAt" @no_raise @c_output(2,1) func toolStrictAt(c_size index) as bool
+    extern "xl6XllmCopyInput" @no_raise func copyMessageAt(c_size index, xllm.Message output) as bool
+    extern "xl6SessionTestCancelled" @no_raise func cancelled() as bool
+end
+
+export extern "const xllm_stream_callbacks*" class TestStream @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "xl6SessionTestStreamReady" @no_raise get hasEvent() as bool
+end
+
+export extern "xllm_error*" class TestError @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "eCode" @c_field get code() as c_uint
+    extern "eCode" @c_field let code(c_uint value)
+    extern "iTransportStatus" @c_field get transportStatus() as c_int
+    extern "iTransportStatus" @c_field let transportStatus(c_int value)
+    extern "iHttpStatus" @c_field get httpStatus() as c_int
+    extern "iHttpStatus" @c_field let httpStatus(c_int value)
+    extern "xl6SessionTestMessage" @no_raise @c_text_view(0) func setMessageCopy(string message) as bool
+end
+
+export extern "XL6TestResponse*" class TestReply @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "xl6SessionTestHasReply" @no_raise get ready() as bool
+    extern "xl6XllmReplyCopy" @no_raise @c_const(1) @c_ref(1) func setMessageCopy(xllm.Message assistant, xllm.Usage usage, c_uint finish=0) as bool
+    extern "xl6SessionTestText" @no_raise @c_cstr(0) @c_ref(1) func setTextCopy(string text, xllm.Usage usage, c_uint finish=0) as bool
+    extern "xl6SessionTestForward" @no_raise func forward(xllm.Client client, TestRequest request, TestStream? stream, TestError? issue) as c_int
+    extern "xl6SessionTestClear" @no_raise func clear()
+end
+
+export typedef TestCall = func(TestRequest, TestStream?, TestReply, TestError?) as c_int
+
 export extern "const xllm_session_stats*" class StatsView @header("xlang_xllm_session_data.h") @lifetime("callback")
     native point handle
     extern "uContextWindowTokens" @c_field get contextWindowTokens() as uint64
@@ -574,7 +637,9 @@ export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h")
     extern "xl6SessionAddMessage" @no_raise @c_const(2) func addMessage(uint64 turn, xllm.Message message, c_uint flags=0) as bool
     extern "xl6SessionAddText" @no_raise @c_cstr(2) func addText(uint64 turn, c_uint role, string text, c_uint flags=0) as bool
     extern "xl6SessionBuildRequestView" @no_raise @c_control(0) @c_output(3,1) func buildRequestView(xllm.Request output, xllm.ModelError issue) as bool
+    static extern "xl6SessionOpenTest" @no_raise @c_owned_callback(0,-1,"XL6SessionCallbackOwner",-1,"first") @c_const(2) @c_result("owned_view") @factory(5,0,_dropSession) func openForTest(TestCall callback, xllm.ModelError issue, SessionConfig? config=null) as Session?
     static extern "xl6SessionOpenBound" @no_raise @c_const(2) @c_result("owned_view") @factory(3,0,_dropSession) func openBound(xllm.Client client, xllm.ModelError issue, SessionConfig? config=null) as Session?
+    extern "xl6SessionSetTest" @no_raise @c_owned_callback(0,-1,"XL6SessionCallbackOwner",-1,"first") func setTestCall(TestCall? callback=null) as bool
     extern "xl6SessionBindClient" @no_raise func bindClient(xllm.Client client) as bool
     extern "xl6SessionForwardDriver" @no_raise @c_const(1) func forwardDriver(Session source) as bool
     extern "xl6SessionDispatchRequest" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func dispatchRequest(xllm.Request request, xllm.ModelError issue) as xllm.Completion

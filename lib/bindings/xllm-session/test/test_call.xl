@@ -1,0 +1,31 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func failCall(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? issue) as c_int
+    assert request.messageCount == 1 and (request.messageContentAt(c_size(0)) ?? "") == "offline"
+    assert not request.cancelled() and stream == null and not output.ready
+    if issue == null then return m.XLLM_RESULT_ERROR end
+    issue.code = m.XLLM_ERROR_TIMEOUT
+    assert issue.setMessageCopy("offline timeout")
+    return m.XLLM_RESULT_TIMEOUT
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.openForTest(failCall, issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.hasDriver()
+    auto result = writer.send("offline", issue)
+    assert result.result == m.XLLM_RESULT_TIMEOUT
+    assert issue.code == m.XLLM_ERROR_TIMEOUT and issue.message == "offline timeout"
+    result.close()
+    assert writer.setTestCall() and not writer.hasDriver()
+    assert writer.setTestCall(failCall)
+    result = writer.complete(issue)
+    assert result.result == m.XLLM_RESULT_TIMEOUT and writer.entryCount == 1
+    result.close()
+    writer.close()
+    issue.close()
+    println("xllm-session test driver timeout, removal and reinstall passed")
+    return 0
+end

@@ -158,19 +158,61 @@ static inline bool xl6SessionApplyProfile(xllm_session* session, const xllm_mode
 #define xl6SessionOpenForBuiltin xl6SessionOpenForProfile
 #define xl6SessionApplyBuiltin xl6SessionApplyProfile
 
-/* A fork and a forwarded session each hold their own driver reference.
- * The binding does not expose a test callback registration on this path. */
+/* Each writer holds its own reference to both active driver components. */
 bool xl6SessionNativeCompact(xllm_session*, bool*, xllm_error*);
 bool xl6SessionNativeLadder(xllm_session*, xllm_error*);
 xllm_result xl6SessionNativeSend(xllm_session*, const char*, const xllm_stream_callbacks*, xllm_response**, xllm_error*);
-XL6XllmClient* xl6SessionClientOwner(const xllm_session* writer);
-void xl6SessionSetClientOwner(xllm_session* writer, XL6XllmClient* owner);
+typedef xllm_response* XL6TestResponse;
 
-typedef struct XL6SessionCallbackOwner {
-    xrtownershipref reference;
-    bool (*Hold)(const void*);
-    bool (*Drop)(const void*);
-} XL6SessionCallbackOwner;
+void xl6SessionDropTest(XL6SessionTestSlot* test);
+int xl6SessionOpenTest(xllm_test_call_proc call, void* data, const XL6SessionCallbackOwner* owner,
+                       xllm_error* issue, const xllm_session_config* config, xllm_session** output);
+bool xl6SessionSetTest(xllm_session* writer, xllm_test_call_proc call, void* data,
+                       const XL6SessionCallbackOwner* owner);
+bool xl6SessionBindClient(xllm_session* writer, XL6XllmClient* client);
+bool xl6SessionForwardDriver(xllm_session* writer, const xllm_session* source);
+
+static inline bool xl6SessionTestCancelled(const xllm_request* request)
+{
+    return request->pCancel && xrtCancelRequested(request->pCancel);
+}
+
+static inline bool xl6SessionTestStreamReady(const xllm_stream_callbacks* callbacks)
+{
+    return callbacks->OnEvent != NULL;
+}
+
+static inline bool xl6SessionTestMessage(xllm_error* issue, xstrview message)
+{
+    if (message.Size >= sizeof(issue->sMessage) ||
+        (message.Size && (!message.Data || memchr(message.Data, 0, message.Size)))) return false;
+    if (message.Size) memcpy(issue->sMessage, message.Data, message.Size);
+    issue->sMessage[message.Size] = 0;
+    return true;
+}
+
+static inline bool xl6SessionTestText(xllm_response** output, const char* text,
+                                      const xllm_usage* usage, unsigned int finish)
+{
+    const xllm_message input = {.eRole = XLLM_ROLE_ASSISTANT, .sContent = (char*)text};
+    return xl6XllmReplyCopy(output, &input, usage, finish);
+}
+
+static inline xllm_result xl6SessionTestForward(xllm_response** output, XL6XllmClient* client,
+                                                const xllm_request* request,
+                                                const xllm_stream_callbacks* callbacks, xllm_error* issue)
+{
+    if (*output) return XLLM_RESULT_ERROR;
+    return xllmClientComplete(client->native, request, callbacks, output, issue);
+}
+
+static inline bool xl6SessionTestHasReply(xllm_response** output) { return *output != NULL; }
+
+static inline void xl6SessionTestClear(xllm_response** output)
+{
+    xllmResponseDestroy(*output);
+    *output = NULL;
+}
 
 typedef struct XL6SessionCallbacks {
     xllm_session_hooks hooks;
@@ -213,13 +255,14 @@ static inline bool xl6SessionEventStats(const xllm_session_event* event, xllm_se
 
 static inline void xl6SessionRelease(xllm_session* writer)
 {
-    XL6XllmClient* owner = xl6SessionClientOwner(writer);
+    XL6SessionDriver driver = xl6SessionGetDriver(writer);
     XL6SessionCallbacks* slot = xl6SessionCallbacksOf(writer);
     XL6SessionStrategy* strategy = xl6SessionStrategyOf(writer);
     xllmSessionDestroy(writer);
     if (strategy) xl6SessionDropStrategy(strategy);
     if (slot) xl6SessionDropHooks(slot);
-    if (owner) xl6XllmReleaseClient(owner);
+    if (driver.test) xl6SessionDropTest(driver.test);
+    if (driver.client) xl6XllmReleaseClient(driver.client);
 }
 
 static inline int xl6SessionOpenBound(XL6XllmClient* client, xllm_error* issue,
@@ -233,58 +276,26 @@ static inline int xl6SessionOpenBound(XL6XllmClient* client, xllm_error* issue,
     *output = xllmSessionCreateBound(config, client->native, issue);
     if (*output) {
         ++client->references;
-        xl6SessionSetClientOwner(*output, client);
+        xl6SessionSetDriverData(*output, client);
     }
     return 0;
-}
-
-static inline bool xl6SessionBindClient(xllm_session* writer, XL6XllmClient* client)
-{
-    XL6XllmClient* old = xl6SessionClientOwner(writer);
-    if (old != client && client->references == SIZE_MAX) {
-        xrtSetErrorKind(XERR_RANGE);
-        return false;
-    }
-    if (!xllmSessionBindClient(writer, client->native)) return false;
-    if (old != client) {
-        ++client->references;
-        xl6SessionSetClientOwner(writer, client);
-        if (old) xl6XllmReleaseClient(old);
-    }
-    return true;
-}
-
-static inline bool xl6SessionForwardDriver(xllm_session* writer, const xllm_session* source)
-{
-    XL6XllmClient* client = xl6SessionClientOwner(source);
-    XL6XllmClient* old = xl6SessionClientOwner(writer);
-    if (client && old != client && client->references == SIZE_MAX) {
-        xrtSetErrorKind(XERR_RANGE);
-        return false;
-    }
-    if (!xllmSessionForwardDriver(writer, source)) return false;
-    xl6SessionSetClientOwner(writer, client);
-    if (old != client) {
-        if (client) ++client->references;
-        if (old) xl6XllmReleaseClient(old);
-    }
-    return true;
 }
 
 /* ForkAt copies the borrowed pointers, then emits SESSION_FORKED on
  * the child before returning. Its callback may rebind the parent. */
 typedef struct XL6SessionForkRefs {
-    XL6XllmClient* client;
+    XL6SessionDriver driver;
     XL6SessionCallbacks* callbacks;
     XL6SessionStrategy* strategy;
 } XL6SessionForkRefs;
 
 static inline bool xl6SessionPrepareFork(const xllm_session* source, XL6SessionForkRefs* held)
 {
-    XL6XllmClient* client = xl6SessionClientOwner(source);
+    XL6SessionDriver driver = xl6SessionGetDriver(source);
     XL6SessionCallbacks* slot = xl6SessionCallbacksOf(source);
     XL6SessionStrategy* strategy = xl6SessionStrategyOf(source);
-    if ((client && client->references == SIZE_MAX) || (slot && slot->writers == SIZE_MAX) ||
+    if ((driver.client && driver.client->references == SIZE_MAX) ||
+        (driver.test && driver.test->writers == SIZE_MAX) || (slot && slot->writers == SIZE_MAX) ||
         (strategy && strategy->writers == SIZE_MAX)) {
         xrtSetErrorKind(XERR_RANGE);
         return false;
@@ -300,8 +311,16 @@ static inline bool xl6SessionPrepareFork(const xllm_session* source, XL6SessionF
         }
         ++strategy->writers;
     }
-    if (client) ++client->references;
-    *held = (XL6SessionForkRefs){client, slot, strategy};
+    if (driver.test) {
+        if (!driver.test->owner.Hold(driver.test->owner.reference.Data)) {
+            if (strategy) xl6SessionDropStrategy(strategy);
+            if (slot) xl6SessionDropHooks(slot);
+            return false;
+        }
+        ++driver.test->writers;
+    }
+    if (driver.client) ++driver.client->references;
+    *held = (XL6SessionForkRefs){driver, slot, strategy};
     return true;
 }
 
@@ -310,7 +329,8 @@ static inline int xl6SessionKeepFork(xllm_session* forked, XL6SessionForkRefs he
     if (!forked) {
         if (held.strategy) xl6SessionDropStrategy(held.strategy);
         if (held.callbacks) xl6SessionDropHooks(held.callbacks);
-        if (held.client) xl6XllmReleaseClient(held.client);
+        if (held.driver.test) xl6SessionDropTest(held.driver.test);
+        if (held.driver.client) xl6XllmReleaseClient(held.driver.client);
     }
     *output = forked;
     return 0;

@@ -1,6 +1,137 @@
 #include "xlang_xllm_session_data.h"
 #include <__xl_runtime/xl6_native_handle.h>
 
+static XL6SessionTestSlot* newTest(xllm_test_call_proc call, void* data, const XL6SessionCallbackOwner* owner,
+                                   XL6XllmClient* client)
+{
+    if (!call || !data || !owner || !owner->reference.Data || !owner->Hold || !owner->Drop) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return NULL;
+    }
+    XL6SessionTestSlot* test = xrtMalloc(sizeof(*test));
+    if (!test) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return NULL;
+    }
+    if (!owner->Hold(owner->reference.Data)) {
+        xrtFree(test);
+        return NULL;
+    }
+    *test = (XL6SessionTestSlot){call, data, *owner, client, 1};
+    return test;
+}
+
+void xl6SessionDropTest(XL6SessionTestSlot* test)
+{
+    XL6SessionCallbackOwner owner = test->owner;
+    if (!--test->writers) xrtFree(test);
+    xerror* previous = xrtTakeError();
+    (void)owner.Drop(owner.reference.Data);
+    if (previous) xrtSetErrorTake(previous);
+}
+
+int xl6SessionOpenTest(xllm_test_call_proc call, void* data, const XL6SessionCallbackOwner* owner,
+                       xllm_error* issue, const xllm_session_config* config, xllm_session** output)
+{
+    *output = NULL;
+    XL6SessionTestSlot* test = call ? newTest(call, data, owner, NULL) : NULL;
+    if (call && !test) return -1;
+    *output = xl6SessionNativeOpenTest(config, test, issue);
+    if (!*output && test) xl6SessionDropTest(test);
+    return 0;
+}
+
+bool xl6SessionSetTest(xllm_session* writer, xllm_test_call_proc call, void* data,
+                       const XL6SessionCallbackOwner* owner)
+{
+    XL6SessionDriver old = xl6SessionGetDriver(writer);
+    if (!call && !old.test) return xl6SessionNativeSetTest(writer, NULL, old.client);
+    XL6SessionTestSlot* next = call ? newTest(call, data, owner, old.client) : NULL;
+    if (call && !next) return false;
+    xrtownershipscope mutation = {0};
+    if (!xrtOwnershipMutationBegin(&mutation)) {
+        if (next) xl6SessionDropTest(next);
+        return false;
+    }
+    bool ok = xl6SessionNativeSetTest(writer, next, old.client);
+    bool ended = xrtOwnershipScopeEnd(&mutation);
+    XL6SessionTestSlot* displaced = ok ? old.test : next;
+    if (displaced) xl6SessionDropTest(displaced);
+    return ended && ok;
+}
+
+bool xl6SessionBindClient(xllm_session* writer, XL6XllmClient* client)
+{
+    XL6SessionDriver old = xl6SessionGetDriver(writer);
+    if (old.client == client) return xllmSessionBindClient(writer, client->native);
+    if (client->references == SIZE_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    /* A private copy is only needed when changing the fallback client
+     * on a shared test slot. Transfer the same traced callback reference. */
+    XL6SessionTestSlot* next = old.test;
+    if (old.test && old.test->writers > 1) {
+        next = xrtMalloc(sizeof(*next));
+        if (!next) {
+            xrtSetErrorKind(XERR_MEMORY);
+            return false;
+        }
+        *next = *old.test;
+        next->writers = 1;
+    }
+    if (!xllmSessionBindClient(writer, client->native)) {
+        if (next != old.test) xrtFree(next);
+        return false;
+    }
+    ++client->references;
+    if (next) {
+        if (next != old.test) {
+            --old.test->writers;
+            xl6SessionSetDriverData(writer, next);
+        }
+        next->client = client;
+    } else xl6SessionSetDriverData(writer, client);
+    if (old.client) xl6XllmReleaseClient(old.client);
+    return true;
+}
+
+bool xl6SessionForwardDriver(xllm_session* writer, const xllm_session* source)
+{
+    XL6SessionDriver next = xl6SessionGetDriver(source);
+    XL6SessionDriver old = xl6SessionGetDriver(writer);
+    bool changeTest = next.test != old.test;
+    bool changeClient = next.client != old.client;
+    if ((changeClient && next.client && next.client->references == SIZE_MAX) ||
+        (changeTest && next.test && next.test->writers == SIZE_MAX)) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    xrtownershipscope mutation = {0};
+    if (changeTest) {
+        if (next.test) {
+            if (!next.test->owner.Hold(next.test->owner.reference.Data)) return false;
+            ++next.test->writers;
+        }
+        if (!xrtOwnershipMutationBegin(&mutation)) {
+            if (next.test) xl6SessionDropTest(next.test);
+            return false;
+        }
+    }
+    bool ok = xllmSessionForwardDriver(writer, source);
+    if (ok) {
+        if (!next.test) xl6SessionSetDriverData(writer, next.client);
+        if (changeClient && next.client) ++next.client->references;
+    }
+    bool ended = !changeTest || xrtOwnershipScopeEnd(&mutation);
+    if (changeTest) {
+        XL6SessionTestSlot* displaced = ok ? old.test : next.test;
+        if (displaced) xl6SessionDropTest(displaced);
+    }
+    if (ok && changeClient && old.client) xl6XllmReleaseClient(old.client);
+    return ended && ok;
+}
+
 void xl6SessionDropHooks(XL6SessionCallbacks* slot)
 {
     XL6SessionCallbackOwner owner = slot->owner;
@@ -93,7 +224,9 @@ static bool traceSession(const void* raw, XL6_ModuleOwnershipVisit visit, void* 
 {
     const XL6SessionCallbacks* slot = xl6SessionCallbacksOf(raw);
     const XL6SessionStrategy* strategy = xl6SessionStrategyOf(raw);
-    return (!slot || visit(slot->owner.reference, context)) &&
+    const XL6SessionTestSlot* test = xl6SessionGetDriver(raw).test;
+    return (!test || visit(test->owner.reference, context)) &&
+           (!slot || visit(slot->owner.reference, context)) &&
            (!strategy || visit(strategy->owner.reference, context));
 }
 

@@ -1,0 +1,61 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/dispatch_local.xl" import replyOnce, openLocalSession
+
+func offline(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+    auto usage = m.Usage()
+    if output.setTextCopy("offline", usage) then return m.XLLM_RESULT_OK end
+    return m.XLLM_RESULT_ERROR
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto parent = openLocalSession(issue, listener)
+    assert parent.setTestCall(offline)
+    auto config = m.ClientConfig.open()
+    auto later = config.openClient(issue, "http://127.0.0.1:1/v1", "unused", reasoningEffort=null)
+    if later == null then throw RuntimeError issue.message end
+    config.close()
+    assert parent.setHooks(onEvent=func(s.RoundSession source, s.SessionEvent event)
+        if event.kind == s.XLLM_SESSION_EVENT_SESSION_FORKED then
+            assert parent.bindClient(later)
+            assert parent.setTestCall()
+            assert parent.hasDriver()
+        end
+    end)
+    auto child = parent.fork(issue)
+    if child == null then throw RuntimeError issue.message end
+    assert child.setHooks()
+    later.close()
+    parent.close()
+    auto dest = s.Session.openForTest(offline, issue)
+    if dest == null then throw RuntimeError issue.message end
+    assert dest.forwardDriver(child) and dest.forwardDriver(dest)
+    assert child.setTestCall()
+    child.close()
+    auto result = dest.send("hello", issue)
+    auto reply = result.response
+    if reply == null then throw RuntimeError issue.message end
+    assert (reply.content ?? "") == "offline"
+    result.close()
+    assert dest.setTestCall() and dest.hasDriver()
+    auto worker = thread(func() as int
+        return replyOnce(listener)
+    end)
+    auto answer = dest.send("again", issue)
+    auto content = answer.response
+    if content == null then throw RuntimeError issue.message end
+    assert (content.content ?? "") == "welcome" and content.usage.uTotalTokens == 5
+    answer.close()
+    dest.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    println("xllm-session forwarded test and inherited fallback survive parent rebinding passed")
+    return 0
+end

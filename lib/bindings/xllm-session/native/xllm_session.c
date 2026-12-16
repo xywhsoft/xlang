@@ -25,20 +25,46 @@ void xl6SessionDestroyCompaction(xllm_compaction* txn)
     xllmCompactionDestroy(txn);
 }
 
-/* Driver context for sessions created by this binding. The pinned provider
- * reads pTestCallData only for a non-null test proc, copies it in ForkAt,
- * and clears it on ForwardDriver without a test proc. In client-only mode
- * use that driver slot for the owner of the borrowed client. No callback,
- * lookup table, or extra allocation on an unbound session. */
-struct XL6XllmClient;
-struct XL6XllmClient* xl6SessionClientOwner(const xllm_session* writer)
+/* The test proc takes precedence over a bound client. When both are
+ * present a test slot also remembers the client to restore on removal.
+ * With only a client, pTestCallData still stores the owner directly. */
+static xllm_result invokeTest(void* data, const xllm_request* request, const xllm_stream_callbacks* callbacks,
+                              xllm_response** response, xllm_error* issue)
 {
-    return writer && !writer->pTestCall ? writer->pTestCallData : NULL;
+    const XL6SessionTestSlot* test = data;
+    XL6SessionCallbackOwner owner = test->owner;
+    if (!owner.Hold(owner.reference.Data)) return XLLM_RESULT_ERROR;
+    xllm_result result = test->invoke(test->data, request, callbacks, response, issue);
+    xerror* previous = xrtTakeError();
+    (void)owner.Drop(owner.reference.Data);
+    if (previous) xrtSetErrorTake(previous);
+    return result;
 }
 
-void xl6SessionSetClientOwner(xllm_session* writer, struct XL6XllmClient* owner)
+XL6SessionDriver xl6SessionGetDriver(const xllm_session* writer)
 {
-    writer->pTestCallData = owner;
+    if (!writer) return (XL6SessionDriver){0};
+    if (!writer->pTestCall) return (XL6SessionDriver){writer->pTestCallData, NULL};
+    if (writer->pTestCall != invokeTest) return (XL6SessionDriver){0};
+    XL6SessionTestSlot* test = writer->pTestCallData;
+    return (XL6SessionDriver){test->client, test};
+}
+
+void xl6SessionSetDriverData(xllm_session* writer, void* data)
+{
+    writer->pTestCallData = data;
+}
+
+xllm_session* xl6SessionNativeOpenTest(const xllm_session_config* config, XL6SessionTestSlot* test, xllm_error* issue)
+{
+    return xllmSessionCreateForTest(config, test ? invokeTest : NULL, test, issue);
+}
+
+bool xl6SessionNativeSetTest(xllm_session* writer, XL6SessionTestSlot* test, struct XL6XllmClient* client)
+{
+    if (!xllmSessionSetTestCall(writer, test ? invokeTest : NULL, test)) return false;
+    if (!test) writer->pTestCallData = client;
+    return true;
 }
 
 /* These calls can create and finish an internal transaction. When a

@@ -1,0 +1,30 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func capture(m.ModelError issue)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.setTestCall(func(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+        assert writer.hasDriver()
+        auto usage = m.Usage()
+        assert output.setTextCopy("ok", usage)
+        return m.XLLM_RESULT_OK
+    end)
+    auto branch = writer.fork(issue)
+    if branch == null then throw RuntimeError issue.message end
+    auto done = branch.send("test", issue)
+    assert done.result == m.XLLM_RESULT_OK
+    done.close()
+    branch.close()
+    // Keep the writer-to-callback cycle for checked module teardown.
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    for i in range(6)
+        capture(issue)
+    end
+    issue.close()
+    println("xllm-session test driver capture cycles exercised")
+    return 0
+end

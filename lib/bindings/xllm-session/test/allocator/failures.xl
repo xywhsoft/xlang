@@ -646,6 +646,188 @@ func autoRecovery(m.ModelError issue)
     end
 end
 
+func baselineReply(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+    auto usage = m.Usage()
+    if not output.setTextCopy("old", usage) then return m.XLLM_RESULT_ERROR end
+    return m.XLLM_RESULT_OK
+end
+
+func rejectReply(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+    return m.XLLM_RESULT_CANCELLED
+end
+
+func testDriverFailures(m.ModelError issue)
+    for op in range(3)
+        bool complete = false
+        for budget in range(32)
+            bool rejected = false
+            bool injected = false
+            s.Session? writer = null
+            arm(op, budget)
+            try
+                writer = s.Session.openForTest(baselineReply, issue)
+            catch Error
+                rejected = true
+            finally
+                injected = disarm(op, budget)
+            end
+            int limit = 0
+            if op == 0 then limit = 1 end
+            if op == 2 then limit = 7 end
+            assert injected == (budget < limit) and rejected == injected
+            if injected then
+                assert writer == null
+            else
+                if writer == null then throw RuntimeError issue.message end
+                assert not rejected and writer.hasDriver()
+                writer.close()
+                complete = true
+            end
+            assert live() == 0 and modelLive() == 0
+            if complete then break end
+        end
+        assert complete
+    end
+    auto writer = s.Session.openForTest(baselineReply, issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto input = m.Request.open()
+    assert input.addTextMessage(m.XLLM_ROLE_USER, "input")
+    auto before = live()
+    auto modelBefore = modelLive()
+    bool complete = false
+    for budget in range(32)
+        bool accepted = false
+        bool injected = false
+        bool rejected = false
+        arm(2, budget)
+        try
+            accepted = writer.setTestCall(rejectReply)
+        catch Error
+            rejected = true
+        finally
+            injected = disarm(2, budget)
+        end
+        assert injected == (budget < 5)
+        assert accepted != injected and rejected == injected
+        auto attempt = writer.dispatchRequest(input, issue)
+        if injected then
+            assert attempt.result == m.XLLM_RESULT_OK and attempt.response != null
+        else
+            assert attempt.result == m.XLLM_RESULT_CANCELLED and attempt.response == null
+            complete = true
+        end
+        attempt.close()
+        assert live() == before and modelLive() == modelBefore
+        if complete then break end
+    end
+    assert complete
+    auto reply = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert reply.setContent("new") and reply.setReasoning("why")
+    assert reply.addToolCall("one", "count", "{}")
+    assert reply.addToolCall("two", "count", "{}")
+    auto usage = m.Usage()
+    assert writer.setTestCall(func(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+        auto saved = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+        assert saved.setContent("original")
+        modelFail(c_size(0))
+        bool copiedInput = false
+        try
+            copiedInput = request.copyMessageAt(c_size(0), saved)
+        catch Error
+            copiedInput = false
+        end
+        assert modelDisarm() and not copiedInput
+        assert saved.role == m.XLLM_ROLE_ASSISTANT and (saved.content ?? "") == "original"
+        saved.close()
+        assert output.setTextCopy("base", usage)
+        bool done = false
+        for budget in range(32)
+            auto old = modelLive()
+            bool installed = false
+            bool injected = false
+            arm(1, budget)
+            try
+                installed = output.setMessageCopy(reply, usage, m.XLLM_FINISH_TOOL_CALLS)
+            catch Error
+                installed = false
+            finally
+                injected = disarm(1, budget)
+            end
+            assert injected == (budget < 10)
+            assert output.ready and installed != injected
+            if not injected then
+                done = true
+                break
+            end
+            assert modelLive() == old
+        end
+        assert done
+        modelFail(c_size(1))
+        bool copied = false
+        try
+            copied = output.setTextCopy("discard", usage)
+        catch Error
+            copied = false
+        end
+        assert modelDisarm() and not copied and output.ready
+        return m.XLLM_RESULT_OK
+    end)
+    auto result = writer.dispatchRequest(input, issue)
+    assert result.result == m.XLLM_RESULT_OK
+    auto response = result.response
+    if response == null then throw RuntimeError "no response" end
+    assert (response.content ?? "") == "new" and response.toolCallCount == 2
+    assert (response.toolIdAt(c_size(1)) ?? "") == "two"
+    result.close()
+    reply.close()
+    assert modelBefore == modelLive() and before == live()
+    assert writer.setTestCall(baselineReply)
+    for op in range(3)
+        complete = false
+        for budget in range(32)
+            bool rejected = false
+            bool injected = false
+            bool ok = false
+            arm(op, budget)
+            try
+                auto attempt = writer.dispatchRequest(input, issue)
+                ok = attempt.result == m.XLLM_RESULT_OK and attempt.response != null
+                attempt.close()
+            catch Error
+                rejected = true
+            finally
+                injected = disarm(op, budget)
+            end
+            int limit = 0
+            if op == 1 then limit = 2 end
+            if op == 2 then limit = 8 end
+            assert injected == (budget < limit) and rejected == (injected and op == 2)
+            assert injected != ok and live() == before and modelLive() == modelBefore
+            if not injected then
+                assert not rejected
+                complete = true
+                break
+            end
+        end
+        assert complete
+    end
+    assert writer.setTestCall(func(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+        assert output.setTextCopy("unpublished", usage)
+        throw RuntimeError "stopped"
+    end)
+    bool stopped = false
+    try
+        auto attempt = writer.dispatchRequest(input, issue)
+        attempt.close()
+    catch Error
+        stopped = true
+    end
+    assert stopped and live() == before and modelLive() == modelBefore
+    writer.close()
+    input.close()
+    assert live() == 0 and modelLive() == 0
+end
+
 func driverFailures(m.ModelError issue)
     auto config = m.ClientConfig.open()
     auto first = config.openClient(issue, "http://127.0.0.1:1/v1", "first", reasoningEffort=null)
@@ -676,7 +858,7 @@ func driverFailures(m.ModelError issue)
     end
     auto writer = s.Session.openBound(first, issue)
     if writer == null then throw RuntimeError issue.message end
-    assert references(first) == 2
+    assert references(first) == 2 and writer.setTestCall(baselineReply)
     auto turn = writer.beginTurn()
     assert writer.addText(turn, m.XLLM_ROLE_USER, "entry")
     auto before = live()
@@ -700,9 +882,22 @@ func driverFailures(m.ModelError issue)
     assert forked.bindClient(first) and references(first) == 3
     assert writer.beginModelCall(issue)
     assert not writer.bindClient(second) and references(first) == 3 and references(second) == 1
-    assert writer.abortModelCall(issue) and writer.bindClient(second)
+    assert writer.abortModelCall(issue)
+    bool rejectedBind = false
+    arm(2, 0)
+    try
+        rejectedBind = not writer.bindClient(second)
+    catch Error
+        rejectedBind = true
+    end
+    assert disarm(2, 0) and rejectedBind
+    assert references(first) == 3 and references(second) == 1
+    assert writer.bindClient(second)
     assert references(first) == 2 and references(second) == 2
+    assert writer.setTestCall(rejectReply)
     assert writer.forwardDriver(forked) and writer.forwardDriver(forked)
+    assert forked.setTestCall() and forked.hasDriver()
+    assert writer.forwardDriver(forked)
     assert references(first) == 3 and references(second) == 1
     writer.close()
     forked.close()
@@ -1261,6 +1456,7 @@ func main(...) as int
     uncertainSummary(issue, true)
     uncertainSummary(issue, false)
     autoRecovery(issue)
+    testDriverFailures(issue)
     driverFailures(issue)
     borrowFailures(issue)
     runFailures(issue)

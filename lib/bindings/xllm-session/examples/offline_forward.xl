@@ -1,0 +1,23 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./offline_reply.xl" import reply
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto origin = s.Session.openForTest(reply, issue)
+    auto target = s.Session.open(issue)
+    if origin == null or target == null then throw RuntimeError issue.message end
+    assert origin.addText(origin.beginTurn(), m.XLLM_ROLE_USER, "仅属于原会话")
+    // 转交驱动。目标会话仍用自己的历史。
+    assert target.forwardDriver(origin)
+    origin.close()
+    println(target.hasDriver(), target.entryCount)
+    auto result = target.send("打个招呼", issue)
+    println(result.result == m.XLLM_RESULT_OK, target.entryCount)
+    result.close()
+    assert target.setTestCall()
+    println(target.hasDriver())
+    target.close()
+    issue.close()
+    return 0
+end
