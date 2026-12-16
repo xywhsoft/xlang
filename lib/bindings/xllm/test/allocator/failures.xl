@@ -251,8 +251,77 @@ func serializationFailures()
     issue.close()
 end
 
+extern "xl6XllmReleaseCompletion" @header("xlang_xllm_data.h") @no_raise func dropResult(m.Completion item)
+extern "xl6XllmTestResponse" @header("test_allocator.h") @no_raise @c_result("owned_view") @factory(0,0,dropResult) func sampleResponse() as m.Completion
+
+func transferFailures()
+    auto result = sampleResponse()
+    auto response = result.response
+    if response == null then throw RuntimeError "missing fixture" end
+    auto before = live()
+    auto message = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    int total = 0
+    for budget in range(32)
+        failAfter(c_size(budget))
+        bool ok = response.copyTo(message)
+        bool hit = disarm()
+        if ok then
+            assert not hit
+            total = budget
+            break
+        end
+        assert hit and live() == before and message.partCount == 0 and message.toolCallCount == 0
+        assert message.reasoningContent == null and message.content == null
+        assert (response.blockNativeAt(c_size(0)) ?? "") == "opaque"
+    end
+    assert total == 10
+    result.close()
+    assert message.partCount == 3 and message.toolCallCount == 1
+    assert message.partKindAt(c_size(0)) == m.XLLM_PART_REASONING
+    assert message.partKindAt(c_size(1)) == m.XLLM_PART_NATIVE
+    assert required(message.partNativeTypeAt(c_size(1))) == "thinking_signature"
+    assert required(message.partTextAt(c_size(1))) == "opaque"
+    assert required(message.partTextAt(c_size(2))) == "answer"
+    assert required(message.toolNameAt(c_size(0))) == "today"
+    message.close()
+end
+
+func resultFailures()
+    bool finished = false
+    for budget in range(24)
+        bool injected = false
+        bool rejected = false
+        assert heapFail(uint64(budget))
+        try
+            auto item = sampleResponse()
+            auto response = item.response
+            if response == null then throw RuntimeError "missing result" end
+            auto text = response.content
+            auto block = response.blockTextAt(c_size(0))
+            auto name = response.toolNameAt(c_size(0))
+            item.close()
+        catch Error
+            rejected = true
+        finally
+            injected = heapHit()
+            heapClear()
+        end
+        assert injected == rejected and live() == 0
+        if not injected then
+            assert budget >= 6
+            finished = true
+            break
+        end
+    end
+    assert finished
+end
+
 func main(...) as int
     install()
+    transferFailures()
+    assert live() == 0
+    resultFailures()
+    assert live() == 0
     clientFailures()
     assert live() == 0
     serializationFailures()

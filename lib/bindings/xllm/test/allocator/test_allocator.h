@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include "xlang_xllm_data.h"
 
 void xl6XllmTestInstall(void);
 void xl6XllmTestFailAfter(size_t count);
@@ -13,5 +14,7 @@ void xl6XllmTestObserve(void);
 size_t xl6XllmTestChanges(void);
 bool xl6XllmTestSame(const char* text);
 bool xl6XllmTestReleased(void);
+
+int xl6XllmTestResponse(XL6XllmCompletion** output);
 
 #endif

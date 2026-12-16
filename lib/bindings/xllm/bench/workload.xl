@@ -300,7 +300,136 @@ func measureClients(int count, c_int scenario)
     issue.close()
 end
 
+extern "xllmResponseReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func responseReference(c_size count, c_int scenario, string url) as Sample
+
+func measureResponses(int count, c_int scenario, string url)
+    auto config = p.ClientConfig.open()
+    config.maxAttempts = c_uint(1)
+    config.timeoutMs = c_uint(4000)
+    auto issue = p.ModelError.open()
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = p.Request.open()
+    request.stream = false
+    assert request.addTextMessage(p.XLLM_ROLE_USER, "hi")
+    if scenario <= 53 then request.setDeadline(uint64(0)) end
+    if scenario == 52 or scenario == 59 then
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto outcome = client.complete(request, issue)
+            if scenario == 52 then
+                assert outcome.result == p.XLLM_RESULT_TIMEOUT and issue.code == p.XLLM_ERROR_TIMEOUT
+            else
+                assert outcome.result == p.XLLM_RESULT_OK and issue.code == p.XLLM_ERROR_NONE
+            end
+            outcome.close()
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    else
+        auto outcome = client.complete(request, issue)
+        if scenario == 53 or scenario == 54 then
+            auto before = heap()
+            auto start = now()
+            for i in range(count)
+                auto item = outcome.response
+                if scenario == 53 then
+                    assert item == null
+                else
+                    if item == null then throw RuntimeError "missing reply" end
+                    assert item.httpStatus == 200
+                end
+            end
+            auto elapsed = now() - start
+            auto after = heap()
+            println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        else
+            auto item = outcome.response
+            if item == null then throw RuntimeError "missing reply" end
+            auto before = heap()
+            auto start = now()
+            for i in range(count)
+                if scenario == 55 then
+                    auto value = item.content
+                    if value == null then throw RuntimeError "missing text" end
+                    assert value.length == 7
+                elseif scenario == 56 then
+                    auto value = item.blockTextAt(c_size(0))
+                    if value == null then throw RuntimeError "missing block" end
+                    assert value.length == 7
+                elseif scenario == 57 then
+                    assert item.stats.tUsage.uTotalTokens == 5
+                elseif scenario == 58 then
+                    auto message = p.Message.open(p.XLLM_ROLE_ASSISTANT)
+                    assert item.copyTo(message) and message.role == p.XLLM_ROLE_ASSISTANT
+                    message.close()
+                elseif scenario == 60 then
+                    auto alias = outcome.response
+                    if alias == null then throw RuntimeError "missing alias" end
+                    assert alias.httpStatus == item.httpStatus
+                end
+            end
+            auto elapsed = now() - start
+            auto after = heap()
+            println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        end
+        outcome.close()
+    end
+    request.close()
+    client.close()
+    issue.close()
+end
+
+func measureCompletion(bool native, int count, c_int scenario)
+    if scenario <= 53 then
+        auto url = "http://127.0.0.1:1/v1"
+        if native then
+            auto sample = responseReference(c_size(count), scenario, url)
+            println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        else
+            measureResponses(count, scenario, url)
+        end
+        return
+    end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto total = 1
+    if scenario == 59 then total = count end
+    auto worker = thread(func() as int
+        for i in range(total)
+            auto peer = listener.accept(6000)
+            auto buffer = Buffer()
+            while not string.contains(buffer.text(), "\"max_tokens\":65536}")
+                auto part = peer.recv(4096, 5000)
+                assert part.length > 0 and buffer.append(part)
+            end
+            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+            peer.close()
+        end
+        return 0
+    end)
+    if native then
+        auto sample = responseReference(c_size(count), scenario, url)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        measureResponses(count, scenario, url)
+    end
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario >= 52 then
+        measureCompletion(native, count, scenario)
+        return
+    end
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
@@ -410,6 +539,15 @@ func main(...) as int
     if name == "bodyError" then mode = 49 end
     if name == "openClient" then mode = 50 end
     if name == "openBuiltin" then mode = 51 end
+    if name == "deadline" then mode = 52 end
+    if name == "emptyResponse" then mode = 53 end
+    if name == "responseView" then mode = 54 end
+    if name == "responseContent" then mode = 55 end
+    if name == "responseBlock" then mode = 56 end
+    if name == "responseStats" then mode = 57 end
+    if name == "responseMessage" then mode = 58 end
+    if name == "complete" then mode = 59 end
+    if name == "responseAlias" then mode = 60 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

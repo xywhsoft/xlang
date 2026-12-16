@@ -254,3 +254,63 @@ int xllmReference(size_t count, int scenario, XllmSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xllmResponseReference(size_t count, int scenario, const char* url, XllmSample* sample)
+{
+    xllm_client_config config;
+    xllmClientConfigInit(&config);
+    config.sBaseUrl = url;
+    config.sModel = "local";
+    config.sReasoningEffort = NULL;
+    config.uMaxAttempts = 1;
+    config.uTimeoutMs = 4000;
+    xllm_error issue;
+    xllmErrorInit(&issue);
+    xllm_client* client = xllmClientCreate(&config, &issue);
+    if (!client) return 0;
+    xllm_response* response = NULL;
+    xllm_request request;
+    xllmRequestInit(&request);
+    request.bStream = false;
+    bool ok = xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hi");
+    if (scenario <= 53) xllmRequestSetDeadline(&request, 0);
+    if (ok && scenario != 52 && scenario != 59) {
+        xllm_result status = xllmClientComplete(client, &request, NULL, &response, &issue);
+        ok = scenario == 53 ? status == XLLM_RESULT_TIMEOUT : status == XLLM_RESULT_OK && response;
+    }
+    XllmSample before;
+    xllmSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 52 || scenario == 59) {
+            xllm_response* item = NULL;
+            xllm_result status = xllmClientComplete(client, &request, NULL, &item, &issue);
+            ok = scenario == 52 ? status == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT :
+                                  status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
+            xllmResponseDestroy(item);
+        } else if (scenario == 53) ok = !response;
+        else if (scenario == 54) ok = response && response->uHttpStatus == 200;
+        else if (scenario == 55) ok = response->sContent && xrtUtf8Count(xrtStrView(response->sContent)) == 7;
+        else if (scenario == 56) ok = response->iBlockCount && response->pBlocks[0].sText &&
+                                     xrtUtf8Count(xrtStrView(response->pBlocks[0].sText)) == 7;
+        else if (scenario == 57) ok = response->tStats.tUsage.uTotalTokens == 5;
+        else if (scenario == 58) {
+            xllm_message message;
+            xllmMessageInit(&message, XLLM_ROLE_ASSISTANT);
+            ok = xllmMessageFromResponse(response, &message) && message.eRole == XLLM_ROLE_ASSISTANT;
+            xllmMessageUnit(&message);
+        } else if (scenario == 60) {
+            const xllm_response* alias = response;
+            ok = alias && alias->uHttpStatus == response->uHttpStatus;
+        } else ok = false;
+    }
+    double elapsed = xrtTimer() - start;
+    xllmSampleHeap(sample);
+    xllmResponseDestroy(response);
+    xllmRequestUnit(&request);
+    xllmClientDestroy(client);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}

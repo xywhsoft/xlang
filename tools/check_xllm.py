@@ -14,6 +14,7 @@ from check_xllm_host import BINDINGS, PRODUCTS, VERSION
 
 CONTRACTS = {
     "xllm": {
+        "complete": "xllm completion, local JSON, SSE assembly, rate limit, deadline and response lifetime passed",
         "client": "xllm client defaults, profiles, immutable configuration and offline bodies passed",
         "profile": "xllm builtins, profile limits, request capabilities and error reuse passed",
         "request": "xllm request fields, deadlines, deep messages and tool defaults passed",
@@ -36,6 +37,8 @@ EXAMPLES = {
              "message_budget": "12\n14", "text_part": "first second", "file_part": "1 3\n0 3",
              "tool_arguments": 'today {}\ncalendar {"day":1}', "request_messages": "2 Hello",
              "request_time": "250\n-1 0", "request_options": "false\ntrue 256",
+             "complete_timeout": "-2 4", "complete_local": "200 welcome",
+             "complete_usage": "3 2 5", "complete_message": "welcome",
              "client_defaults": "1800000 65536\n5000 512", "client_profile": "glm-5.2 131072",
              "client_recover": "client model does not match the model profile\n0",
              "client_body": '{"model":"local","messages":[{"role":"user","content":"hi"}],"store":false,"max_tokens":64}',

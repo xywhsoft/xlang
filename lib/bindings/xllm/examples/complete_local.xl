@@ -1,0 +1,52 @@
+import "xllm" as model
+
+// 为下面几课提供同一份本机应答。监听端口由系统分配。
+export func localCompletion() as model.Completion
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        auto peer = listener.accept(6000)
+        auto buffer = Buffer()
+        while not string.contains(buffer.text(), "\"max_tokens\":65536}")
+            auto part = peer.recv(4096, 5000)
+            assert part.length > 0 and buffer.append(part)
+        end
+        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+        peer.close()
+        return 0
+    end)
+
+    auto config = model.ClientConfig.open()
+    config.timeoutMs = c_uint(4000)
+    config.maxAttempts = c_uint(1)
+    auto issue = model.ModelError.open()
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+
+    // 关闭流式选项，整份应答到达后再读取。
+    auto request = model.Request.open()
+    request.stream = false
+    assert request.addTextMessage(model.XLLM_ROLE_USER, "hi")
+    auto result = client.complete(request, issue)
+    request.close()
+    client.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    if result.result != model.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    issue.close()
+    return result
+end
+
+func main(...) as int
+    auto result = localCompletion()
+    auto reply = result.response
+    if reply == null then throw RuntimeError "没有收到应答" end
+    println(reply.httpStatus, reply.content ?? "")
+    result.close()
+    return 0
+end

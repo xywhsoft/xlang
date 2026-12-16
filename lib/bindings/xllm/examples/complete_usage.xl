@@ -1,0 +1,12 @@
+from "complete_local.xl" import localCompletion
+
+func main(...) as int
+    auto result = localCompletion()
+    auto reply = result.response
+    if reply == null then throw RuntimeError "没有收到应答" end
+    // 这里只取用量记录的值，离开应答后仍然能读。
+    auto usage = reply.usage
+    result.close()
+    println(usage.uInputTokens, usage.uOutputTokens, usage.uTotalTokens)
+    return 0
+end

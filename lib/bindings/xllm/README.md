@@ -1,6 +1,6 @@
 # xllm
 
-从十八段离线程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
+从二十二段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
 1. 运行 `.\xl.exe run extlibs/xllm/examples/estimate_text.xl`，输出 2 和 4。把 `hello` 缩短为四个字母，观察第一个结果变为 1。上游把所有 ASCII 字符合计后除以四并向上取整，再加上非 ASCII 字符数。这是近似估算，服务端使用的分词器可能给出不同结果。
 2. 运行 `.\xl.exe run extlibs/xllm/examples/diagnostic_names.xl`，输出 `xllm.parser parse parse`。依次读出错误来源、发生阶段和原因。试着把错误码换成 `XLLM_ERROR_TIMEOUT`，观察第三项的变化。
@@ -20,6 +20,10 @@
 16. 运行 `.\xl.exe run extlibs/xllm/examples/client_body.xl`，输出含 `"model":"local"`、`"content":"hi"` 和 `"max_tokens":64` 的完整 JSON。将 `request.stream` 调为 `true`，看看多出了哪些字段。客户端只构造正文，不连接示例地址。
 17. 运行 `.\xl.exe run extlibs/xllm/examples/client_profile.xl`，输出 `glm-5.2 131072`。对比第 11 课，注意这次读取的是从客户端独立复制出来的配置。
 18. 运行 `.\xl.exe run extlibs/xllm/examples/client_recover.xl`，看到 `client model does not match the model profile`，修正参数后错误码归为 0。显式给出的模型名在创建时需要精确匹配。试着只改变大小写，和第 11 课的查找进行比较。
+19. 运行 `.\xl.exe run extlibs/xllm/examples/complete_timeout.xl`，输出 `-2 4`。前一项是调用结果，后一项是具体错误码。绝对截止时间已过，所以不会发送请求。
+20. 运行 `.\xl.exe run extlibs/xllm/examples/complete_local.xl`，输出 `200 welcome`。程序会在本机临时端口回复一条固定消息。先看 `main` 怎样检查响应，再看 `localCompletion` 如何发出同步请求。
+21. 运行 `.\xl.exe run extlibs/xllm/examples/complete_usage.xl`，输出 `3 2 5`。输入、输出和总词元数来自模拟服务返回的用量记录。试着把读取 `reply.usage` 的语句移到关闭结果之后，观察生命周期检查。
+22. 运行 `.\xl.exe run extlibs/xllm/examples/complete_message.xl`，输出 `welcome`。把响应复制到一条空的助理消息中。试着在关闭结果前再复制一次，观察已有内容如何受到保护。
 
 ## 读写和释放
 
@@ -50,4 +54,9 @@
 - `copyModelProfile(output)` 返回是否存在模型配置。无配置时保留输出对象。上游读取成功便锁定客户端的配置，即使随后复制名称失败，客户端也已锁定。复制失败会抛出错误，原输出对象仍然有效。兼容接口 `setModelProfile` 仅可在首次使用前调用，保留客户端原模型名且要求提供方一致。新程序请在创建时指定配置。
 - `Llm.buildRequestJson(client, request, issue)` 只构造请求正文。失败返回 `null`，检查 `issue`。成功得到 `cstring`，读取时可共享上游缓冲区。最后一个所有者释放时自动调用 `xllmFree`，接管失败时同样归还。正常使用请在创建线程关闭配置、请求、客户端和诊断对象。所有范例均不需要密钥。
 
-当前候选已有 49/71 个函数的语言入口和 87 个常量。客户端创建仅覆盖私有网络引擎与不借用外部证书存储的方式。借用消息与工具表、取消令牌、旧历史记录接口、生命周期钩子、在线请求、响应和流式调用仍未完成验收。
+## 同步结果和响应
+
+- `Client.complete(request, issue)` 同步等待，返回的 `Completion.result` 保留上游成功、错误、超时或取消状态。请同时检查 `response` 是否为空。失败时从 `issue` 读取详细原因。请求在上游调用期间必须有效。返回后可关闭客户端及请求。
+- 只读 `Response` 从属于 `Completion`，在创建线程使用。多次读取时建议保留 `auto reply = outcome.response`。最后一个视图离开作用域后，重新取得视图会再次分配控制记录。关闭结果会释放上游响应，之前取得的所有别名随之失效。可先保存独立字符串或 `usage`、`stats` 值。用 `blockCount`、`toolCallCount` 检查索引范围，块顺序由上游决定。工具块的索引指向工具调用表。
+- `copyTo(message)` 要求目标消息没有已分配的文本、片段和工具表。非空时返回 `false` 并保留旧值，复制时分配失败会清理部分结果。成功后新消息独立拥有文本、片段和工具参数。
+- 当前候选已有 52/71 个函数的语言入口和 94 个常量。同步调用传入空的事件回调表，可收集普通 JSON 或完整的 SSE 响应。已验证本机回环。仍待处理外部共享引擎和证书存储、借用消息与工具表、取消令牌、旧历史记录、生命周期钩子、异步调用和逐事件回调。

@@ -200,4 +200,108 @@ static inline void* xl6XllmClientJson(xllm_client* client, const xllm_request* r
     return xllmClientBuildRequestJson(client, request, issue);
 }
 
+typedef struct XL6XllmCompletion {
+    xllm_result result;
+    xllm_response* response;
+} XL6XllmCompletion;
+typedef struct XL6XllmCompletionCall {
+    XL6XllmCompletion* result;
+} XL6XllmCompletionCall;
+typedef struct XL6XllmResponseWatch {
+    xllm_response* response;
+} XL6XllmResponseWatch;
+
+extern const XL6_ForeignViewDescriptorV1 xl6XllmCompletionPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6XllmResponsePolicy;
+
+static inline int xl6XllmComplete(xllm_client* client, const xllm_request* request,
+    const xllm_stream_callbacks* callbacks, XL6XllmCompletion** output, xllm_error* error)
+{
+    XL6XllmCompletion* result = xrtMalloc(sizeof(*result));
+    *output = result;
+    if (!result) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return -1;
+    }
+    result->response = NULL;
+    result->result = xllmClientComplete(client, request, callbacks, &result->response, error);
+    return 0;
+}
+
+static inline void xl6XllmReleaseCompletion(XL6XllmCompletion* result)
+{
+    xllmResponseDestroy(result->response);
+    xrtFree(result);
+}
+
+/* Fixed buffers need cstring conversion. Scalar getters do not copy the
+ * entire diagnostics record. The enclosing completion bounds all reads. */
+#define XL6_XLLM_RESPONSE_GET(name, type, member)                    \
+    static inline type name(const xllm_response* response)           \
+    {                                                               \
+        return response->member;                                    \
+    }
+
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticAttemptCount, unsigned int, tDiagnostics.uAttemptCount)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticMaxAttempts, unsigned int, tDiagnostics.uMaxAttempts)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticRetryAfterMs, unsigned int, tDiagnostics.uRetryAfterMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticRetryable, bool, tDiagnostics.bRetryable)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticRetryExhausted, bool, tDiagnostics.bRetryExhausted)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticResponseStarted, bool, tDiagnostics.bResponseStarted)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticModelDataDelivered, bool, tDiagnostics.bModelDataDelivered)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticReusedConnection, bool, tDiagnostics.bReusedConnection)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticContextAttached, bool, tDiagnostics.bContextAttached)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticToolCallDropped, bool, tDiagnostics.bToolCallDropped)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticTransportStatus, int, tDiagnostics.iTransportStatus)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticSystemError, int, tDiagnostics.iSystemError)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticStartedMs, uint64_t, tDiagnostics.uStartedMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticConnectedMs, uint64_t, tDiagnostics.uConnectedMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticRequestSentMs, uint64_t, tDiagnostics.uRequestSentMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticFirstByteMs, uint64_t, tDiagnostics.uFirstByteMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticFirstTokenMs, uint64_t, tDiagnostics.uFirstTokenMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticHeadersMs, uint64_t, tDiagnostics.uHeadersMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticCompletedMs, uint64_t, tDiagnostics.uCompletedMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticConnectDurationMs, uint64_t, tDiagnostics.uConnectDurationMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticTimeToFirstByteMs, uint64_t, tDiagnostics.uTimeToFirstByteMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticTransferDurationMs, uint64_t, tDiagnostics.uTransferDurationMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticTotalDurationMs, uint64_t, tDiagnostics.uTotalDurationMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticRequestBytes, uint64_t, tDiagnostics.uRequestBytes)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticResponseBodyBytes, uint64_t, tDiagnostics.uResponseBodyBytes)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticContextDeadlineMs, uint64_t, tDiagnostics.uContextDeadlineMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticEffectiveTimeoutMs, uint64_t, tDiagnostics.uEffectiveTimeoutMs)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticTransportError, const char*, tDiagnostics.sTransportError)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticTransportPhase, const char*, tDiagnostics.sTransportPhase)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticContextStatus, const char*, tDiagnostics.sContextStatus)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticDialect, const char*, tDiagnostics.sDialect)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticIdempotencyKeyPresent, bool, tDiagnostics.bIdempotencyKeyPresent)
+
+#undef XL6_XLLM_RESPONSE_GET
+
+#define XL6_XLLM_RESPONSE_AT(name, count, items, member, type)                     \
+    static inline int name(const xllm_response* response, size_t index, type* out) \
+    {                                                                             \
+        if (!xl6XllmIndex(index, response->count)) return 0;                      \
+        *out = response->items[index].member;                                     \
+        return 1;                                                                 \
+    }
+
+XL6_XLLM_RESPONSE_AT(xl6XllmResponseBlockKindAt, iBlockCount, pBlocks, eKind, unsigned int)
+XL6_XLLM_RESPONSE_AT(xl6XllmResponseBlockTextAt, iBlockCount, pBlocks, sText, const char*)
+XL6_XLLM_RESPONSE_AT(xl6XllmResponseBlockToolIndexAt, iBlockCount, pBlocks, iToolIndex, size_t)
+XL6_XLLM_RESPONSE_AT(xl6XllmResponseBlockNativeAt, iBlockCount, pBlocks, sNative, const char*)
+XL6_XLLM_RESPONSE_AT(xl6XllmResponseToolIdAt, iToolCallCount, pToolCalls, sId, const char*)
+XL6_XLLM_RESPONSE_AT(xl6XllmResponseToolNameAt, iToolCallCount, pToolCalls, sName, const char*)
+XL6_XLLM_RESPONSE_AT(xl6XllmResponseToolArgumentsAt, iToolCallCount, pToolCalls, sArgumentsJson, const char*)
+
+#undef XL6_XLLM_RESPONSE_AT
+
+/* xllmMessageFromResponse calls Init and requires an empty output. An empty
+ * logical message can still have buffers, so check every owning pointer. */
+static inline bool xl6XllmResponseCopyTo(const xllm_response* response, xllm_message* output)
+{
+    if (output->sContent || output->sReasoningContent || output->sToolCallId ||
+        output->pToolCalls || output->pParts || output->sNative) return false;
+    return xllmMessageFromResponse(response, output);
+}
+
 #endif

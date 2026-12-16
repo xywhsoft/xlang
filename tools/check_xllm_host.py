@@ -29,6 +29,18 @@ VERSION = {"xllm": ("3.2.0", "1"), "xllm-session": ("3.0.0-dev", "2")}
 
 def data_mapping(table, expected, functions):
     fields = {
+        "xllm_usage": ["uint64_t uInputTokens", "uint64_t uOutputTokens", "uint64_t uTotalTokens",
+                       "uint64_t uCachedInputTokens", "uint64_t uCacheWriteTokens", "uint64_t uReasoningTokens"],
+        "xllm_stats": ["xllm_usage tUsage", "uint64_t uConnectMs", "uint64_t uFirstByteMs", "uint64_t uFirstTokenMs",
+                       "uint64_t uTotalMs", "double fOutputTokensPerSec", "uint64_t uRequestBytes",
+                       "uint64_t uResponseBytes", "uint32_t uAttempts", "bool bReusedConnection"],
+        "xllm_block": ["xllm_block_kind eKind", "char* sText", "size_t iToolIndex", "char* sNative"],
+        "xllm_response": [
+            "char* sId", "char* sModel", "char* sContent", "char* sReasoningContent", "char* sRefusal",
+            "char* sFinishReason", "xllm_finish eFinish", "char* sRequestId", "xllm_block* pBlocks",
+            "size_t iBlockCount", "xllm_tool_call* pToolCalls", "size_t iToolCallCount", "size_t iToolCallCap",
+            "xllm_usage tUsage", "uint32_t uHttpStatus", "xllm_diagnostics tDiagnostics", "xllm_stats tStats",
+        ],
         "xllm_client_config": [
             "const char* sBaseUrl", "const char* sApiKey", "const char* sModel", "const char* sReasoningEffort",
             "const char* sUserAgent", "uint32_t uMaxOutputTokens", "uint32_t uTimeoutMs", "uint32_t uIdleTimeoutMs",
@@ -331,11 +343,16 @@ def data_mapping(table, expected, functions):
         expected.append("end")
 
     owner, ptr = "Client", "xllm_client*"
+    remember("xllmClientComplete", "xllm_result", [ptr, "const xllm_request*", "const xllm_stream_callbacks*",
+             "xllm_response**", "xllm_error*"], "complete", "complete(Request request, ModelError issue) as Completion",
+             "synchronous collection, NULL callbacks, preserve result, response and diagnostic")
     expected.extend([
         'extern "xllmClientDestroy" @header("xlang_xllm_data.h") @no_raise func _dropClient(Client item)',
         'extern "xllmFree" @header("xlang_xllm_data.h") @no_raise func _freeJson(point data)',
         'export extern "xllm_client*" class Client @header("xlang_xllm_data.h") @lifetime("owned") '
         '@policy("xl6XllmClientPolicy")', "native point handle",
+        'extern "xl6XllmComplete" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") '
+        '@c_result("owned_view") @factory(3,0,_dropCompletion) func complete(Request request, ModelError issue) as Completion',
         'extern "xl6XllmClientCopyProfile" @no_raise @c_const(0) @c_output(2,1) '
         'func copyModelProfile(ModelProfile output) as bool',
     ])
@@ -402,6 +419,50 @@ def data_mapping(table, expected, functions):
                  "temporary text pack, borrowed profile, native private engine and no external X509 store")
     expected.append("end")
 
+    for record, logical in (("xllm_usage", "Usage"), ("xllm_stats", "Stats")):
+        expected.append(f'export extern "{record}" struct {logical} @header("xlang_xllm_data.h")')
+        for decl in fields[record]:
+            native, key = decl.split()
+            ctype = {"xllm_usage": "Usage", "double": "c_double"}.get(native, scalar.get(native))
+            expected.append(f"{ctype} {key}")
+        expected.append("end")
+    owner = "Completion"
+    expected.extend([
+        'extern "xl6XllmReleaseCompletion" @header("xlang_xllm_data.h") @no_raise func _dropCompletion(Completion value)',
+        'export extern "XL6XllmCompletion*" class Completion @header("xlang_xllm_data.h") @lifetime("owned") '
+        '@policy("xl6XllmCompletionPolicy") @scope("XL6XllmCompletionCall")', "native point handle",
+        'extern "result" @c_field get result() as c_int',
+        'extern "response" @c_field @c_result("owner_view",0) get response() as Response?', close, "end",
+    ])
+    remember("xllmResponseDestroy", "void", ["xllm_response*"], "close", "close()", "release on close or rollback")
+    owner = "Response"
+    expected.extend([
+        'export extern "xllm_response*" class Response @header("xlang_xllm_data.h") @lifetime("owner") '
+        '@owner(Completion) @policy("xl6XllmResponsePolicy") @watch("XL6XllmResponseWatch")', "native point handle",
+    ])
+    for member in fields["xllm_response"]:
+        ctype, key = member.split(" ")
+        if key in ("pBlocks", "pToolCalls", "tDiagnostics"):
+            continue
+        name = "toolCallCapacity" if key == "iToolCallCap" else key[1].lower() + key[2:]
+        kind = {"char*": "string?", "uint32_t": "c_uint", "xllm_finish": "c_uint", "size_t": "c_size",
+                "xllm_usage": "Usage", "xllm_stats": "Stats"}[ctype]
+        field(key, name, kind)
+    for member in fields["xllm_diagnostics"]:
+        ctype, key = member.split()
+        suffix = key.split("[")[0][1:]
+        conversion = ' @c_result("cstring")' if ctype == "char" else ""
+        expected.append(f'extern "xl6XllmResponseDiagnostic{suffix}" @no_raise @c_const(0){conversion} '
+                        f'get diagnostic{suffix}() as {scalar[ctype]}')
+    for key in ("BlockKind", "BlockText", "BlockToolIndex", "BlockNative", "ToolId", "ToolName", "ToolArguments"):
+        kind = {"BlockKind": "c_uint", "BlockToolIndex": "c_size"}.get(key, "string?")
+        conversion = ' @c_output_view(2,"cstring")' if kind == "string?" else ""
+        expected.append(f'extern "xl6XllmResponse{key}At" @no_raise @c_const(0) @c_output(2,1){conversion} '
+                        f'func {key[0].lower() + key[1:]}At(c_size index) as {kind}')
+    remember("xllmMessageFromResponse", "bool", ["const xllm_response*", "xllm_message*"], "copyTo",
+             "copyTo(Message output) as bool", "reject nonempty storage before initialization")
+    expected.extend(['extern "xl6XllmResponseCopyTo" @no_raise @c_const(0) func copyTo(Message output) as bool', "end"])
+
 def language_mapping(name, table, source):
     session = name == "xllm-session"
     stem = name.replace("-", "_")
@@ -411,17 +472,18 @@ def language_mapping(name, table, source):
     expected = ["import xllm"] if session else []
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
     pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
-                                               "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_")
+                                               "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_", "XLLM_BLOCK_")
     types.update({k: "c_uint" for k in table["enumerators"] if k.startswith(pattern)})
     if session:
         types.update(XLLM_SESSION_ABI_VERSION="c_uint", XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS="uint64",
                      XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS="c_uint")
     else:
         types.update({k: "uint64" for k in table["macros"] if k.startswith("XLLM_CAP_")})
+        types.update({k: "c_int" for k in table["enumerators"] if k.startswith("XLLM_RESULT_")})
         types["XLLM_ERROR_CAUSE_VERSION"] = "c_uint"
     constants = {}
     for line in lines:
-        if match := re.fullmatch(r"export const (\w+) (\w+) = (\d+)", line):
+        if match := re.fullmatch(r"export const (\w+) (\w+) = (-?\d+)", line):
             kind, key, value = match.groups()
             if key in constants or types.get(key) != kind:
                 raise ValueError(f"unexpected {name} constant {line}")
@@ -466,6 +528,7 @@ def language_mapping(name, table, source):
     expected.append("end")
     if not session:
         data_mapping(table, expected, functions)
+        assertions.extend(['TYPE(xllm_result, int);', 'TYPE(xllm_block_kind, unsigned int);'])
         assertions.extend(["TYPE(xllm_proxy_kind, unsigned int);", "TYPE(uint16_t, unsigned short);"])
         assertions.extend(["TYPE(xllm_provider, unsigned int);", "TYPE(xllm_window_mode, unsigned int);",
                            "TYPE(xllm_capability_flags, uint64_t);", "TYPE(int32_t, int);"])

@@ -21,7 +21,7 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((49, 87), (3, 17)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((52, 94), (3, 17)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
@@ -47,7 +47,8 @@ class ModelMappings(unittest.TestCase):
                              ("c_uint", "c_int"), ("@c_field let", "@c_field get"),
                              ("c_double", "c_float"), ('"bHasTopP"', '"bStream"'), ("import xllm", ""), ("uint64 context", "c_uint context"),
                              ('@lifetime("caller")', '@lifetime("owned")'), ("private native", "native"),
-                             ('@c_text_view(1)', '@c_text_view(0)'), ("Quiet", ""),
+                             ('@c_text_view(1)', '@c_text_view(0)'), ("Quiet", ""), ('@scope("XL6XllmCompletionCall")', ""),
+                             ("@owner(Completion)", "@owner(Client)"), ('"owner_view",0', '"owner_view",1'),
                              ("cstring.take", "string.take"), ("c_ushort", "c_uint"), ('"max"', 'null'),
                              ('"sApiKey"', '"sModel"'), ('"c_string"', '"text_data"'), ("_freeJson", "_json"), ('"sModel"', '"sId"')]:
                 for match in re.finditer(re.escape(old), source):
@@ -57,7 +58,8 @@ class ModelMappings(unittest.TestCase):
     def test_field_types_and_order(self):
         source, table = self.units["xllm"]
         for key in ("xllm_part", "xllm_tool_call", "xllm_message", "xllm_tool", "xllm_request",
-                    "xllm_error", "xllm_error_cause", "xllm_diagnostics", "xllm_model_profile", "xllm_client_config"):
+                    "xllm_error", "xllm_error_cause", "xllm_diagnostics", "xllm_model_profile", "xllm_client_config",
+                    "xllm_response", "xllm_block", "xllm_usage", "xllm_stats"):
             for index in range(len(table["records"][key][0]["fieldDeclarations"])):
                 changed = copy.deepcopy(table)
                 changed["records"][key][0]["fieldDeclarations"][index] = "int revised"

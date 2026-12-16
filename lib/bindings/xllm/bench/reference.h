@@ -11,5 +11,6 @@ typedef struct XllmSample {
 
 void xllmSampleHeap(XllmSample* sample);
 int xllmReference(size_t count, int scenario, XllmSample* sample);
+int xllmResponseReference(size_t count, int scenario, const char* url, XllmSample* sample);
 
 #endif

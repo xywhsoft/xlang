@@ -1,0 +1,15 @@
+import "xllm" as model
+from "complete_local.xl" import localCompletion
+
+func main(...) as int
+    auto result = localCompletion()
+    auto reply = result.response
+    if reply == null then throw RuntimeError "没有收到应答" end
+    // 新建空消息，复制完成后就可以关闭结果。
+    auto next = model.Message.open(model.XLLM_ROLE_ASSISTANT)
+    assert reply.copyTo(next)
+    result.close()
+    println(next.content ?? "")
+    next.close()
+    return 0
+end

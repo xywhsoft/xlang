@@ -1,0 +1,20 @@
+import "xllm" as model
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto config = model.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local")
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = model.Request.open()
+    // 截止时间已过，上游会在发送之前返回。
+    request.setDeadline(uint64(0))
+    auto result = client.complete(request, issue)
+    assert result.result == model.XLLM_RESULT_TIMEOUT and result.response == null
+    println(result.result, issue.code)
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    return 0
+end

@@ -1,0 +1,167 @@
+import "xllm" as m
+
+func timeout()
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local")
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.setDeadline(uint64(0))
+    auto result = client.complete(request, issue)
+    assert result.result == m.XLLM_RESULT_TIMEOUT and result.response == null
+    assert issue.code == m.XLLM_ERROR_TIMEOUT and issue.message == "model operation deadline was exceeded"
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+end
+
+func checkText(m.Response reply, m.Message message)
+    assert (reply.id ?? "") == "r1" and (reply.model ?? "") == "local" and (reply.requestId ?? "") == "id-0"
+    assert reply.finish == m.XLLM_FINISH_STOP and (reply.finishReason ?? "") == "stop"
+    assert (reply.content ?? "") == "welcome" and reply.blockCount == 1 and reply.toolCallCount == 0
+    assert reply.blockKindAt(c_size(0)) == m.XLLM_BLOCK_TEXT
+    assert (reply.blockTextAt(c_size(0)) ?? "") == "welcome" and reply.blockNativeAt(c_size(0)) == null
+    auto usage = reply.usage
+    assert usage.uInputTokens == 3 and usage.uOutputTokens == 2 and usage.uTotalTokens == 5
+    assert (message.content ?? "") == "welcome" and message.role == m.XLLM_ROLE_ASSISTANT
+end
+
+func checkStream(m.Response reply, m.Message message)
+    assert reply.finish == m.XLLM_FINISH_TOOL_CALLS and reply.blockCount == 4
+    assert reply.blockKindAt(c_size(0)) == m.XLLM_BLOCK_REASONING
+    assert (reply.blockTextAt(c_size(0)) ?? "") == "plan"
+    assert reply.blockKindAt(c_size(1)) == m.XLLM_BLOCK_TEXT and (reply.content ?? "") == "checking"
+    assert reply.toolCallCount == 2 and reply.toolCallCapacity >= 2
+    for i in range(2)
+        assert reply.blockKindAt(c_size(i + 2)) == m.XLLM_BLOCK_TOOL_CALL
+        assert reply.blockToolIndexAt(c_size(i + 2)) == c_size(i)
+    end
+    assert (reply.toolIdAt(c_size(0)) ?? "") == "a" and (reply.toolNameAt(c_size(1)) ?? "") == "tomorrow"
+    assert (reply.toolArgumentsAt(c_size(0)) ?? "") == "{\"day\":1}" and (reply.toolArgumentsAt(c_size(1)) ?? "") == "{}"
+    assert reply.usage.uTotalTokens == 16 and reply.usage.uReasoningTokens == 2
+    assert (message.reasoningContent ?? "") == "plan" and message.toolCallCount == 2
+end
+
+func perform(int which)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        auto peer = listener.accept(6000)
+        auto buffer = Buffer()
+        auto endOfBody = "\"max_tokens\":65536}"
+        if which == 1 then endOfBody = "\"include_usage\":true}}" end
+        while not string.contains(buffer.text(), endOfBody)
+            auto part = peer.recv(4096, 5000)
+            assert part.length > 0 and buffer.append(part)
+        end
+        if which == 1 then
+            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 720\r\nX-Request-Id: id-1\r\nConnection: close\r\n\r\ndata: {\"id\":\"r2\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"plan\"},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"checking\",\"tool_calls\":[{\"index\":0,\"id\":\"a\",\"type\":\"function\",\"function\":{\"name\":\"today\",\"arguments\":\"{\\\"day\\\"\"}},{\"index\":1,\"id\":\"b\",\"type\":\"function\",\"function\":{\"name\":\"tomorrow\",\"arguments\":\"{\"}}]},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":1}\"}},{\"index\":1,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":4,\"total_tokens\":16,\"completion_tokens_details\":{\"reasoning_tokens\":2}}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+        elseif which == 2 then
+            assert peer.send(b"HTTP/1.1 429 Too Many Requests\r\nContent-Type: application/json\r\nContent-Length: 49\r\nX-Request-Id: id-2\r\nConnection: close\r\n\r\n{\"error\":{\"code\":\"rate_limit\",\"message\":\"later\"}}") == NetStatus.ok
+        else
+            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nX-Request-Id: id-0\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+        end
+        peer.close()
+        return 0
+    end)
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(4000)
+    config.maxAttempts = c_uint(1)
+    auto issue = m.ModelError.open()
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = which == 1
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    auto result = client.complete(request, issue)
+    request.close()
+    client.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    if which == 2 then
+        assert result.result == m.XLLM_RESULT_ERROR and result.response == null
+        assert issue.code == m.XLLM_ERROR_RATE_LIMIT and issue.httpStatus == 429
+        assert issue.diagnosticRetryExhausted and issue.diagnosticAttemptCount == 1
+        assert issue.providerCode == "rate_limit" and issue.providerMessage == "later"
+        result.close()
+        issue.close()
+        return
+    end
+    assert result.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+    issue.close()
+    auto response = result.response
+    if response == null then throw RuntimeError "missing reply" end
+    auto stats = response.stats
+    assert stats.uAttempts == 1 and stats.tUsage.uTotalTokens == response.usage.uTotalTokens
+    assert response.httpStatus == 200 and response.diagnosticAttemptCount == 1
+    assert response.diagnosticDialect == "completions" and response.diagnosticRequestBytes > 0
+    assert response.diagnosticResponseBodyBytes > 0 and stats.uRequestBytes > 0
+    auto message = m.Message.open(m.XLLM_ROLE_USER)
+    assert response.copyTo(message)
+    assert not response.copyTo(message)
+    if which == 0 then
+        checkText(response, message)
+    else
+        checkStream(response, message)
+    end
+
+    auto alias = result.response
+    if alias == null then throw RuntimeError "lost response" end
+    int rejected = 0
+    try
+        alias.blockKindAt(alias.blockCount)
+    catch Error
+        rejected += 1
+    end
+    try
+        alias.toolNameAt(c_size(uint64(18446744073709551615)))
+    catch Error
+        rejected += 1
+    end
+    auto workerRead = thread(func() as int
+        try
+            auto value = alias.finish
+        catch Error
+            return 1
+        end
+        return 0
+    end)
+    assert workerRead.waitTimeout(5000) and workerRead.wait() and workerRead.exitCode() == 1
+    auto saved = response.content
+    result.close()
+    try
+        auto text = response.content
+    catch Error
+        rejected += 1
+    end
+    try
+        auto data = alias.stats
+    catch Error
+        rejected += 1
+    end
+    try
+        auto again = result.response
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 5
+    assert (saved ?? "") == (message.content ?? "")
+    if which == 1 then assert (message.toolArgumentsAt(c_size(0)) ?? "") == "{\"day\":1}" end
+    message.close()
+end
+
+func main(...) as int
+    timeout()
+    for i in range(3)
+        perform(i)
+    end
+    println("xllm completion, local JSON, SSE assembly, rate limit, deadline and response lifetime passed")
+    return 0
+end

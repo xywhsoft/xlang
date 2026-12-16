@@ -12,8 +12,10 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                        "profile", "modelError", "lookup", "supports", "validate", "validateRequest",
                        "validateDetailed", "rejectRequest", "errorText", "errorCode", "retryable",
                        "identity", "resetError", "readCause", "builtinName",
-                       "config", "invalidClient", "snapshot", "noProfile", "setProfile", "body", "bodyAlias", "bodyError"),
-             "xllm-lifetime": ("openClient", "openBuiltin"),
+                       "config", "invalidClient", "snapshot", "noProfile", "setProfile", "body", "bodyAlias", "bodyError",
+                       "deadline", "emptyResponse", "responseView", "responseContent", "responseBlock",
+                       "responseStats", "responseMessage", "responseAlias"),
+             "xllm-lifetime": ("openClient", "openBuiltin", "complete"),
              "xllm-session": ("state", "safety", "output")}
 
 

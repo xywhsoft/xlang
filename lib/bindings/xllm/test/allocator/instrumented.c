@@ -107,3 +107,41 @@ bool xl6XllmTestDisarm(void)
 
 size_t xl6XllmTestLive(void) { return live; }
 void xl6XllmTestReset(void) { xllm__set_allocator(NULL); }
+
+/* Independently owned inline test data. No private allocator is installed
+ * while real model transfers run. The record uses the provider allocator so
+ * xllmResponseDestroy can release any partially prepared fixture. */
+int xl6XllmTestResponse(XL6XllmCompletion** output)
+{
+    *output = NULL;
+    xllm_response* response = xllm__calloc(1, sizeof(*response));
+    if (!response) return -1;
+    response->sContent = xllm__strdup("answer");
+    response->sReasoningContent = xllm__strdup("plan");
+    response->pBlocks = xllm__calloc(2, sizeof(*response->pBlocks));
+    if (!response->pBlocks || !response->sContent || !response->sReasoningContent) goto failed;
+    response->iBlockCount = 2;
+    response->pBlocks[0].eKind = XLLM_BLOCK_REASONING;
+    response->pBlocks[0].sText = xllm__strdup("plan");
+    response->pBlocks[0].sNative = xllm__strdup("opaque");
+    response->pBlocks[1].eKind = XLLM_BLOCK_TEXT;
+    response->pBlocks[1].sText = xllm__strdup("answer");
+    response->pToolCalls = xllm__calloc(1, sizeof(*response->pToolCalls));
+    if (!response->pBlocks[0].sText || !response->pBlocks[0].sNative ||
+        !response->pBlocks[1].sText || !response->pToolCalls) goto failed;
+    response->iToolCallCount = response->iToolCallCap = 1;
+    response->pToolCalls[0].sId = xllm__strdup("a");
+    response->pToolCalls[0].sName = xllm__strdup("today");
+    response->pToolCalls[0].sArgumentsJson = xllm__strdup("{}");
+    if (!response->pToolCalls[0].sId || !response->pToolCalls[0].sName ||
+        !response->pToolCalls[0].sArgumentsJson) goto failed;
+    XL6XllmCompletion* result = xrtMalloc(sizeof(*result));
+    if (!result) goto failed;
+    *result = (XL6XllmCompletion){ XLLM_RESULT_OK, response };
+    *output = result;
+    return 0;
+
+failed:
+    xllmResponseDestroy(response);
+    return -1;
+}

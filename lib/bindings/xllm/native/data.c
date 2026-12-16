@@ -145,3 +145,51 @@ const XL6_ForeignViewDescriptorV1 xl6XllmClientConfigPolicy = {
     .family = "xllm.config", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = destroyClientConfig, .DestroyUnadopted = destroyClientConfig
 };
+
+static bool destroyCompletion(void* raw)
+{
+    xl6XllmReleaseCompletion(raw);
+    return true;
+}
+
+static bool beginCompletion(void* raw, void* storage)
+{
+    ((XL6XllmCompletionCall*)storage)->result = raw;
+    return true;
+}
+
+static bool endCompletion(void* storage)
+{
+    ((XL6XllmCompletionCall*)storage)->result = NULL;
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmCompletionPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.completion", .watchAlignment = 1,
+    .callBytes = sizeof(XL6XllmCompletionCall), .callAlignment = _Alignof(XL6XllmCompletionCall),
+    .CallBegin = beginCompletion, .CallEnd = endCompletion,
+    .Destroy = destroyCompletion, .DestroyUnadopted = destroyCompletion
+};
+
+/* The response is immutable and remains at one address for the lifetime
+ * of its completion. The owner invalidates its child on close. */
+static bool watchResponse(void* raw, void* storage, void (*invalidate)(void*), void* user)
+{
+    (void)invalidate;
+    (void)user;
+    ((XL6XllmResponseWatch*)storage)->response = raw;
+    return true;
+}
+
+static void unwatchResponse(void* storage)
+{
+    ((XL6XllmResponseWatch*)storage)->response = NULL;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmResponsePolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.response", .watchBytes = sizeof(XL6XllmResponseWatch),
+    .watchAlignment = _Alignof(XL6XllmResponseWatch), .callAlignment = 1,
+    .Watch = watchResponse, .Unwatch = unwatchResponse
+};
