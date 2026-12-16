@@ -80,6 +80,22 @@ export const uint64 XWORK_TOOL_EFFECT_AGENT_DELEGATION = 128
 export const uint64 XWORK_TOOL_EFFECT_READ_ONLY = 1
 export const uint64 XWORK_TOOL_EFFECT_ALL = 255
 
+export const c_uint XWORK_SCHEDULE_ONCE = 0
+export const c_uint XWORK_SCHEDULE_MINUTELY = 1
+export const c_uint XWORK_SCHEDULE_HOURLY = 2
+export const c_uint XWORK_SCHEDULE_DAILY = 3
+export const c_uint XWORK_SCHEDULE_WEEKLY = 4
+export const c_uint XWORK_SCHEDULE_TIMEZONE_UTC = 0
+export const c_uint XWORK_SCHEDULE_TIMEZONE_FIXED_OFFSET = 1
+export const c_uint XWORK_SCHEDULE_TIMEZONE_SYSTEM_LOCAL = 2
+export const c_uint XWORK_SCHEDULE_FOLD_EARLIER = 0
+export const c_uint XWORK_SCHEDULE_FOLD_LATER = 1
+export const c_uint XWORK_SCHEDULE_MISFIRE_SKIP = 0
+export const c_uint XWORK_SCHEDULE_MISFIRE_RUN_ONCE = 1
+export const c_uint XWORK_SCHEDULE_MISFIRE_CATCH_UP = 2
+export const c_uint XWORK_SCHEDULE_OVERLAP_SKIP = 0
+export const c_uint XWORK_SCHEDULE_OVERLAP_QUEUE_ONE = 1
+
 export extern "xwork_runtime_config" struct RuntimeConfig @header("xlang_xwork.h")
     c_uint uSize
     c_uint uAbiVersion
@@ -217,6 +233,118 @@ export extern "xwork_task_output*" class TaskOutput @header("xlang_xwork_data.h"
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+export extern "XL6WorkOccurrence" struct Occurrence @header("xlang_xwork_schedule.h")
+    int64 nextAtUs
+    bool hasOccurrence
+    bool ok
+end
+
+export extern "XL6WorkClaimStatus" struct ClaimStatus @header("xlang_xwork_schedule.h")
+    int64 nextWakeAtUs
+    bool claimed
+    bool ok
+end
+
+extern "xl6WorkDropScheduleConfig" @header("xlang_xwork_schedule.h") @no_raise @nonblocking @c_result("local_drop") func _dropScheduleConfig(ScheduleConfig value)
+
+export extern "xwork_schedule_config*" class ScheduleConfig @header("xlang_xwork_schedule.h") @lifetime("owned") @policy("xl6WorkScheduleConfigPolicy")
+    native point handle
+    static extern "xworkScheduleConfigInit" @no_raise @c_result("owned_view") @factory(0,_dropScheduleConfig) @c_inplace("xwork_schedule_config") func open() as ScheduleConfig
+    extern "uSize" @c_field get size() as c_uint
+    extern "uAbiVersion" @c_field get abiVersion() as c_uint
+    extern "uOwnerAgentId" @c_field get ownerAgentId() as uint64
+    extern "uOwnerAgentId" @c_field let ownerAgentId(uint64 value)
+    extern "uOwnerRunId" @c_field get ownerRunId() as uint64
+    extern "uOwnerRunId" @c_field let ownerRunId(uint64 value)
+    extern "uParentTaskId" @c_field get parentTaskId() as uint64
+    extern "uParentTaskId" @c_field let parentTaskId(uint64 value)
+    extern "eFrequency" @c_field get frequency() as c_uint
+    extern "eFrequency" @c_field let frequency(c_uint value)
+    extern "uInterval" @c_field get interval() as c_uint
+    extern "uInterval" @c_field let interval(c_uint value)
+    extern "iStartAtUs" @c_field get startAtUs() as int64
+    extern "iStartAtUs" @c_field let startAtUs(int64 value)
+    extern "uWeekdayMask" @c_field get weekdayMask() as c_uchar
+    extern "uWeekdayMask" @c_field let weekdayMask(c_uchar value)
+    extern "eTimezone" @c_field get timezone() as c_uint
+    extern "eTimezone" @c_field let timezone(c_uint value)
+    extern "iUtcOffsetSeconds" @c_field get utcOffsetSeconds() as c_int
+    extern "iUtcOffsetSeconds" @c_field let utcOffsetSeconds(c_int value)
+    extern "eFoldPolicy" @c_field get foldPolicy() as c_uint
+    extern "eFoldPolicy" @c_field let foldPolicy(c_uint value)
+    extern "eMisfirePolicy" @c_field get misfirePolicy() as c_uint
+    extern "eMisfirePolicy" @c_field let misfirePolicy(c_uint value)
+    extern "uMisfireGraceSeconds" @c_field get misfireGraceSeconds() as c_uint
+    extern "uMisfireGraceSeconds" @c_field let misfireGraceSeconds(c_uint value)
+    extern "uMaxCatchUp" @c_field get maxCatchUp() as c_uint
+    extern "uMaxCatchUp" @c_field let maxCatchUp(c_uint value)
+    extern "eOverlapPolicy" @c_field get overlapPolicy() as c_uint
+    extern "eOverlapPolicy" @c_field let overlapPolicy(c_uint value)
+    extern "uMaxConcurrentRuns" @c_field get maxConcurrentRuns() as c_uint
+    extern "uMaxConcurrentRuns" @c_field let maxConcurrentRuns(c_uint value)
+    extern "bEnabled" @c_field get enabled() as bool
+    extern "bEnabled" @c_field let enabled(bool value)
+    extern "xl6WorkNextOccurrence" @no_raise @c_pack(3,"XL6WorkScheduleText",2,6) @c_pack_field(3,"scheduleId",2,"c_string") @c_pack_field(3,"label",3,"c_string") @c_pack_field(3,"notify",4,"c_string") @c_pack_field(3,"ownerSession",5,"c_string") @c_pack_field(3,"agentProfile",6,"c_string") @c_pack_field(3,"input",7,"c_string") func nextOccurrence(int64 afterExclusiveUs, WorkError issue, string scheduleId, string label, string? notify=null, string? ownerSession=null, string? agentProfile=null, string? input=null) as Occurrence
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6WorkDropScheduleInfo" @header("xlang_xwork_schedule.h") @no_raise @nonblocking @c_result("local_drop") func _dropScheduleInfo(ScheduleInfo value)
+
+export extern "XL6WorkScheduleInfo*" class ScheduleInfo @header("xlang_xwork_schedule.h") @lifetime("owned") @policy("xl6WorkScheduleInfoPolicy")
+    native point handle
+    static extern "xl6WorkScheduleInfoInit" @no_raise @c_result("owned_view") @factory(0,_dropScheduleInfo) @c_inplace("XL6WorkScheduleInfo") func open() as ScheduleInfo
+    extern "xl6WorkScheduleInfoSize" @no_raise @c_const(0) get size() as c_uint
+    extern "xl6WorkScheduleInfoAbiVersion" @no_raise @c_const(0) get abiVersion() as c_uint
+    extern "xl6WorkScheduleInfoGeneration" @no_raise @c_const(0) get generation() as uint64
+    extern "xl6WorkScheduleInfoNextOccurrenceAtUs" @no_raise @c_const(0) get nextOccurrenceAtUs() as int64
+    extern "xl6WorkScheduleInfoLastClaimedAtUs" @no_raise @c_const(0) get lastClaimedAtUs() as int64
+    extern "xl6WorkScheduleInfoClaimCount" @no_raise @c_const(0) get claimCount() as uint64
+    extern "xl6WorkScheduleInfoMisfireCount" @no_raise @c_const(0) get misfireCount() as uint64
+    extern "xl6WorkScheduleInfoActiveRuns" @no_raise @c_const(0) get activeRuns() as c_size
+    extern "xl6WorkScheduleInfoConfigSize" @no_raise @c_const(0) get configSize() as c_uint
+    extern "xl6WorkScheduleInfoConfigAbiVersion" @no_raise @c_const(0) get configAbiVersion() as c_uint
+    extern "xl6WorkScheduleInfoScheduleId" @no_raise @c_const(0) @c_result("cstring") get scheduleId() as string?
+    extern "xl6WorkScheduleInfoLabel" @no_raise @c_const(0) @c_result("cstring") get label() as string?
+    extern "xl6WorkScheduleInfoNotify" @no_raise @c_const(0) @c_result("cstring") get notify() as string?
+    extern "xl6WorkScheduleInfoOwnerSession" @no_raise @c_const(0) @c_result("cstring") get ownerSession() as string?
+    extern "xl6WorkScheduleInfoAgentProfile" @no_raise @c_const(0) @c_result("cstring") get agentProfile() as string?
+    extern "xl6WorkScheduleInfoInput" @no_raise @c_const(0) @c_result("cstring") get input() as string?
+    extern "xl6WorkScheduleInfoOwnerAgentId" @no_raise @c_const(0) get ownerAgentId() as uint64
+    extern "xl6WorkScheduleInfoOwnerRunId" @no_raise @c_const(0) get ownerRunId() as uint64
+    extern "xl6WorkScheduleInfoParentTaskId" @no_raise @c_const(0) get parentTaskId() as uint64
+    extern "xl6WorkScheduleInfoFrequency" @no_raise @c_const(0) get frequency() as c_uint
+    extern "xl6WorkScheduleInfoInterval" @no_raise @c_const(0) get interval() as c_uint
+    extern "xl6WorkScheduleInfoStartAtUs" @no_raise @c_const(0) get startAtUs() as int64
+    extern "xl6WorkScheduleInfoWeekdayMask" @no_raise @c_const(0) get weekdayMask() as c_uchar
+    extern "xl6WorkScheduleInfoTimezone" @no_raise @c_const(0) get timezone() as c_uint
+    extern "xl6WorkScheduleInfoUtcOffsetSeconds" @no_raise @c_const(0) get utcOffsetSeconds() as c_int
+    extern "xl6WorkScheduleInfoFoldPolicy" @no_raise @c_const(0) get foldPolicy() as c_uint
+    extern "xl6WorkScheduleInfoMisfirePolicy" @no_raise @c_const(0) get misfirePolicy() as c_uint
+    extern "xl6WorkScheduleInfoMisfireGraceSeconds" @no_raise @c_const(0) get misfireGraceSeconds() as c_uint
+    extern "xl6WorkScheduleInfoMaxCatchUp" @no_raise @c_const(0) get maxCatchUp() as c_uint
+    extern "xl6WorkScheduleInfoOverlapPolicy" @no_raise @c_const(0) get overlapPolicy() as c_uint
+    extern "xl6WorkScheduleInfoMaxConcurrentRuns" @no_raise @c_const(0) get maxConcurrentRuns() as c_uint
+    extern "xl6WorkScheduleInfoEnabled" @no_raise @c_const(0) get enabled() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6WorkDropScheduleClaim" @header("xlang_xwork_schedule.h") @no_raise @nonblocking @c_result("local_drop") func _dropScheduleClaim(ScheduleClaim value)
+
+export extern "XL6WorkScheduleClaim*" class ScheduleClaim @header("xlang_xwork_schedule.h") @lifetime("owned") @policy("xl6WorkScheduleClaimPolicy")
+    native point handle
+    static extern "xl6WorkScheduleClaimInit" @no_raise @c_result("owned_view") @factory(0,_dropScheduleClaim) @c_inplace("XL6WorkScheduleClaim") func open() as ScheduleClaim
+    extern "xl6WorkScheduleClaimSize" @no_raise @c_const(0) get size() as c_uint
+    extern "xl6WorkScheduleClaimAbiVersion" @no_raise @c_const(0) get abiVersion() as c_uint
+    extern "xl6WorkScheduleClaimTaskId" @no_raise @c_const(0) get taskId() as uint64
+    extern "xl6WorkScheduleClaimScheduleGeneration" @no_raise @c_const(0) get scheduleGeneration() as uint64
+    extern "xl6WorkScheduleClaimOccurrenceAtUs" @no_raise @c_const(0) get occurrenceAtUs() as int64
+    extern "xl6WorkScheduleClaimScheduleId" @no_raise @c_const(0) @c_result("cstring") get scheduleId() as string?
+    extern "xl6WorkScheduleClaimLabel" @no_raise @c_const(0) @c_result("cstring") get label() as string?
+    extern "xl6WorkScheduleClaimAgentProfile" @no_raise @c_const(0) @c_result("cstring") get agentProfile() as string?
+    extern "xl6WorkScheduleClaimInput" @no_raise @c_const(0) @c_result("cstring") get input() as string?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
 extern "xworkRuntimeRelease" @header("xlang_xwork_data.h") @no_raise func _dropRuntime(Runtime value)
 
 export extern "xwork_runtime*" class Runtime @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkRuntimePolicy")
@@ -224,6 +352,16 @@ export extern "xwork_runtime*" class Runtime @header("xlang_xwork_data.h") @life
     static extern "xl6WorkOpenDefault" @no_raise @c_null(0,"const xwork_runtime_config*") @c_result("owned_view") @factory(2,0,_dropRuntime) func open(WorkError issue) as Runtime?
     static extern "xl6WorkOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(2,0,_dropRuntime) func open(RuntimeConfig limits, WorkError issue) as Runtime?
     extern "xworkRuntimeTaskCount" @no_raise @c_const(0) get taskCount() as c_size
+    extern "xl6WorkRegisterSchedule" @no_raise @c_pack(3,"XL6WorkScheduleText",2,6) @c_pack_field(3,"scheduleId",2,"c_string") @c_pack_field(3,"label",3,"c_string") @c_pack_field(3,"notify",4,"c_string") @c_pack_field(3,"ownerSession",5,"c_string") @c_pack_field(3,"agentProfile",6,"c_string") @c_pack_field(3,"input",7,"c_string") func registerSchedule(ScheduleConfig config, WorkError issue, string scheduleId, string label, string? notify=null, string? ownerSession=null, string? agentProfile=null, string? input=null) as bool
+    extern "xl6WorkReplaceSchedule" @no_raise @c_pack(3,"XL6WorkScheduleText",2,6) @c_pack_field(3,"scheduleId",2,"c_string") @c_pack_field(3,"label",3,"c_string") @c_pack_field(3,"notify",4,"c_string") @c_pack_field(3,"ownerSession",5,"c_string") @c_pack_field(3,"agentProfile",6,"c_string") @c_pack_field(3,"input",7,"c_string") func replaceSchedule(ScheduleConfig config, WorkError issue, string scheduleId, string label, string? notify=null, string? ownerSession=null, string? agentProfile=null, string? input=null) as bool
+    extern "xl6WorkRestoreSchedule" @no_raise @c_const(1) func restoreSchedule(ScheduleInfo info, WorkError issue) as bool
+    extern "xworkRuntimeRevertScheduleReplacement" @no_raise @c_cstr(0) func revertScheduleReplacement(string scheduleId, uint64 currentGeneration, uint64 previousGeneration, WorkError issue) as bool
+    extern "xworkRuntimeSetScheduleEnabled" @no_raise @c_cstr(0) func setScheduleEnabled(string scheduleId, bool enabled, WorkError issue) as bool
+    extern "xworkRuntimeUnregisterSchedule" @no_raise @c_cstr(0) func unregisterSchedule(string scheduleId, WorkError issue) as bool
+    extern "xl6WorkScheduleGetInfo" @no_raise @c_cstr(0) func scheduleGetInfo(string scheduleId, ScheduleInfo info) as bool
+    extern "xl6WorkScheduleAt" @no_raise func scheduleAt(c_size index, ScheduleInfo info) as bool
+    extern "xl6WorkTriggerSchedule" @no_raise @c_cstr(0) func triggerSchedule(string scheduleId, int64 nowUs, ScheduleClaim claim, WorkError issue) as bool
+    extern "xl6WorkClaimDueSchedule" @no_raise func claimDueSchedule(int64 nowUs, ScheduleClaim claim, WorkError issue) as ClaimStatus
     extern "xworkRuntimeScheduleCount" @no_raise get scheduleCount() as c_size
     extern "xworkRuntimeArtifactCount" @no_raise get artifactCount() as c_size
     extern "xworkRuntimeMcpServerCount" @no_raise get mcpServerCount() as c_size

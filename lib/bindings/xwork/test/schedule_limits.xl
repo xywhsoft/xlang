@@ -1,0 +1,73 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto limits = work.Work.runtimeConfigInit()
+    limits.uMaxSchedules = 2
+    auto runtime = work.Runtime.open(limits, issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = work.ScheduleConfig.open()
+    config.startAtUs = int64(1)
+    assert not runtime.registerSchedule(config, issue, "bad id", "x")
+    assert not runtime.registerSchedule(config, issue, "id", "")
+    assert not runtime.registerSchedule(config, issue, "id", "x", agentProfile="")
+    bool rejected = false
+    try
+        runtime.registerSchedule(config, issue, "id", "x", input="x\0y")
+    catch Error
+        rejected = true
+    end
+    assert rejected and runtime.scheduleCount == 0
+    config.maxCatchUp = 65
+    assert not runtime.registerSchedule(config, issue, "id", "x")
+    config.maxCatchUp = 0
+    config.maxConcurrentRuns = 17
+    assert not runtime.registerSchedule(config, issue, "id", "x")
+    config.maxConcurrentRuns = 0
+    config.interval = 0
+    config.misfireGraceSeconds = 0
+    assert runtime.registerSchedule(config, issue, "id", "x")
+    auto info = work.ScheduleInfo.open()
+    assert runtime.scheduleAt(c_size(0), info)
+    assert info.interval == 1 and info.maxCatchUp == 1 and info.maxConcurrentRuns == 1
+    assert info.misfireGraceSeconds == 60
+    auto first = info.generation
+    assert runtime.replaceSchedule(config, issue, "id", "y")
+    assert runtime.scheduleAt(c_size(0), info)
+    auto claim = work.ScheduleClaim.open()
+    assert runtime.triggerSchedule("id", int64(2), claim, issue)
+    assert runtime.finishScheduledTask(claim.taskId, work.XWORK_RESULT_OK, issue)
+    assert runtime.releaseTask(claim.taskId, issue)
+    assert not runtime.revertScheduleReplacement("id", info.generation, first, issue)
+    assert issue.code == work.XWORK_ERROR_CONTEXT
+    assert not runtime.replaceSchedule(config, issue, "id", "z")
+    assert issue.code == work.XWORK_ERROR_LIMIT
+    assert runtime.unregisterSchedule("id", issue) and runtime.scheduleCount == 0
+    assert not runtime.registerSchedule(config, issue, "new", "z")
+    assert issue.code == work.XWORK_ERROR_LIMIT
+    runtime.close()
+    assert (info.label ?? "") == "y" and (claim.label ?? "") == "y"
+
+    auto another = work.Runtime.open(issue)
+    if another == null then throw RuntimeError issue.message end
+    assert not another.scheduleGetInfo("missing", info)
+    auto bad = another.claimDueSchedule(int64(0), claim, issue)
+    assert not bad.ok and not bad.claimed and bad.nextWakeAtUs == 0
+    assert (claim.label ?? "") == "y" and (info.label ?? "") == "y"
+    info.close()
+    auto idle = another.claimDueSchedule(int64(10), claim, issue)
+    assert idle.ok and not idle.claimed and claim.label == null
+    claim.close()
+    rejected = false
+    try
+        another.claimDueSchedule(int64(1), claim, issue)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    another.close()
+    config.close()
+    issue.close()
+    println("xwork schedule rejection, lifetime quota and cross-owner failures passed")
+    return 0
+end

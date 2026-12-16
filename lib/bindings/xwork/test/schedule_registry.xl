@@ -1,0 +1,61 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = work.ScheduleConfig.open()
+    config.startAtUs = int64(2000000)
+    config.frequency = work.XWORK_SCHEDULE_MINUTELY
+    config.ownerAgentId = uint64(17)
+    config.ownerRunId = uint64(19)
+    config.parentTaskId = uint64(21)
+    assert runtime.registerSchedule(config, issue, "index", "初" + "稿", "alert", "reader", "editor", "目录")
+    assert runtime.scheduleCount == 1
+    assert not runtime.registerSchedule(config, issue, "index", "duplicate")
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    auto prior = work.ScheduleInfo.open()
+    auto latest = work.ScheduleInfo.open()
+    assert not runtime.restoreSchedule(prior, issue)
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    assert runtime.scheduleGetInfo("index", prior)
+    assert prior.abiVersion == work.XWORK_ABI_VERSION and prior.size > prior.configSize
+    assert prior.configAbiVersion == config.abiVersion and prior.configSize == config.size
+    assert prior.generation != 0 and prior.nextOccurrenceAtUs == config.startAtUs
+    assert prior.enabled and prior.claimCount == 0 and prior.activeRuns == 0 and prior.lastClaimedAtUs == 0
+    assert prior.frequency == config.frequency and prior.interval == 1 and prior.startAtUs == config.startAtUs
+    assert prior.ownerAgentId == 17 and prior.ownerRunId == 19 and prior.parentTaskId == 21
+    assert (prior.scheduleId ?? "") == "index" and (prior.notify ?? "") == "alert"
+    assert (prior.ownerSession ?? "") == "reader" and (prior.agentProfile ?? "") == "editor"
+    assert runtime.setScheduleEnabled("index", false, issue)
+    assert runtime.scheduleAt(c_size(0), latest) and not latest.enabled and prior.enabled
+    assert not runtime.scheduleAt(c_size(1), prior)
+    assert not runtime.scheduleGetInfo("missing", prior)
+    config.startAtUs = int64(9000000)
+    assert runtime.replaceSchedule(config, issue, "index", "修订")
+    assert runtime.scheduleGetInfo("index", latest)
+    assert latest.generation > prior.generation and (latest.label ?? "") == "修订"
+    assert latest.notify == null and latest.agentProfile == null and latest.input == null
+    assert not runtime.revertScheduleReplacement("index", prior.generation, latest.generation, issue)
+    assert runtime.revertScheduleReplacement("index", latest.generation, prior.generation, issue)
+    assert runtime.scheduleCount == 1
+    assert runtime.unregisterSchedule("index", issue)
+    assert not runtime.scheduleGetInfo("index", latest)
+    runtime.close()
+    config.close()
+    assert (latest.label ?? "") == "修订" and (prior.label ?? "") == "初稿"
+    assert (prior.input ?? "") == "目录"
+    latest.close()
+
+    auto restored = work.Runtime.open(issue)
+    if restored == null then throw RuntimeError issue.message end
+    assert restored.restoreSchedule(prior, issue)
+    assert restored.scheduleAt(c_size(0), prior)
+    assert prior.enabled and prior.nextOccurrenceAtUs == 2000000
+    assert (prior.label ?? "") == "初稿" and (prior.input ?? "") == "目录"
+    restored.close()
+    prior.close()
+    issue.close()
+    println("xwork schedule registration, rollback, restore and retained strings passed")
+    return 0
+end

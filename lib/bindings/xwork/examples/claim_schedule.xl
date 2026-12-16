@@ -1,0 +1,32 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto config = work.ScheduleConfig.open()
+    config.startAtUs = int64(1000000)
+    config.frequency = work.XWORK_SCHEDULE_MINUTELY
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    if not runtime.registerSchedule(config, issue, "books", "整理书目") then throw RuntimeError issue.message end
+
+    // 使用固定时间模拟一次轮询，不需要睡眠。
+    auto claim = work.ScheduleClaim.open()
+    auto early = runtime.claimDueSchedule(int64(1), claim, issue)
+    if not early.ok then throw RuntimeError issue.message end
+    if early.claimed then throw RuntimeError "too early" end
+
+    auto due = runtime.claimDueSchedule(early.nextWakeAtUs, claim, issue)
+    if not due.ok then throw RuntimeError issue.message end
+    if not due.claimed then throw RuntimeError "expected a task" end
+    println(claim.occurrenceAtUs, due.nextWakeAtUs)
+    // 领取成功时任务已经处于运行状态。
+    if not runtime.finishScheduledTask(claim.taskId, work.XWORK_RESULT_OK, issue) then
+        throw RuntimeError issue.message
+    end
+    if not runtime.releaseTask(claim.taskId, issue) then throw RuntimeError issue.message end
+    claim.close()
+    runtime.close()
+    config.close()
+    issue.close()
+    return 0
+end

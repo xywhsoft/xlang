@@ -4,7 +4,8 @@ from check_xhttp_server_bench import measure_installed, run_cli
 from check_xwork import PACKAGE, PEERS, check_installed
 
 
-WORKLOADS = {"xwork": ("error", "config", "runtime", "job", "snapshots", "window", "wait", "restore")}
+WORKLOADS = {"xwork": ("error", "config", "runtime", "job", "snapshots", "window", "wait", "restore",
+                       "recurrence", "register", "idle", "due", "rollback", "resume")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

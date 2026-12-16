@@ -1,0 +1,57 @@
+import "xwork" as work
+
+func check(c_uint policy, int count)
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = work.ScheduleConfig.open()
+    config.startAtUs = int64(1000000)
+    config.frequency = work.XWORK_SCHEDULE_MINUTELY
+    config.misfireGraceSeconds = 1
+    config.misfirePolicy = policy
+    config.maxCatchUp = 2
+    assert runtime.registerSchedule(config, issue, "notes", "news")
+    auto claim = work.ScheduleClaim.open()
+    auto now = int64(331000000)
+    for n in range(count)
+        auto due = runtime.claimDueSchedule(now, claim, issue)
+        assert due.ok and due.claimed
+        if policy == work.XWORK_SCHEDULE_MISFIRE_RUN_ONCE then
+            assert claim.occurrenceAtUs == 301000000
+        else
+            assert claim.occurrenceAtUs == config.startAtUs + int64(n) * int64(60000000)
+        end
+        assert runtime.finishScheduledTask(claim.taskId, work.XWORK_RESULT_OK, issue)
+        assert runtime.releaseTask(claim.taskId, issue)
+    end
+    auto idle = runtime.claimDueSchedule(now, claim, issue)
+    assert idle.ok and not idle.claimed and idle.nextWakeAtUs == 361000000
+    assert claim.taskId == 0 and claim.label == null
+    auto info = work.ScheduleInfo.open()
+    assert runtime.scheduleAt(c_size(0), info)
+    assert info.claimCount == uint64(count) and info.misfireCount == 1 and info.activeRuns == 0
+    assert info.nextOccurrenceAtUs == idle.nextWakeAtUs and info.maxCatchUp == 2
+    auto next = work.Runtime.open(issue)
+    if next == null then throw RuntimeError issue.message end
+    assert next.restoreSchedule(info, issue) and not next.restoreSchedule(info, issue)
+    assert next.scheduleCount == 1
+    auto resumed = next.claimDueSchedule(idle.nextWakeAtUs, claim, issue)
+    assert resumed.ok and resumed.claimed and claim.occurrenceAtUs == idle.nextWakeAtUs
+    assert claim.scheduleGeneration == info.generation
+    assert next.finishScheduledTask(claim.taskId, work.XWORK_RESULT_OK, issue)
+    assert next.releaseTask(claim.taskId, issue)
+    next.close()
+    info.close()
+    claim.close()
+    config.close()
+    runtime.close()
+    issue.close()
+end
+
+func main(...) as int
+    check(work.XWORK_SCHEDULE_MISFIRE_SKIP, 0)
+    check(work.XWORK_SCHEDULE_MISFIRE_RUN_ONCE, 1)
+    check(work.XWORK_SCHEDULE_MISFIRE_CATCH_UP, 2)
+    println("xwork skip, coalescing, bounded catch-up and cursor restoration passed")
+    return 0
+end

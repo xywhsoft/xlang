@@ -1,0 +1,36 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto config = work.ScheduleConfig.open()
+    config.startAtUs = int64(1000000)
+    config.frequency = work.XWORK_SCHEDULE_MINUTELY
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    if not runtime.registerSchedule(config, issue, "books", "整理书目") then throw RuntimeError issue.message end
+    auto claim = work.ScheduleClaim.open()
+    auto due = runtime.claimDueSchedule(config.startAtUs, claim, issue)
+    if not due.ok or not due.claimed then throw RuntimeError issue.message end
+    if not runtime.finishScheduledTask(claim.taskId, work.XWORK_RESULT_OK, issue) then
+        throw RuntimeError issue.message
+    end
+    if not runtime.releaseTask(claim.taskId, issue) then throw RuntimeError issue.message end
+    claim.close()
+    auto saved = work.ScheduleInfo.open()
+    if not runtime.scheduleGetInfo("books", saved) then throw RuntimeError "missing schedule" end
+    runtime.close()
+
+    // 记录保留定义中的文本。另一个运行时可从已保存的游标继续。
+    auto target = work.Runtime.open(issue)
+    if target == null then throw RuntimeError issue.message end
+    if not target.restoreSchedule(saved, issue) then throw RuntimeError issue.message end
+    saved.close()
+    auto current = work.ScheduleInfo.open()
+    if not target.scheduleAt(c_size(0), current) then throw RuntimeError "missing restored schedule" end
+    println(current.label ?? "", current.nextOccurrenceAtUs)
+    current.close()
+    target.close()
+    config.close()
+    issue.close()
+    return 0
+end

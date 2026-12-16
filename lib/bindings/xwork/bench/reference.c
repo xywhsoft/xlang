@@ -71,6 +71,62 @@ done:
     return ok;
 }
 
+static bool scheduleCycle(int scenario)
+{
+    xwork_error issue;
+    xworkErrorInit(&issue);
+    xwork_schedule_config config;
+    xworkScheduleConfigInit(&config);
+    config.sScheduleId = "books";
+    config.sLabel = "book";
+    config.eFrequency = XWORK_SCHEDULE_MINUTELY;
+    config.iStartAtUs = 1000000;
+    if (scenario == 8) {
+        int64_t next;
+        bool found;
+        return xworkScheduleNextOccurrence(&config, config.iStartAtUs, &next, &found, &issue)
+               && found && next == 61000000;
+    }
+    xwork_runtime* runtime = xworkRuntimeCreate(NULL, &issue);
+    if (!runtime) return false;
+    bool ok = false;
+    if (!xworkRuntimeRegisterSchedule(runtime, &config, &issue)) goto done;
+    if (scenario == 9) {
+        ok = xworkRuntimeScheduleCount(runtime) == 1;
+    } else if (scenario == 10 || scenario == 11) {
+        xwork_schedule_claim claim;
+        xworkScheduleClaimInit(&claim);
+        int64_t wake;
+        bool found;
+        if (!xworkRuntimeClaimDueSchedule(runtime, scenario == 10 ? 1 : config.iStartAtUs,
+                                         &claim, &found, &wake, &issue)) goto done;
+        if (scenario == 10) ok = !found && wake == 1000000;
+        else ok = found && wake == 61000000 && claim.iOccurrenceAtUs == 1000000 &&
+                  xworkRuntimeFinishScheduledTask(runtime, claim.uTaskId, XWORK_RESULT_OK, NULL, &issue) &&
+                  xworkRuntimeReleaseTask(runtime, claim.uTaskId, &issue);
+    } else {
+        xwork_schedule_info info;
+        xworkScheduleInfoInit(&info);
+        if (!xworkRuntimeScheduleGetInfo(runtime, "books", &info)) goto done;
+        if (scenario == 12) {
+            uint64_t prev = info.uGeneration;
+            config.sLabel = "changed";
+            ok = xworkRuntimeReplaceSchedule(runtime, &config, &issue) &&
+                 xworkRuntimeScheduleAt(runtime, 0, &info) && info.uGeneration != prev &&
+                 xworkRuntimeRevertScheduleReplacement(runtime, "books", info.uGeneration, prev, &issue);
+        } else {
+            xwork_runtime* target = xworkRuntimeCreate(NULL, &issue);
+            if (!target) goto done;
+            ok = xworkRuntimeRestoreSchedule(target, &info, &issue) &&
+                 xworkRuntimeScheduleAt(target, 0, &info) && info.iNextOccurrenceAtUs == 1000000;
+            xworkRuntimeRelease(target);
+        }
+    }
+done:
+    xworkRuntimeRelease(runtime);
+    return ok;
+}
+
 int xworkReference(size_t count, int scenario, XworkSample* sample)
 {
     XworkSample before;
@@ -83,7 +139,7 @@ int xworkReference(size_t count, int scenario, XworkSample* sample)
             xwork_runtime_config config;
             xworkRuntimeConfigInit(&config);
             ok = config.uMaxTasks == 64 && config.iMaxRetainedEventBytes == 8388608;
-        } else ok = taskCycle(scenario);
+        } else ok = scenario < 8 ? taskCycle(scenario) : scheduleCycle(scenario);
         if (!ok) return 0;
     }
     double elapsed = xrtTimer() - start;

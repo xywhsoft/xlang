@@ -1,0 +1,41 @@
+import "xwork" as work
+
+func countClaims(c_uint policy) as int
+    auto issue = work.WorkError.open()
+    auto config = work.ScheduleConfig.open()
+    config.startAtUs = int64(1000000)
+    config.frequency = work.XWORK_SCHEDULE_MINUTELY
+    config.misfireGraceSeconds = 1
+    config.misfirePolicy = policy
+    config.maxCatchUp = 2
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    if not runtime.registerSchedule(config, issue, "books", "整理书目") then throw RuntimeError issue.message end
+
+    // 从第 1 秒开始，每分钟一次。第 331 秒才来查询，已有六次过期。
+    int count = 0
+    auto claim = work.ScheduleClaim.open()
+    for i in range(6)
+        auto result = runtime.claimDueSchedule(int64(331000000), claim, issue)
+        if not result.ok then throw RuntimeError issue.message end
+        if not result.claimed then break end
+        count += 1
+        if not runtime.finishScheduledTask(claim.taskId, work.XWORK_RESULT_OK, issue) then
+            throw RuntimeError issue.message
+        end
+        if not runtime.releaseTask(claim.taskId, issue) then throw RuntimeError issue.message end
+    end
+    claim.close()
+    runtime.close()
+    config.close()
+    issue.close()
+    return count
+end
+
+func main(...) as int
+    auto skipped = countClaims(work.XWORK_SCHEDULE_MISFIRE_SKIP)
+    auto latest = countClaims(work.XWORK_SCHEDULE_MISFIRE_RUN_ONCE)
+    auto catchUp = countClaims(work.XWORK_SCHEDULE_MISFIRE_CATCH_UP)
+    println(skipped, latest, catchUp)
+    return 0
+end

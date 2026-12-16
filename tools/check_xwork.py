@@ -29,6 +29,13 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "restore_task": "xwork pending and interrupted restoration passed",
     "task_reject": "xwork ABI, limits, invalid strings and released owners passed",
     "snapshot_threads": "xwork task and event snapshot readers outlive the runtime passed",
+    "recurrence": "xwork recurrence defaults, boundaries and elapsed time passed",
+    "schedule_registry": "xwork schedule registration, rollback, restore and retained strings passed",
+    "schedule_claim": "xwork due selection, active limits and manual claims passed",
+    "schedule_calendar": "xwork local calendar, UTC offset and weekday mask passed",
+    "schedule_missed": "xwork skip, coalescing, bounded catch-up and cursor restoration passed",
+    "schedule_limits": "xwork schedule rejection, lifetime quota and cross-owner failures passed",
+    "schedule_overlap": "xwork schedule skip and queue-one overlap policies passed",
 }
 EXAMPLES = {
     "error_names": "context timeout", "runtime_limits": "64 4096 256", "independent_limits": "3 64",
@@ -42,6 +49,14 @@ EXAMPLES = {
     "event_gap": "1 2 3",
     "wait_any": "-4 0",
     "restore_interrupted": "1 6",
+    "next_once": "1000000 exhausted",
+    "weekly_calendar": "1772587800000000",
+    "register_schedule": "1 1000000",
+    "claim_schedule": "1000000 61000000",
+    "trigger_disabled": "manual 3000000",
+    "missed_schedule": "0 1 2",
+    "schedule_rollback": "更新索引 整理书目",
+    "resume_schedule": "整理书目 61000000",
 }
 CONTROLS = {"runtime_control": ("runtime_peer.c", "0")}
 
@@ -54,7 +69,37 @@ SIGNATURES = {
     "WorkError": [
         "void xworkErrorInit(xwork_error* pError)",
     ],
+    "ScheduleConfig": [
+        "void xworkScheduleConfigInit(xwork_schedule_config* pConfig)",
+        ("bool xworkScheduleNextOccurrence(const xwork_schedule_config* pConfig, int64_t iAfterExclusiveUs,"
+         " int64_t* piNextOccurrenceUs, bool* pbHasOccurrence, xwork_error* pError)"),
+    ],
+    "ScheduleInfo": [
+        "void xworkScheduleInfoInit(xwork_schedule_info* pInfo)",
+    ],
+    "ScheduleClaim": [
+        "void xworkScheduleClaimInit(xwork_schedule_claim* pClaim)",
+    ],
     "Runtime": [
+        ("bool xworkRuntimeRegisterSchedule(xwork_runtime* pRuntime, const xwork_schedule_config* pConfig,"
+         " xwork_error* pError)"),
+        ("bool xworkRuntimeRestoreSchedule(xwork_runtime* pRuntime, const xwork_schedule_info* pInfo,"
+         " xwork_error* pError)"),
+        ("bool xworkRuntimeReplaceSchedule(xwork_runtime* pRuntime, const xwork_schedule_config* pConfig,"
+         " xwork_error* pError)"),
+        ("bool xworkRuntimeRevertScheduleReplacement(xwork_runtime* pRuntime, const char* sScheduleId,"
+         " uint64_t uCurrentGeneration, uint64_t uPreviousGeneration, xwork_error* pError)"),
+        ("bool xworkRuntimeSetScheduleEnabled(xwork_runtime* pRuntime, const char* sScheduleId, bool"
+         " bEnabled, xwork_error* pError)"),
+        ("bool xworkRuntimeUnregisterSchedule(xwork_runtime* pRuntime, const char* sScheduleId, xwork_error*"
+         " pError)"),
+        ("bool xworkRuntimeScheduleGetInfo(xwork_runtime* pRuntime, const char* sScheduleId,"
+         " xwork_schedule_info* pInfo)"),
+        "bool xworkRuntimeScheduleAt(xwork_runtime* pRuntime, size_t iIndex, xwork_schedule_info* pInfo)",
+        ("bool xworkRuntimeClaimDueSchedule(xwork_runtime* pRuntime, int64_t iNowUs, xwork_schedule_claim*"
+         " pClaim, bool* pbClaimed, int64_t* piNextWakeAtUs, xwork_error* pError)"),
+        ("bool xworkRuntimeTriggerSchedule(xwork_runtime* pRuntime, const char* sScheduleId, int64_t iNowUs,"
+         " xwork_schedule_claim* pClaim, xwork_error* pError)"),
         "xwork_runtime* xworkRuntimeCreate(const xwork_runtime_config* pConfig, xwork_error* pError)",
         "xwork_runtime* xworkRuntimeRef(xwork_runtime* pRuntime)",
         "void xworkRuntimeRelease(xwork_runtime* pRuntime)",
@@ -138,6 +183,23 @@ RECORDS = {
     "xwork_task_event":
         "uint64_t uTaskId;uint64_t uRevision;xwork_task_event_kind eKind;xwork_task_state eState;"
         "int64_t iTimestampUs;",
+    "xwork_schedule_config":
+        "uint32_t uSize;uint32_t uAbiVersion;const char* sScheduleId;const char* sLabel;const char*"
+        " sNotify;const char* sOwnerSession;const char* sAgentProfile;const char* sInput;uint64_t"
+        " uOwnerAgentId;uint64_t uOwnerRunId;uint64_t uParentTaskId;xwork_schedule_frequency"
+        " eFrequency;uint32_t uInterval;int64_t iStartAtUs;uint8_t uWeekdayMask;"
+        "xwork_schedule_timezone eTimezone;int32_t iUtcOffsetSeconds;xwork_schedule_fold_policy"
+        " eFoldPolicy;xwork_schedule_misfire_policy eMisfirePolicy;uint32_t uMisfireGraceSeconds;"
+        "uint32_t uMaxCatchUp;xwork_schedule_overlap_policy eOverlapPolicy;uint32_t uMaxConcurrentRuns;"
+        "bool bEnabled;",
+    "xwork_schedule_info":
+        "uint32_t uSize;uint32_t uAbiVersion;xwork_schedule_config tConfig;uint64_t uGeneration;"
+        "int64_t iNextOccurrenceAtUs;int64_t iLastClaimedAtUs;uint64_t uClaimCount;uint64_t"
+        " uMisfireCount;size_t iActiveRuns;",
+    "xwork_schedule_claim":
+        "uint32_t uSize;uint32_t uAbiVersion;uint64_t uTaskId;uint64_t uScheduleGeneration;int64_t"
+        " iOccurrenceAtUs;const char* sScheduleId;const char* sLabel;const char* sAgentProfile;const"
+        " char* sInput;",
     "xwork_task_output":
         "unsigned char* pStdout;size_t iStdoutSize;uint64_t uStdoutStart;uint64_t uStdoutNext;"
         "bool bStdoutDropped;unsigned char* pStderr;size_t iStderrSize;uint64_t uStderrStart;"
@@ -171,6 +233,11 @@ def expected_methods():
             conversion = ' @c_result("cstring")' if kind.startswith("string") else ""
             yield f'extern "xl6Work{stem}{native}" @no_raise @c_const(0){conversion} get {name}() as {kind}'
 
+    names = ("scheduleId", "label", "notify", "ownerSession", "agentProfile", "input")
+    schedule_pack = '@c_pack(3,"XL6WorkScheduleText",2,6)' + "".join(
+        f' @c_pack_field(3,"{name}",{index},"c_string")' for index, name in enumerate(names, 2))
+    schedule_args = ", ".join(("string " + name if i < 2 else "string? " + name + "=null")
+                              for i, name in enumerate(names))
     return [
         'export class Work',
         ('static extern "xworkRuntimeConfigInit" @header("xlang_xwork.h") @no_raise @c_output(0) func'
@@ -286,6 +353,90 @@ def expected_methods():
         'extern "bComplete" @c_field get complete() as bool',
         close,
         'end',
+        'export extern "XL6WorkOccurrence" struct Occurrence @header("xlang_xwork_schedule.h")',
+        'int64 nextAtUs',
+        'bool hasOccurrence',
+        'bool ok',
+        'end',
+        'export extern "XL6WorkClaimStatus" struct ClaimStatus @header("xlang_xwork_schedule.h")',
+        'int64 nextWakeAtUs',
+        'bool claimed',
+        'bool ok',
+        'end',
+        ('extern "xl6WorkDropScheduleConfig" @header("xlang_xwork_schedule.h") @no_raise @nonblocking'
+         ' @c_result("local_drop") func _dropScheduleConfig(ScheduleConfig value)'),
+        ('export extern "xwork_schedule_config*" class ScheduleConfig @header("xlang_xwork_schedule.h")'
+         ' @lifetime("owned") @policy("xl6WorkScheduleConfigPolicy")'),
+        'native point handle',
+        ('static extern "xworkScheduleConfigInit" @no_raise @c_result("owned_view")'
+         ' @factory(0,_dropScheduleConfig) @c_inplace("xwork_schedule_config") func open() as ScheduleConfig'),
+        'extern "uSize" @c_field get size() as c_uint',
+        'extern "uAbiVersion" @c_field get abiVersion() as c_uint',
+        'extern "uOwnerAgentId" @c_field get ownerAgentId() as uint64',
+        'extern "uOwnerAgentId" @c_field let ownerAgentId(uint64 value)',
+        'extern "uOwnerRunId" @c_field get ownerRunId() as uint64',
+        'extern "uOwnerRunId" @c_field let ownerRunId(uint64 value)',
+        'extern "uParentTaskId" @c_field get parentTaskId() as uint64',
+        'extern "uParentTaskId" @c_field let parentTaskId(uint64 value)',
+        'extern "eFrequency" @c_field get frequency() as c_uint',
+        'extern "eFrequency" @c_field let frequency(c_uint value)',
+        'extern "uInterval" @c_field get interval() as c_uint',
+        'extern "uInterval" @c_field let interval(c_uint value)',
+        'extern "iStartAtUs" @c_field get startAtUs() as int64',
+        'extern "iStartAtUs" @c_field let startAtUs(int64 value)',
+        'extern "uWeekdayMask" @c_field get weekdayMask() as c_uchar',
+        'extern "uWeekdayMask" @c_field let weekdayMask(c_uchar value)',
+        'extern "eTimezone" @c_field get timezone() as c_uint',
+        'extern "eTimezone" @c_field let timezone(c_uint value)',
+        'extern "iUtcOffsetSeconds" @c_field get utcOffsetSeconds() as c_int',
+        'extern "iUtcOffsetSeconds" @c_field let utcOffsetSeconds(c_int value)',
+        'extern "eFoldPolicy" @c_field get foldPolicy() as c_uint',
+        'extern "eFoldPolicy" @c_field let foldPolicy(c_uint value)',
+        'extern "eMisfirePolicy" @c_field get misfirePolicy() as c_uint',
+        'extern "eMisfirePolicy" @c_field let misfirePolicy(c_uint value)',
+        'extern "uMisfireGraceSeconds" @c_field get misfireGraceSeconds() as c_uint',
+        'extern "uMisfireGraceSeconds" @c_field let misfireGraceSeconds(c_uint value)',
+        'extern "uMaxCatchUp" @c_field get maxCatchUp() as c_uint',
+        'extern "uMaxCatchUp" @c_field let maxCatchUp(c_uint value)',
+        'extern "eOverlapPolicy" @c_field get overlapPolicy() as c_uint',
+        'extern "eOverlapPolicy" @c_field let overlapPolicy(c_uint value)',
+        'extern "uMaxConcurrentRuns" @c_field get maxConcurrentRuns() as c_uint',
+        'extern "uMaxConcurrentRuns" @c_field let maxConcurrentRuns(c_uint value)',
+        'extern "bEnabled" @c_field get enabled() as bool',
+        'extern "bEnabled" @c_field let enabled(bool value)',
+        ('extern "xl6WorkNextOccurrence" @no_raise ' + schedule_pack +
+         ' func nextOccurrence(int64 afterExclusiveUs, WorkError issue, ' + schedule_args + ') as Occurrence'),
+        close,
+        'end',
+        ('extern "xl6WorkDropScheduleInfo" @header("xlang_xwork_schedule.h") @no_raise @nonblocking'
+         ' @c_result("local_drop") func _dropScheduleInfo(ScheduleInfo value)'),
+        ('export extern "XL6WorkScheduleInfo*" class ScheduleInfo @header("xlang_xwork_schedule.h")'
+         ' @lifetime("owned") @policy("xl6WorkScheduleInfoPolicy")'),
+        'native point handle',
+        ('static extern "xl6WorkScheduleInfoInit" @no_raise @c_result("owned_view")'
+         ' @factory(0,_dropScheduleInfo) @c_inplace("XL6WorkScheduleInfo") func open() as ScheduleInfo'),
+        *getters("ScheduleInfo",
+                 "size=c_uint abiVersion=c_uint generation=uint64 nextOccurrenceAtUs=int64 lastClaimedAtUs=int64"
+                 " claimCount=uint64 misfireCount=uint64 activeRuns=c_size configSize=c_uint configAbiVersion=c_uint"
+                 " scheduleId=string? label=string? notify=string? ownerSession=string? agentProfile=string?"
+                 " input=string? ownerAgentId=uint64 ownerRunId=uint64 parentTaskId=uint64 frequency=c_uint"
+                 " interval=c_uint startAtUs=int64 weekdayMask=c_uchar timezone=c_uint utcOffsetSeconds=c_int"
+                 " foldPolicy=c_uint misfirePolicy=c_uint misfireGraceSeconds=c_uint maxCatchUp=c_uint"
+                 " overlapPolicy=c_uint maxConcurrentRuns=c_uint enabled=bool"),
+        close,
+        'end',
+        ('extern "xl6WorkDropScheduleClaim" @header("xlang_xwork_schedule.h") @no_raise @nonblocking'
+         ' @c_result("local_drop") func _dropScheduleClaim(ScheduleClaim value)'),
+        ('export extern "XL6WorkScheduleClaim*" class ScheduleClaim @header("xlang_xwork_schedule.h")'
+         ' @lifetime("owned") @policy("xl6WorkScheduleClaimPolicy")'),
+        'native point handle',
+        ('static extern "xl6WorkScheduleClaimInit" @no_raise @c_result("owned_view")'
+         ' @factory(0,_dropScheduleClaim) @c_inplace("XL6WorkScheduleClaim") func open() as ScheduleClaim'),
+        *getters("ScheduleClaim",
+                 "size=c_uint abiVersion=c_uint taskId=uint64 scheduleGeneration=uint64 occurrenceAtUs=int64"
+                 " scheduleId=string? label=string? agentProfile=string? input=string?"),
+        close,
+        'end',
         ('extern "xworkRuntimeRelease" @header("xlang_xwork_data.h") @no_raise func _dropRuntime(Runtime'
          ' value)'),
         ('export extern "xwork_runtime*" class Runtime @header("xlang_xwork_data.h") @lifetime("owned")'
@@ -296,6 +447,26 @@ def expected_methods():
         ('static extern "xl6WorkOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(2,0,_dropRuntime)'
          ' func open(RuntimeConfig limits, WorkError issue) as Runtime?'),
         'extern "xworkRuntimeTaskCount" @no_raise @c_const(0) get taskCount() as c_size',
+        ('extern "xl6WorkRegisterSchedule" @no_raise ' + schedule_pack +
+         ' func registerSchedule(ScheduleConfig config, WorkError issue, ' + schedule_args + ') as bool'),
+        ('extern "xl6WorkReplaceSchedule" @no_raise ' + schedule_pack +
+         ' func replaceSchedule(ScheduleConfig config, WorkError issue, ' + schedule_args + ') as bool'),
+        ('extern "xl6WorkRestoreSchedule" @no_raise @c_const(1) func restoreSchedule(ScheduleInfo info,'
+         ' WorkError issue) as bool'),
+        ('extern "xworkRuntimeRevertScheduleReplacement" @no_raise @c_cstr(0) func'
+         ' revertScheduleReplacement(string scheduleId, uint64 currentGeneration, uint64 previousGeneration,'
+         ' WorkError issue) as bool'),
+        ('extern "xworkRuntimeSetScheduleEnabled" @no_raise @c_cstr(0) func setScheduleEnabled(string'
+         ' scheduleId, bool enabled, WorkError issue) as bool'),
+        ('extern "xworkRuntimeUnregisterSchedule" @no_raise @c_cstr(0) func unregisterSchedule(string'
+         ' scheduleId, WorkError issue) as bool'),
+        ('extern "xl6WorkScheduleGetInfo" @no_raise @c_cstr(0) func scheduleGetInfo(string scheduleId,'
+         ' ScheduleInfo info) as bool'),
+        'extern "xl6WorkScheduleAt" @no_raise func scheduleAt(c_size index, ScheduleInfo info) as bool',
+        ('extern "xl6WorkTriggerSchedule" @no_raise @c_cstr(0) func triggerSchedule(string scheduleId, int64'
+         ' nowUs, ScheduleClaim claim, WorkError issue) as bool'),
+        ('extern "xl6WorkClaimDueSchedule" @no_raise func claimDueSchedule(int64 nowUs, ScheduleClaim claim,'
+         ' WorkError issue) as ClaimStatus'),
         'extern "xworkRuntimeScheduleCount" @no_raise get scheduleCount() as c_size',
         'extern "xworkRuntimeArtifactCount" @no_raise get artifactCount() as c_size',
         'extern "xworkRuntimeMcpServerCount" @no_raise get mcpServerCount() as c_size',
@@ -445,7 +616,7 @@ def language_mapping(table, source):
     expected = ["import concurrent", "import xllm", 'import "xllm-session" as sessions', "import xhttp", 'import "xhttp-client" as client']
     constants = {}
     types = {k: "c_uint" for k in table["enumerators"]
-             if k.startswith(("XWORK_ERROR_", "XWORK_TASK_", "XWORK_EVENT_", "XWORK_RECOVERY_"))}
+             if k.startswith(("XWORK_ERROR_", "XWORK_TASK_", "XWORK_EVENT_", "XWORK_RECOVERY_", "XWORK_SCHEDULE_"))}
     types.update({k: "c_int" for k in table["enumerators"] if k.startswith("XWORK_RESULT_")})
     for k in table["enumerators"].keys() | table["macros"].keys():
         if k.startswith("XWORK_TOOL_EFFECT_"):
@@ -491,6 +662,8 @@ def language_mapping(table, source):
             suffix = name.removeprefix("xwork")
             if owner != "Work":
                 suffix = suffix.removeprefix(owner)
+            if suffix == "ScheduleNextOccurrence":
+                suffix = "NextOccurrence"
             method = {"Create": "open", "ErrorInit": "open", "Init": "open", "Unit": "close",
                       "Ref": "retain", "Release": "close"}.get(suffix, suffix[0].lower() + suffix[1:])
             entries = [line for line in members if f" {method}(" in line]
@@ -551,9 +724,11 @@ def audit(xrt, sdk, out):
     abi = out / "package_abi.c"
     code = declaration_probe(table, constants, include='#include "xlang_xwork.h"', api="XRT_API")
     for name in ("xwork_error_code", "xwork_event_kind", "xwork_recovery_action", "xwork_task_kind",
-                 "xwork_task_state", "xwork_task_wait_mode", "xwork_task_event_kind", "xllm_error_code", "uint32_t"):
+                 "xwork_task_state", "xwork_task_wait_mode", "xwork_task_event_kind", "xllm_error_code", "uint32_t",
+                 "xwork_schedule_frequency", "xwork_schedule_timezone", "xwork_schedule_fold_policy",
+                 "xwork_schedule_misfire_policy", "xwork_schedule_overlap_policy"):
         code += f"TYPE({name}, unsigned int);\n"
-    write_text(abi, code + "TYPE(xwork_result, int);\nTYPE(int32_t, int);\nTYPE(xwork_tool_effects, uint64_t);\n")
+    write_text(abi, code + "TYPE(uint8_t, unsigned char);\nTYPE(xwork_result, int);\nTYPE(int32_t, int);\nTYPE(xwork_tool_effects, uint64_t);\n")
     flags = ["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-O2", "-I", sdk]
     flags.extend("-D" + m for m in sorted(set(modules).union(*(v["modules"] for v in headers.values()))))
     for name in PEERS:

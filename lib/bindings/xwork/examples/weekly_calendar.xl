@@ -1,0 +1,19 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto config = work.ScheduleConfig.open()
+    // 2026 年 3 月 2 日星期一，东八区上午九点半。
+    config.startAtUs = int64(1772415000000000)
+    config.timezone = work.XWORK_SCHEDULE_TIMEZONE_FIXED_OFFSET
+    config.utcOffsetSeconds = 28800
+    config.frequency = work.XWORK_SCHEDULE_WEEKLY
+    // 星期日占最低位，星期一和星期三对应 2 和 8。
+    config.weekdayMask = c_uchar(10)
+    auto wed = config.nextOccurrence(config.startAtUs, issue, "books", "整理书目")
+    if not wed.ok then throw RuntimeError issue.message end
+    if wed.hasOccurrence then println(wed.nextAtUs) end
+    config.close()
+    issue.close()
+    return 0
+end

@@ -1,0 +1,35 @@
+import "xwork" as work
+
+func main(...) as int
+    auto config = work.ScheduleConfig.open()
+    auto issue = work.WorkError.open()
+    assert config.size > 0 and config.abiVersion == work.XWORK_ABI_VERSION
+    assert config.frequency == work.XWORK_SCHEDULE_ONCE and config.interval == 1
+    assert config.enabled and config.startAtUs == 0 and config.weekdayMask == 0
+    assert config.timezone == work.XWORK_SCHEDULE_TIMEZONE_UTC and config.utcOffsetSeconds == 0
+    assert config.foldPolicy == work.XWORK_SCHEDULE_FOLD_EARLIER
+    assert config.misfirePolicy == work.XWORK_SCHEDULE_MISFIRE_RUN_ONCE and config.misfireGraceSeconds == 60
+    assert config.maxCatchUp == 1 and config.overlapPolicy == work.XWORK_SCHEDULE_OVERLAP_QUEUE_ONE
+    assert config.maxConcurrentRuns == 1
+    auto invalid = config.nextOccurrence(int64(-1), issue, "index", "book")
+    assert not invalid.ok and not invalid.hasOccurrence and invalid.nextAtUs == 0
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    config.startAtUs = int64(1000001)
+    auto first = config.nextOccurrence(int64(-1), issue, "index", "book")
+    assert first.ok and first.hasOccurrence and first.nextAtUs == 1000001
+    assert issue.code == work.XWORK_ERROR_NONE
+    auto done = config.nextOccurrence(first.nextAtUs, issue, "index", "book")
+    assert done.ok and not done.hasOccurrence and done.nextAtUs == 0
+    config.frequency = work.XWORK_SCHEDULE_MINUTELY
+    config.interval = 3
+    auto next = config.nextOccurrence(first.nextAtUs, issue, "index", "book")
+    assert next.ok and next.hasOccurrence and next.nextAtUs == 181000001
+    config.frequency = work.XWORK_SCHEDULE_HOURLY
+    config.interval = 0
+    auto hour = config.nextOccurrence(first.nextAtUs, issue, "index", "book")
+    assert hour.ok and hour.hasOccurrence and hour.nextAtUs == 3601000001
+    config.close()
+    issue.close()
+    println("xwork recurrence defaults, boundaries and elapsed time passed")
+    return 0
+end

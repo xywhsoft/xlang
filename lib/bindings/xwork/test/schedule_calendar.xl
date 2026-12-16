@@ -1,0 +1,42 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto config = work.ScheduleConfig.open()
+    // Monday, 2026-03-02 09:30 at UTC+08.
+    config.startAtUs = int64(1772415000000000)
+    config.frequency = work.XWORK_SCHEDULE_DAILY
+    config.timezone = work.XWORK_SCHEDULE_TIMEZONE_FIXED_OFFSET
+    config.utcOffsetSeconds = 28800
+    auto tomorrow = config.nextOccurrence(config.startAtUs, issue, "daily", "book")
+    assert tomorrow.ok and tomorrow.hasOccurrence and tomorrow.nextAtUs == 1772501400000000
+    config.frequency = work.XWORK_SCHEDULE_WEEKLY
+    config.weekdayMask = c_uchar(10)
+    auto wed = config.nextOccurrence(config.startAtUs, issue, "weekly", "book")
+    assert wed.ok and wed.hasOccurrence and wed.nextAtUs == 1772587800000000
+    auto mon = config.nextOccurrence(wed.nextAtUs, issue, "weekly", "book")
+    assert mon.ok and mon.hasOccurrence and mon.nextAtUs == 1773019800000000
+    config.weekdayMask = c_uchar(0)
+    auto week = config.nextOccurrence(config.startAtUs, issue, "weekly", "book")
+    assert week.ok and week.nextAtUs == mon.nextAtUs
+    config.frequency = work.XWORK_SCHEDULE_DAILY
+    config.utcOffsetSeconds = 0
+    config.timezone = work.XWORK_SCHEDULE_TIMEZONE_SYSTEM_LOCAL
+    config.foldPolicy = work.XWORK_SCHEDULE_FOLD_LATER
+    auto local = config.nextOccurrence(config.startAtUs, issue, "local", "book")
+    assert local.ok and local.hasOccurrence and local.nextAtUs > config.startAtUs
+    config.timezone = work.XWORK_SCHEDULE_TIMEZONE_UTC
+    config.weekdayMask = c_uchar(128)
+    assert not config.nextOccurrence(config.startAtUs, issue, "daily", "book").ok
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    config.weekdayMask = c_uchar(0)
+    config.utcOffsetSeconds = -1
+    assert not config.nextOccurrence(config.startAtUs, issue, "daily", "book").ok
+    config.timezone = work.XWORK_SCHEDULE_TIMEZONE_FIXED_OFFSET
+    config.utcOffsetSeconds = -86400
+    assert not config.nextOccurrence(config.startAtUs, issue, "daily", "book").ok
+    config.close()
+    issue.close()
+    println("xwork local calendar, UTC offset and weekday mask passed")
+    return 0
+end

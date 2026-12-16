@@ -1,0 +1,45 @@
+import "xwork" as work
+
+func check(c_uint policy)
+    auto runtimeIssue = work.WorkError.open()
+    auto runtime = work.Runtime.open(runtimeIssue)
+    if runtime == null then throw RuntimeError runtimeIssue.message end
+    auto config = work.ScheduleConfig.open()
+    config.frequency = work.XWORK_SCHEDULE_MINUTELY
+    config.overlapPolicy = policy
+    config.startAtUs = int64(1000000)
+    assert runtime.registerSchedule(config, runtimeIssue, "check", "overlap")
+    auto claim = work.ScheduleClaim.open()
+    auto first = runtime.claimDueSchedule(config.startAtUs, claim, runtimeIssue)
+    assert first.ok and first.claimed and first.nextWakeAtUs == 61000000
+    auto id = claim.taskId
+    auto busy = runtime.claimDueSchedule(int64(61000000), claim, runtimeIssue)
+    assert busy.ok and not busy.claimed and claim.taskId == 0
+    auto info = work.ScheduleInfo.open()
+    assert runtime.scheduleGetInfo("check", info) and info.activeRuns == 1
+    assert runtime.finishScheduledTask(id, work.XWORK_RESULT_OK, runtimeIssue)
+    assert runtime.releaseTask(id, runtimeIssue)
+    auto again = runtime.claimDueSchedule(int64(61000000), claim, runtimeIssue)
+    assert again.ok and again.nextWakeAtUs == 121000000
+    if policy == work.XWORK_SCHEDULE_OVERLAP_SKIP then
+        assert busy.nextWakeAtUs == 121000000 and not again.claimed
+        assert info.misfireCount == 1 and info.nextOccurrenceAtUs == 121000000
+    else
+        assert busy.nextWakeAtUs == 0 and again.claimed and claim.occurrenceAtUs == 61000000
+        assert info.misfireCount == 0 and info.nextOccurrenceAtUs == 61000000
+        assert runtime.finishScheduledTask(claim.taskId, work.XWORK_RESULT_OK, runtimeIssue)
+        assert runtime.releaseTask(claim.taskId, runtimeIssue)
+    end
+    info.close()
+    claim.close()
+    config.close()
+    runtime.close()
+    runtimeIssue.close()
+end
+
+func main(...) as int
+    check(work.XWORK_SCHEDULE_OVERLAP_SKIP)
+    check(work.XWORK_SCHEDULE_OVERLAP_QUEUE_ONE)
+    println("xwork schedule skip and queue-one overlap policies passed")
+    return 0
+end

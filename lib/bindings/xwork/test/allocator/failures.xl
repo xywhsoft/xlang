@@ -201,6 +201,88 @@ func adoptionFailures(work.WorkError issue)
     assert live() == 0
 end
 
+func scheduleFailures(work.WorkError issue)
+    auto config = work.ScheduleConfig.open()
+    config.startAtUs = int64(1000)
+    auto info = work.ScheduleInfo.open()
+    auto claim = work.ScheduleClaim.open()
+
+    // Entry, six text copies, initial registry growth. The old generation
+    // remains queryable if a replacement cannot be constructed.
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto saved = live()
+    for i in range(8)
+        failAfter(c_size(i))
+        bool registered = runtime.registerSchedule(config, issue, "id", "book", "n", "s", "p", "input")
+        assert disarm() and not registered and runtime.scheduleCount == 0
+        assert live() == saved and issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+    end
+    assert runtime.registerSchedule(config, issue, "id", "book", "n", "s", "p", "input")
+    assert runtime.scheduleGetInfo("id", info)
+    auto old = info.generation
+    saved = live()
+    for i in range(7)
+        failAfter(c_size(i))
+        bool replaced = runtime.replaceSchedule(config, issue, "id", "new", "n", "s", "p", "next")
+        assert disarm() and not replaced and live() == saved
+        assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+        assert runtime.scheduleGetInfo("id", info) and info.generation == old
+        assert (info.label ?? "") == "book" and (info.input ?? "") == "input"
+    end
+    assert runtime.replaceSchedule(config, issue, "id", "new", "n", "s", "p", "next")
+    assert runtime.scheduleGetInfo("id", info) and info.generation != old
+    runtime.close()
+    assert live() > 0 and (info.input ?? "") == "next"
+
+    // Restore from a borrowed definition. Failed claims must leave the
+    // due cursor alone. Failed event copies must not roll back the task.
+    for i in range(12)
+        auto target = work.Runtime.open(issue)
+        if target == null then throw RuntimeError issue.message end
+        if i < 8 then
+            saved = live()
+            failAfter(c_size(i))
+            bool restored = target.restoreSchedule(info, issue)
+            assert disarm() and not restored and live() == saved
+            assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY and target.scheduleCount == 0
+        end
+        assert target.restoreSchedule(info, issue)
+        failAfter(c_size(i))
+        auto result = target.claimDueSchedule(config.startAtUs, claim, issue)
+        bool hit = disarm()
+        if i < 7 then
+            assert hit and not result.ok and not result.claimed and claim.taskId == 0
+            assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY and target.taskCount == 0
+            auto retained = work.ScheduleInfo.open()
+            assert target.scheduleAt(c_size(0), retained)
+            assert retained.nextOccurrenceAtUs == config.startAtUs and retained.claimCount == 0
+            retained.close()
+            result = target.claimDueSchedule(config.startAtUs, claim, issue)
+        else
+            assert hit == (i < 11)
+        end
+        assert result.ok and result.claimed and claim.taskId > 0
+        auto events = target.eventSnapshot(uint64(0), c_size(2), issue)
+        if events == null then throw RuntimeError issue.message end
+        if i >= 7 and i < 11 then
+            assert events.droppedCount == 1 and events.count == 1
+        else
+            assert events.droppedCount == 0 and events.count == 2
+        end
+        events.close()
+        assert target.finishScheduledTask(claim.taskId, work.XWORK_RESULT_OK, issue)
+        assert target.releaseTask(claim.taskId, issue)
+        target.close()
+        assert (claim.input ?? "") == "next"
+    end
+    config.close()
+    info.close()
+    assert live() > 0
+    claim.close()
+    assert live() == 0
+end
+
 func cycle()
     auto issue = work.WorkError.open()
     auto config = work.ScheduledTaskConfig.open()
@@ -210,6 +292,7 @@ func cycle()
     adoptionFailures(issue)
     taskFailures(issue, config)
     readFailures(issue, config)
+    scheduleFailures(issue)
     config.close()
     issue.close()
     assert live() == 0

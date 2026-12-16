@@ -74,6 +74,59 @@ func taskCycle(c_int scenario)
     issue.close()
 end
 
+func scheduleCycle(c_int scenario)
+    auto issue = p.WorkError.open()
+    auto config = p.ScheduleConfig.open()
+    config.frequency = p.XWORK_SCHEDULE_MINUTELY
+    config.startAtUs = int64(1000000)
+    if scenario == 8 then
+        auto next = config.nextOccurrence(config.startAtUs, issue, "books", "book")
+        assert next.ok and next.hasOccurrence and next.nextAtUs == 61000000
+        config.close()
+        issue.close()
+        return
+    end
+    auto runtime = p.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    assert runtime.registerSchedule(config, issue, "books", "book")
+    if scenario == 9 then
+        assert runtime.scheduleCount == 1
+    elseif scenario == 10 or scenario == 11 then
+        auto claim = p.ScheduleClaim.open()
+        auto timestamp = int64(1)
+        if scenario == 11 then timestamp = config.startAtUs end
+        auto due = runtime.claimDueSchedule(timestamp, claim, issue)
+        assert due.ok
+        if scenario == 10 then
+            assert not due.claimed and due.nextWakeAtUs == 1000000
+        else
+            assert due.claimed and due.nextWakeAtUs == 61000000 and claim.occurrenceAtUs == 1000000
+            assert runtime.finishScheduledTask(claim.taskId, p.XWORK_RESULT_OK, issue)
+            assert runtime.releaseTask(claim.taskId, issue)
+        end
+        claim.close()
+    else
+        auto info = p.ScheduleInfo.open()
+        assert runtime.scheduleGetInfo("books", info)
+        if scenario == 12 then
+            auto previous = info.generation
+            assert runtime.replaceSchedule(config, issue, "books", "changed")
+            assert runtime.scheduleAt(c_size(0), info) and info.generation != previous
+            assert runtime.revertScheduleReplacement("books", info.generation, previous, issue)
+        else
+            auto target = p.Runtime.open(issue)
+            if target == null then throw RuntimeError issue.message end
+            assert target.restoreSchedule(info, issue)
+            assert target.scheduleAt(c_size(0), info) and info.nextOccurrenceAtUs == 1000000
+            target.close()
+        end
+        info.close()
+    end
+    runtime.close()
+    config.close()
+    issue.close()
+end
+
 func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
@@ -90,8 +143,10 @@ func measure(bool native, int count, c_int scenario)
         elseif scenario == 1 then
             auto limits = p.Work.runtimeConfigInit()
             assert limits.uMaxTasks == 64 and limits.iMaxRetainedEventBytes == 8388608
-        else
+        elseif scenario < 8 then
             taskCycle(scenario)
+        else
+            scheduleCycle(scenario)
         end
     end
     auto elapsed = now() - start
@@ -114,6 +169,12 @@ func main(...) as int
     if name == "window" then mode = 5 end
     if name == "wait" then mode = 6 end
     if name == "restore" then mode = 7 end
+    if name == "recurrence" then mode = 8 end
+    if name == "register" then mode = 9 end
+    if name == "idle" then mode = 10 end
+    if name == "due" then mode = 11 end
+    if name == "rollback" then mode = 12 end
+    if name == "resume" then mode = 13 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)
