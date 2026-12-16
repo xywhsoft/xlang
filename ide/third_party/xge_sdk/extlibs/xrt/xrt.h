@@ -7670,9 +7670,9 @@
 
 /* XRT 版本信息。 */
 #define XRT_VERSION_MAJOR	2
-#define XRT_VERSION_MINOR	0
+#define XRT_VERSION_MINOR	1
 #define XRT_VERSION_PATCH	0
-#define XRT_VERSION_TEXT		"2.0.0"
+#define XRT_VERSION_TEXT		"2.1.0"
 
 
 
@@ -8610,6 +8610,11 @@ XRT_API ptr xrtRealloc(ptr pMemory, size_t iSize);
 
 /* 释放内存，允许传入空指针。 */
 XRT_API void xrtFree(ptr pMemory);
+
+
+
+/* 排空当前小块缓存，返回已归还底层分配器的完整 span 数。内存调试构建返回 0。 */
+XRT_API size_t xrtHeapTrim(void);
 
 
 
@@ -17705,12 +17710,12 @@ XRT_API bool xrtTempEnd(xtempmark* pMark);
 
 
 
-/* 结束作用域并把二进制结果复制到父作用域。 */
+/* 结束作用域并把二进制结果复制到父作用域。分配失败保留原作用域和源数据，可重试。 */
 XRT_API ptr xrtTempEndDup(xtempmark* pMark, const void* pData, size_t iSize);
 
 
 
-/* 结束作用域并把字符串结果复制到父作用域。 */
+/* 结束作用域并把字符串结果复制到父作用域。分配失败保留原作用域和源数据，可重试。 */
 XRT_API str xrtTempEndStr(xtempmark* pMark, xstrview Text);
 
 
@@ -39203,7 +39208,7 @@ XRT_API double xrtMathTrunc(double fValue);
 
 
 
-/* 返回 fValue - floor(fValue)，负数的小数部分仍位于 [0, 1)。 */
+/* 有限值按 fValue - floor(fValue) 取小数部分，舍入到 1 时取小于 1 的最大 double。 */
 XRT_API double xrtMathFract(double fValue);
 
 
@@ -41878,6 +41883,7 @@ XRT_API bool xrtReaderReadFull(
 
 
 
+/* 以下四个复制接口以 pCopied 返回已写量。写入失败时 Reader 可能已读得更多，游标不会自动回退。 */
 /* 持续复制到输入 EOF，使用固定大小栈缓冲且不随数据量分配。 */
 XRT_API bool xrtReaderCopy(
 	xreader* pReader,
@@ -48020,7 +48026,7 @@ XRT_API xregexresult xrtRegexMatcherFull(
 
 
 
-/* 继续查找下一项，空匹配会按一个 UTF-8 标量向前推进。 */
+/* 继续 Find 遍历，空匹配按一个 UTF-8 标量推进。At 或 Full 后返回 NONE，遍历结束清除当前匹配。 */
 XRT_API xregexresult xrtRegexMatcherNext(xregexmatcher* pMatcher);
 
 

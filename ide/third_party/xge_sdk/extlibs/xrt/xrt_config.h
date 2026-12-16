@@ -100,4 +100,9 @@
 	#define XRT_MODULE_CRYPTO_SHA256
 #endif
 
+/* Scene nodes snapshot user values even in the standalone 3D profile. */
+#if XGE3D_ENABLE_SCENE && !defined(XRT_MODULE_VALUE_GRAPH)
+	#define XRT_MODULE_VALUE_GRAPH
+#endif
+
 #endif

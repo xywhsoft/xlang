@@ -1,7 +1,7 @@
 {
   "format": "xlang-ide-sdk-materials-1",
-  "sourceManifestSha256": "cdb36159ddb0273f40eaaa96f1a833b199e6700cb888fd3f64216b24e131f330",
-  "sdkDllSha256": "dce94855d563b55da55dc71f540400759dc9685dae47012441bed9c9d68fbe88",
+  "sourceManifestSha256": "8c9a6c878b0d1fa988969756492c2502aa95a4806adfe7889e578e718ac8756d",
+  "sdkDllSha256": "2d7f15817fb80172c813150e9691e38a881fca05e7fc414301e35fc852e08a4a",
   "sourceScope": "Public default XGE build, actual compiler dependencies, resources and third-party notices.",
   "translationUnits": [
     "single/xge.c",
@@ -3281,13 +3281,13 @@
     },
     {
       "path": "extlibs/xrt/xrt.h",
-      "sha256": "1157ed36aca39ad5f175e557ced01747741eac6ba269c433a6e29f5f4a64c437",
-      "size": 9411964
+      "sha256": "00cac2f4fd9d868b2cd3d60ba038065a45a21fc8d6393c9031c0087837345f98",
+      "size": 9431098
     },
     {
       "path": "extlibs/xrt/xrt_config.h",
-      "sha256": "893ddf08b54d6d7c3ce57bc88e58ac3a3adf3ee8f2a0f5749af9cec1909c96a0",
-      "size": 3556
+      "sha256": "e542d43788d3c5e10f02b68ee0e2f208bef476d666a61c6e023cddd310d9bd50",
+      "size": 3729
     },
     {
       "path": "extlibs/zstd/LICENSE",
@@ -5030,8 +5030,8 @@
   "sourceCommit": "68ed1e1e6dbdd006217fb429bbe99ba787c33110",
   "privateCandidate": false,
   "producerEvidence": {
-    "sourceFreezeSha256": "bc9d961546ff62c0035d35efa08ff33bacea8927f16e14283e190e3454b4a930",
-    "sourceBuildReportSha256": "4dd13b3f26991521782925a3e4feeaca7f05096fe7b6a470b9c98aa2b52daace",
+    "sourceFreezeSha256": "cfc07ac5c9625018144e645f3757d712dd0322441d0cc7cc6ca5b1e03e177a66",
+    "sourceBuildReportSha256": "009a322bdb172c888ba70c787564c05cc1268392fb2831bbc97d4799fb82e315",
     "actualBuildTranslationUnits": 146
   }
 }

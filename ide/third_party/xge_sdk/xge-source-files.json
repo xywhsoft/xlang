@@ -4384,7 +4384,7 @@
     },
     {
       "path": "extlibs/xrt/include/xrt/core.h",
-      "sha256": "4e2db06fd2000c01f3033f670aedd582abc7d220e872d3dc2314c8aab6afa40b"
+      "sha256": "a47d916bd5f2615bdac720fef02daa5c0883104b53c30972ba5516c56dde4963"
     },
     {
       "path": "extlibs/xrt/include/xrt/coroutine.h",
@@ -4504,7 +4504,7 @@
     },
     {
       "path": "extlibs/xrt/include/xrt/io.h",
-      "sha256": "c22bce7c33235f27b2c366f95f2ece56371fa17c01e249aa2a62e10a74ff5e94"
+      "sha256": "3463196533f3f37ce9238a5d3a6668ad51ee65e3e149bebbd31b24d3fee1e9d6"
     },
     {
       "path": "extlibs/xrt/include/xrt/json.h",
@@ -4532,11 +4532,11 @@
     },
     {
       "path": "extlibs/xrt/include/xrt/math.h",
-      "sha256": "f38e8c5628df8ab53ae6811375ff75cf60e9e0a6e323753fa72195f00311e493"
+      "sha256": "a9226037496c41f36ecefd9fdf8050525afa8c5dcf84e92a23b130d0397a8b74"
     },
     {
       "path": "extlibs/xrt/include/xrt/memory.h",
-      "sha256": "366dcbf38a5d6d62d0d1ecbc218e66354e18aac275d57c6b53b3178cb1b89c59"
+      "sha256": "5a4f3f3eebd4e435c97f1923a1693b386c2c29869ce21943fc4bc0ea75999893"
     },
     {
       "path": "extlibs/xrt/include/xrt/memory_debug.h",
@@ -4608,7 +4608,7 @@
     },
     {
       "path": "extlibs/xrt/include/xrt/regex.h",
-      "sha256": "9341830ec09bd43010a69d856ae2e9872933c09fbced093689c9bbac1b9e14de"
+      "sha256": "d2e8a143a281ca8265877fceede4501fb59648bc873bc3e96aec7fc95d56fa54"
     },
     {
       "path": "extlibs/xrt/include/xrt/set.h",
@@ -4656,7 +4656,7 @@
     },
     {
       "path": "extlibs/xrt/include/xrt/temp.h",
-      "sha256": "19cbdc840f430fa80d15f963c7c49de9bb37e5471cfcc18698cbbc5d292f94ec"
+      "sha256": "00b110380bdf2e344e3d20017d447e729c0dfc8ee28ff3be81530db210717a42"
     },
     {
       "path": "extlibs/xrt/include/xrt/template.h",
@@ -4752,19 +4752,19 @@
     },
     {
       "path": "extlibs/xrt/upstream.json",
-      "sha256": "6982e9bad9af5cf1f1cf288c3516f1e39412faeef81e87e55962c49c41bcbf98"
+      "sha256": "a598c0657eb2aa0ffd9bb4b3076847d2da7560a3d8db6c6fe498a8d973a1bca6"
     },
     {
       "path": "extlibs/xrt/xrt.h",
-      "sha256": "1157ed36aca39ad5f175e557ced01747741eac6ba269c433a6e29f5f4a64c437"
+      "sha256": "00cac2f4fd9d868b2cd3d60ba038065a45a21fc8d6393c9031c0087837345f98"
     },
     {
       "path": "extlibs/xrt/xrt_config.h",
-      "sha256": "893ddf08b54d6d7c3ce57bc88e58ac3a3adf3ee8f2a0f5749af9cec1909c96a0"
+      "sha256": "e542d43788d3c5e10f02b68ee0e2f208bef476d666a61c6e023cddd310d9bd50"
     },
     {
       "path": "extlibs/xrt/xrt_decl.h",
-      "sha256": "8b6ce78797501ee79b6f7d8abeea676cb1644f069d90e908dc9c64c2fbeca1fc"
+      "sha256": "0b0f89455a197d623c6489b6ef5102d71ccc141201f7bb2657e9add630562a05"
     },
     {
       "path": "extlibs/zstd/LICENSE",
@@ -5024,7 +5024,7 @@
     },
     {
       "path": "src/xge/3d/xge3d_instance.inc",
-      "sha256": "50d1dc56855868f7dd621056c88e7f51d1b93837a9c013bdb22ddd0fd095c192"
+      "sha256": "d2445a7a923bda69f72525c9d185f1027cacd107feeaa957caee659673387e3b"
     },
     {
       "path": "src/xge/3d/xge3d_internal.h",
@@ -6471,6 +6471,6 @@
       "sha256": "7d503af9ee22d85f752e82cc62732c711a9bad03ed79c68218246b277137aa04"
     }
   ],
-  "sourceManifestSha256": "bc9d961546ff62c0035d35efa08ff33bacea8927f16e14283e190e3454b4a930",
+  "sourceManifestSha256": "cfc07ac5c9625018144e645f3757d712dd0322441d0cc7cc6ca5b1e03e177a66",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }

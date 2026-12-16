@@ -4470,6 +4470,21 @@
       "path": "lib/xrt/xrt.h",
       "reason": "Reviewed committed XRT804 source, SHA-256 7dd32c65c0779e94e630768902cc3e6eb79e25c7ddbc2d264603d36bae7220b0; additive strict DATA flag with unchanged function/layout ABI. Full O2 compiler/FFI qualification: dev/release-materials/provenance/foreign-data-snapshot-arguments-20261117.json. Final native SDK/runtime delivery remains separate."
     },
+    "602dba4c499dad107b35fae229f9a606ef7a78d9": {
+      "bytes": 10917385,
+      "path": "ide/third_party/xge_sdk/xge.dll",
+      "reason": "Public default XGE SDK at 68ed1e1e with XRT 2.1.0 (99c6e755) and verified local sources. SHA-256 2d7f15817fb80172c813150e9691e38a881fca05e7fc414301e35fc852e08a4a. See ide/third_party/xge_sdk/sdk_manifest.json."
+    },
+    "d05095d281ee5333f3b3adf6b54a34c810cf8f10": {
+      "bytes": 4498050,
+      "path": "ide/third_party/xge_sdk/xge.lib",
+      "reason": "Public default XGE SDK at 68ed1e1e with XRT 2.1.0 (99c6e755) and verified local sources. SHA-256 65c83e277253271edd0f82d9d8721ff5d9584964b6756de55a2cedad6a707d5f. See ide/third_party/xge_sdk/sdk_manifest.json."
+    },
+    "eb8d6d066d9d8a9d99111f7a3713f4d7c4375f31": {
+      "bytes": 1561203,
+      "path": "ide/third_party/xge_sdk/extlibs/xrt/xrt.h",
+      "reason": "Public default XGE SDK at 68ed1e1e with XRT 2.1.0 (99c6e755) and verified local sources. SHA-256 0b0f89455a197d623c6489b6ef5102d71ccc141201f7bb2657e9add630562a05. See ide/third_party/xge_sdk/sdk_manifest.json."
+    },
     "190e528e65989fdd3f923ca1e1f98749b7bb78d9": {
       "bytes": 9431098,
       "path": "lib/xrt/xrt.h",
