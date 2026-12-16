@@ -1,6 +1,6 @@
 # xllm-session
 
-会话预算和状态名称的离线练习。包名中有连字符，用 `import "xllm-session" as session` 导入。上游版本为 3.0.0-dev，ABI 为 2，依赖同批的 xllm 3.2.0。运行时不需要模型、账号或网络。
+从会话预算、历史记录到只读快照的离线练习。包名中有连字符，用 `import "xllm-session" as session` 导入。上游版本为 3.0.0-dev，ABI 为 2，依赖同批的 xllm 3.2.0。运行时不需要模型、账号或网络。
 
 从安装目录开始，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
@@ -33,9 +33,20 @@
 - `fork` 复制到最后一条记录，`forkAt` 复制到指定序号，`truncateAfter` 保留截至该序号的记录。边界不能拆开已经完成的工具调用和结果。文件记录按路径去重，分支和回退会保留指定边界之前及当时登记的文件。
 - `addAssistantResponse` 接收 `xllm.Completion` 中仍然有效的响应，追加助手消息并尝试记录用量。先检查返回值和会话状态再决定是否重试。`addToolResultWithImage` 的文字说明和图片是两个独立的片段，可分别用 `entryPartTextAt` 和 `entryPartDataAt` 读取。
 
+## 固定某一时刻的状态
+
+16. 运行 `.\xl.exe run extlibs/xllm-session/examples/freeze_turn.xl`，输出 `1 2`。用同一个轮次追加两条消息，在中间保存快照。把保存操作移到第二次追加之后，观察两个计数。
+17. 运行 `.\xl.exe run extlibs/xllm-session/examples/retain_snapshot.xl`，输出 `guide.txt`。用 `retain` 独立保留快照。把它改成直接赋值，再观察关闭第一个引用后的读取结果。
+18. 运行 `.\xl.exe run extlibs/xllm-session/examples/replace_request.xl`，输出 `2`、`1 next`。同一份请求先由会话追加，再由快照替换。比较两次消息数量。关闭两种来源后，目标请求仍然拥有自己的消息。
+19. 运行 `.\xl.exe run extlibs/xllm-session/examples/snapshot_reader.xl`，输出 `1 1`。把唯一的快照引用交给读线程，由它关闭。在创建快照前再写一条同轮消息，观察轮次和条目数。
+
+- 在原会话的创建线程上调用 `snapshot`。模型调用进行中不能取快照。已发布的快照拥有自己的数据，关闭会话不会使其失效。每个独立读者可以保留一个引用，最后一个引用关闭后原生数据才释放。请勿在一个引用关闭后继续用它的别名。
+- 快照的只读接口可跨线程使用。传入的配置、预算、统计、请求和错误对象依然要由调用线程创建。快照保留了当时的预算和待处理调用。超出预算时仍可以读取统计，生成请求会返回当时的错误，目标保持原样。应在预算恢复后重新取快照。
+- `SessionSnapshot.buildRequest` 成功后，旧请求的借用消息、工具和取消令牌都已解除。新请求不继承旧的截止时间。需要取消或超时时，请在替换成功后设置。
+
 ## 失败和所有权
 
 - 在创建线程使用并关闭会话、配置、预算、统计及 `xllm.ModelError`。创建会话可能返回空值，请检查诊断。传入 `openForProfile` 的限制可以收窄模型范围。上下文、输入和输出字段显式置零表示继承。用 `initFromProfile` 开始，可以同时取得模型推荐值，初始化成功会清除原样式与路径。
 - `setSummaryStyleCopy` 和 `setSnapshotPathCopy` 分别保存一份独立文本。空串和未指定不同，后者用 `clearSummaryStyle` 和 `clearSnapshotPath`。这些设置不会立即写入文件。创建会话时上游再复制两项文本。`copyConfig` 把会话的生效配置复制回来，分配失败时保留目标原值。
 - `getBudget` 和 `getStats` 写入可复用的对象。检查返回值后再读取。会话发生变化后请重新取值。精确用量要先看 `fillExactValid`。追加失败不增加序号，`clear` 清空会话内容并保留配置。
-- 本批为 43/97 个会话函数提供语言入口，另有 43 个常量。借用式请求、快照、持久化、压缩、回调和自动工具循环仍有缺口。这些程序均可离线运行。
+- 本批为 57/97 个会话函数提供语言入口，另有 43 个常量。借用式请求、持久化、压缩、回调和自动工具循环仍有缺口。这些程序均可离线运行。

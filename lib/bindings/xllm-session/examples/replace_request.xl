@@ -1,0 +1,24 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "next")
+    auto saved = writer.snapshot(issue)
+    if saved == null then throw RuntimeError issue.message end
+
+    auto out = m.Request.open()
+    assert out.addTextMessage(m.XLLM_ROLE_USER, "first")
+    // 会话向末尾追加。快照成功时替换整份请求。
+    assert writer.buildRequest(out, issue)
+    println(out.messageCount)
+    assert saved.buildRequest(out, issue)
+    saved.close()
+    writer.close()
+    println(out.messageCount, out.messageContentAt(c_size(0)) ?? "")
+    out.close()
+    issue.close()
+    return 0
+end

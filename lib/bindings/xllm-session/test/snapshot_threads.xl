@@ -1,0 +1,69 @@
+import "xllm" as m
+import "xllm-session" as s
+import concurrent
+
+func reader(s.SessionSnapshot base, s.SessionStats foreign, Event ready, Event go) as func() as int
+    return func() as int
+        auto local = base.retain()
+        if local == null then return 1 end
+        bool denied = false
+        try
+            base.getStats(foreign)
+        catch Error
+            denied = true
+        end
+        if not denied then return 2 end
+        auto stats = s.SessionStats.open()
+        auto budget = s.SessionBudget.open()
+        auto target = m.Request.open()
+        auto issue = m.ModelError.open()
+        ready.set()
+        if not go.wait(5000) then return 3 end
+        for i in range(64)
+            auto held = local.retain()
+            if held == null then return 4 end
+            assert held.currentTurn == 1 and held.state == s.XLLM_SESSION_STATE_USER_APPENDED
+            assert held.getBudget(budget) and budget.inputBudgetTokens == 164032
+            assert held.getStats(stats) and stats.entryCount == 1
+            assert held.buildRequest(target, issue) and target.messageCount == 1
+            held.close()
+        end
+        local.close()
+        assert (target.messageContentAt(c_size(0)) ?? "") == "first"
+        target.close()
+        issue.close()
+        budget.close()
+        stats.close()
+        return 0
+    end
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "first")
+    auto snap = writer.snapshot(issue)
+    if snap == null then throw RuntimeError issue.message end
+    auto stats = s.SessionStats.open()
+    auto ready1 = Event()
+    auto ready2 = Event()
+    auto go1 = Event()
+    auto go2 = Event()
+    auto first = thread(reader(snap, stats, ready1, go1))
+    auto second = thread(reader(snap, stats, ready2, go2))
+    assert ready1.wait(5000) and ready2.wait(5000)
+    assert stats.entryCount == 0
+    snap.close()
+    go1.set()
+    go2.set()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "second") and writer.entryCount == 2
+    writer.close()
+    assert first.waitTimeout(8000) and second.waitTimeout(8000)
+    assert first.wait() and second.wait() and first.exitCode() == 0 and second.exitCode() == 0
+    issue.close()
+    stats.close()
+    println("xllm-session independent snapshot readers and creator-only destinations passed")
+    return 0
+end

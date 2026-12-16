@@ -1,0 +1,38 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "one")
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(400000)
+    usage.uTotalTokens = uint64(400000)
+    assert writer.recordUsage(usage)
+    auto old = writer.snapshot(issue)
+    if old == null then throw RuntimeError issue.message end
+    assert writer.clear(issue)
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "next")
+    auto current = writer.snapshot(issue)
+    if current == null then throw RuntimeError issue.message end
+    writer.close()
+    auto target = m.Request.open()
+    auto stats = s.SessionStats.open()
+    assert target.addTextMessage(m.XLLM_ROLE_USER, "keep")
+    for i in range(2)
+        assert old.getStats(stats) and stats.pressure == s.XLLM_SESSION_PRESSURE_OVERFLOW
+        assert not old.buildRequest(target, issue) and issue.code == m.XLLM_ERROR_PROTOCOL
+        assert target.messageCount == 1 and (target.messageContentAt(c_size(0)) ?? "") == "keep"
+    end
+    old.close()
+    assert current.buildRequest(target, issue)
+    current.close()
+    assert target.messageCount == 1 and (target.messageContentAt(c_size(0)) ?? "") == "next"
+    stats.close()
+    target.close()
+    issue.close()
+    println("xllm-session captured overflow and atomic request retry passed")
+    return 0
+end

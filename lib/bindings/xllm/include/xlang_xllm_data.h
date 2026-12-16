@@ -74,6 +74,7 @@ void xl6XllmReleaseSharedMessage(XL6XllmSharedMessage* value);
 void xl6XllmReleaseSharedTools(XL6XllmSharedTools* value);
 int xl6XllmMoveMessage(xllm_message* source, XL6XllmSharedMessage** output);
 int xl6XllmMoveTools(xllm_request* source, XL6XllmSharedTools** output);
+void xl6XllmRequestDropLenders(xllm_request* request);
 int xl6XllmRequestOpen(xllm_request** output);
 void xl6XllmRequestRollback(xllm_request* request);
 bool xl6XllmRequestAddMessageView(xllm_request* request, XL6XllmSharedMessage* source);

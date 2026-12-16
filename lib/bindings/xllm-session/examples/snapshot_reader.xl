@@ -1,0 +1,25 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "first")
+    auto saved = writer.snapshot(issue)
+    if saved == null then throw RuntimeError issue.message end
+    writer.close()
+
+    // 交给一个读线程。可写的统计对象在读线程创建和关闭。
+    auto reader = thread(func() as int
+        auto stats = s.SessionStats.open()
+        assert saved.getStats(stats)
+        println(stats.currentTurn, stats.entryCount)
+        stats.close()
+        saved.close()
+        return 0
+    end)
+    assert reader.waitTimeout(5000) and reader.wait() and reader.exitCode() == 0
+    issue.close()
+    return 0
+end

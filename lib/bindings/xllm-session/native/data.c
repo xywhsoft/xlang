@@ -108,24 +108,52 @@ bool xl6SessionConfigFromProfile(xllm_session_config* config, const xllm_model_p
 }
 
 /* GetConfig borrows the two strings. Commit independently owned copies together. */
-int xl6SessionCopyConfig(const xllm_session* session, xllm_session_config* output, bool* found)
+static inline int copyConfigStrings(xllm_session_config* config, xllm_session_config* output)
 {
-    xllm_session_config config;
-    *found = xllmSessionGetConfig(session, &config);
-    if (!*found) return 1;
-    if (config.sSummaryStyle) {
-        config.sSummaryStyle = copyText(config.sSummaryStyle, strlen(config.sSummaryStyle));
-        if (!config.sSummaryStyle) return 0;
+    if (config->sSummaryStyle) {
+        config->sSummaryStyle = copyText(config->sSummaryStyle, strlen(config->sSummaryStyle));
+        if (!config->sSummaryStyle) return 0;
     }
-    if (config.sSnapshotPath) {
-        config.sSnapshotPath = copyText(config.sSnapshotPath, strlen(config.sSnapshotPath));
-        if (!config.sSnapshotPath) {
-            xl6SessionClearStyle(&config);
+    if (config->sSnapshotPath) {
+        config->sSnapshotPath = copyText(config->sSnapshotPath, strlen(config->sSnapshotPath));
+        if (!config->sSnapshotPath) {
+            xl6SessionClearStyle(config);
             return 0;
         }
     }
     xl6SessionClearStyle(output);
     xl6SessionClearPath(output);
-    *output = config;
+    *output = *config;
     return 1;
 }
+
+int xl6SessionCopyConfig(const xllm_session* session, xllm_session_config* output, bool* found)
+{
+    xllm_session_config config;
+    *found = xllmSessionGetConfig(session, &config);
+    if (!*found) return 1;
+    return copyConfigStrings(&config, output);
+}
+
+int xl6SnapshotCopyConfig(const xllm_session_snapshot* snapshot, xllm_session_config* output, bool* found)
+{
+    xllm_session_config config;
+    *found = xllmSessionSnapshotGetConfig(snapshot, &config);
+    if (!*found) return 1;
+    return copyConfigStrings(&config, output);
+}
+
+static bool releaseSnapshot(void* raw)
+{
+    xllmSessionSnapshotRelease(raw);
+    return true;
+}
+
+/* Each owner holds one upstream reference. Published snapshots have no
+ * references to the writer, callbacks, runtime handles or mutable targets. */
+const XL6_ForeignViewDescriptorV1 xl6SnapshotPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm-session.snapshot", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = releaseSnapshot, .DestroyUnadopted = releaseSnapshot,
+    .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
+};

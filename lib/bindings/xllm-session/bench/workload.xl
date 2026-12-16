@@ -243,6 +243,91 @@ func responseReset(bool native, int count)
     result.close()
 end
 
+func snapshots(int count, c_int scenario)
+    auto issue = m.ModelError.open()
+    auto config = p.SessionConfig.open()
+    config.setSummaryStyleCopy("general")
+    config.setSnapshotPathCopy("local.json")
+    auto out = p.SessionConfig.open()
+    auto budget = p.SessionBudget.open()
+    auto stats = p.SessionStats.open()
+    auto source = p.Session.open(issue, config)
+    if source == null then throw RuntimeError issue.message end
+    auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    auto target = m.Request.open()
+    auto zero = c_size(0)
+    assert tool.addToolCall("id", "sum", "{}") and source.setSystemPrompt("short", issue)
+    auto turn = source.beginTurn()
+    assert turn != 0 and source.addText(turn, m.XLLM_ROLE_USER, "hello")
+    assert source.noteFileRead("in.txt") and source.noteFileModified("out.txt")
+    assert source.addMessage(turn, tool) and target.addTextMessage(m.XLLM_ROLE_USER, "before")
+    if scenario == 61 then
+        auto usage = m.Usage()
+        usage.uInputTokens = uint64(400000)
+        usage.uTotalTokens = uint64(400000)
+        assert source.recordUsage(usage)
+    end
+    auto snap = source.snapshot(issue)
+    if snap == null then throw RuntimeError issue.message end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 47 then
+            auto child = source.snapshot(issue)
+            if child == null then throw RuntimeError issue.message end
+            child.close()
+        elseif scenario == 48 then
+            auto child = snap.retain()
+            if child == null then throw RuntimeError "missing reference" end
+            child.close()
+        elseif scenario == 49 then
+            assert snap.state == p.XLLM_SESSION_STATE_TOOLS_PENDING and snap.currentTurn == 1
+        elseif scenario == 50 then
+            assert snap.getBudget(budget)
+        elseif scenario == 51 then
+            assert snap.getStats(stats)
+        elseif scenario == 52 then
+            assert snap.copyConfig(out)
+        elseif scenario == 53 then
+            assert snap.copyConfig(out)
+        elseif scenario == 54 then
+            auto tail = snap.tail()
+            assert tail.bHasMessage and tail.eRole == m.XLLM_ROLE_ASSISTANT
+        elseif scenario == 55 then
+            assert snap.summaryText == null
+        elseif scenario == 56 then
+            assert snap.pendingToolCallCount == 1
+        elseif scenario == 57 then
+            auto value = snap.pendingToolNameAt(zero)
+            if value == null then throw RuntimeError "missing tool" end
+            assert value.length == 3
+        elseif scenario == 58 then
+            assert snap.readFileAt(zero).length == 6
+        elseif scenario == 59 then
+            auto ready = m.Request.open()
+            assert snap.buildRequest(ready, issue) and ready.messageCount == 3
+            ready.close()
+        elseif scenario == 60 then
+            assert snap.buildRequest(target, issue) and target.messageCount == 3
+        elseif scenario == 61 then
+            assert not snap.buildRequest(target, issue)
+            assert issue.code == m.XLLM_ERROR_PROTOCOL and target.messageCount == 1
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    snap.close()
+    target.close()
+    tool.close()
+    source.close()
+    stats.close()
+    budget.close()
+    out.close()
+    config.close()
+    issue.close()
+end
+
 func measure(bool native, int count, c_int scenario)
     if scenario == 46 then
         responseReset(native, count)
@@ -251,6 +336,10 @@ func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    if scenario >= 47 then
+        snapshots(count, scenario)
         return
     end
     if scenario >= 25 then
@@ -333,6 +422,21 @@ func main(...) as int
     if name == "textToolReset" then mode = 44 end
     if name == "imageToolReset" then mode = 45 end
     if name == "responseReset" then mode = 46 end
+    if name == "snapCreate" then mode = 47 end
+    if name == "snapRetain" then mode = 48 end
+    if name == "snapState" then mode = 49 end
+    if name == "snapBudget" then mode = 50 end
+    if name == "snapStats" then mode = 51 end
+    if name == "snapNamed" then mode = 52 end
+    if name == "snapOwned" then mode = 53 end
+    if name == "snapTailRole" then mode = 54 end
+    if name == "snapNoSummary" then mode = 55 end
+    if name == "snapPendingCount" then mode = 56 end
+    if name == "snapPendingName" then mode = 57 end
+    if name == "snapReadPath" then mode = 58 end
+    if name == "snapRender" then mode = 59 end
+    if name == "snapReplace" then mode = 60 end
+    if name == "snapReject" then mode = 61 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

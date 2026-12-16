@@ -31,7 +31,10 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                               "promptRepeat", "readPath", "dedupPath", "tailRole", "noSummary",
                               "pendingCount", "pendingName", "usageUpdate", "branchFull", "branchPrefix",
                               "branchInvalid", "rewind", "render", "referenceReset", "textToolReset",
-                              "imageToolReset", "responseReset")}
+                              "imageToolReset", "responseReset",
+                              "snapCreate", "snapRetain", "snapState", "snapBudget", "snapStats",
+                              "snapNamed", "snapOwned", "snapTailRole", "snapNoSummary", "snapPendingCount",
+                              "snapPendingName", "snapReadPath", "snapRender", "snapReplace", "snapReject")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

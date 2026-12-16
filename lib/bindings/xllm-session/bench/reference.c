@@ -10,10 +10,8 @@ void xllm_sessionSampleHeap(XllmSessionSample* sample)
 
 /* Compare with a caller that also needs an independent snapshot.
  * Both source strings in this workload are non-NULL. */
-static bool ownConfig(const xllm_session* session, xllm_session_config* out)
+static inline bool copyConfigText(xllm_session_config record, xllm_session_config* out)
 {
-    xllm_session_config record;
-    if (!xllmSessionGetConfig(session, &record)) return false;
     size_t a = strlen(record.sSummaryStyle) + 1;
     size_t b = strlen(record.sSnapshotPath) + 1;
     char* style = xrtMalloc(a);
@@ -31,6 +29,12 @@ static bool ownConfig(const xllm_session* session, xllm_session_config* out)
     record.sSnapshotPath = path;
     *out = record;
     return true;
+}
+
+static bool ownConfig(const xllm_session* session, xllm_session_config* out)
+{
+    xllm_session_config record;
+    return xllmSessionGetConfig(session, &record) && copyConfigText(record, out);
 }
 
 static int sessionReference(size_t count, int scenario, XllmSessionSample* sample)
@@ -235,8 +239,105 @@ static int ledgerReference(size_t count, int scenario, XllmSessionSample* sample
     return ok;
 }
 
+static int snapshotReference(size_t count, int scenario, XllmSessionSample* sample)
+{
+    xllm_error issue;
+    xllm_session_config config, out;
+    xllm_session_budget budget;
+    xllm_session_stats stats;
+    xllmSessionConfigInit(&config);
+    config.sSummaryStyle = "general";
+    config.sSnapshotPath = "local.json";
+    xllmSessionConfigInit(&out);
+    xllmSessionBudgetInit(&budget);
+    xllm_session* source = xllmSessionCreate(&config, &issue);
+    xllm_message tool;
+    xllmMessageInit(&tool, XLLM_ROLE_ASSISTANT);
+    xllm_request target;
+    xllmRequestInit(&target);
+    bool ok = source && xllmMessageAddToolCall(&tool, "id", "sum", "{}") &&
+              xllmSessionSetSystemPrompt(source, "short", &issue);
+    uint64_t turn = xllmSessionBeginTurn(source);
+    ok = ok && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "hello", 0) &&
+         xllmSessionNoteFileRead(source, "in.txt") && xllmSessionNoteFileModified(source, "out.txt") &&
+         xllmSessionAddMessage(source, turn, &tool, 0) && xllmRequestAddTextMessage(&target, XLLM_ROLE_USER, "before");
+    if (scenario == 61) {
+        xllm_usage usage = {.uInputTokens = 400000, .uTotalTokens = 400000};
+        ok = ok && xllmSessionRecordUsage(source, &usage);
+    }
+    xllm_session_snapshot* snap = ok ? xllmSessionSnapshotCreate(source, &issue) : NULL;
+    ok = ok && snap;
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 47) {
+            xllm_session_snapshot* child = xllmSessionSnapshotCreate(source, &issue);
+            ok = child != NULL;
+            xllmSessionSnapshotRelease(child);
+        } else if (scenario == 48) {
+            xllm_session_snapshot* child = xllmSessionSnapshotRetain(snap);
+            ok = child != NULL;
+            xllmSessionSnapshotRelease(child);
+        } else if (scenario == 49) {
+            ok = xllmSessionSnapshotGetState(snap) == XLLM_SESSION_STATE_TOOLS_PENDING &&
+                 xllmSessionSnapshotCurrentTurn(snap) == 1;
+        } else if (scenario == 50) {
+            ok = xllmSessionSnapshotGetBudget(snap, &budget);
+        } else if (scenario == 51) {
+            ok = xllmSessionSnapshotGetStats(snap, &stats);
+        } else if (scenario == 52) {
+            ok = xllmSessionSnapshotGetConfig(snap, &out);
+        } else if (scenario == 53) {
+            xllm_session_config record;
+            ok = xllmSessionSnapshotGetConfig(snap, &record) && copyConfigText(record, &out);
+        } else if (scenario == 54) {
+            xllm_session_tail tail;
+            ok = xllmSessionSnapshotGetTail(snap, &tail) && tail.bHasMessage && tail.eRole == XLLM_ROLE_ASSISTANT;
+        } else if (scenario == 55) {
+            xllm_session_summary summary;
+            ok = xllmSessionSnapshotGetSummary(snap, &summary) && !summary.sText;
+        } else if (scenario == 56) {
+            ok = xllmSessionSnapshotPendingToolCallCount(snap) == 1;
+        } else if (scenario == 57) {
+            xllm_pending_tool_call pending;
+            ok = xllmSessionSnapshotPendingToolCallAt(snap, 0, &pending) &&
+                 xrtUtf8Count(xrtStrView(pending.sName)) == 3;
+        } else if (scenario == 58) {
+            xllm_file_ledger ledger;
+            ok = xllmSessionSnapshotGetFileLedger(snap, &ledger) && ledger.iReadFileCount &&
+                 xrtUtf8Count(xrtStrView(ledger.psReadFiles[0])) == 6;
+        } else if (scenario == 59) {
+            xllm_request ready;
+            xllmRequestInit(&ready);
+            ok = xllmSessionSnapshotBuildRequest(snap, &ready, &issue) && ready.iMessageCount == 3;
+            xllmRequestUnit(&ready);
+        } else if (scenario == 60) {
+            ok = xllmSessionSnapshotBuildRequest(snap, &target, &issue) && target.iMessageCount == 3;
+        } else if (scenario == 61) {
+            ok = !xllmSessionSnapshotBuildRequest(snap, &target, &issue) &&
+                 issue.eCode == XLLM_ERROR_PROTOCOL && target.iMessageCount == 1;
+        } else ok = false;
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    if (scenario == 53) {
+        if (out.sSummaryStyle) xrtFree((void*)out.sSummaryStyle);
+        if (out.sSnapshotPath) xrtFree((void*)out.sSnapshotPath);
+    }
+    xllmSessionSnapshotRelease(snap);
+    xllmRequestUnit(&target);
+    xllmMessageUnit(&tool);
+    xllmSessionDestroy(source);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}
+
 int xllm_sessionReference(size_t count, int scenario, XllmSessionSample* sample)
 {
+    if (scenario >= 47) return snapshotReference(count, scenario, sample);
     if (scenario >= 25) return ledgerReference(count, scenario, sample);
     if (scenario >= 3) return sessionReference(count, scenario, sample);
     XllmSessionSample before;

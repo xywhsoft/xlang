@@ -62,3 +62,20 @@ size_t xl6SessionTestReset(void)
     return n;
 }
 size_t xl6SessionTestLive(void) { return live; }
+
+/* Single owner, no concurrent access in this fixture. Restore the live
+ * count immediately after reaching the otherwise impractical boundary. */
+unsigned int xl6SessionTestExchange(xllm_session_snapshot* snapshot, unsigned int count)
+{
+    return xrtAtomic32Exchange(&snapshot->tReferences, count, XMEMORY_ACQ_REL);
+}
+
+bool xl6SessionTestTarget(const xllm_request* target, const XL6XllmSharedMessage* message,
+                          const XL6XllmSharedTools* tools, bool replaced)
+{
+    size_t count = replaced ? 1 : 2;
+    return message->references == count && tools->references == count &&
+           (target->pCancel != NULL) == !replaced &&
+           (target->pbMessageBorrowed != NULL) == !replaced &&
+           (target->pbToolBorrowed != NULL) == !replaced;
+}

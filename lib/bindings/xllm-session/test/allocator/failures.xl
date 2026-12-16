@@ -1,3 +1,4 @@
+import concurrent
 import "xllm" as m
 import "xllm-session" as s
 
@@ -98,6 +99,152 @@ func ledgerFailures(m.ModelError issue)
     assert live() == 0 and modelLive() == 0
 end
 
+extern "xl6SessionTestExchange" @header("test_allocator.h") @no_raise func exchangeRefs(s.SessionSnapshot snap, c_uint count) as c_uint
+extern "xl6SessionTestTarget" @header("test_allocator.h") @no_raise @c_const(0) @c_const(1) @c_const(2) func checkedTarget(m.Request target, m.SharedMessage message, m.SharedTools tools, bool replaced) as bool
+
+func snapshotFailures(m.ModelError issue)
+    auto config = s.SessionConfig.open()
+    config.setSummaryStyleCopy("coding")
+    config.setSnapshotPathCopy("source.json")
+    auto source = s.Session.open(issue, config)
+    if source == null then throw RuntimeError issue.message end
+    auto turn = source.beginTurn()
+    assert source.addText(turn, m.XLLM_ROLE_USER, "first")
+    assert source.noteFileRead("source") and source.noteFileModified("result")
+    auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert tool.addToolCall("id", "sum", "{}") and source.addMessage(turn, tool)
+    tool.close()
+    auto before = live()
+    auto previous = modelLive()
+    for op in range(3)
+        bool complete = false
+        for budget in range(32)
+            auto candidate = false
+            bool rejected = false
+            bool injected = false
+            if op == 0 then
+                fail(c_size(budget + 1))
+            elseif op == 1 then
+                modelFail(c_size(budget))
+            else
+                assert heapFail(uint64(budget))
+            end
+            try
+                auto child = source.snapshot(issue)
+                if child == null then
+                    rejected = true
+                else
+                    candidate = true
+                    child.close()
+                end
+            catch Error
+                rejected = true
+            finally
+                if op == 0 then
+                    injected = reset() > c_size(budget)
+                elseif op == 1 then
+                    injected = modelDisarm()
+                else
+                    injected = heapHit()
+                    heapClear()
+                end
+            end
+            if injected and op < 2 then assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY end
+            assert rejected == injected and candidate != rejected
+            assert live() == before and modelLive() == previous
+            assert source.entryCount == 2 and source.readFileCount == 1 and source.modifiedFileCount == 1
+            if candidate then
+                assert (op == 0 and budget == 11) or (op == 1 and budget == 6) or (op == 2 and budget == 2)
+                complete = true
+                break
+            end
+        end
+        assert complete
+    end
+    auto snap = source.snapshot(issue)
+    if snap == null then throw RuntimeError issue.message end
+    source.close()
+    auto maxRefs = c_uint(4294967295)
+    assert exchangeRefs(snap, maxRefs) == 1
+    bool saturated = snap.retain() == null
+    assert exchangeRefs(snap, c_uint(1)) == maxRefs and saturated
+    config.setSummaryStyleCopy("general")
+    config.setSnapshotPathCopy("target.json")
+    for op in range(2)
+        for pos in range(2)
+            bool injected = false
+            bool rejected = false
+            assert heapFail(uint64(pos))
+            try
+                if op == 0 then
+                    auto held = snap.retain()
+                    if held != null then held.close() end
+                else
+                    snap.copyConfig(config)
+                end
+            catch Error
+                rejected = true
+            finally
+                injected = heapHit()
+                heapClear()
+            end
+            assert injected and rejected and exchangeRefs(snap, c_uint(1)) == 1
+            assert (config.summaryStyle ?? "") == "general" and (config.snapshotPath ?? "") == "target.json"
+        end
+    end
+    assert snap.copyConfig(config) and (config.snapshotPath ?? "") == "source.json"
+    config.close()
+    auto held = snap.retain()
+    if held == null then throw RuntimeError "missing retained reference" end
+    assert exchangeRefs(snap, c_uint(2)) == 2
+    held.close()
+    assert exchangeRefs(snap, c_uint(1)) == 1
+
+    auto target = m.Request.open()
+    auto old = m.Message.open(m.XLLM_ROLE_USER)
+    assert old.setContent("before")
+    auto message = old.moveToShared()
+    old.close()
+    auto builder = m.Request.open()
+    assert builder.addTool("old", "tool", false)
+    auto tools = builder.moveTools()
+    builder.close()
+    assert target.addMessageView(message) and target.setToolsView(tools)
+    auto tokenSource = CancellationSource()
+    target.setCancel(tokenSource.token)
+    assert checkedTarget(target, message, tools, false)
+    before = live()
+    previous = modelLive()
+    bool done = false
+    for pos in range(32)
+        bool built = false
+        modelFail(c_size(pos))
+        try
+            built = snap.buildRequest(target, issue)
+        catch Error
+            built = false
+        end
+        bool hit = modelDisarm()
+        assert checkedTarget(target, message, tools, built) and live() == before
+        if built then
+            assert pos == 6
+            assert not hit and target.messageCount == 2 and target.toolCount == 0
+            done = true
+            break
+        end
+        assert hit and issue.code == m.XLLM_ERROR_OUT_OF_MEMORY and modelLive() == previous
+        assert target.messageCount == 1 and (target.messageContentAt(c_size(0)) ?? "") == "before"
+        assert target.toolCount == 1 and (target.toolNameAt(c_size(0)) ?? "") == "old"
+    end
+    assert done
+    message.close()
+    tools.close()
+    snap.close()
+    assert (target.messageContentAt(c_size(0)) ?? "") == "first"
+    target.close()
+    assert live() == 0 and modelLive() == 0
+end
+
 func main(...) as int
     modelInstall()
     auto issue = m.ModelError.open()
@@ -187,6 +334,7 @@ func main(...) as int
     retry.close()
     assert live() == 0 and modelLive() == 0
     ledgerFailures(issue)
+    snapshotFailures(issue)
     modelReset()
     issue.close()
     budget.close()

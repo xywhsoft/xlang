@@ -241,4 +241,34 @@ export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h")
     extern "xl6SessionSummaryGeneration" @no_raise @c_const(0) get summaryGeneration() as c_uint
     extern "xl6SessionSummaryPrompt" @no_raise @c_const(0) get summaryPromptTokensAtBirth() as uint64
     extern "xl6SessionSummaryOutput" @no_raise @c_const(0) get summaryOutputTokensAtBirth() as uint64
+    extern "xl6SnapshotCreate" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropSessionSnapshot) func snapshot(xllm.ModelError issue) as SessionSnapshot?
+end
+
+extern "xllmSessionSnapshotRelease" @header("xlang_xllm_session_data.h") @no_raise func _dropSessionSnapshot(SessionSnapshot value)
+export extern "xllm_session_snapshot*" class SessionSnapshot @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SnapshotPolicy")
+    native point handle
+    extern "xl6SnapshotRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropSessionSnapshot) func retain() as SessionSnapshot?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "xl6SnapshotCopyConfig" @no_raise @c_const(0) @c_output(2,1) func copyConfig(SessionConfig output) as bool
+    extern "xllmSessionSnapshotGetBudget" @no_raise @c_const(0) func getBudget(SessionBudget output) as bool
+    extern "xllmSessionSnapshotGetStats" @no_raise @c_const(0) func getStats(SessionStats output) as bool
+    extern "xllmSessionSnapshotGetState" @no_raise @c_const(0) get state() as c_uint
+    extern "xllmSessionSnapshotCurrentTurn" @no_raise @c_const(0) get currentTurn() as uint64
+    extern "xl6SnapshotTail" @no_raise @c_const(0) @c_output(1,1) func tail() as SessionTail
+    extern "xllmSessionSnapshotPendingToolCallCount" @no_raise @c_const(0) get pendingToolCallCount() as c_size
+    extern "xl6SnapshotReadFileCount" @no_raise @c_const(0) get readFileCount() as c_size
+    extern "xl6SnapshotModifiedFileCount" @no_raise @c_const(0) get modifiedFileCount() as c_size
+    extern "xl6SnapshotReadFileAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func readFileAt(c_size index) as string
+    extern "xl6SnapshotModifiedFileAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func modifiedFileAt(c_size index) as string
+    extern "xl6SnapshotHasPending" @no_raise @c_const(0) func hasPendingToolCall(c_size index) as bool
+    extern "xl6SnapshotPendingTurnAt" @no_raise @c_const(0) @c_output(2,1) func pendingToolTurnAt(c_size index) as uint64
+    extern "xl6SnapshotPendingIdAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func pendingToolIdAt(c_size index) as string?
+    extern "xl6SnapshotPendingNameAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func pendingToolNameAt(c_size index) as string?
+    extern "xl6SnapshotPendingArgumentsAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func pendingToolArgumentsAt(c_size index) as string?
+    extern "xl6SnapshotSummaryText" @no_raise @c_const(0) @c_result("cstring") get summaryText() as string?
+    extern "xl6SnapshotSummaryThrough" @no_raise @c_const(0) get summaryThroughSequence() as uint64
+    extern "xl6SnapshotSummaryGeneration" @no_raise @c_const(0) get summaryGeneration() as c_uint
+    extern "xl6SnapshotSummaryPrompt" @no_raise @c_const(0) get summaryPromptTokensAtBirth() as uint64
+    extern "xl6SnapshotSummaryOutput" @no_raise @c_const(0) get summaryOutputTokensAtBirth() as uint64
+    extern "xl6SnapshotBuildRequest" @no_raise @c_const(0) @c_output(3,1) func buildRequest(xllm.Request output, xllm.ModelError issue) as bool
 end

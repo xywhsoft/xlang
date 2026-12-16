@@ -4,4 +4,7 @@
 void xl6SessionTestFail(size_t position);
 size_t xl6SessionTestReset(void);
 size_t xl6SessionTestLive(void);
+#include "xlang_xllm_session.h"
+unsigned int xl6SessionTestExchange(xllm_session_snapshot*, unsigned int);
+bool xl6SessionTestTarget(const xllm_request*, const XL6XllmSharedMessage*, const XL6XllmSharedTools*, bool);
 #endif

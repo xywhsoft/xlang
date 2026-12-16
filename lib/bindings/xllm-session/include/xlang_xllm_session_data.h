@@ -6,6 +6,8 @@
 #include <string.h>
 
 extern const XL6_ForeignViewDescriptorV1 xl6SessionPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6SnapshotPolicy;
+int xl6SnapshotCopyConfig(const xllm_session_snapshot*, xllm_session_config*, bool*);
 extern const XL6_ForeignViewDescriptorV1 xl6SessionConfigPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6SessionBudgetPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6SessionStatsPolicy;
@@ -128,72 +130,96 @@ XL6_SESSION_CHILD(xl6SessionEntryToolArgumentsAt, xl6XllmToolArgumentsAt, const 
 
 #undef XL6_SESSION_CHILD
 
-static inline size_t xl6SessionReadFileCount(const xllm_session* session)
+static inline int xl6SnapshotCreate(const xllm_session* session, xllm_error* issue, xllm_session_snapshot** output)
 {
-    xllm_file_ledger ledger;
-    return xllmSessionGetFileLedger(session, &ledger) ? ledger.iReadFileCount : 0;
+    *output = xllmSessionSnapshotCreate(session, issue);
+    return 0;
 }
 
-static inline size_t xl6SessionModifiedFileCount(const xllm_session* session)
+static inline int xl6SnapshotRetain(xllm_session_snapshot* snapshot, xllm_session_snapshot** output)
 {
-    xllm_file_ledger ledger;
-    return xllmSessionGetFileLedger(session, &ledger) ? ledger.iModifiedFileCount : 0;
+    *output = xllmSessionSnapshotRetain(snapshot);
+    return 0;
 }
 
-static inline int xl6SessionReadFileAt(const xllm_session* session, size_t index, const char** output)
+static inline int xl6SnapshotTail(const xllm_session_snapshot* snapshot, xllm_session_tail* output)
 {
-    xllm_file_ledger ledger;
-    if (!xllmSessionGetFileLedger(session, &ledger) || !xl6XllmIndex(index, ledger.iReadFileCount)) return 0;
-    *output = ledger.psReadFiles[index];
-    return 1;
+    return xllmSessionSnapshotGetTail(snapshot, output);
 }
 
-static inline int xl6SessionModifiedFileAt(const xllm_session* session, size_t index, const char** output)
+/* Native success replaces the initialized request in place. Native failure
+ * leaves all existing borrows intact. A token is also a traced XRT edge. */
+static inline int xl6SnapshotBuildRequest(const xllm_session_snapshot* snapshot, xllm_request* target,
+                                          xllm_error* issue, bool* built)
 {
-    xllm_file_ledger ledger;
-    if (!xllmSessionGetFileLedger(session, &ledger) || !xl6XllmIndex(index, ledger.iModifiedFileCount)) return 0;
-    *output = ledger.psModifiedFiles[index];
-    return 1;
+    xcancel* previous = target->pCancel;
+    bool borrowed = target->pbMessageBorrowed || target->pbToolBorrowed;
+    xrtownershipscope mutation = {0};
+    if (previous && !xrtOwnershipMutationBegin(&mutation)) return 0;
+    *built = xllmSessionSnapshotBuildRequest(snapshot, target, issue);
+    if (*built && previous) xrtCancelDestroy(previous);
+    bool ended = !previous || xrtOwnershipScopeEnd(&mutation);
+    if (*built && borrowed) xl6XllmRequestDropLenders(target);
+    return ended;
 }
 
-static inline bool xl6SessionHasPending(const xllm_session* session, size_t index)
-{
-    xllm_pending_tool_call call;
-    return xllmSessionPendingToolCallAt(session, index, &call);
-}
-
-#define XL6_SESSION_PENDING(name, member, type)                                         \
-    static inline int name(const xllm_session* session, size_t index, type* output)     \
-    {                                                                                  \
-        xllm_pending_tool_call call;                                                   \
-        if (!xllmSessionPendingToolCallAt(session, index, &call)) {                     \
-            xrtSetErrorKind(XERR_RANGE);                                               \
-            return 0;                                                                  \
-        }                                                                              \
-        *output = call.member;                                                         \
-        return 1;                                                                      \
+#define XL6_SESSION_FILE(prefix, owner, api, kind, count, paths)                                    \
+    static inline size_t prefix##kind##FileCount(const owner* session)                              \
+    {                                                                                               \
+        xllm_file_ledger ledger;                                                                    \
+        return api##GetFileLedger(session, &ledger) ? ledger.count : 0;                             \
+    }                                                                                               \
+    static inline int prefix##kind##FileAt(const owner* session, size_t index, const char** output) \
+    {                                                                                               \
+        xllm_file_ledger ledger;                                                                    \
+        if (!api##GetFileLedger(session, &ledger) || !xl6XllmIndex(index, ledger.count)) return 0;  \
+        *output = ledger.paths[index];                                                              \
+        return 1;                                                                                   \
     }
 
-XL6_SESSION_PENDING(xl6SessionPendingTurnAt, uTurn, uint64_t)
-XL6_SESSION_PENDING(xl6SessionPendingIdAt, sId, const char*)
-XL6_SESSION_PENDING(xl6SessionPendingNameAt, sName, const char*)
-XL6_SESSION_PENDING(xl6SessionPendingArgumentsAt, sArgumentsJson, const char*)
-
-#undef XL6_SESSION_PENDING
-
-#define XL6_SESSION_SUMMARY(name, member, type)                                      \
-    static inline type name(const xllm_session* session)                             \
-    {                                                                                \
-        xllm_session_summary summary;                                                 \
-        return xllmSessionGetSummary(session, &summary) ? summary.member : 0;          \
+#define XL6_SESSION_PENDING(prefix, owner, api, name, member, type)                                 \
+    static inline int prefix##name(const owner* session, size_t index, type* output)                \
+    {                                                                                               \
+        xllm_pending_tool_call call;                                                                \
+        if (!api##PendingToolCallAt(session, index, &call)) {                                       \
+            xrtSetErrorKind(XERR_RANGE);                                                            \
+            return 0;                                                                               \
+        }                                                                                           \
+        *output = call.member;                                                                      \
+        return 1;                                                                                   \
     }
 
-XL6_SESSION_SUMMARY(xl6SessionSummaryText, sText, const char*)
-XL6_SESSION_SUMMARY(xl6SessionSummaryThrough, uThroughSequence, uint64_t)
-XL6_SESSION_SUMMARY(xl6SessionSummaryGeneration, uGeneration, unsigned int)
-XL6_SESSION_SUMMARY(xl6SessionSummaryPrompt, uPromptTokensAtBirth, uint64_t)
-XL6_SESSION_SUMMARY(xl6SessionSummaryOutput, uOutputTokensAtBirth, uint64_t)
+#define XL6_SESSION_SUMMARY(prefix, owner, api, name, member, type)                                 \
+    static inline type prefix##name(const owner* session)                                           \
+    {                                                                                               \
+        xllm_session_summary summary;                                                               \
+        return api##GetSummary(session, &summary) ? summary.member : 0;                             \
+    }
 
+#define XL6_SESSION_READERS(prefix, owner, api)                                                     \
+    static inline bool prefix##HasPending(const owner* session, size_t index)                       \
+    {                                                                                               \
+        xllm_pending_tool_call call;                                                                \
+        return api##PendingToolCallAt(session, index, &call);                                       \
+    }                                                                                               \
+    XL6_SESSION_FILE(prefix, owner, api, Read, iReadFileCount, psReadFiles)                         \
+    XL6_SESSION_FILE(prefix, owner, api, Modified, iModifiedFileCount, psModifiedFiles)             \
+    XL6_SESSION_PENDING(prefix, owner, api, PendingTurnAt, uTurn, uint64_t)                         \
+    XL6_SESSION_PENDING(prefix, owner, api, PendingIdAt, sId, const char*)                          \
+    XL6_SESSION_PENDING(prefix, owner, api, PendingNameAt, sName, const char*)                      \
+    XL6_SESSION_PENDING(prefix, owner, api, PendingArgumentsAt, sArgumentsJson, const char*)        \
+    XL6_SESSION_SUMMARY(prefix, owner, api, SummaryText, sText, const char*)                        \
+    XL6_SESSION_SUMMARY(prefix, owner, api, SummaryThrough, uThroughSequence, uint64_t)             \
+    XL6_SESSION_SUMMARY(prefix, owner, api, SummaryGeneration, uGeneration, unsigned int)           \
+    XL6_SESSION_SUMMARY(prefix, owner, api, SummaryPrompt, uPromptTokensAtBirth, uint64_t)          \
+    XL6_SESSION_SUMMARY(prefix, owner, api, SummaryOutput, uOutputTokensAtBirth, uint64_t)
+
+XL6_SESSION_READERS(xl6Session, xllm_session, xllmSession)
+XL6_SESSION_READERS(xl6Snapshot, xllm_session_snapshot, xllmSessionSnapshot)
+
+#undef XL6_SESSION_READERS
 #undef XL6_SESSION_SUMMARY
+#undef XL6_SESSION_PENDING
+#undef XL6_SESSION_FILE
 
 #endif

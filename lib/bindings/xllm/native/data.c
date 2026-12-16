@@ -217,18 +217,27 @@ bool xl6XllmRequestSetCancel(xllm_request* request, xvalue* token)
     return xrtOwnershipScopeEnd(&mutation);
 }
 
+/* After replacement, the provider has already discarded both borrowed arrays. */
+void xl6XllmRequestDropLenders(xllm_request* request)
+{
+    XL6XllmRequest* owner = (XL6XllmRequest*)request;
+    if (owner->lenders) {
+        for (size_t i = 0; i < owner->lenders->count; ++i)
+            xl6XllmReleaseSharedMessage(owner->lenders->messages[i]);
+        xrtFree(owner->lenders);
+        owner->lenders = NULL;
+    }
+    xl6XllmReleaseSharedTools(owner->tools);
+    owner->tools = NULL;
+}
+
 static bool destroyRequest(void* raw)
 {
     xllm_request* request = raw;
     if (request->pCancel && !xl6XllmRequestSetCancel(request, NULL)) return false;
     XL6XllmRequest* owner = raw;
     xllmRequestUnit(request);
-    if (owner->lenders) {
-        for (size_t i = 0; i < owner->lenders->count; ++i)
-            xl6XllmReleaseSharedMessage(owner->lenders->messages[i]);
-        xrtFree(owner->lenders);
-    }
-    xl6XllmReleaseSharedTools(owner->tools);
+    xl6XllmRequestDropLenders(request);
     xrtFree(owner);
     return true;
 }

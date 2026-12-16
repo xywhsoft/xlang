@@ -1,0 +1,94 @@
+import "xllm" as m
+import "xllm-session" as s
+import concurrent
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = s.SessionConfig.open()
+    config.setSummaryStyleCopy("coding")
+    config.setSnapshotPathCopy("keep.json")
+    auto writer = s.Session.open(issue, config)
+    if writer == null then throw RuntimeError issue.message end
+    config.clearSummaryStyle()
+    config.setSnapshotPathCopy("before.json")
+    auto zero = c_size(0)
+    auto one = c_size(1)
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "one")
+    assert writer.beginModelCall(issue)
+    assert writer.snapshot(issue) == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert writer.abortModelCall(issue)
+    assert writer.noteFileRead("read.txt") and writer.noteFileModified("write.txt")
+    auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert tool.addToolCall("id", "sum", "{}") and writer.addMessage(turn, tool)
+    tool.close()
+    auto snap = writer.snapshot(issue)
+    if snap == null then throw RuntimeError issue.message end
+    auto alias = snap
+    auto view = snap.retain()
+    if view == null then throw RuntimeError "retain failed" end
+    assert writer.addToolResult(turn, "id", "done") and writer.pendingToolCallCount == 0
+    assert writer.clear(issue)
+    writer.close()
+    snap.close()
+    int rejected = 0
+    try
+        alias.retain()
+    catch Error
+        rejected += 1
+    end
+    assert view.state == s.XLLM_SESSION_STATE_TOOLS_PENDING and view.currentTurn == turn
+    assert view.pendingToolCallCount == 1 and view.hasPendingToolCall(zero)
+    assert not view.hasPendingToolCall(one) and view.pendingToolTurnAt(zero) == turn
+    auto name = view.pendingToolNameAt(zero)
+    assert (view.pendingToolIdAt(zero) ?? "") == "id" and (view.pendingToolArgumentsAt(zero) ?? "") == "{}"
+    auto tail = view.tail()
+    assert tail.bHasMessage and tail.eRole == m.XLLM_ROLE_ASSISTANT and tail.uTurn == turn
+    assert view.readFileCount == 1 and view.modifiedFileCount == 1
+    auto read = view.readFileAt(zero)
+    assert view.modifiedFileAt(zero) == "write.txt"
+    try
+        view.pendingToolIdAt(one)
+    catch Error
+        rejected += 1
+    end
+    try
+        view.readFileAt(one)
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 3
+    assert view.summaryText == null and view.summaryThroughSequence == 0 and view.summaryGeneration == 0
+    assert view.summaryPromptTokensAtBirth == 0 and view.summaryOutputTokensAtBirth == 0
+    assert view.copyConfig(config)
+    auto target = m.Request.open()
+    auto message = m.Message.open(m.XLLM_ROLE_USER)
+    assert message.setContent("before")
+    auto shared = message.moveToShared()
+    message.close()
+    assert target.addMessageView(shared)
+    shared.close()
+    auto builder = m.Request.open()
+    assert builder.addTool("old", "tool", false)
+    auto tools = builder.moveTools()
+    builder.close()
+    assert target.setToolsView(tools)
+    tools.close()
+    auto source = CancellationSource()
+    target.setCancel(source.token)
+    target.setDeadline(uint64(1))
+    assert source.cancel()
+    assert view.buildRequest(target, issue)
+    view.close()
+    assert read == "read.txt" and (name ?? "") == "sum"
+    assert (config.summaryStyle ?? "") == "coding" and (config.snapshotPath ?? "") == "keep.json"
+    assert target.deadline == uint64(18446744073709551615)
+    assert target.messageCount == 2 and (target.messageContentAt(zero) ?? "") == "one"
+    assert target.messageToolCallCountAt(one) == 1 and target.toolCount == 0
+    assert target.addTool("fresh", "tool", true)
+    target.close()
+    config.close()
+    issue.close()
+    println("xllm-session immutable config, pending calls, file ledger and request replacement passed")
+    return 0
+end

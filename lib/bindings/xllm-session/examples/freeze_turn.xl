@@ -1,0 +1,24 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "first")
+
+    // 只保存此刻的状态。后续追加仍然写到原会话。
+    auto saved = writer.snapshot(issue)
+    if saved == null then throw RuntimeError issue.message end
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "second")
+    auto stats = s.SessionStats.open()
+    assert saved.getStats(stats)
+    println(stats.entryCount, writer.entryCount)
+
+    stats.close()
+    writer.close()
+    saved.close()
+    issue.close()
+    return 0
+end

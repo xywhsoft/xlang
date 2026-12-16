@@ -1,0 +1,21 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.noteFileRead("guide.txt")
+    auto saved = writer.snapshot(issue)
+    if saved == null then throw RuntimeError issue.message end
+
+    // 单纯赋值会共享同一个关闭状态。retain 取得可单独关闭的引用。
+    auto reader = saved.retain()
+    if reader == null then throw RuntimeError "retain failed" end
+    saved.close()
+    writer.close()
+    println(reader.readFileAt(c_size(0)))
+    reader.close()
+    issue.close()
+    return 0
+end
