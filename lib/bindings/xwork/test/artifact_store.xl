@@ -1,0 +1,24 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto folder = file.root(".")
+    auto store = work.ArtifactStore.open(folder, issue)
+    if store == null then throw RuntimeError issue.message end
+    assert issue.code == work.XWORK_ERROR_NONE
+    folder.close()
+    auto held = store.retain()
+    if held == null then throw RuntimeError "store retain failed" end
+    store.close()
+    held.close()
+    bool rejected = false
+    try
+        work.ArtifactStore.open(folder, issue)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    issue.close()
+    println("xwork anchored artifact store and closed directory rejection passed")
+    return 0
+end

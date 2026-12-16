@@ -36,6 +36,14 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "schedule_missed": "xwork skip, coalescing, bounded catch-up and cursor restoration passed",
     "schedule_limits": "xwork schedule rejection, lifetime quota and cross-owner failures passed",
     "schedule_overlap": "xwork schedule skip and queue-one overlap policies passed",
+    "tool_output": "xwork tool text, binary copies and replacement passed",
+    "file_scope": "xwork file scope, independent retention and path checks passed",
+    "artifact_store": "xwork anchored artifact store and closed directory rejection passed",
+    "process_output": "xwork output snapshots and separate streams passed",
+    "output_limit": "xwork merged output, byte quota and incomplete drain passed",
+    "output_files": "xwork anchored output files, active claims and bounded cleanup passed",
+    "output_spill": "xwork lazy spill, cloned root, omitted preview and absent storage passed",
+    "scope_threads": "xwork independent concurrent scope references passed",
 }
 EXAMPLES = {
     "error_names": "context timeout", "runtime_limits": "64 4096 256", "independent_limits": "3 64",
@@ -57,12 +65,20 @@ EXAMPLES = {
     "missed_schedule": "0 1 2",
     "schedule_rollback": "更新索引 整理书目",
     "resume_schedule": "整理书目 61000000",
+    "tool_text": "查到两条 0",
+    "tool_bytes": "image/png 3",
+    "share_scope": "shared",
+    "store_root": "ready",
+    "separate_output": "ok warn",
+    "output_budget": "6 4 output_limit",
+    "collect_output": "active removed",
 }
 CONTROLS = {"runtime_control": ("runtime_peer.c", "0")}
 
 
 SIGNATURES = {
     "Work": [
+        "bool xworkPathIsProtected(const char* sPath)",
         "void xworkRuntimeConfigInit(xwork_runtime_config* pConfig)",
         "const char* xworkErrorCodeName(xwork_error_code eCode)",
     ],
@@ -160,9 +176,42 @@ SIGNATURES = {
     "TaskInfo": [
         "void xworkTaskInfoInit(xwork_task_info* pInfo)",
     ],
+    "ProcessOptions": [
+        "void xworkProcessOutputOptionsInit(xwork_process_output_options* Options)",
+    ],
+    "ProcessOutput": [
+        "xwork_process_output* xworkProcessOutputCreate(const xwork_process_output_options* Options, xwork_error* Error)",
+        "bool xworkProcessOutputWrite(xwork_process_output* Output, bool Stderr, const void* Bytes, size_t Size)",
+        "void xworkProcessOutputFinish(xwork_process_output* Output)",
+        "xvalue* xworkProcessOutputSnapshot(xwork_process_output* Output, bool IncludeText)",
+        "void xworkProcessOutputDestroy(xwork_process_output* Output)",
+        "bool xworkProcessOutputCollect(xroot Directory, uint64_t MaxBytes, uint64_t MaxAgeSeconds)",
+    ],
+    "ToolOutput": [
+        "void xworkToolOutputInit(xwork_tool_output* pOutput)",
+        "void xworkToolOutputUnit(xwork_tool_output* pOutput)",
+        "bool xworkToolOutputSet(xwork_tool_output* pOutput, bool bSuccess, const char* sContent)",
+        "bool xworkToolOutputSetImage(xwork_tool_output* pOutput, const unsigned char* pData, size_t iSize, const char* sMime)",
+    ],
+    "ArtifactStore": [
+        "xwork_artifact_store* xworkArtifactStoreCreate(xroot Directory, xwork_error* pError)",
+        "xwork_artifact_store* xworkArtifactStoreRef(xwork_artifact_store* Store)",
+        "void xworkArtifactStoreRelease(xwork_artifact_store* Store)",
+    ],
+    "FileScope": [
+        "xwork_file_scope* xworkFileScopeCreate(bool bAllowExternal)",
+        "xwork_file_scope* xworkFileScopeRef(xwork_file_scope* pScope)",
+        "void xworkFileScopeRelease(xwork_file_scope* pScope)",
+        "void xworkFileScopeSetExternal(xwork_file_scope* pScope, bool bAllow)",
+        "bool xworkFileScopeExternal(const xwork_file_scope* pScope)",
+    ],
 }
 
 RECORDS = {
+    "xwork_tool_output":
+        "char* sContent;bool bSuccess;unsigned char* pImageBytes;size_t iImageSize;char sImageMime[32];",
+    "xwork_process_output_options":
+        "uint32_t Size;xroot Directory;const char* StdoutPath;const char* StderrPath;size_t InlineBytes;uint64_t MaxBytes;bool FilesFromStart;bool MergeStderr;",
     "xwork_runtime_config":
         "uint32_t uSize;uint32_t uAbiVersion;uint32_t uMaxTasks;uint32_t uMaxCatalogTools;"
         "size_t iMaxRetainedTaskBytes;uint32_t uMaxSchedules;uint32_t uMaxArtifacts;uint32_t uMaxEvents;"
@@ -240,6 +289,7 @@ def expected_methods():
                               for i, name in enumerate(names))
     return [
         'export class Work',
+        'static extern "xworkPathIsProtected" @header("xlang_xwork.h") @no_raise @c_cstr(0) func pathIsProtected(string path) as bool',
         ('static extern "xworkRuntimeConfigInit" @header("xlang_xwork.h") @no_raise @c_output(0) func'
          ' runtimeConfigInit() as RuntimeConfig'),
         ('static extern "xworkErrorCodeName" @header("xlang_xwork.h") @no_raise @c_result("cstring") func'
@@ -586,6 +636,87 @@ def expected_methods():
          ' @factory(1,0,_dropEventSnapshot) func retain() as EventSnapshot?'),
         close,
         'end',
+        'extern "xworkToolOutputUnit" @header("xlang_xwork_output.h") @no_raise @nonblocking @c_result("local_drop") func _dropToolOutput(ToolOutput value)',
+        'export extern "xwork_tool_output*" class ToolOutput @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkToolOutputPolicy")',
+        'native point handle',
+        'static extern "xworkToolOutputInit" @no_raise @c_result("owned_view") @factory(0,_dropToolOutput) @c_inplace("xwork_tool_output") func open() as ToolOutput',
+        'extern "xl6WorkResetToolOutput" @no_raise func reset()',
+        'extern "xworkToolOutputSet" @no_raise @c_cstr(1) func set(bool success, string content) as bool',
+        'extern "xl6WorkSetEmptyContent" @no_raise @c_null(2,"const char*") func set(bool success) as bool',
+        'extern "xl6WorkToolSetImage" @no_raise @c_span(0,"const uint8_t*","size_t") @c_cstr(1) func setImage(bytes data, string mime) as bool',
+        'extern "bSuccess" @c_field get success() as bool',
+        'extern "sContent" @c_field @c_result("cstring") get content() as string?',
+        'extern "iImageSize" @c_field get imageSize() as c_size',
+        'extern "xl6WorkToolImage" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func imageBytes() as bytes',
+        'extern "xl6WorkToolMime" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get imageMime() as string',
+        'extern "xl6WorkToolMimeBytes" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func imageMimeBytes() as bytes',
+        close,
+        'end',
+        'extern "xworkFileScopeRelease" @header("xlang_xwork_output.h") @no_raise func _dropFileScope(FileScope value)',
+        'export extern "xwork_file_scope*" class FileScope @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkFileScopePolicy")',
+        'native point handle',
+        'static extern "xl6WorkFileScope" @no_raise @c_result("owned_view") @factory(1,0,_dropFileScope) func open(bool allowExternal) as FileScope?',
+        'extern "xl6WorkHoldScope" @no_raise @c_result("owned_view") @factory(1,0,_dropFileScope) func retain() as FileScope?',
+        'extern "xworkFileScopeExternal" @no_raise @c_const(0) get external() as bool',
+        'extern "xworkFileScopeSetExternal" @no_raise func setExternal(bool allow)',
+        close,
+        'end',
+        'extern "xworkArtifactStoreRelease" @header("xlang_xwork_output.h") @no_raise func _dropArtifactStore(ArtifactStore value)',
+        'export extern "xwork_artifact_store*" class ArtifactStore @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkArtifactStorePolicy")',
+        'native point handle',
+        'static extern "xl6WorkOpenStore" @no_raise @c_result("owned_view") @factory(2,0,_dropArtifactStore) func open(FileRoot directory, WorkError issue) as ArtifactStore?',
+        'extern "xl6WorkHoldStore" @no_raise @c_result("owned_view") @factory(1,0,_dropArtifactStore) func retain() as ArtifactStore?',
+        close,
+        'end',
+        'extern "xl6WorkDropProcessOptions" @header("xlang_xwork_output.h") @no_raise @nonblocking @c_result("local_drop") func _dropProcessOptions(ProcessOptions value)',
+        'export extern "xwork_process_output_options*" class ProcessOptions @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkProcessOptionsPolicy")',
+        'native point handle',
+        'static extern "xworkProcessOutputOptionsInit" @no_raise @c_result("owned_view") @factory(0,_dropProcessOptions) @c_inplace("xwork_process_output_options") func open() as ProcessOptions',
+        'extern "Size" @c_field get size() as c_uint',
+        'extern "InlineBytes" @c_field get inlineBytes() as c_size',
+        'extern "InlineBytes" @c_field let inlineBytes(c_size value)',
+        'extern "MaxBytes" @c_field get maxBytes() as uint64',
+        'extern "MaxBytes" @c_field let maxBytes(uint64 value)',
+        'extern "FilesFromStart" @c_field get filesFromStart() as bool',
+        'extern "FilesFromStart" @c_field let filesFromStart(bool value)',
+        'extern "MergeStderr" @c_field get mergeStderr() as bool',
+        'extern "MergeStderr" @c_field let mergeStderr(bool value)',
+        close,
+        'end',
+        'extern "xworkProcessOutputDestroy" @header("xlang_xwork_output.h") @no_raise func _dropProcessOutput(ProcessOutput value)',
+        'export extern "xwork_process_output*" class ProcessOutput @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkProcessOutputPolicy")',
+        'native point handle',
+        'static extern "xl6WorkProcessOpenDefault" @no_raise @c_pack(2,"XL6WorkOutputFiles",2,2) @c_pack_field(2,"stdoutPath",2,"c_string") @c_pack_field(2,"stderrPath",3,"c_string") @c_result("owned_view") @factory(3,0,_dropProcessOutput) func open(ProcessOptions options, WorkError issue, string? stdoutPath=null, string? stderrPath=null) as ProcessOutput?',
+        'static extern "xl6WorkProcessOpen" @no_raise @c_pack(3,"XL6WorkOutputFiles",3,2) @c_pack_field(3,"stdoutPath",3,"c_string") @c_pack_field(3,"stderrPath",4,"c_string") @c_result("owned_view") @factory(4,0,_dropProcessOutput) func open(ProcessOptions options, WorkError issue, FileRoot directory, string? stdoutPath=null, string? stderrPath=null) as ProcessOutput?',
+        'static extern "xl6WorkProcessCollect" @no_raise func collect(FileRoot directory, uint64 maxBytes, uint64 maxAgeSeconds) as bool',
+        'extern "xl6WorkProcessWrite" @no_raise @c_span(1,"const void*","size_t") func write(bool stderr, bytes data) as bool',
+        'extern "xworkProcessOutputFinish" @no_raise func finish()',
+        'extern "xl6WorkProcessSnapshot" @no_raise @c_result("owned_view") @factory(2,0,_dropOutputSnapshot) func snapshot(bool includeText) as OutputSnapshot?',
+        close,
+        'end',
+        'extern "xrtValueRelease" @header("xlang_xwork_output.h") @no_raise func _dropOutputSnapshot(OutputSnapshot value)',
+        'export extern "xvalue*" class OutputSnapshot @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkOutputSnapshotPolicy")',
+        'native point handle',
+        'extern "xl6WorkProcessComplete" @no_raise @c_const(0) get complete() as bool',
+        'extern "xl6WorkProcessStderrMerged" @no_raise @c_const(0) get stderrMerged() as bool',
+        'extern "xl6WorkProcessOutputError" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get outputError() as string',
+        'extern "xl6WorkProcessSystemCode" @no_raise @c_const(0) get systemCode() as uint64',
+        'extern "xl6WorkProcessStdoutBytes" @no_raise @c_const(0) get stdoutBytes() as uint64',
+        'extern "xl6WorkProcessStdoutSavedBytes" @no_raise @c_const(0) get stdoutSavedBytes() as uint64',
+        'extern "xl6WorkProcessStdoutComplete" @no_raise @c_const(0) get stdoutComplete() as bool',
+        'extern "xl6WorkProcessStdoutPreviewOmitted" @no_raise @c_const(0) get stdoutPreviewOmitted() as bool',
+        'extern "xl6WorkProcessStdoutPath" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stdoutPath() as string',
+        'extern "xl6WorkProcessStdoutNativePath" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stdoutNativePath() as string',
+        'extern "xl6WorkProcessStdoutText" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stdoutText() as string?',
+        'extern "xl6WorkProcessStderrBytes" @no_raise @c_const(0) get stderrBytes() as uint64',
+        'extern "xl6WorkProcessStderrSavedBytes" @no_raise @c_const(0) get stderrSavedBytes() as uint64',
+        'extern "xl6WorkProcessStderrComplete" @no_raise @c_const(0) get stderrComplete() as bool',
+        'extern "xl6WorkProcessStderrPreviewOmitted" @no_raise @c_const(0) get stderrPreviewOmitted() as bool',
+        'extern "xl6WorkProcessStderrPath" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stderrPath() as string',
+        'extern "xl6WorkProcessStderrNativePath" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stderrNativePath() as string',
+        'extern "xl6WorkProcessStderrText" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stderrText() as string?',
+        close,
+        'end',
     ]
 
 
@@ -665,6 +796,7 @@ def language_mapping(table, source):
             if suffix == "ScheduleNextOccurrence":
                 suffix = "NextOccurrence"
             method = {"Create": "open", "ErrorInit": "open", "Init": "open", "Unit": "close",
+                      "ProcessOutputOptionsInit": "open", "Destroy": "close",
                       "Ref": "retain", "Release": "close"}.get(suffix, suffix[0].lower() + suffix[1:])
             entries = [line for line in members if f" {method}(" in line]
             if not entries or name in mapping:

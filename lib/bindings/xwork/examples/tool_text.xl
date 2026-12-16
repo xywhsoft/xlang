@@ -1,0 +1,14 @@
+import "xwork" as work
+
+func main(...) as int
+    auto output = work.ToolOutput.open()
+    assert output.set(true, "查到两条")
+    // Preserve the first result before resetting the reusable slot.
+    auto previous = output.content ?? ""
+    output.reset()
+    assert output.set(false)
+    auto current = output.content ?? "missing"
+    println(previous, current.length)
+    output.close()
+    return 0
+end

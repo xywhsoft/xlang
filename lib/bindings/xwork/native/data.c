@@ -163,3 +163,71 @@ const XL6_ForeignViewDescriptorV1 xl6WorkScheduleClaimPolicy = {
     .family = "xwork.schedule-claim", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = destroyScheduleClaim, .DestroyUnadopted = destroyScheduleClaim
 };
+
+static bool destroyToolOutput(void* raw)
+{
+    xworkToolOutputUnit(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkToolOutputPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.tool-output", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyToolOutput, .DestroyUnadopted = destroyToolOutput
+};
+
+static bool destroyFileScope(void* raw)
+{
+    xworkFileScopeRelease(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkFileScopePolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.file-scope", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyFileScope, .DestroyUnadopted = destroyFileScope,
+    .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
+};
+
+static bool destroyArtifactStore(void* raw)
+{
+    xworkArtifactStoreRelease(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkArtifactStorePolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.artifact-store", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyArtifactStore, .DestroyUnadopted = destroyArtifactStore
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkProcessOptionsPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.process-options", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+};
+
+static bool destroyProcessOutput(void* raw)
+{
+    xworkProcessOutputDestroy(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkProcessOutputPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.process-output", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyProcessOutput, .DestroyUnadopted = destroyProcessOutput
+};
+
+static bool destroyOutputSnapshot(void* raw)
+{
+    xrtValueRelease(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkOutputSnapshotPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.output-snapshot", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyOutputSnapshot, .DestroyUnadopted = destroyOutputSnapshot
+};

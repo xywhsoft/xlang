@@ -110,6 +110,7 @@ export extern "xwork_runtime_config" struct RuntimeConfig @header("xlang_xwork.h
 end
 
 export class Work
+    static extern "xworkPathIsProtected" @header("xlang_xwork.h") @no_raise @c_cstr(0) func pathIsProtected(string path) as bool
     static extern "xworkRuntimeConfigInit" @header("xlang_xwork.h") @no_raise @c_output(0) func runtimeConfigInit() as RuntimeConfig
     static extern "xworkErrorCodeName" @header("xlang_xwork.h") @no_raise @c_result("cstring") func errorCodeName(c_uint code) as string
 end
@@ -505,5 +506,98 @@ export extern "xwork_event_snapshot*" class EventSnapshot @header("xlang_xwork_d
     extern "xworkEventSnapshotDroppedCount" @no_raise @c_const(0) get droppedCount() as uint64
     extern "xworkEventSnapshotHistoryLost" @no_raise @c_const(0) get historyLost() as bool
     extern "xl6WorkRetainEventSnapshot" @no_raise @c_result("owned_view") @factory(1,0,_dropEventSnapshot) func retain() as EventSnapshot?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xworkToolOutputUnit" @header("xlang_xwork_output.h") @no_raise @nonblocking @c_result("local_drop") func _dropToolOutput(ToolOutput value)
+
+export extern "xwork_tool_output*" class ToolOutput @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkToolOutputPolicy")
+    native point handle
+    static extern "xworkToolOutputInit" @no_raise @c_result("owned_view") @factory(0,_dropToolOutput) @c_inplace("xwork_tool_output") func open() as ToolOutput
+    extern "xl6WorkResetToolOutput" @no_raise func reset()
+    extern "xworkToolOutputSet" @no_raise @c_cstr(1) func set(bool success, string content) as bool
+    extern "xl6WorkSetEmptyContent" @no_raise @c_null(2,"const char*") func set(bool success) as bool
+    extern "xl6WorkToolSetImage" @no_raise @c_span(0,"const uint8_t*","size_t") @c_cstr(1) func setImage(bytes data, string mime) as bool
+    extern "bSuccess" @c_field get success() as bool
+    extern "sContent" @c_field @c_result("cstring") get content() as string?
+    extern "iImageSize" @c_field get imageSize() as c_size
+    extern "xl6WorkToolImage" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func imageBytes() as bytes
+    extern "xl6WorkToolMime" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get imageMime() as string
+    extern "xl6WorkToolMimeBytes" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func imageMimeBytes() as bytes
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xworkFileScopeRelease" @header("xlang_xwork_output.h") @no_raise func _dropFileScope(FileScope value)
+
+export extern "xwork_file_scope*" class FileScope @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkFileScopePolicy")
+    native point handle
+    static extern "xl6WorkFileScope" @no_raise @c_result("owned_view") @factory(1,0,_dropFileScope) func open(bool allowExternal) as FileScope?
+    extern "xl6WorkHoldScope" @no_raise @c_result("owned_view") @factory(1,0,_dropFileScope) func retain() as FileScope?
+    extern "xworkFileScopeExternal" @no_raise @c_const(0) get external() as bool
+    extern "xworkFileScopeSetExternal" @no_raise func setExternal(bool allow)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xworkArtifactStoreRelease" @header("xlang_xwork_output.h") @no_raise func _dropArtifactStore(ArtifactStore value)
+
+export extern "xwork_artifact_store*" class ArtifactStore @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkArtifactStorePolicy")
+    native point handle
+    static extern "xl6WorkOpenStore" @no_raise @c_result("owned_view") @factory(2,0,_dropArtifactStore) func open(FileRoot directory, WorkError issue) as ArtifactStore?
+    extern "xl6WorkHoldStore" @no_raise @c_result("owned_view") @factory(1,0,_dropArtifactStore) func retain() as ArtifactStore?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6WorkDropProcessOptions" @header("xlang_xwork_output.h") @no_raise @nonblocking @c_result("local_drop") func _dropProcessOptions(ProcessOptions value)
+
+export extern "xwork_process_output_options*" class ProcessOptions @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkProcessOptionsPolicy")
+    native point handle
+    static extern "xworkProcessOutputOptionsInit" @no_raise @c_result("owned_view") @factory(0,_dropProcessOptions) @c_inplace("xwork_process_output_options") func open() as ProcessOptions
+    extern "Size" @c_field get size() as c_uint
+    extern "InlineBytes" @c_field get inlineBytes() as c_size
+    extern "InlineBytes" @c_field let inlineBytes(c_size value)
+    extern "MaxBytes" @c_field get maxBytes() as uint64
+    extern "MaxBytes" @c_field let maxBytes(uint64 value)
+    extern "FilesFromStart" @c_field get filesFromStart() as bool
+    extern "FilesFromStart" @c_field let filesFromStart(bool value)
+    extern "MergeStderr" @c_field get mergeStderr() as bool
+    extern "MergeStderr" @c_field let mergeStderr(bool value)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xworkProcessOutputDestroy" @header("xlang_xwork_output.h") @no_raise func _dropProcessOutput(ProcessOutput value)
+
+export extern "xwork_process_output*" class ProcessOutput @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkProcessOutputPolicy")
+    native point handle
+    static extern "xl6WorkProcessOpenDefault" @no_raise @c_pack(2,"XL6WorkOutputFiles",2,2) @c_pack_field(2,"stdoutPath",2,"c_string") @c_pack_field(2,"stderrPath",3,"c_string") @c_result("owned_view") @factory(3,0,_dropProcessOutput) func open(ProcessOptions options, WorkError issue, string? stdoutPath=null, string? stderrPath=null) as ProcessOutput?
+    static extern "xl6WorkProcessOpen" @no_raise @c_pack(3,"XL6WorkOutputFiles",3,2) @c_pack_field(3,"stdoutPath",3,"c_string") @c_pack_field(3,"stderrPath",4,"c_string") @c_result("owned_view") @factory(4,0,_dropProcessOutput) func open(ProcessOptions options, WorkError issue, FileRoot directory, string? stdoutPath=null, string? stderrPath=null) as ProcessOutput?
+    static extern "xl6WorkProcessCollect" @no_raise func collect(FileRoot directory, uint64 maxBytes, uint64 maxAgeSeconds) as bool
+    extern "xl6WorkProcessWrite" @no_raise @c_span(1,"const void*","size_t") func write(bool stderr, bytes data) as bool
+    extern "xworkProcessOutputFinish" @no_raise func finish()
+    extern "xl6WorkProcessSnapshot" @no_raise @c_result("owned_view") @factory(2,0,_dropOutputSnapshot) func snapshot(bool includeText) as OutputSnapshot?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xrtValueRelease" @header("xlang_xwork_output.h") @no_raise func _dropOutputSnapshot(OutputSnapshot value)
+
+export extern "xvalue*" class OutputSnapshot @header("xlang_xwork_output.h") @lifetime("owned") @policy("xl6WorkOutputSnapshotPolicy")
+    native point handle
+    extern "xl6WorkProcessComplete" @no_raise @c_const(0) get complete() as bool
+    extern "xl6WorkProcessStderrMerged" @no_raise @c_const(0) get stderrMerged() as bool
+    extern "xl6WorkProcessOutputError" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get outputError() as string
+    extern "xl6WorkProcessSystemCode" @no_raise @c_const(0) get systemCode() as uint64
+    extern "xl6WorkProcessStdoutBytes" @no_raise @c_const(0) get stdoutBytes() as uint64
+    extern "xl6WorkProcessStdoutSavedBytes" @no_raise @c_const(0) get stdoutSavedBytes() as uint64
+    extern "xl6WorkProcessStdoutComplete" @no_raise @c_const(0) get stdoutComplete() as bool
+    extern "xl6WorkProcessStdoutPreviewOmitted" @no_raise @c_const(0) get stdoutPreviewOmitted() as bool
+    extern "xl6WorkProcessStdoutPath" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stdoutPath() as string
+    extern "xl6WorkProcessStdoutNativePath" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stdoutNativePath() as string
+    extern "xl6WorkProcessStdoutText" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stdoutText() as string?
+    extern "xl6WorkProcessStderrBytes" @no_raise @c_const(0) get stderrBytes() as uint64
+    extern "xl6WorkProcessStderrSavedBytes" @no_raise @c_const(0) get stderrSavedBytes() as uint64
+    extern "xl6WorkProcessStderrComplete" @no_raise @c_const(0) get stderrComplete() as bool
+    extern "xl6WorkProcessStderrPreviewOmitted" @no_raise @c_const(0) get stderrPreviewOmitted() as bool
+    extern "xl6WorkProcessStderrPath" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stderrPath() as string
+    extern "xl6WorkProcessStderrNativePath" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stderrNativePath() as string
+    extern "xl6WorkProcessStderrText" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stderrText() as string?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

@@ -5,7 +5,8 @@ from check_xwork import PACKAGE, PEERS, check_installed
 
 
 WORKLOADS = {"xwork": ("error", "config", "runtime", "job", "snapshots", "window", "wait", "restore",
-                       "recurrence", "register", "idle", "due", "rollback", "resume")}
+                       "recurrence", "register", "idle", "due", "rollback", "resume",
+                       "text", "image", "scope", "store", "drain", "account", "preview")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

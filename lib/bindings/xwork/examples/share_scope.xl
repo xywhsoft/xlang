@@ -1,0 +1,14 @@
+import "xwork" as work
+
+func main(...) as int
+    auto first = work.FileScope.open(false)
+    if first == null then throw RuntimeError "file scope" end
+    auto second = first.retain()
+    if second == null then throw RuntimeError "retain" end
+    first.setExternal(true)
+    first.close()
+    if second.external then println("shared") end
+    second.setExternal(false)
+    second.close()
+    return 0
+end

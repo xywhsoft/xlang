@@ -1,0 +1,12 @@
+import "xwork" as work
+
+func main(...) as int
+    auto output = work.ToolOutput.open()
+    // This is a short binary sample with an embedded zero.
+    assert output.setImage(b"a\0b", "image/png")
+    auto mime = output.imageMime
+    auto saved = output.imageBytes()
+    output.close()
+    println(mime, saved.length)
+    return 0
+end

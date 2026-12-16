@@ -16,7 +16,7 @@ class WorkMapping(unittest.TestCase):
 
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
-        self.assertEqual(len(mapping), 58)
+        self.assertEqual(len(mapping), 78)
         self.assertEqual((len(constants), len(fields)), (88, 10))
 
     def test_missing_or_duplicated_declaration(self):
@@ -28,7 +28,12 @@ class WorkMapping(unittest.TestCase):
                     language_mapping(self.data, self.source.replace(line, new, 1))
 
     def test_wrong_conversion_or_type(self):
-        for old, new in [('@c_pack(3,"XL6WorkScheduleText",2,6)', '@c_pack(3,"XL6WorkScheduleText",2,5)'),
+        for old, new in [('@c_pack(3,"XL6WorkOutputFiles",3,2)', '@c_pack(3,"XL6WorkOutputFiles",2,2)'),
+                         ("FileRoot directory", "string directory"),
+                         ("uint64 maxBytes", "c_size maxBytes"),
+                         ('@c_span(1,"const void*","size_t")', '@c_span(0,"const void*","size_t")'),
+                         ("get stderrText() as string?", "get stderrText() as string"),
+                         ('@c_pack(3,"XL6WorkScheduleText",2,6)', '@c_pack(3,"XL6WorkScheduleText",2,5)'),
                          ("c_uchar value", "c_int value"), ("int64 nextWakeAtUs", "uint64 nextWakeAtUs"),
                          (' @c_result("cstring")', ' @c_result("take_cstr")'),
                          ("@c_output(0)", "@c_output(1)"), ("c_uint code", "c_int code"),

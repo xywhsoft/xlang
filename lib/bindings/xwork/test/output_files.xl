@@ -1,0 +1,71 @@
+import "xwork" as work
+
+func inspect(string temp)
+    auto options = work.ProcessOptions.open()
+    auto issue = work.WorkError.open()
+    auto directory = file.root(temp)
+    auto dest = path.join(temp, "direct.log")
+    auto other = path.join(temp, "existing.log")
+    assert file.writeBytes(other, b"kept")
+    assert work.ProcessOutput.open(options, issue, dest, dest) == null
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    assert not file.exists(dest)
+    bool refused = false
+    try
+        refused = work.ProcessOutput.open(options, issue, dest, other) == null
+    catch Error
+        refused = true
+    end
+    assert refused and issue.code == work.XWORK_ERROR_IO
+    assert not file.exists(dest) and file.readBytes(other) == b"kept"
+    assert work.ProcessOutput.collect(directory, uint64(1), uint64(0))
+    auto direct = work.ProcessOutput.open(options, issue, dest)
+    if direct == null then throw RuntimeError issue.message end
+    assert direct.write(false, b"explicit")
+    direct.finish()
+    auto saved = direct.snapshot(true)
+    if saved == null then throw RuntimeError "missing explicit output" end
+    assert saved.stdoutPath == dest and saved.stdoutNativePath == dest
+    assert saved.stdoutSavedBytes == 8 and saved.complete
+    saved.close()
+    direct.close()
+    assert file.readBytes(dest) == b"explicit"
+
+    options.filesFromStart = true
+    options.maxBytes = uint64(512)
+    auto captured = work.ProcessOutput.open(options, issue, directory)
+    if captured == null then throw RuntimeError issue.message end
+    assert captured.write(false, b"auto")
+    assert captured.write(true, b"error")
+    auto active = captured.snapshot(false)
+    if active == null then throw RuntimeError "missing active output" end
+    auto log = active.stdoutNativePath
+    assert log != "" and active.stdoutPath != log and active.stdoutText == null
+    assert not work.ProcessOutput.collect(directory, uint64(1), uint64(0))
+    assert file.exists(log)
+    captured.finish()
+    auto completed = captured.snapshot(true)
+    if completed == null then throw RuntimeError "missing completed output" end
+    assert completed.complete and completed.stdoutSavedBytes == 4 and completed.stderrSavedBytes == 5
+    assert (completed.stdoutText ?? "") == "auto" and (completed.stderrText ?? "") == "error"
+    captured.close()
+    assert work.ProcessOutput.collect(directory, uint64(1), uint64(0))
+    assert not file.exists(log) and not file.exists(completed.stderrNativePath)
+    assert file.exists(dest) and file.exists(other)
+    active.close()
+    completed.close()
+    directory.close()
+    options.close()
+    issue.close()
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-work-out-")
+    try
+        inspect(temp)
+    finally
+        assert dir.delete(temp)
+    end
+    println("xwork anchored output files, active claims and bounded cleanup passed")
+    return 0
+end

@@ -1,0 +1,43 @@
+import concurrent
+import "xwork" as work
+
+func toggle(work.FileScope scope, bool allow, Event ready, Event go) as func() as int
+    return func() as int
+        auto held = scope.retain()
+        if held == null then return 1 end
+        ready.set()
+        if not go.wait(8000) then return 2 end
+        for i in range(64)
+            auto local = held.retain()
+            if local == null then return 3 end
+            local.setExternal(allow)
+            local.close()
+        end
+        held.close()
+        return 0
+    end
+end
+
+func main(...) as int
+    auto scope = work.FileScope.open(false)
+    if scope == null then throw RuntimeError "scope" end
+    auto observer = scope.retain()
+    if observer == null then throw RuntimeError "observer" end
+    auto a = Event()
+    auto b = Event()
+    auto go1 = Event()
+    auto go2 = Event()
+    auto one = thread(toggle(scope, true, a, go1))
+    auto two = thread(toggle(scope, false, b, go2))
+    assert a.wait(8000) and b.wait(8000)
+    scope.close()
+    go1.set()
+    go2.set()
+    assert one.waitTimeout(8000) and two.waitTimeout(8000)
+    assert one.wait() and two.wait() and one.exitCode() == 0 and two.exitCode() == 0
+    observer.setExternal(false)
+    assert not observer.external
+    observer.close()
+    println("xwork independent concurrent scope references passed")
+    return 0
+end

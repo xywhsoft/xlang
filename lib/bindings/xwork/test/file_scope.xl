@@ -1,0 +1,19 @@
+import "xwork" as work
+
+func main(...) as int
+    auto scope = work.FileScope.open(false)
+    if scope == null then throw RuntimeError "missing file scope" end
+    auto held = scope.retain()
+    if held == null then throw RuntimeError "scope retain failed" end
+    assert not held.external
+    scope.setExternal(true)
+    assert held.external
+    scope.close()
+    held.setExternal(false)
+    assert not held.external
+    held.close()
+    assert work.Work.pathIsProtected("notes/.git/index")
+    assert not work.Work.pathIsProtected("notes/summary")
+    println("xwork file scope, independent retention and path checks passed")
+    return 0
+end

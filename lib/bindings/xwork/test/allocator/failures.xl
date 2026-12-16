@@ -283,6 +283,144 @@ func scheduleFailures(work.WorkError issue)
     assert live() == 0
 end
 
+func toolFailures(work.WorkError issue)
+    auto output = work.ToolOutput.open()
+    assert output.set(true, "book") and output.setImage(b"ab", "image/png")
+    auto saved = live()
+    failAfter(c_size(0))
+    bool changed = output.set(false, "other")
+    assert disarm() and not changed and live() == saved
+    assert output.success and (output.content ?? "") == "book"
+    failAfter(c_size(0))
+    changed = output.setImage(b"cd", "image/webp")
+    assert disarm() and not changed and live() == saved
+    assert output.imageBytes() == b"ab" and output.imageMime == "image/png"
+    assert output.set(false) and output.setImage(b"cd", "image/webp")
+    output.reset()
+    assert live() == 0
+    output.close()
+
+    failAfter(c_size(0))
+    auto noScope = work.FileScope.open(false)
+    assert disarm() and noScope == null and live() == 0
+    auto scope = work.FileScope.open(false)
+    if scope == null then throw RuntimeError "scope retry" end
+    scope.close()
+
+    auto root = file.root(".")
+    failAfter(c_size(0))
+    auto noStore = work.ArtifactStore.open(root, issue)
+    assert disarm() and noStore == null and live() == 0
+    assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+    auto store = work.ArtifactStore.open(root, issue)
+    if store == null then throw RuntimeError issue.message end
+    root.close()
+    store.close()
+    assert live() == 0
+end
+
+func outputFailures(work.WorkError issue)
+    auto options = work.ProcessOptions.open()
+    failAfter(c_size(0))
+    auto noStream = work.ProcessOutput.open(options, issue)
+    assert disarm() and noStream == null and live() == 0
+    assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+
+    // Leave a distinct diagnostic. If one of the two owner allocations
+    // fails before native entry it must not change this record.
+    options.maxBytes = uint64(0)
+    assert work.ProcessOutput.open(options, issue) == null
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    options.maxBytes = uint64(256)
+    for i in range(3)
+        bool rejected = false
+        bool injected = false
+        assert heapFail(uint64(i))
+        try
+            auto missing = work.ProcessOutput.open(options, issue)
+            if missing != null then missing.close() end
+        catch Error
+            rejected = true
+        finally
+            injected = heapHit()
+            heapClear()
+        end
+        assert injected and rejected and live() == 0
+        if i == 2 then
+            assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+        else
+            assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+        end
+    end
+
+    auto partial = work.ProcessOutput.open(options, issue)
+    if partial == null then throw RuntimeError issue.message end
+    failAfter(c_size(0))
+    bool drained = partial.write(false, b"abc")
+    assert disarm() and drained
+    assert partial.write(false, b"def") and partial.write(true, b"ok")
+    partial.finish()
+    auto page = partial.snapshot(true)
+    if page == null then throw RuntimeError "partial snapshot" end
+    assert not page.complete and page.outputError == "output_memory_failed"
+    assert page.stdoutBytes == 6 and page.stdoutSavedBytes == 0
+    assert page.stderrComplete and (page.stderrText ?? "") == "ok"
+    page.close()
+    partial.close()
+    assert live() == 0
+
+    auto stream = work.ProcessOutput.open(options, issue)
+    if stream == null then throw RuntimeError issue.message end
+    assert stream.write(false, b"book") and stream.write(true, b"err")
+    stream.finish()
+    auto saved = live()
+    for i in range(2)
+        failAfter(c_size(i))
+        auto text = stream.snapshot(true)
+        assert disarm() and text == null and live() == saved
+    end
+
+    // Check every allocation in the owned result and its two nested
+    // streams, then verify that the same immutable contents are readable.
+    bool recovered = false
+    for i in range(128)
+        bool rejected = false
+        bool injected = false
+        bool returned = false
+        auto before = heapSnapshot()
+        assert heapFail(uint64(i))
+        try
+            auto fresh = stream.snapshot(true)
+            if fresh != null then
+                returned = true
+                fresh.close()
+            end
+        catch Error
+            rejected = true
+        finally
+            injected = heapHit()
+            heapClear()
+        end
+        auto after = heapSnapshot()
+        assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+        assert live() == saved
+        if not injected then
+            assert returned and not rejected and i > 2
+            recovered = true
+            break
+        end
+        assert rejected and not returned
+    end
+    assert recovered
+    auto retry = stream.snapshot(true)
+    if retry == null then throw RuntimeError "output retry" end
+    stream.close()
+    assert retry.complete and (retry.stdoutText ?? "") == "book" and (retry.stderrText ?? "") == "err"
+    retry.close()
+    options.close()
+    assert live() == 0
+end
+
 func cycle()
     auto issue = work.WorkError.open()
     auto config = work.ScheduledTaskConfig.open()
@@ -293,6 +431,8 @@ func cycle()
     taskFailures(issue, config)
     readFailures(issue, config)
     scheduleFailures(issue)
+    toolFailures(issue)
+    outputFailures(issue)
     config.close()
     issue.close()
     assert live() == 0

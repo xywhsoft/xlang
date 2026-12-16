@@ -1,0 +1,16 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto root = file.root(".")
+    auto store = work.ArtifactStore.open(root, issue)
+    root.close()
+    if store == null then throw RuntimeError issue.message end
+    auto held = store.retain()
+    store.close()
+    if held == null then throw RuntimeError "retain" end
+    println("ready")
+    held.close()
+    issue.close()
+    return 0
+end

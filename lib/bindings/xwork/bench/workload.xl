@@ -127,6 +127,62 @@ func scheduleCycle(c_int scenario)
     issue.close()
 end
 
+func toolCycle(c_int scenario)
+    auto output = p.ToolOutput.open()
+    if scenario == 14 then
+        assert output.set(true, "book") and output.success
+        assert (output.content ?? "").length == 4
+    else
+        auto data = b"a\0b"
+        assert output.setImage(data, "image/png")
+        assert output.imageSize == 3 and output.imageBytes() == data
+    end
+    output.close()
+end
+
+func scopeCycle()
+    auto first = p.FileScope.open(false)
+    if first == null then throw RuntimeError "scope" end
+    auto held = first.retain()
+    if held == null then throw RuntimeError "scope retain" end
+    first.setExternal(true)
+    first.close()
+    assert held.external
+    held.close()
+end
+
+func storeCycle()
+    auto issue = p.WorkError.open()
+    auto root = file.root(".")
+    auto store = p.ArtifactStore.open(root, issue)
+    root.close()
+    if store == null then throw RuntimeError issue.message end
+    auto held = store.retain()
+    if held == null then throw RuntimeError "store retain" end
+    store.close()
+    held.close()
+    issue.close()
+end
+
+func outputCycle(c_int scenario)
+    auto issue = p.WorkError.open()
+    auto options = p.ProcessOptions.open()
+    auto out = p.ProcessOutput.open(options, issue)
+    if out == null then throw RuntimeError issue.message end
+    assert out.write(false, b"book") and out.write(true, b"err")
+    out.finish()
+    if scenario != 18 then
+        auto page = out.snapshot(scenario == 20)
+        if page == null then throw RuntimeError "snapshot" end
+        assert page.complete and page.stdoutBytes == 4
+        if scenario == 20 then assert (page.stdoutText ?? "").length == 4 end
+        page.close()
+    end
+    out.close()
+    options.close()
+    issue.close()
+end
+
 func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
@@ -145,8 +201,16 @@ func measure(bool native, int count, c_int scenario)
             assert limits.uMaxTasks == 64 and limits.iMaxRetainedEventBytes == 8388608
         elseif scenario < 8 then
             taskCycle(scenario)
-        else
+        elseif scenario < 14 then
             scheduleCycle(scenario)
+        elseif scenario < 16 then
+            toolCycle(scenario)
+        elseif scenario == 16 then
+            scopeCycle()
+        elseif scenario == 17 then
+            storeCycle()
+        else
+            outputCycle(scenario)
         end
     end
     auto elapsed = now() - start
@@ -175,6 +239,13 @@ func main(...) as int
     if name == "due" then mode = 11 end
     if name == "rollback" then mode = 12 end
     if name == "resume" then mode = 13 end
+    if name == "text" then mode = 14 end
+    if name == "image" then mode = 15 end
+    if name == "scope" then mode = 16 end
+    if name == "store" then mode = 17 end
+    if name == "drain" then mode = 18 end
+    if name == "account" then mode = 19 end
+    if name == "preview" then mode = 20 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

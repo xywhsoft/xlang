@@ -127,6 +127,87 @@ done:
     return ok;
 }
 
+static bool toolCycle(int scenario)
+{
+    xwork_tool_output output;
+    xworkToolOutputInit(&output);
+    bool ok;
+    if (scenario == 14) {
+        ok = xworkToolOutputSet(&output, true, "book") && output.bSuccess &&
+             output.sContent && xrtUtf8Count(xrtStrView(output.sContent)) == 4;
+    } else {
+        const unsigned char data[] = {'a', 0, 'b'};
+        ok = xworkToolOutputSetImage(&output, data, sizeof(data), "image/png") &&
+             output.iImageSize == 3 && !memcmp(output.pImageBytes, data, 3);
+    }
+    xworkToolOutputUnit(&output);
+    return ok;
+}
+
+static bool scopeCycle(void)
+{
+    xwork_file_scope* first = xworkFileScopeCreate(false);
+    if (!first) return false;
+    xwork_file_scope* held = xworkFileScopeRef(first);
+    xworkFileScopeSetExternal(first, true);
+    xworkFileScopeRelease(first);
+    if (!held) return false;
+    bool ok = xworkFileScopeExternal(held);
+    xworkFileScopeRelease(held);
+    return ok;
+}
+
+static bool storeCycle(void)
+{
+    xwork_error issue;
+    xworkErrorInit(&issue);
+    xroot root = xrtRootOpen(".");
+    if (!root) return false;
+    xwork_artifact_store* store = xworkArtifactStoreCreate(root, &issue);
+    xrtRootClose(root);
+    if (!store) return false;
+    xwork_artifact_store* held = xworkArtifactStoreRef(store);
+    xworkArtifactStoreRelease(store);
+    if (!held) return false;
+    xworkArtifactStoreRelease(held);
+    return true;
+}
+
+static bool outputCycle(int scenario)
+{
+    xwork_error issue;
+    xworkErrorInit(&issue);
+    xwork_process_output_options options;
+    xworkProcessOutputOptionsInit(&options);
+    xwork_process_output* out = xworkProcessOutputCreate(&options, &issue);
+    if (!out) return false;
+    bool ok = xworkProcessOutputWrite(out, false, "book", 4) &&
+              xworkProcessOutputWrite(out, true, "err", 3);
+    xworkProcessOutputFinish(out);
+    if (ok && scenario != 18) {
+        xvalue* page = xworkProcessOutputSnapshot(out, scenario == 20);
+        if (!page) ok = false;
+        else {
+            bool complete = false;
+            uint64 bytes = 0;
+            ok = xrtValueGetBool(xrtValueObjectGet(page, XRT_STR_LITERAL("output_complete")), &complete) &&
+                 complete;
+            const xvalue* stream = xrtValueObjectGet(page, XRT_STR_LITERAL("stdout"));
+            ok = ok && xrtValueGetUInt(xrtValueObjectGet(stream, XRT_STR_LITERAL("bytes")), &bytes) &&
+                 bytes == 4;
+            if (ok && scenario == 20) {
+                xstrview text;
+                stream = xrtValueObjectGet(page, XRT_STR_LITERAL("stdout"));
+                ok = xrtValueGetString(xrtValueObjectGet(stream, XRT_STR_LITERAL("text")), &text) &&
+                     xrtUtf8Count(text) == 4;
+            }
+            xrtValueRelease(page);
+        }
+    }
+    xworkProcessOutputDestroy(out);
+    return ok;
+}
+
 int xworkReference(size_t count, int scenario, XworkSample* sample)
 {
     XworkSample before;
@@ -139,7 +220,12 @@ int xworkReference(size_t count, int scenario, XworkSample* sample)
             xwork_runtime_config config;
             xworkRuntimeConfigInit(&config);
             ok = config.uMaxTasks == 64 && config.iMaxRetainedEventBytes == 8388608;
-        } else ok = scenario < 8 ? taskCycle(scenario) : scheduleCycle(scenario);
+        } else if (scenario < 8) ok = taskCycle(scenario);
+        else if (scenario < 14) ok = scheduleCycle(scenario);
+        else if (scenario < 16) ok = toolCycle(scenario);
+        else if (scenario == 16) ok = scopeCycle();
+        else if (scenario == 17) ok = storeCycle();
+        else ok = outputCycle(scenario);
         if (!ok) return 0;
     }
     double elapsed = xrtTimer() - start;

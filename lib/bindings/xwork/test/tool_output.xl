@@ -1,0 +1,35 @@
+import "xwork" as work
+
+func main(...) as int
+    auto output = work.ToolOutput.open()
+    assert output.content == null and not output.success
+    assert output.imageSize == 0 and output.imageBytes().length == 0 and output.imageMime == ""
+    assert output.set(true, "文" + "本") and output.success
+    auto text = output.content ?? ""
+    assert output.setImage(b"ab\0cd", "image/png")
+    assert output.imageSize == 5 and output.imageMime == "image/png"
+    auto copy = output.imageBytes()
+    assert not output.setImage(b"", "image/png")
+    assert not output.setImage(b"data", "")
+    assert output.imageBytes() == copy
+    assert output.set(false) and not output.success
+    assert output.content != null and (output.content ?? "missing") == ""
+    assert output.imageSize == 5
+    assert output.setImage(b"x", "0123456789012345678901234567890extra")
+    assert output.imageMime == "0123456789012345678901234567890"
+    assert output.setImage(b"y", "012345678901234567890123456789文")
+    assert output.imageMimeBytes().length == 31
+    bool rejected = false
+    try
+        output.set(true, "bad\0string")
+    catch Error
+        rejected = true
+    end
+    assert rejected and not output.success
+    output.reset()
+    assert output.content == null and output.imageSize == 0 and output.imageMime == ""
+    output.close()
+    assert text == "文本" and copy == b"ab\0cd"
+    println("xwork tool text, binary copies and replacement passed")
+    return 0
+end
