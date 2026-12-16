@@ -1,0 +1,45 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/dispatch_local.xl" import replyOnce
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto worker = thread(func() as int
+        return replyOnce(listener)
+    end)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(4500)
+    config.maxAttempts = c_uint(1)
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "你好")
+    assert writer.buildRequestView(request, issue)
+    auto running = client.start(request, issue)
+    if running == null then throw RuntimeError issue.message end
+    assert writer.entryCount == 1 and request.messageCount == 1
+    writer.close()
+    request.close()
+    client.close()
+    auto answer = running.wait(issue)
+    running.close()
+    if answer.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    auto reply = answer.response
+    if reply == null then throw RuntimeError "缺少应答" end
+    assert (reply.content ?? "") == "welcome"
+    answer.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    println("xllm-session request view asynchronous client after writer and request close passed")
+    return 0
+end

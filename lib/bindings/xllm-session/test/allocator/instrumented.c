@@ -157,3 +157,15 @@ bool xl6SessionTestIdlePlan(const xllm_session* writer)
 {
     return !writer->pActiveCompaction;
 }
+
+/* This fixture only inserts plain, unpruned user messages. */
+bool xl6SessionTestBorrow(const xllm_session* writer, const xllm_request* request, size_t count)
+{
+    if (request->iMessageCount != count || writer->iEntryCount < count ||
+        xl6XllmRequestHasLoans(request) != (count != 0)) return false;
+    for (size_t i = 0; i < count; ++i)
+        if (!request->pbMessageBorrowed || !request->pbMessageBorrowed[i] ||
+            !request->pMessages[i].sContent ||
+            request->pMessages[i].sContent != writer->pEntries[i].tMessage.sContent) return false;
+    return true;
+}

@@ -680,7 +680,87 @@ func driverLoopback(bool native, int count, c_int scenario)
     assert engine.wait(5000)
 end
 
+func views(int count, c_int scenario)
+    auto issue = m.ModelError.open()
+    auto writer = p.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto peer = p.Session.open(issue)
+    if peer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    string payload = "a"
+    for i in range(12)
+        payload = payload + payload
+    end
+    if scenario == 113 or scenario == 114 then
+        for i in range(9)
+            assert writer.addText(turn, m.XLLM_ROLE_USER, payload)
+        end
+    else
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "one")
+    end
+    assert peer.addText(peer.beginTurn(), m.XLLM_ROLE_USER, "two")
+    auto snap = peer.snapshot(issue)
+    if snap == null then throw RuntimeError issue.message end
+    if scenario == 117 then
+        auto usage = m.Usage()
+        usage.uInputTokens = uint64(400000)
+        usage.uTotalTokens = uint64(400000)
+        assert writer.recordUsage(usage)
+    end
+    auto ready = m.Request.open()
+    if scenario == 119 then assert writer.buildRequest(ready, issue) end
+    if scenario >= 120 then assert writer.buildRequestView(ready, issue) end
+    if scenario == 121 then assert peer.buildRequestView(ready, issue) end
+    c_size expected = c_size(1)
+    if scenario == 113 or scenario == 114 then expected = c_size(9) end
+    if scenario == 121 then expected = c_size(2) end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario >= 119 then
+            assert ready.messageCount == expected
+        else
+            auto request = m.Request.open()
+            if scenario == 111 or scenario == 113 then
+                assert writer.buildRequestView(request, issue) and request.messageCount == expected
+            elseif scenario == 112 or scenario == 114 then
+                assert writer.buildRequest(request, issue) and request.messageCount == expected
+            elseif scenario == 115 then
+                assert writer.buildRequestView(request, issue)
+                assert writer.buildRequestView(request, issue) and request.messageCount == 2
+            elseif scenario == 116 then
+                assert writer.buildRequestView(request, issue)
+                assert peer.buildRequestView(request, issue) and request.messageCount == 2
+            elseif scenario == 117 then
+                assert not writer.buildRequestView(request, issue)
+                assert issue.code == m.XLLM_ERROR_PROTOCOL and request.messageCount == 0
+            else
+                assert writer.buildRequestView(request, issue)
+                assert snap.buildRequest(request, issue) and request.messageCount == 1
+            end
+            request.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    ready.close()
+    snap.close()
+    peer.close()
+    writer.close()
+    issue.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario >= 111 then
+        if native then
+            auto sample = reference(c_size(count), scenario)
+            println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        else
+            views(count, scenario)
+        end
+        return
+    end
     if scenario >= 108 then
         driverLoopback(native, count, scenario)
         return
@@ -854,6 +934,17 @@ func main(...) as int
     if name == "boundDispatch" then mode = 108 end
     if name == "boundComplete" then mode = 109 end
     if name == "boundSend" then mode = 110 end
+    if name == "viewOne" then mode = 111 end
+    if name == "copyOne" then mode = 112 end
+    if name == "viewLarge" then mode = 113 end
+    if name == "copyLarge" then mode = 114 end
+    if name == "viewRepeat" then mode = 115 end
+    if name == "viewTwo" then mode = 116 end
+    if name == "viewReject" then mode = 117 end
+    if name == "viewReplace" then mode = 118 end
+    if name == "plainCount" then mode = 119 end
+    if name == "viewCount" then mode = 120 end
+    if name == "twoViewCount" then mode = 121 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

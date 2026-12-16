@@ -375,6 +375,39 @@ static inline int xl6SnapshotTail(const xllm_session_snapshot* snapshot, xllm_se
     return xllmSessionSnapshotGetTail(snapshot, output);
 }
 
+/* Normal appends leave the render generation stable for prefix caching.
+ * Track entry count separately to expire same-turn borrows as well. */
+const uint64_t* xl6SessionRenderGeneration(const xllm_session*, const uint64_t**, const size_t**);
+
+static inline int xl6SessionBuildRequestView(XL6_ForeignView* writer, xllm_request* request,
+                                              xllm_error* issue, bool* built)
+{
+    XL6_ForeignViewCallV1 call = {0};
+    *built = false;
+    if (!xl6ForeignViewCallBeginV1(writer, &call, NULL, 0)) return 0;
+    const xllm_session* session = call.raw;
+    const uint64_t* turn = NULL;
+    const size_t* entries = NULL;
+    const uint64_t* generation = xl6SessionRenderGeneration(session, &turn, &entries);
+    XL6XllmRequestLoan* added = NULL;
+    bool ok = xl6XllmRequestAttachLoan(request, writer, generation, turn, entries, &added);
+    if (ok) {
+        size_t before = request->iMessageCount;
+        *built = xllmSessionBuildRequestView(session, request, issue);
+        /* The upstream cache key identifies only this ledger. A caller
+         * prefix (possibly from another session) is not covered by it. */
+        if (*built && before && request->pStablePrefixOwner) {
+            request->pStablePrefixOwner = NULL;
+            request->uStablePrefixStamp = 0;
+            request->iStableMessages = 0;
+        }
+        /* A failed render can still append a borrowed prefix. */
+        if (added && request->iMessageCount == before && request->pStablePrefixOwner != session)
+            ok = xl6XllmRequestDropLoan(request, added);
+    }
+    return xl6ForeignViewCallEndV1(&call) && ok;
+}
+
 /* Native success replaces the initialized request in place. Native failure
  * leaves all existing borrows intact. A token is also a traced XRT edge. */
 static inline int xl6SnapshotBuildRequest(const xllm_session_snapshot* snapshot, xllm_request* target,
@@ -383,10 +416,12 @@ static inline int xl6SnapshotBuildRequest(const xllm_session_snapshot* snapshot,
     xcancel* previous = target->pCancel;
     bool borrowed = target->pbMessageBorrowed || target->pbToolBorrowed;
     xrtownershipscope mutation = {0};
-    if (previous && !xrtOwnershipMutationBegin(&mutation)) return 0;
+    bool loans = xl6XllmRequestHasLoans(target);
+    if ((previous || loans) && !xrtOwnershipMutationBegin(&mutation)) return 0;
     *built = xllmSessionSnapshotBuildRequest(snapshot, target, issue);
     if (*built && previous) xrtCancelDestroy(previous);
-    bool ended = !previous || xrtOwnershipScopeEnd(&mutation);
+    if (*built && loans) xl6XllmRequestDropLoans(target);
+    bool ended = (!previous && !loans) || xrtOwnershipScopeEnd(&mutation);
     if (*built && borrowed) xl6XllmRequestDropLenders(target);
     return ended;
 }

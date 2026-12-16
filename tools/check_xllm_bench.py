@@ -43,7 +43,9 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                               "compactCommit", "compactString", "compactTruncate",
                               "boundOpen", "boundAgain", "boundReplace", "boundForward", "boundRefuse",
                               "boundActive", "boundBranch", "emptyDispatch", "emptyComplete", "emptySend",
-                              "boundDeadline"),
+                              "boundDeadline", "viewOne", "copyOne", "viewLarge", "copyLarge",
+                              "viewRepeat", "viewTwo", "viewReject", "viewReplace",
+                              "plainCount", "viewCount", "twoViewCount"),
              "xllm-session-loopback": ("boundDispatch", "boundComplete", "boundSend"),
              "xllm-session-files": ("saveFile", "loadFile", "recoverFile", "attachJournal",
                                     "flushFile", "checkpointFile")}

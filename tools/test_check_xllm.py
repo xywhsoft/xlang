@@ -21,7 +21,7 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((70, 94), (88, 45)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((70, 94), (89, 45)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)

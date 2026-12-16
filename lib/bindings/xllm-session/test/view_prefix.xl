@@ -1,0 +1,29 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "history")
+    for i in range(3)
+        auto request = m.Request.open()
+        if i > 0 then assert request.addTextMessage(m.XLLM_ROLE_SYSTEM, "prefix" + string(i)) end
+        assert writer.buildRequestView(request, issue)
+        auto body = m.Llm.buildRequestJson(client, request, issue)
+        if body == null then throw RuntimeError issue.message end
+        assert string.contains(string(body), "history")
+        if i > 0 then assert string.contains(string(body), "prefix" + string(i)) end
+        if i == 2 then assert not string.contains(string(body), "prefix1") end
+        request.close()
+    end
+    writer.close()
+    client.close()
+    issue.close()
+    println("xllm-session composed request prefixes serialized independently passed")
+    return 0
+end

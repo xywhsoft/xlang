@@ -1,0 +1,18 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "今天")
+    auto request = m.Request.open()
+    // 借用版把历史追加到已有消息之后。先用完请求，再修改或关闭会话。
+    assert request.addTextMessage(m.XLLM_ROLE_SYSTEM, "请翻译")
+    assert writer.buildRequestView(request, issue)
+    println(request.messageCount, request.messageContentAt(c_size(1)) ?? "")
+    request.close()
+    writer.close()
+    issue.close()
+    return 0
+end

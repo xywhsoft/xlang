@@ -48,6 +48,11 @@
       "XRT_MODULE_JSON_WRITE"
     ],
     "runtimeSymbols": [
+      "xl6ForeignViewCallBeginV1",
+      "xl6ForeignViewCallEndV1",
+      "xl6ForeignViewNativePinV1",
+      "xl6ForeignViewNativeUnpinV1",
+      "xl6ForeignViewOwnershipV1",
       "xl6NativeHandleAccessBeginV1",
       "xl6NativeHandleAccessEndV1",
       "xl6CancellationTokenHandlePolicyV1Get"

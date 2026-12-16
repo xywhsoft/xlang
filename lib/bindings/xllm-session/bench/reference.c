@@ -435,8 +435,73 @@ static int compactReference(size_t count, int scenario, XllmSessionSample* sampl
     return ok;
 }
 
+static int viewReference(size_t count, int scenario, XllmSessionSample* sample)
+{
+    xllm_error issue;
+    xllm_session* writer = xllmSessionCreate(NULL, &issue);
+    xllm_session* peer = xllmSessionCreate(NULL, &issue);
+    bool ok = writer && peer;
+    uint64_t turn = ok ? xllmSessionBeginTurn(writer) : 0;
+    char payload[4097];
+    memset(payload, 'a', 4096);
+    payload[4096] = 0;
+    if (scenario == 113 || scenario == 114) {
+        for (int i = 0; i < 9; ++i)
+            ok = ok && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, payload, 0);
+    } else ok = ok && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "one", 0);
+    ok = ok && xllmSessionAddText(peer, xllmSessionBeginTurn(peer), XLLM_ROLE_USER, "two", 0);
+    xllm_session_snapshot* snap = ok ? xllmSessionSnapshotCreate(peer, &issue) : NULL;
+    ok = ok && snap;
+    if (scenario == 117) {
+        xllm_usage usage = {.uInputTokens = 400000, .uTotalTokens = 400000};
+        ok = ok && xllmSessionRecordUsage(writer, &usage);
+    }
+    xllm_request ready;
+    xllmRequestInit(&ready);
+    if (scenario == 119) ok = ok && xllmSessionBuildRequest(writer, &ready, &issue);
+    if (scenario >= 120) ok = ok && xllmSessionBuildRequestView(writer, &ready, &issue);
+    if (scenario == 121) ok = ok && xllmSessionBuildRequestView(peer, &ready, &issue);
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; ok && i < count; ++i) {
+        if (scenario >= 119) {
+            /* Keep the native load observable even in an optimized build. */
+            ok = ((volatile xllm_request*)&ready)->iMessageCount == (scenario == 121 ? 2u : 1u);
+            continue;
+        }
+        xllm_request request;
+        xllmRequestInit(&request);
+        if (scenario == 111 || scenario == 113)
+            ok = xllmSessionBuildRequestView(writer, &request, &issue) && request.iMessageCount == (scenario == 113 ? 9u : 1u);
+        else if (scenario == 112 || scenario == 114)
+            ok = xllmSessionBuildRequest(writer, &request, &issue) && request.iMessageCount == (scenario == 114 ? 9u : 1u);
+        else if (scenario == 115 || scenario == 116)
+            ok = xllmSessionBuildRequestView(writer, &request, &issue) &&
+                 xllmSessionBuildRequestView(scenario == 115 ? writer : peer, &request, &issue) && request.iMessageCount == 2;
+        else if (scenario == 117)
+            ok = !xllmSessionBuildRequestView(writer, &request, &issue) && issue.eCode == XLLM_ERROR_PROTOCOL && !request.iMessageCount;
+        else if (scenario == 118)
+            ok = xllmSessionBuildRequestView(writer, &request, &issue) &&
+                 xllmSessionSnapshotBuildRequest(snap, &request, &issue) && request.iMessageCount == 1;
+        else ok = false;
+        xllmRequestUnit(&request);
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    xllmRequestUnit(&ready);
+    xllmSessionSnapshotRelease(snap);
+    xllmSessionDestroy(peer);
+    xllmSessionDestroy(writer);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}
+
 int xllm_sessionReference(size_t count, int scenario, XllmSessionSample* sample)
 {
+    if (scenario >= 111) return viewReference(count, scenario, sample);
     if (scenario >= 79) return compactReference(count, scenario, sample);
     if (scenario >= 47) return snapshotReference(count, scenario, sample);
     if (scenario >= 25) return ledgerReference(count, scenario, sample);

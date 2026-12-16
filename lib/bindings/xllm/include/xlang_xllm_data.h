@@ -74,6 +74,30 @@ void xl6XllmReleaseSharedMessage(XL6XllmSharedMessage* value);
 void xl6XllmReleaseSharedTools(XL6XllmSharedTools* value);
 int xl6XllmMoveMessage(xllm_message* source, XL6XllmSharedMessage** output);
 int xl6XllmMoveTools(xllm_request* source, XL6XllmSharedTools** output);
+/* An optional, creator-thread borrow from a session. Only the session
+ * package needs to know where its render counters live. The control pin
+ * survives explicit close, but does not keep the session payload open. */
+typedef struct XL6XllmRequestLoan {
+    XL6_ForeignView* writer;
+    const uint64_t* generation;
+    const uint64_t* turn;
+    const size_t* entries;
+    uint64_t expectedGeneration;
+    uint64_t expectedTurn;
+    size_t expectedEntries;
+    struct XL6XllmRequestLoan* next;
+} XL6XllmRequestLoan;
+
+typedef struct XL6XllmRequestScope {
+    unsigned char reserved;
+} XL6XllmRequestScope;
+
+bool xl6XllmRequestAttachLoan(xllm_request* request, XL6_ForeignView* writer, const uint64_t* generation,
+                              const uint64_t* turn, const size_t* entries, XL6XllmRequestLoan** added);
+bool xl6XllmRequestDropLoan(xllm_request* request, XL6XllmRequestLoan* added);
+bool xl6XllmRequestHasLoans(const xllm_request* request);
+void xl6XllmRequestDropLoans(xllm_request* request);
+
 void xl6XllmRequestDropLenders(xllm_request* request);
 int xl6XllmRequestOpen(xllm_request** output);
 void xl6XllmRequestRollback(xllm_request* request);

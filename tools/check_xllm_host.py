@@ -204,9 +204,9 @@ def data_mapping(table, expected, functions):
         'extern "xl6XllmRequestRollback" @header("xlang_xllm_data.h") @no_raise func _dropRequest(Request request)',
     ])
     expected.append('export extern "xllm_request*" class Request @header("xlang_xllm_data.h") '
-                    '@lifetime("owned") @policy("xl6XllmRequestPolicy")')
+                    '@lifetime("owned") @policy("xl6XllmRequestPolicy") @scope("XL6XllmRequestScope")')
     expected.append("native point handle")
-    remember("xllmRequestInit", "void", [ptr], "open", "open() as Request", "native record with two trailing keepalive pointers")
+    remember("xllmRequestInit", "void", [ptr], "open", "open() as Request", "native record with three trailing lender pointers")
     remember("xllmRequestUnit", "void", [ptr], "close", "close()", "destroy then free holder")
     expected.extend([
         'static extern "xl6XllmRequestOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropRequest) '
@@ -797,6 +797,7 @@ def session_methods(table, expected, functions):
         'extern "xllmSessionAbortModelCall" @no_raise func abortModelCall(xllm.ModelError issue) as bool',
         'extern "xl6SessionAddMessage" @no_raise @c_const(2) func addMessage(uint64 turn, xllm.Message message, c_uint flags=0) as bool',
         'extern "xl6SessionAddText" @no_raise @c_cstr(2) func addText(uint64 turn, c_uint role, string text, c_uint flags=0) as bool',
+        'extern "xl6SessionBuildRequestView" @no_raise @c_control(0) @c_output(3,1) func buildRequestView(xllm.Request output, xllm.ModelError issue) as bool',
         'static extern "xl6SessionOpenBound" @no_raise @c_const(2) @c_result("owned_view") @factory(3,0,_dropSession) func openBound(xllm.Client client, xllm.ModelError issue, SessionConfig? config=null) as Session?',
         'extern "xl6SessionBindClient" @no_raise func bindClient(xllm.Client client) as bool',
         'extern "xl6SessionForwardDriver" @no_raise @c_const(1) func forwardDriver(Session source) as bool',
@@ -1019,6 +1020,8 @@ def session_methods(table, expected, functions):
          "Session.tail", "caller-owned value from checked output"),
         ('XRT_API size_t xllmSessionPendingToolCallCount(const xllm_session* pSession);',
          "Session.pendingToolCallCount", "direct"),
+        ('XRT_API bool xllmSessionBuildRequestView(const xllm_session* pSession, xllm_request* pRequest, xllm_error* pError);',
+         "Session.buildRequestView", "append messages to caller request, check lender generation, turn and entry count on use, discard mixed prefix stamps"),
         ('XRT_API bool xllmSessionBuildRequest(const xllm_session* pSession, xllm_request* pRequest, xllm_error* pError);',
          "Session.buildRequest", "append rendered copies to existing request"),
         ('XRT_API bool xllmSessionNoteFileRead(xllm_session* pSession, const char* sPath);',
@@ -1234,7 +1237,9 @@ def locked_inputs(xrt, out, names):
             raise ValueError(f"unexpected module split for {k}")
         modules[k] = ["XRT_MODULE_" + m.upper() for m in spec["depends"] if m != "xllm"]
         deps = [dict(name=m, version=VERSION[m][0], abiVersion=VERSION[m][1]) for m in spec["depends"] if m == "xllm"]
-        symbols = ["xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
+        symbols = ["xl6ForeignViewCallBeginV1", "xl6ForeignViewCallEndV1",
+                   "xl6ForeignViewNativePinV1", "xl6ForeignViewNativeUnpinV1", "xl6ForeignViewOwnershipV1",
+                   "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
                    "xl6CancellationTokenHandlePolicyV1Get"] if k == "xllm" else []
         if manifest["artifact"].get("runtimeSymbols", []) != symbols:
             raise ValueError(f"wrong {k} runtime symbols")
@@ -1310,7 +1315,8 @@ def audit(xrt, sdk, out, *, name):
     defined = set(re.findall(r"^\w+\s+T\s+(\S+)$", run(["nm", "-g", "--defined-only", obj], out, env), re.M))
     symbols = table["functions"].keys() - (SHARED if session else set())
     cleanup = {"xl6SessionFreeSummary", "xl6SessionDestroyCompaction", "xl6SessionClientOwner",
-               "xl6SessionSetClientOwner", "xl6SessionNativeCompact", "xl6SessionNativeLadder", "xl6SessionNativeSend"}
+               "xl6SessionSetClientOwner", "xl6SessionNativeCompact", "xl6SessionNativeLadder", "xl6SessionNativeSend",
+               "xl6SessionRenderGeneration"}
     exports = symbols | (cleanup if session else set())
     internal = defined - exports
     if not exports.issubset(defined) or any(not s.startswith(stem + "__") for s in internal):

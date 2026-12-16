@@ -257,6 +257,7 @@ export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h")
     extern "xllmSessionAbortModelCall" @no_raise func abortModelCall(xllm.ModelError issue) as bool
     extern "xl6SessionAddMessage" @no_raise @c_const(2) func addMessage(uint64 turn, xllm.Message message, c_uint flags=0) as bool
     extern "xl6SessionAddText" @no_raise @c_cstr(2) func addText(uint64 turn, c_uint role, string text, c_uint flags=0) as bool
+    extern "xl6SessionBuildRequestView" @no_raise @c_control(0) @c_output(3,1) func buildRequestView(xllm.Request output, xllm.ModelError issue) as bool
     static extern "xl6SessionOpenBound" @no_raise @c_const(2) @c_result("owned_view") @factory(3,0,_dropSession) func openBound(xllm.Client client, xllm.ModelError issue, SessionConfig? config=null) as Session?
     extern "xl6SessionBindClient" @no_raise func bindClient(xllm.Client client) as bool
     extern "xl6SessionForwardDriver" @no_raise @c_const(1) func forwardDriver(Session source) as bool

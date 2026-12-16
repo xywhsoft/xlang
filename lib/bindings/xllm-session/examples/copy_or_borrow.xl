@@ -1,0 +1,21 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "今天")
+    auto borrowed = m.Request.open()
+    auto copied = m.Request.open()
+    assert writer.buildRequestView(borrowed, issue)
+    assert writer.buildRequest(copied, issue)
+    // 在有效期内读出的语言字符串可以单独保留。
+    auto word = borrowed.messageContentAt(c_size(0)) ?? ""
+    borrowed.close()
+    writer.close()
+    println(word, copied.messageContentAt(c_size(0)) ?? "")
+    copied.close()
+    issue.close()
+    return 0
+end

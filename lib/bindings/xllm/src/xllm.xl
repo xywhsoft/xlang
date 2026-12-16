@@ -198,7 +198,7 @@ end
 
 extern "xl6XllmRequestRollback" @header("xlang_xllm_data.h") @no_raise func _dropRequest(Request request)
 
-export extern "xllm_request*" class Request @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmRequestPolicy")
+export extern "xllm_request*" class Request @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmRequestPolicy") @scope("XL6XllmRequestScope")
     native point handle
     static extern "xl6XllmRequestOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropRequest) func open() as Request
     extern "xl6XllmMoveTools" @no_raise @c_result("owned_view") @factory(1,0,_dropSharedTools) func moveTools() as SharedTools

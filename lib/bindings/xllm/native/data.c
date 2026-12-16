@@ -41,6 +41,7 @@ typedef struct XL6XllmRequest {
     xllm_request value;
     XL6XllmLenders* lenders;
     XL6XllmSharedTools* tools;
+    XL6XllmRequestLoan* loans;
 } XL6XllmRequest;
 
 int xl6XllmRequestOpen(xllm_request** output)
@@ -51,6 +52,7 @@ int xl6XllmRequestOpen(xllm_request** output)
         xrtSetErrorKind(XERR_MEMORY);
         return -1;
     }
+    item->loans = NULL;
     item->lenders = NULL;
     item->tools = NULL;
     xllmRequestInit(&item->value);
@@ -184,9 +186,105 @@ bool xl6XllmRequestAddMessageView(xllm_request* request, XL6XllmSharedMessage* s
     return true;
 }
 
+bool xl6XllmRequestHasLoans(const xllm_request* request)
+{
+    return ((const XL6XllmRequest*)request)->loans != NULL;
+}
+
+bool xl6XllmRequestAttachLoan(xllm_request* request, XL6_ForeignView* writer, const uint64_t* generation,
+                              const uint64_t* turn, const size_t* entries, XL6XllmRequestLoan** added)
+{
+    XL6XllmRequest* owner = (XL6XllmRequest*)request;
+    *added = NULL;
+    for (XL6XllmRequestLoan* item = owner->loans; item; item = item->next)
+        if (item->writer == writer) return true;
+    XL6XllmRequestLoan* item = xrtMalloc(sizeof(*item));
+    if (!item) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return false;
+    }
+    xrtownershipscope mutation = {0};
+    if (!xrtOwnershipMutationBegin(&mutation)) {
+        xrtFree(item);
+        return false;
+    }
+    *item = (XL6XllmRequestLoan){xl6ForeignViewNativePinV1(writer), generation, turn, entries,
+                                 *generation, *turn, *entries, owner->loans};
+    if (!item->writer) {
+        xrtFree(item);
+        (void)xrtOwnershipScopeEnd(&mutation);
+        return false;
+    }
+    *added = owner->loans = item;
+    return xrtOwnershipScopeEnd(&mutation);
+}
+
+static void detachLoan(XL6XllmRequest* owner)
+{
+    XL6XllmRequestLoan* current = owner->loans;
+    owner->loans = current->next;
+    xl6ForeignViewNativeUnpinV1(current->writer);
+    xrtFree(current);
+}
+
+bool xl6XllmRequestDropLoan(xllm_request* request, XL6XllmRequestLoan* added)
+{
+    XL6XllmRequest* owner = (XL6XllmRequest*)request;
+    if (!added || owner->loans != added) return false;
+    xrtownershipscope mutation = {0};
+    if (!xrtOwnershipMutationBegin(&mutation)) return false;
+    detachLoan(owner);
+    return xrtOwnershipScopeEnd(&mutation);
+}
+
+/* Replacement and destruction already hold a mutation scope when needed. */
+void xl6XllmRequestDropLoans(xllm_request* request)
+{
+    XL6XllmRequest* owner = (XL6XllmRequest*)request;
+    while (owner->loans) detachLoan(owner);
+}
+
+/* Each request operation is synchronous on the creator thread. No model
+ * callbacks are exposed during a read. Only inspect the stamp inside a
+ * successful live writer call, never through an expired payload. */
+static bool beginRequest(void* raw, void* storage)
+{
+    (void)storage;
+    const XL6XllmRequest* owner = raw;
+    for (const XL6XllmRequestLoan* item = owner->loans; item; item = item->next) {
+        XL6_ForeignViewCallV1 call = {0};
+        if (!xl6ForeignViewCallBeginV1(item->writer, &call, NULL, 0)) return false;
+        bool valid = *item->generation == item->expectedGeneration && *item->turn == item->expectedTurn &&
+                     *item->entries == item->expectedEntries;
+        if (!xl6ForeignViewCallEndV1(&call)) return false;
+        if (!valid) {
+            xrtSetErrorKind(XERR_STATE);
+            return false;
+        }
+    }
+    return true;
+}
+
+/* An in-flight foreign call is already pinned. A request has no other
+ * activity. Destruction may discard stale borrows without reading them. */
+static bool requestBusy(const void* raw)
+{
+    (void)raw;
+    return false;
+}
+
+static bool endRequest(void* storage)
+{
+    (void)storage;
+    return true;
+}
+
 static bool traceRequest(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
 {
     const xllm_request* request = raw;
+    const XL6XllmRequest* owner = raw;
+    for (const XL6XllmRequestLoan* item = owner->loans; item; item = item->next)
+        if (!visit(xl6ForeignViewOwnershipV1(item->writer), context)) return false;
     return !request->pCancel || visit(xrtCancelOwnership(request->pCancel), context);
 }
 
@@ -236,6 +334,12 @@ static bool destroyRequest(void* raw)
     xllm_request* request = raw;
     if (request->pCancel && !xl6XllmRequestSetCancel(request, NULL)) return false;
     XL6XllmRequest* owner = raw;
+    if (owner->loans) {
+        xrtownershipscope mutation = {0};
+        if (!xrtOwnershipMutationBegin(&mutation)) return false;
+        xl6XllmRequestDropLoans(request);
+        if (!xrtOwnershipScopeEnd(&mutation)) return false;
+    }
     xllmRequestUnit(request);
     xl6XllmRequestDropLenders(request);
     xrtFree(owner);
@@ -250,7 +354,10 @@ void xl6XllmRequestRollback(xllm_request* request)
 
 const XL6_ForeignViewDescriptorV1 xl6XllmRequestPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
-    .family = "xllm.request", .watchAlignment = 1, .callAlignment = 1,
+    .family = "xllm.request", .watchAlignment = 1,
+    .callBytes = sizeof(XL6XllmRequestScope), .callAlignment = _Alignof(XL6XllmRequestScope),
+    .flags = XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY | XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE,
+    .Busy = requestBusy, .CallBegin = beginRequest, .CallEnd = endRequest,
     .TraceRaw = traceRequest, .Destroy = destroyRequest, .DestroyUnadopted = destroyRequest
 };
 

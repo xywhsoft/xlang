@@ -1,0 +1,49 @@
+import concurrent
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto source = s.Session.open(issue)
+    if source == null then throw RuntimeError issue.message end
+    auto turn = source.beginTurn()
+    assert source.addText(turn, m.XLLM_ROLE_USER, "initial")
+    auto request = m.Request.open()
+    auto cancel = CancellationSource()
+    request.setCancel(cancel.token)
+    assert source.buildRequestView(request, issue)
+    auto next = s.Session.open(issue)
+    if next == null then throw RuntimeError issue.message end
+    assert next.addText(next.beginTurn(), m.XLLM_ROLE_USER, "replacement")
+    auto snapshot = next.snapshot(issue)
+    if snapshot == null then throw RuntimeError issue.message end
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(400000)
+    usage.uTotalTokens = uint64(400000)
+    assert next.recordUsage(usage)
+    auto blocked = next.snapshot(issue)
+    if blocked == null then throw RuntimeError issue.message end
+    next.close()
+    auto other = m.Request.open()
+    assert source.buildRequestView(other, issue)
+    assert not blocked.buildRequest(other, issue) and issue.code == m.XLLM_ERROR_PROTOCOL
+    assert (other.messageContentAt(c_size(0)) ?? "") == "initial"
+    blocked.close()
+    assert snapshot.buildRequest(request, issue)
+    snapshot.close()
+    assert source.clear(issue)
+    bool rejected = false
+    try
+        other.messageContentAt(c_size(0))
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    other.close()
+    source.close()
+    assert request.messageCount == 1 and (request.messageContentAt(c_size(0)) ?? "") == "replacement"
+    request.close()
+    issue.close()
+    println("xllm-session snapshot replacement detaches session views and cancellation passed")
+    return 0
+end

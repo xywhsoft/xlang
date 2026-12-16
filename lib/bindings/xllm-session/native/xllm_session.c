@@ -75,3 +75,11 @@ xllm_result xl6SessionNativeSend(xllm_session* writer, const char* text, const x
     finishAutomatic(writer, manual);
     return status;
 }
+
+const uint64_t* xl6SessionRenderGeneration(const xllm_session* writer, const uint64_t** turn,
+                                            const size_t** entries)
+{
+    *entries = &writer->iEntryCount;
+    *turn = &writer->uCurrentTurn;
+    return &writer->uRenderGeneration;
+}

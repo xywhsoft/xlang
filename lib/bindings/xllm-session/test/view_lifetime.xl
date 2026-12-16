@@ -1,0 +1,70 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    for mode in range(7)
+        auto writer = s.Session.openBound(client, issue)
+        if writer == null then throw RuntimeError issue.message end
+        auto request = m.Request.open()
+        request.stream = false
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "question")
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "followup")
+        assert writer.buildRequestView(request, issue)
+        assert request.messageCount == 2
+        auto json = m.Llm.buildRequestJson(client, request, issue)
+        if json == null then throw RuntimeError issue.message end
+        assert string.contains(string(json), "question") and string.contains(string(json), "followup")
+        request.setDeadline(uint64(0))
+        auto expired = writer.dispatchRequest(request, issue)
+        assert expired.result == m.XLLM_RESULT_TIMEOUT
+        expired.close()
+        if mode == 0 then
+            writer.close()
+        elseif mode == 1 then
+            assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "changed")
+        elseif mode == 2 then
+            assert writer.truncateAfter(uint64(1), issue)
+        elseif mode == 3 then
+            assert writer.beginTurn() != 0
+        elseif mode == 4 then
+            assert writer.clear(issue)
+        elseif mode == 5 then
+            assert writer.noteFileRead("notes")
+        else
+            assert writer.addText(turn, m.XLLM_ROLE_USER, "same turn")
+        end
+        bool rejected = false
+        try
+            request.messageCount
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        rejected = false
+        try
+            m.Llm.buildRequestJson(client, request, issue)
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        rejected = false
+        try
+            client.start(request, issue)
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        if mode != 0 then writer.close() end
+        request.close()
+    end
+    client.close()
+    issue.close()
+    println("xllm-session expired view after writer close, append, truncate, turn, clear, file note and same-turn append passed")
+    return 0
+end

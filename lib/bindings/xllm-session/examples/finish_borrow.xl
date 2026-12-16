@@ -1,0 +1,22 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "今天")
+    auto request = m.Request.open()
+    assert writer.buildRequestView(request, issue)
+    auto saved = writer.snapshot(issue)
+    if saved == null then throw RuntimeError issue.message end
+    // 快照构造成功后，原请求中的所有消息都已被独立副本替换。
+    assert saved.buildRequest(request, issue)
+    saved.close()
+    assert writer.clear(issue)
+    println(writer.entryCount, request.messageCount, request.messageContentAt(c_size(0)) ?? "")
+    request.close()
+    writer.close()
+    issue.close()
+    return 0
+end

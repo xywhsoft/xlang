@@ -28,6 +28,12 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "view": "xllm-session request view, repeated and multiple lenders and stale aliases passed",
+        "view_lifetime": "xllm-session expired view after writer close, append, truncate, turn, clear, file note and same-turn append passed",
+        "view_replace": "xllm-session snapshot replacement detaches session views and cancellation passed",
+        "view_dispatch": "xllm-session request view synchronous dispatch and independent response passed",
+        "view_async": "xllm-session request view asynchronous client after writer and request close passed",
+        "view_prefix": "xllm-session composed request prefixes serialized independently passed",
         "driver": "xllm-session unbound dispatch, partial send, NUL rejection, fork and deadline passed",
         "driver_recover": "xllm-session bound profile, narrowed budget and explicit rebind after journal recovery passed",
         "driver_calls": "xllm-session rebind, forwarded and forked clients, dispatch, complete and send passed",
@@ -107,7 +113,10 @@ EXAMPLES = {
                      "forward_driver": "true 1\ntrue 0",
                      "dispatch_local": "welcome 0",
                      "complete_local": "welcome 1",
-                     "send_local": "welcome 2\nwelcome"},
+                     "send_local": "welcome 2\nwelcome",
+                     "borrow_messages": "2 今天",
+                     "copy_or_borrow": "今天 今天",
+                     "finish_borrow": "0 1 今天"},
 }
 CONTROLS = {
     "xllm": {

@@ -733,6 +733,66 @@ func driverFailures(m.ModelError issue)
     assert live() == 0 and modelLive() == 0
 end
 
+extern "xl6SessionTestBorrow" @header("test_allocator.h") @no_raise @c_const(0) @c_const(1) func borrowed(s.Session writer, m.Request request, c_size count) as bool
+
+func borrowFailures(m.ModelError issue)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    for i in range(10)
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "borrowed")
+    end
+    auto before = live()
+    auto previous = modelLive()
+    for step in range(6)
+        auto request = m.Request.open()
+        bool ok = false
+        bool rejected = false
+        bool injected = false
+        if step == 0 then
+            assert heapFail(uint64(0))
+        else
+            modelFail(c_size(step - 1))
+        end
+        try
+            ok = writer.buildRequestView(request, issue)
+        catch Error
+            rejected = true
+        finally
+            if step == 0 then
+                injected = heapHit()
+                heapClear()
+            else
+                injected = modelDisarm()
+            end
+        end
+        assert injected == (step < 5) and ok == (step == 5)
+        assert rejected == (step == 0)
+        if step > 0 and step < 5 then assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY end
+        if step < 3 then
+            assert borrowed(writer, request, c_size(0))
+            assert writer.buildRequestView(request, issue) and borrowed(writer, request, c_size(10))
+        elseif step < 5 then
+            assert borrowed(writer, request, c_size(8))
+            assert (request.messageContentAt(c_size(7)) ?? "") == "borrowed"
+            assert writer.beginTurn() != 0
+            bool expired = false
+            try
+                request.messageContentAt(c_size(0))
+            catch Error
+                expired = true
+            end
+            assert expired
+        else
+            assert borrowed(writer, request, c_size(10))
+        end
+        request.close()
+        assert live() == before and modelLive() == previous
+    end
+    writer.close()
+    assert live() == 0 and modelLive() == 0
+end
+
 func main(...) as int
     modelInstall()
     auto issue = m.ModelError.open()
@@ -830,6 +890,7 @@ func main(...) as int
     uncertainSummary(issue, false)
     autoRecovery(issue)
     driverFailures(issue)
+    borrowFailures(issue)
     modelReset()
     issue.close()
     budget.close()

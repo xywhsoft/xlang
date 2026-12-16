@@ -1,0 +1,45 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto target = m.Request.open()
+    assert target.addTextMessage(m.XLLM_ROLE_USER, "prefix")
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "first")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "second")
+    auto peer = writer.forkAt(uint64(1), issue)
+    if peer == null then throw RuntimeError issue.message end
+    assert writer.buildRequestView(target, issue)
+    assert writer.buildRequestView(target, issue)
+    assert peer.buildRequestView(target, issue)
+    assert target.messageCount == 6 and (target.messageContentAt(c_size(0)) ?? "") == "prefix"
+    assert (target.messageContentAt(c_size(1)) ?? "") == "first"
+    assert (target.messageContentAt(c_size(4)) ?? "") == "second"
+    assert (target.messageContentAt(c_size(5)) ?? "") == "first"
+    auto text = target.messageContentAt(c_size(2)) ?? ""
+    auto alias = target
+    assert writer.clear(issue)
+    bool rejected = false
+    try
+        alias.messageContentAt(c_size(2))
+    catch Error
+        rejected = true
+    end
+    assert rejected and text == "second"
+    rejected = false
+    try
+        target.stream = false
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    writer.close()
+    target.close()
+    peer.close()
+    issue.close()
+    println("xllm-session request view, repeated and multiple lenders and stale aliases passed")
+    return 0
+end
