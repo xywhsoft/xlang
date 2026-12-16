@@ -89,6 +89,8 @@ def main():
         with candidate.open('rb') as incoming,alias.open('xb') as outgoing:shutil.copyfileobj(incoming,outgoing)
         expected=hashlib.sha256(candidate.read_bytes()).hexdigest()
         try:
+            if os.name != 'nt':
+                shutil.copymode(candidate,alias)
             output=subprocess.check_output([alias,'--version'],text=True).strip()
             if output!='xlang-update 2 '+a.platform:raise ValueError('runtime platform identity mismatch')
             print(output)
