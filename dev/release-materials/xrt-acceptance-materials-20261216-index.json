@@ -1,0 +1,304 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "sourceCommit": "64757039139d3bb27aa23639392fa1ffc9bc052c",
+  "bundle": {
+    "file": "xlang-xrt-acceptance-20261216.bundle",
+    "bytes": 6720252,
+    "sha256": "708c886a716fcf1d27847c11188f0b2c00e24b8de45c6281a47b0445274f5fef",
+    "ref": "refs/heads/xrt-acceptance-materials",
+    "commit": "312ad074e31bec8a4452c1a04f891305dd848d1f",
+    "url": ""
+  },
+  "catalog": {
+    "gitBlob": "3d2e71fb16fd00043559a00df866d79ddb2f3f43",
+    "bytes": 12183,
+    "sha256": "318aeee5e2e05aef4db6c32a375445e72f4cc931362b6f0e7bd82b557264d441"
+  },
+  "current": {
+    "dev/release-materials/provenance/xrt-xllm-async-candidate-20261216.json": {
+      "gitBlob": "ebc5d25c9afbfbe73de33f8551fc0cc4d1029cd8",
+      "size": 2158996,
+      "sha256": "4d8ca91d18017718c2c70e03b5027f7e9abd32342b022b51cfbd625c2b5cb1a6"
+    },
+    "dev/release-materials/provenance/xrt-xllm-client-candidate-20261216.json": {
+      "gitBlob": "003ecf888634303c7ccc90def84b08e9f010a899",
+      "size": 1684248,
+      "sha256": "0254f2f2cc1a502083685bf08e0c77b9fd00288aacf9c81dfe566e3366c5995c"
+    },
+    "dev/release-materials/provenance/xrt-xllm-client-hooks-candidate-20261216.json": {
+      "gitBlob": "8a8da0a8b931a89d9a8d14db8d7cefd00028e8ce",
+      "size": 5919429,
+      "sha256": "3a22651710237893c7113d75a2ba8df29d471a3049e1decf5962395e812d79e0"
+    },
+    "dev/release-materials/provenance/xrt-xllm-data-candidate-20261216.json": {
+      "gitBlob": "bed4ecc996a0d521a1e6c4e5bbac7b64551929bf",
+      "size": 1319589,
+      "sha256": "201c93b6816e066d33fd518a99ebaf2a2cfaec36f399062b987508576eb5408a"
+    },
+    "dev/release-materials/provenance/xrt-xllm-history-candidate-20261216.json": {
+      "gitBlob": "4ff6950b976dfbb2e3a079a4f21cad56ac4eddb3",
+      "size": 2029811,
+      "sha256": "186c7fad52437993f4158af25c9830ce1cd97ad9aa3b54116acef5aa18698aa4"
+    },
+    "dev/release-materials/provenance/xrt-xllm-profile-candidate-20261216.json": {
+      "gitBlob": "20aa858196eaae82b212c5a593776633cb3d4923",
+      "size": 1495697,
+      "sha256": "7ce0ad3f3bb1e46aec6b4b891fc56472396c3258b2c05796a92b43c865141a8b"
+    },
+    "dev/release-materials/provenance/xrt-xllm-request-candidate-20261216.json": {
+      "gitBlob": "6ccaf839c037ae8b913626c79ce40c8033fe80ef",
+      "size": 1259916,
+      "sha256": "26325d666e42b98353de9e35a50b21f158113962f2b2d9e346e04ed84491ad77"
+    },
+    "dev/release-materials/provenance/xrt-xllm-response-candidate-20261216.json": {
+      "gitBlob": "b91dec4638d414a2922d7470d300d34b069c38c3",
+      "size": 1826336,
+      "sha256": "21666336d9ef1dd47aff5641ac00e5519c237cb616498be5db987bb2b663cc42"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-borrow-candidate-20261216.json": {
+      "gitBlob": "ce73dc2cf3a0f089676dc980c61e7ce784b75307",
+      "size": 4476027,
+      "sha256": "2b91ba050401aa23b7317f9f469c645b6ba901d1fba787336fbb160bdd380dd7"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-budget-candidate-20261216.json": {
+      "gitBlob": "08ec31147802eeb238f4da9cec61026955a47688",
+      "size": 2686795,
+      "sha256": "64b6a03ad651c4bffa0a492535060517bc14af8beea6f3b65aa0fa974dfe776c"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-compact-candidate-20261216.json": {
+      "gitBlob": "8d487ab7fbdf9e0287bda1cabbf42642fd4f4c67",
+      "size": 3956085,
+      "sha256": "e1ff44b1fe17ddc132824c407420a25fede5ceb5585ad4468c8b021838667d74"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-driver-candidate-20261216.json": {
+      "gitBlob": "74fdef63103f60336b3181b18f0f905ac0a7340b",
+      "size": 4236041,
+      "sha256": "01877db6a3d427b716f48ff985d28c0ad8312a324ba4df697f6554f4e698b3e0"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-hooks-candidate-20261216.json": {
+      "gitBlob": "c1872470d5d3c69660c1e254a08784fdc0f084b5",
+      "size": 5003022,
+      "sha256": "4bf9d7838755822390941b80c99d43afcf81a94cfe6e2f2642ac99fa4129f75b"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-ledger-candidate-20261216.json": {
+      "gitBlob": "29f9ae1a4014ccbcdcd4ebef5b443133bd711d70",
+      "size": 3059337,
+      "sha256": "dbf5a7c07ebeaab3592654e292c17dd8396d29d0bb95d29d565def22b4d71aec"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-rounds-candidate-20261216.json": {
+      "gitBlob": "f2e3bb32ca39d70155eeef51c5a976c446954082",
+      "size": 4719244,
+      "sha256": "e1b4cac8a32a4f3c52f3f9bbbfad5e70d54d56012ed15d6334c3ac16e26460e0"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-snapshot-candidate-20261216.json": {
+      "gitBlob": "56a2dfd383d0e3c30e89a9d51836105692443c60",
+      "size": 3324339,
+      "sha256": "aeea0240f470ea558f2dee0caa4ca984b425e7758c487d108802205ec5bc83b0"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-store-candidate-20261216.json": {
+      "gitBlob": "cb583ecfa2a7827d144c23aff1f5df44170fb5be",
+      "size": 3627461,
+      "sha256": "3f32d295e696399d6f7f9937ee1ea80c0343a951f822adc5ab11a15f47e310ac"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-strategy-candidate-20261216.json": {
+      "gitBlob": "d8432101ac1557a4bd16f0e175190b4f832b6d60",
+      "size": 5272682,
+      "sha256": "3e1f0750f650b2071b7f0f91cfe29c58b64761215fe2c6fa3d2245be1564a82f"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-test-call-candidate-20261216.json": {
+      "gitBlob": "1dd3bd68fefba23060c9c2cafceaa2e3388d27f8",
+      "size": 5610647,
+      "sha256": "7be978bba5e043550d95f28e2c6918ffb7fbd9b300c553ae60c58de804580775"
+    },
+    "dev/release-materials/provenance/xrt-xllm-stream-events-candidate-20261216.json": {
+      "gitBlob": "3012e7ef46ef10a4952cf30831bc42356bc02260",
+      "size": 6209146,
+      "sha256": "a69a4fc85084436b9a92d83454974377d03c865991286e1941f122a547061bf3"
+    },
+    "dev/release-materials/provenance/xrt-xllm-views-candidate-20261216.json": {
+      "gitBlob": "992e93a0265f18dc73e2ff7f70f85f5886a58455",
+      "size": 2367272,
+      "sha256": "12b356bdc6d501cbc791935eff1c88fe265e76852d5996ddb25fcddd529aa193"
+    },
+    "dev/release-materials/provenance/xrt-xtp-batch-candidate-20261216.json": {
+      "gitBlob": "c39caf318113db96c0ed316876cef82109fb9682",
+      "size": 1505449,
+      "sha256": "f04f5280ab9a8911b9364eb210d1e9b360227e7b764661ec40f1b600ee8a74d1"
+    },
+    "dev/release-materials/provenance/xrt-xtp-parameters-candidate-20261216.json": {
+      "gitBlob": "6e660e22fb9b0706230883a0e06cc75269ee16b0",
+      "size": 1344366,
+      "sha256": "e3cfed723b3bb112f15a15a92fb1b21566410ce5170d4cbd6208a43dc4914e73"
+    },
+    "dev/release-materials/provenance/xrt-xtp-tcp-candidate-20261216.json": {
+      "gitBlob": "989a812c176ee6c7fd2dd61203ffb539c463bac4",
+      "size": 1536422,
+      "sha256": "c69816689c52ec7db78d8380a43edd59eea389e891d6ee453b7caefc06aaa8d6"
+    },
+    "dev/release-materials/provenance/xrt-xtp-ws-candidate-20261216.json": {
+      "gitBlob": "6dee7beba05a88aff943dc7179861c1a11593350",
+      "size": 1281003,
+      "sha256": "3fce8a40cc6365521a48098f598c4aa19b6af0bbebfa344731ff1d90b48b92df"
+    },
+    "dev/release-materials/provenance/xrt-xwork-agent-candidate-20261216.json": {
+      "gitBlob": "8d3489bc6c2e38046153c495e4703e0eceaf2c9e",
+      "size": 1602828,
+      "sha256": "c27a970d02db9da15a09a1e6f1dfe001f56a8cf09b51f537721ad07cfd9a493d"
+    },
+    "dev/release-materials/provenance/xrt-xwork-output-candidate-20261216.json": {
+      "gitBlob": "509e1a1083a5af19fa37ecfad938425864db85d6",
+      "size": 1364603,
+      "sha256": "281594370d2b2c9971ebf1eda94499872f557734d9576f986996ca317a398f37"
+    },
+    "dev/release-materials/provenance/xrt-xwork-schedules-candidate-20261216.json": {
+      "gitBlob": "c52b25ab038ca8765ca18e6244a15193f6aba3b9",
+      "size": 1080471,
+      "sha256": "eb5987848a58f708917ab2eba56374f48b062ee61abf7a2254e43ad5ec1d5cdf"
+    }
+  },
+  "localBundlePath": "F:/xlang-validation/commit-20261216-e2e2bb8bb/master-push-647570391/xlang-xrt-acceptance-20261216.bundle",
+  "restoreNote": "Use tools/dev_materials.py with this index, the local bundle and a separate --root for the original reports.",
+  "reports": {
+    "dev/release-materials/provenance/xrt-xllm-async-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "896656b65b15a3792a638be9648dd5a720cbc90a"
+    },
+    "dev/release-materials/provenance/xrt-xllm-client-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "c3977288e81799cfe76430931f4311a3ed0ee3b5"
+    },
+    "dev/release-materials/provenance/xrt-xllm-client-hooks-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "7cc07033faada55f636a5f5d31c9901226b75e87"
+    },
+    "dev/release-materials/provenance/xrt-xllm-data-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "224c1a8baa87a083fbdab463674708716b88d398"
+    },
+    "dev/release-materials/provenance/xrt-xllm-history-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "8c1d09ab31975be232f2b846d4ea9e82eedda5cd"
+    },
+    "dev/release-materials/provenance/xrt-xllm-profile-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "84ab51f66e5b15acec61dcef5fdc186e831657c4"
+    },
+    "dev/release-materials/provenance/xrt-xllm-request-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "84eb75473939dd0ea23a67ae6e636ac2f1f9761d"
+    },
+    "dev/release-materials/provenance/xrt-xllm-response-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "62525d4c56731857c7c3ec12fcc62aa27292cb88"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-borrow-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "1460a03ea9baecb57600e2c51b69c0c96dd264c8"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-budget-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "263ccdd1cd498a8b2c6471cb3ccb01f6847299b7"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-compact-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "e74065a4541cf08c2968b9f54f780aea4de02d4e"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-driver-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "55e7b7031cef302b0463cff267e60355f091e1d5"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-hooks-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "60afbfa8e2fd99842bd9d49957cbfd5b3e7c90d2"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-ledger-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "10f4160c0a2fade652b27f9856d5009c7b2476c7"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-rounds-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "6f8f7a5b830d6f15c51d4f48be278bdfdc25f12e"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-snapshot-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "01fad6c593e723d06283a5f08077d7edd334b64f"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-store-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "02ea0d984adf7742d5f69f0965c7239f7b52039d"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-strategy-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "8ca62b4d28c35d58b274d2152ac83e964e6a17d5"
+    },
+    "dev/release-materials/provenance/xrt-xllm-session-test-call-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "4f6e478e1a5c6f7d3597a9d2a573cd4859e12c1b"
+    },
+    "dev/release-materials/provenance/xrt-xllm-stream-events-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "a84e0bf1fe88334b3fa3518948f44f5e2ee0347e"
+    },
+    "dev/release-materials/provenance/xrt-xllm-views-candidate-20261216.json": {
+      "status": "Restored development candidates only on Windows x64 and Linux x64. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "428f5746fc03edd200c9f9eb40880ce3910b9372"
+    },
+    "dev/release-materials/provenance/xrt-xtp-batch-candidate-20261216.json": {
+      "status": "Restored x64 development candidates only. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "6d2112bba5542e622338b6c9b93a06485826bc07"
+    },
+    "dev/release-materials/provenance/xrt-xtp-parameters-candidate-20261216.json": {
+      "status": "Restored x64 development candidates only. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "96a4bef1c5dff4ef55ab9b7880571956089aa6dd"
+    },
+    "dev/release-materials/provenance/xrt-xtp-tcp-candidate-20261216.json": {
+      "status": "Restored x64 development candidates only. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "6680170faea38da0bad5a77fa6538284c131e86a"
+    },
+    "dev/release-materials/provenance/xrt-xtp-ws-candidate-20261216.json": {
+      "status": "Restored x64 development candidates only. No changes to release/.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "7dd432c9eb41945d4e9f7040104f13c3a8c919dd"
+    },
+    "dev/release-materials/provenance/xrt-xwork-agent-candidate-20261216.json": {
+      "status": "Restored development candidates on Windows and Linux x64. Tested on pinned Core 2.0.0, excluding a separate upgrade to 2.1.0. Production runtime unchanged.",
+      "upstreamRevision": "3c6b7c93971ab8439a22a3662d5805a19c2992d5",
+      "sourceBase": "c827dcdb5fae8f499d5e6ef4b31368fe642f0ae0"
+    },
+    "dev/release-materials/provenance/xrt-xwork-output-candidate-20261216.json": {
+      "status": "Restored development candidates on Windows and Linux x64. Tested on pinned Core 2.0.0, excluding a parallel upgrade to 2.1.0. Production runtime unchanged.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "15bae21ed4a64b7567c52effcdad02a413210c9a"
+    },
+    "dev/release-materials/provenance/xrt-xwork-schedules-candidate-20261216.json": {
+      "status": "Restored development candidates on Windows and Linux x64 only. Tested with the pinned Core 2.0.0 headers and matching host. Concurrent uncommitted changes for Core 2.1.0 were not used. Production release tree unchanged.",
+      "upstreamRevision": "56bbc31edeaad4986b0407a7d74d5d00c3fc15fa",
+      "sourceBase": "3f560ac12aa36068e978411ad30fcd7ea635e0e1"
+    }
+  }
+}
