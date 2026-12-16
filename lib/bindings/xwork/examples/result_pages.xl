@@ -1,0 +1,33 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+
+    auto config = work.ScheduledTaskConfig.open()
+    auto job = runtime.createScheduledTask(config, issue, "整理书目")
+    config.close()
+    if not job.created then throw RuntimeError issue.message end
+    if not runtime.startScheduledTask(job.taskId, issue) then throw RuntimeError issue.message end
+    if not runtime.finishScheduledTask(job.taskId, work.XWORK_RESULT_OK, "index", issue) then
+        throw RuntimeError issue.message
+    end
+
+    // 每次读取都给出三个字节偏移。这里只推进结果流，标准输出和错误流保持在起点。
+    auto page = work.TaskOutput.open()
+    auto zero = uint64(0)
+    if not runtime.readTaskOutput(job.taskId, zero, zero, zero, c_size(2), page, issue) then
+        throw RuntimeError issue.message
+    end
+    auto head = page.resultBytes()
+    if not runtime.readTaskOutput(job.taskId, zero, zero, page.resultNext, c_size(3), page, issue) then
+        throw RuntimeError issue.message
+    end
+    println(head.length, page.resultSize, page.resultNext)
+    page.close()
+    if not runtime.releaseTask(job.taskId, issue) then throw RuntimeError issue.message end
+    runtime.close()
+    issue.close()
+    return 0
+end

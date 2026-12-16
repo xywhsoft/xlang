@@ -3,7 +3,7 @@
 import copy
 import unittest
 
-from check_xwork import PACKAGE, language_mapping
+from check_xwork import PACKAGE, RECORDS, SIGNATURES, language_mapping, provider_contract
 from inventory_xrt_extlibs import inventory
 
 
@@ -16,8 +16,8 @@ class WorkMapping(unittest.TestCase):
 
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
-        self.assertEqual(set(mapping), {"xworkErrorCodeName", "xworkRuntimeConfigInit"})
-        self.assertEqual((len(constants), len(fields)), (21, 10))
+        self.assertEqual(len(mapping), 44)
+        self.assertEqual((len(constants), len(fields)), (73, 10))
 
     def test_missing_or_duplicated_declaration(self):
         for line in self.source.splitlines():
@@ -38,7 +38,8 @@ class WorkMapping(unittest.TestCase):
                     language_mapping(self.data, self.source.replace(old, new))
 
     def test_wrong_native_signature(self):
-        for symbol in ("xworkErrorCodeName", "xworkRuntimeConfigInit"):
+        for decl in (item for group in SIGNATURES.values() for item in group):
+            symbol = decl.split("(", 1)[0].split()[-1]
             data = copy.deepcopy(self.data)
             entry, = data["functions"][symbol]
             entry["declaration"] = entry["declaration"].replace("(", "(unsigned flag, ")
@@ -46,15 +47,24 @@ class WorkMapping(unittest.TestCase):
                 language_mapping(data, self.source)
 
     def test_wrong_layout(self):
-        original = self.data["records"]["xwork_runtime_config"][0]["fieldDeclarations"]
-        for idx in range(len(original)):
-            with self.subTest(idx=idx):
-                data = copy.deepcopy(self.data)
-                fields = data["records"]["xwork_runtime_config"][0]["fieldDeclarations"]
-                kind, key = fields[idx].split()
-                fields[idx] = ("size_t" if kind == "uint32_t" else "uint32_t") + " " + key
-                with self.assertRaises(ValueError):
-                    language_mapping(data, self.source)
+        for record in RECORDS:
+            for idx in range(len(self.data["records"][record][0]["fieldDeclarations"])):
+                with self.subTest(record=record, idx=idx):
+                    data = copy.deepcopy(self.data)
+                    data["records"][record][0]["fieldDeclarations"][idx] += "Changed"
+                    with self.assertRaises(ValueError):
+                        language_mapping(data, self.source)
+
+    def test_ring_and_compiler_scope(self):
+        sources = [(PACKAGE / f).read_text(encoding="utf8") for f in
+                   ("vendor/xwork.h", "include/xlang_xwork_data.h", "native/xwork.c")]
+        provider_contract(*sources)
+        for idx, value in [(0, "arrEvents[16]"), (1, "items[16]"), (0, "__atomic_add_fetch"),
+                           (2, "#undef __GNUC__"), (2, "#define __atomic_load_n"), (2, "#include <inttypes.h>")]:
+            broken = sources.copy()
+            broken[idx] = broken[idx].replace(value, "", 1)
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                provider_contract(*broken)
 
 
 if __name__ == "__main__":

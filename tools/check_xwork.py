@@ -20,23 +20,443 @@ PACKAGE = BINDINGS / "xwork"
 DEPENDENCIES = ("xhttp", "xhttp-policy", "xhttp-client", "xllm", "xllm-session")
 PEERS = (*DEPENDENCIES, "xwork")
 CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limits and independent configurations passed",
-             "allocations": "xwork allocation and retry passed"}
-EXAMPLES = {"error_names": "context timeout", "runtime_limits": "64 4096 256", "independent_limits": "3 64"}
+             "allocations": "xwork allocation and retry passed",
+    "runtime": "xwork retained runtime, snapshots and diagnostics passed",
+    "tasks": "xwork scheduled task transitions, lookup and retained strings passed",
+    "wait_tasks": "xwork wait array, completion precedence and cancellation passed",
+    "task_output": "xwork byte windows, cursor bounds and invalid read behavior passed",
+    "task_events": "xwork task revisions, bounded history and event cursors passed",
+    "restore_task": "xwork pending and interrupted restoration passed",
+    "task_reject": "xwork ABI, limits, invalid strings and released owners passed",
+    "snapshot_threads": "xwork task and event snapshot readers outlive the runtime passed",
+}
+EXAMPLES = {
+    "error_names": "context timeout", "runtime_limits": "64 4096 256", "independent_limits": "3 64",
+    "open_runtime": "0 0",
+    "retry_limits": "invalid_argument 0",
+    "retain_runtime": "0",
+    "task_steps": "1 0",
+    "task_snapshot": "整理书目 0",
+    "result_pages": "2 3 5",
+    "task_history": "1 2 3",
+    "event_gap": "1 2 3",
+    "wait_any": "-4 0",
+    "restore_interrupted": "1 6",
+}
 CONTROLS = {"runtime_control": ("runtime_peer.c", "0")}
+
+
+SIGNATURES = {
+    "Work": [
+        "void xworkRuntimeConfigInit(xwork_runtime_config* pConfig)",
+        "const char* xworkErrorCodeName(xwork_error_code eCode)",
+    ],
+    "WorkError": [
+        "void xworkErrorInit(xwork_error* pError)",
+    ],
+    "Runtime": [
+        "xwork_runtime* xworkRuntimeCreate(const xwork_runtime_config* pConfig, xwork_error* pError)",
+        "xwork_runtime* xworkRuntimeRef(xwork_runtime* pRuntime)",
+        "void xworkRuntimeRelease(xwork_runtime* pRuntime)",
+        "size_t xworkRuntimeTaskCount(const xwork_runtime* pRuntime)",
+        "size_t xworkRuntimeArtifactCount(xwork_runtime* pRuntime)",
+        "size_t xworkRuntimeMcpServerCount(xwork_runtime* pRuntime)",
+        "size_t xworkRuntimeScheduleCount(xwork_runtime* pRuntime)",
+        "xwork_task_snapshot* xworkRuntimeTaskSnapshot(xwork_runtime* pRuntime, uint64_t uOwnerAgentId, xwork_error* pError)",
+        ("xwork_event_snapshot* xworkRuntimeEventSnapshot(xwork_runtime* pRuntime, uint64_t uAfterEventId, "
+         "size_t iLimit, xwork_error* pError)"),
+        "xwork_tool_catalog* xworkRuntimeToolCatalogSnapshot(xwork_runtime* pRuntime)",
+        ("bool xworkRuntimeReadTaskOutput(xwork_runtime* pRuntime, uint64_t uTaskId, uint64_t uStdoutOffset, "
+         "uint64_t uStderrOffset, uint64_t uResultOffset, size_t iMaxBytes, xwork_task_output* pOutput, xwork_error* pError)"),
+        ("bool xworkRuntimeReadTaskEvents(xwork_runtime* pRuntime, uint64_t uTaskId, uint64_t uAfterRevision, "
+         "xwork_task_event* pEvents, size_t iCapacity, size_t* piCount, uint64_t* puNextRevision, bool* pbHistoryLost, xwork_error* pError)"),
+        ("xwork_result xworkRuntimeWaitTasks(xwork_runtime* pRuntime, const uint64_t* puTaskIds, "
+         "size_t iTaskCount, xwork_task_wait_mode eMode, uint64_t uDeadline, xcancel* pCancel, uint64_t* puCompletedTaskId, xwork_error* pError)"),
+        ("bool xworkRuntimeCreateScheduledTask(xwork_runtime* pRuntime, const xwork_scheduled_task_config* pConfig, uint64_t* puTaskId, xwork_error* pError)"),
+        "bool xworkRuntimeStartScheduledTask(xwork_runtime* pRuntime, uint64_t uTaskId, xwork_error* pError)",
+        ("bool xworkRuntimeFinishScheduledTask(xwork_runtime* pRuntime, uint64_t uTaskId, "
+         "xwork_result eResult, const char* sResult, xwork_error* pError)"),
+        "bool xworkRuntimeCancelTask(xwork_runtime* pRuntime, uint64_t uTaskId, xwork_error* pError)",
+        "bool xworkRuntimeReleaseTask(xwork_runtime* pRuntime, uint64_t uTaskId, xwork_error* pError)",
+        ("bool xworkRuntimeRestoreTask(xwork_runtime* pRuntime, const xwork_task_info* pInfo, "
+         "uint64_t* puTaskId, xwork_error* pError)"),
+    ],
+    "ToolCatalog": [
+        "xwork_tool_catalog* xworkToolCatalogRef(xwork_tool_catalog* pCatalog)",
+        "void xworkToolCatalogRelease(xwork_tool_catalog* pCatalog)",
+        "uint64_t xworkToolCatalogGeneration(const xwork_tool_catalog* pCatalog)",
+        "size_t xworkToolCatalogCount(const xwork_tool_catalog* pCatalog)",
+    ],
+    "TaskSnapshot": [
+        "xwork_task_snapshot* xworkTaskSnapshotRef(xwork_task_snapshot* pSnapshot)",
+        "void xworkTaskSnapshotRelease(xwork_task_snapshot* pSnapshot)",
+        "size_t xworkTaskSnapshotCount(const xwork_task_snapshot* pSnapshot)",
+        "bool xworkTaskSnapshotTaskAt(const xwork_task_snapshot* pSnapshot, size_t iIndex, xwork_task_info* pInfo)",
+        "bool xworkTaskSnapshotFind(const xwork_task_snapshot* pSnapshot, uint64_t uTaskId, xwork_task_info* pInfo)",
+        "bool xworkTaskSnapshotStopRequested(const xwork_task_snapshot* pSnapshot, uint64_t uTaskId)",
+    ],
+    "EventSnapshot": [
+        "xwork_event_snapshot* xworkEventSnapshotRef(xwork_event_snapshot* pSnapshot)",
+        "void xworkEventSnapshotRelease(xwork_event_snapshot* pSnapshot)",
+        "size_t xworkEventSnapshotCount(const xwork_event_snapshot* pSnapshot)",
+        "bool xworkEventSnapshotAt(const xwork_event_snapshot* pSnapshot, size_t iIndex, xwork_event* pEvent)",
+        "uint64_t xworkEventSnapshotNextCursor(const xwork_event_snapshot* pSnapshot)",
+        "uint64_t xworkEventSnapshotLatestId(const xwork_event_snapshot* pSnapshot)",
+        "uint64_t xworkEventSnapshotDroppedCount(const xwork_event_snapshot* pSnapshot)",
+        "bool xworkEventSnapshotHistoryLost(const xwork_event_snapshot* pSnapshot)",
+    ],
+    "ScheduledTaskConfig": [
+        "void xworkScheduledTaskConfigInit(xwork_scheduled_task_config* pConfig)",
+    ],
+    "TaskOutput": [
+        "void xworkTaskOutputInit(xwork_task_output* pOutput)",
+        "void xworkTaskOutputUnit(xwork_task_output* pOutput)",
+    ],
+    "TaskInfo": [
+        "void xworkTaskInfoInit(xwork_task_info* pInfo)",
+    ],
+}
+
+RECORDS = {
+    "xwork_runtime_config":
+        "uint32_t uSize;uint32_t uAbiVersion;uint32_t uMaxTasks;uint32_t uMaxCatalogTools;"
+        "size_t iMaxRetainedTaskBytes;uint32_t uMaxSchedules;uint32_t uMaxArtifacts;uint32_t uMaxEvents;"
+        "size_t iMaxRetainedEventBytes;size_t iMaxEventTextBytes;",
+    "xwork_error":
+        "xwork_error_code eCode;char sMessage[1024];xllm_error tModelError;uint32_t uHttpStatus;",
+    "xwork_task_info":
+        "uint32_t uSize;uint32_t uAbiVersion;uint64_t uTaskId;uint64_t uOwnerAgentId;uint64_t uOwnerRunId;"
+        "uint64_t uParentTaskId;xwork_task_kind eKind;xwork_task_state eState;uint64_t uRevision;"
+        "int64_t iCreatedAtUs;int64_t iStartedAtUs;int64_t iEndedAtUs;int64_t iScheduledAtUs;"
+        "bool bExitStatusValid;int32_t iExitCode;int32_t iExitSignal;int32_t iStopReason;"
+        "bool bNoticeTaken;const char* sOwnerSession;const char* sLabel;const char* sNotify;"
+        "const char* sScheduleId;uint64_t uScheduleGeneration;",
+    "xwork_scheduled_task_config":
+        "uint32_t uSize;uint32_t uAbiVersion;uint64_t uOwnerAgentId;uint64_t uOwnerRunId;"
+        "uint64_t uParentTaskId;const char* sOwnerSession;const char* sLabel;const char* sNotify;"
+        "int64_t iScheduledAtUs;const char* sScheduleId;uint64_t uScheduleGeneration;",
+    "xwork_task_event":
+        "uint64_t uTaskId;uint64_t uRevision;xwork_task_event_kind eKind;xwork_task_state eState;"
+        "int64_t iTimestampUs;",
+    "xwork_task_output":
+        "unsigned char* pStdout;size_t iStdoutSize;uint64_t uStdoutStart;uint64_t uStdoutNext;"
+        "bool bStdoutDropped;unsigned char* pStderr;size_t iStderrSize;uint64_t uStderrStart;"
+        "uint64_t uStderrNext;bool bStderrDropped;char* sResult;size_t iResultSize;uint64_t uResultStart;"
+        "uint64_t uResultNext;bool bResultDropped;bool bComplete;",
+    "xwork_event":
+        "xwork_event_kind eKind;uint64_t uAgentTurn;uint32_t uAgentDepth;uint64_t uDelegationId;"
+        "uint64_t uParentAgentTurn;const char* sText;size_t iTextLength;const char* sToolName;"
+        "const char* sToolCallId;const char* sArtifactPath;const char* sModel;"
+        "const char* sProviderRequestId;const char* sProviderCode;const char* sProviderMessage;"
+        "const char* sFinishReason;const char* sRequestFingerprint;size_t iMessageCount;"
+        "size_t iToolDefinitionCount;size_t iResponseToolCallCount;uint32_t uMaxOutputTokens;"
+        "uint32_t uHttpStatus;xllm_error_code eModelErrorCode;bool bSuccess;uint32_t uCompactionAttempt;"
+        "xllm_compaction_quality tCompactionQuality;xllm_usage tUsage;xllm_diagnostics tDiagnostics;"
+        "xllm_session_stats tSessionStats;uint64_t uParentRunId;uint32_t uSchemaVersion;uint64_t uEventId;"
+        "int64_t iOccurredAtUs;uint64_t uAgentId;uint64_t uRunId;uint64_t uTaskId;uint64_t uArtifactId;"
+        "xwork_tool_effects uEffects;bool bEffectApplied;bool bTextTruncated;bool bMetadataTruncated;"
+        "size_t iOriginalTextLength;uint32_t eTaskEvent;uint32_t eTaskKind;uint32_t eTaskState;"
+        "uint64_t uTaskRevision;uint32_t eRecoveryAction;bool bRecoveryAutomatic;bool bRecoveryUncertain;"
+        "uint64_t uUserMessageSequence;",
+}
+
+
+def expected_methods():
+    close = 'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()'
+
+    def getters(stem, fields):
+        for item in fields.split():
+            name, kind = item.split("=")
+            native = name[0].upper() + name[1:]
+            conversion = ' @c_result("cstring")' if kind.startswith("string") else ""
+            yield f'extern "xl6Work{stem}{native}" @no_raise @c_const(0){conversion} get {name}() as {kind}'
+
+    return [
+        'export class Work',
+        ('static extern "xworkRuntimeConfigInit" @header("xlang_xwork.h") @no_raise @c_output(0) func'
+         ' runtimeConfigInit() as RuntimeConfig'),
+        ('static extern "xworkErrorCodeName" @header("xlang_xwork.h") @no_raise @c_result("cstring") func'
+         ' errorCodeName(c_uint code) as string'),
+        'end',
+        ('extern "xl6WorkDropError" @header("xlang_xwork_data.h") @no_raise @nonblocking'
+         ' @c_result("local_drop") func _dropWorkError(WorkError issue)'),
+        ('export extern "xwork_error*" class WorkError @header("xlang_xwork_data.h") @lifetime("owned")'
+         ' @policy("xl6WorkErrorPolicy")'),
+        'native point handle',
+        ('static extern "xworkErrorInit" @no_raise @c_result("owned_view") @factory(0,_dropWorkError)'
+         ' @c_inplace("xwork_error") func open() as WorkError'),
+        'extern "xl6WorkResetError" @no_raise func reset()',
+        'extern "eCode" @c_field get code() as c_uint',
+        'extern "xl6WorkErrorMessage" @no_raise @c_const(0) @c_result("cstring") get message() as string',
+        'extern "uHttpStatus" @c_field get httpStatus() as c_uint',
+        'extern "xl6WorkCopyModelError" @no_raise @c_const(0) func copyModelError(xllm.ModelError output)',
+        close,
+        'end',
+        'export extern "XL6WorkTaskCreation" struct TaskCreation @header("xlang_xwork_data.h")',
+        'uint64 taskId',
+        'bool created',
+        'end',
+        ('extern "xl6WorkDropScheduled" @header("xlang_xwork_data.h") @no_raise @nonblocking'
+         ' @c_result("local_drop") func _dropScheduled(ScheduledTaskConfig config)'),
+        ('export extern "xwork_scheduled_task_config*" class ScheduledTaskConfig'
+         ' @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkScheduledPolicy")'),
+        'native point handle',
+        ('static extern "xworkScheduledTaskConfigInit" @no_raise @c_result("owned_view")'
+         ' @factory(0,_dropScheduled) @c_inplace("xwork_scheduled_task_config") func open() as'
+         ' ScheduledTaskConfig'),
+        'extern "uSize" @c_field get size() as c_uint',
+        'extern "uAbiVersion" @c_field get abiVersion() as c_uint',
+        'extern "uOwnerAgentId" @c_field get ownerAgentId() as uint64',
+        'extern "uOwnerAgentId" @c_field let ownerAgentId(uint64 value)',
+        'extern "uOwnerRunId" @c_field get ownerRunId() as uint64',
+        'extern "uOwnerRunId" @c_field let ownerRunId(uint64 value)',
+        'extern "uParentTaskId" @c_field get parentTaskId() as uint64',
+        'extern "uParentTaskId" @c_field let parentTaskId(uint64 value)',
+        'extern "iScheduledAtUs" @c_field get scheduledAtUs() as int64',
+        'extern "iScheduledAtUs" @c_field let scheduledAtUs(int64 value)',
+        'extern "uScheduleGeneration" @c_field get scheduleGeneration() as uint64',
+        'extern "uScheduleGeneration" @c_field let scheduleGeneration(uint64 value)',
+        close,
+        'end',
+        ('extern "xl6WorkDropTaskInfo" @header("xlang_xwork_data.h") @no_raise @nonblocking'
+         ' @c_result("local_drop") func _dropTaskInfo(TaskInfo info)'),
+        ('export extern "XL6WorkTaskInfo*" class TaskInfo @header("xlang_xwork_data.h") @lifetime("owned")'
+         ' @policy("xl6WorkTaskInfoPolicy")'),
+        'native point handle',
+        ('static extern "xl6WorkInfoInit" @no_raise @c_result("owned_view") @factory(0,_dropTaskInfo)'
+         ' @c_inplace("XL6WorkTaskInfo") func open() as TaskInfo'),
+        *getters("Info",
+                 "size=c_uint abiVersion=c_uint taskId=uint64 ownerAgentId=uint64 ownerRunId=uint64"
+                 " parentTaskId=uint64 kind=c_uint state=c_uint revision=uint64 createdAtUs=int64 startedAtUs=int64"
+                 " endedAtUs=int64 scheduledAtUs=int64 exitStatusValid=bool exitCode=c_int exitSignal=c_int"
+                 " stopReason=c_int noticeTaken=bool ownerSession=string? label=string? notify=string?"
+                 " scheduleId=string? scheduleGeneration=uint64"),
+        close,
+        'end',
+        'export extern "XL6WorkTaskWait" struct TaskWait @header("xlang_xwork_data.h")',
+        'c_int result',
+        'uint64 completedTaskId',
+        'end',
+        'export extern "xwork_task_event" struct TaskEvent @header("xlang_xwork_data.h")',
+        'uint64 uTaskId',
+        'uint64 uRevision',
+        'c_uint eKind',
+        'c_uint eState',
+        'int64 iTimestampUs',
+        'end',
+        ('extern "xl6WorkDropEvents" @header("xlang_xwork_data.h") @no_raise @nonblocking'
+         ' @c_result("local_drop") func _dropTaskEvents(TaskEvents output)'),
+        ('export extern "XL6WorkTaskEvents*" class TaskEvents @header("xlang_xwork_data.h")'
+         ' @lifetime("owned") @policy("xl6WorkTaskEventsPolicy")'),
+        'native point handle',
+        ('static extern "xl6WorkEventsInit" @no_raise @c_result("owned_view") @factory(0,_dropTaskEvents)'
+         ' @c_inplace("XL6WorkTaskEvents") func open() as TaskEvents'),
+        'extern "count" @c_field get count() as c_size',
+        'extern "nextRevision" @c_field get nextRevision() as uint64',
+        'extern "historyLost" @c_field get historyLost() as bool',
+        'extern "xl6WorkTaskEventAt" @no_raise @c_const(0) @c_output(2,1) func at(c_size index) as TaskEvent',
+        close,
+        'end',
+        ('extern "xworkTaskOutputUnit" @header("xlang_xwork_data.h") @no_raise @nonblocking'
+         ' @c_result("local_drop") func _dropTaskOutput(TaskOutput output)'),
+        ('export extern "xwork_task_output*" class TaskOutput @header("xlang_xwork_data.h")'
+         ' @lifetime("owned") @policy("xl6WorkTaskOutputPolicy")'),
+        'native point handle',
+        ('static extern "xworkTaskOutputInit" @no_raise @c_result("owned_view") @factory(0,_dropTaskOutput)'
+         ' @c_inplace("xwork_task_output") func open() as TaskOutput'),
+        'extern "xl6WorkResetOutput" @no_raise func reset()',
+        ('extern "xl6WorkStdout" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func'
+         ' stdoutBytes() as bytes'),
+        'extern "iStdoutSize" @c_field get stdoutSize() as c_size',
+        'extern "uStdoutStart" @c_field get stdoutStart() as uint64',
+        'extern "uStdoutNext" @c_field get stdoutNext() as uint64',
+        'extern "bStdoutDropped" @c_field get stdoutDropped() as bool',
+        ('extern "xl6WorkStderr" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func'
+         ' stderrBytes() as bytes'),
+        'extern "iStderrSize" @c_field get stderrSize() as c_size',
+        'extern "uStderrStart" @c_field get stderrStart() as uint64',
+        'extern "uStderrNext" @c_field get stderrNext() as uint64',
+        'extern "bStderrDropped" @c_field get stderrDropped() as bool',
+        ('extern "xl6WorkResult" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func'
+         ' resultBytes() as bytes'),
+        'extern "iResultSize" @c_field get resultSize() as c_size',
+        'extern "uResultStart" @c_field get resultStart() as uint64',
+        'extern "uResultNext" @c_field get resultNext() as uint64',
+        'extern "bResultDropped" @c_field get resultDropped() as bool',
+        'extern "bComplete" @c_field get complete() as bool',
+        close,
+        'end',
+        ('extern "xworkRuntimeRelease" @header("xlang_xwork_data.h") @no_raise func _dropRuntime(Runtime'
+         ' value)'),
+        ('export extern "xwork_runtime*" class Runtime @header("xlang_xwork_data.h") @lifetime("owned")'
+         ' @policy("xl6WorkRuntimePolicy")'),
+        'native point handle',
+        ('static extern "xl6WorkOpenDefault" @no_raise @c_null(0,"const xwork_runtime_config*")'
+         ' @c_result("owned_view") @factory(2,0,_dropRuntime) func open(WorkError issue) as Runtime?'),
+        ('static extern "xl6WorkOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(2,0,_dropRuntime)'
+         ' func open(RuntimeConfig limits, WorkError issue) as Runtime?'),
+        'extern "xworkRuntimeTaskCount" @no_raise @c_const(0) get taskCount() as c_size',
+        'extern "xworkRuntimeScheduleCount" @no_raise get scheduleCount() as c_size',
+        'extern "xworkRuntimeArtifactCount" @no_raise get artifactCount() as c_size',
+        'extern "xworkRuntimeMcpServerCount" @no_raise get mcpServerCount() as c_size',
+        ('extern "xl6WorkCatalog" @no_raise @c_result("owned_view") @factory(1,0,_dropToolCatalog) func'
+         ' toolCatalogSnapshot() as ToolCatalog?'),
+        ('extern "xl6WorkTasks" @no_raise @c_result("owned_view") @factory(3,0,_dropTaskSnapshot) func'
+         ' taskSnapshot(uint64 ownerAgentId, WorkError issue) as TaskSnapshot?'),
+        ('extern "xl6WorkEvents" @no_raise @c_result("owned_view") @factory(4,0,_dropEventSnapshot) func'
+         ' eventSnapshot(uint64 afterEventId, c_size limit, WorkError issue) as EventSnapshot?'),
+        ('extern "xl6WorkCreateTask" @no_raise @c_pack(3,"XL6WorkTaskStrings",2,4)'
+         ' @c_pack_field(3,"label",2,"c_string") @c_pack_field(3,"session",3,"c_string")'
+         ' @c_pack_field(3,"notify",4,"c_string") @c_pack_field(3,"schedule",5,"c_string") func'
+         ' createScheduledTask(ScheduledTaskConfig config, WorkError issue, string label, string?'
+         ' ownerSession=null, string? notify=null, string? scheduleId=null) as TaskCreation'),
+        ('extern "xworkRuntimeStartScheduledTask" @no_raise func startScheduledTask(uint64 taskId, WorkError'
+         ' issue) as bool'),
+        ('extern "xworkRuntimeFinishScheduledTask" @no_raise @c_cstr(2) func finishScheduledTask(uint64'
+         ' taskId, c_int result, string text, WorkError issue) as bool'),
+        ('extern "xl6WorkFinishEmpty" @no_raise @c_null(3,"const char*") func finishScheduledTask(uint64'
+         ' taskId, c_int result, WorkError issue) as bool'),
+        ('extern "xl6WorkRestoreTask" @no_raise @c_const(1) func restoreTask(TaskInfo info, WorkError issue)'
+         ' as TaskCreation'),
+        'extern "xworkRuntimeCancelTask" @no_raise func cancelTask(uint64 taskId, WorkError issue) as bool',
+        'extern "xworkRuntimeReleaseTask" @no_raise func releaseTask(uint64 taskId, WorkError issue) as bool',
+        ('extern "xworkRuntimeReadTaskOutput" @no_raise func readTaskOutput(uint64 taskId, uint64'
+         ' stdoutOffset, uint64 stderrOffset, uint64 resultOffset, c_size maxBytes, TaskOutput output,'
+         ' WorkError issue) as bool'),
+        ('extern "xl6WorkReadEvents" @no_raise func readTaskEvents(uint64 taskId, uint64 afterRevision,'
+         ' TaskEvents output, c_size capacity, WorkError issue) as bool'),
+        ('extern "xl6WorkWaitDefault" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const'
+         ' uint64_t*","value") @c_null(5,"xvalue*") @c_output(7,1) func waitTasks(array<uint64> ids, int'
+         ' count, c_uint mode, uint64 deadline, WorkError issue) as TaskWait'),
+        ('extern "xl6WorkWait" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const'
+         ' uint64_t*","value") @c_output(7,1) func waitTasks(array<uint64> ids, int count, c_uint mode, uint64'
+         ' deadline, CancellationToken token, WorkError issue) as TaskWait'),
+        ('extern "xl6WorkRetainRuntime" @no_raise @c_result("owned_view") @factory(1,0,_dropRuntime) func'
+         ' retain() as Runtime?'),
+        close,
+        'end',
+        ('extern "xworkToolCatalogRelease" @header("xlang_xwork_data.h") @no_raise func'
+         ' _dropToolCatalog(ToolCatalog value)'),
+        ('export extern "xwork_tool_catalog*" class ToolCatalog @header("xlang_xwork_data.h")'
+         ' @lifetime("owned") @policy("xl6WorkToolCatalogPolicy")'),
+        'native point handle',
+        'extern "xworkToolCatalogGeneration" @no_raise @c_const(0) get generation() as uint64',
+        'extern "xworkToolCatalogCount" @no_raise @c_const(0) get count() as c_size',
+        ('extern "xl6WorkRetainToolCatalog" @no_raise @c_result("owned_view") @factory(1,0,_dropToolCatalog)'
+         ' func retain() as ToolCatalog?'),
+        close,
+        'end',
+        ('extern "xworkTaskSnapshotRelease" @header("xlang_xwork_data.h") @no_raise func'
+         ' _dropTaskSnapshot(TaskSnapshot value)'),
+        ('export extern "xwork_task_snapshot*" class TaskSnapshot @header("xlang_xwork_data.h")'
+         ' @lifetime("owned") @policy("xl6WorkTaskSnapshotPolicy")'),
+        'native point handle',
+        'extern "xworkTaskSnapshotCount" @no_raise @c_const(0) get count() as c_size',
+        ('extern "xworkTaskSnapshotStopRequested" @no_raise @c_const(0) func stopRequested(uint64 taskId) as'
+         ' bool'),
+        'extern "xl6WorkTaskAt" @no_raise func taskAt(c_size index, TaskInfo output) as bool',
+        'extern "xl6WorkFind" @no_raise func find(uint64 taskId, TaskInfo output) as bool',
+        ('extern "xl6WorkRetainTaskSnapshot" @no_raise @c_result("owned_view")'
+         ' @factory(1,0,_dropTaskSnapshot) func retain() as TaskSnapshot?'),
+        close,
+        'end',
+        ('extern "xl6WorkDropEvent" @header("xlang_xwork_data.h") @no_raise @nonblocking'
+         ' @c_result("local_drop") func _dropEvent(RuntimeEvent output)'),
+        ('export extern "XL6WorkEvent*" class RuntimeEvent @header("xlang_xwork_data.h") @lifetime("owned")'
+         ' @policy("xl6WorkEventPolicy")'),
+        'native point handle',
+        ('static extern "xl6WorkEventInit" @no_raise @c_result("owned_view") @factory(0,_dropEvent)'
+         ' @c_inplace("XL6WorkEvent") func open() as RuntimeEvent'),
+        'extern "xl6WorkEventHasText" @no_raise @c_const(0) get hasText() as bool',
+        ('extern "xl6WorkEventText" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func'
+         ' textBytes() as bytes'),
+        *getters("Event",
+                 "kind=c_uint agentTurn=uint64 agentDepth=c_uint delegationId=uint64 parentAgentTurn=uint64"
+                 " textLength=c_size toolName=string? toolCallId=string? artifactPath=string? model=string?"
+                 " providerRequestId=string? providerCode=string? providerMessage=string? finishReason=string?"
+                 " requestFingerprint=string? messageCount=c_size toolDefinitionCount=c_size"
+                 " responseToolCallCount=c_size maxOutputTokens=c_uint httpStatus=c_uint modelErrorCode=c_uint"
+                 " success=bool compactionAttempt=c_uint parentRunId=uint64 schemaVersion=c_uint eventId=uint64"
+                 " occurredAtUs=int64 agentId=uint64 runId=uint64 taskId=uint64 artifactId=uint64 effects=uint64"
+                 " effectApplied=bool textTruncated=bool metadataTruncated=bool originalTextLength=c_size"
+                 " taskEvent=c_uint taskKind=c_uint taskState=c_uint taskRevision=uint64 recoveryAction=c_uint"
+                 " recoveryAutomatic=bool recoveryUncertain=bool userMessageSequence=uint64"),
+        'extern "xl6WorkEventStats" @no_raise @c_const(0) func copyStats(sessions.SessionStats output)',
+        ('extern "xl6WorkEventQuality" @no_raise @c_const(0) func copyQuality(sessions.CompactionQuality'
+         ' output)'),
+        'extern "xl6WorkEventUsage" @no_raise @c_const(0) get usage() as xllm.Usage',
+        *getters("Event",
+                 "diagnosticAttemptCount=c_uint diagnosticMaxAttempts=c_uint diagnosticRetryAfterMs=c_uint"
+                 " diagnosticRetryable=bool diagnosticRetryExhausted=bool diagnosticResponseStarted=bool"
+                 " diagnosticModelDataDelivered=bool diagnosticReusedConnection=bool diagnosticContextAttached=bool"
+                 " diagnosticToolCallDropped=bool diagnosticTransportStatus=c_int diagnosticSystemError=c_int"
+                 " diagnosticStartedMs=uint64 diagnosticConnectedMs=uint64 diagnosticRequestSentMs=uint64"
+                 " diagnosticFirstByteMs=uint64 diagnosticFirstTokenMs=uint64 diagnosticHeadersMs=uint64"
+                 " diagnosticCompletedMs=uint64 diagnosticConnectDurationMs=uint64"
+                 " diagnosticTimeToFirstByteMs=uint64 diagnosticTransferDurationMs=uint64"
+                 " diagnosticTotalDurationMs=uint64 diagnosticRequestBytes=uint64 diagnosticResponseBodyBytes=uint64"
+                 " diagnosticContextDeadlineMs=uint64 diagnosticEffectiveTimeoutMs=uint64"
+                 " diagnosticTransportError=string diagnosticTransportPhase=string diagnosticContextStatus=string"
+                 " diagnosticDialect=string diagnosticIdempotencyKeyPresent=bool"),
+        close,
+        'end',
+        ('extern "xworkEventSnapshotRelease" @header("xlang_xwork_data.h") @no_raise func'
+         ' _dropEventSnapshot(EventSnapshot value)'),
+        ('export extern "xwork_event_snapshot*" class EventSnapshot @header("xlang_xwork_data.h")'
+         ' @lifetime("owned") @policy("xl6WorkEventSnapshotPolicy")'),
+        'native point handle',
+        'extern "xl6WorkEventAt" @no_raise func at(c_size index, RuntimeEvent output) as bool',
+        'extern "xworkEventSnapshotCount" @no_raise @c_const(0) get count() as c_size',
+        'extern "xworkEventSnapshotNextCursor" @no_raise @c_const(0) get nextCursor() as uint64',
+        'extern "xworkEventSnapshotLatestId" @no_raise @c_const(0) get latestId() as uint64',
+        'extern "xworkEventSnapshotDroppedCount" @no_raise @c_const(0) get droppedCount() as uint64',
+        'extern "xworkEventSnapshotHistoryLost" @no_raise @c_const(0) get historyLost() as bool',
+        ('extern "xl6WorkRetainEventSnapshot" @no_raise @c_result("owned_view")'
+         ' @factory(1,0,_dropEventSnapshot) func retain() as EventSnapshot?'),
+        close,
+        'end',
+    ]
+
+
+def provider_contract(vendor, adapter, unit):
+    if (vendor.count("xwork_task_event arrEvents[16];") != 1
+            or adapter.count("xwork_task_event items[16];") != 1):
+        raise ValueError("review task history ring and output capacity together")
+    # The TinyCC compatibility definitions must cover every compiler-specific branch.
+    if (vendor.count("__GNUC__") != 6 or vendor.count("__clang__") != 6
+            or vendor.count("#elif defined(__GNUC__) || defined(__clang__)") != 6):
+        raise ValueError("review source provider atomic branches")
+    names = re.findall(r"\b(__atomic_\w+)\(", vendor)
+    if names != ["__atomic_add_fetch", "__atomic_load_n", "__atomic_store_n", "__atomic_add_fetch",
+                 "__atomic_sub_fetch", "__atomic_compare_exchange_n"]:
+        raise ValueError("review source provider atomics")
+    prefix, suffix = unit.split('#include "../vendor/xwork.h"')
+    for name in {"__GNUC__", *names}:
+        if prefix.count("#define " + name) != 1 or suffix.count("#undef " + name) != 1:
+            raise ValueError(f"missing scoped TinyCC definition for {name}")
+    for header in set(re.findall(r"^#include (<.*>)", vendor, re.M)) - {"<intrin.h>"}:
+        if "#include " + header not in prefix.split("#define __GNUC__")[0] and header not in {
+                "<stdint.h>", "<stddef.h>", "<stdbool.h>"}:
+            raise ValueError(f"review TinyCC system header {header}")
 
 
 def language_mapping(table, source):
     lines = [s.strip() for s in source.splitlines() if s.strip()]
-    expected = ["import xllm", 'import "xllm-session" as sessions', "import xhttp", 'import "xhttp-client" as client']
+    expected = ["import concurrent", "import xllm", 'import "xllm-session" as sessions', "import xhttp", 'import "xhttp-client" as client']
     constants = {}
-    types = {k: "c_uint" for k in table["enumerators"] if k.startswith("XWORK_ERROR_")}
+    types = {k: "c_uint" for k in table["enumerators"]
+             if k.startswith(("XWORK_ERROR_", "XWORK_TASK_", "XWORK_EVENT_", "XWORK_RECOVERY_"))}
+    types.update({k: "c_int" for k in table["enumerators"] if k.startswith("XWORK_RESULT_")})
+    for k in table["enumerators"].keys() | table["macros"].keys():
+        if k.startswith("XWORK_TOOL_EFFECT_"):
+            types[k] = "uint64"
     for k in table["macros"]:
         if re.fullmatch(r"XWORK_VERSION_(MAJOR|MINOR|PATCH)", k):
             types[k] = "c_int"
         if k.startswith(("XWORK_EVENT_", "XWORK_ARTIFACT_READ_")) or k == "XWORK_ABI_VERSION":
             types[k] = "c_uint"
     for line in lines:
-        if match := re.fullmatch(r"export const (\w+) (\w+) = (\d+)", line):
+        if match := re.fullmatch(r"export const (\w+) (\w+) = (-?\d+)", line):
             kind, k, value = match.groups()
             if k in constants or types.get(k) != kind:
                 raise ValueError(f"unexpected xwork constant {line}")
@@ -51,21 +471,32 @@ def language_mapping(table, source):
         kind, key = field.split()
         fields[key] = {"size_t": "c_size", "uint32_t": "c_uint"}[kind]
         expected.append(f"{fields[key]} {key}")
-    expected.extend(["end", "export class Work"])
-    signatures = {
-        "xworkRuntimeConfigInit": ("void xworkRuntimeConfigInit(xwork_runtime_config* pConfig)",
-                                   "@c_output(0) func runtimeConfigInit() as RuntimeConfig"),
-        "xworkErrorCodeName": ("const char* xworkErrorCodeName(xwork_error_code eCode)",
-                               '@c_result("cstring") func errorCodeName(c_uint code) as string'),
-    }
-    mapping = {}
-    for symbol, (signature, method) in signatures.items():
-        if single(table["functions"][symbol]) != f"XRT_API {signature};":
-            raise ValueError(f"changed xwork declaration {symbol}")
-        mapping[symbol] = dict(c=signature, language=method, owner="Work")
-        expected.append(f'static extern "{symbol}" @header("xlang_xwork.h") @no_raise {method}')
-    if lines != [*expected, "end"]:
+    expected.append("end")
+    for name, spec in RECORDS.items():
+        row, = table["records"][name]
+        if row["fieldDeclarations"] != spec.rstrip(";").split(";"):
+            raise ValueError(f"changed xwork layout {name}")
+    methods = expected_methods()
+    if lines != expected + methods:
         raise ValueError("unexpected xwork package declarations")
+    mapping = {}
+    for owner, declarations in SIGNATURES.items():
+        first = next(i for i, line in enumerate(methods) if re.search(rf"\bclass {owner}\b", line))
+        members = methods[first + 1:methods.index("end", first)]
+        for signature in declarations:
+            name = signature.split("(", 1)[0].split()[-1]
+            actual = " ".join(single(table["functions"][name]).split()).replace("( ", "(")
+            if actual != f"XRT_API {signature};":
+                raise ValueError(f"changed xwork declaration {name}")
+            suffix = name.removeprefix("xwork")
+            if owner != "Work":
+                suffix = suffix.removeprefix(owner)
+            method = {"Create": "open", "ErrorInit": "open", "Init": "open", "Unit": "close",
+                      "Ref": "retain", "Release": "close"}.get(suffix, suffix[0].lower() + suffix[1:])
+            entries = [line for line in members if f" {method}(" in line]
+            if not entries or name in mapping:
+                raise ValueError(f"missing or duplicate xwork entry {owner}.{method}")
+            mapping[name] = dict(c=signature, language=entries, owner=owner)
     return mapping, constants, fields
 
 
@@ -114,9 +545,15 @@ def audit(xrt, sdk, out):
         raise ValueError("unexpected xwork Core modules")
     source = PACKAGE / "src/xwork.xl"
     mapping, constants, config = language_mapping(table, source.read_text(encoding="utf8"))
+    provider_contract((PACKAGE / "vendor/xwork.h").read_text(encoding="utf8"),
+                      (PACKAGE / "include/xlang_xwork_data.h").read_text(encoding="utf8"),
+                      (PACKAGE / "native/xwork.c").read_text(encoding="utf8"))
     abi = out / "package_abi.c"
     code = declaration_probe(table, constants, include='#include "xlang_xwork.h"', api="XRT_API")
-    write_text(abi, code + "TYPE(xwork_error_code, unsigned int);\nTYPE(uint32_t, unsigned int);\n")
+    for name in ("xwork_error_code", "xwork_event_kind", "xwork_recovery_action", "xwork_task_kind",
+                 "xwork_task_state", "xwork_task_wait_mode", "xwork_task_event_kind", "xllm_error_code", "uint32_t"):
+        code += f"TYPE({name}, unsigned int);\n"
+    write_text(abi, code + "TYPE(xwork_result, int);\nTYPE(int32_t, int);\nTYPE(xwork_tool_effects, uint64_t);\n")
     flags = ["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-O2", "-I", sdk]
     flags.extend("-D" + m for m in sorted(set(modules).union(*(v["modules"] for v in headers.values()))))
     for name in PEERS:

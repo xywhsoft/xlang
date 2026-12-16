@@ -1,0 +1,66 @@
+import "xwork" as w
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto limits = w.Work.runtimeConfigInit()
+    limits.uMaxTasks = 1
+    auto runtime = w.Runtime.open(limits, issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = w.ScheduledTaskConfig.open()
+    assert config.abiVersion == w.XWORK_ABI_VERSION and config.size > 0
+    config.ownerAgentId = uint64(7)
+    config.ownerRunId = uint64(91)
+    config.parentTaskId = uint64(600)
+    config.scheduledAtUs = int64(1234567)
+    config.scheduleGeneration = uint64(4)
+    auto made = runtime.createScheduledTask(config, issue, "书目" + "检查", "本地", "notice", "index")
+    if not made.created then throw RuntimeError issue.message end
+    auto id = made.taskId
+    assert id > 0 and runtime.taskCount == 1
+    config.close()
+    auto pending = runtime.taskSnapshot(uint64(7), issue)
+    auto missing = runtime.taskSnapshot(uint64(8), issue)
+    if pending == null or missing == null then throw RuntimeError issue.message end
+    assert pending.count == 1 and missing.count == 0
+    assert not runtime.releaseTask(id, issue) and issue.code == w.XWORK_ERROR_CONTEXT
+    assert not runtime.finishScheduledTask(id, w.XWORK_RESULT_OK, issue)
+    assert issue.code == w.XWORK_ERROR_CONTEXT
+    assert runtime.startScheduledTask(id, issue)
+    auto running = runtime.taskSnapshot(uint64(0), issue)
+    if running == null then throw RuntimeError issue.message end
+    assert runtime.finishScheduledTask(id, w.XWORK_RESULT_OK, "complete", issue)
+    auto complete = runtime.taskSnapshot(uint64(0), issue)
+    if complete == null then throw RuntimeError issue.message end
+    assert runtime.releaseTask(id, issue) and runtime.taskCount == 0
+    runtime.close()
+    auto info = w.TaskInfo.open()
+    assert info.taskId == 0 and info.label == null
+    assert info.size > 0 and info.abiVersion == w.XWORK_ABI_VERSION
+    assert pending.taskAt(c_size(0), info)
+    pending.close()
+    assert not missing.find(id, info)
+    missing.close()
+    assert info.taskId == id and info.ownerAgentId == 7 and info.ownerRunId == 91
+    assert info.parentTaskId == 600 and info.scheduleGeneration == 4
+    assert info.state == w.XWORK_TASK_PENDING and info.kind == w.XWORK_TASK_SCHEDULED
+    assert info.scheduledAtUs == 1234567 and info.createdAtUs > 0 and info.startedAtUs == 0
+    assert info.endedAtUs == 0 and not info.exitStatusValid and not info.noticeTaken
+    assert info.exitCode == 0 and info.exitSignal == 0 and info.stopReason == 0
+    assert (info.label ?? "") == "书目检查" and (info.notify ?? "") == "notice"
+    assert (info.ownerSession ?? "") == "本地" and (info.scheduleId ?? "") == "index"
+    auto prior = info.revision
+    assert running.find(id, info) and info.state == w.XWORK_TASK_RUNNING
+    assert info.startedAtUs > 0 and info.revision > prior
+    running.close()
+    assert complete.find(id, info) and info.state == w.XWORK_TASK_SUCCEEDED
+    assert info.endedAtUs > 0 and complete.taskAt(c_size(0), info)
+    assert not complete.taskAt(c_size(1), info) and not complete.find(uint64(0), info)
+    complete.close()
+    assert (info.label ?? "") == "书目检查"
+    auto saved = info.scheduleId
+    info.close()
+    assert (saved ?? "") == "index"
+    issue.close()
+    println("xwork scheduled task transitions, lookup and retained strings passed")
+    return 0
+end

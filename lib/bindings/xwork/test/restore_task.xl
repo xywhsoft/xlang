@@ -1,0 +1,56 @@
+import "xwork" as w
+
+func check(bool started)
+    auto issue = w.WorkError.open()
+    auto runtime = w.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = w.ScheduledTaskConfig.open()
+    auto original = runtime.createScheduledTask(config, issue, "record", "source")
+    assert original.created
+    config.close()
+    auto id = original.taskId
+    if started then assert runtime.startScheduledTask(id, issue) end
+    auto frozen = runtime.taskSnapshot(uint64(0), issue)
+    if frozen == null then throw RuntimeError issue.message end
+    auto info = w.TaskInfo.open()
+    assert frozen.find(id, info)
+    frozen.close()
+    runtime.close()
+
+    auto target = w.Runtime.open(issue)
+    if target == null then throw RuntimeError issue.message end
+    auto restored = target.restoreTask(info, issue)
+    assert restored.created and restored.taskId == id and target.taskCount == 1
+    auto duplicate = target.restoreTask(info, issue)
+    assert not duplicate.created and duplicate.taskId == 0
+    assert issue.code == w.XWORK_ERROR_CONTEXT and target.taskCount == 1
+    auto current = target.taskSnapshot(uint64(0), issue)
+    if current == null then throw RuntimeError issue.message end
+    assert current.find(id, info)
+    assert (info.label ?? "") == "record" and (info.ownerSession ?? "") == "source"
+    current.close()
+    auto events = w.TaskEvents.open()
+    assert target.readTaskEvents(id, uint64(0), events, c_size(10), issue)
+    assert events.at(c_size(0)).eKind == w.XWORK_TASK_EVENT_RESTORED
+    assert events.historyLost
+    if started then
+        assert info.state == w.XWORK_TASK_LOST and events.count == 2
+        assert events.at(c_size(1)).eState == w.XWORK_TASK_LOST
+    else
+        assert info.state == w.XWORK_TASK_PENDING and events.count == 1
+        assert target.startScheduledTask(id, issue)
+        assert target.finishScheduledTask(id, w.XWORK_RESULT_OK, issue)
+    end
+    events.close()
+    assert target.releaseTask(id, issue)
+    info.close()
+    target.close()
+    issue.close()
+end
+
+func main(...) as int
+    check(false)
+    check(true)
+    println("xwork pending and interrupted restoration passed")
+    return 0
+end

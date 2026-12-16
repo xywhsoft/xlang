@@ -1,0 +1,13 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+
+    // 空运行时还没有任务和计划。
+    println(runtime.taskCount, runtime.scheduleCount)
+    runtime.close()
+    issue.close()
+    return 0
+end

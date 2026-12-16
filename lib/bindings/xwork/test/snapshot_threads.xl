@@ -1,0 +1,73 @@
+import concurrent
+import "xwork" as w
+
+func reader(w.TaskSnapshot list, w.EventSnapshot page, w.TaskInfo foreign, Event ready, Event go) as func() as int
+    return func() as int
+        auto tasks = list.retain()
+        auto events = page.retain()
+        if tasks == null or events == null then return 1 end
+        bool denied = false
+        try
+            list.taskAt(c_size(0), foreign)
+        catch Error
+            denied = true
+        end
+        if not denied then return 2 end
+        auto info = w.TaskInfo.open()
+        auto row = w.RuntimeEvent.open()
+        ready.set()
+        if not go.wait(5000) then return 3 end
+        for i in range(64)
+            auto refA = tasks.retain()
+            auto refB = events.retain()
+            if refA == null or refB == null then return 4 end
+            assert refA.count == 1 and refB.count == 1
+            assert refA.taskAt(c_size(0), info) and refB.at(c_size(0), row)
+            assert info.state == w.XWORK_TASK_PENDING and info.taskId == row.taskId
+            assert not refA.stopRequested(info.taskId)
+            refA.close()
+            refB.close()
+        end
+        tasks.close()
+        events.close()
+        assert (info.label ?? "") == "first" and row.textBytes() == b"first"
+        info.close()
+        row.close()
+        return 0
+    end
+end
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto runtime = w.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = w.ScheduledTaskConfig.open()
+    auto made = runtime.createScheduledTask(config, issue, "first")
+    assert made.created
+    config.close()
+    auto tasks = runtime.taskSnapshot(uint64(0), issue)
+    auto events = runtime.eventSnapshot(uint64(0), c_size(0), issue)
+    if tasks == null or events == null then throw RuntimeError issue.message end
+    auto target = w.TaskInfo.open()
+    auto ready1 = Event()
+    auto ready2 = Event()
+    auto go1 = Event()
+    auto go2 = Event()
+    auto first = thread(reader(tasks, events, target, ready1, go1))
+    auto second = thread(reader(tasks, events, target, ready2, go2))
+    assert ready1.wait(5000) and ready2.wait(5000)
+    assert target.taskId == 0
+    target.close()
+    tasks.close()
+    events.close()
+    assert runtime.cancelTask(made.taskId, issue)
+    assert runtime.releaseTask(made.taskId, issue)
+    runtime.close()
+    issue.close()
+    go1.set()
+    go2.set()
+    assert first.waitTimeout(8000) and second.waitTimeout(8000)
+    assert first.wait() and second.wait() and first.exitCode() == 0 and second.exitCode() == 0
+    println("xwork task and event snapshot readers outlive the runtime passed")
+    return 0
+end

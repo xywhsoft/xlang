@@ -1,0 +1,61 @@
+import "xwork" as w
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto limits = w.Work.runtimeConfigInit()
+    limits.uAbiVersion = 9
+    assert w.Runtime.open(limits, issue) == null
+    assert issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+    limits.uAbiVersion = w.XWORK_ABI_VERSION
+    limits.iMaxRetainedEventBytes = c_size(1)
+    assert w.Runtime.open(limits, issue) == null
+    limits.iMaxRetainedEventBytes = c_size(0)
+    limits.uMaxTasks = 1
+    auto runtime = w.Runtime.open(limits, issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = w.ScheduledTaskConfig.open()
+    assert not runtime.createScheduledTask(config, issue, "").created
+    assert issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+    config.scheduledAtUs = int64(-1)
+    assert not runtime.createScheduledTask(config, issue, "bad").created
+    config.scheduledAtUs = int64(0)
+    assert not runtime.createScheduledTask(config, issue, "bad", scheduleId="id").created
+    config.scheduleGeneration = uint64(7)
+    assert not runtime.createScheduledTask(config, issue, "bad").created
+    config.scheduleGeneration = uint64(0)
+    bool denied = false
+    try
+        runtime.createScheduledTask(config, issue, "ok", notify="a\0b")
+    catch Error
+        denied = true
+    end
+    assert denied and runtime.taskCount == 0
+    auto created = runtime.createScheduledTask(config, issue, "ready")
+    assert created.created and issue.code == w.XWORK_ERROR_NONE
+    auto rejected = runtime.createScheduledTask(config, issue, "full")
+    assert not rejected.created and rejected.taskId == 0 and issue.code == w.XWORK_ERROR_LIMIT
+    assert runtime.startScheduledTask(created.taskId, issue)
+    assert not runtime.startScheduledTask(created.taskId, issue)
+    assert not runtime.finishScheduledTask(created.taskId, c_int(99), issue)
+    denied = false
+    try
+        runtime.finishScheduledTask(created.taskId, w.XWORK_RESULT_OK, "a\0b", issue)
+    catch Error
+        denied = true
+    end
+    assert denied and runtime.finishScheduledTask(created.taskId, w.XWORK_RESULT_ERROR, "bad", issue)
+    assert runtime.releaseTask(created.taskId, issue)
+    assert not runtime.cancelTask(created.taskId, issue) and not runtime.releaseTask(created.taskId, issue)
+    config.close()
+    runtime.close()
+    denied = false
+    try
+        runtime.taskSnapshot(uint64(0), issue)
+    catch Error
+        denied = true
+    end
+    assert denied
+    issue.close()
+    println("xwork ABI, limits, invalid strings and released owners passed")
+    return 0
+end

@@ -1,0 +1,56 @@
+import "xwork" as w
+import "xllm" as m
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto limits = w.Work.runtimeConfigInit()
+    limits.uMaxTasks = 65537
+    assert w.Runtime.open(limits, issue) == null
+    assert issue.code == w.XWORK_ERROR_INVALID_ARGUMENT and issue.httpStatus == 0
+    assert issue.message == "invalid runtime configuration ABI or resource limit"
+    auto model = m.ModelError.open()
+    issue.copyModelError(model)
+    assert model.code == m.XLLM_ERROR_NONE and model.httpStatus == 0
+    model.close()
+    auto runtime = w.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    assert issue.code == w.XWORK_ERROR_NONE and issue.message == ""
+    auto held = runtime.retain()
+    runtime.close()
+    if held == null then throw RuntimeError "retain" end
+    assert held.taskCount == 0 and held.artifactCount == 0
+    assert held.scheduleCount == 0 and held.mcpServerCount == 0
+    auto tools = held.toolCatalogSnapshot()
+    auto tasks = held.taskSnapshot(uint64(0), issue)
+    auto events = held.eventSnapshot(uint64(0), c_size(0), issue)
+    held.close()
+    if tasks == null or events == null or tools == null then throw RuntimeError issue.message end
+    auto generation = tools.retain()
+    auto page = events.retain()
+    auto list = tasks.retain()
+    tasks.close()
+    events.close()
+    tools.close()
+    if page == null or list == null or generation == null then throw RuntimeError "retain" end
+    assert generation.count == 0 and generation.generation == 1
+    assert list.count == 0 and not list.stopRequested(uint64(1))
+    assert page.count == 0 and page.nextCursor == 0 and page.latestId == 0
+    assert page.droppedCount == 0 and not page.historyLost
+    generation.close()
+    list.close()
+    page.close()
+    limits.uMaxTasks = 2
+    auto second = w.Runtime.open(limits, issue)
+    if second == null then throw RuntimeError issue.message end
+    assert second.eventSnapshot(uint64(0), c_size(1025), issue) == null
+    assert issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+    assert issue.message == "invalid runtime event snapshot request"
+    assert second.eventSnapshot(uint64(1), c_size(1), issue) == null
+    assert issue.message == "event cursor is ahead of this runtime"
+    issue.reset()
+    assert issue.code == w.XWORK_ERROR_NONE and issue.message == ""
+    second.close()
+    issue.close()
+    println("xwork retained runtime, snapshots and diagnostics passed")
+    return 0
+end

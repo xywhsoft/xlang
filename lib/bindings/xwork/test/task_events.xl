@@ -1,0 +1,85 @@
+import "xllm-session" as sessions
+import "xwork" as w
+
+func main(...) as int
+    auto limits = w.Work.runtimeConfigInit()
+    limits.uMaxEvents = 2
+    auto issue = w.WorkError.open()
+    auto runtime = w.Runtime.open(limits, issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = w.ScheduledTaskConfig.open()
+    auto made = runtime.createScheduledTask(config, issue, "count")
+    if not made.created then throw RuntimeError issue.message end
+    config.close()
+    auto id = made.taskId
+    auto log = w.TaskEvents.open()
+    auto zero = uint64(0)
+    auto first = runtime.eventSnapshot(zero, c_size(1), issue)
+    if first == null then throw RuntimeError issue.message end
+    assert runtime.startScheduledTask(id, issue)
+    assert runtime.finishScheduledTask(id, w.XWORK_RESULT_TIMEOUT, issue)
+    auto full = runtime.eventSnapshot(zero, c_size(1024), issue)
+    if full == null then throw RuntimeError issue.message end
+    assert full.historyLost and full.droppedCount == 1 and full.count == 2
+    assert full.nextCursor == 3 and full.latestId == 3
+    assert first.count == 1 and first.latestId == 1 and not first.historyLost
+    auto follow = runtime.eventSnapshot(first.nextCursor, c_size(1), issue)
+    if follow == null then throw RuntimeError issue.message end
+    assert follow.count == 1 and follow.latestId == 3 and follow.nextCursor == 2 and not follow.historyLost
+    assert runtime.readTaskEvents(id, zero, log, c_size(0), issue)
+    assert log.count == 0 and log.nextRevision == 0
+    assert runtime.readTaskEvents(id, zero, log, c_size(1), issue)
+    assert log.count == 1 and log.nextRevision == 1 and not log.historyLost
+    auto created = log.at(c_size(0))
+    assert runtime.readTaskEvents(id, log.nextRevision, log, c_size(128), issue)
+    assert log.count == 2 and log.nextRevision == 3
+    auto started = log.at(c_size(0))
+    auto done = log.at(c_size(1))
+    assert created.uTaskId == id and created.uRevision == 1 and created.iTimestampUs > 0
+    assert created.eKind == w.XWORK_TASK_EVENT_CREATED and created.eState == w.XWORK_TASK_PENDING
+    assert started.uRevision == 2 and started.eKind == w.XWORK_TASK_EVENT_STATE_CHANGED
+    assert started.eState == w.XWORK_TASK_RUNNING and done.eState == w.XWORK_TASK_TIMED_OUT
+    assert runtime.releaseTask(id, issue)
+    assert not runtime.readTaskEvents(id, uint64(2), log, c_size(1), issue)
+    assert log.count == 0 and log.nextRevision == 2 and not log.historyLost
+    bool rejected = false
+    try
+        log.at(c_size(0))
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    runtime.close()
+    assert first.nextCursor == 1 and full.droppedCount == 1
+    auto row = w.RuntimeEvent.open()
+    assert not row.hasText and row.textBytes().length == 0
+    assert first.at(c_size(0), row)
+    first.close()
+    assert row.eventId == 1 and row.kind == w.XWORK_EVENT_TASK_UPDATED
+    assert row.schemaVersion == w.XWORK_EVENT_SCHEMA_VERSION and row.taskId == id
+    assert row.taskEvent == w.XWORK_TASK_EVENT_CREATED and row.taskKind == w.XWORK_TASK_SCHEDULED
+    assert row.taskState == w.XWORK_TASK_PENDING and row.taskRevision == 1
+    assert row.hasText and row.textLength == 5 and row.textBytes() == b"count"
+    assert row.toolName == null and row.providerMessage == null
+    assert row.usage.uTotalTokens == 0 and row.diagnosticAttemptCount == 0
+    assert row.diagnosticTransportPhase == "" and row.occurredAtUs > 0
+    auto stats = sessions.SessionStats.open()
+    auto quality = sessions.CompactionQuality.open()
+    row.copyStats(stats)
+    row.copyQuality(quality)
+    assert stats.entryCount == 0 and not quality.accepted
+    stats.close()
+    quality.close()
+    assert not follow.at(c_size(1), row) and row.eventId == 1
+    assert follow.at(c_size(0), row) and row.eventId == 2
+    follow.close()
+    assert full.at(c_size(0), row) and full.at(c_size(1), row)
+    full.close()
+    assert row.eventId == 3 and row.taskState == w.XWORK_TASK_TIMED_OUT
+    assert row.taskRevision == 3 and not row.success and row.textBytes() == b"count"
+    row.close()
+    log.close()
+    issue.close()
+    println("xwork task revisions, bounded history and event cursors passed")
+    return 0
+end

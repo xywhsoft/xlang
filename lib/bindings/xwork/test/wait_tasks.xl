@@ -1,0 +1,46 @@
+import concurrent
+import "xwork" as w
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto runtime = w.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = w.ScheduledTaskConfig.open()
+    auto first = runtime.createScheduledTask(config, issue, "first")
+    auto second = runtime.createScheduledTask(config, issue, "second")
+    assert first.created and second.created
+    config.close()
+    array<uint64> ids = [first.taskId, second.taskId]
+    auto timed = runtime.waitTasks(ids, -1, w.XWORK_TASK_WAIT_ANY, uint64(1), issue)
+    assert timed.result == w.XWORK_RESULT_TIMEOUT and timed.completedTaskId == 0
+    assert issue.code == w.XWORK_ERROR_TIMEOUT
+    auto source = CancellationSource()
+    assert source.cancel()
+    auto stopped = runtime.waitTasks(ids, -1, w.XWORK_TASK_WAIT_ALL, uint64(1), source.token, issue)
+    assert stopped.result == w.XWORK_RESULT_CANCELLED and stopped.completedTaskId == 0
+    assert issue.code == w.XWORK_ERROR_CANCELLED
+    assert runtime.cancelTask(second.taskId, issue)
+    auto one = runtime.waitTasks(ids, -1, w.XWORK_TASK_WAIT_ANY, uint64(1), source.token, issue)
+    assert one.result == w.XWORK_RESULT_OK and one.completedTaskId == second.taskId
+    assert issue.code == w.XWORK_ERROR_NONE
+    auto limited = runtime.waitTasks(ids, 1, w.XWORK_TASK_WAIT_ANY, uint64(1), issue)
+    assert limited.result == w.XWORK_RESULT_TIMEOUT
+    auto empty = runtime.waitTasks(ids, 0, w.XWORK_TASK_WAIT_ANY, uint64(1), issue)
+    assert empty.result == w.XWORK_RESULT_ERROR and issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+    auto before = runtime.taskSnapshot(uint64(0), issue)
+    if before == null then throw RuntimeError issue.message end
+    assert before.stopRequested(second.taskId) and not before.stopRequested(first.taskId)
+    assert runtime.cancelTask(first.taskId, issue)
+    assert not before.stopRequested(first.taskId)
+    before.close()
+    auto both = runtime.waitTasks(ids, -1, w.XWORK_TASK_WAIT_ALL, uint64(1), source.token, issue)
+    assert both.result == w.XWORK_RESULT_OK and both.completedTaskId == first.taskId
+    assert runtime.releaseTask(first.taskId, issue)
+    auto error = runtime.waitTasks(ids, -1, w.XWORK_TASK_WAIT_ANY, uint64(1), issue)
+    assert error.result == w.XWORK_RESULT_ERROR and issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+    assert runtime.releaseTask(second.taskId, issue)
+    runtime.close()
+    issue.close()
+    println("xwork wait array, completion precedence and cancellation passed")
+    return 0
+end

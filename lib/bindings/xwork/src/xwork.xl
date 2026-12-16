@@ -1,3 +1,4 @@
+import concurrent
 import xllm
 import "xllm-session" as sessions
 import xhttp
@@ -25,6 +26,60 @@ export const c_uint XWORK_ERROR_TIMEOUT = 10
 export const c_uint XWORK_ERROR_LIMIT = 11
 export const c_uint XWORK_ERROR_RECOVERY_REQUIRED = 12
 
+export const c_int XWORK_RESULT_OK = 0
+export const c_int XWORK_RESULT_ERROR = -1
+export const c_int XWORK_RESULT_CANCELLED = -2
+export const c_int XWORK_RESULT_LIMIT = -3
+export const c_int XWORK_RESULT_TIMEOUT = -4
+export const c_uint XWORK_TASK_PROCESS = 0
+export const c_uint XWORK_TASK_AGENT = 1
+export const c_uint XWORK_TASK_SCHEDULED = 2
+export const c_uint XWORK_TASK_PENDING = 0
+export const c_uint XWORK_TASK_RUNNING = 1
+export const c_uint XWORK_TASK_SUCCEEDED = 2
+export const c_uint XWORK_TASK_FAILED = 3
+export const c_uint XWORK_TASK_CANCELLED = 4
+export const c_uint XWORK_TASK_TIMED_OUT = 5
+export const c_uint XWORK_TASK_LOST = 6
+export const c_uint XWORK_TASK_WAIT_ANY = 0
+export const c_uint XWORK_TASK_WAIT_ALL = 1
+export const c_uint XWORK_TASK_EVENT_CREATED = 0
+export const c_uint XWORK_TASK_EVENT_STATE_CHANGED = 1
+export const c_uint XWORK_TASK_EVENT_CANCEL_REQUESTED = 2
+export const c_uint XWORK_TASK_EVENT_RESTORED = 3
+export const c_uint XWORK_TASK_EVENT_NOTICE_TAKEN = 4
+
+export const c_uint XWORK_EVENT_AGENT_START = 0
+export const c_uint XWORK_EVENT_MODEL_START = 1
+export const c_uint XWORK_EVENT_MODEL_TEXT_DELTA = 2
+export const c_uint XWORK_EVENT_MODEL_REASONING_DELTA = 3
+export const c_uint XWORK_EVENT_MODEL_DONE = 4
+export const c_uint XWORK_EVENT_TOOL_START = 5
+export const c_uint XWORK_EVENT_TOOL_DONE = 6
+export const c_uint XWORK_EVENT_COMPACTION_START = 7
+export const c_uint XWORK_EVENT_COMPACTION_REJECTED = 8
+export const c_uint XWORK_EVENT_COMPACTION_DONE = 9
+export const c_uint XWORK_EVENT_AGENT_DONE = 10
+export const c_uint XWORK_EVENT_ERROR = 11
+export const c_uint XWORK_EVENT_ARTIFACT_CREATED = 12
+export const c_uint XWORK_EVENT_TASK_UPDATED = 13
+export const c_uint XWORK_EVENT_RECOVERY_REQUIRED = 14
+export const c_uint XWORK_EVENT_RECOVERY_RESOLVED = 15
+export const c_uint XWORK_EVENT_RECOVERY_WAIT = 16
+export const c_uint XWORK_RECOVERY_DEFAULT = 0
+export const c_uint XWORK_RECOVERY_RETRY = 1
+export const c_uint XWORK_RECOVERY_RECORD_UNCERTAIN = 2
+export const uint64 XWORK_TOOL_EFFECT_READ = 1
+export const uint64 XWORK_TOOL_EFFECT_WORKSPACE_WRITE = 2
+export const uint64 XWORK_TOOL_EFFECT_PROCESS = 4
+export const uint64 XWORK_TOOL_EFFECT_NETWORK = 8
+export const uint64 XWORK_TOOL_EFFECT_EXTERNAL_SERVICE = 16
+export const uint64 XWORK_TOOL_EFFECT_SECRETS = 32
+export const uint64 XWORK_TOOL_EFFECT_SCHEDULE = 64
+export const uint64 XWORK_TOOL_EFFECT_AGENT_DELEGATION = 128
+export const uint64 XWORK_TOOL_EFFECT_READ_ONLY = 1
+export const uint64 XWORK_TOOL_EFFECT_ALL = 255
+
 export extern "xwork_runtime_config" struct RuntimeConfig @header("xlang_xwork.h")
     c_uint uSize
     c_uint uAbiVersion
@@ -41,4 +96,276 @@ end
 export class Work
     static extern "xworkRuntimeConfigInit" @header("xlang_xwork.h") @no_raise @c_output(0) func runtimeConfigInit() as RuntimeConfig
     static extern "xworkErrorCodeName" @header("xlang_xwork.h") @no_raise @c_result("cstring") func errorCodeName(c_uint code) as string
+end
+
+extern "xl6WorkDropError" @header("xlang_xwork_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropWorkError(WorkError issue)
+
+export extern "xwork_error*" class WorkError @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkErrorPolicy")
+    native point handle
+    static extern "xworkErrorInit" @no_raise @c_result("owned_view") @factory(0,_dropWorkError) @c_inplace("xwork_error") func open() as WorkError
+    extern "xl6WorkResetError" @no_raise func reset()
+    extern "eCode" @c_field get code() as c_uint
+    extern "xl6WorkErrorMessage" @no_raise @c_const(0) @c_result("cstring") get message() as string
+    extern "uHttpStatus" @c_field get httpStatus() as c_uint
+    extern "xl6WorkCopyModelError" @no_raise @c_const(0) func copyModelError(xllm.ModelError output)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6WorkTaskCreation" struct TaskCreation @header("xlang_xwork_data.h")
+    uint64 taskId
+    bool created
+end
+
+extern "xl6WorkDropScheduled" @header("xlang_xwork_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropScheduled(ScheduledTaskConfig config)
+
+export extern "xwork_scheduled_task_config*" class ScheduledTaskConfig @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkScheduledPolicy")
+    native point handle
+    static extern "xworkScheduledTaskConfigInit" @no_raise @c_result("owned_view") @factory(0,_dropScheduled) @c_inplace("xwork_scheduled_task_config") func open() as ScheduledTaskConfig
+    extern "uSize" @c_field get size() as c_uint
+    extern "uAbiVersion" @c_field get abiVersion() as c_uint
+    extern "uOwnerAgentId" @c_field get ownerAgentId() as uint64
+    extern "uOwnerAgentId" @c_field let ownerAgentId(uint64 value)
+    extern "uOwnerRunId" @c_field get ownerRunId() as uint64
+    extern "uOwnerRunId" @c_field let ownerRunId(uint64 value)
+    extern "uParentTaskId" @c_field get parentTaskId() as uint64
+    extern "uParentTaskId" @c_field let parentTaskId(uint64 value)
+    extern "iScheduledAtUs" @c_field get scheduledAtUs() as int64
+    extern "iScheduledAtUs" @c_field let scheduledAtUs(int64 value)
+    extern "uScheduleGeneration" @c_field get scheduleGeneration() as uint64
+    extern "uScheduleGeneration" @c_field let scheduleGeneration(uint64 value)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6WorkDropTaskInfo" @header("xlang_xwork_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropTaskInfo(TaskInfo info)
+
+export extern "XL6WorkTaskInfo*" class TaskInfo @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkTaskInfoPolicy")
+    native point handle
+    static extern "xl6WorkInfoInit" @no_raise @c_result("owned_view") @factory(0,_dropTaskInfo) @c_inplace("XL6WorkTaskInfo") func open() as TaskInfo
+    extern "xl6WorkInfoSize" @no_raise @c_const(0) get size() as c_uint
+    extern "xl6WorkInfoAbiVersion" @no_raise @c_const(0) get abiVersion() as c_uint
+    extern "xl6WorkInfoTaskId" @no_raise @c_const(0) get taskId() as uint64
+    extern "xl6WorkInfoOwnerAgentId" @no_raise @c_const(0) get ownerAgentId() as uint64
+    extern "xl6WorkInfoOwnerRunId" @no_raise @c_const(0) get ownerRunId() as uint64
+    extern "xl6WorkInfoParentTaskId" @no_raise @c_const(0) get parentTaskId() as uint64
+    extern "xl6WorkInfoKind" @no_raise @c_const(0) get kind() as c_uint
+    extern "xl6WorkInfoState" @no_raise @c_const(0) get state() as c_uint
+    extern "xl6WorkInfoRevision" @no_raise @c_const(0) get revision() as uint64
+    extern "xl6WorkInfoCreatedAtUs" @no_raise @c_const(0) get createdAtUs() as int64
+    extern "xl6WorkInfoStartedAtUs" @no_raise @c_const(0) get startedAtUs() as int64
+    extern "xl6WorkInfoEndedAtUs" @no_raise @c_const(0) get endedAtUs() as int64
+    extern "xl6WorkInfoScheduledAtUs" @no_raise @c_const(0) get scheduledAtUs() as int64
+    extern "xl6WorkInfoExitStatusValid" @no_raise @c_const(0) get exitStatusValid() as bool
+    extern "xl6WorkInfoExitCode" @no_raise @c_const(0) get exitCode() as c_int
+    extern "xl6WorkInfoExitSignal" @no_raise @c_const(0) get exitSignal() as c_int
+    extern "xl6WorkInfoStopReason" @no_raise @c_const(0) get stopReason() as c_int
+    extern "xl6WorkInfoNoticeTaken" @no_raise @c_const(0) get noticeTaken() as bool
+    extern "xl6WorkInfoOwnerSession" @no_raise @c_const(0) @c_result("cstring") get ownerSession() as string?
+    extern "xl6WorkInfoLabel" @no_raise @c_const(0) @c_result("cstring") get label() as string?
+    extern "xl6WorkInfoNotify" @no_raise @c_const(0) @c_result("cstring") get notify() as string?
+    extern "xl6WorkInfoScheduleId" @no_raise @c_const(0) @c_result("cstring") get scheduleId() as string?
+    extern "xl6WorkInfoScheduleGeneration" @no_raise @c_const(0) get scheduleGeneration() as uint64
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6WorkTaskWait" struct TaskWait @header("xlang_xwork_data.h")
+    c_int result
+    uint64 completedTaskId
+end
+
+export extern "xwork_task_event" struct TaskEvent @header("xlang_xwork_data.h")
+    uint64 uTaskId
+    uint64 uRevision
+    c_uint eKind
+    c_uint eState
+    int64 iTimestampUs
+end
+
+extern "xl6WorkDropEvents" @header("xlang_xwork_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropTaskEvents(TaskEvents output)
+
+export extern "XL6WorkTaskEvents*" class TaskEvents @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkTaskEventsPolicy")
+    native point handle
+    static extern "xl6WorkEventsInit" @no_raise @c_result("owned_view") @factory(0,_dropTaskEvents) @c_inplace("XL6WorkTaskEvents") func open() as TaskEvents
+    extern "count" @c_field get count() as c_size
+    extern "nextRevision" @c_field get nextRevision() as uint64
+    extern "historyLost" @c_field get historyLost() as bool
+    extern "xl6WorkTaskEventAt" @no_raise @c_const(0) @c_output(2,1) func at(c_size index) as TaskEvent
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xworkTaskOutputUnit" @header("xlang_xwork_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropTaskOutput(TaskOutput output)
+
+export extern "xwork_task_output*" class TaskOutput @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkTaskOutputPolicy")
+    native point handle
+    static extern "xworkTaskOutputInit" @no_raise @c_result("owned_view") @factory(0,_dropTaskOutput) @c_inplace("xwork_task_output") func open() as TaskOutput
+    extern "xl6WorkResetOutput" @no_raise func reset()
+    extern "xl6WorkStdout" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func stdoutBytes() as bytes
+    extern "iStdoutSize" @c_field get stdoutSize() as c_size
+    extern "uStdoutStart" @c_field get stdoutStart() as uint64
+    extern "uStdoutNext" @c_field get stdoutNext() as uint64
+    extern "bStdoutDropped" @c_field get stdoutDropped() as bool
+    extern "xl6WorkStderr" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func stderrBytes() as bytes
+    extern "iStderrSize" @c_field get stderrSize() as c_size
+    extern "uStderrStart" @c_field get stderrStart() as uint64
+    extern "uStderrNext" @c_field get stderrNext() as uint64
+    extern "bStderrDropped" @c_field get stderrDropped() as bool
+    extern "xl6WorkResult" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func resultBytes() as bytes
+    extern "iResultSize" @c_field get resultSize() as c_size
+    extern "uResultStart" @c_field get resultStart() as uint64
+    extern "uResultNext" @c_field get resultNext() as uint64
+    extern "bResultDropped" @c_field get resultDropped() as bool
+    extern "bComplete" @c_field get complete() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xworkRuntimeRelease" @header("xlang_xwork_data.h") @no_raise func _dropRuntime(Runtime value)
+
+export extern "xwork_runtime*" class Runtime @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkRuntimePolicy")
+    native point handle
+    static extern "xl6WorkOpenDefault" @no_raise @c_null(0,"const xwork_runtime_config*") @c_result("owned_view") @factory(2,0,_dropRuntime) func open(WorkError issue) as Runtime?
+    static extern "xl6WorkOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(2,0,_dropRuntime) func open(RuntimeConfig limits, WorkError issue) as Runtime?
+    extern "xworkRuntimeTaskCount" @no_raise @c_const(0) get taskCount() as c_size
+    extern "xworkRuntimeScheduleCount" @no_raise get scheduleCount() as c_size
+    extern "xworkRuntimeArtifactCount" @no_raise get artifactCount() as c_size
+    extern "xworkRuntimeMcpServerCount" @no_raise get mcpServerCount() as c_size
+    extern "xl6WorkCatalog" @no_raise @c_result("owned_view") @factory(1,0,_dropToolCatalog) func toolCatalogSnapshot() as ToolCatalog?
+    extern "xl6WorkTasks" @no_raise @c_result("owned_view") @factory(3,0,_dropTaskSnapshot) func taskSnapshot(uint64 ownerAgentId, WorkError issue) as TaskSnapshot?
+    extern "xl6WorkEvents" @no_raise @c_result("owned_view") @factory(4,0,_dropEventSnapshot) func eventSnapshot(uint64 afterEventId, c_size limit, WorkError issue) as EventSnapshot?
+    extern "xl6WorkCreateTask" @no_raise @c_pack(3,"XL6WorkTaskStrings",2,4) @c_pack_field(3,"label",2,"c_string") @c_pack_field(3,"session",3,"c_string") @c_pack_field(3,"notify",4,"c_string") @c_pack_field(3,"schedule",5,"c_string") func createScheduledTask(ScheduledTaskConfig config, WorkError issue, string label, string? ownerSession=null, string? notify=null, string? scheduleId=null) as TaskCreation
+    extern "xworkRuntimeStartScheduledTask" @no_raise func startScheduledTask(uint64 taskId, WorkError issue) as bool
+    extern "xworkRuntimeFinishScheduledTask" @no_raise @c_cstr(2) func finishScheduledTask(uint64 taskId, c_int result, string text, WorkError issue) as bool
+    extern "xl6WorkFinishEmpty" @no_raise @c_null(3,"const char*") func finishScheduledTask(uint64 taskId, c_int result, WorkError issue) as bool
+    extern "xl6WorkRestoreTask" @no_raise @c_const(1) func restoreTask(TaskInfo info, WorkError issue) as TaskCreation
+    extern "xworkRuntimeCancelTask" @no_raise func cancelTask(uint64 taskId, WorkError issue) as bool
+    extern "xworkRuntimeReleaseTask" @no_raise func releaseTask(uint64 taskId, WorkError issue) as bool
+    extern "xworkRuntimeReadTaskOutput" @no_raise func readTaskOutput(uint64 taskId, uint64 stdoutOffset, uint64 stderrOffset, uint64 resultOffset, c_size maxBytes, TaskOutput output, WorkError issue) as bool
+    extern "xl6WorkReadEvents" @no_raise func readTaskEvents(uint64 taskId, uint64 afterRevision, TaskEvents output, c_size capacity, WorkError issue) as bool
+    extern "xl6WorkWaitDefault" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const uint64_t*","value") @c_null(5,"xvalue*") @c_output(7,1) func waitTasks(array<uint64> ids, int count, c_uint mode, uint64 deadline, WorkError issue) as TaskWait
+    extern "xl6WorkWait" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const uint64_t*","value") @c_output(7,1) func waitTasks(array<uint64> ids, int count, c_uint mode, uint64 deadline, CancellationToken token, WorkError issue) as TaskWait
+    extern "xl6WorkRetainRuntime" @no_raise @c_result("owned_view") @factory(1,0,_dropRuntime) func retain() as Runtime?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xworkToolCatalogRelease" @header("xlang_xwork_data.h") @no_raise func _dropToolCatalog(ToolCatalog value)
+
+export extern "xwork_tool_catalog*" class ToolCatalog @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkToolCatalogPolicy")
+    native point handle
+    extern "xworkToolCatalogGeneration" @no_raise @c_const(0) get generation() as uint64
+    extern "xworkToolCatalogCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6WorkRetainToolCatalog" @no_raise @c_result("owned_view") @factory(1,0,_dropToolCatalog) func retain() as ToolCatalog?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xworkTaskSnapshotRelease" @header("xlang_xwork_data.h") @no_raise func _dropTaskSnapshot(TaskSnapshot value)
+
+export extern "xwork_task_snapshot*" class TaskSnapshot @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkTaskSnapshotPolicy")
+    native point handle
+    extern "xworkTaskSnapshotCount" @no_raise @c_const(0) get count() as c_size
+    extern "xworkTaskSnapshotStopRequested" @no_raise @c_const(0) func stopRequested(uint64 taskId) as bool
+    extern "xl6WorkTaskAt" @no_raise func taskAt(c_size index, TaskInfo output) as bool
+    extern "xl6WorkFind" @no_raise func find(uint64 taskId, TaskInfo output) as bool
+    extern "xl6WorkRetainTaskSnapshot" @no_raise @c_result("owned_view") @factory(1,0,_dropTaskSnapshot) func retain() as TaskSnapshot?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6WorkDropEvent" @header("xlang_xwork_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropEvent(RuntimeEvent output)
+
+export extern "XL6WorkEvent*" class RuntimeEvent @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkEventPolicy")
+    native point handle
+    static extern "xl6WorkEventInit" @no_raise @c_result("owned_view") @factory(0,_dropEvent) @c_inplace("XL6WorkEvent") func open() as RuntimeEvent
+    extern "xl6WorkEventHasText" @no_raise @c_const(0) get hasText() as bool
+    extern "xl6WorkEventText" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func textBytes() as bytes
+    extern "xl6WorkEventKind" @no_raise @c_const(0) get kind() as c_uint
+    extern "xl6WorkEventAgentTurn" @no_raise @c_const(0) get agentTurn() as uint64
+    extern "xl6WorkEventAgentDepth" @no_raise @c_const(0) get agentDepth() as c_uint
+    extern "xl6WorkEventDelegationId" @no_raise @c_const(0) get delegationId() as uint64
+    extern "xl6WorkEventParentAgentTurn" @no_raise @c_const(0) get parentAgentTurn() as uint64
+    extern "xl6WorkEventTextLength" @no_raise @c_const(0) get textLength() as c_size
+    extern "xl6WorkEventToolName" @no_raise @c_const(0) @c_result("cstring") get toolName() as string?
+    extern "xl6WorkEventToolCallId" @no_raise @c_const(0) @c_result("cstring") get toolCallId() as string?
+    extern "xl6WorkEventArtifactPath" @no_raise @c_const(0) @c_result("cstring") get artifactPath() as string?
+    extern "xl6WorkEventModel" @no_raise @c_const(0) @c_result("cstring") get model() as string?
+    extern "xl6WorkEventProviderRequestId" @no_raise @c_const(0) @c_result("cstring") get providerRequestId() as string?
+    extern "xl6WorkEventProviderCode" @no_raise @c_const(0) @c_result("cstring") get providerCode() as string?
+    extern "xl6WorkEventProviderMessage" @no_raise @c_const(0) @c_result("cstring") get providerMessage() as string?
+    extern "xl6WorkEventFinishReason" @no_raise @c_const(0) @c_result("cstring") get finishReason() as string?
+    extern "xl6WorkEventRequestFingerprint" @no_raise @c_const(0) @c_result("cstring") get requestFingerprint() as string?
+    extern "xl6WorkEventMessageCount" @no_raise @c_const(0) get messageCount() as c_size
+    extern "xl6WorkEventToolDefinitionCount" @no_raise @c_const(0) get toolDefinitionCount() as c_size
+    extern "xl6WorkEventResponseToolCallCount" @no_raise @c_const(0) get responseToolCallCount() as c_size
+    extern "xl6WorkEventMaxOutputTokens" @no_raise @c_const(0) get maxOutputTokens() as c_uint
+    extern "xl6WorkEventHttpStatus" @no_raise @c_const(0) get httpStatus() as c_uint
+    extern "xl6WorkEventModelErrorCode" @no_raise @c_const(0) get modelErrorCode() as c_uint
+    extern "xl6WorkEventSuccess" @no_raise @c_const(0) get success() as bool
+    extern "xl6WorkEventCompactionAttempt" @no_raise @c_const(0) get compactionAttempt() as c_uint
+    extern "xl6WorkEventParentRunId" @no_raise @c_const(0) get parentRunId() as uint64
+    extern "xl6WorkEventSchemaVersion" @no_raise @c_const(0) get schemaVersion() as c_uint
+    extern "xl6WorkEventEventId" @no_raise @c_const(0) get eventId() as uint64
+    extern "xl6WorkEventOccurredAtUs" @no_raise @c_const(0) get occurredAtUs() as int64
+    extern "xl6WorkEventAgentId" @no_raise @c_const(0) get agentId() as uint64
+    extern "xl6WorkEventRunId" @no_raise @c_const(0) get runId() as uint64
+    extern "xl6WorkEventTaskId" @no_raise @c_const(0) get taskId() as uint64
+    extern "xl6WorkEventArtifactId" @no_raise @c_const(0) get artifactId() as uint64
+    extern "xl6WorkEventEffects" @no_raise @c_const(0) get effects() as uint64
+    extern "xl6WorkEventEffectApplied" @no_raise @c_const(0) get effectApplied() as bool
+    extern "xl6WorkEventTextTruncated" @no_raise @c_const(0) get textTruncated() as bool
+    extern "xl6WorkEventMetadataTruncated" @no_raise @c_const(0) get metadataTruncated() as bool
+    extern "xl6WorkEventOriginalTextLength" @no_raise @c_const(0) get originalTextLength() as c_size
+    extern "xl6WorkEventTaskEvent" @no_raise @c_const(0) get taskEvent() as c_uint
+    extern "xl6WorkEventTaskKind" @no_raise @c_const(0) get taskKind() as c_uint
+    extern "xl6WorkEventTaskState" @no_raise @c_const(0) get taskState() as c_uint
+    extern "xl6WorkEventTaskRevision" @no_raise @c_const(0) get taskRevision() as uint64
+    extern "xl6WorkEventRecoveryAction" @no_raise @c_const(0) get recoveryAction() as c_uint
+    extern "xl6WorkEventRecoveryAutomatic" @no_raise @c_const(0) get recoveryAutomatic() as bool
+    extern "xl6WorkEventRecoveryUncertain" @no_raise @c_const(0) get recoveryUncertain() as bool
+    extern "xl6WorkEventUserMessageSequence" @no_raise @c_const(0) get userMessageSequence() as uint64
+    extern "xl6WorkEventStats" @no_raise @c_const(0) func copyStats(sessions.SessionStats output)
+    extern "xl6WorkEventQuality" @no_raise @c_const(0) func copyQuality(sessions.CompactionQuality output)
+    extern "xl6WorkEventUsage" @no_raise @c_const(0) get usage() as xllm.Usage
+    extern "xl6WorkEventDiagnosticAttemptCount" @no_raise @c_const(0) get diagnosticAttemptCount() as c_uint
+    extern "xl6WorkEventDiagnosticMaxAttempts" @no_raise @c_const(0) get diagnosticMaxAttempts() as c_uint
+    extern "xl6WorkEventDiagnosticRetryAfterMs" @no_raise @c_const(0) get diagnosticRetryAfterMs() as c_uint
+    extern "xl6WorkEventDiagnosticRetryable" @no_raise @c_const(0) get diagnosticRetryable() as bool
+    extern "xl6WorkEventDiagnosticRetryExhausted" @no_raise @c_const(0) get diagnosticRetryExhausted() as bool
+    extern "xl6WorkEventDiagnosticResponseStarted" @no_raise @c_const(0) get diagnosticResponseStarted() as bool
+    extern "xl6WorkEventDiagnosticModelDataDelivered" @no_raise @c_const(0) get diagnosticModelDataDelivered() as bool
+    extern "xl6WorkEventDiagnosticReusedConnection" @no_raise @c_const(0) get diagnosticReusedConnection() as bool
+    extern "xl6WorkEventDiagnosticContextAttached" @no_raise @c_const(0) get diagnosticContextAttached() as bool
+    extern "xl6WorkEventDiagnosticToolCallDropped" @no_raise @c_const(0) get diagnosticToolCallDropped() as bool
+    extern "xl6WorkEventDiagnosticTransportStatus" @no_raise @c_const(0) get diagnosticTransportStatus() as c_int
+    extern "xl6WorkEventDiagnosticSystemError" @no_raise @c_const(0) get diagnosticSystemError() as c_int
+    extern "xl6WorkEventDiagnosticStartedMs" @no_raise @c_const(0) get diagnosticStartedMs() as uint64
+    extern "xl6WorkEventDiagnosticConnectedMs" @no_raise @c_const(0) get diagnosticConnectedMs() as uint64
+    extern "xl6WorkEventDiagnosticRequestSentMs" @no_raise @c_const(0) get diagnosticRequestSentMs() as uint64
+    extern "xl6WorkEventDiagnosticFirstByteMs" @no_raise @c_const(0) get diagnosticFirstByteMs() as uint64
+    extern "xl6WorkEventDiagnosticFirstTokenMs" @no_raise @c_const(0) get diagnosticFirstTokenMs() as uint64
+    extern "xl6WorkEventDiagnosticHeadersMs" @no_raise @c_const(0) get diagnosticHeadersMs() as uint64
+    extern "xl6WorkEventDiagnosticCompletedMs" @no_raise @c_const(0) get diagnosticCompletedMs() as uint64
+    extern "xl6WorkEventDiagnosticConnectDurationMs" @no_raise @c_const(0) get diagnosticConnectDurationMs() as uint64
+    extern "xl6WorkEventDiagnosticTimeToFirstByteMs" @no_raise @c_const(0) get diagnosticTimeToFirstByteMs() as uint64
+    extern "xl6WorkEventDiagnosticTransferDurationMs" @no_raise @c_const(0) get diagnosticTransferDurationMs() as uint64
+    extern "xl6WorkEventDiagnosticTotalDurationMs" @no_raise @c_const(0) get diagnosticTotalDurationMs() as uint64
+    extern "xl6WorkEventDiagnosticRequestBytes" @no_raise @c_const(0) get diagnosticRequestBytes() as uint64
+    extern "xl6WorkEventDiagnosticResponseBodyBytes" @no_raise @c_const(0) get diagnosticResponseBodyBytes() as uint64
+    extern "xl6WorkEventDiagnosticContextDeadlineMs" @no_raise @c_const(0) get diagnosticContextDeadlineMs() as uint64
+    extern "xl6WorkEventDiagnosticEffectiveTimeoutMs" @no_raise @c_const(0) get diagnosticEffectiveTimeoutMs() as uint64
+    extern "xl6WorkEventDiagnosticTransportError" @no_raise @c_const(0) @c_result("cstring") get diagnosticTransportError() as string
+    extern "xl6WorkEventDiagnosticTransportPhase" @no_raise @c_const(0) @c_result("cstring") get diagnosticTransportPhase() as string
+    extern "xl6WorkEventDiagnosticContextStatus" @no_raise @c_const(0) @c_result("cstring") get diagnosticContextStatus() as string
+    extern "xl6WorkEventDiagnosticDialect" @no_raise @c_const(0) @c_result("cstring") get diagnosticDialect() as string
+    extern "xl6WorkEventDiagnosticIdempotencyKeyPresent" @no_raise @c_const(0) get diagnosticIdempotencyKeyPresent() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xworkEventSnapshotRelease" @header("xlang_xwork_data.h") @no_raise func _dropEventSnapshot(EventSnapshot value)
+
+export extern "xwork_event_snapshot*" class EventSnapshot @header("xlang_xwork_data.h") @lifetime("owned") @policy("xl6WorkEventSnapshotPolicy")
+    native point handle
+    extern "xl6WorkEventAt" @no_raise func at(c_size index, RuntimeEvent output) as bool
+    extern "xworkEventSnapshotCount" @no_raise @c_const(0) get count() as c_size
+    extern "xworkEventSnapshotNextCursor" @no_raise @c_const(0) get nextCursor() as uint64
+    extern "xworkEventSnapshotLatestId" @no_raise @c_const(0) get latestId() as uint64
+    extern "xworkEventSnapshotDroppedCount" @no_raise @c_const(0) get droppedCount() as uint64
+    extern "xworkEventSnapshotHistoryLost" @no_raise @c_const(0) get historyLost() as bool
+    extern "xl6WorkRetainEventSnapshot" @no_raise @c_result("owned_view") @factory(1,0,_dropEventSnapshot) func retain() as EventSnapshot?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

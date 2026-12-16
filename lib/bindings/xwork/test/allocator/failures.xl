@@ -1,0 +1,231 @@
+import "xwork" as work
+
+extern "xl6WorkTestFailAfter" @header("test_allocator.h") @no_raise func failAfter(c_size n)
+extern "xl6WorkTestDisarm" @header("test_allocator.h") @no_raise func disarm() as bool
+extern "xl6WorkTestLive" @header("test_allocator.h") @no_raise func live() as c_size
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func heapFail(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func heapClear()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func heapHit() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func runtimeFailures(work.WorkError issue)
+    for i in range(4)
+        failAfter(c_size(i))
+        auto missing = work.Runtime.open(issue)
+        assert disarm() and missing == null and live() == 0
+        assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+        auto retry = work.Runtime.open(issue)
+        if retry == null then throw RuntimeError issue.message end
+        assert live() == 4
+        retry.close()
+        assert live() == 0
+    end
+end
+
+func taskFailures(work.WorkError issue, work.ScheduledTaskConfig config)
+    // Table, entry, four copied metadata values and the extra command copy.
+    // The final two allocations are for the best-effort event and its text.
+    for i in range(10)
+        auto runtime = work.Runtime.open(issue)
+        if runtime == null then throw RuntimeError issue.message end
+        failAfter(c_size(i))
+        auto created = runtime.createScheduledTask(config, issue, "job", "session", "done", "daily")
+        bool hit = disarm()
+        if i < 7 then
+            assert hit and not created.created and created.taskId == 0
+            assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY and runtime.taskCount == 0
+            created = runtime.createScheduledTask(config, issue, "job", "session", "done", "daily")
+        else
+            assert hit == (i < 9)
+        end
+        assert created.created and created.taskId > 0 and runtime.taskCount == 1
+        assert issue.code == work.XWORK_ERROR_NONE
+        auto events = runtime.eventSnapshot(uint64(0), c_size(2), issue)
+        if events == null then throw RuntimeError issue.message end
+        if i == 7 or i == 8 then
+            assert events.historyLost and events.count == 0 and events.latestId == 1
+            assert events.droppedCount == 1 and events.nextCursor == 0
+        else
+            assert events.count == 1 and not events.historyLost and events.nextCursor == 1
+        end
+        events.close()
+        assert runtime.cancelTask(created.taskId, issue)
+        assert runtime.releaseTask(created.taskId, issue)
+        runtime.close()
+        assert live() == 0
+    end
+end
+
+func readFailures(work.WorkError issue, work.ScheduledTaskConfig config)
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto created = runtime.createScheduledTask(config, issue, "job", "session", "done", "daily")
+    assert created.created
+    auto id = created.taskId
+    auto zero = uint64(0)
+    auto saved = live()
+    for i in range(6)
+        failAfter(c_size(i))
+        auto tasks = runtime.taskSnapshot(zero, issue)
+        assert disarm() and tasks == null and live() == saved
+        assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+    end
+    auto retry = runtime.taskSnapshot(zero, issue)
+    if retry == null then throw RuntimeError issue.message end
+    assert retry.count == 1
+    retry.close()
+    for i in range(2)
+        failAfter(c_size(i))
+        auto events = runtime.eventSnapshot(zero, c_size(1), issue)
+        assert disarm() and events == null and live() == saved
+        assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+    end
+    auto next = runtime.eventSnapshot(zero, c_size(1), issue)
+    if next == null then throw RuntimeError issue.message end
+    assert next.count == 1
+    next.close()
+
+    assert runtime.startScheduledTask(id, issue)
+    saved = live()
+    failAfter(c_size(0))
+    bool finished = runtime.finishScheduledTask(id, work.XWORK_RESULT_OK, "kept", issue)
+    assert disarm() and not finished and live() == saved
+    assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+    assert runtime.finishScheduledTask(id, work.XWORK_RESULT_OK, "kept", issue)
+    auto page = work.TaskOutput.open()
+    saved = live()
+    assert runtime.readTaskOutput(id, zero, zero, zero, c_size(4), page, issue)
+    assert live() == saved + 1 and page.resultBytes() == b"kept"
+    failAfter(c_size(0))
+    bool ok = runtime.readTaskOutput(id, zero, zero, zero, c_size(4), page, issue)
+    assert disarm() and not ok and live() == saved
+    assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY and page.resultSize == 0
+    assert runtime.readTaskOutput(id, zero, zero, zero, c_size(4), page, issue)
+    assert page.resultBytes() == b"kept"
+    page.close()
+    assert runtime.releaseTask(id, issue)
+    runtime.close()
+    assert live() == 0
+end
+
+func hostFailures(work.WorkError issue)
+    bool complete = false
+    int mutexFailures = 0
+    int viewFailures = 0
+    for budget in range(24)
+        bool rejected = false
+        bool injected = false
+        assert heapFail(uint64(budget))
+        try
+            auto runtime = work.Runtime.open(issue)
+            if runtime != null then runtime.close() end
+        catch Error
+            rejected = true
+        finally
+            injected = heapHit()
+            heapClear()
+        end
+        assert live() == 0
+        if not injected then
+            assert not rejected and issue.code == work.XWORK_ERROR_NONE
+            complete = true
+            break
+        end
+        // XRT propagates the allocator error even when the provider returned NULL.
+        assert rejected
+        if issue.code == work.XWORK_ERROR_OUT_OF_MEMORY then
+            mutexFailures += 1
+        else
+            assert issue.code == work.XWORK_ERROR_NONE
+            viewFailures += 1
+        end
+    end
+    assert complete and mutexFailures == 3 and viewFailures == 2
+    auto retry = work.Runtime.open(issue)
+    if retry == null then throw RuntimeError issue.message end
+    retry.close()
+    assert live() == 0
+end
+
+func adoptionFailures(work.WorkError issue)
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto saved = live()
+    bool complete = false
+    for budget in range(24)
+        bool rejected = false
+        bool injected = false
+        assert heapFail(uint64(budget))
+        try
+            auto snapshot = runtime.taskSnapshot(uint64(0), issue)
+            if snapshot != null then snapshot.close() end
+        catch Error
+            rejected = true
+        finally
+            injected = heapHit()
+            heapClear()
+        end
+        assert live() == saved and injected == rejected
+        if not injected then
+            assert budget > 0 and issue.code == work.XWORK_ERROR_NONE
+            complete = true
+            break
+        end
+    end
+    assert complete
+    runtime.close()
+    assert live() == 0
+end
+
+func cycle()
+    auto issue = work.WorkError.open()
+    auto config = work.ScheduledTaskConfig.open()
+    config.scheduleGeneration = uint64(1)
+    runtimeFailures(issue)
+    hostFailures(issue)
+    adoptionFailures(issue)
+    taskFailures(issue, config)
+    readFailures(issue, config)
+    config.close()
+    issue.close()
+    assert live() == 0
+end
+
+func main(...) as int
+    cycle()
+    auto before = heapSnapshot()
+    for i in range(4)
+        cycle()
+    end
+    auto after = heapSnapshot()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount and before.OverflowCount == after.OverflowCount
+    assert before.UnderflowCount == after.UnderflowCount
+    println("xwork provider allocation rollback and retry passed")
+    return 0
+end
