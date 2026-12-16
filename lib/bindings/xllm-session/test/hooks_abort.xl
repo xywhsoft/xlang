@@ -1,0 +1,52 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/plan_summary.xl" import exportConversation
+
+class Aborts
+    int refused = 0
+    string labels = ""
+    s.Compaction? active = null
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = exportConversation(issue)
+    auto events = Aborts()
+    assert writer.setHooks(onEvent=func(s.RoundSession source, s.SessionEvent event)
+        if event.kind == s.XLLM_SESSION_EVENT_COMPACT_ABORT then
+            events.labels += "/" + (event.text ?? "")
+            auto active = events.active
+            if active != null then
+                try
+                    active.abort(issue)
+                catch Error
+                    events.refused += 1
+                end
+            end
+            try
+                writer.close()
+            catch Error
+                events.refused += 1
+            end
+            assert source.entryCount == 4
+        end
+    end)
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    assert not writer.setHooks() and plan.begin(issue)
+    events.active = plan
+    assert not writer.commitCompaction(plan, "short", issue)
+    events.active = null
+    assert events.refused == 2
+    assert plan.abort(issue)
+    plan.close()
+    auto retry = writer.prepareCompaction(true, issue)
+    if retry == null then throw RuntimeError issue.message end
+    retry.close()
+    assert events.labels == "/quality_gate/explicit/destroy" and events.refused == 4
+    assert writer.setHooks() and writer.clear(issue)
+    writer.close()
+    issue.close()
+    println("xllm-session abort callbacks, transaction guard and retry passed")
+    return 0
+end

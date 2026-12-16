@@ -1,0 +1,88 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/plan_summary.xl" import exportConversation
+from "../examples/tool_policy.xl" import rejectCall
+
+func noTools(s.ToolList tools) as bool
+    return true
+end
+
+class Display
+    string value = ""
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = exportConversation(issue)
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    assert plan.begin(issue)
+    auto text = "## Goal\n把筛选后的行导出为纯文本。\n"
+    text = text + "## Constraints & Preferences\n保留表头和行序。\n"
+    text = text + "## Progress\n空选择的导出已验证。\n"
+    text = text + "## Key Decisions\n沿用原始表头和筛选结果的顺序。\n"
+    text = text + "## Next Steps\n检查非空表的列名和中文内容。\n"
+    text = text + "## Critical Context\n非空数据尚未验证。"
+    if not writer.commitCompaction(plan, text, issue) then
+        plan.close()
+        throw RuntimeError issue.message
+    end
+    plan.close()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto worker = thread(func() as int
+        for i in range(2)
+            auto peer = listener.accept(6000)
+            auto buffer = Buffer()
+            while not string.contains(buffer.text(), "\"include_usage\":true}}")
+                auto part = peer.recv(4096, 5000)
+                assert part.length > 0 and buffer.append(part)
+            end
+            assert string.contains(buffer.text(), "short" + string(i + 3))
+            assert not string.contains(buffer.text(), "short" + string(i + 2))
+            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 234\r\nConnection: close\r\n\r\ndata: {\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+            peer.close()
+        end
+        return 0
+    end)
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(4500)
+    config.maxAttempts = c_uint(1)
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto change = Display()
+    assert writer.setHooks(renderSummary=func(s.RoundSession source, s.SummaryView previous, s.RenderMessage work) as bool
+        return work.setContent(change.value)
+    end)
+    for i in range(3)
+        change.value = "short" + string(i)
+        auto request = m.Request.open()
+        assert writer.buildRequestView(request, issue)
+        assert (request.messageContentAt(c_size(0)) ?? "") == change.value
+        auto body = m.Llm.buildRequestJson(client, request, issue)
+        if body == null then throw RuntimeError issue.message end
+        assert string.contains(string(body), change.value)
+        if i > 0 then assert not string.contains(string(body), "short0") end
+        request.close()
+    end
+    assert writer.bindClient(client)
+    client.close()
+    for i in range(2)
+        change.value = "short" + string(i + 3)
+        auto outcome = writer.runWithTools(issue, "continue", noTools, rejectCall)
+        if outcome.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+        assert (outcome.finalText ?? "") == "welcome"
+        outcome.close()
+    end
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    writer.close()
+    issue.close()
+    println("xllm-session changed summary hook serializes fresh text passed")
+    return 0
+end

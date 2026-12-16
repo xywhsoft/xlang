@@ -166,10 +166,43 @@ xllm_result xl6SessionNativeSend(xllm_session*, const char*, const xllm_stream_c
 XL6XllmClient* xl6SessionClientOwner(const xllm_session* writer);
 void xl6SessionSetClientOwner(xllm_session* writer, XL6XllmClient* owner);
 
+typedef struct XL6SessionCallbackOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6SessionCallbackOwner;
+
+typedef struct XL6SessionCallbacks {
+    xllm_session_hooks hooks;
+    XL6SessionCallbackOwner owner;
+    size_t writers;
+} XL6SessionCallbacks;
+
+/* Only binding-created, single-writer sessions reach these helpers.
+ * The immutable hook table is the first member of the retained record. */
+bool xl6SessionCanClose(void* raw);
+bool xl6CompactionCanCall(void* raw);
+static inline XL6SessionCallbacks* xl6SessionCallbacksOf(const xllm_session* writer)
+{
+    return (XL6SessionCallbacks*)xl6SessionNativeHooks(writer);
+}
+
+bool xl6SessionSetHooks(xllm_session* writer, const xllm_session_hooks* hooks, const XL6SessionCallbackOwner* owner);
+void xl6SessionDropHooks(XL6SessionCallbacks* slot);
+
+static inline bool xl6SessionEventStats(const xllm_session_event* event, xllm_session_stats* output)
+{
+    if (!event->pStats) return false;
+    *output = *event->pStats;
+    return true;
+}
+
 static inline void xl6SessionRelease(xllm_session* writer)
 {
     XL6XllmClient* owner = xl6SessionClientOwner(writer);
+    XL6SessionCallbacks* slot = xl6SessionCallbacksOf(writer);
     xllmSessionDestroy(writer);
+    if (slot) xl6SessionDropHooks(slot);
     if (owner) xl6XllmReleaseClient(owner);
 }
 
@@ -222,17 +255,35 @@ static inline bool xl6SessionForwardDriver(xllm_session* writer, const xllm_sess
     return true;
 }
 
-static inline int xl6SessionKeepFork(xllm_session* forked, xllm_session** output)
+/* ForkAt copies the borrowed pointers, then emits SESSION_FORKED on
+ * the child before returning. Its callback may rebind the parent. */
+typedef struct XL6SessionForkRefs {
+    XL6XllmClient* client;
+    XL6SessionCallbacks* callbacks;
+} XL6SessionForkRefs;
+
+static inline bool xl6SessionPrepareFork(const xllm_session* source, XL6SessionForkRefs* held)
 {
-    XL6XllmClient* client = xl6SessionClientOwner(forked);
-    if (client) {
-        if (client->references == SIZE_MAX) {
-            xllmSessionDestroy(forked);
-            *output = NULL;
-            xrtSetErrorKind(XERR_RANGE);
-            return -1;
-        }
-        ++client->references;
+    XL6XllmClient* client = xl6SessionClientOwner(source);
+    XL6SessionCallbacks* slot = xl6SessionCallbacksOf(source);
+    if ((client && client->references == SIZE_MAX) || (slot && slot->writers == SIZE_MAX)) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    if (slot) {
+        if (!slot->owner.Hold(slot->owner.reference.Data)) return false;
+        ++slot->writers;
+    }
+    if (client) ++client->references;
+    *held = (XL6SessionForkRefs){client, slot};
+    return true;
+}
+
+static inline int xl6SessionKeepFork(xllm_session* forked, XL6SessionForkRefs held, xllm_session** output)
+{
+    if (!forked) {
+        if (held.callbacks) xl6SessionDropHooks(held.callbacks);
+        if (held.client) xl6XllmReleaseClient(held.client);
     }
     *output = forked;
     return 0;
@@ -281,12 +332,18 @@ static inline int xl6SessionSend(xllm_session* writer, const char* text,
 
 static inline int xl6SessionFork(const xllm_session* session, xllm_error* issue, xllm_session** output)
 {
-    return xl6SessionKeepFork(xllmSessionFork(session, issue), output);
+    XL6SessionForkRefs held;
+    *output = NULL;
+    if (!xl6SessionPrepareFork(session, &held)) return -1;
+    return xl6SessionKeepFork(xllmSessionFork(session, issue), held, output);
 }
 
 static inline int xl6SessionForkAt(const xllm_session* session, uint64_t through, xllm_error* issue, xllm_session** output)
 {
-    return xl6SessionKeepFork(xllmSessionForkAt(session, through, issue), output);
+    XL6SessionForkRefs held;
+    *output = NULL;
+    if (!xl6SessionPrepareFork(session, &held)) return -1;
+    return xl6SessionKeepFork(xllmSessionForkAt(session, through, issue), held, output);
 }
 
 static inline int xl6SessionTail(const xllm_session* session, xllm_session_tail* output)
@@ -394,13 +451,7 @@ static inline int xl6SessionBuildRequestView(XL6_ForeignView* writer, xllm_reque
     if (ok) {
         size_t before = request->iMessageCount;
         *built = xllmSessionBuildRequestView(session, request, issue);
-        /* The upstream cache key identifies only this ledger. A caller
-         * prefix (possibly from another session) is not covered by it. */
-        if (*built && before && request->pStablePrefixOwner) {
-            request->pStablePrefixOwner = NULL;
-            request->uStablePrefixStamp = 0;
-            request->iStableMessages = 0;
-        }
+        if (*built) xl6SessionCheckPrefix(session, request, before);
         /* A failed render can still append a borrowed prefix. */
         if (added && request->iMessageCount == before && request->pStablePrefixOwner != session)
             ok = xl6XllmRequestDropLoan(request, added);

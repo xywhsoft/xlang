@@ -1,0 +1,27 @@
+import "xllm" as m
+import "xllm-session" as s
+
+// A retained closure owns its writer through a real language capture.
+// Do not close this writer by hand. The module must retire the cycle.
+func oneCycle(m.ModelError issue)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.setHooks(onEvent=func(s.RoundSession source, s.SessionEvent event)
+        assert source.entryCount == writer.entryCount
+    end)
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "cycle")
+    auto forked = writer.fork(issue)
+    if forked == null then throw RuntimeError issue.message end
+    assert forked.entryCount == 1
+    forked.close()
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    for i in range(8)
+        oneCycle(issue)
+    end
+    issue.close()
+    println("xllm-session retained writer callback cycles exercised")
+    return 0
+end

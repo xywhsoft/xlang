@@ -1,0 +1,25 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func addFormat(s.RoundSession source, s.RenderRequest request) as bool
+    // 只给本次请求追加格式要求。返回 false 会让这次构造失败。
+    return request.addTextMessage(m.XLLM_ROLE_USER, "用两行回答")
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "如何给植物浇水？")
+    assert writer.setHooks(renderComplete=addFormat)
+    auto request = m.Request.open()
+    if not writer.buildRequestView(request, issue) then throw RuntimeError issue.message end
+    println(writer.entryCount, request.messageCount)
+    println(request.messageContentAt(c_size(1)) ?? "")
+    // 关闭借用了历史消息的请求之后，再修改钩子。
+    request.close()
+    assert writer.setHooks()
+    writer.close()
+    issue.close()
+    return 0
+end

@@ -1,0 +1,25 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func shorten(s.RoundSession source, uint64 sequence, uint64 turn, c_uint flags, s.RenderMessage work) as c_uint
+    if work.role != m.XLLM_ROLE_USER then return s.XLLM_RENDER_KEEP end
+    assert work.setContent("导出前两列")
+    return s.XLLM_RENDER_MODIFIED
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "请把表格中的第一列和第二列导出")
+    assert writer.setHooks(renderMessage=shorten)
+    auto request = m.Request.open()
+    if not writer.buildRequest(request, issue) then throw RuntimeError issue.message end
+    // work 是供本次渲染使用的副本。对比即将发送的文字和原始记录。
+    println(request.messageContentAt(c_size(0)) ?? "")
+    println(writer.entryContentAt(c_size(0)) ?? "")
+    request.close()
+    writer.close()
+    issue.close()
+    return 0
+end

@@ -97,6 +97,7 @@ typedef struct XL6SessionRunState {
 static bool listTools(void* data, xllm_request* request)
 {
     XL6SessionRunState* state = data;
+    xl6SessionCheckPrefix(state->writer, request, 0);
     if (!xllm_session__hook_enter(state->writer, NULL, "executor.list")) return false;
     bool ok = state->input->list(state->input->listData, request);
     xllm_session__hook_leave(state->writer);
@@ -151,4 +152,24 @@ xllm_result xl6SessionNativeRun(xllm_session* writer, const XL6SessionRunInput* 
     if (state.image) xrtFree((void*)state.image);
     finishAutomatic(writer, manual);
     return result;
+}
+
+const xllm_session_hooks* xl6SessionNativeHooks(const xllm_session* writer)
+{
+    return writer ? writer->pHooks : NULL;
+}
+
+/* A transaction can emit events without a Session method on the call
+ * stack. The writer is still needed after the callback returns. */
+bool xl6SessionCanClose(void* raw)
+{
+    const xllm_session* writer = raw;
+    if (!writer || !writer->bInHook) return true;
+    xrtSetErrorKind(XERR_STATE);
+    return false;
+}
+
+bool xl6CompactionCanCall(void* raw)
+{
+    return xl6SessionCanClose(((xllm_compaction*)raw)->pSession);
 }

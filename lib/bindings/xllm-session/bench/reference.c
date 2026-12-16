@@ -882,3 +882,143 @@ int xllm_sessionRunReference(size_t count, int scenario, const char* url, XllmSe
     sample->Reallocations -= before.Reallocations;
     return ok;
 }
+
+typedef struct HookCount {
+    size_t entries;
+    bool valid;
+} HookCount;
+
+static void countEntry(xllm_session* writer, const xllm_session_event* event, void* data)
+{
+    (void)writer;
+    if (event->eType == XLLM_SESSION_EVENT_ENTRY_ADDED) ++((HookCount*)data)->entries;
+}
+
+static void checkEntry(xllm_session* writer, const xllm_session_event* event, void* data)
+{
+    (void)writer;
+    HookCount* count = data;
+    if (event->eType == XLLM_SESSION_EVENT_ENTRY_ADDED) {
+        if (!event->pStats || event->pStats->uEntryCount != 1) count->valid = false;
+        ++count->entries;
+    }
+}
+
+static xllm_render_action keepWork(xllm_session* writer, uint64_t sequence, uint64_t turn, uint32_t flags,
+                                    xllm_message* work, void* data)
+{
+    (void)writer;
+    (void)sequence;
+    (void)turn;
+    (void)flags;
+    (void)work;
+    (void)data;
+    return XLLM_RENDER_KEEP;
+}
+
+static xllm_render_action skipWork(xllm_session* writer, uint64_t sequence, uint64_t turn, uint32_t flags,
+                                    xllm_message* work, void* data)
+{
+    (void)writer;
+    (void)sequence;
+    (void)turn;
+    (void)flags;
+    (void)work;
+    (void)data;
+    return XLLM_RENDER_SKIP;
+}
+
+static xllm_render_action editWork(xllm_session* writer, uint64_t sequence, uint64_t turn, uint32_t flags,
+                                    xllm_message* work, void* data)
+{
+    (void)writer;
+    (void)sequence;
+    (void)turn;
+    (void)flags;
+    if (!xllmMessageSetContent(work, "edited")) ((HookCount*)data)->valid = false;
+    return XLLM_RENDER_MODIFIED;
+}
+
+static bool keepBridge(xllm_session* writer, const xllm_session_summary* summary, xllm_message* work, void* data)
+{
+    (void)writer;
+    (void)summary;
+    (void)work;
+    (void)data;
+    return true;
+}
+
+static bool addTail(xllm_session* writer, xllm_request* request, void* data)
+{
+    (void)writer;
+    (void)data;
+    return xllmRequestAddTextMessage(request, XLLM_ROLE_USER, "tail");
+}
+
+static bool refuseTail(xllm_session* writer, xllm_request* request, void* data)
+{
+    (void)writer;
+    (void)request;
+    (void)data;
+    return false;
+}
+
+int xllm_sessionHooksReference(size_t count, int scenario, XllmSessionSample* sample)
+{
+    xllm_error issue;
+    xllm_session* writer = xllmSessionCreate(NULL, &issue);
+    HookCount seen = {0, true};
+    xllm_session_hooks events = {.pOnEvent = countEntry, .pUserData = &seen};
+    xllm_session_hooks all = {keepWork, keepBridge, addTail, countEntry, &seen, {0}};
+    xllm_session_hooks active = {.pUserData = &seen};
+    bool ok = writer != NULL;
+    if (scenario >= 138) {
+        uint64_t turn = xllmSessionBeginTurn(writer);
+        ok = ok && turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "text", 0);
+    }
+    if (scenario == 136 || scenario == 143) active.pOnEvent = countEntry;
+    if (scenario == 137) active.pOnEvent = checkEntry;
+    if (scenario == 138) active.pRenderMessage = keepWork;
+    if (scenario == 139) active.pRenderMessage = skipWork;
+    if (scenario == 140) active.pRenderMessage = editWork;
+    if (scenario == 141) active.pRenderComplete = addTail;
+    if (scenario == 142) active.pRenderComplete = refuseTail;
+    if (scenario >= 136) ok = ok && xllmSessionSetHooks(writer, &active);
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 132) {
+            ok = xllmSessionSetHooks(writer, NULL);
+        } else if (scenario == 133 || scenario == 134) {
+            ok = xllmSessionSetHooks(writer, scenario == 133 ? &events : &all) &&
+                 xllmSessionSetHooks(writer, NULL);
+        } else if (scenario == 135) {
+            ok = xllmSessionSetHooks(writer, (i & 1) ? &all : &events);
+        } else if (scenario == 136 || scenario == 137) {
+            uint64_t turn = xllmSessionBeginTurn(writer);
+            ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "text", 0) &&
+                 xllmSessionClear(writer, &issue);
+        } else if (scenario == 143) {
+            xllm_session* child = xllmSessionFork(writer, &issue);
+            ok = child && xllmSessionEntryCount(child) == 1;
+            xllmSessionDestroy(child);
+        } else {
+            xllm_request request;
+            xllmRequestInit(&request);
+            bool built = xllmSessionBuildRequestView(writer, &request, &issue);
+            size_t expected = scenario == 139 ? 0u : (scenario == 141 ? 2u : 1u);
+            ok = request.iMessageCount == expected && (scenario == 142
+                ? (!built && issue.eCode == XLLM_ERROR_HOOK) : built);
+            xllmRequestUnit(&request);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    if (scenario == 136 || scenario == 137) ok = ok && seen.entries == count;
+    xllmSessionDestroy(writer);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok && seen.valid;
+}

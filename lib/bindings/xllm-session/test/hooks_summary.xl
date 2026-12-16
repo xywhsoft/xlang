@@ -1,0 +1,42 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/plan_summary.xl" import exportConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = exportConversation(issue)
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    assert plan.begin(issue)
+    auto text = "## Goal\n把筛选后的行导出为纯文本。\n"
+    text = text + "## Constraints & Preferences\n保留表头和行序。\n"
+    text = text + "## Progress\n空选择的导出已验证。\n"
+    text = text + "## Key Decisions\n沿用原始表头和筛选结果的顺序。\n"
+    text = text + "## Next Steps\n检查非空表的列名和中文内容。\n"
+    text = text + "## Critical Context\n非空数据尚未验证。"
+    if not writer.commitCompaction(plan, text, issue) then
+        plan.close()
+        throw RuntimeError issue.message
+    end
+    plan.close()
+    auto request = m.Request.open()
+    assert writer.setHooks(renderSummary=func(s.RoundSession source, s.SummaryView previous, s.RenderMessage work) as bool
+        assert previous.throughSequence == 2 and previous.generation == 1
+        assert (previous.text ?? "") == text and source.currentTurn == 2
+        return work.setContent("replacement")
+    end)
+    assert writer.buildRequest(request, issue)
+    assert request.messageCount == 3 and (request.messageContentAt(c_size(0)) ?? "") == "replacement"
+    assert (writer.summaryText ?? "") == text
+    request.close()
+    assert writer.setHooks(renderSummary=func(s.RoundSession source, s.SummaryView previous, s.RenderMessage work) as bool
+        return false
+    end)
+    auto noSummary = m.Request.open()
+    assert writer.buildRequestView(noSummary, issue) and noSummary.messageCount == 2
+    noSummary.close()
+    writer.close()
+    issue.close()
+    println("xllm-session summary replacement and omission passed")
+    return 0
+end

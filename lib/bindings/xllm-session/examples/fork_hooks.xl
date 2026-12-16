@@ -1,0 +1,30 @@
+import "xllm" as m
+import "xllm-session" as s
+
+class Progress
+    int entries = 0
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto original = s.Session.open(issue)
+    if original == null then throw RuntimeError issue.message end
+    auto progress = Progress()
+    assert original.setHooks(onEvent=func(s.RoundSession source, s.SessionEvent event)
+        if event.kind == s.XLLM_SESSION_EVENT_ENTRY_ADDED then progress.entries += 1 end
+    end)
+    auto turn = original.beginTurn()
+    assert original.addText(turn, m.XLLM_ROLE_USER, "把图表改为横向")
+    auto branch = original.fork(issue)
+    if branch == null then throw RuntimeError issue.message end
+    // 两条分支共享同一份计数。单独移除原会话的钩子。
+    assert original.setHooks()
+    assert original.addText(turn, m.XLLM_ROLE_ASSISTANT, "已改为横向")
+    original.close()
+    println(progress.entries)
+    assert branch.addText(turn, m.XLLM_ROLE_ASSISTANT, "先比较横向和纵向")
+    println(progress.entries)
+    branch.close()
+    issue.close()
+    return 0
+end

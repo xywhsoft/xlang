@@ -1,0 +1,42 @@
+import "xllm" as m
+import "xllm-session" as s
+
+class Seen
+    int count = 0
+    s.SessionEvent? last = null
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto seen = Seen()
+    auto stats = s.SessionStats.open()
+    assert writer.setHooks(onEvent=func(s.RoundSession source, s.SessionEvent event)
+        seen.count += 1
+        seen.last = event
+        assert event.getStats(stats)
+        assert stats.entryCount == source.entryCount
+    end)
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "start")
+    assert seen.count >= 2
+    auto last = seen.last
+    if last == null then throw RuntimeError "no event" end
+    bool expired = false
+    try
+        last.kind
+    catch Error
+        expired = true
+    end
+    assert expired
+    int before = seen.count
+    assert writer.setHooks()
+    assert writer.clear(issue)
+    assert seen.count == before
+    writer.close()
+    stats.close()
+    issue.close()
+    println("xllm-session event snapshot and hook removal passed")
+    return 0
+end

@@ -21,10 +21,25 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((70, 96), (92, 45)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((70, 96), (93, 67)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
+
+    def test_session_hook_lifetime_and_signatures(self):
+        source, table = self.units["xllm-session"]
+        for record in ("xllm_session_event", "xllm_session_summary", "xllm_session_hooks"):
+            damaged = copy.deepcopy(table)
+            damaged["records"][record][0]["fieldDeclarations"].reverse()
+            with self.assertRaises(ValueError):
+                language_mapping("xllm-session", damaged, source)
+        for before, after in (('1,"pUserData",2,"optional"', '1,"pUserData",2'),
+                              ('"pRenderSummary",1,"owned_callback"', '"pRenderSummary",0,"owned_callback"'),
+                              ('@scope("uint8_t")', ''),
+                              ('func(RoundSession, SessionEvent)', 'func(Session, SessionEvent)')):
+            self.assertIn(before, source)
+            with self.assertRaises(ValueError):
+                language_mapping("xllm-session", table, source.replace(before, after))
 
     def test_executor_callbacks_and_outputs(self):
         for product, record in (("xllm", "xllm_executor"), ("xllm", "xllm_executor_ctx"),

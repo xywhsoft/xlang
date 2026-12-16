@@ -888,6 +888,141 @@ func runFailures(m.ModelError issue)
     assert live() == 0 and modelLive() == 0
 end
 
+class HookCalls
+    int observed = 0
+end
+
+func keepMessage(s.RoundSession source, uint64 sequence, uint64 turn, c_uint flags, s.RenderMessage message) as c_uint
+    return s.XLLM_RENDER_KEEP
+end
+
+func keepSummary(s.RoundSession source, s.SummaryView summary, s.RenderMessage message) as bool
+    return true
+end
+
+func keepRequest(s.RoundSession source, s.RenderRequest request) as bool
+    return true
+end
+
+func hookFailures(m.ModelError issue)
+    auto original = HookCalls()
+    auto changed = HookCalls()
+    auto old = func(s.RoundSession source, s.SessionEvent event)
+        if event.kind == s.XLLM_SESSION_EVENT_ENTRY_ADDED then original.observed += 1 end
+    end
+    auto replacement = func(s.RoundSession source, s.SessionEvent event)
+        if event.kind == s.XLLM_SESSION_EVENT_ENTRY_ADDED then changed.observed += 1 end
+    end
+    bool complete = false
+    for budget in range(64)
+        auto writer = s.Session.open(issue)
+        if writer == null then throw RuntimeError issue.message end
+        assert writer.setHooks(onEvent=old)
+        bool rejected = false
+        bool injected = false
+        bool accepted = false
+        assert heapFail(uint64(budget))
+        try
+            accepted = writer.setHooks(keepMessage, keepSummary, keepRequest, replacement)
+        catch Error
+            rejected = true
+        finally
+            injected = heapHit()
+            heapClear()
+        end
+        assert injected == (budget < 13) and rejected == injected and accepted != injected
+        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "message")
+        if injected then
+            assert original.observed == budget + 1 and changed.observed == 0
+        else
+            assert original.observed == budget and changed.observed == 1 and not rejected
+            complete = true
+        end
+        writer.close()
+        assert live() == 0 and modelLive() == 0
+        if complete then break end
+    end
+    assert complete
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "input")
+    assert writer.setHooks(keepMessage, keepSummary, keepRequest)
+    auto before = live()
+    auto modelBefore = modelLive()
+    for op in range(3)
+        complete = false
+        for budget in range(64)
+            bool rejected = false
+            bool injected = false
+            bool ok = false
+            auto request = m.Request.open()
+            arm(op, budget)
+            try
+                ok = writer.buildRequestView(request, issue)
+            catch Error
+                rejected = true
+            finally
+                injected = disarm(op, budget)
+            end
+            int limit = 2
+            if op == 1 then limit = 3 end
+            if op == 2 then limit = 1 end
+            assert injected == (budget < limit)
+            assert rejected == (op != 1 and injected) and ok != injected
+            if not injected then
+                assert request.messageCount == 1 and issue.code == m.XLLM_ERROR_NONE
+            elseif op == 0 and budget == 1 then
+                // The provider's final pair check maps allocation failure to protocol failure.
+                assert request.messageCount == 1 and issue.code == m.XLLM_ERROR_PROTOCOL
+            else
+                assert request.messageCount == 0
+                if op == 2 then
+                    assert issue.code == m.XLLM_ERROR_NONE
+                else
+                    assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+                end
+            end
+            request.close()
+            assert live() == before and modelLive() == modelBefore
+            if not injected then
+                assert not rejected and ok
+                complete = true
+                break
+            end
+        end
+        assert complete
+    end
+    for op in range(3)
+        complete = false
+        for budget in range(36)
+            bool rejected = false
+            bool injected = false
+            s.Session? child = null
+            arm(op, budget)
+            try
+                child = writer.fork(issue)
+            catch Error
+                rejected = true
+            finally
+                injected = disarm(op, budget)
+            end
+            if child != null then
+                assert not injected and not rejected and child.entryCount == 1
+                child.close()
+                complete = true
+            else
+                assert injected and (rejected or issue.code == m.XLLM_ERROR_OUT_OF_MEMORY)
+            end
+            assert live() == before and modelLive() == modelBefore
+            if complete then break end
+        end
+        assert complete
+    end
+    assert writer.setHooks()
+    writer.close()
+    assert live() == 0 and modelLive() == 0
+end
+
 func main(...) as int
     modelInstall()
     auto issue = m.ModelError.open()
@@ -987,6 +1122,7 @@ func main(...) as int
     driverFailures(issue)
     borrowFailures(issue)
     runFailures(issue)
+    hookFailures(issue)
     modelReset()
     issue.close()
     budget.close()

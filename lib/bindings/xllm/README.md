@@ -60,7 +60,7 @@
 - `Request.moveTools()` 只移交自己拥有的工具表。请求只要还借用了工具，就不能移交整张表。先 `clearTools()` 会同时清除借用的和后来追加的工具。
 - `addMessageView` 追加一条消息。`setToolsView` 替换整个工具表，传入空表也可清空。两者都复制外层记录，保留对底层内容的引用。检查返回值，失败时原有内容仍然有效。
 - 将同一个只读对象传给多个请求后即可关闭该对象。每个请求会单独保留引用，直到它关闭或工具表被替换。这些操作都在创建线程完成。
-- 来自 `xllm-session` 的 `Session.buildRequestView` 借用会话历史。用完请求前请保持所有来源会话存活且不变。若要跨越会话变更继续使用请求，请用 `Session.buildRequest` 复制。用法见 [会话第 38 至 40 课](../xllm-session/README.md#借用还是复制)。
+- 来自 `xllm-session` 的 `Session.buildRequestView` 借用会话历史。用完请求前请保持所有来源会话存活且不变。若要跨越会话变更继续使用请求，请用 `Session.buildRequest` 复制。渲染回调只能通过传入的 `RenderRequest` 追加内容。在回调中通过别名再访问正在构造的 `Request` 会被拒绝。用法见 [会话第 38 至 40 课](../xllm-session/README.md#借用还是复制)。
 - 工具执行器使用版本常量 `XLLM_EXECUTOR_ABI_VERSION` 和结果标志 `XLLM_EXECUTOR_RESULT_EFFECT_APPLIED`。在 [会话第 41 至 44 课](../xllm-session/README.md#用工具完成多轮请求) 中练习列举工具、处理结果、暂停和恢复。
 
 ## 读写和释放

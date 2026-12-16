@@ -47,7 +47,9 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                               "viewRepeat", "viewTwo", "viewReject", "viewReplace",
                               "plainCount", "viewCount", "twoViewCount",
                               "runPolicy", "runUnbound", "runEmpty", "runLate", "runListError",
-                              "runExecuteError", "runText", "runImage"),
+                              "runExecuteError", "runText", "runImage",
+                              "hookEmpty", "hookInstall", "hookAll", "hookReplace", "hookEvent", "hookStats",
+                              "hookKeep", "hookSkip", "hookRewrite", "hookTail", "hookRefuse", "hookFork"),
              "xllm-session-loopback": ("boundDispatch", "boundComplete", "boundSend", "runLoop", "runPause"),
              "xllm-session-files": ("saveFile", "loadFile", "recoverFile", "attachJournal",
                                     "flushFile", "checkpointFile")}

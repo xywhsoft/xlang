@@ -42,6 +42,7 @@ typedef struct XL6XllmRequest {
     XL6XllmLenders* lenders;
     XL6XllmSharedTools* tools;
     XL6XllmRequestLoan* loans;
+    bool active;
 } XL6XllmRequest;
 
 int xl6XllmRequestOpen(xllm_request** output)
@@ -52,6 +53,7 @@ int xl6XllmRequestOpen(xllm_request** output)
         xrtSetErrorKind(XERR_MEMORY);
         return -1;
     }
+    item->active = false;
     item->loans = NULL;
     item->lenders = NULL;
     item->tools = NULL;
@@ -244,13 +246,17 @@ void xl6XllmRequestDropLoans(xllm_request* request)
     while (owner->loans) detachLoan(owner);
 }
 
-/* Each request operation is synchronous on the creator thread. No model
- * callbacks are exposed during a read. Only inspect the stamp inside a
- * successful live writer call, never through an expired payload. */
+/* A render callback can capture the original Request. Refuse re-entry
+ * while a call is using its lender slots. The callback's RenderRequest
+ * is scoped and only offers append operations and scalar counts.
+ * Inspect each borrow stamp inside a live creator-thread writer call. */
 static bool beginRequest(void* raw, void* storage)
 {
-    (void)storage;
-    const XL6XllmRequest* owner = raw;
+    XL6XllmRequest* owner = raw;
+    if (owner->active) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
     for (const XL6XllmRequestLoan* item = owner->loans; item; item = item->next) {
         XL6_ForeignViewCallV1 call = {0};
         if (!xl6ForeignViewCallBeginV1(item->writer, &call, NULL, 0)) return false;
@@ -262,6 +268,8 @@ static bool beginRequest(void* raw, void* storage)
             return false;
         }
     }
+    owner->active = true;
+    ((XL6XllmRequestScope*)storage)->active = &owner->active;
     return true;
 }
 
@@ -275,7 +283,7 @@ static bool requestBusy(const void* raw)
 
 static bool endRequest(void* storage)
 {
-    (void)storage;
+    *((XL6XllmRequestScope*)storage)->active = false;
     return true;
 }
 

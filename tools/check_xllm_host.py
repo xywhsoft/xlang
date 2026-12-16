@@ -596,6 +596,19 @@ def data_mapping(table, expected, functions):
 
 def session_records(table, expected):
     fields = {
+        "xllm_session_event": [
+            "xllm_session_event_type eType", "uint64_t uTurn", "uint64_t uSeqFrom", "uint64_t uSeqTo",
+            "const xllm_session_stats* pStats", "const char* sText",
+        ],
+        "xllm_session_hooks": [
+            "xllm_render_action (*pRenderMessage)(xllm_session*, uint64_t uSequence,\n"
+            "        uint64_t uTurn, uint32_t uEntryFlags, xllm_message* pWork, void* pUserData)",
+            "bool (*pRenderSummary)(xllm_session*, const xllm_session_summary*,\n"
+            "        xllm_message* pWork, void* pUserData)",
+            "bool (*pRenderComplete)(xllm_session*, xllm_request* pRequest, void* pUserData)",
+            "void (*pOnEvent)(xllm_session*, const xllm_session_event* pEvent, void* pUserData)",
+            "void* pUserData", "uint32_t uReserved[4]",
+        ],
         "xllm_session_restore_options": [
             "uint32_t uSize, uAbiVersion", "size_t iMaxSnapshotBytes, iMaxJournalBytes, iMaxValues, iMaxRecords",
             "uint32_t uMaxDepth, uReserved0", "uint64_t uDeadline",
@@ -775,7 +788,7 @@ def session_records(table, expected):
         'extern "xl6NormalizedText" @no_raise @c_const(0) @c_result("cstring") get text() as string',
         'end',
         'extern "xl6SessionDestroyCompaction" @header("xlang_xllm_session_data.h") @no_raise func _dropCompaction(Compaction value)',
-        'export extern "xllm_compaction*" class Compaction @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6CompactionPolicy")',
+        'export extern "xllm_compaction*" class Compaction @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6CompactionPolicy") @scope("uint8_t")',
         'native point handle',
         'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
         'extern "xllmCompactionBegin" @no_raise func begin(xllm.ModelError issue) as bool',
@@ -795,6 +808,65 @@ def session_records(table, expected):
         'end',
         'extern "xl6XllmReleaseCompletion" @header("xlang_xllm_data.h") @no_raise func _dropSessionCompletion(xllm.Completion value)',
         f'extern "xl6SessionRelease" {header} @no_raise func _dropSession(Session value)',
+        'export extern "xllm_message*" class RenderMessage @header("xlang_xllm_session_data.h") @lifetime("callback")',
+        'native point handle',
+        'extern "eRole" @c_field get role() as c_uint',
+        'extern "sContent" @c_field @c_result("cstring") get content() as string?',
+        'extern "sReasoningContent" @c_field @c_result("cstring") get reasoningContent() as string?',
+        'extern "sToolCallId" @c_field @c_result("cstring") get toolCallId() as string?',
+        'extern "sNative" @c_field @c_result("cstring") get nativeJson() as string?',
+        'extern "iPartCount" @c_field get partCount() as c_size',
+        'extern "iToolCallCount" @c_field get toolCallCount() as c_size',
+        'extern "xl6XllmPartKindAt" @no_raise @c_const(0) @c_output(2,1) func partKindAt(c_size index) as c_uint',
+        'extern "xl6XllmPartDataAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"bytes") func partDataAt(c_size index) as bytes',
+        'extern "xl6XllmPartTextAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func partTextAt(c_size index) as string?',
+        'extern "xl6XllmPartNativeTypeAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func partNativeTypeAt(c_size index) as string?',
+        'extern "xl6XllmPartMediaTypeAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func partMediaTypeAt(c_size index) as string?',
+        'extern "xl6XllmPartSourceUrlAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func partSourceUrlAt(c_size index) as string?',
+        'extern "xl6XllmPartDetailAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func partDetailAt(c_size index) as string?',
+        'extern "xl6XllmToolIdAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolIdAt(c_size index) as string?',
+        'extern "xl6XllmToolNameAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolNameAt(c_size index) as string?',
+        'extern "xl6XllmToolArgumentsAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolArgumentsAt(c_size index) as string?',
+        'extern "xllmMessageSetContent" @no_raise @c_cstr(0) func setContent(string text) as bool',
+        'extern "xllmMessageSetReasoning" @no_raise @c_cstr(0) func setReasoning(string text) as bool',
+        'extern "xllmMessageSetReasoning" @no_raise @c_null(1,"const char*") func clearReasoning() as bool',
+        'extern "xllmMessageSetToolCallId" @no_raise @c_cstr(0) func setToolCallId(string id) as bool',
+        'extern "xllmMessageSetToolCallId" @no_raise @c_null(1,"const char*") func clearToolCallId() as bool',
+        'extern "xllmMessageAddToolCall" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) func addToolCall(string id, string name, string argumentsJson) as bool',
+        'extern "xllmMessageAddToolCall" @no_raise @c_cstr(0) @c_cstr(1) @c_null(3,"const char*") func addToolCall(string id, string name) as bool',
+        'extern "xllmMessageAddPart" @no_raise @c_const(1) func addPart(xllm.Part part) as bool',
+        'extern "xllmMessageSetNative" @no_raise @c_cstr(0) func setNative(string json) as bool',
+        'extern "xllmEstimateMessageTokens" @no_raise @c_const(0) func estimateTokens() as uint64',
+        'end',
+        'export extern "const xllm_session_summary*" class SummaryView @header("xlang_xllm_session_data.h") @lifetime("callback")',
+        'native point handle',
+        'extern "sText" @c_field @c_result("cstring") get text() as string?',
+        'extern "uThroughSequence" @c_field get throughSequence() as uint64',
+        'extern "uGeneration" @c_field get generation() as c_uint',
+        'extern "uPromptTokensAtBirth" @c_field get promptTokensAtBirth() as uint64',
+        'extern "uOutputTokensAtBirth" @c_field get outputTokensAtBirth() as uint64',
+        'end',
+        'export extern "xllm_request*" class RenderRequest @header("xlang_xllm_session_data.h") @lifetime("callback")',
+        'native point handle',
+        'extern "iMessageCount" @c_field get messageCount() as c_size',
+        'extern "iToolCount" @c_field get toolCount() as c_size',
+        'extern "xllmRequestAddTextMessage" @no_raise @c_cstr(1) func addTextMessage(c_uint role, string text) as bool',
+        'extern "xllmRequestAddToolResult" @no_raise @c_cstr(0) @c_cstr(1) func addToolResult(string id, string text) as bool',
+        'extern "xllmRequestAddTool" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) func addTool(string name, string description, string parametersJson, bool strict) as bool',
+        'end',
+        'export extern "const xllm_session_event*" class SessionEvent @header("xlang_xllm_session_data.h") @lifetime("callback")',
+        'native point handle',
+        'extern "eType" @c_field get kind() as c_uint',
+        'extern "uTurn" @c_field get turn() as uint64',
+        'extern "uSeqFrom" @c_field get fromSequence() as uint64',
+        'extern "uSeqTo" @c_field get toSequence() as uint64',
+        'extern "sText" @c_field @c_result("cstring") get text() as string?',
+        'extern "xl6SessionEventStats" @no_raise func getStats(SessionStats output) as bool',
+        'end',
+        'export typedef MessageHook = func(RoundSession, uint64, uint64, c_uint, RenderMessage) as c_uint',
+        'export typedef SummaryHook = func(RoundSession, SummaryView, RenderMessage) as bool',
+        'export typedef RequestHook = func(RoundSession, RenderRequest) as bool',
+        'export typedef EventHook = func(RoundSession, SessionEvent)',
         'export extern "xllm_request*" class ToolList @header("xlang_xllm_session_data.h") @lifetime("callback")',
         'native point handle',
         'extern "iMessageCount" @c_field get messageCount() as c_size',
@@ -915,6 +987,7 @@ def session_methods(table, expected, functions):
         'extern "xl6SessionForwardDriver" @no_raise @c_const(1) func forwardDriver(Session source) as bool',
         'extern "xl6SessionDispatchRequest" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func dispatchRequest(xllm.Request request, xllm.ModelError issue) as xllm.Completion',
         'extern "xl6SessionComplete" @no_raise @c_null(1,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(2,0,_dropSessionCompletion) func complete(xllm.ModelError issue) as xllm.Completion',
+        'extern "xl6SessionSetHooks" @no_raise @c_pack(1,"xllm_session_hooks",0,4) @c_pack_callback_group(1,"pUserData",2,"optional") @c_pack_field(1,"pRenderMessage",0,"owned_callback") @c_pack_field(1,"pRenderSummary",1,"owned_callback") @c_pack_field(1,"pRenderComplete",2,"owned_callback") @c_pack_field(1,"pOnEvent",3,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",0) func setHooks(MessageHook? renderMessage=null, SummaryHook? renderSummary=null, RequestHook? renderComplete=null, EventHook? onEvent=null) as bool',
         'extern "xl6SessionRunDefault" @no_raise @c_null(2,"xvalue*") @c_const(7) @c_result("owned_view") @factory(5,0,_dropRunSummary) @c_sync_callback(2,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(3,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(4,-1,0,"first","xlang_xllm_session_data.h") @c_pack(3,"XL6SessionRunInput",1,5) @c_pack_field(3,"prompt",1,"c_string") @c_pack_field(3,"list",2,"callback") @c_pack_field(3,"listData",2,"callback_user") @c_pack_field(3,"execute",3,"callback") @c_pack_field(3,"executeData",3,"callback_user") @c_pack_field(3,"guard",4,"callback") @c_pack_field(3,"guardData",4,"callback_user") @c_pack_field(3,"model",5,"c_string") func runWithTools(xllm.ModelError issue, string? prompt, ListTools listTools, ExecuteTool execute, RoundGuard? onRound=null, string? model=null, RunPolicy? policy=null) as RunSummary',
         'extern "xl6SessionRun" @no_raise @c_const(8) @c_result("owned_view") @factory(5,0,_dropRunSummary) @c_sync_callback(3,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(4,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(5,-1,0,"first","xlang_xllm_session_data.h") @c_pack(3,"XL6SessionRunInput",2,5) @c_pack_field(3,"prompt",2,"c_string") @c_pack_field(3,"list",3,"callback") @c_pack_field(3,"listData",3,"callback_user") @c_pack_field(3,"execute",4,"callback") @c_pack_field(3,"executeData",4,"callback_user") @c_pack_field(3,"guard",5,"callback") @c_pack_field(3,"guardData",5,"callback_user") @c_pack_field(3,"model",6,"c_string") func runWithTools(xllm.ModelError issue, CancellationToken token, string? prompt, ListTools listTools, ExecuteTool execute, RoundGuard? onRound=null, string? model=null, RunPolicy? policy=null) as RunSummary',
         'extern "xl6SessionSend" @no_raise @c_cstr(0) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func send(string text, xllm.ModelError issue) as xllm.Completion',
@@ -1196,6 +1269,8 @@ def session_methods(table, expected, functions):
          "Session.addMessage", "borrow message for native copy, zero default flags"),
         ('XRT_API bool xllmSessionAddText(xllm_session* pSession, uint64_t uTurn, xllm_role eRole, const char* sContent, uint32_t uFlags);',
          "Session.addText", "checked NUL-terminated text and zero default flags"),
+        ('XRT_API bool xllmSessionSetHooks(xllm_session*, const xllm_session_hooks* pHooks );',
+         "Session.setHooks", "retained typed callback group, fork inherits, all null removes, views expire on return"),
         ('XRT_API bool xllmSessionHasDriver(const xllm_session* pSession);',
          "Session.hasDriver", "direct"),
     ]
@@ -1238,7 +1313,8 @@ def language_mapping(name, table, source):
     lines = [s.strip() for s in source.splitlines() if s.strip()]
     expected = ["import xllm", "import concurrent"] if session else ["import concurrent"]
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
-    pattern = ("XLLM_SESSION_STATE_", "XLLM_SESSION_DURABILITY_", "XLLM_SESSION_PRESSURE_") if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
+    pattern = ("XLLM_SESSION_STATE_", "XLLM_SESSION_DURABILITY_", "XLLM_SESSION_PRESSURE_",
+               "XLLM_SESSION_EVENT_", "XLLM_RENDER_") if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
                                                "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_", "XLLM_BLOCK_")
     types.update({k: "c_uint" for k in table["enumerators"] if k.startswith(pattern)})
     if session:
@@ -1437,7 +1513,8 @@ def audit(xrt, sdk, out, *, name):
     symbols = table["functions"].keys() - (SHARED if session else set())
     cleanup = {"xl6SessionFreeSummary", "xl6SessionDestroyCompaction", "xl6SessionClientOwner",
                "xl6SessionSetClientOwner", "xl6SessionNativeCompact", "xl6SessionNativeLadder", "xl6SessionNativeSend",
-               "xl6SessionRenderGeneration", "xl6SessionNativeRun"}
+               "xl6SessionRenderGeneration", "xl6SessionNativeRun", "xl6SessionNativeHooks",
+               "xl6SessionCanClose", "xl6CompactionCanCall"}
     exports = symbols | (cleanup if session else set())
     internal = defined - exports
     if not exports.issubset(defined) or any(not s.startswith(stem + "__") for s in internal):

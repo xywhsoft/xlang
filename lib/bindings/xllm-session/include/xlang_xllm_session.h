@@ -5,6 +5,21 @@
 #define XLLM_SESSION_MODULE_ALL
 #include "../vendor/xllm-session.h"
 
+/* Stable stamps describe one writer. Neither caller-provided prefixes
+ * nor text computed by a summary callback is part of its generation. */
+const xllm_session_hooks* xl6SessionNativeHooks(const xllm_session* writer);
+static inline void xl6SessionCheckPrefix(const xllm_session* writer, xllm_request* request, size_t before)
+{
+    if (!request->pStablePrefixOwner) return;
+    if (!before) {
+        const xllm_session_hooks* hooks = xl6SessionNativeHooks(writer);
+        if (!hooks || !hooks->pRenderSummary) return;
+    }
+    request->pStablePrefixOwner = NULL;
+    request->uStablePrefixStamp = 0;
+    request->iStableMessages = 0;
+}
+
 /* These arguments live only for the enclosing synchronous run. Each
  * callback has its own admission, context and failure latch. */
 typedef struct XL6SessionRunInput {

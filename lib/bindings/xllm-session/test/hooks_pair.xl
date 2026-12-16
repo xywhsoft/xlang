@@ -1,0 +1,30 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "hello")
+    auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert tool.addToolCall("t1", "count", "{}") and writer.addMessage(turn, tool)
+    tool.close()
+    assert writer.addToolResult(turn, "t1", "one")
+    assert writer.setHooks(renderMessage=func(s.RoundSession session, uint64 sequence, uint64 atTurn, c_uint flags, s.RenderMessage work) as c_uint
+        if work.role == m.XLLM_ROLE_TOOL then return s.XLLM_RENDER_SKIP end
+        return s.XLLM_RENDER_KEEP
+    end)
+    auto request = m.Request.open()
+    assert not writer.buildRequestView(request, issue) and issue.code == m.XLLM_ERROR_PROTOCOL
+    assert request.messageCount == 2 and writer.entryCount == 3
+    request.close()
+    assert writer.setHooks()
+    auto full = m.Request.open()
+    assert writer.buildRequest(full, issue) and full.messageCount == 3
+    full.close()
+    writer.close()
+    issue.close()
+    println("xllm-session skipped tool result breaks pairing and permits retry passed")
+    return 0
+end

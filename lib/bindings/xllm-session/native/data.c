@@ -1,6 +1,56 @@
 #include "xlang_xllm_session_data.h"
 #include <__xl_runtime/xl6_native_handle.h>
 
+void xl6SessionDropHooks(XL6SessionCallbacks* slot)
+{
+    XL6SessionCallbackOwner owner = slot->owner;
+    if (!--slot->writers) xrtFree(slot);
+    xerror* previous = xrtTakeError();
+    (void)owner.Drop(owner.reference.Data);
+    if (previous) xrtSetErrorTake(previous);
+}
+
+/* The compiler owns the incoming descriptor and owner on its stack.
+ * Publish a separate immutable copy and trace one held edge per writer. */
+bool xl6SessionSetHooks(xllm_session* writer, const xllm_session_hooks* hooks, const XL6SessionCallbackOwner* owner)
+{
+    XL6SessionCallbacks* old = xl6SessionCallbacksOf(writer);
+    XL6SessionCallbacks* next = NULL;
+    if (owner) {
+        if (!hooks || !hooks->pUserData || !owner->reference.Data || !owner->Hold || !owner->Drop) {
+            xrtSetErrorKind(XERR_ARGUMENT);
+            return false;
+        }
+        next = xrtMalloc(sizeof(*next));
+        if (!next) {
+            xrtSetErrorKind(XERR_MEMORY);
+            return false;
+        }
+        if (!owner->Hold(owner->reference.Data)) {
+            xrtFree(next);
+            return false;
+        }
+        *next = (XL6SessionCallbacks){*hooks, *owner, 1};
+    }
+    if (!old && !next) return xllmSessionSetHooks(writer, NULL);
+    xrtownershipscope mutation = {0};
+    if (!xrtOwnershipMutationBegin(&mutation)) {
+        if (next) xl6SessionDropHooks(next);
+        return false;
+    }
+    bool ok = xllmSessionSetHooks(writer, next ? &next->hooks : NULL);
+    bool ended = xrtOwnershipScopeEnd(&mutation);
+    XL6SessionCallbacks* displaced = ok ? old : next;
+    if (displaced) xl6SessionDropHooks(displaced);
+    return ended && ok;
+}
+
+static bool traceSession(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    const XL6SessionCallbacks* slot = xl6SessionCallbacksOf(raw);
+    return !slot || visit(slot->owner.reference, context);
+}
+
 static bool destroySession(void* raw)
 {
     xl6SessionRelease(raw);
@@ -36,6 +86,7 @@ static bool destroyConfig(void* raw)
 const XL6_ForeignViewDescriptorV1 xl6SessionPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xllm-session.session", .watchAlignment = 1, .callAlignment = 1,
+    .TraceRaw = traceSession, .RequestClose = xl6SessionCanClose,
     .Destroy = destroySession, .DestroyUnadopted = destroySession
 };
 
@@ -222,9 +273,23 @@ static bool destroyNormalizedSummary(void* raw)
     return true;
 }
 
+static bool beginCompactionCall(void* raw, void* scope)
+{
+    (void)scope;
+    return xl6CompactionCanCall(raw);
+}
+
+static bool endCompactionCall(void* scope)
+{
+    (void)scope;
+    return true;
+}
+
 const XL6_ForeignViewDescriptorV1 xl6CompactionPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xllm-session.compaction", .watchAlignment = 1, .callAlignment = 1,
+    .callBytes = 1, .CallBegin = beginCompactionCall, .CallEnd = endCompactionCall,
+    .RequestClose = xl6CompactionCanCall,
     .Destroy = destroyCompaction, .DestroyUnadopted = destroyCompaction
 };
 

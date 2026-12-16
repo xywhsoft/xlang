@@ -888,7 +888,122 @@ func toolLoopback(bool native, int count, c_int scenario)
     assert engine.wait(5000)
 end
 
+extern "xllm_sessionHooksReference" @header("reference.h") @no_raise @c_output(2,1) func hooksReference(c_size count, c_int scenario) as Sample
+
+class HookCount
+    int entries = 0
+end
+
+func keepWork(p.RoundSession owner, uint64 sequence, uint64 turn, c_uint flags, p.RenderMessage work) as c_uint
+    return p.XLLM_RENDER_KEEP
+end
+
+func skipWork(p.RoundSession owner, uint64 sequence, uint64 turn, c_uint flags, p.RenderMessage work) as c_uint
+    return p.XLLM_RENDER_SKIP
+end
+
+func editWork(p.RoundSession owner, uint64 sequence, uint64 turn, c_uint flags, p.RenderMessage work) as c_uint
+    assert work.setContent("edited")
+    return p.XLLM_RENDER_MODIFIED
+end
+
+func keepBridge(p.RoundSession owner, p.SummaryView summary, p.RenderMessage work) as bool
+    return true
+end
+
+func addTail(p.RoundSession owner, p.RenderRequest request) as bool
+    return request.addTextMessage(m.XLLM_ROLE_USER, "tail")
+end
+
+func refuseTail(p.RoundSession owner, p.RenderRequest request) as bool
+    return false
+end
+
+func hookRuns(bool native, int count, c_int scenario)
+    if native then
+        auto sample = hooksReference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto issue = m.ModelError.open()
+    auto writer = p.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto seen = HookCount()
+    auto stats = p.SessionStats.open()
+    auto countEntry = func(p.RoundSession owner, p.SessionEvent event)
+        if event.kind == p.XLLM_SESSION_EVENT_ENTRY_ADDED then seen.entries += 1 end
+    end
+    auto checkEntry = func(p.RoundSession owner, p.SessionEvent event)
+        if event.kind == p.XLLM_SESSION_EVENT_ENTRY_ADDED then
+            assert event.getStats(stats) and stats.entryCount == 1
+            seen.entries += 1
+        end
+    end
+    if scenario >= 138 then
+        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "text")
+    end
+    if scenario == 136 or scenario == 143 then assert writer.setHooks(onEvent=countEntry) end
+    if scenario == 137 then assert writer.setHooks(onEvent=checkEntry) end
+    if scenario == 138 then assert writer.setHooks(keepWork) end
+    if scenario == 139 then assert writer.setHooks(skipWork) end
+    if scenario == 140 then assert writer.setHooks(editWork) end
+    if scenario == 141 then assert writer.setHooks(renderComplete=addTail) end
+    if scenario == 142 then assert writer.setHooks(renderComplete=refuseTail) end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 132 then
+            assert writer.setHooks()
+        elseif scenario == 133 or scenario == 134 then
+            if scenario == 133 then
+                assert writer.setHooks(onEvent=countEntry)
+            else
+                assert writer.setHooks(keepWork, keepBridge, addTail, countEntry)
+            end
+            assert writer.setHooks()
+        elseif scenario == 135 then
+            if i % 2 == 1 then
+                assert writer.setHooks(keepWork, keepBridge, addTail, countEntry)
+            else
+                assert writer.setHooks(onEvent=countEntry)
+            end
+        elseif scenario == 136 or scenario == 137 then
+            assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "text")
+            assert writer.clear(issue)
+        elseif scenario == 143 then
+            auto child = writer.fork(issue)
+            if child == null then throw RuntimeError issue.message end
+            assert child.entryCount == 1
+            child.close()
+        else
+            auto request = m.Request.open()
+            bool built = writer.buildRequestView(request, issue)
+            c_size expected = 1
+            if scenario == 139 then expected = c_size(0) end
+            if scenario == 141 then expected = c_size(2) end
+            assert request.messageCount == expected
+            if scenario == 142 then
+                assert not built and issue.code == m.XLLM_ERROR_HOOK
+            else
+                assert built
+            end
+            request.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if scenario == 136 or scenario == 137 then assert seen.entries == count end
+    writer.close()
+    stats.close()
+    issue.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario >= 132 then
+        hookRuns(native, count, scenario)
+        return
+    end
     if scenario >= 130 then
         toolLoopback(native, count, scenario)
         return
@@ -1100,6 +1215,18 @@ func main(...) as int
     if name == "runImage" then mode = 129 end
     if name == "runLoop" then mode = 130 end
     if name == "runPause" then mode = 131 end
+    if name == "hookEmpty" then mode = 132 end
+    if name == "hookInstall" then mode = 133 end
+    if name == "hookAll" then mode = 134 end
+    if name == "hookReplace" then mode = 135 end
+    if name == "hookEvent" then mode = 136 end
+    if name == "hookStats" then mode = 137 end
+    if name == "hookKeep" then mode = 138 end
+    if name == "hookSkip" then mode = 139 end
+    if name == "hookRewrite" then mode = 140 end
+    if name == "hookTail" then mode = 141 end
+    if name == "hookRefuse" then mode = 142 end
+    if name == "hookFork" then mode = 143 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

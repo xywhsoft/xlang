@@ -28,6 +28,14 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "hooks_cache": "xllm-session changed summary hook serializes fresh text passed",
+        "hooks_abort": "xllm-session abort callbacks, transaction guard and retry passed",
+        "hooks_pair": "xllm-session skipped tool result breaks pairing and permits retry passed",
+        "hooks_cycle": "xllm-session retained writer callback cycles exercised",
+        "hooks": "xllm-session event snapshot and hook removal passed",
+        "hooks_render": "xllm-session render copies, alias guard, hook swap and partial failure passed",
+        "hooks_fork": "xllm-session inherited callback owner and client across parent rebinding passed",
+        "hooks_summary": "xllm-session summary replacement and omission passed",
         "run": "xllm-session missing driver rejects tool run before prompt passed",
         "run_rounds": "xllm-session typed executor, round guard and model override passed",
         "run_resume": "xllm-session policy stop, tool failure, resume and expired callback views passed",
@@ -127,7 +135,11 @@ EXAMPLES = {
                      "tool_policy": "0 0\n0 1",
                      "tool_list_error": "0 9 true\n0 1",
                      "tool_rounds": "2 1 done\n4",
-                     "tool_pause": "1 count 1\ntrue 0 1\n1 done 4"},
+                     "tool_pause": "1 count 1\ntrue 0 1\n1 done 4",
+                     "observe_entries": "记录 1 1\n记录 1 2\n总数 3",
+                     "render_message": "导出前两列\n请把表格中的第一列和第二列导出",
+                     "render_tail": "1 2\n用两行回答",
+                     "fork_hooks": "1\n2"},
 }
 CONTROLS = {
     "xllm": {

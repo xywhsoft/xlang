@@ -89,7 +89,7 @@ typedef struct XL6XllmRequestLoan {
 } XL6XllmRequestLoan;
 
 typedef struct XL6XllmRequestScope {
-    unsigned char reserved;
+    bool* active;
 } XL6XllmRequestScope;
 
 bool xl6XllmRequestAttachLoan(xllm_request* request, XL6_ForeignView* writer, const uint64_t* generation,

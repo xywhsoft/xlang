@@ -1,0 +1,82 @@
+import "xllm" as m
+import "xllm-session" as s
+
+class RenderLog
+    int messages = 0
+    int rejected = 0
+    s.RenderMessage? message = null
+    s.RenderRequest? request = null
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "original")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "omit")
+    auto log = RenderLog()
+    auto request = m.Request.open()
+    auto transform = func(s.RoundSession session, uint64 sequence, uint64 atTurn, c_uint flags, s.RenderMessage work) as c_uint
+        log.messages += 1
+        log.message = work
+        assert not writer.setHooks()
+        assert session.entryCount == 2 and atTurn == turn and flags == 0
+        if sequence == 2 then return s.XLLM_RENDER_SKIP end
+        assert sequence == 1 and work.role == m.XLLM_ROLE_USER and (work.content ?? "") == "original"
+        assert work.setContent("rendered")
+        return s.XLLM_RENDER_MODIFIED
+    end
+    auto finish = func(s.RoundSession session, s.RenderRequest target) as bool
+        log.request = target
+        try
+            request.addTextMessage(m.XLLM_ROLE_USER, "alias")
+        catch Error
+            log.rejected += 1
+        end
+        assert target.messageCount == 1
+        assert target.addTool("x", "x", "{}", false)
+        return target.addTextMessage(m.XLLM_ROLE_USER, "extra")
+    end
+    assert writer.setHooks(transform, renderComplete=finish)
+    assert writer.buildRequestView(request, issue)
+    assert log.messages == 2 and log.rejected == 1
+    assert request.messageCount == 2 and request.toolCount == 1
+    assert (request.messageContentAt(c_size(0)) ?? "") == "rendered"
+    assert (request.messageContentAt(c_size(1)) ?? "") == "extra"
+    assert (writer.entryContentAt(c_size(0)) ?? "") == "original"
+    auto previous = log.message
+    auto target = log.request
+    if previous == null or target == null then throw RuntimeError "missing work views" end
+    try
+        previous.setContent("expired")
+    catch Error
+        log.rejected += 1
+    end
+    try
+        target.messageCount
+    catch Error
+        log.rejected += 1
+    end
+    assert log.rejected == 3
+    assert writer.setHooks()
+    bool invalidated = false
+    try
+        request.messageCount
+    catch Error
+        invalidated = true
+    end
+    assert invalidated
+    request.close()
+    auto copy = m.Request.open()
+    assert writer.setHooks(renderComplete=func(s.RoundSession owner, s.RenderRequest pending) as bool
+        return false
+    end)
+    assert not writer.buildRequest(copy, issue) and issue.code == m.XLLM_ERROR_HOOK
+    assert copy.messageCount == 2 and (copy.messageContentAt(c_size(1)) ?? "") == "omit"
+    copy.close()
+    writer.close()
+    issue.close()
+    println("xllm-session render copies, alias guard, hook swap and partial failure passed")
+    return 0
+end

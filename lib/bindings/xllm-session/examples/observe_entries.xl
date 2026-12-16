@@ -1,0 +1,27 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func onEvent(s.RoundSession source, s.SessionEvent event)
+    if event.kind == s.XLLM_SESSION_EVENT_ENTRY_ADDED then
+        // 只在回调内读取这次写入的状态。
+        println("记录", event.turn, source.entryCount)
+    end
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.setHooks(onEvent=onEvent)
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "今天读什么？")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "读一篇短文。")
+
+    // 四个回调参数都为空时，移除整组钩子。
+    assert writer.setHooks()
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "明天呢？")
+    println("总数", writer.entryCount)
+    writer.close()
+    issue.close()
+    return 0
+end
