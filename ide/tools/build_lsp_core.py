@@ -677,6 +677,42 @@ int xlsFrontendCompletionAddBuiltinConstant(XL6_CompletionQuery* q,const char* n
         change='original namespace/private filters and exact native appender;optional builder preserves original limits/growth/fields with XRT buffer offsets/final pointer publication and immediate original canonical recycling;existing context scope slot')
 
 
+def prepare_stdlib_registry(frontend: Path, output: Path) -> dict | None:
+    """Expose the XRT 2.1 declaration without changing the pinned parser or allocator."""
+    relative = Path('src/stdlib/xl6_stdlib_data.c')
+    original = frontend / relative
+    header = original.with_suffix('.h')
+    if sha(original) != '9a7e8f200425cbef50a02fd03b0437ff5c569d2b3e82d861619bc27a116c6b93':
+        return None
+    if sha(header) != '3c3136657b6ad7d209dadee2cd493c9ab113fa266af65421ddabeba7c73bba9d':
+        raise ValueError('pinned stdlib registry header changed')
+    ide = Path(__file__).resolve().parents[1]
+    snapshot = ide / 'compiler-stdlib'
+    repo = snapshot if snapshot.is_dir() else ide.parent
+    registry = repo / relative
+    generator = repo / 'tools/generate_stdlib_index.py'
+    inputs = {str(p): sha(p) for p in (original, header, registry, generator)}
+    entries = [line for line in registry.read_text(encoding='utf-8').splitlines()
+               if line.lstrip().startswith('{"memory", "trim",')]
+    if len(entries) != 1:
+        raise ValueError('expected a single memory.trim declaration in the compiler registry')
+    data = original.read_text(encoding='utf-8')
+    anchor = '    {"memory", "stats",'
+    if data.count(anchor) != 1:
+        raise ValueError('pinned memory namespace changed')
+    target = output / 'native_stdlib' / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(data.replace(anchor, entries[0] + '\n' + anchor), encoding='utf-8', newline='\n')
+    declarations = re.sub(r'(?m)^(#define XL6_STDLIB_FUNC_COUNT )(\d+)$',
+                          lambda m: m[1] + str(int(m[2]) + 1), header.read_text(encoding='utf-8'))
+    target.with_suffix('.h').write_text(declarations, encoding='utf-8', newline='\n')
+    subprocess.run([sys.executable, '-B', str(generator), '--root', str(output / 'native_stdlib')],
+                   check=True, stdout=subprocess.DEVNULL)
+    return dict(source=str(original), sourceSha256=inputs[str(original)],
+                compiledSource=str(target), compiledSha256=sha(target),
+                auditedDependencies=inputs, change='Project memory.trim from the compiler registry')
+
+
 def prepare_native_stdlib(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
     """Adapt spelling filters and query-only namespace discovery around the shared rules."""
     original = frontend / 'src/stdlib/xl6_stdlib.c'
@@ -993,6 +1029,7 @@ def main() -> None:
         sem_overlay['callableRelations']=derive_callable(generated_sem,callable_path)
         sources.append((callable_path,True))
         original_stdlib, generated_stdlib, stdlib_overlay = prepare_native_stdlib(frontend, output)
+        registry_overlay = prepare_stdlib_registry(frontend, output)
         original_types, generated_types, types_overlay = prepare_native_types(frontend, output)
         original_ast, generated_ast, ast_overlay = prepare_native_ast(frontend, output)
         original_parser, generated_parser, parser_overlay = prepare_native_parser(frontend, output)
@@ -1037,6 +1074,9 @@ def main() -> None:
     sources = [(generated_sem if path == original_sem else path, owned) for path, owned in sources]
     sources = [(generated_completion if path == original_completion else path, owned) for path, owned in sources]
     sources = [(generated_stdlib if path == original_stdlib else path, owned) for path, owned in sources]
+    if registry_overlay:
+        sources = [(Path(registry_overlay['compiledSource']) if str(path) == registry_overlay['source'] else path, owned)
+                   for path, owned in sources]
     sources = [(generated_types if path == original_types else path, owned) for path, owned in sources]
     sources = [(generated_ast if path == original_ast else path, owned) for path, owned in sources]
     sources = [(generated_parser if path == original_parser else path, owned) for path, owned in sources]
@@ -1055,6 +1095,8 @@ def main() -> None:
               "-I" + str(frontend / "release"), "-I" + str(frontend / "release/include"),
               "-I" + str(output / 'native_xrt'), "-I" + str(frontend / "lib/xrt"),
               "-include", str(output / 'native_xrt/xrt.h')]
+    if registry_overlay:
+        common.insert(common.index('-I' + str(frontend)), '-I' + str(output / 'native_stdlib'))
     # MODULE_ALL also selects memory-debug pointer validation. Its release
     # path scans heap ownership when freeing large JSON trees. Select the
     # library's existing release policy consistently in EVERY translation unit;
@@ -1112,6 +1154,9 @@ def main() -> None:
     inputs[str(scalar_overlay)]=sha(scalar_overlay)
     for overlay in (ir_overlay,sem_overlay,stdlib_overlay,completion_overlay,*context_overlays):
         inputs.update(overlay.get('auditedDependencies',{}))
+    if registry_overlay:
+        source_overlays.append(registry_overlay)
+        inputs.update(registry_overlay['auditedDependencies'])
     if sem_overlay.get('declarationEffects'):
         inputs.update(sem_overlay['declarationEffects']['auditedDependencies'])
     inputs[str(Path(__file__).with_name('native_type_source_overlay.py').resolve())] = sha(Path(__file__).with_name('native_type_source_overlay.py'))

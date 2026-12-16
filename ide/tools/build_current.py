@@ -94,6 +94,19 @@ def compile_snapshot(options, root, report):
         shutil.copyfile(source, destination)
         if sha(destination) != row['sha256'] or sha(source) != row['sha256']:
             raise ValueError('Source changed while copying: ' + row['path'])
+    # The pinned language server derives its namespace index from the compiler registry.
+    registry_inputs = {}
+    for relative in ('src/stdlib/xl6_stdlib_data.c', 'tools/generate_stdlib_index.py'):
+        source = IDE.parent / relative
+        if source.is_file():
+            regular(source)
+            registry_inputs[relative] = sha(source)
+            destination = root / 'compiler-stdlib' / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, destination)
+            if sha(destination) != registry_inputs[relative]:
+                raise ValueError('Compiler registry input changed while copying: ' + relative)
+    report['compilerRegistryInputs'] = registry_inputs
     report.update(status='current-source-snapshot-prepared', sourceRoot=str(IDE), root=str(root),
                   configuration=options.configuration, testsBuilt=options.tests, compiler=compiler,
                   inputs=inputs, sdkManifestSha256=sha(root / 'third_party/xge_sdk/sdk_manifest.json'),
@@ -129,6 +142,8 @@ def compile_snapshot(options, root, report):
                for p in sorted((root / 'build' / options.configuration).glob('*.c.o'))}
     source_changes = [r['path'] for r in inputs if not (IDE / r['path']).is_file()
                       or sha(IDE / r['path']) != r['sha256']]
+    source_changes.extend('../' + name for name, digest in registry_inputs.items()
+                          if not (IDE.parent / name).is_file() or sha(IDE.parent / name) != digest)
     native_pointer = root / 'build' / options.configuration / 'language-server-build.json'
     native_build = json.loads(native_pointer.read_text(encoding='utf-8-sig')) if native_pointer.is_file() else None
     if exit_code == 0:

@@ -76,6 +76,18 @@ def main():
         report['cases'].append({'name': name, **details})
 
     try:
+        c, root = scenario('heap-trim', delay=2000)
+        target = root / 'trim.xl'
+        valid = 'import memory\nc_size n = memory.trim()\nprintln(n)\n'
+        c.open(target, valid)
+        report_trim = pull(c, target)
+        assert report_trim['items'] == [], report_trim
+        c.change(target, valid.replace('trim()', 'trimMissing()'), 2)
+        invalid = pull(c, target)
+        assert len(invalid['items']) == 1 and invalid['items'][0]['range']['start']['line'] == 1, invalid
+        done('memory-trim-resolves-and-unknown-member-is-diagnosed')
+        c.stop()
+
         c, root = scenario('foreground', delay=2000)
         other, active = root / 'unrelated.xl', root / '当前 😀.xl'
         c.open(other, GOOD)

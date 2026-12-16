@@ -139,10 +139,11 @@ def main():
         api.write_bytes(exported.encode())
 
         c = client()
-        standard = 'func main(...) as int\n string text = "😀"; auto value = {}\n return 0\nend\n'
+        standard = 'import memory\nfunc main(...) as int\n string text = "😀"; auto value = {}\n return 0\nend\n'
         for version, (member, prefix, suffix, details) in enumerate((
             ('string.trSuffix', 'tr', 'Suffix',
              {('trim', 'func(string,string,int,int) as string')}),
+            ('memory.tr', 'tr', '', {('trim', 'func() as c_size')}),
             ('json.pa', 'pa', '',
              {('parse', 'func(string) as var'), ('parse', 'func(string,var) as var')}),
             ('math.sinUnknown', 'sinUnknown', '', set()),
