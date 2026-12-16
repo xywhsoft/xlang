@@ -79,3 +79,49 @@ bool xl6SessionTestTarget(const xllm_request* target, const XL6XllmSharedMessage
            (target->pbMessageBorrowed != NULL) == !replaced &&
            (target->pbToolBorrowed != NULL) == !replaced;
 }
+
+void xl6SessionTestStorage(unsigned int operation, bool shortWrite)
+{
+    xllm_session__test_storage_fail((xllm_session_test_storage_operation)operation,
+        shortWrite ? XLLM_SESSION_TEST_STORAGE_MODE_SHORT_WRITE : XLLM_SESSION_TEST_STORAGE_MODE_FAIL, 1);
+}
+
+size_t xl6SessionTestStorageReset(void)
+{
+    size_t count = xllm_session__test_storage_fault_state.iSeen;
+    xllm_session__test_storage_reset();
+    return count;
+}
+
+/* The upstream test point fires only during a synchronous restore in this fixture. */
+#include <__xl_runtime/xl6_native_handle.h>
+bool xl6SessionTestCancelAfterOne(xvalue* token)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
+    if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return false;
+    xllm_session__test_restore_cancel = xrtCancelRef(access.raw);
+    xllm_session__test_restore_cancel_after = 1;
+    return xl6NativeHandleAccessEndV1(&access) && xllm_session__test_restore_cancel;
+}
+
+void xl6SessionTestCancelReset(void)
+{
+    if (xllm_session__test_restore_cancel) xrtCancelDestroy(xllm_session__test_restore_cancel);
+    xllm_session__test_restore_cancel = NULL;
+    xllm_session__test_restore_cancel_after = 0;
+}
+
+/* Same two input spans and the original allocator hooks. No foreign owner. */
+bool xl6SessionTestNativeRestore(const void* snapshot, size_t snapshotSize, const void* journal,
+                                  size_t journalSize, xllm_error* issue)
+{
+    xllm_session* restored = xllmSessionRestore(snapshot, snapshotSize, journal, journalSize, NULL, issue);
+    if (!restored) {
+        xrtClearError();
+        return false;
+    }
+    xllmSessionDestroy(restored);
+    return true;
+}

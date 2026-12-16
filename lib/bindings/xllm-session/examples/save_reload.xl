@@ -1,0 +1,24 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto root = dir.temp(prefix="xllm-lesson-")
+    try
+        string filename = path.join(root, "state.json")
+        auto writer = s.Session.open(issue)
+        if writer == null then throw RuntimeError issue.message end
+        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "hello")
+        assert writer.save(filename, issue)
+        writer.close()
+
+        auto saved = s.Session.load(filename, issue)
+        if saved == null then throw RuntimeError issue.message end
+        println(saved.entryContentAt(c_size(0)) ?? "")
+        saved.close()
+    finally
+        assert dir.delete(root)
+    end
+    issue.close()
+    return 0
+end

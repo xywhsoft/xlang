@@ -1,4 +1,5 @@
 #include "xlang_xllm_session_data.h"
+#include <__xl_runtime/xl6_native_handle.h>
 
 static bool destroySession(void* raw)
 {
@@ -157,3 +158,54 @@ const XL6_ForeignViewDescriptorV1 xl6SnapshotPolicy = {
     .Destroy = releaseSnapshot, .DestroyUnadopted = releaseSnapshot,
     .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
 };
+
+const XL6_ForeignViewDescriptorV1 xl6SessionRestoreOptionsPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm-session.restore-options", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyRecord, .DestroyUnadopted = destroyRecord
+};
+
+/* Bind both borrowed fields only for this synchronous restore. Keep the
+ * original defaults and avoid a local copy if neither field was supplied. */
+int xl6SessionRestore(const void* snapshot, size_t snapshotSize, const void* journal, size_t journalSize,
+                      xllm_error* issue, xvalue* token, const xllm_session_restore_options* options,
+                      const xllm_session_config* initial, xllm_session** output)
+{
+    if (!initial && !token) {
+        *output = xllmSessionRestore(snapshot, snapshotSize, journal, journalSize, options, issue);
+        xl6SessionStorageResult(*output != NULL, issue);
+        return 0;
+    }
+    xllm_session_restore_options local;
+    if (options) local = *options;
+    else xllmSessionRestoreOptionsInit(&local);
+    local.pConfigIfNew = initial;
+    XL6_NativeHandleAccessV1 access = {0};
+    *output = NULL;
+    if (token) {
+        xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
+        if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
+                XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return -1;
+        local.pCancel = access.raw;
+    }
+    xllm_session* result = xllmSessionRestore(snapshot, snapshotSize, journal, journalSize, &local, issue);
+    xl6SessionStorageResult(result != NULL, issue);
+    if (token && !xl6NativeHandleAccessEndV1(&access)) {
+        if (result) xllmSessionDestroy(result);
+        return -1;
+    }
+    *output = result;
+    return 0;
+}
+
+/* The full diagnostic is several KiB. Materialize it on the failure path
+ * only, and preserve any unrelated runtime error. */
+void xl6SessionMatchJournalError(const xllm_session* session, const xerror* error)
+{
+    xllm_error issue;
+    if (xllmSessionGetLastPersistenceError(session, &issue) &&
+        issue.tCause.eDomain == XLLM_ERROR_DOMAIN_RESOURCE &&
+        issue.tCause.iRuntimeKind == (int32_t)xrtErrorKind(error) &&
+        issue.tCause.iRuntimeCode == xrtErrorCode(error) &&
+        issue.tCause.iSystemCode == xrtErrorSystemCode(error)) xrtClearError();
+}

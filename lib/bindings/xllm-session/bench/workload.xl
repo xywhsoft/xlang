@@ -1,4 +1,5 @@
 import "xllm" as m
+import concurrent
 from "../../xllm/examples/complete_local.xl" import localCompletion
 import "xllm-session" as p
 
@@ -328,7 +329,131 @@ func snapshots(int count, c_int scenario)
     issue.close()
 end
 
+extern "xllm_sessionStorageReference" @header("reference.h") @no_raise @c_cstr(2) @c_cstr(3) @c_cstr(4) @c_span(5,"const void*","size_t") @c_span(6,"const void*","size_t") @c_output(9,1) func storageReference(c_size count, c_int scenario, string filename, string journal, string destination, bytes state, bytes tail) as Sample
+
+func storage(bool native, int count, c_int scenario)
+    auto root = dir.temp(".", "session-bench-", "")
+    try
+        auto filename = path.join(root, "state.json")
+        auto journal = path.join(root, "events.jsonl")
+        auto destination = path.join(root, "output")
+        auto issue = m.ModelError.open()
+        auto seed = p.Session.open(issue)
+        if seed == null then throw RuntimeError issue.message end
+        assert seed.enableJournal(journal, issue)
+        auto turn = seed.beginTurn()
+        assert seed.addText(turn, m.XLLM_ROLE_USER, "first") and seed.checkpoint(filename, issue)
+        assert seed.addText(turn, m.XLLM_ROLE_USER, "second") and seed.noteFileRead("one.txt")
+        seed.close()
+        auto state = file.readBytes(filename)
+        auto tail = file.readBytes(journal)
+        if native then
+            auto sample = storageReference(c_size(count), scenario, filename, journal, destination, state, tail)
+            println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        else
+            auto config = p.SessionConfig.open()
+            config.setSummaryStyleCopy("coding")
+            auto options = p.SessionRestoreOptions.open()
+            auto limited = p.SessionRestoreOptions.open()
+            limited.maxSnapshotBytes = c_size(1)
+            auto expired = p.SessionRestoreOptions.open()
+            expired.deadline = uint64(1)
+            auto stop = CancellationSource()
+            auto token = stop.token
+            assert stop.cancel()
+            auto text = "next"
+            auto empty = b""
+            auto torn = b"{"
+            auto pathLength = journal.length
+            p.Session? writer = null
+            if scenario == 75 or scenario == 76 then
+                writer = p.Session.open(issue)
+            else
+                writer = p.Session.recover(filename, journal, issue)
+            end
+            if writer == null then throw RuntimeError issue.message end
+            auto before = heap()
+            auto start = now()
+            for i in range(count)
+                if scenario == 62 then
+                    auto local = p.SessionRestoreOptions.open()
+                    assert local.maxDepth == 64
+                    local.close()
+                elseif scenario == 63 then
+                    auto local = p.Session.restore(empty, empty, issue)
+                    if local == null then throw RuntimeError issue.message end
+                    assert local.entryCount == 0
+                    local.close()
+                elseif scenario == 64 then
+                    auto local = p.Session.restore(empty, empty, issue, options, config)
+                    if local == null then throw RuntimeError issue.message end
+                    assert local.entryCount == 0
+                    local.close()
+                elseif scenario == 65 then
+                    auto local = p.Session.restore(state, empty, issue, options)
+                    if local == null then throw RuntimeError issue.message end
+                    assert local.entryCount == 1
+                    local.close()
+                elseif scenario == 66 then
+                    auto local = p.Session.restore(state, tail, issue, options)
+                    if local == null then throw RuntimeError issue.message end
+                    assert local.entryCount == 2
+                    local.close()
+                elseif scenario == 67 then
+                    assert p.Session.restore(state, tail, issue, limited) == null and issue.code == m.XLLM_ERROR_LIMIT
+                elseif scenario == 68 then
+                    assert p.Session.restore(state, tail, issue, expired) == null and issue.code == m.XLLM_ERROR_TIMEOUT
+                elseif scenario == 69 then
+                    assert p.Session.restore(state, tail, issue, token, options) == null and issue.code == m.XLLM_ERROR_CANCELLED
+                elseif scenario == 70 then
+                    assert p.Session.restore(empty, torn, issue, options) == null and issue.code == m.XLLM_ERROR_PARSE
+                elseif scenario == 71 then
+                    auto value = writer.journalPath
+                    if value == null then throw RuntimeError "unattached" end
+                    assert value.length == pathLength
+                elseif scenario == 72 then
+                    assert not writer.getLastPersistenceError(issue)
+                elseif scenario == 73 then
+                    assert writer.save(destination, issue)
+                elseif scenario == 74 then
+                    auto local = p.Session.load(filename, issue)
+                    if local == null then throw RuntimeError issue.message end
+                    assert local.entryCount == 1
+                    local.close()
+                elseif scenario == 75 then
+                    auto local = p.Session.recover(filename, journal, issue)
+                    if local == null then throw RuntimeError issue.message end
+                    assert local.entryCount == 2
+                    local.close()
+                elseif scenario == 76 then
+                    assert writer.enableJournal(destination, issue)
+                    writer.disableJournal()
+                elseif scenario == 77 then
+                    assert writer.flushJournal(issue)
+                elseif scenario == 78 then
+                    assert writer.addText(uint64(1), m.XLLM_ROLE_USER, text) and writer.checkpoint(destination, issue)
+                end
+            end
+            auto elapsed = now() - start
+            auto after = heap()
+            println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+            writer.close()
+            config.close()
+            options.close()
+            limited.close()
+            expired.close()
+        end
+        issue.close()
+    finally
+        assert dir.delete(root)
+    end
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario >= 62 then
+        storage(native, count, scenario)
+        return
+    end
     if scenario == 46 then
         responseReset(native, count)
         return
@@ -437,6 +562,23 @@ func main(...) as int
     if name == "snapRender" then mode = 59 end
     if name == "snapReplace" then mode = 60 end
     if name == "snapReject" then mode = 61 end
+    if name == "restoreOptions" then mode = 62 end
+    if name == "restoreEmpty" then mode = 63 end
+    if name == "restoreInitial" then mode = 64 end
+    if name == "restoreSnapshot" then mode = 65 end
+    if name == "restoreCombined" then mode = 66 end
+    if name == "restoreLimit" then mode = 67 end
+    if name == "restoreTimeout" then mode = 68 end
+    if name == "restoreCancel" then mode = 69 end
+    if name == "restoreTorn" then mode = 70 end
+    if name == "journalName" then mode = 71 end
+    if name == "storageError" then mode = 72 end
+    if name == "saveFile" then mode = 73 end
+    if name == "loadFile" then mode = 74 end
+    if name == "recoverFile" then mode = 75 end
+    if name == "attachJournal" then mode = 76 end
+    if name == "flushFile" then mode = 77 end
+    if name == "checkpointFile" then mode = 78 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

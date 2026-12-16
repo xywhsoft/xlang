@@ -34,13 +34,17 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                               "imageToolReset", "responseReset",
                               "snapCreate", "snapRetain", "snapState", "snapBudget", "snapStats",
                               "snapNamed", "snapOwned", "snapTailRole", "snapNoSummary", "snapPendingCount",
-                              "snapPendingName", "snapReadPath", "snapRender", "snapReplace", "snapReject")}
+                              "snapPendingName", "snapReadPath", "snapRender", "snapReplace", "snapReject",
+                              "restoreOptions", "restoreEmpty", "restoreInitial", "restoreSnapshot", "restoreCombined",
+                              "restoreLimit", "restoreTimeout", "restoreCancel", "restoreTorn", "journalName", "storageError"),
+             "xllm-session-files": ("saveFile", "loadFile", "recoverFile", "attachJournal",
+                                    "flushFile", "checkpointFile")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):
-    peers = PRODUCTS if workload == "xllm-session" else ("xllm",)
+    peers = PRODUCTS if workload in ("xllm-session", "xllm-session-files") else ("xllm",)
     check_installed(xl.parent / "extlibs", peers)
-    package = "xllm" if workload == "xllm-lifetime" else workload
+    package = {"xllm-lifetime": "xllm", "xllm-session-files": "xllm-session"}.get(workload, workload)
     bench = BINDINGS / package / "bench"
     measure_installed(xl, out, workload, mode, pairs, warm, source=bench / "workload.xl",
                       reference=bench / "reference.c", peers=peers, scenarios=WORKLOADS[workload])

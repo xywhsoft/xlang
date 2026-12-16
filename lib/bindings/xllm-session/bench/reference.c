@@ -380,3 +380,94 @@ int xllm_sessionResponseReference(size_t count, const xllm_response* response, X
     sample->Reallocations -= before.Reallocations;
     return ok;
 }
+
+int xllm_sessionStorageReference(size_t count, int scenario, const char* filename, const char* journal,
+                                  const char* destination, const void* state, size_t stateSize,
+                                  const void* tail, size_t tailSize, XllmSessionSample* sample)
+{
+    xllm_error issue;
+    xllm_session_config config;
+    xllmSessionConfigInit(&config);
+    config.sSummaryStyle = "coding";
+    xllm_session_restore_options options, initial, limited, expired, cancelled;
+    xllmSessionRestoreOptionsInit(&options);
+    initial = limited = expired = cancelled = options;
+    initial.pConfigIfNew = &config;
+    limited.iMaxSnapshotBytes = 1;
+    expired.uDeadline = 1;
+    xcancel* token = xrtCancelCreate();
+    if (!token) return 0;
+    xrtCancelRequest(token);
+    cancelled.pCancel = token;
+    size_t pathLength = xrtUtf8Count(xrtStrView(journal));
+    xllm_session* writer = (scenario == 75 || scenario == 76) ? xllmSessionCreate(NULL, &issue)
+        : xllmSessionRecover(filename, journal, NULL, &issue);
+    bool ok = writer != NULL;
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 62) {
+            xllm_session_restore_options local;
+            xllmSessionRestoreOptionsInit(&local);
+            ok = local.uMaxDepth == 64;
+        } else if (scenario == 63) {
+            xllm_session* local = xllmSessionRestore(NULL, 0, NULL, 0, NULL, &issue);
+            ok = local && xllmSessionEntryCount(local) == 0;
+            xllmSessionDestroy(local);
+        } else if (scenario == 64) {
+            xllm_session* local = xllmSessionRestore(NULL, 0, NULL, 0, &initial, &issue);
+            ok = local && xllmSessionEntryCount(local) == 0;
+            xllmSessionDestroy(local);
+        } else if (scenario == 65) {
+            xllm_session* local = xllmSessionRestore(state, stateSize, NULL, 0, &options, &issue);
+            ok = local && xllmSessionEntryCount(local) == 1;
+            xllmSessionDestroy(local);
+        } else if (scenario == 66) {
+            xllm_session* local = xllmSessionRestore(state, stateSize, tail, tailSize, &options, &issue);
+            ok = local && xllmSessionEntryCount(local) == 2;
+            xllmSessionDestroy(local);
+        } else if (scenario == 67) {
+            ok = !xllmSessionRestore(state, stateSize, tail, tailSize, &limited, &issue) &&
+                 issue.eCode == XLLM_ERROR_LIMIT;
+        } else if (scenario == 68) {
+            ok = !xllmSessionRestore(state, stateSize, tail, tailSize, &expired, &issue) &&
+                 issue.eCode == XLLM_ERROR_TIMEOUT;
+        } else if (scenario == 69) {
+            ok = !xllmSessionRestore(state, stateSize, tail, tailSize, &cancelled, &issue) &&
+                 issue.eCode == XLLM_ERROR_CANCELLED;
+        } else if (scenario == 70) {
+            ok = !xllmSessionRestore(NULL, 0, "{", 1, &options, &issue) && issue.eCode == XLLM_ERROR_PARSE;
+        } else if (scenario == 71) {
+            ok = xrtUtf8Count(xrtStrView(xllmSessionJournalPath(writer))) == pathLength;
+        } else if (scenario == 72) {
+            ok = !xllmSessionGetLastPersistenceError(writer, &issue);
+        } else if (scenario == 73) {
+            ok = xllmSessionSave(writer, destination, &issue);
+        } else if (scenario == 74) {
+            xllm_session* local = xllmSessionLoad(filename, &issue);
+            ok = local && xllmSessionEntryCount(local) == 1;
+            xllmSessionDestroy(local);
+        } else if (scenario == 75) {
+            xllm_session* local = xllmSessionRecover(filename, journal, NULL, &issue);
+            ok = local && xllmSessionEntryCount(local) == 2;
+            xllmSessionDestroy(local);
+        } else if (scenario == 76) {
+            ok = xllmSessionEnableJournal(writer, destination, &issue);
+            xllmSessionDisableJournal(writer);
+        } else if (scenario == 77) {
+            ok = xllmSessionFlushJournal(writer, &issue);
+        } else if (scenario == 78) {
+            ok = xllmSessionAddText(writer, 1, XLLM_ROLE_USER, "next", 0) &&
+                 xllmSessionCheckpoint(writer, destination, &issue);
+        } else ok = false;
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    xllmSessionDestroy(writer);
+    xrtCancelDestroy(token);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}

@@ -28,6 +28,9 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "storage": "xllm-session checkpoints, journal-only recovery and torn tail replay passed",
+        "restore": "xllm-session detached byte restore, exact limits, deadline and cancellation passed",
+        "flush_error": "xllm-session independent flush error and diagnostic lifetime passed",
         "snapshot": "xllm-session immutable config, pending calls, file ledger and request replacement passed",
         "snapshot_pressure": "xllm-session captured overflow and atomic request retry passed",
         "snapshot_threads": "xllm-session independent snapshot readers and creator-only destinations passed",
@@ -78,7 +81,13 @@ EXAMPLES = {
                      "freeze_turn": "1 2",
                      "retain_snapshot": "guide.txt",
                      "replace_request": "2\n1 next",
-                     "snapshot_reader": "1 1"},
+                     "snapshot_reader": "1 1",
+                     "save_reload": "hello",
+                     "journal_resume": "1 true\n2",
+                     "checkpoint_tail": "1 2",
+                     "restore_bytes": "1 true",
+                     "restore_limits": "true\ntrue",
+                     "restore_cancel": "true\n0"},
 }
 CONTROLS = {
     "xllm": {

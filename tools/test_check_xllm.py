@@ -21,7 +21,7 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((70, 94), (57, 43)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((70, 94), (68, 44)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
@@ -46,6 +46,7 @@ class ModelMappings(unittest.TestCase):
                              ("as string?", "as string"), ("@c_control(0)", ""),
                              ("c_uint", "c_int"), ("@c_field let", "@c_field get"),
                              ("c_double", "c_float"), ('"bHasTopP"', '"bStream"'), ("import xllm", ""), ("@c_ref(0)", ""), ("@c_span(3", "@c_span(2"),
+                             ("c_size value", "c_uint value"), ("CancellationToken token", "CancellationToken? token"),
                              ("as SessionSnapshot?", "as SessionSnapshot"), ("xl6SnapshotPolicy", "xl6SessionPolicy"),
                              ("bytes image", "string image"), ("as Session?", "as Session"), ("SessionConfig? overrides=null", "SessionConfig overrides"),
                              ("xllm.ModelProfile profile", "xllm.BuiltinProfile profile"), ("c_uint flags=0", "c_uint flags=1"), ("uint64 context", "c_uint context"),

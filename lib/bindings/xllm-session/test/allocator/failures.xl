@@ -245,6 +245,212 @@ func snapshotFailures(m.ModelError issue)
     assert live() == 0 and modelLive() == 0
 end
 
+extern "xl6SessionTestStorage" @header("test_allocator.h") @no_raise func storageFault(c_uint operation, bool shortWrite=false)
+extern "xl6SessionTestStorageReset" @header("test_allocator.h") @no_raise func storageReset() as c_size
+extern "xl6SessionTestCancelAfterOne" @header("test_allocator.h") @no_raise func cancelAfterOne(CancellationToken token) as bool
+extern "xl6SessionTestCancelReset" @header("test_allocator.h") @no_raise func cancelReset()
+
+func storageCause(m.ModelError issue, int operation, string name, c_uint stage)
+    assert storageReset() > 0
+    assert issue.code == m.XLLM_ERROR_NETWORK and issue.causeDomain == m.XLLM_ERROR_DOMAIN_RESOURCE
+    assert issue.causeStage == stage and issue.causeOperation == name
+    assert issue.causeRuntimeCode == c_int(10800 + operation) and issue.causeSystemCode == 28
+end
+
+func journalFailures(m.ModelError issue)
+    auto root = dir.temp(prefix="xllm-durability-")
+    try
+        auto snapshot = path.join(root, "state.json")
+        auto journal = path.join(root, "state.jsonl")
+        auto config = s.SessionConfig.open()
+        config.journalDurability = s.XLLM_SESSION_DURABILITY_FLUSH
+        auto writer = s.Session.open(issue, config)
+        if writer == null then throw RuntimeError issue.message end
+        storageFault(c_uint(1))
+        assert not writer.enableJournal(journal, issue)
+        storageCause(issue, 1, "journal-stat", m.XLLM_ERROR_STAGE_READ)
+        assert writer.journalPath == null and writer.enableJournal(journal, issue)
+        storageFault(c_uint(2))
+        assert writer.beginTurn() == 0 and writer.currentTurn == 0
+        assert writer.getLastPersistenceError(issue)
+        storageCause(issue, 2, "journal-open", m.XLLM_ERROR_STAGE_WRITE)
+        auto turn = writer.beginTurn()
+        assert turn == 1
+        auto before = file.readBytes(journal)
+        storageFault(c_uint(3), true)
+        assert not writer.addText(turn, m.XLLM_ROLE_USER, "short write")
+        assert writer.getLastPersistenceError(issue)
+        storageCause(issue, 3, "journal-append", m.XLLM_ERROR_STAGE_WRITE)
+        assert writer.entryCount == 0 and writer.lastSequence == 0 and file.readBytes(journal) == before
+        storageFault(c_uint(4))
+        assert not writer.addText(turn, m.XLLM_ROLE_USER, "written")
+        assert writer.getLastPersistenceError(issue)
+        storageCause(issue, 4, "journal-flush", m.XLLM_ERROR_STAGE_WRITE)
+        assert writer.state == s.XLLM_SESSION_STATE_RECOVERY_REQUIRED and writer.lastSequence == 0
+        writer.close()
+        auto after = s.Session.recover(snapshot, journal, issue, config)
+        if after == null then throw RuntimeError issue.message end
+        assert after.entryCount == 1 and (after.entryContentAt(c_size(0)) ?? "") == "written"
+        storageFault(c_uint(7))
+        assert not after.checkpoint(snapshot, issue)
+        storageCause(issue, 7, "journal-delete", m.XLLM_ERROR_STAGE_WRITE)
+        auto prior = file.readBytes(snapshot)
+        assert file.exists(journal)
+        storageFault(c_uint(8))
+        assert not after.save(snapshot, issue)
+        storageCause(issue, 8, "snapshot-write", m.XLLM_ERROR_STAGE_WRITE)
+        assert file.readBytes(snapshot) == prior
+        after.close()
+        storageFault(c_uint(9))
+        assert s.Session.load(snapshot, issue) == null
+        storageCause(issue, 9, "snapshot-read", m.XLLM_ERROR_STAGE_READ)
+        storageFault(c_uint(10))
+        assert s.Session.recover(snapshot, journal, issue) == null
+        storageCause(issue, 10, "journal-read", m.XLLM_ERROR_STAGE_READ)
+        auto retry = s.Session.recover(snapshot, journal, issue)
+        if retry == null then throw RuntimeError issue.message end
+        assert retry.entryCount == 1 and retry.lastSequence == 1
+        storageFault(c_uint(5))
+        assert not retry.flushJournal(issue)
+        storageCause(issue, 5, "journal-close", m.XLLM_ERROR_STAGE_WRITE)
+        assert retry.state == s.XLLM_SESSION_STATE_RECOVERY_REQUIRED
+        retry.close()
+        auto valid = file.readText(journal)
+        assert file.writeText(journal, valid + "{")
+        storageFault(c_uint(6))
+        assert s.Session.recover(snapshot, journal, issue) == null
+        storageCause(issue, 6, "journal-tail-truncate", m.XLLM_ERROR_STAGE_WRITE)
+        assert file.readText(journal) == valid + "{"
+        auto last = s.Session.recover(snapshot, journal, issue)
+        if last == null then throw RuntimeError issue.message end
+        assert last.entryCount == 1 and file.readText(journal) == valid
+        last.close()
+        config.close()
+        assert live() == 0 and modelLive() == 0
+    finally
+        storageReset()
+        assert dir.delete(root)
+    end
+end
+
+func exampleBytes(m.ModelError issue) as (bytes, bytes)
+    auto root = dir.temp(prefix="xllm-restore-")
+    try
+        auto journal = path.join(root, "events.jsonl")
+        auto filename = path.join(root, "base.json")
+        auto writer = s.Session.open(issue)
+        if writer == null then throw RuntimeError issue.message end
+        assert writer.enableJournal(journal, issue)
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "first") and writer.checkpoint(filename, issue)
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "second") and writer.noteFileRead("one.txt")
+        writer.close()
+        return file.readBytes(filename), file.readBytes(journal)
+    finally
+        assert dir.delete(root)
+    end
+end
+
+extern "xl6SessionTestNativeRestore" @header("test_allocator.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") func nativeRestore(bytes snapshot, bytes journal, m.ModelError issue) as bool
+
+func arm(int op, int budget)
+    if op == 0 then
+        fail(c_size(budget + 1))
+    elseif op == 1 then
+        modelFail(c_size(budget))
+    else
+        assert heapFail(uint64(budget))
+    end
+end
+
+func disarm(int op, int budget) as bool
+    if op == 0 then return reset() > c_size(budget) end
+    if op == 1 then return modelDisarm() end
+    bool injected = heapHit()
+    heapClear()
+    return injected
+end
+
+func restoreFailures(m.ModelError issue)
+    auto snapshot, journal = exampleBytes(issue)
+    assert live() == 0 and modelLive() == 0
+    auto stop = CancellationSource()
+    assert cancelAfterOne(stop.token)
+    try
+        assert s.Session.restore(snapshot, journal, issue, stop.token) == null
+        assert issue.code == m.XLLM_ERROR_CANCELLED and live() == 0 and modelLive() == 0
+    finally
+        cancelReset()
+    end
+    // All storage hooks must stay idle during byte restoration.
+    for i in range(10)
+        storageFault(c_uint(i + 1))
+        auto copy = s.Session.restore(snapshot, journal, issue)
+        if copy == null then throw RuntimeError issue.message end
+        assert storageReset() == 0 and copy.entryCount == 2
+        copy.close()
+        assert live() == 0 and modelLive() == 0
+    end
+    auto reference = m.ModelError.open()
+    for op in range(3)
+        bool nativeDone = false
+        bool completed = false
+        // Reserve two XRT allocations for the language factory before the
+        // first provider allocation. Compare equal failure sites thereafter.
+        int offset = 0
+        if op == 2 then offset = 2 end
+        for budget in range(256)
+            if budget >= offset and not nativeDone then
+                arm(op, budget - offset)
+                nativeDone = nativeRestore(snapshot, journal, reference)
+                bool failed = disarm(op, budget - offset)
+                assert failed != nativeDone and live() == 0 and modelLive() == 0
+                if nativeDone then assert (op == 0 and budget == 5) or (op == 1 and budget == 4) or (op == 2 and budget == 179) end
+            end
+            bool candidate = false
+            bool rejected = false
+            bool injected = false
+            bool raised = false
+            arm(op, budget)
+            try
+                auto restored = s.Session.restore(snapshot, journal, issue)
+                if restored == null then
+                    rejected = true
+                else
+                    candidate = true
+                    restored.close()
+                end
+            catch Error
+                rejected = true
+                raised = true
+            finally
+                injected = disarm(op, budget)
+            end
+            assert rejected == injected and candidate != rejected
+            assert live() == 0 and modelLive() == 0
+            if budget < offset then
+                assert raised and issue.code == m.XLLM_ERROR_NONE
+            elseif not nativeDone then
+                assert not raised and rejected and issue.code == reference.code and issue.message == reference.message
+                if op == 0 then assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY end
+                if op == 1 then assert issue.code == m.XLLM_ERROR_PARSE end
+            end
+            if candidate then
+                assert nativeDone
+                completed = true
+                break
+            end
+        end
+        assert completed
+    end
+    reference.close()
+    auto retry = s.Session.restore(snapshot, journal, issue)
+    if retry == null then throw RuntimeError issue.message end
+    assert retry.entryCount == 2 and retry.readFileAt(c_size(0)) == "one.txt"
+    retry.close()
+    assert live() == 0 and modelLive() == 0
+end
+
 func main(...) as int
     modelInstall()
     auto issue = m.ModelError.open()
@@ -335,6 +541,8 @@ func main(...) as int
     assert live() == 0 and modelLive() == 0
     ledgerFailures(issue)
     snapshotFailures(issue)
+    journalFailures(issue)
+    restoreFailures(issue)
     modelReset()
     issue.close()
     budget.close()

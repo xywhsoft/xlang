@@ -1,0 +1,90 @@
+import "xllm" as m
+import "xllm-session" as s
+import concurrent
+
+func exampleBytes(m.ModelError issue) as (bytes, bytes)
+    auto root = dir.temp(prefix="xllm-restore-")
+    try
+        auto journal = path.join(root, "events.jsonl")
+        auto filename = path.join(root, "base.json")
+        auto writer = s.Session.open(issue)
+        if writer == null then throw RuntimeError issue.message end
+        assert writer.enableJournal(journal, issue)
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "first") and writer.checkpoint(filename, issue)
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "second") and writer.noteFileRead("one.txt")
+        writer.close()
+        return file.readBytes(filename), file.readBytes(journal)
+    finally
+        assert dir.delete(root)
+    end
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto snapshot, journal = exampleBytes(issue)
+    auto options = s.SessionRestoreOptions.open()
+    assert options.size == 72 and options.abiVersion == s.XLLM_SESSION_RESTORE_ABI_VERSION
+    assert options.maxSnapshotBytes == 33554432 and options.maxJournalBytes == 67108864
+    assert options.maxValues == 262144 and options.maxRecords == 65536 and options.maxDepth == 64
+    assert options.deadline == 0
+    auto config = s.SessionConfig.open()
+    config.setSnapshotPathCopy("unused.json")
+    config.setSummaryStyleCopy("coding")
+    config.maxOutputTokens = c_uint(512)
+    auto stop = CancellationSource()
+    auto fresh = s.Session.restore(b"", b"", issue, stop.token, options, config)
+    if fresh == null then throw RuntimeError issue.message end
+    auto copy = s.SessionConfig.open()
+    assert fresh.copyConfig(copy) and copy.snapshotPath == null and (copy.summaryStyle ?? "") == "coding"
+    assert copy.maxOutputTokens == 512 and fresh.journalPath == null
+    assert stop.cancel()
+    assert fresh.addText(fresh.beginTurn(), m.XLLM_ROLE_USER, "still live")
+    fresh.close()
+    assert s.Session.restore(snapshot, journal, issue, stop.token, options) == null
+    assert issue.code == m.XLLM_ERROR_CANCELLED and issue.causeDomain == m.XLLM_ERROR_DOMAIN_API
+    assert issue.causeStage == m.XLLM_ERROR_STAGE_WAIT
+    options.deadline = uint64(1)
+    assert s.Session.restore(snapshot, journal, issue, options) == null
+    assert issue.code == m.XLLM_ERROR_TIMEOUT and issue.causeDomain == m.XLLM_ERROR_DOMAIN_RESOURCE
+    assert issue.causeStage == m.XLLM_ERROR_STAGE_WAIT
+    options.deadline = uint64(0)
+    options.maxDepth = c_uint(257)
+    assert s.Session.restore(b"", b"", issue, options) == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    options.maxDepth = c_uint(64)
+    options.maxValues = c_size(0)
+    assert s.Session.restore(b"", b"", issue, options) == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    options.close()
+    for i in range(5)
+        auto bounded = s.SessionRestoreOptions.open()
+        if i == 0 then bounded.maxSnapshotBytes = c_size(1) end
+        if i == 1 then bounded.maxJournalBytes = c_size(1) end
+        if i == 2 then bounded.maxValues = c_size(1) end
+        if i == 3 then bounded.maxRecords = c_size(1) end
+        if i == 4 then bounded.maxDepth = c_uint(1) end
+        assert s.Session.restore(snapshot, journal, issue, bounded) == null
+        assert issue.code == m.XLLM_ERROR_LIMIT
+        bounded.close()
+    end
+    assert s.Session.restore(b"{\"format\":\"xllm-session\",\"version\":1,\"entries\":[],\"unused\":\"a\\u0000b\"}", b"", issue) == null
+    assert issue.code == m.XLLM_ERROR_PARSE
+    assert s.Session.restore(b"", b"{}\x00\n", issue) == null and issue.code == m.XLLM_ERROR_PARSE
+    auto exact = s.SessionRestoreOptions.open()
+    exact.maxSnapshotBytes = c_size(snapshot.length)
+    exact.maxJournalBytes = c_size(journal.length)
+    exact.maxRecords = c_size(2)
+    auto restored = s.Session.restore(snapshot, journal, issue, exact, config)
+    if restored == null then throw RuntimeError issue.message end
+    config.close()
+    exact.close()
+    assert restored.entryCount == 2 and restored.readFileAt(c_size(0)) == "one.txt"
+    assert not restored.hasDriver() and restored.journalPath == null
+    assert restored.copyConfig(copy) and copy.maxOutputTokens == 131072 and copy.snapshotPath == null
+    assert (restored.entryContentAt(c_size(1)) ?? "") == "second"
+    assert restored.addText(restored.currentTurn, m.XLLM_ROLE_USER, "third")
+    restored.close()
+    copy.close()
+    issue.close()
+    println("xllm-session detached byte restore, exact limits, deadline and cancellation passed")
+    return 0
+end

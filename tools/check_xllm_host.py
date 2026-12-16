@@ -582,6 +582,11 @@ def data_mapping(table, expected, functions):
 
 def session_records(table, expected):
     fields = {
+        "xllm_session_restore_options": [
+            "uint32_t uSize, uAbiVersion", "size_t iMaxSnapshotBytes, iMaxJournalBytes, iMaxValues, iMaxRecords",
+            "uint32_t uMaxDepth, uReserved0", "uint64_t uDeadline",
+            "const xcancel* pCancel", "const xllm_session_config* pConfigIfNew",
+        ],
         "xllm_file_ledger": ["const char* const* psReadFiles", "size_t iReadFileCount", "const char* const* psModifiedFiles", "size_t iModifiedFileCount"],
         "xllm_pending_tool_call": ["uint64_t uTurn", "const char* sId", "const char* sName", "const char* sArgumentsJson"],
         "xllm_session_entry_view": ["size_t iSize", "uint64_t uSequence", "uint64_t uTurn", "uint32_t uFlags", "const xllm_message* pMessage"],
@@ -694,6 +699,26 @@ def session_records(table, expected):
                 expected.append(f'extern "{field}" @c_field let {member}({kind} value)')
         expected.append("end")
     expected.extend([
+        'extern "xl6SessionRestoreOptionsRollback" @header("xlang_xllm_session_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropSessionRestoreOptions(SessionRestoreOptions value)',
+        'export extern "xllm_session_restore_options*" class SessionRestoreOptions @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SessionRestoreOptionsPolicy")',
+        'native point handle',
+        'static extern "xllmSessionRestoreOptionsInit" @no_raise @c_result("owned_view") @factory(0,_dropSessionRestoreOptions) @c_inplace("xllm_session_restore_options") func open() as SessionRestoreOptions',
+        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
+        'extern "uSize" @c_field get size() as c_uint',
+        'extern "uAbiVersion" @c_field get abiVersion() as c_uint',
+        'extern "iMaxSnapshotBytes" @c_field get maxSnapshotBytes() as c_size',
+        'extern "iMaxSnapshotBytes" @c_field let maxSnapshotBytes(c_size value)',
+        'extern "iMaxJournalBytes" @c_field get maxJournalBytes() as c_size',
+        'extern "iMaxJournalBytes" @c_field let maxJournalBytes(c_size value)',
+        'extern "iMaxValues" @c_field get maxValues() as c_size',
+        'extern "iMaxValues" @c_field let maxValues(c_size value)',
+        'extern "iMaxRecords" @c_field get maxRecords() as c_size',
+        'extern "iMaxRecords" @c_field let maxRecords(c_size value)',
+        'extern "uMaxDepth" @c_field get maxDepth() as c_uint',
+        'extern "uMaxDepth" @c_field let maxDepth(c_uint value)',
+        'extern "uDeadline" @c_field get deadline() as uint64',
+        'extern "uDeadline" @c_field let deadline(uint64 value)',
+        'end',
         'export extern "xllm_session_tail" struct SessionTail @header("xlang_xllm_session_data.h")',
         'uint64 uTurn',
         'c_uint eRole',
@@ -717,32 +742,32 @@ def session_methods(table, expected, functions):
         'extern "xllmSessionGetBudget" @no_raise @c_const(0) func getBudget(SessionBudget output) as bool',
         'extern "xllmSessionGetStats" @no_raise @c_const(0) func getStats(SessionStats output) as bool',
         'extern "xllmSessionGetState" @no_raise @c_const(0) get state() as c_uint',
-        'extern "xllmSessionBeginTurn" @no_raise func beginTurn() as uint64',
+        'extern "xl6SessionBeginTurn" @no_raise func beginTurn() as uint64',
         'extern "xllmSessionCurrentTurn" @no_raise @c_const(0) get currentTurn() as uint64',
         'extern "xllmSessionLastSequence" @no_raise @c_const(0) get lastSequence() as uint64',
         'extern "xllmSessionEntryCount" @no_raise @c_const(0) get entryCount() as c_size',
-        'extern "xllmSessionClear" @no_raise func clear(xllm.ModelError issue) as bool',
+        'extern "xl6SessionClear" @no_raise func clear(xllm.ModelError issue) as bool',
         'extern "xllmSessionBeginModelCall" @no_raise func beginModelCall(xllm.ModelError issue) as bool',
         'extern "xllmSessionAbortModelCall" @no_raise func abortModelCall(xllm.ModelError issue) as bool',
-        'extern "xllmSessionAddMessage" @no_raise @c_const(2) func addMessage(uint64 turn, xllm.Message message, c_uint flags=0) as bool',
-        'extern "xllmSessionAddText" @no_raise @c_cstr(2) func addText(uint64 turn, c_uint role, string text, c_uint flags=0) as bool',
+        'extern "xl6SessionAddMessage" @no_raise @c_const(2) func addMessage(uint64 turn, xllm.Message message, c_uint flags=0) as bool',
+        'extern "xl6SessionAddText" @no_raise @c_cstr(2) func addText(uint64 turn, c_uint role, string text, c_uint flags=0) as bool',
         'extern "xllmSessionHasDriver" @no_raise @c_const(0) func hasDriver() as bool',
         'extern "xl6SessionFork" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropSession) func fork(xllm.ModelError issue) as Session?',
         'extern "xl6SessionForkAt" @no_raise @c_const(0) @c_result("owned_view") @factory(3,0,_dropSession) func forkAt(uint64 throughSequence, xllm.ModelError issue) as Session?',
-        'extern "xllmSessionTruncateAfter" @no_raise func truncateAfter(uint64 throughSequence, xllm.ModelError issue) as bool',
+        'extern "xl6SessionTruncateAfter" @no_raise func truncateAfter(uint64 throughSequence, xllm.ModelError issue) as bool',
         'extern "xllmSessionGetSystemPrompt" @no_raise @c_const(0) @c_result("cstring") get systemPrompt() as string?',
-        'extern "xllmSessionSetSystemPrompt" @no_raise @c_cstr(0) func setSystemPrompt(string text, xllm.ModelError issue) as bool',
-        'extern "xllmSessionAddAssistantResponse" @no_raise @c_const(2) func addAssistantResponse(uint64 turn, xllm.Response response) as bool',
-        'extern "xllmSessionAddToolResult" @no_raise @c_cstr(1) @c_cstr(2) func addToolResult(uint64 turn, string id, string text) as bool',
-        'extern "xllmSessionAddToolResultWithImage" @no_raise @c_cstr(1) @c_cstr(2) @c_span(3,"const uint8_t*","size_t") @c_cstr(4) func addToolResultWithImage(uint64 turn, string id, string text, bytes image, string mediaType) as bool',
-        'extern "xllmSessionAddReference" @no_raise @c_cstr(1) @c_cstr(2) func addReference(uint64 turn, string source, string text) as bool',
-        'extern "xllmSessionAddReference" @no_raise @c_cstr(1) @c_null(2,"const char*") func addReference(uint64 turn, string text) as bool',
-        'extern "xllmSessionRecordUsage" @no_raise @c_ref(0) func recordUsage(xllm.Usage usage) as bool',
+        'extern "xl6SessionSetSystemPrompt" @no_raise @c_cstr(0) func setSystemPrompt(string text, xllm.ModelError issue) as bool',
+        'extern "xl6SessionAddAssistantResponse" @no_raise @c_const(2) func addAssistantResponse(uint64 turn, xllm.Response response) as bool',
+        'extern "xl6SessionAddToolResult" @no_raise @c_cstr(1) @c_cstr(2) func addToolResult(uint64 turn, string id, string text) as bool',
+        'extern "xl6SessionAddToolResultWithImage" @no_raise @c_cstr(1) @c_cstr(2) @c_span(3,"const uint8_t*","size_t") @c_cstr(4) func addToolResultWithImage(uint64 turn, string id, string text, bytes image, string mediaType) as bool',
+        'extern "xl6SessionAddReference" @no_raise @c_cstr(1) @c_cstr(2) func addReference(uint64 turn, string source, string text) as bool',
+        'extern "xl6SessionAddReference" @no_raise @c_cstr(1) @c_null(2,"const char*") func addReference(uint64 turn, string text) as bool',
+        'extern "xl6SessionRecordUsage" @no_raise @c_ref(0) func recordUsage(xllm.Usage usage) as bool',
         'extern "xl6SessionTail" @no_raise @c_const(0) @c_output(1,1) func tail() as SessionTail',
         'extern "xllmSessionPendingToolCallCount" @no_raise @c_const(0) get pendingToolCallCount() as c_size',
         'extern "xllmSessionBuildRequest" @no_raise @c_const(0) func buildRequest(xllm.Request output, xllm.ModelError issue) as bool',
-        'extern "xllmSessionNoteFileRead" @no_raise @c_cstr(0) func noteFileRead(string path) as bool',
-        'extern "xllmSessionNoteFileModified" @no_raise @c_cstr(0) func noteFileModified(string path) as bool',
+        'extern "xl6SessionNoteFileRead" @no_raise @c_cstr(0) func noteFileRead(string path) as bool',
+        'extern "xl6SessionNoteFileModified" @no_raise @c_cstr(0) func noteFileModified(string path) as bool',
         'extern "xl6SessionHasEntry" @no_raise @c_const(0) func hasEntry(c_size index) as bool',
         'extern "xl6SessionSequenceAt" @no_raise @c_const(0) @c_output(2,1) func entrySequenceAt(c_size index) as uint64',
         'extern "xl6SessionTurnAt" @no_raise @c_const(0) @c_output(2,1) func entryTurnAt(c_size index) as uint64',
@@ -780,6 +805,17 @@ def session_methods(table, expected, functions):
         'extern "xl6SessionSummaryGeneration" @no_raise @c_const(0) get summaryGeneration() as c_uint',
         'extern "xl6SessionSummaryPrompt" @no_raise @c_const(0) get summaryPromptTokensAtBirth() as uint64',
         'extern "xl6SessionSummaryOutput" @no_raise @c_const(0) get summaryOutputTokensAtBirth() as uint64',
+        'extern "xl6SessionSave" @no_raise @c_const(0) @c_cstr(0) func save(string filename, xllm.ModelError issue) as bool',
+        'static extern "xl6SessionLoad" @no_raise @c_cstr(0) @c_result("owned_view") @factory(2,0,_dropSession) func load(string filename, xllm.ModelError issue) as Session?',
+        'extern "xl6SessionEnableJournal" @no_raise @c_cstr(0) func enableJournal(string filename, xllm.ModelError issue) as bool',
+        'extern "xl6SessionFlushJournal" @no_raise func flushJournal(xllm.ModelError issue) as bool',
+        'extern "xllmSessionDisableJournal" @no_raise func disableJournal()',
+        'extern "xllmSessionJournalPath" @no_raise @c_const(0) @c_result("cstring") get journalPath() as string?',
+        'extern "xllmSessionGetLastPersistenceError" @no_raise @c_const(0) func getLastPersistenceError(xllm.ModelError issue) as bool',
+        'extern "xl6SessionCheckpoint" @no_raise @c_cstr(0) func checkpoint(string filename, xllm.ModelError issue) as bool',
+        'static extern "xl6SessionRecover" @no_raise @c_cstr(0) @c_cstr(1) @c_const(3) @c_result("owned_view") @factory(4,0,_dropSession) func recover(string snapshotPath, string journalPath, xllm.ModelError issue, SessionConfig? configIfNew=null) as Session?',
+        'static extern "xl6SessionRestoreDefault" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_null(5,"xvalue*") @c_const(3) @c_const(4) @c_result("owned_view") @factory(8,0,_dropSession) func restore(bytes snapshot, bytes journal, xllm.ModelError issue, SessionRestoreOptions? options=null, SessionConfig? configIfNew=null) as Session?',
+        'static extern "xl6SessionRestore" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_const(4) @c_const(5) @c_result("owned_view") @factory(8,0,_dropSession) func restore(bytes snapshot, bytes journal, xllm.ModelError issue, CancellationToken token, SessionRestoreOptions? options=null, SessionConfig? configIfNew=null) as Session?',
         'extern "xl6SnapshotCreate" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropSessionSnapshot) func snapshot(xllm.ModelError issue) as SessionSnapshot?',
         'end',
         'extern "xllmSessionSnapshotRelease" @header("xlang_xllm_session_data.h") @no_raise func _dropSessionSnapshot(SessionSnapshot value)',
@@ -811,6 +847,28 @@ def session_methods(table, expected, functions):
         'extern "xl6SnapshotBuildRequest" @no_raise @c_const(0) @c_output(3,1) func buildRequest(xllm.Request output, xllm.ModelError issue) as bool',
     ])
     reviewed = [
+        ('XRT_API bool xllmSessionSave(const xllm_session* pSession, const char* sPath, xllm_error* pError);',
+         "Session.save", "checked snapshot path and native diagnostic"),
+        ('XRT_API xllm_session* xllmSessionLoad(const char* sPath, xllm_error* pError);',
+         "Session.load", "owned session from a checked path"),
+        ('XRT_API bool xllmSessionEnableJournal(xllm_session* pSession, const char* sJournalPath, xllm_error* pError);',
+         "Session.enableJournal", "checked journal path and native diagnostic"),
+        ('XRT_API void xllmSessionDisableJournal(xllm_session* pSession);',
+         "Session.disableJournal", "direct"),
+        ('XRT_API bool xllmSessionFlushJournal(xllm_session* pSession, xllm_error* pError);',
+         "Session.flushJournal", "preserve native false and diagnostic for I/O errors"),
+        ('XRT_API const char* xllmSessionJournalPath(const xllm_session* pSession);',
+         "Session.journalPath", "copied nullable borrowed string"),
+        ('XRT_API bool xllmSessionGetLastPersistenceError(const xllm_session* pSession, xllm_error* pError);',
+         "Session.getLastPersistenceError", "copy into caller diagnostic"),
+        ('XRT_API bool xllmSessionCheckpoint(xllm_session* pSession, const char* sSnapshotPath, xllm_error* pError);',
+         "Session.checkpoint", "checked snapshot path and native diagnostic"),
+        ('XRT_API xllm_session* xllmSessionRecover(const char* sSnapshotPath, const char* sJournalPath, const xllm_session_config* pConfigIfNew, xllm_error* pError);',
+         "Session.recover", "owned session with reattached journal and optional initial config"),
+        ('XRT_API void xllmSessionRestoreOptionsInit(xllm_session_restore_options* pOptions);',
+         "SessionRestoreOptions.open", "in-place record with immutable size and ABI and call-only borrows"),
+        ('XRT_API xllm_session* xllmSessionRestore(const void* pSnapshot, size_t iSnapshotBytes, const void* pJournal, size_t iJournalBytes, const xllm_session_restore_options* pOptions, xllm_error* pError);',
+         "Session.restore", "counted buffers and optional limits with call-scoped config and cancellation token"),
         ('XRT_API xllm_session_snapshot* xllmSessionSnapshotCreate( const xllm_session* pSession, xllm_error* pError);',
          "Session.snapshot", "independent snapshot of a stable writer"),
         ('XRT_API xllm_session_snapshot* xllmSessionSnapshotRetain(xllm_session_snapshot* pSnapshot);',
@@ -932,6 +990,13 @@ def session_methods(table, expected, functions):
             "xllmSessionGetFileLedger": "(?:read|modified)File(?:Count|At)",
             "xllmSessionPendingToolCallAt": "hasPendingToolCall|pendingTool[A-Z][a-zA-Z]*At",
         }
+        if symbol in {
+            "xllmSessionBeginTurn", "xllmSessionAddText", "xllmSessionAddMessage", "xllmSessionAddReference",
+            "xllmSessionAddAssistantResponse", "xllmSessionAddToolResult", "xllmSessionAddToolResultWithImage",
+            "xllmSessionRecordUsage", "xllmSessionNoteFileRead", "xllmSessionNoteFileModified",
+            "xllmSessionSetSystemPrompt", "xllmSessionTruncateAfter", "xllmSessionClear",
+        }:
+            conversion = ("" if conversion == "direct" else conversion + ", ") + "preserve matching journal failure status"
         pattern = projections.get(symbol.replace("xllmSessionSnapshot", "xllmSession"), label)
         members = []
         for row in expected[expected.index(next(line for line in expected if f"class {owner} " in line)):]:
@@ -950,7 +1015,7 @@ def language_mapping(name, table, source):
     owner = "Session" if session else "Llm"
     functions, assertions = {}, []
     lines = [s.strip() for s in source.splitlines() if s.strip()]
-    expected = ["import xllm"] if session else ["import concurrent"]
+    expected = ["import xllm", "import concurrent"] if session else ["import concurrent"]
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
     pattern = ("XLLM_SESSION_STATE_", "XLLM_SESSION_DURABILITY_", "XLLM_SESSION_PRESSURE_") if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
                                                "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_", "XLLM_BLOCK_")
@@ -959,7 +1024,7 @@ def language_mapping(name, table, source):
         types.update(XLLM_SESSION_ABI_VERSION="c_uint", XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS="uint64",
                      XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS="c_uint", XLLM_SESSION_BUDGET_ABI_VERSION="c_uint",
                      XLLM_SESSION_ENTRY_PINNED="c_uint", XLLM_SESSION_ENTRY_SYNTHETIC="c_uint",
-                     XLLM_SESSION_PERSISTENCE_SCHEMA_VERSION="c_uint")
+                     XLLM_SESSION_PERSISTENCE_SCHEMA_VERSION="c_uint", XLLM_SESSION_RESTORE_ABI_VERSION="c_uint")
         types.update({k: "c_uint" for k in table["macros"] if k.startswith("XLLM_COMPACTION_SECTION_")})
     else:
         types.update({k: "uint64" for k in table["macros"] if k.startswith("XLLM_CAP_")})

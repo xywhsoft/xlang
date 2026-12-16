@@ -1,6 +1,6 @@
 # xllm-session
 
-从会话预算、历史记录到只读快照的离线练习。包名中有连字符，用 `import "xllm-session" as session` 导入。上游版本为 3.0.0-dev，ABI 为 2，依赖同批的 xllm 3.2.0。运行时不需要模型、账号或网络。
+从会话预算、历史记录、只读快照到持久化的离线练习。包名中有连字符，用 `import "xllm-session" as session` 导入。上游版本为 3.0.0-dev，ABI 为 2，依赖同批的 xllm 3.2.0。运行时不需要模型、账号或网络。
 
 从安装目录开始，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
@@ -44,9 +44,25 @@
 - 快照的只读接口可跨线程使用。传入的配置、预算、统计、请求和错误对象依然要由调用线程创建。快照保留了当时的预算和待处理调用。超出预算时仍可以读取统计，生成请求会返回当时的错误，目标保持原样。应在预算恢复后重新取快照。
 - `SessionSnapshot.buildRequest` 成功后，旧请求的借用消息、工具和取消令牌都已解除。新请求不继承旧的截止时间。需要取消或超时时，请在替换成功后设置。
 
+## 保存与恢复
+
+第 20 至 23 课各自创建临时目录，结束时清理。这里的快照文件是持久化记录。第 16 至 19 课的 `SessionSnapshot` 用于在内存中共享只读状态。
+
+20. 运行 `.\xl.exe run extlibs/xllm-session/examples/save_reload.xl`，输出 `hello`。先保存，再关闭写入者并从文件加载。试着在保存之后再追加一条消息，查看重新加载时的条目数。
+21. 运行 `.\xl.exe run extlibs/xllm-session/examples/journal_resume.xl`，输出 `1 true`、`2`。只写日志，保留一个尚不存在的快照路径。恢复后检查日志是否重新挂接，再续写一条消息。
+22. 运行 `.\xl.exe run extlibs/xllm-session/examples/checkpoint_tail.xl`，输出 `1 2`。在两条消息之间创建检查点，比较加载快照与重放增量日志各能读到几条。
+23. 运行 `.\xl.exe run extlibs/xllm-session/examples/restore_bytes.xl`，输出 `1 true`。把快照读成字节并删除本课的临时文件。只用内存恢复，检查会话是否还挂接日志。
+24. 运行 `.\xl.exe run extlibs/xllm-session/examples/restore_limits.xl`，输出 `true`、`true`。同一个两字节输入先超过预算，再通过长度检查。比较两次诊断。
+25. 运行 `.\xl.exe run extlibs/xllm-session/examples/restore_cancel.xl`，输出 `true`、`0`。先传入已取消的令牌，再省略令牌重试。同样的两段空输入可以建立新会话。
+
+- `save` 单独写快照，`load` 加载其中的状态。日志由单个写入者负责。仅对新会话启用空日志。已有日志交给 `recover`，两个路径都必须非空。缺少快照文件时才使用 `configIfNew`。检查点先写入快照再删除已覆盖的日志，之后追加会重新建立日志。
+- `flushJournal` 请求稳定存储。失败时先读 `issue`，没有错误输出参数的操作可用 `getLastPersistenceError` 取回最近的持久化诊断。短写可能回滚到写入前的位置。状态为 `XLLM_SESSION_STATE_RECOVERY_REQUIRED` 时，应关闭写入者并用 `recover` 核对已经写入的记录，避免重复提交。
+- 文件恢复会在成功重放完整记录后修剪不完整的日志尾部。内存恢复要求每条记录都以换行符结束，输入始终保持原样。`restore` 只在调用期间借用字节、配置和可选取消令牌。成功后没有文件、驱动或令牌绑定。零字节快照使用 `configIfNew` 或默认值，忽略其中的快照路径。
+- `SessionRestoreOptions` 的 ABI 为 1。默认上限是快照 32 MiB、日志 64 MiB、每条 JSON 记录 262144 个值、65536 条记录、嵌套深度 64。上限必须大于零，深度不能超过 256。`deadline` 使用 XRT 单调时钟的绝对截止时间，零表示不设截止时间。
+
 ## 失败和所有权
 
 - 在创建线程使用并关闭会话、配置、预算、统计及 `xllm.ModelError`。创建会话可能返回空值，请检查诊断。传入 `openForProfile` 的限制可以收窄模型范围。上下文、输入和输出字段显式置零表示继承。用 `initFromProfile` 开始，可以同时取得模型推荐值，初始化成功会清除原样式与路径。
 - `setSummaryStyleCopy` 和 `setSnapshotPathCopy` 分别保存一份独立文本。空串和未指定不同，后者用 `clearSummaryStyle` 和 `clearSnapshotPath`。这些设置不会立即写入文件。创建会话时上游再复制两项文本。`copyConfig` 把会话的生效配置复制回来，分配失败时保留目标原值。
 - `getBudget` 和 `getStats` 写入可复用的对象。检查返回值后再读取。会话发生变化后请重新取值。精确用量要先看 `fillExactValid`。追加失败不增加序号，`clear` 清空会话内容并保留配置。
-- 本批为 57/97 个会话函数提供语言入口，另有 43 个常量。借用式请求、持久化、压缩、回调和自动工具循环仍有缺口。这些程序均可离线运行。
+- 本批为 68/97 个会话函数提供语言入口，另有 44 个常量。借用式请求、压缩、回调和自动工具循环仍有缺口。这些程序均可离线运行。

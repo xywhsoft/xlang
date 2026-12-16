@@ -1,0 +1,19 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto options = s.SessionRestoreOptions.open()
+    // 两个字节超过输入预算。检查发生在解析之前。
+    options.maxSnapshotBytes = c_size(1)
+    assert s.Session.restore(b"{}", b"", issue, options) == null
+    println(issue.code == m.XLLM_ERROR_LIMIT)
+
+    // 放宽预算后才会发现，空对象缺少会话格式。
+    options.maxSnapshotBytes = c_size(2)
+    assert s.Session.restore(b"{}", b"", issue, options) == null
+    println(issue.code == m.XLLM_ERROR_PARSE)
+    options.close()
+    issue.close()
+    return 0
+end

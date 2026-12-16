@@ -13,4 +13,8 @@ void xllm_sessionSampleHeap(XllmSessionSample* sample);
 int xllm_sessionReference(size_t count, int scenario, XllmSessionSample* sample);
 int xllm_sessionResponseReference(size_t count, const xllm_response* response, XllmSessionSample* sample);
 
+int xllm_sessionStorageReference(size_t count, int scenario, const char* filename, const char* journal,
+                                  const char* destination, const void* state, size_t stateSize,
+                                  const void* tail, size_t tailSize, XllmSessionSample* sample);
+
 #endif

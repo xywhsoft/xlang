@@ -1,0 +1,32 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto previous = m.ModelError.open()
+    auto root = dir.temp(prefix="xllm-flush-")
+    try
+        auto child = path.join(root, "child")
+        assert dir.create(child)
+        auto journal = path.join(child, "events.jsonl")
+        auto writer = s.Session.open(issue)
+        if writer == null then throw RuntimeError issue.message end
+        assert writer.enableJournal(journal, issue) and not writer.getLastPersistenceError(previous)
+        assert dir.remove(child)
+        assert not writer.flushJournal(issue)
+        assert writer.getLastPersistenceError(previous)
+        assert issue.code == previous.code and previous.causeDomain == m.XLLM_ERROR_DOMAIN_RESOURCE
+        assert previous.causeStage == m.XLLM_ERROR_STAGE_WRITE and issue.message == previous.message
+        assert previous.causeOperation == "journal-open" and previous.causeRuntimeKind != 0
+        assert previous.causeSystemCode == issue.causeSystemCode
+        assert writer.entryCount == 0
+        writer.close()
+        assert previous.message.length > 0
+    finally
+        assert dir.delete(root)
+    end
+    issue.close()
+    previous.close()
+    println("xllm-session independent flush error and diagnostic lifetime passed")
+    return 0
+end

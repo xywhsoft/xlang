@@ -1,0 +1,18 @@
+import "xllm" as m
+import "xllm-session" as s
+import concurrent
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto stop = CancellationSource()
+    assert stop.cancel()
+    // 只有显式传入令牌的这次调用会被取消。
+    assert s.Session.restore(b"", b"", issue, stop.token) == null
+    println(issue.code == m.XLLM_ERROR_CANCELLED)
+    auto fresh = s.Session.restore(b"", b"", issue)
+    if fresh == null then throw RuntimeError issue.message end
+    println(fresh.entryCount)
+    fresh.close()
+    issue.close()
+    return 0
+end

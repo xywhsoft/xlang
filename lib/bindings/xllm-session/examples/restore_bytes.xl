@@ -1,0 +1,27 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto root = dir.temp(prefix="xllm-lesson-")
+    try
+        string filename = path.join(root, "state.json")
+        auto writer = s.Session.open(issue)
+        if writer == null then throw RuntimeError issue.message end
+        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "before")
+        assert writer.save(filename, issue)
+        writer.close()
+        bytes content = file.readBytes(filename)
+        assert file.delete(filename)
+
+        // 日志为空。不再需要原文件，恢复后也不会继续写入它。
+        auto copy = s.Session.restore(content, b"", issue)
+        if copy == null then throw RuntimeError issue.message end
+        println(copy.entryCount, copy.journalPath == null)
+        copy.close()
+    finally
+        assert dir.delete(root)
+    end
+    issue.close()
+    return 0
+end

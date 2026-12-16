@@ -1,0 +1,30 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto root = dir.temp(prefix="xllm-lesson-")
+    try
+        string filename = path.join(root, "state.json")
+        string journal = path.join(root, "turns.jsonl")
+        auto writer = s.Session.open(issue)
+        if writer == null then throw RuntimeError issue.message end
+        assert writer.enableJournal(journal, issue)
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "one")
+        assert writer.flushJournal(issue)
+        writer.close()
+
+        // 尚未生成快照文件。recover 从日志开始，继续使用同一份日志。
+        auto next = s.Session.recover(filename, journal, issue)
+        if next == null then throw RuntimeError issue.message end
+        println(next.entryCount, next.journalPath != null)
+        assert next.addText(next.currentTurn, m.XLLM_ROLE_USER, "two")
+        println(next.entryCount)
+        next.close()
+    finally
+        assert dir.delete(root)
+    end
+    issue.close()
+    return 0
+end

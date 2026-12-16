@@ -1,0 +1,82 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = s.SessionConfig.open()
+    config.journalDurability = s.XLLM_SESSION_DURABILITY_APPEND
+    config.setSummaryStyleCopy("coding")
+    auto root = dir.temp(prefix="xllm-storage-")
+    try
+        auto filename = path.join(root, "记录.json")
+        auto journal = path.join(root, "日志.jsonl")
+        auto zero = c_size(0)
+        auto one = c_size(1)
+        auto writer = s.Session.open(issue, config)
+        if writer == null then throw RuntimeError issue.message end
+        assert writer.journalPath == null and not writer.getLastPersistenceError(issue)
+        assert not writer.flushJournal(issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+        assert not writer.save("", issue) and not writer.checkpoint("", issue)
+        bool rejected = false
+        try
+            writer.enableJournal(journal + "\x00x", issue)
+        catch Error
+            rejected = true
+        end
+        assert rejected and writer.journalPath == null
+        assert writer.enableJournal(journal, issue)
+        auto savedPath = writer.journalPath
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "第一条") and writer.flushJournal(issue)
+        assert writer.beginModelCall(issue)
+        assert not writer.save(filename, issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+        assert not writer.enableJournal(filename, issue) and not file.exists(filename)
+        assert writer.abortModelCall(issue)
+        writer.disableJournal()
+        assert writer.journalPath == null and (savedPath ?? "") == journal
+        assert not writer.enableJournal(journal, issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+        writer.close()
+
+        // No snapshot file yet. Replay the journal alone and continue writing.
+        auto journalOnly = s.Session.recover(filename, journal, issue, config)
+        if journalOnly == null then throw RuntimeError issue.message end
+        assert journalOnly.entryCount == 1 and (journalOnly.journalPath ?? "") == journal
+        assert journalOnly.copyConfig(config) and (config.summaryStyle ?? "") == "coding"
+        assert journalOnly.checkpoint(filename, issue)
+        assert file.exists(filename) and not file.exists(journal)
+        assert journalOnly.addText(turn, m.XLLM_ROLE_USER, "second")
+        assert journalOnly.noteFileRead("part.txt") and journalOnly.flushJournal(issue)
+        journalOnly.close()
+
+        auto loaded = s.Session.load(filename, issue)
+        if loaded == null then throw RuntimeError issue.message end
+        assert loaded.entryCount == 1 and (loaded.entryContentAt(zero) ?? "") == "第一条"
+        assert loaded.journalPath == null and not loaded.hasDriver()
+        loaded.close()
+        auto complete = file.readText(journal)
+        assert file.writeText(journal, complete + "{")
+        auto torn = file.readBytes(journal)
+        auto original = file.readBytes(filename)
+        assert s.Session.restore(original, torn, issue) == null and issue.code == m.XLLM_ERROR_PARSE
+        assert file.readBytes(journal) == torn
+        auto recovered = s.Session.recover(filename, journal, issue)
+        if recovered == null then throw RuntimeError issue.message end
+        assert file.readText(journal) == complete and file.readBytes(filename) == original
+        assert recovered.entryCount == 2 and (recovered.entryContentAt(one) ?? "") == "second"
+        assert recovered.readFileCount == 1 and recovered.readFileAt(zero) == "part.txt"
+        assert recovered.addText(turn, m.XLLM_ROLE_USER, "third") and recovered.flushJournal(issue)
+        recovered.close()
+        auto again = s.Session.recover(filename, journal, issue)
+        if again == null then throw RuntimeError issue.message end
+        assert again.entryCount == 3 and again.lastSequence == 3
+        assert (again.entryContentAt(c_size(2)) ?? "") == "third"
+        again.close()
+        assert s.Session.recover(filename, "", issue) == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    finally
+        assert dir.delete(root)
+    end
+    config.close()
+    issue.close()
+    println("xllm-session checkpoints, journal-only recovery and torn tail replay passed")
+    return 0
+end

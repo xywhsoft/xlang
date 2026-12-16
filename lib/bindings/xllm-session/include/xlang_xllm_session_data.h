@@ -12,6 +12,115 @@ extern const XL6_ForeignViewDescriptorV1 xl6SessionConfigPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6SessionBudgetPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6SessionStatsPolicy;
 
+extern const XL6_ForeignViewDescriptorV1 xl6SessionRestoreOptionsPolicy;
+static inline void xl6SessionRestoreOptionsRollback(xllm_session_restore_options* value) { (void)value; }
+
+/* XRT file and parser diagnostics are secondary to the provider result.
+ * After a failed call with a populated xllm_error, keep that full record
+ * and the native status instead of raising from the thread's error slot. */
+static inline bool xl6SessionStorageResult(bool ok, const xllm_error* issue)
+{
+    if (!ok && issue && issue->eCode != XLLM_ERROR_NONE && xrtGetError()) xrtClearError();
+    return ok;
+}
+
+static inline bool xl6SessionSave(const xllm_session* session, const char* path, xllm_error* issue)
+{
+    return xl6SessionStorageResult(xllmSessionSave(session, path, issue), issue);
+}
+
+static inline bool xl6SessionCheckpoint(xllm_session* session, const char* path, xllm_error* issue)
+{
+    return xl6SessionStorageResult(xllmSessionCheckpoint(session, path, issue), issue);
+}
+
+static inline bool xl6SessionFlushJournal(xllm_session* session, xllm_error* issue)
+{
+    return xl6SessionStorageResult(xllmSessionFlushJournal(session, issue), issue);
+}
+
+static inline bool xl6SessionEnableJournal(xllm_session* session, const char* path, xllm_error* issue)
+{
+    return xl6SessionStorageResult(xllmSessionEnableJournal(session, path, issue), issue);
+}
+
+static inline int xl6SessionLoad(const char* filename, xllm_error* issue, xllm_session** output)
+{
+    *output = xllmSessionLoad(filename, issue);
+    xl6SessionStorageResult(*output != NULL, issue);
+    return 0;
+}
+
+static inline int xl6SessionRecover(const char* snapshot, const char* journal, xllm_error* issue,
+                                    const xllm_session_config* initial, xllm_session** output)
+{
+    *output = xllmSessionRecover(snapshot, journal, initial, issue);
+    xl6SessionStorageResult(*output != NULL, issue);
+    return 0;
+}
+
+#define xl6SessionRestoreDefault xl6SessionRestore
+int xl6SessionRestore(const void* snapshot, size_t snapshotSize, const void* journal, size_t journalSize,
+                      xllm_error* issue, xvalue* token, const xllm_session_restore_options* options,
+                      const xllm_session_config* initial, xllm_session** output);
+
+/* Journal writes can fail through a mutator with no diagnostic argument.
+ * Keep the native zero/false result only for a recorded storage error. */
+void xl6SessionMatchJournalError(const xllm_session* session, const xerror* error);
+#define XL6_SESSION_JOURNALED(type, name, parameters, arguments)              \
+    static inline type xl6Session##name parameters                           \
+    {                                                                        \
+        type result = xllmSession##name arguments;                           \
+        if (!result) {                                                       \
+            const xerror* error = xrtGetError();                             \
+            if (error) xl6SessionMatchJournalError(session, error);           \
+        }                                                                    \
+        return result;                                                       \
+    }
+
+XL6_SESSION_JOURNALED(uint64_t, BeginTurn,
+    (xllm_session* session),
+    (session))
+XL6_SESSION_JOURNALED(bool, AddText,
+    (xllm_session* session, uint64_t uTurn, xllm_role eRole, const char* sContent, uint32_t uFlags),
+    (session, uTurn, eRole, sContent, uFlags))
+XL6_SESSION_JOURNALED(bool, AddMessage,
+    (xllm_session* session, uint64_t uTurn, const xllm_message* pMessage, uint32_t uFlags),
+    (session, uTurn, pMessage, uFlags))
+XL6_SESSION_JOURNALED(bool, AddAssistantResponse,
+    (xllm_session* session, uint64_t uTurn, const xllm_response* pResponse),
+    (session, uTurn, pResponse))
+XL6_SESSION_JOURNALED(bool, AddToolResult,
+    (xllm_session* session, uint64_t uTurn, const char* sToolCallId, const char* sContent),
+    (session, uTurn, sToolCallId, sContent))
+XL6_SESSION_JOURNALED(bool, AddToolResultWithImage,
+    (xllm_session* session, uint64_t uTurn, const char* sToolCallId, const char* sContent,
+    const unsigned char* pImageBytes, size_t iImageSize, const char* sImageMime),
+    (session, uTurn, sToolCallId, sContent, pImageBytes, iImageSize, sImageMime))
+XL6_SESSION_JOURNALED(bool, AddReference,
+    (xllm_session* session, uint64_t uTurn, const char* sSource, const char* sContent),
+    (session, uTurn, sSource, sContent))
+XL6_SESSION_JOURNALED(bool, RecordUsage,
+    (xllm_session* session, const xllm_usage* pUsage),
+    (session, pUsage))
+XL6_SESSION_JOURNALED(bool, NoteFileRead,
+    (xllm_session* session, const char* sPath),
+    (session, sPath))
+XL6_SESSION_JOURNALED(bool, NoteFileModified,
+    (xllm_session* session, const char* sPath),
+    (session, sPath))
+XL6_SESSION_JOURNALED(bool, SetSystemPrompt,
+    (xllm_session* session, const char* sText, xllm_error* pError),
+    (session, sText, pError))
+XL6_SESSION_JOURNALED(bool, TruncateAfter,
+    (xllm_session* session, uint64_t uThroughSequence, xllm_error* pError),
+    (session, uThroughSequence, pError))
+XL6_SESSION_JOURNALED(bool, Clear,
+    (xllm_session* session, xllm_error* pError),
+    (session, pError))
+
+#undef XL6_SESSION_JOURNALED
+
 /* Fresh in-place records contain no owned strings. */
 static inline void xl6SessionConfigRollback(xllm_session_config* value) { (void)value; }
 static inline void xl6SessionBudgetRollback(xllm_session_budget* value) { (void)value; }
