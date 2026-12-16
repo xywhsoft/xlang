@@ -1,0 +1,61 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./dispatch_local.xl" import openLocalSession
+
+export func listTools(s.ToolList tools) as bool
+    return tools.addTool("count", "返回当前轮次", "{\"type\":\"object\"}", false)
+end
+
+export func execute(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
+    if context.cancelled() or (call.name ?? "") != "count" then return false end
+    output.setTextCopy("count = " + string(context.round))
+    output.success = true
+    return true
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto worker = thread(func() as int
+        return serveRounds(listener)
+    end)
+    auto writer = openLocalSession(issue, listener)
+    // 第一轮调用 count，第二轮读取回答。用 model 指定本次模型。
+    auto run = writer.runWithTools(issue, "第几轮？", listTools, execute, model="override")
+    if run.result() != m.XLLM_RESULT_OK or issue.code != m.XLLM_ERROR_NONE then throw RuntimeError issue.message end
+    if run.finalText == null then throw RuntimeError "缺少回答" end
+    println(run.rounds, run.toolCalls, run.finalText ?? "")
+    println(writer.entryCount)
+    run.close()
+    writer.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end
+
+// 本机服务只发送两条固定应答，核对工具名和第二次请求中的结果。
+export func serveRounds(TcpListener listener) as int
+    for i in range(2)
+        auto peer = listener.accept(6000)
+        auto buffer = Buffer()
+        while not string.contains(buffer.text(), "\"include_usage\":true}}")
+            auto part = peer.recv(4096, 5000)
+            assert part.length > 0 and buffer.append(part)
+        end
+        assert string.contains(buffer.text(), "\"model\":\"override\"")
+        assert string.contains(buffer.text(), "\"name\":\"count\"")
+        if i == 0 then
+            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 320\r\nConnection: close\r\n\r\ndata: {\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"count\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+        else
+            assert string.contains(buffer.text(), "count = 1")
+            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 231\r\nConnection: close\r\n\r\ndata: {\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"done\"},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+        end
+        peer.close()
+    end
+    return 0
+end

@@ -541,4 +541,57 @@ static inline bool xl6OverflowLadder(xllm_session* session, xllm_error* issue)
     return xl6SessionStorageResult(xl6SessionNativeLadder(session, issue), issue);
 }
 
+extern const XL6_ForeignViewDescriptorV1 xl6RunSummaryPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6RunOptionsPolicy;
+
+static inline void xl6RunPolicyRollback(xllm_run_policy* value) { (void)value; }
+
+typedef struct XL6SessionRunSummary {
+    xllm_run_summary summary;
+    xllm_result status;
+    xerror* transportError;
+} XL6SessionRunSummary;
+
+static inline int xl6RunStatus(const xllm_run_summary* summary)
+{
+    return ((const XL6SessionRunSummary*)summary)->status;
+}
+
+static inline const char* xl6RunTransportMessage(const xllm_run_summary* summary)
+{
+    const XL6SessionRunSummary* item = (const XL6SessionRunSummary*)summary;
+    return item->transportError ? xrtErrorMessage(item->transportError) : NULL;
+}
+
+static inline const char* xl6RunTransportDomain(const xllm_run_summary* summary)
+{
+    const XL6SessionRunSummary* item = (const XL6SessionRunSummary*)summary;
+    return item->transportError ? xrtErrorDomain(item->transportError) : NULL;
+}
+
+static inline int xl6RunTransportCode(const xllm_run_summary* summary)
+{
+    const XL6SessionRunSummary* item = (const XL6SessionRunSummary*)summary;
+    return item->transportError ? xrtErrorCode(item->transportError) : 0;
+}
+
+static inline int xl6RunTransportKind(const xllm_run_summary* summary)
+{
+    const XL6SessionRunSummary* item = (const XL6SessionRunSummary*)summary;
+    return item->transportError ? (int)xrtErrorKind(item->transportError) : 0;
+}
+
+static inline bool xl6ToolCancelled(const xllm_executor_ctx* context)
+{
+    return context->pCancel && xrtCancelRequested(context->pCancel);
+}
+
+bool xl6ToolSetText(xllm_executor_result* output, xstrview text);
+bool xl6ToolSetImage(xllm_executor_result* output, const uint8_t* bytes, size_t size, xstrview mime);
+void xl6ToolClearImage(xllm_executor_result* output);
+void xl6RunSummaryRelease(xllm_run_summary* summary);
+#define xl6SessionRunDefault xl6SessionRun
+int xl6SessionRun(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
+                   const xllm_run_policy* options, xllm_run_summary** output);
+
 #endif

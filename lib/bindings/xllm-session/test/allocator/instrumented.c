@@ -15,8 +15,25 @@ static void* trackAlloc(size_t size)
     return result;
 }
 
+/* The resume array comes from plain calloc, outside the session hooks. */
+static bool rejectBatch;
+static bool batchHit;
+
+bool xl6SessionTestBatch(bool arm)
+{
+    bool hit = batchHit;
+    rejectBatch = arm;
+    batchHit = false;
+    return hit;
+}
+
 static void* trackCalloc(size_t count, size_t size)
 {
+    if (rejectBatch && count == 1 && size == sizeof(xllm_tool_call)) {
+        rejectBatch = false;
+        batchHit = true;
+        return NULL;
+    }
     void* result = calloc(count, size);
     ++allocated;
     requested += count * size;

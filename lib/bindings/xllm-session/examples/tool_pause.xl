@@ -1,0 +1,37 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./dispatch_local.xl" import openLocalSession
+from "./tool_rounds.xl" import serveRounds, listTools, execute
+
+func pause(s.RoundSession writer, c_uint round, s.RoundResponse answer, c_size pending) as bool
+    println(round, answer.toolNameAt(c_size(0)) ?? "", pending)
+    return false
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto worker = thread(func() as int
+        return serveRounds(listener)
+    end)
+    auto writer = openLocalSession(issue, listener)
+    // 暂停发生在记录模型回答之后、执行工具之前。
+    auto first = writer.runWithTools(issue, "第几轮？", listTools, execute, pause, "override")
+    assert first.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+    println(first.stoppedByPolicy, first.toolCalls, writer.pendingToolCallCount)
+    first.close()
+    // 用 null 恢复，保留原来的问题并补做待执行的工具。
+    auto next = writer.runWithTools(issue, null, listTools, execute, model="override")
+    assert next.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+    println(next.toolCalls, next.finalText ?? "", writer.entryCount)
+    next.close()
+    writer.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

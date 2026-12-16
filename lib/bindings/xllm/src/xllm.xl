@@ -4,6 +4,9 @@ export const c_int XLLM_VERSION_MAJOR = 3
 export const c_int XLLM_VERSION_MINOR = 2
 export const c_int XLLM_VERSION_PATCH = 0
 
+export const c_uint XLLM_EXECUTOR_ABI_VERSION = 1
+export const c_uint XLLM_EXECUTOR_RESULT_EFFECT_APPLIED = 1
+
 export const c_uint XLLM_ERROR_NONE = 0
 export const c_uint XLLM_ERROR_INVALID_ARGUMENT = 1
 export const c_uint XLLM_ERROR_OUT_OF_MEMORY = 2

@@ -28,6 +28,13 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "run": "xllm-session missing driver rejects tool run before prompt passed",
+        "run_rounds": "xllm-session typed executor, round guard and model override passed",
+        "run_resume": "xllm-session policy stop, tool failure, resume and expired callback views passed",
+        "run_fail": "xllm-session tool run timeout, cancellation, errors and pending retry passed",
+        "run_limit": "xllm-session round limit and resume without repeating completed tools passed",
+        "run_cancel": "xllm-session cancellation during a model round and transport details passed",
+        "run_disconnect": "xllm-session closed model connection with a pending user turn passed",
         "view": "xllm-session request view, repeated and multiple lenders and stale aliases passed",
         "view_lifetime": "xllm-session expired view after writer close, append, truncate, turn, clear, file note and same-turn append passed",
         "view_replace": "xllm-session snapshot replacement detaches session views and cancellation passed",
@@ -116,7 +123,11 @@ EXAMPLES = {
                      "send_local": "welcome 2\nwelcome",
                      "borrow_messages": "2 今天",
                      "copy_or_borrow": "今天 今天",
-                     "finish_borrow": "0 1 今天"},
+                     "finish_borrow": "0 1 今天",
+                     "tool_policy": "0 0\n0 1",
+                     "tool_list_error": "0 9 true\n0 1",
+                     "tool_rounds": "2 1 done\n4",
+                     "tool_pause": "1 count 1\ntrue 0 1\n1 done 4"},
 }
 CONTROLS = {
     "xllm": {

@@ -1,0 +1,54 @@
+import concurrent
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/dispatch_local.xl" import openLocalSession
+from "../examples/tool_rounds.xl" import listTools, execute
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto stop = CancellationSource()
+    auto finished = sem(0, 1)
+    auto worker = thread(func() as int
+        auto peer = listener.accept(6000)
+        auto buffer = Buffer()
+        while not string.contains(buffer.text(), "\"include_usage\":true}}")
+            auto part = peer.recv(4096, 5000)
+            assert part.length > 0 and buffer.append(part)
+        end
+        assert stop.cancel()
+        assert finished.waitTimeout(6000)
+        peer.close()
+        return 0
+    end)
+    auto issue = m.ModelError.open()
+    auto writer = openLocalSession(issue, listener)
+    auto summary = writer.runWithTools(issue, stop.token, "cancel", listTools, execute)
+    assert finished.post()
+    assert summary.rounds == 0 and summary.toolCalls == 0 and summary.finalText == null
+    assert writer.entryCount == 1 and writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
+    if summary.result() == m.XLLM_RESULT_CANCELLED then
+        assert issue.code == m.XLLM_ERROR_CANCELLED
+        auto detail = summary.transportMessage()
+        if detail != null then
+            assert detail == "TCP stream wait did not complete" and (summary.transportDomain() ?? "") == "xrt.net"
+            assert summary.transportKind() != 0 and summary.transportCode() != 0
+        else
+            assert summary.transportKind() == 0 and summary.transportDomain() == null and summary.transportCode() == 0
+        end
+    else
+        assert summary.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_NETWORK
+        assert issue.diagnosticTransportPhase == "receive" and issue.diagnosticTransportError == "receive"
+        assert summary.transportMessage() == null
+    end
+    summary.close()
+    writer.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    println("xllm-session cancellation during a model round and transport details passed")
+    return 0
+end

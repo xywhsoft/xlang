@@ -1,6 +1,45 @@
 #include "xlang_xllm_session.h"
 #include <string.h>
 
+static bool refuseList(void* user, xllm_request* request)
+{
+    (void)user;
+    (void)request;
+    return false;
+}
+
+static bool refuseCall(void* user, const xllm_tool_call* call, const xllm_executor_ctx* context,
+                       xllm_executor_result* output)
+{
+    (void)user;
+    (void)call;
+    (void)context;
+    (void)output;
+    return false;
+}
+
+/* A failed enumeration sets the error and leaves the preceding drain's
+ * successful status. Check both against the provider, without the adapter. */
+static int rejectedTools(xllm_client* client, xllm_executor* executor)
+{
+    xllm_error issue;
+    xllm_session* writer = xllmSessionCreateBound(NULL, client, &issue);
+    if (!writer) return 10;
+    xllm_run_policy policy;
+    xllmRunPolicyInit(&policy);
+    xllm_run_summary summary;
+    executor->pListTools = refuseList;
+    executor->pExecute = refuseCall;
+    xllm_result result = xllmSessionRunWithTools(writer, "refuse", executor, NULL, &policy, &summary, &issue);
+    bool ok = result == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_UPSTREAM &&
+              !strcmp(issue.sMessage, "executor failed to list tools for the model request") &&
+              !summary.uRounds && !summary.uToolCalls && !summary.sFinalText &&
+              !summary.bStoppedByPolicy && xllmSessionEntryCount(writer) == 1;
+    xllmRunSummaryUnit(&summary);
+    xllmSessionDestroy(writer);
+    return ok ? 0 : 11;
+}
+
 /* Exercise the packaged C APIs without opening a connection. */
 int xl6ModelContract(void)
 {
@@ -29,6 +68,7 @@ int xl6ModelContract(void)
         if (json) xllmFree(json);
     }
     xllmRequestUnit(&request);
+    if (!result) result = rejectedTools(client, &executor);
     xllmClientDestroy(client);
     if (result) return result;
 

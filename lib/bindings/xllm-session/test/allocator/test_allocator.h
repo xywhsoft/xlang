@@ -16,4 +16,5 @@ size_t xl6SessionTestClientRefs(const XL6XllmClient*);
 bool xl6SessionTestSummarizer(xllm_session*);
 bool xl6SessionTestIdlePlan(const xllm_session*);
 bool xl6SessionTestBorrow(const xllm_session*, const xllm_request*, size_t);
+bool xl6SessionTestBatch(bool);
 #endif

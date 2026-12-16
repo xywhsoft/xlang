@@ -21,10 +21,27 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((70, 94), (89, 45)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((70, 96), (92, 45)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
+
+    def test_executor_callbacks_and_outputs(self):
+        for product, record in (("xllm", "xllm_executor"), ("xllm", "xllm_executor_ctx"),
+                                ("xllm", "xllm_executor_result"), ("xllm-session", "xllm_run_policy"),
+                                ("xllm-session", "xllm_run_summary")):
+            source, table = self.units[product]
+            damaged = copy.deepcopy(table)
+            damaged["records"][record][0]["fieldDeclarations"].reverse()
+            with self.assertRaises(ValueError):
+                language_mapping(product, damaged, source)
+        source, table = self.units["xllm-session"]
+        for before, after in (('"executeData",3,"callback_user"', '"executeData",2,"callback_user"'),
+                              ('"guard",4,"callback"', '"guard",4,"value"'),
+                              ('func(RoundSession, c_uint,', 'func(RoundSession, c_int,')):
+            self.assertIn(before, source)
+            with self.assertRaises(ValueError):
+                language_mapping("xllm-session", table, source.replace(before, after))
 
     def test_no_extra_or_missing_members(self):
         for name, (source, table) in self.units.items():

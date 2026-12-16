@@ -233,6 +233,104 @@ end
 extern "xl6XllmReleaseCompletion" @header("xlang_xllm_data.h") @no_raise func _dropSessionCompletion(xllm.Completion value)
 extern "xl6SessionRelease" @header("xlang_xllm_session_data.h") @no_raise func _dropSession(Session value)
 
+export extern "xllm_request*" class ToolList @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "iMessageCount" @c_field get messageCount() as c_size
+    extern "iToolCount" @c_field get toolCount() as c_size
+    extern "xllmRequestAddTool" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) func addTool(string name, string description, string parametersJson, bool strict) as bool
+end
+
+export extern "const xllm_tool_call*" class ToolCall @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "sId" @c_field @c_result("cstring") get id() as string?
+    extern "sName" @c_field @c_result("cstring") get name() as string?
+    extern "sArgumentsJson" @c_field @c_result("cstring") get argumentsJson() as string?
+end
+
+export extern "const xllm_executor_ctx*" class ToolContext @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "uTurn" @c_field get turn() as uint64
+    extern "uRound" @c_field get round() as uint64
+    extern "uDeadline" @c_field get deadline() as uint64
+    extern "xl6ToolCancelled" @no_raise func cancelled() as bool
+end
+
+export extern "xllm_executor_result*" class ToolResult @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "bSuccess" @c_field get success() as bool
+    extern "bSuccess" @c_field let success(bool value)
+    extern "uFlags" @c_field get flags() as c_uint
+    extern "uFlags" @c_field let flags(c_uint value)
+    extern "xl6ToolSetText" @no_raise @c_text_view(0) @c_result("bool_status") func setTextCopy(string text)
+    extern "xl6ToolSetImage" @no_raise @c_span(0,"const uint8_t*","size_t") @c_text_view(1) @c_result("bool_status") func setImageCopy(bytes data, string mediaType)
+    extern "xl6ToolClearImage" @no_raise func clearImage()
+end
+
+export extern "xllm_session*" class RoundSession @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "xllmSessionGetState" @no_raise @c_const(0) get state() as c_uint
+    extern "xllmSessionCurrentTurn" @no_raise @c_const(0) get currentTurn() as uint64
+    extern "xllmSessionEntryCount" @no_raise @c_const(0) get entryCount() as c_size
+    extern "xllmSessionPendingToolCallCount" @no_raise @c_const(0) get pendingToolCallCount() as c_size
+end
+
+export extern "const xllm_response*" class RoundResponse @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "sId" @c_field @c_result("cstring") get id() as string?
+    extern "sModel" @c_field @c_result("cstring") get model() as string?
+    extern "sContent" @c_field @c_result("cstring") get content() as string?
+    extern "sReasoningContent" @c_field @c_result("cstring") get reasoningContent() as string?
+    extern "sRefusal" @c_field @c_result("cstring") get refusal() as string?
+    extern "sFinishReason" @c_field @c_result("cstring") get finishReason() as string?
+    extern "eFinish" @c_field get finish() as c_uint
+    extern "sRequestId" @c_field @c_result("cstring") get requestId() as string?
+    extern "iBlockCount" @c_field get blockCount() as c_size
+    extern "iToolCallCount" @c_field get toolCallCount() as c_size
+    extern "iToolCallCap" @c_field get toolCallCapacity() as c_size
+    extern "tUsage" @c_field get usage() as xllm.Usage
+    extern "uHttpStatus" @c_field get httpStatus() as c_uint
+    extern "tStats" @c_field get stats() as xllm.Stats
+    extern "xl6XllmResponseBlockKindAt" @no_raise @c_output(2,1) func blockKindAt(c_size index) as c_uint
+    extern "xl6XllmResponseBlockTextAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func blockTextAt(c_size index) as string?
+    extern "xl6XllmResponseBlockToolIndexAt" @no_raise @c_output(2,1) func blockToolIndexAt(c_size index) as c_size
+    extern "xl6XllmResponseBlockNativeAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func blockNativeAt(c_size index) as string?
+    extern "xl6XllmResponseToolIdAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func toolIdAt(c_size index) as string?
+    extern "xl6XllmResponseToolNameAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func toolNameAt(c_size index) as string?
+    extern "xl6XllmResponseToolArgumentsAt" @no_raise @c_output(2,1) @c_output_view(2,"cstring") func toolArgumentsAt(c_size index) as string?
+end
+
+export typedef ListTools = func(ToolList) as bool
+export typedef ExecuteTool = func(ToolCall, ToolContext, ToolResult) as bool
+export typedef RoundGuard = func(RoundSession, c_uint, RoundResponse, c_size) as bool
+
+extern "xl6RunPolicyRollback" @header("xlang_xllm_session_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropRunPolicy(RunPolicy value)
+extern "xl6RunSummaryRelease" @header("xlang_xllm_session_data.h") @no_raise func _dropRunSummary(RunSummary value)
+
+export extern "xllm_run_policy*" class RunPolicy @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6RunOptionsPolicy")
+    native point handle
+    static extern "xllmRunPolicyInit" @no_raise @c_result("owned_view") @factory(0,_dropRunPolicy) @c_inplace("xllm_run_policy") func open() as RunPolicy
+    extern "uMaxRounds" @c_field get maxRounds() as c_uint
+    extern "uMaxRounds" @c_field let maxRounds(c_uint value)
+    extern "uDeadline" @c_field get deadline() as uint64
+    extern "uDeadline" @c_field let deadline(uint64 value)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xllm_run_summary*" class RunSummary @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6RunSummaryPolicy")
+    native point handle
+    extern "xl6RunStatus" @no_raise @c_const(0) func result() as c_int
+    extern "xl6RunTransportMessage" @no_raise @c_const(0) @c_result("cstring") func transportMessage() as string?
+    extern "xl6RunTransportDomain" @no_raise @c_const(0) @c_result("cstring") func transportDomain() as string?
+    extern "xl6RunTransportCode" @no_raise @c_const(0) func transportCode() as c_int
+    extern "xl6RunTransportKind" @no_raise @c_const(0) func transportKind() as c_int
+    extern "uRounds" @c_field get rounds() as c_uint
+    extern "uToolCalls" @c_field get toolCalls() as c_uint
+    extern "bStoppedByPolicy" @c_field get stoppedByPolicy() as bool
+    extern "sFinalText" @c_field @c_result("cstring") get finalText() as string?
+    extern "tLastUsage" @c_field get lastUsage() as xllm.Usage
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
 export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SessionPolicy")
     native point handle
     static extern "xllmSessionStateName" @header("xlang_xllm_session.h") @no_raise @c_result("cstring") func stateName(c_uint state) as string
@@ -263,6 +361,8 @@ export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h")
     extern "xl6SessionForwardDriver" @no_raise @c_const(1) func forwardDriver(Session source) as bool
     extern "xl6SessionDispatchRequest" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func dispatchRequest(xllm.Request request, xllm.ModelError issue) as xllm.Completion
     extern "xl6SessionComplete" @no_raise @c_null(1,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(2,0,_dropSessionCompletion) func complete(xllm.ModelError issue) as xllm.Completion
+    extern "xl6SessionRunDefault" @no_raise @c_null(2,"xvalue*") @c_const(7) @c_result("owned_view") @factory(5,0,_dropRunSummary) @c_sync_callback(2,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(3,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(4,-1,0,"first","xlang_xllm_session_data.h") @c_pack(3,"XL6SessionRunInput",1,5) @c_pack_field(3,"prompt",1,"c_string") @c_pack_field(3,"list",2,"callback") @c_pack_field(3,"listData",2,"callback_user") @c_pack_field(3,"execute",3,"callback") @c_pack_field(3,"executeData",3,"callback_user") @c_pack_field(3,"guard",4,"callback") @c_pack_field(3,"guardData",4,"callback_user") @c_pack_field(3,"model",5,"c_string") func runWithTools(xllm.ModelError issue, string? prompt, ListTools listTools, ExecuteTool execute, RoundGuard? onRound=null, string? model=null, RunPolicy? policy=null) as RunSummary
+    extern "xl6SessionRun" @no_raise @c_const(8) @c_result("owned_view") @factory(5,0,_dropRunSummary) @c_sync_callback(3,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(4,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(5,-1,0,"first","xlang_xllm_session_data.h") @c_pack(3,"XL6SessionRunInput",2,5) @c_pack_field(3,"prompt",2,"c_string") @c_pack_field(3,"list",3,"callback") @c_pack_field(3,"listData",3,"callback_user") @c_pack_field(3,"execute",4,"callback") @c_pack_field(3,"executeData",4,"callback_user") @c_pack_field(3,"guard",5,"callback") @c_pack_field(3,"guardData",5,"callback_user") @c_pack_field(3,"model",6,"c_string") func runWithTools(xllm.ModelError issue, CancellationToken token, string? prompt, ListTools listTools, ExecuteTool execute, RoundGuard? onRound=null, string? model=null, RunPolicy? policy=null) as RunSummary
     extern "xl6SessionSend" @no_raise @c_cstr(0) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func send(string text, xllm.ModelError issue) as xllm.Completion
     extern "xllmSessionHasDriver" @no_raise @c_const(0) func hasDriver() as bool
     extern "xl6SessionFork" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropSession) func fork(xllm.ModelError issue) as Session?

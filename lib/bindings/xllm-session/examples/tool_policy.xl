@@ -1,0 +1,39 @@
+import "xllm" as m
+import "xllm-session" as s
+
+export func openOffline(m.ModelError issue) as s.Session
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto writer = s.Session.openBound(client, issue)
+    client.close()
+    if writer == null then throw RuntimeError issue.message end
+    return writer
+end
+
+export func rejectList(s.ToolList request) as bool
+    return false
+end
+
+export func rejectCall(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
+    return false
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = openOffline(issue)
+    auto policy = s.RunPolicy.open()
+    // 0 表示采用默认轮数。绝对截止时间 1 已过期，模型不会收到请求。
+    println(policy.maxRounds, policy.deadline)
+    policy.maxRounds = c_uint(2)
+    policy.deadline = uint64(1)
+    auto run = writer.runWithTools(issue, "你好", rejectList, rejectCall, policy=policy)
+    assert run.result() == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+    println(run.rounds, writer.entryCount)
+    run.close()
+    policy.close()
+    writer.close()
+    issue.close()
+    return 0
+end

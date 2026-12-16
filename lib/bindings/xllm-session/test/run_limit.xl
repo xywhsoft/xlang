@@ -1,0 +1,37 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/dispatch_local.xl" import openLocalSession
+from "../examples/tool_rounds.xl" import serveRounds, listTools, execute
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto worker = thread(func() as int
+        return serveRounds(listener)
+    end)
+    auto writer = openLocalSession(issue, listener)
+    auto policy = s.RunPolicy.open()
+    policy.maxRounds = c_uint(1)
+    auto limited = writer.runWithTools(issue, "hello", listTools, execute, model="override", policy=policy)
+    assert limited.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_LIMIT
+    assert limited.rounds == 1 and limited.toolCalls == 1 and not limited.stoppedByPolicy
+    assert limited.lastUsage.uTotalTokens == 5 and limited.finalText == null
+    assert writer.entryCount == 3 and writer.pendingToolCallCount == 0
+    limited.close()
+    auto final = writer.runWithTools(issue, null, listTools, execute, model="override", policy=policy)
+    assert final.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+    assert final.rounds == 1 and final.toolCalls == 0 and (final.finalText ?? "") == "done"
+    assert writer.entryCount == 4 and writer.currentTurn == 1
+    final.close()
+    policy.close()
+    writer.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    println("xllm-session round limit and resume without repeating completed tools passed")
+    return 0
+end

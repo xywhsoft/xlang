@@ -41,7 +41,7 @@ void xl6SessionSetClientOwner(xllm_session* writer, struct XL6XllmClient* owner)
     writer->pTestCallData = owner;
 }
 
-/* These three calls can create and finish an internal transaction. When a
+/* These calls can create and finish an internal transaction. When a
  * complete journal append needs recovery, preserve the recovery state, and
  * clear the writer's non-owning link after upstream has retired that
  * transaction. An existing manual transaction is never ours to detach. */
@@ -82,4 +82,73 @@ const uint64_t* xl6SessionRenderGeneration(const xllm_session* writer, const uin
     *entries = &writer->iEntryCount;
     *turn = &writer->uCurrentTurn;
     return &writer->uRenderGeneration;
+}
+
+/* Executor storage belongs to this synchronous invocation. A result
+ * handed back from the language must survive its callback and may be
+ * reclaimed only on the next execution or at the end of the run. */
+typedef struct XL6SessionRunState {
+    const XL6SessionRunInput* input;
+    xllm_session* writer;
+    char* content;
+    const unsigned char* image;
+} XL6SessionRunState;
+
+static bool listTools(void* data, xllm_request* request)
+{
+    XL6SessionRunState* state = data;
+    if (!xllm_session__hook_enter(state->writer, NULL, "executor.list")) return false;
+    bool ok = state->input->list(state->input->listData, request);
+    xllm_session__hook_leave(state->writer);
+    return ok;
+}
+
+static bool executeTool(void* data, const xllm_tool_call* call, const xllm_executor_ctx* context,
+                        xllm_executor_result* output)
+{
+    XL6SessionRunState* state = data;
+    if (!xllm_session__hook_enter(state->writer, NULL, "executor.execute")) return false;
+    if (state->content) xrtFree(state->content);
+    if (state->image) xrtFree((void*)state->image);
+    bool ok = state->input->execute(state->input->executeData, call, context, output);
+    state->content = output->sContent;
+    state->image = output->pImageBytes;
+    xllm_session__hook_leave(state->writer);
+    return ok;
+}
+
+static bool guardRound(xllm_session* writer, uint32_t round, const xllm_response* response, size_t pending,
+                       void* data)
+{
+    const XL6SessionRunInput* input = data;
+    if (!xllm_session__hook_enter(writer, NULL, "executor.guard")) return false;
+    bool ok = input->guard(input->guardData, writer, round, response, pending);
+    xllm_session__hook_leave(writer);
+    return ok;
+}
+
+xllm_result xl6SessionNativeRun(xllm_session* writer, const XL6SessionRunInput* input,
+    const xllm_run_policy* options, xcancel* cancel, xllm_run_summary* summary, xllm_error* issue)
+{
+    XL6SessionRunState state = {input, writer, NULL, NULL};
+    xllm_executor executor;
+    xllmExecutorInit(&executor);
+    executor.pListTools = listTools;
+    executor.pExecute = executeTool;
+    executor.pUserData = &state;
+    xllm_run_policy policy;
+    if (options) policy = *options;
+    else xllmRunPolicyInit(&policy);
+    policy.sModel = input->model;
+    policy.pCancel = cancel;
+    if (input->guard) {
+        policy.pOnRound = guardRound;
+        policy.pUserData = (void*)input;
+    }
+    bool manual = writer->pActiveCompaction != NULL;
+    xllm_result result = xllmSessionRunWithTools(writer, input->prompt, &executor, NULL, &policy, summary, issue);
+    if (state.content) xrtFree(state.content);
+    if (state.image) xrtFree((void*)state.image);
+    finishAutomatic(writer, manual);
+    return result;
 }

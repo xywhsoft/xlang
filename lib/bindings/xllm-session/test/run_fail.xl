@@ -1,0 +1,108 @@
+import concurrent
+import "xllm" as m
+import "xllm-session" as s
+
+func reject(s.ToolList request) as bool
+    return false
+end
+
+func fail(s.ToolCall call, s.ToolContext context, s.ToolResult result) as bool
+    result.setTextCopy("discard")
+    return false
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    auto writer = s.Session.openBound(client, issue)
+    if writer == null then throw RuntimeError issue.message end
+    client.close()
+    config.close()
+    auto policy = s.RunPolicy.open()
+    policy.deadline = uint64(1)
+    auto missing = writer.runWithTools(issue, null, reject, fail, policy=policy)
+    assert missing.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert writer.entryCount == 0
+    missing.close()
+    auto late = writer.runWithTools(issue, "timed", reject, fail, policy=policy)
+    assert late.result() == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+    assert late.rounds == 0 and writer.entryCount == 1 and late.finalText == null
+    late.close()
+    policy.close()
+    assert writer.clear(issue)
+    auto stop = CancellationSource()
+    assert stop.cancel()
+    auto cancelled = writer.runWithTools(issue, stop.token, "cancelled", reject, fail)
+    assert cancelled.result() == m.XLLM_RESULT_CANCELLED and issue.code == m.XLLM_ERROR_CANCELLED
+    assert cancelled.rounds == 0 and writer.entryCount == 1
+    cancelled.close()
+    assert writer.clear(issue)
+    auto refused = writer.runWithTools(issue, "refuse", reject, fail)
+    // This upstream branch sets a diagnostic but retains the successful drain status.
+    assert refused.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_UPSTREAM
+    assert issue.message == "executor failed to list tools for the model request" and refused.finalText == null
+    assert refused.rounds == 0 and writer.entryCount == 1
+    refused.close()
+    assert writer.clear(issue)
+    bool rejected = false
+    try
+        writer.runWithTools(issue, "before\0after", reject, fail)
+    catch Error
+        rejected = true
+    end
+    assert rejected and writer.entryCount == 0
+    rejected = false
+    try
+        writer.runWithTools(issue, "prompt", reject, fail, model="bad\0model")
+    catch Error
+        rejected = true
+    end
+    assert rejected and writer.entryCount == 0
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "wait")
+    auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert tool.addToolCall("c1", "count", "{}")
+    assert writer.addMessage(turn, tool)
+    tool.close()
+    auto failed = writer.runWithTools(issue, null, reject, fail)
+    assert failed.result() == m.XLLM_RESULT_ERROR and failed.toolCalls == 0 and issue.code == m.XLLM_ERROR_UPSTREAM
+    assert writer.pendingToolCallCount == 1 and writer.entryCount == 2
+    failed.close()
+    rejected = false
+    try
+        writer.runWithTools(issue, null, reject,
+            func(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
+                output.setTextCopy("before error")
+                throw RuntimeError "tool rejected"
+            end)
+    catch Error reason
+        rejected = reason.message == "tool rejected"
+    end
+    assert rejected and writer.pendingToolCallCount == 1
+    auto recovered = writer.runWithTools(issue, stop.token, null, reject,
+        func(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
+            assert context.cancelled() and context.round == 1
+            output.flags = m.XLLM_EXECUTOR_RESULT_EFFECT_APPLIED
+            assert output.flags == 1
+            output.setTextCopy("pending")
+            output.setImageCopy(b"discard", "image/png")
+            output.clearImage()
+            output.setImageCopy(b"old", "image/png")
+            output.setImageCopy(b"a\x00b", "image/png")
+            return true
+        end)
+    assert recovered.result() == m.XLLM_RESULT_CANCELLED and recovered.toolCalls == 1
+    assert recovered.rounds == 0 and writer.pendingToolCallCount == 0 and writer.entryCount == 3
+    assert writer.entryPartCountAt(c_size(2)) == 2
+    assert (writer.entryPartTextAt(c_size(2), c_size(0)) ?? "") == "pending"
+    assert (writer.entryPartMediaTypeAt(c_size(2), c_size(1)) ?? "") == "image/png"
+    auto image = writer.entryPartDataAt(c_size(2), c_size(1))
+    assert image.length == 3 and image[1] == 0
+    recovered.close()
+    writer.close()
+    issue.close()
+    println("xllm-session tool run timeout, cancellation, errors and pending retry passed")
+    return 0
+end

@@ -739,3 +739,146 @@ int xllm_sessionDriverReference(size_t count, int scenario, const char* url, Xll
     sample->Reallocations -= before.Reallocations;
     return ok;
 }
+
+static bool noList(void* context, xllm_request* request)
+{
+    (void)context;
+    (void)request;
+    return false;
+}
+
+static bool listCount(void* context, xllm_request* request)
+{
+    (void)context;
+    return xllmRequestAddTool(request, "count", "count", "{\"type\":\"object\"}", false);
+}
+
+static bool countResult(void* context, const xllm_tool_call* call, const xllm_executor_ctx* settings,
+                        xllm_executor_result* output)
+{
+    (void)context;
+    (void)call;
+    (void)settings;
+    output->sContent = "count = 1";
+    output->bSuccess = true;
+    return true;
+}
+
+static bool imageResult(void* context, const xllm_tool_call* call, const xllm_executor_ctx* settings,
+                        xllm_executor_result* output)
+{
+    (void)context;
+    (void)call;
+    (void)settings;
+    output->sContent = "count = 1";
+    output->bSuccess = true;
+    output->pImageBytes = (const unsigned char*)"a\0b";
+    output->iImageSize = 3;
+    output->sImageMime = "image/png";
+    return true;
+}
+
+static bool noResult(void* context, const xllm_tool_call* call, const xllm_executor_ctx* settings,
+                     xllm_executor_result* output)
+{
+    (void)context;
+    (void)call;
+    (void)settings;
+    (void)output;
+    return false;
+}
+
+static bool pauseRound(xllm_session* session, uint32_t round, const xllm_response* response,
+                       size_t pending, void* context)
+{
+    (void)session;
+    (void)round;
+    (void)response;
+    (void)pending;
+    (void)context;
+    return false;
+}
+
+int xllm_sessionRunReference(size_t count, int scenario, const char* url, XllmSessionSample* sample)
+{
+    xllm_client_config config;
+    xllmClientConfigInit(&config);
+    config.sBaseUrl = url;
+    config.sModel = "local";
+    config.sReasoningEffort = NULL;
+    config.uMaxAttempts = 1;
+    config.uTimeoutMs = 4500;
+    xllm_error issue;
+    xllm_client* client = xllmClientCreate(&config, &issue);
+    xllm_session* owner = xllmSessionCreateBound(NULL, client, &issue);
+    xllm_session* empty = xllmSessionCreate(NULL, &issue);
+    xllm_message tool;
+    xllmMessageInit(&tool, XLLM_ROLE_ASSISTANT);
+    bool ok = client && owner && empty && xllmMessageAddToolCall(&tool, "c1", "count", "{}");
+    xllm_run_policy policy;
+    xllmRunPolicyInit(&policy);
+    policy.uDeadline = 1;
+    xllm_executor executor;
+    xllmExecutorInit(&executor);
+    executor.pListTools = scenario >= 130 ? listCount : noList;
+    executor.pExecute = scenario == 129 ? imageResult : (scenario >= 128 ? countResult : noResult);
+    xllm_run_policy loop;
+    xllmRunPolicyInit(&loop);
+    loop.sModel = "override";
+    xllm_run_policy paused = loop;
+    paused.pOnRound = pauseRound;
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        xllm_run_summary output;
+        xllm_result result;
+        if (scenario == 122) {
+            xllm_run_policy local;
+            xllmRunPolicyInit(&local);
+            ok = local.uDeadline == 0 && local.uMaxRounds == 0;
+            continue;
+        } else if (scenario == 123 || scenario == 124) {
+            result = xllmSessionRunWithTools(scenario == 123 ? empty : owner,
+                scenario == 123 ? "one" : NULL, &executor, NULL, NULL, &output, &issue);
+            ok = result == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+        } else if (scenario == 125) {
+            result = xllmSessionRunWithTools(owner, "one", &executor, NULL, &policy, &output, &issue);
+            ok = result == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT;
+        } else if (scenario == 126) {
+            result = xllmSessionRunWithTools(owner, "one", &executor, NULL, NULL, &output, &issue);
+            ok = result == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_UPSTREAM;
+        } else if (scenario <= 129) {
+            uint64_t turn = xllmSessionBeginTurn(owner);
+            ok = turn && xllmSessionAddText(owner, turn, XLLM_ROLE_USER, "one", 0) &&
+                 xllmSessionAddMessage(owner, turn, &tool, 0);
+            result = xllmSessionRunWithTools(owner, NULL, &executor, NULL, &policy, &output, &issue);
+            if (scenario == 127)
+                ok = ok && result == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_UPSTREAM;
+            else
+                ok = ok && result == XLLM_RESULT_TIMEOUT && output.uToolCalls == 1;
+        } else {
+            if (scenario == 131) {
+                result = xllmSessionRunWithTools(owner, "one", &executor, NULL, &paused, &output, &issue);
+                ok = result == XLLM_RESULT_OK && output.bStoppedByPolicy;
+                xllmRunSummaryUnit(&output);
+            }
+            result = xllmSessionRunWithTools(owner, scenario == 131 ? NULL : "one", &executor,
+                                              NULL, &loop, &output, &issue);
+            ok = ok && result == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE &&
+                 output.uToolCalls == 1 && output.uRounds == (scenario == 131 ? 1u : 2u);
+        }
+        xllmRunSummaryUnit(&output);
+        if (scenario >= 125) ok = ok && xllmSessionClear(owner, &issue);
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    xllmMessageUnit(&tool);
+    xllmSessionDestroy(empty);
+    xllmSessionDestroy(owner);
+    xllmClientDestroy(client);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}

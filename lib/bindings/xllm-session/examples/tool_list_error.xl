@@ -1,0 +1,17 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./tool_policy.xl" import openOffline, rejectList, rejectCall
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = openOffline(issue)
+    // 枚举工具时返回 false。当前上游此时保留前一步的成功状态。
+    auto run = writer.runWithTools(issue, "你好", rejectList, rejectCall)
+    println(run.result(), issue.code, run.finalText == null)
+    assert issue.code == m.XLLM_ERROR_UPSTREAM
+    println(run.rounds, writer.entryCount)
+    run.close()
+    writer.close()
+    issue.close()
+    return 0
+end

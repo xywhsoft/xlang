@@ -1,0 +1,31 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func listTools(s.ToolList request) as bool
+    return request.addTool("count", "count", "{}", false)
+end
+
+func execute(s.ToolCall call, s.ToolContext context, s.ToolResult result) as bool
+    result.setTextCopy("ok")
+    result.success = true
+    return true
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto policy = s.RunPolicy.open()
+    assert policy.maxRounds == 0 and policy.deadline == 0
+    policy.maxRounds = c_uint(2)
+    auto summary = writer.runWithTools(issue, "hello", listTools, execute, policy=policy)
+    assert summary.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert summary.rounds == 0 and summary.toolCalls == 0 and summary.finalText == null
+    assert not summary.stoppedByPolicy and writer.entryCount == 0
+    summary.close()
+    policy.close()
+    writer.close()
+    issue.close()
+    println("xllm-session missing driver rejects tool run before prompt passed")
+    return 0
+end

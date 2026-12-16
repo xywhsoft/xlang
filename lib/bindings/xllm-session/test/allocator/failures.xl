@@ -793,6 +793,101 @@ func borrowFailures(m.ModelError issue)
     assert live() == 0 and modelLive() == 0
 end
 
+extern "xl6SessionTestBatch" @header("test_allocator.h") @no_raise func rejectBatch(bool arm) as bool
+
+func rejectTools(s.ToolList tools) as bool
+    return false
+end
+
+func answerTool(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
+    output.setTextCopy("discard")
+    output.setTextCopy("answer")
+    output.setImageCopy(b"first", "image/png")
+    output.setImageCopy(b"a\x00b", "image/png")
+    output.success = true
+    return true
+end
+
+func runFailures(m.ModelError issue)
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto stop = CancellationSource()
+    assert stop.cancel()
+    auto token = stop.token
+    auto previous = modelLive()
+    for op in range(3)
+        bool complete = false
+        int limit = 1
+        if op == 1 then limit = 13 end
+        if op == 2 then limit = 16 end
+        for budget in range(limit + 1)
+            auto writer = s.Session.openBound(client, issue)
+            if writer == null then throw RuntimeError issue.message end
+            auto turn = writer.beginTurn()
+            assert writer.addText(turn, m.XLLM_ROLE_USER, "test")
+            auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+            assert tool.addToolCall("a", "count", "{}") and writer.addMessage(turn, tool)
+            tool.close()
+            bool rejected = false
+            bool injected = false
+            s.RunSummary? outcome = null
+            if op == 0 then
+                rejectBatch(budget == 0)
+            else
+                arm(op, budget)
+            end
+            try
+                outcome = writer.runWithTools(issue, token, null, rejectTools, answerTool)
+            catch Error
+                rejected = true
+            finally
+                if op == 0 then
+                    injected = rejectBatch(false)
+                else
+                    injected = disarm(op, budget)
+                end
+            end
+            assert injected == (budget < limit)
+            assert rejected == (op == 2 and injected)
+            if injected then assert writer.entryCount == 2 and writer.pendingToolCallCount == 1 end
+            if outcome != null then
+                assert not rejected and outcome.rounds == 0 and outcome.finalText == null
+                if injected then
+                    assert outcome.result() == m.XLLM_RESULT_ERROR and outcome.toolCalls == 0
+                    if op == 0 then
+                        assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+                    else
+                        assert issue.code == m.XLLM_ERROR_UPSTREAM
+                    end
+                else
+                    assert outcome.result() == m.XLLM_RESULT_CANCELLED and outcome.toolCalls == 1
+                end
+                outcome.close()
+            else
+                assert rejected
+            end
+            if writer.pendingToolCallCount != 0 then
+                auto retry = writer.runWithTools(issue, token, null, rejectTools, answerTool)
+                assert retry.result() == m.XLLM_RESULT_CANCELLED and retry.toolCalls == 1
+                retry.close()
+            end
+            assert writer.pendingToolCallCount == 0 and writer.entryCount == 3
+            assert writer.entryPartCountAt(c_size(2)) == 2
+            writer.close()
+            assert live() == 0 and modelLive() == previous and references(client) == 1
+            if not injected then
+                complete = true
+                break
+            end
+        end
+        assert complete
+    end
+    client.close()
+    assert live() == 0 and modelLive() == 0
+end
+
 func main(...) as int
     modelInstall()
     auto issue = m.ModelError.open()
@@ -891,6 +986,7 @@ func main(...) as int
     autoRecovery(issue)
     driverFailures(issue)
     borrowFailures(issue)
+    runFailures(issue)
     modelReset()
     issue.close()
     budget.close()

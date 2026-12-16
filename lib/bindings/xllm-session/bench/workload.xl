@@ -2,6 +2,7 @@ import "xllm" as m
 import concurrent
 from "../../xllm/examples/complete_local.xl" import localCompletion
 import "xllm-session" as p
+from "../examples/tool_rounds.xl" import serveRounds
 
 extern "XllmSessionSample" struct Sample @header("reference.h")
     c_double Elapsed
@@ -751,7 +752,151 @@ func views(int count, c_int scenario)
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+extern "xllm_sessionRunReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func runReference(c_size count, c_int scenario, string url) as Sample
+
+func noList(p.ToolList tools) as bool
+    return false
+end
+
+func listCount(p.ToolList tools) as bool
+    return tools.addTool("count", "count", "{\"type\":\"object\"}", false)
+end
+
+func noResult(p.ToolCall call, p.ToolContext context, p.ToolResult output) as bool
+    return false
+end
+
+func countResult(p.ToolCall call, p.ToolContext context, p.ToolResult output) as bool
+    output.setTextCopy("count = 1")
+    output.success = true
+    return true
+end
+
+func imageResult(p.ToolCall call, p.ToolContext context, p.ToolResult output) as bool
+    output.setTextCopy("count = 1")
+    output.success = true
+    output.setImageCopy(b"a\x00b", "image/png")
+    return true
+end
+
+func pauseRound(p.RoundSession writer, c_uint round, p.RoundResponse response, c_size count) as bool
+    return false
+end
+
+func toolRuns(bool native, int count, c_int scenario, string url)
+    if native then
+        auto sample = runReference(c_size(count), scenario, url)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(4500)
+    config.maxAttempts = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    auto owner = p.Session.openBound(client, issue)
+    if owner == null then throw RuntimeError issue.message end
+    auto empty = p.Session.open(issue)
+    if empty == null then throw RuntimeError issue.message end
+    auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert tool.addToolCall("c1", "count", "{}")
+    auto policy = p.RunPolicy.open()
+    policy.deadline = uint64(1)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 122 then
+            auto local = p.RunPolicy.open()
+            assert local.deadline == 0 and local.maxRounds == 0
+            local.close()
+        elseif scenario == 123 then
+            auto run = empty.runWithTools(issue, "one", noList, noResult)
+            assert run.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+            run.close()
+        elseif scenario == 124 then
+            auto run = owner.runWithTools(issue, null, noList, noResult)
+            assert run.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+            run.close()
+        elseif scenario == 125 then
+            auto run = owner.runWithTools(issue, "one", noList, noResult, policy=policy)
+            assert run.result() == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+            run.close()
+        elseif scenario == 126 then
+            auto run = owner.runWithTools(issue, "one", noList, noResult)
+            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_UPSTREAM
+            run.close()
+        elseif scenario <= 129 then
+            auto turn = owner.beginTurn()
+            assert turn != 0 and owner.addText(turn, m.XLLM_ROLE_USER, "one") and owner.addMessage(turn, tool)
+            if scenario == 127 then
+                auto run = owner.runWithTools(issue, null, noList, noResult, policy=policy)
+                assert run.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_UPSTREAM
+                run.close()
+            elseif scenario == 128 then
+                auto run = owner.runWithTools(issue, null, noList, countResult, policy=policy)
+                assert run.result() == m.XLLM_RESULT_TIMEOUT and run.toolCalls == 1
+                run.close()
+            else
+                auto run = owner.runWithTools(issue, null, noList, imageResult, policy=policy)
+                assert run.result() == m.XLLM_RESULT_TIMEOUT and run.toolCalls == 1
+                run.close()
+            end
+        elseif scenario == 130 then
+            auto run = owner.runWithTools(issue, "one", listCount, countResult, model="override")
+            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+            assert run.toolCalls == 1 and run.rounds == 2
+            run.close()
+        else
+            auto paused = owner.runWithTools(issue, "one", listCount, countResult, pauseRound, "override")
+            assert paused.result() == m.XLLM_RESULT_OK and paused.stoppedByPolicy
+            paused.close()
+            auto run = owner.runWithTools(issue, null, listCount, countResult, model="override")
+            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+            assert run.toolCalls == 1 and run.rounds == 1
+            run.close()
+        end
+        if scenario >= 125 then assert owner.clear(issue) end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    policy.close()
+    tool.close()
+    empty.close()
+    owner.close()
+    client.close()
+    config.close()
+    issue.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func toolLoopback(bool native, int count, c_int scenario)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        for i in range(count)
+            assert serveRounds(listener) == 0
+        end
+        return 0
+    end)
+    toolRuns(native, count, scenario, url)
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario >= 130 then
+        toolLoopback(native, count, scenario)
+        return
+    end
+    if scenario >= 122 then
+        toolRuns(native, count, scenario, "http://127.0.0.1:1/v1")
+        return
+    end
     if scenario >= 111 then
         if native then
             auto sample = reference(c_size(count), scenario)
@@ -945,6 +1090,16 @@ func main(...) as int
     if name == "plainCount" then mode = 119 end
     if name == "viewCount" then mode = 120 end
     if name == "twoViewCount" then mode = 121 end
+    if name == "runPolicy" then mode = 122 end
+    if name == "runUnbound" then mode = 123 end
+    if name == "runEmpty" then mode = 124 end
+    if name == "runLate" then mode = 125 end
+    if name == "runListError" then mode = 126 end
+    if name == "runExecuteError" then mode = 127 end
+    if name == "runText" then mode = 128 end
+    if name == "runImage" then mode = 129 end
+    if name == "runLoop" then mode = 130 end
+    if name == "runPause" then mode = 131 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

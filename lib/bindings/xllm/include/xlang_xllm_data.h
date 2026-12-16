@@ -327,13 +327,17 @@ extern const XL6_ForeignViewDescriptorV1 xl6XllmResponsePolicy;
 /* An interrupted wait can also leave a lower-level XRT error on this
  * thread. Retain that diagnostic on the result instead of losing the
  * provider status and diagnostic to an exception. Other errors propagate. */
+static inline xerror* xl6XllmTakeInterruption(xllm_result status)
+{
+    if (status != XLLM_RESULT_CANCELLED && status != XLLM_RESULT_TIMEOUT) return NULL;
+    const xerror* error = xrtGetError();
+    return error && (xrtErrorKind(error) == XERR_CANCELLED || xrtErrorKind(error) == XERR_TIMEOUT)
+        ? xrtTakeError() : NULL;
+}
+
 static inline void xl6XllmCaptureInterruption(XL6XllmCompletion* result)
 {
-    result->transportError = NULL;
-    if (result->result != XLLM_RESULT_CANCELLED && result->result != XLLM_RESULT_TIMEOUT) return;
-    const xerror* error = xrtGetError();
-    if (error && (xrtErrorKind(error) == XERR_CANCELLED || xrtErrorKind(error) == XERR_TIMEOUT))
-        result->transportError = xrtTakeError();
+    result->transportError = xl6XllmTakeInterruption(result->result);
 }
 
 static inline const char* xl6XllmTransportMessage(const XL6XllmCompletion* item)

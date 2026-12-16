@@ -239,3 +239,106 @@ const XL6_ForeignViewDescriptorV1 xl6CompactionQualityPolicy = {
     .family = "xllm-session.compaction-quality", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = destroyRecord, .DestroyUnadopted = destroyRecord
 };
+
+bool xl6ToolSetText(xllm_executor_result* output, xstrview text)
+{
+    const char* value = output->sContent;
+    if (!replaceText(&value, text)) return false;
+    output->sContent = (char*)value;
+    return true;
+}
+
+void xl6ToolClearImage(xllm_executor_result* output)
+{
+    if (output->pImageBytes) xrtFree((void*)output->pImageBytes);
+    output->pImageBytes = NULL;
+    output->iImageSize = 0;
+    output->sImageMime = NULL;
+}
+
+bool xl6ToolSetImage(xllm_executor_result* output, const uint8_t* bytes, size_t size, xstrview mime)
+{
+    if (!size || !bytes || !mime.Size || !mime.Data || memchr(mime.Data, 0, mime.Size)) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return false;
+    }
+    if (size == SIZE_MAX || mime.Size > SIZE_MAX - size - 1) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    unsigned char* copy = xrtMalloc(size + mime.Size + 1);
+    if (!copy) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return false;
+    }
+    memcpy(copy, bytes, size);
+    memcpy(copy + size, mime.Data, mime.Size);
+    copy[size + mime.Size] = 0;
+    xl6ToolClearImage(output);
+    output->pImageBytes = copy;
+    output->iImageSize = size;
+    output->sImageMime = (const char*)(copy + size);
+    return true;
+}
+
+void xl6RunSummaryRelease(xllm_run_summary* summary)
+{
+    if (summary) {
+        XL6SessionRunSummary* result = (XL6SessionRunSummary*)summary;
+        if (result->transportError) xrtErrorFree(result->transportError);
+        xllmRunSummaryUnit(summary);
+        xrtFree(summary);
+    }
+}
+
+static bool traceRunSummary(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    const XL6SessionRunSummary* item = raw;
+    return !item->transportError || visit(xrtErrorOwnership(item->transportError), context);
+}
+
+static bool destroyRunSummary(void* raw)
+{
+    xl6RunSummaryRelease(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6RunSummaryPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm-session.run-summary", .watchAlignment = 1, .callAlignment = 1,
+    .TraceRaw = traceRunSummary, .Destroy = destroyRunSummary, .DestroyUnadopted = destroyRunSummary
+};
+
+const XL6_ForeignViewDescriptorV1 xl6RunOptionsPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm-session.run-policy", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyRecord, .DestroyUnadopted = destroyRecord
+};
+
+int xl6SessionRun(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
+                   const xllm_run_policy* options, xllm_run_summary** output)
+{
+    *output = NULL;
+    XL6_NativeHandleAccessV1 access = {0};
+    if (token) {
+        xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
+        if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
+                XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return -1;
+    }
+    XL6SessionRunSummary* result = xrtMalloc(sizeof(*result));
+    if (!result) {
+        if (token) (void)xl6NativeHandleAccessEndV1(&access);
+        xrtSetErrorKind(XERR_MEMORY);
+        return -1;
+    }
+    result->status = xl6SessionNativeRun(writer, input, options, token ? access.raw : NULL, &result->summary, issue);
+    result->transportError = xl6XllmTakeInterruption(result->status);
+    const xerror* error = xrtGetError();
+    if (error) xl6SessionMatchJournalError(writer, error);
+    if (token && !xl6NativeHandleAccessEndV1(&access)) {
+        xl6RunSummaryRelease(&result->summary);
+        return -1;
+    }
+    *output = &result->summary;
+    return 0;
+}
