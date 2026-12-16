@@ -1,0 +1,20 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./plan_summary.xl" import exportConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = exportConversation(issue)
+    auto stable = writer.state
+    auto plan = writer.prepareCompactionWithBudget(true, uint64(2048), issue)
+    if plan == null then throw RuntimeError issue.message end
+    assert plan.begin(issue)
+    println(writer.state == s.XLLM_SESSION_STATE_COMPACTION_IN_FLIGHT)
+    // 在生成摘要期间收到了取消请求。
+    assert plan.abort(issue)
+    plan.close()
+    println(writer.state == stable, writer.entryCount)
+    writer.close()
+    issue.close()
+    return 0
+end

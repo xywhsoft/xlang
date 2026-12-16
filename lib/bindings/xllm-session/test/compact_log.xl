@@ -1,0 +1,71 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = s.SessionConfig.open()
+    config.contextWindowTokens = uint64(8000)
+    config.maxOutputTokens = c_uint(1000)
+    config.outputReserveTokens = c_uint(1000)
+    config.safetyReserveTokens = c_uint(500)
+    config.keepRecentTokens = c_uint(1)
+    auto writer = s.Session.open(issue, config)
+    if writer == null then throw RuntimeError issue.message end
+    config.close()
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+    turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "recent request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+    auto root = dir.temp(prefix="xllm-summary-")
+    try
+        auto filename = path.join(root, "before.json")
+        auto journal = path.join(root, "summary.jsonl")
+        assert writer.save(filename, issue) and writer.enableJournal(journal, issue)
+        auto before = writer.snapshot(issue)
+        if before == null then throw RuntimeError issue.message end
+        auto txn = writer.prepareCompaction(true, issue)
+        if txn == null then throw RuntimeError issue.message end
+        auto summary = txn.normalizeSummary("The user needs a plain text export. Save the current filtered rows in order and retain the header. The export already works with an empty selection. Next, check the row order and the output name with the user before publishing. Keep the current column names, the input order and the original Unicode text when generating the new document.", issue)
+        if summary == null then throw RuntimeError issue.message end
+        auto text = summary.text
+        summary.close()
+        auto usage = m.Usage()
+        usage.uInputTokens = uint64(401)
+        usage.uOutputTokens = uint64(118)
+        assert txn.setUsage(usage)
+        assert writer.commitCompaction(txn, text, issue)
+        txn.close()
+        auto after = writer.snapshot(issue)
+        if after == null then throw RuntimeError issue.message end
+        writer.close()
+        assert before.summaryText == null and before.summaryGeneration == 0
+        before.close()
+        assert after.summaryGeneration == 1 and after.summaryThroughSequence == 2
+        assert after.summaryPromptTokensAtBirth == 401 and after.summaryOutputTokensAtBirth == 118
+        assert (after.summaryText ?? "") == text
+        after.close()
+        auto restored = s.Session.restore(file.readBytes(filename), file.readBytes(journal), issue)
+        if restored == null then throw RuntimeError issue.message end
+        assert (restored.summaryText ?? "") == text and restored.summaryGeneration == 1
+        assert restored.entryCount == 4 and restored.summaryThroughSequence == 2
+        assert restored.summaryPromptTokensAtBirth == 401 and restored.summaryOutputTokensAtBirth == 118
+        restored.close()
+        auto replay = s.Session.recover(filename, journal, issue)
+        if replay == null then throw RuntimeError issue.message end
+        assert replay.summaryGeneration == 1 and (replay.summaryText ?? "") == text
+        assert replay.checkpoint(filename, issue)
+        replay.close()
+        auto loaded = s.Session.load(filename, issue)
+        if loaded == null then throw RuntimeError issue.message end
+        assert loaded.summaryGeneration == 1 and loaded.summaryThroughSequence == 2
+        assert (loaded.summaryText ?? "") == text
+        loaded.close()
+    finally
+        assert dir.delete(root)
+    end
+    issue.close()
+    println("xllm-session summary snapshots, usage, journal replay and checkpoint passed")
+    return 0
+end

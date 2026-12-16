@@ -1,0 +1,89 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = s.SessionConfig.open()
+    config.contextWindowTokens = uint64(8000)
+    config.maxOutputTokens = c_uint(1000)
+    config.outputReserveTokens = c_uint(1000)
+    config.safetyReserveTokens = c_uint(500)
+    config.keepRecentTokens = c_uint(1)
+    auto writer = s.Session.open(issue, config)
+    if writer == null then throw RuntimeError issue.message end
+    config.close()
+    auto choice = writer.maybeCompact(issue)
+    assert choice.ok and not choice.compacted
+    assert not writer.overflowLadder(issue) and issue.code == m.XLLM_ERROR_LIMIT
+    assert writer.prepareCompaction(true, issue) == null
+    assert issue.code == m.XLLM_ERROR_PROTOCOL and issue.causeOperation == s.XLLM_SESSION_COMPACTION_NO_PREFIX
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+    turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "recent request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+    auto stable = writer.state
+    assert writer.prepareCompaction(false, issue) == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert writer.prepareCompactionWithBudget(true, uint64(1), issue) == null
+    assert writer.state == stable
+    auto txn = writer.prepareCompactionWithBudget(true, uint64(2048), issue)
+    if txn == null then throw RuntimeError issue.message end
+    assert txn.throughSequence == 2 and txn.estimatedTokens == 148
+    auto prompt = txn.prompt ?? ""
+    assert string.contains(prompt, "old request") and not string.contains(prompt, "recent request")
+    assert writer.state == s.XLLM_SESSION_STATE_COMPACTION_PREPARED
+    assert writer.prepareCompaction(true, issue) == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert txn.begin(issue) and writer.state == s.XLLM_SESSION_STATE_COMPACTION_IN_FLIGHT
+    assert not txn.begin(issue)
+    auto quality = s.CompactionQuality.open()
+    assert txn.evaluateSummary("short", quality, issue) and not quality.accepted
+    assert quality.summaryTokens < quality.minimumSummaryTokens and txn.normalizeSummary("short", issue) == null
+    assert not writer.commitCompaction(txn, "short", issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert writer.state == s.XLLM_SESSION_STATE_COMPACTION_IN_FLIGHT and writer.summaryText == null
+    auto candidate = "The user needs a plain text export. Save the current filtered rows in order and retain the header. The export already works with an empty selection. Next, check the row order and the output name with the user before publishing. Keep the current column names, the input order and the original Unicode text when generating the new document."
+    bool rejected = false
+    try
+        txn.normalizeSummary(candidate + "\x00tail", issue)
+    catch Error
+        rejected = true
+    end
+    assert rejected and txn.evaluateSummary(candidate, quality, issue)
+    assert not quality.accepted and quality.requiredSections == s.XLLM_COMPACTION_SECTION_PI_ALL
+    assert quality.presentSections == 0 and quality.missingSections == quality.requiredSections
+    assert quality.minimumSummaryTokens == 64 and quality.summaryTokens == 85 and quality.maximumSummaryBytes == 6500
+    assert quality.maximumSummaryTokens >= quality.summaryTokens and quality.summaryBytes == candidate.length
+    assert quality.sourceTokens == 0
+    auto copy = txn.normalizeSummary(candidate, issue)
+    if copy == null then throw RuntimeError issue.message end
+    auto text = copy.text
+    assert text.length == 1017 and string.contains(text, candidate)
+    assert txn.evaluateSummary(copy, quality, issue) and quality.accepted
+    assert quality.presentSections == quality.requiredSections and quality.missingSections == 0
+    assert quality.summaryBytes == text.length and txn.normalizeSummary(text, issue) == null
+    assert issue.code == m.XLLM_ERROR_NONE
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(117)
+    usage.uOutputTokens = uint64(64)
+    assert txn.setUsage(usage)
+    usage.uInputTokens = uint64(0)
+    auto other = s.Session.open(issue)
+    if other == null then throw RuntimeError issue.message end
+    assert not other.commitCompaction(txn, copy, issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    other.close()
+    assert writer.commitCompaction(txn, copy, issue)
+    assert not txn.setUsage(usage) and not txn.abort(issue) and not txn.begin(issue)
+    assert not writer.commitCompaction(txn, text, issue) and not txn.evaluateSummary(copy, quality, issue)
+    txn.close()
+    assert copy.text == text
+    copy.close()
+    assert writer.state == stable and writer.summaryGeneration == 1 and writer.summaryThroughSequence == 2
+    assert writer.summaryPromptTokensAtBirth == 117 and writer.summaryOutputTokensAtBirth == 64
+    assert (writer.summaryText ?? "") == text
+    writer.close()
+    assert quality.accepted and string.contains(prompt, "old request")
+    quality.close()
+    issue.close()
+    println("xllm-session compaction plan, prompt budget, quality, usage and retry passed")
+    return 0
+end

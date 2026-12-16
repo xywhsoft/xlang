@@ -1,0 +1,20 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./plan_summary.xl" import exportConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = exportConversation(issue)
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    auto quality = s.CompactionQuality.open()
+    auto ok = plan.evaluateSummary("导出数据", quality, issue)
+    if not ok then throw RuntimeError issue.message end
+    println(ok, quality.accepted)
+    println(quality.summaryTokens < quality.minimumSummaryTokens, quality.missingSections != 0)
+    quality.close()
+    plan.close()
+    writer.close()
+    issue.close()
+    return 0
+end

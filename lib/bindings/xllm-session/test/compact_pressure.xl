@@ -1,0 +1,35 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = s.SessionConfig.open()
+    config.contextWindowTokens = uint64(8000)
+    config.maxOutputTokens = c_uint(1000)
+    config.outputReserveTokens = c_uint(1000)
+    config.safetyReserveTokens = c_uint(500)
+    config.keepRecentTokens = c_uint(1)
+    auto writer = s.Session.open(issue, config)
+    if writer == null then throw RuntimeError issue.message end
+    config.close()
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+    turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "recent request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+    auto stable = writer.state
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(20000)
+    usage.uTotalTokens = uint64(20000)
+    assert writer.recordUsage(usage)
+    auto choice = writer.maybeCompact(issue)
+    assert not choice.ok and not choice.compacted and issue.code == m.XLLM_ERROR_HOOK
+    assert writer.state == stable and writer.summaryText == null
+    assert writer.overflowLadder(issue)
+    assert writer.summaryGeneration == 1 and writer.summaryThroughSequence == 0 and writer.entryCount == 4
+    writer.close()
+    issue.close()
+    println("xllm-session pressure without a driver and structural tail reduction passed")
+    return 0
+end

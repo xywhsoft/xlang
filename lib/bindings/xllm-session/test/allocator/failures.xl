@@ -451,6 +451,152 @@ func restoreFailures(m.ModelError issue)
     assert live() == 0 and modelLive() == 0
 end
 
+func compactionFailures(m.ModelError issue)
+    auto config = s.SessionConfig.open()
+    config.contextWindowTokens = uint64(8000)
+    config.maxOutputTokens = c_uint(1000)
+    config.outputReserveTokens = c_uint(1000)
+    config.safetyReserveTokens = c_uint(500)
+    config.keepRecentTokens = c_uint(1)
+    auto writer = s.Session.open(issue, config)
+    if writer == null then throw RuntimeError issue.message end
+    config.close()
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+    turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "recent request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+    auto stable = writer.state
+    auto before = live()
+    auto modelBefore = modelLive()
+    auto candidate = "The user needs a plain text export. Save the current filtered rows in order and retain the header. The export already works with an empty selection. Next, check the row order and the output name with the user before publishing. Keep the current column names, the input order and the original Unicode text when generating the new document."
+    for operation in range(2)
+        bool complete = false
+        for index in range(32)
+            arm(operation * 2, index)
+            bool made = false
+            try
+                auto txn = writer.prepareCompaction(true, issue)
+                if txn != null then
+                    made = true
+                    txn.close()
+                end
+            catch Error
+                made = false
+            end
+            bool hit = disarm(operation * 2, index)
+            assert live() == before and modelLive() == modelBefore and writer.state == stable
+            assert hit != made
+            if hit and operation == 0 then assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY end
+            if not hit then assert (operation == 0 and index == 3) or (operation == 1 and index == 2) end
+            if not hit then
+                assert made
+                complete = true
+                break
+            end
+        end
+        assert complete
+    end
+    auto txn = writer.prepareCompaction(true, issue)
+    if txn == null then throw RuntimeError issue.message end
+    auto prepared = live()
+    for operation in range(2)
+        bool complete = false
+        for index in range(32)
+            arm(operation * 2, index)
+            bool made = false
+            try
+                auto summary = txn.normalizeSummary(candidate, issue)
+                if summary != null then
+                    made = true
+                    summary.close()
+                end
+            catch Error
+                made = false
+            end
+            bool hit = disarm(operation * 2, index)
+            assert live() == prepared and modelLive() == modelBefore
+            // Upstream reports no buffer and keeps the diagnostic clear on allocation failure.
+            assert hit != made and issue.code == m.XLLM_ERROR_NONE
+            if not hit then assert index == 2 end
+            if not hit then
+                assert made
+                complete = true
+                break
+            end
+        end
+        assert complete
+    end
+    auto result = txn.normalizeSummary(candidate, issue)
+    if result == null then throw RuntimeError issue.message end
+    auto normalized = live()
+    fail(c_size(1))
+    bool committed = writer.commitCompaction(txn, result, issue)
+    assert reset() == 1 and not committed and issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+    assert writer.summaryText == null and writer.state == s.XLLM_SESSION_STATE_COMPACTION_PREPARED
+    assert live() == normalized and writer.commitCompaction(txn, result, issue)
+    result.close()
+    txn.close()
+    writer.close()
+    assert live() == 0 and modelLive() == 0
+end
+
+func uncertainSummary(m.ModelError issue, bool sessionFirst)
+    auto root = dir.temp(prefix="xllm-summary-")
+    try
+        auto filename = path.join(root, "base.json")
+        auto journal = path.join(root, "delta.jsonl")
+        auto config = s.SessionConfig.open()
+        config.contextWindowTokens = uint64(8000)
+        config.maxOutputTokens = c_uint(1000)
+        config.outputReserveTokens = c_uint(1000)
+        config.safetyReserveTokens = c_uint(500)
+        config.keepRecentTokens = c_uint(1)
+        config.journalDurability = s.XLLM_SESSION_DURABILITY_FLUSH
+        auto writer = s.Session.open(issue, config)
+        if writer == null then throw RuntimeError issue.message end
+        config.close()
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+        turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "recent request")
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+        assert writer.save(filename, issue) and writer.enableJournal(journal, issue)
+        auto txn = writer.prepareCompaction(true, issue)
+        if txn == null then throw RuntimeError issue.message end
+        auto result = txn.normalizeSummary("The user needs a plain text export. Save the current filtered rows in order and retain the header. The export already works with an empty selection. Next, check the row order and the output name with the user before publishing. Keep the current column names, the input order and the original Unicode text when generating the new document.", issue)
+        if result == null then throw RuntimeError issue.message end
+        assert txn.begin(issue)
+        storageFault(c_uint(3), true)
+        assert not writer.commitCompaction(txn, result, issue)
+        storageCause(issue, 3, "journal-append", m.XLLM_ERROR_STAGE_WRITE)
+        assert writer.state == s.XLLM_SESSION_STATE_COMPACTION_IN_FLIGHT and writer.summaryText == null
+        storageFault(c_uint(4))
+        assert not writer.commitCompaction(txn, result, issue)
+        storageCause(issue, 4, "journal-flush", m.XLLM_ERROR_STAGE_WRITE)
+        assert writer.state == s.XLLM_SESSION_STATE_RECOVERY_REQUIRED and not txn.abort(issue)
+        if sessionFirst then
+            writer.close()
+            txn.close()
+        else
+            txn.close()
+            assert writer.state == s.XLLM_SESSION_STATE_RECOVERY_REQUIRED
+            writer.close()
+        end
+        auto retry = s.Session.recover(filename, journal, issue)
+        if retry == null then throw RuntimeError issue.message end
+        assert retry.entryCount == 4 and retry.summaryGeneration == 1 and (retry.summaryText ?? "") == result.text
+        retry.close()
+        result.close()
+        assert live() == 0 and modelLive() == 0
+    finally
+        storageReset()
+        assert dir.delete(root)
+    end
+end
+
 func main(...) as int
     modelInstall()
     auto issue = m.ModelError.open()
@@ -543,6 +689,9 @@ func main(...) as int
     snapshotFailures(issue)
     journalFailures(issue)
     restoreFailures(issue)
+    compactionFailures(issue)
+    uncertainSummary(issue, true)
+    uncertainSummary(issue, false)
     modelReset()
     issue.close()
     budget.close()

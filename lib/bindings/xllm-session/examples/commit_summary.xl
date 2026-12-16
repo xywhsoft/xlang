@@ -1,0 +1,27 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./plan_summary.xl" import exportConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = exportConversation(issue)
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    assert plan.begin(issue)
+    // 本课在本地编写摘要。只概括计划选中的第一轮。
+    auto text = "## Goal\n把筛选后的行导出为纯文本。\n"
+    text = text + "## Constraints & Preferences\n保留表头和行序。\n"
+    text = text + "## Progress\n空选择的导出已验证。\n"
+    text = text + "## Key Decisions\n沿用原始表头和筛选结果的顺序。\n"
+    text = text + "## Next Steps\n检查非空表的列名和中文内容。\n"
+    text = text + "## Critical Context\n非空数据尚未验证。"
+    if not writer.commitCompaction(plan, text, issue) then
+        plan.close()
+        throw RuntimeError issue.message
+    end
+    plan.close()
+    println(writer.summaryGeneration, writer.summaryThroughSequence, writer.entryCount)
+    writer.close()
+    issue.close()
+    return 0
+end

@@ -1,0 +1,29 @@
+import "xllm" as m
+import "xllm-session" as s
+
+// 后面几课复用同一段对话。每一轮包含一问一答。
+export func exportConversation(m.ModelError issue) as s.Session
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "请把筛选后的行导出为纯文本。保留表头和行序。")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "空选择的导出已验证。还需检查非空表、列名和中文内容。")
+    turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "请用两行中文数据试一下。")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "我会分别检查内容和行序。")
+    return writer
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = exportConversation(issue)
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    println(plan.throughSequence, writer.lastSequence)
+    auto prompt = plan.prompt ?? ""
+    println(string.contains(prompt, "筛选"), string.contains(prompt, "两行中文"))
+    plan.close()
+    writer.close()
+    issue.close()
+    return 0
+end

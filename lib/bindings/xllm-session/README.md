@@ -1,6 +1,6 @@
 # xllm-session
 
-从会话预算、历史记录、只读快照到持久化的离线练习。包名中有连字符，用 `import "xllm-session" as session` 导入。上游版本为 3.0.0-dev，ABI 为 2，依赖同批的 xllm 3.2.0。运行时不需要模型、账号或网络。
+从会话预算、历史记录、只读快照到持久化和摘要的离线练习。包名中有连字符，用 `import "xllm-session" as session` 导入。上游版本为 3.0.0-dev，ABI 为 2，依赖同批的 xllm 3.2.0。运行时不需要模型、账号或网络。
 
 从安装目录开始，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
@@ -60,9 +60,23 @@
 - 文件恢复会在成功重放完整记录后修剪不完整的日志尾部。内存恢复要求每条记录都以换行符结束，输入始终保持原样。`restore` 只在调用期间借用字节、配置和可选取消令牌。成功后没有文件、驱动或令牌绑定。零字节快照使用 `configIfNew` 或默认值，忽略其中的快照路径。
 - `SessionRestoreOptions` 的 ABI 为 1。默认上限是快照 32 MiB、日志 64 MiB、每条 JSON 记录 262144 个值、65536 条记录、嵌套深度 64。上限必须大于零，深度不能超过 256。`deadline` 使用 XRT 单调时钟的绝对截止时间，零表示不设截止时间。
 
+## 把早期对话整理为摘要
+
+26. 运行 `.\xl.exe run extlibs/xllm-session/examples/summary_ready.xl`，输出 `true false`、`true`。检查是否需要压缩。第一个值表示调用是否成功，第二个值表示有没有生成摘要。空会话即使强制准备也找不到安全的历史范围。
+27. 运行 `.\xl.exe run extlibs/xllm-session/examples/plan_summary.xl`，输出 `2 4`、`true false`。两轮对话共四条消息。计划只覆盖前两条。查看提示中是否出现了第一轮的“筛选”和第二轮的“两行中文”。后面四课复用这里的 `exportConversation`。
+28. 运行 `.\xl.exe run extlibs/xllm-session/examples/abort_summary.xl`，输出 `true`、`true 4`。设置提示预算，开始后中止。比较中止前后的会话状态与条目数。把预算从 2048 改为 1，观察计划在哪一步停止。
+29. 运行 `.\xl.exe run extlibs/xllm-session/examples/check_summary.xl`，输出 `true false`、`true true`。检查短摘要。评估执行成功后，仍需检查是否通过、是否太短、是否缺少章节。
+30. 运行 `.\xl.exe run extlibs/xllm-session/examples/normalize_summary.xl`，输出 `false true`、`true true`。用内容足够且缺少章节的草稿试验规范化。将结果直接传给评估器，再读文本核对原文。换成第 29 课的短摘要，观察长度检查。
+31. 运行 `.\xl.exe run extlibs/xllm-session/examples/commit_summary.xl`，输出 `1 2 4`。提交按默认样式写好的摘要。输出依次是代数、覆盖到的序号和原始记录数。删掉一节再执行，观察质量检查如何阻止提交。
+
+- `prepareCompaction` 每次只允许一个活动计划。`force` 允许低于阈值时准备，仍需保留安全的消息边界。`prepareCompactionWithBudget` 的提示预算为零时使用会话预算。错误操作名为 `XLLM_SESSION_COMPACTION_NO_PREFIX` 时，等更多对话完成再试。
+- `begin` 标记已开始生成。准备好后也可直接提交。生成时如有真实模型用量，用 `setUsage` 记录输入和输出。质量拒绝时可以修订并重试。提交后会话保留自己的摘要，仍需关闭计划。未提交时可以主动中止，关闭活动计划也会尝试中止。待恢复状态下需要关闭并从日志恢复。
+- `normalizeSummary` 在章节缺失时尝试补上占位文本，无法补充事实。原文已经合格、内容过短、超出预算或分配失败都可能得不到结果，错误码也可能仍为零。先看质量报告。成功时，可把返回的对象直接用于评估和提交。读取 `text` 才会复制到语言字符串。使用完单独关闭结果和质量报告。
+- `maybeCompact` 在低于阈值时可成功并跳过压缩。真正需要自动生成时还需要模型或回调。`overflowLadder` 可能缩短后续请求使用的历史范围，即使没有生成摘要也可能增加代数。原始历史仍在。
+
 ## 失败和所有权
 
 - 在创建线程使用并关闭会话、配置、预算、统计及 `xllm.ModelError`。创建会话可能返回空值，请检查诊断。传入 `openForProfile` 的限制可以收窄模型范围。上下文、输入和输出字段显式置零表示继承。用 `initFromProfile` 开始，可以同时取得模型推荐值，初始化成功会清除原样式与路径。
 - `setSummaryStyleCopy` 和 `setSnapshotPathCopy` 分别保存一份独立文本。空串和未指定不同，后者用 `clearSummaryStyle` 和 `clearSnapshotPath`。这些设置不会立即写入文件。创建会话时上游再复制两项文本。`copyConfig` 把会话的生效配置复制回来，分配失败时保留目标原值。
 - `getBudget` 和 `getStats` 写入可复用的对象。检查返回值后再读取。会话发生变化后请重新取值。精确用量要先看 `fillExactValid`。追加失败不增加序号，`clear` 清空会话内容并保留配置。
-- 本批为 68/97 个会话函数提供语言入口，另有 44 个常量。借用式请求、压缩、回调和自动工具循环仍有缺口。这些程序均可离线运行。
+- 本批为 82/97 个会话函数提供语言入口，另有 45 个常量。借用式请求、策略回调、模型调度和自动工具循环仍有缺口。这些程序均可离线运行。

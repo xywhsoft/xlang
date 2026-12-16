@@ -36,7 +36,11 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                               "snapNamed", "snapOwned", "snapTailRole", "snapNoSummary", "snapPendingCount",
                               "snapPendingName", "snapReadPath", "snapRender", "snapReplace", "snapReject",
                               "restoreOptions", "restoreEmpty", "restoreInitial", "restoreSnapshot", "restoreCombined",
-                              "restoreLimit", "restoreTimeout", "restoreCancel", "restoreTorn", "journalName", "storageError"),
+                              "restoreLimit", "restoreTimeout", "restoreCancel", "restoreTorn", "journalName", "storageError",
+                              "compactIdle", "compactReject", "compactBudget", "compactClose", "compactAbort",
+                              "compactEstimate", "compactPrompt", "compactUsage", "compactQuality", "compactEvaluate",
+                              "compactNormalize", "compactSkip", "normalizedLength", "normalizedCheck", "compactRetry",
+                              "compactCommit", "compactString", "compactTruncate"),
              "xllm-session-files": ("saveFile", "loadFile", "recoverFile", "attachJournal",
                                     "flushFile", "checkpointFile")}
 

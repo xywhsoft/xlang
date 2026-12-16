@@ -587,6 +587,11 @@ def session_records(table, expected):
             "uint32_t uMaxDepth, uReserved0", "uint64_t uDeadline",
             "const xcancel* pCancel", "const xllm_session_config* pConfigIfNew",
         ],
+        "xllm_compaction_quality": [
+            "uint32_t uRequiredSections", "uint32_t uPresentSections", "uint32_t uMissingSections",
+            "uint32_t uMinimumSummaryTokens", "uint32_t uMaximumSummaryTokens", "uint64_t uSourceTokens",
+            "uint64_t uSummaryTokens", "bool bAccepted", "size_t uSummaryBytes", "size_t uMaximumSummaryBytes",
+        ],
         "xllm_file_ledger": ["const char* const* psReadFiles", "size_t iReadFileCount", "const char* const* psModifiedFiles", "size_t iModifiedFileCount"],
         "xllm_pending_tool_call": ["uint64_t uTurn", "const char* sId", "const char* sName", "const char* sArgumentsJson"],
         "xllm_session_entry_view": ["size_t iSize", "uint64_t uSequence", "uint64_t uTurn", "uint32_t uFlags", "const xllm_message* pMessage"],
@@ -719,6 +724,46 @@ def session_records(table, expected):
         'extern "uDeadline" @c_field get deadline() as uint64',
         'extern "uDeadline" @c_field let deadline(uint64 value)',
         'end',
+        'export extern "XL6SessionCompactionResult" struct CompactionResult @header("xlang_xllm_session_data.h")',
+        'bool ok',
+        'bool compacted',
+        'end',
+        'extern "xl6CompactionQualityRollback" @header("xlang_xllm_session_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropCompactionQuality(CompactionQuality value)',
+        'export extern "xllm_compaction_quality*" class CompactionQuality @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6CompactionQualityPolicy")',
+        'native point handle',
+        'static extern "xl6CompactionQualityInit" @no_raise @c_result("owned_view") @factory(0,_dropCompactionQuality) @c_inplace("xllm_compaction_quality") func open() as CompactionQuality',
+        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
+        'extern "uRequiredSections" @c_field get requiredSections() as c_uint',
+        'extern "uPresentSections" @c_field get presentSections() as c_uint',
+        'extern "uMissingSections" @c_field get missingSections() as c_uint',
+        'extern "uMinimumSummaryTokens" @c_field get minimumSummaryTokens() as c_uint',
+        'extern "uMaximumSummaryTokens" @c_field get maximumSummaryTokens() as c_uint',
+        'extern "uSourceTokens" @c_field get sourceTokens() as uint64',
+        'extern "uSummaryTokens" @c_field get summaryTokens() as uint64',
+        'extern "bAccepted" @c_field get accepted() as bool',
+        'extern "uSummaryBytes" @c_field get summaryBytes() as c_size',
+        'extern "uMaximumSummaryBytes" @c_field get maximumSummaryBytes() as c_size',
+        'end',
+        'extern "xl6SessionFreeSummary" @header("xlang_xllm_session_data.h") @no_raise func _dropNormalizedSummary(NormalizedSummary value)',
+        'export extern "char*" class NormalizedSummary @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6NormalizedSummaryPolicy")',
+        'native point handle',
+        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
+        'extern "xl6NormalizedText" @no_raise @c_const(0) @c_result("cstring") get text() as string',
+        'end',
+        'extern "xl6SessionDestroyCompaction" @header("xlang_xllm_session_data.h") @no_raise func _dropCompaction(Compaction value)',
+        'export extern "xllm_compaction*" class Compaction @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6CompactionPolicy")',
+        'native point handle',
+        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
+        'extern "xllmCompactionBegin" @no_raise func begin(xllm.ModelError issue) as bool',
+        'extern "xllmCompactionAbort" @no_raise func abort(xllm.ModelError issue) as bool',
+        'extern "xllmCompactionPrompt" @no_raise @c_const(0) @c_result("cstring") get prompt() as string?',
+        'extern "xllmCompactionThroughSequence" @no_raise @c_const(0) get throughSequence() as uint64',
+        'extern "xllmCompactionEstimatedTokens" @no_raise @c_const(0) get estimatedTokens() as uint64',
+        'extern "xllmCompactionSetUsage" @no_raise @c_ref(0) func setUsage(xllm.Usage usage) as bool',
+        'extern "xllmCompactionEvaluateSummary" @no_raise @c_const(0) @c_cstr(0) func evaluateSummary(string summary, CompactionQuality output, xllm.ModelError issue) as bool',
+        'extern "xl6EvaluateNormalized" @no_raise @c_const(0) @c_const(1) func evaluateSummary(NormalizedSummary summary, CompactionQuality output, xllm.ModelError issue) as bool',
+        'extern "xl6NormalizeSummary" @no_raise @c_const(0) @c_cstr(0) @c_result("owned_view") @factory(3,0,_dropNormalizedSummary) func normalizeSummary(string candidate, xllm.ModelError issue) as NormalizedSummary?',
+        'end',
         'export extern "xllm_session_tail" struct SessionTail @header("xlang_xllm_session_data.h")',
         'uint64 uTurn',
         'c_uint eRole',
@@ -816,6 +861,12 @@ def session_methods(table, expected, functions):
         'static extern "xl6SessionRecover" @no_raise @c_cstr(0) @c_cstr(1) @c_const(3) @c_result("owned_view") @factory(4,0,_dropSession) func recover(string snapshotPath, string journalPath, xllm.ModelError issue, SessionConfig? configIfNew=null) as Session?',
         'static extern "xl6SessionRestoreDefault" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_null(5,"xvalue*") @c_const(3) @c_const(4) @c_result("owned_view") @factory(8,0,_dropSession) func restore(bytes snapshot, bytes journal, xllm.ModelError issue, SessionRestoreOptions? options=null, SessionConfig? configIfNew=null) as Session?',
         'static extern "xl6SessionRestore" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_const(4) @c_const(5) @c_result("owned_view") @factory(8,0,_dropSession) func restore(bytes snapshot, bytes journal, xllm.ModelError issue, CancellationToken token, SessionRestoreOptions? options=null, SessionConfig? configIfNew=null) as Session?',
+        'extern "xl6PrepareCompaction" @no_raise @c_result("owned_view") @factory(3,0,_dropCompaction) func prepareCompaction(bool force, xllm.ModelError issue) as Compaction?',
+        'extern "xl6PrepareCompactionWithBudget" @no_raise @c_result("owned_view") @factory(4,0,_dropCompaction) func prepareCompactionWithBudget(bool force, uint64 promptBudgetTokens, xllm.ModelError issue) as Compaction?',
+        'extern "xl6CommitCompaction" @no_raise @c_cstr(1) func commitCompaction(Compaction txn, string summary, xllm.ModelError issue) as bool',
+        'extern "xl6CommitNormalized" @no_raise @c_const(2) func commitCompaction(Compaction txn, NormalizedSummary summary, xllm.ModelError issue) as bool',
+        'extern "xl6MaybeCompact" @no_raise @c_output(2) func maybeCompact(xllm.ModelError issue) as CompactionResult',
+        'extern "xl6OverflowLadder" @no_raise func overflowLadder(xllm.ModelError issue) as bool',
         'extern "xl6SnapshotCreate" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropSessionSnapshot) func snapshot(xllm.ModelError issue) as SessionSnapshot?',
         'end',
         'extern "xllmSessionSnapshotRelease" @header("xlang_xllm_session_data.h") @no_raise func _dropSessionSnapshot(SessionSnapshot value)',
@@ -847,6 +898,34 @@ def session_methods(table, expected, functions):
         'extern "xl6SnapshotBuildRequest" @no_raise @c_const(0) @c_output(3,1) func buildRequest(xllm.Request output, xllm.ModelError issue) as bool',
     ])
     reviewed = [
+        ('XRT_API bool xllmCompactionAbort(xllm_compaction* pCompaction, xllm_error* pError);',
+         "Compaction.abort", "direct"),
+        ('XRT_API bool xllmCompactionBegin(xllm_compaction* pCompaction, xllm_error* pError);',
+         "Compaction.begin", "direct"),
+        ('XRT_API void xllmCompactionDestroy(xllm_compaction* pCompaction);',
+         "Compaction.close", "owned, abort when possible, detach in recovery"),
+        ('XRT_API uint64_t xllmCompactionEstimatedTokens(const xllm_compaction* pCompaction);',
+         "Compaction.estimatedTokens", "direct"),
+        ('XRT_API bool xllmCompactionEvaluateSummary(const xllm_compaction* pCompaction, const char* sSummary, xllm_compaction_quality* pQuality, xllm_error* pError);',
+         "Compaction.evaluateSummary", "checked string or borrow normalized buffer, caller-owned quality"),
+        ('XRT_API bool xllmCompactionNormalizeSummary(const xllm_compaction* pCompaction, const char* sCandidate, char** psSummary, xllm_error* pError);',
+         "Compaction.normalizeSummary", "checked candidate, nullable owned buffer, free in provider"),
+        ('XRT_API const char* xllmCompactionPrompt(const xllm_compaction* pCompaction);',
+         "Compaction.prompt", "copy nullable borrowed prompt"),
+        ('XRT_API bool xllmCompactionSetUsage(xllm_compaction* pCompaction, const xllm_usage* pUsage);',
+         "Compaction.setUsage", "call-scoped usage, copied upstream"),
+        ('XRT_API uint64_t xllmCompactionThroughSequence(const xllm_compaction* pCompaction);',
+         "Compaction.throughSequence", "direct"),
+        ('XRT_API bool xllmSessionCommitCompaction(xllm_session* pSession, xllm_compaction* pCompaction, const char* sSummary, xllm_error* pError);',
+         "Session.commitCompaction", "checked string or borrow normalized buffer, retain both owners, preserve journal errors"),
+        ('XRT_API bool xllmSessionMaybeCompact(xllm_session* pSession, bool* pbCompact, xllm_error* pError);',
+         "Session.maybeCompact", "preserve status and compacted flag, no bound driver"),
+        ('XRT_API bool xllmSessionOverflowLadder(xllm_session* pSession, xllm_error* pError);',
+         "Session.overflowLadder", "preserve journal errors"),
+        ('XRT_API xllm_compaction* xllmSessionPrepareCompaction(xllm_session* pSession, bool bForce, xllm_error* pError);',
+         "Session.prepareCompaction", "nullable owned transaction"),
+        ('XRT_API xllm_compaction* xllmSessionPrepareCompactionWithBudget(xllm_session* pSession, bool bForce, uint64_t uPromptBudgetTokens, xllm_error* pError);',
+         "Session.prepareCompactionWithBudget", "nullable owned transaction with prompt budget"),
         ('XRT_API bool xllmSessionSave(const xllm_session* pSession, const char* sPath, xllm_error* pError);',
          "Session.save", "checked snapshot path and native diagnostic"),
         ('XRT_API xllm_session* xllmSessionLoad(const char* sPath, xllm_error* pError);',
@@ -1041,6 +1120,12 @@ def language_mapping(name, table, source):
     if types.keys() != constants.keys():
         raise ValueError(f"missing constants: {sorted(types.keys() - constants.keys())}")
     if session:
+        key, marker = "XLLM_SESSION_COMPACTION_NO_PREFIX", "compaction.no_safe_prefix"
+        if single(table["macros"][key]) != f'define {key} "{marker}"':
+            raise ValueError("unexpected compaction marker")
+        constants[key] = marker
+        expected.append(f'export const string {key} = "{marker}"')
+        assertions.append(f'_Static_assert(__builtin_strcmp({key}, "{marker}") == 0, "compaction marker");')
         session_records(table, expected)
     else:
         expected.append("export class " + owner)
@@ -1185,16 +1270,18 @@ def audit(xrt, sdk, out, *, name):
         extra["deprecation"] = deprecation(table, flags, out, env)
         checks.append("TYPE(__typeof__(&xllmExecutorInit), void (*)(xllm_executor*));")
     abi = out / "abi.c"
-    code = declaration_probe(table, constants, include=f'#include "xlang_{stem}.h"', api="XRT_API")
+    code = declaration_probe(table, {k: v for k, v in constants.items() if isinstance(v, int)},
+                             include=f'#include "xlang_{stem}.h"', api="XRT_API")
     write_text(abi, code + "\n" + "\n".join(checks) + "\n")
     run([*flags, "-fsyntax-only", abi], out, env)
     obj = out / (name + ".o")
     run([*flags, "-c", pkg / f"native/{stem}.c", "-o", obj], out, env)
     defined = set(re.findall(r"^\w+\s+T\s+(\S+)$", run(["nm", "-g", "--defined-only", obj], out, env), re.M))
     symbols = table["functions"].keys() - (SHARED if session else set())
-    internal = defined - symbols
-    if not symbols.issubset(defined) or any(not s.startswith(stem + "__") for s in internal):
-        raise ValueError(f"unexpected {name} definitions: {sorted(defined ^ symbols)}")
+    exports = symbols | ({"xl6SessionFreeSummary", "xl6SessionDestroyCompaction"} if session else set())
+    internal = defined - exports
+    if not exports.issubset(defined) or any(not s.startswith(stem + "__") for s in internal):
+        raise ValueError(f"unexpected {name} definitions: {sorted(defined ^ exports)}")
     host = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
     resident = xrt_imports(obj, out, env)
     if not session:
@@ -1223,7 +1310,7 @@ def audit(xrt, sdk, out, *, name):
                   hostSha256=sha256(HOST), probeSha256=sha256(abi), objectSha256=sha256(obj),
                   inventorySha256=sha256(out / (name + ".json")), counts=counts, constants=constants, mapping=mapping,
                   sourceSha256=sha256(source), unmapped=sorted(symbols - mapping.keys()), codecFields=fields,
-                  codec=dict(exports=sorted(symbols), internal=sorted(internal), resident=resident,
+                  codec=dict(exports=sorted(exports), internal=sorted(internal), resident=resident,
                              platform=sorted(imports - peers - set(resident)), mingwSnprintf="__mingw_snprintf" in imports),
                   **extra)
     write_text(out / "report.json", json.dumps(report, sort_keys=True, indent=2) + "\n")

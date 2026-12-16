@@ -1,4 +1,5 @@
 #include "reference.h"
+#include "xlang_xllm_session_data.h"
 #include <string.h>
 
 void xllm_sessionSampleHeap(XllmSessionSample* sample)
@@ -335,8 +336,108 @@ static int snapshotReference(size_t count, int scenario, XllmSessionSample* samp
     return ok;
 }
 
+/* The caller and the provider can use distinct C runtimes. Both sides
+ * return the normalization buffer to the allocating provider. */
+static int compactReference(size_t count, int scenario, XllmSessionSample* sample)
+{
+    xllm_session_config config;
+    xllmSessionConfigInit(&config);
+    config.uContextWindowTokens = 8000;
+    config.uMaxOutputTokens = 1000;
+    config.uOutputReserveTokens = 1000;
+    config.uSafetyReserveTokens = 500;
+    config.uKeepRecentTokens = 1;
+    xllm_error issue;
+    xllm_session* source = xllmSessionCreate(&config, &issue);
+    uint64_t turn = xllmSessionBeginTurn(source);
+    bool ok = source && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "old request", 0) &&
+              xllmSessionAddText(source, turn, XLLM_ROLE_ASSISTANT, "old reply", 0);
+    turn = xllmSessionBeginTurn(source);
+    ok = ok && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "recent request", 0) &&
+         xllmSessionAddText(source, turn, XLLM_ROLE_ASSISTANT, "recent reply", 0);
+    xllm_session* owner = xllmSessionFork(source, &issue);
+    xllm_compaction* txn = xllmSessionPrepareCompaction(owner, true, &issue);
+    xllm_compaction_quality quality = {0};
+    xllm_usage usage = {.uInputTokens = 401, .uOutputTokens = 118};
+    const char* candidate = "The user needs a plain text export. Save the current filtered rows in order and retain the header. The export already works with an empty selection. Next, check the row order and the output name with the user before publishing. Keep the current column names, the input order and the original Unicode text when generating the new document.";
+    char* normalized = NULL;
+    ok = ok && owner && txn && xllmCompactionNormalizeSummary(txn, candidate, &normalized, &issue);
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; ok && i < count; ++i) {
+        if (scenario == 79) {
+            bool did = true;
+            ok = xllmSessionMaybeCompact(source, &did, &issue) && !did;
+        } else if (scenario == 80) {
+            ok = !xllmSessionPrepareCompaction(source, false, &issue) && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+        } else if (scenario == 81) {
+            ok = !xllmSessionPrepareCompactionWithBudget(source, true, 1, &issue);
+        } else if (scenario == 82) {
+            xllm_compaction* plan = xllmSessionPrepareCompaction(source, true, &issue);
+            ok = plan && xllmCompactionThroughSequence(plan) == 2;
+            xllmCompactionDestroy(plan);
+        } else if (scenario == 83) {
+            xllm_compaction* plan = xllmSessionPrepareCompactionWithBudget(source, true, 2048, &issue);
+            ok = plan && xllmCompactionBegin(plan, &issue) && xllmCompactionAbort(plan, &issue);
+            xllmCompactionDestroy(plan);
+        } else if (scenario == 84) {
+            ok = xllmCompactionEstimatedTokens(txn) == 148;
+        } else if (scenario == 85) {
+            ok = xrtUtf8Count(xrtStrView(xllmCompactionPrompt(txn))) > 0;
+        } else if (scenario == 86) {
+            ok = xllmCompactionSetUsage(txn, &usage);
+        } else if (scenario == 87) {
+            xllm_compaction_quality record = {0};
+            ok = !record.bAccepted;
+        } else if (scenario == 88) {
+            ok = xllmCompactionEvaluateSummary(txn, candidate, &quality, &issue) && !quality.bAccepted;
+        } else if (scenario == 89) {
+            char* text = NULL;
+            ok = xllmCompactionNormalizeSummary(txn, candidate, &text, &issue) && text;
+            xl6SessionFreeSummary(text);
+        } else if (scenario == 90) {
+            char* text = NULL;
+            ok = !xllmCompactionNormalizeSummary(txn, "short", &text, &issue) && !text;
+        } else if (scenario == 91) {
+            ok = xrtUtf8Count(xrtStrView(normalized)) == 1017;
+        } else if (scenario == 92) {
+            ok = xllmCompactionEvaluateSummary(txn, normalized, &quality, &issue) && quality.bAccepted;
+        } else if (scenario == 93) {
+            ok = !xllmSessionCommitCompaction(owner, txn, candidate, &issue) && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+        } else if (scenario == 94) {
+            xllm_session* local = xllmSessionFork(source, &issue);
+            xllm_compaction* plan = xllmSessionPrepareCompaction(local, true, &issue);
+            ok = local && plan && xllmSessionCommitCompaction(local, plan, normalized, &issue);
+            xllmCompactionDestroy(plan);
+            xllmSessionDestroy(local);
+        } else if (scenario == 95) {
+            xllm_session* local = xllmSessionFork(source, &issue);
+            xllm_compaction* plan = xllmSessionPrepareCompaction(local, true, &issue);
+            ok = local && plan && xllmSessionCommitCompaction(local, plan, normalized, &issue);
+            xllmCompactionDestroy(plan);
+            xllmSessionDestroy(local);
+        } else if (scenario == 96) {
+            xllm_session* local = xllmSessionFork(source, &issue);
+            ok = local && xllmSessionOverflowLadder(local, &issue);
+            xllmSessionDestroy(local);
+        } else ok = false;
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    xl6SessionFreeSummary(normalized);
+    xllmCompactionDestroy(txn);
+    xllmSessionDestroy(owner);
+    xllmSessionDestroy(source);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}
+
 int xllm_sessionReference(size_t count, int scenario, XllmSessionSample* sample)
 {
+    if (scenario >= 79) return compactReference(count, scenario, sample);
     if (scenario >= 47) return snapshotReference(count, scenario, sample);
     if (scenario >= 25) return ledgerReference(count, scenario, sample);
     if (scenario >= 3) return sessionReference(count, scenario, sample);

@@ -47,6 +47,7 @@ export const c_uint XLLM_COMPACTION_SECTION_ALL = 255
 export const c_uint XLLM_COMPACTION_SECTION_PI_ALL = 16128
 export const c_uint XLLM_SESSION_PERSISTENCE_SCHEMA_VERSION = 4
 export const c_uint XLLM_SESSION_RESTORE_ABI_VERSION = 1
+export const string XLLM_SESSION_COMPACTION_NO_PREFIX = "compaction.no_safe_prefix"
 
 extern "xl6SessionConfigRollback" @header("xlang_xllm_session_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropSessionConfig(SessionConfig value)
 
@@ -179,6 +180,50 @@ export extern "xllm_session_restore_options*" class SessionRestoreOptions @heade
     extern "uDeadline" @c_field let deadline(uint64 value)
 end
 
+export extern "XL6SessionCompactionResult" struct CompactionResult @header("xlang_xllm_session_data.h")
+    bool ok
+    bool compacted
+end
+
+extern "xl6CompactionQualityRollback" @header("xlang_xllm_session_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropCompactionQuality(CompactionQuality value)
+export extern "xllm_compaction_quality*" class CompactionQuality @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6CompactionQualityPolicy")
+    native point handle
+    static extern "xl6CompactionQualityInit" @no_raise @c_result("owned_view") @factory(0,_dropCompactionQuality) @c_inplace("xllm_compaction_quality") func open() as CompactionQuality
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "uRequiredSections" @c_field get requiredSections() as c_uint
+    extern "uPresentSections" @c_field get presentSections() as c_uint
+    extern "uMissingSections" @c_field get missingSections() as c_uint
+    extern "uMinimumSummaryTokens" @c_field get minimumSummaryTokens() as c_uint
+    extern "uMaximumSummaryTokens" @c_field get maximumSummaryTokens() as c_uint
+    extern "uSourceTokens" @c_field get sourceTokens() as uint64
+    extern "uSummaryTokens" @c_field get summaryTokens() as uint64
+    extern "bAccepted" @c_field get accepted() as bool
+    extern "uSummaryBytes" @c_field get summaryBytes() as c_size
+    extern "uMaximumSummaryBytes" @c_field get maximumSummaryBytes() as c_size
+end
+
+extern "xl6SessionFreeSummary" @header("xlang_xllm_session_data.h") @no_raise func _dropNormalizedSummary(NormalizedSummary value)
+export extern "char*" class NormalizedSummary @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6NormalizedSummaryPolicy")
+    native point handle
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "xl6NormalizedText" @no_raise @c_const(0) @c_result("cstring") get text() as string
+end
+
+extern "xl6SessionDestroyCompaction" @header("xlang_xllm_session_data.h") @no_raise func _dropCompaction(Compaction value)
+export extern "xllm_compaction*" class Compaction @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6CompactionPolicy")
+    native point handle
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "xllmCompactionBegin" @no_raise func begin(xllm.ModelError issue) as bool
+    extern "xllmCompactionAbort" @no_raise func abort(xllm.ModelError issue) as bool
+    extern "xllmCompactionPrompt" @no_raise @c_const(0) @c_result("cstring") get prompt() as string?
+    extern "xllmCompactionThroughSequence" @no_raise @c_const(0) get throughSequence() as uint64
+    extern "xllmCompactionEstimatedTokens" @no_raise @c_const(0) get estimatedTokens() as uint64
+    extern "xllmCompactionSetUsage" @no_raise @c_ref(0) func setUsage(xllm.Usage usage) as bool
+    extern "xllmCompactionEvaluateSummary" @no_raise @c_const(0) @c_cstr(0) func evaluateSummary(string summary, CompactionQuality output, xllm.ModelError issue) as bool
+    extern "xl6EvaluateNormalized" @no_raise @c_const(0) @c_const(1) func evaluateSummary(NormalizedSummary summary, CompactionQuality output, xllm.ModelError issue) as bool
+    extern "xl6NormalizeSummary" @no_raise @c_const(0) @c_cstr(0) @c_result("owned_view") @factory(3,0,_dropNormalizedSummary) func normalizeSummary(string candidate, xllm.ModelError issue) as NormalizedSummary?
+end
+
 export extern "xllm_session_tail" struct SessionTail @header("xlang_xllm_session_data.h")
     uint64 uTurn
     c_uint eRole
@@ -276,6 +321,12 @@ export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h")
     static extern "xl6SessionRecover" @no_raise @c_cstr(0) @c_cstr(1) @c_const(3) @c_result("owned_view") @factory(4,0,_dropSession) func recover(string snapshotPath, string journalPath, xllm.ModelError issue, SessionConfig? configIfNew=null) as Session?
     static extern "xl6SessionRestoreDefault" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_null(5,"xvalue*") @c_const(3) @c_const(4) @c_result("owned_view") @factory(8,0,_dropSession) func restore(bytes snapshot, bytes journal, xllm.ModelError issue, SessionRestoreOptions? options=null, SessionConfig? configIfNew=null) as Session?
     static extern "xl6SessionRestore" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_const(4) @c_const(5) @c_result("owned_view") @factory(8,0,_dropSession) func restore(bytes snapshot, bytes journal, xllm.ModelError issue, CancellationToken token, SessionRestoreOptions? options=null, SessionConfig? configIfNew=null) as Session?
+    extern "xl6PrepareCompaction" @no_raise @c_result("owned_view") @factory(3,0,_dropCompaction) func prepareCompaction(bool force, xllm.ModelError issue) as Compaction?
+    extern "xl6PrepareCompactionWithBudget" @no_raise @c_result("owned_view") @factory(4,0,_dropCompaction) func prepareCompactionWithBudget(bool force, uint64 promptBudgetTokens, xllm.ModelError issue) as Compaction?
+    extern "xl6CommitCompaction" @no_raise @c_cstr(1) func commitCompaction(Compaction txn, string summary, xllm.ModelError issue) as bool
+    extern "xl6CommitNormalized" @no_raise @c_const(2) func commitCompaction(Compaction txn, NormalizedSummary summary, xllm.ModelError issue) as bool
+    extern "xl6MaybeCompact" @no_raise @c_output(2) func maybeCompact(xllm.ModelError issue) as CompactionResult
+    extern "xl6OverflowLadder" @no_raise func overflowLadder(xllm.ModelError issue) as bool
     extern "xl6SnapshotCreate" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropSessionSnapshot) func snapshot(xllm.ModelError issue) as SessionSnapshot?
 end
 

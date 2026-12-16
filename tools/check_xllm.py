@@ -28,6 +28,10 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "compact": "xllm-session compaction plan, prompt budget, quality, usage and retry passed",
+        "compact_close": "xllm-session explicit and implicit abort, detached transaction and surviving summary passed",
+        "compact_log": "xllm-session summary snapshots, usage, journal replay and checkpoint passed",
+        "compact_pressure": "xllm-session pressure without a driver and structural tail reduction passed",
         "storage": "xllm-session checkpoints, journal-only recovery and torn tail replay passed",
         "restore": "xllm-session detached byte restore, exact limits, deadline and cancellation passed",
         "flush_error": "xllm-session independent flush error and diagnostic lifetime passed",
@@ -87,7 +91,13 @@ EXAMPLES = {
                      "checkpoint_tail": "1 2",
                      "restore_bytes": "1 true",
                      "restore_limits": "true\ntrue",
-                     "restore_cancel": "true\n0"},
+                     "restore_cancel": "true\n0",
+                     "summary_ready": "true false\ntrue",
+                     "plan_summary": "2 4\ntrue false",
+                     "abort_summary": "true\ntrue 4",
+                     "check_summary": "true false\ntrue true",
+                     "normalize_summary": "false true\ntrue true",
+                     "commit_summary": "1 2 4"},
 }
 CONTROLS = {
     "xllm": {

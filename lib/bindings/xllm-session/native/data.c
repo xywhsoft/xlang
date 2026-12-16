@@ -209,3 +209,33 @@ void xl6SessionMatchJournalError(const xllm_session* session, const xerror* erro
         issue.tCause.iRuntimeCode == xrtErrorCode(error) &&
         issue.tCause.iSystemCode == xrtErrorSystemCode(error)) xrtClearError();
 }
+
+static bool destroyCompaction(void* raw)
+{
+    xl6SessionDestroyCompaction(raw);
+    return true;
+}
+
+static bool destroyNormalizedSummary(void* raw)
+{
+    xl6SessionFreeSummary(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6CompactionPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm-session.compaction", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyCompaction, .DestroyUnadopted = destroyCompaction
+};
+
+const XL6_ForeignViewDescriptorV1 xl6NormalizedSummaryPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm-session.normalized-summary", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyNormalizedSummary, .DestroyUnadopted = destroyNormalizedSummary
+};
+
+const XL6_ForeignViewDescriptorV1 xl6CompactionQualityPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm-session.compaction-quality", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyRecord, .DestroyUnadopted = destroyRecord
+};

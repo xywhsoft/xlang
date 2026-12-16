@@ -331,4 +331,60 @@ XL6_SESSION_READERS(xl6Snapshot, xllm_session_snapshot, xllmSessionSnapshot)
 #undef XL6_SESSION_PENDING
 #undef XL6_SESSION_FILE
 
+typedef struct XL6SessionCompactionResult {
+    bool ok;
+    bool compacted;
+} XL6SessionCompactionResult;
+
+extern const XL6_ForeignViewDescriptorV1 xl6CompactionPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6NormalizedSummaryPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6CompactionQualityPolicy;
+
+void xl6SessionFreeSummary(char* summary);
+void xl6SessionDestroyCompaction(xllm_compaction* txn);
+static inline const char* xl6NormalizedText(const char* summary) { return summary; }
+static inline void xl6CompactionQualityRollback(xllm_compaction_quality* value) { (void)value; }
+static inline void xl6CompactionQualityInit(xllm_compaction_quality* value) { memset(value, 0, sizeof(*value)); }
+
+static inline int xl6PrepareCompaction(xllm_session* session, bool force, xllm_error* issue,
+                                       xllm_compaction** output)
+{
+    *output = xllmSessionPrepareCompaction(session, force, issue);
+    return 0;
+}
+
+static inline int xl6PrepareCompactionWithBudget(xllm_session* session, bool force, uint64_t budget,
+                                                 xllm_error* issue, xllm_compaction** output)
+{
+    *output = xllmSessionPrepareCompactionWithBudget(session, force, budget, issue);
+    return 0;
+}
+
+/* False includes the already-valid case. The upstream output is NULL then. */
+static inline int xl6NormalizeSummary(const xllm_compaction* txn, const char* candidate,
+                                      xllm_error* issue, char** output)
+{
+    xllmCompactionNormalizeSummary(txn, candidate, output, issue);
+    return 0;
+}
+
+static inline bool xl6CommitCompaction(xllm_session* session, xllm_compaction* txn,
+                                       const char* summary, xllm_error* issue)
+{
+    return xl6SessionStorageResult(xllmSessionCommitCompaction(session, txn, summary, issue), issue);
+}
+
+#define xl6EvaluateNormalized xllmCompactionEvaluateSummary
+#define xl6CommitNormalized xl6CommitCompaction
+
+static inline void xl6MaybeCompact(xllm_session* session, xllm_error* issue, XL6SessionCompactionResult* output)
+{
+    output->ok = xl6SessionStorageResult(xllmSessionMaybeCompact(session, &output->compacted, issue), issue);
+}
+
+static inline bool xl6OverflowLadder(xllm_session* session, xllm_error* issue)
+{
+    return xl6SessionStorageResult(xllmSessionOverflowLadder(session, issue), issue);
+}
+
 #endif

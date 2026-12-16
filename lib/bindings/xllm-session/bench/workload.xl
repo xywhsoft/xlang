@@ -449,8 +449,115 @@ func storage(bool native, int count, c_int scenario)
     end
 end
 
+func compact(int count, c_int scenario)
+    auto issue = m.ModelError.open()
+    auto config = p.SessionConfig.open()
+    config.contextWindowTokens = uint64(8000)
+    config.maxOutputTokens = c_uint(1000)
+    config.outputReserveTokens = c_uint(1000)
+    config.safetyReserveTokens = c_uint(500)
+    config.keepRecentTokens = c_uint(1)
+    auto source = p.Session.open(issue, config)
+    if source == null then throw RuntimeError issue.message end
+    config.close()
+    auto turn = source.beginTurn()
+    assert source.addText(turn, m.XLLM_ROLE_USER, "old request")
+    assert source.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+    turn = source.beginTurn()
+    assert source.addText(turn, m.XLLM_ROLE_USER, "recent request")
+    assert source.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+    auto owner = source.fork(issue)
+    if owner == null then throw RuntimeError issue.message end
+    auto txn = owner.prepareCompaction(true, issue)
+    if txn == null then throw RuntimeError issue.message end
+    auto quality = p.CompactionQuality.open()
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(401)
+    usage.uOutputTokens = uint64(118)
+    auto candidate = "The user needs a plain text export. Save the current filtered rows in order and retain the header. The export already works with an empty selection. Next, check the row order and the output name with the user before publishing. Keep the current column names, the input order and the original Unicode text when generating the new document."
+    auto normalized = txn.normalizeSummary(candidate, issue)
+    if normalized == null then throw RuntimeError issue.message end
+    auto preparedText = normalized.text
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 79 then
+            auto choice = source.maybeCompact(issue)
+            assert choice.ok and not choice.compacted
+        elseif scenario == 80 then
+            assert source.prepareCompaction(false, issue) == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+        elseif scenario == 81 then
+            assert source.prepareCompactionWithBudget(true, uint64(1), issue) == null
+        elseif scenario == 82 then
+            auto plan = source.prepareCompaction(true, issue)
+            if plan == null then throw RuntimeError issue.message end
+            assert plan.throughSequence == 2
+            plan.close()
+        elseif scenario == 83 then
+            auto plan = source.prepareCompactionWithBudget(true, uint64(2048), issue)
+            if plan == null then throw RuntimeError issue.message end
+            assert plan.begin(issue) and plan.abort(issue)
+            plan.close()
+        elseif scenario == 84 then
+            assert txn.estimatedTokens == 148
+        elseif scenario == 85 then
+            assert (txn.prompt ?? "").length > 0
+        elseif scenario == 86 then
+            assert txn.setUsage(usage)
+        elseif scenario == 87 then
+            auto record = p.CompactionQuality.open()
+            assert not record.accepted
+            record.close()
+        elseif scenario == 88 then
+            assert txn.evaluateSummary(candidate, quality, issue) and not quality.accepted
+        elseif scenario == 89 then
+            auto text = txn.normalizeSummary(candidate, issue)
+            if text == null then throw RuntimeError issue.message end
+            text.close()
+        elseif scenario == 90 then
+            assert txn.normalizeSummary("short", issue) == null
+        elseif scenario == 91 then
+            assert normalized.text.length == 1017
+        elseif scenario == 92 then
+            assert txn.evaluateSummary(normalized, quality, issue) and quality.accepted
+        elseif scenario == 93 then
+            assert not owner.commitCompaction(txn, candidate, issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+        elseif scenario == 94 then
+            auto local = source.fork(issue)
+            if local == null then throw RuntimeError issue.message end
+            auto plan = local.prepareCompaction(true, issue)
+            if plan == null then throw RuntimeError issue.message end
+            assert local.commitCompaction(plan, normalized, issue)
+            plan.close()
+            local.close()
+        elseif scenario == 95 then
+            auto local = source.fork(issue)
+            if local == null then throw RuntimeError issue.message end
+            auto plan = local.prepareCompaction(true, issue)
+            if plan == null then throw RuntimeError issue.message end
+            assert local.commitCompaction(plan, preparedText, issue)
+            plan.close()
+            local.close()
+        elseif scenario == 96 then
+            auto local = source.fork(issue)
+            if local == null then throw RuntimeError issue.message end
+            assert local.overflowLadder(issue)
+            local.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    normalized.close()
+    txn.close()
+    quality.close()
+    owner.close()
+    source.close()
+    issue.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
-    if scenario >= 62 then
+    if scenario >= 62 and scenario < 79 then
         storage(native, count, scenario)
         return
     end
@@ -461,6 +568,10 @@ func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    if scenario >= 79 then
+        compact(count, scenario)
         return
     end
     if scenario >= 47 then
@@ -579,6 +690,24 @@ func main(...) as int
     if name == "attachJournal" then mode = 76 end
     if name == "flushFile" then mode = 77 end
     if name == "checkpointFile" then mode = 78 end
+    if name == "compactIdle" then mode = 79 end
+    if name == "compactReject" then mode = 80 end
+    if name == "compactBudget" then mode = 81 end
+    if name == "compactClose" then mode = 82 end
+    if name == "compactAbort" then mode = 83 end
+    if name == "compactEstimate" then mode = 84 end
+    if name == "compactPrompt" then mode = 85 end
+    if name == "compactUsage" then mode = 86 end
+    if name == "compactQuality" then mode = 87 end
+    if name == "compactEvaluate" then mode = 88 end
+    if name == "compactNormalize" then mode = 89 end
+    if name == "compactSkip" then mode = 90 end
+    if name == "normalizedLength" then mode = 91 end
+    if name == "normalizedCheck" then mode = 92 end
+    if name == "compactRetry" then mode = 93 end
+    if name == "compactCommit" then mode = 94 end
+    if name == "compactString" then mode = 95 end
+    if name == "compactTruncate" then mode = 96 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

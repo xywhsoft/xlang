@@ -1,0 +1,26 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./plan_summary.xl" import exportConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = exportConversation(issue)
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    auto candidate = "用户需要把筛选后的行导出为纯文本。输出中必须保留原表头，并且保持筛选结果的行序。空选择的导出已经验证，非空表仍待测试。检查时需要核对每一列的名称以及中文字符是否完整，避免在导出时遗漏文字。"
+    auto report = s.CompactionQuality.open()
+    assert plan.evaluateSummary(candidate, report, issue)
+    println(report.accepted, report.missingSections != 0)
+    // 这份草稿有足够内容，但缺少规定的章节。
+    assert report.summaryTokens >= report.minimumSummaryTokens and report.missingSections != 0
+    auto normalized = plan.normalizeSummary(candidate, issue)
+    if normalized == null then throw RuntimeError "没有得到可用的规范化摘要" end
+    assert plan.evaluateSummary(normalized, report, issue)
+    println(report.accepted, string.contains(normalized.text, candidate))
+    normalized.close()
+    report.close()
+    plan.close()
+    writer.close()
+    issue.close()
+    return 0
+end

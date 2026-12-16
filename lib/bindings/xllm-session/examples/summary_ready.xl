@@ -1,0 +1,16 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto result = writer.maybeCompact(issue)
+    println(result.ok, result.compacted)
+    // 空会话中还没有可以安全压缩的历史消息。
+    assert writer.prepareCompaction(true, issue) == null
+    println(issue.causeOperation == s.XLLM_SESSION_COMPACTION_NO_PREFIX)
+    writer.close()
+    issue.close()
+    return 0
+end

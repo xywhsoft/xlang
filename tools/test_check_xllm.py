@@ -21,7 +21,7 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((70, 94), (68, 44)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((70, 94), (82, 45)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
@@ -79,7 +79,8 @@ class ModelMappings(unittest.TestCase):
         source, table = self.units["xllm-session"]
         for key in ("xllm_session_config", "xllm_session_budget", "xllm_session_stats",
                     "xllm_session_entry_view", "xllm_file_ledger", "xllm_session_tail",
-                    "xllm_pending_tool_call", "xllm_session_summary"):
+                    "xllm_pending_tool_call", "xllm_session_summary", "xllm_compaction_quality",
+                    "xllm_session_restore_options"):
             for index in range(len(table["records"][key][0]["fieldDeclarations"])):
                 changed = copy.deepcopy(table)
                 changed["records"][key][0]["fieldDeclarations"][index] = "int revised"
