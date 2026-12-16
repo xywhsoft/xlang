@@ -483,8 +483,134 @@ func historyRollback()
     h.close()
 end
 
+extern "xl6XllmTestShared" @header("test_allocator.h") @no_raise @c_const(0) @c_const(1) @c_const(2) func shared(m.Request request, m.SharedMessage message, m.SharedTools tools, c_size messageRefs, c_size toolRefs) as bool
+
+func transferOwners()
+    auto item = m.Message.open(m.XLLM_ROLE_USER)
+    auto request = m.Request.open()
+    assert item.setContent("before") and request.addTool("before", "text", true)
+    for op in range(2)
+        bool completed = false
+        for budget in range(16)
+            bool injected = false
+            bool rejected = false
+            auto before = live()
+            assert heapFail(uint64(budget))
+            try
+                if op == 0 then
+                    auto message = item.moveToShared()
+                    message.close()
+                else
+                    auto tools = request.moveTools()
+                    tools.close()
+                end
+            catch Error
+                rejected = true
+            finally
+                injected = heapHit()
+                heapClear()
+            end
+            assert rejected == injected
+            if not injected then
+                assert budget >= 2
+                completed = true
+                break
+            end
+            assert live() == before
+            if op == 0 then
+                assert required(item.content) == "before"
+            else
+                assert request.toolCount == 1 and required(request.toolNameAt(c_size(0))) == "before"
+            end
+        end
+        assert completed
+    end
+    assert item.content == null and request.toolCount == 0
+    item.close()
+    request.close()
+end
+
+func viewFailures()
+    auto source = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    auto file = m.Part.open(m.XLLM_PART_FILE)
+    assert file.setFileData(b"a\x00b", "application/octet-stream")
+    assert source.addPart(file) and source.setReasoning("memo") and source.addToolCall("id", "local")
+    file.close()
+    auto message = source.moveToShared()
+    source.close()
+    auto builder = m.Request.open()
+    assert builder.addTool("local", "offline", true)
+    auto tools = builder.moveTools()
+    assert builder.addTool("other", "offline", false)
+    auto other = builder.moveTools()
+    builder.close()
+    auto baseline = live()
+    for budget in range(2)
+        auto r = m.Request.open()
+        failAfter(c_size(budget))
+        bool added = r.addMessageView(message)
+        assert disarm() and not added and r.messageCount == 0
+        assert r.addMessageView(message) and r.setToolsView(tools)
+        assert shared(r, message, tools, c_size(2), c_size(2))
+        auto count = live()
+        failAfter(c_size(budget))
+        bool installed = r.setToolsView(other)
+        assert disarm() and not installed and live() == count
+        assert required(r.toolNameAt(c_size(0))) == "local"
+        assert shared(r, message, tools, c_size(2), c_size(2))
+        assert r.setToolsView(other) and shared(r, message, other, c_size(2), c_size(2))
+        r.close()
+        assert live() == baseline
+    end
+    for budget in range(2)
+        auto r = m.Request.open()
+        assert r.setToolsView(tools)
+        for i in range(8)
+            assert r.addMessageView(message)
+        end
+        auto count = live()
+        failAfter(c_size(budget))
+        bool added = r.addMessageView(message)
+        assert disarm() and not added and live() == count and r.messageCount == 8
+        assert shared(r, message, tools, c_size(9), c_size(2))
+        assert r.addMessageView(message) and shared(r, message, tools, c_size(10), c_size(2))
+        r.close()
+        assert live() == baseline
+    end
+    auto r = m.Request.open()
+    assert r.setToolsView(tools)
+    for slot in range(9)
+        if slot == 0 or slot == 8 then
+            bool injected = false
+            bool rejected = false
+            assert heapFail(uint64(0))
+            try
+                r.addMessageView(message)
+            catch Error
+                rejected = true
+            finally
+                injected = heapHit()
+                heapClear()
+            end
+            assert rejected and injected and r.messageCount == c_size(slot)
+        end
+        assert r.addMessageView(message)
+    end
+    assert shared(r, message, tools, c_size(10), c_size(2))
+    other.close()
+    message.close()
+    tools.close()
+    assert required(r.messageReasoningAt(c_size(8))) == "memo"
+    assert required(r.toolNameAt(c_size(0))) == "local"
+    r.close()
+end
+
 func main(...) as int
     install()
+    transferOwners()
+    assert live() == 0
+    viewFailures()
+    assert live() == 0
     testInterruption()
     assert live() == 0
     historyOwner()

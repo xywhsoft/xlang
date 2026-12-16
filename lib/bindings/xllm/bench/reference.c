@@ -208,8 +208,77 @@ static int historyReference(size_t count, int scenario, XllmSample* sample)
     return ok;
 }
 
+static int viewReference(size_t count, int scenario, XllmSample* sample)
+{
+    uint8_t data[4096];
+    for (size_t i = 0; i < sizeof data; ++i) data[i] = (uint8_t)"0123456789abcdef"[i % 16];
+    xllm_part part;
+    xllm_message original, moving;
+    xllm_request builder, tools;
+    xllmPartInit(&part, XLLM_PART_FILE);
+    xllmMessageInit(&original, XLLM_ROLE_USER);
+    xllmMessageInit(&moving, XLLM_ROLE_USER);
+    xllmRequestInit(&builder);
+    xllmRequestInit(&tools);
+    bool ok = xllmPartSetFileData(&part, data, sizeof data, "application/octet-stream") &&
+              xllmMessageAddPart(&original, &part) && xllmMessageAddPart(&moving, &part) &&
+              xllmRequestAddTool(&tools, "sum", "add", NULL, true);
+    xllm_message message = moving;
+    xllmMessageInit(&moving, XLLM_ROLE_USER);
+    XllmSample before;
+    xllmSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 81) {
+            ok = xllmMessageAddPart(&moving, &part);
+            xllm_message owned = moving;
+            xllmMessageInit(&moving, owned.eRole);
+            xllmMessageUnit(&owned);
+        } else if (scenario == 82) {
+            ok = xllmRequestAddTool(&builder, "sum", "add", NULL, true);
+            xllm_request owned;
+            xllmRequestInit(&owned);
+            owned.pTools = builder.pTools;
+            owned.iToolCap = owned.iToolCount = builder.iToolCount;
+            builder.pTools = NULL;
+            builder.iToolCap = builder.iToolCount = 0;
+            xllmRequestUnit(&owned);
+        } else if (scenario == 85 || scenario == 86) {
+            ok = xllmRequestSetToolsView(&builder, tools.pTools, tools.iToolCount);
+            if (ok && scenario == 86) ok = xllmRequestSetToolsView(&builder, NULL, 0);
+        } else {
+            xllm_request request;
+            xllmRequestInit(&request);
+            if (scenario == 83) ok = xllmRequestAddMessage(&request, &original);
+            else if (scenario == 84) ok = xllmRequestAddMessageView(&request, &message);
+            else if (scenario == 87) {
+                for (int j = 0; j < 9 && ok; ++j) ok = xllmRequestAddMessage(&request, &original);
+            } else if (scenario == 88) {
+                for (int j = 0; j < 9 && ok; ++j) ok = xllmRequestAddMessageView(&request, &message);
+            } else if (scenario == 89) {
+                ok = xllmRequestAddMessageView(&request, &message) &&
+                     xllmRequestSetToolsView(&request, tools.pTools, tools.iToolCount);
+            } else ok = false;
+            xllmRequestUnit(&request);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xllmSampleHeap(sample);
+    xllmRequestUnit(&builder);
+    xllmRequestUnit(&tools);
+    xllmMessageUnit(&message);
+    xllmMessageUnit(&moving);
+    xllmMessageUnit(&original);
+    xllmPartUnit(&part);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}
+
 int xllmReference(size_t count, int scenario, XllmSample* sample)
 {
+    if (scenario >= 81) return viewReference(count, scenario, sample);
     if (scenario >= 61) return historyReference(count, scenario, sample);
     if (scenario >= 42) return clientReference(count, scenario, sample);
     if (scenario >= 27) return profileReference(count, scenario, sample);

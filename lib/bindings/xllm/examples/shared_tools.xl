@@ -1,0 +1,20 @@
+import "xllm" as model
+
+func main(...) as int
+    auto builder = model.Request.open()
+    assert builder.addTool("sum", "Add two numbers", true)
+    auto table = builder.moveTools()
+    println(builder.toolCount, table.count)
+    builder.close()
+
+    auto request = model.Request.open()
+    assert request.setToolsView(table)
+    table.close()
+    auto name = request.toolNameAt(c_size(0))
+    if name == null then throw RuntimeError "missing tool" end
+    // name 已经是独立字符串，清空工具表后仍可打印。
+    assert request.clearTools()
+    println(name, request.toolCount)
+    request.close()
+    return 0
+end

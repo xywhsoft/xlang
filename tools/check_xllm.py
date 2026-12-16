@@ -14,6 +14,7 @@ from check_xllm_host import BINDINGS, PRODUCTS, VERSION
 
 CONTRACTS = {
     "xllm": {
+        "views": "xllm immutable message and tool views, shared lifetime and replacement passed",
         "async_call": "xllm async starts, wait, cancel, future access and client retention passed",
         "history": "xllm compatibility history, deep copies, indexed fields and bounds passed",
         "complete": "xllm completion, local JSON, SSE assembly, rate limit, deadline and response lifetime passed",
@@ -40,7 +41,9 @@ EXAMPLES = {
              "tool_arguments": 'today {}\ncalendar {"day":1}', "request_messages": "2 Hello",
              "request_time": "250\n-1 0", "request_options": "false\ntrue 256",
              "request_cancel": "-3 5", "start_reject": "request output limit exceeds the model profile",
-             "start_local": "false\nwelcome", "start_cancel": "-3 5",
+             "start_local": "false\nwelcome", "start_cancel": "true true",
+             "shared_message": "first second", "shared_tools": "0 1\nsum 0",
+             "shared_requests": "2 1\nbrief lookup",
              "history_text": "你好 false", "history_request": "brief question", "history_response": "2 welcome",
              "complete_timeout": "-2 4", "complete_local": "200 welcome",
              "complete_usage": "3 2 5", "complete_message": "welcome",

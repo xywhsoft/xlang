@@ -1,6 +1,6 @@
 # xllm
 
-从二十九段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
+从三十二段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
 1. 运行 `.\xl.exe run extlibs/xllm/examples/estimate_text.xl`，输出 2 和 4。把 `hello` 缩短为四个字母，观察第一个结果变为 1。上游把所有 ASCII 字符合计后除以四并向上取整，再加上非 ASCII 字符数。这是近似估算，服务端使用的分词器可能给出不同结果。
 2. 运行 `.\xl.exe run extlibs/xllm/examples/diagnostic_names.xl`，输出 `xllm.parser parse parse`。依次读出错误来源、发生阶段和原因。试着把错误码换成 `XLLM_ERROR_TIMEOUT`，观察第三项的变化。
@@ -42,13 +42,24 @@
 26. 运行 `.\xl.exe run extlibs/xllm/examples/request_cancel.xl`，输出 `-3 5`。请求保存令牌，来源在调用前取消。对照第 19 课，看看超时和取消的结果码有何区别。
 27. 运行 `.\xl.exe run extlibs/xllm/examples/start_reject.xl`，输出 `request output limit exceeds the model profile`。超限请求在启动时被拒绝，检查 `issue` 后即可结束。
 28. 运行 `.\xl.exe run extlibs/xllm/examples/start_local.xl`，依次看到 `false` 和 `welcome`。先启动调用，在本机接收连接并查询就绪状态，再发送应答和等待结果。
-29. 运行 `.\xl.exe run extlibs/xllm/examples/start_cancel.xl`，输出 `-3 5`。同样先建立连接，这次在发送应答前取消，再等待原生结果。比较第 26 课中取消发生的时机。
+29. 运行 `.\xl.exe run extlibs/xllm/examples/start_cancel.xl`，输出 `true true`。服务端收完请求后暂不应答。第一个值表示令牌接受了取消请求，第二个表示没有响应。试着打印 `result.result` 和 `issue.code`。取消先结束等待时得到 `-3 5`，接收因中止而先结束时可能得到 `-1 3`，此时检查接收阶段的诊断。与第 26 课对比取消时机。
 
 - `request.setCancel(source.token)` 持有一个独立的 XRT 令牌引用。替换令牌、调用 `clearCancel()` 或关闭请求都会释放原引用。已启动的调用保留自己的子令牌。
 - `client.start(request, issue)` 返回空值时先查看诊断。启动后即可释放请求。关闭客户端会结束对该客户端对象的访问。尚未关闭的调用各自持有原生客户端，最后一个调用销毁后才会完成原生释放。
 - `call.futureDone()` 只查询当前状态，只能在首次等待前使用。传输结束后仍需 `call.wait(issue)` 取得结果。在创建线程使用调用对象。重复等待会得到上游的参数错误。
 - 正常路径先等待，再关闭调用，最后关闭结果。需要停止时可先 `call.cancel()` 再等待。直接关闭尚未应答的调用可能收到 TCP 的 `CancelledError`，已经销毁的调用不可再次使用。
 - 取消或超时后先检查结果码和 `issue`。若底层同时报告中断，可通过 `result.transportMessage()`、`transportDomain()`、`transportKind()` 和 `transportCode()` 查询。没有附加诊断时文本为空值，数值为零。
+
+## 多个请求共用内容
+
+30. 运行 `.\xl.exe run extlibs/xllm/examples/shared_message.xl`，输出 `first second`。把第一条消息的内容移交给只读对象，再用原消息写第二条。对照第 7 课，区分借用和深复制。
+31. 运行 `.\xl.exe run extlibs/xllm/examples/shared_tools.xl`，依次输出 `0 1` 和 `sum 0`。第一行比较移交后两个对象各自持有的工具数量，第二行展示清空工具表后还能读取先前取出的名字。
+32. 运行 `.\xl.exe run extlibs/xllm/examples/shared_requests.xl`，依次输出 `2 1` 和 `brief lookup`。两个请求共用前缀和工具。试着只向右边追加消息，观察第一行的变化。
+
+- `Message.moveToShared()` 移交现有内容，原消息保留角色。需要继续修改同一份内容时用第 7 课的 `addMessage` 复制。
+- `Request.moveTools()` 只移交自己拥有的工具表。请求只要还借用了工具，就不能移交整张表。先 `clearTools()` 会同时清除借用的和后来追加的工具。
+- `addMessageView` 追加一条消息。`setToolsView` 替换整个工具表，传入空表也可清空。两者都复制外层记录，保留对底层内容的引用。检查返回值，失败时原有内容仍然有效。
+- 将同一个只读对象传给多个请求后即可关闭该对象。每个请求会单独保留引用，直到它关闭或工具表被替换。这些操作都在创建线程完成。
 
 ## 读写和释放
 
@@ -84,4 +95,4 @@
 - `Client.complete(request, issue)` 同步等待，返回的 `Completion.result` 保留上游成功、错误、超时或取消状态。请同时检查 `response` 是否为空。失败时从 `issue` 读取详细原因。请求在上游调用期间必须有效。返回后可关闭客户端及请求。
 - 只读 `Response` 从属于 `Completion`，在创建线程使用。多次读取时建议保留 `auto reply = outcome.response`。最后一个视图离开作用域后，重新取得视图会再次分配控制记录。关闭结果会释放上游响应，之前取得的所有别名随之失效。可先保存独立字符串或 `usage`、`stats` 值。用 `blockCount`、`toolCallCount` 检查索引范围，块顺序由上游决定。工具块的索引指向工具调用表。
 - `copyTo(message)` 要求目标消息没有已分配的文本、片段和工具表。非空时返回 `false` 并保留旧值，复制时分配失败会清理部分结果。成功后新消息独立拥有文本、片段和工具参数。
-- 当前候选已有 68/71 个函数的语言入口和 94 个常量。启动和同步调用均传入空的事件回调表，可收集普通 JSON 或完整的 SSE 响应。已验证本机回环。仍待处理外部共享引擎和证书存储、借用消息与工具表、生命周期钩子和逐事件回调。
+- 当前候选已有 70/71 个函数的语言入口和 94 个常量。启动和同步调用均传入空的事件回调表，可收集普通 JSON 或完整的 SSE 响应。已验证本机回环。仍待处理外部共享引擎和证书存储、生命周期钩子和逐事件回调。

@@ -18,4 +18,7 @@ bool xl6XllmTestReleased(void);
 int xl6XllmTestResponse(XL6XllmCompletion** output);
 int xl6XllmTestInterrupted(bool timeout, bool unrelated, XL6XllmCompletion** output);
 
+bool xl6XllmTestShared(const xllm_request* request, const XL6XllmSharedMessage* message,
+                       const XL6XllmSharedTools* tools, size_t messageRefs, size_t toolRefs);
+
 #endif

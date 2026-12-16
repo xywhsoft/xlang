@@ -1,0 +1,100 @@
+import "xllm" as m
+
+func required(string? text) as string
+    if text == null then throw RuntimeError "missing text" end
+    return text
+end
+
+func main(...) as int
+    auto a = m.Request.open()
+    auto b = m.Request.open()
+    auto message = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    auto zero = c_size(0)
+    auto one = c_size(1)
+    assert message.setContent("first") and message.setReasoning("memo")
+    assert message.addToolCall("id", "sum", "{\"n\":1}")
+    assert a.addMessage(message)
+    auto shared = message.moveToShared()
+    assert message.content == null and message.reasoningContent == null and message.toolCallCount == 0
+    assert message.role == m.XLLM_ROLE_ASSISTANT and message.setContent("second")
+    assert a.addMessageView(shared) and b.addMessageView(shared)
+    assert a.addMessage(message)
+    assert required(a.messageContentAt(one)) == "first"
+    assert required(a.messageContentAt(c_size(2))) == "second"
+    auto alias = shared
+    auto worker = thread(func() as int
+        auto request = m.Request.open()
+        int result = 0
+        try
+            request.addMessageView(alias)
+        catch Error
+            result = 1
+        end
+        request.close()
+        return result
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 1
+    for i in range(32)
+        assert a.addMessageView(shared) and a.addMessage(message)
+    end
+    assert a.messageCount == 67 and required(a.messageContentAt(c_size(66))) == "second"
+    message.close()
+    shared.close()
+    int rejected = 0
+    try
+        b.addMessageView(alias)
+    catch Error
+        rejected += 1
+    end
+    assert b.messageCount == 1 and required(b.messageReasoningAt(zero)) == "memo"
+    assert b.messageToolCallCountAt(zero) == 1
+
+    auto builder = m.Request.open()
+    assert builder.addTool("sum", "add", "{\"type\":\"object\"}", true)
+    assert builder.addTool("ping", "echo", false)
+    auto tools = builder.moveTools()
+    assert builder.toolCount == 0 and tools.count == 2
+    assert builder.addTool("other", "next", true)
+    assert a.addTool("replace", "owned", false)
+    assert a.setToolsView(tools) and a.setToolsView(tools)
+    assert b.setToolsView(tools) and b.addTool("third", "owned", true)
+    assert a.toolCount == 2 and b.toolCount == 3
+    assert required(b.toolNameAt(zero)) == "sum" and required(b.toolDescriptionAt(one)) == "echo"
+    assert required(b.toolParametersAt(zero)) == "{\"type\":\"object\"}" and b.toolStrictAt(zero)
+    try
+        b.moveTools()
+    catch Error
+        rejected += 1
+    end
+    assert b.toolCount == 3
+    tools.close()
+    try
+        a.setToolsView(tools)
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 3 and required(a.toolNameAt(one)) == "ping"
+    assert a.clearTools() and a.toolCount == 0
+    auto replacement = builder.moveTools()
+    auto empty = builder.moveTools()
+    builder.close()
+    assert a.setToolsView(replacement) and required(a.toolNameAt(zero)) == "other"
+    assert a.setToolsView(empty) and a.toolCount == 0
+    replacement.close()
+    empty.close()
+    a.close()
+    assert b.toolCount == 3 and required(b.toolNameAt(c_size(2))) == "third"
+    auto config = m.ClientConfig.open()
+    auto issue = m.ModelError.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local")
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto body = m.Llm.buildRequestJson(client, b, issue)
+    if body == null then throw RuntimeError issue.message end
+    assert string.contains(body, "first") and string.contains(body, "sum") and string.contains(body, "third")
+    b.close()
+    client.close()
+    issue.close()
+    println("xllm immutable message and tool views, shared lifetime and replacement passed")
+    return 0
+end

@@ -581,8 +581,70 @@ func measureHistory(int count, c_int scenario)
     ledger.close()
 end
 
+func measureViews(int count, c_int scenario)
+    auto data = b"0123456789abcdef"
+    for i in range(8)
+        data = data + data
+    end
+    assert data.length == 4096
+    auto part = p.Part.open(p.XLLM_PART_FILE)
+    assert part.setFileData(data, "application/octet-stream")
+    auto original = p.Message.open(p.XLLM_ROLE_USER)
+    auto moving = p.Message.open(p.XLLM_ROLE_USER)
+    assert original.addPart(part) and moving.addPart(part)
+    auto message = moving.moveToShared()
+    auto builder = p.Request.open()
+    auto name = "sum"
+    auto description = "add"
+    assert builder.addTool(name, description, true)
+    auto tools = builder.moveTools()
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 81 then
+            assert moving.addPart(part)
+            auto owned = moving.moveToShared()
+            owned.close()
+        elseif scenario == 82 then
+            assert builder.addTool(name, description, true)
+            auto table = builder.moveTools()
+            table.close()
+        elseif scenario == 85 or scenario == 86 then
+            assert builder.setToolsView(tools)
+            if scenario == 86 then assert builder.clearTools() end
+        else
+            auto request = p.Request.open()
+            if scenario == 83 then
+                assert request.addMessage(original)
+            elseif scenario == 84 then
+                assert request.addMessageView(message)
+            elseif scenario == 87 then
+                for j in range(9)
+                    assert request.addMessage(original)
+                end
+            elseif scenario == 88 then
+                for j in range(9)
+                    assert request.addMessageView(message)
+                end
+            else
+                assert request.addMessageView(message) and request.setToolsView(tools)
+            end
+            request.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    tools.close()
+    message.close()
+    builder.close()
+    moving.close()
+    original.close()
+    part.close()
+end
+
 func measure(bool native, int count, c_int scenario)
-    if (scenario >= 52 and scenario <= 60) or scenario == 71 or scenario >= 74 then
+    if (scenario >= 52 and scenario <= 60) or scenario == 71 or (scenario >= 74 and scenario <= 80) then
         measureCompletion(native, count, scenario)
         return
     end
@@ -591,7 +653,10 @@ func measure(bool native, int count, c_int scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
         return
     end
-    if scenario >= 61 then
+    if scenario >= 81 then
+        measureViews(count, scenario)
+        return
+    elseif scenario >= 61 then
         measureHistory(count, scenario)
         return
     elseif scenario >= 42 then
@@ -727,6 +792,15 @@ func main(...) as int
     if name == "waitAgain" then mode = 78 end
     if name == "cancelAgain" then mode = 79 end
     if name == "startRejected" then mode = 80 end
+    if name == "moveMessage" then mode = 81 end
+    if name == "moveTools" then mode = 82 end
+    if name == "copy4k" then mode = 83 end
+    if name == "borrow4k" then mode = 84 end
+    if name == "replaceTools" then mode = 85 end
+    if name == "clearTools" then mode = 86 end
+    if name == "copyNine" then mode = 87 end
+    if name == "borrowNine" then mode = 88 end
+    if name == "borrowBoth" then mode = 89 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

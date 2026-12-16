@@ -1,0 +1,28 @@
+import "xllm" as model
+
+func main(...) as int
+    auto message = model.Message.open(model.XLLM_ROLE_SYSTEM)
+    assert message.setContent("brief")
+    auto prefix = message.moveToShared()
+    message.close()
+    auto left = model.Request.open()
+    assert left.addTool("lookup", "Read a local record", false)
+    auto tools = left.moveTools()
+    auto right = model.Request.open()
+    assert left.addMessageView(prefix) and left.setToolsView(tools)
+    assert right.addMessageView(prefix) and right.setToolsView(tools)
+    prefix.close()
+    tools.close()
+
+    // 只向左边追加。关闭左边后，右边仍持有前缀和工具。
+    assert left.addTextMessage(model.XLLM_ROLE_USER, "hello")
+    println(left.messageCount, right.messageCount)
+    left.close()
+    auto text = right.messageContentAt(c_size(0))
+    if text == null then throw RuntimeError "missing prefix" end
+    auto name = right.toolNameAt(c_size(0))
+    if name == null then throw RuntimeError "missing tool" end
+    println(text, name)
+    right.close()
+    return 0
+end

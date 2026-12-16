@@ -172,6 +172,7 @@ def data_mapping(table, expected, functions):
                               "string?": ' @c_output_view(2,"cstring")'}[result]
                 expected.append(f'extern "xl6Xllm{key}At" @no_raise @c_const(0) @c_output(2,1){conversion} '
                                 f'func {key[0].lower() + key[1:]}At(c_size index) as {result}')
+            expected.append('extern "xl6XllmMoveMessage" @no_raise @c_result("owned_view") @factory(1,0,_dropSharedMessage) func moveToShared() as SharedMessage')
             for key, arg in (("Content", "text"), ("Reasoning", "text"), ("ToolCallId", "id")):
                 direct("Set" + key, [text], "@c_cstr(0)", f"set{key}(string {arg}) as bool")
                 if key != "Content":
@@ -188,15 +189,41 @@ def data_mapping(table, expected, functions):
         expected.append("end")
 
     owner, ptr = "Request", "xllm_request*"
-    expected.append('extern "xllmRequestUnit" @header("xlang_xllm_data.h") @no_raise @nonblocking '
-                    '@c_result("local_drop") func _dropRequest(Request request)')
+    expected.extend([
+        'extern "xl6XllmReleaseSharedMessage" @header("xlang_xllm_data.h") @no_raise func _dropSharedMessage(SharedMessage item)',
+        'extern "xl6XllmReleaseSharedTools" @header("xlang_xllm_data.h") @no_raise func _dropSharedTools(SharedTools item)',
+        'export extern "XL6XllmSharedMessage*" class SharedMessage @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmSharedMessagePolicy")',
+        'native point handle',
+        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
+        'end',
+        'export extern "XL6XllmSharedTools*" class SharedTools @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmSharedToolsPolicy")',
+        'native point handle',
+        'extern "count" @c_field get count() as c_size',
+        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
+        'end',
+        'extern "xl6XllmRequestRollback" @header("xlang_xllm_data.h") @no_raise func _dropRequest(Request request)',
+    ])
     expected.append('export extern "xllm_request*" class Request @header("xlang_xllm_data.h") '
                     '@lifetime("owned") @policy("xl6XllmRequestPolicy")')
     expected.append("native point handle")
-    remember("xllmRequestInit", "void", [ptr], "open", "open() as Request", "in-place init, Unit on rollback")
+    remember("xllmRequestInit", "void", [ptr], "open", "open() as Request", "native record with two trailing keepalive pointers")
     remember("xllmRequestUnit", "void", [ptr], "close", "close()", "destroy then free holder")
-    expected.append('static extern "xllmRequestInit" @no_raise @c_result("owned_view") '
-                    '@factory(0,_dropRequest) @c_inplace("xllm_request") func open() as Request')
+    expected.extend([
+        'static extern "xl6XllmRequestOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropRequest) '
+        'func open() as Request',
+        'extern "xl6XllmMoveTools" @no_raise @c_result("owned_view") @factory(1,0,_dropSharedTools) func moveTools() as SharedTools',
+        'extern "xl6XllmRequestAddMessageView" @no_raise func addMessageView(SharedMessage message) as bool',
+        'extern "xl6XllmRequestSetToolsView" @no_raise func setToolsView(SharedTools tools) as bool',
+        'extern "xl6XllmRequestClearTools" @no_raise func clearTools() as bool',
+    ])
+    remember("xllmRequestAddMessageView", "bool", [ptr, "const xllm_message*"],
+             "addMessageView", "addMessageView(SharedMessage message) as bool",
+             "shallow append with a retained immutable message")
+    remember("xllmRequestSetToolsView", "bool", [ptr, "const xllm_tool*", "size_t"],
+             "setToolsView", "setToolsView(SharedTools tools) as bool",
+             "replace on success, retaining the immutable tool table")
+    remember("xllmRequestSetToolsView", "bool", [ptr, "const xllm_tool*", "size_t"],
+             "clearTools", "clearTools() as bool", "NULL and zero count")
     expected.append('extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()')
     for member, name, kind, writable in (
         ("iMessageCount", "messageCount", "c_size", False),

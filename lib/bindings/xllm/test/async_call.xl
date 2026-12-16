@@ -1,12 +1,16 @@
 import "xllm" as m
 import concurrent
 
-func answer(TcpStream peer)
+func receiveRequest(TcpStream peer)
     auto buffer = Buffer()
     while not string.contains(buffer.text(), "\"max_tokens\":65536}")
         auto part = peer.recv(4096, 5000)
         assert part.length > 0 and buffer.append(part)
     end
+end
+
+func answer(TcpStream peer)
+    receiveRequest(peer)
     assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
     peer.close()
 end
@@ -72,8 +76,21 @@ func ready(m.Call call)
     assert call.futureDone()
 end
 
+func receiveFailure(m.Completion result, m.ModelError issue)
+    assert result.response == null and result.result == m.XLLM_RESULT_ERROR
+    assert issue.code == m.XLLM_ERROR_NETWORK and issue.message == "model request failed"
+    assert issue.transportStatus == 1 and issue.diagnosticTransportPhase == "receive"
+    assert issue.diagnosticTransportError == "receive" and result.transportMessage() == null
+end
+
 func cancelled(m.Call call, m.ModelError issue)
     auto result = call.wait(issue)
+    if result.result == m.XLLM_RESULT_ERROR then
+        receiveFailure(result, issue)
+        result.close()
+        call.close()
+        return
+    end
     assert result.result == m.XLLM_RESULT_CANCELLED and result.response == null
     assert issue.code == m.XLLM_ERROR_CANCELLED
     auto detail = result.transportMessage()
@@ -109,11 +126,24 @@ func main(...) as int
     request.setCancel(replacement.token)
     auto first = startOne(client, request, issue)
     auto firstPeer = listener.accept(5000)
+    receiveRequest(firstPeer)
     assert not first.futureDone()
     request.clearCancel()
     assert replacement.cancel()
     cancelled(first, issue)
     firstPeer.close()
+
+    // After the transport has finished, the native receive error wins the race.
+    auto settled = startOne(client, request, issue)
+    auto reading = listener.accept(5000)
+    receiveRequest(reading)
+    assert settled.cancel()
+    ready(settled)
+    auto failed = settled.wait(issue)
+    receiveFailure(failed, issue)
+    failed.close()
+    settled.close()
+    reading.close()
 
     auto abandoned = startOne(client, request, issue)
     auto idle = listener.accept(5000)
@@ -145,6 +175,7 @@ func main(...) as int
     assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 1
     auto second = startOne(client, request, issue)
     auto other = listener.accept(5000)
+    receiveRequest(other)
     request.close()
     client.close()
     assert second.cancel() and not second.cancel()

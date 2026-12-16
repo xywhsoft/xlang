@@ -28,6 +28,162 @@ const XL6_ForeignViewDescriptorV1 xl6XllmMessagePolicy = {
     .Destroy = destroyMessage, .DestroyUnadopted = destroyMessage
 };
 
+/* The public request is the first member. This keeps the exact provider
+ * pointer for every existing getter and setter. Only the view methods need
+ * the following lender slots. All operations run on the creator thread. */
+typedef struct XL6XllmLenders {
+    size_t count;
+    size_t capacity;
+    XL6XllmSharedMessage* messages[];
+} XL6XllmLenders;
+
+typedef struct XL6XllmRequest {
+    xllm_request value;
+    XL6XllmLenders* lenders;
+    XL6XllmSharedTools* tools;
+} XL6XllmRequest;
+
+int xl6XllmRequestOpen(xllm_request** output)
+{
+    XL6XllmRequest* item = xrtMalloc(sizeof(*item));
+    *output = NULL;
+    if (!item) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return -1;
+    }
+    item->lenders = NULL;
+    item->tools = NULL;
+    xllmRequestInit(&item->value);
+    *output = &item->value;
+    return 0;
+}
+
+void xl6XllmReleaseSharedMessage(XL6XllmSharedMessage* item)
+{
+    if (!item || --item->references) return;
+    xllmMessageUnit(&item->value);
+    xrtFree(item);
+}
+
+static bool destroySharedMessage(void* raw)
+{
+    xl6XllmReleaseSharedMessage(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmSharedMessagePolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.shared-message", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySharedMessage, .DestroyUnadopted = destroySharedMessage
+};
+
+int xl6XllmMoveMessage(xllm_message* source, XL6XllmSharedMessage** output)
+{
+    XL6XllmSharedMessage* item = xrtMalloc(sizeof(*item));
+    *output = item;
+    if (!item) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return -1;
+    }
+    item->value = *source;
+    item->references = 1;
+    xllmMessageInit(source, item->value.eRole);
+    return 0;
+}
+
+void xl6XllmReleaseSharedTools(XL6XllmSharedTools* item)
+{
+    if (!item || --item->references) return;
+    /* Use the provider's original tool destructors and allocator. */
+    xllm_request owner;
+    xllmRequestInit(&owner);
+    owner.pTools = item->items;
+    owner.iToolCount = owner.iToolCap = item->count;
+    xllmRequestUnit(&owner);
+    xrtFree(item);
+}
+
+static bool destroySharedTools(void* raw)
+{
+    xl6XllmReleaseSharedTools(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmSharedToolsPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.shared-tools", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySharedTools, .DestroyUnadopted = destroySharedTools
+};
+
+int xl6XllmMoveTools(xllm_request* source, XL6XllmSharedTools** output)
+{
+    *output = NULL;
+    if (source->pbToolBorrowed) {
+        xrtSetErrorKind(XERR_STATE);
+        return -1;
+    }
+    XL6XllmSharedTools* item = xrtMalloc(sizeof(*item));
+    if (!item) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return -1;
+    }
+    *item = (XL6XllmSharedTools){source->pTools, source->iToolCount, 1};
+    source->pTools = NULL;
+    source->iToolCount = source->iToolCap = 0;
+    *output = item;
+    return 0;
+}
+
+bool xl6XllmRequestSetToolsView(xllm_request* request, XL6XllmSharedTools* source)
+{
+    XL6XllmRequest* owner = (XL6XllmRequest*)request;
+    if (source && source->references == SIZE_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    if (!xllmRequestSetToolsView(request, source ? source->items : NULL, source ? source->count : 0))
+        return false;
+    XL6XllmSharedTools* previous = owner->tools;
+    if (source && source->count) {
+        ++source->references;
+        owner->tools = source;
+    } else owner->tools = NULL;
+    xl6XllmReleaseSharedTools(previous);
+    return true;
+}
+
+bool xl6XllmRequestAddMessageView(xllm_request* request, XL6XllmSharedMessage* source)
+{
+    XL6XllmRequest* owner = (XL6XllmRequest*)request;
+    XL6XllmLenders* keep = owner->lenders;
+    if (source->references == SIZE_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    if (!keep || keep->count == keep->capacity) {
+        size_t limit = (SIZE_MAX - sizeof(*keep)) / sizeof(*keep->messages);
+        if (keep && keep->capacity > limit / 2) {
+            xrtSetErrorKind(XERR_RANGE);
+            return false;
+        }
+        size_t capacity = keep ? keep->capacity * 2 : 8;
+        size_t bytes = sizeof(*keep) + capacity * sizeof(*keep->messages);
+        bool first = !keep;
+        XL6XllmLenders* next = keep ? xrtRealloc(keep, bytes) : xrtMalloc(bytes);
+        if (!next) {
+            xrtSetErrorKind(XERR_MEMORY);
+            return false;
+        }
+        if (first) next->count = 0;
+        next->capacity = capacity;
+        owner->lenders = keep = next;
+    }
+    if (!xllmRequestAddMessageView(request, &source->value)) return false;
+    ++source->references;
+    keep->messages[keep->count++] = source;
+    return true;
+}
+
 static bool traceRequest(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
 {
     const xllm_request* request = raw;
@@ -65,9 +221,22 @@ static bool destroyRequest(void* raw)
 {
     xllm_request* request = raw;
     if (request->pCancel && !xl6XllmRequestSetCancel(request, NULL)) return false;
+    XL6XllmRequest* owner = raw;
     xllmRequestUnit(request);
-    xrtFree(raw);
+    if (owner->lenders) {
+        for (size_t i = 0; i < owner->lenders->count; ++i)
+            xl6XllmReleaseSharedMessage(owner->lenders->messages[i]);
+        xrtFree(owner->lenders);
+    }
+    xl6XllmReleaseSharedTools(owner->tools);
+    xrtFree(owner);
     return true;
+}
+
+void xl6XllmRequestRollback(xllm_request* request)
+{
+    /* The factory has not published this request or attached any token. */
+    if (request) (void)destroyRequest(request);
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XllmRequestPolicy = {

@@ -55,6 +55,34 @@ XL6_XLLM_TEXT_AT(xl6XllmToolArgumentsAt, iToolCallCount, pToolCalls, sArgumentsJ
 
 extern const XL6_ForeignViewDescriptorV1 xl6XllmRequestPolicy;
 
+/* Borrowed XLLM records have shallow payload references. Transfer only
+ * complete owned values to these immutable, creator-thread lenders. */
+typedef struct XL6XllmSharedMessage {
+    xllm_message value;
+    size_t references;
+} XL6XllmSharedMessage;
+
+typedef struct XL6XllmSharedTools {
+    xllm_tool* items;
+    size_t count;
+    size_t references;
+} XL6XllmSharedTools;
+
+extern const XL6_ForeignViewDescriptorV1 xl6XllmSharedMessagePolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6XllmSharedToolsPolicy;
+void xl6XllmReleaseSharedMessage(XL6XllmSharedMessage* value);
+void xl6XllmReleaseSharedTools(XL6XllmSharedTools* value);
+int xl6XllmMoveMessage(xllm_message* source, XL6XllmSharedMessage** output);
+int xl6XllmMoveTools(xllm_request* source, XL6XllmSharedTools** output);
+int xl6XllmRequestOpen(xllm_request** output);
+void xl6XllmRequestRollback(xllm_request* request);
+bool xl6XllmRequestAddMessageView(xllm_request* request, XL6XllmSharedMessage* source);
+bool xl6XllmRequestSetToolsView(xllm_request* request, XL6XllmSharedTools* source);
+static inline bool xl6XllmRequestClearTools(xllm_request* request)
+{
+    return xl6XllmRequestSetToolsView(request, NULL);
+}
+
 /* A successful append may relocate either array. Return a scalar or copy
  * just the requested string during this call. */
 #define XL6_XLLM_REQUEST_AT(name, count, items, member, type)                         \

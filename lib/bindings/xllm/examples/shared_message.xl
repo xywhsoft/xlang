@@ -1,0 +1,23 @@
+import "xllm" as model
+
+func main(...) as int
+    auto message = model.Message.open(model.XLLM_ROLE_USER)
+    assert message.setContent("first")
+    auto first = message.moveToShared()
+    // 原消息保留角色，可以立即用来写下一条内容。
+    assert message.content == null
+    assert message.setContent("second")
+    auto request = model.Request.open()
+    assert request.addMessageView(first)
+    first.close()
+    assert request.addMessage(message)
+    message.close()
+
+    auto a = request.messageContentAt(c_size(0))
+    if a == null then throw RuntimeError "missing first message" end
+    auto b = request.messageContentAt(c_size(1))
+    if b == null then throw RuntimeError "missing second message" end
+    println(a, b)
+    request.close()
+    return 0
+end

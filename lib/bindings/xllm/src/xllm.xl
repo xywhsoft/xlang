@@ -169,6 +169,7 @@ export extern "xllm_message*" class Message @header("xlang_xllm_data.h") @lifeti
     extern "xl6XllmToolIdAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolIdAt(c_size index) as string?
     extern "xl6XllmToolNameAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolNameAt(c_size index) as string?
     extern "xl6XllmToolArgumentsAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolArgumentsAt(c_size index) as string?
+    extern "xl6XllmMoveMessage" @no_raise @c_result("owned_view") @factory(1,0,_dropSharedMessage) func moveToShared() as SharedMessage
     extern "xllmMessageSetContent" @no_raise @c_cstr(0) func setContent(string text) as bool
     extern "xllmMessageSetReasoning" @no_raise @c_cstr(0) func setReasoning(string text) as bool
     extern "xllmMessageSetReasoning" @no_raise @c_null(1,"const char*") func clearReasoning() as bool
@@ -181,11 +182,29 @@ export extern "xllm_message*" class Message @header("xlang_xllm_data.h") @lifeti
     extern "xllmEstimateMessageTokens" @no_raise @c_const(0) func estimateTokens() as uint64
 end
 
-extern "xllmRequestUnit" @header("xlang_xllm_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropRequest(Request request)
+extern "xl6XllmReleaseSharedMessage" @header("xlang_xllm_data.h") @no_raise func _dropSharedMessage(SharedMessage item)
+extern "xl6XllmReleaseSharedTools" @header("xlang_xllm_data.h") @no_raise func _dropSharedTools(SharedTools item)
+
+export extern "XL6XllmSharedMessage*" class SharedMessage @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmSharedMessagePolicy")
+    native point handle
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XllmSharedTools*" class SharedTools @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmSharedToolsPolicy")
+    native point handle
+    extern "count" @c_field get count() as c_size
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6XllmRequestRollback" @header("xlang_xllm_data.h") @no_raise func _dropRequest(Request request)
 
 export extern "xllm_request*" class Request @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmRequestPolicy")
     native point handle
-    static extern "xllmRequestInit" @no_raise @c_result("owned_view") @factory(0,_dropRequest) @c_inplace("xllm_request") func open() as Request
+    static extern "xl6XllmRequestOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropRequest) func open() as Request
+    extern "xl6XllmMoveTools" @no_raise @c_result("owned_view") @factory(1,0,_dropSharedTools) func moveTools() as SharedTools
+    extern "xl6XllmRequestAddMessageView" @no_raise func addMessageView(SharedMessage message) as bool
+    extern "xl6XllmRequestSetToolsView" @no_raise func setToolsView(SharedTools tools) as bool
+    extern "xl6XllmRequestClearTools" @no_raise func clearTools() as bool
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
     extern "iMessageCount" @c_field get messageCount() as c_size
     extern "iToolCount" @c_field get toolCount() as c_size

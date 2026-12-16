@@ -8,10 +8,23 @@ func main(...) as int
     auto issue = model.ModelError.open()
     auto call = startLocal(listener, issue)
     auto peer = listener.accept(5000)
-    // 已经建立连接，但服务端还没有发送应答。
-    assert call.cancel()
+    // 读完本例的固定请求，让连接停在等待应答的阶段。
+    auto buffer = Buffer()
+    while not string.contains(buffer.text(), "\"max_tokens\":65536}")
+        auto part = peer.recv(4096, 5000)
+        assert part.length > 0 and buffer.append(part)
+    end
+    auto requested = call.cancel()
     auto result = call.wait(issue)
-    println(result.result, issue.code)
+    // 取消令牌和 TCP 接收可能先后完成。保留 wait 返回的原始诊断。
+    if result.result == model.XLLM_RESULT_CANCELLED then
+        assert issue.code == model.XLLM_ERROR_CANCELLED
+    else
+        assert result.result == model.XLLM_RESULT_ERROR and issue.code == model.XLLM_ERROR_NETWORK
+        assert issue.transportStatus == 1 and issue.diagnosticTransportPhase == "receive"
+        assert issue.diagnosticTransportError == "receive"
+    end
+    println(requested, result.response == null)
     call.close()
     peer.close()
     result.close()

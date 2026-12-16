@@ -160,3 +160,22 @@ int xl6XllmTestInterrupted(bool timeout, bool unrelated, XL6XllmCompletion** out
     xl6XllmCaptureInterruption(item);
     return 0;
 }
+
+bool xl6XllmTestShared(const xllm_request* request, const XL6XllmSharedMessage* message,
+                       const XL6XllmSharedTools* tools, size_t messageRefs, size_t toolRefs)
+{
+    if (!request || !message || !tools || !request->iMessageCount || !request->iToolCount ||
+        !request->pbMessageBorrowed || !request->pbMessageBorrowed[0] ||
+        !request->pbToolBorrowed || !request->pbToolBorrowed[0] ||
+        message->references != messageRefs || tools->references != toolRefs) return false;
+    const xllm_message* borrowed = request->pMessages;
+    const xllm_tool* first = request->pTools;
+    return borrowed != &message->value && first != tools->items &&
+           borrowed->iPartCount == 1 && borrowed->pParts == message->value.pParts &&
+           borrowed->pParts[0].pData && borrowed->pParts[0].pData == message->value.pParts[0].pData &&
+           borrowed->sReasoningContent && borrowed->sReasoningContent == message->value.sReasoningContent &&
+           borrowed->pToolCalls && borrowed->pToolCalls == message->value.pToolCalls &&
+           first->sName && first->sName == tools->items->sName &&
+           first->sDescription && first->sDescription == tools->items->sDescription &&
+           first->sParametersJson && first->sParametersJson == tools->items->sParametersJson;
+}
