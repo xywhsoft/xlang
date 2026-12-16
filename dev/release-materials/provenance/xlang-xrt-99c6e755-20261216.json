@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "scope": "Local compiler, runtime libraries and matching XRT and standard library SDK files",
+  "externalPublishPerformed": false,
+  "xlangVersion": "0.8.0",
+  "xrtVersion": "2.1.0",
+  "xrtRevision": "99c6e755dce5139217347fa0a7a51871a17b981e",
+  "xgeXrtSourceMatched": true,
+  "implementationSha256": "00cac2f4fd9d868b2cd3d60ba038065a45a21fc8d6393c9031c0087837345f98",
+  "declarationSha256": "0b0f89455a197d623c6489b6ef5102d71ccc141201f7bb2657e9add630562a05",
+  "publicXrtApis": 3578,
+  "xruntimeApis": 469,
+  "additionalBinding": "memory.trim() as c_size -> xrtHeapTrim",
+  "sourceChecks": [
+    "sync_xrt_snapshot",
+    "gen_xrt_symbol_table",
+    "gen_host_xrt_catalog",
+    "gen_xrt_xlang_matrix",
+    "gen_stdlib_foundation",
+    "generate_stdlib_reference",
+    "check_stdlib_shipping_sources",
+    "check_xrt_alignment",
+    "gen_xrt_linkage_catalog"
+  ],
+  "nativeSelectionRoots": 448,
+  "build": "Isolated source tree and parallel GCC compilation using the platform build flags and generated TCC resources.",
+  "evidenceDirectory": "F:/xlang-validation/xrt-20261216",
+  "platforms": {
+    "win_x64": {
+      "directory": "release/win_x64",
+      "binaries": {
+        "xl.exe": {
+          "bytes": 74240,
+          "sha256": "1bc1c1723906a6791327cf46141da43199342b6b0672c215d213655de0fb782e"
+        },
+        "xl.dll": {
+          "bytes": 16202752,
+          "sha256": "98921239c1223abba8c06f70e1a22d24dbf79731a7ab23f20f3f07fc797860bd"
+        },
+        "xlc.dll": {
+          "bytes": 23073792,
+          "sha256": "ba0f7146cc5c9ddb01cdf59bf05088a40a614cbbb68350cc8ae772c5fa4f0abf"
+        },
+        "xl.def": {
+          "bytes": 247898,
+          "sha256": "109b8cb6f5b69d2697201127c820e229d5b6831ee640955d0f6c6f1f28f24319"
+        },
+        "xlc.def": {
+          "bytes": 248976,
+          "sha256": "adde8c7c95881d014aa14ae5e2df9508d4bc68dd911c98af7ac7727c40e9ef0b"
+        }
+      },
+      "installedFilesChanged": 18,
+      "fileReceiptSha256": "c6a0f8d6a22c52bc0eb07c6615ce50a8a2cea3d9de574f6422e261075d8c4e53",
+      "installedChecksPassed": 87,
+      "checksSha256": "5b39f1ac6869bee0ac94f34b5ca5cc6bef36d626f24b752306fadca8c253e220",
+      "exportsPerLibrary": {
+        "checked": 4050,
+        "missing": 0
+      },
+      "gccScalarDomainStepsPassed": 20,
+      "scalarDomainReportSha256": "87f11d5f48051bea82848d320340b276cb61a4bdc0e6eb00d814b3c5488f7d9c",
+      "trimProbe": {
+        "temporaryBuffers": 4096,
+        "liveBufferPreserved": true,
+        "jitSpans": [
+          0,
+          0
+        ],
+        "aotGcSectionsSpans": [
+          1891,
+          0
+        ]
+      },
+      "foundationChecksPassed": 207,
+      "foundationReportSha256": "d62f9997bf9dcebab75adbaa152348cdbf9985ad531ef8303ae36dd8ddaaec9e",
+      "f95ProcessRunFile": {
+        "jitPassed": 3,
+        "aotPassed": 3
+      }
+    },
+    "linux_x64": {
+      "directory": "release/linux_x64",
+      "binaries": {
+        "xl": {
+          "bytes": 51320,
+          "sha256": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8"
+        },
+        "libxl.so": {
+          "bytes": 17441304,
+          "sha256": "887fea470c2074f8fb2a3ee354080734030fb71e75f8c033f65040a53b1eef04"
+        },
+        "libxlc.so": {
+          "bytes": 23917368,
+          "sha256": "e8646d5c72c57a502f1ae81378c5bfe20729ee72e1d014269e5c9e90212fda91"
+        }
+      },
+      "installedFilesChanged": 14,
+      "fileReceiptSha256": "ba67ae285f3cdfe9b316d864ec1316aba8be262474d74b7b1e5c5efeb3802a30",
+      "installedChecksPassed": 83,
+      "checksSha256": "49a1c621893e4790e223c5ce422614e3d9c23b36d06fde3de287fc983aef5f6f",
+      "exportsPerLibrary": {
+        "checked": 4050,
+        "missing": 0
+      },
+      "gccScalarDomainStepsPassed": 20,
+      "scalarDomainReportSha256": "12e0737a0c377cd247150388846986a425e965ae420fb7dfa9fde66b71f05bb1",
+      "trimProbe": {
+        "temporaryBuffers": 4096,
+        "liveBufferPreserved": true,
+        "jitSpans": [
+          0,
+          0
+        ],
+        "aotGcSectionsSpans": [
+          1890,
+          0
+        ]
+      },
+      "trimOnlyProgramJitAndAotPassed": true,
+      "buildWarnings": "Bundled TCC sources emitted GCC warnings during the Linux build."
+    }
+  }
+}

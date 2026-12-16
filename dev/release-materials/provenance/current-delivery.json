@@ -1,7 +1,29 @@
 {
   "schema": 1,
-  "date": "2026-12-15",
+  "date": "2026-12-16",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localXgeReleaseBuild": {
+    "date": "2026-12-16",
+    "configuration": "Release",
+    "cLspEnabled": true,
+    "provenance": "dev/release-materials/provenance/xge-xrt21-release-20261216.json",
+    "provenanceSha256": "9fecb509817ecf3ecaf7b92b5165bfaef43f7b68dfe70ae5b12efad5265759a5",
+    "xgeSdkSha256": "2d7f15817fb80172c813150e9691e38a881fca05e7fc414301e35fc852e08a4a",
+    "xrtRevision": "99c6e755dce5139217347fa0a7a51871a17b981e",
+    "externalPublishPerformed": false
+  },
+  "localXrtCompiler": {
+    "date": "2026-12-16",
+    "revision": "99c6e755dce5139217347fa0a7a51871a17b981e",
+    "version": "2.1.0",
+    "platforms": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "provenance": "dev/release-materials/provenance/xlang-xrt-99c6e755-20261216.json",
+    "provenanceSha256": "9af4b36e8e3e5f644c4f05a38272f2114ab2815710ef34185015079d8eea214f",
+    "externalPublishPerformed": false
+  },
   "localXuiToolbox": {
     "date": "2026-12-15",
     "platform": "win_x64",

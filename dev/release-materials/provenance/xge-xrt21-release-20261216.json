@@ -1,0 +1,228 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "status": "installed",
+  "externalPublishPerformed": false,
+  "scope": "Local xlang 0.8.0 Release build for Windows x64 and Linux x64. GUI on Windows only.",
+  "xlang": {
+    "base": "15bae21ed4a64b7567c52effcdad02a413210c9a",
+    "localChanges": true,
+    "configuration": "Release",
+    "releaseFileSha256": {
+      "win_x64": {
+        "xl.dll": "66207e5e5b930a24ccb096a36081f8687c7976193d70939374997c47529c6782",
+        "xlc.dll": "086fd0e14c18c48a2aa882a0d55b3591a63ee5c5354bfc16b4ef648c3b7f7d66",
+        "xl.def": "109b8cb6f5b69d2697201127c820e229d5b6831ee640955d0f6c6f1f28f24319",
+        "xlc.def": "adde8c7c95881d014aa14ae5e2df9508d4bc68dd911c98af7ac7727c40e9ef0b",
+        "xl.exe": "1bc1c1723906a6791327cf46141da43199342b6b0672c215d213655de0fb782e",
+        "update.exe": "f4733e2b0b9827ae2f6a05ac213b6c0a987a9acb7cbdfb84ea4ad141e8fe31d1",
+        "xlangs.exe": "12a3b9c67f1c9059b24149d9a8cd7296ed64cdb898f0d4b9afbc3494ff3ea0d9",
+        "xge.dll": "2d7f15817fb80172c813150e9691e38a881fca05e7fc414301e35fc852e08a4a",
+        "xlang_ide.exe": "253d07c7d1b8cf28f07a7a0686a0ef9b2c23f9883dce64733e12566b6cb90e75"
+      },
+      "linux_x64": {
+        "libxl.so": "b7fe2e7771b792682b576308ed5ce6fe954cc46d84be489905d8bdc7570936cc",
+        "libxlc.so": "66e567a5e48f86ae74b789f2c537cf415a52514c9a089191a607df6d0f6d3d6d",
+        "xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+        "xlang-ls": "7d9b4e3c682a263f5b27cd68d3843eccfe700d3c8ef8ef99f7e5fad189adf953",
+        "update": "153d591bec219e85476564c203cd7a4434e0a5c02870df91f195bffaae536d0a"
+      }
+    }
+  },
+  "xrt": {
+    "version": "2.1.0",
+    "revision": "99c6e755dce5139217347fa0a7a51871a17b981e",
+    "implementationSha256": "00cac2f4fd9d868b2cd3d60ba038065a45a21fc8d6393c9031c0087837345f98",
+    "sdkDeclarationsSha256": "0b0f89455a197d623c6489b6ef5102d71ccc141201f7bb2657e9add630562a05"
+  },
+  "xge": {
+    "version": "3.0.0",
+    "profile": "xge-default",
+    "base": "68ed1e1e6dbdd006217fb429bbe99ba787c33110",
+    "localBuildChanges": [
+      "extlibs/xrt/include/xrt/core.h",
+      "extlibs/xrt/include/xrt/io.h",
+      "extlibs/xrt/include/xrt/math.h",
+      "extlibs/xrt/include/xrt/memory.h",
+      "extlibs/xrt/include/xrt/regex.h",
+      "extlibs/xrt/include/xrt/temp.h",
+      "extlibs/xrt/upstream.json",
+      "extlibs/xrt/xrt.h",
+      "extlibs/xrt/xrt_config.h",
+      "extlibs/xrt/xrt_decl.h",
+      "src/xge/3d/xge3d_instance.inc",
+      "src/xge/particle/xge_particle_io.c"
+    ],
+    "abi": "dfc065138367c05e",
+    "sdkManifest": "ide/third_party/xge_sdk/sdk_manifest.json",
+    "sdkManifestSha256": "f72cd6c7d5add77c0438e8ec3f189deb6ea9364e3b696f19b13d583d4d298f8d",
+    "sourceFreezeSha256": "cfc07ac5c9625018144e645f3757d712dd0322441d0cc7cc6ca5b1e03e177a66",
+    "materialsSha256": "57a0864808f142385507906d034a641a97b2b1d677d56e38aeec1b30961c5244",
+    "extensionInputsSha256": "b035c887de6056036dcb68ea2682a669ebf12a35b9d220e9e55d4f6dc8ee6fe5",
+    "extensionBuildNote": "Added a Windows-guarded objbase.h include in the isolated extension source copy. The desktop DLL uses unmodified XGE working files.",
+    "packages": {
+      "linux-debug-host": {
+        "path": "linux_x64/profiles/xge-debug/host",
+        "files": 490,
+        "sha256": "53b331b1ce014134acf6037d796100c71083cfeb4ecb83077c0863f2ba714b98",
+        "nativeSha256": "2c50274480a2e34d4c84bf4358598cc5ff0f0a6e8b8e5b91cea2bae7bd67692f",
+        "manifestSha256": "216e438454159999e4e9e763889a4daae6106feb43018921b337b25914c7c887",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 226,
+        "reportSha256": "b734d7c2d066a1e1ba2eeb096e009c5e692e11a58937dd2b5c6761e232c746b0"
+      },
+      "linux-debug-static": {
+        "path": "linux_x64/profiles/xge-debug/static",
+        "files": 489,
+        "sha256": "2700f98c8bef87ccd7a043bf0e40bf576b5e26a7394261db061b4b032581ec6f",
+        "nativeSha256": "2ebcfb9b6fe49e77fb5907f1f08052ce8cf29affd721d66139fd9f16076c25d7",
+        "manifestSha256": "706e810a1ee8ecc97c95ae0c69afb85b070ede31f6d3f6a9ad5afac85eab1f8b",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 225,
+        "reportSha256": "081f9648a85036b2176c905cd1dfd45414c3c3fea685be344b93023964df5adf"
+      },
+      "linux-egl-host": {
+        "path": "linux_x64/profiles/xge-egl/host",
+        "files": 483,
+        "sha256": "b0541723ecb88a2787a1e1004299c752f541b14667bed31bc857d23a9afd333c",
+        "nativeSha256": "daf57e69aeb6bf578bc18ea84e5e7609d81a96ab42fd59fd119d1cf1ab8a6609",
+        "manifestSha256": "2b5e5451ebe1b4df9a8b7c93c979b91f045f504ae91e0dfd620e4c1d8ea1676c",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 226,
+        "reportSha256": "47b7c8b180f09a5478a64a7334d65e7cd7570d08b11812ad32d909144b49de09"
+      },
+      "linux-egl-static": {
+        "path": "linux_x64/profiles/xge-egl/static",
+        "files": 482,
+        "sha256": "9a666301f0fd692f47a7cc6f496bd67228ebf27034b5ec683d49155b517a077b",
+        "nativeSha256": "a1ace6a47648af1e8483cc6757b89d515d88d2ccb933b251794a02fc8f492f5f",
+        "manifestSha256": "71f2903c9f3a223092d65dddd27f8486965ee91f2403f382c7a8025d7445f4c2",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 225,
+        "reportSha256": "7b4870bc6618cb621bc999a6860e160f84aa12ae2e759b1706011145583d34b6"
+      },
+      "linux-host": {
+        "path": "linux_x64/extlibs",
+        "files": 483,
+        "sha256": "a10019e24a71f7929287f13ff33a0886333ed83414f45819a21b70d613777571",
+        "nativeSha256": "69dc1d70dd0f13b7561405ce107641cca8ae8860386467ca492ad48661d74a59",
+        "manifestSha256": "3d16ceba491e0c90cbc3db508f6308e685045f26c97b5a1167e5a2c5ccabf2cd",
+        "features": 98,
+        "xrtModules": 38,
+        "xrtSymbols": 226,
+        "reportSha256": "1f6109c1a2a667c95774b1be976ae256d0bfa359e74e004017826a3cf16884c3"
+      },
+      "linux-static": {
+        "path": "linux_x64/static/xge3/packages",
+        "files": 482,
+        "sha256": "870234dba9da258260223b50cc4d8b1e2a282436f1b630705b7625eb50678fdd",
+        "nativeSha256": "12c24bab052ede4c91489b0102ca4f836b217950a49fcaaee27d6f78e8dbc78e",
+        "manifestSha256": "888dc12f9c30a682cfad1618379ccadcf5e9768db0340780014f312f4f7d8ce3",
+        "features": 98,
+        "xrtModules": 38,
+        "xrtSymbols": 225,
+        "reportSha256": "1250c2e57407ffe01fd3f6a62479a107ddc2d1178ef00c937aa465b8dec83ae7"
+      },
+      "win-debug-host": {
+        "path": "win_x64/profiles/xge-debug/host",
+        "files": 490,
+        "sha256": "a55eec39484be527964c24ce99d3a87cf4c828d5dc3536037a6c281eb300ecbe",
+        "nativeSha256": "8aba64346a884225ebb1c07e1bca95a52a1a6634364d09f68b22d7026dbc4f4c",
+        "manifestSha256": "b6aa4d5ef7ee1728a51d9a77320cfe4fb975754725fd413b2bcd7c013d493fa9",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 228,
+        "reportSha256": "cadb0e7234e1faf854cddb30bfccf0c283dd05427ae53fbcd97ccc7e68609675"
+      },
+      "win-debug-static": {
+        "path": "win_x64/profiles/xge-debug/static",
+        "files": 508,
+        "sha256": "bf0c1207f9cf18314feb59bac04c2c657c3a152bc4eac492ff698e0c8a594c0b",
+        "nativeSha256": "d87f4093614f27ad6d0e6ece22807b119838f16b21d3f9fd98d21b2158d73c72",
+        "manifestSha256": "c2671de4a5d62d52be4a4e4bfbbb55cf4d66b55a2753f2704f544267d37edb30",
+        "features": 99,
+        "xrtModules": 38,
+        "xrtSymbols": 227,
+        "reportSha256": "99969a16402b20a6ff5fbab610797df6d6498b0115ab5ff2de87c956e45c80c7"
+      },
+      "win-host": {
+        "path": "win_x64/extlibs",
+        "files": 483,
+        "sha256": "a7d200d4f10365d2e80f5cfbcaf3143ba25781c9d90fff36de035b7a0c61909a",
+        "nativeSha256": "d8ddafeb9ed2a9909013f21a735e25fc0168f7b886bca17b013cfb83759a6eef",
+        "manifestSha256": "2b2e9a3fcfbf9756ca1f95557f5a91c328f3597fbce1084d923990d1f2b59961",
+        "features": 98,
+        "xrtModules": 38,
+        "xrtSymbols": 228,
+        "reportSha256": "148963c5402321580ea844ab6de565212cc4845fe4ec81da8ea3e3ddca2ec802"
+      },
+      "win-static": {
+        "path": "win_x64/static/xge3/packages",
+        "files": 501,
+        "sha256": "25186d6e3f8cb6b73cbc22202a6ff7fe6c097ddedee24a6465c2a2f468d6aec5",
+        "nativeSha256": "d32be32ec79e128c8205c734bcb12dfe6d3c85d832f50c47eebdbb48958f2725",
+        "manifestSha256": "8e766234ea8b8c543529e0cbcd01e096494c890446b06eced6f8fcf660259d57",
+        "features": 98,
+        "xrtModules": 38,
+        "xrtSymbols": 227,
+        "reportSha256": "6acff9615eb58278c25381bcb5331e5c8d44f838c28b14014e5c26254aa11dcc"
+      }
+    }
+  },
+  "ide": {
+    "cLspEnabled": true,
+    "cppLs": "0.6.1",
+    "cppLsSha256": "afb90fc42b1cd008d6e4a21797c9752806840edaa9feb02beea3b4de50a6671b",
+    "cppLsHeadersVerified": 108,
+    "prebuiltTools": [
+      "data/cpp_ls/cpp_ls.exe",
+      "mdo.exe"
+    ],
+    "privateFrontend": {
+      "engineSourceRevision": "9ac7cb783acd1554af8a6dd49c73af2eee1743ed",
+      "profile": "current-currency-20261202",
+      "privateXrt": "2.0.0-dev",
+      "registryAddition": "memory.trim() as c_size",
+      "registrySourceSha256": "5b5f687878af168d182d2d27699fae25a81c93e2109e1c335cd436d283a2777b"
+    }
+  },
+  "passed": {
+    "win_x64": {
+      "compilerRuntime": 87,
+      "xgeXui": 7,
+      "namespace_completion": 19,
+      "diagnostic_pull": 13,
+      "foundation": 207,
+      "particleChecks": 9037,
+      "cache3d": "passed",
+      "ideTests": [
+        "input_test",
+        "cpp_ls_view_test-sdk",
+        "cpp_ls_view_test-workspace",
+        "cpp_ls_view_test-project",
+        "cpp_ls_view_test-default",
+        "inlay_view_test",
+        "native_edit_test"
+      ],
+      "hiddenLaunch": [
+        "workspace",
+        "compact",
+        "file"
+      ]
+    },
+    "linux_x64": {
+      "compilerRuntime": 83,
+      "xgeXui": 10,
+      "namespace_completion": 19,
+      "diagnostic_pull": 13
+    }
+  },
+  "notes": [
+    "Linux build completed with bundled TCC compiler warnings.",
+    "Local validation only. No external release or distribution approval."
+  ]
+}
