@@ -2,6 +2,8 @@
 #if XIDE_ENABLE_C_LSP
 #include "services/c_language.h"
 #include "platform/path.h"
+#include "platform/startup_alias.h"
+#include "platform/file_io.h"
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,18 +11,18 @@
 #include <limits.h>
 #define C_DOCUMENTS 65u /* 64 user files plus one owned bridge indexing document. */
 #define C_REQUESTS 64u
-typedef struct c_input { uint64_t id; char *path,*uri,*text; int version; } c_input;
+typedef struct c_input { uint64_t id; char *path,*uri,*text,*prefix; int version,wire,lines; } c_input;
 typedef struct c_request { int id,index; enum xide_c_query query; } c_request;
 struct xide_c_session {
  xide_language_client* client; xvalue* commands;
  c_input documents[C_DOCUMENTS]; size_t count;
- char* draftDirectory; HANDLE draftFiles[C_DOCUMENTS+1]; size_t draftFileCount;
+ char* cache; HANDLE lease;
  c_request requests[C_REQUESTS]; int nextId,supported[4];
  uint64_t started,generation; int completion,tracing,traceSeen; enum xide_c_state state; char error[768];
  void (*wake)(void*); void* wakeUser;
 };
 static volatile LONG64 cGeneration;
-static void cdraftClear(xide_c_session* s);
+
 static xstrview csv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* cget(const xvalue* v,const char* key) { return v && xrtValueType(v)==XVALUE_OBJECT ? xrtValueObjectGet(v,csv(key)) : NULL; }
 static int cput(xvalue* v,const char* key,xvalue* child) { return xrtValueObjectSetNew(v,csv(key),child); }
@@ -30,7 +32,7 @@ static int cint(const xvalue* v,int* out) { int64 n=0; if(!v || !xrtValueGetInt(
 static char* ccopy(const char* s) { size_t n=strlen(s)+1; char* p=malloc(n); if(p) memcpy(p,s,n); return p; }
 static int cerror(xide_model_error* e,const char* text) { if(e) { e->code=XIDE_MODEL_INVALID; snprintf(e->message,sizeof(e->message),"%.*s",(int)sizeof(e->message)-1,text); } return 0; }
 static void cfailed(xide_c_session* s,const char* message)
-{ s->state=XIDE_C_FAILED; if(message!=s->error) snprintf(s->error,sizeof(s->error),"%s",message); memset(s->requests,0,sizeof(s->requests)); xideLanguageClientStop(s->client); s->client=NULL; cdraftClear(s); }
+{ s->state=XIDE_C_FAILED; if(message!=s->error) snprintf(s->error,sizeof(s->error),"%s",message); memset(s->requests,0,sizeof(s->requests)); xideLanguageClientStop(s->client); s->client=NULL;  }
 static int csend(xide_c_session* s,const char* method,xvalue* params,int id)
 {
  xvalue* message=xrtValueObject(); int ok=message && cput(message,"jsonrpc",xrtValueString(csv("2.0"))) && cput(message,"method",xrtValueString(csv(method)));
@@ -80,10 +82,11 @@ static int cenvelope(const xvalue* message)
  if(!id || (result!=NULL)==(error!=NULL)) return 0;
  return !error || (xrtValueGetInt(cget(error,"code"),&number) && number>=INT_MIN && number<=INT_MAX && cstring(cget(error,"message")));
 }
+#include "cpp_ls.inc"
 static xvalue* copenMessage(const c_input* d)
 {
  xvalue *p=xrtValueObject(),*doc=xrtValueObject();
- int ok=p && doc && cput(doc,"uri",xrtValueString(csv(d->uri))) && cput(doc,"languageId",xrtValueString(csv("c"))) && cput(doc,"version",xrtValueInt(1)) && cput(doc,"text",xrtValueString(csv(d->text))) && xrtValueObjectSet(p,csv("textDocument"),doc);
+ int ok=p && doc && cput(doc,"uri",xrtValueString(csv(d->uri))) && cput(doc,"languageId",xrtValueString(csv("c"))) && cput(doc,"version",xrtValueInt(d->wire)) && cput(doc,"text",cppText(d,d->text)) && xrtValueObjectSet(p,csv("textDocument"),doc);
  xrtValueRelease(doc); if(!ok) { xrtValueRelease(p); return NULL; } return p;
 }
 /* JSON escaping can grow a small raw document beyond the 8 MiB frame bound.
@@ -100,98 +103,36 @@ static int copenBudget(const xide_c_session* s)
  }
  return 1;
 }
-static wchar_t* cwide(const char* text)
-{
- int n=text ? MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text,-1,NULL,0) : 0;
- wchar_t* result=n && n<=32768 ? malloc((size_t)n*sizeof(wchar_t)) : NULL;
- if(result && !MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text,-1,result,n)) { free(result);return NULL; } return result;
-}
-/* The complete copied batch must be visible before clangd's first preamble.
-   didOpen/forceRebuild ordering alone cannot guarantee this: AST requests may
-   use a previous preamble while a forced rebuild runs asynchronously. Files
-   are exclusively created, held against writes, and deleted on handle close.
-   The overlay preserves original names and ordinary on-disk include fallback. */
-static int cdraftFile(xide_c_session* s,const char* name,const char* bytes,size_t length,char** path)
-{
- *path=NULL;if(s->draftFileCount>=C_DOCUMENTS+1) return 0;
- char* p=xidePathResolveLexical(s->draftDirectory,name); wchar_t* w=cwide(p);
- HANDLE file=w ? CreateFileW(w,GENERIC_WRITE|DELETE,FILE_SHARE_READ|FILE_SHARE_DELETE,NULL,CREATE_NEW,FILE_ATTRIBUTE_TEMPORARY|FILE_FLAG_DELETE_ON_CLOSE,NULL) : INVALID_HANDLE_VALUE;free(w);
- size_t at=0;while(file!=INVALID_HANDLE_VALUE && at<length) { DWORD written=0,n=(DWORD)(length-at>65536 ? 65536 : length-at);if(!WriteFile(file,bytes+at,n,&written,NULL) || !written) break;at+=written; }
- if(file==INVALID_HANDLE_VALUE || at!=length || !FlushFileBuffers(file)) { if(file!=INVALID_HANDLE_VALUE) CloseHandle(file);free(p);return 0; }
- s->draftFiles[s->draftFileCount++]=file;*path=p;return 1;
-}
-static int cdraftOverlay(xide_c_session* s)
-{
- wchar_t temp[32768]; DWORD n=GetTempPathW(32768,temp); if(!n || n>=32768) return 0;
- int bytes=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,temp,-1,NULL,0,NULL,NULL); char* base=bytes ? malloc((size_t)bytes) : NULL;
- if(base) WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,temp,-1,base,bytes,NULL,NULL);
- char *canonical=base ? xidePathResolve(NULL,base) : NULL,*id=xideCreateId("xide-c-drafts");
- s->draftDirectory=canonical && id ? xidePathResolveLexical(canonical,id) : NULL;free(base);free(canonical);free(id);
- wchar_t* w=cwide(s->draftDirectory); int created=w && CreateDirectoryW(w,NULL);free(w);
- if(!created) { free(s->draftDirectory);s->draftDirectory=NULL;return 0; }
- xvalue *vfs=xrtValueObject(),*roots=xrtValueArray();int ok=vfs && roots;
- for(size_t i=0;ok && i<s->count;++i) {
-  char name[40];snprintf(name,sizeof(name),"draft-%zu.txt",i);char* external=NULL;xvalue* file=xrtValueObject();
-  ok=file && cdraftFile(s,name,s->documents[i].text,strlen(s->documents[i].text),&external) && cput(file,"type",xrtValueString(csv("file"))) && cput(file,"name",xrtValueString(csv(s->documents[i].path))) && cput(file,"external-contents",xrtValueString(csv(external))) && xrtValueArrayAppend(roots,file);
-  free(external);xrtValueRelease(file);
- }
- if(ok) ok=cput(vfs,"version",xrtValueInt(0)) && cput(vfs,"case-sensitive",xrtValueBool(false)) && cput(vfs,"use-external-names",xrtValueBool(false)) && cput(vfs,"redirecting-with",xrtValueString(csv("fallthrough"))) && xrtValueObjectSet(vfs,csv("roots"),roots);
- size_t length=0;char* json=ok ? xrtJsonStringify(vfs,false,&length) : NULL;char* overlay=NULL;
- ok=json && length<=4u*1024u*1024u && cdraftFile(s,"drafts.vfs.json",json,length,&overlay);xrtFree(json);xrtValueRelease(vfs);xrtValueRelease(roots);
- for(size_t i=0;ok && i<xrtValueCount(s->commands);++i) {
-  xstrview key={0};xvalue* row=xrtValueObjectAt(s->commands,i,&key);const xvalue* old=cget(row,"compilationCommand");xvalue* args=xrtValueArray();int inserted=0;ok=args!=NULL;
-  for(size_t j=0;ok && j<xrtValueCount(old);++j) {
-   const char* arg=cstring(xrtValueArrayGet(old,j));
-   if(j && !inserted && !strcmp(arg,"--")) { ok=xrtValueArrayAppendNew(args,xrtValueString(csv("-ivfsoverlay"))) && xrtValueArrayAppendNew(args,xrtValueString(csv(overlay)));inserted=1; }
-   if(ok) ok=xrtValueArrayAppend(args,xrtValueArrayGet(old,j));
-  }
-  if(ok && !inserted) ok=xrtValueArrayAppendNew(args,xrtValueString(csv("-ivfsoverlay"))) && xrtValueArrayAppendNew(args,xrtValueString(csv(overlay)));
-  if(ok) { ok=xrtValueCount(args)<=1026 && xrtValueObjectSet(row,csv("compilationCommand"),args); } xrtValueRelease(args);
- }
- free(overlay);length=0;json=ok ? xrtJsonStringify(s->commands,false,&length) : NULL;ok=json && length<=4u*1024u*1024u;xrtFree(json);return ok;
-}
-static void cdraftClear(xide_c_session* s)
-{
- for(size_t i=0;i<s->draftFileCount;++i) { CloseHandle(s->draftFiles[i]); } s->draftFileCount=0;
- wchar_t* w=cwide(s->draftDirectory);if(w) RemoveDirectoryW(w);free(w);free(s->draftDirectory);s->draftDirectory=NULL;
-}
 static int cinitialize(xide_c_session* s)
 {
- xvalue *p=xrtValueObject(),*caps=xrtValueObject(),*general=xrtValueObject(),*encodings=xrtValueArray(),*text=xrtValueObject(),*completion=xrtValueObject(),*item=xrtValueObject(),*diagnostics=xrtValueObject(),*symbols=xrtValueObject(),*hover=xrtValueObject(),*formats=xrtValueArray(),*options=xrtValueObject();
- int ok=p && caps && general && encodings && text && completion && item && diagnostics && symbols && hover && formats && options && xrtValueArrayAppendNew(encodings,xrtValueString(csv("utf-16"))) && cput(general,"positionEncodings",xrtValueRetain(encodings)) && cput(caps,"general",xrtValueRetain(general)) && cput(item,"snippetSupport",xrtValueBool(false)) && cput(completion,"completionItem",xrtValueRetain(item)) && cput(text,"completion",xrtValueRetain(completion)) && cput(diagnostics,"versionSupport",xrtValueBool(true)) && cput(text,"publishDiagnostics",xrtValueRetain(diagnostics)) && cput(symbols,"hierarchicalDocumentSymbolSupport",xrtValueBool(true)) && cput(text,"documentSymbol",xrtValueRetain(symbols)) && xrtValueArrayAppendNew(formats,xrtValueString(csv("plaintext"))) && cput(hover,"contentFormat",xrtValueRetain(formats)) && cput(text,"hover",xrtValueRetain(hover)) && cput(caps,"textDocument",xrtValueRetain(text)) && cput(p,"capabilities",xrtValueRetain(caps)) && cput(options,"compilationDatabaseChanges",xrtValueRetain(s->commands)) && cput(p,"initializationOptions",xrtValueRetain(options));
- if(ok) { xvalue* experimental=xrtValueObject(); ok=experimental && cput(experimental,"xlangInputTrace",xrtValueInt(1)) && cput(caps,"experimental",xrtValueRetain(experimental)); xrtValueRelease(experimental); }
+ xvalue *p=xrtValueObject(),*caps=xrtValueObject(),*general=xrtValueObject(),*encodings=xrtValueArray(),*text=xrtValueObject(),*completion=xrtValueObject(),*item=xrtValueObject(),*diagnostics=xrtValueObject(),*symbols=xrtValueObject(),*hover=xrtValueObject(),*formats=xrtValueArray();
+ char* root=xideLspPathToUri(s->cache,NULL);
+ int ok=p && caps && general && encodings && text && completion && item && diagnostics && symbols && hover && formats && root && xrtValueArrayAppendNew(encodings,xrtValueString(csv("utf-16"))) && cput(general,"positionEncodings",xrtValueRetain(encodings)) && cput(caps,"general",xrtValueRetain(general)) && cput(item,"snippetSupport",xrtValueBool(false)) && cput(completion,"completionItem",xrtValueRetain(item)) && cput(text,"completion",xrtValueRetain(completion)) && cput(diagnostics,"versionSupport",xrtValueBool(true)) && cput(text,"publishDiagnostics",xrtValueRetain(diagnostics)) && cput(symbols,"hierarchicalDocumentSymbolSupport",xrtValueBool(true)) && cput(text,"documentSymbol",xrtValueRetain(symbols)) && xrtValueArrayAppendNew(formats,xrtValueString(csv("plaintext"))) && cput(hover,"contentFormat",xrtValueRetain(formats)) && cput(text,"hover",xrtValueRetain(hover)) && cput(caps,"textDocument",xrtValueRetain(text)) && cput(p,"capabilities",xrtValueRetain(caps)) && cput(p,"rootUri",xrtValueString(csv(root))) && cput(p,"processId",xrtValueInt(GetCurrentProcessId()));
  if(ok) ok=csend(s,"initialize",xrtValueRetain(p),1);
- xrtValueRelease(p); xrtValueRelease(caps); xrtValueRelease(general); xrtValueRelease(encodings); xrtValueRelease(text); xrtValueRelease(completion); xrtValueRelease(item); xrtValueRelease(diagnostics); xrtValueRelease(symbols); xrtValueRelease(hover); xrtValueRelease(formats); xrtValueRelease(options); return ok;
+ xrtValueRelease(p); xrtValueRelease(caps); xrtValueRelease(general); xrtValueRelease(encodings); xrtValueRelease(text); xrtValueRelease(completion); xrtValueRelease(item); xrtValueRelease(diagnostics); xrtValueRelease(symbols); xrtValueRelease(hover); xrtValueRelease(formats); free(root); return ok;
 }
-static xide_c_session* startSession(const char* clangd,const char* directory,const xvalue* commands,const xide_c_document* documents,size_t count,xide_model_error* e,int completion)
+static xide_c_session* startSession(const char* server,const char* directory,const xvalue* commands,const xide_c_document* documents,size_t count,xide_model_error* e,int completion)
 {
- if(!clangd || !cabsolute(directory) || !documents || !count || count>(completion ? C_DOCUMENTS : 64u)) { cerror(e,"C session requires 1..64 named documents."); return NULL; }
+ if(!server || !cabsolute(directory) || !documents || !count || count>(completion ? C_DOCUMENTS : 64u)) { cerror(e,"C session requires 1..64 named documents."); return NULL; }
  xide_c_session* s=calloc(1,sizeof(*s)); if(!s) { cerror(e,"Cannot allocate C session."); return NULL; } s->completion=completion; s->nextId=1; s->generation=(uint64_t)InterlockedIncrement64(&cGeneration); s->started=GetTickCount64(); size_t total=0; int ok=1;
  for(size_t i=0;ok && i<count;++i) {
   const xide_c_document* d=&documents[i]; size_t bytes=d->text ? strlen(d->text) : 0;
   ok=d->id && cabsolute(d->path) && (xidePathHasExtension(d->path,".c") || xidePathHasExtension(d->path,".h")) && d->text && d->version>0 && bytes<=8u*1024u*1024u && bytes<=32u*1024u*1024u-total && (!bytes || MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,d->text,(int)bytes,NULL,0));
   for(size_t j=0;ok && j<i;++j) ok=d->id!=s->documents[j].id && !xidePathEqual(d->path,s->documents[j].path) && !xidePathLexicalEqual(d->path,s->documents[j].path);
   if(!ok) break;
-  c_input* b=&s->documents[s->count++]; b->id=d->id; b->version=d->version; b->path=xidePathResolveLexical(NULL,d->path); b->uri=b->path ? xideLspPathToUri(b->path,e) : NULL; b->text=ccopy(d->text); ok=b->path && b->uri && b->text; total+=bytes;
+  c_input* b=&s->documents[s->count++]; b->id=d->id; b->version=d->version; b->wire=1; b->path=xidePathResolveLexical(NULL,d->path); b->uri=b->path ? xideLspPathToUri(b->path,e) : NULL; b->text=ccopy(d->text); ok=b->path && b->uri && b->text; total+=bytes;
  }
- if(ok) ok=ccommandMap(s,commands,&s->commands) && copenBudget(s) && cdraftOverlay(s);
- const char* args[]={"--background-index=0","--enable-config=0","--clang-tidy=0","--use-dirty-headers=1","--header-insertion=never","--header-insertion-decorators=0","--completion-style=detailed","--function-arg-placeholders=0","--pch-storage=memory","--log=error","--limit-results=4096","-j=2","--completion-parse=always","--skip-preamble-build=1"};
- /* clangd 23's precompiled forced header can reapply command-line macros
-    after a header's undef/redefine. Parse forced-header sessions without PCH;
-    ordinary sessions retain the existing preamble behavior. */
- int forced=0;
- for(size_t i=0;ok && !forced && i<xrtValueCount(commands);++i) {
-  const xvalue* row=cget(xrtValueArrayGet(commands,i),"arguments");
-  for(size_t j=1;j<xrtValueCount(row);++j) { const char* arg=cstring(xrtValueArrayGet(row,j)); if(arg && (!strcmp(arg,"-include") || !strcmp(arg,"-imacros"))) { forced=1; break; } }
- }
- xide_language_client_spec spec={clangd,directory,args,sizeof(args)/sizeof(*args)-(forced && !completion ? 0 : 1)};
+ if(ok) ok=ccommandMap(s,commands,&s->commands) && cppDatabase(s,directory,commands) && copenBudget(s);
+ xrtValueRelease(s->commands); s->commands=NULL;
+ const char* args[]={"--log-level","error","--log-path","none"};
+ xide_language_client_spec spec={server,s->cache,args,sizeof(args)/sizeof(*args)};
  if(ok) { s->client=xideLanguageClientStartProcess(&spec,e); ok=s->client && cinitialize(s); }
  if(!ok) { xideCSessionDestroy(s); cerror(e,"Invalid C inputs/commands or stdio startup failure."); return NULL; } return s;
 }
-xide_c_session* xideCSessionStart(const char* clangd,const char* directory,const xvalue* commands,const xide_c_document* documents,size_t count,xide_model_error* e)
-{ return startSession(clangd,directory,commands,documents,count,e,0); }
-xide_c_session* xideCSessionStartCompletion(const char* clangd,const char* directory,const xvalue* commands,const xide_c_document* documents,size_t count,xide_model_error* e)
-{ return startSession(clangd,directory,commands,documents,count,e,1); }
+xide_c_session* xideCSessionStart(const char* server,const char* directory,const xvalue* commands,const xide_c_document* documents,size_t count,xide_model_error* e)
+{ return startSession(server,directory,commands,documents,count,e,0); }
+xide_c_session* xideCSessionStartCompletion(const char* server,const char* directory,const xvalue* commands,const xide_c_document* documents,size_t count,xide_model_error* e)
+{ return startSession(server,directory,commands,documents,count,e,1); }
 uint64_t xideCSessionGeneration(const xide_c_session* s) { return s ? s->generation : 0; }
 void xideCSessionSetWake(xide_c_session* s,void (*wake)(void*),void* user) { if(s) { s->wake=wake; s->wakeUser=user; xideLanguageClientSetWake(s->client,wake,user); } }
 enum xide_c_state xideCSessionState(xide_c_session* s,char* error,size_t capacity)
@@ -204,6 +145,41 @@ enum xide_c_state xideCSessionState(xide_c_session* s,char* error,size_t capacit
 int xideCSessionSupports(xide_c_session* s,enum xide_c_query query)
 { return s && query>=XIDE_C_COMPLETION && query<=XIDE_C_SYMBOLS && xideCSessionState(s,NULL,0)==XIDE_C_READY && s->supported[query]; }
 int xideCSessionTracing(const xide_c_session* s) { return s && s->tracing; }
+/* Send only the changed UTF-8 span as a UTF-16 range. Keep the wire revision monotone even across undo. */
+int xideCSessionUpdate(xide_c_session* s,uint64_t id,int version,const char* text,int refresh)
+{
+ if(!s || s->state!=XIDE_C_READY || !text || version<1) return 0;
+ c_input* d=NULL;
+ for(size_t i=0;i<s->count;++i) if(s->documents[i].id==id) d=&s->documents[i];
+ if(!d || d->wire==INT_MAX) return 0;
+ if(!refresh && d->version==version && !strcmp(d->text,text)) return 1;
+ size_t a=0,old=strlen(d->text),now=strlen(text);
+ if(now>8u*1024u*1024u) return 0;
+ if(!refresh) {
+  while(a<old && a<now && d->text[a]==text[a]) ++a;
+  while(a && ((text[a]&0xc0)==0x80 || text[a-1]=='\r')) --a;
+  while(old>a && now>a && d->text[old-1]==text[now-1]) { --old; --now; }
+  while((text[now]&0xc0)==0x80 || (now && text[now-1]=='\r' && text[now]=='\n') ||
+        (old && d->text[old-1]=='\r' && d->text[old]=='\n')) { ++old; ++now; }
+ }
+ char* copy=ccopy(text); int sl=0,sc=0,el=0,ec=0;
+ xvalue *p=xrtValueObject(),*doc=xrtValueObject(),*changes=xrtValueArray(),*change=xrtValueObject(),
+        *range=xrtValueObject(),*start=xrtValueObject(),*end=xrtValueObject();
+ int ok=copy && p && doc && changes && change && range && start && end &&
+   xideLspOffsetToPosition(d->text,(int)a,&sl,&sc) && xideLspOffsetToPosition(d->text,(int)old,&el,&ec) &&
+   cput(start,"line",xrtValueInt(sl+d->lines)) && cput(start,"character",xrtValueInt(sc)) &&
+   cput(end,"line",xrtValueInt(el+d->lines)) && cput(end,"character",xrtValueInt(ec)) &&
+   xrtValueObjectSet(range,csv("start"),start) && xrtValueObjectSet(range,csv("end"),end) &&
+   xrtValueObjectSet(change,csv("range"),range) && cput(change,"text",xrtValueString((xstrview){text+a,now-a})) &&
+   xrtValueArrayAppend(changes,change) && cput(doc,"uri",xrtValueString(csv(d->uri))) &&
+   cput(doc,"version",xrtValueInt(d->wire+1)) && xrtValueObjectSet(p,csv("textDocument"),doc) &&
+   xrtValueObjectSet(p,csv("contentChanges"),changes) && csend(s,"textDocument/didChange",xrtValueRetain(p),0);
+ xrtValueRelease(start); xrtValueRelease(end); xrtValueRelease(range); xrtValueRelease(change);
+ xrtValueRelease(changes); xrtValueRelease(doc); xrtValueRelease(p);
+ if(!ok) { free(copy); return 0; }
+ ++d->wire; d->version=version; free(d->text); d->text=copy;
+ return 1;
+}
 static int cprovider(const xvalue* v)
 { bool b=false; return v && (xrtValueType(v)==XVALUE_OBJECT || (xrtValueGetBool(v,&b) && b)); }
 static int cready(xide_c_session* s,const xvalue* message)
@@ -220,15 +196,6 @@ static int cready(xide_c_session* s,const xvalue* message)
   c_input* d=&s->documents[i]; if(xidePathHasExtension(d->path,".h")!=headers) continue;
   xvalue* p=copenMessage(d); if(!p || !csend(s,"textDocument/didOpen",p,0)) return 0;
  }
- /* Every parse already sees the same immutable VFS batch. Refresh diagnostics
-    at wire revision 2; this notification is not a preamble readiness barrier.
-    Wire revisions are separate from IDE versions; discard revision-1 diags. */
- for(size_t i=0;i<s->count;++i) {
-  xvalue *p=xrtValueObject(),*doc=xrtValueObject(),*changes=xrtValueArray();
-  int ok=p && doc && changes && cput(doc,"uri",xrtValueString(csv(s->documents[i].uri))) && cput(doc,"version",xrtValueInt(2)) && xrtValueObjectSet(p,csv("textDocument"),doc) && xrtValueObjectSet(p,csv("contentChanges"),changes) && cput(p,"forceRebuild",xrtValueBool(true)) && cput(p,"wantDiagnostics",xrtValueBool(true));
-  if(ok) ok=csend(s,"textDocument/didChange",xrtValueRetain(p),0);
-  xrtValueRelease(p); xrtValueRelease(doc); xrtValueRelease(changes); if(!ok) return 0;
- }
  s->state=XIDE_C_READY; return 1;
 }
 int xideCSessionRequest(xide_c_session* s,enum xide_c_query query,uint64_t documentId,int offset,xide_model_error* e)
@@ -239,6 +206,7 @@ int xideCSessionRequest(xide_c_session* s,enum xide_c_query query,uint64_t docum
  int line=0,character=0; if(index<0 || slot<0 || (query!=XIDE_C_SYMBOLS && !xideLspOffsetToPosition(s->documents[index].text,offset,&line,&character))) return cerror(e,"Invalid C document, position or request capacity.");
  xvalue *p=xrtValueObject(),*doc=xrtValueObject(),*position=xrtValueObject();
  int ok=p && doc && position && cput(doc,"uri",xrtValueString(csv(s->documents[index].uri))) && xrtValueObjectSet(p,csv("textDocument"),doc);
+ if(ok && query!=XIDE_C_SYMBOLS) line+=s->documents[index].lines;
  if(ok && query!=XIDE_C_SYMBOLS) ok=cput(position,"line",xrtValueInt(line)) && cput(position,"character",xrtValueInt(character)) && xrtValueObjectSet(p,csv("position"),position);
  static const char* methods[]={"textDocument/completion","textDocument/definition","textDocument/hover","textDocument/documentSymbol"}; int id=++s->nextId;
  if(ok) ok=csend(s,methods[query],xrtValueRetain(p),id);
@@ -346,7 +314,11 @@ int xideCSessionNext(xide_c_session* s,xide_c_event* event)
    s->traceSeen=1; *event=(xide_c_event){.kind=XIDE_C_INPUT_TRACE,.generation=s->generation,.message=message}; return 1;
   } else if(method && !strcmp(method,"textDocument/publishDiagnostics") && s->state==XIDE_C_READY) {
    const xvalue* p=cget(message,"params"); const char* uri=cstring(cget(p,"uri")); char* path=uri ? xideLspUriToPath(uri,NULL) : NULL; int index=path ? cdocument(s,path) : -1; int version=0; free(path);
-   if(index>=0 && cint(cget(p,"version"),&version) && version==2) {
+   if(index>=0 && cint(cget(p,"version"),&version) && version==s->documents[index].wire) {
+    if(!cppRanges(s,cget(p,"diagnostics"),index,0)) {
+     /* A diagnostic in an injected include has no editor range. */
+     if(!cput((xvalue*)p,"diagnostics",xrtValueArray())) { xrtValueRelease(message); continue; }
+    }
     if(!cdiagnostics(&s->documents[index],cget(p,"diagnostics"))) { xrtValueRelease(message); cfailed(s,"Invalid C diagnostic ranges or contents."); return 0; }
     *event=(xide_c_event){.kind=XIDE_C_DIAGNOSTICS,.generation=s->generation,.documentId=s->documents[index].id,.version=s->documents[index].version,.message=message}; return 1;
    }
@@ -356,7 +328,10 @@ int xideCSessionNext(xide_c_session* s,xide_c_event* event)
   } else if(id>1 && s->state==XIDE_C_READY) {
    for(int i=0;i<(int)C_REQUESTS;++i) if(s->requests[i].id==id) {
     c_request request=s->requests[i]; s->requests[i].id=0;
-    if(!cresult(s,&request,message)) { xrtValueRelease(message); cfailed(s,"Invalid C response shape or ranges."); return 0; }
+    if(!cppRanges(s,cget(message,"result"),request.index,0) || !cresult(s,&request,message)) {
+     /* A bad range must never invalidate unrelated requests or block typing. */
+     if(!cput(message,"result",xrtValueNull())) { xrtValueRelease(message); cfailed(s,"Cannot discard invalid C response."); return 0; }
+    }
     c_input* d=&s->documents[request.index]; *event=(xide_c_event){.kind=XIDE_C_RESULT,.generation=s->generation,.query=request.query,.documentId=d->id,.version=d->version,.requestId=id,.message=message}; return 1;
    }
   }
@@ -367,11 +342,13 @@ int xideCSessionNext(xide_c_session* s,xide_c_event* event)
 }
 void xideCEventClear(xide_c_event* event) { if(event) { xrtValueRelease(event->message); xrtValueRelease(event->sourceDefinition); memset(event,0,sizeof(*event)); } }
 void xideCSessionStop(xide_c_session* s)
-{ if(s) { xideLanguageClientStop(s->client); s->client=NULL; cdraftClear(s); s->state=XIDE_C_STOPPED; memset(s->requests,0,sizeof(s->requests)); } }
+{ if(s) { xideLanguageClientStop(s->client); s->client=NULL;  s->state=XIDE_C_STOPPED; memset(s->requests,0,sizeof(s->requests)); } }
 void xideCSessionDestroy(xide_c_session* s)
 {
  if(!s) { return; } xideCSessionStop(s); xrtValueRelease(s->commands);
- for(size_t i=0;i<s->count;++i) { free(s->documents[i].path); free(s->documents[i].uri); free(s->documents[i].text); }
+ for(size_t i=0;i<s->count;++i) { free(s->documents[i].path); free(s->documents[i].uri); free(s->documents[i].text); free(s->documents[i].prefix); }
+ if(s->lease) CloseHandle(s->lease);
+ free(s->cache);
  free(s);
 }
 

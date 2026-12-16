@@ -27,6 +27,8 @@ void xideCCompletionJobDestroy(xide_c_completion_job* job);
 /* Persistent analysis mode; standard LSP events retain their real wire JSON.
    Local tokens and input guards are separate consumer metadata. */
 xide_c_completion_job* xideCAnalysisJobStart(const xide_c_job_spec* spec,xide_model_error* error);
+/* Latest buffer wins. Paths, configuration and XL bridge must be unchanged. */
+int xideCAnalysisJobUpdate(xide_c_completion_job* job,const xide_c_document* docs,size_t count);
 int xideCAnalysisJobSupports(xide_c_completion_job* job,enum xide_c_query query);
 uint64_t xideCAnalysisJobRequest(xide_c_completion_job* job,enum xide_c_query query,uint64_t documentId,int offset);
 void xideCAnalysisJobCancelRequest(xide_c_completion_job* job,uint64_t token);

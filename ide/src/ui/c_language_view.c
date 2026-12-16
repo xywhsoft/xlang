@@ -20,7 +20,7 @@ typedef struct cv_query { uint64_t token,id; uint32_t version; xide_document* do
 typedef struct cv_binding { struct cv_binding* next; xide_app* app; xui_widget editor; xui_widget_event_proc handlers[8]; void* users[8]; } cv_binding;
 struct xide_c_language_view {
  xide_app* app; xide_c_inputs* inputs; xide_c_completion_job *job,*retired[4]; size_t retiredCount;
- uint64_t sequence,due,hoverDue; int paused,activate,ready,received,stopped; unsigned retryCount;
+ uint64_t epoch,sequence,due,hoverDue; int paused,activate,ready,received,stopped; unsigned retryCount;
  xide_c_event diagnostics[64]; size_t eventCount; cv_diag* flat; size_t diagnosticCount;
  xui_widget outline,xlangOutline,hoverPopup,hoverText; cv_symbol* symbols; size_t symbolCount; xvalue *symbolResult,*hoverResult;
  char* outlineTitle; cv_query definition,outlineQuery,hover; int hoverPointer,hoverTheme; xui_font hoverFont; float hoverX,hoverY; cv_binding* bindings;
@@ -57,9 +57,15 @@ static void cvreap(xide_c_language_view* v)
 { for(size_t i=0;i<v->retiredCount;) { if(xideCCompletionJobDone(v->retired[i])) { xideCCompletionJobDestroy(v->retired[i]); v->retired[i]=v->retired[--v->retiredCount]; } else ++i; } }
 static int cvdismiss(xide_c_language_view* v)
 {
+ ++v->epoch;
  cvclearHover(v); cvclearOutline(v); cvclearDiagnostics(v); cvcancelQuery(v,&v->definition); v->ready=0;
  if(v->job) { xideCCompletionJobCancel(v->job); cvreap(v); if(v->retiredCount>=4) return 0; v->retired[v->retiredCount++]=v->job; v->job=NULL; }
  xideCInputsDestroy(v->inputs); v->inputs=NULL; return 1;
+}
+void xideCLanguageViewReset(xide_app* app)
+{
+ xide_c_language_view* v=app ? app->cLanguageView : NULL;
+ if(v && !v->stopped) { cvdismiss(v); v->due=0; v->retryCount=0; v->paused=0; }
 }
 static void cvwake(void* user) { (void)user; xgeRenderRequest(); }
 static int cvbegin(xide_c_language_view* v)
@@ -69,6 +75,14 @@ static int cvbegin(xide_c_language_view* v)
  if(v->inputs) { xide_c_job_spec spec=xideCInputsSpec(v->inputs,v->app->activeDocument,0,cvwake); v->job=xideCAnalysisJobStart(&spec,&e); }
  v->due=0; if(!v->job) { snprintf(v->message,sizeof(v->message),"%s",*e.message ? e.message : "Cannot start C analysis."); v->paused=1; cvdismiss(v); return 0; }
  snprintf(v->message,sizeof(v->message),"C 分析正在同步打开的源码与头文件…"); return 1;
+}
+xide_c_completion_job* xideCLanguageViewCompletion(xide_app* app,uint64_t* epoch)
+{
+ xide_c_language_view* v=app ? app->cLanguageView : NULL;
+ if(!v || v->stopped || v->paused || !cvcurrent(v) ||
+    !xideCAnalysisJobSupports(v->job,XIDE_C_COMPLETION)) return NULL;
+ *epoch=v->epoch;
+ return v->job;
 }
 int xideCLanguageViewCanCheck(xide_app* app)
 { return app && app->cLanguageView && cveligible(app,app->activeDocument); }
@@ -121,7 +135,7 @@ static int cvapplyDiagnostics(xide_c_language_view* v,xide_c_event* events,size_
    const xvalue* position=cvget(cvget(item,"range"),"start"); int line=0,character=0; okay=cvint(cvget(position,"line"),&line) && cvint(cvget(position,"character"),&character);
    size_t length=strlen(inputs[i]->path)+strlen(message)+96; titles[at]=malloc(length); if(!titles[at]) { okay=0; break; }
    snprintf(titles[at],length,"%s:%d:%d · %s",inputs[i]->path,line+1,character+1,message); flat[at]=(cv_diag){inputs[i],start,end};
-   marks[at]=(xui_code_diagnostic_t){.iSize=sizeof(*marks),.tRange={start,end},.iSeverity=severity,.sMessage=message,.sSource="clangd",.iUserData=at}; ++at;
+   marks[at]=(xui_code_diagnostic_t){.iSize=sizeof(*marks),.tRange={start,end},.iSeverity=severity,.sMessage=message,.sSource="cpp_ls",.iUserData=at}; ++at;
   }
  }
  if(okay) {
@@ -129,7 +143,7 @@ static int cvapplyDiagnostics(xide_c_language_view* v,xide_c_event* events,size_
   for(size_t i=0;i<count;++i) { v->diagnostics[i]=events[i]; memset(&events[i],0,sizeof(events[i])); }
   v->eventCount=count; v->sequence=sequence; v->received=(int)count; v->flat=flat; flat=NULL; v->diagnosticCount=total;
   for(size_t i=0;okay && i<count;++i) okay=xuiCodeAnnotationSetDiagnostics(xuiCodeEditGetAnnotations(inputs[i]->document->editor),marks+begin[i],(int)sizes[i])==XUI_OK;
-  char scope[256]; snprintf(scope,sizeof(scope),"C / clangd · 打开文档含未保存内容 · 诊断 %zu/%zu 个文档 · 输入守卫",count,v->inputs->count);
+  char scope[256]; snprintf(scope,sizeof(scope),"C / cpp_ls · 已分析 %zu/%zu 个打开的文档",count,v->inputs->count);
   void* owner=xideTaskViewLanguageProblemsOwner(v->app);
   if(okay && (v->activate || owner==v || (!owner && !xideTaskViewSelected(v->app) && cveligible(v->app,v->app->activeDocument)))) okay=xideTaskViewShowLanguageProblemsRouted(v->app,scope,(const char* const*)titles,total,v->activate,v,cvproblemJump)==XUI_OK;
   if(okay) { v->activate=0; snprintf(v->message,sizeof(v->message),"C 诊断：%zu 项；已接收 %zu/%zu 个文档。",total,count,v->inputs->count); }
@@ -198,9 +212,22 @@ static int cvapplyHover(xide_c_language_view* v,const xvalue* message)
  if(!cvhoverCurrent(v) || xideCCompletionViewActive(v->app) || cvget(message,"error")) return 0;
  const xvalue* result=cvget(message,"result"); if(!result || xrtValueType(result)==XVALUE_NULL) return 0;
  const xvalue* contents=cvget(result,"contents"); const char *kind=cvstr(cvget(contents,"kind")),*text=cvstr(cvget(contents,"value")); int start=0,end=0;
- /* This client negotiates plaintext; never display Markdown as plain content. */
- if(!kind || strcmp(kind,"plaintext") || !text || !*text || strlen(text)>12499 || !cvrange(xuiCodeEditGetText(v->hover.document->editor),cvget(result,"range"),&start,&end) || start>v->hover.offset || v->hover.offset>=end) return 0;
+ if(!kind || (strcmp(kind,"plaintext") && strcmp(kind,"markdown")) || !text || !*text || strlen(text)>12499) return 0;
+ start=v->hover.offset;
+ if(cvget(result,"range") && (!cvrange(xuiCodeEditGetText(v->hover.document->editor),cvget(result,"range"),&start,&end) ||
+    start>v->hover.offset || v->hover.offset>=end)) return 0;
  xvalue* owned=xrtValueDeepClone(result); if(!owned) return 0;
+ if(!strcmp(kind,"markdown")) {
+  char plain[12500]; size_t n=0;
+  while(*text) {
+   if(!strncmp(text,"```",3)) { text+=strcspn(text,"\n"); if(*text) ++text; }
+   else { if(*text!='`') plain[n++]=*text; ++text; }
+  }
+  plain[n]=0;
+  if(!n || !xrtValueObjectSetNew(xrtValueObjectGet(owned,cvsv("contents")),cvsv("value"),xrtValueString(cvsv(plain)))) {
+   xrtValueRelease(owned); return 0;
+  }
+ }
  if(!cvshowHover(v,cvstr(cvget(cvget(owned,"contents"),"value")),start)) { xrtValueRelease(owned); return 0; }
  xrtValueRelease(v->hoverResult); v->hoverResult=owned; return 1;
 }
@@ -372,20 +399,27 @@ void xideCLanguageViewPoll(xide_app* app)
 {
  xide_c_language_view* v=app ? app->cLanguageView : NULL; if(!v || v->stopped) return; cvreap(v);
  xide_document* active=app->activeDocument; int c=xideCInputNamed(active) && !strcmp(active->language,"c"); cvuseOutline(v,c);
- if(v->inputs && !xideCInputsCurrent(v->inputs)) { cvdismiss(v); v->due=v->paused ? 0 : GetTickCount64()+500; snprintf(v->message,sizeof(v->message),"C 输入已变化；旧诊断和语义结果已撤下。"); }
+ if(v->inputs && !xideCInputsCurrent(v->inputs)) {
+  if(xideCInputsRefresh(v->inputs,v->job)) {
+   ++v->epoch; cvclearHover(v); cvclearOutline(v); cvclearDiagnostics(v); cvcancelQuery(v,&v->definition);
+  } else {
+   cvdismiss(v); v->paused=0; v->due=GetTickCount64()+100;
+  }
+ }
  if(v->job) {
   char workerMessage[768]={0}; enum xide_c_job_state state=xideCCompletionJobState(v->job,workerMessage,sizeof(workerMessage));
   if(state>=XIDE_C_JOB_FAILED) { snprintf(v->message,sizeof(v->message),"%s",workerMessage); int retry=state==XIDE_C_JOB_INVALIDATED; cvdismiss(v); v->paused=!retry; unsigned delay=1500u << (v->retryCount<3 ? v->retryCount : 3); if(delay>10000) delay=10000; if(retry && v->retryCount<3) ++v->retryCount; v->due=retry ? GetTickCount64()+delay : 0; }
-  else if(state==XIDE_C_JOB_READY) { if(!v->ready && *workerMessage) snprintf(v->message,sizeof(v->message),"%s",workerMessage); v->ready=1; v->retryCount=0; }
+  else if(state==XIDE_C_JOB_READY) { if(!v->ready) snprintf(v->message,sizeof(v->message),"%s",*workerMessage ? workerMessage : "C / cpp_ls 已连接。"); v->ready=1; v->retryCount=0; }
  }
  if(!v->paused && !v->job && cveligible(app,active)) {
-  if(!v->due) v->due=GetTickCount64()+500;
+  if(!v->due) v->due=GetTickCount64()+100;
   if(GetTickCount64()>=v->due && v->retiredCount<4) cvbegin(v);
  }
  if(!cvcurrent(v)) return;
  uint64_t seq=v->sequence; xide_c_event events[64]={0}; size_t count=0;
  if(xideCAnalysisJobDiagnostics(v->job,&seq,events,64,&count)) {
-  if(!cvapplyDiagnostics(v,events,count,seq)) { snprintf(v->message,sizeof(v->message),"C 诊断无法验证，已撤下本次诊断。"); }
+  if(!count) { cvclearDiagnostics(v); v->sequence=seq; }
+  else if(!cvapplyDiagnostics(v,events,count,seq)) { snprintf(v->message,sizeof(v->message),"C 诊断无法验证，已撤下本次诊断。"); }
   for(size_t i=0;i<count;++i) xideCEventClear(&events[i]);
  }
  if(v->outlineQuery.document && !cvqueryCurrent(v,&v->outlineQuery,0)) cvclearOutline(v);

@@ -17,16 +17,16 @@ static char* cccopy(const char* s) { size_t n=strlen(s)+1; char* p=malloc(n); if
 static int ccput(xvalue* v,const char* k,xvalue* child) { return child && xrtValueObjectSetNew(v,ccsv(k),child); }
 
 typedef struct fixture { const char *directory,*server; HDESK desktop; int started,failed,checks; } fixture;
-#define CHECK(t) do { if(!(t)) { fprintf(stderr,"c_completion_view_test:%d: %s; %s\n",__LINE__,#t,error.message); if(app.cCompletionView) fprintf(stderr,"C state wanted=%d ready=%d count=%d; %s\n",app.cCompletionView->wanted,app.cCompletionView->ready,app.cCompletionView->count,app.cCompletionView->message); if(app.activeDocument) fprintf(stderr,"text [%s]\n",xuiCodeEditGetText(app.activeDocument->editor)); f->failed=1; goto cleanup; } ++f->checks; } while(0)
+#define CHECK(t) do { if(!(t)) { fprintf(stderr,"c_completion_view_test:%d: %s; %s\n",__LINE__,#t,error.message); if(app.cCompletionView) fprintf(stderr,"C state wanted=%d ready=%d count=%d; %s\n",app.cCompletionView->wanted,app.cCompletionView->ready,app.cCompletionView->count,xideCLanguageViewMessage(&app)); if(app.activeDocument) fprintf(stderr,"text [%s]\n",xuiCodeEditGetText(app.activeDocument->editor)); f->failed=1; goto cleanup; } ++f->checks; } while(0)
 static int writeText(const char* p,const char* s) { return xrtFileWriteAtomic(p,(xbytesview){(const unsigned char*)s,strlen(s)}); }
-static int settle(xide_app* a) { if(xuiDispatchPendingEvents(a->context)!=XUI_OK) return 0; xideEditorPoll(a); xideTaskViewPoll(a); xideWorkbenchLayout(a); return xuiLayout(a->context)==XUI_OK && !a->frameError; }
+static int settle(xide_app* a) { if(xuiDispatchPendingEvents(a->context)!=XUI_OK) return 0; xideEditorPoll(a); xideTaskViewPoll(a); xideCLanguageViewPoll(a); xideWorkbenchLayout(a); return xuiLayout(a->context)==XUI_OK && !a->frameError; }
 static int idle(xide_app* a,int ms) { uint64_t until=GetTickCount64()+(uint64_t)ms; do { if(!settle(a)) return 0; Sleep(5); } while(GetTickCount64()<until); return 1; }
 static int key(xide_app* a,int k,uint32_t mods) { return xuiInputKeyDownEx(a->context,k,mods,NULL)==XUI_OK && xuiInputKeyUpEx(a->context,k,mods,NULL)==XUI_OK && settle(a); }
 static int position(xide_app* a,xide_document* d,int offset) { return xideEditorShow(a,d)==XUI_OK && xuiCodeSelectionGotoOffset(xuiCodeEditGetSelection(d->editor),xuiCodeEditGetDocument(d->editor),offset,0)==XUI_OK && xuiSetFocusWidget(a->context,d->editor)==XUI_OK; }
 static int replace(xide_document* d,const char* s) { return xuiCodeDocumentReplace(xuiCodeEditGetDocument(d->editor),0,xuiCodeDocumentGetLength(xuiCodeEditGetDocument(d->editor)),s)==XUI_OK; }
 static int prepare(xide_app* a,xide_document* d,const char* s,const char* token,int prefix) { ccdismiss(a->cCompletionView); const char* p=strstr(s,token); return p && replace(d,s) && position(a,d,(int)(p-s)+prefix) && settle(a); }
 static int waitReady(xide_app* a) { uint64_t until=GetTickCount64()+30000; do { if(!settle(a)) return 0; if(a->cCompletionView->ready) return a->cCompletionView->result!=NULL; if(!a->cCompletionView->wanted) return 0; Sleep(5); } while(GetTickCount64()<until); return 0; }
-static int waitInvalidated(xide_c_completion_view* v) { uint64_t until=GetTickCount64()+6000; do { if(xideCCompletionJobState(v->job,NULL,0)==XIDE_C_JOB_INVALIDATED) return 1; Sleep(5); } while(GetTickCount64()<until); return 0; }
+static int waitInvalidated(xide_c_completion_view* v) { uint64_t until=GetTickCount64()+6000; do { if(!ccowner(v)) return 1; Sleep(5); } while(GetTickCount64()<until); return 0; }
 static int invoke(xide_app* a) { return key(a,XUI_KEY_SPACE,XUI_MOD_CTRL) && waitReady(a); }
 static int has(xide_c_completion_view* v,const char* name) { for(int i=0;i<v->count;++i) if(!strcmp(v->items[i].sFilterText,name)) return 1; return 0; }
 static const char* detail(xide_c_completion_view* v,const char* name) { for(int i=0;i<v->count;++i) if(!strcmp(v->items[i].sFilterText,name)) return v->items[i].sDetail; return ""; }
@@ -104,8 +104,8 @@ static int verify(void* user)
  xide_project* live=&app.workspaceModel.projects[0]; CHECK(xideProjectSetMetadata(live,"Updated","C query invalidation",live->kind,&error) && settle(&app) && !v->result);
  CHECK(invoke(&app) && has(v,"zzResult"));
  app.cServerPath="missing-server.exe"; CHECK(key(&app,XUI_KEY_ENTER,0) && !strcmp(xuiCodeEditGetText(c->editor),local)); app.cServerPath=f->server;
- CHECK(invoke(&app) && has(v,"zzResult")); xideCCompletionJobCancel(v->job);
- CHECK(!xideCCompletionJobResult(v->job) && key(&app,XUI_KEY_ENTER,0) && !strcmp(xuiCodeEditGetText(c->editor),local) && invoke(&app) && has(v,"zzResult"));
+ CHECK(invoke(&app) && has(v,"zzResult")); xideCLanguageViewAction(&app,XIDE_ACTION_CANCEL_CHECK);
+ CHECK(!ccowner(v) && key(&app,XUI_KEY_ENTER,0) && !strcmp(xuiCodeEditGetText(c->editor),local) && xideCLanguageViewAction(&app,XIDE_ACTION_CHECK_CURRENT) && invoke(&app) && has(v,"zzResult"));
  CHECK(crashOwnedServer(f->server));
  CHECK(waitInvalidated(v));
  CHECK(key(&app,XUI_KEY_ENTER,0) && !strcmp(xuiCodeEditGetText(c->editor),local) && !v->result && invoke(&app) && has(v,"zzResult"));
@@ -158,7 +158,7 @@ static int verify(void* user)
  CHECK(xideEditorOpen(&app,xlpath,&error) && settle(&app) && !v->result && !v->wanted); xide_document* xl=app.activeDocument;
  CHECK(prepare(&app,xl,"math.sq","math.sq",7) && !v->wanted);
  CHECK(prepare(&app,c,local,"zzROther",3) && invoke(&app) && xideDocumentSetLanguage(c,"text",&error) && settle(&app) && !v->result && xideDocumentSetLanguage(c,"c",&error));
- for(int i=0;i<8;++i) { CHECK(prepare(&app,c,local,"zzROther",3) && key(&app,XUI_KEY_SPACE,XUI_MOD_CTRL)); CHECK(v->retiredCount<=4); }
+ for(int i=0;i<8;++i) { CHECK(prepare(&app,c,local,"zzROther",3) && key(&app,XUI_KEY_SPACE,XUI_MOD_CTRL)); CHECK(!v->token || ccowner(v)); }
  CHECK(idle(&app,1000) && invoke(&app) && has(v,"zzResult"));
  CHECK(prepare(&app,c,local,"zzROther",3) && key(&app,XUI_KEY_SPACE,XUI_MOD_CTRL)); uint64_t oldId=c->id;
  CHECK(xideEditorClose(&app,c,1,&error) && settle(&app) && !v->result); xide_document* reused=xideDocumentNew(&app.documents,"c",&error);

@@ -12,6 +12,7 @@ typedef struct xide_c_inputs {
 } xide_c_inputs;
 int xideCInputNamed(xide_document* document);
 xide_c_inputs* xideCInputsCapture(xide_app* app,xide_document* root,xide_model_error* error);
+int xideCInputsRefresh(xide_c_inputs* inputs,xide_c_completion_job* job);
 int xideCInputsCurrent(xide_c_inputs* inputs);
 xide_c_input* xideCInputsPath(xide_c_inputs* inputs,const char* path);
 xide_c_input* xideCInputsXlangPath(xide_c_inputs* inputs,const char* path);

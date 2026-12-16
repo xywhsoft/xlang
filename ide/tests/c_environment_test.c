@@ -135,7 +135,7 @@ int main(int argc,char** argv)
   CHECK(xrtValueGetString(get(get(get(value,"result"),"contents"),"value"),&text) && strstr(text.Data,"xl_add") && strstr(text.Data,"int")); xrtValueRelease(value); value=NULL; xideCCompletionJobDestroy(job); job=NULL;
   const char* build[]={"build",manifest,"-o",output}; CHECK(run(argv[3],root,log,build,4) && xidePathExists(output) && run(output,root,log,NULL,0));
  }
- printf("c_environment_test passed: %d assertions; active C inputs, validation transaction, unknown fields, save-as paths%s%s; evidence %s\n",assertions,argc>=3 ? ", real clangd macros/prelude/unsaved overlay and invalidation" : "; real C provider gate omitted",argc==4 ? ", exact xlang C ABI header and real mixed build/run" : "",root);
+ printf("c_environment_test passed: %d assertions; active C inputs, validation transaction, unknown fields, save-as paths%s%s; evidence %s\n",assertions,argc>=3 ? ", real cpp_ls macros/prelude/unsaved overlay and invalidation" : "; real C provider gate omitted",argc==4 ? ", exact xlang C ABI header and real mixed build/run" : "",root);
 cleanup:
  xideCCompletionJobDestroy(job); xrtValueRelease(commands); xrtValueRelease(value); xrtValueRelease(before); xrtValueRelease(after); xideProjectClear(&p); xideProjectClear(&copy);
  for(size_t i=0;i<ownedCount;++i) free(owned[i]);

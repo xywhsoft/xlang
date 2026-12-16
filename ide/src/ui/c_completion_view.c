@@ -2,7 +2,7 @@
 #if XIDE_ENABLE_C_LSP
 #include "ui/c_completion_view.h"
 #include "services/c_completion_job.h"
-#include "ui/c_analysis_inputs.h"
+#include "ui/c_language_view.h"
 #include "services/c_commands.h"
 #include "platform/path.h"
 #include "platform/file_watch.h"
@@ -15,12 +15,10 @@
 #include <math.h>
 #define CCV_DOCS 64u
 #define CCV_ITEMS 4096u
-typedef xide_c_input ccv_input;
 typedef struct ccv_binding { struct ccv_binding* next; xide_app* app; xui_widget editor; xui_widget_event_proc handlers[5]; void* users[5]; } ccv_binding;
 struct xide_c_completion_view {
- xide_app* app; xide_c_completion_job *job,*retired[4]; size_t retiredCount;
- xide_c_inputs* batch; ccv_input* inputs; size_t inputCount; xvalue *model,*result;
- char *server,*override; char message[768]; xide_document* document; uint64_t id,due; uint32_t version;
+ xide_app* app; uint64_t epoch,token;
+ xvalue* result; char *bundled,*override; xide_document* document; uint64_t id,due; uint32_t version;
  int offset,wanted,pending,ready,start,end,sawOpen,refreshing,collectEligible;
  xui_code_completion_item_t* items; const char** names; int count;
  xui_code_text_edit_t edit; char editText[513]; ccv_binding* bindings;
@@ -33,7 +31,17 @@ static int ccint(const xvalue* v,int* out) { int64 n=0; if(!v || !xrtValueGetInt
 static int ccident(unsigned char c) { return c>=128 || isalnum(c) || c=='_'; }
 static int ccnamed(xide_document* d) { return d && d->open && d->path && (xidePathHasExtension(d->path,".c") || xidePathHasExtension(d->path,".h")); }
 const char* xideCCompletionViewServer(xide_app* app)
-{ return app && app->cCompletionView && app->cCompletionView->override ? app->cCompletionView->override : app && app->cServerPath ? app->cServerPath : app ? app->preferences.cServer : NULL; }
+{
+ if(!app || !app->cCompletionView) return NULL;
+ if(app->cCompletionView->override) return app->cCompletionView->override;
+ if(app->cServerPath) return app->cServerPath;
+ const char* saved=app->preferences.cServer;
+ if(saved && *saved) {
+  const char* file=strrchr(saved,'/');
+  if(_stricmp(file ? file+1 : saved,"clangd.exe")) return saved;
+ }
+ return app->cCompletionView->bundled;
+}
 static int ccusable(xide_app* app,xide_document* d)
 {
  return ccnamed(d) && !strcmp(d->language,"c") && !strcmp(xuiCodeEditGetLanguage(d->editor),"c") && !xuiCodeEditIsReadonly(d->editor) && xuiCodeSelectionGetCount(xuiCodeEditGetSelection(d->editor))==1 && (!d->externalState || d->externalState==XIDE_WATCH_MISSING) && !xideActionsHasModal(app) && xideCCompletionViewServer(app);
@@ -43,34 +51,22 @@ static int cccontext(xide_c_completion_view* v,int accepting)
  xide_document* d=v->document; xui_code_selection_t s={0};
  return v->wanted && d && v->app->activeDocument==d && ccusable(v->app,d) && d->id==v->id && v->version==xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(d->editor)) && xuiGetFocusWidget(v->app->context)==d->editor && xuiCodeSelectionGetState(xuiCodeEditGetSelection(d->editor),&s)==XUI_OK && s.iCaretOffset==v->offset && (s.iAnchorOffset==s.iCaretOffset || (accepting && s.iAnchorOffset==v->start));
 }
-static int ccinputsCurrent(xide_c_completion_view* v)
-{ return v->batch && xideCInputsCurrent(v->batch); }
-static void ccreap(xide_c_completion_view* v)
+static xide_c_completion_job* ccowner(xide_c_completion_view* v)
 {
- for(size_t i=0;i<v->retiredCount;) { if(xideCCompletionJobDone(v->retired[i])) { xideCCompletionJobDestroy(v->retired[i]); v->retired[i]=v->retired[--v->retiredCount]; } else ++i; }
+ uint64_t epoch=0;
+ xide_c_completion_job* job=xideCLanguageViewCompletion(v->app,&epoch);
+ return job && epoch==v->epoch ? job : NULL;
 }
 static void ccclear(xide_c_completion_view* v)
 {
- if(v->document && v->document->editor) xuiCodeEditCancelCompletion(v->document->editor);
+ if(v->result && v->document && v->document->editor) xuiCodeEditCancelCompletion(v->document->editor);
  free(v->items); free(v->names); v->items=NULL; v->names=NULL; v->count=v->collectEligible=0; xrtValueRelease(v->result); v->result=NULL;
 }
 static int ccdismiss(xide_c_completion_view* v)
 {
  ccclear(v); v->wanted=v->pending=v->ready=v->sawOpen=0; v->repeat=NULL;
- if(v->job) { xideCCompletionJobCancel(v->job); ccreap(v); if(v->retiredCount>=4) return 0; v->retired[v->retiredCount++]=v->job; v->job=NULL; }
- xideCInputsDestroy(v->batch); v->batch=NULL; v->inputs=NULL; v->inputCount=0; v->model=NULL; v->server=NULL; return 1;
-}
-static void ccwake(void* user) { (void)user; xgeRenderRequest(); }
-static int ccbegin(xide_c_completion_view* v)
-{
- if(!cccontext(v,0) || v->retiredCount>=4) return 0;
- xide_model_error e={0}; v->batch=xideCInputsCapture(v->app,v->document,&e);
- if(v->batch) {
-  v->inputs=v->batch->items; v->inputCount=v->batch->count; v->model=v->batch->model; v->server=v->batch->server;
-  xide_c_job_spec spec=xideCInputsSpec(v->batch,v->document,v->offset,ccwake); v->job=xideCCompletionJobStart(&spec,&e);
- }
- snprintf(v->message,sizeof(v->message),"%s",*e.message ? e.message : v->job ? "" : "C/xlang analysis inputs/configuration are ambiguous, conflicting or exceed capacity.");
- return v->job!=NULL;
+ if(v->token) xideCAnalysisJobCancelRequest(ccowner(v),v->token);
+ v->token=v->epoch=0; return 1;
 }
 void xideCCompletionViewRequest(xide_app* app,xui_widget editor,int offset,int force)
 {
@@ -83,7 +79,7 @@ void xideCCompletionViewRequest(xide_app* app,xui_widget editor,int offset,int f
   for(int i=0;i<count && i<8;++i) if(tokens[i].iKind==XUI_CODE_TOKEN_COMMENT || tokens[i].iKind==XUI_CODE_TOKEN_STRING || tokens[i].iKind==XUI_CODE_TOKEN_CHAR || tokens[i].iKind==XUI_CODE_TOKEN_ERROR) return;
  }
  uint32_t version=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(editor));
- if(!force && v->wanted && v->document==d && v->id==d->id && v->version==version && v->offset==offset && (!v->inputCount || ccinputsCurrent(v))) return;
+ if(!force && v->wanted && v->document==d && v->id==d->id && v->version==version && v->offset==offset && (!v->epoch || ccowner(v))) return;
  if(!ccdismiss(v)) return;
  v->document=d; v->id=d->id; v->version=version; v->offset=offset; v->wanted=v->pending=1; v->due=GetTickCount64()+(force ? 0 : 80); xgeRenderRequest();
 }
@@ -91,7 +87,7 @@ static int cccompare(const void* a,const void* b) { return strcmp(*(const char* 
 static int ccname(const char* text) { size_t n=text ? strlen(text) : 0; if(!n || n>512 || ((unsigned char)text[0]<128 && !isalpha((unsigned char)text[0]) && text[0]!='_')) return 0; for(size_t i=0;i<n;++i) if(!ccident((unsigned char)text[i])) return 0; return 1; }
 static int ccapply(xide_c_completion_view* v,const xvalue* message)
 {
- if(!cccontext(v,0) || !ccinputsCurrent(v) || ccget(message,"error")) return 0;
+ if(!cccontext(v,0) || !ccowner(v) || ccget(message,"error")) return 0;
  const xvalue* result=ccget(message,"result"); const xvalue* list=xrtValueType(result)==XVALUE_ARRAY ? result : ccget(result,"items");
  if(!list || xrtValueType(list)!=XVALUE_ARRAY || xrtValueCount(list)>CCV_ITEMS) return 0;
  const char* text=xuiCodeEditGetText(v->document->editor); int start=v->offset,end=v->offset;
@@ -100,6 +96,7 @@ static int ccapply(xide_c_completion_view* v,const xvalue* message)
  size_t n=xrtValueCount(list); xui_code_completion_item_t* items=calloc(n ? n : 1,sizeof(*items)); const char** names=calloc(n ? n : 1,sizeof(*names)); xide_lsp_position* positions=calloc(n ? 2*n : 1,sizeof(*positions)); int okay=items && names && positions;
  for(size_t i=0;okay && i<n;++i) {
   const xvalue* item=xrtValueArrayGet(list,i); const xvalue* edit=ccget(item,"textEdit"); const char *label=ccstr(ccget(item,"label")),*insert=ccstr(ccget(edit,"newText")),*filter=ccstr(ccget(item,"filterText")),*detail=ccstr(ccget(item,"detail")),*sort=ccstr(ccget(item,"sortText")); int format=1;
+  if(!filter) filter=label;
   okay=label && *label && strlen(label)<=512 && insert && *insert && strlen(insert)<=512 && !strpbrk(insert,"\r\n") && filter && ccname(filter) && (!ccget(item,"detail") || (detail && strlen(detail)<=8192)) && (!ccget(item,"sortText") || (sort && strlen(sort)<=512)) && (!ccget(item,"insertTextFormat") || (ccint(ccget(item,"insertTextFormat"),&format) && format==1)) && (!ccget(item,"additionalTextEdits") || (xrtValueType(ccget(item,"additionalTextEdits"))==XVALUE_ARRAY && xrtValueCount(ccget(item,"additionalTextEdits"))==0));
   if(okay) okay=ccint(ccget(ccget(ccget(edit,"range"),"start"),"line"),&positions[2*i].line) && ccint(ccget(ccget(ccget(edit,"range"),"start"),"character"),&positions[2*i].character) && ccint(ccget(ccget(ccget(edit,"range"),"end"),"line"),&positions[2*i+1].line) && ccint(ccget(ccget(ccget(edit,"range"),"end"),"character"),&positions[2*i+1].character);
   if(okay) { items[i]=(xui_code_completion_item_t){0}; items[i].iSize=sizeof(items[i]); items[i].sLabel=label; items[i].sInsertText=insert; items[i].sFilterText=filter; items[i].sDetail=detail ? detail : ""; items[i].sSortText=sort ? sort : ""; items[i].iSortOrder=(int)i; items[i].iUserData=(intptr_t)i; names[i]=filter; }
@@ -121,17 +118,24 @@ static void ccreveal(xide_c_completion_view* v,xui_widget widget)
 }
 void xideCCompletionViewPoll(xide_app* app)
 {
- xide_c_completion_view* v=app ? app->cCompletionView : NULL; if(!v) return; ccreap(v);
+ xide_c_completion_view* v=app ? app->cCompletionView : NULL; if(!v) return;
  if(v->repeat) { xui_widget editor=v->repeat; uint64_t id=v->repeatId; int offset=v->repeatOffset; v->repeat=NULL; if(app->activeDocument && app->activeDocument->id==id && app->activeDocument->editor==editor) xideCCompletionViewRequest(app,editor,offset,0); }
- if(!v->wanted) { if(v->job) ccdismiss(v); return; }
- if(!cccontext(v,0) || (v->inputCount && !ccinputsCurrent(v))) { ccdismiss(v); return; }
+ if(!v->wanted) return;
+ if(!cccontext(v,0) || (v->epoch && !ccowner(v))) { ccdismiss(v); return; }
  int open=xuiCodeEditIsCompletionOpen(v->document->editor); if(v->sawOpen && !open) { ccdismiss(v); return; } if(open) v->sawOpen=1;
- if(v->pending) { if(GetTickCount64()<v->due || v->retiredCount>=4) { xgeRenderRequest(); return; } v->pending=0; if(!ccbegin(v)) { ccdismiss(v); return; } }
- if(!v->job) return;
- enum xide_c_job_state state=xideCCompletionJobState(v->job,v->message,sizeof(v->message));
- if(state>=XIDE_C_JOB_FAILED) { ccdismiss(v); return; }
- if(state==XIDE_C_JOB_READY && !v->ready) {
-  v->ready=1; xvalue* result=xideCCompletionJobResult(v->job);
+ if(v->pending) {
+  if(GetTickCount64()<v->due) return;
+  xide_c_completion_job* job=xideCLanguageViewCompletion(app,&v->epoch);
+  if(!job) { if(GetTickCount64()-v->due>30000) ccdismiss(v); return; }
+  v->pending=0;
+  v->token=xideCAnalysisJobRequest(job,XIDE_C_COMPLETION,v->id,v->offset);
+  if(!v->token) { ccdismiss(v); return; }
+ }
+ if(v->token && !v->ready) {
+  xide_c_event event={0};
+  if(!xideCAnalysisJobTake(ccowner(v),v->token,&event)) return;
+  v->token=0; v->ready=1;
+  xvalue* result=event.message; event.message=NULL; xideCEventClear(&event);
   if(result && ccapply(v,result) && v->count) {
    v->refreshing=1; xuiCodeEditShowCompletion(v->document->editor); v->refreshing=0; ccreveal(v,xuiCodeEditGetCompletionPopupWidget(v->document->editor));
    if(v->end>v->offset) xuiCodeEditClearInlineCompletion(v->document->editor);
@@ -143,7 +147,7 @@ int xideCCompletionViewCollect(xide_app* app,xui_widget editor,int offset,xui_co
 {
  xide_c_completion_view* v=app ? app->cCompletionView : NULL; if(!v || !count) return XUI_OK; v->collectEligible=0;
  if(!v->refreshing) xideCCompletionViewRequest(app,editor,offset,0);
- if(!v->result || !v->document || v->document->editor!=editor || offset!=v->offset || !cccontext(v,0) || !ccinputsCurrent(v) || xideCCompletionJobState(v->job,NULL,0)!=XIDE_C_JOB_READY) return XUI_OK;
+ if(!v->result || !v->document || v->document->editor!=editor || offset!=v->offset || !cccontext(v,0) || !ccowner(v)) return XUI_OK;
  v->collectEligible=1; for(int i=0;i<v->count;++i) { if(items && *count<capacity) items[*count]=v->items[i]; if(!items || *count<capacity) ++*count; } return XUI_OK;
 }
 int xideCCompletionViewHasName(xide_app* app,xui_widget editor,const char* name)
@@ -159,7 +163,7 @@ int xideCCompletionViewInput(xide_app* app,xui_widget editor,const xui_code_inpu
   if(!matched || event->iTextSize>512) return XUI_OK;
   memcpy(v->editText,event->sText,(size_t)event->iTextSize); v->editText[event->iTextSize]=0;
   action->iFlags=XUI_CODE_INPUT_ACTION_CONSUME|XUI_CODE_INPUT_ACTION_SET_SELECTION|XUI_CODE_INPUT_ACTION_CLOSE_ASSIST; action->iSelectionAnchor=action->iSelectionCaret=event->tSelectionBefore.iCaretOffset;
-  if(v->result && xideCCompletionJobState(v->job,NULL,0)==XIDE_C_JOB_READY && cccontext(v,1) && ccinputsCurrent(v) && event->iDocumentVersion==v->version && event->tSelectionBefore.iAnchorOffset==v->start && event->tSelectionBefore.iCaretOffset==v->offset) {
+  if(v->result && cccontext(v,1) && ccowner(v) && event->iDocumentVersion==v->version && event->tSelectionBefore.iAnchorOffset==v->start && event->tSelectionBefore.iCaretOffset==v->offset) {
    v->edit=(xui_code_text_edit_t){sizeof(v->edit),{v->start,v->end},v->editText}; action->pEdits=&v->edit; action->iEditCount=1; action->iFlags|=XUI_CODE_INPUT_ACTION_APPLY_EDITS; action->iSelectionAnchor=action->iSelectionCaret=v->start+event->iTextSize;
   } return XUI_OK;
  }
@@ -189,23 +193,29 @@ int xideCCompletionViewBindEditor(xide_app* app,xui_widget editor)
 int xideCCompletionViewAction(xide_app* app,int action)
 {
  (void)action;if(!app || !app->cCompletionView) return 0;
- char* server=xideMessageChoosePath(app,XUI_FILE_DIALOG_MODE_OPEN_FILE,"选择 clangd C 语言服务器","可执行程序|*.exe;*|所有文件|*.*",app->cCompletionView->override,NULL,UINT64_C(721),0);
- if(server) { xide_model_error e={0};if(xideSettingsSetCServer(&app->preferences,server,&e)) { ccdismiss(app->cCompletionView);free(app->cCompletionView->override);app->cCompletionView->override=server;server=NULL; } else xideMessageShow(app,"C 语言服务器设置",e.message,XUI_MSGBOX_ICON_WAR);free(server); }
+ char* server=xideMessageChoosePath(app,XUI_FILE_DIALOG_MODE_OPEN_FILE,"选择 cpp_ls C 语言服务器","可执行程序|*.exe;*|所有文件|*.*",app->cCompletionView->override,NULL,UINT64_C(721),0);
+ if(server) { xide_model_error e={0};if(xideSettingsSetCServer(&app->preferences,server,&e)) { ccdismiss(app->cCompletionView);free(app->cCompletionView->override);app->cCompletionView->override=server;server=NULL;xideCLanguageViewReset(app); } else xideMessageShow(app,"C 语言服务器设置",e.message,XUI_MSGBOX_ICON_WAR);free(server); }
  return 1;
 }
-int xideCCompletionViewCreate(xide_app* app) { app->cCompletionView=calloc(1,sizeof(*app->cCompletionView)); if(app->cCompletionView) app->cCompletionView->app=app; return app->cCompletionView ? XUI_OK : XUI_ERROR_OUT_OF_MEMORY; }
+int xideCCompletionViewCreate(xide_app* app)
+{
+ xide_c_completion_view* v=calloc(1,sizeof(*v));
+ if(!v) return XUI_ERROR_OUT_OF_MEMORY;
+ v->app=app; app->cCompletionView=v;
+ char* root=xideCppLsRuntime();
+ char* path=root ? xidePathResolveLexical(root,"data/cpp_ls/cpp_ls.exe") : NULL;
+ if(path && xidePathExists(path)) v->bundled=path; else free(path);
+ free(root);
+ return XUI_OK;
+}
 void xideCCompletionViewStop(xide_app* app)
 {
- xide_c_completion_view* v=app ? app->cCompletionView : NULL; if(!v) return; ccdismiss(v); xideCCompletionJobDestroy(v->job); v->job=NULL;
- for(size_t i=0;i<v->retiredCount;++i) xideCCompletionJobDestroy(v->retired[i]);
- v->retiredCount=0;
+ if(app && app->cCompletionView) ccdismiss(app->cCompletionView);
 }
 void xideCCompletionViewDestroy(xide_app* app)
 {
  xide_c_completion_view* v=app ? app->cCompletionView : NULL; if(!v) return;
- xideCCompletionJobDestroy(v->job); for(size_t i=0;i<v->retiredCount;++i) xideCCompletionJobDestroy(v->retired[i]);
- for(size_t i=0;i<v->inputCount;++i) { free(v->inputs[i].path); free(v->inputs[i].text); free(v->inputs[i].language); }
- free(v->server); free(v->override); free(v->items); free(v->names); xrtValueRelease(v->model); xrtValueRelease(v->result);
+ free(v->bundled); free(v->override); free(v->items); free(v->names); xrtValueRelease(v->result);
  while(v->bindings) { ccv_binding* next=v->bindings->next; free(v->bindings); v->bindings=next; } free(v); app->cCompletionView=NULL;
 }
 

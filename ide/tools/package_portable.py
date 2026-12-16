@@ -158,11 +158,16 @@ def pe_imports(path):
 
 def check_core(root, with_c_lsp=False, with_console=False):
     inventory = {}
-    for name in (*CORE, *(("xlang_ide_console.exe",) if with_console else ()), *(("toolchains/clangd/bin/clangd.exe",) if with_c_lsp else ())):
+    service = "data/cpp_ls/cpp_ls.exe" if (Path(root)/"data/cpp_ls/cpp_ls.exe").is_file() else "toolchains/clangd/bin/clangd.exe"
+    for name in (*CORE, *(("xlang_ide_console.exe",) if with_console else ()), *((service,) if with_c_lsp else ())):
         path = Path(root) / name
         plain(path)
         imports = pe_imports(path)
         for dependency in imports:
+            # The out-of-process MSVC build uses the system Visual C++ runtime.
+            if name == "data/cpp_ls/cpp_ls.exe" and (dependency.lower().startswith("api-ms-win-") or
+                    dependency.lower() in {"vcruntime140.dll","vcruntime140_1.dll", "bcryptprimitives.dll", "psapi.dll"}):
+                continue
             if dependency in SYSTEM_DLLS:
                 continue
             nearby = path.parent / dependency
@@ -172,12 +177,19 @@ def check_core(root, with_c_lsp=False, with_console=False):
     return inventory
 
 def check_features(manifest, paths):
-    enabled = manifest.get("features", {}).get("cLsp", "clangd" in manifest.get("toolchains", {}))
+    providers = {"cpp_ls", "clangd"}.intersection(manifest.get("toolchains", {}))
+    enabled = manifest.get("features", {}).get("cLsp", bool(providers))
     require(type(enabled) is bool, "Invalid C LSP feature flag")
     if enabled:
-        require("toolchains/clangd/bin/clangd.exe" in paths, "C LSP runtime missing")
+        if "cpp_ls" in providers:
+            require(len(providers) == 1 and not any(p.casefold().startswith("toolchains/clangd/") for p in paths), "Mixed C server toolchains")
+            require({"data/cpp_ls/cpp_ls.exe", "include/cpp_ls/stdio.h", "include/cpp_ls/time.h",
+                     "notices/cpp_ls/LICENSE"}.issubset(paths), "cpp_ls runtime incomplete")
+        else:
+            require("toolchains/clangd/bin/clangd.exe" in paths, "C LSP runtime missing")  # historical ZIP
     else:
-        require("clangd" not in manifest.get("toolchains", {}), "Disabled C LSP has a server toolchain")
+        require(not any(p.casefold().startswith(("data/cpp_ls/","notices/cpp_ls/","include/cpp_ls/")) for p in paths), "Unexpected cpp_ls assets")
+        require(not providers, "Disabled C LSP has a server toolchain")
         require(not any(p.casefold().startswith(("toolchains/clangd/", "sources/clangd-adaptation/", "notices/clangd/", "provenance/clangd-adaptation/")) or p.casefold()=="provenance/clangd-inputs.json" for p in paths), "Disabled C LSP has server assets")
     return enabled
 
@@ -357,10 +369,8 @@ def assemble(args):
         release, current_build, current_build_hash = current_build_release(ide, build_report)
     with_c_lsp = bool(getattr(args, "with_c_lsp", False))
     compiler = Path(args.compiler_root).absolute(); plain(compiler, True)
-    server = None
-    if with_c_lsp:
-        require(getattr(args, "c_server_root", None) and getattr(args, "c_server_manifest", None), "Optional C LSP needs an explicit server and manifest")
-        server = Path(args.c_server_root).absolute(); plain(server, True)
+    if current_build and "cLspEnabled" in current_build:
+        require(current_build["cLspEnabled"] == with_c_lsp, "Build and package C LSP features differ")
     dist = ide / "dist"
     if dist.exists():
         plain(dist, True)
@@ -373,8 +383,6 @@ def assemble(args):
         if parent.exists():
             plain(parent, True)
     compiler_info, compiler_base, compiler_expected, expected_c = expected_inputs(args.compiler_manifest, compiler)
-    if with_c_lsp:
-        server_info, server_base, _, expected_s = expected_inputs(args.c_server_manifest, server)
     source_plan = []
     destinations = set()
     def add(source, target, digest=None):
@@ -409,22 +417,23 @@ def assemble(args):
         add(ide / row["path"], row["path"], row["sha256"])
     compiler_files = [compiler/name for name in ("xl.exe", "xl.dll", "xlc.dll")]
     for directory in ("include", "extlibs"):
-        compiler_files += tree(compiler/directory)
+        compiler_files += [p for p in tree(compiler/directory) if not p.relative_to(compiler).as_posix().startswith("include/cpp_ls/")]
     for source in compiler_files:
         rel = source.relative_to(compiler).as_posix()
         require(rel in expected_c, f"Compiler runtime file is not in frozen manifest: {rel}")
         add(source, rel, expected_c[rel])
     # Files removed from selected runtime trees must be detected as well as added ones.
     selected_c = {p.relative_to(compiler).as_posix() for p in compiler_files}
-    frozen_c = {p for p in expected_c if p in ("xl.exe", "xl.dll", "xlc.dll") or p.startswith(("include/", "extlibs/"))}
+    frozen_c = {p for p in expected_c if not p.startswith("include/cpp_ls/") and (p in ("xl.exe", "xl.dll", "xlc.dll") or p.startswith(("include/", "extlibs/")))}
     require(selected_c == frozen_c, "Frozen compiler runtime inventory differs")
     if with_c_lsp:
-        server_files = [server/"LICENSE.TXT", *tree(server/"bin"), *tree(server/"lib")]
-        selected_s = {p.relative_to(server).as_posix() for p in server_files}
-        require(selected_s == set(expected_s), "Frozen clangd runtime inventory differs")
-        for source in server_files:
-            rel = source.relative_to(server).as_posix()
-            add(source, "toolchains/clangd/"+rel, expected_s[rel])
+        from install_cpp_ls import VERSION, EXE_SHA, LICENSE_SHA
+        add(release/"data/cpp_ls/cpp_ls.exe", "data/cpp_ls/cpp_ls.exe", EXE_SHA)
+        add(release/"notices/cpp_ls/LICENSE", "notices/cpp_ls/LICENSE", LICENSE_SHA)
+        tcc = ide.parent/"res/tcc/win64/x86_64/include"
+        for header in tree(tcc):
+            target = "include/cpp_ls/" + header.relative_to(tcc).as_posix()
+            add(release/target, target, sha(header))
     add(sdk/"sdk_manifest.json", "provenance/sdk_manifest.json")
     add(sdk/"xge-source-files.json", "provenance/xge-source-files.json")
     # Preserve the matched SDK's own source-build and patch provenance.
@@ -439,9 +448,10 @@ def assemble(args):
         add(build_report, 'provenance/ide-source-build-report.json', current_build_hash)
 
     add(args.compiler_manifest, "provenance/compiler-inputs.json")
-    if with_c_lsp:
-        add(args.c_server_manifest, "provenance/clangd-inputs.json")
     notices = []
+    if with_c_lsp:
+        notices.append({"path":"notices/cpp_ls/LICENSE", "version":VERSION, "license":"MIT",
+                        "source":"https://github.com/CppCXY/cpp_ls/releases/tag/" + VERSION})
     notices.append({"path": "data/fonts/LICENSE", "copyright": "data/fonts/COPYRIGHT.txt",
                     "provenance": "data/fonts/source.json", "status": "pinned-unmodified-OFL-font"})
     notices.append({"path": "data/fonts/Consolas-with-Yahei_Nerd_Font.ttf",
@@ -465,9 +475,7 @@ def assemble(args):
         add=add, load_json=load_json, plain=plain, safe_name=safe_name, sha=sha, require=require, max_files=MAX_FILES)
     c_server_materials = {"enabled": False, "inputTraceProtocol": 0}
     if with_c_lsp:
-        from c_server_materials import collect_c_server_materials
-        c_server_materials = collect_c_server_materials(server_info, server_base, expected_s,
-            add=add, load_json=load_json, plain=plain, safe_name=safe_name, sha=sha, require=require)
+        c_server_materials.update(enabled=True, provider="cpp_ls", version=VERSION)
     require(len(source_plan) < MAX_FILES and sum(p[3] for p in source_plan) <= MAX_TOTAL, "Package input budget exceeded")
     destination.parent.mkdir(parents=True, exist_ok=True)
     stage = destination.parent / (".portable-stage-" + uuid.uuid4().hex)
@@ -489,7 +497,7 @@ def assemble(args):
     development_descriptor = {"directory": "../development-materials", "manifest": "materials-manifest.json", "sha256": sha(development/"materials-manifest.json")}
     settings = {"format": "xlang-ide-settings-1", "toolchain": {"compiler": "../xl.exe"}}
     if with_c_lsp:
-        settings["toolchain"]["cServer"] = "../toolchains/clangd/bin/clangd.exe"
+        settings["toolchain"]["cServer"] = "../data/cpp_ls/cpp_ls.exe"
     (payload/"option").mkdir()
     write_json(payload/"option/settings.json", settings)
     write_json(payload/"notices/material-index.json", {
@@ -508,8 +516,9 @@ def assemble(args):
     if not with_c_lsp:
         quickstart = quickstart.replace("在 C 导出调用处使用 F12 可定位 xlang 声明。", "xlang 由 xlangs.exe 提供语言服务；C 保留语法编辑和编译运行，不启用 C LSP。")
         quickstart = quickstart.replace("包内 xlang 与 clangd 工具", "包内 xlang 工具")
-    if c_server_materials['inputTraceProtocol'] == 1:
-        quickstart += '\n默认 C 语言服务器带实际输入观察扩展：已读取的间接头文件、缺失探测和搜索候选变化会撤下旧语义结果，再重新分析。未列入项目的已观察头可用 F12 打开。可在偏好中选择普通 clangd；它继续使用显式输入守护。sources/clangd-adaptation 和 provenance/clangd-adaptation 保留扩展源码差异与构建记录，notices/clangd 保留运行库材料。本扩展不宣告 TCC/Clang 预处理或 ABI 全面等价。\n'
+    else:
+        quickstart = quickstart.replace("包内 xlang 与 clangd 工具", "包内 xlang 与 cpp_ls 工具")
+        quickstart += '\nC 语言服务 cpp_ls 需要系统安装 Microsoft Visual C++ x64 运行库。服务未启动时仍可编辑、编译和运行。\n'
     quickstart = quickstart.replace("查看 package-manifest.json 的载荷摘要与 provenance 的来源快照。", "查看 package-manifest.json 的运行载荷摘要。源码和构建来源记录单独保存在候选旁的 development-materials，运行 ZIP 不包含 sources 或 provenance。")
     quickstart = quickstart.replace("在 provenance 与 sources/xge 中保留", "在独立开发资料的 provenance 与 sources/xge 中保留")
     quickstart = quickstart.replace("提供源码参数时，sources/COMPILER-REBUILD.md", "提供源码参数时，独立开发资料中的 sources/COMPILER-REBUILD.md")
@@ -528,7 +537,7 @@ def assemble(args):
         "developmentMaterials": development_descriptor,
         "sdk": sdk_info["provenance"], "fonts": font_materials, "releaseMaterials": "notices/material-index.json"}
     if with_c_lsp:
-        manifest["toolchains"]["clangd"] = {"tag": server_info.get("tag"), "sha256": sha(payload/"toolchains/clangd/bin/clangd.exe"), "provenance": "provenance/clangd-inputs.json", "inputTraceProtocol": c_server_materials["inputTraceProtocol"]}
+        manifest["toolchains"]["cpp_ls"] = {"path": "data/cpp_ls/cpp_ls.exe", "tag": VERSION, "sha256": EXE_SHA, "license": "notices/cpp_ls/LICENSE"}
     write_json(payload/"package-manifest.json", manifest)
     verify_payload(payload)
     verify_development_materials(payload, manifest)
@@ -542,11 +551,9 @@ def assemble(args):
             with path.open("rb") as source, bundle.open(info, "w") as target:
                 shutil.copyfileobj(source, target, 1024*1024)
     inspect_zip(archive)
-    current_c = {p.relative_to(compiler).as_posix() for directory in ("include", "extlibs") for p in tree(compiler/directory)} | {"xl.exe", "xl.dll", "xlc.dll"}
+    current_c = {p.relative_to(compiler).as_posix() for directory in ("include", "extlibs") for p in tree(compiler/directory)
+                 if not p.relative_to(compiler).as_posix().startswith("include/cpp_ls/")} | {"xl.exe", "xl.dll", "xlc.dll"}
     require(current_c == selected_c, "Compiler inventory changed before publication")
-    if with_c_lsp:
-        current_s = {p.relative_to(server).as_posix() for directory in ("bin", "lib") for p in tree(server/directory)} | {"LICENSE.TXT"}
-        require(current_s == selected_s, "C server inventory changed before publication")
     for source, _, digest, _ in source_plan:
         require(sha(source) == digest, f"Input changed before candidate publication: {source}")
     if current_build is not None:
@@ -565,10 +572,8 @@ def assemble(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler-root", required=True)
-    parser.add_argument("--with-c-lsp", action="store_true", help="Explicit legacy C LSP package;default packages omit it")
-    parser.add_argument("--c-server-root")
+    parser.add_argument("--with-c-lsp", action="store_true", help="Include cpp_ls from an enabled IDE build")
     parser.add_argument("--compiler-manifest", required=True)
-    parser.add_argument("--c-server-manifest")
     parser.add_argument("--sdk-source-root", help="Exact source snapshot matching the pinned SDK; current repository sources are not substituted")
     parser.add_argument("--compiler-source-manifest", help="Explicit frozen compiler sources and build input closure")
     parser.add_argument("--compiler-source-build-report", help="Matching actual independent source build evidence")

@@ -80,9 +80,11 @@ int main(int argc,char** argv)
  CHECK(!xideCSessionStart(fixture,root,commands,docs,65,&error)); docs[1].id=101; CHECK(!xideCSessionStart(fixture,root,commands,docs,2,&error)); docs[1].id=102;
  const char* saved=docs[1].text; docs[1].text="\xff"; CHECK(!xideCSessionStart(fixture,root,commands,docs,2,&error)); docs[1].text=saved;
  bad=xrtValueDeepClone(commands); CHECK(bad && xrtValueArrayAppend(bad,xrtValueArrayGet(commands,0)) && !xideCSessionStart(fixture,root,bad,docs,2,&error)); xrtValueRelease(bad); bad=NULL;
+ wchar_t* modePath=xidePathNativeWide(mode);
+ int setMode=modePath && SetEnvironmentVariableW(L"XIDE_C_TEST_MODE_FILE",modePath);free(modePath);CHECK(setMode);
  CHECK(writeText(mode,"bad encoding")); session=xideCSessionStart(fixture,root,commands,docs,2,&error); CHECK(session);
  CHECK(!waitEvent(session,XIDE_C_INITIALIZED,0,&event,&error) && xideCSessionState(session,NULL,0)==XIDE_C_FAILED);
- CHECK(!session->draftDirectory && !session->draftFileCount); xideCSessionDestroy(session);session=NULL; CHECK(xrtFileDelete(mode));
+ CHECK(session->cache && session->lease); xideCSessionDestroy(session);session=NULL; CHECK(xrtFileDelete(mode));
  CHECK(writeText(mode,"notification flood")); session=xideCSessionStart(fixture,root,commands,docs,2,&error); CHECK(session && waitEvent(session,XIDE_C_INITIALIZED,1,&event,&error)); xideCEventClear(&event);
  CHECK(xideCSessionSupports(session,XIDE_C_COMPLETION) && xideCSessionSupports(session,XIDE_C_HOVER) && xideCSessionSupports(session,XIDE_C_SYMBOLS) && xideCSessionSupports(session,XIDE_C_DEFINITION) && !xideCSessionSupports(session,(enum xide_c_query)99));
  xideCSessionSetWake(session,wake,(void*)&wakes); Sleep(200); CHECK(xideLanguageClientHasPending(session->client)); InterlockedExchange(&wakes,0);
@@ -92,12 +94,16 @@ int main(int argc,char** argv)
  int pendingIds[64]; for(int i=0;i<64;++i) { pendingIds[i]=xideCSessionRequest(session,XIDE_C_SYMBOLS,101,0,&error); CHECK(pendingIds[i]>1); }
  CHECK(!xideCSessionRequest(session,XIDE_C_SYMBOLS,101,0,&error)); for(int i=0;i<64;++i) CHECK(xideCSessionCancel(session,pendingIds[i]));
  CHECK(!xideCSessionCancel(session,pendingIds[0])); xideCSessionDestroy(session);session=NULL; CHECK(xrtFileDelete(mode));
+ CHECK(SetEnvironmentVariableW(L"XIDE_C_TEST_MODE_FILE",NULL));
  if(argc==3) {
   memset(&error,0,sizeof(error)); real=1; session=xideCSessionStart(argv[2],root,commands,docs,2,&error); CHECK(session); uint64_t generation=xideCSessionGeneration(session); CHECK(generation);
   xideCSessionSetWake(session,wake,(void*)&wakes); overlayHeader[0]='X';
   CHECK(waitEvent(session,XIDE_C_INITIALIZED,1,&event,&error) && event.generation==generation && session->supported[0] && session->supported[1] && session->supported[2] && session->supported[3]); CHECK(dump(root,"initialize.json",event.message)); xideCEventClear(&event);
   CHECK(!strncmp(session->documents[1].text,"typedef",7)); xvalue* originalArguments=cget(xrtValueArrayGet(commands,0),"arguments"); CHECK(xrtValueArraySetNew(originalArguments,0,xrtValueString(csv("caller-mutated-driver"))));
-  CHECK(!strcmp(cstring(xrtValueArrayGet(cget(cget(session->commands,session->documents[0].path),"compilationCommand"),0)),"clang")); CHECK(xrtValueArraySetNew(originalArguments,0,xrtValueString(csv("clang"))));
+  char* dbPath=OWN(xidePathResolve(session->cache,"compile_commands.json"));
+  xide_text_file db={0}; CHECK(dbPath && xideTextFileRead(dbPath,&db,&error));
+  CHECK(strstr(db.text,"\"tcc\"") && !strstr(db.text,"caller-mutated-driver"));
+  xideTextFileClear(&db); CHECK(xrtValueArraySetNew(originalArguments,0,xrtValueString(csv("clang"))));
   int offset=(int)(strstr(overlayEntry,"fiOther")-overlayEntry)+2;
   int request=xideCSessionRequest(session,XIDE_C_COMPLETION,101,offset,&error); CHECK(request>1 && waitEvent(session,XIDE_C_RESULT,request,&event,&error) && event.version==11 && event.documentId==101 && event.generation==generation);
   CHECK(dump(root,"completion.json",event.message) && dump(root,"commands.json",commands));
@@ -112,8 +118,20 @@ int main(int argc,char** argv)
   request=xideCSessionRequest(session,XIDE_C_SYMBOLS,101,0,&error); CHECK(request>1 && waitEvent(session,XIDE_C_RESULT,request,&event,&error));
   CHECK(!cget(event.message,"error") && contains(cget(event.message,"result"),"main") && dump(root,"symbols.json",event.message));
   bad=xrtValueDeepClone(event.message); sampled=(c_request){request,0,XIDE_C_SYMBOLS}; CHECK(cput(cget(cget(xrtValueArrayGet(cget(bad,"result"),0),"selectionRange"),"end"),"character",xrtValueInt(99999)) && !cresult(session,&sampled,bad)); xrtValueRelease(bad);bad=NULL;xideCEventClear(&event);
-  uint64_t until=GetTickCount64()+10000; while(!entryDiagnostics && GetTickCount64()<until) { if(xideCSessionNext(session,&event)) { if(event.kind==XIDE_C_DIAGNOSTICS && event.documentId==101) entryDiagnostics=xrtValueDeepClone(event.message); xideCEventClear(&event); } Sleep(5); }
-  CHECK(entryDiagnostics && contains(entryDiagnostics,"fiOther") && dump(root,"diagnostics.json",entryDiagnostics));
+  /* cpp_ls reports argument mismatches but may not flag an incomplete member. */
+  xrtValueRelease(entryDiagnostics); entryDiagnostics=NULL;
+  CHECK(xideCSessionUpdate(session,101,12,"int plus(int a,int b){return a+b;}\nint main(void){return plus(1);}\n",0));
+  uint64_t until=GetTickCount64()+10000;
+  while(!entryDiagnostics && GetTickCount64()<until) {
+   if(xideCSessionNext(session,&event)) {
+    if(event.kind==XIDE_C_DIAGNOSTICS && event.documentId==101 && event.version==12 &&
+       xrtValueCount(cget(cget(event.message,"params"),"diagnostics"))) entryDiagnostics=xrtValueDeepClone(event.message);
+    xideCEventClear(&event);
+   }
+   Sleep(5);
+  }
+  CHECK(entryDiagnostics && dump(root,"diagnostics.json",entryDiagnostics));
+  CHECK(xideCSessionUpdate(session,101,11,overlayEntry,0));
   request=xideCSessionRequest(session,XIDE_C_HOVER,101,offset,&error); CHECK(request>1 && xideCSessionCancel(session,request)); until=GetTickCount64()+500;
   while(GetTickCount64()<until) { if(xideCSessionNext(session,&event)) { CHECK(event.kind!=XIDE_C_RESULT || event.requestId!=request);xideCEventClear(&event); } Sleep(5); }
   CHECK(!xideCSessionRequest(session,XIDE_C_HOVER,999,0,&error) && !xideCSessionRequest(session,XIDE_C_HOVER,101,99999,&error));
@@ -139,7 +157,7 @@ int main(int argc,char** argv)
 
  }
  xide_text_file original={0}; CHECK(xideTextFileRead(header,&original,&error) && !strcmp(original.text,diskHeader) && original.rawLength==strlen(diskHeader) && !memcmp(original.raw,diskHeader,original.rawLength)); xideTextFileClear(&original); CHECK(xideTextFileRead(entry,&original,&error) && !strcmp(original.text,diskEntry) && original.rawLength==strlen(diskEntry) && !memcmp(original.raw,diskEntry,original.rawLength));xideTextFileClear(&original);
- printf("c_language_test passed: %d assertions; immutable project commands, Unicode/empty literal arguments, isolated stderr, UTF-16, range/capacity/identity/encoding rejection%s; evidence: %s.\n",assertions,real ? ", real clangd diagnostics/completion/definition/hover/symbols, unsaved header types, cancellation and new-session resynchronization" : " (real C server gate omitted)",root);
+ printf("c_language_test passed: %d assertions; immutable project commands, Unicode/empty literal arguments, isolated stderr, UTF-16, range/capacity/identity/encoding rejection%s; evidence: %s.\n",assertions,real ? ", real cpp_ls diagnostics/completion/definition/hover/symbols, unsaved header types, cancellation and new-session resynchronization" : " (real C server gate omitted)",root);
 cleanup:
  xideCEventClear(&event);xideCSessionDestroy(session);xideCSessionDestroy(old);xideLanguageClientStop(client);xideProjectClear(&project);xrtValueRelease(commands);xrtValueRelease(m);xrtValueRelease(bad);xrtValueRelease(snapshot);xrtValueRelease(entryDiagnostics);entryDiagnostics=NULL;
  for(size_t i=0;i<ownedCount;++i) { free(owned[i]); } return failed;

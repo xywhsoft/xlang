@@ -1104,10 +1104,14 @@ static int runSnapshotCompiler(xide_language_check* q,xide_toolchain_stamp* stam
  uint32_t required=XIDE_TOOL_CHECK_JSON|XIDE_TOOL_CHECK_OVERLAY|XIDE_TOOL_CHECK_SOURCE_REPORT;
  if(!q->nativeBridge && (!(profile.commands&XIDE_TOOL_CHECK) || (profile.options&required)!=required)) { fail(e,"编译器未声明 check 的 JSON、源码覆盖和来源报告；全文快照检查不可用。"); goto done; }
  if(q->nativeBridge) {
-  uint32_t bridgeRequired=XIDE_TOOL_CBRIDGE_JSON|XIDE_TOOL_CBRIDGE_ENVIRONMENT|XIDE_TOOL_CHECK_OVERLAY;
+  uint32_t bridgeRequired=XIDE_TOOL_CBRIDGE_JSON|XIDE_TOOL_CHECK_OVERLAY|(q->nativeBridge==1 ? XIDE_TOOL_CBRIDGE_ENVIRONMENT : 0);
   if(!(profile.commands&XIDE_TOOL_CBRIDGE) || (profile.options&bridgeRequired)!=bridgeRequired || q->bridgeArgCount>2305) { fail(e,"Selected compiler does not declare native C bridge/environment support."); e->code=XIDE_MODEL_LEGACY; goto done; }
-  args[0]="c-bridge"; args[3]="--c-environment";
-  for(size_t i=0;i<q->bridgeArgCount;++i) args[count++]=q->bridgeArgs[i];
+  args[0]="c-bridge";
+  if(q->nativeBridge==2) count=3;
+  else {
+   args[3]="--c-environment";
+   for(size_t i=0;i<q->bridgeArgCount;++i) args[count++]=q->bridgeArgs[i];
+  }
  } else if(q->queryPath) {
   if(!(profile.options&XIDE_TOOL_CHECK_COMPLETION)) { fail(e,"编译器未声明 --completion-at；语义补全不可用。"); goto done; }
   snprintf(cursor,sizeof(cursor),"%d",q->queryOffset);

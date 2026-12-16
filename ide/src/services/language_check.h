@@ -213,6 +213,8 @@ typedef struct xide_language_bridge_options {
  int (*cancelled)(void*); void* user;
 } xide_language_bridge_options;
 xide_language_check* xideLanguageBridgeRun(xide_toolchains* cache,const char* compiler,const char* directory,const char* entry,const xide_language_snapshot* documents,size_t count,const xide_language_bridge_options* options,xide_model_error* error);
+/* Use the existing SDK include tree. Omit the full compiler header bundle. */
+xide_language_check* xideLanguageBridgeDeclarations(xide_toolchains* cache,const char* compiler,const char* directory,const char* entry,const xide_language_snapshot* documents,size_t count,const xide_language_bridge_options* options,xide_model_error* error);
 /* Transfer once: real cBridge, verified sourceFiles and optional compact
    sourceBindings/sourceBindingsValid. Caller releases the owned resource DOM. */
 xvalue* xideLanguageBridgeTake(xide_language_check* check);

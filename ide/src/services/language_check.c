@@ -1144,7 +1144,7 @@ xide_language_check* xideLanguageCheckStartRetained(xide_toolchains* cache,const
 
 static int bridgeArgument(const char* path)
 { size_t n=path ? strlen(path) : 0; return n && n<=32767 && path[0]!='-' && xidePlatformUtf8(path,n); }
-xide_language_check* xideLanguageBridgeRun(xide_toolchains* cache,const char* compiler,const char* directory,const char* entry,const xide_language_snapshot* documents,size_t count,const xide_language_bridge_options* options,xide_model_error* e)
+static xide_language_check* runBridge(xide_toolchains* cache,const char* compiler,const char* directory,const char* entry,const xide_language_snapshot* documents,size_t count,const xide_language_bridge_options* options,int declarationsOnly,xide_model_error* e)
 {
  if(count>64 || (count && !documents) || !options || options->includeCount>128 || options->cSourceCount>2048 || (options->includeCount && !options->includes) || (options->cSourceCount && !options->cSources) || (options->shared!=0 && options->shared!=1)) { fail(e,"Invalid native bridge configuration."); return NULL; }
  for(size_t i=0;i<count;++i) if(!documents || documents[i].version<=0) { fail(e,"Native bridge overlays require positive versions."); return NULL; }
@@ -1153,7 +1153,7 @@ xide_language_check* xideLanguageBridgeRun(xide_toolchains* cache,const char* co
  if(options->shared) args[n++]="-shared";
  for(size_t i=0;okay && i<options->includeCount;++i) { okay=bridgeArgument(options->includes[i]); if(okay) { args[n++]="--inc-path"; args[n++]=options->includes[i]; } }
  for(size_t i=0;okay && i<options->cSourceCount;++i) { okay=bridgeArgument(options->cSources[i]) && xidePathHasExtension(options->cSources[i],".c"); if(okay) args[n++]=options->cSources[i]; }
- q->nativeBridge=1; q->bridgeArgs=args; q->bridgeArgCount=n; q->externalCancel=options->cancelled; q->externalUser=options->user;
+ q->nativeBridge=declarationsOnly ? 2 : 1; q->bridgeArgs=args; q->bridgeArgCount=n; q->externalCancel=options->cancelled; q->externalUser=options->user;
  if(okay) okay=xideLanguageSnapshotRun(q,&q->result,e);
  q->bridgeArgs=NULL; q->bridgeArgCount=0;
  if(!okay) { xideLanguageCheckDestroy(q); if(e && !*e->message) fail(e,"Native bridge query failed."); return NULL; }
@@ -1161,6 +1161,10 @@ xide_language_check* xideLanguageBridgeRun(xide_toolchains* cache,const char* co
  for(size_t i=0;i<q->snapshotCount;++i) { free((char*)q->snapshots[i].text); q->snapshots[i].text=NULL; }
  q->state=XIDE_CHECK_READY; q->guardState=XIDE_GUARD_RUNNING; return q;
 }
+xide_language_check* xideLanguageBridgeRun(xide_toolchains* cache,const char* compiler,const char* directory,const char* entry,const xide_language_snapshot* documents,size_t count,const xide_language_bridge_options* options,xide_model_error* e)
+{ return runBridge(cache,compiler,directory,entry,documents,count,options,0,e); }
+xide_language_check* xideLanguageBridgeDeclarations(xide_toolchains* cache,const char* compiler,const char* directory,const char* entry,const xide_language_snapshot* documents,size_t count,const xide_language_bridge_options* options,xide_model_error* e)
+{ return runBridge(cache,compiler,directory,entry,documents,count,options,1,e); }
 xvalue* xideLanguageBridgeTake(xide_language_check* q)
 {
  if(!q || !q->nativeBridge || cancelled(q) || q->guardState!=XIDE_GUARD_RUNNING) return NULL;

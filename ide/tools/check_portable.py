@@ -109,11 +109,7 @@ def check(args):
         compiler_root = Path(compiler_proof["compiler"]).parent
         with_c_lsp = manifest.get("features", {}).get("cLsp", False)
         options = argparse.Namespace(compiler_root=str(compiler_root), compiler_manifest=str(materials/"provenance/compiler-inputs.json"), output=str(candidate), with_c_lsp=with_c_lsp)
-        if with_c_lsp:
-            clangd_proof = load_json(materials/"provenance/clangd-inputs.json")
-            options.c_server_root = str(Path(clangd_proof["directory"])/next(iter(clangd_proof["files"])).split("/")[0])
-            options.c_server_manifest = str(materials/"provenance/clangd-inputs.json")
-        else:
+        if not with_c_lsp:
             require("clangd" not in manifest["toolchains"] and not (candidate/"xlang-ide/toolchains/clangd").exists(), "C LSP assets remain in the default package")
         record["negative"].append(expect_reject("existing-candidate", lambda: assemble(options), "overwrite existing"))
         outside_options = argparse.Namespace(**vars(options)); outside_options.output=str(proof/"outside-dist")
@@ -195,7 +191,7 @@ def check(args):
             require(Path(value["program"]).resolve() == expected.resolve(), "Fixture used an external program directory")
             require(Path(value["compiler"]).resolve() == (expected/"xl.exe").resolve(), "Fixture used an external compiler")
             if with_c_lsp:
-                require(Path(value["cServer"]).resolve() == (expected/"toolchains/clangd/bin/clangd.exe").resolve(), "Fixture used an external C server")
+                require(Path(value["cServer"]).resolve() == (expected/"data/cpp_ls/cpp_ls.exe").resolve(), "Fixture used an external C server")
             else:
                 require("cServer" not in value, "Default fixture unexpectedly used a C server")
         record["renders"]=[{"path":str(p),"sha256":sha(p),"size":p.stat().st_size} for p in proof.rglob("*.png")]

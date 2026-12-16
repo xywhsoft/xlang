@@ -109,6 +109,7 @@ def compile_snapshot(options, root, report):
     report['compilerRegistryInputs'] = registry_inputs
     report.update(status='current-source-snapshot-prepared', sourceRoot=str(IDE), root=str(root),
                   configuration=options.configuration, testsBuilt=options.tests, compiler=compiler,
+                  cLspEnabled=bool(options.enable_c_lsp),
                   inputs=inputs, sdkManifestSha256=sha(root / 'third_party/xge_sdk/sdk_manifest.json'),
                   historicalReleaseOverwritten=False)
     report_path = root / 'current-build-report.json'
@@ -116,6 +117,10 @@ def compile_snapshot(options, root, report):
     arguments = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
                  str(root / 'tools/build.ps1'), '-Configuration', options.configuration,
                  '-FrontendRoot', str(frontend), '-ReleaseDirectory', str(root / 'release')]
+    if options.enable_c_lsp:
+        arguments.extend(['-EnableCLsp', '-CppLsHeaderRoot', str(IDE.parent/'res/tcc/win64/x86_64/include')])
+        if options.cpp_ls_archive:
+            arguments.extend(['-CppLsArchive', str(options.cpp_ls_archive.resolve(strict=True))])
     if options.tests:
         arguments.append('-Tests')
     print('Building current sources: ' + str(root), flush=True)
@@ -188,6 +193,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--configuration', choices=('Debug', 'Release'), default='Release')
     parser.add_argument('--tests', action='store_true')
+    parser.add_argument('--enable-c-lsp', action='store_true')
+    parser.add_argument('--cpp-ls-archive', type=Path)
     parser.add_argument('--toolchain-directory', type=Path)
     parser.add_argument('--frontend-root', type=Path)
     try:

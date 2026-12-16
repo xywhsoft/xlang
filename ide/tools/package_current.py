@@ -19,14 +19,12 @@ def package(profile_path, output=None):
             'Latest build failed or is unfinished; run build_current.bat before packaging')
     report = Path(pointer['report'])
     require(sha(report) == pointer['reportSha256'], 'Current build receipt changed')
-    options = dict(output=str(output) if output else None, build_report=str(report), with_c_lsp=bool(profile.get("c_lsp_enabled", False)))
-    for key in ('compiler_root', 'c_server_root', 'compiler_manifest', 'c_server_manifest',
+    options = dict(output=str(output) if output else None, build_report=str(report), with_c_lsp=bool(load_json(report).get("cLspEnabled", profile.get("c_lsp_enabled", False))))
+    for key in ('compiler_root', 'compiler_manifest',
                 'sdk_source_root', 'compiler_source_manifest', 'compiler_source_build_report'):
-        if key.startswith("c_server_") and not options["with_c_lsp"]:
-            continue
         relative = safe_name(profile[key])
         path = IDE/relative
-        if key in ('compiler_manifest', 'c_server_manifest', 'compiler_source_manifest', 'compiler_source_build_report'):
+        if key in ('compiler_manifest', 'compiler_source_manifest', 'compiler_source_build_report'):
             plain(path)
             require(sha(path) == profile[key + '_sha256'], 'Pinned provider material changed: ' + relative)
         options[key] = str(path)

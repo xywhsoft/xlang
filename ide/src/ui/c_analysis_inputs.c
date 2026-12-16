@@ -190,20 +190,40 @@ xide_c_inputs* xideCInputsCapture(xide_app* app,xide_document* root,xide_model_e
  }
  if(!okay || !b->count) { if(e && !*e->message) { e->code=XIDE_MODEL_INVALID; snprintf(e->message,sizeof(e->message),"C/xlang inputs are ambiguous, conflicting or exceed capacity."); } xideCInputsDestroy(b); return NULL; } return b;
 }
-static int ccitemsCurrent(xide_c_input* items,size_t count,int xlang)
+static int ccitemsCurrent(xide_c_input* items,size_t count,int xlang,int edits)
 {
  for(size_t i=0;i<count;++i) { xide_c_input* item=&items[i]; xide_document* d=item->document;
-  if(!(xlang ? ccxlang(d) : xideCInputNamed(d)) || d->id!=item->id || d->externalState!=item->external || strcmp(d->path,item->path) || strcmp(d->language,item->language) || item->version!=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(d->editor))) return 0;
+  if(!(xlang ? ccxlang(d) : xideCInputNamed(d)) || d->id!=item->id || d->externalState!=item->external || strcmp(d->path,item->path) || strcmp(d->language,item->language) || (!edits && item->version!=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(d->editor)))) return 0;
   if((item->context || d->cAnalysisContext) && (!item->context || !d->cAnalysisContext || !xrtValueEqual(item->context,d->cAnalysisContext))) return 0;
  } return 1;
 }
-int xideCInputsCurrent(xide_c_inputs* b)
+static int cccurrent(xide_c_inputs* b,int edits)
 {
  if(!b) return 0;
  size_t count=0,xlang=0;
  for(size_t i=0;i<b->app->documents.count;++i) { xide_document* d=b->app->documents.items[i]; if(xideCInputNamed(d)) ++count; if(xrtValueCount(b->bridgeProjects) && ccxlang(d)) ++xlang; }
- if(count!=b->count || !count || xlang!=b->xlangCount || !ccitemsCurrent(b->items,b->count,0) || !ccitemsCurrent(b->xlang,b->xlangCount,1)) return 0;
+ if(count!=b->count || !count || xlang!=b->xlangCount || !ccitemsCurrent(b->items,b->count,0,edits) || !ccitemsCurrent(b->xlang,b->xlangCount,1,0)) return 0;
  xvalue* model=ccmodel(b->app); const char* server=xideCCompletionViewServer(b->app); int okay=model && xrtValueEqual(model,b->model) && server && !strcmp(server,b->server); xrtValueRelease(model); return okay;
+}
+int xideCInputsCurrent(xide_c_inputs* b) { return cccurrent(b,0); }
+int xideCInputsRefresh(xide_c_inputs* b,xide_c_completion_job* job)
+{
+ if(!job || !cccurrent(b,1)) return 0;
+ xide_c_document docs[64];
+ for(size_t i=0;i<b->count;++i) {
+  xide_c_input* item=&b->items[i];
+  xui_widget editor=item->document->editor;
+  uint32_t version=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(editor));
+  if(!version || version>INT_MAX) return 0;
+  if(version!=item->version) {
+   const char* text=xuiCodeEditGetText(editor);
+   if(!text || strlen(text)>8u*1024u*1024u) return 0;
+   char* copy=cccopy(text); if(!copy) return 0;
+   free(item->text); item->text=copy; item->version=version;
+  }
+  docs[i]=(xide_c_document){item->id,item->path,item->text,(int)item->version};
+ }
+ return xideCAnalysisJobUpdate(job,docs,b->count);
 }
 xide_c_input* xideCInputsPath(xide_c_inputs* b,const char* path)
 { if(b && path) for(size_t i=0;i<b->count;++i) if(xidePathLexicalEqual(b->items[i].path,path)) return &b->items[i]; return NULL; }

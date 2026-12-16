@@ -14,7 +14,8 @@ static int frame(xvalue* message)
 int main(void)
 {
  _setmode(_fileno(stdout),_O_BINARY); _setmode(_fileno(stdin),_O_BINARY);
- FILE* mode=fopen("c-language-mode.txt","rb"); if(mode) {
+ wchar_t path[32768]; DWORD size=GetEnvironmentVariableW(L"XIDE_C_TEST_MODE_FILE",path,32768);
+ FILE* mode=size && size<32768 ? _wfopen(path,L"rb") : NULL; if(mode) {
  char label[64]={0}; fread(label,1,sizeof(label)-1,mode); fclose(mode);
  if(!strcmp(label,"notification flood")) {
   xvalue* ready=xrtJsonParse(sv("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"textDocumentSync\":2,\"positionEncoding\":\"utf-16\",\"completionProvider\":{},\"hoverProvider\":true,\"definitionProvider\":true,\"documentSymbolProvider\":true}}}"));

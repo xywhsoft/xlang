@@ -14,7 +14,7 @@
 #include <shellapi.h>
 #include <math.h>
 #if XIDE_ENABLE_C_LSP
-#define XIDE_C_SERVER_HELP "  --c-server PATH.exe  select clangd for C completion\n"
+#define XIDE_C_SERVER_HELP "  --c-server PATH.exe  select cpp_ls for C completion\n"
 #else
 #define XIDE_C_SERVER_HELP ""
 #endif

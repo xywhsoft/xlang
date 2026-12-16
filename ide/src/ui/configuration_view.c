@@ -156,7 +156,7 @@ static void categorySelected(xui_widget widget,int index,int value,void* user)
 #endif
     refreshRows(app,-1);
     if(view->category>=9) message(view,"测试仅启动明确配置的 .exe 程序。脚本填写解释器程序及参数；Ctrl+F7 主动运行所选项目测试。");
-    else if(index>=5) message(view,"C 分析设置由 clangd 使用，不改变 TCC 构建。强制头按列表顺序包含；宏定义先于取消定义。");
+    else if(index>=5) message(view,"C 分析设置由 cpp_ls 使用，不改变 TCC 构建。强制头按列表顺序包含；宏定义先于取消定义。");
     else message(view,"参数保持原文，不添加 shell 引号。测试程序在测试类别中配置。");
     xgeRenderRequest();
 }
@@ -208,7 +208,7 @@ static void listAction(xide_app* app,int action)
         okay=xrtValueArraySwap(values,(size_t)index,(size_t)next); if(okay) index=next;
     }
     if(!okay || !refreshRows(app,index)) message(view,"无法更新列表，配置草稿仍未应用。");
-    else message(view,view->category>=9 ? "测试配置草稿已更新；应用后 Ctrl+F7 运行，打开项目不会执行。" : view->category>=5 ? "C 分析草稿已更新；应用后 clangd 重新分析。这些专用设置不更改 TCC 构建参数。" : "列表草稿已更新。应用后保存项目，构建运行使用该配置。");
+    else message(view,view->category>=9 ? "测试配置草稿已更新；应用后 Ctrl+F7 运行，打开项目不会执行。" : view->category>=5 ? "C 分析草稿已更新；应用后 cpp_ls 重新分析。这些专用设置不更改 TCC 构建参数。" : "列表草稿已更新。应用后保存项目，构建运行使用该配置。");
 }
 int xideConfigurationViewApply(xide_app* app,xide_model_error* error)
 {

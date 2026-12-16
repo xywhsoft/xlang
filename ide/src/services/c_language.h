@@ -16,20 +16,16 @@ typedef struct xide_c_event {
  /* Consumer-local exact xlang target, separate from the real wire JSON. */
  xvalue* sourceDefinition;
 } xide_c_event;
-/* An immutable analysis session: copies commands and all opened C/header
-   texts. Replace/stop the session when any participating input, configuration
-   or disk dependency changes. It does not claim a complete dependency guard.
-   All calls are owner-thread calls; wake only signals that owner. */
-xide_c_session* xideCSessionStart(const char* clangd,const char* directory,const xvalue* commands,const xide_c_document* documents,size_t count,xide_model_error* error);
-/* Dedicated semantic-completion session builds/waits for a real preamble.
-   Accepts 64 user documents plus one job-owned bridge indexing header.
-   Diagnostics still use Start to avoid forced-header command-macro replay. */
-xide_c_session* xideCSessionStartCompletion(const char* clangd,const char* directory,const xvalue* commands,const xide_c_document* documents,size_t count,xide_model_error* error);
+/* Owner thread only. The runtime path is a malloc-owned UTF-8 directory. */
+char* xideCppLsRuntime(void);
+int xideCSessionUpdate(xide_c_session* session,uint64_t id,int version,const char* text,int refresh);
+xide_c_session* xideCSessionStart(const char* server,const char* directory,const xvalue* commands,const xide_c_document* documents,size_t count,xide_model_error* error);
+xide_c_session* xideCSessionStartCompletion(const char* server,const char* directory,const xvalue* commands,const xide_c_document* documents,size_t count,xide_model_error* error);
 uint64_t xideCSessionGeneration(const xide_c_session* session);
 void xideCSessionSetWake(xide_c_session* session,void (*wake)(void*),void* user);
 enum xide_c_state xideCSessionState(xide_c_session* session,char* error,size_t capacity);
 int xideCSessionSupports(xide_c_session* session,enum xide_c_query query);
-/* Optional negotiated provider extension; ordinary clangd remains compatible. */
+/* Optional negotiated provider extension; ordinary server remains compatible. */
 int xideCSessionTracing(const xide_c_session* session);
 int xideCSessionRequest(xide_c_session* session,enum xide_c_query query,uint64_t documentId,int byteOffset,xide_model_error* error);
 int xideCSessionCancel(xide_c_session* session,int requestId);

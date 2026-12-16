@@ -1,6 +1,7 @@
 #include "app/features.h"
 #if XIDE_ENABLE_C_LSP
 #include "services/c_bridge.h"
+#include "services/c_language.h"
 #include "platform/path.h"
 #include <windows.h>
 #include <stdlib.h>
@@ -11,7 +12,7 @@
 #define CB_PROJECTS 128u
 #define CB_FILES 1024u
 #define CB_HEADERS 1024u
-/* One forced header and one VFS overlay are owned per project. */
+/* One private forced header per project, plus the compiler header tree. */
 #define CB_LEASES (CB_HEADERS + 2u * CB_PROJECTS)
 struct xide_c_bridge_batch {
  char *compiler,*cache; xvalue *projects,*headers,*paths,*directories,*maps;
@@ -92,27 +93,15 @@ static int cbheaders(xide_c_bridge_batch* b,const xvalue* environment,xide_model
  }
  return total==(size_t)totalReported ? 1 : cbfail(e,"Embedded header aggregate length mismatch.");
 }
-static int cbvfsEntry(xvalue* contents,const char* name,const char* external)
+static int cbobserveHeaders(xide_c_bridge_batch* b,const char* directory)
 {
- const char* slash=strchr(name,'/'); size_t length=slash ? (size_t)(slash-name) : strlen(name); char component[513]; if(length>=sizeof(component)) return 0; memcpy(component,name,length); component[length]=0;
- xvalue* entry=NULL;
- for(size_t i=0;i<xrtValueCount(contents);++i) if(!strcmp(component,cbstr(cbget(xrtValueArrayGet(contents,i),"name"),512))) entry=xrtValueArrayGet(contents,i);
- if(!entry) {
-  entry=xrtValueObject(); int okay=entry && cbput(entry,"type",xrtValueString(cbsv(slash ? "directory" : "file"))) && cbput(entry,"name",xrtValueString(cbsv(component))) && cbput(entry,slash ? "contents" : "external-contents",slash ? xrtValueArray() : xrtValueString(cbsv(external))) && xrtValueArrayAppend(contents,entry);
-  xrtValueRelease(entry); if(!okay) return 0; entry=xrtValueArrayGet(contents,xrtValueCount(contents)-1);
- } else if(!slash || !cbget(entry,"contents")) return 0;
- return slash ? cbvfsEntry(cbget(entry,"contents"),slash+1,external) : 1;
-}
-static int cbvfs(xide_c_bridge_batch* b,const char* directory,size_t index,char** path)
-{
- xvalue *vfs=xrtValueObject(),*roots=xrtValueArray(),*root=xrtValueObject(),*contents=xrtValueArray(); int okay=vfs && roots && root && contents;
- for(size_t i=0;okay && i<xrtValueCount(b->headers);++i) {
-  xvalue* row=xrtValueArrayGet(b->headers,i); const char* name=cbstr(cbget(row,"name"),512); char* candidate=xidePathResolveLexical(directory,name);
-  okay=candidate && cbobserve(b,candidate) && cbvfsEntry(contents,name,cbstr(cbget(row,"path"),32767)); free(candidate);
+ for(size_t i=0;i<xrtValueCount(b->headers);++i) {
+  const char* name=cbstr(cbget(xrtValueArrayGet(b->headers,i),"name"),512);
+  char* candidate=xidePathResolveLexical(directory,name);
+  int ok=candidate && cbobserve(b,candidate); free(candidate);
+  if(!ok) return 0;
  }
- if(okay) okay=cbput(root,"type",xrtValueString(cbsv("directory"))) && cbput(root,"name",xrtValueString(cbsv(directory))) && xrtValueObjectSet(root,cbsv("contents"),contents) && xrtValueArrayAppend(roots,root) && cbput(vfs,"version",xrtValueInt(0)) && cbput(vfs,"case-sensitive",xrtValueBool(false)) && cbput(vfs,"use-external-names",xrtValueBool(false)) && cbput(vfs,"redirecting-with",xrtValueString(cbsv("fallback"))) && xrtValueObjectSet(vfs,cbsv("roots"),roots);
- size_t bytes=0; char* json=okay ? xrtJsonStringify(vfs,false,&bytes) : NULL; char name[64]; snprintf(name,sizeof(name),"profile-%zu.vfs.json",index); okay=json && bytes<=4u*1024u*1024u && cbwrite(b,name,json,bytes,path);
- xrtFree(json); xrtValueRelease(vfs); xrtValueRelease(roots); xrtValueRelease(root); xrtValueRelease(contents); return okay;
+ return 1;
 }
 static int cboperations(xvalue* args,const xvalue* operations,const char* directory)
 {
@@ -174,18 +163,18 @@ static int cbrecordTarget(xvalue* args,const xvalue* environment)
     !xrtValueGetBool(cbget(profile,"msBitfields"),&microsoft)) return 0;
  return cbarg(args,microsoft ? "-mms-bitfields" : "-mno-ms-bitfields");
 }
-static int cbapply(xvalue* database,const xvalue* project,const xvalue* environment,const char* prelude,const char* overlay)
+static int cbapply(xvalue* database,const xvalue* project,const xvalue* environment,const char* prelude,const char* headers)
 {
  const xvalue* files=cbget(project,"files"); const char* directory=cbstr(cbget(project,"directory"),32767);
  for(size_t i=0;i<xrtValueCount(files);++i) {
   const char* file=cbstr(xrtValueArrayGet(files,i),32767); xvalue* row=NULL;
   for(size_t j=0;j<xrtValueCount(database);++j) if(xidePathLexicalEqual(file,cbstr(cbget(xrtValueArrayGet(database,j),"file"),32767))) row=xrtValueArrayGet(database,j);
   const xvalue* old=cbget(row,"arguments"); if(!row || !cbarray(old,1024) || !xrtValueCount(old)) return 0;
-  const char* driver=cbstr(xrtValueArrayGet(old,0),32767); xvalue* args=xrtValueArray(); int okay=driver && args && cbarg(args,driver) && cbscalarTarget(args,old,environment) && cbrecordTarget(args,environment) && cboperations(args,cbget(environment,"operations"),directory) && cbarg(args,"-ivfsoverlay") && cbarg(args,overlay) && cbarg(args,"-include") && cbarg(args,prelude);
+  const char* driver=cbstr(xrtValueArrayGet(old,0),32767); xvalue* args=xrtValueArray(); int okay=driver && args && cbarg(args,driver) && (!environment || (cbscalarTarget(args,old,environment) && cbrecordTarget(args,environment) && cboperations(args,cbget(environment,"operations"),directory) && cbarg(args,"-I") && cbarg(args,headers))) && cbarg(args,"-include") && cbarg(args,prelude);
   for(size_t j=1;okay && j<xrtValueCount(old);++j) {
    const char* arg=cbstr(xrtValueArrayGet(old,j),32767); if(!arg) { okay=0; break; }
-   if(!strcmp(arg,"-I")) { okay=++j<xrtValueCount(old); continue; }
-   if(!strcmp(arg,"-DXL6_BUILD_SHARED=1")) continue;
+   if(environment && !strcmp(arg,"-I")) { okay=++j<xrtValueCount(old); continue; }
+   if(environment && !strcmp(arg,"-DXL6_BUILD_SHARED=1")) continue;
    okay=cbarg(args,arg);
   }
   if(okay) okay=xrtValueObjectSet(row,cbsv("arguments"),args);
@@ -233,18 +222,28 @@ xide_c_bridge_batch* xideCBridgeCopy(const xide_c_bridge_spec* spec,xide_model_e
 int xideCBridgePrepare(xide_c_bridge_batch* b,xvalue** commands,int (*cancelled)(void*),void* user,xide_model_error* e)
 {
  if(!b || b->ready || b->cache || !commands || !*commands) return cbfail(e,"Invalid native bridge preparation.");
+ /* The bundled compiler already has matching public headers on disk.
+    External compilers still provide their own checked header bundle. */
+ char* root=xideCppLsRuntime();
+ char* bundled=root ? xidePathResolveLexical(root,"xl.exe") : NULL;
+ char* header=root ? xidePathResolveLexical(root,"include/__xl_runtime/xruntime_decl.h") : NULL;
+ int local=bundled && header && xidePathLexicalEqual(bundled,b->compiler) && xidePathExists(header);
+ free(root); free(bundled); free(header);
  b->cancelled=cancelled; b->user=user; b->toolchains=xideToolchainsCreate(); xvalue* database=xrtValueDeepClone(*commands); int okay=b->toolchains && database && cbcache(b);
  for(size_t i=0;okay && i<xrtValueCount(b->projects);++i) {
   const xvalue* project=xrtValueArrayGet(b->projects,i); const char *directory=cbstr(cbget(project,"directory"),32767),*entry=cbstr(cbget(project,"entry"),32767); const xvalue *includes=cbget(project,"includes"),*sources=cbget(project,"cSources");
   const char *includePaths[128],*cSources[2048]; for(size_t j=0;j<xrtValueCount(includes);++j) includePaths[j]=cbstr(xrtValueArrayGet(includes,j),32767); for(size_t j=0;j<xrtValueCount(sources);++j) cSources[j]=cbstr(xrtValueArrayGet(sources,j),32767);
   bool shared=false; xrtValueGetBool(cbget(project,"shared"),&shared); xide_language_bridge_options options={includePaths,xrtValueCount(includes),cSources,xrtValueCount(sources),shared,cancelled,user};
-  xide_language_check* q=xideLanguageBridgeRun(b->toolchains,b->compiler,directory,entry,b->documents,b->count,&options,e); if(!q) { okay=0; break; } b->queries[b->queryCount++]=q;
+  xide_language_check* q=(local ? xideLanguageBridgeDeclarations : xideLanguageBridgeRun)(b->toolchains,b->compiler,directory,entry,b->documents,b->count,&options,e); if(!q) { okay=0; break; } b->queries[b->queryCount++]=q;
   xvalue* result=xideLanguageBridgeTake(q); const xvalue* bridge=cbget(result,"cBridge"),*environment=cbget(bridge,"nativeEnvironment"); const char *preamble=cbstr(cbget(bridge,"runtimePreamble"),256),*declarations=cbstr(cbget(bridge,"declarations"),1024u*1024u),*scope=cbstr(cbget(bridge,"scope"),64),*environmentScope=cbstr(cbget(environment,"scope"),64),*kind=cbstr(cbget(environment,"outputKind"),16),*base=cbstr(cbget(environment,"directory"),32767); bool complete=false,graph=true,abi=true,cInputs=true; int64 schema=0;
   const char* guard=cbstr(cbget(bridge,"headerGuard"),64);
-  okay=bridge && guard && !strcmp(guard,"XL6_MODULE_H") && xrtValueGetBool(cbget(bridge,"cInputsObserved"),&cInputs) && !cInputs && scope && !strcmp(scope,"lowered-xlang-native-declarations") && xrtValueGetInt(cbget(bridge,"schema"),&schema) && schema==1 && preamble && !strcmp(preamble,"#include <__xl_runtime/xruntime_decl.h>\n") && declarations && *declarations && environmentScope && !strcmp(environmentScope,"compiler-configured-native-c") && xrtValueGetInt(cbget(environment,"schema"),&schema) && schema==1 && xrtValueGetBool(cbget(environment,"complete"),&complete) && complete && xrtValueGetBool(cbget(environment,"cPreprocessorGraphComplete"),&graph) && !graph && xrtValueGetBool(cbget(environment,"abiEquivalenceGuaranteed"),&abi) && !abi && kind && !strcmp(kind,shared ? "shared" : "exe") && base && xidePathLexicalEqual(base,directory) && cbheaders(b,environment,e);
-  char *prelude=NULL,*overlay=NULL,*text=NULL;
-  if(okay) { size_t n=strlen(preamble)+strlen(declarations)+1; text=malloc(n); if(text) snprintf(text,n,"%s%s",preamble,declarations); char name[64]; snprintf(name,sizeof(name),"profile-%zu.h",i); okay=text && cbwrite(b,name,text,n-1,&prelude) && cbvfs(b,directory,i,&overlay) && cbapply(database,project,environment,prelude,overlay) && cbmapStore(b,result,project,prelude,text,strlen(preamble)); }
-  free(text); free(prelude); free(overlay); xrtValueRelease(result);
+  okay=bridge && guard && !strcmp(guard,"XL6_MODULE_H") && xrtValueGetBool(cbget(bridge,"cInputsObserved"),&cInputs) && !cInputs && scope && !strcmp(scope,"lowered-xlang-native-declarations") && xrtValueGetInt(cbget(bridge,"schema"),&schema) && schema==1 && preamble && (!strcmp(preamble,"#include <__xl_runtime/xruntime_decl.h>\n") || !strcmp(preamble,"#include <__xl_runtime/xrt_decl.h>\n#include <__xl_runtime/xruntime_decl.h>\n")) && declarations && *declarations;
+  if(okay && !local) okay=environmentScope && !strcmp(environmentScope,"compiler-configured-native-c") && xrtValueGetInt(cbget(environment,"schema"),&schema) && schema==1 && xrtValueGetBool(cbget(environment,"complete"),&complete) && complete && xrtValueGetBool(cbget(environment,"cPreprocessorGraphComplete"),&graph) && !graph && xrtValueGetBool(cbget(environment,"abiEquivalenceGuaranteed"),&abi) && !abi && kind && !strcmp(kind,shared ? "shared" : "exe") && base && xidePathLexicalEqual(base,directory) && cbheaders(b,environment,e);
+  char *prelude=NULL,*text=NULL;
+  char* includeRoot=okay && !local ? xidePathResolveLexical(b->cache,"include") : NULL;
+  if(okay && !local && !includeRoot) okay=0;
+  if(okay) { size_t n=strlen(preamble)+strlen(declarations)+1; text=malloc(n); if(text) snprintf(text,n,"%s%s",preamble,declarations); char name[64]; snprintf(name,sizeof(name),"profile-%zu.h",i); okay=text && cbwrite(b,name,text,n-1,&prelude) && cbobserveHeaders(b,directory) && cbapply(database,project,environment,prelude,includeRoot) && cbmapStore(b,result,project,prelude,text,strlen(preamble)); }
+  free(text); free(prelude); free(includeRoot); xrtValueRelease(result);
  }
  size_t size=0; char* json=okay ? xrtJsonStringify(database,false,&size) : NULL; okay=json && size<=4u*1024u*1024u && !cbstop(b); xrtFree(json);
  if(okay) { b->ready=1; okay=xideCBridgeGuard(b,e); }

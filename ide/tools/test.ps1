@@ -96,21 +96,19 @@ if ($MappingCompilerPath -and $EnableCLsp) {
     if ($LASTEXITCODE -ne 0) { throw 'Native C to xlang definition navigation gate failed.' }
 } else { Write-Output 'C to xlang definition gates omitted: MappingCompilerPath was not supplied.' }
 if ($EnableCLsp) {
-$cEnvironmentArguments=@((Join-Path $testRoot 'c-environment'))
-if ($CServerPath) { $cEnvironmentArguments += $CServerPath; if ($CompilerPath) { $cEnvironmentArguments += $CompilerPath } }
+$cppLs=if ($CServerPath) { $CServerPath } else { Join-Path $releaseRoot 'data/cpp_ls/cpp_ls.exe' }
+$cEnvironmentArguments=@((Join-Path $testRoot 'c-environment'),$cppLs)
+if ($CServerPath -and $CompilerPath) { $cEnvironmentArguments += $CompilerPath }
 & (Join-Path $releaseRoot 'c_environment_test.exe') @cEnvironmentArguments
 if ($LASTEXITCODE -ne 0) { throw 'C analysis configuration and forced input gate failed.' }
-$cArguments=@((Join-Path $testRoot 'c-language'))
-if ($CServerPath) { $cArguments += $CServerPath }
+$cArguments=@((Join-Path $testRoot 'c-language'),$cppLs)
 & (Join-Path $releaseRoot 'c_language_test.exe') @cArguments
 if ($LASTEXITCODE -ne 0) { throw 'C language session gate failed.' }
-if ($CServerPath) {
-    & (Join-Path $releaseRoot 'c_draft_test.exe') (Join-Path $testRoot 'c-drafts') $CServerPath
-    if ($LASTEXITCODE -ne 0) { throw 'Real C immutable draft startup gate failed.' }
-    & (Join-Path $releaseRoot 'c_language_view_test.exe') (Join-Path $testRoot 'c-semantic-ui') $CServerPath
-    if ($LASTEXITCODE -ne 0) { throw 'Native C semantics gate failed.' }
-    & (Join-Path $releaseRoot 'c_completion_view_test.exe') (Join-Path $testRoot 'c-completion-ui') $CServerPath
-    if ($LASTEXITCODE -ne 0) { throw 'Native C completion gate failed.' }
+& (Join-Path $releaseRoot 'c_draft_test.exe') (Join-Path $testRoot 'c-drafts') $cppLs
+if ($LASTEXITCODE -ne 0) { throw 'cpp_ls draft isolation failed.' }
+foreach ($mode in @('single','project','workspace','broken','missing','sdk')) {
+    & (Join-Path $releaseRoot 'cpp_ls_view_test.exe') (Join-Path $testRoot ('cpp-ls-'+$mode+'-'+[Guid]::NewGuid().ToString('N'))) $mode
+    if ($LASTEXITCODE -ne 0) { throw "cpp_ls IDE integration failed: $mode" }
 }
 }
 foreach ($test in @('semantic_lookup_test','language_refresh_test','language_test','resource_text_test','workbench_test','catalog_view_test')) {
