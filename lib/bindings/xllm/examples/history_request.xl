@@ -1,0 +1,15 @@
+import "xllm" as model
+
+func main(...) as int
+    auto history = model.History.open()
+    if history == null then throw RuntimeError "创建历史记录失败" end
+    assert history.addText(model.XLLM_ROLE_USER, "question")
+    auto request = model.Request.open()
+    assert request.addTextMessage(model.XLLM_ROLE_SYSTEM, "brief")
+    // 追加后，请求独立持有历史消息，并且保留先前的系统消息。
+    assert history.appendInto(request)
+    history.close()
+    println(request.messageContentAt(c_size(0)) ?? "", request.messageContentAt(c_size(1)) ?? "")
+    request.close()
+    return 0
+end

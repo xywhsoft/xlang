@@ -14,7 +14,10 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                        "identity", "resetError", "readCause", "builtinName",
                        "config", "invalidClient", "snapshot", "noProfile", "setProfile", "body", "bodyAlias", "bodyError",
                        "deadline", "emptyResponse", "responseView", "responseContent", "responseBlock",
-                       "responseStats", "responseMessage", "responseAlias"),
+                       "responseStats", "responseMessage", "responseAlias",
+                       "historyOpen", "historyText", "historyMessage", "historyTool", "historyCount",
+                       "historyMissing", "historyRole", "historyContent", "historyData", "historyAppend",
+                       "historyResponse", "historyTextReady", "historyToolReady"),
              "xllm-lifetime": ("openClient", "openBuiltin", "complete"),
              "xllm-session": ("state", "safety", "output")}
 

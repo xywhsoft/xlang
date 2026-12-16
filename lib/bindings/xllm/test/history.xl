@@ -1,0 +1,135 @@
+import "xllm" as m
+from "../examples/complete_local.xl" import localCompletion
+
+func required(string? value) as string
+    if value == null then throw RuntimeError "missing text" end
+    return value
+end
+
+func main(...) as int
+    auto history = m.History.open()
+    if history == null then throw RuntimeError "no history" end
+    auto zero = c_size(0)
+    auto one = c_size(1)
+    auto maxIndex = c_size(uint64(18446744073709551615))
+    assert history.count() == 0 and not history.has(zero) and not history.has(maxIndex)
+    assert not history.remove(zero, one)
+    auto request = m.Request.open()
+    assert request.addTextMessage(m.XLLM_ROLE_SYSTEM, "prefix")
+    assert history.appendInto(request) and request.messageCount == 1
+    assert history.addText(m.XLLM_ROLE_USER, "第一条")
+    assert history.has(zero) and not history.has(one)
+    auto saved = required(history.contentAt(zero))
+    assert history.addText(m.XLLM_ROLE_USER) and required(history.contentAt(one)) == ""
+    assert history.remove(one, one)
+    auto message = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert message.setReasoning("steps") and message.setNative("{\"v\":1}")
+    assert message.addToolCall("id", "sum", "{\"n\":3}")
+    auto part = m.Part.open(m.XLLM_PART_FILE)
+    assert part.setFileData(b"a\x00\xff", "application/octet-stream") and message.addPart(part)
+    assert part.setImageUrl("https://example.invalid/a") and message.addPart(part)
+    assert part.setNative("note", "{\"id\":1}") and message.addPart(part)
+    part.close()
+    assert history.add(message)
+    assert message.setReasoning("changed")
+    message.close()
+    assert history.contentAt(one) == null and history.roleAt(one) == m.XLLM_ROLE_ASSISTANT
+    assert required(history.reasoningAt(one)) == "steps" and history.toolCallIdAt(one) == null
+    assert required(history.nativeJsonAt(one)) == "{\"v\":1}"
+    assert history.toolCallCountAt(one) == 1 and history.toolCallCapacityAt(one) >= 1
+    assert history.partCountAt(one) == 3 and history.partCapacityAt(one) >= 3
+    assert required(history.toolIdAt(one, zero)) == "id" and required(history.toolNameAt(one, zero)) == "sum"
+    assert required(history.toolArgumentsAt(one, zero)) == "{\"n\":3}"
+    auto data = history.partDataAt(one, zero)
+    assert history.partKindAt(one, zero) == m.XLLM_PART_FILE
+    assert required(history.partMediaTypeAt(one, zero)) == "application/octet-stream"
+    assert history.partDataAt(one, one) == b"" and history.partDetailAt(one, one) == null
+    assert required(history.partSourceUrlAt(one, one)) == "https://example.invalid/a"
+    assert required(history.partTextAt(one, c_size(2))) == "{\"id\":1}"
+    assert required(history.partNativeTypeAt(one, c_size(2))) == "note"
+    assert history.addToolResult("id", "6") and required(history.toolCallIdAt(c_size(2))) == "id"
+    assert history.addToolResult() and required(history.contentAt(c_size(3))) == ""
+    assert history.remove(c_size(3), one)
+    auto result = localCompletion()
+    auto reply = result.response
+    if reply == null then throw RuntimeError "missing response" end
+    assert history.addFromResponse(reply)
+    result.close()
+    assert history.count() == 4 and required(history.contentAt(c_size(3))) == "welcome"
+    int rejected = 0
+    try
+        history.contentAt(history.count())
+    catch Error
+        rejected += 1
+    end
+    try
+        history.partDataAt(maxIndex, zero)
+    catch Error
+        rejected += 1
+    end
+    try
+        history.toolNameAt(one, one)
+    catch Error
+        rejected += 1
+    end
+    try
+        history.partTextAt(one, maxIndex)
+    catch Error
+        rejected += 1
+    end
+    try
+        history.add(message)
+    catch Error
+        rejected += 1
+    end
+    try
+        history.addFromResponse(reply)
+    catch Error
+        rejected += 1
+    end
+    try
+        history.addText(m.XLLM_ROLE_USER, "a\x00b")
+    catch Error
+        rejected += 1
+    end
+    try
+        history.addToolResult("id\x00", "value")
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 8 and history.count() == 4
+    assert history.appendInto(request) and request.messageCount == 5
+    for i in range(40)
+        assert history.addText(m.XLLM_ROLE_USER, "tail")
+    end
+    assert history.count() == 44 and not history.remove(zero, zero) and not history.remove(maxIndex, maxIndex)
+    assert history.remove(zero, c_size(3)) and required(history.contentAt(zero)) == "welcome"
+    assert history.remove(one, maxIndex) and history.count() == 1
+    auto alias = history
+    auto worker = thread(func() as int
+        try
+            alias.remove(c_size(0), c_size(1))
+        catch Error
+            return 1
+        end
+        return 0
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 1
+    assert history.count() == 1
+    history.close()
+    try
+        alias.has(zero)
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 9
+    assert saved == "第一条" and data == b"a\x00\xff"
+    assert required(request.messageContentAt(zero)) == "prefix"
+    assert required(request.messageContentAt(one)) == saved
+    assert request.messagePartCountAt(c_size(2)) == 3 and request.messageToolCallCountAt(c_size(2)) == 1
+    assert required(request.messageToolCallIdAt(c_size(3))) == "id"
+    assert required(request.messageContentAt(c_size(4))) == "welcome"
+    request.close()
+    println("xllm compatibility history, deep copies, indexed fields and bounds passed")
+    return 0
+end

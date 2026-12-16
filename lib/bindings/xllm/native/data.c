@@ -193,3 +193,15 @@ const XL6_ForeignViewDescriptorV1 xl6XllmResponsePolicy = {
     .watchAlignment = _Alignof(XL6XllmResponseWatch), .callAlignment = 1,
     .Watch = watchResponse, .Unwatch = unwatchResponse
 };
+
+static bool destroyHistory(void* raw)
+{
+    xllmHistoryDestroy(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmHistoryPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.history", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyHistory, .DestroyUnadopted = destroyHistory
+};

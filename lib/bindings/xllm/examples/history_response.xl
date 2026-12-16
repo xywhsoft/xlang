@@ -1,0 +1,17 @@
+import "xllm" as model
+from "complete_local.xl" import localCompletion
+
+func main(...) as int
+    auto result = localCompletion()
+    auto reply = result.response
+    if reply == null then throw RuntimeError "没有收到应答" end
+    auto history = model.History.open()
+    if history == null then throw RuntimeError "创建历史记录失败" end
+    assert history.addText(model.XLLM_ROLE_USER, "hi")
+    // 这一步把助理的应答复制进历史记录。
+    assert history.addFromResponse(reply)
+    result.close()
+    println(history.count(), history.contentAt(c_size(1)) ?? "")
+    history.close()
+    return 0
+end

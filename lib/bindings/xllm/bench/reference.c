@@ -144,8 +144,73 @@ static int clientReference(size_t count, int scenario, XllmSample* sample)
     return ok;
 }
 
+static int historyReference(size_t count, int scenario, XllmSample* sample)
+{
+    xllm_history* history = xllmHistoryCreate();
+    if (!history) return 0;
+    xllm_message message;
+    xllmMessageInit(&message, XLLM_ROLE_USER);
+    xllm_part part;
+    xllmPartInit(&part, XLLM_PART_FILE);
+    const uint8_t data[] = {'A', 0, 'B'};
+    bool ok = xllmPartSetFileData(&part, data, sizeof data, "application/octet-stream") &&
+              xllmMessageAddPart(&message, &part);
+    xllmPartUnit(&part);
+    const char* hello = "hello";
+    const char* callId = "id";
+    const char* answer = "yes";
+    if (ok && scenario >= 65 && scenario <= 70) {
+        ok = xllmHistoryAddText(history, XLLM_ROLE_USER, "hello") && xllmHistoryAdd(history, &message);
+    }
+    XllmSample before;
+    xllmSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 61) {
+            xllm_history* item = xllmHistoryCreate();
+            ok = item != NULL;
+            xllmHistoryDestroy(item);
+        } else if (scenario == 62) {
+            ok = xllmHistoryAddText(history, XLLM_ROLE_USER, "hello") && xllmHistoryRemove(history, 0, 1);
+        } else if (scenario == 63) {
+            ok = xllmHistoryAdd(history, &message) && xllmHistoryRemove(history, 0, 1);
+        } else if (scenario == 64) {
+            ok = xllmHistoryAddToolResult(history, "id", "yes") && xllmHistoryRemove(history, 0, 1);
+        } else if (scenario == 65) ok = xllmHistoryCount(history) == 2;
+        else if (scenario == 66) ok = xllmHistoryAt(history, 2) == NULL;
+        else if (scenario == 67) {
+            const xllm_message* item = xllmHistoryAt(history, 0);
+            ok = item && item->eRole == XLLM_ROLE_USER;
+        } else if (scenario == 68) {
+            const xllm_message* item = xllmHistoryAt(history, 0);
+            ok = item && item->sContent && xrtUtf8Count(xrtStrView(item->sContent)) == 5;
+        } else if (scenario == 69) {
+            const xllm_message* item = xllmHistoryAt(history, 1);
+            ok = item && item->iPartCount && item->pParts[0].iDataSize == 3 && item->pParts[0].pData[1] == 0;
+        } else if (scenario == 70) {
+            xllm_request request;
+            xllmRequestInit(&request);
+            ok = xllmHistoryAppendInto(history, &request) && request.iMessageCount == 2;
+            xllmRequestUnit(&request);
+        } else if (scenario == 72) {
+            ok = xllmHistoryAddText(history, XLLM_ROLE_USER, hello) && xllmHistoryRemove(history, 0, 1);
+        } else if (scenario == 73) {
+            ok = xllmHistoryAddToolResult(history, callId, answer) && xllmHistoryRemove(history, 0, 1);
+        } else ok = false;
+    }
+    double elapsed = xrtTimer() - start;
+    xllmSampleHeap(sample);
+    xllmMessageUnit(&message);
+    xllmHistoryDestroy(history);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}
+
 int xllmReference(size_t count, int scenario, XllmSample* sample)
 {
+    if (scenario >= 61) return historyReference(count, scenario, sample);
     if (scenario >= 42) return clientReference(count, scenario, sample);
     if (scenario >= 27) return profileReference(count, scenario, sample);
     const char text[] = "hello中文";
@@ -302,6 +367,10 @@ int xllmResponseReference(size_t count, int scenario, const char* url, XllmSampl
         } else if (scenario == 60) {
             const xllm_response* alias = response;
             ok = alias && alias->uHttpStatus == response->uHttpStatus;
+        } else if (scenario == 71) {
+            xllm_history* history = xllmHistoryCreate();
+            ok = history && xllmHistoryAddFromResponse(history, response) && xllmHistoryCount(history) == 1;
+            xllmHistoryDestroy(history);
         } else ok = false;
     }
     double elapsed = xrtTimer() - start;

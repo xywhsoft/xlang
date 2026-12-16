@@ -463,6 +463,62 @@ def data_mapping(table, expected, functions):
              "copyTo(Message output) as bool", "reject nonempty storage before initialization")
     expected.extend(['extern "xl6XllmResponseCopyTo" @no_raise @c_const(0) func copyTo(Message output) as bool', "end"])
 
+    owner, ptr = "History", "xllm_history*"
+    source = "const xllm_history*"
+    note = "deprecated by upstream, use xllm-session"
+    remember("xllmHistoryCreate", ptr, ["void"], "open", "open() as History?", note + ", preserve NULL")
+    remember("xllmHistoryDestroy", "void", [ptr], "close", "close()", note + ", close and rollback")
+    expected.extend([
+        'extern "xllmHistoryDestroy" @header("xlang_xllm_data.h") @no_raise func _dropHistory(History item)',
+        'export extern "xllm_history*" class History @header("xlang_xllm_data.h") @lifetime("owned") '
+        '@policy("xl6XllmHistoryPolicy")', "native point handle",
+        'static extern "xl6XllmHistoryOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropHistory) '
+        'func open() as History?',
+        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
+    ])
+    for suffix, result, types, conversion, declaration in (
+        ("Count", "size_t", [source], " @c_const(0)", "count() as c_size"),
+        ("Add", "bool", [ptr, "const xllm_message*"], " @c_const(1)", "add(Message message) as bool"),
+        ("AddText", "bool", [ptr, "xllm_role", "const char*"], " @c_cstr(1)",
+         'addText(c_uint role, string text="") as bool'),
+        ("AddFromResponse", "bool", [ptr, "const xllm_response*"], " @c_const(1)",
+         "addFromResponse(Response response) as bool"),
+        ("AddToolResult", "bool", [ptr, "const char*", "const char*"], " @c_cstr(0) @c_cstr(1)",
+         'addToolResult(string id="", string text="") as bool'),
+        ("Remove", "bool", [ptr, "size_t", "size_t"], "", "remove(c_size index, c_size count) as bool"),
+        ("AppendInto", "bool", [source, "xllm_request*"], " @c_const(0)", "appendInto(Request request) as bool"),
+    ):
+        symbol = "xllmHistory" + suffix
+        remember(symbol, result, types, declaration.split("(")[0], declaration, note + conversion)
+        expected.append(f'extern "{symbol}" @no_raise{conversion} func {declaration}')
+    fields = ("Role", "Content", "Reasoning", "ToolCallId", "NativeJson",
+              "PartCount", "ToolCallCount", "PartCapacity", "ToolCallCapacity")
+    children = ("PartKind", "PartData", "PartText", "PartNativeType", "PartMediaType", "PartSourceUrl",
+                "PartDetail", "ToolId", "ToolName", "ToolArguments")
+    for name in ("Has", *fields, *children):
+        at = name if name == "Has" else name + "At"
+        method = at[0].lower() + at[1:]
+        parameters, result, conversion = "c_size index", "bool", ""
+        if name != "Has":
+            position = 2
+            if name in children:
+                position = 3
+                parameters += ", c_size part" if name.startswith("Part") else ", c_size tool"
+            conversion = f" @c_output({position},1)"
+            if name.endswith(("Count", "Capacity")):
+                result = "c_size"
+            elif name in ("PartKind", "Role"):
+                result = "c_uint"
+            else:
+                result, mode = ("bytes", "bytes") if name == "PartData" else ("string?", "cstring")
+                conversion += f' @c_output_view({position},"{mode}")'
+        declaration = f"{method}({parameters}) as {result}"
+        remember("xllmHistoryAt", "const xllm_message*", [source, "size_t"], method, declaration,
+                 note + ", checked projection within a single call" + conversion)
+        expected.append(f'extern "xl6XllmHistory{at}" @no_raise @c_const(0){conversion} func {declaration}')
+    expected.append("end")
+
+
 def language_mapping(name, table, source):
     session = name == "xllm-session"
     stem = name.replace("-", "_")

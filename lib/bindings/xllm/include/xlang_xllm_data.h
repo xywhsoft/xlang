@@ -304,4 +304,69 @@ static inline bool xl6XllmResponseCopyTo(const xllm_response* response, xllm_mes
     return xllmMessageFromResponse(response, output);
 }
 
+extern const XL6_ForeignViewDescriptorV1 xl6XllmHistoryPolicy;
+
+/* Compatibility API. Preserve a null result on provider allocation failure. */
+static inline int xl6XllmHistoryOpen(xllm_history** output)
+{
+    *output = xllmHistoryCreate();
+    return 0;
+}
+
+static inline bool xl6XllmHistoryHas(const xllm_history* history, size_t index)
+{
+    return xllmHistoryAt(history, index) != NULL;
+}
+
+/* The next mutation can move every element. Only a scalar or a checked
+ * copy of the selected field may escape this call. */
+static inline const xllm_message* xl6XllmHistoryItem(const xllm_history* history, size_t index)
+{
+    const xllm_message* item = xllmHistoryAt(history, index);
+    if (!item) xrtSetErrorKind(XERR_RANGE);
+    return item;
+}
+
+#define XL6_XLLM_HISTORY_FIELD(name, member, type)                                    \
+    static inline int name(const xllm_history* history, size_t index, type* output)    \
+    {                                                                                \
+        const xllm_message* item = xl6XllmHistoryItem(history, index);                \
+        if (!item) return 0;                                                         \
+        *output = item->member;                                                      \
+        return 1;                                                                    \
+    }
+
+XL6_XLLM_HISTORY_FIELD(xl6XllmHistoryRoleAt, eRole, unsigned int)
+XL6_XLLM_HISTORY_FIELD(xl6XllmHistoryContentAt, sContent, const char*)
+XL6_XLLM_HISTORY_FIELD(xl6XllmHistoryReasoningAt, sReasoningContent, const char*)
+XL6_XLLM_HISTORY_FIELD(xl6XllmHistoryToolCallIdAt, sToolCallId, const char*)
+XL6_XLLM_HISTORY_FIELD(xl6XllmHistoryNativeJsonAt, sNative, const char*)
+XL6_XLLM_HISTORY_FIELD(xl6XllmHistoryPartCountAt, iPartCount, size_t)
+XL6_XLLM_HISTORY_FIELD(xl6XllmHistoryToolCallCountAt, iToolCallCount, size_t)
+XL6_XLLM_HISTORY_FIELD(xl6XllmHistoryPartCapacityAt, iPartCap, size_t)
+XL6_XLLM_HISTORY_FIELD(xl6XllmHistoryToolCallCapacityAt, iToolCallCap, size_t)
+
+#undef XL6_XLLM_HISTORY_FIELD
+
+#define XL6_XLLM_HISTORY_CHILD(name, read, type)                                      \
+    static inline int name(const xllm_history* history, size_t index, size_t child,   \
+                           type* output)                                             \
+    {                                                                                \
+        const xllm_message* item = xl6XllmHistoryItem(history, index);                \
+        return item && read(item, child, output);                                     \
+    }
+
+XL6_XLLM_HISTORY_CHILD(xl6XllmHistoryPartKindAt, xl6XllmPartKindAt, unsigned int)
+XL6_XLLM_HISTORY_CHILD(xl6XllmHistoryPartDataAt, xl6XllmPartDataAt, xbytesview)
+XL6_XLLM_HISTORY_CHILD(xl6XllmHistoryPartTextAt, xl6XllmPartTextAt, const char*)
+XL6_XLLM_HISTORY_CHILD(xl6XllmHistoryPartNativeTypeAt, xl6XllmPartNativeTypeAt, const char*)
+XL6_XLLM_HISTORY_CHILD(xl6XllmHistoryPartMediaTypeAt, xl6XllmPartMediaTypeAt, const char*)
+XL6_XLLM_HISTORY_CHILD(xl6XllmHistoryPartSourceUrlAt, xl6XllmPartSourceUrlAt, const char*)
+XL6_XLLM_HISTORY_CHILD(xl6XllmHistoryPartDetailAt, xl6XllmPartDetailAt, const char*)
+XL6_XLLM_HISTORY_CHILD(xl6XllmHistoryToolIdAt, xl6XllmToolIdAt, const char*)
+XL6_XLLM_HISTORY_CHILD(xl6XllmHistoryToolNameAt, xl6XllmToolNameAt, const char*)
+XL6_XLLM_HISTORY_CHILD(xl6XllmHistoryToolArgumentsAt, xl6XllmToolArgumentsAt, const char*)
+
+#undef XL6_XLLM_HISTORY_CHILD
+
 #endif

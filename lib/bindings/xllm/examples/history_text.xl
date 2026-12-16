@@ -1,0 +1,16 @@
+import "xllm" as model
+
+func main(...) as int
+    auto history = model.History.open()
+    if history == null then throw RuntimeError "创建历史记录失败" end
+    assert history.addText(model.XLLM_ROLE_USER, "你好")
+    auto first = c_size(0)
+    if history.has(first) then
+        auto saved = history.contentAt(first)
+        assert history.remove(first, c_size(1))
+        // 取出的文本仍然有效。再查同一位置时要先检查索引。
+        println(saved ?? "", history.has(first))
+    end
+    history.close()
+    return 0
+end

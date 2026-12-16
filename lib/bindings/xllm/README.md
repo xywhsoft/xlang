@@ -1,6 +1,6 @@
 # xllm
 
-从二十二段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
+从二十五段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
 1. 运行 `.\xl.exe run extlibs/xllm/examples/estimate_text.xl`，输出 2 和 4。把 `hello` 缩短为四个字母，观察第一个结果变为 1。上游把所有 ASCII 字符合计后除以四并向上取整，再加上非 ASCII 字符数。这是近似估算，服务端使用的分词器可能给出不同结果。
 2. 运行 `.\xl.exe run extlibs/xllm/examples/diagnostic_names.xl`，输出 `xllm.parser parse parse`。依次读出错误来源、发生阶段和原因。试着把错误码换成 `XLLM_ERROR_TIMEOUT`，观察第三项的变化。
@@ -24,6 +24,18 @@
 20. 运行 `.\xl.exe run extlibs/xllm/examples/complete_local.xl`，输出 `200 welcome`。程序会在本机临时端口回复一条固定消息。先看 `main` 怎样检查响应，再看 `localCompletion` 如何发出同步请求。
 21. 运行 `.\xl.exe run extlibs/xllm/examples/complete_usage.xl`，输出 `3 2 5`。输入、输出和总词元数来自模拟服务返回的用量记录。试着把读取 `reply.usage` 的语句移到关闭结果之后，观察生命周期检查。
 22. 运行 `.\xl.exe run extlibs/xllm/examples/complete_message.xl`，输出 `welcome`。把响应复制到一条空的助理消息中。试着在关闭结果前再复制一次，观察已有内容如何受到保护。
+
+## 兼容旧项目的历史记录
+
+上游已将 `History` 标为弃用。以下三课供已有代码迁移时对照。新项目优先了解 [xllm-session](../xllm-session/README.md)。这里的容器只存储和复制消息。
+
+23. 运行 `.\xl.exe run extlibs/xllm/examples/history_text.xl`，输出 `你好 false`。删除消息后，已保存的文本可以继续使用，原位置已不存在。试试在删除后再追加一条不同的消息。
+24. 运行 `.\xl.exe run extlibs/xllm/examples/history_request.xl`，输出 `brief question`。观察请求原有的系统消息位于哪一项。重复追加会再次复制全部历史。
+25. 运行 `.\xl.exe run extlibs/xllm/examples/history_response.xl`，输出 `2 welcome`。沿用第 20 课的本机应答，保存助理消息，关闭结果，再从历史中读取。
+
+先检查 `History.open()` 是否为空。写入和移除返回布尔值。省略的文本和工具 ID 按上游空串处理。移除数量为零会失败，数量超过剩余长度时删至末尾。追加到请求失败时保留原来的前缀。
+
+`has(index)` 检查该位置是否有消息。读取字段前先检查消息索引以及相应的片段或工具索引。索引越界会抛出错误。消息中的文本字段可以为空。修改会移动存储，下次查询应重新检查索引。循环多次写入相同文本时，可在循环外保存字符串。
 
 ## 读写和释放
 
@@ -59,4 +71,4 @@
 - `Client.complete(request, issue)` 同步等待，返回的 `Completion.result` 保留上游成功、错误、超时或取消状态。请同时检查 `response` 是否为空。失败时从 `issue` 读取详细原因。请求在上游调用期间必须有效。返回后可关闭客户端及请求。
 - 只读 `Response` 从属于 `Completion`，在创建线程使用。多次读取时建议保留 `auto reply = outcome.response`。最后一个视图离开作用域后，重新取得视图会再次分配控制记录。关闭结果会释放上游响应，之前取得的所有别名随之失效。可先保存独立字符串或 `usage`、`stats` 值。用 `blockCount`、`toolCallCount` 检查索引范围，块顺序由上游决定。工具块的索引指向工具调用表。
 - `copyTo(message)` 要求目标消息没有已分配的文本、片段和工具表。非空时返回 `false` 并保留旧值，复制时分配失败会清理部分结果。成功后新消息独立拥有文本、片段和工具参数。
-- 当前候选已有 52/71 个函数的语言入口和 94 个常量。同步调用传入空的事件回调表，可收集普通 JSON 或完整的 SSE 响应。已验证本机回环。仍待处理外部共享引擎和证书存储、借用消息与工具表、取消令牌、旧历史记录、生命周期钩子、异步调用和逐事件回调。
+- 当前候选已有 62/71 个函数的语言入口和 94 个常量。同步调用传入空的事件回调表，可收集普通 JSON 或完整的 SSE 响应。已验证本机回环。仍待处理外部共享引擎和证书存储、借用消息与工具表、取消令牌、生命周期钩子、异步调用和逐事件回调。

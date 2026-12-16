@@ -21,7 +21,7 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((52, 94), (3, 17)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((62, 94), (3, 17)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
@@ -50,7 +50,9 @@ class ModelMappings(unittest.TestCase):
                              ('@c_text_view(1)', '@c_text_view(0)'), ("Quiet", ""), ('@scope("XL6XllmCompletionCall")', ""),
                              ("@owner(Completion)", "@owner(Client)"), ('"owner_view",0', '"owner_view",1'),
                              ("cstring.take", "string.take"), ("c_ushort", "c_uint"), ('"max"', 'null'),
-                             ('"sApiKey"', '"sModel"'), ('"c_string"', '"text_data"'), ("_freeJson", "_json"), ('"sModel"', '"sId"')]:
+                             ('"sApiKey"', '"sModel"'), ('"c_string"', '"text_data"'), ("_freeJson", "_json"),
+                             ('@c_output_view(3,"bytes")', ""), ("_dropHistory", "_dropMessage"),
+                             ("c_size tool", "c_uint tool"), ('"sModel"', '"sId"')]:
                 for match in re.finditer(re.escape(old), source):
                     with self.subTest(name=name, at=match.start()), self.assertRaises(ValueError):
                         language_mapping(name, data, source[:match.start()] + new + source[match.end():])

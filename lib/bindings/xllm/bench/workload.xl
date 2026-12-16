@@ -370,6 +370,11 @@ func measureResponses(int count, c_int scenario, string url)
                     auto alias = outcome.response
                     if alias == null then throw RuntimeError "missing alias" end
                     assert alias.httpStatus == item.httpStatus
+                elseif scenario == 71 then
+                    auto ledger = p.History.open()
+                    if ledger == null then throw RuntimeError "no history" end
+                    assert ledger.addFromResponse(item) and ledger.count() == 1
+                    ledger.close()
                 end
             end
             auto elapsed = now() - start
@@ -425,8 +430,66 @@ func measureCompletion(bool native, int count, c_int scenario)
     assert engine.wait(5000)
 end
 
+func measureHistory(int count, c_int scenario)
+    auto ledger = p.History.open()
+    if ledger == null then throw RuntimeError "no history" end
+    auto message = p.Message.open(p.XLLM_ROLE_USER)
+    auto part = p.Part.open(p.XLLM_PART_FILE)
+    assert part.setFileData(b"A\x00B", "application/octet-stream")
+    assert message.addPart(part)
+    part.close()
+    auto hello = "hello"
+    auto callId = "id"
+    auto answer = "yes"
+    if scenario >= 65 and scenario <= 70 then
+        assert ledger.addText(p.XLLM_ROLE_USER, "hello")
+        assert ledger.add(message)
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 61 then
+            auto item = p.History.open()
+            if item == null then throw RuntimeError "missing history" end
+            item.close()
+        elseif scenario == 62 then
+            assert ledger.addText(p.XLLM_ROLE_USER, "hello") and ledger.remove(c_size(0), c_size(1))
+        elseif scenario == 63 then
+            assert ledger.add(message) and ledger.remove(c_size(0), c_size(1))
+        elseif scenario == 64 then
+            assert ledger.addToolResult("id", "yes") and ledger.remove(c_size(0), c_size(1))
+        elseif scenario == 65 then
+            assert ledger.count() == 2
+        elseif scenario == 66 then
+            assert not ledger.has(c_size(2))
+        elseif scenario == 67 then
+            assert ledger.roleAt(c_size(0)) == p.XLLM_ROLE_USER
+        elseif scenario == 68 then
+            auto text = ledger.contentAt(c_size(0))
+            if text == null then throw RuntimeError "missing text" end
+            assert text.length == 5
+        elseif scenario == 69 then
+            auto data = ledger.partDataAt(c_size(1), c_size(0))
+            assert data.length == 3 and data[1] == 0
+        elseif scenario == 70 then
+            auto request = p.Request.open()
+            assert ledger.appendInto(request) and request.messageCount == 2
+            request.close()
+        elseif scenario == 72 then
+            assert ledger.addText(p.XLLM_ROLE_USER, hello) and ledger.remove(c_size(0), c_size(1))
+        elseif scenario == 73 then
+            assert ledger.addToolResult(callId, answer) and ledger.remove(c_size(0), c_size(1))
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    message.close()
+    ledger.close()
+end
+
 func measure(bool native, int count, c_int scenario)
-    if scenario >= 52 then
+    if (scenario >= 52 and scenario <= 60) or scenario == 71 then
         measureCompletion(native, count, scenario)
         return
     end
@@ -435,7 +498,10 @@ func measure(bool native, int count, c_int scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
         return
     end
-    if scenario >= 42 then
+    if scenario >= 61 then
+        measureHistory(count, scenario)
+        return
+    elseif scenario >= 42 then
         measureClients(count, scenario)
         return
     elseif scenario >= 27 then
@@ -548,6 +614,19 @@ func main(...) as int
     if name == "responseMessage" then mode = 58 end
     if name == "complete" then mode = 59 end
     if name == "responseAlias" then mode = 60 end
+    if name == "historyOpen" then mode = 61 end
+    if name == "historyText" then mode = 62 end
+    if name == "historyMessage" then mode = 63 end
+    if name == "historyTool" then mode = 64 end
+    if name == "historyCount" then mode = 65 end
+    if name == "historyMissing" then mode = 66 end
+    if name == "historyRole" then mode = 67 end
+    if name == "historyContent" then mode = 68 end
+    if name == "historyData" then mode = 69 end
+    if name == "historyAppend" then mode = 70 end
+    if name == "historyResponse" then mode = 71 end
+    if name == "historyTextReady" then mode = 72 end
+    if name == "historyToolReady" then mode = 73 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

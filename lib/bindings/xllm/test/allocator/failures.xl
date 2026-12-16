@@ -316,8 +316,135 @@ func resultFailures()
     assert finished
 end
 
+func historyOwner()
+    failAfter(c_size(0))
+    auto empty = m.History.open()
+    assert disarm() and empty == null and live() == 0
+    bool finished = false
+    for budget in range(16)
+        bool rejected = false
+        bool injected = false
+        assert heapFail(uint64(budget))
+        try
+            auto created = m.History.open()
+            if created == null then throw RuntimeError "history" end
+            created.close()
+        catch Error
+            rejected = true
+        finally
+            injected = heapHit()
+            heapClear()
+        end
+        assert rejected == injected and live() == 0
+        if not injected then
+            assert budget >= 1
+            finished = true
+            break
+        end
+    end
+    assert finished
+end
+
+func historyGrowth()
+    auto item = m.Message.open(m.XLLM_ROLE_USER)
+    assert item.setContent("last")
+    auto seed = sampleResponse()
+    auto reply = seed.response
+    if reply == null then throw RuntimeError "fixture" end
+    auto baseline = live()
+    for operation in range(4)
+        int total = 0
+        for budget in range(48)
+            auto h = m.History.open()
+            if h == null then throw RuntimeError "history" end
+            for i in range(16)
+                assert h.addText(m.XLLM_ROLE_USER, "keep")
+            end
+            auto before = live()
+            bool ok = false
+            failAfter(c_size(budget))
+            if operation == 0 then
+                ok = h.add(item)
+            elseif operation == 1 then
+                ok = h.addText(m.XLLM_ROLE_ASSISTANT, "answer")
+            elseif operation == 2 then
+                ok = h.addToolResult("id", "output")
+            else
+                ok = h.addFromResponse(reply)
+            end
+            bool hit = disarm()
+            assert required(h.contentAt(c_size(15))) == "keep"
+            if ok then
+                assert not hit and h.count() == 17
+                total = budget
+            else
+                assert hit and h.count() == 16 and live() == before
+                assert h.add(item) and required(h.contentAt(c_size(16))) == "last"
+            end
+            h.close()
+            assert live() == baseline
+            if ok then break end
+        end
+        if operation == 0 then assert total == 2 end
+        if operation == 1 then assert total == 3 end
+        if operation == 2 then assert total == 5 end
+        if operation == 3 then assert total == 21 end
+    end
+    seed.close()
+    item.close()
+end
+
+func historyRollback()
+    auto h = m.History.open()
+    if h == null then throw RuntimeError "history" end
+    assert h.addText(m.XLLM_ROLE_USER, "question")
+    auto seed = sampleResponse()
+    auto reply = seed.response
+    if reply == null then throw RuntimeError "fixture" end
+    assert h.addFromResponse(reply)
+    seed.close()
+    assert h.addToolResult("id", "output")
+    auto baseline = live()
+    int total = 0
+    for budget in range(48)
+        auto request = m.Request.open()
+        for i in range(7)
+            assert request.addTextMessage(m.XLLM_ROLE_USER, "prefix")
+        end
+        auto before = live()
+        failAfter(c_size(budget))
+        bool ok = h.appendInto(request)
+        bool hit = disarm()
+        if not ok then
+            assert hit and request.messageCount == 7 and live() == before
+            for i in range(7)
+                assert required(request.messageContentAt(c_size(i))) == "prefix"
+            end
+            assert h.count() == 3 and required(h.toolNameAt(c_size(1), c_size(0))) == "today"
+            assert h.appendInto(request)
+        else
+            assert not hit
+            total = budget
+        end
+        assert request.messageCount == 10 and required(request.messageContentAt(c_size(7))) == "question"
+        assert request.messagePartCountAt(c_size(8)) == 3 and request.messageToolCallCountAt(c_size(8)) == 1
+        assert required(request.messageContentAt(c_size(9))) == "output"
+        request.close()
+        assert live() == baseline
+        if ok then break end
+    end
+    assert total == 14
+    h.close()
+end
+
 func main(...) as int
     install()
+    historyOwner()
+    assert live() == 0
+    historyGrowth()
+    assert live() == 0
+    historyRollback()
+    assert live() == 0
     transferFailures()
     assert live() == 0
     resultFailures()

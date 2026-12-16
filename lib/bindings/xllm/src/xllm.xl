@@ -502,3 +502,39 @@ export extern "xllm_response*" class Response @header("xlang_xllm_data.h") @life
     extern "xl6XllmResponseToolArgumentsAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolArgumentsAt(c_size index) as string?
     extern "xl6XllmResponseCopyTo" @no_raise @c_const(0) func copyTo(Message output) as bool
 end
+
+extern "xllmHistoryDestroy" @header("xlang_xllm_data.h") @no_raise func _dropHistory(History item)
+
+export extern "xllm_history*" class History @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmHistoryPolicy")
+    native point handle
+    static extern "xl6XllmHistoryOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropHistory) func open() as History?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "xllmHistoryCount" @no_raise @c_const(0) func count() as c_size
+    extern "xllmHistoryAdd" @no_raise @c_const(1) func add(Message message) as bool
+    extern "xllmHistoryAddText" @no_raise @c_cstr(1) func addText(c_uint role, string text="") as bool
+    extern "xllmHistoryAddFromResponse" @no_raise @c_const(1) func addFromResponse(Response response) as bool
+    extern "xllmHistoryAddToolResult" @no_raise @c_cstr(0) @c_cstr(1) func addToolResult(string id="", string text="") as bool
+    extern "xllmHistoryRemove" @no_raise func remove(c_size index, c_size count) as bool
+    extern "xllmHistoryAppendInto" @no_raise @c_const(0) func appendInto(Request request) as bool
+
+    extern "xl6XllmHistoryHas" @no_raise @c_const(0) func has(c_size index) as bool
+    extern "xl6XllmHistoryRoleAt" @no_raise @c_const(0) @c_output(2,1) func roleAt(c_size index) as c_uint
+    extern "xl6XllmHistoryContentAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func contentAt(c_size index) as string?
+    extern "xl6XllmHistoryReasoningAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func reasoningAt(c_size index) as string?
+    extern "xl6XllmHistoryToolCallIdAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolCallIdAt(c_size index) as string?
+    extern "xl6XllmHistoryNativeJsonAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func nativeJsonAt(c_size index) as string?
+    extern "xl6XllmHistoryPartCountAt" @no_raise @c_const(0) @c_output(2,1) func partCountAt(c_size index) as c_size
+    extern "xl6XllmHistoryToolCallCountAt" @no_raise @c_const(0) @c_output(2,1) func toolCallCountAt(c_size index) as c_size
+    extern "xl6XllmHistoryPartCapacityAt" @no_raise @c_const(0) @c_output(2,1) func partCapacityAt(c_size index) as c_size
+    extern "xl6XllmHistoryToolCallCapacityAt" @no_raise @c_const(0) @c_output(2,1) func toolCallCapacityAt(c_size index) as c_size
+    extern "xl6XllmHistoryPartKindAt" @no_raise @c_const(0) @c_output(3,1) func partKindAt(c_size index, c_size part) as c_uint
+    extern "xl6XllmHistoryPartDataAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"bytes") func partDataAt(c_size index, c_size part) as bytes
+    extern "xl6XllmHistoryPartTextAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func partTextAt(c_size index, c_size part) as string?
+    extern "xl6XllmHistoryPartNativeTypeAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func partNativeTypeAt(c_size index, c_size part) as string?
+    extern "xl6XllmHistoryPartMediaTypeAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func partMediaTypeAt(c_size index, c_size part) as string?
+    extern "xl6XllmHistoryPartSourceUrlAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func partSourceUrlAt(c_size index, c_size part) as string?
+    extern "xl6XllmHistoryPartDetailAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func partDetailAt(c_size index, c_size part) as string?
+    extern "xl6XllmHistoryToolIdAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func toolIdAt(c_size index, c_size tool) as string?
+    extern "xl6XllmHistoryToolNameAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func toolNameAt(c_size index, c_size tool) as string?
+    extern "xl6XllmHistoryToolArgumentsAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func toolArgumentsAt(c_size index, c_size tool) as string?
+end
