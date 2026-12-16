@@ -166,7 +166,10 @@ static bool summarize(xllm_session* writer, const char* prompt, char** text,
 
 bool xl6SessionTestSummarizer(xllm_session* writer)
 {
-    static const xllm_compaction_ops ops = {.pSummarize = summarize};
+    /* A native operation table can have its own opaque data. It has no
+     * binding owner to retain, trace or release on recovery. */
+    static int nativeContext;
+    static const xllm_compaction_ops ops = {.pSummarize = summarize, .pUserData = &nativeContext};
     return xllmSessionSetCompactionOps(writer, &ops);
 }
 

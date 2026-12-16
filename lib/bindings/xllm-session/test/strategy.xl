@@ -1,0 +1,24 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/plan_summary.xl" import exportConversation
+
+func main(...) as int
+    auto defaults = s.CompactionDefaults.get()
+    assert not defaults.hasSummarizer and not defaults.hasCommitObserver
+    auto issue = m.ModelError.open()
+    auto writer = exportConversation(issue)
+    assert writer.setCompactionOps(plan=func(s.RoundSession source, uint64 previous, s.CompactionPlan result) as bool
+        assert previous == 0 and source.entryCount == 4
+        result.throughSequence = uint64(2)
+        return true
+    end)
+    auto txn = writer.prepareCompaction(true, issue)
+    if txn == null then throw RuntimeError issue.message end
+    assert txn.throughSequence == 2 and not writer.setCompactionOps()
+    txn.close()
+    assert writer.setCompactionOps()
+    writer.close()
+    issue.close()
+    println("xllm-session custom cut point and reset passed")
+    return 0
+end

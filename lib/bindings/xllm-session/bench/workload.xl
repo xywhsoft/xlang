@@ -999,7 +999,149 @@ func hookRuns(bool native, int count, c_int scenario)
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+extern "xllm_sessionStrategyReference" @header("reference.h") @no_raise @c_output(2,1) func strategyReference(c_size count, c_int scenario) as Sample
+
+func decideWork(p.RoundSession source, p.StatsView stats) as c_uint
+    return p.CompactionDefaults.get().shouldCompact(source, stats)
+end
+
+func cutWork(p.RoundSession source, uint64 previous, p.CompactionPlan plan) as bool
+    if previous != 0 then return false end
+    plan.throughSequence = uint64(2)
+    return true
+end
+
+func refuseCut(p.RoundSession source, uint64 previous, p.CompactionPlan plan) as bool
+    return false
+end
+
+func writeWork(p.RoundSession source, uint64 first, uint64 last, p.CompactionOutput output) as bool
+    return p.CompactionDefaults.get().serialize(source, first, last, output)
+end
+
+func frameWork(p.RoundSession source, p.CompactionText? previous, p.CompactionText? body, p.CompactionOutput output) as bool
+    return p.CompactionDefaults.get().buildPrompt(source, previous, body, output)
+end
+
+func localWork(p.RoundSession source, p.CompactionText prompt, p.CompactionOutput output, p.SummaryUsage usage) as bool
+    usage.inputTokens = uint64(30)
+    usage.outputTokens = uint64(5)
+    usage.totalTokens = uint64(35)
+    return prompt.length > 0 and p.CompactionDefaults.get().serialize(source, uint64(0), uint64(2), output)
+end
+
+func acceptWork(p.RoundSession source, p.CompactionText text, p.QualityReport report) as bool
+    report.summaryBytes = text.length
+    report.accepted = report.summaryBytes != 0
+    return true
+end
+
+func strategyRuns(bool native, int count, c_int scenario)
+    if native then
+        auto sample = strategyReference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto issue = m.ModelError.open()
+    auto config = p.SessionConfig.open()
+    config.contextWindowTokens = uint64(8000)
+    config.maxOutputTokens = c_uint(1000)
+    config.outputReserveTokens = c_uint(1000)
+    config.safetyReserveTokens = c_uint(500)
+    config.keepRecentTokens = c_uint(1)
+    auto source = p.Session.open(issue, config)
+    if source == null then throw RuntimeError issue.message end
+    config.close()
+    auto turn = source.beginTurn()
+    assert source.addText(turn, m.XLLM_ROLE_USER, "old request")
+    assert source.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+    turn = source.beginTurn()
+    assert source.addText(turn, m.XLLM_ROLE_USER, "recent request")
+    assert source.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+    auto seen = HookCount()
+    auto observeWork = func(p.RoundSession owner, p.SummaryView summary)
+        if summary.throughSequence == 2 then seen.entries += 1 end
+    end
+    if scenario == 149 then
+        assert source.setCompactionOps(func(p.RoundSession owner, p.StatsView stats) as c_uint
+            if stats.pressure >= p.XLLM_SESSION_PRESSURE_COMPACT then seen.entries += 1 end
+            return p.XLLM_COMPACT_NO
+        end)
+    end
+    if scenario == 150 then assert source.setCompactionOps(plan=cutWork) end
+    if scenario == 151 then assert source.setCompactionOps(serialize=writeWork) end
+    if scenario == 152 then assert source.setCompactionOps(buildPrompt=frameWork) end
+    if scenario == 153 then assert source.setCompactionOps(plan=refuseCut) end
+    if scenario == 154 then assert source.setCompactionOps(evaluate=acceptWork, onCommitted=observeWork) end
+    if scenario == 155 then
+        assert source.setCompactionOps(decideWork, cutWork, writeWork, frameWork, localWork, acceptWork, observeWork)
+    end
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(20000)
+    usage.uTotalTokens = uint64(20000)
+    if scenario == 149 then assert source.recordUsage(usage) end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 144 then
+            auto defaults = p.CompactionDefaults.get()
+            assert not defaults.hasSummarizer and not defaults.hasCommitObserver
+        elseif scenario == 145 then
+            assert source.setCompactionOps()
+        elseif scenario == 146 or scenario == 147 then
+            if scenario == 146 then
+                assert source.setCompactionOps(plan=cutWork)
+            else
+                assert source.setCompactionOps(decideWork, cutWork, writeWork, frameWork, localWork, acceptWork, observeWork)
+            end
+            assert source.setCompactionOps()
+        elseif scenario == 148 then
+            if i % 2 == 1 then
+                assert source.setCompactionOps(decideWork, cutWork, writeWork, frameWork, localWork, acceptWork, observeWork)
+            else
+                assert source.setCompactionOps(plan=cutWork)
+            end
+        elseif scenario == 149 then
+            auto decision = source.maybeCompact(issue)
+            assert decision.ok and not decision.compacted
+        elseif scenario < 154 then
+            auto txn = source.prepareCompaction(true, issue)
+            if scenario == 153 then
+                assert txn == null and issue.code == m.XLLM_ERROR_PROTOCOL
+            else
+                if txn == null then throw RuntimeError issue.message end
+                assert txn.throughSequence == 2
+                txn.close()
+            end
+        else
+            auto forked = source.fork(issue)
+            if forked == null then throw RuntimeError issue.message end
+            if scenario == 154 then
+                auto plan = forked.prepareCompaction(true, issue)
+                if plan == null then throw RuntimeError issue.message end
+                assert forked.commitCompaction(plan, "answer", issue)
+                plan.close()
+            else
+                assert forked.recordUsage(usage)
+                auto result = forked.maybeCompact(issue)
+                assert result.ok and result.compacted
+            end
+            forked.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if scenario == 149 or scenario >= 154 then assert seen.entries == count end
+    source.close()
+    issue.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario >= 144 then
+        strategyRuns(native, count, scenario)
+        return
+    end
     if scenario >= 132 then
         hookRuns(native, count, scenario)
         return
@@ -1227,6 +1369,18 @@ func main(...) as int
     if name == "hookTail" then mode = 141 end
     if name == "hookRefuse" then mode = 142 end
     if name == "hookFork" then mode = 143 end
+    if name == "opsDefaults" then mode = 144 end
+    if name == "opsEmpty" then mode = 145 end
+    if name == "opsInstall" then mode = 146 end
+    if name == "opsAll" then mode = 147 end
+    if name == "opsReplace" then mode = 148 end
+    if name == "opsSkip" then mode = 149 end
+    if name == "opsPlan" then mode = 150 end
+    if name == "opsSerialize" then mode = 151 end
+    if name == "opsPrompt" then mode = 152 end
+    if name == "opsReject" then mode = 153 end
+    if name == "opsCommit" then mode = 154 end
+    if name == "opsAuto" then mode = 155 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

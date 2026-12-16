@@ -1,0 +1,24 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./compact_decision.xl" import crowdedConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = crowdedConversation(issue)
+    // 省略序列化回调，让上游先生成候选文本。
+    assert writer.setCompactionOps(buildPrompt=func(s.RoundSession source, s.CompactionText? previous, s.CompactionText? candidates, s.CompactionOutput output) as bool
+        if candidates == null then return false end
+        string text = "请保留上一轮的结论。"
+        if previous != null then text += "\n已有摘要：" + previous.copy() end
+        return output.setTextCopy(text + "\n" + candidates.copy())
+    end)
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    auto prompt = plan.prompt ?? ""
+    println(string.contains(prompt, "结论"), string.contains(prompt, "old request"))
+    println(string.contains(prompt, "recent request"))
+    plan.close()
+    writer.close()
+    issue.close()
+    return 0
+end

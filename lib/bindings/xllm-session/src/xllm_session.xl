@@ -8,6 +8,9 @@ export const c_uint XLLM_SESSION_ABI_VERSION = 2
 export const uint64 XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS = 204800
 export const c_uint XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS = 131072
 
+export const c_uint XLLM_COMPACT_NO = 0
+export const c_uint XLLM_COMPACT_YES = 1
+
 export const c_uint XLLM_RENDER_KEEP = 0
 export const c_uint XLLM_RENDER_MODIFIED = 1
 export const c_uint XLLM_RENDER_SKIP = 2
@@ -315,6 +318,117 @@ export extern "const xllm_session_event*" class SessionEvent @header("xlang_xllm
     extern "xl6SessionEventStats" @no_raise func getStats(SessionStats output) as bool
 end
 
+export extern "const xllm_session_stats*" class StatsView @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "uContextWindowTokens" @c_field get contextWindowTokens() as uint64
+    extern "uInputBudgetTokens" @c_field get inputBudgetTokens() as uint64
+    extern "uOutputReserveTokens" @c_field get outputReserveTokens() as uint64
+    extern "uRawActiveTokens" @c_field get rawActiveTokens() as uint64
+    extern "uRenderedActiveTokens" @c_field get renderedActiveTokens() as uint64
+    extern "uPruneThresholdTokens" @c_field get pruneThresholdTokens() as uint64
+    extern "uCompactThresholdTokens" @c_field get compactThresholdTokens() as uint64
+    extern "uCompactedThroughSequence" @c_field get compactedThroughSequence() as uint64
+    extern "uCurrentTurn" @c_field get currentTurn() as uint64
+    extern "uEntryCount" @c_field get entryCount() as uint64
+    extern "uCompactionCount" @c_field get compactionCount() as uint64
+    extern "uJournalSequence" @c_field get journalSequence() as uint64
+    extern "uNextMaxOutputTokens" @c_field get nextMaxOutputTokens() as c_uint
+    extern "uPendingToolCalls" @c_field get pendingToolCalls() as c_uint
+    extern "bJournalEnabled" @c_field get journalEnabled() as bool
+    extern "ePressure" @c_field get pressure() as c_uint
+    extern "uFillExact" @c_field get fillExact() as uint64
+    extern "uIncrementMax" @c_field get incrementMax() as uint64
+    extern "uCachedInputTokens" @c_field get cachedInputTokens() as uint64
+    extern "uSummaryTokensExact" @c_field get summaryTokensExact() as uint64
+    extern "uSummaryGeneration" @c_field get summaryGeneration() as c_uint
+    extern "uAutoCompactStreak" @c_field get autoCompactStreak() as c_uint
+    extern "bFillExactValid" @c_field get fillExactValid() as bool
+    extern "eWindowMode" @c_field get windowMode() as c_uint
+    extern "uMaxInputTokens" @c_field get maxInputTokens() as uint64
+    extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint
+    extern "uSafetyReserveTokens" @c_field get safetyReserveTokens() as c_uint
+end
+
+export extern "xllm_compaction_plan*" class CompactionPlan @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "uThroughSequence" @c_field get throughSequence() as uint64
+    extern "uThroughSequence" @c_field let throughSequence(uint64 value)
+    extern "uPrefixThroughSequence" @c_field get prefixThroughSequence() as uint64
+    extern "uPrefixThroughSequence" @c_field let prefixThroughSequence(uint64 value)
+end
+
+export extern "xllm_compaction_quality*" class QualityReport @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "uRequiredSections" @c_field get requiredSections() as c_uint
+    extern "uRequiredSections" @c_field let requiredSections(c_uint value)
+    extern "uPresentSections" @c_field get presentSections() as c_uint
+    extern "uPresentSections" @c_field let presentSections(c_uint value)
+    extern "uMissingSections" @c_field get missingSections() as c_uint
+    extern "uMissingSections" @c_field let missingSections(c_uint value)
+    extern "uMinimumSummaryTokens" @c_field get minimumSummaryTokens() as c_uint
+    extern "uMinimumSummaryTokens" @c_field let minimumSummaryTokens(c_uint value)
+    extern "uMaximumSummaryTokens" @c_field get maximumSummaryTokens() as c_uint
+    extern "uMaximumSummaryTokens" @c_field let maximumSummaryTokens(c_uint value)
+    extern "uSourceTokens" @c_field get sourceTokens() as uint64
+    extern "uSourceTokens" @c_field let sourceTokens(uint64 value)
+    extern "uSummaryTokens" @c_field get summaryTokens() as uint64
+    extern "uSummaryTokens" @c_field let summaryTokens(uint64 value)
+    extern "bAccepted" @c_field get accepted() as bool
+    extern "bAccepted" @c_field let accepted(bool value)
+    extern "uSummaryBytes" @c_field get summaryBytes() as c_size
+    extern "uSummaryBytes" @c_field let summaryBytes(c_size value)
+    extern "uMaximumSummaryBytes" @c_field get maximumSummaryBytes() as c_size
+    extern "uMaximumSummaryBytes" @c_field let maximumSummaryBytes(c_size value)
+end
+
+export extern "xllm_usage*" class SummaryUsage @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "uInputTokens" @c_field get inputTokens() as uint64
+    extern "uInputTokens" @c_field let inputTokens(uint64 value)
+    extern "uOutputTokens" @c_field get outputTokens() as uint64
+    extern "uOutputTokens" @c_field let outputTokens(uint64 value)
+    extern "uTotalTokens" @c_field get totalTokens() as uint64
+    extern "uTotalTokens" @c_field let totalTokens(uint64 value)
+    extern "uCachedInputTokens" @c_field get cachedInputTokens() as uint64
+    extern "uCachedInputTokens" @c_field let cachedInputTokens(uint64 value)
+    extern "uCacheWriteTokens" @c_field get cacheWriteTokens() as uint64
+    extern "uCacheWriteTokens" @c_field let cacheWriteTokens(uint64 value)
+    extern "uReasoningTokens" @c_field get reasoningTokens() as uint64
+    extern "uReasoningTokens" @c_field let reasoningTokens(uint64 value)
+end
+
+export extern "const char*" class CompactionText @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "strlen" @no_raise get length() as c_size
+    extern "xrtStrDup" @owned func copy() as string
+end
+
+export extern "XL6SessionText*" class CompactionOutput @header("xlang_xllm_session_data.h") @lifetime("callback")
+    native point handle
+    extern "xl6SessionOutputText" @no_raise @c_result("cstring") get text() as string?
+    extern "xl6SessionOutputCopy" @no_raise @c_text_view(0) func setTextCopy(string text) as bool
+end
+
+export extern "const xllm_compaction_ops*" class CompactionDefaults @header("xlang_xllm_session_data.h") @lifetime("caller")
+    native point handle
+    static extern "xllmSessionDefaultCompactionOps" @no_raise func get() as CompactionDefaults
+    extern "xl6DefaultShould" @no_raise func shouldCompact(RoundSession writer, StatsView stats) as c_uint
+    extern "xl6DefaultPlan" @no_raise func plan(RoundSession writer, uint64 previous, CompactionPlan output) as bool
+    extern "xl6DefaultSerialize" @no_raise func serialize(RoundSession writer, uint64 start, uint64 last, CompactionOutput output) as bool
+    extern "xl6DefaultBuildPrompt" @no_raise func buildPrompt(RoundSession writer, CompactionText? previous, CompactionText? candidates, CompactionOutput output) as bool
+    extern "xl6DefaultEvaluate" @no_raise func evaluate(RoundSession writer, CompactionText text, QualityReport output) as bool
+    extern "xl6DefaultHasSummarize" @no_raise get hasSummarizer() as bool
+    extern "xl6DefaultHasCommitted" @no_raise get hasCommitObserver() as bool
+end
+
+export typedef ShouldCompact = func(RoundSession, StatsView) as c_uint
+export typedef PlanCompaction = func(RoundSession, uint64, CompactionPlan) as bool
+export typedef SerializeCandidates = func(RoundSession, uint64, uint64, CompactionOutput) as bool
+export typedef BuildPrompt = func(RoundSession, CompactionText?, CompactionText?, CompactionOutput) as bool
+export typedef Summarize = func(RoundSession, CompactionText, CompactionOutput, SummaryUsage) as bool
+export typedef EvaluateSummary = func(RoundSession, CompactionText, QualityReport) as bool
+export typedef OnCommitted = func(RoundSession, SummaryView)
+
 export typedef MessageHook = func(RoundSession, uint64, uint64, c_uint, RenderMessage) as c_uint
 export typedef SummaryHook = func(RoundSession, SummaryView, RenderMessage) as bool
 export typedef RequestHook = func(RoundSession, RenderRequest) as bool
@@ -359,6 +473,23 @@ export extern "xllm_session*" class RoundSession @header("xlang_xllm_session_dat
     extern "xllmSessionCurrentTurn" @no_raise @c_const(0) get currentTurn() as uint64
     extern "xllmSessionEntryCount" @no_raise @c_const(0) get entryCount() as c_size
     extern "xllmSessionPendingToolCallCount" @no_raise @c_const(0) get pendingToolCallCount() as c_size
+    extern "xllmSessionGetBudget" @no_raise @c_const(0) func getBudget(SessionBudget output) as bool
+    extern "xllmSessionGetStats" @no_raise @c_const(0) func getStats(SessionStats output) as bool
+    extern "xllmSessionLastSequence" @no_raise @c_const(0) get lastSequence() as uint64
+    extern "xl6SessionReadFileCount" @no_raise @c_const(0) get readFileCount() as c_size
+    extern "xl6SessionModifiedFileCount" @no_raise @c_const(0) get modifiedFileCount() as c_size
+    extern "xl6SessionReadFileAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func readFileAt(c_size index) as string
+    extern "xl6SessionModifiedFileAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func modifiedFileAt(c_size index) as string
+    extern "xl6SessionHasPending" @no_raise @c_const(0) func hasPendingToolCall(c_size index) as bool
+    extern "xl6SessionPendingTurnAt" @no_raise @c_const(0) @c_output(2,1) func pendingToolTurnAt(c_size index) as uint64
+    extern "xl6SessionPendingIdAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func pendingToolIdAt(c_size index) as string?
+    extern "xl6SessionPendingNameAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func pendingToolNameAt(c_size index) as string?
+    extern "xl6SessionPendingArgumentsAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func pendingToolArgumentsAt(c_size index) as string?
+    extern "xl6SessionSummaryText" @no_raise @c_const(0) @c_result("cstring") get summaryText() as string?
+    extern "xl6SessionSummaryThrough" @no_raise @c_const(0) get summaryThroughSequence() as uint64
+    extern "xl6SessionSummaryGeneration" @no_raise @c_const(0) get summaryGeneration() as c_uint
+    extern "xl6SessionSummaryPrompt" @no_raise @c_const(0) get summaryPromptTokensAtBirth() as uint64
+    extern "xl6SessionSummaryOutput" @no_raise @c_const(0) get summaryOutputTokensAtBirth() as uint64
 end
 
 export extern "const xllm_response*" class RoundResponse @header("xlang_xllm_session_data.h") @lifetime("callback")
@@ -448,6 +579,7 @@ export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h")
     extern "xl6SessionForwardDriver" @no_raise @c_const(1) func forwardDriver(Session source) as bool
     extern "xl6SessionDispatchRequest" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropSessionCompletion) func dispatchRequest(xllm.Request request, xllm.ModelError issue) as xllm.Completion
     extern "xl6SessionComplete" @no_raise @c_null(1,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(2,0,_dropSessionCompletion) func complete(xllm.ModelError issue) as xllm.Completion
+    extern "xl6SessionSetStrategy" @no_raise @c_pack(1,"xllm_compaction_ops",0,7) @c_pack_callback_group(1,"pUserData",2,"optional") @c_pack_field(1,"pShouldCompact",0,"owned_callback") @c_pack_field(1,"pPlan",1,"owned_callback") @c_pack_field(1,"pSerialize",2,"owned_callback") @c_pack_field(1,"pBuildPrompt",3,"owned_callback") @c_pack_field(1,"pSummarize",4,"owned_callback") @c_pack_field(1,"pEvaluate",5,"owned_callback") @c_pack_field(1,"pOnCommitted",6,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(4,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(5,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(6,-1,"XL6SessionCallbackOwner",0) func setCompactionOps(ShouldCompact? shouldCompact=null, PlanCompaction? plan=null, SerializeCandidates? serialize=null, BuildPrompt? buildPrompt=null, Summarize? summarize=null, EvaluateSummary? evaluate=null, OnCommitted? onCommitted=null) as bool
     extern "xl6SessionSetHooks" @no_raise @c_pack(1,"xllm_session_hooks",0,4) @c_pack_callback_group(1,"pUserData",2,"optional") @c_pack_field(1,"pRenderMessage",0,"owned_callback") @c_pack_field(1,"pRenderSummary",1,"owned_callback") @c_pack_field(1,"pRenderComplete",2,"owned_callback") @c_pack_field(1,"pOnEvent",3,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",0) func setHooks(MessageHook? renderMessage=null, SummaryHook? renderSummary=null, RequestHook? renderComplete=null, EventHook? onEvent=null) as bool
     extern "xl6SessionRunDefault" @no_raise @c_null(2,"xvalue*") @c_const(7) @c_result("owned_view") @factory(5,0,_dropRunSummary) @c_sync_callback(2,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(3,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(4,-1,0,"first","xlang_xllm_session_data.h") @c_pack(3,"XL6SessionRunInput",1,5) @c_pack_field(3,"prompt",1,"c_string") @c_pack_field(3,"list",2,"callback") @c_pack_field(3,"listData",2,"callback_user") @c_pack_field(3,"execute",3,"callback") @c_pack_field(3,"executeData",3,"callback_user") @c_pack_field(3,"guard",4,"callback") @c_pack_field(3,"guardData",4,"callback_user") @c_pack_field(3,"model",5,"c_string") func runWithTools(xllm.ModelError issue, string? prompt, ListTools listTools, ExecuteTool execute, RoundGuard? onRound=null, string? model=null, RunPolicy? policy=null) as RunSummary
     extern "xl6SessionRun" @no_raise @c_const(8) @c_result("owned_view") @factory(5,0,_dropRunSummary) @c_sync_callback(3,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(4,-1,0,"first","xlang_xllm_session_data.h") @c_sync_callback(5,-1,0,"first","xlang_xllm_session_data.h") @c_pack(3,"XL6SessionRunInput",2,5) @c_pack_field(3,"prompt",2,"c_string") @c_pack_field(3,"list",3,"callback") @c_pack_field(3,"listData",3,"callback_user") @c_pack_field(3,"execute",4,"callback") @c_pack_field(3,"executeData",4,"callback_user") @c_pack_field(3,"guard",5,"callback") @c_pack_field(3,"guardData",5,"callback_user") @c_pack_field(3,"model",6,"c_string") func runWithTools(xllm.ModelError issue, CancellationToken token, string? prompt, ListTools listTools, ExecuteTool execute, RoundGuard? onRound=null, string? model=null, RunPolicy? policy=null) as RunSummary

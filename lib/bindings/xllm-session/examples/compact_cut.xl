@@ -1,0 +1,23 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./compact_decision.xl" import crowdedConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = crowdedConversation(issue)
+    // 这段已知对话里，第 2 条是第一轮的回答。
+    assert writer.setCompactionOps(plan=func(s.RoundSession source, uint64 previous, s.CompactionPlan result) as bool
+        if previous != 0 or source.lastSequence != 4 then return false end
+        result.throughSequence = uint64(2)
+        return true
+    end)
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    println(plan.throughSequence, writer.lastSequence)
+    plan.close()
+    // 关闭计划后再恢复默认策略。
+    println(writer.setCompactionOps())
+    writer.close()
+    issue.close()
+    return 0
+end

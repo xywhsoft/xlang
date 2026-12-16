@@ -40,6 +40,54 @@ static int rejectedTools(xllm_client* client, xllm_executor* executor)
     return ok ? 0 : 11;
 }
 
+/* A plan that wrote a valid cut before returning false can still be
+ * selected. A failed custom evaluator does not set an error on its own. */
+static bool declinePlan(xllm_session* session, uint64_t previous, xllm_compaction_plan* plan, void* data)
+{
+    (void)session;
+    (void)previous;
+    if (data) plan->uThroughSequence = 2;
+    return false;
+}
+
+static bool declineEvaluation(xllm_session* session, const char* value, xllm_compaction_quality* report, void* data)
+{
+    (void)session;
+    (void)value;
+    (void)data;
+    report->bAccepted = true;
+    return false;
+}
+
+static int strategyContract(void)
+{
+    xllm_error issue;
+    xllm_session* session = xllmSessionCreate(NULL, &issue);
+    if (!session) return 12;
+    const xllm_compaction_ops* defaults = xllmSessionDefaultCompactionOps();
+    bool ok = defaults && defaults->pShouldCompact && defaults->pPlan && defaults->pSerialize &&
+              defaults->pBuildPrompt && !defaults->pSummarize && defaults->pEvaluate && !defaults->pOnCommitted;
+    for (int i = 0; i < 2 && ok; ++i) {
+        uint64_t turn = xllmSessionBeginTurn(session);
+        ok = turn && xllmSessionAddText(session, turn, XLLM_ROLE_USER, "request", 0) &&
+             xllmSessionAddText(session, turn, XLLM_ROLE_ASSISTANT, "reply", 0);
+    }
+    xllm_compaction_ops empty = {.pPlan = declinePlan};
+    xllm_compaction_ops filled = {.pPlan = declinePlan, .pEvaluate = declineEvaluation, .pUserData = &ok};
+    ok = ok && xllmSessionSetCompactionOps(session, &empty);
+    xllm_compaction* plan = ok ? xllmSessionPrepareCompaction(session, true, &issue) : NULL;
+    ok = ok && !plan && issue.eCode == XLLM_ERROR_PROTOCOL;
+    if (plan) xllmCompactionDestroy(plan);
+    ok = ok && xllmSessionSetCompactionOps(session, &filled);
+    plan = ok ? xllmSessionPrepareCompaction(session, true, &issue) : NULL;
+    ok = ok && plan && xllmCompactionThroughSequence(plan) == 2 && issue.eCode == XLLM_ERROR_NONE &&
+         xllmCompactionBegin(plan, &issue) && !xllmSessionCommitCompaction(session, plan, "value", &issue) &&
+         issue.eCode == XLLM_ERROR_NONE && xllmCompactionAbort(plan, &issue);
+    if (plan) xllmCompactionDestroy(plan);
+    xllmSessionDestroy(session);
+    return ok ? 0 : 13;
+}
+
 /* Exercise the packaged C APIs without opening a connection. */
 int xl6ModelContract(void)
 {
@@ -69,6 +117,7 @@ int xl6ModelContract(void)
     }
     xllmRequestUnit(&request);
     if (!result) result = rejectedTools(client, &executor);
+    if (!result) result = strategyContract();
     xllmClientDestroy(client);
     if (result) return result;
 

@@ -1,0 +1,29 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/plan_summary.xl" import exportConversation
+
+func captureWriter(m.ModelError issue)
+    auto writer = exportConversation(issue)
+    assert writer.setHooks(onEvent=func(s.RoundSession owner, s.SessionEvent event)
+        assert writer.entryCount == owner.entryCount
+    end)
+    assert writer.setCompactionOps(plan=func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
+        assert writer.entryCount == source.entryCount
+        plan.throughSequence = uint64(2)
+        return true
+    end)
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    plan.close()
+    // Leave both native-to-language edges to checked module teardown.
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    for i in range(6)
+        captureWriter(issue)
+    end
+    issue.close()
+    println("xllm-session combined hook and strategy cycles exercised")
+    return 0
+end

@@ -123,9 +123,21 @@
 - 回调期间，`RoundSession` 只提供当前会话状态。`SessionEvent.getStats` 把当时的统计复制到已有的 `SessionStats`，返回 `true` 才能读。保存要用的文字、数字或统计，不要在回调结束后使用传进来的对象。
 - `renderSummary` 接受摘要视图和一条已填入默认摘要的工作消息。修改后返回 `true` 采用新消息，返回 `false` 只在本次请求省略摘要。使用自定义摘要时，接入层会重新序列化消息前缀，避免同一轮使用旧的摘要文字。`renderComplete` 通过回调参数追加内容，不能通过捕获的原请求重入。不要在回调中关闭或修改同一会话及正在工作的压缩事务。
 
+## 定制压缩策略
+
+49. 运行 `.\xl.exe run extlibs/xllm-session/examples/compact_decision.xl`，输出 `4 true` 和 `true false`。用四条消息和模拟用量触发检查。默认策略建议压缩，自定义决策暂缓。本次检查成功，摘要未改变。把输入用量和总量都改成 200，观察第一行是否还会出现。
+50. 运行 `.\xl.exe run extlibs/xllm-session/examples/compact_cut.xl`，输出 `2 4` 和 `true`。第一轮结束于第 2 条，第二轮保留。关闭计划后调用不带参数的 `setCompactionOps()`，恢复全部默认阶段。
+51. 运行 `.\xl.exe run extlibs/xllm-session/examples/compact_prompt.xl`，输出 `true true` 和 `false`。试着修改提示中的要求。上游只把选中的那一轮写入候选区。已有摘要可能为空，复制文字前先判断。
+52. 运行 `.\xl.exe run extlibs/xllm-session/examples/compact_local.xl`，输出 `2 30 5` 和 `true 旧问题已回答`。本课给已知输入提供固定摘要和模拟用量，离线演示生成、评估和提交。把评估中的预期文字改成另一句，观察提交回调是否执行。
+
+- `setCompactionOps` 每次替换整组策略，和 `setHooks` 分开管理。分支继承原策略，任一方可以独立替换。持久化不保存回调。未设置的阶段沿用原生行为。通过 `CompactionDefaults.get()` 可以在回调内调用默认决策、规划、序列化、构造提示或评估。默认表没有生成和提交通知函数。自动生成未自定义时需要已绑定的客户端。
+- 压力达到阈值才会询问 `shouldCompact`。手动准备计划可以强制跳过阈值检查。规划器将完整轮次的末尾写入 `throughSequence`。需要保留拆分轮次的上下文时，`prefixThroughSequence` 可指定更晚的前缀末尾。要拒绝规划，请保持输出为空再返回 `false`。当前上游在收到有效边界后即使返回 `false` 也可能继续。
+- `RoundSession`、统计、候选、报告和输出对象只在对应回调内有效。原生文字的 `length` 以字节为单位，`copy()` 得到可保留的字符串。用 `setTextCopy` 设置输出，成功后替换前一次内容。内嵌零字节会被拒绝。只在实际写入了输出时返回成功。
+- `evaluate` 返回评估是否完成，`report.accepted` 表示是否接受。评估返回 `false` 时操作失败，当前上游可能仍报告诊断码 0。总要先检查操作结果。提交回调发生在摘要已写入之后。回调抛错时先核对 `summaryGeneration` 和 `summaryThroughSequence`，避免重复提交。
+
 ## 失败和所有权
 
 - 在创建线程使用并关闭会话、配置、预算、统计及 `xllm.ModelError`。创建会话可能返回空值，请检查诊断。传入 `openForProfile` 的限制可以收窄模型范围。上下文、输入和输出字段显式置零表示继承。用 `initFromProfile` 开始，可以同时取得模型推荐值，初始化成功会清除原样式与路径。
 - `setSummaryStyleCopy` 和 `setSnapshotPathCopy` 分别保存一份独立文本。空串和未指定不同，后者用 `clearSummaryStyle` 和 `clearSnapshotPath`。这些设置不会立即写入文件。创建会话时上游再复制两项文本。`copyConfig` 把会话的生效配置复制回来，分配失败时保留目标原值。
 - `getBudget` 和 `getStats` 写入可复用的对象。检查返回值后再读取。会话发生变化后请重新取值。精确用量要先看 `fillExactValid`。追加失败不增加序号，`clear` 清空会话内容并保留配置。
-- 本批为 93/97 个会话函数提供语言入口，另有 67 个常量。压缩回调表、测试驱动和工具循环的扩展选项仍有缺口。这些程序均可离线运行。
+- 本批为 95/97 个会话函数提供语言入口，另有 69 个常量。测试驱动和工具循环的扩展选项仍有缺口。这些程序均可离线运行。

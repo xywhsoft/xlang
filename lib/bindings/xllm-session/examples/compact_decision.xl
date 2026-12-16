@@ -1,0 +1,43 @@
+import "xllm" as m
+import "xllm-session" as s
+
+// 用离线用量模拟一次超过窗口限制的请求。保留最近一轮。
+export func crowdedConversation(m.ModelError issue) as s.Session
+    auto config = s.SessionConfig.open()
+    config.contextWindowTokens = uint64(8000)
+    config.maxOutputTokens = c_uint(1000)
+    config.outputReserveTokens = c_uint(1000)
+    config.safetyReserveTokens = c_uint(500)
+    config.keepRecentTokens = c_uint(1)
+    auto writer = s.Session.open(issue, config)
+    if writer == null then throw RuntimeError issue.message end
+    config.close()
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+    turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "recent request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(20000)
+    usage.uTotalTokens = uint64(20000)
+    assert writer.recordUsage(usage)
+    return writer
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = crowdedConversation(issue)
+    auto defaults = s.CompactionDefaults.get()
+    assert writer.setCompactionOps(shouldCompact=func(s.RoundSession source, s.StatsView stats) as c_uint
+        auto decision = defaults.shouldCompact(source, stats)
+        println(stats.entryCount, decision == s.XLLM_COMPACT_YES)
+        // 本次只观察压力，暂缓提交。
+        return s.XLLM_COMPACT_NO
+    end)
+    auto result = writer.maybeCompact(issue)
+    println(result.ok, result.compacted)
+    writer.close()
+    issue.close()
+    return 0
+end

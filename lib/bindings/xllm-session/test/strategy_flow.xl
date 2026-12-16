@@ -1,0 +1,140 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/compact_decision.xl" import crowdedConversation
+
+class Progress
+    string stages = ""
+    s.StatsView? stats = null
+    s.CompactionPlan? plan = null
+    s.CompactionText? prompt = null
+    s.CompactionOutput? result = null
+    s.SummaryUsage? usage = null
+    s.QualityReport? report = null
+    s.SummaryView? committed = null
+end
+
+func expired(Progress log)
+    auto stats = log.stats
+    auto plan = log.plan
+    auto prompt = log.prompt
+    auto result = log.result
+    auto usage = log.usage
+    auto report = log.report
+    auto committed = log.committed
+    if stats == null or plan == null or prompt == null or result == null or usage == null or report == null or committed == null then
+        throw RuntimeError "incomplete pipeline"
+    end
+    int count = 0
+    try
+        stats.pressure
+    catch Error
+        count += 1
+    end
+    try
+        plan.throughSequence = uint64(1)
+    catch Error
+        count += 1
+    end
+    try
+        prompt.copy()
+    catch Error
+        count += 1
+    end
+    try
+        result.setTextCopy("late")
+    catch Error
+        count += 1
+    end
+    try
+        usage.outputTokens = uint64(0)
+    catch Error
+        count += 1
+    end
+    try
+        report.accepted = false
+    catch Error
+        count += 1
+    end
+    try
+        committed.text
+    catch Error
+        count += 1
+    end
+    assert count == 7
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = crowdedConversation(issue)
+    auto log = Progress()
+    auto defaults = s.CompactionDefaults.get()
+    assert writer.setCompactionOps(
+        func(s.RoundSession source, s.StatsView stats) as c_uint
+            log.stats = stats
+            log.stages += "1"
+            assert stats.pressure >= s.XLLM_SESSION_PRESSURE_COMPACT and stats.entryCount == 4
+            assert not writer.setCompactionOps()
+            return defaults.shouldCompact(source, stats)
+        end,
+        func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
+            log.plan = plan
+            log.stages += "2"
+            assert previous == 0
+            assert defaults.plan(source, previous, plan)
+            assert plan.throughSequence == 2 and plan.prefixThroughSequence == 0
+            return true
+        end,
+        func(s.RoundSession source, uint64 start, uint64 last, s.CompactionOutput output) as bool
+            log.stages += "3"
+            assert start == 0 and last == 2 and output.text == null
+            assert source.lastSequence == 4 and not writer.hasEntry(c_size(0))
+            assert source.summaryText == null and source.summaryThroughSequence == 0
+            assert output.setTextCopy("temporary") and defaults.serialize(source, start, last, output)
+            assert string.contains(output.text ?? "", "old request")
+            return output.setTextCopy("candidates")
+        end,
+        func(s.RoundSession source, s.CompactionText? previous, s.CompactionText? candidates, s.CompactionOutput output) as bool
+            log.stages += "4"
+            if previous != null or candidates == null then return false end
+            assert candidates.length == 10 and candidates.copy() == "candidates"
+            assert defaults.buildPrompt(source, previous, candidates, output)
+            assert string.contains(output.text ?? "", "candidates")
+            return output.setTextCopy("prompt")
+        end,
+        func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
+            log.stages += "5"
+            log.prompt = prompt
+            log.usage = usage
+            log.result = output
+            assert prompt.copy() == "prompt" and output.text == null and usage.totalTokens == 0
+            usage.inputTokens = uint64(13)
+            usage.outputTokens = uint64(7)
+            usage.totalTokens = uint64(20)
+            return output.setTextCopy("generated")
+        end,
+        func(s.RoundSession source, s.CompactionText text, s.QualityReport quality) as bool
+            log.stages += "6"
+            log.report = quality
+            assert not quality.accepted and quality.minimumSummaryTokens == 0
+            assert text.copy() == "generated" and defaults.evaluate(source, text, quality)
+            assert not quality.accepted and quality.minimumSummaryTokens == 64
+            quality.accepted = true
+            return true
+        end,
+        func(s.RoundSession source, s.SummaryView committed)
+            log.stages += "7"
+            log.committed = committed
+            assert (committed.text ?? "") == "generated" and committed.throughSequence == 2
+            assert committed.promptTokensAtBirth == 13 and committed.outputTokensAtBirth == 7
+        end)
+    auto result = writer.maybeCompact(issue)
+    if not result.ok then throw RuntimeError issue.message + " " + log.stages end
+    assert result.compacted and log.stages == "1234567"
+    assert writer.summaryGeneration == 1 and (writer.summaryText ?? "") == "generated"
+    expired(log)
+    assert writer.setCompactionOps()
+    writer.close()
+    issue.close()
+    println("xllm-session seven compaction stages, builtin delegation and expired views passed")
+    return 0
+end

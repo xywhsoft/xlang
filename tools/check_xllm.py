@@ -28,6 +28,13 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "strategy_history": "xllm-session previous summary, embedded NUL rejection and output preservation passed",
+        "strategy": "xllm-session custom cut point and reset passed",
+        "strategy_flow": "xllm-session seven compaction stages, builtin delegation and expired views passed",
+        "strategy_retry": "xllm-session strategy refusal, missing and rejected output, retry passed",
+        "strategy_branch": "xllm-session inherited strategy and event owner independent of parent passed",
+        "strategy_cycle": "xllm-session combined hook and strategy cycles exercised",
+        "strategy_plan": "xllm-session invalid split, populated refusal and split-turn prefix passed",
         "hooks_cache": "xllm-session changed summary hook serializes fresh text passed",
         "hooks_abort": "xllm-session abort callbacks, transaction guard and retry passed",
         "hooks_pair": "xllm-session skipped tool result breaks pairing and permits retry passed",
@@ -139,7 +146,9 @@ EXAMPLES = {
                      "observe_entries": "记录 1 1\n记录 1 2\n总数 3",
                      "render_message": "导出前两列\n请把表格中的第一列和第二列导出",
                      "render_tail": "1 2\n用两行回答",
-                     "fork_hooks": "1\n2"},
+                     "fork_hooks": "1\n2",
+                     "compact_decision": "4 true\ntrue false", "compact_cut": "2 4\ntrue",
+                     "compact_prompt": "true true\nfalse", "compact_local": "2 30 5\ntrue 旧问题已回答"},
 }
 CONTROLS = {
     "xllm": {

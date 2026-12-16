@@ -21,10 +21,26 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((70, 96), (93, 67)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((70, 96), (95, 69)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
+
+    def test_compaction_callback_abi(self):
+        source, table = self.units["xllm-session"]
+        damaged = copy.deepcopy(table)
+        fields = damaged["records"]["xllm_compaction_ops"][0]["fieldDeclarations"]
+        self.assertIn("char** psText", fields[2])
+        fields[2] = fields[2].replace("char** psText", "char* psText")
+        with self.assertRaises(ValueError):
+            language_mapping("xllm-session", damaged, source)
+        for before, after in (('CompactionText?, CompactionText?', 'CompactionText, CompactionText?'),
+                              ('"pOnCommitted",6,"owned_callback"', '"pOnCommitted",6,"callback"'),
+                              ('xllm_compaction_ops",0,7', 'xllm_compaction_ops",0,6'),
+                              ('let prefixThroughSequence(uint64', 'let prefixThroughSequence(c_uint')):
+            self.assertIn(before, source)
+            with self.assertRaises(ValueError):
+                language_mapping("xllm-session", table, source.replace(before, after))
 
     def test_session_hook_lifetime_and_signatures(self):
         source, table = self.units["xllm-session"]

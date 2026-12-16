@@ -173,3 +173,70 @@ bool xl6CompactionCanCall(void* raw)
 {
     return xl6SessionCanClose(((xllm_compaction*)raw)->pSession);
 }
+
+/* The provider always frees successful results with free(). Allocate in
+ * this same translation unit. On failure keep any earlier output intact. */
+bool xl6SessionOutputCopy(char** output, xstrview text)
+{
+    if (text.Size == SIZE_MAX || (text.Size && (!text.Data || memchr(text.Data, 0, text.Size)))) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return false;
+    }
+    char* next = xllm_session__malloc(text.Size + 1);
+    if (!next) return false;
+    if (text.Size) memcpy(next, text.Data, text.Size);
+    next[text.Size] = 0;
+    free(*output);
+    *output = next;
+    return true;
+}
+
+/* PrepareCompaction does not consume a failed serializer or prompt
+ * output. Summarize has unconditional cleanup in the native auto loop. */
+static inline bool finishText(bool ok, char** output)
+{
+    if (ok && *output) return true;
+    free(*output);
+    *output = NULL;
+    return false;
+}
+
+static bool serializeCandidates(xllm_session* writer, uint64_t from, uint64_t to, char** output, void* data)
+{
+    const XL6SessionOps* ops = (const XL6SessionOps*)writer->pOps;
+    return finishText(ops->serialize(writer, from, to, output, data), output);
+}
+
+static bool buildPrompt(xllm_session* writer, const char* previous, const char* candidates, char** output, void* data)
+{
+    const XL6SessionOps* ops = (const XL6SessionOps*)writer->pOps;
+    return finishText(ops->prompt(writer, previous, candidates, output, data), output);
+}
+
+static bool evaluateSummary(xllm_session* writer, const char* text, xllm_compaction_quality* report, void* data)
+{
+    const XL6SessionOps* ops = (const XL6SessionOps*)writer->pOps;
+    if (!ops->evaluate) return xllm_session__default_evaluate(writer, text, report, data);
+    *report = (xllm_compaction_quality){0};
+    return ops->evaluate(writer, text, report, data);
+}
+
+/* Identify a binding-owned table by the private evaluator installed below.
+ * A native table can have arbitrary userdata and no trailing owner. */
+const xllm_compaction_ops* xl6SessionNativeOps(const xllm_session* writer)
+{
+    const xllm_compaction_ops* ops = writer ? writer->pOps : NULL;
+    return ops && ops->pEvaluate == evaluateSummary ? ops : NULL;
+}
+
+bool xl6SessionNativeSetOps(xllm_session* writer, XL6SessionOps* ops)
+{
+    if (!ops) return xllmSessionSetCompactionOps(writer, NULL);
+    ops->serialize = ops->table.pSerialize;
+    ops->prompt = ops->table.pBuildPrompt;
+    ops->evaluate = ops->table.pEvaluate;
+    if (ops->serialize) ops->table.pSerialize = serializeCandidates;
+    if (ops->prompt) ops->table.pBuildPrompt = buildPrompt;
+    ops->table.pEvaluate = evaluateSummary;
+    return xllmSessionSetCompactionOps(writer, &ops->table);
+}

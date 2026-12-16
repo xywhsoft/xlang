@@ -1,0 +1,32 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./compact_decision.xl" import crowdedConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = crowdedConversation(issue)
+
+    // 只对本课的固定输入生成简短摘要，方便离线观察用量和提交顺序。
+    assert writer.setCompactionOps(
+        summarize=func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
+            if not string.contains(prompt.copy(), "old reply") then return false end
+            usage.inputTokens = uint64(30)
+            usage.outputTokens = uint64(5)
+            usage.totalTokens = uint64(35)
+            return output.setTextCopy("旧问题已回答")
+        end,
+        evaluate=func(s.RoundSession source, s.CompactionText text, s.QualityReport report) as bool
+            // 返回值表示评估是否完成，accepted 才表示内容是否合格。
+            report.accepted = text.copy() == "旧问题已回答"
+            return true
+        end,
+        onCommitted=func(s.RoundSession source, s.SummaryView summary)
+            println(summary.throughSequence, summary.promptTokensAtBirth, summary.outputTokensAtBirth)
+        end)
+    auto result = writer.maybeCompact(issue)
+    if not result.ok then throw RuntimeError issue.message end
+    println(result.compacted, writer.summaryText ?? "")
+    writer.close()
+    issue.close()
+    return 0
+end

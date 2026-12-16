@@ -190,6 +190,20 @@ static inline XL6SessionCallbacks* xl6SessionCallbacksOf(const xllm_session* wri
 bool xl6SessionSetHooks(xllm_session* writer, const xllm_session_hooks* hooks, const XL6SessionCallbackOwner* owner);
 void xl6SessionDropHooks(XL6SessionCallbacks* slot);
 
+typedef struct XL6SessionStrategy {
+    XL6SessionOps ops;
+    XL6SessionCallbackOwner owner;
+    size_t writers;
+} XL6SessionStrategy;
+
+static inline XL6SessionStrategy* xl6SessionStrategyOf(const xllm_session* writer)
+{
+    return (XL6SessionStrategy*)xl6SessionNativeOps(writer);
+}
+
+bool xl6SessionSetStrategy(xllm_session* writer, const xllm_compaction_ops* ops, const XL6SessionCallbackOwner* owner);
+void xl6SessionDropStrategy(XL6SessionStrategy* slot);
+
 static inline bool xl6SessionEventStats(const xllm_session_event* event, xllm_session_stats* output)
 {
     if (!event->pStats) return false;
@@ -201,7 +215,9 @@ static inline void xl6SessionRelease(xllm_session* writer)
 {
     XL6XllmClient* owner = xl6SessionClientOwner(writer);
     XL6SessionCallbacks* slot = xl6SessionCallbacksOf(writer);
+    XL6SessionStrategy* strategy = xl6SessionStrategyOf(writer);
     xllmSessionDestroy(writer);
+    if (strategy) xl6SessionDropStrategy(strategy);
     if (slot) xl6SessionDropHooks(slot);
     if (owner) xl6XllmReleaseClient(owner);
 }
@@ -260,13 +276,16 @@ static inline bool xl6SessionForwardDriver(xllm_session* writer, const xllm_sess
 typedef struct XL6SessionForkRefs {
     XL6XllmClient* client;
     XL6SessionCallbacks* callbacks;
+    XL6SessionStrategy* strategy;
 } XL6SessionForkRefs;
 
 static inline bool xl6SessionPrepareFork(const xllm_session* source, XL6SessionForkRefs* held)
 {
     XL6XllmClient* client = xl6SessionClientOwner(source);
     XL6SessionCallbacks* slot = xl6SessionCallbacksOf(source);
-    if ((client && client->references == SIZE_MAX) || (slot && slot->writers == SIZE_MAX)) {
+    XL6SessionStrategy* strategy = xl6SessionStrategyOf(source);
+    if ((client && client->references == SIZE_MAX) || (slot && slot->writers == SIZE_MAX) ||
+        (strategy && strategy->writers == SIZE_MAX)) {
         xrtSetErrorKind(XERR_RANGE);
         return false;
     }
@@ -274,14 +293,22 @@ static inline bool xl6SessionPrepareFork(const xllm_session* source, XL6SessionF
         if (!slot->owner.Hold(slot->owner.reference.Data)) return false;
         ++slot->writers;
     }
+    if (strategy) {
+        if (!strategy->owner.Hold(strategy->owner.reference.Data)) {
+            if (slot) xl6SessionDropHooks(slot);
+            return false;
+        }
+        ++strategy->writers;
+    }
     if (client) ++client->references;
-    *held = (XL6SessionForkRefs){client, slot};
+    *held = (XL6SessionForkRefs){client, slot, strategy};
     return true;
 }
 
 static inline int xl6SessionKeepFork(xllm_session* forked, XL6SessionForkRefs held, xllm_session** output)
 {
     if (!forked) {
+        if (held.strategy) xl6SessionDropStrategy(held.strategy);
         if (held.callbacks) xl6SessionDropHooks(held.callbacks);
         if (held.client) xl6XllmReleaseClient(held.client);
     }
@@ -644,5 +671,50 @@ void xl6RunSummaryRelease(xllm_run_summary* summary);
 #define xl6SessionRunDefault xl6SessionRun
 int xl6SessionRun(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
                    const xllm_run_policy* options, xllm_run_summary** output);
+
+/* Only the provider's immutable default table is returned by the
+ * language class. Delegate selected stages from inside a callback. */
+static inline xllm_compact_decision xl6DefaultShould(const xllm_compaction_ops* ops, xllm_session* writer,
+                                                      const xllm_session_stats* stats)
+{
+    return ops->pShouldCompact(writer, stats, ops->pUserData);
+}
+
+static inline bool xl6DefaultPlan(const xllm_compaction_ops* ops, xllm_session* writer, uint64_t previous,
+                                   xllm_compaction_plan* plan)
+{
+    return ops->pPlan(writer, previous, plan, ops->pUserData);
+}
+
+static inline bool xl6DefaultSerialize(const xllm_compaction_ops* ops, xllm_session* writer,
+                                        uint64_t from, uint64_t to, char** output)
+{
+    char* next = NULL;
+    if (!ops->pSerialize(writer, from, to, &next, ops->pUserData)) return false;
+    if (*output) xl6SessionFreeSummary(*output);
+    *output = next;
+    return true;
+}
+
+static inline bool xl6DefaultBuildPrompt(const xllm_compaction_ops* ops, xllm_session* writer,
+                                          const char* previous, const char* candidates, char** output)
+{
+    char* next = NULL;
+    if (!ops->pBuildPrompt(writer, previous, candidates, &next, ops->pUserData)) return false;
+    if (*output) xl6SessionFreeSummary(*output);
+    *output = next;
+    return true;
+}
+
+static inline bool xl6DefaultEvaluate(const xllm_compaction_ops* ops, xllm_session* writer, const char* text,
+                                       xllm_compaction_quality* quality)
+{
+    return ops->pEvaluate(writer, text, quality, ops->pUserData);
+}
+
+static inline bool xl6DefaultHasSummarize(const xllm_compaction_ops* ops) { return ops->pSummarize != NULL; }
+static inline bool xl6DefaultHasCommitted(const xllm_compaction_ops* ops) { return ops->pOnCommitted != NULL; }
+
+static inline const char* xl6SessionOutputText(char** output) { return *output; }
 
 #endif

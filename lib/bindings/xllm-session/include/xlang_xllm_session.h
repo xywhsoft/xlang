@@ -36,4 +36,19 @@ typedef struct XL6SessionRunInput {
 xllm_result xl6SessionNativeRun(xllm_session* writer, const XL6SessionRunInput* input,
     const xllm_run_policy* options, xcancel* cancel, xllm_run_summary* summary, xllm_error* issue);
 
+/* Stage-specific callbacks have one shared userdata argument. Keep
+ * direct entries except for the two fallible owning text outputs and
+ * the quality record, which can arrive as uninitialized stack storage. */
+typedef char* XL6SessionText;
+typedef struct XL6SessionOps {
+    xllm_compaction_ops table;
+    bool (*serialize)(xllm_session*, uint64_t, uint64_t, char**, void*);
+    bool (*prompt)(xllm_session*, const char*, const char*, char**, void*);
+    bool (*evaluate)(xllm_session*, const char*, xllm_compaction_quality*, void*);
+} XL6SessionOps;
+
+const xllm_compaction_ops* xl6SessionNativeOps(const xllm_session* writer);
+bool xl6SessionNativeSetOps(xllm_session* writer, XL6SessionOps* ops);
+bool xl6SessionOutputCopy(char** output, xstrview text);
+
 #endif

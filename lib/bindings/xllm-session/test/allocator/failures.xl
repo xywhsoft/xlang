@@ -1,4 +1,5 @@
 import concurrent
+from "../../examples/compact_decision.xl" import crowdedConversation
 import "xllm" as m
 import "xllm-session" as s
 
@@ -992,6 +993,9 @@ func hookFailures(m.ModelError issue)
         end
         assert complete
     end
+    assert writer.setCompactionOps(shouldCompact=func(s.RoundSession source, s.StatsView stats) as c_uint
+        return s.XLLM_COMPACT_NO
+    end)
     for op in range(3)
         complete = false
         for budget in range(36)
@@ -1021,6 +1025,144 @@ func hookFailures(m.ModelError issue)
     assert writer.setHooks()
     writer.close()
     assert live() == 0 and modelLive() == 0
+end
+
+class StrategyCalls
+    int original = 0
+    int commits = 0
+    int refuse = -1
+end
+
+func installStrategy(s.Session writer, StrategyCalls calls) as bool
+    return writer.setCompactionOps(
+        func(s.RoundSession source, s.StatsView stats) as c_uint
+            return s.XLLM_COMPACT_YES
+        end,
+        func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
+            plan.throughSequence = uint64(2)
+            return true
+        end,
+        func(s.RoundSession source, uint64 start, uint64 last, s.CompactionOutput output) as bool
+            return output.setTextCopy("old") and output.setTextCopy("input") and calls.refuse != 0
+        end,
+        func(s.RoundSession source, s.CompactionText? previous, s.CompactionText? candidates, s.CompactionOutput output) as bool
+            return output.setTextCopy("old") and output.setTextCopy("prompt") and calls.refuse != 1
+        end,
+        func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
+            return output.setTextCopy("old") and output.setTextCopy("answer") and calls.refuse != 2
+        end,
+        func(s.RoundSession source, s.CompactionText text, s.QualityReport report) as bool
+            report.accepted = true
+            return true
+        end,
+        func(s.RoundSession source, s.SummaryView summary)
+            calls.commits += 1
+        end)
+end
+
+func strategyFailures(m.ModelError issue)
+    bool complete = false
+    for budget in range(64)
+        auto writer = crowdedConversation(issue)
+        auto calls = StrategyCalls()
+        assert writer.setCompactionOps(shouldCompact=func(s.RoundSession source, s.StatsView stats) as c_uint
+            calls.original += 1
+            return s.XLLM_COMPACT_NO
+        end)
+        bool accepted = false
+        bool rejected = false
+        bool injected = false
+        arm(2, budget)
+        try
+            accepted = installStrategy(writer, calls)
+        catch Error
+            rejected = true
+        finally
+            injected = disarm(2, budget)
+        end
+        assert injected == (budget < 28)
+        assert rejected == injected and accepted != injected
+        auto result = writer.maybeCompact(issue)
+        assert result.ok and result.compacted == accepted
+        if injected then
+            assert calls.original == 1 and calls.commits == 0
+        else
+            assert calls.original == 0 and calls.commits == 1
+            complete = true
+        end
+        writer.close()
+        assert live() == 0 and modelLive() == 0
+        if complete then break end
+    end
+    assert complete
+    for stage in range(3)
+        auto writer = crowdedConversation(issue)
+        auto calls = StrategyCalls()
+        calls.refuse = stage
+        assert installStrategy(writer, calls)
+        auto before = live()
+        auto modelBefore = modelLive()
+        auto result = writer.maybeCompact(issue)
+        assert not result.ok and not result.compacted and calls.commits == 0
+        assert live() == before and modelLive() == modelBefore
+        calls.refuse = -1
+        auto retry = writer.maybeCompact(issue)
+        assert retry.ok and retry.compacted and calls.commits == 1
+        writer.close()
+        assert live() == 0 and modelLive() == 0
+    end
+    for op in range(3)
+        complete = false
+        for budget in range(96)
+            auto writer = crowdedConversation(issue)
+            auto calls = StrategyCalls()
+            assert installStrategy(writer, calls)
+            bool rejected = false
+            bool injected = false
+            bool ok = false
+            bool changed = false
+            arm(op, budget)
+            try
+                auto result = writer.maybeCompact(issue)
+                ok = result.ok
+                changed = result.compacted
+            catch Error
+                rejected = true
+            finally
+                injected = disarm(op, budget)
+            end
+            int limit = 0
+            if op == 0 then limit = 8 end
+            if op == 2 then limit = 7 end
+            assert injected == (budget < limit)
+            if injected and op == 2 and budget == 6 then
+                // A failed commit notification occurs after mutation. Never replay it.
+                assert rejected and not ok and not changed and writer.summaryGeneration == 1
+                assert issue.code == m.XLLM_ERROR_NONE and calls.commits == 0
+            elseif injected then
+                assert writer.summaryGeneration == 0 and calls.commits == 0
+                if (op == 0 and (budget == 5 or budget == 6)) or (op == 2 and budget >= 4) then
+                    assert issue.code == m.XLLM_ERROR_HOOK
+                else
+                    assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+                end
+            end
+            if writer.summaryGeneration == 0 then
+                assert injected and not ok and not changed
+                auto retry = writer.maybeCompact(issue)
+                assert retry.ok and retry.compacted and calls.commits == 1
+            end
+            assert (writer.summaryText ?? "") == "answer"
+            writer.close()
+            assert live() == 0 and modelLive() == 0
+            if not injected then
+                assert not rejected and ok and changed and calls.commits == 1
+                complete = true
+                break
+            end
+        end
+        assert complete
+    end
 end
 
 func main(...) as int
@@ -1123,6 +1265,7 @@ func main(...) as int
     borrowFailures(issue)
     runFailures(issue)
     hookFailures(issue)
+    strategyFailures(issue)
     modelReset()
     issue.close()
     budget.close()

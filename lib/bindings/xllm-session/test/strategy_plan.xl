@@ -1,0 +1,37 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/plan_summary.xl" import exportConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = exportConversation(issue)
+    assert writer.setCompactionOps(plan=func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
+        plan.throughSequence = uint64(2)
+        plan.prefixThroughSequence = uint64(1)
+        return true
+    end)
+    assert writer.prepareCompaction(true, issue) == null and issue.code == m.XLLM_ERROR_PROTOCOL
+    // With an already populated safe cut the current provider continues even on false.
+    assert writer.setCompactionOps(plan=func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
+        plan.throughSequence = uint64(2)
+        return false
+    end)
+    auto accepted = writer.prepareCompaction(true, issue)
+    if accepted == null then throw RuntimeError issue.message end
+    assert accepted.throughSequence == 2 and issue.code == m.XLLM_ERROR_NONE
+    accepted.close()
+    assert writer.setCompactionOps(plan=func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
+        plan.throughSequence = uint64(2)
+        plan.prefixThroughSequence = uint64(3)
+        return true
+    end)
+    auto split = writer.prepareCompaction(true, issue)
+    if split == null then throw RuntimeError issue.message end
+    assert split.throughSequence == 3
+    assert string.contains(split.prompt ?? "", "Turn Context (split turn)")
+    split.close()
+    writer.close()
+    issue.close()
+    println("xllm-session invalid split, populated refusal and split-turn prefix passed")
+    return 0
+end

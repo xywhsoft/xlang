@@ -45,10 +45,56 @@ bool xl6SessionSetHooks(xllm_session* writer, const xllm_session_hooks* hooks, c
     return ended && ok;
 }
 
+void xl6SessionDropStrategy(XL6SessionStrategy* slot)
+{
+    XL6SessionCallbackOwner owner = slot->owner;
+    if (!--slot->writers) xrtFree(slot);
+    xerror* previous = xrtTakeError();
+    (void)owner.Drop(owner.reference.Data);
+    if (previous) xrtSetErrorTake(previous);
+}
+
+/* The compiler owns the incoming descriptor and owner on its stack.
+ * Publish a separate immutable copy and trace one held edge per writer. */
+bool xl6SessionSetStrategy(xllm_session* writer, const xllm_compaction_ops* ops, const XL6SessionCallbackOwner* owner)
+{
+    XL6SessionStrategy* old = xl6SessionStrategyOf(writer);
+    XL6SessionStrategy* next = NULL;
+    if (owner) {
+        if (!ops || !ops->pUserData || !owner->reference.Data || !owner->Hold || !owner->Drop) {
+            xrtSetErrorKind(XERR_ARGUMENT);
+            return false;
+        }
+        next = xrtMalloc(sizeof(*next));
+        if (!next) {
+            xrtSetErrorKind(XERR_MEMORY);
+            return false;
+        }
+        if (!owner->Hold(owner->reference.Data)) {
+            xrtFree(next);
+            return false;
+        }
+        *next = (XL6SessionStrategy){.ops.table = *ops, .owner = *owner, .writers = 1};
+    }
+    if (!old && !next) return xl6SessionNativeSetOps(writer, NULL);
+    xrtownershipscope mutation = {0};
+    if (!xrtOwnershipMutationBegin(&mutation)) {
+        if (next) xl6SessionDropStrategy(next);
+        return false;
+    }
+    bool ok = xl6SessionNativeSetOps(writer, next ? &next->ops : NULL);
+    bool ended = xrtOwnershipScopeEnd(&mutation);
+    XL6SessionStrategy* displaced = ok ? old : next;
+    if (displaced) xl6SessionDropStrategy(displaced);
+    return ended && ok;
+}
+
 static bool traceSession(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
 {
     const XL6SessionCallbacks* slot = xl6SessionCallbacksOf(raw);
-    return !slot || visit(slot->owner.reference, context);
+    const XL6SessionStrategy* strategy = xl6SessionStrategyOf(raw);
+    return (!slot || visit(slot->owner.reference, context)) &&
+           (!strategy || visit(strategy->owner.reference, context));
 }
 
 static bool destroySession(void* raw)

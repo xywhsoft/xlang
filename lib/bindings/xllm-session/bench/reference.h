@@ -23,4 +23,6 @@ int xllm_sessionRunReference(size_t count, int scenario, const char* url, XllmSe
 
 int xllm_sessionHooksReference(size_t count, int scenario, XllmSessionSample* sample);
 
+int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample* sample);
+
 #endif

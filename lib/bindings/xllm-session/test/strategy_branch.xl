@@ -1,0 +1,53 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/plan_summary.xl" import exportConversation
+
+class Counter
+    int plans = 0
+    int forks = 0
+    int resets = 0
+end
+
+func configure(s.Session original, Counter counts)
+    assert original.setCompactionOps(plan=func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
+        counts.plans += 1
+        plan.throughSequence = uint64(2)
+        return true
+    end)
+    assert original.setHooks(onEvent=func(s.RoundSession source, s.SessionEvent event)
+        if event.kind == s.XLLM_SESSION_EVENT_SESSION_FORKED then
+            counts.forks += 1
+            if counts.forks == 1 then
+                assert original.setCompactionOps()
+                assert original.setHooks()
+                counts.resets += 1
+            end
+        end
+    end)
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto original = exportConversation(issue)
+    auto counts = Counter()
+    configure(original, counts)
+    assert original.forkAt(uint64(999), issue) == null
+    auto child = original.fork(issue)
+    if child == null then throw RuntimeError issue.message end
+    original.close()
+    assert counts.forks == 1 and counts.resets == 1
+    auto grandchild = child.forkAt(uint64(4), issue)
+    if grandchild == null then throw RuntimeError issue.message end
+    assert counts.forks == 2 and counts.resets == 1
+    assert child.setCompactionOps()
+    child.close()
+    auto plan = grandchild.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    assert counts.plans == 1 and plan.throughSequence == 2
+    plan.close()
+    assert grandchild.setHooks() and grandchild.setCompactionOps()
+    grandchild.close()
+    issue.close()
+    println("xllm-session inherited strategy and event owner independent of parent passed")
+    return 0
+end

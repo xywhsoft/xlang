@@ -1,0 +1,53 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../examples/compact_decision.xl" import crowdedConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = crowdedConversation(issue)
+    assert writer.setCompactionOps(
+        buildPrompt=func(s.RoundSession source, s.CompactionText? previous, s.CompactionText? candidates, s.CompactionOutput output) as bool
+            if candidates == null then return false end
+            if previous == null then
+                assert source.summaryGeneration == 0
+                assert string.contains(candidates.copy(), "old request")
+                assert output.setTextCopy("first")
+            else
+                assert source.summaryGeneration == 1 and previous.copy() == "first"
+                assert (source.summaryText ?? "") == "first"
+                assert string.contains(candidates.copy(), "recent request")
+                assert output.setTextCopy("second")
+            end
+            auto saved = output.text
+            bool refused = false
+            try
+                refused = not output.setTextCopy("invalid\x00tail")
+            catch Error
+                refused = true
+            end
+            return refused and saved == output.text
+        end,
+        summarize=func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
+            return output.setTextCopy(prompt.copy())
+        end,
+        evaluate=func(s.RoundSession source, s.CompactionText text, s.QualityReport report) as bool
+            report.accepted = true
+            return true
+        end)
+    auto first = writer.maybeCompact(issue)
+    assert first.ok and first.compacted and writer.summaryThroughSequence == 2
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "third request")
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "third reply")
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(20000)
+    usage.uTotalTokens = uint64(20000)
+    assert writer.recordUsage(usage)
+    auto next = writer.maybeCompact(issue)
+    assert next.ok and next.compacted and writer.summaryThroughSequence == 4
+    assert writer.summaryGeneration == 2 and (writer.summaryText ?? "") == "second"
+    writer.close()
+    issue.close()
+    println("xllm-session previous summary, embedded NUL rejection and output preservation passed")
+    return 0
+end

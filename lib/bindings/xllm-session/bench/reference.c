@@ -1022,3 +1022,156 @@ int xllm_sessionHooksReference(size_t count, int scenario, XllmSessionSample* sa
     sample->Reallocations -= before.Reallocations;
     return ok && seen.valid;
 }
+
+static xllm_compact_decision decideWork(xllm_session* writer, const xllm_session_stats* stats, void* data)
+{
+    (void)data;
+    return xllmSessionDefaultCompactionOps()->pShouldCompact(writer, stats, NULL);
+}
+
+static xllm_compact_decision vetoWork(xllm_session* writer, const xllm_session_stats* stats, void* data)
+{
+    (void)writer;
+    if (stats->ePressure >= XLLM_SESSION_PRESSURE_COMPACT) ++*(size_t*)data;
+    return XLLM_COMPACT_NO;
+}
+
+static bool cutWork(xllm_session* writer, uint64_t previous, xllm_compaction_plan* plan, void* data)
+{
+    (void)writer;
+    (void)data;
+    if (previous) return false;
+    plan->uThroughSequence = 2;
+    return true;
+}
+
+static bool refuseCut(xllm_session* writer, uint64_t previous, xllm_compaction_plan* plan, void* data)
+{
+    (void)writer;
+    (void)previous;
+    (void)plan;
+    (void)data;
+    return false;
+}
+
+static bool writeWork(xllm_session* writer, uint64_t from, uint64_t to, char** text, void* data)
+{
+    (void)data;
+    return xllmSessionDefaultCompactionOps()->pSerialize(writer, from, to, text, NULL);
+}
+
+static bool frameWork(xllm_session* writer, const char* previous, const char* body, char** prompt, void* data)
+{
+    (void)data;
+    return xllmSessionDefaultCompactionOps()->pBuildPrompt(writer, previous, body, prompt, NULL);
+}
+
+/* Use the provider's serializer as a deterministic offline summary.
+ * The producer and the eventual free share one allocator on both platforms. */
+static bool localWork(xllm_session* writer, const char* prompt, char** text, xllm_usage* usage, void* data)
+{
+    (void)data;
+    usage->uInputTokens = 30;
+    usage->uOutputTokens = 5;
+    usage->uTotalTokens = 35;
+    return strlen(prompt) != 0 && xllmSessionDefaultCompactionOps()->pSerialize(writer, 0, 2, text, NULL);
+}
+
+static bool acceptWork(xllm_session* writer, const char* text, xllm_compaction_quality* report, void* data)
+{
+    (void)writer;
+    (void)data;
+    *report = (xllm_compaction_quality){.uSummaryBytes = strlen(text)};
+    report->bAccepted = report->uSummaryBytes != 0;
+    return true;
+}
+
+static void observeWork(xllm_session* writer, const xllm_session_summary* summary, void* data)
+{
+    (void)writer;
+    if (summary->uThroughSequence == 2) ++*(size_t*)data;
+}
+
+int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample* sample)
+{
+    xllm_session_config config;
+    xllmSessionConfigInit(&config);
+    config.uContextWindowTokens = 8000;
+    config.uMaxOutputTokens = 1000;
+    config.uOutputReserveTokens = 1000;
+    config.uSafetyReserveTokens = 500;
+    config.uKeepRecentTokens = 1;
+    xllm_error issue;
+    xllm_session* source = xllmSessionCreate(&config, &issue);
+    uint64_t turn = xllmSessionBeginTurn(source);
+    bool ok = source && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "old request", 0) &&
+              xllmSessionAddText(source, turn, XLLM_ROLE_ASSISTANT, "old reply", 0);
+    turn = xllmSessionBeginTurn(source);
+    ok = ok && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "recent request", 0) &&
+         xllmSessionAddText(source, turn, XLLM_ROLE_ASSISTANT, "recent reply", 0);
+    size_t seen = 0;
+    xllm_compaction_ops one = {.pPlan = cutWork};
+    xllm_compaction_ops all = {
+        .pShouldCompact = decideWork, .pPlan = cutWork, .pSerialize = writeWork,
+        .pBuildPrompt = frameWork, .pSummarize = localWork, .pEvaluate = acceptWork,
+        .pOnCommitted = observeWork, .pUserData = &seen
+    };
+    xllm_compaction_ops active = {.pUserData = &seen};
+    if (scenario == 149) active.pShouldCompact = vetoWork;
+    if (scenario == 150) active.pPlan = cutWork;
+    if (scenario == 151) active.pSerialize = writeWork;
+    if (scenario == 152) active.pBuildPrompt = frameWork;
+    if (scenario == 153) active.pPlan = refuseCut;
+    if (scenario == 154) {
+        active.pEvaluate = acceptWork;
+        active.pOnCommitted = observeWork;
+    }
+    if (scenario == 155) active = all;
+    if (scenario >= 149) ok = ok && xllmSessionSetCompactionOps(source, &active);
+    xllm_usage usage = {.uInputTokens = 20000, .uTotalTokens = 20000};
+    if (scenario == 149) ok = ok && xllmSessionRecordUsage(source, &usage);
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 144) {
+            const xllm_compaction_ops* ops = xllmSessionDefaultCompactionOps();
+            ok = ops && !ops->pSummarize && !ops->pOnCommitted;
+        } else if (scenario == 145) {
+            ok = xllmSessionSetCompactionOps(source, NULL);
+        } else if (scenario == 146 || scenario == 147) {
+            ok = xllmSessionSetCompactionOps(source, scenario == 146 ? &one : &all) &&
+                 xllmSessionSetCompactionOps(source, NULL);
+        } else if (scenario == 148) {
+            ok = xllmSessionSetCompactionOps(source, (i & 1) ? &all : &one);
+        } else if (scenario == 149) {
+            bool did = true;
+            ok = xllmSessionMaybeCompact(source, &did, &issue) && !did;
+        } else if (scenario < 154) {
+            xllm_compaction* txn = xllmSessionPrepareCompaction(source, true, &issue);
+            ok = scenario == 153 ? (!txn && issue.eCode == XLLM_ERROR_PROTOCOL)
+                                 : (txn && xllmCompactionThroughSequence(txn) == 2);
+            if (txn) xllmCompactionDestroy(txn);
+        } else {
+            xllm_session* forked = xllmSessionFork(source, &issue);
+            if (scenario == 154) {
+                xllm_compaction* txn = forked ? xllmSessionPrepareCompaction(forked, true, &issue) : NULL;
+                ok = txn && xllmSessionCommitCompaction(forked, txn, "answer", &issue);
+                if (txn) xllmCompactionDestroy(txn);
+            } else {
+                bool did = false;
+                ok = forked && xllmSessionRecordUsage(forked, &usage) &&
+                     xllmSessionMaybeCompact(forked, &did, &issue) && did;
+            }
+            xllmSessionDestroy(forked);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    if (scenario == 149 || scenario >= 154) ok = ok && seen == count;
+    xllmSessionDestroy(source);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}
