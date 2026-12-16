@@ -20710,7 +20710,6 @@ xwork_tool_batch_plan *xworkAgentPlanToolBatch(xwork_agent *pAgent, const xllm_t
     pPlan->uRunId = pPlan->pAgent->pActiveRun ? pPlan->pAgent->pActiveRun->uRunId : 0u;
     (void)xrtMutexUnlock(pPlan->pAgent->pStateLock);
     pPlan->pCatalog = xworkAgentToolCatalogSnapshot(pAgent);
-    pPlan->iEntryCount = iCallCount;
     if (iCallCount)
     {
         pPlan->pEntries =
@@ -20718,6 +20717,8 @@ xwork_tool_batch_plan *xworkAgentPlanToolBatch(xwork_agent *pAgent, const xllm_t
     }
     if (!pPlan->pAgent || !pPlan->pCatalog || (iCallCount && !pPlan->pEntries))
         goto oom;
+    /* Release visits every counted entry, including partially prepared rows. */
+    pPlan->iEntryCount = iCallCount;
     for (i = 0u; i < iCallCount; ++i)
     {
         size_t j;

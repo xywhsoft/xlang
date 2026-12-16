@@ -11,7 +11,7 @@
 2026-12-14 将接入基线更新到本地和远端主线 `4dec969e`。相对 12 月 7 日，`xllm-session` 更新了大型检查点加载和快照恢复时的工具状态处理。其余 24 个实现头及所有产品的声明头、模块清单与许可证保持一致。宿主 SDK 版本以各次运行回执为准。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 56bbc31edeaad4986b0407a7d74d5d00c3fc15fa --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 3c6b7c93971ab8439a22a3662d5805a19c2992d5 --check
 ```
 
 同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
@@ -35,10 +35,14 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 56bbc31edeaad4986b04
 复核命令需要新的外部目录。工具先在 `baselineChanges` 中列出两份提交间的源码、清单、许可证和声明变化，再将同一提交的 Git 归档和重新生成结果比较，写入 `differences`。后一项有声明差异时额外生成逐项清单。退出码 0 表示本次生成可复现，2 表示生成结果与归档存在差异，1 表示检查未完成。
 
 ```powershell
-python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 56bbc31edeaad4986b0407a7d74d5d00c3fc15fa --out F:/xlang-acceptance/recheck-56bbc31e
+python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 3c6b7c93971ab8439a22a3662d5805a19c2992d5 --out F:/xlang-acceptance/recheck-3c6b7c93
 ```
 
 2026-12-15 按本地 XRT `56bbc31e` 更新基线。复核时远端为 `e8f84ee3`。与 `0eb65f0e` 相比，扩展树只有 `xredis` 的两份 Sentinel 互通脚本调整了监听端口区间。[隔离重建回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-56bbc31e-20261215.json)确认 25 对实现头和声明头均与新提交一致。模块清单和许可证未变。外部验收目录中的 `committed.json` 与仓库的 `upstream.json` 逐项相同。
+
+2026-12-16 更新至 XRT `3c6b7c93`。本地复核 `3c6b7c93` 和远端复核 `3c6b7c93` 的 25 个扩展树一致。[隔离重建回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-3c6b7c93-20261216.json)确认 50 份产品头均可逐字节复现。相对 `56bbc31e`，只有 XWORK 的源码树和实现头变化。所有声明头、产品模块清单和许可证保持一致。XACME 和 XMQTT 同步来源版本，产品代码未变。上游 Core 清单另有变化，已交付的 SDK 和历史回执保持原样。
+
+[工具批次回滚测试](../dev/release-materials/provenance/xrt-xwork-batch-rollback-20261216.json)对两个工具调用的条目数组注入分配失败。原版在 Linux 清理时异常退出。XWORK 现在先检查分配结果，成功后才登记条目数。Windows 和 Linux 分别运行三轮 `test_single_xwork_mdo --tool-schedule`，每轮 17 项通过。检查包括返回内存不足诊断、避免提前调用权限查询、复用原代理重试以及保留并行执行时的结果顺序。本次验证范围为原生调度和 25 个源码包，语言层批次规划仍待接入。
 
 ## 检查源码包和内置版本
 
