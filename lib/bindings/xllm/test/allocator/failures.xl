@@ -178,6 +178,26 @@ func requestText()
     end
 end
 
+func startFailures()
+    auto config = m.ClientConfig.open()
+    auto issue = m.ModelError.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local")
+    if client == null then throw RuntimeError issue.message end
+    auto request = m.Request.open()
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    auto before = live()
+    for i in range(3)
+        failAfter(c_size(i))
+        auto failed = client.start(request, issue)
+        bool hit = disarm()
+        assert hit and failed == null and issue.code == m.XLLM_ERROR_OUT_OF_MEMORY and live() == before
+    end
+    request.close()
+    client.close()
+    config.close()
+    issue.close()
+end
+
 func clientFailures()
     auto config = m.ClientConfig.open()
     auto issue = m.ModelError.open()
@@ -253,6 +273,32 @@ end
 
 extern "xl6XllmReleaseCompletion" @header("xlang_xllm_data.h") @no_raise func dropResult(m.Completion item)
 extern "xl6XllmTestResponse" @header("test_allocator.h") @no_raise @c_result("owned_view") @factory(0,0,dropResult) func sampleResponse() as m.Completion
+
+extern "xl6XllmTestInterrupted" @header("test_allocator.h") @no_raise @c_result("owned_view") @factory(2,0,dropResult) func interrupted(bool timeout, bool unrelated) as m.Completion
+
+func testInterruption()
+    for i in range(2)
+        auto result = interrupted(i == 0, false)
+        if i == 0 then
+            assert result.result == m.XLLM_RESULT_TIMEOUT
+        else
+            assert result.result == m.XLLM_RESULT_CANCELLED
+        end
+        assert result.response == null and result.transportKind() != 0 and result.transportCode() == 17
+        assert required(result.transportDomain()) == "test.transport"
+        auto message = required(result.transportMessage())
+        result.close()
+        assert message == "interrupted wait"
+    end
+    bool rejected = false
+    try
+        auto item = interrupted(true, true)
+        item.close()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
 
 func transferFailures()
     auto result = sampleResponse()
@@ -439,6 +485,8 @@ end
 
 func main(...) as int
     install()
+    testInterruption()
+    assert live() == 0
     historyOwner()
     assert live() == 0
     historyGrowth()
@@ -448,6 +496,8 @@ func main(...) as int
     transferFailures()
     assert live() == 0
     resultFailures()
+    assert live() == 0
+    startFailures()
     assert live() == 0
     clientFailures()
     assert live() == 0

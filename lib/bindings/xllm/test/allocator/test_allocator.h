@@ -16,5 +16,6 @@ bool xl6XllmTestSame(const char* text);
 bool xl6XllmTestReleased(void);
 
 int xl6XllmTestResponse(XL6XllmCompletion** output);
+int xl6XllmTestInterrupted(bool timeout, bool unrelated, XL6XllmCompletion** output);
 
 #endif

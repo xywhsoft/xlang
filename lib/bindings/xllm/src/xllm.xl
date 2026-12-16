@@ -1,3 +1,5 @@
+import concurrent
+
 export const c_int XLLM_VERSION_MAJOR = 3
 export const c_int XLLM_VERSION_MINOR = 2
 export const c_int XLLM_VERSION_PATCH = 0
@@ -232,6 +234,8 @@ export extern "xllm_request*" class Request @header("xlang_xllm_data.h") @lifeti
     extern "xllmRequestSetExtraBody" @no_raise @c_cstr(0) func setExtraBody(string json) as bool
     extern "xllmRequestSetExtraBody" @no_raise @c_null(1,"const char*") func clearExtraBody() as bool
     extern "xllmRequestSetTimeout" @no_raise func setTimeout(int64 milliseconds)
+    extern "xl6XllmRequestSetCancel" @no_raise @c_result("bool_status") func setCancel(CancellationToken token)
+    extern "xl6XllmRequestClearCancel" @no_raise @c_result("bool_status") func clearCancel()
     extern "xllmRequestSetDeadline" @no_raise func setDeadline(uint64 microseconds)
     extern "xllmRequestSetToolChoice" @no_raise @c_cstr(1) func setToolChoice(c_uint choice, string name) as bool
     extern "xllmRequestSetToolChoice" @no_raise @c_null(2,"const char*") func setToolChoice(c_uint choice) as bool
@@ -354,14 +358,25 @@ export extern "xllm_model_profile*" class ModelProfile @header("xlang_xllm_data.
     extern "xllmModelProfileValidateRequest" @no_raise @c_const(0) @c_const(1) func validateRequest(Request request, ModelError issue) as bool
 end
 
-extern "xllmClientDestroy" @header("xlang_xllm_data.h") @no_raise func _dropClient(Client item)
+extern "xl6XllmReleaseCall" @header("xlang_xllm_data.h") @no_raise func _dropCall(Call item)
+
+export extern "XL6XllmCall*" class Call @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmCallPolicy")
+    native point handle
+    extern "xl6XllmFutureDone" @no_raise @c_const(0) @c_output(1,1) func futureDone() as bool
+    extern "xl6XllmWait" @no_raise @c_result("owned_view") @factory(1,0,_dropCompletion) func wait(ModelError issue) as Completion
+    extern "xl6XllmCancel" @no_raise func cancel() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6XllmReleaseClient" @header("xlang_xllm_data.h") @no_raise func _dropClient(Client item)
 extern "xllmFree" @header("xlang_xllm_data.h") @no_raise func _freeJson(point data)
 
-export extern "xllm_client*" class Client @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmClientPolicy")
+export extern "XL6XllmClient*" class Client @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmClientPolicy")
     native point handle
+    extern "xl6XllmStart" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropCall) func start(Request request, ModelError issue) as Call?
     extern "xl6XllmComplete" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropCompletion) func complete(Request request, ModelError issue) as Completion
     extern "xl6XllmClientCopyProfile" @no_raise @c_const(0) @c_output(2,1) func copyModelProfile(ModelProfile output) as bool
-    extern "xllmClientSetModelProfile" @no_raise @c_const(1) func setModelProfile(ModelProfile profile, ModelError issue) as bool
+    extern "xl6XllmClientSetProfile" @no_raise @c_const(1) func setModelProfile(ModelProfile profile, ModelError issue) as bool
     extern "xl6XllmClientSetBuiltin" @no_raise func setModelProfile(BuiltinProfile profile, ModelError issue) as bool
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
@@ -441,6 +456,10 @@ extern "xl6XllmReleaseCompletion" @header("xlang_xllm_data.h") @no_raise func _d
 export extern "XL6XllmCompletion*" class Completion @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmCompletionPolicy") @scope("XL6XllmCompletionCall")
     native point handle
     extern "result" @c_field get result() as c_int
+    extern "xl6XllmTransportMessage" @no_raise @c_const(0) @c_result("cstring") func transportMessage() as string?
+    extern "xl6XllmTransportDomain" @no_raise @c_const(0) @c_result("cstring") func transportDomain() as string?
+    extern "xl6XllmTransportCode" @no_raise @c_const(0) func transportCode() as c_int
+    extern "xl6XllmTransportKind" @no_raise @c_const(0) func transportKind() as c_int
     extern "response" @c_field @c_result("owner_view",0) get response() as Response?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

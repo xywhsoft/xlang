@@ -1,0 +1,25 @@
+import "xllm" as model
+import concurrent
+
+func main(...) as int
+    auto settings = model.ClientConfig.open()
+    auto issue = model.ModelError.open()
+    auto client = settings.openClient(issue, "http://127.0.0.1:1/v1", "local")
+    if client == null then throw RuntimeError issue.message end
+    settings.close()
+
+    auto source = CancellationSource()
+    auto request = model.Request.open()
+    request.setCancel(source.token)
+    // 在调用前就取消。同步入口检查令牌后立即返回。
+    assert source.cancel()
+    auto result = client.complete(request, issue)
+    println(result.result, issue.code)
+    result.close()
+
+    request.clearCancel()
+    request.close()
+    client.close()
+    issue.close()
+    return 0
+end

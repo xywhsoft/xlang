@@ -167,11 +167,57 @@ typedef struct XL6XllmClientText {
     const char* sProxyBypass;
 } XL6XllmClientText;
 
+/* Only the creator thread can use the two managed objects. Each outstanding
+ * call keeps the native client alive through xllmCallDestroy. */
+typedef struct XL6XllmClient {
+    xllm_client* native;
+    size_t references;
+} XL6XllmClient;
+
+typedef struct XL6XllmCall {
+    xllm_call* native;
+    XL6XllmClient* client;
+    bool waited;
+} XL6XllmCall;
+
+extern const XL6_ForeignViewDescriptorV1 xl6XllmCallPolicy;
+void xl6XllmReleaseClient(XL6XllmClient* client);
+void xl6XllmReleaseCall(XL6XllmCall* call);
+int xl6XllmStart(XL6XllmClient* client, const xllm_request* request, const xllm_stream_callbacks* callbacks,
+                 XL6XllmCall** output, xllm_error* error);
+bool xl6XllmRequestSetCancel(xllm_request* request, xvalue* token);
+
+static inline bool xl6XllmRequestClearCancel(xllm_request* request)
+{
+    return xl6XllmRequestSetCancel(request, NULL);
+}
+
+static inline bool xl6XllmCancel(XL6XllmCall* call)
+{
+    return xllmCallCancel(call->native);
+}
+
+static inline int xl6XllmFutureDone(const XL6XllmCall* call, bool* done)
+{
+    xfuture* future = call->waited ? NULL : xllmCallFuture(call->native);
+    if (!future) {
+        xrtSetErrorKind(XERR_STATE);
+        return 0;
+    }
+    *done = xrtFutureDone(future);
+    return 1;
+}
+
+static inline bool xl6XllmClientSetProfile(XL6XllmClient* client, const xllm_model_profile* profile, xllm_error* error)
+{
+    return xllmClientSetModelProfile(client->native, profile, error);
+}
+
 /* The checked input text and optional profile live only through Create.
  * The provider copies the text it needs. NULL is an ordinary failed Create
  * with a populated issue, separate from a failed language owner admission. */
 static inline int xl6XllmClientOpen(const xllm_client_config* settings, xllm_error* issue,
-    const XL6XllmClientText* text, const xllm_model_profile* profile, xllm_client** output)
+    const XL6XllmClientText* text, const xllm_model_profile* profile, XL6XllmClient** output)
 {
     xllm_client_config config = *settings;
     config.pModelProfile = profile;
@@ -185,24 +231,35 @@ static inline int xl6XllmClientOpen(const xllm_client_config* settings, xllm_err
     config.sProxyUser = text->sProxyUser;
     config.sProxyPass = text->sProxyPass;
     config.sProxyBypass = text->sProxyBypass;
-    *output = xllmClientCreate(&config, issue);
+    *output = NULL;
+    xllm_client* native = xllmClientCreate(&config, issue);
+    if (!native) return 0;
+    XL6XllmClient* client = xrtMalloc(sizeof(*client));
+    if (!client) {
+        xllmClientDestroy(native);
+        xrtSetErrorKind(XERR_MEMORY);
+        return -1;
+    }
+    *client = (XL6XllmClient){native, 1};
+    *output = client;
     return 0;
 }
 
-#define xl6XllmClientSetBuiltin xllmClientSetModelProfile
+#define xl6XllmClientSetBuiltin xl6XllmClientSetProfile
 #define xl6XllmClientOpenBuiltin xl6XllmClientOpen
 
-int xl6XllmClientCopyProfile(const xllm_client* client, xllm_model_profile* output, bool* found);
+int xl6XllmClientCopyProfile(const XL6XllmClient* client, xllm_model_profile* output, bool* found);
 
 /* point in cstring.take requires an exact void* ABI. */
-static inline void* xl6XllmClientJson(xllm_client* client, const xllm_request* request, xllm_error* issue)
+static inline void* xl6XllmClientJson(XL6XllmClient* client, const xllm_request* request, xllm_error* issue)
 {
-    return xllmClientBuildRequestJson(client, request, issue);
+    return xllmClientBuildRequestJson(client->native, request, issue);
 }
 
 typedef struct XL6XllmCompletion {
     xllm_result result;
     xllm_response* response;
+    xerror* transportError;
 } XL6XllmCompletion;
 typedef struct XL6XllmCompletionCall {
     XL6XllmCompletion* result;
@@ -214,7 +271,39 @@ typedef struct XL6XllmResponseWatch {
 extern const XL6_ForeignViewDescriptorV1 xl6XllmCompletionPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XllmResponsePolicy;
 
-static inline int xl6XllmComplete(xllm_client* client, const xllm_request* request,
+/* An interrupted wait can also leave a lower-level XRT error on this
+ * thread. Retain that diagnostic on the result instead of losing the
+ * provider status and diagnostic to an exception. Other errors propagate. */
+static inline void xl6XllmCaptureInterruption(XL6XllmCompletion* result)
+{
+    result->transportError = NULL;
+    if (result->result != XLLM_RESULT_CANCELLED && result->result != XLLM_RESULT_TIMEOUT) return;
+    const xerror* error = xrtGetError();
+    if (error && (xrtErrorKind(error) == XERR_CANCELLED || xrtErrorKind(error) == XERR_TIMEOUT))
+        result->transportError = xrtTakeError();
+}
+
+static inline const char* xl6XllmTransportMessage(const XL6XllmCompletion* item)
+{
+    return item->transportError ? xrtErrorMessage(item->transportError) : NULL;
+}
+
+static inline const char* xl6XllmTransportDomain(const XL6XllmCompletion* item)
+{
+    return item->transportError ? xrtErrorDomain(item->transportError) : NULL;
+}
+
+static inline int xl6XllmTransportCode(const XL6XllmCompletion* item)
+{
+    return item->transportError ? xrtErrorCode(item->transportError) : 0;
+}
+
+static inline int xl6XllmTransportKind(const XL6XllmCompletion* item)
+{
+    return item->transportError ? (int)xrtErrorKind(item->transportError) : 0;
+}
+
+static inline int xl6XllmComplete(XL6XllmClient* client, const xllm_request* request,
     const xllm_stream_callbacks* callbacks, XL6XllmCompletion** output, xllm_error* error)
 {
     XL6XllmCompletion* result = xrtMalloc(sizeof(*result));
@@ -224,12 +313,29 @@ static inline int xl6XllmComplete(xllm_client* client, const xllm_request* reque
         return -1;
     }
     result->response = NULL;
-    result->result = xllmClientComplete(client, request, callbacks, &result->response, error);
+    result->result = xllmClientComplete(client->native, request, callbacks, &result->response, error);
+    xl6XllmCaptureInterruption(result);
+    return 0;
+}
+
+static inline int xl6XllmWait(XL6XllmCall* call, XL6XllmCompletion** output, xllm_error* error)
+{
+    XL6XllmCompletion* result = xrtMalloc(sizeof(*result));
+    *output = result;
+    if (!result) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return -1;
+    }
+    result->response = NULL;
+    call->waited = true;
+    result->result = xllmCallWait(call->native, &result->response, error);
+    xl6XllmCaptureInterruption(result);
     return 0;
 }
 
 static inline void xl6XllmReleaseCompletion(XL6XllmCompletion* result)
 {
+    if (result->transportError) xrtErrorFree(result->transportError);
     xllmResponseDestroy(result->response);
     xrtFree(result);
 }

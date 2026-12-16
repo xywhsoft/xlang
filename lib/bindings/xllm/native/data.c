@@ -1,5 +1,6 @@
 #include "xlang_xllm_data.h"
 #include <string.h>
+#include <__xl_runtime/xl6_native_handle.h>
 
 static bool destroyPart(void* raw)
 {
@@ -27,9 +28,44 @@ const XL6_ForeignViewDescriptorV1 xl6XllmMessagePolicy = {
     .Destroy = destroyMessage, .DestroyUnadopted = destroyMessage
 };
 
+static bool traceRequest(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    const xllm_request* request = raw;
+    return !request->pCancel || visit(xrtCancelOwnership(request->pCancel), context);
+}
+
+/* Upstream stores only a borrow. Keep an independent XRT reference in the
+ * request until replacement or finalization. Never retain the handle access. */
+bool xl6XllmRequestSetCancel(xllm_request* request, xvalue* token)
+{
+    xcancel* next = NULL;
+    if (token) {
+        XL6_NativeHandleAccessV1 access = {0};
+        xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
+        if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
+                XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return false;
+        next = xrtCancelRef(access.raw);
+        if (!xl6NativeHandleAccessEndV1(&access) || !next) {
+            if (next) xrtCancelDestroy(next);
+            return false;
+        }
+    }
+    xrtownershipscope mutation = {0};
+    if (!xrtOwnershipMutationBegin(&mutation)) {
+        if (next) xrtCancelDestroy(next);
+        return false;
+    }
+    xcancel* previous = request->pCancel;
+    xllmRequestSetCancel(request, next);
+    if (previous) xrtCancelDestroy(previous);
+    return xrtOwnershipScopeEnd(&mutation);
+}
+
 static bool destroyRequest(void* raw)
 {
-    xllmRequestUnit(raw);
+    xllm_request* request = raw;
+    if (request->pCancel && !xl6XllmRequestSetCancel(request, NULL)) return false;
+    xllmRequestUnit(request);
     xrtFree(raw);
     return true;
 }
@@ -37,7 +73,7 @@ static bool destroyRequest(void* raw)
 const XL6_ForeignViewDescriptorV1 xl6XllmRequestPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xllm.request", .watchAlignment = 1, .callAlignment = 1,
-    .Destroy = destroyRequest, .DestroyUnadopted = destroyRequest
+    .TraceRaw = traceRequest, .Destroy = destroyRequest, .DestroyUnadopted = destroyRequest
 };
 
 static bool destroyError(void* raw)
@@ -110,10 +146,10 @@ bool xl6XllmProfileCopyIdentity(xllm_model_profile* profile, xstrview id, xstrvi
 /* GetModelProfile seals the client when it succeeds. Its borrowed strings
  * remain tied to the client. Publish an independent record only after both
  * strings have been copied. Failure leaves the caller's record unchanged. */
-int xl6XllmClientCopyProfile(const xllm_client* client, xllm_model_profile* output, bool* found)
+int xl6XllmClientCopyProfile(const XL6XllmClient* client, xllm_model_profile* output, bool* found)
 {
     xllm_model_profile current;
-    *found = xllmClientGetModelProfile(client, &current);
+    *found = xllmClientGetModelProfile(client->native, &current);
     if (!*found) return 1;
     if (!replaceIdentity(output, xrtStrView(current.sId), xrtStrView(current.sModel))) return 0;
     current.sId = output->sId;
@@ -122,10 +158,61 @@ int xl6XllmClientCopyProfile(const xllm_client* client, xllm_model_profile* outp
     return 1;
 }
 
+void xl6XllmReleaseClient(XL6XllmClient* client)
+{
+    if (!client || --client->references) return;
+    xllmClientDestroy(client->native);
+    xrtFree(client);
+}
+
 static bool destroyClient(void* raw)
 {
-    xllmClientDestroy(raw);
+    xl6XllmReleaseClient(raw);
     return true;
+}
+
+void xl6XllmReleaseCall(XL6XllmCall* call)
+{
+    if (!call) return;
+    xllmCallDestroy(call->native);
+    xl6XllmReleaseClient(call->client);
+    xrtFree(call);
+}
+
+static bool destroyCall(void* raw)
+{
+    xl6XllmReleaseCall(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmCallPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.call", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyCall, .DestroyUnadopted = destroyCall
+};
+
+int xl6XllmStart(XL6XllmClient* client, const xllm_request* request, const xllm_stream_callbacks* callbacks,
+                 XL6XllmCall** output, xllm_error* error)
+{
+    *output = NULL;
+    if (client->references == SIZE_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return -1;
+    }
+    XL6XllmCall* call = xrtMalloc(sizeof(*call));
+    if (!call) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return -1;
+    }
+    xllm_call* native = xllmClientStart(client->native, request, callbacks, error);
+    if (!native) {
+        xrtFree(call);
+        return 0;
+    }
+    ++client->references;
+    *call = (XL6XllmCall){native, client, false};
+    *output = call;
+    return 0;
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XllmClientPolicy = {
@@ -145,6 +232,12 @@ const XL6_ForeignViewDescriptorV1 xl6XllmClientConfigPolicy = {
     .family = "xllm.config", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = destroyClientConfig, .DestroyUnadopted = destroyClientConfig
 };
+
+static bool traceCompletion(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    const XL6XllmCompletion* item = raw;
+    return !item->transportError || visit(xrtErrorOwnership(item->transportError), context);
+}
 
 static bool destroyCompletion(void* raw)
 {
@@ -169,7 +262,7 @@ const XL6_ForeignViewDescriptorV1 xl6XllmCompletionPolicy = {
     .family = "xllm.completion", .watchAlignment = 1,
     .callBytes = sizeof(XL6XllmCompletionCall), .callAlignment = _Alignof(XL6XllmCompletionCall),
     .CallBegin = beginCompletion, .CallEnd = endCompletion,
-    .Destroy = destroyCompletion, .DestroyUnadopted = destroyCompletion
+    .TraceRaw = traceCompletion, .Destroy = destroyCompletion, .DestroyUnadopted = destroyCompletion
 };
 
 /* The response is immutable and remains at one address for the lifetime

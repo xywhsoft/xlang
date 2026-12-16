@@ -243,6 +243,15 @@ def data_mapping(table, expected, functions):
         if key != "Stop":
             direct("Set" + key, [text], '@c_null(1,"const char*")', f"clear{key}() as bool")
     for key, kind, arg in (("Timeout", "int64", "milliseconds"), ("Deadline", "uint64", "microseconds")):
+        if key == "Deadline":
+            remember("xllmRequestSetCancel", "void", [ptr, "xcancel*"], "setCancel",
+                     "setCancel(CancellationToken token)", "checked token handle and retained XRT reference")
+            remember("xllmRequestSetCancel", "void", [ptr, "xcancel*"], "clearCancel", "clearCancel()",
+                     "clear borrowed pointer and release retained reference")
+            expected.extend([
+                'extern "xl6XllmRequestSetCancel" @no_raise @c_result("bool_status") func setCancel(CancellationToken token)',
+                'extern "xl6XllmRequestClearCancel" @no_raise @c_result("bool_status") func clearCancel()',
+            ])
         symbol = "xllmRequestSet" + key
         declaration = f"set{key}({kind} {arg})"
         remember(symbol, "void", [ptr, kind + "_t"], "set" + key, declaration, "direct")
@@ -342,15 +351,36 @@ def data_mapping(table, expected, functions):
                 expected.append(f'extern "{symbol}" @no_raise{specs} func {declaration}')
         expected.append("end")
 
+    owner, ptr = "Call", "xllm_call*"
+    remember("xllmCallFuture", "xfuture*", [ptr], "futureDone", "futureDone() as bool",
+             "borrow for xrtFutureDone only, before first wait")
+    remember("xllmCallWait", "xllm_result", [ptr, "xllm_response**", "xllm_error*"],
+             "wait", "wait(ModelError issue) as Completion", "retain result, response and interruption diagnostics")
+    remember("xllmCallCancel", "bool", [ptr], "cancel", "cancel() as bool", "direct on live call")
+    remember("xllmCallDestroy", "void", [ptr], "close", "close()", "before releasing native client reference")
+    expected.extend([
+        'extern "xl6XllmReleaseCall" @header("xlang_xllm_data.h") @no_raise func _dropCall(Call item)',
+        'export extern "XL6XllmCall*" class Call @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmCallPolicy")',
+        'native point handle',
+        'extern "xl6XllmFutureDone" @no_raise @c_const(0) @c_output(1,1) func futureDone() as bool',
+        'extern "xl6XllmWait" @no_raise @c_result("owned_view") @factory(1,0,_dropCompletion) func wait(ModelError issue) as Completion',
+        'extern "xl6XllmCancel" @no_raise func cancel() as bool',
+        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
+        'end',
+    ])
     owner, ptr = "Client", "xllm_client*"
+    remember("xllmClientStart", "xllm_call*", [ptr, "const xllm_request*", "const xllm_stream_callbacks*",
+             "xllm_error*"], "start", "start(Request request, ModelError issue) as Call?",
+             "no stream callbacks, keep client alive through call destruction")
     remember("xllmClientComplete", "xllm_result", [ptr, "const xllm_request*", "const xllm_stream_callbacks*",
              "xllm_response**", "xllm_error*"], "complete", "complete(Request request, ModelError issue) as Completion",
              "synchronous collection, NULL callbacks, preserve result, response and diagnostic")
     expected.extend([
-        'extern "xllmClientDestroy" @header("xlang_xllm_data.h") @no_raise func _dropClient(Client item)',
+        'extern "xl6XllmReleaseClient" @header("xlang_xllm_data.h") @no_raise func _dropClient(Client item)',
         'extern "xllmFree" @header("xlang_xllm_data.h") @no_raise func _freeJson(point data)',
-        'export extern "xllm_client*" class Client @header("xlang_xllm_data.h") @lifetime("owned") '
+        'export extern "XL6XllmClient*" class Client @header("xlang_xllm_data.h") @lifetime("owned") '
         '@policy("xl6XllmClientPolicy")', "native point handle",
+        'extern "xl6XllmStart" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropCall) func start(Request request, ModelError issue) as Call?',
         'extern "xl6XllmComplete" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") '
         '@c_result("owned_view") @factory(3,0,_dropCompletion) func complete(Request request, ModelError issue) as Completion',
         'extern "xl6XllmClientCopyProfile" @no_raise @c_const(0) @c_output(2,1) '
@@ -358,7 +388,7 @@ def data_mapping(table, expected, functions):
     ])
     remember("xllmClientGetModelProfile", "bool", ["const xllm_client*", "xllm_model_profile*"],
              "copyModelProfile", "copyModelProfile(ModelProfile output) as bool", "checked independent identity")
-    for native, kind, const in (("xllmClientSetModelProfile", "ModelProfile", " @c_const(1)"),
+    for native, kind, const in (("xl6XllmClientSetProfile", "ModelProfile", " @c_const(1)"),
                                 ("xl6XllmClientSetBuiltin", "BuiltinProfile", "")):
         declaration = f"setModelProfile({kind} profile, ModelError issue) as bool"
         remember("xllmClientSetModelProfile", "bool", [ptr, profile, "xllm_error*"],
@@ -432,6 +462,10 @@ def data_mapping(table, expected, functions):
         'export extern "XL6XllmCompletion*" class Completion @header("xlang_xllm_data.h") @lifetime("owned") '
         '@policy("xl6XllmCompletionPolicy") @scope("XL6XllmCompletionCall")', "native point handle",
         'extern "result" @c_field get result() as c_int',
+        'extern "xl6XllmTransportMessage" @no_raise @c_const(0) @c_result("cstring") func transportMessage() as string?',
+        'extern "xl6XllmTransportDomain" @no_raise @c_const(0) @c_result("cstring") func transportDomain() as string?',
+        'extern "xl6XllmTransportCode" @no_raise @c_const(0) func transportCode() as c_int',
+        'extern "xl6XllmTransportKind" @no_raise @c_const(0) func transportKind() as c_int',
         'extern "response" @c_field @c_result("owner_view",0) get response() as Response?', close, "end",
     ])
     remember("xllmResponseDestroy", "void", ["xllm_response*"], "close", "close()", "release on close or rollback")
@@ -525,7 +559,7 @@ def language_mapping(name, table, source):
     owner = "Session" if session else "Llm"
     functions, assertions = {}, []
     lines = [s.strip() for s in source.splitlines() if s.strip()]
-    expected = ["import xllm"] if session else []
+    expected = ["import xllm"] if session else ["import concurrent"]
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
     pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
                                                "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_", "XLLM_BLOCK_")
@@ -631,6 +665,10 @@ def locked_inputs(xrt, out, names):
             raise ValueError(f"unexpected module split for {k}")
         modules[k] = ["XRT_MODULE_" + m.upper() for m in spec["depends"] if m != "xllm"]
         deps = [dict(name=m, version=VERSION[m][0], abiVersion=VERSION[m][1]) for m in spec["depends"] if m == "xllm"]
+        symbols = ["xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
+                   "xl6CancellationTokenHandlePolicyV1Get"] if k == "xllm" else []
+        if manifest["artifact"].get("runtimeSymbols", []) != symbols:
+            raise ValueError(f"wrong {k} runtime symbols")
         if (manifest["name"] != k or (manifest["version"], manifest["abiVersion"]) != VERSION[k]
                 or manifest["artifact"]["xrtModules"] != modules[k] or manifest["dependencies"] != deps):
             raise ValueError(f"wrong {k} version or module closure")
@@ -694,6 +732,13 @@ def audit(xrt, sdk, out, *, name):
         raise ValueError(f"unexpected {name} definitions: {sorted(defined ^ symbols)}")
     host = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", HOST.read_text(encoding="utf8"), re.M))
     resident = xrt_imports(obj, out, env)
+    if not session:
+        provider = (pkg / "vendor/xllm.h").read_text(encoding="utf8")
+        if (provider.count("xrtNetEngineStop(") != 1
+                or "if (pClient->bEngineOwned && pClient->pNetEngine)" not in provider
+                or "(void)xrtNetEngineStop(pClient->pNetEngine);" not in provider
+                or not {"xrtNetEngineTryStop", "xrtNetEngineState", "xrtNetEngineStop"}.issubset(resident)):
+            raise ValueError("review XLLM private engine retirement")
     if missing := set(resident) - host:
         raise ValueError(f"missing {name} host symbols: {sorted(missing)}")
     imports = set(re.findall(r"^\s+U\s+(\S+)$", run(["nm", "-u", obj], out, env), re.M))

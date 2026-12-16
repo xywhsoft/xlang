@@ -1,4 +1,5 @@
 import "xllm" as p
+import concurrent
 
 extern "XllmSample" struct Sample @header("reference.h")
     c_double Elapsed
@@ -302,19 +303,111 @@ end
 
 extern "xllmResponseReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func responseReference(c_size count, c_int scenario, string url) as Sample
 
+func measureAsync(p.Client client, p.Request request, p.ModelError issue, int count, c_int scenario)
+    if scenario == 74 or scenario == 75 then
+        auto source = CancellationSource()
+        auto token = source.token
+        if scenario == 75 then
+            request.setCancel(token)
+            assert source.cancel()
+        end
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            if scenario == 74 then
+                request.setCancel(token)
+                request.clearCancel()
+            else
+                auto result = client.complete(request, issue)
+                assert result.result == p.XLLM_RESULT_CANCELLED and issue.code == p.XLLM_ERROR_CANCELLED
+                result.close()
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        return
+    end
+    if scenario == 76 or scenario == 80 then
+        if scenario == 80 then request.maxOutputTokens = c_uint(131073) end
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto call = client.start(request, issue)
+            if scenario == 80 then
+                assert call == null and issue.code == p.XLLM_ERROR_INVALID_ARGUMENT
+            else
+                if call == null then throw RuntimeError issue.message end
+                auto result = call.wait(issue)
+                assert result.result == p.XLLM_RESULT_OK and issue.code == p.XLLM_ERROR_NONE
+                result.close()
+                call.close()
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        return
+    end
+    auto call = client.start(request, issue)
+    if call == null then throw RuntimeError issue.message end
+    auto limit = now() + 5.0
+    while not call.futureDone() and now() < limit
+        time.sleep(1)
+    end
+    assert call.futureDone()
+    if scenario != 77 then
+        auto result = call.wait(issue)
+        assert result.result == p.XLLM_RESULT_OK
+        result.close()
+        if scenario == 79 then assert call.cancel() end
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 77 then
+            assert call.futureDone()
+        elseif scenario == 78 then
+            auto result = call.wait(issue)
+            assert result.result == p.XLLM_RESULT_ERROR and issue.code == p.XLLM_ERROR_INVALID_ARGUMENT
+            result.close()
+        else
+            assert not call.cancel()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    if scenario == 77 then
+        auto result = call.wait(issue)
+        assert result.result == p.XLLM_RESULT_OK
+        result.close()
+    end
+    call.close()
+end
+
 func measureResponses(int count, c_int scenario, string url)
     auto config = p.ClientConfig.open()
     config.maxAttempts = c_uint(1)
     config.timeoutMs = c_uint(4000)
     auto issue = p.ModelError.open()
-    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    p.Client? client = null
+    if scenario == 80 then
+        auto fixed = p.BuiltinProfile.find("glm-5.2")
+        if fixed == null then throw RuntimeError "profile" end
+        client = config.openBuiltin(issue, fixed, url, reasoningEffort=null)
+    else
+        client = config.openClient(issue, url, "local", reasoningEffort=null)
+    end
     if client == null then throw RuntimeError issue.message end
     config.close()
     auto request = p.Request.open()
     request.stream = false
     assert request.addTextMessage(p.XLLM_ROLE_USER, "hi")
     if scenario <= 53 then request.setDeadline(uint64(0)) end
-    if scenario == 52 or scenario == 59 then
+    if scenario >= 74 then
+        measureAsync(client, request, issue, count, scenario)
+    elseif scenario == 52 or scenario == 59 then
         auto before = heap()
         auto start = now()
         for i in range(count)
@@ -389,7 +482,7 @@ func measureResponses(int count, c_int scenario, string url)
 end
 
 func measureCompletion(bool native, int count, c_int scenario)
-    if scenario <= 53 then
+    if scenario <= 53 or scenario == 74 or scenario == 75 or scenario == 80 then
         auto url = "http://127.0.0.1:1/v1"
         if native then
             auto sample = responseReference(c_size(count), scenario, url)
@@ -404,7 +497,7 @@ func measureCompletion(bool native, int count, c_int scenario)
     auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
     auto url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
     auto total = 1
-    if scenario == 59 then total = count end
+    if scenario == 59 or scenario == 76 then total = count end
     auto worker = thread(func() as int
         for i in range(total)
             auto peer = listener.accept(6000)
@@ -489,7 +582,7 @@ func measureHistory(int count, c_int scenario)
 end
 
 func measure(bool native, int count, c_int scenario)
-    if (scenario >= 52 and scenario <= 60) or scenario == 71 then
+    if (scenario >= 52 and scenario <= 60) or scenario == 71 or scenario >= 74 then
         measureCompletion(native, count, scenario)
         return
     end
@@ -627,6 +720,13 @@ func main(...) as int
     if name == "historyResponse" then mode = 71 end
     if name == "historyTextReady" then mode = 72 end
     if name == "historyToolReady" then mode = 73 end
+    if name == "setCancel" then mode = 74 end
+    if name == "cancelled" then mode = 75 end
+    if name == "startWait" then mode = 76 end
+    if name == "futureDone" then mode = 77 end
+    if name == "waitAgain" then mode = 78 end
+    if name == "cancelAgain" then mode = 79 end
+    if name == "startRejected" then mode = 80 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

@@ -1,0 +1,52 @@
+import "xllm" as model
+
+export func startLocal(TcpListener listener, model.ModelError issue) as model.Call
+    auto url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto config = model.ClientConfig.open()
+    config.timeoutMs = c_uint(5000)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = model.Request.open()
+    request.stream = false
+    assert request.addTextMessage(model.XLLM_ROLE_USER, "hi")
+    auto call = client.start(request, issue)
+    // start 返回后即可释放请求。调用持有完成传输所需的原生客户端。
+    request.close()
+    client.close()
+    if call == null then throw RuntimeError issue.message end
+    return call
+end
+
+func reply(TcpStream peer)
+    auto buffer = Buffer()
+    while not string.contains(buffer.text(), "\"max_tokens\":65536}")
+        auto part = peer.recv(4096, 5000)
+        assert part.length > 0 and buffer.append(part)
+    end
+    assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto issue = model.ModelError.open()
+    auto call = startLocal(listener, issue)
+    auto peer = listener.accept(5000)
+    // 此时尚未应答。我们可以先处理本地工作，再等待结果。
+    println(call.futureDone())
+    reply(peer)
+    auto result = call.wait(issue)
+    call.close()
+    auto response = result.response
+    if response == null then throw RuntimeError issue.message end
+    println(response.content ?? "")
+    result.close()
+    issue.close()
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

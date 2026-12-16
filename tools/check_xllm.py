@@ -14,6 +14,7 @@ from check_xllm_host import BINDINGS, PRODUCTS, VERSION
 
 CONTRACTS = {
     "xllm": {
+        "async_call": "xllm async starts, wait, cancel, future access and client retention passed",
         "history": "xllm compatibility history, deep copies, indexed fields and bounds passed",
         "complete": "xllm completion, local JSON, SSE assembly, rate limit, deadline and response lifetime passed",
         "client": "xllm client defaults, profiles, immutable configuration and offline bodies passed",
@@ -38,6 +39,8 @@ EXAMPLES = {
              "message_budget": "12\n14", "text_part": "first second", "file_part": "1 3\n0 3",
              "tool_arguments": 'today {}\ncalendar {"day":1}', "request_messages": "2 Hello",
              "request_time": "250\n-1 0", "request_options": "false\ntrue 256",
+             "request_cancel": "-3 5", "start_reject": "request output limit exceeds the model profile",
+             "start_local": "false\nwelcome", "start_cancel": "-3 5",
              "history_text": "你好 false", "history_request": "brief question", "history_response": "2 welcome",
              "complete_timeout": "-2 4", "complete_local": "200 welcome",
              "complete_usage": "3 2 5", "complete_message": "welcome",
@@ -70,6 +73,11 @@ def check_installed(root, peers):
         if (manifest["name"] != name or (manifest["version"], manifest["abiVersion"]) != VERSION[name]
                 or manifest["dependencies"] != baseline["dependencies"]):
             raise ValueError(f"stale {name} manifest")
+        required = baseline["artifact"].get("runtimeSymbols", [])
+        static = json.loads((pkg / manifest["native"]["variants"]["static"]).read_bytes())
+        if (manifest["artifact"].get("runtimeSymbols", []) != [*required, "xl6HostXrtResolveV1"]
+                or static["artifact"].get("runtimeSymbols", []) != required):
+            raise ValueError(f"wrong {name} runtime symbols")
         if name == "xllm" and sha256(original / "native/data.c") != sha256(pkg / "native/data.c"):
             raise ValueError("stale xllm data adapter")
         for folder in ("vendor", "include", "examples", "src"):

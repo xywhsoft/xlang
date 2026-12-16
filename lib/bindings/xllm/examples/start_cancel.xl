@@ -1,0 +1,23 @@
+import "xllm" as model
+from "start_local.xl" import startLocal
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto issue = model.ModelError.open()
+    auto call = startLocal(listener, issue)
+    auto peer = listener.accept(5000)
+    // 已经建立连接，但服务端还没有发送应答。
+    assert call.cancel()
+    auto result = call.wait(issue)
+    println(result.result, issue.code)
+    call.close()
+    peer.close()
+    result.close()
+    issue.close()
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

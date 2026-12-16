@@ -320,6 +320,79 @@ int xllmReference(size_t count, int scenario, XllmSample* sample)
     return 1;
 }
 
+static int asyncReference(xllm_client* client, xllm_request* request, xllm_error* issue,
+                          size_t count, int scenario, XllmSample* sample)
+{
+    xcancel* cancel = NULL;
+    xllm_call* call = NULL;
+    bool ok = true;
+    if (scenario == 74 || scenario == 75) {
+        cancel = xrtCancelCreate();
+        if (!cancel) return 0;
+        if (scenario == 75) {
+            xllmRequestSetCancel(request, cancel);
+            ok = xrtCancelRequest(cancel);
+        }
+    } else if (scenario == 80) {
+        request->uMaxOutputTokens = 131073;
+    } else if (scenario != 76) {
+        call = xllmClientStart(client, request, NULL, issue);
+        if (!call) return 0;
+        double deadline = xrtTimer() + 5.0;
+        while (!xrtFutureDone(xllmCallFuture(call)) && xrtTimer() < deadline) xrtSleep(1);
+        ok = xrtFutureDone(xllmCallFuture(call));
+        if (ok && scenario != 77) {
+            xllm_response* reply = NULL;
+            ok = xllmCallWait(call, &reply, issue) == XLLM_RESULT_OK;
+            xllmResponseDestroy(reply);
+            if (ok && scenario == 79) ok = xllmCallCancel(call);
+        }
+    }
+    XllmSample before;
+    xllmSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        xllm_response* item = NULL;
+        if (scenario == 74) {
+            xllmRequestSetCancel(request, cancel);
+            xllmRequestSetCancel(request, NULL);
+        } else if (scenario == 75) {
+            ok = xllmClientComplete(client, request, NULL, &item, issue) == XLLM_RESULT_CANCELLED &&
+                 issue->eCode == XLLM_ERROR_CANCELLED;
+            xllmResponseDestroy(item);
+        } else if (scenario == 76 || scenario == 80) {
+            xllm_call* pending = xllmClientStart(client, request, NULL, issue);
+            if (scenario == 80) ok = !pending && issue->eCode == XLLM_ERROR_INVALID_ARGUMENT;
+            else {
+                ok = pending && xllmCallWait(pending, &item, issue) == XLLM_RESULT_OK && issue->eCode == XLLM_ERROR_NONE;
+                xllmResponseDestroy(item);
+            }
+            if (pending) xllmCallDestroy(pending);
+        } else if (scenario == 77) ok = xrtFutureDone(xllmCallFuture(call));
+        else if (scenario == 78) {
+            ok = xllmCallWait(call, &item, issue) == XLLM_RESULT_ERROR && issue->eCode == XLLM_ERROR_INVALID_ARGUMENT;
+            xllmResponseDestroy(item);
+        } else if (scenario == 79) ok = !xllmCallCancel(call);
+        else ok = false;
+    }
+    double elapsed = xrtTimer() - start;
+    xllmSampleHeap(sample);
+    if (scenario == 77) {
+        xllm_response* reply = NULL;
+        ok = ok && xllmCallWait(call, &reply, issue) == XLLM_RESULT_OK;
+        xllmResponseDestroy(reply);
+    }
+    if (call) xllmCallDestroy(call);
+    if (cancel) {
+        xllmRequestSetCancel(request, NULL);
+        xrtCancelDestroy(cancel);
+    }
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}
+
 int xllmResponseReference(size_t count, int scenario, const char* url, XllmSample* sample)
 {
     xllm_client_config config;
@@ -329,6 +402,11 @@ int xllmResponseReference(size_t count, int scenario, const char* url, XllmSampl
     config.sReasoningEffort = NULL;
     config.uMaxAttempts = 1;
     config.uTimeoutMs = 4000;
+    if (scenario == 80) {
+        config.pModelProfile = xllmModelProfileBuiltin("glm-5.2");
+        config.sModel = NULL;
+        if (!config.pModelProfile) return 0;
+    }
     xllm_error issue;
     xllmErrorInit(&issue);
     xllm_client* client = xllmClientCreate(&config, &issue);
@@ -338,6 +416,12 @@ int xllmResponseReference(size_t count, int scenario, const char* url, XllmSampl
     xllmRequestInit(&request);
     request.bStream = false;
     bool ok = xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hi");
+    if (scenario >= 74) {
+        ok = ok && asyncReference(client, &request, &issue, count, scenario, sample);
+        xllmRequestUnit(&request);
+        xllmClientDestroy(client);
+        return ok;
+    }
     if (scenario <= 53) xllmRequestSetDeadline(&request, 0);
     if (ok && scenario != 52 && scenario != 59) {
         xllm_result status = xllmClientComplete(client, &request, NULL, &response, &issue);

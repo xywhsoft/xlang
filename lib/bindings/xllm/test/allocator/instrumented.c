@@ -137,11 +137,26 @@ int xl6XllmTestResponse(XL6XllmCompletion** output)
         !response->pToolCalls[0].sArgumentsJson) goto failed;
     XL6XllmCompletion* result = xrtMalloc(sizeof(*result));
     if (!result) goto failed;
-    *result = (XL6XllmCompletion){ XLLM_RESULT_OK, response };
+    *result = (XL6XllmCompletion){ XLLM_RESULT_OK, response, NULL };
     *output = result;
     return 0;
 
 failed:
     xllmResponseDestroy(response);
     return -1;
+}
+
+/* Exercise both interruption kinds without depending on worker timing.
+ * An unrelated error must remain visible to the checked call boundary. */
+int xl6XllmTestInterrupted(bool timeout, bool unrelated, XL6XllmCompletion** output)
+{
+    XL6XllmCompletion* item = xrtMalloc(sizeof(*item));
+    *output = item;
+    if (!item) return -1;
+    item->response = NULL;
+    item->result = timeout ? XLLM_RESULT_TIMEOUT : XLLM_RESULT_CANCELLED;
+    xrtSetErrorInfo(unrelated ? XERR_ARGUMENT : (timeout ? XERR_TIMEOUT : XERR_CANCELLED),
+                    "test.transport", 17, "interrupted wait");
+    xl6XllmCaptureInterruption(item);
+    return 0;
 }

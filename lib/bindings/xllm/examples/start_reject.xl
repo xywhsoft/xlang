@@ -1,0 +1,25 @@
+import "xllm" as model
+
+func main(...) as int
+    auto profile = model.BuiltinProfile.find("glm-5.2")
+    if profile == null then throw RuntimeError "找不到配置" end
+    auto settings = model.ClientConfig.open()
+    auto issue = model.ModelError.open()
+    auto client = settings.openBuiltin(issue, profile, "http://127.0.0.1:1/v1")
+    if client == null then throw RuntimeError issue.message end
+    settings.close()
+
+    // 超出配置允许的输出长度。启动失败时没有可供等待的调用。
+    auto request = model.Request.open()
+    request.maxOutputTokens = c_uint(131073)
+    auto call = client.start(request, issue)
+    if call == null then
+        println(issue.message)
+    else
+        call.close()
+    end
+    request.close()
+    client.close()
+    issue.close()
+    return 0
+end

@@ -1,0 +1,192 @@
+import "xllm" as m
+import concurrent
+
+func answer(TcpStream peer)
+    auto buffer = Buffer()
+    while not string.contains(buffer.text(), "\"max_tokens\":65536}")
+        auto part = peer.recv(4096, 5000)
+        assert part.length > 0 and buffer.append(part)
+    end
+    assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+    peer.close()
+end
+
+func clientFor(m.ModelError issue, string url) as m.Client
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(5000)
+    config.maxAttempts = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    return client
+end
+
+func startOne(m.Client client, m.Request request, m.ModelError issue) as m.Call
+    auto call = client.start(request, issue)
+    if call == null then throw RuntimeError issue.message end
+    return call
+end
+
+func rejectedStart(string url)
+    auto config = m.ClientConfig.open()
+    auto issue = m.ModelError.open()
+    auto fixed = m.BuiltinProfile.find("glm-5.2")
+    if fixed == null then throw RuntimeError "missing builtin" end
+    auto client = config.openBuiltin(issue, fixed, url)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.maxOutputTokens = c_uint(131073)
+    assert client.start(request, issue) == null
+    assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT and issue.message == "request output limit exceeds the model profile"
+    request.close()
+    client.close()
+    issue.close()
+end
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func heapFail(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func heapClear()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func heapHit() as bool
+
+func resultAdmissionFails(m.Call call, m.ModelError issue) as bool
+    bool injected = false
+    bool rejected = false
+    assert heapFail(uint64(0))
+    try
+        auto result = call.wait(issue)
+        result.close()
+    catch Error
+        rejected = true
+    finally
+        injected = heapHit()
+        heapClear()
+    end
+    return injected and rejected
+end
+
+func ready(m.Call call)
+    auto deadline = time.monotonic() + uint64(4000)
+    while not call.futureDone() and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert call.futureDone()
+end
+
+func cancelled(m.Call call, m.ModelError issue)
+    auto result = call.wait(issue)
+    assert result.result == m.XLLM_RESULT_CANCELLED and result.response == null
+    assert issue.code == m.XLLM_ERROR_CANCELLED
+    auto detail = result.transportMessage()
+    if detail == null then
+        assert result.transportDomain() == null and result.transportKind() == 0 and result.transportCode() == 0
+    else
+        assert detail == "TCP stream wait did not complete" and (result.transportDomain() ?? "") == "xrt.net"
+        assert result.transportKind() != 0 and result.transportCode() != 0
+    end
+    result.close()
+    call.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    rejectedStart(url)
+    auto issue = m.ModelError.open()
+    auto client = clientFor(issue, url)
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    auto source = CancellationSource()
+    request.setCancel(source.token)
+    request.setCancel(source.token)
+    assert source.cancel()
+    auto stopped = client.complete(request, issue)
+    assert stopped.result == m.XLLM_RESULT_CANCELLED and issue.code == m.XLLM_ERROR_CANCELLED
+    stopped.close()
+    auto replacement = CancellationSource()
+    request.setCancel(replacement.token)
+    auto first = startOne(client, request, issue)
+    auto firstPeer = listener.accept(5000)
+    assert not first.futureDone()
+    request.clearCancel()
+    assert replacement.cancel()
+    cancelled(first, issue)
+    firstPeer.close()
+
+    auto abandoned = startOne(client, request, issue)
+    auto idle = listener.accept(5000)
+    try
+        abandoned.close()
+    catch CancelledError
+        // The upstream abort can also cancel its own TCP close wait.
+    end
+    bool stale = false
+    try
+        abandoned.futureDone()
+    catch Error
+        stale = true
+    end
+    assert stale
+    idle.close()
+
+    auto call = startOne(client, request, issue)
+    auto peer = listener.accept(5000)
+    assert not call.futureDone()
+    auto worker = thread(func() as int
+        try
+            call.cancel()
+        catch Error
+            return 1
+        end
+        return 0
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 1
+    auto second = startOne(client, request, issue)
+    auto other = listener.accept(5000)
+    request.close()
+    client.close()
+    assert second.cancel() and not second.cancel()
+    cancelled(second, issue)
+    other.close()
+    answer(peer)
+    ready(call)
+    assert resultAdmissionFails(call, issue) and call.futureDone()
+    auto result = call.wait(issue)
+    assert result.transportMessage() == null
+    assert result.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+    int failures = 0
+    try
+        call.futureDone()
+    catch Error
+        failures += 1
+    end
+    auto again = call.wait(issue)
+    assert again.result == m.XLLM_RESULT_ERROR and again.response == null
+    assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT and issue.message == "call can only be waited once"
+    again.close()
+    auto alias = call
+    call.close()
+    try
+        alias.cancel()
+    catch Error
+        failures += 1
+    end
+    try
+        client.copyModelProfile(m.ModelProfile.open())
+    catch Error
+        failures += 1
+    end
+    assert failures == 3
+    auto response = result.response
+    if response == null then throw RuntimeError "no response" end
+    assert (response.content ?? "") == "welcome"
+    result.close()
+    issue.close()
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    println("xllm async starts, wait, cancel, future access and client retention passed")
+    return 0
+end
