@@ -23,6 +23,21 @@
 
 内存调试由宿主配置。`debugSnapshot()` 可以读取当前状态，`reportJson(limit)` 用字节数限制报告文本。报告可能包含进程诊断信息，课例只校验结构。
 
+### 批量任务结束后归还空闲内存
+
+使用带 XRT 2.1 的 xlang 0.8.0 时，可以在临时对象离开作用域后调用一次 `memory.trim()`。
+它返回归还给底层分配器的完整内存区段数。默认 JIT 宿主编入了内存调试模块，返回 0。
+用 `xl build` 生成的程序在没有空闲区段时也会返回 0。已分配的对象仍可继续使用。
+
+```xl
+import memory
+
+auto buffer = Buffer("receipt")
+c_size spans = memory.trim()
+assert buffer.text() == "receipt"
+println(spans)
+```
+
 ## 批量管理对象引用
 
 1. [用工厂在固定类型对象池创建对象](10_construct_one_object_in_a_typed_pool.xl)

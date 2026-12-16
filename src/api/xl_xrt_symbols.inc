@@ -1,5 +1,5 @@
 /* 由 tools/gen_xrt_symbol_table.py 或 .ps1 生成；不要手工修改。 */
-/* 当前登记 4049 个 XRT/xruntime 公共及扩展链接函数。 */
+/* 当前登记 4050 个 XRT/xruntime 公共及扩展链接函数。 */
 XL_XRT_SYMBOL(__xrtFutureWaitUntil)
 XL_XRT_SYMBOL(__xrtFutureWaitUntilCancel)
 XL_XRT_SYMBOL(__xrtNetEngineSchedule)
@@ -738,6 +738,7 @@ XL_XRT_SYMBOL(xrtHash32)
 XL_XRT_SYMBOL(xrtHash32Seed)
 XL_XRT_SYMBOL(xrtHash64)
 XL_XRT_SYMBOL(xrtHash64Seed)
+XL_XRT_SYMBOL(xrtHeapTrim)
 XL_XRT_SYMBOL(xrtHexDecode)
 XL_XRT_SYMBOL(xrtHexDecodeNew)
 XL_XRT_SYMBOL(xrtHexEncode)

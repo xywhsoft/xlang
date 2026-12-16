@@ -1,0 +1,8 @@
+import memory
+
+// Trimming alone must not pull in the optional memory diagnostics.
+auto live = Buffer("before")
+memory.trim()
+assert live.append("-after")
+memory.trim()
+assert live.text() == "before-after"

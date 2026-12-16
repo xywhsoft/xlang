@@ -6,11 +6,14 @@
 #define XRT_MODULE_VALUE_GRAPH
 #define XRT_MODULE_MEMORY_DEBUG
 #if TEST_RUNTIME
-#define XRUNTIME_IMPLEMENTATION
-#include "xruntime.h"
-#else
+#define XRUNTIME_MODULE_RUNTIME_VALUE_TYPE
+#include "xruntime_features.h"
+#endif
 #define XRT_IMPLEMENTATION
 #include "xrt.h"
+#if TEST_RUNTIME
+#define XRUNTIME_IMPLEMENTATION
+#include "xruntime.h"
 #endif
 #endif
 #include <assert.h>

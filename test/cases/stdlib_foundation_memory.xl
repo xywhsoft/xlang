@@ -11,6 +11,15 @@ assert first.classStep == uint64(16)
 assert first.classCutoff == uint64(1024)
 auto buffer = Buffer(128)
 buffer.append("a\0你")
+c_size released = memory.trim()
+assert memory.statsEnabled()
+assert buffer.text() == "a\0你"
+assert buffer.append("b")
+memory.trim()
+assert buffer.text() == "a\0你b"
+if memory.debugEnabled()
+    assert released == c_size(0)
+end
 MemoryStats second = memory.stats()
 assert second.mallocCalls >= first.mallocCalls
 assert second.mallocBytes >= first.mallocBytes

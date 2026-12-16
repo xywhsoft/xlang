@@ -43,7 +43,18 @@ static void check_wide_numbers(void)
 
 int main(void)
 {
+    assert(strcmp(xrtVersion(), XRT_VERSION_TEXT) == 0);
     check_wide_numbers();
+    size_t (*trim)(void) = xrtHeapTrim;
+    unsigned char *live = xrtMalloc(64);
+    assert(live);
+    memset(live, 0x5a, 64);
+    (void)trim();
+    assert(live[0] == 0x5a && live[63] == 0x5a);
+    xrtFree(live);
+    (void)trim();
+    assert(trim() == 0);
+    assert(xrtMathFract(-1.0e-30) < 1.0);
     xrtSetErrorHandler(notified,NULL);
     xrtSetErrorInfo(XERR_STATE,"snapshot",1,"owned current error");
     const xerror* current=xrtGetError();assert(current && notices==1);

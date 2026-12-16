@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import tempfile
+from runtime_layout import runtime_directory
 
 PRODUCER = r'''
 #include "src/stdlib/xl6_stdlib_data.h"
@@ -49,7 +50,7 @@ def registry(root, cc):
         source = temporary / "registry.c"
         binary = temporary / ("registry.exe" if os.name == "nt" else "registry")
         source.write_text(PRODUCER, encoding="utf-8")
-        subprocess.run([cc, "-std=c11", "-I.", "-Irelease", "-Isrc", str(source),
+        subprocess.run([cc, "-std=c11", "-I.", "-I" + str(runtime_directory(root)), "-Isrc", str(source),
                         "src/stdlib/xl6_stdlib_data.c", "-o", str(binary)],
                        cwd=root, check=True)
         stream = io.BytesIO(subprocess.check_output([str(binary)]))
@@ -92,6 +93,14 @@ def render(functions, constants):
              "示例或声明可编译不等于相关运行路径已经执行；本轮发布报告分别记录这些结果。", ""]
     for ns, signatures in sorted(rows.items()):
         lines += ["## " + (ns or "global"), "", "```text", *sorted(signatures), "```", ""]
+        if ns == "memory":
+            lines += ["`memory.trim()` 排空当前线程的小块缓存，返回归还给底层分配器的完整内存区段（span）数量。"
+                      "编入内存调试模块的运行库（包括默认 JIT 宿主）返回 0。已分配的对象仍然有效。", ""]
+        if ns == "process":
+            lines += ["`process.startFile()` and `os.startFile()` open pipes for the child's standard input, output and error streams. "
+                      "Drain both output pipes while the child runs if you need to capture output. "
+                      "If the parent leaves a pipe unread, the child blocks when that pipe fills. "
+                      "Use `process.cmd()` and configure `process.stdioInherit` or `process.stdioNull` on streams you do not capture.", ""]
     lines += ["## 常量", "", "| 名称 | 登记值 |", "| --- | --- |"]
     lines += [f"| `{ns}.{name}` | `{value}` |" for ns, name, value in sorted(constants)]
     return "\n".join(lines) + "\n"

@@ -4470,6 +4470,11 @@
       "path": "lib/xrt/xrt.h",
       "reason": "Reviewed committed XRT804 source, SHA-256 7dd32c65c0779e94e630768902cc3e6eb79e25c7ddbc2d264603d36bae7220b0; additive strict DATA flag with unchanged function/layout ABI. Full O2 compiler/FFI qualification: dev/release-materials/provenance/foreign-data-snapshot-arguments-20261117.json. Final native SDK/runtime delivery remains separate."
     },
+    "190e528e65989fdd3f923ca1e1f98749b7bb78d9": {
+      "bytes": 9431098,
+      "path": "lib/xrt/xrt.h",
+      "reason": "XRT 2.1.0 single header at 99c6e755dce5139217347fa0a7a51871a17b981e, SHA-256 00cac2f4fd9d868b2cd3d60ba038065a45a21fc8d6393c9031c0087837345f98. Adds xrtHeapTrim. See lib/xrt/upstream.json."
+    },
     "85fb82fa1ea0599ef1c69859ed0a1ee3da1f8ee7": {
       "bytes": 9411964,
       "path": "lib/xrt/xrt.h",

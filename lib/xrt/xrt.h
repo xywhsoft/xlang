@@ -5205,9 +5205,9 @@
 
 /* XRT 版本信息。 */
 #define XRT_VERSION_MAJOR	2
-#define XRT_VERSION_MINOR	0
+#define XRT_VERSION_MINOR	1
 #define XRT_VERSION_PATCH	0
-#define XRT_VERSION_TEXT		"2.0.0"
+#define XRT_VERSION_TEXT		"2.1.0"
 
 
 
@@ -6145,6 +6145,11 @@ XRT_API ptr xrtRealloc(ptr pMemory, size_t iSize);
 
 /* 释放内存，允许传入空指针。 */
 XRT_API void xrtFree(ptr pMemory);
+
+
+
+/* 排空当前小块缓存，返回已归还底层分配器的完整 span 数。内存调试构建返回 0。 */
+XRT_API size_t xrtHeapTrim(void);
 
 
 
@@ -15240,12 +15245,12 @@ XRT_API bool xrtTempEnd(xtempmark* pMark);
 
 
 
-/* 结束作用域并把二进制结果复制到父作用域。 */
+/* 结束作用域并把二进制结果复制到父作用域。分配失败保留原作用域和源数据，可重试。 */
 XRT_API ptr xrtTempEndDup(xtempmark* pMark, const void* pData, size_t iSize);
 
 
 
-/* 结束作用域并把字符串结果复制到父作用域。 */
+/* 结束作用域并把字符串结果复制到父作用域。分配失败保留原作用域和源数据，可重试。 */
 XRT_API str xrtTempEndStr(xtempmark* pMark, xstrview Text);
 
 
@@ -36738,7 +36743,7 @@ XRT_API double xrtMathTrunc(double fValue);
 
 
 
-/* 返回 fValue - floor(fValue)，负数的小数部分仍位于 [0, 1)。 */
+/* 有限值按 fValue - floor(fValue) 取小数部分，舍入到 1 时取小于 1 的最大 double。 */
 XRT_API double xrtMathFract(double fValue);
 
 
@@ -39413,6 +39418,7 @@ XRT_API bool xrtReaderReadFull(
 
 
 
+/* 以下四个复制接口以 pCopied 返回已写量。写入失败时 Reader 可能已读得更多，游标不会自动回退。 */
 /* 持续复制到输入 EOF，使用固定大小栈缓冲且不随数据量分配。 */
 XRT_API bool xrtReaderCopy(
 	xreader* pReader,
@@ -45555,7 +45561,7 @@ XRT_API xregexresult xrtRegexMatcherFull(
 
 
 
-/* 继续查找下一项，空匹配会按一个 UTF-8 标量向前推进。 */
+/* 继续 Find 遍历，空匹配按一个 UTF-8 标量推进。At 或 Full 后返回 NONE，遍历结束清除当前匹配。 */
 XRT_API xregexresult xrtRegexMatcherNext(xregexmatcher* pMatcher);
 
 
@@ -46295,6 +46301,84 @@ static inline uint64 __xrtReadLe64(const void* pData)
 
 
 
+#if defined(XRT_FEATURE_MAP) || defined(XRT_FEATURE_SET) || defined(XRT_FEATURE_POOL)
+/* 内部分配的保守半开区间。移除时不缩小，重建时重新计算。 */
+typedef struct xrtallocationbounds {
+	uintptr_t First;
+	uintptr_t Limit;
+} xrtallocationbounds;
+
+static inline void __xrtBoundsInclude(xrtallocationbounds* pBounds, const void* pData, size_t iSize)
+{
+	uintptr_t iStart = (uintptr_t)pData;
+
+	if ( !__xrtRangeValid(pData, iSize) ) {
+		pBounds->First = 0;
+		pBounds->Limit = UINTPTR_MAX;
+		return;
+	}
+	if ( iStart < pBounds->First ) pBounds->First = iStart;
+	if ( iStart + iSize > pBounds->Limit ) pBounds->Limit = iStart + iSize;
+}
+
+/* 调用方先验证输出区间。索引尾部按字节存取，不额外要求对齐。 */
+static inline bool __xrtBoundsOutside(const void* pTail, const void* pData, size_t iSize)
+{
+	xrtallocationbounds Bounds;
+	uintptr_t iStart = (uintptr_t)pData;
+
+	memcpy(&Bounds, pTail, sizeof(Bounds));
+	return iStart >= Bounds.Limit || iStart + iSize <= Bounds.First;
+}
+#endif
+
+#if defined(XRT_FEATURE_MAP) || defined(XRT_FEATURE_SET)
+/* 一般桶组从此规模开始记录范围，指针宽度的 Map 提前记录。 */
+#define XRT_BUCKET_BOUNDS_MIN 512u
+/* 两种布局使用不同的内部标志，禁止把短记录当成长记录读取。 */
+#ifndef XRT_BUCKET_TAKE_CACHE
+#define XRT_BUCKET_TAKE_CACHE 0
+#endif
+#define XRT_BUCKET_CACHE_FLAG 0x0020u
+#if XRT_BUCKET_TAKE_CACHE
+#define XRT_BUCKET_BOUNDS_FLAG XRT_BUCKET_CACHE_FLAG
+#define XRT_BUCKET_TAIL_SIZE (sizeof(xrtallocationbounds) + sizeof(uintptr_t))
+#else
+#define XRT_BUCKET_BOUNDS_FLAG 0x0010u
+#define XRT_BUCKET_TAIL_SIZE sizeof(xrtallocationbounds)
+#endif
+
+/* 仅固定长度的公开 Take 可以读写。记录地址数值，不持有接收区。 */
+static inline uintptr_t __xrtBucketLastTake(const void* pTail)
+{
+	uintptr_t iLast;
+	memcpy(&iLast, (cbytes)pTail + sizeof(xrtallocationbounds), sizeof(iLast));
+	return iLast;
+}
+
+static inline bool __xrtBucketTakeHit(const void* pTail, const void* pData)
+{
+	return __xrtBucketLastTake(pTail) == (uintptr_t)pData;
+}
+
+static inline void __xrtBucketRememberTake(ptr pTail, const void* pData)
+{
+	uintptr_t iLast = (uintptr_t)pData;
+	memcpy((bytes)pTail + sizeof(xrtallocationbounds), &iLast, sizeof(iLast));
+}
+
+/* Set 链接新条目后不再复用旧输出地址。 */
+static inline void __xrtBucketLinkBounds(ptr pTail, const xrtallocationbounds* pBounds)
+{
+	memcpy(pTail, pBounds, sizeof(*pBounds));
+#if XRT_BUCKET_TAKE_CACHE
+	__xrtBucketRememberTake(pTail, NULL);
+#endif
+}
+#endif
+
+
+
 /* 返回短缓冲失败前真正属于调用方输出区的检查前缀。 */
 static inline size_t __xrtOutputCheckSize(
 	size_t iRequired,
@@ -46309,6 +46393,7 @@ static inline size_t __xrtOutputCheckSize(
 /* 错误执行上下文由协程和任务调度器切换。 */
 typedef struct xrt_error_context {
 	xerror* Error;
+	const struct xrt_map_key_scope* MapKeys;
 } xrt_error_context;
 
 
@@ -46524,6 +46609,24 @@ void __xrtErrorSetOwned(xerror* pError);
 /* 静默交换当前错误所有权，不通知处理器也不改变引用计数。 */
 xerror* __xrtErrorSwapOwned(xerror* pError);
 
+/* 静默恢复已经报告过的错误，接管引用并释放被替换的错误。 */
+void __xrtErrorRestoreOwned(xerror* pError);
+
+/* 只在有历史错误时取走引用。回调即使重复报告同一静态错误也可识别。 */
+static inline xerror* __xrtErrorCallbackBegin(void)
+{
+	return xrtGetError() != NULL ? xrtTakeError() : NULL;
+}
+
+/* 回调成功且没有新错误时，静默恢复调用方的历史错误。 */
+static inline void __xrtErrorCallbackSuccess(xerror* pPrior)
+{
+	if ( pPrior == NULL ) return;
+	if ( xrtGetError() == NULL ) __xrtErrorRestoreOwned(pPrior);
+	else xrtErrorFree(pPrior);
+}
+
+
 
 
 /* 构建并安装带稳定域、代码和可选原因链的结构化错误。 */
@@ -46569,6 +46672,9 @@ xerrkind __xrtSystemErrorKind(int iCode);
 uint32 __xrtProcessorCount(void);
 
 
+
+/* 借用当前协程或任务的绑定，原生线程未绑定时返回空。 */
+xrt_error_context* __xrtErrorContextCurrent(void);
 
 /* 为协程或任务切换错误执行上下文。 */
 xrt_error_context* __xrtErrorContextSwap(xrt_error_context* pContext);
@@ -50003,7 +50109,6 @@ bool __xrtValueTruncateFloatMagnitude(double Value, xuint128* pMagnitude,
  * replacement for the caller's normal same-container synchronization. */
 #define XRT_VALUE_MUTATION_RETURN(Type, Call) \
 	XRT_OWNERSHIP_MUTATION_RETURN(Type, (Type)0, Call)
-#define XRT_VALUE_MUTATION_RETURN_VOID(Call) XRT_OWNERSHIP_MUTATION_RETURN_VOID(Call)
 
 #define XRT_VALUE_FLAG_STATIC		0x0001u
 #define XRT_VALUE_FLAG_OWNED_DATA	0x0002u
@@ -50145,6 +50250,11 @@ bool __xrtValueObjectDropsReverse(const xvalue* pValue);
 
 #if defined(XRT_FEATURE_VALUE_COLLECTION)
 
+/* 仅供已校验类型、元素数及总数的批量追加使用。0 回退，1 完成，-1 失败。 */
+int __xrtValueArrayTryExtendReserved(xvalue* pTarget, const xvalue* pSource, size_t iCount, size_t iAdd);
+
+
+
 /* 把准备容器的完整 backing 原子提交给同类型目标。 */
 bool __xrtValueContainerCommit(xvalue* pTarget, xvalue* pPrepared);
 
@@ -50210,11 +50320,9 @@ ptr __xrtArrayAddValid(xarray* pArray, size_t iCount);
 #define XRT_POOL_PAGE_FLAG_VISITING	0x0002u
 #define XRT_POOL_FLAG_READY			0x0001u
 #define XRT_POOL_FLAG_VISITING		0x0002u
+#define XRT_POOL_FLAG_TREE_BOUNDS	0x0004u
 #define XRT_MEMPOOL_FLAG_READY		0x0001u
 #define XRT_MEMPOOL_FLAG_VISITING	0x0002u
-#define XRT_MEMPOOL_FLAG_PAGE_PENDING_SHIFT 26u
-#define XRT_MEMPOOL_FLAG_PAGE_PENDING_MASK \
-	(UINT32_C(0x3F) << XRT_MEMPOOL_FLAG_PAGE_PENDING_SHIFT)
 
 
 
@@ -50264,13 +50372,18 @@ void __xrtPoolSetError(xerrkind Kind, int32 iCode, cstr sOperation, cstr sMessag
 
 #if defined(XRT_FEATURE_POOL)
 
-/* pool.c 与 memory_pool.c 共用的页查找入口。 */
-xpoolpage* __xrtPoolFindPage(const xpool* pPool, const void* pMemory);
+/* 固定池和变长池共享按页基址排序的索引，容量及页数由各自的池维护。 */
+void __xrtPoolIndexInsert(xpoolpage** pIndex, size_t iCount, xpoolpage* pPage);
+void __xrtPoolIndexRemove(xpoolpage** pIndex, size_t iCount, size_t iPosition);
+xpoolpage* __xrtPoolIndexFind(xpoolpage* const* pIndex, size_t iCount, const void* pMemory, size_t* pPosition);
 
 
 
 /* 分配对象并返回所属页，供变长池同步全局页索引。 */
 ptr __xrtPoolAllocObject(xpool* pPool, bool bZero, xpoolpage** ppPage);
+
+/* 允许变长池提供已查到的所属页，槽位仍由该页验证。 */
+bool __xrtPoolFreeObject(xpool* pPool, ptr pObject, xpoolpage* pPage);
 
 
 
@@ -50340,8 +50453,20 @@ void __xrtPoolSetVisiting(xpool* pPool, bool bVisiting);
 	);
 
 
+	/* 调用方已验证可写、初始化器有效且键缺失，分配后仍重新定位插入点。 */
+	ptr __xrtAVLTreeAddMissing(
+		xavltree* pTree,
+		const void* pKey,
+		xavltreeinit pInit,
+		ptr pInitUserData,
+		xavltreerollback pRollback,
+		ptr pRollbackUserData,
+		bool* pNew
+	);
 
-	/* 删除对象并移交指定字节区间，不调用对象释放器。 */
+
+
+	/* 调用方须先排除输出与容器存储重叠。移交时不调用对象释放器。 */
 	bool __xrtAVLTreeTakePart(
 		xavltree* pTree,
 		const void* pKey,
@@ -50351,6 +50476,9 @@ void __xrtPoolSetVisiting(xpool* pPool, bool bVisiting);
 	);
 
 	#if defined(XRT_FEATURE_VALUE_CONTAINER)
+		/* 同布局的新树按原拓扑复制。失败时目标仅供 Unit 清理。 */
+		bool __xrtAVLTreeCopyShape(xavltree* pTarget, const xavltree* pSource,
+			xavltreeinit pCopy, ptr pData);
 		ptr __xrtAVLTreeTakeStoredPtr(xavltree* pTree, const void* pKey, size_t iOffset);
 	#endif
 #endif
@@ -50487,6 +50615,8 @@ ptr __xrtMapSetOrInit(
 
 
 #if defined(XRT_FEATURE_VALUE_CONTAINER)
+/* 仅供同布局的私有 Object 浅拷贝，失败时目标负责清理已提交前缀。 */
+bool __xrtMapCopyStoredPtrs(xmap* pTarget, const xmap* pSource, xrtmapreplaceproc pCopy);
 ptr __xrtMapTakeStoredPtr(xmap* pMap, xbytesview Key);
 #endif
 
@@ -50867,6 +50997,11 @@ bool __xrtExecutorRetire(xexecutor* pExecutor, size_t iEntries);
 
 #if defined(XRT_FEATURE_STRING)
 
+/* 向新分配的结果循环写入指定字节数，非空输出要求非空填充串。 */
+void __xrtStrWriteFill(str sOutput, size_t iSize, xstrview Fill);
+
+
+
 /* 判断一个字节是否属于 XRT 统一的 ASCII 空白集合。 */
 static inline bool __xrtStrAsciiSpace(unsigned char iByte)
 {
@@ -51021,6 +51156,11 @@ typedef struct xrt_utf_decode {
 	uint32 Scalar;
 	size_t Read;
 } xrt_utf_decode;
+
+
+
+/* 调用方提供计数输出，操作名可为空。 */
+bool __xrtUtf8Count(xstrview Text, cstr sOperation, size_t* pCount);
 
 
 
@@ -53178,15 +53318,6 @@ size_t __xrtPercentDecodeBody(
 
 
 
-/* 在已经验证的文本上比较解码后字节，不创建临时缓冲。 */
-bool __xrtPercentDecodedEqualBody(
-	xstrview Text,
-	bool bPlusAsSpace,
-	xbytesview Data
-);
-
-
-
 /* 执行共享的参数、容量、重叠检查和严格 percent 解码。 */
 bool __xrtPercentDecodeCore(
 	xstrview Text,
@@ -53258,11 +53389,6 @@ bool __xrtHttpViewValid(xstrview Text);
 
 
 
-/* 验证字段查询使用的非空字段名。 */
-bool __xrtHttpLookupNameValid(xstrview Name);
-
-
-
 /* 安全累加 HTTP 编解码所需的字节数。 */
 bool __xrtHttpSizeAdd(size_t* pSize, size_t iAdd);
 
@@ -53328,29 +53454,8 @@ unsigned char __xrtHttpAsciiLower(unsigned char iByte);
 
 
 
-/* 返回 uint64 十进制线路文本的精确字节数。 */
-size_t __xrtHttpUInt64Size(uint64 iValue);
-
-
-
-/* 向至少 20 字节的输出区写入 uint64 十进制文本并返回实际长度。 */
-size_t __xrtHttpUInt64Write(char* sOutput, uint64 iValue);
-
-
-
 /* 判断一个字节是否属于 RFC tchar 集合。 */
 bool __xrtHttpTokenByte(unsigned char iByte);
-
-
-
-/* 跨重复同名字段读取必须非空的 1#token。 */
-xhttpnext __xrtHttpFieldTokenNextRequired(
-	const xhttpfield* pFields,
-	size_t iCount,
-	xstrview Name,
-	xhttpfieldtokencursor* pCursor,
-	xstrview* pToken
-);
 
 
 
@@ -53411,14 +53516,6 @@ xhttpnext __xrtHttpNameValueNext(
 
 
 
-/* 双遍参数 writer 在测量阶段使用空 Output。 */
-typedef struct xrt_http_param_writer {
-	bytes Output;
-	size_t Size;
-} xrt_http_param_writer;
-
-
-
 /* 把已经验证的值写为 quoted-string，并返回线路字节数。 */
 size_t __xrtHttpQuotedWriteUnchecked(
 	xstrview Value,
@@ -53443,42 +53540,6 @@ bool __xrtHttpParamSemanticNext(
 );
 
 
-
-/* 向双遍参数 writer 追加固定字节。 */
-bool __xrtHttpParamWriterBytes(
-	xrt_http_param_writer* pWriter,
-	const void* pData,
-	size_t iSize
-);
-
-
-
-/* 向双遍参数 writer 追加参数分隔符、名称和等号。 */
-bool __xrtHttpParamWriterName(
-	xrt_http_param_writer* pWriter,
-	xstrview Name,
-	bool bFirst
-);
-
-
-
-/* 向双遍参数 writer 追加 quoted-string 参数。 */
-bool __xrtHttpParamWriterQuoted(
-	xrt_http_param_writer* pWriter,
-	xstrview Name,
-	xstrview Value,
-	bool bFirst
-);
-
-
-
-/* 向双遍参数 writer 追加已经验证的 token 参数。 */
-bool __xrtHttpParamWriterToken(
-	xrt_http_param_writer* pWriter,
-	xstrview Name,
-	xstrview Value,
-	bool bFirst
-);
 
 #endif
 
@@ -54017,12 +54078,6 @@ static inline bool __xrtCryptoRangesOverlap(
 #define XRT_INTERNAL_AES_BACKEND_PCLMUL UINT32_C(0x00000002)
 #define XRT_INTERNAL_AES_BACKEND_ARM_AES UINT32_C(0x00000004)
 #define XRT_INTERNAL_AES_BACKEND_ARM_PMULL UINT32_C(0x00000008)
-#define XRT_INTERNAL_AES_BACKEND_MASK ( \
-	XRT_INTERNAL_AES_BACKEND_AESNI | \
-	XRT_INTERNAL_AES_BACKEND_PCLMUL | \
-	XRT_INTERNAL_AES_BACKEND_ARM_AES | \
-	XRT_INTERNAL_AES_BACKEND_ARM_PMULL \
-)
 
 /* 验证 AES 状态，并把标准轮密钥转换为四路 64 位位切片轮密钥。 */
 bool __xrtAesExpand(
@@ -66987,8 +67042,6 @@ struct xpatternedit {
 
 #define __xrtPatternSetInvalidArgument() \
 	xrtSetErrorInfo(XERR_ARGUMENT, "xrt.pattern", 0, "invalid argument")
-#define __xrtPatternSetOutOfMemory() \
-	xrtSetErrorInfo(XERR_MEMORY, "xrt.pattern", 0, "out of memory")
 #define __xrtPatternSetSizeOverflow() \
 	xrtSetErrorInfo(XERR_RANGE, "xrt.pattern", 0, "size overflow")
 #define __xrtPatternSetRange() \
@@ -68392,7 +68445,12 @@ XRT_API void xrtOwnershipSnapshotDestroy(xrtownershipsnapshot* pSnapshot)
  * Frozen is read under any one lane lock and written under ALL lane locks.
  * Non-queuing freeze admission rolls back every acquired lock on contention
  * or an active mutation; an admitted reader can always enter nested work. */
-enum { XRT_OWNERSHIP_LANES = 64 };
+#if defined(XRT_OWNERSHIP_COMPACT) && XRT_OWNERSHIP_COMPACT
+	#define XRT_OWNERSHIP_LANE_BITS 2
+#else
+	#define XRT_OWNERSHIP_LANE_BITS 6
+#endif
+enum { XRT_OWNERSHIP_LANES = 1 << XRT_OWNERSHIP_LANE_BITS };
 typedef union __xrtownershiplane {
 	struct { xrt_spinlock Lock; size_t Mutators; } State;
 	unsigned char Padding[128];
@@ -68404,7 +68462,11 @@ static xrt_spinlock __xrtOwnershipCoordinator = { PTHREAD_MUTEX_INITIALIZER };
 #define __XRT_OWNERSHIP_LANE_4 __XRT_OWNERSHIP_LANE_INIT, __XRT_OWNERSHIP_LANE_INIT, __XRT_OWNERSHIP_LANE_INIT, __XRT_OWNERSHIP_LANE_INIT
 #define __XRT_OWNERSHIP_LANE_16 __XRT_OWNERSHIP_LANE_4, __XRT_OWNERSHIP_LANE_4, __XRT_OWNERSHIP_LANE_4, __XRT_OWNERSHIP_LANE_4
 static __xrtownershiplane __xrtOwnershipLanes[XRT_OWNERSHIP_LANES] = {
-	__XRT_OWNERSHIP_LANE_16, __XRT_OWNERSHIP_LANE_16, __XRT_OWNERSHIP_LANE_16, __XRT_OWNERSHIP_LANE_16
+	#if XRT_OWNERSHIP_LANE_BITS == 2
+		__XRT_OWNERSHIP_LANE_4
+	#else
+		__XRT_OWNERSHIP_LANE_16, __XRT_OWNERSHIP_LANE_16, __XRT_OWNERSHIP_LANE_16, __XRT_OWNERSHIP_LANE_16
+	#endif
 };
 #undef __XRT_OWNERSHIP_LANE_16
 #undef __XRT_OWNERSHIP_LANE_4
@@ -68423,7 +68485,7 @@ enum {
 
 static __xrtownershiplane* __xrtOwnershipLane(uint64 iThread)
 {
-	return &__xrtOwnershipLanes[(iThread * UINT64_C(0x9E3779B97F4A7C15)) >> 58];
+	return &__xrtOwnershipLanes[(iThread * UINT64_C(0x9E3779B97F4A7C15)) >> (64 - XRT_OWNERSHIP_LANE_BITS)];
 }
 
 static bool __xrtOwnershipTryLock(xrt_spinlock* pLock)
@@ -68740,7 +68802,7 @@ typedef struct xrt_heap_span {
 	struct xrt_heap_span* Next;
 	ptr Allocation;
 	uint16 Class;
-	uint16 Reserved;
+	uint16 CentralCount;
 	uint32 BlockCount;
 } xrt_heap_span;
 
@@ -68751,7 +68813,6 @@ typedef struct xrt_heap_class {
 	xrt_spinlock Lock;
 	xrt_heap_free* Free;
 	uint32 FreeCount;
-	uint32 SpanCount;
 } xrt_heap_class;
 
 
@@ -68843,6 +68904,47 @@ static uint64 __xrtBudgetOwner(void)
 	return __xrtNativeThreadId(pthread_self());
 #endif
 }
+/* 只在额度竞争时退避。轮询仅是提示，仍须成功 CAS 才能读写计费状态。 */
+#if !defined(__TINYC__)
+static void __xrtBudgetWait(xrt_spinlock* pLock)
+{
+	unsigned delay = 1, rounds = 0;
+	do {
+		for ( unsigned i = 0; i < delay; ++i ) {
+			#if defined(_MSC_VER)
+				YieldProcessor();
+			#elif defined(__i386__) || defined(__x86_64__)
+				__asm__ volatile ("pause");
+			#elif defined(__aarch64__)
+				__asm__ volatile ("yield");
+			#else
+				__atomic_signal_fence(__ATOMIC_SEQ_CST);
+			#endif
+		}
+		if ( delay < 16 ) delay *= 2;
+		if ( ++rounds == 32 ) {
+			#if defined(_WIN32) || defined(_WIN64)
+				(void)SwitchToThread();
+			#else
+				(void)sched_yield();
+			#endif
+			rounds = 0;
+		}
+	} while ( __xrtMemoryLoad(&pLock->Value) ||
+		__xrtAtomicRefCompareExchange(&pLock->Value, 1, 0) != 0 );
+}
+#endif
+
+static inline void __xrtBudgetLock(xallocationbudget* p)
+{
+	#if defined(__TINYC__)
+		__xrtSpinLock(&p->Lock);
+	#else
+		if ( __xrtAtomicRefCompareExchange(&p->Lock.Value, 1, 0) != 0 )
+			__xrtBudgetWait(&p->Lock);
+	#endif
+}
+
 /* 显式引用和块引用沿用原来的合计上限。以下检查均持有额度锁。 */
 static bool __xrtBudgetCanRetain(const xallocationbudget* p)
 {
@@ -68863,7 +68965,7 @@ static void __xrtBudgetUnlockAfterDrop(xallocationbudget* p)
 static void __xrtBudgetDrop(xallocationbudget* p)
 {
 	if ( !p ) return;
-	__xrtSpinLock(&p->Lock);
+	__xrtBudgetLock(p);
 	--p->Refs;
 	__xrtBudgetUnlockAfterDrop(p);
 }
@@ -68872,7 +68974,7 @@ static bool __xrtBudgetCharge(xallocationbudget* p, size_t bytes)
 {
 	if ( !p ) return true;
 	if ( !bytes ) bytes = 1;
-	__xrtSpinLock(&p->Lock);
+	__xrtBudgetLock(p);
 	bool ok = bytes <= p->Info.Limit - p->Info.LiveBytes && __xrtBudgetCanRetain(p);
 	if ( ok ) {
 		p->Info.LiveBytes += bytes;
@@ -68894,7 +68996,7 @@ static void __xrtBudgetUncharge(xallocationbudget* p, size_t bytes)
 {
 	if ( !p ) return;
 	if ( !bytes ) bytes = 1;
-	__xrtSpinLock(&p->Lock);
+	__xrtBudgetLock(p);
 	p->Info.LiveBytes -= bytes;
 	--p->Info.LiveCount;
 	__xrtBudgetUnlockAfterDrop(p);
@@ -68911,26 +69013,26 @@ XRT_API void xrtAllocationBudgetFree(xallocationbudget* p) {__xrtBudgetDrop(p);}
 XRT_API bool xrtAllocationBudgetAddRef(xallocationbudget* p)
 {
 	if(!p){__xrtErrorSetInvalidArgument();return false;}
-	__xrtSpinLock(&p->Lock);bool ok=__xrtBudgetCanRetain(p);if(ok)++p->Refs;__xrtSpinUnlock(&p->Lock);
+	__xrtBudgetLock(p);bool ok=__xrtBudgetCanRetain(p);if(ok)++p->Refs;__xrtSpinUnlock(&p->Lock);
 	if(!ok)__xrtErrorSetOutOfMemory();
 	return ok;
 }
 XRT_API bool xrtAllocationBudgetInfo(xallocationbudget* p,xallocationbudgetinfo* out)
 {
 	if(!p||!out||out->Size!=sizeof(*out)){__xrtErrorSetInvalidArgument();return false;}
-	__xrtSpinLock(&p->Lock);*out=p->Info;__xrtSpinUnlock(&p->Lock);return true;
+	__xrtBudgetLock(p);*out=p->Info;__xrtSpinUnlock(&p->Lock);return true;
 }
 XRT_API bool xrtAllocationBudgetSetLimit(xallocationbudget* p,size_t limit)
 {
 	if(!p||!limit){__xrtErrorSetInvalidArgument();return false;}
-	__xrtSpinLock(&p->Lock);bool ok=limit>=p->Info.LiveBytes;if(ok)p->Info.Limit=limit;__xrtSpinUnlock(&p->Lock);
+	__xrtBudgetLock(p);bool ok=limit>=p->Info.LiveBytes;if(ok)p->Info.Limit=limit;__xrtSpinUnlock(&p->Lock);
 	if(!ok)__xrtErrorSetInvalidArgument();
 	return ok;
 }
 XRT_API bool xrtAllocationBudgetEnter(xallocationbudget* p,xallocationscope* scope)
 {
 	if(!p||!scope||scope->Owner||scope->Budget||scope->Previous||scope->Rejections){__xrtErrorSetInvalidArgument();return false;}
-	__xrtSpinLock(&p->Lock);bool ok=__xrtBudgetCanRetain(p);if(ok)++p->Refs;__xrtSpinUnlock(&p->Lock);
+	__xrtBudgetLock(p);bool ok=__xrtBudgetCanRetain(p);if(ok)++p->Refs;__xrtSpinUnlock(&p->Lock);
 	if(!ok){__xrtErrorSetOutOfMemory();return false;}
 	scope->Previous=__xrtBudgetTop();scope->Budget=p;scope->Owner=__xrtBudgetOwner();
 	if(!__xrtBudgetSetTop(scope)){memset(scope,0,sizeof(*scope));__xrtBudgetDrop(p);__xrtErrorSetOutOfMemory();return false;}return true;
@@ -69065,7 +69167,9 @@ static void __xrtHeapWriteHeader(xrt_heap_header* pHeader, uint16 iClass, uint16
 	pHeader->Class = iClass;
 	pHeader->Flags = iFlags;
 	pHeader->Size = iSize;
-	pHeader->Allocation = NULL;
+	#if defined(XRT_FEATURE_MEMORY_DEBUG)
+		pHeader->Allocation = NULL;
+	#endif
 	pHeader->Budget = NULL;
 	#if defined(XRT_FEATURE_MEMORY_DEBUG)
 		pHeader->DebugPrev = NULL;
@@ -69316,7 +69420,7 @@ static bool __xrtHeapCacheTlsEnsure(void)
 
 
 /* 返回当前线程的惰性缓存，系统资源不足时安静退回中央链。 */
-static xrt_heap_cache* __xrtHeapCacheGet(void)
+static xrt_heap_cache* __xrtHeapCacheGet(bool bCreate)
 {
 	xrt_heap_cache* pCache;
 
@@ -69334,7 +69438,7 @@ static xrt_heap_cache* __xrtHeapCacheGet(void)
 		}
 		pCache = (xrt_heap_cache*)pthread_getspecific(__xrtHeapCacheTls);
 	#endif
-	if ( pCache != NULL ) {
+	if ( pCache != NULL || !bCreate ) {
 		return pCache;
 	}
 
@@ -69359,12 +69463,79 @@ static xrt_heap_cache* __xrtHeapCacheGet(void)
 }
 
 
+/* SpanLock 串行化扫描和发布。每次只锁一个尺寸类，仅访问中央链上的槽。
+ * 只要有槽仍在使用、转移中或在其他线程的缓存中，整段就不会被摘除。 */
+XRT_API size_t xrtHeapTrim(void)
+{
+#if defined(XRT_FEATURE_MEMORY_DEBUG)
+	/* 调试隔离区和指针归属检查需要保留 span。 */
+	return 0;
+#else
+	size_t count = 0;
+	xrt_heap_cache* cache = NULL;
+	xrt_heap_span* retired = NULL;
+	xrt_heap_span** link;
+
+	__xrtHeapEnsure();
+	cache = __xrtHeapCacheGet(false);
+	if ( cache ) {
+		for ( uint16 i = 0; i < XRT_HEAP_CLASS_COUNT; ++i ) __xrtHeapCacheDrain(cache, i, 0);
+	}
+	__xrtSpinLock(&__xrtHeap.SpanLock);
+	for ( uint16 i = 0; i < XRT_HEAP_CLASS_COUNT; ++i ) {
+		xrt_heap_class* c = &__xrtHeap.Classes[i];
+		bool complete = false;
+		__xrtSpinLock(&c->Lock);
+		for ( xrt_heap_free* node = c->Free; node; node = node->Next ) {
+			xrt_heap_span* span = (xrt_heap_span*)__xrtHeapHeader(node)->Allocation;
+			if ( ++span->CentralCount == span->BlockCount ) complete = true;
+		}
+		/* 没有整段可摘除时，省去锁内的第二遍扫描。 */
+		if ( complete ) {
+			xrt_heap_free** slot = &c->Free;
+			while ( *slot ) {
+				xrt_heap_span* span = (xrt_heap_span*)__xrtHeapHeader(*slot)->Allocation;
+				if ( span->CentralCount == span->BlockCount ) {
+					*slot = (*slot)->Next;
+					--c->FreeCount;
+				} else {
+					slot = &(*slot)->Next;
+				}
+			}
+		}
+		__xrtSpinUnlock(&c->Lock);
+	}
+	link = &__xrtHeap.Spans;
+	while ( *link ) {
+		xrt_heap_span* span = *link;
+		if ( span->CentralCount == span->BlockCount ) {
+			*link = span->Next;
+			span->Next = retired;
+			retired = span;
+		} else {
+			span->CentralCount = 0;
+			link = &span->Next;
+		}
+	}
+	__xrtSpinUnlock(&__xrtHeap.SpanLock);
+	/* 自定义分配器回调必须在锁外运行。 */
+	while ( retired ) {
+		xrt_heap_span* next = retired->Next;
+		__xrtBackingFree(retired->Allocation);
+		retired = next;
+		++count;
+	}
+	return count;
+#endif
+}
+
+
 
 /* 优先从线程缓存取得小块，空缓存按批从中央链补给。 */
 static xrt_heap_free* __xrtHeapTake(uint16 iClass)
 {
 	uint32 limit = XRT_HEAP_CLASS_LIMIT(iClass);
-	xrt_heap_cache* pCache = limit ? __xrtHeapCacheGet() : NULL;
+	xrt_heap_cache* pCache = limit ? __xrtHeapCacheGet(true) : NULL;
 	xrt_heap_free* pNode;
 
 	if ( pCache == NULL ) {
@@ -69396,7 +69567,7 @@ static xrt_heap_free* __xrtHeapTake(uint16 iClass)
 static void __xrtHeapReturn(uint16 iClass, xrt_heap_free* pNode)
 {
 	uint32 limit = XRT_HEAP_CLASS_LIMIT(iClass);
-	xrt_heap_cache* pCache = limit ? __xrtHeapCacheGet() : NULL;
+	xrt_heap_cache* pCache = limit ? __xrtHeapCacheGet(true) : NULL;
 
 	if ( pCache == NULL ) {
 		pNode->Next = NULL;
@@ -69460,7 +69631,7 @@ static xrt_heap_free* __xrtHeapAllocSpan(uint16 iClass)
 
 	pSpan->Allocation = pAllocation;
 	pSpan->Class = iClass;
-	pSpan->Reserved = 0;
+	pSpan->CentralCount = 0;
 	pSpan->BlockCount = iBlockCount;
 	pCursor = (unsigned char*)pSpan + iSpanHeader;
 	for ( uint32 i = 0; i < iBlockCount; i++ ) {
@@ -69468,6 +69639,10 @@ static xrt_heap_free* __xrtHeapAllocSpan(uint16 iClass)
 		xrt_heap_free* pNode;
 
 		__xrtHeapWriteHeader(pHeader, iClass, XRT_HEAP_FLAG_POOLED, iPayload);
+		#if !defined(XRT_FEATURE_MEMORY_DEBUG)
+			/* 池化块复用此字段，重新分配时保留。独立块仍存底层地址。 */
+			pHeader->Allocation = pSpan;
+		#endif
 		pNode = (xrt_heap_free*)__xrtHeapUser(pHeader);
 		pNode->Next = NULL;
 		if ( pHead == NULL ) {
@@ -69491,9 +69666,6 @@ static xrt_heap_free* __xrtHeapAllocSpan(uint16 iClass)
 		pHead = pReserved->Next;
 		pReserved->Next = NULL;
 		__xrtHeapPush(iClass, pHead, pTail, iBlockCount - 1u);
-		__xrtSpinLock(&__xrtHeap.Classes[iClass].Lock);
-		__xrtHeap.Classes[iClass].SpanCount++;
-		__xrtSpinUnlock(&__xrtHeap.Classes[iClass].Lock);
 		return pReserved;
 	}
 }
@@ -70336,7 +70508,13 @@ static void __xrtErrorHandlerSetActive(bool bActive)
 
 /* POSIX pthread key 在线程退出时释放仍由线程错误槽持有的对象。 */
 static pthread_key_t __xrtErrorTlsError;
+#if defined(XRT_THREAD_LOCAL)
+/* 绑定只借用上下文。原生错误仍由 pthread key 独占，空槽提示不保存对象地址。 */
+static XRT_THREAD_LOCAL xrt_error_context* __xrtErrorTlsContext;
+static XRT_THREAD_LOCAL bool __xrtThreadErrorPresent;
+#else
 static pthread_key_t __xrtErrorTlsContext;
+#endif
 static pthread_key_t __xrtErrorTlsHandler;
 static pthread_once_t __xrtErrorTlsOnce = PTHREAD_ONCE_INIT;
 static bool __xrtErrorTlsReady = false;
@@ -70345,12 +70523,15 @@ static bool __xrtErrorTlsReady = false;
 /* 释放线程退出时仍未取走或清除的错误对象。 */
 static void __xrtErrorTlsDestroy(ptr pValue)
 {
+#if defined(XRT_THREAD_LOCAL)
+	__xrtThreadErrorPresent = false;
+#endif
 	xrtErrorFree((xerror*)pValue);
 }
 
 
 
-/* 初始化三个 pthread key，失败时不遗留已创建的 key。 */
+/* 初始化 pthread key，失败时不遗留已创建的 key。 */
 static void __xrtErrorTlsInit(void)
 {
 	if ( pthread_key_create(
@@ -70359,12 +70540,16 @@ static void __xrtErrorTlsInit(void)
 	) != 0 ) {
 		return;
 	}
+#if !defined(XRT_THREAD_LOCAL)
 	if ( pthread_key_create(&__xrtErrorTlsContext, NULL) != 0 ) {
 		(void)pthread_key_delete(__xrtErrorTlsError);
 		return;
 	}
+#endif
 	if ( pthread_key_create(&__xrtErrorTlsHandler, NULL) != 0 ) {
+#if !defined(XRT_THREAD_LOCAL)
 		(void)pthread_key_delete(__xrtErrorTlsContext);
+#endif
 		(void)pthread_key_delete(__xrtErrorTlsError);
 		return;
 	}
@@ -70393,7 +70578,11 @@ static inline int __xrtErrorTlsGetState(void)
 static bool __xrtThreadErrorSet(ptr pPrevious, xerror* pError)
 {
 	(void)pPrevious;
-	return pthread_setspecific(__xrtErrorTlsError, pError) == 0;
+	if ( pthread_setspecific(__xrtErrorTlsError, pError) != 0 ) return false;
+#if defined(XRT_THREAD_LOCAL)
+	__xrtThreadErrorPresent = pError != NULL;
+#endif
+	return true;
 }
 
 
@@ -70402,7 +70591,11 @@ static bool __xrtThreadErrorSet(ptr pPrevious, xerror* pError)
 static xrt_error_context* __xrtBoundErrorContextGet(int iState)
 {
 	(void)iState;
+#if defined(XRT_THREAD_LOCAL)
+	return __xrtErrorTlsContext;
+#else
 	return (xrt_error_context*)pthread_getspecific(__xrtErrorTlsContext);
+#endif
 }
 
 
@@ -70411,7 +70604,11 @@ static xrt_error_context* __xrtBoundErrorContextGet(int iState)
 static void __xrtBoundErrorContextSet(int iState, xrt_error_context* pContext)
 {
 	(void)iState;
+#if defined(XRT_THREAD_LOCAL)
+	__xrtErrorTlsContext = pContext;
+#else
 	(void)pthread_setspecific(__xrtErrorTlsContext, pContext);
+#endif
 }
 
 
@@ -70694,6 +70891,20 @@ void __xrtErrorSetClosed(void)
 void __xrtErrorSetInternal(void)
 {
 	__xrtErrorSetOwned(&__xrtInternalError);
+}
+
+
+
+/* 借用当前绑定，不改变原生线程的错误槽。 */
+xrt_error_context* __xrtErrorContextCurrent(void)
+{
+#if !defined(_WIN32) && !defined(_WIN64) && defined(XRT_THREAD_LOCAL)
+	return __xrtErrorTlsContext;
+#else
+	int iState = __xrtErrorTlsGetState();
+
+	return iState == XRT_ERROR_TLS_FAILED ? NULL : __xrtBoundErrorContextGet(iState);
+#endif
 }
 
 
@@ -71043,6 +71254,10 @@ XRT_API const xerror* xrtGetError(void)
 	}
 	xrt_error_context* pContext = __xrtBoundErrorContextGet(iState);
 	return pContext != NULL ? pContext->Error : XRT_THREAD_ERROR_VALUE(XRT_THREAD_ERROR_GET());
+#elif defined(XRT_THREAD_LOCAL)
+	/* 只有本线程成功写过非空错误才需要访问原生键，此时初始化已完成。 */
+	if ( __xrtErrorTlsContext != NULL ) return __xrtErrorTlsContext->Error;
+	return __xrtThreadErrorPresent ? XRT_THREAD_ERROR_VALUE(XRT_THREAD_ERROR_GET()) : NULL;
 #else
 	int iState = __xrtErrorTlsGetState();
 	if ( iState == XRT_ERROR_TLS_FAILED ) return NULL;
@@ -71074,6 +71289,19 @@ XRT_API bool xrtTrySwapErrorTake(xerror* pError,xerror** pPrevious)
 	else if (!__xrtThreadErrorSet(pSlot,pError)) return false;
 	*pPrevious=pOld;
 	return true;
+}
+
+
+
+/* 恢复已通知的错误，避免清理和回调退出时重复通知处理器。 */
+void __xrtErrorRestoreOwned(xerror* pError)
+{
+	xerror* pPrevious;
+	if ( xrtTrySwapErrorTake(pError, &pPrevious) ) {
+		xrtErrorFree(pPrevious);
+	} else {
+		xrtErrorFree(pError);
+	}
 }
 
 
@@ -78327,11 +78555,6 @@ XRT_API void xrtAtomicPause(void)
 
 
 #if defined(XRT_FEATURE_TIME)
-
-/* Unix Epoch 与 Windows FILETIME Epoch 之间相差的 100 纳秒计数。 */
-#define XRT_FILETIME_EPOCH_TICKS UINT64_C(116444736000000000)
-
-
 
 /* 设置带操作名和系统代码的时间模块错误。 */
 void __xrtTimeSetError(xerrkind Kind, xtimeerror Code,
@@ -93540,7 +93763,6 @@ XRT_API bool xrtThreadKeysClear(void)
 /* 边界值混入地址和大小，降低固定字节被误判为有效的概率。 */
 #define XRT_MEMDEBUG_FRONT_CANARY	0xC35A91E7u
 #define XRT_MEMDEBUG_TAIL_CANARY		0x7E19A53Cu
-#define XRT_MEMDEBUG_ALLOC_FILL		0xCD
 #define XRT_MEMDEBUG_FREE_FILL		0xDD
 
 
@@ -97904,7 +98126,7 @@ static void __xrtCancelWatchRelease(xcancelwatch* pWatch)
 	if (!xrtOwnershipScopeEnd(&Mutation)) abort();
 	if (pPolicy != NULL && pData != NULL) {
 		xerror* pPrevious = xrtTakeError(); pPolicy->Drop(pData);
-		xrtClearError(); xrtSetErrorTake(pPrevious);
+		__xrtErrorRestoreOwned(pPrevious);
 	}
 	xrtCancelDestroy(pCancel);
 }
@@ -98442,7 +98664,7 @@ static bool __xrtCancelWatchAdapterFinish(const void* pData, const void* pToken)
 	if (!xrtOwnershipScopeEnd(&Mutation)) abort();
 	if (pOwned != NULL) {
 		xerror* pPrevious = xrtTakeError(); pPolicy->Drop(pOwned);
-		xrtClearError(); xrtSetErrorTake(pPrevious);
+		__xrtErrorRestoreOwned(pPrevious);
 	}
 	xrtCancelDestroy(pCancel); return true;
 }
@@ -98673,32 +98895,66 @@ struct xfuture {
 	xpromise Promise;
 };
 
-/* Under the physical Future lock/mutation. Do not publish an allocation or
- * timestamps until preparation succeeds. Observational clocks never affect
- * completion/cancellation: this helper runs only on explicit observation. */
-static bool __xrtFutureDebugPrepareLocked(xfuture* pFuture)
+/* 成功时持锁返回。分配、读时钟和报告失败均在锁外执行，重新加锁后
+ * 复核名称长度和终态。并发首次观察只发布一份已准备好的元数据。 */
+static bool __xrtFutureDebugLock(xfuture* pFuture, char** ppCopy)
 {
-	xrt_future_debug* pDebug = pFuture->Debug;
-	xtime Now; xerror* Previous; xerror* ClockError;
-	if (pFuture->OwnershipClaim != NULL || pFuture->OwnershipCleared) {
-		__xrtErrorSetInvalidState(); return false;
+	xrt_future_debug* Candidate = NULL;
+	char* Copy = NULL;
+	size_t Capacity = 0;
+	xtime Now = 0;
+	bool Sampled = false, SampledTerminal = false;
+
+	while (xrtMutexLock(&pFuture->Lock)) {
+		xrt_future_debug* Debug = pFuture->Debug;
+		bool Terminal = pFuture->State != XFUTURE_PENDING;
+		bool Missing = Debug == NULL;
+		bool Observe = Missing || (Terminal && !Debug->TerminalObserved);
+		size_t Required = ppCopy == NULL ? 0 : (Missing ? 1 : Debug->NameSize + 1);
+
+		if (pFuture->OwnershipClaim != NULL || pFuture->OwnershipCleared) {
+			(void)xrtMutexUnlock(&pFuture->Lock);
+			__xrtErrorSetInvalidState();
+			break;
+		}
+		if (Required > Capacity || (Observe && (!Sampled || (Terminal && !SampledTerminal)))) {
+			(void)xrtMutexUnlock(&pFuture->Lock);
+			if (Required > Capacity) {
+				xrtFree(Copy);
+				Copy = (char*)xrtMalloc(Required);
+				if (Copy == NULL) break;
+				Capacity = Required;
+			}
+			if (Missing && Candidate == NULL) {
+				Candidate = (xrt_future_debug*)xrtCalloc(1, sizeof(*Candidate));
+				if (Candidate == NULL) break;
+			}
+			if (Observe) {
+				xerror* Previous = xrtTakeError();
+				Now = xrtNow();
+				if (xrtGetError() != NULL) { xrtErrorFree(Previous); break; }
+				__xrtErrorRestoreOwned(Previous);
+				Sampled = true;
+				SampledTerminal = Terminal;
+			}
+			continue;
+		}
+		if (Missing) {
+			Debug = pFuture->Debug = Candidate;
+			Debug->FirstObserved = Now;
+		} else if (Candidate != NULL) {
+			xrtFree(Candidate);
+		}
+		if (Terminal && Observe) {
+			Debug->FirstTerminalObserved = Now < Debug->FirstObserved ? Debug->FirstObserved : Now;
+			Debug->TerminalObserved = true;
+		}
+		if (ppCopy != NULL) *ppCopy = Copy;
+		return true;
 	}
-	if (pDebug != NULL && (pFuture->State == XFUTURE_PENDING ||
-		pDebug->TerminalObserved)) return true;
-	Previous=xrtTakeError(); Now=xrtNow(); ClockError=xrtTakeError();
-	if (ClockError != NULL) { xrtErrorFree(Previous); xrtSetErrorTake(ClockError); return false; }
-	xrtSetErrorTake(Previous);
-	if (pDebug == NULL) {
-		pDebug = (xrt_future_debug*)xrtCalloc(1,sizeof(*pDebug));
-		if (pDebug == NULL) return false;
-		pDebug->FirstObserved = Now;
-	}
-	if (pFuture->State != XFUTURE_PENDING) {
-		pDebug->FirstTerminalObserved = Now < pDebug->FirstObserved ? pDebug->FirstObserved : Now;
-		pDebug->TerminalObserved = true;
-	}
-	pFuture->Debug = pDebug;
-	return true;
+	xrtFree(Candidate);
+	xrtFree(Copy);
+	return false;
 }
 
 XRT_API bool xrtFutureDebugSnapshot(xfuture* pFuture, xfuturedebugsnapshot* pOutput)
@@ -98706,16 +98962,15 @@ XRT_API bool xrtFutureDebugSnapshot(xfuture* pFuture, xfuturedebugsnapshot* pOut
 	xrtownershipscope Mutation = {0}; xfuturedebugsnapshot Result = {0}; bool Success;
 	if (pFuture == NULL || pOutput == NULL) { __xrtErrorSetInvalidArgument(); return false; }
 	if (!xrtOwnershipMutationBegin(&Mutation)) return false;
-	if (!xrtMutexLock(&pFuture->Lock)) { if (!xrtOwnershipScopeEnd(&Mutation)) abort(); return false; }
-	Success = __xrtFutureDebugPrepareLocked(pFuture);
+	Success = __xrtFutureDebugLock(pFuture, NULL);
 	if (Success) {
 		const xrt_future_debug* pDebug = pFuture->Debug;
 		Result.FirstObserved = pDebug->FirstObserved;
 		Result.FirstTerminalObserved = pDebug->FirstTerminalObserved;
 		for (const xrt_future_waiter* pWaiter=pFuture->Waiters;pWaiter!=NULL;pWaiter=pWaiter->Next)
 			if (pWaiter->PublicWatch) ++Result.PendingWatches;
+		(void)xrtMutexUnlock(&pFuture->Lock);
 	}
-	(void)xrtMutexUnlock(&pFuture->Lock);
 	if (!xrtOwnershipScopeEnd(&Mutation)) abort();
 	if (Success) *pOutput = Result;
 	return Success;
@@ -98723,20 +98978,16 @@ XRT_API bool xrtFutureDebugSnapshot(xfuture* pFuture, xfuturedebugsnapshot* pOut
 
 XRT_API bool xrtFutureDebugNameCopy(xfuture* pFuture, xstrview* pOutput)
 {
-	xrtownershipscope Mutation = {0}; char* Name; size_t Size; bool Success;
+	xrtownershipscope Mutation = {0}; char* Name; size_t Size = 0; bool Success;
 	if (pFuture == NULL || pOutput == NULL) { __xrtErrorSetInvalidArgument(); return false; }
 	if (!xrtOwnershipMutationBegin(&Mutation)) return false;
-	if (!xrtMutexLock(&pFuture->Lock)) { if (!xrtOwnershipScopeEnd(&Mutation)) abort(); return false; }
-	Size = pFuture->Debug != NULL ? pFuture->Debug->NameSize : 0;
-	/* Allocate first: a failed copy must not publish observation state. */
-	Name = (char*)xrtMalloc(Size+1);
-	Success = Name != NULL && __xrtFutureDebugPrepareLocked(pFuture);
+	Success = __xrtFutureDebugLock(pFuture, &Name);
 	if (Success) {
+		Size = pFuture->Debug->NameSize;
 		if (Size != 0) memcpy(Name,pFuture->Debug->Name,Size);
 		Name[Size]='\0';
+		(void)xrtMutexUnlock(&pFuture->Lock);
 	}
-	(void)xrtMutexUnlock(&pFuture->Lock);
-	if (!Success) xrtFree(Name);
 	if (!xrtOwnershipScopeEnd(&Mutation)) abort();
 	if (Success) *pOutput = (xstrview){Name,Size};
 	return Success;
@@ -98753,16 +99004,13 @@ XRT_API bool xrtFutureDebugSetNameN(xfuture* pFuture, cstr Name, size_t Size)
 	if (pName == NULL) { if (!xrtOwnershipScopeEnd(&Mutation)) abort(); return false; }
 	if (Size != 0) memcpy(pName,Name,Size);
 	pName[Size] = '\0';
-	if (!xrtMutexLock(&pFuture->Lock)) {
-		xrtFree(pName); if (!xrtOwnershipScopeEnd(&Mutation)) abort(); return false;
-	}
-	Success = __xrtFutureDebugPrepareLocked(pFuture);
+	Success = __xrtFutureDebugLock(pFuture, NULL);
 	if (Success) {
 		Previous=pFuture->Debug->Name;
 		pFuture->Debug->Name=pName;
 		pFuture->Debug->NameSize=Size;
+		(void)xrtMutexUnlock(&pFuture->Lock);
 	}
-	(void)xrtMutexUnlock(&pFuture->Lock);
 	xrtFree(Previous);
 	if (!Success) xrtFree(pName);
 	if (!xrtOwnershipScopeEnd(&Mutation)) abort();
@@ -98851,7 +99099,7 @@ static void __xrtFutureProducerDrop(xrtownershipref Producer, const xfutureprodu
 	if (pPolicy == NULL) abort();
 	pPrevious = xrtTakeError();
 	pPolicy->Drop(Producer.Data);
-	xrtClearError(); xrtSetErrorTake(pPrevious);
+	__xrtErrorRestoreOwned(pPrevious);
 }
 
 static bool __xrtFutureProducerBindTake(xpromise* pPromise, xrtownershipref Producer,
@@ -99856,7 +100104,7 @@ static xfuturewatchresult __xrtOwnershipBody_FutureWatchAdd(
 		return XFUTURE_WATCH_PENDING;
 	}
 	if ( pCurrent != NULL ) {
-		xrtSetErrorTake(pCurrent);
+		__xrtErrorRestoreOwned(pCurrent);
 		return XFUTURE_WATCH_ERROR;
 	}
 	return XFUTURE_WATCH_READY;
@@ -101276,7 +101524,7 @@ static void __xrtFutureCombineDropContext(xrt_future_combine* group, ptr data, p
     if (!live) return;
     if (group->MapPolicy) {
         xerror* previous = xrtTakeError(); group->MapPolicy->Drop(data);
-        xrtClearError(); xrtSetErrorTake(previous);
+        __xrtErrorRestoreOwned(previous);
     } else {
         xrtownershipscope scope = {0};
         if (!xrtOwnershipMutationBegin(&scope)) abort();
@@ -103970,10 +104218,10 @@ static bool __xrtOwnershipBody_ValueHash(const xvalue* pValue, uint64* pHash)
 	}
 	if ( pFailure != NULL ) {
 		xrtErrorFree(pPrior);
-		xrtClearError(); xrtSetErrorTake(pFailure);
+		__xrtErrorRestoreOwned(pFailure);
 		return false;
 	}
-	xrtClearError(); xrtSetErrorTake(pPrior);
+	__xrtErrorRestoreOwned(pPrior);
 	*pHash = iHash;
 	return true;
 }
@@ -104033,10 +104281,10 @@ static bool __xrtOwnershipBody_ValueScalarEqual(
 		pFailure = xrtTakeError();
 		__xrtValueCallbackUnprotect(tValues, 2);
 		if ( pFailure != NULL ) {
-			xrtErrorFree(pPrior); xrtClearError(); xrtSetErrorTake(pFailure);
+			xrtErrorFree(pPrior); __xrtErrorRestoreOwned(pFailure);
 			return false;
 		}
-		xrtClearError(); xrtSetErrorTake(pPrior);
+		__xrtErrorRestoreOwned(pPrior);
 		return bEqual;
 	}
 	return __xrtValueEqualKnown(pLeft, pRight);
@@ -104289,6 +104537,19 @@ static bool __xrtArraySetCapacity(xarray* pArray, size_t iCapacity)
 
 
 
+/* 调用方已验证容量和原始分配范围。过对齐时还要覆盖首尾填充。 */
+static inline bool __xrtArrayOverlaps(const xarray* pArray, const void* pData, size_t iSize)
+{
+	uintptr_t iFirst = (uintptr_t)pArray->Allocation;
+	size_t iBytes = pArray->Capacity * pArray->ItemSize;
+
+	if ( !iBytes ) return false;
+	if ( pArray->Alignment > XRT_ARRAY_ALIGNMENT_DEFAULT ) iBytes += pArray->Alignment - 1u;
+	return (uintptr_t)pData < iFirst + iBytes && (uintptr_t)pData + iSize > iFirst;
+}
+
+
+
 /* 验证复制来源，并返回别名偏移和可选的复制字节数。 */
 static bool __xrtArraySource(
 	const xarray* pArray,
@@ -104300,15 +104561,7 @@ static bool __xrtArraySource(
 )
 {
 	size_t iCopyBytes;
-	size_t iLiveBytes;
-	size_t iCapacityBytes;
-	size_t iAllocationBytes;
-	uintptr_t iAllocation;
-	uintptr_t iAllocationEnd;
-	uintptr_t iData;
-	uintptr_t iLiveEnd;
-	uintptr_t iSource;
-	uintptr_t iSourceEnd;
+	uintptr_t iSource, iData;
 
 	*pAlias = false;
 	*pOffset = 0;
@@ -104316,64 +104569,24 @@ static bool __xrtArraySource(
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	if (
-		!__xrtArrayBytes(pArray, iCount, &iCopyBytes) ||
-		!__xrtArrayBytes(pArray, pArray->Count, &iLiveBytes) ||
-		!__xrtArrayBytes(pArray, pArray->Capacity, &iCapacityBytes)
-	) {
-		return false;
-	}
-	if ( pBytes != NULL ) {
-		*pBytes = iCopyBytes;
-	}
-	if ( pArray->Data == NULL ) {
-		return true;
-	}
-
-	/* 计算完整原始块，连同过对齐产生的前后填充区一起检查。 */
-	iAllocationBytes = iCapacityBytes;
-	if ( pArray->Alignment > XRT_ARRAY_ALIGNMENT_DEFAULT ) {
-		if ( iAllocationBytes > (SIZE_MAX - (pArray->Alignment - 1u)) ) {
-			__xrtErrorSetInvalidState();
-			return false;
-		}
-		iAllocationBytes += pArray->Alignment - 1u;
-	}
-	iAllocation = (uintptr_t)pArray->Allocation;
-	if ( iAllocation > (UINTPTR_MAX - iAllocationBytes) ) {
-		__xrtErrorSetInvalidState();
-		return false;
-	}
-	iAllocationEnd = iAllocation + iAllocationBytes;
-
-	/* 使用整数区间判断，避免比较无关 C 指针产生未定义行为。 */
-	iData = (uintptr_t)pArray->Data;
-	if ( iData > (UINTPTR_MAX - iLiveBytes) ) {
-		__xrtErrorSetInvalidState();
-		return false;
-	}
-	iLiveEnd = iData + iLiveBytes;
-	iSource = (uintptr_t)pItems;
-	if ( iSource > (UINTPTR_MAX - iCopyBytes) ) {
+	if ( !__xrtArrayBytes(pArray, iCount, &iCopyBytes) ) return false;
+	if ( !__xrtRangeValid(pItems, iCopyBytes) ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	iSourceEnd = iSource + iCopyBytes;
+	if ( pBytes != NULL ) *pBytes = iCopyBytes;
+	if ( !__xrtArrayOverlaps(pArray, pItems, iCopyBytes) ) return true;
 
-	/* 任何触及原始分配块的来源都必须完整位于当前活动元素区。 */
-	if ( (iSource < iAllocationEnd) && (iSourceEnd > iAllocation) ) {
-		if (
-			(iSource < iData) ||
-			(iSourceEnd > iLiveEnd) ||
-			(((size_t)(iSource - iData) % pArray->ItemSize) != 0)
-		) {
-			__xrtErrorSetInvalidArgument();
-			return false;
-		}
-		*pAlias = true;
-		*pOffset = (size_t)(iSource - iData);
+	/* 只有完整、按元素对齐的活动区间可以用作内部来源。 */
+	iSource = (uintptr_t)pItems;
+	iData = (uintptr_t)pArray->Data;
+	if ( iSource < iData || iSource + iCopyBytes > iData + pArray->Count * pArray->ItemSize ||
+		 (iSource - iData) % pArray->ItemSize != 0 ) {
+		__xrtErrorSetInvalidArgument();
+		return false;
 	}
-
+	*pAlias = true;
+	*pOffset = (size_t)(iSource - iData);
 	return true;
 }
 
@@ -104387,6 +104600,19 @@ static void __xrtArraySwapItems(xarray* pArray, size_t iLeft, size_t iRight)
 	bytes pRight = pArray->Data + (iRight * pArray->ItemSize);
 	size_t iOffset = 0;
 
+	/* 常见的 4 和 8 字节元素采用定长复制，保留任意元素类型和对齐方式。 */
+	if ( pArray->ItemSize == sizeof(uint64) ) {
+		memcpy(pTemp, pLeft, sizeof(uint64));
+		memcpy(pLeft, pRight, sizeof(uint64));
+		memcpy(pRight, pTemp, sizeof(uint64));
+		return;
+	}
+	if ( pArray->ItemSize == sizeof(uint32) ) {
+		memcpy(pTemp, pLeft, sizeof(uint32));
+		memcpy(pLeft, pRight, sizeof(uint32));
+		memcpy(pRight, pTemp, sizeof(uint32));
+		return;
+	}
 	while ( iOffset < pArray->ItemSize ) {
 		size_t iRemain = pArray->ItemSize - iOffset;
 		size_t iChunk = iRemain < sizeof(pTemp) ? iRemain : sizeof(pTemp);
@@ -104807,7 +105033,6 @@ XRT_API bool xrtArraySet(xarray* pArray, size_t iIndex, const void* pItem)
 {
 	bool bAlias;
 	size_t iOffset;
-	const void* pSource;
 
 	if ( !__xrtArrayValid(pArray) ) {
 		return false;
@@ -104820,8 +105045,7 @@ XRT_API bool xrtArraySet(xarray* pArray, size_t iIndex, const void* pItem)
 		return false;
 	}
 
-	pSource = bAlias ? pArray->Data + iOffset : pItem;
-	memmove(pArray->Data + (iIndex * pArray->ItemSize), pSource, pArray->ItemSize);
+	memmove(pArray->Data + (iIndex * pArray->ItemSize), pItem, pArray->ItemSize);
 	return true;
 }
 
@@ -104885,9 +105109,6 @@ XRT_API bool xrtArrayRemoveSwap(xarray* pArray, size_t iIndex)
 /* 删除末尾元素，并可将元素内容复制到输出地址。 */
 XRT_API bool xrtArrayPop(xarray* pArray, ptr pItem)
 {
-	bool bAlias;
-	size_t iOffset;
-
 	if ( !__xrtArrayValid(pArray) ) {
 		return false;
 	}
@@ -104897,14 +105118,13 @@ XRT_API bool xrtArrayPop(xarray* pArray, ptr pItem)
 	}
 
 	if ( pItem != NULL ) {
-		if ( !__xrtArraySource(pArray, pItem, 1, &bAlias, &iOffset, NULL) ) {
-			return false;
-		}
-		if ( bAlias ) {
+		if ( !__xrtRangeValid(pItem, pArray->ItemSize) ||
+			 __xrtRangesOverlap(pItem, pArray->ItemSize, pArray, sizeof(*pArray)) ||
+			 __xrtArrayOverlaps(pArray, pItem, pArray->ItemSize) ) {
 			__xrtErrorSetInvalidArgument();
 			return false;
 		}
-		memmove(
+		memcpy(
 			pItem,
 			pArray->Data + ((pArray->Count - 1u) * pArray->ItemSize),
 			pArray->ItemSize
@@ -104970,6 +105190,17 @@ XRT_API bool xrtArraySort(xarray* pArray, xarraycompare pCompare)
 
 
 
+/* 常用定长比较可由编译器展开，保留字节语义并允许未对齐的查找键。 */
+static inline size_t __xrtArrayFindBytes(const xarray* pArray, const void* pItem, size_t iWidth)
+{
+	for ( size_t i = 0; i < pArray->Count; i++ ) {
+		if ( memcmp(pArray->Data + i * iWidth, pItem, iWidth) == 0 ) return i;
+	}
+	return XRT_NPOS;
+}
+
+
+
 /* 按元素字节查找第一个完全相同的元素。 */
 XRT_API size_t xrtArrayFind(const xarray* pArray, const void* pItem)
 {
@@ -104981,12 +105212,17 @@ XRT_API size_t xrtArrayFind(const xarray* pArray, const void* pItem)
 		return XRT_NPOS;
 	}
 
-	for ( size_t i = 0; i < pArray->Count; i++ ) {
-		if ( memcmp(pArray->Data + (i * pArray->ItemSize), pItem, pArray->ItemSize) == 0 ) {
-			return i;
-		}
+	if ( pArray->ItemSize == 1 && pArray->Count ) {
+		cbytes pFound = (cbytes)memchr(pArray->Data, *(cbytes)pItem, pArray->Count);
+		return pFound ? (size_t)(pFound - pArray->Data) : XRT_NPOS;
 	}
-	return XRT_NPOS;
+	switch ( pArray->ItemSize ) {
+	case 2: return __xrtArrayFindBytes(pArray, pItem, 2);
+	case 4: return __xrtArrayFindBytes(pArray, pItem, 4);
+	case 8: return __xrtArrayFindBytes(pArray, pItem, 8);
+	case 16: return __xrtArrayFindBytes(pArray, pItem, 16);
+	default: return __xrtArrayFindBytes(pArray, pItem, pArray->ItemSize);
+	}
 }
 
 
@@ -105205,11 +105441,17 @@ XRT_API bool xrtPtrArraySet(xptrarray* pArray, size_t iIndex, ptr pValue)
 /* 向末尾追加一个指针。 */
 XRT_API bool xrtPtrArrayPush(xptrarray* pArray, ptr pValue)
 {
+	ptr pTarget;
+
 	if ( !__xrtPtrArrayTypeValid(pArray) ) {
 		return false;
 	}
 
-	return xrtArrayPush(pArray, &pValue);
+	/* 指针按值传入，扩容无需追踪数组内的来源地址。 */
+	pTarget = xrtArrayAdd(pArray, 1);
+	if ( pTarget == NULL ) return false;
+	memcpy(pTarget, &pValue, sizeof(pValue));
+	return true;
 }
 
 
@@ -105438,12 +105680,10 @@ static void __xrtAVLRebalance(xavlnode*** pPath, size_t iDepth)
 	while ( iDepth != 0 ) {
 		xavlnode** ppRoot = pPath[--iDepth];
 		xavlnode* pRoot = *ppRoot;
+		uint8 iBefore;
 		int iBalance;
 
-		if ( pRoot == NULL ) {
-			continue;
-		}
-		__xrtAVLUpdateHeight(pRoot);
+		iBefore = pRoot->Height;
 		iBalance = __xrtAVLBalance(pRoot);
 
 		/* 双旋转先修正高子树方向，再完成根旋转。 */
@@ -105457,7 +105697,11 @@ static void __xrtAVLRebalance(xavlnode*** pPath, size_t iDepth)
 				pRoot->Right = __xrtAVLRotateRight(pRoot->Right);
 			}
 			*ppRoot = __xrtAVLRotateLeft(pRoot);
+		} else {
+			__xrtAVLUpdateHeight(pRoot);
 		}
+		/* 旋转已更新新根高度。等高时上层的平衡因子不变。 */
+		if ( (*ppRoot)->Height == iBefore ) break;
 	}
 }
 
@@ -105727,9 +105971,10 @@ XRT_API xavlnode* xrtAVLRemove(
 	}
 	pDelete = *ppNode;
 
-	if ( pDelete->Left == NULL ) {
-		/* 零或一个右子节点时可直接用右子树替换。 */
-		*ppNode = pDelete->Right;
+	if ( !pDelete->Left || !pDelete->Right ) {
+		/* 剩余子树已平衡。从父节点开始，不能拿子树自身的高度判断早停。 */
+		*ppNode = pDelete->Left ? pDelete->Left : pDelete->Right;
+		iDepth--;
 	} else {
 		xavlnode** ppDelete = ppNode;
 		size_t iDeleteDepth = iDepth;
@@ -105759,6 +106004,7 @@ XRT_API xavlnode* xrtAVLRemove(
 		}
 	}
 
+	/* 移植前驱继承原位置的高度，左子树等高时无需继续更新。 */
 	__xrtAVLRebalance(pPath, iDepth);
 	pTree->Count--;
 	__xrtAVLChanged(pTree);
@@ -106862,6 +107108,7 @@ static void __xrtPoolAvailableRemove(xpool* pPool, xpoolpage* pPage)
 static bool __xrtPoolIndexReserve(xpool* pPool, size_t iNeed)
 {
 	size_t iCapacity;
+	size_t iExtra = (pPool->Flags & XRT_POOL_FLAG_TREE_BOUNDS) ? sizeof(xrtallocationbounds) : 0;
 	xpoolpage** pIndex;
 
 	if ( iNeed <= pPool->IndexCapacity ) {
@@ -106875,13 +107122,17 @@ static bool __xrtPoolIndexReserve(xpool* pPool, size_t iNeed)
 		}
 		iCapacity *= 2;
 	}
-	if ( iCapacity > (SIZE_MAX / sizeof(xpoolpage*)) ) {
+	if ( iCapacity > ((SIZE_MAX - iExtra) / sizeof(xpoolpage*)) ) {
 		__xrtErrorSetSizeOverflow();
 		return false;
 	}
-	pIndex = (xpoolpage**)xrtRealloc(pPool->Index, iCapacity * sizeof(xpoolpage*));
+	pIndex = (xpoolpage**)xrtRealloc(pPool->Index, iCapacity * sizeof(xpoolpage*) + iExtra);
 	if ( pIndex == NULL ) {
 		return false;
+	}
+	/* 移动旧尾部记录。失败时 realloc 已保留原索引和记录。 */
+	if ( iExtra && pPool->PageCount ) {
+		memmove(pIndex + iCapacity, pIndex + pPool->IndexCapacity, iExtra);
 	}
 	pPool->Index = pIndex;
 	pPool->IndexCapacity = iCapacity;
@@ -106890,46 +107141,56 @@ static bool __xrtPoolIndexReserve(xpool* pPool, size_t iNeed)
 
 
 
-/* 按用户区起始地址将页插入有序索引。 */
-static void __xrtPoolIndexInsert(xpool* pPool, xpoolpage* pPage)
+/* 插入和归属查找共用地址上界。 */
+static size_t __xrtPoolUpperBound(xpoolpage* const* pIndex, size_t iCount, uintptr_t iAddress)
 {
-	size_t iPosition = 0;
+	size_t iLeft = 0;
+	size_t iRight = iCount;
+
+	while ( iLeft < iRight ) {
+		size_t iMiddle = iLeft + ((iRight - iLeft) / 2);
+
+		if ( (uintptr_t)pIndex[iMiddle]->Memory <= iAddress ) {
+			iLeft = iMiddle + 1;
+		} else {
+			iRight = iMiddle;
+		}
+	}
+	return iLeft;
+}
+
+
+
+/* 地址递增时直接追加，其他情况只搬移后缀。 */
+void __xrtPoolIndexInsert(xpoolpage** pIndex, size_t iCount, xpoolpage* pPage)
+{
+	size_t iPosition = iCount;
 	uintptr_t iBase = (uintptr_t)pPage->Memory;
 
-	while (
-		(iPosition < pPool->PageCount) &&
-		((uintptr_t)pPool->Index[iPosition]->Memory < iBase)
-	) {
-		iPosition++;
+	if ( iPosition && (uintptr_t)pIndex[iPosition - 1]->Memory > iBase ) {
+		iPosition = iBase < (uintptr_t)pIndex[0]->Memory ? 0 :
+			__xrtPoolUpperBound(pIndex, iCount, iBase);
 	}
-	if ( iPosition < pPool->PageCount ) {
+	if ( iPosition < iCount ) {
 		memmove(
-			&pPool->Index[iPosition + 1],
-			&pPool->Index[iPosition],
-			(pPool->PageCount - iPosition) * sizeof(xpoolpage*)
+			&pIndex[iPosition + 1],
+			&pIndex[iPosition],
+			(iCount - iPosition) * sizeof(xpoolpage*)
 		);
 	}
-	pPool->Index[iPosition] = pPage;
+	pIndex[iPosition] = pPage;
 }
 
 
 
 /* 将页从有序索引移除。 */
-static void __xrtPoolIndexRemove(xpool* pPool, xpoolpage* pPage)
+void __xrtPoolIndexRemove(xpoolpage** pIndex, size_t iCount, size_t iPosition)
 {
-	size_t iPosition = 0;
-
-	while ( (iPosition < pPool->PageCount) && (pPool->Index[iPosition] != pPage) ) {
-		iPosition++;
-	}
-	if ( iPosition >= pPool->PageCount ) {
-		return;
-	}
-	if ( (iPosition + 1) < pPool->PageCount ) {
+	if ( (iPosition + 1) < iCount ) {
 		memmove(
-			&pPool->Index[iPosition],
-			&pPool->Index[iPosition + 1],
-			(pPool->PageCount - iPosition - 1) * sizeof(xpoolpage*)
+			&pIndex[iPosition],
+			&pIndex[iPosition + 1],
+			(iCount - iPosition - 1) * sizeof(xpoolpage*)
 		);
 	}
 }
@@ -106957,7 +107218,16 @@ static xpoolpage* __xrtPoolAddPage(xpool* pPool)
 	if ( pPool->Pages != NULL ) {
 		pPool->Pages->Prev = pPage;
 	}
-	__xrtPoolIndexInsert(pPool, pPage);
+	__xrtPoolIndexInsert(pPool->Index, pPool->PageCount, pPage);
+	if ( pPool->Flags & XRT_POOL_FLAG_TREE_BOUNDS ) {
+		xrtallocationbounds Bounds = { UINTPTR_MAX, 0 };
+		ptr pTail = pPool->Index + pPool->IndexCapacity;
+
+		if ( pPool->PageCount ) memcpy(&Bounds, pTail, sizeof(Bounds));
+		__xrtBoundsInclude(&Bounds, pPage, sizeof(*pPage));
+		__xrtBoundsInclude(&Bounds, pPage->Memory, pPage->MemorySize);
+		memcpy(pTail, &Bounds, sizeof(Bounds));
+	}
 	pPool->Pages = pPage;
 	__xrtPoolAvailableAdd(pPool, pPage);
 	pPool->PageCount++;
@@ -107032,42 +107302,31 @@ void __xrtPoolSetVisiting(xpool* pPool, bool bVisiting)
 
 
 /* 通过有序地址区间索引查找指针所属页。 */
-xpoolpage* __xrtPoolFindPage(const xpool* pPool, const void* pMemory)
+xpoolpage* __xrtPoolIndexFind(xpoolpage* const* pIndex, size_t iCount, const void* pMemory, size_t* pPosition)
 {
-	size_t iLeft = 0;
-	size_t iRight;
-	uintptr_t iValue;
+	uintptr_t iValue = (uintptr_t)pMemory;
+	size_t iEnd = 0;
 	xpoolpage* pPage;
-	uintptr_t iBase;
 
-	if (
-		(pPool == NULL) ||
-		((pPool->Flags & XRT_POOL_FLAG_READY) == 0) ||
-		(pMemory == NULL) ||
-		(pPool->PageCount == 0)
-	) {
-		return NULL;
+	/* 首档索引最多八页。直接累计靠前的页数，避免随机查询逐层跳转。 */
+	if ( iCount <= 8 ) {
+		for ( size_t i = 0; i < iCount; ++i ) iEnd += (uintptr_t)pIndex[i]->Memory <= iValue;
+	} else {
+		iEnd = __xrtPoolUpperBound(pIndex, iCount, iValue);
 	}
-	iRight = pPool->PageCount;
-	iValue = (uintptr_t)pMemory;
-	while ( iLeft < iRight ) {
-		size_t iMiddle = iLeft + ((iRight - iLeft) / 2);
-
-		if ( (uintptr_t)pPool->Index[iMiddle]->Memory <= iValue ) {
-			iLeft = iMiddle + 1;
-		} else {
-			iRight = iMiddle;
-		}
-	}
-	if ( iLeft == 0 ) {
-		return NULL;
-	}
-	pPage = pPool->Index[iLeft - 1];
-	iBase = (uintptr_t)pPage->Memory;
-	if ( (iValue - iBase) >= pPage->MemorySize ) {
-		return NULL;
-	}
+	if ( !iEnd ) return NULL;
+	pPage = pIndex[iEnd - 1];
+	if ( iValue - (uintptr_t)pPage->Memory >= pPage->MemorySize ) return NULL;
+	if ( pPosition ) *pPosition = iEnd - 1;
 	return pPage;
+}
+
+
+
+static xpoolpage* __xrtPoolFindPage(const xpool* pPool, const void* pMemory, size_t* pPosition)
+{
+	if ( !pPool || !(pPool->Flags & XRT_POOL_FLAG_READY) || !pMemory ) return NULL;
+	return __xrtPoolIndexFind(pPool->Index, pPool->PageCount, pMemory, pPosition);
 }
 
 
@@ -107321,10 +107580,10 @@ XRT_API ptr xrtPoolCalloc(xpool* pPool)
 
 
 /* 安全释放一个活动对象。 */
-XRT_API bool xrtPoolFree(xpool* pPool, ptr pObject)
+bool __xrtPoolFreeObject(xpool* pPool, ptr pObject, xpoolpage* pPage)
 {
-	xpoolpage* pPage;
 	bool bWasFull;
+	size_t iPosition = 0;
 
 	if ( pObject == NULL ) {
 		__xrtErrorSetInvalidArgument();
@@ -107333,7 +107592,11 @@ XRT_API bool xrtPoolFree(xpool* pPool, ptr pObject)
 	if ( !__xrtPoolCanMutate(pPool, "pool.free") ) {
 		return false;
 	}
-	pPage = __xrtPoolFindPage(pPool, pObject);
+	/* 上层已定位时，仅退还整页需要再取得尺寸类中的位置。 */
+	if ( !pPage || pPage->Parent != pPool ||
+		 (pPage->LiveCount == 1 && pPool->EmptyPages >= pPool->RetainEmpty) ) {
+		pPage = __xrtPoolFindPage(pPool, pObject, &iPosition);
+	}
 	if ( pPage == NULL ) {
 		__xrtPoolSetError(
 			XERR_ARGUMENT,
@@ -107355,7 +107618,7 @@ XRT_API bool xrtPoolFree(xpool* pPool, ptr pObject)
 	if ( pPage->LiveCount == 0 ) {
 		pPool->EmptyPages++;
 		if ( pPool->EmptyPages > pPool->RetainEmpty ) {
-			__xrtPoolIndexRemove(pPool, pPage);
+			__xrtPoolIndexRemove(pPool->Index, pPool->PageCount, iPosition);
 			__xrtPoolDetachEmptyPage(pPool, pPage);
 			xrtPoolPageDestroy(pPage);
 		}
@@ -107365,10 +107628,17 @@ XRT_API bool xrtPoolFree(xpool* pPool, ptr pObject)
 
 
 
+XRT_API bool xrtPoolFree(xpool* pPool, ptr pObject)
+{
+	return __xrtPoolFreeObject(pPool, pObject, NULL);
+}
+
+
+
 /* 判断指针当前是否属于该池的活动对象。 */
 XRT_API bool xrtPoolOwns(const xpool* pPool, const void* pObject)
 {
-	xpoolpage* pPage = __xrtPoolFindPage(pPool, pObject);
+	xpoolpage* pPage = __xrtPoolFindPage(pPool, pObject, NULL);
 
 	return (pPage != NULL) && xrtPoolPageOwns(pPage, pObject);
 }
@@ -107388,7 +107658,7 @@ XRT_API bool xrtPoolMark(xpool* pPool, ptr pObject)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	pPage = __xrtPoolFindPage(pPool, pObject);
+	pPage = __xrtPoolFindPage(pPool, pObject, NULL);
 	if ( pPage == NULL ) {
 		__xrtPoolSetError(
 			XERR_ARGUMENT,
@@ -107626,7 +107896,7 @@ bool __xrtAVLTreeValid(const xavltree* pTree)
 		(pTree->ItemOffset < sizeof(xavlnode)) ||
 		(pTree->Alignment == 0) ||
 		((pTree->Alignment & (pTree->Alignment - 1u)) != 0) ||
-		((pTree->ItemOffset % pTree->Alignment) != 0) ||
+		((pTree->ItemOffset & (pTree->Alignment - 1u)) != 0) ||
 		(pTree->ItemOffset > (SIZE_MAX - pTree->ItemSize)) ||
 		((pTree->Pool.Flags & XRT_POOL_FLAG_READY) == 0) ||
 		((pTree->Pool.Flags & XRT_POOL_FLAG_VISITING) != 0) ||
@@ -107669,22 +107939,25 @@ bool __xrtAVLTreeOwnsRange(
 	size_t iSize
 )
 {
+	const xpool* pPool = &pTree->Pool;
 	xpoolpage* pPage;
 
-	if ( __xrtRangesOverlap(pMemory, iSize, pTree, sizeof(xavltree)) ) {
+	if ( !__xrtRangeValid(pMemory, iSize) ||
+		 __xrtRangesOverlap(pMemory, iSize, pTree, sizeof(xavltree)) ) {
 		return true;
 	}
-	if (
-		(pTree->Pool.Index != NULL) &&
-		(pTree->Pool.IndexCapacity <= (SIZE_MAX / sizeof(xpoolpage*))) &&
-		__xrtRangesOverlap(
-			pMemory,
-			iSize,
-			pTree->Pool.Index,
-			pTree->Pool.IndexCapacity * sizeof(xpoolpage*)
-		)
-	) {
-		return true;
+	if ( pPool->Index != NULL ) {
+		size_t iExtra = (pPool->Flags & XRT_POOL_FLAG_TREE_BOUNDS) ? sizeof(xrtallocationbounds) : 0;
+
+		if ( pPool->IndexCapacity > (SIZE_MAX - iExtra) / sizeof(xpoolpage*) ||
+			 __xrtRangesOverlap(pMemory, iSize, pPool->Index,
+				pPool->IndexCapacity * sizeof(xpoolpage*) + iExtra) ) {
+			return true;
+		}
+		if ( iExtra && pPool->PageCount &&
+			 __xrtBoundsOutside(pPool->Index + pPool->IndexCapacity, pMemory, iSize) ) {
+			return false;
+		}
 	}
 	for ( pPage = pTree->Pool.Pages; pPage != NULL; pPage = pPage->Next ) {
 		if (
@@ -107800,6 +108073,8 @@ static bool __xrtAVLTreeInit(
 		return false;
 	}
 
+	/* 仅拥有式树需要排除调用方缓冲区与任意池页的重叠。 */
+	pTree->Pool.Flags |= XRT_POOL_FLAG_TREE_BOUNDS;
 	pTree->ItemSize = iItemSize;
 	pTree->ItemOffset = iItemOffset;
 	pTree->Alignment = iAlignment;
@@ -107822,10 +108097,7 @@ ptr __xrtAVLTreeGetOrAdd(
 	bool* pNew
 )
 {
-	xavlnode* pNode;
 	xavlnode* pActual;
-	ptr pItem;
-	bool bNew = false;
 
 	if ( pNew != NULL ) {
 		*pNew = false;
@@ -107842,6 +108114,26 @@ ptr __xrtAVLTreeGetOrAdd(
 	if ( pActual != NULL ) {
 		return __xrtAVLTreeItem(pTree, pActual);
 	}
+
+	return __xrtAVLTreeAddMissing(pTree, pKey, pInit, pInitUserData, pRollback, pRollbackUserData, pNew);
+}
+
+
+
+ptr __xrtAVLTreeAddMissing(
+	xavltree* pTree,
+	const void* pKey,
+	xavltreeinit pInit,
+	ptr pInitUserData,
+	xavltreerollback pRollback,
+	ptr pRollbackUserData,
+	bool* pNew
+)
+{
+	xavlnode* pNode;
+	xavlnode* pActual;
+	ptr pItem;
+	bool bNew = false;
 
 	pNode = (xavlnode*)xrtPoolAlloc(&pTree->Pool);
 	if ( pNode == NULL ) {
@@ -107892,14 +108184,13 @@ ptr __xrtAVLTreeGetOrAdd(
 
 
 
-/* 删除对象并移交指定字节区间，不触发对象释放器。 */
-static bool __xrtAVLTreeTakePartImpl(
+/* 调用方已排除输出与容器重叠。删除对象并移交指定区间，不触发释放器。 */
+bool __xrtAVLTreeTakePart(
 	xavltree* pTree,
 	const void* pKey,
 	size_t iOffset,
 	size_t iSize,
-	ptr pOutput,
-	bool bExternal
+	ptr pOutput
 )
 {
 	xavlnode* pNode;
@@ -107917,10 +108208,6 @@ static bool __xrtAVLTreeTakePartImpl(
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	if ( bExternal && __xrtAVLTreeOwnsRange(pTree, pOutput, iSize) ) {
-		__xrtErrorSetInvalidArgument();
-		return false;
-	}
 
 	pNode = xrtAVLRemove(&pTree->Base, pKey, __xrtAVLTreeCompare, pTree);
 	if ( pNode == NULL ) {
@@ -107933,25 +108220,54 @@ static bool __xrtAVLTreeTakePartImpl(
 
 
 
-bool __xrtAVLTreeTakePart(
-	xavltree* pTree,
-	const void* pKey,
-	size_t iOffset,
-	size_t iSize,
-	ptr pOutput
-)
+#if defined(XRT_FEATURE_VALUE_CONTAINER)
+/* 源是已平衡的私有 AVL。中序分配保留原复制顺序，无需比较、旋转和路径重建。
+ * 左子树先挂在当前链接，父节点提交前失败也能由目标树统一释放已初始化的槽。 */
+static bool __xrtAVLTreeCopyBranch(xavltree* pTree, xavlnode** ppLink,
+	const xavlnode* pSource, xavltreeinit pCopy, ptr pData)
 {
-	return __xrtAVLTreeTakePartImpl(pTree, pKey, iOffset, iSize, pOutput, true);
+	xavlnode* pNode;
+
+	if ( !pSource ) return true;
+	if ( !__xrtAVLTreeCopyBranch(pTree, ppLink, pSource->Left, pCopy, pData) ) return false;
+	pNode = (xavlnode*)xrtPoolAlloc(&pTree->Pool);
+	if ( !pNode ) return false;
+	if ( !pCopy(__xrtAVLTreeItem(pTree, pNode), __xrtAVLTreeItem(pTree, pSource), pData) ) {
+		xrtPoolFree(&pTree->Pool, pNode);
+		return false;
+	}
+	pNode->Height = pSource->Height;
+	pNode->Left = *ppLink;
+	pNode->Right = NULL;
+	*ppLink = pNode;
+	pTree->Base.Count++;
+	return __xrtAVLTreeCopyBranch(pTree, &pNode->Right, pSource->Right, pCopy, pData);
 }
 
 
 
-#if defined(XRT_FEATURE_VALUE_CONTAINER)
+bool __xrtAVLTreeCopyShape(xavltree* pTarget, const xavltree* pSource,
+	xavltreeinit pCopy, ptr pData)
+{
+	if ( !__xrtAVLTreeCanMutate(pTarget) || !__xrtAVLTreeValid(pSource) ) return false;
+	if ( pTarget->Base.Count || pTarget->ItemOffset != pSource->ItemOffset ||
+		 pTarget->ItemSize != pSource->ItemSize ) {
+		__xrtErrorSetInvalidState();
+		return false;
+	}
+	if ( !__xrtAVLTreeCopyBranch(pTarget, &pTarget->Base.Root, pSource->Base.Root, pCopy, pData) )
+		return false;
+	pTarget->Base.Version = pTarget->Base.Count;
+	return true;
+}
+
+
+
 /* 局部指针不会与节点池重叠；此入口不接受调用方输出区间。 */
 ptr __xrtAVLTreeTakeStoredPtr(xavltree* pTree, const void* pKey, size_t iOffset)
 {
 	ptr pValue;
-	if ( !__xrtAVLTreeTakePartImpl(pTree, pKey, iOffset, sizeof(ptr), &pValue, false) ) {
+	if ( !__xrtAVLTreeTakePart(pTree, pKey, iOffset, sizeof(ptr), &pValue) ) {
 		return NULL;
 	}
 	return pValue;
@@ -108245,6 +108561,10 @@ XRT_API bool xrtAVLTreeTake(xavltree* pTree, const void* pKey, ptr pItem)
 	if ( !__xrtAVLTreeCanMutate(pTree) ) {
 		return false;
 	}
+	if ( __xrtAVLTreeOwnsRange(pTree, pItem, pTree->ItemSize) ) {
+		__xrtErrorSetInvalidArgument();
+		return false;
+	}
 	return __xrtAVLTreeTakePart(pTree, pKey, 0, pTree->ItemSize, pItem);
 }
 
@@ -108536,8 +108856,8 @@ static void __xrtIntMapDropEntry(ptr pItem, ptr pUserData)
 
 
 
-/* 检查整数映射布局、回调和拥有式树状态是否一致。 */
-bool __xrtIntMapValid(const xintmap* pMap)
+/* 检查映射自身的布局与回调。树状态由读写入口分别校验。 */
+static bool __xrtIntMapLayoutValid(const xintmap* pMap)
 {
 	if ( pMap == NULL ) {
 		__xrtErrorSetInvalidArgument();
@@ -108555,8 +108875,7 @@ bool __xrtIntMapValid(const xintmap* pMap)
 		(pMap->Tree.ItemSize != (pMap->ValueOffset + pMap->ValueSize)) ||
 		(pMap->Tree.Compare != __xrtIntMapCompare) ||
 		(pMap->Tree.Drop != __xrtIntMapDropEntry) ||
-		(pMap->Tree.UserData != pMap) ||
-		!__xrtAVLTreeValid(&pMap->Tree)
+		(pMap->Tree.UserData != pMap)
 	) {
 		__xrtErrorSetInvalidState();
 		return false;
@@ -108567,29 +108886,33 @@ bool __xrtIntMapValid(const xintmap* pMap)
 
 
 
-/* 检查整数映射当前是否允许修改结构和生命周期。 */
-bool __xrtIntMapCanMutate(const xintmap* pMap)
+/* 下层已经报告了树状态错误，不再重复通知。 */
+bool __xrtIntMapValid(const xintmap* pMap)
 {
-	if ( !__xrtIntMapValid(pMap) ) {
-		return false;
-	}
-	return __xrtAVLTreeCanMutate(&pMap->Tree);
+	return __xrtIntMapLayoutValid(pMap) && __xrtAVLTreeValid(&pMap->Tree);
 }
 
 
 
-/* 判断调用方字节区间是否触及映射自身或节点池存储。 */
-bool __xrtIntMapOwnsRange(
-	const xintmap* pMap,
-	const void* pMemory,
-	size_t iSize
-)
+bool __xrtIntMapCanMutate(const xintmap* pMap)
 {
-	if ( !__xrtIntMapValid(pMap) ) {
-		return false;
-	}
+	return __xrtIntMapLayoutValid(pMap) && __xrtAVLTreeCanMutate(&pMap->Tree);
+}
+
+
+
+/* 树是映射的首个成员，输出还需要避开树以外的映射字段。 */
+static bool __xrtIntMapOverlaps(const xintmap* pMap, const void* pMemory, size_t iSize)
+{
 	return __xrtRangesOverlap(pMemory, iSize, pMap, sizeof(*pMap)) ||
 		__xrtAVLTreeOwnsRange(&pMap->Tree, pMemory, iSize);
+}
+
+
+
+bool __xrtIntMapOwnsRange(const xintmap* pMap, const void* pMemory, size_t iSize)
+{
+	return __xrtIntMapValid(pMap) && __xrtIntMapOverlaps(pMap, pMemory, iSize);
 }
 
 
@@ -108876,27 +109199,43 @@ XRT_API size_t xrtIntMapCount(const xintmap* pMap)
 
 
 
+/* 调用方已校验树和比较器。条目首部为 int64，查找无需逐层回调。 */
+static ptr __xrtIntMapFindItem(const xintmap* pMap, int64 iKey)
+{
+	xavlnode* pNode = pMap->Tree.Base.Root;
+
+	while ( pNode != NULL ) {
+		ptr pItem = (bytes)pNode + pMap->Tree.ItemOffset;
+		int64 iStored = *(const int64*)pItem;
+
+		if ( iKey == iStored ) return pItem;
+		pNode = iKey < iStored ? pNode->Left : pNode->Right;
+	}
+	return NULL;
+}
+
+
+
+/* 命中不分配，缺键仍由拥有式树完成分配和插入。 */
+static ptr __xrtIntMapGetOrAdd(xintmap* pMap, int64 iKey, bool* pNew)
+{
+	ptr pItem = __xrtIntMapFindItem(pMap, iKey);
+
+	if ( !pItem ) {
+		pItem = __xrtAVLTreeAddMissing(&pMap->Tree, &iKey, __xrtIntMapInitEntry,
+			NULL, NULL, NULL, pNew);
+	}
+	return __xrtIntMapValue(pMap, pItem);
+}
+
+
+
 /* 返回已有值槽，或原地创建并清零一个新值槽。 */
 XRT_API ptr xrtIntMapGetOrAdd(xintmap* pMap, int64 iKey, bool* pNew)
 {
-	ptr pItem;
-
-	if ( pNew != NULL ) {
-		*pNew = false;
-	}
-	if ( !__xrtIntMapCanMutate(pMap) ) {
-		return NULL;
-	}
-	pItem = __xrtAVLTreeGetOrAdd(
-		&pMap->Tree,
-		&iKey,
-		__xrtIntMapInitEntry,
-		NULL,
-		NULL,
-		NULL,
-		pNew
-	);
-	return __xrtIntMapValue(pMap, pItem);
+	if ( pNew != NULL ) *pNew = false;
+	if ( !__xrtIntMapCanMutate(pMap) ) return NULL;
+	return __xrtIntMapGetOrAdd(pMap, iKey, pNew);
 }
 
 
@@ -108922,10 +109261,12 @@ XRT_API ptr xrtIntMapGetOrInit(
 		}
 		return NULL;
 	}
+	pItem = __xrtIntMapFindItem(pMap, iKey);
+	if ( pItem ) return __xrtIntMapValue(pMap, pItem);
 	Context.Map = pMap;
 	Context.Init = pInit;
 	Context.UserData = pUserData;
-	pItem = __xrtAVLTreeGetOrAdd(
+	pItem = __xrtAVLTreeAddMissing(
 		&pMap->Tree,
 		&iKey,
 		__xrtIntMapInitValueEntry,
@@ -108951,7 +109292,7 @@ XRT_API bool xrtIntMapSet(xintmap* pMap, int64 iKey, const void* pValue)
 		}
 		return false;
 	}
-	pItem = xrtAVLTreeFind(&pMap->Tree, &iKey);
+	pItem = __xrtIntMapFindItem(pMap, iKey);
 	pStored = __xrtIntMapValue(pMap, pItem);
 	if ( pValue == pStored ) {
 		return true;
@@ -108964,7 +109305,9 @@ XRT_API bool xrtIntMapSet(xintmap* pMap, int64 iKey, const void* pValue)
 	}
 
 	if ( pItem == NULL ) {
-		pStored = xrtIntMapGetOrAdd(pMap, iKey, NULL);
+		pItem = __xrtAVLTreeAddMissing(&pMap->Tree, &iKey, __xrtIntMapInitEntry,
+			NULL, NULL, NULL, NULL);
+		pStored = __xrtIntMapValue(pMap, pItem);
 		if ( pStored == NULL ) {
 			return false;
 		}
@@ -108980,10 +109323,7 @@ XRT_API bool xrtIntMapSet(xintmap* pMap, int64 iKey, const void* pValue)
 /* 返回指定键的可写值槽，未找到是正常结果。 */
 XRT_API ptr xrtIntMapGet(xintmap* pMap, int64 iKey)
 {
-	if ( !__xrtIntMapValid(pMap) ) {
-		return NULL;
-	}
-	return __xrtIntMapValue(pMap, xrtAVLTreeFind(&pMap->Tree, &iKey));
+	return (ptr)xrtIntMapConstGet(pMap, iKey);
 }
 
 
@@ -108994,7 +109334,7 @@ XRT_API const void* xrtIntMapConstGet(const xintmap* pMap, int64 iKey)
 	if ( !__xrtIntMapValid(pMap) ) {
 		return NULL;
 	}
-	return __xrtIntMapValue(pMap, xrtAVLTreeConstFind(&pMap->Tree, &iKey));
+	return __xrtIntMapValue(pMap, __xrtIntMapFindItem(pMap, iKey));
 }
 
 
@@ -109002,10 +109342,7 @@ XRT_API const void* xrtIntMapConstGet(const xintmap* pMap, int64 iKey)
 /* 判断指定整数键是否存在。 */
 XRT_API bool xrtIntMapHas(const xintmap* pMap, int64 iKey)
 {
-	if ( !__xrtIntMapValid(pMap) ) {
-		return false;
-	}
-	return xrtAVLTreeHas(&pMap->Tree, &iKey);
+	return __xrtIntMapValid(pMap) && __xrtIntMapFindItem(pMap, iKey) != NULL;
 }
 
 
@@ -109021,34 +109358,36 @@ XRT_API bool xrtIntMapRemove(xintmap* pMap, int64 iKey)
 
 
 
-/* 将指定键的值字节移交给调用方后删除，不调用值释放器。 */
-XRT_API bool xrtIntMapTake(xintmap* pMap, int64 iKey, ptr pValue)
+/* 指针输出失败时清空，通用输出失败时不写。两者只检查一次节点池。 */
+static bool __xrtIntMapTakeTo(xintmap* pMap, int64 iKey, ptr pValue, bool bPointer)
 {
-	if ( !__xrtIntMapCanMutate(pMap) ) {
+	if ( pValue == NULL ) {
+		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	return __xrtAVLTreeTakePart(
-		&pMap->Tree,
-		&iKey,
-		pMap->ValueOffset,
-		pMap->ValueSize,
-		pValue
-	);
+	if ( !__xrtIntMapValid(pMap) ) {
+		if ( !pMap && bPointer ) *(ptr*)pValue = NULL;
+		return false;
+	}
+	if ( __xrtIntMapOverlaps(pMap, pValue, bPointer ? sizeof(ptr) : pMap->ValueSize) ) {
+		__xrtErrorSetInvalidArgument();
+		return false;
+	}
+	if ( bPointer ) {
+		*(ptr*)pValue = NULL;
+		if ( pMap->ValueSize != sizeof(ptr) ) {
+			__xrtErrorSetInvalidState();
+			return false;
+		}
+	}
+	return __xrtAVLTreeTakePart(&pMap->Tree, &iKey, pMap->ValueOffset, pMap->ValueSize, pValue);
 }
 
 
 
-/* 检查映射是否使用指针大小值槽。 */
-static bool __xrtIntMapPtrValid(const xintmap* pMap)
+XRT_API bool xrtIntMapTake(xintmap* pMap, int64 iKey, ptr pValue)
 {
-	if ( !__xrtIntMapValid(pMap) ) {
-		return false;
-	}
-	if ( pMap->ValueSize != sizeof(ptr) ) {
-		__xrtErrorSetInvalidState();
-		return false;
-	}
-	return true;
+	return __xrtIntMapTakeTo(pMap, iKey, pValue, false);
 }
 
 
@@ -109057,7 +109396,7 @@ static bool __xrtIntMapPtrValid(const xintmap* pMap)
 XRT_API bool xrtIntMapSetPtr(xintmap* pMap, int64 iKey, ptr pValue)
 {
 	ptr* pStored;
-	bool bNew;
+	bool bNew = false;
 
 	if ( !__xrtIntMapCanMutate(pMap) ) {
 		return false;
@@ -109067,7 +109406,7 @@ XRT_API bool xrtIntMapSetPtr(xintmap* pMap, int64 iKey, ptr pValue)
 		return false;
 	}
 	/* 按值传入的指针已有独立副本，无需检查来源是否与树内存重叠。 */
-	pStored = (ptr*)xrtIntMapGetOrAdd(pMap, iKey, &bNew);
+	pStored = (ptr*)__xrtIntMapGetOrAdd(pMap, iKey, &bNew);
 	if ( pStored == NULL ) {
 		return false;
 	}
@@ -109090,10 +109429,12 @@ XRT_API ptr xrtIntMapGetPtr(xintmap* pMap, int64 iKey)
 {
 	ptr* pValue;
 
-	if ( !__xrtIntMapPtrValid(pMap) ) {
+	if ( !__xrtIntMapValid(pMap) ) return NULL;
+	if ( pMap->ValueSize != sizeof(ptr) ) {
+		__xrtErrorSetInvalidState();
 		return NULL;
 	}
-	pValue = (ptr*)xrtIntMapGet(pMap, iKey);
+	pValue = (ptr*)__xrtIntMapValue(pMap, __xrtIntMapFindItem(pMap, iKey));
 	return pValue != NULL ? *pValue : NULL;
 }
 
@@ -109102,16 +109443,7 @@ XRT_API ptr xrtIntMapGetPtr(xintmap* pMap, int64 iKey)
 /* 从 sizeof(ptr) 值映射中移交指针，不调用值释放器。 */
 XRT_API bool xrtIntMapTakePtr(xintmap* pMap, int64 iKey, ptr* pValue)
 {
-	if ( pValue != NULL ) {
-		*pValue = NULL;
-	}
-	if ( (pValue == NULL) || !__xrtIntMapPtrValid(pMap) ) {
-		if ( pValue == NULL ) {
-			__xrtErrorSetInvalidArgument();
-		}
-		return false;
-	}
-	return xrtIntMapTake(pMap, iKey, pValue);
+	return __xrtIntMapTakeTo(pMap, iKey, pValue, true);
 }
 
 
@@ -109364,7 +109696,8 @@ XRT_API void xrtIntMapIterEnd(xintmapiter* pIterator)
 #define XRT_MAP_FLAG_BUSY     0x0002u
 #define XRT_MAP_FLAG_VISITING 0x0004u
 #define XRT_MAP_FLAG_DROP_REVERSE 0x0008u
-#define XRT_MAP_FLAGS         0x000Fu
+#define XRT_MAP_BOUNDS_FLAGS  (XRT_BUCKET_BOUNDS_FLAG | XRT_BUCKET_CACHE_FLAG)
+#define XRT_MAP_FLAGS         (0x000Fu | XRT_MAP_BOUNDS_FLAGS)
 
 
 
@@ -109407,6 +109740,24 @@ static size_t __xrtMapThreshold(size_t iBucketCount)
 
 
 
+/* 指针宽度的值即使缺键也可能写出，首组桶就维护条目范围。 */
+static uint32 __xrtMapBoundsFlag(const xmap* pMap, size_t iBucketCount)
+{
+	if ( iBucketCount && pMap->ValueSize == sizeof(ptr) ) return XRT_BUCKET_CACHE_FLAG;
+	return iBucketCount >= XRT_BUCKET_BOUNDS_MIN ? XRT_BUCKET_BOUNDS_FLAG : 0;
+}
+
+
+
+/* 分配桶和排除桶别名必须使用相同的尾部长度。 */
+static size_t __xrtMapTailSize(uint32 iFlags)
+{
+	if ( iFlags & XRT_BUCKET_CACHE_FLAG ) return sizeof(xrtallocationbounds) + sizeof(uintptr_t);
+	return (iFlags & XRT_BUCKET_BOUNDS_FLAG) ? sizeof(xrtallocationbounds) : 0;
+}
+
+
+
 /* 检查映射布局、桶数组和回调合同是否一致。 */
 bool __xrtMapValid(const xmap* pMap)
 {
@@ -109417,6 +109768,7 @@ bool __xrtMapValid(const xmap* pMap)
 	if (
 		((pMap->Flags & XRT_MAP_FLAG_READY) == 0) ||
 		((pMap->Flags & ~XRT_MAP_FLAGS) != 0) ||
+		((pMap->Flags & XRT_MAP_BOUNDS_FLAGS) != __xrtMapBoundsFlag(pMap, pMap->BucketCount)) ||
 		(pMap->ValueSize == 0) ||
 		(pMap->ValueOffset < sizeof(xmapentry)) ||
 		(pMap->Alignment == 0) ||
@@ -109463,6 +109815,42 @@ bool __xrtMapValid(const xmap* pMap)
 
 
 
+/* 只读查询不能写共享映射。回调栈跟随协程或任务，未绑定时归当前线程。 */
+typedef struct xrt_map_key_scope {
+	const xmap* Map;
+	const struct xrt_map_key_scope* Previous;
+} xrt_map_key_scope;
+
+
+
+static const xrt_map_key_scope** __xrtMapKeyStack(xrt_error_context* pLocal)
+{
+	xrt_error_context* pContext = __xrtErrorContextCurrent();
+
+	if ( pContext != NULL ) return &pContext->MapKeys;
+#if defined(XRT_THREAD_LOCAL)
+	static XRT_THREAD_LOCAL const xrt_map_key_scope* pTop;
+
+	(void)pLocal;
+	return &pTop;
+#else
+	/* TinyCC 没有编译器 TLS，仅在最外层回调期间临时借用现有绑定槽。 */
+	if ( pLocal == NULL ) return NULL;
+	memset(pLocal, 0, sizeof(*pLocal));
+	(void)__xrtErrorContextSwap(pLocal);
+	return __xrtErrorContextCurrent() == pLocal ? &pLocal->MapKeys : NULL;
+#endif
+}
+
+
+
+static bool __xrtMapCustomKeys(const xmap* pMap)
+{
+	return pMap->Hash != __xrtMapDefaultHash || pMap->Equal != __xrtMapDefaultEqual;
+}
+
+
+
 /* 检查映射是否允许查询或推进外置迭代器。 */
 bool __xrtMapCanRead(const xmap* pMap)
 {
@@ -109472,6 +109860,17 @@ bool __xrtMapCanRead(const xmap* pMap)
 	if ( (pMap->Flags & XRT_MAP_FLAG_BUSY) != 0 ) {
 		__xrtErrorSetInvalidState();
 		return false;
+	}
+	if ( __xrtMapCustomKeys(pMap) ) {
+		const xrt_map_key_scope** ppTop = __xrtMapKeyStack(NULL);
+		const xrt_map_key_scope* pScope = ppTop != NULL ? *ppTop : NULL;
+
+		for ( ; pScope != NULL; pScope = pScope->Previous ) {
+			if ( pScope->Map == pMap ) {
+				__xrtErrorSetInvalidState();
+				return false;
+			}
+		}
 	}
 
 	return true;
@@ -109533,65 +109932,7 @@ static bool __xrtMapKeyValid(xbytesview Key)
 
 
 
-/* 调用自定义哈希器期间拒绝同一映射的 API 重入。 */
-static uint64 __xrtMapHashValue(xmap* pMap, xbytesview Key)
-{
-	uint64 iHash;
-
-	if ( pMap->Hash == __xrtMapDefaultHash ) {
-		return __xrtMapDefaultHash(Key, pMap->KeyUserData);
-	}
-	pMap->Flags |= XRT_MAP_FLAG_BUSY;
-	iHash = pMap->Hash(Key, pMap->KeyUserData);
-	pMap->Flags &= ~XRT_MAP_FLAG_BUSY;
-	return iHash;
-}
-
-
-
-/* 调用自定义相等器期间拒绝同一映射的 API 重入。 */
-static bool __xrtMapKeysEqual(
-	xmap* pMap,
-	xbytesview Left,
-	xbytesview Right
-)
-{
-	bool bEqual;
-
-	if ( pMap->Equal == __xrtMapDefaultEqual ) {
-		return __xrtMapDefaultEqual(Left, Right, pMap->KeyUserData);
-	}
-	pMap->Flags |= XRT_MAP_FLAG_BUSY;
-	bEqual = pMap->Equal(Left, Right, pMap->KeyUserData);
-	pMap->Flags &= ~XRT_MAP_FLAG_BUSY;
-	return bEqual;
-}
-
-
-
-/* 判断两个非空地址区间是否相交，不执行可能溢出的末地址加法。 */
-static bool __xrtMapRangeOverlaps(
-	const void* pLeft,
-	size_t iLeftSize,
-	const void* pRight,
-	size_t iRightSize
-)
-{
-	uintptr_t iLeft = (uintptr_t)pLeft;
-	uintptr_t iRight = (uintptr_t)pRight;
-
-	if ( (iLeftSize == 0) || (iRightSize == 0) ) {
-		return false;
-	}
-	if ( iLeft <= iRight ) {
-		return (iRight - iLeft) < iLeftSize;
-	}
-	return (iLeft - iRight) < iRightSize;
-}
-
-
-
-/* 判断一个完整区间是否触及映射结构或可能在扩容时释放的桶数组。 */
+/* 检查结构、桶数组及可选的地址范围记录。 */
 static bool __xrtMapOwnsCoreRange(
 	const xmap* pMap,
 	const void* pMemory,
@@ -109600,13 +109941,14 @@ static bool __xrtMapOwnsCoreRange(
 {
 	size_t iBucketBytes;
 
-	if ( __xrtMapRangeOverlaps(pMemory, iSize, pMap, sizeof(xmap)) ) {
+	if ( !__xrtRangeValid(pMemory, iSize) ||
+		 __xrtRangesOverlap(pMemory, iSize, pMap, sizeof(xmap)) ) {
 		return true;
 	}
-	iBucketBytes = pMap->BucketCount * sizeof(xmapentry*);
+	iBucketBytes = pMap->BucketCount * sizeof(xmapentry*) + __xrtMapTailSize(pMap->Flags);
 	if (
 		(pMap->Buckets != NULL) &&
-		__xrtMapRangeOverlaps(
+		__xrtRangesOverlap(
 			pMemory,
 			iSize,
 			pMap->Buckets,
@@ -109621,7 +109963,18 @@ static bool __xrtMapOwnsCoreRange(
 
 
 
-/* 判断一个完整区间是否触及指定条目的原始分配。 */
+/* 已提交条目的原始分配大小，包含手动对齐使用的全部余量。 */
+static size_t __xrtMapEntrySize(const xmap* pMap, const xmapentry* pEntry)
+{
+	size_t iExtra = pMap->Alignment > XRT_MAP_ALIGNMENT_DEFAULT ?
+		pMap->Alignment - 1u : 0;
+
+	return pMap->KeyOffset + pEntry->KeySize + 1u + iExtra;
+}
+
+
+
+/* 只有已提交的写入路径维护范围。全量检查仍按原始分配逐个排除别名。 */
 static bool __xrtMapEntryOwnsRange(
 	const xmap* pMap,
 	const xmapentry* pEntry,
@@ -109629,7 +109982,6 @@ static bool __xrtMapEntryOwnsRange(
 	size_t iSize
 )
 {
-	size_t iEntryBytes;
 	size_t iExtra = pMap->Alignment > XRT_MAP_ALIGNMENT_DEFAULT ?
 		pMap->Alignment - 1u : 0;
 
@@ -109641,36 +109993,58 @@ static bool __xrtMapEntryOwnsRange(
 		__xrtErrorSetInvalidState();
 		return true;
 	}
-	iEntryBytes = pMap->KeyOffset + pEntry->KeySize + 1u + iExtra;
-	return __xrtMapRangeOverlaps(
+	return __xrtRangesOverlap(
 		pMemory,
 		iSize,
 		pEntry->Allocation,
-		iEntryBytes
+		__xrtMapEntrySize(pMap, pEntry)
 	);
 }
 
 
 
 /* 判断一个完整区间是否触及映射拥有的任意内存。 */
-bool __xrtMapOwnsRange(
+static bool __xrtMapCheckRange(
 	const xmap* pMap,
 	const void* pMemory,
-	size_t iSize
+	size_t iSize,
+	bool bTake
 )
 {
 	xmapentry* pEntry;
+	ptr pTail = NULL;
 
 	if ( __xrtMapOwnsCoreRange(pMap, pMemory, iSize) ) {
 		return true;
+	}
+	if ( pMap->Flags & XRT_MAP_BOUNDS_FLAGS ) {
+		ptr pBounds = pMap->Buckets + pMap->BucketCount;
+
+		if ( __xrtBoundsOutside(pBounds, pMemory, iSize) ) return false;
+		if ( bTake && (pMap->Flags & XRT_BUCKET_CACHE_FLAG) ) {
+			if ( __xrtBucketTakeHit(pBounds, pMemory) ) return false;
+			pTail = pBounds;
+		}
 	}
 	for ( pEntry = pMap->First; pEntry != NULL; pEntry = pEntry->OrderNext ) {
 		if ( __xrtMapEntryOwnsRange(pMap, pEntry, pMemory, iSize) ) {
 			return true;
 		}
 	}
-
+	if ( pTail ) __xrtBucketRememberTake(pTail, pMemory);
 	return false;
+}
+
+
+
+/* 通用区间查询不读写固定长度接收地址。 */
+bool __xrtMapOwnsRange(
+	const xmap* pMap,
+	const void* pMemory,
+	size_t iSize
+)
+{
+	return __xrtMapCheckRange(pMap, pMemory, iSize, false);
 }
 
 
@@ -109728,7 +110102,7 @@ static void __xrtMapDropValue(xmap* pMap, xmapentry* pEntry)
 
 /* 在指定桶数下重新建立桶链，不移动任何条目。 */
 static void __xrtMapRehash(
-	const xmap* pMap,
+	xmap* pMap,
 	xmapentry** pBuckets,
 	size_t iBucketCount
 )
@@ -109736,12 +110110,21 @@ static void __xrtMapRehash(
 	xmapentry* pEntry = pMap->First;
 	size_t iMask = iBucketCount - 1u;
 
+	xrtallocationbounds Bounds = { UINTPTR_MAX, 0 };
+	uint32 iFlag = __xrtMapBoundsFlag(pMap, iBucketCount);
+
 	while ( pEntry != NULL ) {
 		size_t iBucket = (size_t)pEntry->Hash & iMask;
 
 		pEntry->BucketNext = pBuckets[iBucket];
 		pBuckets[iBucket] = pEntry;
+		if ( iFlag ) __xrtBoundsInclude(&Bounds, pEntry->Allocation, __xrtMapEntrySize(pMap, pEntry));
 		pEntry = pEntry->OrderNext;
+	}
+	pMap->Flags &= ~XRT_MAP_BOUNDS_FLAGS;
+	if ( iFlag ) {
+		memcpy(pBuckets + iBucketCount, &Bounds, sizeof(Bounds));
+		pMap->Flags |= iFlag;
 	}
 }
 
@@ -109771,14 +110154,16 @@ static bool __xrtMapBucketCount(size_t iCapacity, size_t* pBucketCount)
 
 
 /* 分配并清零一个桶数组。 */
-static xmapentry** __xrtMapAllocBuckets(size_t iBucketCount)
+static xmapentry** __xrtMapAllocBuckets(const xmap* pMap, size_t iBucketCount)
 {
-	if ( iBucketCount > (SIZE_MAX / sizeof(xmapentry*)) ) {
+	size_t iExtra = __xrtMapTailSize(__xrtMapBoundsFlag(pMap, iBucketCount));
+
+	if ( iBucketCount == 0 ) return NULL;
+	if ( iBucketCount > (SIZE_MAX - iExtra) / sizeof(xmapentry*) ) {
 		__xrtErrorSetSizeOverflow();
 		return NULL;
 	}
-
-	return (xmapentry**)xrtCalloc(iBucketCount, sizeof(xmapentry*));
+	return (xmapentry**)xrtCalloc(1, iBucketCount * sizeof(xmapentry*) + iExtra);
 }
 
 
@@ -109806,7 +110191,7 @@ static bool __xrtMapPrepareInsert(
 	if ( !__xrtMapBucketCount(iNeeded, &iBuckets) ) {
 		return false;
 	}
-	*ppBuckets = __xrtMapAllocBuckets(iBuckets);
+	*ppBuckets = __xrtMapAllocBuckets(pMap, iBuckets);
 	if ( *ppBuckets == NULL ) {
 		return false;
 	}
@@ -109816,11 +110201,12 @@ static bool __xrtMapPrepareInsert(
 
 
 
-/* 分配一条紧凑条目，并复制键、清零值槽。 */
+/* 分配条目并复制键。复制设置直接填值，其余入口取得零值槽。 */
 static xmapentry* __xrtMapAllocEntry(
 	const xmap* pMap,
 	xbytesview Key,
-	uint64 iHash
+	uint64 iHash,
+	const void* pInitial
 )
 {
 	size_t iBytes;
@@ -109851,13 +110237,14 @@ static xmapentry* __xrtMapAllocEntry(
 	}
 	iAddress = ((uintptr_t)pAllocation + iExtra) & ~((uintptr_t)pMap->Alignment - 1u);
 	pEntry = (xmapentry*)iAddress;
-	pEntry->BucketNext = NULL;
-	pEntry->OrderPrev = NULL;
-	pEntry->OrderNext = NULL;
 	pEntry->Allocation = pAllocation;
 	pEntry->Hash = iHash;
 	pEntry->KeySize = Key.Size;
-	memset(__xrtMapValue(pMap, pEntry), 0, pMap->ValueSize);
+	if ( pInitial != NULL ) {
+		memcpy(__xrtMapValue(pMap, pEntry), pInitial, pMap->ValueSize);
+	} else {
+		memset(__xrtMapValue(pMap, pEntry), 0, pMap->ValueSize);
+	}
 	pKey = (bytes)pEntry + pMap->KeyOffset;
 	if ( Key.Size != 0 ) {
 		memcpy(pKey, Key.Data, Key.Size);
@@ -109876,55 +110263,103 @@ static void __xrtMapFreeEntry(xmapentry* pEntry)
 
 
 
-/* 计算哈希并在桶链中查找等价键，可选返回链指针。 */
-static xmapentry* __xrtMapFind(
+/* 只有正常未命中才允许插入。键回调失败时丢弃其返回值。 */
+static inline bool __xrtMapProbe(
 	const xmap* pMap,
 	xbytesview Key,
+	xmapentry** ppEntry,
+	uint64* pHash,
+	xmapentry*** ppLink,
+	bool bCustom
+)
+{
+	uint64 iHash;
+
+	if ( bCustom ) {
+		iHash = pMap->Hash(Key, pMap->KeyUserData);
+		if ( xrtGetError() != NULL ) return false;
+	} else {
+		iHash = __xrtMapDefaultHash(Key, NULL);
+	}
+	if ( pHash != NULL ) *pHash = iHash;
+	if ( pMap->BucketCount != 0 ) {
+		xmapentry** pLink = &pMap->Buckets[(size_t)iHash & (pMap->BucketCount - 1u)];
+
+		for ( ; *pLink != NULL; pLink = &(*pLink)->BucketNext ) {
+			xbytesview Stored;
+			bool bEqual;
+
+			if ( (*pLink)->Hash != iHash ) continue;
+			Stored = __xrtMapKey(pMap, *pLink);
+			if ( bCustom ) {
+				bEqual = pMap->Equal(Key, Stored, pMap->KeyUserData);
+				if ( xrtGetError() != NULL ) return false;
+			} else {
+				bEqual = __xrtMapDefaultEqual(Key, Stored, NULL);
+			}
+			if ( bEqual ) {
+				if ( ppLink != NULL ) *ppLink = pLink;
+				*ppEntry = *pLink;
+				break;
+			}
+		}
+	}
+	return true;
+}
+
+
+
+/* 默认策略跳过错误隔离和回调栈。自定义策略的整个桶链查找共用一个栈帧。 */
+static inline bool __xrtMapLookup(
+	const xmap* pMap,
+	xbytesview Key,
+	xmapentry** ppEntry,
 	uint64* pHash,
 	xmapentry*** ppLink
 )
 {
-	uint64 iHash;
-	xmapentry** pLink;
+	xrt_error_context Local;
+	xrt_map_key_scope Scope;
+	const xrt_map_key_scope** ppTop;
+	xerror* pPrior;
+	bool bOk;
+
+	*ppEntry = NULL;
+	if ( (pMap->BucketCount == 0) && (pHash == NULL) ) return true;
+	if ( !__xrtMapCustomKeys(pMap) ) {
+		return __xrtMapProbe(pMap, Key, ppEntry, pHash, ppLink, false);
+	}
+	ppTop = __xrtMapKeyStack(&Local);
+	if ( ppTop == NULL ) {
+		__xrtErrorSetInvalidState();
+		return false;
+	}
+	Scope.Map = pMap;
+	Scope.Previous = *ppTop;
+	*ppTop = &Scope;
+	pPrior = __xrtErrorCallbackBegin();
+	bOk = __xrtMapProbe(pMap, Key, ppEntry, pHash, ppLink, true);
+	*ppTop = Scope.Previous;
+#if !defined(XRT_THREAD_LOCAL)
+	if ( ppTop == &Local.MapKeys ) {
+		(void)__xrtErrorContextSwap(NULL);
+		if ( Local.Error != NULL ) __xrtErrorRestoreOwned(Local.Error);
+	}
+#endif
+	if ( !bOk ) xrtErrorFree(pPrior);
+	else if ( pPrior != NULL ) __xrtErrorRestoreOwned(pPrior);
+	return bOk;
+}
+
+
+
+/* 查询和删除在未命中或失败时都停止，只有失败会留下新错误。 */
+static inline xmapentry* __xrtMapFind(const xmap* pMap, xbytesview Key, xmapentry*** ppLink)
+{
 	xmapentry* pEntry;
 
-	if ( (pMap->BucketCount == 0) && (pHash == NULL) ) {
-		if ( ppLink != NULL ) {
-			*ppLink = NULL;
-		}
-		return NULL;
-	}
-	iHash = __xrtMapHashValue((xmap*)pMap, Key);
-	if ( pHash != NULL ) {
-		*pHash = iHash;
-	}
-	if ( ppLink != NULL ) {
-		*ppLink = NULL;
-	}
-	if ( pMap->BucketCount == 0 ) {
-		return NULL;
-	}
-	pLink = &((xmap*)pMap)->Buckets[(size_t)iHash & (pMap->BucketCount - 1u)];
-	pEntry = *pLink;
-	while ( pEntry != NULL ) {
-		if (
-			(pEntry->Hash == iHash) &&
-			__xrtMapKeysEqual(
-				(xmap*)pMap,
-				Key,
-				__xrtMapKey(pMap, pEntry)
-			)
-		) {
-			if ( ppLink != NULL ) {
-				*ppLink = pLink;
-			}
-			return pEntry;
-		}
-		pLink = &pEntry->BucketNext;
-		pEntry = *pLink;
-	}
-
-	return NULL;
+	(void)__xrtMapLookup(pMap, Key, &pEntry, NULL, ppLink);
+	return pEntry;
 }
 
 
@@ -109999,6 +110434,7 @@ static xmapentry* __xrtMapInsertEntry(
 	xmap* pMap,
 	xbytesview Key,
 	uint64 iHash,
+	const void* pInitial,
 	xmapinit pInit,
 	ptr pUserData
 );
@@ -110043,7 +110479,7 @@ ptr __xrtMapSetOrInit(
 		}
 		return NULL;
 	}
-	pEntry = __xrtMapFind(pMap, Key, &iHash, NULL);
+	if ( !__xrtMapLookup(pMap, Key, &pEntry, &iHash, NULL) ) return NULL;
 	if ( pEntry == NULL ) {
 		if ( __xrtMapOwnsCoreRange(pMap, pValue, pMap->ValueSize) ) {
 			__xrtErrorSetInvalidArgument();
@@ -110053,6 +110489,7 @@ ptr __xrtMapSetOrInit(
 			pMap,
 			Key,
 			iHash,
+			NULL,
 			pInit,
 			pInitData
 		);
@@ -110092,12 +110529,30 @@ static void __xrtMapLink(xmap* pMap, xmapentry* pEntry)
 	pEntry->BucketNext = pMap->Buckets[iBucket];
 	pMap->Buckets[iBucket] = pEntry;
 	pEntry->OrderPrev = pMap->Last;
+	pEntry->OrderNext = NULL;
 	if ( pMap->Last != NULL ) {
 		pMap->Last->OrderNext = pEntry;
 	} else {
 		pMap->First = pEntry;
 	}
 	pMap->Last = pEntry;
+	if ( pMap->Flags & XRT_MAP_BOUNDS_FLAGS ) {
+		xrtallocationbounds Bounds = { UINTPTR_MAX, 0 };
+		ptr pTail = pMap->Buckets + pMap->BucketCount;
+		size_t iSize = __xrtMapEntrySize(pMap, pEntry);
+
+		if ( pMap->Count ) memcpy(&Bounds, pTail, sizeof(Bounds));
+		__xrtBoundsInclude(&Bounds, pEntry->Allocation, iSize);
+		memcpy(pTail, &Bounds, sizeof(Bounds));
+		/* 只有新分配可能占用已验证的接收区，删除和原位替换不会引入重叠。 */
+		if ( pMap->Flags & XRT_BUCKET_CACHE_FLAG ) {
+			uintptr_t iLast = __xrtBucketLastTake(pTail);
+
+			if ( iLast && __xrtRangesOverlap((const void*)iLast, pMap->ValueSize, pEntry->Allocation, iSize) ) {
+				__xrtBucketRememberTake(pTail, NULL);
+			}
+		}
+	}
 	pMap->Count++;
 	__xrtMapChange(pMap);
 }
@@ -110109,6 +110564,7 @@ static xmapentry* __xrtMapInsertEntry(
 	xmap* pMap,
 	xbytesview Key,
 	uint64 iHash,
+	const void* pInitial,
 	xmapinit pInit,
 	ptr pUserData
 )
@@ -110121,7 +110577,7 @@ static xmapentry* __xrtMapInsertEntry(
 	if ( !__xrtMapPrepareInsert(pMap, &pNewBuckets, &iNewBucketCount) ) {
 		return NULL;
 	}
-	pEntry = __xrtMapAllocEntry(pMap, Key, iHash);
+	pEntry = __xrtMapAllocEntry(pMap, Key, iHash, pInitial);
 	if ( pEntry == NULL ) {
 		xrtFree(pNewBuckets);
 		return NULL;
@@ -110153,31 +110609,24 @@ static xmapentry* __xrtMapInsertEntry(
 
 
 
-/* 返回已有条目，或失败原子地创建一条新条目。 */
-static xmapentry* __xrtMapGetOrAddEntry(
+/* 调用方已校验输入并清除新增标记，只有缺失键才需要创建和初始化。 */
+static inline ptr __xrtMapGetOrCreate(
 	xmap* pMap,
 	xbytesview Key,
+	xmapinit pInit,
+	ptr pUserData,
 	bool* pNew
 )
 {
 	xmapentry* pEntry;
 	uint64 iHash;
 
-	if ( pNew != NULL ) {
-		*pNew = false;
-	}
-	pEntry = __xrtMapFind(pMap, Key, &iHash, NULL);
-	if ( pEntry != NULL ) {
-		return pEntry;
-	}
-	pEntry = __xrtMapInsertEntry(pMap, Key, iHash, NULL, NULL);
+	if ( !__xrtMapLookup(pMap, Key, &pEntry, &iHash, NULL) ) return NULL;
 	if ( pEntry == NULL ) {
-		return NULL;
+		pEntry = __xrtMapInsertEntry(pMap, Key, iHash, NULL, pInit, pUserData);
+		if ( pEntry != NULL && pNew != NULL ) *pNew = true;
 	}
-	if ( pNew != NULL ) {
-		*pNew = true;
-	}
-	return pEntry;
+	return __xrtMapValue(pMap, pEntry);
 }
 
 
@@ -110194,40 +110643,21 @@ static bool __xrtMapSetValue(
 	ptr pStored;
 	uint64 iHash;
 
-	pEntry = __xrtMapFind(pMap, Key, &iHash, NULL);
-	if ( pEntry != NULL ) {
-		pStored = __xrtMapValue(pMap, pEntry);
-		if ( pValue == pStored ) {
-			return true;
-		}
-		if ( bPointerValue && (*(ptr*)pStored == *(ptr const*)pValue) ) {
-			return true;
-		}
-		if (
-			__xrtMapOwnsCoreRange(pMap, pValue, pMap->ValueSize) ||
-			__xrtMapEntryOwnsRange(
-				pMap,
-				pEntry,
-				pValue,
-				pMap->ValueSize
-			)
-		) {
+	if ( !__xrtMapLookup(pMap, Key, &pEntry, &iHash, NULL) ) return false;
+	pStored = __xrtMapValue(pMap, pEntry);
+	if ( bPointerValue ) {
+		/* SetPtr 按值传参，只复制其局部指针，来源不可能与映射重叠。 */
+		if ( pStored && *(ptr*)pStored == *(ptr const*)pValue ) return true;
+	} else {
+		if ( pValue == pStored ) return true;
+		if ( __xrtMapOwnsCoreRange(pMap, pValue, pMap->ValueSize) ||
+			 (pEntry && __xrtMapEntryOwnsRange(pMap, pEntry, pValue, pMap->ValueSize)) ) {
 			__xrtErrorSetInvalidArgument();
 			return false;
 		}
-		__xrtMapDropValue(pMap, pEntry);
-		memcpy(pStored, pValue, pMap->ValueSize);
-		return true;
 	}
-	if ( __xrtMapOwnsCoreRange(pMap, pValue, pMap->ValueSize) ) {
-		__xrtErrorSetInvalidArgument();
-		return false;
-	}
-	pEntry = __xrtMapInsertEntry(pMap, Key, iHash, NULL, NULL);
-	if ( pEntry == NULL ) {
-		return false;
-	}
-	pStored = __xrtMapValue(pMap, pEntry);
+	if ( !pEntry ) return __xrtMapInsertEntry(pMap, Key, iHash, pValue, NULL, NULL) != NULL;
+	__xrtMapDropValue(pMap, pEntry);
 	memcpy(pStored, pValue, pMap->ValueSize);
 	return true;
 }
@@ -110487,7 +110917,7 @@ XRT_API bool xrtMapReserve(xmap* pMap, size_t iCapacity)
 	if ( !__xrtMapBucketCount(iCapacity, &iBucketCount) ) {
 		return false;
 	}
-	pBuckets = __xrtMapAllocBuckets(iBucketCount);
+	pBuckets = __xrtMapAllocBuckets(pMap, iBucketCount);
 	if ( pBuckets == NULL ) {
 		return false;
 	}
@@ -110520,10 +110950,11 @@ XRT_API bool xrtMapTrim(xmap* pMap)
 		xrtFree(pMap->Buckets);
 		pMap->Buckets = NULL;
 		pMap->BucketCount = 0;
+		pMap->Flags &= ~XRT_MAP_BOUNDS_FLAGS;
 		pMap->Threshold = 0;
 		return true;
 	}
-	pBuckets = __xrtMapAllocBuckets(iBucketCount);
+	pBuckets = __xrtMapAllocBuckets(pMap, iBucketCount);
 	if ( pBuckets == NULL ) {
 		return false;
 	}
@@ -110587,16 +111018,13 @@ XRT_API size_t xrtMapCapacity(const xmap* pMap)
 /* 返回已有值槽，或复制键并原地创建、清零一个新值槽。 */
 XRT_API ptr xrtMapGetOrAdd(xmap* pMap, xbytesview Key, bool* pNew)
 {
-	xmapentry* pEntry;
-
 	if ( pNew != NULL ) {
 		*pNew = false;
 	}
 	if ( !__xrtMapCanMutate(pMap) || !__xrtMapKeyValid(Key) ) {
 		return NULL;
 	}
-	pEntry = __xrtMapGetOrAddEntry(pMap, Key, pNew);
-	return __xrtMapValue(pMap, pEntry);
+	return __xrtMapGetOrCreate(pMap, Key, NULL, NULL, pNew);
 }
 
 
@@ -110610,9 +111038,6 @@ XRT_API ptr xrtMapGetOrInit(
 	bool* pNew
 )
 {
-	xmapentry* pEntry;
-	uint64 iHash;
-
 	if ( pNew != NULL ) {
 		*pNew = false;
 	}
@@ -110626,20 +111051,7 @@ XRT_API ptr xrtMapGetOrInit(
 		}
 		return NULL;
 	}
-	pEntry = __xrtMapFind(pMap, Key, &iHash, NULL);
-	if ( pEntry != NULL ) {
-		return __xrtMapValue(pMap, pEntry);
-	}
-	pEntry = __xrtMapInsertEntry(
-		pMap, Key, iHash, pInit, pUserData
-	);
-	if ( pEntry != NULL ) {
-		if ( pNew != NULL ) {
-			*pNew = true;
-		}
-		return __xrtMapValue(pMap, pEntry);
-	}
-	return NULL;
+	return __xrtMapGetOrCreate(pMap, Key, pInit, pUserData, pNew);
 }
 
 
@@ -110662,14 +111074,19 @@ XRT_API bool xrtMapSet(xmap* pMap, xbytesview Key, const void* pValue)
 
 
 
+/* 普通查询不需要插入哈希和删除位置。 */
+static xmapentry* __xrtMapQuery(const xmap* pMap, xbytesview Key)
+{
+	if ( !__xrtMapCanRead(pMap) || !__xrtMapKeyValid(Key) ) return NULL;
+	return __xrtMapFind(pMap, Key, NULL);
+}
+
+
+
 /* 返回指定键的可写值槽，未找到是正常结果。 */
 XRT_API ptr xrtMapGet(xmap* pMap, xbytesview Key)
 {
-	if ( !__xrtMapCanRead(pMap) || !__xrtMapKeyValid(Key) ) {
-		return NULL;
-	}
-
-	return __xrtMapValue(pMap, __xrtMapFind(pMap, Key, NULL, NULL));
+	return __xrtMapValue(pMap, __xrtMapQuery(pMap, Key));
 }
 
 
@@ -110677,11 +111094,7 @@ XRT_API ptr xrtMapGet(xmap* pMap, xbytesview Key)
 /* 返回指定键的只读值槽，未找到是正常结果。 */
 XRT_API const void* xrtMapConstGet(const xmap* pMap, xbytesview Key)
 {
-	if ( !__xrtMapCanRead(pMap) || !__xrtMapKeyValid(Key) ) {
-		return NULL;
-	}
-
-	return __xrtMapValue(pMap, __xrtMapFind(pMap, Key, NULL, NULL));
+	return __xrtMapValue(pMap, __xrtMapQuery(pMap, Key));
 }
 
 
@@ -110689,11 +111102,7 @@ XRT_API const void* xrtMapConstGet(const xmap* pMap, xbytesview Key)
 /* 判断指定字节键是否存在。 */
 XRT_API bool xrtMapHas(const xmap* pMap, xbytesview Key)
 {
-	if ( !__xrtMapCanRead(pMap) || !__xrtMapKeyValid(Key) ) {
-		return false;
-	}
-
-	return __xrtMapFind(pMap, Key, NULL, NULL) != NULL;
+	return __xrtMapQuery(pMap, Key) != NULL;
 }
 
 
@@ -110707,21 +111116,13 @@ XRT_API bool xrtMapStoredKey(
 {
 	xmapentry* pEntry;
 
-	if ( pStoredKey != NULL ) {
-		pStoredKey->Data = NULL;
-		pStoredKey->Size = 0;
-	}
-	if (
-		(pStoredKey == NULL) ||
-		!__xrtMapCanRead(pMap) ||
-		!__xrtMapKeyValid(Key)
-	) {
-		if ( pStoredKey == NULL ) {
-			__xrtErrorSetInvalidArgument();
-		}
+	if ( pStoredKey == NULL ) {
+		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	pEntry = __xrtMapFind(pMap, Key, NULL, NULL);
+	pStoredKey->Data = NULL;
+	pStoredKey->Size = 0;
+	pEntry = __xrtMapQuery(pMap, Key);
 	if ( pEntry == NULL ) {
 		return false;
 	}
@@ -110740,7 +111141,7 @@ XRT_API bool xrtMapRemove(xmap* pMap, xbytesview Key)
 	if ( !__xrtMapCanMutate(pMap) || !__xrtMapKeyValid(Key) ) {
 		return false;
 	}
-	pEntry = __xrtMapFind(pMap, Key, NULL, &pLink);
+	pEntry = __xrtMapFind(pMap, Key, &pLink);
 	if ( pEntry == NULL ) {
 		return false;
 	}
@@ -110752,27 +111153,41 @@ XRT_API bool xrtMapRemove(xmap* pMap, xbytesview Key)
 
 
 
-/* 将指定键的值字节移交给调用方后删除。 */
-static bool __xrtMapTakeTo(xmap* pMap, xbytesview Key, ptr pValue, bool bExternal)
+/* 只有内部局部指针输出无需排除与映射存储重叠。 */
+typedef enum xrt_map_take_kind {
+	XRT_MAP_TAKE_VALUE,
+	XRT_MAP_TAKE_PTR,
+	XRT_MAP_TAKE_LOCAL_PTR
+} xrt_map_take_kind;
+
+
+
+/* 在同一入口校验映射、值大小和输出，成功移交后删除条目。 */
+static bool __xrtMapTakeTo(xmap* pMap, xbytesview Key, ptr pValue, xrt_map_take_kind Kind)
 {
 	xmapentry** pLink;
 	xmapentry* pEntry;
 
-	if (
-		(pValue == NULL) ||
-		!__xrtMapCanMutate(pMap) ||
-		!__xrtMapKeyValid(Key)
-	) {
-		if ( pValue == NULL ) {
-			__xrtErrorSetInvalidArgument();
-		}
+	if ( pValue == NULL ) {
+		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	pEntry = __xrtMapFind(pMap, Key, NULL, &pLink);
-	if ( pEntry == NULL ) {
+	if ( !__xrtMapCanMutate(pMap) ) {
+		if ( !pMap && Kind == XRT_MAP_TAKE_PTR ) *(ptr*)pValue = NULL;
 		return false;
 	}
-	if ( bExternal && __xrtMapOwnsRange(pMap, pValue, pMap->ValueSize) ) {
+	/* 指针输出在缺键时也会写入。大小不匹配时不能复用固定长度的地址缓存。 */
+	if ( Kind == XRT_MAP_TAKE_PTR &&
+		__xrtMapCheckRange(pMap, pValue, sizeof(ptr), pMap->ValueSize == sizeof(ptr)) ) {
+		__xrtErrorSetInvalidArgument();
+		return false;
+	}
+	if ( (Kind != XRT_MAP_TAKE_VALUE && !__xrtMapPtrSizeValid(pMap)) ||
+		!__xrtMapKeyValid(Key) || (pEntry = __xrtMapFind(pMap, Key, &pLink)) == NULL ) {
+		if ( Kind == XRT_MAP_TAKE_PTR ) *(ptr*)pValue = NULL;
+		return false;
+	}
+	if ( Kind == XRT_MAP_TAKE_VALUE && __xrtMapCheckRange(pMap, pValue, pMap->ValueSize, true) ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
@@ -110786,18 +111201,44 @@ static bool __xrtMapTakeTo(xmap* pMap, xbytesview Key, ptr pValue, bool bExterna
 
 XRT_API bool xrtMapTake(xmap* pMap, xbytesview Key, ptr pValue)
 {
-	return __xrtMapTakeTo(pMap, Key, pValue, true);
+	return __xrtMapTakeTo(pMap, Key, pValue, XRT_MAP_TAKE_VALUE);
 }
 
 
 
 #if defined(XRT_FEATURE_VALUE_CONTAINER)
+/* 来源键已经唯一且使用同一默认哈希。复制已预留的空表时直接复用键哈希和插入顺序。 */
+bool __xrtMapCopyStoredPtrs(xmap* pTarget, const xmap* pSource, xrtmapreplaceproc pCopy)
+{
+	const xmapentry* pEntry;
+
+	if ( !__xrtMapCanRead(pSource) || !__xrtMapCanMutate(pTarget) ) return false;
+	if ( !__xrtMapUsesDefaultKeyPolicy(pSource) || !__xrtMapUsesDefaultKeyPolicy(pTarget) ||
+		 pSource->ValueSize != sizeof(ptr) || pTarget->ValueSize != sizeof(ptr) ||
+		 pTarget->Count || pTarget->Threshold < pSource->Count || !pCopy ) {
+		__xrtErrorSetInvalidState();
+		return false;
+	}
+	for ( pEntry = pSource->First; pEntry != NULL; pEntry = pEntry->OrderNext ) {
+		xmapentry* pNew = __xrtMapAllocEntry(pTarget, __xrtMapKey(pSource, pEntry), pEntry->Hash, NULL);
+
+		if ( !pNew ) return false;
+		if ( !pCopy(__xrtMapValue(pTarget, pNew), __xrtMapValue(pSource, pEntry), NULL) ) {
+			__xrtMapFreeEntry(pNew);
+			return false;
+		}
+		__xrtMapLink(pTarget, pNew);
+	}
+	return true;
+}
+
+
+
 /* 仅写本函数的局部变量，无需遍历条目排除输出别名。 */
 ptr __xrtMapTakeStoredPtr(xmap* pMap, xbytesview Key)
 {
 	ptr pStored = NULL;
-	if ( !pMap || !__xrtMapPtrSizeValid(pMap) ||
-		!__xrtMapTakeTo(pMap, Key, &pStored, false) ) return NULL;
+	if ( !pMap || !__xrtMapTakeTo(pMap, Key, &pStored, XRT_MAP_TAKE_LOCAL_PTR) ) return NULL;
 	return pStored;
 }
 #endif
@@ -110829,7 +111270,7 @@ bool __xrtMapMoveOut(
 		}
 		return false;
 	}
-	pEntry = __xrtMapFind(pMap, Key, NULL, &pLink);
+	pEntry = __xrtMapFind(pMap, Key, &pLink);
 	if ( pEntry == NULL ) {
 		return false;
 	}
@@ -110883,7 +111324,7 @@ XRT_API ptr xrtMapGetPtr(xmap* pMap, xbytesview Key)
 	}
 	pValue = (ptr*)__xrtMapValue(
 		pMap,
-		__xrtMapFind(pMap, Key, NULL, NULL)
+		__xrtMapFind(pMap, Key, NULL)
 	);
 	return pValue != NULL ? *pValue : NULL;
 }
@@ -110893,21 +111334,7 @@ XRT_API ptr xrtMapGetPtr(xmap* pMap, xbytesview Key)
 /* 从 sizeof(ptr) 值映射中移交指针。 */
 XRT_API bool xrtMapTakePtr(xmap* pMap, xbytesview Key, ptr* pValue)
 {
-	if ( pValue != NULL ) {
-		*pValue = NULL;
-	}
-	if (
-		(pValue == NULL) ||
-		!__xrtMapCanMutate(pMap) ||
-		!__xrtMapPtrSizeValid(pMap) ||
-		!__xrtMapKeyValid(Key)
-	) {
-		if ( pValue == NULL ) {
-			__xrtErrorSetInvalidArgument();
-		}
-		return false;
-	}
-	return xrtMapTake(pMap, Key, pValue);
+	return __xrtMapTakeTo(pMap, Key, pValue, XRT_MAP_TAKE_PTR);
 }
 
 
@@ -111061,7 +111488,7 @@ XRT_API void xrtMapIterEnd(xmapiter* pIterator)
 #define XRT_SET_FLAG_HEAP     0x0002u
 #define XRT_SET_FLAG_BUSY     0x0004u
 #define XRT_SET_FLAG_VISITING 0x0008u
-#define XRT_SET_FLAGS         0x000Fu
+#define XRT_SET_FLAGS         (0x000Fu | XRT_BUCKET_BOUNDS_FLAG)
 
 
 
@@ -111141,6 +111568,7 @@ bool __xrtSetValid(const xset* pSet)
 	if (
 		((pSet->Flags & XRT_SET_FLAG_READY) == 0) ||
 		((pSet->Flags & ~XRT_SET_FLAGS) != 0) ||
+		((pSet->Flags & XRT_BUCKET_BOUNDS_FLAG) && pSet->BucketCount < XRT_BUCKET_BOUNDS_MIN) ||
 		(pSet->ItemSize == 0) ||
 		(pSet->ItemOffset < __xrtSetHeaderSize(pSet->Alignment)) ||
 		(pSet->Alignment == 0) ||
@@ -111245,13 +111673,11 @@ bool __xrtSetCanMutate(xset* pSet)
  * This also preserves the original failure through later rollback callbacks. */
 static bool __xrtSetKeyFinish(xerror* pPrior)
 {
-	xerror* pFailure = xrtTakeError();
-	if ( pFailure != NULL ) {
+	if ( xrtGetError() != NULL ) {
 		xrtErrorFree(pPrior);
-		xrtClearError(); xrtSetErrorTake(pFailure);
 		return false;
 	}
-	xrtSetErrorTake(pPrior);
+	if ( pPrior != NULL ) __xrtErrorRestoreOwned(pPrior);
 	return true;
 }
 
@@ -111340,29 +111766,7 @@ static void __xrtSetDropItem(xset* pSet, ptr pItem)
 
 
 
-/* 判断两个非空地址区间是否相交，不计算可能溢出的末地址。 */
-static bool __xrtSetRangeOverlaps(
-	const void* pLeft,
-	size_t iLeftSize,
-	const void* pRight,
-	size_t iRightSize
-)
-{
-	uintptr_t iLeft = (uintptr_t)pLeft;
-	uintptr_t iRight = (uintptr_t)pRight;
-
-	if ( (iLeftSize == 0) || (iRightSize == 0) ) {
-		return false;
-	}
-	if ( iLeft <= iRight ) {
-		return (iRight - iLeft) < iLeftSize;
-	}
-	return (iLeft - iRight) < iRightSize;
-}
-
-
-
-/* 判断完整区间是否触及集合结构或桶数组。 */
+/* 检查结构、桶数组及可选的地址范围记录。 */
 static bool __xrtSetOwnsCoreRange(
 	const xset* pSet,
 	const void* pMemory,
@@ -111371,13 +111775,15 @@ static bool __xrtSetOwnsCoreRange(
 {
 	size_t iBucketBytes;
 
-	if ( __xrtSetRangeOverlaps(pMemory, iSize, pSet, sizeof(xset)) ) {
+	if ( !__xrtRangeValid(pMemory, iSize) ||
+		 __xrtRangesOverlap(pMemory, iSize, pSet, sizeof(xset)) ) {
 		return true;
 	}
 	iBucketBytes = pSet->BucketCount * sizeof(xsetentry*);
+	if ( pSet->Flags & XRT_BUCKET_BOUNDS_FLAG ) iBucketBytes += XRT_BUCKET_TAIL_SIZE;
 	return
 		(pSet->Buckets != NULL) &&
-		__xrtSetRangeOverlaps(
+		__xrtRangesOverlap(
 			pMemory,
 			iSize,
 			pSet->Buckets,
@@ -111387,7 +111793,18 @@ static bool __xrtSetOwnsCoreRange(
 
 
 
-/* 判断完整区间是否触及指定条目的原始分配。 */
+/* 已提交条目的原始分配大小，包含手动对齐使用的全部余量。 */
+static size_t __xrtSetEntrySize(const xset* pSet)
+{
+	size_t iExtra = pSet->Alignment > XRT_SET_ALIGNMENT_DEFAULT ?
+		pSet->Alignment - 1u : 0;
+
+	return pSet->ItemOffset + pSet->ItemSize + iExtra;
+}
+
+
+
+/* 只有已提交的写入路径维护范围。全量检查仍按原始分配逐个排除别名。 */
 static bool __xrtSetEntryOwnsRange(
 	const xset* pSet,
 	const xsetentry* pEntry,
@@ -111397,7 +111814,6 @@ static bool __xrtSetEntryOwnsRange(
 {
 	size_t iExtra = pSet->Alignment > XRT_SET_ALIGNMENT_DEFAULT ?
 		pSet->Alignment - 1u : 0;
-	size_t iEntryBytes;
 
 	if (
 		(__xrtSetAllocation(pSet, pEntry) == NULL) ||
@@ -111406,22 +111822,22 @@ static bool __xrtSetEntryOwnsRange(
 		__xrtErrorSetInvalidState();
 		return true;
 	}
-	iEntryBytes = pSet->ItemOffset + pSet->ItemSize + iExtra;
-	return __xrtSetRangeOverlaps(
+	return __xrtRangesOverlap(
 		pMemory,
 		iSize,
 		__xrtSetAllocation(pSet, pEntry),
-		iEntryBytes
+		__xrtSetEntrySize(pSet)
 	);
 }
 
 
 
 /* 判断完整区间是否触及集合拥有的任意内存。 */
-bool __xrtSetOwnsRange(
+static bool __xrtSetCheckRange(
 	const xset* pSet,
 	const void* pMemory,
-	size_t iSize
+	size_t iSize,
+	bool bTake
 )
 {
 	xsetentry* pEntry;
@@ -111429,13 +111845,38 @@ bool __xrtSetOwnsRange(
 	if ( __xrtSetOwnsCoreRange(pSet, pMemory, iSize) ) {
 		return true;
 	}
+	if ( (pSet->Flags & XRT_BUCKET_BOUNDS_FLAG) &&
+		 __xrtBoundsOutside(pSet->Buckets + pSet->BucketCount, pMemory, iSize) ) {
+		return false;
+	}
+#if XRT_BUCKET_TAKE_CACHE
+	ptr pTail = (bTake && (pSet->Flags & XRT_BUCKET_BOUNDS_FLAG))
+		? pSet->Buckets + pSet->BucketCount : NULL;
+	if ( pTail && __xrtBucketTakeHit(pTail, pMemory) ) return false;
+#else
+	(void)bTake;
+#endif
 	for ( pEntry = pSet->First; pEntry != NULL; pEntry = pEntry->OrderNext ) {
 		if ( __xrtSetEntryOwnsRange(pSet, pEntry, pMemory, iSize) ) {
 			return true;
 		}
 	}
-
+#if XRT_BUCKET_TAKE_CACHE
+	if ( pTail ) __xrtBucketRememberTake(pTail, pMemory);
+#endif
 	return false;
+}
+
+
+
+/* 通用区间查询不读写固定长度接收地址。 */
+bool __xrtSetOwnsRange(
+	const xset* pSet,
+	const void* pMemory,
+	size_t iSize
+)
+{
+	return __xrtSetCheckRange(pSet, pMemory, iSize, false);
 }
 
 
@@ -111486,30 +111927,42 @@ static bool __xrtSetBucketCount(size_t iCapacity, size_t* pBucketCount)
 /* 分配并清零桶数组。 */
 static xsetentry** __xrtSetAllocBuckets(size_t iBucketCount)
 {
-	if ( iBucketCount == 0 ) {
+	size_t iExtra = iBucketCount >= XRT_BUCKET_BOUNDS_MIN ? XRT_BUCKET_TAIL_SIZE : 0;
+
+	if ( iBucketCount == 0 ) return NULL;
+	if ( iBucketCount > (SIZE_MAX - iExtra) / sizeof(xsetentry*) ) {
+		__xrtErrorSetSizeOverflow();
 		return NULL;
 	}
-
-	return (xsetentry**)xrtCalloc(iBucketCount, sizeof(xsetentry*));
+	return (xsetentry**)xrtCalloc(1, iBucketCount * sizeof(xsetentry*) + iExtra);
 }
 
 
 
 /* 仅重建桶链，不移动条目和元素。 */
 static void __xrtSetRehash(
-	const xset* pSet,
+	xset* pSet,
 	xsetentry** pBuckets,
 	size_t iBucketCount
 )
 {
 	xsetentry* pEntry = pSet->First;
 
+	xrtallocationbounds Bounds = { UINTPTR_MAX, 0 };
+	bool bTrack = iBucketCount >= XRT_BUCKET_BOUNDS_MIN;
+
 	while ( pEntry != NULL ) {
 		size_t iBucket = (size_t)pEntry->Hash & (iBucketCount - 1u);
 
 		pEntry->BucketNext = pBuckets[iBucket];
 		pBuckets[iBucket] = pEntry;
+		if ( bTrack ) __xrtBoundsInclude(&Bounds, __xrtSetAllocation(pSet, pEntry), __xrtSetEntrySize(pSet));
 		pEntry = pEntry->OrderNext;
+	}
+	pSet->Flags &= ~XRT_BUCKET_BOUNDS_FLAG;
+	if ( bTrack ) {
+		memcpy(pBuckets + iBucketCount, &Bounds, sizeof(Bounds));
+		pSet->Flags |= XRT_BUCKET_BOUNDS_FLAG;
 	}
 }
 
@@ -111604,7 +112057,7 @@ static xsetentry* __xrtSetAllocEntry(
 			pFailure = xrtTakeError();
 			__xrtSetDropItem((xset*)pSet, pStored);
 			xrtFree(pAllocation);
-			xrtClearError(); xrtSetErrorTake(pFailure);
+			__xrtErrorRestoreOwned(pFailure);
 			return NULL;
 		}
 	}
@@ -111698,6 +112151,18 @@ static void __xrtSetUnprotectRead(const xset* pSet, bool bAcquired)
 
 
 
+/* 同时保护两个输入，嵌套调用只撤销自己取得的保护。 */
+static bool __xrtSetProtectPair(const xset* pLeft, const xset* pRight,
+	bool* pLeftProtected, bool* pRightProtected)
+{
+	if ( !__xrtSetProtectRead(pLeft, pLeftProtected) ) return false;
+	if ( __xrtSetProtectRead(pRight, pRightProtected) ) return true;
+	__xrtSetUnprotectRead(pLeft, *pLeftProtected);
+	return false;
+}
+
+
+
 /* 在用户回调期间拒绝当前集合的全部 API 重入。 */
 bool __xrtSetCallbackBegin(const xset* pSet)
 {
@@ -111734,6 +112199,14 @@ static void __xrtSetLink(xset* pSet, xsetentry* pEntry)
 		pSet->First = pEntry;
 	}
 	pSet->Last = pEntry;
+	if ( (pSet->Flags & XRT_BUCKET_BOUNDS_FLAG) != 0 ) {
+		xrtallocationbounds Bounds = { UINTPTR_MAX, 0 };
+		ptr pTail = pSet->Buckets + pSet->BucketCount;
+
+		if ( pSet->Count ) memcpy(&Bounds, pTail, sizeof(Bounds));
+		__xrtBoundsInclude(&Bounds, __xrtSetAllocation(pSet, pEntry), __xrtSetEntrySize(pSet));
+		__xrtBucketLinkBounds(pTail, &Bounds);
+	}
 	pSet->Count++;
 	__xrtSetChange(pSet);
 }
@@ -111899,7 +112372,7 @@ static void __xrtSetDestroyPreserveError(xset* pSet)
 {
 	xerror* pFailure = xrtTakeError();
 	xrtSetDestroy(pSet);
-	xrtClearError(); xrtSetErrorTake(pFailure);
+	__xrtErrorRestoreOwned(pFailure);
 }
 
 static xset* __xrtSetCreateLike(const xset* pSource)
@@ -111970,7 +112443,7 @@ static void __xrtSetReleaseStaged(xset* pSet, xsetentry* pFirst)
 		xrtFree(__xrtSetAllocation(pSet, pEntry));
 		pEntry = pNext;
 	}
-	xrtClearError(); xrtSetErrorTake(pFailure);
+	__xrtErrorRestoreOwned(pFailure);
 }
 
 
@@ -112253,6 +112726,7 @@ XRT_API bool xrtSetTrim(xset* pSet)
 		xrtFree(pSet->Buckets);
 		pSet->Buckets = NULL;
 		pSet->BucketCount = 0;
+		pSet->Flags &= ~XRT_BUCKET_BOUNDS_FLAG;
 		pSet->Threshold = 0;
 		return true;
 	}
@@ -112414,7 +112888,7 @@ static bool __xrtSetTakeTo(xset* pSet, const void* pItem, ptr pValue, bool bExte
 	if ( pEntry == NULL ) {
 		return false;
 	}
-	if ( bExternal && __xrtSetOwnsRange(pSet, pValue, pSet->ItemSize) ) {
+	if ( bExternal && __xrtSetCheckRange(pSet, pValue, pSet->ItemSize, true) ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
@@ -112717,31 +113191,25 @@ XRT_API bool xrtSetMerge(xset* pTarget, const xset* pSource)
 /* 创建两个兼容集合的并集。 */
 XRT_API xset* xrtSetUnion(const xset* pLeft, const xset* pRight)
 {
-	xset* pResult;
+	xset* pResult = NULL;
+	bool bLeftProtected, bRightProtected;
 
-	if (
-		!__xrtSetCanRead(pLeft) ||
-		!__xrtSetCanRead(pRight)
-	) {
+	if ( !__xrtSetProtectPair(pLeft, pRight, &bLeftProtected, &bRightProtected) ) {
 		return NULL;
 	}
 	if ( !__xrtSetCompatible(pLeft, pRight) ) {
 		__xrtErrorSetInvalidArgument();
-		return NULL;
-	}
-	if ( pRight->Count > (SIZE_MAX - pLeft->Count) ) {
+	} else if ( pRight->Count > (SIZE_MAX - pLeft->Count) ) {
 		__xrtErrorSetSizeOverflow();
-		return NULL;
+	} else {
+		pResult = xrtSetClone(pLeft);
+		if ( pResult != NULL && !xrtSetMerge(pResult, pRight) ) {
+			__xrtSetDestroyPreserveError(pResult);
+			pResult = NULL;
+		}
 	}
-	pResult = xrtSetClone(pLeft);
-	if ( pResult == NULL ) {
-		return NULL;
-	}
-	if ( !xrtSetMerge(pResult, pRight) ) {
-		__xrtSetDestroyPreserveError(pResult);
-		return NULL;
-	}
-
+	__xrtSetUnprotectRead(pRight, bRightProtected);
+	__xrtSetUnprotectRead(pLeft, bLeftProtected);
 	return pResult;
 }
 
@@ -112769,11 +113237,7 @@ static xset* __xrtSetFilter(
 		__xrtErrorSetInvalidArgument();
 		return NULL;
 	}
-	if ( !__xrtSetProtectRead(pLeft, &bLeftProtected) ) {
-		return NULL;
-	}
-	if ( !__xrtSetProtectRead(pRight, &bRightProtected) ) {
-		__xrtSetUnprotectRead(pLeft, bLeftProtected);
+	if ( !__xrtSetProtectPair(pLeft, pRight, &bLeftProtected, &bRightProtected) ) {
 		return NULL;
 	}
 	pResult = __xrtSetCreateLike(pLeft);
@@ -112852,12 +113316,7 @@ XRT_API xset* xrtSetSymmetricDifference(
 	if ( pResult == NULL ) {
 		return NULL;
 	}
-	if ( !__xrtSetProtectRead(pLeft, &bLeftProtected) ) {
-		__xrtSetDestroyPreserveError(pResult);
-		return NULL;
-	}
-	if ( !__xrtSetProtectRead(pRight, &bRightProtected) ) {
-		__xrtSetUnprotectRead(pLeft, bLeftProtected);
+	if ( !__xrtSetProtectPair(pLeft, pRight, &bLeftProtected, &bRightProtected) ) {
 		__xrtSetDestroyPreserveError(pResult);
 		return NULL;
 	}
@@ -112917,11 +113376,7 @@ bool __xrtSetIsSubsetChecked(
 		*pSubset = !bProper;
 		return true;
 	}
-	if ( !__xrtSetProtectRead(pLeft, &bLeftProtected) ) {
-		return false;
-	}
-	if ( !__xrtSetProtectRead(pRight, &bRightProtected) ) {
-		__xrtSetUnprotectRead(pLeft, bLeftProtected);
+	if ( !__xrtSetProtectPair(pLeft, pRight, &bLeftProtected, &bRightProtected) ) {
 		return false;
 	}
 	pEntry = pLeft->First;
@@ -112998,11 +113453,7 @@ XRT_API bool xrtSetIsDisjoint(
 	}
 	pScan = pLeft->Count <= pRight->Count ? pLeft : pRight;
 	pLookup = pScan == pLeft ? pRight : pLeft;
-	if ( !__xrtSetProtectRead(pLeft, &bLeftProtected) ) {
-		return false;
-	}
-	if ( !__xrtSetProtectRead(pRight, &bRightProtected) ) {
-		__xrtSetUnprotectRead(pLeft, bLeftProtected);
+	if ( !__xrtSetProtectPair(pLeft, pRight, &bLeftProtected, &bRightProtected) ) {
 		return false;
 	}
 	pEntry = pScan->First;
@@ -113352,8 +113803,8 @@ static void __xrtValueIntMapDrop(
 
 
 
-/* Set 复制元素时增加动态值引用。 */
-static bool __xrtValueSetCopy(
+/* Set 和 Object 的值槽均持有一个动态值引用。 */
+static bool __xrtValueSlotCopy(
 	ptr pTarget,
 	const void* pSource,
 	ptr pUserData
@@ -113495,7 +113946,7 @@ static xvaluebacking* __xrtValueBackingCreate(xvaluetype Type)
 			) &&
 			xrtSetSetLifecycle(
 				&pSet->Items,
-				__xrtValueSetCopy,
+				__xrtValueSlotCopy,
 				__xrtValueSetDrop,
 				NULL
 			);
@@ -113767,8 +114218,8 @@ static bool __xrtValueObjectAdapterFinalize(const void* pData, const void* pToke
 	pReceiver->Flags &= (uint16)(UINT16_MAX ^ XRT_VALUE_FLAG_FINALIZING);
 	pObject->Base.Flags &= (uint16)(UINT16_MAX ^ XRT_VALUE_BACKING_FINALIZING);
 	if (!xrtOwnershipScopeEnd(&Mutation)) abort();
-	if (pPrior != NULL) { xrtSetErrorTake(pPrior); xrtErrorFree(pFailure); }
-	else xrtSetErrorTake(pFailure);
+	if (pPrior != NULL) { __xrtErrorRestoreOwned(pPrior); xrtErrorFree(pFailure); }
+	else __xrtErrorRestoreOwned(pFailure);
 	return bOk;
 }
 static bool __xrtValueObjectAdapterFinish(const void* pData, const void* pToken)
@@ -113996,57 +114447,42 @@ static xvalue* __xrtValueContainerCreate(xvaluetype Type)
 /* 从旧 backing 浅拷贝数组并增加全部子值引用。 */
 static bool __xrtValueArrayBackingCopy(
 	xvaluearraybacking* pTarget,
-	const xvaluearraybacking* pSource
+	const xvaluearraybacking* pSource,
+	bool bEmpty,
+	size_t iReserve
 )
 {
-	if ( !xrtPtrArrayReserve(&pTarget->Items, pSource->Items.Count) ) {
-		return false;
-	}
-	for ( size_t i = 0; i < pSource->Items.Count; i++ ) {
-		xvalue* pItem = xrtValueRetain(
-			(const xvalue*)xrtPtrArrayGet(&pSource->Items, i)
-		);
+	size_t iCount = pSource->Items.Count;
+	ptr const* pFrom;
+	ptr* pTo;
 
-		if ( pItem == NULL ) {
-			return false;
-		}
-		if ( !xrtPtrArrayPush(&pTarget->Items, pItem) ) {
-			xrtValueRelease(pItem);
-			return false;
-		}
+	if ( iReserve < iCount ) iReserve = iCount;
+	if ( iReserve && !xrtPtrArrayReserve(&pTarget->Items, iReserve) ) return false;
+	if ( bEmpty || iCount == 0 ) return true;
+	pFrom = xrtPtrArrayConstData(&pSource->Items);
+	pTo = xrtPtrArrayData(&pTarget->Items);
+	if ( pFrom == NULL || pTo == NULL ) return false;
+
+	/* 目标是新建的空数组。逐项提交，让失败清理只释放已取得的引用。 */
+	for ( size_t i = 0; i < iCount; i++ ) {
+		xvalue* pItem = xrtValueRetain((const xvalue*)pFrom[i]);
+
+		if ( pItem == NULL ) return false;
+		pTo[pTarget->Items.Count++] = pItem;
 	}
 	return true;
 }
 
 
 
-/* 从旧 backing 浅拷贝 IntMap 并保持整数键顺序。 */
-static bool __xrtValueIntMapBackingCopy(
-	xvalueintmapbacking* pTarget,
-	xvalueintmapbacking* pSource
-)
+/* IntMap 两端均由同一私有布局创建。先取得引用，再提交完整键值槽。 */
+static bool __xrtValueIntMapCopyItem(ptr pTarget, const void* pSource, ptr pData)
 {
-	xintmapiter tIterator;
-	ptr pSlot;
-	int64 iKey;
+	const xintmap* pMap = (const xintmap*)pData;
+	const xvalue* pItem = *(xvalue* const*)((const uint8*)pSource + pMap->ValueOffset);
 
-	if ( !xrtIntMapIterBegin(&pSource->Items, &tIterator) ) {
-		return false;
-	}
-	while ( (pSlot = xrtIntMapIterNext(&tIterator, &iKey)) != NULL ) {
-		xvalue* pItem = xrtValueRetain(*(xvalue**)pSlot);
-
-		if ( pItem == NULL ) {
-			xrtIntMapIterEnd(&tIterator);
-			return false;
-		}
-		if ( !xrtIntMapSetPtr(&pTarget->Items, iKey, pItem) ) {
-			xrtValueRelease(pItem);
-			xrtIntMapIterEnd(&tIterator);
-			return false;
-		}
-	}
-	xrtIntMapIterEnd(&tIterator);
+	if ( !xrtValueRetain(pItem) ) return false;
+	memcpy(pTarget, pSource, pMap->Tree.ItemSize);
 	return true;
 }
 
@@ -114055,14 +114491,17 @@ static bool __xrtValueIntMapBackingCopy(
 /* 从旧 backing 浅拷贝 Set 并保持规范值与插入顺序。 */
 static bool __xrtValueSetBackingCopy(
 	xvaluesetbacking* pTarget,
-	xvaluesetbacking* pSource
+	xvaluesetbacking* pSource,
+	bool bEmpty,
+	size_t iReserve
 )
 {
 	xsetiter tIterator;
 	const void* pItem;
 
-	if ( !xrtSetReserve(&pTarget->Items, xrtSetCount(&pSource->Items)) ||
-		 !xrtSetIterBegin(&pSource->Items, &tIterator) ) {
+	if ( !xrtSetReserve(&pTarget->Items, iReserve ? iReserve : xrtSetCount(&pSource->Items)) ) return false;
+	if ( bEmpty ) return true;
+	if ( !xrtSetIterBegin(&pSource->Items, &tIterator) ) {
 		return false;
 	}
 	while ( (pItem = xrtSetIterNext(&tIterator)) != NULL ) {
@@ -114080,43 +114519,24 @@ static bool __xrtValueSetBackingCopy(
 /* 从旧 backing 浅拷贝 Object 并保持首次插入顺序。 */
 static bool __xrtValueObjectBackingCopy(
 	xvalueobjectbacking* pTarget,
-	xvalueobjectbacking* pSource
+	xvalueobjectbacking* pSource,
+	bool bEmpty,
+	size_t iReserve
 )
 {
-	xmapiter tIterator;
-	xbytesview Key = {0};
-	ptr pSlot;
-
 	if ( !__xrtValueObjectBackingLifetimeCopy(pTarget, pSource) ||
 		 !__xrtMapSetDropReverse(
 			&pTarget->Items,
 			__xrtMapDropsReverse(&pSource->Items)
 		 ) ||
-		 !xrtMapReserve(&pTarget->Items, xrtMapCount(&pSource->Items)) ||
-		 !xrtMapIterBegin(&pSource->Items, &tIterator) ) {
-		return false;
-	}
-	while ( (pSlot = xrtMapIterNext(&tIterator, &Key)) != NULL ) {
-		xvalue* pItem = xrtValueRetain(*(xvalue**)pSlot);
-
-		if ( pItem == NULL ) {
-			xrtMapIterEnd(&tIterator);
-			return false;
-		}
-		if ( !xrtMapSetPtr(&pTarget->Items, Key, pItem) ) {
-			xrtValueRelease(pItem);
-			xrtMapIterEnd(&tIterator);
-			return false;
-		}
-	}
-	xrtMapIterEnd(&tIterator);
-	return true;
+		 !xrtMapReserve(&pTarget->Items, iReserve ? iReserve : xrtMapCount(&pSource->Items)) ) return false;
+	return bEmpty || __xrtMapCopyStoredPtrs(&pTarget->Items, &pSource->Items, __xrtValueSlotCopy);
 }
 
 
 
-/* 创建内容相同但引用独立的浅拷贝 backing。 */
-static xvaluebacking* __xrtValueBackingCopy(xvaluebacking* pSource)
+/* 共享清空只继承容量策略和对象元数据，不取得即将丢弃的元素引用。 */
+static xvaluebacking* __xrtValueBackingCopy(xvaluebacking* pSource, bool bEmpty, size_t iReserve)
 {
 	xvaluetype Type = (xvaluetype)pSource->Type;
 	xvaluebacking* pTarget = __xrtValueBackingCreate(Type);
@@ -114128,22 +114548,21 @@ static xvaluebacking* __xrtValueBackingCopy(xvaluebacking* pSource)
 	if ( Type == XVALUE_ARRAY ) {
 		bCopied = __xrtValueArrayBackingCopy(
 			(xvaluearraybacking*)pTarget,
-			(const xvaluearraybacking*)pSource
+			(const xvaluearraybacking*)pSource, bEmpty, iReserve
 		);
 	} else if ( Type == XVALUE_INT_MAP ) {
-		bCopied = __xrtValueIntMapBackingCopy(
-			(xvalueintmapbacking*)pTarget,
-			(xvalueintmapbacking*)pSource
-		);
+		xintmap* pItems = &((xvalueintmapbacking*)pTarget)->Items;
+		bCopied = bEmpty || __xrtAVLTreeCopyShape(&pItems->Tree,
+			&((xvalueintmapbacking*)pSource)->Items.Tree, __xrtValueIntMapCopyItem, pItems);
 	} else if ( Type == XVALUE_SET ) {
 		bCopied = __xrtValueSetBackingCopy(
 			(xvaluesetbacking*)pTarget,
-			(xvaluesetbacking*)pSource
+			(xvaluesetbacking*)pSource, bEmpty, iReserve
 		);
 	} else {
 		bCopied = __xrtValueObjectBackingCopy(
 			(xvalueobjectbacking*)pTarget,
-			(xvalueobjectbacking*)pSource
+			(xvalueobjectbacking*)pSource, bEmpty, iReserve
 		);
 	}
 	if ( !bCopied ) {
@@ -114155,27 +114574,19 @@ static xvaluebacking* __xrtValueBackingCopy(xvaluebacking* pSource)
 
 
 
-/* 容器写入前按需分离共享 backing。 */
-static bool __xrtValueEnsureUnique(xvalue* pValue)
+/* 所有权遍历的临时持有不算用户共享。 */
+static bool __xrtValueBackingUnique(const xvaluebacking* pBacking)
 {
-	xvaluebacking* pOld;
+	return (size_t)__xrtAtomicRefLoad(&pBacking->RefCount) == pBacking->OwnershipHolds + 1u;
+}
+
+
+
+/* 只对确认共享的存储执行分离，完整准备成功后再交换。 */
+static bool __xrtValueDetach(xvalue* pValue, xvaluebacking* pOld, bool bEmpty, size_t iReserve)
+{
 	xvaluebacking* pCopy;
 
-	if ( pValue == NULL ) {
-		__xrtErrorSetInvalidArgument();
-		return false;
-	}
-	if ( !__xrtValueContainerType((xvaluetype)pValue->Type) ) {
-		__xrtErrorSetType();
-		return false;
-	}
-	pOld = __xrtValueBacking(pValue, (xvaluetype)pValue->Type);
-	if ( pOld == NULL ) {
-		return false;
-	}
-	if ( (size_t)__xrtAtomicRefLoad(&pOld->RefCount) == pOld->OwnershipHolds + 1u ) {
-		return true;
-	}
 	/* A finalizer denotes one reference-identity object.  Sharing its backing is
 	 * allowed, but splitting it would duplicate a single destruction duty. */
 	if ( pOld->Type == XVALUE_OBJECT &&
@@ -114184,7 +114595,7 @@ static bool __xrtValueEnsureUnique(xvalue* pValue)
 		return false;
 	}
 	pValue->Flags |= XRT_VALUE_FLAG_BUSY;
-	pCopy = __xrtValueBackingCopy(pOld);
+	pCopy = __xrtValueBackingCopy(pOld, bEmpty, iReserve);
 	pValue->Flags &= ~XRT_VALUE_FLAG_BUSY;
 	if ( pCopy == NULL ) {
 		return false;
@@ -114192,6 +114603,33 @@ static bool __xrtValueEnsureUnique(xvalue* pValue)
 	pValue->Data.Backing = pCopy;
 	__xrtValueBackingRelease(pOld);
 	return true;
+}
+
+
+
+/* 所有通用容器入口在读 backing 之前统一验证外壳和类型。 */
+static xvaluebacking* __xrtValueContainerBacking(const xvalue* pValue)
+{
+	if ( pValue == NULL ) {
+		__xrtErrorSetInvalidArgument();
+		return NULL;
+	}
+	if ( !__xrtValueContainerType((xvaluetype)pValue->Type) ) {
+		__xrtErrorSetType();
+		return NULL;
+	}
+	return __xrtValueBacking(pValue, (xvaluetype)pValue->Type);
+}
+
+
+
+/* 容器写入前按需分离共享 backing。 */
+static bool __xrtValueEnsureUnique(xvalue* pValue)
+{
+	xvaluebacking* pOld = __xrtValueContainerBacking(pValue);
+
+	return pOld != NULL &&
+		(__xrtValueBackingUnique(pOld) || __xrtValueDetach(pValue, pOld, false, 0));
 }
 
 
@@ -114704,6 +115142,56 @@ bool __xrtValueObjectDropsReverse(const xvalue* pValue)
 
 #if defined(XRT_FEATURE_VALUE_COLLECTION)
 
+/* 只允许不包含子图和析构回调的整数与布尔值，其余交给原有图检查。 */
+static bool __xrtValueArrayPlain(ptr const* pItems, size_t iCount)
+{
+	if ( !pItems ) return false;
+	for ( size_t i = 0; i < iCount; i++ ) {
+		const xvalue* p = (const xvalue*)pItems[i];
+		if ( !p || (p->Type != XVALUE_INT && p->Type != XVALUE_BOOL) ||
+			 (p->Flags & (XRT_VALUE_FLAG_BUSY | XRT_VALUE_FLAG_FINALIZING |
+				 XRT_VALUE_FLAG_OWNERSHIP_CLEARED)) ) return false;
+	}
+	return true;
+}
+
+
+
+/* 独占存储的未使用槽位不可见。所有引用准备成功后一次发布新数量。 */
+int __xrtValueArrayTryExtendReserved(xvalue* pTarget, const xvalue* pSource, size_t iCount, size_t iAdd)
+{
+	xvaluearraybacking* pDst = (xvaluearraybacking*)__xrtValueBacking(pTarget, XVALUE_ARRAY);
+	const xvaluearraybacking* pSrc = (const xvaluearraybacking*)pSource->Data.Backing;
+	ptr* pOut;
+	ptr const* pIn;
+
+	if ( !pDst ) return -1;
+	if ( pDst == pSrc || ((pTarget->Flags | pSource->Flags) &
+		 (XRT_VALUE_FLAG_FINALIZING | XRT_VALUE_FLAG_OWNERSHIP_CLEARED)) ||
+		 pDst->Items.Capacity < iCount + iAdd || !__xrtValueBackingUnique(&pDst->Base) ) return 0;
+
+	pOut = xrtPtrArrayData(&pDst->Items);
+	pIn = xrtPtrArrayConstData(&pSrc->Items);
+	if ( !__xrtValueArrayPlain(pIn, iAdd) || !__xrtValueArrayPlain(pOut, iCount) ) return 0;
+	for ( size_t i = 0; i < iAdd; i++ ) {
+		xvalue* pItem = __xrtValueStoreRetain((const xvalue*)pIn[i]);
+		if ( !pItem ) {
+			/* 来源仍持有这些值，回滚不会触发终结。 */
+			while ( i ) {
+				--i;
+				xrtValueRelease((xvalue*)pOut[iCount + i]);
+				pOut[iCount + i] = NULL;
+			}
+			return -1;
+		}
+		pOut[iCount + i] = pItem;
+	}
+	pDst->Items.Count = iCount + iAdd;
+	return 1;
+}
+
+
+
 /* 把准备容器的完整 backing 原子提交给同类型目标。 */
 bool __xrtValueContainerCommit(xvalue* pTarget, xvalue* pPrepared)
 {
@@ -114933,14 +115421,14 @@ static xvalue* __xrtOwnershipBody_ValueObjectFinalizerBindTake(
 	xerror* pPrior = xrtTakeError();
 	xerror* pFailure;
 	if (xrtValueObjectFinalizerBind(pObject, pFinalizer, pUserData)) {
-		if (pPrior != NULL) { xrtClearError(); xrtSetErrorTake(pPrior); }
+		if (pPrior != NULL) { __xrtErrorRestoreOwned(pPrior); }
 		return pObject;
 	}
 	pFailure = xrtTakeError();
 	xrtValueRelease(pObject);
 	xrtClearError();
 	if (pPrior != NULL) { xrtErrorFree(pFailure); pFailure = pPrior; }
-	xrtSetErrorTake(pFailure);
+	__xrtErrorRestoreOwned(pFailure);
 	return NULL;
 }
 
@@ -115123,18 +115611,18 @@ bool __xrtValueObjectLifetimeCopy(xvalue* pTarget, const xvalue* pSource)
 /* 返回任一基础容器的元素数。 */
 XRT_API size_t xrtValueCount(const xvalue* pValue)
 {
-	if ( pValue == NULL ) {
-		__xrtErrorSetInvalidArgument();
-		return 0;
-	}
-	if ( !__xrtValueContainerType((xvaluetype)pValue->Type) ) {
-		__xrtErrorSetType();
-		return 0;
-	}
-	if ( __xrtValueBacking(pValue, (xvaluetype)pValue->Type) == NULL ) {
-		return 0;
-	}
-	return __xrtValueContainerCount(pValue);
+	return __xrtValueContainerBacking(pValue) != NULL ? __xrtValueContainerCount(pValue) : 0;
+}
+
+
+
+static size_t __xrtValueBackingCapacity(xvaluebacking* pBacking)
+{
+	if ( pBacking->Type == XVALUE_ARRAY ) return ((xvaluearraybacking*)pBacking)->Items.Capacity;
+	if ( pBacking->Type == XVALUE_SET ) return xrtSetCapacity(&((xvaluesetbacking*)pBacking)->Items);
+	if ( pBacking->Type == XVALUE_OBJECT ) return xrtMapCapacity(&((xvalueobjectbacking*)pBacking)->Items);
+	__xrtErrorSetUnsupported();
+	return 0;
 }
 
 
@@ -115142,92 +115630,34 @@ XRT_API size_t xrtValueCount(const xvalue* pValue)
 /* 返回可预留基础容器的当前容量。 */
 XRT_API size_t xrtValueCapacity(const xvalue* pValue)
 {
-	xvaluetype Type;
-	xvaluebacking* pBacking;
+	xvaluebacking* pBacking = __xrtValueContainerBacking(pValue);
 
-	if ( pValue == NULL ) {
-		__xrtErrorSetInvalidArgument();
-		return 0;
-	}
-	Type = (xvaluetype)pValue->Type;
-	if ( !__xrtValueContainerType(Type) ) {
-		__xrtErrorSetType();
-		return 0;
-	}
-	pBacking = __xrtValueBacking(pValue, Type);
-	if ( pBacking == NULL ) {
-		return 0;
-	}
-	if ( Type == XVALUE_ARRAY ) {
-		return ((xvaluearraybacking*)pBacking)->Items.Capacity;
-	}
-	if ( Type == XVALUE_SET ) {
-		return xrtSetCapacity(&((xvaluesetbacking*)pBacking)->Items);
-	}
-	if ( Type == XVALUE_OBJECT ) {
-		return xrtMapCapacity(&((xvalueobjectbacking*)pBacking)->Items);
-	}
-	__xrtErrorSetUnsupported();
-	return 0;
+	return pBacking != NULL ? __xrtValueBackingCapacity(pBacking) : 0;
 }
 
 
 
-/* 保证容器至少可容纳指定数量的元素。 */
+/* 增长时在新存储上一次预留最终容量，失败不提前分离。 */
 static bool __xrtOwnershipBody_ValueReserve(xvalue* pValue, size_t iCapacity)
 {
-	xvaluetype Type;
-	xvaluebacking* pBacking;
+	xvaluebacking* pBacking = __xrtValueContainerBacking(pValue);
 
-	if ( pValue == NULL ) {
-		__xrtErrorSetInvalidArgument();
-		return false;
-	}
-	Type = (xvaluetype)pValue->Type;
-	if ( !__xrtValueContainerType(Type) ) {
-		__xrtErrorSetType();
-		return false;
-	}
-	pBacking = __xrtValueBacking(pValue, Type);
-	if ( pBacking == NULL ) {
-		return false;
-	}
-	if ( Type == XVALUE_INT_MAP ) {
+	if ( pBacking == NULL ) return false;
+	if ( pBacking->Type == XVALUE_INT_MAP ) {
 		__xrtErrorSetUnsupported();
 		return false;
 	}
-	if ( (Type == XVALUE_ARRAY) &&
-		 (iCapacity <= ((xvaluearraybacking*)pBacking)->Items.Capacity) ) {
-		return true;
+	if ( iCapacity <= __xrtValueBackingCapacity(pBacking) ) return true;
+	if ( !__xrtValueBackingUnique(pBacking) ) {
+		return __xrtValueDetach(pValue, pBacking, false, iCapacity);
 	}
-	if ( (Type == XVALUE_SET) &&
-		 (iCapacity <= xrtSetCapacity(&((xvaluesetbacking*)pBacking)->Items)) ) {
-		return true;
-	}
-	if ( (Type == XVALUE_OBJECT) &&
-		 (iCapacity <= xrtMapCapacity(&((xvalueobjectbacking*)pBacking)->Items)) ) {
-		return true;
-	}
-	if ( !__xrtValueEnsureUnique(pValue) ) {
-		return false;
-	}
-	pBacking = pValue->Data.Backing;
 	if ( pBacking->Type == XVALUE_ARRAY ) {
-		return xrtPtrArrayReserve(
-			&((xvaluearraybacking*)pBacking)->Items,
-			iCapacity
-		);
+		return xrtPtrArrayReserve(&((xvaluearraybacking*)pBacking)->Items, iCapacity);
 	}
 	if ( pBacking->Type == XVALUE_SET ) {
-		return xrtSetReserve(
-			&((xvaluesetbacking*)pBacking)->Items,
-			iCapacity
-		);
+		return xrtSetReserve(&((xvaluesetbacking*)pBacking)->Items, iCapacity);
 	}
-	return xrtMapReserve(
-		&((xvalueobjectbacking*)pBacking)->Items,
-		iCapacity
-	);
+	return xrtMapReserve(&((xvalueobjectbacking*)pBacking)->Items, iCapacity);
 }
 
 XRT_API bool xrtValueReserve(xvalue* pValue, size_t iCapacity)
@@ -115237,15 +115667,44 @@ XRT_API bool xrtValueReserve(xvalue* pValue, size_t iCapacity)
 
 
 
+/* 哈希桶数按二次幂增长。除最小桶组外，减半后容量也恰好减半。 */
+static bool __xrtValueTrimNeeded(xvaluebacking* pBacking)
+{
+	if ( pBacking->Type == XVALUE_ARRAY ) {
+		xptrarray* pArray = &((xvaluearraybacking*)pBacking)->Items;
+		return pArray->Count != pArray->Capacity;
+	}
+	if ( pBacking->Type == XVALUE_INT_MAP ) {
+		return ((xvalueintmapbacking*)pBacking)->Items.Tree.Pool.EmptyPages != 0;
+	}
+	if ( pBacking->Type == XVALUE_SET ) {
+		xset* pSet = &((xvaluesetbacking*)pBacking)->Items;
+		return pSet->Count == 0 ? pSet->BucketCount != 0 :
+			pSet->BucketCount > XRT_SET_BUCKETS_MIN && pSet->Count <= pSet->Threshold / 2;
+	}
+	{
+		xvalueobjectbacking* pObject = (xvalueobjectbacking*)pBacking;
+		xmap* pMap = &pObject->Items;
+		/* 仍由分离入口拒绝共享终结器，保持原来的错误契约。 */
+		if ( pObject->FinalizerBound ) return true;
+		return pMap->Count == 0 ? pMap->BucketCount != 0 :
+			pMap->BucketCount > XRT_MAP_BUCKETS_MIN && pMap->Count <= pMap->Threshold / 2;
+	}
+}
+
+
+
 /* 释放容器多余容量，保留现有元素。 */
 static bool __xrtOwnershipBody_ValueTrim(xvalue* pValue)
 {
-	xvaluebacking* pBacking;
+	xvaluebacking* pBacking = __xrtValueContainerBacking(pValue);
 
-	if ( !__xrtValueEnsureUnique(pValue) ) {
-		return false;
+	if ( pBacking == NULL ) return false;
+	if ( !__xrtValueBackingUnique(pBacking) ) {
+		if ( !__xrtValueTrimNeeded(pBacking) ) return true;
+		if ( !__xrtValueDetach(pValue, pBacking, false, 0) ) return false;
+		pBacking = pValue->Data.Backing;
 	}
-	pBacking = pValue->Data.Backing;
 	if ( pBacking->Type == XVALUE_ARRAY ) {
 		return xrtPtrArrayTrim(&((xvaluearraybacking*)pBacking)->Items);
 	}
@@ -115269,20 +115728,13 @@ XRT_API bool xrtValueTrim(xvalue* pValue)
 /* 释放动态 IntMap 的空闲节点池页。 */
 static size_t __xrtOwnershipBody_ValueIntMapTrim(xvalue* pMap, size_t iRetainEmpty)
 {
-	xvalueintmapbacking* pBacking;
+	xvalueintmapbacking* pBacking = (xvalueintmapbacking*)__xrtValueBacking(pMap, XVALUE_INT_MAP);
 
-	if ( pMap == NULL ) {
-		__xrtErrorSetInvalidArgument();
-		return 0;
+	if ( pBacking == NULL || pBacking->Items.Tree.Pool.EmptyPages <= iRetainEmpty ) return 0;
+	if ( !__xrtValueBackingUnique(&pBacking->Base) ) {
+		if ( !__xrtValueDetach(pMap, &pBacking->Base, false, 0) ) return 0;
+		pBacking = (xvalueintmapbacking*)pMap->Data.Backing;
 	}
-	if ( pMap->Type != XVALUE_INT_MAP ) {
-		__xrtErrorSetType();
-		return 0;
-	}
-	if ( !__xrtValueEnsureUnique(pMap) ) {
-		return 0;
-	}
-	pBacking = (xvalueintmapbacking*)pMap->Data.Backing;
 	return xrtIntMapTrim(&pBacking->Items, iRetainEmpty);
 }
 
@@ -115296,27 +115748,15 @@ XRT_API size_t xrtValueIntMapTrim(xvalue* pMap, size_t iRetainEmpty)
 /* 清空容器并释放其中持有的全部值引用。 */
 static bool __xrtOwnershipBody_ValueClear(xvalue* pValue)
 {
-	xvaluebacking* pBacking;
+	xvaluebacking* pBacking = __xrtValueContainerBacking(pValue);
 
-	if ( pValue == NULL ) {
-		__xrtErrorSetInvalidArgument();
-		return false;
-	}
-	if ( !__xrtValueContainerType((xvaluetype)pValue->Type) ) {
-		__xrtErrorSetType();
-		return false;
-	}
-	pBacking = __xrtValueBacking(pValue, (xvaluetype)pValue->Type);
-	if ( pBacking == NULL ) {
-		return false;
-	}
+	if ( pBacking == NULL ) return false;
 	if ( __xrtValueContainerCount(pValue) == 0 ) {
 		return true;
 	}
-	if ( !__xrtValueEnsureUnique(pValue) ) {
-		return false;
+	if ( !__xrtValueBackingUnique(pBacking) ) {
+		return __xrtValueDetach(pValue, pBacking, true, 0);
 	}
-	pBacking = pValue->Data.Backing;
 	pValue->Flags |= XRT_VALUE_FLAG_BUSY;
 	if ( pBacking->Type == XVALUE_ARRAY ) {
 		xvaluearraybacking* pArray = (xvaluearraybacking*)pBacking;
@@ -115546,7 +115986,7 @@ static bool __xrtValueConsumeNewResult(bool bResult, xvalue* pItem)
 	xerror* pFailure = bResult ? NULL : xrtTakeError();
 	xrtValueRelease(pItem);
 	if ( pFailure != NULL ) {
-		xrtClearError(); xrtSetErrorTake(pFailure);
+		__xrtErrorRestoreOwned(pFailure);
 	}
 	return bResult;
 }
@@ -116175,33 +116615,32 @@ XRT_API bool xrtValueIntMapHas(const xvalue* pMap, int64 iKey)
 
 
 
+/* 独占时直接删除。共享时先查键，未命中无需分离。 */
+static xintmap* __xrtValueIntMapForRemoval(xvalue* pMap, int64 iKey)
+{
+	xvalueintmapbacking* pBacking = (xvalueintmapbacking*)__xrtValueBacking(pMap, XVALUE_INT_MAP);
+
+	if ( !pBacking ) return NULL;
+	if ( !__xrtValueBackingUnique(&pBacking->Base) ) {
+		if ( !xrtIntMapHas(&pBacking->Items, iKey) || !__xrtValueEnsureUnique(pMap) ) return NULL;
+		pBacking = (xvalueintmapbacking*)pMap->Data.Backing;
+	}
+	return &pBacking->Items;
+}
+
+
+
 /* 删除整数键并释放对应值。 */
 static bool __xrtOwnershipBody_ValueIntMapRemove(xvalue* pMap, int64 iKey)
 {
-	xvalueintmapbacking* pBacking = (xvalueintmapbacking*)__xrtValueBacking(
-		pMap,
-		XVALUE_INT_MAP
-	);
+	xintmap* pItems = __xrtValueIntMapForRemoval(pMap, iKey);
+	bool bResult;
 
-	if ( pBacking == NULL ) {
-		return false;
-	}
-	if ( !xrtIntMapHas(&pBacking->Items, iKey) ) {
-		return false;
-	}
-	if ( !__xrtValueEnsureUnique(pMap) ) {
-		return false;
-	}
+	if ( !pItems ) return false;
 	pMap->Flags |= XRT_VALUE_FLAG_BUSY;
-	if ( !xrtIntMapRemove(
-		&((xvalueintmapbacking*)pMap->Data.Backing)->Items,
-		iKey
-	) ) {
-		pMap->Flags &= ~XRT_VALUE_FLAG_BUSY;
-		return false;
-	}
+	bResult = xrtIntMapRemove(pItems, iKey);
 	pMap->Flags &= ~XRT_VALUE_FLAG_BUSY;
-	return true;
+	return bResult;
 }
 
 XRT_API bool xrtValueIntMapRemove(xvalue* pMap, int64 iKey)
@@ -116214,25 +116653,9 @@ XRT_API bool xrtValueIntMapRemove(xvalue* pMap, int64 iKey)
 /* 移交整数键对应值。 */
 static xvalue* __xrtOwnershipBody_ValueIntMapTake(xvalue* pMap, int64 iKey)
 {
-	xvalueintmapbacking* pBacking = (xvalueintmapbacking*)__xrtValueBacking(
-		pMap,
-		XVALUE_INT_MAP
-	);
-	xintmap* pItems;
+	xintmap* pItems = __xrtValueIntMapForRemoval(pMap, iKey);
 
-	if ( pBacking == NULL ) {
-		return NULL;
-	}
-	if ( !xrtIntMapHas(&pBacking->Items, iKey) ) {
-		return NULL;
-	}
-	if ( !__xrtValueEnsureUnique(pMap) ) {
-		return NULL;
-	}
-	pItems = &((xvalueintmapbacking*)pMap->Data.Backing)->Items;
-	if ( !__xrtIntMapCanMutate(pItems) ) {
-		return NULL;
-	}
+	if ( !pItems || !__xrtIntMapCanMutate(pItems) ) return NULL;
 	if ( pItems->ValueSize != sizeof(ptr) ) {
 		__xrtErrorSetInvalidState();
 		return NULL;
@@ -116325,8 +116748,8 @@ done:
 	 * backing or run foreign release code. Restore the selected error last. */
 	while (iPins != 0) __xrtValueBackingRelease(tPins[--iPins]);
 	xrtClearError();
-	if (bSuccess && pFailure == NULL) xrtSetErrorTake(pPrior);
-	else { xrtErrorFree(pPrior); xrtSetErrorTake(pFailure); bSuccess = false; }
+	if (bSuccess && pFailure == NULL) __xrtErrorRestoreOwned(pPrior);
+	else { xrtErrorFree(pPrior); __xrtErrorRestoreOwned(pFailure); bSuccess = false; }
 	return bSuccess;
 }
 XRT_API bool xrtValueObjectReadV1(const xvalue* pLeft, const xvalue* pRight,
@@ -116736,10 +117159,10 @@ XRT_API bool xrtValueObjectSetNewPostCommit(xvalue* pObject, xstrview Key, xvalu
  * operation/retirement diagnostic even if releasing that pin raises again. */
 	xerror* pPrimary = xrtTakeError();
 	xrtValueRelease(bResult ? pOld : pItem);
-	if (pPrimary != NULL) { xrtClearError(); xrtSetErrorTake(pPrimary); }
+	if (pPrimary != NULL) { __xrtErrorRestoreOwned(pPrimary); }
 	xerror* pFailure = xrtTakeError();
 	xrtValueRelease(pPin);
-	if (pFailure != NULL) { xrtClearError(); xrtSetErrorTake(pFailure); }
+	if (pFailure != NULL) { __xrtErrorRestoreOwned(pFailure); }
 	return bResult;
 }
 
@@ -116780,7 +117203,7 @@ XRT_API void xrtValueObjectFieldsFreeV1(xvalueobjectfieldsv1* pFields)
 		if (pPrimary == NULL) pPrimary = xrtTakeError();
 		else xrtClearError();
 	}
-	xrtSetErrorTake(pPrimary);
+	__xrtErrorRestoreOwned(pPrimary);
 }
 static xvalueobjectfieldsv1* __xrtValueFieldsPrepare(xvalue* pObject)
 {
@@ -116799,7 +117222,7 @@ static xvalueobjectfieldsv1* __xrtValueFieldsPrepare(xvalue* pObject)
 	if (pFields->Observation != NULL) pFields->Prepared = __xrtValueCreate(XVALUE_OBJECT);
 	if (pFields->Prepared != NULL) {
 		pObject->Flags |= XRT_VALUE_FLAG_BUSY;
-		pFields->Prepared->Data.Backing = __xrtValueBackingCopy(pFields->Observation->Data.Backing);
+		pFields->Prepared->Data.Backing = __xrtValueBackingCopy(pFields->Observation->Data.Backing, false, 0);
 		pObject->Flags &= (uint16)(UINT16_MAX ^ XRT_VALUE_FLAG_BUSY);
 		if (pFields->Prepared->Data.Backing != NULL) {
 			pFields->Prepared->TypeId = pObject->TypeId;
@@ -117135,33 +117558,35 @@ XRT_API bool xrtValueSetHas(const xvalue* pSet, const xvalue* pItem)
 
 
 
+/* 共享集合必须在分离前确认等价键存在，哈希和比较仍受重入保护。 */
+static xset* __xrtValueSetForRemoval(xvalue* pSet, xvalue* pKey)
+{
+	xvaluesetbacking* pBacking = (xvaluesetbacking*)__xrtValueBacking(pSet, XVALUE_SET);
+
+	if ( !pBacking || !__xrtValueSetItemValid(pKey) ) return NULL;
+	if ( !__xrtValueBackingUnique(&pBacking->Base) ) {
+		bool bPresent;
+		pSet->Flags |= XRT_VALUE_FLAG_BUSY;
+		bPresent = xrtSetHas(&pBacking->Items, &pKey);
+		pSet->Flags &= ~XRT_VALUE_FLAG_BUSY;
+		if ( !bPresent || !__xrtValueEnsureUnique(pSet) ) return NULL;
+		pBacking = (xvaluesetbacking*)pSet->Data.Backing;
+	}
+	return &pBacking->Items;
+}
+
+
+
 /* 删除等价值并释放集合持有的引用。 */
 static bool __xrtOwnershipBody_ValueSetRemove(xvalue* pSet, const xvalue* pItem)
 {
-	xvaluesetbacking* pBacking = (xvaluesetbacking*)__xrtValueBacking(
-		pSet,
-		XVALUE_SET
-	);
 	xvalue* pKey = (xvalue*)pItem;
+	xset* pItems = __xrtValueSetForRemoval(pSet, pKey);
 	bool bResult;
 
-	if ( (pBacking == NULL) || !__xrtValueSetItemValid(pItem) ) {
-		return false;
-	}
+	if ( !pItems ) return false;
 	pSet->Flags |= XRT_VALUE_FLAG_BUSY;
-	bResult = xrtSetHas(&pBacking->Items, &pKey);
-	pSet->Flags &= ~XRT_VALUE_FLAG_BUSY;
-	if ( !bResult ) {
-		return false;
-	}
-	if ( !__xrtValueEnsureUnique(pSet) ) {
-		return false;
-	}
-	pSet->Flags |= XRT_VALUE_FLAG_BUSY;
-	bResult = xrtSetRemove(
-		&((xvaluesetbacking*)pSet->Data.Backing)->Items,
-		&pKey
-	);
+	bResult = xrtSetRemove(pItems, &pKey);
 	pSet->Flags &= ~XRT_VALUE_FLAG_BUSY;
 	return bResult;
 }
@@ -117176,35 +117601,16 @@ XRT_API bool xrtValueSetRemove(xvalue* pSet, const xvalue* pItem)
 /* 移交集合中的规范值。 */
 static xvalue* __xrtOwnershipBody_ValueSetTake(xvalue* pSet, const xvalue* pItem)
 {
-	xvaluesetbacking* pBacking = (xvaluesetbacking*)__xrtValueBacking(
-		pSet,
-		XVALUE_SET
-	);
 	xvalue* pKey = (xvalue*)pItem;
-	xvalue* pStored = NULL;
-	bool bResult;
+	xset* pItems = __xrtValueSetForRemoval(pSet, pKey);
+	xvalue* pStored;
 
-	if ( (pBacking == NULL) || !__xrtValueSetItemValid(pItem) ) {
-		return NULL;
-	}
+	if ( !pItems ) return NULL;
 	pSet->Flags |= XRT_VALUE_FLAG_BUSY;
-	bResult = xrtSetHas(&pBacking->Items, &pKey);
-	pSet->Flags &= ~XRT_VALUE_FLAG_BUSY;
-	if ( !bResult ) {
-		return NULL;
-	}
-	if ( !__xrtValueEnsureUnique(pSet) ) {
-		return NULL;
-	}
-	pSet->Flags |= XRT_VALUE_FLAG_BUSY;
-	pStored = __xrtSetTakeStoredPtr(
-		&((xvaluesetbacking*)pSet->Data.Backing)->Items, &pKey
-	);
+	pStored = __xrtSetTakeStoredPtr(pItems, &pKey);
 	pSet->Flags &= ~XRT_VALUE_FLAG_BUSY;
 	return pStored;
 }
-
-
 
 XRT_API xvalue* xrtValueSetTake(xvalue* pSet, const xvalue* pItem)
 {
@@ -118069,7 +118475,7 @@ static void __xrtValueCloneUnit(xvalueclonecontext* pContext)
 		xrtMapUnit(&pContext->Overflow);
 		pContext->OverflowReady = false;
 	}
-	xrtClearError(); xrtSetErrorTake(pFailure);
+	__xrtErrorRestoreOwned(pFailure);
 }
 
 
@@ -118122,8 +118528,7 @@ static void __xrtValueCloneDropHandle(
 			pContext->ActiveCount
 		);
 	}
-	xrtClearError();
-	xrtSetErrorTake(pFailure);
+	__xrtErrorRestoreOwned(pFailure);
 }
 
 
@@ -118147,8 +118552,7 @@ static void __xrtValueCloneRelease(
 			pContext->ActiveCount
 		);
 	}
-	xrtClearError();
-	xrtSetErrorTake(pFailure);
+	__xrtErrorRestoreOwned(pFailure);
 }
 
 /* Only the currently executing callback owns this stack capability. Suspend
@@ -118207,7 +118611,7 @@ static int __xrtValueCloneAdapt(xvalueclonecontext* pContext,
 {
 	xvaluegraphnextv1 Next;
 	xvalueclonestate* pState;
-	const xerror* pBefore;
+	xerror* pBefore;
 	int iResult;
 	if (bObject ? !pContext->Config.CopyObject : !pContext->Config.CopyHandle) return 0;
 	if (!__xrtValueCloneStart(pContext, pSource, NULL) ||
@@ -118217,7 +118621,7 @@ static int __xrtValueCloneAdapt(xvalueclonecontext* pContext,
 	}
 	Next = (xvaluegraphnextv1){pContext, pSource, iDepth, pContext->ActiveCount};
 	pContext->Cursor = &Next;
-	pBefore = xrtGetError();
+	pBefore = __xrtErrorCallbackBegin();
 	if (bObject)
 		iResult = pContext->Config.CopyObject(pSource->TypeId,
 			&Next, pTarget, pContext->Config.UserData);
@@ -118229,21 +118633,23 @@ static int __xrtValueCloneAdapt(xvalueclonecontext* pContext,
 	Next.Context = NULL;
 	__xrtValueCallbackUnprotect(pContext->Active, pContext->ActiveCount);
 	pState = __xrtValueCloneState(pContext, pSource);
-	if (iResult == 1 && *pTarget != NULL && xrtGetError() == pBefore) {
+	if (iResult == 1 && *pTarget != NULL && xrtGetError() == NULL) {
 		pState->Target = *pTarget;
 		if (!__xrtValueCloneFinish(pContext, pSource)) {
 			__xrtValueCloneRelease(pContext, *pTarget); *pTarget = NULL;
 			iResult = -1;
 		}
-	} else if (iResult == 0 && *pTarget == NULL && xrtGetError() == pBefore) {
+	} else if (iResult == 0 && *pTarget == NULL && xrtGetError() == NULL) {
 		/* Ordinary policy will fill this placeholder; do not leave an active
 		 * entry to make that policy mistake a declined adapter for a cycle. */
 		pState->Active = false;
 	} else {
-		if (xrtGetError() == pBefore) __xrtErrorSetInvalidState();
+		if (xrtGetError() == NULL) __xrtErrorSetInvalidState();
 		__xrtValueCloneRelease(pContext, *pTarget); *pTarget = NULL;
 		iResult = -1;
 	}
+	if (iResult < 0) xrtErrorFree(pBefore);
+	else __xrtErrorCallbackSuccess(pBefore);
 	__xrtValueClonePop(pContext); return iResult;
 }
 
@@ -118281,7 +118687,7 @@ static xvalue* __xrtValueCloneHandle(
 	ptr pUserData = pSource->Data.Handle.UserData;
 	ptr pClone = NULL;
 	xvalue* pTarget;
-	const xerror* pErrorBefore;
+	xerror* pErrorBefore;
 	bool bCloned;
 	int iFound;
 
@@ -118306,7 +118712,7 @@ static xvalue* __xrtValueCloneHandle(
 		__xrtValueClonePop(pContext);
 		return NULL;
 	}
-	pErrorBefore = xrtGetError();
+	pErrorBefore = __xrtErrorCallbackBegin();
 	bCloned = pOps->Clone(
 		pSource->Data.Handle.Data,
 		&pClone,
@@ -118315,7 +118721,7 @@ static xvalue* __xrtValueCloneHandle(
 	if ( !bCloned && (pClone != NULL) ) {
 		xerror* pFailure = xrtTakeError();
 		pOps->Drop(pClone, pUserData);
-		xrtClearError(); xrtSetErrorTake(pFailure);
+		__xrtErrorRestoreOwned(pFailure);
 		pClone = NULL;
 	}
 	__xrtValueCallbackUnprotect(
@@ -118323,12 +118729,14 @@ static xvalue* __xrtValueCloneHandle(
 		pContext->ActiveCount
 	);
 	if ( !bCloned ) {
+		xrtErrorFree(pErrorBefore);
 		__xrtValueClonePop(pContext);
-		if ( xrtGetError() == pErrorBefore ) {
+		if ( xrtGetError() == NULL ) {
 			__xrtErrorSetInvalidState();
 		}
 		return NULL;
 	}
+	__xrtErrorCallbackSuccess(pErrorBefore);
 	pTarget = xrtValueHandleTake(&pClone, pOps, pUserData);
 	if (pTarget != NULL) {
 		pTarget->OwnershipTrace = pSource->OwnershipTrace;
@@ -119109,10 +119517,10 @@ static bool __xrtOwnershipBody_ValueEqual(const xvalue* pLeft, const xvalue* pRi
 	__xrtValueEqualUnit(&Context);
 	xrtClearError();
 	if ( pFailure != NULL ) {
-		xrtErrorFree(pPrior); xrtClearError(); xrtSetErrorTake(pFailure);
+		xrtErrorFree(pPrior); __xrtErrorRestoreOwned(pFailure);
 		return false;
 	}
-	xrtSetErrorTake(pPrior);
+	__xrtErrorRestoreOwned(pPrior);
 	return bEqual;
 }
 
@@ -119161,7 +119569,7 @@ typedef struct xrt_temp_thread_state {
 
 
 /* 将大小向全局内存对齐单位上取整。 */
-static bool __xrtTempAlign(size_t iSize, size_t* pAligned)
+static bool __xrtTempAlign(size_t iSize, size_t iCurrentBytes, size_t* pAligned)
 {
 	if ( iSize == 0 ) {
 		iSize = 1;
@@ -119171,6 +119579,10 @@ static bool __xrtTempAlign(size_t iSize, size_t* pAligned)
 		return false;
 	}
 	*pAligned = (iSize + (XRT_HEAP_ALIGNMENT - 1)) & ~((size_t)XRT_HEAP_ALIGNMENT - 1);
+	if ( *pAligned > SIZE_MAX - iCurrentBytes ) {
+		__xrtErrorSetSizeOverflow();
+		return false;
+	}
 	return true;
 }
 
@@ -119266,18 +119678,18 @@ static bool __xrtTempEnsureArena(xtemparena* pArena)
 
 
 /* 追加常规块，不覆盖已经存在的复用链。 */
-static bool __xrtTempAppendBlock(xtemparena* pArena, size_t iNeed)
+static xtempblock* __xrtTempAppendBlock(xtemparena* pArena, size_t iNeed)
 {
 	size_t iCapacity = pArena->BlockSize > iNeed ? pArena->BlockSize : iNeed;
 	xtempblock* pBlock;
 
 	if ( iCapacity > (SIZE_MAX - pArena->RetainedBytes) ) {
 		__xrtErrorSetSizeOverflow();
-		return false;
+		return NULL;
 	}
 	pBlock = __xrtTempBlockAlloc(iCapacity);
 	if ( pBlock == NULL ) {
-		return false;
+		return NULL;
 	}
 	if ( pArena->Tail != NULL ) {
 		pArena->Tail->Next = pBlock;
@@ -119285,26 +119697,38 @@ static bool __xrtTempAppendBlock(xtemparena* pArena, size_t iNeed)
 		pArena->Blocks = pBlock;
 	}
 	pArena->Tail = pBlock;
-	pArena->Current = pBlock;
 	pArena->RetainedBytes += iCapacity;
-	return true;
+	return pBlock;
 }
 
 
 
-/* 找到可复用常规块，没有时追加新块。 */
-static bool __xrtTempEnsureCurrent(xtemparena* pArena, size_t iNeed)
+/* 在当前或即将回退到的游标预留空间。后续常规块届时均为空，独立大块稍后挂链。 */
+static xtempblock* __xrtTempReserve(xtemparena* pArena, xtempblock* pCurrent,
+	size_t iUsed, size_t iNeed)
 {
-	xtempblock* pBlock = pArena->Current != NULL ? pArena->Current : pArena->Blocks;
+	xtempblock* pBlock = pCurrent ? pCurrent : pArena->Blocks;
 
-	while ( pBlock != NULL ) {
-		if ( iNeed <= (pBlock->Capacity - pBlock->Used) ) {
-			pArena->Current = pBlock;
-			return true;
-		}
+	if ( iNeed > pArena->SpillLimit ) return __xrtTempBlockAlloc(iNeed);
+	while ( pBlock ) {
+		if ( iNeed <= pBlock->Capacity - iUsed ) return pBlock;
 		pBlock = pBlock->Next;
+		iUsed = 0;
 	}
 	return __xrtTempAppendBlock(pArena, iNeed);
+}
+
+
+
+/* 常规块只向后分配，当前块之后的保留块已经是空闲状态。 */
+static void __xrtTempRewindBlocks(xtempblock* pBlock, const xtempblock* pCurrent)
+{
+	xtempblock* pEnd = pCurrent ? pCurrent->Next : NULL;
+
+	while ( pBlock && pBlock != pEnd ) {
+		pBlock->Used = 0;
+		pBlock = pBlock->Next;
+	}
 }
 
 
@@ -119315,6 +119739,8 @@ static void __xrtTempTrimIdle(xtemparena* pArena, size_t iRetainBytes)
 	xtempblock* pBlock = pArena->Blocks;
 	xtempblock* pPrevious = NULL;
 	size_t iKept = 0;
+
+	if ( pArena->RetainedBytes <= iRetainBytes ) return;
 
 	while ( pBlock != NULL ) {
 		if ( (iKept + pBlock->Capacity) > iRetainBytes ) {
@@ -119377,37 +119803,19 @@ XRT_API void xrtTempUnit(xtemparena* pArena)
 
 
 
-/* 从显式 arena 分配临时内存。 */
-XRT_API ptr xrtTempAlloc(xtemparena* pArena, size_t iSize)
+/* 游标已就位，提交预留空间并统一更新统计。 */
+static ptr __xrtTempCommit(xtemparena* pArena, xtempblock* pBlock,
+	size_t iSize, size_t iNeed)
 {
-	size_t iNeed;
-	xtempblock* pBlock;
-	ptr pMemory;
+	ptr pMemory = (unsigned char*)__xrtTempBlockData(pBlock) + pBlock->Used;
 
-	if ( !__xrtTempEnsureArena(pArena) || !__xrtTempAlign(iSize, &iNeed) ) {
-		return NULL;
-	}
-	if ( iNeed > (SIZE_MAX - pArena->CurrentBytes) ) {
-		__xrtErrorSetSizeOverflow();
-		return NULL;
-	}
 	if ( iNeed > pArena->SpillLimit ) {
-		pBlock = __xrtTempBlockAlloc(iNeed);
-		if ( pBlock == NULL ) {
-			return NULL;
-		}
-		pBlock->Used = iNeed;
 		pBlock->Next = pArena->Spill;
 		pArena->Spill = pBlock;
-		pMemory = __xrtTempBlockData(pBlock);
 	} else {
-		if ( !__xrtTempEnsureCurrent(pArena, iNeed) ) {
-			return NULL;
-		}
-		pBlock = pArena->Current;
-		pMemory = (unsigned char*)__xrtTempBlockData(pBlock) + pBlock->Used;
-		pBlock->Used += iNeed;
+		pArena->Current = pBlock;
 	}
+	pBlock->Used += iNeed;
 	pArena->CurrentBytes += iNeed;
 	if ( pArena->CurrentBytes > pArena->PeakBytes ) {
 		pArena->PeakBytes = pArena->CurrentBytes;
@@ -119415,6 +119823,21 @@ XRT_API ptr xrtTempAlloc(xtemparena* pArena, size_t iSize)
 	__xrtMemStatsTemp(iSize);
 	__xrtMemDebugTempAlloc(iNeed, __FILE__, (uint32)__LINE__);
 	return pMemory;
+}
+
+
+
+/* 从显式 arena 分配临时内存。 */
+XRT_API ptr xrtTempAlloc(xtemparena* pArena, size_t iSize)
+{
+	size_t iNeed;
+	xtempblock* pBlock;
+
+	if ( !__xrtTempEnsureArena(pArena) ||
+		 !__xrtTempAlign(iSize, pArena->CurrentBytes, &iNeed) ) return NULL;
+	pBlock = __xrtTempReserve(pArena, pArena->Current,
+		pArena->Current ? pArena->Current->Used : 0, iNeed);
+	return pBlock ? __xrtTempCommit(pArena, pBlock, iSize, iNeed) : NULL;
 }
 
 
@@ -119476,9 +119899,7 @@ XRT_API bool xrtTempReset(xtemparena* pArena)
 	if ( pArena->CurrentBytes != 0 ) {
 		__xrtMemDebugTempRelease(pArena->CurrentBytes, XMEMDEBUG_TEMP_RESET, __FILE__, (uint32)__LINE__);
 	}
-	for ( xtempblock* pBlock = pArena->Blocks; pBlock != NULL; pBlock = pBlock->Next ) {
-		pBlock->Used = 0;
-	}
+	__xrtTempRewindBlocks(pArena->Blocks, pArena->Current);
 	__xrtTempBlockFreeChain(pArena->Spill);
 	pArena->Spill = NULL;
 	pArena->Current = pArena->Blocks;
@@ -119566,6 +119987,20 @@ XRT_API xtempmark xrtTempBegin(xtemparena* pArena)
 
 
 
+/* 提升结果前也必须先验证当前标记，不能覆盖其他作用域的数据。 */
+static bool __xrtTempCheckMark(const xtempmark* pMark)
+{
+	if ( !pMark->Active || !pMark->Arena ||
+		 pMark->Arena->ScopeDepth != pMark->Depth ||
+		 pMark->Arena->ActiveScopeId != pMark->Id ) {
+		__xrtErrorSetInvalidState();
+		return false;
+	}
+	return true;
+}
+
+
+
 /* 回退一个作用域内的常规块游标和 spill 链。 */
 XRT_API bool xrtTempEnd(xtempmark* pMark)
 {
@@ -119579,13 +120014,8 @@ XRT_API bool xrtTempEnd(xtempmark* pMark)
 	if ( !pMark->Active ) {
 		return true;
 	}
+	if ( !__xrtTempCheckMark(pMark) ) return false;
 	pArena = pMark->Arena;
-	if ( (pArena == NULL) ||
-		 (pArena->ScopeDepth != pMark->Depth) ||
-		 (pArena->ActiveScopeId != pMark->Id) ) {
-		__xrtErrorSetInvalidState();
-		return false;
-	}
 	while ( pArena->Spill != pMark->Spill ) {
 		xtempblock* pRelease = pArena->Spill;
 
@@ -119602,10 +120032,7 @@ XRT_API bool xrtTempEnd(xtempmark* pMark)
 	} else {
 		pBlock = pArena->Blocks;
 	}
-	while ( pBlock != NULL ) {
-		pBlock->Used = 0;
-		pBlock = pBlock->Next;
-	}
+	__xrtTempRewindBlocks(pBlock, pArena->Current);
 	if ( pArena->CurrentBytes > pMark->CurrentBytes ) {
 		__xrtMemDebugTempRelease(pArena->CurrentBytes - pMark->CurrentBytes,
 			XMEMDEBUG_TEMP_REWIND, __FILE__, (uint32)__LINE__);
@@ -119620,33 +120047,46 @@ XRT_API bool xrtTempEnd(xtempmark* pMark)
 
 
 
-/* 结束作用域并把二进制数据提升到父作用域。 */
-XRT_API ptr xrtTempEndDup(xtempmark* pMark, const void* pData, size_t iSize)
+/* 先在父层预留最终位置，失败时子层仍可用。回退只重置常规块游标，但会释放源数据所在的大块。 */
+static ptr __xrtTempPromote(xtempmark* pMark, const void* pData, size_t iSize, bool bString)
 {
 	xtemparena* pArena;
-	ptr pOwned;
-	ptr pResult;
+	xtempblock* pBlock;
+	unsigned char* pResult;
+	size_t iRequest;
+	size_t iNeed;
 
-	if ( (pMark == NULL) || ((pData == NULL) && (iSize != 0)) ) {
+	if ( !pMark || (!pData && iSize) ) {
 		__xrtErrorSetInvalidArgument();
 		return NULL;
 	}
-	if ( !pMark->Active || (pMark->Arena == NULL) ) {
-		__xrtErrorSetInvalidState();
+	if ( !__xrtTempCheckMark(pMark) ) return NULL;
+	if ( bString && iSize == SIZE_MAX ) {
+		__xrtErrorSetSizeOverflow();
 		return NULL;
 	}
 	pArena = pMark->Arena;
-	pOwned = xrtMemDup(pData, iSize);
-	if ( pOwned == NULL ) {
-		return NULL;
-	}
+	iRequest = iSize + (size_t)bString;
+	if ( !__xrtTempAlign(iRequest, pMark->CurrentBytes, &iNeed) ) return NULL;
+	pBlock = __xrtTempReserve(pArena, pMark->Current, pMark->Used, iNeed);
+	if ( !pBlock ) return NULL;
+	pResult = (unsigned char*)__xrtTempBlockData(pBlock);
+	if ( pBlock == pMark->Current ) pResult += pMark->Used;
+	if ( iSize ) memmove(pResult, pData, iSize);
+	if ( bString ) pResult[iSize] = 0;
 	if ( !xrtTempEnd(pMark) ) {
-		xrtFree(pOwned);
+		if ( iNeed > pArena->SpillLimit ) __xrtBackingFree(pBlock);
 		return NULL;
 	}
-	pResult = xrtTempDup(pArena, pOwned, iSize);
-	xrtFree(pOwned);
-	return pResult;
+	return __xrtTempCommit(pArena, pBlock, iRequest, iNeed);
+}
+
+
+
+/* 结束作用域并把二进制数据提升到父作用域。 */
+XRT_API ptr xrtTempEndDup(xtempmark* pMark, const void* pData, size_t iSize)
+{
+	return __xrtTempPromote(pMark, pData, iSize, false);
 }
 
 
@@ -119654,38 +120094,7 @@ XRT_API ptr xrtTempEndDup(xtempmark* pMark, const void* pData, size_t iSize)
 /* 结束作用域并把字符串提升到父作用域。 */
 XRT_API str xrtTempEndStr(xtempmark* pMark, xstrview Text)
 {
-	xtemparena* pArena;
-	str sOwned;
-	str sResult;
-
-	if ( (pMark == NULL) || ((Text.Data == NULL) && (Text.Size != 0)) ) {
-		__xrtErrorSetInvalidArgument();
-		return NULL;
-	}
-	if ( !pMark->Active || (pMark->Arena == NULL) ) {
-		__xrtErrorSetInvalidState();
-		return NULL;
-	}
-	if ( Text.Size == SIZE_MAX ) {
-		__xrtErrorSetSizeOverflow();
-		return NULL;
-	}
-	pArena = pMark->Arena;
-	sOwned = (str)xrtMalloc(Text.Size + 1u);
-	if ( sOwned == NULL ) {
-		return NULL;
-	}
-	if ( Text.Size != 0 ) {
-		memcpy(sOwned, Text.Data, Text.Size);
-	}
-	sOwned[Text.Size] = 0;
-	if ( !xrtTempEnd(pMark) ) {
-		xrtFree(sOwned);
-		return NULL;
-	}
-	sResult = xrtTempStr(pArena, (xstrview){ sOwned, Text.Size });
-	xrtFree(sOwned);
-	return sResult;
+	return (str)__xrtTempPromote(pMark, Text.Data, Text.Size, true);
 }
 
 
@@ -119827,11 +120236,11 @@ static bool __xrtTempTlsSet(xrt_temp_thread_state* pState)
 
 
 /* 获取或创建当前原生线程状态。 */
-static xrt_temp_thread_state* __xrtTempThreadState(bool bCreate)
+static xrt_temp_thread_state* __xrtTempThreadState(void)
 {
 	xrt_temp_thread_state* pState = __xrtTempTlsGet();
 
-	if ( (pState == NULL) && bCreate ) {
+	if ( pState == NULL ) {
 		pState = (xrt_temp_thread_state*)__xrtBackingAlloc(sizeof(xrt_temp_thread_state));
 		if ( pState == NULL ) {
 			__xrtErrorSetOutOfMemory();
@@ -119852,7 +120261,7 @@ static xrt_temp_thread_state* __xrtTempThreadState(bool bCreate)
 /* 返回当前线程或绑定执行上下文的 arena。 */
 XRT_API xtemparena* xrtTempCurrent(void)
 {
-	xrt_temp_thread_state* pState = __xrtTempThreadState(true);
+	xrt_temp_thread_state* pState = __xrtTempThreadState();
 	xtemparena* pArena;
 
 	if ( pState == NULL ) {
@@ -119887,7 +120296,7 @@ XRT_API bool xrtTempClear(void)
 /* 切换协程或任务绑定的 arena，并返回先前显式绑定。 */
 xtemparena* __xrtTempContextSwap(xtemparena* pArena)
 {
-	xrt_temp_thread_state* pState = __xrtTempThreadState(true);
+	xrt_temp_thread_state* pState = __xrtTempThreadState();
 	xtemparena* pPrevious;
 
 	if ( pState == NULL ) {
@@ -120824,8 +121233,7 @@ static xtaskpool* __xrtTaskPoolCreate(const xtaskpoolconfig* pConfig,
 				pError = xrtTakeError();
 			}
 			__xrtTaskPoolCreateCleanup(pPool);
-			xrtSetError(pError);
-			xrtErrorFree(pError);
+			__xrtErrorRestoreOwned(pError);
 			return NULL;
 		}
 	}
@@ -120919,8 +121327,7 @@ static xfuture* __xrtTaskPoolSubmitBody(
 			xrtCancelUnwatch(pTaskWatch);
 			__xrtTaskDestroy(pJob, false);
 			if ( pWaitError != NULL ) {
-				xrtSetError(pWaitError);
-				xrtErrorFree(pWaitError);
+				__xrtErrorRestoreOwned(pWaitError);
 			} else {
 				__xrtErrorSetInternal();
 			}
@@ -121011,11 +121418,10 @@ static xfuture* __xrtTaskPoolSubmitBody(
 		} else if ( Stop == XRT_TASK_SUBMIT_WORKER ) {
 			__xrtErrorSetInvalidState();
 		} else if ( pWaitError != NULL ) {
-			xrtSetError(pWaitError);
+			__xrtErrorRestoreOwned(pWaitError);
 		} else {
 			__xrtErrorSetInternal();
 		}
-		xrtErrorFree(pWaitError);
 		return NULL;
 	}
 	if ( !bCancelled ) {
@@ -121445,8 +121851,7 @@ static xwaitresult __xrtTaskPoolWaitUntilCancelBody(
 	(void)xrtMutexUnlock(&pPool->Lock);
 	xrtCancelUnwatch(pWatch);
 	if ( pWaitError != NULL ) {
-		xrtSetError(pWaitError);
-		xrtErrorFree(pWaitError);
+		__xrtErrorRestoreOwned(pWaitError);
 	} else if ( Result == XWAIT_ERROR ) {
 		__xrtErrorSetInternal();
 	}
@@ -122294,10 +122699,9 @@ XRT_API xfuture* xrtFutureFinallyOwned(
 
 #if defined(XRT_FEATURE_VALUE_COLLECTION)
 
-/* 映射合并预检记录新增键、冲突和实际替换。 */
+/* 映射合并预检记录新增键和实际替换。 */
 typedef struct xvaluemergeplan {
 	size_t Missing;
-	bool Conflict;
 	bool Replacement;
 } xvaluemergeplan;
 
@@ -122455,6 +122859,8 @@ static bool __xrtOwnershipBody_ValueArrayExtend(
 		__xrtErrorSetSizeOverflow();
 		return false;
 	}
+	int iResult = __xrtValueArrayTryExtendReserved(pTarget, pSource, iTargetCount, iSourceCount);
+	if ( iResult ) return iResult > 0;
 	if ( iTargetCount == 0 ) {
 		pPrepared = xrtValueClone(pSource);
 		return pPrepared != NULL
@@ -122462,7 +122868,7 @@ static bool __xrtOwnershipBody_ValueArrayExtend(
 			: false;
 	}
 
-	/* 所有写入先落到 COW 准备外壳，完整成功后才替换目标。 */
+	/* 通用路径仍在准备外壳上构造，完整成功后才替换目标。 */
 	pPrepared = xrtValueClone(pTarget);
 	if ( pPrepared == NULL ) {
 		return false;
@@ -122557,6 +122963,7 @@ static bool __xrtValueMapPlan(
 	const xvalue* pTarget,
 	const xvalue* pSource,
 	xvaluetype Type,
+	bool bStrict,
 	xvaluemergeplan* pPlan
 )
 {
@@ -122574,7 +122981,11 @@ static bool __xrtValueMapPlan(
 			? xrtValueIntMapGet(pTarget, Key.Integer)
 			: xrtValueObjectGet(pTarget, Key.String);
 		if ( pExisting != NULL ) {
-			pPlan->Conflict = true;
+			if ( bStrict ) {
+				xrtValueIterEnd(&tIterator);
+				__xrtErrorSetExists();
+				return false;
+			}
 			pPlan->Replacement =
 				pPlan->Replacement || (pExisting != pItem);
 		} else if ( pPlan->Missing == SIZE_MAX ) {
@@ -122631,14 +123042,15 @@ static bool __xrtValueMapMerge(
 )
 {
 	xvaluemergeplan Plan;
-	size_t iTargetCount;
+	size_t iTargetCount, iSourceCount;
 	xvalue* pPrepared;
 
 	if ( !__xrtValueCollectionPair(pTarget, pSource, Type) ||
 		 !__xrtValueMergePolicyValid(Policy) ) {
 		return false;
 	}
-	if ( xrtValueCount(pSource) == 0 ) {
+	iSourceCount = xrtValueCount(pSource);
+	if ( iSourceCount == 0 ) {
 		return true;
 	}
 	if ( pTarget->Data.Backing == pSource->Data.Backing ) {
@@ -122658,11 +123070,12 @@ static bool __xrtValueMapMerge(
 			? __xrtValueCollectionCommit(pTarget, pPrepared)
 			: false;
 	}
-	if ( !__xrtValueMapPlan(pTarget, pSource, Type, &Plan) ) {
-		return false;
-	}
-	if ( (Policy == XVALUE_MERGE_ERROR) && Plan.Conflict ) {
-		__xrtErrorSetExists();
+	/* 严格合并且目标明显较小时反向预检。成功时来源全部是新键，
+	 * 写入仍按来源顺序执行，空 Object 也保留目标的生命周期信息。 */
+	if ( Policy == XVALUE_MERGE_ERROR && iTargetCount <= iSourceCount / 2 ) {
+		if ( !__xrtValueMapPlan(pSource, pTarget, Type, true, &Plan) ) return false;
+		Plan.Missing = iSourceCount;
+	} else if ( !__xrtValueMapPlan(pTarget, pSource, Type, Policy == XVALUE_MERGE_ERROR, &Plan) ) {
 		return false;
 	}
 	if ( (Plan.Missing == 0) &&
@@ -123570,7 +123983,7 @@ static xexecutor* __xrtExecutorCreate(const xexecutorconfig* pConfig,
 		if ( pWorker->Thread == NULL ) {
 			xerror* pFailure = xrtTakeError();
 			__xrtExecutorCreateCleanup(pExecutor);
-			xrtClearError(); xrtSetErrorTake(pFailure);
+			__xrtErrorRestoreOwned(pFailure);
 			return NULL;
 		}
 		pExecutor->StartedThreads++;
@@ -124721,14 +125134,17 @@ static str __xrtStrCopyView(xstrview Text)
 
 
 /* 向输出地址重复写入指定填充视图。 */
-static void __xrtStrWriteFill(str sOutput, size_t iSize, xstrview Fill)
+void __xrtStrWriteFill(str sOutput, size_t iSize, xstrview Fill)
 {
 	size_t iWritten;
 
-	iWritten = Fill.Size < iSize ? Fill.Size : iSize;
-	if ( iWritten != 0 ) {
-		memcpy(sOutput, Fill.Data, iWritten);
+	if ( !iSize ) return;
+	if ( Fill.Size == 1 ) {
+		memset(sOutput, (unsigned char)Fill.Data[0], iSize);
+		return;
 	}
+	iWritten = Fill.Size < iSize ? Fill.Size : iSize;
+	memcpy(sOutput, Fill.Data, iWritten);
 	while ( iWritten < iSize ) {
 		size_t iTake = iWritten < (iSize - iWritten) ?
 			iWritten : iSize - iWritten;
@@ -125100,7 +125516,9 @@ XRT_API size_t xrtStrRFind(xstrview Text, xstrview Part)
 	for ( size_t i = (Text.Size - Part.Size) + 1u; i > 0; i-- ) {
 		size_t iPosition = i - 1u;
 
-		if ( memcmp(Text.Data + iPosition, Part.Data, Part.Size) == 0 ) {
+		if ( Text.Data[iPosition] == Part.Data[0] &&
+			 Text.Data[iPosition + Part.Size - 1u] == Part.Data[Part.Size - 1u] &&
+			 memcmp(Text.Data + iPosition, Part.Data, Part.Size) == 0 ) {
 			return iPosition;
 		}
 	}
@@ -125633,7 +126051,6 @@ XRT_API str xrtStrJoinSized(xstrview Separator, const xstrview* arrText,
 XRT_API str xrtStrRepeat(xstrview Text, size_t iCount)
 {
 	size_t iSize;
-	size_t iWritten;
 	str sResult;
 
 	if ( !__xrtStrViewValid(Text) ) {
@@ -125652,17 +126069,7 @@ XRT_API str xrtStrRepeat(xstrview Text, size_t iCount)
 	if ( sResult == NULL ) {
 		return NULL;
 	}
-	iWritten = iSize == 0 ? 0 : Text.Size;
-	if ( iWritten != 0 ) {
-		memcpy(sResult, Text.Data, iWritten);
-	}
-	while ( iWritten < iSize ) {
-		size_t iTake = iWritten < (iSize - iWritten) ?
-			iWritten : iSize - iWritten;
-
-		memcpy(sResult + iWritten, sResult, iTake);
-		iWritten += iTake;
-	}
+	__xrtStrWriteFill(sResult, iSize, Text);
 	sResult[iSize] = 0;
 	return sResult;
 }
@@ -125705,7 +126112,8 @@ XRT_API str xrtStrReplaceSized(xstrview Text, xstrview Part,
 		if ( (sResult != NULL) && (pOutputSize != NULL) ) *pOutputSize = Text.Size;
 		return sResult;
 	}
-	iMatchCount = xrtStrCount(Text, Part);
+	/* 等长替换的容量就是原长度，省去一次完整的匹配计数。 */
+	iMatchCount = Part.Size == Replacement.Size ? 0 : xrtStrCount(Text, Part);
 	iResultSize = Text.Size;
 	if ( Replacement.Size >= Part.Size ) {
 		size_t iGrowth = Replacement.Size - Part.Size;
@@ -127342,8 +127750,13 @@ XRT_API str xrtPathJoin(cstr sLeft, cstr sRight)
 
 
 /* 比较已经规范化的根；Windows 根按 ASCII 大小写不敏感比较。 */
-static bool __xrtPathRootEqual(xstrview Left, xstrview Right, xpathstyle Style)
+static bool __xrtPathRootEqual(xstrview Left, xstrview Right, xpathstyle Style, xpathroot Kind)
 {
+	/* UNC 子项的根会包含 share 后的分隔符，卷本身可省略它。 */
+	if ( Kind == XPATH_ROOT_UNC ) {
+		if ( __xrtPathIsSep(Left.Data[Left.Size - 1], Style) ) Left.Size--;
+		if ( __xrtPathIsSep(Right.Data[Right.Size - 1], Style) ) Right.Size--;
+	}
 	if ( Left.Size != Right.Size ) {
 		return false;
 	}
@@ -127475,7 +127888,7 @@ XRT_API str xrtPathRelative(xstrview Base, xstrview Target, xpathstyle Style)
 	(void)xrtPathParse(BaseView, Style, &BaseParts);
 	(void)xrtPathParse(TargetView, Style, &TargetParts);
 	if ( (BaseParts.RootKind != TargetParts.RootKind) ||
-		 !__xrtPathRootEqual(BaseParts.Root, TargetParts.Root, Style) ) {
+		 !__xrtPathRootEqual(BaseParts.Root, TargetParts.Root, Style, BaseParts.RootKind) ) {
 		__xrtPathSetError(XERR_VALUE, XPATH_ERROR_ROOT, "relative",
 			"paths have different roots", 0);
 		xrtFree(sBase);
@@ -128171,8 +128584,6 @@ xrt_utf_decode __xrtUtf8Decode(const unsigned char* pText, size_t iSize)
 
 	/* 缺少第二字节时，现有内容仍可能是合法序列前缀。 */
 	if ( iSize < 2u ) {
-		Decode.Status = XUTF_MORE;
-		Decode.Read = iSize;
 		return Decode;
 	}
 	if ( (pText[1] < iSecondMin) || (pText[1] > iSecondMax) ) {
@@ -128183,18 +128594,27 @@ xrt_utf_decode __xrtUtf8Decode(const unsigned char* pText, size_t iSize)
 	Decode.Scalar = (Decode.Scalar << 6) | (uint32)(pText[1] & 0x3Fu);
 
 	/* 后续字节必须连续；错误前的合法前缀就是最大子部件。 */
-	for ( size_t i = 2; i < iNeed; i++ ) {
-		if ( i >= iSize ) {
-			Decode.Status = XUTF_MORE;
-			Decode.Read = iSize;
+	if ( iNeed >= 3u ) {
+		if ( iSize < 3u ) {
 			return Decode;
 		}
-		if ( (pText[i] < 0x80u) || (pText[i] > 0xBFu) ) {
+		if ( (pText[2] & 0xC0u) != 0x80u ) {
 			Decode.Status = XUTF_INVALID;
-			Decode.Read = i;
+			Decode.Read = 2;
 			return Decode;
 		}
-		Decode.Scalar = (Decode.Scalar << 6) | (uint32)(pText[i] & 0x3Fu);
+		Decode.Scalar = (Decode.Scalar << 6) | (uint32)(pText[2] & 0x3Fu);
+	}
+	if ( iNeed == 4u ) {
+		if ( iSize < 4u ) {
+			return Decode;
+		}
+		if ( (pText[3] & 0xC0u) != 0x80u ) {
+			Decode.Status = XUTF_INVALID;
+			Decode.Read = 3;
+			return Decode;
+		}
+		Decode.Scalar = (Decode.Scalar << 6) | (uint32)(pText[3] & 0x3Fu);
 	}
 	Decode.Status = XUTF_OK;
 	Decode.Read = iNeed;
@@ -128726,14 +129146,14 @@ XRT_API bool xrtUtf32Valid(xutf32view Text, size_t* pError)
 
 
 
-/* 统计 UTF-8 标量数。 */
-XRT_API size_t xrtUtf8Count(xstrview Text)
+/* 严格校验并计数。仅带操作名的调用报告首个非法标量的位置。 */
+bool __xrtUtf8Count(xstrview Text, cstr sOperation, size_t* pCount)
 {
 	size_t iPosition = 0;
 	size_t iCount = 0;
 
 	if ( !__xrtUtfViewValid(Text.Data, Text.Size) ) {
-		return XRT_NPOS;
+		return false;
 	}
 	while ( iPosition < Text.Size ) {
 		size_t iAscii = __xrtUtf8AsciiPrefix(
@@ -128750,12 +129170,23 @@ XRT_API size_t xrtUtf8Count(xstrview Text)
 			(const unsigned char*)Text.Data + iPosition, Text.Size - iPosition);
 
 		if ( Decode.Status != XUTF_OK ) {
-			return XRT_NPOS;
+			if ( sOperation ) __xrtUtfSetInvalid(sOperation, iPosition);
+			return false;
 		}
 		iPosition += Decode.Read;
 		iCount++;
 	}
-	return iCount;
+	*pCount = iCount;
+	return true;
+}
+
+
+
+/* 统计 UTF-8 标量数。 */
+XRT_API size_t xrtUtf8Count(xstrview Text)
+{
+	size_t iCount;
+	return __xrtUtf8Count(Text, NULL, &iCount) ? iCount : XRT_NPOS;
 }
 
 
@@ -128764,12 +129195,14 @@ XRT_API size_t xrtUtf8Count(xstrview Text)
 static bool __xrtUtf8Seek(xstrview Text, size_t iIndex, size_t* pOffset,
 	cstr sOperation)
 {
-	size_t iPosition = 0;
-	size_t iCurrent = 0;
+	size_t iPosition;
+	size_t iCurrent;
 
 	if ( !__xrtUtfViewValid(Text.Data, Text.Size) ) {
 		return false;
 	}
+	iPosition = iCurrent = __xrtUtf8AsciiPrefix((cbytes)Text.Data,
+		iIndex < Text.Size ? iIndex : Text.Size);
 	while ( iCurrent < iIndex ) {
 		xrt_utf_decode Decode;
 
@@ -128808,8 +129241,8 @@ XRT_API size_t xrtUtf8Offset(xstrview Text, size_t iIndex)
 /* 把 UTF-8 标量边界上的字节偏移转换为标量索引。 */
 XRT_API size_t xrtUtf8Index(xstrview Text, size_t iOffset)
 {
-	size_t iPosition = 0;
-	size_t iIndex = 0;
+	size_t iPosition;
+	size_t iIndex;
 
 	if ( !__xrtUtfViewValid(Text.Data, Text.Size) ) {
 		return XRT_NPOS;
@@ -128818,6 +129251,7 @@ XRT_API size_t xrtUtf8Index(xstrview Text, size_t iOffset)
 		__xrtErrorSetRange();
 		return XRT_NPOS;
 	}
+	iPosition = iIndex = __xrtUtf8AsciiPrefix((cbytes)Text.Data, iOffset);
 	while ( iPosition < iOffset ) {
 		xrt_utf_decode Decode = __xrtUtf8Decode(
 			(const unsigned char*)Text.Data + iPosition, Text.Size - iPosition);
@@ -130616,35 +131050,6 @@ void __xrtFileInitNativePair(xfile File,
 	#endif
 }
 
-/* Adopt existing handles; newly creating/truncating opens use Alloc before OS IO. */
-xfile __xrtFileTakeNativePair(intptr_t iHandle,
-	intptr_t iControl, uint32 iFlags)
-{
-	xfile File = __xrtFileAlloc();
-	if (File == NULL) {
-		#if defined(_WIN32) || defined(_WIN64)
-			(void)CloseHandle((HANDLE)iHandle);
-			if ((HANDLE)iControl != INVALID_HANDLE_VALUE)
-				(void)CloseHandle((HANDLE)iControl);
-		#else
-			(void)close((int)iHandle);
-		#endif
-		return NULL;
-	}
-	__xrtFileInitNativePair(File, iHandle, iControl, iFlags);
-	return File;
-}
-
-
-
-/* 接管单个原生句柄并创建普通文件对象。 */
-xfile __xrtFileTakeNative(intptr_t iHandle, uint32 iFlags)
-{
-	return __xrtFileTakeNativePair(iHandle, (intptr_t)-1, iFlags);
-}
-
-
-
 /* 返回控制操作使用的原生句柄。 */
 intptr_t __xrtFileControlNative(xfile File)
 {
@@ -131617,7 +132022,7 @@ bool __xrtFilePosixInfo(const struct stat* pNative, xfileinfo* pInfo)
 
 
 /* 查询 POSIX 打开句柄元数据，失败时不修改调用方输出。 */
-static bool __xrtFilePosixStat(int hFile, xfileinfo* pInfo, bool bReport)
+static bool __xrtFilePosixStat(int hFile, xfileinfo* pInfo)
 {
 	struct stat Native;
 	int iResult;
@@ -131626,12 +132031,9 @@ static bool __xrtFilePosixStat(int hFile, xfileinfo* pInfo, bool bReport)
 		iResult = fstat(hFile, &Native);
 	} while ( (iResult != 0) && (errno == EINTR) );
 	if ( iResult != 0 ) {
-		if ( bReport ) {
-			int iCode = errno;
-
-			__xrtFileSetError(XFILE_ERROR_STAT, "stat",
-				"failed to query file metadata", iCode);
-		}
+		int iCode = errno;
+		__xrtFileSetError(XFILE_ERROR_STAT, "stat",
+			"failed to query file metadata", iCode);
 		return false;
 	}
 	return __xrtFilePosixInfo(&Native, pInfo);
@@ -131648,7 +132050,7 @@ static bool __xrtNativeFileStat(ptr pState, xfileinfo* pInfo)
 	#if defined(_WIN32) || defined(_WIN64)
 		return __xrtFileWindowsStat(pNative->Handle, pInfo, true);
 	#else
-		return __xrtFilePosixStat(pNative->Handle, pInfo, true);
+		return __xrtFilePosixStat(pNative->Handle, pInfo);
 	#endif
 }
 
@@ -132945,19 +133347,6 @@ static xfilechange* __xrtAsyncFileChangeCreate(
 
 
 
-/* 创建不带写入偏移语义的文件大小查询结果。 */
-static xfilesize* __xrtAsyncFileSizeCreate(uint64 iSize)
-{
-	xfilesize* pSize = (xfilesize*)xrtMalloc(sizeof(xfilesize));
-
-	if ( pSize != NULL ) {
-		pSize->Size = iSize;
-	}
-	return pSize;
-}
-
-
-
 /* 使用原生 positioned I/O 执行读取，不修改共享文件游标。 */
 static xtaskoutcome __xrtAsyncFileReadTask(
 	xcancel* pCancel,
@@ -133077,8 +133466,7 @@ static xtaskoutcome __xrtAsyncFileSizeTask(
 	xtaskvalue* pResult
 )
 {
-	xfilesize* pSize = __xrtAsyncFileSizeCreate(0);
-	uint64 iSize = 0;
+	xfilesize* pSize = (xfilesize*)xrtMalloc(sizeof(*pSize));
 
 	if ( pSize == NULL ) {
 		return XTASK_FAILED;
@@ -133087,7 +133475,7 @@ static xtaskoutcome __xrtAsyncFileSizeTask(
 		xrtFree(pSize);
 		return XTASK_CANCELLED;
 	}
-	if ( !xrtFileSize(pTask->File->File, &iSize) ) {
+	if ( !xrtFileSize(pTask->File->File, &pSize->Size) ) {
 		xrtFree(pSize);
 		__xrtFileAsyncError(
 			XFILE_ASYNC_ERROR_SIZE,
@@ -133096,7 +133484,6 @@ static xtaskoutcome __xrtAsyncFileSizeTask(
 		);
 		return XTASK_FAILED;
 	}
-	pSize->Size = iSize;
 	pResult->Value = pSize;
 	pResult->Destroy = __xrtFileAsyncValueFree;
 	return XTASK_SUCCESS;
@@ -134696,6 +135083,8 @@ XRT_API bool xrtSpinUnlock(xspinlock* pSpin)
 
 #if defined(XRT_FEATURE_QUEUE_SPSC)
 
+#define XRT_SPSC_COPY_MIN 24u
+
 /* 检查 SPSC 队列公开静态状态是否自洽。 */
 static bool __xrtSPSCQueueValid(const xspscqueue* pQueue)
 {
@@ -135012,8 +135401,19 @@ XRT_API xqueuebatchresult xrtSPSCQueuePushBatch(
 	) {
 		return __xrtQueueBatchResult(XQUEUE_ERROR, 0);
 	}
-	for ( size_t i = 0; i < iPushed; i++ ) {
-		pQueue->Items[(iTail + (uint32)i) & pQueue->Mask] = pItems[i];
+	if ( iPushed >= XRT_SPSC_COPY_MIN ) {
+		size_t iStart = iTail & pQueue->Mask;
+		size_t iFirst = pQueue->Capacity - iStart;
+
+		if ( iFirst > iPushed ) iFirst = iPushed;
+		memcpy(pQueue->Items + iStart, pItems, iFirst * sizeof(ptr));
+		if ( iFirst < iPushed ) {
+			memcpy(pQueue->Items, pItems + iFirst, (iPushed - iFirst) * sizeof(ptr));
+		}
+	} else {
+		for ( size_t i = 0; i < iPushed; i++ ) {
+			pQueue->Items[(iTail + (uint32)i) & pQueue->Mask] = pItems[i];
+		}
 	}
 	__xrtAtomic32StoreValue(
 		&pQueue->Tail.Position.Value,
@@ -135157,11 +135557,25 @@ XRT_API xqueuebatchresult xrtSPSCQueuePopBatch(
 	) {
 		return __xrtQueueBatchResult(XQUEUE_ERROR, 0);
 	}
-	for ( size_t i = 0; i < iPopped; i++ ) {
-		size_t iSlot = (iHead + (uint32)i) & pQueue->Mask;
+	if ( iPopped >= XRT_SPSC_COPY_MIN ) {
+		size_t iStart = iHead & pQueue->Mask;
+		size_t iFirst = pQueue->Capacity - iStart;
 
-		pItems[i] = pQueue->Items[iSlot];
-		pQueue->Items[iSlot] = NULL;
+		if ( iFirst > iPopped ) iFirst = iPopped;
+		memcpy(pItems, pQueue->Items + iStart, iFirst * sizeof(ptr));
+		memset(pQueue->Items + iStart, 0, iFirst * sizeof(ptr));
+		if ( iFirst < iPopped ) {
+			size_t iRest = (iPopped - iFirst) * sizeof(ptr);
+			memcpy(pItems + iFirst, pQueue->Items, iRest);
+			memset(pQueue->Items, 0, iRest);
+		}
+	} else {
+		for ( size_t i = 0; i < iPopped; i++ ) {
+			size_t iSlot = (iHead + (uint32)i) & pQueue->Mask;
+
+			pItems[i] = pQueue->Items[iSlot];
+			pQueue->Items[iSlot] = NULL;
+		}
 	}
 	__xrtAtomic32StoreValue(
 		&pQueue->Head.Position.Value,
@@ -135263,12 +135677,17 @@ XRT_API bool xrtSPSCQueueReset(xspscqueue* pQueue)
 		return false;
 	}
 
-	memset(pQueue->Items, 0, pQueue->Capacity * sizeof(ptr));
+	/* 自有环的已弹出槽位在发布头游标前已清空。外部数组维持原清零行为。 */
+	if ( pQueue->Allocation == NULL ) {
+		memset(pQueue->Items, 0, pQueue->Capacity * sizeof(ptr));
+	}
 	__xrtAtomic32StoreValue(&pQueue->Head.Position.Value, 0u, XMEMORY_RELAXED);
 	__xrtAtomic32StoreValue(&pQueue->Tail.Position.Value, 0u, XMEMORY_RELAXED);
 	__xrtAtomic32StoreValue(&pQueue->Closed.Value, 0u, XMEMORY_RELAXED);
 	return true;
 }
+
+#undef XRT_SPSC_COPY_MIN
 
 #endif
 #endif
@@ -147617,11 +148036,11 @@ static bool __xrtNumberIntegerFormat(
 	xrt_number_format_options Options;
 	xrt_number_format_layout Layout;
 	char sCore[70];
-	uint32 iBase;
-	uint32 iFlags;
+	uint32 iBase = 10u;
+	uint32 iFlags = 0;
 	size_t iCoreSize;
 	size_t iPrefixSize;
-	size_t iGroupWidth;
+	size_t iGroupWidth = 3u;
 
 	if ( !__xrtNumberFormatTarget(sOutput, iCapacity, pOutputSize) ||
 		 !__xrtNumberFormatParse(Format, &Options, sOperation) ) {
@@ -148483,15 +148902,8 @@ static bool __xrtNumberFormatGeneral(
 
 
 
-/* 为最短往返文本补入可选小数点并统一指数大小写。 */
-static size_t __xrtNumberFormatShortestCore(
-	double fValue,
-	bool bAlternate,
-	bool bUpper,
-	char* sOutput,
-	bool* pNegative,
-	bool* pSpecial
-)
+/* 为有限值最短往返文本补入可选小数点。 */
+static size_t __xrtNumberFormatShortestCore(double fValue, bool bAlternate, char* sOutput)
 {
 	char sRaw[48];
 	size_t iRawSize = 0;
@@ -148500,15 +148912,8 @@ static size_t __xrtNumberFormatShortestCore(
 	bool bDot = false;
 
 	(void)xrtNumWrite(fValue, sRaw, sizeof(sRaw), &iRawSize, 0);
-	*pNegative = (__xrtNumberFormatBits(fValue) >> 63u) != 0;
 	if ( (iRawSize != 0) && (sRaw[0] == '-') ) {
 		iStart = 1;
-	}
-	*pSpecial = ((iRawSize - iStart) == 3u) &&
-		((memcmp(sRaw + iStart, "inf", 3) == 0) ||
-		 (memcmp(sRaw + iStart, "nan", 3) == 0));
-	if ( *pSpecial && (memcmp(sRaw + iStart, "nan", 3) == 0) ) {
-		*pNegative = false;
 	}
 	for ( size_t i = iStart; i < iRawSize; i++ ) {
 		if ( sRaw[i] == '.' ) {
@@ -148518,17 +148923,7 @@ static size_t __xrtNumberFormatShortestCore(
 			break;
 		}
 	}
-	if ( *pSpecial && bUpper ) {
-		for ( size_t i = iStart; i < iRawSize; i++ ) {
-			sOutput[i - iStart] =
-				(char)(sRaw[i] - ('a' - 'A'));
-		}
-		return iRawSize - iStart;
-	}
-	if ( bUpper && (iExponent != XRT_NPOS) ) {
-		sRaw[iExponent] = 'E';
-	}
-	if ( bAlternate && !*pSpecial && !bDot ) {
+	if ( bAlternate && !bDot ) {
 		size_t iInsert = iExponent == XRT_NPOS ? iRawSize : iExponent;
 		size_t iPrefix = iInsert - iStart;
 
@@ -148585,8 +148980,7 @@ bool __xrtNumberFormatFloatCore(
 	}
 	if ( (pOptions->Type == 0) && !pOptions->HasPrecision ) {
 		*pCoreSize = __xrtNumberFormatShortestCore(
-			fValue, pOptions->Alternate, false,
-			sCore, pNegative, pSpecial);
+			fValue, pOptions->Alternate, sCore);
 		return true;
 	}
 
@@ -148972,28 +149366,25 @@ XRT_API xstrlist* xrtStrSplit(xstrview Text, xstrview Separator)
 	xstrsplit tSplit;
 	xstrview Item;
 	xstrlist* pList;
-	size_t iCount = 0;
-	size_t iDataSize = 0;
+	size_t iMatches;
+	size_t iDataSize;
 	size_t iIndex = 0;
 	size_t iOffset = 0;
 
 	if ( !xrtStrSplitInit(&tSplit, Text, Separator) ) {
 		return NULL;
 	}
-	while ( xrtStrSplitNext(&tSplit, &Item) ) {
-		if ( (iCount == SIZE_MAX) || (Item.Size == SIZE_MAX) ||
-			 ((Item.Size + 1u) > (SIZE_MAX - iDataSize)) ) {
-			__xrtErrorSetSizeOverflow();
-			return NULL;
-		}
-		iCount++;
-		iDataSize += Item.Size + 1u;
+	/* 分隔符互不重叠。每个分隔符换成一个零字节，末项再补一个。 */
+	iMatches = xrtStrCount(Text, Separator);
+	iDataSize = Text.Size - iMatches * Separator.Size;
+	if ( iMatches >= SIZE_MAX - iDataSize ) {
+		__xrtErrorSetSizeOverflow();
+		return NULL;
 	}
-	pList = xrtStrListAlloc(iCount, iDataSize);
+	pList = xrtStrListAlloc(iMatches + 1u, iDataSize + iMatches + 1u);
 	if ( pList == NULL ) {
 		return NULL;
 	}
-	(void)xrtStrSplitInit(&tSplit, Text, Separator);
 	while ( xrtStrSplitNext(&tSplit, &Item) ) {
 		if ( !xrtStrListWrite(pList, iIndex++, Item, &iOffset) ) {
 			xrtStrListFree(pList);
@@ -149256,9 +149647,7 @@ typedef struct xrt_glob_token {
 	xrt_glob_kind Kind;
 	uint32 Scalar;
 	size_t Begin;
-	size_t End;
 	size_t Next;
-	bool Negated;
 } xrt_glob_token;
 
 
@@ -149338,6 +149727,13 @@ static bool __xrtGlobClass(xstrview Pattern, size_t iBegin,
 	bool bNegated = false;
 	bool bAny = false;
 	bool bMatched = false;
+	uint32 iOther = iText;
+
+	/* 保持原区间和标点顺序，只替换待测字母的大小写。 */
+	if ( (iFlags & XSTR_GLOB_CASE_ASCII) != 0 ) {
+		if ( iText >= 'a' && iText <= 'z' ) iOther = iText - ('a' - 'A');
+		else if ( iText >= 'A' && iText <= 'Z' ) iOther = iText + ('a' - 'A');
+	}
 
 	if ( (iPosition < Pattern.Size) &&
 		((Pattern.Data[iPosition] == '!') || (Pattern.Data[iPosition] == '^')) ) {
@@ -149364,9 +149760,6 @@ static bool __xrtGlobClass(xstrview Pattern, size_t iBegin,
 		if ( (iPosition < Pattern.Size) && (Pattern.Data[iPosition] == '-') &&
 			 ((iPosition + 1u) < Pattern.Size) &&
 			 (Pattern.Data[iPosition + 1u] != ']') ) {
-			uint32 iRangeFirst;
-			uint32 iRangeLast;
-
 			iPosition++;
 			if ( !__xrtGlobScalar(Pattern, &iPosition, &iLast) ) {
 				return false;
@@ -149377,18 +149770,12 @@ static bool __xrtGlobClass(xstrview Pattern, size_t iBegin,
 				return false;
 			}
 			if ( bTest ) {
-				uint32 iValue = __xrtGlobFold(iText, iFlags);
-
-				iRangeFirst = __xrtGlobFold(iFirst, iFlags);
-				iRangeLast = __xrtGlobFold(iLast, iFlags);
 				bMatched = bMatched ||
 					((iText >= iFirst) && (iText <= iLast)) ||
-					((iRangeFirst <= iRangeLast) &&
-					 (iValue >= iRangeFirst) && (iValue <= iRangeLast));
+					((iOther >= iFirst) && (iOther <= iLast));
 			}
 		} else if ( bTest ) {
-			bMatched = bMatched ||
-				(__xrtGlobFold(iText, iFlags) == __xrtGlobFold(iFirst, iFlags));
+			bMatched = bMatched || iText == iFirst || iOther == iFirst;
 		}
 	}
 	__xrtGlobSetPatternError(iBegin, "glob character class is not closed");
@@ -149655,41 +150042,19 @@ static size_t __xrtUtfDistanceRun(xstrview LongText, size_t iLongCount,
 			pRow[j] = iValue;
 			iDiagonal = iAbove;
 		}
+		/* 整个有效带都超限时，后续编辑无法降低代价。间隔检查，
+		 * 让精确距离和通常能命中的短文本不必逐格维护行最小值。 */
+		if ( i > iLimit && i % 32u == 0 ) {
+			size_t j = iBegin;
+			while ( j <= iEnd && pRow[j] > iLimit ) ++j;
+			if ( j > iEnd ) return XRT_NPOS;
+		}
 		if ( iEnd < iShortCount ) {
 			pRow[iEnd + 1u] = iInfinite;
 		}
 	}
 	return pRow[iShortCount] <= iLimit || iLimit == XRT_NPOS ?
 		pRow[iShortCount] : XRT_NPOS;
-}
-
-
-
-/* 在一次遍历中严格校验 UTF-8 并统计标量数。 */
-static bool __xrtUtfDistanceCount(xstrview Text, cstr sOperation,
-	size_t* pCount)
-{
-	size_t iPosition = 0;
-	size_t iCount = 0;
-
-	if ( (Text.Data == NULL) && (Text.Size != 0) ) {
-		__xrtErrorSetInvalidArgument();
-		return false;
-	}
-	while ( iPosition < Text.Size ) {
-		xrt_utf_decode Decode = __xrtUtf8Decode(
-			(const unsigned char*)Text.Data + iPosition,
-			Text.Size - iPosition);
-
-		if ( Decode.Status != XUTF_OK ) {
-			__xrtUtfSetInvalid(sOperation, iPosition);
-			return false;
-		}
-		iPosition += Decode.Read;
-		iCount++;
-	}
-	*pCount = iCount;
-	return true;
 }
 
 
@@ -149712,8 +150077,8 @@ static size_t __xrtUtfDistanceMeasure(xstrview Left, xstrview Right,
 	size_t iDistance;
 
 	*pMaximum = 0;
-	if ( !__xrtUtfDistanceCount(Left, "utf8-distance-left", &iLeftCount) ||
-		 !__xrtUtfDistanceCount(Right, "utf8-distance-right", &iRightCount) ) {
+	if ( !__xrtUtf8Count(Left, "utf8-distance-left", &iLeftCount) ||
+		 !__xrtUtf8Count(Right, "utf8-distance-right", &iRightCount) ) {
 		return XRT_NPOS;
 	}
 	LongText = iLeftCount >= iRightCount ? Left : Right;
@@ -149725,6 +150090,32 @@ static size_t __xrtUtfDistanceMeasure(xstrview Left, xstrview Right,
 	/* 长度差已经超过阈值时不需要分配或进入动态规划。 */
 	if ( (iLimit != XRT_NPOS) && ((iLongCount - iShortCount) > iLimit) ) {
 		return XRT_NPOS;
+	}
+	if ( iLimit == 0 && iShortCount ) {
+		return LongText.Size == ShortText.Size &&
+			!memcmp(LongText.Data, ShortText.Data, ShortText.Size) ? 0 : XRT_NPOS;
+	}
+	/* 校验后，相同的 UTF-8 首字节保证标量等宽。剔除公共前后缀，
+	 * 只给中间部分分配 DP 行，归一化仍用原始长度。 */
+	while ( iShortCount && ShortText.Data[0] == LongText.Data[0] ) {
+		size_t n = __xrtUtf8Decode((cbytes)ShortText.Data, ShortText.Size).Read;
+		if ( n > 1 && memcmp(ShortText.Data, LongText.Data, n) ) break;
+		ShortText.Data += n;
+		LongText.Data += n;
+		ShortText.Size -= n;
+		LongText.Size -= n;
+		--iShortCount;
+		--iLongCount;
+	}
+	while ( iShortCount && ShortText.Data[ShortText.Size - 1] == LongText.Data[LongText.Size - 1] ) {
+		size_t n = 1;
+		while ( ((unsigned char)ShortText.Data[ShortText.Size - n] & 0xC0u) == 0x80u ) ++n;
+		if ( n > LongText.Size || (n > 1 &&
+			 memcmp(ShortText.Data + ShortText.Size - n, LongText.Data + LongText.Size - n, n)) ) break;
+		ShortText.Size -= n;
+		LongText.Size -= n;
+		--iShortCount;
+		--iLongCount;
 	}
 	if ( iShortCount == 0 ) {
 		return iLongCount;
@@ -151253,30 +151644,6 @@ XRT_API size_t xrtPercentDecodeMeasured(
 		bPlusAsSpace,
 		(uint8*)pOutput
 	);
-}
-
-
-
-/* 在已经验证的文本上逐字节比较解码结果。 */
-bool __xrtPercentDecodedEqualBody(
-	xstrview Text,
-	bool bPlusAsSpace,
-	xbytesview Data
-)
-{
-	size_t iInput = 0;
-	size_t iData = 0;
-	uint8 iValue;
-
-	while ( xrtPercentNext(
-		Text, bPlusAsSpace, &iInput, &iValue
-	) == XPERCENT_NEXT_BYTE ) {
-		if ( (iData == Data.Size) || (Data.Data[iData] != iValue) ) {
-			return false;
-		}
-		iData++;
-	}
-	return iData == Data.Size;
 }
 
 
@@ -153681,37 +154048,6 @@ XRT_API bool xrtWsMessageFrameEnd(
 
 #if defined(XRT_FEATURE_HTTP)
 
-/* 返回 uint64 十进制线路文本长度。 */
-size_t __xrtHttpUInt64Size(uint64 iValue)
-{
-	size_t iSize = 1;
-
-	while ( iValue >= UINT64_C(10) ) {
-		iValue /= UINT64_C(10);
-		iSize++;
-	}
-	return iSize;
-}
-
-
-
-/* 写入无符号十进制线路文本。 */
-size_t __xrtHttpUInt64Write(char* sOutput, uint64 iValue)
-{
-	size_t iSize = __xrtHttpUInt64Size(iValue);
-	size_t i = iSize;
-
-	do {
-		sOutput[--i] = (char)(
-			'0' + (char)(iValue % UINT64_C(10))
-		);
-		iValue /= UINT64_C(10);
-	} while ( iValue != 0 );
-	return iSize;
-}
-
-
-
 /* 返回正式状态码对应的静态原因短语，未知状态保持可扩展。 */
 XRT_API xstrview xrtHttpStatusText(uint16 iStatus)
 {
@@ -154041,21 +154377,6 @@ XRT_API bool xrtHttpTokenValid(xstrview Text)
 		if ( !__xrtHttpTokenByte((unsigned char)Text.Data[i]) ) {
 			return false;
 		}
-	}
-	return true;
-}
-
-
-
-/* 验证 Header 查询、删除和空 trailer 查询使用的非空字段名。 */
-bool __xrtHttpLookupNameValid(xstrview Name)
-{
-	if ( !__xrtHttpViewValid(Name) ) {
-		return false;
-	}
-	if ( !xrtHttpTokenValid(Name) ) {
-		__xrtErrorSetValue();
-		return false;
 	}
 	return true;
 }
@@ -154888,22 +155209,6 @@ XRT_API xhttpnext xrtHttpFieldTokenNext(
 {
 	return __xrtHttpFieldTokenNextMode(
 		pFields, iCount, Name, false, pCursor, pToken
-	);
-}
-
-
-
-/* 跨重复同名字段读取字段存在时至少包含一项的 token 列表。 */
-xhttpnext __xrtHttpFieldTokenNextRequired(
-	const xhttpfield* pFields,
-	size_t iCount,
-	xstrview Name,
-	xhttpfieldtokencursor* pCursor,
-	xstrview* pToken
-)
-{
-	return __xrtHttpFieldTokenNextMode(
-		pFields, iCount, Name, true, pCursor, pToken
 	);
 }
 
@@ -156798,89 +157103,6 @@ size_t __xrtHttpParamValueWriteUnchecked(
 		memcpy(pOutput, pParam->Value.Data, pParam->Value.Size);
 	}
 	return pParam->Value.Size;
-}
-
-
-
-/* 向双遍参数 writer 追加一段固定字节。 */
-bool __xrtHttpParamWriterBytes(
-	xrt_http_param_writer* pWriter,
-	const void* pData,
-	size_t iSize
-)
-{
-	if ( pWriter->Size > (SIZE_MAX - iSize) ) {
-		__xrtErrorSetSizeOverflow();
-		return false;
-	}
-	if ( pWriter->Output != NULL ) {
-		memcpy(pWriter->Output + pWriter->Size, pData, iSize);
-	}
-	pWriter->Size += iSize;
-	return true;
-}
-
-
-
-/* 追加参数分隔符、名称和等号。 */
-bool __xrtHttpParamWriterName(
-	xrt_http_param_writer* pWriter,
-	xstrview Name,
-	bool bFirst
-)
-{
-	return (bFirst || __xrtHttpParamWriterBytes(
-		pWriter, ", ", 2u
-	)) && __xrtHttpParamWriterBytes(
-		pWriter, Name.Data, Name.Size
-	) && __xrtHttpParamWriterBytes(pWriter, "=", 1u);
-}
-
-
-
-/* 追加一个规范 quoted-string 参数。 */
-bool __xrtHttpParamWriterQuoted(
-	xrt_http_param_writer* pWriter,
-	xstrview Name,
-	xstrview Value,
-	bool bFirst
-)
-{
-	size_t iQuoted;
-
-	if ( !xrtHttpQuotedWrite(Value, NULL, 0, &iQuoted) ) {
-		return false;
-	}
-	if ( !__xrtHttpParamWriterName(pWriter, Name, bFirst) ) {
-		return false;
-	}
-	if ( pWriter->Size > (SIZE_MAX - iQuoted) ) {
-		__xrtErrorSetSizeOverflow();
-		return false;
-	}
-	if ( pWriter->Output != NULL ) {
-		(void)__xrtHttpQuotedWriteUnchecked(
-			Value, pWriter->Output + pWriter->Size
-		);
-	}
-	pWriter->Size += iQuoted;
-	return true;
-}
-
-
-
-/* 追加一个已经验证的 token 参数。 */
-bool __xrtHttpParamWriterToken(
-	xrt_http_param_writer* pWriter,
-	xstrview Name,
-	xstrview Value,
-	bool bFirst
-)
-{
-	return __xrtHttpParamWriterName(pWriter, Name, bFirst) &&
-		__xrtHttpParamWriterBytes(
-			pWriter, Value.Data, Value.Size
-		);
 }
 
 
@@ -194320,8 +194542,8 @@ XRT_API bool xrtTlsCompressedCertificateEncode(
 
 #if defined(XRT_FEATURE_BUFFER)
 
-/* 把轻量缓冲布局映射为数组字节存储，并验证公开状态。 */
-static bool __xrtBufferArray(const xbuffer* pBuffer, xarray* pArray)
+/* 转换为字节数组，交给公开数组入口校验布局。 */
+static bool __xrtBufferAsArray(const xbuffer* pBuffer, xarray* pArray)
 {
 	if ( (pBuffer == NULL) || (pArray == NULL) ) {
 		__xrtErrorSetInvalidArgument();
@@ -194334,7 +194556,15 @@ static bool __xrtBufferArray(const xbuffer* pBuffer, xarray* pArray)
 	pArray->Count = pBuffer->Size;
 	pArray->Capacity = pBuffer->Capacity;
 	pArray->Alignment = XRT_ARRAY_ALIGNMENT_DEFAULT;
-	return __xrtArrayValid(pArray);
+	return true;
+}
+
+
+
+/* 直接操作存储或调用内部数组函数时，先在这里校验。 */
+static bool __xrtBufferArray(const xbuffer* pBuffer, xarray* pArray)
+{
+	return __xrtBufferAsArray(pBuffer, pArray) && __xrtArrayValid(pArray);
 }
 
 
@@ -194362,7 +194592,7 @@ static bool __xrtBufferSource(
 
 	*pAlias = false;
 	*pOffset = 0;
-	if ( (Data.Data == NULL) && (Data.Size != 0) ) {
+	if ( !__xrtRangeValid(Data.Data, Data.Size) ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
@@ -194533,7 +194763,7 @@ XRT_API bool xrtBufferResize(xbuffer* pBuffer, size_t iSize)
 {
 	xarray tArray;
 
-	if ( !__xrtBufferArray(pBuffer, &tArray) ||
+	if ( !__xrtBufferAsArray(pBuffer, &tArray) ||
 		 !xrtArrayResize(&tArray, iSize) ) {
 		return false;
 	}
@@ -194548,7 +194778,7 @@ XRT_API bool xrtBufferTrim(xbuffer* pBuffer)
 {
 	xarray tArray;
 
-	if ( !__xrtBufferArray(pBuffer, &tArray) ||
+	if ( !__xrtBufferAsArray(pBuffer, &tArray) ||
 		 !xrtArrayTrim(&tArray) ) {
 		return false;
 	}
@@ -194587,7 +194817,7 @@ XRT_API bytes xrtBufferInsertSpace(
 	xarray tArray;
 	bytes pData;
 
-	if ( !__xrtBufferArray(pBuffer, &tArray) ) {
+	if ( !__xrtBufferAsArray(pBuffer, &tArray) ) {
 		return NULL;
 	}
 	pData = (bytes)xrtArrayInsertSpace(&tArray, iOffset, iSize);
@@ -194631,14 +194861,7 @@ XRT_API bool xrtBufferAssign(xbuffer* pBuffer, xbytesview Data)
 /* 复制追加字节视图，允许来源是缓冲自身的有效子视图。 */
 XRT_API bool xrtBufferAppend(xbuffer* pBuffer, xbytesview Data)
 {
-	xarray tArray;
-
-	if ( !__xrtBufferArray(pBuffer, &tArray) ||
-		 !xrtArrayAppend(&tArray, Data.Data, Data.Size) ) {
-		return false;
-	}
-	__xrtBufferSync(pBuffer, &tArray);
-	return true;
+	return xrtBufferWrite(pBuffer, pBuffer ? pBuffer->Size : 0, Data);
 }
 
 
@@ -194646,10 +194869,11 @@ XRT_API bool xrtBufferAppend(xbuffer* pBuffer, xbytesview Data)
 /* 追加一个字节。 */
 XRT_API bool xrtBufferAppendByte(xbuffer* pBuffer, uint8 iByte)
 {
-	return xrtBufferAppend(
-		pBuffer,
-		(xbytesview){ (const unsigned char*)&iByte, 1u }
-	);
+	bytes pTarget = xrtBufferAdd(pBuffer, 1);
+
+	if ( pTarget == NULL ) return false;
+	*pTarget = iByte;
+	return true;
 }
 
 
@@ -194663,7 +194887,7 @@ XRT_API bool xrtBufferInsert(
 {
 	xarray tArray;
 
-	if ( !__xrtBufferArray(pBuffer, &tArray) ||
+	if ( !__xrtBufferAsArray(pBuffer, &tArray) ||
 		 !xrtArrayInsert(&tArray, iOffset, Data.Data, Data.Size) ) {
 		return false;
 	}
@@ -194698,8 +194922,11 @@ XRT_API bool xrtBufferWrite(
 		return false;
 	}
 	iEnd = iOffset + Data.Size;
-	if ( (iEnd > tArray.Count) && !xrtArrayResize(&tArray, iEnd) ) {
-		return false;
+	if ( iEnd > tArray.Count ) {
+		if ( !__xrtArrayReserveValid(&tArray, iEnd) ) return false;
+		/* 被写入的部分无需先清零，只填充旧末尾与写入起点之间的空洞。 */
+		if ( iOffset > tArray.Count ) memset(tArray.Data + tArray.Count, 0, iOffset - tArray.Count);
+		tArray.Count = iEnd;
 	}
 	pSource = bAlias ? tArray.Data + iSourceOffset : Data.Data;
 	memmove(tArray.Data + iOffset, pSource, Data.Size);
@@ -194718,7 +194945,7 @@ XRT_API bool xrtBufferRemove(
 {
 	xarray tArray;
 
-	if ( !__xrtBufferArray(pBuffer, &tArray) ||
+	if ( !__xrtBufferAsArray(pBuffer, &tArray) ||
 		 !xrtArrayRemove(&tArray, iOffset, iSize) ) {
 		return false;
 	}
@@ -237529,25 +237756,11 @@ static bool __xrtUtf8TextValid(xstrview Text, cstr sOperation)
 /* 严格统计 UTF-8 标量并保留首个非法字节位置。 */
 static bool __xrtUtf8TextCount(xstrview Text, cstr sOperation, size_t* pCount)
 {
-	size_t iPosition = 0;
-	size_t iCount = 0;
-
-	if ( (pCount == NULL) || !__xrtUtf8TextValid(Text, sOperation) ) {
-		if ( pCount == NULL ) {
-			__xrtErrorSetInvalidArgument();
-		}
+	if ( Text.Data && Text.Size == SIZE_MAX ) {
+		__xrtErrorSetSizeOverflow();
 		return false;
 	}
-	while ( iPosition < Text.Size ) {
-		xrt_utf_decode Decode = __xrtUtf8Decode(
-			(const unsigned char*)Text.Data + iPosition,
-			Text.Size - iPosition);
-
-		iPosition += Decode.Read;
-		iCount++;
-	}
-	*pCount = iCount;
-	return true;
+	return __xrtUtf8Count(Text, sOperation, pCount);
 }
 
 
@@ -237563,43 +237776,6 @@ static size_t __xrtUtf8NormalizeIndex(size_t iCount, int64 iIndex)
 	}
 	return (uint64)iIndex > (uint64)iCount ?
 		iCount : (size_t)iIndex;
-}
-
-
-
-/* 在已经验证的文本中查找两个标量边界对应的字节位置。 */
-static void __xrtUtf8RangeOffsets(xstrview Text, size_t iStart,
-	size_t iEnd, size_t* pStartByte, size_t* pEndByte)
-{
-	size_t iPosition = 0;
-	size_t iIndex = 0;
-	size_t iStartByte = Text.Size;
-	size_t iEndByte = Text.Size;
-
-	while ( iPosition < Text.Size ) {
-		xrt_utf_decode Decode;
-
-		if ( iIndex == iStart ) {
-			iStartByte = iPosition;
-		}
-		if ( iIndex == iEnd ) {
-			iEndByte = iPosition;
-			break;
-		}
-		Decode = __xrtUtf8Decode(
-			(const unsigned char*)Text.Data + iPosition,
-			Text.Size - iPosition);
-		iPosition += Decode.Read;
-		iIndex++;
-	}
-	if ( iIndex == iStart ) {
-		iStartByte = iPosition;
-	}
-	if ( iIndex == iEnd ) {
-		iEndByte = iPosition;
-	}
-	*pStartByte = iStartByte;
-	*pEndByte = iEndByte;
 }
 
 
@@ -237626,8 +237802,16 @@ static bool __xrtUtf8RangeResolve(xstrview Text, int64 iStart,
 	} else {
 		iEndIndex = iStartIndex + (size_t)iCount;
 	}
-	__xrtUtf8RangeOffsets(Text, iStartIndex, iEndIndex,
-		&iStartByte, &iEndByte);
+	/* 已验证的 ASCII 视图可直接用标量索引。其余只走到所需边界。 */
+	if ( iTextCount == Text.Size ) {
+		iStartByte = iStartIndex;
+		iEndByte = iEndIndex;
+	} else {
+		iStartByte = xrtUtf8Offset(Text, iStartIndex);
+		xstrview Tail = { Text.Data + iStartByte, Text.Size - iStartByte };
+		iEndByte = iEndIndex == iTextCount ? Text.Size :
+			iStartByte + xrtUtf8Offset(Tail, iEndIndex - iStartIndex);
+	}
 	pRange->Data = Text.Data != NULL ? Text.Data + iStartByte : NULL;
 	pRange->Size = iEndByte - iStartByte;
 	return true;
@@ -237819,30 +238003,6 @@ static bool __xrtUtf8PadPlan(xstrview Text, size_t iWidth,
 
 
 
-/* 高效写出从填充文本开头循环的指定字节数。 */
-static void __xrtUtf8PadWrite(char* sOutput, size_t iBytes, xstrview Fill)
-{
-	size_t iWholeBytes = iBytes - (iBytes % Fill.Size);
-	size_t iWritten = 0;
-
-	if ( iWholeBytes != 0 ) {
-		memcpy(sOutput, Fill.Data, Fill.Size);
-		iWritten = Fill.Size;
-		while ( iWritten < iWholeBytes ) {
-			size_t iTake = iWritten < (iWholeBytes - iWritten) ?
-				iWritten : iWholeBytes - iWritten;
-
-			memcpy(sOutput + iWritten, sOutput, iTake);
-			iWritten += iTake;
-		}
-	}
-	if ( iWritten < iBytes ) {
-		memcpy(sOutput + iWritten, Fill.Data, iBytes - iWritten);
-	}
-}
-
-
-
 /* 按标量宽度创建填充后的 UTF-8 字符串。 */
 static str __xrtUtf8Pad(xstrview Text, size_t iWidth,
 	xstrview Fill, int iMode, size_t* pOutputSize)
@@ -237865,11 +238025,11 @@ static str __xrtUtf8Pad(xstrview Text, size_t iWidth,
 		__xrtErrorSetOutOfMemory();
 		return NULL;
 	}
-	__xrtUtf8PadWrite(sResult, Plan.LeftBytes, Plan.Fill);
+	__xrtStrWriteFill(sResult, Plan.LeftBytes, Plan.Fill);
 	if ( Text.Size != 0 ) {
 		memcpy(sResult + Plan.LeftBytes, Text.Data, Text.Size);
 	}
-	__xrtUtf8PadWrite(sResult + Plan.LeftBytes + Text.Size,
+	__xrtStrWriteFill(sResult + Plan.LeftBytes + Text.Size,
 		Plan.RightBytes, Plan.Fill);
 	sResult[Plan.OutputBytes] = 0;
 	if ( pOutputSize != NULL ) *pOutputSize = Plan.OutputBytes;
@@ -238010,17 +238170,17 @@ static size_t __xrtUtf8Find(xstrview Text, xstrview Part,
 		__xrtErrorSetRange();
 		return XRT_NPOS;
 	}
-	iStartByte = xrtUtf8Offset(Text, iStart);
+	iStartByte = iTextCount == Text.Size ? iStart : xrtUtf8Offset(Text, iStart);
 	if ( iStartByte == XRT_NPOS ) {
 		return XRT_NPOS;
 	}
 	iFound = bCaseInsensitive ?
 		xrtStrCaseFind(Text, Part, iStartByte) :
 		xrtStrFind(Text, Part, iStartByte);
-	if ( iFound == XRT_NPOS ) {
-		return XRT_NPOS;
-	}
-	return xrtUtf8Index(Text, iFound);
+	if ( iFound == XRT_NPOS || iTextCount == Text.Size ) return iFound;
+	/* 已知起点的标量索引，只统计本次搜索越过的前缀。 */
+	xstrview Prefix = { Text.Data + iStartByte, iFound - iStartByte };
+	return iStart + xrtUtf8Count(Prefix);
 }
 
 
@@ -244388,7 +244548,10 @@ XRT_API double xrtMathTrunc(double fValue)
 /* 按 shader 风格返回位于 [0, 1) 的小数部分。 */
 XRT_API double xrtMathFract(double fValue)
 {
-	return fValue - floor(fValue);
+	double fPart = (double)(fValue - floor(fValue));
+
+	/* Tiny negative values can round up to the excluded endpoint. */
+	return fPart == 1.0 ? 1.0 - DBL_EPSILON / FLT_RADIX : fPart;
 }
 
 
@@ -244581,8 +244744,12 @@ XRT_API bool xrtMathNear(double fLeft, double fRight,
 	/* Opposite signs can make both the difference and relative threshold
 	 * overflow to infinity, turning an out-of-range comparison into true. */
 	if ( signbit(fLeft) != signbit(fRight) ) {
-		if ( (fAbsoluteTolerance >= fAbsoluteLeft) &&
-			 (fAbsoluteTolerance - fAbsoluteLeft >= fAbsoluteRight) ) {
+		double fSmall = xrtMathMin(fAbsoluteLeft, fAbsoluteRight);
+
+		/* Round the sum once, independently of argument order. */
+		if ( (fAbsoluteTolerance > DBL_MAX) ||
+			 ((fScale <= fAbsoluteTolerance) && (fSmall <= DBL_MAX - fScale) &&
+			  ((double)(fScale + fSmall) <= fAbsoluteTolerance)) ) {
 			return true;
 		}
 		if ( fRelativeTolerance == 0.0 ) {
@@ -250763,7 +250930,7 @@ static void __xrtTaskGroupCreateFailed(xtaskgroup* pGroup)
 	pGroup->Busy = 0;
 	xrtPromiseDestroy(pPromise);
 	__xrtTaskGroupRelease(pGroup);
-	xrtClearError(); xrtSetErrorTake(pError);
+	__xrtErrorRestoreOwned(pError);
 }
 
 
@@ -251286,30 +251453,18 @@ XRT_API xfuture* xrtTaskGroupStart(
 		return NULL;
 	}
 	pFuture = pProc(pData);
+	if ( pFuture && __xrtTaskGroupCommit(pItem, pFuture) ) return pFuture;
+
+	pError = xrtTakeError();
 	if ( pFuture == NULL ) {
-		pError = xrtTakeError();
 		__xrtTaskGroupAbort(pItem);
-		if ( pError != NULL ) {
-			xrtSetError(pError);
-			xrtErrorFree(pError);
-		} else {
-			__xrtErrorSetInternal();
-		}
-		return NULL;
-	}
-	if ( !__xrtTaskGroupCommit(pItem, pFuture) ) {
-		pError = xrtTakeError();
+	} else {
 		(void)xrtFutureCancel(pFuture);
 		xrtFutureDestroy(pFuture);
-		if ( pError != NULL ) {
-			xrtSetError(pError);
-			xrtErrorFree(pError);
-		} else {
-			__xrtErrorSetInternal();
-		}
-		return NULL;
 	}
-	return pFuture;
+	if ( pError ) __xrtErrorRestoreOwned(pError);
+	else __xrtErrorSetInternal();
+	return NULL;
 }
 
 
@@ -251854,8 +252009,7 @@ static xfuture* __xrtTaskGroupPoolFinish(
 	xrtCancelDestroy(pGroupCancel);
 	if ( pFuture == NULL ) {
 		if ( pError != NULL ) {
-			xrtSetError(pError);
-			xrtErrorFree(pError);
+			__xrtErrorRestoreOwned(pError);
 		} else {
 			__xrtErrorSetInternal();
 		}
@@ -251882,7 +252036,6 @@ static xfuture* __xrtTaskGroupPoolSubmit(
 	xcancel* pCombined = NULL;
 	xcancelwatch* pWatch = NULL;
 	xfuture* pFuture;
-	xerror* pError;
 
 	if ( (pGroup == NULL) || (pPool == NULL) || (pProc == NULL) ) {
 		__xrtErrorSetInvalidArgument();
@@ -251919,16 +252072,7 @@ static xfuture* __xrtTaskGroupPoolSubmit(
 		pCombined
 	);
 	if ( pWatch == NULL ) {
-		pError = xrtTakeError();
-		xrtCancelDestroy(pCombined);
-		xrtCancelDestroy(pGroupCancel);
-		if ( pError != NULL ) {
-			xrtSetError(pError);
-			xrtErrorFree(pError);
-		} else {
-			__xrtErrorSetInternal();
-		}
-		return NULL;
+		return __xrtTaskGroupPoolFinish(NULL, NULL, pCombined, pGroupCancel);
 	}
 	tStart.Cancel = pCombined;
 	pFuture = xrtTaskGroupStart(
@@ -284498,15 +284642,8 @@ XRT_API str xrtTimeFormat(xtime iTime, int iOffset, xstrview Format)
 /* 自定义格式解析期间保存字段存在性和待验证派生值。 */
 typedef struct __xrt_time_parse_state {
 	xdatetime Value;
-	bool HasYear;
-	bool HasMonth;
-	bool HasDay;
-	bool HasHour24;
-	bool HasHour12;
-	bool HasAMPM;
-	bool HasWeekday;
-	bool HasYearDay;
-	bool HasQuarter;
+	int ShortYear;
+	int Hour12;
 	int AMPM;
 	int Weekday;
 	int YearDay;
@@ -284567,30 +284704,6 @@ static bool __xrtTimeParseDigits(xstrview Text, size_t* pPosition,
 
 
 
-/* 解析一到最大宽度位数字，供无填充数字占位符使用。 */
-static bool __xrtTimeParseVariableDigits(xstrview Text, size_t* pPosition,
-	int iMaximum, int* pValue)
-{
-	size_t iPosition = *pPosition;
-	int iValue = 0;
-	int iCount = 0;
-
-	while ( (iPosition < Text.Size) && (iCount < iMaximum) &&
-		 (Text.Data[iPosition] >= '0') && (Text.Data[iPosition] <= '9') ) {
-		iValue = (iValue * 10) + (int)(Text.Data[iPosition] - '0');
-		iPosition++;
-		iCount++;
-	}
-	if ( iCount == 0 ) {
-		return false;
-	}
-	*pPosition = iPosition;
-	*pValue = iValue;
-	return true;
-}
-
-
-
 /* 解析完整有符号年份；紧邻数字占位符时固定消费四位。 */
 static bool __xrtTimeParseYear(xstrview Text, size_t* pPosition,
 	bool bFourDigits, int64* pYear)
@@ -284641,28 +284754,79 @@ static bool __xrtTimeParseYear(xstrview Text, size_t* pPosition,
 
 
 
-/* 判断格式当前位置是否紧邻另一个数字占位符。 */
-static bool __xrtTimeNextTokenNumeric(xstrview Format, size_t iPosition)
+/* 读取紧邻的数字宽度。负数表示无填充，零表示数字段结束。 */
+static int __xrtTimeNumericWidth(xstrview Format, size_t* pPos)
 {
-	char iToken;
-	size_t iTokenPosition;
+	char c;
+	if ( *pPos == Format.Size ) return 0;
+	c = Format.Data[(*pPos)++];
+	if ( c != '%' ) return (c >= '0' && c <= '9') ? 1 : 0;
+	if ( *pPos == Format.Size ) return 0;
+	c = Format.Data[(*pPos)++];
+	switch ( c ) {
+		case '-':
+			if ( *pPos == Format.Size ) return 0;
+			return __xrtTimeNoPadTokenValid(Format.Data[(*pPos)++]) ? -1 : 0;
+		case 'Y': case 'F': return 4;
+		case 'j': case 'f': return 3;
+		case 'w': case 'q': return 1;
+		case 'y': case 'T': case 'R': return 2;
+		default: return __xrtTimeNoPadTokenValid(c) ? 2 : 0;
+	}
+}
 
-	if ( (iPosition + 1) >= Format.Size || (Format.Data[iPosition] != '%') ) {
-		return false;
+
+
+/* 两位拆分可能把后面的分隔符当成 %e 的空格或年份符号。
+ * 仅在有歧义时核对该字段及其后一个分隔符，不回溯整段格式。 */
+static bool __xrtTimePrefixFits(xstrview Text, size_t pos, xstrview Format, size_t next, char token)
+{
+	if ( token == 'e' ) {
+		int day;
+		++pos;
+		if ( !__xrtTimeParseDigits(Text, &pos, 1, &day) ) return false;
+	} else {
+		int64 year;
+		size_t look = next;
+		bool fixed = token == 'Y' && __xrtTimeNumericWidth(Format, &look) != 0;
+		if ( !__xrtTimeParseYear(Text, &pos, fixed, &year) ) return false;
+		if ( token == 'F' ) return pos < Text.Size && Text.Data[pos] == '-';
 	}
-	iTokenPosition = iPosition + 1;
-	if ( (Format.Data[iTokenPosition] == '-') ||
-		 (Format.Data[iTokenPosition] == ':') ) {
-		iTokenPosition++;
+	if ( next == Format.Size ) return pos == Text.Size;
+	return pos < Text.Size && (Format.Data[next] == '%' || Text.Data[pos] == Format.Data[next]);
+}
+
+
+
+/* 每段连续数字只扫描一次。扣除固定宽度后，不猜测混合宽度的拆分。 */
+static int __xrtTimeNoPadWidth(xstrview Text, size_t iText,
+	xstrview Format, size_t iFormat, size_t* pEnd)
+{
+	size_t iEnd = iText;
+	size_t iFields = 1;
+	size_t iDigits;
+	int iWidth;
+
+	while ( iEnd < Text.Size && Text.Data[iEnd] >= '0' && Text.Data[iEnd] <= '9' ) ++iEnd;
+	*pEnd = iEnd;
+	iDigits = iEnd - iText;
+	while ( (iWidth = __xrtTimeNumericWidth(Format, &iFormat)) != 0 ) {
+		char c = Format.Data[iFormat - 1];
+		if ( iWidth < 0 ) {
+			++iFields;
+			continue;
+		}
+		if ( iEnd < Text.Size && (iDigits == iFields || iDigits == iFields * 2) &&
+			((c == 'e' && Text.Data[iEnd] == ' ') ||
+			 (iWidth == 4 && (Text.Data[iEnd] == '-' || Text.Data[iEnd] == '+'))) &&
+			(iDigits < iFields + (size_t)iWidth ||
+			 __xrtTimePrefixFits(Text, iEnd, Format, iFormat, c)) ) break;
+		if ( (size_t)iWidth > iDigits ) return 0;
+		iDigits -= (size_t)iWidth;
+		if ( c == 'F' || c == 'R' || c == 'T' ) break;
 	}
-	if ( iTokenPosition >= Format.Size ) {
-		return false;
-	}
-	iToken = Format.Data[iTokenPosition];
-	return (iToken == 'y') || (iToken == 'm') || (iToken == 'd') ||
-		(iToken == 'H') || (iToken == 'I') || (iToken == 'M') ||
-		(iToken == 'S') || (iToken == 'f') || (iToken == 'w') ||
-		(iToken == 'j') || (iToken == 'q');
+	if ( iDigits == iFields ) return 1;
+	return iDigits == iFields * 2 ? 2 : 0;
 }
 
 
@@ -284769,223 +284933,106 @@ static bool __xrtTimeParseOffset(xstrview Text, size_t* pPosition,
 
 
 
-/* 解析一个格式占位符并更新字段状态。 */
-static bool __xrtTimeParseToken(xstrview Text, size_t* pTextPosition,
-	xstrview Format, size_t iFormatPosition, char iToken, bool bColon, bool bNoPad,
+/* -1 表示字段未出现。偏移总是整分钟，其余字段非负。 */
+static bool __xrtTimeAcceptField(int* pField, int iValue)
+{
+	if ( *pField != -1 && *pField != iValue ) return false;
+	*pField = iValue;
+	return true;
+}
+
+
+
+static bool __xrtTimeReadField(xstrview Text, size_t* pPosition,
+	int iWidth, int* pField)
+{
+	int iValue;
+	return __xrtTimeParseDigits(Text, pPosition, iWidth, &iValue) &&
+		__xrtTimeAcceptField(pField, iValue);
+}
+
+
+
+/* 单字段和复合占位符共享相同的冲突检查。 */
+static bool __xrtTimeParseToken(xstrview Text, size_t* pPos,
+	xstrview Format, size_t iFormatPosition, char iToken, bool bColon, int iWidth,
 	__xrt_time_parse_state* pState)
 {
+	xdatetime* pDate = &pState->Value;
+	int64 iYear;
 	int iValue;
 
 	switch ( iToken ) {
 		case '%':
-			if ( (*pTextPosition >= Text.Size) ||
-				 (Text.Data[*pTextPosition] != '%') ) {
-				return false;
-			}
-			(*pTextPosition)++;
-			break;
+			return *pPos < Text.Size && Text.Data[(*pPos)++] == '%';
 		case 'Y':
-			if ( !__xrtTimeParseYear(Text, pTextPosition,
-				__xrtTimeNextTokenNumeric(Format, iFormatPosition),
-				&pState->Value.Year) ) {
-				return false;
-			}
-			pState->HasYear = true;
-			break;
+		case 'F':
+			if ( !__xrtTimeParseYear(Text, pPos, iToken == 'Y' &&
+					__xrtTimeNumericWidth(Format, &iFormatPosition) != 0, &iYear) ||
+				 iYear == 0 || (pDate->Year && pDate->Year != iYear) ) return false;
+			pDate->Year = iYear;
+			if ( iToken == 'Y' ) return true;
+			return *pPos < Text.Size && Text.Data[(*pPos)++] == '-' &&
+				__xrtTimeReadField(Text, pPos, 2, &pDate->Month) &&
+				*pPos < Text.Size && Text.Data[(*pPos)++] == '-' &&
+				__xrtTimeReadField(Text, pPos, 2, &pDate->Day);
 		case 'y':
-			if ( !__xrtTimeParseDigits(Text, pTextPosition, 2, &iValue) ) {
-				return false;
-			}
-			pState->Value.Year = 2000 + iValue;
-			pState->HasYear = true;
-			break;
+			return __xrtTimeReadField(Text, pPos, 2, &pState->ShortYear);
 		case 'm':
-			if ( !(bNoPad ?
-				__xrtTimeParseVariableDigits(Text, pTextPosition, 2,
-					&pState->Value.Month) :
-				__xrtTimeParseDigits(Text, pTextPosition, 2,
-					&pState->Value.Month)) ) {
-				return false;
-			}
-			pState->HasMonth = true;
-			break;
+			return __xrtTimeReadField(Text, pPos, iWidth, &pDate->Month);
 		case 'b':
-			if ( !__xrtTimeParseMonthName(Text, pTextPosition, false, false,
-				&pState->Value.Month) ) {
-				return false;
-			}
-			pState->HasMonth = true;
-			break;
 		case 'B':
-			if ( !__xrtTimeParseMonthName(Text, pTextPosition, true, false,
-				&pState->Value.Month) ) {
-				return false;
-			}
-			pState->HasMonth = true;
-			break;
-		case 'd':
-			if ( !(bNoPad ?
-				__xrtTimeParseVariableDigits(Text, pTextPosition, 2,
-					&pState->Value.Day) :
-				__xrtTimeParseDigits(Text, pTextPosition, 2,
-					&pState->Value.Day)) ) {
-				return false;
-			}
-			pState->HasDay = true;
-			break;
+			return __xrtTimeParseMonthName(Text, pPos, iToken == 'B', false, &iValue) &&
+				__xrtTimeAcceptField(&pDate->Month, iValue);
 		case 'e':
-			if ( bNoPad ) {
-				if ( !__xrtTimeParseVariableDigits(Text, pTextPosition, 2,
-					&pState->Value.Day) ) {
-					return false;
-				}
-			} else if ( (*pTextPosition < Text.Size) &&
-				 (Text.Data[*pTextPosition] == ' ') ) {
-				(*pTextPosition)++;
-				if ( !__xrtTimeParseDigits(Text, pTextPosition, 1,
-					&pState->Value.Day) ) {
-					return false;
-				}
-			} else if ( !__xrtTimeParseDigits(Text, pTextPosition, 2, &pState->Value.Day) ) {
-				return false;
+			if ( iWidth == 2 && *pPos < Text.Size && Text.Data[*pPos] == ' ' ) {
+				(*pPos)++;
+				return __xrtTimeReadField(Text, pPos, 1, &pDate->Day);
 			}
-			pState->HasDay = true;
-			break;
+			return __xrtTimeReadField(Text, pPos, iWidth, &pDate->Day);
+		case 'd':
+			return __xrtTimeReadField(Text, pPos, iWidth, &pDate->Day);
 		case 'H':
-			if ( !(bNoPad ?
-				__xrtTimeParseVariableDigits(Text, pTextPosition, 2,
-					&pState->Value.Hour) :
-				__xrtTimeParseDigits(Text, pTextPosition, 2,
-					&pState->Value.Hour)) ) {
-				return false;
-			}
-			pState->HasHour24 = true;
-			break;
+			return __xrtTimeReadField(Text, pPos, iWidth, &pDate->Hour);
 		case 'I':
-			if ( !(bNoPad ?
-				__xrtTimeParseVariableDigits(Text, pTextPosition, 2,
-					&pState->Value.Hour) :
-				__xrtTimeParseDigits(Text, pTextPosition, 2,
-					&pState->Value.Hour)) ) {
-				return false;
-			}
-			pState->HasHour12 = true;
-			break;
+			return __xrtTimeReadField(Text, pPos, iWidth, &pState->Hour12);
 		case 'M':
-			if ( !(bNoPad ?
-				__xrtTimeParseVariableDigits(Text, pTextPosition, 2,
-					&pState->Value.Minute) :
-				__xrtTimeParseDigits(Text, pTextPosition, 2,
-					&pState->Value.Minute)) ) {
-				return false;
-			}
-			break;
+			return __xrtTimeReadField(Text, pPos, iWidth, &pDate->Minute);
 		case 'S':
-			if ( !(bNoPad ?
-				__xrtTimeParseVariableDigits(Text, pTextPosition, 2,
-					&pState->Value.Second) :
-				__xrtTimeParseDigits(Text, pTextPosition, 2,
-					&pState->Value.Second)) ) {
-				return false;
-			}
-			break;
+			return __xrtTimeReadField(Text, pPos, iWidth, &pDate->Second);
 		case 'f':
-			if ( !__xrtTimeParseDigits(Text, pTextPosition, 3,
-				&pState->Value.Millisecond) ) {
-				return false;
-			}
-			break;
+			return __xrtTimeReadField(Text, pPos, 3, &pDate->Millisecond);
 		case 'p':
 		case 'P':
-			if ( (Text.Size - *pTextPosition) < 2 ) {
-				return false;
-			}
-			if ( __xrtTimeTextCaseEqual(Text.Data + *pTextPosition, 2, "AM") ) {
-				pState->AMPM = 0;
-			} else if ( __xrtTimeTextCaseEqual(Text.Data + *pTextPosition, 2, "PM") ) {
-				pState->AMPM = 1;
-			} else {
-				return false;
-			}
-			*pTextPosition += 2;
-			pState->HasAMPM = true;
-			break;
+			if ( Text.Size - *pPos < 2 ) return false;
+			if ( __xrtTimeTextCaseEqual(Text.Data + *pPos, 2, "AM") ) iValue = 0;
+			else if ( __xrtTimeTextCaseEqual(Text.Data + *pPos, 2, "PM") ) iValue = 1;
+			else return false;
+			*pPos += 2;
+			return __xrtTimeAcceptField(&pState->AMPM, iValue);
 		case 'a':
-			if ( !__xrtTimeParseWeekName(Text, pTextPosition, false, false,
-				&pState->Weekday) ) {
-				return false;
-			}
-			pState->HasWeekday = true;
-			break;
 		case 'A':
-			if ( !__xrtTimeParseWeekName(Text, pTextPosition, true, false,
-				&pState->Weekday) ) {
-				return false;
-			}
-			pState->HasWeekday = true;
-			break;
+			return __xrtTimeParseWeekName(Text, pPos, iToken == 'A', false, &iValue) &&
+				__xrtTimeAcceptField(&pState->Weekday, iValue);
 		case 'w':
-			if ( !__xrtTimeParseDigits(Text, pTextPosition, 1,
-				&pState->Weekday) ) {
-				return false;
-			}
-			pState->HasWeekday = true;
-			break;
+			return __xrtTimeReadField(Text, pPos, 1, &pState->Weekday);
 		case 'j':
-			if ( !__xrtTimeParseDigits(Text, pTextPosition, 3,
-				&pState->YearDay) ) {
-				return false;
-			}
-			pState->HasYearDay = true;
-			break;
+			return __xrtTimeReadField(Text, pPos, 3, &pState->YearDay);
 		case 'q':
-			if ( !__xrtTimeParseDigits(Text, pTextPosition, 1,
-				&pState->Quarter) ) {
-				return false;
-			}
-			pState->HasQuarter = true;
-			break;
+			return __xrtTimeReadField(Text, pPos, 1, &pState->Quarter);
 		case 'z':
-			if ( !__xrtTimeParseOffset(Text, pTextPosition, bColon,
-				&pState->Value.Offset) ) {
-				return false;
-			}
-			break;
-		case 'F':
-			if ( !__xrtTimeParseYear(Text, pTextPosition, false, &pState->Value.Year) ||
-				 (*pTextPosition >= Text.Size) || (Text.Data[(*pTextPosition)++] != '-') ||
-				 !__xrtTimeParseDigits(Text, pTextPosition, 2, &pState->Value.Month) ||
-				 (*pTextPosition >= Text.Size) || (Text.Data[(*pTextPosition)++] != '-') ||
-				 !__xrtTimeParseDigits(Text, pTextPosition, 2,
-					&pState->Value.Day) ) {
-				return false;
-			}
-			pState->HasYear = pState->HasMonth = pState->HasDay = true;
-			break;
+			return __xrtTimeParseOffset(Text, pPos, bColon, &iValue) &&
+				__xrtTimeAcceptField(&pDate->Offset, iValue);
 		case 'T':
-			if ( !__xrtTimeParseDigits(Text, pTextPosition, 2, &pState->Value.Hour) ||
-				 (*pTextPosition >= Text.Size) || (Text.Data[(*pTextPosition)++] != ':') ||
-				 !__xrtTimeParseDigits(Text, pTextPosition, 2, &pState->Value.Minute) ||
-				 (*pTextPosition >= Text.Size) || (Text.Data[(*pTextPosition)++] != ':') ||
-				 !__xrtTimeParseDigits(Text, pTextPosition, 2,
-					&pState->Value.Second) ) {
-				return false;
-			}
-			pState->HasHour24 = true;
-			break;
 		case 'R':
-			if ( !__xrtTimeParseDigits(Text, pTextPosition, 2, &pState->Value.Hour) ||
-				 (*pTextPosition >= Text.Size) || (Text.Data[(*pTextPosition)++] != ':') ||
-				 !__xrtTimeParseDigits(Text, pTextPosition, 2,
-					&pState->Value.Minute) ) {
-				return false;
-			}
-			pState->HasHour24 = true;
-			break;
+			if ( !__xrtTimeReadField(Text, pPos, 2, &pDate->Hour) ||
+				 *pPos >= Text.Size || Text.Data[(*pPos)++] != ':' ||
+				 !__xrtTimeReadField(Text, pPos, 2, &pDate->Minute) ) return false;
+			return iToken == 'R' || (*pPos < Text.Size && Text.Data[(*pPos)++] == ':' &&
+				__xrtTimeReadField(Text, pPos, 2, &pDate->Second));
 		default:
 			return false;
 	}
-	return true;
 }
 
 
@@ -284997,14 +285044,17 @@ static bool __xrtTimeParseFormat(xstrview Text, xstrview Format,
 	__xrt_time_parse_state tState;
 	size_t iTextPosition = 0;
 	size_t iFormatPosition = 0;
+	size_t iDigitsEnd = 0;
+	int iNoPadWidth = 0;
 	xtime iTime;
 	xdatetime tCanonical;
 
 	memset(&tState, 0, sizeof(tState));
 	*pFormatValid = true;
-	tState.Value.Year = 1970;
-	tState.Value.Month = 1;
-	tState.Value.Day = 1;
+	tState.Value.Month = tState.Value.Day = tState.Value.Hour = -1;
+	tState.Value.Minute = tState.Value.Second = tState.Value.Millisecond = -1;
+	tState.Value.Offset = tState.ShortYear = tState.Hour12 = tState.AMPM = -1;
+	tState.Weekday = tState.YearDay = tState.Quarter = -1;
 	tState.Value.IsDST = -1;
 	while ( iFormatPosition < Format.Size ) {
 		char iByte = Format.Data[iFormatPosition++];
@@ -285054,30 +285104,37 @@ static bool __xrtTimeParseFormat(xstrview Text, xstrview Format,
 			*pFormatValid = false;
 			return false;
 		}
+		if ( bNoPad && iTextPosition >= iDigitsEnd ) {
+			iNoPadWidth = __xrtTimeNoPadWidth(Text, iTextPosition, Format,
+				iFormatPosition, &iDigitsEnd);
+			if ( iNoPadWidth == 0 ) return false;
+		}
 		if ( !__xrtTimeParseToken(Text, &iTextPosition, Format,
-			iFormatPosition, iToken, bColon, bNoPad, &tState) ) {
+			iFormatPosition, iToken, bColon, bNoPad ? iNoPadWidth : 2, &tState) ) {
 			return false;
 		}
 	}
 	if ( iTextPosition != Text.Size ) {
 		return false;
 	}
-	if ( tState.HasHour12 ) {
-		if ( !tState.HasAMPM || (tState.Value.Hour < 1) || (tState.Value.Hour > 12) ) {
+	if ( !tState.Value.Year ) {
+		tState.Value.Year = tState.ShortYear < 0 ? 1970 : 2000 + tState.ShortYear;
+	} else if ( tState.ShortYear >= 0 ) {
+		int iSuffix = (int)(tState.Value.Year % 100);
+		if ( (iSuffix < 0 ? -iSuffix : iSuffix) != tState.ShortYear ) return false;
+	}
+	/* 24 小时字段已给出时，可单独核对 12 小时数或上下午。 */
+	if ( tState.Hour12 >= 0 ) {
+		int iPeriod = tState.AMPM >= 0 ? tState.AMPM : tState.Value.Hour / 12;
+		if ( (tState.AMPM < 0 && tState.Value.Hour < 0) ||
+			 tState.Hour12 < 1 || tState.Hour12 > 12 ||
+			 !__xrtTimeAcceptField(&tState.Value.Hour, tState.Hour12 % 12 + iPeriod * 12) )
 			return false;
-		}
-		if ( (tState.AMPM == 1) && (tState.Value.Hour != 12) ) {
-			tState.Value.Hour += 12;
-		} else if ( (tState.AMPM == 0) && (tState.Value.Hour == 12) ) {
-			tState.Value.Hour = 0;
-		}
-	} else if ( tState.HasAMPM ) {
+	} else if ( tState.AMPM >= 0 &&
+		(tState.Value.Hour < 0 || tState.Value.Hour / 12 != tState.AMPM) ) {
 		return false;
 	}
-	if ( tState.HasHour24 && tState.HasHour12 ) {
-		return false;
-	}
-	if ( tState.HasYearDay ) {
+	if ( tState.YearDay >= 0 ) {
 		int iMonth = 1;
 		int iDay = tState.YearDay;
 
@@ -285089,32 +285146,26 @@ static bool __xrtTimeParseFormat(xstrview Text, xstrview Format,
 			iDay -= xrtDaysInMonth(tState.Value.Year, iMonth);
 			iMonth++;
 		}
-		if ( (tState.HasMonth && (tState.Value.Month != iMonth)) ||
-			 (tState.HasDay && (tState.Value.Day != iDay)) ) {
-			return false;
-		}
-		tState.Value.Month = iMonth;
-		tState.Value.Day = iDay;
-		tState.HasMonth = true;
-		tState.HasDay = true;
+		if ( !__xrtTimeAcceptField(&tState.Value.Month, iMonth) ||
+			 !__xrtTimeAcceptField(&tState.Value.Day, iDay) ) return false;
 	}
-	if ( tState.HasQuarter ) {
-		if ( (tState.Quarter < 1) || (tState.Quarter > 4) ) {
-			return false;
-		}
-		if ( tState.HasMonth ) {
-			if ( (((tState.Value.Month - 1) / 3) + 1) != tState.Quarter ) {
-				return false;
-			}
-		} else {
-			tState.Value.Month = ((tState.Quarter - 1) * 3) + 1;
-		}
+	if ( tState.Quarter >= 0 ) {
+		if ( tState.Quarter < 1 || tState.Quarter > 4 ) return false;
+		if ( tState.Value.Month < 0 ) tState.Value.Month = (tState.Quarter - 1) * 3 + 1;
+		else if ( (tState.Value.Month - 1) / 3 + 1 != tState.Quarter ) return false;
 	}
+	if ( tState.Value.Month < 0 ) tState.Value.Month = 1;
+	if ( tState.Value.Day < 0 ) tState.Value.Day = 1;
+	if ( tState.Value.Hour < 0 ) tState.Value.Hour = 0;
+	if ( tState.Value.Minute < 0 ) tState.Value.Minute = 0;
+	if ( tState.Value.Second < 0 ) tState.Value.Second = 0;
+	if ( tState.Value.Millisecond < 0 ) tState.Value.Millisecond = 0;
+	if ( tState.Value.Offset == -1 ) tState.Value.Offset = 0;
 	if ( (__xrtTimeMakeValue(&tState.Value, &iTime) != __XRT_TIME_MAKE_OK) ||
 		 !xrtTimeSplitAt(iTime, tState.Value.Offset, &tCanonical) ) {
 		return false;
 	}
-	if ( tState.HasWeekday && (tState.Weekday != tCanonical.Weekday) ) {
+	if ( tState.Weekday >= 0 && (tState.Weekday != tCanonical.Weekday) ) {
 		return false;
 	}
 	*pDateTime = tCanonical;
@@ -287368,7 +287419,7 @@ static xwalkerroraction __xrtWalkHandleError(
 	}
 	if ( (pOptions->OnError == NULL) || !__xrtWalkRecoverable(pFailure) ) {
 		if ( pFailure != NULL ) {
-			__xrtErrorSetOwned(pFailure);
+			__xrtErrorRestoreOwned(pFailure);
 		}
 		return XWALK_ERROR_ABORT;
 	}
@@ -287384,9 +287435,9 @@ static xwalkerroraction __xrtWalkHandleError(
 	if ( Action == XWALK_ERROR_ABORT ) {
 		if ( pReplacement != NULL ) {
 			xrtErrorFree(pFailure);
-			__xrtErrorSetOwned(pReplacement);
+			__xrtErrorRestoreOwned(pReplacement);
 		} else if ( pFailure != NULL ) {
-			__xrtErrorSetOwned(pFailure);
+			__xrtErrorRestoreOwned(pFailure);
 		}
 	} else {
 		xrtErrorFree(pFailure);
@@ -287401,10 +287452,7 @@ static xwalkerroraction __xrtWalkHandleError(
 static bool __xrtWalkFinish(bool bSuccess, xerror* pPrevious)
 {
 	if ( bSuccess ) {
-		xrtClearError();
-		if ( pPrevious != NULL ) {
-			__xrtErrorSetOwned(pPrevious);
-		}
+		__xrtErrorRestoreOwned(pPrevious);
 	} else {
 		xrtErrorFree(pPrevious);
 	}
@@ -287467,12 +287515,12 @@ static bool __xrtWalkCleanup(__xrt_walk_stack* pStack, bool bFailure)
 	pStack->Capacity = 0;
 	if ( bFailure && (pSaved != NULL) ) {
 		xrtErrorFree(pCloseError);
-		__xrtErrorSetOwned(pSaved);
+		__xrtErrorRestoreOwned(pSaved);
 	} else if ( pCloseError != NULL ) {
 		xrtErrorFree(pSaved);
-		__xrtErrorSetOwned(pCloseError);
+		__xrtErrorRestoreOwned(pCloseError);
 	} else if ( pSaved != NULL ) {
-		__xrtErrorSetOwned(pSaved);
+		__xrtErrorRestoreOwned(pSaved);
 	}
 	return bResult;
 }
@@ -287562,7 +287610,7 @@ static xwalkcontrol __xrtWalkEmit(const __xrt_walk_frame* pFrame,
 	if ( Control == XWALK_ERROR ) {
 		xrtErrorFree(pBefore);
 		if ( pAfter != NULL ) {
-			__xrtErrorSetOwned(pAfter);
+			__xrtErrorRestoreOwned(pAfter);
 		} else {
 			__xrtWalkError(XERR_INTERNAL, XWALK_ERROR_CALLBACK, "callback",
 				"the file walk callback failed without setting an error");
@@ -287571,7 +287619,7 @@ static xwalkcontrol __xrtWalkEmit(const __xrt_walk_frame* pFrame,
 	}
 	xrtErrorFree(pAfter);
 	if ( pBefore != NULL ) {
-		__xrtErrorSetOwned(pBefore);
+		__xrtErrorRestoreOwned(pBefore);
 	}
 	return Control;
 }
@@ -296119,8 +296167,7 @@ XRT_API xvfsdisk xrtVfsDiskCreate(cstr sPhysicalRoot, uint32 iAccess)
 		xerror* pBefore = xrtTakeError();
 
 		(void)xrtRootClose(Root);
-		xrtClearError();
-		if ( pBefore != NULL ) __xrtErrorSetOwned(pBefore);
+		__xrtErrorRestoreOwned(pBefore);
 		return NULL;
 	}
 	Disk->RefCount = 1;
@@ -296145,8 +296192,7 @@ XRT_API void xrtVfsDiskDestroy(xvfsdisk Disk)
 	if ( (Disk == NULL) || (xrtRefRelease(&Disk->RefCount) != 0) ) return;
 	pBefore = xrtTakeError();
 	(void)xrtRootClose(Disk->Root);
-	xrtClearError();
-	if ( pBefore != NULL ) __xrtErrorSetOwned(pBefore);
+	__xrtErrorRestoreOwned(pBefore);
 	xrtFree(Disk);
 }
 
@@ -298404,8 +298450,7 @@ static void __xrtVfsPackReleaseMembers(struct xvfs_pack_impl* pPack,
 		xerror* pBefore = xrtTakeError();
 
 		(void)xrtClose(pPack->Source);
-		xrtClearError();
-		if ( pBefore != NULL ) __xrtErrorSetOwned(pBefore);
+		__xrtErrorRestoreOwned(pBefore);
 	}
 }
 
@@ -299211,7 +299256,6 @@ XRT_API bool xrtFifoCreate(cstr sPath, uint32 iMode)
 #define XRT_MEMPOOL_LARGE_EMPTY	0u
 #define XRT_MEMPOOL_LARGE_USED		1u
 #define XRT_MEMPOOL_LARGE_DELETED	2u
-#define XRT_MEMPOOL_PAGE_SORT_BATCH	64u
 
 
 
@@ -299503,52 +299547,6 @@ static int __xrtMemPoolPageCompare(const void* pLeft, const void* pRight)
 
 
 
-/* Pages 的有序前缀长度；末尾最多保留固定数量的未排序新页。 */
-static size_t __xrtMemPoolPageSortedCount(const xmempool* pPool)
-{
-	uint32 iPending = (pPool->Flags & XRT_MEMPOOL_FLAG_PAGE_PENDING_MASK) >>
-		XRT_MEMPOOL_FLAG_PAGE_PENDING_SHIFT;
-
-	return pPool->PageCount - (size_t)iPending;
-}
-
-
-
-/* 将未排序页数编码在内部 Flags 的高位，避免改变公开池对象布局。 */
-static void __xrtMemPoolPagePendingSet(xmempool* pPool, uint32 iPending)
-{
-	pPool->Flags = (pPool->Flags & ~XRT_MEMPOOL_FLAG_PAGE_PENDING_MASK) |
-		(iPending << XRT_MEMPOOL_FLAG_PAGE_PENDING_SHIFT);
-}
-
-
-
-/*
-	把新页先追加到一个有界乱序尾部；达到批量阈值才排序全部索引。
-	这避免了每次扩页都搬移已有指针，同时查找只额外线性检查很小的尾部。
-*/
-static void __xrtMemPoolPageInsert(xmempool* pPool, xpoolpage* pPage)
-{
-	uint32 iPending = (pPool->Flags & XRT_MEMPOOL_FLAG_PAGE_PENDING_MASK) >>
-		XRT_MEMPOOL_FLAG_PAGE_PENDING_SHIFT;
-
-	pPool->Pages[pPool->PageCount] = pPage;
-	pPool->PageCount++;
-	iPending++;
-	if ( iPending >= XRT_MEMPOOL_PAGE_SORT_BATCH ) {
-		qsort(
-			pPool->Pages,
-			pPool->PageCount,
-			sizeof(xpoolpage*),
-			__xrtMemPoolPageCompare
-		);
-		iPending = 0;
-	}
-	__xrtMemPoolPagePendingSet(pPool, iPending);
-}
-
-
-
 /* 在页回收后从所有尺寸类重建全局地址索引。 */
 static void __xrtMemPoolPageRebuild(xmempool* pPool)
 {
@@ -299571,53 +299569,12 @@ static void __xrtMemPoolPageRebuild(xmempool* pPool)
 		);
 	}
 	pPool->PageCount = iCount;
-	__xrtMemPoolPagePendingSet(pPool, 0);
-}
-
-
-
-/* 通过有序页区间查找池化小块所属页。 */
-static xpoolpage* __xrtMemPoolFindPage(const xmempool* pPool, const void* pMemory)
-{
-	size_t iLeft = 0;
-	size_t iSorted = __xrtMemPoolPageSortedCount(pPool);
-	size_t iRight = iSorted;
-	uintptr_t iValue = (uintptr_t)pMemory;
-	xpoolpage* pPage;
-	uintptr_t iBase;
-
-	/* 新页尚未批量排序时，最多扫描固定数量以保持查找有界。 */
-	for ( size_t i = iSorted; i < pPool->PageCount; i++ ) {
-		pPage = pPool->Pages[i];
-		iBase = (uintptr_t)pPage->Memory;
-		if ( (iValue >= iBase) && ((iValue - iBase) < pPage->MemorySize) ) {
-			return pPage;
-		}
-	}
-	while ( iLeft < iRight ) {
-		size_t iMiddle = iLeft + ((iRight - iLeft) / 2);
-
-		if ( (uintptr_t)pPool->Pages[iMiddle]->Memory <= iValue ) {
-			iLeft = iMiddle + 1;
-		} else {
-			iRight = iMiddle;
-		}
-	}
-	if ( iLeft == 0 ) {
-		return NULL;
-	}
-	pPage = pPool->Pages[iLeft - 1];
-	iBase = (uintptr_t)pPage->Memory;
-	if ( (iValue - iBase) >= pPage->MemorySize ) {
-		return NULL;
-	}
-	return pPage;
 }
 
 
 
 /* 从一个尺寸类分配小块并同步全局页索引。 */
-static ptr __xrtMemPoolAllocSmall(xmempool* pPool, size_t iClass, bool bZero)
+static ptr __xrtMemPoolAllocSmall(xmempool* pPool, size_t iClass)
 {
 	xpool* pClass = &pPool->Buckets[iClass].Pool;
 	size_t iOldPageCount = pClass->PageCount;
@@ -299638,12 +299595,13 @@ static ptr __xrtMemPoolAllocSmall(xmempool* pPool, size_t iClass, bool bZero)
 	) {
 		return NULL;
 	}
-	pMemory = __xrtPoolAllocObject(pClass, bZero, &pPage);
+	pMemory = __xrtPoolAllocObject(pClass, false, &pPage);
 	if ( pMemory == NULL ) {
 		return NULL;
 	}
 	if ( pClass->PageCount > iOldPageCount ) {
-		__xrtMemPoolPageInsert(pPool, pPage);
+		__xrtPoolIndexInsert(pPool->Pages, pPool->PageCount, pPage);
+		pPool->PageCount++;
 	}
 	pPool->LiveCount++;
 	pPool->LiveBytes += pClass->ItemSize;
@@ -299663,8 +299621,7 @@ static ptr __xrtMemPoolAllocSmall(xmempool* pPool, size_t iClass, bool bZero)
 static ptr __xrtMemPoolAllocLarge(
 	xmempool* pPool,
 	size_t iSize,
-	size_t iAlignment,
-	bool bZero
+	size_t iAlignment
 )
 {
 	size_t iAllocationSize;
@@ -299697,9 +299654,6 @@ static ptr __xrtMemPoolAllocLarge(
 	if ( !__xrtPoolAlignAfter(pRaw, iAlignment, &pUser) ) {
 		xrtFree(pRaw);
 		return NULL;
-	}
-	if ( bZero ) {
-		memset(pUser, 0, iSize);
 	}
 	__xrtMemPoolLargeInsert(pPool, pUser, pRaw, iSize, iAlignment);
 	pPool->LiveCount++;
@@ -299886,9 +299840,9 @@ XRT_API ptr xrtMemPoolAllocAligned(xmempool* pPool, size_t iSize, size_t iAlignm
 	}
 	if ( (iAlignment <= XRT_POOL_ALIGNMENT_DEFAULT) && (iSize <= pPool->Cutoff) ) {
 		iClass = (iSize - 1) / XRT_MEMPOOL_CLASS_STEP;
-		return __xrtMemPoolAllocSmall(pPool, iClass, false);
+		return __xrtMemPoolAllocSmall(pPool, iClass);
 	}
-	return __xrtMemPoolAllocLarge(pPool, iSize, iAlignment, false);
+	return __xrtMemPoolAllocLarge(pPool, iSize, iAlignment);
 }
 
 
@@ -299912,7 +299866,7 @@ XRT_API ptr xrtMemPoolRealloc(xmempool* pPool, ptr pMemory, size_t iSize)
 	if ( !__xrtMemPoolCanMutate(pPool, "memory.realloc") ) {
 		return NULL;
 	}
-	pPage = __xrtMemPoolFindPage(pPool, pMemory);
+	pPage = __xrtPoolIndexFind(pPool->Pages, pPool->PageCount, pMemory, NULL);
 	if ( (pPage != NULL) && xrtPoolPageOwns(pPage, pMemory) ) {
 		iOldSize = ((xpool*)pPage->Parent)->ItemSize;
 		iAlignment = XRT_POOL_ALIGNMENT_DEFAULT;
@@ -299960,6 +299914,7 @@ XRT_API bool xrtMemPoolFree(xmempool* pPool, ptr pMemory)
 	xpool* pClass;
 	size_t iOldPageCount;
 	size_t iUsable;
+	size_t iPosition;
 
 	if ( pMemory == NULL ) {
 		__xrtErrorSetInvalidArgument();
@@ -299968,16 +299923,17 @@ XRT_API bool xrtMemPoolFree(xmempool* pPool, ptr pMemory)
 	if ( !__xrtMemPoolCanMutate(pPool, "memory.free") ) {
 		return false;
 	}
-	pPage = __xrtMemPoolFindPage(pPool, pMemory);
+	pPage = __xrtPoolIndexFind(pPool->Pages, pPool->PageCount, pMemory, &iPosition);
 	if ( pPage != NULL ) {
 		pClass = (xpool*)pPage->Parent;
 		iOldPageCount = pClass->PageCount;
 		iUsable = pClass->ItemSize;
-		if ( !xrtPoolFree(pClass, pMemory) ) {
+		if ( !__xrtPoolFreeObject(pClass, pMemory, pPage) ) {
 			return false;
 		}
 		if ( pClass->PageCount != iOldPageCount ) {
-			__xrtMemPoolPageRebuild(pPool);
+			__xrtPoolIndexRemove(pPool->Pages, pPool->PageCount, iPosition);
+			pPool->PageCount--;
 		}
 		pPool->LiveCount--;
 		pPool->LiveBytes -= iUsable;
@@ -300009,7 +299965,7 @@ XRT_API size_t xrtMemPoolSize(const xmempool* pPool, const void* pMemory)
 	if ( (pPool == NULL) || (pMemory == NULL) ) {
 		return 0;
 	}
-	pPage = __xrtMemPoolFindPage(pPool, pMemory);
+	pPage = __xrtPoolIndexFind(pPool->Pages, pPool->PageCount, pMemory, NULL);
 	if ( (pPage != NULL) && xrtPoolPageOwns(pPage, pMemory) ) {
 		return ((xpool*)pPage->Parent)->ItemSize;
 	}
@@ -300041,7 +299997,7 @@ XRT_API bool xrtMemPoolMark(xmempool* pPool, ptr pMemory)
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	pPage = __xrtMemPoolFindPage(pPool, pMemory);
+	pPage = __xrtPoolIndexFind(pPool->Pages, pPool->PageCount, pMemory, NULL);
 	if ( pPage != NULL ) {
 		return xrtPoolPageMark(pPage, pMemory);
 	}
@@ -300189,7 +300145,7 @@ XRT_API size_t xrtMemPoolTrim(xmempool* pPool, size_t iRetainEmptyPerClass)
 	for ( size_t i = 0; i < pPool->ClassCount; i++ ) {
 		iFreed += xrtPoolTrim(&pPool->Buckets[i].Pool, iRetainEmptyPerClass);
 	}
-	__xrtMemPoolPageRebuild(pPool);
+	if ( iFreed ) __xrtMemPoolPageRebuild(pPool);
 	return iFreed;
 }
 
@@ -301103,13 +301059,14 @@ void __xrtIoError(
 
 /* 回调没有提供错误时补充 IO 层上下文。 */
 static void __xrtIoFallback(
-	const xerror* pPrevious,
+	xerror* pPrevious,
 	xioerror Code,
 	cstr sOperation,
 	cstr sMessage
 )
 {
-	if ( (xrtGetError() == NULL) || (xrtGetError() == pPrevious) ) {
+	xrtErrorFree(pPrevious);
+	if ( xrtGetError() == NULL ) {
 		__xrtIoError(XERR_IO, Code, sOperation, sMessage);
 	}
 }
@@ -301569,7 +301526,7 @@ XRT_API bool xrtReaderRead(
 )
 {
 	size_t iDone = 0;
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( (pReader == NULL) ||
 		 !__xrtRangeValid(pReader, sizeof(*pReader)) ||
@@ -301601,7 +301558,7 @@ XRT_API bool xrtReaderRead(
 		}
 		return true;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( !pReader->Ops.Read(pReader->Context, pBuffer, iRequest, &iDone) ) {
 		__xrtIoFallback(
 			pPrevious,
@@ -301611,6 +301568,7 @@ XRT_API bool xrtReaderRead(
 		);
 		return false;
 	}
+	__xrtErrorCallbackSuccess(pPrevious);
 	if ( iDone > iRequest ) {
 		__xrtIoError(
 			XERR_INTERNAL,
@@ -301880,7 +301838,7 @@ XRT_API bool xrtReaderSeek(
 {
 	uint64 iResult;
 	int64 iPhysicalOffset = iOffset;
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( (pReader == NULL) ||
 		 ((Origin != XSEEK_START) &&
@@ -301912,7 +301870,7 @@ XRT_API bool xrtReaderSeek(
 		}
 		iPhysicalOffset--;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( !pReader->Ops.Seek(
 		pReader->Context,
 		iPhysicalOffset,
@@ -301927,6 +301885,7 @@ XRT_API bool xrtReaderSeek(
 		);
 		return false;
 	}
+	__xrtErrorCallbackSuccess(pPrevious);
 	pReader->AtEnd = false;
 	pReader->HasPending = false;
 	if ( pPosition != NULL ) {
@@ -301941,7 +301900,7 @@ XRT_API bool xrtReaderSeek(
 XRT_API bool xrtReaderTell(xreader* pReader, uint64* pPosition)
 {
 	uint64 iResult;
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( (pReader == NULL) || (pPosition == NULL) ||
 		 !__xrtIoUint64Output(
@@ -301963,7 +301922,7 @@ XRT_API bool xrtReaderTell(xreader* pReader, uint64* pPosition)
 		);
 		return false;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( !pReader->Ops.Tell(pReader->Context, &iResult) ) {
 		__xrtIoFallback(
 			pPrevious,
@@ -301973,6 +301932,7 @@ XRT_API bool xrtReaderTell(xreader* pReader, uint64* pPosition)
 		);
 		return false;
 	}
+	__xrtErrorCallbackSuccess(pPrevious);
 	if ( pReader->HasPending ) {
 		if ( iResult == 0u ) {
 			__xrtIoError(XERR_INTERNAL, XIO_ERROR_TELL, "tell", "reader position precedes pending byte");
@@ -301990,7 +301950,7 @@ XRT_API bool xrtReaderTell(xreader* pReader, uint64* pPosition)
 XRT_API bool xrtReaderSize(xreader* pReader, uint64* pSize)
 {
 	uint64 iResult;
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( (pReader == NULL) || (pSize == NULL) ||
 		 !__xrtIoUint64Output(
@@ -302012,7 +301972,7 @@ XRT_API bool xrtReaderSize(xreader* pReader, uint64* pSize)
 		);
 		return false;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( !pReader->Ops.Size(pReader->Context, &iResult) ) {
 		__xrtIoFallback(
 			pPrevious,
@@ -302022,6 +301982,7 @@ XRT_API bool xrtReaderSize(xreader* pReader, uint64* pSize)
 		);
 		return false;
 	}
+	__xrtErrorCallbackSuccess(pPrevious);
 	*pSize = iResult;
 	return true;
 }
@@ -302056,12 +302017,12 @@ XRT_API bool xrtReaderEOF(const xreader* pReader)
 XRT_API bool xrtReaderDestroy(xreader* pReader)
 {
 	bool bResult = true;
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( pReader == NULL ) {
 		return true;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( (pReader->Ops.Close != NULL) &&
 		 !pReader->Ops.Close(pReader->Context) ) {
 		__xrtIoFallback(
@@ -302071,6 +302032,8 @@ XRT_API bool xrtReaderDestroy(xreader* pReader)
 			"reader close failed"
 		);
 		bResult = false;
+	} else {
+		__xrtErrorCallbackSuccess(pPrevious);
 	}
 	xrtFree(pReader);
 	return bResult;
@@ -302087,7 +302050,7 @@ XRT_API bool xrtWriterWrite(
 )
 {
 	size_t iDone = 0;
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( (pWriter == NULL) ||
 		 !__xrtRangeValid(pWriter, sizeof(*pWriter)) ||
@@ -302108,7 +302071,7 @@ XRT_API bool xrtWriterWrite(
 	if ( iRequest == 0u ) {
 		return true;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( !pWriter->Ops.Write(
 		pWriter->Context,
 		pBuffer,
@@ -302123,6 +302086,7 @@ XRT_API bool xrtWriterWrite(
 		);
 		return false;
 	}
+	__xrtErrorCallbackSuccess(pPrevious);
 	if ( iDone > iRequest ) {
 		__xrtIoError(
 			XERR_INTERNAL,
@@ -302204,7 +302168,7 @@ XRT_API bool xrtWriterSeek(
 )
 {
 	uint64 iResult;
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( (pWriter == NULL) ||
 		 ((Origin != XSEEK_START) &&
@@ -302229,7 +302193,7 @@ XRT_API bool xrtWriterSeek(
 		);
 		return false;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( !pWriter->Ops.Seek(
 		pWriter->Context,
 		iOffset,
@@ -302244,6 +302208,7 @@ XRT_API bool xrtWriterSeek(
 		);
 		return false;
 	}
+	__xrtErrorCallbackSuccess(pPrevious);
 	if ( pPosition != NULL ) {
 		*pPosition = iResult;
 	}
@@ -302256,7 +302221,7 @@ XRT_API bool xrtWriterSeek(
 XRT_API bool xrtWriterTell(xwriter* pWriter, uint64* pPosition)
 {
 	uint64 iResult;
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( (pWriter == NULL) || (pPosition == NULL) ||
 		 !__xrtIoUint64Output(
@@ -302278,7 +302243,7 @@ XRT_API bool xrtWriterTell(xwriter* pWriter, uint64* pPosition)
 		);
 		return false;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( !pWriter->Ops.Tell(pWriter->Context, &iResult) ) {
 		__xrtIoFallback(
 			pPrevious,
@@ -302288,6 +302253,7 @@ XRT_API bool xrtWriterTell(xwriter* pWriter, uint64* pPosition)
 		);
 		return false;
 	}
+	__xrtErrorCallbackSuccess(pPrevious);
 	*pPosition = iResult;
 	return true;
 }
@@ -302298,7 +302264,7 @@ XRT_API bool xrtWriterTell(xwriter* pWriter, uint64* pPosition)
 XRT_API bool xrtWriterSize(xwriter* pWriter, uint64* pSize)
 {
 	uint64 iResult;
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( (pWriter == NULL) || (pSize == NULL) ||
 		 !__xrtIoUint64Output(
@@ -302320,7 +302286,7 @@ XRT_API bool xrtWriterSize(xwriter* pWriter, uint64* pSize)
 		);
 		return false;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( !pWriter->Ops.Size(pWriter->Context, &iResult) ) {
 		__xrtIoFallback(
 			pPrevious,
@@ -302330,6 +302296,7 @@ XRT_API bool xrtWriterSize(xwriter* pWriter, uint64* pSize)
 		);
 		return false;
 	}
+	__xrtErrorCallbackSuccess(pPrevious);
 	*pSize = iResult;
 	return true;
 }
@@ -302355,7 +302322,7 @@ XRT_API bool xrtWriterCanSize(const xwriter* pWriter)
 /* 显式刷新 Writer，没有回调时为空操作。 */
 XRT_API bool xrtWriterFlush(xwriter* pWriter)
 {
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( pWriter == NULL ) {
 		__xrtErrorSetInvalidArgument();
@@ -302364,7 +302331,7 @@ XRT_API bool xrtWriterFlush(xwriter* pWriter)
 	if ( pWriter->Ops.Flush == NULL ) {
 		return true;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( !pWriter->Ops.Flush(pWriter->Context) ) {
 		__xrtIoFallback(
 			pPrevious,
@@ -302374,6 +302341,7 @@ XRT_API bool xrtWriterFlush(xwriter* pWriter)
 		);
 		return false;
 	}
+	__xrtErrorCallbackSuccess(pPrevious);
 	return true;
 }
 
@@ -302383,12 +302351,12 @@ XRT_API bool xrtWriterFlush(xwriter* pWriter)
 XRT_API bool xrtWriterDestroy(xwriter* pWriter)
 {
 	bool bResult = true;
-	const xerror* pPrevious;
+	xerror* pPrevious;
 
 	if ( pWriter == NULL ) {
 		return true;
 	}
-	pPrevious = xrtGetError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( (pWriter->Ops.Close != NULL) &&
 		 !pWriter->Ops.Close(pWriter->Context) ) {
 		__xrtIoFallback(
@@ -302398,6 +302366,8 @@ XRT_API bool xrtWriterDestroy(xwriter* pWriter)
 			"writer close failed"
 		);
 		bResult = false;
+	} else {
+		__xrtErrorCallbackSuccess(pPrevious);
 	}
 	xrtFree(pWriter);
 	return bResult;
@@ -302851,7 +302821,7 @@ static void __xrtIoFileCleanup(xfile File)
 
 	(void)xrtClose(File);
 	if ( pSaved != NULL ) {
-		__xrtErrorSetOwned(pSaved);
+		__xrtErrorRestoreOwned(pSaved);
 	}
 }
 
@@ -304673,8 +304643,7 @@ XRT_API bool xrtJsonQuoteWrite(
 	}
 	Bridge.Write = pWrite;
 	Bridge.UserData = pUserData;
-	pPrevious = xrtErrorRef(xrtGetError());
-	xrtClearError();
+	pPrevious = xrtTakeError();
 	Result = __xrtJsonEscapeWrite(
 		Text,
 		iFlags,
@@ -304684,7 +304653,7 @@ XRT_API bool xrtJsonQuoteWrite(
 		&iErrorOffset
 	);
 	if ( Result == XJSON_ESCAPE_OK ) {
-		__xrtErrorSetOwned(pPrevious);
+		__xrtErrorRestoreOwned(pPrevious);
 		return true;
 	}
 	xrtErrorFree(pPrevious);
@@ -305294,8 +305263,7 @@ static bool __xrtTextValueParserEmit(
 	xtextvalueevent* pEvent
 )
 {
-	const xerror* pPrevious;
-	xerror* pHeld;
+	xerror* pPrevious;
 	xtextvaluevisitaction Action;
 
 	if ( pParser->Visitor == NULL ) {
@@ -305305,19 +305273,18 @@ static bool __xrtTextValueParserEmit(
 		pEvent->Raw.Data = pParser->Text.Data + pEvent->Location.Offset;
 		pEvent->Raw.Size = pParser->Offset - pEvent->Location.Offset;
 	}
-	pPrevious = xrtGetError();
-	pHeld = xrtErrorRef(pPrevious);
+	pPrevious = __xrtErrorCallbackBegin();
 	Action = pParser->Visitor(pEvent, pParser->VisitorData);
 	if ( Action == XTEXT_VALUE_VISIT_NEXT ) {
-		xrtErrorFree(pHeld);
+		__xrtErrorCallbackSuccess(pPrevious);
 		return true;
 	}
 	if ( Action == XTEXT_VALUE_VISIT_STOP ) {
-		xrtErrorFree(pHeld);
+		__xrtErrorCallbackSuccess(pPrevious);
 		pParser->Stopped = true;
 		return false;
 	}
-	if ( xrtGetError() == pPrevious ) {
+	if ( xrtGetError() == NULL ) {
 		__xrtTextValueLocationError(
 			pParser,
 			XERR_STATE,
@@ -305326,7 +305293,7 @@ static bool __xrtTextValueParserEmit(
 			&pEvent->Location
 		);
 	}
-	xrtErrorFree(pHeld);
+	xrtErrorFree(pPrevious);
 	return false;
 }
 
@@ -306651,7 +306618,7 @@ xvalue* __xrtJsonReadBudget(
 	if ( Result != XTEXT_VALUE_VISIT_DONE ) {
 		xerror* pError = xrtTakeError();
 		__xrtTextDomCleanup(&Builder.Stack, Builder.Root);
-		xrtSetErrorTake(pError);
+		__xrtErrorRestoreOwned(pError);
 		return NULL;
 	}
 	return Builder.Root;
@@ -306810,29 +306777,6 @@ void __xrtTextValueWriterPoison(xtextvaluewriter* pWriter)
 
 
 
-/* 传播下层或输出回调错误，没有新错误时建立格式输出错误。 */
-static bool __xrtTextValueWriterPropagate(
-	xtextvaluewriter* pWriter,
-	const xerror* pPrevious,
-	xerror* pHeld,
-	xerrkind Kind,
-	xtextvaluewriteerror Code,
-	cstr sMessage
-)
-{
-	const xerror* pCurrent = xrtGetError();
-	bool bChanged = pCurrent != pPrevious;
-
-	pWriter->Failed = true;
-	xrtErrorFree(pHeld);
-	if ( !bChanged ) {
-		pWriter->Error(Kind, Code, sMessage);
-	}
-	return false;
-}
-
-
-
 /* 进入一次写调用，并拒绝完成态、失败态和 sink 回调重入。 */
 static bool __xrtTextValueWriterEnter(xtextvaluewriter* pWriter)
 {
@@ -306910,8 +306854,7 @@ static bool __xrtTextValueWriterEmit(
 	size_t iSize
 )
 {
-	const xerror* pPrevious;
-	xerror* pHeld;
+	xerror* pPrevious;
 	bool bResult;
 
 	if ( iSize == 0 ) {
@@ -306937,8 +306880,7 @@ static bool __xrtTextValueWriterEmit(
 		pWriter->Written += iSize;
 		return true;
 	}
-	pPrevious = xrtGetError();
-	pHeld = xrtErrorRef(pPrevious);
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( pWriter->Write == NULL ) {
 		bResult = xrtBufferAppend(
 			&pWriter->Output,
@@ -306951,16 +306893,15 @@ static bool __xrtTextValueWriterEmit(
 		);
 	}
 	if ( !bResult || pWriter->Failed ) {
-		return __xrtTextValueWriterPropagate(
-			pWriter,
-			pPrevious,
-			pHeld,
-			XERR_IO,
-			XTEXT_VALUE_WRITE_ERROR_OUTPUT,
-			"output callback failed"
-		);
+		xrtErrorFree(pPrevious);
+		if ( xrtGetError() == NULL ) {
+			return __xrtTextValueWriterFail(pWriter, XERR_IO,
+				XTEXT_VALUE_WRITE_ERROR_OUTPUT, "output callback failed");
+		}
+		pWriter->Failed = true;
+		return false;
 	}
-	xrtErrorFree(pHeld);
+	__xrtErrorCallbackSuccess(pPrevious);
 	pWriter->Written += iSize;
 	return true;
 }
@@ -309425,8 +309366,7 @@ static xvalue* __xrtXlonDecodeCustom(
 	const xxlonevent* pEvent
 )
 {
-	const xerror* pPrevious;
-	xerror* pHeld;
+	xerror* pPrevious;
 	xvalue* pValue;
 
 	if ( pBuilder->Config.Decode == NULL ) {
@@ -309439,14 +309379,13 @@ static xvalue* __xrtXlonDecodeCustom(
 		);
 		return NULL;
 	}
-	pPrevious = xrtGetError();
-	pHeld = xrtErrorRef(pPrevious);
+	pPrevious = __xrtErrorCallbackBegin();
 	pValue = pBuilder->Config.Decode(
 		pEvent->Value.Tag.Name,
 		pEvent->Value.Tag.Payload,
 		pBuilder->Config.DecodeData
 	);
-	if ( (pValue == NULL) && (xrtGetError() == pPrevious) ) {
+	if ( (pValue == NULL) && (xrtGetError() == NULL) ) {
 		__xrtXlonError(
 			XERR_VALUE,
 			XXLON_ERROR_TAG,
@@ -309455,7 +309394,8 @@ static xvalue* __xrtXlonDecodeCustom(
 			&pEvent->Location
 		);
 	}
-	xrtErrorFree(pHeld);
+	if ( pValue != NULL ) __xrtErrorCallbackSuccess(pPrevious);
+	else xrtErrorFree(pPrevious);
 	return pValue;
 }
 
@@ -309678,7 +309618,7 @@ xvalue* __xrtXlonReadBudget(
 		xerror* pError = xrtTakeError();
 		__xrtTextDomCleanup(&Builder.Stack, Builder.Root);
 		xrtBufferUnit(&Builder.Bytes);
-		xrtSetErrorTake(pError);
+		__xrtErrorRestoreOwned(pError);
 		return NULL;
 	}
 	xrtBufferUnit(&Builder.Bytes);
@@ -310049,8 +309989,7 @@ static bool __xrtXlonWriterCustomValue(
 {
 	const xvalue* arrValues[1] = { pValue };
 	xvalue Snapshot;
-	const xerror* pPrevious;
-	xerror* pHeld;
+	xerror* pPrevious;
 	xstrview Tag = { NULL, 0 };
 	xstrview Payload = { NULL, 0 };
 	xxloncoderesult Result;
@@ -310072,13 +310011,11 @@ static bool __xrtXlonWriterCustomValue(
 	Snapshot.RefCount = INT32_MAX;
 	Snapshot.Flags &= ~XRT_VALUE_FLAG_BUSY;
 	Snapshot.Flags |= XRT_VALUE_FLAG_STATIC;
-	pPrevious = xrtGetError();
-	pHeld = xrtErrorRef(pPrevious);
 	if ( !__xrtTextValueWriterCallbackEnter(&pWriter->Core) ) {
-		xrtErrorFree(pHeld);
 		__xrtValueCallbackUnprotect(arrValues, 1u);
 		return false;
 	}
+	pPrevious = __xrtErrorCallbackBegin();
 	Result = pWriter->Config.Encode(
 		&Snapshot,
 		&Tag,
@@ -310103,7 +310040,7 @@ static bool __xrtXlonWriterCustomValue(
 			);
 		}
 	} else if ( Result == XXLON_CODE_ERROR ) {
-		if ( xrtGetError() == pPrevious ) {
+		if ( xrtGetError() == NULL ) {
 			bWritten = __xrtTextValueWriterFail(
 				&pWriter->Core,
 				XERR_VALUE,
@@ -310128,7 +310065,8 @@ static bool __xrtXlonWriterCustomValue(
 			"custom XLON encoder returned an invalid result"
 		);
 	}
-	xrtErrorFree(pHeld);
+	if ( bWritten ) __xrtErrorCallbackSuccess(pPrevious);
+	else xrtErrorFree(pPrevious);
 	__xrtValueCallbackUnprotect(arrValues, 1u);
 	return bWritten;
 }
@@ -311055,10 +310993,10 @@ void __xrtTextLinesError(
 	pError = xrtErrorBuild(&Desc);
 	if ( pError != NULL ) {
 		xrtSetErrorTake(pError);
+		xrtErrorFree(pCause);
 	} else if ( pCause != NULL ) {
-		xrtSetError(pCause);
+		__xrtErrorRestoreOwned(pCause);
 	}
-	xrtErrorFree(pCause);
 }
 
 /* 只识别本格式的位置，不在失败时触碰调用方输出。 */
@@ -311253,7 +311191,7 @@ xvalue* __xrtTextLinesRead(
 		xerror* pError = xrtTakeError();
 		xrtValueRelease(Dom.Item);
 		xrtValueRelease(Dom.Array);
-		xrtSetErrorTake(pError);
+		__xrtErrorRestoreOwned(pError);
 		return NULL;
 	}
 	return Dom.Array;
@@ -311389,30 +311327,32 @@ typedef struct xtextlinessink {
 	ptr UserData;
 	size_t Limit;
 	size_t Written;
+	bool Failed;
 } xtextlinessink;
 
 /* 包含 LF 的累计预算在提交每个块之前检查。 */
 static bool __xrtTextLinesSink(xbytesview Data, ptr pUserData)
 {
 	xtextlinessink* pSink = (xtextlinessink*)pUserData;
-	const xerror* pPrevious;
-	xerror* pHeld;
+	xerror* pPrevious;
 	bool bResult;
 	if ( Data.Size > pSink->Limit - pSink->Written ) {
+		pSink->Failed = true;
 		__xrtTextLinesError(pSink->Format, XTEXT_LINES_LIMIT, XERR_RANGE,
 			"write", "output exceeds total byte limit", NULL, false);
 		return false;
 	}
-	pPrevious = xrtGetError();
-	pHeld = xrtErrorRef(pPrevious);
+	pPrevious = __xrtErrorCallbackBegin();
 	bResult = pSink->Write(Data, pSink->UserData);
 	if ( bResult ) {
+		__xrtErrorCallbackSuccess(pPrevious);
 		pSink->Written += Data.Size;
 	} else {
+		pSink->Failed = true;
 		__xrtTextLinesError(pSink->Format, XTEXT_LINES_OUTPUT, XERR_IO,
-			"write", "output callback failed", NULL, xrtGetError() != pPrevious);
+			"write", "output callback failed", NULL, true);
+		xrtErrorFree(pPrevious);
 	}
-	xrtErrorFree(pHeld);
 	return bResult;
 }
 
@@ -311426,7 +311366,7 @@ bool __xrtTextLinesWrite(
 	xvalue* pItem;
 	xvalueiterresult Result;
 	bool bResult = true;
-	xtextlinessink Sink = { pFormat, pWrite, pUserData, pConfig->MaxOutputBytes, 0 };
+	xtextlinessink Sink = { pFormat, pWrite, pUserData, pConfig->MaxOutputBytes, 0, false };
 	if ( (pArray == NULL) || (pWrite == NULL) ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
@@ -311448,8 +311388,9 @@ bool __xrtTextLinesWrite(
 		if ( !pConfig->Write(pItem, pConfig->Record, __xrtTextLinesSink, &Sink) ||
 			 !__xrtTextLinesSink((xbytesview){ (cbytes)"\n", 1 }, &Sink) ) {
 			const xerror* pError = xrtGetError();
-			if ( (pError == NULL) || (xrtErrorDomain(pError) == NULL) ||
-				 (strcmp(xrtErrorDomain(pError), pFormat->Domain) != 0) ) {
+			/* 输出错误包装分配失败时，原始原因可能属于其他域，不能再包装成记录错误。 */
+			if ( !Sink.Failed && ((pError == NULL) || (xrtErrorDomain(pError) == NULL) ||
+				 (strcmp(xrtErrorDomain(pError), pFormat->Domain) != 0)) ) {
 				__xrtTextLinesError(pFormat,
 					(pError != NULL && xrtErrorKind(pError) == XERR_RANGE)
 						? XTEXT_LINES_LIMIT : XTEXT_LINES_RECORD,
@@ -311465,7 +311406,7 @@ bool __xrtTextLinesWrite(
 	{
 		xerror* pError = xrtTakeError();
 		xrtValueIterEnd(&Iterator);
-		xrtSetErrorTake(pError);
+		__xrtErrorRestoreOwned(pError);
 	}
 	return bResult;
 }
@@ -311491,7 +311432,7 @@ str __xrtTextLinesStringify(
 		 !xrtBufferAppendByte(&Buffer, 0) ) {
 		xerror* pError = xrtTakeError();
 		xrtBufferUnit(&Buffer);
-		xrtSetErrorTake(pError);
+		__xrtErrorRestoreOwned(pError);
 		return NULL;
 	}
 	iSize = Buffer.Size - 1;
@@ -315166,14 +315107,14 @@ static bool __xrtTemplateEmitRaw(
 	if ( bResult ) {
 		xrtErrorFree(pCallback);
 		if ( pPrevious != NULL ) {
-			__xrtErrorSetOwned(pPrevious);
+			__xrtErrorRestoreOwned(pPrevious);
 		}
 		pRender->Written += Text.Size;
 		return true;
 	}
 	xrtErrorFree(pPrevious);
 	if ( pCallback != NULL ) {
-		__xrtErrorSetOwned(pCallback);
+		__xrtErrorRestoreOwned(pCallback);
 	} else {
 		__xrtTemplateError(
 			XERR_IO,
@@ -317232,23 +317173,6 @@ bool __xrtTemplateCompileExpression(
 
 
 
-/* 从借用的 xvalue 创建不分配的表达式求值结果。 */
-static void __xrtTemplateEvalValue(
-	const xvalue* pValue,
-	xrt_template_eval* pResult
-)
-{
-	memset(pResult, 0, sizeof(*pResult));
-	if ( pValue == NULL ) {
-		pResult->Type = XVALUE_NULL;
-		return;
-	}
-	pResult->Type = xrtValueType(pValue);
-	pResult->Value = pValue;
-}
-
-
-
 /* 按模板语言规则读取求值结果的真值。 */
 bool __xrtTemplateEvalTruthy(
 	const xrt_template_eval* pValue,
@@ -317676,7 +317600,8 @@ static bool __xrtTemplateEvalExpressionDepth(
 					);
 					return false;
 				}
-				__xrtTemplateEvalValue(NULL, pValue);
+				memset(pValue, 0, sizeof(*pValue));
+				pValue->Type = XVALUE_NULL;
 			}
 			return true;
 		}
@@ -317890,7 +317815,7 @@ static bool __xrtTemplateResolveExternal(
 	if ( bResult ) {
 		xrtErrorFree(pCallback);
 		if ( pPrevious != NULL ) {
-			__xrtErrorSetOwned(pPrevious);
+			__xrtErrorRestoreOwned(pPrevious);
 		}
 		return true;
 	}
@@ -317898,7 +317823,7 @@ static bool __xrtTemplateResolveExternal(
 	*pTemplate = NULL;
 	xrtErrorFree(pPrevious);
 	if ( pCallback != NULL ) {
-		__xrtErrorSetOwned(pCallback);
+		__xrtErrorRestoreOwned(pCallback);
 		__xrtTemplateWrapCurrent(
 			XTEMPLATE_ERROR_CALLBACK,
 			"resolve-include",
@@ -318704,13 +318629,13 @@ xrt_template_flow __xrtTemplateRenderExtension(
 	if ( bResult ) {
 		xrtErrorFree(pCallback);
 		if ( pPrevious != NULL ) {
-			__xrtErrorSetOwned(pPrevious);
+			__xrtErrorRestoreOwned(pPrevious);
 		}
 		return XRT_TEMPLATE_FLOW_OK;
 	}
 	xrtErrorFree(pPrevious);
 	if ( pCallback != NULL ) {
-		__xrtErrorSetOwned(pCallback);
+		__xrtErrorRestoreOwned(pCallback);
 		if ( (xrtErrorDomain(pCallback) == NULL) ||
 			 (strcmp(xrtErrorDomain(pCallback), "xrt.template") != 0) ) {
 			__xrtTemplateWrapCurrent(
@@ -320879,25 +320804,6 @@ static void __xrtLogNameCopy(char* sTarget, xstrview* pName, xstrview Name)
 
 
 
-/* 保存当前错误并暂时清空执行上下文。 */
-static xerror* __xrtLogErrorHold(void)
-{
-	xerror* pError = xrtErrorRef(xrtGetError());
-
-	xrtClearError();
-	return pError;
-}
-
-
-
-/* 恢复由调用方持有的错误所有权。 */
-static void __xrtLogErrorRestore(xerror* pError)
-{
-	__xrtErrorSetOwned(pError);
-}
-
-
-
 /* 返回稳定的英文日志级别名称。 */
 XRT_API cstr xrtLogLevelName(xloglevel Level)
 {
@@ -321075,12 +320981,12 @@ XRT_API void xrtLogFree(xlogger* pLogger)
 	) {
 		return;
 	}
-	pPrevious = __xrtLogErrorHold();
+	pPrevious = xrtTakeError();
 	pSnapshot = pLogger->Sinks;
 	(void)xrtMutexUnit(&pLogger->Lock);
 	xrtFree(pLogger);
 	__xrtLogSnapshotFree(pSnapshot);
-	__xrtLogErrorRestore(pPrevious);
+	__xrtErrorRestoreOwned(pPrevious);
 }
 
 
@@ -321189,12 +321095,12 @@ XRT_API void xrtLogSinkFree(xlogsink* pSink)
 	) {
 		return;
 	}
-	pPrevious = __xrtLogErrorHold();
+	pPrevious = xrtTakeError();
 	if ( pSink->Drop != NULL ) {
 		pSink->Drop(pSink->UserData);
 	}
 	xrtFree(pSink);
-	__xrtLogErrorRestore(pPrevious);
+	__xrtErrorRestoreOwned(pPrevious);
 }
 
 
@@ -321265,7 +321171,7 @@ static xlogresult __xrtLogSinkSubmit(
 		);
 		return Result;
 	}
-	pPrevious = __xrtLogErrorHold();
+	pPrevious = xrtTakeError();
 	Result = pSink->Write(pRecord, pSink->UserData);
 	if (
 		(Result < XLOG_RESULT_ERROR) ||
@@ -321280,7 +321186,7 @@ static xlogresult __xrtLogSinkSubmit(
 		}
 		xrtErrorFree(pPrevious);
 	} else {
-		__xrtLogErrorRestore(pPrevious);
+		__xrtErrorRestoreOwned(pPrevious);
 	}
 	__xrtLogStatsAdd(
 		&pSink->Written,
@@ -321307,10 +321213,10 @@ static bool __xrtLogSinkFlush(xlogsink* pSink)
 	if ( pSink->Flush == NULL ) {
 		return true;
 	}
-	pPrevious = __xrtLogErrorHold();
+	pPrevious = xrtTakeError();
 	bResult = pSink->Flush(pSink->UserData);
 	if ( bResult ) {
-		__xrtLogErrorRestore(pPrevious);
+		__xrtErrorRestoreOwned(pPrevious);
 	} else {
 		xrtErrorFree(pPrevious);
 		if ( xrtGetError() == NULL ) {
@@ -321644,22 +321550,25 @@ static xlogresult __xrtLogSubmit(
 	}
 	Record = *pRecord;
 	Record.Logger = pLogger->Name;
-	pPrevious = xrtErrorRef(xrtGetError());
+	pPrevious = xrtTakeError();
 	for ( size_t i = 0; i < pSnapshot->Count; i++ ) {
 		xlogresult Next = xrtLogSinkSubmit(pSnapshot->Items[i], &Record);
 
-		if ( (Next == XLOG_RESULT_ERROR) && (pFirstError == NULL) ) {
-			pFirstError = xrtErrorRef(xrtGetError());
+		if ( Next == XLOG_RESULT_ERROR ) {
+			if ( pFirstError == NULL ) {
+				pFirstError = xrtTakeError();
+			} else {
+				xrtClearError();
+			}
 		}
 		Result = __xrtLogResultMerge(Result, Next);
-		__xrtErrorSetOwned(xrtErrorRef(pPrevious));
 	}
 	__xrtLogSnapshotFree(pSnapshot);
 	if ( pFirstError != NULL ) {
-		__xrtErrorSetOwned(pFirstError);
+		__xrtErrorRestoreOwned(pFirstError);
 		xrtErrorFree(pPrevious);
 	} else {
-		__xrtErrorSetOwned(pPrevious);
+		__xrtErrorRestoreOwned(pPrevious);
 	}
 	__xrtLogStatsAdd(
 		&pLogger->Written,
@@ -321757,22 +321666,23 @@ static bool __xrtLogFlush(xlogger* pLogger)
 	if ( pSnapshot == NULL ) {
 		return true;
 	}
-	pPrevious = xrtErrorRef(xrtGetError());
+	pPrevious = xrtTakeError();
 	for ( size_t i = 0; i < pSnapshot->Count; i++ ) {
 		if ( !xrtLogSinkFlush(pSnapshot->Items[i]) ) {
 			if ( pFirstError == NULL ) {
-				pFirstError = xrtErrorRef(xrtGetError());
+				pFirstError = xrtTakeError();
+			} else {
+				xrtClearError();
 			}
 			bResult = false;
 		}
-		__xrtErrorSetOwned(xrtErrorRef(pPrevious));
 	}
 	__xrtLogSnapshotFree(pSnapshot);
 	if ( pFirstError != NULL ) {
-		__xrtErrorSetOwned(pFirstError);
+		__xrtErrorRestoreOwned(pFirstError);
 		xrtErrorFree(pPrevious);
 	} else {
-		__xrtErrorSetOwned(pPrevious);
+		__xrtErrorRestoreOwned(pPrevious);
 	}
 	return bResult;
 }
@@ -322281,6 +322191,8 @@ static bool __xrtLogTextEmit(
 		pWriter->Failed = true;
 		return false;
 	}
+	/* 成功片段的临时错误不能传给下次写入。 */
+	if ( xrtGetError() != NULL ) xrtErrorFree(xrtTakeError());
 	pWriter->Written += iSize;
 	return true;
 }
@@ -322725,8 +322637,7 @@ XRT_API bool xrtLogTextWrite(
 	memset(&Writer, 0, sizeof(Writer));
 	Writer.Write = pWrite;
 	Writer.UserData = pUserData;
-	pPrevious = xrtErrorRef(xrtGetError());
-	xrtClearError();
+	pPrevious = __xrtErrorCallbackBegin();
 	if ( (pConfig->Flags & XLOG_TEXT_TIME) != 0 ) {
 		bResult =
 			__xrtLogTextPrefixSpace(&Writer, &bPrefix) &&
@@ -322794,7 +322705,7 @@ XRT_API bool xrtLogTextWrite(
 		*pWritten = Writer.Written;
 	}
 	if ( bResult ) {
-		__xrtErrorSetOwned(pPrevious);
+		if ( pPrevious != NULL ) __xrtErrorRestoreOwned(pPrevious);
 		return true;
 	}
 	xrtErrorFree(pPrevious);
@@ -323005,6 +322916,8 @@ static bool __xrtLogJsonEmit(
 		pWriter->Failed = true;
 		return false;
 	}
+	/* 成功片段的临时错误不能传给下次写入。 */
+	if ( xrtGetError() != NULL ) xrtErrorFree(xrtTakeError());
 	pWriter->Written += iSize;
 	return true;
 }
@@ -323530,8 +323443,7 @@ XRT_API bool xrtLogJsonWrite(
 	Writer.NonFinite = pConfig->NonFinite;
 	Writer.MaxErrorDepth = pConfig->MaxErrorDepth;
 	Writer.Failed = false;
-	pPrevious = xrtErrorRef(xrtGetError());
-	xrtClearError();
+	pPrevious = __xrtErrorCallbackBegin();
 	bHasSource =
 		(pRecord->File.Size != 0) ||
 		(pRecord->Function.Size != 0) ||
@@ -323595,7 +323507,7 @@ XRT_API bool xrtLogJsonWrite(
 		*pWritten = Writer.Written;
 	}
 	if ( bResult ) {
-		__xrtErrorSetOwned(pPrevious);
+		if ( pPrevious != NULL ) __xrtErrorRestoreOwned(pPrevious);
 		return true;
 	}
 	xrtErrorFree(pPrevious);
@@ -330424,8 +330336,7 @@ fail_running:
 	(void)xrtCondUnit(&pProcess->Changed);
 	(void)xrtMutexUnit(&pProcess->Lock);
 	xrtFree(pProcess);
-	xrtClearError();
-	xrtSetErrorTake(pFailure);
+	__xrtErrorRestoreOwned(pFailure);
 	return NULL;
 	}
 }
@@ -331426,8 +331337,7 @@ static bool __xrtProcessTextPrepare(
 			goto fail;
 		}
 	}
-	xrtClearError();
-	xrtSetErrorTake(pPrevious);
+	__xrtErrorRestoreOwned(pPrevious);
 	return true;
 fail:
 	xrtErrorFree(pPrevious);
@@ -333514,23 +333424,16 @@ static bool __xrtProcessPlanPrepare(
 )
 {
 	xerror* pPrevious = xrtTakeError();
-	xerror* pFailure;
 	int iError;
 
 	errno = 0;
 	if ( __xrtProcessPlanBuild(pConfig, pPlan) ) {
-		pFailure = xrtTakeError();
-		xrtErrorFree(pFailure);
-		if ( pPrevious != NULL ) {
-			__xrtErrorSetOwned(pPrevious);
-		}
+		__xrtErrorRestoreOwned(pPrevious);
 		return true;
 	}
 	iError = errno;
-	pFailure = xrtTakeError();
 	xrtErrorFree(pPrevious);
-	if ( pFailure != NULL ) {
-		__xrtErrorSetOwned(pFailure);
+	if ( xrtGetError() != NULL ) {
 		return false;
 	}
 	__xrtProcessErrorSet(
@@ -337230,58 +337133,21 @@ static bool __xrtFixedStackValid(const xfixedstack* pStack)
 
 
 
-/* 判断一个元素范围是否触及固定栈缓冲。 */
-static bool __xrtFixedStackRange(
-	const xfixedstack* pStack,
-	const void* pMemory,
-	bool* pOverlaps
-)
+/* 外部来源和完整活动元素都可压栈，输出还必须避开栈结构。 */
+static inline bool __xrtFixedStackItemValid(const xfixedstack* pStack, const void* pItem, bool bOutput)
 {
 	uintptr_t iData = (uintptr_t)pStack->Data;
-	uintptr_t iMemory = (uintptr_t)pMemory;
-	size_t iBytes;
+	uintptr_t iItem = (uintptr_t)pItem;
+	size_t iSize = pStack->ItemSize;
 
-	*pOverlaps = false;
-	if ( pMemory == NULL ) {
+	if ( !__xrtRangeValid(pItem, iSize) ||
+		 (bOutput && iItem < (uintptr_t)(pStack + 1) && iItem + iSize > (uintptr_t)pStack) ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
-	iBytes = pStack->Capacity * pStack->ItemSize;
-	if ( iMemory > (UINTPTR_MAX - pStack->ItemSize) ) {
-		__xrtErrorSetInvalidArgument();
-		return false;
-	}
-	*pOverlaps =
-		(iMemory < (iData + iBytes)) &&
-		((iMemory + pStack->ItemSize) > iData);
-	return true;
-}
-
-
-
-/* 验证压栈来源位于外部或当前完整活动元素内。 */
-static bool __xrtFixedStackSource(const xfixedstack* pStack, const void* pItem)
-{
-	bool bOverlaps;
-	uintptr_t iData;
-	uintptr_t iItem;
-	size_t iLiveBytes;
-
-	if ( !__xrtFixedStackRange(pStack, pItem, &bOverlaps) ) {
-		return false;
-	}
-	if ( !bOverlaps ) {
-		return true;
-	}
-
-	iData = (uintptr_t)pStack->Data;
-	iItem = (uintptr_t)pItem;
-	iLiveBytes = pStack->Count * pStack->ItemSize;
-	if (
-		(iItem < iData) ||
-		((iItem + pStack->ItemSize) > (iData + iLiveBytes)) ||
-		(((size_t)(iItem - iData) % pStack->ItemSize) != 0)
-	) {
+	if ( iItem >= iData + pStack->Capacity * iSize || iItem + iSize <= iData ) return true;
+	if ( bOutput || iItem < iData || iItem + iSize > iData + pStack->Count * iSize ||
+		 (iItem - iData) % iSize != 0 ) {
 		__xrtErrorSetInvalidArgument();
 		return false;
 	}
@@ -337480,7 +337346,7 @@ XRT_API bool xrtFixedStackPush(xfixedstack* pStack, const void* pItem)
 {
 	ptr pTarget;
 
-	if ( !__xrtFixedStackValid(pStack) || !__xrtFixedStackSource(pStack, pItem) ) {
+	if ( !__xrtFixedStackValid(pStack) || !__xrtFixedStackItemValid(pStack, pItem, false) ) {
 		return false;
 	}
 	if ( pStack->Count == pStack->Capacity ) {
@@ -337498,8 +337364,6 @@ XRT_API bool xrtFixedStackPush(xfixedstack* pStack, const void* pItem)
 /* 弹出栈顶元素，并可把内容复制到外部输出缓冲。 */
 XRT_API bool xrtFixedStackPop(xfixedstack* pStack, ptr pItem)
 {
-	bool bOverlaps;
-
 	if ( !__xrtFixedStackValid(pStack) ) {
 		return false;
 	}
@@ -337508,13 +337372,7 @@ XRT_API bool xrtFixedStackPop(xfixedstack* pStack, ptr pItem)
 		return false;
 	}
 	if ( pItem != NULL ) {
-		if ( !__xrtFixedStackRange(pStack, pItem, &bOverlaps) ) {
-			return false;
-		}
-		if ( bOverlaps ) {
-			__xrtErrorSetInvalidArgument();
-			return false;
-		}
+		if ( !__xrtFixedStackItemValid(pStack, pItem, true) ) return false;
 		memmove(
 			pItem,
 			pStack->Data + ((pStack->Count - 1u) * pStack->ItemSize),
@@ -337931,7 +337789,7 @@ static size_t __xrtBlockStackDefaultAlignment(size_t iItemSize)
 
 	while (
 		(iAlignment < XRT_ARRAY_ALIGNMENT_DEFAULT) &&
-		((iItemSize % (iAlignment * 2u)) == 0)
+		((iItemSize & (iAlignment * 2u - 1u)) == 0)
 	) {
 		iAlignment *= 2u;
 	}
@@ -338007,7 +337865,7 @@ static bool __xrtBlockStackLayoutValid(
 		(iItemSize == 0) ||
 		(iAlignment == 0) ||
 		((iAlignment & (iAlignment - 1u)) != 0) ||
-		((iItemSize % iAlignment) != 0) ||
+		((iItemSize & (iAlignment - 1u)) != 0) ||
 		(iBlockItems == 0)
 	) {
 		__xrtErrorSetInvalidArgument();
@@ -338043,7 +337901,7 @@ static bool __xrtBlockStackValid(const xblockstack* pStack)
 		(pStack->ItemSize == 0) ||
 		(pStack->Alignment == 0) ||
 		((pStack->Alignment & (pStack->Alignment - 1u)) != 0) ||
-		((pStack->ItemSize % pStack->Alignment) != 0) ||
+		((pStack->ItemSize & (pStack->Alignment - 1u)) != 0) ||
 		(pStack->BlockItems == 0) ||
 		(pStack->Blocks.ItemSize != sizeof(xblockstackblock*))
 	) {
@@ -338588,6 +338446,17 @@ XRT_API bool xrtBlockStackPop(xblockstack* pStack, ptr pItem)
 		return false;
 	}
 	if ( pItem != NULL ) {
+		/* 常数时间排除栈结构和块索引，数据块仍由调用方保证不重叠。 */
+		uintptr_t iStart = (uintptr_t)pItem;
+		uintptr_t iEnd = iStart + pStack->ItemSize;
+		uintptr_t iIndex = (uintptr_t)pStack->Blocks.Data;
+
+		if ( !__xrtRangeValid(pItem, pStack->ItemSize) ||
+			 (iStart < (uintptr_t)(pStack + 1) && iEnd > (uintptr_t)pStack) ||
+			 (iStart < iIndex + pStack->Blocks.Capacity * sizeof(xblockstackblock*) && iEnd > iIndex) ) {
+			__xrtErrorSetInvalidArgument();
+			return false;
+		}
 		memmove(pItem, pTop, pStack->ItemSize);
 	}
 	pStack->Count--;
@@ -338640,10 +338509,11 @@ XRT_API const void* xrtBlockStackConstTop(const xblockstack* pStack)
 
 #if defined(XRT_FEATURE_PTR_STACK)
 
-/* 检查指针栈完整状态和固定指针元素宽度。 */
-static bool __xrtPtrStackValid(const xptrstack* pStack)
+/* 通用栈入口负责完整布局校验。 */
+static bool __xrtPtrStackTypeValid(const xptrstack* pStack)
 {
-	if ( !__xrtArrayValid(pStack) ) {
+	if ( !pStack ) {
+		__xrtErrorSetInvalidArgument();
 		return false;
 	}
 	if ( pStack->ItemSize != sizeof(ptr) ) {
@@ -338652,6 +338522,13 @@ static bool __xrtPtrStackValid(const xptrstack* pStack)
 	}
 
 	return true;
+}
+
+
+
+static bool __xrtPtrStackValid(const xptrstack* pStack)
+{
+	return __xrtPtrStackTypeValid(pStack) && __xrtArrayValid(pStack);
 }
 
 
@@ -338715,11 +338592,7 @@ XRT_API bool xrtPtrStackReserve(xptrstack* pStack, size_t iCapacity)
 /* 将指针栈容量裁剪到当前深度。 */
 XRT_API bool xrtPtrStackTrim(xptrstack* pStack)
 {
-	if ( !__xrtPtrStackValid(pStack) ) {
-		return false;
-	}
-
-	return xrtStackTrim(pStack);
+	return __xrtPtrStackTypeValid(pStack) && xrtStackTrim(pStack);
 }
 
 
@@ -338762,11 +338635,7 @@ XRT_API bool xrtPtrStackPush(xptrstack* pStack, ptr pValue)
 /* 弹出指针值；输出为空表示只删除栈顶。 */
 XRT_API bool xrtPtrStackPop(xptrstack* pStack, ptr* pValue)
 {
-	if ( !__xrtPtrStackValid(pStack) ) {
-		return false;
-	}
-
-	return xrtStackPop(pStack, pValue);
+	return __xrtPtrStackTypeValid(pStack) && xrtStackPop(pStack, pValue);
 }
 
 
@@ -348506,8 +348375,8 @@ static bbre_assert_flag bbre_make_assert_flag_raw(
          !!prev_line_begin * BBRE_ASSERT_LINE_BEGIN |
          (next_ch == BBRE_SENTINEL_CH || next_ch == '\n') *
              BBRE_ASSERT_LINE_END |
-         ((!!prev_word == bbre_is_word_char(next_ch)) ? BBRE_ASSERT_NOT_WORD
-                                                      : BBRE_ASSERT_WORD);
+         ((!!prev_word == !!bbre_is_word_char(next_ch)) ? BBRE_ASSERT_NOT_WORD
+                                                        : BBRE_ASSERT_WORD);
 }
 
 static bbre_assert_flag
@@ -351598,6 +351467,7 @@ XRT_API xregexresult xrtRegexMatcherNext(xregexmatcher* pMatcher)
 		return XREGEX_ERROR;
 	}
 	if ( !pMatcher->HasMatch || !pMatcher->CanNext ) {
+		pMatcher->HasMatch = false;
 		return XREGEX_NONE;
 	}
 	iPosition = pMatcher->Captures[0].end;
@@ -352099,7 +351969,7 @@ static void __xrtRegexReplaceCallbackError(void)
 	xerror* pError;
 
 	if ( (pCause != NULL) && (xrtErrorKind(pCause) == XERR_MEMORY) ) {
-		xrtSetErrorTake(pCause);
+		__xrtErrorRestoreOwned(pCause);
 		return;
 	}
 	memset(&Desc, 0, sizeof(Desc));
@@ -352131,8 +352001,7 @@ static bool __xrtRegexReplacementCall(
 	bool bResult = pReplace(pMatcher, pOutput, pUserData);
 
 	if ( bResult && xrtStrBufValid(pOutput) && (pOutput->Size >= iSize) ) {
-		xrtClearError();
-		xrtSetErrorTake(pPrevious);
+		__xrtErrorRestoreOwned(pPrevious);
 		return true;
 	}
 	xrtErrorFree(pPrevious);
@@ -352817,7 +352686,7 @@ static void __xrtRegexSetPatternError(size_t iIndex)
 	xerror* pError;
 
 	if ( (pCause != NULL) && (xrtErrorKind(pCause) == XERR_MEMORY) ) {
-		xrtSetErrorTake(pCause);
+		__xrtErrorRestoreOwned(pCause);
 		return;
 	}
 	memset(&Desc, 0, sizeof(Desc));

@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import subprocess
+from runtime_layout import runtime_directory
 
 
 def sha(path):
@@ -23,9 +24,11 @@ def main():
     root=Path(__file__).resolve().parents[1];out=args.out.resolve();assert not out.exists()
     compilers=[Path(shutil.which(cc) or cc).resolve() for cc in args.compiler]
     source=root/'test/support/xrt_scalar_domain_snapshot.c'
+    platform_dir=runtime_directory(root)
     inputs=[Path(__file__).resolve(),source,*compilers,root/'lib/xrt/xrt.h',root/'lib/xruntime/xruntime.h',
+            root/'lib/xruntime/xruntime_features.h',
             root/'lib/xrt/xrt.snapshot.json',root/'lib/xruntime/xruntime.snapshot.json',
-            root/'release/win_x64/include/xrt_decl.h',root/'release/win_x64/include/xruntime_decl.h',root/'src/api/xl_xrt_symbols.inc']
+            platform_dir/'include/xrt_decl.h',platform_dir/'include/xruntime_decl.h',root/'src/api/xl_xrt_symbols.inc']
     inputs={str(path):sha(path) for path in inputs}
     out.mkdir(parents=True);rows=[]
     report=dict(Complete=False,Rows=rows,Inputs=inputs,InputsUnchanged=False,LogsUnchanged=False,
@@ -46,7 +49,7 @@ def main():
             assert symbols.count('XL_XRT_SYMBOL('+symbol+')')==1
         libraries=[] if os.name=='nt' else ['-pthread','-lm']
         for index,cc in enumerate(compilers):
-            flags=[cc,'-Wall','-Werror','-I'+str(root/'release'),'-I'+str(root/'lib/xruntime'),'-I'+str(root/'lib/xrt')]
+            flags=[cc,'-Wall','-Werror','-I'+str(platform_dir),'-I'+str(root/'lib/xruntime'),'-I'+str(root/'lib/xrt')]
             if cc.stem.lower()!='tcc': flags+=['-std=c11','-Wextra']
             if os.name!='nt': flags+=['-D_GNU_SOURCE']
             for runtime in (0,1):

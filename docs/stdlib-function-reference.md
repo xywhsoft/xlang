@@ -8,6 +8,7 @@
 ## global
 
 ```text
+currency(string text) as currency
 print(...)
 println(...)
 write(string text)
@@ -323,6 +324,18 @@ cryptoLegacy.sha1Hex(bytes data, int size = -1) as string
 cryptoLegacy.sha1Hex(cbytes data, int size = -1) as string
 cryptoLegacy.sha1Hex(string data, int size = -1) as string
 cryptoLegacy.sha1Stream() as LegacySha1
+```
+
+## currency
+
+```text
+currency.abs(currency value) as currency
+currency.format(currency value) as string
+currency.fromInt(int value) as currency
+currency.mulRatio(currency value, int numerator, int denominator, CurrencyRound mode = CurrencyRound.halfEven) as currency
+currency.parse(string text) as currency
+currency.round(currency value, int digits, CurrencyRound mode = CurrencyRound.halfEven) as currency
+currency.toInt(currency value, CurrencyRound mode = CurrencyRound.towardZero) as int
 ```
 
 ## dict
@@ -779,7 +792,10 @@ memory.reportText(int limit = 16777216) as string
 memory.resetStats()
 memory.stats() as MemoryStats
 memory.statsEnabled() as bool
+memory.trim() as c_size
 ```
+
+`memory.trim()` 排空当前线程的小块缓存，返回归还给底层分配器的完整内存区段（span）数量。编入内存调试模块的运行库（包括默认 JIT 宿主）返回 0。已分配的对象仍然有效。
 
 ## net
 

@@ -4093,6 +4093,7 @@ const XL6_StdlibFunc xl6StdlibFuncs[] = {
     {"memory", "statsEnabled", "__xl_std_memory_statsEnabled", NULL, NULL, 0, "bool", xl6StdFoundation_memory_statsEnabled},
     {"memory", "enableStats", "__xl_std_memory_enableStats", NULL, NULL, 0, "", xl6StdFoundation_memory_enableStats},
     {"memory", "resetStats", "__xl_std_memory_resetStats", NULL, NULL, 0, "", xl6StdFoundation_memory_resetStats},
+    {"memory", "trim", "__xl_std_memory_trim", "xrtHeapTrim", NULL, 0, "c_size", NULL},
     {"memory", "stats", "__xl_std_memory_stats", NULL, NULL, 0, "MemoryStats", xl6StdFoundation_memory_stats},
     {"memory", "debugEnabled", "__xl_std_memory_debugEnabled", NULL, NULL, 0, "bool", xl6StdFoundation_memory_debugEnabled},
     {"memory", "debugSnapshot", "__xl_std_memory_debugSnapshot", NULL, NULL, 0, "MemoryDebugSnapshot", xl6StdFoundation_memory_debugSnapshot},

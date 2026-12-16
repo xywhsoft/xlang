@@ -5,12 +5,13 @@ before reporting failure; strict C, heap/OOM and pruning have separate evidence.
 """
 from pathlib import Path
 import argparse,concurrent.futures,hashlib,json,os,re,shutil,subprocess,sys,threading
+from runtime_layout import runtime_directory
 
 CASES=[
  'stdlib_foundation_system','stdlib_foundation_memory','stdlib_foundation_core',
  'stdlib_foundation_casts','stdlib_foundation_casts_async','stdlib_foundation_restore',
  'stdlib_foundation_pools','stdlib_foundation_language_oom',
- 'stdlib_foundation_system_trim','stdlib_foundation_memory_trim',
+ 'stdlib_foundation_system_trim','stdlib_foundation_memory_trim','stdlib_foundation_heap_trim',
  'stdlib_graph_clone','stdlib_graph_clone_dict_leaf','stdlib_graph_clone_continuation','stdlib_graph_clone_restore',
  'stdlib_value_copy','stdlib_runtime_callable_func_defaults','stdlib_runtime_callable_func_parameters',
  'stdlib_runtime_callable_func_errors','stdlib_runtime_method_defaults','stdlib_runtime_method_defaults_errors',
@@ -54,16 +55,17 @@ def main():
    source=(root/'tools'/n).read_text(encoding='utf-8-sig').replace('\\','/')
    for item in native:assert len(re.findall(r'\bsrc/runtime/'+re.escape(item)+r'\b',source))==1,(n,item)
   names=['xl.exe','xl.dll','xlc.dll'] if windows else ['xl','libxl.so','libxlc.so']
-  inputs={Path(__file__).resolve(),*([a.driver] if a.driver else [root/'release'/n for n in names]),*[root/'test/cases'/(n+'.xl') for n in selected+BAD]}
+  platform_dir=runtime_directory(root)
+  inputs={Path(__file__).resolve(),*([a.driver] if a.driver else [platform_dir/n for n in names]),*[root/'test/cases'/(n+'.xl') for n in selected+BAD]}
   inputs.update(root/'src/runtime'/n for n in native)
   inputs.update(root/n for n in EXAMPLES)
   inputs.update([root/'src/stdlib/object_pools.xl.in',root/'tools/gen_stdlib_foundation.py',root/'src/stdlib/xl6_stdlib_foundation.inc'])
   report['Inputs']={str(q):sha(q) for q in sorted(inputs)}
   isolated=out/'isolated';release=isolated/'release';release.mkdir(parents=True);relocated=out/'relocated';relocated.mkdir()
   if not a.driver:
-   for n in names:shutil.copy2(root/'release'/n,release/n)
+   for n in names:shutil.copy2(platform_dir/n,release/n)
   cli=release/names[0];library=release/names[2];cc=shutil.which('gcc');assert cc
-  flags=['-std=c11','-Wall','-Wextra','-Werror','-O2','-DXL_STATIC_EMBED','-I'+str(root),'-I'+str(root/'release'),'-I'+str(root/'release/include')]
+  flags=['-std=c11','-Wall','-Wextra','-Werror','-O2','-DXL_STATIC_EMBED','-I'+str(root),'-I'+str(platform_dir),'-I'+str(platform_dir/'include')]
   links=[library] if windows else ['-L'+str(release),'-lxlc','-Wl,-rpath,$ORIGIN/release','-pthread','-ldl','-lm']
   # Windows resolves implicit PE imports before main()/tccDllPath. Stage
   # dependent hosts beside the fresh DLLs, ahead of older PATH installations.
@@ -124,12 +126,21 @@ def main():
      source=root/'test/cases'/('stdlib_codec_template_language_oom_host.c' if n.endswith(('language_oom','casts','restore')) else 'stdlib_codec_template_language_host.c')
      binary=binaries/(n+'.'+opt+('.exe' if windows else ''))
      attempt(lambda n=n,opt=opt,source=source,binary=binary,module=module:(run(n+'.'+opt+'.build',[cc,*strict,'-'+opt,'-DXLIR_GENERATED_MODULE="'+module.as_posix()+'"',source,root/'test/support/module_product_memory.c',*links,'-o',binary]),run(n+'.'+opt+'.lifetime',[binary])))
-   for kind,required,forbidden in [('system',set(),{'MEMORY_STATS','MEMORY_DEBUG','MEMORY_DEBUG_REPORT','NET_ENGINE','TLS'}),('memory',{'MEMORY_STATS'},{'MEMORY_DEBUG','MEMORY_DEBUG_REPORT','NET_ENGINE','TLS','TEMPLATE'})]:
+   # The saved implementation uses the same private include paths as the AOT build.
+   for relative in ('lib/xrt/xrt.h','lib/xruntime/xruntime.h','lib/xruntime/xruntime_features.h'):
+    header=root/relative
+    shutil.copy2(header,sdk/'__xl_runtime'/header.name)
+    report['Inputs'][str(header)]=sha(header)
+   unrelated={'MEMORY_DEBUG','MEMORY_DEBUG_REPORT','NET_ENGINE','TLS'}
+   for kind,required,forbidden in [
+       ('system',set(),unrelated|{'MEMORY_STATS'}),
+       ('memory',{'MEMORY_STATS'},unrelated|{'TEMPLATE'}),
+       ('heap',set(),unrelated|{'MEMORY_STATS','TEMPLATE'})]:
     n='stdlib_foundation_'+kind+'_trim'
     if n not in selected:continue
     def pruning(n=n,required=required,forbidden=forbidden):
      path=out/(n+'.saved')/'xl6_xrt_impl.c';assert path.is_file(),str(path)
-     data=run(n+'.features',[cc,'-E','-dM','-I'+str(root/'lib/xruntime'),path])
+     data=run(n+'.features',[cc,'-E','-dM','-I'+str(sdk),path])
      features={m.decode() for m in re.findall(rb'^#define XRT_FEATURE_([A-Z0-9_]+)\b',data,re.M)}
      assert required<=features and not features&forbidden,(n,features&forbidden)
     attempt(pruning)

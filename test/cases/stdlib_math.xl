@@ -42,6 +42,8 @@ expect(math.trunc(1.9) ~= 1.0, 1)
 expect(math.trunc(-1.9) ~= -1.0, 1)
 expect(math.fract(1.25) ~= 0.25, 1)
 expect(math.fract(-1.25) ~= 0.75, 1)
+auto tinyFraction = math.fract(-1.0e-30)
+assert tinyFraction > 0.99 and tinyFraction < 1.0
 expect(math.mod(5.5, 2.0) ~= 1.5, 1)
 
 expect(math.rad(180.0) ~= math.pi, 1)
