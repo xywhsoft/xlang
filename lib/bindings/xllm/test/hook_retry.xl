@@ -1,0 +1,101 @@
+import "xllm" as m
+
+class Attempts
+    int retries = 0
+    int probes = 0
+    int received = 0
+    m.RetryDiagnostics? previous = null
+end
+
+func perform(bool retry)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        for i in range(2)
+            auto peer = listener.accept(6000)
+            auto buffer = Buffer()
+            while not string.contains(buffer.text(), "\"max_tokens\":65536}")
+                auto part = peer.recv(4096, 5000)
+                assert part.length > 0 and buffer.append(part)
+            end
+            if i == 0 then
+                assert peer.send(b"HTTP/1.1 429 Too Many Requests\r\nContent-Type: application/json\r\nContent-Length: 49\r\nX-Request-Id: id-2\r\nConnection: close\r\n\r\n{\"error\":{\"code\":\"rate_limit\",\"message\":\"later\"}}") == NetStatus.ok
+            else
+                assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nX-Request-Id: id-0\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+            end
+            peer.close()
+            if not retry then return 0 end
+        end
+        return 0
+    end)
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(5000)
+    config.maxAttempts = c_uint(2)
+    config.retryBaseDelayMs = c_uint(1)
+    config.retryMaxDelayMs = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    auto attempts = Attempts()
+    assert client.setHooks(onResponseBody=func(m.HookClient source, m.Wire wire) as bool
+        if wire.body == null then
+            attempts.probes += 1
+            return true
+        end
+        assert wire.httpStatus == 200 and wire.attempt == 2
+        attempts.received += 1
+        auto body = wire.body ?? ""
+        assert string.contains(body, "welcome")
+        return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"updated\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+    end, onRetry=func(m.HookClient source, m.RetryDiagnostics diag, c_uint nextAttempt) as bool
+        attempts.retries += 1
+        attempts.previous = diag
+        assert nextAttempt == 2 and diag.attemptCount == 1 and diag.maxAttempts == 2
+        assert diag.dialect == "completions" and not diag.retryExhausted
+        assert client.setHooks()
+        return retry
+    end)
+    auto result = client.complete(request, issue)
+    request.close()
+    client.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    assert attempts.retries == 1
+    auto saved = attempts.previous
+    if saved == null then throw RuntimeError "missing diagnostics" end
+    bool expired = false
+    try
+        saved.dialect
+    catch Error
+        expired = true
+    end
+    assert expired
+    if retry then
+        if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+        auto response = result.response
+        if response == null then throw RuntimeError "missing response" end
+        assert attempts.probes == 2 and attempts.received == 1
+        assert response.diagnosticAttemptCount == 2 and (response.content ?? "") == "updated"
+    else
+        assert attempts.probes == 1 and attempts.received == 0
+        assert result.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_RATE_LIMIT
+        assert issue.httpStatus == 429 and not issue.diagnosticRetryable
+    end
+    result.close()
+    issue.close()
+end
+
+func main(...) as int
+    perform(true)
+    perform(false)
+    println("xllm local retry, suppression and post-receive body hooks passed")
+    return 0
+end

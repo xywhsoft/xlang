@@ -1,0 +1,26 @@
+import "xllm" as m
+from "wire_replay.xl" import openLocal, question, replay, showReply
+
+func checkAnswer(m.HookClient client, m.HookResponse reply) as bool
+    println(reply.content ?? "")
+    return (reply.content ?? "") == "accepted"
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto client = openLocal(issue)
+    auto request = question()
+    assert request.setHooks(onResponseBody=replay, onResponse=checkAnswer)
+    auto result = client.complete(request, issue)
+    // 整份应答被拒绝后，读取诊断。
+    if result.response == null then
+        println(issue.code == m.XLLM_ERROR_HOOK)
+    else
+        showReply(result, issue)
+    end
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    return 0
+end

@@ -1,5 +1,6 @@
 #include "reference.h"
 #include <string.h>
+#include <stdlib.h>
 
 void xllmSampleHeap(XllmSample* sample)
 {
@@ -276,8 +277,165 @@ static int viewReference(size_t count, int scenario, XllmSample* sample)
     return ok;
 }
 
+/* The deployed XLLM provider uses plain malloc/free, as does its
+ * agent_loop example. The separate instrumented comparison uses the
+ * provider's test allocator in place of these two malloc calls. */
+static bool modelReject(xllm_client* client, xllm_request* request, void* data)
+{
+    (void)client;
+    (void)request;
+    (void)data;
+    return false;
+}
+
+static bool modelChange(xllm_client* client, xllm_request* request, void* data)
+{
+    (void)client;
+    (void)data;
+    return xllmRequestSetModel(request, "changed");
+}
+
+static bool modelInspect(xllm_client* client, xllm_wire* wire, void* data)
+{
+    (void)client;
+    (void)data;
+    return wire->iBodySize == 0 && wire->sBody != NULL;
+}
+
+static bool modelRetry(xllm_client* client, const xllm_diagnostics* diag, uint32_t next, void* data)
+{
+    (void)client;
+    (void)diag;
+    (void)data;
+    return next == 2;
+}
+
+static bool modelKeep(xllm_client* client, xllm_tool_call* tool, uint32_t index, void* data)
+{
+    (void)client;
+    (void)tool;
+    (void)data;
+    return index != 0;
+}
+
+static bool modelFinish(xllm_client* client, xllm_response* reply, void* data)
+{
+    (void)client;
+    (void)data;
+    char* copy = malloc(sizeof("changed"));
+    if (!copy) return false;
+    memcpy(copy, "changed", sizeof("changed"));
+    xllmFree(reply->sContent);
+    reply->sContent = copy;
+    return true;
+}
+
+static bool modelBody(xllm_wire* wire, const char* body, size_t size)
+{
+    if (wire->sBody) return false;
+    wire->sBody = malloc(size);
+    if (!wire->sBody) return false;
+    memcpy(wire->sBody, body, size);
+    wire->iBodySize = size - 1;
+    return true;
+}
+
+static bool modelReply(xllm_client* client, xllm_wire* wire, void* data)
+{
+    (void)client;
+    (void)data;
+    static const char body[] = "{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}";
+    return modelBody(wire, body, sizeof(body));
+}
+
+static bool modelTools(xllm_client* client, xllm_wire* wire, void* data)
+{
+    (void)client;
+    (void)data;
+    static const char body[] = "{\"id\":\"tc\",\"model\":\"local\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"plan\",\"tool_calls\":[{\"id\":\"id0\",\"type\":\"function\",\"function\":{\"name\":\"one\",\"arguments\":\"{}\"}},{\"id\":\"id1\",\"type\":\"function\",\"function\":{\"name\":\"two\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}";
+    return modelBody(wire, body, sizeof(body));
+}
+
+static bool modelReset(xllm_client* client, xllm_request* request, void* data)
+{
+    (void)request;
+    (void)data;
+    xllmClientSetHooks(client, NULL);
+    return true;
+}
+
+static int hooksReference(size_t count, int scenario, XllmSample* sample)
+{
+    xllm_client_config config;
+    xllm_error issue;
+    xllmClientConfigInit(&config);
+    xllmErrorInit(&issue);
+    config.sBaseUrl = "http://127.0.0.1:1/v1";
+    config.sModel = "local";
+    config.sReasoningEffort = NULL;
+    xllm_client* client = xllmClientCreate(&config, &issue);
+    if (!client) return 0;
+    xllm_request request;
+    xllmRequestInit(&request);
+    request.bStream = false;
+    bool ok = xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hi");
+    xllm_hooks hooks = {.pOnResponseBody = modelReply};
+    if (scenario == 92) {
+        hooks.pOnRequest = modelReject;
+        hooks.pOnRequestBody = modelInspect;
+        hooks.pOnRetry = modelRetry;
+        hooks.pOnToolCall = modelKeep;
+        hooks.pOnResponse = modelFinish;
+    } else if (scenario == 93) hooks = (xllm_hooks){.pOnRequest = modelReject};
+    else if (scenario == 94) hooks = (xllm_hooks){.pOnRequestBody = modelInspect};
+    else if (scenario == 95) hooks = (xllm_hooks){.pOnResponseBody = modelInspect};
+    else if (scenario == 98) hooks = (xllm_hooks){.pOnResponseBody = modelTools, .pOnToolCall = modelKeep};
+    else if (scenario == 99) {
+        hooks.pOnRequest = modelChange;
+        hooks.pOnResponse = modelFinish;
+    } else if (scenario == 101) hooks.pOnRequest = modelReset;
+    if (scenario >= 93 && scenario <= 99) request.pHooks = &hooks;
+    if (scenario == 100) xllmClientSetHooks(client, &hooks);
+    /* Keep both borrowed pointer writes in the measured loop. */
+    const xllm_hooks* volatile* slot = &request.pHooks;
+    XllmSample before;
+    xllmSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 90 || scenario == 92) {
+            *slot = &hooks;
+            *slot = NULL;
+        } else if (scenario == 91) {
+            xllmClientSetHooks(client, &hooks);
+            xllmClientSetHooks(client, NULL);
+        } else {
+            if (scenario == 101) xllmClientSetHooks(client, &hooks);
+            xllm_response* output = NULL;
+            xllm_result result;
+            if (scenario == 97) {
+                xllm_call* call = xllmClientStart(client, &request, NULL, &issue);
+                if (!call) { ok = false; break; }
+                result = xllmCallWait(call, &output, &issue);
+                xllmCallDestroy(call);
+            } else result = xllmClientComplete(client, &request, NULL, &output, &issue);
+            if (scenario <= 95) ok = result == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_HOOK;
+            else ok = result == XLLM_RESULT_OK;
+            xllmResponseDestroy(output);
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xllmSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xllmRequestUnit(&request);
+    xllmClientDestroy(client);
+    return ok;
+}
+
 int xllmReference(size_t count, int scenario, XllmSample* sample)
 {
+    if (scenario >= 90) return hooksReference(count, scenario, sample);
     if (scenario >= 81) return viewReference(count, scenario, sample);
     if (scenario >= 61) return historyReference(count, scenario, sample);
     if (scenario >= 42) return clientReference(count, scenario, sample);

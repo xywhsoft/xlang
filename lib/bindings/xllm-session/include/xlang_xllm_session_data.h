@@ -203,7 +203,11 @@ static inline xllm_result xl6SessionTestForward(xllm_response** output, XL6XllmC
                                                 const xllm_stream_callbacks* callbacks, xllm_error* issue)
 {
     if (*output) return XLLM_RESULT_ERROR;
-    return xllmClientComplete(client->native, request, callbacks, output, issue);
+    XL6XllmOperation operation;
+    xl6XllmEnter(&operation, client, NULL);
+    xllm_result result = xllmClientComplete(client->native, request, callbacks, output, issue);
+    xl6XllmLeave(&operation);
+    return result;
 }
 
 static inline bool xl6SessionTestHasReply(xllm_response** output) { return *output != NULL; }
@@ -269,15 +273,10 @@ static inline int xl6SessionOpenBound(XL6XllmClient* client, xllm_error* issue,
                                       const xllm_session_config* config, xllm_session** output)
 {
     *output = NULL;
-    if (client->references == SIZE_MAX) {
-        xrtSetErrorKind(XERR_RANGE);
-        return -1;
-    }
+    if (!xl6XllmRetainClient(client)) return -1;
     *output = xllmSessionCreateBound(config, client->native, issue);
-    if (*output) {
-        ++client->references;
-        xl6SessionSetDriverData(*output, client);
-    }
+    if (*output) xl6SessionSetDriverData(*output, client);
+    else xl6XllmReleaseClient(client);
     return 0;
 }
 
@@ -319,7 +318,12 @@ static inline bool xl6SessionPrepareFork(const xllm_session* source, XL6SessionF
         }
         ++driver.test->writers;
     }
-    if (driver.client) ++driver.client->references;
+    if (driver.client && !xl6XllmRetainClient(driver.client)) {
+        if (driver.test) xl6SessionDropTest(driver.test);
+        if (strategy) xl6SessionDropStrategy(strategy);
+        if (slot) xl6SessionDropHooks(slot);
+        return false;
+    }
     *held = (XL6SessionForkRefs){driver, slot, strategy};
     return true;
 }
@@ -350,8 +354,11 @@ static inline int xl6SessionDispatchRequest(xllm_session* writer, const xllm_req
 {
     XL6XllmCompletion* result = xl6SessionReserveCompletion(output);
     if (!result) return -1;
+    XL6XllmOperation operation;
+    xl6XllmEnter(&operation, xl6SessionGetDriver(writer).client, writer);
     result->result = xllmSessionDispatchRequest(writer, request, callbacks, &result->response, issue);
     xl6XllmCaptureInterruption(result);
+    xl6XllmLeave(&operation);
     return 0;
 }
 
@@ -360,8 +367,11 @@ static inline int xl6SessionComplete(xllm_session* writer, const xllm_stream_cal
 {
     XL6XllmCompletion* result = xl6SessionReserveCompletion(output);
     if (!result) return -1;
+    XL6XllmOperation operation;
+    xl6XllmEnter(&operation, xl6SessionGetDriver(writer).client, writer);
     result->result = xllmSessionComplete(writer, callbacks, &result->response, issue);
     xl6XllmCaptureInterruption(result);
+    xl6XllmLeave(&operation);
     return 0;
 }
 
@@ -370,8 +380,11 @@ static inline int xl6SessionSend(xllm_session* writer, const char* text,
 {
     XL6XllmCompletion* result = xl6SessionReserveCompletion(output);
     if (!result) return -1;
+    XL6XllmOperation operation;
+    xl6XllmEnter(&operation, xl6SessionGetDriver(writer).client, writer);
     result->result = xl6SessionNativeSend(writer, text, callbacks, &result->response, issue);
     xl6XllmCaptureInterruption(result);
+    xl6XllmLeave(&operation);
     const xerror* error = xrtGetError();
     if (error) xl6SessionMatchJournalError(writer, error);
     return 0;
@@ -512,14 +525,17 @@ static inline int xl6SnapshotBuildRequest(const xllm_session_snapshot* snapshot,
                                           xllm_error* issue, bool* built)
 {
     xcancel* previous = target->pCancel;
+    const xllm_hooks* hooks = target->pHooks;
     bool borrowed = target->pbMessageBorrowed || target->pbToolBorrowed;
     xrtownershipscope mutation = {0};
     bool loans = xl6XllmRequestHasLoans(target);
-    if ((previous || loans) && !xrtOwnershipMutationBegin(&mutation)) return 0;
+    bool traced = previous || loans || hooks;
+    if (traced && !xrtOwnershipMutationBegin(&mutation)) return 0;
     *built = xllmSessionSnapshotBuildRequest(snapshot, target, issue);
     if (*built && previous) xrtCancelDestroy(previous);
     if (*built && loans) xl6XllmRequestDropLoans(target);
-    bool ended = (!previous && !loans) || xrtOwnershipScopeEnd(&mutation);
+    bool ended = !traced || xrtOwnershipScopeEnd(&mutation);
+    if (*built && hooks) xl6XllmReleaseHooks(hooks);
     if (*built && borrowed) xl6XllmRequestDropLenders(target);
     return ended;
 }
@@ -631,12 +647,19 @@ static inline bool xl6CommitCompaction(xllm_session* session, xllm_compaction* t
 
 static inline void xl6MaybeCompact(xllm_session* session, xllm_error* issue, XL6SessionCompactionResult* output)
 {
+    XL6XllmOperation operation;
+    xl6XllmEnter(&operation, xl6SessionGetDriver(session).client, session);
     output->ok = xl6SessionStorageResult(xl6SessionNativeCompact(session, &output->compacted, issue), issue);
+    xl6XllmLeave(&operation);
 }
 
 static inline bool xl6OverflowLadder(xllm_session* session, xllm_error* issue)
 {
-    return xl6SessionStorageResult(xl6SessionNativeLadder(session, issue), issue);
+    XL6XllmOperation operation;
+    xl6XllmEnter(&operation, xl6SessionGetDriver(session).client, session);
+    bool ok = xl6SessionStorageResult(xl6SessionNativeLadder(session, issue), issue);
+    xl6XllmLeave(&operation);
+    return ok;
 }
 
 extern const XL6_ForeignViewDescriptorV1 xl6RunSummaryPolicy;

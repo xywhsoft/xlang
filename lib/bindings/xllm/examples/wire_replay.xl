@@ -1,0 +1,43 @@
+import "xllm" as m
+
+// 第 33 至 37 课共用的本机客户端。给出模拟正文后，上游会跳过发送。
+export func openLocal(m.ModelError issue) as m.Client
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    return client
+end
+
+export func question() as m.Request
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    return request
+end
+
+export func replay(m.HookClient client, m.Wire wire) as bool
+    if wire.body != null then return false end
+    return wire.setBodyCopy("{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\"}]}")
+end
+
+export func showReply(m.Completion result, m.ModelError issue)
+    auto reply = result.response
+    if reply == null then throw RuntimeError issue.message end
+    println(reply.content ?? "")
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto client = openLocal(issue)
+    auto request = question()
+    // 发送前，body 为空。写入固定应答，后续仍走模型库的解析流程。
+    assert request.setHooks(onResponseBody=replay)
+    auto result = client.complete(request, issue)
+    showReply(result, issue)
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    return 0
+end

@@ -605,8 +605,124 @@ func viewFailures()
     r.close()
 end
 
+extern "xl6XllmTestPublish" @header("test_allocator.h") @no_raise func publish(m.Client client) as bool
+
+func rejectInput(m.HookClient source, m.HookRequest copy) as bool
+    return false
+end
+
+func replayWire(m.HookClient source, m.Wire wire) as bool
+    return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+end
+
+func hookRegistration(bool perRequest)
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    assert publish(client)
+    if perRequest then
+        assert request.setHooks(onResponseBody=replayWire)
+    else
+        assert client.setHooks(onResponseBody=replayWire)
+    end
+    auto before = live()
+    int last = -1
+    for budget in range(48)
+        bool injected = false
+        bool accepted = false
+        bool rejected = false
+        assert heapFail(uint64(budget))
+        try
+            if perRequest then
+                accepted = request.setHooks(onRequest=rejectInput, onResponseBody=replayWire)
+            else
+                accepted = client.setHooks(onRequest=rejectInput, onResponseBody=replayWire)
+            end
+        catch Error
+            rejected = true
+        finally
+            injected = heapHit()
+            heapClear()
+        end
+        assert injected == (budget < 9)
+        assert accepted != injected and rejected == injected
+        auto result = client.complete(request, issue)
+        if injected then
+            assert result.result == m.XLLM_RESULT_OK and result.response != null
+        else
+            assert result.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_HOOK
+            last = budget
+        end
+        result.close()
+        assert before == live()
+        if not injected then break end
+    end
+    assert last == 9
+    request.close()
+    client.close()
+    issue.close()
+end
+
+func hookOutput()
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    assert request.setHooks(onRequestBody=func(m.HookClient source, m.Wire wire) as bool
+        auto text = required(wire.body)
+        failAfter(c_size(0))
+        bool changed = wire.setBodyCopy("bad")
+        assert disarm() and not changed and required(wire.body) == text
+        return wire.setBodyCopy("{}") and wire.setBodyCopy(text)
+    end, onResponseBody=func(m.HookClient source, m.Wire wire) as bool
+        assert wire.setBodyCopy("temporary")
+        failAfter(c_size(0))
+        bool changed = wire.setBodyCopy("lost")
+        assert disarm() and not changed and required(wire.body) == "temporary"
+        return wire.setBodyCopy("{\"id\":\"tc\",\"model\":\"local\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"plan\",\"tool_calls\":[{\"id\":\"id0\",\"type\":\"function\",\"function\":{\"name\":\"one\",\"arguments\":\"{}\"}},{\"id\":\"id1\",\"type\":\"function\",\"function\":{\"name\":\"two\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
+    end, onToolCall=func(m.HookClient source, m.HookTool tool, c_uint index) as bool
+        auto name = required(tool.name)
+        failAfter(c_size(0))
+        bool changed = tool.setNameCopy("lost")
+        assert disarm() and not changed and required(tool.name) == name
+        return tool.setNameCopy("new")
+    end, onResponse=func(m.HookClient source, m.HookResponse response) as bool
+        auto text = required(response.content)
+        failAfter(c_size(0))
+        bool changed = response.setContentCopy("lost")
+        assert disarm() and not changed and required(response.content) == text
+        return response.setContentCopy("changed")
+    end)
+    auto before = live()
+    auto result = client.complete(request, issue)
+    assert result.result == m.XLLM_RESULT_OK
+    auto response = result.response
+    if response == null then throw RuntimeError issue.message end
+    assert required(response.content) == "changed" and required(response.toolNameAt(c_size(0))) == "new"
+    result.close()
+    assert before == live()
+    request.close()
+    client.close()
+    issue.close()
+end
+
 func main(...) as int
     install()
+    hookRegistration(false)
+    assert live() == 0
+    hookRegistration(true)
+    assert live() == 0
+    hookOutput()
+    assert live() == 0
     transferOwners()
     assert live() == 0
     viewFailures()

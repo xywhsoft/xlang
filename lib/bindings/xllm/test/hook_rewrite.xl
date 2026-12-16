@@ -1,0 +1,54 @@
+import "xllm" as m
+
+class Trace
+    string order = ""
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    auto trace = Trace()
+    assert request.setHooks(onRequest=func(m.HookClient source, m.HookRequest copy) as bool
+        trace.order += "Q"
+        assert source.provider == m.XLLM_PROVIDER_OPENAI_COMPAT
+        assert copy.messageCount == 1 and (copy.messageContentAt(c_size(0)) ?? "") == "hi"
+        copy.maxOutputTokens = c_uint(40)
+        return copy.setModel("clone") and copy.addTextMessage(m.XLLM_ROLE_USER, "more")
+    end, onRequestBody=func(m.HookClient source, m.Wire wire) as bool
+        trace.order += "B"
+        auto body = wire.body ?? ""
+        assert wire.bodyCapacity > wire.bodySize and wire.attempt == 1
+        assert string.contains(body, "clone") and string.contains(body, "more")
+        assert string.contains(body, "\"max_tokens\":40")
+        assert wire.setBodyCopy("{}") and wire.bodySize == 2 and wire.bodyCapacity == 3
+        return wire.setBodyCopy(body)
+    end, onResponseBody=func(m.HookClient source, m.Wire wire) as bool
+        trace.order += "P"
+        return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+    end, onResponse=func(m.HookClient source, m.HookResponse reply) as bool
+        trace.order += "R"
+        assert (reply.content ?? "") == "welcome" and reply.finish == m.XLLM_FINISH_STOP
+        assert (reply.blockTextAt(c_size(0)) ?? "") == "welcome"
+        return reply.setContentCopy("changed") and reply.setReasoningContentCopy("why") and reply.setRefusalCopy("flag")
+    end)
+    auto result = client.complete(request, issue)
+    if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    assert trace.order == "QBPR" and request.messageCount == 1 and request.model == null
+    assert request.maxOutputTokens != c_uint(40)
+    auto reply = result.response
+    if reply == null then throw RuntimeError "missing response" end
+    assert (reply.content ?? "") == "changed" and (reply.reasoningContent ?? "") == "why"
+    assert (reply.refusal ?? "") == "flag" and (reply.blockTextAt(c_size(0)) ?? "") == "welcome"
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    println("xllm clone, wire replacement and final response passed")
+    return 0
+end

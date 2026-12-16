@@ -74,3 +74,81 @@ failed:
     xllmResponseDestroy(reply);
     return false;
 }
+
+/* xllmClientSetHooks returns void, including when locking fails. Only
+ * the creator thread can install a managed default. Check publication
+ * before transferring its single userdata pointer to the new owner. */
+bool xl6XllmInstallHooks(xllm_client* client, const xllm_hooks* hooks)
+{
+    xllmClientSetHooks(client, hooks);
+    return hooks ? client->bHasHooks && client->tHooks.pUserData == hooks->pUserData
+                 : !client->bHasHooks;
+}
+
+const char* xl6XllmHookModel(const xllm_client* client) { return client->sModel; }
+unsigned int xl6XllmHookProvider(const xllm_client* client) { return client->eProvider; }
+
+static char* copyHookText(xstrview text)
+{
+    if (text.Size == SIZE_MAX || (text.Size && (!text.Data || memchr(text.Data, 0, text.Size))))
+        return NULL;
+    char* next = xllm__malloc(text.Size + 1);
+    if (!next) return NULL;
+    if (text.Size) memcpy(next, text.Data, text.Size);
+    next[text.Size] = 0;
+    return next;
+}
+
+bool xl6XllmWireCopy(xllm_wire* wire, xstrview text)
+{
+    char* next = copyHookText(text);
+    if (!next) return false;
+    if (wire->sBody != ((XL6XllmWire*)wire)->original) xllm__free(wire->sBody);
+    wire->sBody = next;
+    wire->iBodySize = text.Size;
+    if (wire->iBodyCapacity) wire->iBodyCapacity = text.Size + 1;
+    return true;
+}
+
+static bool replaceHookText(char** output, xstrview text)
+{
+    char* next = copyHookText(text);
+    if (!next) return false;
+    if (!xllm__utf8_valid(next)) {
+        xllm__free(next);
+        return false;
+    }
+    xllm__free(*output);
+    *output = next;
+    return true;
+}
+
+bool xl6XllmToolIdCopy(xllm_tool_call* value, xstrview text)
+{
+    return replaceHookText(&value->sId, text);
+}
+
+bool xl6XllmToolNameCopy(xllm_tool_call* value, xstrview text)
+{
+    return replaceHookText(&value->sName, text);
+}
+
+bool xl6XllmToolArgsCopy(xllm_tool_call* value, xstrview text)
+{
+    return replaceHookText(&value->sArgumentsJson, text);
+}
+
+bool xl6XllmContentCopy(xllm_response* value, xstrview text)
+{
+    return replaceHookText(&value->sContent, text);
+}
+
+bool xl6XllmReasoningCopy(xllm_response* value, xstrview text)
+{
+    return replaceHookText(&value->sReasoningContent, text);
+}
+
+bool xl6XllmRefusalCopy(xllm_response* value, xstrview text)
+{
+    return replaceHookText(&value->sRefusal, text);
+}

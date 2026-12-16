@@ -21,4 +21,6 @@ int xl6XllmTestInterrupted(bool timeout, bool unrelated, XL6XllmCompletion** out
 bool xl6XllmTestShared(const xllm_request* request, const XL6XllmSharedMessage* message,
                        const XL6XllmSharedTools* tools, size_t messageRefs, size_t toolRefs);
 
+bool xl6XllmTestPublish(XL6XllmClient* client);
+
 #endif

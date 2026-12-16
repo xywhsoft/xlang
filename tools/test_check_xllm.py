@@ -21,10 +21,27 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((70, 96), (97, 69)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((71, 96), (97, 69)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
+
+    def test_operation_hooks(self):
+        source, table = self.units["xllm"]
+        for record in ("xllm_hooks", "xllm_wire", "xllm_diagnostics"):
+            damaged = copy.deepcopy(table)
+            fields = damaged["records"][record][0]["fieldDeclarations"]
+            fields[2] = fields[2].replace("uint32_t", "uint64_t").replace("char*", "const char*")
+            with self.assertRaises(ValueError):
+                language_mapping("xllm", damaged, source)
+        for before, after in (("xl6XllmRequestSetHooks", "xl6XllmClientSetHooks"),
+                              ('"pOnRetry",2', '"pOnRetry",3'),
+                              ('@c_owned_callback(5,-1,"XL6XllmCallbackOwner",0)', ""),
+                              ('"xllm_wire*" class Wire', '"const xllm_wire*" class Wire'),
+                              ("HookTool, c_uint", "HookTool, c_int")):
+            self.assertIn(before, source)
+            with self.assertRaises(ValueError):
+                language_mapping("xllm", table, source.replace(before, after))
 
     def test_test_call_abi(self):
         source, table = self.units["xllm-session"]

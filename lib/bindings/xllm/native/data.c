@@ -287,12 +287,232 @@ static bool endRequest(void* storage)
     return true;
 }
 
+/* The request borrows the first member. Upstream copies that table,
+ * including its userdata, once per operation. With no wire hooks the
+ * original typed callbacks and userdata go straight to the provider. */
+struct XL6XllmHooks {
+    xllm_hooks table;
+    XL6XllmCallbackOwner owner;
+    size_t users;
+    XL6XllmHooks* next;
+};
+
+typedef struct XL6XllmWireHooks {
+    XL6XllmHooks base;
+    xllm_hooks original;
+} XL6XllmWireHooks;
+
+/* A wire hook can replace the body more than once. The provider frees
+ * its input and consumes the last replacement even on rejection. */
+static bool invokeWire(xllm_client* client, xllm_wire* wire, void* data,
+                       bool (*hook)(xllm_client*, xllm_wire*, void*))
+{
+    XL6XllmWire temp = {*wire, wire->sBody};
+    bool ok = hook(client, &temp.value, data);
+    /* A received empty body may be a non-owning literal when the raw
+     * buffer is NULL. Never give that literal back as a replacement. */
+    if (!wire->iBodyCapacity && wire->sBody && !wire->iBodySize && temp.value.sBody == wire->sBody) {
+        if (ok) ok = xl6XllmWireCopy(&temp.value, (xstrview){0});
+        if (!ok) temp.value.sBody = NULL;
+    }
+    *wire = temp.value;
+    return ok;
+}
+
+static bool requestWire(xllm_client* client, xllm_wire* wire, void* raw)
+{
+    const xllm_hooks* hooks = raw;
+    return invokeWire(client, wire, hooks->pUserData, hooks->pOnRequestBody);
+}
+
+static bool responseWire(xllm_client* client, xllm_wire* wire, void* raw)
+{
+    const xllm_hooks* hooks = raw;
+    return invokeWire(client, wire, hooks->pUserData, hooks->pOnResponseBody);
+}
+
+/* A single userdata field is shared with both wire callbacks. */
+static bool hookRequest(xllm_client* client, xllm_request* request, void* raw)
+{
+    const xllm_hooks* hooks = raw;
+    return hooks->pOnRequest(client, request, hooks->pUserData);
+}
+
+static bool hookRetry(xllm_client* client, const xllm_diagnostics* diagnostics, uint32_t attempt, void* raw)
+{
+    const xllm_hooks* hooks = raw;
+    return hooks->pOnRetry(client, diagnostics, attempt, hooks->pUserData);
+}
+
+static bool hookTool(xllm_client* client, xllm_tool_call* tool, uint32_t index, void* raw)
+{
+    const xllm_hooks* hooks = raw;
+    return hooks->pOnToolCall(client, tool, index, hooks->pUserData);
+}
+
+static bool hookResponse(xllm_client* client, xllm_response* response, void* raw)
+{
+    const xllm_hooks* hooks = raw;
+    return hooks->pOnResponse(client, response, hooks->pUserData);
+}
+
+static bool retainHooks(XL6XllmHooks* slot)
+{
+    if (!slot) return true;
+    if (slot->users == SIZE_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    if (!slot->owner.Hold(slot->owner.reference.Data)) return false;
+    ++slot->users;
+    return true;
+}
+
+static void dropHooks(XL6XllmHooks* slot, size_t count)
+{
+    if (!slot || !count) return;
+    XL6XllmCallbackOwner owner = slot->owner;
+    slot->users -= count;
+    if (!slot->users) xrtFree(slot);
+    xerror* previous = xrtTakeError();
+    while (count--) (void)owner.Drop(owner.reference.Data);
+    if (previous) xrtSetErrorTake(previous);
+}
+
+void xl6XllmReleaseHooks(const xllm_hooks* table)
+{
+    dropHooks((XL6XllmHooks*)table, 1);
+}
+
+static XL6XllmHooks* newHooks(const xllm_hooks* hooks, const XL6XllmCallbackOwner* owner, size_t count)
+{
+    if (!hooks || !hooks->pUserData || !owner->reference.Data || !owner->Hold || !owner->Drop || !count) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return NULL;
+    }
+    if (count == SIZE_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return NULL;
+    }
+    bool wire = hooks->pOnRequestBody || hooks->pOnResponseBody;
+    XL6XllmHooks* slot = xrtMalloc(wire ? sizeof(XL6XllmWireHooks) : sizeof(*slot));
+    if (!slot) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return NULL;
+    }
+    *slot = (XL6XllmHooks){.owner = *owner};
+    if (!wire) slot->table = *hooks;
+    else {
+        xllm_hooks* original = &((XL6XllmWireHooks*)slot)->original;
+        *original = *hooks;
+        slot->table = (xllm_hooks){
+            .pOnRequest = hooks->pOnRequest ? hookRequest : NULL,
+            .pOnRequestBody = hooks->pOnRequestBody ? requestWire : NULL,
+            .pOnRetry = hooks->pOnRetry ? hookRetry : NULL,
+            .pOnResponseBody = hooks->pOnResponseBody ? responseWire : NULL,
+            .pOnToolCall = hooks->pOnToolCall ? hookTool : NULL,
+            .pOnResponse = hooks->pOnResponse ? hookResponse : NULL,
+            .pUserData = original
+        };
+    }
+    while (slot->users < count) {
+        if (!retainHooks(slot)) {
+            if (slot->users) dropHooks(slot, slot->users);
+            else xrtFree(slot);
+            return NULL;
+        }
+    }
+    return slot;
+}
+
+bool xl6XllmRequestSetHooks(xllm_request* request, const xllm_hooks* hooks, const XL6XllmCallbackOwner* owner)
+{
+    const xllm_hooks* old = request->pHooks;
+    if (!owner && !old) return true;
+    XL6XllmHooks* next = owner ? newHooks(hooks, owner, 1) : NULL;
+    if (owner && !next) return false;
+    xrtownershipscope mutation = {0};
+    if (!xrtOwnershipMutationBegin(&mutation)) {
+        dropHooks(next, 1);
+        return false;
+    }
+    request->pHooks = next ? &next->table : NULL;
+    bool ended = xrtOwnershipScopeEnd(&mutation);
+    xl6XllmReleaseHooks(old);
+    return ended;
+}
+
+bool xl6XllmClientSetHooks(XL6XllmClient* client, const xllm_hooks* hooks, const XL6XllmCallbackOwner* owner)
+{
+    size_t count = client->references;
+    XL6XllmHooks* old = client->hooks;
+    XL6XllmHooks* next = owner ? newHooks(hooks, owner, count) : NULL;
+    if (owner && !next) return false;
+    xrtownershipscope mutation = {0};
+    if (!xrtOwnershipMutationBegin(&mutation)) {
+        dropHooks(next, count);
+        return false;
+    }
+    bool ok = xl6XllmInstallHooks(client->native, next ? &next->table : NULL);
+    if (ok) {
+        client->hooks = next;
+        /* A session may issue several operations under one native call.
+         * Transfer one old hold to its outer stack frame only on mutation.
+         * Async calls have their own independent snapshot. */
+        if (old && client->active) {
+            XL6XllmOperation* outer = client->active;
+            while (outer->previous) outer = outer->previous;
+            old->next = outer->displaced;
+            outer->displaced = old;
+            --count;
+        }
+    }
+    bool ended = xrtOwnershipScopeEnd(&mutation);
+    dropHooks(ok ? old : next, count);
+    return ok && ended;
+}
+
+void xl6XllmDrainHooks(XL6XllmHooks* slot)
+{
+    while (slot) {
+        XL6XllmHooks* next = slot->next;
+        slot->next = NULL;
+        dropHooks(slot, 1);
+        slot = next;
+    }
+}
+
+bool xl6XllmRetainClient(XL6XllmClient* client)
+{
+    if (client->references == SIZE_MAX) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    if (!retainHooks(client->hooks)) return false;
+    ++client->references;
+    return true;
+}
+
+bool xl6XllmTraceClient(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    const XL6XllmClient* client = raw;
+    return !client || !client->hooks || visit(client->hooks->owner.reference, context);
+}
+
+static bool traceCall(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    const XL6XllmCall* call = raw;
+    return xl6XllmTraceClient(call->client, visit, context) &&
+           (!call->snapshot || visit(call->snapshot->owner.reference, context));
+}
+
 static bool traceRequest(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
 {
     const xllm_request* request = raw;
     const XL6XllmRequest* owner = raw;
     for (const XL6XllmRequestLoan* item = owner->loans; item; item = item->next)
         if (!visit(xl6ForeignViewOwnershipV1(item->writer), context)) return false;
+    if (request->pHooks && !visit(((const XL6XllmHooks*)request->pHooks)->owner.reference, context)) return false;
     return !request->pCancel || visit(xrtCancelOwnership(request->pCancel), context);
 }
 
@@ -342,6 +562,7 @@ static bool destroyRequest(void* raw)
     xllm_request* request = raw;
     if (request->pCancel && !xl6XllmRequestSetCancel(request, NULL)) return false;
     XL6XllmRequest* owner = raw;
+    if (request->pHooks && !xl6XllmRequestSetHooks(request, NULL, NULL)) return false;
     if (owner->loans) {
         xrtownershipscope mutation = {0};
         if (!xrtOwnershipMutationBegin(&mutation)) return false;
@@ -453,9 +674,13 @@ int xl6XllmClientCopyProfile(const XL6XllmClient* client, xllm_model_profile* ou
 
 void xl6XllmReleaseClient(XL6XllmClient* client)
 {
-    if (!client || --client->references) return;
-    xllmClientDestroy(client->native);
-    xrtFree(client);
+    if (!client) return;
+    XL6XllmHooks* slot = client->hooks;
+    if (!--client->references) {
+        xllmClientDestroy(client->native);
+        xrtFree(client);
+    }
+    dropHooks(slot, 1);
 }
 
 static bool destroyClient(void* raw)
@@ -468,6 +693,7 @@ void xl6XllmReleaseCall(XL6XllmCall* call)
 {
     if (!call) return;
     xllmCallDestroy(call->native);
+    dropHooks(call->snapshot, 1);
     xl6XllmReleaseClient(call->client);
     xrtFree(call);
 }
@@ -481,7 +707,7 @@ static bool destroyCall(void* raw)
 const XL6_ForeignViewDescriptorV1 xl6XllmCallPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xllm.call", .watchAlignment = 1, .callAlignment = 1,
-    .Destroy = destroyCall, .DestroyUnadopted = destroyCall
+    .TraceRaw = traceCall, .Destroy = destroyCall, .DestroyUnadopted = destroyCall
 };
 
 int xl6XllmStart(XL6XllmClient* client, const xllm_request* request, const xllm_stream_callbacks* callbacks,
@@ -497,13 +723,24 @@ int xl6XllmStart(XL6XllmClient* client, const xllm_request* request, const xllm_
         xrtSetErrorKind(XERR_MEMORY);
         return -1;
     }
+    XL6XllmHooks* snapshot = request->pHooks ? (XL6XllmHooks*)request->pHooks : client->hooks;
+    if (!retainHooks(snapshot)) {
+        xrtFree(call);
+        return -1;
+    }
+    if (!xl6XllmRetainClient(client)) {
+        dropHooks(snapshot, 1);
+        xrtFree(call);
+        return -1;
+    }
     xllm_call* native = xllmClientStart(client->native, request, callbacks, error);
     if (!native) {
+        xl6XllmReleaseClient(client);
+        dropHooks(snapshot, 1);
         xrtFree(call);
         return 0;
     }
-    ++client->references;
-    *call = (XL6XllmCall){native, client, false};
+    *call = (XL6XllmCall){native, client, false, snapshot};
     *output = call;
     return 0;
 }
@@ -511,7 +748,7 @@ int xl6XllmStart(XL6XllmClient* client, const xllm_request* request, const xllm_
 const XL6_ForeignViewDescriptorV1 xl6XllmClientPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xllm.client", .watchAlignment = 1, .callAlignment = 1,
-    .Destroy = destroyClient, .DestroyUnadopted = destroyClient
+    .TraceRaw = xl6XllmTraceClient, .Destroy = destroyClient, .DestroyUnadopted = destroyClient
 };
 
 static bool destroyClientConfig(void* raw)

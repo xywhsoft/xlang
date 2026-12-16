@@ -220,18 +220,75 @@ typedef struct XL6XllmClientText {
     const char* sProxyBypass;
 } XL6XllmClientText;
 
-/* Only the creator thread can use the two managed objects. Each outstanding
- * call keeps the native client alive through xllmCallDestroy. */
+typedef struct XL6XllmCallbackOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6XllmCallbackOwner;
+
+typedef struct XL6XllmHooks XL6XllmHooks;
+typedef struct XL6XllmOperation XL6XllmOperation;
+
+/* Creator-thread aliases each trace one held reference to the current
+ * default. A started call separately owns its immutable snapshot. */
 typedef struct XL6XllmClient {
     xllm_client* native;
     size_t references;
+    XL6XllmHooks* hooks;
+    XL6XllmOperation* active;
 } XL6XllmClient;
 
 typedef struct XL6XllmCall {
     xllm_call* native;
     XL6XllmClient* client;
     bool waited;
+    XL6XllmHooks* snapshot;
 } XL6XllmCall;
+
+struct XL6XllmOperation {
+    XL6XllmClient* client;
+    const void* writer;
+    XL6XllmOperation* previous;
+    XL6XllmHooks* displaced;
+};
+
+bool xl6XllmRequestSetHooks(xllm_request*, const xllm_hooks*, const XL6XllmCallbackOwner*);
+bool xl6XllmClientSetHooks(XL6XllmClient*, const xllm_hooks*, const XL6XllmCallbackOwner*);
+void xl6XllmReleaseHooks(const xllm_hooks* table);
+bool xl6XllmRetainClient(XL6XllmClient* client);
+bool xl6XllmTraceClient(const void* raw, XL6_ModuleOwnershipVisit visit, void* context);
+void xl6XllmDrainHooks(XL6XllmHooks* slot);
+
+static inline void xl6XllmEnter(XL6XllmOperation* scope, XL6XllmClient* client, const void* writer)
+{
+    scope->client = client;
+    if (client) {
+        scope->writer = writer;
+        scope->previous = client->active;
+        scope->displaced = NULL;
+        client->active = scope;
+    }
+}
+
+static inline void xl6XllmLeave(XL6XllmOperation* scope)
+{
+    if (scope->client) {
+        scope->client->active = scope->previous;
+        if (scope->displaced) xl6XllmDrainHooks(scope->displaced);
+    }
+}
+
+static inline bool xl6XllmInFlight(const XL6XllmClient* client, const void* writer)
+{
+    for (const XL6XllmOperation* op = client ? client->active : NULL; op; op = op->previous)
+        if (op->writer == writer) return true;
+    return false;
+}
+
+static inline const char* xl6XllmHookTransportError(const xllm_diagnostics* value) { return value->sTransportError; }
+static inline const char* xl6XllmHookTransportPhase(const xllm_diagnostics* value) { return value->sTransportPhase; }
+static inline const char* xl6XllmHookContextStatus(const xllm_diagnostics* value) { return value->sContextStatus; }
+static inline const char* xl6XllmHookDialect(const xllm_diagnostics* value) { return value->sDialect; }
 
 extern const XL6_ForeignViewDescriptorV1 xl6XllmCallPolicy;
 void xl6XllmReleaseClient(XL6XllmClient* client);
@@ -293,7 +350,7 @@ static inline int xl6XllmClientOpen(const xllm_client_config* settings, xllm_err
         xrtSetErrorKind(XERR_MEMORY);
         return -1;
     }
-    *client = (XL6XllmClient){native, 1};
+    *client = (XL6XllmClient){.native = native, .references = 1};
     *output = client;
     return 0;
 }
@@ -370,8 +427,11 @@ static inline int xl6XllmComplete(XL6XllmClient* client, const xllm_request* req
         return -1;
     }
     result->response = NULL;
+    XL6XllmOperation operation;
+    xl6XllmEnter(&operation, client, NULL);
     result->result = xllmClientComplete(client->native, request, callbacks, &result->response, error);
     xl6XllmCaptureInterruption(result);
+    xl6XllmLeave(&operation);
     return 0;
 }
 

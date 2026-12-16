@@ -1,0 +1,56 @@
+import "xllm" as m
+
+class Changes
+    string seen = ""
+end
+
+func nextReply(m.HookClient source, m.Wire wire) as bool
+    return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"next\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    auto changes = Changes()
+    assert client.setHooks(onRequest=func(m.HookClient source, m.HookRequest copy) as bool
+        changes.seen += "A"
+        assert client.setHooks()
+        return client.setHooks(onResponseBody=nextReply)
+    end, onResponseBody=func(m.HookClient source, m.Wire wire) as bool
+        changes.seen += "B"
+        return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+    end, onResponse=func(m.HookClient source, m.HookResponse reply) as bool
+        changes.seen += "C"
+        return (reply.content ?? "") == "welcome"
+    end)
+    auto first = client.complete(request, issue)
+    if first.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    assert changes.seen == "ABC"
+    first.close()
+    auto pending = client.start(request, issue)
+    if pending == null then throw RuntimeError issue.message end
+    assert client.setHooks(onRequest=func(m.HookClient source, m.HookRequest copy) as bool
+        changes.seen += "D"
+        return false
+    end)
+    auto rejected = client.complete(request, issue)
+    assert changes.seen == "ABCD" and rejected.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_HOOK
+    rejected.close()
+    request.close()
+    client.close()
+    auto last = pending.wait(issue)
+    auto response = last.response
+    if response == null then throw RuntimeError issue.message end
+    assert (response.content ?? "") == "next" and changes.seen == "ABCD"
+    last.close()
+    pending.close()
+    issue.close()
+    println("xllm default replacement during operation and async snapshot passed")
+    return 0
+end

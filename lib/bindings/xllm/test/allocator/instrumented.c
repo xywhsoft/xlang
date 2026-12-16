@@ -179,3 +179,67 @@ bool xl6XllmTestShared(const xllm_request* request, const XL6XllmSharedMessage* 
            first->sDescription && first->sDescription == tools->items->sDescription &&
            first->sParametersJson && first->sParametersJson == tools->items->sParametersJson;
 }
+
+/* A partial group hold must unwind before publishing the new default.
+ * All calls here are synchronous. Clear the table before leaving the
+ * harness, including on the failure path. */
+typedef struct HookHolds {
+    size_t held;
+    size_t limit;
+} HookHolds;
+
+static bool holdHook(const void* data)
+{
+    HookHolds* state = (HookHolds*)data;
+    if (state->held >= state->limit) return false;
+    ++state->held;
+    return true;
+}
+
+static bool dropHook(const void* data)
+{
+    HookHolds* state = (HookHolds*)data;
+    if (!state->held) return false;
+    --state->held;
+    return true;
+}
+
+static bool veto(xllm_client* client, xllm_request* request, void* data)
+{
+    (void)client;
+    (void)request;
+    (void)data;
+    return false;
+}
+
+bool xl6XllmTestPublish(XL6XllmClient* client)
+{
+    HookHolds a = {0, 3}, b = {0, 1};
+    XL6XllmCallbackOwner first = {{&a, NULL}, holdHook, dropHook};
+    XL6XllmCallbackOwner second = {{&b, NULL}, holdHook, dropHook};
+    xllm_hooks one = {.pOnRequest = veto, .pUserData = &a};
+    xllm_hooks two = {.pOnRequest = veto, .pUserData = &b};
+    if (client->references != 1 || client->hooks || !xl6XllmRetainClient(client)) return false;
+    bool ok = xl6XllmClientSetHooks(client, &one, &first) && a.held == 2;
+    XL6XllmHooks* old = client->hooks;
+    ok = ok && !xl6XllmClientSetHooks(client, &two, &second) && !b.held && a.held == 2 &&
+         client->hooks == old && client->native->tHooks.pUserData == &a;
+    a.limit = 2;
+    if (xl6XllmRetainClient(client)) {
+        xl6XllmReleaseClient(client);
+        ok = false;
+    }
+    ok = ok && client->references == 2 && a.held == 2;
+    b.limit = 2;
+    XL6XllmOperation outer, inner;
+    xl6XllmEnter(&outer, client, NULL);
+    xl6XllmEnter(&inner, client, NULL);
+    ok = ok && xl6XllmClientSetHooks(client, &two, &second) && a.held == 1 && b.held == 2;
+    xl6XllmLeave(&inner);
+    ok = ok && a.held == 1;
+    xl6XllmLeave(&outer);
+    ok = ok && !a.held;
+    xl6XllmReleaseClient(client);
+    ok = ok && b.held == 1;
+    return xl6XllmClientSetHooks(client, NULL, NULL) && ok && !b.held && !a.held;
+}

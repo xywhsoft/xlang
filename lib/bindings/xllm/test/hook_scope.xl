@@ -1,0 +1,93 @@
+import "xllm" as m
+
+class Views
+    m.HookClient? source = null
+    m.HookRequest? input = null
+    m.Wire? wire = null
+    m.HookTool? tool = null
+    m.HookResponse? response = null
+end
+
+func check(Views views)
+    auto source = views.source
+    auto input = views.input
+    auto wire = views.wire
+    auto tool = views.tool
+    auto response = views.response
+    if source == null or input == null or wire == null or tool == null or response == null then
+        throw RuntimeError "incomplete hooks"
+    end
+    int expired = 0
+    try
+        source.model
+    catch Error
+        expired += 1
+    end
+    try
+        input.setModel("later")
+    catch Error
+        expired += 1
+    end
+    try
+        wire.setBodyCopy("after")
+    catch Error
+        expired += 1
+    end
+    try
+        tool.setNameCopy("after")
+    catch Error
+        expired += 1
+    end
+    try
+        response.setContentCopy("after")
+    catch Error
+        expired += 1
+    end
+    assert expired == 5
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    auto views = Views()
+    assert request.setHooks(onRequest=func(m.HookClient source, m.HookRequest input) as bool
+        views.source = source
+        views.input = input
+        bool rejected = false
+        try
+            request.setHooks()
+        catch Error
+            rejected = true
+        end
+        return rejected
+    end, onResponseBody=func(m.HookClient source, m.Wire wire) as bool
+        views.wire = wire
+        assert not wire.setBodyCopy("bad\x00tail") and wire.body == null
+        return wire.setBodyCopy("{\"id\":\"tc\",\"model\":\"local\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"plan\",\"tool_calls\":[{\"id\":\"id0\",\"type\":\"function\",\"function\":{\"name\":\"one\",\"arguments\":\"{}\"}},{\"id\":\"id1\",\"type\":\"function\",\"function\":{\"name\":\"two\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
+    end, onToolCall=func(m.HookClient source, m.HookTool tool, c_uint index) as bool
+        views.tool = tool
+        return not tool.setNameCopy("bad\x00tail")
+    end, onResponse=func(m.HookClient source, m.HookResponse reply) as bool
+        views.response = reply
+        return not reply.setContentCopy("bad\x00tail")
+    end)
+    auto pending = client.start(request, issue)
+    if pending == null then throw RuntimeError issue.message end
+    assert request.setHooks()
+    request.close()
+    client.close()
+    auto result = pending.wait(issue)
+    if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    check(views)
+    result.close()
+    pending.close()
+    issue.close()
+    println("xllm expired callback views, NUL rejection and captured request guard passed")
+    return 0
+end

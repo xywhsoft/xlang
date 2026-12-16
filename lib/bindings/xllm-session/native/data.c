@@ -63,6 +63,7 @@ bool xl6SessionSetTest(xllm_session* writer, xllm_test_call_proc call, void* dat
 bool xl6SessionBindClient(xllm_session* writer, XL6XllmClient* client)
 {
     XL6SessionDriver old = xl6SessionGetDriver(writer);
+    if (xl6XllmInFlight(old.client, writer)) return false;
     if (old.client == client) return xllmSessionBindClient(writer, client->native);
     if (client->references == SIZE_MAX) {
         xrtSetErrorKind(XERR_RANGE);
@@ -80,11 +81,23 @@ bool xl6SessionBindClient(xllm_session* writer, XL6XllmClient* client)
         *next = *old.test;
         next->writers = 1;
     }
-    if (!xllmSessionBindClient(writer, client->native)) {
+    if (!xl6XllmRetainClient(client)) {
         if (next != old.test) xrtFree(next);
         return false;
     }
-    ++client->references;
+    bool traced = client->hooks || (old.client && old.client->hooks);
+    xrtownershipscope mutation = {0};
+    if (traced && !xrtOwnershipMutationBegin(&mutation)) {
+        if (next != old.test) xrtFree(next);
+        xl6XllmReleaseClient(client);
+        return false;
+    }
+    if (!xllmSessionBindClient(writer, client->native)) {
+        if (traced) (void)xrtOwnershipScopeEnd(&mutation);
+        if (next != old.test) xrtFree(next);
+        xl6XllmReleaseClient(client);
+        return false;
+    }
     if (next) {
         if (next != old.test) {
             --old.test->writers;
@@ -92,14 +105,16 @@ bool xl6SessionBindClient(xllm_session* writer, XL6XllmClient* client)
         }
         next->client = client;
     } else xl6SessionSetDriverData(writer, client);
+    bool ended = !traced || xrtOwnershipScopeEnd(&mutation);
     if (old.client) xl6XllmReleaseClient(old.client);
-    return true;
+    return ended;
 }
 
 bool xl6SessionForwardDriver(xllm_session* writer, const xllm_session* source)
 {
     XL6SessionDriver next = xl6SessionGetDriver(source);
     XL6SessionDriver old = xl6SessionGetDriver(writer);
+    if (xl6XllmInFlight(old.client, writer)) return false;
     bool changeTest = next.test != old.test;
     bool changeClient = next.client != old.client;
     if ((changeClient && next.client && next.client->references == SIZE_MAX) ||
@@ -108,27 +123,29 @@ bool xl6SessionForwardDriver(xllm_session* writer, const xllm_session* source)
         return false;
     }
     xrtownershipscope mutation = {0};
-    if (changeTest) {
-        if (next.test) {
-            if (!next.test->owner.Hold(next.test->owner.reference.Data)) return false;
-            ++next.test->writers;
-        }
-        if (!xrtOwnershipMutationBegin(&mutation)) {
-            if (next.test) xl6SessionDropTest(next.test);
-            return false;
-        }
+    if (changeTest && next.test) {
+        if (!next.test->owner.Hold(next.test->owner.reference.Data)) return false;
+        ++next.test->writers;
+    }
+    if (changeClient && next.client && !xl6XllmRetainClient(next.client)) {
+        if (changeTest && next.test) xl6SessionDropTest(next.test);
+        return false;
+    }
+    bool traced = changeTest || (changeClient &&
+        ((next.client && next.client->hooks) || (old.client && old.client->hooks)));
+    if (traced && !xrtOwnershipMutationBegin(&mutation)) {
+        if (changeTest && next.test) xl6SessionDropTest(next.test);
+        if (changeClient && next.client) xl6XllmReleaseClient(next.client);
+        return false;
     }
     bool ok = xllmSessionForwardDriver(writer, source);
-    if (ok) {
-        if (!next.test) xl6SessionSetDriverData(writer, next.client);
-        if (changeClient && next.client) ++next.client->references;
-    }
-    bool ended = !changeTest || xrtOwnershipScopeEnd(&mutation);
+    if (ok && !next.test) xl6SessionSetDriverData(writer, next.client);
+    bool ended = !traced || xrtOwnershipScopeEnd(&mutation);
     if (changeTest) {
         XL6SessionTestSlot* displaced = ok ? old.test : next.test;
         if (displaced) xl6SessionDropTest(displaced);
     }
-    if (ok && changeClient && old.client) xl6XllmReleaseClient(old.client);
+    if (changeClient) xl6XllmReleaseClient(ok ? old.client : next.client);
     return ended && ok;
 }
 
@@ -224,8 +241,9 @@ static bool traceSession(const void* raw, XL6_ModuleOwnershipVisit visit, void* 
 {
     const XL6SessionCallbacks* slot = xl6SessionCallbacksOf(raw);
     const XL6SessionStrategy* strategy = xl6SessionStrategyOf(raw);
-    const XL6SessionTestSlot* test = xl6SessionGetDriver(raw).test;
-    return (!test || visit(test->owner.reference, context)) &&
+    XL6SessionDriver driver = xl6SessionGetDriver(raw);
+    return xl6XllmTraceClient(driver.client, visit, context) &&
+           (!driver.test || visit(driver.test->owner.reference, context)) &&
            (!slot || visit(slot->owner.reference, context)) &&
            (!strategy || visit(strategy->owner.reference, context));
 }
@@ -575,8 +593,11 @@ int xl6SessionRun(xllm_session* writer, xllm_error* issue, xvalue* token, const 
         xrtSetErrorKind(XERR_MEMORY);
         return -1;
     }
+    XL6XllmOperation operation;
+    xl6XllmEnter(&operation, xl6SessionGetDriver(writer).client, writer);
     result->status = xl6SessionNativeRun(writer, input, options, token ? access.raw : NULL, &result->summary, issue);
     result->transportError = xl6XllmTakeInterruption(result->status);
+    xl6XllmLeave(&operation);
     const xerror* error = xrtGetError();
     if (error) xl6SessionMatchJournalError(writer, error);
     if (token && !xl6NativeHandleAccessEndV1(&access)) {

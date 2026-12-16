@@ -1,0 +1,27 @@
+import "xllm" as m
+from "wire_replay.xl" import openLocal, question, replay, showReply
+
+func addHint(m.HookClient client, m.HookRequest copy) as bool
+    return copy.addTextMessage(m.XLLM_ROLE_USER, "briefly")
+end
+
+func inspectBody(m.HookClient client, m.Wire wire) as bool
+    println(string.contains(wire.body ?? "", "briefly"))
+    return true
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto client = openLocal(issue)
+    auto request = question()
+    assert request.setHooks(onRequest=addHint, onRequestBody=inspectBody, onResponseBody=replay)
+    auto result = client.complete(request, issue)
+    showReply(result, issue)
+    // 回调拿到副本。原请求还只有一条消息。
+    println(request.messageCount)
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    return 0
+end

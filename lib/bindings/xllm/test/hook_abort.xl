@@ -1,0 +1,36 @@
+import "xllm" as m
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    for i in range(4)
+        assert request.setHooks(onRequest=func(m.HookClient source, m.HookRequest copy) as bool
+            return i != 0
+        end, onRequestBody=func(m.HookClient source, m.Wire wire) as bool
+            if i != 1 then return true end
+            assert wire.setBodyCopy("first") and wire.setBodyCopy("discard")
+            return false
+        end, onResponseBody=func(m.HookClient source, m.Wire wire) as bool
+            assert wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+            return i != 2
+        end, onResponse=func(m.HookClient source, m.HookResponse response) as bool
+            return false
+        end)
+        auto failed = client.complete(request, issue)
+        assert failed.result == m.XLLM_RESULT_ERROR and failed.response == null
+        assert issue.code == m.XLLM_ERROR_HOOK and string.contains(issue.message, "rejected")
+        failed.close()
+    end
+    assert request.setHooks()
+    request.close()
+    client.close()
+    issue.close()
+    println("xllm four rejection stages and replacement cleanup passed")
+    return 0
+end

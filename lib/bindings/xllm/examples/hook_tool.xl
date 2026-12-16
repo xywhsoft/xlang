@@ -1,0 +1,30 @@
+import "xllm" as m
+from "wire_replay.xl" import openLocal, question
+
+func twoTools(m.HookClient client, m.Wire wire) as bool
+    string tools = "[{\"id\":\"a\",\"type\":\"function\",\"function\":{\"name\":\"first\",\"arguments\":\"{}\"}},"
+    tools += "{\"id\":\"b\",\"type\":\"function\",\"function\":{\"name\":\"second\",\"arguments\":\"{}\"}}]"
+    return wire.setBodyCopy("{\"choices\":[{\"message\":{\"role\":\"assistant\",\"tool_calls\":" + tools + "},\"finish_reason\":\"tool_calls\"}]}")
+end
+
+func keepSecond(m.HookClient client, m.HookTool tool, c_uint index) as bool
+    return index == 1
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto client = openLocal(issue)
+    auto request = question()
+    assert request.setHooks(onResponseBody=twoTools, onToolCall=keepSecond)
+    auto result = client.complete(request, issue)
+    auto reply = result.response
+    if reply == null then throw RuntimeError issue.message end
+    // 第一个工具已被过滤。剩下的工具从 0 重新编号。
+    println(reply.toolCallCount, reply.toolNameAt(c_size(0)) ?? "")
+    println(reply.diagnosticToolCallDropped)
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    return 0
+end

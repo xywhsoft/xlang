@@ -643,6 +643,102 @@ func measureViews(int count, c_int scenario)
     part.close()
 end
 
+func rejectInput(p.HookClient client, p.HookRequest request) as bool
+    return false
+end
+
+func changeInput(p.HookClient client, p.HookRequest request) as bool
+    return request.setModel("changed")
+end
+
+func inspectWire(p.HookClient client, p.Wire wire) as bool
+    return wire.bodySize == 0 and wire.body != null
+end
+
+func retryOnce(p.HookClient client, p.RetryDiagnostics diagnostics, c_uint nextAttempt) as bool
+    return nextAttempt == 2
+end
+
+func keepNext(p.HookClient client, p.HookTool tool, c_uint index) as bool
+    return index != 0
+end
+
+func changeOutput(p.HookClient client, p.HookResponse reply) as bool
+    return reply.setContentCopy("changed")
+end
+
+func fixedReply(p.HookClient client, p.Wire wire) as bool
+    return wire.body == null and wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+end
+
+func fixedTools(p.HookClient client, p.Wire wire) as bool
+    return wire.body == null and wire.setBodyCopy("{\"id\":\"tc\",\"model\":\"local\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"plan\",\"tool_calls\":[{\"id\":\"id0\",\"type\":\"function\",\"function\":{\"name\":\"one\",\"arguments\":\"{}\"}},{\"id\":\"id1\",\"type\":\"function\",\"function\":{\"name\":\"two\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
+end
+
+func measureHooks(int count, c_int scenario)
+    auto issue = p.ModelError.open()
+    auto config = p.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = p.Request.open()
+    request.stream = false
+    assert request.addTextMessage(p.XLLM_ROLE_USER, "hi")
+    if scenario == 93 then
+        assert request.setHooks(onRequest=rejectInput)
+    elseif scenario == 94 then
+        assert request.setHooks(onRequestBody=inspectWire)
+    elseif scenario == 95 then
+        assert request.setHooks(onResponseBody=inspectWire)
+    elseif scenario == 96 or scenario == 97 then
+        assert request.setHooks(onResponseBody=fixedReply)
+    elseif scenario == 98 then
+        assert request.setHooks(onResponseBody=fixedTools, onToolCall=keepNext)
+    elseif scenario == 99 then
+        assert request.setHooks(onRequest=changeInput, onResponseBody=fixedReply, onResponse=changeOutput)
+    elseif scenario == 100 then
+        assert client.setHooks(onResponseBody=fixedReply)
+    end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 90 then
+            assert request.setHooks(onResponseBody=fixedReply) and request.setHooks()
+        elseif scenario == 91 then
+            assert client.setHooks(onResponseBody=fixedReply) and client.setHooks()
+        elseif scenario == 92 then
+            assert request.setHooks(rejectInput, inspectWire, retryOnce, fixedReply, keepNext, changeOutput)
+            assert request.setHooks()
+        elseif scenario == 97 then
+            auto call = client.start(request, issue)
+            if call == null then throw RuntimeError issue.message end
+            auto waited = call.wait(issue)
+            call.close()
+            assert waited.result == p.XLLM_RESULT_OK
+            waited.close()
+        else
+            if scenario == 101 then
+                assert client.setHooks(onRequest=func(p.HookClient source, p.HookRequest copy) as bool
+                    return client.setHooks()
+                end, onResponseBody=fixedReply)
+            end
+            auto result = client.complete(request, issue)
+            if scenario <= 95 then
+                assert result.result == p.XLLM_RESULT_ERROR and issue.code == p.XLLM_ERROR_HOOK
+            else
+                assert result.result == p.XLLM_RESULT_OK
+            end
+            result.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    request.close()
+    client.close()
+    issue.close()
+end
+
 func measure(bool native, int count, c_int scenario)
     if (scenario >= 52 and scenario <= 60) or scenario == 71 or (scenario >= 74 and scenario <= 80) then
         measureCompletion(native, count, scenario)
@@ -653,7 +749,10 @@ func measure(bool native, int count, c_int scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
         return
     end
-    if scenario >= 81 then
+    if scenario >= 90 then
+        measureHooks(count, scenario)
+        return
+    elseif scenario >= 81 then
         measureViews(count, scenario)
         return
     elseif scenario >= 61 then
@@ -801,6 +900,18 @@ func main(...) as int
     if name == "copyNine" then mode = 87 end
     if name == "borrowNine" then mode = 88 end
     if name == "borrowBoth" then mode = 89 end
+    if name == "hookRequestSet" then mode = 90 end
+    if name == "hookClientSet" then mode = 91 end
+    if name == "hookSix" then mode = 92 end
+    if name == "hookCloneReject" then mode = 93 end
+    if name == "hookWireReject" then mode = 94 end
+    if name == "hookProbeReject" then mode = 95 end
+    if name == "hookReply" then mode = 96 end
+    if name == "hookWait" then mode = 97 end
+    if name == "hookDrop" then mode = 98 end
+    if name == "hookChange" then mode = 99 end
+    if name == "hookDefault" then mode = 100 end
+    if name == "hookReplace" then mode = 101 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

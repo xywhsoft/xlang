@@ -1,6 +1,6 @@
 # xllm
 
-从三十二段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
+从三十七段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
 1. 运行 `.\xl.exe run extlibs/xllm/examples/estimate_text.xl`，输出 2 和 4。把 `hello` 缩短为四个字母，观察第一个结果变为 1。上游把所有 ASCII 字符合计后除以四并向上取整，再加上非 ASCII 字符数。这是近似估算，服务端使用的分词器可能给出不同结果。
 2. 运行 `.\xl.exe run extlibs/xllm/examples/diagnostic_names.xl`，输出 `xllm.parser parse parse`。依次读出错误来源、发生阶段和原因。试着把错误码换成 `XLLM_ERROR_TIMEOUT`，观察第三项的变化。
@@ -63,6 +63,19 @@
 - 来自 `xllm-session` 的 `Session.buildRequestView` 借用会话历史。用完请求前请保持所有来源会话存活且不变。若要跨越会话变更继续使用请求，请用 `Session.buildRequest` 复制。渲染回调只能通过传入的 `RenderRequest` 追加内容。在回调中通过别名再访问正在构造的 `Request` 会被拒绝。用法见 [会话第 38 至 40 课](../xllm-session/README.md#借用还是复制)。
 - 工具执行器使用版本常量 `XLLM_EXECUTOR_ABI_VERSION` 和结果标志 `XLLM_EXECUTOR_RESULT_EFFECT_APPLIED`。在 [会话第 41 至 44 课](../xllm-session/README.md#用工具完成多轮请求) 中练习列举工具、处理结果、暂停和恢复。
 
+## 单次模型调用的钩子
+
+33. 运行 `.\xl.exe run extlibs/xllm/examples/wire_replay.xl`，输出 `welcome`。第一次进入 `onResponseBody` 时，`body` 为空。写入一份完整响应，观察模型库如何离线解析它。把应答中的问候语换成自己的文字再运行。
+34. 运行 `.\xl.exe run extlibs/xllm/examples/hook_clone.xl`，依次输出 `true`、`welcome` 和 `1`。先在请求副本中追加一句话，再查看序列化结果。调用结束后，原请求还有几条消息？
+35. 运行 `.\xl.exe run extlibs/xllm/examples/hook_tool.xl`，依次输出 `1 second` 和 `true`。把保留条件改成 `index == 0`，观察第一个名字的变化。过滤后，工具表会重新编号。
+36. 运行 `.\xl.exe run extlibs/xllm/examples/hook_review.xl`，依次输出 `welcome` 和 `true`。修改通过条件，让它接受 `welcome`，观察完成结果能否取到应答。
+37. 运行 `.\xl.exe run extlibs/xllm/examples/hook_inherit.xl`，依次输出 `true` 和 `welcome`。请求发出后先恢复默认设置，再启动第二次调用，最后等待第一次调用。比较两次的返回值。
+
+- 优先用 `Request.setHooks(...)`，每次替换整张表。省略的阶段保持为空。无参数时移除整张表，后续调用恢复客户端默认设置。上游已将 `Client.setHooks(...)` 标为兼容接口。调用开始时选择一张表，重试和异步等待沿用该表。注册失败时旧表仍有效。
+- `onRequest` 操作上游的深复制请求，使用回调参数读写，避免通过别名访问正在执行的原请求。只在回调期间使用传入的视图。跨回调需要保留的值请先复制，例如读取 `wire.body` 保存字符串。
+- `onRequestBody` 收到序列化文本。`onResponseBody` 首次收到空值，保留空值即可正常发送，收到可解析的响应后再次进入。可用 `setBodyCopy` 替换正文，内嵌 NUL 会被拒绝，旧值保持不变。正文长度按字节计算。应答的 `setContentCopy` 修改汇总文本，已生成的内容块保持原样。
+- 请求、请求正文、应答正文和最终应答回调返回 `false` 会产生 `XLLM_ERROR_HOOK`。`onToolCall` 返回 `false` 只移除当前工具。`onRetry` 仅在同步调用将要重试时运行，返回 `false` 会保留本次错误并停止重试。本机 429 的两条路径见 [重试测试](test/hook_retry.xl)。
+
 ## 读写和释放
 
 `Llm.estimateTextTokens` 以只读 C 字符串传参。空串返回 0，内嵌 NUL 会抛出 Error，防止 C 端只读入前缀。`errorCodeName`、`errorDomainName`、`errorStageName` 和 `finishReasonName` 将借用的名称复制成独立字符串，未知枚举返回 `unknown`。
@@ -97,4 +110,4 @@
 - `Client.complete(request, issue)` 同步等待，返回的 `Completion.result` 保留上游成功、错误、超时或取消状态。请同时检查 `response` 是否为空。失败时从 `issue` 读取详细原因。请求在上游调用期间必须有效。返回后可关闭客户端及请求。
 - 只读 `Response` 从属于 `Completion`，在创建线程使用。多次读取时建议保留 `auto reply = outcome.response`。最后一个视图离开作用域后，重新取得视图会再次分配控制记录。关闭结果会释放上游响应，之前取得的所有别名随之失效。可先保存独立字符串或 `usage`、`stats` 值。用 `blockCount`、`toolCallCount` 检查索引范围，块顺序由上游决定。工具块的索引指向工具调用表。
 - `copyTo(message)` 要求目标消息没有已分配的文本、片段和工具表。非空时返回 `false` 并保留旧值，复制时分配失败会清理部分结果。成功后新消息独立拥有文本、片段和工具参数。
-- 当前候选已有 70/71 个函数的语言入口和 96 个常量。启动和同步调用均传入空的事件回调表，可收集普通 JSON 或完整的 SSE 响应。已验证本机回环。仍待处理外部共享引擎和证书存储、生命周期钩子和逐事件回调。
+- 当前候选已有 71/71 个函数的语言入口和 96 个常量。启动和同步调用均传入空的事件回调表，可收集普通 JSON 或完整的 SSE 响应。已验证本机回环。仍待处理外部共享引擎和证书存储和逐事件回调。

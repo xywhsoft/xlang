@@ -14,6 +14,13 @@ from check_xllm_host import BINDINGS, PRODUCTS, VERSION
 
 CONTRACTS = {
     "xllm": {
+        "hook_replay": "xllm request and client replay hooks passed",
+        "hook_rewrite": "xllm clone, wire replacement and final response passed",
+        "hook_tools": "xllm selective tool drop, rewrite and block compaction passed",
+        "hook_snapshot": "xllm default replacement during operation and async snapshot passed",
+        "hook_scope": "xllm expired callback views, NUL rejection and captured request guard passed",
+        "hook_abort": "xllm four rejection stages and replacement cleanup passed",
+        "hook_retry": "xllm local retry, suppression and post-receive body hooks passed",
         "views": "xllm immutable message and tool views, shared lifetime and replacement passed",
         "async_call": "xllm async starts, wait, cancel, future access and client retention passed",
         "history": "xllm compatibility history, deep copies, indexed fields and bounds passed",
@@ -28,6 +35,8 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "client_hooks": "xllm-session client hooks across snapshot, fork and forwarding passed",
+        "client_hooks_cycle": "xllm-session model callback ownership cycles exercised",
         "test_call": "xllm-session test driver timeout, removal and reinstall passed",
         "test_reply": "xllm-session test input clone, assistant tools, reply ownership and usage passed",
         "test_forward": "xllm-session forwarded test and inherited fallback survive parent rebinding passed",
@@ -100,6 +109,11 @@ EXAMPLES = {
              "start_local": "false\nwelcome", "start_cancel": "true true",
              "shared_message": "first second", "shared_tools": "0 1\nsum 0",
              "shared_requests": "2 1\nbrief lookup",
+             "wire_replay": "welcome",
+             "hook_clone": "true\nwelcome\n1",
+             "hook_tool": "1 second\ntrue",
+             "hook_review": "welcome\ntrue",
+             "hook_inherit": "true\nwelcome",
              "history_text": "你好 false", "history_request": "brief question", "history_response": "2 welcome",
              "complete_timeout": "-2 4", "complete_local": "200 welcome",
              "complete_usage": "3 2 5", "complete_message": "welcome",

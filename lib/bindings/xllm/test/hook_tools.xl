@@ -1,0 +1,42 @@
+import "xllm" as m
+
+func tools(m.HookClient source, m.Wire wire) as bool
+    return wire.setBodyCopy("{\"id\":\"tc\",\"model\":\"local\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"plan\",\"tool_calls\":[{\"id\":\"id0\",\"type\":\"function\",\"function\":{\"name\":\"one\",\"arguments\":\"{}\"}},{\"id\":\"id1\",\"type\":\"function\",\"function\":{\"name\":\"two\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
+end
+
+func choose(m.HookClient source, m.HookTool tool, c_uint index) as bool
+    if index == 0 then
+        assert (tool.name ?? "") == "one"
+        return false
+    end
+    assert index == 1 and (tool.id ?? "") == "id1"
+    assert (tool.name ?? "") == "two" and (tool.argumentsJson ?? "") == "{}"
+    return tool.setNameCopy("edited") and tool.setArgumentsJsonCopy("{\"n\":2}") and tool.setIdCopy("saved")
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    assert request.setHooks(onResponseBody=tools, onToolCall=choose)
+    auto result = client.complete(request, issue)
+    if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    auto reply = result.response
+    if reply == null then throw RuntimeError "missing tools" end
+    assert reply.diagnosticToolCallDropped and reply.toolCallCount == 1
+    assert (reply.toolIdAt(c_size(0)) ?? "") == "saved"
+    assert (reply.toolNameAt(c_size(0)) ?? "") == "edited"
+    assert (reply.toolArgumentsAt(c_size(0)) ?? "") == "{\"n\":2}"
+    assert reply.blockToolIndexAt(c_size(1)) == 0
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    println("xllm selective tool drop, rewrite and block compaction passed")
+    return 0
+end

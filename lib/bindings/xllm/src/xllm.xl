@@ -201,8 +201,197 @@ end
 
 extern "xl6XllmRequestRollback" @header("xlang_xllm_data.h") @no_raise func _dropRequest(Request request)
 
+export extern "xllm_client*" class HookClient @header("xlang_xllm_data.h") @lifetime("callback")
+    native point handle
+    extern "xl6XllmHookModel" @no_raise @c_const(0) @c_result("cstring") get model() as string?
+    extern "xl6XllmHookProvider" @no_raise @c_const(0) get provider() as c_uint
+end
+
+export extern "xllm_request*" class HookRequest @header("xlang_xllm_data.h") @lifetime("callback")
+    native point handle
+    extern "iMessageCount" @c_field get messageCount() as c_size
+    extern "iToolCount" @c_field get toolCount() as c_size
+    extern "sModel" @c_field @c_result("cstring") get model() as string?
+    extern "sReasoningEffort" @c_field @c_result("cstring") get reasoningEffort() as string?
+    extern "sNamedTool" @c_field @c_result("cstring") get namedTool() as string?
+    extern "uReasoningBudgetTokens" @c_field get reasoningBudgetTokens() as c_uint
+    extern "uReasoningBudgetTokens" @c_field let reasoningBudgetTokens(c_uint value)
+    extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint
+    extern "uMaxOutputTokens" @c_field let maxOutputTokens(c_uint value)
+    extern "fTemperature" @c_field get temperature() as c_double
+    extern "fTemperature" @c_field let temperature(c_double value)
+    extern "bHasTemperature" @c_field get hasTemperature() as bool
+    extern "bHasTemperature" @c_field let hasTemperature(bool value)
+    extern "fTopP" @c_field get topP() as c_double
+    extern "fTopP" @c_field let topP(c_double value)
+    extern "bHasTopP" @c_field get hasTopP() as bool
+    extern "bHasTopP" @c_field let hasTopP(bool value)
+    extern "sStop" @c_field @c_result("cstring") get stop() as string?
+    extern "bParallelToolCalls" @c_field get parallelToolCalls() as bool
+    extern "bParallelToolCalls" @c_field let parallelToolCalls(bool value)
+    extern "eToolChoice" @c_field get toolChoice() as c_uint
+    extern "eJsonMode" @c_field get jsonMode() as c_uint
+    extern "eJsonMode" @c_field let jsonMode(c_uint value)
+    extern "bStream" @c_field get stream() as bool
+    extern "bStream" @c_field let stream(bool value)
+    extern "sExtraBodyJson" @c_field @c_result("cstring") get extraBodyJson() as string?
+    extern "uDeadline" @c_field get deadline() as uint64
+    extern "iTimeout" @c_field get timeout() as int64
+    extern "xl6XllmRequestMessageRoleAt" @no_raise @c_const(0) @c_output(2,1) func messageRoleAt(c_size index) as c_uint
+    extern "xl6XllmRequestMessageContentAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func messageContentAt(c_size index) as string?
+    extern "xl6XllmRequestMessageReasoningAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func messageReasoningAt(c_size index) as string?
+    extern "xl6XllmRequestMessageToolCallIdAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func messageToolCallIdAt(c_size index) as string?
+    extern "xl6XllmRequestMessageNativeAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func messageNativeAt(c_size index) as string?
+    extern "xl6XllmRequestMessagePartCountAt" @no_raise @c_const(0) @c_output(2,1) func messagePartCountAt(c_size index) as c_size
+    extern "xl6XllmRequestMessageToolCallCountAt" @no_raise @c_const(0) @c_output(2,1) func messageToolCallCountAt(c_size index) as c_size
+    extern "xl6XllmRequestToolNameAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolNameAt(c_size index) as string?
+    extern "xl6XllmRequestToolDescriptionAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolDescriptionAt(c_size index) as string?
+    extern "xl6XllmRequestToolParametersAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolParametersAt(c_size index) as string?
+    extern "xl6XllmRequestToolStrictAt" @no_raise @c_const(0) @c_output(2,1) func toolStrictAt(c_size index) as bool
+    extern "xllmRequestSetModel" @no_raise @c_cstr(0) func setModel(string name) as bool
+    extern "xllmRequestSetModel" @no_raise @c_null(1,"const char*") func clearModel() as bool
+    extern "xllmRequestSetReasoningEffort" @no_raise @c_cstr(0) func setReasoningEffort(string effort) as bool
+    extern "xllmRequestSetReasoningEffort" @no_raise @c_null(1,"const char*") func clearReasoningEffort() as bool
+    extern "xllmRequestSetStop" @no_raise @c_cstr(0) func setStop(string stop) as bool
+    extern "xllmRequestSetExtraBody" @no_raise @c_cstr(0) func setExtraBody(string json) as bool
+    extern "xllmRequestSetExtraBody" @no_raise @c_null(1,"const char*") func clearExtraBody() as bool
+    extern "xllmRequestSetTimeout" @no_raise func setTimeout(int64 milliseconds)
+    extern "xllmRequestSetDeadline" @no_raise func setDeadline(uint64 microseconds)
+    extern "xllmRequestSetToolChoice" @no_raise @c_cstr(1) func setToolChoice(c_uint choice, string name) as bool
+    extern "xllmRequestSetToolChoice" @no_raise @c_null(2,"const char*") func setToolChoice(c_uint choice) as bool
+    extern "xllmRequestAddMessage" @no_raise @c_const(1) func addMessage(Message message) as bool
+    extern "xllmRequestAddTextMessage" @no_raise @c_cstr(1) func addTextMessage(c_uint role, string text) as bool
+    extern "xllmRequestAddToolResult" @no_raise @c_cstr(0) @c_cstr(1) func addToolResult(string id, string text) as bool
+    extern "xllmRequestAddTool" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) func addTool(string name, string description, string parametersJson, bool strict) as bool
+    extern "xllmRequestAddTool" @no_raise @c_cstr(0) @c_cstr(1) @c_null(3,"const char*") func addTool(string name, string description, bool strict) as bool
+end
+
+export extern "xllm_wire*" class Wire @header("xlang_xllm_data.h") @lifetime("callback")
+    native point handle
+    extern "uAttempt" @c_field get attempt() as c_uint
+    extern "uHttpStatus" @c_field get httpStatus() as c_uint
+    extern "iBodySize" @c_field get bodySize() as c_size
+    extern "iBodyCapacity" @c_field get bodyCapacity() as c_size
+    extern "sBody" @c_field @c_result("cstring") get body() as string?
+    extern "xl6XllmWireCopy" @no_raise @c_text_view(0) func setBodyCopy(string text) as bool
+end
+
+export extern "const xllm_diagnostics*" class RetryDiagnostics @header("xlang_xllm_data.h") @lifetime("callback")
+    native point handle
+    extern "uAttemptCount" @c_field get attemptCount() as c_uint
+    extern "uMaxAttempts" @c_field get maxAttempts() as c_uint
+    extern "uRetryAfterMs" @c_field get retryAfterMs() as c_uint
+    extern "bRetryable" @c_field get retryable() as bool
+    extern "bRetryExhausted" @c_field get retryExhausted() as bool
+    extern "bResponseStarted" @c_field get responseStarted() as bool
+    extern "bModelDataDelivered" @c_field get modelDataDelivered() as bool
+    extern "bReusedConnection" @c_field get reusedConnection() as bool
+    extern "bContextAttached" @c_field get contextAttached() as bool
+    extern "bToolCallDropped" @c_field get toolCallDropped() as bool
+    extern "iTransportStatus" @c_field get transportStatus() as c_int
+    extern "iSystemError" @c_field get systemError() as c_int
+    extern "uStartedMs" @c_field get startedMs() as uint64
+    extern "uConnectedMs" @c_field get connectedMs() as uint64
+    extern "uRequestSentMs" @c_field get requestSentMs() as uint64
+    extern "uFirstByteMs" @c_field get firstByteMs() as uint64
+    extern "uFirstTokenMs" @c_field get firstTokenMs() as uint64
+    extern "uHeadersMs" @c_field get headersMs() as uint64
+    extern "uCompletedMs" @c_field get completedMs() as uint64
+    extern "uConnectDurationMs" @c_field get connectDurationMs() as uint64
+    extern "uTimeToFirstByteMs" @c_field get timeToFirstByteMs() as uint64
+    extern "uTransferDurationMs" @c_field get transferDurationMs() as uint64
+    extern "uTotalDurationMs" @c_field get totalDurationMs() as uint64
+    extern "uRequestBytes" @c_field get requestBytes() as uint64
+    extern "uResponseBodyBytes" @c_field get responseBodyBytes() as uint64
+    extern "uContextDeadlineMs" @c_field get contextDeadlineMs() as uint64
+    extern "uEffectiveTimeoutMs" @c_field get effectiveTimeoutMs() as uint64
+    extern "xl6XllmHookTransportError" @no_raise @c_result("cstring") get transportError() as string
+    extern "xl6XllmHookTransportPhase" @no_raise @c_result("cstring") get transportPhase() as string
+    extern "xl6XllmHookContextStatus" @no_raise @c_result("cstring") get contextStatus() as string
+    extern "xl6XllmHookDialect" @no_raise @c_result("cstring") get dialect() as string
+    extern "bIdempotencyKeyPresent" @c_field get idempotencyKeyPresent() as bool
+end
+
+export extern "xllm_tool_call*" class HookTool @header("xlang_xllm_data.h") @lifetime("callback")
+    native point handle
+    extern "sId" @c_field @c_result("cstring") get id() as string?
+    extern "sName" @c_field @c_result("cstring") get name() as string?
+    extern "sArgumentsJson" @c_field @c_result("cstring") get argumentsJson() as string?
+    extern "xl6XllmToolIdCopy" @no_raise @c_text_view(0) func setIdCopy(string text) as bool
+    extern "xl6XllmToolNameCopy" @no_raise @c_text_view(0) func setNameCopy(string text) as bool
+    extern "xl6XllmToolArgsCopy" @no_raise @c_text_view(0) func setArgumentsJsonCopy(string text) as bool
+end
+
+export extern "xllm_response*" class HookResponse @header("xlang_xllm_data.h") @lifetime("callback")
+    native point handle
+    extern "sId" @c_field @c_result("cstring") get id() as string?
+    extern "sModel" @c_field @c_result("cstring") get model() as string?
+    extern "sContent" @c_field @c_result("cstring") get content() as string?
+    extern "sReasoningContent" @c_field @c_result("cstring") get reasoningContent() as string?
+    extern "sRefusal" @c_field @c_result("cstring") get refusal() as string?
+    extern "sFinishReason" @c_field @c_result("cstring") get finishReason() as string?
+    extern "eFinish" @c_field get finish() as c_uint
+    extern "sRequestId" @c_field @c_result("cstring") get requestId() as string?
+    extern "iBlockCount" @c_field get blockCount() as c_size
+    extern "iToolCallCount" @c_field get toolCallCount() as c_size
+    extern "iToolCallCap" @c_field get toolCallCapacity() as c_size
+    extern "tUsage" @c_field get usage() as Usage
+    extern "uHttpStatus" @c_field get httpStatus() as c_uint
+    extern "tStats" @c_field get stats() as Stats
+    extern "xl6XllmResponseDiagnosticAttemptCount" @no_raise @c_const(0) get diagnosticAttemptCount() as c_uint
+    extern "xl6XllmResponseDiagnosticMaxAttempts" @no_raise @c_const(0) get diagnosticMaxAttempts() as c_uint
+    extern "xl6XllmResponseDiagnosticRetryAfterMs" @no_raise @c_const(0) get diagnosticRetryAfterMs() as c_uint
+    extern "xl6XllmResponseDiagnosticRetryable" @no_raise @c_const(0) get diagnosticRetryable() as bool
+    extern "xl6XllmResponseDiagnosticRetryExhausted" @no_raise @c_const(0) get diagnosticRetryExhausted() as bool
+    extern "xl6XllmResponseDiagnosticResponseStarted" @no_raise @c_const(0) get diagnosticResponseStarted() as bool
+    extern "xl6XllmResponseDiagnosticModelDataDelivered" @no_raise @c_const(0) get diagnosticModelDataDelivered() as bool
+    extern "xl6XllmResponseDiagnosticReusedConnection" @no_raise @c_const(0) get diagnosticReusedConnection() as bool
+    extern "xl6XllmResponseDiagnosticContextAttached" @no_raise @c_const(0) get diagnosticContextAttached() as bool
+    extern "xl6XllmResponseDiagnosticToolCallDropped" @no_raise @c_const(0) get diagnosticToolCallDropped() as bool
+    extern "xl6XllmResponseDiagnosticTransportStatus" @no_raise @c_const(0) get diagnosticTransportStatus() as c_int
+    extern "xl6XllmResponseDiagnosticSystemError" @no_raise @c_const(0) get diagnosticSystemError() as c_int
+    extern "xl6XllmResponseDiagnosticStartedMs" @no_raise @c_const(0) get diagnosticStartedMs() as uint64
+    extern "xl6XllmResponseDiagnosticConnectedMs" @no_raise @c_const(0) get diagnosticConnectedMs() as uint64
+    extern "xl6XllmResponseDiagnosticRequestSentMs" @no_raise @c_const(0) get diagnosticRequestSentMs() as uint64
+    extern "xl6XllmResponseDiagnosticFirstByteMs" @no_raise @c_const(0) get diagnosticFirstByteMs() as uint64
+    extern "xl6XllmResponseDiagnosticFirstTokenMs" @no_raise @c_const(0) get diagnosticFirstTokenMs() as uint64
+    extern "xl6XllmResponseDiagnosticHeadersMs" @no_raise @c_const(0) get diagnosticHeadersMs() as uint64
+    extern "xl6XllmResponseDiagnosticCompletedMs" @no_raise @c_const(0) get diagnosticCompletedMs() as uint64
+    extern "xl6XllmResponseDiagnosticConnectDurationMs" @no_raise @c_const(0) get diagnosticConnectDurationMs() as uint64
+    extern "xl6XllmResponseDiagnosticTimeToFirstByteMs" @no_raise @c_const(0) get diagnosticTimeToFirstByteMs() as uint64
+    extern "xl6XllmResponseDiagnosticTransferDurationMs" @no_raise @c_const(0) get diagnosticTransferDurationMs() as uint64
+    extern "xl6XllmResponseDiagnosticTotalDurationMs" @no_raise @c_const(0) get diagnosticTotalDurationMs() as uint64
+    extern "xl6XllmResponseDiagnosticRequestBytes" @no_raise @c_const(0) get diagnosticRequestBytes() as uint64
+    extern "xl6XllmResponseDiagnosticResponseBodyBytes" @no_raise @c_const(0) get diagnosticResponseBodyBytes() as uint64
+    extern "xl6XllmResponseDiagnosticContextDeadlineMs" @no_raise @c_const(0) get diagnosticContextDeadlineMs() as uint64
+    extern "xl6XllmResponseDiagnosticEffectiveTimeoutMs" @no_raise @c_const(0) get diagnosticEffectiveTimeoutMs() as uint64
+    extern "xl6XllmResponseDiagnosticTransportError" @no_raise @c_const(0) @c_result("cstring") get diagnosticTransportError() as string
+    extern "xl6XllmResponseDiagnosticTransportPhase" @no_raise @c_const(0) @c_result("cstring") get diagnosticTransportPhase() as string
+    extern "xl6XllmResponseDiagnosticContextStatus" @no_raise @c_const(0) @c_result("cstring") get diagnosticContextStatus() as string
+    extern "xl6XllmResponseDiagnosticDialect" @no_raise @c_const(0) @c_result("cstring") get diagnosticDialect() as string
+    extern "xl6XllmResponseDiagnosticIdempotencyKeyPresent" @no_raise @c_const(0) get diagnosticIdempotencyKeyPresent() as bool
+    extern "xl6XllmResponseBlockKindAt" @no_raise @c_const(0) @c_output(2,1) func blockKindAt(c_size index) as c_uint
+    extern "xl6XllmResponseBlockTextAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func blockTextAt(c_size index) as string?
+    extern "xl6XllmResponseBlockToolIndexAt" @no_raise @c_const(0) @c_output(2,1) func blockToolIndexAt(c_size index) as c_size
+    extern "xl6XllmResponseBlockNativeAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func blockNativeAt(c_size index) as string?
+    extern "xl6XllmResponseToolIdAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolIdAt(c_size index) as string?
+    extern "xl6XllmResponseToolNameAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolNameAt(c_size index) as string?
+    extern "xl6XllmResponseToolArgumentsAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func toolArgumentsAt(c_size index) as string?
+    extern "xl6XllmResponseCopyTo" @no_raise @c_const(0) func copyTo(Message output) as bool
+    extern "xl6XllmContentCopy" @no_raise @c_text_view(0) func setContentCopy(string text) as bool
+    extern "xl6XllmReasoningCopy" @no_raise @c_text_view(0) func setReasoningContentCopy(string text) as bool
+    extern "xl6XllmRefusalCopy" @no_raise @c_text_view(0) func setRefusalCopy(string text) as bool
+end
+
+export typedef RequestHook = func(HookClient, HookRequest) as bool
+export typedef WireHook = func(HookClient, Wire) as bool
+export typedef RetryHook = func(HookClient, RetryDiagnostics, c_uint) as bool
+export typedef ToolHook = func(HookClient, HookTool, c_uint) as bool
+export typedef ResponseHook = func(HookClient, HookResponse) as bool
+
 export extern "xllm_request*" class Request @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmRequestPolicy") @scope("XL6XllmRequestScope")
     native point handle
+    extern "xl6XllmRequestSetHooks" @no_raise @c_pack(1,"xllm_hooks",0,6) @c_pack_callback_group(1,"pUserData",2,"optional") @c_pack_field(1,"pOnRequest",0,"owned_callback") @c_pack_field(1,"pOnRequestBody",1,"owned_callback") @c_pack_field(1,"pOnRetry",2,"owned_callback") @c_pack_field(1,"pOnResponseBody",3,"owned_callback") @c_pack_field(1,"pOnToolCall",4,"owned_callback") @c_pack_field(1,"pOnResponse",5,"owned_callback") @c_owned_callback(0,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(1,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(2,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(3,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(4,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(5,-1,"XL6XllmCallbackOwner",0) func setHooks(RequestHook? onRequest=null, WireHook? onRequestBody=null, RetryHook? onRetry=null, WireHook? onResponseBody=null, ToolHook? onToolCall=null, ResponseHook? onResponse=null) as bool
     static extern "xl6XllmRequestOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropRequest) func open() as Request
     extern "xl6XllmMoveTools" @no_raise @c_result("owned_view") @factory(1,0,_dropSharedTools) func moveTools() as SharedTools
     extern "xl6XllmRequestAddMessageView" @no_raise func addMessageView(SharedMessage message) as bool
@@ -395,6 +584,7 @@ extern "xllmFree" @header("xlang_xllm_data.h") @no_raise func _freeJson(point da
 
 export extern "XL6XllmClient*" class Client @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmClientPolicy")
     native point handle
+    extern "xl6XllmClientSetHooks" @no_raise @c_pack(1,"xllm_hooks",0,6) @c_pack_callback_group(1,"pUserData",2,"optional") @c_pack_field(1,"pOnRequest",0,"owned_callback") @c_pack_field(1,"pOnRequestBody",1,"owned_callback") @c_pack_field(1,"pOnRetry",2,"owned_callback") @c_pack_field(1,"pOnResponseBody",3,"owned_callback") @c_pack_field(1,"pOnToolCall",4,"owned_callback") @c_pack_field(1,"pOnResponse",5,"owned_callback") @c_owned_callback(0,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(1,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(2,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(3,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(4,-1,"XL6XllmCallbackOwner",0) @c_owned_callback(5,-1,"XL6XllmCallbackOwner",0) func setHooks(RequestHook? onRequest=null, WireHook? onRequestBody=null, RetryHook? onRetry=null, WireHook? onResponseBody=null, ToolHook? onToolCall=null, ResponseHook? onResponse=null) as bool
     extern "xl6XllmStart" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropCall) func start(Request request, ModelError issue) as Call?
     extern "xl6XllmComplete" @no_raise @c_const(1) @c_null(2,"const xllm_stream_callbacks*") @c_result("owned_view") @factory(3,0,_dropCompletion) func complete(Request request, ModelError issue) as Completion
     extern "xl6XllmClientCopyProfile" @no_raise @c_const(0) @c_output(2,1) func copyModelProfile(ModelProfile output) as bool

@@ -1,0 +1,39 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func exercise()
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+    auto writer = s.Session.openBound(client, issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert client.setHooks(onResponseBody=func(m.HookClient source, m.Wire wire) as bool
+        assert writer.hasDriver()
+        return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+    end)
+    auto branch = writer.fork(issue)
+    if branch == null then throw RuntimeError issue.message end
+    auto done = branch.send("cycle", issue)
+    if done.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    done.close()
+    assert request.setHooks(onRequest=func(m.HookClient source, m.HookRequest copy) as bool
+        return request.messageCount > 0
+    end)
+    client.close()
+    issue.close()
+    // Leave the original writer and request reachable through their own hooks.
+    branch.close()
+end
+
+func main(...) as int
+    for i in range(4)
+        exercise()
+    end
+    println("xllm-session model callback ownership cycles exercised")
+    return 0
+end
