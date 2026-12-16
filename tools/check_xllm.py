@@ -28,6 +28,9 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "ledger": "xllm-session ledger projections, branch boundaries and independent render passed",
+        "pending": "xllm-session pending tools, indexed parts and completed pair boundaries passed",
+        "ledger_usage": "xllm-session model response, explicit usage and budget overflow passed",
         "session": "xllm-session creation, typed budgets, turn transitions and retained configuration passed",
         "session_profiles": "xllm-session split limits, inheritance and stable profile switch passed",
         "session_allocations": "xllm-session configuration text rollback, NUL and allocation retry passed",
@@ -62,7 +65,13 @@ EXAMPLES = {
                      "effective_budget": "204800 131072\n32768 8000 164032",
                      "window_modes": "100000\n107000", "first_turn": "1 2 2",
                      "abort_call": "model_in_flight\nuser_appended 1",
-                     "change_model": "1 164032\n1 904464", "profile_override": "200000 general"},
+                     "change_model": "1 164032\n1 904464", "profile_override": "200000 general",
+                     "prompt_history": "2 short\n1 detailed",
+                     "reference_entry": "2 true\ntrue",
+                     "file_notes": "1 1\nnotes.txt",
+                     "branch_turn": "left right\n2",
+                     "pending_result": "sum t1\n0",
+                     "usage_feedback": "128 32"},
 }
 CONTROLS = {
     "xllm": {

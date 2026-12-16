@@ -1,0 +1,20 @@
+import "xllm" as model
+import "xllm-session" as session
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto item = session.Session.open(issue)
+    if item == null then throw RuntimeError issue.message end
+    assert item.setSystemPrompt("short", issue)
+    assert item.setSystemPrompt("short", issue)
+    assert item.setSystemPrompt("detailed", issue)
+    // 保留的旧指令仍可按下标查看。相同的指令没有重复追加。
+    println(item.entryCount, item.entryContentAt(c_size(0)) ?? "")
+    auto request = model.Request.open()
+    if not item.buildRequest(request, issue) then throw RuntimeError issue.message end
+    item.close()
+    println(request.messageCount, request.messageContentAt(c_size(0)) ?? "")
+    request.close()
+    issue.close()
+    return 0
+end

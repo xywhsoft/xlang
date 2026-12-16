@@ -11,6 +11,93 @@ extern "xl6XllmTestDisarm" @header("test_allocator.h") @no_raise func modelDisar
 extern "xl6XllmTestLive" @header("test_allocator.h") @no_raise func modelLive() as c_size
 extern "xl6XllmTestReset" @header("test_allocator.h") @no_raise func modelReset()
 
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func heapFail(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func heapClear()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func heapHit() as bool
+
+func ledgerFailures(m.ModelError issue)
+    auto source = s.Session.open(issue)
+    if source == null then throw RuntimeError issue.message end
+    auto turn = source.beginTurn()
+    assert source.addText(turn, m.XLLM_ROLE_USER, "first")
+    assert source.noteFileRead("source") and source.noteFileModified("result")
+    assert source.addText(turn, m.XLLM_ROLE_USER, "second")
+    auto before = live()
+    auto previous = modelLive()
+    for op in range(3)
+        bool complete = false
+        for budget in range(32)
+            auto candidate = false
+            bool rejected = false
+            bool injected = false
+            if op == 0 then
+                fail(c_size(budget + 1))
+            elseif op == 1 then
+                modelFail(c_size(budget))
+            else
+                assert heapFail(uint64(budget))
+            end
+            try
+                auto child = source.fork(issue)
+                if child == null then
+                    rejected = true
+                else
+                    candidate = true
+                    child.close()
+                end
+            catch Error
+                rejected = true
+            finally
+                if op == 0 then
+                    injected = reset() > c_size(budget)
+                elseif op == 1 then
+                    injected = modelDisarm()
+                else
+                    injected = heapHit()
+                    heapClear()
+                end
+            end
+            if injected and op < 2 then assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY end
+            assert rejected == injected and candidate != rejected
+            assert live() == before and modelLive() == previous
+            assert source.entryCount == 2 and source.readFileCount == 1 and source.modifiedFileCount == 1
+            if candidate then
+                assert (op == 0 and budget == 8) or (op != 0 and budget == 2)
+                complete = true
+                break
+            end
+        end
+        assert complete
+    end
+    // A failed render can leave a partial prefix in the target request.
+    for pos in range(3)
+        auto target = m.Request.open()
+        bool built = false
+        modelFail(c_size(pos))
+        try
+            built = source.buildRequest(target, issue)
+        catch Error
+            built = false
+        end
+        bool hit = modelDisarm()
+        assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+        if pos == 2 then
+            assert target.messageCount == 1 and (target.messageContentAt(c_size(0)) ?? "") == "first"
+        else
+            assert target.messageCount == 0
+        end
+        assert hit and not built and source.entryCount == 2
+        target.close()
+        assert modelLive() == previous and live() == before
+    end
+    auto retry = m.Request.open()
+    assert source.buildRequest(retry, issue) and retry.messageCount == 2
+    source.close()
+    assert (retry.messageContentAt(c_size(1)) ?? "") == "second"
+    retry.close()
+    assert live() == 0 and modelLive() == 0
+end
+
 func main(...) as int
     modelInstall()
     auto issue = m.ModelError.open()
@@ -99,6 +186,7 @@ func main(...) as int
     assert budget.inputBudgetTokens == 904464 and retry.entryCount == 1
     retry.close()
     assert live() == 0 and modelLive() == 0
+    ledgerFailures(issue)
     modelReset()
     issue.close()
     budget.close()

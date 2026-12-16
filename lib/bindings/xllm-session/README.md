@@ -19,9 +19,23 @@
 8. 运行 `.\xl.exe run extlibs/xllm-session/examples/change_model.xl`，依次输出 `1 164032`、`1 904464`。在没有模型调用进行时换用内置配置，留意原有条目和输入预算分别怎样变化。
 9. 运行 `.\xl.exe run extlibs/xllm-session/examples/profile_override.xl`，输出 `200000 general`。试着把输入上限改成 1000000，它比内置配置的限制多 1，创建会话会失败。
 
+## 从历史生成请求
+
+10. 运行 `.\xl.exe run extlibs/xllm-session/examples/prompt_history.xl`，依次输出 `2 short`、`1 detailed`。保存两次同样的提示，再换成一个新提示。比较历史里保留的指令和最终发送的指令。
+11. 运行 `.\xl.exe run extlibs/xllm-session/examples/reference_entry.xl`，依次输出 `2 true`、`true`。取回合成条目的序号和标记，再看会话关闭后独立保存的引用里是否还有来源。
+12. 运行 `.\xl.exe run extlibs/xllm-session/examples/file_notes.xl`，依次输出 `1 1`、`notes.txt`。同一路径读两次、改一次。试着把第二次读取的路径改成另一个名称。
+13. 运行 `.\xl.exe run extlibs/xllm-session/examples/branch_turn.xl`，依次输出 `left right`、`2`。从第一条消息的序号建立分支。两边各有自己的第二条消息，回退和关闭原会话后分支仍可用。
+14. 运行 `.\xl.exe run extlibs/xllm-session/examples/pending_result.xl`，依次输出 `sum t1`、`0`。按轮次和调用 ID 写回工具结果。试着再提交一次，检查布尔返回值。
+15. 运行 `.\xl.exe run extlibs/xllm-session/examples/usage_feedback.xl`，输出 `128 32`。用服务端报告更新统计。缓存命中属于输入的一部分，观察它是否会改变输入与输出的合计。
+
+- `entryCount` 统计保留的原始记录，`tail()` 忽略系统提示。下标从零开始，分支和回退使用 `entrySequenceAt` 取得的序号。先检查 `hasEntry`。模型调用进行中不能检查原始记录。文本和附件按需复制，读出后不依赖会话。
+- `buildRequest` 把当前有效内容追加到已初始化的请求，可能收窄输出上限。失败时目标可能已有部分内容。检查诊断后关闭目标，用新请求重试。正常返回后请求内的消息可独立使用。
+- `fork` 复制到最后一条记录，`forkAt` 复制到指定序号，`truncateAfter` 保留截至该序号的记录。边界不能拆开已经完成的工具调用和结果。文件记录按路径去重，分支和回退会保留指定边界之前及当时登记的文件。
+- `addAssistantResponse` 接收 `xllm.Completion` 中仍然有效的响应，追加助手消息并尝试记录用量。先检查返回值和会话状态再决定是否重试。`addToolResultWithImage` 的文字说明和图片是两个独立的片段，可分别用 `entryPartTextAt` 和 `entryPartDataAt` 读取。
+
 ## 失败和所有权
 
 - 在创建线程使用并关闭会话、配置、预算、统计及 `xllm.ModelError`。创建会话可能返回空值，请检查诊断。传入 `openForProfile` 的限制可以收窄模型范围。上下文、输入和输出字段显式置零表示继承。用 `initFromProfile` 开始，可以同时取得模型推荐值，初始化成功会清除原样式与路径。
 - `setSummaryStyleCopy` 和 `setSnapshotPathCopy` 分别保存一份独立文本。空串和未指定不同，后者用 `clearSummaryStyle` 和 `clearSnapshotPath`。这些设置不会立即写入文件。创建会话时上游再复制两项文本。`copyConfig` 把会话的生效配置复制回来，分配失败时保留目标原值。
 - `getBudget` 和 `getStats` 写入可复用的对象。检查返回值后再读取。会话发生变化后请重新取值。精确用量要先看 `fillExactValid`。追加失败不增加序号，`clear` 清空会话内容并保留配置。
-- 本批为 24/97 个会话函数提供语言入口，另有 43 个常量。模型请求、快照、持久化、压缩、回调和工具循环仍有缺口。这些程序均可离线运行。
+- 本批为 43/97 个会话函数提供语言入口，另有 43 个常量。借用式请求、快照、持久化、压缩、回调和自动工具循环仍有缺口。这些程序均可离线运行。

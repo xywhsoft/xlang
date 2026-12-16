@@ -1,0 +1,24 @@
+import "xllm" as model
+import "xllm-session" as session
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto item = session.Session.open(issue)
+    if item == null then throw RuntimeError issue.message end
+    auto turn = item.beginTurn()
+    assert turn != 0 and item.addText(turn, model.XLLM_ROLE_USER, "start")
+    auto boundary = item.lastSequence
+    assert item.addText(turn, model.XLLM_ROLE_USER, "left")
+    auto branch = item.forkAt(boundary, issue)
+    if branch == null then throw RuntimeError issue.message end
+    assert branch.addText(branch.currentTurn, model.XLLM_ROLE_USER, "right")
+    auto index = c_size(1)
+    println(item.entryContentAt(index) ?? "", branch.entryContentAt(index) ?? "")
+    // 回退原会话不会删除分支里的第二条消息。
+    if not item.truncateAfter(boundary, issue) then throw RuntimeError issue.message end
+    item.close()
+    println(branch.entryCount)
+    branch.close()
+    issue.close()
+    return 0
+end

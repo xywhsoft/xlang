@@ -1,0 +1,20 @@
+import "xllm" as model
+import "xllm-session" as session
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto item = session.Session.open(issue)
+    if item == null then throw RuntimeError issue.message end
+    auto turn = item.beginTurn()
+    assert turn != 0 and item.addText(turn, model.XLLM_ROLE_USER, "What changed?")
+    assert item.addReference(turn, "changes.txt", "A new limit.")
+    auto index = c_size(1)
+    auto text = item.entryContentAt(index)
+    if text == null then throw RuntimeError "missing reference" end
+    // 序号由会话分配，和从零开始的数组下标有区别。
+    println(item.entrySequenceAt(index), item.entryFlagsAt(index) == session.XLLM_SESSION_ENTRY_SYNTHETIC)
+    item.close()
+    println(string.contains(text, "changes.txt"))
+    issue.close()
+    return 0
+end

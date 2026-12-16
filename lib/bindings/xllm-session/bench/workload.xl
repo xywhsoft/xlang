@@ -1,4 +1,5 @@
 import "xllm" as m
+from "../../xllm/examples/complete_local.xl" import localCompletion
 import "xllm-session" as p
 
 extern "XllmSessionSample" struct Sample @header("reference.h")
@@ -112,10 +113,148 @@ func sessions(int count, c_int scenario)
     issue.close()
 end
 
+func ledger(int count, c_int scenario)
+    auto issue = m.ModelError.open()
+    auto source = p.Session.open(issue)
+    if source == null then throw RuntimeError issue.message end
+    auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    auto prompt = "short"
+    auto text = "hello"
+    auto inputPath = "in.txt"
+    auto outputPath = "out.txt"
+    auto mediaType = "image/png"
+    auto data = b"a\x00b"
+    auto id = "id"
+    auto zero = c_size(0)
+    auto one = c_size(1)
+    auto two = c_size(2)
+    auto usage = m.Usage()
+    usage.uInputTokens = uint64(120)
+    usage.uOutputTokens = uint64(8)
+    usage.uTotalTokens = uint64(128)
+    assert tool.addToolCall(id, "sum", "{}") and source.setSystemPrompt(prompt, issue)
+    auto turn = source.beginTurn()
+    assert turn != 0 and source.addText(turn, m.XLLM_ROLE_USER, text)
+    assert source.noteFileRead(inputPath) and source.noteFileModified(outputPath)
+    assert source.addMessage(turn, tool)
+    if scenario == 41 then assert source.truncateAfter(uint64(2), issue) end
+    if scenario >= 43 then assert source.clear(issue) end
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 25 then
+            assert source.entrySequenceAt(one) == 2
+        elseif scenario == 26 then
+            auto value = source.entryContentAt(one)
+            if value == null then throw RuntimeError "missing text" end
+            assert value.length == 5
+        elseif scenario == 27 then
+            assert not source.hasEntry(c_size(10))
+        elseif scenario == 28 then
+            auto value = source.entryToolArgumentsAt(two, zero)
+            if value == null then throw RuntimeError "missing arguments" end
+            assert value.length == 2
+        elseif scenario == 29 then
+            auto value = source.systemPrompt
+            if value == null then throw RuntimeError "missing prompt" end
+            assert value.length == 5
+        elseif scenario == 30 then
+            assert source.setSystemPrompt(prompt, issue)
+        elseif scenario == 31 then
+            assert source.readFileAt(zero).length == 6
+        elseif scenario == 32 then
+            assert source.noteFileRead(inputPath) and source.noteFileModified(outputPath)
+        elseif scenario == 33 then
+            auto tail = source.tail()
+            assert tail.bHasMessage and tail.eRole == m.XLLM_ROLE_ASSISTANT
+        elseif scenario == 34 then
+            assert source.summaryText == null
+        elseif scenario == 35 then
+            assert source.pendingToolCallCount == 1
+        elseif scenario == 36 then
+            auto value = source.pendingToolNameAt(zero)
+            if value == null then throw RuntimeError "missing tool" end
+            assert value.length == 3
+        elseif scenario == 37 then
+            assert source.recordUsage(usage)
+        elseif scenario == 38 then
+            auto child = source.fork(issue)
+            if child == null then throw RuntimeError issue.message end
+            child.close()
+        elseif scenario == 39 then
+            auto child = source.forkAt(uint64(2), issue)
+            if child == null then throw RuntimeError issue.message end
+            child.close()
+        elseif scenario == 40 then
+            assert source.forkAt(uint64(9), issue) == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+        elseif scenario == 41 then
+            assert source.addMessage(turn, tool) and source.truncateAfter(uint64(2), issue)
+        elseif scenario == 42 then
+            auto request = m.Request.open()
+            assert source.buildRequest(request, issue) and request.messageCount == 3
+            request.close()
+        elseif scenario == 43 then
+            auto n = source.beginTurn()
+            assert n != 0 and source.addReference(n, inputPath, text) and source.clear(issue)
+        elseif scenario == 44 then
+            auto n = source.beginTurn()
+            assert n != 0 and source.addMessage(n, tool) and source.addToolResult(n, id, text)
+            assert source.clear(issue)
+        elseif scenario == 45 then
+            auto n = source.beginTurn()
+            assert n != 0 and source.addMessage(n, tool) and source.addToolResultWithImage(n, id, text, data, mediaType)
+            assert source.clear(issue)
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    tool.close()
+    source.close()
+    issue.close()
+end
+
+extern "xllm_sessionResponseReference" @header("reference.h") @no_raise @c_const(1) @c_output(2,1) func responseReference(c_size count, m.Response response) as Sample
+
+func responseReset(bool native, int count)
+    auto result = localCompletion()
+    auto reply = result.response
+    if reply == null then throw RuntimeError "missing response" end
+    if native then
+        auto sample = responseReference(c_size(count), reply)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+    else
+        auto issue = m.ModelError.open()
+        auto session = p.Session.open(issue)
+        if session == null then throw RuntimeError issue.message end
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto turn = session.beginTurn()
+            assert turn != 0 and session.beginModelCall(issue)
+            assert session.addAssistantResponse(turn, reply) and session.clear(issue)
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        session.close()
+        issue.close()
+    end
+    result.close()
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario == 46 then
+        responseReset(native, count)
+        return
+    end
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    if scenario >= 25 then
+        ledger(count, scenario)
         return
     end
     if scenario >= 3 then
@@ -172,6 +311,28 @@ func main(...) as int
     if name == "messageReset" then mode = 22 end
     if name == "callReset" then mode = 23 end
     if name == "copyOwned" then mode = 24 end
+    if name == "entrySequence" then mode = 25 end
+    if name == "entryText" then mode = 26 end
+    if name == "missingEntry" then mode = 27 end
+    if name == "entryArgument" then mode = 28 end
+    if name == "promptText" then mode = 29 end
+    if name == "promptRepeat" then mode = 30 end
+    if name == "readPath" then mode = 31 end
+    if name == "dedupPath" then mode = 32 end
+    if name == "tailRole" then mode = 33 end
+    if name == "noSummary" then mode = 34 end
+    if name == "pendingCount" then mode = 35 end
+    if name == "pendingName" then mode = 36 end
+    if name == "usageUpdate" then mode = 37 end
+    if name == "branchFull" then mode = 38 end
+    if name == "branchPrefix" then mode = 39 end
+    if name == "branchInvalid" then mode = 40 end
+    if name == "rewind" then mode = 41 end
+    if name == "render" then mode = 42 end
+    if name == "referenceReset" then mode = 43 end
+    if name == "textToolReset" then mode = 44 end
+    if name == "imageToolReset" then mode = 45 end
+    if name == "responseReset" then mode = 46 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

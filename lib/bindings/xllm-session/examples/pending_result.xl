@@ -1,0 +1,25 @@
+import "xllm" as model
+import "xllm-session" as session
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto item = session.Session.open(issue)
+    if item == null then throw RuntimeError issue.message end
+    auto turn = item.beginTurn()
+    assert turn != 0 and item.addText(turn, model.XLLM_ROLE_USER, "2 + 3")
+    // 本例手工构造工具请求，模拟外部计算。
+    auto request = model.Message.open(model.XLLM_ROLE_ASSISTANT)
+    assert request.addToolCall("t1", "sum", "{\"a\":2,\"b\":3}")
+    assert item.addMessage(turn, request)
+    request.close()
+    auto index = c_size(0)
+    if not item.hasPendingToolCall(index) then throw RuntimeError "missing call" end
+    auto id = item.pendingToolIdAt(index)
+    if id == null then throw RuntimeError "missing id" end
+    println(item.pendingToolNameAt(index) ?? "", id)
+    assert item.addToolResult(turn, id, "5")
+    println(item.pendingToolCallCount)
+    item.close()
+    issue.close()
+    return 0
+end

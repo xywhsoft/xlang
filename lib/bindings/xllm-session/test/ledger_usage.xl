@@ -1,0 +1,75 @@
+import "xllm" as model
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto session = s.Session.open(issue)
+    if session == null then throw RuntimeError issue.message end
+    auto turn = session.beginTurn()
+    assert session.addText(turn, model.XLLM_ROLE_USER, "hi")
+    auto request = model.Request.open()
+    request.maxOutputTokens = c_uint(128)
+    request.stream = false
+    assert session.buildRequest(request, issue)
+    assert request.messageCount == 1 and request.maxOutputTokens == 128
+    assert session.beginModelCall(issue)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto worker = thread(func() as int
+        auto peer = listener.accept(6000)
+        auto buffer = Buffer()
+        while not string.contains(buffer.text(), "\"max_tokens\":128}")
+            auto part = peer.recv(4096, 5000)
+            assert part.length > 0 and buffer.append(part)
+        end
+        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}") == NetStatus.ok
+        peer.close()
+        return 0
+    end)
+
+    auto config = model.ClientConfig.open()
+    config.timeoutMs = c_uint(4000)
+    config.maxAttempts = c_uint(1)
+    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+
+    auto result = client.complete(request, issue)
+    request.close()
+    client.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    if result.result != model.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    auto reply = result.response
+    if reply == null then throw RuntimeError "missing reply" end
+    assert session.addAssistantResponse(turn, reply)
+    result.close()
+    auto stats = s.SessionStats.open()
+    assert session.getStats(stats)
+    assert session.state == s.XLLM_SESSION_STATE_TURN_COMPLETE and session.entryCount == 2
+    assert (session.entryContentAt(c_size(1)) ?? "") == "welcome"
+    assert stats.fillExactValid and stats.fillExact == 5
+    auto usage = model.Usage()
+    usage.uInputTokens = uint64(423)
+    usage.uCachedInputTokens = uint64(21)
+    usage.uOutputTokens = uint64(9)
+    usage.uTotalTokens = uint64(432)
+    assert session.recordUsage(usage) and session.getStats(stats)
+    assert stats.fillExact == 432 and stats.cachedInputTokens == 21
+    usage.uInputTokens = uint64(400000)
+    assert session.recordUsage(usage) and session.getStats(stats)
+    assert stats.pressure == s.XLLM_SESSION_PRESSURE_OVERFLOW
+    auto overflow = model.Request.open()
+    assert not session.buildRequest(overflow, issue) and issue.code == model.XLLM_ERROR_PROTOCOL
+    assert overflow.messageCount == 0 and session.entryCount == 2
+    overflow.close()
+    session.close()
+    stats.close()
+    issue.close()
+    println("xllm-session model response, explicit usage and budget overflow passed")
+    return 0
+end

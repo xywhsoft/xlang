@@ -26,7 +26,12 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                               "createSession", "createNamed", "invalidWindow", "copyConfig", "copyNamed",
                               "copyStyle", "readStyle", "fillBudget", "readBudget", "fillStats", "readSession",
                               "profileInit", "profileOpen", "profileApply", "turnReset", "textReset",
-                              "messageReset", "callReset", "copyOwned")}
+                              "messageReset", "callReset", "copyOwned",
+                              "entrySequence", "entryText", "missingEntry", "entryArgument", "promptText",
+                              "promptRepeat", "readPath", "dedupPath", "tailRole", "noSummary",
+                              "pendingCount", "pendingName", "usageUpdate", "branchFull", "branchPrefix",
+                              "branchInvalid", "rewind", "render", "referenceReset", "textToolReset",
+                              "imageToolReset", "responseReset")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

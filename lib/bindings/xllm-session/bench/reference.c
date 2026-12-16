@@ -136,8 +136,108 @@ static int sessionReference(size_t count, int scenario, XllmSessionSample* sampl
     return ok;
 }
 
+static int ledgerReference(size_t count, int scenario, XllmSessionSample* sample)
+{
+    xllm_error issue;
+    xllm_session* source = xllmSessionCreate(NULL, &issue);
+    xllm_message tool;
+    xllmMessageInit(&tool, XLLM_ROLE_ASSISTANT);
+    xllm_usage usage = {.uInputTokens = 120, .uOutputTokens = 8, .uTotalTokens = 128};
+    const unsigned char image[] = {'a', 0, 'b'};
+    bool ok = source && xllmMessageAddToolCall(&tool, "id", "sum", "{}") &&
+              xllmSessionSetSystemPrompt(source, "short", &issue);
+    uint64_t turn = xllmSessionBeginTurn(source);
+    ok = ok && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "hello", 0) &&
+         xllmSessionNoteFileRead(source, "in.txt") && xllmSessionNoteFileModified(source, "out.txt") &&
+         xllmSessionAddMessage(source, turn, &tool, 0);
+    if (scenario == 41) ok = ok && xllmSessionTruncateAfter(source, 2, &issue);
+    if (scenario >= 43) ok = ok && xllmSessionClear(source, &issue);
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 25) {
+            xllm_session_entry_view entry = {.iSize = sizeof(entry)};
+            ok = xllmSessionEntryAt(source, 1, &entry) && entry.uSequence == 2;
+        } else if (scenario == 26) {
+            xllm_session_entry_view entry = {.iSize = sizeof(entry)};
+            ok = xllmSessionEntryAt(source, 1, &entry) &&
+                 xrtUtf8Count(xrtStrView(entry.pMessage->sContent)) == 5;
+        } else if (scenario == 27) {
+            xllm_session_entry_view entry = {.iSize = sizeof(entry)};
+            ok = !xllmSessionEntryAt(source, 10, &entry);
+        } else if (scenario == 28) {
+            xllm_session_entry_view entry = {.iSize = sizeof(entry)};
+            ok = xllmSessionEntryAt(source, 2, &entry) && entry.pMessage->iToolCallCount &&
+                 xrtUtf8Count(xrtStrView(entry.pMessage->pToolCalls[0].sArgumentsJson)) == 2;
+        } else if (scenario == 29) {
+            ok = xrtUtf8Count(xrtStrView(xllmSessionGetSystemPrompt(source))) == 5;
+        } else if (scenario == 30) {
+            ok = xllmSessionSetSystemPrompt(source, "short", &issue);
+        } else if (scenario == 31) {
+            xllm_file_ledger ledger;
+            ok = xllmSessionGetFileLedger(source, &ledger) && ledger.iReadFileCount &&
+                 xrtUtf8Count(xrtStrView(ledger.psReadFiles[0])) == 6;
+        } else if (scenario == 32) {
+            ok = xllmSessionNoteFileRead(source, "in.txt") && xllmSessionNoteFileModified(source, "out.txt");
+        } else if (scenario == 33) {
+            xllm_session_tail tail;
+            ok = xllmSessionGetTail(source, &tail) && tail.bHasMessage && tail.eRole == XLLM_ROLE_ASSISTANT;
+        } else if (scenario == 34) {
+            xllm_session_summary summary;
+            ok = xllmSessionGetSummary(source, &summary) && !summary.sText;
+        } else if (scenario == 35) {
+            ok = xllmSessionPendingToolCallCount(source) == 1;
+        } else if (scenario == 36) {
+            xllm_pending_tool_call pending;
+            ok = xllmSessionPendingToolCallAt(source, 0, &pending) &&
+                 xrtUtf8Count(xrtStrView(pending.sName)) == 3;
+        } else if (scenario == 37) {
+            ok = xllmSessionRecordUsage(source, &usage);
+        } else if (scenario == 38) {
+            xllm_session* child = xllmSessionFork(source, &issue);
+            ok = child != NULL;
+            xllmSessionDestroy(child);
+        } else if (scenario == 39) {
+            xllm_session* child = xllmSessionForkAt(source, 2, &issue);
+            ok = child != NULL;
+            xllmSessionDestroy(child);
+        } else if (scenario == 40) {
+            ok = !xllmSessionForkAt(source, 9, &issue) && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+        } else if (scenario == 41) {
+            ok = xllmSessionAddMessage(source, turn, &tool, 0) && xllmSessionTruncateAfter(source, 2, &issue);
+        } else if (scenario == 42) {
+            xllm_request request;
+            xllmRequestInit(&request);
+            ok = xllmSessionBuildRequest(source, &request, &issue) && request.iMessageCount == 3;
+            xllmRequestUnit(&request);
+        } else if (scenario == 43) {
+            uint64_t n = xllmSessionBeginTurn(source);
+            ok = n && xllmSessionAddReference(source, n, "in.txt", "hello") && xllmSessionClear(source, &issue);
+        } else if (scenario == 44) {
+            uint64_t n = xllmSessionBeginTurn(source);
+            ok = n && xllmSessionAddMessage(source, n, &tool, 0) &&
+                 xllmSessionAddToolResult(source, n, "id", "hello") && xllmSessionClear(source, &issue);
+        } else if (scenario == 45) {
+            uint64_t n = xllmSessionBeginTurn(source);
+            ok = n && xllmSessionAddMessage(source, n, &tool, 0) &&
+                 xllmSessionAddToolResultWithImage(source, n, "id", "hello", image, sizeof(image), "image/png") &&
+                 xllmSessionClear(source, &issue);
+        } else ok = false;
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    xllmMessageUnit(&tool);
+    xllmSessionDestroy(source);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}
+
 int xllm_sessionReference(size_t count, int scenario, XllmSessionSample* sample)
 {
+    if (scenario >= 25) return ledgerReference(count, scenario, sample);
     if (scenario >= 3) return sessionReference(count, scenario, sample);
     XllmSessionSample before;
     xllm_sessionSampleHeap(&before);
@@ -155,4 +255,27 @@ int xllm_sessionReference(size_t count, int scenario, XllmSessionSample* sample)
     sample->Allocations -= before.Allocations;
     sample->Reallocations -= before.Reallocations;
     return 1;
+}
+
+int xllm_sessionResponseReference(size_t count, const xllm_response* response, XllmSessionSample* sample)
+{
+    xllm_error issue;
+    xllm_session* session = xllmSessionCreate(NULL, &issue);
+    if (!session) return 0;
+    XllmSessionSample before;
+    xllm_sessionSampleHeap(&before);
+    double start = xrtTimer();
+    bool ok = true;
+    for (size_t i = 0; i < count && ok; ++i) {
+        uint64_t turn = xllmSessionBeginTurn(session);
+        ok = turn && xllmSessionBeginModelCall(session, &issue) &&
+             xllmSessionAddAssistantResponse(session, turn, response) && xllmSessionClear(session, &issue);
+    }
+    double elapsed = xrtTimer() - start;
+    xllm_sessionSampleHeap(sample);
+    xllmSessionDestroy(session);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
 }

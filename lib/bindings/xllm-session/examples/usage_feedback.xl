@@ -1,0 +1,24 @@
+import "xllm" as model
+import "xllm-session" as session
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto item = session.Session.open(issue)
+    if item == null then throw RuntimeError issue.message end
+    auto turn = item.beginTurn()
+    assert turn != 0 and item.addText(turn, model.XLLM_ROLE_USER, "hi")
+    // 模拟一次服务端报告。缓存命中已经包含在输入中。
+    auto usage = model.Usage()
+    usage.uInputTokens = uint64(120)
+    usage.uCachedInputTokens = uint64(32)
+    usage.uOutputTokens = uint64(8)
+    usage.uTotalTokens = uint64(128)
+    assert item.recordUsage(usage)
+    auto stats = session.SessionStats.open()
+    assert item.getStats(stats) and stats.fillExactValid
+    println(stats.fillExact, stats.cachedInputTokens)
+    stats.close()
+    item.close()
+    issue.close()
+    return 0
+end

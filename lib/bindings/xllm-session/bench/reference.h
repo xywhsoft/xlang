@@ -11,5 +11,6 @@ typedef struct XllmSessionSample {
 
 void xllm_sessionSampleHeap(XllmSessionSample* sample);
 int xllm_sessionReference(size_t count, int scenario, XllmSessionSample* sample);
+int xllm_sessionResponseReference(size_t count, const xllm_response* response, XllmSessionSample* sample);
 
 #endif

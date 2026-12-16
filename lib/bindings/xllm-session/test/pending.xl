@@ -1,0 +1,70 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto item = s.Session.open(issue)
+    if item == null then throw RuntimeError issue.message end
+    auto zero = c_size(0)
+    auto one = c_size(1)
+    auto turn = item.beginTurn()
+    assert item.addText(turn, m.XLLM_ROLE_USER, "ask")
+    auto tools = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert tools.setReasoning("checking")
+    assert tools.addToolCall("a", "sum", "{\"a\":1}")
+    assert tools.addToolCall("b", "read")
+    assert item.addMessage(turn, tools)
+    tools.close()
+    assert item.state == s.XLLM_SESSION_STATE_TOOLS_PENDING
+    assert item.pendingToolCallCount == 2 and item.hasPendingToolCall(one)
+    assert (item.pendingToolIdAt(zero) ?? "") == "a" and item.pendingToolTurnAt(zero) == turn
+    assert (item.pendingToolNameAt(one) ?? "") == "read"
+    auto args = item.pendingToolArgumentsAt(zero)
+    if args == null then throw RuntimeError "missing args" end
+    assert args == "{\"a\":1}" and (item.entryToolArgumentsAt(one, zero) ?? "") == args
+    assert (item.entryReasoningAt(one) ?? "") == "checking"
+    assert (item.entryToolIdAt(one, zero) ?? "") == "a" and item.entryToolCallCountAt(one) == 2
+    assert (item.entryToolNameAt(one, one) ?? "") == "read"
+    assert not item.addToolResult(turn, "wrong", "ignored")
+    assert item.addToolResult(turn, "a", "ok")
+    assert not item.addToolResult(turn, "a", "duplicate") and item.pendingToolCallCount == 1
+    assert item.state == s.XLLM_SESSION_STATE_TOOLS_PARTIAL
+    assert (item.pendingToolIdAt(zero) ?? "") == "b" and not item.hasPendingToolCall(one)
+    assert not item.addToolResultWithImage(turn, "b", "empty", b"", "image/png")
+    assert item.addToolResultWithImage(turn, "b", "image", b"a\x00b", "image/png")
+    assert item.pendingToolCallCount == 0
+    auto index = c_size(3)
+    assert (item.entryToolCallIdAt(index) ?? "") == "b" and item.entryPartCountAt(index) == 2
+    assert item.entryContentAt(index) == null and (item.entryPartTextAt(index, zero) ?? "") == "image"
+    assert item.entryPartKindAt(index, one) == m.XLLM_PART_IMAGE
+    auto data = item.entryPartDataAt(index, one)
+    assert (item.entryPartMediaTypeAt(index, one) ?? "") == "image/png"
+    assert item.entryPartSourceUrlAt(index, one) == null and item.entryPartNativeTypeAt(index, one) == null
+    assert item.entryPartDetailAt(index, one) == null
+    int rejected = 0
+    try
+        item.entryPartDataAt(index, c_size(2))
+    catch Error
+        rejected += 1
+    end
+    try
+        item.pendingToolIdAt(zero)
+    catch Error
+        rejected += 1
+    end
+    try
+        item.entryToolNameAt(one, c_size(2))
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 3
+    auto split = item.entrySequenceAt(one)
+    assert item.forkAt(split, issue) == null and not item.truncateAfter(split, issue)
+    assert item.entryCount == 4 and item.pendingToolCallCount == 0
+    assert item.truncateAfter(uint64(1), issue) and item.entryCount == 1
+    item.close()
+    issue.close()
+    assert data == b"a\x00b" and args == "{\"a\":1}"
+    println("xllm-session pending tools, indexed parts and completed pair boundaries passed")
+    return 0
+end

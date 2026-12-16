@@ -1,0 +1,98 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func required(string? text) as string
+    if text == null then throw RuntimeError "missing text" end
+    return text
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto item = s.Session.open(issue)
+    if item == null then throw RuntimeError issue.message end
+    auto zero = c_size(0)
+    auto one = c_size(1)
+    assert not item.hasEntry(zero) and item.systemPrompt == null
+    assert item.summaryText == null and item.summaryThroughSequence == 0 and item.summaryGeneration == 0
+    assert item.summaryPromptTokensAtBirth == 0 and item.summaryOutputTokensAtBirth == 0
+    assert item.setSystemPrompt("old", issue) and item.setSystemPrompt("old", issue)
+    assert item.entryCount == 1
+    assert item.setSystemPrompt("new", issue) and item.entryCount == 2
+    auto tail = item.tail()
+    assert not tail.bHasMessage
+    auto prompt = required(item.systemPrompt)
+    assert prompt == "new" and required(item.entryContentAt(zero)) == "old"
+    assert item.entryRoleAt(zero) == m.XLLM_ROLE_SYSTEM and item.entrySequenceAt(one) == 2
+    assert item.entryFlagsAt(one) == s.XLLM_SESSION_ENTRY_PINNED
+    assert not item.noteFileRead("") and item.noteFileRead("one.txt") and item.noteFileRead("one.txt")
+    assert item.noteFileModified("one.txt") and item.readFileCount == 1 and item.modifiedFileCount == 1
+    auto savedFile = item.readFileAt(zero)
+    assert savedFile == "one.txt" and item.modifiedFileAt(zero) == savedFile
+    auto turn = item.beginTurn()
+    assert item.addText(turn, m.XLLM_ROLE_USER, "ask")
+    auto boundary = item.lastSequence
+    assert item.noteFileRead("two.txt")
+    assert not item.addReference(turn, "")
+    assert item.addReference(turn, "book", "quoted text") and item.addReference(turn, "second")
+    assert item.noteFileModified("three.txt")
+    assert item.entryCount == 5 and item.readFileCount == 2 and item.modifiedFileCount == 2
+    tail = item.tail()
+    assert tail.bHasMessage and tail.eRole == m.XLLM_ROLE_USER and tail.uTurn == turn
+    auto index = c_size(3)
+    assert item.entryTurnAt(index) == turn and item.entryFlagsAt(index) == s.XLLM_SESSION_ENTRY_SYNTHETIC
+    auto text = required(item.entryContentAt(index))
+    assert string.contains(text, "Source: book") and string.contains(text, "quoted text")
+    assert string.contains(text, "[retrieved-context]") and string.contains(text, "[/retrieved-context]")
+    assert not string.contains(required(item.entryContentAt(c_size(4))), "Source: ")
+    assert item.entryReasoningAt(index) == null and item.entryToolCallIdAt(index) == null
+    assert item.entryNativeJsonAt(index) == null and item.entryPartCountAt(index) == 0
+    assert item.entryPartCapacityAt(index) == 0 and item.entryToolCallCapacityAt(index) == 0
+    assert item.beginModelCall(issue) and not item.hasEntry(zero)
+    assert not item.noteFileRead("late") and item.fork(issue) == null
+    int rejected = 0
+    try
+        item.entryRoleAt(zero)
+    catch Error
+        rejected += 1
+    end
+    assert item.abortModelCall(issue)
+    auto output = m.Request.open()
+    assert output.addTextMessage(m.XLLM_ROLE_SYSTEM, "prefix")
+    assert item.buildRequest(output, issue)
+    assert output.messageCount == 5 and required(output.messageContentAt(zero)) == "prefix"
+    assert required(output.messageContentAt(one)) == "new"
+    auto copy = item.fork(issue)
+    if copy == null then throw RuntimeError issue.message end
+    auto part = item.forkAt(boundary, issue)
+    if part == null then throw RuntimeError issue.message end
+    assert item.forkAt(uint64(55), issue) == null
+    assert not item.truncateAfter(uint64(55), issue) and item.entryCount == 5
+    assert item.truncateAfter(boundary, issue)
+    assert item.entryCount == 3 and part.entryCount == 3 and copy.entryCount == 5
+    assert item.readFileCount == 2 and part.readFileCount == 2
+    assert item.modifiedFileCount == 1 and part.modifiedFileCount == 1 and copy.modifiedFileCount == 2
+    assert item.readFileAt(one) == "two.txt" and part.readFileAt(one) == "two.txt"
+    try
+        item.entrySequenceAt(index)
+    catch Error
+        rejected += 1
+    end
+    try
+        item.modifiedFileAt(c_size(9))
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 3 and not item.hasEntry(index)
+    assert item.truncateAfter(uint64(0), issue)
+    assert item.entryCount == 0 and item.readFileCount == 0 and item.modifiedFileCount == 0
+    item.close()
+    assert required(copy.entryContentAt(index)) == text and part.readFileAt(zero) == savedFile
+    assert required(part.systemPrompt) == prompt
+    copy.close()
+    part.close()
+    assert required(output.messageContentAt(c_size(3))) == text
+    output.close()
+    issue.close()
+    println("xllm-session ledger projections, branch boundaries and independent render passed")
+    return 0
+end

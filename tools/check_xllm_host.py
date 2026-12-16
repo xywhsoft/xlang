@@ -582,6 +582,11 @@ def data_mapping(table, expected, functions):
 
 def session_records(table, expected):
     fields = {
+        "xllm_file_ledger": ["const char* const* psReadFiles", "size_t iReadFileCount", "const char* const* psModifiedFiles", "size_t iModifiedFileCount"],
+        "xllm_pending_tool_call": ["uint64_t uTurn", "const char* sId", "const char* sName", "const char* sArgumentsJson"],
+        "xllm_session_entry_view": ["size_t iSize", "uint64_t uSequence", "uint64_t uTurn", "uint32_t uFlags", "const xllm_message* pMessage"],
+        "xllm_session_summary": ["const char* sText", "uint64_t uThroughSequence", "uint32_t uGeneration", "uint64_t uPromptTokensAtBirth", "uint64_t uOutputTokensAtBirth"],
+        "xllm_session_tail": ["uint64_t uTurn", "xllm_role eRole", "bool bHasMessage"],
         "xllm_session_budget": [
             "uint32_t uSize",
             "uint32_t uAbiVersion",
@@ -689,6 +694,11 @@ def session_records(table, expected):
                 expected.append(f'extern "{field}" @c_field let {member}({kind} value)')
         expected.append("end")
     expected.extend([
+        'export extern "xllm_session_tail" struct SessionTail @header("xlang_xllm_session_data.h")',
+        'uint64 uTurn',
+        'c_uint eRole',
+        'bool bHasMessage',
+        'end',
         f'extern "xllmSessionDestroy" {header} @no_raise func _dropSession(Session value)',
         f'export extern "xllm_session*" class Session {header} @lifetime("owned") @policy("xl6SessionPolicy")',
         'native point handle',
@@ -717,8 +727,99 @@ def session_methods(table, expected, functions):
         'extern "xllmSessionAddMessage" @no_raise @c_const(2) func addMessage(uint64 turn, xllm.Message message, c_uint flags=0) as bool',
         'extern "xllmSessionAddText" @no_raise @c_cstr(2) func addText(uint64 turn, c_uint role, string text, c_uint flags=0) as bool',
         'extern "xllmSessionHasDriver" @no_raise @c_const(0) func hasDriver() as bool',
+        'extern "xl6SessionFork" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropSession) func fork(xllm.ModelError issue) as Session?',
+        'extern "xl6SessionForkAt" @no_raise @c_const(0) @c_result("owned_view") @factory(3,0,_dropSession) func forkAt(uint64 throughSequence, xllm.ModelError issue) as Session?',
+        'extern "xllmSessionTruncateAfter" @no_raise func truncateAfter(uint64 throughSequence, xllm.ModelError issue) as bool',
+        'extern "xllmSessionGetSystemPrompt" @no_raise @c_const(0) @c_result("cstring") get systemPrompt() as string?',
+        'extern "xllmSessionSetSystemPrompt" @no_raise @c_cstr(0) func setSystemPrompt(string text, xllm.ModelError issue) as bool',
+        'extern "xllmSessionAddAssistantResponse" @no_raise @c_const(2) func addAssistantResponse(uint64 turn, xllm.Response response) as bool',
+        'extern "xllmSessionAddToolResult" @no_raise @c_cstr(1) @c_cstr(2) func addToolResult(uint64 turn, string id, string text) as bool',
+        'extern "xllmSessionAddToolResultWithImage" @no_raise @c_cstr(1) @c_cstr(2) @c_span(3,"const uint8_t*","size_t") @c_cstr(4) func addToolResultWithImage(uint64 turn, string id, string text, bytes image, string mediaType) as bool',
+        'extern "xllmSessionAddReference" @no_raise @c_cstr(1) @c_cstr(2) func addReference(uint64 turn, string source, string text) as bool',
+        'extern "xllmSessionAddReference" @no_raise @c_cstr(1) @c_null(2,"const char*") func addReference(uint64 turn, string text) as bool',
+        'extern "xllmSessionRecordUsage" @no_raise @c_ref(0) func recordUsage(xllm.Usage usage) as bool',
+        'extern "xl6SessionTail" @no_raise @c_const(0) @c_output(1,1) func tail() as SessionTail',
+        'extern "xllmSessionPendingToolCallCount" @no_raise @c_const(0) get pendingToolCallCount() as c_size',
+        'extern "xllmSessionBuildRequest" @no_raise @c_const(0) func buildRequest(xllm.Request output, xllm.ModelError issue) as bool',
+        'extern "xllmSessionNoteFileRead" @no_raise @c_cstr(0) func noteFileRead(string path) as bool',
+        'extern "xllmSessionNoteFileModified" @no_raise @c_cstr(0) func noteFileModified(string path) as bool',
+        'extern "xl6SessionHasEntry" @no_raise @c_const(0) func hasEntry(c_size index) as bool',
+        'extern "xl6SessionSequenceAt" @no_raise @c_const(0) @c_output(2,1) func entrySequenceAt(c_size index) as uint64',
+        'extern "xl6SessionTurnAt" @no_raise @c_const(0) @c_output(2,1) func entryTurnAt(c_size index) as uint64',
+        'extern "xl6SessionFlagsAt" @no_raise @c_const(0) @c_output(2,1) func entryFlagsAt(c_size index) as c_uint',
+        'extern "xl6SessionEntryRoleAt" @no_raise @c_const(0) @c_output(2,1) func entryRoleAt(c_size index) as c_uint',
+        'extern "xl6SessionEntryContentAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func entryContentAt(c_size index) as string?',
+        'extern "xl6SessionEntryReasoningAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func entryReasoningAt(c_size index) as string?',
+        'extern "xl6SessionEntryToolCallIdAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func entryToolCallIdAt(c_size index) as string?',
+        'extern "xl6SessionEntryNativeJsonAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func entryNativeJsonAt(c_size index) as string?',
+        'extern "xl6SessionEntryPartCountAt" @no_raise @c_const(0) @c_output(2,1) func entryPartCountAt(c_size index) as c_size',
+        'extern "xl6SessionEntryToolCallCountAt" @no_raise @c_const(0) @c_output(2,1) func entryToolCallCountAt(c_size index) as c_size',
+        'extern "xl6SessionEntryPartCapacityAt" @no_raise @c_const(0) @c_output(2,1) func entryPartCapacityAt(c_size index) as c_size',
+        'extern "xl6SessionEntryToolCallCapacityAt" @no_raise @c_const(0) @c_output(2,1) func entryToolCallCapacityAt(c_size index) as c_size',
+        'extern "xl6SessionEntryPartKindAt" @no_raise @c_const(0) @c_output(3,1) func entryPartKindAt(c_size index, c_size part) as c_uint',
+        'extern "xl6SessionEntryPartDataAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"bytes") func entryPartDataAt(c_size index, c_size part) as bytes',
+        'extern "xl6SessionEntryPartTextAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func entryPartTextAt(c_size index, c_size part) as string?',
+        'extern "xl6SessionEntryPartNativeTypeAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func entryPartNativeTypeAt(c_size index, c_size part) as string?',
+        'extern "xl6SessionEntryPartMediaTypeAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func entryPartMediaTypeAt(c_size index, c_size part) as string?',
+        'extern "xl6SessionEntryPartSourceUrlAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func entryPartSourceUrlAt(c_size index, c_size part) as string?',
+        'extern "xl6SessionEntryPartDetailAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func entryPartDetailAt(c_size index, c_size part) as string?',
+        'extern "xl6SessionEntryToolIdAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func entryToolIdAt(c_size index, c_size tool) as string?',
+        'extern "xl6SessionEntryToolNameAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func entryToolNameAt(c_size index, c_size tool) as string?',
+        'extern "xl6SessionEntryToolArgumentsAt" @no_raise @c_const(0) @c_output(3,1) @c_output_view(3,"cstring") func entryToolArgumentsAt(c_size index, c_size tool) as string?',
+        'extern "xl6SessionReadFileCount" @no_raise @c_const(0) get readFileCount() as c_size',
+        'extern "xl6SessionModifiedFileCount" @no_raise @c_const(0) get modifiedFileCount() as c_size',
+        'extern "xl6SessionReadFileAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func readFileAt(c_size index) as string',
+        'extern "xl6SessionModifiedFileAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func modifiedFileAt(c_size index) as string',
+        'extern "xl6SessionHasPending" @no_raise @c_const(0) func hasPendingToolCall(c_size index) as bool',
+        'extern "xl6SessionPendingTurnAt" @no_raise @c_const(0) @c_output(2,1) func pendingToolTurnAt(c_size index) as uint64',
+        'extern "xl6SessionPendingIdAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func pendingToolIdAt(c_size index) as string?',
+        'extern "xl6SessionPendingNameAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func pendingToolNameAt(c_size index) as string?',
+        'extern "xl6SessionPendingArgumentsAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func pendingToolArgumentsAt(c_size index) as string?',
+        'extern "xl6SessionSummaryText" @no_raise @c_const(0) @c_result("cstring") get summaryText() as string?',
+        'extern "xl6SessionSummaryThrough" @no_raise @c_const(0) get summaryThroughSequence() as uint64',
+        'extern "xl6SessionSummaryGeneration" @no_raise @c_const(0) get summaryGeneration() as c_uint',
+        'extern "xl6SessionSummaryPrompt" @no_raise @c_const(0) get summaryPromptTokensAtBirth() as uint64',
+        'extern "xl6SessionSummaryOutput" @no_raise @c_const(0) get summaryOutputTokensAtBirth() as uint64',
     ])
     reviewed = [
+        ('XRT_API xllm_session* xllmSessionFork(const xllm_session* pSession, xllm_error* pError);',
+         "Session.fork", "owned independent branch"),
+        ('XRT_API xllm_session* xllmSessionForkAt(const xllm_session* pSession, uint64_t uThroughSequence, xllm_error* pError);',
+         "Session.forkAt", "owned independent branch at retained sequence"),
+        ('XRT_API bool xllmSessionTruncateAfter(xllm_session* pSession, uint64_t uThroughSequence, xllm_error* pError);',
+         "Session.truncateAfter", "direct"),
+        ('XRT_API const char* xllmSessionGetSystemPrompt(const xllm_session* pSession);',
+         "Session.systemPrompt", "copied optional C string"),
+        ('XRT_API bool xllmSessionSetSystemPrompt(xllm_session* pSession, const char* sText, xllm_error* pError);',
+         "Session.setSystemPrompt", "checked C string"),
+        ('XRT_API bool xllmSessionAddAssistantResponse(xllm_session* pSession, uint64_t uTurn, const xllm_response* pResponse);',
+         "Session.addAssistantResponse", "borrow response for the duration of the call"),
+        ('XRT_API bool xllmSessionAddToolResult(xllm_session* pSession, uint64_t uTurn, const char* sToolCallId, const char* sContent);',
+         "Session.addToolResult", "checked C strings"),
+        ('XRT_API bool xllmSessionAddToolResultWithImage(xllm_session* pSession, uint64_t uTurn, const char* sToolCallId, const char* sContent, const unsigned char* pImageBytes, size_t iImageSize, const char* sImageMime);',
+         "Session.addToolResultWithImage", "checked C strings and counted bytes"),
+        ('XRT_API bool xllmSessionAddReference(xllm_session* pSession, uint64_t uTurn, const char* sSource, const char* sContent);',
+         "Session.addReference", "checked C strings and optional NULL source"),
+        ('XRT_API bool xllmSessionRecordUsage(xllm_session* pSession, const xllm_usage* pUsage);',
+         "Session.recordUsage", "const reference to model usage"),
+        ('XRT_API bool xllmSessionGetTail(const xllm_session* pSession, xllm_session_tail* pTail);',
+         "Session.tail", "caller-owned value from checked output"),
+        ('XRT_API size_t xllmSessionPendingToolCallCount(const xllm_session* pSession);',
+         "Session.pendingToolCallCount", "direct"),
+        ('XRT_API bool xllmSessionBuildRequest(const xllm_session* pSession, xllm_request* pRequest, xllm_error* pError);',
+         "Session.buildRequest", "append rendered copies to existing request"),
+        ('XRT_API bool xllmSessionNoteFileRead(xllm_session* pSession, const char* sPath);',
+         "Session.noteFileRead", "checked path"),
+        ('XRT_API bool xllmSessionNoteFileModified(xllm_session* pSession, const char* sPath);',
+         "Session.noteFileModified", "checked path"),
+        ('XRT_API bool xllmSessionEntryAt(const xllm_session* pSession, size_t iIndex, xllm_session_entry_view* pEntry);',
+         "Session.hasEntry", "stable-state and range check, initialize size and read one field per call"),
+        ('XRT_API bool xllmSessionGetSummary(const xllm_session* pSession, xllm_session_summary* pSummary);',
+         "Session.summaryText", "scalar fields and optional copied text"),
+        ('XRT_API bool xllmSessionGetFileLedger(const xllm_session* pSession, xllm_file_ledger* pLedger);',
+         "Session.readFileCount", "current sizes and indexed copies of path names"),
+        ('XRT_API bool xllmSessionPendingToolCallAt(const xllm_session* pSession, size_t iIndex, xllm_pending_tool_call* pCall);',
+         "Session.hasPendingToolCall", "check index and copy one result at a time"),
         ('XRT_API void xllmSessionConfigInit(xllm_session_config*);',
          "SessionConfig.open", "in-place defaults"),
         ('XRT_API bool xllmSessionConfigInitFromProfile(xllm_session_config*, const xllm_model_profile* pProfile, xllm_error* pError);',
@@ -768,11 +869,18 @@ def session_methods(table, expected, functions):
         if " ".join(actual.split()) != signature:
             raise ValueError(f"unexpected source signature {actual}")
         owner, label = method.split(".")
+        projections = {
+            "xllmSessionEntryAt": "hasEntry|entry[A-Z][a-zA-Z]*At",
+            "xllmSessionGetSummary": "summary[A-Z][a-zA-Z]+",
+            "xllmSessionGetFileLedger": "(?:read|modified)File(?:Count|At)",
+            "xllmSessionPendingToolCallAt": "hasPendingToolCall|pendingTool[A-Z][a-zA-Z]*At",
+        }
+        pattern = projections.get(symbol, label)
         members = []
         for row in expected[expected.index(next(line for line in expected if f"class {owner} " in line)):]:
             if row == "end":
                 break
-            if match := re.search(r" (?:func|get) (" + label + r"\(.*)$", row):
+            if match := re.search(r" (?:func|get) ((?:" + pattern + r")\(.*)$", row):
                 members.append(match[1])
         if not members:
             raise ValueError(f"missing declaration for {method}")
@@ -981,7 +1089,7 @@ def audit(xrt, sdk, out, *, name):
     if session:
         if not SHARED.issubset(peers) or peers - base.keys():
             raise ValueError("session requires unknown xllm exports or lacks estimates")
-        files = ("vendor/xllm.h", "include/xlang_xllm.h", "include/xllm_time.h")
+        files = ("vendor/xllm.h", "include/xlang_xllm.h", "include/xllm_time.h", "include/xlang_xllm_data.h")
         extra["headers"] = {"xllm": dict(modules=modules["xllm"], files={f: sha256(BINDINGS / "xllm" / f) for f in files})}
         extra["linkDependencies"] = {"xllm": sorted(peers)}
     elif peers:
