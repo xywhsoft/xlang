@@ -28,6 +28,9 @@ CONTRACTS = {
         "allocations": "xllm scalar allocation check and name copy recovery passed",
     },
     "xllm-session": {
+        "session": "xllm-session creation, typed budgets, turn transitions and retained configuration passed",
+        "session_profiles": "xllm-session split limits, inheritance and stable profile switch passed",
+        "session_allocations": "xllm-session configuration text rollback, NUL and allocation retry passed",
         "reserve_contract": "xllm-session reserve floors, caps, rounding and 64-bit maximum passed",
         "state_contract": "xllm-session state names and unknown value passed",
         "allocations": "xllm-session scalar allocation check and name copy recovery passed",
@@ -55,7 +58,11 @@ EXAMPLES = {
              "profile_errors": "request model does not match the active model profile\nprovider-response false\ntrue 0",
              "request_tools": 'today\n{"type":"object","properties":{}}'},
     "xllm-session": {"safety_budget": "8000\n9000\n32000", "output_budget": "8192",
-                     "state_names": "user_appended\nmodel_in_flight"},
+                     "state_names": "user_appended\nmodel_in_flight",
+                     "effective_budget": "204800 131072\n32768 8000 164032",
+                     "window_modes": "100000\n107000", "first_turn": "1 2 2",
+                     "abort_call": "model_in_flight\nuser_appended 1",
+                     "change_model": "1 164032\n1 904464", "profile_override": "200000 general"},
 }
 CONTROLS = {
     "xllm": {
@@ -81,8 +88,8 @@ def check_installed(root, peers):
         if (manifest["artifact"].get("runtimeSymbols", []) != [*required, "xl6HostXrtResolveV1"]
                 or static["artifact"].get("runtimeSymbols", []) != required):
             raise ValueError(f"wrong {name} runtime symbols")
-        if name == "xllm" and sha256(original / "native/data.c") != sha256(pkg / "native/data.c"):
-            raise ValueError("stale xllm data adapter")
+        if sha256(original / "native/data.c") != sha256(pkg / "native/data.c"):
+            raise ValueError(f"stale {name} data adapter")
         for folder in ("vendor", "include", "examples", "src"):
             for path in (original / folder).rglob("*"):
                 if path.is_file() and path.name != ".gitattributes" and sha256(pkg / path.relative_to(original)) != sha256(path):

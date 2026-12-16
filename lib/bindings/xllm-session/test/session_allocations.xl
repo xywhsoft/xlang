@@ -1,0 +1,99 @@
+import "xllm" as m
+import "xllm-session" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func heapFail(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func heapClear()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func heapHit() as bool
+
+func main(...) as int
+    auto config = s.SessionConfig.open()
+    config.setSummaryStyleCopy("durable")
+    config.setSnapshotPathCopy("source.json")
+    auto issue = m.ModelError.open()
+    auto session = s.Session.open(issue, config)
+    if session == null then throw RuntimeError issue.message end
+    config.setSummaryStyleCopy("general")
+    config.setSnapshotPathCopy("target.json")
+    config.maxOutputTokens = c_uint(1234)
+    for op in range(3)
+        bool rejected = false
+        try
+            if op == 0 then
+                config.setSummaryStyleCopy("x\x00y")
+            elseif op == 1 then
+                config.setSnapshotPathCopy("x\x00y")
+            else
+                session.addText(session.beginTurn(), m.XLLM_ROLE_USER, "x\x00y")
+            end
+        catch Error
+            rejected = true
+        end
+        assert rejected and session.entryCount == 0
+        for budget in range(2)
+            if op != 2 and budget > 0 then break end
+            bool injected = false
+            rejected = false
+            assert heapFail(uint64(budget))
+            try
+                if op == 0 then
+                    config.setSummaryStyleCopy("coding")
+                elseif op == 1 then
+                    config.setSnapshotPathCopy("next")
+                else
+                    session.copyConfig(config)
+                end
+            catch Error
+                rejected = true
+            finally
+                injected = heapHit()
+                heapClear()
+            end
+            assert injected and rejected
+            assert (config.summaryStyle ?? "") == "general" and (config.snapshotPath ?? "") == "target.json"
+            assert config.maxOutputTokens == 1234
+        end
+    end
+    assert session.copyConfig(config) and config.maxOutputTokens == 131072
+    session.close()
+    assert (config.summaryStyle ?? "") == "durable" and (config.snapshotPath ?? "") == "source.json"
+    for op in range(4)
+        bool success = false
+        for budget in range(16)
+            bool rejected = false
+            bool injected = false
+            assert heapFail(uint64(budget))
+            try
+                if op == 0 then
+                    auto x = s.SessionBudget.open()
+                    x.close()
+                elseif op == 1 then
+                    auto x = s.SessionStats.open()
+                    x.close()
+                elseif op == 2 then
+                    auto x = s.SessionConfig.open()
+                    x.close()
+                else
+                    auto x = s.Session.open(issue, config)
+                    if x == null then throw RuntimeError "unexpected null" end
+                    x.close()
+                end
+            catch Error
+                rejected = true
+            finally
+                injected = heapHit()
+                heapClear()
+            end
+            assert injected == rejected
+            if not injected then
+                assert budget >= 1
+                success = true
+                break
+            end
+        end
+        assert success
+    end
+    issue.close()
+    config.close()
+    println("xllm-session configuration text rollback, NUL and allocation retry passed")
+    return 0
+end

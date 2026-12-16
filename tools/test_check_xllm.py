@@ -21,7 +21,7 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((70, 94), (3, 17)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((70, 94), (24, 43)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
@@ -45,7 +45,8 @@ class ModelMappings(unittest.TestCase):
                              ("size_t", "int"), ('@c_output_view(2,"bytes")', ""),
                              ("as string?", "as string"), ("@c_control(0)", ""),
                              ("c_uint", "c_int"), ("@c_field let", "@c_field get"),
-                             ("c_double", "c_float"), ('"bHasTopP"', '"bStream"'), ("import xllm", ""), ("uint64 context", "c_uint context"),
+                             ("c_double", "c_float"), ('"bHasTopP"', '"bStream"'), ("import xllm", ""), ("SessionConfig? overrides=null", "SessionConfig overrides"),
+                             ("xllm.ModelProfile profile", "xllm.BuiltinProfile profile"), ("c_uint flags=0", "c_uint flags=1"), ("uint64 context", "c_uint context"),
                              ('@lifetime("caller")', '@lifetime("owned")'), ("private native", "native"),
                              ('@c_text_view(1)', '@c_text_view(0)'), ("Quiet", ""), ('@scope("XL6XllmCompletionCall")', ""),
                              ("@owner(Completion)", "@owner(Client)"), ('"owner_view",0', '"owner_view",1'),
@@ -70,6 +71,15 @@ class ModelMappings(unittest.TestCase):
                 changed["records"][key][0]["fieldDeclarations"][index] = "int revised"
                 with self.subTest(key=key, at=index), self.assertRaises(ValueError):
                     language_mapping("xllm", changed, source)
+
+    def test_session_fields(self):
+        source, table = self.units["xllm-session"]
+        for key in ("xllm_session_config", "xllm_session_budget", "xllm_session_stats"):
+            for index in range(len(table["records"][key][0]["fieldDeclarations"])):
+                changed = copy.deepcopy(table)
+                changed["records"][key][0]["fieldDeclarations"][index] = "int revised"
+                with self.subTest(key=key, at=index), self.assertRaises(ValueError):
+                    language_mapping("xllm-session", changed, source)
 
     def test_c_types_and_arity(self):
         for name, (source, table) in self.units.items():

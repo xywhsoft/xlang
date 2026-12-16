@@ -1,0 +1,23 @@
+import "xllm" as model
+import "xllm-session" as session
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto profile = model.BuiltinProfile.find("glm-5.2")
+    if profile == null then throw RuntimeError "missing profile" end
+    auto limits = session.SessionConfig.open()
+    if not limits.initFromProfile(profile, issue) then throw RuntimeError issue.message end
+    limits.maxInputTokens = uint64(200000)
+    limits.setSummaryStyleCopy("general")
+    auto item = session.Session.openForProfile(profile, issue, limits)
+    if item == null then throw RuntimeError issue.message end
+    limits.clearSummaryStyle()
+
+    // 复用同一个配置对象接收生效值，取回的样式可独立保留。
+    assert item.copyConfig(limits)
+    item.close()
+    println(limits.maxInputTokens, limits.summaryStyle ?? "")
+    limits.close()
+    issue.close()
+    return 0
+end

@@ -1,0 +1,99 @@
+import "xllm-session" as s
+import "xllm" as m
+
+func required(string? value) as string
+    if value == null then throw RuntimeError "missing text" end
+    return value
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = s.SessionConfig.open()
+    auto budget = s.SessionBudget.open()
+    auto stats = s.SessionStats.open()
+    assert budget.size == 72 and budget.abiVersion == s.XLLM_SESSION_BUDGET_ABI_VERSION
+    assert config.contextWindowTokens == 204800 and config.maxOutputTokens == 131072
+    assert config.pruneTrigger == 0.75 and config.compactTrigger == 0.95
+    assert config.summaryStyle == null and config.snapshotPath == null
+    auto defaults = s.Session.open(issue)
+    if defaults == null then throw RuntimeError issue.message end
+    assert defaults.getBudget(budget) and defaults.getStats(stats)
+    assert budget.contextWindowTokens == 204800 and budget.inputBudgetTokens == 164032
+    assert budget.outputReserveTokens == 32768 and budget.safetyReserveTokens == 8000
+    assert stats.pressure == s.XLLM_SESSION_PRESSURE_NONE and not stats.fillExactValid
+    assert stats.fillExact == uint64("18446744073709551615")
+    assert defaults.state == s.XLLM_SESSION_STATE_IDLE and not defaults.hasDriver()
+    assert not defaults.beginModelCall(issue)
+    defaults.close()
+
+    config.pruneTrigger = c_double(0.98)
+    assert s.Session.open(issue, config) == null
+    assert issue.message == "invalid session reserves or pressure thresholds"
+    config.pruneTrigger = c_double(0.60)
+    config.setSummaryStyleCopy("invalid")
+    assert s.Session.open(issue, config) == null
+    assert issue.message == "summary style must be coding, general, or durable"
+    config.setSummaryStyleCopy("general")
+    config.setSnapshotPathCopy("local-record.json")
+    config.userMessageCapBytes = c_uint(5)
+    config.journalMaxBytes = uint64(6000000000)
+    config.journalDurability = s.XLLM_SESSION_DURABILITY_APPEND
+    config.compactionRequiredSections = s.XLLM_COMPACTION_SECTION_GOAL | s.XLLM_COMPACTION_SECTION_PROGRESS
+    auto item = s.Session.open(issue, config)
+    if item == null then throw RuntimeError issue.message end
+    config.clearSummaryStyle()
+    config.clearSnapshotPath()
+    assert config.summaryStyle == null and config.snapshotPath == null
+    auto turn = item.beginTurn()
+    assert turn == 1 and item.currentTurn == turn
+    assert item.state == s.XLLM_SESSION_STATE_USER_APPENDED and item.entryCount == 0
+    assert not item.addText(turn, m.XLLM_ROLE_USER, "longer")
+    assert item.entryCount == 0 and item.lastSequence == 0
+    assert item.addText(turn, m.XLLM_ROLE_USER, "hello", s.XLLM_SESSION_ENTRY_PINNED)
+    auto message = m.Message.open(m.XLLM_ROLE_USER)
+    assert message.setContent("text") and item.addMessage(turn, message)
+    message.close()
+    assert item.currentTurn == 1 and item.lastSequence == 2 and item.entryCount == 2
+    assert item.getStats(stats) and stats.entryCount == 2 and stats.currentTurn == 1
+    auto profile = m.BuiltinProfile.find("GLM-5.2")
+    if profile == null then throw RuntimeError "missing profile" end
+    assert item.beginModelCall(issue) and item.state == s.XLLM_SESSION_STATE_MODEL_IN_FLIGHT
+    assert not item.applyProfile(profile, issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert item.beginTurn() == 0 and item.getBudget(budget) and budget.inputBudgetTokens == 164032
+    assert item.abortModelCall(issue) and item.state == s.XLLM_SESSION_STATE_USER_APPENDED
+    assert item.applyProfile(profile, issue) and item.getBudget(budget)
+    assert budget.contextWindowTokens == 1000000 and budget.inputBudgetTokens == 904464
+    assert budget.maxOutputTokens == 131072 and budget.safetyReserveTokens == 30000
+    assert item.copyConfig(config)
+    assert required(config.summaryStyle) == "general" and required(config.snapshotPath) == "local-record.json"
+    assert config.journalMaxBytes == 6000000000 and config.userMessageCapBytes == 5
+    assert config.compactionRequiredSections == 1280
+    assert item.getStats(stats) and stats.inputBudgetTokens == budget.inputBudgetTokens and stats.entryCount == 2
+    assert item.clear(issue) and item.currentTurn == 0 and item.entryCount == 0 and item.lastSequence == 0
+    assert stats.entryCount == 2 and item.getStats(stats) and stats.entryCount == 0
+    auto alias = item
+    auto worker = thread(func() as int
+        try
+            alias.beginTurn()
+        catch Error
+            return 1
+        end
+        return 0
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 1
+    item.close()
+    bool stale = false
+    try
+        alias.beginTurn()
+    catch Error
+        stale = true
+    end
+    assert stale and required(config.snapshotPath) == "local-record.json"
+    assert budget.maxInputTokens == 999999 and stats.currentTurn == 0
+    config.close()
+    budget.close()
+    stats.close()
+    issue.close()
+    println("xllm-session creation, typed budgets, turn transitions and retained configuration passed")
+    return 0
+end

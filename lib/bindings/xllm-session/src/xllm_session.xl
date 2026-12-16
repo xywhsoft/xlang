@@ -19,8 +19,167 @@ export const c_uint XLLM_SESSION_STATE_COMPACTION_COMMITTING = 8
 export const c_uint XLLM_SESSION_STATE_RECOVERY_REQUIRED = 9
 export const c_uint XLLM_SESSION_STATE_CORRUPT = 10
 
-export class Session
+export const c_uint XLLM_SESSION_BUDGET_ABI_VERSION = 1
+export const c_uint XLLM_SESSION_ENTRY_PINNED = 1
+export const c_uint XLLM_SESSION_ENTRY_SYNTHETIC = 2
+export const c_uint XLLM_SESSION_DURABILITY_APPEND = 0
+export const c_uint XLLM_SESSION_DURABILITY_FLUSH = 1
+export const c_uint XLLM_SESSION_PRESSURE_NONE = 0
+export const c_uint XLLM_SESSION_PRESSURE_PRUNE = 1
+export const c_uint XLLM_SESSION_PRESSURE_COMPACT = 2
+export const c_uint XLLM_SESSION_PRESSURE_OVERFLOW = 3
+export const c_uint XLLM_COMPACTION_SECTION_OBJECTIVE = 1
+export const c_uint XLLM_COMPACTION_SECTION_CONSTRAINTS = 2
+export const c_uint XLLM_COMPACTION_SECTION_ARCHITECTURE = 4
+export const c_uint XLLM_COMPACTION_SECTION_COMPLETED = 8
+export const c_uint XLLM_COMPACTION_SECTION_REPOSITORY_STATE = 16
+export const c_uint XLLM_COMPACTION_SECTION_VERIFICATION = 32
+export const c_uint XLLM_COMPACTION_SECTION_OPEN_ISSUES = 64
+export const c_uint XLLM_COMPACTION_SECTION_NEXT_ACTIONS = 128
+export const c_uint XLLM_COMPACTION_SECTION_GOAL = 256
+export const c_uint XLLM_COMPACTION_SECTION_PREFERENCES = 512
+export const c_uint XLLM_COMPACTION_SECTION_PROGRESS = 1024
+export const c_uint XLLM_COMPACTION_SECTION_KEY_DECISIONS = 2048
+export const c_uint XLLM_COMPACTION_SECTION_NEXT_STEPS = 4096
+export const c_uint XLLM_COMPACTION_SECTION_CRITICAL_CONTEXT = 8192
+export const c_uint XLLM_COMPACTION_SECTION_ALL = 255
+export const c_uint XLLM_COMPACTION_SECTION_PI_ALL = 16128
+export const c_uint XLLM_SESSION_PERSISTENCE_SCHEMA_VERSION = 4
+
+extern "xl6SessionConfigRollback" @header("xlang_xllm_session_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropSessionConfig(SessionConfig value)
+
+export extern "xllm_session_config*" class SessionConfig @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SessionConfigPolicy")
+    native point handle
+    static extern "xllmSessionConfigInit" @no_raise @c_result("owned_view") @factory(0,_dropSessionConfig) @c_inplace("xllm_session_config") func open() as SessionConfig
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "xl6SessionStyleCopy" @no_raise @c_text_view(0) @c_result("bool_status") func setSummaryStyleCopy(string text)
+    extern "xl6SessionPathCopy" @no_raise @c_text_view(0) @c_result("bool_status") func setSnapshotPathCopy(string text)
+    extern "xl6SessionClearStyle" @no_raise func clearSummaryStyle()
+    extern "xl6SessionClearPath" @no_raise func clearSnapshotPath()
+    extern "xl6SessionConfigFromProfile" @no_raise @c_const(1) func initFromProfile(xllm.ModelProfile profile, xllm.ModelError issue) as bool
+    extern "xl6SessionConfigFromBuiltin" @no_raise func initFromProfile(xllm.BuiltinProfile profile, xllm.ModelError issue) as bool
+    extern "uContextWindowTokens" @c_field get contextWindowTokens() as uint64
+    extern "uContextWindowTokens" @c_field let contextWindowTokens(uint64 value)
+    extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint
+    extern "uMaxOutputTokens" @c_field let maxOutputTokens(c_uint value)
+    extern "uOutputReserveTokens" @c_field get outputReserveTokens() as c_uint
+    extern "uOutputReserveTokens" @c_field let outputReserveTokens(c_uint value)
+    extern "uSafetyReserveTokens" @c_field get safetyReserveTokens() as c_uint
+    extern "uSafetyReserveTokens" @c_field let safetyReserveTokens(c_uint value)
+    extern "uRecentTurnsToKeep" @c_field get recentTurnsToKeep() as c_uint
+    extern "uRecentTurnsToKeep" @c_field let recentTurnsToKeep(c_uint value)
+    extern "uToolPruneBytes" @c_field get toolPruneBytes() as c_uint
+    extern "uToolPruneBytes" @c_field let toolPruneBytes(c_uint value)
+    extern "uSummaryMaxTokens" @c_field get summaryMaxTokens() as c_uint
+    extern "uSummaryMaxTokens" @c_field let summaryMaxTokens(c_uint value)
+    extern "uSummaryMinTokens" @c_field get summaryMinTokens() as c_uint
+    extern "uSummaryMinTokens" @c_field let summaryMinTokens(c_uint value)
+    extern "uCompactionRequiredSections" @c_field get compactionRequiredSections() as c_uint
+    extern "uCompactionRequiredSections" @c_field let compactionRequiredSections(c_uint value)
+    extern "fPruneTrigger" @c_field get pruneTrigger() as c_double
+    extern "fPruneTrigger" @c_field let pruneTrigger(c_double value)
+    extern "fCompactTrigger" @c_field get compactTrigger() as c_double
+    extern "fCompactTrigger" @c_field let compactTrigger(c_double value)
+    extern "uKeepRecentTokens" @c_field get keepRecentTokens() as c_uint
+    extern "uKeepRecentTokens" @c_field let keepRecentTokens(c_uint value)
+    extern "uSummaryMaxBytes" @c_field get summaryMaxBytes() as c_uint
+    extern "uSummaryMaxBytes" @c_field let summaryMaxBytes(c_uint value)
+    extern "uUserMessageCapBytes" @c_field get userMessageCapBytes() as c_uint
+    extern "uUserMessageCapBytes" @c_field let userMessageCapBytes(c_uint value)
+    extern "uToolResultCapBytes" @c_field get toolResultCapBytes() as c_uint
+    extern "uToolResultCapBytes" @c_field let toolResultCapBytes(c_uint value)
+    extern "uToolResultTotalCapBytes" @c_field get toolResultTotalCapBytes() as c_uint
+    extern "uToolResultTotalCapBytes" @c_field let toolResultTotalCapBytes(c_uint value)
+    extern "uJournalMaxBytes" @c_field get journalMaxBytes() as uint64
+    extern "uJournalMaxBytes" @c_field let journalMaxBytes(uint64 value)
+    extern "sSummaryStyle" @c_field @c_result("cstring") get summaryStyle() as string?
+    extern "sSnapshotPath" @c_field @c_result("cstring") get snapshotPath() as string?
+    extern "eWindowMode" @c_field get windowMode() as c_uint
+    extern "eWindowMode" @c_field let windowMode(c_uint value)
+    extern "uMaxInputTokens" @c_field get maxInputTokens() as uint64
+    extern "uMaxInputTokens" @c_field let maxInputTokens(uint64 value)
+    extern "eJournalDurability" @c_field get journalDurability() as c_uint
+    extern "eJournalDurability" @c_field let journalDurability(c_uint value)
+end
+
+extern "xl6SessionBudgetRollback" @header("xlang_xllm_session_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropSessionBudget(SessionBudget value)
+
+export extern "xllm_session_budget*" class SessionBudget @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SessionBudgetPolicy")
+    native point handle
+    static extern "xllmSessionBudgetInit" @no_raise @c_result("owned_view") @factory(0,_dropSessionBudget) @c_inplace("xllm_session_budget") func open() as SessionBudget
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "uSize" @c_field get size() as c_uint
+    extern "uAbiVersion" @c_field get abiVersion() as c_uint
+    extern "eWindowMode" @c_field get windowMode() as c_uint
+    extern "uContextWindowTokens" @c_field get contextWindowTokens() as uint64
+    extern "uMaxInputTokens" @c_field get maxInputTokens() as uint64
+    extern "uInputBudgetTokens" @c_field get inputBudgetTokens() as uint64
+    extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint
+    extern "uOutputReserveTokens" @c_field get outputReserveTokens() as c_uint
+    extern "uSafetyReserveTokens" @c_field get safetyReserveTokens() as c_uint
+    extern "uSummaryMaxTokens" @c_field get summaryMaxTokens() as c_uint
+end
+
+extern "xl6SessionStatsRollback" @header("xlang_xllm_session_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropSessionStats(SessionStats value)
+
+export extern "xllm_session_stats*" class SessionStats @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SessionStatsPolicy")
+    native point handle
+    static extern "xl6SessionStatsInit" @no_raise @c_result("owned_view") @factory(0,_dropSessionStats) @c_inplace("xllm_session_stats") func open() as SessionStats
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "uContextWindowTokens" @c_field get contextWindowTokens() as uint64
+    extern "uInputBudgetTokens" @c_field get inputBudgetTokens() as uint64
+    extern "uOutputReserveTokens" @c_field get outputReserveTokens() as uint64
+    extern "uRawActiveTokens" @c_field get rawActiveTokens() as uint64
+    extern "uRenderedActiveTokens" @c_field get renderedActiveTokens() as uint64
+    extern "uPruneThresholdTokens" @c_field get pruneThresholdTokens() as uint64
+    extern "uCompactThresholdTokens" @c_field get compactThresholdTokens() as uint64
+    extern "uCompactedThroughSequence" @c_field get compactedThroughSequence() as uint64
+    extern "uCurrentTurn" @c_field get currentTurn() as uint64
+    extern "uEntryCount" @c_field get entryCount() as uint64
+    extern "uCompactionCount" @c_field get compactionCount() as uint64
+    extern "uJournalSequence" @c_field get journalSequence() as uint64
+    extern "uNextMaxOutputTokens" @c_field get nextMaxOutputTokens() as c_uint
+    extern "uPendingToolCalls" @c_field get pendingToolCalls() as c_uint
+    extern "bJournalEnabled" @c_field get journalEnabled() as bool
+    extern "ePressure" @c_field get pressure() as c_uint
+    extern "uFillExact" @c_field get fillExact() as uint64
+    extern "uIncrementMax" @c_field get incrementMax() as uint64
+    extern "uCachedInputTokens" @c_field get cachedInputTokens() as uint64
+    extern "uSummaryTokensExact" @c_field get summaryTokensExact() as uint64
+    extern "uSummaryGeneration" @c_field get summaryGeneration() as c_uint
+    extern "uAutoCompactStreak" @c_field get autoCompactStreak() as c_uint
+    extern "bFillExactValid" @c_field get fillExactValid() as bool
+    extern "eWindowMode" @c_field get windowMode() as c_uint
+    extern "uMaxInputTokens" @c_field get maxInputTokens() as uint64
+    extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint
+    extern "uSafetyReserveTokens" @c_field get safetyReserveTokens() as c_uint
+end
+
+extern "xllmSessionDestroy" @header("xlang_xllm_session_data.h") @no_raise func _dropSession(Session value)
+
+export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SessionPolicy")
+    native point handle
     static extern "xllmSessionStateName" @header("xlang_xllm_session.h") @no_raise @c_result("cstring") func stateName(c_uint state) as string
     static extern "xllmSessionComputeSafetyReserve" @header("xlang_xllm_session.h") @no_raise func computeSafetyReserve(uint64 contextWindowTokens) as uint64
     static extern "xllmSessionComputeOutputReserve" @header("xlang_xllm_session.h") @no_raise func computeOutputReserve(uint64 contextWindowTokens, c_uint maxOutputTokens) as c_uint
+    static extern "xl6SessionOpen" @no_raise @c_const(1) @c_result("owned_view") @factory(2,0,_dropSession) func open(xllm.ModelError issue, SessionConfig? config=null) as Session?
+    static extern "xl6SessionOpenForProfile" @no_raise @c_const(0) @c_const(2) @c_result("owned_view") @factory(3,0,_dropSession) func openForProfile(xllm.ModelProfile profile, xllm.ModelError issue, SessionConfig? overrides=null) as Session?
+    static extern "xl6SessionOpenForBuiltin" @no_raise @c_const(2) @c_result("owned_view") @factory(3,0,_dropSession) func openForProfile(xllm.BuiltinProfile profile, xllm.ModelError issue, SessionConfig? overrides=null) as Session?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "xl6SessionApplyProfile" @no_raise @c_const(1) @c_const(3) func applyProfile(xllm.ModelProfile profile, xllm.ModelError issue, SessionConfig? overrides=null) as bool
+    extern "xl6SessionApplyBuiltin" @no_raise @c_const(3) func applyProfile(xllm.BuiltinProfile profile, xllm.ModelError issue, SessionConfig? overrides=null) as bool
+    extern "xl6SessionCopyConfig" @no_raise @c_const(0) @c_output(2,1) func copyConfig(SessionConfig output) as bool
+    extern "xllmSessionGetBudget" @no_raise @c_const(0) func getBudget(SessionBudget output) as bool
+    extern "xllmSessionGetStats" @no_raise @c_const(0) func getStats(SessionStats output) as bool
+    extern "xllmSessionGetState" @no_raise @c_const(0) get state() as c_uint
+    extern "xllmSessionBeginTurn" @no_raise func beginTurn() as uint64
+    extern "xllmSessionCurrentTurn" @no_raise @c_const(0) get currentTurn() as uint64
+    extern "xllmSessionLastSequence" @no_raise @c_const(0) get lastSequence() as uint64
+    extern "xllmSessionEntryCount" @no_raise @c_const(0) get entryCount() as c_size
+    extern "xllmSessionClear" @no_raise func clear(xllm.ModelError issue) as bool
+    extern "xllmSessionBeginModelCall" @no_raise func beginModelCall(xllm.ModelError issue) as bool
+    extern "xllmSessionAbortModelCall" @no_raise func abortModelCall(xllm.ModelError issue) as bool
+    extern "xllmSessionAddMessage" @no_raise @c_const(2) func addMessage(uint64 turn, xllm.Message message, c_uint flags=0) as bool
+    extern "xllmSessionAddText" @no_raise @c_cstr(2) func addText(uint64 turn, c_uint role, string text, c_uint flags=0) as bool
+    extern "xllmSessionHasDriver" @no_raise @c_const(0) func hasDriver() as bool
 end

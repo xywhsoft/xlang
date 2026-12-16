@@ -1,0 +1,108 @@
+import "xllm" as m
+import "xllm-session" as s
+
+extern "xl6SessionTestFail" @header("test_allocator.h") @no_raise func fail(c_size index)
+extern "xl6SessionTestReset" @header("test_allocator.h") @no_raise func reset() as c_size
+extern "xl6SessionTestLive" @header("test_allocator.h") @no_raise func live() as c_size
+
+extern "xl6XllmTestInstall" @header("test_allocator.h") @no_raise func modelInstall()
+extern "xl6XllmTestFailAfter" @header("test_allocator.h") @no_raise func modelFail(c_size budget)
+extern "xl6XllmTestDisarm" @header("test_allocator.h") @no_raise func modelDisarm() as bool
+extern "xl6XllmTestLive" @header("test_allocator.h") @no_raise func modelLive() as c_size
+extern "xl6XllmTestReset" @header("test_allocator.h") @no_raise func modelReset()
+
+func main(...) as int
+    modelInstall()
+    auto issue = m.ModelError.open()
+    auto config = s.SessionConfig.open()
+    config.setSummaryStyleCopy("general")
+    config.setSnapshotPathCopy("local.json")
+    auto budget = s.SessionBudget.open()
+    auto profile = m.BuiltinProfile.find("glm-5.2")
+    if profile == null then throw RuntimeError "missing builtin" end
+    assert live() == 0
+    for i in range(3)
+        fail(c_size(i + 1))
+        bool rejected = false
+        try
+            auto item = s.Session.open(issue, config)
+            if item == null then
+                rejected = true
+            else
+                item.close()
+            end
+        catch Error
+            rejected = true
+        end
+        auto n = reset()
+        assert n == c_size(i + 1)
+        assert rejected and issue.code == m.XLLM_ERROR_OUT_OF_MEMORY and live() == 0
+    end
+    auto item = s.Session.open(issue, config)
+    if item == null then throw RuntimeError issue.message end
+    assert live() == 3
+    auto turn = item.beginTurn()
+    for i in range(2)
+        modelFail(c_size(i))
+        bool ok = false
+        try
+            ok = item.addText(turn, m.XLLM_ROLE_USER, "message")
+        catch Error
+            ok = false
+        end
+        assert live() == c_size(3 + i)
+        assert modelDisarm() and not ok and modelLive() == 0
+        assert item.entryCount == 0 and item.lastSequence == 0
+    end
+    assert item.addText(turn, m.XLLM_ROLE_USER, "message") and item.lastSequence == 1
+    item.close()
+    assert live() == 0 and modelLive() == 0
+    auto retry = s.Session.open(issue, config)
+    if retry == null then throw RuntimeError issue.message end
+    turn = retry.beginTurn()
+    bool done = false
+    for i in range(16)
+        fail(c_size(i + 1))
+        bool ok = false
+        try
+            ok = retry.addText(turn, m.XLLM_ROLE_USER, "message")
+        catch Error
+            ok = false
+        end
+        auto n = reset()
+        assert n == 1 and ok == (i == 1)
+        if ok then
+            done = true
+            break
+        end
+        assert retry.entryCount == 0 and retry.lastSequence == 0 and modelLive() == 0
+    end
+    assert done and retry.entryCount == 1 and retry.lastSequence == 1
+    auto before = live()
+    assert config.initFromProfile(profile, issue)
+    config.setSummaryStyleCopy("coding")
+    config.setSnapshotPathCopy("new.json")
+    for i in range(3)
+        fail(c_size(i + 1))
+        bool applied = false
+        try
+            applied = retry.applyProfile(profile, issue, config)
+        catch Error
+            applied = false
+        end
+        auto n = reset()
+        assert n == c_size(i + 1)
+        assert not applied and live() == before and issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+        assert retry.getBudget(budget) and budget.inputBudgetTokens == 164032 and retry.entryCount == 1
+    end
+    assert retry.applyProfile(profile, issue, config) and retry.getBudget(budget)
+    assert budget.inputBudgetTokens == 904464 and retry.entryCount == 1
+    retry.close()
+    assert live() == 0 and modelLive() == 0
+    modelReset()
+    issue.close()
+    budget.close()
+    config.close()
+    println("xllm-session provider allocation rollback and retry passed")
+    return 0
+end

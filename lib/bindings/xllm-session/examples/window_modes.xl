@@ -1,0 +1,32 @@
+import "xllm" as model
+import "xllm-session" as session
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto config = session.SessionConfig.open()
+    config.contextWindowTokens = uint64(120000)
+    config.maxInputTokens = uint64(115000)
+    config.maxOutputTokens = c_uint(24000)
+    config.outputReserveTokens = c_uint(12000)
+    config.safetyReserveTokens = c_uint(8000)
+    auto budget = session.SessionBudget.open()
+
+    // 共用窗口给输出和安全余量都留出空间。
+    auto shared = session.Session.open(issue, config)
+    if shared == null then throw RuntimeError issue.message end
+    assert shared.getBudget(budget)
+    println(budget.inputBudgetTokens)
+    shared.close()
+
+    // 独立窗口从输入上限中扣除安全余量。
+    config.windowMode = model.XLLM_WINDOW_SPLIT_INPUT_OUTPUT
+    auto split = session.Session.open(issue, config)
+    if split == null then throw RuntimeError issue.message end
+    assert split.getBudget(budget)
+    println(budget.inputBudgetTokens)
+    split.close()
+    budget.close()
+    config.close()
+    issue.close()
+    return 0
+end

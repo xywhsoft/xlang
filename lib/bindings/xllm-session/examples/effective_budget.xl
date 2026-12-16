@@ -1,0 +1,18 @@
+import "xllm" as model
+import "xllm-session" as session
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto item = session.Session.open(issue)
+    if item == null then throw RuntimeError issue.message end
+    auto budget = session.SessionBudget.open()
+    assert item.getBudget(budget)
+    item.close()
+
+    // 预算只包含数值。读出后关闭会话，仍可使用这份结果。
+    println(budget.contextWindowTokens, budget.maxOutputTokens)
+    println(budget.outputReserveTokens, budget.safetyReserveTokens, budget.inputBudgetTokens)
+    budget.close()
+    issue.close()
+    return 0
+end

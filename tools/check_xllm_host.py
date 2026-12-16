@@ -580,6 +580,205 @@ def data_mapping(table, expected, functions):
     expected.append("end")
 
 
+def session_records(table, expected):
+    fields = {
+        "xllm_session_budget": [
+            "uint32_t uSize",
+            "uint32_t uAbiVersion",
+            "xllm_window_mode eWindowMode",
+            "uint32_t uReserved0",
+            "uint64_t uContextWindowTokens",
+            "uint64_t uMaxInputTokens",
+            "uint64_t uInputBudgetTokens",
+            "uint32_t uMaxOutputTokens",
+            "uint32_t uOutputReserveTokens",
+            "uint32_t uSafetyReserveTokens",
+            "uint32_t uSummaryMaxTokens",
+            "uint32_t uReserved[4]",
+        ],
+        "xllm_session_config": [
+            "uint64_t uContextWindowTokens",
+            "uint32_t uMaxOutputTokens",
+            "uint32_t uOutputReserveTokens",
+            "uint32_t uSafetyReserveTokens",
+            "uint32_t uRecentTurnsToKeep",
+            "uint32_t uToolPruneBytes",
+            "uint32_t uSummaryMaxTokens",
+            "uint32_t uSummaryMinTokens",
+            "uint32_t uCompactionRequiredSections",
+            "double fPruneTrigger",
+            "double fCompactTrigger",
+            "uint32_t uKeepRecentTokens",
+            "uint32_t uSummaryMaxBytes",
+            "uint32_t uUserMessageCapBytes",
+            "uint32_t uToolResultCapBytes",
+            "uint32_t uToolResultTotalCapBytes",
+            "uint64_t uJournalMaxBytes",
+            "const char* sSummaryStyle",
+            "const char* sSnapshotPath",
+            "xllm_window_mode eWindowMode",
+            "uint64_t uMaxInputTokens",
+            "xllm_session_durability eJournalDurability",
+        ],
+        "xllm_session_stats": [
+            "uint64_t uContextWindowTokens",
+            "uint64_t uInputBudgetTokens",
+            "uint64_t uOutputReserveTokens",
+            "uint64_t uRawActiveTokens",
+            "uint64_t uRenderedActiveTokens",
+            "uint64_t uPruneThresholdTokens",
+            "uint64_t uCompactThresholdTokens",
+            "uint64_t uCompactedThroughSequence",
+            "uint64_t uCurrentTurn",
+            "uint64_t uEntryCount",
+            "uint64_t uCompactionCount",
+            "uint64_t uJournalSequence",
+            "uint32_t uNextMaxOutputTokens",
+            "uint32_t uPendingToolCalls",
+            "bool bJournalEnabled",
+            "xllm_session_pressure ePressure",
+            "uint64_t uFillExact",
+            "uint64_t uIncrementMax",
+            "uint64_t uCachedInputTokens",
+            "uint64_t uSummaryTokensExact",
+            "uint32_t uSummaryGeneration",
+            "uint32_t uAutoCompactStreak",
+            "bool bFillExactValid",
+            "xllm_window_mode eWindowMode",
+            "uint64_t uMaxInputTokens",
+            "uint32_t uMaxOutputTokens",
+            "uint32_t uSafetyReserveTokens",
+        ],
+    }
+    for name, declarations in fields.items():
+        record, = table["records"][name]
+        if record["fieldDeclarations"] != declarations:
+            raise ValueError(f"unexpected {name} fields")
+    header = '@header("xlang_xllm_session_data.h")'
+    close = 'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()'
+    for key in ("config", "budget", "stats"):
+        record = "xllm_session_" + key
+        declarations = fields[record]
+        owner = "Session" + key.title()
+        init = ("xl6" if key == "stats" else "xllm") + owner + "Init"
+        expected.extend([
+            f'extern "xl6{owner}Rollback" {header} @no_raise @nonblocking @c_result("local_drop") func _drop{owner}({owner} value)',
+            f'export extern "{record}*" class {owner} {header} @lifetime("owned") @policy("xl6{owner}Policy")',
+            'native point handle',
+            f'static extern "{init}" @no_raise @c_result("owned_view") @factory(0,_drop{owner}) @c_inplace("{record}") func open() as {owner}',
+            close,
+        ])
+        if key == "config":
+            expected.extend([
+                'extern "xl6SessionStyleCopy" @no_raise @c_text_view(0) @c_result("bool_status") func setSummaryStyleCopy(string text)',
+                'extern "xl6SessionPathCopy" @no_raise @c_text_view(0) @c_result("bool_status") func setSnapshotPathCopy(string text)',
+                'extern "xl6SessionClearStyle" @no_raise func clearSummaryStyle()',
+                'extern "xl6SessionClearPath" @no_raise func clearSnapshotPath()',
+                'extern "xl6SessionConfigFromProfile" @no_raise @c_const(1) func initFromProfile(xllm.ModelProfile profile, xllm.ModelError issue) as bool',
+                'extern "xl6SessionConfigFromBuiltin" @no_raise func initFromProfile(xllm.BuiltinProfile profile, xllm.ModelError issue) as bool',
+            ])
+        for declaration in declarations:
+            c_type, field = declaration.rsplit(" ", 1)
+            if field.startswith("uReserved"):
+                continue
+            member = field[1].lower() + field[2:]
+            kind = {"uint64_t": "uint64", "bool": "bool", "double": "c_double", "const char*": "string?"}.get(c_type, "c_uint")
+            convert = ' @c_result("cstring")' if kind == "string?" else ""
+            expected.append(f'extern "{field}" @c_field{convert} get {member}() as {kind}')
+            if key == "config" and not convert:
+                expected.append(f'extern "{field}" @c_field let {member}({kind} value)')
+        expected.append("end")
+    expected.extend([
+        f'extern "xllmSessionDestroy" {header} @no_raise func _dropSession(Session value)',
+        f'export extern "xllm_session*" class Session {header} @lifetime("owned") @policy("xl6SessionPolicy")',
+        'native point handle',
+    ])
+
+
+def session_methods(table, expected, functions):
+    expected.extend([
+        'static extern "xl6SessionOpen" @no_raise @c_const(1) @c_result("owned_view") @factory(2,0,_dropSession) func open(xllm.ModelError issue, SessionConfig? config=null) as Session?',
+        'static extern "xl6SessionOpenForProfile" @no_raise @c_const(0) @c_const(2) @c_result("owned_view") @factory(3,0,_dropSession) func openForProfile(xllm.ModelProfile profile, xllm.ModelError issue, SessionConfig? overrides=null) as Session?',
+        'static extern "xl6SessionOpenForBuiltin" @no_raise @c_const(2) @c_result("owned_view") @factory(3,0,_dropSession) func openForProfile(xllm.BuiltinProfile profile, xllm.ModelError issue, SessionConfig? overrides=null) as Session?',
+        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
+        'extern "xl6SessionApplyProfile" @no_raise @c_const(1) @c_const(3) func applyProfile(xllm.ModelProfile profile, xllm.ModelError issue, SessionConfig? overrides=null) as bool',
+        'extern "xl6SessionApplyBuiltin" @no_raise @c_const(3) func applyProfile(xllm.BuiltinProfile profile, xllm.ModelError issue, SessionConfig? overrides=null) as bool',
+        'extern "xl6SessionCopyConfig" @no_raise @c_const(0) @c_output(2,1) func copyConfig(SessionConfig output) as bool',
+        'extern "xllmSessionGetBudget" @no_raise @c_const(0) func getBudget(SessionBudget output) as bool',
+        'extern "xllmSessionGetStats" @no_raise @c_const(0) func getStats(SessionStats output) as bool',
+        'extern "xllmSessionGetState" @no_raise @c_const(0) get state() as c_uint',
+        'extern "xllmSessionBeginTurn" @no_raise func beginTurn() as uint64',
+        'extern "xllmSessionCurrentTurn" @no_raise @c_const(0) get currentTurn() as uint64',
+        'extern "xllmSessionLastSequence" @no_raise @c_const(0) get lastSequence() as uint64',
+        'extern "xllmSessionEntryCount" @no_raise @c_const(0) get entryCount() as c_size',
+        'extern "xllmSessionClear" @no_raise func clear(xllm.ModelError issue) as bool',
+        'extern "xllmSessionBeginModelCall" @no_raise func beginModelCall(xllm.ModelError issue) as bool',
+        'extern "xllmSessionAbortModelCall" @no_raise func abortModelCall(xllm.ModelError issue) as bool',
+        'extern "xllmSessionAddMessage" @no_raise @c_const(2) func addMessage(uint64 turn, xllm.Message message, c_uint flags=0) as bool',
+        'extern "xllmSessionAddText" @no_raise @c_cstr(2) func addText(uint64 turn, c_uint role, string text, c_uint flags=0) as bool',
+        'extern "xllmSessionHasDriver" @no_raise @c_const(0) func hasDriver() as bool',
+    ])
+    reviewed = [
+        ('XRT_API void xllmSessionConfigInit(xllm_session_config*);',
+         "SessionConfig.open", "in-place defaults"),
+        ('XRT_API bool xllmSessionConfigInitFromProfile(xllm_session_config*, const xllm_model_profile* pProfile, xllm_error* pError);',
+         "SessionConfig.initFromProfile", "mutable or built-in profile, clear owned text only on success"),
+        ('XRT_API void xllmSessionBudgetInit(xllm_session_budget* pBudget);',
+         "SessionBudget.open", "in-place size and ABI"),
+        ('XRT_API xllm_session* xllmSessionCreate(const xllm_session_config* pConfig, xllm_error* pError);',
+         "Session.open", "optional config, nullable owner"),
+        ('XRT_API xllm_session* xllmSessionCreateForProfile(const xllm_session_config* pOverrides, const xllm_model_profile* pProfile, xllm_error* pError);',
+         "Session.openForProfile", "mutable or built-in profile and optional overrides, nullable owner"),
+        ('XRT_API void xllmSessionDestroy(xllm_session* pSession);',
+         "Session.close", "creator thread, invalidate aliases"),
+        ('XRT_API bool xllmSessionApplyProfile(xllm_session* pSession, const xllm_session_config* pOverrides, const xllm_model_profile* pProfile, xllm_error* pError);',
+         "Session.applyProfile", "mutable or built-in profile and optional overrides"),
+        ('XRT_API bool xllmSessionGetConfig(const xllm_session* pSession, xllm_session_config* pConfig);',
+         "Session.copyConfig", "atomic independent copies of both borrowed strings"),
+        ('XRT_API bool xllmSessionGetBudget(const xllm_session* pSession, xllm_session_budget* pBudget);',
+         "Session.getBudget", "direct"),
+        ('XRT_API bool xllmSessionGetStats(const xllm_session* pSession, xllm_session_stats* pStats);',
+         "Session.getStats", "direct"),
+        ('XRT_API xllm_session_state xllmSessionGetState(const xllm_session* pSession);',
+         "Session.state", "direct"),
+        ('XRT_API uint64_t xllmSessionBeginTurn(xllm_session* pSession);',
+         "Session.beginTurn", "direct"),
+        ('XRT_API uint64_t xllmSessionCurrentTurn(const xllm_session* pSession);',
+         "Session.currentTurn", "direct"),
+        ('XRT_API uint64_t xllmSessionLastSequence(const xllm_session* pSession);',
+         "Session.lastSequence", "direct"),
+        ('XRT_API size_t xllmSessionEntryCount(const xllm_session* pSession);',
+         "Session.entryCount", "direct"),
+        ('XRT_API bool xllmSessionClear(xllm_session* pSession, xllm_error* pError);',
+         "Session.clear", "direct"),
+        ('XRT_API bool xllmSessionBeginModelCall(xllm_session* pSession, xllm_error* pError);',
+         "Session.beginModelCall", "direct"),
+        ('XRT_API bool xllmSessionAbortModelCall(xllm_session* pSession, xllm_error* pError);',
+         "Session.abortModelCall", "direct"),
+        ('XRT_API bool xllmSessionAddMessage(xllm_session* pSession, uint64_t uTurn, const xllm_message* pMessage, uint32_t uFlags);',
+         "Session.addMessage", "borrow message for native copy, zero default flags"),
+        ('XRT_API bool xllmSessionAddText(xllm_session* pSession, uint64_t uTurn, xllm_role eRole, const char* sContent, uint32_t uFlags);',
+         "Session.addText", "checked NUL-terminated text and zero default flags"),
+        ('XRT_API bool xllmSessionHasDriver(const xllm_session* pSession);',
+         "Session.hasDriver", "direct"),
+    ]
+    for signature, method, conversion in reviewed:
+        symbol = signature.split("(", 1)[0].split()[-1]
+        actual = single(table["functions"][symbol])
+        if " ".join(actual.split()) != signature:
+            raise ValueError(f"unexpected source signature {actual}")
+        owner, label = method.split(".")
+        members = []
+        for row in expected[expected.index(next(line for line in expected if f"class {owner} " in line)):]:
+            if row == "end":
+                break
+            if match := re.search(r" (?:func|get) (" + label + r"\(.*)$", row):
+                members.append(match[1])
+        if not members:
+            raise ValueError(f"missing declaration for {method}")
+        functions[symbol] = dict(c=actual, method=method, language=" | ".join(members), conversion=conversion)
+
+
 def language_mapping(name, table, source):
     session = name == "xllm-session"
     stem = name.replace("-", "_")
@@ -588,12 +787,15 @@ def language_mapping(name, table, source):
     lines = [s.strip() for s in source.splitlines() if s.strip()]
     expected = ["import xllm"] if session else ["import concurrent"]
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
-    pattern = "XLLM_SESSION_STATE_" if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
+    pattern = ("XLLM_SESSION_STATE_", "XLLM_SESSION_DURABILITY_", "XLLM_SESSION_PRESSURE_") if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
                                                "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_", "XLLM_BLOCK_")
     types.update({k: "c_uint" for k in table["enumerators"] if k.startswith(pattern)})
     if session:
         types.update(XLLM_SESSION_ABI_VERSION="c_uint", XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS="uint64",
-                     XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS="c_uint")
+                     XLLM_SESSION_DEFAULT_MAX_OUTPUT_TOKENS="c_uint", XLLM_SESSION_BUDGET_ABI_VERSION="c_uint",
+                     XLLM_SESSION_ENTRY_PINNED="c_uint", XLLM_SESSION_ENTRY_SYNTHETIC="c_uint",
+                     XLLM_SESSION_PERSISTENCE_SCHEMA_VERSION="c_uint")
+        types.update({k: "c_uint" for k in table["macros"] if k.startswith("XLLM_COMPACTION_SECTION_")})
     else:
         types.update({k: "uint64" for k in table["macros"] if k.startswith("XLLM_CAP_")})
         types.update({k: "c_int" for k in table["enumerators"] if k.startswith("XLLM_RESULT_")})
@@ -608,7 +810,10 @@ def language_mapping(name, table, source):
             expected.append(line)
     if types.keys() != constants.keys():
         raise ValueError(f"missing constants: {sorted(types.keys() - constants.keys())}")
-    expected.append("export class " + owner)
+    if session:
+        session_records(table, expected)
+    else:
+        expected.append("export class " + owner)
 
     def bind(symbol, result, args, declaration, conversion=""):
         actual = single(table["functions"][symbol])
@@ -641,7 +846,10 @@ def language_mapping(name, table, source):
              "computeSafetyReserve(uint64 contextWindowTokens) as uint64")
         bind("xllmSessionComputeOutputReserve", "uint32_t", ["uint64_t", "uint32_t"],
              "computeOutputReserve(uint64 contextWindowTokens, c_uint maxOutputTokens) as c_uint")
-        assertions.append("TYPE(uint32_t, unsigned int);")
+        session_methods(table, expected, functions)
+        assertions.extend(["TYPE(uint32_t, unsigned int);", "TYPE(xllm_session_durability, unsigned int);",
+                           "TYPE(xllm_session_pressure, unsigned int);", "TYPE(xllm_window_mode, unsigned int);",
+                           "TYPE(xllm_role, unsigned int);"])
     expected.append("end")
     if not session:
         data_mapping(table, expected, functions)

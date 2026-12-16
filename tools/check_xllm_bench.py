@@ -22,7 +22,11 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
                        "moveMessage", "moveTools", "copy4k", "borrow4k", "replaceTools", "clearTools",
                        "copyNine", "borrowNine", "borrowBoth"),
              "xllm-lifetime": ("openClient", "openBuiltin", "complete", "startWait"),
-             "xllm-session": ("state", "safety", "output")}
+             "xllm-session": ("state", "safety", "output", "configOwner", "budgetOwner", "statsOwner",
+                              "createSession", "createNamed", "invalidWindow", "copyConfig", "copyNamed",
+                              "copyStyle", "readStyle", "fillBudget", "readBudget", "fillStats", "readSession",
+                              "profileInit", "profileOpen", "profileApply", "turnReset", "textReset",
+                              "messageReset", "callReset", "copyOwned")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

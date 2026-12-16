@@ -1,0 +1,65 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto profile = m.ModelProfile.open()
+    auto config = s.SessionConfig.open()
+    auto budget = s.SessionBudget.open()
+    config.setSummaryStyleCopy("durable")
+    config.setSnapshotPathCopy("plan.json")
+    assert not config.initFromProfile(profile, issue)
+    assert (config.snapshotPath ?? "") == "plan.json"
+    profile.setIdentityCopy("offline", "local")
+    profile.contextWindowTokens = uint64(120000)
+    profile.maxInputTokens = uint64(115000)
+    profile.maxOutputTokens = c_uint(24000)
+    profile.recommendedOutputReserveTokens = c_uint(12000)
+    profile.recommendedSummaryTokens = c_uint(1000)
+    profile.capabilities = m.XLLM_CAP_TEXT_IN | m.XLLM_CAP_TEXT_OUT
+    profile.windowMode = m.XLLM_WINDOW_SPLIT_INPUT_OUTPUT
+    assert not profile.validate(issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    profile.capabilities = profile.capabilities | m.XLLM_CAP_STREAM
+    if not profile.validate(issue) then throw RuntimeError issue.message end
+    assert config.initFromProfile(profile, issue)
+    assert config.snapshotPath == null and config.summaryStyle == null
+    assert config.summaryMaxTokens == 1000 and config.maxInputTokens == 115000
+    auto item = s.Session.openForProfile(profile, issue)
+    if item == null then throw RuntimeError issue.message end
+    assert item.getBudget(budget) and budget.windowMode == m.XLLM_WINDOW_SPLIT_INPUT_OUTPUT
+    assert budget.inputBudgetTokens == 107000 and budget.maxOutputTokens == 24000
+    assert budget.outputReserveTokens == 12000 and budget.safetyReserveTokens == 8000
+    auto turn = item.beginTurn()
+    assert item.addText(turn, m.XLLM_ROLE_USER, "before")
+    config.maxOutputTokens = c_uint(24001)
+    assert s.Session.openForProfile(profile, issue, config) == null
+    assert issue.message == "session overrides exceed or change the model profile"
+    assert not item.applyProfile(profile, issue, config)
+    assert item.getBudget(budget) and budget.inputBudgetTokens == 107000 and budget.maxOutputTokens == 24000
+    profile.windowMode = m.XLLM_WINDOW_SHARED_CONTEXT
+    config.windowMode = m.XLLM_WINDOW_UNSPECIFIED
+    config.maxOutputTokens = c_uint(9000)
+    config.outputReserveTokens = c_uint(0)
+    config.contextWindowTokens = uint64(0)
+    config.maxInputTokens = uint64(0)
+    assert item.applyProfile(profile, issue, config)
+    assert item.getBudget(budget) and budget.inputBudgetTokens == 103000
+    assert budget.maxOutputTokens == 9000 and budget.outputReserveTokens == 9000
+    assert item.entryCount == 1 and item.lastSequence == 1
+    profile.close()
+    auto builtin = m.BuiltinProfile.find("glm-5.2")
+    if builtin == null then throw RuntimeError "missing builtin" end
+    assert config.initFromProfile(builtin, issue)
+    config.maxInputTokens = uint64(200000)
+    auto other = s.Session.openForProfile(builtin, issue, config)
+    if other == null then throw RuntimeError issue.message end
+    config.close()
+    assert other.getBudget(budget) and budget.inputBudgetTokens == 200000
+    assert item.getBudget(budget) and budget.inputBudgetTokens == 103000
+    other.close()
+    item.close()
+    budget.close()
+    issue.close()
+    println("xllm-session split limits, inheritance and stable profile switch passed")
+    return 0
+end
