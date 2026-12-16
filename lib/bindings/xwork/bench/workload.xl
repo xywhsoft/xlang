@@ -1,4 +1,6 @@
 import "xwork" as p
+import "xllm" as llm
+import "xllm-session" as sessions
 
 extern "XworkSample" struct Sample @header("reference.h")
     c_double Elapsed
@@ -183,6 +185,79 @@ func outputCycle(c_int scenario)
     issue.close()
 end
 
+func definitionCycle()
+    auto issue = p.WorkError.open()
+    auto config = p.AgentDefinitionConfig.open()
+    auto def = p.AgentDefinition.open(config, issue, "books", "book")
+    if def == null then throw RuntimeError issue.message end
+    auto copy = def.retain()
+    def.close()
+    if copy == null then throw RuntimeError "definition retain" end
+    copy.close()
+    config.close()
+    issue.close()
+end
+
+func agentCycle(c_int scenario)
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto issue = p.WorkError.open()
+    if scenario == 22 then
+        auto config = p.AgentConfig.open()
+        config.registerBuiltinTools = false
+        auto direct = p.Agent.open(config, session, issue, ".", "book")
+        if direct == null then throw RuntimeError issue.message end
+        assert direct.toolCount == 0
+        direct.close()
+        config.close()
+    else
+        auto config = p.AgentDefinitionConfig.open()
+        config.registerBuiltinTools = false
+        auto def = p.AgentDefinition.open(config, issue, "books", "book")
+        if def == null then throw RuntimeError issue.message end
+        auto runtime = p.Runtime.open(issue)
+        if runtime == null then throw RuntimeError issue.message end
+        auto opts = p.AgentOptions.open()
+        auto agent = p.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
+        if agent == null then throw RuntimeError issue.message end
+        runtime.close()
+        def.close()
+        opts.close()
+        config.close()
+        if scenario == 23 then
+            assert agent.toolCount == 0
+        elseif scenario == 24 then
+            assert agent.runBegin(issue)
+            agent.runEnd()
+        elseif scenario == 27 then
+            auto digest = agent.taskWatchdog()
+            assert digest.ok and digest.runningTasks == 0 and not digest.shouldWake
+        else
+            assert agent.registerBuiltinReadOnlyTools(issue)
+            auto row = p.ToolInfo.open()
+            if scenario == 25 then
+                auto catalog = agent.toolCatalogSnapshot()
+                if catalog == null then throw RuntimeError "catalog" end
+                assert catalog.toolAt(c_size(0), row) and row.parallelSafe
+                assert (row.name ?? "").length == 4
+                catalog.close()
+            else
+                auto rule = p.ToolConcurrencyConfig.open()
+                assert agent.configureToolConcurrency(rule, issue, "read", "books")
+                assert agent.toolAt(c_size(0), row) and not row.parallelSafe
+                assert (row.serialGroup ?? "").length == 5
+                rule.close()
+            end
+            row.close()
+        end
+        agent.close()
+    end
+    session.close()
+    model.close()
+    issue.close()
+end
+
 func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
@@ -209,8 +284,12 @@ func measure(bool native, int count, c_int scenario)
             scopeCycle()
         elseif scenario == 17 then
             storeCycle()
-        else
+        elseif scenario < 21 then
             outputCycle(scenario)
+        elseif scenario == 21 then
+            definitionCycle()
+        else
+            agentCycle(scenario)
         end
     end
     auto elapsed = now() - start
@@ -246,6 +325,13 @@ func main(...) as int
     if name == "drain" then mode = 18 end
     if name == "account" then mode = 19 end
     if name == "preview" then mode = 20 end
+    if name == "definition" then mode = 21 end
+    if name == "direct" then mode = 22 end
+    if name == "bound" then mode = 23 end
+    if name == "driver" then mode = 24 end
+    if name == "catalog" then mode = 25 end
+    if name == "serial" then mode = 26 end
+    if name == "watch" then mode = 27 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

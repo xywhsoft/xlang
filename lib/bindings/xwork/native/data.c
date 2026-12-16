@@ -1,4 +1,5 @@
 #include "xlang_xwork_schedule.h"
+#include "xlang_xwork_catalog.h"
 #include <__xl_runtime/xl6_native_handle.h>
 
 static bool freeRecord(void* raw)
@@ -230,4 +231,197 @@ const XL6_ForeignViewDescriptorV1 xl6WorkOutputSnapshotPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xwork.output-snapshot", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = destroyOutputSnapshot, .DestroyUnadopted = destroyOutputSnapshot
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkAgentDefinitionConfigPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.definition-config", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+};
+
+static bool destroyDefinition(void* raw)
+{
+    xworkAgentDefinitionRelease(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkAgentDefinitionPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.definition", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyDefinition, .DestroyUnadopted = destroyDefinition,
+    .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkAgentOptionsPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.agent-options", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+};
+
+static bool destroyAgent(void* raw)
+{
+    XL6WorkAgent* agent = raw;
+    if (agent->native) xworkAgentDestroy(agent->native);
+    if (agent->client) xl6XllmReleaseClient(agent->client);
+    if (agent->session && !xl6ForeignViewReleaseV1(agent->session) && !xrtGetError())
+        xrtSetErrorKind(XERR_STATE);
+    xrtFree(agent);
+    return true;
+}
+
+void xl6WorkDropAgent(XL6WorkAgent* agent)
+{
+    if (agent) (void)destroyAgent(agent);
+}
+
+static bool traceAgent(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    const XL6WorkAgent* agent = raw;
+    return visit(xl6ForeignViewOwnershipV1(agent->session), context) &&
+           xl6XllmTraceClient(agent->client, visit, context);
+}
+
+static bool agentBusy(const void* raw)
+{
+    return ((const XL6WorkAgent*)raw)->active != 0;
+}
+
+static bool beginAgent(void* raw, void* storage)
+{
+    XL6WorkAgent* agent = raw;
+    XL6WorkAgentScope* scope = storage;
+    if (agent->active == SIZE_MAX) { xrtSetErrorKind(XERR_RANGE); return false; }
+    if (!xl6ForeignViewCallBeginV1(agent->session, &scope->writer, NULL, 0)) return false;
+    ++agent->active;
+    scope->agent = agent;
+    return true;
+}
+
+static bool endAgent(void* storage)
+{
+    XL6WorkAgentScope* scope = storage;
+    bool ok = xl6ForeignViewCallEndV1(&scope->writer);
+    --scope->agent->active;
+    return ok;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkAgentPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.agent", .watchAlignment = 1,
+    .callBytes = sizeof(XL6WorkAgentScope), .callAlignment = _Alignof(XL6WorkAgentScope),
+    .Busy = agentBusy, .CallBegin = beginAgent, .CallEnd = endAgent, .TraceRaw = traceAgent,
+    .Destroy = destroyAgent, .DestroyUnadopted = destroyAgent,
+    /* Destruction never touches the borrowed writer. It must still work
+     * after an explicit Session.close() made method entry fail. */
+    .flags = XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY | XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkAgentConfigPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.agent-config", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+};
+
+typedef struct AgentInputs {
+    XL6_ForeignViewCallV1 call;
+    XL6_NativeHandleAccessV1 access;
+    XL6WorkAgent* agent;
+} AgentInputs;
+
+static bool prepareAgent(AgentInputs* inputs, XL6_ForeignView* session, XL6XllmClient* client, xvalue* token)
+{
+    if (!xl6ForeignViewCallBeginV1(session, &inputs->call, NULL, 0)) return false;
+    if (token) {
+        xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
+        if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
+                                         XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &inputs->access)) {
+            (void)xl6ForeignViewCallEndV1(&inputs->call);
+            return false;
+        }
+    }
+    XL6WorkAgent* agent = xrtCalloc(1, sizeof(*agent));
+    if (agent && (agent->session = xl6ForeignViewRetainV1(session)) &&
+        (!client || xl6XllmRetainClient(client))) {
+        agent->client = client;
+        inputs->agent = agent;
+        return true;
+    }
+    xl6WorkDropAgent(agent);
+    if (token) (void)xl6NativeHandleAccessEndV1(&inputs->access);
+    (void)xl6ForeignViewCallEndV1(&inputs->call);
+    return false;
+}
+
+static int publishAgent(AgentInputs* inputs, xvalue* token, XL6WorkAgent** output)
+{
+    bool ok = !token || xl6NativeHandleAccessEndV1(&inputs->access);
+    if (!xl6ForeignViewCallEndV1(&inputs->call)) ok = false;
+    if (ok && inputs->agent->native) *output = inputs->agent;
+    else xl6WorkDropAgent(inputs->agent);
+    return ok ? 0 : -1;
+}
+
+/* Construction may invoke a session hook. Place borrowed pointers in a
+ * stack record to keep the caller's configuration reusable in that hook. */
+int xl6WorkAgentCreateBound(xwork_runtime* runtime, xwork_agent_definition* def,
+                            const xwork_agent_options* options, XL6_ForeignView* session,
+                            xwork_error* issue, const XL6WorkAgentPaths* paths,
+                            XL6XllmClient* client, xwork_artifact_store* store,
+                            xvalue* token, XL6WorkAgent** output)
+{
+    *output = NULL;
+    AgentInputs inputs = {0};
+    if (!prepareAgent(&inputs, session, client, token)) return -1;
+    xwork_agent_options local = *options;
+    local.pSession = inputs.call.raw;
+    local.pClient = client ? client->native : NULL;
+    local.pCancel = token ? inputs.access.raw : NULL;
+    local.pArtifactStore = store;
+    local.sWorkspaceRoot = paths->workspace;
+    local.sSessionPath = paths->sessionPath;
+    local.sArtifactDirectory = paths->artifacts;
+    inputs.agent->native = xworkAgentCreateWithRuntime(runtime, def, &local, issue);
+    return publishAgent(&inputs, token, output);
+}
+
+int xl6WorkAgentCreate(const xwork_agent_config* config, XL6_ForeignView* session,
+                       xwork_error* issue, const XL6WorkAgentText* text,
+                       XL6XllmClient* client, xwork_artifact_store* store,
+                       xvalue* token, XL6WorkAgent** output)
+{
+    *output = NULL;
+    AgentInputs inputs = {0};
+    if (!prepareAgent(&inputs, session, client, token)) return -1;
+    xwork_agent_config local = *config;
+    local.pSession = inputs.call.raw;
+    local.pClient = client ? client->native : NULL;
+    local.pCancel = token ? inputs.access.raw : NULL;
+    local.pArtifactStore = store;
+    local.sWorkspaceRoot = text->workspace;
+    local.sSystemPrompt = text->prompt;
+    local.sSessionPath = text->sessionPath;
+    local.sArtifactDirectory = text->artifacts;
+    local.sModel = text->model;
+    local.sReasoningEffort = text->effort;
+    inputs.agent->native = xworkAgentCreate(&local, issue);
+    return publishAgent(&inputs, token, output);
+}
+
+static bool destroyToolInfo(void* raw)
+{
+    xl6WorkDropToolInfo(raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkToolInfoPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.tool-info", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyToolInfo, .DestroyUnadopted = destroyToolInfo
+};
+
+const XL6_ForeignViewDescriptorV1 xl6WorkToolConcurrencyPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.tool-concurrency", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
 };

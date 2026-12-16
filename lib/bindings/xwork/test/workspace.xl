@@ -1,0 +1,62 @@
+import "xwork" as w
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto config = w.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = w.XWORK_APPROVAL_READ_ONLY
+    auto def = w.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto opts = w.AgentOptions.open()
+    auto runtime = w.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError "session" end
+    assert opts.size > 0 and opts.abiVersion == w.XWORK_ABI_VERSION
+    opts.abiVersion = c_uint(0)
+    assert w.Agent.openWithRuntime(runtime, def, opts, session, issue, ".") == null
+    assert issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+    opts.abiVersion = w.XWORK_ABI_VERSION
+    assert w.Agent.openWithRuntime(runtime, def, opts, session, issue, "") == null
+    assert issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+    auto cc = llm.ClientConfig.open()
+    auto client = cc.openClient(model, "http://127.0.0.1:1/v1", "local")
+    if client == null then throw RuntimeError model.message end
+    cc.close()
+    auto item = w.Agent.openWithRuntime(runtime, def, opts, session, issue, ".", null, null, client)
+    client.close()
+    if item == null then throw RuntimeError issue.message end
+    assert item.allowExternalPaths(false, issue)
+    auto scope = w.FileScope.open(false)
+    if scope == null then throw RuntimeError "scope" end
+    assert item.setFileScope(scope, issue)
+    scope.close()
+    assert not item.mountDirectory("bad alias", ".", issue)
+    assert item.mountDirectory("books", ".", issue)
+    assert not item.mountDirectory("books", ".", issue)
+    auto digest = item.taskWatchdog()
+    assert digest.ok and not digest.shouldWake and digest.runningTasks == 0
+    auto job = w.ScheduledTaskConfig.open()
+    auto created = runtime.createScheduledTask(job, issue, "books")
+    assert created.created and runtime.startScheduledTask(created.taskId, issue)
+    auto active = item.taskWatchdog()
+    assert active.ok and active.runningTasks == 1 and active.stalledTasks == 0
+    assert runtime.finishScheduledTask(created.taskId, w.XWORK_RESULT_OK, issue)
+    assert runtime.releaseTask(created.taskId, issue)
+    job.close()
+    runtime.close()
+    def.close()
+    opts.close()
+    assert item.workspaceRoot.length > 0 and item.toolCount == 0
+    assert item.cancel()
+    item.close()
+    session.close()
+    model.close()
+    issue.close()
+    println("xwork agent workspace, borrowed client and watchdog passed")
+    return 0
+end

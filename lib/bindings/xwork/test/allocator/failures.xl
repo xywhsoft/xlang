@@ -1,4 +1,6 @@
 import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
 
 extern "xl6WorkTestFailAfter" @header("test_allocator.h") @no_raise func failAfter(c_size n)
 extern "xl6WorkTestDisarm" @header("test_allocator.h") @no_raise func disarm() as bool
@@ -421,6 +423,112 @@ func outputFailures(work.WorkError issue)
     assert live() == 0
 end
 
+func agentFailures(work.WorkError issue)
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    for i in range(5)
+        failAfter(c_size(i))
+        auto missing = work.AgentDefinition.open(config, issue, "books", "book", "local", "low")
+        assert disarm() and missing == null and live() == 0
+        assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+        assert config.id == "default"
+    end
+    auto def = work.AgentDefinition.open(config, issue, "books", "book", "local", "low")
+    if def == null then throw RuntimeError issue.message end
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto opts = work.AgentOptions.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto saved = live()
+    // A failed workspace string copy can also set an XRT path error
+    // during construction. Both diagnostics must survive unwinding.
+    for i in range(10)
+        bool returned = false
+        bool rejected = false
+        bool hit = false
+        failAfter(c_size(i))
+        try
+            auto agent = work.Agent.openWithRuntime(runtime, def, opts, session, issue, ".", "session", "artifacts")
+            if agent != null then
+                returned = true
+                agent.close()
+            end
+        catch Error
+            rejected = true
+        finally
+            hit = disarm()
+        end
+        assert hit and rejected == (i == 3) and not returned
+        assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY and live() == saved
+        assert session.entryCount == 0
+    end
+
+    // Warm the native path resolver, then fail every XRT allocation in
+    // the constructor, including view admission and shared session state.
+    auto initial = work.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
+    if initial == null then throw RuntimeError issue.message end
+    initial.close()
+    bool recovered = false
+    for i in range(64)
+        bool returned = false
+        bool rejected = false
+        bool hit = false
+        auto before = heapSnapshot()
+        assert heapFail(uint64(i))
+        try
+            auto agent = work.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
+            if agent != null then
+                returned = true
+                agent.close()
+            end
+        catch Error
+            rejected = true
+        finally
+            hit = heapHit()
+            heapClear()
+        end
+        auto after = heapSnapshot()
+        assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+        assert live() == saved and session.entryCount == 0
+        if not hit then
+            assert returned and not rejected and i > 4
+            recovered = true
+            break
+        end
+        assert rejected and not returned
+    end
+    assert recovered
+    auto next = work.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
+    if next == null then throw RuntimeError issue.message end
+    assert next.registerBuiltinReadOnlyTools(issue)
+    auto rule = work.ToolConcurrencyConfig.open()
+    auto row = work.ToolInfo.open()
+    assert next.toolAt(c_size(0), row)
+    saved = live()
+    for i in range(19)
+        failAfter(c_size(i))
+        bool changed = next.configureToolConcurrency(rule, issue, "read", "books")
+        assert disarm() and not changed and live() == saved
+        assert issue.code == work.XWORK_ERROR_OUT_OF_MEMORY
+        assert row.catalogGeneration == next.toolRegistryGeneration and row.parallelSafe
+    end
+    assert next.configureToolConcurrency(rule, issue, "read", "books")
+    assert row.catalogGeneration != next.toolRegistryGeneration
+    next.close()
+    assert row.parallelSafe and (row.name ?? "") == "read"
+    row.close()
+    rule.close()
+    def.close()
+    config.close()
+    runtime.close()
+    session.close()
+    model.close()
+    opts.close()
+    assert live() == 0
+end
+
 func cycle()
     auto issue = work.WorkError.open()
     auto config = work.ScheduledTaskConfig.open()
@@ -433,6 +541,7 @@ func cycle()
     scheduleFailures(issue)
     toolFailures(issue)
     outputFailures(issue)
+    agentFailures(issue)
     config.close()
     issue.close()
     assert live() == 0

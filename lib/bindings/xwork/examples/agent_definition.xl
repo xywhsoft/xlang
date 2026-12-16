@@ -1,0 +1,17 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto config = work.AgentDefinitionConfig.open()
+    config.maxParallelTools = c_uint(65)
+    assert work.AgentDefinition.open(config, issue) == null
+    auto reason = work.Work.errorCodeName(issue.code)
+    config.maxParallelTools = c_uint(2)
+    auto definition = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    if definition == null then throw RuntimeError issue.message end
+    config.close()
+    println(reason, "ready")
+    definition.close()
+    issue.close()
+    return 0
+end

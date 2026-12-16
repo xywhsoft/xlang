@@ -208,6 +208,96 @@ static bool outputCycle(int scenario)
     return ok;
 }
 
+static bool definitionCycle(void)
+{
+    xwork_error issue;
+    xworkErrorInit(&issue);
+    xwork_agent_definition_config config;
+    xworkAgentDefinitionConfigInit(&config);
+    config.sId = "books";
+    config.sSystemPrompt = "book";
+    xwork_agent_definition* def = xworkAgentDefinitionCreate(&config, &issue);
+    if (!def) return false;
+    xwork_agent_definition* copy = xworkAgentDefinitionRef(def);
+    xworkAgentDefinitionRelease(def);
+    if (!copy) return false;
+    xworkAgentDefinitionRelease(copy);
+    return true;
+}
+
+/* Both paths begin with a new empty session and register no tools implicitly.
+ * In C the caller keeps the writer alive and reads catalog strings in place. */
+static bool agentCycle(int scenario)
+{
+    bool ok = false;
+    xllm_error model;
+    xllmErrorInit(&model);
+    xllm_session* session = xllmSessionCreate(NULL, &model);
+    if (!session) return false;
+    xwork_error issue;
+    xworkErrorInit(&issue);
+    xwork_agent* agent = NULL;
+    if (scenario == 22) {
+        xwork_agent_config config;
+        xworkAgentConfigInit(&config);
+        config.bRegisterBuiltinTools = false;
+        config.pSession = session;
+        config.sWorkspaceRoot = ".";
+        config.sSystemPrompt = "book";
+        agent = xworkAgentCreate(&config, &issue);
+    } else {
+        xwork_agent_definition_config config;
+        xworkAgentDefinitionConfigInit(&config);
+        config.bRegisterBuiltinTools = false;
+        config.sId = "books";
+        config.sSystemPrompt = "book";
+        xwork_agent_definition* def = xworkAgentDefinitionCreate(&config, &issue);
+        if (!def) goto done;
+        xwork_runtime* runtime = xworkRuntimeCreate(NULL, &issue);
+        if (runtime) {
+            xwork_agent_options options;
+            xworkAgentOptionsInit(&options);
+            options.pSession = session;
+            options.sWorkspaceRoot = ".";
+            agent = xworkAgentCreateWithRuntime(runtime, def, &options, &issue);
+            xworkRuntimeRelease(runtime);
+        }
+        xworkAgentDefinitionRelease(def);
+    }
+    if (!agent) goto done;
+    if (scenario == 22 || scenario == 23) {
+        ok = xworkAgentToolCount(agent) == 0;
+    } else if (scenario == 24) {
+        ok = xworkAgentRunBegin(agent, &issue);
+        if (ok) xworkAgentRunEnd(agent);
+    } else if (scenario == 27) {
+        xwork_watchdog_digest digest;
+        ok = xworkTaskWatchdog(agent, &digest) && digest.iRunningTasks == 0 && !digest.bShouldWake;
+    } else if (xworkAgentRegisterBuiltinReadOnlyTools(agent, &issue)) {
+        xwork_tool_info row;
+        if (scenario == 25) {
+            xwork_tool_catalog* catalog = xworkAgentToolCatalogSnapshot(agent);
+            if (catalog) {
+                ok = xworkToolCatalogToolAt(catalog, 0, &row) && row.bParallelSafe &&
+                     xrtUtf8Count(xrtStrView(row.sName)) == 4;
+                xworkToolCatalogRelease(catalog);
+            }
+        } else {
+            xwork_tool_concurrency_config rule;
+            xworkToolConcurrencyConfigInit(&rule);
+            rule.sToolName = "read";
+            rule.sSerialGroup = "books";
+            ok = xworkAgentConfigureToolConcurrency(agent, &rule, &issue) &&
+                 xworkAgentToolAt(agent, 0, &row) && !row.bParallelSafe &&
+                 xrtUtf8Count(xrtStrView(row.sSerialGroup)) == 5;
+        }
+    }
+done:
+    if (agent) xworkAgentDestroy(agent);
+    xllmSessionDestroy(session);
+    return ok;
+}
+
 int xworkReference(size_t count, int scenario, XworkSample* sample)
 {
     XworkSample before;
@@ -225,7 +315,9 @@ int xworkReference(size_t count, int scenario, XworkSample* sample)
         else if (scenario < 16) ok = toolCycle(scenario);
         else if (scenario == 16) ok = scopeCycle();
         else if (scenario == 17) ok = storeCycle();
-        else ok = outputCycle(scenario);
+        else if (scenario < 21) ok = outputCycle(scenario);
+        else if (scenario == 21) ok = definitionCycle();
+        else ok = agentCycle(scenario);
         if (!ok) return 0;
     }
     double elapsed = xrtTimer() - start;

@@ -1,0 +1,61 @@
+import concurrent
+import "xwork" as w
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func localSession(w.Runtime runtime, w.AgentDefinition def, w.AgentOptions opts, w.WorkError issue) as w.Agent
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError "session" end
+    model.close()
+    auto item = w.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
+    if item == null then throw RuntimeError issue.message end
+    assert session.entryCount == 1
+    return item
+end
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto config = w.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.injectSystemPrompt = true
+    auto def = w.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto opts = w.AgentOptions.open()
+    auto runtime = w.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto retained = localSession(runtime, def, opts, issue)
+    assert retained.toolCount == 0
+    retained.close()
+
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError "session" end
+    auto folder = file.root(".")
+    auto store = w.ArtifactStore.open(folder, issue)
+    if store == null then throw RuntimeError issue.message end
+    folder.close()
+    auto source = CancellationSource()
+    auto item = w.Agent.openWithRuntime(runtime, def, opts, session, issue, source.token, ".", null, null, null, store)
+    if item == null then throw RuntimeError issue.message end
+    store.close()
+    assert source.cancel()
+    assert item.toolCount == 0 and session.entryCount == 1
+    session.close()
+    bool denied = false
+    try
+        item.cancel()
+    catch Error
+        denied = true
+    end
+    assert denied
+    item.close()
+    model.close()
+    def.close()
+    opts.close()
+    runtime.close()
+    issue.close()
+    println("xwork session retention, cancellation and explicit close passed")
+    return 0
+end

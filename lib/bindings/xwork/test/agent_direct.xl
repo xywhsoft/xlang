@@ -1,0 +1,48 @@
+import concurrent
+import "xwork" as w
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto config = w.AgentConfig.open()
+    assert config.maxManagedProcesses == 8 and config.maxParallelTools == 4
+    assert config.approvalMode == w.XWORK_APPROVAL_AUTO and config.eolPolicy == w.XWORK_EOL_AUTO
+    assert config.maxInlineToolBytes == 65536 and config.commandTimeoutMs == 120000
+    config.registerBuiltinTools = false
+    config.autoSaveSession = false
+    config.allowArtifactWrites = false
+    config.approvalMode = w.XWORK_APPROVAL_READ_ONLY
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError "session" end
+    assert w.Agent.open(config, session, issue, "") == null
+    assert issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+    auto agent = w.Agent.open(config, session, issue, ".", "整理书目", null, null, "local", "low")
+    if agent == null then throw RuntimeError issue.message end
+    assert agent.runBegin(issue)
+    try
+        assert not agent.runBegin(issue) and issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+        assert not agent.registerBuiltinReadOnlyTools(issue)
+        assert issue.code == w.XWORK_ERROR_CONTEXT
+        assert not agent.adoptRuntimeToolCatalog(issue)
+        assert not agent.allowExternalPaths(false, issue)
+    finally
+        agent.runEnd()
+    end
+    assert agent.toolCount == 0 and agent.registerBuiltinReadOnlyTools(issue)
+    assert agent.toolCount > 0 and agent.runBegin(issue)
+    agent.runEnd()
+    agent.close()
+    auto source = CancellationSource()
+    auto other = w.Agent.open(config, session, issue, source.token, ".")
+    if other == null then throw RuntimeError issue.message end
+    config.close()
+    assert other.toolCount == 0 and other.cancel()
+    other.close()
+    session.close()
+    model.close()
+    issue.close()
+    println("xwork direct creation and exclusive external driver passed")
+    return 0
+end

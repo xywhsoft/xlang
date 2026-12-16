@@ -1,0 +1,8 @@
+import "xwork" as work
+
+func main(...) as int
+    auto config = work.AgentDefinitionConfig.open()
+    println(config.maxManagedTasks, config.maxParallelTools, config.commandTimeoutMs)
+    config.close()
+    return 0
+end

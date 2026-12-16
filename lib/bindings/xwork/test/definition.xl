@@ -1,0 +1,61 @@
+import "xwork" as w
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto cfg = w.AgentDefinitionConfig.open()
+    assert cfg.size > 0 and cfg.abiVersion == w.XWORK_ABI_VERSION
+    assert cfg.id == "default" and cfg.systemPrompt.length > 0
+    assert cfg.approvalMode == w.XWORK_APPROVAL_AUTO and cfg.eolPolicy == w.XWORK_EOL_AUTO
+    assert cfg.maxParallelTools == 4 and cfg.maxSubagentDepth == 1 and cfg.maxConcurrentSubagents == 4
+    assert cfg.maxAgentTurns == 0 and cfg.maxManagedTasks == 8
+    assert cfg.commandTimeoutMs == 120000 and cfg.maxCapturedCommandBytes == 8388608
+    assert cfg.maxInlineToolBytes == 65536 and cfg.completionVerificationRetries == 2
+    assert cfg.compactionQualityRetries == 1 and cfg.repeatedToolBatchLimit == 3
+    assert cfg.consecutiveFailureLimit == 5 and cfg.registerBuiltinTools and cfg.autoSaveSession
+    assert cfg.allowArtifactWrites and cfg.requireVerificationAfterWrite and not cfg.injectSystemPrompt
+    auto prompt = cfg.systemPrompt
+    auto size = cfg.size
+    cfg.size = c_uint(1)
+    assert w.AgentDefinition.open(cfg, issue) == null
+    cfg.size = size
+    cfg.abiVersion = c_uint(0)
+    assert w.AgentDefinition.open(cfg, issue) == null
+    cfg.abiVersion = w.XWORK_ABI_VERSION
+    assert w.AgentDefinition.open(cfg, issue, "") == null
+    assert w.AgentDefinition.open(cfg, issue, "books", "") == null
+    cfg.maxManagedTasks = c_uint(65537)
+    assert w.AgentDefinition.open(cfg, issue) == null
+    cfg.maxManagedTasks = c_uint(65536)
+    cfg.maxParallelTools = c_uint(65)
+    assert w.AgentDefinition.open(cfg, issue) == null
+    cfg.maxParallelTools = c_uint(64)
+    cfg.maxSubagentDepth = c_uint(17)
+    assert w.AgentDefinition.open(cfg, issue) == null
+    cfg.maxSubagentDepth = c_uint(16)
+    cfg.maxConcurrentSubagents = c_uint(65)
+    assert w.AgentDefinition.open(cfg, issue) == null
+    assert issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+    cfg.maxConcurrentSubagents = c_uint(64)
+    cfg.eolPolicy = w.XWORK_EOL_FORCE_LF
+    bool invalid = false
+    try
+        w.AgentDefinition.open(cfg, issue, "bad\0id")
+    catch Error
+        invalid = true
+    end
+    assert invalid and cfg.id == "default" and cfg.systemPrompt == prompt
+    auto first = w.AgentDefinition.open(cfg, issue, "books", "整理书目", "local", "low")
+    if first == null then throw RuntimeError issue.message end
+    assert cfg.id == "default" and cfg.systemPrompt == prompt
+    auto next = w.AgentDefinition.open(cfg, issue)
+    if next == null then throw RuntimeError issue.message end
+    next.close()
+    cfg.close()
+    auto copy = first.retain()
+    first.close()
+    if copy == null then throw RuntimeError "retain definition" end
+    copy.close()
+    issue.close()
+    println("xwork definition defaults, validation, retention and option boundaries passed")
+    return 0
+end

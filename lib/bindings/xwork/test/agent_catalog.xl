@@ -1,0 +1,66 @@
+import "xwork" as w
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto config = w.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = w.XWORK_APPROVAL_READ_ONLY
+    auto def = w.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto opts = w.AgentOptions.open()
+    auto runtime = w.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError "session" end
+    auto item = w.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
+    if item == null then throw RuntimeError issue.message end
+    auto row = w.ToolInfo.open()
+    auto settings = w.ToolConcurrencyConfig.open()
+    assert not runtime.configureToolConcurrency(settings, issue, "read")
+    assert issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
+    assert item.toolCount == 0 and not item.toolAt(c_size(0), row)
+    assert item.registerBuiltinReadOnlyTools(issue)
+    auto snapshot = item.toolCatalogSnapshot()
+    if snapshot == null then throw RuntimeError "catalog" end
+    assert snapshot.count == item.toolCount and snapshot.count > 0
+    assert snapshot.generation == item.toolRegistryGeneration
+    assert snapshot.toolAt(c_size(0), row)
+    assert (row.name ?? "") == "read" and (row.source ?? "") == "builtin"
+    assert row.parallelSafe and row.effects == w.XWORK_TOOL_EFFECT_READ_ONLY
+    assert (row.description ?? "").length > 0 and (row.parametersJson ?? "").length > 0
+    assert row.catalogGeneration == snapshot.generation
+    assert item.configureToolConcurrency(settings, issue, "read", "books")
+    assert item.toolRegistryGeneration != snapshot.generation
+    assert row.parallelSafe
+    auto changed = w.ToolInfo.open()
+    assert item.toolAt(c_size(0), changed)
+    assert not changed.parallelSafe and (changed.serialGroup ?? "") == "books"
+    assert item.unregisterTool("read", issue)
+    assert item.toolCount + 1 == snapshot.count
+    assert not snapshot.toolAt(snapshot.count, changed)
+    assert (changed.serialGroup ?? "") == "books"
+    assert item.adoptRuntimeToolCatalog(issue) and item.toolCount == 0
+    assert item.registerBuiltinTools(issue)
+    auto before = item.toolCount
+    auto removed = item.unregisterToolsBySource("builtin", issue)
+    assert removed.ok and removed.removed > 0 and item.toolCount + removed.removed == before
+    snapshot.close()
+    settings.close()
+    runtime.close()
+    def.close()
+    opts.close()
+    item.close()
+    session.close()
+    model.close()
+    issue.close()
+    assert (changed.serialGroup ?? "") == "books" and (row.name ?? "") == "read"
+    assert row.parallelSafe and not changed.parallelSafe
+    row.close()
+    changed.close()
+    println("xwork catalog changes, generation and retained rows passed")
+    return 0
+end

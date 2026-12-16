@@ -16,8 +16,8 @@ class WorkMapping(unittest.TestCase):
 
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
-        self.assertEqual(len(mapping), 78)
-        self.assertEqual((len(constants), len(fields)), (88, 10))
+        self.assertEqual(len(mapping), 108)
+        self.assertEqual((len(constants), len(fields)), (95, 10))
 
     def test_missing_or_duplicated_declaration(self):
         for line in self.source.splitlines():
@@ -26,6 +26,22 @@ class WorkMapping(unittest.TestCase):
             for new in ("", line + "\n" + line):
                 with self.subTest(line=line, duplicate=bool(new)), self.assertRaises(ValueError):
                     language_mapping(self.data, self.source.replace(line, new, 1))
+
+    def test_limited_profiles(self):
+        mapping, _, _ = language_mapping(self.data, self.source)
+        self.assertEqual({k for k, v in mapping.items() if "scope" in v}, {
+            "xworkAgentOptionsInit", "xworkAgentConfigInit", "xworkAgentCreate", "xworkAgentCreateWithRuntime"})
+
+    def test_agent_dependencies(self):
+        for old, new in [('@c_control(3)', '@c_control(2)'),
+                         ('@scope("XL6WorkAgentScope")', ''),
+                         ('@c_pack_field(5,"workspace",5,"c_string")', '@c_pack_field(5,"workspace",6,"c_string")'),
+                         ("sessions.Session session", "sessions.Session? session"),
+                         ("get effects() as uint64", "get effects() as c_uint"),
+                         ("bool shouldWake", "c_int shouldWake")]:
+            self.assertIn(old, self.source)
+            with self.assertRaises(ValueError):
+                language_mapping(self.data, self.source.replace(old, new))
 
     def test_wrong_conversion_or_type(self):
         for old, new in [('@c_pack(3,"XL6WorkOutputFiles",3,2)', '@c_pack(3,"XL6WorkOutputFiles",2,2)'),

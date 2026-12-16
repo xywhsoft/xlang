@@ -44,6 +44,12 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "output_files": "xwork anchored output files, active claims and bounded cleanup passed",
     "output_spill": "xwork lazy spill, cloned root, omitted preview and absent storage passed",
     "scope_threads": "xwork independent concurrent scope references passed",
+    "agent": "xwork agent and retained definition passed",
+    "agent_session": "xwork session retention, cancellation and explicit close passed",
+    "agent_catalog": "xwork catalog changes, generation and retained rows passed",
+    "definition": "xwork definition defaults, validation, retention and option boundaries passed",
+    "workspace": "xwork agent workspace, borrowed client and watchdog passed",
+    "agent_direct": "xwork direct creation and exclusive external driver passed",
 }
 EXAMPLES = {
     "error_names": "context timeout", "runtime_limits": "64 4096 256", "independent_limits": "3 64",
@@ -72,6 +78,13 @@ EXAMPLES = {
     "separate_output": "ok warn",
     "output_budget": "6 4 output_limit",
     "collect_output": "active removed",
+    "agent_defaults": "8 4 120000",
+    "agent_definition": "invalid_argument ready",
+    "agent_offline": "0 0",
+    "agent_tools": "read builtin",
+    "agent_generation": "read books",
+    "agent_driver": "busy ready",
+    "watch_tasks": "0 1 0",
 }
 CONTROLS = {"runtime_control": ("runtime_peer.c", "0")}
 
@@ -97,6 +110,8 @@ SIGNATURES = {
         "void xworkScheduleClaimInit(xwork_schedule_claim* pClaim)",
     ],
     "Runtime": [
+        ("bool xworkRuntimeConfigureToolConcurrency(xwork_runtime* pRuntime, const xwork_tool_concurrency_config* pConfig,"
+         " xwork_error* pError)"),
         ("bool xworkRuntimeRegisterSchedule(xwork_runtime* pRuntime, const xwork_schedule_config* pConfig,"
          " xwork_error* pError)"),
         ("bool xworkRuntimeRestoreSchedule(xwork_runtime* pRuntime, const xwork_schedule_info* pInfo,"
@@ -143,6 +158,7 @@ SIGNATURES = {
          "uint64_t* puTaskId, xwork_error* pError)"),
     ],
     "ToolCatalog": [
+        "bool xworkToolCatalogToolAt(const xwork_tool_catalog* pCatalog, size_t iIndex, xwork_tool_info* pInfo)",
         "xwork_tool_catalog* xworkToolCatalogRef(xwork_tool_catalog* pCatalog)",
         "void xworkToolCatalogRelease(xwork_tool_catalog* pCatalog)",
         "uint64_t xworkToolCatalogGeneration(const xwork_tool_catalog* pCatalog)",
@@ -205,9 +221,96 @@ SIGNATURES = {
         "void xworkFileScopeSetExternal(xwork_file_scope* pScope, bool bAllow)",
         "bool xworkFileScopeExternal(const xwork_file_scope* pScope)",
     ],
+    "AgentDefinitionConfig": [
+        "void xworkAgentDefinitionConfigInit(xwork_agent_definition_config* pConfig)",
+    ],
+    "AgentDefinition": [
+        ("xwork_agent_definition* xworkAgentDefinitionCreate(const xwork_agent_definition_config* pConfig, xwork_error*"
+         " pError)"),
+        "xwork_agent_definition* xworkAgentDefinitionRef(xwork_agent_definition* pDefinition)",
+        "void xworkAgentDefinitionRelease(xwork_agent_definition* pDefinition)",
+    ],
+    "AgentOptions": [
+        "void xworkAgentOptionsInit(xwork_agent_options* pOptions)",
+    ],
+    "AgentConfig": [
+        "void xworkAgentConfigInit(xwork_agent_config* pConfig)",
+    ],
+    "ToolConcurrencyConfig": [
+        "void xworkToolConcurrencyConfigInit(xwork_tool_concurrency_config* pConfig)",
+    ],
+    "Agent": [
+        ("xwork_agent* xworkAgentCreateWithRuntime(xwork_runtime* pRuntime, xwork_agent_definition* pDefinition, const"
+         " xwork_agent_options* pOptions, xwork_error* pError )"),
+        "xwork_agent* xworkAgentCreate(const xwork_agent_config* pConfig, xwork_error* pError)",
+        "void xworkAgentDestroy(xwork_agent* pAgent)",
+        "bool xworkAgentCancel(xwork_agent* pAgent)",
+        "const char* xworkAgentWorkspaceRoot(const xwork_agent* pAgent)",
+        "size_t xworkAgentToolCount(const xwork_agent* pAgent)",
+        "bool xworkAgentSetFileScope(xwork_agent* pAgent, xwork_file_scope* pScope, xwork_error* pError)",
+        "bool xworkAgentAllowExternalPaths(xwork_agent* pAgent, bool bAllow, xwork_error* pError)",
+        ("bool xworkAgentMountDirectory(xwork_agent* pAgent, const char* sAlias, const char* sDirectory, xwork_error*"
+         " pError)"),
+        "uint64_t xworkAgentToolRegistryGeneration(const xwork_agent* pAgent)",
+        "xwork_tool_catalog* xworkAgentToolCatalogSnapshot(xwork_agent* pAgent)",
+        "bool xworkAgentToolAt(const xwork_agent* pAgent, size_t iIndex, xwork_tool_info* pInfo)",
+        "bool xworkAgentAdoptRuntimeToolCatalog(xwork_agent* pAgent, xwork_error* pError)",
+        "bool xworkAgentRegisterBuiltinReadOnlyTools(xwork_agent* pAgent, xwork_error* pError)",
+        "bool xworkAgentRegisterBuiltinTools(xwork_agent* pAgent, xwork_error* pError)",
+        "bool xworkAgentUnregisterTool(xwork_agent* pAgent, const char* sName, xwork_error* pError)",
+        ("bool xworkAgentUnregisterToolsBySource(xwork_agent* pAgent, const char* sSource, size_t* piRemoved, xwork_error*"
+         " pError )"),
+        ("bool xworkAgentConfigureToolConcurrency(xwork_agent* pAgent, const xwork_tool_concurrency_config* pConfig,"
+         " xwork_error* pError)"),
+        "bool xworkAgentRunBegin(xwork_agent* pAgent, xwork_error* pError)",
+        "void xworkAgentRunEnd(xwork_agent* pAgent)",
+        "bool xworkTaskWatchdog(xwork_agent* pAgent, xwork_watchdog_digest* pDigest)",
+    ],
 }
 
 RECORDS = {
+    "xwork_agent_definition_config":
+        "uint32_t uSize;uint32_t uAbiVersion;const char* sId;const char* sSystemPrompt;const char* sModel;"
+        "const char* sReasoningEffort;xwork_approval_mode eApprovalMode;xwork_eol_policy eEolPolicy;"
+        "uint32_t uCommandTimeoutMs;uint32_t uMaxAgentTurns;uint32_t uRepeatedToolBatchLimit;"
+        "uint32_t uConsecutiveFailureLimit;uint32_t uMaxManagedTasks;uint32_t uCompletionVerificationRetries;"
+        "uint32_t uCompactionQualityRetries;size_t iMaxInlineToolBytes;size_t iMaxCapturedCommandBytes;"
+        "bool bRegisterBuiltinTools;bool bAutoSaveSession;bool bAllowArtifactWrites;"
+        "bool bRequireVerificationAfterWrite;bool bInjectSystemPrompt;uint32_t uMaxParallelTools;"
+        "uint32_t uMaxSubagentDepth;uint32_t uMaxConcurrentSubagents;",
+    "xwork_agent_config":
+        "xllm_client* pClient;xllm_session* pSession;const char* sWorkspaceRoot;const char* sSystemPrompt;"
+        "const char* sSessionPath;const char* sArtifactDirectory;const char* sModel;const char* sReasoningEffort;"
+        "xcancel* pCancel;uint64_t uDeadline;xwork_approval_mode eApprovalMode;xwork_approval_fn OnApproval;"
+        "void* pApprovalUserData;xwork_permission_fn OnPermission;void* pPermissionUserData;xwork_hook_fn OnHook;"
+        "void* pHookUserData;xwork_eol_policy eEolPolicy;xwork_event_fn OnEvent;void* pEventUserData;"
+        "xwork_model_complete_fn OnModelComplete;void* pModelUserData;xwork_agent_extension_fn OnExtension;"
+        "void* pExtensionUserData;uint32_t uCommandTimeoutMs;uint32_t uMaxAgentTurns;"
+        "uint32_t uRepeatedToolBatchLimit;uint32_t uConsecutiveFailureLimit;uint32_t uMaxManagedProcesses;"
+        "uint32_t uCompletionVerificationRetries;uint32_t uCompactionQualityRetries;size_t iMaxInlineToolBytes;"
+        "size_t iMaxCapturedCommandBytes;bool bRegisterBuiltinTools;bool bAutoSaveSession;"
+        "bool bAllowArtifactWrites;bool bRequireVerificationAfterWrite;bool bInjectSystemPrompt;"
+        "uint32_t uMaxParallelTools;uint32_t uMaxSubagentDepth;uint32_t uMaxConcurrentSubagents;"
+        "void* pOwnerUserData;xwork_agent_owner_retain_fn OnOwnerRetain;"
+        "xwork_agent_owner_release_fn OnOwnerRelease;xwork_artifact_store* pArtifactStore;",
+    "xwork_agent_options":
+        "uint32_t uSize;uint32_t uAbiVersion;xllm_client* pClient;xllm_session* pSession;"
+        "const char* sWorkspaceRoot;const char* sSessionPath;const char* sArtifactDirectory;xcancel* pCancel;"
+        "uint64_t uDeadline;xwork_approval_fn OnApproval;void* pApprovalUserData;xwork_permission_fn OnPermission;"
+        "void* pPermissionUserData;xwork_hook_fn OnHook;void* pHookUserData;xwork_event_fn OnEvent;"
+        "void* pEventUserData;xwork_model_complete_fn OnModelComplete;void* pModelUserData;"
+        "xwork_agent_extension_fn OnExtension;void* pExtensionUserData;void* pOwnerUserData;"
+        "xwork_agent_owner_retain_fn OnOwnerRetain;xwork_agent_owner_release_fn OnOwnerRelease;"
+        "xwork_artifact_store* pArtifactStore;",
+    "xwork_tool_concurrency_config":
+        "uint32_t uSize;uint32_t uAbiVersion;const char* sToolName;bool bParallelSafe;const char* sSerialGroup;",
+    "xwork_tool_info":
+        "const char* sName;const char* sDescription;const char* sParametersJson;const char* sSource;bool bStrict;"
+        "xwork_tool_effects uEffects;uint64_t uCatalogGeneration;bool bDescribesPermissions;"
+        "bool bUsesResultWriter;size_t iMaxResultBytes;bool bParallelSafe;const char* sSerialGroup;",
+    "xwork_watchdog_digest":
+        "bool bShouldWake;uint64_t uNextWakeMs;size_t iRunningTasks;size_t iStalledTasks;"
+        "size_t iUncollectedNotices;",
     "xwork_tool_output":
         "char* sContent;bool bSuccess;unsigned char* pImageBytes;size_t iImageSize;char sImageMime[32];",
     "xwork_process_output_options":
@@ -520,6 +623,10 @@ def expected_methods():
         'extern "xworkRuntimeScheduleCount" @no_raise get scheduleCount() as c_size',
         'extern "xworkRuntimeArtifactCount" @no_raise get artifactCount() as c_size',
         'extern "xworkRuntimeMcpServerCount" @no_raise get mcpServerCount() as c_size',
+        ('extern "xl6WorkRuntimeConcurrencyDefault" @no_raise @c_cstr(2) @c_null(4,"const char*") func'
+         ' configureToolConcurrency(ToolConcurrencyConfig config, WorkError issue, string name) as bool'),
+        ('extern "xl6WorkRuntimeConcurrency" @no_raise @c_cstr(2) @c_cstr(3) func'
+         ' configureToolConcurrency(ToolConcurrencyConfig config, WorkError issue, string name, string serialGroup) as bool'),
         ('extern "xl6WorkCatalog" @no_raise @c_result("owned_view") @factory(1,0,_dropToolCatalog) func'
          ' toolCatalogSnapshot() as ToolCatalog?'),
         ('extern "xl6WorkTasks" @no_raise @c_result("owned_view") @factory(3,0,_dropTaskSnapshot) func'
@@ -561,6 +668,7 @@ def expected_methods():
         ('export extern "xwork_tool_catalog*" class ToolCatalog @header("xlang_xwork_data.h")'
          ' @lifetime("owned") @policy("xl6WorkToolCatalogPolicy")'),
         'native point handle',
+        'extern "xl6WorkCatalogToolAt" @no_raise func toolAt(c_size index, ToolInfo row) as bool',
         'extern "xworkToolCatalogGeneration" @no_raise @c_const(0) get generation() as uint64',
         'extern "xworkToolCatalogCount" @no_raise @c_const(0) get count() as c_size',
         ('extern "xl6WorkRetainToolCatalog" @no_raise @c_result("owned_view") @factory(1,0,_dropToolCatalog)'
@@ -717,6 +825,245 @@ def expected_methods():
         'extern "xl6WorkProcessStderrText" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"text") get stderrText() as string?',
         close,
         'end',
+        'export extern "XL6WorkRemoval" struct ToolRemoval @header("xlang_xwork_catalog.h")',
+        'bool ok',
+        'c_size removed',
+        'end',
+        'export extern "XL6WorkWatchdog" struct WatchdogDigest @header("xlang_xwork_catalog.h")',
+        'bool ok',
+        'bool shouldWake',
+        'uint64 nextWakeMs',
+        'c_size runningTasks',
+        'c_size stalledTasks',
+        'c_size uncollectedNotices',
+        'end',
+        ('extern "xl6WorkDropToolInfo" @header("xlang_xwork_catalog.h") @no_raise @nonblocking @c_result("local_drop") func'
+         ' _dropToolInfo(ToolInfo value)'),
+        ('export extern "XL6WorkToolInfo*" class ToolInfo @header("xlang_xwork_catalog.h") @lifetime("owned")'
+         ' @policy("xl6WorkToolInfoPolicy")'),
+        'native point handle',
+        ('static extern "xl6WorkToolInfoInit" @no_raise @c_result("owned_view") @factory(0,_dropToolInfo)'
+         ' @c_inplace("XL6WorkToolInfo") func open() as ToolInfo'),
+        'extern "xl6WorkToolName" @no_raise @c_const(0) @c_result("cstring") get name() as string?',
+        'extern "xl6WorkToolDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string?',
+        'extern "xl6WorkToolParametersJson" @no_raise @c_const(0) @c_result("cstring") get parametersJson() as string?',
+        'extern "xl6WorkToolSource" @no_raise @c_const(0) @c_result("cstring") get source() as string?',
+        'extern "xl6WorkToolStrict" @no_raise @c_const(0) get strict() as bool',
+        'extern "xl6WorkToolEffects" @no_raise @c_const(0) get effects() as uint64',
+        'extern "xl6WorkToolCatalogGeneration" @no_raise @c_const(0) get catalogGeneration() as uint64',
+        'extern "xl6WorkToolDescribesPermissions" @no_raise @c_const(0) get describesPermissions() as bool',
+        'extern "xl6WorkToolUsesResultWriter" @no_raise @c_const(0) get usesResultWriter() as bool',
+        'extern "xl6WorkToolMaxResultBytes" @no_raise @c_const(0) get maxResultBytes() as c_size',
+        'extern "xl6WorkToolParallelSafe" @no_raise @c_const(0) get parallelSafe() as bool',
+        'extern "xl6WorkToolSerialGroup" @no_raise @c_const(0) @c_result("cstring") get serialGroup() as string?',
+        close,
+        'end',
+        ('extern "xl6WorkDropToolConcurrency" @header("xlang_xwork_catalog.h") @no_raise @nonblocking'
+         ' @c_result("local_drop") func _dropToolConcurrency(ToolConcurrencyConfig value)'),
+        ('export extern "xwork_tool_concurrency_config*" class ToolConcurrencyConfig @header("xlang_xwork_catalog.h")'
+         ' @lifetime("owned") @policy("xl6WorkToolConcurrencyPolicy")'),
+        'native point handle',
+        ('static extern "xworkToolConcurrencyConfigInit" @no_raise @c_result("owned_view") @factory(0,_dropToolConcurrency)'
+         ' @c_inplace("xwork_tool_concurrency_config") func open() as ToolConcurrencyConfig'),
+        'extern "uSize" @c_field get size() as c_uint',
+        'extern "uSize" @c_field let size(c_uint value)',
+        'extern "uAbiVersion" @c_field get abiVersion() as c_uint',
+        'extern "uAbiVersion" @c_field let abiVersion(c_uint value)',
+        'extern "bParallelSafe" @c_field get parallelSafe() as bool',
+        'extern "bParallelSafe" @c_field let parallelSafe(bool value)',
+        close,
+        'end',
+        ('extern "xl6WorkDropDefinitionConfig" @header("xlang_xwork_agent.h") @no_raise @nonblocking @c_result("local_drop")'
+         ' func _dropAgentDefinitionConfig(AgentDefinitionConfig value)'),
+        ('export extern "xwork_agent_definition_config*" class AgentDefinitionConfig @header("xlang_xwork_agent.h")'
+         ' @lifetime("owned") @policy("xl6WorkAgentDefinitionConfigPolicy")'),
+        'native point handle',
+        ('static extern "xworkAgentDefinitionConfigInit" @no_raise @c_result("owned_view")'
+         ' @factory(0,_dropAgentDefinitionConfig) @c_inplace("xwork_agent_definition_config") func open() as'
+         ' AgentDefinitionConfig'),
+        'extern "sId" @c_field @c_result("cstring") get id() as string',
+        'extern "sSystemPrompt" @c_field @c_result("cstring") get systemPrompt() as string',
+        'extern "uSize" @c_field get size() as c_uint',
+        'extern "uSize" @c_field let size(c_uint value)',
+        'extern "uAbiVersion" @c_field get abiVersion() as c_uint',
+        'extern "uAbiVersion" @c_field let abiVersion(c_uint value)',
+        'extern "eApprovalMode" @c_field get approvalMode() as c_uint',
+        'extern "eApprovalMode" @c_field let approvalMode(c_uint value)',
+        'extern "eEolPolicy" @c_field get eolPolicy() as c_uint',
+        'extern "eEolPolicy" @c_field let eolPolicy(c_uint value)',
+        'extern "uCommandTimeoutMs" @c_field get commandTimeoutMs() as c_uint',
+        'extern "uCommandTimeoutMs" @c_field let commandTimeoutMs(c_uint value)',
+        'extern "uMaxAgentTurns" @c_field get maxAgentTurns() as c_uint',
+        'extern "uMaxAgentTurns" @c_field let maxAgentTurns(c_uint value)',
+        'extern "uRepeatedToolBatchLimit" @c_field get repeatedToolBatchLimit() as c_uint',
+        'extern "uRepeatedToolBatchLimit" @c_field let repeatedToolBatchLimit(c_uint value)',
+        'extern "uConsecutiveFailureLimit" @c_field get consecutiveFailureLimit() as c_uint',
+        'extern "uConsecutiveFailureLimit" @c_field let consecutiveFailureLimit(c_uint value)',
+        'extern "uMaxManagedTasks" @c_field get maxManagedTasks() as c_uint',
+        'extern "uMaxManagedTasks" @c_field let maxManagedTasks(c_uint value)',
+        'extern "uCompletionVerificationRetries" @c_field get completionVerificationRetries() as c_uint',
+        'extern "uCompletionVerificationRetries" @c_field let completionVerificationRetries(c_uint value)',
+        'extern "uCompactionQualityRetries" @c_field get compactionQualityRetries() as c_uint',
+        'extern "uCompactionQualityRetries" @c_field let compactionQualityRetries(c_uint value)',
+        'extern "iMaxInlineToolBytes" @c_field get maxInlineToolBytes() as c_size',
+        'extern "iMaxInlineToolBytes" @c_field let maxInlineToolBytes(c_size value)',
+        'extern "iMaxCapturedCommandBytes" @c_field get maxCapturedCommandBytes() as c_size',
+        'extern "iMaxCapturedCommandBytes" @c_field let maxCapturedCommandBytes(c_size value)',
+        'extern "bRegisterBuiltinTools" @c_field get registerBuiltinTools() as bool',
+        'extern "bRegisterBuiltinTools" @c_field let registerBuiltinTools(bool value)',
+        'extern "bAutoSaveSession" @c_field get autoSaveSession() as bool',
+        'extern "bAutoSaveSession" @c_field let autoSaveSession(bool value)',
+        'extern "bAllowArtifactWrites" @c_field get allowArtifactWrites() as bool',
+        'extern "bAllowArtifactWrites" @c_field let allowArtifactWrites(bool value)',
+        'extern "bRequireVerificationAfterWrite" @c_field get requireVerificationAfterWrite() as bool',
+        'extern "bRequireVerificationAfterWrite" @c_field let requireVerificationAfterWrite(bool value)',
+        'extern "bInjectSystemPrompt" @c_field get injectSystemPrompt() as bool',
+        'extern "bInjectSystemPrompt" @c_field let injectSystemPrompt(bool value)',
+        'extern "uMaxParallelTools" @c_field get maxParallelTools() as c_uint',
+        'extern "uMaxParallelTools" @c_field let maxParallelTools(c_uint value)',
+        'extern "uMaxSubagentDepth" @c_field get maxSubagentDepth() as c_uint',
+        'extern "uMaxSubagentDepth" @c_field let maxSubagentDepth(c_uint value)',
+        'extern "uMaxConcurrentSubagents" @c_field get maxConcurrentSubagents() as c_uint',
+        'extern "uMaxConcurrentSubagents" @c_field let maxConcurrentSubagents(c_uint value)',
+        close,
+        'end',
+        ('extern "xworkAgentDefinitionRelease" @header("xlang_xwork_agent.h") @no_raise func'
+         ' _dropAgentDefinition(AgentDefinition value)'),
+        ('export extern "xwork_agent_definition*" class AgentDefinition @header("xlang_xwork_agent.h") @lifetime("owned")'
+         ' @policy("xl6WorkAgentDefinitionPolicy")'),
+        'native point handle',
+        ('static extern "xl6WorkDefinition" @no_raise @c_pack(2,"XL6WorkDefinitionText",2,4)'
+         ' @c_pack_field(2,"id",2,"c_string") @c_pack_field(2,"prompt",3,"c_string") @c_pack_field(2,"model",4,"c_string")'
+         ' @c_pack_field(2,"effort",5,"c_string") @c_result("owned_view") @factory(3,0,_dropAgentDefinition) func'
+         ' open(AgentDefinitionConfig config, WorkError issue, string? id=null, string? systemPrompt=null, string?'
+         ' model=null, string? reasoningEffort=null) as AgentDefinition?'),
+        ('extern "xl6WorkRetainDefinition" @no_raise @c_result("owned_view") @factory(1,0,_dropAgentDefinition) func'
+         ' retain() as AgentDefinition?'),
+        close,
+        'end',
+        ('extern "xl6WorkDropAgentOptions" @header("xlang_xwork_agent.h") @no_raise @nonblocking @c_result("local_drop")'
+         ' func _dropAgentOptions(AgentOptions value)'),
+        ('export extern "xwork_agent_options*" class AgentOptions @header("xlang_xwork_agent.h") @lifetime("owned")'
+         ' @policy("xl6WorkAgentOptionsPolicy")'),
+        'native point handle',
+        ('static extern "xworkAgentOptionsInit" @no_raise @c_result("owned_view") @factory(0,_dropAgentOptions)'
+         ' @c_inplace("xwork_agent_options") func open() as AgentOptions'),
+        'extern "uSize" @c_field get size() as c_uint',
+        'extern "uSize" @c_field let size(c_uint value)',
+        'extern "uAbiVersion" @c_field get abiVersion() as c_uint',
+        'extern "uAbiVersion" @c_field let abiVersion(c_uint value)',
+        'extern "uDeadline" @c_field get deadline() as uint64',
+        'extern "uDeadline" @c_field let deadline(uint64 value)',
+        close,
+        'end',
+        ('extern "xl6WorkDropAgentConfig" @header("xlang_xwork_agent.h") @no_raise @nonblocking @c_result("local_drop") func'
+         ' _dropAgentConfig(AgentConfig value)'),
+        ('export extern "xwork_agent_config*" class AgentConfig @header("xlang_xwork_agent.h") @lifetime("owned")'
+         ' @policy("xl6WorkAgentConfigPolicy")'),
+        'native point handle',
+        ('static extern "xworkAgentConfigInit" @no_raise @c_result("owned_view") @factory(0,_dropAgentConfig)'
+         ' @c_inplace("xwork_agent_config") func open() as AgentConfig'),
+        'extern "uDeadline" @c_field get deadline() as uint64',
+        'extern "uDeadline" @c_field let deadline(uint64 value)',
+        'extern "eApprovalMode" @c_field get approvalMode() as c_uint',
+        'extern "eApprovalMode" @c_field let approvalMode(c_uint value)',
+        'extern "eEolPolicy" @c_field get eolPolicy() as c_uint',
+        'extern "eEolPolicy" @c_field let eolPolicy(c_uint value)',
+        'extern "uCommandTimeoutMs" @c_field get commandTimeoutMs() as c_uint',
+        'extern "uCommandTimeoutMs" @c_field let commandTimeoutMs(c_uint value)',
+        'extern "uMaxAgentTurns" @c_field get maxAgentTurns() as c_uint',
+        'extern "uMaxAgentTurns" @c_field let maxAgentTurns(c_uint value)',
+        'extern "uRepeatedToolBatchLimit" @c_field get repeatedToolBatchLimit() as c_uint',
+        'extern "uRepeatedToolBatchLimit" @c_field let repeatedToolBatchLimit(c_uint value)',
+        'extern "uConsecutiveFailureLimit" @c_field get consecutiveFailureLimit() as c_uint',
+        'extern "uConsecutiveFailureLimit" @c_field let consecutiveFailureLimit(c_uint value)',
+        'extern "uMaxManagedProcesses" @c_field get maxManagedProcesses() as c_uint',
+        'extern "uMaxManagedProcesses" @c_field let maxManagedProcesses(c_uint value)',
+        'extern "uCompletionVerificationRetries" @c_field get completionVerificationRetries() as c_uint',
+        'extern "uCompletionVerificationRetries" @c_field let completionVerificationRetries(c_uint value)',
+        'extern "uCompactionQualityRetries" @c_field get compactionQualityRetries() as c_uint',
+        'extern "uCompactionQualityRetries" @c_field let compactionQualityRetries(c_uint value)',
+        'extern "iMaxInlineToolBytes" @c_field get maxInlineToolBytes() as c_size',
+        'extern "iMaxInlineToolBytes" @c_field let maxInlineToolBytes(c_size value)',
+        'extern "iMaxCapturedCommandBytes" @c_field get maxCapturedCommandBytes() as c_size',
+        'extern "iMaxCapturedCommandBytes" @c_field let maxCapturedCommandBytes(c_size value)',
+        'extern "bRegisterBuiltinTools" @c_field get registerBuiltinTools() as bool',
+        'extern "bRegisterBuiltinTools" @c_field let registerBuiltinTools(bool value)',
+        'extern "bAutoSaveSession" @c_field get autoSaveSession() as bool',
+        'extern "bAutoSaveSession" @c_field let autoSaveSession(bool value)',
+        'extern "bAllowArtifactWrites" @c_field get allowArtifactWrites() as bool',
+        'extern "bAllowArtifactWrites" @c_field let allowArtifactWrites(bool value)',
+        'extern "bRequireVerificationAfterWrite" @c_field get requireVerificationAfterWrite() as bool',
+        'extern "bRequireVerificationAfterWrite" @c_field let requireVerificationAfterWrite(bool value)',
+        'extern "bInjectSystemPrompt" @c_field get injectSystemPrompt() as bool',
+        'extern "bInjectSystemPrompt" @c_field let injectSystemPrompt(bool value)',
+        'extern "uMaxParallelTools" @c_field get maxParallelTools() as c_uint',
+        'extern "uMaxParallelTools" @c_field let maxParallelTools(c_uint value)',
+        'extern "uMaxSubagentDepth" @c_field get maxSubagentDepth() as c_uint',
+        'extern "uMaxSubagentDepth" @c_field let maxSubagentDepth(c_uint value)',
+        'extern "uMaxConcurrentSubagents" @c_field get maxConcurrentSubagents() as c_uint',
+        'extern "uMaxConcurrentSubagents" @c_field let maxConcurrentSubagents(c_uint value)',
+        close,
+        'end',
+        'extern "xl6WorkDropAgent" @header("xlang_xwork_agent.h") @no_raise func _dropAgent(Agent value)',
+        ('export extern "XL6WorkAgent*" class Agent @header("xlang_xwork_catalog.h") @lifetime("owned")'
+         ' @policy("xl6WorkAgentPolicy") @scope("XL6WorkAgentScope")'),
+        'native point handle',
+        ('static extern "xl6WorkAgentCreate" @no_raise @c_const(0) @c_control(1) @c_null(6,"xvalue*")'
+         ' @c_pack(3,"XL6WorkAgentText",3,6) @c_pack_field(3,"workspace",3,"c_string")'
+         ' @c_pack_field(3,"prompt",4,"c_string") @c_pack_field(3,"sessionPath",5,"c_string")'
+         ' @c_pack_field(3,"artifacts",6,"c_string") @c_pack_field(3,"model",7,"c_string")'
+         ' @c_pack_field(3,"effort",8,"c_string") @c_result("owned_view") @factory(7,0,_dropAgent) func open(AgentConfig'
+         ' config, sessions.Session session, WorkError issue, string workspace, string? systemPrompt=null, string?'
+         ' sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client?'
+         ' modelClient=null, ArtifactStore? store=null) as Agent?'),
+        ('static extern "xl6WorkAgentCreateWithToken" @no_raise @c_const(0) @c_control(1) @c_pack(4,"XL6WorkAgentText",4,6)'
+         ' @c_pack_field(4,"workspace",4,"c_string") @c_pack_field(4,"prompt",5,"c_string")'
+         ' @c_pack_field(4,"sessionPath",6,"c_string") @c_pack_field(4,"artifacts",7,"c_string")'
+         ' @c_pack_field(4,"model",8,"c_string") @c_pack_field(4,"effort",9,"c_string") @c_result("owned_view")'
+         ' @factory(7,0,_dropAgent) func open(AgentConfig config, sessions.Session session, WorkError issue,'
+         ' CancellationToken token, string workspace, string? systemPrompt=null, string? sessionPath=null, string?'
+         ' artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null,'
+         ' ArtifactStore? store=null) as Agent?'),
+        ('static extern "xl6WorkAgentOpen" @no_raise @c_const(2) @c_control(3) @c_null(8,"xvalue*")'
+         ' @c_pack(5,"XL6WorkAgentPaths",5,3) @c_pack_field(5,"workspace",5,"c_string")'
+         ' @c_pack_field(5,"sessionPath",6,"c_string") @c_pack_field(5,"artifacts",7,"c_string") @c_result("owned_view")'
+         ' @factory(9,0,_dropAgent) func openWithRuntime(Runtime runtime, AgentDefinition definition, AgentOptions options,'
+         ' sessions.Session session, WorkError issue, string workspace, string? sessionPath=null, string?'
+         ' artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?'),
+        ('static extern "xl6WorkAgentOpenWithToken" @no_raise @c_const(2) @c_control(3) @c_pack(6,"XL6WorkAgentPaths",6,3)'
+         ' @c_pack_field(6,"workspace",6,"c_string") @c_pack_field(6,"sessionPath",7,"c_string")'
+         ' @c_pack_field(6,"artifacts",8,"c_string") @c_result("owned_view") @factory(9,0,_dropAgent) func'
+         ' openWithRuntime(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session,'
+         ' WorkError issue, CancellationToken token, string workspace, string? sessionPath=null, string?'
+         ' artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?'),
+        'extern "xl6WorkAgentWorkspace" @no_raise @c_const(0) @c_result("cstring") get workspaceRoot() as string',
+        'extern "xl6WorkAgentToolCount" @no_raise @c_const(0) get toolCount() as c_size',
+        'extern "xl6WorkAgentSetFileScope" @no_raise func setFileScope(FileScope scope, WorkError issue) as bool',
+        'extern "xl6WorkAgentAllowExternalPaths" @no_raise func allowExternalPaths(bool allow, WorkError issue) as bool',
+        ('extern "xl6WorkAgentMountDirectory" @no_raise @c_cstr(0) @c_cstr(1) func mountDirectory(string alias, string'
+         ' directory, WorkError issue) as bool'),
+        'extern "xl6WorkWatchdog" @no_raise func taskWatchdog() as WatchdogDigest',
+        'extern "xl6WorkAgentGeneration" @no_raise @c_const(0) get toolRegistryGeneration() as uint64',
+        ('extern "xl6WorkAgentCatalog" @no_raise @c_result("owned_view") @factory(1,0,_dropToolCatalog) func'
+         ' toolCatalogSnapshot() as ToolCatalog?'),
+        'extern "xl6WorkAgentToolAt" @no_raise func toolAt(c_size index, ToolInfo row) as bool',
+        'extern "xl6WorkAgentAdoptRuntimeToolCatalog" @no_raise func adoptRuntimeToolCatalog(WorkError issue) as bool',
+        ('extern "xl6WorkAgentRegisterBuiltinReadOnlyTools" @no_raise func registerBuiltinReadOnlyTools(WorkError issue) as'
+         ' bool'),
+        'extern "xl6WorkAgentRegisterBuiltinTools" @no_raise func registerBuiltinTools(WorkError issue) as bool',
+        'extern "xl6WorkAgentUnregisterTool" @no_raise @c_cstr(0) func unregisterTool(string name, WorkError issue) as bool',
+        ('extern "xl6WorkUnregisterSource" @no_raise @c_cstr(0) func unregisterToolsBySource(string source, WorkError issue)'
+         ' as ToolRemoval'),
+        ('extern "xl6WorkAgentConcurrencyDefault" @no_raise @c_cstr(2) @c_null(4,"const char*") func'
+         ' configureToolConcurrency(ToolConcurrencyConfig config, WorkError issue, string name) as bool'),
+        ('extern "xl6WorkAgentConcurrency" @no_raise @c_cstr(2) @c_cstr(3) func'
+         ' configureToolConcurrency(ToolConcurrencyConfig config, WorkError issue, string name, string serialGroup) as bool'),
+        'extern "xl6WorkAgentRunBegin" @no_raise func runBegin(WorkError issue) as bool',
+        'extern "xl6WorkAgentRunEnd" @no_raise func runEnd()',
+        'extern "xl6WorkAgentCancel" @no_raise func cancel() as bool',
+        close,
+        'end',
     ]
 
 
@@ -747,7 +1094,8 @@ def language_mapping(table, source):
     expected = ["import concurrent", "import xllm", 'import "xllm-session" as sessions', "import xhttp", 'import "xhttp-client" as client']
     constants = {}
     types = {k: "c_uint" for k in table["enumerators"]
-             if k.startswith(("XWORK_ERROR_", "XWORK_TASK_", "XWORK_EVENT_", "XWORK_RECOVERY_", "XWORK_SCHEDULE_"))}
+             if k.startswith(("XWORK_ERROR_", "XWORK_TASK_", "XWORK_EVENT_", "XWORK_RECOVERY_", "XWORK_SCHEDULE_",
+                              "XWORK_APPROVAL_", "XWORK_EOL_"))}
     types.update({k: "c_int" for k in table["enumerators"] if k.startswith("XWORK_RESULT_")})
     for k in table["enumerators"].keys() | table["macros"].keys():
         if k.startswith("XWORK_TOOL_EFFECT_"):
@@ -796,12 +1144,16 @@ def language_mapping(table, source):
             if suffix == "ScheduleNextOccurrence":
                 suffix = "NextOccurrence"
             method = {"Create": "open", "ErrorInit": "open", "Init": "open", "Unit": "close",
+                      "CreateWithRuntime": "openWithRuntime",
                       "ProcessOutputOptionsInit": "open", "Destroy": "close",
                       "Ref": "retain", "Release": "close"}.get(suffix, suffix[0].lower() + suffix[1:])
             entries = [line for line in members if f" {method}(" in line]
             if not entries or name in mapping:
                 raise ValueError(f"missing or duplicate xwork entry {owner}.{method}")
             mapping[name] = dict(c=signature, language=entries, owner=owner)
+    for name in ("xworkAgentOptionsInit", "xworkAgentConfigInit", "xworkAgentCreate", "xworkAgentCreateWithRuntime"):
+        mapping[name]["scope"] = ("Native default callbacks and owner retention. Custom agent callbacks and "
+                                  "caller-supplied owner hooks are not exposed in this profile.")
     return mapping, constants, fields
 
 
@@ -858,7 +1210,8 @@ def audit(xrt, sdk, out):
     for name in ("xwork_error_code", "xwork_event_kind", "xwork_recovery_action", "xwork_task_kind",
                  "xwork_task_state", "xwork_task_wait_mode", "xwork_task_event_kind", "xllm_error_code", "uint32_t",
                  "xwork_schedule_frequency", "xwork_schedule_timezone", "xwork_schedule_fold_policy",
-                 "xwork_schedule_misfire_policy", "xwork_schedule_overlap_policy"):
+                 "xwork_schedule_misfire_policy", "xwork_schedule_overlap_policy",
+                 "xwork_approval_mode", "xwork_eol_policy"):
         code += f"TYPE({name}, unsigned int);\n"
     write_text(abi, code + "TYPE(uint8_t, unsigned char);\nTYPE(xwork_result, int);\nTYPE(int32_t, int);\nTYPE(xwork_tool_effects, uint64_t);\n")
     flags = ["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-O2", "-I", sdk]
