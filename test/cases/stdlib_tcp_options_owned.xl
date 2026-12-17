@@ -1,7 +1,7 @@
 func makeStream() as TcpStreamOptions
     auto input = TcpStreamOptions().withReadBuffer(3, 13).withConnectTimeoutMillis(17)
     auto owner = TcpDialOptions().withStreamOptions(input)
-    return owner.streamOptions()
+    return owner.streamOptions().withSocketBuffers(32768, 0)
 end
 func makeListener() as TcpListenOptions
     auto input = NetAddress.loopback(6, 4321)
@@ -16,6 +16,11 @@ auto stream = makeStream()
 auto listener = makeListener()
 auto address = makeAddress()
 assert stream.readSize == 3 and stream.readLimit == 13 and stream.connectTimeoutMillis == 17
+assert stream.sendBuffer == 32768 and stream.receiveBuffer == 0
+auto dial = TcpDialOptions().withStreamOptions(stream.withSocketBuffers(0, 65536))
+assert dial.streamOptions().sendBuffer == 0 and dial.streamOptions().receiveBuffer == 65536
+assert listener.streamOptions().sendBuffer == 32768 and listener.streamOptions().receiveBuffer == 0
+assert stream.sendBuffer == 32768 and stream.receiveBuffer == 0
 assert listener.address().family == 6 and listener.address().port == 4321
 assert listener.streamOptions().readSize == 3 and listener.acceptQueueLimit == 9
 assert address.family == 6 and address.port == 4321

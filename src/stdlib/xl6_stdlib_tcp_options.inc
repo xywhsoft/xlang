@@ -4,12 +4,15 @@ const char* xl6StdlibTcpStreamOptionsSource=
     "    extern \"xl6TcpStreamOptionsCreateV1\" @nonblocking create()\n"
     "    extern \"xl6TcpStreamOptionsDestroyV1\" @no_raise destroy()\n"
 #define XL6_TCP_STREAM_SIZE(Field,Name) "    extern \"xl6TcpStreamOptions" #Field "V1\" @pure @no_raise @nonblocking get " #Name "() as uint64\n"
+#define XL6_TCP_STREAM_INT(Field,Name) "    extern \"xl6TcpStreamOptions" #Field "V1\" @pure @no_raise @nonblocking get " #Name "() as int\n"
 #define XL6_TCP_STREAM_BOOL(Field,Name) "    extern \"xl6TcpStreamOptions" #Field "V1\" @pure @no_raise @nonblocking get " #Name "() as bool\n"
 #include "src/runtime/xl6_tcp_options_fields.inc"
 #undef XL6_TCP_STREAM_SIZE
+#undef XL6_TCP_STREAM_INT
 #undef XL6_TCP_STREAM_BOOL
     "    extern \"xl6TcpStreamOptionsConnectTimeoutV1\" @pure @no_raise @nonblocking get connectTimeoutMillis() as int\n"
     "    extern \"xl6TcpStreamOptionsReadModeV1\" @pure @no_raise @nonblocking get readMode() as TcpReadMode\n"
+    "    extern \"xl6TcpStreamOptionsWithSocketBuffersV1\" @nonblocking func withSocketBuffers(int sendBytes, int receiveBytes) as TcpStreamOptions\n"
     "    extern \"xl6TcpStreamOptionsWithReadBufferV1\" @nonblocking func withReadBuffer(uint64 chunkSize, uint64 limit) as TcpStreamOptions\n"
     "    extern \"xl6TcpStreamOptionsWithWriteWatermarksV1\" @nonblocking func withWriteWatermarks(uint64 high, uint64 low, uint64 limit) as TcpStreamOptions\n"
     "    extern \"xl6TcpStreamOptionsWithConnectTimeoutV1\" @nonblocking func withConnectTimeoutMillis(int millis) as TcpStreamOptions\n"

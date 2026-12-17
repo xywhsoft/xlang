@@ -6,6 +6,10 @@ XL6_TCP_STREAM_SIZE(WriteHighWater,writeHighWater)
 XL6_TCP_STREAM_SIZE(WriteLowWater,writeLowWater)
 XL6_TCP_STREAM_SIZE(WriteLimit,writeLimit)
 #endif
+#ifdef XL6_TCP_STREAM_INT
+XL6_TCP_STREAM_INT(SendBuffer,sendBuffer)
+XL6_TCP_STREAM_INT(ReceiveBuffer,receiveBuffer)
+#endif
 #ifdef XL6_TCP_STREAM_BOOL
 XL6_TCP_STREAM_BOOL(NoDelay,noDelay)
 XL6_TCP_STREAM_BOOL(KeepAlive,keepAlive)

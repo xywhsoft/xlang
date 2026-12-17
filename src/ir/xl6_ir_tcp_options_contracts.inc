@@ -7,16 +7,19 @@
 {"xl6TcpStreamOptionsCreateV1",T,V,0,{0},.resultOwner=TS,.nonblocking=1,TF},
 {"xl6TcpStreamOptionsDestroyV1",T,XL6_IR_C_ABI_VOID,1,{V},.parameterOwners={TS},.nativeHandlePolicy="xl6TcpStreamOptionsHandlePolicyV1Get",.noRaise=1},
 #define XL6_TCP_STREAM_SIZE(Field,Name) {"xl6TcpStreamOptions" #Field "V1",T,U,1,{V},.parameterOwners={TS},TG},
+#define XL6_TCP_STREAM_INT(Field,Name) {"xl6TcpStreamOptions" #Field "V1",T,I,1,{V},.parameterOwners={TS},TG},
 #define XL6_TCP_STREAM_BOOL(Field,Name) {"xl6TcpStreamOptions" #Field "V1",T,B,1,{V},.parameterOwners={TS},TG},
 #define XL6_TCP_LISTEN_INT(Field,Name) {"xl6TcpListenOptions" #Field "V1",T,I,1,{V},.parameterOwners={TL},TG},
 #define XL6_TCP_LISTEN_BOOL(Field,Name) {"xl6TcpListenOptions" #Field "V1",T,B,1,{V},.parameterOwners={TL},TG},
 #include "src/runtime/xl6_tcp_options_fields.inc"
 #undef XL6_TCP_STREAM_SIZE
+#undef XL6_TCP_STREAM_INT
 #undef XL6_TCP_STREAM_BOOL
 #undef XL6_TCP_LISTEN_INT
 #undef XL6_TCP_LISTEN_BOOL
 {"xl6TcpStreamOptionsConnectTimeoutV1",T,I,1,{V},.parameterOwners={TS},TG},
 {"xl6TcpStreamOptionsReadModeV1",T,I,1,{V},.parameterOwners={TS},.resultEnum=&xl6IrTcpReadModeContract,TG},
+{"xl6TcpStreamOptionsWithSocketBuffersV1",T,V,3,{V,I,I},.parameterOwners={TS},.resultOwner=TS,.nonblocking=1,TF},
 {"xl6TcpStreamOptionsWithReadBufferV1",T,V,3,{V,U,U},.parameterOwners={TS},.resultOwner=TS,.nonblocking=1,TF},
 {"xl6TcpStreamOptionsWithWriteWatermarksV1",T,V,4,{V,U,U,U},.parameterOwners={TS},.resultOwner=TS,.nonblocking=1,TF},
 {"xl6TcpStreamOptionsWithConnectTimeoutV1",T,V,2,{V,I},.parameterOwners={TS},.resultOwner=TS,.nonblocking=1,TF},

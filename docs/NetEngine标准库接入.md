@@ -119,6 +119,20 @@ Engine 每端每种优化独立拒绝 450 项无效 IR 合同，六个正向 AOT
 每个方向以字节为单位，`0` 使用操作系统默认值。现有连接和监听器保留创建时的设置。
 操作系统可以调整实际容量。此设置与 `TcpStreamOptions` 的应用层读写队列容量独立。
 
+单条连接、一次拨号或一个监听器可分别覆盖引擎默认值。以下示例中，客户端
+沿用引擎的发送设置，监听器和它接入的连接沿用引擎的接收设置。
+
+```xlang
+auto inbound = TcpStreamOptions().withSocketBuffers(65536, 0)
+auto bind = TcpListenOptions(NetAddress.loopback(4, 0)).withStreamOptions(inbound)
+auto listener = TcpListener(engine, bind)
+auto outbound = TcpStreamOptions().withSocketBuffers(0, 131072)
+auto client = TcpStream(engine, listener.localAddress(), outbound)
+```
+
+拨号时使用 `TcpDialOptions().withStreamOptions(outbound)`。
+原生调用方如向 XRT 传递 `xnetstreamconfig` 或内嵌该结构的配置，需使用同步后的头文件重新编译。
+
 当前 XRT 快照已包含 TCP 缓冲接口。请使用与 `lib/xrt/upstream.json`
 中版本一致的 SDK，并在构建前校验完整快照。历史声明补丁仅适用于当时的旧版 SDK。
 

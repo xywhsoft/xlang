@@ -1,16 +1,19 @@
 XL6_TEXT_EXPORT(xl6TcpStreamOptionsCreateV1,TCP_STREAM_OPTIONS)
 XL6_TEXT_EXPORT(xl6TcpStreamOptionsDestroyV1,TCP_STREAM_OPTIONS)
 #define XL6_TCP_STREAM_SIZE(Field,Name) XL6_TEXT_EXPORT(xl6TcpStreamOptions##Field##V1,TCP_STREAM_OPTIONS)
+#define XL6_TCP_STREAM_INT(Field,Name) XL6_TEXT_EXPORT(xl6TcpStreamOptions##Field##V1,TCP_STREAM_OPTIONS)
 #define XL6_TCP_STREAM_BOOL(Field,Name) XL6_TEXT_EXPORT(xl6TcpStreamOptions##Field##V1,TCP_STREAM_OPTIONS)
 #define XL6_TCP_LISTEN_INT(Field,Name) XL6_TEXT_EXPORT(xl6TcpListenOptions##Field##V1,TCP_LISTEN_OPTIONS)
 #define XL6_TCP_LISTEN_BOOL(Field,Name) XL6_TEXT_EXPORT(xl6TcpListenOptions##Field##V1,TCP_LISTEN_OPTIONS)
 #include "xl6_tcp_options_fields.inc"
 #undef XL6_TCP_STREAM_SIZE
+#undef XL6_TCP_STREAM_INT
 #undef XL6_TCP_STREAM_BOOL
 #undef XL6_TCP_LISTEN_INT
 #undef XL6_TCP_LISTEN_BOOL
 XL6_TEXT_EXPORT(xl6TcpStreamOptionsConnectTimeoutV1,TCP_STREAM_OPTIONS)
 XL6_TEXT_EXPORT(xl6TcpStreamOptionsReadModeV1,TCP_STREAM_OPTIONS)
+XL6_TEXT_EXPORT(xl6TcpStreamOptionsWithSocketBuffersV1,TCP_STREAM_OPTIONS)
 XL6_TEXT_EXPORT(xl6TcpStreamOptionsWithReadBufferV1,TCP_STREAM_OPTIONS)
 XL6_TEXT_EXPORT(xl6TcpStreamOptionsWithWriteWatermarksV1,TCP_STREAM_OPTIONS)
 XL6_TEXT_EXPORT(xl6TcpStreamOptionsWithConnectTimeoutV1,TCP_STREAM_OPTIONS)

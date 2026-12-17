@@ -10,13 +10,24 @@ void* xl6TcpStreamOptionsCreateV1(void)
 {xnetstreamconfig value;xrtNetStreamConfigInit(&value);return xl6TcpStreamOptionsCopyV1(&value);}
 void xl6TcpStreamOptionsDestroyV1(void* raw){xrtFree(raw);}
 #define XL6_TCP_STREAM_SIZE(Field,Name) uint64_t xl6TcpStreamOptions##Field##V1(const void* raw){return ((const xnetstreamconfig*)raw)->Field;}
+#define XL6_TCP_STREAM_INT(Field,Name) int64_t xl6TcpStreamOptions##Field##V1(const void* raw){return ((const xnetstreamconfig*)raw)->Field;}
 #define XL6_TCP_STREAM_BOOL(Field,Name) bool xl6TcpStreamOptions##Field##V1(const void* raw){return ((const xnetstreamconfig*)raw)->Field;}
 #include "xl6_tcp_options_fields.inc"
 #undef XL6_TCP_STREAM_SIZE
+#undef XL6_TCP_STREAM_INT
 #undef XL6_TCP_STREAM_BOOL
 int64_t xl6TcpStreamOptionsConnectTimeoutV1(const void* raw)
 {uint64_t value=((const xnetstreamconfig*)raw)->ConnectTimeout;return value?xl6TcpOptionsMillisV1(value):-1;}
 int64_t xl6TcpStreamOptionsReadModeV1(const void* raw){return ((const xnetstreamconfig*)raw)->ReadMode;}
+void* xl6TcpStreamOptionsWithSocketBuffersV1(const void* raw,int64_t sendBytes,int64_t receiveBytes)
+{
+    if(!xl6TcpOptionsRangeV1(sendBytes>=0 && sendBytes<=INT_MAX &&
+                             receiveBytes>=0 && receiveBytes<=INT_MAX))return NULL;
+    xnetstreamconfig value=*(const xnetstreamconfig*)raw;
+    value.SendBuffer=(int)sendBytes;
+    value.ReceiveBuffer=(int)receiveBytes;
+    return xl6TcpStreamOptionsCopyV1(&value);
+}
 void* xl6TcpStreamOptionsWithReadBufferV1(const void* raw,uint64_t chunk,uint64_t limit)
 {
     if(!xl6TcpOptionsSizeV1(chunk)||!xl6TcpOptionsSizeV1(limit))return NULL;

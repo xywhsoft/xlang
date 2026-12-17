@@ -2,6 +2,9 @@
 #define XL6_TCP_OPTIONS_ABI_H
 XL6_TEXT_API void* xl6TcpStreamOptionsCreateV1(void);
 XL6_TEXT_API void xl6TcpStreamOptionsDestroyV1(void*);
+XL6_TEXT_API int64_t xl6TcpStreamOptionsSendBufferV1(const void*);
+XL6_TEXT_API int64_t xl6TcpStreamOptionsReceiveBufferV1(const void*);
+XL6_TEXT_API void* xl6TcpStreamOptionsWithSocketBuffersV1(const void*,int64_t,int64_t);
 XL6_TEXT_API uint64_t xl6TcpStreamOptionsReadSizeV1(const void*);
 XL6_TEXT_API uint64_t xl6TcpStreamOptionsReadLimitV1(const void*);
 XL6_TEXT_API uint64_t xl6TcpStreamOptionsWriteHighWaterV1(const void*);

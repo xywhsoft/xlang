@@ -1,4 +1,18 @@
 auto stream = TcpStreamOptions()
+assert stream.sendBuffer == 0 and stream.receiveBuffer == 0
+assert stream.withSocketBuffers(2147483647, 0).sendBuffer == 2147483647
+int rejected = 0
+try
+    stream = stream.withSocketBuffers(-1, 0)
+catch RangeError
+    rejected += 1
+end
+try
+    stream = stream.withSocketBuffers(0, 2147483648)
+catch RangeError
+    rejected += 1
+end
+assert rejected == 2
 int errors = 0
 try
     auto invalid = stream.withReadBuffer(0, 4)
@@ -15,8 +29,10 @@ try
 catch Error
     errors += 1
 end
+// XRT stores milliseconds directly, so INT64_MAX is representable.
+assert stream.withConnectTimeoutMillis(9223372036854775807).connectTimeoutMillis == 9223372036854775807
 try
-    auto invalid = stream.withConnectTimeoutMillis(9223372036854775807)
+    auto invalid = stream.withConnectTimeoutMillis(-2)
 catch Error
     errors += 1
 end

@@ -1,8 +1,12 @@
 func main(...) as int
     NetEngine engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.setTcpSocketBuffers(32768, 32768)
     engine.start()
-    TcpListener listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
-    TcpStream stream = TcpStream(engine, listener.localAddress())
+    auto inbound = TcpStreamOptions().withSocketBuffers(65536, 0)
+    auto bind = TcpListenOptions(NetAddress.loopback(4, 0)).withStreamOptions(inbound)
+    TcpListener listener = TcpListener(engine, bind)
+    auto outbound = TcpStreamOptions().withSocketBuffers(0, 131072)
+    TcpStream stream = TcpStream(engine, listener.localAddress(), outbound)
     assert stream.wait(TcpWait.open, 5000) == NetStatus.ok
     TcpStream peer = listener.accept(5000)
 

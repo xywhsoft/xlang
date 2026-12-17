@@ -2,20 +2,21 @@
 
 `TcpStreamOptions`、`TcpDialOptions`、`TcpListenOptions` 是完整、不可变的
 原生配置值。构造和 with 方法只验证并复制配置，不创建 Engine、Socket、连接
-或线程，不绑定端口，不进行 DNS。它们是 P3 真正传输接入的前置，不是已完成
-Dial／TCP／Server／UDP 接入的替代品。
+或线程，不绑定端口，不进行 DNS。将配置传给连接或监听入口时才应用。
 
 ## 流配置
 
 ```xlang
 auto stream = TcpStreamOptions()
 stream = stream.withReadBuffer(4096, 1048576)
+stream = stream.withSocketBuffers(65536, 0)
 stream = stream.withWriteWatermarks(262144, 65536, 1048576)
 stream = stream.withConnectTimeoutMillis(30000).withKeepAlive(true)
 ```
 
 | 读取属性 | 更新入口 |
 | --- | --- |
+| `sendBuffer`、`receiveBuffer` | `withSocketBuffers(sendBytes, receiveBytes)` |
 | `readSize`、`readLimit` | `withReadBuffer(chunkSize, limit)` |
 | `writeHighWater`、`writeLowWater`、`writeLimit` | `withWriteWatermarks(high, low, limit)` |
 | `connectTimeoutMillis` | `withConnectTimeoutMillis(millis)` |
@@ -23,7 +24,12 @@ stream = stream.withConnectTimeoutMillis(30000).withKeepAlive(true)
 | `noDelay` | `withNoDelay(bool)` |
 | `keepAlive` | `withKeepAlive(bool)` |
 
-容量使用 uint64，进入原生 size_t 前检查可表示范围。chunkSize 必须为正，
+`withSocketBuffers` 设置 TCP 内核发送和接收缓冲区的请求值，单位为字节。
+每个方向独立取值 `0..2147483647`，超出范围抛出 `RangeError`。示例将发送缓冲
+设为 64 KiB，接收缓冲继承建连或开始监听时的引擎默认值。引擎也设为 0 时
+使用操作系统默认值。属性返回配置值，内核可以调整实际容量。
+
+应用层队列容量使用 uint64，进入原生 size_t 前检查可表示范围。chunkSize 必须为正，
 limit 不得小于 chunkSize；写入要求 `0 < high <= limit`、`0 <= low <= high`。
 相关字段一次性更新，避免为了调整水位而被迫经过不合法的中间配置。
 
@@ -66,18 +72,10 @@ withBinding 一次更新完整绑定策略，避免四个可变 setter 产生竞
 
 ## 时间与原生 ABI
 
-语言公开单位统一为毫秒。xlang 当前固定的 TCP 原生快照仍是 uint64 微秒，
-原生零表示无限；独立 XRT 仓库已具有更新的有符号毫秒 ABI，不能整包混用。
-
-本批只引入两个不改变结构布局的校验入口，保留固定 ABI：
-
-- 连接／总超时使用 -1 表示无限；有限值必须为正，乘 1000 前检查溢出。
-- 此固定 ABI 无法表示“有限零超时”，因此显式拒绝零，不把它悄悄变成无限。
-- fallbackDelayMillis 是有限延迟，零保持零，其余非负值检查转换溢出。
-- 从宿主原生配置取得的非整毫秒值，查询时向上取整；配置副本仍保留精确微秒，
-  不把显示单位的舍入写回底层值。
-
-未来升级原生时间 ABI 必须作为显式迁移处理，不能借补函数顺带改变现有布局。
+当前 XRT 与 xlang 均使用有符号 64 位毫秒值。连接超时和拨号总超时接受正数
+或表示无限等待的 `-1`，拒绝 `0` 和小于 `-1` 的值。配置可保存最大值
+`9223372036854775807`，无需先乘以 1000。`fallbackDelayMillis` 是有限延迟，
+接受零和正数。
 
 ## 合同、生命周期和生成代码
 
