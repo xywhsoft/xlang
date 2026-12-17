@@ -5136,7 +5136,7 @@
     },
     {
       "path": "src/xge/core/xge_core.c",
-      "sha256": "b8bb63cf7cd971f9620b3e2312b223e647bf64fbff2b817db229e454faa1ffba"
+      "sha256": "81ca979be352264c2053fdffc4679a12ad952d7bcf75fd7dd9c14cab60c0f72f"
     },
     {
       "path": "src/xge/core/xge_data_lifetime.inl",
@@ -6471,6 +6471,6 @@
       "sha256": "7d503af9ee22d85f752e82cc62732c711a9bad03ed79c68218246b277137aa04"
     }
   ],
-  "sourceManifestSha256": "a0219d2e10c29e72706f108dd5073a671ce1c1a86117065489f750abcf82dafb",
+  "sourceManifestSha256": "aed318f2708c815c6aa76782e67523a804410e6efbdd2e04ad1ab18075339945",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }

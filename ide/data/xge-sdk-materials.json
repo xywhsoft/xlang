@@ -1,7 +1,7 @@
 {
   "format": "xlang-ide-sdk-materials-1",
-  "sourceManifestSha256": "f10831383a6d964242037b018c4e19a138d6ed9bf7ce0f08a22b1b035de091a6",
-  "sdkDllSha256": "e7093802ca8b088acd2ea04fbe63b784d426096795a8e9009d9ca094f4559aac",
+  "sourceManifestSha256": "15216a8967e4747be5aa30f69ba88ffc6d90e329f76e0765c431158fd03cc6e4",
+  "sdkDllSha256": "087fab41c31a91417ca8605bb804db592696efca4021590353749297bc86a8e4",
   "sourceScope": "Public default XGE build, actual compiler dependencies, resources and third-party notices.",
   "translationUnits": [
     "single/xge.c",
@@ -3421,8 +3421,8 @@
     },
     {
       "path": "src/xge/core/xge_core.c",
-      "sha256": "b8bb63cf7cd971f9620b3e2312b223e647bf64fbff2b817db229e454faa1ffba",
-      "size": 56164
+      "sha256": "81ca979be352264c2053fdffc4679a12ad952d7bcf75fd7dd9c14cab60c0f72f",
+      "size": 56206
     },
     {
       "path": "src/xge/core/xge_data_lifetime.inl",
@@ -5027,11 +5027,11 @@
   ],
   "legalDistributionReviewComplete": false,
   "formalRelease": false,
-  "sourceCommit": "0eead22089ae808fe75465cabab42de2be331fe2",
+  "sourceCommit": "413fcc7ebb97a9dd7be7a66b392851d2d527638f",
   "privateCandidate": false,
   "producerEvidence": {
-    "sourceFreezeSha256": "a0219d2e10c29e72706f108dd5073a671ce1c1a86117065489f750abcf82dafb",
-    "sourceBuildReportSha256": "ea089919cee84fa659783a124547d92efa422916a51cbd06f64508e009f6b39f",
+    "sourceFreezeSha256": "aed318f2708c815c6aa76782e67523a804410e6efbdd2e04ad1ab18075339945",
+    "sourceBuildReportSha256": "2d0a5dccd203f22d0a18fdb9515da4205df00398c9d505e430be35d76e3ed2b9",
     "actualBuildTranslationUnits": 146
   }
 }

@@ -4529,6 +4529,16 @@
       "bytes": 1561383,
       "path": "ide/third_party/xge_sdk/extlibs/xrt/xrt.h",
       "reason": "Pinned XRT cf0573f9 and public XGE 0eead220 desktop SDK, SHA-256 450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398"
+    },
+    "5143c2e866153f5465406c72098102e41c68d169": {
+      "bytes": 10918409,
+      "path": "ide/third_party/xge_sdk/xge.dll",
+      "reason": "Pinned XRT cf0573f9 and public XGE 413fcc7e desktop SDK, SHA-256 087fab41c31a91417ca8605bb804db592696efca4021590353749297bc86a8e4"
+    },
+    "cc25a4ef70bd9d230bd0b4dee0c2d70a59650d0e": {
+      "bytes": 4498050,
+      "path": "ide/third_party/xge_sdk/xge.lib",
+      "reason": "Pinned XRT cf0573f9 and public XGE 413fcc7e desktop SDK, SHA-256 b8ed8950425ceaaad043a0a7e6dd250d8c864a41699d30b73d7df2efc2f6bb43"
     }
   }
 }
