@@ -4,6 +4,12 @@ This source package uses the matching `_xge_native` SDK and its single host XRT.
 Version `3.0.0`, package ABI `2`, identifies these language declarations; it does
 not rewrite the engine's own version constants.
 
+A sprite batch accepts only its bound texture. To switch textures, flush any
+pending sprites and call `batch.setTexture(texture)` on the empty batch.
+Textures created during the frame work immediately. Flush nonempty batches
+inside the `xge.run` frame callback, between `xge.begin()` and `xge.nativeEnd()`.
+Calling `xge.begin()` alone does not start the graphics backend.
+
 Methods map directly to the named C symbol. The package contains no C method
 wrappers. For example, `shape.moveTo(x, y)` calls `xgeShapeExMoveTo`; `close()`
 on an owned root uses the common checked lifetime control and its native policy.

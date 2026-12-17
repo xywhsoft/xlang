@@ -1,0 +1,45 @@
+import xge
+
+func main(...) as int
+    xge.init(c_int(320), c_int(240), "sprite batch", c_int(xge.XGE_INIT_OFFSCREEN))
+    auto pixels = Buffer()
+    pixels.resize(32 * 32 * 4, 200)
+    auto texture = xge.createTexture(c_int(32), c_int(32), pixels, c_uint(0))
+    auto batch = xge.createSpriteBatch(texture, c_int(16), c_uint(0))
+    auto r = xge.Rect()
+    r.fW = c_float(32)
+    r.fH = c_float(32)
+    auto white = xge.colorRGBA(255, 255, 255, 255)
+    batch.flush()
+    batch.add(texture, r, r, white)
+    bool rejected = false
+    try
+        batch.flush()
+    catch error
+        rejected = string.contains(error.message, "xge.run")
+    end
+    assert rejected
+    xge.run(func() as c_int
+        xge.begin()
+        batch.flush()
+        batch.clear()
+        auto other = xge.createTexture(c_int(32), c_int(32), pixels, c_uint(0))
+        bool mismatched = false
+        try
+            batch.add(other, r, r, white)
+        catch error
+            mismatched = string.contains(error.message, "setTexture")
+        end
+        assert mismatched
+        batch.setTexture(other)
+        batch.add(other, r, r, white)
+        batch.flush()
+        other.close()
+        xge.nativeEnd()
+        return c_int(1)
+    end)
+    batch.close()
+    texture.close()
+    xge.unit()
+    return 0
+end
