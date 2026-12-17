@@ -4308,7 +4308,7 @@
     },
     {
       "path": "extlibs/xrt/extlibs/xwork/src/work/xwork_schedule.c",
-      "sha256": "e83e02512370d6971063e2952f970f1a96718e4fd1fc595615b12d0738cc9711"
+      "sha256": "f18b6a2a8a5e55d166cd2a8c555d1dc27778d568d178f01c5b32fb433e878d61"
     },
     {
       "path": "extlibs/xrt/extlibs/xwork/src/work/xwork_scheduler.c",
@@ -4316,7 +4316,7 @@
     },
     {
       "path": "extlibs/xrt/extlibs/xwork/src/work/xwork_subagent.c",
-      "sha256": "76d5ef57096651f4adc607cde4968573003dd9124fa8d5baa11d957626010c71"
+      "sha256": "da94af7d4be0747d9d300f18eb2f36bb78b39ecce45cfaa3a8ce6fbd0a1f808c"
     },
     {
       "path": "extlibs/xrt/extlibs/xwork/src/work/xwork_task.c",
@@ -4648,7 +4648,7 @@
     },
     {
       "path": "extlibs/xrt/include/xrt/tcp.h",
-      "sha256": "bd90431790c38c021d11952eb31ccdd7643762502354346c5883e086dc52893a"
+      "sha256": "dd9cc50054a7701e1959f9249cb1715a1949b1dbfe52a1bde2e6457642b96f78"
     },
     {
       "path": "extlibs/xrt/include/xrt/tcp_server.h",
@@ -4752,11 +4752,11 @@
     },
     {
       "path": "extlibs/xrt/upstream.json",
-      "sha256": "a598c0657eb2aa0ffd9bb4b3076847d2da7560a3d8db6c6fe498a8d973a1bca6"
+      "sha256": "af2a03e5a943fca2825c0b307dfcb7da70f67b84d94680e00925d5147f24750e"
     },
     {
       "path": "extlibs/xrt/xrt.h",
-      "sha256": "00cac2f4fd9d868b2cd3d60ba038065a45a21fc8d6393c9031c0087837345f98"
+      "sha256": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862"
     },
     {
       "path": "extlibs/xrt/xrt_config.h",
@@ -4764,7 +4764,7 @@
     },
     {
       "path": "extlibs/xrt/xrt_decl.h",
-      "sha256": "0b0f89455a197d623c6489b6ef5102d71ccc141201f7bb2657e9add630562a05"
+      "sha256": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398"
     },
     {
       "path": "extlibs/zstd/LICENSE",
@@ -5312,7 +5312,7 @@
     },
     {
       "path": "src/xge/render/xge_sprite.c",
-      "sha256": "d3b6bece7708a058f0abfba7775a4211d882fb922f7ead0606489716724a9aa2"
+      "sha256": "37a4f78ae65d3b81e4d7ddc86310f068a71048c984617b2c7c352e84f9bc80d8"
     },
     {
       "path": "src/xge/render/xge_svg.c",
@@ -6008,7 +6008,7 @@
     },
     {
       "path": "src/xui/core/xui_proxy_xge.c",
-      "sha256": "596e9188e0b592c310be55b69d55167ec680f4129b94b7e5bcf16c5a3beab347"
+      "sha256": "3deacf7419d75f27c9e5b509abf55dd198021a9994b6a32afe0d82ca628fc463"
     },
     {
       "path": "src/xui/core/xui_proxy_xge_shape_paint.inl",
@@ -6471,6 +6471,6 @@
       "sha256": "7d503af9ee22d85f752e82cc62732c711a9bad03ed79c68218246b277137aa04"
     }
   ],
-  "sourceManifestSha256": "cfc07ac5c9625018144e645f3757d712dd0322441d0cc7cc6ca5b1e03e177a66",
+  "sourceManifestSha256": "a0219d2e10c29e72706f108dd5073a671ce1c1a86117065489f750abcf82dafb",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }

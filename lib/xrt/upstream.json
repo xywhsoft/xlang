@@ -1,7 +1,7 @@
 {
-  "revision": "99c6e755dce5139217347fa0a7a51871a17b981e",
+  "revision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
   "dirty": false,
-  "sourceSha256": "cd88d3e242752cd8088d11a1daa12c0be7e9ba55899553a9707cebe46843ed4b",
+  "sourceSha256": "e5f0b8a346ffabd8eb5cac668cc2ef903791e7fe5d559f0d6b943c85835dfbaf",
   "checks": [
     {
       "tool": "check_release_maturity.py",

@@ -26219,6 +26219,10 @@ typedef struct xnetstreamconfig {
 	xnetstreamreadmode ReadMode;
 	bool NoDelay;
 	bool KeepAlive;
+	/* Kernel TCP buffers in bytes. Zero inherits that direction from the
+	 * engine. Listeners snapshot these options before bind and accept. */
+	int SendBuffer;
+	int ReceiveBuffer;
 } xnetstreamconfig;
 
 
@@ -46548,6 +46552,7 @@ void __xrtErrorSetType(void);
 
 /* 无分配地设置非法值错误。 */
 void __xrtErrorSetValue(void);
+void __xrtErrorSetValueCycle(void);
 
 
 
@@ -54827,7 +54832,13 @@ struct xnetstream {
 	xnetengine* Engine;
 	xnetworker* Worker;
 	xnetsocket Socket;
-	xnetstreamconfig Config;
+	/* Socket options have already been applied. Keep only live stream state. */
+	struct {
+		size_t ReadSize, ReadLimit;
+		size_t WriteHighWater, WriteLowWater, WriteLimit;
+		int64 ConnectTimeout;
+		xnetstreamreadmode ReadMode;
+	} Config;
 	xnetstreamevents Events;
 	xatomicptr Data;
 	#if defined(XRT_FEATURE_NET_TCP_WRITE_PROGRESS)
@@ -57917,7 +57928,7 @@ const xnetstreamevents* __xrtTlsStreamTransportEventTable(void);
 
 /* 验证 TCP 队列硬上限能够容纳 TLS 会话的最大发送队列。 */
 bool __xrtTlsStreamLimits(
-	const xnetstreamconfig* pTransport,
+	size_t writeLimit,
 	const xtlssession* pSession
 );
 
@@ -70230,6 +70241,7 @@ static xerror __xrtPermissionErrorStatic = XRT_STATIC_ERROR(XERR_PERMISSION, 1, 
 static xerror __xrtProtocolErrorStatic = XRT_STATIC_ERROR(XERR_PROTOCOL, 1, "xrt.core", "protocol", "protocol contract was violated");
 static xerror __xrtInvalidArgumentError = XRT_STATIC_ERROR(XERR_ARGUMENT, 1, "xrt.core", "validate", "invalid argument");
 static xerror __xrtTypeError = XRT_STATIC_ERROR(XERR_TYPE, 1, "xrt.core", "type", "value has an incompatible type");
+static xerror __xrtValueCycleError = XRT_STATIC_ERROR(XERR_VALUE, 1, "xrt.core", "value", "storing this value would create a reference cycle");
 static xerror __xrtValueError = XRT_STATIC_ERROR(XERR_VALUE, 1, "xrt.core", "value", "value is not valid for this operation");
 static xerror __xrtInvalidStateError = XRT_STATIC_ERROR(XERR_STATE, 1, "xrt.core", "state", "operation is not valid in the current state");
 static xerror __xrtSizeOverflowError = XRT_STATIC_ERROR(XERR_RANGE, 1, "xrt.memory", "size", "memory size overflow");
@@ -70811,6 +70823,11 @@ void __xrtErrorSetType(void)
 void __xrtErrorSetValue(void)
 {
 	__xrtErrorSetOwned(&__xrtValueError);
+}
+
+void __xrtErrorSetValueCycle(void)
+{
+	__xrtErrorSetOwned(&__xrtValueCycleError);
 }
 
 
@@ -114888,7 +114905,7 @@ static bool __xrtValuePrepareStore(xvalue* pTarget, const xvalue* pItem)
 		0
 	);
 	if ( Result == XVALUE_CONTAINS_YES ) {
-		__xrtErrorSetValue();
+		__xrtErrorSetValueCycle();
 	}
 	return Result == XVALUE_CONTAINS_NO;
 }
@@ -115223,7 +115240,7 @@ bool __xrtValueContainerCommit(xvalue* pTarget, xvalue* pPrepared)
 	/* 提交会改变目标外壳指向，必须额外拒绝准备图对该外壳的引用。 */
 	Result = __xrtValueContainsGraph(pPrepared, NULL, pTarget, NULL, 0);
 	if ( Result == XVALUE_CONTAINS_YES ) {
-		__xrtErrorSetValue();
+		__xrtErrorSetValueCycle();
 		return false;
 	}
 	if ( Result == XVALUE_CONTAINS_ERROR ) {
@@ -117344,7 +117361,7 @@ XRT_API xvalueobjectfieldsresultv1 xrtValueObjectFieldsCommitV2(
 			ppFields[i]->Receiver, ppFields, iCount
 		);
 		if (Cycle != XVALUE_CONTAINS_NO) {
-			if (Cycle == XVALUE_CONTAINS_YES) __xrtErrorSetValue();
+			if (Cycle == XVALUE_CONTAINS_YES) __xrtErrorSetValueCycle();
 			goto done;
 		}
 	}
@@ -165209,7 +165226,8 @@ static void __xrtNetStreamEventError(
 bool __xrtNetStreamConfigValid(const xnetstreamconfig* pConfig)
 {
 	if ( (pConfig->ConnectTimeout < XRT_WAIT_FOREVER) ||
-        (pConfig->ReadSize == 0) ||
+		 (pConfig->SendBuffer < 0) || (pConfig->ReceiveBuffer < 0) ||
+		 (pConfig->ReadSize == 0) ||
 		 (pConfig->ReadLimit < pConfig->ReadSize) ||
 		 (pConfig->ReadMode > XNET_STREAM_READ_PROBE) ||
 		 (pConfig->WriteLimit == 0) ||
@@ -167625,7 +167643,13 @@ static xnetstream* __xrtNetStreamCreate(
 	pStream->Engine = pEngine;
 	pStream->Worker = pWorker;
 	pStream->Socket = Socket;
-	pStream->Config = *pConfig;
+	pStream->Config.ReadSize = pConfig->ReadSize;
+	pStream->Config.ReadLimit = pConfig->ReadLimit;
+	pStream->Config.WriteHighWater = pConfig->WriteHighWater;
+	pStream->Config.WriteLowWater = pConfig->WriteLowWater;
+	pStream->Config.WriteLimit = pConfig->WriteLimit;
+	pStream->Config.ConnectTimeout = pConfig->ConnectTimeout;
+	pStream->Config.ReadMode = pConfig->ReadMode;
 	if ( pEvents != NULL ) {
 		pStream->Events = *pEvents;
 	}
@@ -167731,6 +167755,15 @@ static void __xrtNetStreamStartConnect(
 
 
 /* 应用 TCP Stream 常用 Socket 选项。 */
+static uint64 __xrtNetStreamTcpBuffers(xnetengine* pEngine, const xnetstreamconfig* pConfig)
+{
+	/* Take one coherent snapshot even when just one direction is overridden. */
+	uint64 defaults = xrtAtomic64Load(&pEngine->TcpSocketBuffers, XMEMORY_ACQUIRE);
+	uint32 send = pConfig->SendBuffer ? (uint32)pConfig->SendBuffer : (uint32)(defaults >> 32);
+	uint32 receive = pConfig->ReceiveBuffer ? (uint32)pConfig->ReceiveBuffer : (uint32)defaults;
+	return ((uint64)send << 32) | receive;
+}
+
 static bool __xrtNetStreamSocketOptions(
 	xnetsocket Socket,
 	const xnetstreamconfig* pConfig
@@ -167816,8 +167849,7 @@ static xnetstream* __xrtNetStreamConnectCreate(
 	if ( Socket == NULL ) {
 		return NULL;
 	}
-	if ( !__xrtNetSocketApplyTcpBuffers(Socket,
-		xrtAtomic64Load(&pEngine->TcpSocketBuffers, XMEMORY_ACQUIRE)) ||
+	if ( !__xrtNetSocketApplyTcpBuffers(Socket, __xrtNetStreamTcpBuffers(pEngine, &Config)) ||
 		!__xrtNetStreamSocketOptions(Socket, &Config) ) {
 		pError = xrtTakeError();
 		(void)xrtNetSocketClose(Socket);
@@ -170533,8 +170565,7 @@ static xnetlistener* __xrtNetListen(
 	if ( Socket == NULL ) {
 		return NULL;
 	}
-	Socket->TcpListenerBuffers = xrtAtomic64Load(
-		&pEngine->TcpSocketBuffers, XMEMORY_ACQUIRE);
+	Socket->TcpListenerBuffers = __xrtNetStreamTcpBuffers(pEngine, &Config.Stream);
 	if ( !__xrtNetSocketApplyTcpBuffers(Socket, Socket->TcpListenerBuffers) ||
 		(Config.ReuseAddress && !xrtNetSocketSet(
 		Socket,
@@ -204807,7 +204838,7 @@ void __xrtTlsStreamTransportFailed(
 
 /* 验证 TCP 硬上限可以原子容纳 TLS 整条密文队列。 */
 bool __xrtTlsStreamLimits(
-	const xnetstreamconfig* pTransport,
+	size_t writeLimit,
 	const xtlssession* pSession
 )
 {
@@ -204816,7 +204847,7 @@ bool __xrtTlsStreamLimits(
 	);
 
 	if ( (pLimits == NULL) ||
-		(pTransport->WriteLimit < pLimits->SendLimit) ) {
+		(writeLimit < pLimits->SendLimit) ) {
 		__xrtTlsStreamSetError(
 			XERR_RANGE,
 			XTLS_ERROR_LIMIT,
@@ -204994,7 +205025,7 @@ static xtlsstream* __xrtTlsStreamConnect(
 	if ( pSession == NULL ) {
 		return NULL;
 	}
-	if ( !__xrtTlsStreamLimits(&Transport, pSession) ) {
+	if ( !__xrtTlsStreamLimits(Transport.WriteLimit, pSession) ) {
 		xrtTlsSessionDestroy(pSession);
 		return NULL;
 	}
@@ -205125,7 +205156,7 @@ static bool __xrtTlsStreamAttach(
 		);
 		return false;
 	}
-	if ( !__xrtTlsStreamLimits(&pTransport->Config, pSession) ) {
+	if ( !__xrtTlsStreamLimits(pTransport->Config.WriteLimit, pSession) ) {
 		return false;
 	}
 	pPool = xrtNetWorkerBufPool(pTransport->Worker);
@@ -205284,7 +205315,7 @@ static bool __xrtTlsStreamAccept(
 	if ( pSession == NULL ) {
 		return false;
 	}
-	if ( !__xrtTlsStreamLimits(&pTransport->Config, pSession) ) {
+	if ( !__xrtTlsStreamLimits(pTransport->Config.WriteLimit, pSession) ) {
 		xrtTlsSessionDestroy(pSession);
 		return false;
 	}
@@ -274016,7 +274047,7 @@ static xtlsdial* __xrtTlsDialStart(
 		__xrtNetEngineObjectRelease(pEngine);
 		return NULL;
 	}
-	if ( !__xrtTlsStreamLimits(&Config.Transport.Stream, pSession) ) {
+	if ( !__xrtTlsStreamLimits(Config.Transport.Stream.WriteLimit, pSession) ) {
 		xrtTlsSessionDestroy(pSession);
 		__xrtNetEngineObjectRelease(pEngine);
 		return NULL;
@@ -274716,7 +274747,7 @@ static xtlsdial* __xrtTlsDialOwnedStart(xnetengine* engine, xnetresolver* resolv
 	xtlsclientconfig client; xrtTlsClientConfigInit(&client); if (tls) client = *tls;
 	if (cfg.ServerNameFromHost && !client.ServerName.Size) { client.ServerName.Data = host; client.ServerName.Size = strlen(host); }
 	d->OwnedSession = xrtTlsClientCreate(&client, NULL);
-	bool ready = d->OwnedSession && __xrtTlsStreamLimits(&cfg.Transport.Stream, d->OwnedSession);
+	bool ready = d->OwnedSession && __xrtTlsStreamLimits(cfg.Transport.Stream.WriteLimit, d->OwnedSession);
 	if (ready && cfg.Timeout) {
 		bool held = xrtTlsDialRef(d) != NULL;
 		/* The pinned wait ABI declares an absolute xdeadline; native Schedule

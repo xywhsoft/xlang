@@ -1,7 +1,7 @@
 {
   "format": "xlang-ide-sdk-materials-1",
-  "sourceManifestSha256": "8c9a6c878b0d1fa988969756492c2502aa95a4806adfe7889e578e718ac8756d",
-  "sdkDllSha256": "2d7f15817fb80172c813150e9691e38a881fca05e7fc414301e35fc852e08a4a",
+  "sourceManifestSha256": "f10831383a6d964242037b018c4e19a138d6ed9bf7ce0f08a22b1b035de091a6",
+  "sdkDllSha256": "e7093802ca8b088acd2ea04fbe63b784d426096795a8e9009d9ca094f4559aac",
   "sourceScope": "Public default XGE build, actual compiler dependencies, resources and third-party notices.",
   "translationUnits": [
     "single/xge.c",
@@ -3281,8 +3281,8 @@
     },
     {
       "path": "extlibs/xrt/xrt.h",
-      "sha256": "00cac2f4fd9d868b2cd3d60ba038065a45a21fc8d6393c9031c0087837345f98",
-      "size": 9431098
+      "sha256": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862",
+      "size": 9432620
     },
     {
       "path": "extlibs/xrt/xrt_config.h",
@@ -3631,8 +3631,8 @@
     },
     {
       "path": "src/xge/render/xge_sprite.c",
-      "sha256": "d3b6bece7708a058f0abfba7775a4211d882fb922f7ead0606489716724a9aa2",
-      "size": 6396
+      "sha256": "37a4f78ae65d3b81e4d7ddc86310f068a71048c984617b2c7c352e84f9bc80d8",
+      "size": 6977
     },
     {
       "path": "src/xge/render/xge_svg.c",
@@ -4501,8 +4501,8 @@
     },
     {
       "path": "src/xui/core/xui_proxy_xge.c",
-      "sha256": "596e9188e0b592c310be55b69d55167ec680f4129b94b7e5bcf16c5a3beab347",
-      "size": 135634
+      "sha256": "3deacf7419d75f27c9e5b509abf55dd198021a9994b6a32afe0d82ca628fc463",
+      "size": 136096
     },
     {
       "path": "src/xui/core/xui_proxy_xge_shape_paint.inl",
@@ -5027,11 +5027,11 @@
   ],
   "legalDistributionReviewComplete": false,
   "formalRelease": false,
-  "sourceCommit": "68ed1e1e6dbdd006217fb429bbe99ba787c33110",
+  "sourceCommit": "0eead22089ae808fe75465cabab42de2be331fe2",
   "privateCandidate": false,
   "producerEvidence": {
-    "sourceFreezeSha256": "cfc07ac5c9625018144e645f3757d712dd0322441d0cc7cc6ca5b1e03e177a66",
-    "sourceBuildReportSha256": "009a322bdb172c888ba70c787564c05cc1268392fb2831bbc97d4799fb82e315",
+    "sourceFreezeSha256": "a0219d2e10c29e72706f108dd5073a671ce1c1a86117065489f750abcf82dafb",
+    "sourceBuildReportSha256": "ea089919cee84fa659783a124547d92efa422916a51cbd06f64508e009f6b39f",
     "actualBuildTranslationUnits": 146
   }
 }

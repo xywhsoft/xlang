@@ -28684,6 +28684,10 @@ typedef struct xnetstreamconfig {
 	xnetstreamreadmode ReadMode;
 	bool NoDelay;
 	bool KeepAlive;
+	/* Kernel TCP buffers in bytes. Zero inherits that direction from the
+	 * engine. Listeners snapshot these options before bind and accept. */
+	int SendBuffer;
+	int ReceiveBuffer;
 } xnetstreamconfig;
 
 
