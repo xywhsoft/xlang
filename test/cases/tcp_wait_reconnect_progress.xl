@@ -1,0 +1,48 @@
+// A wait on one stream must let the same engine accept and serve other clients.
+func replyAfterHandshake(NetEngine engine, TcpListener gateway, TcpStream reply) as func() as int
+    return func() as int
+        time.sleep(35)
+        auto client = TcpStream(engine, gateway.localAddress())
+        assert client.wait(TcpWait.open, 3000) == NetStatus.ok
+        auto peer = gateway.accept(3000)
+        assert peer.send(b"K") == NetStatus.ok
+        assert client.recv(1, 3000) == b"K"
+        peer.close()
+        client.close()
+        assert reply.send(b"X") == NetStatus.ok
+        reply.close()
+        return 0
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto gateway = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto runner = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto old = TcpStream(engine, runner.localAddress())
+    auto first = runner.accept(3000)
+    assert old.wait(TcpWait.open, 3000) == NetStatus.ok
+    first.close()
+    assert old.wait(TcpWait.readable, 3000) == NetStatus.closed
+
+    // Keep the closed stream alive across reconnect, as in a pooled client.
+    TcpStream? next = tcp.connect(engine, runner.localAddress())
+    if next == null then return 1 end
+    TcpStream fresh = next
+    auto active = runner.accept(3000)
+    assert fresh.wait(TcpWait.open, 3000) == NetStatus.ok
+    assert fresh.wait(TcpWait.readable, 25) == NetStatus.timeout
+    auto worker = thread(replyAfterHandshake(engine, gateway, active))
+    assert fresh.wait(TcpWait.readable, 5000) == NetStatus.ok
+    assert fresh.recv(1, 3000) == b"X"
+    assert fresh.wait(TcpWait.readable, 3000) == NetStatus.closed
+    assert worker.waitTimeout(3000) and worker.wait() and worker.exitCode() == 0
+    fresh.close()
+    old.close()
+    gateway.close()
+    runner.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

@@ -18,8 +18,9 @@
 同步超时单位为毫秒，-1 表示无限等待，0 表示真实的立即期限。
 对于已打开的流，`wait(TcpWait.readable, 0)` 可以立即看到已进入接收缓冲区的数据。
 仍待 Worker 处理的网络事件可能超出这次立即期限。
-读循环应在 `NetStatus.closed` 时结束，并根据自己的期限决定是否重试 `NetStatus.timeout`。
-XRT 内部期限 ABI 仍为固定快照的 uint64 微秒／xdeadline，不混用上游新的 double 毫秒布局。
+对端正常关闭时，先读取缓冲区中剩余的数据。读完后，`wait(TcpWait.readable, ...)`
+返回 `NetStatus.closed`，此时应退出读循环。只有 `NetStatus.timeout` 才按剩余期限
+决定是否重试。对已经关闭的流反复调用 `wait` 会立即返回。
 同步方法保留 XRT 的同 Worker 阻塞拒绝规则；异步语言工作线程不应执行长时间同步阻塞。
 
 ## 生命周期与取消
