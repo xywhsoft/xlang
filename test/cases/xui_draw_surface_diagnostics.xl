@@ -1,0 +1,43 @@
+import xge
+import xui
+
+func main(...) as int
+    xge.init(c_int(320), c_int(240), "draw surface", c_int(xge.XGE_INIT_OFFSCREEN))
+    auto proxy = xui.createProxy()
+    auto ctx = xui.create(proxy)
+    auto surface = proxy.createSurfaceRGBA(c_int(32), c_int(32), flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto standard = xui.create()
+    auto owned = standard.createSurfaceRGBA(c_int(32), c_int(32), flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto r = xui.Rect()
+    r.fW = c_int(32)
+    r.fH = c_int(32)
+    xge.run(func() as c_int
+        xge.begin()
+        auto flags = c_uint(xui.XUI_SURFACE_DRAW_SCREEN_SPACE)
+        bool rejected = false
+        try
+            ctx.drawSurface(surface, r, r, c_uint(0xFFFFFFFF), flags)
+        catch error
+            rejected = string.contains(error.message, "proxy.drawSurface")
+        end
+        assert rejected
+        proxy.drawSurface(surface, r, r, c_uint(0xFFFFFFFF), flags)
+        rejected = false
+        try
+            standard.drawSurface(surface, r, r, c_uint(0xFFFFFFFF), flags)
+        catch error
+            rejected = string.contains(error.message, "default XGE proxy")
+        end
+        assert rejected
+        standard.drawSurface(owned, r, r, c_uint(0xFFFFFFFF), flags)
+        xge.nativeEnd()
+        return c_int(1)
+    end)
+    owned.close()
+    standard.close()
+    surface.close()
+    ctx.close()
+    proxy.close()
+    xge.unit()
+    return 0
+end

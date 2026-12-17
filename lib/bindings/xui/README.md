@@ -8,7 +8,10 @@ Use `xui.create()` for an application with the default XGE backend. Its
 `Context` provides `loadFont`, `createSurfaceRGBA`, `clearSurface`, and
 `drawSurface`. A font or surface keeps its backend alive until its final
 owner closes it. Release those resources before calling `xge.unit()`.
-Use `xui.create(proxy)` for a supplied backend.
+For a supplied backend, use `xui.create(proxy)` and keep the proxy alive.
+Create and draw its surfaces with `proxy.createSurfaceRGBA(...)` and
+`proxy.drawSurface(...)`. The context methods require the default backend
+created by `xui.create()` and a surface belonging to that same backend.
 
 Use `TableView.setMergeSpans(spans)` to copy an array of `TableViewMergeSpan`
 records. `iRow` and `iColumn` are zero-based model coordinates. `iRowSpan`
