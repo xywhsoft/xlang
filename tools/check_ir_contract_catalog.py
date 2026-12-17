@@ -6,6 +6,7 @@ import os
 import subprocess
 import time
 from generate_ir_contract_catalog import schema, compile_declarations, generate
+from runtime_layout import runtime_directory
 
 
 def main():
@@ -94,9 +95,10 @@ int main(void){
 '''
     source = out / "compare.c"
     source.write_text(prefix, encoding="utf-8", newline="\n")
+    sdk = runtime_directory(root)
     flags = ["-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-I" + str(root),
              "-I" + str(root / "src"), "-I" + str(root / "src/ir"),
-             "-I" + str(root / "release"), "-I" + str(root / "release/include")]
+             "-I" + str(sdk), "-I" + str(sdk / "include")]
     report = dict(complete=False, stats=stats, runs=[])
 
     def run(name, catalog, valid):
