@@ -1,27 +1,27 @@
 {
   "schema": 1,
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "primaryDirectory": "D:/GIT/x-lang",
   "localXgeReleaseBuild": {
-    "date": "2026-12-16",
+    "date": "2026-12-17",
     "configuration": "Release",
     "cLspEnabled": true,
-    "provenance": "dev/release-materials/provenance/xge-xrt21-release-20261216.json",
-    "provenanceSha256": "9fecb509817ecf3ecaf7b92b5165bfaef43f7b68dfe70ae5b12efad5265759a5",
-    "xgeSdkSha256": "2d7f15817fb80172c813150e9691e38a881fca05e7fc414301e35fc852e08a4a",
-    "xrtRevision": "99c6e755dce5139217347fa0a7a51871a17b981e",
+    "provenance": "dev/release-materials/provenance/xlang-xrt-xge-review-20261217.json",
+    "provenanceSha256": "00f13f273d64b78bb13e5ecc69142d795b96e4664aeb8e26d15c2a29fdd257e0",
+    "xgeSdkSha256": "087fab41c31a91417ca8605bb804db592696efca4021590353749297bc86a8e4",
+    "xrtRevision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
     "externalPublishPerformed": false
   },
   "localXrtCompiler": {
-    "date": "2026-12-16",
-    "revision": "99c6e755dce5139217347fa0a7a51871a17b981e",
+    "date": "2026-12-17",
+    "revision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
     "version": "2.1.0",
     "platforms": [
       "win_x64",
       "linux_x64"
     ],
-    "provenance": "dev/release-materials/provenance/xlang-xrt-99c6e755-20261216.json",
-    "provenanceSha256": "9af4b36e8e3e5f644c4f05a38272f2114ab2815710ef34185015079d8eea214f",
+    "provenance": "dev/release-materials/provenance/xlang-xrt-xge-review-20261217.json",
+    "provenanceSha256": "00f13f273d64b78bb13e5ecc69142d795b96e4664aeb8e26d15c2a29fdd257e0",
     "externalPublishPerformed": false
   },
   "localXuiToolbox": {

@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "date": "2026-12-17",
+  "status": "passed",
+  "externalPublishPerformed": false,
+  "scope": "Local Windows and Linux x64 compiler, runtime, XGE packages and matched Windows desktop SDK. IDE executable and language servers retained.",
+  "xlang": {
+    "sourceCommit": "c9dc521573bbdd6956463e8c001322678a93d944",
+    "configuration": "Release",
+    "releaseFileSha256": {
+      "release/win_x64/xl.exe": "0340a19beb2f03444fc3ae0563e6a22c98738d8a32d7e8ef39e8b7f74dc8def2",
+      "release/win_x64/xl.dll": "f66df3d61387a19df0f64e5027bb971a2385a3da912bb2b7738bb08a286cbb86",
+      "release/win_x64/xlc.dll": "52d156e545c8a67cd97b7d267149171a5cfd0210e2d9c29e675dbdf29e8fe8de",
+      "release/win_x64/xl.def": "6616fc5b9fbf951a350047e24539616ca5dfcea59d442f479ba5ae2805d716ef",
+      "release/win_x64/xlc.def": "aedbb27fe4cb3306df7c2cf5a3e6c3adfbff2e6a15367886e8bf861a810332a7",
+      "release/win_x64/xge.dll": "087fab41c31a91417ca8605bb804db592696efca4021590353749297bc86a8e4",
+      "release/linux_x64/xl": "6cc64e6d69a2733d71188df86af338a3360100b61124655d10a9fbf546123ab8",
+      "release/linux_x64/libxl.so": "a421c75f91e1000c5f101cc5225faec58cecf32182eac6328fd9ca40d85b96d7",
+      "release/linux_x64/libxlc.so": "bdc653610ea870c305f1af2cc2e1d98d9c4a86dd31b6d9c08158c7069b851422",
+      "release/win_x64/include/xrt.h": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862",
+      "release/win_x64/include/xrt_decl.h": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+      "release/win_x64/include/xl6_tcp_options_abi.h": "edfcb764237c2e85dc6690711e172e812c46f9a2eda315641080ebc2235d9914",
+      "release/linux_x64/include/xrt.h": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862",
+      "release/linux_x64/include/xrt_decl.h": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+      "release/linux_x64/include/xl6_tcp_options_abi.h": "edfcb764237c2e85dc6690711e172e812c46f9a2eda315641080ebc2235d9914"
+    }
+  },
+  "xrt": {
+    "sourceCommit": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+    "version": "2.1.0",
+    "sourceClean": true,
+    "abiNote": "Rebuild C consumers of xnetstreamconfig and embedding structures. Zero kernel buffer settings inherit the engine defaults."
+  },
+  "xge": {
+    "sourceCommit": "413fcc7ebb97a9dd7be7a66b392851d2d527638f",
+    "desktopSdkSha256": "087fab41c31a91417ca8605bb804db592696efca4021590353749297bc86a8e4",
+    "packages": {
+      "linux-debug-host": {
+        "path": "linux_x64/profiles/xge-debug/host",
+        "nativeSha256": "94c318640dab89bb43ac2fb4624b0708302a5b1e90ef403651ce549273e319b9",
+        "manifestSha256": "4154f92f7ac796b423226e21fdc3bcba72ac5d48ecaf896324b83762492a90a4"
+      },
+      "linux-debug-static": {
+        "path": "linux_x64/profiles/xge-debug/static",
+        "nativeSha256": "ff4e1c9e4f6a87ea88f06861a469902470a7292c44f914ebca01eb6546653473",
+        "manifestSha256": "5003f61ed8bfbbaa529b6bdf1a480a423fa0c9da1b379b20abde4920fcbab868"
+      },
+      "linux-egl-host": {
+        "path": "linux_x64/profiles/xge-egl/host",
+        "nativeSha256": "e1940c28bc80e85c41360c8f42aecceffc13866b0b98c6e91ed307c5924b16f8",
+        "manifestSha256": "7e35907b9fc8f40bd3e5f87ae4cc07ac7629605633eb3d0cf85a801a0c6b9e28"
+      },
+      "linux-egl-static": {
+        "path": "linux_x64/profiles/xge-egl/static",
+        "nativeSha256": "d1e71361e5ea71f090469f19b39a1b43fcf7342afa194a4829fb7a67ef634ae7",
+        "manifestSha256": "c978d57ac5d06431bc3afcea71cd90d016e6877bff51642a69b1cbca018434a5"
+      },
+      "linux-host": {
+        "path": "linux_x64/extlibs",
+        "nativeSha256": "8f77766e90de5143ada7048485a54a78ff159f7808540034501134a230f3a4db",
+        "manifestSha256": "79f45965f3cb57dcfa69d278633dacea03cef1bdf6dc366687757ac0237e9028"
+      },
+      "linux-static": {
+        "path": "linux_x64/static/xge3/packages",
+        "nativeSha256": "e69b4ca9289c70ecb4d8427d842f784dbf8706b84be0b0e6814404eab6a7c199",
+        "manifestSha256": "9fa4abc979b7d040b9d7daa5af80b3127b0484656ca139acc71186ed18391232"
+      },
+      "win-debug-host": {
+        "path": "win_x64/profiles/xge-debug/host",
+        "nativeSha256": "3be1ab67b8dd813cbe59a9daa3328a458c6d1201966562fa099bf640576eb862",
+        "manifestSha256": "b2f852fe79ed071b399d0023a6c5cceee09ba435eade817362693712615727a3"
+      },
+      "win-debug-static": {
+        "path": "win_x64/profiles/xge-debug/static",
+        "nativeSha256": "20732e5a9a955de7828ed09cf50f4c53bef409488a57537282ecf302c330fcb5",
+        "manifestSha256": "d21ed7395ec81b653664f0e72fe8b728790f2ba813f8b36d8dea8388426a0f70"
+      },
+      "win-host": {
+        "path": "win_x64/extlibs",
+        "nativeSha256": "8dbcbf5df5d28cce072e688cff681fc554fe766c61a7bc798a4728607610600c",
+        "manifestSha256": "e7f4bbc49dd226ca9b3c86504c83da20fc109295d7f7b50d3294d9543adc90b9"
+      },
+      "win-static": {
+        "path": "win_x64/static/xge3/packages",
+        "nativeSha256": "d6c7c5e8fe33e06be47097a584d5115bac67ddaa04ded1d96cbd87c95afcf5b7",
+        "manifestSha256": "7a99acd222e450a19765b941d11c708c33d972af29234725889f020d61472efd"
+      }
+    }
+  },
+  "checks": {
+    "installed": {
+      "win-installed": 77,
+      "linux-installed": 77,
+      "win-graphics": 13,
+      "linux-graphics": 13
+    },
+    "nativeXrtWindows": {
+      "value": 9,
+      "tcp": 11,
+      "tls": 12
+    },
+    "irContracts": 3715,
+    "irNegativeControls": 2,
+    "windowsIdeHidden": [
+      "workspace",
+      "compact",
+      "file"
+    ],
+    "windowsAuditJitAndAot": [
+      "F82",
+      "F57-deferred",
+      "F60-matched",
+      "F90",
+      "F90-default",
+      "F74-concurrent",
+      "F74-eof"
+    ],
+    "reconnectRounds": 60,
+    "linuxGraphics": "Xvfb with software GL"
+  },
+  "limitations": [
+    "The historical full server hang was not reproduced with the old service. FIN and concurrent progress were tested on loopback.",
+    "Pipe behavior is unchanged."
+  ]
+}
