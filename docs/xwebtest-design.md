@@ -1,0 +1,222 @@
+# xwebtest 浏览器自动化测试设计
+
+**设计草案，尚未实现。** 下文的包名、API、配置和验收指标均为建议。目标是在 xlang 中直接编写、调试和批量运行浏览器端到端测试。开发者可以只使用浏览器库，也可以把用例交给运行器，在 IDE 和 CI 中查看相同的结果。
+
+## 1. 先验收一个会重绘的购物车
+
+测试页从空购物车开始。页面加载后短暂显示遮罩，按钮启用前会重新渲染。点击一次会提交一次请求，响应返回后整个计数节点会被替换。以下用例应稳定通过，服务端计数必须恰好增加一次。移除按钮、保留遮罩和复制按钮应得到三种可区分的失败。
+
+```xlang
+from xwebtest import expect
+from xwebtest.runner import Suite, TestContext
+
+async func addOne(TestContext t)
+    auto page = t.page
+    await page.goto("/cart")
+    auto count = page.getByTestId("cart-count")
+    await expect(count).toHaveText("0")
+    await page.getByRole("button", "加入购物车").click()
+    await expect(count).toHaveText("1")
+end
+
+func main(...) as int
+    auto suite = Suite()
+    suite.add("cart.add-one", addOne)
+    return suite.run()
+end
+```
+
+这里的 `count` 保存查询条件。即使页面替换了节点，第二个断言也会读取新节点。测试作者无需插入固定延时，也无需管理浏览器进程。运行器从项目配置读取 `baseURL`，为每次执行创建独立上下文和页面。测试站点另按用例执行 ID 隔离购物车数据。
+
+### 兼容目标
+
+先支持 Windows x64 上的 Chrome for Testing，随后验证 Edge 与 Linux x64。CI 固定浏览器版本和测试环境，开发机允许显式指定浏览器路径。对齐 Playwright 的可观察行为，使用同一组本地网页对比结果。
+
+[Playwright 的 CDP 连接说明](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp)限定于 Chromium 系，并指出这种连接与其自有协议存在能力差距。[Playwright 支持的浏览器](https://playwright.dev/docs/browsers)还包括 Firefox 和 WebKit。后两者需要独立后端。本设计只在内部隔离浏览器相关实现，首版不承诺跨引擎兼容、直接运行 Playwright 脚本或读取其 trace 文件。
+
+| 能力 | 首个可用版本 | 后续目标 |
+|---|---|---|
+| 浏览器 | 有头和无头启动、连接专用测试实例、独立上下文、页面、视口 | 多标签联动、弹窗、跨进程 iframe、设备与权限模拟 |
+| 定位 | CSS、test id、文本、标签、常见角色与名称、严格匹配 | 组合过滤、开放 Shadow DOM、FrameLocator、更多无障碍语义 |
+| 操作与断言 | 导航、点击、填写、按键、勾选、文本和状态断言、截图 | 拖放、上传下载、对话框、触摸、视觉回归 |
+| 网络 | 观察请求和响应、等待特定响应 | 拦截和模拟、离线、HAR 回放、独立 API 测试 |
+| 执行 | 显式注册、单进程顺序执行、基础 fixture、超时、过滤、失败证据、JSON 报告 | 项目矩阵、并行、分片、重试、JUnit、HTML、可扩展 fixture |
+| 调试 | 有序步骤、错误分类、截图、控制台与网络摘要 | DOM 快照、时间线查看器、录制生成 xlang、IDE 单测入口、视频 |
+
+## 2. 包与依赖
+
+建议对外称为 **xwebtest**。按使用场景发布三个源码包，依赖单向流动。只控制浏览器的应用可以单独使用 `xwebtest` 及其协议依赖。整个方案无需常驻 Node.js 服务或浏览器扩展。
+
+| 拟议源码目录 | 导入名 | 责任 |
+|---|---|---|
+| `lib/bindings/xcdp/` | `xcdp` | 端点发现、WebSocket、命令与事件、会话和错误。可独立调用协议 |
+| `lib/bindings/xwebtest/` | `xwebtest` | 依赖 `xcdp`。启动进程、浏览器对象、页面、定位、输入、网络、断言、诊断事件 |
+| `lib/bindings/xwebtest.runner/` | `xwebtest.runner` | 依赖 `xwebtest`。用例注册、资源管理、调度、报告和退出状态 |
+
+每包包含 `xlang.package.json`、`src/`、`test/`、`examples/` 和 README。清单参考 [xbot.hash](../lib/bindings/xbot.hash/xlang.package.json)，开发和安装走 [xlpm 本地包流程](xlpm-guide.md)。协议代码手写小范围类型化封装，保留 `CdpSession.send(method, params)` 与可取消的事件订阅。后续按已验收浏览器版本从固定协议定义生成常量与类型。测试层不暴露 CDP 的节点 ID。
+
+优先使用 xlang 标准库，页面内查询和命中测试用小型、可审查的 JavaScript 辅助函数。将脚本作为版本化源码随包构建，使用参数传值，禁止拼接定位文本形成代码。只有平台进程回收等能力存在已验证缺口时才增加 C 辅助层。浏览器单独安装。源码受 Git 管理，`release/` 只接收生成的运行包，测试产物写入项目指定的输出目录。
+
+### 本机依赖核验
+
+在 `release/win_x64` 使用 xlang 0.8.0 验证了下列基础能力。这里的结果限于本机 SDK，尚未验证真实浏览器连接。
+
+| 路径 | 观察结果与设计决定 |
+|---|---|
+| [HTTP 回环](../examples/learn/stdlib/10-http/04_loopback_exchange.xl)、[WebSocket 回环](../examples/learn/stdlib/11-websocket/05_loopback_echo.xl) | `xl run` 通过。优先走内建 `Http1TcpTransport`、`WsUpgrade`、`webSocketAsync`。现有回环发二进制，首个实验必须补测 CDP 文本消息、分片和大响应 |
+| [JSON](../examples/learn/stdlib/02-json/01_read_field.xl)、[进程](../examples/learn/stdlib/07-process/02_capture_output.xl)、[Promise](../examples/learn/stdlib/15-concurrent/12_resolve_promise_once.xl)、[取消](../examples/learn/stdlib/15-concurrent/14_propagate_cancellation.xl) | `xl run` 通过。复用现有 JSON 和并发设施。[长驻进程与异步退出](进程标准库异步等待.md)另做浏览器专项验证 |
+| `extlibs/xhttp.client/test/xhttp_client_transport_test.xl` 与 `extlibs/xws/test/xws_loopback_test.xl` | `xl check` 均退出 1，分别出现 `QueryParams.nativeHandle`、`WsUpgrade.protocol` 等接口不匹配。首版不依赖这两个包 |
+
+[XRT 扩展库接入记录](xrt-extension-integration.md)还列出了 `xhttp-client` 和 `xws-client` 候选包。以上检查仅针对本机发布目录中的旧包。建议在 `xcdp` 内部把传输接口限制为连接、发送文本、交付完整消息、报告断开和关闭。模拟传输与内建实现共用同一组测试。待候选包随 SDK 交付并通过这些测试后，可替换传输实现，页面层和用例无需改动。
+
+## 3. 从启动到关闭
+
+1. **启动测试浏览器**　`Browser.launch(options)` 用独立参数启动指定的测试浏览器。默认只监听回环地址，每个进程分配独立临时 `--user-data-dir`，使用 `--remote-debugging-port=0`。有界等待该目录的 `DevToolsActivePort` 写完，同时观察进程退出并排空输出。超时返回启动阶段与裁剪后的诊断。依据见 [Chrome 的调试目录要求](https://developer.chrome.com/blog/remote-debugging-port)和 [Chromium 的启动实现](https://github.com/chromium/chromium/blob/main/chrome/test/chromedriver/chrome_launcher.cc)。
+2. **连接已有实例**　`Browser.connect(endpoint)` 只连接显式指定的专用测试实例。首版接受本机 HTTP 端点或浏览器级 WebSocket 地址。HTTP 路径通过 `/json/version` 获取 `webSocketDebuggerUrl`，校验返回地址仍属于该实例。页面级连接缺少浏览器范围的管理能力，直接提示换用浏览器端点。参见 [Edge 协议端点示例](https://learn.microsoft.com/en-us/microsoft-edge/devtools/protocol/)。
+3. **检查浏览器能力**　建立一条浏览器级 WebSocket，调用 [Browser.getVersion](https://chromedevtools.github.io/devtools-protocol/tot/Browser/#method-getVersion)。记录实际浏览器和协议版本，以所需方法与参数的真实结果判断能力。必需能力缺失则提前失败，可选项返回 `UnsupportedFeature`。保留未知事件的兼容空间。
+4. **创建独立环境**　`browser.newContext()` 使用 `Target.createBrowserContext`，优先开启 `disposeOnDetach`。`context.newPage()` 在该上下文创建空目标并附加会话。完成事件订阅、启用必要域和初始化脚本后才允许导航。显式创建和自动附加按目标去重，避免重复初始化。参见 [Target 协议定义](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Target.pdl)。
+5. **按所有权关闭资源**　停止接收新操作，取消等待、处理暂停请求，保存有界诊断，释放页面与自己创建的上下文，再关闭连接。`launch` 负责退出自己启动的进程，并在确认退出后清理自己的目录。`connect` 仅释放本次创建的资源并断开，保留外部浏览器和已有页面。重复关闭安全，清理失败附在原始错误之后。
+
+### 消息与对象的生命期
+
+- 一个接收循环按顺序更新状态。WebSocket 回调只收集有上限的消息并交付自有字节，完整 UTF-8 文本才交给 JSON 解析器。写操作串行化。用户回调与报告写入放在接收循环之外，避免回调等待另一条 CDP 命令时阻塞收包。
+- 同一连接内命令 ID 单调递增，先登记等待项再发包。扁平会话通过 `sessionId` 路由。响应按连接代次和 ID 查找并核对会话。响应、超时、取消、断线只能完成同一个 Promise 一次。迟到响应记入计数，不得交给其他操作。可诊断事件允许限量截断，命令响应和关键生命周期事件积压超限时显式终止受影响连接。
+- `BrowserContext` 管理页面。每个 `Page` 管理逻辑帧树，帧可更换底层会话。跨文档导航递增文档代次，执行环境销毁即撤销其句柄。短时远端对象按操作分组释放，参见 [Runtime.releaseObjectGroup](https://chromedevtools.github.io/devtools-protocol/tot/Runtime/#method-releaseObjectGroup)。业务层长期保存 `Locator`。
+- 需要处理跨进程 iframe 时，为关联目标递归配置自动附加。若使用启动暂停，初始化失败也要恢复或关闭自有目标。外部连接只管理属于本次测试的目标。首版遇到未支持的帧操作报告具体限制，避免误操作同名主页面元素。
+- 会话断开只终止对应页面的等待，浏览器断线则结束整条连接上的所有等待。对结果未知的输入、导航和提交禁止自动重放。
+
+## 4. 页面操作的行为约定
+
+### 公开操作与协议对应关系
+
+| xlang 入口 | 主要命令或事件 | 返回约定 |
+|---|---|---|
+| `browser.newContext()`、`context.newPage()` | `Target.createBrowserContext`、`Target.createTarget`、`Target.attachedToTarget` | 返回初始化完成的对象，页面归属于创建它的上下文 |
+| `page.goto(url)` | `Page.navigate`、`Page.lifecycleEvent`、`Network.responseReceived` | 主文档响应。没有新文档响应时允许返回空值 |
+| `page.evaluate(fn, arg)` | `Runtime.callFunctionOn` | 默认在页面主环境运行，等待 Promise，返回可序列化值。脚本异常保留调用位置 |
+| `locator.click()` | `Page.createIsolatedWorld`、`Runtime.callFunctionOn`、`Input.dispatchMouseEvent` | 隔离环境负责定位与检查，输入事件由浏览器派发 |
+| `page.screenshot()` | `Page.captureScreenshot` | 默认返回 PNG 字节，落盘由调用方或报告组件负责 |
+| `page.watchResponse(method, path)` | `Network.requestWillBeSent`、`Network.responseReceived`、`Network.loadingFinished` | 返回可取消的等待对象，关联同一请求的不同阶段 |
+
+### 定位与输入
+
+`page.locator(css)`、`getByTestId`、`getByText`、`getByLabel`、`getByRole` 返回惰性查询。每个查询保存页面、帧范围和过滤条件，可在父定位器内继续查找。每次操作从当前文档重新求值。参考 [Playwright 定位器与严格匹配](https://playwright.dev/docs/locators)。
+
+- 单元素动作匹配零个时等待，多个时立即报告 `StrictModeViolation` 和有限的候选摘要。仅显式 `first()`、`nth(i)` 允许选取其中一个。`count()` 即时读取，`toHaveCount(n)` 可重试，二者允许多匹配。
+- 首版 test id 属性默认为 `data-testid`。文本折叠空白，支持精确匹配。角色先覆盖 button、textbox、checkbox、link 等常见控件，验证原生隐式角色、显式角色、标签、`aria-labelledby`、`aria-label`、可见文本和隐藏状态。按控件类型和[可访问名称规则](https://www.w3.org/TR/accname-1.2/)测试。明确公布子集，未支持的角色报错，禁止用相似文本代替角色匹配。
+- 辅助函数在各帧的隔离执行环境内运行。使用 DOM 变化通知、动画帧和有界兜底轮询唤醒检查。文档更换后重建辅助环境。点击选取裁剪后可见区域内的点，逐层检查遮挡。跨帧坐标最终换算为主视口 CSS 像素，参见 [CDP Input](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Input.pdl)。
+- 同一页面的鼠标与键盘动作串行，独立页面可并发。输入前滚动到可见区域并重新检查目标。点击通过浏览器输入事件派发，禁止用脚本 `element.click()` 绕过遮挡。填写普通文本框时聚焦、选中旧值并输入，再校验。特殊控件分别验证事件语义。
+
+| 操作 | 等待条件 | 何时停止重试 |
+|---|---|---|
+| `click()` | 唯一、可见、连续两帧边界框稳定、可接收指针事件、启用、非 inert | 发送前节点被替换可重查。按下事件一旦可能送达，后续异常返回 `ActionOutcomeUnknown` 并清理按键状态 |
+| `fill(value)` | 唯一、可见、启用、可编辑、非 inert | 输入后检查最终值。失配记录脱敏结果，不重复输入 |
+| `check()` | 已勾选直接成功，否则按点击条件执行 | 动作后检查选中状态，失败时不再次切换 |
+| `expect(locator).toHaveText(s)` | 在同一截止时间内重新查询并比较文本 | 到期报告期望、最后实测值和检查次数，绝不重跑前一个动作 |
+
+各动作分别定义检查项，详见 [Playwright 可操作性矩阵](https://playwright.dev/docs/actionability)与[自动重试断言](https://playwright.dev/docs/test-assertions)。首批断言还包括 `toBeVisible`、`toBeHidden`、`toBeEnabled`、`toBeChecked`、`toHaveValue` 和页面的 `toHaveURL`。隐藏断言允许节点不存在。页面关闭、无效选择器和语法错误应立即失败。
+
+### 导航与事件
+
+`page.goto(url)` 默认等待目标文档的 `load`，支持 `commit` 和 `domcontentloaded`。先登记监听，再发 `Page.navigate`。缓存命令返回前已发生的事件，按帧、文档和 loader 关联，避免旧文档的 load 满足新导航。遇到重定向返回最终响应。HTTP 404/500 可由用例断言，网络失败单独抛错。同文档跳转可能没有新 loader，结合 URL 和 `Page.navigatedWithinDocument` 判断。详见 [Page 协议](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Page.pdl)。
+
+按钮点击与业务完成分开判断。对确定的页面跳转使用 URL 或目标元素断言，对请求、弹窗、下载等一次性事件使用预先注册的监听。长轮询页面也能完成测试，业务就绪遵循 [Playwright 对导航等待的建议](https://playwright.dev/docs/api/class-page#page-goto)。
+
+```xlang
+from xwebtest import Page, expect
+
+async func saveName(Page page)
+    await page.getByLabel("名称").fill("测试项目")
+    auto saved = page.watchResponse("POST", "/api/projects")
+    try
+        await page.getByRole("button", "保存").click()
+        auto response = await saved.wait()
+        assert response.status == 201
+        await expect(page.getByTestId("notice")).toHaveText("已保存")
+    finally
+        saved.cancel()
+    end
+end
+```
+
+`watchResponse` 在返回前同步登记监听。页面在开放给用例前已启用网络事件。默认只匹配登记之后由当前页面发起的请求，按方法和解析后的路径精确匹配。即便响应早于 `click()` 返回，`wait()` 仍可取到结果。默认等响应头，读取正文另等完成。等待项在命中、取消、超时或页面关闭时移除，`cancel()` 可重复调用。
+
+### 网络模拟与拦截
+
+[Network](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Network.pdl) 负责观察，按会话、请求 ID 和重定向序号记录每一跳。只在启用路由时打开 [Fetch](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Fetch.pdl) 拦截。页面规则优先于上下文，同级后注册者优先，允许显式交给下一条规则。
+
+每次暂停只允许一次最终处置，分别为放行、模拟响应或中止。无匹配时放行。处理函数抛错或超时则中止并标记用例失败，避免模拟失败后误发真实写请求。关闭时收回所有挂起操作。Service Worker 可能改变可观察的网络事件，提供显式绕过选项并在报告记录生效范围，参见 [Playwright 网络说明](https://playwright.dev/docs/network#missing-network-events-and-service-workers)。
+
+## 5. 运行器、插件接口与诊断
+
+### 执行入口
+
+首版通过普通 xlang 工程显式注册用例，`Suite.run()` 是同步入口，内部调度异步用例并返回退出码。项目可以用多个模块的 `register(suite)` 组织测试。无需改动编译器、IDE 或增加 `xl test` 子命令。拟议用法如下，双横线后的参数由运行器解析。
+
+```text
+xl run tests/main.xlp -- --config tests/webtest.json --grep cart
+```
+
+```json
+{
+  "baseURL": "http://127.0.0.1:8080",
+  "browser": "chromium",
+  "headless": true,
+  "testTimeoutMs": 30000,
+  "navigationTimeoutMs": 15000,
+  "actionTimeoutMs": 5000,
+  "expectTimeoutMs": 5000,
+  "workers": 1,
+  "retries": 0,
+  "artifacts": "on-failure",
+  "outputDir": "test-results"
+}
+```
+
+示例假定本机已启动测试站点。配置按命令行、项目文件、默认值的顺序取值，路径相对配置文件解析。未知字段或当前版本不支持的配置立即报错。首版仅支持一个 worker 且不重跑。退出码建议为 0 全部通过，1 用例失败，2 配置或基础设施故障，3 未选中用例，避免空跑被误判为成功。
+
+### 资源和扩展点
+
+| 作用域 | 所有者与扩展点 | 释放时机 |
+|---|---|---|
+| 一次运行 | 协调器生成运行 ID，读取配置、筛选用例。Reporter 接受 `runStart`、`caseStart`、`stepEnd`、`attachment`、`caseEnd`、`runEnd` | 汇总报告，关闭输出 |
+| 一个 worker | 独立持有浏览器和网络引擎，后续可注册 worker 级 fixture | 退出或故障时回收。并行版由父进程监控并限时终止失去响应的自有 worker |
+| 一次用例尝试 | `TestContext` 提供独立上下文、页面、取消信号、输出目录和执行 ID。提供 `beforeEach`、`afterEach` | 每次尝试结束先采集失败现场，然后按逆序释放已成功创建的资源 |
+
+- **隔离用例状态**　浏览器上下文隔离客户端数据。数据库、队列等服务端状态需用 fixture 按执行 ID 初始化和回收。并行版按文件分配 worker，文件内顺序执行。失败后重试使用新 worker 和新上下文。首次失败后通过标为 `flaky`，保留每次尝试。写入型测试须有可重置夹具才开启整例重跑。参见 [Playwright fixtures](https://playwright.dev/docs/test-fixtures)、[并行执行](https://playwright.dev/docs/test-parallel)和[重试语义](https://playwright.dev/docs/test-retries)。
+- **统一计算截止时间**　按[项目时间合同](time-milliseconds.md)使用 `time.monotonic()`。实际截止时间为用例截止与本次操作截止的较小值，查询、等待、输入共享同一期限。用例超时触发协作取消，清理另给有限预算。首版进程内执行无法强制中断任意死循环，CI 应另设外层超时。
+- **定义报告事件**　事件记录版本、运行 ID、尝试 ID、有序序号、相对时间、步骤、结果和附件引用。报告插件只接收脱敏快照，不持有活页面。内置控制台和 JSON。后续 IDE 面板、JUnit 和 HTML 共用事件。报告写入失败须明确显示，并保留原始用例错误。
+- **保留失败现场**　默认输出 `<run>/<case>/<attempt>/` 下的 `result.json`、`steps.jsonl` 和可用时的 `failure.png`。路径使用受控 ID。用例记录最后 URL 路径、定位链、等待原因、候选摘要及控制台和网络摘要。丢失截图或截断日志都要标注原因。默认省略请求体、认证头、Cookie、查询值和输入值。截图可关闭或配置遮罩，遮罩失败时跳过截图。
+- **扩展追踪能力**　按步骤关联前后 DOM 快照、输入点、截图、请求和异常，提供本地只读时间线。先完成可定位失败的事件记录，再开发查看器。借鉴 [Playwright Trace Viewer](https://playwright.dev/docs/trace-viewer) 和[录制工具](https://playwright.dev/docs/codegen)。录制器生成可编辑的角色、标签和 test id 查询，用例作者补充业务断言。
+
+例如遮罩一直存在时，控制台应直接说明哪个元素阻止了操作。
+
+```text
+FAIL cart.add-one  5000 ms  ActionTimeout
+  getByRole("button", "加入购物车").click()
+  匹配 1 个，可见、稳定、已启用
+  点击点 (386, 212) 被 .loading-mask 遮挡
+  未派发鼠标按下事件
+  附件 failure.png  steps.jsonl
+```
+
+## 6. 实施顺序与验收
+
+以下是建议的准入条件，尚无通过记录。每一阶段都有可以独立复测的交付物。
+
+| 阶段 | 交付 | 合并前必须验证 |
+|---|---|---|
+| M0 传输与进程 | `xcdp` 最小客户端、浏览器启动和关闭实验、运行器回调原型 | 在固定版 Chrome for Testing 上取版本、建上下文、开空页、读标题、截图、关闭。模拟服务覆盖 UTF-8 跨帧、消息超限、乱序、并发超时、取消后迟到响应和断线。验证异步用例可以注册、等待并传回异常 |
+| M1 页面与操作 | `xwebtest`、本机测试站点、独立脚本模式 | 页面刷新、同文档跳转、遮挡、禁用、节点替换、中文输入、重复匹配、响应早于点击返回、输入后断线。连接模式退出后保留原有页面。分别验证有头、无头 |
+| M2 首个可用版本 | `xwebtest.runner`、示例工程、JSON 和失败附件 | 运行下方购物车回归，验证用例隔离、过滤、空集、超时、断言失败、浏览器崩溃、清理失败和退出码。包通过 `xl check`、`xl run` 与 `xl build` 后独立运行验证 |
+| M3 复杂业务与 CI | 跨进程帧、弹窗、网络模拟、并行进程、重试、分片、JUnit 和 HTML | 真实跨站 iframe、嵌套坐标、弹窗首个请求、模拟处理器抛错、worker 崩溃、分片无遗漏无重复，Edge 与 Linux x64 分别出具实测结果 |
+| M4 调试与扩展 | 追踪查看器、录制生成代码、视觉对比、IDE 集成 | 从失败报告定位到源用例与步骤。录制用例可编辑、可回放。固定字体、视口和设备像素比后做截图差异测试 |
+
+**首版回归门槛建议**
+
+1. 本机站点可控制遮罩消失时间、DOM 重绘和响应时序。按固定种子组合正常场景，无用例重试连续运行 100 次，必须 100 次通过，每次只有一次服务端写入。刻意断开点击响应时，允许报告结果未知，最多一次写入。
+2. 负例分别验证零匹配超时、重复匹配、永久遮挡、上下文关闭。要求错误类型正确、超时有界、无误点。记录触发顺序、种子、浏览器版本和运行模式，能够单独复现。
+3. 连续创建并销毁 100 个上下文，同源页面间不串用 Cookie 和 localStorage。结束时待处理命令、事件监听和未关闭的测试上下文回到基线，未遗留自启浏览器进程或测试目录。另测启动失败和外部连接清理。
+4. 用同一浏览器版本、视口和本地站点运行少量 Playwright 参考用例，比较页面最终状态、事件次数和错误类别。独立记录差异，尤其是角色名称、遮挡、导航和输入。参考套件仅供开发验收，运行包不依赖 Playwright。
+
+**建议先做 M0**，先跑通一条真实浏览器连接和一条模拟异常链路。最早需要验证的是内建 WebSocket 对文本、大截图和背压的处理，以及 xlang 异步回调和浏览器进程的可回收性。这几项通过后，再把定位、断言与测试运行器建立在已验证的连接上。
