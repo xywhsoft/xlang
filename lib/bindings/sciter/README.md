@@ -206,6 +206,28 @@ Compile `test/arrival_native.cpp` once per engine using the same options as
 `test/variables_native.cpp`. Pass the engine file and output log. This calls
 the SDK directly and compares the notification fields with the accessors.
 
+## Form requests with an element
+
+See [delivery_quote.xl](examples/delivery_quote.xl) for a local delivery
+estimate. It posts a service choice and two parcels through a single
+window. The host reads the form and returns a quote without a network service.
+
+`Element.httpRequest(url, method=GET_ASYNC, parameters=[], kind=RT_DATA_RAW)`
+accepts an ordered array of `RequestParam(name, value)`. Duplicate names,
+empty values and Unicode are preserved when passed to Sciter. A zero byte
+in the URL, name or value returns `BAD_INPUT`. The four modes are
+`GET_ASYNC`, `POST_ASYNC`, `GET_SYNC` and `POST_SYNC`.
+
+Keep the window and event subscription alive for `HANDLE_DATA_ARRIVED`.
+Check both the immediate DOM result and the later response. On Windows,
+both engines returned `SCDOM_OPERATION_FAILED` for sync requests completed
+by the local `LOAD_MYSELF` handler, then delivered status 200 and the
+response bytes. Retrying on that return value alone can repeat a POST.
+Use a single window loop for related requests. Closing a classic Windows
+window can leave a quit message pending for the next loop on that thread.
+The example and tests use local `app://` handlers. They do not test
+remote delivery, redirects, proxies or TLS.
+
 ## Host resources and request ownership
 
 `Window.onResource(handler)` installs one GUI-thread handler for both `SC_LOAD_DATA`

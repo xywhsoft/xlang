@@ -1,0 +1,110 @@
+import sciter
+
+class Receipt
+    int accepted
+    int arrivals
+    bool waiting
+    array<bool> received = [false, false, false, false]
+    array<bool> requested = [false, false, false, false]
+end
+
+func inspect(sciter.ResourceRequest request, bool post)
+    auto rc, method = request.method()
+    assert rc == sciter.REQUEST_OK
+    if post then
+        assert (method ?? "") == "POST"
+    else
+        assert (method ?? "") == "GET"
+    end
+    auto ps, count = request.parameterCount()
+    assert ps == sciter.REQUEST_OK and count == c_uint(3)
+    array<string> keys = ["sku", "city", "sku"]
+    array<string> values = ["A 21", "南京", "C9"]
+    for i in range(3)
+        auto ks, key = request.parameterName(c_uint(i))
+        auto vs, value = request.parameterValue(c_uint(i))
+        assert ks == sciter.REQUEST_OK and vs == sciter.REQUEST_OK
+        assert (key ?? "") == keys[i] and (value ?? "") == values[i]
+    end
+end
+
+func requestIndex(string uri) as int
+    for i in range(4)
+        if uri == "app://desk/order" + string(i) + ".bin" then return i end
+    end
+    return -1
+end
+
+export func checkHttp(bool classic)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+    auto receipt = Receipt()
+    try
+        assert window.loadHtml("<body>Order</body>") == sciter.HV_OK
+        auto code, root = window.rootElement()
+        if code != 0 or root == null then throw RuntimeError "No request target" end
+        assert window.onResource(func(sciter.ResourceView view)
+            if view.code() != sciter.SC_LOAD_DATA then return end
+            auto err, uri = sciter.resourceUri(view)
+            if err != 0 or uri == null then return end
+            int index = requestIndex(uri)
+            if index < 0 then return end
+            auto status, request = sciter.ResourceRequest.acquire(view, sciter.LOAD_MYSELF)
+            if status != 0 or request == null then throw RuntimeError "No resource request" end
+            try
+                inspect(request, index == 1 or index == 3)
+                assert not receipt.requested[index]
+                receipt.requested[index] = true
+                receipt.accepted += 1
+                assert request.succeed(200, string.bytes("A\0" + string(index))) == sciter.REQUEST_OK
+            finally
+                request.close()
+            end
+        end) == sciter.REQUEST_OK
+        auto attached, sub = root.subscribe(func(sciter.EventView event) as c_int
+            if event.group() == sciter.HANDLE_DATA_ARRIVED then
+                auto us, uri = sciter.arrivalUri(event)
+                if us != 0 or uri == null then return 0 end
+                int index = requestIndex(uri)
+                if index < 0 then return 0 end
+                auto rc, kind, response, size = event.arrival()
+                auto copied, data = sciter.arrivalBytes(event)
+                assert rc == 0 and response == 200 and size == 3 and copied == 0
+                assert (data ?? b"") == string.bytes("A\0" + string(index))
+                assert receipt.requested[index] and not receipt.received[index]
+                receipt.received[index] = true
+                receipt.arrivals += 1
+                if receipt.arrivals == 4 then
+                    root.close()
+                    if receipt.waiting then window.close() end
+                end
+            elseif event.group() == sciter.HANDLE_TIMER then
+                window.close()
+            end
+            return 0
+        end, sciter.HANDLE_DATA_ARRIVED | sciter.HANDLE_TIMER)
+        if attached != 0 or sub == null then throw RuntimeError "No request listener" end
+        array<c_uint> modes = [sciter.GET_ASYNC, sciter.POST_ASYNC, sciter.GET_SYNC, sciter.POST_SYNC]
+        for i in range(4)
+            array<sciter.RequestParam> fields = [sciter.RequestParam("sku", "A 21"),
+                sciter.RequestParam("city", "南京"), sciter.RequestParam("sku", "C9")]
+            auto result = root.httpRequest("app://desk/order" + string(i) + ".bin", modes[i], fields)
+            if modes[i] == sciter.GET_SYNC or modes[i] == sciter.POST_SYNC then
+                // LOAD_MYSELF can finish after a synchronous call reports failure.
+                assert result == sciter.SCDOM_OPERATION_FAILED or result == sciter.SCDOM_OK
+            else
+                assert result == sciter.SCDOM_OK
+            end
+            fields[1].value = "changed"
+        end
+        if receipt.arrivals != 4 then
+            receipt.waiting = true
+            assert root.setTimer(5000, 1) == sciter.SCDOM_OK
+            window.run()
+        end
+        assert receipt.accepted == 4 and receipt.arrivals == 4
+        assert root.httpRequest("app://desk/closed") == sciter.CLOSED
+    finally
+        window.close()
+    end
+end

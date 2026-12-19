@@ -87,6 +87,7 @@ int xl_sciter_event_arrival(const xl_sciter_event_view *view, unsigned *type, un
 int xl_sciter_event_arrival_uri(const xl_sciter_event_view *view, void **data, size_t *length);
 int xl_sciter_event_arrival_bytes(const xl_sciter_event_view *view, void **data, size_t *length, int *present);
 int xl_sciter_event_request_data(void *element, const char *url, size_t length, unsigned type, void *source);
+int xl_sciter_event_http_request(void *element, unsigned type, unsigned method, const char *const *names, const char *const *values, int count, const char *url, size_t length);
 int xl_sciter_event_set_timer(void *element, unsigned milliseconds, uintptr_t timer_id);
 int xl_sciter_event_send(void *element, unsigned command, void *source, uintptr_t reason, int *handled);
 int xl_sciter_event_post(void *element, unsigned command, void *source, uintptr_t reason);

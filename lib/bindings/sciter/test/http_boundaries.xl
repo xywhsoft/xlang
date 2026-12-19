@@ -1,0 +1,22 @@
+import sciter
+
+func main(...)
+    auto engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines))
+    assert window.loadHtml("<body>Test</body>") == sciter.HV_OK
+    auto rc, root = window.rootElement()
+    if rc != 0 or root == null then throw RuntimeError "No request target" end
+    string url = "app://desk/unused"
+    assert root.httpRequest("") == sciter.BAD_INPUT
+    assert root.httpRequest(url + "\0extra") == sciter.BAD_INPUT
+    assert root.httpRequest(url, 4) == sciter.BAD_INPUT
+    array<sciter.RequestParam> args = [sciter.RequestParam("x\0y", "1")]
+    assert root.httpRequest(url, sciter.POST_ASYNC, args) == sciter.BAD_INPUT
+    args[0].name = "x"
+    args[0].value = "a\0b"
+    assert root.httpRequest(url, sciter.GET_ASYNC, args) == sciter.BAD_INPUT
+    root.close()
+    assert root.httpRequest(url) == sciter.CLOSED
+    window.close()
+    println("Sciter HTTP boundaries ok")
+end

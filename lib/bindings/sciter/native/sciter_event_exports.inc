@@ -135,6 +135,12 @@ XL_EXPORT int xl_sciter_event_request_data(void *element, const char *url, size_
     return wrapped ? wrapped->ops->events->request_data(element, url, length, type, source) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_event_http_request(void *element, unsigned type, unsigned method, const char *const *names, const char *const *values, int count, const char *url, size_t length)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->events->http_request(element, type, method, names, values, count, url, length) : XL_SCITER_CLOSED;
+}
+
 XL_EXPORT int xl_sciter_event_set_timer(void *element, unsigned milliseconds, uintptr_t timer_id)
 {
     auto *wrapped = static_cast<SciterDomHandle *>(element);

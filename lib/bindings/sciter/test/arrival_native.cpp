@@ -29,6 +29,27 @@ int load(const xl_sciter_resource_view *view, void *)
     return 0;
 }
 
+unsigned sent;
+SCDOM_RESULT SCAPI capture_http(HELEMENT element, LPCWSTR url, UINT type, UINT method,
+                                REQUEST_PARAM *params, UINT count)
+{
+    assert(element && type == RT_DATA_RAW && method == sent);
+    assert(std::basic_string<WCHAR>(url) == wide(path, sizeof(path) - 1));
+    if (method == GET_ASYNC) {
+        assert(!params && !count);
+    } else {
+        assert(params && count == 3);
+        assert(std::basic_string<WCHAR>(params[0].name) == wide("sku", 3));
+        assert(std::basic_string<WCHAR>(params[0].value) == wide("A 21", 4));
+        assert(std::basic_string<WCHAR>(params[1].name) == wide(u8"城市", 6));
+        assert(std::basic_string<WCHAR>(params[1].value) == wide(u8"南京", 6));
+        assert(std::basic_string<WCHAR>(params[2].name) == wide("sku", 3));
+        assert(params[2].value && !*params[2].value);
+    }
+    ++sent;
+    return SCDOM_OPERATION_FAILED;
+}
+
 int receive(const xl_sciter_event_view *view, void *)
 {
     assert(view->group != HANDLE_TIMER);
@@ -95,9 +116,25 @@ int main(int argc, char **argv)
     assert(!prepare_event(&subscription));
     assert(!event_element_subscribe(root, HANDLE_DATA_ARRIVED | HANDLE_TIMER, receive, &holds, &owner, subscription));
     ISciterAPI mock = *api;
+    mock.SciterHttpRequest = nullptr;
     mock.SciterRequestElementData = nullptr;
     window->api = &mock;
     assert(event_request_data(root, path, sizeof(path) - 1, RT_DATA_RAW, root) == XL_SCITER_UNSUPPORTED);
+    auto send = [&](unsigned method, const char *const *names, const char *const *values, int count) {
+        return event_http_request(root, RT_DATA_RAW, method, names, values, count, path, sizeof(path) - 1);
+    };
+    assert(send(GET_ASYNC, nullptr, nullptr, 0) == XL_SCITER_UNSUPPORTED);
+    mock.SciterHttpRequest = capture_http;
+    const char *names[] = {"sku", u8"城市", "sku"};
+    const char *values[] = {"A 21", u8"南京", ""};
+    assert(send(4, nullptr, nullptr, 0) == XL_SCITER_BAD_INPUT);
+    assert(send(GET_SYNC, nullptr, values, 3) == XL_SCITER_BAD_INPUT);
+    assert(send(GET_SYNC, names, nullptr, 3) == XL_SCITER_BAD_INPUT);
+    assert(send(GET_SYNC, names, values, -1) == XL_SCITER_BAD_INPUT);
+    assert(send(GET_ASYNC, nullptr, nullptr, 0) == SCDOM_OPERATION_FAILED);
+    for (unsigned method = POST_ASYNC; method <= POST_SYNC; ++method)
+        assert(send(method, names, values, 3) == SCDOM_OPERATION_FAILED);
+    assert(sent == 4);
     window->api = api;
     assert(event_request_data(root, path, size_t(UINT32_MAX) + 1, RT_DATA_RAW, root) == XL_SCITER_BAD_INPUT);
 

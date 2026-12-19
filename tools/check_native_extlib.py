@@ -778,6 +778,11 @@ def main():
                           'test/request_boundaries.xl': 'Sciter request boundaries ok',
                           'test/arrival_classic.xl': 'Sciter classic data arrival ok',
                           'test/arrival_standard.xl': 'Sciter standard data arrival ok'})
+        if 'test/http_standard.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/delivery_quote.xl': 'Express delivery 16',
+                          'test/http_boundaries.xl': 'Sciter HTTP boundaries ok',
+                          'test/http_classic.xl': 'Sciter classic request parameters ok',
+                          'test/http_standard.xl': 'Sciter standard request parameters ok'})
         if 'test/script_calls.xl' in metadata['coverage']['tests']:
             cases.update({'examples/order_quote.xl': 'Quote 1340 cents',
                           'test/script_calls.xl': 'Sciter named script calls ok',
@@ -1022,6 +1027,8 @@ def main():
                              ('classic.htm', 'classic.tis', 'standard.htm', 'standard.js'))
     if args.name == 'sciter' and 'test/arrival_standard.xl' in cases:
         test_fixtures.extend((package / 'test/arrival_fixture.xl', package / 'test/arrival_native.cpp'))
+    if args.name == 'sciter' and 'test/http_standard.xl' in cases:
+        test_fixtures.append(package / 'test/http_fixture.xl')
     if 'test/dom_events.xl' in cases:
         test_fixtures.append(package / 'test/dom_event_loop_fixture.xl')
     if args.name == 'sciter' and 'test/resource_handler.xl' in cases:

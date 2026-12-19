@@ -193,6 +193,21 @@ export func viewElementAttribute(ElementView view, string name) as (c_int,string
     return domOptionalText(status, data, length, present)
 end
 
+export const c_uint GET_ASYNC = 0
+export const c_uint POST_ASYNC = 1
+export const c_uint GET_SYNC = 2
+export const c_uint POST_SYNC = 3
+
+export class RequestParam
+    string name
+    string value
+
+    create(string name, string value)
+        self.name = name
+        self.value = value
+    end
+end
+
 export class Element
     private _DomHandle? handle
 
@@ -570,6 +585,19 @@ export class Element
             if origin == null then return CLOSED end
         end
         return _requestData(self.handle, url, kind, origin)
+    end
+
+    func httpRequest(string url, c_uint method=GET_ASYNC, array<RequestParam> parameters=[], c_uint kind=RT_DATA_RAW) as c_int
+        if self.handle == null then return CLOSED end
+        array<string> names = []
+        array<string> values = []
+        for item in parameters
+            if string.indexOf(item.name, "\0", false, string.byteLen(item.name), 1) >= 0 then return BAD_INPUT end
+            if string.indexOf(item.value, "\0", false, string.byteLen(item.value), 1) >= 0 then return BAD_INPUT end
+            names.append(item.name)
+            values.append(item.value)
+        end
+        return _httpRequest(self.handle, kind, method, names, values, parameters.length, url)
     end
 
     func setTimer(c_uint milliseconds, c_uintptr timerId=0) as c_int

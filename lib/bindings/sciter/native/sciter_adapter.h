@@ -31,6 +31,7 @@ struct SciterEventOperations {
     int (*arrival_uri)(const xl_sciter_event_view *view, void **data, size_t *length);
     int (*arrival_bytes)(const xl_sciter_event_view *view, void **data, size_t *length, int *present);
     int (*request_data)(void *element, const char *url, size_t length, unsigned type, void *source);
+    int (*http_request)(void *element, unsigned type, unsigned method, const char *const *names, const char *const *values, int count, const char *url, size_t length);
     int (*set_timer)(void *element, unsigned milliseconds, uintptr_t timer_id);
     int (*send)(void *element, unsigned command, void *source, uintptr_t reason, int *handled);
     int (*post)(void *element, unsigned command, void *source, uintptr_t reason);

@@ -395,6 +395,47 @@ int event_request_data(void *opaque, const char *url, size_t length, unsigned ty
     });
 }
 
+static_assert(GET_ASYNC == 0 && POST_ASYNC == 1 && GET_SYNC == 2 && POST_SYNC == 3,
+              "Unexpected Sciter REQUEST_TYPE values");
+
+int event_http_request(void *opaque, unsigned type, unsigned method, const char *const *names,
+                       const char *const *values, int count, const char *url, size_t length)
+{
+    if (method > POST_SYNC || count < 0 || (count && (!names || !values)) ||
+        !url || !length || length > (std::numeric_limits<UINT>::max)() || std::memchr(url, 0, length))
+        return XL_SCITER_BAD_INPUT;
+    std::basic_string<WCHAR> text;
+    int status = wide_value_input(url, length, text);
+    if (status != HV_OK) return status;
+
+    // Allocate the final arrays before taking any c_str() pointers. Short
+    // names and values can live inside their string objects.
+    std::vector<std::basic_string<WCHAR>> keys, fields;
+    std::vector<REQUEST_PARAM> params;
+    try {
+        keys.resize(count);
+        fields.resize(count);
+        params.resize(count);
+    } catch (const std::bad_alloc &) {
+        return XL_SCITER_NO_MEMORY;
+    } catch (...) {
+        return XL_SCITER_BAD_INPUT;
+    }
+    for (int i = 0; i < count; ++i) {
+        if (!names[i] || !values[i]) return XL_SCITER_BAD_INPUT;
+        status = wide_value_input(names[i], std::strlen(names[i]), keys[i]);
+        if (status != HV_OK) return status;
+        status = wide_value_input(values[i], std::strlen(values[i]), fields[i]);
+        if (status != HV_OK) return status;
+        params[i] = {keys[i].c_str(), fields[i].c_str()};
+    }
+    return send_to_element(opaque, nullptr, [&](Window *window, HELEMENT element, HELEMENT) -> int {
+        if (!window->api->SciterHttpRequest) return XL_SCITER_UNSUPPORTED;
+        return window->api->SciterHttpRequest(element, text.c_str(), type, method,
+                                               count ? params.data() : nullptr, static_cast<UINT>(count));
+    });
+}
+
 int event_send(void *opaque, unsigned command, void *source, uintptr_t reason, int *handled)
 {
     return send_to_element(opaque, source, [&](Window *window, HELEMENT element, HELEMENT origin) {
@@ -435,6 +476,7 @@ const SciterEventOperations event_operations = {
     event_arrival_uri,
     event_arrival_bytes,
     event_request_data,
+    event_http_request,
     event_set_timer,
     event_send,
     event_post,

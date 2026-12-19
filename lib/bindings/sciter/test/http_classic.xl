@@ -1,0 +1,6 @@
+import "./http_fixture" as fixture
+
+func main(...)
+    fixture.checkHttp(true)
+    println("Sciter classic request parameters ok")
+end

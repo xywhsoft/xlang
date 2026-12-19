@@ -1,0 +1,84 @@
+import sciter
+
+// Price a delivery using a form handled entirely inside this application.
+class Dispatch
+    bool waiting
+    string quote
+
+    func estimate(sciter.ResourceRequest request)
+        auto rc, method = request.method()
+        auto status, count = request.parameterCount()
+        if rc != 0 or status != 0 or (method ?? "") != "POST" then
+            request.fail(400)
+            return
+        end
+        int parcels = 0
+        int base = 5
+        for i in range(int(count))
+            auto ks, name = request.parameterName(c_uint(i))
+            auto vs, value = request.parameterValue(c_uint(i))
+            if ks != 0 or vs != 0 then
+                request.fail(400)
+                return
+            end
+            if (name ?? "") == "parcel" then parcels += 1 end
+            if (name ?? "") == "service" and (value ?? "") == "express" then base = 10 end
+        end
+        string price = string(base + 3 * parcels)
+        assert request.succeed(200, string.bytes(price)) == sciter.REQUEST_OK
+    end
+
+    func serve(sciter.ResourceView view)
+        if view.code() != sciter.SC_LOAD_DATA then return end
+        auto status, uri = sciter.resourceUri(view)
+        if status != 0 or uri == null or uri != "app://dispatch/estimate" then return end
+        auto rc, request = sciter.ResourceRequest.acquire(view, sciter.LOAD_MYSELF)
+        if rc != 0 or request == null then throw RuntimeError "Cannot accept the quote request" end
+        try
+            self.estimate(request)
+        finally
+            request.close()
+        end
+    end
+end
+
+func main(...)
+    auto window = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""))
+    auto desk = Dispatch()
+    try
+        assert window.loadHtml("<body>Delivery quote</body>") == sciter.HV_OK
+        assert window.onResource(func(sciter.ResourceView view)
+            desk.serve(view)
+        end) == sciter.REQUEST_OK
+        auto rc, root = window.rootElement()
+        if rc != 0 or root == null then throw RuntimeError "No dispatch page" end
+        auto listen, sub = root.subscribe(func(sciter.EventView view) as c_int
+            if view.group() == sciter.HANDLE_DATA_ARRIVED then
+                auto us, uri = sciter.arrivalUri(view)
+                if us != 0 or (uri ?? "") != "app://dispatch/estimate" then return 0 end
+                auto status, kind, response, size = view.arrival()
+                auto read, data = sciter.arrivalBytes(view)
+                if status == 0 and response == 200 and read == 0 and data != null then
+                    desk.quote = encoding.decodeUtf8(data)
+                end
+                if desk.waiting then window.close() end
+            elseif view.group() == sciter.HANDLE_TIMER then
+                window.close()
+            end
+            return 0
+        end, sciter.HANDLE_DATA_ARRIVED | sciter.HANDLE_TIMER)
+        if listen != 0 or sub == null then throw RuntimeError "Cannot listen for a quote" end
+        array<sciter.RequestParam> form = [sciter.RequestParam("service", "express"),
+            sciter.RequestParam("parcel", "BOX 17"), sciter.RequestParam("parcel", "BOX 18")]
+        assert root.httpRequest("app://dispatch/estimate", sciter.POST_ASYNC, form) == sciter.SCDOM_OK
+        if desk.quote == "" then
+            desk.waiting = true
+            assert root.setTimer(5000, 1) == sciter.SCDOM_OK
+            window.run()
+        end
+    finally
+        window.close()
+    end
+    if desk.quote == "" then throw RuntimeError "No delivery quote" end
+    println("Express delivery", desk.quote)
+end
