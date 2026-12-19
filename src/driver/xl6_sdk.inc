@@ -3,7 +3,7 @@
 #include "src/backend/xl6_target.h"
 XLC_API int xlcSelectTargetV1(XLC_Context*,int,const XL6_ClangOptions*);
 static XL6_ClangOptions xlTool;
-static int xlSelectedTarget, xlOptimizationExplicit, xlAnalyzeClang;
+static int xlSelectedTarget, xlOptimizationExplicit, xlAnalyzeClang, xlActivityAllowed;
 static char xlProjectOptimization[4];
 #ifdef _WIN32
 #define XL_CLANG_BIN "bin/clang.exe"
@@ -218,6 +218,8 @@ static int xlChooseTool(int argc,char** argv)
         (executable && (activity || xlcShellHasFlag(argc,argv,"--shared") || xlcShellHasFlag(argc,argv,"-shared"))))) goto bad;
     if (!build && (xlAnalyzeClang || xlcShellFindValue(argc,argv,"--extlibs",3)) &&
         !xlToolRead(xlSelectedTarget,argc,argv,XL_TOOL_ANALYZE)) goto bad;
+    xlActivityAllowed=build && xlSelectedTarget==XL6_TARGET_ANDROID && !executable &&
+        !xlcShellHasFlag(argc,argv,"--static");
     if (clang && build) {
         if ((cc && !strcmp(cc,"tcc")) || xlcShellHasFlag(argc,argv,"--debug") ||
             xlcShellHasFlag(argc,argv,"--loadlib") || xlcShellHasFlag(argc,argv,"--input-report") ||

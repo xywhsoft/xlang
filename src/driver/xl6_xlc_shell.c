@@ -496,6 +496,7 @@ typedef struct XLC_ShellProject {
     char* nativeLinkage;
     char* clangNativeLinkage;
     int gcSections; /* -1 if absent. */
+    int activity;
     char dir[512];
     XLC_ShellStringList cSources;
     XLC_ShellStringList resources;
@@ -832,7 +833,7 @@ static int xlcShellTargets(XLC_ShellJson *json,XLC_ShellProject *project)
         if(!match){
             if(!xlcShellJsonSkipValue(json))return 0;
         }else{
-            int defs=0,sources=0,links=0;
+            int defs=0,sources=0,links=0,activity=0;
             if(selected++ || !xlcShellJsonConsume(json,'{'))return 0;
             if(!xlcShellJsonConsume(json,'}'))for(;;){
                 char *key=xlcShellJsonReadString(json);
@@ -840,6 +841,7 @@ static int xlcShellTargets(XLC_ShellJson *json,XLC_ShellProject *project)
                 int ok=xlcShellJsonConsume(json,':');
                 if(ok && !strcmp(key,"xlDefines"))ok=!defs++ && xlcShellJsonReadStringArray(json,&project->targetDefines);
                 else if(ok && !strcmp(key,"cSources"))ok=!sources++ && xlcShellJsonReadStringArray(json,&project->targetSources);
+                else if(ok && !strcmp(key,"activity"))ok=!activity++ && xlcShellJsonReadBool(json,&project->activity);
                 else if(ok && !strcmp(key,"linkLibraries"))ok=!links++ && xlcShellJsonReadStringArray(json,&project->targetLinks);
                 else if(ok && !strcmp(key,"optimization")) {
                     char* value=xlcShellJsonReadString(json);
@@ -1512,6 +1514,7 @@ static int xlcShellAddProject(XLC_Context* ctx, const char* file)
         return 0;
     }
     ok = 1;
+    if (xlActivityAllowed && project.activity) xlTool.activity=1;
     if (xlTool.compiler && project.optimization[0] && !xlOptimizationExplicit) {
         memcpy(xlProjectOptimization,project.optimization,4);
         xlTool.optimization=xlProjectOptimization;
