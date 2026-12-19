@@ -498,7 +498,7 @@ typedef struct XLC_ShellProject {
     char dir[512];
     XLC_ShellStringList cSources;
     XLC_ShellStringList resources;
-    XLC_ShellStringList defines, targetDefines, targetSources;
+    XLC_ShellStringList defines, targetDefines, targetSources, targetLinks;
     char optimization[4];
     int hasTargets,hasDefines;
 } XLC_ShellProject;
@@ -579,6 +579,7 @@ static void xlcShellProjectFree(XLC_ShellProject* project)
     xlcShellStringListFree(&project->defines);
     xlcShellStringListFree(&project->targetDefines);
     xlcShellStringListFree(&project->targetSources);
+    xlcShellStringListFree(&project->targetLinks);
     memset(project, 0, sizeof(*project));
 }
 
@@ -829,7 +830,7 @@ static int xlcShellTargets(XLC_ShellJson *json,XLC_ShellProject *project)
         if(!match){
             if(!xlcShellJsonSkipValue(json))return 0;
         }else{
-            int defs=0,sources=0;
+            int defs=0,sources=0,links=0;
             if(selected++ || !xlcShellJsonConsume(json,'{'))return 0;
             if(!xlcShellJsonConsume(json,'}'))for(;;){
                 char *key=xlcShellJsonReadString(json);
@@ -837,6 +838,7 @@ static int xlcShellTargets(XLC_ShellJson *json,XLC_ShellProject *project)
                 int ok=xlcShellJsonConsume(json,':');
                 if(ok && !strcmp(key,"xlDefines"))ok=!defs++ && xlcShellJsonReadStringArray(json,&project->targetDefines);
                 else if(ok && !strcmp(key,"cSources"))ok=!sources++ && xlcShellJsonReadStringArray(json,&project->targetSources);
+                else if(ok && !strcmp(key,"linkLibraries"))ok=!links++ && xlcShellJsonReadStringArray(json,&project->targetLinks);
                 else if(ok && !strcmp(key,"optimization")) {
                     char* value=xlcShellJsonReadString(json);
                     ok=!project->optimization[0] && value && strlen(value)==3 &&
@@ -1312,6 +1314,8 @@ static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
     }
     if (!xlChooseTool(argc,argv) ||
         !xlcSelectTargetV1(ctx,xlSelectedTarget,(xlTool.compiler||xlTool.extensions)?&xlTool:NULL)) return 0;
+    if ((xlTool.compiler || xlSelectedTarget!=XL6_HOST_TARGET) &&
+        !xlcSetMacro(ctx,"XL_BACKEND_CLANG","1")) return 0;
     backend = xlcShellFindValue(argc, argv, "--backend", 3);
     if ( backend != NULL ) {
         if ( xlcShellTextEquals(backend, "xlir") ) {
@@ -1506,7 +1510,14 @@ static int xlcShellAddProject(XLC_Context* ctx, const char* file)
         memcpy(xlProjectOptimization,project.optimization,4);
         xlTool.optimization=xlProjectOptimization;
     }
-    if (project.nativeLinkage) {
+    for (i=0; i<project.targetLinks.count; ++i) {
+        const char* name=project.targetLinks.items[i];
+        if (!*name || *name=='-' || *name=='@' || !xlcAddLinkLibrary(ctx,name)) {
+            xl6ConsolePrintf(XL6_CONSOLE_STDERR,"invalid target link library: %s\n",name);
+            ok=0;break;
+        }
+    }
+    if (ok && project.nativeLinkage) {
         XLC_NativeLinkage linkage;
         if (!xlcShellParseNativeLinkage(project.nativeLinkage, &linkage)) {
             xl6ConsolePuts(XL6_CONSOLE_STDERR, "xlp nativeLinkage must be auto, static or dynamic\n");
