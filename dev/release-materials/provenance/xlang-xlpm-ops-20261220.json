@@ -1,0 +1,281 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "configuration": "Release",
+  "platform": "win_x64",
+  "scope": "xlpm phase 5. Local qualification of the CLI, xadmin registry operations and SDK compatibility checks.",
+  "commits": [
+    "d9a27e09fc2e4b5a0a7fb16bbe452dfb06f637b4",
+    "49878409a20a62e2614c899a39bfd51aa27d171c",
+    "b43cf413bf4d18c7e6e11b126698355a9a6b4b48"
+  ],
+  "artifacts": {
+    "release/win_x64/xl.exe": {
+      "sha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "bytes": 208384
+    },
+    "release/win_x64/xlpm.exe": {
+      "sha256": "1a9d7cd98b3ff8771c9bc95b4caeb75dcef140b1e1ec8ff10626029c895fbc0b",
+      "bytes": 7078912
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "a45d262c6701abeb3814fc26389e057ac07ca95f31d1250ae6b8d6236c702098",
+      "bytes": 26540032
+    }
+  },
+  "externalPublishPerformed": false,
+  "homeCommit": "788eb2170160c95efb0ba7bc78e6b641243a1d53",
+  "site": "XGE xlpm 1.2.0 on an isolated xs instance. No production database changes or signing key rotation.",
+  "linuxClient": {
+    "path": "build/xlpm-ops-20261220/xlpm-linux",
+    "sha256": "898cc0b53302c94e1f0e0a56929dbd69fb113f6ff30240d4bba1850c1cc1a9e6",
+    "bytes": 6865058
+  },
+  "guest": {
+    "target": "linux_x64",
+    "environment": "Debian amd64 / QEMU TCG",
+    "network": false,
+    "ran": true,
+    "artifact": "3adbc2cd900e1e715c0a790896681e2d68a3d2fd6f0158466a45a5f3836936e3",
+    "behavior": "XLPM_NATIVE_OK",
+    "log": "c7750ca960f9679b91b7c8d7bb70f8b457c25938bea63c2b9e16fab64614bdce",
+    "guest": {
+      "linux": "d8808aa4ca188560da1e6d749dcb930c87a5fd8b11ebff1f3fa6d728af35203d",
+      "initrd.gz": "cb24a28a5ba13dfb22e6e75bdd8ab997dbdee6e3ec6c1102f6c7f93044bd817d",
+      "user.gz": "681d3aa21fe5f15632a33a2b71c6823b253e8d612ad3a5a726a9890edfcd3895"
+    },
+    "packageManager": {
+      "client": "898cc0b53302c94e1f0e0a56929dbd69fb113f6ff30240d4bba1850c1cc1a9e6",
+      "archive": "ee00264ec08ab57a0c4575481a085e6626b71d33026f9d0623c2dc63e7d67e31",
+      "package": "yaml",
+      "member": "7c9278131525c01ce6acaf79326e80cc23ae5ebf8d5539e0d5479238785c570f",
+      "checks": [
+        "preview",
+        "reject-unapproved",
+        "add",
+        "restore-locked",
+        "review"
+      ]
+    }
+  },
+  "checks": {
+    "goWindows": 18,
+    "goLinux": 18,
+    "xadminInterop": "Passed separately with the real local xs plugin and an isolated registry.",
+    "cliSmoke": 4,
+    "reportTests": 4,
+    "ideProtocolTargets": [
+      "win_x64",
+      "linux_x64",
+      "android_arm64"
+    ],
+    "operations": [
+      "Concurrent submit and stale revision rejection",
+      "Delegate removal",
+      "Working key rotation",
+      "Signed incremental synchronization and mirror reuse",
+      "Expired and older mirror rejection",
+      "Withdrawal and quarantine",
+      "Restore database and restart isolated site",
+      "Reject damaged backup"
+    ]
+  },
+  "qualification": {
+    "path": "build/xlpm-ops-20261220/regression",
+    "reportSha256": "330ef508ab6814e3d0844be0f22b2397656ee2847ab19b5761deada599ca8868",
+    "targets": {
+      "win_x64": {
+        "summary": {
+          "sdk": 219,
+          "documented": 150,
+          "listed": 0,
+          "listedVersions": 0,
+          "linked": 9,
+          "tested": 4,
+          "cases": 2,
+          "cleanRestores": 2,
+          "builds": 2,
+          "warmRestores": 2,
+          "hits": 9,
+          "requests": 9,
+          "archiveBytes": 33669220,
+          "downloadedBytes": 0
+        },
+        "cases": {
+          "core": {
+            "lock": "e9118e2626246433334b8444deb334f60b63fa80fe8216b38132001ea31ef09e",
+            "artifact": "05b90e3304f1a00c40eaaccd5640398a2119605d8b2e6581bd85d5e9ff58c1d6",
+            "ran": true
+          },
+          "graphics": {
+            "lock": "709458934c144d0c550b9f1030ee4b38da04489fc1e70313e400b640c36da437",
+            "artifact": "1ee173394a47450b7a7a424417d6610eb125b8ad68dbbec76493b948e97ba46f",
+            "ran": false
+          }
+        }
+      },
+      "linux_x64": {
+        "summary": {
+          "sdk": 88,
+          "documented": 70,
+          "listed": 0,
+          "listedVersions": 0,
+          "linked": 9,
+          "tested": 4,
+          "cases": 2,
+          "cleanRestores": 2,
+          "builds": 2,
+          "warmRestores": 2,
+          "hits": 9,
+          "requests": 9,
+          "archiveBytes": 33904961,
+          "downloadedBytes": 0
+        },
+        "cases": {
+          "core": {
+            "lock": "183a8f65bb4d8258e0375b5f253190afc229fb168749aea9b2f3abc849b1a42c",
+            "artifact": "3adbc2cd900e1e715c0a790896681e2d68a3d2fd6f0158466a45a5f3836936e3",
+            "ran": true
+          },
+          "graphics": {
+            "lock": "1e9d3f0477f36c708271de631659a09deed0b8a311a8cb550ed0178c55ea18f6",
+            "artifact": "02a8dff28cb329d3174aad1e7fa0287bed6382631a080763c5cf8a0bc701de55",
+            "ran": false
+          }
+        }
+      },
+      "android_arm64": {
+        "summary": {
+          "sdk": 88,
+          "documented": 70,
+          "listed": 0,
+          "listedVersions": 0,
+          "linked": 9,
+          "tested": 0,
+          "cases": 2,
+          "cleanRestores": 2,
+          "builds": 2,
+          "warmRestores": 2,
+          "hits": 9,
+          "requests": 9,
+          "archiveBytes": 33053793,
+          "downloadedBytes": 0
+        },
+        "cases": {
+          "core": {
+            "lock": "36d902cac20ec604739832dfaa01f94f0f6695ba0eb874c298f1df716e927028",
+            "artifact": "8928c29037116dabb2238d7b61b6a47eab3e480bd5390427eb75d808e2d217d9",
+            "ran": false
+          },
+          "graphics": {
+            "lock": "2ecb5d1b7887e32bb1907576d28489cfbd814dd0516d18211e66a9fdbe66afa1",
+            "artifact": "682a511eaf95bce25d4e20b4409dc8c6530cce545816e062c7757d1ac66af7b7",
+            "ran": false
+          }
+        }
+      }
+    }
+  },
+  "previousSdkReplay": {
+    "path": "build/xlpm-ops-20261220/replay-sdk",
+    "reportSha256": "c83bce44aa6776d39d030d919ddead5a244a9159d20facb955d5f2b9f53523f9",
+    "targets": {
+      "win_x64": {
+        "summary": {
+          "sdk": 219,
+          "documented": 150,
+          "listed": null,
+          "listedVersions": null,
+          "linked": 9,
+          "tested": 4,
+          "cases": 2,
+          "cleanRestores": 2,
+          "builds": 2,
+          "warmRestores": 2,
+          "hits": 9,
+          "requests": 9,
+          "archiveBytes": 33669220,
+          "downloadedBytes": 0
+        },
+        "cases": {
+          "core": {
+            "lock": "e9118e2626246433334b8444deb334f60b63fa80fe8216b38132001ea31ef09e",
+            "artifact": "561a7e2c06976d5a492878128f14077ddaf6bdc393e6ea7ea06b593fd9f92df2",
+            "ran": true
+          },
+          "graphics": {
+            "lock": "709458934c144d0c550b9f1030ee4b38da04489fc1e70313e400b640c36da437",
+            "artifact": "54dbb03fb38774a6021382f8bce796c2127db8885609e15b79759f13e0fb484c",
+            "ran": false
+          }
+        }
+      },
+      "linux_x64": {
+        "summary": {
+          "sdk": 88,
+          "documented": 70,
+          "listed": null,
+          "listedVersions": null,
+          "linked": 9,
+          "tested": 4,
+          "cases": 2,
+          "cleanRestores": 2,
+          "builds": 2,
+          "warmRestores": 2,
+          "hits": 9,
+          "requests": 9,
+          "archiveBytes": 33904961,
+          "downloadedBytes": 0
+        },
+        "cases": {
+          "core": {
+            "lock": "183a8f65bb4d8258e0375b5f253190afc229fb168749aea9b2f3abc849b1a42c",
+            "artifact": "5fa0b74824e293fb6ff0047c79a05c20dc122ac665b3ff8fab59b08f00015b55",
+            "ran": true
+          },
+          "graphics": {
+            "lock": "1e9d3f0477f36c708271de631659a09deed0b8a311a8cb550ed0178c55ea18f6",
+            "artifact": "733f9f6e60d800028137bdb6c647dd44ee14d7ebf67fd5b63e77651efb81a013",
+            "ran": false
+          }
+        }
+      },
+      "android_arm64": {
+        "summary": {
+          "sdk": 88,
+          "documented": 70,
+          "listed": null,
+          "listedVersions": null,
+          "linked": 9,
+          "tested": 0,
+          "cases": 2,
+          "cleanRestores": 2,
+          "builds": 2,
+          "warmRestores": 2,
+          "hits": 9,
+          "requests": 9,
+          "archiveBytes": 33053793,
+          "downloadedBytes": 0
+        },
+        "cases": {
+          "core": {
+            "lock": "36d902cac20ec604739832dfaa01f94f0f6695ba0eb874c298f1df716e927028",
+            "artifact": "05f00c1b9c0574ada1660821e07ecd29510193d1e756de9f99e21dd60a444baf",
+            "ran": false
+          },
+          "graphics": {
+            "lock": "2ecb5d1b7887e32bb1907576d28489cfbd814dd0516d18211e66a9fdbe66afa1",
+            "artifact": "6c48dc4e675ea21cfd1f57569520eb9e9cd2b2d252cd0e9355bc00b9a195a0d5",
+            "ran": false
+          }
+        }
+      }
+    }
+  },
+  "limitations": [
+    "CLI and SDK tests ran locally. Hosted CI was not triggered.",
+    "Coverage is per target. The trusted suite builds two fixtures with nine packages per target. Behavior checks cover sqlite, lz4, stb_image availability and zip on Windows and Linux.",
+    "XGE/XUI and Android arm64 are link-only. No Android runtime or production verification worker was used.",
+    "Public listings reflect the anonymous catalog query at the time of the test. Replays ran offline."
+  ]
+}
