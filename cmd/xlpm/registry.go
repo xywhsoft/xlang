@@ -2,8 +2,6 @@ package main
 
 import (
 	"bytes"
-	"crypto/ed25519"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -20,6 +18,9 @@ var publicKey = "0e18e7ee624408455fddc85944fec094cbc9392912b2d89fa26e56a24842d91
 var transport = &http.Client{Timeout: 45 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 type Record struct {
+	Seq         int64  `json:"seq,omitempty"`
+	Signer      string `json:"signer,omitempty"`
+	Certificate string `json:"certificate,omitempty"`
 	ID          int    `json:"id"`
 	Name        string `json:"name"`
 	Version     string `json:"version"`
@@ -46,11 +47,7 @@ type Response struct {
 }
 
 func verifySignature(signature, digest string) {
-	key, e := hex.DecodeString(publicKey)
-	must(e)
-	sig, e := hex.DecodeString(signature)
-	must(e)
-	require(len(key) == ed25519.PublicKeySize && len(digest) == 64 && ed25519.Verify(key, []byte(digest), sig), "untrusted package signature")
+	verifyRelease(signature, digest, "", "")
 }
 func (c Options) request(path, token string, body []byte) []byte {
 	require(!c.Offline, "offline: remote request disabled")
@@ -70,6 +67,9 @@ func (c Options) request(path, token string, body []byte) []byte {
 	must(e)
 	defer res.Body.Close()
 	data := bounded(res.Body, maxBytes)
+	if res.StatusCode == 404 && strings.HasPrefix(path, "index?") {
+		return nil
+	}
 	if res.StatusCode != 200 {
 		var err Response
 		_ = json.Unmarshal(data, &err)
@@ -89,6 +89,12 @@ func (c Options) query(path, token string, body []byte) Response {
 }
 func (c Options) fetch(id int) []byte {
 	require(id > 0, "invalid archive ID")
+	if c.Mirror != "" {
+		row, ok := c.index().byID[id]
+		require(ok && row.Status != "blocked", "mirror package unavailable")
+		c.cacheFile(row.Digest)
+		return read(filepath.Join(c.Mirror, "objects", row.Digest+".xlpkg"))
+	}
 	return c.request(fmt.Sprintf("archive?id=%d", id), "", nil)
 }
 func (c Options) catalog() []Record {
@@ -115,17 +121,11 @@ func (c Options) catalog() []Record {
 		return out
 	}
 	require(c.Source == "" || c.Source == "xlang-official", "unknown registry")
-	path := filepath.Join(c.Cache, "catalog.json")
-	if c.Offline {
-		var out []Record
-		parse(read(path), &out)
-		return out
+	v := c.index()
+	if v.legacy && v.rows == nil {
+		v.rows = c.query("catalog", "", nil).Data.Items
 	}
-	rows := c.query("catalog", "", nil).Data.Items
-	if !c.Dry {
-		atomic(path, pretty(rows))
-	}
-	return rows
+	return v.rows
 }
 func (c Options) choose(name, v string) Record {
 	var best Record
@@ -140,11 +140,14 @@ func (c Options) choose(name, v string) Record {
 	require(best.Name != "", "%s %s not available for %s", name, v, c.Target)
 	checkRef(Reference{Name: name, ABI: best.ABI, Version: best.Version})
 	if c.Source != "sdk" {
-		verifySignature(best.Signature, best.Digest)
+		verifyRelease(best.Signature, best.Digest, best.Signer, best.Certificate)
 	}
 	return best
 }
 func (c Options) sync() {
+	if !c.index().legacy {
+		return
+	}
 	rows := c.query("revocations", "", nil).Data.Items
 	blocked := c.blocked()
 	for _, m := range rows {
@@ -162,6 +165,11 @@ func (c Options) blocked() map[string]bool {
 	return list
 }
 func (c Options) allowed(digest string) {
+	if c.Dry && c.view != nil {
+		for _, m := range c.view.byID {
+			require(m.Digest != digest || m.Status != "blocked", "quarantined package %s", digest)
+		}
+	}
 	require(!c.blocked()[digest], "quarantined package %s", digest)
 }
 func tokenPath() string {
@@ -209,6 +217,10 @@ func (c Options) registry() any {
 			token = string(optional(tokenPath()))
 		}
 		require(token != "", "run xl pm login --token-stdin first")
+		if c.Revision != "" {
+			require(len(c.Revision) <= 10 && strings.Trim(c.Revision, "0123456789") == "" && c.Revision[0] != '0', "invalid revision")
+			mode += "&revision=" + c.Revision
+		}
 		return c.query("uploads?mode="+mode, token, b).Message
 	case "search":
 		out := []Record{}
@@ -219,13 +231,16 @@ func (c Options) registry() any {
 		}
 		return out
 	case "sync", "audit":
-		if !c.Offline && !c.Dry {
+		if (!c.Offline || c.Mirror != "") && !c.Dry {
 			c.sync()
 		}
 		if c.Command == "audit" {
 			c.Command = "verify"
 			c.project()
 			return "Verified installed files and checked known revocations."
+		}
+		if c.view != nil && c.view.fetched && !c.view.legacy {
+			return map[string]any{"sequence": c.view.cursor, "expires": c.view.expires, "revoked": sorted(c.blocked())}
 		}
 		return sorted(c.blocked())
 	case "info", "download":

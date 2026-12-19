@@ -77,6 +77,10 @@ func TestCancelDownload(t *testing.T) {
 	started := make(chan struct{}, 1)
 	stop := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/index" {
+			http.NotFound(w, r)
+			return
+		}
 		if r.URL.Path == "/archive" {
 			w.Write(raw[:10])
 			w.(http.Flusher).Flush()

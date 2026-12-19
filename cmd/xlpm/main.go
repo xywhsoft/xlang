@@ -12,6 +12,9 @@ import (
 )
 
 type Options struct {
+	Mirror, Revision                                                   string
+	view                                                               *registryView
+	policy                                                             sourcePolicy
 	Snapshot, Expect                                                   string
 	Preview                                                            bool
 	Command, Project, Target, Source, Out, From, Arg, Cache, SDK       string
@@ -30,7 +33,7 @@ func options(args []string) Options {
 	if v := os.Getenv("XLPM_CACHE"); v != "" {
 		c.Cache = v
 	}
-	values := map[string]*string{"--project": &c.Project, "--target": &c.Target, "--source": &c.Source, "--out": &c.Out, "--from": &c.From, "--snapshot": &c.Snapshot, "--expect": &c.Expect}
+	values := map[string]*string{"--revision": &c.Revision, "--project": &c.Project, "--target": &c.Target, "--source": &c.Source, "--out": &c.Out, "--from": &c.From, "--snapshot": &c.Snapshot, "--expect": &c.Expect}
 	flags := map[string]*bool{"--json": &c.JSON, "--dry-run": &c.Dry, "--locked": &c.Locked, "--offline": &c.Offline, "--submit": &c.Submit, "--draft": &c.Draft, "--pre": &c.Pre, "--token-stdin": &c.TokenStdin, "--allow-native": &c.Native}
 	flags["--preview"] = &c.Preview
 	for i := 0; i < len(args); i++ {
@@ -92,6 +95,12 @@ func main() {
 	}
 }
 func (c Options) run() any {
+	c.view = &registryView{}
+	c.loadPolicy()
+	require(c.Revision == "" || c.Command == "publish", "--revision is for publish only")
+	if c.Command == "mirror" {
+		return c.mirror()
+	}
 	switch c.Command {
 	case "init":
 		name := c.Arg

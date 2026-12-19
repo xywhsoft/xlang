@@ -27,8 +27,9 @@ static int xlcPmCommand(int argc,char** argv)
         "xl pm init <publisher.name> | pack [dir] | login --token-stdin | logout\n"
         "xl pm pack-set <dir> --out file.xlset | inspect <file.xlpkg|file.xlset> [--target name]\n"
         "xl pm review --project file.xlp [--target name] [--json]\n"
-        "xl pm publish <file.xlpkg> [--draft|--submit] | sync | audit\n"
+        "xl pm publish <file.xlpkg> [--draft|--submit] [--revision N] | sync | audit\n"
         "xl pm add <name[@version]|file.xlpkg> | remove <name> | update <name>\n"
+        "xl pm mirror --out <directory> | add <name@range> | update <name@range>\n"
         "xl pm list | outdated | explain <name> --project file.xlp\n"
         "xl pm restore [--locked] [--offline] [--from file.xlbundle] | export --out file.xlbundle\n"
         "Options: --project file.xlp --target name --source sdk|dir --json --dry-run --allow-native\n";
@@ -37,7 +38,7 @@ static int xlcPmCommand(int argc,char** argv)
         return 0;
     }
     static const char* commands[]={"init","pack","pack-set","inspect","review","search","info","download","login","logout",
-        "publish","add","remove","restore","update","list","outdated","export","sync","audit"};
+        "publish","add","remove","restore","update","list","outdated","export","sync","audit","mirror"};
     for (size_t i=0;i<sizeof(commands)/sizeof(*commands);i++)
         if (!strcmp(argv[2],commands[i])) return xlPmExec((const char**)argv+2,(size_t)argc-2);
     if (!strcmp(argv[2],"explain") && xlcShellHasFlag(argc,argv,"--project"))

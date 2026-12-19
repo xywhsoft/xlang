@@ -10,6 +10,8 @@ import (
 )
 
 type Node struct {
+	Signer      string `json:"signer,omitempty"`
+	Certificate string `json:"certificate,omitempty"`
 	Reference
 	Digest    string      `json:"sha256"`
 	SetDigest string      `json:"setSha256,omitempty"`
@@ -81,12 +83,13 @@ func (s *solver) load(r Reference, previous Node) (Node, []byte) {
 		case "local":
 			raw, node.SetDigest = s.localArchive(r)
 		case "xlang-official":
-			require(!s.Offline, "offline cache miss: %s", r.Name)
+			require(!s.Offline || s.Mirror != "", "offline cache miss: %s", r.Name)
 			if !locked {
 				m := s.choose(r.Name, r.Version)
 				node.ID = m.ID
 				node.Digest = m.Digest
 				node.Signature = m.Signature
+				node.Signer, node.Certificate = m.Signer, m.Certificate
 			}
 			raw = s.fetch(node.ID)
 		default:
@@ -96,13 +99,14 @@ func (s *solver) load(r Reference, previous Node) (Node, []byte) {
 	require(node.Digest == "" || hash(raw) == node.Digest, "checksum mismatch for %s", r.Name)
 	node.Digest = hash(raw)
 	if src == "xlang-official" {
-		verifySignature(node.Signature, node.Digest)
+		verifyRelease(node.Signature, node.Digest, node.Signer, node.Certificate)
 		s.allowed(node.Digest)
 	}
 	return node, raw
 }
 func (s *solver) visit(r Reference, chain string) {
 	checkRef(r)
+	s.policy.checkSource(r.Name, r.Source)
 	name := r.Name
 	path := chain + " -> " + name
 	require(!s.active[name], "dependency cycle: %s", path)
@@ -133,6 +137,7 @@ func (s *solver) visit(r Reference, chain string) {
 	node.Reference = r
 	node.Targets = pkg.Targets
 	node.Native = pkg.native()
+	require(!s.policy.DenyNative || !node.Native || node.Source == "sdk", "source policy denies native package %s", name)
 	node.Bytes = len(raw)
 	node.Depends = pkg.Dependencies
 	if node.Native && node.Source != "sdk" && node.Digest != previous.Digest {
@@ -151,7 +156,7 @@ func (s *solver) visit(r Reference, chain string) {
 	s.contents[node.Digest+".xlpkg"] = raw
 	for _, dep := range pkg.Dependencies {
 		dep.Source = r.Source
-		if r.Source != "sdk" && (s.old[dep.Name].Source == "sdk" || s.old[dep.Name].Name == "" && s.sdkRoot(dep.Name) != "") {
+		if r.Source != "sdk" && (s.old[dep.Name].Source == "sdk" || s.old[dep.Name].Name == "" && !strings.Contains(dep.Name, ".") && s.sdkRoot(dep.Name) != "") {
 			dep.Source = "sdk"
 		}
 		s.visit(dep, path)
@@ -421,7 +426,7 @@ func (c Options) project() any {
 	if !edit && !c.Locked {
 		require(len(refs) > 0 || old != nil, "project has no package references")
 	}
-	if !c.Offline && !c.Dry {
+	if (!c.Offline || c.Mirror != "" && c.Command == "restore") && !c.Dry {
 		for _, r := range refs {
 			if r.Source == "xlang-official" {
 				c.sync()
@@ -535,7 +540,7 @@ func (c Options) verify(store string, g Graph, dir string, contents Files) {
 		checkRef(n.Reference)
 		require(n.Name == name, "invalid package lock")
 		if n.Source == "xlang-official" {
-			verifySignature(n.Signature, n.Digest)
+			verifyRelease(n.Signature, n.Digest, n.Signer, n.Certificate)
 			c.allowed(n.Digest)
 		}
 		require(!exists(filepath.Join(dir, name, manifest)), "project folder shadows locked package: %s", name)
