@@ -1,0 +1,52 @@
+import imgui
+
+// Use a shipping zone to filter the delivery runs offered to a dispatcher.
+func main(...)
+    bool interactive = (env.get("XLANG_IMGUI_DEMO") ?? "") == "1"
+    auto zones = ["North", "Central", "South"]
+    auto capacity = [12, 8, 5]
+    auto background = [imgui.vec4(0, 0, 0, 1), imgui.vec4(0, 0, 1, 1), imgui.vec4(0, 1, 0, 1)]
+    auto pixels = [0, 255, 65280]
+    auto ui = imgui.Context()
+    c_int zone = 0
+    c_int run = 0
+    int frames = 0
+    try
+        ui.openDesktop(720, 480, "Dispatch", interactive)
+        while ui.desktopFrame()
+            if not interactive then
+                zone = c_int(frames)
+                run = c_int(capacity[frames] - 1)
+            end
+            if ui.beginWindow("Choose a delivery run", 480, 340) then
+                c_int previous = zone
+                zone = ui.combo("Zone", zone, c_int(zones.length), func(c_int index) as string
+                    return zones[int(index)]
+                end)
+                if previous != zone then run = 0 end
+                string prefix = zones[int(zone)] + " / "
+                c_int count = c_int(capacity[int(zone)])
+                run = ui.listBox("Departures", run, count, func(c_int index) as string
+                    return prefix + string(8 + int(index)) + ":00"
+                end, 5)
+                ui.separator()
+                ui.text("Dispatch at " + prefix + string(8 + int(run)) + ":00")
+                if ui.button("Done") then ui.requestClose() end
+            end
+            ui.endWindow()
+            auto bg = background[int(zone)]
+            auto stats = ui.drawDesktop(bg.x, bg.y, bg.z)
+            if not interactive then
+                assert run == capacity[frames] - 1
+                assert stats.vertices > 0 and ui.desktopPixel(1, 1) == pixels[frames]
+            end
+            ui.presentDesktop()
+            frames += 1
+            if not interactive and frames == 3 then ui.requestClose() end
+        end
+        if not interactive then assert frames == 3 end
+    finally
+        ui.close()
+    end
+    println("ImGui dispatch ok")
+end

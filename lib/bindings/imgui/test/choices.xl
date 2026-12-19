@@ -1,0 +1,37 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    int calls = 0
+    bool selected = false
+    string prefix = "第"
+    for j in range(8)
+        prefix = prefix + prefix
+    end
+    imgui.ItemLabel label = func(c_int index) as string
+        assert index >= 0 and index < 100000
+        calls += 1
+        other.makeCurrent()
+        if index == 84193 then
+            selected = true
+            return prefix + string(index)
+        end
+        return "Item " + string(index)
+    end
+    ui.newFrame(640, 480)
+    ui.beginWindow("Choice", 420, 320)
+    assert ui.combo("Nothing", -1, 0, label) == -1
+    assert ui.listBox("Empty", -1, 0, label) == -1
+    assert calls == 0
+    assert ui.combo("Preview", 24, 100000, label, 6) == 24
+    assert calls == 1
+    assert ui.listBox("Options", 84193, 100000, label, 4) == 84193
+    assert selected and calls > 2 and calls < 40
+    ui.text("More controls")
+    ui.endWindow()
+    assert ui.render().vertices > 0
+    other.close()
+    ui.close()
+    println("ImGui choice getters ok")
+end

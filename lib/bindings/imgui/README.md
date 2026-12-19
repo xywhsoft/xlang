@@ -156,6 +156,16 @@ the same managed context from a sampler raises `RuntimeError`.
 - [视频预览尺寸](examples/preview_size.xl) 将窗口宽高对齐到 16 × 9 的整数倍，纯 CPU 包也能运行。
 - 桌面包另带 `examples/palette.xl`。设置 `XLANG_IMGUI_DEMO=1` 后运行，拖动窗口右下角让色块按整列排列，单击色块预览背景色。不设置时自动验证三、四、五列和背景像素。
 
+## 按需读取的组合框和列表框
+
+[商品选择](examples/product_picker.xl) 用一个组合框切换商品分类，列表框按需生成一万个货号中的少量标签。这个范例可在纯 CPU 包运行，输出 `Lighting-10042`。
+
+桌面包还提供[配送排班](examples/dispatch.xl)。设置 `XLANG_IMGUI_DEMO=1` 可选择配送区域和发车时间，切换区域后班次回到首项。不设置时程序隐藏窗口，自动检查三个区域的班次数和背景像素。
+
+- `Context.combo(label, current, count, item, rows=-1)` 和 `listBox` 返回本帧选中的索引。索引从零开始，`-1` 表示未选择。空列表只能使用 `-1`。把返回值保留到下一帧，过滤数据后请同步重置过期索引。
+- `rows` 控制下拉框最大行数或列表框高度，传正数或默认值 `-1`。`ItemLabel` 接受 `c_int` 行号并返回不含零字节的字符串。临时字符串按调用复制，当前控件结束即释放缓存。ImGui 可能请求预览、可见行、选中行或重复请求同一行。避免在回调里依赖调用顺序或进行耗时操作。
+- 回调中禁止重入同一托管上下文。切换其他上下文后，绑定会恢复原上下文。异常发生后不再请求后续标签，控件结束时重新抛出异常。
+
 ## 可排序的长表格
 
 桌面包的 `examples/replenishment.xl` 展示 2,000 个商品的补货清单。默认按缺货量降序，

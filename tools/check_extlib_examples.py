@@ -47,6 +47,7 @@ OFFLINE = {
         'frame': 'ImGui frame ok',
         'paste_order': 'Received 订单-2048',
         'preview_size': 'Preview 480 x 270',
+        'product_picker': 'Lighting-10042',
         'widgets': 'ImGui widgets ok',
         'work_note': 'Packing checklist expanded',
     },

@@ -234,6 +234,13 @@ def main():
             cases.update({'test/clipboard.xl': 'ImGui local clipboard lifetime ok',
                           'test/clipboard_keys.xl': 'ImGui copy cut paste ok',
                           'examples/paste_order.xl': 'Received 订单-2048'})
+        if 'test/choices.xl' in metadata['coverage']['tests']:
+            cases.update({'test/choices.xl': 'ImGui choice getters ok',
+                          'test/choice_input.xl': 'ImGui choice input ok',
+                          'test/choice_lifetime.xl': 'ImGui choice recovery ok',
+                          'examples/product_picker.xl': 'Lighting-10042'})
+        if 'examples/dispatch.xl' in metadata['coverage']['tests']:
+            cases['examples/dispatch.xl'] = 'ImGui dispatch ok'
         if 'test/constraints.xl' in metadata['coverage']['tests']:
             cases.update({'test/constraints.xl': 'ImGui window sizing ok',
                           'test/constraint_lifetime.xl': 'ImGui sizing lifetime ok',

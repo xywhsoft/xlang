@@ -1,0 +1,25 @@
+import imgui
+
+// Choose a product family and lazily format only the requested catalog rows.
+func main(...)
+    auto ui = imgui.Context()
+    auto families = ["Audio", "Lighting", "Video"]
+    c_int family = 1
+    c_int product = 42
+    int reads = 0
+    ui.newFrame(800, 600)
+    ui.beginWindow("Catalog", 440, 320)
+    family = ui.combo("Family", family, c_int(families.length), func(c_int index) as string
+        return families[int(index)]
+    end)
+    string category = families[int(family)]
+    product = ui.listBox("SKU", product, 10000, func(c_int index) as string
+        reads += 1
+        return category + "-" + string(10000 + int(index))
+    end, 5)
+    ui.endWindow()
+    assert ui.render().vertices > 0
+    assert reads > 0 and reads < 40
+    println(category + "-" + string(10000 + int(product)))
+    ui.close()
+end

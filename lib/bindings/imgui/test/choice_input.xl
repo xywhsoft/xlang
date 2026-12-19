@@ -1,0 +1,39 @@
+import imgui
+
+// Drive the managed widgets with actual ImGuiIO cursor and button events.
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    c_float x = 0
+    c_float y = 0
+    c_float comboY = 0
+    c_int current = 0
+    int requests = 0
+    imgui.ItemLabel getter = func(c_int index) as string
+        requests += 1
+        return "Order " + string(index)
+    end
+    for frame in range(11)
+        if frame == 2 then ui.mousePosition(x, y) end
+        if frame == 6 then ui.mousePosition(x, comboY) end
+        if frame == 3 or frame == 7 then ui.mouseButton(0, true) end
+        if frame == 4 or frame == 8 then ui.mouseButton(0, false) end
+        ui.newFrame(720, 600)
+        ui.beginWindow("Orders", 420, 360)
+        auto origin = imgui.ImGui_GetCursorScreenPos()
+        x = origin.x + 24
+        y = origin.y + imgui.ImGui_GetTextLineHeightWithSpacing() * c_float(1.5) + 3
+        current = ui.listBox("Select", current, 25, getter, 4)
+        if frame >= 5 then assert current == 1 end
+        comboY = imgui.ImGui_GetCursorScreenPos().y + 8
+        int before = requests
+        current = ui.combo("Current", current, 25, getter, 5)
+        if frame == 5 then assert requests == before + 1 end
+        if frame == 10 then assert requests > before + 1 end
+        ui.endWindow()
+        ui.render()
+    end
+    assert current == 1
+    ui.close()
+    println("ImGui choice input ok")
+end

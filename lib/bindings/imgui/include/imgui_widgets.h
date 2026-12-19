@@ -2,6 +2,7 @@
 #define XL_IMGUI_WIDGETS_H
 #include "dcimgui.h"
 #include <string.h>
+#include <stdlib.h>
 
 /* Copy each key while the current table still owns its sorted array. */
 static inline int xl_imgui_sort_key(const ImGuiTableSortSpecs *specs, int i,
@@ -64,6 +65,72 @@ static inline void xl_imgui_plot_histogram(const char *label, XlImGuiSample fn, 
 }
 
 typedef int (*XlImGuiHandler)(void *, void *);
+
+/* Combo consumes the preview during BeginCombo, and the list consumes each
+ * label during Selectable. Preserve the returned text until the next request,
+ * including when the xlang getter returned a temporary string. */
+typedef struct {
+    XlImGuiHandler callback;
+    void *data;
+    ImGuiContext *owner;
+    int count, index;
+    bool ready, failed;
+    char *text;
+    size_t capacity;
+    char small[128];
+} XlImGuiItems;
+
+static inline int xl_imgui_item_index(void *request) {
+    return ((XlImGuiItems *)request)->index;
+}
+
+static inline bool xl_imgui_item_text(void *request, const char *text, size_t length) {
+    XlImGuiItems *items = (XlImGuiItems *)request;
+    if (!text || length > 2147483646u || memchr(text, 0, length)) return false;
+    if (length >= items->capacity) {
+        char *copy = (char *)malloc(length + 1);
+        if (!copy) return false;
+        if (items->text != items->small) free(items->text);
+        items->text = copy;
+        items->capacity = length + 1;
+    }
+    memcpy(items->text, text, length);
+    items->text[length] = 0;
+    items->ready = true;
+    return true;
+}
+
+static inline const char *xl_imgui_item_get(void *data, int index) {
+    XlImGuiItems *items = (XlImGuiItems *)data;
+    if (items->failed || index < 0 || index >= items->count) return NULL;
+    items->index = index;
+    items->ready = false;
+    int ok = items->callback(items->data, items);
+    if (ImGui_GetCurrentContext() != items->owner) ImGui_SetCurrentContext(items->owner);
+    if (!ok || !items->ready) {
+        items->failed = true;
+        return NULL;
+    }
+    return items->text;
+}
+
+static inline int xl_imgui_choice(const char *label, int current, int count, int rows, bool list,
+                                  XlImGuiHandler callback, void *data) {
+    XlImGuiItems items;
+    items.callback = callback;
+    items.data = data;
+    items.owner = ImGui_GetCurrentContext();
+    items.count = count;
+    items.failed = false;
+    items.text = items.small;
+    items.capacity = sizeof(items.small);
+    if (list)
+        ImGui_ListBoxCallbackEx(label, &current, xl_imgui_item_get, &items, count, rows);
+    else
+        ImGui_ComboCallbackEx(label, &current, xl_imgui_item_get, &items, count, rows);
+    if (items.text != items.small) free(items.text);
+    return current;
+}
 
 /* SetNextWindowSizeConstraints retains user data until the matching Begin.
  * Keep both calls in one scope, including all intermediate sizing passes. */

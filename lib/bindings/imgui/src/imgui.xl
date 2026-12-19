@@ -29,6 +29,11 @@ extern "xl_imgui_edit" @header("imgui_widgets.h") @no_raise func _edit(string la
 extern "xl_imgui_event_text" @header("imgui_widgets.h") @no_raise func _eventText(point data) as string
 extern "xl_imgui_apply_event" @header("imgui_widgets.h") @no_raise func _applyEvent(point data, string value, c_int length, c_int caret, c_int first, c_int last) as bool
 typedef NativeHandler = func(point) as c_int
+export typedef ItemLabel = func(c_int) as string
+extern "xl_imgui_item_index" @header("imgui_widgets.h") @no_raise func _itemIndex(point request) as c_int
+extern "xl_imgui_item_text" @header("imgui_widgets.h") @no_raise @c_span(1,"const char*","size_t") func _itemText(point request, string text) as bool
+extern "xl_imgui_choice" @header("imgui_widgets.h") @c_sync_callback(5,-1,0,"first","imgui_widgets.h") func _choice(string label, c_int current, c_int count, c_int rows, bool list, NativeHandler handler) as c_int
+
 export typedef WindowSizer = func(ImVec2, ImVec2, ImVec2) as ImVec2
 extern "xl_imgui_begin_constrained" @header("imgui_widgets.h") @c_sync_callback(3,-1,0,"first","imgui_widgets.h") func _beginConstrained(string name, ImVec2 minimum, ImVec2 maximum, NativeHandler callback) as bool
 
@@ -479,6 +484,36 @@ export class Context
     func checkbox(string label, bool value) as bool
         self.selectWindow()
         return _checkbox(cstring(label), value)
+    end
+
+    private func choose(string label, c_int current, c_int count, ItemLabel item, c_int rows, bool list) as c_int
+        self.selectWindow()
+        if count < 0 or count == 2147483647 or current < -1 or current >= count then
+            throw ValueError "Invalid ImGui selection index or item count"
+        end
+        if rows < -1 or rows == 0 then throw ValueError "Expected a positive row count or -1" end
+        if rows > 0 and (float(rows) + 1.0) * float(ImGui_GetTextLineHeightWithSpacing()) >= 2147483648.0 then
+            throw ValueError "ImGui selection height is out of range"
+        end
+        NativeHandler callback = func(point request) as c_int
+            string text = cstring(item(_itemIndex(request)))
+            if not _itemText(request, text) then throw RuntimeError "Unable to copy ImGui item text" end
+            return 1
+        end
+        self.inCallback = true
+        try
+            return _choice(cstring(label), current, count, rows, list, callback)
+        finally
+            self.inCallback = false
+        end
+    end
+
+    func combo(string label, c_int current, c_int count, ItemLabel item, c_int rows=-1) as c_int
+        return self.choose(label, current, count, item, rows, false)
+    end
+
+    func listBox(string label, c_int current, c_int count, ItemLabel item, c_int rows=-1) as c_int
+        return self.choose(label, current, count, item, rows, true)
     end
 
     func sliderInt(string label, c_int value, c_int low, c_int high) as c_int

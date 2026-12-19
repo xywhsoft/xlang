@@ -1,0 +1,76 @@
+import imgui
+
+class LabelState
+    int calls
+    int mode
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    auto state = LabelState()
+    imgui.ItemLabel getter = func(c_int index) as string
+        state.calls += 1
+        other.makeCurrent()
+        if state.mode == 0 then throw ValueError "preview failed" end
+        if state.mode == 1 then ui.close() end
+        if state.mode == 2 then return "x\0y" end
+        if state.mode == 3 then ui.endWindow() end
+        return string(index)
+    end
+    ui.newFrame(720, 640)
+    ui.beginWindow("Recover", 460, 480)
+    int errors = 0
+    try
+        ui.combo("Failed preview", 2, 5, getter)
+    catch ValueError err
+        errors += 1
+    end
+    state.mode = 1
+    try
+        ui.listBox("Closed", 1, 8, getter, 3)
+    catch RuntimeError err
+        errors += 1
+    end
+    state.mode = 2
+    try
+        ui.listBox("Bad text", 1, 8, getter, 3)
+    catch ValueError err
+        errors += 1
+    end
+    state.mode = 3
+    try
+        ui.combo("Pop", 0, 1, getter)
+    catch RuntimeError err
+        errors += 1
+    end
+    try
+        ui.combo("Invalid", 8, 8, getter)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        ui.listBox("Invalid height", 0, 8, getter, 0)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        ui.combo("Negative", -2, 8, getter)
+    catch ValueError err
+        errors += 1
+    end
+    try
+        ui.listBox("Overflow", 0, 8, getter, 2147483647)
+    catch ValueError err
+        errors += 1
+    end
+    assert state.calls == 4 and errors == 8
+    state.mode = 4
+    assert ui.listBox("Recovered", -1, 12, getter, 4) == -1
+    assert state.calls > 4
+    ui.endWindow()
+    assert ui.render().vertices > 0
+    other.close()
+    ui.close()
+    println("ImGui choice recovery ok")
+end
