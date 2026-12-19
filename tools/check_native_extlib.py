@@ -135,6 +135,8 @@ def main():
     parser.add_argument('--receipt', type=Path)
     parser.add_argument('--rocksdb-imports', action='store_true',
                         help='Record direct RocksDB option imports of the standalone option tests')
+    parser.add_argument('--mysql-bulk-only', action='store_true',
+                        help='Require MariaDB bulk support and run only its dedicated cases')
     parser.add_argument('--timeout', type=int, default=180, help='maximum seconds for each check')
     parser.add_argument('--jobs', type=int, default=1, help='Concurrent FreeType, GLAD, Sciter or RocksDB cases in separate processes')
     args = parser.parse_args()
@@ -143,6 +145,8 @@ def main():
     option_imports = {}
     configuration_imports = {}
     storage_imports = {}
+    if args.mysql_bulk_only and args.name != 'mysql':
+        parser.error('--mysql-bulk-only only applies to MySQL')
     if args.rocksdb_imports and args.name != 'rocksdb':
         parser.error('--rocksdb-imports only applies to RocksDB')
     if args.timeout <= 0:
@@ -193,6 +197,10 @@ def main():
                           'test/monitor.xl': 'MongoDB command monitor ok',
                           'test/monitor_pool.xl': 'MongoDB pool monitor ok',
                           'test/monitor_lifetime.xl': 'MongoDB monitor lifetime ok'})
+        if 'test/modify.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/claim_job.xl': 'Station A pack\nStation B print\nStation C idle',
+                          'test/modify_options.xl': 'MongoDB findAndModify options ok',
+                          'test/modify.xl': 'MongoDB atomic updates and rollback ok'})
         if 'test/namespace_policy.xl' in metadata['coverage']['tests']:
             cases.update({'examples/stock_audit.xl': 'MongoDB low stock audit ok',
                           'test/namespace_policy.xl': 'MongoDB namespace policies ok',
@@ -214,6 +222,10 @@ def main():
             cases.update({'test/table.xl': 'ImGui clipped table ok',
                           'test/table_lifetime.xl': 'ImGui table lifetime ok',
                           'test/table_input.xl': 'ImGui table input ok'})
+        if 'test/clipboard.xl' in metadata['coverage']['tests']:
+            cases.update({'test/clipboard.xl': 'ImGui local clipboard lifetime ok',
+                          'test/clipboard_keys.xl': 'ImGui copy cut paste ok',
+                          'examples/paste_order.xl': 'Received 订单-2048'})
         if 'test/text_dynamic.xl' in metadata['coverage']['tests']:
             cases.update({'test/text_dynamic.xl': 'ImGui dynamic edit events ok',
                           'test/text_growth.xl': 'ImGui automatic text growth ok',
@@ -237,12 +249,17 @@ def main():
                 cases.update({'examples/debug_events.xl': 'GLAD debug events ok',
                               'test/debug_queue.xl': 'GLAD debug queue ok',
                               'test/debug_lifetime.xl': 'GLAD debug lifetime ok'})
+        if 'test/catalog.xl' in metadata['coverage']['tests']:
+            cases.update({'test/catalog.xl': 'GLAD extension catalog ok',
+                          'examples/texture_budget.xl': 'GLAD texture budget ok',
+                          'examples/driver_features.xl': 'GLAD driver features ok'})
         if 'test/extensions.xl' in metadata['coverage']['tests']:
             cases.update({'examples/texture_quality.xl': 'GLAD texture quality ok',
                           'test/extensions.xl': 'GLAD extensions ok',
                           'test/residency.xl': 'GLAD bindless availability ok'})
         public_headers = [package / 'include' / name
                           for name in ('glad_binding_abi.h', 'glad/gl.h', 'KHR/khrplatform.h')]
+    bulk_cases = {}
     if args.name == 'mysql' and 'test/prepared.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_query.xl': 'MySQL prepared query ok',
                  'test/prepared.xl': 'MySQL prepared parameters and results ok',
@@ -264,6 +281,15 @@ def main():
             cases.update({'examples/async_restock.xl': 'pens 3\nclips 8\nMySQL restock list ok',
                           'test/async_statement.xl': 'MySQL async statement ok',
                           'test/async_statement_lifetime.xl': 'MySQL async statement lifetime ok'})
+        if 'test/bulk.xl' in metadata['coverage']['tests']:
+            bulk_cases = {'test/bulk.xl': 'MySQL bulk parameters ok',
+                          'test/bulk_errors.xl': 'MySQL bulk recovery ok',
+                          'examples/bulk_stock.xl': 'clips 50\npens 18'}
+            if 'test/async_bulk.xl' in metadata['coverage']['tests']:
+                bulk_cases.update({'examples/async_arrivals.xl': 'A 16\nB 4',
+                                   'test/async_bulk.xl': 'MySQL async bulk parameters ok',
+                                   'test/async_bulk_errors.xl': 'MySQL async bulk recovery ok'})
+            cases.update(bulk_cases)
         if 'test/async_named.xl' in metadata['coverage']['tests']:
             cases.update({'test/async_named.xl': 'MySQL named statements ok',
                           'test/async_named_results.xl': 'MySQL named result switching ok',
@@ -279,6 +305,10 @@ def main():
                 cases['test/async_stream_groups.xl'] = 'MySQL async stream groups ok'
             if 'test/async_statement.xl' in metadata['coverage']['tests']:
                 cases['test/async_statement_groups.xl'] = 'MySQL async statement groups ok'
+    if args.mysql_bulk_only:
+        if not bulk_cases:
+            parser.error('The package has no MySQL bulk cases')
+        cases = bulk_cases
     if args.name == 'rabbitmq':
         coverage = metadata.get('coverage', {}).get('tests', [])
         if 'test/connect_options.xl' in coverage:
@@ -311,6 +341,10 @@ def main():
                           'test/flow.xl': 'RabbitMQ channel flow ok',
                           'examples/header_batch.xl': 'images retry at byte 27\njobs retry at byte 56\n2 retries',
                           'test/table_reader.xl': 'RabbitMQ table reader ok'})
+        if 'test/status.xl' in coverage:
+            cases.update({'test/status.xl': 'RabbitMQ status and version ok',
+                          'test/terminal_failure.xl': 'RabbitMQ terminal failure snapshots ok',
+                          'examples/queue_health.xl': 'Queue created and removed, connection available'})
         if 'test/uri_tls.xl' in coverage:
             cases = {**cases, 'test/uri_tls.xl': 'RabbitMQ amqps URI and transport selection ok'}
     if args.name == 'jieba' and 'test/dictionary.xl' in metadata.get('coverage', {}).get('tests', []):
@@ -333,6 +367,14 @@ def main():
         if 'test/dictionary_views.xl' in metadata['coverage']['tests']:
             cases.update({'examples/taxonomy.xl': '鲜苹果\nApple\n台式机',
                           'test/dictionary_views.xl': 'Jieba counted dictionary ok'})
+        if 'test/input_errors.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/dictionary_review.xl': '3 entries, 2 tagged, 1 weighted',
+                          'test/input.xl': 'Jieba input streams ok',
+                          'test/input_errors.xl': 'Jieba input errors ok'})
+        if 'test/word_ranges.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/highlights.xl': '长江大桥 / 南京市 / 长江',
+                          'test/rune_bytes.xl': 'Jieba counted byte decoding ok',
+                          'test/word_ranges.xl': 'Jieba range conversion ok'})
     if args.name == 'rocksdb' and 'test/rocksdb_columns.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/column_families.xl': 'RocksDB column families example ok',
                  'test/rocksdb_columns.xl': 'RocksDB column families, snapshots and writes ok'}
@@ -342,6 +384,10 @@ def main():
                           'test/rocksdb_secondary.xl': 'RocksDB secondary catch up ok',
                           'test/rocksdb_secondary_columns.xl': 'RocksDB secondary column families ok',
                           'test/rocksdb_ttl_columns.xl': 'RocksDB TTL column families ok'})
+        if 'test/rocksdb_saved.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/check_buffers.xl': 'default 4194304\nindex 2097152\nOne buffer per family 6291456',
+                          'test/rocksdb_saved.xl': 'RocksDB saved options reopen ok',
+                          'test/rocksdb_saved_errors.xl': 'RocksDB saved options failure and close ok'})
         if 'test/rocksdb_performance.xl' in metadata['coverage']['tests']:
             cases.update({'examples/read_cost.xl': 'Snapshot 2\nRecords 330 bytes\nLabels 80 bytes',
                           'test/rocksdb_performance.xl': 'RocksDB thread counters and snapshots ok',
@@ -454,6 +500,10 @@ def main():
         cases = {**cases, 'test/checked_reads.xl': 'PDF checked token reads and diagnostics ok',
                  'test/read_limits.xl': 'PDF bounded stream reads ok',
                  'examples/content_audit.xl': 'Page 1 text operators 1\nPage 2 text operators 1\nPDF page content audit ok'}
+    if args.name == 'pdf' and 'test/image_rows.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases.update({'test/image_rows.xl': 'PDF complete image rows ok',
+                      'test/image_row_errors.xl': 'PDF image error recovery ok',
+                      'examples/scan_rows.xl': 'Row 1 dark 2\nRow 2 dark 0\nRow 3 dark 3\nRows 3 dark pixels 5'})
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -482,6 +532,10 @@ def main():
         if 'test/oauth.xl' in metadata['coverage']['tests']:
             cases.update({'examples/oauth.xl': 'PostgreSQL OAuth example ok',
                           'test/oauth.xl': 'PostgreSQL OAuth hooks and asynchronous cleanup ok'})
+        if 'test/chunks.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/replenishment.xl': 'Replenish 3 items with 19 units',
+                          'test/chunks.xl': 'PostgreSQL chunk data and ownership ok',
+                          'test/chunk_errors.xl': 'PostgreSQL chunk cleanup and diagnostics ok'})
         if 'test/thread_lock.xl' in metadata['coverage']['tests']:
             cases.update({'examples/thread_lock.xl': 'PostgreSQL cooperative thread lock example ok',
                           'test/thread_lock.xl': 'PostgreSQL cooperative thread lock ok'})
@@ -571,6 +625,8 @@ def main():
         if 'test/worker_close.xl' in metadata['coverage']['tests']:
             cases.update({'examples/stock_report.xl': 'WebView stock report ok',
                           'test/worker_close.xl': 'WebView worker close ok'})
+        if 'examples/shift_handover.xl' in metadata['coverage']['tests']:
+            cases['examples/shift_handover.xl'] = 'Batch 17 accepted, 84 units'
         if 'test/siblings.xl' in metadata['coverage']['tests']:
             cases.update({'examples/order_preview.xl': 'Packing slip 104: 3 items, 37.50',
                           'test/siblings.xl': 'WebView sibling binding isolation ok',
@@ -629,6 +685,11 @@ def main():
                           'test/graphic_values.xl': 'Sciter graphic values ok',
                           'test/text_values.xl': 'Sciter text values ok',
                           'test/canvas_values.xl': 'Sciter canvas values ok'})
+        if 'test/atoms.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/reorder.xl': 'Reorder 33 units',
+                          'test/atoms.xl': 'Sciter atom names ok',
+                          'test/variables.xl': 'Sciter window variables ok',
+                          'test/variable_release.xl': 'Sciter variable release ok'})
         if 'test/text_layout.xl' in metadata['coverage']['tests']:
             cases.update({'examples/shipping_label.xl': 'Sciter shipping label ok',
                           'test/text_layout.xl': 'Sciter text layout ok',
@@ -672,6 +733,13 @@ def main():
         if 'test/leveldb_slices.xl' in tests:
             cases.update({'examples/tenant_keys.xl': 'leveldb tenant keys ok',
                           'test/leveldb_slices.xl': 'leveldb key slices ok'})
+        if 'test/leveldb_open_status.xl' in tests:
+            cases.update({'examples/start_catalog.xl': 'Catalog initialized once, revision 1',
+                          'test/leveldb_open_status.xl': 'leveldb open status and ownership ok',
+                          'test/leveldb_manage_status.xl': 'leveldb repair and destroy status ok'})
+        if 'test/leveldb_db_status.xl' in tests:
+            cases.update({'examples/optional_note.xl': 'Customer note: inherited, hidden, custom, reset',
+                          'test/leveldb_db_status.xl': 'leveldb database status ok'})
         if 'test/leveldb_policies.xl' in tests:
             cases.update({'examples/catalog_filter.xl': 'leveldb catalog filter ok',
                           'test/leveldb_policies.xl': 'leveldb policies ok'})
@@ -719,6 +787,8 @@ def main():
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     if args.name == 'jieba' and 'test/dictionary.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('dictionary_native.cpp', 'bad-dict.utf8'))
+        if 'test/input_errors.xl' in cases:
+            test_fixtures.append(package / 'test' / '词典-𠮷.utf8')
         if 'test/counted_text.xl' in cases:
             test_fixtures.extend(package / 'test' / name for name in ('crlf-words.utf8', 'crlf-stop.utf8'))
         if 'test/segments.xl' in cases:
@@ -853,6 +923,8 @@ def main():
              *(package / case for case in cases)]
     hashes = {file: sha256(file) for file in files}
     environ = os.environ.copy()
+    if args.mysql_bulk_only:
+        environ['XLANG_MYSQL_REQUIRE_BATCH'] = '1'
     if args.name == 'imgui':
         environ.pop('XLANG_IMGUI_DEMO', None)
     if args.name == 'glad':
@@ -865,6 +937,7 @@ def main():
         environ['XLANG_MONGODB_TEST_COLLECTION'] = 'xlang_' + uuid.uuid4().hex
         environ['XLANG_MONGODB_QUIET_REPORT'] = '1'
     if args.name == 'rabbitmq':
+        environ.pop('XLANG_RABBIT_HEALTH_QUEUE', None)
         environ['XLANG_RABBIT_QUEUE'] = 'xlang_' + uuid.uuid4().hex
     if args.name == 'freetype':
         environ['XLANG_FONT_FIXTURE'] = str(package / 'resources' / 'font_fixture.ttf')
@@ -1053,6 +1126,8 @@ def main():
             report['configuration_imports'] = configuration_imports
         if storage_imports:
             report['storage_imports'] = storage_imports
+    if args.mysql_bulk_only:
+        report['mysql_bulk_required'] = True
     result = json.dumps(report, indent=2) + '\n'
     if args.receipt:
         args.receipt.write_text(result, encoding='utf-8')

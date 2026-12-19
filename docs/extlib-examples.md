@@ -1,0 +1,60 @@
+# 十五个扩展库的运行范例
+
+下表链接到仓库源码。运行时请选用同一平台的完整候选包，包含 `native`、`resources` 和测试夹具。表中版本是本轮复测使用的 Windows x64 候选版本。Linux 的可用版本以[双端验收表](extlib-api-parity.md)为准。旧版 2.0.0 可能缺少相应接口。
+
+## 先跑离线范例
+
+在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
+
+```powershell
+$packages = (Resolve-Path 'build/ext15/joint19win2/extlibs').Path
+$xl = (Resolve-Path 'release/win_x64/xl.exe').Path
+$env:XLANG_PACKAGE_PATH = $packages
+& $xl run "$packages/yaml/examples/region.xl"
+```
+
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行下表 12 个离线范例。
+
+```powershell
+python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
+```
+
+省略 `--run-offline` 只做静态检查。添加 `--receipt` 和一个尚不存在的文件名可保留输入摘要与通过清单。工具为 JIT 和独立程序分开准备数据库和 PDF 路径，逐个比对预期输出。独立程序仅使用复制到临时目录的包内动态库和夹具，运行时移除 `XLANG_PACKAGE_PATH`。
+
+| 库与版本 | 范例 | 单独运行时的输入与预期 |
+| --- | --- | --- |
+| YAML 2.11.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
+| LevelDB 2.14.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
+| RocksDB 2.14.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
+| ImGui 2.6.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
+| libusb 2.18.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
+| Jieba 2.8.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
+| PDFio 2.12.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
+| FreeType 2.19.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
+| YAML 2.11.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
+| LevelDB 2.14.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
+| RocksDB 2.14.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
+| Jieba 2.8.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
+
+## 使用测试服务或图形桌面
+
+以下程序需要独立准备的测试环境，批量运行命令对它们只做静态检查。连接参数请用当前进程的环境变量提供，避免把凭据写入范例、命令记录和报告。请使用测试实例，确认服务地址及权限后再执行。
+
+| 库与版本 | 范例 | 前提和行为 |
+| --- | --- | --- |
+| MongoDB 2.7.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
+| MySQL 2.8.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
+| PostgreSQL 2.13.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
+| RabbitMQ 2.14.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
+| GLAD 2.5.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
+| Sciter 2.20.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
+| 独立 WebView 2.7.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
+
+## 继续试用
+
+以下范例使用上表对应服务和图形环境。运行前请先确认隔离的测试实例与输出路径。
+
+- [MongoDB 领取任务](../lib/bindings/mongodb/examples/claim_job.xl) 使用查找并更新操作，检查任务领取后的文档。
+- [MySQL 异步入库](../lib/bindings/mysql/examples/async_arrivals.xl) 在事务中登记到货，核对库位 A 为 16 件、B 为 4 件。
+- [PostgreSQL 分块读取](../lib/bindings/postgresql/examples/replenishment.xl) 分批处理补货数据，三种货品共需补 19 件。
+- [Sciter 补货量](../lib/bindings/sciter/examples/reorder.xl) 在窗口和脚本间传递数据，按 50 件目标和 17 件余量计算补货量。

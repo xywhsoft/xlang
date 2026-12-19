@@ -110,7 +110,8 @@ def main():
             parser.error('Supply --cxx, the pinned ImGui source directory and all six matching C++ units')
         try:
             imgui_api, imgui_abi, imgui_stats = Binding(read_sdk(imgui_headers)).generate()
-            native_sources.extend((source / 'native/imgui_clipper.cpp', source / 'native/imgui_text.cpp'))
+            native_sources.extend((source / 'native/imgui_clipper.cpp', source / 'native/imgui_text.cpp',
+                                   source / 'native/imgui_clipboard.cpp'))
             if args.imgui_desktop:
                 if 'glfw-LICENSE' not in {path.name for path in notices}:
                     parser.error('Supply the matching glfw-LICENSE notice for the desktop build')
@@ -135,14 +136,15 @@ def main():
             parser.error(str(error))
     if args.name == 'rabbitmq':
         if __package__:
-            from .rabbitmq_wire import generate as generate_wire
+            from .rabbitmq_wire import constant_checks, generate as generate_wire
         else:
-            from rabbitmq_wire import generate as generate_wire
+            from rabbitmq_wire import constant_checks, generate as generate_wire
         framing = next((path / 'rabbitmq-c/framing.h' for path in headers
                         if (path / 'rabbitmq-c/framing.h').is_file()), None)
         if not framing:
             parser.error('Supply the pinned rabbitmq-c 0.18.1 include directory')
         wire_c, wire_constants, wire_cases, wire_stats = generate_wire(framing)
+        wire_c += constant_checks(source / 'src', wire_constants)
         native_sources.extend(source / 'native' / file for file in
                               ('rabbitmq_fields.c', 'rabbitmq_uri.c', 'rabbitmq_wire.c'))
         if args.rabbitmq_tls:
@@ -178,7 +180,8 @@ def main():
             parser.error('Supply the pinned libmongoc2 and libbson2 libraries')
         native_sources.extend(source / 'native' / name for name in
                               ('mongodb_operations.c', 'mongodb_bson.c', 'mongodb_gridfs.c', 'mongodb_bulk.c',
-                               'mongodb_policy.c', 'mongodb_stream.c', 'mongodb_monitor.c', 'mongodb_namespace.c'))
+                               'mongodb_policy.c', 'mongodb_stream.c', 'mongodb_monitor.c', 'mongodb_namespace.c',
+                               'mongodb_modify.c'))
     if args.name == 'freetype':
         freetype_headers = next((path for path in headers if (path / 'ft2build.h').is_file()
                                  and (path / 'freetype/freetype.h').is_file()), None)
@@ -283,6 +286,9 @@ def main():
         (package / 'src/core.xl').write_text(glad_api, encoding='utf-8', newline='\n')
         glad_version = profile(glad_sdk[1])
         glad_extensions = ['GL_' + flag for flag in glad_sdk[3]]
+        if 'GL_EXT_texture_compression_s3tc' not in glad_extensions:
+            for path in ('examples/texture_budget.xl', 'examples/driver_features.xl', 'test/catalog.xl'):
+                (package / path).unlink()
         if not glad_extensions:
             for path in ('examples/texture_quality.xl', 'test/extensions.xl', 'test/residency.xl'):
                 (package / path).unlink()
@@ -313,11 +319,12 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.19.0', 'libusb': '2.18.0', 'pdf': '2.11.0', 'rabbitmq': '2.13.0',
-                        'sciter': '2.19.0', 'webview': '2.6.0', 'mysql': '2.6.0', 'glad': '2.1.0',
-                        'imgui': '2.5.0', 'mongodb': '2.6.0', 'jieba': '2.6.0'}
+    default_versions = {'freetype': '2.19.0', 'libusb': '2.18.0', 'pdf': '2.12.0', 'rabbitmq': '2.14.0',
+                        'sciter': '2.20.0', 'webview': '2.7.0', 'mysql': '2.8.0', 'glad': '2.1.0',
+                        'imgui': '2.6.0', 'mongodb': '2.7.0', 'jieba': '2.8.0'}
     if args.name == 'glad' and glad_version == '4.6':
-        default_versions['glad'] = '2.4.0' if glad_extensions else '2.3.0'
+        default_versions['glad'] = ('2.5.0' if len(glad_extensions) == 619 else
+                                    '2.4.0' if glad_extensions else '2.3.0')
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -333,21 +340,26 @@ def main():
     if args.name == 'jieba':
         # Exercise a Windows dictionary on both hosts regardless of checkout settings.
         (package / 'test/crlf-words.utf8').write_bytes("紫晶航星站 5000 station\r\n青空星港 5000 harbor\r\n".encode())
+        (package / 'test/词典-𠮷.utf8').write_bytes("  # header\r\n\r\n  苹果 12 n  \r\n青\0空\n最后一行".encode())
         (package / 'test/crlf-stop.utf8').write_bytes("南京市\r\n".encode())
         manifest['artifact']['xlSources'].extend(('src/dictionary.xl', 'src/model.xl', 'src/unicode.xl',
-                                                 'src/segments.xl', 'src/trie.xl'))
+                                                 'src/segments.xl', 'src/trie.xl', 'src/input.xl'))
         manifest['coverage']['tests'].extend(('examples/dictionary.xl', 'test/dictionary.xl',
                                               'test/graph.xl', 'test/dictionary_errors.xl',
                                               'examples/segments.xl', 'test/model.xl', 'test/segments.xl',
                                               'test/unicode.xl', 'test/extractors.xl', 'test/segment_errors.xl',
                                               'test/trie.xl', 'examples/index_text.xl', 'test/counted_text.xl',
-                                              'examples/taxonomy.xl', 'test/dictionary_views.xl'))
+                                              'examples/taxonomy.xl', 'test/dictionary_views.xl',
+                                              'examples/dictionary_review.xl', 'test/input.xl',
+                                              'test/input_errors.xl', 'examples/highlights.xl',
+                                              'test/rune_bytes.xl', 'test/word_ranges.xl'))
     if args.name == 'mongodb':
         bson_spec = f'native/libbson2{mongo_suffix}'
         manifest['links'].append(bson_spec)
         manifest['loadlibs'].append(bson_spec)
         manifest['artifact']['xlSources'].extend(('src/cursor.xl', 'src/document.xl', 'src/gridfs.xl', 'src/bulk.xl',
-                                                  'src/policy.xl', 'src/streams.xl', 'src/monitor.xl', 'src/namespace.xl'))
+                                                  'src/policy.xl', 'src/streams.xl', 'src/monitor.xl', 'src/namespace.xl',
+                                                  'src/modify.xl'))
         manifest['coverage']['tests'].extend(('examples/aggregate.xl', 'test/crud.xl', 'test/pool.xl',
                                               'test/cursors.xl', 'test/sessions.xl', 'test/changes.xl',
                                               'examples/bson.xl', 'test/bson.xl', 'test/documents.xl', 'test/gridfs.xl',
@@ -360,7 +372,8 @@ def main():
                                               'test/monitor_pool.xl', 'test/monitor_lifetime.xl',
                                               'examples/stock_audit.xl', 'test/namespace_policy.xl',
                                               'test/namespace_crud.xl', 'test/namespace_lifetime.xl',
-                                              'test/namespace_indexes.xl'))
+                                              'test/namespace_indexes.xl', 'examples/claim_job.xl',
+                                              'test/modify_options.xl', 'test/modify.xl'))
     if args.name == 'imgui':
         manifest['artifact']['xlSources'].append('src/binding.xl')
         manifest['coverage']['tests'].extend(('examples/widgets.xl', 'test/abi.xl',
@@ -368,7 +381,8 @@ def main():
                                               'examples/command.xl', 'test/text.xl', 'test/text_lifetime.xl',
                                               'test/text_events.xl', 'test/table.xl', 'test/table_lifetime.xl',
                                               'test/table_input.xl', 'test/text_growth.xl',
-                                              'test/text_dynamic.xl', 'examples/work_note.xl'))
+                                              'test/text_dynamic.xl', 'examples/work_note.xl',
+                                              'test/clipboard.xl', 'test/clipboard_keys.xl', 'examples/paste_order.xl'))
         if args.imgui_desktop:
             manifest['coverage']['tests'].extend(('examples/desktop.xl', 'test/desktop.xl',
                                                   'examples/replenishment.xl'))
@@ -384,6 +398,9 @@ def main():
         if glad_extensions:
             manifest['coverage']['tests'].extend(('examples/texture_quality.xl', 'test/extensions.xl',
                                                   'test/residency.xl'))
+        if 'GL_EXT_texture_compression_s3tc' in glad_extensions:
+            manifest['coverage']['tests'].extend(('examples/texture_budget.xl', 'examples/driver_features.xl',
+                                                   'test/catalog.xl'))
         manifest['native']['glad'] = {'api': f'gl:core={glad_version}', 'extensions': glad_extensions, 'mx': True,
                                       'commands': len(glad_sdk[0]), 'constants': len(glad_sdk[2])}
     if args.name == 'mysql':
@@ -399,7 +416,10 @@ def main():
                                               'examples/stream_report.xl', 'test/async_stream.xl',
                                               'examples/async_restock.xl', 'test/async_statement.xl',
                                               'test/async_statement_lifetime.xl', 'test/async_named.xl',
-                                              'test/async_named_results.xl', 'examples/async_pick.xl'))
+                                              'test/async_named_results.xl', 'examples/async_pick.xl',
+                                              'test/bulk.xl', 'test/bulk_errors.xl', 'examples/bulk_stock.xl',
+                                              'examples/async_arrivals.xl', 'test/async_bulk.xl',
+                                              'test/async_bulk_errors.xl'))
     if args.name == 'freetype':
         manifest['artifact']['xlSources'].extend(('src/face_types.xl', 'src/constants.xl',
                                                   'src/glyph_images.xl', 'src/outlines.xl', 'src/raster.xl',
@@ -442,7 +462,7 @@ def main():
                                               'examples/startup.xl', 'test/creation.xl',
                                               'examples/stock_report.xl', 'test/worker_close.xl',
                                               'examples/order_preview.xl', 'test/siblings.xl',
-                                              'test/sibling_errors.xl'))
+                                              'test/sibling_errors.xl', 'examples/shift_handover.xl'))
     if args.name == 'pdf':
         manifest['artifact']['xlSources'].extend(('src/objects.xl', 'src/containers.xl', 'src/streams.xl',
                                                  'src/writing.xl', 'src/content.xl', 'src/resources.xl', 'src/fonts.xl',
@@ -452,7 +472,8 @@ def main():
                                              'test/metadata_text.xl', 'test/copying.xl', 'test/tokens.xl',
                                              'test/dictionary_visit.xl', 'test/output.xl', 'test/document_io.xl',
                                              'test/format.xl', 'test/format_errors.xl', 'test/checked_reads.xl',
-                                             'test/read_limits.xl', 'examples/content_audit.xl'))
+                                             'test/read_limits.xl', 'examples/content_audit.xl',
+                                             'test/image_rows.xl', 'test/image_row_errors.xl', 'examples/scan_rows.xl'))
         vendor_link = f'native/{args.library[0].name}'
         manifest['links'].append(vendor_link)
         manifest['loadlibs'].append(vendor_link)
@@ -468,9 +489,10 @@ def main():
                                               'examples/protocol_inbox.xl', 'test/protocol_delivery.xl',
                                               'test/protocol_errors.xl', 'test/protocol_envelope.xl',
                                               'test/handshake.xl', 'test/flow.xl',
-                                              'examples/header_batch.xl', 'test/table_reader.xl'))
+                                              'examples/header_batch.xl', 'test/table_reader.xl',
+                                              'test/status.xl', 'test/terminal_failure.xl', 'examples/queue_health.xl'))
         manifest['artifact']['xlSources'].extend(('src/fields.xl', 'src/properties.xl', 'src/consumer.xl',
-                                                'src/returns.xl', 'src/connection.xl', 'src/uri.xl',
+                                                'src/returns.xl', 'src/connection.xl', 'src/uri.xl', 'src/status.xl',
                                                 'src/wire_constants.xl', 'src/wire.xl', 'src/frames.xl',
                                                 'src/protocol.xl'))
         manifest['coverage']['tests'].extend(('examples/routing.xl', 'test/topology.xl',
@@ -511,7 +533,8 @@ def main():
                                               'examples/shipping_label.xl', 'test/text_layout.xl',
                                               'test/text_lifetime.xl', 'examples/icon_catalog.xl',
                                               'test/graphic_values.xl', 'test/text_values.xl',
-                                              'test/canvas_values.xl'))
+                                              'test/canvas_values.xl', 'examples/reorder.xl',
+                                              'test/atoms.xl', 'test/variables.xl', 'test/variable_release.xl'))
     if args.name == 'libusb':
         manifest['native']['transferBufferAllocator'] = heap if windows else 'libc'
         manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl', 'src/async_io.xl',
