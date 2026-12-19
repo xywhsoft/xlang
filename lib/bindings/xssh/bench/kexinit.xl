@@ -1,0 +1,67 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshKexReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto client = Buffer(512)
+    auto server = Buffer(512)
+    auto cookie = b"0123456789abcdef"
+    assert client.resize(512) and server.resize(512)
+    auto a, n = s.KexInit.write(client, cookie, s.XSSH_ROLE_CLIENT)
+    auto b, m = s.KexInit.write(server, cookie, s.XSSH_ROLE_SERVER)
+    assert a == 0 and b == 0 and client.resize(int(n)) and server.resize(int(m))
+    auto first = client.toBytes()
+    auto second = server.toBytes()
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto code, algorithms, host, cipher, mac, compression = s.KexInit.defaults(s.XSSH_ROLE_CLIENT)
+            assert code == 0 and host.length == 11 and compression.length == 4
+        elseif scenario == 1 then
+            auto status, size = s.KexInit.write(client, cookie, s.XSSH_ROLE_CLIENT)
+            assert status == 0 and size == n
+        elseif scenario == 2 then
+            auto status, left = s.KexInit.read(first)
+            assert status == 0 and left.Cookie.Size == 16 and left.KexAlgorithms.Offset == 21
+        elseif scenario == 3 then
+            auto status, left = s.KexInit.read(client)
+            assert status == 0 and left.Cookie.Size == 16 and left.KexAlgorithms.Offset == 21
+        elseif scenario == 4 then
+            auto status, choice = s.KexInit.negotiate(first, second)
+            assert status == 0 and choice.KexAlgorithm.Size == 17 and choice.MacClientToServer.Size == 0
+        else
+            auto status, flags = s.KexInit.features(first, second, s.XSSH_ROLE_CLIENT)
+            assert status == 0 and flags.Strict and flags.SendExtInfo
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "defaults" or name == "write" or name == "bytes" or name == "buffer" or name == "selection" or name == "features"
+    auto mode = c_int(name == "defaults" ? 0 : (name == "write" ? 1 : (name == "bytes" ? 2 : (name == "buffer" ? 3 : (name == "selection" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

@@ -1,0 +1,60 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func main(...) as int
+    auto client = Buffer(512)
+    auto server = Buffer(512)
+    assert client.resize(512) and server.resize(512)
+    auto cookie = b"0123456789abcdef"
+    auto a, n = s.KexInit.write(client, cookie, s.XSSH_ROLE_CLIENT)
+    auto b, m = s.KexInit.write(server, cookie, s.XSSH_ROLE_SERVER)
+    assert a == 0 and b == 0 and server.resize(int(m)) and client.resize(int(n))
+    auto before = heapSnapshot()
+    assert failAfter(uint64(0))
+    try
+        auto wrote, used = s.KexInit.write(client, cookie, s.XSSH_ROLE_CLIENT)
+        assert wrote == 0 and used == n
+        auto read, proposal = s.KexInit.read(client)
+        assert read == 0 and proposal.Cookie.Size == 16
+        auto negotiated, choice = s.KexInit.negotiate(client, server)
+        assert negotiated == 0 and choice.KexAlgorithm.Size == 17
+        auto inspected, flags = s.KexInit.features(client, server, s.XSSH_ROLE_CLIENT)
+        assert inspected == 0 and flags.Strict
+        auto checked, skip = s.KexInit.guessSkip(client, server, s.XSSH_ROLE_CLIENT)
+        assert checked == 0 and not skip and not failureTriggered()
+    finally
+        clearFailure()
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and before.AllocCount == after.AllocCount and before.ReallocCount == after.ReallocCount
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    println("xssh prebuilt kex proposals and paired reads without XRT allocations passed")
+    return 0
+end

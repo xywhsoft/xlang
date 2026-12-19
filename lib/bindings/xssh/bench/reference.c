@@ -658,3 +658,51 @@ int xsshTransportReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshKexReference(size_t count, int scenario, SshSample* sample)
+{
+    uint8 one[512], two[512];
+    const xbytesview cookie = {(cbytes)"0123456789abcdef", 16};
+    xsshwriter a = {one, sizeof(one), 0}, b = {two, sizeof(two), 0};
+    xsshkexinitconfig client, server;
+    if (!xrtSshKexInitConfigInit(&client, XSSH_ROLE_CLIENT, true) ||
+        !xrtSshKexInitConfigInit(&server, XSSH_ROLE_SERVER, true) ||
+        xrtSshKexInitWrite(&a, cookie, &client) != XSSH_OK ||
+        xrtSshKexInitWrite(&b, cookie, &server) != XSSH_OK) return 0;
+    const xbytesview first = {one, a.Size}, second = {two, b.Size};
+    SshSample before;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshkexinit left, right;
+        xsshkexinitconfig defaults;
+        if (scenario == 0) {
+            if (!xrtSshKexInitConfigInit(&defaults, XSSH_ROLE_CLIENT, true) ||
+                defaults.ServerHostKeyAlgorithms.Size != 11 || defaults.CompressionClientToServer.Size != 4) return 0;
+        } else if (scenario == 1) {
+            xsshwriter output = {one, a.Size, 0};
+            if (!xrtSshKexInitConfigInit(&defaults, XSSH_ROLE_CLIENT, true) ||
+                xrtSshKexInitWrite(&output, cookie, &defaults) != XSSH_OK || output.Size != a.Size) return 0;
+        } else if (scenario == 2 || scenario == 3) {
+            if (xrtSshKexInitRead(first, &left) != XSSH_OK ||
+                left.Cookie.Size != 16 || left.KexAlgorithms.Data != (const char*)one + 21) return 0;
+        } else {
+            if (xrtSshKexInitRead(first, &left) != XSSH_OK || xrtSshKexInitRead(second, &right) != XSSH_OK) return 0;
+            if (scenario == 4) {
+                xsshkexnegotiation selection;
+                if (xrtSshKexNegotiate(&left, &right, &selection) != XSSH_OK ||
+                    selection.KexAlgorithm.Size != 17 || selection.MacClientToServer.Size != 0) return 0;
+            } else {
+                xsshkexfeatures flags;
+                if (xrtSshKexFeatures(&left, &right, XSSH_ROLE_CLIENT, true, &flags) != XSSH_OK ||
+                    !flags.Strict || !flags.SendExtInfo) return 0;
+            }
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

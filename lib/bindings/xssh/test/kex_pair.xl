@@ -1,0 +1,30 @@
+import "xssh" as s
+
+func main(...) as int
+    auto client = Buffer(512)
+    auto server = Buffer(512)
+    assert client.resize(512) and server.resize(512)
+    auto cookie = b"0123456789abcdef"
+    auto c, n = s.KexInit.writeCustom(client, cookie, s.XSSH_ROLE_CLIENT, true,
+        "one,two,ext-info-c", "host", "in", "out", "mac", "other", "none", "none")
+    auto d, m = s.KexInit.writeCustom(server, cookie, s.XSSH_ROLE_SERVER, true,
+        "two,one", "host", "in", "out", "mac", "other", "none", "none", "", "", true)
+    assert c == 0 and d == 0 and client.resize(int(n)) and server.resize(int(m))
+    auto code, choice = s.KexInit.negotiate(client, server)
+    assert code == 0 and choice.KexAlgorithm.Offset == 21 and choice.KexAlgorithm.Size == 3
+    assert choice.ServerHostKeyAlgorithm.Size == 4
+    assert choice.CipherClientToServer.Size == 2 and choice.CipherServerToClient.Size == 3
+    assert choice.MacClientToServer.Size == 3 and choice.MacServerToClient.Size == 5
+    assert choice.CompressionClientToServer.Size == 4 and choice.CompressionServerToClient.Size == 4
+    auto a = client.toBytes()
+    auto b = server.toBytes()
+    auto local, left = s.KexInit.features(a, b, s.XSSH_ROLE_CLIENT)
+    auto remote, right = s.KexInit.features(a, b, s.XSSH_ROLE_SERVER)
+    assert local == 0 and left.AcceptExtInfo and not left.SendExtInfo and not left.Strict
+    assert remote == 0 and not right.AcceptExtInfo and right.SendExtInfo and not right.Strict
+    auto early, skip = s.KexInit.guessSkip(a, b, s.XSSH_ROLE_CLIENT)
+    auto late, retain = s.KexInit.guessSkip(a, b, s.XSSH_ROLE_SERVER)
+    assert early == 0 and skip and late == 0 and not retain
+    println("xssh client order, directional results and peer proposal flags passed")
+    return 0
+end

@@ -1,0 +1,15 @@
+import "xssh" as s
+
+func main(...) as int
+    auto client = Buffer(1024)
+    auto server = Buffer(1024)
+    assert client.resize(1024) and server.resize(1024)
+    auto a, n = s.KexInit.writeSecure(client, s.XSSH_ROLE_CLIENT)
+    auto b, m = s.KexInit.writeSecure(server, s.XSSH_ROLE_SERVER)
+    assert a == 0 and b == 0 and client.resize(int(n)) and server.resize(int(m))
+    // 输入总是客户端在前。角色参数决定从哪一端观察。
+    auto code, features = s.KexInit.features(client.toBytes(), server.toBytes(), s.XSSH_ROLE_SERVER)
+    assert code == 0
+    println(features.AcceptExtInfo, features.SendExtInfo, features.Strict)
+    return 0
+end

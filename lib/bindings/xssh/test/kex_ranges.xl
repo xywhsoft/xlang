@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(1024)
+    assert data.resize(1024)
+    auto cookie = b"0123456789abcdef"
+    auto a, middle = s.KexInit.write(data, cookie, s.XSSH_ROLE_CLIENT, true, 5)
+    auto b, used = s.KexInit.write(data, cookie, s.XSSH_ROLE_SERVER, true, middle)
+    assert a == 0 and b == 0
+    s.WireRange client
+    client.Offset = 5
+    client.Size = middle - 5
+    s.WireRange server
+    server.Offset = middle
+    server.Size = used - middle
+    auto status, choice = s.KexInit.negotiate(data, client, data, server)
+    assert status == 0 and choice.KexAlgorithm.Offset == 26 and choice.KexAlgorithm.Size == 17
+    assert choice.MacClientToServer.Size == 0 and choice.MacClientToServer.Offset == 0
+    assert choice.MacServerToClient.Size == 0 and choice.MacServerToClient.Offset == 0
+    auto raw = data.toBytes()
+    auto read, features = s.KexInit.features(raw, client, raw, server, s.XSSH_ROLE_CLIENT, false)
+    assert read == 0 and not features.Strict and not features.AcceptExtInfo and not features.SendExtInfo
+    auto later, flags = s.KexInit.features(data, client, data, server, s.XSSH_ROLE_SERVER)
+    assert later == 0 and flags.Strict and flags.AcceptExtInfo and flags.SendExtInfo
+    auto checked, skip = s.KexInit.guessSkip(data, client, data, server, s.XSSH_ROLE_CLIENT)
+    assert checked == 0 and not skip
+    server.Offset = c_size(uint64(18446744073709551615))
+    auto invalid, blank = s.KexInit.negotiate(raw, client, raw, server)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and blank.KexAlgorithm.Size == 0
+    println("xssh paired kex ranges, empty MAC views and feature phase passed")
+    return 0
+end

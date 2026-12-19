@@ -1,0 +1,74 @@
+export const string XSSH_CIPHER_DEFAULT = "aes128-gcm@openssh.com,aes256-gcm@openssh.com"
+export const string XSSH_COMPRESSION_DEFAULT = "none"
+export const string XSSH_HOSTKEY_DEFAULT = "ssh-ed25519"
+export const string XSSH_KEX_CLIENT_INITIAL_DEFAULT = "curve25519-sha256,curve25519-sha256@libssh.org,ext-info-c,kex-strict-c,kex-strict-c-v00@openssh.com"
+export const c_uint XSSH_KEX_COOKIE_SIZE = 16
+export const string XSSH_KEX_DEFAULT = "curve25519-sha256,curve25519-sha256@libssh.org"
+export const string XSSH_KEX_EXT_INFO_CLIENT = "ext-info-c"
+export const string XSSH_KEX_EXT_INFO_SERVER = "ext-info-s"
+export const string XSSH_KEX_SERVER_INITIAL_DEFAULT = "curve25519-sha256,curve25519-sha256@libssh.org,ext-info-s,kex-strict-s,kex-strict-s-v00@openssh.com"
+export const string XSSH_KEX_STRICT_CLIENT = "kex-strict-c"
+export const string XSSH_KEX_STRICT_CLIENT_PRE_STANDARD = "kex-strict-c-v00@openssh.com"
+export const string XSSH_KEX_STRICT_SERVER = "kex-strict-s"
+export const string XSSH_KEX_STRICT_SERVER_PRE_STANDARD = "kex-strict-s-v00@openssh.com"
+export const string XSSH_MAC_DEFAULT = "hmac-sha2-256,hmac-sha2-512"
+export const c_uint XSSH_MSG_KEXINIT = 20
+export const c_uint XSSH_ROLE_CLIENT = 0
+export const c_uint XSSH_ROLE_SERVER = 1
+
+export extern "XL6SshKexProposal" struct KexProposal @header("xlang_xssh_kexinit.h")
+    WireRange Cookie
+    WireRange KexAlgorithms
+    WireRange ServerHostKeyAlgorithms
+    WireRange EncryptionClientToServer
+    WireRange EncryptionServerToClient
+    WireRange MacClientToServer
+    WireRange MacServerToClient
+    WireRange CompressionClientToServer
+    WireRange CompressionServerToClient
+    WireRange LanguagesClientToServer
+    WireRange LanguagesServerToClient
+    bool FirstKexPacketFollows
+end
+
+export extern "XL6SshKexSelection" struct KexSelection @header("xlang_xssh_kexinit.h")
+    WireRange KexAlgorithm
+    WireRange ServerHostKeyAlgorithm
+    WireRange CipherClientToServer
+    WireRange CipherServerToClient
+    WireRange MacClientToServer
+    WireRange MacServerToClient
+    WireRange CompressionClientToServer
+    WireRange CompressionServerToClient
+end
+
+export extern "xsshkexfeatures" struct KexFeatures @header("xlang_xssh_kexinit.h")
+    bool AcceptExtInfo
+    bool SendExtInfo
+    bool Strict
+end
+
+export class KexInit
+    static extern "xrtSshCipherIsAead" @header("xlang_xssh_kexinit.h") @no_raise @c_text_view(0) func isAead(string cipher) as bool
+    static extern "xl6SshKexDefaults" @header("xlang_xssh_kexinit.h") @no_raise @c_outputs(2,3,4,5,6,7) @c_output_view(3,"text") @c_output_view(4,"text") @c_output_view(5,"text") @c_output_view(6,"text") @c_output_view(7,"text") func defaults(c_uint role, bool initial=true) as (c_int, string, string, string, string, string)
+    static extern "xl6SshKexInitWrite" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,6) func write(Buffer output, bytes cookie, c_uint role, bool initial=true, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshKexInitWriteCustom" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_text_view(4) @c_text_view(5) @c_text_view(6) @c_text_view(7) @c_text_view(8) @c_text_view(9) @c_text_view(10) @c_text_view(11) @c_text_view(12) @c_text_view(13) @c_outputs(-1,17) func writeCustom(Buffer output, bytes cookie, c_uint role, bool initial, string kexAlgorithms, string serverHostKeyAlgorithms, string encryptionClientToServer, string encryptionServerToClient, string macClientToServer, string macServerToClient, string compressionClientToServer, string compressionServerToClient, string languagesClientToServer="", string languagesServerToClient="", bool follows=false, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshKexInitWriteSecure" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,5) func writeSecure(Buffer output, c_uint role, bool initial=true, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshKexInitWriteSecureCustom" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(3) @c_text_view(4) @c_text_view(5) @c_text_view(6) @c_text_view(7) @c_text_view(8) @c_text_view(9) @c_text_view(10) @c_text_view(11) @c_text_view(12) @c_outputs(-1,16) func writeSecureCustom(Buffer output, c_uint role, bool initial, string kexAlgorithms, string serverHostKeyAlgorithms, string encryptionClientToServer, string encryptionServerToClient, string macClientToServer, string macServerToClient, string compressionClientToServer, string compressionServerToClient, string languagesClientToServer="", string languagesServerToClient="", bool follows=false, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshKexInitReadAll" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func read(bytes input) as (c_int, KexProposal)
+    static extern "xl6SshKexInitRead" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func read(bytes input, WireRange range) as (c_int, KexProposal)
+    static extern "xl6SshKexInitReadAll" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func read(Buffer input) as (c_int, KexProposal)
+    static extern "xl6SshKexInitRead" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func read(Buffer input, WireRange range) as (c_int, KexProposal)
+    static extern "xl6SshKexNegotiateAll" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_outputs(-1,4) func negotiate(bytes client, bytes server) as (c_int, KexSelection)
+    static extern "xl6SshKexNegotiate" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_ref(3) @c_outputs(-1,6) func negotiate(bytes client, WireRange clientRange, bytes server, WireRange serverRange) as (c_int, KexSelection)
+    static extern "xl6SshKexNegotiateAll" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_outputs(-1,4) func negotiate(Buffer client, Buffer server) as (c_int, KexSelection)
+    static extern "xl6SshKexNegotiate" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_ref(3) @c_outputs(-1,6) func negotiate(Buffer client, WireRange clientRange, Buffer server, WireRange serverRange) as (c_int, KexSelection)
+    static extern "xl6SshKexFeaturesAll" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_outputs(-1,6) func features(bytes client, bytes server, c_uint role, bool initial=true) as (c_int, KexFeatures)
+    static extern "xl6SshKexFeatures" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_ref(3) @c_outputs(-1,8) func features(bytes client, WireRange clientRange, bytes server, WireRange serverRange, c_uint role, bool initial=true) as (c_int, KexFeatures)
+    static extern "xl6SshKexFeaturesAll" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_outputs(-1,6) func features(Buffer client, Buffer server, c_uint role, bool initial=true) as (c_int, KexFeatures)
+    static extern "xl6SshKexFeatures" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_ref(3) @c_outputs(-1,8) func features(Buffer client, WireRange clientRange, Buffer server, WireRange serverRange, c_uint role, bool initial=true) as (c_int, KexFeatures)
+    static extern "xl6SshKexGuessSkipAll" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_outputs(-1,5) func guessSkip(bytes client, bytes server, c_uint role) as (c_int, bool)
+    static extern "xl6SshKexGuessSkip" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_ref(3) @c_outputs(-1,7) func guessSkip(bytes client, WireRange clientRange, bytes server, WireRange serverRange, c_uint role) as (c_int, bool)
+    static extern "xl6SshKexGuessSkipAll" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_outputs(-1,5) func guessSkip(Buffer client, Buffer server, c_uint role) as (c_int, bool)
+    static extern "xl6SshKexGuessSkip" @header("xlang_xssh_kexinit.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_span(2,"const void*","size_t") @c_ref(3) @c_outputs(-1,7) func guessSkip(Buffer client, WireRange clientRange, Buffer server, WireRange serverRange, c_uint role) as (c_int, bool)
+end

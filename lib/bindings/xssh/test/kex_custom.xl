@@ -1,0 +1,27 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(512)
+    assert data.resize(512)
+    auto cookie = b"0123456789abcdef"
+    auto code, used = s.KexInit.writeCustom(data, cookie, s.XSSH_ROLE_CLIENT, true,
+        "a,b", "cc", "ddd", "eeee", "fffff", "gggggg", "hhhhhhh", "iiiiiiii", "zh", "en,fr", true, 3)
+    assert code == 0
+    s.WireRange part
+    part.Offset = 3
+    part.Size = used - 3
+    auto raw = data.toBytes()
+    auto tagStatus, tag = s.TransportMessage.messageType(raw, part)
+    assert tagStatus == 0 and tag == s.XSSH_MSG_KEXINIT
+    auto read, offer = s.KexInit.read(raw, part)
+    assert read == 0 and offer.Cookie.Offset == 4 and offer.Cookie.Size == 16
+    assert offer.KexAlgorithms.Offset == 24 and offer.KexAlgorithms.Size == 3
+    assert offer.ServerHostKeyAlgorithms.Size == 2
+    assert offer.EncryptionClientToServer.Size == 3 and offer.EncryptionServerToClient.Size == 4
+    assert offer.MacClientToServer.Size == 5 and offer.MacServerToClient.Size == 6
+    assert offer.CompressionClientToServer.Size == 7 and offer.CompressionServerToClient.Size == 8
+    assert offer.LanguagesClientToServer.Size == 2 and offer.LanguagesServerToClient.Size == 5
+    assert offer.FirstKexPacketFollows and offer.LanguagesServerToClient.Offset == used - 10
+    println("xssh custom kex proposal ten lists, cookie and original range passed")
+    return 0
+end

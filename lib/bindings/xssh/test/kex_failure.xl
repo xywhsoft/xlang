@@ -1,0 +1,43 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(512)
+    assert data.resize(512)
+    auto cookie = b"0123456789abcdef"
+    auto code, used = s.KexInit.write(data, cookie, s.XSSH_ROLE_CLIENT)
+    assert code == 0
+    auto raw = data.toBytes()
+    s.WireRange short
+    short.Offset = 0
+    for i in range(int(used))
+        short.Size = c_size(i)
+        auto read, blank = s.KexInit.read(raw, short)
+        assert read == s.XSSH_NEED_MORE and blank.Cookie.Size == 0
+    end
+    short.Size = used + 1
+    auto extra, unused = s.KexInit.read(raw, short)
+    assert extra == s.XSSH_ERROR_PROTOCOL and unused.KexAlgorithms.Size == 0
+    auto invalid, first = s.KexInit.write(data, cookie, 9, true, 2)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and first == 2
+    auto small, second = s.KexInit.write(data, cookie, s.XSSH_ROLE_SERVER, true, 511)
+    assert small == s.XSSH_ERROR_SPACE and second == 511
+    auto length, third = s.KexInit.write(data, b"short", s.XSSH_ROLE_CLIENT, true, 1)
+    assert length == s.XSSH_ERROR_ARGUMENT and third == 1
+    auto error, fourth = s.KexInit.writeCustom(data, cookie, s.XSSH_ROLE_CLIENT, false,
+        "a,,b", "h", "i", "j", "k", "l", "m", "n")
+    assert error == s.XSSH_ERROR_ARGUMENT and fourth == 0 and data.toBytes() == raw
+    assert data.resize(int(used))
+    auto other = Buffer(512)
+    assert other.resize(512)
+    auto written, n = s.KexInit.writeCustom(other, cookie, s.XSSH_ROLE_SERVER, true,
+        "other", "h", "i", "j", "k", "l", "m", "n")
+    assert written == 0 and other.resize(int(n))
+    auto unsupported, choice = s.KexInit.negotiate(data, other)
+    assert unsupported == s.XSSH_ERROR_UNSUPPORTED and choice.KexAlgorithm.Size == 0
+    auto bad, flags = s.KexInit.features(data, other, 2)
+    assert bad == s.XSSH_ERROR_ARGUMENT and not flags.Strict
+    auto failed, skip = s.KexInit.guessSkip(data, other, s.XSSH_ROLE_SERVER)
+    assert failed == s.XSSH_ERROR_UNSUPPORTED and not skip
+    println("xssh kex truncated messages, failed writes and unsupported pairs passed")
+    return 0
+end

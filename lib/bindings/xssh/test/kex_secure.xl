@@ -1,0 +1,26 @@
+import "xssh" as s
+
+func main(...) as int
+    auto wire = Buffer(512)
+    assert wire.resize(512)
+    auto status, endAt = s.KexInit.writeSecure(wire, s.XSSH_ROLE_SERVER, false, 1)
+    assert status == 0
+    s.WireRange part
+    part.Offset = 1
+    part.Size = endAt - 1
+    auto read, offer = s.KexInit.read(wire, part)
+    assert read == 0 and offer.Cookie.Size == s.XSSH_KEX_COOKIE_SIZE and offer.Cookie.Offset == 2
+    auto status2, used = s.KexInit.writeSecureCustom(wire, s.XSSH_ROLE_SERVER, true,
+        s.XSSH_KEX_SERVER_INITIAL_DEFAULT, s.XSSH_HOSTKEY_DEFAULT,
+        s.XSSH_CIPHER_DEFAULT, s.XSSH_CIPHER_DEFAULT, s.XSSH_MAC_DEFAULT, s.XSSH_MAC_DEFAULT,
+        s.XSSH_COMPRESSION_DEFAULT, s.XSSH_COMPRESSION_DEFAULT, "en", "zh")
+    assert status2 == 0 and wire.resize(int(used))
+    auto raw = wire.toBytes()
+    auto parsed, result = s.KexInit.read(raw)
+    assert parsed == 0 and result.Cookie.Size == 16 and result.Cookie.Offset == 1
+    assert result.LanguagesClientToServer.Size == 2 and result.LanguagesServerToClient.Size == 2
+    auto failed, next = s.KexInit.writeSecure(wire, s.XSSH_ROLE_SERVER, true, used)
+    assert failed == s.XSSH_ERROR_SPACE and next == used and wire.toBytes() == raw
+    println("xssh native random cookie, default and custom lists and size rollback passed")
+    return 0
+end

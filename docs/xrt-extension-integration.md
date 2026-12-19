@@ -147,7 +147,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[XSSH 接入传输层消息后](#2026-12-19-xssh-传输层消息)，25 个源码包共有 527 个范例、770 个测试、139 个性能测试和 144 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[XSSH 接入协商消息后](#2026-12-19-xssh-协商消息)，25 个源码包共有 531 个范例、777 个测试、140 个性能测试和 145 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -173,7 +173,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。工作线程回调退出问题、旧包退役和正式交付待解决。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 已映射 63/63 个函数、108 个常量和 170 个字段，提供 18 个范例。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
-| 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合和传输层消息的 221 个函数、149 个常量，提供 45 个范例。其余 365 个入口、旧包替换和交付待完成。[传输层消息验收记录](../dev/release-materials/provenance/xrt-ssh-transport-candidate-20261219.json) |
+| 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息和 KEXINIT 的 229 个函数、166 个常量，提供 49 个范例。其余 357 个入口、旧包替换和交付待完成。[协商消息验收记录](../dev/release-materials/provenance/xrt-ssh-kexinit-candidate-20261219.json) |
 | 4 | `xtp` | `xws`, `xrudp` | 已映射 42/42 个原生函数、6 个内联函数、72 个常量，提供 26 个范例。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
 | 5 | `xllm` | | 离线及本机回环候选，71/71 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。外部引擎、证书存储和完整 Future 访问待接入。[四十三个范例](../lib/bindings/xllm/README.md) |
 | 5 | `xllm-session` | `xllm` | 离线及本机回环候选，97/97 有语言入口，含历史、分支、复制和借用请求、快照、持久化、压缩策略、模型调度、串行工具循环、渲染、事件钩子、离线驱动和逐轮模型事件。两项同名估算只计入 xllm。[五十七个范例](../lib/bindings/xllm-session/README.md) |
@@ -3335,3 +3335,22 @@ Linux x64 首次在模拟器里构建原生包时 GCC 超过 120 秒，日志保
 | 校验并遍历两项扩展 | 0.082 | 0.787 | 0.081 | 0.775 |
 
 写入两项扩展时每轮比 C 多一次 XRT 分配。生成代码 `v10/cgen/transport.c` 确认 `@c_array_group` 为非空输入调用 `xrtCalloc` 构造临时记录数组。Windows 的 `v10/cgen/transport_oom.xl` 在静态、动态和自动三种模式下分别通过 JIT 和独立 AOT，分配失败时输出和存活内存不变，解除故障后可以重试。其余 5 项没有新增 XRT 分配。尚未达到零桥接开销标准，未安装到正式运行目录。
+
+## 2026-12-19 XSSH 协商消息
+
+新增 KEXINIT 和 KEXINIT_RANDOM 的 8 个原生入口、17 个常量，累计 229/586，核对 378 个语言签名。`KexInit` 支持默认及自定义列表，随机标识由 XRT 生成，也可传入固定字节进行离线复验。匹配后的名称指向客户端消息中的范围，未使用的独立 MAC 返回空范围。`features` 和 `guessSkip` 按角色解释双方偏好。范例仅在内存中演示[默认值](../lib/bindings/xssh/examples/kex_defaults.xl)、[构造与解析](../lib/bindings/xssh/examples/kex_proposal.xl)、[偏好匹配](../lib/bindings/xssh/examples/kex_selection.xl)和[扩展标记](../lib/bindings/xssh/examples/kex_features.xl)，不执行密钥交换或网络操作。
+
+[验收记录](../dev/release-materials/provenance/xrt-ssh-kexinit-candidate-20261219.json)对应 `build/xrt25/ssh19/v11/`。Windows 185 项工具测试通过。完整源码包 124 项，安装包及绑定检查 125 项，合计 JIT 498 次、独立 AOT 497 次。11 个新增程序按 4 种模式各重复 6 次，264/264 通过。19 套上游测试覆盖静态与动态，JIT 和独立 AOT 各 38 次。全部 531 个范例通过编译检查，每包抽取一个程序运行 JIT 和独立 AOT，25/25 通过。Linux x64 专项 23 项，合计 JIT 46 次、独立 AOT 45 次。两平台分别用默认字符串和双向偏好匹配验证静态、动态共享模块各调用两次并物理卸载。
+
+[手写 C 对照](../lib/bindings/xssh/bench/kexinit.xl)在 Windows 并行构建期间运行，每项 9 对样本，每次预热计时 1,000 轮。表中为每轮中位耗时，单位为微秒。
+
+| 操作 | 静态 C | 静态 xlang | 动态 C | 动态 xlang |
+| --- | ---: | ---: | ---: | ---: |
+| 读取五个默认列表 | 0.057 | 4.290 | 0.056 | 4.643 |
+| 生成默认消息 | 1.598 | 3.032 | 1.496 | 2.928 |
+| 从 bytes 读取 | 0.601 | 1.019 | 0.515 | 0.944 |
+| 从 Buffer 读取 | 0.625 | 2.226 | 0.549 | 2.167 |
+| 解析两条消息并匹配偏好 | 2.725 | 3.248 | 2.430 | 2.914 |
+| 解析两条消息并检查扩展 | 4.362 | 4.751 | 3.873 | 4.091 |
+
+`defaults` 返回 5 个独立字符串，每轮比 C 多 5 次 XRT 分配。生成代码 `v11/cgen/kexinit.c` 中的 5 处 `xlir_string_copy` 与测量吻合。Windows 的 `v11/cgen/kex_oom.xl` 在静态、动态和自动三种模式下分别通过 JIT 和独立 AOT，逐个模拟复制失败后，存活内存和无效释放、重复释放计数保持稳定，可正常重试。另用 `v11/defaults-control/xssh/test/defaults_control.xl` 核对 5 个返回值并比较语言层字面量对照，100 次调用均分配 500 次，存活对象数变化均为 0。只需生成默认消息时，直接使用写入方法就能避免这 5 次转换。其余 5 项没有新增 XRT 分配。尚未达到零桥接开销标准，未安装到正式运行目录。

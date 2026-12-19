@@ -1,0 +1,9 @@
+import "xssh" as s
+
+func main(...) as int
+    // 初次协商时，双方分别声明各自支持的扩展。
+    auto code, algorithms, host, cipher, mac, compression = s.KexInit.defaults(s.XSSH_ROLE_CLIENT)
+    assert code == 0 and algorithms == s.XSSH_KEX_CLIENT_INITIAL_DEFAULT
+    println(host, compression)
+    return 0
+end

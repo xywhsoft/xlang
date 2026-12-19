@@ -52,11 +52,12 @@ class WireMapping(unittest.TestCase):
                                             ssh.channel(functions) | ssh.reply_queue(functions) |
                                             ssh.channel_core(functions) | ssh.messages(functions) |
                                             ssh.channel_io(functions) | ssh.pty(functions) | ssh.requests(functions) |
-                                            ssh.channels(functions) | ssh.transport_messages(functions)))
-        self.assertEqual(len(mapping), 221)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 356)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 28)
-        self.assertEqual(len(constants), 149)
+                                            ssh.channels(functions) | ssh.transport_messages(functions) |
+                                            ssh.kexinit(functions)))
+        self.assertEqual(len(mapping), 229)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 378)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 29)
+        self.assertEqual(len(constants), 166)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -163,6 +164,45 @@ class WireMapping(unittest.TestCase):
 
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
+
+    def test_kex_tag(self):
+        self.reject("src/kexinit.xl", "XSSH_MSG_KEXINIT = 20", "XSSH_MSG_KEXINIT = 21")
+
+    def test_kex_default(self):
+        self.reject("src/kexinit.xl", "kex-strict-c-v00@openssh.com", "other")
+
+    def test_kex_field(self):
+        self.reject("src/kexinit.xl", "WireRange Cookie", "c_uint Cookie")
+
+    def test_kex_flags(self):
+        self.reject("src/kexinit.xl", "bool AcceptExtInfo", "c_uint AcceptExtInfo")
+
+    def test_kex_text(self):
+        self.reject("src/kexinit.xl", "@c_output_view(3", "@c_output_view(4")
+
+    def test_kex_list(self):
+        self.reject("src/kexinit.xl", "@c_text_view(7)", "@c_text_view(8)")
+
+    def test_kex_direction(self):
+        self.reject("include/xlang_xssh_kexinit.h", "*cipher = config.EncryptionClientToServer;", "*cipher = config.EncryptionServerToClient;")
+
+    def test_kex_read(self):
+        self.reject("include/xlang_xssh_kexinit.h", "input, value.Cookie.Data", "input, value.KexAlgorithms.Data")
+
+    def test_kex_random(self):
+        self.reject("include/xlang_xssh_kexinit.h", "xrtSshKexInitWriteSecure(&writer", "xrtSshKexInitWrite(&writer")
+
+    def test_kex_origin(self):
+        self.reject("include/xlang_xssh_kexinit.h", "client, value.KexAlgorithm.Data", "server, value.KexAlgorithm.Data")
+
+    def test_kex_absent(self):
+        self.reject("include/xlang_xssh_kexinit.h", "if (value.MacServerToClient.Size)", "if (true)")
+
+    def test_kex_order(self):
+        self.reject("include/xlang_xssh_kexinit.h", "xrtSshKexNegotiate(&left, &right", "xrtSshKexNegotiate(&right, &left")
+
+    def test_kex_peer(self):
+        self.reject("include/xlang_xssh_kexinit.h", "? &right : &left, &value, result", "? &left : &right, &value, result")
 
     def test_transport_code(self):
         self.reject("src/transport.xl", "XSSH_DISCONNECT_PROTOCOL_ERROR = 2", "XSSH_DISCONNECT_PROTOCOL_ERROR = 3")

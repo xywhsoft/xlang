@@ -1,0 +1,17 @@
+import "xssh" as s
+
+func main(...) as int
+    auto code, algorithms, host, cipher, mac, compression = s.KexInit.defaults(s.XSSH_ROLE_SERVER)
+    assert code == 0 and algorithms == s.XSSH_KEX_SERVER_INITIAL_DEFAULT
+    assert host == s.XSSH_HOSTKEY_DEFAULT and cipher == s.XSSH_CIPHER_DEFAULT
+    assert mac == s.XSSH_MAC_DEFAULT and compression == s.XSSH_COMPRESSION_DEFAULT
+    auto next, other, h, c, m, z = s.KexInit.defaults(s.XSSH_ROLE_CLIENT, false)
+    assert next == 0 and other == s.XSSH_KEX_DEFAULT
+    assert host == h and cipher == c and mac == m and compression == z
+    auto bad, unused, b, x, y, v = s.KexInit.defaults(c_uint(4294967295))
+    assert bad == s.XSSH_ERROR_ARGUMENT and unused == "" and b == "" and x == "" and y == "" and v == ""
+    assert s.KexInit.isAead("aes128-gcm@openssh.com")
+    assert not s.KexInit.isAead("unknown")
+    println("xssh kex role defaults, initial lists and native cipher classification passed")
+    return 0
+end

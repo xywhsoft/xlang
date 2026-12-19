@@ -1,0 +1,13 @@
+import "xssh" as s
+
+func main(...) as int
+    // 随机标识交给 XRT 生成。只打印它的范围。
+    auto wire = Buffer(1024)
+    assert wire.resize(1024)
+    auto status, size = s.KexInit.writeSecure(wire, s.XSSH_ROLE_CLIENT)
+    assert status == 0 and wire.resize(int(size))
+    auto code, offer = s.KexInit.read(wire)
+    assert code == 0
+    println(offer.Cookie.Offset, offer.Cookie.Size, offer.FirstKexPacketFollows)
+    return 0
+end

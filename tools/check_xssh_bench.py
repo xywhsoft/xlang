@@ -12,6 +12,7 @@ WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose
              "requests": ("signal", "write", "bytes", "buffer", "notice", "short"),
              "channels": ("count", "lookup", "resolve", "visit", "iterate", "churn", "observe", "native_counter", "field"),
              "transport": ("tag", "write", "bytes", "buffer", "extensions", "iterate"),
+             "kexinit": ("defaults", "write", "bytes", "buffer", "selection", "features"),
              "messages": ("read", "range", "write", "request", "reject", "failure", "bytes_range", "buffer"),
              "channel": ("limit", "send", "receive", "close", "reject"),
              "codec": ("open", "measure", "inspect", "read", "commit", "abort"),
