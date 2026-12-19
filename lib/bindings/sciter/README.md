@@ -20,6 +20,34 @@ resources and `setHomeUrl(url)` to set the engine's `sciter:` resource base.
 For Windows drive paths, the classic engine accepts local URLs in the form
 `file://C:/path/page.htm`.
 
+## Named script calls
+
+[Order quote](examples/order_quote.xl) passes a unit price and an item count to
+the page as two integer arguments. The page adds shipping for a small order
+and returns 1340 cents.
+
+- `Window.callFunction(name, arguments)` calls a global function with
+  `SciterCall`. Its Boolean result maps to `HV_OK` or `EVAL_FAILED`.
+- `Element.callFunction` resolves a function in the element's document or
+  frame. `Element.callMethod` calls a method on the element.
+  `Element.evalValue(source)` evaluates code in that element's context.
+  These calls preserve the native DOM result code.
+- Each method returns a status and a nullable `Value`. Inspect both.
+  A failed SDK call can still supply a diagnostic or an undefined value.
+  On both pinned engines a window call can report success even when the
+  function throws a string. The standard engine returns a string tagged
+  `UT_STRING_ERROR`. The legacy engine returns an ordinary string.
+  For the same function on a document element, the legacy engine reports
+  `SCDOM_OPERATION_FAILED` and the standard engine reports success.
+  Check the type and units, and define an explicit application result
+  format when a string could represent either success or failure.
+- Omit arguments for a zero-argument call or provide an array from the same
+  window. Each item is copied before script execution. Empty names and
+  names with embedded NUL are rejected. A callback may close the original
+  array or element. Closing the window during execution returns `CLOSED`
+  and discards the result. Keep script source trusted and pass application
+  data through the argument list.
+
 ## Window variables and atom names
 
 [The reorder example](examples/reorder.xl) passes the quantity on hand into a

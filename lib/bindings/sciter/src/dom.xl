@@ -551,6 +551,18 @@ export class Element
         return EventSubscription.forElement(self.handle, mask, handler)
     end
 
+    func callFunction(string name, Value? arguments=null) as (c_int,Value?)
+        return Value._script(null, self.handle, 1, name, arguments)
+    end
+
+    func callMethod(string name, Value? arguments=null) as (c_int,Value?)
+        return Value._script(null, self.handle, 2, name, arguments)
+    end
+
+    func evalValue(string source) as (c_int,Value?)
+        return Value._script(null, self.handle, 3, source, null)
+    end
+
     func setTimer(c_uint milliseconds, c_uintptr timerId=0) as c_int
         return _setElementTimer(self.handle, milliseconds, timerId)
     end

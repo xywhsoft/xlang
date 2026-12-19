@@ -321,7 +321,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.19.0', 'libusb': '2.18.0', 'pdf': '2.12.0', 'rabbitmq': '2.15.0',
-                        'sciter': '2.20.0', 'webview': '2.8.0', 'mysql': '2.8.0', 'glad': '2.1.0',
+                        'sciter': '2.21.0', 'webview': '2.8.0', 'mysql': '2.8.0', 'glad': '2.1.0',
                         'imgui': '2.8.0', 'mongodb': '2.13.0', 'jieba': '2.8.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.5.0' if len(glad_extensions) == 619 else
@@ -550,7 +550,9 @@ def main():
                                               'test/text_lifetime.xl', 'examples/icon_catalog.xl',
                                               'test/graphic_values.xl', 'test/text_values.xl',
                                               'test/canvas_values.xl', 'examples/reorder.xl',
-                                              'test/atoms.xl', 'test/variables.xl', 'test/variable_release.xl'))
+                                              'test/atoms.xl', 'test/variables.xl', 'test/variable_release.xl',
+                                              'examples/order_quote.xl', 'test/script_calls.xl',
+                                              'test/script_errors.xl', 'test/script_reentry.xl'))
     if args.name == 'libusb':
         manifest['native']['transferBufferAllocator'] = heap if windows else 'libc'
         manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl', 'src/async_io.xl',

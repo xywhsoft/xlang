@@ -1,0 +1,25 @@
+import sciter
+
+// Invoke the page's shipping rule with values supplied by the host.
+func main(...)
+    auto ui = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""))
+    try
+        ui.html("<html><body>Order total</body></html>")
+        assert ui.evalInteger("function quote(unit, count){return unit*count+(count<5 ? 180 : 0);} 1") == 1
+        auto argCode, args = ui.newValue()
+        auto valueCode, item = ui.newValue()
+        if argCode != 0 or valueCode != 0 or args == null or item == null then throw RuntimeError "Cannot create order" end
+        assert item.setInteger(290) == 0 and args.setItem(0, item) == 0
+        assert item.setInteger(4) == 0 and args.setItem(1, item) == 0
+        item.close()
+        auto status, total = ui.callFunction("quote", args)
+        args.close()
+        if status != 0 or total == null then throw RuntimeError "Quote failed" end
+        auto decoded, cents = total.integer()
+        total.close()
+        if decoded != 0 then throw RuntimeError "Expected a price in cents" end
+        println("Quote", cents, "cents")
+    finally
+        ui.close()
+    end
+end

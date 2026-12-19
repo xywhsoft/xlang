@@ -66,6 +66,7 @@ extern "xl_sciter_window_atom" @header("sciter_window_abi.h") @no_raise @c_span(
 extern "xl_sciter_window_atom" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _atom(_WindowHandle? window, bytes name) as (c_int,uint64)
 extern "xl_sciter_window_atom_name" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,2,3) func _atomName(_WindowHandle? window, uint64 atom) as (c_int,point,c_size)
 extern "xl_sciter_window_set_variable" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") func _setVariable(_WindowHandle? window, string name, point value) as c_int
+extern "xl_sciter_script" @header("sciter_window_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_outputs(-1,6) func _scriptCall(_WindowHandle? window, _DomHandle? element, c_int mode, string text, point arguments) as (c_int,point)
 extern "xl_sciter_window_get_variable" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _getVariable(_WindowHandle? window, string name) as (c_int,point)
 extern "xl_sciter_window_get_state" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1) func _getState(_WindowHandle? handle) as (c_int,c_intptr)
 extern "xl_sciter_window_set_state" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,2) func _setState(_WindowHandle? handle, c_uint state) as (c_int,c_intptr)
@@ -262,6 +263,19 @@ export class Value
 
     static func _writeVariable(_WindowHandle? window, string name, Value value) as c_int
         return _setVariable(window, name, value.handle)
+    end
+
+    static func _script(_WindowHandle? window, _DomHandle? element, c_int mode, string text, Value? arguments) as (c_int,Value?)
+        point args = null
+        if arguments != null then
+            args = arguments.handle
+            if args == null then return CLOSED, null end
+        end
+        auto returned = Value()
+        auto status, handle = _scriptCall(window, element, mode, text, args)
+        returned.handle = handle
+        if handle == null then return status, null end
+        return status, returned
     end
 
     static func fromEval(_WindowHandle? window, string source) as (c_int,Value?)
@@ -738,6 +752,10 @@ export class Window
 
     func setPlacement(c_int x, c_int y, c_int width, c_int height, c_uint fields=PLACEMENT_POSITION + PLACEMENT_SIZE) as (c_int,c_intptr)
         return _setPlacement(self.handle, x, y, width, height, fields)
+    end
+
+    func callFunction(string name, Value? arguments=null) as (c_int,Value?)
+        return Value._script(self.handle, null, 0, name, arguments)
     end
 
     func evalInteger(string source) as int

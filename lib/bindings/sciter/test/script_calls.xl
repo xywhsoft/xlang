@@ -1,0 +1,53 @@
+import sciter
+
+func number(c_int status, sciter.Value? value, int expected)
+    if status != 0 or value == null then throw RuntimeError "Missing script result" end
+    auto rc, actual = value.integer()
+    assert rc == 0 and actual == expected
+    value.close()
+end
+
+func checkCalls(string directory, bool legacy)
+    auto ui = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    try
+        ui.html("<html><body>Line items</body></html>")
+        assert ui.evalInteger("function orderTotal(a,b) { return a+b; } function unitCount(){return 9;} 1") == 1
+        auto rootCode, root = ui.rootElement()
+        if rootCode != 0 or root == null then throw RuntimeError "No document" end
+        auto argsCode, args = ui.evalValue("[17,25]")
+        if argsCode != 0 or args == null then throw RuntimeError "Missing arguments" end
+        auto w, result = ui.callFunction("orderTotal", args)
+        number(w, result, 42)
+        auto z, count = ui.callFunction("unitCount")
+        number(z, count, 9)
+        auto e, total = root.callFunction("orderTotal", args)
+        number(e, total, 42)
+        auto init, ready = root.evalValue("this.pack = function(a,b) { return a + 2*b; }; 7")
+        number(init, ready, 7)
+        auto m, quantity = root.callMethod("pack", args)
+        args.close()
+        number(m, quantity, 67)
+
+        assert ui.evalInteger("function ends(a,b,c,d,e,f,g,h,i,j,k,l){ return a + l; } 1") == 1
+        auto manyCode, many = ui.evalValue("[1,2,3,4,5,6,7,8,9,10,11,41]")
+        if manyCode != 0 or many == null then throw RuntimeError "Missing long list" end
+        assert many.isolate() == 0
+        auto longCode, sum = root.callFunction("ends", many)
+        many.close()
+        root.close()
+        number(longCode, sum, 42)
+        auto closed, nothing = root.evalValue("1")
+        assert closed == sciter.CLOSED and nothing == null
+    finally
+        ui.close()
+    end
+    auto after, noValue = ui.callFunction("unitCount")
+    assert after == sciter.CLOSED and noValue == null
+end
+
+func main(...)
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    checkCalls(directory, false)
+    checkCalls(directory, true)
+    println("Sciter named script calls ok")
+end

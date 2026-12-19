@@ -171,6 +171,24 @@ XL_EXPORT int xl_sciter_window_set_variable(void *opaque, const char *name, size
     return window->ops->set_variable(window->object, name, length, value);
 }
 
+XL_EXPORT int xl_sciter_script(void *opaque, void *element, int mode, const char *text, size_t length,
+                               void *arguments, void **result)
+{
+    *result = nullptr;
+    auto *window = static_cast<SciterWindow *>(opaque);
+    auto *target = static_cast<SciterDomHandle *>(element);
+    auto *args = static_cast<SciterValue *>(arguments);
+    if (mode < 0 || mode > 3 || (mode == 3 && args)) return XL_SCITER_BAD_INPUT;
+    if (mode == 0 ? !window : !target) return XL_SCITER_CLOSED;
+    if (target && window) return XL_SCITER_BAD_INPUT;
+    const auto *engine = window ? window->ops : target->ops->events->engine;
+    if (args && args->ops != engine) return XL_SCITER_WRONG_ENGINE;
+    SciterValue *returned = nullptr;
+    int status = engine->script(window ? window->object : nullptr, target, mode, text, length, args, &returned);
+    *result = returned;
+    return status;
+}
+
 XL_EXPORT int xl_sciter_window_get_variable(void *opaque, const char *name, size_t length, void **result)
 {
     auto *window = static_cast<SciterWindow *>(opaque);

@@ -1,0 +1,59 @@
+import sciter
+
+func fresh(sciter.Window ui) as sciter.Value
+    auto code, value = ui.newValue()
+    if code != 0 or value == null then throw RuntimeError "No script value" end
+    return value
+end
+
+func checkCallback(string directory, bool legacy, bool closeWindow)
+    int calls = 0
+    int released = 0
+    auto ui = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    try
+        ui.html("<html><body>Callback</body></html>")
+        auto status, root = ui.rootElement()
+        if status != 0 or root == null then throw RuntimeError "Missing root" end
+        assert ui.evalInteger("function notify(fn) {return fn(12)+1;} 1") == 1
+        auto args = fresh(ui)
+        auto fn = fresh(ui)
+        assert fn.setFunctor(func(sciter.NativeCall call) as c_int
+            calls += 1
+            args.close()
+            root.close()
+            auto first = call.argument(0)
+            if first == null then throw RuntimeError "Missing callback argument" end
+            auto rc, number = first.integer()
+            assert rc == 0 and number == 12
+            auto result = call.setInteger(c_int(number * 2))
+            if closeWindow then ui.close() end
+            return result
+        end, func()
+            released += 1
+        end) == 0
+        assert args.setItem(0, fn) == 0
+        fn.close()
+        auto code, returned = root.callFunction("notify", args)
+        assert calls == 1
+        if closeWindow then
+            assert code == sciter.CLOSED and returned == null
+        else
+            if code != 0 or returned == null then throw RuntimeError "Missing callback result" end
+            auto read, value = returned.integer()
+            assert read == 0 and value == 25
+            returned.close()
+        end
+    finally
+        ui.close()
+    end
+    assert released == 1
+end
+
+func main(...)
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    checkCallback(directory, false, false)
+    checkCallback(directory, true, false)
+    checkCallback(directory, false, true)
+    checkCallback(directory, true, true)
+    println("Sciter script reentry ok")
+end

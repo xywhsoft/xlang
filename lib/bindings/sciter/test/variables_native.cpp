@@ -47,6 +47,46 @@ void compare_name(Window *win, const char *name)
     std::free(bytes);
 }
 
+void compare_script(Window *win)
+{
+    const auto *api = win->api;
+    WindowCall call(win);
+    const char *setup = "function unitCount(){return 9;} function broken(){throw 'message';} 1";
+    SciterValue *defined = nullptr;
+    assert(eval_value(win, setup, std::strlen(setup), &defined) == HV_OK);
+    delete static_cast<Value *>(defined);
+    HELEMENT root = nullptr;
+    assert(api->SciterGetRootElement(win->handle, &root) == SCDOM_OK && root);
+    assert(api->Sciter_UseElement(root) == SCDOM_OK);
+    for (int mode = 0; mode < 4; ++mode) {
+        for (const char *name : {"unitCount", "missingFunction", "broken"}) {
+            Value expected(api);
+            assert(expected.init() == HV_OK);
+            int code;
+            if (mode == 0) {
+                bool ok = api->SciterCall(win->handle, name, 0, nullptr,
+                    reinterpret_cast<SCITER_VALUE *>(&expected.data));
+                code = ok ? 0 : XL_SCITER_EVAL_FAILED;
+            } else if (mode == 1) {
+                code = api->SciterCallScriptingFunction(root, name, nullptr, 0, &expected.data);
+            } else if (mode == 2) {
+                code = api->SciterCallScriptingMethod(root, name, nullptr, 0, &expected.data);
+            } else {
+                name = !std::strcmp(name, "unitCount") ? "3+6" : "(()";
+                auto text = wide(name, std::strlen(name));
+                code = api->SciterEvalElementScript(root, text.c_str(), static_cast<UINT>(text.size()), &expected.data);
+            }
+            SciterValue *output = nullptr;
+            int result = call_script(win, root, mode, name, std::strlen(name), nullptr, &output);
+            assert(result == code && output);
+            std::unique_ptr<Value> actual(static_cast<Value *>(output));
+            assert(actual->data.t == expected.data.t && actual->data.u == expected.data.u);
+            if (expected.data.t == T_INT) assert(actual->data.d == expected.data.d);
+        }
+    }
+    assert(api->Sciter_UnuseElement(root) == SCDOM_OK);
+}
+
 void compare_variable(Window *win, const char *name)
 {
     auto *api = win->api;
@@ -86,6 +126,7 @@ int main(int argc, char **argv)
         compare_variable(win, name);
     }
 
+    compare_script(win);
     // The fallback table is local. Never patch the shared runtime.
     const auto *api = win->api;
     ISciterAPI mock = *api;
@@ -107,10 +148,18 @@ int main(int argc, char **argv)
     assert(window_atom_name(win, 11, &bytes, &length) == XL_SCITER_UNSUPPORTED);
     assert(window_get_variable(win, "key", 3, &result) == XL_SCITER_UNSUPPORTED);
     assert(window_set_variable(win, "key", 3, nullptr) == XL_SCITER_UNSUPPORTED);
+    mock.SciterCall = nullptr;
+    mock.SciterCallScriptingMethod = nullptr;
+    mock.SciterCallScriptingFunction = nullptr;
+    mock.SciterEvalElementScript = nullptr;
+    for (int mode = 0; mode < 4; ++mode) {
+        assert(call_script(win, nullptr, mode, "none", 4, nullptr, &result) == XL_SCITER_UNSUPPORTED);
+        assert(!result && !win->values);
+    }
     win->api = api;
     close_window(win);
     auto *log = std::fopen(argv[2], "w");
     assert(log);
-    std::fprintf(log, "Sciter ABI %u atoms and variables SDK comparison ok\n", unsigned(api->version));
+    std::fprintf(log, "Sciter ABI %u atoms, variables and script calls SDK comparison ok\n", unsigned(api->version));
     return std::fclose(log);
 }

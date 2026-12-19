@@ -1,0 +1,64 @@
+import sciter
+
+func checkErrors(string directory, bool legacy)
+    auto ui = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    auto peer = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    auto other = sciter.Window(sciter.enginePath(directory, not legacy), not legacy)
+    try
+        ui.html("<html><body>Order</body></html>")
+        auto rootStatus, root = ui.rootElement()
+        if rootStatus != 0 or root == null then throw RuntimeError "No document" end
+        auto c1, a = peer.newValue()
+        auto c2, b = other.newValue()
+        if a == null or b == null then throw RuntimeError "Missing values" end
+        assert c1 == 0 and c2 == 0
+        auto wrong, result = ui.callFunction("order", a)
+        assert wrong == sciter.HV_BAD_PARAMETER and result == null
+        auto mixed, cross = root.callMethod("order", b)
+        assert mixed == sciter.WRONG_ENGINE and cross == null
+        a.close()
+        auto stale, absent = root.callFunction("order", a)
+        assert stale == sciter.CLOSED and absent == null
+        auto invalid, shortName = root.callMethod("bad\0name")
+        assert invalid == sciter.BAD_INPUT and shortName == null
+        auto empty, blank = ui.callFunction("")
+        assert empty == sciter.BAD_INPUT and blank == null
+        auto missing, bad = ui.callFunction("missingFunction")
+        assert missing == sciter.EVAL_FAILED and bad != null
+        auto methodStatus, badMethod = root.callMethod("unknownMethod")
+        assert methodStatus == sciter.SCDOM_OPERATION_FAILED and badMethod != null
+        auto evalStatus, syntax = root.evalValue("(()")
+        assert evalStatus == sciter.SCDOM_OPERATION_FAILED and syntax != null
+        assert ui.evalInteger("function checkOrder(){throw 'invalid item';} 1") == 1
+        auto thrown, errorValue = ui.callFunction("checkOrder")
+        if errorValue == null then throw RuntimeError "Expected script diagnostic" end
+        auto typeStatus, kind, units = errorValue.typeInfo()
+        assert typeStatus == 0 and kind == sciter.T_STRING
+        // SciterCall reports success even for a thrown string on both engines.
+        assert thrown == 0
+        auto domCode, domValue = root.callFunction("checkOrder")
+        if domValue == null then throw RuntimeError "Expected document diagnostic" end
+        auto domType, domTag, domUnits = domValue.typeInfo()
+        assert domType == 0 and domTag == kind and domUnits == units
+        if legacy then
+            assert domCode == sciter.SCDOM_OPERATION_FAILED and units == sciter.UT_STRING_STRING
+        else
+            assert domCode == 0 and units == sciter.UT_STRING_ERROR
+        end
+        auto argCode, scalar = ui.evalValue("42")
+        assert argCode == 0
+        auto incompatible, ignored = ui.callFunction("checkOrder", scalar)
+        assert incompatible == sciter.HV_INCOMPATIBLE_TYPE and ignored == null
+    finally
+        ui.close()
+        peer.close()
+        other.close()
+    end
+end
+
+func main(...)
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    checkErrors(directory, false)
+    checkErrors(directory, true)
+    println("Sciter script diagnostics ok")
+end

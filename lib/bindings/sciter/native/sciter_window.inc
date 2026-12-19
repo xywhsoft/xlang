@@ -241,6 +241,75 @@ int window_get_variable(void *opaque, const char *name, size_t length, SciterVal
     });
 }
 
+// A script can run a native functor that closes the caller or its argument
+// array. Keep native values and the window pinned for the whole call.
+int call_script(Window *window, HELEMENT element, int mode, const char *text, size_t length,
+                SciterValue *arguments, SciterValue **result)
+{
+    const auto *api = window->api;
+    std::string name;
+    std::basic_string<WCHAR> script;
+    if (mode != 3 && !length) return XL_SCITER_BAD_INPUT;
+    int status = mode == 3 ? wide_value_input(text, length, script) : narrow_window_name(text, length, name);
+    if (status != HV_OK) return status;
+
+    Value snapshot(api);
+    InvocationArguments copied(api);
+    if (arguments) {
+        auto *args = static_cast<Value *>(arguments);
+        status = value_status(args);
+        if (status != HV_OK) return status;
+        if (args->owner != window) return HV_BAD_PARAMETER;
+        status = copy_to_stack(snapshot, &args->data);
+        if (status != HV_OK) return status;
+        status = copied.read(window, &snapshot.data);
+        if (status != HV_OK) return status;
+    }
+    std::unique_ptr<Value> returned;
+    status = init_value(window, returned);
+    if (status != HV_OK) return status;
+    switch (mode) {
+    case 0:
+        if (!api->SciterCall) return XL_SCITER_UNSUPPORTED;
+        status = api->SciterCall(window->handle, name.c_str(), copied.count(),
+            reinterpret_cast<const SCITER_VALUE *>(copied.data()),
+            reinterpret_cast<SCITER_VALUE *>(&returned->data)) ? static_cast<int>(HV_OK) : XL_SCITER_EVAL_FAILED;
+        break;
+    case 1:
+        if (!api->SciterCallScriptingFunction) return XL_SCITER_UNSUPPORTED;
+        status = api->SciterCallScriptingFunction(element, name.c_str(), copied.data(), copied.count(), &returned->data);
+        break;
+    case 2:
+        if (!api->SciterCallScriptingMethod) return XL_SCITER_UNSUPPORTED;
+        status = api->SciterCallScriptingMethod(element, name.c_str(), copied.data(), copied.count(), &returned->data);
+        break;
+    case 3:
+        if (!api->SciterEvalElementScript) return XL_SCITER_UNSUPPORTED;
+        status = api->SciterEvalElementScript(element, script.c_str(), static_cast<UINT>(script.size()), &returned->data);
+        break;
+    default:
+        return XL_SCITER_BAD_INPUT;
+    }
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    returned->attach(window);
+    *result = returned.release();
+    return status;
+}
+
+int script_operation(void *opaque, void *target, int mode, const char *text, size_t length,
+                     SciterValue *arguments, SciterValue **result)
+{
+    if (target) {
+        return with_dom<HELEMENT>(target, [&](Window *window, HELEMENT element) {
+            return call_script(window, element, mode, text, length, arguments, result);
+        });
+    }
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    WindowCall call(window);
+    return call_script(window, nullptr, mode, text, length, arguments, result);
+}
+
 int window_get_state(void *opaque, intptr_t *state)
 {
     auto *window = static_cast<Window *>(opaque);

@@ -238,6 +238,7 @@ struct SciterOperations {
     int (*atom_name)(void *, uint64_t, void **, size_t *);
     int (*set_variable)(void *, const char *, size_t, SciterValue *);
     int (*get_variable)(void *, const char *, size_t, SciterValue **);
+    int (*script)(void *, void *, int, const char *, size_t, SciterValue *, SciterValue **);
     int (*get_state)(void *, intptr_t *);
     int (*set_state)(void *, unsigned, intptr_t *);
     int (*activate)(void *, bool, intptr_t *);

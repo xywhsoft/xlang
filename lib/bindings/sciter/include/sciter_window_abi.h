@@ -46,6 +46,10 @@ int xl_sciter_window_engine_version(void *window, xl_sciter_engine_version *vers
 int xl_sciter_window_atom(void *window, const char *name, size_t length, uint64_t *atom);
 int xl_sciter_window_atom_name(void *window, uint64_t atom, void **data, size_t *length);
 int xl_sciter_window_set_variable(void *window, const char *name, size_t length, void *value);
+/* mode 0 calls a window function. Element modes 1/2 call a function/method
+ * and 3 evaluates a script. Arguments belong to the same document window. */
+int xl_sciter_script(void *window, void *element, int mode, const char *text, size_t length,
+                     void *arguments, void **result);
 int xl_sciter_window_get_variable(void *window, const char *name, size_t length, void **result);
 int xl_sciter_window_get_state(void *window, intptr_t *state);
 int xl_sciter_window_set_state(void *window, unsigned state, intptr_t *result);

@@ -740,6 +740,11 @@ def main():
                           'test/graphic_values.xl': 'Sciter graphic values ok',
                           'test/text_values.xl': 'Sciter text values ok',
                           'test/canvas_values.xl': 'Sciter canvas values ok'})
+        if 'test/script_calls.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/order_quote.xl': 'Quote 1340 cents',
+                          'test/script_calls.xl': 'Sciter named script calls ok',
+                          'test/script_errors.xl': 'Sciter script diagnostics ok',
+                          'test/script_reentry.xl': 'Sciter script reentry ok'})
         if 'test/atoms.xl' in metadata['coverage']['tests']:
             cases.update({'examples/reorder.xl': 'Reorder 33 units',
                           'test/atoms.xl': 'Sciter atom names ok',
