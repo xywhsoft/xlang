@@ -1,14 +1,13 @@
-# xwebtest 浏览器自动化测试设计
+# xbot.web 浏览器自动化测试设计
 
-**设计草案，尚未实现。** 下文的包名、API、配置和验收指标均为建议。目标是在 xlang 中直接编写、调试和批量运行浏览器端到端测试。开发者可以只使用浏览器库，也可以把用例交给运行器，在 IDE 和 CI 中查看相同的结果。
+**设计草案，尚未实现。** `xcdp` 是独立的协议客户端。浏览器自动化是 [xbot](xbot-redesign.md) 的一项能力，页面操作、断言、测试运行器和报告统一放入 `xbot.web`。开发者既可以单独控制页面，也可以使用同一个包批量运行测试。下文的 API、配置和验收指标均为建议。
 
 ## 1. 先验收一个会重绘的购物车
 
 测试页从空购物车开始。页面加载后短暂显示遮罩，按钮启用前会重新渲染。点击一次会提交一次请求，响应返回后整个计数节点会被替换。以下用例应稳定通过，服务端计数必须恰好增加一次。移除按钮、保留遮罩和复制按钮应得到三种可区分的失败。
 
 ```xlang
-from xwebtest import expect
-from xwebtest.runner import Suite, TestContext
+from xbot.web import Suite, TestContext, expect
 
 async func addOne(TestContext t)
     auto page = t.page
@@ -45,13 +44,34 @@ end
 
 ## 2. 包与依赖
 
-建议对外称为 **xwebtest**。按使用场景发布三个源码包，依赖单向流动。只控制浏览器的应用可以单独使用 `xwebtest` 及其协议依赖。整个方案无需常驻 Node.js 服务或浏览器扩展。
+本次新增能力规划为两个源码包。依赖方向为 `xbot.web → xcdp`。只用协议时导入 `xcdp`，写浏览器脚本或测试时只需导入 `xbot.web`。无需常驻 Node.js 服务或浏览器扩展。
 
 | 拟议源码目录 | 导入名 | 责任 |
 |---|---|---|
 | `lib/bindings/xcdp/` | `xcdp` | 端点发现、WebSocket、命令与事件、会话和错误。可独立调用协议 |
-| `lib/bindings/xwebtest/` | `xwebtest` | 依赖 `xcdp`。启动进程、浏览器对象、页面、定位、输入、网络、断言、诊断事件 |
-| `lib/bindings/xwebtest.runner/` | `xwebtest.runner` | 依赖 `xwebtest`。用例注册、资源管理、调度、报告和退出状态 |
+| `lib/bindings/xbot.web/` | `xbot.web` | 浏览器启动、上下文、页面、定位、输入、网络、断言、用例注册、资源管理、调度、报告和退出状态 |
+
+在 `xbot.web/src/` 内按浏览器对象、定位与操作、网络、断言、运行器和报告分文件维护，统一由一个包清单导出。只有显式调用 `Suite.run()` 才创建测试运行环境。直接调用 `Browser.launch()` 的脚本无需创建用例或报告目录。录制、追踪和 IDE 运行接口也由这个包提供。
+
+### 与设备和图色能力组合
+
+沿用 [xbot.hash](../lib/bindings/xbot.hash/xlang.package.json) 等同系列子包独立导入的方式。`xbot` 核心不反向加载浏览器。当前 [xbot 候选包清单](../lib/bindings/xbot/xlang.package.json) 链接 Windows 的 `user32` 和 `gdi32`，建议基础网页操作只依赖 `xcdp`。需要找图或 OCR 的应用再显式组合对应包，避免把 Windows 桌面依赖带入 Linux 无头测试。
+
+页面优先使用 DOM 定位。针对 Canvas 或缺少语义信息的画面，调用者可以把视口 PNG 交给现有 [图像接口](../lib/bindings/xbot/src/image.xl) 和 [DeviceFrame](../lib/bindings/xbot/src/device.xl)。以下示例需要包含图像接口的 xbot 源码版本。
+
+```xlang
+from xbot.web import Page
+from xbot import DecodeImage, DeviceFrame
+
+async func captureViewport(Page page) as DeviceFrame
+    bytes png = await page.screenshot()
+    return DeviceFrame(DecodeImage(Buffer(png)), 0, 0)
+end
+```
+
+此帧以截图左上角为原点，`frame.image.FindImage(...)` 可在本地找图，[MemoryOCR.Frame](../lib/bindings/xbot.ocr.memory/README.md) 可识别内存帧。若要把结果用于输入，须保存截图时的视口大小、裁剪原点和文档代次。用截取区域的 CSS 宽高与实际图片宽高分别换算坐标，再加上裁剪偏移。导航、滚动或缩放后先重新取帧。浏览器输入始终走页面会话，禁止定位失败时自动改用桌面点击或将截图上传给视觉服务。
+
+### 包交付
 
 每包包含 `xlang.package.json`、`src/`、`test/`、`examples/` 和 README。清单参考 [xbot.hash](../lib/bindings/xbot.hash/xlang.package.json)，开发和安装走 [xlpm 本地包流程](xlpm-guide.md)。协议代码手写小范围类型化封装，保留 `CdpSession.send(method, params)` 与可取消的事件订阅。后续按已验收浏览器版本从固定协议定义生成常量与类型。测试层不暴露 CDP 的节点 ID。
 
@@ -123,7 +143,7 @@ end
 按钮点击与业务完成分开判断。对确定的页面跳转使用 URL 或目标元素断言，对请求、弹窗、下载等一次性事件使用预先注册的监听。长轮询页面也能完成测试，业务就绪遵循 [Playwright 对导航等待的建议](https://playwright.dev/docs/api/class-page#page-goto)。
 
 ```xlang
-from xwebtest import Page, expect
+from xbot.web import Page, expect
 
 async func saveName(Page page)
     await page.getByLabel("名称").fill("测试项目")
@@ -207,8 +227,8 @@ FAIL cart.add-one  5000 ms  ActionTimeout
 | 阶段 | 交付 | 合并前必须验证 |
 |---|---|---|
 | M0 传输与进程 | `xcdp` 最小客户端、浏览器启动和关闭实验、运行器回调原型 | 在固定版 Chrome for Testing 上取版本、建上下文、开空页、读标题、截图、关闭。模拟服务覆盖 UTF-8 跨帧、消息超限、乱序、并发超时、取消后迟到响应和断线。验证异步用例可以注册、等待并传回异常 |
-| M1 页面与操作 | `xwebtest`、本机测试站点、独立脚本模式 | 页面刷新、同文档跳转、遮挡、禁用、节点替换、中文输入、重复匹配、响应早于点击返回、输入后断线。连接模式退出后保留原有页面。分别验证有头、无头 |
-| M2 首个可用版本 | `xwebtest.runner`、示例工程、JSON 和失败附件 | 运行下方购物车回归，验证用例隔离、过滤、空集、超时、断言失败、浏览器崩溃、清理失败和退出码。包通过 `xl check`、`xl run` 与 `xl build` 后独立运行验证 |
+| M1 页面与操作 | `xbot.web` 的独立脚本模式、本机测试站点 | 页面刷新、同文档跳转、遮挡、禁用、节点替换、中文输入、重复匹配、响应早于点击返回、输入后断线。连接模式退出后保留原有页面。分别验证有头、无头和截图到图像的转换 |
+| M2 首个可用版本 | 在同一个 `xbot.web` 包内加入运行器、示例工程、JSON 和失败附件 | 运行下方购物车回归，验证用例隔离、过滤、空集、超时、断言失败、浏览器崩溃、清理失败和退出码。两个包通过 `xl check`、`xl run` 与 `xl build` 后独立运行验证 |
 | M3 复杂业务与 CI | 跨进程帧、弹窗、网络模拟、并行进程、重试、分片、JUnit 和 HTML | 真实跨站 iframe、嵌套坐标、弹窗首个请求、模拟处理器抛错、worker 崩溃、分片无遗漏无重复，Edge 与 Linux x64 分别出具实测结果 |
 | M4 调试与扩展 | 追踪查看器、录制生成代码、视觉对比、IDE 集成 | 从失败报告定位到源用例与步骤。录制用例可编辑、可回放。固定字体、视口和设备像素比后做截图差异测试 |
 

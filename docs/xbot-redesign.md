@@ -8,6 +8,26 @@ xbot 以设备截图、输入和本地视觉分析为核心。首批设备为 Wi
 
 本文件描述目标合同与尚在实施的部分；实现和验收进度以 `lib/bindings/xbot/README.md` 及各测试为准，不将设计目标冒充完成能力。源码放在受版本管理的 `lib/bindings/`；`release/` 是独立交付产物，不作为源码真相。
 
+## 现有包与浏览器扩展
+
+本机 Windows x64 的 `release/win_x64/extlibs/` 和 `lib/bindings/` 中，两个 `xbot` 清单都标为 0.1.0，导出的接口不同。核对功能时请同时检查实际解析的包路径和清单中的源码列表。
+
+| 范围 | 已有功能 | 限制 |
+|---|---|---|
+| 本机发布包 `xbot` | `XBOT_VERSION`、`OpResult`、`Size`、`Pixel`、`Ratio` | 清单只加载 `src/xbot_core_types.xl`，默认导入无法获取 `AutomationDevice` 和 `Image` |
+| 本机发布包 `xbot.agent` | 工具定义、注册和调用、权限策略、工作区、JSONL 记录。内置文件工具支持列目录、读取、写入、查看元数据、建目录和删除 | [离线示例](../examples/learn/extlibs/xbot-agent/01_register_a_tool_and_read_its_schema.xl)使用独立工具包 |
+| [候选 xbot 设备层](../lib/bindings/xbot/src/device.xl) | Windows 桌面、窗口、实验性 DXGI 截图，Android ADB 截图与输入。统一入口有 `Snapshot`、`Click`、`Key`、`Text` | 各设备支持的操作不同。后台消息提交成功不保证目标已处理。DXGI 仅用于捕获 |
+| [候选 xbot 图像层](../lib/bindings/xbot/src/image.xl) | RGBA 图像、RGB/HSV 取色、区域统计、直方图、二值掩码、多模板匹配、有限多尺度查找和重叠抑制 | 枚举搜索受计算预算约束，真实素材准确率待验收 |
+| [xbot.hash](../lib/bindings/xbot.hash/README.md) 和 [xbot.ocr](../lib/bindings/xbot.ocr/README.md) | 感知哈希与相似度，RapidOCR 图片识别、文字框和区域过滤 | 各自独立导入。区域过滤只筛选已有结果 |
+| [xbot.ocr.memory](../lib/bindings/xbot.ocr.memory/README.md) | Windows 内存 OCR，支持 `ximage.RGBImage` 与 `xbot.DeviceFrame`，可平移识别框坐标 | 实验性实现，需要指定 ONNX Runtime、模型和字典 |
+| [xbot.vlx](../lib/bindings/xbot.vlx/README.md) | 构造视觉定位请求、显式调用 HTTPS 服务、解析并换算返回框 | 本次仅核对离线请求和响应，未调用真实服务 |
+
+后四个独立视觉包属于候选源码。[xbot.capture](xbot-capture-hooks.md) 目前只有独立的原生实验和测试，没有可导入的 xlang 包。[延期区](../dev/deferred/xbot.full/README.md) 的历史完整栈不计入现有接口。
+
+复核时，默认环境运行发布包的 `xbot_test.xl` 和前三个 `xbot.agent` 课例。验证候选源码时，在仓库根目录将 `XLANG_PACKAGE_PATH` 指向 `lib/bindings` 的绝对路径，使用 `release/win_x64/xl.exe run`。本机已通过[离线检查脚本](../tools/check_xbot_redesign.py)列出的六个 xlang 用例、[OCR 离线查字](../lib/bindings/xbot.ocr/test/offline.xl)、[固定图片推理](../lib/bindings/xbot.ocr/test/real_inference.xl)和[内存帧推理](../lib/bindings/xbot.ocr.memory/test/frame.xl)。固定图片的环境变量设置见 [OCR 检查脚本](../lib/bindings/xbot.ocr/test/check.ps1)。这次只复核了上述用例的直接运行，未覆盖 Android 真机、真实 GPU 捕获或在线服务。
+
+**浏览器自动化归入 [xbot.web](xbot-web-design.md)。** `xcdp` 独立提供协议通信，浏览器操作、定位器、自动等待、断言、测试运行器和报告统一放进 `xbot.web`。两包均处于设计阶段。
+
 ## 设备、帧与坐标
 
 设备对象拥有自己的连接和后端资源；关闭应明确且重复关闭安全。截图产生确定的固定帧，图色算法操作该帧；操作设备不会修改已有帧。设备局部坐标和区域局部坐标必须明确区分。矩形按左上包含、右下不包含的 `[x,x+w) × [y,y+h)` 计算；尺寸、stride、缓冲区长度和整数运算必须验证。设备输入结果未知时不得自动重放可能非幂等的点击、输入、安装等操作。Windows 多屏、DPI、窗口遮挡和最小化、ADB 旋转与断连按能力及平台单独验收。
