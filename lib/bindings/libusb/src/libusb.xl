@@ -288,6 +288,31 @@ export class Device
         return transfer(_readStringDescriptor(self.nativeHandle(), c_uchar(index), c_ushort(language), c_ushort(size)), true)
     end
 
+    // Keep native transfer errors distinct from malformed descriptor payloads.
+    func stringLanguages() as (c_int,array<int>)
+        auto reply = self.readStringDescriptor(0, 0)
+        array<int> empty = []
+        if not reply.ok() then return c_int(reply.status), empty end
+        try
+            return SUCCESS, decodeStringLanguages(reply.data)
+        catch ValueError err
+            return ERROR_IO, empty
+        end
+    end
+
+    func readStringText(int index, int language) as (c_int,string?)
+        if index < 1 or index > 255 or language < 0 or language > 65535 then
+            throw ValueError "Invalid USB text descriptor index or language"
+        end
+        auto reply = self.readStringDescriptor(index, language)
+        if not reply.ok() then return c_int(reply.status), null end
+        try
+            return SUCCESS, decodeStringDescriptor(reply.data)
+        catch ValueError err
+            return ERROR_IO, null
+        end
+    end
+
     func readAsciiStringDescriptor(int index, int size=255) as Transfer
         if index < 0 or index > 255 then throw ValueError "Invalid USB string descriptor index" end
         _checkReadSize(size)

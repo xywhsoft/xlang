@@ -47,6 +47,10 @@ def main():
                           'examples/asynchronous.xl': 'libusb asynchronous example ok'})
         if (clone / 'test/async_reuse.xl').is_file():
             cases['test/async_reuse.xl'] = 'libusb asynchronous reuse fixture ok'
+        if (clone / 'test/async_wait.xl').is_file():
+            cases.update({'test/async_wait.xl': 'libusb transfer wait ok',
+                          'test/async_wait_callbacks.xl': 'libusb wait callbacks ok',
+                          'examples/descriptor_deadline.xl': 'USB descriptor type 1'})
         if (clone / 'test/native_transfer.xl').is_file():
             cases['test/native_transfer.xl'] = 'libusb native transfer fixture ok'
         if (clone / 'src/events.xl').is_file():

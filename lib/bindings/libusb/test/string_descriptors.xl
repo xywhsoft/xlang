@@ -1,0 +1,46 @@
+import libusb
+
+func reject(bytes wire)
+    bool invalid = false
+    try
+        libusb.decodeStringDescriptor(wire)
+    catch ValueError err
+        invalid = true
+    end
+    assert invalid
+end
+
+func main(...) as int
+    auto languages = libusb.decodeStringLanguages(b"\x08\x03\x09\x04\x11\x04\xff\xff")
+    assert languages.length == 3 and languages[0] == 1033 and languages[1] == 1041 and languages[2] == 65535
+    bool bad = false
+    try
+        libusb.decodeStringLanguages(b"\x02\x03")
+    catch ValueError err
+        bad = true
+    end
+    assert bad
+    assert libusb.decodeStringDescriptor(b"\x02\x03") == ""
+    assert libusb.decodeStringDescriptor(b"\x0c\x03A\0\0\0\x60\x4f\x3d\xd8\0\xde") == "A\0你😀"
+    assert libusb.decodeStringDescriptor(b"\x06\x03\x00\xd8\x00\xdc") == "𐀀"
+    reject(b"")
+    reject(b"\x02")
+    reject(b"\x04\x02A\0")
+    reject(b"\x04\x03")
+    reject(b"\x02\x03A\0")
+    reject(b"\x03\x03A")
+    reject(b"\x04\x03\x00\xdc")
+    reject(b"\x04\x03\x00\xd8")
+    reject(b"\x06\x03\x00\xd8A\0")
+    auto maxData = Buffer(b"\xfe\x03")
+    string expected = ""
+    for i in range(126)
+        maxData.append(b"A\0")
+        expected += "A"
+    end
+    assert libusb.decodeStringDescriptor(maxData.toBytes()) == expected
+    maxData.append(b"A\0")
+    reject(maxData.toBytes())
+    println("libusb string descriptors ok")
+    return 0
+end

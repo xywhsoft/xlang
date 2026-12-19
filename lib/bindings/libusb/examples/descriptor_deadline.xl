@@ -1,0 +1,56 @@
+import libusb
+
+// Read the standard device descriptor without claiming an interface. A host
+// wait timeout leaves the transfer active. Cancel, then drain the completion.
+func readDescriptor(libusb.Device device) as int
+    auto request = device.asyncControlRead(128, 6, 256, 0, 18, 2000)
+    try
+        c_int status = request.submit()
+        if status != libusb.SUCCESS then throw RuntimeError libusb.errorName(int(status)) end
+        status = request.wait(500)
+        if status == libusb.ERROR_TIMEOUT or status == libusb.ERROR_INTERRUPTED then
+            c_int cancel = request.cancel()
+            if cancel != libusb.SUCCESS and cancel != libusb.ERROR_NOT_FOUND then
+                throw RuntimeError libusb.errorName(int(cancel))
+            end
+            status = request.wait()
+            while status == libusb.ERROR_INTERRUPTED
+                status = request.wait()
+            end
+        end
+        if status != libusb.SUCCESS then throw RuntimeError libusb.errorName(int(status)) end
+        auto result = request.result()
+        if result == null or not result.ok() or result.data.length < 2 then
+            throw RuntimeError "USB descriptor transfer did not complete successfully"
+        end
+        return int(result.data[1])
+    finally
+        request.close()
+    end
+end
+
+func main(...)
+    string bus = env.get("XLANG_USB_BUS") ?? ""
+    string address = env.get("XLANG_USB_ADDRESS") ?? ""
+    if bus == "" or address == "" then
+        println("Set XLANG_USB_BUS and XLANG_USB_ADDRESS to inspect a USB device")
+        return
+    end
+    auto context = libusb.Context()
+    try
+        for reference in context.enumerate()
+            if reference.bus() == int(bus) and reference.address() == int(address) then
+                auto device = reference.open()
+                try
+                    println("USB descriptor type", readDescriptor(device))
+                finally
+                    device.close()
+                end
+                return
+            end
+        end
+        throw RuntimeError "USB device not found"
+    finally
+        context.close()
+    end
+end

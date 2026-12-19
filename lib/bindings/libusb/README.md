@@ -6,6 +6,33 @@ matching device. Claim the intended interface before using `readBulk` or
 `writeBulk`. Transfers report the native status and actual byte count,
 including partial data on timeout. Release the interface after use.
 
+## Localized USB names
+
+[Run the language example](examples/languages.xl) with no device attached to
+decode an English and a Chinese product name. For an open `Device`, use the
+string index in its descriptor and a language ID advertised by that device.
+
+```xl
+auto status, languages = device.stringLanguages()
+if status == libusb.SUCCESS and languages.length > 0 and productIndex > 0 then
+    auto result, name = device.readStringText(productIndex, languages[0])
+    if result == libusb.SUCCESS then println(name ?? "") end
+end
+```
+
+`stringLanguages()` reads descriptor zero. `readStringText(index, language)`
+requires an index from 1 through 255 and a 16-bit language ID. Both retain
+negative libusb statuses on transfer failure. Malformed payloads return
+`ERROR_IO` with an empty language list or null text. An empty text descriptor
+succeeds and returns an empty string.
+
+`decodeStringLanguages(wire)` and `decodeStringDescriptor(wire)` accept the
+complete descriptor including its two-byte header. They reject incorrect
+lengths, other descriptor types, empty language tables and malformed UTF-16LE
+text with `ValueError`. Text may contain embedded NULs and surrogate pairs.
+Use `readStringDescriptor` for the original bytes or a partial transfer.
+
+
 Each context and its devices are used on one thread at a time. A device
 retains its native context until the device closes. The Windows target
 requires a driver supported by libusb for transfers. On Linux, access is
@@ -124,6 +151,26 @@ The device management declarations link directly to its public C functions.
   the result or resubmit a completed transfer. Follow libusb's restriction
   on blocking I/O and recursive event handling from callbacks. A callback
   exception reaches the checked event-handling call.
+- `request.wait(timeoutMs)` and `request.waitUs(timeoutUs)` dispatch events
+  until the current submission completes. A positive duration uses a single
+  monotonic budget, zero polls once and the default `-1` blocks. The event
+  handler can dispatch other transfers, so callback time may exceed the budget.
+  A host `ERROR_TIMEOUT` leaves the request active. A completed device timeout
+  returns `SUCCESS` from the wait and `TRANSFER_TIMED_OUT` in `result().status`.
+  Other event errors, including interruption, return to the caller.
+- Waiting before submission returns `ERROR_NOT_FOUND`. Only one waiter is
+  supported per transfer. Recursive waits from callbacks and attempts under
+  an event lock return `ERROR_BUSY`. A completion callback can close the
+  request or submit it again. The original wait still finishes and the
+  result then belongs to the latest submission. A callback exception
+  propagates after releasing the waiter's reference.
+- For an address selected with `XLANG_USB_BUS` and `XLANG_USB_ADDRESS`,
+  `examples/descriptor_deadline.xl` reads the standard descriptor, cancels
+  on host timeout and waits for the cancellation to complete. To test
+  asynchronous interrupt cancellation in isolation, start a Linux guest with
+  `-device qemu-xhci,id=xhci -device usb-tablet,bus=xhci.0`, load xHCI
+  without binding a HID driver, then run `tools/check_libusb_qemu.py`
+  with `--cli` and `--package-root`. It uses the packaged vendor library.
 - An active transfer returns `ERROR_BUSY` from `close()`. Call `cancel()`
   and handle events until its terminal completion before closing. Dropping
   an active xlang handle requests cancellation. A native reference retains

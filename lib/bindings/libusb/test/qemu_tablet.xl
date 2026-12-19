@@ -1,0 +1,71 @@
+import libusb
+
+// For the isolated, unbound QEMU USB tablet used by check_libusb_qemu.py.
+// No detach, reset, configuration change or outbound transfer.
+func probe(libusb.Device device, int product)
+    auto languagesStatus, languages = device.stringLanguages()
+    assert languagesStatus == libusb.SUCCESS and languages.length > 0
+    auto productStatus, label = device.readStringText(product, languages[0])
+    assert productStatus == libusb.SUCCESS and (label ?? "") == "QEMU USB Tablet"
+    assert device.kernelDriverActive(0) == 0
+    device.claimInterface(0)
+    auto read = device.asyncInterruptRead(129, 64, 2000)
+    int calls = 0
+    int cancelled = 0
+    try
+        for iteration in range(4)
+            assert read.submit(func(c_int status, c_int actual)
+                calls += 1
+                if status == libusb.TRANSFER_CANCELLED then cancelled += 1 end
+                assert status == libusb.TRANSFER_CANCELLED or status == libusb.TRANSFER_COMPLETED
+                assert read.wait(0) == libusb.ERROR_BUSY
+            end) == libusb.SUCCESS
+            c_int status = read.waitUs(15000)
+            if status == libusb.ERROR_TIMEOUT then
+                assert read.pending() and read.close() == libusb.ERROR_BUSY
+                assert read.cancel() == libusb.SUCCESS
+                assert read.wait(1500) == libusb.SUCCESS
+                auto reply = read.result()
+                assert reply != null and reply.status == libusb.TRANSFER_CANCELLED
+                break
+            end
+            assert status == libusb.SUCCESS and read.completed()
+        end
+        assert calls > 0 and cancelled == 1
+        assert read.setTimeoutMs(50) == libusb.SUCCESS
+        assert read.submit() == libusb.SUCCESS
+        assert read.wait(2000) == libusb.SUCCESS
+        auto timed = read.result()
+        assert timed != null and timed.status == libusb.TRANSFER_TIMED_OUT
+    finally
+        assert read.close() == libusb.SUCCESS
+        device.releaseInterface(0)
+    end
+end
+
+func main(...)
+    int bus = int(env.get("XLANG_USB_BUS") ?? "-1")
+    int address = int(env.get("XLANG_USB_ADDRESS") ?? "-1")
+    auto context = libusb.Context()
+    bool found = false
+    try
+        for reference in context.enumerate()
+            if reference.bus() == bus and reference.address() == address then
+                auto info = reference.descriptor()
+                assert info.idVendor == 1575 and info.idProduct == 1
+                auto device = reference.open()
+                try
+                    probe(device, int(info.iProduct))
+                    found = true
+                finally
+                    device.close()
+                end
+            end
+            reference.close()
+        end
+    finally
+        context.close()
+    end
+    assert found
+    println("libusb QEMU tablet ok")
+end

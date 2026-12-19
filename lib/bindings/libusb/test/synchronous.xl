@@ -63,6 +63,23 @@ func exerciseControl(libusb.Device device)
     assert languages.ok() and languages.data == b"\x04\x03\x09\x04"
     auto name = device.readStringDescriptor(2, 1033)
     assert name.ok() and name.transferred == 6 and name.data == b"\x06\x03\x41\0B\0"
+    auto langStatus, ids = device.stringLanguages()
+    assert langStatus == libusb.SUCCESS and ids.length == 1 and ids[0] == 1033
+    auto nameStatus, label = device.readStringText(2, ids[0])
+    assert nameStatus == libusb.SUCCESS and (label ?? "") == "AB"
+    auto malformed, missing = device.readStringText(3, ids[0])
+    assert malformed == libusb.ERROR_IO and missing == null
+    auto emptyStatus, emptyText = device.readStringText(4, ids[0])
+    assert emptyStatus == libusb.SUCCESS and (emptyText ?? "error") == ""
+    auto unsupported, absent = device.readStringText(2, 2052)
+    assert unsupported == libusb.ERROR_PIPE and absent == null
+    bool invalidId = false
+    try
+        device.readStringText(0, ids[0])
+    catch ValueError err
+        invalidId = true
+    end
+    assert invalidId
     auto ascii = device.readAsciiStringDescriptor(2)
     assert ascii.ok() and ascii.transferred == 2 and ascii.data == b"AB"
     auto invalid = device.readAsciiStringDescriptor(2, 0)

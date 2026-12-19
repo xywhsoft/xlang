@@ -4,6 +4,9 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
+#include <time.h>
+#endif
 
 enum { USB_IDLE, USB_PENDING, USB_COMPLETE };
 
@@ -41,6 +44,9 @@ typedef struct {
     bool uniform_iso_lengths;
     atomic_uint refs;
     atomic_int state;
+    atomic_bool waiting;
+    int wait_done;
+    int64_t wait_start, wait_limit;
     Notification notification;
     unsigned packet_offsets[];
 } AsyncTransfer;
@@ -135,6 +141,9 @@ static void LIBUSB_CALL completed(struct libusb_transfer *native)
     AsyncTransfer *transfer = native->user_data;
     Notification notification = transfer->notification;
     transfer->notification = (Notification){0};
+    // Both pinned libusb versions dispatch with the event and waiter locks
+    // held. Leave this flag set even if the callback submits another request.
+    transfer->wait_done = 1;
     const int status = native->status;
     const int actual = native->actual_length;
     if (transfer->memory) end_memory_transfer(transfer->memory);
@@ -175,6 +184,7 @@ static AsyncTransfer *new_transfer(Device *device, int input, size_t capacity, s
     transfer->input = input;
     atomic_init(&transfer->refs, 1);
     atomic_init(&transfer->state, USB_IDLE);
+    atomic_init(&transfer->waiting, false);
     return transfer;
 }
 
@@ -564,6 +574,90 @@ XL_USB_API int xl_usb_async_cancel(void *handle)
     if (atomic_load_explicit(&transfer->state, memory_order_acquire) != USB_PENDING)
         return LIBUSB_ERROR_NOT_FOUND;
     return libusb_cancel_transfer(transfer->native);
+}
+
+static int64_t monotonic_us(void)
+{
+#ifdef _WIN32
+    LARGE_INTEGER ticks, frequency;
+    if (!QueryPerformanceFrequency(&frequency) || !QueryPerformanceCounter(&ticks)) return -1;
+    return ticks.QuadPart / frequency.QuadPart * 1000000 +
+           ticks.QuadPart % frequency.QuadPart * 1000000 / frequency.QuadPart;
+#else
+    struct timespec t;
+    if (clock_gettime(CLOCK_MONOTONIC, &t)) return -1;
+    return (int64_t)t.tv_sec * 1000000 + t.tv_nsec / 1000;
+#endif
+}
+
+/* Only one wait can own the flag at a time. The wait pins the native transfer
+ * (and therefore the device and context) even if a callback closes the wrapper.
+ * Keep the loop in xlang so thrown callback errors interrupt it immediately. */
+XL_USB_API int xl_usb_async_wait_begin(void *handle, int64_t microseconds)
+{
+    AsyncTransfer *transfer = handle;
+    Usb *context = transfer->device->owner;
+    if (microseconds < -1) return LIBUSB_ERROR_INVALID_PARAM;
+    if (xl_usb_callback_depth || xl_usb_event_lock_held(context)) return LIBUSB_ERROR_BUSY;
+    if (atomic_exchange_explicit(&transfer->waiting, true, memory_order_acq_rel))
+        return LIBUSB_ERROR_BUSY;
+    atomic_fetch_add_explicit(&transfer->refs, 1, memory_order_relaxed);
+    int status = 0;
+    transfer->wait_limit = microseconds;
+    transfer->wait_start = microseconds < 0 ? 0 : monotonic_us();
+    if (transfer->wait_start < 0) status = LIBUSB_ERROR_OTHER;
+    libusb_lock_event_waiters(context->native);
+    int state = atomic_load_explicit(&transfer->state, memory_order_acquire);
+    if (state == USB_IDLE) status = LIBUSB_ERROR_NOT_FOUND;
+    transfer->wait_done = state == USB_COMPLETE;
+    libusb_unlock_event_waiters(context->native);
+    if (status) {
+        atomic_store_explicit(&transfer->waiting, false, memory_order_release);
+        release_transfer(transfer);
+    }
+    return status;
+}
+
+static int wait_finished(AsyncTransfer *transfer)
+{
+    libusb_context *context = transfer->device->owner->native;
+    libusb_lock_event_waiters(context);
+    int done = transfer->wait_done;
+    libusb_unlock_event_waiters(context);
+    return done;
+}
+
+XL_USB_API int xl_usb_async_wait_step(void *handle)
+{
+    AsyncTransfer *transfer = handle;
+    Usb *context = transfer->device->owner;
+    int status;
+    if (wait_finished(transfer)) return 0;
+    if (transfer->wait_limit < 0) {
+        status = libusb_handle_events_completed(context->native, &transfer->wait_done);
+    } else {
+        const int64_t now = monotonic_us();
+        if (now < transfer->wait_start) return LIBUSB_ERROR_OTHER;
+        int64_t remaining = transfer->wait_limit - (now - transfer->wait_start);
+        struct timeval timeout = xl_usb_poll_timeval(remaining > 0 ? remaining : 0);
+        status = libusb_handle_events_timeout_completed(context->native, &timeout, &transfer->wait_done);
+    }
+    xl_usb_hotplug_reap(context);
+    if (status) return status;
+    if (wait_finished(transfer)) return 0;
+    if (transfer->wait_limit >= 0) {
+        const int64_t now = monotonic_us();
+        if (now < transfer->wait_start) return LIBUSB_ERROR_OTHER;
+        if (now - transfer->wait_start >= transfer->wait_limit) return LIBUSB_ERROR_TIMEOUT;
+    }
+    return 1;
+}
+
+XL_USB_API void xl_usb_async_wait_end(void *handle)
+{
+    AsyncTransfer *transfer = handle;
+    atomic_store_explicit(&transfer->waiting, false, memory_order_release);
+    release_transfer(transfer);
 }
 
 XL_USB_API int xl_usb_async_close(void *handle)

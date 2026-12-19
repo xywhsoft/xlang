@@ -1,0 +1,12 @@
+import libusb
+
+// Example descriptor zero and two localized names. This example works offline.
+// With an open Device, use stringLanguages() then readStringText(index, language).
+func main(...) as int
+    auto ids = libusb.decodeStringLanguages(b"\x06\x03\x09\x04\x04\x08")
+    array<bytes> names = [b"\x0e\x03S\0e\0n\0s\0o\0r\0", b"\x08\x03\x20\x4f\x1f\x61\x68\x56"]
+    for i in range(ids.length)
+        println(string(ids[i]) + ": " + libusb.decodeStringDescriptor(names[i]))
+    end
+    return 0
+end

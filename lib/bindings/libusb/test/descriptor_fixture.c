@@ -876,6 +876,14 @@ API int LIBUSB_CALL libusb_control_transfer(libusb_device_handle *handle, uint8_
             memcpy(data, "\x04\x03\x09\x04", 4);
             return 4;
         }
+        if (value == 0x0303 && index == 0x0409 && size >= 4) {
+            memcpy(data, "\x04\x03\x00\xd8", 4);
+            return 4;
+        }
+        if (value == 0x0304 && index == 0x0409 && size >= 2) {
+            memcpy(data, "\x02\x03", 2);
+            return 2;
+        }
         if (value == 0x0302 && index == 0x0409 && size >= 6) {
             memcpy(data, "\x06\x03" "A\0B\0", 6);
             return 6;

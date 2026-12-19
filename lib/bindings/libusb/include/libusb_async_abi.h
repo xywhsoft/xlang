@@ -80,6 +80,9 @@ int xl_usb_max_raw_io_transfer_size(void *device, uint8_t endpoint);
 int xl_usb_async_submit(void *transfer, XlUsbCompletion callback, void *context,
                         const XlUsbAsyncOwner *owner);
 int xl_usb_async_cancel(void *transfer);
+int xl_usb_async_wait_begin(void *transfer, int64_t microseconds);
+int xl_usb_async_wait_step(void *transfer);
+void xl_usb_async_wait_end(void *transfer);
 int xl_usb_async_close(void *transfer);
 void xl_usb_async_abandon(void *transfer);
 int xl_usb_async_pending(void *transfer);

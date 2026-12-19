@@ -1,0 +1,51 @@
+// A USB string descriptor has a one-byte length including its two-byte header.
+// Reject short transfers and trailing bytes instead of decoding partial names.
+func descriptorBuffer(bytes wire) as Buffer
+    auto data = Buffer(wire)
+    if data.length < 2 or data.length > 254 or data.length % 2 != 0 then
+        throw ValueError "Invalid USB string descriptor length"
+    end
+    if int(data[0]) != data.length or int(data[1]) != DT_STRING then
+        throw ValueError "Invalid USB string descriptor header"
+    end
+    return data
+end
+
+func descriptorWord(Buffer data, int offset) as int
+    return int(data[offset]) + int(data[offset + 1]) * 256
+end
+
+// Descriptor zero contains LANGID values, not text. Preserve the device order.
+export func decodeStringLanguages(bytes wire) as array<int>
+    auto data = descriptorBuffer(wire)
+    if data.length < 4 then throw ValueError "Empty USB language table" end
+    array<int> languages = []
+    int i = 2
+    while i < data.length
+        languages.push(descriptorWord(data, i))
+        i += 2
+    end
+    return languages
+end
+
+// Validate surrogate pairs before decoding so malformed descriptors cannot
+// silently turn into replacement characters. Embedded U+0000 is data.
+export func decodeStringDescriptor(bytes wire) as string
+    auto data = descriptorBuffer(wire)
+    int i = 2
+    while i < data.length
+        int word = descriptorWord(data, i)
+        i += 2
+        if word >= 0xd800 and word <= 0xdbff then
+            if i == data.length then throw ValueError "Truncated USB string surrogate pair" end
+            int low = descriptorWord(data, i)
+            if low < 0xdc00 or low > 0xdfff then throw ValueError "Invalid USB string surrogate pair" end
+            i += 2
+        else
+            if word >= 0xdc00 and word <= 0xdfff then throw ValueError "Unexpected USB low surrogate" end
+        end
+    end
+    if data.length == 2 then return "" end
+    data.remove(0, 2)
+    return encoding.decodeUtf16LE(data.toBytes())
+end

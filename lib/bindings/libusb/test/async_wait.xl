@@ -1,0 +1,54 @@
+import libusb
+
+func main(...)
+    auto context = libusb.Context()
+    auto list = context.enumerate()
+    auto device = list[1].open()
+    list[0].close()
+    list[1].close()
+    auto earlier = device.asyncBulkRead(131, 8)
+    auto target = device.asyncBulkRead(131, 8)
+    assert target.wait(0) == libusb.ERROR_NOT_FOUND
+    int rejected = 0
+    try
+        target.wait(-2)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        target.wait(9223372036854776)
+    catch ValueError error
+        rejected += 1
+    end
+    assert rejected == 2
+    assert earlier.submit() == libusb.SUCCESS
+    assert target.submit() == libusb.SUCCESS
+    assert context.withEventLock(func() as c_int
+        return target.wait(0)
+    end) == libusb.ERROR_BUSY
+    assert target.waitUs(0) == libusb.ERROR_TIMEOUT
+    assert target.pending() and earlier.completed()
+    assert target.close() == libusb.ERROR_BUSY
+    context.interruptEvents()
+    assert target.wait(200) == libusb.ERROR_INTERRUPTED
+    assert target.pending() and target.cancel() == libusb.SUCCESS
+    assert target.waitUs(250000) == libusb.SUCCESS
+    auto cancelled = target.result()
+    if cancelled == null then throw RuntimeError "Missing cancelled request" end
+    assert cancelled.status == libusb.TRANSFER_CANCELLED and cancelled.transferred == 2
+    assert target.wait() == libusb.SUCCESS
+    assert earlier.submit() == libusb.SUCCESS
+    assert target.submit() == libusb.SUCCESS
+    assert target.wait() == libusb.SUCCESS and earlier.completed() and target.completed()
+    assert earlier.close() == libusb.SUCCESS
+    assert target.setTimeoutMs(17) == libusb.SUCCESS
+    assert target.submit() == libusb.SUCCESS
+    device.close()
+    context.close()
+    assert target.wait(0) == libusb.SUCCESS
+    auto timeout = target.result()
+    if timeout == null then throw RuntimeError "Missing device timeout" end
+    assert timeout.status == libusb.TRANSFER_TIMED_OUT
+    assert target.close() == libusb.SUCCESS
+    println("libusb transfer wait ok")
+end

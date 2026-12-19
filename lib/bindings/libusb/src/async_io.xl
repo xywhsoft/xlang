@@ -34,6 +34,9 @@ extern "xl_usb_async_iso" @header("libusb_async_abi.h") @no_raise @c_array_group
 
 extern "xl_usb_async_submit" @header("libusb_async_abi.h") @no_raise @c_owned_callback(1,-1,"XlUsbAsyncOwner",0) func _asyncSubmit(point handle, Completion? callback) as c_int
 extern "xl_usb_async_cancel" @header("libusb_async_abi.h") @no_raise func _asyncCancel(point handle) as c_int
+extern "xl_usb_async_wait_begin" @header("libusb_async_abi.h") @no_raise func _asyncWaitBegin(point handle, int timeoutUs) as c_int
+extern "xl_usb_async_wait_step" @header("libusb_async_abi.h") func _asyncWaitStep(point handle) as c_int
+extern "xl_usb_async_wait_end" @header("libusb_async_abi.h") @no_raise func _asyncWaitEnd(point handle)
 extern "xl_usb_async_close" @header("libusb_async_abi.h") @no_raise func _asyncClose(point handle) as c_int
 extern "xl_usb_async_abandon" @header("libusb_async_abi.h") @no_raise func _asyncAbandon(point handle)
 extern "xl_usb_async_pending" @header("libusb_async_abi.h") @no_raise func _asyncPending(point handle) as c_int
@@ -149,6 +152,29 @@ export class AsyncTransfer
 
     func cancel() as c_int
         return _asyncCancel(self.checked())
+    end
+
+    func wait(int timeoutMs = -1) as c_int
+        _checkEventTimeout(timeoutMs)
+        if timeoutMs == -1 then return self.waitUs() end
+        if timeoutMs > 9223372036854775 then throw ValueError "USB wait duration out of range" end
+        return self.waitUs(timeoutMs * 1000)
+    end
+
+    func waitUs(int timeoutUs = -1) as c_int
+        _checkEventTimeout(timeoutUs)
+        point current = self.checked()
+        c_int status = _asyncWaitBegin(current, timeoutUs)
+        if status != SUCCESS then return status end
+        try
+            while true
+                status = _asyncWaitStep(current)
+                if status != 1 then break end
+            end
+        finally
+            _asyncWaitEnd(current)
+        end
+        return status
     end
 
     func pending() as bool

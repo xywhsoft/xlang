@@ -1,0 +1,50 @@
+import libusb
+
+func main(...)
+    auto context = libusb.Context()
+    auto list = context.enumerate()
+    auto device = list[1].open()
+    list[0].close()
+    list[1].close()
+    auto first = device.asyncBulkRead(131, 8)
+    auto target = device.asyncBulkRead(131, 8)
+    int count = 0
+    assert first.submit(func(c_int status, c_int actual)
+        assert target.wait(0) == libusb.ERROR_BUSY
+        count += 1
+        throw ValueError "unrelated callback failed"
+    end) == libusb.SUCCESS
+    assert target.submit(func(c_int status, c_int actual)
+        assert target.waitUs(0) == libusb.ERROR_BUSY
+        count += 1
+        assert target.submit() == libusb.SUCCESS
+    end) == libusb.SUCCESS
+    bool caught = false
+    try
+        target.wait()
+    catch ValueError error
+        caught = true
+    end
+    assert caught and count == 1 and target.pending()
+    assert first.close() == libusb.SUCCESS
+    assert target.wait(500) == libusb.SUCCESS
+    assert count == 2 and target.pending()
+    assert target.cancel() == libusb.SUCCESS
+    assert target.wait() == libusb.SUCCESS and target.completed()
+    assert target.submit(func(c_int status, c_int actual)
+        assert target.close() == libusb.SUCCESS
+        count += 1
+        throw RuntimeError "closed in callback"
+    end) == libusb.SUCCESS
+    device.close()
+    context.close()
+    bool closed = false
+    try
+        target.waitUs(500000)
+    catch RuntimeError error
+        closed = true
+    end
+    assert count == 3 and closed
+    assert target.close() == libusb.SUCCESS
+    println("libusb wait callbacks ok")
+end
