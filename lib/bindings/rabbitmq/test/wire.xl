@@ -1,0 +1,71 @@
+import rabbitmq
+
+func rejectFields(c_uint id, rabbitmq.Field fields)
+    bool failed = false
+    try
+        rabbitmq.encodeMethod(id, fields)
+    catch RuntimeError error
+        failed = true
+    end
+    assert(failed)
+end
+
+func main(...)
+    assert(string.indexOf(rabbitmq.version(), "0.18.1") == 0 and rabbitmq.versionNumber() != 0)
+    assert(rabbitmq.constantName(404) == "AMQP_NOT_FOUND")
+    assert(not rabbitmq.isHardError(404) and rabbitmq.isHardError(320))
+    assert(rabbitmq.methodHasContent(rabbitmq.AMQP_BASIC_PUBLISH_METHOD))
+    auto ack = rabbitmq.AMQP_BASIC_ACK_METHOD
+    assert(not rabbitmq.methodHasContent(ack) and rabbitmq.methodName(ack) == "AMQP_BASIC_ACK_METHOD")
+    auto tag = rabbitmq.Field.u64(uint64(4294967298))
+    auto flag = rabbitmq.Field.boolean(true)
+    auto fields = rabbitmq.Field.table(["multiple", "delivery_tag"], [flag, tag])
+    auto data = rabbitmq.encodeMethod(ack, fields)
+    assert(data == b"\0\0\0\x01\0\0\0\x02\x01")
+    auto received = rabbitmq.decodeMethod(ack, data)
+    assert(received.key(0) == "delivery_tag" and received.element(0).asUnsigned() == uint64(4294967298))
+    assert(received.element(1).asBoolean())
+
+    rejectFields(ack, rabbitmq.Field.table(["multiple", "multiple"], [flag, flag]))
+    rejectFields(ack, rabbitmq.Field.table(["multiple"], [flag]))
+    rejectFields(ack, rabbitmq.Field.table(["multiple", "delivery_tag"], [tag, flag]))
+    rejectFields(ack, rabbitmq.Field.table(["multiple", "delivery_tag\0"], [flag, tag]))
+    rejectFields(c_uint(99), fields)
+    rejectFields(rabbitmq.AMQP_BASIC_CANCEL_OK_METHOD, rabbitmq.Field.table(["consumer_tag"], [
+        rabbitmq.Field.binary(string.bytes(string.repeat("x", 256)))]))
+
+    auto empty = rabbitmq.Field.table([], [])
+    assert(rabbitmq.encodeMethod(rabbitmq.AMQP_TX_COMMIT_METHOD, empty) == b"")
+    auto extra = rabbitmq.decodeMethod(rabbitmq.AMQP_TX_COMMIT_METHOD, b"x", false)
+    assert(extra.count() == 0)
+    int rejected = 0
+    try
+        rabbitmq.decodeMethod(rabbitmq.AMQP_TX_COMMIT_METHOD, b"x")
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        rabbitmq.decodeMethod(ack, b"\0\0")
+    catch RuntimeError error
+        rejected += 1
+    end
+    auto basic = rabbitmq.AMQP_BASIC_CLASS
+    for invalid in [b"", b"\0", b"\0\x01", b"\0\x02", b"\x80\0\x03x", b"\0\0x"]
+        try
+            rabbitmq.decodeProperties(basic, invalid)
+        catch RuntimeError error
+            rejected += 1
+        end
+    end
+    assert(rejected == 8)
+    assert(rabbitmq.encodeProperties(basic, empty) == b"\0\0")
+    auto headers = rabbitmq.Field.table(["trace"], [rabbitmq.Field.binary(b"a\0b")])
+    auto present = rabbitmq.Field.table(["headers", "priority", "content_type"], [
+        headers, rabbitmq.Field.u8(uint8(0)), rabbitmq.Field.utf8("")])
+    auto wire = rabbitmq.encodeProperties(basic, present)
+    auto saved = rabbitmq.decodeProperties(basic, wire)
+    assert(saved.count() == 3 and saved.key(0) == "content_type" and saved.element(0).asText() == "")
+    assert(saved.element(1).element(0).asBytes() == b"a\0b")
+    assert(saved.element(2).asUnsigned() == uint64(0))
+    println("RabbitMQ wire codec boundaries ok")
+end

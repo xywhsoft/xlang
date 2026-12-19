@@ -1,0 +1,34 @@
+import rabbitmq
+
+func main(...)
+    auto options = rabbitmq.ConnectionOptions()
+    options.socketTimeoutMs = -1
+    auto db = rabbitmq.Connection("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"),
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest", options=options)
+    auto child = db.openChannel()
+    assert child.requestFlow(true)
+    assert db.requestFlow(true)
+    child.close()
+    bool closed = false
+    try
+        child.requestFlow(true)
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed and db.isOpen()
+    bool unsupported = false
+    try
+        assert not db.requestFlow(false)
+        assert db.requestFlow(true)
+    catch RuntimeError err
+        unsupported = string.indexOf(err.message, "540") >= 0 and string.indexOf(err.message, "NOT_IMPLEMENTED") >= 0
+        assert unsupported
+    end
+    if unsupported then
+        assert not db.isOpen()
+    else
+        db.shutdown()
+    end
+    db.close()
+    println("RabbitMQ channel flow ok")
+end

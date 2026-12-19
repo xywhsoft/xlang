@@ -1,0 +1,21 @@
+import rabbitmq
+
+// Decode a basic.publish method payload followed by its Basic properties.
+// Both byte strings can be inspected offline, without opening a connection.
+func main(...)
+    auto method = rabbitmq.AMQP_BASIC_PUBLISH_METHOD
+    auto data = b"\x00\x00\x06events\x04news\x01"
+    auto route = rabbitmq.decodeMethod(method, data)
+    assert(route.key(1) == "exchange" and route.element(1).asBytes() == b"events")
+    assert(route.key(2) == "routing_key" and route.element(2).asBytes() == b"news")
+    assert(route.key(3) == "mandatory" and route.element(3).asBoolean())
+
+    auto metadata = rabbitmq.Field.table(["content_type", "delivery_mode"], [
+        rabbitmq.Field.utf8("text/plain"), rabbitmq.Field.u8(uint8(2))])
+    auto block = rabbitmq.encodeProperties(rabbitmq.AMQP_BASIC_CLASS, metadata)
+    auto saved = rabbitmq.decodeProperties(rabbitmq.AMQP_BASIC_CLASS, block)
+    assert(saved.element(0).asText() == "text/plain")
+    assert(saved.element(1).asUnsigned() == uint64(2))
+    assert(rabbitmq.encodeMethod(method, route) == data)
+    println("RabbitMQ publish record example ok")
+end

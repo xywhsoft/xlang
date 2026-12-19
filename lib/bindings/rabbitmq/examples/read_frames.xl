@@ -1,0 +1,36 @@
+import rabbitmq
+
+// Inspect one basic.publish envelope across two chunks, without a broker.
+func main(...)
+    auto publish = rabbitmq.AMQP_BASIC_PUBLISH_METHOD
+    auto route = rabbitmq.decodeMethod(publish, b"\x00\x00\x06events\x04news\x01")
+    auto properties = rabbitmq.Field.table(["content_type"], [rabbitmq.Field.utf8("text/plain")])
+    bytes first = rabbitmq.methodFrame(2, publish, route) + rabbitmq.headerFrame(2, rabbitmq.AMQP_BASIC_CLASS, uint64(5), properties)
+    bytes second = rabbitmq.bodyFrame(2, b"he") + rabbitmq.heartbeatFrame() + rabbitmq.bodyFrame(2, b"llo")
+    auto reader = rabbitmq.FrameDecoder()
+    uint64 expected = uint64(0)
+    bytes message = b""
+    for block in [first, second]
+        int offset = 0
+        while offset < block.length
+            auto used, frame = reader.feed(block, offset)
+            offset += used
+            if frame == null then continue end
+            if frame.kind == rabbitmq.AMQP_FRAME_HEARTBEAT then continue end
+            assert frame.channel == 2
+            if frame.kind == rabbitmq.AMQP_FRAME_METHOD then
+                assert frame.methodId == publish
+                auto fields = frame.fields
+                if fields == null then throw RuntimeError "Missing routing fields" end
+                assert fields.element(2).asBytes() == b"news"
+            elseif frame.kind == rabbitmq.AMQP_FRAME_HEADER then
+                expected = frame.bodySize
+            elseif frame.kind == rabbitmq.AMQP_FRAME_BODY then
+                message = message + frame.data
+            end
+        end
+    end
+    reader.finish()
+    assert uint64(message.length) == expected and message == b"hello"
+    println("RabbitMQ message assembled")
+end

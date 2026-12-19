@@ -1,0 +1,82 @@
+import rabbitmq
+
+func session() as rabbitmq.ProtocolConnection
+    return rabbitmq.ProtocolConnection("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"),
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+end
+
+func arguments(rabbitmq.Frame frame) as rabbitmq.Field
+    auto fields = frame.fields
+    if fields == null then throw RuntimeError "Method has no fields" end
+    return fields
+end
+
+func declareInbox(rabbitmq.ProtocolConnection db) as bytes
+    auto no = rabbitmq.Field.boolean(false)
+    auto yes = rabbitmq.Field.boolean(true)
+    auto declare = rabbitmq.Field.table(["ticket", "queue", "passive", "durable", "exclusive", "auto_delete", "nowait", "arguments"],
+        [rabbitmq.Field.u16(uint16(0)), rabbitmq.Field.binary(b""), no, no, yes, yes, no, rabbitmq.Field.table([], [])])
+    auto reply = db.rpc(1, rabbitmq.AMQP_QUEUE_DECLARE_METHOD, declare, [rabbitmq.AMQP_QUEUE_DECLARE_OK_METHOD])
+    if reply.methodId != rabbitmq.AMQP_QUEUE_DECLARE_OK_METHOD then throw RuntimeError "Cannot open temporary inbox" end
+    return arguments(reply).element(0).asBytes()
+end
+
+func main(...)
+    auto db = session()
+    auto no = rabbitmq.Field.boolean(false)
+    bytes inbox = declareInbox(db)
+    auto purge = rabbitmq.Field.table(["ticket", "queue", "nowait"],
+        [rabbitmq.Field.u16(uint16(0)), rabbitmq.Field.binary(inbox), no])
+    int blocked = 0
+    try
+        db.rpc(1, rabbitmq.AMQP_QUEUE_PURGE_METHOD, purge, [])
+    catch RuntimeError error
+        blocked += 1
+    end
+    try
+        db.sendMethod(0, rabbitmq.AMQP_QUEUE_PURGE_METHOD, purge)
+    catch RuntimeError error
+        blocked += 1
+    end
+    try
+        db.sendBody(-1, b"")
+    catch ValueError error
+        blocked += 1
+    end
+    assert blocked == 3 and db.readFrame(0) == null
+
+    // A non-confirm reply must remain available to the ordinary reader.
+    db.sendMethod(1, rabbitmq.AMQP_QUEUE_PURGE_METHOD, purge)
+    bool unexpected = false
+    try
+        db.waitConfirm(5000)
+    catch RuntimeError error
+        unexpected = true
+    end
+    assert unexpected
+    auto frame = db.readFrame(2000)
+    if frame == null then throw RuntimeError "Lost the queued RPC reply" end
+    assert frame.methodId == rabbitmq.AMQP_QUEUE_PURGE_OK_METHOD
+    db.sendMethod(1, rabbitmq.AMQP_QUEUE_PURGE_METHOD, purge)
+    auto blocking = db.readFrame(-1)
+    assert blocking != null and blocking.methodId == rabbitmq.AMQP_QUEUE_PURGE_OK_METHOD
+
+    auto missing = rabbitmq.Field.table(["ticket", "queue", "no_ack"],
+        [rabbitmq.Field.u16(uint16(0)), rabbitmq.Field.binary(inbox + b".missing"), no])
+    auto reply = db.rpc(1, rabbitmq.AMQP_BASIC_GET_METHOD, missing,
+        [rabbitmq.AMQP_BASIC_GET_OK_METHOD, rabbitmq.AMQP_BASIC_GET_EMPTY_METHOD])
+    assert reply.methodId == rabbitmq.AMQP_CHANNEL_CLOSE_METHOD and reply.channel == 1
+    db.sendMethod(1, rabbitmq.AMQP_CHANNEL_CLOSE_OK_METHOD, rabbitmq.Field.table([], []))
+    db.close()
+    db.close()
+    assert arguments(reply).element(0).asUnsigned() == uint64(404)
+    assert arguments(reply).element(1).asBytes().length > 0
+    assert arguments(frame).element(0).asUnsigned() == uint64(0)
+    try
+        db.socketDescriptor()
+    catch RuntimeError error
+        blocked += 1
+    end
+    assert blocked == 4
+    println("RabbitMQ protocol error handling ok")
+end

@@ -25,6 +25,11 @@ typedef struct xl_rabbit_tls_options {
     const char *key_password;
 } xl_rabbit_tls_options;
 
+void *xl_rabbit_tcp_open(const char *host, int port, int timeout_ms);
+int xl_rabbit_tcp_header(void *handle);
+int xl_rabbit_tcp_login(void *handle, const char *vhost, const char *user, const char *password,
+                        int handshake_ms, int rpc_ms, int channel_max, int frame_max, int heartbeat);
+int xl_rabbit_channel_flow(void *handle, int active);
 int xl_rabbit_tls_supported(void);
 void *xl_rabbit_open_configured(const char *host, int port, const char *user, const char *password,
                                const char *vhost, const xl_rabbit_connection_options *options, int mechanism,

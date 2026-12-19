@@ -1,0 +1,30 @@
+import rabbitmq
+
+func verify(c_uint id, bool properties, array<string> names, array<rabbitmq.Field> values)
+    auto input = rabbitmq.Field.table(names, values)
+    if properties then
+        auto encoded = rabbitmq.encodeProperties(id, input)
+        auto output = rabbitmq.decodeProperties(id, encoded)
+        assert(output.count() == names.length)
+        for index in range(names.length)
+            assert(output.key(index) == names[index])
+            assert(output.element(index).kind() == values[index].kind())
+        end
+        assert(rabbitmq.encodeProperties(id, output) == encoded)
+        return
+    end
+    assert(rabbitmq.methodName(id) != "(unknown)")
+    auto encoded = rabbitmq.encodeMethod(id, input)
+    auto output = rabbitmq.decodeMethod(id, encoded)
+    assert(output.count() == names.length)
+    for index in range(names.length)
+        assert(output.key(index) == names[index])
+        assert(output.element(index).kind() == values[index].kind())
+    end
+    assert(rabbitmq.encodeMethod(id, output) == encoded)
+end
+
+func main(...)
+@CASES@
+    println("RabbitMQ 66 method and 8 property layouts ok")
+end

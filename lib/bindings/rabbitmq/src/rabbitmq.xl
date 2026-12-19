@@ -1,3 +1,4 @@
+extern "xl_rabbit_channel_flow" @header("rabbitmq_connection_abi.h") @no_raise func _flow(point channel, c_int active) as c_int
 extern "xl_rabbit_open" @no_raise func _open(string host, c_int port, string user, string password, string vhost, c_int timeoutMs) as point
 extern "xl_rabbit_close" @no_raise func _close(point connection)
 extern "xl_rabbit_ready" @no_raise func _ready(point connection) as c_int
@@ -223,6 +224,13 @@ export class Channel
         _queue(name)
         point conn = self.checked()
         if _declare(conn, name) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func requestFlow(bool active) as bool
+        point channel = self.checked()
+        auto result = _flow(channel, c_int(int(active)))
+        if result < 0 then throw RuntimeError _error(channel) end
+        return result != 0
     end
 
     func declareQueue(string name = "", bool passive = false, bool durable = false,

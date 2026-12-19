@@ -40,6 +40,9 @@ void xl_rabbit_field_read_text(void *field, xstrview *out);
 void xl_rabbit_field_read_bytes(void *field, xbytesview *out);
 int xl_rabbit_field_encode(void *field, void **data, size_t *length);
 int xl_rabbit_field_decode(const char *data, size_t size, size_t start, void **field, size_t *next);
+void *xl_rabbit_tables_new(const char *data, size_t size);
+void xl_rabbit_tables_free(void *handle);
+int xl_rabbit_tables_read(void *handle, size_t start, void **out, size_t *next);
 const char *xl_rabbit_field_error(int status);
 
 #endif

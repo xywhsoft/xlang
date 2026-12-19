@@ -1,0 +1,53 @@
+import rabbitmq
+
+func complete(rabbitmq.FrameDecoder reader, bytes data) as rabbitmq.Frame
+    auto used, frame = reader.feed(data)
+    assert used == data.length
+    if frame != null then return frame end
+    throw RuntimeError "No complete frame"
+end
+
+func main(...)
+    auto reader = rabbitmq.FrameDecoder()
+    reader.finish()
+    auto count, noFrame = reader.feed(b"")
+    assert count == 0 and noFrame == null
+    auto protocol = complete(reader, b"AMQP\0\0\x09\x01")
+    assert protocol.kind == rabbitmq.AMQP_PSEUDOFRAME_PROTOCOL_HEADER
+    reader.tune(0, 4096)
+    auto heartbeat = rabbitmq.heartbeatFrame()
+    assert heartbeat == b"\x08\0\0\0\0\0\0\xce"
+    auto part = complete(reader, rabbitmq.bodyFrame(65535, b"a\0b"))
+    assert part.channel == 65535 and part.kind == rabbitmq.AMQP_FRAME_BODY
+    assert complete(reader, rabbitmq.bodyFrame(1, b"")).data == b""
+    auto props = rabbitmq.Field.table(["message_id"], [rabbitmq.Field.utf8("id-1")])
+    auto header = complete(reader, rabbitmq.headerFrame(3, rabbitmq.AMQP_BASIC_CLASS, uint64(4294967299), props))
+    assert header.classId == rabbitmq.AMQP_BASIC_CLASS and header.bodySize == uint64(4294967299)
+    assert header.data == rabbitmq.encodeProperties(rabbitmq.AMQP_BASIC_CLASS, props)
+    auto id = rabbitmq.AMQP_BASIC_PUBLISH_METHOD
+    auto fields = rabbitmq.decodeMethod(id, b"\0\0\x01x\x01r\0")
+    bytes publish = rabbitmq.methodFrame(3, id, fields)
+    assert publish == b"\x01\0\x03\0\0\0\x0b\0\x3c\0\x28\0\0\x01x\x01r\0\xce"
+    auto method = complete(reader, publish)
+    assert method.methodId == id and method.channel == 3
+    for i in range(10)
+        assert complete(reader, heartbeat).kind == rabbitmq.AMQP_FRAME_HEARTBEAT
+    end
+    reader.finish()
+    reader.reset()
+    // Hold snapshots of every payload type across pool reuse and reset.
+    assert protocol.data == b"AMQP\0\0\x09\x01" and part.data == b"a\0b"
+    auto metadata = header.fields
+    auto routing = method.fields
+    if metadata == null or routing == null then throw RuntimeError "Missing frame fields" end
+    assert metadata.element(0).asText() == "id-1" and routing.element(2).asBytes() == b"r"
+
+    for octet in [b"\x03", b"\0", b"\x01", b"\0", b"\0", b"\0", b"\x01", b"x"]
+        auto n, incomplete = reader.feed(octet)
+        assert n == 1 and incomplete == null
+    end
+    auto last = complete(reader, b"\xce")
+    assert last.channel == 1 and last.data == b"x"
+    reader.finish()
+    println("RabbitMQ frame snapshots ok")
+end

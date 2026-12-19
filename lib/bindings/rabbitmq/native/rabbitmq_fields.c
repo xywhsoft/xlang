@@ -169,6 +169,11 @@ API void xl_rabbit_field_release(void *handle)
     free(field);
 }
 
+size_t xl_rabbit_field_size(const xl_rabbit_field *field)
+{
+    return field->wire_size;
+}
+
 int xl_rabbit_field_table(const xl_rabbit_field *field, amqp_table_t *out)
 {
     if (!field) {
@@ -385,7 +390,8 @@ int xl_rabbit_field_snapshot_table(const amqp_table_t *table, void **out)
     return status;
 }
 
-API int xl_rabbit_field_decode(const char *data, size_t size, size_t start, void **out, size_t *next)
+static int decode_table(const char *data, size_t size, size_t start, void **out, size_t *next,
+                        amqp_pool_t *pool)
 {
     *out = NULL;
     *next = start;
@@ -395,16 +401,66 @@ API int xl_rabbit_field_decode(const char *data, size_t size, size_t start, void
                        (uint32_t)prefix[2] << 8 | (uint32_t)prefix[3];
     if (payload > size - start - 4) return AMQP_STATUS_BAD_AMQP_DATA;
     amqp_bytes_t input = {(size_t)payload + 4, (void *)prefix};
-    amqp_pool_t pool;
-    init_amqp_pool(&pool, 4096);
     amqp_table_t table;
     size_t offset = 0;
-    int status = amqp_decode_table(input, &pool, &table, &offset);
+    int status = amqp_decode_table(input, pool, &table, &offset);
     if (status == AMQP_STATUS_OK) {
         status = offset == input.len ? xl_rabbit_field_snapshot_table(&table, out) : AMQP_STATUS_BAD_AMQP_DATA;
     }
-    empty_amqp_pool(&pool);
     if (status == AMQP_STATUS_OK) *next = start + offset;
+    return status;
+}
+
+API int xl_rabbit_field_decode(const char *data, size_t size, size_t start, void **out, size_t *next)
+{
+    amqp_pool_t pool;
+    init_amqp_pool(&pool, 4096);
+    int status = decode_table(data, size, start, out, next, &pool);
+    empty_amqp_pool(&pool);
+    return status;
+}
+
+typedef struct {
+    amqp_bytes_t input;
+    amqp_pool_t pool;
+} TableReader;
+
+API void *xl_rabbit_tables_new(const char *data, size_t size)
+{
+    if (size && !data) return NULL;
+    TableReader *reader = calloc(1, sizeof(*reader));
+    if (!reader) return NULL;
+    if (size) {
+        reader->input = amqp_bytes_malloc_dup((amqp_bytes_t){size, (void *)data});
+        if (!reader->input.bytes) {
+            free(reader);
+            return NULL;
+        }
+    }
+    init_amqp_pool(&reader->pool, 4096);
+    return reader;
+}
+
+API void xl_rabbit_tables_free(void *handle)
+{
+    TableReader *reader = handle;
+    if (!reader) return;
+    empty_amqp_pool(&reader->pool);
+    amqp_bytes_free(reader->input);
+    free(reader);
+}
+
+API int xl_rabbit_tables_read(void *handle, size_t start, void **out, size_t *next)
+{
+    TableReader *reader = handle;
+    if (!reader) {
+        *out = NULL;
+        *next = start;
+        return AMQP_STATUS_INVALID_PARAMETER;
+    }
+    int status = decode_table(reader->input.bytes, reader->input.len, start, out, next, &reader->pool);
+    /* All output, including nested strings and keys, now belongs to the snapshot. */
+    recycle_amqp_pool(&reader->pool);
     return status;
 }
 

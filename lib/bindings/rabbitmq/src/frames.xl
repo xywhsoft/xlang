@@ -1,0 +1,121 @@
+export const c_int AMQP_FRAME_METHOD = 1
+export const c_int AMQP_FRAME_HEADER = 2
+export const c_int AMQP_FRAME_BODY = 3
+export const c_int AMQP_FRAME_HEARTBEAT = 8
+export const c_int AMQP_FRAME_MIN_SIZE = 4096
+export const c_int AMQP_FRAME_END = 206
+export const c_int AMQP_PSEUDOFRAME_PROTOCOL_HEADER = 65
+
+extern "xl_rabbit_frame_new" @header("rabbitmq_wire_abi.h") @no_raise func _frameNew() as point
+extern "xl_rabbit_frame_free" @header("rabbitmq_wire_abi.h") @no_raise func _frameFree(point reader)
+extern "xl_rabbit_frame_tune" @header("rabbitmq_wire_abi.h") @no_raise func _frameTune(point reader, c_int channels, c_int frameMax) as c_int
+extern "xl_rabbit_frame_input" @header("rabbitmq_wire_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,4,5,6,7) func _frameInput(point reader, bytes block, c_size offset) as (c_int,c_int,c_int,c_uint,uint64)
+extern "xl_rabbit_frame_fields" @header("rabbitmq_wire_abi.h") @no_raise @c_outputs(-1,1) func _frameFields(point reader) as (c_int,point)
+extern "xl_rabbit_frame_data" @header("rabbitmq_wire_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _frameData(point reader) as bytes
+extern "xl_rabbit_frame_finish" @header("rabbitmq_wire_abi.h") @no_raise func _frameFinish(point reader) as c_int
+extern "xl_rabbit_frame_release" @header("rabbitmq_wire_abi.h") @no_raise func _frameRelease(point reader)
+extern "xl_rabbit_frame_pack" @header("rabbitmq_wire_abi.h") @no_raise @c_span(4,"const char*","size_t") @c_outputs(-1,6,7) func _framePack(c_int kind, c_int channel, c_uint id, uint64 length, bytes payload) as (c_int,point,c_size)
+
+func _packFrame(c_int kind, int channel, c_uint id, uint64 length, bytes payload) as bytes
+    if channel < 0 or channel > 65535 then throw ValueError "Invalid RabbitMQ channel number" end
+    auto status, data, size = _framePack(kind, c_int(channel), id, length, payload)
+    if status != 0 then throw RuntimeError _fieldError(status) end
+    return cbytes.take(data, int(size), _free)
+end
+
+export func methodFrame(int channel, c_uint methodId, Field fields) as bytes
+    return _packFrame(AMQP_FRAME_METHOD, channel, methodId, uint64(0), encodeMethod(methodId, fields))
+end
+
+export func headerFrame(int channel, c_uint classId, uint64 bodySize, Field properties) as bytes
+    return _packFrame(AMQP_FRAME_HEADER, channel, classId, bodySize, encodeProperties(classId, properties))
+end
+
+export func bodyFrame(int channel, bytes fragment) as bytes
+    return _packFrame(AMQP_FRAME_BODY, channel, c_uint(0), uint64(0), fragment)
+end
+
+export func heartbeatFrame() as bytes
+    return _packFrame(AMQP_FRAME_HEARTBEAT, 0, c_uint(0), uint64(0), b"")
+end
+
+export class Frame
+    c_int kind
+    int channel
+    c_uint methodId
+    c_uint classId
+    uint64 bodySize
+    Field? fields
+    bytes data = b""
+end
+
+class _FrameReader
+    point handle
+
+    create()
+        self.handle = _frameNew()
+        if self.handle == null then throw RuntimeError "Unable to allocate RabbitMQ frame reader" end
+    end
+
+    destroy()
+        _frameFree(self.handle)
+    end
+end
+
+func _copyFrame(_FrameReader reader, c_int kind, c_int channel, c_uint id, uint64 length) as Frame
+    auto frame = Frame()
+    frame.kind = kind
+    frame.channel = int(channel)
+    if kind == AMQP_FRAME_METHOD then
+        frame.methodId = id
+        frame.fields = Field._frameSnapshot(reader)
+    elseif kind == AMQP_FRAME_HEADER then
+        frame.classId = id
+        frame.bodySize = length
+        frame.fields = Field._frameSnapshot(reader)
+    end
+    frame.data = _frameData(reader.handle)
+    return frame
+end
+
+export class FrameDecoder
+    private _FrameReader reader
+
+    create()
+        self.reader = _FrameReader()
+    end
+
+    // Discard any unfinished frame or sticky protocol error.
+    func reset()
+        self.reader = _FrameReader()
+    end
+
+    // Tune only at an idle frame boundary after the first complete frame.
+    func tune(int channelMax, int frameMax)
+        if channelMax < 0 or channelMax > 65535 or frameMax < 0 or frameMax > 2147483647 then
+            throw ValueError "Invalid RabbitMQ frame or channel limit"
+        end
+        auto status = _frameTune(self.reader.handle, c_int(channelMax), c_int(frameMax))
+        if status != 0 then throw RuntimeError _fieldError(status) end
+    end
+
+    // Return the byte count consumed, plus at most one complete frame.
+    func feed(bytes block, int offset = 0) as (int,Frame?)
+        if offset < 0 or offset > block.length then throw ValueError "Invalid RabbitMQ frame offset" end
+        point native = self.reader.handle
+        auto used, kind, channel, id, length = _frameInput(native, block, c_size(offset))
+        if used < 0 then throw RuntimeError _fieldError(used) end
+        if kind == 0 then return int(used), null end
+        try
+            return int(used), _copyFrame(self.reader, kind, channel, id, length)
+        finally
+            _frameRelease(native)
+        end
+    end
+
+    // Distinguish a clean frame boundary from a truncated last frame.
+    func finish()
+        auto status = _frameFinish(self.reader.handle)
+        if status != 0 then throw RuntimeError _fieldError(status) end
+    end
+end

@@ -4,6 +4,24 @@
 
 `get(queue)` 在队列无消息时返回 `null`，有消息时返回 `Delivery`。`ack(delivery.tag)` 在该连接的频道确认消息。取回的消息内容具有独立所有权。一次 `publish()` 完成意味着客户端已提交发送，broker publisher confirm 属于独立能力。
 
+## 分步登录、频道流控和批量字段表
+
+[临时收件箱](examples/protocol_inbox.xl)在本机测试代理上先建立 TCP 连接，再登录并请求独占队列。
+`ProtocolConnection(host, port, timeoutMs=5000)` 只打开 TCP，随后在以下两种方式中选一种。
+
+- `login(user, password, vhost="/", handshakeTimeoutMs=5000, rpcTimeoutMs=5000, channelMax=0, frameMax=131072, heartbeat=0)` 使用 SDK 默认属性完成登录并打开频道 1。
+  这个重载使用普通 TCP 和 PLAIN。需要加密传输或自定义属性时，使用原来的带 `ConnectionOptions` 的构造函数，配置 `TlsOptions`。
+- `sendProtocolHeader()` 仅发送 AMQP 协议头，之后可用 `readFrame()` 接收 `connection.start`。后续握手和打开频道由调用者按协议完成。
+  此时不能再调用自动登录。登录和发送协议头前会拒绝其他协议读写，参数校验失败可更正后再试，握手失败会关闭连接。
+  `socketDescriptor()` 只供观察，连接对象始终拥有套接字。超时设为 -1 时允许无限等待。
+
+`Channel.requestFlow(active)` 返回代理在 `channel.flow-ok` 中确认的状态。测试代理 RabbitMQ 3.10.8 接受 `true`，
+请求 `false` 时返回 540 NOT_IMPLEMENTED 并关闭整条连接。需要暂时停止消费时可主动取消订阅。不要在生产连接上试探支持情况。
+
+[批量字段表示例](examples/header_batch.xl)从本地连续编码的 AMQP 表读取重试记录。
+`TableReader(bytes, offset=0)` 持有输入副本，`nextTable()` 在末尾返回 `null`，读取失败保持 `offset()` 不变。
+已知记录边界时可用 `seek(offset)` 回读。解析用的内存池每次回收，已返回的嵌套字段可在下一次读取及 `close()` 后继续使用。
+
 ## 连接选项与 TLS
 
 `connectWithOptions(host, port, user, password, options, vhost)` 接收 `ConnectionOptions`。
@@ -156,6 +174,89 @@ broker 关闭频道前已收到的完整退回仍可读取。RabbitMQ 4.0.5 对 
 应用应使用重新投递的标签确认消息，已取到或已在本地排队的旧投递记录仍保留其原标签。
 RabbitMQ 4.0.5 接受 `requeue=true`，并对 `requeue=false` 报告协议不支持。
 [RabbitMQ 4.0.5 频道实现](https://github.com/rabbitmq/rabbitmq-server/blob/v4.0.5/deps/rabbit/src/rabbit_channel.erl)
+
+## 离线方法和属性编解码
+
+`examples/decode_publish.xl` 可以直接运行，无需连接 broker。它解析一段
+`basic.publish` 的交换机、路由键和强制投递标记，随后编码并读取内容类型和投递模式。
+
+`encodeMethod(methodId, fields)` 和 `decodeMethod(methodId, data, exact=true)`
+读写方法的参数区，不包含类别号、方法号或帧头尾。`encodeProperties(classId, fields)`
+和 `decodeProperties(classId, data, exact=true)` 读写含标志字的属性区。
+方法和属性使用 `Field.table` 表示，键名对应锁定版 `framing.h` 的 C 成员名。
+方法要求每个字段恰好出现一次，输入顺序不限。属性只传实际出现的字段，零值和空字符串
+也会设置相应的标志。无参数方法传 `Field.table([], [])`。
+
+| C 字段 | Field 构造函数 |
+| --- | --- |
+| `amqp_boolean_t` | `boolean` |
+| `uint8_t`、`uint16_t`、`uint32_t`、`uint64_t` | 同宽 `u8`、`u16`、`u32`、`u64` |
+| 方法的 `amqp_bytes_t` | `binary`，保留原始字节 |
+| 属性的 `amqp_bytes_t` | `utf8`，保留计数长度 |
+| Basic 的 `timestamp` | `timestamp` |
+| `amqp_table_t` | `table` |
+
+解码按 SDK 字段顺序返回独立快照。默认重新编码逐字节核对，拒绝多余字节和
+非规范编码。`exact=false` 允许原生解码器接受的尾随字节，未知属性标志仍会报错。
+字段种类不匹配、未知方法和无效数据会抛出异常。单次记录受原生有符号长度限制，
+深层嵌套还受 `Field` 的深度限制。
+
+用 `version()` 和 `versionNumber()` 查看运行时版本。`constantName`、
+`isHardError`、`methodName` 和 `methodHasContent` 直接查询上游协议表。
+打包工具从 rabbitmq-c 0.18.1 的 `framing.h` 生成 66 种方法、8 个类别的常量、
+字段布局和 `test/method_catalog.xl`。其中 148 个方法字段和 14 个属性字段
+全部参与往返。`test/wire_native.c` 另用原生结构对照，并注入内存分配失败。
+以上为 AMQP 协议数据的离线操作，不包含网络帧调度和连接状态切换。
+
+## 分块读写 AMQP 帧
+
+[消息组装范例](examples/read_frames.xl) 离线解析单频道发布，读取路由键和消息长度，跳过心跳，
+合并两个正文片段。用 `methodFrame`、`headerFrame`、`bodyFrame`、`heartbeatFrame` 生成含帧头尾的字节。
+这些函数不写入套接字。正文需要调用方按协商的最大帧长自行分片。
+
+`FrameDecoder.feed(block, offset=0)` 返回本次消耗的字节数和可空的 `Frame`。
+每次至多读取一帧。累加消耗量后继续读同一块，块用尽后换下一块并将偏移清零。
+帧不完整时保留解码状态。对空输入返回 0 和 null。调用 `finish()` 检查是否停在帧边界，
+截断后仍可补入后续数据。协议错误后用 `reset()` 丢弃错误和缓存，重新开始一条流。
+
+| 帧种类 | 快照字段 |
+| --- | --- |
+| `AMQP_PSEUDOFRAME_PROTOCOL_HEADER` | `data` 为开头的 8 字节协议头 |
+| `AMQP_FRAME_METHOD` | `methodId` 和 `fields` 参数表 |
+| `AMQP_FRAME_HEADER` | `classId`、64 位 `bodySize`、`fields` 属性表和 `data` 原始属性区 |
+| `AMQP_FRAME_BODY` | `data` 正文片段，保留内嵌零和空片段 |
+| `AMQP_FRAME_HEARTBEAT` | 频道号为 0 |
+
+首帧解码完成后，可在帧边界调用 `tune(channelMax, frameMax)`。频道上限 0 表示 65535，
+帧长下限为 4096，含 8 字节头尾。无需协议头也可从普通帧开始读取。
+锁定的 rabbitmq-c 0.18.1 初始会先读取 8 字节，遇到普通帧却只复制 7 字节帧头。
+适配层在这种情况下先向独立解析器输入本地协议头，使其按普通帧的正确边界读取。
+返回的字段和字节均可跨帧及重置保留。调用方按频道管理消息顺序和累计正文长度。
+
+## 直接访问协议帧和 RPC
+
+[临时收件箱范例](examples/protocol_inbox.xl)先请求服务端命名的独占队列，再区分
+`basic.get-ok` 和 `basic.get-empty` 两种正常响应。使用 `ProtocolConnection(host, port,
+user, password, vhost, options)` 建立独立连接。登录后频道 1 已打开。可用相同的
+`ConnectionOptions` 设置 TLS、握手和 RPC 超时。同一连接请在同一线程上依次操作。
+
+- `rpc(channel, method, fields, replies)` 发送请求，等待指定的一个或多个方法。
+  `replies` 不能空，字段表按锁定的 framing.h 成员名称和类型填写。
+  服务端关闭频道或连接时会返回相应的关闭方法帧。读取字段并发送 close-ok 后，
+  已关闭的频道需要重新打开。库调用失败会抛出异常。
+- `sendMethod`、`sendHeader`、`sendBody` 和 `heartbeat` 分别发送方法、内容头、
+  正文片段和心跳。调用方负责帧顺序、总长度和分片。带内容的 RPC 返回后继续读内容帧。
+  见[发布确认和消息读取](test/protocol_delivery.xl)。
+- `readFrame(timeoutMs)` 和 `waitConfirm(timeoutMs)` 默认等待 5000 毫秒，超时返回 null。
+  0 立即轮询，-1 一直等待。`waitConfirm` 收到其他帧时报告异常，原帧仍可通过
+  `readFrame` 获取。`waitMethod(channel, method)` 严格等待下一方法，SDK 不提供时限。
+- 直接发起 `basic.consume` 后可以使用[整条消息读取](test/protocol_envelope.xl)。
+  `readEnvelope(timeoutMs)` 返回投递和错误帧两个可空值。等待投递起始帧超时，两项均为空。
+  收到其他类型帧时 SDK 放回原帧并报告异常。收到投递后 SDK 会继续读取整条正文，
+  这一步不受首次等待的时限约束。手动确认和取消订阅由调用方负责。
+- `socketDescriptor()` 仅供观察，不要关闭或自行读写它。关闭连接后已复制的帧、
+  投递及属性仍可读取。连接没有高层自动分发，应用自行负责心跳及频道状态。
+  需要自动分发的应用可直接使用 Connection 和 Consumer。
 
 ## 本地范例
 

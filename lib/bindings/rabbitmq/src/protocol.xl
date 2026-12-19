@@ -1,0 +1,216 @@
+extern "xl_rabbit_tcp_open" @header("rabbitmq_connection_abi.h") @no_raise func _tcpOpen(string host, c_int port, c_int timeoutMs) as point
+extern "xl_rabbit_tcp_header" @header("rabbitmq_connection_abi.h") @no_raise func _tcpHeader(point primary) as c_int
+extern "xl_rabbit_tcp_login" @header("rabbitmq_connection_abi.h") @no_raise func _tcpLogin(point primary, string vhost, string user, string password, c_int handshake, c_int rpc, c_int channels, c_int frame, c_int heartbeat) as c_int
+extern "xl_rabbit_protocol_native" @header("rabbitmq_wire_abi.h") @no_raise func _protocolNative(point primary) as point
+extern "xl_rabbit_protocol_fd" @header("rabbitmq_wire_abi.h") @no_raise func _protocolFd(point connection) as c_int
+extern "xl_rabbit_protocol_send" @header("rabbitmq_wire_abi.h") @no_raise @c_span(5,"const char*","size_t") func _protocolSend(point connection, c_int kind, c_int channel, c_uint id, uint64 length, bytes payload) as c_int
+extern "xl_rabbit_protocol_rpc" @header("rabbitmq_wire_abi.h") @no_raise @c_array_group(5,5,1,"size_t",6) @c_array_input(5,0,"const uint32_t*","value") func _protocolRpc(point connection, point reader, c_int channel, c_uint method, point fields, array<c_uint> expected, int count=-1) as c_int
+extern "xl_rabbit_protocol_wait" @header("rabbitmq_wire_abi.h") @no_raise func _protocolWait(point connection, point reader, c_int channel, c_uint method, c_int milliseconds, c_int confirm) as c_int
+extern "xl_rabbit_protocol_info" @header("rabbitmq_wire_abi.h") @no_raise @c_outputs(1,2,3,4) func _protocolInfo(point reader) as (c_int,c_int,c_uint,uint64)
+extern "xl_rabbit_protocol_release" @header("rabbitmq_wire_abi.h") @no_raise func _protocolRelease(point connection, point reader)
+
+extern "xl_rabbit_protocol_consume" @header("rabbitmq_wire_abi.h") @no_raise @c_outputs(-1,3,4,5,6) func _protocolConsume(point connection, point reader, c_int timeoutMs) as (c_int,point,c_int,uint64,c_int)
+extern "xl_rabbit_envelope_part" @header("rabbitmq_wire_abi.h") @no_raise @c_output(2) @c_output_view(2,"bytes") func _envelopePart(point envelope, c_int part) as bytes
+extern "xl_rabbit_envelope_free" @header("rabbitmq_wire_abi.h") @no_raise func _envelopeFree(point envelope)
+
+export class Envelope
+    int channel
+    uint64 deliveryTag
+    bool redelivered
+    bytes consumerTag
+    bytes exchange
+    bytes routingKey
+    bytes body
+    Field? properties
+end
+
+func _protocolChannel(int number) as c_int
+    if number < 0 or number > 65535 then throw ValueError "Invalid AMQP channel" end
+    return c_int(number)
+end
+
+// Dedicated login with channel 1 open. This connection does not dispatch
+// deliveries or confirmations to the high-level Channel and Consumer APIs.
+export class ProtocolConnection
+    private point primary
+    private _FrameReader reader
+    private bool pending
+
+    // TCP only. Choose automatic login or send the protocol header manually.
+    create(string host, int port, int timeoutMs=5000)
+        _text(host)
+        if host == "" or port < 1 or port > 65535 then throw ValueError "Invalid RabbitMQ endpoint" end
+        _checkTimeout(timeoutMs)
+        self.reader = _FrameReader()
+        point primary = _tcpOpen(host, c_int(port), c_int(timeoutMs))
+        if primary == null or _protocolNative(primary) == null then
+            try
+                throw RuntimeError _error(primary)
+            finally
+                _close(primary)
+            end
+        end
+        self.primary = primary
+        self.pending = true
+    end
+
+    private func requirePending()
+        if self.primary == null or not self.pending then throw RuntimeError "Expected a fresh RabbitMQ TCP connection" end
+    end
+
+    private func finishStart(c_int status)
+        self.pending = false
+        if status == 0 then
+            try
+                throw RuntimeError _error(self.primary)
+            finally
+                self.close()
+            end
+        end
+    end
+
+    func login(string user, string password, string vhost="/", int handshakeTimeoutMs=5000, int rpcTimeoutMs=5000,
+        uint16 channelMax=0, int frameMax=131072, uint16 heartbeat=0)
+        self.requirePending()
+        _text(user)
+        _text(password)
+        _text(vhost)
+        _checkTimeout(handshakeTimeoutMs)
+        _checkTimeout(rpcTimeoutMs)
+        if frameMax < 0 or frameMax > 2147483647 or (frameMax != 0 and frameMax < 4096) then
+            throw ValueError "Invalid RabbitMQ frame maximum"
+        end
+        self.finishStart(_tcpLogin(self.primary, vhost, user, password, c_int(handshakeTimeoutMs),
+            c_int(rpcTimeoutMs), c_int(channelMax), c_int(frameMax), c_int(heartbeat)))
+    end
+
+    func sendProtocolHeader()
+        self.requirePending()
+        self.finishStart(_tcpHeader(self.primary))
+    end
+
+    create(string host, int port, string user, string password, string vhost="/", ConnectionOptions? options=null)
+        self.reader = _FrameReader()
+        point primary = _openWithOptions(host, port, user, password, vhost, options ?? ConnectionOptions(), false)
+        if _ready(primary) == 0 then
+            try
+                throw RuntimeError _error(primary)
+            finally
+                _close(primary)
+            end
+        end
+        self.primary = primary
+    end
+
+    destroy()
+        _close(self.primary)
+    end
+
+    func close()
+        point old = self.primary
+        self.primary = null
+        _close(old)
+    end
+
+    private func connection() as point
+        if self.primary == null then throw RuntimeError "RabbitMQ protocol connection is closed" end
+        if self.pending then throw RuntimeError "Start the RabbitMQ handshake first" end
+        return _protocolNative(self.primary)
+    end
+
+    func socketDescriptor() as int
+        if self.primary == null then throw RuntimeError "RabbitMQ protocol connection is closed" end
+        return int(_protocolFd(_protocolNative(self.primary)))
+    end
+
+    private func send(c_int kind, int channel, c_uint id, uint64 length, bytes payload)
+        auto status = _protocolSend(self.connection(), kind, _protocolChannel(channel), id, length, payload)
+        if status != 0 then throw RuntimeError _fieldError(status) end
+    end
+
+    func sendMethod(int channel, c_uint method, Field fields)
+        self.send(AMQP_FRAME_METHOD, channel, method, uint64(0), encodeMethod(method, fields))
+    end
+
+    func sendHeader(int channel, c_uint classId, uint64 bodySize, Field properties)
+        self.send(AMQP_FRAME_HEADER, channel, classId, bodySize, encodeProperties(classId, properties))
+    end
+
+    func sendBody(int channel, bytes data)
+        self.send(AMQP_FRAME_BODY, channel, c_uint(0), uint64(0), data)
+    end
+
+    func heartbeat()
+        self.send(AMQP_FRAME_HEARTBEAT, 0, c_uint(0), uint64(0), b"")
+    end
+
+    private func snapshot() as Frame
+        auto kind, channel, id, length = _protocolInfo(self.reader.handle)
+        return _copyFrame(self.reader, kind, channel, id, length)
+    end
+
+    func rpc(int channel, c_uint method, Field fields, array<c_uint> replies) as Frame
+        point conn = self.connection()
+        try
+            auto status = _protocolRpc(conn, self.reader.handle, _protocolChannel(channel), method, fields.tableHandle(), replies)
+            if status != 0 then throw RuntimeError _fieldError(status) end
+            return self.snapshot()
+        finally
+            _protocolRelease(conn, self.reader.handle)
+        end
+    end
+
+    private func wait(int channel, c_uint method, int timeoutMs, bool confirm) as Frame?
+        point conn = self.connection()
+        _checkTimeout(timeoutMs)
+        try
+            auto status = _protocolWait(conn, self.reader.handle, _protocolChannel(channel), method, c_int(timeoutMs), c_int(int(confirm)))
+            if status == 1 then return null end
+            if status != 0 then throw RuntimeError _fieldError(status) end
+            return self.snapshot()
+        finally
+            _protocolRelease(conn, self.reader.handle)
+        end
+    end
+
+    // The two slots distinguish a delivery, a broker close and an empty poll.
+    func readEnvelope(int timeoutMs=5000) as (Envelope?, Frame?)
+        _checkTimeout(timeoutMs)
+        point conn = self.connection()
+        auto status, native, channel, tag, again = _protocolConsume(conn, self.reader.handle, c_int(timeoutMs))
+        try
+            if status == 1 then return null, null end
+            if status != 0 then throw RuntimeError _fieldError(status) end
+            if native == null then return null, self.snapshot() end
+            auto item = Envelope()
+            item.channel = int(channel)
+            item.deliveryTag = tag
+            item.redelivered = again != 0
+            item.consumerTag = _envelopePart(native, 0)
+            item.exchange = _envelopePart(native, 1)
+            item.routingKey = _envelopePart(native, 2)
+            item.body = _envelopePart(native, 3)
+            item.properties = Field._frameSnapshot(self.reader)
+            return item, null
+        finally
+            _envelopeFree(native)
+            _protocolRelease(conn, self.reader.handle)
+        end
+    end
+
+    func readFrame(int timeoutMs=5000) as Frame?
+        return self.wait(0, c_uint(0), timeoutMs, false)
+    end
+
+    func waitConfirm(int timeoutMs=5000) as Frame?
+        return self.wait(0, c_uint(0), timeoutMs, true)
+    end
+
+    // The SDK's strict method wait blocks indefinitely.
+    func waitMethod(int channel, c_uint method) as Frame
+        if method == 0 then throw ValueError "Expected a nonzero AMQP method" end
+        auto frame = self.wait(channel, method, -1, false)
+        if frame == null then throw RuntimeError "AMQP method wait timed out" end
+        return frame
+    end
+end

@@ -51,6 +51,64 @@ extern "xl_rabbit_field_encode" @header("rabbitmq_fields_abi.h") @no_raise @c_ou
 extern "xl_rabbit_field_decode" @header("rabbitmq_fields_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,3,4) func _fieldDecode(bytes encoded, c_size offset) as (c_int,point,c_size)
 extern "xl_rabbit_field_error" @header("rabbitmq_fields_abi.h") @no_raise func _fieldError(c_int status) as string
 
+extern "xl_rabbit_tables_new" @header("rabbitmq_fields_abi.h") @no_raise @c_span(0,"const char*","size_t") func _tablesNew(bytes data) as point
+extern "xl_rabbit_tables_free" @header("rabbitmq_fields_abi.h") @no_raise func _tablesFree(point reader)
+extern "xl_rabbit_tables_read" @header("rabbitmq_fields_abi.h") @no_raise @c_outputs(-1,2,3) func _tablesRead(point reader, c_size start) as (c_int,point,c_size)
+
+class _TableSource
+    point handle
+
+    create(bytes encoded)
+        self.handle = _tablesNew(encoded)
+        if self.handle == null then throw RuntimeError "Unable to copy RabbitMQ table data" end
+    end
+
+    destroy()
+        _tablesFree(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _tablesFree(old)
+    end
+end
+
+export class TableReader
+    private _TableSource source
+    private int cursor
+    private int size
+
+    create(bytes encoded, int offset=0)
+        if offset < 0 or offset > encoded.length then throw ValueError "Invalid RabbitMQ table offset" end
+        self.source = _TableSource(encoded)
+        self.size = encoded.length
+        self.cursor = offset
+    end
+
+    func close()
+        self.source.close()
+    end
+
+    func offset() as int
+        return self.cursor
+    end
+
+    func seek(int offset)
+        if self.source.handle == null then throw RuntimeError "RabbitMQ table reader is closed" end
+        if offset < 0 or offset > self.size then throw ValueError "Invalid RabbitMQ table offset" end
+        self.cursor = offset
+    end
+
+    func nextTable() as Field?
+        if self.source.handle == null then throw RuntimeError "RabbitMQ table reader is closed" end
+        if self.cursor == self.size then return null end
+        auto value, nextOffset = Field._readTable(self.source, self.cursor)
+        self.cursor = nextOffset
+        return value
+    end
+end
+
 export class Field
     private point handle
 
@@ -259,6 +317,24 @@ export class Field
         auto status, decoded, nextOffset = _fieldDecode(encoded, c_size(offset))
         if status != 0 then throw RuntimeError _fieldError(status) end
         return Field.adopt(decoded), int(nextOffset)
+    end
+
+    static func _readTable(_TableSource source, int offset) as (Field,int)
+        auto status, decoded, nextOffset = _tablesRead(source.handle, c_size(offset))
+        if status != 0 then throw RuntimeError _fieldError(status) end
+        return Field.adopt(decoded), int(nextOffset)
+    end
+
+    static func _frameSnapshot(_FrameReader reader) as Field
+        auto status, data = _frameFields(reader.handle)
+        if status != 0 then throw RuntimeError _fieldError(status) end
+        return Field.adopt(data)
+    end
+
+    static func _decodeWire(c_uint id, bool properties, bytes encoded, bool exact) as Field
+        auto status, decoded = _wireDecode(id, c_int(properties), encoded, c_int(exact))
+        if status != 0 then throw RuntimeError _fieldError(status) end
+        return Field.adopt(decoded)
     end
 
     private static func copyMessageHeaders(point message) as Field?

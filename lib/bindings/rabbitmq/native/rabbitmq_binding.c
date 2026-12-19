@@ -332,9 +332,10 @@ static int open_channel(RabbitChannel *channel)
 
 static amqp_table_entry_t *find_property(const amqp_table_t *table, amqp_bytes_t name)
 {
+    amqp_table_entry_t target = {.key = name};
     for (int i = 0; i < table->num_entries; ++i) {
         amqp_table_entry_t *entry = &table->entries[i];
-        if (entry->key.len == name.len && !memcmp(entry->key.bytes, name.bytes, name.len)) return entry;
+        if (entry->key.len == name.len && (!name.len || !amqp_table_entry_cmp(entry, &target))) return entry;
     }
     return NULL;
 }
@@ -462,10 +463,7 @@ static struct timeval timeout_value(int milliseconds)
     return (struct timeval){milliseconds / 1000, (milliseconds % 1000) * 1000};
 }
 
-static void *open_connection(const char *host, int port, const char *user, const char *password,
-                             const char *vhost, const xl_rabbit_connection_options *options, int mechanism,
-                             const char *identity, void *client_properties, const xl_rabbit_tls_options *tls,
-                             const char *key, size_t key_length, int configure_handshake)
+static RabbitChannel *new_primary(void)
 {
     RabbitConnection *client = calloc(1, sizeof(*client));
     if (!client) return NULL;
@@ -478,6 +476,89 @@ static void *open_connection(const char *host, int port, const char *user, const
         transport_error(client, AMQP_STATUS_NO_MEMORY);
         return primary;
     }
+    return primary;
+}
+
+static int configure_timeouts(RabbitConnection *client, const xl_rabbit_connection_options *options,
+                              int configure_handshake)
+{
+    struct timeval timeout = timeout_value(options->rpc_timeout_ms);
+    int rc = amqp_set_rpc_timeout(client->connection, options->rpc_timeout_ms < 0 ? NULL : &timeout);
+    if (rc != AMQP_STATUS_OK) {
+        transport_error(client, rc);
+        return 0;
+    }
+    if (configure_handshake) {
+        timeout = timeout_value(options->handshake_timeout_ms);
+        rc = amqp_set_handshake_timeout(client->connection, options->handshake_timeout_ms < 0 ? NULL : &timeout);
+        if (rc != AMQP_STATUS_OK) {
+            connection_setup_error(client, "AMQP handshake timeout", rc);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int start_primary(RabbitChannel *primary)
+{
+    RabbitConnection *client = primary->client;
+    int maximum = amqp_get_channel_max(client->connection);
+    client->maximum = maximum > 0 ? (unsigned int)maximum : UINT16_MAX;
+    return open_channel(primary);
+}
+
+/* Allocate the TCP owner before opening a descriptor. No fallible work is
+ * permitted between obtaining an unowned socket and handing it to the SDK. */
+API void *xl_rabbit_tcp_open(const char *host, int port, int timeout_ms)
+{
+    RabbitChannel *primary = new_primary();
+    if (!primary || !primary->client->connection) return primary;
+    RabbitConnection *client = primary->client;
+    amqp_socket_t *socket = make_socket(client, NULL, NULL, 0);
+    if (!socket) return primary;
+    if (timeout_ms < 0) {
+        int fd = amqp_open_socket(host, port);
+        if (fd < 0) transport_error(client, fd);
+        else amqp_tcp_socket_set_sockfd(socket, fd);
+    } else {
+        struct timeval timeout = timeout_value(timeout_ms);
+        int rc = amqp_socket_open_noblock(socket, host, port, &timeout);
+        if (rc != AMQP_STATUS_OK) transport_error(client, rc);
+    }
+    return primary;
+}
+
+API int xl_rabbit_tcp_header(void *handle)
+{
+    RabbitChannel *primary = handle;
+    RabbitConnection *client = primary->client;
+    int status = amqp_send_header(client->connection);
+    if (status != AMQP_STATUS_OK) return transport_error(client, status);
+    return 1;
+}
+
+API int xl_rabbit_tcp_login(void *handle, const char *vhost, const char *user, const char *password,
+                            int handshake_ms, int rpc_ms, int channel_max, int frame_max, int heartbeat)
+{
+    RabbitChannel *primary = handle;
+    RabbitConnection *client = primary->client;
+    xl_rabbit_connection_options options = {
+        .handshake_timeout_ms = handshake_ms, .rpc_timeout_ms = rpc_ms,
+    };
+    if (!configure_timeouts(client, &options, 1)) return 0;
+    amqp_rpc_reply_t reply = amqp_login(client->connection, vhost, channel_max, frame_max, heartbeat,
+                                         AMQP_SASL_METHOD_PLAIN, user, password);
+    return report(client, NULL, reply) && start_primary(primary);
+}
+
+static void *open_connection(const char *host, int port, const char *user, const char *password,
+                             const char *vhost, const xl_rabbit_connection_options *options, int mechanism,
+                             const char *identity, void *client_properties, const xl_rabbit_tls_options *tls,
+                             const char *key, size_t key_length, int configure_handshake)
+{
+    RabbitChannel *primary = new_primary();
+    if (!primary || !primary->client->connection) return primary;
+    RabbitConnection *client = primary->client;
     if (mechanism != AMQP_SASL_METHOD_PLAIN &&
         (mechanism != AMQP_SASL_METHOD_EXTERNAL || !tls || !tls->enabled)) {
         connection_setup_error(client, "SASL mechanism", AMQP_STATUS_INVALID_PARAMETER);
@@ -486,32 +567,18 @@ static void *open_connection(const char *host, int port, const char *user, const
     amqp_socket_t *socket = make_socket(client, tls, key, key_length);
     if (!socket) return primary;
     struct timeval timeout = timeout_value(options->socket_timeout_ms);
-    int rc = amqp_socket_open_noblock(socket, host, port, options->socket_timeout_ms < 0 ? NULL : &timeout);
+    int rc = options->socket_timeout_ms < 0 ? amqp_socket_open(socket, host, port) :
+             amqp_socket_open_noblock(socket, host, port, &timeout);
     if (rc != AMQP_STATUS_OK) {
         if (tls && tls->enabled) connection_setup_error(client, "TLS socket handshake", rc);
         else transport_error(client, rc);
         return primary;
     }
-    timeout = timeout_value(options->rpc_timeout_ms);
-    rc = amqp_set_rpc_timeout(client->connection, options->rpc_timeout_ms < 0 ? NULL : &timeout);
-    if (rc != AMQP_STATUS_OK) {
-        transport_error(client, rc);
-        return primary;
-    }
-    if (configure_handshake) {
-        timeout = timeout_value(options->handshake_timeout_ms);
-        rc = amqp_set_handshake_timeout(client->connection, options->handshake_timeout_ms < 0 ? NULL : &timeout);
-        if (rc != AMQP_STATUS_OK) {
-            connection_setup_error(client, "AMQP handshake timeout", rc);
-            return primary;
-        }
-    }
+    if (!configure_timeouts(client, options, configure_handshake)) return primary;
     if (!report(client, NULL, login(client, vhost, user, password, options, mechanism, identity, client_properties))) {
         return primary;
     }
-    int maximum = amqp_get_channel_max(client->connection);
-    client->maximum = maximum > 0 ? (unsigned int)maximum : UINT16_MAX;
-    open_channel(primary);
+    start_primary(primary);
     return primary;
 }
 
@@ -567,6 +634,11 @@ API int xl_rabbit_set_rpc_timeout(void *handle, int milliseconds)
     RabbitChannel *channel = handle;
     struct timeval timeout = timeout_value(milliseconds);
     return amqp_set_rpc_timeout(channel->client->connection, milliseconds < 0 ? NULL : &timeout);
+}
+
+API void *xl_rabbit_protocol_native(void *handle)
+{
+    return ((RabbitChannel *)handle)->client->connection;
 }
 
 API int xl_rabbit_connection_socket(void *handle)
@@ -695,6 +767,20 @@ static int local_error(RabbitChannel *channel, const char *message)
 {
     snprintf(channel->error, sizeof(channel->error), "%s", message);
     return 0;
+}
+
+API int xl_rabbit_channel_flow(void *handle, int active)
+{
+    RabbitChannel *channel = handle;
+    RabbitConnection *client = channel->client;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_channel_flow_ok_t *reply = amqp_channel_flow(client->connection, channel->number, active);
+    if (!report(client, channel, amqp_get_rpc_reply(client->connection))) return -1;
+    if (!reply) {
+        local_error(channel, "Missing RabbitMQ channel.flow-ok");
+        return -1;
+    }
+    return !!reply->active;
 }
 
 API int xl_rabbit_confirm_select(void *handle)

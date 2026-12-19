@@ -1,0 +1,27 @@
+import rabbitmq
+
+// A local spool stores length-prefixed AMQP header tables in delivery order.
+func record(string queue, bool retry) as bytes
+    return rabbitmq.Field.table(["queue", "retry"], [rabbitmq.Field.utf8(queue), rabbitmq.Field.boolean(retry)]).encodeTable()
+end
+
+func main(...)
+    bytes headers = record("jobs", false) + record("images", true) + record("jobs", true)
+    auto batch = rabbitmq.TableReader(headers)
+    int retries = 0
+    try
+        while true
+            int start = batch.offset()
+            auto row = batch.nextTable()
+            if row == null then break end
+            if row.key(0) != "queue" or row.key(1) != "retry" then throw ValueError "Unexpected spool fields" end
+            if row.element(1).asBoolean() then
+                retries += 1
+                println(row.element(0).asText(), "retry at byte", start)
+            end
+        end
+    finally
+        batch.close()
+    end
+    println(retries, "retries")
+end

@@ -1,0 +1,76 @@
+import rabbitmq
+
+func connect(int timeoutMs) as rabbitmq.ProtocolConnection
+    return rabbitmq.ProtocolConnection("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"), timeoutMs)
+end
+
+func main(...)
+    string user = env.get("XLANG_RABBIT_USER") ?? "guest"
+    string password = env.get("XLANG_RABBIT_PASSWORD") ?? "guest"
+    for timeout in [5000, -1]
+        auto db = connect(timeout)
+        int fd = db.socketDescriptor()
+        assert fd >= 0
+        int rejected = 0
+        try
+            db.readFrame(0)
+        catch RuntimeError err
+            rejected += 1
+        end
+        try
+            db.login(user, password, frameMax=10)
+        catch ValueError err
+            rejected += 1
+        end
+        db.login(user, password, frameMax=65536)
+        assert db.socketDescriptor() == fd
+        assert db.readFrame(0) == null
+        try
+            db.login(user, password)
+        catch RuntimeError err
+            rejected += 1
+        end
+        try
+            db.sendProtocolHeader()
+        catch RuntimeError err
+            rejected += 1
+        end
+        auto reply = db.rpc(1, rabbitmq.AMQP_TX_SELECT_METHOD, rabbitmq.Field.table([], []), [rabbitmq.AMQP_TX_SELECT_OK_METHOD])
+        assert reply.methodId == rabbitmq.AMQP_TX_SELECT_OK_METHOD
+        db.close()
+        db.close()
+        try
+            db.socketDescriptor()
+        catch RuntimeError err
+            rejected += 1
+        end
+        assert rejected == 5
+    end
+    auto preface = connect(5000)
+    preface.sendProtocolHeader()
+    auto first = preface.readFrame()
+    preface.close()
+    if first == null then throw RuntimeError "Expected connection.start" end
+    assert first.channel == 0 and first.methodId == rabbitmq.AMQP_CONNECTION_START_METHOD
+    auto params = first.fields
+    if params == null then throw RuntimeError "Missing connection.start fields" end
+    assert params.count() == 5
+    auto unused = connect(5000)
+    unused.close()
+    unused.close()
+    auto failure = connect(5000)
+    int failures = 0
+    try
+        failure.login(user, password, "xlang-absent-vhost")
+    catch RuntimeError err
+        failures += 1
+    end
+    try
+        failure.socketDescriptor()
+    catch RuntimeError err
+        failures += 1
+    end
+    failure.close()
+    assert failures == 2
+    println("RabbitMQ staged handshake ok")
+end

@@ -1,0 +1,40 @@
+export extern "xl_rabbit_version" @header("rabbitmq_wire_abi.h") @no_raise func version() as string
+export extern "xl_rabbit_version_number" @header("rabbitmq_wire_abi.h") @no_raise func versionNumber() as c_uint
+export extern "xl_rabbit_constant_name" @header("rabbitmq_wire_abi.h") @no_raise func constantName(c_int code) as string
+extern "xl_rabbit_hard_error" @header("rabbitmq_wire_abi.h") @no_raise func _hardError(c_int code) as c_int
+export extern "xl_rabbit_method_name" @header("rabbitmq_wire_abi.h") @no_raise func methodName(c_uint id) as string
+extern "xl_rabbit_method_content" @header("rabbitmq_wire_abi.h") @no_raise func _methodContent(c_uint id) as c_int
+extern "xl_rabbit_wire_encode" @header("rabbitmq_wire_abi.h") @no_raise @c_outputs(-1,3,4) func _wireEncode(c_uint id, c_int properties, point fields) as (c_int,point,c_size)
+extern "xl_rabbit_wire_decode" @header("rabbitmq_wire_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_outputs(-1,5) func _wireDecode(c_uint id, c_int properties, bytes data, c_int exact) as (c_int,point)
+
+export func isHardError(c_int code) as bool
+    return _hardError(code) != 0
+end
+
+export func methodHasContent(c_uint id) as bool
+    return _methodContent(id) != 0
+end
+
+func _encodeWire(c_uint id, bool properties, Field fields) as bytes
+    auto status, data, length = _wireEncode(id, c_int(properties), fields.tableHandle())
+    if status != 0 then throw RuntimeError _fieldError(status) end
+    return cbytes.take(data, int(length), _free)
+end
+
+// Method arguments only, without the class and method numbers or frame envelope.
+export func encodeMethod(c_uint methodId, Field fields) as bytes
+    return _encodeWire(methodId, false, fields)
+end
+
+export func decodeMethod(c_uint methodId, bytes data, bool exact = true) as Field
+    return Field._decodeWire(methodId, false, data, exact)
+end
+
+// The property block includes the flags word. Missing fields have clear flags.
+export func encodeProperties(c_uint classId, Field fields) as bytes
+    return _encodeWire(classId, true, fields)
+end
+
+export func decodeProperties(c_uint classId, bytes data, bool exact = true) as Field
+    return Field._decodeWire(classId, true, data, exact)
+end

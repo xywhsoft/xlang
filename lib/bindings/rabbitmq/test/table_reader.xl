@@ -1,0 +1,59 @@
+import rabbitmq
+
+func main(...)
+    auto nested = rabbitmq.Field.ofArray([rabbitmq.Field.binary(b"x\0y"), rabbitmq.Field.utf8("中文")])
+    bytes record = rabbitmq.Field.table(["nested"], [nested]).encodeTable()
+    auto db = rabbitmq.TableReader(b"tag" + record + b"\0\0\0\0" + record + b"\0", 3)
+    auto first = db.nextTable()
+    if first == null then throw RuntimeError "Missing first table" end
+    auto child = first.element(0)
+    int offset = db.offset()
+    assert offset == 3 + record.length
+    auto second = db.nextTable()
+    if second == null then throw RuntimeError "Missing empty table" end
+    assert second.count() == 0 and db.offset() == offset + 4
+    auto third = db.nextTable()
+    if third == null then throw RuntimeError "Missing third table" end
+    assert third.encodeTable() == record
+    int stop = db.offset()
+    int failures = 0
+    for attempt in range(2)
+        try
+            db.nextTable()
+        catch RuntimeError err
+            failures += 1
+        end
+        assert db.offset() == stop
+    end
+    try
+        db.seek(stop + 2)
+    catch ValueError err
+        failures += 1
+    end
+    assert db.offset() == stop
+    db.seek(stop + 1)
+    assert db.nextTable() == null and db.nextTable() == null
+    db.seek(3)
+    auto again = db.nextTable()
+    if again == null then throw RuntimeError "Missing replayed table" end
+    assert again.encodeTable() == record
+    db.close()
+    db.close()
+    try
+        db.nextTable()
+    catch RuntimeError err
+        failures += 1
+    end
+    try
+        db.seek(0)
+    catch RuntimeError err
+        failures += 1
+    end
+    assert failures == 5
+    assert child.element(0).asBytes() == b"x\0y" and child.element(1).asText() == "中文"
+    assert first.key(0) == "nested" and first.encodeTable() == record
+    auto empty = rabbitmq.TableReader(b"")
+    assert empty.nextTable() == null
+    empty.close()
+    println("RabbitMQ table reader ok")
+end

@@ -1,0 +1,39 @@
+import rabbitmq
+
+func session() as rabbitmq.ProtocolConnection
+    auto db = rabbitmq.ProtocolConnection("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"))
+    db.login(env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    return db
+end
+
+func arguments(rabbitmq.Frame frame) as rabbitmq.Field
+    auto fields = frame.fields
+    if fields == null then throw RuntimeError "Method has no fields" end
+    return fields
+end
+
+func declareInbox(rabbitmq.ProtocolConnection db) as bytes
+    auto no = rabbitmq.Field.boolean(false)
+    auto yes = rabbitmq.Field.boolean(true)
+    auto declare = rabbitmq.Field.table(["ticket", "queue", "passive", "durable", "exclusive", "auto_delete", "nowait", "arguments"],
+        [rabbitmq.Field.u16(uint16(0)), rabbitmq.Field.binary(b""), no, no, yes, yes, no, rabbitmq.Field.table([], [])])
+    auto reply = db.rpc(1, rabbitmq.AMQP_QUEUE_DECLARE_METHOD, declare, [rabbitmq.AMQP_QUEUE_DECLARE_OK_METHOD])
+    if reply.methodId != rabbitmq.AMQP_QUEUE_DECLARE_OK_METHOD then throw RuntimeError "Cannot open temporary inbox" end
+    return arguments(reply).element(0).asBytes()
+end
+
+// A request with two possible replies. The server names and removes the exclusive queue.
+func main(...)
+    auto db = session()
+    try
+        bytes inbox = declareInbox(db)
+        auto get = rabbitmq.Field.table(["ticket", "queue", "no_ack"],
+            [rabbitmq.Field.u16(uint16(0)), rabbitmq.Field.binary(inbox), rabbitmq.Field.boolean(true)])
+        auto reply = db.rpc(1, rabbitmq.AMQP_BASIC_GET_METHOD, get,
+            [rabbitmq.AMQP_BASIC_GET_OK_METHOD, rabbitmq.AMQP_BASIC_GET_EMPTY_METHOD])
+        if reply.methodId != rabbitmq.AMQP_BASIC_GET_EMPTY_METHOD then throw RuntimeError "Expected an empty queue" end
+        println("RabbitMQ temporary inbox ready")
+    finally
+        db.close()
+    end
+end

@@ -1,0 +1,64 @@
+import rabbitmq
+
+func reject(rabbitmq.FrameDecoder reader, bytes block)
+    int errors = 0
+    try
+        reader.feed(block)
+    catch RuntimeError error
+        errors += 1
+    end
+    try
+        reader.feed(rabbitmq.heartbeatFrame())
+    catch RuntimeError error
+        errors += 1
+    end
+    assert errors == 2
+    reader.reset()
+    auto n, pulse = reader.feed(rabbitmq.heartbeatFrame())
+    assert n == 8 and pulse != null
+end
+
+func main(...)
+    auto reader = rabbitmq.FrameDecoder()
+    int errors = 0
+    try
+        reader.tune(4, 4096)
+    catch RuntimeError error
+        errors += 1
+    end
+    try
+        reader.feed(b"x", 2)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        rabbitmq.bodyFrame(65536, b"x")
+    catch ValueError error
+        errors += 1
+    end
+    reader.feed(b"\x08\0\0")
+    try
+        reader.finish()
+    catch RuntimeError error
+        errors += 1
+    end
+    try
+        reader.tune(4, 4096)
+    catch RuntimeError error
+        errors += 1
+    end
+    auto used, pulse = reader.feed(b"\0\0\0\0\xce")
+    assert used == 5 and pulse != null and errors == 5
+    reader.finish()
+    reader.tune(1, 4096)
+    reject(reader, rabbitmq.bodyFrame(2, b"out of range"))
+    reader.tune(1, 4096)
+    reject(reader, b"\x03\0\x01\0\0\x10\0")
+    reject(reader, b"\x08\0\0\0\0\0\0\xff")
+    reject(reader, b"\x08\0\x01\0\0\0\0\xce")
+    auto count, ready = reader.feed(b"ignored" + rabbitmq.bodyFrame(1, b"data"), 7)
+    if ready == null then throw RuntimeError "No body" end
+    assert count == 12 and ready.data == b"data"
+    reader.finish()
+    println("RabbitMQ frame recovery ok")
+end
