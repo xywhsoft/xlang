@@ -47,6 +47,10 @@ class Packages(unittest.TestCase):
             lock = make_lock(base, ["lib"])
             assemble(base, lock, dest)
             self.assertEqual(make_lock(dest, ["lib"]), lock)
+            write_lock(dest / "unavailable.json", {"local": "change"})
+            with self.assertRaisesRegex(ValueError, "locally changed"):
+                assemble(base, lock, dest, update=True)
+            write_lock(dest / "unavailable.json", lock["unavailable"])
             (pkg / "api.xl").write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "drift"):
                 assemble(base, lock, dest, update=True)

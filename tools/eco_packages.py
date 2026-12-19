@@ -126,7 +126,8 @@ def publish(staged, dest, update):
         if not update or not (dest / "portable.lock.json").is_file():
             raise ValueError(f"refusing to overwrite {dest}")
         old = read(dest / "portable.lock.json")
-        if old != make_lock(dest, old["roots"]) or set(p.name for p in dest.iterdir()) != \
+        if old != make_lock(dest, old["roots"]) or read(dest / "unavailable.json") != old["unavailable"] or \
+                set(p.name for p in dest.iterdir()) != \
                 {*old["packages"], *SUPPORT, "portable.lock.json", "unavailable.json"}:
             raise ValueError(f"locally changed package group at {dest}")
         backup = staged.parent / "previous"
@@ -210,7 +211,7 @@ def main():
                 parser.error("export needs --output")
             dest = args.output
         data = assemble(base, lock, dest, args.package, args.update)
-    print(args.action, len(data["packages"]), "packages", dest)
+    print(args.action, len(data["packages"]), "packages", source if args.action == "verify" else dest)
 
 
 if __name__ == "__main__":
