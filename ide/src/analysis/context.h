@@ -18,6 +18,7 @@ typedef struct xls_context_strings { const char* const* items; size_t count; } x
 typedef struct xls_context_spec {
     enum xls_context_kind kind;
     enum xls_native_selection nativeSelection;
+    int clangTarget, apiLevel, activity; /* 0 native, 1 Windows, 2 Linux, 3 Android */
     const char *project,*configuration,*entry,*directory,*analysisProfile,*targetKind;
     /* NULL means absent; an explicit empty environment value remains distinct. */
     const char* packagePath;

@@ -38,6 +38,8 @@ xls_context* xlsContextCreate(const xls_context_spec* spec,size_t limit,enum xls
 {
     contextError(error,XLS_CONTEXT_ARGUMENT);
     if(!spec || spec->kind<XLS_CONTEXT_XLANG || spec->kind>XLS_CONTEXT_PROJECT ||
+        spec->clangTarget<0 || spec->clangTarget>3 || spec->activity<0 || spec->activity>1 ||
+        (spec->clangTarget==3 ? spec->apiLevel<21 || spec->apiLevel>99 : spec->apiLevel || spec->activity) ||
         spec->nativeSelection<XLS_NATIVE_AUTO_JIT || spec->nativeSelection>XLS_NATIVE_AUTO_AOT ||
         !spec->entry || !*spec->entry || !spec->directory || !*spec->directory ||
         !spec->analysisProfile || !*spec->analysisProfile || !spec->targetKind || !*spec->targetKind ||
@@ -68,11 +70,15 @@ xls_context* xlsContextCreate(const xls_context_spec* spec,size_t limit,enum xls
     /* The canonical header is copied bytewise, without an alignment assumption. */
     unsigned char* canonical=(unsigned char*)(pointers+items);
     uint64_t header[HEADER_WORDS]={0}; header[0]=(uint64_t)spec->kind; header[1]=spec->packagePath!=NULL;
-    header[2]=(uint64_t)spec->nativeSelection;
+    header[2]=(uint64_t)spec->nativeSelection | (uint64_t)spec->clangTarget<<8 |
+        (uint64_t)spec->apiLevel<<16 | (uint64_t)spec->activity<<24;
     for(size_t i=0;i<XLS_CONTEXT_LIST_COUNT;++i) header[3+i]=(uint64_t)spec->lists[i].count;
     memcpy(canonical,header,sizeof(header)); char* cursor=(char*)canonical+sizeof(header);
     result->spec.kind=spec->kind;
     result->spec.nativeSelection=spec->nativeSelection;
+    result->spec.clangTarget=spec->clangTarget;
+    result->spec.apiLevel=spec->apiLevel;
+    result->spec.activity=spec->activity;
     const char** fields[]={&result->spec.project,&result->spec.configuration,&result->spec.entry,
         &result->spec.directory,&result->spec.analysisProfile,&result->spec.targetKind,&result->spec.packagePath};
     for(size_t i=0;i<SCALARS;++i) *fields[i]=store(&cursor,values[i]);

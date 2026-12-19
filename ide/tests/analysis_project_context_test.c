@@ -7,6 +7,7 @@
 static int checks;
 #define CHECK(call) do { ++checks; if(!(call)) { fprintf(stderr,"analysis_project_context_test:%d: %s; %s\n",__LINE__,#call,error.message); return 1; } } while(0)
 static const char* projectJson="{\"format\":\"xlang-project-1\",\"entry\":\"src/main.xl\",\"cSources\":[\"src/native.c\"],\"resources\":[\"data.res.json\"],"
+    "\"xlDefines\":[\"BASE=1\"],\"targetOptions\":{\"android_arm64\":{\"activity\":true,\"xlDefines\":[\"MOBILE=1\"]}},"
     "\"ide\":{\"name\":\"工程\",\"files\":[{\"id\":\"other\",\"path\":\"src/other.xl\"}],\"activeConfiguration\":\"dev\",\"configurations\":["
     "{\"id\":\"dev\",\"name\":\"开发\",\"output\":\"build/app.exe\",\"includePaths\":[\"inc first\",\"inc second\"],\"libraryPaths\":[\"lib\"],\"linkLibraries\":[\"user32\"],"
     "\"cAnalysis\":{\"systemIncludes\":[\"sys\"],\"forcedIncludes\":[\"forced.h\"],\"defines\":[\"ANSWER=42\"],\"undefines\":[\"OLD\"]},"
@@ -35,6 +36,17 @@ int main(int argc,char** argv)
     xls_context* b=xideAnalysisProjectContext(&project,"dev","native-profile-sha","captured-build-package",&error); CHECK(b && xlsContextEqual(a,b));
     CHECK(v->nativeSelection==XLS_NATIVE_AUTO_JIT);
     xvalue* original=project.source;project.source=xrtValueClone(original);CHECK(project.source);
+    CHECK(xrtValueObjectSetNew(project.source,xrtStrView("analysisTarget"),xrtValueString(xrtStrView("android_arm64"))));
+    xls_context* android=xideAnalysisProjectContext(&project,"dev","native-profile-sha","captured-build-package",&error);
+    CHECK(android && !xlsContextEqual(a,android) && xlsContextSpec(android)->clangTarget==3 &&
+        xlsContextSpec(android)->apiLevel==24 && xlsContextSpec(android)->nativeSelection==XLS_NATIVE_AUTO_AOT);
+    CHECK(xlsContextSpec(android)->activity && xlsContextSpec(android)->lists[XLS_CONTEXT_XL_DEFINES].count==2);
+    CHECK(!strcmp(xlsContextSpec(android)->lists[XLS_CONTEXT_XL_DEFINES].items[1],"MOBILE=1"));
+    CHECK(v->lists[XLS_CONTEXT_XL_DEFINES].count==1 && !v->clangTarget && !v->activity);
+    xlsContextRelease(android);
+    CHECK(xrtValueObjectSetNew(project.source,xrtStrView("analysisTarget"),xrtValueString(xrtStrView("unknown"))));
+    CHECK(!xideAnalysisProjectContext(&project,"dev","native-profile-sha","captured-build-package",&error) && error.code==XIDE_MODEL_INVALID);
+    xrtValueRelease(project.source);project.source=xrtValueClone(original);CHECK(project.source);
     const char* linkages[]={"static","dynamic","auto"};
     const enum xls_native_selection selections[]={XLS_NATIVE_STATIC,XLS_NATIVE_DYNAMIC,XLS_NATIVE_AUTO_JIT};
     for(size_t i=0;i<3;++i) {
@@ -63,7 +75,7 @@ int main(int argc,char** argv)
     /* Same file under another project is a separate semantic identity. */
     project.manifest[0]='X'; c=xideAnalysisProjectContext(&project,"dev","native-profile-sha","captured-build-package",&error);
     CHECK(c && !xlsContextEqual(a,c)); xlsContextRelease(c); project.manifest[0]=path[0];
-    const char* simple="{\"format\":\"xlang-project-1\",\"entry\":\"single.xl\"}";
+    const char* simple="{\"format\":\"xlang-project-1\",\"entry\":\"single.xl\",\"ide\":{\"configurations\":[]}}";
     json=xrtJsonParse((xstrview){simple,strlen(simple)}); CHECK(json && xideProjectDecode(&bare,path,json,&error)); xrtValueRelease(json);
     c=xideAnalysisProjectContext(&bare,NULL,"native-profile-sha",NULL,&error); CHECK(c && !*xlsContextSpec(c)->configuration && !xlsContextSpec(c)->packagePath);
     xls_context* d=xideAnalysisProjectContext(&bare,"","native-profile-sha",NULL,&error); CHECK(d && xlsContextEqual(c,d)); xlsContextRelease(d);

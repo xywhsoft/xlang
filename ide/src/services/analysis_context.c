@@ -41,6 +41,19 @@ xls_context* xideAnalysisProjectContext(const xide_project* project,const char* 
     /* Reuse the retained project snapshot; nativeLinkage is a compiler-level
      * project field, independent of IDE run environment and configuration UI. */
     const xvalue* linkage=project->source ? xrtValueObjectGet(project->source,(xstrview){"nativeLinkage",13}) : NULL;
+    const char* names[]={"win_x64","win_x64","linux_x64","android_arm64"};
+    const xvalue* target=project->source ? xrtValueObjectGet(project->source,xrtStrView("analysisTarget")) : NULL;
+    if(target) {
+        xstrview name={0};
+        if(xrtValueGetString(target,&name)) for(int i=1;i<=3;i++)
+            if(name.Size==strlen(names[i]) && !memcmp(name.Data,names[i],name.Size))spec.clangTarget=i;
+        if(!spec.clangTarget) {
+            xrtFree(members);free(directory);
+            return contextFail(error,XIDE_MODEL_INVALID,"Invalid analysisTarget. Expected win_x64, linux_x64 or android_arm64.");
+        }
+        const xvalue* selected=xrtValueObjectGet(project->source,xrtStrView("clangNativeLinkage"));
+        if(selected)linkage=selected;
+    }
     if(linkage) {
         xstrview value={0};int valid=xrtValueGetString(linkage,&value);
         if(valid && value.Size==4 && !memcmp(value.Data,"auto",4)) spec.nativeSelection=XLS_NATIVE_AUTO_JIT;
@@ -61,7 +74,18 @@ xls_context* xideAnalysisProjectContext(const xide_project* project,const char* 
         spec.lists[XLS_CONTEXT_C_UNDEFINES]=strings(&chosen->cAnalysis.undefines);
     }
     const xvalue* targets=project->source ? xrtValueObjectGet(project->source,(xstrview){"targetOptions",13}) : NULL;
-    const xvalue* platform=targets ? xrtValueObjectGet(targets,(xstrview){"win_x64",7}) : NULL;
+    if(spec.clangTarget && spec.nativeSelection==XLS_NATIVE_AUTO_JIT) spec.nativeSelection=XLS_NATIVE_AUTO_AOT;
+    const xvalue* platform=targets ? xrtValueObjectGet(targets,xrtStrView(names[spec.clangTarget])) : NULL;
+    if(spec.clangTarget==3) {
+        const xvalue* api=xrtValueObjectGet(project->source,xrtStrView("analysisApiLevel"));
+        const xvalue* activity=platform?xrtValueObjectGet(platform,xrtStrView("activity")):NULL;
+        int64 n=24;bool enabled=false;
+        if((api && (!xrtValueGetInt(api,&n) || n<21 || n>99)) || (activity && !xrtValueGetBool(activity,&enabled))) {
+            xrtFree(members);free(directory);
+            return contextFail(error,XIDE_MODEL_INVALID,"Invalid Android analysisApiLevel or activity.");
+        }
+        spec.apiLevel=(int)n;spec.activity=enabled;
+    }
     const xvalue* layers[]={project->source,platform};
     const char* defines[1024];size_t count=0;
     for(size_t k=0;k<2;++k) {

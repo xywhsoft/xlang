@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SDK = ROOT / 'release/win_x64'
 
 
-def verify(server, folder):
+def verify(server, folder, target=0):
     entry = folder / 'main.xl'
     entry.write_text('#error "disk version"\n', encoding='utf8')
     lists = {key: [] for key in LISTS}
@@ -20,6 +20,9 @@ def verify(server, folder):
     context = dict(schema=1, kind='project', project=(folder/'project.xlp').as_posix(),
                    configuration='release', entry=entry.as_posix(), directory=folder.as_posix(),
                    analysisProfile=PROFILE, targetKind='exe', packagePath='', lists=lists)
+    if target:
+        context.update(schema=3, nativeSelection="auto-aot", clangTarget=target,
+                       apiLevel=24 if target == 3 else 0, activity=int(target == 3))
     config = dict(epoch=1, catalog=dict(schema=1, projects=[context],
                   selectedProject=context['project'], packagePath=''))
     client = Client(server, SDK/'xl.exe', folder)
@@ -30,6 +33,28 @@ def verify(server, folder):
         reply, _ = client.reply(1)
         assert 'error' not in reply, reply
         client.send('initialized', {})
+        if target:
+            macro = ["", "XL_OS_WINDOWS", "XL_OS_LINUX", "XL_OS_ANDROID"][target]
+            good = (f"#if {macro} && XL_BACKEND_CLANG && APP == 2\n"
+                    "from pkg.math import add_one\n"
+                    "println(add_one(1))\nprintln(app.resourceDir())\n"
+                    '#else\n#error "wrong Clang target"\n#end\n')
+            cases = [(good, None), ('println(tcc.run("int main(){return 0;}"))\n', 'XL_HAS_EMBEDDED_TCC')]
+            if target != 1:
+                cases.append(("import clipboard\n", "unsupported on "))
+            if target == 3:
+                cases.append(('process.open("file")\n', "app.openUri"))
+            cases.append((good, None))
+            for index, (source, reason) in enumerate(cases, 1):
+                if index == 1:
+                    client.open(entry, source)
+                else:
+                    client.change(entry, source, index)
+                result = checked(client, entry, index)
+                assert result["ok"] == (reason is None), result
+                if reason:
+                    assert reason in str(result["diagnostics"]), result
+            return
         version = json.loads((ROOT/'ide/data/version.json').read_text(encoding='utf8'))['displayVersion']
         major, minor, patch = map(int, version.split('.'))
         source = f'''#define 类型 int
@@ -66,5 +91,6 @@ if __name__ == '__main__':
     work = ROOT/'ide/build/Release'
     work.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=work, prefix='pp-check-') as tmp:
-        verify(args.server.resolve(), Path(tmp))
-    print('PASS xlangs project defines, type macros, platform selection and 5 unsaved revisions')
+        for target in range(4):
+            verify(args.server.resolve(), Path(tmp), target)
+    print('PASS xlangs project defines, type macros, platform selection and Clang diagnostics on all three targets')

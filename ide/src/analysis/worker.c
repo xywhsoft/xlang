@@ -129,9 +129,22 @@ static xtaskoutcome execute(xcancel* cancel,void* value,xtaskvalue* output)
     query_input* input=value;
     const xls_context_spec* spec=input->context ? xlsContextSpec(input->context) : NULL;
     XL6_PpOptions pp={.quiet=1};
+    char *target=NULL,*common=NULL;
     const XL6_PpOptions* saved=xl6PpCurrent();
     xtaskoutcome result=XTASK_FAILED;
     if(spec){
+        if(spec->clangTarget) {
+            static const char* paths[]={NULL,"toolchains/targets/win_x64/extlibs",
+                "toolchains/targets/linux_x64/extlibs","toolchains/targets/android_arm64/extlibs"};
+            char* app=xrtPathAppDir();
+            target=app?xrtPathJoin(app,paths[spec->clangTarget]):NULL;
+            common=app?xrtPathJoin(app,"toolchains/packages/common"):NULL;
+            xrtFree(app);
+            if(!target || !common)goto finished;
+            pp.preview=spec->clangTarget;pp.clang=1;pp.apiLevel=spec->apiLevel;
+            pp.targetExtensions=target;pp.commonExtensions=common;
+            pp.profile=spec->activity?"activity":spec->clangTarget==3?"shared":"cli";
+        }
         xls_context_strings list=spec->lists[XLS_CONTEXT_XL_DEFINES];
         for(size_t i=0;i<list.count;++i){
             const char* item=list.items[i];size_t n=strcspn(item,"=");
@@ -146,6 +159,7 @@ static xtaskoutcome execute(xcancel* cancel,void* value,xtaskvalue* output)
     }
 finished:
     xl6PpClear(&pp);
+    xrtFree(target);xrtFree(common);
     return result;
 }
 xls_worker* xlsWorkerCreateWithCache(const xls_session_limits* limits,size_t queueLimit,const xls_worker_cache_limits* cache)

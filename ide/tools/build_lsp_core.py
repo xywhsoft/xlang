@@ -702,15 +702,23 @@ def prepare_stdlib_registry(frontend: Path, output: Path) -> dict | None:
         raise ValueError('pinned memory namespace changed')
     target = output / 'native_stdlib' / relative
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(data.replace(anchor, entries[0] + '\n' + anchor), encoding='utf-8', newline='\n')
+    current = registry.read_text(encoding='utf8')
+    app = [row for row in current.splitlines() if row.lstrip().startswith('{"app", "')]
+    if app:
+        if len(app)!=5:
+            raise ValueError('Review the app module signature projection')
+        start=current.index('static const char xl6StdAppresourceDirBody')
+        bodies=current[start:current.index('static const char xl6StdPathAppDirBody',start)]
+        data=data.replace('const XL6_StdlibFunc xl6StdlibFuncs[] = {', bodies+'const XL6_StdlibFunc xl6StdlibFuncs[] = {')
+    target.write_text(data.replace(anchor, '\n'.join(entries+app)+'\n'+anchor), encoding='utf-8', newline='\n')
     declarations = re.sub(r'(?m)^(#define XL6_STDLIB_FUNC_COUNT )(\d+)$',
-                          lambda m: m[1] + str(int(m[2]) + 1), header.read_text(encoding='utf-8'))
+                          lambda m: m[1] + str(int(m[2]) + 1 + len(app)), header.read_text(encoding='utf-8'))
     target.with_suffix('.h').write_text(declarations, encoding='utf-8', newline='\n')
     subprocess.run([sys.executable, '-B', str(generator), '--root', str(output / 'native_stdlib')],
                    check=True, stdout=subprocess.DEVNULL)
     return dict(source=str(original), sourceSha256=inputs[str(original)],
                 compiledSource=str(target), compiledSha256=sha(target),
-                auditedDependencies=inputs, change='Project memory.trim from the compiler registry')
+                auditedDependencies=inputs, change='Project memory.trim and application services from the compiler registry')
 
 
 def prepare_native_stdlib(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
@@ -1101,6 +1109,9 @@ def main() -> None:
             raise ValueError('preprocessor input changed: ' + str(item))
     sources = [(pp / 'src/lexer/xl6_lexer_api.c' if path == frontend / 'src/lexer/xl6_lexer_api.c'
                 else path, owned) for path, owned in sources]
+    if registry_overlay and (engine / 'src/backend/xl6_target_abi.h').exists():
+        from target_frontend import targets
+        sources = targets(engine, frontend, output, sources, pp_inputs)
     env = dict(os.environ)
     env["PATH"] = str(cc.parent) + os.pathsep + env.get("PATH", "")
     common = ["-std=c11", "-ffunction-sections", "-fdata-sections", "-DXRT_MODULE_ALL=", "-DXLS_COMPILER_XRT=1",
@@ -1217,6 +1228,9 @@ def main() -> None:
 
     def unit_flags(source: Path, owned: bool) -> list[str]:
         flags = common + (strict if owned else shared)
+        if source.parent == pp and source.name in ("xl6_package.c", "xl6_imports.c", "xl6_stdlib.c"):
+            folder = {"xl6_package.c":"package", "xl6_imports.c":"compile", "xl6_stdlib.c":"stdlib"}[source.name]
+            flags += ["-iquote",str(output / "frontend"),"-iquote",str(frontend / "src" / folder)]
         if span_runtime and source == ide / 'src/analysis/runtime.c':
             flags += ['-DXLS_RUNTIME_PAGE_SPANS=1', '-I' + str(Path(span_runtime['compiledSource']).parent)]
         # Relocated native TUs keep their original quote-include directory.

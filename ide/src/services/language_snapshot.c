@@ -1118,6 +1118,20 @@ static int runSnapshotCompiler(xide_language_check* q,xide_toolchain_stamp* stam
   args[count++]="--completion-at"; args[count++]=q->queryPath; args[count++]=cursor;
  } else *indexed=(profile.options&XIDE_TOOL_CHECK_SEMANTIC_INDEX)!=0;
  if(*indexed) args[3]="--semantic-index";
+ char apiLevel[12];
+ if(q->context && !q->nativeBridge) {
+  const xls_context_spec* ctx=xlsContextSpec(q->context);
+  if(ctx->clangTarget) {
+   args[count++]="--target";
+   args[count++]=ctx->clangTarget==1?"win_x64":ctx->clangTarget==2?"linux_x64":"android_arm64";
+   args[count++]="--cc";args[count++]="clang";
+   if(ctx->apiLevel) {
+    snprintf(apiLevel,sizeof(apiLevel),"%d",ctx->apiLevel);
+    args[count++]="--api-level";args[count++]=apiLevel;
+    if(ctx->activity)args[count++]="--activity";
+   }
+  }
+ }
  files->temporary=temporary(e); if(!files->temporary) goto done;
  for(size_t i=0;i<q->snapshotCount;++i) {
   size_t capacity=strlen(files->temporary)+32;
