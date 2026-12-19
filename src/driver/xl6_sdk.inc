@@ -3,7 +3,7 @@
 #include "src/backend/xl6_target.h"
 XLC_API int xlcSelectTargetV1(XLC_Context*,int,const XL6_ClangOptions*);
 static XL6_ClangOptions xlTool;
-static int xlSelectedTarget, xlOptimizationExplicit;
+static int xlSelectedTarget, xlOptimizationExplicit, xlAnalyzeClang;
 static char xlProjectOptimization[4];
 #ifdef _WIN32
 #define XL_CLANG_BIN "bin/clang.exe"
@@ -83,7 +83,7 @@ static int xlToolRead(int id,int argc,char** argv,int purpose)
         if (legacy && xrtDirExists(legacy)) xlTool.extensions=legacy;
         else xrtFree(legacy);
     }
-    if (!xlTool.extensions && (id!=XL6_HOST_TARGET || purpose!=XL_TOOL_ANALYZE)) {
+    if (!xlTool.extensions && (id!=XL6_HOST_TARGET || purpose!=XL_TOOL_ANALYZE || xlAnalyzeClang)) {
         char* targets=xrtPathJoin(app,"toolchains/targets");
         char* target=targets?xrtPathJoin(targets,xl6TargetName(id)):NULL;
         char* bundled=target?xrtPathJoin(target,"extlibs"):NULL;
@@ -207,15 +207,18 @@ static int xlChooseTool(int argc,char** argv)
     xlcShellTarget=xl6TargetName(xlSelectedTarget);
     int cross=xlSelectedTarget!=XL6_HOST_TARGET;
     int clang=opt || lto || strip || explicitTool || (cc && !strcmp(cc,"clang")) || (cross && build);
-    if ((!build && (clang || cc)) || (cross && !build && strcmp(argv[1],"pp") &&
-        strcmp(argv[1],"cgen") && strcmp(argv[1],"check") && strcmp(argv[1],"ir"))) goto bad;
+    int analysis=!strcmp(argv[1],"pp") || !strcmp(argv[1],"cgen") ||
+        !strcmp(argv[1],"check") || !strcmp(argv[1],"ir");
+    if (!build && (opt || lto || strip || explicitTool || ((cc || cross) && !analysis) ||
+        (cc && !strcmp(cc,"tcc") && cross))) goto bad;
+    xlAnalyzeClang=analysis && (cross || clang);
     int activity=xlcShellHasFlag(argc,argv,"--activity");
     int executable=xlcShellHasFlag(argc,argv,"--android-exe");
     if ((activity || executable) && (!build || xlSelectedTarget!=XL6_TARGET_ANDROID ||
         (executable && (activity || xlcShellHasFlag(argc,argv,"--shared") || xlcShellHasFlag(argc,argv,"-shared"))))) goto bad;
-    if (!build && (cross || xlcShellFindValue(argc,argv,"--extlibs",3)) &&
+    if (!build && (xlAnalyzeClang || xlcShellFindValue(argc,argv,"--extlibs",3)) &&
         !xlToolRead(xlSelectedTarget,argc,argv,XL_TOOL_ANALYZE)) goto bad;
-    if (clang) {
+    if (clang && build) {
         if ((cc && !strcmp(cc,"tcc")) || xlcShellHasFlag(argc,argv,"--debug") ||
             xlcShellHasFlag(argc,argv,"--loadlib") || xlcShellHasFlag(argc,argv,"--input-report") ||
             xlcShellHasFlag(argc,argv,"--xrt-cc") ||

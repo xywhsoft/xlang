@@ -494,6 +494,7 @@ typedef struct XLC_ShellProject {
     char* kind;
     char* entry;
     char* nativeLinkage;
+    char* clangNativeLinkage;
     int gcSections; /* -1 if absent. */
     char dir[512];
     XLC_ShellStringList cSources;
@@ -574,6 +575,7 @@ static void xlcShellProjectFree(XLC_ShellProject* project)
     xrtFree(project->kind);
     xrtFree(project->entry);
     xrtFree(project->nativeLinkage);
+    xrtFree(project->clangNativeLinkage);
     xlcShellStringListFree(&project->cSources);
     xlcShellStringListFree(&project->resources);
     xlcShellStringListFree(&project->defines);
@@ -902,6 +904,10 @@ static int xlcShellProjectParseRoot(XLC_ShellJson* json, XLC_ShellProject* proje
         } else if ( strcmp(key, "kind") == 0 ) {
             xrtFree(project->kind);
             project->kind = xlcShellJsonReadString(json);
+        } else if ( strcmp(key, "clangNativeLinkage") == 0 ) {
+            if (project->clangNativeLinkage) { xrtFree(key); return 0; }
+            project->clangNativeLinkage = xlcShellJsonReadString(json);
+            if (!project->clangNativeLinkage) { xrtFree(key); return 0; }
         } else if ( strcmp(key, "nativeLinkage") == 0 ) {
             if (project->nativeLinkage) { xrtFree(key); return 0; }
             project->nativeLinkage = xlcShellJsonReadString(json);
@@ -1314,7 +1320,7 @@ static int xlcShellApplyContextOptions(XLC_Context* ctx, int argc, char** argv)
     }
     if (!xlChooseTool(argc,argv) ||
         !xlcSelectTargetV1(ctx,xlSelectedTarget,(xlTool.compiler||xlTool.extensions)?&xlTool:NULL)) return 0;
-    if ((xlTool.compiler || xlSelectedTarget!=XL6_HOST_TARGET) &&
+    if ((xlTool.compiler || xlAnalyzeClang) &&
         !xlcSetMacro(ctx,"XL_BACKEND_CLANG","1")) return 0;
     backend = xlcShellFindValue(argc, argv, "--backend", 3);
     if ( backend != NULL ) {
@@ -1517,9 +1523,11 @@ static int xlcShellAddProject(XLC_Context* ctx, const char* file)
             ok=0;break;
         }
     }
-    if (ok && project.nativeLinkage) {
+    const char* selection = (xlTool.compiler || xlAnalyzeClang) &&
+        project.clangNativeLinkage ? project.clangNativeLinkage : project.nativeLinkage;
+    if (ok && selection) {
         XLC_NativeLinkage linkage;
-        if (!xlcShellParseNativeLinkage(project.nativeLinkage, &linkage)) {
+        if (!xlcShellParseNativeLinkage(selection, &linkage)) {
             xl6ConsolePuts(XL6_CONSOLE_STDERR, "xlp nativeLinkage must be auto, static or dynamic\n");
             ok = 0;
         } else if (!xlcShellNativeLinkageSpecified) ok = xlcSetNativeLinkage(ctx, linkage);
