@@ -1,11 +1,12 @@
 #include "model/metadata_read.h"
 #include "ui/layout_state.h"
+#include "ui/debug_view.h"
 #include "platform/path.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include <math.h>
-static const char* ids[]={"commands","workspace","properties","home","command_help","problems","build_output","terminal","tasks","outline","usages","call_hierarchy","form_toolbox","form_tree","form_properties"};
+static const char* ids[]={"commands","workspace","properties","home","command_help","problems","build_output","terminal","tasks","outline","usages","debug","call_hierarchy","form_toolbox","form_tree","form_properties","profile"};
 _Static_assert(sizeof(ids)/sizeof(ids[0])==XIDE_WINDOW_COUNT,"Every IDE panel needs a stable layout ID.");
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* get(const xvalue* v,const char* key) { return xideMetaField(v,sv(key)); }
@@ -357,6 +358,7 @@ xvalue* xideLayoutCaptureSession(xide_app* app,xide_model_error* error)
     int inactive=1-app->workbenchMode;
     xvalue* profile=app->workbenchLayouts[inactive] ? xrtValueDeepClone(app->workbenchLayouts[inactive]) : xrtValueNull();
     if(!profile || !take(state,"inactiveWorkbench",&profile) ||
+       !xrtValueObjectSetNew(state,sv("debug"),xideDebugCapture(app)) ||
        !xrtValueObjectSetNew(state,sv("workbenchMode"),xrtValueInt(app->workbenchMode)) ||
        !xrtValueObjectSetNew(state,sv("workbenchPreference"),xrtValueInt(app->workbenchPreference))) {
         xrtValueRelease(profile); xrtValueRelease(state); fail(error,"Cannot capture workbench layouts."); return NULL;
@@ -367,6 +369,7 @@ xvalue* xideLayoutCaptureSession(xide_app* app,xide_model_error* error)
 int xideLayoutRestoreSession(xide_app* app,const xvalue* state,xide_model_error* error)
 {
     if(!xideLayoutRestore(app,state,error)) return 0;
+    xideDebugRestore(app,get(state,"debug"));
     int mode=0,preference=0;
     (void)number(get(state,"workbenchMode"),&mode);
     (void)number(get(state,"workbenchPreference"),&preference);

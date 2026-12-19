@@ -326,6 +326,11 @@ int xideTaskViewAction(xide_app* app,int action)
         }
         return 1;
     }
+    int target=0;
+    if(action>=XIDE_ACTION_CLANG_WIN && action<=XIDE_ACTION_CLANG_ANDROID){
+        target=1+action-XIDE_ACTION_CLANG_WIN;
+        action=XIDE_ACTION_BUILD;
+    }
     if((action<XIDE_ACTION_BUILD || action>XIDE_ACTION_CLOSE_INPUT) && action!=XIDE_ACTION_TEST && action!=XIDE_ACTION_BUILD_FILE && action!=XIDE_ACTION_RUN_FILE && action!=XIDE_ACTION_STOP_ALL) return 0;
     xide_task_view* view=app->taskView; if(!view) return 1;
     if(action==XIDE_ACTION_STOP) { xideTaskCancel(view->selected); return 1; }
@@ -350,7 +355,11 @@ int xideTaskViewAction(xide_app* app,int action)
         xide_strings pending={0}; pending.items=calloc(app->documents.count+1,sizeof(*pending.items));
         if(!pending.items) { report(app,"无法冻结单文件构建的输入保护。"); app->taskExit=1; return 1; }
         for(size_t i=0;i<app->documents.count;++i) { xide_document* d=app->documents.items[i]; if(d->open && d->dirty && d->path) pending.items[pending.count++]=d->path; }
-        xide_task* task=xideTasksBuildFileGuarded(app->tasks,document->path,view->compiler,run,&pending,&error); free(pending.items);
+        if(target && !xidePathHasExtension(document->path,".xl")) {
+            free(pending.items); report(app,"Clang 目标需要 .xl 入口或 .xlp 工程。");return 1;
+        }
+        xideTasksSetBuildTarget(app->tasks,target);
+        xide_task* task=xideTasksBuildFileGuarded(app->tasks,document->path,view->compiler,run,&pending,&error); xideTasksSetBuildTarget(app->tasks,0); free(pending.items);
         if(!task) { report(app,error.message); app->taskExit=1; return 1; }
         xideTaskViewSelect(app,task); view->automatic=task; view->autoTerminal=0; view->autoInputProblems=0; app->taskExit=0;
         if(app->workbenchMode!=XIDE_LAYOUT_UI) show(app,XIDE_OUTPUT);
@@ -375,7 +384,9 @@ int xideTaskViewAction(xide_app* app,int action)
             if(d->open && d->dirty && d->path) pending.items[pending.count++]=d->path;
         }
     }
+    xideTasksSetBuildTarget(app->tasks,target);
     xide_task* task=test ? xideTasksTest(app->tasks,project,configuration,&error) : xideTasksBuildInWorkspace(app->tasks,&app->workspaceModel,project,configuration,view->compiler,run,&pending,&error);
+    xideTasksSetBuildTarget(app->tasks,0);
     free(pending.items);free(configuration);
     if(!task) { report(app,error.message); app->taskExit=1; return 1; }
     xideTaskViewSelect(app,task); view->automatic=task; view->autoTerminal=0; view->autoInputProblems=0; app->taskExit=0;

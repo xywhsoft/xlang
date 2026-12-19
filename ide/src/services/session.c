@@ -17,6 +17,7 @@
 #include <math.h>
 #include "ui/layout_state.h"
 #include "ui/workspace_view.h"
+#include "ui/debug_view.h"
 #include "ui/editor_view.h"
 #include "ui/form_view.h"
 #include "ui/rename_view.h"
@@ -338,7 +339,7 @@ static int checkpointLocked(xide_app* app,int cleanExit,xide_model_error* error,
     xvalue *root=xrtValueDeepClone(s->metadata.source),*docs=xrtValueArray(); if(!root || !docs) { xrtValueRelease(root); xrtValueRelease(docs); return 0; }
     size_t bytes=0; int okay=1;
     for(size_t i=0;i<app->documents.count && okay;++i) {
-        xide_document* d=app->documents.items[i]; if(!d->open || (cleanExit && d->dirty && !d->path)) continue;
+        xide_document* d=app->documents.items[i]; if(!d->open || d->debugSource || (cleanExit && d->dirty && !d->path)) continue;
         xvalue* entry=captureDocument(app,d,cleanExit,&bytes,error); okay=entry && xrtValueArrayAppendNew(docs,entry);
     }
     for(size_t i=0;okay && i<xideMetaCount(s->unavailable);++i) {
@@ -765,6 +766,7 @@ int xideSessionBeforeWorkspace(xide_app* app,xide_model_error* error)
     for(size_t i=0;i<app->documents.count;++i) if(app->documents.items[i]->open) {
         if(!xideEditorClose(app,app->documents.items[i],1,error)) { if(s) s->restoring=0; return 0; }
     }
+    xideDebugRestore(app,NULL);
     xideWorkbenchReset(app);
     if(homeVisible==0)xuiDockPanelHideWindow(app->dock,app->windows[XIDE_HOME]);
     xideReadingReset(app);

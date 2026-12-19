@@ -1,3 +1,5 @@
+#include "ui/debug_view.h"
+#include "ui/profile_view.h"
 #include "ui/import_view.h"
 #include "ui/template_view.h"
 #include "ui/rename_view.h"
@@ -115,6 +117,27 @@ static const action_def definitions[]={
     V(XIDE_ACTION_VIEW_TASKS,"view.tasks","任务"),
     V(XIDE_ACTION_VIEW_OUTLINE,"view.outline","文档大纲"),
     V(XIDE_ACTION_VIEW_USAGES,"view.references","引用与实现"),
+    V(XIDE_ACTION_VIEW_DEBUG,"view.debug","调试"),
+    A(XIDE_ACTION_DEBUG_START,"debug.start","开始调试 / 继续",NULL,"F6",XUI_KEY_F6,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_JIT,"debug.jit","即时编译调试",NULL,"Ctrl+Shift+F6",XUI_KEY_F6,XUI_MOD_CTRL|XUI_MOD_SHIFT,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_ATTACH,"debug.attach","附加到进程…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_PAUSE,"debug.pause","暂停调试",NULL,"Ctrl+F6",XUI_KEY_F6,XUI_MOD_CTRL,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_NEXT,"debug.next","逐过程",NULL,"F10",XUI_KEY_F10,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_IN,"debug.in","逐语句",NULL,"F11",XUI_KEY_F11,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_OUT,"debug.out","跳出函数",NULL,"Shift+F11",XUI_KEY_F11,XUI_MOD_SHIFT,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_STOP,"debug.stop","结束调试",NULL,"Shift+F6",XUI_KEY_F6,XUI_MOD_SHIFT,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_BREAK,"debug.break","切换断点",NULL,"F9",XUI_KEY_F9,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_CURSOR,"debug.cursor","运行到光标",NULL,"Ctrl+F10",XUI_KEY_F10,XUI_MOD_CTRL,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_CLEAR,"debug.clear","清除全部断点",NULL,"Ctrl+Shift+F9",XUI_KEY_F9,XUI_MOD_CTRL|XUI_MOD_SHIFT,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    A(XIDE_ACTION_DEBUG_WATCH,"debug.watch","添加监视",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideDebugAction),
+    V(XIDE_ACTION_VIEW_PROFILE,"view.profile","性能分析"),
+    A(XIDE_ACTION_PROFILE_ALL,"profile.all","分析整个项目",NULL,"Ctrl+Shift+F7",XUI_KEY_F7,XUI_MOD_CTRL|XUI_MOD_SHIFT,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideProfileAction),
+    A(XIDE_ACTION_PROFILE_TRACE,"profile.trace","追踪一段执行",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideProfileAction),
+    A(XIDE_ACTION_PROFILE_SAMPLE,"profile.sample","CPU 采样",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideProfileAction),
+    A(XIDE_ACTION_PROFILE_ADD,"profile.add","光标处的函数加入分析组",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideProfileAction),
+    A(XIDE_ACTION_PROFILE_GROUP,"profile.group","分析指定函数",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideProfileAction),
+    A(XIDE_ACTION_PROFILE_OPEN,"profile.open","打开性能报告…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideProfileAction),
+    A(XIDE_ACTION_PROFILE_STOP,"profile.stop","结束性能采集",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,WORKBENCH,NO_CHECK,xideProfileAction),
     V(XIDE_ACTION_VIEW_CALLS,"view.calls","层级"),
     V(XIDE_ACTION_VIEW_FORM_TOOLBOX,"view.formToolbox","工具箱"),
     V(XIDE_ACTION_VIEW_FORM_TREE,"view.formTree","控件树"),
@@ -175,6 +198,9 @@ static const action_def definitions[]={
     A(XIDE_ACTION_EDITOR_GOTO,"editor.gotoLine","跳转到行…",NULL,"Ctrl+G",'G',XUI_MOD_CTRL,XIDE_SHORTCUT_EDITOR,XUI_CODE_COMMAND_GOTO_LINE,GOTO_VIEW,NO_CHECK,gotoAction),
     E(XIDE_ACTION_EDITOR_COMPLETE,"editor.complete","代码补全","Ctrl+Space",XUI_KEY_SPACE,XUI_MOD_CTRL,COMPLETION,XIDE_SHORTCUT_EDITOR,0),
     A(XIDE_ACTION_SIGNATURE,"language.signatureHelp","参数提示",NULL,"Ctrl+Shift+Space",XUI_KEY_SPACE,XUI_MOD_CTRL|XUI_MOD_SHIFT,XIDE_SHORTCUT_EDITOR,0,SIGNATURE,NO_CHECK,xideSignatureViewAction),
+    A(XIDE_ACTION_CLANG_WIN,"task.clangWin","构建 Windows x64 · Clang",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,BUILD,NO_CHECK,xideTaskViewAction),
+    A(XIDE_ACTION_CLANG_LINUX,"task.clangLinux","构建 Linux x64 · Clang",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,BUILD,NO_CHECK,xideTaskViewAction),
+    A(XIDE_ACTION_CLANG_ANDROID,"task.clangAndroid","构建 Android ARM64 · NDK",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,BUILD,NO_CHECK,xideTaskViewAction),
     A(XIDE_ACTION_BUILD,"task.build","构建当前目标","构建","F7",XUI_KEY_F7,0,XIDE_SHORTCUT_GLOBAL,0,BUILD,NO_CHECK,xideTaskViewAction),
     A(XIDE_ACTION_RUN,"task.run","构建并运行当前目标","运行","F5",XUI_KEY_F5,0,XIDE_SHORTCUT_GLOBAL,0,RUN,NO_CHECK,xideTaskViewAction),
     A(XIDE_ACTION_BUILD_FILE,"task.buildFile","构建当前文件",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,BUILD_FILE,NO_CHECK,xideTaskViewAction),
@@ -278,6 +304,16 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     int templateCreate=id==XIDE_ACTION_TEMPLATE_CREATE && xideTemplateViewIsOpen(a) && !xideMessageBusy(a) && !xideFileDialogBusy(a);
     if(!xideSymbolRenameAllowsAction(a,id)){state.reason="符号修改正在应用或等待恢复；收尾后可继续保存、文件操作和构建";return state;}
     if(id!=XIDE_ACTION_STOP && id!=XIDE_ACTION_STOP_ALL && !templateCreate && xideActionsHasModal(a)) { state.reason="请先完成或关闭当前设置窗口"; return state; }
+    if(id>=XIDE_ACTION_PROFILE_ALL && id<=XIDE_ACTION_PROFILE_STOP) {
+        state.enabled=xideProfileEnabled(a,id);
+        state.reason=state.enabled?NULL:"请检查分析会话、调试状态及当前目标";
+        return state;
+    }
+    if(id>=XIDE_ACTION_DEBUG_START && id<=XIDE_ACTION_DEBUG_WATCH) {
+        state.enabled=xideDebugEnabled(a,id);
+        state.reason=state.enabled?NULL:"请检查调试状态、当前 xlang 源文件和编译器设置";
+        return state;
+    }
     if(id==XIDE_ACTION_RENAME_SYMBOL){state.enabled=xideSymbolRenameCanOpen(a);state.reason=state.enabled?NULL:"请将光标放在已同步的可编辑 .xl 文件中，并使用支持符号重命名的语言服务";return state;}
     if((id>=XIDE_ACTION_FORM_DESIGN && id<=XIDE_ACTION_FORM_BUSINESS) ||
        (id>=XIDE_ACTION_FORM_UNDO && id<=XIDE_ACTION_FORM_PREVIEW_SIZE)) {
@@ -352,7 +388,7 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     }
     case SIGNATURE: state.enabled=writable && doc->path && !strcmp(doc->language,"xlang") && a->completionView && xideTaskViewCompiler(a);state.reason="请打开 xlang 源文件并选择编译器";break;
     case COMPLETION: state.enabled=writable && (!strcmp(doc->language,"xlang") || !strcmp(doc->language,"c")) && a->catalogView; state.reason="当前文档没有目录补全"; break;
-    case BUILD: case RUN: case BUILD_FILE: case TEST: state=xideExecutionQuery(a,id); break;
+    case BUILD: case RUN: case BUILD_FILE: case TEST: state=xideExecutionQuery(a,id>=XIDE_ACTION_CLANG_WIN && id<=XIDE_ACTION_CLANG_ANDROID ? XIDE_ACTION_BUILD : id); break;
     case STOP: {
         xide_task* task=xideTaskViewSelected(a);xide_task_info info={0};xideTaskInfo(task,&info);
         state.enabled=id==XIDE_ACTION_STOP_ALL ? a->tasks && xideTasksBusy(a->tasks) : task && info.state<XIDE_TASK_SUCCEEDED;
@@ -515,7 +551,7 @@ static xide_document* menuDocument(xide_app* app,xui_widget menu)
 static const action_def* menuCodeDefinition(xui_widget menu,int index)
 {
     const xui_menu_item_t* item=index>=0 ? xuiMenuGetItem(menu,index) : NULL;
-    if(item && item->sText) for(size_t i=0;i<xideActionCount();++i) if(definitions[i].info.codeCommand && !strcmp(item->sText,definitions[i].info.title)) return &definitions[i];
+    if(item && item->sText) for(size_t i=0;i<xideActionCount();++i) if((definitions[i].info.codeCommand || definitions[i].info.id==XIDE_ACTION_PROFILE_ADD) && !strcmp(item->sText,definitions[i].info.title)) return &definitions[i];
     return NULL;
 }
 static int nativeMenuEvent(xui_widget widget,const xui_event_t* event,void* user)
@@ -630,6 +666,15 @@ void xideActionsRefresh(xide_app* app)
              * Only an open menu needs live updates while other tabs change. */
             if(!xuiMenuIsOpen(b->widget))continue;
             xide_document* saved=app->activeDocument; app->activeDocument=menuDocument(app,b->widget);
+            if(app->activeDocument && app->activeDocument->language && !strcmp(app->activeDocument->language,"xlang")) {
+                int count=xuiMenuGetItemCount(b->widget);
+                const action_def* last=menuCodeDefinition(b->widget,count-1);
+                if(!last || last->info.id!=XIDE_ACTION_PROFILE_ADD) {
+                    const xide_action_info* profile=xideActionFind(XIDE_ACTION_PROFILE_ADD);
+                    xui_menu_item_t item={.sText=profile->title,.iState=XUI_MENU_ITEM_ENABLED,.iValue=XIDE_ACTION_PROFILE_ADD};
+                    xuiMenuAddItem(b->widget,&item);
+                }
+            }
             for(int i=0;i<xuiMenuGetItemCount(b->widget);++i) {
                 const action_def* d=menuCodeDefinition(b->widget,i); if(!d) continue;
                 uint32_t wanted=xideActionQuery(app,d->info.id).enabled ? XUI_MENU_ITEM_ENABLED : 0;

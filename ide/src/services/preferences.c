@@ -1,3 +1,4 @@
+#include "ui/debug_view.h"
 #include "services/preferences.h"
 #include "services/editor_font.h"
 #include "services/ui_font.h"
@@ -96,8 +97,13 @@ int xidePreferencesEditor(xide_app* a,xui_widget editor,const xide_settings_opti
     TRY(xuiCodeEditSetExpandTabs(editor,o->expandTabs));TRY(xuiCodeEditSetWordWrap(editor,o->wordWrap));
     int lines=0,markers=0,fold=0,diagnostics=0;
     TRY(xuiCodeEditGetDefaultMargins(editor,&lines,&markers,&fold,&diagnostics));
+    if(a)for(size_t i=0;i<a->documents.count;++i) {
+        xide_document* doc=a->documents.items[i];
+        if(doc->editor==editor) { markers=doc->language && !strcmp(doc->language,"xlang"); break; }
+    }
     TRY(xuiCodeEditSetDefaultMargins(editor,o->lineNumbers,markers,o->foldMargin,diagnostics));
     if(a && o->foldMargin)TRY(installFoldGutter(a,editor));
+    if(a)TRY(xideDebugGutter(a,editor));
     int automatic=0,minimum=0,maximum=0;float delay=0;
     TRY(xuiCodeEditGetCompletionOptions(editor,&automatic,&minimum,&maximum,&delay));
     TRY(xuiCodeEditSetCompletionOptions(editor,o->completion,minimum,maximum,delay));

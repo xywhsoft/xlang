@@ -1,3 +1,5 @@
+#include "ui/debug_view.h"
+#include "ui/profile_view.h"
 #include "ui/native_edit_view.h"
 #include "ui/symbol_rename_view.h"
 #include "ui/association_view.h"
@@ -193,7 +195,7 @@ void xideAppDestroy(xide_app* app)
 #if XIDE_ENABLE_C_LSP
  xideCLanguageViewDestroy(app); xideCCompletionViewDestroy(app);
 #endif
- xideCompletionViewDestroy(app); xideLanguageViewDestroy(app); xideToolchainViewDestroy(app); xideFileChangesViewDestroy(app); xideRecoveryViewDestroy(app); xideFontViewDestroy(app); xideGotoViewDestroy(app); xideTemplateViewDestroy(app); xideRenameViewDestroy(app); xideResourceViewDestroy(app); xideReferencesViewDestroy(app); xideConfigurationViewDestroy(app); xideTaskViewDestroy(app); xideWorkspaceViewDestroy(app); xideWorkspaceClear(&app->workspaceModel); free(app->selectedProject); app->selectedProject=NULL;
+ xideCompletionViewDestroy(app); xideLanguageViewDestroy(app); xideToolchainViewDestroy(app); xideFileChangesViewDestroy(app); xideRecoveryViewDestroy(app); xideFontViewDestroy(app); xideGotoViewDestroy(app); xideTemplateViewDestroy(app); xideRenameViewDestroy(app); xideResourceViewDestroy(app); xideReferencesViewDestroy(app); xideConfigurationViewDestroy(app); xideProfileDestroy(app); xideDebugDestroy(app); xideTaskViewDestroy(app); xideWorkspaceViewDestroy(app); xideWorkspaceClear(&app->workspaceModel); free(app->selectedProject); app->selectedProject=NULL;
     if (app->codeFont && app->codeFont != app->uiFont) app->proxy.fontDestroy(&app->proxy, app->codeFont);
     if (app->documentFont && app->documentFont!=app->uiFont && app->documentFont!=app->codeFont) app->proxy.fontDestroy(&app->proxy,app->documentFont);
     if (app->uiFont) app->proxy.fontDestroy(&app->proxy, app->uiFont);
@@ -287,7 +289,7 @@ static int frame(void* user)
         app->viewportWidth = width; app->viewportHeight = height;
         TRY(xuiInputViewport(app->context, (float)width, (float)height));
     }
-    TRY(xidePlatformHandleInput(app)); TRY(xuiDispatchPendingEvents(app->context)); xideFormViewsPoll(app); xideFileDialogPoll(app); xideMessagePoll(app); xideSettingsViewPoll(app); xideEditorPoll(app); xideFileSyncPoll(app); xideFileChangesViewPoll(app); xideTaskViewPoll(app); xideLanguageViewPoll(app);
+    TRY(xidePlatformHandleInput(app)); TRY(xuiDispatchPendingEvents(app->context)); xideFormViewsPoll(app); xideFileDialogPoll(app); xideMessagePoll(app); xideSettingsViewPoll(app); xideEditorPoll(app); xideFileSyncPoll(app); xideFileChangesViewPoll(app); xideTaskViewPoll(app); xideDebugPoll(app); xideProfilePoll(app); xideLanguageViewPoll(app);
 #if XIDE_ENABLE_C_LSP
  xideCLanguageViewPoll(app);
 #endif
@@ -319,6 +321,8 @@ static int frame(void* user)
     TRY(xideDpiSurfacePresent(app->dpiProxy,app->target,xgeGetWidth(),xgeGetHeight()));
     ++app->frames;
     int taskDone=(!app->waitTask || xideTaskViewSettled(app)) && !xideRecoveryViewBusy(app) && xideFileSyncSettled(app) && xideCatalogViewSettled(app);
+    if(app->profileSmoke && !xideProfileSmokeFrame(app))taskDone=0;
+    if(app->debugSmoke && !xideDebugSmokeFrame(app))taskDone=0;
     if(app->waitTask && app->taskStartMs && GetTickCount64()-app->taskStartMs>30000) { app->taskExit=1; taskDone=1; }
     if (app->maxFrames > 0 && app->frames >= app->maxFrames && taskDone && app->screenshot) TRY(xideAppCapture(app,app->screenshot));
     TRY_XGE(xgeEnd());

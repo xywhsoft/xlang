@@ -59,8 +59,8 @@ typedef struct xide_fold_gutter {
 
 enum xide_window_id {
     XIDE_COMMANDS, XIDE_WORKSPACE, XIDE_PROPERTIES, XIDE_HOME,
-    XIDE_HELP, XIDE_PROBLEMS, XIDE_OUTPUT, XIDE_TERMINAL, XIDE_TASKS, XIDE_OUTLINE, XIDE_USAGES, XIDE_CALLS,
-    XIDE_FORM_TOOLBOX, XIDE_FORM_TREE, XIDE_FORM_PROPERTIES, XIDE_WINDOW_COUNT
+    XIDE_HELP, XIDE_PROBLEMS, XIDE_OUTPUT, XIDE_TERMINAL, XIDE_TASKS, XIDE_OUTLINE, XIDE_USAGES, XIDE_DEBUG, XIDE_CALLS,
+    XIDE_FORM_TOOLBOX, XIDE_FORM_TREE, XIDE_FORM_PROPERTIES, XIDE_PROFILE, XIDE_WINDOW_COUNT
 };
 enum xide_layout_preference { XIDE_LAYOUT_AUTO, XIDE_LAYOUT_PIN_UI, XIDE_LAYOUT_PIN_CODE };
 enum xide_layout_mode { XIDE_LAYOUT_CODE, XIDE_LAYOUT_UI, XIDE_LAYOUT_MODE_COUNT };
@@ -97,6 +97,10 @@ typedef struct xide_app {
     xide_import_view* importView;
     xide_rename_view* renameView;
     xide_tasks* tasks; xide_task_view* taskView;
+    struct xide_debug* debug;
+    int debugSmoke;
+    struct xide_profile* profile;
+    const char* profileSmoke;
     xide_main_toolbar* mainToolbar;
     xvalue* executionTarget; uint64_t executionRevision;
     const char *compilerPath,*configurationId,*settingsPath,*cServerPath;

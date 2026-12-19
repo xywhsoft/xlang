@@ -1,3 +1,5 @@
+#include "ui/debug_view.h"
+#include "ui/profile_view.h"
 #include "ui/import_view.h"
 #include "platform/dpi_proxy.h"
 #include "ui/template_view.h"
@@ -40,8 +42,8 @@
 
 static const int windowActions[]={XIDE_ACTION_VIEW_COMMANDS,XIDE_ACTION_VIEW_WORKSPACE,XIDE_ACTION_VIEW_PROPERTIES,
     XIDE_ACTION_VIEW_HOME,XIDE_ACTION_VIEW_HELP,XIDE_ACTION_VIEW_PROBLEMS,XIDE_ACTION_VIEW_OUTPUT,
-    XIDE_ACTION_VIEW_TERMINAL,XIDE_ACTION_VIEW_TASKS,XIDE_ACTION_VIEW_OUTLINE,XIDE_ACTION_VIEW_USAGES,XIDE_ACTION_VIEW_CALLS,
-    XIDE_ACTION_VIEW_FORM_TOOLBOX,XIDE_ACTION_VIEW_FORM_TREE,XIDE_ACTION_VIEW_FORM_PROPERTIES};
+    XIDE_ACTION_VIEW_TERMINAL,XIDE_ACTION_VIEW_TASKS,XIDE_ACTION_VIEW_OUTLINE,XIDE_ACTION_VIEW_USAGES,XIDE_ACTION_VIEW_DEBUG,XIDE_ACTION_VIEW_CALLS,
+    XIDE_ACTION_VIEW_FORM_TOOLBOX,XIDE_ACTION_VIEW_FORM_TREE,XIDE_ACTION_VIEW_FORM_PROPERTIES,XIDE_ACTION_VIEW_PROFILE};
 _Static_assert(sizeof(windowActions)/sizeof(windowActions[0])==XIDE_WINDOW_COUNT,"Every Dock window needs a View action");
 int xideWorkbenchWindowAction(int window) { return window>=0 && window<XIDE_WINDOW_COUNT ? windowActions[window]:0; }
 int xideWorkbenchWindowForAction(int action) {
@@ -137,7 +139,16 @@ int xideWorkbenchToggleWindow(xide_app* app,int id)
     if(visible<0) return XUI_ERROR_INVALID_ARGUMENT;
     if(visible) return xuiDockPanelHideWindow(app->dock,app->windows[id]);
     if(id==XIDE_HOME) return xideWorkbenchShowHome(app);
-    if(id>=XIDE_FORM_TOOLBOX) {
+    if(id==XIDE_PROFILE) {
+        pane=dockedPane(app,XIDE_HOME);
+        if(app->activeDocument && app->activeDocument->window>=0) {
+            xui_dock_window_info_t info={.iSize=sizeof(info)};
+            if(xuiDockPanelGetWindowInfo(app->dock,app->activeDocument->window,&info)==XUI_OK &&
+                info.iState==XUI_DOCK_PANEL_WINDOW_DOCKED) pane=info.iPane;
+        }
+        if(pane>=0) TRY(xuiDockPanelDockWindowToPane(app->dock,app->windows[id],pane));
+        else TRY(xuiDockPanelDockWindow(app->dock,app->windows[id],XUI_DOCK_PANEL_REGION_DOCUMENT,XUI_DOCK_PANEL_SIDE_FILL,0,&pane));
+    } else if(id>=XIDE_FORM_TOOLBOX) {
         TRY(dockFormWindow(app,id,&pane));
     } else if(id==XIDE_COMMANDS) {
         TRY(xuiDockPanelDockWindow(app->dock,app->windows[id],XUI_DOCK_PANEL_REGION_LEFT,XUI_DOCK_PANEL_SIDE_FILL,0,&pane));
@@ -203,10 +214,10 @@ static int createChrome(xide_app* app)
         XIDE_ACTION_VIEW_FORM_TOOLBOX,XIDE_ACTION_VIEW_FORM_TREE,XIDE_ACTION_VIEW_FORM_PROPERTIES,0,
         XIDE_ACTION_VIEW_COMMANDS,XIDE_ACTION_VIEW_WORKSPACE,XIDE_ACTION_VIEW_PROPERTIES,0,
         XIDE_ACTION_VIEW_HELP,XIDE_ACTION_VIEW_PROBLEMS,XIDE_ACTION_VIEW_OUTPUT,XIDE_ACTION_VIEW_TERMINAL,
-        XIDE_ACTION_VIEW_TASKS,XIDE_ACTION_VIEW_OUTLINE,XIDE_ACTION_VIEW_USAGES,XIDE_ACTION_VIEW_CALLS,0,
+        XIDE_ACTION_VIEW_TASKS,XIDE_ACTION_VIEW_OUTLINE,XIDE_ACTION_VIEW_USAGES,XIDE_ACTION_VIEW_DEBUG,XIDE_ACTION_VIEW_CALLS,XIDE_ACTION_VIEW_PROFILE,0,
         XIDE_ACTION_VIEW_HOME,0,XIDE_ACTION_RECOVERY,XIDE_ACTION_FILE_CHANGES};
     const int language[]={XIDE_ACTION_LANGUAGE_C,XIDE_ACTION_LANGUAGE_XLANG,XIDE_ACTION_LANGUAGE_JSON,XIDE_ACTION_LANGUAGE_XLON,XIDE_ACTION_LANGUAGE_JSONL,XIDE_ACTION_LANGUAGE_XLONL,XIDE_ACTION_LANGUAGE_TEXT};
-    const int build[]={XIDE_ACTION_BUILD,XIDE_ACTION_RUN,XIDE_ACTION_TEST,0,XIDE_ACTION_STOP,XIDE_ACTION_STOP_ALL,XIDE_ACTION_SHOW_TASKS,XIDE_ACTION_OUTPUT_FOLDER,XIDE_ACTION_OUTPUT_CONTENTS,0,XIDE_ACTION_TARGET_CONFIGURATIONS,XIDE_ACTION_BUILD_FILE,XIDE_ACTION_RUN_FILE,XIDE_ACTION_CLOSE_INPUT};
+    const int build[]={XIDE_ACTION_BUILD,XIDE_ACTION_RUN,XIDE_ACTION_TEST,0,XIDE_ACTION_CLANG_WIN,XIDE_ACTION_CLANG_LINUX,XIDE_ACTION_CLANG_ANDROID,0,XIDE_ACTION_STOP,XIDE_ACTION_STOP_ALL,XIDE_ACTION_SHOW_TASKS,XIDE_ACTION_OUTPUT_FOLDER,XIDE_ACTION_OUTPUT_CONTENTS,0,XIDE_ACTION_TARGET_CONFIGURATIONS,XIDE_ACTION_BUILD_FILE,XIDE_ACTION_RUN_FILE,XIDE_ACTION_CLOSE_INPUT};
     const int tools[]={
 #if XIDE_ENABLE_C_LSP
 XIDE_ACTION_C_SERVER,
@@ -218,6 +229,14 @@ XIDE_ACTION_CHECK_CURRENT,XIDE_ACTION_CHECK_SAVED,XIDE_ACTION_CANCEL_CHECK};
     const int edit[]={XIDE_ACTION_EDITOR_UNDO,XIDE_ACTION_EDITOR_REDO,0,XIDE_ACTION_EDITOR_CUT,XIDE_ACTION_EDITOR_COPY,XIDE_ACTION_EDITOR_PASTE,XIDE_ACTION_EDITOR_SELECT_ALL,XIDE_ACTION_EXPAND_SELECTION,XIDE_ACTION_SHRINK_SELECTION,0,XIDE_ACTION_EDITOR_INDENT,XIDE_ACTION_EDITOR_OUTDENT,XIDE_ACTION_EDITOR_COMMENT,XIDE_ACTION_FORMAT_DOCUMENT,XIDE_ACTION_FORMAT_SELECTION,XIDE_ACTION_QUICK_FIX,0,XIDE_ACTION_EDITOR_FIND,XIDE_ACTION_EDITOR_REPLACE,XIDE_ACTION_EDITOR_GOTO,XIDE_ACTION_EDITOR_COMPLETE,XIDE_ACTION_SIGNATURE,0,XIDE_ACTION_WORKSPACE_SYMBOLS,XIDE_ACTION_DEFINITION,XIDE_ACTION_TYPE_DEFINITION,XIDE_ACTION_IMPLEMENTATION,XIDE_ACTION_FIND_REFERENCES,XIDE_ACTION_CALL_HIERARCHY,XIDE_ACTION_TYPE_HIERARCHY,XIDE_ACTION_HOVER,XIDE_ACTION_RENAME_SYMBOL};
     TRY(addMenu(app,"编辑",edit,sizeof(edit)/sizeof(*edit)));
     TRY(addMenu(app,"构建",build,sizeof(build)/sizeof(*build)));
+    const int debug[]={XIDE_ACTION_DEBUG_START,XIDE_ACTION_DEBUG_JIT,XIDE_ACTION_DEBUG_ATTACH,XIDE_ACTION_DEBUG_PAUSE,XIDE_ACTION_DEBUG_STOP,0,
+        XIDE_ACTION_DEBUG_NEXT,XIDE_ACTION_DEBUG_IN,XIDE_ACTION_DEBUG_OUT,XIDE_ACTION_DEBUG_CURSOR,0,
+        XIDE_ACTION_DEBUG_BREAK,XIDE_ACTION_DEBUG_CLEAR,XIDE_ACTION_DEBUG_WATCH,XIDE_ACTION_VIEW_DEBUG};
+    TRY(addMenu(app,"调试",debug,sizeof(debug)/sizeof(*debug)));
+    const int profile[]={XIDE_ACTION_PROFILE_ALL,XIDE_ACTION_PROFILE_GROUP,XIDE_ACTION_PROFILE_TRACE,
+        XIDE_ACTION_PROFILE_SAMPLE,0,XIDE_ACTION_PROFILE_ADD,XIDE_ACTION_PROFILE_STOP,0,
+        XIDE_ACTION_PROFILE_OPEN,XIDE_ACTION_VIEW_PROFILE};
+    TRY(addMenu(app,"分析",profile,sizeof(profile)/sizeof(*profile)));
     TRY(addMenu(app, "视图", view, sizeof(view)/sizeof(*view)));
     xui_menu_desc_t modes={0};modes.iSize=sizeof(modes);modes.pFont=app->uiFont;modes.pOwner=app->editMenu;
     TRY(xuiMenuCreate(app->context,&app->languageMenu,&modes));TRY(xideActionsMenu(app,app->languageMenu,language,sizeof(language)/sizeof(*language)));
@@ -353,7 +372,7 @@ static int createWorkbench(xide_app* app)
         TRY(xuiWidgetSetLayoutType(app->panels[i],XUI_LAYOUT_MANUAL));
         TRY(xuiWidgetSetLayoutChildrenCallback(app->panels[i],formPanelLayout,NULL));
     }
-    TRY(xideTaskViewCreate(app)); TRY(xideConfigurationViewCreate(app)); TRY(xideReferencesViewCreate(app)); TRY(xideResourceViewCreate(app)); TRY(xideToolchainViewCreate(app)); TRY(xideLanguageViewCreate(app)); TRY(xideCompletionViewCreate(app));
+    TRY(xideProfileCreate(app)); TRY(xideDebugCreate(app)); TRY(xideTaskViewCreate(app)); TRY(xideConfigurationViewCreate(app)); TRY(xideReferencesViewCreate(app)); TRY(xideResourceViewCreate(app)); TRY(xideToolchainViewCreate(app)); TRY(xideLanguageViewCreate(app)); TRY(xideCompletionViewCreate(app));
 #if XIDE_ENABLE_C_LSP
  TRY(xideCCompletionViewCreate(app)); TRY(xideCLanguageViewCreate(app));
 #endif

@@ -27,6 +27,8 @@ static int parseArguments(xide_app* app, int argc, char** argv)
             puts("xlang IDE development workbench\n  [file.c|file.xl|project.xlp|workspace.xlw]  open a build target\n  --size WIDTH HEIGHT  initial window size\n  --dpi-scale N  diagnostic render scale (0.5-8)\n  --frames N  bounded render smoke test\n  --hidden    hide this program's smoke-test window\n  --screenshot PATH.png  capture the final bounded frame\n  --workspace PATH.xlw  open a workspace\n  --project PATH.xlp    open a standalone project\n  --open-file PATH  open an editable UTF-8 file\n  --select-project ID   initially selected project\n  --catalog PATH.json  use an explicit command catalog\n  --command ID         initially selected command help\n  --help-chapter N      initially scroll to a help chapter (0-based)\n  --command-search TEXT filter command catalog\n  --compiler PATH.exe  select xlang toolchain\n" XIDE_C_SERVER_HELP "  --settings PATH.json  use an explicit preferences file\n  --session-root PATH  isolate session and recovery storage\n  --diagnostic-root PATH  isolate fatal error reports\n  --no-session         disable session restore and persistence\n  --no-auto-diagnostics use explicit xlang checks\n  --configuration ID   select project build configuration\n  --show-settings open unified settings\n  --font-settings open diagnostic code font preferences\n  --ui-font-settings open interface font preferences\n  --recovery-manager open session and recovery manager\n  --edit-configurations open selected project configuration editor\n  --task build|run|build-file|run-file|test  start a task\n  --wait-task          wait up to 30s before bounded render exits\n  --theme classic-light|graphite-dark|warm-white|ocean"); return 1;
         }
         if (!strcmp(argv[i], "--hidden")) app->hidden = 1;
+        else if (!strcmp(argv[i],"--profile-smoke") && i+1<argc) app->profileSmoke=argv[++i];
+        else if (!strcmp(argv[i],"--debug-smoke")) app->debugSmoke=1;
         else if(!strcmp(argv[i],"--dpi-scale") && i+1<argc) { char* end; float scale=strtof(argv[++i],&end); if(*end || !isfinite(scale) || scale<0.5f || scale>8) return -1; app->dpiOverride=scale; }
         else if (!strcmp(argv[i], "--size") && i + 2 < argc) { char* end; long width=strtol(argv[++i],&end,10); if(*end || width<640 || width>7680) return -1; long height=strtol(argv[++i],&end,10); if(*end || height<480 || height>4320) return -1; app->viewportWidth=(int)width; app->viewportHeight=(int)height; app->windowSizeExplicit=1; }
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) {
@@ -73,6 +75,8 @@ static int parseArguments(xide_app* app, int argc, char** argv)
         } else return -1;
     }
     if ((app->hidden || app->screenshot) && app->maxFrames == 0) return -1;
+    if(app->profileSmoke && (!app->hidden || !app->maxFrames || !app->initialFile || !app->noSession || app->debugSmoke)) return -1;
+    if(app->debugSmoke && (!app->hidden || !app->maxFrames || !app->initialFile || !app->noSession)) return -1;
     if(app->workspacePath && app->projectPath) return -1;
     if(app->waitTask && (!app->initialTask || !app->maxFrames)) return -1;
     return 0;
