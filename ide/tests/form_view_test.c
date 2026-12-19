@@ -1287,7 +1287,7 @@ static int runWindowProject(xide_app* app, const char* directory, const char* co
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget, Surface\nfrom \"./WindowForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(800),c_int(480),\"Window F5 regression\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\ntry\n"
-        " auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
+        " auto ui=xui.create()\n try\n"
         "  assert xge.begin()==0\n  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n"
         "  ui.setViewportSize(c_int(800),c_int(480))\n  auto bounds=xui.Rect()\n"
         "  bounds.fW=c_int(800)\n  bounds.fH=c_int(480)\n  assert root.setRect(bounds)==0\n"
@@ -1330,7 +1330,7 @@ static int runWindowProject(xide_app* app, const char* directory, const char* co
         "  third.setMaximized(c_int(0))\n  assert ui.layout()==0\n"
         "  assert third.getWorldRect().fX==501 and third.getWorldRect().fW==280, \"runtime restore bounds\"\n"
         "  assert xge.nativeEnd()==0\n  println(\"FORM_F5_NATIVE_EVENT\")\n"
-        " finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
+        " finally\n  ui.close()\n end\nfinally\n xge.unit()\nend\n";
     char* form=xidePathResolve(directory,"WindowForm.xform.json");
     char* entry=xidePathResolve(directory,"window-main.xl");
     char* manifest=xidePathResolve(directory,"WindowTest.xlp");
@@ -1353,7 +1353,7 @@ static int runListProject(xide_app* app, const char* directory, const char* comp
     static const char program[]=
         "import xge\nimport xui\nfrom \"./ListForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(800),c_int(480),\"ListView F5 regression\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\ntry\n"
-        " auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
+        " auto ui=xui.create()\n try\n"
         "  assert xge.begin()==0\n  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n"
         "  ui.setViewportSize(c_int(800),c_int(480))\n  auto bounds=xui.Rect()\n"
         "  bounds.fW=c_int(800)\n  bounds.fH=c_int(480)\n  assert root.setRect(bounds)==0\n"
@@ -1382,7 +1382,7 @@ static int runListProject(xide_app* app, const char* directory, const char* comp
         "  assert ui.dispatchPendingEvents()==0\n"
         "  assert (form.control_label1.getText() as string)==\"List callback\", \"native selection event\"\n"
         "  assert xge.nativeEnd()==0\n  println(\"FORM_F5_NATIVE_EVENT\")\n"
-        " finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
+        " finally\n  ui.close()\n end\nfinally\n xge.unit()\nend\n";
     char* form=xidePathResolve(directory,"ListForm.xform.json");
     char* entry=xidePathResolve(directory,"list-main.xl");
     char* manifest=xidePathResolve(directory,"ListTest.xlp");
@@ -1420,14 +1420,14 @@ static int runFormProject(xide_app* app, const char* directory, const char* comp
         " assert ui.dispatchPendingEvents()==0\n assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0\n"
         " assert ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(800),c_int(480),\"Form F5 regression\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\ntry\n"
-        " auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n Font? font=null\n try\n"
+        " auto ui=xui.create()\n Font? font=null\n try\n"
         "  assert xge.begin()==0, \"offscreen frame\"\n"
         "  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n"
         "  ui.setViewportSize(c_int(800),c_int(480))\n"
         "  auto bounds=xui.Rect()\n  bounds.fW=c_int(800)\n  bounds.fH=c_int(480)\n"
         "  assert root.setRect(bounds)==0\n"
         "  auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "  auto normal=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "  auto normal=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "  font=normal\n  ui.setDefaultFont(normal)\n  auto form=buildForm(ui,root)\n"
         "  assert form.control_separator1.getLineStyle()==c_int(2), \"separator descriptor\"\n"
         "  assert form.control_scrollBar1.getPage()==c_float(17), \"scroll bar descriptor\"\n"
@@ -1457,7 +1457,7 @@ static int runFormProject(xide_app* app, const char* directory, const char* comp
         "  assert (gridKey as string)==\"notes_key\", \"column details form persisted to runtime\"\n"
         "  assert (form.control_button1.getText() as string)==\"F5 design\", \"updated design property\"\n"
         "  auto attached=form.control_button1.getFont() as Font\n"
-        "  assert proxy.fontMetrics(attached).fLineHeight>proxy.fontMetrics(normal).fLineHeight, \"native font\"\n"
+        "  assert xui.fontMetrics(attached).fLineHeight>xui.fontMetrics(normal).fLineHeight, \"native font\"\n"
         "  attached.close()\n"
         "  assert ui.layout()==0, \"native XUI layout\"\n"
         "  auto tree=form.control_tree1\n"
@@ -1482,7 +1482,7 @@ static int runFormProject(xide_app* app, const char* directory, const char* comp
         "  auto frameChild=form.control_frameChild.getWorldRect()\n"
         "  assert frameChild.fX==c_float(682) and frameChild.fY==c_float(166), \"scroll frame viewport child\"\n"
         "  assert form.control_scrollView1.getBackgroundColor()==c_uint(0xEEF6FCFF), \"scroll view style\"\n"
-        "  auto surface=proxy.createSurfaceRGBA(c_int(800),c_int(480),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))\n"
+        "  auto surface=ui.createSurfaceRGBA(c_int(800),c_int(480),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))\n"
         "  try\n   ui.render(surface)\n  finally\n   surface.close()\n  end\n"
         "  auto combined=body.getCellRect(c_int(0),c_int(0))\n"
         "  assert combined.fW>c_float(200), \"native merged cells\"\n"
@@ -1541,7 +1541,7 @@ static int runFormProject(xide_app* app, const char* directory, const char* comp
         "  clickSectionPart(ui,accordion,accordion.getHeaderRect(c_int(1)))\n"
         "  assert (sections.control_sectionChild.getText() as string)==\"Section callback\", \"typed accordion event\"\n"
         "  assert xge.nativeEnd()==0\n  println(\"FORM_F5_NATIVE_EVENT\")\n"
-        " finally\n  ui.close()\n  if font!=null then\n   auto loaded=font as Font\n   loaded.close()\n  end\n  proxy.close()\n end\n"
+        " finally\n  ui.close()\n  if font!=null then\n   auto loaded=font as Font\n   loaded.close()\n  end\n end\n"
         "finally\n xge.unit()\nend\n";
     static const char handler[] =
         "import xui\nfrom \"./ButtonForm.designer.xl\" import FormControls\n"
@@ -1979,7 +1979,7 @@ static int runDockProject(xide_app* app, const char* directory, const char* comp
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./DockForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(800),c_int(480),\"DockPanel F5 regression\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
         " xge.run(func() as c_int\n"
-        " auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
+        " auto ui=xui.create()\n try\n"
         "  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n"
         "  ui.setViewportSize(c_int(800),c_int(480))\n  auto bounds=xui.Rect()\n"
         "  bounds.fW=c_int(800)\n  bounds.fH=c_int(480)\n  assert root.setRect(bounds)==0\n"
@@ -2016,7 +2016,7 @@ static int runDockProject(xide_app* app, const char* directory, const char* comp
         "  auto label=form.control_label1.getWorldRect()\n  auto parent=client.getWorldRect()\n"
         "  assert label.fX>=parent.fX and label.fX+label.fW<=parent.fX+parent.fW, \"native dock child host\"\n"
         "  println(\"FORM_F5_NATIVE_DOCK\")\n"
-        " finally\n  ui.close()\n  proxy.close()\n end\n"
+        " finally\n  ui.close()\n end\n"
         " return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char* form=xidePathResolve(directory,"DockForm.xform.json");
     char* entry=xidePathResolve(directory,"dock-main.xl");
@@ -2791,7 +2791,7 @@ static int runDisplayProject(xide_app* app, const char* directory, const char* c
         "import xge\nimport xui\nfrom xui import Surface\nfrom \"./DisplayForm.events.g.xl\" import buildForm\n"
         "extern \"xuiQrCodeSetValue\" @header(\"xge3_runtime.h\") @no_raise @c_cstr(1) func tryQrValue(xui.Widget qr,string value) as c_int\n"
         "xge.init(c_int(800),c_int(480),\"Display F5 regression\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(480)\n"
         "   assert root.setRect(bounds)==0\n   root.setLayoutType(xui.XUI_LAYOUT_MANUAL)\n"
@@ -2832,12 +2832,12 @@ static int runDisplayProject(xide_app* app, const char* directory, const char* c
         "   assert penEnabled==1 and penWidth==4 and penColor==c_uint(0x148A7BFF), \"canvas pen\"\n"
         "   assert drawing.getDrawCount()>=13, \"canvas replay\"\n"
         "   auto target=drawing.getSurface()\n   try\n    auto pixels=Buffer()\n    assert pixels.resize(320*240*4)\n"
-        "    proxy.readSurfaceRGBA(target,pixels)\n    auto rgba=pixels.hex()\n"
+        "    xui.readSurfaceRGBA(target,pixels)\n    auto rgba=pixels.hex()\n"
         "    assert string.slice(rgba,0,8)==\"102031ff\", \"canvas clear region pixels\"\n"
         "    auto red=(40*320+30)*8\n    assert string.slice(rgba,red,8)==\"e03021ff\", \"canvas placed rectangle pixels\"\n"
         "    auto circle=(100*320+154)*8\n    assert string.slice(rgba,circle,8)==\"31514aff\", \"canvas moved outline pixels\"\n"
         "   finally\n    target.close()\n   end\n"
-        "   println(\"FORM_F5_NATIVE_DISPLAY\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_DISPLAY\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char* form=xidePathResolve(directory,"DisplayForm.xform.json");
     char* entry=xidePathResolve(directory,"display-main.xl");
@@ -3045,7 +3045,7 @@ static int runScalarCanvasProject(xide_app *app, const char *directory, const ch
     static const char program[]=
         "import xge\nimport xui\nfrom \"./ScalarForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(800),c_int(480),\"Scalar canvas F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(480)\n"
         "   assert root.setRect(bounds)==0\n   root.setLayoutType(xui.XUI_LAYOUT_MANUAL)\n"
@@ -3062,7 +3062,7 @@ static int runScalarCanvasProject(xide_app *app, const char *directory, const ch
         "   assert ui.inputPointerMove(sx,ey,c_uint(1))==0 and ui.dispatchPendingEvents()==0\n"
         "   assert ui.inputPointerUp(sx,ey,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\n"
         "   assert (label.getText() as string)==\"Range handler\", \"RangeSlider typed callback\"\n"
-        "   println(\"FORM_F5_SCALAR_CANVAS\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_SCALAR_CANVAS\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"ScalarForm.xform.json");
     char *entry=xidePathResolve(directory,"scalar-main.xl");
@@ -3444,7 +3444,7 @@ static int runChartProject(xide_app* app, const char* directory, const char* com
         "from \"./ImportedChartMarkers.events.g.xl\" import buildForm as buildLegacyMarkers\n"
         "from \"./ImportedChartBar.events.g.xl\" import buildForm as buildLegacyBar\n"
         "xge.init(c_int(800),c_int(480),\"Chart F5 regression\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(480)\n"
         "   assert root.setRect(bounds)==0\n   root.setLayoutType(xui.XUI_LAYOUT_MANUAL)\n"
@@ -3483,7 +3483,7 @@ static int runChartProject(xide_app* app, const char* directory, const char* com
         "   assert barHit.iPart==1 and barHit.iSeries==0 and barHit.iItem==0, \"legacy bar grew past its original value of 8\"\n"
         "   println(\"FORM_F5_CHART_POINT_DRAG\")\n"
         "   println(\"FORM_F5_NATIVE_CHART_SYMBOLS\")\n"
-        "   println(\"FORM_F5_NATIVE_CHART\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_CHART\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char* form=xidePathResolve(directory,"ChartForm.xform.json");
     char* imported=xidePathResolve(directory,"ImportedChartMarkers.xform.json");
@@ -3702,7 +3702,7 @@ static int runBarsProject(xide_app* app, const char* directory, const char* comp
         " assert ui.dispatchPendingEvents()==0 and ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0\n"
         " assert ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(800),c_int(480),\"Toolbar and StatusBar F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(480)\n"
         "   assert root.setRect(bounds)==0\n   root.setLayoutType(xui.XUI_LAYOUT_MANUAL)\n"
@@ -3720,7 +3720,7 @@ static int runBarsProject(xide_app* app, const char* directory, const char* comp
         "   assert statusMetrics.fProgressHeight==9 and statusMetrics.fTopBorderWidth==2 and statusColors.iProgressFillColor==c_uint(0x2D857FFF), \"status metrics and colors\"\n"
         "   click(ui,tools,rect)\n   assert tools.getItemChecked(c_int(0))==0 and (form.control_label1.getText() as string)==\"工具栏回调\", \"toolbar native callback\"\n"
         "   click(ui,status,status.getItemRect(c_int(0)))\n   assert (form.control_label1.getText() as string)==\"状态栏回调\", \"status native callback\"\n"
-        "   println(\"FORM_F5_NATIVE_BARS\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_BARS\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char* form=xidePathResolve(directory,"BarForm.xform.json");
     char* entry=xidePathResolve(directory,"bars-main.xl");
@@ -4065,23 +4065,23 @@ static int runMenusProject(xide_app* app, const char* directory, const char* com
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font,Menu\nfrom \"./MenuForm.events.g.xl\" import buildForm\n"
         "from \"./ImportedMenu.events.g.xl\" import buildForm as importMenu\n"
-        "func familyHeight(xui.Proxy proxy,Font? font) as c_float\n"
+        "func familyHeight(Font? font) as c_float\n"
         " assert font!=null\n auto face=font as Font\n auto height=c_float(0)\n"
-        " try\n  height=proxy.fontMetrics(face).fLineHeight\n finally\n  face.close()\n end\n return height\nend\n"
+        " try\n  height=xui.fontMetrics(face).fLineHeight\n finally\n  face.close()\n end\n return height\nend\n"
         "func checkDropdown(Menu menu,c_int paddingX,c_int paddingY,c_uint border)\n"
         " auto metrics=menu.getMetrics()\n auto colors=menu.getColors()\n auto first=menu.getItemRect(c_int(0))\n"
         " assert metrics.fPaddingX==c_float(paddingX) and metrics.fPaddingY==c_float(paddingY) and metrics.fMinWidth==c_float(168)\n"
         " assert first.fX==paddingX and first.fY==paddingY and first.fH==26\n"
         " assert colors.iBorderColor==border and colors.iPanelColor==c_uint(0xFAFDFFFF)\nend\n"
         "xge.init(c_int(800),c_int(480),\"Menus F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(480)\n"
         "   assert root.setRect(bounds)==0\n   root.setLayoutType(xui.XUI_LAYOUT_MANUAL)\n"
         "   auto form=buildForm(ui,root,\".\")\n   assert ui.layout()==0\n   auto bar=form.control_menuBar1\n   auto menu=form.control_menu1\n"
-        "   auto expectedBar=familyHeight(proxy,proxy.loadFont(\"menu-typeface.ttf\",c_float(21),c_uint(xui.XUI_FONT_FORMAT_TTF)))\n"
-        "   auto expectedMenu=familyHeight(proxy,proxy.loadFont(\"menu-typeface.ttf\",c_float(25),c_uint(xui.XUI_FONT_FORMAT_TTF)))\n"
-        "   assert expectedMenu>expectedBar and familyHeight(proxy,bar.getFont())==expectedBar and familyHeight(proxy,menu.getFont())==expectedMenu\n"
+        "   auto expectedBar=familyHeight(ui.loadFont(\"menu-typeface.ttf\",c_float(21),c_uint(xui.XUI_FONT_FORMAT_TTF)))\n"
+        "   auto expectedMenu=familyHeight(ui.loadFont(\"menu-typeface.ttf\",c_float(25),c_uint(xui.XUI_FONT_FORMAT_TTF)))\n"
+        "   assert expectedMenu>expectedBar and familyHeight(bar.getFont())==expectedBar and familyHeight(menu.getFont())==expectedMenu\n"
         "   assert bar.getItemCount()==3 and bar.getOpenIndex()==-1 and menu.isOpen()==0, \"closed runtime startup\"\n"
         "   auto title,flags,code,key,dropdown,rect=bar.getItem(c_int(0))\n"
         "   assert (title as string)==\"文件 | 项目\" and flags==1 and code==1 and key==70, \"menu bar title and mnemonic\"\n"
@@ -4090,13 +4090,13 @@ static int runMenusProject(xide_app* app, const char* directory, const char* com
         "   assert ui.inputPointerDown(c_int(65),c_int(45),c_int(1),c_uint(1))==0 and ui.dispatchPendingEvents()==0\n"
         "   assert ui.inputPointerUp(c_int(65),c_int(45),c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\n"
         "   assert bar.getOpenIndex()==0, \"pointer opens menu bar dropdown\"\n   auto file=dropdown as Menu\n"
-        "   assert familyHeight(proxy,file.getFont())==expectedBar, \"menu bar dropdown uses authored font\"\n"
+        "   assert familyHeight(file.getFont())==expectedBar, \"menu bar dropdown uses authored font\"\n"
         "   checkDropdown(file,c_int(16),c_int(6),c_uint(0x395C78FF))\n"
         "   auto recent,shortcut,kind,state,command,icon,child=file.getItem(c_int(2))\n"
         "   assert (recent as string)==\"Recent\" and kind==4 and command==103, \"menu bar submenu metadata\"\n"
         "   assert file.setHoverIndex(c_int(2))==0 and file.commitHover()==0, \"open menu bar submenu\"\n"
         "   auto recentMenu=child as Menu\n   assert recentMenu.isOpen()!=0, \"menu bar submenu is open\"\n"
-        "   assert familyHeight(proxy,recentMenu.getFont())==expectedBar, \"menu bar nested font\"\n"
+        "   assert familyHeight(recentMenu.getFont())==expectedBar, \"menu bar nested font\"\n"
         "   checkDropdown(recentMenu,c_int(16),c_int(6),c_uint(0x395C78FF))\n"
         "   auto dropdownPalette=recentMenu.getColors()\n"
         "   assert dropdownPalette.iHoverColor==c_uint(0xD3E8B2FF) and dropdownPalette.iTextColor==c_uint(0x26384AFF)\n"
@@ -4110,13 +4110,13 @@ static int runMenusProject(xide_app* app, const char* directory, const char* com
         "   auto more,moreKey,moreKind,moreState,moreCommand,moreIcon,sub=menu.getItem(c_int(5))\n"
         "   assert menu.setHoverIndex(c_int(5))==0 and menu.commitHover()==0, \"open popup submenu\"\n"
         "   auto moreMenu=sub as Menu\n   assert moreMenu.isOpen()!=0, \"popup submenu is open\"\n"
-        "   assert familyHeight(proxy,moreMenu.getFont())==expectedMenu, \"standalone submenu uses authored font\"\n"
+        "   assert familyHeight(moreMenu.getFont())==expectedMenu, \"standalone submenu uses authored font\"\n"
         "   assert moreMenu.getMetrics().fPaddingX==c_float(11) and moreMenu.getColors().iPanelColor==c_uint(0xE6F6E2FF)\n"
         "   auto caption,accelerator,t,s,v,g,nested=moreMenu.getItem(c_int(0))\n"
         "   assert (caption as string)==\"最近 | 文件\" and (accelerator as string)==\"Ctrl+Shift+R\" and v==905, \"popup command text and shortcut\"\n"
         "   auto actions,actionKey,actionKind,actionFlags,actionCode,actionIcon,actionMenu=moreMenu.getItem(c_int(2))\n"
         "   assert (actions as string)==\"Actions\" and moreMenu.setHoverIndex(c_int(2))==0 and moreMenu.commitHover()==0\n"
-        "   auto deep=actionMenu as Menu\n   assert deep.isOpen()!=0 and familyHeight(proxy,deep.getFont())==expectedMenu\n"
+        "   auto deep=actionMenu as Menu\n   assert deep.isOpen()!=0 and familyHeight(deep.getFont())==expectedMenu\n"
         "   auto row=deep.getItemRect(c_int(0))\n"
         "   assert row.fX==11 and row.fY==7 and row.fH==28 and deep.getColors().iPanelColor==c_uint(0xE6F6E2FF), \"deep submenu appearance and geometry\"\n"
         "   assert deep.setHoverIndex(c_int(0))==0 and deep.commitHover()==xui.XUI_EVENT_DISPATCH_STOP, \"commit deep popup command\"\n"
@@ -4149,11 +4149,11 @@ static int runMenusProject(xide_app* app, const char* directory, const char* com
         "   auto legacyBranch=legacySub as Menu\n   auto legacyRow=legacyBranch.getItemRect(c_int(0))\n"
         "   assert legacyBranch.isOpen()!=0 and legacyRow.fX==9 and legacyRow.fY==7 and legacyRow.fH==30\n"
         "   assert legacyBranch.getColors().iPanelColor==c_uint(0xFDECCDFF)\n"
-        "   auto expectedLegacy=familyHeight(proxy,proxy.loadFont(\"menu-typeface.ttf\",c_float(22),c_uint(xui.XUI_FONT_FORMAT_TTF)))\n"
-        "   assert familyHeight(proxy,legacyBranch.getFont())==expectedLegacy\n"
+        "   auto expectedLegacy=familyHeight(ui.loadFont(\"menu-typeface.ttf\",c_float(22),c_uint(xui.XUI_FONT_FORMAT_TTF)))\n"
+        "   assert familyHeight(legacyBranch.getFont())==expectedLegacy\n"
         "   println(\"FORM_F5_MENUBAR_DROPDOWN_STYLE\")\n"
         "   println(\"FORM_F5_SUBMENU_APPEARANCE\")\n"
-        "   println(\"FORM_F5_NATIVE_MENUS\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_MENUS\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char* form=xidePathResolve(directory,"MenuForm.xform.json");
     char* imported=xidePathResolve(directory,"ImportedMenu.xform.json");
@@ -4457,7 +4457,7 @@ static int runPopupProject(xide_app* app, const char* directory, const char* com
         "extern \"xuiLabelGetText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func popupLabelText(Widget label) as string?\n"
         "extern \"xuiLabelGetTextColor\" @header(\"xge3_runtime.h\") @no_raise func popupLabelColor(Widget label) as c_uint\n"
         "xge.init(c_int(800),c_int(480),\"Popup F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(480)\n"
         "   assert root.setRect(bounds)==0\n   root.setLayoutType(xui.XUI_LAYOUT_MANUAL)\n"
@@ -4517,7 +4517,7 @@ static int runPopupProject(xide_app* app, const char* directory, const char* com
         "   assert imported.control_popup5.setOpen(c_int(0))==0\n"
         "   println(\"FORM_F5_POPUP_OWNER_STATE\")\n"
         "   println(\"FORM_F5_POPUP_CONTENT_LAYOUT\")\n"
-        "   println(\"FORM_F5_NATIVE_POPUP\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_POPUP\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char* form=xidePathResolve(directory,"PopupForm.xform.json");
     char* imported=xidePathResolve(directory,"ImportedPopup.xform.json");
@@ -4905,7 +4905,7 @@ static int runNotificationProject(xide_app* app,const char* directory,const char
         " assert card.getStateId()==c_uint(41)\n"
         " assert card.getCacheStateCount()==1 and card.getCacheStateId(c_int(0))==c_uint(41), \"Toast cache state\"\nend\n"
         "xge.init(c_int(800),c_int(480),\"Notifications F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(480)\n   assert root.setRect(bounds)==0\n"
         "   auto form=buildForm(ui,root,\".\")\n   assert ui.layout()==0\n"
@@ -4929,9 +4929,9 @@ static int runNotificationProject(xide_app* app,const char* directory,const char
 #ifdef XUI_CACHE_DRAW_UNCACHED
         "   auto sampleCard=toast.itemWidget(c_int(0)) as Widget\n"
         "   auto cardRect=sampleCard.getWorldRect()\n"
-        "   auto frame=proxy.createSurfaceRGBA(c_int(800),c_int(480),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))\n"
+        "   auto frame=ui.createSurfaceRGBA(c_int(800),c_int(480),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))\n"
         "   try\n    ui.render(frame)\n    assert sampleCard.getCacheSurface(c_uint(41))==null\n"
-        "    auto pixels=Buffer()\n    assert pixels.resize(800*480*4)\n    proxy.readSurfaceRGBA(frame,pixels)\n"
+        "    auto pixels=Buffer()\n    assert pixels.resize(800*480*4)\n    xui.readSurfaceRGBA(frame,pixels)\n"
         "    auto rgba=pixels.hex()\n"
         "    auto pixel=(c_int(cardRect.fY+40)*800+c_int(cardRect.fX+cardRect.fW-26))*8\n"
         "    assert string.slice(rgba,pixel,8)==\"203e3fff\", \"uncached Toast card rendered into target\"\n"
@@ -4944,7 +4944,7 @@ static int runNotificationProject(xide_app* app,const char* directory,const char
         "   auto active=toast.itemWidget(c_int(0)) as Widget\n   click(ui,active)\n   assert ui.update(c_float(0.016))==0\n"
         "   assert toast.activeCount()==0 and (clickMark.getText() as string)==\"clicked\", \"active card received its callback\"\n"
         "   assert (form.control_label1.getText() as string)==\"通知已点按\", \"typed toast close callback\"\n"
-        "   println(\"FORM_F5_NATIVE_NOTIFICATIONS\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_NOTIFICATIONS\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char* form=xidePathResolve(directory,"NotificationForm.xform.json");
     char* entry=xidePathResolve(directory,"notification-main.xl");
@@ -5186,7 +5186,7 @@ static int runMsgBoxProject(xide_app* app,const char* directory,const char* comp
         " assert ui.inputPointerDown(x,y,c_int(1),c_uint(1))==0 and ui.dispatchPendingEvents()==0\n"
         " assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(800),c_int(480),\"MsgBox F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(480)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root,\".\")\n   assert ui.layout()==0\n"
@@ -5210,7 +5210,7 @@ static int runMsgBoxProject(xide_app* app,const char* directory,const char* comp
         "   assert (buttonText(later) as string)==\"稍后再做\" and buttonRole(later)==0, \"renamed preset\"\n"
         "   click(ui,later)\n   assert preset.isOpen()==0 and preset.result()==2, \"preset result\"\n"
         "   assert (form.control_label1.getText() as string)==\"稍后再做\", \"typed preset callback\"\n"
-        "   println(\"FORM_F5_NATIVE_MSGBOX\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_MSGBOX\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"MsgBoxForm.xform.json"), *entry=xidePathResolve(directory,"msgbox-main.xl"),
         *manifest=xidePathResolve(directory,"MsgBoxTest.xlp");
@@ -5492,7 +5492,7 @@ static int runFileDialogProject(xide_app* app,const char* directory,const char* 
         " assert ui.inputPointerDown(x,y,c_int(1),c_uint(1))==0 and ui.dispatchPendingEvents()==0\n"
         " assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(800),c_int(520),\"FileDialog F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(520))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(520)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   auto dialog=form.control_fileDialog1\n"
@@ -5538,7 +5538,7 @@ static int runFileDialogProject(xide_app* app,const char* directory,const char* 
         "   form.show_fileDialog3()\n   assert ui.layout()==0 and save.isOpen()==1\n"
         "   click(ui,save.okButton() as Widget)\n"
         "   assert save.result()==1 and string.endsWith(save.resultPath() as string,\"export.txt\"), \"save mode initial name\"\n"
-        "   println(\"FORM_F5_NATIVE_FILE_DIALOG\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_FILE_DIALOG\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"FileDialogForm.xform.json"),*entry=xidePathResolve(directory,"file-dialog-main.xl"),
         *manifest=xidePathResolve(directory,"FileDialogTest.xlp");
@@ -5885,7 +5885,7 @@ static int runAdvancedInputProject(xide_app *app,const char *directory,const cha
         "extern \"xuiWindowSetOpen\" @header(\"xge3_runtime.h\") @no_raise func closeInputWindow(Widget window,c_int open) as c_int\n"
         "extern \"xuiInputGetMenuTitle\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func inputMenuTitle(Widget input,c_int command) as string?\n"
         "xge.init(c_int(800),c_int(520),\"Advanced Inputs F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(520))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(520)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -5931,7 +5931,7 @@ static int runAdvancedInputProject(xide_app *app,const char *directory,const cha
         "   editor.setSelection(c_int(0),c_int(0))\n"
         "   assert ui.setFocusWidget(editor)==0 and ui.inputText(c_uint(90))==0 and ui.dispatchPendingEvents()==0\n"
         "   assert (editor.getText() as string)==\"Zalpha\\n中文 alpha\\n末行\" and (form.control_label1.getText() as string)==\"正文事件\", \"native text input and event\"\n"
-        "   println(\"FORM_F5_NATIVE_INPUTS\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_INPUTS\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"InputForm.xform.json"),*entry=xidePathResolve(directory,"advanced-inputs-main.xl"),
         *manifest=xidePathResolve(directory,"AdvancedInputsTest.xlp");
@@ -6287,7 +6287,7 @@ static int runNavigationProject(xide_app *app,const char *directory,const char *
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./NavigationForm.events.g.xl\" import buildForm\n"
         "from \"./SectionForm.events.g.xl\" import buildForm as buildSections\n"
         "xge.init(c_int(800),c_int(520),\"Navigation F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(520))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(520)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -6333,7 +6333,7 @@ static int runNavigationProject(xide_app *app,const char *directory,const char *
         "   auto groupParent=sections.control_sectionChild.getParent() as Widget\n"
         "   assert tabParent.getWorldRect().fY==(tabs.getPageWidget(c_int(0)) as Widget).getWorldRect().fY\n"
         "   assert groupParent.getWorldRect().fY==(accordion.getClientWidget(c_int(0)) as Widget).getWorldRect().fY\n"
-        "   println(\"FORM_F5_NATIVE_NAVIGATION\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_NAVIGATION\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"NavigationForm.xform.json"),*sections=xidePathResolve(directory,"SectionForm.xform.json"),
         *entry=xidePathResolve(directory,"navigation-main.xl"),
@@ -6623,7 +6623,7 @@ static int runPickersProject(xide_app *app,uid_context *registry,const char *dir
         " assert ui.inputPointerDown(x,y,c_int(1),c_uint(1))==0 and ui.dispatchPendingEvents()==0\n"
         " assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(800),c_int(540),\"Pickers F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   ui.setViewportSize(c_int(800),c_int(540))\n   checkStartup(ui)\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
@@ -6650,7 +6650,7 @@ static int runPickersProject(xide_app *app,uid_context *registry,const char *dir
         "   end\n"
         "   auto changedStart,changedEnd=date.getRangeValue()\n"
         "   assert (changedStart!=first or changedEnd!=last) and (form.control_label1.getText() as string)==\"日期事件\", \"native calendar callback\"\n"
-        "   println(\"FORM_F5_NATIVE_PICKERS\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_PICKERS\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"PickerForm.xform.json"),*startup=xidePathResolve(directory,"PickerStartup.xform.json"),
         *entry=xidePathResolve(directory,"pickers-main.xl"),
@@ -7329,7 +7329,7 @@ static int runCascaderProject(xide_app *app,const char *directory,const char *co
         " assert ui.inputPointerDown(x,y,c_int(1),c_uint(1))==0 and ui.dispatchPendingEvents()==0\n"
         " assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(800),c_int(540),\"Cascader F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -7370,7 +7370,7 @@ static int runCascaderProject(xide_app *app,const char *directory,const char *co
         "   clickAt(ui,(control.getPanelWidget() as Widget).getWorldRect(),control.getItemRect(c_int(2),c_int(3)))\n"
         "   clickAt(ui,(control.getPanelWidget() as Widget).getWorldRect(),control.getItemRect(c_int(3),c_int(4)))\n"
         "   assert control.getSelectedLeaf()==4 and (form.control_label1.getText() as string)==\"选择事件\", \"native path callback\"\n"
-        "   println(\"FORM_F5_NATIVE_CASCADER\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_CASCADER\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"CascaderForm.xform.json"),*entry=xidePathResolve(directory,"cascader-main.xl"),
         *manifest=xidePathResolve(directory,"CascaderTest.xlp");
@@ -7749,7 +7749,7 @@ static int runComboProject(xide_app *app,const char *directory,const char *compi
         " assert ui.inputPointerDown(x,y,c_int(1),c_uint(1))==0 and ui.dispatchPendingEvents()==0\n"
         " assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(800),c_int(540),\"ComboBox F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -7789,7 +7789,7 @@ static int runComboProject(xide_app *app,const char *directory,const char *compi
         "   assert lastTitle==\"Item 3\" and lastValue==2 and lastEnabled==1 and lastSeparator==0, \"legacy default third option stays enabled\"\n"
         "   assert legacyFallback.getSelected()==2 and legacyFallback.getSelectedValue()==2, \"legacy fallback preserves the configured value\"\n"
         "   assert imported.control_comboBox2.getItemCount()==0, \"explicitly empty legacy ComboBox stays empty\"\n"
-        "   println(\"FORM_F5_NATIVE_COMBO\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_COMBO\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"ComboForm.xform.json"),*imported=xidePathResolve(directory,"导入 组合框.xform.json"),
         *entry=xidePathResolve(directory,"combo-main.xl"),
@@ -8100,7 +8100,7 @@ static int runSelectionProject(xide_app *app,const char *directory,const char *c
         " assert ui.inputPointerDown(x,y,c_int(1),c_uint(1))==0 and ui.dispatchPendingEvents()==0\n"
         " assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(800),c_int(540),\"Selection F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -8162,7 +8162,7 @@ static int runSelectionProject(xide_app *app,const char *directory,const char *c
         "   assert (ui.getFocusWidget() as Widget)==afterGroup\n"
         "   key(ui,xui.XUI_KEY_TAB,c_uint(xui.XUI_MOD_SHIFT))\n   assert (ui.getFocusWidget() as Widget)==eligible\n"
         "   println(\"FORM_F5_NATIVE_RADIO_TAB_POLICY\")\n"
-        "   println(\"FORM_F5_NATIVE_SELECTION\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_SELECTION\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"SelectionForm.xform.json"),*entry=xidePathResolve(directory,"selection-main.xl"),
         *manifest=xidePathResolve(directory,"SelectionTest.xlp");
@@ -8495,7 +8495,7 @@ static int runMessageProject(xide_app *app,const char *directory,const char *com
     static const char program[]=
         "import xge\nimport xui\nfrom \"./MessageForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(800),c_int(540),\"MessageList F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -8525,7 +8525,7 @@ static int runMessageProject(xide_app *app,const char *directory,const char *com
         "   assert ui.inputPointerDown(x,y,c_int(1),c_uint(1))==0 and ui.dispatchPendingEvents()==0\n"
         "   assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\n"
         "   assert messages.getSelected()==1 and (form.control_label1.getText() as string)==\"收到消息事件\", \"native click and typed callback\"\n"
-        "   println(\"FORM_F5_NATIVE_MESSAGES\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_MESSAGES\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"MessageForm.xform.json"),*entry=xidePathResolve(directory,"messages-main.xl"),
         *manifest=xidePathResolve(directory,"MessagesTest.xlp");
@@ -8827,7 +8827,7 @@ static int runTimelineProject(xide_app *app,const char *directory,const char *co
         " assert ui.inputPointerDown(x,y,c_int(1),c_uint(1))==0 and ui.dispatchPendingEvents()==0\n"
         " assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0 and ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(800),c_int(540),\"TimeLineView F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -8851,7 +8851,7 @@ static int runTimelineProject(xide_app *app,const char *directory,const char *co
         "   assert timeline.getCurrentFrame()==20 and (form.control_label1.getText() as string)==\"播放头事件\", \"native ruler and typed event\"\n"
         "   clickAt(ui,timeline,c_float(116+11*18+6)-offsetX,c_float(83))\n"
         "   assert (form.control_label2.getText() as string)==\"选区事件\" and (form.control_label3.getText() as string)==\"点击事件\", \"native selection and click callbacks\"\n"
-        "   println(\"FORM_F5_NATIVE_TIMELINE\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_TIMELINE\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"TimelineForm.xform.json"),*entry=xidePathResolve(directory,"timeline-main.xl");
     char *manifest=xidePathResolve(directory,"TimelineTest.xlp");
@@ -9439,7 +9439,7 @@ static int runPropertyGridProject(xide_app *app,const char *directory,const char
         "  end\n  row=row+c_int(1)\n end\n"
         " return c_int(-1)\nend\n"
         "xge.init(c_int(800),c_int(540),\"PropertyGrid F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -9538,7 +9538,7 @@ static int runPropertyGridProject(xide_app *app,const char *directory,const char
         "   assert (migrated.getValue(memo) as string)==replacement and migrated.beginEdit(memo)>0\n"
         "   assert (draftText(editor) as string)==replacement and migrated.endEdit(c_int(0))>0\n"
         "   println(\"FORM_F5_PROPERTY_GRID_TEXT_LIMITS\")\n"
-        "   println(\"FORM_F5_NATIVE_PROPERTY_GRID\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_PROPERTY_GRID\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"PropertyForm.xform.json"),*entry=xidePathResolve(directory,"property-main.xl");
     char *imported=xidePathResolve(directory,"ImportedPropertyGrid.xform.json");
@@ -9718,7 +9718,7 @@ static int runTerminalProject(xide_app *app,const char *directory,const char *co
     static const char program[]=
         "import xge\nimport xui\nfrom \"./TerminalForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(800),c_int(540),\"Terminal F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n   auto term=form.control_terminal1\n"
@@ -9741,7 +9741,7 @@ static int runTerminalProject(xide_app *app,const char *directory,const char *co
         "   assert term.write(b\"\\x1b]0;F5 Terminal\\x07\")==0, \"queue terminal title\"\n"
         "   assert term.flush()==0, \"flush terminal title\"\n"
         "   assert (form.control_label1.getText() as string)==\"尺寸已改变\" and (form.control_label2.getText() as string)==\"标题已改变\", \"native terminal callbacks\"\n"
-        "   println(\"FORM_F5_NATIVE_TERMINAL\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_TERMINAL\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"TerminalForm.xform.json"),*entry=xidePathResolve(directory,"terminal-main.xl");
     char *manifest=xidePathResolve(directory,"TerminalTest.xlp");
@@ -9928,11 +9928,11 @@ static int runMarkdownProject(xide_app *app,const char *directory,const char *co
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Document, Font\nfrom \"./MarkdownForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(900),c_int(540),\"Markdown F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(900),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(900)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   auto normal=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   auto normal=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "   font=normal\n   ui.setDefaultFont(normal)\n   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
         "   auto reader=form.control_documentView1\n   auto editor=form.control_documentEditor1\n"
         "   assert reader.mode()==xui.XUI_DOC_VISUAL and editor.mode()==xui.XUI_DOC_SOURCE_TEXT and editor.readOnly()==1, \"authored modes and readonly\"\n"
@@ -9964,7 +9964,7 @@ static int runMarkdownProject(xide_app *app,const char *directory,const char *co
         "    assert editModel.revision()>revision, \"editable retained document\"\n"
         "   finally\n    editModel.close()\n    readModel.close()\n   end\n"
         "   println(\"FORM_F5_NATIVE_MARKDOWN\")\n  finally\n   ui.close()\n"
-        "   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"MarkdownForm.xform.json"),*entry=xidePathResolve(directory,"markdown-main.xl");
     char *manifest=xidePathResolve(directory,"MarkdownTest.xlp");
@@ -10336,11 +10336,11 @@ static int runCodeEditProject(xide_app *app,const char *directory,const char *co
         "extern \"xuiWindowIsOpen\" @header(\"xge3_runtime.h\") @no_raise func isFindOpen(Widget window) as c_int\n"
         "extern \"xuiWindowSetOpen\" @header(\"xge3_runtime.h\") @no_raise func setFindOpen(Widget window,c_int open) as c_int\n"
         "xge.init(c_int(900),c_int(540),\"CodeEdit F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(900),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(900)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   auto normal=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   auto normal=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "   font=normal\n   ui.setDefaultFont(normal)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0, \"CodeEdit layout\"\n   auto code=form.control_codeEdit1\n"
         "   auto defaultNumbers,defaultMarkers,defaultFolds,defaultDiagnostics=form.control_codeEdit2.getDefaultMargins()\n"
@@ -10387,7 +10387,7 @@ static int runCodeEditProject(xide_app *app,const char *directory,const char *co
         "   auto redoAnchor,redoCaret=selection.getRange()\n"
         "   assert redoAnchor==tail+3 and redoCaret==redoAnchor and content.getLength()==redoCaret, \"CodeEdit redo caret\"\n"
         "   println(\"FORM_F5_NATIVE_CODE_EDIT\")\n  finally\n   ui.close()\n"
-        "   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"CodeEditForm.xform.json"),*entry=xidePathResolve(directory,"code-edit-main.xl");
     char *manifest=xidePathResolve(directory,"CodeEditTest.xlp");
@@ -10703,11 +10703,11 @@ static int runGameProject(xide_app *app,const char *directory,const char *compil
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font,Surface\nfrom \"./GameForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(900),c_int(540),\"Game controls F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(900),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(900)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   auto normal=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   auto normal=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "   font=normal\n   ui.setDefaultFont(normal)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0, \"game canvas layout\"\n"
         "   auto stick=form.control_virtualJoystick1\n"
@@ -10718,7 +10718,7 @@ static int runGameProject(xide_app *app,const char *directory,const char *compil
         "   (joystickImage as Surface).close()\n"
         "   auto grid=form.control_inventoryGrid1\n"
         "   auto inventoryFont=grid.getFont() as Font\n"
-        "   try\n    assert proxy.fontMetrics(inventoryFont).fAscent>proxy.fontMetrics(normal).fAscent, \"inventory font size\"\n"
+        "   try\n    assert xui.fontMetrics(inventoryFont).fAscent>xui.fontMetrics(normal).fAscent, \"inventory font size\"\n"
         "   finally\n    inventoryFont.close()\n   end\n"
         "   auto slot,text,key=grid.getSlotContent(c_int(1))\n"
         "   assert slot.iSlotId==53 and slot.iItemId==2147483647 and slot.iCount==7 and slot.iMaxCount==20, \"moved slot settings\"\n"
@@ -10742,7 +10742,7 @@ static int runGameProject(xide_app *app,const char *directory,const char *compil
         "   assert ui.inputKeyDown(c_int(0x102),c_uint(0))==0 and ui.dispatchPendingEvents()==0\n"
         "   assert (form.control_label1.getText() as string)==\"物品已激活\", \"inventory activation callback\"\n"
         "   println(\"FORM_F5_NATIVE_GAME_CONTROLS\")\n  finally\n   ui.close()\n"
-        "   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"GameForm.xform.json"),*entry=xidePathResolve(directory,"game-main.xl");
     char *manifest=xidePathResolve(directory,"GameTest.xlp");
@@ -11056,11 +11056,11 @@ static int runFlowProject(xide_app *app,const char *directory,const char *compil
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font\nfrom \"./FlowGraphForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(900),c_int(540),\"FlowGraph F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(900),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(900)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   auto normal=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   auto normal=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "   font=normal\n   ui.setDefaultFont(normal)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0, \"flow canvas layout\"\n"
         "   auto flow=form.control_flowGraph1.getGraph()\n   auto sample=form.control_flowGraph2.getGraph()\n"
@@ -11081,7 +11081,7 @@ static int runFlowProject(xide_app *app,const char *directory,const char *compil
         "    assert values[\"active\"]==true and values[\"names\"][1]==\"内容 | 二\", \"typed configuration\"\n"
         "    assert flow.getNodeDiagnosticCount(\"source\")==1 and flow.getViewport().fZoom>c_float(1.1), \"diagnostic and zoom\"\n"
         "    println(\"FORM_F5_NATIVE_FLOW_GRAPH\")\n   finally\n    sample.close()\n    flow.close()\n   end\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"FlowGraphForm.xform.json"),*entry=xidePathResolve(directory,"flow-main.xl");
     char *manifest=xidePathResolve(directory,"FlowGraphTest.xlp");
@@ -11477,11 +11477,11 @@ static int runWorkflowProject(xide_app *app,const char *directory,const char *co
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font\nfrom \"./WorkflowForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(900),c_int(540),\"Workflow F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(900),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(900)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   auto normal=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   auto normal=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "   font=normal\n   ui.setDefaultFont(normal)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0, \"workflow layout\"\n"
         "   auto work=form.control_workflow1.getWorkflow()\n   auto sample=form.control_workflow2.getWorkflow()\n"
@@ -11509,7 +11509,7 @@ static int runWorkflowProject(xide_app *app,const char *directory,const char *co
         "    auto severity,diagnosticCode,diagnosticMessage,diagnosticNode,diagnosticEdge,diagnosticPath=graph.getDiagnostic(graph.diagnosticCount-c_int(1))\n"
         "    assert (diagnosticCode as string)==\"authored.check\" and (diagnosticMessage as string)==\"核对流程配置\", \"edited diagnostic\"\n"
         "    println(\"FORM_F5_NATIVE_WORKFLOW\")\n   finally\n    sampleGraph.close()\n    graph.close()\n    sample.close()\n    work.close()\n   end\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"WorkflowForm.xform.json"),*entry=xidePathResolve(directory,"workflow-main.xl");
     char *manifest=xidePathResolve(directory,"WorkflowTest.xlp");
@@ -12310,11 +12310,11 @@ static int runLayoutProject(xide_app *app,const char *directory,const char *comp
         "from \"./ScrollViewport.events.g.xl\" import buildForm as buildScrollViewport\n"
         "from \"./StartupVisibility.events.g.xl\" import buildForm as buildStartupVisibility\n"
         "xge.init(c_int(1280),c_int(540),\"Native Layout F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(1280),c_int(540))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(1280)\n   rect.fH=c_int(540)\n   assert root.setRect(rect)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   auto normal=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   auto normal=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "   font=normal\n   ui.setDefaultFont(normal)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0, \"native form layout\"\n"
         "   auto panel=form.control_panel1.getClientWidget() as Widget\n"
@@ -12403,7 +12403,7 @@ static int runLayoutProject(xide_app *app,const char *directory,const char *comp
         "   assert visibility.control_slider1.getEffectiveEnabled()==0\n"
         "   println(\"FORM_F5_STARTUP_ENABLED\")\n"
         "   println(\"FORM_F5_NATIVE_LAYOUT\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"LayoutForm.xform.json"),*entry=xidePathResolve(directory,"layout-main.xl");
     char *legacy=xidePathResolve(directory,"ImportedLayout.xform.json");
@@ -12803,7 +12803,7 @@ static int runTrackOrderProject(xide_app *app,const char *directory,const char *
         "from \"./AutomaticTracks.events.g.xl\" import buildForm as buildAutomatic\n"
         "from \"./TrackStructure.events.g.xl\" import buildForm as buildStructure\n"
         "xge.init(c_int(800),c_int(520),\"Table track order F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(520))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(800)\n   rect.fH=c_int(520)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -12840,7 +12840,7 @@ static int runTrackOrderProject(xide_app *app,const char *directory,const char *
         "   assert moved.getLayout().iTableColumn==1 and anchor.getLayout().iTableColumn==2, \"moved column indices\"\n"
         "   assert moved.getLayout().iTableRow==1 and anchor.getLayout().iTableRow==1, \"moved row indices\"\n"
         "   assert moved.getRect().fX<anchor.getRect().fX and moved.getRect().fY==anchor.getRect().fY and cross.getRect().fW>anchor.getRect().fW\n"
-        "   println(\"FORM_F5_TABLE_TRACK_ORDER\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_TABLE_TRACK_ORDER\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"TrackOrderForm.xform.json"),*entry=xidePathResolve(directory,"track-order-main.xl");
     char *baseline=xidePathResolve(directory,"TrackOrderBefore.xform.json");
@@ -12980,7 +12980,7 @@ static int runUIDesignShellProject(xide_app *app,const char *directory,const cha
         "from \"./Aliases.events.g.xl\" import buildForm as buildAliases\n"
         "from \"./copies/Ported.events.g.xl\" import buildForm as buildPorted\n"
         "xge.init(c_int(1000),c_int(600),\"UIDesign project import\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(1000),c_int(600))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(1000)\n   rect.fH=c_int(600)\n   assert root.setRect(rect)==0\n"
         "   auto imported=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -13008,7 +13008,7 @@ static int runUIDesignShellProject(xide_app *app,const char *directory,const cha
         "   auto aliases=buildAliases(ui,aliasRoot)\n   assert ui.layout()==0\n"
         "   assert (aliases.control_btnHello.getText() as string)==\"运行事件 / Click me\"\n"
         "   println(\"FORM_F5_UIDESIGN_SHELL_IMPORT\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
+        "  finally\n   ui.close()\n  end\n  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"ShellForm.xform.json"),*preview=xidePathResolve(directory,"PreviewForm.xform.json");
     char *aliases=xidePathResolve(directory,"Aliases.xform.json"),*ported=xidePathResolve(directory,"copies/Ported.xform.json");
     char *entry=xidePathResolve(directory,"shell-import-main.xl"),*manifest=xidePathResolve(directory,"ShellImport.xlp");
@@ -13349,7 +13349,7 @@ static int runSpacingProject(xide_app *app,const char *directory,const char *com
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./SpacingForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(1000),c_int(600),\"Canvas spacing F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(1000),c_int(600))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(1000)\n   rect.fH=c_int(600)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -13378,7 +13378,7 @@ static int runSpacingProject(xide_app *app,const char *directory,const char *com
         "   println(\"FORM_F5_LEAF_PADDING\")\n"
         "   println(\"FORM_F5_CHILD_MARGINS\")\n"
         "   println(\"FORM_F5_NATIVE_CANVAS_SPACING\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"SpacingForm.xform.json");
     char *entry=xidePathResolve(directory,"spacing-main.xl"),*manifest=xidePathResolve(directory,"SpacingTest.xlp");
@@ -14465,7 +14465,7 @@ static int runChildPlacementProject(xide_app *app,const char *directory,const ch
         "  auto button=child as Widget\n  assert (placementButtonText(button) as string)==name, name\n  child=button.getNextSibling()\n end\n"
         " assert child==null\nend\n"
         "xge.init(c_int(1000),c_int(600),\"Canvas placement F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(1000),c_int(600))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(1000)\n   rect.fH=c_int(600)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -14536,7 +14536,7 @@ static int runChildPlacementProject(xide_app *app,const char *directory,const ch
         "   assert sizing.control_gridSized.getWorldRect().fW==56 and sizing.control_overlaySized.getWorldRect().fW==62\n"
         "   println(\"FORM_F5_MANAGED_CHILD_SIZING\")\n"
         "   println(\"FORM_F5_NATIVE_CHILD_PLACEMENT\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"PlacementForm.xform.json");
     char *entry=xidePathResolve(directory,"placement-main.xl"),*manifest=xidePathResolve(directory,"PlacementTest.xlp");
@@ -14797,7 +14797,7 @@ static int runCanvasClipboardProject(xide_app *app,const char *directory,const c
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./ClipboardForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(1000),c_int(600),\"Clipboard F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0, \"clipboard root\"\n"
         "   ui.setViewportSize(c_int(1000),c_int(600))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(1000)\n   rect.fH=c_int(600)\n   assert root.setRect(rect)==0, \"root bounds\"\n"
@@ -14825,7 +14825,7 @@ static int runCanvasClipboardProject(xide_app *app,const char *directory,const c
         "   auto pastedOverlay=form.control_button6.getRect()\n"
         "   assert form.control_button6.getFlowMode()==xui.XUI_FLOW_ABSOLUTE and pastedOverlay.fX==34 and pastedOverlay.fY==48, \"pasted overlay position\"\n"
         "   println(\"FORM_F5_NATIVE_CLIPBOARD\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"target/ClipboardForm.xform.json");
     char *entry=xidePathResolve(directory,"target/clipboard-main.xl");
@@ -14988,7 +14988,7 @@ static int runCanvasArrangeProject(xide_app *app,const char *directory,const cha
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./ArrangeForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(1000),c_int(600),\"Arrange F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(1000),c_int(600))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(1000)\n   rect.fH=c_int(600)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -15003,7 +15003,7 @@ static int runCanvasArrangeProject(xide_app *app,const char *directory,const cha
         "   assert top.fX==expected.fX and top.fY==expected.fY and top.fW==expected.fW, \"stacked hit order\"\n"
         "   assert form.control_button6.getLayout().iZIndex==2, \"authored z index\"\n"
         "   println(\"FORM_F5_NATIVE_ARRANGE\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"ArrangeForm.xform.json");
     char *entry=xidePathResolve(directory,"arrange-main.xl"),*manifest=xidePathResolve(directory,"ArrangeTest.xlp");
@@ -15218,7 +15218,7 @@ static int runCanvasStackingProject(xide_app *app,const char *directory,const ch
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./StackingForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(1000),c_int(600),\"Stacking F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(1000),c_int(600))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(1000)\n   rect.fH=c_int(600)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -15245,7 +15245,7 @@ static int runCanvasStackingProject(xide_app *app,const char *directory,const ch
         "   assert form.control_rowHidden.getVisible()==0, \"startup visibility remains authored\"\n"
         "   println(\"FORM_F5_MANAGED_STACKING\")\n"
         "   println(\"FORM_F5_NATIVE_STACKING\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"StackingForm.xform.json");
     char *entry=xidePathResolve(directory,"stacking-main.xl"),*manifest=xidePathResolve(directory,"StackingTest.xlp");
@@ -16172,12 +16172,12 @@ static int runCommonProject(xide_app *app,const char *directory,const char *comp
         "extern \"xuiGetFocusWidget\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"owner_view\",0) func focusedWidget(Context ui) as Widget?\n"
         "extern \"xuiButtonGetText\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"cstring\") func focusedCaption(Widget control) as string?\n"
         "xge.init(c_int(960),c_int(650),\"Common Form F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? defaultFont=null\n  Font? namedFont=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? defaultFont=null\n  Font? namedFont=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(960)\n   rect.fH=c_int(650)\n   assert root.setRect(rect)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   defaultFont=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(defaultFont)\n"
-        "   auto named=proxy.loadFont(\"fonts/sample.ttf\",c_float(34),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   defaultFont=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(defaultFont)\n"
+        "   auto named=ui.loadFont(\"fonts/sample.ttf\",c_float(34),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "   namedFont=named\n   ui.registerFont(\"FormDemo\",named)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0, \"common form layout\"\n"
         "   Widget button=form.control_button1\n"
@@ -16202,9 +16202,9 @@ static int runCommonProject(xide_app *app,const char *directory,const char *comp
         "   assert labelPolicy.iPolicy==xui.XUI_CACHE_POLICY_SELF and labelPolicy.iFlags==6, \"pinned label inherits native paint and clear flag\"\n"
         "   Widget budgetWidget=form.control_widget1\n   auto budgetPolicy=budgetWidget.getCachePolicy()\n"
         "   assert budgetPolicy.iPolicy==xui.XUI_CACHE_POLICY_SELF and budgetPolicy.iMaxBytes==64, \"authored per-widget cache limit\"\n"
-        "   auto frame=proxy.createSurfaceRGBA(c_int(960),c_int(650),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))\n"
+        "   auto frame=ui.createSurfaceRGBA(c_int(960),c_int(650),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))\n"
         "   try\n    ui.render(frame)\n    assert budgetWidget.getCacheSurface(c_uint(0))==null\n"
-        "    auto pixels=Buffer()\n    assert pixels.resize(960*650*4)\n    proxy.readSurfaceRGBA(frame,pixels)\n"
+        "    auto pixels=Buffer()\n    assert pixels.resize(960*650*4)\n    xui.readSurfaceRGBA(frame,pixels)\n"
         "    auto box=budgetWidget.getWorldRect()\n"
         "    auto pixel=(c_int(box.fY+10)*960+c_int(box.fX+10))*8\n"
         "    assert string.slice(pixels.hex(),pixel,8)==\"1a7bb3ff\", \"budget-only widget is still drawn\"\n"
@@ -16214,16 +16214,16 @@ static int runCommonProject(xide_app *app,const char *directory,const char *comp
         "   assert sparse.getCacheStateCount()==7 and sparse.getCacheStateId(c_int(0))==0 and sparse.getCacheStateId(c_int(1))==1 and sparse.getCacheStateId(c_int(2))==2, \"native cache slots\"\n"
         "   assert sparse.getCacheStateId(c_int(3))==4 and sparse.getCacheStateId(c_int(4))==8 and sparse.getCacheStateId(c_int(5))==16 and sparse.getCacheStateId(c_int(6))==c_uint(0xFFFFFFFF), \"sparse cache state edits\"\n"
         "   auto fileFont=form.control_button1.getFont() as Font\n   auto registered=form.control_label1.getFont() as Font\n"
-        "   auto expected=proxy.loadFont(\"fonts/sample.ttf\",c_float(25),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
-        "   try\n    assert proxy.fontMetrics(fileFont).fLineHeight==proxy.fontMetrics(expected).fLineHeight, \"file font precedence\"\n"
-        "    assert proxy.fontMetrics(registered).fLineHeight==proxy.fontMetrics(named).fLineHeight, \"registered font\"\n"
+        "   auto expected=ui.loadFont(\"fonts/sample.ttf\",c_float(25),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   try\n    assert xui.fontMetrics(fileFont).fLineHeight==xui.fontMetrics(expected).fLineHeight, \"file font precedence\"\n"
+        "    assert xui.fontMetrics(registered).fLineHeight==xui.fontMetrics(named).fLineHeight, \"registered font\"\n"
         "   finally\n    expected.close()\n    registered.close()\n    fileFont.close()\n   end\n"
         "   auto link=form.control_hyperlink1\n"
         "   auto hostRect=form.control_widget2.getWorldRect()\n   auto linkRect=link.getWorldRect()\n"
         "   assert linkRect.fX==hostRect.fX+20 and linkRect.fY==hostRect.fY+12 and linkRect.fW==214 and linkRect.fH==40, \"Hyperlink shared layout\"\n"
         "   auto linkFont=link.getFont() as Font\n"
-        "   auto expectedLink=proxy.loadFont(\"fonts/sample.ttf\",c_float(27),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
-        "   try\n    assert proxy.fontMetrics(linkFont).fLineHeight==proxy.fontMetrics(expectedLink).fLineHeight, \"Hyperlink file font and live-edited size\"\n"
+        "   auto expectedLink=ui.loadFont(\"fonts/sample.ttf\",c_float(27),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   try\n    assert xui.fontMetrics(linkFont).fLineHeight==xui.fontMetrics(expectedLink).fLineHeight, \"Hyperlink file font and live-edited size\"\n"
         "   finally\n    expectedLink.close()\n    linkFont.close()\n   end\n"
         "   assert (form.control_msgTip1.widget() as Widget).hasStyleClass(\"notice\")==1, \"native manager widget\"\n"
         "   auto tabRoot=ui.widget()\n   assert root.addChild(tabRoot)==0 and tabRoot.setRect(rect)==0\n"
@@ -16306,7 +16306,7 @@ static int runCommonProject(xide_app *app,const char *directory,const char *comp
         "   println(\"FORM_F5_NATIVE_SPLIT_FOCUS\")\n"
         "   println(\"FORM_F5_NATIVE_COMMON\")\n"
         "  finally\n   ui.close()\n   if namedFont!=null then\n    (namedFont as Font).close()\n   end\n"
-        "   if defaultFont!=null then\n    (defaultFont as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "   if defaultFont!=null then\n    (defaultFont as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"CommonForm.xform.json"),*entry=xidePathResolve(directory,"common-main.xl");
     char *manifest=xidePathResolve(directory,"CommonTest.xlp");
@@ -16331,7 +16331,7 @@ static int runCommonCapacityProject(xide_app *app,const char *directory,const ch
         "from \"./LargeCacheForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(720),c_int(540),\"Large Common Form F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\n"
         "try\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n"
         "  try\n   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n"
         "   auto form=buildForm(ui,root)\n"
         "   Widget large=form.control_button1\n"
@@ -16345,7 +16345,7 @@ static int runCommonCapacityProject(xide_app *app,const char *directory,const ch
         "   auto _,_,_,lastType,lastValue,_,_,_=large.getInlineStyleProperty(\"p7f\")\n"
         "   assert lastType==1 and lastValue==1, \"last legacy inline property\"\n"
         "   println(\"FORM_F5_NATIVE_COMMON_ROWS\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\n"
         "finally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"LargeCacheForm.xform.json"),*entry=xidePathResolve(directory,"large-common-main.xl");
@@ -16436,14 +16436,14 @@ static int runWideCacheProject(xide_app *app,const char *directory,const char *c
         "import xge\nimport xui\nfrom xui import Widget\n"
         "from \"./WideCacheForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(720),c_int(540),\"Wide Cache Form F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\n"
-        "try\n xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n"
+        "try\n xge.run(func() as c_int\n  auto ui=xui.create()\n"
         "  try\n   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n"
         "   auto form=buildForm(ui,root)\n   Widget button=form.control_button1\n"
         "   assert button.getCacheStateCount()==8193\n"
         "   assert button.getCacheStateId(c_int(3))==4 and button.getCacheStateId(c_int(1024))==65537\n"
         "   assert button.getCacheStateId(c_int(8192))==c_uint(0xFFFFFFFF)\n"
         "   println(\"FORM_F5_NATIVE_CACHE_SLOT_RANGE\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"WideCacheForm.xform.json"),*entry=xidePathResolve(directory,"wide-cache-main.xl");
     char *manifest=xidePathResolve(directory,"WideCacheTest.xlp");
@@ -16551,7 +16551,7 @@ static int runPreciseSharedProject(xide_app *app,const char *directory,const cha
         "import xge\nimport xui\nfrom xui import Widget\n"
         "from \"./SharedPrecisionForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(720),c_int(540),\"Shared precision F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\n"
-        "try\n xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n"
+        "try\n xge.run(func() as c_int\n  auto ui=xui.create()\n"
         "  try\n   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n"
         "   auto form=buildForm(ui,root)\n   Widget button=form.control_button1\n"
         "   assert button.getTabIndex()==2147483647 and button.getStateId()==c_uint(0xFFFFFFFF)\n"
@@ -16565,7 +16565,7 @@ static int runPreciseSharedProject(xide_app *app,const char *directory,const cha
         "   assert kind==1 and counter==2147483647\n"
         "   assert colorKind==3 and rgba==c_uint(0x89A1C37E)\n"
         "   println(\"FORM_F5_NATIVE_SHARED_PRECISION\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"SharedPrecisionForm.xform.json"),*entry=xidePathResolve(directory,"shared-precision-main.xl");
     char *manifest=xidePathResolve(directory,"SharedPrecisionTest.xlp");
@@ -16749,11 +16749,11 @@ static int runButtonArtworkProject(xide_app *app,const char *directory,const cha
         " assert ui.dispatchPendingEvents()==0\n assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0\n"
         " assert ui.dispatchPendingEvents()==0\nend\n"
         "xge.init(c_int(960),c_int(650),\"Button Art F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(960)\n   rect.fH=c_int(650)\n   assert root.setRect(rect)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   font=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
+        "   font=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
         "   auto form=buildForm(ui,root,\".\")\n   assert ui.layout()==0\n"
         "   auto button=form.control_button1\n"
         "   assert button.getSemantic()==1 and button.getSelectable()==1 and button.isSelected()==1, \"button behavior\"\n"
@@ -16771,7 +16771,7 @@ static int runButtonArtworkProject(xide_app *app,const char *directory,const cha
         "   clickAt(ui,button)\n   assert button.isSelected()==0, \"actual click toggles selection\"\n"
         "   clickAt(ui,form.control_button2)\n   assert form.control_button2.isSelected()==1, \"typed click\"\n"
         "   println(\"FORM_F5_NATIVE_BUTTON\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"ButtonArtForm.xform.json"),*entry=xidePathResolve(directory,"button-main.xl");
     char *manifest=xidePathResolve(directory,"ButtonArtTest.xlp");
@@ -16986,11 +16986,11 @@ static int runSingleInputProject(xide_app *app,const char *directory,const char 
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font, InputDecoration, Surface\nfrom \"./InputForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(960),c_int(650),\"Input F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(960)\n   rect.fH=c_int(650)\n   assert root.setRect(rect)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   font=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
+        "   font=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
         "   auto form=buildForm(ui,root,\".\")\n   assert ui.layout()==0\n   auto input=form.control_input1\n"
         "   assert (input.getPlaceholder() as string)==\"输入金额\" and input.getMaxLength()==30 and input.getTextAlign()==2, \"text settings\"\n"
         "   assert input.isPassword()==1 and input.isReadonly()==0 and input.getError()==1, \"input state\"\n"
@@ -17015,7 +17015,7 @@ static int runSingleInputProject(xide_app *app,const char *directory,const char 
         "   assert ui.dispatchPendingEvents()==0\n   assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0\n"
         "   assert ui.dispatchPendingEvents()==0\n   assert (input.getText() as string)==\"\", \"native clear click\"\n"
         "   println(\"FORM_F5_NATIVE_SINGLE_INPUT\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"InputForm.xform.json"),*entry=xidePathResolve(directory,"input-main.xl");
     char *manifest=xidePathResolve(directory,"InputTest.xlp");
@@ -17168,11 +17168,11 @@ static int runCheckboxProject(xide_app *app,const char *directory,const char *co
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font, Surface\nfrom \"./CheckForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(960),c_int(650),\"CheckBox F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(960)\n   bounds.fH=c_int(650)\n   assert root.setRect(bounds)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   font=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
+        "   font=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
         "   auto form=buildForm(ui,root,\".\")\n   assert ui.layout()==0\n   auto box=form.control_checkBox1\n"
         "   assert box.getChecked()==1 and box.getUseBuiltinAtlas()==0 and box.getTextFlags()==274, \"checkbox state\"\n"
         "   assert box.getIndicatorSize()==c_float(24) and box.getGap()==c_float(12), \"checkbox geometry\"\n"
@@ -17189,7 +17189,7 @@ static int runCheckboxProject(xide_app *app,const char *directory,const char *co
         "   assert ui.dispatchPendingEvents()==0\n   assert ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0\n"
         "   assert ui.dispatchPendingEvents()==0\n   assert box.getChecked()==0, \"actual checkbox click\"\n"
         "   println(\"FORM_F5_NATIVE_CHECKBOX\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"CheckForm.xform.json"),*entry=xidePathResolve(directory,"check-main.xl");
     char *manifest=xidePathResolve(directory,"CheckTest.xlp");
@@ -17337,11 +17337,11 @@ static int runPanelProject(xide_app *app,const char *directory,const char *compi
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font, Surface, Widget\nfrom \"./PanelForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(960),c_int(650),\"Panel F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(960)\n   bounds.fH=c_int(650)\n   assert root.setRect(bounds)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   font=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
+        "   font=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
         "   auto form=buildForm(ui,root,\".\")\n   assert ui.layout()==0\n   auto panel=form.control_panel1\n"
         "   assert (panel.getTitle() as string)==\"分组标题\" and panel.getTitleAlign()==273, \"title and alignment\"\n"
         "   assert panel.getHeaderHeight()==c_float(61) and panel.getHeaderGap()==c_float(9) and panel.getIconSize()==c_float(24), \"panel metrics\"\n"
@@ -17359,7 +17359,7 @@ static int runPanelProject(xide_app *app,const char *directory,const char *compi
         "   auto moved=form.control_label1.getWorldRect()\n"
         "   assert moved.fY==first.fY-c_int(30) and moved.fX==first.fX, \"child follows panel client origin\"\n"
         "   println(\"FORM_F5_NATIVE_PANEL\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"PanelForm.xform.json"),*entry=xidePathResolve(directory,"panel-main.xl");
     char *manifest=xidePathResolve(directory,"PanelTest.xlp");
@@ -17490,11 +17490,11 @@ static int runLabelProject(xide_app *app,const char *directory,const char *compi
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font\nfrom \"./LabelForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(960),c_int(650),\"Label F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(960)\n   bounds.fH=c_int(650)\n   assert root.setRect(bounds)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   font=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
+        "   font=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n   auto label=form.control_label1\n"
         "   assert (label.getText() as string)==\"The quick brown fox 中文 jumps over the dog.\\nSecond paragraph 中文 42.\"\n"
         "   assert label.getTextColor()==c_uint(0x813B97FF) and label.getDisabledTextColor()==c_uint(0x3B7935FF)\n"
@@ -17508,7 +17508,7 @@ static int runLabelProject(xide_app *app,const char *directory,const char *compi
         "   label.setWrapMode(c_int(0))\n   auto unwrapped=label.measureContent(limit)\n"
         "   assert closer.fY>unwrapped.fY+c_float(20)\n"
         "   println(\"FORM_F5_NATIVE_LABEL\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"LabelForm.xform.json"),*entry=xidePathResolve(directory,"label-main.xl");
     char *manifest=xidePathResolve(directory,"LabelTest.xlp");
@@ -18067,7 +18067,7 @@ static int runTableCanvasSelection(xide_app *app,const char *directory,const cha
         "  if part.widgetType().getName()==\"numeric_input\" then\n   return part\n  end\n"
         "  child=part.getNextSibling()\n end\n assert false, \"numeric input part\"\n return grid\nend\n"
         "xge.init(c_int(800),c_int(480),\"Table canvas F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\ntry\n"
-        " auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
+        " auto ui=xui.create()\n try\n"
         "  assert xge.begin()==0\n  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n"
         "  ui.setViewportSize(c_int(800),c_int(480))\n  auto bounds=xui.Rect()\n"
         "  bounds.fW=c_int(800)\n  bounds.fH=c_int(480)\n  assert root.setRect(bounds)==0\n"
@@ -18098,7 +18098,7 @@ static int runTableCanvasSelection(xide_app *app,const char *directory,const cha
         "  assert targetMin==c_float(5) and targetMax==c_float(44), \"only the target uses the scoped limits\"\n"
         "  assert form.control_grid1.endEdit(c_int(0))==c_int(1)\n"
         "  assert xge.nativeEnd()==0\n  println(\"FORM_F5_TABLE_CANVAS_SELECTION\")\n"
-        " finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
+        " finally\n  ui.close()\n end\nfinally\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"TableCanvasForm.xform.json"),*entry=xidePathResolve(directory,"table-canvas-main.xl"),
         *manifest=xidePathResolve(directory,"TableCanvas.xlp");
     xide_project project={0};
@@ -19296,7 +19296,7 @@ static int runTableAssetsProject(xide_app *app,const char *directory,const char 
         "import xge\nimport xui\nfrom xui import TableViewPart\n"
         "from \"./TableAssets.events.g.xl\" import buildForm\n"
         "xge.init(c_int(960),c_int(650),\"Table assets F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(960)\n   bounds.fH=c_int(650)\n   assert root.setRect(bounds)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -19309,12 +19309,12 @@ static int runTableAssetsProject(xide_app *app,const char *directory,const char 
         "    grid.getCell(c_int(0),c_int(1),cell)\n    assert cell.text()==\"原始状态\"\n"
         "    form.control_resourceTable.getCell(c_int(0),c_int(0),cell)\n    auto png=cell.text() as string\n"
         "    assert string.endsWith(png,\"/资源/图案.png\")\n"
-        "    auto image=proxy.loadSurface(png)\n    try\n"
-        "     auto desc=proxy.surfaceDesc(image)\n     assert desc.iWidth==96 and desc.iHeight==56\n"
+        "    auto image=ui.loadSurface(png)\n    try\n"
+        "     auto desc=xui.surfaceDesc(image)\n     assert desc.iWidth==96 and desc.iHeight==56\n"
         "    finally\n     image.close()\n    end\n"
         "   finally\n    cell.close()\n   end\n"
         "   println(\"FORM_F5_NATIVE_TABLE_ASSETS\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"TableAssets.xform.json");
     char *entry=xidePathResolve(directory,"table-assets-main.xl"),*manifest=xidePathResolve(directory,"TableAssets.xlp");
@@ -19451,7 +19451,7 @@ static int runFormAssetRebaseProject(xide_app *app,const char *directory,const c
         "import xge\nimport xui\nfrom xui import TableViewPart\n"
         "from \"./RelocatedForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(800),c_int(520),\"Relocated assets F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(520))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(520)\n   assert root.setRect(bounds)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -19459,13 +19459,13 @@ static int runFormAssetRebaseProject(xide_app *app,const char *directory,const c
         "   auto cell=xui.createTableCell()\n   try\n"
         "    grid.getCell(c_int(0),c_int(0),cell)\n    assert file.readText(cell.text() as string)==\"reference\"\n"
         "    view.getCell(c_int(0),c_int(1),cell)\n"
-        "    auto picture=proxy.loadSurface(cell.text() as string)\n    try\n"
-        "     assert proxy.surfaceDesc(picture).iWidth==4\n    finally\n     picture.close()\n    end\n"
+        "    auto picture=ui.loadSurface(cell.text() as string)\n    try\n"
+        "     assert xui.surfaceDesc(picture).iWidth==4\n    finally\n     picture.close()\n    end\n"
         "    view.getCell(c_int(0),c_int(2),cell)\n    assert cell.text()==\"素材/图案.png\"\n"
         "    auto property=form.control_assetProperties\n    auto path=property.getValue(property.findProperty(\"resource.image\")) as string\n"
-        "    auto asset=proxy.loadSurface(path)\n    try\n     assert proxy.surfaceDesc(asset).iHeight==4\n    finally\n     asset.close()\n    end\n"
+        "    auto asset=ui.loadSurface(path)\n    try\n     assert xui.surfaceDesc(asset).iHeight==4\n    finally\n     asset.close()\n    end\n"
         "   finally\n    cell.close()\n   end\n   println(\"FORM_F5_RELOCATED_GRID_ASSETS\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n  return c_int(1)\n end)\nfinally\n xge.unit()\nend\n";
+        "  finally\n   ui.close()\n  end\n  return c_int(1)\n end)\nfinally\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"副本/子目录/RelocatedForm.xform.json");
     char *entry=xidePathResolve(directory,"副本/子目录/relocated-main.xl"),*manifest=xidePathResolve(directory,"副本/子目录/RelocatedTest.xlp");
     xide_project project={0};
@@ -19814,7 +19814,7 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
         "  table.getCell(c_int(1),c_int(1),cell)\n  assert (cell.text() as string)==expanded\n"
         " finally\n  cell.close()\n end\nend\n"
         "xge.init(c_int(960),c_int(650),\"Table canvas F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(960)\n   bounds.fH=c_int(650)\n   assert root.setRect(bounds)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
@@ -20029,7 +20029,7 @@ static int runTableAuthoringProject(xide_app *app,const char *directory,const ch
         "   println(\"FORM_F5_NATIVE_GRID_ACTIONS\")\n"
         "   println(\"FORM_F5_NATIVE_TABLE_EVENTS\")\n"
         "   println(\"FORM_F5_NATIVE_TABLE_AUTHORING\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"TableAuthorForm.xform.json");
     char *order=xidePathResolve(directory,"TableOrderForm.xform.json");
@@ -20137,13 +20137,13 @@ static int runCopyEditorProject(xide_app *app,const char *directory,const char *
         "import xge\nimport xui\nfrom \"./副本 表格.events.g.xl\" import buildForm\n"
         "extern \"xuiTableGridGetTableView\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"owner_view\",0) func actionGridView(xui.TableGrid grid) as xui.TableView\n"
         "xge.init(c_int(800),c_int(480),\"Copied editor\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\n"
-        "try\n auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
+        "try\n auto ui=xui.create()\n try\n"
         "  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n  ui.setViewportSize(c_int(800),c_int(480))\n"
         "  auto form=buildForm(ui,root)\n  assert ui.layout()==0\n  auto grid=form.control_grid1\n"
         "  assert grid.beginEdit(c_int(0),c_int(0))==1 and grid.isEditing()==0\n"
         "  auto cell=xui.createTableCell()\n  try\n   actionGridView(grid).getCell(c_int(0),c_int(0),cell)\n"
         "   assert cell.text()==\"工作区/项目/脚本.xl | 已选\"\n  finally\n   cell.close()\n  end\n"
-        "  println(\"FORM_F5_COPIED_TABLE_EDITOR\")\n finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
+        "  println(\"FORM_F5_COPIED_TABLE_EDITOR\")\n finally\n  ui.close()\n end\nfinally\n xge.unit()\nend\n";
     char* folder=xidePathResolve(directory,"copies/nested");
     char *form=folder ? xidePathResolve(folder,"副本 表格.xform.json") : NULL,
          *entry=folder ? xidePathResolve(folder,"copy-main.xl") : NULL,
@@ -20573,11 +20573,11 @@ static int runContainerMappingsProject(xide_app *app,const char *directory,const
     static const char programTemplate[]=
         "import xge\nimport xui\nfrom xui import Font, Widget\nfrom \"./ContainersForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(960),c_int(650),\"Containers F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(960)\n   bounds.fH=c_int(650)\n   assert root.setRect(bounds)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   font=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
+        "   font=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
         "   auto split=form.control_split1\n"
         "   assert split.getOrientation()==c_int(0) and split.getPaneCount()==c_int(4)\n"
@@ -20625,7 +20625,7 @@ static int runContainerMappingsProject(xide_app *app,const char *directory,const
         "   assert authored.getSectionId(c_int(1))==c_int(552) and authored.isSectionEnabled(c_int(0))==c_int(0)\n"
         "   assert form.control_accordion3.getSectionCount()==c_int(0)\n"
         "   println(\"FORM_F5_NATIVE_CONTAINER_MAPPINGS\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char program[sizeof(programTemplate)+64];
     int length=snprintf(program,sizeof(program),programTemplate,
@@ -21464,7 +21464,7 @@ static int runDockMoveProject(xide_app *app,const char *directory,const char *co
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./DockMoveForm.events.g.xl\" import buildForm\n"
         "from \"./DockDropForm.events.g.xl\" import buildForm as buildDropForm\n"
         "xge.init(c_int(960),c_int(650),\"Dock move F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(960)\n   rect.fH=c_int(650)\n   assert root.setRect(rect)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n   auto dock=form.control_dock1\n"
@@ -21496,7 +21496,7 @@ static int runDockMoveProject(xide_app *app,const char *directory,const char *co
         "   assert ui.inputPointerMove(x,y,c_uint(0))==0 and ui.inputPointerDown(x,y,c_int(1),c_uint(1))==0\n"
         "   assert ui.dispatchPendingEvents()==0 and ui.inputPointerUp(x,y,c_int(1),c_uint(0))==0\n"
         "   assert ui.dispatchPendingEvents()==0 and (dropped.control_button1.getText() as string)==\"跨容器回调\"\n"
-        "   println(\"FORM_F5_NATIVE_DOCK_MOVE\")\n  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "   println(\"FORM_F5_NATIVE_DOCK_MOVE\")\n  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"DockMoveForm.xform.json"),*dropForm=xidePathResolve(directory,"DockDropForm.xform.json");
     char *entry=xidePathResolve(directory,"dock-move-main.xl"),*manifest=xidePathResolve(directory,"DockMoveTest.xlp");
@@ -21522,7 +21522,7 @@ static int runDockLayoutProject(xide_app *app,const char *directory,const char *
     static const char program[]=
         "import xge\nimport xui\nfrom \"./DockStateForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(960),c_int(650),\"Dock snapshot F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(960)\n   bounds.fH=c_int(650)\n   assert root.setRect(bounds)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n   auto dock=form.control_dock1\n"
@@ -21538,13 +21538,13 @@ static int runDockLayoutProject(xide_app *app,const char *directory,const char *
         "   assert autoHideState==xui.XUI_DOCK_PANEL_WINDOW_AUTO_HIDE and hiddenState==xui.XUI_DOCK_PANEL_WINDOW_HIDDEN\n"
         "   assert (dock.getWindowTitle(c_int(0)) as string)==\"主文档\"\n"
         "   println(\"FORM_F5_NATIVE_DOCK_SNAPSHOT\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
 #undef WINDOW
     static const char authoringProgram[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./DockAuthorForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(960),c_int(650),\"Dock canvas F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(650))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(960)\n   bounds.fH=c_int(650)\n   assert root.setRect(bounds)==0\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n   auto dock=form.control_dock1\n"
@@ -21558,7 +21558,7 @@ static int runDockLayoutProject(xide_app *app,const char *directory,const char *
         "   auto client=dock.getWindowClient(c_int(1)) as Widget\n"
         "   assert client.getFirstChild()!=null\n"
         "   println(\"FORM_F5_NATIVE_DOCK_AUTHORING\")\n"
-        "  finally\n   ui.close()\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     const char *entryText=authored ? authoringProgram : program;
     char *form=xidePathResolve(directory,authored ? "DockAuthorForm.xform.json" : "DockStateForm.xform.json");
@@ -21921,11 +21921,11 @@ static int runPropertyRoutingProject(xide_app *app,const uid_document *model,con
         "import xge\nimport xui\nfrom xui import Document, Font\n"
         "from \"./PropertyRouting.events.g.xl\" import buildForm\n"
         "xge.init(c_int(1000),c_int(600),\"Property editors F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(1000),c_int(600))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(1000)\n   rect.fH=c_int(600)\n   assert root.setRect(rect)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   auto normal=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   auto normal=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "   font=normal\n   ui.setDefaultFont(normal)\n   auto form=buildForm(ui,root)\n"
         "   assert ui.layout()==0, \"complete generated form layout\"\n";
     static const char suffix[]=
@@ -21937,7 +21937,7 @@ static int runPropertyRoutingProject(xide_app *app,const uid_document *model,con
         "    finally\n     initial.close()\n     edited.close()\n    end\n"
         "   finally\n    readDocument.close()\n    editDocument.close()\n   end\n"
         "   println(marker)\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     const int count=uidNodeCount(model);
     size_t capacity=sizeof(prefix)+sizeof(suffix)+(size_t)count*(3*UID_ID_CAPACITY+96)+strlen(marker)+32;
@@ -22091,18 +22091,18 @@ static int runFullTextProject(xide_app *app,const char *directory,const char *co
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font\nfrom \"./FullTextForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(800),c_int(480),\"Long text F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(480)\n   assert root.setRect(bounds)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   font=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
+        "   font=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
         "   auto authored=form.control_label1.getText() as string\n"
         "   assert authored==(form.control_label2.getText() as string)\n"
         "   assert string.byteLen(authored)==4096\n"
         "   assert string.endsWith(authored,\"\\n末尾 \\\"保留\\\" \\\\ | 中文\")\n"
         "   println(\"FORM_F5_NATIVE_FULL_TEXT\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"FullTextForm.xform.json"),*entry=xidePathResolve(directory,"text-main.xl");
     char *manifest=xidePathResolve(directory,"FullTextTest.xlp");
@@ -22236,7 +22236,7 @@ static int runBatchPropertiesProject(xide_app *app,const char *directory,const c
     static const char program[]=
         "import xge\nimport xui\nfrom \"./BatchForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(640),c_int(450),\"Batch properties F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\n"
-        "try\n auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
+        "try\n auto ui=xui.create()\n try\n"
         "  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n  ui.setViewportSize(c_int(640),c_int(450))\n"
         "  auto form=buildForm(ui,root)\n  assert ui.layout()==0\n"
         "  auto button=form.control_button1\n  auto label=form.control_label1\n"
@@ -22244,7 +22244,7 @@ static int runBatchPropertiesProject(xide_app *app,const char *directory,const c
         "  assert button.getImeMode()==xui.XUI_IME_ENABLED and label.getImeMode()==xui.XUI_IME_ENABLED, \"batch enum\"\n"
         "  assert button.getTextColor()==c_uint(0x000000FF) and label.getTextColor()==c_uint(0x000000FF), \"batch color\"\n"
         "  assert button.getTabIndex()==2147483647 and label.getTabIndex()==2147483647, \"batch wide integer\"\n"
-        "  println(\"FORM_F5_BATCH_PROPERTIES\")\n finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
+        "  println(\"FORM_F5_BATCH_PROPERTIES\")\n finally\n  ui.close()\n end\nfinally\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"BatchForm.xform.json"),*entry=xidePathResolve(directory,"batch-main.xl");
     char *manifest=xidePathResolve(directory,"BatchTest.xlp");
     xide_project project={0};
@@ -22400,7 +22400,7 @@ static int runLegacyCapacityProject(xide_app *app,const char *directory,const ch
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Widget\nfrom \"./CapacityForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(800),c_int(480),\"XGE capacity F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\n"
-        "try\n auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
+        "try\n auto ui=xui.create()\n try\n"
         "  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n  ui.setViewportSize(c_int(800),c_int(480))\n"
         "  auto form=buildForm(ui,root)\n  assert ui.layout()==0\n"
         "  auto child=root.getFirstChild()\n  auto count=0\n  while child!=null\n"
@@ -22409,7 +22409,7 @@ static int runLegacyCapacityProject(xide_app *app,const char *directory,const ch
         "  assert (label.getParent() as Widget)==host and host.getFirstChild()!=null\n"
         "  assert (host.getFirstChild() as Widget).getNextSibling()==null\n"
         "  assert (label.getText() as string)==\"满容量控件已编辑\"\n"
-        "  println(\"FORM_F5_LEGACY_CAPACITY\")\n finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
+        "  println(\"FORM_F5_LEGACY_CAPACITY\")\n finally\n  ui.close()\n end\nfinally\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"CapacityForm.xform.json"),*entry=xidePathResolve(directory,"capacity-main.xl");
     char *manifest=xidePathResolve(directory,"CapacityTest.xlp");
     xide_project project={0};
@@ -22623,11 +22623,11 @@ static int runNamedSlotProject(xide_app *app,const char *directory,const char *c
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font, Widget\nfrom \"./SlotForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(960),c_int(540),\"Named slots F5\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(960),c_int(540))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(960)\n   bounds.fH=c_int(540)\n   assert root.setRect(bounds)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   font=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
+        "   font=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
         "   assert (form.control_label1.getParent() as Widget)==(form.control_split1.getPaneWidget(c_int(1)) as Widget), \"split destination\"\n"
         "   assert (form.control_label2.getParent() as Widget)==(form.control_tabs1.getPageWidget(c_int(0)) as Widget), \"reordered tab destination\"\n"
@@ -22635,7 +22635,7 @@ static int runNamedSlotProject(xide_app *app,const char *directory,const char *c
         "   assert (form.control_label4.getParent() as Widget)==(form.control_dock1.getWindowClient(c_int(1)) as Widget), \"dock destination\"\n"
         "   assert (form.control_label5.getParent() as Widget)==(form.control_carousel1.getPageWidget(c_int(1)) as Widget), \"carousel destination\"\n"
         "   println(\"FORM_F5_NATIVE_NAMED_SLOTS\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"SlotForm.xform.json"),*entry=xidePathResolve(directory,"slots-main.xl");
     char *manifest=xidePathResolve(directory,"SlotsTest.xlp");
@@ -23021,11 +23021,11 @@ static int runSectionDropProject(xide_app *app,const char *directory,const char 
     static const char program[]=
         "import xge\nimport xui\nfrom xui import Font, Widget\nfrom \"./DropForm.events.g.xl\" import buildForm\n"
         "xge.init(c_int(800),c_int(480),\"Drag into hidden sections\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(480)\n   assert root.setRect(bounds)==0\n"
         "   auto fontPath=path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\")\n"
-        "   font=proxy.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
+        "   font=ui.loadFont(fontPath,c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n   ui.setDefaultFont(font)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
         "   auto tabs=form.control_tabs\n   auto inner=form.control_nested\n   auto outer=form.control_arranged\n"
         "   assert tabs.getSelected()==0, \"authored starting tab\"\n"
@@ -23070,7 +23070,7 @@ static int runSectionDropProject(xide_app *app,const char *directory,const char 
         "   auto slideAnchor=slide.getWorldRect()\n   auto slideContent=slide.getContentRect()\n"
         "   assert carouselPosition.fX==slideAnchor.fX+slideContent.fX+16 and carouselPosition.fY==slideAnchor.fY+slideContent.fY+12, \"window origin through the nested carousel\"\n"
         "   println(\"FORM_F5_SECTION_DROP\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"DropForm.xform.json"),*entry=xidePathResolve(directory,"drop-main.xl");
     char *manifest=xidePathResolve(directory,"DropTest.xlp");
@@ -23189,10 +23189,10 @@ static int runDockWindowOriginsProject(xide_app *app,const char *directory,const
         " auto dockBounds=dock.getRect()\n dockBounds.fX=c_int(19)\n dockBounds.fY=c_int(16)\n"
         " assert tabs.setRect(tabBounds)==0 and dock.setRect(dockBounds)==0 and ui.layout()==0\nend\n"
         "xge.init(c_int(800),c_int(480),\"Dock origins\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(800),c_int(480))\n"
         "   auto bounds=xui.Rect()\n   bounds.fW=c_int(800)\n   bounds.fH=c_int(480)\n   assert root.setRect(bounds)==0\n"
-        "   font=proxy.loadFont(path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\"),c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   font=ui.loadFont(path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\"),c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "   ui.setDefaultFont(font)\n   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
         "   auto tabs=form.control_originTabs\n   auto dock=form.control_originDock\n"
         "   auto _,pane,state,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_=dock.getWindowInfo(c_int(1))\n"
@@ -23217,7 +23217,7 @@ static int runDockWindowOriginsProject(xide_app *app,const char *directory,const
         "   arrangeDockReference(ui,tabs,dock)\n"
         "   checkOrigin(dock.getWindowClient(c_int(3)) as Widget,hiddenOrigin,c_int(31),c_int(20),\"hidden locked client origin\")\n"
         "   println(\"FORM_F5_DOCK_WINDOW_ORIGINS\")\n"
-        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "  finally\n   ui.close()\n   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"DockOrigins.xform.json"),*entry=xidePathResolve(directory,"dock-origins-main.xl");
     char *manifest=xidePathResolve(directory,"DockOriginsTest.xlp");
@@ -23536,10 +23536,10 @@ static int runStartupViewportsProject(xide_app *app,const char *directory,const 
         " assert colors.iHeaderColor==defaults.iHeaderColor and colors.iSelectedColor==defaults.iSelectedColor, \"native grid palette\"\n"
         " assert grid.getEditMode()==xui.XUI_TABLE_GRID_EDIT_DISPLAY\nend\n"
         "xge.init(c_int(900),c_int(700),\"Startup Viewports\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_GAME_LOOP)\ntry\n"
-        " xge.run(func() as c_int\n  auto proxy=xui.createProxy()\n  auto ui=xui.create(proxy)\n  Font? font=null\n  try\n"
+        " xge.run(func() as c_int\n  auto ui=xui.create()\n  Font? font=null\n  try\n"
         "   auto root=ui.widget()\n   assert ui.setRootWidget(root)==0\n   ui.setViewportSize(c_int(900),c_int(700))\n"
         "   auto rect=xui.Rect()\n   rect.fW=c_int(900)\n   rect.fH=c_int(700)\n   assert root.setRect(rect)==0\n"
-        "   auto normal=proxy.loadFont(path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\"),c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
+        "   auto normal=ui.loadFont(path.join(env.get(\"WINDIR\") as string,\"Fonts/segoeui.ttf\"),c_float(18),c_uint(xui.XUI_FONT_FORMAT_TTF))\n"
         "   font=normal\n   ui.setDefaultFont(normal)\n"
         "   auto form=buildForm(ui,root)\n   assert ui.layout()==0\n"
         "   auto defaults=tableBody(ui.tableGridNative()).getColors()\n"
@@ -23552,7 +23552,7 @@ static int runStartupViewportsProject(xide_app *app,const char *directory,const 
         "   checkGrid(form.control_propertyGrid2)\n   checkTerminal(form.control_terminal2)\n"
         "   checkTable(form.control_table2)\n   checkTableGrid(form.control_grid2,defaults)\n"
         "   println(\"FORM_F5_STARTUP_VIEWPORTS\")\n  finally\n   ui.close()\n"
-        "   if font!=null then\n    (font as Font).close()\n   end\n   proxy.close()\n  end\n"
+        "   if font!=null then\n    (font as Font).close()\n   end\n  end\n"
         "  return c_int(1)\n end)\nfinally\n xge.setFrameCallback(null)\n xge.unit()\nend\n";
     char *form=xidePathResolve(directory,"StartupViewports.xform.json"),*entry=xidePathResolve(directory,"viewport-main.xl");
     char *manifest=xidePathResolve(directory,"StartupViewports.xlp");
@@ -23610,9 +23610,6 @@ static int designGraphicsFrame(void *data)
     xide_app app={.hidden=1,.noSession=1,.disableAutomaticDiagnostics=1,.dpiScale=1,
         .viewportWidth=1280,.viewportHeight=800};
     xide_model_error error={0};
-    int began=0;
-    CHECK(xgeBegin()==XGE_OK);
-    began=1;
     CHECK(xuiCreate(&app.context)==XUI_OK);
     CHECK(xuiSetErrorCallback(app.context,markdownGraphicsError,NULL)==XUI_OK &&
           xuiInputViewport(app.context,app.viewportWidth,app.viewportHeight)==XUI_OK && xuiInputDpi(app.context,1)==XUI_OK &&
@@ -23862,22 +23859,15 @@ static int designGraphicsFrame(void *data)
     fixture->passed=1;
 cleanup:
     if (!fixture->passed && fixture->failure) *fixture->failure=error;
-    if (began) (void)xgeEnd();
     if (app.context) xideAppDestroy(&app);
-    xgeQuit();
     return XGE_OK;
 }
 
 static int designGraphicsFixture(uid_context *registry,const char *directory,const char *compiler,int kind,
                                  xide_model_error *failure)
 {
-    const xge_desc_t desc={.iWidth=1280,.iHeight=800,.sTitle="Native form designer regression",
-        .iFlags=XGE_INIT_OFFSCREEN,.iRunMode=XGE_RUN_GAME_LOOP};
     design_graphics_fixture fixture={.registry=registry,.directory=directory,.compiler=compiler,.failure=failure,.kind=kind};
-    int result=xgeInit(&desc);
-    if (result!=XGE_OK) return 0;
-    result=xgeRun(designGraphicsFrame,&fixture);
-    xgeUnit();
+    int result=designGraphicsFrame(&fixture);
     return result==XGE_OK && fixture.passed;
 }
 
@@ -23997,7 +23987,7 @@ static int testLegacyV1Nodes(xide_app* app, uid_context* registry, const char* d
         "from \"./LegacyNodes.designer.xl\" import formWidth, formHeight\n"
         "assert formWidth()==900 and formHeight()==600, \"legacy default artboard\"\n"
         "xge.init(c_int(formWidth()),c_int(formHeight()),\"Legacy nodes\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\n"
-        "try\n auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
+        "try\n auto ui=xui.create()\n try\n"
         "  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n  ui.setViewportSize(c_int(formWidth()),c_int(formHeight()))\n"
         "  auto form=buildForm(ui,root)\n  assert ui.layout()==0\n"
         "  auto host=form.control_panel1.getClientWidget() as Widget\n"
@@ -24019,7 +24009,7 @@ static int testLegacyV1Nodes(xide_app* app, uid_context* registry, const char* d
         "  assert pageLayout.fGap==0 and pageLayout.tPadding.fLeft==0 and pageLayout.tPadding.fTop==0"
         " and pageLayout.tPadding.fRight==0 and pageLayout.tPadding.fBottom==0, \"tab page spacing\"\n"
         "  assert form.control_label2.getRect().fX==10 and form.control_label2.getRect().fY==12, \"tab child placement\"\n"
-        "  println(\"FORM_F5_LEGACY_V1_NODES\")\n finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
+        "  println(\"FORM_F5_LEGACY_V1_NODES\")\n finally\n  ui.close()\n end\nfinally\n xge.unit()\nend\n";
     xide_model_error error={0};
     xide_text_file saved={0};
     uid_document* model=NULL;
@@ -24128,7 +24118,7 @@ static int testLegacyManualFill(xide_app* app, uid_context* registry, const char
         "from \"./LegacyFill.designer.xl\" import formWidth,formHeight\n"
         "assert formWidth()==900 and formHeight()==600, \"default viewport ignores the dormant fixed sizes\"\n"
         "xge.init(c_int(900),c_int(600),\"Legacy positioned fill\",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)\n"
-        "try\n auto proxy=xui.createProxy()\n auto ui=xui.create(proxy)\n try\n"
+        "try\n auto ui=xui.create()\n try\n"
         "  auto root=ui.widget()\n  assert ui.setRootWidget(root)==0\n  ui.setViewportSize(c_int(900),c_int(600))\n"
         "  auto form=buildForm(ui,root)\n  assert ui.layout()==0\n"
         "  auto panel=form.control_panel1.getRect()\n  auto vertical=form.control_widget1.getRect()\n"
@@ -24144,7 +24134,7 @@ static int testLegacyManualFill(xide_app* app, uid_context* registry, const char
         "  assert form.control_panel1.getRect().fW==1049 and form.control_widget1.getRect().fH==570\n"
         "  assert form.control_label2.getRect().fW==300 and form.control_label2.getRect().fH==220\n"
         "  assert form.control_separator1.getRect().fW==120 and form.control_separator1.getRect().fH==1\n"
-        "  println(\"FORM_F5_LEGACY_MANUAL_FILL\")\n finally\n  ui.close()\n  proxy.close()\n end\nfinally\n xge.unit()\nend\n";
+        "  println(\"FORM_F5_LEGACY_MANUAL_FILL\")\n finally\n  ui.close()\n end\nfinally\n xge.unit()\nend\n";
     xide_model_error error={0};
     xide_text_file saved={0};
     uid_document* model=NULL;
@@ -24819,7 +24809,7 @@ cleanup:
     return passed;
 }
 
-int main(int argc, char** argv)
+static int runFormSuite(int argc, char** argv)
 {
     xide_app app = {0};
     xide_model_error error = {0};
@@ -25347,9 +25337,11 @@ int main(int argc, char** argv)
 
     app.hidden = 1;
     app.noSession = 1;
+    app.dpiScale = 1;
     app.viewportWidth = 1280;
     app.viewportHeight = 800;
     CHECK(xuiCreate(&app.context) == XUI_OK && ideThemeInit(app.context, IDE_THEME_CLASSIC) == XUI_OK);
+    CHECK(xuiFontShareOwned(xuiGetDefaultFont(app.context),&app.uiFont) == XUI_OK);
     CHECK(xuiInputViewport(app.context, 1280, 800) == XUI_OK && xideWorkbenchCreate(&app) == XUI_OK && settle(&app));
     if (argc==4 && !strcmp(argv[3],"terminal")) {
         CHECK(testTerminal(&app,registry,argv[1],&error));
@@ -25818,4 +25810,37 @@ cleanup:
     free(events);
     if (passed) puts("form_view_test: native events, property forms, stable Tabs/Accordion hosts, legacy import, undo/reopen");
     return passed ? 0 : 1;
+}
+
+/* The workbench also measures text outside the dedicated graphics cases.
+ * Give the entire suite one real offscreen frame, including those queries. */
+typedef struct form_suite {
+    int argc;
+    char **argv;
+    int started, status;
+} form_suite;
+
+static int runFormFrame(void *data)
+{
+    form_suite *suite=data;
+    if (suite->started) return XGE_OK;
+    suite->started=1;
+    int result=xgeBegin();
+    if (result==XGE_OK) {
+        suite->status=runFormSuite(suite->argc,suite->argv);
+        result=xgeEnd();
+    }
+    xgeQuit();
+    return result;
+}
+
+int main(int argc, char **argv)
+{
+    const xge_desc_t desc={.iWidth=1280,.iHeight=800,.sTitle="Native form designer regression",
+        .iFlags=XGE_INIT_OFFSCREEN,.iRunMode=XGE_RUN_GAME_LOOP};
+    form_suite suite={.argc=argc,.argv=argv,.status=1};
+    if (xgeInit(&desc)!=XGE_OK) return 1;
+    int result=xgeRun(runFormFrame,&suite);
+    xgeUnit();
+    return result==XGE_OK ? suite.status : 1;
 }

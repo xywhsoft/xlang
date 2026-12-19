@@ -222,12 +222,12 @@ static void emitWidgetStyle(source_buffer* source, const uid_document* document,
     append(source,"  cache_%s.iPolicy=xui.XUI_CACHE_POLICY_SELF\n  cache_%s.iFlags=c_uint(xui.XUI_CACHE_CLEAR_ON_UPDATE)\n",name,name);
     append(source,"  self.control_%s.setCachePolicy(cache_%s)\n",name,name);
     append(source,"  self.control_%s.setCacheRenderCallback(func(xui.Widget sender, xui.CallbackDrawContext draw, c_uint state) as c_int\n",name);
-    append(source,"   auto context=sender.getContext() as Context\n   auto proxy=context.proxy()\n   auto area=sender.getContentRect()\n   try\n");
-    append(source,"    proxy.fillRect(draw,area,c_uint(0x%08X))\n",
+    append(source,"   auto area=sender.getContentRect()\n");
+    append(source,"   xui.fillRect(draw,area,c_uint(0x%08X))\n",
            (unsigned)numberValue(document,node->id,"appearance.backgroundColor",0xF7FBFFFFu));
-    append(source,"    proxy.strokeRect(draw,area,c_float(1),c_uint(0x%08X))\n",
+    append(source,"   xui.strokeRect(draw,area,c_float(1),c_uint(0x%08X))\n",
            (unsigned)numberValue(document,node->id,"appearance.borderColor",0x6F87A4FFu));
-    append(source,"   finally\n    proxy.close()\n   end\n   return 0\n  end)\n");
+    append(source,"   return 0\n  end)\n");
 }
 
 static void geometry(source_buffer* source, const uid_document* document, const uid_node_info* node, const char* instance)
@@ -968,7 +968,7 @@ static void emitTabIcons(source_buffer* source, const uid_node_info* node, const
     const char* name=node->name;
     append(source,"  array<Surface?> icons_%s=[",name);
     for (int i=0; i<pages->count; ++i) append(source,"%snull",i ? ", " : "");
-    append(source,"]\n  auto icon_proxy_%s=ui.proxy()\n  try\n",name);
+    append(source,"]\n  try\n");
     for (int i=0; i<pages->count; ++i) {
         const uid_section* page=&pages->items[i];
         append(source,"   auto crop_%s_%d=xui.Rect()\n",name,i);
@@ -978,7 +978,7 @@ static void emitTabIcons(source_buffer* source, const uid_node_info* node, const
             append(source,"   crop_%s_%d.fX=c_int(%d)\n   crop_%s_%d.fY=c_int(%d)\n",name,i,crop.fX,name,i,crop.fY);
             append(source,"   crop_%s_%d.fW=c_int(%d)\n   crop_%s_%d.fH=c_int(%d)\n",name,i,crop.fW,name,i,crop.fH);
         }
-        append(source,"   icons_%s[%d]=loadFormTabIcon(icon_proxy_%s,assetDirectory,",name,i,name);
+        append(source,"   icons_%s[%d]=loadFormTabIcon(ui,assetDirectory,",name,i);
         stringLiteral(source,page->icon);
         append(source,")\n");
     }
@@ -990,7 +990,7 @@ static void emitTabIcons(source_buffer* source, const uid_node_info* node, const
         append(source,"   if icons_%s[%d]!=null then\n    auto loaded=icons_%s[%d] as Surface\n"
                       "    loaded.close()\n   end\n",name,i,name,i);
     }
-    append(source,"   icon_proxy_%s.close()\n  end\n",name);
+    append(source,"  end\n");
 }
 
 static void emitSections(source_buffer* source, const uid_document* document, const uid_node_info* node, int kind)
@@ -1267,8 +1267,7 @@ static void emitDisplayArtwork(source_buffer* source, const uid_document* docume
     static const char* const sliceKeys[]={"fLeft","fTop","fRight","fBottom"};
     long crop[4];
     for (int i=0;i<4;++i) crop[i]=lround(numberValue(document,node->id,fields->crop[i],0));
-    append(source,"  auto artwork_proxy_%s_%d=ui.proxy()\n  try\n",name,kind);
-    append(source,"   auto artwork_%s_%d=%s(artwork_proxy_%s_%d,assetDirectory,",name,kind,loadImage,name,kind);
+    append(source,"   auto artwork_%s_%d=%s(ui,assetDirectory,",name,kind,loadImage);
     stringLiteral(source,path);
     append(source,")\n   if artwork_%s_%d!=null then\n    auto image=artwork_%s_%d as Surface\n    try\n",name,kind,name,kind);
     if (kind!=UID_ARTWORK_IMAGE) {
@@ -1295,7 +1294,7 @@ static void emitDisplayArtwork(source_buffer* source, const uid_document* docume
             kind==UID_ARTWORK_TRACK ? "Track" : "Fill",(unsigned)numberValue(document,node->id,fields->tint,0xFFFFFFFFu),
             lround(numberValue(document,node->id,fields->mode,0)));
     }
-    append(source,"    finally\n     image.close()\n    end\n   end\n  finally\n   artwork_proxy_%s_%d.close()\n  end\n",name,kind);
+    append(source,"    finally\n     image.close()\n    end\n   end\n");
 }
 
 static void emitCanvasRect(source_buffer* source, const char* indent, const char* name, int index,
@@ -1414,20 +1413,19 @@ static void emitCanvasCommand(source_buffer* source, const uid_document* documen
         break;
     case UID_CANVAS_IMAGE:
         if (!command->source) break;
-        append(source,"  auto draw_proxy_%s_%d=ui.proxy()\n  try\n   auto draw_asset=%s(draw_proxy_%s_%d,assetDirectory,",
-            name,index,loadImage,name,index);
+        append(source,"  auto draw_asset_%s_%d=%s(ui,assetDirectory,",name,index,loadImage);
         stringLiteral(source,command->source);
-        append(source,")\n   if draw_asset!=null then\n    auto picture=draw_asset as Surface\n    try\n");
+        append(source,")\n   if draw_asset_%s_%d!=null then\n    auto picture=draw_asset_%s_%d as Surface\n    try\n",name,index,name,index);
         emitCanvasRect(source,"     ",name,index,"draw_bounds",p);
         emitCanvasRect(source,"     ",name,index,"draw_crop",p+UID_CANVAS_SRC_X);
         if (lround(p[UID_CANVAS_SRC_W])==0 || lround(p[UID_CANVAS_SRC_H])==0)
-            append(source,"     auto dimensions=draw_proxy_%s_%d.surfaceDesc(picture)\n"
+            append(source,"     auto dimensions=xui.surfaceDesc(picture)\n"
                 "     draw_crop_%s_%d.fX=c_int(0)\n     draw_crop_%s_%d.fY=c_int(0)\n"
                 "     draw_crop_%s_%d.fW=dimensions.iWidth\n     draw_crop_%s_%d.fH=dimensions.iHeight\n",
-                name,index,name,index,name,index,name,index,name,index);
+                name,index,name,index,name,index,name,index);
         append(source,"     assert self.control_%s.drawSurface(picture,draw_crop_%s_%d,draw_bounds_%s_%d,c_uint(0x%08X),c_uint(%u))==0\n"
-            "    finally\n     picture.close()\n    end\n   end\n  finally\n   draw_proxy_%s_%d.close()\n  end\n",
-            name,name,index,name,index,color,flags,name,index);
+            "    finally\n     picture.close()\n    end\n   end\n",
+            name,name,index,name,index,color,flags);
         break;
     default: source->failed=1; break;
     }
@@ -1585,15 +1583,14 @@ static void emitBarColumn(source_buffer* source, const uid_bar_items* items, con
 
 static void emitToolbarIcon(source_buffer* source, const uid_bar_item* item, const char* name, int index, const char* loadImage)
 {
-    append(source,"  auto icon_proxy_%s_%d=ui.proxy()\n  try\n   auto loaded=%s(icon_proxy_%s_%d,assetDirectory,",
-        name,index,loadImage,name,index);
+    append(source,"  auto loaded_%s_%d=%s(ui,assetDirectory,",name,index,loadImage);
     stringLiteral(source,item->icon);
-    append(source,")\n   if loaded!=null then\n    auto icon=loaded as Surface\n    try\n     auto sourceRect=xui.Rect()\n");
+    append(source,")\n   if loaded_%s_%d!=null then\n    auto icon=loaded_%s_%d as Surface\n    try\n     auto sourceRect=xui.Rect()\n",name,index,name,index);
     if (item->w>0 && item->h>0)
         append(source,"     sourceRect.fX=c_int(%ld)\n     sourceRect.fY=c_int(%ld)\n     sourceRect.fW=c_int(%ld)\n     sourceRect.fH=c_int(%ld)\n",
             lround(item->x),lround(item->y),lround(item->w),lround(item->h));
     append(source,"     self.control_%s.setItemIcon(c_int(%d),icon,sourceRect)\n"
-        "    finally\n     icon.close()\n    end\n   end\n  finally\n   icon_proxy_%s_%d.close()\n  end\n",name,index,name,index);
+        "    finally\n     icon.close()\n    end\n   end\n",name,index);
 }
 
 static void emitBar(source_buffer* source, const uid_document* document, const uid_node_info* node, int kind,
@@ -2066,11 +2063,11 @@ static void emitMessageIcon(source_buffer* source,const uid_document* document,c
         UID_WINDOW_ICON_CROP(CROP)
 #undef CROP
     }
-    append(source,"  auto proxy_%s=ui.proxy()\n  try\n   auto icon=%s(proxy_%s,assetDirectory,",name,loadImage,name);
+    append(source,"  auto icon_%s=%s(ui,assetDirectory,",name,loadImage);
     stringLiteral(source,path);
-    append(source,")\n   if icon!=null then\n    auto loaded=icon as Surface\n    try\n"
+    append(source,")\n   if icon_%s!=null then\n    auto loaded=icon_%s as Surface\n    try\n"
                   "     self.control_%s.setIcon(loaded,iconRect_%s)\n    finally\n     loaded.close()\n    end\n"
-                  "   end\n  finally\n   proxy_%s.close()\n  end\n",name,name,name);
+                  "   end\n",name,name,name,name);
 }
 
 static void emitMsgTip(source_buffer* source, const uid_document* document, const uid_node_info* node, const char* loadImage)
@@ -2651,8 +2648,7 @@ static void emitIndicator(source_buffer *source,const uid_document *document,con
     const char *name=node->name;
     xui_rect_t crops[2];
     uidSelectionReadCrops(document,node->id,crops);
-    append(source,"  auto indicatorProxy_%s=ui.proxy()\n  try\n",name);
-    append(source,"   auto indicator_%s=%s(indicatorProxy_%s,assetDirectory,",name,loadImage,name);
+    append(source,"   auto indicator_%s=%s(ui,assetDirectory,",name,loadImage);
     stringLiteral(source,path);
     append(source,")\n   if indicator_%s!=null then\n    auto image=indicator_%s as Surface\n    try\n",name,name);
     append(source,"     auto unchecked=xui.Rect()\n     auto checked=xui.Rect()\n");
@@ -2666,7 +2662,7 @@ static void emitIndicator(source_buffer *source,const uid_document *document,con
     if (groupCount<0) append(source,"     self.control_%s.setIndicatorSurface(image,unchecked,image,checked)\n",name);
     else for (int i=0;i<groupCount;++i)
         append(source,"     option_%s_%d.setIndicatorSurface(image,unchecked,image,checked)\n",name,i);
-    append(source,"    finally\n     image.close()\n    end\n   end\n  finally\n   indicatorProxy_%s.close()\n  end\n",name);
+    append(source,"    finally\n     image.close()\n    end\n   end\n");
 }
 
 static void emitCheckboxFields(source_buffer *source,const uid_document *document,const uid_node_info *node,const char *loadImage)
@@ -3331,8 +3327,7 @@ static void emitInventorySlot(source_buffer *source,const char *name,const uid_i
     append(source,",iconTint=c_uint(0x%08X),animationFlags=c_uint(%u),animationScale=c_float(%.9g),animationTint=c_uint(0x%08X))\n",
         slot->iIconTint,slot->iAnimationFlags,slot->fAnimationScale,slot->iAnimationTint);
     if (!row->icon) return;
-    append(source,"  auto slot_proxy_%s_%d=ui.proxy()\n  try\n   auto slot_image_%s_%d=%s(slot_proxy_%s_%d,assetDirectory,",
-        name,index,name,index,loadImage,name,index);
+    append(source,"  auto slot_image_%s_%d=%s(ui,assetDirectory,",name,index,loadImage);
     stringLiteral(source,row->icon);
     append(source,")\n   if slot_image_%s_%d!=null then\n    auto image=slot_image_%s_%d as Surface\n    try\n     auto crop=xui.Rect()\n",
         name,index,name,index);
@@ -3341,8 +3336,8 @@ static void emitInventorySlot(source_buffer *source,const char *name,const uid_i
         append(source,"     crop.fX=c_int(%d)\n     crop.fY=c_int(%d)\n     crop.fW=c_int(%d)\n     crop.fH=c_int(%d)\n",
             crop.fX,crop.fY,crop.fW,crop.fH);
     append(source,"     inventory_%s.setSlotIcon(c_int(%d),image,crop,c_uint(0x%08X))\n"
-        "    finally\n     image.close()\n    end\n   end\n  finally\n   slot_proxy_%s_%d.close()\n  end\n",
-        name,index,slot->iIconTint,name,index);
+        "    finally\n     image.close()\n    end\n   end\n",
+        name,index,slot->iIconTint);
 }
 
 static void emitInventory(source_buffer *source,const uid_document *doc,const uid_node_info *node,const char *loadImage)
@@ -4067,12 +4062,11 @@ static void emitInputDecorationRows(source_buffer *source,const uid_document *do
     if (uidInputDecorationsGet(document,node->id,&decorations)!=UID_OK) { source->failed=1; return; }
     int images=inputDecorationAssets(&decorations);
     const char *name=node->name;
-    if (images) append(source,"  auto inputProxy_%s=ui.proxy()\n  try\n",name);
     for (int i=0;i<decorations.count;++i) {
         const uid_input_decoration_row *row=&decorations.rows[i];
         int image=row->source && *row->source;
         if (image) {
-            append(source,"   auto inputImage_%s_%d=%s(inputProxy_%s,assetDirectory,",name,i,loadImage,name);
+            append(source,"   auto inputImage_%s_%d=%s(ui,assetDirectory,",name,i,loadImage);
             stringLiteral(source,row->source);
             append(source,")\n   try\n");
             const double empty[]={0,0,0,0};
@@ -4095,7 +4089,6 @@ static void emitInputDecorationRows(source_buffer *source,const uid_document *do
             append(source,"     (inputImage_%s_%d as Surface).close()\n    end\n   end\n",name,i);
         } else append(source,")\n");
     }
-    if (images) append(source,"  finally\n   inputProxy_%s.close()\n  end\n",name);
     uidInputDecorationsClear(&decorations);
 }
 
@@ -4425,7 +4418,7 @@ static void emitNodeLayout(source_buffer *source,const uid_document *doc,const u
 static void emitButtonArtwork(source_buffer *source,const char *name,const char *loadImage,int part,
                               const char *path,const double crop[4],const uid_button_patch *patch,uint32_t state)
 {
-    append(source,"   auto button_asset_%s_%d=%s(button_proxy_%s,assetDirectory,",name,part,loadImage,name);
+    append(source,"   auto button_asset_%s_%d=%s(ui,assetDirectory,",name,part,loadImage);
     stringLiteral(source,path);
     append(source,")\n   if button_asset_%s_%d!=null then\n    auto image=button_asset_%s_%d as Surface\n    try\n",
         name,part,name,part);
@@ -4492,7 +4485,6 @@ static void emitButtonFields(source_buffer *source,const uid_document *doc,const
     int assets=buttonAssetPaths(doc,node->id,&patches);
     if (assets<0) source->failed=1;
     if (assets>0) {
-        append(source,"  auto button_proxy_%s=ui.proxy()\n  try\n",name);
         const char *const files[]={"data.iconSource","data.badgeSource"};
         const char *const keys[][4]={{"icon.x","icon.y","icon.w","icon.h"},{"badge.sourceX","badge.sourceY","badge.sourceW","badge.sourceH"}};
         for (int i=0;i<2;++i) {
@@ -4507,7 +4499,6 @@ static void emitButtonFields(source_buffer *source,const uid_document *doc,const
             if (row->source && *row->source)
                 emitButtonArtwork(source,name,loadImage,i+2,row->source,row->crop,row,uidButtonVisuals()[i].state);
         }
-        append(source,"  finally\n   button_proxy_%s.close()\n  end\n",name);
     }
     uidButtonPatchesClear(&patches);
 #undef HAS
@@ -5176,13 +5167,13 @@ static int generateForm(const uid_snapshot* snapshot,const char* stem,xide_form_
     if (needsWidgetImport || needsCacheStateHelper) append(&designer, "from xui import Widget\n");
     if (needsCanvas) append(&designer,"from xui import Canvas, ScrollFrame\n");
     if (needsChart) append(&designer,"from xui import Chart\n");
-    if (needsContextImport || needsFilePathEditor) append(&designer, "from xui import Context\n");
+    if (needsImages || needsContextImport || needsFilePathEditor) append(&designer, "from xui import Context\n");
     if (needsTableViewImport) append(&designer, "from xui import TableGrid, TableView\n");
     if (needsTabs) append(&designer,"from xui import Tabs\n");
     if (needsWindow) append(&designer,"from xui import Window, Rect\n");
     else if (needsMsgBox) append(&designer,"from xui import Window\n");
     if (needsPopup) append(&designer,"from xui import Popup, ScrollView\n");
-    if (needsImages) append(&designer,"from xui import Proxy, Surface\n");
+    if (needsImages) append(&designer,"from xui import Surface\n");
     else if (needsToolbar) append(&designer,"from xui import Surface\n");
     if (needsSizedFont || needsCanvasFont || needsAuthoredFont) append(&designer,"from xui import Font\n");
     if (needsCacheStateHelper) emitCacheStateHelper(&designer);
@@ -5238,14 +5229,14 @@ static int generateForm(const uid_snapshot* snapshot,const char* stem,xide_form_
     if (needsSizedFont) {
         append(&designer, "\nfunc sizedFormFont(xui.Context ui,c_float size) as xui.Font?\n"
             " auto current=ui.getDefaultFont()\n if current==null then\n  return null\n end\n"
-            " auto font=current as Font\n auto proxy=font.proxy()\n try\n  return proxy.sizedFont(font,size)\n"
-            " finally\n  font.close()\n  proxy.close()\n end\nend\n");
+            " auto font=current as Font\n try\n  return xui.sizedFont(font,size)\n"
+            " finally\n  font.close()\n end\nend\n");
     }
     if (needsAuthoredFont)
         append(&designer,"\nfunc loadFormControlFont(xui.Context ui,string directory,string file,string name,c_float size,c_uint format) as Font?\n"
             " if file==\"\" then\n  return ui.findFont(name)\n end\n"
-            " auto proxy=ui.proxy()\n try\n  if path.isAbs(file) then\n   return proxy.loadFont(file,size,format)\n  end\n"
-            "  return proxy.loadFont(path.join(directory,file),size,format)\n catch error\n  return null\n finally\n  proxy.close()\n end\nend\n");
+            " try\n  if path.isAbs(file) then\n   return ui.loadFont(file,size,format)\n  end\n"
+            "  return ui.loadFont(path.join(directory,file),size,format)\n catch error\n  return null\n end\nend\n");
     if (needsTableViewImport) {
         append(&designer, "\n%sextern \"xuiTableGridGetTableView\" @header(\"xge3_runtime.h\") @no_raise @c_result(\"owner_view\",0) "
                "func formGridTableView(TableGrid grid) as TableView\n", needsGridTableBinding ? "export " : "");
@@ -5274,9 +5265,9 @@ static int generateForm(const uid_snapshot* snapshot,const char* stem,xide_form_
             "func formTabDirty(Tabs tabs,array<c_int> dirty,int size=-1)\n");
     }
     if (needsImages) {
-        append(&designer,"\nfunc %s(Proxy proxy,string directory,string source) as Surface?\n"
-             " try\n  if path.isAbs(source) then\n   return proxy.loadSurface(source,c_uint(xui.XUI_SURFACE_ALPHA_PREMULTIPLIED))\n  end\n"
-             "  return proxy.loadSurface(path.join(directory,source),c_uint(xui.XUI_SURFACE_ALPHA_PREMULTIPLIED))\n"
+        append(&designer,"\nfunc %s(Context ui,string directory,string source) as Surface?\n"
+             " try\n  if path.isAbs(source) then\n   return ui.loadSurface(source,c_uint(xui.XUI_SURFACE_ALPHA_PREMULTIPLIED))\n  end\n"
+             "  return ui.loadSurface(path.join(directory,source),c_uint(xui.XUI_SURFACE_ALPHA_PREMULTIPLIED))\n"
              " catch error\n  return null\n end\nend\n",loadImage);
     }
     if (needsWindow) {
@@ -5315,10 +5306,10 @@ static int generateForm(const uid_snapshot* snapshot,const char* stem,xide_form_
     }
     if (needsWindowIcons) {
         append(&designer,"\nfunc setFormWindowIcon(Context ui,Window window,string directory,string source,Rect crop)\n"
-            " auto proxy=ui.proxy()\n try\n  auto icon=%s(proxy,directory,source)\n"
+            " auto icon=%s(ui,directory,source)\n"
             "  if icon!=null then\n   auto loaded=icon as Surface\n"
             "   try\n    window.setIcon(loaded,crop)\n   finally\n    loaded.close()\n   end\n"
-            "  end\n finally\n  proxy.close()\n end\nend\n",needsTabIcons ? "loadFormTabIcon" : "loadFormIcon");
+            "  end\nend\n",needsTabIcons ? "loadFormTabIcon" : "loadFormIcon");
     }
     append(&designer, "\nexport func formTitle() as string\n return ");
     stringLiteral(&designer, textValue(document, root, "text"));

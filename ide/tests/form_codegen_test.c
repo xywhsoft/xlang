@@ -519,7 +519,8 @@ int main(int argc, char** argv)
         strstr(after.events, "on_hyperlink1_click(form,sender)") &&
         strstr(after.designer, "control_hyperlink1.setHoverTextColor(c_uint(0x2060B0FF))") &&
         strstr(after.designer, "control_hyperlink1.setUnderline(c_int(1),c_int(0),c_int(1))") &&
-        strstr(after.designer, "proxy.strokeRect(draw,area,c_float(1),c_uint(0x255B7AFF))") &&
+        !strstr(after.designer, ".proxy()") &&
+        strstr(after.designer, "xui.strokeRect(draw,area,c_float(1),c_uint(0x255B7AFF))") &&
         strstr(after.designer, "settings_scrollView1.fContentWidth=c_float(640)") &&
         strstr(after.designer, "settings_scrollView1.fOffsetX=c_float(37)") &&
         strstr(after.designer, "control_scrollView1.setColors(settings_scrollView1.iTrackColor") &&
@@ -543,7 +544,7 @@ int main(int argc, char** argv)
         !strstr(after.designer,"control_tree2.setNodes") &&
         strstr(after.designer,"section_tabs1_8.addChild(control_accordion1)") &&
         strstr(after.designer,"section_accordion1_14.addChild(control_insideAccordion)") &&
-        strstr(after.designer,"loadFormTabIcon(icon_proxy_tabs1,assetDirectory,\"assets/icon.png\")") &&
+        strstr(after.designer,"loadFormTabIcon(ui,assetDirectory,\"assets/icon.png\")") &&
         strstr(after.designer,"crop_tabs1_0.fX=c_int(-1)") &&
         strstr(after.designer,"crop_tabs1_0.fY=c_int(1)") &&
         strstr(after.designer,"crop_tabs1_0.fW=c_int(3)") &&

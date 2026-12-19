@@ -83,7 +83,7 @@ static const xide_template_file formFiles[]={
   "                    width=w\n"
   "                    height=h\n"
   "                end\n"
-  "                assert ui.proxyXgePumpInput()==0\n"
+  "                assert ui.pumpInput()==0\n"
   "                assert ui.dispatchPendingEvents()==0\n"
   "                assert ui.layout()==0\n"
   "                assert ui.update(xge.getDelta())==0\n"
