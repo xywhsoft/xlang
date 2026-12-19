@@ -1,6 +1,20 @@
 # xlang Web 应用框架与网络服务范例建设提案
 
-本文供选型和排期讨论。包名、目录、框架接口和验收目标均为建议，尚未作为产品接口发布。[xs 2.0 设计](xs2生产级重构设计.md)保留原有范围。下文结合 C 版 xs3、xadmin 迁移开发线和当前 xlang 绑定，提出新的分工。
+## 五批实现与运行入口
+
+[网络服务实战](../examples/network/README.md)收录 N01–N08、H01–H08、W01–W08 共 24 个主题。仓库根目录运行 `python tools/network_sdk.py --check` 可将示例和锁定依赖安装到本机 SDK 并执行回环验证。安装保留原有全局扩展包，依赖放在示例目录内。请在 SDK 中打开带有锁文件的工程。
+
+| 批次 | 现在可以运行的工程 | 实现位置 |
+| --- | --- | --- |
+| 1 | [TCP、UDP、TLS](../examples/network/transport.xl) 和 [原生 HTTP、HTTPS、上传与 WS](../examples/network/http.xl) | [SDK 安装与验证](../tools/network_sdk.py) |
+| 2 | [xweb 应用](../examples/network/web.xl) | [xweb](../lib/bindings/xweb/README.md) |
+| 3 | [异步、排空与 SSE](../examples/network/async.xl) 及 [任务清单](../examples/network/tasks.xl) | [响应队列](../lib/bindings/xhttp-server/native/deferred.c) |
+| 4 | [虚拟主机](../examples/network/xs.xl) 和 [博客](../examples/network/blog.xl) | [静态宿主](../lib/bindings/xs/README.md) 和 [后台](../examples/network/admin.xl) |
+| 5 | [切换与回退](../examples/network/reload.xl)、博客协作与附件 | [动态模块](../lib/bindings/xs.reload/README.md)、[账号](../examples/network/accounts.xl)、[附件](../examples/network/attachments.xl) |
+
+当前宿主使用本机回环地址与单一教学 TLS 身份。重载模块使用可信本机 TCC 和示例标量 ABI。博客采用独立 SQLite 教学库和单活动会话。现有 C 站点、数据、插件、调度及生产配置迁移需要独立验收。以下保留最初的设计、接口草图与实施顺序，实际调用方式以对应范例为准。
+
+[xs 2.0 设计](xs2生产级重构设计.md)保留原有范围。下文结合 C 版 xs3、xadmin 迁移开发线和当前 xlang 绑定，提出新的分工。
 
 ## 1. 用户可以从三个入口开始
 

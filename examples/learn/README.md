@@ -22,6 +22,7 @@
 2. [标准库](stdlib/README.md)从处理文字、JSON 和文件走到时间、字节编码与命令行工具。
 3. [扩展库](extlibs/README.md)按任务选择配置、数据格式、本地化、图像或网络等主题。按课上的平台和版本说明安装对应包。
 4. 综合练习把命令行、文件和文本处理用在同一个小工具里。可以[汇总库存](stdlib/12-inventory/README.md)、[统计开放工单](stdlib/16-jsonl-report/README.md)，再走进[综合应用路线](stdlib/22-applications/README.md)，从验证选项到保存待办状态。
+5. [网络服务实战](../network/README.md)包含 24 个主题。从 TCP、HTTP、WebSocket 出发，用 xweb 实现带登录的 SQLite 应用，再运行多站点宿主、热重载和博客后台。首次使用请按课程首页安装配套依赖。
 
 ## 原版范例
 
