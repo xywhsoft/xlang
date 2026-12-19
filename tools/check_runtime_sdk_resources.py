@@ -17,6 +17,7 @@ def main():
     root, out = a.root.resolve(), a.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     sys.path.insert(0, str(root / 'tools'))
+    from stage_xrt_sdk_headers import stage as check_private
     spec = importlib.util.spec_from_file_location('candidate_runtime_headers', root / 'tools/stage_runtime_headers.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -27,7 +28,8 @@ def main():
     metadata = root / 'lib/xrt/xrt.snapshot.json'
     expected = json.loads(metadata.read_text())['declarations']['sha256'].lower()
     assert sha(sdk / 'include/xrt_decl.h') == expected
-    inputs = {str(p): sha(p) for p in (Path(__file__), metadata,
+    check_private(sdk / "include", root=root, check=True)
+    inputs = {str(p): sha(p) for p in (Path(__file__), metadata, root / 'tools/stage_xrt_sdk_headers.py',
         root / 'tools/stage_runtime_headers.py', root / 'tools/gen_tcc_vfs_resources.py',
         root / 'tools/runtime_layout.py', root / 'tools/tcc_vfs_manifest_win64_xlc.txt',
         root / 'tools/tcc_vfs_manifest_linux_xlc.txt', root / 'tools/tcc_vfs_manifest_linux_runtime.txt')}

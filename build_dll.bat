@@ -25,6 +25,8 @@ if not exist "%XL6_RELEASE_DIR%" mkdir "%XL6_RELEASE_DIR%"
 if not exist build mkdir build
 if not exist "%XL6_BUILD_TMP%" mkdir "%XL6_BUILD_TMP%"
 
+python tools\stage_xrt_sdk_headers.py release\win_x64\include
+if errorlevel 1 exit /b 1
 python tools\generate_product_version.py release\win_x64\include\xl_version.h
 if errorlevel 1 exit /b 1
 python tools\generate_ir_contract_catalog.py --root "%XL6_ROOT%" --cc "%XL6_RELEASE_CC%" --directory "%XL6_BUILD_TMP%\ir-contract-catalog"
@@ -540,6 +542,8 @@ if errorlevel 1 (
 
 rem Keep the physical SDK header in sync with the version embedded in the DLLs.
 if not exist "%XL6_RELEASE_DIR%\include\__xl_runtime" mkdir "%XL6_RELEASE_DIR%\include\__xl_runtime"
+copy /y "src\runtime\xl6_ownership_scope.h" "%XL6_RELEASE_DIR%\include\__xl_runtime\xl6_ownership_scope.h" >nul
+if errorlevel 1 exit /b 1
 copy /y "src\runtime\xl6_error_text.h" "%XL6_RELEASE_DIR%\include\__xl_runtime\xl6_error_text.h" >nul
 if errorlevel 1 exit /b 1
 copy /y "src\api\xl_foreign_error.h" "%XL6_RELEASE_DIR%\include\__xl_runtime\xl_foreign_error.h" >nul
