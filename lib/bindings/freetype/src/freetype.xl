@@ -779,3 +779,68 @@ end
 export func openMemory(bytes data, c_long index=0) as Face
     return Face(data, index)
 end
+
+// Candidate directories only. Applications may still supply bundled fonts.
+export func fontDirectories() as array<string>
+    array<string> folders = []
+#ifdef XL_OS_WINDOWS
+    string local = env.get("LOCALAPPDATA") ?? ""
+    if path.isAbs(local)
+        folders.push(path.join(local, "Microsoft/Windows/Fonts"))
+    end
+    string windows = env.get("WINDIR") ?? "C:/Windows"
+    if path.isAbs(windows)
+        folders.push(path.join(windows, "Fonts"))
+    end
+#else
+#ifdef XL_OS_ANDROID
+    folders.push("/system/fonts")
+    folders.push("/product/fonts")
+    folders.push("/vendor/fonts")
+#else
+    string home = env.get("HOME") ?? ""
+    string data = env.get("XDG_DATA_HOME") ?? ""
+    if path.isAbs(data)
+        folders.push(path.join(data, "fonts"))
+    else
+        if path.isAbs(home)
+            folders.push(path.join(home, ".local/share/fonts"))
+        end
+    end
+    if path.isAbs(home)
+        folders.push(path.join(home, ".fonts"))
+    end
+    folders.push("/usr/local/share/fonts")
+    folders.push("/usr/share/fonts")
+    folders.push("/usr/share/fonts/truetype/dejavu")
+    folders.push("/usr/share/fonts/truetype/noto")
+    folders.push("/usr/share/fonts/opentype/noto")
+#end
+#end
+    return folders
+end
+
+// Look up a file name, not a font family. No directory traversal or recursion.
+export func findFont(string name) as string?
+    if name == "" or name == "." or name == ".." or string.contains(name, "/") or string.contains(name, "\\") or string.contains(name, ":") or string.contains(name, "\0")
+        return null
+    end
+    for folder in fontDirectories()
+        string candidate = path.join(folder, name)
+        if file.exists(candidate) and not dir.exists(candidate)
+            return candidate
+        end
+    end
+    return null
+end
+
+// Return a borrowed face in caller preference order. Leave .notdef to the caller.
+export func selectFace(array<Face> faces, int scalar) as Face?
+    auto code = unicodeScalar(scalar)
+    for face in faces
+        if face.charIndex(code) != 0
+            return face
+        end
+    end
+    return null
+end

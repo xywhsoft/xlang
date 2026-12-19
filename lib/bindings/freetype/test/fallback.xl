@@ -1,0 +1,46 @@
+import freetype
+
+// Use the same two small, in-memory fonts on every platform.
+func bitmapFace(int code, string rows) as freetype.Face
+    string bdf = "STARTFONT 2.1\nFONT -test-fixture-medium-r-normal--8-80-72-72-c-80-iso10646-1\n"
+    bdf += "SIZE 8 72 72\nFONTBOUNDINGBOX 8 8 0 0\nSTARTPROPERTIES 5\n"
+    bdf += "FONT_ASCENT 8\nFONT_DESCENT 0\nCHARSET_REGISTRY \"ISO10646\"\nCHARSET_ENCODING \"1\"\nDEFAULT_CHAR 0\nENDPROPERTIES\n"
+    bdf += "CHARS 2\nSTARTCHAR zero\nENCODING 0\nSWIDTH 1000 0\nDWIDTH 8 0\nBBX 8 8 0 0\n"
+    bdf += "BITMAP\nFF\n81\n81\n81\n81\n81\n81\nFF\nENDCHAR\n"
+    bdf += "STARTCHAR test\nENCODING " + string(code) + "\nSWIDTH 1000 0\nDWIDTH 8 0\nBBX 8 8 0 0\n"
+    bdf += "BITMAP\n" + rows + "\nENDCHAR\nENDFONT\n"
+    auto face = freetype.openMemory(string.bytes(bdf))
+    face.setPixelSize(8)
+    return face
+end
+
+func main(...) as int
+    assert freetype.fontDirectories().length > 0
+    assert freetype.findFont("../missing.ttf") == null
+    assert freetype.findFont("missing-eco-test-404.ttf") == null
+    auto latin = bitmapFace(65, "18\n24\n42\n42\n7E\n42\n42\n42")
+    auto han = bitmapFace(0x4e2d, "10\n10\nFE\n92\n92\nFE\n10\n10")
+    array<freetype.Face> faces = [latin, han]
+    assert freetype.selectFace(faces, 90) == null
+    bool rejected = false
+    try
+        array<freetype.Face> empty = []
+        auto invalid = freetype.selectFace(empty, 0xd800)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    auto first = freetype.selectFace(faces, 65)
+    auto second = freetype.selectFace(faces, 0x4e2d)
+    if first == null or second == null then throw RuntimeError "missing fallback face" end
+    auto a = first.render(65)
+    auto zhong = second.render(0x4e2d)
+    latin.close()
+    han.close()
+    assert a.width == 8 and a.pixels.length == 64
+    assert a.pixels[0] == 0 and a.pixels[3] == 255 and a.pixels[4] == 255
+    assert zhong.pixels.length == 64 and zhong.pixels[4] == 0
+    assert zhong.pixels[16] == 255 and zhong.pixels[23] == 0
+    println("FONT_FALLBACK_OK")
+    return 0
+end

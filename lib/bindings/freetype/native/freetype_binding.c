@@ -409,7 +409,8 @@ API int xl_ft_render(Font *font, unsigned int value)
         : FT_Load_Char(font->face, value, FT_LOAD_RENDER);
     if (status) return status;
     const FT_Bitmap *bitmap = &font->face->glyph->bitmap;
-    if (bitmap->width && bitmap->rows && bitmap->pixel_mode != FT_PIXEL_MODE_GRAY) {
+    if (bitmap->width && bitmap->rows &&
+        bitmap->pixel_mode != FT_PIXEL_MODE_GRAY && bitmap->pixel_mode != FT_PIXEL_MODE_MONO) {
         return FT_Err_Invalid_Glyph_Format;
     }
     return 0;
@@ -436,13 +437,23 @@ API void *xl_ft_copy_bitmap(Font *font)
 {
     const FT_Bitmap *bitmap = &font->face->glyph->bitmap;
     size_t pitch, length;
-    if (bitmap_size(bitmap, &pitch, &length) || !length || !bitmap->width || pitch < bitmap->width) return NULL;
+    if (bitmap_size(bitmap, &pitch, &length) || !length || !bitmap->width) return NULL;
+    int mono = bitmap->pixel_mode == FT_PIXEL_MODE_MONO;
+    size_t row_bytes = mono ? (bitmap->width - 1) / 8 + 1 : bitmap->width;
+    if (pitch < row_bytes || bitmap->rows > SIZE_MAX / bitmap->width) return NULL;
     unsigned char *pixels = malloc((size_t)bitmap->width * bitmap->rows);
     if (!pixels) return NULL;
     for (unsigned int row = 0; row < bitmap->rows; ++row) {
         size_t from = bitmap->pitch < 0 ? bitmap->rows - 1 - row : row;
-        memcpy(pixels + (size_t)row * bitmap->width,
-               bitmap->buffer + from * pitch, bitmap->width);
+        const unsigned char *source = bitmap->buffer + from * pitch;
+        unsigned char *target = pixels + (size_t)row * bitmap->width;
+        if (mono) {
+            /* FreeType packs the leftmost monochrome pixel into the high bit. */
+            for (unsigned int x = 0; x < bitmap->width; ++x)
+                target[x] = (source[x / 8] & (0x80u >> (x % 8))) ? 255 : 0;
+        } else {
+            memcpy(target, source, bitmap->width);
+        }
     }
     return pixels;
 }

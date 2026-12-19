@@ -5,6 +5,22 @@
 are packed top to bottom and remain valid after further renders or after
 closing the face. Advance is in 26.6 pixel units. Use a face on one thread at a time.
 
+### Font discovery and fallback
+
+`fontDirectories()` lists candidate directories for the compiled target.
+`findFont("NotoSansCJK-Regular.ttc")` searches those directories by file name
+and returns a path or null. This is a nonrecursive search. Bundle a font when
+the application needs consistent coverage across devices.
+
+`selectFace(faces, scalar)` returns the first open face in caller order with
+a nonzero glyph index, or null for an uncovered character. The caller retains
+ownership of every face. Size each face before rendering. This helper handles
+one Unicode scalar at a time. It does not perform shaping or cluster layout.
+
+`Face.render` also expands monochrome strikes to packed 8-bit coverage values
+(0 or 255). The [fallback test](test/fallback.xl) uses in-memory Latin and
+Han bitmap fonts, so it needs no installed system fonts.
+
 `openMemory(bytes, index=0)` copies the font into storage owned by the face.
 The source bytes can be released immediately. Close a face explicitly or
 let its destructor release both the native face and its font storage.
