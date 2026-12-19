@@ -7,7 +7,7 @@
 #include "xl6_continuation_executor.h"
 #include "xl6_continuation_future.h"
 #include "xl6_ownership_scope.h"
-#include "../api/xl_foreign_error.h"
+#include "src/api/xl_foreign_error.h"
 
 typedef XL6_FutureCallbackFrameV1 Frame;
 static void* allocate(const XL6_CodeOwner* owner,size_t bytes,XL6_FutureCallbackProc proc,const XL6_CaptureLayoutV2* layout)

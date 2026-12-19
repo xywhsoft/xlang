@@ -1,0 +1,74 @@
+func checkText()
+    string text = "A你\0😀"
+    assert string.len(text) == 4 and string.byteLen(text) == 9
+    assert unicode.byteOffset(text, 3) == 5 and unicode.scalarIndex(text, 9) == 4
+    auto valid, offset = unicode.validate(text)
+    assert valid and offset == -1
+    auto malformed, first = unicode.validate(b"A\xC0\xAF")
+    assert not malformed and first == 1
+    var object = {"message": text, "values": [2, 3, 5]}
+    var decoded = json.parse(json.stringify(object))
+    assert decoded["message"] == text and decoded["values"][2] == 5
+    var copy = xlon.parse(xlon.stringify(decoded))
+    assert copy["message"] == text and copy["values"][0] == 2
+    assert not json.valid("[1,")
+    println("UNICODE_SERIALIZATION_OK")
+end
+
+func checkTime()
+    assert os.pointerBits() == 64 and os.littleEndian()
+    assert os.platform() != "" and os.architecture() != ""
+    assert time.daysInMonth(2000, 2) == 29 and time.daysInMonth(2100, 2) == 28
+    time leap = time.addDays(time.fromDate(2024, 2, 28), 1)
+    assert time.day(leap) == 29 and time.month(time.addDays(leap, 1)) == 3
+    uint64 before = time.clock()
+    assert time.clock() >= before
+    println("PLATFORM_TIME_OK")
+end
+
+func checkVfs()
+    auto fs = vfs.create()
+    auto memory = vfs.memory()
+    assert memory.put("数据.bin", b"a\0b")
+    assert memory.seal()
+    auto mount = fs.mount("/app", memory)
+    assert fs.readBytes("/app/数据.bin") == b"a\0b"
+    assert mount.unmount()
+    println("MEMORY_VFS_OK")
+end
+
+async func checkDisk() as bool
+    string parent = ""
+#ifdef XL_OS_ANDROID
+    parent = app.dataDir()
+#end
+    string folder = dir.temp(parent, "xlang-eco-", "")
+    try
+        string source = path.join(folder, "配置 1.txt")
+        string target = path.join(folder, "数据.bin")
+        assert path.isAbs(folder) and path.name(source) == "配置 1.txt"
+        assert path.stem(source) == "配置 1"
+        assert file.writeText(source, "你好\n")
+        assert file.readText(source) == "你好\n"
+        assert file.move(source, target) and not file.exists(source)
+        assert await file.writeBytesAtomicAsync(target, b"abc\0\xff")
+        assert await file.readBytesAsync(target) == b"abc\0\xff"
+        bool limited = false
+        try
+            auto partial = await file.readBytesAsync(target, 2)
+        catch e
+            limited = true
+        end
+        assert limited
+        assert await file.deleteAsync(target)
+    finally
+        dir.remove(folder)
+    end
+    return not dir.exists(folder)
+end
+
+checkText()
+checkTime()
+checkVfs()
+assert await checkDisk()
+println("STDLIB_OK")

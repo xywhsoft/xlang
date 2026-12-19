@@ -8,7 +8,7 @@
 #include "xl6_continuation_executor.h"
 #include "xl6_future_wait.h"
 #include "xl6_ownership_scope.h"
-#include "../api/xl_foreign_error.h"
+#include "src/api/xl_foreign_error.h"
 #include <stddef.h>
 
 /* One physical allocation, including the embedded ticket and Watch. Its

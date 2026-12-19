@@ -4,6 +4,7 @@ typedef struct XLClangJob {
     XL_Context *ctx;
     const XL6_ClangOptions *cfg;
     XL6_CompileUnit *unit;
+    const XL_StringList *extra;
     char *dir, *internal, *runtime, *publicHeaders;
     char triple[96], sysroot[4096];
     XL_StringList objects;
@@ -95,7 +96,21 @@ static int xlClangBase(XLClangJob* job)
     return 1;
 }
 
-static int xlClangCompileArgs(XLClangJob* job,const char* source,const char* obj,int typed)
+/* The declaration SDK restores feature guards from the module selection
+ * present before the first include. Share that selection with the native
+ * compiler and the C environment query, including project sidecars. */
+static int xlClangNativeArg(void* user,const char* kind,const char* name,const char* value,int system)
+{
+    XLClangJob* job=(XLClangJob*)user;
+    (void)system;
+    if (!strcmp(kind,"define") && value && !strcmp(value,"1"))
+        return xlClangArg(job,"-D") && xlClangArg(job,name);
+    if (!strcmp(kind,"include"))
+        return xlClangArg(job,"-I") && xlClangArg(job,name);
+    return 0;
+}
+
+static int xlClangCompileArgs(XLClangJob* job,const char* source,const char* obj,int typed,int nativeSource)
 {
     if (!xlClangBase(job)) return 0;
     XC_ARG("-std=gnu11"); XC_ARG("-ffunction-sections"); XC_ARG("-fdata-sections");
@@ -124,8 +139,12 @@ static int xlClangCompileArgs(XLClangJob* job,const char* source,const char* obj
     for (size_t i=0;i<job->ctx->includePaths.count;i++) {
         XC_ARG("-I");XC_ARG(job->ctx->includePaths.items[i]);
     }
-    for (size_t i=0;i<job->unit->importDeps.includeDirs.count;i++) {
-        XC_ARG("-I");XC_ARG(job->unit->importDeps.includeDirs.items[i]);
+    if (nativeSource) {
+        if (!xlVisitNativeSources(job->ctx,xlClangNativeArg,job,job->unit,job->extra)) return 0;
+    } else {
+        for (size_t i=0;i<job->unit->importDeps.includeDirs.count;i++) {
+            XC_ARG("-I");XC_ARG(job->unit->importDeps.includeDirs.items[i]);
+        }
     }
     XC_ARG("-c");XC_ARG(source);XC_ARG("-o");XC_ARG(obj);
     return 1;
@@ -139,9 +158,10 @@ static int xlClangObject(XLClangJob *job,const char* name,const char* text,int t
     snprintf(relative,sizeof(relative),"unit%zu.o",job->objects.count);
     char *source=xrtPathJoin(text?job->dir:job->internal,name);
     char *obj=xrtPathJoin(job->dir,relative);
+    int nativeSource=!strncmp(name,"csrc_",5);
     int ok=source && obj && (!text || xlWriteTempTextFile(job->ctx,source,text)) &&
-        xlClangCompileArgs(job,source,obj,typed) &&
-        (!strncmp(name,"csrc_",5)?xlClangCachedObject(job,source,obj):xlClangRun(job,job->cfg->compiler,obj));
+        xlClangCompileArgs(job,source,obj,typed,nativeSource) &&
+        (nativeSource?xlClangCachedObject(job,source,obj):xlClangRun(job,job->cfg->compiler,obj));
     if (ok) {
         char** items=xrtRealloc(job->objects.items,(job->objects.count+1)*sizeof(char*));
         if (!items) ok=0;
@@ -255,7 +275,7 @@ static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringLis
         xlSetError2(ctx,"Clang AOT needs a target link library or static package for",lib);
         return 0;
     }
-    j.ctx=ctx;j.unit=unit;j.cfg=cfg;j.shared=outputType==TCC_OUTPUT_DLL;
+    j.ctx=ctx;j.unit=unit;j.extra=extra;j.cfg=cfg;j.shared=outputType==TCC_OUTPUT_DLL;
     char* full=xrtPathAbs(output);
     char* destination=full?xrtPathParent(full):NULL;
     j.dir=destination?xrtDirTemp(destination,".xl-clang-",NULL):NULL;
