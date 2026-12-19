@@ -237,6 +237,44 @@ end
 - Android 普通 Activity 支持 `created`、`started`、`active`、`paused`、`stopped`、`destroyed`。XGE 通过自己的启动、挂起、恢复和退出回调更新状态。读取的是调用时的状态，应用可能看不到短暂的中间状态。
 - Android 的 `app.openUri` 通过系统 Intent 打开地址。剪贴板受[系统焦点限制](https://developer.android.com/reference/android/content/ClipboardManager#getPrimaryClip())，读到空串也可能是当前窗口无权读取。权限查询不会弹出授权框。默认 Activity 不提供同步文件选择器，普通共享库需要宿主安装服务。使用 [JNI 线程接口](https://developer.android.com/ndk/guides/jni-tips) 时，适配器按调用线程取得环境，并在使用完毕后分离由它附加的线程。
 
+### Android 异步请求与生命周期
+
+需要接收系统回调的应用可以 `import mobile`。扩展支持普通 NativeActivity 和 XGE。SDK 的 APK 工具会从编译计划中识别 `mobile`，检查原生桥接代码、ABI 和配套 DEX，选择 `org.xlang.mobile.MobileActivity`。没有导入该包的工程继续使用 `android.app.NativeActivity`，不附带 DEX。
+
+在仓库根目录用本机 SDK 打包下列样例。输出路径必须尚未使用。
+
+```powershell
+$apk = ".\release\win_x64\toolchains\apk\build.cmd"
+& $apk .\lib\bindings\mobile\examples\pick_text.xl --application-id org.xlang.picktext --api-level 24 -o .\build\pick-text.apk
+& $apk .\lib\bindings\mobile\test\xge_activity.xl --application-id org.xlang.mobilegame --api-level 24 --graphics --permission android.permission.INTERNET -o .\build\mobile-game.apk
+```
+
+对于管理依赖的项目，可在工程目录执行 `xl pm add mobile --project app.xlp --target android_arm64 --source sdk --allow-native`。Windows 和 Linux 也能安装同一包，资源接口可用。没有移动端宿主时 `mobile.available()` 返回 false，桌面选文件可用 `app.pickFile()`。
+
+| 用途 | 发起或订阅 | 读取和清理 |
+| --- | --- | --- |
+| 系统权限 | `mobile.requestPermission("android.permission.CAMERA")` | 查询 `mobile.status(id)`，处理后 `mobile.release(id)` |
+| 选择文档 | `mobile.pickFile("text/plain", 1048576)` | `selected` 后通过 `mobile.filePath(id)` 读取。先保存需要的数据，再释放请求 |
+| 前后台切换 | `mobile.subscribeLifecycle()` | 每帧调用 `mobile.nextLifecycle(id)` 直到返回空串。结束时调用 `mobile.unsubscribeLifecycle(id)` |
+| 打包资源 | 打包时传入 `--assets 资源目录` | `mobile.resourcePath("资料/示例.txt")`、`mobile.readResource(name)`、`mobile.readResourceText(name)` |
+
+正编号表示已受理，0 表示未受理。请求按次轮询，在 `pending` 时把控制权还给帧循环。系统取消、用户拒绝、权限未声明、文档太大和读取失败分别返回不同状态。应用主动取消可调用 `mobile.cancel(id)`，随后释放请求。Activity 重建会取消未完成的请求，订阅保留至主动取消或进程结束。
+
+权限必须通过 `--permission` 显式写入清单。只在用户触发相应功能时请求所需的权限。文件选择使用系统文档选择器，用户选中的内容流在后台复制到私有缓存，默认上限 64 MiB，无需申请整个共享存储的读权限。详细约定见 [mobile 接口](../lib/bindings/mobile/README.md)、[Android 权限指南](https://developer.android.com/training/permissions/requesting)和[系统文档访问指南](https://developer.android.com/training/data-storage/shared/documents-files)。
+
+### 组装和验收 mobile SDK
+
+日常使用已安装的 SDK 即可。重新生成 SDK 时，先组装 Clang 与 APK 工具，再用以下命令生成独立目录。要求本地有 JDK 的 `javac` 或以 `--ecj` 传入 Eclipse 编译器 JAR。开发机上的 `d8.jar` 默认取自 `build/cross/android-sdk/android-15/lib`，也可通过 `--d8` 指定。将输出目录的内容按原有层次合并到对应 SDK。应用打包时只需配套 DEX，无需在用户机器安装 Java 编译器或 D8。
+
+```powershell
+python tools/stage_mobile.py --output build/mobile-overlay
+python tools/test_eco_android.py
+python tools/check_mobile_activity.py
+python tools/check_mobile.py --vm build/dap/linux --output build/mobile-acceptance
+```
+
+`check_mobile_activity.py` 在桌面 JVM 上运行实际 Activity 类和 JNI 桥，替换 Android 框架调用。`check_mobile.py` 使用已安装 SDK 创建三目标锁文件、离线恢复、执行 Windows 和 Linux 样例并生成四个 APK。没有 Linux 测试镜像时省略 `--vm`。设备验收还应覆盖首次授权、拒绝、取消、选择本地与云端文档、后台恢复、旋转及重建。
+
 ### 接入 C 宿主
 
 在应用线程首次调用 `app.*` 前通过 [C 宿主表](../src/runtime/xl_app_host.h) 注册一次，保持上下文有效至程序结束。回调同步执行，宿主负责必要的 UI 线程切换。
