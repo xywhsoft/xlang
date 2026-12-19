@@ -1,0 +1,20 @@
+{
+    "format": "xlang-package-1",
+    "name": "srt",
+    "version": "1.0.0",
+    "abiVersion": "1",
+    "kind": "demo6-extlib",
+    "artifact": {
+        "kind": "source",
+        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadAtV1", "xlValueReadFindV1"],
+        "cSources": ["srt_native.c"],
+        "xrtModules": ["XRT_MODULE_BUFFER", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_UNICODE"],
+        "includeDirs": ["include"],
+        "xlSources": ["src/srt.xl"]
+    },
+    "links": [],
+    "loadlibs": [],
+    "dependencies": [],
+    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/owned_results.xl", "test/build_views.xl", "test/build_costs.xl"] },
+    "native": { "singleton": false, "loadName": "", "version": "" }
+}

@@ -1,0 +1,76 @@
+export const uint64 XHTTP_BODY_UNKNOWN = 18446744073709551615
+export const c_uint XHTTP_BODY_NONE = 0
+export const c_uint XHTTP_BODY_REPLAYABLE = 1
+export const c_int XHTTP_BODY_ERROR = -1
+export const c_int XHTTP_BODY_EOF = 0
+export const c_int XHTTP_BODY_DATA = 1
+export const c_int XHTTP_BODY_AGAIN = 2
+export const c_int XHTTP_BODY_ERROR_REOPEN = 1
+export const c_int XHTTP_BODY_ERROR_SOURCE = 2
+export const c_int XHTTP_BODY_ERROR_CONTRACT = 3
+export const c_int XHTTP_BODY_ERROR_LENGTH = 4
+
+extern "xrtHttpBodyDestroy" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBody(HttpBody body)
+extern "xrtHttpBodyReaderDestroy" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyReader(HttpBodyReader reader)
+extern "xrtFutureDestroy" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyReady(HttpBodyReady ready)
+extern "xl6XhttpBodyChunkDrop" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyChunk(HttpBodyChunk chunk)
+extern "xl6XhttpBodyPartsDrop" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyParts(HttpBodyParts parts)
+extern "xl6XhttpBodyBorrowBytes" @header("xlang_xhttp_body.h") @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func _borrowHttpBodyBytes(var data) as HttpBody
+extern "xl6XhttpBodyPartsAppendBytes" @header("xlang_xhttp_body.h") @no_raise @c_const(1) func _appendHttpBodyBytes(HttpBodyParts parts, var data) as bool
+
+export func borrowBodyBytes(bytes data) as HttpBody
+    return _borrowHttpBodyBytes(data)
+end
+
+export func appendBodyBytes(HttpBodyParts parts, bytes data) as bool
+    return _appendHttpBodyBytes(parts, data)
+end
+
+export extern "xhttpbody*" class HttpBody @header("xlang_xhttp_body.h") @lifetime("owned") @policy("xl6XhttpBodyPolicy")
+    native point handle
+    static extern "xl6XhttpBodyEmpty" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpBody) func empty() as HttpBody
+    static extern "xl6XhttpBodyCopy" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func copy(bytes data) as HttpBody
+    extern "xl6XhttpBodyRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBody) func retain() as HttpBody
+    extern "xl6XhttpBodyOpen" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyReader) func open() as HttpBodyReader
+    extern "xrtHttpBodyLength" @no_raise @c_const(0) get length() as uint64
+    extern "xrtHttpBodyFlags" @no_raise @c_const(0) get flags() as c_uint
+    extern "xrtHttpBodyReplayable" @no_raise @c_const(0) get replayable() as bool
+    extern "xl6XhttpBodyView" @no_raise @c_const(0) @c_result("bytes_view") func copyView() as bytes?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttpbodyreader*" class HttpBodyReader @header("xlang_xhttp_body.h") @lifetime("owned") @policy("xl6XhttpBodyReaderPolicy")
+    native point handle
+    extern "xl6XhttpBodyNext" @no_raise func nextInto(c_size maxBytes, HttpBodyChunk chunk) as c_int
+    extern "xl6XhttpBodyRead" @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func readInto(Buffer output) as (c_int,c_size)
+    extern "xrtHttpBodyReaderBytes" @no_raise @c_const(0) get bytesRead() as uint64
+    extern "xl6XhttpBodyReaderHasCause" @no_raise @c_const(0) get hasCause() as bool
+    extern "xl6XhttpBodyReaderRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6XhttpBodyWait" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyReady) func waitReadable() as HttpBodyReady
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttpbodychunk*" class HttpBodyChunk @header("xlang_xhttp_body.h") @lifetime("owned") @policy("xl6XhttpBodyChunkPolicy")
+    native point handle
+    static extern "xl6XhttpBodyChunkAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpBodyChunk) func allocate() as HttpBodyChunk
+    extern "Size" @c_field get size() as c_size
+    extern "xl6XhttpBodyChunkCopy" @no_raise @c_const(0) @c_result("bytes_view") func copy() as bytes?
+    extern "xrtHttpBodyChunkRelease" @no_raise func release()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xfuture*" class HttpBodyReady @header("xlang_xhttp_body.h") @lifetime("owned") @policy("xl6XhttpBodyReadyPolicy")
+    native point handle
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xrtFutureCancel" @no_raise func cancel() as bool
+    extern "xl6XhttpBodyReadyRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XhttpBodyParts*" class HttpBodyParts @header("xlang_xhttp_body.h") @lifetime("owned") @policy("xl6XhttpBodyPartsPolicy")
+    native point handle
+    static extern "xl6XhttpBodyPartsAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropHttpBodyParts) func allocate() as HttpBodyParts
+    extern "xl6XhttpBodyPartsAppendBody" @no_raise func appendBody(HttpBody body) as bool
+    extern "xl6XhttpBodyPartsBuild" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func build() as HttpBody
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

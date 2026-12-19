@@ -1,0 +1,58 @@
+{
+  "format": "xlang-package-1",
+  "name": "xge",
+  "version": "3.0.0",
+  "abiVersion": "2",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": [],
+    "xlSources": [
+      "src/bootstrap.xl",
+      "src/records.xl",
+      "src/particle_values.xl",
+      "src/particle_definition.xl",
+      "src/particle_world.xl",
+      "src/particle_renderer.xl",
+      "src/constants.xl",
+      "src/functions.xl",
+      "src/resources.xl",
+      "src/callbacks.xl",
+      "src/shapes.xl",
+      "src/shape_matrix.xl",
+      "src/image_io.xl",
+      "src/data_object.xl",
+      "src/audio_resources.xl",
+      "src/render_resources.xl",
+      "src/render_pipeline.xl",
+      "src/input_actions.xl",
+      "src/input_events.xl",
+      "src/resource_loading.xl",
+      "src/scene.xl",
+      "src/async_load.xl",
+      "src/graphics_context.xl",
+      "src/backend.xl",
+      "src/font_resources.xl",
+      "src/emoji.xl",
+      "src/text_resources.xl",
+      "src/svg.xl"
+    ],
+    "includeDirs": [
+      "include"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {
+      "name": "_xge_native",
+      "version": "3.0.0",
+      "abiVersion": "2"
+    }
+  ],
+  "native": {
+    "singleton": false,
+    "loadName": "",
+    "version": ""
+  }
+}

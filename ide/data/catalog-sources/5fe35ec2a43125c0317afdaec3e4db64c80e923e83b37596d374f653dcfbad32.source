@@ -1,0 +1,100 @@
+export const c_uint XDEFLATE_RAW = 0
+export const c_uint XDEFLATE_ZLIB = 1
+export const c_uint XDEFLATE_GZIP = 2
+export const c_uint XDEFLATE_STRATEGY_DEFAULT = 0
+export const c_uint XDEFLATE_STRATEGY_FILTERED = 1
+export const c_uint XDEFLATE_STRATEGY_HUFFMAN = 2
+export const c_uint XDEFLATE_STRATEGY_RLE = 3
+export const c_uint XDEFLATE_STRATEGY_FIXED = 4
+export const c_int XDEFLATE_LEVEL_DEFAULT = 6
+export const c_uchar XDEFLATE_WINDOW_MIN = 8
+export const c_uchar XDEFLATE_WINDOW_MAX = 15
+export const uint64 XDEFLATE_OUTPUT_UNLIMITED = 18446744073709551615
+export const c_int XDEFLATE_ERROR_ARGUMENT = 1
+export const c_int XDEFLATE_ERROR_CONFIG = 2
+export const c_int XDEFLATE_ERROR_STATE = 3
+export const c_int XDEFLATE_ERROR_LIMIT = 4
+export const c_int XDEFLATE_ERROR_OUTPUT = 5
+export const c_int XDEFLATE_ERROR_CODEC = 6
+
+export const c_uint XINFLATE_RAW = 0
+export const c_uint XINFLATE_ZLIB = 1
+export const c_uint XINFLATE_DEFLATE = 2
+export const c_uint XINFLATE_GZIP = 3
+export const c_uint XINFLATE_GZIP_HEADER_DEFAULT = 65536
+export const c_uchar XINFLATE_WINDOW_MIN = 8
+export const c_uchar XINFLATE_WINDOW_MAX = 15
+export const uint64 XINFLATE_OUTPUT_UNLIMITED = 18446744073709551615
+export const c_int XINFLATE_ERROR_ARGUMENT = 1
+export const c_int XINFLATE_ERROR_CONFIG = 2
+export const c_int XINFLATE_ERROR_STATE = 3
+export const c_int XINFLATE_ERROR_DATA = 4
+export const c_int XINFLATE_ERROR_LIMIT = 5
+export const c_int XINFLATE_ERROR_OUTPUT = 6
+
+export const c_size XHTTP_BODY_DEFLATE_READ_DEFAULT = 32768
+export const c_size XHTTP_BODY_DEFLATE_QUEUE_DEFAULT = 1048576
+export const c_size XHTTP_BODY_INFLATE_READ_DEFAULT = 32768
+export const uint64 XHTTP_BODY_INFLATE_OUTPUT_DEFAULT = 67108864
+export const c_size XHTTP_BODY_INFLATE_QUEUE_DEFAULT = 67108864
+export const c_size XHTTP_CONTENT_CODINGS_DEFAULT = 4
+export const c_size XHTTP_CONTENT_CODINGS_MAX = 16
+export const c_int XHTTP_BODY_DECODE_ERROR = -1
+export const c_int XHTTP_BODY_DECODE_UNCHANGED = 0
+export const c_int XHTTP_BODY_DECODE_APPLIED = 1
+export const c_int XHTTP_BODY_DECODE_UNSUPPORTED = 2
+
+export extern "xdeflateconfig" struct HttpDeflateOptions @header("xlang_xhttp_body_coding.h")
+    c_uint Format
+    c_int Level
+    c_uint Strategy
+    uint64 OutputLimit
+    c_uchar WindowBits
+end
+
+export extern "xinflateconfig" struct HttpInflateOptions @header("xlang_xhttp_body_coding.h")
+    c_uint Format
+    uint64 OutputLimit
+    c_uint GzipHeaderLimit
+    c_uchar WindowBits
+end
+
+export extern "xhttpbodydeflateconfig" struct HttpBodyDeflateConfig @header("xlang_xhttp_body_coding.h")
+    HttpDeflateOptions Deflate
+    c_size ReadSize
+    c_size QueueLimit
+end
+
+export extern "xhttpbodyinflateconfig" struct HttpBodyInflateConfig @header("xlang_xhttp_body_coding.h")
+    HttpInflateOptions Inflate
+    c_size ReadSize
+    c_size QueueLimit
+end
+
+export extern "xhttpbodydecodeconfig" struct HttpBodyDecodeConfig @header("xlang_xhttp_body_coding.h")
+    HttpBodyInflateConfig Inflate
+    c_size MaxCodings
+end
+
+extern "xl6XhttpBodyDecodeDrop" @header("xlang_xhttp_body_coding.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyDecodeResult(HttpBodyDecodeResult value)
+
+export extern "XL6XhttpBodyDecodeResult*" class HttpBodyDecodeResult @header("xlang_xhttp_body_coding.h") @lifetime("owned") @policy("xl6XhttpBodyDecodeResultPolicy")
+    native point handle
+    extern "Status" @c_field get status() as c_int
+    extern "xl6XhttpBodyDecodeRetain" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func body() as HttpBody
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export class HttpBodyCoding
+    static extern "xrtHttpBodyDeflateConfigInit" @header("xlang_xhttp_body_coding.h") @no_raise @c_output(0) func deflateDefaults() as HttpBodyDeflateConfig
+    static extern "xrtHttpBodyInflateConfigInit" @header("xlang_xhttp_body_coding.h") @no_raise @c_output(0) func inflateDefaults() as HttpBodyInflateConfig
+    static extern "xrtHttpBodyDecodeConfigInit" @header("xlang_xhttp_body_coding.h") @no_raise @c_output(0) func decodeDefaults() as HttpBodyDecodeConfig
+    static extern "xl6XhttpBodyDeflate" @header("xlang_xhttp_body_coding.h") @no_raise @c_null(1,"const xhttpbodydeflateconfig*") @c_result("owned_view") @factory(2,0,_dropHttpBody) func deflate(HttpBody source) as HttpBody
+    static extern "xl6XhttpBodyDeflate" @header("xlang_xhttp_body_coding.h") @no_raise @c_ref(1) @c_result("owned_view") @factory(2,0,_dropHttpBody) func deflate(HttpBody source, HttpBodyDeflateConfig config) as HttpBody
+    static extern "xl6XhttpBodyInflate" @header("xlang_xhttp_body_coding.h") @no_raise @c_null(1,"const xhttpbodyinflateconfig*") @c_result("owned_view") @factory(2,0,_dropHttpBody) func inflate(HttpBody source) as HttpBody
+    static extern "xl6XhttpBodyInflate" @header("xlang_xhttp_body_coding.h") @no_raise @c_ref(1) @c_result("owned_view") @factory(2,0,_dropHttpBody) func inflate(HttpBody source, HttpBodyInflateConfig config) as HttpBody
+    static extern "xl6XhttpBodyDecode" @header("xlang_xhttp_body_coding.h") @no_raise @c_bytes_view(1) @c_null(2,"const xhttpbodydecodeconfig*") @c_result("owned_view") @factory(3,0,_dropHttpBodyDecodeResult) func decode(HttpBody source, bytes encoding) as HttpBodyDecodeResult
+    static extern "xl6XhttpBodyDecode" @header("xlang_xhttp_body_coding.h") @no_raise @c_bytes_view(1) @c_ref(2) @c_result("owned_view") @factory(3,0,_dropHttpBodyDecodeResult) func decode(HttpBody source, bytes encoding, HttpBodyDecodeConfig config) as HttpBodyDecodeResult
+    static extern "xl6XhttpBodyDecodeHeaders" @header("xlang_xhttp_body_coding.h") @no_raise @c_const(1) @c_null(2,"const xhttpbodydecodeconfig*") @c_result("owned_view") @factory(3,0,_dropHttpBodyDecodeResult) func decode(HttpBody source, HttpHeaders headers) as HttpBodyDecodeResult
+    static extern "xl6XhttpBodyDecodeHeaders" @header("xlang_xhttp_body_coding.h") @no_raise @c_const(1) @c_ref(2) @c_result("owned_view") @factory(3,0,_dropHttpBodyDecodeResult) func decode(HttpBody source, HttpHeaders headers, HttpBodyDecodeConfig config) as HttpBodyDecodeResult
+end

@@ -1,0 +1,19 @@
+{
+    "format": "xlang-package-1",
+    "name": "shellwords",
+    "version": "1.0.0",
+    "abiVersion": "1",
+    "kind": "demo6-extlib",
+    "artifact": {
+        "kind": "source",
+        "cSources": ["shellwords_xl.c"],
+        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadAtV1", "xlValueReadEndV1"],
+        "xlSources": ["src/shellwords.xl"],
+        "xrtModules": ["XRT_MODULE_BUFFER", "XRT_MODULE_VALUE_CONTAINER"]
+    },
+    "links": [],
+    "loadlibs": [],
+    "dependencies": [],
+    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/text_paths.xl", "examples/command_plan.xl", "examples/lexical_text.xl"] },
+    "native": { "singleton": false, "loadName": "", "version": "" }
+}

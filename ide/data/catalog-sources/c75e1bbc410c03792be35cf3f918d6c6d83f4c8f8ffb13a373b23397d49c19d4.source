@@ -1,0 +1,38 @@
+{
+  "format": "xlang-package-1",
+  "name": "libusb",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/libusb.xl"
+    ],
+    "xrtModules": [],
+    "includeDirs": [
+      "include"
+    ]
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_libusb.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_libusb.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_libusb.dll",
+    "version": "MSYS2 libusb 1.0.30-1",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "f68c28a13f348eb9f68d4206265e62afc32d19fa28eadd9524e8a1fd49c59077"
+  }
+}

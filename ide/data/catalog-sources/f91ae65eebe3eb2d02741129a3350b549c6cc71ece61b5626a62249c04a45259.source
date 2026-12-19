@@ -1,0 +1,38 @@
+{
+  "format": "xlang-package-1",
+  "name": "rocksdb",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/database.xl"
+    ],
+    "includeDirs": [
+      "include"
+    ],
+    "xrtModules": []
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/boundaries.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_rocksdb.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_rocksdb.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": false,
+    "loadName": "xlang_rocksdb.dll",
+    "version": "11.1.1 (MSYS2 11.1.1-2)",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "fa3a4935b157ef7ecfdfafd4528e7558efa1ef09534b47ed3f715ccb277da149"
+  }
+}

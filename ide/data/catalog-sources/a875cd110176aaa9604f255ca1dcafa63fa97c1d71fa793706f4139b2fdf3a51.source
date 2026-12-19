@@ -1,0 +1,93 @@
+export const string XHTTP_SSE_MEDIA_TYPE = "text/event-stream"
+export const uint64 XHTTP_SSE_RETRY_DEFAULT = 3000
+
+export const c_uint XHTTP_SSE_EVENT_NONE = 0
+export const c_uint XHTTP_SSE_EVENT_DATA = 1
+export const c_uint XHTTP_SSE_EVENT_TYPE = 2
+export const c_uint XHTTP_SSE_EVENT_ID = 4
+export const c_uint XHTTP_SSE_EVENT_RETRY = 8
+
+export const c_int XHTTP_SSE_RESPONSE_ERROR = -1
+export const c_int XHTTP_SSE_RESPONSE_REJECT = 0
+export const c_int XHTTP_SSE_RESPONSE_OPEN = 1
+export const c_int XHTTP_SSE_RESPONSE_STOP = 2
+
+export const c_int XHTTP_SSE_PARSE_ERROR = -1
+export const c_int XHTTP_SSE_PARSE_MORE = 0
+export const c_int XHTTP_SSE_PARSE_ITEM = 1
+export const c_int XHTTP_SSE_PARSE_DONE = 2
+
+export const c_uint XHTTP_SSE_ITEM_EVENT = 1
+export const c_uint XHTTP_SSE_ITEM_COMMENT = 2
+export const c_uint XHTTP_SSE_ITEM_RETRY = 3
+
+export const c_uint XHTTP_SSE_ERROR_ARGUMENT = 1
+export const c_uint XHTTP_SSE_ERROR_STATE = 2
+export const c_uint XHTTP_SSE_ERROR_UTF8 = 3
+export const c_uint XHTTP_SSE_ERROR_LINE_TOO_LARGE = 4
+export const c_uint XHTTP_SSE_ERROR_DATA_TOO_LARGE = 5
+export const c_uint XHTTP_SSE_ERROR_TYPE_TOO_LARGE = 6
+export const c_uint XHTTP_SSE_ERROR_ID_TOO_LARGE = 7
+export const c_uint XHTTP_SSE_ERROR_ALLOCATION = 8
+
+export const c_uint XUTF_STRICT = 0
+export const c_uint XUTF_REPLACE = 1
+
+export extern "xhttpsseparserconfig" struct SseParserConfig @header("xlang_xhttp_sse.h")
+    c_size LineLimit
+    c_size DataLimit
+    c_size TypeLimit
+    c_size IdLimit
+    uint64 Retry
+    c_uint Utf8Policy
+    bool EmitComments
+    bool EmitRetry
+end
+
+export extern "xhttpsseerrorinfo" struct SseErrorInfo @header("xlang_xhttp_sse.h")
+    c_uint Code
+    c_size Offset
+    c_size Line
+end
+
+export extern "XL6XhttpSseRead" struct SseRead @header("xlang_xhttp_sse.h")
+    c_int Status
+    c_size Consumed
+    c_uint Kind
+    SseErrorInfo Error
+end
+
+export class Sse
+    static extern "xrtHttpSseEventValid" @header("xlang_xhttp_sse.h") @no_raise @c_pack(0,"xhttpsseevent",0,5) @c_pack_field(0,"Flags",0,"value") @c_pack_record(0,"Type","xstrview") @c_span(1,"const char*","size_t") @c_pack_field(0,"Type.Data",1,"span_data") @c_pack_field(0,"Type.Size",1,"span_count") @c_pack_record(0,"Data","xstrview") @c_span(2,"const char*","size_t") @c_pack_field(0,"Data.Data",2,"span_data") @c_pack_field(0,"Data.Size",2,"span_count") @c_pack_record(0,"Id","xstrview") @c_span(3,"const char*","size_t") @c_pack_field(0,"Id.Data",3,"span_data") @c_pack_field(0,"Id.Size",3,"span_count") @c_pack_field(0,"Retry",4,"value") func eventValid(c_uint flags, bytes type=b"", bytes data=b"", bytes id=b"", uint64 retry=0) as bool
+    static extern "xl6XhttpSseEventSize" @header("xlang_xhttp_sse.h") @no_raise @c_pack(0,"xhttpsseevent",0,5) @c_pack_field(0,"Flags",0,"value") @c_pack_record(0,"Type","xstrview") @c_span(1,"const char*","size_t") @c_pack_field(0,"Type.Data",1,"span_data") @c_pack_field(0,"Type.Size",1,"span_count") @c_pack_record(0,"Data","xstrview") @c_span(2,"const char*","size_t") @c_pack_field(0,"Data.Data",2,"span_data") @c_pack_field(0,"Data.Size",2,"span_count") @c_pack_record(0,"Id","xstrview") @c_span(3,"const char*","size_t") @c_pack_field(0,"Id.Data",3,"span_data") @c_pack_field(0,"Id.Size",3,"span_count") @c_pack_field(0,"Retry",4,"value") @c_output(1,1) func eventSize(c_uint flags, bytes type=b"", bytes data=b"", bytes id=b"", uint64 retry=0) as c_size
+    static extern "xl6XhttpSseEventWrite" @header("xlang_xhttp_sse.h") @no_raise @c_pack(0,"xhttpsseevent",0,5) @c_pack_field(0,"Flags",0,"value") @c_pack_record(0,"Type","xstrview") @c_span(1,"const char*","size_t") @c_pack_field(0,"Type.Data",1,"span_data") @c_pack_field(0,"Type.Size",1,"span_count") @c_pack_record(0,"Data","xstrview") @c_span(2,"const char*","size_t") @c_pack_field(0,"Data.Data",2,"span_data") @c_pack_field(0,"Data.Size",2,"span_count") @c_pack_record(0,"Id","xstrview") @c_span(3,"const char*","size_t") @c_pack_field(0,"Id.Data",3,"span_data") @c_pack_field(0,"Id.Size",3,"span_count") @c_pack_field(0,"Retry",4,"value") @c_span(5,"void*","size_t") @c_outputs(-1,3) func eventInto(c_uint flags, bytes type=b"", bytes data=b"", bytes id=b"", uint64 retry=0, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpSseEventBuild" @header("xlang_xhttp_sse.h") @no_raise @c_pack(0,"xhttpsseevent",0,5) @c_pack_field(0,"Flags",0,"value") @c_pack_record(0,"Type","xstrview") @c_span(1,"const char*","size_t") @c_pack_field(0,"Type.Data",1,"span_data") @c_pack_field(0,"Type.Size",1,"span_count") @c_pack_record(0,"Data","xstrview") @c_span(2,"const char*","size_t") @c_pack_field(0,"Data.Data",2,"span_data") @c_pack_field(0,"Data.Size",2,"span_count") @c_pack_record(0,"Id","xstrview") @c_span(3,"const char*","size_t") @c_pack_field(0,"Id.Data",3,"span_data") @c_pack_field(0,"Id.Size",3,"span_count") @c_pack_field(0,"Retry",4,"value") @c_output_bytes(1,2,"char*","size_t","xrt",0) func buildEvent(c_uint flags, bytes type=b"", bytes data=b"", bytes id=b"", uint64 retry=0) as bytes
+    static extern "xl6XhttpSseCommentSize" @header("xlang_xhttp_sse.h") @no_raise @c_bytes_view(0) @c_output(1,1) func commentSize(bytes comment) as c_size
+    static extern "xl6XhttpSseCommentWrite" @header("xlang_xhttp_sse.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_outputs(-1,3) func commentInto(bytes comment, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpSseCommentBuild" @header("xlang_xhttp_sse.h") @no_raise @c_bytes_view(0) @c_output_bytes(1,2,"char*","size_t","xrt",0) func buildComment(bytes comment) as bytes
+    static extern "xl6XhttpSseLastEventIdValid" @header("xlang_xhttp_sse.h") @no_raise @c_bytes_view(0) func lastEventIdValid(bytes id) as bool
+    static extern "xl6XhttpSseContentTypeValid" @header("xlang_xhttp_sse.h") @no_raise @c_bytes_view(0) func contentTypeValid(bytes contentType) as bool
+    static extern "xl6XhttpSseRequestHeaders" @header("xlang_xhttp_sse.h") @no_raise @c_bytes_view(1) @c_result("bool_status") func requestHeaders(HttpHeaders headers, bytes lastEventId=b"")
+    static extern "xrtHttpSseResponseHeaders" @header("xlang_xhttp_sse.h") @no_raise @c_result("bool_status") func responseHeaders(HttpHeaders headers)
+    static extern "xrtHttpSseResponseCheck" @header("xlang_xhttp_sse.h") @no_raise @c_const(1) @c_result("integer_min",0) func responseCheck(c_ushort status, HttpHeaders? headers=null) as c_int
+end
+
+extern "xl6XhttpSseParserDrop" @header("xlang_xhttp_sse.h") @no_raise @nonblocking @c_result("local_drop") func _dropSseParser(SseParser parser)
+
+export extern "XL6XhttpSseParser*" class SseParser @header("xlang_xhttp_sse.h") @lifetime("owned") @policy("xl6XhttpSseParserPolicy")
+    native point handle
+    static extern "xrtHttpSseParserConfigInit" @no_raise @c_output(0) func defaults() as SseParserConfig
+    static extern "xrtHttpSseParserConfigValid" @no_raise @c_ref(0) func configValid(SseParserConfig config) as bool
+    static extern "xl6XhttpSseParserOpen" @no_raise @c_null(0,"const xhttpsseparserconfig*") @c_result("owned_view") @factory(1,0,_dropSseParser) func open() as SseParser
+    static extern "xl6XhttpSseParserOpen" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropSseParser) func open(SseParserConfig config) as SseParser
+    extern "xl6XhttpSseParserRead" @no_raise @c_bytes_view(0) @c_output(3) func read(bytes data, bool endOfInput=false) as SseRead
+    extern "xl6XhttpSseParserLastRead" @no_raise @c_const(0) @c_output(1) func lastRead() as SseRead
+    extern "xl6XhttpSseParserRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6XhttpSseParserItem" @no_raise @c_const(0) @c_outputs(1,2,3,4,5) @c_output_view(1,"bytes") @c_output_view(2,"bytes") @c_output_view(3,"bytes") @c_output_view(4,"bytes") func item() as (bytes?,bytes?,bytes?,bytes?,uint64)
+    extern "xl6XhttpSseParserLastEventId" @no_raise @c_const(0) @c_result("bytes_view") func lastEventId() as bytes?
+    extern "xl6XhttpSseParserRetry" @no_raise @c_const(0) get retry() as uint64
+    extern "xl6XhttpSseParserReset" @no_raise func reset()
+    extern "xl6XhttpSseParserReconnect" @no_raise func reconnect()
+    extern "xl6XhttpSseParserTrim" @no_raise @c_result("bool_status") func trim()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

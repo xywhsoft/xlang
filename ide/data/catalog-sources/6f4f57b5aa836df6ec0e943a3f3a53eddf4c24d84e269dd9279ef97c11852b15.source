@@ -1,0 +1,40 @@
+{
+  "format": "xlang-package-1",
+  "name": "postgresql",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/postgresql.xl"
+    ],
+    "includeDirs": [
+      "include"
+    ],
+    "xrtModules": []
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/queries.xl"
+    ]
+  },
+  "links": [
+    "native/libpq.dll",
+    "native/xlang_pg.dll"
+  ],
+  "loadlibs": [
+    "native/libpq.dll",
+    "native/xlang_pg.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": false,
+    "loadName": "xlang_pg.dll",
+    "version": "18.7 (MSYS2 18.7-2, OpenSSL 4.1.1)",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "9d33a8066d3b1d898793c47b23812f503c410241169c611c185a99d2113168f8"
+  }
+}

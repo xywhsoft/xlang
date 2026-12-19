@@ -1,0 +1,122 @@
+extern "xl_imgui_create" @no_raise func _create() as point
+extern "xl_imgui_destroy" @no_raise func _destroy(point handle)
+extern "xl_imgui_version" @no_raise func _version() as string
+extern "xl_imgui_frame" @no_raise func _frame(point handle, c_float width, c_float height, c_float seconds) as c_int
+extern "xl_imgui_mouse" @no_raise func _mouse(point handle, c_float x, c_float y)
+extern "xl_imgui_mouse_button" @no_raise func _mouseButton(point handle, c_int button, c_int down)
+extern "xl_imgui_begin" @no_raise func _begin(point handle, string name) as c_int
+extern "xl_imgui_text" @no_raise func _text(point handle, string value)
+extern "xl_imgui_button" @no_raise func _button(point handle, string label) as c_int
+extern "xl_imgui_end" @no_raise func _end(point handle)
+extern "xl_imgui_render" @no_raise func _render(point handle) as point
+extern "xl_imgui_lists" @no_raise func _lists(point draw) as c_int
+extern "xl_imgui_vertices" @no_raise func _vertices(point draw) as c_int
+extern "xl_imgui_indices" @no_raise func _indices(point draw) as c_int
+
+func cstring(string value) as string
+    if string.indexOf(value, "\0") >= 0 then throw ValueError "ImGui text contains a NUL byte" end
+    return value
+end
+
+export class DrawStats
+    int lists
+    int vertices
+    int indices
+end
+
+export class Context
+    private point handle
+    private point draw
+    private bool active
+    private int windows
+
+    create()
+        self.handle = _create()
+        if self.handle == null then throw RuntimeError "Unable to create ImGui context" end
+    end
+
+    destroy()
+        _destroy(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        self.draw = null
+        _destroy(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "ImGui context is closed" end
+        return self.handle
+    end
+
+    func mousePosition(c_float x, c_float y)
+        _mouse(self.checked(), x, y)
+    end
+
+    func mouseButton(int button, bool down)
+        if button < 0 or button > 4 then throw ValueError "Invalid ImGui mouse button" end
+        _mouseButton(self.checked(), c_int(button), c_int(int(down)))
+    end
+
+    func newFrame(c_float width, c_float height, c_float seconds=0.016666667)
+        point handle = self.checked()
+        if self.active then throw RuntimeError "Render the current ImGui frame first" end
+        if _frame(handle, width, height, seconds) == 0 then
+            throw ValueError "Invalid ImGui frame dimensions or delta time"
+        end
+        self.draw = null
+        self.active = true
+    end
+
+    func beginWindow(string name) as bool
+        point handle = self.checked()
+        if not self.active then throw RuntimeError "Start an ImGui frame first" end
+        if name == "" then throw ValueError "ImGui window name is empty" end
+        bool visible = _begin(handle, cstring(name)) != 0
+        self.windows += 1
+        return visible
+    end
+
+    private func widgetWindow() as point
+        point handle = self.checked()
+        if self.windows == 0 then throw RuntimeError "Begin an ImGui window first" end
+        return handle
+    end
+
+    func text(string value)
+        _text(self.widgetWindow(), cstring(value))
+    end
+
+    func button(string label) as bool
+        return _button(self.widgetWindow(), cstring(label)) != 0
+    end
+
+    func endWindow()
+        _end(self.widgetWindow())
+        self.windows -= 1
+    end
+
+    func render() as DrawStats
+        point handle = self.checked()
+        if not self.active or self.windows != 0 then throw RuntimeError "ImGui frame is inactive or has unbalanced windows" end
+        self.draw = _render(handle)
+        self.active = false
+        DrawStats stats = DrawStats()
+        stats.lists = int(_lists(self.draw))
+        stats.vertices = int(_vertices(self.draw))
+        stats.indices = int(_indices(self.draw))
+        return stats
+    end
+
+    func drawData() as point
+        self.checked()
+        if self.draw == null then throw RuntimeError "Render an ImGui frame first" end
+        return self.draw
+    end
+end
+
+export func version() as string
+    return _version()
+end

@@ -1,0 +1,176 @@
+extern "xl_usb_create" @no_raise func _create() as point
+extern "xl_usb_dispose" @no_raise func _dispose(point context)
+extern "xl_usb_status" @no_raise func _status(point context) as c_int
+extern "xl_usb_error_name" @no_raise func _error(c_int status) as string
+extern "xl_usb_list" @no_raise func _list(point context) as point
+extern "xl_usb_list_count" @no_raise func _count(point list) as c_uint
+extern "xl_usb_list_status" @no_raise func _listStatus(point list) as c_int
+extern "xl_usb_list_get" @no_raise func _at(point list, c_uint index) as point
+extern "xl_usb_list_free" @no_raise func _freeList(point list)
+extern "xl_usb_info_vid" @no_raise func _vid(point info) as c_uint
+extern "xl_usb_info_pid" @no_raise func _pid(point info) as c_uint
+extern "xl_usb_info_class" @no_raise func _class(point info) as c_uint
+extern "xl_usb_info_bus" @no_raise func _bus(point info) as c_uint
+extern "xl_usb_info_address" @no_raise func _address(point info) as c_uint
+extern "xl_usb_open" @no_raise func _open(point context, c_uint vid, c_uint pid) as point
+extern "xl_usb_device_status" @no_raise func _deviceStatus(point device) as c_int
+extern "xl_usb_device_close" @no_raise func _close(point device)
+extern "xl_usb_claim" @no_raise func _claim(point device, c_int index) as c_int
+extern "xl_usb_release" @no_raise func _release(point device, c_int index) as c_int
+extern "xl_usb_read" @no_raise func _read(point device, c_uint endpoint, c_int size, c_uint timeout) as point
+extern "xl_usb_write" @header("libusb_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _write(point device, c_uint endpoint, bytes data, c_uint timeout) as point
+extern "xl_usb_transfer_status" @no_raise func _transferStatus(point transfer) as c_int
+extern "xl_usb_transfer_size" @no_raise func _transferSize(point transfer) as c_int
+extern "xl_usb_take" @no_raise func _take(point transfer) as point
+extern "xl_usb_transfer_free" @no_raise func _freeTransfer(point transfer)
+extern "xl_usb_buffer_free" @no_raise func _free(point buffer)
+
+func check(c_int status)
+    if status != 0 then throw RuntimeError _error(status) end
+end
+
+export class DeviceInfo
+    int vendorId
+    int productId
+    int deviceClass
+    int bus
+    int address
+end
+
+export class Transfer
+    int status
+    int transferred
+    bytes data
+
+    func ok() as bool
+        return self.status == 0
+    end
+end
+
+func transfer(point handle, bool input) as Transfer
+    if handle == null then throw RuntimeError "Unable to allocate USB transfer" end
+    try
+        Transfer result = Transfer()
+        result.status = int(_transferStatus(handle))
+        result.transferred = int(_transferSize(handle))
+        result.data = string.bytes("")
+        if input and result.transferred > 0 then
+            result.data = cbytes.take(_take(handle), result.transferred, _free)
+        end
+        return result
+    finally
+        _freeTransfer(handle)
+    end
+end
+
+export class Device
+    private point handle
+
+    create(point handle)
+        self.handle = handle
+        c_int status = _deviceStatus(handle)
+        if status != 0 then
+            self.close()
+            check(status)
+        end
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "USB device is closed" end
+        return self.handle
+    end
+
+    func claimInterface(int index)
+        if index < 0 or index > 255 then throw ValueError "Invalid USB interface number" end
+        check(_claim(self.checked(), c_int(index)))
+    end
+
+    func releaseInterface(int index)
+        if index < 0 or index > 255 then throw ValueError "Invalid USB interface number" end
+        check(_release(self.checked(), c_int(index)))
+    end
+
+    func readBulk(int endpoint, int size, int timeoutMs=1000) as Transfer
+        if endpoint < 129 or endpoint > 143 or size < 1 or size > 2147483647 or timeoutMs < 1 or timeoutMs > 4294967295 then
+            throw ValueError "Invalid USB bulk input parameters"
+        end
+        return transfer(_read(self.checked(), c_uint(endpoint), c_int(size), c_uint(timeoutMs)), true)
+    end
+
+    func writeBulk(int endpoint, bytes data, int timeoutMs=1000) as Transfer
+        if endpoint < 1 or endpoint > 15 or timeoutMs < 1 or timeoutMs > 4294967295 then
+            throw ValueError "Invalid USB bulk output parameters"
+        end
+        return transfer(_write(self.checked(), c_uint(endpoint), data, c_uint(timeoutMs)), false)
+    end
+end
+
+export class Context
+    private point handle
+
+    create()
+        self.handle = _create()
+        c_int status = _status(self.handle)
+        if status != 0 then
+            self.close()
+            check(status)
+        end
+    end
+
+    destroy()
+        _dispose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _dispose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "USB context is closed" end
+        return self.handle
+    end
+
+    func devices() as array<DeviceInfo>
+        point list = _list(self.checked())
+        try
+            check(_listStatus(list))
+            array<DeviceInfo> items = []
+            for index in range(int(_count(list)))
+                point native = _at(list, c_uint(index))
+                DeviceInfo info = DeviceInfo()
+                info.vendorId = int(_vid(native))
+                info.productId = int(_pid(native))
+                info.deviceClass = int(_class(native))
+                info.bus = int(_bus(native))
+                info.address = int(_address(native))
+                items.append(info)
+            end
+            return items
+        finally
+            _freeList(list)
+        end
+    end
+
+    func open(int vendorId, int productId) as Device
+        if vendorId < 1 or vendorId > 65535 or productId < 0 or productId > 65535 then
+            throw ValueError "Invalid USB vendor or product ID"
+        end
+        return Device(_open(self.checked(), c_uint(vendorId), c_uint(productId)))
+    end
+end
+
+export func errorName(int status) as string
+    return _error(c_int(status))
+end

@@ -1,0 +1,79 @@
+export const c_int XHTTP_REQUEST_ERROR_METHOD = 1
+export const c_int XHTTP_REQUEST_ERROR_URL = 2
+export const c_int XHTTP_REQUEST_ERROR_SCHEME = 3
+export const c_int XHTTP_REQUEST_ERROR_HOST = 4
+export const c_int XHTTP_REQUEST_ERROR_USERINFO = 5
+export const c_int XHTTP_REQUEST_ERROR_TARGET = 6
+export const c_int XHTTP_REQUEST_ERROR_HOST_HEADER = 7
+export const c_int XHTTP_REQUEST_ERROR_CONTENT_LENGTH = 8
+export const c_int XHTTP_REQUEST_ERROR_TRANSFER_ENCODING = 9
+export const c_int XHTTP_REQUEST_ERROR_TRAILER = 10
+export const c_int XHTTP_REQUEST_ERROR_TRACE_BODY = 11
+export const c_int XHTTP_REQUEST_ERROR_EXPECT = 12
+export const c_int XHTTP_REQUEST_ERROR_TE = 13
+export const c_int XHTTP_REQUEST_ERROR_CONNECTION = 14
+export const c_int XHTTP_REQUEST_ERROR_QUERY = 15
+export const c_int XHTTP_REQUEST_ERROR_FORM = 16
+export const c_int XHTTP_REQUEST_ERROR_FORM_DATA = 17
+
+extern "xrtHttpRequestDestroy" @header("xlang_xhttp_request.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpRequest(HttpRequest request)
+
+export extern "xhttprequest*" class HttpRequest @header("xlang_xhttp_request.h") @lifetime("owned") @policy("xl6XhttpRequestPolicy")
+    native point handle
+    static extern "xl6XhttpRequestCreate" @no_raise @c_text_view(0) @c_text_view(1) @c_result("owned_view") @factory(2,0,_dropHttpRequest) func open(string method, string url) as HttpRequest
+    static extern "xl6XhttpRequestCreateFromUrl" @no_raise @c_text_view(0) @c_const(1) @c_result("owned_view") @factory(2,0,_dropHttpRequest) func open(string method, Url url) as HttpRequest
+    static extern "xl6XhttpRequestCreateWithHeaders" @no_raise @c_text_view(0) @c_text_view(1) @c_ref(2) @c_result("owned_view") @factory(3,0,_dropHttpRequest) func open(string method, string url, HttpHeadersConfig config) as HttpRequest
+    extern "xl6XhttpRequestClone" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpRequest) func clone() as HttpRequest
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+
+    extern "xrtHttpRequestSetMethod" @no_raise @c_text_view(0) func setMethod(string method) as bool
+    extern "xrtHttpRequestMethod" @no_raise @c_const(0) @c_result("text_view") func method() as string
+    extern "xrtHttpRequestSetUrl" @no_raise @c_text_view(0) func setUrl(string url) as bool
+    extern "xl6XhttpRequestSetParsedUrl" @no_raise @c_const(1) func setUrl(Url url) as bool
+    extern "xrtHttpRequestUrlText" @no_raise @c_const(0) @c_result("text_view") func urlText() as string
+    extern "xl6XhttpRequestCopyUrl" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropUrl) func copyUrl() as Url
+    extern "xl6XhttpRequestTarget" @no_raise @c_const(0) @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func target() as string
+    extern "xrtHttpRequestSetQueryParams" @no_raise @c_const(1) func setQueryParams(QueryParams parameters) as bool
+
+    extern "xl6XhttpRequestAddHeader" @no_raise @c_bytes_view(0) @c_bytes_view(1) func addHeader(bytes name, bytes value) as bool
+    extern "xl6XhttpRequestSetHeader" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setHeader(bytes name, bytes value) as bool
+    extern "xrtHttpRequestRemoveHeader" @no_raise @c_text_view(0) func removeHeader(string name) as c_size
+    extern "xl6XhttpRequestHeaderValue" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func header(string name) as bytes?
+    extern "xrtHttpRequestHeaderCount" @no_raise @c_const(0) get headerCount() as c_size
+    extern "xl6XhttpRequestHeaderAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpRequestCopyHeaders" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func copyHeaders() as HttpHeaders
+
+    extern "xl6XhttpRequestSetAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func setAuth(bytes scheme, bytes data=b"") as bool
+    extern "xrtHttpRequestClearAuth" @no_raise func clearAuth() as c_size
+    extern "xl6XhttpRequestSetBasicAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func setBasicAuth(bytes user, bytes password) as bool
+    extern "xl6XhttpRequestSetBearerAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) func setBearerAuth(bytes token) as bool
+    extern "xl6XhttpRequestSetDigestAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) func setDigestAuth(c_uint flags, c_uint algorithm, c_uint qop, c_uint nonceCount, bytes username, bytes realm, bytes nonce, bytes uri, bytes cnonce, bytes response, bytes usernameLanguage=b"", bytes opaque=b"", bytes algorithmName=b"") as bool
+    extern "xl6XhttpRequestSetDigestAuthFrom" @header("xlang_xhttp_client_auth.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_bytes_view(2) func setDigestAuth(DigestCredentialsView fields, Buffer decoded, bytes wire) as bool
+    extern "xl6XhttpRequestSetProxyAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func setProxyAuth(bytes scheme, bytes data=b"") as bool
+    extern "xrtHttpRequestClearProxyAuth" @no_raise func clearProxyAuth() as c_size
+    extern "xl6XhttpRequestSetProxyBasicAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func setProxyBasicAuth(bytes user, bytes password) as bool
+    extern "xl6XhttpRequestSetProxyBearerAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) func setProxyBearerAuth(bytes token) as bool
+    extern "xl6XhttpRequestSetProxyDigestAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_bytes_view(7) @c_bytes_view(8) @c_bytes_view(9) @c_bytes_view(10) @c_bytes_view(11) @c_bytes_view(12) func setProxyDigestAuth(c_uint flags, c_uint algorithm, c_uint qop, c_uint nonceCount, bytes username, bytes realm, bytes nonce, bytes uri, bytes cnonce, bytes response, bytes usernameLanguage=b"", bytes opaque=b"", bytes algorithmName=b"") as bool
+    extern "xl6XhttpRequestSetProxyDigestAuthFrom" @header("xlang_xhttp_client_auth.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_bytes_view(2) func setProxyDigestAuth(DigestCredentialsView fields, Buffer decoded, bytes wire) as bool
+
+    extern "xrtHttpRequestSetBody" @no_raise func setBody(HttpBody? body=null) as bool
+    extern "xl6XhttpRequestRetainBody" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func body() as HttpBody?
+    extern "xl6XhttpRequestSetBytes" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setBytes(bytes data, bytes contentType=b"") as bool
+    extern "xrtHttpRequestSetFormData" @no_raise @c_const(1) @c_ref(1) func setFormData(FormData form, MultipartBoundary boundary) as bool
+    extern "xl6XhttpRequestSetFormDataRandom" @no_raise @c_const(1) @c_output(2,1) func setFormDataRandom(FormData form) as MultipartBoundary
+    extern "xrtHttpRequestSetForm" @no_raise @c_const(1) func setForm(QueryParams parameters) as bool
+
+    extern "xrtHttp1RequestAcceptTrailers" @no_raise func acceptTrailers() as bool
+    extern "xl6XhttpRequestAddTrailer" @no_raise @c_bytes_view(0) @c_bytes_view(1) func addTrailer(bytes name, bytes value) as bool
+    extern "xl6XhttpRequestSetTrailer" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setTrailer(bytes name, bytes value) as bool
+    extern "xrtHttpRequestRemoveTrailer" @no_raise @c_text_view(0) func removeTrailer(string name) as c_size
+    extern "xl6XhttpRequestTrailerValue" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func trailer(string name) as bytes?
+    extern "xrtHttpRequestTrailerCount" @no_raise @c_const(0) get trailerCount() as c_size
+    extern "xl6XhttpRequestTrailerAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpRequestCopyTrailers" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func copyTrailers() as HttpHeaders?
+    extern "xrtHttpBridgeRequestClearTrailers" @no_raise func clearTrailers()
+
+    extern "xl6XhttpRequestPrepare" @header("xlang_xhttp_request_plan.h") @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttp1RequestPlan) func prepare() as Http1RequestPlan
+    extern "xl6XhttpRequestPrepareForm" @header("xlang_xhttp_request_plan.h") @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropHttp1RequestPlan) func prepare(c_uint targetForm) as Http1RequestPlan
+    extern "xl6XhttpRequestPrepareTarget" @header("xlang_xhttp_request_plan.h") @no_raise @c_const(0) @c_bytes_view(1) @c_result("owned_view") @factory(3,0,_dropHttp1RequestPlan) func prepare(c_uint targetForm, bytes customTarget) as Http1RequestPlan
+end

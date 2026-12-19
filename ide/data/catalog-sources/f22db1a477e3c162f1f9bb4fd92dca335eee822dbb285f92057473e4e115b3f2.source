@@ -1,0 +1,38 @@
+{
+  "format": "xlang-package-1",
+  "name": "mysql",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/mysql.xl"
+    ],
+    "xrtModules": [],
+    "includeDirs": [
+      "include"
+    ]
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_mysql.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_mysql.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_mysql.dll",
+    "version": "MariaDB Connector/C 3.4.11 (upstream, Schannel)",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "aa6dc857d101c8c0034b20b78c67ce5bba75d4e9da12d6594da1dbc58e4d5f01"
+  }
+}

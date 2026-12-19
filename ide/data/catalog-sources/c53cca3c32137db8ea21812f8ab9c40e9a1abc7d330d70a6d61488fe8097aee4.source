@@ -1,0 +1,60 @@
+export const c_uint XHTTP_BEARER_HAS_REALM = 1
+export const c_uint XHTTP_BEARER_HAS_SCOPE = 2
+export const c_uint XHTTP_BEARER_HAS_ERROR = 4
+export const c_uint XHTTP_BEARER_HAS_ERROR_DESCRIPTION = 8
+export const c_uint XHTTP_BEARER_HAS_ERROR_URI = 16
+
+export extern "XL6XhttpAuthSlice" struct AuthSlice @header("xlang_xhttp_auth.h")
+    c_size Offset
+    c_size Length
+    bool Present
+end
+
+export extern "XL6XhttpBasicCredentials" struct BasicCredentialsView @header("xlang_xhttp_auth_schemes.h")
+    AuthSlice User
+    AuthSlice Password
+end
+
+export extern "XL6XhttpBasicChallenge" struct BasicChallengeView @header("xlang_xhttp_auth_schemes.h")
+    AuthSlice Realm
+    bool Utf8
+end
+
+export extern "XL6XhttpBearerChallenge" struct BearerChallengeView @header("xlang_xhttp_auth_schemes.h")
+    c_uint Flags
+    AuthSlice Realm
+    AuthSlice Scope
+    AuthSlice Error
+    AuthSlice ErrorDescription
+    AuthSlice ErrorUri
+end
+
+export class AuthText
+    static extern "xl6XhttpAuthSliceBytes" @header("xlang_xhttp_auth.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_output(3) @c_output_view(3,"bytes") func read(Buffer decoded, AuthSlice slice) as bytes?
+    static extern "xl6XhttpAuthWireSliceBytes" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_output(2) @c_output_view(2,"bytes") func readWire(bytes wire, AuthSlice slice) as bytes?
+end
+
+export class BasicCredentials
+    static extern "xl6XhttpBasicRead" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_outputs(3,4) @c_status(1) func readInto(bytes wire, Buffer? decoded=null) as (c_size,BasicCredentialsView)
+    static extern "xl6XhttpBasicWrite" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_span(2,"void*","size_t") @c_output(4,1) func writeInto(bytes user, bytes password, Buffer? output=null) as c_size
+    static extern "xl6XhttpBasicWriteFrom" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func writeFrom(BasicCredentialsView fields, Buffer decoded, Buffer? output=null) as c_size
+end
+
+export class BasicChallenge
+    static extern "xl6XhttpBasicChallengeRead" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_outputs(3,4) @c_status(1) func readInto(bytes wire, Buffer? decoded=null) as (c_size,BasicChallengeView)
+    static extern "xl6XhttpBasicChallengeWrite" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_bytes_view(0) @c_span(2,"void*","size_t") @c_output(4,1) func writeInto(bytes realm, bool utf8=false, Buffer? output=null) as c_size
+    static extern "xl6XhttpBasicChallengeWriteFrom" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func writeFrom(BasicChallengeView fields, Buffer decoded, Buffer? output=null) as c_size
+end
+
+export class BearerCredentials
+    static extern "xl6XhttpBearerTokenValid" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_bytes_view(0) func tokenValid(bytes token) as bool
+    static extern "xl6XhttpBearerRead" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_bytes_view(0) @c_output(1,1) func read(bytes wire) as AuthSlice
+    static extern "xl6XhttpBearerWrite" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_output(3,1) func writeInto(bytes token, Buffer? output=null) as c_size
+    static extern "xl6XhttpBearerWriteFrom" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_span(2,"void*","size_t") @c_output(4,1) func writeFrom(bytes wire, AuthSlice token, Buffer? output=null) as c_size
+end
+
+export class BearerChallenge
+    static extern "xl6XhttpBearerChallengeRead" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_outputs(3,4) @c_status(1) func readInto(bytes wire, Buffer? decoded=null) as (c_size,BearerChallengeView)
+    static extern "xl6XhttpBearerChallengeWrite" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_span(6,"void*","size_t") @c_output(8,1) func writeInto(c_uint flags, bytes realm=b"", bytes scope=b"", bytes errorCode=b"", bytes errorDescription=b"", bytes errorUri=b"", Buffer? output=null) as c_size
+    static extern "xl6XhttpBearerChallengeWriteFrom" @header("xlang_xhttp_auth_schemes.h") @no_raise @c_ref(0) @c_span(1,"const void*","size_t") @c_span(2,"void*","size_t") @c_output(5,1) func writeFrom(BearerChallengeView fields, Buffer decoded, Buffer? output=null) as c_size
+end

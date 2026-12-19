@@ -1,0 +1,68 @@
+export const c_ushort XHTTP_QUALITY_MAX = 1000
+export const c_uint XHTTP_MEDIA_RANGE_ANY = 0
+export const c_uint XHTTP_MEDIA_RANGE_TYPE = 1
+export const c_uint XHTTP_MEDIA_RANGE_EXACT = 2
+
+export extern "xhttpacceptcursor" struct HttpAcceptCursor @header("xlang_xhttp_media.h")
+    c_size Field
+    c_size Offset
+end
+
+export extern "xhttpacceptmatch" struct HttpAcceptMatch @header("xlang_xhttp_media.h")
+    c_size Field
+    c_size Order
+    c_size ParameterCount
+    c_ushort Quality
+    c_uint Specificity
+end
+
+export class Mime
+    static extern "xrtMimeByExt" @header("xlang_xhttp_media.h") @no_raise @c_text_view(0) @c_result("text_view") func byExtension(string extension) as string?
+    static extern "xl6XhttpMimeByExtBytes" @header("xlang_xhttp_media.h") @no_raise @c_bytes_view(0) @c_result("text_view") func byExtension(bytes extension) as string?
+    static extern "xrtMimeByPath" @header("xlang_xhttp_media.h") @no_raise @c_text_view(0) @c_result("text_view") func byPath(string path) as string?
+    static extern "xl6XhttpMimeByPathBytes" @header("xlang_xhttp_media.h") @no_raise @c_bytes_view(0) @c_result("text_view") func byPath(bytes path) as string?
+    static extern "xrtMime" @header("xlang_xhttp_media.h") @no_raise @c_cstr(0) @c_result("cstring") func typeForPath(string path) as string
+    static extern "xrtMime" @header("xlang_xhttp_media.h") @no_raise @c_null(0,"const char*") @c_result("cstring") func typeForPath() as string
+end
+
+extern "xl6XhttpFreeMediaType" @header("xlang_xhttp_media.h") @no_raise @nonblocking @c_result("local_drop") func _dropMediaType(MediaType value)
+extern "xl6XhttpFreeMediaRange" @header("xlang_xhttp_media.h") @no_raise @nonblocking @c_result("local_drop") func _dropMediaRange(MediaRange value)
+
+export extern "xmediatype*" class MediaType @header("xlang_xhttp_media.h") @lifetime("owned") @policy("xl6XhttpMediaTypePolicy")
+    native point handle
+    static extern "xl6XhttpParseMediaType" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(1,0,_dropMediaType) func parse(bytes text) as MediaType
+    static extern "xl6XhttpContentTypeCompressible" @no_raise @c_bytes_view(0) func contentTypeCompressible(bytes text) as bool
+    extern "xl6XhttpMediaTypeName" @no_raise @c_const(0) @c_result("bytes_view") func mainType() as bytes
+    extern "xl6XhttpMediaSubtype" @no_raise @c_const(0) @c_result("bytes_view") func subtype() as bytes
+    extern "xl6XhttpMediaParameters" @no_raise @c_const(0) @c_result("bytes_view") func parameters() as bytes?
+    extern "xl6XhttpMediaSuffix" @no_raise @c_const(0) @c_result("bytes_view") func suffix() as bytes?
+    extern "xl6XhttpMediaTypeEqual" @no_raise @c_const(0) @c_bytes_view(0) @c_bytes_view(1) func equals(bytes mainType, bytes subtype) as bool
+    extern "xrtHttpMediaTypeCompressible" @no_raise @c_const(0) func compressible() as bool
+    extern "xl6XhttpMediaTypeParam" @no_raise @c_const(0) @c_bytes_view(0) @c_outputs(2,3,4,5) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func parameter(bytes key) as (c_int,c_uint,bytes?,bytes?)
+    extern "xl6XhttpMediaTypeWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeInto(Buffer? output=null) as (c_int,c_size)
+    extern "xl6XhttpMediaTypeBuild" @no_raise @c_const(0) @c_output_bytes(1,2,"char*","size_t","xrt",0) func build() as bytes
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttpmediarange*" class MediaRange @header("xlang_xhttp_media.h") @lifetime("owned") @policy("xl6XhttpMediaRangePolicy")
+    native point handle
+    static extern "xl6XhttpAllocMediaRange" @no_raise @c_result("owned_view") @factory(0,0,_dropMediaRange) func open() as MediaRange
+    extern "xl6XhttpReadMediaRange" @no_raise @c_bytes_view(0) @c_outputs(-1,3) func read(bytes list, c_size offset=0) as (c_int,c_size)
+    extern "xl6XhttpReadAcceptRange" @no_raise @c_const(1) @c_ref(1) @c_outputs(-1,3) func readHeaders(HttpHeaders headers, HttpAcceptCursor cursor) as (c_int,HttpAcceptCursor)
+    extern "xl6XhttpRangeType" @no_raise @c_const(0) @c_result("bytes_view") func mainType() as bytes?
+    extern "xl6XhttpRangeSubtype" @no_raise @c_const(0) @c_result("bytes_view") func subtype() as bytes?
+    extern "xl6XhttpRangeParameters" @no_raise @c_const(0) @c_result("bytes_view") func parameters() as bytes?
+    extern "ParameterCount" @c_field get parameterCount() as c_size
+    extern "Quality" @c_field get quality() as c_ushort
+    extern "Specificity" @c_field get specificity() as c_uint
+    extern "xl6XhttpMediaRangeParamNext" @no_raise @c_const(0) @c_outputs(2,3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func parameterNext(c_size offset=0) as (c_int,c_size,c_uint,bytes?,bytes?)
+    extern "xrtHttpMediaRangeMatch" @no_raise @c_const(0) @c_const(1) func matchType(MediaType media) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export class HttpAccept
+    static extern "xrtHttpAcceptCursorInit" @header("xlang_xhttp_media.h") @no_raise @c_output(0) func cursor() as HttpAcceptCursor
+    static extern "xl6XhttpAcceptMatch" @header("xlang_xhttp_media.h") @no_raise @c_const(0) @c_bytes_view(1) @c_output(2,1) func matchType(HttpHeaders headers, bytes media) as HttpAcceptMatch
+    static extern "xl6XhttpAcceptQuality" @header("xlang_xhttp_media.h") @no_raise @c_const(0) @c_bytes_view(1) func quality(HttpHeaders headers, bytes media) as c_ushort
+    static extern "xl6XhttpAcceptSelect" @header("xlang_xhttp_media.h") @no_raise @c_const(0) @c_array_group(1,1,1,"size_t",2) @c_array_record(1,"xstrview") @c_array_span_field(1,"Data","Size",0,"const char*","size_t") @c_outputs(-1,3) func selectType(HttpHeaders headers, array<bytes> types, int count=-1) as (c_int,c_size)
+end

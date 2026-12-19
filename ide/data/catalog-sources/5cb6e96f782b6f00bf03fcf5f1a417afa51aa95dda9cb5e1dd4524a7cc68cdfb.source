@@ -1,0 +1,100 @@
+extern "xl_mongo_open" @no_raise func _open(string uri) as point
+extern "xl_mongo_ready" @no_raise func _ready(point connection) as c_int
+extern "xl_mongo_close" @no_raise func _close(point connection)
+extern "xl_mongo_message" @no_raise func _message(point connection) as string
+extern "xl_mongo_error_code" @no_raise func _code(point connection) as c_uint
+extern "xl_mongo_error_domain" @no_raise func _domain(point connection) as c_uint
+extern "xl_mongo_command" @no_raise func _command(point connection, string database, string document) as point
+extern "xl_mongo_insert" @no_raise func _insert(point connection, string database, string collection, string document) as point
+extern "xl_mongo_find" @no_raise func _find(point connection, string database, string collection, string filter) as point
+extern "xl_mongo_free" @no_raise func _free(point json)
+
+func _validate(string input)
+    if string.indexOf(input, "\0", false, string.byteLen(input), 1) >= 0 then
+        throw ValueError "MongoDB input contains an embedded NUL"
+    end
+end
+
+export class Reply
+    int errorDomain
+    int errorCode
+    string errorMessage = ""
+    string? document
+
+    func ok() as bool
+        return self.errorCode == 0
+    end
+end
+
+func _reply(Reply result, point connection, point json) as Reply
+    if json != null then
+        result.document = cstring.take(json, _free)
+    else
+        result.errorCode = int(_code(connection))
+        result.errorDomain = int(_domain(connection))
+        if result.errorCode != 0 then result.errorMessage = _message(connection) end
+    end
+    return result
+end
+
+export class Connection
+    private point handle
+
+    create(string uri)
+        _validate(uri)
+        point connection = _open(uri)
+        if _ready(connection) == 0 then
+            try
+                throw RuntimeError _message(connection)
+            finally
+                _close(connection)
+            end
+        end
+        self.handle = connection
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point connection = self.handle
+        self.handle = null
+        _close(connection)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "MongoDB connection is closed" end
+        return self.handle
+    end
+
+    func command(string database, string document) as Reply
+        _validate(database)
+        _validate(document)
+        point connection = self.checked()
+        Reply result = Reply()
+        return _reply(result, connection, _command(connection, database, document))
+    end
+
+    func insertOne(string database, string collection, string document) as Reply
+        _validate(database)
+        _validate(collection)
+        _validate(document)
+        point connection = self.checked()
+        Reply result = Reply()
+        return _reply(result, connection, _insert(connection, database, collection, document))
+    end
+
+    func findOne(string database, string collection, string filter = "{}") as Reply
+        _validate(database)
+        _validate(collection)
+        _validate(filter)
+        point connection = self.checked()
+        Reply result = Reply()
+        return _reply(result, connection, _find(connection, database, collection, filter))
+    end
+end
+
+export func connect(string uri) as Connection
+    return Connection(uri)
+end

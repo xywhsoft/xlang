@@ -1,0 +1,35 @@
+{
+  "format": "xlang-package-1",
+  "name": "pdf",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/pdf.xl"
+    ],
+    "xrtModules": []
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_pdf.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_pdf.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_pdf.dll",
+    "version": "PDFio 1.6.6",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "51b2d5193d3402802debf4ab1066db5fce4bf148dd59837ffed603c5fc8357c3"
+  }
+}

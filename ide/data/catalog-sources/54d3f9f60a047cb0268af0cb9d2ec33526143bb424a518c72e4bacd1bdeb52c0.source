@@ -1,0 +1,61 @@
+extern "xl_sciter_open" @no_raise func _open(string engine, c_int legacy, c_int width, c_int height) as point
+extern "xl_sciter_close" @no_raise func _close(point handle)
+extern "xl_sciter_html" @no_raise func _html(point handle, string content) as c_int
+extern "xl_sciter_eval_integer" @header("sciter_binding_abi.h") @no_raise @c_output(2,1) func _eval(point handle, string source) as c_int
+extern "xl_sciter_show" @no_raise func _show(point handle)
+extern "xl_sciter_run" @no_raise func _run(point handle)
+
+func text(string value) as string
+    if string.indexOf(value, "\0") >= 0 then throw ValueError "Sciter text contains a NUL byte" end
+    return value
+end
+
+export func enginePath(string directory, bool legacy=false) as string
+    if directory == "" then throw ValueError "Sciter engine directory is empty" end
+    if legacy then return directory + "/sciter-legacy.engine" end
+    return directory + "/sciter-standard.engine"
+end
+
+export class Window
+    private point handle
+
+    create(string engine, bool legacy=false, int width=640, int height=480)
+        if engine == "" or width < 1 or width > 2147483647 or height < 1 or height > 2147483647 then
+            throw ValueError "Invalid Sciter engine path or window dimensions"
+        end
+        self.handle = _open(text(engine), c_int(int(legacy)), c_int(width), c_int(height))
+        if self.handle == null then throw RuntimeError "Sciter window creation failed or engine ABI is incompatible" end
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Sciter window is closed" end
+        return self.handle
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    func html(string content)
+        if _html(self.checked(), text(content)) == 0 then throw RuntimeError "Sciter could not load the HTML" end
+    end
+
+    func evalInteger(string source) as int
+        return int(_eval(self.checked(), text(source)))
+    end
+
+    func show()
+        _show(self.checked())
+    end
+
+    func run()
+        _run(self.checked())
+        self.close()
+    end
+end

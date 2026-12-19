@@ -1,0 +1,38 @@
+{
+  "format": "xlang-package-1",
+  "name": "rabbitmq",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/rabbitmq.xl"
+    ],
+    "xrtModules": [],
+    "includeDirs": [
+      "include"
+    ]
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_rabbitmq.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_rabbitmq.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_rabbitmq.dll",
+    "version": "rabbitmq-c 0.18.1 (upstream, TCP)",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "155c3a6495e932775471e9b4277f9ec628ce1d7388d5e54ef802827da2484bd8"
+  }
+}

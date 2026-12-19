@@ -1,0 +1,99 @@
+from xge import Image
+
+export extern "xge3d_billboard_color_t" struct BillboardColor @header("xge3d_renderer.h")
+ c_float r
+ c_float g
+ c_float b
+ c_float a
+end
+
+export extern "xge3d_billboard_uv_t" struct BillboardUV @header("xge3d_renderer.h")
+ c_float u
+ c_float v
+ c_float width
+ c_float height
+end
+
+export extern "xge3d_billboard_geometry_t" struct BillboardGeometry @header("xge3d_renderer.h")
+ Xge3dVec3 position
+ c_float width
+ c_float height
+ c_float rotation
+ BillboardColor color
+ BillboardUV uv
+ c_int blend
+ c_int depth_test
+end
+
+// Immutable CPU geometry can be submitted to several renderers.
+export extern "xge3d_billboard_batch*" class BillboardBatch @header("xge3d_renderer.h") @lifetime("owned") @policy("xl6Xge3dBillboardBatchPolicy")
+ native point handle
+ extern "xge3dBillboardBatchShareOwned" @no_raise @c_result("owned_view") @factory(1,0,freeBillboards) func share() as BillboardBatch
+ extern "xge3dBillboardBatchGetGeometry" @no_raise @c_const(0) @c_owned_sequence(1,2,0,"size_t",0) @c_retain(retainBillboards,"zero",freeBillboards) func geometry() as NativeSequence<BillboardGeometry>
+ extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+extern "xge3dBillboardBatchAddRef" @header("xge3d_renderer.h") @no_raise func retainBillboards(BillboardBatch value) as c_int
+extern "xge3dBillboardBatchFree" @header("xge3d_renderer.h") @no_raise func freeBillboards(BillboardBatch value)
+export extern "xge3dBillboardBatchCreate" @header("xge3d_renderer.h") @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const xge3d_billboard_geometry_t*","value") @c_result("owned_view") @factory(2,0,freeBillboards) func createBillboardBatch(array<BillboardGeometry> geometry,int size=-1) as BillboardBatch
+
+export extern "xge3d_texture*" class Texture3D @header("xge3d_renderer.h") @lifetime("owned") @policy("xl6Xge3dTexturePolicy")
+ native point handle
+ extern "xge3dTextureShareOwned" @no_raise @c_result("owned_view") @factory(1,0,rollbackTexture3D) func share() as Texture3D
+ extern "xge3dTextureResourceInfo" @no_raise @c_const(0) @c_output(1,0) @c_output_size(1,"size") func info() as Xge3dResourceInfo
+ extern "xge3dTexturePrepare" @no_raise @c_ref(0) @c_output(2,0) func prepare(Xge3dUploadBudget budget) as Xge3dUploadStats
+ extern "xge3dTextureUpdateRGBA" @no_raise @c_span(4,"const void*","size_t") @c_result("status",0) func update(c_int x,c_int y,c_int width,c_int height,bytes pixels,c_int stride=0)
+ extern "xge3dTextureUpdateRGBA" @no_raise @c_span(4,"const void*","size_t") @c_result("status",0) func update(c_int x,c_int y,c_int width,c_int height,Buffer pixels,c_int stride=0)
+ extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xge3d_target*" class RenderTarget3D @header("xge3d_renderer.h") @lifetime("owned") @policy("xl6Xge3dTargetPolicy")
+ native point handle
+ extern "xge3dTargetSize" @no_raise @c_const(0) @c_outputs(1,2) @c_status(0) func size() as (c_int,c_int)
+ extern "xge3dTargetResize" @no_raise @c_result("status",0) func resize(c_int width,c_int height)
+ extern "xge3dTargetReadPixels" @no_raise @c_span(0,"void*","size_t") @c_result("status",0) func readPixels(Buffer output,c_int stride=0)
+ extern "xge3dTextureFromTargetOwned" @no_raise @c_result("owned_view") @factory(1,0,rollbackTexture3D) func texture() as Texture3D
+ extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xge3d_renderer*" class Renderer @header("xge3d_renderer.h") @lifetime("owned") @policy("xl6Xge3dRendererPolicy")
+ native point handle
+ extern "xge3dRendererMaxJoints" @no_raise @c_const(0) get maxJoints() as c_size
+ extern "xge3dBillboardsSetBatch" @no_raise @c_const(1) @c_result("status",0) func setBillboards(BillboardBatch batch,Texture3D? texture=null)
+ extern "xge3dBillboardsSetTexturedBatch" @no_raise @c_const(1) @c_array_group(2,1,1,"size_t",2) @c_array_input(2,0,"xge3d_texture* const*","view_raw") @c_result("status",0) func setBillboards(BillboardBatch batch,array<Texture3D?> textures,int size=-1)
+ extern "xge3dBillboardsSetGeometry" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const xge3d_billboard_geometry_t*","value") @c_result("status",0) func setBillboards(array<BillboardGeometry> geometry,int size=-1,Texture3D? texture=null)
+ extern "xge3dBillboardsSetTexturedGeometry" @no_raise @c_array_group(1,0,2,"size_t",2) @c_array_input(1,0,"const xge3d_billboard_geometry_t*","value") @c_array_input(1,1,"xge3d_texture* const*","view_raw") @c_result("status",0) func setBillboards(array<BillboardGeometry> geometry,array<Texture3D?> textures,int size=-1)
+ extern "xge3dBillboardsSetParticles" @header("xge3d_particles.h") @no_raise @c_const(1) @c_result("status",0) func setParticleBillboards(Particles particles,c_int blend=0,Texture3D? texture=null)
+ extern "xge3dRenderFrame" @no_raise @c_ref(1) @c_ref(2) @c_output(6,0) func render(Scene scene,Xge3dCamera camera,c_float[4] clearColor,c_uint clearFlags=3,c_float exposure=0) as Xge3dRenderStats
+ extern "xge3dRenderFrameTo" @no_raise @c_ref(1) @c_ref(3) @c_output(7,0) func renderTo(Scene scene,Xge3dCamera camera,RenderTarget3D target,c_float[4] clearColor,c_uint clearFlags=3,c_float exposure=0) as Xge3dRenderStats
+ extern "xge3dRenderFrameConfigured" @no_raise @c_ref(1) @c_ref(2) @c_output(6,0) func renderFrame(Scene scene,Xge3dCamera camera,FrameOptions options,RenderTarget3D? target=null,Environment3D? environment=null) as Xge3dRenderStats
+ extern "xge3dRendererSetOptions" @no_raise @c_ref(0) @c_result("status",0) func setOptions(Xge3dRendererOptions options)
+ extern "xge3dRendererSetOptions" @no_raise @c_null(1,"const xge3d_renderer_options_t*") @c_result("status",0) func resetOptions()
+ extern "xge3dRendererProfile" @no_raise @c_const(0) @c_output(1,0) @c_output_size(1,"size") func profile() as Xge3dRenderProfile
+ extern "xge3dRendererPrepare" @no_raise @c_ref(1) @c_output(3,0) func prepare(c_int shadowResolution,Xge3dUploadBudget budget) as Xge3dUploadStats
+ extern "xge3dRendererSetAntialiasing" @no_raise @c_result("status",0) func setAntialiasing(c_int mode)
+ extern "xge3dRendererSetColor" @no_raise @c_ref(0) @c_result("status",0) func setColor(Xge3dColorSettings settings)
+ extern "xge3dRendererSetColor" @no_raise @c_null(1,"const xge3d_color_settings_t*") @c_result("status",0) func resetColor()
+ extern "xge3dRendererSetBloom" @no_raise @c_ref(0) @c_result("status",0) func setBloom(Xge3dBloomSettings settings)
+ extern "xge3dRendererSetBloom" @no_raise @c_null(1,"const xge3d_bloom_settings_t*") @c_result("status",0) func resetBloom()
+ extern "xge3dRendererBloomInfo" @no_raise @c_const(0) @c_output(1,0) @c_output_size(1,"size") func bloomInfo() as Xge3dBloomInfo
+ extern "xge3dRendererSetHeightFog" @no_raise @c_ref(0) @c_result("status",0) func setHeightFog(Xge3dHeightFogSettings settings)
+ extern "xge3dRendererSetHeightFog" @no_raise @c_null(1,"const xge3d_height_fog_settings_t*") @c_result("status",0) func resetHeightFog()
+ extern "xge3dDebugClear" @no_raise func clearDebug()
+ extern "xge3dDebugLine" @no_raise @c_ref(2) @c_result("status",0) func debugLine(Xge3dVec3 fromPoint,Xge3dVec3 toPoint,c_float[4] color,c_int depthTest=1)
+ extern "xge3dDebugBox" @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_result("status",0) func debugBox(Xge3dAabb box,Xge3dMat4 world,c_float[4] color,c_int depthTest=1)
+ extern "xge3dDebugAxes" @no_raise @c_ref(0) @c_result("status",0) func debugAxes(Xge3dMat4 world,c_float axisLength,c_int depthTest=1)
+ extern "xge3dDebugSkeleton" @no_raise @c_ref(2) @c_result("status",0) func debugSkeleton(Scene scene,Xge3dNode node,c_float[4] color,c_int depthTest=1)
+ extern "xge3dDebugShapeSettings" @no_raise @c_ref(0) @c_ref(2) @c_ref(3) @c_result("status",0) func debugShape(Xge3dShapeSettings shape,Mesh3D? mesh,Xge3dMat4 world,c_float[4] color,c_int depthTest=1)
+ extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xge3dTextureReleaseChecked" @header("xge3d_renderer.h") @no_raise @c_result("status",0) func rollbackTexture3D(Texture3D value)
+extern "xge3dRendererReleaseChecked" @header("xge3d_renderer.h") @no_raise @c_result("status",0) func rollbackRenderer(Renderer value)
+extern "xge3dTargetReleaseChecked" @header("xge3d_renderer.h") @no_raise @c_result("status",0) func rollbackTarget3D(RenderTarget3D value)
+export extern "xge3dRendererCreateOwned" @header("xge3d_renderer.h") @no_raise @c_result("owned_view") @factory(0,0,rollbackRenderer) func createRenderer() as Renderer
+export extern "xge3dTargetCreateOwned" @header("xge3d_renderer.h") @no_raise @c_result("owned_view") @factory(2,0,rollbackTarget3D) func createRenderTarget(c_int width,c_int height) as RenderTarget3D
+export extern "xge3dTextureCreateRGBAOwned" @header("xge3d_renderer.h") @no_raise @c_span(2,"const void*","size_t") @c_ref(4) @c_result("owned_view") @factory(6,0,rollbackTexture3D) func createTexture(c_int width,c_int height,bytes pixels,c_int srgb=1,Xge3dSampler sampler=Xge3dSampler()) as Texture3D
+export extern "xge3dTextureCreateRGBAOwned" @header("xge3d_renderer.h") @no_raise @c_span(2,"const void*","size_t") @c_ref(4) @c_result("owned_view") @factory(6,0,rollbackTexture3D) func createTexture(c_int width,c_int height,Buffer pixels,c_int srgb=1,Xge3dSampler sampler=Xge3dSampler()) as Texture3D
+export extern "xge3dTextureCreateFromImageOwned" @header("xge3d_renderer.h") @no_raise @c_const(0) @c_null(2,"const xge3d_sampler_t*") @c_result("owned_view") @factory(3,0,rollbackTexture3D) func createTexture(Image image,c_int srgb=1) as Texture3D
+export extern "xge3dTextureCreateFromImageOwned" @header("xge3d_renderer.h") @no_raise @c_const(0) @c_ref(2) @c_result("owned_view") @factory(3,0,rollbackTexture3D) func createTexture(Image image,c_int srgb,Xge3dSampler sampler) as Texture3D
+export extern "xge3dBillboardGeometryDefault" @header("xge3d_renderer.h") @no_raise func billboardDefault() as BillboardGeometry

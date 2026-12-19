@@ -1,0 +1,157 @@
+export const c_size XMULTIPART_BOUNDARY_MAX = c_size(70)
+export const c_uint XMULTIPART_PART_NONE = 0
+export const c_uint XMULTIPART_PART_DISPOSITION = 1
+export const c_uint XMULTIPART_PART_CONTENT_TYPE = 2
+export const c_uint XMULTIPART_PART_TRANSFER_ENCODING = 4
+export const c_uint XMULTIPART_VALIDATE_NONE = 0
+export const c_uint XMULTIPART_VALIDATE_ALLOW_EMPTY = 1
+
+export const c_int XMULTIPART_ERROR_NONE = 0
+export const c_int XMULTIPART_ERROR_ARGUMENT = 1
+export const c_int XMULTIPART_ERROR_BOUNDARY = 2
+export const c_int XMULTIPART_ERROR_DELIMITER = 3
+export const c_int XMULTIPART_ERROR_TRUNCATED = 4
+export const c_int XMULTIPART_ERROR_HEADER = 5
+export const c_int XMULTIPART_ERROR_DUPLICATE_HEADER = 6
+export const c_int XMULTIPART_ERROR_DISPOSITION = 7
+export const c_int XMULTIPART_ERROR_CONTENT_TYPE = 8
+export const c_int XMULTIPART_ERROR_TRANSFER_ENCODING = 9
+export const c_int XMULTIPART_ERROR_PARTS_LIMIT = 10
+export const c_int XMULTIPART_ERROR_HEADERS_LIMIT = 11
+export const c_int XMULTIPART_ERROR_DELIMITER_BYTES_LIMIT = 12
+export const c_int XMULTIPART_ERROR_HEADER_BYTES_LIMIT = 13
+export const c_int XMULTIPART_ERROR_PART_BYTES_LIMIT = 14
+export const c_int XMULTIPART_ERROR_BODY_BYTES_LIMIT = 15
+
+export const c_int XMULTIPART_READ_ERROR = -1
+export const c_int XMULTIPART_READ_MORE = 0
+export const c_int XMULTIPART_READ_PART = 1
+export const c_int XMULTIPART_READ_DATA = 2
+export const c_int XMULTIPART_READ_PART_END = 3
+export const c_int XMULTIPART_READ_DONE = 4
+
+export const c_uint XCONTENT_DISPOSITION_NONE = 0
+export const c_uint XCONTENT_DISPOSITION_NAME = 1
+export const c_uint XCONTENT_DISPOSITION_FILENAME = 2
+export const c_uint XCONTENT_DISPOSITION_FILENAME_EXT = 4
+
+export extern "xmultipartboundary" struct MultipartBoundary @header("xlang_xhttp_multipart.h")
+    c_size Size
+    c_char Data[71]
+end
+
+export extern "xmultipartlimits" struct MultipartLimits @header("xlang_xhttp_multipart.h")
+    c_size MaxParts
+    c_size MaxHeaders
+    c_size MaxDelimiterBytes
+    c_size MaxHeaderBytes
+    c_size MaxPartBytes
+    c_size MaxBodyBytes
+end
+
+export extern "XL6XhttpMultipartDiagnostic" struct MultipartDiagnostic @header("xlang_xhttp_multipart.h")
+    c_int Code
+    c_size Offset
+end
+
+export extern "XL6XhttpMultipartParam" struct MultipartParamView @header("xlang_xhttp_multipart.h")
+    AuthSlice Name
+    AuthSlice Value
+    c_uint Flags
+end
+
+export extern "XL6XhttpDisposition" struct ContentDispositionView @header("xlang_xhttp_multipart.h")
+    AuthSlice Type
+    AuthSlice Parameters
+    MultipartParamView Name
+    MultipartParamView FileName
+    MultipartParamView FileNameExt
+    c_uint Flags
+end
+
+export extern "XL6XhttpMultipartPart" struct MultipartPartView @header("xlang_xhttp_multipart.h")
+    AuthSlice Headers
+    AuthSlice Body
+    AuthSlice Type
+    AuthSlice Subtype
+    AuthSlice Parameters
+    AuthSlice TransferEncoding
+    ContentDispositionView Disposition
+    c_size HeaderCount
+    c_uint Flags
+end
+
+extern "xl6XhttpMultipartPartsDrop" @header("xlang_xhttp_multipart.h") @no_raise @nonblocking @c_result("local_drop") func _dropMultipartParts(MultipartParts value)
+extern "xl6XhttpMultipartReaderDrop" @header("xlang_xhttp_multipart.h") @no_raise @nonblocking @c_result("local_drop") func _dropMultipartReader(MultipartReader value)
+extern "xl6XhttpMultipartPartsOpen" @header("xlang_xhttp_multipart.h") @no_raise @c_const(0) @c_ref(1) @c_null(2,"const xmultipartlimits*") @c_span(2,"void*","size_t") @c_result("owned_view") @factory(5,0,_dropMultipartParts) func _parseMultipartParts(var body, MultipartBoundary boundary, Buffer? diagnostic) as MultipartParts
+extern "xl6XhttpMultipartPartsOpen" @header("xlang_xhttp_multipart.h") @no_raise @c_const(0) @c_ref(1) @c_ref(2) @c_span(3,"void*","size_t") @c_result("owned_view") @factory(5,0,_dropMultipartParts) func _parseMultipartParts(var body, MultipartBoundary boundary, MultipartLimits limits, Buffer? diagnostic) as MultipartParts
+
+export class Multipart
+    static extern "xrtMultipartLimitsInit" @header("xlang_xhttp_multipart.h") @no_raise @c_output(0) func defaults() as MultipartLimits
+    static extern "xl6XhttpMultipartBoundaryParse" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_output(1,1) func boundary(bytes text) as MultipartBoundary
+    static extern "xl6XhttpMultipartBoundaryFromContentType" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_output(1,1) func boundaryFromContentType(bytes contentType) as MultipartBoundary
+    static extern "xl6XhttpMultipartBoundaryRandom" @header("xlang_xhttp_multipart.h") @no_raise @c_output(0,1) func randomBoundary() as MultipartBoundary
+    static extern "xl6XhttpMultipartBoundaryBytes" @header("xlang_xhttp_multipart.h") @no_raise @c_ref(0) @c_output(1) @c_output_view(1,"bytes") func boundaryBytes(MultipartBoundary boundary) as bytes
+    static extern "xl6XhttpMultipartBoundarySize" @header("xlang_xhttp_multipart.h") @no_raise func boundaryStorageSize() as c_size
+    static extern "xl6XhttpReadMultipartBoundary" @header("xlang_xhttp_multipart.h") @no_raise @c_span(0,"const void*","size_t") @c_output(2) func readBoundary(Buffer storage) as MultipartBoundary
+    static extern "xl6XhttpMultipartDiagnosticSize" @header("xlang_xhttp_multipart.h") @no_raise func diagnosticSize() as c_size
+    static extern "xl6XhttpReadMultipartDiagnostic" @header("xlang_xhttp_multipart.h") @no_raise @c_span(0,"const void*","size_t") @c_output(2) func diagnostic(Buffer storage) as MultipartDiagnostic
+    static extern "xl6XhttpAuthWireSliceBytes" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_output(2) @c_output_view(2,"bytes") func read(bytes source, AuthSlice slice) as bytes?
+    static extern "xl6XhttpMultipartNext" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_span(3,"void*","size_t") @c_outputs(5,6,7) @c_status(0) func next(bytes body, MultipartBoundary boundary, c_size start=0, Buffer? diagnostic=null) as (c_int,c_size,MultipartPartView)
+    static extern "xl6XhttpMultipartValidate" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_null(2,"const xmultipartlimits*") @c_span(2,"void*","size_t") func validate(bytes body, MultipartBoundary boundary, Buffer? diagnostic=null) as bool
+    static extern "xl6XhttpMultipartValidate" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_ref(2) @c_span(3,"void*","size_t") func validate(bytes body, MultipartBoundary boundary, MultipartLimits limits, Buffer? diagnostic=null) as bool
+    static extern "xl6XhttpMultipartValidateCount" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_null(2,"const xmultipartlimits*") @c_span(3,"void*","size_t") @c_output(6,1) func validateCount(bytes body, MultipartBoundary boundary, c_uint flags=0, Buffer? diagnostic=null) as c_size
+    static extern "xl6XhttpMultipartValidateCount" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_ref(2) @c_span(4,"void*","size_t") @c_output(6,1) func validateCount(bytes body, MultipartBoundary boundary, MultipartLimits limits, c_uint flags=0, Buffer? diagnostic=null) as c_size
+    static extern "xl6XhttpMultipartFormPartValid" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_ref(1) func formPartValid(bytes source, MultipartPartView part) as bool
+    static extern "xl6XhttpMultipartPartNameWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_span(2,"void*","size_t") @c_outputs(-1,4) @c_result("integer_min",0) func nameInto(bytes source, MultipartPartView part, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpMultipartPartFileNameWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_span(2,"void*","size_t") @c_outputs(-1,4) @c_result("integer_min",0) func fileNameInto(bytes source, MultipartPartView part, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpMultipartContentTypeWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_ref(0) @c_span(1,"void*","size_t") @c_outputs(-1,3) @c_result("integer_min",0) func contentTypeInto(MultipartBoundary boundary, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpMultipartPartHeadWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_ref(0) @c_const(1) @c_span(2,"void*","size_t") @c_outputs(-1,4) @c_result("integer_min",0) func partHeadInto(MultipartBoundary boundary, HttpHeaders headers, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpMultipartFormHeadWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_span(3,"void*","size_t") @c_outputs(-1,5) @c_result("integer_min",0) func formHeadInto(MultipartBoundary boundary, bytes name, bytes contentType=b"", Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpMultipartFileHeadWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_span(4,"void*","size_t") @c_outputs(-1,6) @c_result("integer_min",0) func fileHeadInto(MultipartBoundary boundary, bytes name, bytes filename, bytes contentType=b"", Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpMultipartPartEndWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,2) @c_result("integer_min",0) func partEndInto(Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpMultipartPartWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_ref(0) @c_const(1) @c_bytes_view(2) @c_span(3,"void*","size_t") @c_outputs(-1,5) @c_result("integer_min",0) func partInto(MultipartBoundary boundary, HttpHeaders headers, bytes body, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpMultipartFieldWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_span(3,"void*","size_t") @c_outputs(-1,5) @c_result("integer_min",0) func fieldInto(MultipartBoundary boundary, bytes name, bytes value, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpMultipartFileWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_ref(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_span(5,"void*","size_t") @c_outputs(-1,7) @c_result("integer_min",0) func fileInto(MultipartBoundary boundary, bytes name, bytes filename, bytes contentType, bytes body, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpMultipartCloseWrite" @header("xlang_xhttp_multipart.h") @no_raise @c_ref(0) @c_span(1,"void*","size_t") @c_outputs(-1,3) @c_result("integer_min",0) func closeInto(MultipartBoundary boundary, Buffer? output=null) as (c_int,c_size)
+
+    static func parse(bytes body, MultipartBoundary boundary, Buffer? diagnostic=null) as MultipartParts
+        return _parseMultipartParts(body, boundary, diagnostic)
+    end
+
+    static func parse(bytes body, MultipartBoundary boundary, MultipartLimits limits, Buffer? diagnostic=null) as MultipartParts
+        return _parseMultipartParts(body, boundary, limits, diagnostic)
+    end
+end
+
+export extern "XL6XhttpMultipartParts*" class MultipartParts @header("xlang_xhttp_multipart.h") @lifetime("owned") @policy("xl6XhttpMultipartPartsPolicy")
+    native point handle
+    extern "xl6XhttpMultipartPartsCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6XhttpMultipartPartsAt" @no_raise @c_const(0) @c_output(2,1) func at(c_size index) as MultipartPartView
+    extern "xl6XhttpMultipartPartsBytes" @no_raise @c_const(0) @c_ref(0) @c_output(2) @c_output_view(2,"bytes") func read(AuthSlice slice) as bytes?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xmultipartreader*" class MultipartReader @header("xlang_xhttp_multipart.h") @lifetime("owned") @policy("xl6XhttpMultipartReaderPolicy")
+    native point handle
+    static extern "xl6XhttpMultipartReaderOpen" @no_raise @c_ref(0) @c_null(1,"const xmultipartlimits*") @c_result("owned_view") @factory(2,0,_dropMultipartReader) func open(MultipartBoundary boundary) as MultipartReader
+    static extern "xl6XhttpMultipartReaderOpen" @no_raise @c_ref(0) @c_ref(1) @c_result("owned_view") @factory(2,0,_dropMultipartReader) func open(MultipartBoundary boundary, MultipartLimits limits) as MultipartReader
+    extern "xl6XhttpMultipartReaderRead" @no_raise @c_bytes_view(0) @c_outputs(3,4,5,6) @c_status(0) func read(bytes input, bool endOfInput=false) as (c_int,c_size,MultipartPartView,AuthSlice)
+    extern "xrtMultipartReaderReset" @no_raise func reset()
+    extern "xrtMultipartReaderDone" @no_raise @c_const(0) get done() as bool
+    extern "Parts" @c_field get parts() as c_size
+    extern "PartBytes" @c_field get partBytes() as c_size
+    extern "BodyBytes" @c_field get bodyBytes() as c_size
+    extern "WireBytes" @c_field get wireBytes() as c_size
+    extern "xl6XhttpMultipartReaderDiagnostic" @no_raise @c_const(0) @c_output(1) func diagnostic() as MultipartDiagnostic
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export class ContentDisposition
+    static extern "xl6XhttpContentDispositionParse" @header("xlang_xhttp_disposition.h") @no_raise @c_bytes_view(0) @c_output(1,1) func parse(bytes source) as ContentDispositionView
+    static extern "xl6XhttpContentDispositionParam" @header("xlang_xhttp_disposition.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_bytes_view(2) @c_outputs(3,4) @c_status(0) func parameter(bytes source, ContentDispositionView view, bytes name) as (c_int,MultipartParamView)
+    static extern "xl6XhttpContentDispositionWrite" @header("xlang_xhttp_disposition.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_span(2,"void*","size_t") @c_outputs(-1,4) @c_result("integer_min",0) func writeInto(bytes source, ContentDispositionView view, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpContentDispositionFileNameWrite" @header("xlang_xhttp_disposition.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_span(2,"void*","size_t") @c_outputs(-1,4) @c_result("integer_min",0) func fileNameInto(bytes source, ContentDispositionView view, Buffer? output=null) as (c_int,c_size)
+    static extern "xl6XhttpContentDispositionBuild" @header("xlang_xhttp_disposition.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_output_bytes(2,3,"char*","size_t","xrt",0) func build(bytes source, ContentDispositionView view) as bytes
+    static extern "xl6XhttpContentDispositionFileNameBuild" @header("xlang_xhttp_disposition.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_output_bytes(2,3,"char*","size_t","xrt",0) func buildFileName(bytes source, ContentDispositionView view) as bytes
+end

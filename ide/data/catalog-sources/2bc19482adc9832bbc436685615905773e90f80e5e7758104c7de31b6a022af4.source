@@ -1,0 +1,38 @@
+{
+  "format": "xlang-package-1",
+  "name": "sciter",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/sciter.xl"
+    ],
+    "xrtModules": [],
+    "includeDirs": [
+      "include"
+    ]
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_sciter.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_sciter.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_sciter.dll",
+    "version": "Sciter SDK f33df075d9eb2f8d252cb88f1b2c8096e56197ed and Sciter JS 6.0.5.7",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "fc7385170d2d8304c1b6049432a3ced33c0b269b12a04fa53310ee63bdcf36b9"
+  }
+}

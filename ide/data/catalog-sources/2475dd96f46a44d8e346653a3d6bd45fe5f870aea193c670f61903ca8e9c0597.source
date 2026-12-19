@@ -1,0 +1,52 @@
+export const c_int XCOOKIE_NEXT_ERROR = -1
+export const c_int XCOOKIE_NEXT_END = 0
+export const c_int XCOOKIE_NEXT_ITEM = 1
+
+export const c_uint XCOOKIE_SAME_SITE_DEFAULT = 0
+export const c_uint XCOOKIE_SAME_SITE_LAX = 1
+export const c_uint XCOOKIE_SAME_SITE_STRICT = 2
+export const c_uint XCOOKIE_SAME_SITE_NONE = 3
+export const c_uint XCOOKIE_PRIORITY_UNSPECIFIED = 0
+export const c_uint XCOOKIE_PRIORITY_LOW = 1
+export const c_uint XCOOKIE_PRIORITY_MEDIUM = 2
+export const c_uint XCOOKIE_PRIORITY_HIGH = 3
+
+export const c_uint XSET_COOKIE_HAS_DOMAIN = 1
+export const c_uint XSET_COOKIE_HAS_PATH = 2
+export const c_uint XSET_COOKIE_HAS_EXPIRES = 4
+export const c_uint XSET_COOKIE_HAS_MAX_AGE = 8
+export const c_uint XSET_COOKIE_HAS_SAME_SITE = 16
+export const c_uint XSET_COOKIE_SECURE = 32
+export const c_uint XSET_COOKIE_HTTP_ONLY = 64
+export const c_uint XSET_COOKIE_PARTITIONED = 128
+export const c_uint XSET_COOKIE_HAS_PRIORITY = 256
+export const c_uint XSET_COOKIE_MAX_PAIR_BYTES = 4096
+export const c_uint XSET_COOKIE_MAX_ATTRIBUTE_VALUE = 1024
+
+extern "xl6XhttpSetCookieDrop" @header("xlang_xhttp_cookie.h") @no_raise @nonblocking @c_result("local_drop") func _dropSetCookie(SetCookie cookie)
+extern "xl6XhttpSetCookieParse" @header("xlang_xhttp_cookie.h") @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropSetCookie) func _parsePinnedSetCookie(var data) as SetCookie
+
+export func parseSetCookie(bytes data) as SetCookie
+    return _parsePinnedSetCookie(data)
+end
+
+export extern "xsetcookie*" class SetCookie @header("xlang_xhttp_cookie.h") @lifetime("owned") @policy("xl6XhttpSetCookiePolicy")
+    native point handle
+    static extern "xl6XhttpSetCookieValidate" @no_raise @c_bytes_view(0) func validate(bytes text) as bool
+    static extern "xl6XhttpSetCookieCountedDate" @no_raise @c_bytes_view(0) @c_output(1,1) func parseDate(bytes text) as int64
+    extern "Flags" @c_field get flags() as c_uint
+    extern "Expires" @c_field get expires() as int64
+    extern "MaxAge" @c_field get maxAge() as int64
+    extern "xl6XhttpSetCookieSameSite" @no_raise @c_const(0) get sameSite() as c_uint
+    extern "xl6XhttpSetCookiePriority" @no_raise @c_const(0) get priority() as c_uint
+    extern "xl6XhttpSetCookieName" @no_raise @c_const(0) @c_result("bytes_view") func name() as bytes?
+    extern "xl6XhttpSetCookieValue" @no_raise @c_const(0) @c_result("bytes_view") func value() as bytes?
+    extern "xl6XhttpSetCookieDomain" @no_raise @c_const(0) @c_result("bytes_view") func domain() as bytes?
+    extern "xl6XhttpSetCookiePath" @no_raise @c_const(0) @c_result("bytes_view") func path() as bytes?
+    extern "xl6XhttpSetCookieRaw" @no_raise @c_const(0) @c_result("bytes_view") func rawAttributes() as bytes?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export class CookieField
+    static extern "xl6XhttpCookieNext" @header("xlang_xhttp_cookie.h") @no_raise @c_bytes_view(0) @c_outputs(2,3,4,5) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func next(bytes text, c_size offset=0) as (c_int,c_size,bytes?,bytes?)
+end

@@ -1,0 +1,19 @@
+{
+    "format": "xlang-package-1",
+    "name": "statistics",
+    "version": "1.0.0",
+    "abiVersion": "1",
+    "kind": "demo6-extlib",
+    "artifact": {
+        "kind": "source",
+        "cSources": ["statistics_native.c"],
+        "xlSources": ["src/statistics.xl"],
+        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadAtV1"],
+        "xrtModules": ["XRT_MODULE_VALUE_CONTAINER"]
+    },
+    "links": [],
+    "loadlibs": [],
+    "dependencies": [],
+    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/borrowed_inputs.xl", "examples/measurement_offsets.xl", "examples/harmonic_scales.xl"] },
+    "native": { "singleton": false, "loadName": "", "version": "" }
+}

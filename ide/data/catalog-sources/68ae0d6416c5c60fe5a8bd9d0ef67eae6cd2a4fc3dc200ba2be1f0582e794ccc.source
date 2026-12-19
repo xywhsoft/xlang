@@ -1,0 +1,82 @@
+export const c_size XHTTP_BODY_STREAM_BYTES_DEFAULT = 1048576
+export const c_size XHTTP_BODY_STREAM_CHUNKS_DEFAULT = 256
+export const c_int XHTTP_BODY_STREAM_ERROR = -1
+export const c_int XHTTP_BODY_STREAM_CLOSED = 0
+export const c_int XHTTP_BODY_STREAM_OK = 1
+export const c_int XHTTP_BODY_STREAM_AGAIN = 2
+export const c_int XHTTP_BODY_STREAM_ERROR_ARGUMENT = 1
+export const c_int XHTTP_BODY_STREAM_ERROR_CONFIG = 2
+export const c_int XHTTP_BODY_STREAM_ERROR_LIMIT = 3
+export const c_int XHTTP_BODY_STREAM_ERROR_STATE = 4
+export const c_int XHTTP_BODY_STREAM_ERROR_FAILED = 5
+export const c_int XHTTP_BODY_STREAM_ERROR_INTERNAL = 6
+
+export extern "xhttpbodystreamconfig" struct HttpBodyStreamConfig @header("xlang_xhttp_body_stream.h")
+    c_size MaxBytes
+    c_size MaxChunks
+end
+
+export extern "xhttpbodystreaminfo" struct HttpBodyStreamInfo @header("xlang_xhttp_body_stream.h")
+    c_size PendingBytes
+    c_size PendingChunks
+    uint64 WrittenBytes
+    uint64 ReadBytes
+    bool Opened
+    bool InputClosed
+    bool ConsumerClosed
+    bool Failed
+end
+
+extern "xrtHttpBodyStreamDestroy" @header("xlang_xhttp_body_stream.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyStream(HttpBodyStream producer)
+extern "xl6XhttpBodyStreamPairDrop" @header("xlang_xhttp_body_stream.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyStreamPair(_HttpBodyStreamPair pair)
+extern "xl6XhttpBodyStreamWriteBytes" @header("xlang_xhttp_body_stream.h") @no_raise @c_const(1) func _writeHttpBodyStreamBytes(HttpBodyStream producer, var value) as c_int
+
+export extern "xhttpbodystream*" class HttpBodyStream @header("xlang_xhttp_body_stream.h") @lifetime("owned") @policy("xl6XhttpBodyStreamPolicy")
+    native point handle
+    static extern "xrtHttpBodyStreamConfigInit" @no_raise @c_output(0) func defaults() as HttpBodyStreamConfig
+    static extern "xrtHttpBodyStreamConfigValid" @no_raise @c_ref(0) func configValid(HttpBodyStreamConfig config) as bool
+    extern "xl6XhttpBodyStreamRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyStream) func retain() as HttpBodyStream
+    extern "xrtHttpBodyStreamWrite" @no_raise @c_bytes_view(0) func write(bytes data) as c_int
+    extern "xl6XhttpBodyStreamWaitWritable" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyReady) func waitWritable() as HttpBodyReady
+    extern "xrtHttpBodyStreamClose" @no_raise @c_result("bool_status") func finish()
+    extern "xl6XhttpBodyStreamFail" @no_raise @c_result("bool_status") func fail(error cause)
+    extern "xl6XhttpBodyStreamInfo" @no_raise @c_const(0) @c_output(1,1) func info() as HttpBodyStreamInfo
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "XL6XhttpBodyStreamPair*" class _HttpBodyStreamPair @header("xlang_xhttp_body_stream.h") @lifetime("owned") @policy("xl6XhttpBodyStreamPairPolicy")
+    native point handle
+    static extern "xl6XhttpBodyStreamCreate" @no_raise @c_null(0,"const xhttpbodystreamconfig*") @c_result("owned_view") @factory(1,0,_dropHttpBodyStreamPair) func open() as _HttpBodyStreamPair
+    static extern "xl6XhttpBodyStreamCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropHttpBodyStreamPair) func open(HttpBodyStreamConfig config) as _HttpBodyStreamPair
+    extern "xl6XhttpBodyStreamPairTakeBody" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBody) func takeBody() as HttpBody
+    extern "xl6XhttpBodyStreamPairTakeProducer" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpBodyStream) func takeProducer() as HttpBodyStream
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+func _finishHttpBodyStreamConstruction(_HttpBodyStreamPair pair) as (HttpBody,HttpBodyStream)
+    try
+        auto body = pair.takeBody()
+        bool paired = false
+        try
+            auto producer = pair.takeProducer()
+            paired = true
+            return body, producer
+        finally
+            if not paired then body.close() end
+        end
+    finally
+        pair.close()
+    end
+end
+
+export "xl6XhttpOpenBodyStreamDefault" func openBodyStream() as (HttpBody,HttpBodyStream)
+    return _finishHttpBodyStreamConstruction(_HttpBodyStreamPair.open())
+end
+
+export "xl6XhttpOpenBodyStreamConfig" func openBodyStream(HttpBodyStreamConfig config) as (HttpBody,HttpBodyStream)
+    return _finishHttpBodyStreamConstruction(_HttpBodyStreamPair.open(config))
+end
+
+export func writeBodyStreamBytes(HttpBodyStream producer, bytes data) as c_int
+    return _writeHttpBodyStreamBytes(producer, data)
+end

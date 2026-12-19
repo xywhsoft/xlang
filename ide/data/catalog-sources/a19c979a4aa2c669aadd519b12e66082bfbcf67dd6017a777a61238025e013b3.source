@@ -1,0 +1,35 @@
+{
+  "format": "xlang-package-1",
+  "name": "mongodb",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/mongodb.xl"
+    ],
+    "xrtModules": []
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_mongodb.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_mongodb.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_mongodb.dll",
+    "version": "MongoDB C Driver 2.5.10 (upstream, Schannel)",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "ff0933703ecf37cc33eefd18c82a3bd351c0d9eea21595a81563f1ffa3513bd2"
+  }
+}

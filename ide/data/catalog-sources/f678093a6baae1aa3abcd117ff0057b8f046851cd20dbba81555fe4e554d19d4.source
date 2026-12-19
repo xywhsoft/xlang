@@ -1,0 +1,38 @@
+{
+  "format": "xlang-package-1",
+  "name": "webview",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/webview.xl"
+    ],
+    "xrtModules": [],
+    "includeDirs": [
+      "include"
+    ]
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_webview.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_webview.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_webview.dll",
+    "version": "MSYS2 webview 0.12.0-3; WebView2",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "63f9107180072835c2bb6abfd9289c5530be801e4a71285ef4b629e811642b00"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "format": "xlang-package-1",
+  "name": "leveldb",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/database.xl"
+    ],
+    "includeDirs": [
+      "include"
+    ],
+    "xrtModules": []
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/boundaries.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_leveldb.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_leveldb.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": false,
+    "loadName": "xlang_leveldb.dll",
+    "version": "1.23 (MSYS2 1.23-3)",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "95c1ed24a047724b17b54699aa306b23f6fa41aa6f1ec16efa3c7f800d873ec9"
+  }
+}

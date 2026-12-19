@@ -1,0 +1,114 @@
+extern "xl_webview_create" @no_raise func _create(c_int debug) as point
+extern "xl_webview_destroy" @no_raise func _destroy(point window) as c_int
+extern "xl_webview_run" @no_raise func _run(point window) as c_int
+extern "xl_webview_stop" @no_raise func _stop(point window) as c_int
+extern "xl_webview_title" @no_raise func _title(point window, string value) as c_int
+extern "xl_webview_size" @no_raise func _size(point window, c_int width, c_int height, c_int hint) as c_int
+extern "xl_webview_html" @no_raise func _html(point window, string html) as c_int
+extern "xl_webview_url" @no_raise func _url(point window, string url) as c_int
+extern "xl_webview_init" @no_raise func _init(point window, string script) as c_int
+extern "xl_webview_eval" @no_raise func _eval(point window, string script) as c_int
+extern "xl_webview_return" @no_raise func _reply(point window, string id, c_int status, string json) as c_int
+
+export typedef Handler = func(string,string)
+typedef NativeHandler = func(point) as c_int
+extern "xl_webview_id" @no_raise func _id(point request) as string
+extern "xl_webview_json" @no_raise func _json(point request) as string
+extern "xl_webview_run_binding" @header("webview_binding_abi.h") @no_raise @c_sync_callback(2,-1,-1,"last","webview_binding_abi.h") func _runBinding(point window, string name, NativeHandler handler) as c_int
+
+func checkedText(string text) as string
+    if string.indexOf(text, "\0") >= 0 then throw ValueError "WebView text contains a NUL byte" end
+    return text
+end
+
+func check(c_int status)
+    if status != 0 then throw RuntimeError "WebView status " + string(int(status)) end
+end
+
+export class Window
+    private point handle
+    private bool running
+
+    create(bool debug=false)
+        self.handle = _create(c_int(int(debug)))
+        if self.handle == null then throw RuntimeError "Unable to initialize the platform WebView" end
+    end
+
+    destroy()
+        if self.handle != null then _destroy(self.handle) end
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "WebView window is closed" end
+        return self.handle
+    end
+
+    func close()
+        if self.running then throw RuntimeError "Stop the WebView loop before closing the window" end
+        if self.handle != null then
+            check(_destroy(self.handle))
+            self.handle = null
+        end
+    end
+
+    func title(string value)
+        check(_title(self.checked(), checkedText(value)))
+    end
+
+    func size(int width, int height, int hint=0)
+        if width < 1 or width > 2147483647 or height < 1 or height > 2147483647 or hint < 0 or hint > 3 then
+            throw ValueError "Invalid WebView size or size hint"
+        end
+        check(_size(self.checked(), c_int(width), c_int(height), c_int(hint)))
+    end
+
+    func html(string content)
+        check(_html(self.checked(), checkedText(content)))
+    end
+
+    func navigate(string url)
+        check(_url(self.checked(), checkedText(url)))
+    end
+
+    func init(string script)
+        check(_init(self.checked(), checkedText(script)))
+    end
+
+    func eval(string script)
+        check(_eval(self.checked(), checkedText(script)))
+    end
+
+    func reply(string id, string json="null", bool failed=false)
+        if not self.running then throw RuntimeError "WebView event loop is inactive" end
+        check(_reply(self.checked(), checkedText(id), c_int(int(failed)), checkedText(json)))
+    end
+
+    func run()
+        if self.running then throw RuntimeError "WebView event loop is already active" end
+        point window = self.checked()
+        self.running = true
+        c_int status = _run(window)
+        self.running = false
+        check(status)
+    end
+
+    func runWith(string name, Handler handler)
+        if self.running then throw RuntimeError "WebView event loop is already active" end
+        if name == "" then throw ValueError "WebView binding name is empty" end
+        string binding = checkedText(name)
+        point window = self.checked()
+        self.running = true
+        try
+            check(_runBinding(window, binding, func(point request) as c_int
+                handler(_id(request), _json(request))
+                return 0
+            end))
+        finally
+            self.running = false
+        end
+    end
+
+    func stop()
+        check(_stop(self.checked()))
+    end
+end

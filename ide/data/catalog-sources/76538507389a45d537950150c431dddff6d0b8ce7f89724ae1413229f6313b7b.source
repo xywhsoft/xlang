@@ -1,0 +1,120 @@
+export const c_uint XHTTP_CACHE_UNKNOWN = 0
+export const c_uint XHTTP_CACHE_MAX_AGE = 1
+export const c_uint XHTTP_CACHE_MAX_STALE = 2
+export const c_uint XHTTP_CACHE_MIN_FRESH = 4
+export const c_uint XHTTP_CACHE_NO_CACHE = 8
+export const c_uint XHTTP_CACHE_NO_STORE = 16
+export const c_uint XHTTP_CACHE_NO_TRANSFORM = 32
+export const c_uint XHTTP_CACHE_ONLY_IF_CACHED = 64
+export const c_uint XHTTP_CACHE_MUST_REVALIDATE = 128
+export const c_uint XHTTP_CACHE_MUST_UNDERSTAND = 256
+export const c_uint XHTTP_CACHE_PRIVATE = 512
+export const c_uint XHTTP_CACHE_PROXY_REVALIDATE = 1024
+export const c_uint XHTTP_CACHE_PUBLIC = 2048
+export const c_uint XHTTP_CACHE_S_MAXAGE = 4096
+
+export const c_uint XHTTP_CACHE_FLAG_NONE = 0
+export const c_uint XHTTP_CACHE_PRESENT = 65536
+export const c_uint XHTTP_CACHE_EXTENSION = 131072
+export const c_uint XHTTP_CACHE_DUPLICATE = 262144
+export const c_uint XHTTP_CACHE_INVALID = 524288
+export const c_uint XHTTP_CACHE_MAX_STALE_ANY = 1048576
+export const c_uint XHTTP_CACHE_NO_CACHE_FIELDS = 2097152
+export const c_uint XHTTP_CACHE_PRIVATE_FIELDS = 4194304
+export const c_uint XHTTP_CACHE_CONFLICT = 8388608
+export const uint64 XHTTP_CACHE_DELTA_MAX = 2147483648
+
+export const c_uint XHTTP_CACHE_TIME_NONE = 0
+export const c_uint XHTTP_CACHE_TIME_DATE = 1
+export const c_uint XHTTP_CACHE_TIME_AGE = 2
+export const c_uint XHTTP_CACHE_TIME_EXPIRES = 4
+export const c_uint XHTTP_CACHE_TIME_DATE_DUPLICATE = 16
+export const c_uint XHTTP_CACHE_TIME_AGE_EXTRA = 32
+export const c_uint XHTTP_CACHE_TIME_EXPIRES_DUPLICATE = 64
+export const c_uint XHTTP_CACHE_TIME_DATE_INVALID = 256
+export const c_uint XHTTP_CACHE_TIME_AGE_INVALID = 512
+export const c_uint XHTTP_CACHE_TIME_EXPIRES_INVALID = 1024
+
+export const c_int XHTTP_CACHE_CALC_ERROR = -1
+export const c_int XHTTP_CACHE_CALC_NONE = 0
+export const c_int XHTTP_CACHE_CALC_READY = 1
+export const c_int XHTTP_CACHE_CALC_INVALID = 2
+
+export const c_uint XHTTP_CACHE_FRESHNESS_NONE = 0
+export const c_uint XHTTP_CACHE_FRESHNESS_S_MAXAGE = 1
+export const c_uint XHTTP_CACHE_FRESHNESS_MAX_AGE = 2
+export const c_uint XHTTP_CACHE_FRESHNESS_EXPIRES = 3
+export const c_uint XHTTP_CACHE_FRESHNESS_HEURISTIC = 4
+export const c_uint XHTTP_CACHE_FRESHNESS_EXTENSION = 5
+
+export extern "xhttpcachecontrol" struct CacheControl @header("xlang_xhttp_cache.h")
+    uint64 MaxAge
+    uint64 MaxStale
+    uint64 MinFresh
+    uint64 SMaxAge
+    c_size FieldCount
+    c_size DirectiveCount
+    c_size UnknownCount
+    c_size DuplicateCount
+    c_size InvalidCount
+    c_uint DuplicateDirectives
+    c_uint InvalidDirectives
+    c_uint Flags
+end
+
+export extern "xhttpcachecursor" struct CacheCursor @header("xlang_xhttp_cache.h")
+    c_size Field
+    c_size Offset
+end
+
+export extern "xhttpcachetime" struct CacheTime @header("xlang_xhttp_cache.h")
+    int64 Date
+    int64 Expires
+    uint64 Age
+    c_size DateCount
+    c_size AgeCount
+    c_size AgeMemberCount
+    c_size ExpiresCount
+    c_uint Flags
+end
+
+export extern "xhttpcacheage" struct CacheAge @header("xlang_xhttp_cache.h")
+    uint64 ApparentAge
+    uint64 ResponseDelay
+    uint64 CorrectedAgeValue
+    uint64 CorrectedInitialAge
+    uint64 ResidentTime
+    uint64 CurrentAge
+    uint64 CurrentAgeSeconds
+end
+
+export extern "xhttpcachefreshness" struct CacheFreshness @header("xlang_xhttp_cache.h")
+    uint64 Lifetime
+    c_uint Source
+end
+
+export class CacheFields
+    static extern "xrtHttpCacheDirectiveName" @header("xlang_xhttp_cache.h") @no_raise @c_result("text_view") func directiveName(c_uint directive) as string?
+    static extern "xrtHttpCacheDirectiveParse" @header("xlang_xhttp_cache.h") @no_raise @c_text_view(0) func directiveParse(string name) as c_uint
+    static extern "xrtHttpCacheCursorInit" @header("xlang_xhttp_cache.h") @no_raise @c_output(0) func cursor() as CacheCursor
+    static extern "xl6XhttpCacheNext" @header("xlang_xhttp_cache.h") @no_raise @c_const(0) @c_ref(1) @c_outputs(2,3,4,5,6,7) @c_status(0) @c_output_view(6,"bytes") @c_output_view(7,"bytes") func next(HttpHeaders headers, CacheCursor cursor) as (c_int,CacheCursor,c_uint,c_uint,bytes?,bytes?)
+    static extern "xl6XhttpCacheDeltaParse" @header("xlang_xhttp_cache.h") @no_raise @c_bytes_view(0) @c_output(1,1) func deltaParse(bytes text) as uint64
+    static extern "xl6XhttpCacheDeltaRead" @header("xlang_xhttp_cache.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output(4,1) func deltaRead(bytes name, bytes value, c_uint directive, c_uint flags) as uint64
+    static extern "xrtHttpCacheControlInit" @header("xlang_xhttp_cache.h") @no_raise @c_output(0) func emptyControl() as CacheControl
+    static extern "xrtHttpCacheControlValid" @header("xlang_xhttp_cache.h") @no_raise @c_ref(0) func controlValid(CacheControl state) as bool
+    static extern "xl6XhttpCacheControlAdd" @header("xlang_xhttp_cache.h") @no_raise @c_ref(0) @c_bytes_view(1) @c_output(2,1) func addControl(CacheControl state, bytes value) as CacheControl
+    static extern "xl6XhttpCacheControl" @header("xlang_xhttp_cache.h") @no_raise @c_const(0) @c_output(1,1) func control(HttpHeaders headers) as CacheControl
+    static extern "xl6XhttpRequestCacheControl" @header("xlang_xhttp_cache.h") @no_raise @c_output(1,1) func control(HttpRequest request) as CacheControl
+    static extern "xl6XhttpResponseCacheControl" @header("xlang_xhttp_cache.h") @no_raise @c_const(0) @c_output(1,1) func control(HttpResponse response) as CacheControl
+    static extern "xrtHttpCacheTimeInit" @header("xlang_xhttp_cache.h") @no_raise @c_output(0) func emptyTime() as CacheTime
+    static extern "xrtHttpCacheTimeValid" @header("xlang_xhttp_cache.h") @no_raise @c_ref(0) func timeValid(CacheTime data) as bool
+    static extern "xl6XhttpCacheTime" @header("xlang_xhttp_cache.h") @no_raise @c_const(0) @c_output(1,1) func time(HttpHeaders headers) as CacheTime
+    static extern "xl6XhttpResponseCacheTime" @header("xlang_xhttp_cache.h") @no_raise @c_const(0) @c_output(1,1) func time(HttpResponse response) as CacheTime
+    static extern "xl6XhttpCacheCurrentAge" @header("xlang_xhttp_cache.h") @no_raise @c_ref(0) @c_outputs(-1,5) func currentAge(CacheTime metadata, int64 responseTime, c_double requestClock, c_double responseClock, c_double nowClock) as (c_int,CacheAge)
+    static extern "xl6XhttpCacheFreshness" @header("xlang_xhttp_cache.h") @no_raise @c_ref(0) @c_ref(1) @c_outputs(-1,4) func freshness(CacheControl control, CacheTime metadata, int64 responseTime, bool shared=false) as (c_int,CacheFreshness)
+    static extern "xrtHttpCacheAgeValid" @header("xlang_xhttp_cache.h") @no_raise @c_ref(0) func ageValid(CacheAge age) as bool
+    static extern "xrtHttpCacheFreshnessValid" @header("xlang_xhttp_cache.h") @no_raise @c_ref(0) func freshnessValid(CacheFreshness freshness) as bool
+    static extern "xrtHttpCacheFresh" @header("xlang_xhttp_cache.h") @no_raise @c_ref(0) @c_ref(1) func fresh(CacheAge age, CacheFreshness freshness) as bool
+    static extern "xrtHttpBridgeCacheTimeAdd" @header("xlang_xhttp_cache.h") @pure @no_raise @nonblocking func addMilliseconds(uint64 left, uint64 right) as uint64
+    static extern "xrtHttpBridgeCacheTimeSeconds" @header("xlang_xhttp_cache.h") @pure @no_raise @nonblocking func secondsToMilliseconds(uint64 seconds) as uint64
+end

@@ -1,0 +1,11 @@
+export const c_int XHTTP_FORWARD_ERROR = -1
+export const c_int XHTTP_FORWARD_FINAL = 0
+export const c_int XHTTP_FORWARD_NEXT = 1
+
+export class ForwardFields
+    static extern "xl6XhttpHopFieldKnown" @header("xlang_xhttp_forward.h") @no_raise @c_bytes_view(0) func hopFieldKnown(bytes name) as bool
+    static extern "xl6XhttpHopField" @header("xlang_xhttp_forward.h") @no_raise @c_const(0) @c_bytes_view(1) func hopField(HttpHeaders headers, bytes name) as c_int
+    static extern "xl6XhttpMaxForwardsParse" @header("xlang_xhttp_forward.h") @no_raise @c_bytes_view(0) @c_output(1,1) func maxForwardsParse(bytes text) as uint64
+    static extern "xl6XhttpMaxForwardsUpdate" @header("xlang_xhttp_forward.h") @no_raise @c_bytes_view(0) @c_outputs(-1,2) func maxForwardsUpdate(bytes text, uint64 maximum) as (c_int,uint64)
+    static extern "xl6XhttpMaxForwardsWrite" @header("xlang_xhttp_forward.h") @no_raise @c_span(1,"void*","size_t") @c_output(3,1) func maxForwardsWrite(uint64 forwards, Buffer? output=null) as c_size
+end

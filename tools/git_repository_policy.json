@@ -4539,6 +4539,14 @@
       "bytes": 4498050,
       "path": "ide/third_party/xge_sdk/xge.lib",
       "reason": "Pinned XRT cf0573f9 and public XGE 413fcc7e desktop SDK, SHA-256 b8ed8950425ceaaad043a0a7e6dd250d8c864a41699d30b73d7df2efc2f6bb43"
+    },
+    "e4a28d07d5e783b4881775bb5862b884f7d78c8f": {
+      "bytes": 22990074,
+      "path": "ide/data/commands.json"
+    },
+    "5c91de59d48cded366dccb09896e21e199b29cf6": {
+      "bytes": 9432982,
+      "path": "lib/xrt/xrt.h"
     }
   }
 }

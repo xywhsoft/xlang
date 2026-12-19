@@ -1,0 +1,31 @@
+export const c_uint XHTTP1_TARGET_AUTO = 0
+export const c_uint XHTTP1_TARGET_ORIGIN = 1
+export const c_uint XHTTP1_TARGET_ABSOLUTE = 2
+export const c_uint XHTTP1_TARGET_AUTHORITY = 3
+export const c_uint XHTTP1_TARGET_ASTERISK = 4
+export const c_uint XHTTP1_TARGET_CUSTOM = 5
+
+export const c_uint XHTTP_REQUEST_BODY_NONE = 0
+export const c_uint XHTTP_REQUEST_BODY_FIXED = 1
+export const c_uint XHTTP_REQUEST_BODY_CHUNKED = 2
+
+extern "xrtHttp1RequestPlanDestroy" @header("xlang_xhttp_request_plan.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttp1RequestPlan(Http1RequestPlan plan)
+
+export extern "xhttp1requestplan*" class Http1RequestPlan @header("xlang_xhttp_request_plan.h") @lifetime("owned") @policy("xl6XhttpRequestPlanPolicy")
+    native point handle
+    static extern "xl6XhttpRequestDefaultTargetForm" @no_raise func defaultTargetForm() as c_uint
+    extern "xrtHttp1RequestPlanHead" @no_raise @c_const(0) @c_result("bytes_view") func head() as bytes
+    extern "xrtHttp1RequestPlanEnd" @no_raise @c_const(0) @c_result("bytes_view") func endChunk() as bytes
+    extern "xrtHttp1RequestPlanMethod" @no_raise @c_const(0) @c_result("text_view") func method() as string
+    extern "xrtHttp1RequestPlanUrl" @no_raise @c_const(0) @c_result("text_view") func url() as string
+    extern "xl6XhttpRequestPlanTarget" @no_raise @c_const(0) @c_result("bytes_view") func target() as bytes
+    extern "xrtHttp1RequestPlanHost" @no_raise @c_const(0) @c_result("text_view") func host() as string
+    extern "xrtHttp1RequestPlanPort" @no_raise @c_const(0) get port() as c_ushort
+    extern "xrtHttp1RequestPlanSecure" @no_raise @c_const(0) get secure() as bool
+    extern "xl6XhttpRequestPlanRetainBody" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func body() as HttpBody?
+    extern "xrtHttp1RequestPlanBodyMode" @no_raise @c_const(0) get bodyMode() as c_uint
+    extern "xrtHttp1RequestPlanBodyLength" @no_raise @c_const(0) get bodyLength() as uint64
+    extern "xrtHttp1RequestPlanClose" @no_raise @c_const(0) get closeConnection() as bool
+    extern "xrtHttp1RequestPlanExpectContinue" @no_raise @c_const(0) get expectContinue() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

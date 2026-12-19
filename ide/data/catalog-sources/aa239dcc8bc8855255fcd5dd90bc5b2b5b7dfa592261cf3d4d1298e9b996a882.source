@@ -1,0 +1,35 @@
+{
+  "format": "xlang-package-1",
+  "name": "freetype",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/freetype.xl"
+    ],
+    "xrtModules": []
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_freetype.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_freetype.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_freetype.dll",
+    "version": "MSYS2 FreeType 2.15.0-1",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "7ce91f0ea57bb18f4a1155be6f2ea368a619156b7c57c3177a010b6a30cfa5a6"
+  }
+}

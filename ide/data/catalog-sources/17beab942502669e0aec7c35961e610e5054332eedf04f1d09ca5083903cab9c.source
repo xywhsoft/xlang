@@ -1,0 +1,135 @@
+extern "xl_mysql_open" @no_raise func _open(string host, c_uint port, string user, string password, string database, string socketPath, c_uint timeout) as point
+extern "xl_mysql_close" @no_raise func _close(point connection)
+extern "xl_mysql_ready" @no_raise func _ready(point connection) as c_int
+extern "xl_mysql_connection_error" @no_raise func _connectionError(point connection) as string
+extern "xl_mysql_query" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _query(point connection, string sql) as point
+extern "xl_mysql_execute_text" @header("mysql_binding_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const char* const*","c_string") func _execute(point connection, string sql, array<string?> parameters, int count=-1) as point
+extern "xl_mysql_code" @no_raise func _code(point result) as c_uint
+extern "xl_mysql_affected" @no_raise func _affected(point result) as uint64
+extern "xl_mysql_state" @no_raise func _state(point result) as string
+extern "xl_mysql_error" @no_raise func _error(point result) as string
+extern "xl_mysql_columns" @no_raise func _columns(point result) as c_uint
+extern "xl_mysql_column" @no_raise func _column(point result, c_uint column) as string
+extern "xl_mysql_next" @no_raise func _next(point result) as c_int
+extern "xl_mysql_null" @no_raise func _isNull(point result, c_uint column) as c_int
+extern "xl_mysql_length" @no_raise func _length(point result, c_uint column) as c_size
+extern "xl_mysql_copy" @no_raise func _copy(point result, c_uint column) as point
+extern "xl_mysql_dispose" @no_raise func _dispose(point result)
+extern "xl_mysql_free" @no_raise func _free(point data)
+
+func _text(string value)
+    if string.indexOf(value, "\0", false, string.byteLen(value), 1) >= 0 then
+        throw ValueError "MySQL text contains an embedded NUL"
+    end
+end
+
+export class Result
+    int errorCode
+    string sqlState
+    string errorMessage
+    uint64 affectedRows
+    array<string> columnNames = []
+    array<bytes?> values = []
+    int rowCount
+
+    func ok() as bool
+        return self.errorCode == 0
+    end
+
+    func cell(int row, int column) as bytes?
+        if row < 0 or row >= self.rowCount or column < 0 or column >= self.columnNames.length then
+            throw ValueError "MySQL result index is out of range"
+        end
+        return self.values[row * self.columnNames.length + column]
+    end
+end
+
+func _snapshot(point handle) as Result
+    if handle == null then throw RuntimeError "Unable to allocate MySQL result" end
+    try
+        Result result = Result()
+        result.errorCode = int(_code(handle))
+        result.sqlState = _state(handle)
+        result.errorMessage = _error(handle)
+        result.affectedRows = _affected(handle)
+        if not result.ok() then return result end
+        int columns = int(_columns(handle))
+        for column in range(columns)
+            result.columnNames.append(_column(handle, c_uint(column)))
+        end
+        while _next(handle) != 0
+            for column in range(columns)
+                c_uint index = c_uint(column)
+                bytes? value = null
+                if _isNull(handle, index) == 0 then
+                    int length = int(_length(handle, index))
+                    point data = _copy(handle, index)
+                    if data == null then throw RuntimeError "Unable to allocate MySQL field" end
+                    value = cbytes.take(data, length, _free)
+                end
+                result.values.append(value)
+            end
+            result.rowCount += 1
+        end
+        return result
+    finally
+        _dispose(handle)
+    end
+end
+
+export class Connection
+    private point handle
+
+    create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5)
+        _text(host)
+        _text(user)
+        _text(password)
+        _text(database)
+        _text(socketPath)
+        if port < 0 or port > 65535 or timeout < 1 or timeout > 4294967295 then
+            throw ValueError "Invalid MySQL port or timeout"
+        end
+        point conn = _open(host, c_uint(port), user, password, database, socketPath, c_uint(timeout))
+        if _ready(conn) == 0 then
+            try
+                throw RuntimeError _connectionError(conn)
+            finally
+                _close(conn)
+            end
+        end
+        self.handle = conn
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point conn = self.handle
+        self.handle = null
+        _close(conn)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "MySQL connection is closed" end
+        return self.handle
+    end
+
+    func query(string sql) as Result
+        _text(sql)
+        return _snapshot(_query(self.checked(), sql))
+    end
+
+    func executePrepared(string sql, array<string?> parameters) as Result
+        _text(sql)
+        if parameters.length > 65535 then throw ValueError "Too many MySQL parameters" end
+        for parameter in parameters
+            if parameter != null then _text(parameter) end
+        end
+        return _snapshot(_execute(self.checked(), sql, parameters))
+    end
+end
+
+export func connect(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5) as Connection
+    return Connection(host, port, user, password, database, socketPath, timeout)
+end

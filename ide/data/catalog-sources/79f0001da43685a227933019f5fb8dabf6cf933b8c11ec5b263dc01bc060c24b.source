@@ -1,0 +1,35 @@
+{
+  "format": "xlang-package-1",
+  "name": "jieba",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/jieba.xl"
+    ],
+    "xrtModules": []
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_jieba.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_jieba.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_jieba.dll",
+    "version": "CppJieba 5.6.7; limonp 1.0.2",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "59369a60d6e94886f9750f7ee53083a88fff15527ca9a662dc36478eb209090c"
+  }
+}

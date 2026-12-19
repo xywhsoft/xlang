@@ -1,0 +1,35 @@
+{
+  "format": "xlang-package-1",
+  "name": "imgui",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/imgui.xl"
+    ],
+    "xrtModules": []
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_imgui.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_imgui.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_imgui.dll",
+    "version": "Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "3b6393cd6d26cc6d92d1977a5fa8ba0650fe32dbda0e77ea788c9c93d84d3217"
+  }
+}

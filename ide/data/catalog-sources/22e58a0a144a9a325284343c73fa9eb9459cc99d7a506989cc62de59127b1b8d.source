@@ -1,0 +1,35 @@
+{
+  "format": "xlang-package-1",
+  "name": "glad",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "demo6-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/glad.xl"
+    ],
+    "xrtModules": []
+  },
+  "coverage": {
+    "mode": "suite",
+    "tests": [
+      "test/integration.xl"
+    ]
+  },
+  "links": [
+    "native/xlang_glad.dll"
+  ],
+  "loadlibs": [
+    "native/xlang_glad.dll"
+  ],
+  "dependencies": [],
+  "native": {
+    "singleton": true,
+    "loadName": "xlang_glad.dll",
+    "version": "GLAD 2.0.8, OpenGL 3.3 core mx, MSYS2 GLFW 3.5.1-1",
+    "linkage": "dynamic",
+    "platform": "win_x64",
+    "sha256": "2ab6eb16f2411340b201177cdef5b26cd373ec73d520336545f24bb1f6841392"
+  }
+}

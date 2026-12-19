@@ -1,0 +1,51 @@
+export const c_uint XHTTP_AUTH_NONE = 0
+export const c_uint XHTTP_AUTH_TOKEN68 = 1
+export const c_uint XHTTP_AUTH_PARAMS = 2
+
+export const c_uint XHTTP_DIGEST_ALGORITHM_UNKNOWN = 0
+export const c_uint XHTTP_DIGEST_ALGORITHM_MD5 = 1
+export const c_uint XHTTP_DIGEST_ALGORITHM_MD5_SESSION = 2
+export const c_uint XHTTP_DIGEST_ALGORITHM_SHA256 = 3
+export const c_uint XHTTP_DIGEST_ALGORITHM_SHA256_SESSION = 4
+export const c_uint XHTTP_DIGEST_ALGORITHM_SHA512_256 = 5
+export const c_uint XHTTP_DIGEST_ALGORITHM_SHA512_256_SESSION = 6
+
+export const c_uint XHTTP_DIGEST_QOP_NONE = 0
+export const c_uint XHTTP_DIGEST_QOP_AUTH = 1
+export const c_uint XHTTP_DIGEST_QOP_AUTH_INT = 2
+
+export extern "xhttpauthcursor" struct HttpAuthCursor @header("xlang_xhttp_auth.h")
+    c_size FieldIndex
+    c_size ValueOffset
+end
+
+export class HttpAuth
+    static extern "xl6XhttpAuthToken68Valid" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) func token68Valid(bytes wire) as bool
+    static extern "xl6XhttpAuthParamNext" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) @c_outputs(2,3,4,5,6) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func paramNext(bytes parameters, c_size offset=0) as (c_int,c_size,c_uint,bytes?,bytes?)
+    static extern "xl6XhttpChallengeNext" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) @c_outputs(2,3,4,5,6) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func challengeNext(bytes challenges, c_size offset=0) as (c_int,c_size,c_uint,bytes?,bytes?)
+    static extern "xrtHttpAuthCursorInit" @header("xlang_xhttp_auth.h") @no_raise @c_output(0) func cursor() as HttpAuthCursor
+    static extern "xl6XhttpFieldChallengeNext" @header("xlang_xhttp_auth.h") @no_raise @c_const(0) @c_bytes_view(1) @c_ref(2) @c_outputs(3,4,5,6,7) @c_output_view(6,"bytes") @c_output_view(7,"bytes") func fieldChallengeNext(HttpHeaders headers, bytes name, HttpAuthCursor cursor) as (c_int,HttpAuthCursor,c_uint,bytes?,bytes?)
+    static extern "xl6XhttpAuthParse" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) @c_outputs(1,2,3) @c_status(1) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func parse(bytes wire) as (c_uint,bytes,bytes?)
+    static extern "xl6XhttpAuthWrite" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_span(2,"void*","size_t") @c_output(4,1) func writeInto(bytes scheme, bytes data=b"", Buffer? output=null) as c_size
+    static extern "xl6XhttpAuthBuild" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output_bytes(2,3,"char*","size_t","xrt",0) func build(bytes scheme, bytes data=b"") as bytes
+end
+
+export class DigestFields
+    static extern "xl6XhttpDigestAlgorithmParse" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) func algorithmParse(bytes name) as c_uint
+    static extern "xl6XhttpDigestAlgorithmName" @header("xlang_xhttp_auth.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func algorithmName(c_uint algorithm) as bytes?
+    static extern "xrtHttpDigestSize" @header("xlang_xhttp_auth.h") @no_raise @pure @nonblocking func size(c_uint algorithm) as c_size
+    static extern "xrtHttpDigestAlgorithmSession" @header("xlang_xhttp_auth.h") @no_raise @pure @nonblocking func algorithmSession(c_uint algorithm) as bool
+    static extern "xrtHttpDigestAlgorithmSupported" @header("xlang_xhttp_auth.h") @no_raise @pure @nonblocking func algorithmSupported(c_uint algorithm) as bool
+    static extern "xl6XhttpDigestQopParse" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) func qopParse(bytes name) as c_uint
+    static extern "xl6XhttpDigestQopName" @header("xlang_xhttp_auth.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func qopName(c_uint qop) as bytes?
+    static extern "xrtHttpBridgeDigestHexValue" @header("xlang_xhttp_auth.h") @no_raise @pure @nonblocking func hexValue(c_uchar value) as c_int
+    static extern "xl6XhttpDigestHexViewValid" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) func hexValid(bytes value) as bool
+    static extern "xl6XhttpDigestNonceCountWrite" @header("xlang_xhttp_auth.h") @no_raise @c_span(1,"void*","size_t") @c_result("bool_status") func nonceCountWriteInto(c_uint count, Buffer output)
+end
+
+export class HttpExtendedValue
+    static extern "xl6XhttpExtValueParse" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) @c_outputs(1,2,3) @c_status(1) @c_output_view(1,"bytes") @c_output_view(2,"bytes") @c_output_view(3,"bytes") func parse(bytes wire) as (bytes,bytes,bytes)
+    static extern "xl6XhttpExtValueRead" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_span(3,"void*","size_t") @c_output(5,1) func readInto(bytes charset, bytes language, bytes encoded, Buffer? output=null) as c_size
+    static extern "xl6XhttpExtValueWrite" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_span(3,"void*","size_t") @c_output(5,1) func writeInto(bytes charset, bytes language, bytes value, Buffer? output=null) as c_size
+    static extern "xl6XhttpExtValueBuild" @header("xlang_xhttp_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_output_bytes(3,4,"char*","size_t","xrt",0) func build(bytes charset, bytes language, bytes value) as bytes
+end

@@ -1,0 +1,34 @@
+export const c_int XHTTP_ETAG_VALUE = 1
+export const c_int XHTTP_ETAG_ANY = 2
+export const c_int XHTTP_PRECONDITION_ERROR = -1
+export const c_int XHTTP_PRECONDITION_PROCEED = 0
+export const c_int XHTTP_PRECONDITION_NOT_MODIFIED = 304
+export const c_int XHTTP_PRECONDITION_FAILED = 412
+
+export extern "XL6XhttpRepresentationFacts" struct RepresentationFacts @header("xlang_xhttp_validators.h")
+    bool Exists
+    bool HasETag
+    bool HasLastModified
+    bool LastModifiedStrong
+    int64 LastModified
+end
+
+export class EntityTag
+    static extern "xl6XhttpETagParse" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_outputs(1,2) @c_status(1) @c_output_view(1,"bytes") func parse(bytes wire) as (bytes,bool)
+    static extern "xl6XhttpETagTryParse" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_outputs(1,2) @c_output_view(1,"bytes") func tryParse(bytes wire) as (bytes?,bool)
+    static extern "xl6XhttpETagNext" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_outputs(2,3,4,5,6) @c_status(0) @c_output_view(5,"bytes") func next(bytes list, c_size offset=0) as (c_int,c_size,c_int,bytes?,bool)
+    static extern "xl6XhttpETagValid" @header("xlang_xhttp_validators.h") @pure @no_raise @nonblocking @c_bytes_view(0) func valid(bytes opaque, bool weak=false) as bool
+    static extern "xl6XhttpETagStrongEqual" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_bytes_view(2) @c_output(4) func strongEqual(bytes left, bool leftWeak, bytes right, bool rightWeak) as bool
+    static extern "xl6XhttpETagWeakEqual" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_bytes_view(2) @c_output(4) func weakEqual(bytes left, bool leftWeak, bytes right, bool rightWeak) as bool
+    static extern "xl6XhttpETagListStrongHas" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output(3) func listStrongHas(bytes list, bytes opaque, bool weak=false) as bool
+    static extern "xl6XhttpETagListWeakHas" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output(3) func listWeakHas(bytes list, bytes opaque, bool weak=false) as bool
+    static extern "xl6XhttpETagWrite" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_span(2,"void*","size_t") @c_output(4,1) func writeInto(bytes opaque, bool weak, Buffer? output=null) as c_size
+    static extern "xl6XhttpETagBuild" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_output_bytes(2,3,"char*","size_t","xrt",0) func build(bytes opaque, bool weak=false) as bytes
+end
+
+export class Preconditions
+    static extern "xl6XhttpRepresentationDefaults" @header("xlang_xhttp_validators.h") @no_raise @c_output(1) func representation(bool exists=true) as RepresentationFacts
+    static extern "xl6XhttpPreconditionsValidate" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_const(1) @c_ref(2) @c_bytes_view(3) @c_result("bool_status") func validate(bytes method, HttpHeaders headers, RepresentationFacts facts, bytes opaque=b"", bool weak=false)
+    static extern "xl6XhttpPreconditionsEvaluate" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_const(1) @c_ref(2) @c_bytes_view(3) @c_output(5) func evaluate(bytes method, HttpHeaders headers, RepresentationFacts facts, bytes opaque=b"", bool weak=false) as c_int
+    static extern "xl6XhttpIfRangeMatch" @header("xlang_xhttp_validators.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_bytes_view(2) @c_output(4) func ifRangeMatch(bytes value, RepresentationFacts facts, bytes opaque=b"", bool weak=false) as bool
+end

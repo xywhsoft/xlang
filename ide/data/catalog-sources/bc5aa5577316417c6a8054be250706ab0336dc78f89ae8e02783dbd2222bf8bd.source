@@ -1,0 +1,54 @@
+export const c_uint XHTTP_CODING_NONE = 0
+export const c_uint XHTTP_CODING_IDENTITY = 1
+export const c_uint XHTTP_CODING_GZIP = 2
+export const c_uint XHTTP_CODING_DEFLATE = 4
+
+export const c_uint XHTTP_ACCEPT_ENCODING_NONE = 0
+export const c_uint XHTTP_ACCEPT_ENCODING_PRESENT = 1
+export const c_uint XHTTP_ACCEPT_ENCODING_GZIP = 2
+export const c_uint XHTTP_ACCEPT_ENCODING_DEFLATE = 4
+export const c_uint XHTTP_ACCEPT_ENCODING_IDENTITY = 8
+export const c_uint XHTTP_ACCEPT_ENCODING_WILDCARD = 16
+
+export const c_uint XHTTP_CONTENT_ENCODING_NONE = 0
+export const c_uint XHTTP_CONTENT_ENCODING_PRESENT = 1
+export const c_uint XHTTP_CONTENT_ENCODING_IDENTITY = 2
+export const c_uint XHTTP_CONTENT_ENCODING_UNKNOWN = 4
+export const c_uint XHTTP_CONTENT_ENCODING_LEGACY = 8
+
+export extern "xhttpacceptencoding" struct HttpAcceptEncoding @header("xlang_xhttp_encoding.h")
+    c_ushort Gzip
+    c_ushort Deflate
+    c_ushort Identity
+    c_ushort Wildcard
+    c_uint Flags
+end
+
+export extern "xhttpcontentencodingcursor" struct HttpContentEncodingCursor @header("xlang_xhttp_encoding.h")
+    c_size Field
+    c_size Offset
+end
+
+export extern "xhttpcontentencodingplan" struct HttpContentEncodingPlan @header("xlang_xhttp_encoding.h")
+    c_size FieldCount
+    c_size CodingCount
+    c_size DecoderCount
+    c_size UnknownCount
+    c_size JoinedSize
+    c_uint Flags
+end
+
+export class HttpEncoding
+    static extern "xrtHttpAcceptEncodingInit" @header("xlang_xhttp_encoding.h") @no_raise @c_output(0) func acceptDefaults() as HttpAcceptEncoding
+    static extern "xrtHttpAcceptEncodingValid" @header("xlang_xhttp_encoding.h") @no_raise @c_ref(0) func acceptValid(HttpAcceptEncoding state) as bool
+    static extern "xl6XhttpAcceptEncodingAdd" @header("xlang_xhttp_encoding.h") @no_raise @c_ref(0) @c_bytes_view(1) @c_output(2,1) func addAccept(HttpAcceptEncoding state, bytes fieldValue) as HttpAcceptEncoding
+    static extern "xl6XhttpAcceptEncodingParse" @header("xlang_xhttp_encoding.h") @no_raise @c_const(0) @c_output(1,1) func parseAccept(HttpHeaders headers) as HttpAcceptEncoding
+    static extern "xrtHttpAcceptEncodingQuality" @header("xlang_xhttp_encoding.h") @no_raise @c_ref(0) func quality(HttpAcceptEncoding state, c_uint coding) as c_ushort
+    static extern "xrtHttpAcceptEncodingSelect" @header("xlang_xhttp_encoding.h") @no_raise @c_ref(0) func select(HttpAcceptEncoding state, c_uint available, c_uint preferred=0) as c_uint
+    static extern "xrtHttpCodingName" @header("xlang_xhttp_encoding.h") @no_raise @c_result("text_view") func name(c_uint coding) as string?
+    static extern "xl6XhttpCodingParse" @header("xlang_xhttp_encoding.h") @no_raise @c_bytes_view(0) func parseCoding(bytes token) as c_uint
+    static extern "xrtHttpContentEncodingCursorInit" @header("xlang_xhttp_encoding.h") @no_raise @c_output(0) func cursor() as HttpContentEncodingCursor
+    static extern "xl6XhttpContentEncodingNext" @header("xlang_xhttp_encoding.h") @no_raise @c_const(0) @c_ref(1) @c_outputs(2,3,4,5) @c_status(0) @c_output_view(5,"bytes") func next(HttpHeaders headers, HttpContentEncodingCursor cursor) as (c_int,HttpContentEncodingCursor,c_uint,bytes?)
+    static extern "xl6XhttpContentEncodingPlan" @header("xlang_xhttp_encoding.h") @no_raise @c_const(0) @c_output(1,1) func plan(HttpHeaders headers) as HttpContentEncodingPlan
+    static extern "xl6XhttpContentEncodingWrite" @header("xlang_xhttp_encoding.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(3,1) func writeContentInto(HttpHeaders headers, Buffer? output=null) as c_size
+end

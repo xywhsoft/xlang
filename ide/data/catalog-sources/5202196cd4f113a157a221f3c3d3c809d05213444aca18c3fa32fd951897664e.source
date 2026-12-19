@@ -1,0 +1,447 @@
+# xhttp URL、查询、表单、头字段与内容协商候选
+
+此包启用已锁定的 XRT `url`、`query`、`query_codec`、`query_params`、`form_urlencoded`、`url_param`、`http_headers`、`http_language`、`mime_types`、`mime` 与 `http_accept` 模块，复用宿主 XRT 的 HTTP 参数、HTTP Host、percent codec 和 `Buffer`。`Url` 的存储和解析结果对应上游 `xurl`，`Url.parseAuthority` 支持独立 authority。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+
+## 运行示例
+
+先从完整地址得到 HTTP 请求目标，再把相对引用转换成绝对地址。查询示例演示重复键、无值项和查询与表单的两种空格编码。HTTP 参数示例进一步从字段参数中读取带转义的相对 URI。五个示例均可离线运行。
+
+```powershell
+$env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
+release/win_x64/xl.exe run lib/bindings/xhttp/examples/request_target.xl
+release/win_x64/xl.exe run lib/bindings/xhttp/examples/resolve_reference.xl
+release/win_x64/xl.exe run lib/bindings/xhttp/examples/repeated_query_params.xl
+release/win_x64/xl.exe run lib/bindings/xhttp/examples/query_and_form_encoding.xl
+release/win_x64/xl.exe run lib/bindings/xhttp/examples/http_parameter_reference.xl
+```
+
+第一个示例打印 `/search?q=tea`。第二个示例打印 `https://example.test/items?limit=2#notes` 及 `/items?limit=2`。查询示例打印 `hot pot` 和 `tag=tea&tag=hot+pot&flag&empty=&page=2`。编解码示例依次打印 `tag=hot%20pot&tag=tea%2Brice` 和 `tag=hot+pot&tag=tea%2Brice`。HTTP 参数示例打印 `../items?limit=2`。Linux 使用 `release/linux_x64/xl` 并设置对应源码搜索路径。
+
+## 原生合同
+
+| 上游入口 | 语言入口与合同 |
+| --- | --- |
+| `xrtUrlParse`、`xrtUrlAuthorityParse` | `Url.parse`、`Url.parseAuthority`。单次分配存放 `xurl` 和输入副本，原生组件借用这份文本 |
+| `xrtUrlDefaultPort`、`xrtUrlPort`、`xrtUrlSchemeIs`、`xrtUrlSecure`、`xrtUrlPortIsDefault` | 默认端口、端口获取和方案判断使用原生逻辑。端口字段使用 `c_ushort`，`explicitPort` 用 -1 表示无可用数值端口 |
+| `xrtUrlWrite`、`xrtUrlAuthorityWrite`、`xrtUrlHostWrite`、`xrtUrlTargetWrite` | 四种缓冲区写入入口，接受可写 `Buffer`，使用其当前长度。返回原生成功状态的整数形式及写入长度，原生诊断通过异常传播 |
+| `xrtUrlBuild`、`xrtUrlPathNormalizeBuild` | `build`、`Url.normalizePath` 接管同一份原生结果分配及精确长度 |
+| `xrtUrlPathNormalize` | `normalizePathInto` 使用调用方缓冲区 |
+| `xrtUrlResolve`、`xrtUrlResolveBuild` | `resolveInto` 写入调用方缓冲区，`resolveText` 接管原生结果。`resolve` 另分配一个 `xurl` 所有者并解析该原生结果 |
+
+`Flags`、`Port` 和八个 `xstrview` 字段使用上游布局。通过十个存在位判断显式空组件，例如 `?` 与省略查询。组件读取在原生借用范围内复制文本，关闭 `Url` 后已取得的字符串仍可读取；同一资源的别名一起关闭。`clone` 保留普通解析和 authority 解析的区别。
+
+持有 URL 会增加一次原生所有者分配、一次输入复制，并使用语言句柄的控制记录和调用检查。`resolve` 接管上游输出时增加所有者分配与重新解析。分配式 `authorityText`、`hostText` 和 `target` 先查询长度，再分配并写入，由语言接管。现有外部声明对带输出参数的原生 `bool` 使用内联状态适配，对带长度输出的拥有文本使用显式接管。成本仍需用同版本手写 C 测量。
+
+## 查询参数
+
+| 上游入口 | 语言入口与合同 |
+| --- | --- |
+| `xrtQueryParamsConfigInit`、`xrtQueryParamsCreate`、`xrtQueryParamsParse`、`xrtQueryParamsClone`、`xrtQueryParamsDestroy` | `queryParamsConfig` 初始化七个原生选项，`QueryParams` 工厂接管原生容器，`clone` 深复制，`close` 交还原生所有权 |
+| `xrtQueryParamsClear`、`xrtQueryParamsReserve`、`xrtQueryParamsCount`、`xrtQueryParamsBytes` | 保留容量的清空、预留、条目数及有效解码字节数 |
+| `xrtQueryParamsAppendPair`、`xrtQueryParamsAppend`、`xrtQueryParamsSetPair`、`xrtQueryParamsSet` | `appendPair` 和 `setPair` 处理字节和 flags，`appendName` 与 `setName` 写入无等号项。`append` 和 `set` 处理文本键值 |
+| `xrtQueryParamsRemove`、`xrtQueryParamsCountName`、`xrtQueryParamsHas` | 按字节区分大小写地筛选名称 |
+| `xrtQueryParamsAt`、`xrtQueryParamsGet`、`xrtQueryParamsFind` | `at`、`lookup`、`find` 和 `findRaw` 保留正常结束与条目状态。`get` 按旧式序号返回可空文本 |
+| `xrtQueryParamsParseAppend`、`xrtQueryParamsSort`、`xrtQueryParamsCompact` | 原子追加、稳定排序与存储压缩。成功追加的偏移量可由 `parseAppendWithOffset` 读取 |
+| `xrtQueryParamsWrite`、`xrtQueryParamsBuild` | `writeInto` 写入调用方缓冲区，`build` 接管原生输出及精确长度 |
+
+查询容器保留重复项、顺序和大小写。详细读取返回 `bytes?`，可保留嵌入的 NUL 和非 UTF-8 数据，并用空字节串与 null 分别表示空值和无值。绑定在调用范围内复制借用的键和值，返回值在容器改动或关闭后仍可读取。`get` 只复制请求的文本值。可变容器绑定使用创建线程资源策略。
+
+`lookup` 与 `find` 附带单独的查找状态，因为现有借用输出物化需要独立的 C 成功状态。桥接成本包括句柄控制记录、每次查找的调用准入，以及返回键和值的字节复制。`append`、`set`、`sort` 和 `compact` 直接调用上游。上游解析失败的字节偏移仍待公开映射。
+
+## 原始查询与表单
+
+| 上游入口 | 语言入口与合同 |
+| --- | --- |
+| `xrtQueryCount`、`xrtQueryValidate` | `Query.count` 计数，`Query.validate` 按 `QueryLimits` 检查条目数、键和值长度 |
+| `xrtQueryNext`、`xrtQueryFind` | `Query.next`、`Query.find` 接受文本或字节，保留原生字节偏移及条目、结束状态。键和值在借用范围内复制 |
+| `xrtQueryRawWrite`、`xrtQueryRawBuild` | `Query.writeRawInto`、`Query.buildRaw` 保留查询字节。分配式入口返回 `bytes` |
+| `xrtQueryWrite`、`xrtQueryBuild` | `Query.writeInto`、`Query.build` 使用 RFC 3986 查询编码和重复项顺序。空格编码为 `%20` |
+| `xrtFormEncode`、`xrtFormEncodeNew` | `FormCodec.encodeInto` 写入调用方缓冲区，`encode` 接受文本、字节或 `Buffer` 并接管输出。空格编码为 `+` |
+| `xrtFormDecode`、`xrtFormDecodeNew` | `FormCodec.decodeInto` 写入调用方缓冲区，`decodeBytes` 和 `decode` 接管含精确长度的原生分配，`decodeText` 执行 UTF-8 转换 |
+| `xrtFormParse` | `FormCodec.measure` 查询字段数。`parse` 支持 `FormLimits`，在拥有型 `FormFields` 的内部缓冲区完成原位解码。调用方缓冲区的原位契约待映射 |
+| `xrtFormFind` | `FormCodec.findSize`、`FormCodec.findInto` 保留原生查找状态、后续偏移与解码长度 |
+| `xrtFormWrite`、`xrtFormBuild` | `FormCodec.writeInto`、`FormCodec.build` 按顺序组装字段，可保留重复名称和空值 |
+
+四种写入方法接收按列排列的名称、值和适用的查询 flags。`count=-1` 要求各列等长。显式数量在现有投影规则下选取可用前缀。编译器为非空输入分配一个原生记录数组并逐项写入指针和长度，字段内容由调用范围保活。查询额外扫描记录，将无等号项的空值转换为上游要求的空指针，必要时另分配并复制记录数组。
+
+`FormCodec.parse` 先查询字段数，再分配一块连续内存保存原生记录和输入副本，随后调用原生解析。`FormFields.at` 复制键和值，可以在 `close` 后读取已取得的字节。分配式字节输出由语言对象接管，`decode` 为 `Buffer` 创建描述记录并转交原生数据指针。跨调用的桥接成本仍待用同版本手写 C 对照测量。
+
+## HTTP 字段参数
+
+| 上游入口 | 语言入口与合同 |
+| --- | --- |
+| `xrtHttpParamNext`、`xrtHttpNameValueNext`、`xrtHttpParamCount`、`xrtHttpParamFind` | `HttpParameters.next`、`nextSeparated`、`count`、`find`。迭代保留原生字节偏移，查找验证全部后缀 |
+| `xrtHttpDirectiveNext`、`xrtHttpDirectiveCount`、`xrtHttpDirectiveFind` | `HttpParameters.nextDirective`、`countDirectives`、`findDirective` 解析可含空成员的逗号指令列表 |
+| `xrtHttpQuotedValid`、`xrtHttpQuotedRead`、`xrtHttpQuotedWrite`、`xrtHttpQuotedBuild` | `QuotedString.valid`、`readInto`、`writeInto`、`build` 使用原生引号与 quoted-pair 规则，接受和返回字节 |
+| `xrtHttpParamWrite`、`xrtHttpParamBuild` | `HttpParameters.writeInto` 写入调用方缓冲区，`build` 接管原生分配。省略值、token 与 quoted-string 由 flags 指定 |
+| `xrtHttpParamTokenValid`、`xrtHttpParamTokenEqual`、`xrtHttpParamHostValid`、`xrtUrlParamValid` | `HttpParamValue.tokenValid`、`tokenEqual`、`hostValid`、`uriReferenceValid` 直接验证解码后的语义值 |
+| `xrtHttpParamValueWrite` | `HttpParamValue.writeInto` 解码语义值。传空缓冲区引用可查询精确长度 |
+| `xrtHttpParamValueCursorInit`、`xrtHttpParamValueNext` | `HttpParamValue.cursor` 创建游标，`reset` 从头开始，`next` 返回状态、原始字节偏移和解码字节。`close` 释放游标 |
+
+列表输出将借用的名称和值复制为独立字节。值保留线路上的反斜杠转义，省略值为 null，显式空字符串为非空引用。同步谓词和解码使用编译器在栈上填写 `xhttpparam`，借用现有字节。游标需要跨调用保留稳定地址，使用一次原生分配保存描述符、游标及输入副本，并受创建线程的资源策略保护。构建结果按精确长度接管原生分配，保留 HTTP 的非 UTF-8 字节。
+
+带原生诊断的非法输入或缓冲区不足通过语言异常传播。`writeInto` 和 `readInto` 可先用默认的 null 缓冲区查询长度。原生失败时写回的所需长度和游标偏移仍待通过通用外部结果约定公开。
+
+## 验证范围
+
+```powershell
+python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-url-verification
+```
+
+脚本核对快照及常量，以 JIT 和独立 AOT 运行九组合同与分配失败检查，通过 JIT 运行五个基础示例，并通过 JIT 和独立 AOT 运行四个头字段与协商示例。隔离运行树的归档验证使用 `--default-package`。正文及其他协议模块、旧包的 `QueryParams` 快照迭代、`QueryParam` 与 URL 兼容入口仍待迁移。正式运行树继续使用原有包。 [URL 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json) · [HTTP 参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json)
+
+## 头字段集合
+
+`HttpHeaders` 对应原生 `xhttpheaders`，持有各字段的名称和值，并保留原来的顺序、拼写、重复字段、空值与非 UTF-8 字节。名称匹配按 HTTP 规则忽略 ASCII 大小写。`unique` 在发现重复时传播原生错误，`firstValue` 按 `bytes?` 区分缺失和空值。`at` 与 `nth` 复制请求的字段，可在修改或关闭后保留。可变容器使用创建线程的资源策略。
+
+`parse` 解析完整字段块。`addBlock` 原子追加，非法字段与分配失败都保留原有字段。`clone` 深复制，`swap` 交换完整字段与配置。`writeInto` 可查询总长度或写入调用者的缓冲区，`build` 接管原生分配。连续的 `xrtHttpHeadersData` 借用范围用于本包的协商接口。面向语言调用方的批量借用、`xrtHttpHeadersGetAll` 的有界数组输出以及解析异常中的原生偏移仍待映射。
+
+使用 `xl run lib/bindings/xhttp/examples/assemble_response_headers.xl` 运行头字段练习。示例输出 `Content-Type: text/plain` 和两行顺序保留的 `Set-Cookie`。 [组装响应头](examples/assemble_response_headers.xl)
+
+## 语言协商
+
+`HttpLanguage` 覆盖原生的范围与标签校验、Basic Filtering、单字段和重复字段迭代、匹配详情、有效权重、按服务端偏好选择及 Lookup。游标和匹配详情保留原生数值字段，权重以千分数表示。协商读取 `HttpHeaders` 的原生连续字段，不复制输入字段。调用方的语言候选列表由编译器投影成单个原生 `xstrview` 数组。
+
+使用 `xl run lib/bindings/xhttp/examples/choose_response_language.xl` 运行协商练习。请求中的 `zh-Hant-TW` 逐级回退，响应输出 `Content-Language: zh-Hant` 和 `Vary: Accept-Language`。 [选择响应语言](examples/choose_response_language.xl)
+
+## MIME 与媒体类型协商
+
+`Mime.byExtension` 和 `byPath` 查询原生扩展名表，接受字符串或原始字节。未知扩展名返回 null。`typeForPath` 使用原生 C 字符串入口，默认类型为 `application/octet-stream`。`MediaType.parse` 严格解析媒体类型与参数，重复参数名称或无效引号传播原生诊断。结果持有一份输入副本，可读取 subtype 和结构化语法后缀，查找参数，判断是否适合压缩，以及写入调用方缓冲区或接管原生构建的字节。 [检查 MIME 类型](examples/inspect_mime_type.xl)
+
+`MediaRange` 使用一个可复用的原生结果槽。`read` 返回单字段的后续字节位置，`readHeaders` 返回跨重复 `Accept` 字段的游标。每个成功范围拥有类型、子类型与参数文本的副本，保留原生具体度及千分权重。原生解析到末尾或返回格式错误时清空结果。扩容失败时保留上一条范围和先前游标，可用同一输入重试。`parameterNext` 跳过权重参数 `q`，`matchType` 直接调用原生范围匹配。范围槽由创建线程操作。
+
+`HttpAccept` 在宿主借用范围内使用头字段集合的原生连续字段。`matchType` 返回决定权重的字段位置、顺序、参数数和具体度。`selectType` 在同权重时保留服务端候选顺序，合法的零权重不产生协议错误。 [选择响应媒体类型](examples/choose_response_media_type.xl)
+
+## 正文、读取与组合
+
+`HttpBody.empty()` 创建可重放的空正文，`HttpBody.copy(bytes)` 复制输入，`borrowBodyBytes(bytes)` 保留原有不可变字节的引用。打开同一个可重放正文会取得独立的读取器。`copyView()` 复制连续正文，空正文返回空字节，组合或自定义正文返回 null。
+
+`HttpBodyReader.nextInto(limit, chunk)` 每次最多读取指定字节数。返回 `XHTTP_BODY_DATA` 时，`HttpBodyChunk` 持有独立租约，可跨越正文和读取器关闭。用 `copy()` 得到独立字节，用 `release()` 归还租约后复用结果槽。已有租约的槽会拒绝读取，原租约和读取位置保持有效。`readInto(Buffer)` 直接使用调用方缓冲区，其元组中的长度限定此次有效数据。 [逐块读取正文](examples/read_body_in_chunks.xl)
+
+异步来源返回 `XHTTP_BODY_AGAIN` 后，可取一次 `waitReadable()`。Future 完成后重新尝试读取，来源可能再次返回 `AGAIN`。`cancel()` 向原生令牌发出取消请求，完成时机由来源决定。读取器失败后保留原诊断，可用 `hasCause` 和 `raiseCause()` 查询与传播。正文、读取器、分块、Future 和片段容器遵循创建线程约束。
+
+`HttpBodyParts` 可按任意顺序添加子正文与字节。添加字节时固定输入所有权，`build()` 由原生实现复制字节片段并持有子正文引用。构建后可以关闭输入对象和片段容器。组装继续保留子正文的可重放标志与未知长度。 [组合响应正文](examples/compose_a_response_body.xl)
+
+原生归档和共享库包含自定义来源、裸地址借用、`xrtMalloc` 缓冲区移交和自定义释放过程。xlang 的任意来源回调与原生缓冲区移交仍待接入。
+
+## 流式正文
+
+`openBodyStream()` 返回一对可独立关闭的 `HttpBody` 和 `HttpBodyStream`。正文长度未知，只允许一次打开读取器。生产端的 `finish()` 发布 EOF，已入队的数据仍会交付。最后一个生产端引用关闭时也会发布 EOF。消费端关闭后，生产端的正常写入返回 `XHTTP_BODY_STREAM_CLOSED`。 [生产流式正文](examples/produce_streamed_body.xl)
+
+`HttpBodyStream.defaults()` 提供 1 MiB 和 256 个分块的原生硬预算。`write(bytes)` 复制载荷。`writeBodyStreamBytes(producer, bytes)` 固定不可变字节的所有权，仅在写入成功时将租约交给原生流。两种写法都区分成功、背压、关闭与失败。预算包含排队数据和尚未归还的分块租约，分段读取在最后一段归还后释放该节点的预算。收到 `XHTTP_BODY_STREAM_AGAIN` 后，`waitWritable()` 返回共享的可写性 Future。完成表示应当重试，调用方负责释放自己取得的 Future 引用。 [等候容量后重试](examples/wait_for_body_stream_capacity.xl)
+
+`info()` 返回并发快照。`fail(error)` 将已有 xlang 错误完整传给原生流，错误成为稳定生产失败的原因，尚未交付的队列会被清空。语言句柄遵循创建线程约束，原生多生产者并发合同由独立 C 测试验证。通过原生缓冲区直接移交和填充回调提交分块仍待语言层接入。
+
+## 正文压缩与解压
+
+`HttpBodyCoding.deflate` 和 `inflate` 创建可继续编排的流式正文。压缩支持 raw DEFLATE、zlib 和 gzip，默认输出 gzip。显式解压支持这三种格式及兼容 HTTP deflate 的自动识别。变换持有来源的独立引用，保留来源的可重放能力，每个读取器单独创建编解码器。异步来源的 `AGAIN` 和可读性 Future 沿链传递。 [压缩为 gzip 正文](examples/gzip_a_body.xl)
+
+`HttpBodyCoding.decode` 接受单一字段值或整个 `HttpHeaders`，按重复 `Content-Encoding` 字段中的编码逆序解码。`HttpBodyDecodeResult.status` 保留原样、已解码和不支持三种正常结果。遇到未知编码时返回整个原始正文。用 `body()` 获取独立引用，结果关闭后该正文仍可读取。 [按 Content-Encoding 解码](examples/decode_content_encoding.xl)
+
+配置保留原生读块大小、待交付队列上限、压缩级别、策略和窗口参数。解压默认每层最多输出 64 MiB，内容解码默认最多处理四层编码。`inflateDefaults()` 的 `Inflate.OutputLimit` 控制单层输出上限，`decodeDefaults()` 的 `Inflate.Inflate.OutputLimit` 和 `MaxCodings` 控制每层输出和总层数。损坏、截断和超限由原生读取器报告，重试会返回同一错误。
+
+## 编码协商与字段检查
+
+`HttpEncoding.acceptDefaults()` 表示请求未发送 `Accept-Encoding`。存在但为空的字段允许 `identity`，gzip 和 deflate 的质量为零。`addAccept()` 返回合并后的值，`parseAccept()` 直接读取 `HttpHeaders` 中的重复字段。质量以千分数表示，重复编码取最高质量。用 `select()` 传入服务端实际支持的编码，可在同权重时指定偏好。 [选择响应编码](examples/choose_response_encoding.xl)
+
+`plan()` 返回字段数、编码层数、可解码层数、未知层数和合并后的字节数。`next()` 按字段出现顺序读取，保留 token 的原始字节，并将未知编码的值标记为 `XHTTP_CODING_NONE`。返回的 token 拥有自己的字节，关闭头字段后仍可使用。 [检查 Content-Encoding](examples/inspect_content_encodings.xl)
+
+`writeContentInto(headers)` 查询所需空间，传入 `Buffer` 后在现有范围写入，以逗号和空格合并字段值。空间不足会传播原生范围错误，输出内容保持原样。所需大小可用查询入口获得，异常中的附加原生大小槽仍待编译器映射。
+
+这组接口直接接收 `xhttp.HttpHeaders`。它与内置 HTTP 标准库使用同一组驻留 XRT 协商函数。
+
+## 构建客户端请求
+
+`HttpRequest.open()` 接受绝对 HTTP 或 HTTPS URL 文本或已有 `Url`。构建器持有方法、解析后的 URL、头字段和正文引用。原始 URL 保留片段，`target()` 返回由路径与查询组成的目标。方法和 URL 校验失败时继续保留之前的值。可用 `HttpHeadersConfig` 为请求设置头字段限额。 [构建 JSON 请求](examples/build_client_request.xl)
+
+`addHeader()` 保留重复字段，`setHeader()` 合并同名字段，`header()` 复制第一个值。空值和缺失字段分别返回空字节与 null。`copyUrl()` 和 `copyHeaders()` 返回独立快照，`body()` 返回独立的原生正文引用。`clone()` 复制方法、URL 与头字段并共享正文引用，保留正文自身的可重放规则。
+
+`setQueryParams()` 替换查询组件并保留 URL 片段，空参数表表达显式空查询。`setForm()` 按上游规则设置 URL 编码正文和唯一的 `Content-Type`。`setBytes()` 复制字节并按需设置类型，`setBody()` 保留正文引用，省略参数可清除正文。发送阶段的分帧属于后续 HTTP/1 准备层。 [构建查询与表单请求](examples/build_form_request.xl)
+
+借用的 URL、连续头字段数组和可变头字段对象由原生请求持有。语言层可直接修改请求字段，并在需要长期保存或交给其他 API 时取得拥有型快照。跨调用借用可变头字段对象的映射仍待完成。
+
+## HTTP/1 线路准备与 Trailer
+
+`HttpRequest.prepare()` 冻结原生 HTTP/1.1 请求计划。可以使用自动、原始路径、绝对 URL、authority、星号或自定义目标。自定义目标参数按原始字节传入，缺省目标与显式空目标遵循原生校验规则。计划保存原始 URL、实际目标及来自 URL 的连接端点。原请求修改或关闭后，计划中的线路字节和正文引用仍有效。
+
+`Http1RequestPlan.head()` 返回独立的请求头字节。分帧模式区分无正文、定长和 chunked，是否等候 100 Continue 和是否关闭连接也由原生准备层决定。固定长度、用户头字段或方法冲突会在准备时报告原始错误。 [准备固定长度请求](examples/prepare_http1_request.xl)
+
+`addTrailer()`、`setTrailer()` 和 `removeTrailer()` 修改请求 Trailer。生成的 chunked 计划冻结 Trailer 声明与 `endChunk()` 的终块字节。定长正文附带 Trailer 时也可生成 chunked 线路。非 chunked 计划的 `endChunk()` 返回空字节。`acceptTrailers()` 原子地补齐接受响应 Trailer 所需的 `TE` 和 `Connection`，重复调用保持幂等。 [准备带 Trailer 的 chunked 请求](examples/prepare_chunked_request.xl)
+
+计划生成接口向 C 提供最终目标处的字段回调。语言侧的回调写入和跨调用借用可变 Trailer 容器仍待映射。
+
+## 通过传输驱动 HTTP/1 交换
+
+`Http1Exchange.open(request)` 准备请求并将该计划交给原生交换器。可传入 `defaults()` 返回的配置，分别设置报文头、字段存储、正文、Trailer 和信息响应限额。默认缓冲正文的上限为 64 MiB。请求构建器可以在打开交换后关闭。
+
+调用 `output(maxBytes)` 从交换器取得线路片段，按传输实际接受的字节数调用 `outputConsume(count)`。`XHTTP1_OUTPUT_AGAIN` 表示正文生产者暂时没有数据，可用 `outputWait()` 取得一次可读通知。`XHTTP1_OUTPUT_CONTINUE` 表示需要处理服务端的 100 Continue 或按上层超时策略调用 `allowContinue()`。语言侧的输出片段是独立字节，输出复制失败时可重新取得当前片段。
+
+`feed(input, endOfInput)` 接受任意分片，返回状态和已处理或缓冲的前缀长度。返回 `XHTTP1_FEED_ERROR` 时仍可读取该长度，通过 `raiseCause()` 传播原生诊断。只有可靠传输正常结束时才传入 `endOfInput=true`。完成或升级后，未接受的外部后缀由传输持有。已缓冲的后缀可从 `remainder()` 取得。连接复用还要求调用方检查外部剩余输入。
+
+`takeResponse()` 在完成或升级后移交响应所有权。关闭交换后，响应仍可查询状态、重复头字段、正文和 Trailer。用 `body()` 取得原始字节，用 `bodyText()` 读取原生 C 文本。头字段和 Trailer 也可以复制为独立容器。 [用本地 TCP 交换一条 HTTP/1 消息](examples/exchange_over_loopback_tcp.xl)
+
+原生 ABI 保留从预先构建的计划接管所有权、同步事件回调、借用输出及借用未完成响应的入口。语言层的计划移交、同步事件和可跨调用的借用仍需对应的所有权映射。生产客户端的 TCP/TLS 连接、池和策略位于后续 `xhttp-client` 包。
+
+## Cookie 字段与 Set-Cookie
+
+`CookieField.next(bytes, offset)` 依次读取请求 Cookie 字段，保留空值，并以状态区分字段项与结束。返回的名称和值各自拥有字节。
+
+`parseSetCookie(bytes)` 使用上游用户代理解析规则，保留输入字节供解析结果借用。返回对象可查询存在位、SameSite、Priority 和原始属性。字段 getter 返回可以独立保存的字节。`SetCookie.validate()` 可检查服务端生成语法，`parseDate()` 返回 XRT `xtime` 毫秒值。 [读取 Set-Cookie 属性](examples/inspect_set_cookie.xl)
+
+候选提供请求 Cookie 的整段解析与写出、Set-Cookie 的结构化写出，以及逐条读取响应 Set-Cookie 的原生入口。语言层的结构化写出和原始属性游标仍待接入。Cookie 的持久化、请求选择和字段批量接收属于 [xhttp-policy](../xhttp-policy/README.md)。
+
+Set-Cookie 成本对照中，C 使用栈上借用记录，xlang 固定原输入、发布拥有型对象并关闭。双平台每次的中位耗时分别为 150–196 纳秒和 3.01–9.07 微秒。xlang 的每组 20,000 次多 60,001 次堆分配，主要涉及解析记录及受管所有权。 [Cookie 字段与 Jar 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cookie-jar-candidate-20261205.json)
+
+## 缓存字段与新鲜度
+
+`CacheFields.control()` 读取头字段容器、请求或响应中的 `Cache-Control`。结果保留重复项和无效项的计数及标志。`next()` 返回游标和独立拥有的名称、值字节，关闭头字段容器后仍可读取。`addControl()` 在已有记录的副本上追加一条字段，解析失败可继续使用原记录。
+
+`CacheFields.time()` 读取 `Date`、`Age`、`Expires`。`Date`、`Expires` 和传入 `currentAge()` 的接收时间使用与 `xrtNow()` 相同的 XRT `xtime` 毫秒基准。`currentAge()` 的三个单调时钟输入以秒计，线上 `Age` 和 `CurrentAgeSeconds` 也以秒计。计算得到的年龄区间、`CurrentAge` 和新鲜期以毫秒计。`freshness()` 在共享模式优先使用有效的 `s-maxage`。计算保留上游的缺失和无效状态。
+
+先用固定时钟计算响应年龄，再将年龄和新鲜期交给策略包。 [计算缓存响应年龄](examples/measure_cached_response_age.xl) · [决定是否复用缓存响应](../xhttp-policy/examples/decide_whether_to_reuse_response.xl)
+
+两平台静态与动态候选的同产物对照中，同时解析缓存指令和时间为 C 的 1.60–1.81 倍。复用记录计算年龄和新鲜期在 xlang 中为 0.53–2.45 微秒，C 为 31–59 纳秒。每组 20,000 次的两项对照均比 C 多一次分配，重分配计数相同。 [缓存字段与决策验收回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-decisions-candidate-20261205.json)
+
+## Vary 与转发前的字段检查
+
+`VaryFields.plan()` 汇总重复的 `Vary` 字段，区分缺失、空字段、名称、星号和混合列表。`next()` 按线路顺序读取成员并返回新游标。`find()` 按不区分大小写的字段名查找，命中后仍验证整个列表。两种读取返回独立名称字节。`writeInto(headers)` 查询原序合并所需的字节数，可用同一方法将内容直接写入调用方 Buffer。 [读取 Vary 选择维度](examples/inspect_vary_dimensions.xl)
+
+`ForwardFields.hopField()` 同时检查固定逐跳字段和 `Connection` 提名的字段。`maxForwardsUpdate()` 区分本节点处理和继续转发。继续转发时先减一，再应用本地上限。计数以非空十进制原生解析并写出，保留 64 位范围及诊断。 [准备转发 OPTIONS 请求](examples/prepare_forwarded_options.xl)
+
+两种写入都支持先查询大小，短缓冲区失败时保留原内容。xlang 以异常传播该次原生错误，调用方通过独立的尺寸查询取得所需长度。
+
+从仓库根目录用已安装该包的 `xl` 运行示例。
+
+```powershell
+xl run lib/bindings/xhttp/examples/inspect_vary_dimensions.xl
+xl run lib/bindings/xhttp/examples/prepare_forwarded_options.xl
+```
+
+第一个示例依序打印 `Accept-Language` 和 `Accept-Encoding`。第二个示例保留 `Accept application/json`，将转发预算减为 `Max-Forwards 3`。
+
+双平台同产物 C 对照使用五组各 20,000 次。汇总 Vary 为 C 的 1.34–1.71 倍。两边都复制首个字段名时，xlang 为 2.93–3.93 倍。复用 Buffer 合并写出为 2.00–2.70 倍，判断逐跳字段为 1.58–2.19 倍。更新并写出 `Max-Forwards` 耗时为 0.58–1.51 微秒，C 为 21–26 纳秒。每组五项各比 C 多一次堆分配，重分配次数相同。 [Vary 与转发候选回执](../../../dev/release-materials/provenance/xrt-xhttp-vary-forward-candidate-20261205.json)
+
+## 实体标签与条件请求
+
+`EntityTag.parse()` 返回独立的 opaque-tag 字节和弱标签标志。`tryParse()` 遇到非法线路值时返回空引用，有效的空标签仍返回空字节。`next()` 可读取条件字段列表，区分普通标签、星号和列表结束。强比较要求两边都是强标签，弱比较只比较不透明字节。列表查找在命中后继续验证剩余条目。 [比较强弱实体标签](examples/compare_entity_tags.xl)
+
+`EntityTag.writeInto()` 可查询长度或写入调用方 Buffer，短写失败保留原内容。`build()` 将 XRT 分配的线路字节移交给 xlang，结果不含 C 结尾零字节。
+
+`Preconditions.representation()` 初始化表示事实。设置 `HasETag` 后，将标签正文和弱标签标志交给 `evaluate()` 或 `ifRangeMatch()`。修改时间使用与 `xrtNow()` 相同的 XRT `xtime` 毫秒基准。原生决策保留继续处理、304 和 412，`ifRangeMatch()` 的正常不匹配返回 false。函数只在调用期间借用请求头和标签正文。 [评估条件请求](examples/evaluate_conditional_request.xl)
+
+从仓库根目录用已安装该包的 `xl` 运行示例。
+
+```powershell
+xl run lib/bindings/xhttp/examples/compare_entity_tags.xl
+xl run lib/bindings/xhttp/examples/evaluate_conditional_request.xl
+```
+
+第一个示例打印原弱标签和 `weak match only`。第二个示例对相同验证器打印 `GET 304` 和 `PUT 412`。
+
+两平台的静态与动态候选使用同产物手写 C 对照，各取五组 20,000 次的中位数。两边都复制解析后的标签时，xlang 为 C 的 2.94–3.90 倍。构建并接管原生结果为 1.49–1.73 倍，完整列表匹配为 1.75–1.99 倍，条件求值为 2.00–2.48 倍，`If-Range` 强标签匹配为 3.32–3.96 倍。每项整组比 C 多一次堆分配，重分配次数相同。 [验证器候选回执](../../../dev/release-materials/provenance/xrt-xhttp-validators-candidate-20261205.json)
+
+## Origin 来源
+
+`Origin.parse()` 读取单个线路值。`fromHeaders()` 读取唯一 Origin 字段，缺失时返回空引用。`fromUrl()` 提取来源三元组，结果在关闭原 URL 后仍可使用。`same()` 按上游规则比较 scheme、host 和有效端口，线路上的 `null` 始终与另一个来源不同源。 [从 URL 提取来源](examples/derive_origin_from_url.xl) · [读取请求来源](examples/read_request_origin.xl)
+
+`OriginCursor.open()` 保存历史 Origin 列表的线路字节。`nextInto()` 在首次公布项目之前验证完整列表，成功后更新调用方的结果槽和游标。结果槽拥有当前项目，关闭游标后仍可使用。失败和读取结束时保留上一次结果。
+
+`writeInto()` 和 `writeListInto()` 可查询准确字节数或写入 Buffer，短缓冲区失败时保留原内容。`build()` 和 `buildList()` 接管上游分配的规范字节。列表调用临时固定每个 Origin 的原生引用，再投影为上游需要的连续描述符数组。
+
+用已安装该包的 `xl` 从仓库根目录运行两个示例。
+
+```powershell
+xl run lib/bindings/xhttp/examples/derive_origin_from_url.xl
+xl run lib/bindings/xhttp/examples/read_request_origin.xl
+```
+
+第一个示例打印 `https://app.example`。第二个示例打印 `same origin https://app.example`。
+
+两平台的静态与动态候选使用同产物手写 C 对照，各取五组 20,000 次的中位数。拥有型解析并关闭为 C 的 5.94–7.35 倍，打开列表游标并取得首项为 3.53–4.45 倍，复用两个 Origin 比较为 2.16–2.96 倍。复用 Buffer 写出单项为 3.60–8.15 倍，写出两项列表为 6.80–10.75 倍。解析、游标和列表写出每组各多 40,001 次堆分配，比较和单项写出每组各多一次，重分配计数相同。 [Origin 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-origin-candidate-20261205.json)
+
+## 字节范围与 multipart 响应
+
+`ByteRanges.parse()` 将 `Range` 拆为范围单位和集合，返回值各自拥有字节。应用确认支持该单位后，可以用 `next()` 读取闭区间、开放区间及后缀长度。`resolve()` 按表示长度裁剪，两个有效端点均为包含式下标。普通越界返回 `XHTTP_RANGE_UNSATISFIED`，零长度表示上的非零后缀返回 `XHTTP_RANGE_EMPTY`。`tryParse()`、`tryNext()` 与 `ContentRanges.tryParse()` 用结果值报告无效线路输入。
+
+`resolveInto()` 使用调用方 `Buffer`。先用 `count()` 统计完整集合，再将 Buffer 的长度设为至少 `count * recordSize()` 字节。上游排序并合并范围，`mergeGap` 指定额外允许合并的间隔字节数。结果给出有效记录数与选中的总字节数，只读取 `recordAt()` 的前 `count` 个有效位置。使用 `writeInto()` 时，传入 `null` 或无存储的空 Buffer 可查询长度，传入有存储的 Buffer 按其当前长度写入。`build()` 接管上游分配的规范字段值。
+
+`ContentRanges` 保留满足状态、完整长度是否已知及 64 位端点。`MultipartRanges.length()` 要求按起点递增的非重叠范围。`headWriteInto()` 写入某个 part 的边界及字段，应用接着写该 part 的字节，随后写入 `endWriteInto()` 产生的 CRLF。整个正文以 `closeWriteInto()` 结束。空媒体类型使用 `application/octet-stream`。
+
+用已安装该包的 `xl` 从仓库根目录运行两个示例。
+
+```powershell
+xl run lib/bindings/xhttp/examples/apply_byte_range.xl
+xl run lib/bindings/xhttp/examples/build_multipart_ranges.xl
+```
+
+第一个示例打印 `206 Content-Range bytes 3-9/10`。第二个验证 multipart 正文和测量长度一致，并打印 `multipart parts 2`。 [字节范围候选回执](../../../dev/release-materials/provenance/xrt-xhttp-range-candidate-20261205.json)
+
+相同原生库的手写 C 对照覆盖独立拥有的解析结果、`Range` 构建、复用记录缓冲区的范围集合解析、multipart 长度测量和 part 头部写入。构建和测量经当前编译器投影定长记录数组，每次调用复制全部记录并分配一次临时存储。集合解析及 part 头部写入直接使用原缓冲区。两平台的耗时和分配计数收录在候选回执中。 [基准源码](bench/range_workload.xl) · [手写 C 对照](bench/range_reference.c)
+
+## HTTP 认证字段与扩展参数
+
+`HttpAuth.parse()` 严格读取一份凭据，返回 scheme、参数种类和可选数据，保留无数据、token68 及参数列表的区别。`challengeNext()` 在单个字段值内迭代，`fieldChallengeNext()` 沿 `HttpHeaders` 中同名字段的线路顺序迭代。`paramNext()` 给出参数名、值和引号标志，保留引号内部的逗号。对应返回字节可在源头字段关闭后继续使用。`writeInto()` 可先查询长度再写入调用方 Buffer，`build()` 接管上游分配的结果。
+
+`DigestFields` 读取标准算法和 qop 名称、摘要字节数，并向 Buffer 写入八位小写十六进制 nonce count。`algorithmSupported()` 查询原生构建启用的计算后端。当前候选包含 Digest 字段元数据，计算后端随后续相关模块接入。
+
+`HttpExtendedValue` 读取 RFC 8187 中的字符集、语言和编码切片。`readInto()` 把百分号转义转换为字节，应用可根据返回的字符集解释这些字节。`writeInto()` 和 `build()` 以空字符集选择 UTF-8。认证字段写入、扩展参数读写及 nonce count 写入都验证了缓冲区不足时保持原内容。
+
+从仓库根目录用已安装 `xhttp` 的 `xl` 运行两个示例。
+
+```powershell
+xl run lib/bindings/xhttp/examples/read_authentication_challenges.xl
+xl run lib/bindings/xhttp/examples/encode_extended_filename.xl
+```
+
+第一个示例按线路顺序打印 `Digest images, archive` 和 `Basic images`。第二个示例输出 `UTF-8'en'caf%C3%A9.txt` 并验证解码结果。 [认证字段候选回执](../../../dev/release-materials/provenance/xrt-xhttp-auth-fields-candidate-20261205.json)
+
+## Basic 和 Bearer
+
+`BasicCredentials` 和 `BasicChallenge` 分别处理 Basic 凭据和质询，接收原始字节。质询的 `Utf8` 字段保留服务端声明。Basic 的 Base64 字段含可还原的凭据，本节示例使用虚构数据。
+
+`BearerCredentials.read()` 返回 token 在原字段中的偏移和长度。`tokenValid()` 检查线路字符。`BearerChallenge` 用五个存在位表示 `realm`、`scope`、`error`、`error_description` 和 `error_uri`，可区分缺失参数和显式空 `realm`。
+
+`readInto()` 在省略 Buffer 时查询所需的容量和可用元数据。传入 Buffer 后，可用 `AuthText.read()` 从解码结果复制独立的字节，或用 `AuthText.readWire()` 从 Bearer 原字段复制 token。`writeFrom()` 借用仍保持原内容的解码缓冲区或原字段。`writeInto()` 直接接收各字段，两种写法均支持省略输出以查询长度。Basic 的长输入沿用 XRT 临时缓冲区的分配和擦除行为，调用者管理传入 Buffer 和取得的独立副本。
+
+```powershell
+xl run lib/bindings/xhttp/examples/write_basic_credentials.xl
+xl run lib/bindings/xhttp/examples/read_bearer_credentials.xl
+xl run lib/bindings/xhttp/examples/read_bearer_challenge.xl
+```
+
+三个示例分别输出 `Basic round trip: example-reader`、`Bearer token syntax accepted` 和 `invalid_token (token expired)`。 [Basic 与 Bearer 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-basic-bearer-candidate-20261205.json)
+
+## Digest 线路数据
+
+`DigestChallenge`、`DigestCredentials` 和 `DigestInfo` 分别读写 challenge、完整的 Digest `Authorization` 以及 `Authentication-Info` 参数值。`readInto()` 可先用 `null` 查询所需字节数和元数据，再传入已调整长度的 Buffer。`DigestInfo.readInto()` 需要当前请求的算法作为上下文。返回记录中的 nonce count 是 `c_uint`，规范写出时使用八位小写十六进制。
+
+解码字段用偏移、长度和 `Present` 表示，使用期间由调用方保留同一个解码 Buffer 及其原内容。`Present` 区分缺失字段和长度为零的字段。`DigestText.read()` 按需取得独立字节。未知算法的 `UnknownAlgorithmName` 对应原线路字节，用 `DigestText.readWire()` 读取。已知算法名可用 `DigestFields.algorithmName()` 查询。
+
+`writeInto()` 接收独立字段，`writeFrom()` 直接借用解析记录和对应的缓冲区。两者在省略输出时查询长度，传入 Buffer 时写入其当前长度范围。缓冲区太短时，上游保留原有字节，调用方可通过查询模式取得准确容量。摘要计算及验证由后续策略模块提供。
+
+```powershell
+xl run lib/bindings/xhttp/examples/read_digest_challenge.xl
+xl run lib/bindings/xhttp/examples/read_digest_extended_username.xl
+xl run lib/bindings/xhttp/examples/write_digest_authentication_info.xl
+```
+
+三个示例分别打印 `SHA-256 catalog`、`extended username, nonce count 10` 和 `nextnonce="server-next"`。 [Digest 线路候选回执](../../../dev/release-materials/provenance/xrt-xhttp-digest-wire-candidate-20261205.json)
+
+## 客户端请求和响应认证
+
+`HttpRequest` 的 `setAuth()`、`setBasicAuth()`、`setBearerAuth()` 和 `setDigestAuth()` 原子替换源站认证字段。代理方法使用 `Proxy-Authorization`。清除方法返回删除数量，Digest 设置也可借用 `DigestCredentials.readInto()` 的字段和原始缓冲区。
+
+`HttpResponse` 用独立游标遍历源站和代理质询。通用迭代返回独立的方案名和数据字节。Basic、Bearer 和 Digest 专用迭代在查询命中时保留游标，实际解码成功后返回推进的位置，到达末尾时返回 `XHTTP_NEXT_END` 和终点游标。短缓冲的异常保留上游错误域和原因，重试可使用原游标。
+
+专用解码记录中的字段相对于调用者的 Buffer。未知 Digest 算法名留在响应头中，返回记录包含头字段索引和字节范围。需要独立副本时，在响应关闭前调用 `authFieldBytes()`。已知算法名通过 `DigestFields.algorithmName()` 取得。`digestInfo()` 和 `proxyDigestInfo()` 分别读取唯一的响应认证信息，算法来自相关请求的上下文。
+
+```powershell
+xl run lib/bindings/xhttp/examples/set_client_authentication.xl
+xl run lib/bindings/xhttp/examples/read_client_challenges.xl
+xl run lib/bindings/xhttp/examples/read_client_digest_info.xl
+```
+
+示例依次输出 `origin: Basic, proxy: Bearer`、`catalog, proxy` 和 `nextnonce: sample-next`。 [客户端认证候选回执](../../../dev/release-materials/provenance/xrt-xhttp-client-auth-candidate-20261205.json)
+
+## 服务端请求和回复
+
+`Http1ServerExchange` 接收连接输入，并返回上游确认消费的精确字节数。调用者保留未消费的后缀供下一条请求使用。当前 xlang 工厂沿用原生默认的缓冲正文策略。请求头完成后可用 `request()` 取得独立引用，后续 `feed()` 为该请求推进正文和 Trailer。收到 `XHTTP1_SERVER_FEED_COMPLETE` 后即可按完整请求读取，调用 `next()` 进入下一条可复用连接上的请求。
+
+`HttpServerRequest.parseTarget()` 返回相对于原始 target 的字段位置。`authority()` 用 `FromTarget` 标明 authority 来自 request-target 还是 Host 字段，`authorityBytes()` 按需复制对应字节。请求引用可以跨越 Exchange 关闭或切换；跨越该边界时，已经取得的请求字节副本也可以单独保留。
+
+`HttpReply` 构建状态、原因短语、字段、Trailer 和正文。`headers()` 和 `trailers()` 返回由 Reply 管理的只读视图，`editHeaders()` 与 `editTrailers()` 返回编辑视图，Reply 关闭时这些视图失效。`body()` 返回独立正文引用，`clone()` 复制元数据并持有正文引用。
+
+`Http1ServerResponse.open(request, reply)` 根据请求事实冻结回复。`prepare()` 接收已知的版本、方法和标志，`inform()` 冻结信息响应。`output()` 发布线路片段，按下游实际接受的长度调用 `outputConsume()`。输出为 `AGAIN` 时可用 `waitReadable()` 获取正文可读 Future。服务器运行器和服务端事件回调另行接入。
+
+```powershell
+xl run lib/bindings/xhttp/examples/parse_http1_server_request.xl
+xl run lib/bindings/xhttp/examples/build_http1_server_reply.xl
+xl run lib/bindings/xhttp/examples/serve_http1_over_loopback.xl
+```
+
+示例依次输出 `POST /catalog tea`、`200 tea` 和 `server 200 tea`。 [服务端核心候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-core-candidate-20261205.json)
+
+## 服务端认证
+
+`HttpServerRequest` 提供源站和代理的通用、Basic、Bearer 和 Digest 读取方法。字段缺失返回 `XHTTP_NEXT_END`，重复字段和错误格式保留 XRT 的请求错误域及原因。通用认证的方案、参数和 Bearer token 返回独立字节。Basic 和 Digest 可以先查询解码大小，再把结果写入调用方的 `Buffer`，字段位置相对于这个缓冲区。打开 `reportShortBuffer` 后，缓冲不足会返回原生 `XHTTP_NEXT_ERROR`、所需长度和空字段，并保留原缓冲内容。默认路径抛出带原生诊断的异常。
+
+未知 Digest 算法名的位置相对于原始认证字段。需要独立字节时用同一请求的 `digestAuthAlgorithm` 或 `proxyDigestAuthAlgorithm`。`HttpReply` 可以追加多条 `WWW-Authenticate` 或 `Proxy-Authenticate`，设置 Digest 认证信息时则替换同名字段。Bearer 和 Digest 的写出在调用点组装原生描述符，XRT 负责校验、转义和发布。
+
+```powershell
+xl run lib/bindings/xhttp/examples/read_server_basic_auth.xl
+xl run lib/bindings/xhttp/examples/build_server_auth_challenges.xl
+xl run lib/bindings/xhttp/examples/challenge_over_loopback_tcp.xl
+```
+
+这三个示例分别读取演示用户名、构造两种质询、通过本地 TCP 返回 `401`。 [服务端认证候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-auth-candidate-20261205.json)
+
+## 服务端查询、Cookie 和表单
+
+`request.queryParams()` 解码 request-target 的查询部分，`request.form()` 验证媒体类型并解码完整缓冲的 `application/x-www-form-urlencoded` 正文。两者返回独立的 `QueryParams`，并接受同一套容器限额和解析选项。需要原生位置时，将 `Buffer` 的长度设为至少 `ServerParamOffset.storageSize()` 并传给方法。`ServerParamOffset.read(buffer)` 读取成功或失败时原生写入的位置，单位是查询或正文中的字节。
+
+`request.cookie(name)` 查找第一个同名 Cookie，`cookieCount()` 查询数量，`cookies()` 保留线序和重复名称。批量结果持有原生请求引用，关闭请求后仍可按索引读取。`contentType()` 验证唯一的 Content-Type 并返回相对该字段的字节位置。`contentTypeBytes()` 从同一请求取得独立副本。字段缺失返回原生的正常结束状态，重复或无效字段保留原生诊断。
+
+```powershell
+xl run lib/bindings/xhttp/examples/read_server_query_params.xl
+xl run lib/bindings/xhttp/examples/read_server_cookies.xl
+xl run lib/bindings/xhttp/examples/handle_server_form_over_loopback.xl
+```
+
+示例分别读取同名查询参数、枚举两个 Cookie，以及从真实回环连接读取表单并回送解码值。 [服务端请求字段候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-fields-candidate-20261206.json)
+
+## Multipart 与文件表单
+
+完整的表单正文可以交给 `FormData.parseContentType(contentType, body)`，已取得边界时可用 `FormData.parse(body, boundary)`。服务端使用 `request.formData()` 解析已收齐的请求正文，可分别传入 `FormDataConfig` 与 `MultipartLimits` 限制元数据和线缆解析。容器按插入顺序保留同名字段，使用 `bytes` 可以按原始字节匹配字段名。`at`、`get` 和 `find` 返回独立的元数据字节，并为 Part 正文保留单独的 `HttpBody` 引用。调用方可在关闭表单后继续读取该正文。文件名缺失返回 `null`，显式空文件名返回空字节。
+
+`HttpRequest.setFormDataRandom(form)` 生成安全随机边界并原子更新请求的 Content-Type 与正文。需要可重复的线缆数据时，用 `Multipart.boundary(bytes)` 解析显式边界，传给 `request.setFormData(form, boundary)` 或 `form.body(boundary)`。编码结果持有需要的正文引用，可以通过 `HttpBodyReader` 分块发送。
+
+`Multipart.next`、`Multipart.parse` 与 `MultipartReader.read` 提供逐项、整包和逐块三种解析方式。前两者发布相对整包正文的偏移，流式读取发布相对本次输入的偏移。收到 `XMULTIPART_READ_MORE` 时保留尚未消费的字节，和下一块一起提交。流式错误可从 `reader.diagnostic()` 读取代码及全局字节偏移，整包和服务端解析可传入长度至少为 `Multipart.diagnosticSize()` 的诊断缓冲区。`MultipartParts` 持有原始字节一次，`read(slice)` 只为指定片段生成独立副本。
+
+`Multipart` 和 `ContentDisposition` 的 `*Into` 写入方法返回 `(status, size)`。省略输出时测量所需字节数。提供足够空间时，状态 `1` 表示写入成功。`0` 表示空间不足，返回所需长度并保留原缓冲区内容。其他失败保留原生错误。解析 `Content-Disposition` 可选择读取原始参数，或使用 `buildFileName` 处理 `filename*` 的优先级和解码。
+
+```powershell
+xl run lib/bindings/xhttp/examples/parse_multipart_form.xl
+xl run lib/bindings/xhttp/examples/read_multipart_stream.xl
+xl run lib/bindings/xhttp/examples/write_multipart_request.xl
+```
+
+旧 `xhttp.form_data` 和 `xhttp.multipart` 的四个教学入口已切到 `import xhttp`。现有 `xhttp.client` 发行包仍导入两个旧包，退役需等客户端调用方迁移并通过发布验收。 [教学索引](../../../examples/learn/extlibs/xhttp/README.md#表单与本机交换)
+
+候选回执记录 Windows 与 Linux 的原生 ABI、装包还原、独立 AOT 和配对 C 基准。基准覆盖整包解析与释放、Part 描述读取、表单正文构造，以及在复用缓冲区写入字段。 [Multipart 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-multipart-candidate-20261206.json) · [xlang 工作负载](bench/multipart_workload.xl) · [手写 C 对照](bench/multipart_reference.c)
+
+## Retry-After 和 Server-Sent Events
+
+`RetryAfter` 解析相对秒数或绝对 HTTP 日期。`delay` 和 `read` 返回毫秒数，日期参数沿用 XRT 的 `xtime`。`read` 区分缺失与有效字段，重复或非法字段触发原生错误。`writeInto` 可查询精确长度，缓冲区不足时返回 `0` 和所需长度，并保留缓冲区内容。
+
+`Sse` 封包数据、注释和重连字段，并设置 EventSource 的请求与响应头。`SseParser.read` 每次至多产生一项，调用方按 `Consumed` 推进输入。`item()` 按需把当前借用字段复制到独立字节值，可在复制失败后重试。`read`、`reset`、`reconnect` 和 `trim` 会结束当前借用结果。`lastRead()` 保存最近一次读取的状态、进度和诊断，`raiseCause()` 抛出原生解析错误。调用方串行操作同一个解析器。
+
+```powershell
+xl run lib/bindings/xhttp/examples/read_retry_after.xl
+xl run lib/bindings/xhttp/examples/read_sse_in_chunks.xl
+```
+
+## 本机候选与成本
+
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 605 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64、压缩、Unicode 和安全随机原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，部分 SDK 内联辅助函数中的宿主调用使用本地转发函数。
+
+默认打包时，GCC 把适配代码和各自的初始化入口预编译进归档。独立程序使用 `native/static/libxhttp_native.a`。JIT 和显式动态链接使用 `native/libxhttp_adapters.a` 搭配动态库。两种组合均保留宿主 XRT 的分配器和错误处理。请用目标平台的同版 SDK 重新生成整包，避免单独替换某个归档。需要对照源码编译或适配其他工具链时，可在打包时指定 `--source-adapters`。
+
+Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。该入口保留为 `windows_static_stdio.c`，交给最终编译器处理。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
+
+交换阶段沿用同一二进制中五组各 20,000 次的 C 对照。准备 GET 并创建、关闭交换为手写 C 的 1.95–2.34 倍，每个样本多 40,001 次堆分配。完整内存往返涵盖请求头输出、发送确认、定长响应解析及响应所有权移交，为 2.13–2.38 倍，每个样本多 80,001 次分配。两边都复制待发送片段时为 2.58–3.85 倍，每个样本多两次分配。C 直接借用片段的对照单独记录。xlang 返回独立字节，每个样本多 20,001 次分配。 [HTTP/1 交换候选回执](../../../dev/release-materials/provenance/xrt-xhttp-exchange-candidate-20261205.json)
+
+请求计划阶段在两端的静态与动态候选上对照同一二进制中的手写 C，取五组各 20,000 次的中位数。准备并关闭带 Trailer 的 chunked 计划为 C 的 1.55–1.66 倍，每组多 40,001 次堆分配。复用计划读取端口、分帧模式及长度，三个读取合计耗时在 xlang 为 0.61–2.57 微秒，在 C 为 3.84–8.56 纳秒，整个样本多一次分配。两边都复制 142 字节请求头时，xlang 为 C 的 1.48–1.76 倍，整个样本多两次分配。C 直接借用头字节的对照单独记录，语言结果拥有独立存储，每个样本多 20,001 次分配。四项对照的重分配计数均为零。 [请求计划与 Trailer 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-request-plan-candidate-20261205.json)
+
+头字段与语言协商阶段的基准使用相同二进制对比同一套 XRT 和 xhttp 下的 xlang 与手写 C，记录五组各 20,000 次操作。该阶段静态和动态候选的头字段解析并关闭中位耗时为 C 的 2.87–3.09 倍。复用容器读取首个字段为 8.59–12.97 倍，语言选择为 1.39–1.51 倍。前两项每组增加 40,001 次分配，选择增加 20,001 次。语言层调用包含受管句柄检查，字段读取复制 16 字节样本，选择创建候选标签描述数组。 [比较与验收回执](../../../dev/release-materials/provenance/xrt-xhttp-headers-language-candidate-20261205.json)
+
+MIME 与媒体协商阶段沿用相同二进制内的手写 C 对照。对照覆盖静态表查找、媒体类型解析与销毁、热复用媒体范围和 `Accept` 选择。静态表查找的中位耗时为每次 0.30–1.09 微秒，手写 C 为 14–17 纳秒。媒体类型解析并关闭、热复用媒体范围、`Accept` 选择的中位耗时分别为 C 的 8.23–10.86 倍、2.38–2.88 倍和 1.30–1.36 倍。热范围每组 20,000 次只观测到一次分配。成本来源包括静态结果的字符串物化、媒体类型输入复制与资源记录、热范围字段复制、以及选择时投影候选记录数组。 [MIME 与媒体协商候选回执](../../../dev/release-materials/provenance/xrt-xhttp-media-accept-candidate-20261205.json)
+
+正文阶段在两端的静态与动态候选中比较创建并关闭 98 字节正文，以及复用结果槽取得并归还 64 字节租约。各组以五次运行的中位数计，每次 20,000 个操作。创建并关闭为手写 C 的 9.26–11.19 倍，每组增加 40,001 次堆分配。热路径为 11.20–14.84 倍，整组多一次堆分配，两条路径均直接借用正文存储。热路径包含结果槽占用检查、受管资源检查和错误作用域。组合、复制分块及 Future 操作的单独成本仍待测量。 [正文候选回执](../../../dev/release-materials/provenance/xrt-xhttp-body-candidate-20261205.json)
+
+流式阶段沿用五组各 20,000 次的手写 C 对照。构造并关闭两端的中位耗时为 C 的 14.21–16.81 倍，每组增加 140,001 次堆分配。两个原生引用直接移交给各自句柄，额外成本来自中间所有权记录、语言资源控制和错误作用域。复用两端写入、读取并归还 98 字节租约时，复制写入为 C 的 2.31–3.28 倍，每组多一次堆分配。固定字节写入为 C 的 3.08–3.87 倍，每组多两次堆分配，两边均直接借用载荷。等待、取消与关闭并发的单独成本待测量。 [流式正文候选回执](../../../dev/release-materials/provenance/xrt-xhttp-body-stream-candidate-20261205.json)
+
+编解码阶段沿用同产物、五组各 20,000 次对照。构造并关闭压缩正文为手写 C 的 5.65–9.17 倍，每组多 40,001 次堆分配。根据头字段建立解码正文并关闭为 6.12–7.11 倍，每组多 100,001 次，包含结果记录、正文引用和受管句柄。已经打开的 gzip 往返读取器每次取得并归还最多 64 字节的租约，中位耗时为 1.94–2.48 倍，整组比 C 多一次堆分配。该热路径使用 1,280,000 字节的重复载荷，两边均通过相同原生编解码器处理。 [正文编解码候选回执](../../../dev/release-materials/provenance/xrt-xhttp-body-coding-candidate-20261205.json)
+
+编码协商阶段沿用同产物、五组各 20,000 次对照。解析新的协商状态为手写 C 的 1.51–1.81 倍，规划后写入复用缓冲区为 1.40–1.45 倍，两项每组各多一次堆分配。复用状态选择编码在 xlang 中耗时 123–417 纳秒，C 为 9–18 纳秒，每组多一次堆分配。取得并复制四字节 token 为 C 的 4.84–5.96 倍，每组多 20,001 次堆分配。额外成本包括调用与错误作用域、记录投影、句柄检查及生成独立 token。 [编码协商候选回执](../../../dev/release-materials/provenance/xrt-xhttp-encoding-candidate-20261205.json)
+
+请求构建阶段沿用同产物、五组各 20,000 次对照。创建并关闭请求为手写 C 的 2.51–2.99 倍，每组多 60,001 次堆分配。复用请求替换查询并设置表单为 1.34–1.46 倍，每组多一次分配。读取并复制八字节头字段值为 9.20–14.07 倍，每组多 40,001 次分配。取得、查询并关闭独立正文引用的 xlang 中位耗时为 1.70–5.57 微秒，C 为 9–26 纳秒。该操作两边都增加原生引用且直接使用正文原有存储，语言侧每组多 40,001 次堆分配，包含可空结果和受管句柄的成本。 [请求构建候选回执](../../../dev/release-materials/provenance/xrt-xhttp-request-candidate-20261205.json)

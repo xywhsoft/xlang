@@ -1,0 +1,77 @@
+{
+  "format": "xlang-package-1",
+  "name": "xhttp-server",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": [
+      "native/server.c",
+      "native/host_bootstrap.c"
+    ],
+    "xlSources": [
+      "src/server.xl",
+      "src/host_bootstrap.xl"
+    ],
+    "includeDirs": [
+      "include"
+    ],
+    "runtimeSymbols": [
+      "xl6NativeHandleAccessBeginV1",
+      "xl6NativeHandleAccessEndV1",
+      "xl6NetAddressHandlePolicyV1Get",
+      "xl6TlsServerContextHandlePolicyV1Get",
+      "xl6TlsStreamOptionsHandlePolicyV1Get",
+      "xl6ForeignNetClientVisitV1",
+      "xl6ErrorScopeBegin",
+      "xl6ErrorScopeEnd",
+      "xl6HostXrtResolveV1"
+    ],
+    "xrtModules": [
+      "XRT_MODULE_RANDOM_SECURE",
+      "XRT_MODULE_FILE_ASYNC",
+      "XRT_MODULE_PATH_SAFE",
+      "XRT_MODULE_FILE_ROOT",
+      "XRT_MODULE_NET_TCP_SERVER",
+      "XRT_MODULE_SPIN",
+      "XRT_MODULE_TLS_STREAM",
+      "XRT_MODULE_TLS_SERVER_RESUME",
+      "XRT_MODULE_TLS_RECORD_AES",
+      "XRT_MODULE_TLS_RECORD_CHACHA",
+      "XRT_MODULE_TLS_SCHEDULE_SHA256",
+      "XRT_MODULE_TLS_SCHEDULE_SHA384",
+      "XRT_MODULE_TLS_KEY_EXCHANGE_X25519",
+      "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
+      "XRT_MODULE_TLS_KEY_EXCHANGE_P384",
+      "XRT_MODULE_FUTURE_CONTINUE",
+      "XRT_MODULE_CODEC_HEX",
+      "XRT_MODULE_RANDOM",
+      "XRT_MODULE_RWLOCK"
+    ]
+  },
+  "links": [
+    "native/xhttp_server_native.dll"
+  ],
+  "loadlibs": [
+    "native/xhttp_server_native.dll"
+  ],
+  "dependencies": [
+    {
+      "name": "xhttp",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    }
+  ],
+  "native": {
+    "linkage": "dynamic",
+    "singleton": true,
+    "platform": "win_x64",
+    "version": "1.0.0",
+    "loadName": "xhttp_server_native.dll",
+    "sha256": "a85d36272d1b555d52b4e2dafd5ae7f435d3e6127ffcf51cb0d8154f8ef8d451",
+    "variants": {
+      "static": "native/static/xlang.package.json"
+    }
+  }
+}

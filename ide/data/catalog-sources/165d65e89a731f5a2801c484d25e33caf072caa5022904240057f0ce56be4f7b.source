@@ -1,0 +1,123 @@
+extern "xm_build_read" func __mb_build_read(int transaction, int unit, int startAddr, int quantity, c_int function) as string
+extern "xm_build_write_single" func __mb_build_write(int transaction, int unit, int addr, int value) as string
+extern "xm_parse_response" func __mb_parse_response(string hex) as var
+extern "xm_hex_to_frame" func __mb_hex_to_frame(string hex) as point
+extern "xm_frame_to_hex" func __mb_frame_to_hex(point data, int size) as string
+
+
+
+// 帧编解码（hex 跨 ABI）
+
+// buildReadHolding 构造 FC3 读保持寄存器请求（16 进制 MBAP 帧）
+export func buildReadHolding(int transaction, int unit, int startAddr, int quantity) as string
+    string frame = __mb_build_read(transaction, unit, startAddr, quantity, 3)
+    if frame == "" then
+        throw ValueError "modbus: read parameters out of range"
+    end
+    return frame
+end
+
+// buildReadCoils 构造 FC1 读线圈请求
+export func buildReadCoils(int transaction, int unit, int startAddr, int quantity) as string
+    string frame = __mb_build_read(transaction, unit, startAddr, quantity, 1)
+    if frame == "" then
+        throw ValueError "modbus: read parameters out of range"
+    end
+    return frame
+end
+
+// buildWriteSingle 构造 FC6 写单寄存器请求
+export func buildWriteSingle(int transaction, int unit, int addr, int value) as string
+    string frame = __mb_build_write(transaction, unit, addr, value)
+    if frame == "" then
+        throw ValueError "modbus: write parameters out of range"
+    end
+    return frame
+end
+
+// parseResponse 解析应答帧，返回 {transaction, unit, function, exception, ...}
+// 读应答含 values 数组；写应答含 address 与 value；异常帧含 exceptionCode
+export func parseResponse(string hex) as var
+    var r = __mb_parse_response(hex)
+    if r == null then
+        throw ValueError "modbus: response is not a valid mbap frame"
+    end
+    return r
+end
+
+// hexToFrame 把 hex 帧包装为 Buffer（用于 sendBytes）
+export func hexToFrame(string hex) as Buffer
+    return Buffer(__mb_hex_to_frame(hex))
+end
+
+// frameToHex 把接收到的 Buffer 转回 hex
+export func frameToHex(Buffer buffer) as string
+    return __mb_frame_to_hex(buffer.data(), buffer.len())
+end
+
+// Calls on the same stream must be serialized by the caller.
+AtomicUInt32 __modbus_txn = AtomicUInt32(0)
+func __mb_transaction() as int
+    return int(uint64(__modbus_txn.fetchAdd(1)) % uint64(65536))
+end
+func __mb_read_exact(TcpStream stream, Buffer output, int total, uint64 deadline)
+    while output.len() < total
+        auto chunk = stream.recvOwnedUntil(deadline, total - output.len())
+        if chunk.length == 0 then throw IOError "modbus: stream ended inside a response" end
+        chunk.appendTo(output)
+    end
+end
+func __mb_exchange(TcpStream stream, string frame, int transaction, int unit, int function) as var
+    uint64 deadline = time.monotonic() + uint64(5000)
+    try
+        if stream.send(hexToFrame(frame)) != NetStatus.ok then
+            throw IOError "modbus: send was not accepted"
+        end
+        __mb_wait_drain(stream, deadline)
+        Buffer response = Buffer()
+        __mb_read_exact(stream, response, 6, deadline)
+        int length = int(response.byteAt(4)) * 256 + int(response.byteAt(5))
+        if length < 2 or length > 254 then throw ValueError "modbus: invalid MBAP length" end
+        __mb_read_exact(stream, response, 6 + length, deadline)
+        var parsed = parseResponse(frameToHex(response))
+        if int(parsed["transaction"]) != transaction or int(parsed["unit"]) != unit then
+            throw ValueError "modbus: response transaction or unit does not match"
+        end
+        int actualFunction = int(parsed["function"])
+        if actualFunction != function and actualFunction != function + 128 then
+            throw ValueError "modbus: response function does not match"
+        end
+        return parsed
+    catch Error e
+        // A partially accepted exchange cannot be reused safely after failure.
+        stream.abort()
+        throw
+    end
+end
+func __mb_wait_drain(TcpStream stream, uint64 deadline)
+    uint64 now = time.monotonic()
+    if now >= deadline then throw IOError "modbus: exchange timed out" end
+    if stream.wait(TcpWait.drain, int(deadline - now)) != NetStatus.ok then
+        throw IOError "modbus: send did not drain"
+    end
+end
+export func readHolding(TcpStream stream, int unit, int startAddr, int quantity) as var
+    int transaction = __mb_transaction()
+    var parsed = __mb_exchange(stream, buildReadHolding(transaction, unit, startAddr, quantity), transaction, unit, 3)
+    if int(parsed["exception"]) != 0 then
+        throw ValueError "modbus exception " + string(parsed["exceptionCode"])
+    end
+    if parsed["values"].length != quantity then throw ValueError "modbus: register count does not match" end
+    return parsed["values"]
+end
+export func writeSingle(TcpStream stream, int unit, int addr, int value) as int
+    int transaction = __mb_transaction()
+    var parsed = __mb_exchange(stream, buildWriteSingle(transaction, unit, addr, value), transaction, unit, 6)
+    if int(parsed["exception"]) != 0 then
+        throw ValueError "modbus exception " + string(parsed["exceptionCode"])
+    end
+    if int(parsed["address"]) != addr or int(parsed["value"]) != value then
+        throw ValueError "modbus: write response does not echo the request"
+    end
+    return int(parsed["value"])
+end
