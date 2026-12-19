@@ -5,7 +5,7 @@ typedef struct XLClangJob {
     const XL6_ClangOptions *cfg;
     XL6_CompileUnit *unit;
     const XL_StringList *extra;
-    char *dir, *internal, *runtime, *publicHeaders;
+    char *dir, *internal, *runtime, *publicHeaders, *runtimeHeaders;
     char triple[96], sysroot[4096];
     XL_StringList objects;
     const char **args;
@@ -110,7 +110,7 @@ static int xlClangNativeArg(void* user,const char* kind,const char* name,const c
     return 0;
 }
 
-static int xlClangCompileArgs(XLClangJob* job,const char* source,const char* obj,int typed,int nativeSource)
+static int xlClangCompileArgs(XLClangJob* job,const char* source,const char* obj,int typed,int importEnv,int runtimeSource)
 {
     if (!xlClangBase(job)) return 0;
     XC_ARG("-std=gnu11"); XC_ARG("-ffunction-sections"); XC_ARG("-fdata-sections");
@@ -131,6 +131,9 @@ static int xlClangCompileArgs(XLClangJob* job,const char* source,const char* obj
     if (typed==2) XC_ARG("-DXL6_CAPTURE_NO_FUTURE");
     if (typed==3) XC_ARG("-DXL6_BYTE_OWNERS");
     if (typed==4) XC_ARG("-DXL_ANDROID_ARGV");
+    /* Extracted runtime .c files have no adjacent .inc fragments. Resolve
+     * their quoted includes against the matching private SDK directory. */
+    if (runtimeSource) { XC_ARG("-iquote"); XC_ARG(job->runtimeHeaders); }
     XC_ARG("-I"); XC_ARG(job->dir);
     XC_ARG("-I"); XC_ARG(job->internal);
     XC_ARG("-I"); XC_ARG(job->publicHeaders);
@@ -139,7 +142,7 @@ static int xlClangCompileArgs(XLClangJob* job,const char* source,const char* obj
     for (size_t i=0;i<job->ctx->includePaths.count;i++) {
         XC_ARG("-I");XC_ARG(job->ctx->includePaths.items[i]);
     }
-    if (nativeSource) {
+    if (importEnv) {
         if (!xlVisitNativeSources(job->ctx,xlClangNativeArg,job,job->unit,job->extra)) return 0;
     } else {
         for (size_t i=0;i<job->unit->importDeps.includeDirs.count;i++) {
@@ -159,8 +162,12 @@ static int xlClangObject(XLClangJob *job,const char* name,const char* text,int t
     char *source=xrtPathJoin(text?job->dir:job->internal,name);
     char *obj=xrtPathJoin(job->dir,relative);
     int nativeSource=!strncmp(name,"csrc_",5);
+    /* Generated bindings include the same public headers as package C.
+     * Keep their feature selection identical, while runtime units and
+     * the XRT implementation retain their own module definitions. */
+    int importEnv=nativeSource || !strcmp(name,"module.c");
     int ok=source && obj && (!text || xlWriteTempTextFile(job->ctx,source,text)) &&
-        xlClangCompileArgs(job,source,obj,typed,nativeSource) &&
+        xlClangCompileArgs(job,source,obj,typed,importEnv,!text) &&
         (nativeSource?xlClangCachedObject(job,source,obj):xlClangRun(job,job->cfg->compiler,obj));
     if (ok) {
         char** items=xrtRealloc(job->objects.items,(job->objects.count+1)*sizeof(char*));
@@ -284,8 +291,9 @@ static int xlClangEmit(XL_Context* ctx, XL6_CompileUnit* unit,const XL_StringLis
     j.internal=xrtPathJoin(j.dir,"__xl_compiler");
     j.publicHeaders=xrtPathJoin(cfg->include,"__xl_compiler");
     j.runtime=xrtPathJoin(cfg->include,"__xl_runtime");
+    j.runtimeHeaders=xrtPathJoin(cfg->include,"__xl_compiler/src/runtime");
     product=xrtPathJoin(j.dir,cfg->target==XL6_TARGET_WIN?(j.shared?"product.dll":"product.exe"):(j.shared?"product.so":"product"));
-    if (!j.internal || !j.runtime || !product) goto done;
+    if (!j.internal || !j.runtime || !j.publicHeaders || !j.runtimeHeaders || !product) goto done;
     if (cfg->target==XL6_TARGET_ANDROID)
         snprintf(j.triple,sizeof(j.triple),"--target=aarch64-linux-android%d",cfg->apiLevel);
     else strcpy(j.triple,cfg->target==XL6_TARGET_WIN?"--target=x86_64-w64-windows-gnu":"--target=x86_64-linux-gnu");
@@ -360,7 +368,7 @@ done:
     for (size_t i=0;i<j.objects.count;i++) xrtFree(j.objects.items[i]);
     xrtFree(j.objects.items);xrtFree(j.args);
     xrtFree(product);xrtFree(header);xrtFree(implementation);
-    xrtFree(j.internal);xrtFree(j.runtime);xrtFree(j.publicHeaders);
+    xrtFree(j.internal);xrtFree(j.runtime);xrtFree(j.publicHeaders);xrtFree(j.runtimeHeaders);
     if (j.dir) { xrtDirRemoveAll(j.dir); xrtFree(j.dir); }
     return ok;
 }
