@@ -1,7 +1,7 @@
 # Document UI direct declarations
 
 The adjacent JSON pins the current `include/xui_document_ui.h` and lists its
-175 API functions with their logical mappings or C interoperability and
+181 API functions with their logical mappings or C interoperability and
 lifecycle reasons. The initial qualification used the frozen Model Native
 source r5/r6, SHA `e343a8600039805be3c5e481fe1d15dbcd426490ce2ad2b5dca65f78b6574bb2`. The
 additional MessageList `addNode` maps `xuiMessageListAddNode` from `xui.h`;
@@ -21,7 +21,7 @@ The renderer policy watches physical native retirement. A native release
 invalidates every alias of the managed renderer. A regular language call
 opens the current Context's operation scope through result conversion, when
 the weak Context link is live. The renderer's checked release uses its own
-cleanup scope. The policy traces the actual Snapshot, Font, Proxy, callback
+cleanup scope. The policy traces the actual Snapshot, Font, resource group, callback
 and cache edges. Keep the constructor Context for operations that need it.
 Closing it clears the native link, and the renderer can still be closed.
 The three composite child policies watch identity and use the parent Context
@@ -137,8 +137,8 @@ and zero geometry. Call `update()` to advance queued work. The matching
 an active draw session and returns false on a cache miss. Both methods report
 invalid arguments and errors from the native scope as checked errors.
 
-The draw session must use the provider's Proxy. `DocumentRenderer.draw`
-also checks the Proxy of a managed draw session before invoking backend drawing.
+The draw session and the provider must share an XGE resource group.
+`DocumentRenderer.draw` checks the draw's group before painting.
 The provider's drawing operation holds an additional native draw pin while
 backend callbacks run. Measuring or drawing an object reuses the existing
 browser cache, including the existing first-request copy of the object's source.

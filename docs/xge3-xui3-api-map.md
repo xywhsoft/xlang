@@ -1,18 +1,11 @@
 # XGE 3 / XUI 3 declaration inventory
 
-The current [machine-readable inventory](xge3-xui3-api-map.json) uses the
-XGE `1312f035` frozen public headers, public ABI schema 2 and Proxy version 18.
-It records declarations, types, fields, callbacks, conditional macros and
-callable fields. It also pins the current language declaration files. This is
-an inventory of source contracts, not a claim that every native function needs
-a managed method or has been executed.
-
-The later [explicit host-session batch](xge3-host-session.md) targets native
-`df7d97ca` and adds owning platform/graphics tables and a manual host frame
-driver. It has separate public-package runtime evidence; the older inventory
-counts below have not been relabeled as a full current-SDK acceptance result.
-
-## Managed replacements for legacy C entry points
+The [current inventory](xge3-xui3-api-map.json) covers XGE and XUI 3
+headers from XGE `bf448193`. It records declarations and matching binding
+sources for enabled and conditional APIs. Use the [XUI package
+guide](../lib/bindings/xui/README.md) for the XGE resource and drawing API.
+The previous public renderer table was removed in native XUI 3.
+Runtime qualification is tracked separately.
 
 The native-consumer audit checks the following mappings against the declarations
 selected by the matched XGE and XUI packages. Each mapping points to a callable
@@ -48,20 +41,20 @@ See [widget_tooltip.xl](../lib/bindings/xui/examples/widget_tooltip.xl).
 
 | Surface | Native functions | Types | Callable fields |
 | --- | ---: | ---: | ---: |
-| `xge.h` | 1,037 | 281 | 0 |
-| `xui.h` | 3,561 | 583 | 162 |
-| Separate Document headers | 383 | 85 | 12 |
-| Combined | 4,981 | 949 | 174 |
+| `xge.h` | 1,476 | 336 | 40 |
+| `xui.h` | 4,103 | 611 | 73 |
+| Separate Document headers | 418 | 90 | 12 |
+| Combined | 5,997 | 1,037 | 125 |
 
-There are zero parse errors. The primary headers contain 1,823 object macro
+There are zero parse errors. The primary headers contain 1,842 object macro
 definitions and seven function macros; the separate headers additionally
 contain 40 standalone enums and 316 enum constants. Enum typedefs are also
 represented in the type inventory. The independent portable
 `xnative_transfer.h` is recorded as a dependency rather than counted twice.
 Its actual type declarations seed parsing; unknown type names are not guessed.
 
-The current declaration annotation finds 411 XGE functions, 2,609 XUI functions
-and 65 callable fields in the primary headers. Supplementary managed APIs,
+The current declaration annotation finds 1,044 XGE functions and 3,569 XUI functions
+with direct bindings in the primary headers. Supplementary managed APIs,
 lifecycle controls and multiple logical overloads have different counts. The
 [Document](xge3-xui3-document-api-map.json),
 [Document UI](xge3-xui3-document-ui-api-map.json),
@@ -96,13 +89,12 @@ package regression is `test/cases/foreign_xge3_navigation.xl`; run
 | Immutable native array owned by a resource | Readonly `NativeSequence<T>` retaining that resource |
 | Unproved raw pointer storage/ownership | Explicit C interoperability |
 
-Proxy methods call the actual native function-pointer field. Descriptor packs
-initialize native stack structs; there is no per-method C forwarding layer.
-`Context.create(proxy)` binds an owning backend at construction. Native Context,
-Font, Surface, Draw, retained TextShape and widget slots keep their actual
-resource graph edges. `finish()` ends a manual Draw session; `close()` releases
-its language owner. The native single-manual-session rule rejects overlap.
-Callback Draw views remain callback-period views.
+Use `xui.create()` to start an independent XGE resource group and
+`xui.createShared(ui)` to share it. Descriptor packs initialize native stack
+structs. Context, Font, Surface, Draw, retained TextShape and widget slots
+keep their actual resource graph edges. Call `xui.beginDraw(target)` to
+open a manual Draw. Use `finish()` to end the session and `close()` to
+release its language owner. Callback Draw views expire at callback return.
 
 `TextShape.clusters()` and `carets()` return readonly owning sequences. Closing
 the original Shape does not invalidate the retained sequence. Traversal reads
