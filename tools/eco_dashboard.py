@@ -5,6 +5,8 @@ from eco_inventory import TARGETS
 
 
 CASES = {
+    "network": "回环 HTTP、WebSocket 升级、双向帧与关闭", "wire": "网络和设备协议编码",
+    "services": "缓存协议、消息与指标格式", "feed": "订阅、网页、日历与文档格式",
     "app": "应用默认目录和服务", "host": "自定义宿主服务",
     "stdlib": "Unicode、序列化、时间、虚拟文件系统和异步文件",
     "portable": "SQLite、压缩、校验和结构化数据", "markup": "XML、INI、JSON 和二进制格式",
@@ -62,7 +64,7 @@ def table(columns):
 def dashboard(report, inventory, dest):
     groups = report.get("groups", {})
     rows = report["matrix"]
-    labels = {"native": "本机 TCC", "win_x64": "Windows x64", "linux_x64": "Linux x64",
+    labels = {"native": "默认 TCC", "commonTcc": "公共组 TCC", "win_x64": "Windows x64", "linux_x64": "Linux x64",
               "android_arm64": "Android ARM64"}
     end = "</tbody></table></section>"
     lines = [HEADER, f'<small>{escape(report["date"])} · {escape(report["host"])}</small>',
@@ -82,7 +84,7 @@ def dashboard(report, inventory, dest):
     if inventory:
         packages = inventory["packages"]
         lines += ["<h2>扩展包导入</h2>",
-                  "<p>表格显示独立导入结果。测试组列指向上方的组合测试。未安装为 missing，无实现为 unsupported，"
+                  "<p>默认 TCC 使用宿主目录，公共组 TCC 显式指定锁定包目录。上方的扩展组合测试采用公共组。未安装为 missing，无实现为 unsupported，"
                   "导入失败为 failed。单选平台时显示导入通过的包。悬停查看诊断。</p>",
                   '<nav><input aria-label="包名或依赖" placeholder="查找包名、版本或依赖">',
                   select("导入平台", labels.items()),
@@ -93,13 +95,13 @@ def dashboard(report, inventory, dest):
             cases = [c for c, names in groups.items() if name in names]
             lines.append(f'<tr data-groups="{escape(" ".join(cases))}"><td><code>{escape(name)}</code>'
                          f'<small>{escape(package["version"])}</small></td>')
-            for t in ("native", *TARGETS):
-                evidence = package["evidence"][t]
+            for t in labels:
+                evidence = package["evidence"].get(t, {"state": "untested"})
                 state = escape(evidence["state"])
                 desc = escape(evidence.get("diagnostic", ""))
                 lines.append(f'<td data-platform="{t}" data-state="{state}" title="{desc}">'
                              f'<b class="{state}">{state}</b></td>')
-            deps = package.get("dependencyError") or ", ".join(package.get("closure", []))
+            deps = package.get("dependencyError") or ", ".join(package.get("commonClosure", package.get("closure", [])))
             lines.append(f'<td>{escape(", ".join(cases))}</td><td>{escape(deps)}</td></tr>')
         lines += [end, "<h2>标准库登记</h2><p>含重载和生成片段。登记数量不能用于推算测试覆盖率。</p>",
                   '<nav><input aria-label="标准库签名或能力" placeholder="查找签名、能力或原生符号"><output></output></nav>',

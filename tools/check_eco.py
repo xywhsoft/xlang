@@ -12,12 +12,13 @@ import time
 
 from check_cross import NATIVE, check_binary
 from eco_dashboard import dashboard
-from eco_inventory import ROOT, TARGETS, closure, probe_identity, read, sha
-from eco_packages import DEFAULT, GROUPS, make_lock
+from eco_inventory import ROOT, TARGETS, closure, import_line, probe_identity, read, sha
+from eco_packages import BINDINGS, DEFAULT, GROUPS, make_lock
 from runtime_layout import runtime_directory
 
 
-CASES = (("app", "APP_SERVICES_OK"), ("host", "APP_HOST_OK"), ("stdlib", "STDLIB_OK"),
+CASES = (("network", "NETWORK_OK"), ("wire", "WIRE_OK"), ("services", "SERVICES_OK"), ("feed", "FEED_OK"),
+         ("app", "APP_SERVICES_OK"), ("host", "APP_HOST_OK"), ("stdlib", "STDLIB_OK"),
          ("portable", "PORTABLE_PACKAGES_OK"), ("markup", "MARKUP_OK"), ("media", "MEDIA_OK"),
          ("http", "HTTP_OK"), ("utility", "UTILITY_OK"), ("archive", "ARCHIVE_OK"))
 
@@ -122,7 +123,7 @@ def link_individually(xl, work, target, names):
     for name in names:
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             src = Path(tmp, "probe.xl")
-            src.write_text(f"import {name}\nprintln(1)\n", encoding="utf8")
+            src.write_text(import_line(name) + "println(1)\n", encoding="utf8")
             invoke([xl, "check", src, "--cc", "clang", "--target", target, "--check-native", "-O0"], Path(tmp))
             linked.append(name)
             print(target, "independent link", name, flush=True)
@@ -192,20 +193,28 @@ def main():
     rng = [xl, sdk / ("xl.dll" if os.name == "nt" else "libxl.so"), sdk / ("xlc.dll" if os.name == "nt" else "libxlc.so"),
            sdk / "toolchains/llvm/bin" / ("clang.exe" if os.name == "nt" else "clang"),
            sdk / "include/__xl_runtime/xrt.h", DEFAULT]
-    rng += [common / "unavailable.json", ROOT / "test/eco/host.c"]
+    rng += [common / "unavailable.json", ROOT / "test/eco/host.c",
+            ROOT / "lib/bindings/xws-client/examples/loopback_peer.xl"]
     rng += [ROOT / f"test/eco/{case}.xl" for case, _ in CASES]
     hashes = {f.name: sha(f) for f in rng}
     matrix = []
     if inventory:
         for name in lock["roots"]:
             package = inventory["packages"].get(name)
-            if not package or any(package["evidence"][t]["state"] != "L1" for t in ("native", *TARGETS)):
+            # TCC defaults to the host SDK. Exercise the same locked bytes as
+            # Clang explicitly, retaining the default check for host packages.
+            required = ["commonTcc", *TARGETS]
+            if name not in BINDINGS:
+                required.append("native")
+            if not package or any(package["evidence"].get(t, {}).get("state") != "L1" for t in required):
                 raise ValueError(f"missing or failed public import {name}")
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         row = dict(target=NATIVE, backend="tcc", tests={})
         for case, marker in CASES:
-            invoke([xl, "run", ROOT / f"test/eco/{case}.xl"], Path(tmp), marker=marker)
-            row["tests"][case] = dict(level="L5", behavior=marker, environment=platform.platform())
+            sources = ["--extlibs", common] if case in GROUPS else []
+            invoke([xl, "run", ROOT / f"test/eco/{case}.xl", *sources], Path(tmp), marker=marker)
+            row["tests"][case] = dict(level="L5", behavior=marker, environment=platform.platform(),
+                                      packages="common" if sources else "default")
         matrix.append(row)
         cache = check_cache(xl, Path(tmp))
         if args.require_zip_globals:

@@ -2,15 +2,45 @@
 import tempfile
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from check_eco import test_graph as package_graph, validate_graph
+from eco_abi import INT64_INPUTS, adapt_int64
 from eco_packages import DEFAULT, SUPPORT, MANIFEST, adapt_expat, assemble, make_lock, select, write_lock
 
 from eco_dashboard import dashboard
-from eco_inventory import TARGETS, closure, read, registry_rows
+from eco_inventory import TARGETS, closure, import_line, inventory, read, registry_rows, sha
 
 
 class Inventory(unittest.TestCase):
+    def test_imports(self):
+        self.assertEqual(import_line("xhttp.body"), "import xhttp.body\n")
+        self.assertEqual(import_line("xhttp-client"), 'import "xhttp-client" as eco_probe\n')
+        for name in ("xhttp..body", "http\nimport foo", 'http"'):
+            with self.assertRaises(ValueError):
+                import_line(name)
+
+    def test_common_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = Path(tmp)
+            package = sdk / "toolchains/packages/common/xhttp-client"
+            package.mkdir(parents=True)
+            write_lock(package / MANIFEST, dict(name=package.name, version="1", abiVersion="1", artifact={}))
+            visited = set()
+
+            def probe(task):
+                _, name, target, _ = task
+                visited.add(target)
+                return name, target, dict(state="L1")
+
+            with patch("eco_inventory.registry_rows", return_value=[]), patch("eco_inventory.probe", probe):
+                report = inventory(sdk, "gcc", "installed", 1)
+            row = report["packages"][package.name]
+            self.assertEqual(visited, {"commonTcc", *TARGETS})
+            self.assertFalse(row["hostPackage"])
+            self.assertEqual(row["evidence"]["native"]["state"], "missing")
+            self.assertEqual(row["evidence"]["commonTcc"]["state"], "L1")
+
     def test_dependencies(self):
         packages = {"a": {"dependencies": [{"name": "b", "version": "1"}]},
                     "b": {"version": "1"}}
@@ -113,6 +143,47 @@ class Packages(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unknown Expat"):
                 adapt_expat(header)
             self.assertEqual(header.read_bytes(), data)
+
+    def test_bindings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            host, sources, dest = (Path(tmp, name) for name in ("host", "sources", "dest"))
+            host.mkdir()
+            for name in SUPPORT:
+                (host / name).write_bytes(b"support")
+            for folder, version in ((host, "old"), (sources, "current")):
+                pkg = folder / "xhttp"
+                pkg.mkdir(parents=True)
+                write_lock(pkg / MANIFEST, dict(name=pkg.name, version=version, abiVersion="1",
+                                                artifact={"xlSources": ["api.xl"]}))
+                (pkg / "api.xl").write_bytes(version.encode())
+            pkg = sources / "xhttp-client"
+            pkg.mkdir()
+            write_lock(pkg / MANIFEST, dict(name=pkg.name, version="1", abiVersion="1", artifact={},
+                                            dependencies=[dict(name="xhttp", version="current")]))
+            lock = make_lock(host, [pkg.name], sources)
+            assemble(host, lock, dest, bindings=sources)
+            self.assertEqual((dest / "xhttp/api.xl").read_bytes(), b"current")
+            self.assertEqual((host / "xhttp/api.xl").read_bytes(), b"old")
+            self.assertEqual(make_lock(dest, [pkg.name]), lock)
+            assemble(dest, lock, Path(tmp, "reexport"))
+            (sources / "xhttp" / MANIFEST).unlink()
+            with self.assertRaisesRegex(ValueError, "missing"):
+                make_lock(host, [pkg.name], sources)
+
+    def test_integer_abi(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "clock.c")
+            path.write_bytes(b"long long xn_unix_offset(void) { return 0; }\n")
+            before = sha(path)
+            with self.assertRaisesRegex(ValueError, "unknown"):
+                adapt_int64("ntp", path)
+            self.assertEqual(before, sha(path))
+            expected = Path(tmp, "expected.c")
+            expected.write_bytes(b"#include <stdint.h>\nint64_t xn_unix_offset(void) { return 0; }\n")
+            with patch.dict(INT64_INPUTS, {"ntp": (before, sha(expected))}):
+                adapt_int64("ntp", path)
+                adapt_int64("ntp", path)
+            self.assertEqual(path.read_bytes(), expected.read_bytes())
 
     def test_select(self):
         with tempfile.TemporaryDirectory() as tmp:

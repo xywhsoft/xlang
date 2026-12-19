@@ -112,16 +112,26 @@ def registry_rows(cc):
     return rows
 
 
+def import_line(name):
+    if not re.fullmatch(r"\w+(?:[.-]\w+)*", name):
+        raise ValueError(f"unsupported import name {name!r}")
+    if "-" in name:
+        return f'import "{name}" as eco_probe\n'
+    return f"import {name}\n"
+
+
 def probe(task):
     sdk, name, target, candidate = task
-    backend = "tcc" if target == "native" else "clang"
+    backend = "tcc" if target in ("native", "commonTcc") else "clang"
     cmd = [sdk / ("xl.exe" if os.name == "nt" else "xl"), "check", "test.xl"]
     if backend == "clang":
         cmd.extend(["--target", target, "--cc", backend])
-    if candidate:
+    if target == "commonTcc":
+        cmd.extend(["--extlibs", sdk / "toolchains/packages/common"])
+    elif candidate:
         cmd.extend(["--extlibs", sdk / "extlibs"])
     with tempfile.TemporaryDirectory(prefix="xl-eco-") as tmp:
-        Path(tmp, "test.xl").write_text("import " + name + "\n", encoding="utf8")
+        Path(tmp, "test.xl").write_text(import_line(name), encoding="utf8")
         try:
             proc = subprocess.run(cmd, cwd=tmp, capture_output=True, timeout=60,
                                   env={**os.environ, "XLANG_SDK_ROOT": str(Path(tmp, "empty"))})
@@ -148,27 +158,42 @@ def inventory(sdk, cc, mode, jobs):
     identity = probe_identity(sdk)
     base = sdk / "extlibs"
     packages = installed(base)
-    common = installed(sdk / "toolchains/packages/common")
+    common_root = sdk / "toolchains/packages/common"
+    common = installed(common_root)
     targets = {t: installed(sdk / "toolchains/targets" / t / "extlibs") for t in TARGETS}
     records, tasks = {}, []
-    for name, p in packages.items():
+    # A source group can add packages or replace older host-only variants.
+    # Keep their identities and default/native probe results separate.
+    for name in sorted(packages.keys() | common.keys()):
+        origin = base if name in packages else common_root
+        p = packages[name] if name in packages else common[name]
         a = p["artifact"]
         row = dict(version=p["version"], abi=p["abiVersion"], public=not name.startswith("_"),
-                   manifest=sha(base / name / MANIFEST), native=p.get("native", {}),
+                   manifest=sha(origin / name / MANIFEST), native=p.get("native", {}),
+                   hostPackage=name in packages,
+                   commonManifest=sha(common_root / name / MANIFEST) if name in common else None,
                    sources=a.get("cSources", []), groups=a.get("cSourceGroups", []),
                    modules=a.get("xrtModules", []), runtime=a.get("runtimeSymbols", []),
                    links=p.get("links", []), loads=p.get("loadlibs", []), dependencies=p.get("dependencies", []),
                    installed={t: ("target" if name in targets[t] else "common" if name in common else None)
                               for t in TARGETS}, evidence={})
         try:
-            row["closure"] = list(closure(packages, [name]))[:-1]
+            row["closure"] = list(closure(packages if name in packages else common, [name]))[:-1]
+            if name in common:
+                row["commonClosure"] = list(closure(common, [name]))[:-1]
         except ValueError as e:
             row["dependencyError"] = str(e)
         records[name] = row
-        for t in ("native", *TARGETS):
+        for t in ("native", "commonTcc", *TARGETS):
             row["evidence"][t] = {"state": "untested"}
-            if mode and row["public"] and re.fullmatch(r"\w+(?:\.\w+)*", name):
-                tasks.append((sdk, name, t, mode == "candidate" and t != "native"))
+            if not mode or not row["public"] or not re.fullmatch(r"\w+(?:[.-]\w+)*", name):
+                continue
+            if t == "commonTcc" and (mode != "installed" or name not in common):
+                continue
+            if t == "native" and name not in packages:
+                row["evidence"][t] = {"state": "missing"}
+                continue
+            tasks.append((sdk, name, t, mode == "candidate" and t in TARGETS))
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         for name, target, evidence in pool.map(probe, tasks):
             if mode == "installed" and target in ("linux_x64", "android_arm64") and \
