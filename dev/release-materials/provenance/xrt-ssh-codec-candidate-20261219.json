@@ -1,0 +1,483 @@
+{
+  "scope": "XSSH wire, packet and codec mapping verification including existing b43f04101 bindings",
+  "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63",
+  "published": false,
+  "root": "build/xrt25/ssh19",
+  "hashFormat": "Raw local file SHA-256. Sources relative to repository, logs relative to root.",
+  "verifiedBindingSha256": {
+    "src/codec.xl": "ea6788612d07b82c245d0d5c0461a0a43779f082aec7501192efdc02abb300db",
+    "native/codec.c": "3898760821bae7104811f244e52447f5b15b016fb8a2fbdba40c874f144a08c9",
+    "include/xlang_xssh_codec.h": "095c956617773559a1142e4db940175124707a60140dd1a2f2a828e14c58daaa",
+    "xlang.package.json": "d5685c8c990142532e8fd9bdd1f452a3108170281b28e444929e2750a512ba1d",
+    "examples/codec_commit.xl": "209f369322e3b024d3a5dc91dbe3b8c314d6485e4b30fefa941857559a18679c",
+    "examples/codec_roundtrip.xl": "f497319da227cfdc947da3414b306f4703adb2df7733877fd0327bd2befbd0ca",
+    "test/codec_auth.xl": "8fc9d23830aa855746267ff066c4e9e390a0c8905bfcd157c1490052f07a4109",
+    "test/codec_cipher.xl": "efe709bc12d85d4c687af325d75d023f3ae97900b3f4a29a5969764efd4a04fa",
+    "test/codec_pending.xl": "7d45633c6193a8671be3cd78112f207c100b666b2fde95ae33d6585def75dadc",
+    "test/codec_reentry.xl": "b0e871ab9c32aad3ab24702c410a093136404d4935fc06579fad10e6bd0aa4ec"
+  },
+  "sourceSha256": {
+    "lib/bindings/xssh/README.md": "03bc7c4485b8ff805d199ccc5de13335d33554d1128bfe0fc946d1243568d942",
+    "lib/bindings/xssh/bench/codec.xl": "e32176b49f6d16daa558a26686a1dc361e5398ad9fc890dd5e539890a9c54672",
+    "lib/bindings/xssh/bench/reference.c": "7232f4ab2294478116421f5e1288473b42b5e20ea6bf26c07f11842139da9098",
+    "lib/bindings/xssh/bench/reference.h": "90c6aafcdd24a452088810fb991ebaf3674ecbc6235764dead1c14a95858ddee",
+    "tools/check_xssh.py": "249c82f8b86ca03c47b0cfa9d7c0f62ad8eba8d3101d22ce4a16eb6d8091caac",
+    "tools/check_xssh_bench.py": "56a4a20fe8bdd1df7a2b9f7ec75f80563588354dcc4ce549db8f02a96be6bd49",
+    "tools/check_xssh_host.py": "49b5513ccfea656261f074af0d7417f6ee83a32aa8579072a91a876f51aabf5d",
+    "tools/test_check_xssh.py": "5a1822a935e63283f1fa62ae7c6d5b00e622513bfb102a375b392aae0c4de351"
+  },
+  "windows": {
+    "toolTests": 86,
+    "toolchain": {
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xlc.dll": "aae2b922d5cb0dfe63f4e6e66ce843c4ad61bf8cb07ca70d3af06e831f5f5583",
+      "xl.dll": "5ffdb67c44673e444b49c70e1956ae750e507a70eff0008a3f4a563e2372da3d"
+    },
+    "provider": {
+      "native/static/libxssh_native.a": "82f8321dd8f32b85d42c8b3c93fe99c20ab8e47d1b21d945ef8d47b369ae276d",
+      "native/static/xlang.package.json": "a9af4abb2bb4aa3e33514f8fc9a0986b30cca50bb06ebf4838bcec7ef34750be",
+      "native/xssh_native.dll": "35c78e1a4a25eaa765ad9d49c2a2ca8baebb4555d4e3390dffe0485710467098",
+      "upstream.json": "d85700d9ce89f9219f19076d848eb2fd7720c813b0ae2fe20cbd7de962a134c8",
+      "xlang.package.json": "48548c8b8ceec7e1e1be6d761c280006db363f6ced440cc2db1ccea9f50ba2ad"
+    },
+    "source": {
+      "cases": 26,
+      "jit": 26,
+      "standalone": 26
+    },
+    "native": {
+      "cases": 27,
+      "jit": 80,
+      "standalone": 79
+    },
+    "upstream": {
+      "suites": 6,
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 12,
+      "standalone": 12
+    },
+    "shared": {
+      "cases": [
+        "codec_pending",
+        "codec_reentry"
+      ],
+      "callsPerVariant": 2,
+      "physicalUnloads": 4
+    },
+    "repeats": {
+      "cases": [
+        "codec_auth",
+        "codec_cipher",
+        "codec_pending",
+        "codec_reentry",
+        "codec_commit",
+        "codec_roundtrip"
+      ],
+      "variants": [
+        "source",
+        "static",
+        "dynamic",
+        "auto"
+      ],
+      "runsPerVariant": 6,
+      "passed": 144
+    },
+    "benchmarks": {
+      "scope": "Looped warm measurements, 9 pairs, 1000 operations each, Windows with concurrent builds. Direct handwritten C in the same image. Allocation figures count XRT allocators only.",
+      "static": {
+        "open": {
+          "c": {
+            "medianMicroseconds": 2.6153000071644783,
+            "microsecondsRange": [
+              2.4775999918347225,
+              2.940999998827465
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 13.600599995697848,
+            "microsecondsRange": [
+              12.859399997978471,
+              15.842800014070235
+            ],
+            "medianAllocations": 3.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "measure": {
+          "c": {
+            "medianMicroseconds": 0.015400000847876072,
+            "microsecondsRange": [
+              0.014999997802078724,
+              0.017300000763498247
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 0.5891999899176881,
+            "microsecondsRange": [
+              0.5563000013353303,
+              0.6410000059986487
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "inspect": {
+          "c": {
+            "medianMicroseconds": 0.019500002963468432,
+            "microsecondsRange": [
+              0.018300008377991617,
+              0.020899999071843922
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 0.6630999996559694,
+            "microsecondsRange": [
+              0.5172000091988593,
+              0.710300009814091
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "read": {
+          "c": {
+            "medianMicroseconds": 0.03779999678954482,
+            "microsecondsRange": [
+              0.033899996196851134,
+              0.039000005926936865
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 2.067599998554215,
+            "microsecondsRange": [
+              1.9025999936275184,
+              2.1419999975478277
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "commit": {
+          "c": {
+            "medianMicroseconds": 0.07870000263210386,
+            "microsecondsRange": [
+              0.07530000584665686,
+              0.0830000062705949
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 5.205399997066706,
+            "microsecondsRange": [
+              4.966799999237992,
+              5.812100003822707
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "abort": {
+          "c": {
+            "medianMicroseconds": 0.07860000187065452,
+            "microsecondsRange": [
+              0.07599999662488699,
+              0.11439999798312783
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 5.159899999853224,
+            "microsecondsRange": [
+              4.937799996696413,
+              6.122699996922165
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic": {
+        "open": {
+          "c": {
+            "medianMicroseconds": 2.6369999977760017,
+            "microsecondsRange": [
+              2.541300011216663,
+              2.6772999990498647
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 13.08249999419786,
+            "microsecondsRange": [
+              12.693800003034994,
+              16.346400007023476
+            ],
+            "medianAllocations": 3.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "measure": {
+          "c": {
+            "medianMicroseconds": 0.01680001150816679,
+            "microsecondsRange": [
+              0.015999990864656866,
+              0.019800005247816443
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 0.5830000009154901,
+            "microsecondsRange": [
+              0.5684000061592087,
+              0.6269000004976988
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "inspect": {
+          "c": {
+            "medianMicroseconds": 0.021400002879090607,
+            "microsecondsRange": [
+              0.020000006770715117,
+              0.02239999594166875
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 0.6618999905185774,
+            "microsecondsRange": [
+              0.6241999944904819,
+              0.6853999948361889
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "read": {
+          "c": {
+            "medianMicroseconds": 0.03959999594371766,
+            "microsecondsRange": [
+              0.03809999907389283,
+              0.0425000034738332
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 2.0514000061666593,
+            "microsecondsRange": [
+              1.9946999964304268,
+              2.4033999943640083
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "commit": {
+          "c": {
+            "medianMicroseconds": 0.08250000246334821,
+            "microsecondsRange": [
+              0.07529999129474163,
+              0.08919999527279288
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 5.077399997389875,
+            "microsecondsRange": [
+              4.975299991201609,
+              5.281500009004958
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "abort": {
+          "c": {
+            "medianMicroseconds": 0.08240000170189887,
+            "microsecondsRange": [
+              0.07989999721758068,
+              0.09190000128000975
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 5.207399997743778,
+            "microsecondsRange": [
+              4.760399999213405,
+              16.233200003625825
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    }
+  },
+  "bindings": {
+    "functions": 57,
+    "unmapped": 529,
+    "constants": 22,
+    "overloads": 72,
+    "records": [
+      "xsshaesgcm",
+      "xsshcode",
+      "xsshpacketcodec",
+      "xsshpacketmode",
+      "xsshpacketneed",
+      "xsshpacketview",
+      "xsshreader",
+      "xsshwriter"
+    ]
+  },
+  "linux": {
+    "tools": [
+      "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "c3f8839c3015a8a3adf89612b5936d29adea86140cf3fee75d120e0c61d42809",
+      "a8eb4817c49f1d6423f61d932df32b60067c13d8ec485dc948af6ffae67f7dd3"
+    ],
+    "providerManifestSha256": "91cc31659d8c20a9d3a7687341eafdf24d8a23f40920328f36bee24561951db9",
+    "cases": {
+      "source/codec_auth": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "39b867cb5ea759f51d9d63ea6da13d9712991690579d062e23e1d8b06f49dbb3"
+      },
+      "source/codec_pending": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "06dc36038fadd3eaeaaa6db057207fa6c24cf5d347a589ab0ee7ed76e24c203e"
+      },
+      "source/codec_reentry": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "1d71b2fd250c7b1b49716e82f2f8319af1e4ddd31c23b06d4197f3d52699de86"
+      },
+      "source/codec_cipher": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "c1501ab75bad7962d04f04162f6659cda791603720fba52cecb8afcaf8ca9f2c"
+      },
+      "source/codec_commit": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "d77105b4bfb9dad2c56a1ec40db6c2025f3d7d0407d3600b7e022e955f23ce35"
+      },
+      "source/codec_roundtrip": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "66c8818d08881b17bb00fabb4b3c6e7caaab7f1bae987b8ca04076280a85c733"
+      },
+      "native/codec_auth": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "51a190aa813bf5623a167f7fba842617c32ff226ab404f60e8482dc1618f0369"
+      },
+      "native/codec_reentry": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "8b703b0707ed55b98752986d5637eb65dff89ad554ef018498fd3cb608a42ae5"
+      },
+      "native/codec_pending": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "6bb551d4044e0318e91ee9f3ef49be366ea85f3ac97a6b78e119a6ab697cf0db"
+      },
+      "native/codec_commit": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "00038230fc223274c5544b2e7a81425a9b14c26c0e674c031efcb768bf2a41ef"
+      },
+      "native/codec_cipher": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "7ce18be02c370ef94bd9b2a61774f6795b99e8aa5f42515cf2c87906d719e67c"
+      },
+      "native/codec_roundtrip": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "0ad0c2985f2aca50ab40db7f93f2fcd0fa4e4b814afeaf450d2fb032ba30e50c"
+      },
+      "native/native_binding_contract": {
+        "jit": 2,
+        "standalone": 1,
+        "reportSha256": "7d16e9cb9dd59ddd6789b941ac2ec10479a627ec9686b127713cd02ba85a1f5f"
+      }
+    },
+    "qualified": {
+      "jit": 26,
+      "standalone": 25
+    },
+    "shared": {
+      "physicalUnloads": 2,
+      "callsPerVariant": 2,
+      "reportSha256": "2c22269ea48018c8694f85bf1ec9a7e4e8feee6fc5df0a227ae45004663d7c09"
+    }
+  },
+  "evidenceSha256": {
+    "repeat.py": "2a3bb8070fa84a095a59211db60951cb8e9b50f7fc7930a6462192babdf4031a",
+    "stage.log": "9fe860f8431d51c45df6f83d952e2311cb69582cbab5cad8921dc013ed822620",
+    "stage.py": "512dbc1ad3ee1befa167b689c996e54053ab7f45535bba52e50366f7b8ab1e55",
+    "tests.log": "94e9ef2562a686ad9f74b8aa779f5b1fb026f635b1b1d0fc02a9b1d977b288ee",
+    "v1/bench/dynamic/abort/report.json": "f6246a9341a70b01c96aef3b04b010a5c6131cfb6c12668d254f125ed60f7e64",
+    "v1/bench/dynamic/abort/samples.jsonl": "ee5ba4d3a58b89a9f33c678cc4cd44a072c9bc3dd0787ca149d7bf7648a17d52",
+    "v1/bench/dynamic/commit/report.json": "fb5d33df1345898ab3a4fc9e284fcfe69370774b04c89b979d6550ff43ccbe41",
+    "v1/bench/dynamic/commit/samples.jsonl": "231316b5117f82f09ec10d841b5299a8d244ca9b9eabd8b9095f6f6d8a5c575b",
+    "v1/bench/dynamic/inspect/report.json": "03dd148b3bbb254131a86a46c27c66ac54ac9f0a36d360cc8ca1e67de36d2e35",
+    "v1/bench/dynamic/inspect/samples.jsonl": "327ebb778d8e8e9c21d2110563a6561dea4c77a0cc0810586a371380289e6a47",
+    "v1/bench/dynamic/measure/report.json": "e470f85654b597c6c1b2e534bf72915c8742ba87c7798209e85b43548a8161f8",
+    "v1/bench/dynamic/measure/samples.jsonl": "298863eea8a51a74153063b83eb46154566137cb57eea495793e7b6123281972",
+    "v1/bench/dynamic/open/report.json": "4543e7a4278c36b79d3369a7ed4068103386450cfcb5c854bd8e70a6e9ddc932",
+    "v1/bench/dynamic/open/samples.jsonl": "538b97756a94de6b21d6816ebc511e4bd68d455d145d3e855ac5bec659a5f1e6",
+    "v1/bench/dynamic/read/report.json": "48804c8a0d2cf78c0fbd5af0127c2bb563fc9b35530f6ebed6d12427374438eb",
+    "v1/bench/dynamic/read/samples.jsonl": "ce8bca6d6e074f23ff863c1446557ae478d9ae09dcb115b7e6c9be0f9113a339",
+    "v1/bench/static/abort/report.json": "4f4cefc9f1ae64fb5fb17b8a6a0d42d3bd13e5a7b64948fed57efd1a25ed9845",
+    "v1/bench/static/abort/samples.jsonl": "0ca2aea1ffa28deafda2a89cd7459eefadcf29234c21c9142be4962276e6540f",
+    "v1/bench/static/commit/report.json": "01f6867f9a24ecdaf0a206045da680cafc6b22ba0adb8a3e08e60a6b49b2f65d",
+    "v1/bench/static/commit/samples.jsonl": "9d116fba331a626262d9b025e3211f68df424f0a8a303d1b21ed7f4e91e0eb91",
+    "v1/bench/static/inspect/report.json": "f770b36c0a5305b84b5bdf6c2feb49c6ade7e5f6399b8682a14d0d73656efe41",
+    "v1/bench/static/inspect/samples.jsonl": "7d096b5b3a78fbc20d0cb967437452faf05e1c804238b90bad0fc1327f3fe2ba",
+    "v1/bench/static/measure/report.json": "81950087fd399accd9763fc3c069dbb48ad47fba56625b39074e28a62463eb9d",
+    "v1/bench/static/measure/samples.jsonl": "7e0cc587b2f22341fc3098fb7de348d0653efc5291d808b4bbf14d36075eafee",
+    "v1/bench/static/open/report.json": "35950f622a07012ad63105f6082aea0b5a0ea6ab57b61fb69b3204f6ea4293e0",
+    "v1/bench/static/open/samples.jsonl": "1a80a2c4801a3064b4a704eff4371ed10674634ce0cb5cd635d0bc2f06fa1744",
+    "v1/bench/static/read/report.json": "972c30d6024ea06d29f93f11ed597a540da1d61503815734ae5873459997f7c9",
+    "v1/bench/static/read/samples.jsonl": "a7e2a3181b7fbdace66aacf5193fbb611980db86e8071a66bbe511c68dfa8a59",
+    "v1/host/report.json": "748c7f32e4e77e81678850e0156ce5881359ad15414f92bda66a12fedee7f2e4",
+    "v1/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v1/linux/image.py": "a77787a468549ec0452dfef77b9fa1162006ca25ed6c044081c7fafe6f96aacf",
+    "v1/linux/qualify.py": "aea07436ed3e88cd7c82921b078cd692a5b053816336131a4dd9a624618f5235",
+    "v1/linux/vm.log": "f81db44dd99414db5ed1f4b371a5335f656f0df1acdf31a5def63d87b2a4a760",
+    "v1/native/audit/report.json": "0e9e1db1b825a075c7f777d64525129038e5c479425145aed5786f073e6d834a",
+    "v1/native/runs/report.json": "a3c84bd6313e0e918beca0644578ee05f6264deb170448eda3abb10765e656d2",
+    "v1/repeat.log": "1b7ddb6832e81e20fae089fcb45407a3b04c4057593bd8b1a386be4d4ed19884",
+    "v1/shared/codec_pending/report.json": "c27ef55ea82db04443b7f484f8f903b211b3bc6962e191692e9b3cfc8e118b26",
+    "v1/shared/codec_reentry/report.json": "2844f674b7bf6ce1aafa8b151af7fc92d3ed3b1ad1c53877c8493f08a0cbddc2",
+    "v1/source/audit/report.json": "0e9e1db1b825a075c7f777d64525129038e5c479425145aed5786f073e6d834a",
+    "v1/source/runs/report.json": "9784c146804dff90a9a3bb30d75431666584b698237bb9e10ac9dd5b354947b8",
+    "v1/stage/audit/report.json": "0e9e1db1b825a075c7f777d64525129038e5c479425145aed5786f073e6d834a"
+  },
+  "limits": [
+    "Windows timing, original upstream suites and repeats. Linux selected codec cases.",
+    "Only offline data. Codec timing uses plain mode, XRT allocation counters. No zero overhead claim or runtime delivery."
+  ]
+}

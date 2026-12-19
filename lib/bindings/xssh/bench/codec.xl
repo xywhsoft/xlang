@@ -1,0 +1,72 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshCodecReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto packet = b"\0\0\0\x0c\x08abc12345678"
+    auto payload = b"abc"
+    auto padding = b"12345678"
+    auto fill = func(s.Padding sink) as bool
+        return sink.write(padding)
+    end
+    auto output = Buffer(16)
+    assert output.resize(16)
+    auto plain = Buffer()
+    auto codec = s.PacketCodec.open()
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto fresh = s.PacketCodec.open()
+            fresh.close()
+        elseif scenario == 1 then
+            auto rc, need = codec.writeMeasure(3)
+            assert rc == s.XSSH_OK and need.WireSize == 16
+        elseif scenario == 2 then
+            auto rc, need = codec.inspect(packet)
+            assert rc == s.XSSH_OK and need.WireSize == 16 and need.PlainSize == 0
+        elseif scenario == 3 then
+            auto rc, view, pos = codec.read(packet, plain)
+            assert rc == s.XSSH_OK and view.Payload.Offset == 5 and view.Payload.Size == 3 and pos == 16
+        elseif scenario == 4 then
+            auto rc, pos = codec.writePrepareWithPadding(output, payload, fill)
+            assert rc == s.XSSH_OK and pos == 16 and codec.writeCommit() == s.XSSH_OK
+        else
+            auto rc, pos = codec.writePrepareWithPadding(output, payload, fill)
+            assert rc == s.XSSH_OK and pos == 16 and codec.writeAbort() == s.XSSH_OK
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    assert not codec.writePending
+    assert codec.readSequence == c_uint(scenario == 3 ? count : 0)
+    assert codec.writeSequence == c_uint(scenario == 4 ? count : 0)
+    codec.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "open" or name == "measure" or name == "inspect" or name == "read" or name == "commit" or name == "abort"
+    auto mode = c_int(name == "open" ? 0 : (name == "measure" ? 1 : (name == "inspect" ? 2 : (name == "read" ? 3 : (name == "commit" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

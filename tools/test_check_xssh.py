@@ -44,12 +44,24 @@ class WireMapping(unittest.TestCase):
 
     def test_inventory(self):
         mapping, constants = self.audit()
-        self.assertEqual(set(mapping), set(ssh.wire(self.table["functions"]) | ssh.packet(self.table["functions"])))
-        self.assertEqual(len(mapping), 36)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 48)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 7)
-        self.assertEqual(len(constants), 16)
+        self.assertEqual(set(mapping), set(ssh.wire(self.table["functions"]) | ssh.packet(self.table["functions"]) | ssh.codec(self.table["functions"])))
+        self.assertEqual(len(mapping), 57)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 72)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 8)
+        self.assertEqual(len(constants), 22)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
+
+    def test_codec_native_operation(self):
+        self.reject("include/xlang_xssh_codec.h", "xrtSshPacketCodecWriteCommit(", "xrtSshPacketCodecWriteAbort(")
+
+    def test_codec_lifetime(self):
+        self.reject("native/codec.c", ".Busy = busyState", ".Busy = NULL")
+
+    def test_codec_padding(self):
+        self.reject("src/codec.xl", "@c_sync_callback(2,-1,0,", "@c_sync_callback(3,-1,0,")
+
+    def test_codec_scope(self):
+        self.reject("src/codec.xl", '@scope("XL6SshScope")', "")
 
     def test_duplicate_macro(self):
         # The inventory of the implementation header has a different outer

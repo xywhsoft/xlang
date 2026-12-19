@@ -14,11 +14,12 @@ from snapshot_xrt_extlibs import read_blobs
 from stage_xjwt_dynamic import write_text
 
 
-CASES = {name: f"xssh upstream {name} checks passed" for name in ("wire", "packet", "packet_random")}
+CASES = {name: f"xssh upstream {name} checks passed" for name in (
+    "wire", "packet", "packet_random", "packet_aes_gcm", "packet_codec", "packet_codec_random")}
 
 
 def fixture(case):
-    section = "packet" if case == "packet_random" else case
+    section = "packet" if case.startswith("packet_") else case
     return f"extlibs/xssh/tests/{section}/test_ssh_{case}.c"
 
 ENTRY = """import "xssh" as ssh

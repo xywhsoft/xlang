@@ -126,3 +126,48 @@ int xsshPacketReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return ok;
 }
+
+int xsshCodecReference(size_t count, int scenario, SshSample* sample)
+{
+    static const unsigned char packet[16] = {0, 0, 0, 12, 8, 'a', 'b', 'c', '1', '2', '3', '4', '5', '6', '7', '8'};
+    xbytesview payload = {packet + 5, 3}, padding = {packet + 8, 8};
+    unsigned char output[16];
+    xsshpacketcodec codec;
+    if (xrtSshPacketCodecInit(&codec, 0) != XSSH_OK) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    bool ok = true;
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        xsshpacketneed need;
+        xsshreader reader = {{packet, sizeof(packet)}, 0};
+        if (scenario == 0) {
+            xsshpacketcodec fresh;
+            ok = xrtSshPacketCodecInit(&fresh, 0) == XSSH_OK;
+            xrtSshPacketCodecClear(&fresh);
+        } else if (scenario == 1) {
+            ok = xrtSshPacketCodecWriteMeasure(&codec, 3, &need) == XSSH_OK && need.WireSize == 16;
+        } else if (scenario == 2) {
+            ok = xrtSshPacketCodecInspect(&codec, &reader, &need) == XSSH_OK &&
+                 need.WireSize == 16 && !need.PlainSize;
+        } else if (scenario == 3) {
+            xsshpacketview view;
+            ok = xrtSshPacketCodecRead(&codec, &reader, &view, NULL, 0) == XSSH_OK &&
+                 view.Payload.Data == packet + 5 && view.Payload.Size == 3 && reader.Position == 16;
+        } else {
+            xsshwriter writer = {output, sizeof(output), 0};
+            ok = xrtSshPacketCodecWritePrepareWithPadding(&codec, &writer, payload, copyPadding, &padding) == XSSH_OK &&
+                 writer.Size == 16 && (scenario == 4 ? xrtSshPacketCodecWriteCommit(&codec)
+                                                    : xrtSshPacketCodecWriteAbort(&codec)) == XSSH_OK;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = ok && !codec.WritePending && codec.ReadSequence == (scenario == 3 ? count : 0) &&
+         codec.WriteSequence == (scenario == 4 ? count : 0);
+    xrtSshPacketCodecClear(&codec);
+    return ok;
+}

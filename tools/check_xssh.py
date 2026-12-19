@@ -19,6 +19,10 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xssh"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "codec_auth": "xssh codec authentication, overlap and invalid cursor rollback passed",
+    "codec_cipher": "xssh AES-GCM sizes, small buffer, incremental input and independent counters passed",
+    "codec_pending": "xssh codec pending writes, abort, offset, plain view and sequence reset passed",
+    "codec_reentry": "xssh codec reentry, short padding, disabled tracking and recovery passed",
     "packet_contract": "xssh plain packet golden, byte ranges and sequence passed",
     "packet_callback": "xssh packet callback short fill, exception, expiration and retry passed",
     "packet_limits": "xssh packet length, block, cursor, truncation and disabled sequence passed",
@@ -34,6 +38,8 @@ CONTRACTS = {
     "wire_cursor": "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
 }
 EXAMPLES = {
+    "codec_commit": "16 true 0\nfalse 1",
+    "codec_roundtrip": "36 1 3",
     "packet_dimensions": "8 12 16",
     "packet_split": "5 3 16",
     "packet_padding": "1 16",
@@ -239,6 +245,82 @@ def packet_mapping(table):
     return mapping, constants
 
 
+def codec(items):
+    guards = {f"if defined(XSSH_FEATURE_{name})" for name in
+              ("PACKET_AES_GCM", "PACKET_CODEC", "PACKET_CODEC_RANDOM")}
+    return {name: rows for name, rows in items.items() if guards.intersection(rows[0]["guards"])}
+
+
+def codec_mapping(table):
+    language = (PACKAGE / "src/codec.xl").read_text(encoding="utf8")
+    header = (PACKAGE / "include/xlang_xssh_codec.h").read_text(encoding="utf8")
+    native = (PACKAGE / "native/codec.c").read_text(encoding="utf8")
+    constants = {key: int(row["declaration"].split()[2].removesuffix("u"))
+                 for key, (row,) in codec(table["macros"]).items()}
+    expected = {f"export const c_uint {key} = {value}" for key, value in constants.items()}
+    for key, (row,) in codec(table["enumerators"]).items():
+        constants[key] = int(row["declaration"].split("=")[1].strip())
+        expected.add(f"export const c_int {key} = {constants[key]}")
+    rows = [line.strip() for line in language.splitlines() if line.strip()]
+    if (len(constants) != 6 or sorted(expected) != sorted(line for line in rows if line.startswith("export const "))
+            or set(codec(table["records"])) != {"xsshaesgcm", "xsshpacketmode", "xsshpacketneed", "xsshpacketcodec"}
+            or "c_size WireSize c_size PlainSize c_uint PacketSize end" not in " ".join(rows)):
+        raise ValueError("review XSSH packet codec types and constants")
+
+    mapping = {}
+    for owner, prefix, adapter, operations in (
+        ("AesGcm", "AesGcm", "Cipher", "Measure Init Clear Invocation Write Read"),
+        ("PacketCodec", "PacketCodec", "Codec",
+         "Init Clear SetReadAesGcm SetWriteAesGcm ResetReadSequence ResetWriteSequence Inspect WriteMeasure "
+         "WritePrepareWithPadding WriteCommit WriteAbort WriteWithPadding Read WritePrepare Write"),
+    ):
+        decl = (f'export extern "XL6Ssh{adapter}*" class {owner} @header("xlang_xssh_codec.h") '
+                f'@lifetime("owned") @policy("xl6Ssh{adapter}Policy") @scope("XL6SshScope")')
+        if rows.count(decl) != 1:
+            raise ValueError("missing XSSH scoped state " + owner)
+        start = rows.index(decl) + 1
+        block = rows[start:rows.index("end", start)]
+        for token in (f"@factory(0,0,_drop{adapter}) func open() as {owner}",
+                      'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()'):
+            if sum(token in line for line in block) != 1:
+                raise ValueError("invalid XSSH codec owner " + owner)
+        for op in operations.split():
+            name = "xrtSsh" + prefix + op
+            direct = name == "xrtSshAesGcmMeasure"
+            symbol = name if direct else "xl6Ssh" + adapter + op
+            method = op[0].lower() + op[1:]
+            targets = [line for line in block if f" func {method}(" in line]
+            if (len(targets) != (2 if op in ("Read", "Inspect") else 1) or
+                    any(f'extern "{symbol}" @no_raise' not in line for line in targets)):
+                raise ValueError("invalid XSSH codec method " + name)
+            if op in ("Read", "Inspect") and {t.split(f" func {method}(")[1].split()[0] for t in targets} != {"Buffer", "bytes"}:
+                raise ValueError("missing XSSH codec input overload " + name)
+            if not direct:
+                bodies = re.findall(r"\b" + symbol + r"\([^;{}]*\)\s*\{(.*?)(?=\nstatic inline|\n#endif|\Z)", header, re.S)
+                if len(bodies) != 1 or name + "(" not in bodies[0]:
+                    raise ValueError("wrong XSSH native operation " + name)
+            mapping[name] = dict(owner=owner, symbol=symbol, direct=direct, overloads=targets)
+    if set(mapping) != set(codec(table["functions"])):
+        raise ValueError("review XSSH packet codec inventory")
+    for token, count in (('@c_sync_callback(2,-1,0,"last","xlang_xssh_packet.h")', 2),
+                         ('@c_sync_callback(3,-1,0,"last","xlang_xssh_packet.h")', 1),
+                         ('@c_bytes_view(0) @c_bytes_view(1)', 3),
+                         ('@c_outputs(-1,6,7) func read(', 2),
+                         ('@c_outputs(-1,9,10,11) func read(', 2),
+                         ('@c_outputs(-1,4) func inspect(', 2),
+                         ('@c_outputs(-1,7) func write', 2),
+                         ('@c_outputs(-1,5) func write', 2)):
+        if language.count(token) != count:
+            raise ValueError("review XSSH codec buffer or callback " + token)
+    for token, count in (("if (*active)", 1), ("*active = true;", 1), ("**(bool**)scope = false;", 1),
+                         (".CallBegin = beginState, .CallEnd = endState, .Busy = busyState", 2),
+                         ("XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY | XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE", 2),
+                         ("xl6SshCipherClear(state);", 1), ("xl6SshCodecClear(state);", 1)):
+        if native.count(token) != count:
+            raise ValueError("review XSSH codec release and reentry " + token)
+    return mapping, constants
+
+
 def language_mapping(table, manifest):
     if manifest != MANIFEST:
         raise ValueError("unexpected XSSH package manifest")
@@ -283,7 +365,8 @@ def language_mapping(table, manifest):
             set(mapping) != wire(table["functions"]).keys()):
         raise ValueError("incomplete or unexpected XSSH wire surface")
     packets, other = packet_mapping(table)
-    return mapping | packets, constants | other
+    codecs, values = codec_mapping(table)
+    return mapping | packets | codecs, constants | other | values
 
 
 MANIFEST = {
@@ -294,8 +377,8 @@ MANIFEST = {
     "kind": "xlang-extlib",
     "artifact": {
         "kind": "source",
-        "cSources": ["native/xssh.c"],
-        "xlSources": ["src/wire.xl", "src/packet.xl"],
+        "cSources": ["native/xssh.c", "native/codec.c"],
+        "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_CORE",
@@ -403,7 +486,7 @@ def audit(xrt, sdk, out):
                   codec=dict(exports=sorted(definitions - helpers), internal=sorted(helpers), resident=imports,
                              missing=[], objectSha256=sha256(obj)),
                   unmapped=sorted(table["functions"].keys() - mapping.keys()),
-                  mappedRecords=sorted(wire(table["records"]) | packet(table["records"])),
+                  mappedRecords=sorted(wire(table["records"]) | packet(table["records"]) | codec(table["records"])),
                   mappedCallbacks=sorted(packet(table["callbacks"])), mappedCallbackFields=[])
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result
