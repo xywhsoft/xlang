@@ -7,7 +7,8 @@
   "artifact": {
     "kind": "source",
     "xlSources": ["src/mobile.xl"],
-    "cSources": ["native/mobile.c"]
+    "cSources": ["native/mobile.c"],
+    "xrtModules": []
   },
   "links": [],
   "loadlibs": [],
