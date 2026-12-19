@@ -97,12 +97,12 @@ def main():
     parser.add_argument("--jit-only", action="store_true")
     parser.add_argument("--ocr", action="store_true")
     parser.add_argument("--repeat", type=int, default=2, help="cart or context iterations, no retries")
-    parser.add_argument("--case", choices=["browser", "device", "ocr", "locators", "network", "lifecycle"])
+    parser.add_argument("--case", choices=["browser", "device", "ocr", "locators", "network", "lifecycle", "routing", "disconnect"])
     options = parser.parse_args()
     if not 1 <= options.repeat <= 1000:
         parser.error("--repeat must be in 1..1000")
-    browser = options.browser or browser_path()
-    cases = ["browser", "device", "locators", "network", "lifecycle"]
+    browser = None if options.case == "disconnect" else options.browser or browser_path()
+    cases = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing"]
     if options.ocr:
         cases.append("ocr")
     if options.case:
@@ -110,7 +110,7 @@ def main():
 
     with workspace() as work:
         env = dict(os.environ, XLANG_PACKAGE_PATH=str(BINDINGS),
-                   XCDP_BROWSER=str(browser.resolve()), TEMP=str(work), TMP=str(work),
+                   XCDP_BROWSER=str(browser.resolve()) if browser else "", TEMP=str(work), TMP=str(work),
                    TMPDIR=str(work), XBOT_WEB_REPEAT=str(options.repeat))
 
         def run(*args):
@@ -121,8 +121,8 @@ def main():
                 with test_site(0) as origin, test_browser(browser, profile) as (child, port):
                     local = dict(env, XBOT_WEB_ORIGIN=origin, XCDP_TEST_PORT=port, XCDP_TEST_OWNED="yes")
                     subprocess.run(args, cwd=ROOT, env=local, check=True, timeout=180 + 20 * options.repeat)
-            elif case == "network" and executes:
-                with test_site(options.repeat) as origin:
+            elif case in ("network", "routing") and executes:
+                with test_site(options.repeat if case == "network" else 1) as origin:
                     subprocess.run(args, cwd=ROOT, env=dict(env, XBOT_WEB_ORIGIN=origin),
                                    check=True, timeout=180 + 10 * options.repeat)
             else:

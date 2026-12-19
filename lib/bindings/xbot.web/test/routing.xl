@@ -1,0 +1,60 @@
+from xbot.web import Browser, Route, expect
+
+func saveMock(Route route)
+    route.fulfillJSON(201, {"count":42, "label":"模拟响应"})
+end
+
+func broken(Route route)
+    throw RuntimeError "intentional fixture failure"
+end
+
+func unavailable(Route route)
+    route.abort()
+end
+
+func duplicate(Route route)
+    route.fulfill(200, "one")
+    route.continueRequest()
+end
+
+async func verify()
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage()
+        await page.route("POST", "/api/save", saveMock)
+        await page.route("GET", "/unavailable", unavailable)
+        await page.route("GET", "/broken", broken)
+        await page.route("GET", "/duplicate", duplicate)
+        string origin = env.get("XBOT_WEB_ORIGIN") ?? ""
+        await page.goto(origin + "/")
+        auto watch = page.watchResponse("POST", "/api/save")
+        auto button = page.getByRole("button", "Save")
+        await button.click()
+        await expect(page.locator("output")).toHaveText("42")
+        auto mocked = await watch.wait()
+        var data = json.parse(await mocked.text())
+        assert string(data["label"]) == "模拟响应"
+        var aborted = await page.evaluate("fetch('/unavailable').then(() => false, () => true)")
+        assert bool(aborted)
+        for path in ["/broken", "/duplicate"]
+            bool failed = false
+            try
+                var ignored = await page.evaluate("fetch('" + path + "').then(() => true, () => false)")
+            catch error
+                failed = string.contains(error.message, "RouteHandlerError")
+            end
+            assert failed
+        end
+        await page.unrouteAll()
+        assert page.session.connection.subscriptionCount() == 0
+        assert page.session.connection.pendingCount() == 0
+        await button.click()
+        await expect(page.locator("output")).toHaveText("1")
+        println("xbot.web mock, abort, exceptions and real network ok")
+    finally
+        await browser.close()
+    end
+end
+
+await verify()

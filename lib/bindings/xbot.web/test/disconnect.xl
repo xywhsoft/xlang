@@ -1,0 +1,80 @@
+import concurrent
+import xcdp
+from xbot.web import Page
+
+func readCommand(bytes? value) as var
+    if value == null then throw IOError "missing input command" end
+    return json.parse(encoding.decodeUtf8(value))
+end
+
+// Deliberately lose the acknowledgment after receiving the release.
+// The page must report an unknown outcome and never replay the gesture.
+async func exercise(TcpListener listener)
+    auto opening = xcdp.connect(listener.localAddress().port, "/devtools/browser/input-fixture")
+    auto peer = await listener.acceptAsync()
+    auto http = Http1TcpTransport(peer)
+    auto head = http.readRequestHead(5000)
+    if head == null then throw IOError "missing Upgrade" end
+    auto upgrade = WsUpgrade.server(head)
+    assert peer.send(Http1.responseHead(101, "Switching Protocols", upgrade.headers())) == NetStatus.ok
+    channel<bytes> input = channel::<bytes>(8)
+    auto payload = Buffer()
+    auto server = await http.detach().webSocketAsync(upgrade, WsStreamOptions(65536, uint64(65536)), func(WsEvent event) as bool
+        if event.kind == WsEventKind.messageData then
+            payload.append(event.data)
+        elseif event.kind == WsEventKind.messageEnd then
+            if not input.trySend(payload.toBytes()) then return false end
+            payload.clear()
+        end
+        return true
+    end)
+    auto client = await opening
+    try
+        auto page = Page(xcdp.CdpSession(client, "test"), "fixture")
+        page.width = 320
+        page.height = 240
+        auto clicking = page.clickAt(20, 30, 10000)
+        auto pressed = await input.recvAsyncTimeout(5000)
+        var down = readCommand(pressed.value)
+        assert down["method"] == "Input.dispatchMouseEvent" and down["params"]["type"] == "mousePressed"
+        string reply = json.stringify({"id":down["id"],"sessionId":"test","result":{}})
+        assert (await server.sendTextAllAsync(reply, -1, 5000)) == NetStatus.ok
+        auto released = await input.recvAsyncTimeout(5000)
+        var up = readCommand(released.value)
+        assert up["method"] == "Input.dispatchMouseEvent" and up["params"]["type"] == "mouseReleased"
+        assert up["params"]["x"] == 20 and up["params"]["y"] == 30
+        server.abort()
+        bool unknown = false
+        try
+            await clicking
+        catch error
+            unknown = string.contains(error.message, "ActionOutcomeUnknown")
+        end
+        assert unknown and client.closed and client.pendingCount() == 0
+        auto extra = await input.recvAsyncTimeout(50)
+        assert extra.value == null
+        println("xbot.web input disconnect ok")
+    finally
+        input.close()
+        server.abort()
+        client.close()
+    end
+end
+
+async func verify()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            await exercise(listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+end
+
+await verify()

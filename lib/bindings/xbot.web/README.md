@@ -73,6 +73,28 @@ end
 
 运行 `python tools/check_xbot_web.py --case network --repeat 100` 验证不同延迟的遮挡、按钮重绘、响应早于等待、客户端存储隔离和服务端写入次数。测试站只监听回环地址。
 
+## 模拟网络请求
+
+```xlang
+from xbot.web import Route
+
+func mockSave(Route route)
+    route.fulfillJSON(201, {"count":42})
+end
+
+await page.route("POST", "/api/save", mockSave)
+try
+    await page.getByRole("button", "Save").click()
+    await expect(page.locator("output")).toHaveText("42")
+finally
+    await page.unrouteAll()
+end
+```
+
+页面按方法与路径精确匹配所有来源的 HTTP(S) 请求。处理器可读取 `method`、`url`，必须且只能选择一次 `continueRequest()`、`abort()`、`fulfill(status, text, contentType)`、`fulfillBytes` 或 `fulfillJSON`。未匹配的请求放行。处理器抛错或未作决定时，中止该请求并向调用者报告 `RouteHandlerError`。处理器同步执行，保持简短。请求由异步页面操作或 `pollAsync` 驱动，脚本空闲期间没有独立后台分发线程。请在测试页面开启模拟，结束后解除。
+
+运行 `python tools/check_xbot_web.py --case routing` 检查模拟返回、中止、异常与恢复真实请求。用 `--case disconnect` 可完全离线验证鼠标释放回执丢失时返回 `ActionOutcomeUnknown`，不会重新发送鼠标动作。
+
 ## 用例运行器
 
 [购物车工程](examples/cart/main.xl) 展示了同一个包内的 `Suite`。每个用例接收一个 `TestContext`，包含 `page`、`context`、`name`、`id` 和 `outputDir`。用 `t.step("加入购物车")` 标记业务步骤。每次执行独立创建上下文和页面，`beforeEach` 按注册顺序执行，`afterEach` 逆序执行。测试站的数据库、队列等需要用例自行隔离。

@@ -1,0 +1,138 @@
+import xcdp
+
+// One decision per intercepted request. The handler has no live browser
+// reference and never needs to pump CDP while deciding how to respond.
+export class Route
+    string method
+    string url
+    private string decision = ""
+    private var options = {}
+
+    create(string method, string url)
+        self.method = method
+        self.url = url
+    end
+
+    private func choose(string decision, var options)
+        if self.decision != "" then throw RuntimeError "route already handled" end
+        self.decision = decision
+        self.options = options
+    end
+
+    func continueRequest()
+        self.choose("Fetch.continueRequest", {})
+    end
+
+    func abort()
+        self.choose("Fetch.failRequest", {"errorReason":"Failed"})
+    end
+
+    func fulfillBytes(int status, bytes body, string contentType)
+        if status < 200 or status > 599 then throw ValueError "invalid mock status" end
+        if contentType == "" or string.contains(contentType, "\r") or string.contains(contentType, "\n") then
+            throw ValueError "invalid content type"
+        end
+        self.choose("Fetch.fulfillRequest", {"responseCode":status,"body":codec.base64Encode(body),
+            "responseHeaders":[{"name":"Content-Type","value":contentType}]})
+    end
+
+    func fulfill(int status, string body, string contentType = "text/plain; charset=utf-8")
+        self.fulfillBytes(status, encoding.encodeUtf8(body), contentType)
+    end
+
+    func fulfillJSON(int status, var data)
+        self.fulfill(status, json.stringify(data), "application/json; charset=utf-8")
+    end
+
+    func command() as string
+        if self.decision == "" then throw RuntimeError "route handler did not resolve the request" end
+        return self.decision
+    end
+
+    func arguments(string id) as var
+        self.options["requestId"] = id
+        return self.options
+    end
+end
+
+class RouteRule
+    string method
+    string path
+    func(Route) handler
+
+    create(string method, string path, func(Route) handler)
+        self.method = method
+        self.path = path
+        self.handler = handler
+    end
+end
+
+class PageRoutes
+    private xcdp.CdpSession session
+    private array<RouteRule> rules = array[]
+    private xcdp.CdpWatch? listener = null
+
+    create(xcdp.CdpSession session)
+        self.session = session
+    end
+
+    async func add(string method, string path, func(Route) handler)
+        if method == "" or not string.startsWith(path, "/") or string.contains(path, "?") or string.contains(path, "#") then
+            throw ValueError "expected HTTP method and exact path"
+        end
+        for rule in self.rules
+            if rule.method == method and rule.path == path then throw ValueError "duplicate route" end
+        end
+        self.rules.append(RouteRule(method, path, handler))
+        if self.listener != null then return end
+        auto listener = self.session.on("Fetch.requestPaused", self.intercept)
+        self.listener = listener
+        try
+            var enabled = await self.session.send("Fetch.enable", {"patterns":[
+                {"urlPattern":"http://*","requestStage":"Request"},
+                {"urlPattern":"https://*","requestStage":"Request"}]})
+        catch error
+            listener.cancel()
+            self.listener = null
+            self.rules.clear()
+            throw IOError error.message
+        end
+    end
+
+    async func intercept(xcdp.CdpEvent event)
+        string id = string(event.params["requestId"])
+        var request = event.params["request"]
+        string url = string(request["url"])
+        string method = string(request["method"])
+        string target = requestPath(url)
+        auto route = Route(method, url)
+        string command = ""
+        try
+            for rule in self.rules
+                if rule.method == method and rule.path == target then
+                    rule.handler(route)
+                    command = route.command()
+                    break
+                end
+            end
+            if command == "" then
+                route.continueRequest()
+                command = route.command()
+            end
+        catch error
+            // Never silently send a real request when a mock throws.
+            var failed = await self.session.send("Fetch.failRequest", {"requestId":id,"errorReason":"Failed"})
+            throw RuntimeError "RouteHandlerError: " + error.message
+        end
+        var reply = await self.session.send(command, route.arguments(id))
+    end
+
+    async func clear()
+        auto listener = self.listener
+        if listener == null then return end
+        var disabled = await self.session.send("Fetch.disable")
+        listener.cancel()
+        self.listener = null
+        self.rules.clear()
+    end
+end

@@ -7,11 +7,13 @@ export class Page
     int width = 0
     int height = 0
     private int queryWorld = 0
+    private PageRoutes routes
     RunScope scope = RunScope()
 
     create(xcdp.CdpSession session, string targetId)
         self.session = session
         self.targetId = targetId
+        self.routes = PageRoutes(session)
     end
 
     func requireOpen()
@@ -45,6 +47,16 @@ export class Page
     func watchResponse(string method, string path) as ResponseWatch
         self.requireOpen()
         return ResponseWatch(self.session, method, path, self.scope)
+    end
+
+    async func route(string method, string path, func(Route) handler)
+        self.requireOpen()
+        await self.routes.add(method, path, handler)
+    end
+
+    async func unrouteAll()
+        self.requireOpen()
+        await self.routes.clear()
     end
 
     async func initialize(int width, int height, int deadline)
