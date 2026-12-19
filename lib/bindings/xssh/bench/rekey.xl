@@ -1,0 +1,61 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshRekeyReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto ok, state = s.Rekey.init(1.0)
+    auto marked, pending = s.Rekey.request(state)
+    assert ok and marked
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto policy = s.Rekey.policyInit()
+            assert policy.HardPacketLimit == s.XSSH_REKEY_HARD_PACKET_LIMIT
+        elseif scenario == 1 then
+            auto valid, next = s.Rekey.init(1.0)
+            assert valid and next.SendStartedTimer == 1.0
+        elseif scenario == 2 then
+            auto code, decision = s.Rekey.check(state, 3601.0)
+            assert code == 0 and decision == s.XSSH_REKEY_RECOMMENDED
+        elseif scenario == 3 then
+            auto code, next, decision = s.Rekey.reserveSend(state, 64, 4, 2.0)
+            assert code == 0 and decision == s.XSSH_REKEY_NONE and next.Sent.Bytes == 64
+        elseif scenario == 4 then
+            auto code, next, decision = s.Rekey.reserveReceive(state, 48, 3, 2.0)
+            assert code == 0 and decision == s.XSSH_REKEY_NONE and next.Received.Blocks == 3
+        else
+            auto valid, next = s.Rekey.resetSend(pending, 3.0)
+            assert valid and next.Requested and next.ReceiveStartedTimer == 1.0 and next.SendStartedTimer == 3.0
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "policy" or name == "init" or name == "check" or name == "send" or name == "receive" or name == "reset"
+    auto mode = c_int(name == "policy" ? 0 : (name == "init" ? 1 : (name == "check" ? 2 : (name == "send" ? 3 : (name == "receive" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

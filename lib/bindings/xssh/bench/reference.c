@@ -753,3 +753,46 @@ int xsshStateReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshRekeyReference(size_t count, int scenario, SshSample* sample)
+{
+    xsshrekeystate start, pending;
+    if (!xrtSshRekeyInit(&start, NULL, 1.0)) return 0;
+    pending = start;
+    if (!xrtSshRekeyRequest(&pending)) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshrekeydecision decision;
+        xsshrekeystate next;
+        if (scenario == 0) {
+            xsshrekeypolicy policy;
+            xrtSshRekeyPolicyInit(&policy);
+            if (policy.HardPacketLimit != XSSH_REKEY_HARD_PACKET_LIMIT) return 0;
+        } else if (scenario == 1) {
+            if (!xrtSshRekeyInit(&next, NULL, 1.0) || next.SendStartedTimer != 1.0) return 0;
+        } else if (scenario == 2) {
+            if (xrtSshRekeyCheck(&start, 3601.0, &decision) != XSSH_OK ||
+                decision != XSSH_REKEY_RECOMMENDED) return 0;
+        } else if (scenario == 3) {
+            next = start;
+            if (xrtSshRekeyReserveSend(&next, 64, 4, 2.0, &decision) != XSSH_OK ||
+                decision != XSSH_REKEY_NONE || next.Sent.Bytes != 64) return 0;
+        } else if (scenario == 4) {
+            next = start;
+            if (xrtSshRekeyReserveReceive(&next, 48, 3, 2.0, &decision) != XSSH_OK ||
+                decision != XSSH_REKEY_NONE || next.Received.Blocks != 3) return 0;
+        } else {
+            next = pending;
+            if (!xrtSshRekeyResetSend(&next, 3.0) || !next.Requested ||
+                next.ReceiveStartedTimer != 1.0 || next.SendStartedTimer != 3.0) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

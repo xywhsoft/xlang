@@ -1,0 +1,31 @@
+import "xssh" as s
+
+func main(...) as int
+    auto policy = s.Rekey.policyInit()
+    policy.HardPacketLimit = 0
+    auto a, blank = s.Rekey.init(policy, 1.0)
+    assert not a and blank.Policy.HardPacketLimit == 0
+    policy.HardPacketLimit = uint64(4294967297)
+    auto b, invalid = s.Rekey.init(policy, 1.0)
+    assert not b and invalid.SendStartedTimer == 0.0
+    policy.HardPacketLimit = 3
+    policy.SendPacketLimit = 4
+    policy.ReceivePacketLimit = 1
+    auto c, rejected = s.Rekey.init(policy, 1.0)
+    assert not c and rejected.Sent.Packets == 0
+    auto negative = c_double(-1.0)
+    auto d, missing = s.Rekey.init(negative)
+    assert not d and not missing.Requested
+    auto ok, state = s.Rekey.init(2.0)
+    assert ok
+    auto status, decision = s.Rekey.check(state, negative)
+    assert status == s.XSSH_ERROR_ARGUMENT and decision == s.XSSH_REKEY_NONE
+    auto e, prior, x = s.Rekey.reserveSend(state, 1, 1, negative)
+    auto f, same, y = s.Rekey.reserveReceive(state, 1, 1, negative)
+    assert e == s.XSSH_ERROR_ARGUMENT and f == s.XSSH_ERROR_ARGUMENT and x == 0 and y == 0
+    assert prior.Sent.Bytes == 0 and same.Received.Blocks == 0
+    auto g, unchanged = s.Rekey.reset(state, negative)
+    assert not g and unchanged.SendStartedTimer == 2.0
+    println("xssh rekey invalid policy and timer errors preserve input snapshots passed")
+    return 0
+end

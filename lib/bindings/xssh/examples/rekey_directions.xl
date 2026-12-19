@@ -1,0 +1,14 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, start = s.Rekey.init(1.0)
+    auto a, sent, x = s.Rekey.reserveSend(start, 128, 8, 1.25)
+    auto b, both, y = s.Rekey.reserveReceive(sent, 48, 3, 1.5)
+    assert ok and a == 0 and b == 0 and x == 0 and y == 0
+    // 只更新发送方向后，接收统计继续保留。
+    auto reset, updated = s.Rekey.resetSend(both, 2.0)
+    assert reset
+    println(both.Sent.Bytes, both.Received.Bytes)
+    println(updated.Sent.Bytes, updated.Received.Bytes)
+    return 0
+end

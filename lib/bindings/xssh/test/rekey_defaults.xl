@@ -1,0 +1,21 @@
+import "xssh" as s
+
+func main(...) as int
+    auto policy = s.Rekey.policyInit()
+    assert policy.ByteLimit == s.XSSH_REKEY_DEFAULT_BYTE_LIMIT
+    assert policy.BlockLimit == s.XSSH_REKEY_DEFAULT_BLOCK_LIMIT
+    assert policy.SendPacketLimit == s.XSSH_REKEY_DEFAULT_SEND_PACKET_LIMIT
+    assert policy.ReceivePacketLimit == s.XSSH_REKEY_DEFAULT_RECEIVE_PACKET_LIMIT
+    assert policy.TimeLimitMs == s.XSSH_REKEY_DEFAULT_TIME_LIMIT_MS
+    assert policy.HardPacketLimit == s.XSSH_REKEY_HARD_PACKET_LIMIT
+    assert policy.HardPacketLimit == uint64(4294967296)
+    auto ok, first = s.Rekey.init(1.25)
+    auto custom, second = s.Rekey.init(policy, 1.25)
+    assert ok and custom and first.SendStartedTimer == 1.25 and first.ReceiveStartedTimer == 1.25
+    assert first.Policy.ByteLimit == second.Policy.ByteLimit
+    assert first.Policy.HardPacketLimit == second.Policy.HardPacketLimit
+    policy.ByteLimit = 1
+    assert second.Policy.ByteLimit == s.XSSH_REKEY_DEFAULT_BYTE_LIMIT and first.Sent.Bytes == 0
+    println("xssh rekey 64 bit limits, default policy and copied fields passed")
+    return 0
+end

@@ -1,0 +1,19 @@
+import "xssh" as s
+
+func main(...) as int
+    // 使用很小的测试额度，观察建议更新和必须更新的区别。
+    auto policy = s.Rekey.policyInit()
+    policy.SendPacketLimit = 2
+    policy.ReceivePacketLimit = 2
+    policy.HardPacketLimit = 3
+    auto ok, state = s.Rekey.init(policy, 0.0)
+    assert ok
+    for i in range(4)
+        auto code, next, decision = s.Rekey.reserveSend(state, 64, 4, 1.0)
+        assert code == 0
+        println(next.Sent.Packets, decision)
+        if decision == s.XSSH_REKEY_REQUIRED then break end
+        state = next
+    end
+    return 0
+end

@@ -1,0 +1,22 @@
+import "xssh" as s
+
+func main(...) as int
+    auto policy = s.Rekey.policyInit()
+    policy.TimeLimitMs = 250
+    auto ok, start = s.Rekey.init(policy, 16.5)
+    assert ok
+    auto a, backward = s.Rekey.check(start, 15.0)
+    auto b, early = s.Rekey.check(start, 16.749)
+    auto c, due = s.Rekey.check(start, 16.75)
+    assert a == 0 and b == 0 and c == 0
+    assert backward == s.XSSH_REKEY_NONE and early == s.XSSH_REKEY_NONE and due == s.XSSH_REKEY_RECOMMENDED
+    auto changed, sent = s.Rekey.resetSend(start, 17.0)
+    auto d, remaining = s.Rekey.check(sent, 17.0)
+    assert changed and d == 0 and remaining == s.XSSH_REKEY_RECOMMENDED
+    auto received, active = s.Rekey.resetReceive(sent, 17.125)
+    auto e, current = s.Rekey.check(active, 17.125)
+    auto f, soon = s.Rekey.check(active, 17.25)
+    assert received and e == 0 and current == s.XSSH_REKEY_NONE and f == 0 and soon == s.XSSH_REKEY_RECOMMENDED
+    println("xssh rekey timer seconds, policy milliseconds and independent clocks passed")
+    return 0
+end

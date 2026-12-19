@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, start = s.Rekey.init(1.0)
+    auto a, sent, x = s.Rekey.reserveSend(start, 64, 4, 2.0)
+    auto b, both, y = s.Rekey.reserveReceive(sent, 32, 2, 2.0)
+    assert ok and a == 0 and b == 0 and x == 0 and y == 0
+    auto marked, pending = s.Rekey.request(both)
+    auto c, due = s.Rekey.check(pending, 2.5)
+    assert marked and c == 0 and due == s.XSSH_REKEY_RECOMMENDED
+    auto d, one = s.Rekey.resetSend(pending, 3.0)
+    assert d and one.Requested and one.Sent.Packets == 0 and one.Received.Bytes == 32
+    assert one.SendStartedTimer == 3.0 and one.ReceiveStartedTimer == 1.0
+    auto e, fresh, decision = s.Rekey.reserveSend(one, 48, 3, 3.25)
+    auto f, two = s.Rekey.resetReceive(fresh, 3.5)
+    assert e == 0 and decision == s.XSSH_REKEY_RECOMMENDED and f and two.Requested
+    auto g, active = s.Rekey.complete(two)
+    assert g and not active.Requested and active.Received.Bytes == 0 and active.Sent.Bytes == 48
+    assert active.ReceiveStartedTimer == 3.5 and active.SendStartedTimer == 3.0
+    auto h, reset = s.Rekey.reset(pending, 4.0)
+    assert h and not reset.Requested and reset.Sent.Packets == 0 and reset.Received.Packets == 0
+    assert reset.SendStartedTimer == 4.0 and reset.ReceiveStartedTimer == 4.0
+    println("xssh rekey request, separate direction commits and simultaneous reset passed")
+    return 0
+end

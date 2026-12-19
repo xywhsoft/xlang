@@ -1,0 +1,47 @@
+export const uint64 XSSH_REKEY_DEFAULT_BLOCK_LIMIT = 4294967296
+export const uint64 XSSH_REKEY_DEFAULT_BYTE_LIMIT = 1073741824
+export const uint64 XSSH_REKEY_DEFAULT_RECEIVE_PACKET_LIMIT = 2147483648
+export const uint64 XSSH_REKEY_DEFAULT_SEND_PACKET_LIMIT = 2147483648
+export const uint64 XSSH_REKEY_DEFAULT_TIME_LIMIT_MS = 3600000
+export const uint64 XSSH_REKEY_HARD_PACKET_LIMIT = 4294967296
+export const c_uint XSSH_REKEY_NONE = 0
+export const c_uint XSSH_REKEY_RECOMMENDED = 1
+export const c_uint XSSH_REKEY_REQUIRED = 2
+
+export extern "xsshrekeypolicy" struct RekeyPolicy @header("xlang_xssh_rekey.h")
+    uint64 ByteLimit
+    uint64 SendPacketLimit
+    uint64 ReceivePacketLimit
+    uint64 BlockLimit
+    uint64 TimeLimitMs
+    uint64 HardPacketLimit
+end
+
+export extern "xsshrekeycounter" struct RekeyCounter @header("xlang_xssh_rekey.h")
+    uint64 Bytes
+    uint64 Packets
+    uint64 Blocks
+end
+
+export extern "xsshrekeystate" struct RekeyState @header("xlang_xssh_rekey.h")
+    RekeyPolicy Policy
+    RekeyCounter Sent
+    RekeyCounter Received
+    c_double SendStartedTimer
+    c_double ReceiveStartedTimer
+    bool Requested
+end
+
+export class Rekey
+    static extern "xrtSshRekeyPolicyInit" @header("xlang_xssh_rekey.h") @no_raise @c_output(0) func policyInit() as RekeyPolicy
+    static extern "xl6SshRekeyInit" @header("xlang_xssh_rekey.h") @no_raise @c_ref(0) @c_outputs(2,3) func init(RekeyPolicy policy, c_double timerSeconds) as (bool, RekeyState)
+    static extern "xl6SshRekeyInitDefault" @header("xlang_xssh_rekey.h") @no_raise @c_outputs(1,2) func init(c_double timerSeconds) as (bool, RekeyState)
+    static extern "xl6SshRekeyRequest" @header("xlang_xssh_rekey.h") @no_raise @c_ref(0) @c_outputs(1,2) func request(RekeyState state) as (bool, RekeyState)
+    static extern "xl6SshRekeyResetSend" @header("xlang_xssh_rekey.h") @no_raise @c_ref(0) @c_outputs(2,3) func resetSend(RekeyState state, c_double timerSeconds) as (bool, RekeyState)
+    static extern "xl6SshRekeyResetReceive" @header("xlang_xssh_rekey.h") @no_raise @c_ref(0) @c_outputs(2,3) func resetReceive(RekeyState state, c_double timerSeconds) as (bool, RekeyState)
+    static extern "xl6SshRekeyReset" @header("xlang_xssh_rekey.h") @no_raise @c_ref(0) @c_outputs(2,3) func reset(RekeyState state, c_double timerSeconds) as (bool, RekeyState)
+    static extern "xl6SshRekeyComplete" @header("xlang_xssh_rekey.h") @no_raise @c_ref(0) @c_outputs(1,2) func complete(RekeyState state) as (bool, RekeyState)
+    static extern "xl6SshRekeyCheck" @header("xlang_xssh_rekey.h") @no_raise @c_ref(0) @c_outputs(-1,2) func check(RekeyState state, c_double timerSeconds) as (c_int, c_uint)
+    static extern "xl6SshRekeyReserveSend" @header("xlang_xssh_rekey.h") @no_raise @c_ref(0) @c_outputs(-1,4,5) func reserveSend(RekeyState state, uint64 wireBytes, uint64 cipherBlocks, c_double timerSeconds) as (c_int, RekeyState, c_uint)
+    static extern "xl6SshRekeyReserveReceive" @header("xlang_xssh_rekey.h") @no_raise @c_ref(0) @c_outputs(-1,4,5) func reserveReceive(RekeyState state, uint64 wireBytes, uint64 cipherBlocks, c_double timerSeconds) as (c_int, RekeyState, c_uint)
+end

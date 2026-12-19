@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func main(...) as int
+    auto policy = s.Rekey.policyInit()
+    policy.SendPacketLimit = 2
+    policy.ReceivePacketLimit = 3
+    policy.HardPacketLimit = 3
+    auto ok, start = s.Rekey.init(policy, 1.0)
+    assert ok
+    auto a, first, x = s.Rekey.reserveSend(start, 8, 1, 1.25)
+    auto b, second, y = s.Rekey.reserveSend(first, 16, 2, 1.5)
+    auto c, finalPacket, z = s.Rekey.reserveSend(second, 32, 4, 1.75)
+    assert a == 0 and b == 0 and c == 0
+    assert x == s.XSSH_REKEY_NONE and y == s.XSSH_REKEY_RECOMMENDED and z == s.XSSH_REKEY_RECOMMENDED
+    assert finalPacket.Sent.Packets == 3 and finalPacket.Sent.Bytes == 56 and finalPacket.Sent.Blocks == 7
+    auto d, now = s.Rekey.check(finalPacket, 2.0)
+    auto e, stopped, next = s.Rekey.reserveSend(finalPacket, 64, 8, 2.0)
+    auto f, other, also = s.Rekey.reserveReceive(finalPacket, 64, 8, 2.0)
+    assert d == 0 and e == 0 and f == 0 and now == s.XSSH_REKEY_REQUIRED
+    assert next == s.XSSH_REKEY_REQUIRED and also == s.XSSH_REKEY_REQUIRED
+    assert stopped.Sent.Packets == 3 and stopped.Sent.Bytes == 56 and other.Received.Bytes == 0
+    assert first.Sent.Packets == 1 and start.Sent.Packets == 0
+    println("xssh rekey final permitted packet and required decision without counter advance passed")
+    return 0
+end

@@ -1,0 +1,15 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, start = s.Rekey.init(0.0)
+    auto marked, pending = s.Rekey.request(start)
+    auto code, status = s.Rekey.check(pending, 1.0)
+    assert ok and marked and code == 0
+    // 模拟两端更新都已生效，再清除待处理标记。
+    auto a, one = s.Rekey.resetReceive(pending, 2.0)
+    auto b, both = s.Rekey.resetSend(one, 2.5)
+    auto done, active = s.Rekey.complete(both)
+    assert a and b and done
+    println(status == s.XSSH_REKEY_RECOMMENDED, both.Requested, active.Requested)
+    return 0
+end

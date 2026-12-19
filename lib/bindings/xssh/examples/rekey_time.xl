@@ -1,0 +1,14 @@
+import "xssh" as s
+
+func main(...) as int
+    // 配置时长用毫秒，单调时钟读数用秒。
+    auto policy = s.Rekey.policyInit()
+    policy.TimeLimitMs = 500
+    auto ok, state = s.Rekey.init(policy, 8.0)
+    assert ok
+    auto a, early = s.Rekey.check(state, 8.25)
+    auto b, due = s.Rekey.check(state, 8.5)
+    assert a == 0 and b == 0
+    println(early == s.XSSH_REKEY_NONE, due == s.XSSH_REKEY_RECOMMENDED)
+    return 0
+end

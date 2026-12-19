@@ -53,11 +53,12 @@ class WireMapping(unittest.TestCase):
                                             ssh.channel_core(functions) | ssh.messages(functions) |
                                             ssh.channel_io(functions) | ssh.pty(functions) | ssh.requests(functions) |
                                             ssh.channels(functions) | ssh.transport_messages(functions) |
-                                            ssh.kexinit(functions) | ssh.transport_state(functions)))
-        self.assertEqual(len(mapping), 246)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 398)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 35)
-        self.assertEqual(len(constants), 181)
+                                            ssh.kexinit(functions) | ssh.transport_state(functions) |
+                                            ssh.rekey(functions)))
+        self.assertEqual(len(mapping), 256)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 409)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 36)
+        self.assertEqual(len(constants), 190)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -164,6 +165,44 @@ class WireMapping(unittest.TestCase):
 
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
+
+    def test_rekey_inventory_order(self):
+        from check_xssh_rekey import render
+        saved = json.loads(json.dumps(self.table, sort_keys=True))
+        self.assertEqual(render(self.table), render(saved))
+
+    def test_rekey_limit(self):
+        self.reject("src/rekey.xl", "XSSH_REKEY_HARD_PACKET_LIMIT = 4294967296", "XSSH_REKEY_HARD_PACKET_LIMIT = 4294967295")
+
+    def test_rekey_size(self):
+        self.reject("src/rekey.xl", "uint64 Bytes", "c_uint Bytes")
+
+    def test_rekey_timer(self):
+        self.reject("src/rekey.xl", "c_double timerSeconds", "c_int timerMs")
+
+    def test_rekey_counter(self):
+        self.reject("src/rekey.xl", "RekeyCounter Received", "RekeyCounter Sent")
+
+    def test_rekey_fields(self):
+        self.reject("src/rekey.xl", "uint64 HardPacketLimit", "uint64 HardPackets")
+
+    def test_rekey_result(self):
+        self.reject("src/rekey.xl", "@c_outputs(-1,4,5)", "@c_outputs(-1,5,4)")
+
+    def test_rekey_policy(self):
+        self.reject("include/xlang_xssh_rekey.h", "result, policy, timer", "result, NULL, timer")
+
+    def test_rekey_copy(self):
+        self.reject("include/xlang_xssh_rekey.h", "*result = *state;", "")
+
+    def test_rekey_reserve(self):
+        self.reject("include/xlang_xssh_rekey.h", "xrtSshRekeyReserveSend(result", "xrtSshRekeyReserveReceive(result")
+
+    def test_rekey_receive(self):
+        self.reject("include/xlang_xssh_rekey.h", "xrtSshRekeyResetReceive(result", "xrtSshRekeyResetSend(result")
+
+    def test_rekey_decision(self):
+        self.reject("include/xlang_xssh_rekey.h", "*decision = (uint32)value;", "*decision = 0;")
 
     def test_state_action(self):
         self.reject("src/transport_state.xl", "XSSH_TRANSPORT_ACTION_KEX_COMPLETE = 4", "XSSH_TRANSPORT_ACTION_KEX_COMPLETE = 3")

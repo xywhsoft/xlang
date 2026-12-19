@@ -1,0 +1,23 @@
+import "xssh" as s
+
+func main(...) as int
+    auto policy = s.Rekey.policyInit()
+    policy.ByteLimit = 100
+    policy.BlockLimit = 6
+    auto ok, start = s.Rekey.init(policy, 1.0)
+    assert ok
+    auto a, sent, first = s.Rekey.reserveSend(start, 99, 5, 1.25)
+    auto b, both, second = s.Rekey.reserveReceive(sent, 99, 5, 1.5)
+    assert a == 0 and b == 0 and first == s.XSSH_REKEY_NONE and second == s.XSSH_REKEY_NONE
+    auto c, full, bytesLimit = s.Rekey.reserveSend(both, 1, 0, 2.0)
+    auto d, blocks, blockLimit = s.Rekey.reserveReceive(both, 0, 1, 2.0)
+    assert c == 0 and d == 0 and bytesLimit == s.XSSH_REKEY_RECOMMENDED and blockLimit == s.XSSH_REKEY_RECOMMENDED
+    assert full.Sent.Bytes == 100 and blocks.Received.Blocks == 6 and both.Received.Blocks == 5
+    auto maximum = uint64(18446744073709551615)
+    auto e, large, status = s.Rekey.reserveReceive(both, maximum, maximum, 2.0)
+    assert e == 0 and status == s.XSSH_REKEY_RECOMMENDED
+    assert large.Received.Bytes == maximum and large.Received.Blocks == maximum
+    assert large.Sent.Bytes == 99 and large.Received.Packets == 2
+    println("xssh rekey directional byte and block thresholds and saturating counters passed")
+    return 0
+end

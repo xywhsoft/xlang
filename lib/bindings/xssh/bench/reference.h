@@ -26,5 +26,6 @@ int xsshChannelsReference(size_t count, int scenario, SshSample* sample);
 int xsshTransportReference(size_t count, int scenario, SshSample* sample);
 int xsshKexReference(size_t count, int scenario, SshSample* sample);
 int xsshStateReference(size_t count, int scenario, SshSample* sample);
+int xsshRekeyReference(size_t count, int scenario, SshSample* sample);
 
 #endif

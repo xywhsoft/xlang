@@ -1,0 +1,659 @@
+{
+  "scope": "XSSH offline rekey decisions, monotonic seconds and directional counters. Focused source, installed, upstream and shared module checks.",
+  "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63",
+  "published": false,
+  "root": "build/xrt25/ssh19",
+  "hashFormat": "Raw local file SHA-256. Sources relative to repository, logs relative to root.",
+  "sourceSha256": {
+    "lib/bindings/xssh/README.md": "4dd9a889bbe403719ef0150ca94554bd065ad966b98e694d14563e04a7ef3d0a",
+    "lib/bindings/xssh/bench/reference.c": "0b563d273d651704a921b6bb8d4e25f5cba02992e5180a324cdc52002efe0612",
+    "lib/bindings/xssh/bench/reference.h": "594459aeabb8446bbdf3b1db984dca455fba330d47608ecbcdfefdb95a7d7bad",
+    "lib/bindings/xssh/bench/rekey.xl": "eb99c509f27e5c359977ac8eeb37df9d6b1a9d56186f536acb553257df46ab97",
+    "lib/bindings/xssh/examples/rekey_budget.xl": "47df1a56d51484fc9a20b25b169cdaaa9f9442ecc9dbc543ceb56f0e593a3fb2",
+    "lib/bindings/xssh/examples/rekey_directions.xl": "cda76806345d056e672648eeffc63bd2a13bf8a897f76eede369db302b2134a2",
+    "lib/bindings/xssh/examples/rekey_request.xl": "13363cc44c1eb886291383fa7cd6e42406b77646b5569391d1db703ea2f750a0",
+    "lib/bindings/xssh/examples/rekey_time.xl": "42ec431258542a41a73cad0a86951d920f6712a615e923fb653b828f11ca3159",
+    "lib/bindings/xssh/include/xlang_xssh_rekey.h": "197d6d3f76e402229adc51a4a6798d2b64e5321ae6fd8f4cd39b8377925b8032",
+    "lib/bindings/xssh/src/rekey.xl": "d129ffba2ad90e6ac4e6287ff7be65e59d50feb5f51419f2b4fdd4a12942afd8",
+    "lib/bindings/xssh/test/rekey_allocations.xl": "955611a9f4b00e03207c78f327807424c40feccb7a87d3521b3de459a73c76d1",
+    "lib/bindings/xssh/test/rekey_clock.xl": "7585686942ff2ed2dc735165adf68b6fbe483e77a44f0cb84c941c2245096930",
+    "lib/bindings/xssh/test/rekey_counters.xl": "beb519fa23d00b60183e14ba2efd967fc240a5efd5dd56e4b2ad658986804cbc",
+    "lib/bindings/xssh/test/rekey_defaults.xl": "96f4dce525642936d5bc570fb0c492a41dca8efaceefec01869cbc5e8a7d489a",
+    "lib/bindings/xssh/test/rekey_invalid.xl": "b0b8dcdb6b23badee018a59cde9a53728bed6f94b768f67df687f13aee3ce1d8",
+    "lib/bindings/xssh/test/rekey_quota.xl": "0c16d2e1971886af1941143a814a2c481924bd70bd7668964f9465f9b4af45b9",
+    "lib/bindings/xssh/test/rekey_resets.xl": "d88fbf078d81119d35898acbd50d552a2311006bf4d83a346fe962b6fd356f12",
+    "lib/bindings/xssh/xlang.package.json": "6d4b3a81c6e56aae02eeaa4987af79bd16ed529b093b43ee4fac581d5655d98b",
+    "tools/check_xssh.py": "38791aec81150c1f92c60d351625c9402aead2187996325537a34b01a4e116ff",
+    "tools/check_xssh_bench.py": "fba3c24952f65d721cb93272150bfdacccefcb30046c952c8c41f1cc03d8b100",
+    "tools/check_xssh_host.py": "e04eeb1c5b88795909daaf4384536c1ebc2fdba373b1beb8e8dc7e8ae9be0304",
+    "tools/check_xssh_rekey.py": "f376c6f6db631b6c9d1b39786e5a6beffdf7d7e440177f87b6d4cd6f85943bbc",
+    "tools/test_check_xssh.py": "50bd1c3f335aa7278864a74b3df49d88d8785b2226bc82b7a357122383189d88"
+  },
+  "windows": {
+    "toolTests": 212,
+    "toolchain": {
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xlc.dll": "aae2b922d5cb0dfe63f4e6e66ce843c4ad61bf8cb07ca70d3af06e831f5f5583",
+      "xl.dll": "5ffdb67c44673e444b49c70e1956ae750e507a70eff0008a3f4a563e2372da3d"
+    },
+    "provider": {
+      "native/static/libxssh_native.a": "412c39f9c260f9980824f74c9c63c9f178aade01fc6a595c6c8a274cc6c26ebe",
+      "native/static/xlang.package.json": "09bae73cf94653193cf470fbb3b063ed1f127ac832069c27da88861c26a8e504",
+      "native/xssh_native.dll": "9e0a9c4ef1adae7f6601e626e46f29e409e419be9a8c8104258b3dad042f8fe5",
+      "upstream.json": "d85700d9ce89f9219f19076d848eb2fd7720c813b0ae2fe20cbd7de962a134c8",
+      "xlang.package.json": "b252d407462c43f5acb0b82a1b594cf3043609dfb2afbd81edfd340740d106b2"
+    },
+    "source": {
+      "cases": 11,
+      "jit": 11,
+      "standalone": 11
+    },
+    "native": {
+      "cases": 12,
+      "jit": 35,
+      "standalone": 34
+    },
+    "fullSource": {
+      "cases": 146,
+      "jit": 146,
+      "standalone": 146
+    },
+    "fullNative": {
+      "cases": 147,
+      "jit": 440,
+      "standalone": 439
+    },
+    "allUpstream": {
+      "suites": [
+        "channel_core",
+        "channel_io",
+        "channel_message",
+        "channel_pty",
+        "channel_request",
+        "channel_state",
+        "channel_window",
+        "channels",
+        "connection_message",
+        "kexinit",
+        "kexinit_random",
+        "packet",
+        "packet_aes_gcm",
+        "packet_codec",
+        "packet_codec_random",
+        "packet_random",
+        "reply_queue",
+        "transport_message",
+        "transport_rekey",
+        "transport_state",
+        "wire"
+      ],
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 42,
+      "standalone": 42
+    },
+    "upstream": {
+      "suites": 1,
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 2,
+      "standalone": 2
+    },
+    "shared": {
+      "cases": [
+        "rekey_clock",
+        "rekey_quota"
+      ],
+      "callsPerVariant": 2,
+      "physicalUnloads": 4
+    },
+    "repeats": {
+      "cases": [
+        "rekey_defaults",
+        "rekey_clock",
+        "rekey_quota",
+        "rekey_counters",
+        "rekey_resets",
+        "rekey_invalid",
+        "rekey_allocations",
+        "rekey_time",
+        "rekey_budget",
+        "rekey_directions",
+        "rekey_request"
+      ],
+      "variants": [
+        "source",
+        "static",
+        "dynamic",
+        "auto"
+      ],
+      "runsPerVariant": 6,
+      "passed": 264
+    },
+    "benchmarks": {
+      "scope": "Looped warm measurements, 9 pairs, 1000 operations each, Windows with concurrent builds. Direct handwritten C in the same image. Allocation figures count XRT allocators only.",
+      "rekey": {
+        "static": {
+          "policy": {
+            "c": {
+              "medianMicroseconds": 0.0043000036384910345,
+              "microsecondsRange": [
+                0.0037999998312443495,
+                0.00449999060947448
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.12759999663103372,
+              "microsecondsRange": [
+                0.12450000212993473,
+                0.13590000162366778
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "init": {
+            "c": {
+              "medianMicroseconds": 0.011399999493733048,
+              "microsecondsRange": [
+                0.010899995686486363,
+                0.012299991794861853
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.19530000281520188,
+              "microsecondsRange": [
+                0.1598999951966107,
+                0.20650000078603625
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "check": {
+            "c": {
+              "medianMicroseconds": 0.011699987226165831,
+              "microsecondsRange": [
+                0.010799994925037026,
+                0.012999997125007212
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.1416000013705343,
+              "microsecondsRange": [
+                0.11590000940486789,
+                0.14869999722577631
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "send": {
+            "c": {
+              "medianMicroseconds": 0.03599999763537198,
+              "microsecondsRange": [
+                0.03390001074876636,
+                0.03940000897273421
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.22700001136399806,
+              "microsecondsRange": [
+                0.16799999866634607,
+                0.2852000034181401
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "receive": {
+            "c": {
+              "medianMicroseconds": 0.037699996028095484,
+              "microsecondsRange": [
+                0.03159999323543161,
+                0.03980001201853156
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.21699999342672527,
+              "microsecondsRange": [
+                0.18570000247564167,
+                0.24330000451300293
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "reset": {
+            "c": {
+              "medianMicroseconds": 0.02169999061152339,
+              "microsecondsRange": [
+                0.01889999839477241,
+                0.022899999748915434
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.23400000645779073,
+              "microsecondsRange": [
+                0.21490000654011965,
+                0.26899999647866935
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          }
+        },
+        "dynamic": {
+          "policy": {
+            "c": {
+              "medianMicroseconds": 0.006200003554113209,
+              "microsecondsRange": [
+                0.006100002792663872,
+                0.006599992047995329
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.11760000779759139,
+              "microsecondsRange": [
+                0.10099999781232327,
+                0.12650000280700624
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "init": {
+            "c": {
+              "medianMicroseconds": 0.01200000406242907,
+              "microsecondsRange": [
+                0.011599986464716494,
+                0.012499993317760527
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.17830000433605164,
+              "microsecondsRange": [
+                0.14430000737775117,
+                0.19570000586099923
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "check": {
+            "c": {
+              "medianMicroseconds": 0.01270000939257443,
+              "microsecondsRange": [
+                0.011600001016631722,
+                0.013299999409355223
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.12440000136848539,
+              "microsecondsRange": [
+                0.11320000339765102,
+                0.20909999147988856
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "send": {
+            "c": {
+              "medianMicroseconds": 0.03819999983534217,
+              "microsecondsRange": [
+                0.02990000939462334,
+                0.04100000660400838
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.20419999782461673,
+              "microsecondsRange": [
+                0.17239998851437122,
+                0.2406999992672354
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "receive": {
+            "c": {
+              "medianMicroseconds": 0.03809999907389283,
+              "microsecondsRange": [
+                0.030700000934302807,
+                0.040400002035312355
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.23430000874213874,
+              "microsecondsRange": [
+                0.22399998852051795,
+                0.2406000130577013
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "reset": {
+            "c": {
+              "medianMicroseconds": 0.02300000051036477,
+              "microsecondsRange": [
+                0.02099999983329326,
+                0.023800006601959467
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.23639999562874436,
+              "microsecondsRange": [
+                0.218400004087016,
+                0.25249998725485057
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          }
+        }
+      }
+    },
+    "suite": {
+      "xlFiles": {
+        "examples": 539,
+        "test": 791,
+        "bench": 142,
+        "src": 147
+      },
+      "checkedExamples": 539,
+      "sampleJitAndStandalone": 25
+    }
+  },
+  "bindings": {
+    "functions": 256,
+    "unmapped": 330,
+    "constants": 190,
+    "overloads": 409,
+    "records": [
+      "xsshaesgcm",
+      "xsshchanneladjust",
+      "xsshchannelconfirmation",
+      "xsshchannelcore",
+      "xsshchannelcorephase",
+      "xsshchanneldata",
+      "xsshchannelenv",
+      "xsshchannelexitsignal",
+      "xsshchannelextendeddata",
+      "xsshchannelioconfig",
+      "xsshchanneliopending",
+      "xsshchanneliostream",
+      "xsshchannelopen",
+      "xsshchannelopenfailure",
+      "xsshchannelpty",
+      "xsshchannelrequest",
+      "xsshchannelsconfig",
+      "xsshchannelstate",
+      "xsshchannelwindow",
+      "xsshchannelwindowchange",
+      "xsshcode",
+      "xsshdebug",
+      "xsshdisconnect",
+      "xsshdisconnectreason",
+      "xsshextension",
+      "xsshextinfo",
+      "xsshglobalrequest",
+      "xsshignore",
+      "xsshkexfeatures",
+      "xsshkexinit",
+      "xsshkexinitconfig",
+      "xsshkexnegotiation",
+      "xsshpacketcodec",
+      "xsshpacketmode",
+      "xsshpacketneed",
+      "xsshpacketview",
+      "xsshreader",
+      "xsshrekeycounter",
+      "xsshrekeydecision",
+      "xsshrekeypolicy",
+      "xsshrekeystate",
+      "xsshrole",
+      "xsshservice",
+      "xsshterminalmode",
+      "xsshterminalmodes",
+      "xsshtransportaction",
+      "xsshtransportdirection",
+      "xsshtransportkexrules",
+      "xsshtransportphase",
+      "xsshtransportstate",
+      "xsshwriter"
+    ]
+  },
+  "linux": {
+    "tools": [
+      "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "c3f8839c3015a8a3adf89612b5936d29adea86140cf3fee75d120e0c61d42809",
+      "a8eb4817c49f1d6423f61d932df32b60067c13d8ec485dc948af6ffae67f7dd3"
+    ],
+    "providerManifestSha256": "be871d3de26acf2c5fdfea59b625f8c85ea0485861f3f78bedabb43800997e65",
+    "cases": {
+      "source/rekey_clock": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "882ea507e6ebf13c41bf2a357c504ea2cc0b26488e26d7076c876425d51cab85"
+      },
+      "source/rekey_defaults": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "398e9b1f9e7868b3781eea9da7890f01bce82a0f0aecf914448292c4f1ed33bb"
+      },
+      "source/rekey_quota": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "1c994f10deba27db143c4cceb5f41261042a19d13a4a6fa77cdbd0a0f4a22f00"
+      },
+      "source/rekey_counters": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "b1cbac8a01e5cfe5b3de0a2c7c4817d0fe1bf9da0beffc79b0a9b994a36daf3a"
+      },
+      "source/rekey_resets": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "4326f8a7aae74431945c35cce227c3ac693a8e8892dbc419421949145761672f"
+      },
+      "source/rekey_invalid": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "7382e1484961036755580fd3ea55f7fc65477a117844a515f730f58c2c4edd72"
+      },
+      "source/rekey_allocations": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "80f4d1be966e70fbb78814dbcfdaa7d2dc45b21ef05a6905adba64432a06cd23"
+      },
+      "source/rekey_time": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "78a90dc56992019941c3f699a4e27a1111b0cfaffc8cdb5a1789bb51e4fd2e17"
+      },
+      "source/rekey_budget": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "ee91c07702527102500479517f8350a83034b9ed1c745a65acef2b2de5dccc07"
+      },
+      "source/rekey_directions": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "32ca0805300449b2db75ca270471c0aedf840367e6b7ba9db6bc82b9fdb81f8e"
+      },
+      "source/rekey_request": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "0bc128ae54c8ee39a5c31b8ecf47339c158be2276be987620d84876914e4445b"
+      },
+      "native/rekey_clock": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "8a11b7c7ac34082574113f106ca5868ee82771d77de485dad78b650fa45da952"
+      },
+      "native/rekey_defaults": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "c7b9e801fe5e5d49c30a4c6e3f6fc1c7d782ed960b07e51c0df7789dce8cd5b3"
+      },
+      "native/rekey_quota": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "db1744d0063d832013947ec2160861c7928ca182d3d5572fbce402f22703871c"
+      },
+      "native/rekey_counters": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "76ddd719c4d4534f56e687e115b2a28767b0ef8e849778f9ddffeb20f3a7c15d"
+      },
+      "native/rekey_resets": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "90f3c462c8fc259e6ed75d2b9a3fd6a5d56d6a6880833c52c56251c1e5a2ca34"
+      },
+      "native/rekey_invalid": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "446a25bded39dd49a06b91af81ebb8f3ad90b772b7c428c5ad0617fad0d05be7"
+      },
+      "native/rekey_allocations": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "d1465689499f49734f183586f836b15e716a7d24e77c0e477ec5e54f2cc7007d"
+      },
+      "native/rekey_time": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "08422875a1cb1f4c27f00ac3803be16eeb4e97dbb05b08079091ce4ef7afa3cb"
+      },
+      "native/rekey_budget": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "f393d5da7a89631da1b433d425dc146cc2bb264ea504a887f63d26f4fefba4c7"
+      },
+      "native/native_binding_contract": {
+        "jit": 2,
+        "standalone": 1,
+        "reportSha256": "464fcd2f2c8bb34ace3cbbfd83e84a291bed48f08db71dafb22130b908f7ed80"
+      },
+      "native/rekey_directions": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "5b909124b3ba64f28fcce096f92d58248c1829c01463d933f5ed48b7c4e149e8"
+      },
+      "native/rekey_request": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "f329b237d797dfd7b816990f2b77056dcb510997341953ca01a69d639d9d0bf8"
+      }
+    },
+    "qualified": {
+      "jit": 46,
+      "standalone": 45
+    },
+    "shared": {
+      "physicalUnloads": 4,
+      "callsPerVariant": 2,
+      "reportSha256": {
+        "rekey_clock": "58c88ed0e9f188ff0c13117f3ed451e5f1afc8705e710a4f37f3fde520756fb3",
+        "rekey_quota": "5a1cac9ae10ad8ce847f6fd4b32b3af4b4fc60044cb29303935472e8ac5c4da1"
+      }
+    }
+  },
+  "evidenceSha256": {
+    "qualify13.py": "5d9178f0e622907a5160bfa74c4d51418ca08731974598935b805c7ee99c3698",
+    "repeat13.py": "851feadea66b6ebee3a751853b0cabcc4f7ebfbfea24af4c0a5357f09ee7ff72",
+    "stage13.py": "b36075634ed9ce486e63cfe47ab98572a2c362eb4458295fbe339a1a550f7898",
+    "v13-bench-dynamic-rekey.log": "b09b05f4bf8c34634944eebac43a6a86114bd97c66e2858c60c1928caba5e531",
+    "v13-bench-static-rekey.log": "5eafb8d6e4c749a42ecefd7f8cc99c3801338730687d33af682c4526448a0a37",
+    "v13-host.log": "3b2a777412b6a0060ec5282fb071bb0244f0786ca71c1dc3149229e5e776313c",
+    "v13-native.log": "08174d7f47ededd05f9af4e6b1250c49b02c62fcfe1f05cd7bf2acd78fa1abb5",
+    "v13-shared.log": "05ed92ee25280ab583bd4b0142e04ffb87d3a6fceae1a54585574b54d5ff9d4f",
+    "v13-source.log": "c780780d5b13887ea1ab7b03658a577b3c1efda61f9f327fb6ab48f023a423ef",
+    "v13-stage.log": "e601a177a64bf10669bc7273be1950592a9dc89733cc91795db2bc57115a298e",
+    "v13-test.log": "a9258db355addef4bde24a85a2b4c0bec776f3d52412c436eb5d5ce387aa384c",
+    "v13/all-host.log": "776477a4cca99143b2866ee32cb5adf979ee26beb51fdbc441d9d8d4f0e45a9b",
+    "v13/all-host/report.json": "ac52346727d57b336a0e898fb951051ae7f6078a8512f46c81a37746bcc2fe98",
+    "v13/all-native.log": "3c382a526ad1eed1d47c12f8a4cd93f52007d84000e6b005db879b90434a901a",
+    "v13/all-native/audit/report.json": "2e2b0f74ac65954ae090f3b8de36c62cc9927e19c30627e6d73612a84693f921",
+    "v13/all-native/runs/report.json": "057ade618aaad949ce46aa95e032ed00a73800e3d09ea03693bf592e5b52cc52",
+    "v13/all-source.log": "ae38e0638fe69686fc538321d1593fa3dfabbba0937f37d2e5c7bca8a243b76a",
+    "v13/all-source/audit/report.json": "2e2b0f74ac65954ae090f3b8de36c62cc9927e19c30627e6d73612a84693f921",
+    "v13/all-source/runs/report.json": "5905cdba22da5fa6341814ede81688d2edaed696e5f7610eeef9e5c9f3c420b9",
+    "v13/bench/rekey/dynamic/check/report.json": "5a5311597a04d8c95187f9834aaa3c1767b02f4d48e138563bdb4f7ce23857ae",
+    "v13/bench/rekey/dynamic/check/samples.jsonl": "99066b41a610d97ecc01aa8849a4a68b43765d8a46dc3bdc69492184557b482f",
+    "v13/bench/rekey/dynamic/init/report.json": "13a1fef79a9ed69d0a99c5aa615ef0ed90b895034082eaef664f384567f6bf3b",
+    "v13/bench/rekey/dynamic/init/samples.jsonl": "4c051b62cf59e0be5c89a0640f1f4ccdc3c866695bcb530b6aaebc7339e180b2",
+    "v13/bench/rekey/dynamic/inputs.json": "f79b9104d3da9299a5a02101e33c2d2ba036f75f7fec4434b2b6a66b28a5d087",
+    "v13/bench/rekey/dynamic/policy/report.json": "541086753d155ac6ee63bdad03fd27ecf753472142e51259a5a152cab0e965b7",
+    "v13/bench/rekey/dynamic/policy/samples.jsonl": "4a72185b8e8ca3d5bc408ce702b791a5d7c2d369f1ae3c23b25ff1b716879799",
+    "v13/bench/rekey/dynamic/receive/report.json": "9484c251b34545fdbdb0e9cc7c46166ef51706d4054abce9e2e379083fb1bc8a",
+    "v13/bench/rekey/dynamic/receive/samples.jsonl": "306a041768468de9dd56fc5e930d8390496bff1544e6ff495ea087f193979fd8",
+    "v13/bench/rekey/dynamic/reset/report.json": "5f3a6fcdac1f1e00c97fd0d018cfc5ce24f478c12efeda7c38b63858f46bab2f",
+    "v13/bench/rekey/dynamic/reset/samples.jsonl": "e8ff2f2e04bd330bd6afdcd63f7c3076e30ddda252e0c7f8f756dae72d634482",
+    "v13/bench/rekey/dynamic/send/report.json": "860fd6c1631736ee9f2bca987ace5c06c70a6eb080a632a84ac53a26f9e8b17a",
+    "v13/bench/rekey/dynamic/send/samples.jsonl": "7b9f2cd4ed9aee282b200b361206874293853ab8296196aa0bfdc850e02c729b",
+    "v13/bench/rekey/static/check/report.json": "43b93fdfecd993ee2930968863158aca3beb56689a7391ff65c7f757e608e19f",
+    "v13/bench/rekey/static/check/samples.jsonl": "0d5029097eadf6e92f461d50a2914a541c316536b41c74a8b8f9003fc26661eb",
+    "v13/bench/rekey/static/init/report.json": "560308f538c95269668285d0c27f2ae1e94cb0cd8f7ec4220c06bec0bf89d64b",
+    "v13/bench/rekey/static/init/samples.jsonl": "1ed3416f7e669b7284756b70e26080757bff06c13dd549c504d728324317279c",
+    "v13/bench/rekey/static/inputs.json": "998036ac2db6c7ceb8e3b30fffc8050ecb57ac619684d9cbd3eea93beff0d832",
+    "v13/bench/rekey/static/policy/report.json": "7a3cc8068e7df08018b065ad0ac60abede88b0cb9b47c34dacbd32dc2ef9a09e",
+    "v13/bench/rekey/static/policy/samples.jsonl": "1b23c5dd18c5b227575dcfd1b49c223d8acbcf048375d3546c906a4763ab8dc0",
+    "v13/bench/rekey/static/receive/report.json": "54db769145e939e92e7ec485c808045815a5ac68b190e849042e7087ffd5e475",
+    "v13/bench/rekey/static/receive/samples.jsonl": "f0c9a360cd612f21155df0e6edbc18d271e32e5713c3ec6d6aa272659568acba",
+    "v13/bench/rekey/static/reset/report.json": "fef7e05a3f011cd10cb7f0e56aa72f3bdeb7317404c558178c2364738c8ccf9c",
+    "v13/bench/rekey/static/reset/samples.jsonl": "ed1399f3672580136bb70a5ce8585315f3a7763f6436113fdd508e0b44fbed68",
+    "v13/bench/rekey/static/send/report.json": "4efd43c8c09d66d1408adb4bb2d721e854bbab3a63da30fca032dcfd47112169",
+    "v13/bench/rekey/static/send/samples.jsonl": "930a114e92354a6234288c40a563cd0f4e2df805bc15fba0923e75722f5e8ca8",
+    "v13/final-examples.log": "580cea9896e799fea88227465460b242b06d40194f206f1e6143fcd8f533c771",
+    "v13/final-packages/report.json": "7c5264f739e8ccc080d783752d8f774f2af7919cdaf42b1a23e19458198497ff",
+    "v13/final-samples.log": "23ab19fc211124d8f9dca9c7e5d3a61ce13159847a4218f362139338ee3d3983",
+    "v13/final-samples/report.json": "3a05b5d71ad2ac1e1341585d7dfe428909bc10fab2066f0023c39af12bfde6fa",
+    "v13/host/report.json": "2780f0963ad1b2d2adef570f2eb5efdc23a7dff39c0d9e8619707164f877b7a2",
+    "v13/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v13/linux/image.py": "8c87958b91280f1c53f49892ff59888182490dd1e40d55e1024993622b48288a",
+    "v13/linux/qualify.py": "9073258fdbcfdd272d4dd1e58e1be3f348b96a90ffca389f01be71f2b21eaab8",
+    "v13/linux/vm.log": "fc08649c7425c0b012ff952159b14c8c3fcfc49039d2d0ff99d5722cfb19f656",
+    "v13/native/report.json": "9a3a1724c92c7f8bf1d3ccfb75c89aa337247f053502a90921043046b35b0a0c",
+    "v13/repeat.log": "bebaccc7b99e1dee2db14f8571f7372ee6d71cb1c265067fee66720171b06d03",
+    "v13/shared/rekey_clock/report.json": "4c979c9915835f374efbaa167625f9507f4a76ece5421f630f1fd1b9a76c42e0",
+    "v13/shared/rekey_quota/report.json": "cdf61ed0785c14f34ccd6526349e4beaded0a4c5af813081c842f3d49f62747e",
+    "v13/source/report.json": "e2dd34728ebeaad8fac1a0b60722c44e4c137e86d28f23e4780441d24d2d3d8f",
+    "v13/stage/audit/report.json": "2e2b0f74ac65954ae090f3b8de36c62cc9927e19c30627e6d73612a84693f921"
+  },
+  "limits": [
+    "Windows timing, original upstream suites and repeats. Linux selected rekey policy cases.",
+    "Only offline data. XRT allocation counters. No zero overhead claim or runtime delivery."
+  ]
+}
