@@ -1,0 +1,22 @@
+import mailprobe as probe
+
+func main(...) as int
+    assert probe.has("__xrtNetConnect") and probe.has("__xrtNetStreamRecv") and probe.has("__xrtNetStreamWait")
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto resolver = NetResolver()
+        try
+            auto result = probe.loopback(engine, resolver, c_ushort(@PORT@))
+            println("transport", result)
+            assert result == 0
+        finally
+            resolver.close()
+            assert resolver.wait(5000)
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

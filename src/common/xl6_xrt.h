@@ -13,4 +13,29 @@
 XRT_API xtime __xrtNowWithSubMs(uint32* pSubNs);
 XRT_API xwaitresult __xrtEventWaiterWaitUntil(xeventwaiter* pWaiter, double iDeadline);
 
+/* Absolute-deadline operations used by the matched XMail transport. */
+XRT_API xnetstream* __xrtNetConnect(
+	xnetengine* pEngine,
+	xnetresolver* pResolver,
+	cstr sHost,
+	uint16 iPort,
+	const xnetdialconfig* pConfig,
+	const xnetstreamevents* pStreamEvents,
+	ptr pStreamData,
+	double iDeadline,
+	xcancel* pCancel
+);
+XRT_API xnetbytes* __xrtNetStreamRecv(
+	xnetstream* pStream,
+	size_t iMaxBytes,
+	double iDeadline,
+	xcancel* pCancel
+);
+XRT_API bool __xrtNetStreamWait(
+	xnetstream* pStream,
+	xnetstreamwait Wait,
+	double iDeadline,
+	xcancel* pCancel
+);
+
 #endif

@@ -145,7 +145,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[2026-12-19 联合检查](#2026-12-19-联合检查)包括 25 个源码包、469 个范例的语言检查和每包一个范例的实际运行。
+[联合检查](#2026-12-19-联合检查)后，邮件四库新增 7 个范例。[宿主更新后的复验](#2026-12-19-邮件传输宿主)覆盖 25 个源码包，检查了各包范例目录里的 476 个 `.xl` 文件，并从每个包选取一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -162,10 +162,10 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | `xws-client` | `xws`, `xhttp-client` | 原生候选覆盖 17 个入口。语言层执行 URL 和自定义请求的 WS/WSS 握手、消息回调、取消与连接和响应移交。其余 Future 和握手检查接口继续推进。 [握手候选回执](../dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json) |
 | 2 | `xws-group` | `xws` | 双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。三项共享引用入口及下游模块退役继续验收。 [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
 | 2 | `xws-server` | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，12 个已有完整候选映射，2 个仍有范围限制。Future 暂未接入消息事件，`hasConnection` 仅报告连接是否可取。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
-| 3 | `xmail` | | Windows 和 Linux 离线候选导出 87 个原生函数，xlang 已映射 89 个公开函数中的 65 个，含 16 个教学示例。剩余 22 个外部缓冲区写入和 2 个网络配置函数。[回执](../dev/release-materials/provenance/xrt-xmail-compose-candidate-20261214.json) |
-| 3 | `ximap` | `xmail` | Windows 和 Linux 离线候选提供 36 个原生函数，已映射 33/101 个，含 11 个教学示例。3 个外部缓冲区写入函数与 65 个客户端等接口待接入。[数据与正文回执](../dev/release-materials/provenance/xrt-ximap-data-candidate-20261215.json) |
-| 3 | `xpop3` | `xmail` | Windows 和 Linux 离线候选提供 9 个原生函数，已映射 8/47 个，含 4 个教学示例。外部缓冲区写入和 38 个客户端等接口待接入。[离线回执](../dev/release-materials/provenance/xrt-xpop3-wire-candidate-20261215.json) |
-| 3 | `xsmtp` | `xmail` | Windows 和 Linux 离线候选提供 9 个原生函数，已映射 8/43 个，含 4 个教学示例。外部缓冲区写入和 34 个客户端等接口待接入。[离线回执](../dev/release-materials/provenance/xrt-xsmtp-wire-candidate-20261215.json) |
+| 3 | `xmail` | | 离线候选映射 87/89 个函数，含 19 个范例。22 个缓冲区写入接口已接入，剩余网络配置初始化与校验。[传输宿主已验证](#2026-12-19-邮件传输宿主) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
+| 3 | `ximap` | `xmail` | 离线候选映射 36/101 个函数，含 13 个范例。已支持写入命令、引号字符串和解码结果。客户端等 65 个接口待接入。[写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
+| 3 | `xpop3` | `xmail` | 离线候选映射 9/47 个函数，含 5 个范例。已支持复用缓冲区写入命令。客户端等 38 个接口待接入。[写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
+| 3 | `xsmtp` | `xmail` | 离线候选映射 9/43 个函数，含 5 个范例。已支持复用缓冲区写入命令。客户端等 34 个接口待接入。[写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 4 | `xcron` | | 已映射 16/16 个函数，含 7 个调度器入口和 9 个教学范例。Windows 源码、静态和动态包及 Linux 虚拟机源码验证通过。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧 `crontab` 时区和描述能力待迁移 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。工作线程回调退出问题、旧包退役和正式交付待解决。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
@@ -405,7 +405,7 @@ Windows 六组对照分别测量读取片段长度、逐片复制、暂停后恢
 
 `Tree.parse` 由 XRT 复制原始报文并管理所有节点。`Part` 子视图会保活整棵树，树显式关闭后原有节点和别名均不可再读。只在调用方索取字节时复制对应片段。已验证中文分段文件名、二进制附件、转发邮件、空正文、六种解析预算、三种显式兼容标志及分配失败回滚。[嵌套附件测试](../lib/bindings/xmail/test/tree_contract.xl) · [错误和堆检查](../lib/bindings/xmail/test/tree_failures.xl)
 
-[邮件四库检查工具](../tools/check_xmail_products.py)按上游声明复核 280 个函数、99 个结构或枚举、316 个字段、4 个别名、1 个回调、115 个枚举值和 98 个宏。工具将完整产品编译成独立目标文件以便检查依赖。完整的邮件传输代码使用 `__xrtNetConnect`、`__xrtNetStreamRecv` 和 `__xrtNetStreamWait`，当前宿主符号表没有提供这三个接收绝对截止时间的函数。协议库还需要共享邮件内部接口。旧组合包的消息树、组装、解析和协议客户端仍在使用原入口，本候选没有覆盖发布目录。
+[邮件四库检查工具](../tools/check_xmail_products.py)按上游声明复核 280 个函数、99 个结构或枚举、316 个字段、4 个别名、1 个回调、115 个枚举值和 98 个宏。工具将完整产品编译成独立目标文件以便检查依赖。完整的邮件传输代码使用 `__xrtNetConnect`、`__xrtNetStreamRecv` 和 `__xrtNetStreamWait`，12 月 14 日的宿主符号表没有提供这三个接收绝对截止时间的函数。[12 月 19 日已修复并复验](#2026-12-19-邮件传输宿主)。协议库还需要共享邮件内部接口。旧组合包的消息树、组装、解析和协议客户端仍在使用原入口，本候选没有覆盖发布目录。
 
 [双平台复现](../dev/extlibs/xrt-integration/xmail-transport-link-20261214/README.md)确认上游公开头缺少这三处声明。加入同版内部声明并合并四库目标文件后，89 个 XRT 导入中仍有这三项未登记。Windows 的 `xl.dll` 和 Linux 的 `libxl.so` 都导出它们，但两端 JIT 与独立 AOT 的扩展查询均返回空。此项只验证声明、导入和查询，未收发邮件。[链接诊断回执](../dev/release-materials/provenance/xrt-xmail-transport-link-20261214.json)
 
@@ -2939,3 +2939,44 @@ XMQTT 原生包单独安装在 `mqttwin4`。本机 GCC 15.2 为静态归档生�
 Windows 原生包的 22 个附加课程文件中，21 个程序通过 JIT 和静态 AOT，输出一致。`ws_loopback_peer.xl` 是辅助模块，只检查语言和在范例中的使用。TCP 转发还通过动态 AOT。日志工作线程覆盖自动、静态和动态独立程序，以及静态和动态两种下游共享模块。JIT 使用动态库，强制静态 JIT 仍按预期拒绝需要加载器处理的线程局部存储。
 
 下一步继续推进 XSSH、邮件和 HTTP 的语言层缺口，复验 Linux 原生变体和跨回调生命周期，完成逐库成本对照与旧包迁移。上述结果不能替代 25 库的最终双平台验收。
+
+## 2026-12-19 邮件四库写入调用方缓冲区
+
+[候选回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json)记录了四库映射、实际受测文件、宿主、原生包、测试报告和性能样本的哈希。上游为 `cf0573f9`。本次增加 27 个公开函数的语言映射，四库合计从 114/280 增至 141/280（50.4%）。42 个范例均可在离线环境运行。
+
+- XMAIL 增加 22 个写入入口。示例覆盖[附件缓冲区复用](../lib/bindings/xmail/examples/reuse_attachment_buffer.xl)、[合并文件名](../lib/bindings/xmail/examples/write_filename.xl)和[短写后重试](../lib/bindings/xmail/examples/retry_short_write.xl)。
+- XIMAP 增加 3 个入口，示例演示[写入命令](../lib/bindings/ximap/examples/write_command.xl)和[还原邮箱名](../lib/bindings/ximap/examples/unquote_mailbox.xl)。[POP3](../lib/bindings/xpop3/examples/write_command.xl) 和 [SMTP](../lib/bindings/xsmtp/examples/write_command.xl) 各新增 1 个命令写入入口。
+
+省略输出缓冲区只查询长度。写入使用 `Buffer.length` 作为可写上限。文本额外预留一个结尾零字节，二进制结果按长度分配。调用方可传入 `xmail.WriteReport`。原生写入函数返回时，先保存状态和有效长度，再由语言层抛出原始错误。格式错误未给出长度时，`hasSize` 为假。调用在进入原生函数前失败时报告不会更新。报告不持有输入和输出，关闭后别名失效。详见[使用说明](../lib/bindings/xmail/README.md)、[容量边界](../lib/bindings/xmail/test/write_buffer.xl)和[故障注入与重试](../lib/bindings/xmail/test/write_report.xl)。
+
+| 平台和范围 | 用例 | JIT | 独立 AOT |
+| --- | ---: | ---: | ---: |
+| Windows x64 四库源码 | 90 | 90 | 90 |
+| Windows x64 四库原生包 | 94 | 278 | 274 |
+| Linux x64 写入专项源码 | 13 | 13 | 13 |
+| Linux x64 写入专项原生包 | 17 | 47 | 43 |
+
+普通原生用例覆盖自动、静态和动态三种选择。四项额外用例验证拒绝错误的 ABI 和符号，每项运行两种 JIT 和一种动态 AOT。Windows 还检查了 5 个用例的静态与动态共享模块，每个调用两次，10 个模块均实际卸载。Linux 在无外网的 QEMU 客户机中使用 Debian GCC 12.2 构建原生包。首轮缺少 `libxl.so`，补齐匹配运行库后 30 项通过。Linux 尚未重跑四库全套用例和共享模块。Windows 联合复验覆盖 25 包、476 个范例目录文件（含辅助源文件）的 `xl check`，每包各选 1 个程序运行 JIT 和独立 AOT。
+
+Windows 写入性能对照使用四库 `bench/write.xl` 和手写 C，分别运行静态、动态两种链接。每组交替先后顺序运行 9 对进程，首次调用后重复 1,000 次。表中为各组预热后单次调用中位数的范围，单位为微秒。
+
+| 场景 | C | xlang |
+| --- | ---: | ---: |
+| 查询所需长度 | 0.0125–0.0470 | 1.1723–2.1315 |
+| 复用输出缓冲区 | 0.0346–0.0966 | 2.2543–3.2862 |
+
+16 组首次及预热调用的 XRT 分配计数均为零，不含准备工作。计时期间还有其他任务运行，结果用于定位开销。隔离实验中，为省略报告的 POP3 调用单设入口后，静态查询从 1.1904 降至 0.8861 微秒，动态从 1.1723 降至 0.9586 微秒。该实验尚未合入。仍需降低调用耗时并补测 Linux。
+
+本轮原生包未启用联网。隔离生成的 4,055 个宿主符号通过声明检查，对 448 个模块根的预处理确认 `__xrtNetConnect` 属于 `XRT_MODULE_NET_TCP_DIAL_SYNC`，`__xrtNetStreamRecv` 和 `__xrtNetStreamWait` 属于 `XRT_MODULE_NET_TCP_SYNC`。下节记录匹配宿主的构建和验证。
+
+## 2026-12-19 邮件传输宿主
+
+[双平台回执](../dev/release-materials/provenance/xrt-mail-transport-host-candidate-20261219.json) · [复验命令和错误定位](../dev/extlibs/xrt-integration/xmail-transport-20261219/README.md) · [检查脚本](../tools/check_xmail_transport.py)
+
+在编译器中登记上述 3 个接收绝对截止时间的入口。生成符号表前核对 XRT 原型，独立程序按实际启用的同步 TCP 模块提供函数。四库完整目标文件检查中，缺失宿主符号从 3 个降为 0 个。Windows 的 `xl.dll`、`xlc.dll` 和 Linux 的 `libxl.so`、`libxlc.so` 均逐项验证 4,055 个导出。Linux 在 QEMU 客户机中只启用回环接口。交叉编译 TCC 时缺少生成头 `tccdefs_.h`，核对 TCC 源码一致后沿用同版生成头，重新构建成功。
+
+[原查询程序](../dev/extlibs/xrt-integration/xmail-transport-link-20261214/main.xl)在旧 Windows 候选上查询三项均返回假。新宿主在 Windows 和 Linux 上的 JIT、独立 AOT 均返回真，未知符号仍查询失败。两端还各运行了一次 JIT 和一次独立程序的真实回环收发。使用内置 `NetEngine` 和 `NetResolver`，先检查无效端口与已过期的截止时间，再分段接收欢迎语，发送 `EHLO test`，核对回复和对端收到的字节，关闭并等待资源退出。通信限定在本机明文 TCP。
+
+新 Windows 宿主重新检查 25 包范例，476/476 个文件通过 `xl check`。每包选取 1 个范例，25/25 均通过 JIT 和独立 AOT。按 `lib/bindings/<包名>` 下各目录递归统计，25 包现有 476 个范例、692 个测试、123 个性能对照和 129 个语言绑定 `.xl` 文件。文件数包含共用代码，不等于实测程序数。
+
+本轮宿主验证使用测试专用的原生适配代码。尚未将网络配置或联网客户端计入语言映射。下一步要接入网络配置、连接与关闭过程，复验引擎和解析器的借用期、TLS 与取消行为，再迁移旧组合包。以上候选均未覆盖 `release/` 运行目录。

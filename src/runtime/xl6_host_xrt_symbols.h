@@ -7,8 +7,15 @@ XL6_HOST_XRT_SYMBOL(__xrtEventWaiterWaitUntil)
 XL6_HOST_XRT_SYMBOL(__xrtFutureWaitUntil)
 XL6_HOST_XRT_SYMBOL(__xrtFutureWaitUntilCancel)
 #endif
+#if defined(XRT_FEATURE_NET_TCP_DIAL_SYNC)
+XL6_HOST_XRT_SYMBOL(__xrtNetConnect)
+#endif
 #if defined(XRT_FEATURE_NET_ENGINE)
 XL6_HOST_XRT_SYMBOL(__xrtNetEngineSchedule)
+#endif
+#if defined(XRT_FEATURE_NET_TCP_SYNC)
+XL6_HOST_XRT_SYMBOL(__xrtNetStreamRecv)
+XL6_HOST_XRT_SYMBOL(__xrtNetStreamWait)
 #endif
 #if defined(XRT_FEATURE_TIME)
 XL6_HOST_XRT_SYMBOL(__xrtNowWithSubMs)

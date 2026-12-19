@@ -1,0 +1,347 @@
+{
+  "date": "2026-12-19",
+  "scope": "Host symbols, ABI and direct plain XMail transport regression only. No new language API or protocol client credit. Isolated non-release builds.",
+  "published": false,
+  "xrtRevision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "xlangHeadAtReview": "fd1e819b3c305cf587c4a194478d641bda14e6db",
+  "workingTreeChanges": true,
+  "moduleOwnership": {
+    "__xrtNetConnect": [
+      "XRT_MODULE_NET_TCP_DIAL_SYNC"
+    ],
+    "__xrtNetStreamRecv": [
+      "XRT_MODULE_NET_TCP_SYNC"
+    ],
+    "__xrtNetStreamWait": [
+      "XRT_MODULE_NET_TCP_SYNC"
+    ]
+  },
+  "symbols": 4055,
+  "featureRoots": 448,
+  "allMailProductObjectsMissingHostSymbols": {
+    "ximap": [],
+    "xmail": [],
+    "xpop3": [],
+    "xsmtp": []
+  },
+  "tests": 41,
+  "inputSha256": {
+    "dev/extlibs/xrt-integration/xmail-transport-20261219/mailprobe/include/mail_probe.h": "395fb73dde59930454cdb6b09945a914fec1504b8471b32e9013d622893bd83e",
+    "dev/extlibs/xrt-integration/xmail-transport-20261219/mailprobe/native/probe.c": "32675e3ca85110e5f17d825efcc1b2ab124e86508ecf19d7bbc66b6355e13a94",
+    "dev/extlibs/xrt-integration/xmail-transport-20261219/mailprobe/src/check.xl": "253af8c7f951086009038b8ea58e3d05d5d42fdaa38f3de44789fd4231a46231",
+    "dev/extlibs/xrt-integration/xmail-transport-20261219/mailprobe/xlang.package.json": "cf1d084dcc8ee55d83fdf92f2b6202c135fd125965861763438f452cd4b87a9c",
+    "dev/extlibs/xrt-integration/xmail-transport-20261219/main.xl.in": "3124ea14129f27a7a481d894512d33eaa67dd031dbb8a249c0dd5fd1dabade18",
+    "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/include/mail_probe.h": "9b93d3688dc76a9c2e5018186363ac607c91637cc147d8384f466ceee60f82c2",
+    "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/src/check.xl": "4a9c5524f8477c6ce95c36ff6803915154537605fe902969ab1dd79c8e4109ec",
+    "dev/extlibs/xrt-integration/xmail-transport-link-20261214/mailprobe/xlang.package.json": "719203278ae4feb7aa2a135280cf27174f81d5039dbb09d1034bd6b98868874b",
+    "dev/extlibs/xrt-integration/xmail-transport-link-20261214/main.xl": "64164427fcf0a519810bb73e77f8f73efaa2cea232d1447c445419182e34fcd5",
+    "lib/bindings/xmail/vendor/xmail.h": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+    "src/api/xl_xrt_symbols.inc": "96d3211a1709f5e842c335d67734053c82aeb72eb846cf33ae52d8858689198f",
+    "src/common/xl6_xrt.h": "535fa6291ad12e382c1b0b6ff8357ff77c6bed0b4de74e6934b2e62151ca9c45",
+    "src/compile/xl6_artifact_native_symbols.inc": "1426ad37774d865c3164dd06b4f74368626f648d30944fdd366303a81fc65f78",
+    "src/runtime/xl6_host_xrt_symbols.h": "1b661f2eced02506ba36a59f456c51f3f46b27d9c24e1ceb07bacfb3f30bcb96",
+    "tools/check_xmail_transport.py": "b571396d4f87dceee48b0f1f5203f6412b28ed0e1f0e8740d2535e61567c907f",
+    "tools/check_xrt_exports.py": "a01227d06aacb170e5fa2f082b47a344c812b86c2ac35ba3b3ddfefb5dd0bd16",
+    "tools/gen_host_xrt_catalog.py": "c96e94e04a15aa0aa9625119ef991b5d3d5ab955b9c95c81ae7df61968ef9287",
+    "tools/gen_xrt_linkage_catalog.py": "eb5781c91c354a652d808a20719f3c0fd8e11302cd9975101c497ef9aff6656b",
+    "tools/gen_xrt_symbol_table.py": "f97f72384a3519403e1ad3592764d306132c2edaf8afa556a38313973f07c7fe",
+    "tools/test_check_xmail_transport.py": "43855ec960582204c904f0bb72ec8adc276da1679c17773999a88972978389a5"
+  },
+  "isolatedCompilerSourceSha256": {
+    "src/common/xl6_xrt.h": "485d49711637a70c27f4a3689a7aaa59808e2b035465efe3ebae5839ec8b6fb5",
+    "src/api/xl_xrt_symbols.inc": "96d3211a1709f5e842c335d67734053c82aeb72eb846cf33ae52d8858689198f",
+    "src/runtime/xl6_host_xrt_symbols.h": "1b661f2eced02506ba36a59f456c51f3f46b27d9c24e1ceb07bacfb3f30bcb96",
+    "src/compile/xl6_artifact_native_symbols.inc": "1426ad37774d865c3164dd06b4f74368626f648d30944fdd366303a81fc65f78"
+  },
+  "evidenceRoot": "D:/git/x-lang/build/xrt25/net19",
+  "windows": {
+    "hostSha256": {
+      "xl.exe": "6850907e59683a6d433740088aefc1f8999fb9958d55f534aacc33722e4fb98d",
+      "xl.dll": "2d825a9e9c5df70baea51d7f2c9f3e34199de0bfb43029c76b3d87099ae8a810",
+      "xlc.dll": "655d12cb77881894689b69299b235b2f6cc3120616de478f75169879de2fddfb"
+    },
+    "oldHostJit": [
+      "connect false",
+      "receive false",
+      "wait false"
+    ],
+    "exportsPerLibrary": 4055,
+    "transport": {
+      "revision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+      "compilerSha256": "6850907e59683a6d433740088aefc1f8999fb9958d55f534aacc33722e4fb98d",
+      "sdkSha256": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862",
+      "hostDeclarationsSha256": "535fa6291ad12e382c1b0b6ff8357ff77c6bed0b4de74e6934b2e62151ca9c45",
+      "sourceSha256": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+      "runnerSha256": "b571396d4f87dceee48b0f1f5203f6412b28ed0e1f0e8740d2535e61567c907f",
+      "scope": "Local plaintext transport fixture only. No protocol client or delivery credit.",
+      "lookup": {
+        "jit": [
+          "connect true",
+          "receive true",
+          "wait true"
+        ],
+        "standalone": [
+          "connect true",
+          "receive true",
+          "wait true"
+        ],
+        "inputsSha256": "5f673401940973da72a64d9ba4207d3e1e61fdb0ff9f300af9e8fe2dc9fb542c",
+        "imageSha256": "eb4e7ca4cb5ed40b6712e0fe8111ba351ecd027255bca784c0225d654eaa34e6"
+      },
+      "loopback": {
+        "jit": [
+          "transport 0"
+        ],
+        "jitRequest": "EHLO test\r\n",
+        "standalone": [
+          "transport 0"
+        ],
+        "standaloneRequest": "EHLO test\r\n",
+        "inputsSha256": "d82791ecce7e659a1394581439121146640205aa5de5f3e17c1dc6c405cb54c6",
+        "imageSha256": "4a95e833306aff2876a773f589ac6bce031fb26481900dc4b7316513199abca9"
+      }
+    },
+    "jointRegression": {
+      "checkedExampleFiles": 476,
+      "oneJitAndStandaloneAotExamplePerPackage": 25
+    }
+  },
+  "bindingFiles": {
+    "scope": "Recursive .xl counts at review including auxiliary and fixture code. Not independent application or execution counts.",
+    "byPackage": {
+      "xacme": {
+        "examples": 4,
+        "test": 7,
+        "bench": 1,
+        "src": 1
+      },
+      "xcron": {
+        "examples": 9,
+        "test": 4,
+        "bench": 1,
+        "src": 2
+      },
+      "xhttp": {
+        "examples": 57,
+        "test": 59,
+        "bench": 14,
+        "src": 31
+      },
+      "xhttp-client": {
+        "examples": 9,
+        "test": 19,
+        "bench": 6,
+        "src": 4
+      },
+      "xhttp-policy": {
+        "examples": 12,
+        "test": 14,
+        "bench": 4,
+        "src": 6
+      },
+      "xhttp-server": {
+        "examples": 13,
+        "test": 12,
+        "bench": 6,
+        "src": 2
+      },
+      "ximap": {
+        "examples": 13,
+        "test": 18,
+        "bench": 2,
+        "src": 1
+      },
+      "xjwt": {
+        "examples": 2,
+        "test": 6,
+        "bench": 1,
+        "src": 4
+      },
+      "xllm": {
+        "examples": 43,
+        "test": 28,
+        "bench": 1,
+        "src": 1
+      },
+      "xllm-session": {
+        "examples": 57,
+        "test": 68,
+        "bench": 1,
+        "src": 1
+      },
+      "xmail": {
+        "examples": 19,
+        "test": 19,
+        "bench": 7,
+        "src": 6
+      },
+      "xmqtt": {
+        "examples": 19,
+        "test": 56,
+        "bench": 26,
+        "src": 19
+      },
+      "xoauth2": {
+        "examples": 4,
+        "test": 6,
+        "bench": 1,
+        "src": 2
+      },
+      "xpop3": {
+        "examples": 5,
+        "test": 7,
+        "bench": 2,
+        "src": 1
+      },
+      "xredis": {
+        "examples": 38,
+        "test": 89,
+        "bench": 18,
+        "src": 17
+      },
+      "xrpc": {
+        "examples": 16,
+        "test": 46,
+        "bench": 6,
+        "src": 7
+      },
+      "xrudp": {
+        "examples": 37,
+        "test": 85,
+        "bench": 9,
+        "src": 11
+      },
+      "xsmtp": {
+        "examples": 5,
+        "test": 8,
+        "bench": 2,
+        "src": 1
+      },
+      "xssh": {
+        "examples": 9,
+        "test": 18,
+        "bench": 2,
+        "src": 3
+      },
+      "xtp": {
+        "examples": 25,
+        "test": 26,
+        "bench": 3,
+        "src": 3
+      },
+      "xwork": {
+        "examples": 65,
+        "test": 78,
+        "bench": 1,
+        "src": 1
+      },
+      "xws": {
+        "examples": 2,
+        "test": 3,
+        "bench": 1,
+        "src": 2
+      },
+      "xws-client": {
+        "examples": 3,
+        "test": 5,
+        "bench": 2,
+        "src": 1
+      },
+      "xws-group": {
+        "examples": 3,
+        "test": 3,
+        "bench": 1,
+        "src": 1
+      },
+      "xws-server": {
+        "examples": 7,
+        "test": 8,
+        "bench": 5,
+        "src": 1
+      }
+    },
+    "totals": {
+      "examples": 476,
+      "test": 692,
+      "bench": 123,
+      "src": 129
+    }
+  },
+  "linux": {
+    "environment": "Debian x86_64 QEMU, no external NIC, loopback enabled. Compiled with Zig Clang and linked in guest with GCC. Guest input and image hashes retained in log.",
+    "hostSha256": {
+      "xl": "bd544e7eac40b757f248a3b57113d8952f8f70f879e39b72cc3363cfacf4fefd",
+      "libxlc.so": "27af12f6aaff3fa3f329e92a91a64a46a3e45ecb76ae2b7cb81926336147a9df",
+      "libxl.so": "91d8038b72aa83f857fdd40e8ead81ac4ade4e9e19b5dfe70fcf18eefa802278"
+    },
+    "exportsPerLibrary": 4055,
+    "exportsReportSha256": "ab06dc0317f067b2d23e74806748fe63ca734ef61bed8e89903db1e8c26b7522",
+    "transportReportSha256": "740fcdee422be61af9989429ed1521609ff9cb21502afff7f67b53fb0eeeba77",
+    "transport": {
+      "revision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+      "compilerSha256": "bd544e7eac40b757f248a3b57113d8952f8f70f879e39b72cc3363cfacf4fefd",
+      "sdkSha256": "035fb8b8ffd4968f0abd615857ef2a351b25e15d2b9e814bb395cfb604504862",
+      "hostDeclarationsSha256": "485d49711637a70c27f4a3689a7aaa59808e2b035465efe3ebae5839ec8b6fb5",
+      "sourceSha256": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4",
+      "runnerSha256": "b571396d4f87dceee48b0f1f5203f6412b28ed0e1f0e8740d2535e61567c907f",
+      "scope": "Local plaintext transport fixture only. No protocol client or delivery credit.",
+      "lookup": {
+        "jit": [
+          "connect true",
+          "receive true",
+          "wait true"
+        ],
+        "standalone": [
+          "connect true",
+          "receive true",
+          "wait true"
+        ],
+        "inputsSha256": "a4de89d2bbfb77f7f6eab175879b1bdd37135b173575cfd1df8925da0a602f6c",
+        "imageSha256": "97548ccf03b27b9b1107a9cb0780783f91b93b626b06d2c022bf06ef3c45b2ad"
+      },
+      "loopback": {
+        "jit": [
+          "transport 0"
+        ],
+        "jitRequest": "EHLO test\r\n",
+        "standalone": [
+          "transport 0"
+        ],
+        "standaloneRequest": "EHLO test\r\n",
+        "inputsSha256": "fd31080f4625a2d7335991e4585c15683314c988938135ba07f73630473dc7a2",
+        "imageSha256": "e36821ba6e57b15484b6801d4fa02790bee7796785e536e2888ac98021a701a0"
+      }
+    }
+  },
+  "evidenceSha256": {
+    "all/report.json": "2c95e82b40ca26318571ddc7540afe470c61731833f918d3dec5256f4f157cd4",
+    "audit/report.json": "54f4b950b0507f92866bcb25ec1dd852ab130206afa039d2ed204f3777f7188e",
+    "build.py": "639cdd9a087c84497a51135061f7edee16df92ca7665d489386706a40efa2c0d",
+    "check1/lookup/inputs.json": "5f673401940973da72a64d9ba4207d3e1e61fdb0ff9f300af9e8fe2dc9fb542c",
+    "check1/loopback/inputs.json": "d82791ecce7e659a1394581439121146640205aa5de5f3e17c1dc6c405cb54c6",
+    "check1/report.json": "b100d1aa2e0c99d07ed8b70361519b8bde0d28a052b7ffb4c058d0db339061f1",
+    "dll.log": "23e2d436c63301974bdf3060c9ed1c4c2d7125e34eb8b29c9ec09f6f2729521a",
+    "exports/results.json": "ad470f0cf94e9c8447d04fb037b0071eb99e0e2dc9d137509f6a14adbee5d814",
+    "links.json": "93a81f1208d5d7a1a9f02ecac10da72a939a52c0ca520d3703bfbfa738e81849",
+    "linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "linux/cross.py": "f2fc11f949528ddde54e905378dcdfbcb4796ecf46e02600fd430730eec500d3",
+    "linux/image.py": "3e50a8bbd470d22fbd72a18c504c52243c2ee95dc3012e78a329a2820f1999b8",
+    "linux/prepare.log": "d3e98bab10ca1e8c57ae8a49c8d2880080bd18677b3b321ff6264542e0575b3d",
+    "linux/prepare.py": "fb7c9d50ff006d2c2e60b0cf125b51a9629629835750ee1d63dec17be03f302a",
+    "linux/prepare2.log": "91d27c628384916ac6b6f678d9757540bc54d58da2d4d2091187f484d841b116",
+    "linux/prepare2.py": "ca4fc25bcb2a4fa464cddff685f29a705396cc451311e7127d3c03266faf6f60",
+    "linux/qualify.py": "73191b4735288641699320801037ef0fbce3787a5468e655f75f93e51f9fa375",
+    "linux/runtime.log": "29ce0d17d5d406de458dbb139d46edf0c4eac05e17f73b8d62c71ec19653da78",
+    "linux/runtime.py": "16a05022fe6665561955131fccc835de5f232db0d46a98b2f4a93afb1351322a",
+    "linux/vfs/tcc/tccdefs_.h": "944e5631039a11a4d948274650fdea3b76ec88424b0473d992450eec014509ac",
+    "linux/vm.log": "2f7c0f4217353aade3279252d8461faca97f8b38a11d39130fc238ef30d405b8",
+    "negative/lookup/jit.log": "8cf42ae94c73fc3b4ce541a587c794965436d18a7c4a1b51c959e32812f672a9",
+    "pre.log": "9d5963e4a67c3a9605656988e1f4f92fbc89badd54639472c8096363afcc328d",
+    "receipt.py": "d3b3ed21f96b47643d4fd78880a8b50d5d4a84cfb2e1333d3c719af0c6fa18c3",
+    "samples/report.json": "2df46b608f9a7b55c109caa8f90faa509a3c4c98058e3b15aeadfa5e113a66bb",
+    "symbols.log": "740a6b2345d686e30828590189708e04fec212a2d9ea6faeb74b64bb2d5e1e12",
+    "tests.log": "235b57c8257a3052eaf14969820140d0867658a0ab28d3c3036af4ac2a055a32",
+    "vfs-runtime.log": "a67f711674f88f77c6fd2d3e8b81e8b3bea8c9be5f65d23475ae25a75fb88662",
+    "vfs-xlc.log": "b365453343cb2609a94f092afc1aece229e83f53b51196eb3bf171d221853c07"
+  }
+}

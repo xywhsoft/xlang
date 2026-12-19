@@ -1,0 +1,37 @@
+{
+  "format": "xlang-package-1",
+  "name": "mailprobe",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": [
+      "native/probe.c"
+    ],
+    "xlSources": [
+      "src/check.xl"
+    ],
+    "includeDirs": [
+      "include"
+    ],
+    "xrtModules": [
+      "XRT_MODULE_NET_TCP_DIAL_SYNC",
+      "XRT_MODULE_NET_TCP_SYNC",
+      "XRT_MODULE_VALUE_CONTAINER",
+      "XRT_MODULE_CODEC_BASE64"
+    ],
+    "runtimeSymbols": [
+      "xl6HostXrtResolveV1",
+      "xl6ExecutionResourceEnterV1",
+      "xl6ExecutionResourceLeaveV1",
+      "xl6NativeHandleAccessBeginV1",
+      "xl6NativeHandleAccessEndV1",
+      "xl6NetEngineHandlePolicyV1Get",
+      "xl6NetResolverHandlePolicyV1Get"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

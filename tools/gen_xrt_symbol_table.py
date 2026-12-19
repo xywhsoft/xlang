@@ -64,14 +64,22 @@ def _render(*headers: Path) -> str:
     for header in headers:
         owned = set(_api_names(header))
         owned.update(EXTENSION_LINK_FUNCTION.findall(_declarations(header)))
-        # Two XCRON dependencies live behind XRT_IMPLEMENTATION. Verify
+        # XCRON and XMail dependencies live behind XRT_IMPLEMENTATION. Verify
         # their exact signatures before adding them to the JIT link table.
         if header.name == "xrt.h":
             core = header.read_text(encoding="utf-8")
-            for signature in ("xtime __xrtNowWithSubMs(uint32* pSubNs)",
-                              "xwaitresult __xrtEventWaiterWaitUntil(xeventwaiter* pWaiter, double iDeadline)"):
-                if core.count("XRT_API " + signature + ";") != 1:
-                    raise ValueError("check XCRON dependency: " + signature)
+            normalized = " ".join(core.split()).replace("( ", "(").replace(" )", ")")
+            for signature in (
+                "xtime __xrtNowWithSubMs(uint32* pSubNs)",
+                "xwaitresult __xrtEventWaiterWaitUntil(xeventwaiter* pWaiter, double iDeadline)",
+                "xnetstream* __xrtNetConnect(xnetengine* pEngine, xnetresolver* pResolver, cstr sHost, "
+                "uint16 iPort, const xnetdialconfig* pConfig, const xnetstreamevents* pStreamEvents, "
+                "ptr pStreamData, double iDeadline, xcancel* pCancel)",
+                "xnetbytes* __xrtNetStreamRecv(xnetstream* pStream, size_t iMaxBytes, double iDeadline, xcancel* pCancel)",
+                "bool __xrtNetStreamWait(xnetstream* pStream, xnetstreamwait Wait, double iDeadline, xcancel* pCancel)",
+            ):
+                if normalized.count("XRT_API " + signature + ";") != 1:
+                    raise ValueError("check extension dependency: " + signature)
                 owned.add(signature.split("(")[0].split()[-1])
         overlap = names & owned
         if overlap:
