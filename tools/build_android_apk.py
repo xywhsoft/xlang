@@ -1,5 +1,7 @@
 """Build and verify a debug-only Android ARM64 NativeActivity APK."""
 import argparse
+import json
+import struct
 import os
 from pathlib import Path
 import re
@@ -50,6 +52,94 @@ def add_assets(apk, folder, work):
     apk.writestr("assets/xl-assets-v1.txt", "".join(names).encode("utf-8"))
 
 
+
+def android_elf(path):
+    """Inspect the target ELF by program headers, without running it on the host."""
+    data = path.read_bytes()
+    if len(data) < 64 or data[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<HH", data, 16) != (3, 183):
+        raise ValueError(f"{path} is not an ARM64 shared library")
+    pos = struct.unpack_from("<Q", data, 32)[0]
+    stride, count = struct.unpack_from("<HH", data, 54)
+    if stride < 56 or pos + stride * count > len(data):
+        raise ValueError(f"bad ELF headers in {path}")
+    loads, dynamic = [], {}
+    for i in range(count):
+        kind, _, offset, va, _, size, _, align = struct.unpack_from("<II6Q", data, pos + stride * i)
+        if offset + size > len(data):
+            raise ValueError(f"truncated ELF segment in {path}")
+        if kind == 1:
+            if align < 16384 or (offset - va) % 16384:
+                raise ValueError(f"{path} needs 16 KiB aligned LOAD segments")
+            loads.append((va, size, offset))
+        if kind == 2:
+            if size % 16:
+                raise ValueError(f"truncated dynamic table in {path}")
+            for tag, value in struct.iter_unpack("<QQ", data[offset:offset+size]):
+                if not tag:
+                    break
+                dynamic.setdefault(tag, []).append(value)
+    address = dynamic.get(5, [-1])[0]
+    length = dynamic.get(10, [0])[0]
+    for va, size, offset in loads:
+        if va <= address and address + length <= va + size and length:
+            start = offset + address - va
+            strings = data[start:start+length]
+            break
+    else:
+        raise ValueError(f"no dynamic string table in {path}")
+
+    def name(index):
+        end = strings.find(b"\x00", index)
+        if end <= index:
+            raise ValueError(f"bad library name in {path}")
+        value = strings[index:end].decode("ascii")
+        if not re.fullmatch(r"lib[A-Za-z0-9_+.-]+\.so", value):
+            raise ValueError(f"invalid Android library name {value}")
+        return value
+
+    soname = name(dynamic[14][0]) if 14 in dynamic else path.name
+    return soname, [name(i) for i in dynamic.get(1, [])]
+
+
+def native_bundle(plan, main, sdk, api, libraries, permissions):
+    if plan["target"] != "android_arm64" or plan["apiLevel"] != api or not plan.get("activity"):
+        raise ValueError("APK target, Activity or minimum API does not match the compiler plan")
+    for p in plan["packages"]:
+        if p.get("minApi", 0) > api:
+            raise ValueError(f"{p['name']} requires API {p['minApi']}")
+        manifest = Path(p["dir"]) / "xlang.package.json"
+        native = json.loads(manifest.read_text(encoding="utf-8-sig")).get("native", {})
+        missing = set(native.get("permissions", [])) - set(permissions)
+        if missing:
+            raise ValueError(f"{p['name']} requires explicit --permission for {sorted(missing)}")
+    platform = Path(plan["sysroot"]) if plan["sysroot"] else sdk
+    system = platform / "usr/lib/aarch64-linux-android" / str(api)
+    candidates = [main, *libraries]
+    for key in ("links", "loadlibs", "projectLinks"):
+        candidates.extend(Path(s) for s in plan.get(key, []) if s.endswith(".so") and Path(s).is_absolute())
+    result = {}
+    while candidates:
+        path = candidates.pop().resolve()
+        name, needed = android_elf(path)
+        if name != path.name:
+            raise ValueError(f"{path} does not match SONAME {name}")
+        if name in result:
+            if path != result[name] and path.read_bytes() != result[name].read_bytes():
+                raise ValueError(f"conflicting native dependency {name}")
+            continue
+        if (system / name).is_file():
+            raise ValueError(f"cannot bundle Android platform library {name}")
+        result[name] = path
+        for dep in needed:
+            if (system / dep).is_file() or dep in result or any(p.name == dep for p in candidates):
+                continue
+            sibling = path.with_name(dep)
+            if not sibling.is_file():
+                raise ValueError(f"{name} requires {dep}. Supply --native-lib or a matching API sysroot")
+            candidates.append(sibling)
+    return result
+
+
 def build(args):
     bundled = args.xl.resolve().parent / "toolchains" / "apk"
     sdk = args.sdk or bundled / "android-sdk"
@@ -72,10 +162,14 @@ def build(args):
         work = Path(folder).resolve()
         manifest = work / "AndroidManifest.xml"
         feature = '<uses-feature android:glEsVersion="0x00030000" android:required="true"/>' if args.graphics else ""
+        if any(not re.fullmatch(r"android\.permission\.[A-Z_0-9]+", name) for name in args.permission):
+            raise ValueError("Expected Android permission names")
+        permissions = "\n ".join(f'<uses-permission android:name="{p}"/>' for p in sorted(set(args.permission)))
         manifest.write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
  package="{args.application_id}" android:versionCode="1" android:versionName="1.0">
  <uses-sdk android:minSdkVersion="{args.api_level}" android:targetSdkVersion="35"/>
  {feature}
+ {permissions}
  <application android:label={quoteattr(args.label or args.source.stem)} android:hasCode="false"
      android:debuggable="true" android:allowBackup="false">
   <activity android:name="android.app.NativeActivity" android:exported="true"
@@ -92,7 +186,13 @@ def build(args):
         lib = work / "libmain.so"
         extra = ["--ndk", args.ndk] if args.ndk else []
         run(args.xl, "build", args.source, "--target", "android_arm64", "--activity",
-            "--api-level", args.api_level, "-o", lib, *extra)
+            "--api-level", args.api_level, "--plan-json", work / "plan.json", "-o", lib, *extra)
+        plan = json.loads((work / "plan.json").read_text(encoding="utf8"))
+        sysroot = bundled.parent / "targets/android_arm64/sysroot"
+        if args.ndk:
+            host = "windows-x86_64" if WIN else "linux-x86_64"
+            sysroot = args.ndk / "toolchains/llvm/prebuilt" / host / "sysroot"
+        libraries = native_bundle(plan, lib, sysroot, args.api_level, args.native_lib, args.permission)
         raw, aligned, signed = (work / f"{name}.apk" for name in ("raw", "aligned", "signed"))
         # Windows aapt and zipalign can misread non-ASCII paths in argv.
         # Pass local filenames from the private work directory instead.
@@ -102,7 +202,8 @@ def build(args):
             platform = "android.jar"
         run(aapt, "package", "-M", manifest.name, "-I", platform, "-F", raw.name, cwd=work)
         with zipfile.ZipFile(raw, "a") as apk:
-            apk.write(lib, "lib/arm64-v8a/libmain.so", compress_type=zipfile.ZIP_STORED)
+            for name, path in sorted(libraries.items()):
+                apk.write(path, "lib/arm64-v8a/" + name, compress_type=zipfile.ZIP_STORED)
             if args.assets:
                 add_assets(apk, args.assets, work)
         run(align, "-P", "16", "4", raw.name, aligned.name, cwd=work)
@@ -136,6 +237,8 @@ if __name__ == "__main__":
     parser.add_argument("--label")
     parser.add_argument("--debug-keystore", type=Path)
     parser.add_argument("--assets", type=Path)
+    parser.add_argument("--permission", action="append", default=[])
+    parser.add_argument("--native-lib", type=Path, action="append", default=[])
     parser.add_argument("--graphics", action="store_true", help="Require OpenGL ES 3 for XGE")
     parser.add_argument("-o", "--output", type=Path, required=True)
     build(parser.parse_args())
