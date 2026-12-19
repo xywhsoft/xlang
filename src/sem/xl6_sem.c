@@ -1,3 +1,4 @@
+#include "src/backend/xl6_target_abi.h"
 #include "src/sem/xl6_sem.h"
 #include "src/sem/xl6_completion.h"
 #include "src/sem/xl6_sem_docs.h"
@@ -2420,7 +2421,7 @@ static int xl6SemIntTypeInfo(const char* name, XL6_SemIntTypeInfo* outInfo)
         info.isSigned = 0;
     } else if ( xl6TextEquals(name, "c_char") ) {
         info.bits = (int)(sizeof(char) * CHAR_BIT);
-        info.isSigned = (CHAR_MIN < 0);
+        info.isSigned = xl6AbiCharSigned();
     } else if ( xl6TextEquals(name, "c_schar") ) {
         info.bits = (int)(sizeof(signed char) * CHAR_BIT);
         info.isSigned = 1;
@@ -2440,10 +2441,10 @@ static int xl6SemIntTypeInfo(const char* name, XL6_SemIntTypeInfo* outInfo)
         info.bits = (int)(sizeof(unsigned int) * CHAR_BIT);
         info.isSigned = 0;
     } else if ( xl6TextEquals(name, "c_long") ) {
-        info.bits = (int)(sizeof(long) * CHAR_BIT);
+        info.bits = (int)(xl6AbiLongBytes() * CHAR_BIT);
         info.isSigned = 1;
     } else if ( xl6TextEquals(name, "c_ulong") ) {
-        info.bits = (int)(sizeof(unsigned long) * CHAR_BIT);
+        info.bits = (int)(xl6AbiLongBytes() * CHAR_BIT);
         info.isSigned = 0;
     } else if ( xl6TextEquals(name, "c_longlong") ) {
         info.bits = (int)(sizeof(long long) * CHAR_BIT);
@@ -2458,8 +2459,8 @@ static int xl6SemIntTypeInfo(const char* name, XL6_SemIntTypeInfo* outInfo)
         info.bits = (int)(sizeof(size_t) * CHAR_BIT);
         info.isSigned = 1;
     } else if ( xl6TextEquals(name, "c_wchar") ) {
-        info.bits = (int)(sizeof(wchar_t) * CHAR_BIT);
-        info.isSigned = ((wchar_t)-1) < (wchar_t)0;
+        info.bits = (int)(xl6AbiWcharBytes() * CHAR_BIT);
+        info.isSigned = xl6AbiWcharSigned();
     } else {
         return 0;
     }

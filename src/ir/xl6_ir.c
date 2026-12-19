@@ -1,3 +1,4 @@
+#include "src/backend/xl6_target_abi.h"
 #include "src/ir/xl6_ir.h"
 #include "src/common/xl6_compiler_tls.h"
 #include "src/runtime/xl6_nominal_admission_abi.h"
@@ -1029,22 +1030,22 @@ XL6_IrNativeSlotAbi xl6IrNativeSlotAbiForType(const XL6_IrTypePool* pool, const 
         case XL6_IR_C_ABI_C_BOOL: return XL6_IR_NATIVE_SLOT_NULLABLE_BOOL;
         case XL6_IR_C_ABI_C_FLOAT: return XL6_IR_NATIVE_SLOT_NULLABLE_F32;
         case XL6_IR_C_ABI_C_DOUBLE: return XL6_IR_NATIVE_SLOT_NULLABLE_F64;
-        case XL6_IR_C_ABI_C_CHAR: return xl6IrNullableNativeIntegerSlot(sizeof(char),CHAR_MIN<0);
+        case XL6_IR_C_ABI_C_CHAR: return xl6IrNullableNativeIntegerSlot(sizeof(char),xl6AbiCharSigned());
         case XL6_IR_C_ABI_C_SCHAR: return xl6IrNullableNativeIntegerSlot(sizeof(signed char),1);
         case XL6_IR_C_ABI_C_UCHAR: return xl6IrNullableNativeIntegerSlot(sizeof(unsigned char),0);
         case XL6_IR_C_ABI_C_SHORT: return xl6IrNullableNativeIntegerSlot(sizeof(short),1);
         case XL6_IR_C_ABI_C_USHORT: return xl6IrNullableNativeIntegerSlot(sizeof(unsigned short),0);
         case XL6_IR_C_ABI_C_INT: return xl6IrNullableNativeIntegerSlot(sizeof(int),1);
         case XL6_IR_C_ABI_C_UINT: return xl6IrNullableNativeIntegerSlot(sizeof(unsigned int),0);
-        case XL6_IR_C_ABI_C_LONG: return xl6IrNullableNativeIntegerSlot(sizeof(long),1);
-        case XL6_IR_C_ABI_C_ULONG: return xl6IrNullableNativeIntegerSlot(sizeof(unsigned long),0);
+        case XL6_IR_C_ABI_C_LONG: return xl6IrNullableNativeIntegerSlot(xl6AbiLongBytes(),1);
+        case XL6_IR_C_ABI_C_ULONG: return xl6IrNullableNativeIntegerSlot(xl6AbiLongBytes(),0);
         case XL6_IR_C_ABI_C_LONGLONG: return xl6IrNullableNativeIntegerSlot(sizeof(long long),1);
         case XL6_IR_C_ABI_C_ULONGLONG: return xl6IrNullableNativeIntegerSlot(sizeof(unsigned long long),0);
         case XL6_IR_C_ABI_C_SIZE: return xl6IrNullableNativeIntegerSlot(sizeof(size_t),0);
         case XL6_IR_C_ABI_C_SSIZE: case XL6_IR_C_ABI_C_PTRDIFF: case XL6_IR_C_ABI_C_INTPTR:
             return xl6IrNullableNativeIntegerSlot(sizeof(ptrdiff_t),1);
         case XL6_IR_C_ABI_C_UINTPTR: return xl6IrNullableNativeIntegerSlot(sizeof(uintptr_t),0);
-        case XL6_IR_C_ABI_C_WCHAR: return xl6IrNullableNativeIntegerSlot(sizeof(wchar_t),WCHAR_MIN<0);
+        case XL6_IR_C_ABI_C_WCHAR: return xl6IrNullableNativeIntegerSlot(xl6AbiWcharBytes(),xl6AbiWcharSigned());
         default: return XL6_IR_NATIVE_SLOT_NONE;
         }
     }

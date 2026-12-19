@@ -13,6 +13,8 @@ xstrview xl6SystemPlatformV1(void)
     return xl6TextCopy(XRT_STR_LITERAL("windows"));
 #elif defined(__APPLE__)
     return xl6TextCopy(XRT_STR_LITERAL("macos"));
+#elif defined(__ANDROID__)
+    return xl6TextCopy(XRT_STR_LITERAL("android"));
 #elif defined(__linux__)
     return xl6TextCopy(XRT_STR_LITERAL("linux"));
 #elif defined(__FreeBSD__)

@@ -1,4 +1,5 @@
 #include "src/package/xl6_package.h"
+#include "src/backend/xl6_target_abi.h"
 #include "src/compile/xl6_source_report.h"
 #include "src/common/xl6_common.h"
 
@@ -860,6 +861,12 @@ static int xl6PackageTryNamedPackage(XL6_PackageResolveResult* result, const cha
     if ( xl6PackageTryNamedPackageInBase(result, importerDir, target) ) {
         return 1;
     }
+    const XL6_PpOptions *opts=xl6PpCurrent();
+    if (opts && opts->targetExtensions &&
+        xl6PackageTryNamedPackageInBase(result,opts->targetExtensions,target)) return 1;
+    /* Host extension directories can contain DLLs, .def files and native
+     * wrappers. Never silently select one for a different target. */
+    if (xl6AbiTarget()!=XL6_HOST_TARGET) return 0;
     if ( xl6PackageTryEnvPackagePath(result, target) ) {
         return 1;
     }
