@@ -104,7 +104,7 @@ static void clearMetadata(xide_document* document)
     xideTaskStageRelease(document->stageReference); document->stageReference=NULL;
     free(document->path); free(document->title); free(document->language); free(document->sessionId);
     document->path=document->title=document->language=document->sessionId=NULL; clearBaseline(document);xideDocumentFinishPrepared(document);
-    document->dirty=0; document->open=0; document->revision=0; document->languageOverride=0; document->externalState=0;
+    document->dirty=0; document->debugSource=0; document->open=0; document->revision=0; document->languageOverride=0; document->externalState=0;
 }
 int xideDocumentCContextValid(const xvalue* context)
 {
@@ -264,6 +264,7 @@ static int xideDocumentSaveImpl(xide_document* document,const char* path,int fla
         free(target); free(title); free(language); xideTextFileClear(&encoded); return saveFinished(document,failure(error,XIDE_MODEL_IO,"无法保存文档，请检查文件是否被占用以及目录写入权限。原文件和未保存的编辑均已保留。"));
     }
     xideTaskStageRelease(document->stageReference); document->stageReference=reference;
+    if(document->debugSource) { document->debugSource=0; xuiCodeEditSetReadonly(document->editor,0); }
     free(document->path); free(document->title); free(document->language); document->path=target; document->title=title; document->language=language;
     xideConfigureEditorLanguage(document->editor,language);
     clearBaseline(document); document->baseline=encoded; document->dirty=0; document->externalState=0;
@@ -345,6 +346,8 @@ static int xideDocumentCloseImpl(xide_document* document,int discardChanges,xide
 {
     if(!document || !document->open) return 1;
     if(document->dirty && !discardChanges) return failure(error,XIDE_MODEL_CONFLICT,"Closing would discard unsaved changes.");
+    /* Editors are pooled. Reset the read-only state of DAP source views. */
+    if(document->debugSource)xuiCodeEditSetReadonly(document->editor,0);
     document->suppressChange=1; int result=xuiCodeEditSetText(document->editor,""); document->suppressChange=0;
     if(result!=XUI_OK) return failure(error,XIDE_MODEL_MEMORY,"Unable to release document text.");
     clearMetadata(document);
