@@ -29,6 +29,7 @@
 /dev/release-materials/provenance/*
 !/dev/release-materials/provenance/current-delivery.json
 !/dev/release-materials/provenance/extlib-api-parity-yaml-copy-20261218.json
+!/dev/release-materials/provenance/extlib-api-parity-yaml-annotations-20261220.json
 !/dev/release-materials/provenance/extlib-api-parity-yaml-stream-report-20261220.json
 !/dev/release-materials/provenance/extlib-api-parity-candidates-20261220-08.json
 !/dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json
