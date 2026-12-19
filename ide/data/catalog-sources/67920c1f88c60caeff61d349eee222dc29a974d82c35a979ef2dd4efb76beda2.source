@@ -11389,3 +11389,10 @@ extern "xl6_xrt_fs_app_data_dir" func __xl_std_app_data_dir(bool portable = fals
 extern "xl6_xrt_fs_app_cache_dir" func __xl_std_app_cache_dir() as string
 extern "xl6_xrt_fs_app_has_service" func __xl_std_app_has_service(string name) as bool
 extern "xl6_xrt_fs_app_open_uri" func __xl_std_app_open_uri(string uri) as bool
+extern "xl6_xrt_fs_app_config_dir" func __xl_std_app_config_dir() as string
+extern "xl6_xrt_fs_app_temp_dir" func __xl_std_app_temp_dir() as string
+extern "xl6_xrt_fs_app_clipboard_text" func __xl_std_app_clipboard_text() as string
+extern "xl6_xrt_fs_app_set_clipboard_text" func __xl_std_app_set_clipboard_text(string text) as bool
+extern "xl6_xrt_fs_app_pick_file" func __xl_std_app_pick_file() as string
+extern "xl6_xrt_fs_app_has_permission" func __xl_std_app_has_permission(string name) as bool
+extern "xl6_xrt_fs_app_lifecycle_state" func __xl_std_app_lifecycle_state() as string

@@ -1,6 +1,6 @@
 {
   "format": "xlang-command-catalog-1",
-  "compilerSha256": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+  "compilerSha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
   "sources": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -2840,7 +2840,7 @@
     },
     {
       "path": "src/stdlib/catalog.declarations.xl",
-      "sha256": "e5421342f569c81571b06b9febbe0a4f17cdccc7338e1a719abaf9d71af51dfb"
+      "sha256": "67920c1f88c60caeff61d349eee222dc29a974d82c35a979ef2dd4efb76beda2"
     },
     {
       "path": "src/stdlib/xl6_digest_streams.inc",
@@ -2884,11 +2884,11 @@
     },
     {
       "path": "src/stdlib/xl6_stdlib_data.c",
-      "sha256": "c493f8972a4b6976d39b8cbfa3f2f713457a40c0f2b076e52149ccabaae2d8e4"
+      "sha256": "8c6cbd70af76e198cf7514e3baed7e14b3d1ddaa0a06a3b8bc93277d0af9862d"
     },
     {
       "path": "src/stdlib/xl6_stdlib_data.h",
-      "sha256": "649d14ac791d77bffca04f2e56e5e1f434be4cf4a30d903bb452c8768f0ea465"
+      "sha256": "46b69983e9cf9fd0cee745e825d0ed80db550497b3db74c77fc47a940bdbc98b"
     },
     {
       "path": "src/stdlib/xl6_stdlib_deps.inc",
@@ -2928,7 +2928,7 @@
     },
     {
       "path": "src/stdlib/xl6_stdlib_func_index.inc",
-      "sha256": "2d378c1ccf5e7e6c11565513f5d5620561e390b223393a51410c2d28ce50b1a0"
+      "sha256": "049fe79ada27b3c705a274dceadec220d505098db2f0b7ebefa7ac112f6203e0"
     },
     {
       "path": "src/stdlib/xl6_stdlib_http.inc",
@@ -3264,13 +3264,13 @@
     }
   ],
   "coverage": {
-    "registeredFunctions": 1088,
+    "registeredFunctions": 1095,
     "registeredConstants": 202,
     "excludedInternalFunctions": 158,
     "packages": 209,
     "categories": {
       "language": 171,
-      "standard": 6010,
+      "standard": 6017,
       "extension": 19033
     },
     "issues": []
@@ -45261,6 +45261,169 @@
       ]
     },
     {
+      "id": "standard:app.configDir:821557fb4fb2df9a",
+      "name": "app.configDir",
+      "language": "xlang",
+      "category": "standard",
+      "module": "app",
+      "kind": "function",
+      "signature": "app.configDir() as string",
+      "parameters": [],
+      "returns": "string",
+      "description": "",
+      "example": "",
+      "insert": "app.configDir",
+      "version": "0.8.0",
+      "requiredImport": "",
+      "source": "src/stdlib/catalog.declarations.xl",
+      "sourceLine": 11392,
+      "sections": [
+        "design:标准库设计"
+      ]
+    },
+    {
+      "id": "standard:app.tempDir:f3946e27e284686c",
+      "name": "app.tempDir",
+      "language": "xlang",
+      "category": "standard",
+      "module": "app",
+      "kind": "function",
+      "signature": "app.tempDir() as string",
+      "parameters": [],
+      "returns": "string",
+      "description": "",
+      "example": "",
+      "insert": "app.tempDir",
+      "version": "0.8.0",
+      "requiredImport": "",
+      "source": "src/stdlib/catalog.declarations.xl",
+      "sourceLine": 11393,
+      "sections": [
+        "design:标准库设计"
+      ]
+    },
+    {
+      "id": "standard:app.clipboardText:c21b74419ef62152",
+      "name": "app.clipboardText",
+      "language": "xlang",
+      "category": "standard",
+      "module": "app",
+      "kind": "function",
+      "signature": "app.clipboardText() as string",
+      "parameters": [],
+      "returns": "string",
+      "description": "",
+      "example": "",
+      "insert": "app.clipboardText",
+      "version": "0.8.0",
+      "requiredImport": "",
+      "source": "src/stdlib/catalog.declarations.xl",
+      "sourceLine": 11394,
+      "sections": [
+        "design:标准库设计"
+      ]
+    },
+    {
+      "id": "standard:app.setClipboardText:48e9e94bec733781",
+      "name": "app.setClipboardText",
+      "language": "xlang",
+      "category": "standard",
+      "module": "app",
+      "kind": "function",
+      "signature": "app.setClipboardText(string text) as bool",
+      "parameters": [
+        {
+          "name": "text",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "bool",
+      "description": "",
+      "example": "",
+      "insert": "app.setClipboardText",
+      "version": "0.8.0",
+      "requiredImport": "",
+      "source": "src/stdlib/catalog.declarations.xl",
+      "sourceLine": 11395,
+      "sections": [
+        "design:标准库设计"
+      ]
+    },
+    {
+      "id": "standard:app.pickFile:ded67dd8d5d07077",
+      "name": "app.pickFile",
+      "language": "xlang",
+      "category": "standard",
+      "module": "app",
+      "kind": "function",
+      "signature": "app.pickFile() as string",
+      "parameters": [],
+      "returns": "string",
+      "description": "",
+      "example": "",
+      "insert": "app.pickFile",
+      "version": "0.8.0",
+      "requiredImport": "",
+      "source": "src/stdlib/catalog.declarations.xl",
+      "sourceLine": 11396,
+      "sections": [
+        "design:标准库设计"
+      ]
+    },
+    {
+      "id": "standard:app.hasPermission:7776f116f0e8d415",
+      "name": "app.hasPermission",
+      "language": "xlang",
+      "category": "standard",
+      "module": "app",
+      "kind": "function",
+      "signature": "app.hasPermission(string name) as bool",
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "bool",
+      "description": "",
+      "example": "",
+      "insert": "app.hasPermission",
+      "version": "0.8.0",
+      "requiredImport": "",
+      "source": "src/stdlib/catalog.declarations.xl",
+      "sourceLine": 11397,
+      "sections": [
+        "design:标准库设计"
+      ]
+    },
+    {
+      "id": "standard:app.lifecycleState:5ccde5f5adf81bb6",
+      "name": "app.lifecycleState",
+      "language": "xlang",
+      "category": "standard",
+      "module": "app",
+      "kind": "function",
+      "signature": "app.lifecycleState() as string",
+      "parameters": [],
+      "returns": "string",
+      "description": "",
+      "example": "",
+      "insert": "app.lifecycleState",
+      "version": "0.8.0",
+      "requiredImport": "",
+      "source": "src/stdlib/catalog.declarations.xl",
+      "sourceLine": 11398,
+      "sections": [
+        "design:标准库设计"
+      ]
+    },
+    {
       "id": "standard:net.capability.none:16607b0b64ed82f3",
       "name": "net.capability.none",
       "language": "xlang",
@@ -45276,7 +45439,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3289,
+      "sourceLine": 3303,
       "sections": [
         "design:标准库设计"
       ]
@@ -45297,7 +45460,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3290,
+      "sourceLine": 3304,
       "sections": [
         "design:标准库设计"
       ]
@@ -45318,7 +45481,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3291,
+      "sourceLine": 3305,
       "sections": [
         "design:标准库设计"
       ]
@@ -45339,7 +45502,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3292,
+      "sourceLine": 3306,
       "sections": [
         "design:标准库设计"
       ]
@@ -45360,7 +45523,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3293,
+      "sourceLine": 3307,
       "sections": [
         "design:标准库设计"
       ]
@@ -45381,7 +45544,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3294,
+      "sourceLine": 3308,
       "sections": [
         "design:标准库设计"
       ]
@@ -45402,7 +45565,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3295,
+      "sourceLine": 3309,
       "sections": [
         "design:标准库设计"
       ]
@@ -45423,7 +45586,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3296,
+      "sourceLine": 3310,
       "sections": [
         "design:标准库设计"
       ]
@@ -45444,7 +45607,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3297,
+      "sourceLine": 3311,
       "sections": [
         "design:标准库设计"
       ]
@@ -45465,7 +45628,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3298,
+      "sourceLine": 3312,
       "sections": [
         "design:标准库设计"
       ]
@@ -45486,7 +45649,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3299,
+      "sourceLine": 3313,
       "sections": [
         "design:标准库设计"
       ]
@@ -45507,7 +45670,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3300,
+      "sourceLine": 3314,
       "sections": [
         "design:标准库设计"
       ]
@@ -45528,7 +45691,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3301,
+      "sourceLine": 3315,
       "sections": [
         "design:标准库设计"
       ]
@@ -45549,7 +45712,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3302,
+      "sourceLine": 3316,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -45571,7 +45734,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3303,
+      "sourceLine": 3317,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -45593,7 +45756,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3304,
+      "sourceLine": 3318,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -45615,7 +45778,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3305,
+      "sourceLine": 3319,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -45637,7 +45800,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3306,
+      "sourceLine": 3320,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -45659,7 +45822,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3307,
+      "sourceLine": 3321,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45681,7 +45844,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3308,
+      "sourceLine": 3322,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45703,7 +45866,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3309,
+      "sourceLine": 3323,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45725,7 +45888,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3310,
+      "sourceLine": 3324,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45747,7 +45910,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3311,
+      "sourceLine": 3325,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45769,7 +45932,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3312,
+      "sourceLine": 3326,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45791,7 +45954,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3313,
+      "sourceLine": 3327,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45813,7 +45976,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3314,
+      "sourceLine": 3328,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45835,7 +45998,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3315,
+      "sourceLine": 3329,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45857,7 +46020,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3316,
+      "sourceLine": 3330,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45879,7 +46042,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3317,
+      "sourceLine": 3331,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45901,7 +46064,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3318,
+      "sourceLine": 3332,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45923,7 +46086,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3319,
+      "sourceLine": 3333,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45945,7 +46108,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3320,
+      "sourceLine": 3334,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45967,7 +46130,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3321,
+      "sourceLine": 3335,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -45989,7 +46152,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3322,
+      "sourceLine": 3336,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -46011,7 +46174,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3323,
+      "sourceLine": 3337,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -46033,7 +46196,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3324,
+      "sourceLine": 3338,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -46055,7 +46218,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3325,
+      "sourceLine": 3339,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:编码压缩与模板标准库.md"
@@ -46077,7 +46240,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3326,
+      "sourceLine": 3340,
       "sections": [
         "design:标准库设计"
       ]
@@ -46098,7 +46261,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3327,
+      "sourceLine": 3341,
       "sections": [
         "design:标准库设计"
       ]
@@ -46119,7 +46282,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3328,
+      "sourceLine": 3342,
       "sections": [
         "design:标准库设计"
       ]
@@ -46140,7 +46303,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3329,
+      "sourceLine": 3343,
       "sections": [
         "design:标准库设计"
       ]
@@ -46161,7 +46324,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3330,
+      "sourceLine": 3344,
       "sections": [
         "design:标准库设计"
       ]
@@ -46182,7 +46345,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3331,
+      "sourceLine": 3345,
       "sections": [
         "design:标准库设计"
       ]
@@ -46203,7 +46366,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3332,
+      "sourceLine": 3346,
       "sections": [
         "design:标准库设计"
       ]
@@ -46224,7 +46387,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3333,
+      "sourceLine": 3347,
       "sections": [
         "design:标准库设计"
       ]
@@ -46245,7 +46408,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3334,
+      "sourceLine": 3348,
       "sections": [
         "design:标准库设计"
       ]
@@ -46266,7 +46429,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3335,
+      "sourceLine": 3349,
       "sections": [
         "design:标准库设计"
       ]
@@ -46287,7 +46450,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3336,
+      "sourceLine": 3350,
       "sections": [
         "design:标准库设计"
       ]
@@ -46308,7 +46471,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3337,
+      "sourceLine": 3351,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46330,7 +46493,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3338,
+      "sourceLine": 3352,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46352,7 +46515,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3339,
+      "sourceLine": 3353,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46374,7 +46537,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3340,
+      "sourceLine": 3354,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46396,7 +46559,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3341,
+      "sourceLine": 3355,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46418,7 +46581,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3342,
+      "sourceLine": 3356,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46440,7 +46603,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3343,
+      "sourceLine": 3357,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46462,7 +46625,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3344,
+      "sourceLine": 3358,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46484,7 +46647,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3345,
+      "sourceLine": 3359,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46506,7 +46669,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3346,
+      "sourceLine": 3360,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46528,7 +46691,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3347,
+      "sourceLine": 3361,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:并发基础标准库.md"
@@ -46550,7 +46713,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3348,
+      "sourceLine": 3362,
       "sections": [
         "design:标准库设计"
       ]
@@ -46571,7 +46734,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3349,
+      "sourceLine": 3363,
       "sections": [
         "design:标准库设计"
       ]
@@ -46592,7 +46755,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3350,
+      "sourceLine": 3364,
       "sections": [
         "design:标准库设计"
       ]
@@ -46613,7 +46776,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3351,
+      "sourceLine": 3365,
       "sections": [
         "design:标准库设计"
       ]
@@ -46634,7 +46797,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3352,
+      "sourceLine": 3366,
       "sections": [
         "design:标准库设计"
       ]
@@ -46655,7 +46818,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3353,
+      "sourceLine": 3367,
       "sections": [
         "design:标准库设计"
       ]
@@ -46676,7 +46839,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3354,
+      "sourceLine": 3368,
       "sections": [
         "design:标准库设计"
       ]
@@ -46697,7 +46860,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3355,
+      "sourceLine": 3369,
       "sections": [
         "design:标准库设计"
       ]
@@ -46718,7 +46881,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3356,
+      "sourceLine": 3370,
       "sections": [
         "design:标准库设计"
       ]
@@ -46739,7 +46902,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3357,
+      "sourceLine": 3371,
       "sections": [
         "design:标准库设计"
       ]
@@ -46760,7 +46923,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3358,
+      "sourceLine": 3372,
       "sections": [
         "design:标准库设计"
       ]
@@ -46781,7 +46944,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3359,
+      "sourceLine": 3373,
       "sections": [
         "design:标准库设计"
       ]
@@ -46802,7 +46965,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3360,
+      "sourceLine": 3374,
       "sections": [
         "design:标准库设计"
       ]
@@ -46823,7 +46986,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3361,
+      "sourceLine": 3375,
       "sections": [
         "design:标准库设计"
       ]
@@ -46844,7 +47007,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3362,
+      "sourceLine": 3376,
       "sections": [
         "design:标准库设计"
       ]
@@ -46865,7 +47028,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3363,
+      "sourceLine": 3377,
       "sections": [
         "design:标准库设计"
       ]
@@ -46886,7 +47049,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3364,
+      "sourceLine": 3378,
       "sections": [
         "design:标准库设计"
       ]
@@ -46907,7 +47070,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3365,
+      "sourceLine": 3379,
       "sections": [
         "design:标准库设计"
       ]
@@ -46928,7 +47091,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3366,
+      "sourceLine": 3380,
       "sections": [
         "design:标准库设计"
       ]
@@ -46949,7 +47112,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3367,
+      "sourceLine": 3381,
       "sections": [
         "design:标准库设计"
       ]
@@ -46970,7 +47133,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3368,
+      "sourceLine": 3382,
       "sections": [
         "design:标准库设计"
       ]
@@ -46991,7 +47154,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3369,
+      "sourceLine": 3383,
       "sections": [
         "design:标准库设计"
       ]
@@ -47012,7 +47175,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3370,
+      "sourceLine": 3384,
       "sections": [
         "design:标准库设计"
       ]
@@ -47033,7 +47196,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3371,
+      "sourceLine": 3385,
       "sections": [
         "design:标准库设计"
       ]
@@ -47054,7 +47217,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3372,
+      "sourceLine": 3386,
       "sections": [
         "design:标准库设计"
       ]
@@ -47075,7 +47238,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3373,
+      "sourceLine": 3387,
       "sections": [
         "design:标准库设计"
       ]
@@ -47096,7 +47259,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3374,
+      "sourceLine": 3388,
       "sections": [
         "design:标准库设计"
       ]
@@ -47117,7 +47280,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3375,
+      "sourceLine": 3389,
       "sections": [
         "design:标准库设计"
       ]
@@ -47138,7 +47301,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3376,
+      "sourceLine": 3390,
       "sections": [
         "design:标准库设计"
       ]
@@ -47159,7 +47322,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3377,
+      "sourceLine": 3391,
       "sections": [
         "design:标准库设计"
       ]
@@ -47180,7 +47343,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3378,
+      "sourceLine": 3392,
       "sections": [
         "design:标准库设计"
       ]
@@ -47201,7 +47364,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3379,
+      "sourceLine": 3393,
       "sections": [
         "design:标准库设计"
       ]
@@ -47222,7 +47385,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3380,
+      "sourceLine": 3394,
       "sections": [
         "design:标准库设计"
       ]
@@ -47243,7 +47406,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3381,
+      "sourceLine": 3395,
       "sections": [
         "design:标准库设计"
       ]
@@ -47264,7 +47427,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3382,
+      "sourceLine": 3396,
       "sections": [
         "design:标准库设计"
       ]
@@ -47285,7 +47448,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3383,
+      "sourceLine": 3397,
       "sections": [
         "design:标准库设计"
       ]
@@ -47306,7 +47469,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3384,
+      "sourceLine": 3398,
       "sections": [
         "design:标准库设计"
       ]
@@ -47327,7 +47490,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3385,
+      "sourceLine": 3399,
       "sections": [
         "design:标准库设计"
       ]
@@ -47348,7 +47511,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3386,
+      "sourceLine": 3400,
       "sections": [
         "design:标准库设计"
       ]
@@ -47369,7 +47532,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3387,
+      "sourceLine": 3401,
       "sections": [
         "design:标准库设计"
       ]
@@ -47390,7 +47553,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3388,
+      "sourceLine": 3402,
       "sections": [
         "design:标准库设计"
       ]
@@ -47411,7 +47574,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3389,
+      "sourceLine": 3403,
       "sections": [
         "design:标准库设计"
       ]
@@ -47432,7 +47595,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3390,
+      "sourceLine": 3404,
       "sections": [
         "design:标准库设计"
       ]
@@ -47453,7 +47616,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3391,
+      "sourceLine": 3405,
       "sections": [
         "design:标准库设计"
       ]
@@ -47474,7 +47637,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3392,
+      "sourceLine": 3406,
       "sections": [
         "design:标准库设计"
       ]
@@ -47495,7 +47658,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3393,
+      "sourceLine": 3407,
       "sections": [
         "design:标准库设计"
       ]
@@ -47516,7 +47679,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3394,
+      "sourceLine": 3408,
       "sections": [
         "design:标准库设计"
       ]
@@ -47537,7 +47700,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3395,
+      "sourceLine": 3409,
       "sections": [
         "design:标准库设计"
       ]
@@ -47558,7 +47721,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3396,
+      "sourceLine": 3410,
       "sections": [
         "design:标准库设计"
       ]
@@ -47579,7 +47742,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3397,
+      "sourceLine": 3411,
       "sections": [
         "design:标准库设计"
       ]
@@ -47600,7 +47763,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3398,
+      "sourceLine": 3412,
       "sections": [
         "design:标准库设计"
       ]
@@ -47621,7 +47784,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3399,
+      "sourceLine": 3413,
       "sections": [
         "design:标准库设计"
       ]
@@ -47642,7 +47805,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3400,
+      "sourceLine": 3414,
       "sections": [
         "design:标准库设计"
       ]
@@ -47663,7 +47826,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3401,
+      "sourceLine": 3415,
       "sections": [
         "design:标准库设计"
       ]
@@ -47684,7 +47847,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3402,
+      "sourceLine": 3416,
       "sections": [
         "design:标准库设计"
       ]
@@ -47705,7 +47868,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3403,
+      "sourceLine": 3417,
       "sections": [
         "design:标准库设计"
       ]
@@ -47726,7 +47889,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3404,
+      "sourceLine": 3418,
       "sections": [
         "design:标准库设计"
       ]
@@ -47747,7 +47910,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3405,
+      "sourceLine": 3419,
       "sections": [
         "design:标准库设计"
       ]
@@ -47768,7 +47931,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3406,
+      "sourceLine": 3420,
       "sections": [
         "design:标准库设计"
       ]
@@ -47789,7 +47952,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3407,
+      "sourceLine": 3421,
       "sections": [
         "design:标准库设计"
       ]
@@ -47810,7 +47973,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3408,
+      "sourceLine": 3422,
       "sections": [
         "design:标准库设计"
       ]
@@ -47831,7 +47994,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3409,
+      "sourceLine": 3423,
       "sections": [
         "design:标准库设计"
       ]
@@ -47852,7 +48015,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3410,
+      "sourceLine": 3424,
       "sections": [
         "design:标准库设计"
       ]
@@ -47873,7 +48036,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3411,
+      "sourceLine": 3425,
       "sections": [
         "design:标准库设计"
       ]
@@ -47894,7 +48057,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3412,
+      "sourceLine": 3426,
       "sections": [
         "design:标准库设计"
       ]
@@ -47915,7 +48078,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3413,
+      "sourceLine": 3427,
       "sections": [
         "design:标准库设计"
       ]
@@ -47936,7 +48099,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3414,
+      "sourceLine": 3428,
       "sections": [
         "design:标准库设计"
       ]
@@ -47957,7 +48120,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3415,
+      "sourceLine": 3429,
       "sections": [
         "design:标准库设计"
       ]
@@ -47978,7 +48141,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3416,
+      "sourceLine": 3430,
       "sections": [
         "design:标准库设计"
       ]
@@ -47999,7 +48162,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3417,
+      "sourceLine": 3431,
       "sections": [
         "design:标准库设计"
       ]
@@ -48020,7 +48183,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3418,
+      "sourceLine": 3432,
       "sections": [
         "design:标准库设计"
       ]
@@ -48041,7 +48204,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3419,
+      "sourceLine": 3433,
       "sections": [
         "design:标准库设计"
       ]
@@ -48062,7 +48225,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3420,
+      "sourceLine": 3434,
       "sections": [
         "design:标准库设计"
       ]
@@ -48083,7 +48246,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3421,
+      "sourceLine": 3435,
       "sections": [
         "design:标准库设计"
       ]
@@ -48104,7 +48267,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3422,
+      "sourceLine": 3436,
       "sections": [
         "design:标准库设计"
       ]
@@ -48125,7 +48288,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3423,
+      "sourceLine": 3437,
       "sections": [
         "design:标准库设计"
       ]
@@ -48146,7 +48309,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3424,
+      "sourceLine": 3438,
       "sections": [
         "design:标准库设计"
       ]
@@ -48167,7 +48330,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3425,
+      "sourceLine": 3439,
       "sections": [
         "design:标准库设计"
       ]
@@ -48188,7 +48351,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3426,
+      "sourceLine": 3440,
       "sections": [
         "design:标准库设计"
       ]
@@ -48209,7 +48372,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3427,
+      "sourceLine": 3441,
       "sections": [
         "design:标准库设计"
       ]
@@ -48230,7 +48393,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3428,
+      "sourceLine": 3442,
       "sections": [
         "design:标准库设计"
       ]
@@ -48251,7 +48414,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3429,
+      "sourceLine": 3443,
       "sections": [
         "design:标准库设计"
       ]
@@ -48272,7 +48435,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3430,
+      "sourceLine": 3444,
       "sections": [
         "design:标准库设计"
       ]
@@ -48293,7 +48456,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3431,
+      "sourceLine": 3445,
       "sections": [
         "design:标准库设计"
       ]
@@ -48314,7 +48477,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3432,
+      "sourceLine": 3446,
       "sections": [
         "design:标准库设计"
       ]
@@ -48335,7 +48498,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3433,
+      "sourceLine": 3447,
       "sections": [
         "design:标准库设计"
       ]
@@ -48356,7 +48519,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3434,
+      "sourceLine": 3448,
       "sections": [
         "design:标准库设计"
       ]
@@ -48377,7 +48540,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3435,
+      "sourceLine": 3449,
       "sections": [
         "design:标准库设计"
       ]
@@ -48398,7 +48561,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3436,
+      "sourceLine": 3450,
       "sections": [
         "design:标准库设计"
       ]
@@ -48419,7 +48582,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3437,
+      "sourceLine": 3451,
       "sections": [
         "design:标准库设计"
       ]
@@ -48440,7 +48603,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3438,
+      "sourceLine": 3452,
       "sections": [
         "design:标准库设计"
       ]
@@ -48461,7 +48624,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3439,
+      "sourceLine": 3453,
       "sections": [
         "design:标准库设计"
       ]
@@ -48482,7 +48645,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3440,
+      "sourceLine": 3454,
       "sections": [
         "design:标准库设计"
       ]
@@ -48503,7 +48666,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3441,
+      "sourceLine": 3455,
       "sections": [
         "design:标准库设计"
       ]
@@ -48524,7 +48687,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3442,
+      "sourceLine": 3456,
       "sections": [
         "design:标准库设计"
       ]
@@ -48545,7 +48708,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3443,
+      "sourceLine": 3457,
       "sections": [
         "design:标准库设计"
       ]
@@ -48566,7 +48729,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3444,
+      "sourceLine": 3458,
       "sections": [
         "design:标准库设计"
       ]
@@ -48587,7 +48750,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3445,
+      "sourceLine": 3459,
       "sections": [
         "design:标准库设计"
       ]
@@ -48608,7 +48771,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3446,
+      "sourceLine": 3460,
       "sections": [
         "design:标准库设计"
       ]
@@ -48629,7 +48792,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3447,
+      "sourceLine": 3461,
       "sections": [
         "design:标准库设计"
       ]
@@ -48650,7 +48813,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3448,
+      "sourceLine": 3462,
       "sections": [
         "design:标准库设计"
       ]
@@ -48671,7 +48834,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3449,
+      "sourceLine": 3463,
       "sections": [
         "design:标准库设计"
       ]
@@ -48692,7 +48855,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3450,
+      "sourceLine": 3464,
       "sections": [
         "design:标准库设计"
       ]
@@ -48713,7 +48876,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3451,
+      "sourceLine": 3465,
       "sections": [
         "design:标准库设计"
       ]
@@ -48734,7 +48897,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3452,
+      "sourceLine": 3466,
       "sections": [
         "design:标准库设计"
       ]
@@ -48755,7 +48918,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3453,
+      "sourceLine": 3467,
       "sections": [
         "design:标准库设计"
       ]
@@ -48776,7 +48939,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3454,
+      "sourceLine": 3468,
       "sections": [
         "design:标准库设计"
       ]
@@ -48797,7 +48960,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3455,
+      "sourceLine": 3469,
       "sections": [
         "design:标准库设计"
       ]
@@ -48818,7 +48981,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3456,
+      "sourceLine": 3470,
       "sections": [
         "design:标准库设计"
       ]
@@ -48839,7 +49002,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3457,
+      "sourceLine": 3471,
       "sections": [
         "design:标准库设计"
       ]
@@ -48860,7 +49023,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3458,
+      "sourceLine": 3472,
       "sections": [
         "design:标准库设计"
       ]
@@ -48881,7 +49044,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3459,
+      "sourceLine": 3473,
       "sections": [
         "design:标准库设计"
       ]
@@ -48902,7 +49065,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3460,
+      "sourceLine": 3474,
       "sections": [
         "design:标准库设计"
       ]
@@ -48923,7 +49086,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3461,
+      "sourceLine": 3475,
       "sections": [
         "design:标准库设计"
       ]
@@ -48944,7 +49107,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3462,
+      "sourceLine": 3476,
       "sections": [
         "design:标准库设计"
       ]
@@ -48965,7 +49128,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3463,
+      "sourceLine": 3477,
       "sections": [
         "design:标准库设计"
       ]
@@ -48986,7 +49149,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3464,
+      "sourceLine": 3478,
       "sections": [
         "design:标准库设计"
       ]
@@ -49007,7 +49170,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3465,
+      "sourceLine": 3479,
       "sections": [
         "design:标准库设计"
       ]
@@ -49028,7 +49191,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3466,
+      "sourceLine": 3480,
       "sections": [
         "design:标准库设计"
       ]
@@ -49049,7 +49212,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3467,
+      "sourceLine": 3481,
       "sections": [
         "design:标准库设计"
       ]
@@ -49070,7 +49233,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3468,
+      "sourceLine": 3482,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49092,7 +49255,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3469,
+      "sourceLine": 3483,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49114,7 +49277,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3470,
+      "sourceLine": 3484,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49136,7 +49299,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3471,
+      "sourceLine": 3485,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49158,7 +49321,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3472,
+      "sourceLine": 3486,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49180,7 +49343,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3473,
+      "sourceLine": 3487,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49202,7 +49365,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3474,
+      "sourceLine": 3488,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49224,7 +49387,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3475,
+      "sourceLine": 3489,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49246,7 +49409,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3476,
+      "sourceLine": 3490,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49268,7 +49431,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3477,
+      "sourceLine": 3491,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49290,7 +49453,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3478,
+      "sourceLine": 3492,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49312,7 +49475,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3479,
+      "sourceLine": 3493,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49334,7 +49497,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3480,
+      "sourceLine": 3494,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49356,7 +49519,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3481,
+      "sourceLine": 3495,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49378,7 +49541,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3482,
+      "sourceLine": 3496,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49400,7 +49563,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3483,
+      "sourceLine": 3497,
       "sections": [
         "design:标准库设计",
         "stdlib-doc:network-services-owned.md"
@@ -49422,7 +49585,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3484,
+      "sourceLine": 3498,
       "sections": [
         "design:标准库设计"
       ]
@@ -49443,7 +49606,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3485,
+      "sourceLine": 3499,
       "sections": [
         "design:标准库设计"
       ]
@@ -49464,7 +49627,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3486,
+      "sourceLine": 3500,
       "sections": [
         "design:标准库设计"
       ]
@@ -49485,7 +49648,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3487,
+      "sourceLine": 3501,
       "sections": [
         "design:标准库设计"
       ]
@@ -49506,7 +49669,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3488,
+      "sourceLine": 3502,
       "sections": [
         "design:标准库设计"
       ]
@@ -49527,7 +49690,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3489,
+      "sourceLine": 3503,
       "sections": [
         "design:标准库设计"
       ]
@@ -49548,7 +49711,7 @@
       "version": "0.8.0",
       "requiredImport": "",
       "source": "src/stdlib/xl6_stdlib_data.c",
-      "sourceLine": 3490,
+      "sourceLine": 3504,
       "sections": [
         "design:标准库设计"
       ]
@@ -705910,21 +706073,28 @@
     }
   ],
   "binding": {
-    "sourceRevision": "8b913a94c7d1225f8d87c330134fdf71b43b5da3",
+    "sourceRevision": "53d3584f96991e94b974a9a023f61f4da3bce228",
     "compilerFiles": {
-      "xl.exe": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
-      "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
-      "xlc.dll": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea"
+      "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
     },
-    "releaseReportSha256": "cfe42feeee0ebcad43de9937a0d77279f04b2c579d78782421bd819667841d71"
+    "releaseReportSha256": "e5b276891d663bc023ad6bf667c0ff0639f0c664ff72132bc4458cc20bff9ffc"
   },
   "apiInventory": {
     "functions": [
       "app.cacheDir",
+      "app.clipboardText",
+      "app.configDir",
       "app.dataDir",
+      "app.hasPermission",
       "app.hasService",
+      "app.lifecycleState",
       "app.openUri",
+      "app.pickFile",
       "app.resourceDir",
+      "app.setClipboardText",
+      "app.tempDir",
       "array.binarySearch",
       "array.sort",
       "array.sortBy",
@@ -711658,11 +711828,11 @@
       "object.__setItem__"
     ]
   },
-  "publicApiSha256": "37b84b68cc346d4edd38dce7f2f73efdc60e2edef947db2fb45c1b8a84aeaab7",
+  "publicApiSha256": "68ce1fdfa8d784b479eae4d0ba94a6663093cd0f844a194cf4899379a5dfd0ad",
   "extensionCatalog": {
     "format": "xlang-ide-extension-snapshot-1",
     "exporterSha256": "e5e1bfd3389f7344851f11db6468712dadeece40df502677da300ad330f72704",
-    "baseNonExtensionSha256": "d40f602e19f9b8a5f98ba1eb85dceadda0283c957f4f4e4e2918eb90f71407dd",
+    "baseNonExtensionSha256": "d165d8e60df4bf669d3cbd71a6610827610ebff5456e8c0bdd19f9d02c4f2522",
     "tools": {
       "refresh_extensions.py": "79d4cdf986e9ae79bf6745ce4124fd9b51d8f396fe626eff8c13c471a31ec0ba",
       "catalog_extensions.py": "9862c06e4585127dcbfc3ec6ed76d03563ba8536f0e17eb7da219cd4580a09fd",
@@ -712993,9 +713163,14 @@
       "src/runtime/xl6_xacme_abi.h": "6a1c29d6ad9a82e0e5012b20e63310701de40e1e5676b48fae9b1d473f41f795",
       "src/runtime/xl6_xlang_handler.h": "013377e940d1ac2737a8640ac487b1dae3e541ce341e74da192218ff82a5dae3",
       "src/runtime/xl6_xlon_writer.h": "15431c6b7eb8d6c7df0e0a634302b9e3e2a934c7e67044fd496d05589b351fd1",
+      "src/runtime/xl_android_activity.h": "6874be5d883b48e6c1f2f292e8c7eaab784d5269d409c8e1c59d1fe571117bb3",
       "src/runtime/xl_android_assets.h": "c644cd2188a9c9f6ea153ee444f62cc7c72566829187b5525b91ff193fb99e5e",
-      "src/runtime/xl_android_xge.h": "6401f488433f6d2c70a79a45f664fe1c54cd5f4c3961f009c1165993795ac0f7",
-      "src/runtime/xl_app_host.h": "af40d6dd528562bfacf212f984112d494af81b0d707f9ae3e003cf1ff6d3472e",
+      "src/runtime/xl_android_services.h": "3f8d1d8b8d95b47c0650ab3a3b2bb206d79e8c0151c9217946c8ad7039e2a5bd",
+      "src/runtime/xl_android_xge.h": "e23ab01d75c1c685a2786b148966e63155d6a08724874e4c7a24b523c7e0a9bb",
+      "src/runtime/xl_app_host.h": "0f81964ac6d35455fe7ef7d03082d0ab567dba61164001d19045948ba76b6f67",
+      "src/runtime/xl_app_platform.h": "8e4f41f9ba852bc36771c424a254b0d6ee410527a03ab5968b5cfb41e416cb9e",
+      "src/runtime/xl_app_posix.h": "043da75dfc87a72ddfe9e074e6480c231fecc67a3c96621d536ecff8011fb3b2",
+      "src/runtime/xl_app_win.h": "6646dfb6e748b9589ae66c2eddc44697ac6ea7e9c8245b6121bec05c925ae579",
       "src/runtime/xnative_transfer.h": "620fe84af1c7c5f40006a65a4ca4435a5d62f2fd500b345514829e27c08dff6f",
       "src/sem/xl6_completion.h": "cd110fcf9e8102093d83cb5d139c262ec50a89c66684d9d046089556605d3a5d",
       "src/sem/xl6_protocol.h": "25d9c20ec61f4255fa95b8e199902aef026d9ee04c1819762294b05591a215ae",
@@ -713005,7 +713180,7 @@
       "src/sem/xl6_sem_index.h": "04b26faa3b6a9bc4ff1c9b986c2af3b91d9c0e9a0c9b69cec70a342e2ba0740b",
       "src/sem/xl6_type_registry.h": "9e15fd4b8954efac6928397a72f21b46e04672a26c6e7ad756f6cd88f9ae5dce",
       "src/stdlib/xl6_stdlib.h": "daff3b156a46f48b19a0e279e54b065ca12ae9abd52f30d3e36c49cadf3c8484",
-      "src/stdlib/xl6_stdlib_data.h": "649d14ac791d77bffca04f2e56e5e1f434be4cf4a30d903bb452c8768f0ea465",
+      "src/stdlib/xl6_stdlib_data.h": "46b69983e9cf9fd0cee745e825d0ed80db550497b3db74c77fc47a940bdbc98b",
       "src/type/xl6_call_rank.h": "7606776e31446d5f01389e721aff9f811acd9d2aca29e412892c75d29e0658f2",
       "src/type/xl6_constructor_flow.h": "f25eb6e89f4d9c2d32700c818428ff4a9eb5bcbc3307d54c753de398e53a1da8",
       "src/type/xl6_c_owned_type.h": "e6c0bbf48b39718d9c989bf9f2f83b28359704eba1df80f4a10829d33679c92b",
@@ -713556,11 +713731,11 @@
       "release/win_x64/include/xruntime_features.h": "35ff6ab5bc4d7b5dcf5773efc2ffa4e9857aa48fb169c17683d3afdf15051372",
       "lib/xrt/xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d",
       "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
-      "release/win_x64/xlc.dll": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea",
+      "release/win_x64/xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
       "ide/tools/build_catalog_exporter.py": "7dc6dfb2ef471acf5d9fe077584061f62e9c375ce7aac8c89deaf9870815a8bb",
       "ide/tools/dump_extension_catalog.c": "5bc5eeed07da3481adfb516018b8b470959c0fd39614f021f6d7ef8b01651d12"
     },
-    "runtimeSha256": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea",
+    "runtimeSha256": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
     "packages": [
       "aho_corasick",
       "ansi",
