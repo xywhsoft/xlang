@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, request = s.Core.acceptInit(7, 41, 64, 16, 32, 16, 4)
+    assert ok
+    auto status, active = s.Core.acceptCommit(request)
+    assert status == s.XSSH_OK
+    auto io = s.ChannelIo.open(active, s.ChannelIo.configInit())
+    try
+        auto stream = s.XSSH_CHANNEL_IO_STDERR
+        assert io.receivePrepare(stream, 7, b"warn\nnext") == s.XSSH_OK
+        assert io.receiveCommit() == s.XSSH_OK
+        // 先在只读回调内查找换行符，不消费数据。
+        auto first = Buffer(4)
+        assert first.resize(4)
+        assert io.readBuffer(stream, func(s.ChannelInput input) as bool
+            auto mark = input.find(10)
+            println(input.size, mark)
+            return mark == 4 and input.peek(0, first) == 4
+        end)
+        assert first.toBytes() == b"warn"
+        // 回调结束后再消费第一行及换行符。
+        assert io.consume(stream, 5) == s.XSSH_OK
+        println(io.readable(stream))
+    finally
+        io.close()
+    end
+    return 0
+end

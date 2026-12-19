@@ -147,7 +147,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[XSSH 接入通道与全局消息后](#2026-12-19-xssh-通道与全局消息)，25 个源码包共有 504 个范例、734 个测试、134 个性能测试和 139 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[XSSH 接入通道收发后](#2026-12-19-xssh-通道收发)，25 个源码包共有 509 个范例、743 个测试、135 个性能测试和 140 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -173,7 +173,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。工作线程回调退出问题、旧包退役和正式交付待解决。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 已映射 63/63 个函数、108 个常量和 170 个字段，提供 18 个范例。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。Windows 共享模块一次卸载中断的原因、Cipher 移交成本和正式交付仍待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
-| 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、报文编解码、通道管理、回复队列、通道和全局消息的 137 个函数、46 个常量，提供 22 个范例。其余 449 个入口、旧包替换和交付待完成。[消息验收记录](../dev/release-materials/provenance/xrt-ssh-messages-candidate-20261219.json) |
+| 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息与收发的 158 个函数、52 个常量，提供 27 个范例。其余 428 个入口、旧包替换和交付待完成。[收发验收记录](../dev/release-materials/provenance/xrt-ssh-channel-io-candidate-20261219.json) |
 | 4 | `xtp` | `xws`, `xrudp` | 已映射 42/42 个原生函数、6 个内联函数、72 个常量，提供 26 个范例。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
 | 5 | `xllm` | | 离线及本机回环候选，71/71 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。外部引擎、证书存储和完整 Future 访问待接入。[四十三个范例](../lib/bindings/xllm/README.md) |
 | 5 | `xllm-session` | `xllm` | 离线及本机回环候选，97/97 有语言入口，含历史、分支、复制和借用请求、快照、持久化、压缩策略、模型调度、串行工具循环、渲染、事件钩子、离线驱动和逐轮模型事件。两项同名估算只计入 xllm。[五十七个范例](../lib/bindings/xllm-session/README.md) |
@@ -3232,3 +3232,23 @@ Linux x64 首次在模拟器里构建原生包时 GCC 超过 120 秒，日志保
 | 全局失败回复 | 0.013 | 0.162 | 0.012 | 0.163 |
 
 本次测量中，输入类型对应的耗时差异大于指定范围带来的差异。`xl cgen` 输出保存在 `cgen/messages.c`。四条读取路径都有外部错误处理。`bytes` 调用 `xrtValueGetBytes`，`Buffer` 还需要保留对象、查询句柄、开始并结束对底层存储的受保护访问。各步骤还需单独测量，尚未达到零桥接开销标准。
+
+## 2026-12-19 XSSH 通道收发
+
+新增 21 个原生函数、6 个常量，累计 158/586，核对 220 个语言签名。`ChannelIo` 独立保存通道状态。在[分段发送](../lib/bindings/xssh/examples/io_send.xl)和[接收与返还额度](../lib/bindings/xssh/examples/io_receive_window.xl)中，准备完成后再提交或取消。[查看输入](../lib/bindings/xssh/examples/io_inspect.xl)展示只读回调，返回后视图失效，回调期间禁止重入同一队列。[引用与移动](../lib/bindings/xssh/examples/io_blocks.xl)和[共享池](../lib/bindings/xssh/examples/io_pool.xl)展示数据和缓冲区归属。`ChannelBlock.copy` 创建块时复制输入。`writeBorrow` 按流记录归还进度，`writeRef` 使用包内释放回调，`writeTake` 在独占时移交非空块。未向语言层开放任意释放函数和原始指针。
+
+[验收记录](../dev/release-materials/provenance/xrt-ssh-channel-io-candidate-20261219.json)对应 `build/xrt25/ssh19/v6/`。Windows 122 项工具测试通过。全量源码包 68 项，安装包及绑定检查 69 项，合计 JIT 274 次、独立 AOT 273 次。新增 5 个范例和 9 个测试，按源码、静态、自动、动态各重复运行 6 次，336/336 通过。13 套上游测试在静态和动态包上分别执行，JIT 与独立 AOT 各 26 次。全部 509 个范例通过编译检查，每包抽取一个程序运行 JIT 和独立 AOT，25/25 通过。Linux x64 专项 29 项，合计 JIT 58 次、独立 AOT 57 次。两个平台均在静态和动态共享模块中各运行两次检查回调有效期，随后验证物理卸载。
+
+[收发对照](../lib/bindings/xssh/bench/channel_io.xl)在 Windows 并行构建期间运行，每项 9 对样本，每次预热计时 1,000 轮。表中为每轮中位耗时，单位为微秒。分配列给出手写 C 和 xlang 的每轮 XRT 分配次数，两种链接模式结果一致。输入块在计时前准备。
+
+| 操作 | 静态 C | 静态 xlang | 动态 C | 动态 xlang | 分配 C / xlang |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 创建并关闭 | 0.205 | 10.541 | 0.217 | 10.789 | 0 / 3 |
+| 查询可写空间 | 0.014 | 1.255 | 0.018 | 1.264 | 0 / 0 |
+| 接收、消费、返还额度 | 1.065 | 3.580 | 1.121 | 3.585 | 1 / 1 |
+| 准备后取消发送 | 0.116 | 2.671 | 0.117 | 2.557 | 0 / 0 |
+| 复制写入并发送 | 1.143 | 5.241 | 1.162 | 4.794 | 1 / 1 |
+| 借用写入并发送 | 1.080 | 6.167 | 1.108 | 6.140 | 1 / 2 |
+| 引用写入并发送 | 1.096 | 5.455 | 1.140 | 5.513 | 1 / 1 |
+
+手写 C 的队列使用栈上存储，xlang 的队列和受管理句柄需要独立生命周期。当前创建并关闭多分配 3 次。借用写入需记录每块的最后一个字节何时提交，本批每次非空借用多分配 1 次。即使分配次数相同，耗时差异仍需分析。未达到零桥接开销，未安装到正式运行目录。

@@ -1,0 +1,54 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, request = s.Core.openInit(7, 12, 8, 4)
+    auto accepted, active = s.Core.confirmationCommit(request, 7, 41, 64, 16)
+    assert ok and accepted == 0
+    auto config = s.ChannelIo.configInit()
+    config.ReceiveLimit = 11
+    bool small = false
+    try
+        auto invalid = s.ChannelIo.open(active, config)
+        invalid.close()
+    catch Error
+        small = true
+    end
+    assert small
+    config.ReceiveLimit = 12
+    auto pool = s.ChannelPool.open()
+    auto io = s.ChannelIo.open(active, config, pool)
+    auto data = s.XSSH_CHANNEL_IO_DATA
+    auto error = s.XSSH_CHANNEL_IO_STDERR
+    auto input = Buffer(b"\x5e\0\0\0\x07\0\0\0\x04abcd")
+    auto parsed, msg = s.ChannelMessage.readData(input)
+    assert parsed == 0
+    auto body = msg.Data
+    body.Size = 5
+    assert io.receivePrepare(data, 7, input, body) == s.XSSH_ERROR_ARGUMENT
+    assert io.receivePrepare(data, 41, input.toBytes(), msg.Data) == s.XSSH_ERROR_PROTOCOL
+    assert io.pending == 0 and pool.liveBlocks == 0
+    assert io.receivePrepare(data, 7, input, msg.Data) == 0
+    assert io.pending == s.XSSH_CHANNEL_IO_PENDING_RECEIVE and io.pendingBytes == 4
+    assert io.readable(data) == 0 and io.snapshot().Window.ReceiveBuffered == 0 and pool.liveBlocks > 0
+    assert io.adjustSend(1) == s.XSSH_ERROR_STATE and io.sendCommit() == s.XSSH_ERROR_STATE
+    assert io.receiveAbort() == 0 and pool.liveBlocks == 0
+    assert io.receivePrepare(data, 7, input.toBytes(), msg.Data) == 0 and io.receiveCommit() == 0
+    assert io.receivePrepare(error, 7, Buffer(b"!!")) == 0 and io.receiveCommit() == 0
+    assert io.readable(data) == 4 and io.readable(error) == 2 and io.snapshot().Window.ReceiveBuffered == 6
+    assert io.receivePrepare(data, 7, b"1234567") == s.XSSH_ERROR_SPACE
+    auto part = Buffer(2)
+    assert part.resize(2)
+    auto got, size = io.read(data, part)
+    assert got == 0 and size == 2 and part.toBytes() == b"ab"
+    assert io.consume(data, 3) != 0 and io.readable(data) == 2
+    assert io.consume(error, 2) == 0 and io.snapshot().Window.ReceivePending == 4
+    assert io.adjustSend(4) == 0 and io.snapshot().Window.ReceiveWindow == 10
+    assert io.receivePrepare(error, 7, b"discard") == 0
+    auto cleared = io.clear()
+    assert cleared.Window.ReceiveBuffered == 0 and cleared.Window.ReceivePending == 2
+    assert pool.liveBlocks == 0 and io.pending == 0
+    io.close()
+    pool.close()
+    println("xssh bounded channel receive, abort, partial reads and clear accounting passed")
+    return 0
+end

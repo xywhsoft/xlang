@@ -1,0 +1,98 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func exercise(s.ChannelCore active, s.ChannelIoConfig config, bytes bytesIn, int mode)
+    auto io = s.ChannelIo.open(active, config)
+    auto block = s.ChannelBlock.copy(bytesIn)
+    bool done = false
+    for i in range(32)
+        bool triggered = false
+        c_int status = s.XSSH_ERROR_SPACE
+        assert failAfter(uint64(i))
+        try
+            if mode == 0 then
+                status = io.writeBorrow(0, block)
+            elseif mode == 1 then
+                status = io.writeRef(0, block)
+            elseif mode == 2 then
+                status = io.writeTake(0, block)
+            elseif mode == 3 then
+                status = io.write(0, bytesIn)
+            else
+                status = io.receivePrepare(0, 7, bytesIn)
+            end
+        catch MemoryError
+            status = s.XSSH_ERROR_SPACE
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        if status == s.XSSH_OK then
+            assert not triggered and i > 0
+            done = true
+            break
+        end
+        assert status == s.XSSH_ERROR_SPACE and triggered
+        assert io.pending == 0 and io.queued(0) == 0 and io.readable(0) == 0
+        assert block.size == 3 and not block.taken
+        assert io.snapshot().Window.SendWindow == 64
+    end
+    assert done
+    if mode == 4 then
+        assert io.pendingBytes == 3 and io.receiveCommit() == 0 and io.readable(0) == 3
+    else
+        assert io.queued(0) == 3
+    end
+    assert block.taken == (mode == 2)
+    block.close()
+    io.close()
+end
+
+func main(...) as int
+    auto ok, opening = s.Core.openInit(7, 16, 8, 4)
+    auto code, active = s.Core.confirmationCommit(opening, 7, 41, 64, 16)
+    assert ok and code == 0
+    auto config = s.ChannelIo.configInit()
+    auto body = b"abc"
+    for mode in range(5)
+        exercise(active, config, body, mode)
+    end
+    auto before = heapSnapshot()
+    for i in range(6)
+        for mode in range(5)
+            exercise(active, config, body, mode)
+        end
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    println("xssh send and receive allocation rollback, retry and stable heap passed")
+    return 0
+end

@@ -356,3 +356,71 @@ int xsshMessageReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+static void countRelease(ptr context, cbytes data, size_t size)
+{
+    if (data && size == 4) ++*(size_t*)context;
+}
+
+int xsshIoReference(size_t count, int scenario, SshSample* sample)
+{
+    const xsshchannelconfirmation confirmation = {.Recipient = 2, .Sender = 10, .Window = 64, .MaxPacket = 16};
+    const xsshchanneladjust credit = {.Recipient = 2, .Bytes = 4};
+    const xsshchanneliostream stream = XSSH_CHANNEL_IO_DATA;
+    const xbytesview bytes = {(cbytes)"ABCD", 4};
+    xsshchannelcore active;
+    xsshchannelio io;
+    xsshchannelioconfig config;
+    xrtSshChannelIoConfigInit(&config);
+    if (!xrtSshChannelCoreOpenInit(&active, 2, 128, 32, 16) ||
+        xrtSshChannelCoreConfirmationCommit(&active, &confirmation) != XSSH_OK ||
+        !xrtSshChannelIoInit(&io, NULL, &active, &config)) return 0;
+    uint8 output[32];
+    size_t released = 0;
+    int ok = 0;
+    if (scenario == 3 && xrtSshChannelIoWrite(&io, stream, bytes.Data, bytes.Size) != XSSH_OK) goto done;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            xsshchannelcore snapshot = active;
+            xsshchannelio fresh;
+            if (!xrtSshChannelIoInit(&fresh, NULL, &snapshot, &config)) goto done;
+            xrtSshChannelIoClear(&fresh);
+        } else if (scenario == 1) {
+            if (xrtSshChannelIoWritable(&io) != XSSH_CHANNEL_IO_LIMIT_DEFAULT) goto done;
+        } else if (scenario == 2) {
+            if (xrtSshChannelIoReceivePrepare(&io, stream, 2, bytes) != XSSH_OK ||
+                xrtSshChannelCoreDataReceiveCommit(&active, 2, 4) != XSSH_OK ||
+                xrtSshChannelIoReceiveCommit(&io) != XSSH_OK ||
+                xrtSshChannelIoConsume(&io, stream, 4) != XSSH_OK ||
+                xrtSshChannelCoreAdjustSendCommit(&active, 4) != XSSH_OK) goto done;
+        } else {
+            if (scenario == 4 && xrtSshChannelIoWrite(&io, stream, bytes.Data, 4) != XSSH_OK) goto done;
+            if (scenario == 5 && xrtSshChannelIoWriteBorrow(&io, stream, bytes.Data, 4) != XSSH_OK) goto done;
+            if (scenario == 6 && xrtSshChannelIoWriteRef(&io, stream, bytes.Data, 4, countRelease, &released) != XSSH_OK)
+                goto done;
+            xsshwriter writer = {output, sizeof(output), 0};
+            xbytesview payload;
+            if (xrtSshChannelIoSendPrepare(&io, stream, &writer, &payload) != XSSH_OK ||
+                payload.Size != 13 || payload.Data != output || writer.Size != 13) goto done;
+            if (scenario == 3) {
+                if (xrtSshChannelIoSendAbort(&io) != XSSH_OK) goto done;
+            } else if (xrtSshChannelCoreDataSendCommit(&active, 4) != XSSH_OK ||
+                       xrtSshChannelIoSendCommit(&io) != XSSH_OK ||
+                       xrtSshChannelCoreAdjustReceiveCommit(&active, &credit) != XSSH_OK) goto done;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    ok = active.Window.SendWindow == 64 && active.Window.ReceiveWindow == 128 &&
+         xrtSshChannelIoQueued(&io, stream) == (scenario == 3 ? 4u : 0u) &&
+         released == (scenario == 6 ? count : 0);
+done:
+    xrtSshChannelIoClear(&io);
+    return ok;
+}

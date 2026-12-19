@@ -1,0 +1,696 @@
+{
+  "scope": "XSSH channel I/O, bounded queues, ownership and commit or abort. Focused source, installed, upstream and shared module checks.",
+  "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63",
+  "published": false,
+  "root": "build/xrt25/ssh19",
+  "hashFormat": "Raw local file SHA-256. Sources relative to repository, logs relative to root.",
+  "sourceSha256": {
+    "lib/bindings/xssh/README.md": "c1beb417b2edcbf0bdf02fb80f25d585eb26d6a9c04987461d5ceff66b8a8e67",
+    "lib/bindings/xssh/bench/channel_io.xl": "a3e8abb071121732ad0e28a5f48317226be3f28deb7c811390e74c9051f68681",
+    "lib/bindings/xssh/bench/reference.c": "a4614e50e8027449b48dc343dae1ddfbfe6aab65b289079db0edaba25fc70ba8",
+    "lib/bindings/xssh/bench/reference.h": "19f55011d1b54dac442fd4da144e51190fe47efa011865bc767a7bdf006af1c0",
+    "lib/bindings/xssh/examples/io_blocks.xl": "e0604267a73dce8e674b04a5e8faece03f963433a4cfc1a7159c946aa924de44",
+    "lib/bindings/xssh/examples/io_inspect.xl": "f792c2db18551a5101058eb2379fcc18ef4f1ae9fa8e0717766809d582fafe49",
+    "lib/bindings/xssh/examples/io_pool.xl": "73c2642b9c51add6ecf4a16a6dae8866d4a6015e1dadc5c9405d865d192ae800",
+    "lib/bindings/xssh/examples/io_receive_window.xl": "94dba75908c8d9d1ea921989b75088d03e7515229a77bfd4a2aa398ae14cc2ce",
+    "lib/bindings/xssh/examples/io_send.xl": "48a808a1e768177d6ea653946698d2f8fed5229de9d44c1e5a1486a068430c04",
+    "lib/bindings/xssh/include/xlang_xssh_channel_io.h": "29892fdfd48b046fb260c107f05c49ec5920c16c1343e87eb792ca1be9bbae3c",
+    "lib/bindings/xssh/native/channel_io.c": "e23d54886b237c43faf66cf0c0d2166a9ddec76790e1b0550f09062fe306edb7",
+    "lib/bindings/xssh/src/channel_io.xl": "7623ff214e5f10c36bedd716233116e4916c2473c3f5eb463e379db66b21d52b",
+    "lib/bindings/xssh/test/io_allocations.xl": "285421c5092b2e9f1a889184194886602c1157a94598a295c1c60a7270d29161",
+    "lib/bindings/xssh/test/io_borrow.xl": "aaf5881cd67e09396219f40e78d977001bdb3a15185dbb7fab72c3329dbb6b59",
+    "lib/bindings/xssh/test/io_callback.xl": "076312232fdadc1d5af6e1cbabd11598a7ec25a611be47d3c02d43c1f30f1818",
+    "lib/bindings/xssh/test/io_factories.xl": "aa7e1aa462e9e1780c09587f0bdff1b1efb07659d11452968b3d91fa35df178e",
+    "lib/bindings/xssh/test/io_lifetime.xl": "93767d54a3e912d0e2dbdde34eeb287271843692aaafb67cbf8d0c8e05ee2162",
+    "lib/bindings/xssh/test/io_move.xl": "86fb62bc38200a1fd9c8c38fba668e5f622211b6731b29b93ad700c0baa9e7cf",
+    "lib/bindings/xssh/test/io_opening.xl": "ee338b579475c1d79436dcbed47ca3499ccd65b463e848398e930dd414099cb4",
+    "lib/bindings/xssh/test/io_pending.xl": "6177a21712317dd00582ea71172dd14519b6137ce117ac9203fd9007109fdeac",
+    "lib/bindings/xssh/test/io_receive.xl": "8fc014e04bdb2b58b4f24b0110b7a717f672ec767a8c3b1c466041db07293f15",
+    "lib/bindings/xssh/xlang.package.json": "daf4487951a05357ac4f6d75a1649f59b96029f0c65d4b981d6592de11592b9e",
+    "tools/check_xssh.py": "53e8007a5df6f037552be857077a87ec0433b7492285095cb96d15b0757c6902",
+    "tools/check_xssh_bench.py": "184e596a517b8504d002a226d335396087ea42059aefae8e2dd3f1287e589b92",
+    "tools/check_xssh_host.py": "2ca842ffe131315aedb94591bc21caaf6009562fb8ef62f9900639f5d45a8ea6",
+    "tools/check_xssh_io.py": "3951db0a8208b53f80cfe4d67d8b58b795653a6d0384a2a7c54ad805f4ca2a77",
+    "tools/test_check_xssh.py": "f541ba9606de72cc6ffb1d992ab6c25e78b79d42c7ca7f660f9876be805fe006"
+  },
+  "windows": {
+    "toolTests": 122,
+    "toolchain": {
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xlc.dll": "aae2b922d5cb0dfe63f4e6e66ce843c4ad61bf8cb07ca70d3af06e831f5f5583",
+      "xl.dll": "5ffdb67c44673e444b49c70e1956ae750e507a70eff0008a3f4a563e2372da3d"
+    },
+    "provider": {
+      "native/static/libxssh_native.a": "fb77a8905e2c8c43b7ddbd2602ba23ea97fff3592830e068aacf52986225f7de",
+      "native/static/xlang.package.json": "cfbffdae8d5d87ab274d2d38074e75307a9bcc03d63a5723ac720a45a6030005",
+      "native/xssh_native.dll": "3da45e6dd62792823d1cc0376d1c56473731e6c93a614e553994fd6ccb8cd3b5",
+      "upstream.json": "d85700d9ce89f9219f19076d848eb2fd7720c813b0ae2fe20cbd7de962a134c8",
+      "xlang.package.json": "052b5b4d63b4520e2e44a31c3728e765540ca54f393312410d018f2062dded8f"
+    },
+    "source": {
+      "cases": 14,
+      "jit": 14,
+      "standalone": 14
+    },
+    "native": {
+      "cases": 15,
+      "jit": 44,
+      "standalone": 43
+    },
+    "fullSource": {
+      "cases": 68,
+      "jit": 68,
+      "standalone": 68
+    },
+    "fullNative": {
+      "cases": 69,
+      "jit": 206,
+      "standalone": 205
+    },
+    "allUpstream": {
+      "suites": [
+        "channel_core",
+        "channel_io",
+        "channel_message",
+        "channel_state",
+        "channel_window",
+        "connection_message",
+        "packet",
+        "packet_aes_gcm",
+        "packet_codec",
+        "packet_codec_random",
+        "packet_random",
+        "reply_queue",
+        "wire"
+      ],
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 26,
+      "standalone": 26
+    },
+    "upstream": {
+      "suites": 1,
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 2,
+      "standalone": 2
+    },
+    "shared": {
+      "cases": [
+        "io_callback"
+      ],
+      "callsPerVariant": 2,
+      "physicalUnloads": 2
+    },
+    "repeats": {
+      "cases": [
+        "io_borrow",
+        "io_move",
+        "io_pending",
+        "io_callback",
+        "io_receive",
+        "io_lifetime",
+        "io_opening",
+        "io_factories",
+        "io_allocations",
+        "io_send",
+        "io_receive_window",
+        "io_inspect",
+        "io_blocks",
+        "io_pool"
+      ],
+      "variants": [
+        "source",
+        "static",
+        "dynamic",
+        "auto"
+      ],
+      "runsPerVariant": 6,
+      "passed": 336
+    },
+    "benchmarks": {
+      "scope": "Looped warm measurements, 9 pairs, 1000 operations each, Windows with concurrent builds. Direct handwritten C in the same image. Allocation figures count XRT allocators only.",
+      "static": {
+        "open": {
+          "c": {
+            "medianMicroseconds": 0.20510000467766076,
+            "microsecondsRange": [
+              0.19380000594537705,
+              0.20879998919554055
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 10.540899995248765,
+            "microsecondsRange": [
+              10.08610001008492,
+              23.636300000362098
+            ],
+            "medianAllocations": 3.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "writable": {
+          "c": {
+            "medianMicroseconds": 0.01440000778529793,
+            "microsecondsRange": [
+              0.013600001693703234,
+              0.01580000389367342
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 1.2550000101327896,
+            "microsecondsRange": [
+              1.1750000121537596,
+              1.2850999919464812
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "receive": {
+          "c": {
+            "medianMicroseconds": 1.0645000002114102,
+            "microsecondsRange": [
+              1.0381999891251326,
+              1.3249000039650127
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 3.5801000049104914,
+            "microsecondsRange": [
+              3.406799994991161,
+              20.785599990631454
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "abort": {
+          "c": {
+            "medianMicroseconds": 0.11629999789875001,
+            "microsecondsRange": [
+              0.10260000999551266,
+              0.12569999671541154
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 2.6713999977800995,
+            "microsecondsRange": [
+              2.4034999951254576,
+              2.7704999956768006
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "write": {
+          "c": {
+            "medianMicroseconds": 1.142900000559166,
+            "microsecondsRange": [
+              1.0980000079143792,
+              1.1661000025924295
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 5.24050000240095,
+            "microsecondsRange": [
+              4.966299995430745,
+              5.3155999921727926
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "borrow": {
+          "c": {
+            "medianMicroseconds": 1.0800000018207356,
+            "microsecondsRange": [
+              1.0588000004645437,
+              1.1172999948030338
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 6.166899998788722,
+            "microsecondsRange": [
+              5.88860000425484,
+              6.329900003038347
+            ],
+            "medianAllocations": 2.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "ref": {
+          "c": {
+            "medianMicroseconds": 1.0964999964926392,
+            "microsecondsRange": [
+              1.064799987943843,
+              1.1266000074101612
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 5.4546000028494745,
+            "microsecondsRange": [
+              5.311700006132014,
+              15.445900004124269
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic": {
+        "open": {
+          "c": {
+            "medianMicroseconds": 0.2170000079786405,
+            "microsecondsRange": [
+              0.17590000061318278,
+              0.2201999886892736
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 10.78899999265559,
+            "microsecondsRange": [
+              9.640899996156804,
+              22.115100000519305
+            ],
+            "medianAllocations": 3.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "writable": {
+          "c": {
+            "medianMicroseconds": 0.017799990018829703,
+            "microsecondsRange": [
+              0.016999998479150236,
+              0.01930000144056976
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 1.2638000043807551,
+            "microsecondsRange": [
+              1.1743000068236142,
+              1.305600002524443
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "receive": {
+          "c": {
+            "medianMicroseconds": 1.1210999946342781,
+            "microsecondsRange": [
+              1.0590000019874424,
+              1.2030999932903796
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 3.5849999985657632,
+            "microsecondsRange": [
+              3.1339999986812472,
+              9.432299993932247
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "abort": {
+          "c": {
+            "medianMicroseconds": 0.11660000018309802,
+            "microsecondsRange": [
+              0.11280000035185367,
+              0.12199999764561653
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 2.5572000013198704,
+            "microsecondsRange": [
+              2.2040000039851293,
+              2.7196000010007992
+            ],
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "write": {
+          "c": {
+            "medianMicroseconds": 1.1620000004768372,
+            "microsecondsRange": [
+              1.0904999944614246,
+              1.4411000011023134
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 4.793600004632026,
+            "microsecondsRange": [
+              4.524099989794195,
+              5.420800007414073
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "borrow": {
+          "c": {
+            "medianMicroseconds": 1.1080000112997368,
+            "microsecondsRange": [
+              1.0617999942041934,
+              1.189399990835227
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 6.140099998447113,
+            "microsecondsRange": [
+              5.807399997138418,
+              11.02309999987483
+            ],
+            "medianAllocations": 2.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "ref": {
+          "c": {
+            "medianMicroseconds": 1.139500003773719,
+            "microsecondsRange": [
+              1.1135999957332388,
+              1.2186999956611544
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 5.512599993380718,
+            "microsecondsRange": [
+              5.065999997896142,
+              5.717599997296929
+            ],
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    },
+    "suite": {
+      "xlFiles": {
+        "examples": 509,
+        "test": 743,
+        "bench": 135,
+        "src": 140
+      },
+      "checkedExamples": 509,
+      "sampleJitAndStandalone": 25
+    }
+  },
+  "bindings": {
+    "functions": 158,
+    "unmapped": 428,
+    "constants": 52,
+    "overloads": 220,
+    "records": [
+      "xsshaesgcm",
+      "xsshchanneladjust",
+      "xsshchannelconfirmation",
+      "xsshchannelcore",
+      "xsshchannelcorephase",
+      "xsshchanneldata",
+      "xsshchannelextendeddata",
+      "xsshchannelioconfig",
+      "xsshchanneliopending",
+      "xsshchanneliostream",
+      "xsshchannelopen",
+      "xsshchannelopenfailure",
+      "xsshchannelrequest",
+      "xsshchannelstate",
+      "xsshchannelwindow",
+      "xsshcode",
+      "xsshglobalrequest",
+      "xsshpacketcodec",
+      "xsshpacketmode",
+      "xsshpacketneed",
+      "xsshpacketview",
+      "xsshreader",
+      "xsshwriter"
+    ]
+  },
+  "linux": {
+    "tools": [
+      "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "c3f8839c3015a8a3adf89612b5936d29adea86140cf3fee75d120e0c61d42809",
+      "a8eb4817c49f1d6423f61d932df32b60067c13d8ec485dc948af6ffae67f7dd3"
+    ],
+    "providerManifestSha256": "ea9ceedc85a06ad6cfde6b5021154192e7bbb8dd1dfa05a30b0d582349dbe9ce",
+    "cases": {
+      "source/io_borrow": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "d3dca8bab8ddcfbed5b26f15c425d74659ed833535c14e471f0c4f3706ff7abf"
+      },
+      "source/io_move": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "3033a0a7c2e58bb047b1757b11261c7b714c9f4e7370ab8d17c93f476085a883"
+      },
+      "source/io_pending": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "6c989883e697b09f5915ca904ea4018b9818a33f06f693f44eb0fee13ac9e43c"
+      },
+      "source/io_callback": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "5b3574662009e3f3ccc39e0424050ab3de38b76d3ebf6b2798d9dd6e50fc55a6"
+      },
+      "source/io_receive": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "add45277417ca5fe7d6e18eb5119706c212a011ebc6e7d64bb7fb2a5a09ba2be"
+      },
+      "source/io_lifetime": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "97c026b5328a425a3233b39480a430ddae790ecfba533fa034cc352ec88bb369"
+      },
+      "source/io_opening": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "ab19b1b456065094930863207dc747cdd57ebe1d0b2d9893f111c1506e8fc426"
+      },
+      "source/io_factories": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "ec90e4a1dd21507f1e3181dac07288a6f91289f3490e23e9effdca5cca23dc54"
+      },
+      "source/io_allocations": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "85395517eaa8b003bd2f142044c6346333c822c849660889881b74ed127ee88b"
+      },
+      "source/io_send": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "6c4c666ba11e398c2ca109c38781165c5edb87652c4c7b15480962b2516ae2fd"
+      },
+      "source/io_receive_window": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "1c77819061ba5c5075b80e3f2b4c95498ceacb3f7aa433fd5fa8dd9dc83d8756"
+      },
+      "source/io_blocks": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "35f8c91383a4aeff79740b0cf95b5892f15104fbac767bdebc60afcc86f2cfb0"
+      },
+      "source/io_inspect": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "5a4a103d45c4283066583c427d51a72851edffaf3bf6fb41febf48b14de73805"
+      },
+      "source/io_pool": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "91db85ab44ea01c2dfa824d7d8bc7f79ab7251dc2376f608ddcc0de425db304d"
+      },
+      "native/io_borrow": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "4d369db5fc5284d95d201275c5016e97fdf67b09fe1cfd0f984c6e8f09b4e539"
+      },
+      "native/io_move": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "9b4e9093b625e990a1117ec3fe53a9135c86a2c4dee948c37c06acaef7443523"
+      },
+      "native/io_pending": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "0a5ba6d651c5e8479d73d90b9d785df076670f38f6c0b964a8bc56fb01b90400"
+      },
+      "native/io_receive": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "b547257f2e202a6cdfa01194295c9cde60170c71486f6316abb7c28119526501"
+      },
+      "native/io_callback": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "b184f254e0948983f213c3786f8e78ee0f6249209d3439ad8ff20e411424fed4"
+      },
+      "native/io_lifetime": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "c6a9cdac33cc8e28c275be660f85a1d6638f821d64dcecef2ae87d0c4e11524a"
+      },
+      "native/io_opening": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "2b8c936d0a0583161d62d27b4c5b6aa170c62e86bf1dd454e158e8b6238f49cd"
+      },
+      "native/io_factories": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "5b505fe8762ed538bdd788344735bf8e739a865a6194ecc5f6a4ed47beb1fd85"
+      },
+      "native/io_allocations": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "0c387a26cc6ee736d66afac5416ea18f4140c3f2638dd5d65fddb0410aa2ab15"
+      },
+      "native/io_send": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "5094b33fc1cc41734a6f28efe5093d9c5fb08a955b8b1e48dc979fd1e1d4e449"
+      },
+      "native/io_receive_window": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "aa2f4f5c5dbbd24cd6a4ddc3e6a6a99985eabb5bfb2fac4268202cb9d96c6f61"
+      },
+      "native/io_inspect": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "931907af559f12ebb81f8c6384fec60d5b2d5a22a8a42ad8df7ffc2c0022ac20"
+      },
+      "native/native_binding_contract": {
+        "jit": 2,
+        "standalone": 1,
+        "reportSha256": "52e9f3b1c5184659748da6a64ebb0429e2490c7267a52f9075457b1d0ea04eb9"
+      },
+      "native/io_blocks": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "a4548172d095ae524ca166851bcb1b509bb06ccf20c797b26aa6b8abc1aa76f7"
+      },
+      "native/io_pool": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "546457feab3e9215f4bc9aca0ae9edf1847d57641fdf9156befa25e16b5ab466"
+      }
+    },
+    "qualified": {
+      "jit": 58,
+      "standalone": 57
+    },
+    "shared": {
+      "physicalUnloads": 2,
+      "callsPerVariant": 2,
+      "reportSha256": "29afbacf6561f73885d542ed82b080b1c1e761e34c827c4542e96f7f6cad2d78"
+    }
+  },
+  "evidenceSha256": {
+    "repeat6.py": "f0a624d3c4e0fb16f61f2e64b5cd93f2f032c449f2c755842761214961ecc658",
+    "stage6.py": "66272d4efab458d5656e55035ac346bbdc01798e93b970fefe3596c425d5a235",
+    "v6-bench-dynamic.log": "ecc31a3c7c3d219ff7fc37e1bafaeeff8b788d582353d6eae46e47d928b175e5",
+    "v6-bench-static.log": "ba2231ee944b37ef88a707a75119f00723fbf7ecbea0bfaadad9ca808333d166",
+    "v6-host.log": "af7ad1adbfe99fceaebeea67983a241516616fe5b0689c11e7ca5c47b06d84de",
+    "v6-native.log": "3537d6fbd3f00af51b431931bb7b4519507a6e31ddafc57ff3621e10c98c9306",
+    "v6-shared.log": "2306a4ca31ec526279afba0a5ca83398c1995009c669b9325e466e68942e44c0",
+    "v6-source.log": "314e7d2a5cc4e14c20678b12a57847c4819778f19b80759a4fb9b7e01f956271",
+    "v6-stage.log": "7a1b561ee787f12417e9dffbd0e8b5fc51b2637e19c98340cbc411252c9b168a",
+    "v6-test.log": "a8c7a8f2614e7108930fd80812207a392c7b4bc0b2b06a81f9df86019fdd7a79",
+    "v6/all-host.log": "f4269e5c0061edb0140cb0066aab2fa37eb7483a36cc42036d24f5df5e5c2187",
+    "v6/all-host/report.json": "101421202a573ffdbbbcbd8d11ec0a75fb7ea8bd26f41596dce8486a40be6508",
+    "v6/all-native.log": "888a1de1d698b7302aeaadd1283f3ebc7e655c0bc15b0da15059d40e02b5758f",
+    "v6/all-native/audit/report.json": "6be7f866b358ea5ca7512db57787539e6f16c02a56dbc19d59181a19b3701a2a",
+    "v6/all-native/runs/report.json": "532e98b88c1d08e4bd6f3ac7197aaa93be816a1f491b4171ea27c9e7176478ac",
+    "v6/all-source.log": "57746ea26a2c3f25751d9e3d8cefdd6b3197d2d7490dfa25d304ad62a4d32a5e",
+    "v6/all-source/audit/report.json": "6be7f866b358ea5ca7512db57787539e6f16c02a56dbc19d59181a19b3701a2a",
+    "v6/all-source/runs/report.json": "70695c501a0e40206380816b2c5cd4615d0b7ced6a224bed6e525ff0894bcc76",
+    "v6/bench/dynamic/abort/report.json": "6b416628203f2cd68fc51e19ee55e801f14080a438ced89ffeeaf80e340e947c",
+    "v6/bench/dynamic/abort/samples.jsonl": "24d96a035e12bdabb37be24f9a257297b626e907651b5cc9c226d5ceb1c3ad3d",
+    "v6/bench/dynamic/borrow/report.json": "b47c57f81d5322491b268e5d350f25be7660dd359b72a3e62391e1b020aae60e",
+    "v6/bench/dynamic/borrow/samples.jsonl": "4d02cea07477e843083fc856c2a78d473d1ac9e706727c18b07c60db9f8da26b",
+    "v6/bench/dynamic/inputs.json": "bd87241d84a32fd622b7764922cdf768398b304258a2193ec068f47e2fd24784",
+    "v6/bench/dynamic/open/report.json": "1991baab4164ee6ef559b91816be3e86da606f8980aee7b99f9ddc8f91bff142",
+    "v6/bench/dynamic/open/samples.jsonl": "2dbff4f3ef826f8fec1d1e8f9281712643f98e984d186cc92cabd32cf06da29d",
+    "v6/bench/dynamic/receive/report.json": "8ea2213ec726989665a7ed25c59be9849ac31d0f7f360302377ba4575ef6eddd",
+    "v6/bench/dynamic/receive/samples.jsonl": "e7c54a372ef974aa90b599d2d8d445bcb1fd3e3fb78f2df28792edbf8c63c95e",
+    "v6/bench/dynamic/ref/report.json": "6e0473096c0df63e46c9cf283160d56f59dfd66687d9fd977719d16f47d7fac1",
+    "v6/bench/dynamic/ref/samples.jsonl": "df8a0820729d76a2f2ae1b3689a47ec0812855bc28dffe4744aee2361292ee0b",
+    "v6/bench/dynamic/writable/report.json": "cef0c4c4faa417464b42fdfe225761bddde24e221e58899417e87c6808589a86",
+    "v6/bench/dynamic/writable/samples.jsonl": "b47e0474a6df3073aaabfbf2073b179560bd026c7d564bb218d64845936184fc",
+    "v6/bench/dynamic/write/report.json": "b154045519f79e4ab81c1923d967a9eb26282ba78892c2343e5f043705420008",
+    "v6/bench/dynamic/write/samples.jsonl": "e42cd0375a4b958084bc74565bd6ce62262b6bda6953db92ef844ef29f8532f6",
+    "v6/bench/static/abort/report.json": "e458cf6e53a0032f6addedaf4987bacba21bdae810e7e95a770b04b9c5255727",
+    "v6/bench/static/abort/samples.jsonl": "6a12d5169d85ee4afa832e9a0637d6d66c0c56926eed154fea27f2a6e7fc6263",
+    "v6/bench/static/borrow/report.json": "8572fffab81a55b906c49f016bba6940118e1ba1eb5486df12d3796f2f4f67da",
+    "v6/bench/static/borrow/samples.jsonl": "2bd8a80ca7ebe7459acdf81695ac306f7faa2af4621d3c784386138c072b2102",
+    "v6/bench/static/inputs.json": "27a1c1ab9d2df319720cb6c16e22e210dc50bfbbe93568c4712706d1d2d67293",
+    "v6/bench/static/open/report.json": "94a051bb53e117937f73a0fe78c7223db1ba9db25114bc6a108ced93cf4d037d",
+    "v6/bench/static/open/samples.jsonl": "793d446a3adfd0ac0d98e642a9afb345cec4a0320f4110647a76080c618dd604",
+    "v6/bench/static/receive/report.json": "38943d018fdf5b133f13a830026f98d5ed118a54b77d2d067206a9d7482df79b",
+    "v6/bench/static/receive/samples.jsonl": "802abb5fc4869f11ed6f8d3088d467bab03baf21a743810ee9f0ab23aa3077b9",
+    "v6/bench/static/ref/report.json": "b8cf9c497af3f6e6eec7106f42a926cbb69153ceafc512540ad68e057ca60b5a",
+    "v6/bench/static/ref/samples.jsonl": "00b4999683f68a1c209c1d0ceb1decdee8032372e940fc3f505cdb9f58be9fd3",
+    "v6/bench/static/writable/report.json": "20faaeb910c2513e08ce690e2dad2eed74cb4a9d4d38842574d80ced552984e9",
+    "v6/bench/static/writable/samples.jsonl": "36bf822c543df543d2edc1d59334a86a550fd1e4ccbbe0aa3951ac63e79e7b3f",
+    "v6/bench/static/write/report.json": "8e18d5e4b5f8dbadbf5d5070c200fa3b6ffae7451767b6b44408c24c9232083c",
+    "v6/bench/static/write/samples.jsonl": "494e78831b368f2d83d2718a42829a30fb7783a7a59e9eafdcddb060143bb322",
+    "v6/final-examples.log": "597014db927e540121f492c42aefedf5bcf2d3e26933b3e91278bc27ef56a6d2",
+    "v6/final-packages/report.json": "8e2c00439fec9d06d882f9ee456953515edfdb1526bfb3cb06f5ae27cb7c0f81",
+    "v6/final-samples.log": "5a5fcf1abee1353162dbe42883906356d436c130c1ddda1de66c2958cd45eddd",
+    "v6/final-samples/report.json": "57528829a2a5a0d06921ac5800f1c9bc8df572f0238f4b9d3b8050335b1a1eb2",
+    "v6/host/report.json": "456ecfd4060b44a194935945d87dab3f99aedcd38cbca7fde7312a959e7cbf43",
+    "v6/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v6/linux/image.py": "2f96eab0f930d85ff3633b4eec5cfb46d8dd8d6eda1e4e90d8494365e4db5b63",
+    "v6/linux/qualify.py": "43d12a562350e38dc817e115f7102c52fb3dfbcde1fedc481d7ec3bdc4b53417",
+    "v6/linux/vm.log": "ac195dbbf3432e9bad43116e126b2fb7f8ac6d78b09a7af06abc81b7305fe86b",
+    "v6/native/report.json": "3f780a569fcfa7df69640707f590d0f6ce1d8be2ce0523be3bee5df47bee8734",
+    "v6/repeat.log": "c10f8d203af7ef6613828ca2c5238f66578e4146f0f7129560a7cabb605b211a",
+    "v6/shared/report.json": "2cedec4513b82d09ab9f70b2b2e9ec9803223a2048cb76cc3ba97e266fbb6e96",
+    "v6/source/report.json": "d0ab97bcbf4f7eea0a18fa04214c0237a68dbff1a74285128039240c72228195",
+    "v6/stage/audit/report.json": "7074eff0eec85a44a675aa1087e6a8bfec6325acdcff533374c95bf163339227"
+  },
+  "limits": [
+    "Windows timing, original upstream suites and repeats. Linux selected channel I/O cases.",
+    "Windows package README refreshed before full checks. No changes to native artifacts. Only offline data. XRT allocation counters. No zero overhead claim or runtime delivery."
+  ]
+}

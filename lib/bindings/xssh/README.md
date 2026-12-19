@@ -1,6 +1,6 @@
 # xssh 线格式与报文编解码
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息和全局消息的 137 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息和通道收发的 158 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -26,6 +26,11 @@
 | 20 | `xl run examples/message_reply.xl` | 将请求成功消息关联到应用编号 41，队列长度回到 0 |
 | 21 | `xl run examples/message_global.xl` | 查看全局请求名称长度、回复标志和扩展字段，再读取失败回复 |
 | 22 | `xl run examples/message_failure.xl` | 开通失败说明为 12 个 UTF-8 字节，语言标签为 5 个字节 |
+| 23 | `xl run examples/io_send.xl` | 一个 6 字节的写入分两次提交，分别发送 4 和 2 字节，剩余窗口为 58 |
+| 24 | `xl run examples/io_receive_window.xl` | 先准备 5 字节并观察可读数量，读取并返还额度后窗口恢复为 32 |
+| 25 | `xl run examples/io_inspect.xl` | 在错误流上找到换行符的位置 4，消费首行后还剩 4 字节 |
+| 26 | `xl run examples/io_blocks.xl` | 比较引用、接管和缓冲链移动，最终队列含 14 字节 |
+| 27 | `xl run examples/io_pool.xl` | 两条流共享预算。关闭队列后池内在用块数回到 0 |
 
 安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
@@ -77,6 +82,16 @@
 读取函数接受 `bytes` 或 `Buffer`。只传输入时，整个输入都属于这一条消息。若缓冲区仍有空余，或存在前后缀，另传 `WireRange` 指定实际范围。`Offset` 从 0 开始，`Size` 是字节数，指定 0 表示空范围。可直接传入 `PacketView.Payload`。成功结果里的各个范围都相对原输入计算。保存范围时还需保留对应的原始内容。缓冲区重用后，旧范围不再代表原消息。
 
 先检查状态码。显式范围越界返回 `XSSH_ERROR_ARGUMENT`，消息截断通常返回 `XSSH_NEED_MORE`，类型不匹配或固定消息带多余字节返回 `XSSH_ERROR_PROTOCOL`。开通消息、可扩展请求和全局成功回复会把剩余内容保留为专用字段。应用应按已识别的消息类型另外解释它们。这里的范例全部使用本地内存。
+
+## 通道收发
+
+`ChannelIo.open(core, config)` 保存一份独立的 `ChannelCore`。用 `ChannelIo.configInit()` 取得默认限额。接收限额至少应覆盖本端接收窗口，普通数据与标准错误流共用各方向的总限额。可选的第三个参数 `ChannelPool` 可供多个队列共用。队列会持有池直到清理。创建后使用队列上的确认、窗口、EOF 和关闭操作，原先传入的值不会同步变化。用 `snapshot()` 取当前状态。
+
+- 发送时先写入队列，接着调用 `sendPrepare(stream, output)`。结果包含状态、完整通道消息在输出中的范围和新的结束位置。下游接受消息后才调用 `sendCommit()`。下游暂时无法接收时用 `sendAbort()` 保留队首，稍后重试。`XSSH_NEED_MORE` 可能表示队列为空或远端窗口已用尽。
+- 接收时将通道编号和数据正文传给 `receivePrepare`。可将 `ChannelMessage.readData` 返回的 `Data` 范围与原缓冲区一起传入。准备成功后，`receiveCommit()` 使数据可读，`receiveAbort()` 放弃本次输入。一条通道同时只能有一项待提交操作。
+- `read` 复制并消费数据。只查看时用 `readBuffer`。回调内的 `ChannelInput` 支持查询大小、查找和复制部分内容，离开回调即失效。回调中不能再次操作同一队列。需要时在返回后调用 `consume`。在实际发出窗口调整消息后，用 `adjustSend` 登记返还的额度。
+- `write` 复制输入。`ChannelBlock.copy` 先把数据复制到独立块，随后 `writeRef` 由原生释放回调管理引用，`writeBorrow` 按流跟踪实际发送进度。两种写入成功后均可关闭调用方的块句柄。`writeTake` 只接管无其他引用的非空块，成功后 `taken` 为真。`writeBuffer` 成功时移走 `ChannelChain` 中的数据。失败时输入仍归调用方。
+- 在创建线程使用并关闭这些对象。`closeSend` 和 `closeReceive` 只更新协议状态。`clear()` 丢弃队列、结算已缓冲的数据并返回通道状态，此后不能继续收发。请在 `finally` 里用 `close()` 释放本地句柄。
 
 ## 验收
 

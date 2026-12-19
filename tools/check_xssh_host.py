@@ -16,7 +16,10 @@ from stage_xjwt_dynamic import write_text
 
 CASES = {name: f"xssh upstream {name} checks passed" for name in (
     "wire", "packet", "packet_random", "packet_aes_gcm", "packet_codec", "packet_codec_random",
-    "channel_window", "channel_state", "reply_queue", "channel_core", "channel_message", "connection_message")}
+    "channel_window", "channel_state", "reply_queue", "channel_core", "channel_message", "connection_message", "channel_io")}
+
+# The upstream fixture prints its native x64 layout and default capacity.
+CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_io"]
 
 
 def fixture(case):

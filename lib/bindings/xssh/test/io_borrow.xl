@@ -1,0 +1,66 @@
+import "xssh" as s
+
+func drain(s.ChannelIo io, c_uint stream, Buffer wire, Buffer output)
+    auto code, part, endAt = io.sendPrepare(stream, wire, 1)
+    assert code == 0 and part.Offset == 1 and endAt == part.Size + 1
+    assert io.pending == s.XSSH_CHANNEL_IO_PENDING_SEND
+    if stream == s.XSSH_CHANNEL_IO_DATA then
+        auto status, msg = s.ChannelMessage.readData(wire, part)
+        assert status == 0 and msg.Recipient == 41 and msg.Data.Size == io.pendingBytes
+        for j in range(int(msg.Data.Size))
+            auto got, value, next = s.WireReader.readByte(wire, msg.Data.Offset + c_size(j))
+            assert got == 0 and output.appendByte(value)
+        end
+    else
+        auto status, msg = s.ChannelMessage.readExtendedData(wire, part)
+        assert status == 0 and msg.Recipient == 41 and msg.Type == s.XSSH_CHANNEL_EXTENDED_DATA_STDERR
+        assert msg.Data.Size == io.pendingBytes
+        for j in range(int(msg.Data.Size))
+            auto got, value, next = s.WireReader.readByte(wire, msg.Data.Offset + c_size(j))
+            assert got == 0 and output.appendByte(value)
+        end
+    end
+    assert io.sendCommit() == 0
+end
+
+func main(...) as int
+    auto ready, request = s.Core.openInit(7, 64, 16, 4)
+    auto opened, live = s.Core.confirmationCommit(request, 7, 41, 128, 2)
+    assert ready and opened == 0
+    auto io = s.ChannelIo.open(live, s.ChannelIo.configInit())
+    auto data = s.XSSH_CHANNEL_IO_DATA
+    auto error = s.XSSH_CHANNEL_IO_STDERR
+    auto block = s.ChannelBlock.copy(b"ABCD")
+    auto tail = s.ChannelBlock.copy(Buffer(b"xyz"))
+    assert io.write(data, b"12") == 0
+    assert io.writeBorrow(data, block) == 0 and io.write(error, b"!") == 0
+    assert io.writeRef(error, block) == 0 and io.write(data, b"345") == 0
+    assert io.writeBorrow(data, tail) == 0 and io.writeBorrow(error, tail) == 0
+    tail.close()
+    assert io.writeTake(data, block) == s.XSSH_ERROR_STATE and block.size == 4
+    auto wire = Buffer(32)
+    assert wire.resize(32)
+    auto out = Buffer(32)
+    auto err = Buffer(32)
+    while io.queued(data) > 0
+        drain(io, data, wire, out)
+    end
+    assert io.writeTake(data, block) == s.XSSH_ERROR_STATE
+    while io.queued(error) > 0
+        drain(io, error, wire, err)
+    end
+    assert out.toBytes() == b"12ABCD345xyz" and err.toBytes() == b"!ABCDxyz"
+    assert io.writeTake(data, block) == 0 and block.taken and block.size == 0
+    assert io.writeBorrow(data, block) == s.XSSH_ERROR_STATE
+    assert io.writeRef(data, block) == s.XSSH_ERROR_STATE
+    assert io.writeTake(data, block) == s.XSSH_ERROR_STATE
+    block.close()
+    while io.queued(data) > 0
+        drain(io, data, wire, out)
+    end
+    assert out.toBytes() == b"12ABCD345xyzABCD"
+    assert io.snapshot().Window.SendWindow == 104
+    io.close()
+    println("xssh interleaved channel borrows and references survive partial sends and close")
+    return 0
+end

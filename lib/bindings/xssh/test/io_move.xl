@@ -1,0 +1,46 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, pending = s.Core.openInit(7, 16, 8, 4)
+    auto accepted, active = s.Core.confirmationCommit(pending, 7, 41, 32, 16)
+    assert ok and accepted == 0
+    auto config = s.ChannelIo.configInit()
+    assert config.ReceiveLimit == s.XSSH_CHANNEL_IO_LIMIT_DEFAULT and config.SendLimit == 2097152
+    config.SendLimit = 5
+    auto io = s.ChannelIo.open(active, config)
+    auto stream = s.XSSH_CHANNEL_IO_DATA
+    auto other = s.XSSH_CHANNEL_IO_STDERR
+    auto zero = s.ChannelBlock.copy(b"")
+    assert io.writeTake(stream, zero) == 0 and not zero.taken
+    assert io.writeRef(stream, zero) == 0 and io.writeBorrow(stream, zero) == 0
+    zero.close()
+    auto block = s.ChannelBlock.copy(b"abc")
+    auto chain = s.ChannelChain.open()
+    assert chain.append(b"hi") and chain.append(Buffer(b"!!")) and chain.size == 4
+    assert io.write(other, Buffer(b"123")) == 0 and io.writable == 2
+    assert io.writeBuffer(stream, chain) == s.XSSH_ERROR_SPACE and chain.size == 4
+    assert io.writeTake(stream, block) == s.XSSH_ERROR_SPACE and block.size == 3 and not block.taken
+    assert io.writeBorrow(stream, block) == s.XSSH_ERROR_SPACE
+    assert io.writeRef(stream, block) == s.XSSH_ERROR_SPACE
+    assert io.queued(stream) == 0 and io.writable == 2
+    auto wire = Buffer(32)
+    assert wire.resize(32)
+    auto sent, part, count = io.sendPrepare(other, wire)
+    assert sent == 0 and count == 16
+    assert io.writeBuffer(stream, chain) == s.XSSH_ERROR_STATE and chain.size == 4
+    assert io.sendCommit() == 0 and io.writeBuffer(stream, chain) == 0 and chain.size == 0
+    assert io.queued(stream) == 4 and io.writable == 1
+    chain.close()
+    while io.queued(stream) > 0
+        auto code, payload, size = io.sendPrepare(stream, wire)
+        assert code == 0 and io.sendCommit() == 0
+    end
+    assert io.writeTake(stream, block) == 0 and block.taken
+    block.close()
+    auto reset = io.clear()
+    assert reset.Window.SendWindow == 25 and io.queued(stream) == 0
+    assert io.write(stream, b"x") == s.XSSH_ERROR_STATE
+    io.close()
+    println("xssh channel shared budget, zero length, failed take and chain move passed")
+    return 0
+end

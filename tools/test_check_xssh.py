@@ -47,12 +47,55 @@ class WireMapping(unittest.TestCase):
         functions = self.table["functions"]
         self.assertEqual(set(mapping), set(ssh.wire(functions) | ssh.packet(functions) | ssh.codec(functions) |
                                             ssh.channel(functions) | ssh.reply_queue(functions) |
-                                            ssh.channel_core(functions) | ssh.messages(functions)))
-        self.assertEqual(len(mapping), 137)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 194)
+                                            ssh.channel_core(functions) | ssh.messages(functions) |
+                                            ssh.channel_io(functions)))
+        self.assertEqual(len(mapping), 158)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 220)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 26)
-        self.assertEqual(len(constants), 46)
+        self.assertEqual(len(constants), 52)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
+
+    def test_io_stream_width(self):
+        self.reject("src/channel_io.xl", "readable(c_uint stream)", "readable(c_uchar stream)")
+
+    def test_io_size(self):
+        self.reject("src/channel_io.xl", "c_size SendLimit", "c_uint SendLimit")
+
+    def test_io_constant(self):
+        self.reject("src/channel_io.xl", "XSSH_CHANNEL_IO_STDERR = 1", "XSSH_CHANNEL_IO_STDERR = 2")
+
+    def test_io_expired_input(self):
+        self.reject("src/channel_io.xl", "@lifetime(\"callback\")", "@lifetime(\"owned\")")
+
+    def test_io_pool_retention(self):
+        self.reject("native/channel_io.c", "xrtRefRetain(&pool->refs)", "0")
+
+    def test_io_borrow_gap(self):
+        self.reject("native/channel_io.c", "end - list->tracked", "end")
+
+    def test_io_ref_release(self):
+        self.reject("native/channel_io.c", "releaseBlock, block);", "NULL, block);")
+
+    def test_io_take_exclusive(self):
+        self.reject("native/channel_io.c", "if (count != 2)", "if (count < 2)")
+
+    def test_io_receive_range(self):
+        self.reject("native/channel_io.c", "length, range, &payload", "length, NULL, &payload")
+
+    def test_io_send_rollback(self):
+        self.reject("native/channel_io.c", "else restoreBefore(state);", "")
+
+    def test_io_dispatch(self):
+        self.reject("native/channel_io.c", "xrtSshChannelIoReceiveAbort", "xrtSshChannelIoSendAbort")
+
+    def test_io_busy(self):
+        self.reject("native/channel_io.c", ".Busy = busyIo", ".Busy = NULL")
+
+    def test_io_commit(self):
+        self.reject("native/channel_io.c", "&state->io.ChannelAfter", "&state->io.ChannelBefore")
+
+    def test_io_open(self):
+        self.reject("include/xlang_xssh_channel_io.h", "xl6SshIoOpen(channel, config, NULL, out)", "xl6SshIoOpen(channel, NULL, NULL, out)")
 
     def test_codec_native_operation(self):
         self.reject("include/xlang_xssh_codec.h", "xrtSshPacketCodecWriteCommit(", "xrtSshPacketCodecWriteAbort(")

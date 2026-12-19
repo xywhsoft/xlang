@@ -1,0 +1,92 @@
+export const c_uint XSSH_CHANNEL_IO_LIMIT_DEFAULT = 2097152
+export const c_uint XSSH_CHANNEL_IO_DATA = 0
+export const c_uint XSSH_CHANNEL_IO_STDERR = 1
+export const c_uint XSSH_CHANNEL_IO_PENDING_NONE = 0
+export const c_uint XSSH_CHANNEL_IO_PENDING_RECEIVE = 1
+export const c_uint XSSH_CHANNEL_IO_PENDING_SEND = 2
+
+export extern "xsshchannelioconfig" struct ChannelIoConfig @header("xlang_xssh_channel_io.h")
+    c_size ReceiveLimit
+    c_size SendLimit
+end
+
+extern "xl6SshBlockDrop" @header("xlang_xssh_channel_io.h") @no_raise func _dropBlock(ChannelBlock value)
+extern "xl6SshPoolDrop" @header("xlang_xssh_channel_io.h") @no_raise func _dropPool(ChannelPool value)
+extern "xl6SshChainDrop" @header("xlang_xssh_channel_io.h") @no_raise func _dropChain(ChannelChain value)
+extern "xl6SshIoDrop" @header("xlang_xssh_channel_io.h") @no_raise func _dropIo(ChannelIo value)
+
+export extern "XL6SshBlock*" class ChannelBlock @header("xlang_xssh_channel_io.h") @lifetime("owned") @policy("xl6SshBlockPolicy")
+    native point handle
+    static extern "xl6SshBlockCopy" @no_raise @c_span(0,"const void*","size_t") @c_result("owned_view") @factory(2,0,_dropBlock) func copy(bytes input) as ChannelBlock
+    static extern "xl6SshBlockCopy" @no_raise @c_span(0,"const void*","size_t") @c_result("owned_view") @factory(2,0,_dropBlock) func copy(Buffer input) as ChannelBlock
+    extern "xl6SshBlockSize" @no_raise @c_const(0) get size() as c_size
+    extern "xl6SshBlockTaken" @no_raise @c_const(0) get taken() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6SshPool*" class ChannelPool @header("xlang_xssh_channel_io.h") @lifetime("owned") @policy("xl6SshPoolPolicy")
+    native point handle
+    static extern "xl6SshPoolOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropPool) func open() as ChannelPool
+    extern "xl6SshPoolLive" @no_raise @c_const(0) get liveBlocks() as c_size
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xnetbuf*" class ChannelChain @header("xlang_xssh_channel_io.h") @lifetime("owned") @policy("xl6SshChainPolicy")
+    native point handle
+    static extern "xl6SshChainOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropChain) func open() as ChannelChain
+    extern "xrtNetBufAppend" @no_raise @c_span(0,"const void*","size_t") func append(bytes data) as bool
+    extern "xrtNetBufAppend" @no_raise @c_span(0,"const void*","size_t") func append(Buffer data) as bool
+    extern "xrtNetBufSize" @no_raise @c_const(0) get size() as c_size
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "const xnetbuf*" class ChannelInput @header("xlang_xssh_channel_io.h") @lifetime("callback")
+    native point handle
+    extern "xrtNetBufSize" @no_raise get size() as c_size
+    extern "xrtNetBufPeek" @no_raise @c_span(1,"void*","size_t") func peek(c_size offset, Buffer output) as c_size
+    extern "xrtNetBufFind" @no_raise func find(c_uchar value, c_size offset=0) as c_size
+end
+
+export extern "XL6SshIo*" class ChannelIo @header("xlang_xssh_channel_io.h") @lifetime("owned") @policy("xl6SshIoPolicy") @scope("XL6SshIoScope")
+    native point handle
+    static extern "xl6SshIoDefaults" @no_raise @c_output(0,0) func configInit() as ChannelIoConfig
+    static extern "xl6SshIoCreate" @no_raise @c_ref(0) @c_ref(1) @c_result("owned_view") @factory(2,0,_dropIo) func open(ChannelCore core, ChannelIoConfig config) as ChannelIo
+    static extern "xl6SshIoOpen" @no_raise @c_ref(0) @c_ref(1) @c_result("owned_view") @factory(3,0,_dropIo) func open(ChannelCore core, ChannelIoConfig config, ChannelPool pool) as ChannelIo
+    extern "xl6SshIoSnapshot" @no_raise @c_const(0) @c_output(1,0) func snapshot() as ChannelCore
+    extern "xl6SshIoClear" @no_raise @c_output(1,0) func clear() as ChannelCore
+    extern "xl6SshIoPending" @no_raise @c_const(0) get pending() as c_uint
+    extern "xl6SshIoPendingBytes" @no_raise @c_const(0) get pendingBytes() as c_size
+    extern "xl6SshIoReadable" @no_raise @c_const(0) func readable(c_uint stream) as c_size
+    extern "xl6SshIoReadBuffer" @no_raise @c_const(0) @c_sync_callback(1,-1,0,"last","xlang_xssh_channel_io.h") func readBuffer(c_uint stream, func(ChannelInput) as bool inspect) as bool
+    extern "xl6SshIoRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4) func read(c_uint stream, Buffer output) as (c_int, c_size)
+    extern "xl6SshIoConsume" @no_raise func consume(c_uint stream, c_size size) as c_int
+    extern "xl6SshIoQueued" @no_raise @c_const(0) func queued(c_uint stream) as c_size
+    extern "xl6SshIoWritable" @no_raise @c_const(0) get writable() as c_size
+    extern "xl6SshIoSendLimit" @no_raise @c_const(0) func sendLimit(c_uint stream) as c_size
+    extern "xl6SshIoWrite" @no_raise @c_span(1,"const void*","size_t") func write(c_uint stream, bytes data) as c_int
+    extern "xl6SshIoWrite" @no_raise @c_span(1,"const void*","size_t") func write(c_uint stream, Buffer data) as c_int
+    extern "xl6SshIoWriteBorrow" @no_raise func writeBorrow(c_uint stream, ChannelBlock block) as c_int
+    extern "xl6SshIoWriteTake" @no_raise func writeTake(c_uint stream, ChannelBlock block) as c_int
+    extern "xl6SshIoWriteRef" @no_raise func writeRef(c_uint stream, ChannelBlock block) as c_int
+    extern "xl6SshIoWriteBuffer" @no_raise func writeBuffer(c_uint stream, ChannelChain chain) as c_int
+    extern "xl6SshIoReceiveAll" @no_raise @c_span(2,"const void*","size_t") func receivePrepare(c_uint stream, c_uint recipient, bytes data) as c_int
+    extern "xl6SshIoReceiveAll" @no_raise @c_span(2,"const void*","size_t") func receivePrepare(c_uint stream, c_uint recipient, Buffer data) as c_int
+    extern "xl6SshIoReceivePrepare" @no_raise @c_span(2,"const void*","size_t") @c_ref(3) func receivePrepare(c_uint stream, c_uint recipient, bytes data, WireRange range) as c_int
+    extern "xl6SshIoReceivePrepare" @no_raise @c_span(2,"const void*","size_t") @c_ref(3) func receivePrepare(c_uint stream, c_uint recipient, Buffer data, WireRange range) as c_int
+    extern "xl6SshIoReceiveCommit" @no_raise func receiveCommit() as c_int
+    extern "xl6SshIoReceiveAbort" @no_raise func receiveAbort() as c_int
+    extern "xl6SshIoSendPrepare" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,5,6) func sendPrepare(c_uint stream, Buffer output, c_size position=0) as (c_int, WireRange, c_size)
+    extern "xl6SshIoSendCommit" @no_raise func sendCommit() as c_int
+    extern "xl6SshIoSendAbort" @no_raise func sendAbort() as c_int
+    extern "xl6SshIoConfirm" @no_raise func confirmationCommit(c_uint recipient, c_uint sender, c_uint window, c_uint maxPacket) as c_int
+    extern "xl6SshIoFail" @no_raise func failureCommit(c_uint recipient, c_uint reason) as c_int
+    extern "xl6SshIoAccept" @no_raise func acceptCommit() as c_int
+    extern "xl6SshIoReject" @no_raise func rejectCommit(c_uint reason) as c_int
+    extern "xl6SshIoAdjustReceive" @no_raise func adjustReceive(c_uint recipient, c_uint amount) as c_int
+    extern "xl6SshIoAdjustSend" @no_raise func adjustSend(c_uint amount) as c_int
+    extern "xl6SshIoEofReceive" @no_raise func eofReceive(c_uint recipient) as c_int
+    extern "xl6SshIoEofSend" @no_raise func eofSend() as c_int
+    extern "xl6SshIoCloseReceive" @no_raise func closeReceive(c_uint recipient) as c_int
+    extern "xl6SshIoCloseSend" @no_raise func closeSend() as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

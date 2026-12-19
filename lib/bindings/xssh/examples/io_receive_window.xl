@@ -1,0 +1,28 @@
+import "xssh" as s
+
+func main(...) as int
+    // 读取之前只准备数据，确认消息被接收后再移动到可读队列。
+    auto ok, request = s.Core.acceptInit(7, 41, 64, 16, 32, 16, 4)
+    assert ok
+    auto status, active = s.Core.acceptCommit(request)
+    assert status == s.XSSH_OK
+    auto io = s.ChannelIo.open(active, s.ChannelIo.configInit())
+    try
+        auto stream = s.XSSH_CHANNEL_IO_DATA
+        assert io.receivePrepare(stream, 7, b"hello") == s.XSSH_OK
+        println(io.pendingBytes, io.readable(stream))
+        assert io.receiveCommit() == s.XSSH_OK
+        auto buffer = Buffer(8)
+        assert buffer.resize(8)
+        auto code, size = io.read(stream, buffer)
+        assert code == s.XSSH_OK
+        auto consumed = io.snapshot()
+        println(size, s.Core.adjustLimit(consumed))
+        // 发送额度通知后，更新本端账目。
+        assert io.adjustSend(s.Core.adjustLimit(consumed)) == s.XSSH_OK
+        println(io.snapshot().Window.ReceiveWindow)
+    finally
+        io.close()
+    end
+    return 0
+end

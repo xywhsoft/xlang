@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, request = s.Core.acceptInit(7, 41, 64, 16, 32, 16, 4)
+    assert ok
+    auto status, active = s.Core.acceptCommit(request)
+    assert status == s.XSSH_OK
+    auto io = s.ChannelIo.open(active, s.ChannelIo.configInit())
+    try
+        auto stream = s.XSSH_CHANNEL_IO_DATA
+        // 从已有数据创建独立块。引用写入后可以先关闭本地句柄。
+        auto shared = s.ChannelBlock.copy(b"first")
+        assert io.writeRef(stream, shared) == s.XSSH_OK
+        shared.close()
+        auto moved = s.ChannelBlock.copy(b"second")
+        assert io.writeTake(stream, moved) == s.XSSH_OK
+        println(moved.taken, moved.size)
+        moved.close()
+        // 也能把多段数据先放入缓冲链，一起移动到发送队列。
+        auto chain = s.ChannelChain.open()
+        assert chain.append(b"hi") and chain.append(b"!")
+        assert io.writeBuffer(stream, chain) == s.XSSH_OK
+        println(chain.size, io.queued(stream))
+        chain.close()
+    finally
+        io.close()
+    end
+    return 0
+end

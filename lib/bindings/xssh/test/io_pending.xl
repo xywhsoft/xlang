@@ -1,0 +1,40 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, request = s.Core.openInit(7, 16, 8, 4)
+    auto status, live = s.Core.confirmationCommit(request, 7, 41, 3, 3)
+    assert ok and status == 0
+    auto io = s.ChannelIo.open(live, s.ChannelIo.configInit())
+    auto stream = s.XSSH_CHANNEL_IO_DATA
+    auto wire = Buffer(b"unchanged")
+    auto original = wire.toBytes()
+    assert io.sendCommit() == s.XSSH_ERROR_STATE and io.receiveCommit() == s.XSSH_ERROR_STATE
+    auto missing, empty, where = io.sendPrepare(stream, wire)
+    assert missing == s.XSSH_NEED_MORE and empty.Size == 0 and where == 0
+    assert io.write(stream, b"hello") == 0
+    auto short, none, pos = io.sendPrepare(stream, wire, 1)
+    assert short == s.XSSH_ERROR_SPACE and none.Offset == 0 and none.Size == 0 and pos == 1
+    assert original == wire.toBytes() and io.pending == s.XSSH_CHANNEL_IO_PENDING_NONE
+    assert wire.resize(16)
+    auto sent, part, size = io.sendPrepare(stream, wire)
+    assert sent == 0 and size == 12 and io.pendingBytes == 3 and io.queued(stream) == 5
+    assert io.snapshot().Window.SendWindow == 3
+    assert io.adjustReceive(7, 4) == s.XSSH_ERROR_STATE and io.eofSend() == s.XSSH_ERROR_STATE
+    assert io.receiveCommit() == s.XSSH_ERROR_STATE and io.receivePrepare(stream, 7, b"a") != 0
+    assert io.sendAbort() == 0 and io.queued(stream) == 5 and io.sendLimit(stream) == 3
+    auto retry, again, total = io.sendPrepare(stream, wire)
+    assert retry == 0 and total == size and io.sendCommit() == 0
+    assert io.sendLimit(stream) == 0 and io.queued(stream) == 2
+    auto blocked, blank, unchanged = io.sendPrepare(stream, wire)
+    assert blocked == s.XSSH_NEED_MORE and blank.Size == 0 and unchanged == 0
+    assert io.adjustReceive(41, 2) == s.XSSH_ERROR_PROTOCOL
+    assert io.adjustReceive(7, 2) == 0 and io.sendLimit(stream) == 2
+    auto final, last, endAt = io.sendPrepare(stream, wire)
+    assert final == 0 and endAt == 11 and io.sendCommit() == 0
+    assert io.eofSend() == 0 and io.eofReceive(7) == 0
+    assert io.closeReceive(7) == 0 and io.closeSend() == 0 and s.Core.closed(io.snapshot())
+    assert live.Window.SendWindow == 3 and not live.State.LocalEof
+    io.close()
+    println("xssh channel prepare, abort, window exhaustion, resume and shutdown passed")
+    return 0
+end

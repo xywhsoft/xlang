@@ -1,0 +1,35 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, opening = s.Core.openInit(7, 8, 4, 2)
+    auto ready, accepting = s.Core.acceptInit(41, 7, 8, 4, 16, 8, 4)
+    assert ok and ready
+    auto config = s.ChannelIo.configInit()
+    auto sender = s.ChannelIo.open(opening, config)
+    auto receiver = s.ChannelIo.open(accepting, config)
+    assert sender.write(0, b"abc") == 0 and sender.sendLimit(0) == 0
+    assert sender.confirmationCommit(8, 41, 16, 8) == s.XSSH_ERROR_PROTOCOL
+    assert receiver.acceptCommit() == 0 and sender.confirmationCommit(7, 41, 16, 8) == 0
+    assert sender.sendLimit(0) == 3
+    auto wire = Buffer(24)
+    assert wire.resize(24)
+    auto code, part, size = sender.sendPrepare(0, wire)
+    assert code == 0 and sender.sendCommit() == 0
+    auto status, msg = s.ChannelMessage.readData(wire, part)
+    assert status == 0 and receiver.receivePrepare(0, msg.Recipient, wire, msg.Data) == 0
+    assert receiver.receiveCommit() == 0 and receiver.readable(0) == 3
+    assert receiver.snapshot().Window.ReceiveWindow == sender.snapshot().Window.SendWindow
+    receiver.close()
+    sender.close()
+
+    auto denied = s.ChannelIo.open(accepting, config)
+    auto failed = s.ChannelIo.open(opening, config)
+    assert denied.rejectCommit(3) == 0 and failed.failureCommit(7, 3) == 0
+    assert denied.snapshot().FailureReason == 3 and failed.snapshot().Phase == s.XSSH_CHANNEL_CORE_FAILED
+    assert denied.acceptCommit() == s.XSSH_ERROR_STATE
+    assert failed.confirmationCommit(7, 41, 16, 8) == s.XSSH_ERROR_STATE
+    denied.close()
+    failed.close()
+    println("xssh queued open, peer acceptance, rejection and two-sided exchange passed")
+    return 0
+end

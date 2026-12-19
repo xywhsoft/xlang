@@ -1,0 +1,58 @@
+import "xssh" as s
+
+class Remember
+    s.ChannelInput? input = null
+    int visits = 0
+end
+
+func main(...) as int
+    auto ok, request = s.Core.openInit(7, 32, 16, 8)
+    auto code, active = s.Core.confirmationCommit(request, 7, 41, 32, 16)
+    assert ok and code == 0
+    auto io = s.ChannelIo.open(active, s.ChannelIo.configInit())
+    auto stream = s.XSSH_CHANNEL_IO_DATA
+    auto remembered = Remember()
+    assert io.receivePrepare(stream, 7, b"abcd") == 0 and io.receiveCommit() == 0
+    auto peek = Buffer(2)
+    assert peek.resize(2)
+    auto inspect = func(s.ChannelInput input) as bool
+        remembered.input = input
+        remembered.visits += 1
+        assert input.peek(1, peek) == 2 and input.size == 4
+        if remembered.visits == 1 then
+            return false
+        elseif remembered.visits == 2 then
+            io.consume(stream, 2)
+            return true
+        elseif remembered.visits == 3 then
+            throw RuntimeError "read canceled"
+        end
+        return input.find(99) == 2
+    end
+    assert not io.readBuffer(9, inspect) and remembered.visits == 0
+    assert not io.readBuffer(stream, inspect) and peek.toBytes() == b"bc"
+    for i in range(2)
+        bool rejected = false
+        try
+            auto result = io.readBuffer(stream, inspect)
+        catch Error
+            rejected = true
+        end
+        assert rejected and io.readable(stream) == 4
+        bool expired = false
+        try
+            auto saved = remembered.input
+            if saved != null then
+                auto size = saved.size
+            end
+        catch Error
+            expired = true
+        end
+        assert expired
+    end
+    assert io.readBuffer(stream, inspect) and remembered.visits == 4
+    assert io.consume(stream, 4) == 0 and io.readable(stream) == 0
+    io.close()
+    println("xssh channel inspection scope, reentry, callback failure and retry passed")
+    return 0
+end

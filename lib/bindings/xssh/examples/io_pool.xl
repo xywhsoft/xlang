@@ -1,0 +1,27 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, request = s.Core.acceptInit(7, 41, 64, 16, 32, 16, 4)
+    assert ok
+    auto status, active = s.Core.acceptCommit(request)
+    assert status == s.XSSH_OK
+    auto config = s.ChannelIo.configInit()
+    config.ReceiveLimit = 32
+    config.SendLimit = 8
+    auto pool = s.ChannelPool.open()
+    try
+        auto io = s.ChannelIo.open(active, config, pool)
+        try
+            // 两条流共用 8 字节的发送预算。
+            assert io.write(s.XSSH_CHANNEL_IO_DATA, b"abc") == s.XSSH_OK
+            assert io.write(s.XSSH_CHANNEL_IO_STDERR, b"warn") == s.XSSH_OK
+            println(io.writable, pool.liveBlocks > 0)
+        finally
+            io.close()
+        end
+        println(pool.liveBlocks)
+    finally
+        pool.close()
+    end
+    return 0
+end

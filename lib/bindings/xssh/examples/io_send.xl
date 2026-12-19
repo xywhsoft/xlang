@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func main(...) as int
+    // 对端最多接受 4 字节一包。准备时数据仍在队列里。
+    auto ok, request = s.Core.openInit(7, 64, 16, 8)
+    assert ok
+    auto status, active = s.Core.confirmationCommit(request, 7, 41, 64, 4)
+    assert status == s.XSSH_OK
+    auto io = s.ChannelIo.open(active, s.ChannelIo.configInit())
+    try
+        auto stream = s.XSSH_CHANNEL_IO_DATA
+        assert io.write(stream, b"abcdef") == s.XSSH_OK
+        auto wire = Buffer(32)
+        assert wire.resize(32)
+        while io.queued(stream) > 0
+            auto code, part, used = io.sendPrepare(stream, wire)
+            assert code == s.XSSH_OK
+            auto parsed, message = s.ChannelMessage.readData(wire, part)
+            assert parsed == s.XSSH_OK
+            println(message.Recipient, message.Data.Size, io.queued(stream))
+            // 这里用解析成功模拟下游已接受本条消息。
+            assert io.sendCommit() == s.XSSH_OK
+        end
+        println(io.snapshot().Window.SendWindow)
+    finally
+        io.close()
+    end
+    return 0
+end

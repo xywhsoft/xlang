@@ -1,0 +1,49 @@
+import concurrent
+import "xssh" as s
+
+func main(...) as int
+    auto ok, opening = s.Core.openInit(7, 16, 8, 4)
+    auto status, active = s.Core.confirmationCommit(opening, 7, 41, 32, 16)
+    assert ok and status == 0
+    auto pool = s.ChannelPool.open()
+    auto one = s.ChannelIo.open(active, s.ChannelIo.configInit(), pool)
+    auto two = s.ChannelIo.open(active, s.ChannelIo.configInit(), pool)
+    pool.close()
+    auto stream = s.XSSH_CHANNEL_IO_DATA
+    auto block = s.ChannelBlock.copy(b"queued")
+    assert one.writeRef(stream, block) == 0 and two.writeBorrow(stream, block) == 0
+    assert one.writeTake(stream, block) == s.XSSH_ERROR_STATE
+    one.close()
+    assert two.writeTake(stream, block) == s.XSSH_ERROR_STATE
+    auto worker = thread(func() as int
+        try
+            auto count = two.queued(0)
+        catch Error
+            return 7
+        end
+        return 1
+    end)
+    assert worker.waitTimeout(30000) and worker.wait() and worker.exitCode() == 7
+    assert two.queued(stream) == 6 and two.receivePrepare(stream, 7, b"x") == 0
+    auto cleared = two.clear()
+    assert cleared.Window.ReceiveBuffered == 0 and cleared.Window.ReceivePending == 0
+    two.close()
+    auto last = s.ChannelIo.open(active, s.ChannelIo.configInit())
+    assert last.writeTake(stream, block) == 0 and block.taken
+    block.close()
+    auto output = Buffer(32)
+    assert output.resize(32)
+    auto code, part, endAt = last.sendPrepare(stream, output)
+    assert code == 0 and part.Size == 15 and endAt == 15
+    auto alias = last
+    last.close()
+    bool expired = false
+    try
+        alias.sendCommit()
+    catch Error
+        expired = true
+    end
+    assert expired
+    println("xssh channel pool retention, outstanding close and thread confinement passed")
+    return 0
+end
