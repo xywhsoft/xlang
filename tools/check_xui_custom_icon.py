@@ -1,6 +1,6 @@
 """Custom Icon owned callbacks and callback-scoped Painter direct declarations.
 
-Uses real owning CPU Proxy/Font/Surface/Draw controls, not graphics or network.
+Uses the isolated XUI recording build with native handles.
 Checks thirteen Painter methods, four callback slots, derived scope views,
 reentrant unregister/close, callback/void-cleanup failures (including OOM),
 80 registration budgets, and language/native 2000-call heap comparison.
@@ -23,13 +23,12 @@ def main():
     tools={name:Path(shutil.which(name)).resolve()for name in ('gcc','g++','objdump')}
     case=root/'test/cases/foreign_xui_custom_icon.xl'
     provider=case.with_suffix('.c');example=root/'lib/bindings/xui/examples/icon_custom.xl'
-    adapter=root/'test/cases/foreign_xui_render_adapters.inc'
     files=[compiler,build,Path(__file__),case,provider,case.with_suffix('.h'),example,
-        example.with_name('_window.xl'),adapter,*extra,*tools.values(),
+        example.with_name('_window.xl'),*extra,*tools.values(),
         root/'test/cases/foreign_xui_render_backend.c',root/'test/cases/foreign_xui_render_backend.h',
-        root/'tools/gen_xui_render_fixture.py',Path(__file__).with_name('foreign_compiler_cohort.py'),
+        root/'tools/prepare_xui_recording.py',Path(__file__).with_name('foreign_compiler_cohort.py'),
         Path(__file__).with_name('full_compiler_qualification.py'),
-        native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h']
+        native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h']
     files.extend(compiler.parent/n for n in (('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     for directory in (sdk,dynamic,static):files.extend(p for p in directory.rglob('*')if p.is_file())
     sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -50,9 +49,6 @@ def main():
         save();print(name,result.returncode,flush=True);assert not result.returncode,log
         return result.stdout+result.stderr
     try:
-        generated=out/'adapters.inc'
-        run('adapter-source',[os.sys.executable,'-B',root/'tools/gen_xui_render_fixture.py','--native-root',native,'--out',generated])
-        assert generated.read_text()==adapter.read_text(),'test adapters must match the native header'
         includes=['--inc-path',root,'--inc-path',sdk,'--inc-path',native]
         native_includes=['-I'+str(p)for p in(root,sdk,native,native/'include',*sorted(dynamic.glob('*/include')))]
         for source in (case,example):

@@ -27,7 +27,7 @@ def main():
     files=[Path(__file__),compiler,build,case,case.with_suffix('.c'),case.with_suffix('.h'),example,
         *extra,*tools.values(),Path(__file__).with_name('foreign_compiler_cohort.py'),
         Path(__file__).with_name('full_compiler_qualification.py'),native/'include/xui.h',
-        native/'src/xui/core/xui_core.c',native/'src/xui/core/xui_internal.h',native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',root/'test/cases/foreign_xui_icon_models.c',root/'test/cases/foreign_xui_icon_models.h',example.parent/'_window.xl']
+        native/'src/xui/core/xui_core.c',native/'src/xui/core/xui_internal.h',native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',root/'test/cases/foreign_xui_icon_models.c',root/'test/cases/foreign_xui_icon_models.h',example.parent/'_window.xl']
     if font is not None:files.append(font)
     files.extend(compiler.parent/n for n in(('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     for folder in(sdk,dynamic,static):files.extend(p for p in folder.rglob('*')if p.is_file())

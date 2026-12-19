@@ -83,9 +83,9 @@ def main():
     files=[Path(__file__).resolve(),compiler,build,runtime,*extra,*tools.values(),case,case.with_suffix('.h'),case.with_suffix('.c'),*native_cases,native/'tests/xui/xui_flow_graph_busy_probes.inc',native/'tests/xui/xui_workflow_busy_probes.inc',native/'src/xui/workflow/xui_flow_graph.c',native/'src/xui/workflow/xui_workflow.c',native/'src/xui/workflow/xui_flow_graph_widget.c',native/'src/xui/workflow/xui_workflow_widget.c',native/'src/xui/workflow/xui_flow_graph_widget_internal.h',library,archive,engine/h['runtime_image'],engine/'build-report.json',static_build/'build-report.json',engine/'xge_build_config.h',static_build/'xge_build_config.h',static_build/'xge_static_xrt_contract.h']
     files.extend(compiler.parent/p for p in(('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     files.extend(Path(__file__).with_name(p+'.py')for p in('foreign_compiler_cohort','full_compiler_qualification','stage_runtime_headers','gen_tcc_vfs_resources'))
-    files.extend(native/'tests/xui'/name for name in('xui_test_proxy.c','xui_test_proxy.h'))
+    files.extend(native/'tests/xui'/name for name in('xui_test_recorder.c','xui_test_recorder.h'))
     files.extend([oop,oop.with_suffix('.c'),oop.with_suffix('.h'),font,*lessons,root/'lib/bindings/xui/examples/_window.xl',root/'tools/xui_gallery_contracts.py',root/'lib/bindings/xui/src/managed.xl'])
-    files.extend(root/'test/cases'/('foreign_xui_render_'+name)for name in('backend.c','backend.h','adapters.inc'))
+    files.extend(root/'test/cases'/('foreign_xui_render_'+name)for name in('backend.c','backend.h'))
     files.extend(baseline/p for p in('include/xui.h','src/xui/core/xui_internal.h','src/xui/core/xui_xrt_port.h','src/xui/workflow/xui_flow_graph.c','src/xui/workflow/xui_workflow.c','tests/xui/xui_workflow_schema_test.c'))
     for folder in(sdk,dynamic,static,engine/'host-xrt',native/'include',native/'extlibs/xrt'):
         files.extend(p for p in folder.rglob('*')if p.is_file())
@@ -150,8 +150,7 @@ def main():
                 if not win:systems+=['-Wl,-rpath,'+str(engine),'-Wl,-rpath,'+str(runtime.parent),'-ldl','-lm','-pthread']
                 for opt in('O0','O2'):
                     name=source.stem+'-'+kind+'-'+opt;exe=out/(name+('.exe'if win else''))
-                    proxy=[native/'tests/xui/xui_test_proxy.c']if source.name=='xui_flow_graph_widget_test.c'else[]
-                    run(name+'-build',[tools['gcc'],*flags,'-'+opt,body,*proxy,driver,lib,runtime,*systems,'-o',exe])
+                    run(name+'-build',[tools['gcc'],*flags,'-'+opt,body,driver,lib,runtime,*systems,'-o',exe])
                     raw=run(name,[exe])
                     if source.name=='xui_workflow_schema_test.c':assert re.findall(rb'legacy-pending-error=[^\r\n]*',raw)==baseline_errors
                     if source.name!='xui_workflow_xson_test.c':assert b'passed'in raw

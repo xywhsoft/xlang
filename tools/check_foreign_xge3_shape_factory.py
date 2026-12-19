@@ -1,4 +1,4 @@
-"""Actual public xui.Proxy.shapeText factory, with a permanent CPU host provider.
+"""Actual public xui.Context.shapeText factory with recorded native paint.
 
 Generated-language C is executed against an explicit source-compiler overlay
 and a matched Native SDK. This does not certify a shipping VFS/TCC provider,

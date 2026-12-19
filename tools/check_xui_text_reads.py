@@ -26,7 +26,7 @@ def main():
     files=[compiler,build,Path(__file__),*extra,*tools.values(),catalogue,catalogue.with_suffix('.json'),
         Path(__file__).with_name('gen_xge_cstring_probes.py'),Path(__file__).with_name('check_xge3_full_surface.py'),
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py'),
-        native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',root/'test/cases/foreign_xui_icon_models.h']
+        native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',root/'test/cases/foreign_xui_icon_models.h']
     for source,cs in providers.items():files.extend([source,source.with_suffix('.h'),*cs])
     files.extend(compiler.parent/n for n in (('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     for directory in (sdk,dynamic,static):files.extend(p for p in directory.rglob('*')if p.is_file())

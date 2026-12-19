@@ -25,7 +25,7 @@ def main():
         provider,provider.with_suffix('.h'),*extra,*tools.values(),
         Path(__file__).with_name('foreign_compiler_cohort.py'),
         Path(__file__).with_name('full_compiler_qualification.py'),native/'include/xui.h',
-        native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h']
+        native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h']
     files.extend(compiler.parent/n for n in(('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     for folder in(sdk,dynamic,static):files.extend(p for p in folder.rglob('*')if p.is_file())
     sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()

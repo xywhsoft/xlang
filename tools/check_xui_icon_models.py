@@ -1,6 +1,6 @@
 """XUI registry-owned Icon/Category views and typed IconPicker model edges.
 
-An explicit full compiler, matched native SDK and CPU test Proxy are required.
+An explicit full compiler, matched native SDK and test recording package are required.
 Checks registry aliases, independent native references, styled registration,
 checked custom cleanup, cross-Context rejection, zero-heap queries and
 factory OOM budgets in JIT and independent dynamic/static programs. This
@@ -24,8 +24,8 @@ def main():
     files=[compiler,build,Path(__file__),case,example,example.with_name('_window.xl'),*extra,*tools.values(),
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py'),
         case.with_suffix('.h'),case.with_suffix('.c'),case.with_name('foreign_xui_render_backend.c'),
-        case.with_name('foreign_xui_render_backend.h'),case.with_name('foreign_xui_render_adapters.inc'),
-        native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h']
+        case.with_name('foreign_xui_render_backend.h'),case.with_name('xui_recording_api.c'),
+        native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h']
     files.extend(compiler.parent/n for n in (('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     for directory in (sdk,dynamic,static):files.extend(p for p in directory.rglob('*')if p.is_file())
     sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()

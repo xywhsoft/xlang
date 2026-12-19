@@ -22,7 +22,7 @@ def main():
     sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
     files=[Path(__file__).resolve(),compiler,build,Path(metadata['sourceFreeze']),*extra,*tools.values(),*cases,
         *[root/'test/cases'/f'{n}.{e}'for n in names for e in ('h','c')],
-        native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',
+        native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',
         native/'include/xui.h',native/'src/xui/controls/xui_table_view.c',native/'src/xge/input/xge_input.c',
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py')]
     files.extend(compiler.parent/n for n in (('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))

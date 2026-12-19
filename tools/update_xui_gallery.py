@@ -6,7 +6,7 @@ import re
 
 
 def lesson_body(text):
-    match = re.search(r'Window\.show(?:WithProxy)?\([^\n]+\)\n', text)
+    match = re.search(r'Window\.show\([^\n]+\)\n', text)
     if not match or not text.rstrip().endswith('end)'):
         raise ValueError('Expected one top-level Window.show initializer')
     return '\n'.join(line[1:] for line in text[match.end():].rstrip()[:-4].rstrip().splitlines())
@@ -26,13 +26,13 @@ def generate(source):
                 imported.add(line)
         body = lesson_body(text)
         returned = {'menu': 'menu', 'window': 'window'}.get(row['name'])
-        chunks.append('func scene_' + row['name'] + '(xui.Context ui,xui.Widget root,xui.Proxy proxy) as xui.Widget?\n'
+        chunks.append('func scene_' + row['name'] + '(xui.Context ui,xui.Widget root) as xui.Widget?\n'
                       + '\n'.join(' ' + line if line else '' for line in body.splitlines())
                       + '\n return ' + (returned or 'null') + '\nend\n')
-    chunks.append('func populate(c_int index,xui.Context ui,xui.Widget root,xui.Proxy proxy) as xui.Widget?\n'
-                  + ''.join(' if index==' + str(i) + ' then return scene_' + row['name'] + '(ui,root,proxy) end\n'
+    chunks.append('func populate(c_int index,xui.Context ui,xui.Widget root) as xui.Widget?\n'
+                  + ''.join(' if index==' + str(i) + ' then return scene_' + row['name'] + '(ui,root) end\n'
                             for i, row in enumerate(items)) + ' return null\nend\n')
-    chunks.append('''Window.showWithProxy("Control gallery",func(xui.Context ui,xui.Widget root,xui.Proxy proxy)
+    chunks.append('''Window.show("Control gallery",func(xui.Context ui,xui.Widget root)
  auto selector=ui.comboBoxNative()
  Window.place(root,selector,24,12,640,40)
  selector.setItems([''' + ','.join(json.dumps(row['name']) for row in items) + '''])
@@ -52,7 +52,7 @@ def generate(source):
   auto page=ui.widget()
   current=page
   Window.place(root,page,0,64,760,480)
-  floating=populate(index,ui,page,proxy)
+  floating=populate(index,ui,page)
   ui.invalidateAll()
  end
  selector.setSelect(func(xui.Widget sender,c_int index,c_int value)

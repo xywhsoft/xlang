@@ -35,7 +35,7 @@ def main():
     example=root/'lib/bindings/xui/examples/input_callbacks.xl'
     files=[compiler,build,Path(__file__),case,example,*extra,*tools.values(),
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py')]
-    files += [case.with_suffix('.c'),case.with_suffix('.h'),root/'test/cases/foreign_xui_input_extended.c',root/'test/cases/foreign_xui_input_extended.h',root/'test/cases/foreign_xui_text_layout.c',root/'test/cases/foreign_xui_text_layout.h',native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',root/'lib/bindings/xui/examples/_window.xl']
+    files += [case.with_suffix('.c'),case.with_suffix('.h'),root/'test/cases/foreign_xui_input_extended.c',root/'test/cases/foreign_xui_input_extended.h',root/'test/cases/foreign_xui_text_layout.c',root/'test/cases/foreign_xui_text_layout.h',native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',root/'lib/bindings/xui/examples/_window.xl']
     if args.font:files.append(args.font.resolve())
     files += [compiler.parent/name for name in (('xl.dll','xlc.dll') if win else ('libxl.so','libxlc.so'))]
     for folder in (sdk,dynamic,static):

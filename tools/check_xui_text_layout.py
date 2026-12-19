@@ -27,7 +27,7 @@ def main():
     font=a.font.resolve()if a.font else None
     files=[Path(__file__).resolve(),compiler,build,*extra,*tools.values(),case,case.with_suffix('.c'),case.with_suffix('.h'),example,
         example.parent/'_window.xl',native/'include/xui.h',native/'src/xui/core/xui_text.c',
-        native/'src/xui/core/xui_text_queries.inl',native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',
+        native/'src/xui/core/xui_text_queries.inl',native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py')]
     if font:files.append(font)
     files.extend(compiler.parent/n for n in(('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))

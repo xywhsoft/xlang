@@ -34,7 +34,7 @@ def main():
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py'),
         image,library,archive,engine/'build-report.json',static_build/'build-report.json',engine/'xge_build_config.h',
         static_build/'xge_build_config.h',static_build/'xge_static_xrt_contract.h',*sorted((engine/'host-xrt').glob('*'))]
-    files.extend(native/v for v in('include/xui.h','src/xui/core/xui_input.c','src/xui/core/xui_input_widget.c','src/xui/code/xui_code_edit.c','tests/xui/xui_test_proxy.c','tests/xui/xui_test_proxy.h'))
+    files.extend(native/v for v in('include/xui.h','src/xui/core/xui_input.c','src/xui/core/xui_input_widget.c','src/xui/code/xui_code_edit.c','tests/xui/xui_test_recorder.c','tests/xui/xui_test_recorder.h'))
     files.extend(root/v for v in('test/cases/foreign_xui_text_layout.c','test/cases/foreign_xui_text_layout.h','lib/bindings/xui/examples/_window.xl'))
     if font:files.append(font)
     files.extend(compiler.parent/n for n in(('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))

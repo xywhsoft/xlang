@@ -30,8 +30,8 @@ def main():
         assert sha(f)==freeze['files'][relative]==sha(snapshot/relative),f
     files=[Path(__file__).resolve(),compiler,build,Path(metadata['sourceFreeze']),*extra,*core,*tools.values(),*cases,*negatives,
         root/'test/cases/foreign_nullable_array_owned.h',root/'test/cases/foreign_nullable_array_owned.c',
-        root/'test/cases/foreign_xui_render_backend.c',root/'test/cases/foreign_xui_render_backend.h',root/'test/cases/foreign_xui_render_adapters.inc',
-        native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',engine/'build-report.json',
+        root/'test/cases/foreign_xui_render_backend.c',root/'test/cases/foreign_xui_render_backend.h',root/'test/cases/xui_recording_api.c',
+        native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',engine/'build-report.json',
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py')]
     files.extend(compiler.parent/n for n in (('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     for directory in (sdk,dynamic,static):files.extend(f for f in directory.rglob('*')if f.is_file())

@@ -109,25 +109,28 @@ SCOPED_READERS = {
         '__xuiMessagePublicNode', 'xui.MessageList.getNode'),
 }
 MANUAL_PAINTER_CALLS = {
-    'xuiPainterVisit': ('xuiCallScopeBegin','xuiDrawCallScopeBegin','xuiDrawGetProxy',
+    'xuiPainterVisit': ('xuiCallScopeBegin','xuiDrawCallScopeBegin','xuiInternalDrawGroup',
         'xuiDrawGetTarget','xuiDrawCallScopeEnd'),
     'xuiResourceSetSurface': ('xuiResourceSet',),
     'xuiResourceSetFont': ('xuiResourceSet',),
 }
-XGE_PROXY_RESOURCE_CALLS = {
-    '__xuiProxyXgeFontAlloc': ('xuiProxyIsOwned','xuiFontCreateOwned'),
-    '__xuiProxyXgeSurfaceAlloc': ('xuiProxyIsOwned','xuiSurfaceCreateOwned'),
-    '__xuiProxyXgeManualDrawBegin': ('xuiProxyIsOwned','xuiDrawCreateOwnedEx'),
+XGE_RESOURCE_CALLS = {
+    '__xuiXgeFontAlloc': ('xuiFontCreateOwned',),
+    '__xuiXgeSurfaceAlloc': ('xuiSurfaceCreateOwned',),
+    'xuiCreateShared': ('xuiInternalCreateXgeContext',),
+    'xuiDrawBegin': ('xuiInternalXgeDrawBegin',),
+    'xuiInternalXgeDrawBegin': ('__xuiXgeOwnedDrawBegin',),
+    '__xuiXgeOwnedDrawBegin': ('xuiDrawCreateOwnedEx',),
 }
 TEXT_SHAPE_LIFETIME_CALLS = {
     'src/xui/core/xui_text.c': {
-        'xuiTextShape': ('xuiGetProxyCaps','__xuiTextShapeWithProxy'),
-        'xuiContextTextShapeCreateOwned': ('xuiGetProxyCaps','__xuiTextShapeCreateWithCaps'),
-        '__xuiTextShapeCreateWithCaps': ('__xuiTextShapeWithProxy','xuiInternalTextShapeAllocateOwned'),
+        'xuiTextShape': ('xuiInternalXgeTextShape',),
+        'xuiContextTextShapeCreateOwned': ('__xuiTextShapeCreate',),
+        '__xuiTextShapeCreate': ('xuiInternalXgeTextShape','xuiInternalTextShapeAllocateOwned'),
         'xuiTextShapeFree': ('xuiTextShapeFreeChecked',),
         'xuiInternalOwnedTextShapeFinalize': ('xuiTextShapeFreeChecked',),
     },
-    'src/xui/core/xui_proxy_resource.c': {
+    'src/xui/core/xui_resource_group.c': {
         'xuiInternalTextShapeAllocateOwned': ('resourceCreate','xuiInternalOwnedTextShapeFinalize'),
         'xuiTextShapeReleaseOwnerChecked': ('resourceRelease',),
     },
@@ -186,7 +189,7 @@ OFFSCREEN_REPLACEMENTS = {
     'xgeOffscreenUnit': 'xgeGraphicsContextCreateOffscreenOwned',
     'xgeEGLUnit': 'xgeGraphicsContextCreateEglOwned',
 }
-LEGACY_ONLY_CALLERS = {*OFFSCREEN_REPLACEMENTS, 'xgeMemoryFree', 'xuiSetProxy', 'xuiDrawCreateOwned'}
+LEGACY_ONLY_CALLERS = {*OFFSCREEN_REPLACEMENTS, 'xgeMemoryFree'}
 OFFSCREEN_LIFETIME_CALLS = {
     'xgeGraphicsContextCreateEglOwned': ('__xgeContextCreateOwned',),
     'xgeGraphicsContextCreateOffscreenOwned': ('__xgeContextCreateOwned',),
@@ -237,11 +240,6 @@ DOCUMENT_RENDERER_SOURCE = 'src/xui/document/xui_document_renderer.c'
 DOCUMENT_MODEL_SOURCE = 'src/xui/document/xui_document.c'
 DOCUMENT_FONT_TAIL = {'xuiDocumentFontOutputInit', 'xuiDocumentFontOutputDisposeChecked'}
 DOCUMENT_CONTEXT_WATCH = 'xuiContextLifetimeWatch'
-CUSTOM_PROXY_FIXTURE = Path(__file__).resolve().parents[1]/'test/cases/foreign_xui_custom_proxy_clipboard.xl'
-CUSTOM_PROXY_IMPORTS = {
-    'xuiProxyCreateCustomOwned', 'xuiProxyGetSurfaceReadExtent',
-    'xuiDrawRollbackCallbackOutput', 'xuiFontRollbackCallbackOutput', 'xuiSurfaceRollbackCallbackOutput',
-}
 DOCUMENT_EXPORTS = (
     'xuiDocumentSerialize', 'xuiDocumentExportHtml', 'xuiDocumentSnapshotCopyPlainText',
     'xuiDocumentSnapshotCopyRange', 'xuiDocumentSnapshotCopyTableMatrix',
@@ -362,9 +360,9 @@ def context_event_owner_policy(relocations):
     raise AssertionError('Context descriptor does not register native ownership tracing')
 
 
-def proxy_resource_completion_policy(resident, native):
-    legacy = 'xuiProxyResourceOwnershipCompletionV1'
-    current = 'xuiProxyResourceOwnershipCompletionV2'
+def resource_completion_policy(resident, native):
+    legacy = 'xuiResourceOwnershipCompletionV1'
+    current = 'xuiResourceOwnershipCompletionV2'
     for prefix, storage in (('.text.','.data.rel.ro.local.'), ('.text$','.rdata$')):
         getter = prefix+'xl6Xui3OwnershipDomainV1Get'
         resolver = prefix+'xui_domain_resolve'
@@ -681,19 +679,6 @@ def prove_document_lifetime(source, flags, view, bound, packages, tools, out, ru
     return evidence
 
 
-def prove_custom_proxy(cc, packages, flags, tools, out, run, symbols, sha):
-    label = 'custom-proxy-callbacks'
-    generated, header, obj = (out/f'{label}.{suffix}' for suffix in ('c','h','o'))
-    env = {key:value for key,value in os.environ.items() if not key.startswith('XL6_')}
-    env['XLANG_PACKAGE_PATH'] = str(packages)
-    run(label+'-emit', [cc,'cgen',CUSTOM_PROXY_FIXTURE,'--emit',generated,'--emit-header',header], cwd=out, env=env)
-    run(label+'-compile', [tools['gcc'],*flags,'-c',generated,'-o',obj])
-    imports = symbols(run(label+'-undefined', [tools['nm'],'-u',obj]))
-    assert CUSTOM_PROXY_IMPORTS <= imports, sorted(CUSTOM_PROXY_IMPORTS-imports)
-    return dict(language='xui.createCustomProxy', source=str(CUSTOM_PROXY_FIXTURE), sourceSha256=sha(CUSTOM_PROXY_FIXTURE),
-        generatedSha256=sha(generated), objectSha256=sha(obj), nativeImports=sorted(CUSTOM_PROXY_IMPORTS))
-
-
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('surface','compiler','compiler-report','packages','out'):
@@ -738,8 +723,6 @@ def main():
         Path(__file__).with_name('xui_managed_contracts.py'),Path(__file__).with_name('xui_document_replacements.py'),
         Path(__file__).with_name('check_xge3_bindings.py'),surface,cc,build,*proof,*tools.values()]
     for folder in (sdk,packages):files.extend(f for f in folder.rglob('*') if f.is_file())
-    custom_proxy = CUSTOM_PROXY_IMPORTS <= functions.keys()
-    if custom_proxy:files.append(CUSTOM_PROXY_FIXTURE)
     document = None
     lifetime_builds = {}
     if a.document_engine_build:
@@ -777,7 +760,7 @@ def main():
             calls.setdefault('src/xui/core/xui_input.c', {})['xuiPollEventVisit'] = ('xuiPollEvent','xuiCallScopeBegin')
         if 'xuiPainterVisit' in functions:
             calls.setdefault('src/xui/core/xui_core.c', {}).update(MANUAL_PAINTER_CALLS)
-            calls['src/xui/core/xui_proxy_xge.c'] = XGE_PROXY_RESOURCE_CALLS
+            calls['src/xui/core/xui_xge.c'] = XGE_RESOURCE_CALLS
         if 'xuiResourceWithReservation' in functions:
             calls.setdefault('src/xui/core/xui_core.c', {}).update({
                 'xuiResourceWithReservation': ('xuiResourceAddRef','xuiResourceRelease'),
@@ -931,18 +914,12 @@ def main():
             })
             included_units.extend(('src/xge/core/xge_core.c',
                 'src/xge/core/xge_impl.c', 'src/xge/text/xge_texture.c'))
-        if 'xuiSetProxyOwned' in functions:
+        if 'xuiDrawBegin' in functions:
             calls.setdefault('src/xui/core/xui_core.c', {}).update({
-                'xuiCreateOwnedEx': ('xuiSetProxyOwned',),
-                'xuiSetProxyOwned': ('xuiProxyAddRef', '__xuiContextValidateProxy', '__xuiContextCopyProxy'),
-                'xuiSetProxy': ('__xuiContextValidateProxy', '__xuiContextCopyProxy'),
-            })
-        if 'xuiDrawCreateOwnedEx' in functions:
-            calls.setdefault('src/xui/core/xui_proxy_resource.c', {}).update({
-                'xuiDrawCreateOwned': ('xuiDrawCreateOwnedEx',),
+                'xuiInternalCreateXgeContext': ('xuiInternalGroupAddRef',),
             })
             calls.setdefault('src/xui/core/xui_widget.c', {}).update({
-                '__xuiWidgetDestroyReadySelf': ('xuiProxyResourceOwnershipBusy',),
+                '__xuiWidgetDestroyReadySelf': ('xuiResourceOwnershipBusy',),
             })
         source, build_flags, evidence_inputs = witness_build_inputs(
             a.resource_engine_build.resolve(),audit,packages,tools['gcc'],sha,calls.keys(),
@@ -988,11 +965,6 @@ def main():
             *['-I'+str(f) for f in sorted(packages.glob('*/include'))]]
         if any(artifact.get('nativeLink', {}).values()):
             flags.append('-DXL6_NATIVE_LINK_SCHEMA=1')
-        if custom_proxy:
-            witness = prove_custom_proxy(cc,packages,flags,tools,out,run,symbols,sha)
-            report['customProxyCallbacks'] = witness
-            for symbol in witness['nativeImports']:
-                consumers.setdefault(symbol,[]).append('generated:'+witness['language'])
         zeroed_factory = 'xl6Xge3BufferCreateZeroedOwned'
         zeroed_evidence = None
         if zeroed_factory in bound:
@@ -1199,7 +1171,8 @@ def main():
                     'xgeImageVisitPixels': 'xge.Image.withPixels',
                     'xgeImagePremultiplyManaged': 'xge.Image.premultiply',
                     'xgeImageEncodePNGEx': 'xge.encodeImagePng',
-                    'xuiCreateOwnedEx': 'xui.create',
+                    'xuiCreateEx': 'xui.create',
+                    'xuiCreateShared': 'xui.createShared',
                     'xuiFileDialogCreate': 'xui.createFileDialog',
                     'xuiFileDialogShow': 'xui.showFileDialog',
                     'xuiMsgBoxCreate': 'xui.createMsgBox',
@@ -1261,12 +1234,6 @@ def main():
                 evidence = dict(language='Owned PNG bytes', native='xrtFree',
                     producer='xgeImageEncodePNGEx', releasePath=paths[symbol]['xrtFree'],
                     allocationPath=paths['stbi_write_png_to_mem']['xrtMalloc'])
-            elif symbol == 'xuiSetProxy' and a.resource_engine_build and 'xuiSetProxyOwned' in functions:
-                paths = report['resourceLifetime']['src/xui/core/xui_core.c']['relocationPaths']
-                evidence = dict(language='xui.create', native='xuiCreateOwnedEx',
-                    bindingPath=paths['xuiCreateOwnedEx']['xuiSetProxyOwned'],
-                    sharedValidation=paths[symbol]['__xuiContextValidateProxy'],
-                    retainedPath=paths['xuiSetProxyOwned']['xuiProxyAddRef'])
             elif symbol == 'xuiCodeLanguageRegistryRegisterOwned' and CODE_LANGUAGE_SOURCE in report.get('resourceLifetime', {}):
                 binding = 'xui.CodeLanguageRegistry.registerCallbacks'
                 native = 'xuiCodeLanguageRegistryRegisterCallbacks'
@@ -1295,15 +1262,6 @@ def main():
                     ownerHoldPath=paths[setter]['xuiInternalCallbackHoldFresh'],
                     nativeExecution=paths['xuiCodeProviderExecuteCommand']['__xuiCodeProviderExecuteCommand'],
                     valueExecution=paths[execute]['__xuiCodeProviderExecuteCommand'])
-            elif symbol == 'xuiDrawCreateOwned' and a.resource_engine_build and 'xuiDrawCreateOwnedEx' in functions:
-                proxy = (view/'lib/bindings/xui/src/proxy.xl').read_text(encoding='utf-8-sig')
-                assert re.search(r'extern "drawBegin" @c_field_call .*func beginDraw\(', proxy)
-                assert any(row['language']=='xui.createProxy' for row in bound['xuiProxyXgeCreate'])
-                paths = report['resourceLifetime']['src/xui/core/xui_proxy_resource.c']['relocationPaths']
-                default = report['resourceLifetime']['src/xui/core/xui_proxy_xge.c']['relocationPaths']
-                evidence = dict(language='xui.Proxy.beginDraw', native='xuiDrawCreateOwnedEx',
-                    legacyPath=paths[symbol]['xuiDrawCreateOwnedEx'],
-                    defaultBackendPath=default['__xuiProxyXgeManualDrawBegin']['xuiDrawCreateOwnedEx'])
             elif OFFSCREEN_REPLACEMENTS.get(symbol) in graphics_factories and a.resource_engine_build:
                 context_factory = graphics_factories[OFFSCREEN_REPLACEMENTS[symbol]]
                 ctx = 'xge.GraphicsContext.close'
@@ -1369,11 +1327,10 @@ def main():
                 native = 'xuiPainterVisit'
                 assert {row['language'] for row in bound[native]} == {'xui.Context.withPainter'}
                 assert any(row['language']=='xui.DrawContext.finish' for row in bound['xuiDrawEndChecked'])
-                proxy = (view/'lib/bindings/xui/src/proxy.xl').read_text(encoding='utf-8-sig')
-                assert re.search(r'extern "drawBegin" @c_field_call .*func beginDraw\(',proxy)
+                assert any(row['language']=='xui.beginDraw' for row in bound['xuiDrawBegin'])
                 witness = report['resourceLifetime']['src/xui/core/xui_core.c']
                 evidence=dict(language='xui.Context.withPainter',native=native,
-                    pairedMethods=['xui.Proxy.beginDraw','xui.DrawContext.finish','xui.DrawContext.close'],
+                    pairedMethods=['xui.beginDraw','xui.DrawContext.finish','xui.DrawContext.close'],
                     scopePaths=witness['relocationPaths'][native])
             elif symbol in SCOPED_READERS and a.resource_engine_build and SCOPED_READERS[symbol][1] in functions:
                 source, native, reader, logical = SCOPED_READERS[symbol]
@@ -1463,13 +1420,13 @@ def main():
                     ownerTrace=paths['xuiInternalContextTraceIcons']['xrtValueOwnership'],
                     retire=paths['__xuiIconDestroyOne']['xuiInternalRetireUserValue'],
                     closePreparation=paths['xuiInternalContextPrepareIconValues']['xuiInternalRetireUserValue'])
-            elif symbol=='xuiProxyResourceOwnershipCompletionV1' and a.resource_engine_build:
-                assert 'src/runtime.c' in consumers['xuiProxyResourceOwnershipCompletionV2']
-                proxy_log = out/'xui_proxy_resource-lifetime-relocations.log'
-                evidence = proxy_resource_completion_policy(
-                    policy_relocations,object_relocations(proxy_log.read_text(encoding='utf8')))
+            elif symbol=='xuiResourceOwnershipCompletionV1' and a.resource_engine_build:
+                assert 'src/runtime.c' in consumers['xuiResourceOwnershipCompletionV2']
+                group_log = out/'xui_resource_group-lifetime-relocations.log'
+                evidence = resource_completion_policy(
+                    policy_relocations,object_relocations(group_log.read_text(encoding='utf8')))
                 evidence['nativeObjectSha256'] = report['resourceLifetime'][
-                    'src/xui/core/xui_proxy_resource.c']['objectSha256']
+                    'src/xui/core/xui_resource_group.c']['objectSha256']
             elif symbol=='xuiDockPanelStateFree' and a.resource_engine_build:
                 bindings = [row for row in bound['xuiDockPanelSaveState']
                             if row['language']=='xui.DockPanel.saveState']

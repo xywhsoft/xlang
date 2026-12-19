@@ -26,7 +26,7 @@ def main():
     image=engine/h['runtime_image'];library=engine/h['import_library']if win else image;archive=static_build/s['archive'];runtime=compiler.parent/('xlc.dll'if win else'libxlc.so')
     case=root/'test/cases/foreign_xui_page_text.xl';fixture=case.with_suffix('.c');driver=case.with_name(case.stem+'_native.c');example=root/'lib/bindings/xui/examples/page.xl'
     files=[Path(__file__).resolve(),compiler,build,runtime,*extra,*tools.values(),case,fixture,driver,case.with_suffix('.h'),example,font,root/'lib/bindings/xui/examples/_window.xl',root/'lib/bindings/xui/src/managed.xl',
-        *[root/'test/cases'/f'foreign_xui_render_{n}'for n in('backend.c','backend.h','adapters.inc')],native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',native/'src/xui/controls/xui_page.c',native/'src/xui/core/xui_text.c',
+        *[root/'test/cases'/f'foreign_xui_render_{n}'for n in('backend.c','backend.h')],native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',native/'src/xui/controls/xui_page.c',native/'src/xui/core/xui_text.c',
         *[Path(__file__).with_name(n+'.py')for n in('foreign_compiler_cohort','full_compiler_qualification','stage_runtime_headers','gen_tcc_vfs_resources','xui_snapshot_contracts')],image,library,archive,engine/'build-report.json',static_build/'build-report.json',engine/'xge_build_config.h',static_build/'xge_build_config.h']
     files.extend(compiler.parent/n for n in(('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     for folder in(sdk,dynamic,static):files.extend(f for f in folder.rglob('*')if f.is_file())

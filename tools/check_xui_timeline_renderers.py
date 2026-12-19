@@ -27,8 +27,8 @@ def main():
     case = root / 'test/cases/foreign_xui_timeline_renderers.xl'
     files = [Path(__file__), compiler, build, *compiler_inputs, *tools.values(), case,
         case.with_suffix('.c'), case.with_suffix('.h')]
-    files.extend(case.with_name('foreign_xui_render_' + name) for name in ('backend.c', 'backend.h', 'adapters.inc'))
-    files.extend(native / 'tests/xui' / name for name in ('xui_test_proxy.c', 'xui_test_proxy.h'))
+    files.extend(case.with_name('foreign_xui_render_' + name) for name in ('backend.c', 'backend.h'))
+    files.extend(native / 'tests/xui' / name for name in ('xui_test_recorder.c', 'xui_test_recorder.h'))
     files.extend(compiler.parent / name for name in (('xl.dll', 'xlc.dll') if win else ('libxl.so', 'libxlc.so')))
     example = dynamic / 'xui/examples/timeline_renderers.xl'
     font = root / 'lib/bindings/xge/examples/data/font_fixture.ttf'

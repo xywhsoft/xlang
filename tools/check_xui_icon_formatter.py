@@ -20,11 +20,10 @@ def main():
     sdk,extra=load_compiler_cohort(root,compiler,build);win=os.name=='nt'
     tools={name:Path(shutil.which(name)).resolve()for name in ('gcc','g++','objdump')}
     case=root/'test/cases/foreign_xui_icon_formatter.xl';provider=case.with_name('foreign_xui_render_backend.c')
-    adapter=case.with_name('foreign_xui_render_adapters.inc')
-    files=[compiler,build,Path(__file__),case,provider,provider.with_suffix('.h'),adapter,
-        root/'tools/gen_xui_render_fixture.py',*extra,*tools.values(),
+    files=[compiler,build,Path(__file__),case,provider,provider.with_suffix('.h'),
+        root/'tools/prepare_xui_recording.py',*extra,*tools.values(),
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py'),
-        native/'include/xui.h',native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h']
+        native/'include/xui.h',native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h']
     files.extend(compiler.parent/n for n in (('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     for directory in (sdk,dynamic,static):files.extend(p for p in directory.rglob('*')if p.is_file())
     sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -42,9 +41,6 @@ def main():
         report['rows'].append(dict(name=name,command=command,exitCode=result.returncode,seconds=time.monotonic()-start,logSha256=sha(log)))
         save();print(name,result.returncode,flush=True);assert not result.returncode,log;return result.stdout+result.stderr
     try:
-        generated=out/'adapters.inc'
-        run('adapter-source',[os.sys.executable,'-B',root/'tools/gen_xui_render_fixture.py','--native-root',native,'--out',generated])
-        assert generated.read_text()==adapter.read_text(),'update generated test adapters from matched header'
         includes=['--inc-path',root,'--inc-path',sdk,'--inc-path',native]
         c=out/'formatter.c';header=out/'formatter.h'
         run('emit',[compiler,'cgen',case,provider,'--emit',c,'--emit-header',header,*includes])

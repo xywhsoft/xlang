@@ -26,7 +26,7 @@ def main():
         root/'test/cases/foreign_xui_offset_queries.h',root/'test/cases/foreign_xui_offset_queries.c',
         native/'src/xui/code/xui_code_edit.c',native/'include/xui.h',
         *[root/'test/cases'/('foreign_xui_'+name+'.'+ext)for name in ('input_extended','text_layout')for ext in ('c','h')],
-        native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',
+        native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py')]
     files.extend(compiler.parent/n for n in (('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     for directory in (sdk,dynamic,static):files.extend(f for f in directory.rglob('*')if f.is_file())

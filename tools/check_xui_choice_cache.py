@@ -24,12 +24,12 @@ def main():
     assert h['linked']and h['xrt_mode']=='host'and s['passed']and s['sourceUnchanged']and s['xrt_mode']=='direct-external'
     image=engine/h['runtime_image'];library=engine/h['import_library']if win else image;archive=static_build/s['archive']
     runtime=compiler.parent/('xlc.dll'if win else'libxlc.so')
-    files=[Path(__file__).resolve(),compiler,build,*extra,*tools.values(),case,fixture,case.with_suffix('.h'),*examples,a.font.resolve(),root/'lib/bindings/xui/examples/_window.xl',native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',
+    files=[Path(__file__).resolve(),compiler,build,*extra,*tools.values(),case,fixture,case.with_suffix('.h'),*examples,a.font.resolve(),root/'lib/bindings/xui/examples/_window.xl',native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py'),
         image,library,archive,engine/'build-report.json',static_build/'build-report.json',engine/'xge_build_config.h',
         static_build/'xge_build_config.h',static_build/'xge_static_xrt_contract.h',*sorted((engine/'host-xrt').glob('*'))]
     files.extend(native/v for v in('include/xui.h','src/xui/controls/xui_radio.c','src/xui/controls/xui_checkbox.c','src/xui/controls/xui_toggle.c','src/xui/controls/xui_button.c'))
-    files.extend(root/v for v in('test/cases/foreign_xui_render_backend.c','test/cases/foreign_xui_render_backend.h','test/cases/foreign_xui_render_adapters.inc'))
+    files.extend(root/v for v in('test/cases/foreign_xui_render_backend.c','test/cases/foreign_xui_render_backend.h','test/cases/xui_recording_api.c'))
     files.append(a.native_report.resolve());nd=json.loads(a.native_report.read_text(encoding='utf-8'));assert nd['complete']and nd['passed']and nd['inputsUnchanged']and len(nd['rows'])==52
     for artifact in(image,library,archive):assert nd['inputs'][str(artifact)]==hashlib.sha256(artifact.read_bytes()).hexdigest()
     files.extend(compiler.parent/n for n in(('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))

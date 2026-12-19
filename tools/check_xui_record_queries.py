@@ -28,8 +28,8 @@ def main():
     image=engine/h['runtime_image'];library=engine/h['import_library'] if win else image;archive=static_build/s['archive']
     runtime=compiler.parent/('xlc.dll' if win else 'libxlc.so')
     files=[Path(__file__).resolve(),compiler,build,runtime,*extra,*tools.values(),case,fixture,driver,case.with_suffix('.h'),example,
-           root/'test/cases/foreign_xui_render_backend.c',root/'test/cases/foreign_xui_render_backend.h',root/'test/cases/foreign_xui_render_adapters.inc',
-           native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',
+           root/'test/cases/foreign_xui_render_backend.c',root/'test/cases/foreign_xui_render_backend.h',root/'test/cases/xui_recording_api.c',
+           native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',
            *[Path(__file__).with_name(n+'.py') for n in ('foreign_compiler_cohort','full_compiler_qualification','stage_runtime_headers','gen_tcc_vfs_resources','xui_snapshot_contracts')],
            image,library,archive,engine/'build-report.json',static_build/'build-report.json',engine/'xge_build_config.h',static_build/'xge_build_config.h']
     for d in (sdk,dynamic,static):files.extend(f for f in d.rglob('*') if f.is_file())

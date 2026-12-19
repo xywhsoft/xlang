@@ -32,7 +32,7 @@ def main():
     case=root/'test/cases/foreign_xui_measure_oom.xl'
     files=[compiler,build,Path(__file__),case,*extra,*tools.values(),
         Path(__file__).with_name('foreign_compiler_cohort.py'),Path(__file__).with_name('full_compiler_qualification.py')]
-    files += [case.with_suffix('.c'),root/'test/cases/foreign_xui_widget_queries.c',root/'test/cases/foreign_xui_widget_queries.h',root/'test/cases/foreign_xui_text_layout.c',root/'test/cases/foreign_xui_text_layout.h',native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h',root/'lib/bindings/xui/examples/_window.xl']
+    files += [case.with_suffix('.c'),root/'test/cases/foreign_xui_widget_queries.c',root/'test/cases/foreign_xui_widget_queries.h',root/'test/cases/foreign_xui_text_layout.c',root/'test/cases/foreign_xui_text_layout.h',native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h',root/'lib/bindings/xui/examples/_window.xl']
     if args.font:files.append(args.font.resolve())
     files += [compiler.parent/name for name in (('xl.dll','xlc.dll') if win else ('libxl.so','libxlc.so'))]
     for folder in (sdk,dynamic,static):

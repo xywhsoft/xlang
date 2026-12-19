@@ -23,13 +23,12 @@ def main():
     tools={name:Path(shutil.which(name)).resolve()for name in ('gcc','g++','objdump')}
     case=root/'test/cases/foreign_xui_icon_files.xl'
     provider=case.with_suffix('.c');example=root/'lib/bindings/xui/examples/icon_file.xl'
-    adapter=root/'test/cases/foreign_xui_render_adapters.inc'
     files=[compiler,build,Path(__file__),case,provider,case.with_suffix('.h'),example,
-        example.with_name('_window.xl'),example.parent/'assets/icon_file.svg',example.parent/'assets/icon_file.png',adapter,*extra,*tools.values(),
+        example.with_name('_window.xl'),example.parent/'assets/icon_file.svg',example.parent/'assets/icon_file.png',*extra,*tools.values(),
         root/'test/cases/foreign_xui_render_backend.c',root/'test/cases/foreign_xui_render_backend.h',
-        root/'tools/gen_xui_render_fixture.py',Path(__file__).with_name('foreign_compiler_cohort.py'),
+        root/'tools/prepare_xui_recording.py',Path(__file__).with_name('foreign_compiler_cohort.py'),
         Path(__file__).with_name('full_compiler_qualification.py'),
-        native/'tests/xui/xui_test_proxy.c',native/'tests/xui/xui_test_proxy.h']
+        native/'tests/xui/xui_test_recorder.c',native/'tests/xui/xui_test_recorder.h']
     files.extend(compiler.parent/n for n in (('xl.dll','xlc.dll')if win else('libxl.so','libxlc.so')))
     for directory in (sdk,dynamic,static):files.extend(p for p in directory.rglob('*')if p.is_file())
     sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -55,9 +54,6 @@ def main():
                 assert sha(packages/'xui/examples/assets'/asset)==sha(example.parent/'assets'/asset)
         runtime=out/'runtime';deployed=runtime/'examples/xui/assets';deployed.mkdir(parents=True)
         for asset in ('icon_file.svg','icon_file.png'):shutil.copy2(example.parent/'assets'/asset,deployed/asset)
-        generated=out/'adapters.inc'
-        run('adapter-source',[os.sys.executable,'-B',root/'tools/gen_xui_render_fixture.py','--native-root',native,'--out',generated])
-        assert generated.read_text()==adapter.read_text(),'test adapters must match the native header'
         includes=['--inc-path',root,'--inc-path',sdk,'--inc-path',native]
         native_includes=['-I'+str(p)for p in(root,sdk,native,native/'include',*sorted(dynamic.glob('*/include')))]
         for source in (case,example):

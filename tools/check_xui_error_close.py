@@ -8,7 +8,7 @@ for name in('root','compiler','compiler-report','native-root','dynamic-packages'
 a=parser.parse_args();r,cc,build,native,dynamic,static,out=[v.resolve()for v in(a.root,a.compiler,a.compiler_report,a.native_root,a.dynamic_packages,a.static_packages,a.out)]
 win=os.name=='nt';verify_full_compiler(build,cc);sdk=cc.parent/'include';case=r/'test/cases/foreign_xui_error_close.xl';out.mkdir(parents=True,exist_ok=False);sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 files=[Path(__file__),cc,build,case,case.with_suffix('.c'),r/'tools/full_compiler_qualification.py']
-files.extend(r/'test/cases'/n for n in('foreign_xui_input_owned.c','foreign_xui_input_owned.h','foreign_xui_input_extended.c','foreign_xui_input_extended.h','foreign_xui_text_layout.c','foreign_xui_text_layout.h'));files.extend(native/'tests/xui'/n for n in('xui_test_proxy.c','xui_test_proxy.h'))
+files.extend(r/'test/cases'/n for n in('foreign_xui_input_owned.c','foreign_xui_input_owned.h','foreign_xui_input_extended.c','foreign_xui_input_extended.h','foreign_xui_text_layout.c','foreign_xui_text_layout.h'));files.extend(native/'tests/xui'/n for n in('xui_test_recorder.c','xui_test_recorder.h'))
 for directory in(sdk,dynamic,static):files.extend(v for v in directory.rglob('*')if v.is_file())
 inputs={str(v):sha(v)for v in files};report=dict(complete=False,passed=False,shippingDelivery=False,fullCompilerBuild=True,scope='Language error callback requestClose; malformed queued IME followed by command must not run after logical close.',inputs=inputs,rows=[])
 def save():

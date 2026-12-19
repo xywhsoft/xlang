@@ -54,8 +54,8 @@ def main():
         engine / 'xge_build_config.h', static_build / 'xge_build_config.h',
         root / 'test/cases/foreign_xui_render_backend.c',
         root / 'test/cases/foreign_xui_render_backend.h',
-        root / 'test/cases/foreign_xui_render_adapters.inc',
-        native / 'tests/xui/xui_test_proxy.c', native / 'tests/xui/xui_test_proxy.h']
+        root / 'test/cases/xui_recording_api.c',
+        native / 'tests/xui/xui_test_recorder.c', native / 'tests/xui/xui_test_recorder.h']
     for folder in (sdk, dynamic, static):
         files.extend(f for f in folder.rglob('*') if f.is_file())
     for packages,replay in ((dynamic,a.dynamic_replay_report),(static,a.static_replay_report)):
