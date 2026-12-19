@@ -12,6 +12,7 @@ extern "xl_imgui_desktop_request_close" @no_raise func _desktopRequestClose(poin
 
     func openDesktop(int width, int height, string title="Dear ImGui", bool visible=true)
         point handle = self.checked()
+        if self.clipboardDepth != 0 then throw RuntimeError "Open the desktop before using a local clipboard" end
         if self.desktop or self.cpuStarted then throw RuntimeError "Open the desktop on an unused ImGui context" end
         if width < 1 or height < 1 or width > 2147483647 or height > 2147483647 then throw ValueError "Invalid desktop size" end
         if _desktopOpen(handle, c_int(width), c_int(height), cstring(title), c_int(int(visible))) == 0 then

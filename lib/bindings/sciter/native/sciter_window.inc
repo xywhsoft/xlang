@@ -157,6 +157,90 @@ int window_engine_version(void *opaque, xl_sciter_engine_version *version)
     return HV_OK;
 }
 
+int narrow_window_name(const char *name, size_t length, std::string &text)
+{
+    if (!document_size_valid(name, length) || (length && std::memchr(name, '\0', length)))
+        return XL_SCITER_BAD_INPUT;
+    try {
+        text.assign(name ? name : "", length);
+        return HV_OK;
+    } catch (...) {
+        return XL_SCITER_NO_MEMORY;
+    }
+}
+
+int window_atom(void *opaque, const char *name, size_t length, uint64_t *atom)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!window->api->SciterAtomValue) return XL_SCITER_UNSUPPORTED;
+    std::string text;
+    int status = narrow_window_name(name, length, text);
+    if (status != HV_OK) return status;
+    WindowCall call(window);
+    *atom = window->api->SciterAtomValue(text.c_str());
+    return HV_OK;
+}
+
+int window_atom_name(void *opaque, uint64_t atom, void **data, size_t *length)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!window->api->SciterAtomNameCB) return XL_SCITER_UNSUPPORTED;
+    WindowCall call(window);
+    DomText name;
+    if (!window->api->SciterAtomNameCB(atom, &DomText::narrow_text, &name)) return XL_SCITER_REJECTED;
+    return name.take(data, length, nullptr);
+}
+
+// The legacy table takes a UTF-16 path. The standard table takes a narrow name.
+template<typename Action>
+int with_variable_name(const char *name, size_t length, Action action)
+{
+#ifdef SCITER_STANDARD
+    std::string key;
+    int status = narrow_window_name(name, length, key);
+#else
+    std::basic_string<WCHAR> key;
+    int status = wide_window_text(name, length, key);
+#endif
+    if (status != HV_OK) return status;
+    return action(key.c_str());
+}
+
+int window_set_variable(void *opaque, const char *name, size_t length, SciterValue *input)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!window->api->SciterSetVariable) return XL_SCITER_UNSUPPORTED;
+    auto *value = static_cast<Value *>(input);
+    int status = value_status(value);
+    if (status != HV_OK) return status;
+    if (value->owner != window) return HV_BAD_PARAMETER;
+    WindowCall call(window);
+    return with_variable_name(name, length, [&](auto key) -> int {
+        // Overwriting a native functor can run its release hook, closing either wrapper.
+        Value copy(window->api);
+        int rc = copy_to_stack(copy, &value->data);
+        if (rc != HV_OK) return rc;
+        rc = static_cast<int>(window->api->SciterSetVariable(window->handle, key, &copy.data));
+        if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+        return rc;
+    });
+}
+
+int window_get_variable(void *opaque, const char *name, size_t length, SciterValue **result)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!window->api->SciterGetVariable) return XL_SCITER_UNSUPPORTED;
+    return with_variable_name(name, length, [&](auto key) {
+        return create_value(window, result, [&](VALUE *output) {
+            return static_cast<int>(window->api->SciterGetVariable(window->handle, key, output));
+        });
+    });
+}
+
 int window_get_state(void *opaque, intptr_t *state)
 {
     auto *window = static_cast<Window *>(opaque);

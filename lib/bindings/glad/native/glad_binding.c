@@ -19,6 +19,19 @@
 #define XL_EXPORT __attribute__((visibility("default")))
 #endif
 
+static int lookup_gl_name(const char *name, const char *const *items, int count)
+{
+    int low = 0;
+    while (low < count) {
+        int mid = low + (count - low) / 2;
+        int order = strcmp(name, items[mid]);
+        if (!order) return mid;
+        if (order < 0) count = mid;
+        else low = mid + 1;
+    }
+    return -1;
+}
+
 #include "glad_core.inc"
 
 typedef struct {
@@ -235,13 +248,25 @@ XL_EXPORT void *xl_gl_userptr(GladGLContext *gl) { return gl->userptr; }
 XL_EXPORT void xl_gl_set_userptr(GladGLContext *gl, void *user) { gl->userptr = user; }
 XL_EXPORT void *xl_gl_buffer_offset(uintptr_t offset) { return (void *)offset; }
 
-XL_EXPORT int xl_gl_has_extension(GladGLContext *gl, const char *name)
+XL_EXPORT int xl_gl_extension_count(GladGLContext *gl)
 {
     GLint count = 0;
     gl->GetIntegerv(GL_NUM_EXTENSIONS, &count);
-    for (GLint i = 0; i < count; ++i) {
-        const char *extension = (const char *)gl->GetStringi(GL_EXTENSIONS, (GLuint)i);
-        if (extension && !strcmp(extension, name)) return 1;
+    return count;
+}
+
+XL_EXPORT const char *xl_gl_extension_name(GladGLContext *gl, unsigned int index)
+{
+    const char *name = (const char *)gl->GetStringi(GL_EXTENSIONS, index);
+    return name ? name : "";
+}
+
+XL_EXPORT int xl_gl_has_extension(GladGLContext *gl, const char *name)
+{
+    int count = xl_gl_extension_count(gl);
+    for (int i = 0; i < count; ++i) {
+        const char *extension = xl_gl_extension_name(gl, (unsigned int)i);
+        if (*extension && !strcmp(extension, name)) return 1;
     }
     return 0;
 }

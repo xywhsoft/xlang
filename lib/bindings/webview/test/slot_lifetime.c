@@ -51,7 +51,7 @@ static void yield_to_worker(void)
 
 static char instance;
 static unsigned holds, drops, calls, rejects, stops;
-static int pump_sibling;
+static int pump_sibling, unbind_in_hold;
 static int refuse, run_status, unbind_status, dispatch_status;
 static void (*request_callback)(const char *, const char *, void *);
 static void (*action_callback)(webview_t, void *);
@@ -123,6 +123,12 @@ webview_error_t test_destroy(webview_t w)
 static bool hold(const void *p)
 {
     assert(p == &instance);
+    if (unbind_in_hold) {
+        unbind_in_hold = 0;
+        assert(!xl_webview_unbind(&instance, "host"));
+        // The slot stays alive while Hold may still need its user pointer.
+        assert(!slots && holds == drops + 1);
+    }
     if (refuse) return false;
     ++holds;
     return true;
@@ -229,6 +235,32 @@ static void test_session_close(void)
     xl_webview_session_drop(replacement);
 }
 
+static int retained_handler(void *request, void *user)
+{
+    assert(!strcmp(xl_webview_id(request), "id"));
+    assert(!slots && holds == drops + 1);
+    return action(user);
+}
+
+static void test_reentrant_owner(void)
+{
+    xl_webview_callback_owner owner = {.Hold = hold, .Drop = drop};
+    unbind_status = WEBVIEW_ERROR_OK;
+    for (int fail = 0; fail < 2; ++fail) {
+        unsigned called = calls, rejected = rejects, stopped = stops;
+        assert(!xl_webview_bind(&instance, "host", retained_handler, &instance, &owner));
+        void *old = request_token;
+        unbind_in_hold = 1;
+        refuse = fail;
+        request_callback("id", "[]", old);
+        refuse = 0;
+        assert(!unbind_in_hold && !slots && holds == drops && !invocations);
+        assert(calls == called + !fail && rejects == rejected + fail && stops == stopped + fail);
+        request_callback("id", "[]", old);
+        assert(calls == called + !fail && rejects == rejected + fail && stops == stopped + fail);
+    }
+}
+
 int main(void)
 {
     const webview_version_info_t *version = webview_version();
@@ -285,5 +317,6 @@ int main(void)
     pump_sibling = 1;
     assert(!xl_webview_run(w));
     assert(stops == before + 1 && !active_loop);
+    test_reentrant_owner();
     return 0;
 }

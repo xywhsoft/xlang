@@ -1,0 +1,33 @@
+import glad
+
+// Compare a build profile and a live driver. Unregistered extensions can
+// still be advertised by a driver newer than the bundled registry.
+func main(...)
+    auto profile = glad.configuredExtensions()
+    auto window = glad.Context(24, 24, "GPU features", false)
+    bool report = (env.get("XLANG_GLAD_REPORT") ?? "") == "1"
+    try
+        auto gl = window.api()
+        auto available = gl.extensions()
+        int enabled = 0
+        for name in available
+            if gl.loadedExtension(name) then
+                enabled += 1
+            else
+                if report then println("Driver only", name) end
+            end
+        end
+        if report then
+            println(window.renderer())
+            println("Registered", profile.length, "reported", available.length, "shared", enabled)
+            for command in ["glClipControl", "glTextureBarrier", "glGetTextureHandleARB", "glDrawMeshTasksNV"]
+                println(command, gl.hasCommand(command))
+            end
+        end
+        assert enabled <= profile.length and enabled <= available.length
+        assert gl.glGetError() == glad.GL_NO_ERROR
+    finally
+        window.close()
+    end
+    print("GLAD driver features ok")
+end

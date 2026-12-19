@@ -1,0 +1,30 @@
+import imgui
+
+// Replay a scanner's paste into the order field without using the OS clipboard.
+func main(...)
+    auto ui = imgui.Context()
+    string order = ""
+    try
+        ui.io().ConfigInputTrickleEventQueue = false
+        string copied = ui.withLocalClipboard("订单-2048", func()
+            // Allow the focused field to register its keyboard shortcuts.
+            for frame in range(8)
+                if frame == 4 or frame == 5 then
+                    ui.key(imgui.ImGuiMod_Ctrl, frame == 4)
+                    ui.key(imgui.ImGuiKey_V, frame == 4)
+                end
+                ui.newFrame(640, 480)
+                ui.beginWindow("Incoming orders")
+                if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+                order = ui.inputTextDynamic("Order", order).value
+                ui.endWindow()
+                ui.render()
+            end
+            if order != "" then imgui.ImGui_SetClipboardText("Received " + order) end
+        end)
+        assert order == "订单-2048" and copied == "Received 订单-2048"
+        println(copied)
+    finally
+        ui.close()
+    end
+end

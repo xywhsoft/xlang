@@ -1,0 +1,54 @@
+import sciter
+
+func variables(string directory, bool legacy)
+    auto ui = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    auto peer = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    auto other = sciter.Window(sciter.enginePath(directory, not legacy), not legacy)
+    try
+        ui.html("<html><body>Inventory</body></html>")
+        assert ui.evalInteger("var xlStock = 29; xlStock") == 29
+        auto code, input = ui.newValue()
+        if input == null then throw RuntimeError "Cannot create quantity" end
+        assert code == 0 and input.setInteger(17) == 0
+        assert other.setVariable("xlStock", input) == sciter.WRONG_ENGINE
+        assert peer.setVariable("xlStock", input) == sciter.HV_BAD_PARAMETER
+        assert ui.setVariable("xlStock\0hidden", input) == sciter.BAD_INPUT
+        auto bad, missing = ui.getVariable("xlStock\0hidden")
+        assert bad == sciter.BAD_INPUT and missing == null
+        assert ui.setVariable("xlStock", input) == 0
+        assert input.setInteger(88) == 0
+        input.close()
+        assert ui.setVariable("xlStock", input) == sciter.CLOSED
+        auto status, saved = ui.getVariable("xlStock")
+        if saved == null then throw RuntimeError "No SDK result" end
+        assert status == 0
+        if legacy then
+            // Both legacy table entries report zero without changing the script.
+            auto meta, tag, units = saved.typeInfo()
+            assert meta == 0 and tag == sciter.T_UNDEFINED and units == 0
+            assert ui.evalInteger("xlStock") == 29
+        else
+            auto read, number = saved.integer()
+            assert read == 0 and number == 17 and ui.evalInteger("xlStock") == 17
+            assert ui.evalInteger("xlStock = 54; xlStock") == 54
+            auto again, retained = saved.integer()
+            assert again == 0 and retained == 17
+        end
+        ui.close()
+        auto closed, value = ui.getVariable("xlStock")
+        auto stale, count = saved.integer()
+        assert closed == sciter.CLOSED and value == null and stale == sciter.CLOSED
+        saved.close()
+    finally
+        ui.close()
+        peer.close()
+        other.close()
+    end
+end
+
+func main(...)
+    string root = env.get("XLANG_SCITER_ENGINES") ?? ""
+    variables(root, true)
+    variables(root, false)
+    println("Sciter window variables ok")
+end

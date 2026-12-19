@@ -1,0 +1,55 @@
+import glad
+
+// Estimate storage for the base level of a 64 x 64 RGBA texture.
+// The driver performs compression. Compare the result with RGBA8.
+func measure(glad.GL gl, bool compress) as int
+    auto id = glad.Memory(4)
+    auto info = glad.Memory(4)
+    auto pixels = glad.Memory(64 * 64 * 4)
+    int offset = 0
+    while offset < 64 * 64 * 4
+        pixels.write(offset, b"\xff\0\0\xff")
+        offset += 4
+    end
+    c_uint format = glad.GL_RGBA8
+    if compress and gl.loadedExtension("GL_EXT_texture_compression_s3tc") then
+        format = glad.GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
+    end
+    gl.glGenTextures(1, id.pointer())
+    try
+        gl.glBindTexture(glad.GL_TEXTURE_2D, id.readUInt())
+        gl.glTexImage2D(glad.GL_TEXTURE_2D, 0, c_int(format), 64, 64, 0, glad.GL_RGBA, glad.GL_UNSIGNED_BYTE, pixels.pointer())
+        gl.glGetTexLevelParameteriv(glad.GL_TEXTURE_2D, 0, glad.GL_TEXTURE_COMPRESSED, info.pointer())
+        int size = 64 * 64 * 4
+        if info.readInt() != 0 then
+            gl.glGetTexLevelParameteriv(glad.GL_TEXTURE_2D, 0, glad.GL_TEXTURE_COMPRESSED_IMAGE_SIZE, info.pointer())
+            size = int(info.readInt())
+            assert size == 4096
+        else
+            assert format == glad.GL_RGBA8
+        end
+        pixels.write(0, b"\0\0\0\0")
+        gl.glGetTexImage(glad.GL_TEXTURE_2D, 0, glad.GL_RGBA, glad.GL_UNSIGNED_BYTE, pixels.pointer())
+        assert pixels.read(0, 4) == b"\xff\0\0\xff"
+        assert gl.glGetError() == glad.GL_NO_ERROR
+        return size
+    finally
+        gl.glDeleteTextures(1, id.pointer())
+    end
+end
+
+func main(...)
+    auto window = glad.Context(24, 24, "Texture budget", false)
+    try
+        auto gl = window.api()
+        int baseline = measure(gl, false)
+        int selected = measure(gl, true)
+        assert baseline == 16384 and selected <= baseline
+        if (env.get("XLANG_GLAD_REPORT") ?? "") == "1" then
+            println("RGBA8 bytes", baseline, "selected bytes", selected, "saved bytes", baseline - selected)
+        end
+    finally
+        window.close()
+    end
+    print("GLAD texture budget ok")
+end

@@ -20,7 +20,8 @@ func main(...)
     auto gl = window.api()
     assert glad.GLAD_CORE_VERSION == 40006
     assert gl.hasVersion(3, 3)
-    assert gl.hasCommand("glClearBufferData") == gl.hasVersion(4, 3)
+    bool clear = gl.hasVersion(4, 3) or gl.loadedExtension("GL_ARB_clear_buffer_object")
+    assert gl.hasCommand("glClearBufferData") == (clear and window.procedure("glClearBufferData") != null)
     if gl.hasVersion(4, 5) then assert gl.hasCommand("glCreateBuffers") end
     assert gl.hasCommand("glSpecializeShader") == gl.hasVersion(4, 6)
     if gl.hasCommand("glCreateBuffers") and gl.hasCommand("glNamedBufferStorage") and gl.hasCommand("glGetNamedBufferSubData") then

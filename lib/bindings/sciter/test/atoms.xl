@@ -1,0 +1,34 @@
+import sciter
+
+func checkNames(string directory, bool legacy)
+    auto ui = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    try
+        auto a, order = ui.atomValue("order.ready")
+        auto b, repeatId = ui.atomValue(b"order.ready")
+        auto c, other = ui.atomValue("order.closed")
+        assert a == 0 and b == 0 and c == 0 and order == repeatId and order != other
+        auto d, label = ui.atomNameBytes(order)
+        assert d == 0 and (label ?? b"") == b"order.ready"
+        auto e, empty = ui.atomValue("")
+        auto f, blank = ui.atomNameBytes(empty)
+        assert e == 0 and f == 0 and (blank ?? b"null") == b""
+        auto g, invalid = ui.atomValue("key\0hidden")
+        assert g == sciter.BAD_INPUT and invalid == 0
+        auto h, none = ui.atomNameBytes(0)
+        assert h == sciter.REJECTED and none == null
+        ui.close()
+        auto i, unavailable = ui.atomValue("after")
+        auto j, missing = ui.atomNameBytes(order)
+        assert i == sciter.CLOSED and unavailable == 0
+        assert j == sciter.CLOSED and missing == null and (label ?? b"") == b"order.ready"
+    finally
+        ui.close()
+    end
+end
+
+func main(...)
+    string root = env.get("XLANG_SCITER_ENGINES") ?? ""
+    checkNames(root, true)
+    checkNames(root, false)
+    println("Sciter atom names ok")
+end

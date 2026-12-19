@@ -16,6 +16,11 @@ extern "xl_imgui_checkbox" @header("imgui_widgets.h") @no_raise func _checkbox(s
 extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
 extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
 extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value) as ImVec4
+export typedef ClipboardAction = func()
+extern "xl_imgui_clipboard_push" @no_raise func _clipboardPush(string initial) as point
+extern "xl_imgui_clipboard_result" @no_raise @c_result("cstring") func _clipboardResult(point scope) as string?
+extern "xl_imgui_clipboard_pop" @no_raise func _clipboardPop(point scope)
+
 export typedef TextFilter = func(c_int) as c_int
 extern "xl_imgui_text_copy" @no_raise func _textCopy(string source, c_int capacity) as point
 extern "xl_imgui_text_free" @no_raise func _textFree(point buffer)
@@ -188,6 +193,7 @@ export class Context
     private bool inCallback
     private bool inTable
     private int windows
+    private int clipboardDepth
 
     // Optional desktop backend
 
@@ -203,6 +209,7 @@ export class Context
     end
 
     func close()
+        if self.clipboardDepth != 0 then throw RuntimeError "Cannot close ImGui with a local clipboard" end
         if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
         if self.inCallback then throw RuntimeError "Cannot close ImGui from a widget callback" end
         if self.active then self.cancelFrame() end
@@ -224,6 +231,24 @@ export class Context
         auto context = ImGuiContext(self.checked())
         ImGui_SetCurrentContext(context)
         return context
+    end
+
+    // Isolate ImGui copy and paste without consulting the platform clipboard.
+    func withLocalClipboard(string initial, ClipboardAction body) as string
+        auto owner = self.makeCurrent()
+        point scope = _clipboardPush(cstring(initial))
+        if scope == null then throw RuntimeError "Cannot allocate ImGui clipboard" end
+        self.clipboardDepth += 1
+        try
+            body()
+            auto text = _clipboardResult(scope)
+            if text == null then throw RuntimeError "Cannot update ImGui clipboard" end
+            return text
+        finally
+            ImGui_SetCurrentContext(owner)
+            _clipboardPop(scope)
+            self.clipboardDepth -= 1
+        end
     end
 
     func io() as ImGuiIO

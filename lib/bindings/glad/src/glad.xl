@@ -23,12 +23,28 @@ extern "xl_gl_load_native_user" @no_raise func _loadNativeUser(point context, po
 extern "xl_gl_string" @no_raise @c_result("cstring") func _string(point table, c_uint name) as string?
 extern "xl_gl_string_i" @no_raise @c_result("cstring") func _stringI(point table, c_uint name, c_uint index) as string?
 extern "xl_gl_loaded_extension" @no_raise func _loadedExtension(point table, string name) as c_int
+extern "xl_gl_configured_count" @no_raise func _configuredCount() as c_int
+extern "xl_gl_configured_name" @no_raise func _configuredName(c_int index) as string
+extern "xl_gl_extension_count" @no_raise func _extensionCount(point table) as c_int
+extern "xl_gl_extension_name" @no_raise func _extensionName(point table, c_uint index) as string
 extern "xl_gl_has_extension" @no_raise func _hasExtension(point table, string name) as c_int
 extern "xl_gl_shader_source" @header("glad_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _shaderSource(point table, c_uint shader, string source)
 
 extern "const char*" class _ProcName @header("glad_binding_abi.h") @lifetime("callback")
     private native point handle
     extern "xl_gl_proc_name" @no_raise @c_result("cstring") func text() as string
+end
+
+// Generated SDK features, independent of any particular driver.
+export func configuredExtensions() as array<string>
+    array<string> names = []
+    int count = int(_configuredCount())
+    int index = 0
+    while index < count
+        names.push(_configuredName(c_int(index)))
+        index += 1
+    end
+    return names
 end
 
 export typedef Resolver = func(string) as point
@@ -286,6 +302,22 @@ export class GL
     func hasVersion(int major, int minor) as bool
         if major < 1 or major > 4 or minor < 0 or minor > 9 then return false end
         return _feature(self.checked(), c_int(major * 10000 + minor)) != 0
+    end
+
+    // Copy names now so the snapshot survives a context change or close.
+    func extensions() as array<string>
+        point table = self.checked()
+        int count = int(_extensionCount(table))
+        if count < 0 then throw RuntimeError "Invalid OpenGL extension count" end
+        array<string> names = []
+        int index = 0
+        while index < count
+            string name = _extensionName(table, c_uint(index))
+            if name == "" then throw RuntimeError "Missing OpenGL extension name" end
+            names.push(name)
+            index += 1
+        end
+        return names
     end
 
     func hasExtension(string name) as bool

@@ -57,6 +57,16 @@ already in progress. Keep the window alive through its GUI loop and close it
 explicitly when callbacks capture the window. Register a binding only on
 content you trust to call the native handler.
 
+## 请求中更换绑定
+
+运行 `examples/shift_handover.xl` 可查看交班流程。页面第一次调用 `shift()` 取得批次和件数，
+宿主在处理请求时解绑并重新注册同名函数。第二次调用 `shift(17)` 由新处理器确认批次。
+两次请求分别按自己的标识回复。范例使用内存数据，收到渲染结果后自动退出。
+
+每次调用都会独立保留回调。解绑可移除注册，已经进入的调用仍能完成。
+原生适配层在调用所有者的 `Hold` 和 `Drop` 之前释放注册表锁。若保留失败，
+本次请求会被拒绝，事件循环退出。已撤销的旧回调标识不会转给同名新绑定。
+
 ## 多个窗口共享事件循环
 
 运行 `examples/order_preview.xl` 可以查看订单和装箱单。订单页提交商品名、数量和

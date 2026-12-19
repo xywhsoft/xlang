@@ -9,7 +9,21 @@ func main(...)
     catch ValueError error
         rejected += 1
     end
+    bool refused = false
+    ui.withLocalClipboard("", func()
+        try
+            ui.openDesktop(320, 240, "Blocked", false)
+        catch RuntimeError error
+            refused = true
+        end
+    end)
+    assert refused
     ui.openDesktop(320, 240, "Readback", false)
+    auto result = ui.withLocalClipboard("preview", func()
+        assert (imgui.ImGui_GetClipboardText() ?? "") == "preview"
+        imgui.ImGui_SetClipboardText("complete")
+    end)
+    assert result == "complete"
     try
         other.openDesktop(64, 64, "Busy", false)
     catch RuntimeError error

@@ -1,0 +1,29 @@
+import sciter
+
+// Share numeric inventory data with a page without interpolating it into JavaScript.
+func main(...)
+    auto ui = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""))
+    try
+        ui.html("<html><body>Restock</body></html>")
+        auto status, quantity = ui.newValue()
+        if quantity == null then throw RuntimeError "Cannot create stock quantity" end
+        try
+            assert status == 0 and quantity.setInteger(17) == 0
+            if ui.setVariable("unitsOnHand", quantity) != 0 then throw RuntimeError "Stock rejected" end
+        finally
+            quantity.close()
+        end
+        ui.evalInteger("var toOrder = Math.max(0, 50 - unitsOnHand); toOrder")
+        auto read, result = ui.getVariable("toOrder")
+        if result == null then throw RuntimeError "No order quantity" end
+        try
+            auto decoded, count = result.integer()
+            if read != 0 or decoded != 0 then throw RuntimeError "Expected an integer" end
+            println("Reorder", count, "units")
+        finally
+            result.close()
+        end
+    finally
+        ui.close()
+    end
+end

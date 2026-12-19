@@ -234,6 +234,10 @@ struct SciterOperations {
     int (*min_width)(void *, unsigned *);
     int (*min_height)(void *, unsigned, unsigned *);
     int (*engine_version)(void *, xl_sciter_engine_version *);
+    int (*atom)(void *, const char *, size_t, uint64_t *);
+    int (*atom_name)(void *, uint64_t, void **, size_t *);
+    int (*set_variable)(void *, const char *, size_t, SciterValue *);
+    int (*get_variable)(void *, const char *, size_t, SciterValue **);
     int (*get_state)(void *, intptr_t *);
     int (*set_state)(void *, unsigned, intptr_t *);
     int (*activate)(void *, bool, intptr_t *);

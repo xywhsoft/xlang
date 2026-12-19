@@ -20,6 +20,33 @@ resources and `setHomeUrl(url)` to set the engine's `sciter:` resource base.
 For Windows drive paths, the classic engine accepts local URLs in the form
 `file://C:/path/page.htm`.
 
+## Window variables and atom names
+
+[The reorder example](examples/reorder.xl) passes the quantity on hand into a
+standard engine page without building JavaScript from input data. Set
+`XLANG_SCITER_ENGINES` to the package resources directory and run the example
+on a desktop. It reads back an order for 33 units.
+
+`Window.setVariable(name, value)` requires a live value from the same window.
+The adapter passes a temporary SDK copy so that replacement can release a
+native function and close the original wrapper. Closing the window from that
+release callback yields `CLOSED`. The write may already have taken effect.
+`Window.getVariable(name)` returns the SDK status and an owned value. Close
+the result when done. Closing the window invalidates its values.
+
+Use the standard engine for the example. The standard table uses a narrow
+name. The classic table takes a UTF-16 path. On the pinned classic Windows
+engine both calls returned zero, but even a declared script variable kept
+its previous value and the output was undefined. Check the returned type
+before using it. Neither method targets a null window or global application
+state. Embedded NUL in a name is rejected.
+
+`Window.atomValue(name)` interns a string or a byte sequence through the
+engine's narrow API. Store the returned uint64 only for that engine session.
+`atomNameBytes(id)` copies the callback bytes, including an empty name.
+A failed lookup yields `REJECTED` and null. Use ASCII identifiers for portable
+round trips. The two engines may encode non-ASCII names differently.
+
 ## Offscreen images and drawing
 
 Run [the stock chart](examples/stock_chart.xl) with `XLANG_SCITER_ENGINES`

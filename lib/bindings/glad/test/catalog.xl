@@ -1,0 +1,57 @@
+import glad
+
+func main(...)
+    auto names = glad.configuredExtensions()
+    assert names.length == 619 and names[0] == "GL_3DFX_multisample"
+    names[0] = "changed"
+    auto original = glad.configuredExtensions()
+    assert original[0] == "GL_3DFX_multisample"
+    auto window = glad.Context(24, 24, "Desktop extensions", false)
+    auto gl = window.api()
+    auto driver = gl.extensions()
+    auto count = glad.Memory(4)
+    gl.glGetIntegerv(glad.GL_NUM_EXTENSIONS, count.pointer())
+    assert driver.length == int(count.readInt())
+    int enabled = 0
+    for feature in original
+        bool loaded = gl.loadedExtension(feature)
+        assert loaded == gl.hasExtension(feature)
+        if loaded then enabled += 1 end
+    end
+    assert not gl.hasCommand("gl") and not gl.hasCommand("glzzzzz")
+    assert not gl.loadedExtension("GL_3DFX_tbuffer_extra")
+    assert not gl.loadedExtension("GL__3DFX_tbuffer")
+    assert gl.hasCommand("glClipControl") == (gl.hasVersion(4, 5) or gl.loadedExtension("GL_ARB_clip_control"))
+    if gl.hasCommand("glClipControl") then
+        auto prevOrigin = glad.Memory(4)
+        auto prevDepth = glad.Memory(4)
+        gl.glGetIntegerv(glad.GL_CLIP_ORIGIN, prevOrigin.pointer())
+        gl.glGetIntegerv(glad.GL_CLIP_DEPTH_MODE, prevDepth.pointer())
+        try
+            gl.glClipControl(glad.GL_UPPER_LEFT, glad.GL_ZERO_TO_ONE)
+            gl.glGetIntegerv(glad.GL_CLIP_ORIGIN, count.pointer())
+            assert count.readUInt() == glad.GL_UPPER_LEFT
+            gl.glGetIntegerv(glad.GL_CLIP_DEPTH_MODE, count.pointer())
+            assert count.readUInt() == glad.GL_ZERO_TO_ONE
+        finally
+            gl.glClipControl(prevOrigin.readUInt(), prevDepth.readUInt())
+        end
+    end
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    if (env.get("XLANG_GLAD_REPORT") ?? "") == "1" then
+        println("Registered, reported, enabled", original.length, driver.length, enabled)
+        println("Clip control", gl.hasCommand("glClipControl"))
+    end
+    window.close()
+    bool refused = false
+    try
+        gl.extensions()
+    catch RuntimeError err
+        refused = true
+    end
+    assert refused
+    for name in driver
+        assert string.byteLen(name) > 3
+    end
+    print("GLAD extension catalog ok")
+end

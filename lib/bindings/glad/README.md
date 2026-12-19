@@ -1,10 +1,28 @@
 # glad
 
-The package uses GLAD 2.0.8 with a separate MX dispatch table per context.
-The extended OpenGL 4.6 profile provides 676 typed commands and 1,408
-constants. The core-only 4.6 build provides 657 commands and 1,386 constants.
-The original 3.3 build provides 344 commands and 830 constants.
-The package manifest identifies the selected API and extensions.
+锁定 GLAD 2.0.8。每个 OpenGL 上下文都有自己的 MX 函数表。完整桌面配置基于 OpenGL 4.6 core，
+加载器包含 619 项扩展和 2533 个命令。Windows 和 Linux 使用各自的 GLFW。包清单记录具体配置。
+
+## 选择命令和检查驱动
+
+完整配置直接提供 5138 个常量及原 2.4.0 配置的 676 个命令。其余 1857 个命令按需编译，减少导入时间。
+用驱动扩展名去掉前缀 `GL_` 后加 `XL_GLAD_` 作为编译宏，也可一次启用全部。请向编译器传入选项，
+入口文件的局部宏不会传给导入包。以下命令分别检查单个扩展和全部扩展。
+
+    xl check my_render.xl -DXL_GLAD_NV_mesh_shader
+    xl check my_render.xl -DXL_GLAD_ALL
+
+宏只影响 xlang 函数声明，不能改变驱动能力。调用前查询 `gl.hasCommand("glDrawMeshTasksNV")`。
+处理有多个提供方的命令时，启用任意一个对应的扩展宏即可。所有原生指针和外部回调仍需调用方保证生命周期和线程约束。
+
+`glad.configuredExtensions()` 返回本包登记的扩展名。`gl.extensions()` 返回当前驱动的字符串快照，关闭窗口后仍可使用。
+启用 `XLANG_GLAD_REPORT=1` 后运行 [驱动清单](examples/driver_features.xl)，可查看设备名、两份清单的交集及部分命令是否可用。
+[纹理预算](examples/texture_budget.xl)在驱动支持 S3TC 时启用 DXT5，比较 64×64 RGBA 纹理基础层的数据字节数并回读首个像素。
+这里不计算对齐、驱动分配开销或多级纹理占用。若缺少压缩扩展，使用 RGBA8。
+
+使用锁定的生成器和内置注册表，省略扩展参数即可重现完整桌面配置。
+
+    python -m glad --reproducible --api gl:core=4.6 --out-path gl46all c --mx
 
 ## 选择扩展
 
@@ -23,7 +41,7 @@ The package manifest identifies the selected API and extensions.
 设置 `XLANG_GLAD_REPORT=1` 可显示这些程序实际运行的分支。
 
 使用锁定的 GLAD 2.0.8 生成带 13 个扩展的 MX 配置。以下参数作为一条命令运行。
-核心配置不包含依赖扩展的范例。生成器只接受已核对的三组头文件和加载器。
+核心配置不包含依赖扩展的范例。生成器只接受已核对的四组头文件和加载器。
 
 ```sh
 python -m glad --reproducible --api gl:core=4.6 --extensions GL_ARB_bindless_texture,GL_ARB_buffer_storage,GL_ARB_compute_shader,GL_ARB_direct_state_access,GL_ARB_gl_spirv,GL_ARB_multi_draw_indirect,GL_ARB_parallel_shader_compile,GL_ARB_shader_storage_buffer_object,GL_ARB_texture_filter_anisotropic,GL_ARB_texture_storage,GL_EXT_texture_filter_anisotropic,GL_KHR_debug,GL_KHR_parallel_shader_compile --out-path gl46ext c --mx

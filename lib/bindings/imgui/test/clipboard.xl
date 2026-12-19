@@ -1,0 +1,67 @@
+import imgui
+
+func read() as string
+    return imgui.ImGui_GetClipboardText() ?? "unavailable"
+end
+
+func main(...)
+    auto first = imgui.Context()
+    auto second = imgui.Context()
+    int failures = 0
+    try
+        string answer = first.withLocalClipboard("工单", func()
+            assert read() == "工单"
+            imgui.ImGui_SetClipboardText("工单 19")
+            auto nested = first.withLocalClipboard("", func()
+                assert read() == ""
+                imgui.ImGui_SetClipboardText("私有")
+                try
+                    first.close()
+                catch RuntimeError error
+                    failures += 1
+                end
+            end)
+            assert nested == "私有" and read() == "工单 19"
+            try
+                first.withLocalClipboard("discard", func()
+                    imgui.ImGui_SetClipboardText("discarded text")
+                    second.makeCurrent()
+                    throw ValueError "clipboard body"
+                end)
+            catch ValueError error
+                if error.message == "clipboard body" then failures += 1 end
+            end
+            assert read() == "工单 19"
+            auto other = second.withLocalClipboard("B", func()
+                assert read() == "B"
+                first.makeCurrent()
+                assert read() == "工单 19"
+                imgui.ImGui_SetClipboardText("done")
+            end)
+            assert other == "B"
+            first.makeCurrent()
+            assert read() == "done"
+        end)
+        assert answer == "done"
+        try
+            first.withLocalClipboard("a\0b", func()
+                throw RuntimeError "Unexpected callback"
+            end)
+        catch ValueError error
+            failures += 1
+        end
+        first.close()
+        try
+            first.withLocalClipboard("", func()
+                throw ValueError "Unexpected callback"
+            end)
+        catch RuntimeError error
+            failures += 1
+        end
+        assert answer == "done" and failures == 4
+    finally
+        second.close()
+        first.close()
+    end
+    println("ImGui local clipboard lifetime ok")
+end

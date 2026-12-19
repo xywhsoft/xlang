@@ -66,6 +66,30 @@ Read-only fields reject text replacement. Later changes to a retained snapshot
 have no effect. Callbacks may switch to another context. Do not reenter or close
 the active context from a callback. Exceptions propagate to the caller.
 
+## 临时剪贴板
+
+运行 `examples/paste_order.xl`，即可回放扫码器粘贴中文订单号的操作。示例将数据送给获得焦点的输入框，读取处理后的回执，不访问系统剪贴板。
+
+```xl
+auto ui = imgui.Context()
+try
+    string result = ui.withLocalClipboard("订单-2048", func()
+        auto code = imgui.ImGui_GetClipboardText() ?? ""
+        imgui.ImGui_SetClipboardText("Received " + code)
+    end)
+    println(result)
+finally
+    ui.close()
+end
+```
+
+`withLocalClipboard` 只替换指定上下文的 ImGui 文本读写回调。每层独立保存文本，同步执行结束时返回最终内容。
+无论正常结束还是抛出异常，都会恢复上一层回调并重新选中此上下文。初始化文本不能包含零字节。
+写入分配失败时保留原内容，回调正常结束时报告错误。此范围内禁止关闭上下文、初始化桌面后端或改写原生平台回调。
+
+创建 GLFW 窗口时，先调用 `openDesktop`，再包围需要局部剪贴板的帧。所有操作须在同一 GUI 线程。
+其他上下文、原生系统剪贴板函数和后端自行处理的操作不受影响。复制结果使用 xlang 字符串，不要在下次写入或退出范围后使用原生借用指针。
+
 ## Run the desktop example
 
 Use a desktop package and a display with OpenGL 3.3 core. Run

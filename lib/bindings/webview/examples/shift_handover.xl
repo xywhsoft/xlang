@@ -1,0 +1,42 @@
+import webview
+
+// Switch the same page from a pending shift to an accepted shift.
+// Each JavaScript promise must receive the reply from its own handler.
+func main(...)
+    auto window = webview.Window()
+    int calls = 0
+    bool accepted = false
+    try
+        window.title("Workshop · Shift handover")
+        window.size(440, 280)
+        window.bind("shift", func(string id, string args)
+            assert args == "[]" and calls == 0
+            calls += 1
+            assert window.unbind("shift")
+            window.bind("shift", func(string nextId, string nextArgs)
+                assert nextArgs == "[17]" and calls == 1
+                calls += 1
+                window.reply(nextId, "\"Accepted\"")
+            end)
+            window.reply(id, "{\"batch\":17,\"units\":84}")
+        end)
+        window.bind("rendered", func(string id, string args)
+            accepted = args == "[17,84,\"Accepted\"]"
+            window.reply(id)
+            window.stop()
+        end)
+        window.html("<meta charset='utf-8'><style>body{font:18px system-ui;margin:30px;color:#263949}" +
+            "strong{display:block;color:#12614a;font-size:26px;margin-top:12px}</style>" +
+            "<h2>Shift handover</h2><div id='batch'></div><strong id='status'></strong>" +
+            "<script>async function show(){const job=await shift();" +
+            "document.getElementById('batch').textContent='Batch '+job.batch+' · '+job.units+' units';" +
+            "const result=await shift(job.batch);document.getElementById('status').textContent=result;" +
+            "await rendered(job.batch,job.units,result)}show().catch(()=>rendered(null))</script>")
+        window.run()
+        assert calls == 2 and accepted
+        assert window.unbind("shift")
+        println("Batch 17 accepted, 84 units")
+    finally
+        window.close()
+    end
+end

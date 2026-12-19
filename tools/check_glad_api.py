@@ -21,7 +21,8 @@ def sample(native, index):
     kind = xl_type(native)
     if kind == 'point':
         return f'({native})probe_address({index})', f'probeAddress({index})'
-    numbers = {'c_uchar': 200, 'c_short': -30000, 'c_uint': 4000000000,
+    numbers = {'c_schar': -100, 'c_ushort': 60000, 'int64': -9000000000,
+               'c_uchar': 200, 'c_short': -30000, 'c_uint': 4000000000,
                'c_int': -2000000000, 'uint64': 18446744073709551000,
                'c_intptr': -7000000000, 'c_ssize': 8000000000,
                'c_double': -1.125, 'c_float': 12.25}
@@ -38,7 +39,7 @@ def fixture(commands, flags, constants, extensions=()):
 #else
 #define API __attribute__((visibility("default")))
 #endif
-static unsigned long long addresses[16];
+static unsigned long long addresses[32];
 static unsigned int called;
 static int active;
 static unsigned int failure;
@@ -107,7 +108,10 @@ API void *probe_user_loader(void) { return (void *)load_user; }
         if i % 40 == 0:
             blocks.append([])
         value = int(raw, 0)
-        blocks[-1].append(f'assert uint64(glad.{name}) == uint64({value})')
+        if value < 0:
+            blocks[-1].append(f'assert glad.{name} == c_int({value})')
+        else:
+            blocks[-1].append(f'assert uint64(glad.{name}) == uint64({value})')
     for i, group in enumerate(blocks):
         xl.extend([f'func part{i}(glad.GL gl)', *('    ' + action for action in group), 'end'])
     xl.extend(['func verify(glad.GL gl)', '    probeStart()',
@@ -129,6 +133,22 @@ API void *probe_user_loader(void) { return (void *)load_user; }
                    '        glad.loadGLNative(probeLoader())', '    catch RuntimeError error',
                    '        missing = true', '    end', '    assert missing'])
     if extensions:
+        if len(extensions) == 619:
+            feature_checks = [
+                '    auto configured = glad.configuredExtensions()',
+                '    auto reported = extra.extensions()',
+                f'    assert configured.length == {len(extensions)} and configured.length == reported.length',
+                '    int extensionIndex = 0',
+                '    for feature in reported',
+                '        assert configured[extensionIndex] == feature',
+                '        assert extra.loadedExtension(feature) and extra.hasExtension(feature)',
+                '        extensionIndex += 1',
+                '    end',
+            ]
+        else:
+            # The older 13-extension package does not expose enumeration.
+            feature_checks = [f'    assert extra.loadedExtension("GL_{e}") and extra.hasExtension("GL_{e}")'
+                              for e in extensions]
         xl.extend(['    probeSet(0, 0)', '    auto plain = glad.loadGLNative(probeLoader())',
                    '    assert not plain.loadedExtension("GL_KHR_debug")',
                    '    assert not plain.hasCommand("glMaxShaderCompilerThreadsKHR")',
@@ -140,8 +160,7 @@ API void *probe_user_loader(void) { return (void *)load_user; }
                    '    assert extra.hasCommand("glCreateBuffers") and extra.hasCommand("glDebugMessageInsert")',
                    '    assert extra.hasCommand("glGetTextureHandleARB")',
                    '    assert extra.hasCommand("glSpecializeShaderARB") and not extra.hasCommand("glSpecializeShader")',
-                   *(f'    assert extra.loadedExtension("GL_{e}") and extra.hasExtension("GL_{e}")'
-                     for e in extensions),
+                   *feature_checks,
                    '    extra.close()', '    probeSet(0, 3)',
                    '    auto partial = glad.loadGLUserPtr(probeUserLoader(), probeAddress(15))',
                    '    assert partial.loadedExtension("GL_ARB_direct_state_access")',
@@ -167,6 +186,7 @@ def check(cli, package, timeout):
     if config['extensions'] != ['GL_' + flag for flag in extensions]:
         raise ValueError('GLAD extension flags do not match the staged manifest')
     c, xl = fixture(commands, flags, constants, extensions)
+    defines = ['-DXL_GLAD_ALL'] if len(extensions) == 619 else []
     inputs = [header, package / 'xlang.package.json', *sorted((package / 'src').glob('*.xl')),
               *sorted((package / 'native').iterdir())]
     hashes = {path: sha256(path) for path in inputs}
@@ -189,12 +209,21 @@ def check(cli, package, timeout):
         manifest.write_text(json.dumps(meta), encoding='utf-8')
         env = os.environ.copy()
         env['XLANG_PACKAGE_PATH'] = str(root)
-        run([cli, 'check', program], env, cli.parent, timeout=timeout)
-        check_output([cli, 'run', program], env, cli.parent, 'GLAD dispatch ABI ok', timeout)
+        if defines:
+            selective = work / 'selective.xl'
+            selective.write_text(
+                'import glad\nfunc selected(glad.GL gl)\n'
+                '    gl.glDrawMeshTasksNV(0, 1)\n'
+                '    gl.glTbufferMask3DFX(1)\n'
+                '    gl.glBeginPerfMonitorAMD(0)\nend\nfunc main(...)\nend\n', encoding='utf-8')
+            run([cli, 'check', selective, '-DXL_GLAD_NV_mesh_shader', '-DXL_GLAD_3DFX_tbuffer',
+                 '-DXL_GLAD_AMD_performance_monitor'], env, cli.parent, timeout=timeout)
+        run([cli, 'check', program, *defines], env, cli.parent, timeout=timeout)
+        check_output([cli, 'run', program, *defines], env, cli.parent, 'GLAD dispatch ABI ok', timeout)
         deploy = work / 'standalone'
         shutil.copytree(native, deploy)
         exe = deploy / ('probe.exe' if windows else 'probe')
-        run([cli, 'build', program, '-o', exe], env, cli.parent, timeout=timeout)
+        run([cli, 'build', program, *defines, '-o', exe], env, cli.parent, timeout=timeout)
         env.pop('XLANG_PACKAGE_PATH')
         env['PATH' if windows else 'LD_LIBRARY_PATH'] = str(deploy)
         check_output([exe], env, deploy, 'GLAD dispatch ABI ok', timeout)

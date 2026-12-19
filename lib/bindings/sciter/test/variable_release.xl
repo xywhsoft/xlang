@@ -1,0 +1,45 @@
+import sciter
+
+func checkRelease(bool closeDuringRelease)
+    auto ui = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""))
+    int calls = 0
+    int releases = 0
+    try
+        ui.html("<html><body>Shipment</body></html>")
+        auto first, value = ui.newValue()
+        auto second, replacement = ui.newValue()
+        if value == null or replacement == null then throw RuntimeError "Values required" end
+        assert first == 0 and second == 0
+        assert replacement.setInteger(27) == 0
+        assert value.setFunctor(func(sciter.NativeCall call) as c_int
+            calls += 1
+            return call.setInteger(54)
+        end, func()
+            releases += 1
+            replacement.close()
+            if closeDuringRelease then ui.close() end
+        end) == 0
+        assert ui.setVariable("countReady", value) == 0
+        value.close()
+        assert calls == 0 and releases == 0
+        assert ui.evalInteger("countReady()") == 54
+        assert calls == 1 and releases == 0
+        auto result = ui.setVariable("countReady", replacement)
+        assert calls == 1 and releases == 1
+        if closeDuringRelease then
+            assert result == sciter.CLOSED
+        else
+            assert result == 0 and ui.evalInteger("countReady") == 27
+        end
+        replacement.close()
+    finally
+        ui.close()
+    end
+    assert releases == 1
+end
+
+func main(...)
+    checkRelease(false)
+    checkRelease(true)
+    println("Sciter variable release ok")
+end

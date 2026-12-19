@@ -147,6 +147,39 @@ XL_EXPORT int xl_sciter_window_engine_version(void *opaque, xl_sciter_engine_ver
     return window ? window->ops->engine_version(window->object, version) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_window_atom(void *opaque, const char *name, size_t length, uint64_t *atom)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *atom = 0;
+    return window ? window->ops->atom(window->object, name, length, atom) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_atom_name(void *opaque, uint64_t atom, void **data, size_t *length)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *data = nullptr;
+    *length = 0;
+    return window ? window->ops->atom_name(window->object, atom, data, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_set_variable(void *opaque, const char *name, size_t length, void *handle)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    auto *value = static_cast<SciterValue *>(handle);
+    if (!window || !value) return XL_SCITER_CLOSED;
+    if (value->ops != window->ops) return XL_SCITER_WRONG_ENGINE;
+    return window->ops->set_variable(window->object, name, length, value);
+}
+
+XL_EXPORT int xl_sciter_window_get_variable(void *opaque, const char *name, size_t length, void **result)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    SciterValue *value = nullptr;
+    int status = window ? window->ops->get_variable(window->object, name, length, &value) : XL_SCITER_CLOSED;
+    *result = value;
+    return status;
+}
+
 XL_EXPORT int xl_sciter_window_get_state(void *opaque, intptr_t *state)
 {
     auto *window = static_cast<SciterWindow *>(opaque);

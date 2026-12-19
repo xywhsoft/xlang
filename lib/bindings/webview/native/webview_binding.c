@@ -2,6 +2,7 @@
 #include "../include/webview_binding_abi.h"
 #include "webview_diagnostics.h"
 #include <stdint.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -21,6 +22,7 @@ static void unlock_slots(void) { pthread_mutex_unlock(&slots_lock); }
 
 struct slot {
     struct slot *next;
+    atomic_size_t references;
     uintptr_t token;
     webview_t window;
     xl_webview_handler handler;
@@ -59,6 +61,7 @@ static struct slot *make_slot(webview_t window, const char *name, void *user,
         free(slot);
         return NULL;
     }
+    atomic_init(&slot->references, 1);
     slot->window = window;
     slot->user = user;
     slot->owner = *owner;
@@ -68,7 +71,7 @@ static struct slot *make_slot(webview_t window, const char *name, void *user,
 
 static void release_slot(struct slot *slot)
 {
-    if (slot) {
+    if (slot && atomic_fetch_sub_explicit(&slot->references, 1, memory_order_acq_rel) == 1) {
         slot->owner.Drop(slot->user);
         free(slot);
     }
@@ -217,26 +220,23 @@ XL_EXPORT const char *xl_webview_json(const struct request *request) { return re
 
 static void on_request(const char *id, const char *json, void *serial)
 {
-    webview_t window = NULL;
-    xl_webview_handler handler = NULL;
-    void *user = NULL;
-    xl_webview_callback_owner owner = {0};
+    // Pin the registration before dropping the registry lock. Hold may
+    // re-enter unbind, and the original user must outlive that call.
     lock_slots();
-    for (struct slot *slot = slots; slot; slot = slot->next) {
-        if (slot->token != (uintptr_t)serial) continue;
-        window = slot->window;
-        if (slot->owner.Hold(slot->user)) {
-            handler = slot->handler;
-            user = slot->user;
-            owner = slot->owner;
-        }
-        break;
-    }
+    struct slot *slot = slots;
+    while (slot && slot->token != (uintptr_t)serial) slot = slot->next;
+    if (slot) atomic_fetch_add_explicit(&slot->references, 1, memory_order_relaxed);
     unlock_slots();
-    if (!window) return; // Retired while the engine was queuing the call.
-    struct request request = {id, json};
+    if (!slot) return;
+
+    webview_t window = slot->window;
     struct invocation scope = {invocations, window};
     invocations = &scope;
+    xl_webview_callback_owner owner = slot->owner;
+    void *user = slot->user;
+    xl_webview_handler handler = owner.Hold(user) ? slot->handler : NULL;
+    release_slot(slot);
+    struct request request = {id, json};
     if (!handler || handler(&request, user) != 0) {
         webview_return(window, id, 1, "null");
         terminate_loop(window);

@@ -1,0 +1,36 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    string value = "表格-17"
+    try
+        ui.io().ConfigInputTrickleEventQueue = false
+        string result = ui.withLocalClipboard("unchanged", func()
+            for frame in range(12)
+                if frame == 3 then ui.key(imgui.ImGuiMod_Ctrl, true) end
+                if frame == 4 or frame == 5 then ui.key(imgui.ImGuiKey_C, frame == 4) end
+                if frame == 6 or frame == 7 then ui.key(imgui.ImGuiKey_X, frame == 6) end
+                if frame == 8 or frame == 9 then ui.key(imgui.ImGuiKey_V, frame == 8) end
+                if frame == 10 then ui.key(imgui.ImGuiMod_Ctrl, false) end
+                ui.newFrame(640, 480)
+                ui.beginWindow("Clipboard keys")
+                if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+                value = ui.inputText("Code", value, 80).value
+                ui.endWindow()
+                ui.render()
+                if frame == 4 then
+                    assert value == "表格-17" and (imgui.ImGui_GetClipboardText() ?? "") == "表格-17"
+                    imgui.ImGui_SetClipboardText("clear")
+                end
+                if frame == 6 then
+                    assert value == "" and (imgui.ImGui_GetClipboardText() ?? "") == "表格-17"
+                end
+                if frame == 8 then assert value == "表格-17" end
+            end
+        end)
+        assert result == "表格-17" and value == result
+    finally
+        ui.close()
+    end
+    println("ImGui copy cut paste ok")
+end
