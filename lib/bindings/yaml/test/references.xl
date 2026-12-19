@@ -1,0 +1,40 @@
+import yaml
+
+func main(...)
+    string input = "{cfg: &job {port: 8000}, next: 4, agents: [end], service: {old: test}}"
+    auto source = yaml.parse(input)
+    auto port = source.requireNode("/cfg/port")
+    auto relative = port.referenceValue(source.requireNode("/cfg"))
+    auto absolute = port.referenceValue()
+    auto named = source.requireNode("/cfg").referenceValue()
+    assert named.kind() == yaml.ALIAS and named.content() == "job"
+    assert relative.content() == "job/port"
+    assert absolute.content() == "/cfg/port"
+    source.close()
+
+    auto doc = yaml.parse(input)
+    doc.insertValue("/agents", 0, named)
+    doc.insertValue("/agents", 1, relative)
+    doc.appendValue("/agents", absolute)
+    doc.setValue("/service", "old", yaml.Value.alias("job"))
+    doc.addEntry("/service", "new", named, true)
+    auto first = doc.requireNode("/service").entries()[0].key
+    assert first != null and first.compareText("new")
+    assert (doc.aliasPath("/agents/0") ?? "") == "/cfg"
+    assert (doc.aliasPath("/agents/1") ?? "") == "/cfg/port"
+    assert (doc.aliasPath("/agents/3") ?? "") == "/cfg/port"
+    auto copy = doc.copy()
+    doc.close()
+    auto loaded = yaml.parse(copy.emit())
+    copy.close()
+    assert (loaded.aliasPath("/agents/0") ?? "") == "/cfg"
+    assert (loaded.aliasPath("/agents/1") ?? "") == "/cfg/port"
+    assert (loaded.aliasPath("/agents/3") ?? "") == "/cfg/port"
+    assert (loaded.aliasPath("/service/old") ?? "") == "/cfg"
+    assert (loaded.aliasPath("/service/new") ?? "") == "/cfg"
+    assert loaded.requireNode("/agents/2").compareText("end")
+    auto local = yaml.parse("[&base 1, 2]")
+    local.insertValue("", 1, yaml.Value.alias("base"))
+    assert (local.aliasPath("/1") ?? "") == "/0"
+    println("YAML reference values ok")
+end

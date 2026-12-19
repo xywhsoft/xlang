@@ -591,12 +591,79 @@ static struct fy_node *text_node(struct fy_document *doc, const char *text, size
     return NULL;
 }
 
-static struct fy_node *value_node(struct fy_document *doc, int kind, const char *text, size_t length)
+enum { YAML_ALIAS = 3 };
+
+/* Aliases are emitted verbatim. Reject blanks, controls and flow delimiters
+ * which would terminate the token or introduce another node on reparse. */
+static bool alias_name(const char *data, size_t size)
+{
+    if (!data || !size || size > YAML_INPUT_LIMIT || data[0] == '*') return false;
+    for (size_t i = 0; i < size; ++i) {
+        unsigned char c = (unsigned char)data[i];
+        if (c <= 0x20 || c == 0x7f || strchr("[]{},", c)) return false;
+    }
+    return true;
+}
+
+/* A reference descriptor must not keep either the temporary SDK node or
+ * a loan from its source document. Check the generated spelling as well:
+ * a path containing '/' can refer to a different anchor or subtree. */
+XL_YAML_API void *xl_yaml_reference_name(struct fy_node *target, struct fy_node *base)
+{
+    if (!target || (base && fy_node_document(base) != fy_node_document(target))) return NULL;
+    struct fy_node *alias = base ? fy_node_create_relative_reference(base, target)
+                                 : fy_node_create_reference(target);
+    if (!alias) return NULL;
+    size_t size = 0;
+    const char *data = fy_node_get_scalar(alias, &size);
+    char *result = alias_name(data, size) && fy_node_dereference(alias) == target
+                 ? copy_bytes(data, size) : NULL;
+    fy_node_free(alias);
+    return result;
+}
+
+static bool contains_node(struct fy_node *parent, struct fy_node *node)
+{
+    for (; node; node = fy_node_get_document_parent(node))
+        if (node == parent) return true;
+    return false;
+}
+
+/* The target must precede the new alias in serialization order. 'before'
+ * is the first item/key displaced or replaced, NULL means append. */
+static bool precedes_alias(struct fy_node *target, struct fy_node *parent, struct fy_node *before)
+{
+    if (!target || !parent || contains_node(target, parent)) return false;
+    if (!before && contains_node(parent, target)) return true;
+    struct fy_node *stop = before ? before : parent;
+    struct fy_document_iterator *it = fy_document_iterator_create();
+    if (!it) return false;
+    fy_document_iterator_node_start(it, fy_document_root(fy_node_document(parent)));
+    struct fy_node *node;
+    bool found = false;
+    while ((node = fy_document_iterator_node_next(it)) != NULL) {
+        if (node == stop) break;
+        if (node == target) found = true;
+    }
+    fy_document_iterator_destroy(it);
+    return found && node == stop;
+}
+
+static struct fy_node *value_node(struct fy_document *doc, int kind, const char *text, size_t length,
+                                  struct fy_node *parent, struct fy_node *before)
 {
     switch (kind) {
     case FYNT_SCALAR: return text_node(doc, text, length);
     case FYNT_SEQUENCE: return fy_node_create_sequence(doc);
     case FYNT_MAPPING: return fy_node_create_mapping(doc);
+    case YAML_ALIAS: {
+        if (!parent || !alias_name(text, length)) return NULL;
+        struct fy_node *node = fy_node_create_alias_copy(doc, text, length);
+        if (!node) return NULL;
+        if (precedes_alias(fy_node_dereference(node), parent, before)) return node;
+        fy_node_free(node);
+        return NULL;
+    }
     default: return NULL;
     }
 }
@@ -605,7 +672,7 @@ XL_YAML_API int xl_yaml_root_value(void *handle, int kind, const char *text, siz
 {
     XlYamlDocument *owner = handle;
     if (!xl_yaml_valid(owner)) return -1;
-    struct fy_node *node = value_node(owner->document, kind, text, length);
+    struct fy_node *node = value_node(owner->document, kind, text, length, NULL, NULL);
     if (!node) return -1;
     int rc = fy_document_set_root(owner->document, node);
     if (rc) fy_node_free(node);
@@ -621,7 +688,8 @@ XL_YAML_API int xl_yaml_sequence_value(void *handle, struct fy_node *sequence, i
     int count = fy_node_sequence_item_count(sequence);
     if (index == -1) index = count;
     if (index < 0 || index > count) return -1;
-    struct fy_node *node = value_node(owner->document, kind, text, length);
+    struct fy_node *node = value_node(owner->document, kind, text, length, sequence,
+                                      kind == YAML_ALIAS && index < count ? fy_node_sequence_get_by_index(sequence, index) : NULL);
     if (!node) return -1;
     int rc;
     if (index == count) rc = fy_node_sequence_append(sequence, node);
@@ -650,7 +718,10 @@ static int mapping_value(void *handle, struct fy_node *mapping, const char *key,
         if (kind == YAML_FRAGMENT) return -1;
         return replace_pair(owner, mapping, pair, kind, text, length);
     }
-    struct fy_node *value = value_node(owner->document, kind, text, length);
+    void *pos = NULL;
+    struct fy_node_pair *head = first && kind == YAML_ALIAS ? fy_node_mapping_iterate(mapping, &pos) : NULL;
+    struct fy_node *value = value_node(owner->document, kind, text, length, mapping,
+                                       head ? fy_node_pair_key(head) : NULL);
     if (!value) {
         fy_node_free(name);
         return -1;
@@ -907,7 +978,7 @@ static int replace_pair(XlYamlDocument *document, struct fy_node *mapping, struc
     if (!slot) goto fail;
     FragmentSource *source = NULL;
     struct fy_node *value = kind == YAML_FRAGMENT ? build_fragment(draft, text, length, &source)
-                                                  : value_node(draft->document, kind, text, length);
+                                                  : value_node(draft->document, kind, text, length, target, fy_node_pair_key(slot));
     if (!value) {
         if (draft->error[0]) {
             memcpy(document->error, draft->error, sizeof(document->error));

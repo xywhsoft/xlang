@@ -1,0 +1,57 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{early: [], cfg: &job {port: 1}, later: []}")
+    auto cfg = doc.requireNode("/cfg")
+    auto foreign = yaml.parse("{cfg: &job {port: 2}}")
+    int failures = 0
+    for name in ["", "missing", "*job", "job\nnext", "job\0a", "job,x", "job/none"]
+        try
+            doc.appendValue("/later", yaml.Value.alias(name))
+        catch ValueError err
+            failures += 1
+        end
+    end
+    assert failures == 7 and doc.count("/later") == 0
+    auto value = cfg.referenceValue()
+    try
+        doc.appendValue("/early", value)
+    catch ValueError err
+        failures += 1
+    end
+    try
+        doc.addEntry("/cfg", "self", value)
+    catch ValueError err
+        failures += 1
+    end
+    try
+        doc.addEntry("", "first", value, true)
+    catch ValueError err
+        failures += 1
+    end
+    try
+        doc.setValue("", "cfg", value)
+    catch ValueError err
+        failures += 1
+    end
+    try
+        doc.replaceRootValue(value)
+    catch ValueError err
+        failures += 1
+    end
+    try
+        cfg.referenceValue(foreign.requireNode("/cfg"))
+    catch ValueError err
+        failures += 1
+    end
+    assert failures == 13 and cfg.count() == 1 and doc.count() == 3
+    doc.appendValue("/later", value)
+    try
+        cfg.referenceValue()
+    catch RuntimeError err
+        failures += 1
+    end
+    assert failures == 14
+    assert (doc.aliasPath("/later/0") ?? "") == "/cfg"
+    println("YAML reference checks ok")
+end

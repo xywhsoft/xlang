@@ -53,6 +53,7 @@ extern "xly_node_get_parent_address" @header("yaml_tree_abi.h") @no_raise func _
 extern "xly_node_get_path" @header("yaml_tree_abi.h") @no_raise func _path(_NativeNode node) as point
 extern "xly_node_get_short_path" @header("yaml_tree_abi.h") @no_raise func _shortPath(_NativeNode node) as point
 extern "xly_node_get_path_relative_to" @header("yaml_tree_abi.h") @no_raise func _relativePath(_NativeNode base, _NativeNode node) as point
+extern "xl_yaml_reference_name" @header("yaml_tree_abi.h") @no_raise func _referenceName(_NativeNode target, _NativeNode? base) as point
 extern "xly_node_get_reference" @header("yaml_tree_abi.h") @no_raise func _reference(_NativeNode node) as point
 extern "xly_node_get_relative_reference" @header("yaml_tree_abi.h") @no_raise func _relativeReference(_NativeNode base, _NativeNode node) as point
 
@@ -329,6 +330,14 @@ export class Node
 
     func relativeReference(Node base) as cstring?
         return adoptYamlText(_relativeReference(self.sameTree(base), self.checked()))
+    end
+
+    func referenceValue(Node? base=null) as Value
+        _NativeNode? origin = null
+        if base != null then origin = self.sameTree(base) end
+        auto name = adoptYamlText(_referenceName(self.checked(), origin))
+        if name == null then throw ValueError "Unable to construct a YAML reference" end
+        return Value.alias(name)
     end
 
     func item(int index) as Node?

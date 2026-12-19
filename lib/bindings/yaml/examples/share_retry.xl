@@ -1,0 +1,24 @@
+import yaml
+
+// Share one retry policy between services, keeping the anchor in the output file.
+func main(...)
+    auto doc = yaml.parse("policy: {attempts: 2, delay: 5}\napi: {}\nworker: {}\n")
+    doc.setAnchor("/policy", "retry")
+    auto shared = doc.requireNode("/policy").referenceValue()
+    doc.addEntry("/api", "retry", shared)
+    doc.addEntry("/worker", "retry", shared)
+    doc.setEntry("/policy", "attempts", "3")
+    string config = doc.emit()
+    doc.close()
+
+    auto loaded = yaml.parse(config)
+    for service in ["api", "worker"]
+        auto link = loaded.requireNode("/" + service + "/retry")
+        assert link.kind() == yaml.ALIAS
+        auto policy = link.resolveAlias()
+        if policy == null then throw RuntimeError "Missing retry policy" end
+        string attempts = loaded.scalar(policy.path() + "/attempts") ?? ""
+        assert attempts == "3"
+        println(service, attempts, "attempts")
+    end
+end

@@ -577,6 +577,32 @@ static void check_replace_faults(bool fragment)
     assert(offset > 5 && offset < 32);
 }
 
+static void check_alias_ownership(void)
+{
+    const char input[] = "{source: &cfg {size: 4}, list: []}";
+    void *doc = xl_yaml_open(input, sizeof(input) - 1);
+    void *other = xl_yaml_open(input, sizeof(input) - 1);
+    struct fy_node *target = xl_yaml_node(doc, "/source", 7);
+    struct fy_node *sequence = xl_yaml_node(doc, "/list", 5);
+    assert(target && sequence);
+    assert(!xl_yaml_reference_name(target, xl_yaml_node(other, "/source", 7)));
+    xl_yaml_close(other);
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_reference_name(target, NULL));
+    assert(call_count == fail_allocation);
+    fail_allocation = 0;
+    char *name = xl_yaml_reference_name(target, NULL);
+    assert(name && !strcmp(name, "cfg"));
+    assert(!xl_yaml_sequence_value(doc, sequence, 0, 3, name, 3));
+    memset(name, 0, 3);
+    free(name);
+    assert(fy_node_dereference(xl_yaml_node(doc, "/list/0", 7)) == target);
+    assert(xl_yaml_root_value(doc, 3, "cfg", 3) < 0);
+    assert(xl_yaml_sequence_value(doc, sequence, 0, 3, "c\0g", 3) < 0);
+    assert(xl_yaml_count(sequence) == 1);
+    xl_yaml_close(doc);
+}
+
 static void check_value_ownership(void)
 {
     void *doc = xl_yaml_open("{}", 2);
@@ -608,6 +634,7 @@ int main(void)
     check_replace_faults(true);
     check_replace_faults(false);
     check_value_ownership();
+    check_alias_ownership();
     checkpoint_lifetime();
     const char source[] = "key: value\n";
     for (fail_allocation = 1; fail_allocation <= 2; ++fail_allocation) {

@@ -129,6 +129,7 @@ OFFLINE = {
         'callbacks': 'YAML callbacks ok',
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
+        'share_retry': 'api 3 attempts\nworker 3 attempts',
         'deploy_override': '/deploy/targets/1 east\nReady 2026.12 # stable',
         'job_manifest': '"name": "nightly: west"\n"args":\n- "--label"\n- "[blue, green]"\n"env":\n  "DRY_RUN": "false"\n  "BATCH": "0042"',
         'lint_port': 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~',

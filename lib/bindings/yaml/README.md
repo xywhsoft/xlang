@@ -21,6 +21,15 @@ doc.close()
 
 需要解析 YAML 片段或替换已有键时，使用 `replaceRoot`、`append`、`insert` 和 `setEntry`。例如把 `[a, b]` 作为片段传给 `append` 会得到子序列，把同样的内容传给 `Value.text` 会得到一项字符串。
 
+## 共用配置和别名
+
+[共用重试策略](examples/share_retry.xl) 在策略上设置锚点，给 API 和后台任务各加一个别名。修改策略后，范例重新解析输出，确认两个服务都读到了新次数。
+
+- `Value.alias("retry")` 接受不带星号的名称。要引用外部配置，优先使用已命名的锚点。使用 `Value.text("*retry")` 则会写入一段普通文本。
+- `node.referenceValue()` 优先使用节点自己的锚点，没有锚点时使用绝对路径。`node.referenceValue(base)` 可以从同一文档中带锚的祖先生成相对引用。例中若策略带有锚点 `retry`，从策略引用其 `attempts` 会生成 `*retry/attempts`。路径引用依赖 libfyaml 的扩展，其他 YAML 工具可能只把路径当成锚点名。
+- 返回的 `Value` 仅保存别名文本，关闭源文档后仍可使用。每次写入在目标文档重新解析名称，所以跨文档使用时应先定义对应的锚点。后续移动节点、移除锚点、改变序列索引都可能改变引用的含义。建议使用唯一锚点，完成编辑后检查 `resolveAlias()`。
+- `addEntry`、`setValue`、`insertValue` 和 `appendValue` 写入别名时要求目标已经出现。找不到目标、目标包含插入位置、目标在该位置之后或即将被替换、名称含空白或流式分隔符、尝试用别名替换根都会抛出 `ValueError`，原来的节点引用仍可用。检查顺序可能遍历整棵树，不会分析已有别名构成的整张引用图。
+
 ## 更新映射与父节点
 
 [更新部署目标](examples/deploy_override.xl) 使用 `setValue(path, key, value)` 保存版本标签，标签中的 `#` 按原文保留。使用 `setEntry(path, key, source)` 解析部署区域列表，读取第二个区域的路径 `/deploy/targets/1`。
