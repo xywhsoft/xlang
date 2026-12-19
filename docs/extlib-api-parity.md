@@ -32,7 +32,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 493 个、Linux x64 有 491 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 496 个、Linux x64 有 494 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -41,7 +41,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
 | YAML | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-yaml-lookahead-20261219.json) | 40 | 40 |
-| LevelDB | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-db-status-20261219.json) | 27 | 27 |
+| LevelDB | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-open-status-20261219.json) | 30 | 30 |
 | MongoDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-modify-20261219.json) | 37 | 37 |
 | MySQL | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-mysql-bulk-20261219.json) | 29 | 29 |
 | PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
@@ -1572,6 +1572,12 @@ Linux 两项原生测试启用 ASan、UBSan 和泄漏检测，覆盖构建、共
 Windows 将 2.4.0 的 13 个独立程序逐个换用新旧动态库，输出逐字节相同。
 两端复测了词典、Trie 和共享模型的 45、15、33 个分配失败点。Linux 启用 ASan、UBSan 及泄漏检测。
 原生节点指针、诊断流、平台文件工具与 limonp 全部分配失败路径仍待核对。
+
+## LevelDB 2.14.0 打开、修复和销毁状态
+
+[初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) 使用 `openStatus` 独占建库，确认第二次初始化保留原值。支持传入 `OpenOptions`。打开失败返回状态和空数据库。快照继续持有原库及锁，释放后可重新打开。修复和销毁分别使用 `repairStatus` 与 `destroyDatabaseStatus`，原有异常接口保留。
+
+[双端各 30 项验收](../dev/release-materials/provenance/extlib-api-parity-leveldb-open-status-20261219.json)另含自定义提供程序和 C++ 直接对照。修复分别使用独占创建的临时库和私有内存环境，销毁只操作内存库。未穷举损坏数据、多线程关闭或 C++ 自定义子类。
 
 ## LevelDB 2.13.0 保留数据库操作状态
 
