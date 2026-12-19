@@ -6,6 +6,8 @@ static int xlcPmCommand(int argc,char** argv)
         "xl pm explain <package> [--target name] [--cc clang] [--extlibs dir]\n"
         "xl pm search [text] | info <name> | download <name[@version]> [--out file.xlpkg]\n"
         "xl pm init <publisher.name> | pack [dir] | login --token-stdin | logout\n"
+        "xl pm pack-set <dir> --out file.xlset | inspect <file.xlpkg|file.xlset> [--target name]\n"
+        "xl pm review --project file.xlp [--target name] [--json]\n"
         "xl pm publish <file.xlpkg> [--draft|--submit] | sync | audit\n"
         "xl pm add <name[@version]|file.xlpkg> | remove <name> | update <name>\n"
         "xl pm list | outdated | explain <name> --project file.xlp\n"
@@ -15,7 +17,7 @@ static int xlcPmCommand(int argc,char** argv)
         xl6ConsolePuts(XL6_CONSOLE_STDOUT,usage);
         return 0;
     }
-    static const char* commands[]={"init","pack","search","info","download","login","logout",
+    static const char* commands[]={"init","pack","pack-set","inspect","review","search","info","download","login","logout",
         "publish","add","remove","restore","update","list","outdated","export","sync","audit"};
     for (size_t i=0;i<sizeof(commands)/sizeof(*commands);i++)
         if (!strcmp(argv[2],commands[i])) return xlPmExec((const char**)argv+2,(size_t)argc-2);

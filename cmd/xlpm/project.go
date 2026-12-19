@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +12,7 @@ import (
 type Node struct {
 	Reference
 	Digest    string      `json:"sha256"`
+	SetDigest string      `json:"setSha256,omitempty"`
 	ID        int         `json:"id,omitempty"`
 	Signature string      `json:"signature,omitempty"`
 	Depends   []Reference `json:"dependencies,omitempty"`
@@ -21,9 +21,10 @@ type Node struct {
 }
 type Graph map[string]Node
 type Lock struct {
-	Format  string           `json:"format"`
-	Inputs  string           `json:"inputs"`
-	Targets map[string]Graph `json:"targets"`
+	Format  string            `json:"format"`
+	Inputs  string            `json:"inputs"`
+	Targets map[string]Graph  `json:"targets"`
+	Support map[string]string `json:"supportSha256,omitempty"`
 }
 
 const lockVersion = "xlpm-lock-1"
@@ -34,6 +35,7 @@ type solver struct {
 	contents   Files
 	active     map[string]bool
 	singleton  map[string]string
+	sets       map[string]string
 }
 
 func (c Options) sdkRoot(name string) string {
@@ -76,8 +78,7 @@ func (s *solver) load(r Reference, previous Node) (Node, []byte) {
 			require(root != "", "SDK has no %s for %s", r.Name, s.Target)
 			raw = zipFiles(collect(root, true))
 		case "local":
-			require(s.Source != "" && s.Source != "sdk", "supply --source <folder> or an offline bundle for %s", r.Name)
-			raw = read(s.localFile(r.Name, r.Version))
+			raw, node.SetDigest = s.localArchive(r)
 		case "xlang-official":
 			require(!s.Offline, "offline cache miss: %s", r.Name)
 			if !locked {
@@ -114,6 +115,9 @@ func (s *solver) visit(r Reference, chain string) {
 	previous := s.old[name]
 	node, raw := s.load(r, previous)
 	pkg := inspect(unzip(raw, maxBytes))
+	if r.Source == "local" && pkg.native() {
+		require(len(pkg.Targets) > 0, "%s: native archive requires explicit targets", path)
+	}
 	if r.Source == "xlang-official" {
 		require(!pkg.native(), "%s: only pure xlang packages are accepted from the registry", path)
 	}
@@ -146,22 +150,24 @@ func (s *solver) visit(r Reference, chain string) {
 	}
 }
 func (c Options) localFile(n, v string) string {
-	if strings.HasSuffix(c.Source, ".xlpkg") {
-		if matchesArchive(c.Source, n, v) {
+	if isArchive(c.Source) {
+		pkg := inspect(unzip(c.readArchive(c.Source), maxBytes))
+		if pkg.Name == n && pkg.Version == v {
 			return c.Source
 		}
 		c.Source = filepath.Dir(c.Source)
 	}
-	path := filepath.Join(c.Source, n+"-"+v+".xlpkg")
+	base := filepath.Join(c.Source, n+"-"+v)
+	path := base + ".xlpkg"
+	if exists(base + ".xlset") {
+		require(!exists(path), "ambiguous release %s: both .xlpkg and .xlset", base)
+		return base + ".xlset"
+	}
 	require(exists(path), "package file not found: %s", path)
 	return path
 }
-func matchesArchive(p, n, v string) bool {
-	pkg := inspect(unzip(read(p), maxBytes))
-	return pkg.Name == n && pkg.Version == v
-}
 func (c Options) find(spec string) Reference {
-	if strings.HasSuffix(spec, ".xlpkg") {
+	if isArchive(spec) {
 		c.Source = spec
 		spec = ""
 	}
@@ -183,13 +189,13 @@ func (c Options) find(spec string) Reference {
 		m := c.choose(name, version)
 		return Reference{Name: m.Name, Version: m.Version, ABI: m.ABI, Source: src}
 	default:
-		if !strings.HasSuffix(src, ".xlpkg") {
+		if !isArchive(src) {
 			entries, e := os.ReadDir(src)
 			must(e)
 			for _, item := range entries {
 				file := item.Name()
-				if strings.HasPrefix(file, name+"-") && strings.HasSuffix(file, ".xlpkg") {
-					v := strings.TrimSuffix(strings.TrimPrefix(file, name+"-"), ".xlpkg")
+				if strings.HasPrefix(file, name+"-") && isArchive(file) {
+					v := strings.TrimSuffix(strings.TrimPrefix(file, name+"-"), filepath.Ext(file))
 					if verRE.MatchString(v) && (version == "" || v == version) && (version != "" || c.Pre || !strings.Contains(v, "-")) && (pkg.Version == "" || newer(v, pkg.Version)) {
 						pkg.Version = v
 					}
@@ -198,7 +204,7 @@ func (c Options) find(spec string) Reference {
 			require(pkg.Version != "", "local package %s not found", name)
 			src = c.localFile(name, pkg.Version)
 		}
-		pkg = inspect(unzip(read(src), maxBytes))
+		pkg = inspect(unzip(c.readArchive(src), maxBytes))
 		src = "local"
 	}
 	require((name == "" || pkg.Name == name) && (version == "" || pkg.Version == version), "package does not match %s", spec)
@@ -341,7 +347,7 @@ func (c Options) project() any {
 		require(c.Arg != "" && !c.Locked, "specify a package")
 		var r Reference
 		if c.Command != "remove" {
-			if strings.HasSuffix(c.Arg, ".xlpkg") {
+			if isArchive(c.Arg) {
 				c.Source = c.Arg
 			}
 			if c.Command == "update" && c.Source == "" {
@@ -398,7 +404,7 @@ func (c Options) project() any {
 		// target-specific SDK module must always be resolved in its own SDK.
 		for _, other := range sorted(l.Targets) {
 			for name, n := range l.Targets[other] {
-				if n.Source != "sdk" && supports(n.Targets, c.Target) {
+				if n.Source != "sdk" && n.SetDigest == "" && supports(n.Targets, c.Target) {
 					l.Targets[c.Target][name] = n
 				}
 			}
@@ -419,6 +425,18 @@ func (c Options) project() any {
 		c.verify(store, l.Targets[c.Target], dir, contents)
 	}
 	l.Inputs = hash(pretty(refs))
+	sets := map[string]string{}
+	for _, g := range l.Targets {
+		for _, n := range g {
+			if n.SetDigest == "" {
+				continue
+			}
+			key := n.Name + "@" + n.Version
+			require(n.Source == "local" && (sets[key] == "" || sets[key] == n.SetDigest), "inconsistent package set %s", key)
+			c.cacheFile(n.SetDigest)
+			sets[key] = n.SetDigest
+		}
+	}
 	for _, t := range sorted(l.Targets) {
 		validateTargets([]string{t})
 		if c.Locked && t != c.Target && c.Command != "export" {
@@ -426,6 +444,7 @@ func (c Options) project() any {
 		}
 		s := solver{Options: c, old: l.Targets[t], graph: Graph{}, contents: contents, active: map[string]bool{}, singleton: map[string]string{}}
 		s.Target = t
+		s.sets = sets
 		for _, r := range refs {
 			if supports(r.Targets, t) {
 				s.visit(r, "project")
@@ -435,6 +454,7 @@ func (c Options) project() any {
 			require(bytes.Equal(pretty(s.graph), pretty(l.Targets[t])), "unexpected entries in lock")
 		}
 		l.Targets[t] = s.graph
+		s.bindSupport(store, &l, contents)
 		for name := range s.graph {
 			require(!exists(filepath.Join(dir, name, manifest)), "project folder shadows locked package: %s", name)
 		}
@@ -545,33 +565,26 @@ func (c Options) install(store string, l Lock, contents Files, file string, befo
 			if cache := c.cacheFile(n.Digest); !exists(cache) {
 				atomic(cache, b)
 			}
+			if n.SetDigest != "" {
+				if raw, ok := contents[n.SetDigest+".xlset"]; ok {
+					require(hash(raw) == n.SetDigest, "invalid staged package set")
+					if cache := c.cacheFile(n.SetDigest) + ".set"; !exists(cache) {
+						atomic(cache, raw)
+					}
+				}
+			}
 			unpack(filepath.Join(folder, name), unzip(b, maxBytes))
 		}
-		if len(g) > 0 {
-			support := filepath.Join(c.SDK, "toolchains/packages/common")
-			if !exists(support) {
-				support = filepath.Join(c.SDK, "extlibs")
+		if digest := l.Support[t]; digest != "" {
+			raw := contents["support-"+digest+".xlpkg"]
+			require(hash(raw) == digest, "invalid staged support files")
+			unpack(folder, unzip(raw, maxBytes))
+		} else if c.Locked && hasNative(g) {
+			base := filepath.Join(c.SDK, "toolchains/packages/common")
+			if !exists(base) {
+				base = filepath.Join(c.SDK, "extlibs")
 			}
-			for _, item := range []string{"_common", "xlang_extlib_error.h", "xlang_extlib_runtime.h"} {
-				src := filepath.Join(support, item)
-				if !exists(src) {
-					continue
-				}
-				must(filepath.WalkDir(src, func(path string, d fs.DirEntry, e error) error {
-					if e != nil {
-						return e
-					}
-					if d.IsDir() {
-						return nil
-					}
-					require(d.Type().IsRegular(), "invalid SDK support file")
-					rel, e := filepath.Rel(support, path)
-					if e == nil {
-						atomic(filepath.Join(folder, rel), read(path))
-					}
-					return e
-				}))
-			}
+			unpack(folder, unzip(supportArchive(base), maxBytes))
 		}
 	}
 	require(bytes.Equal(read(file), before) && bytes.Equal(optional(file+".lock.json"), old), "concurrent project edit")

@@ -45,13 +45,16 @@ type Package struct {
 	Description  string      `json:"description,omitempty"`
 	Files        []string    `json:"files,omitempty"`
 	Artifact     struct {
-		Kind   string          `json:"kind"`
-		XL     []string        `json:"xlSources"`
-		C      []string        `json:"cSources,omitempty"`
-		Groups json.RawMessage `json:"cSourceGroups,omitempty"`
+		Kind     string          `json:"kind"`
+		XL       []string        `json:"xlSources"`
+		C        []string        `json:"cSources,omitempty"`
+		Includes []string        `json:"includeDirs,omitempty"`
+		Groups   json.RawMessage `json:"cSourceGroups,omitempty"`
 	} `json:"artifact"`
 	Native struct {
 		Platform  string          `json:"platform"`
+		Linkage   string          `json:"linkage"`
+		Digest    string          `json:"sha256"`
 		LoadName  string          `json:"loadName"`
 		Singleton bool            `json:"singleton"`
 		Variants  json.RawMessage `json:"variants"`
@@ -153,9 +156,7 @@ func inspect(files Files) Package {
 		require(supports(p.Targets, p.Native.Platform), "contradictory native target")
 		p.Targets = []string{p.Native.Platform}
 	}
-	if (len(p.Links) > 0 || len(p.Loads) > 0 || len(p.Native.Variants) > 2) && len(p.Targets) == 0 {
-		panic(fmt.Errorf("linked packages require explicit targets"))
-	}
+	validateNative(&p, files)
 	return p
 }
 func zipFiles(files Files) []byte {
@@ -204,6 +205,9 @@ func collect(dir string, all bool) Files {
 	var p Package
 	parse(read(filepath.Join(dir, manifest)), &p)
 	names := map[string]bool{manifest: true}
+	for _, n := range nativeFiles(p) {
+		names[n] = true
+	}
 	for _, n := range []string{"LICENSE", "LICENSE.md", "README.md", "VENDOR.md"} {
 		if exists(filepath.Join(dir, n)) {
 			names[n] = true
@@ -229,6 +233,16 @@ func collect(dir string, all bool) Files {
 			return e
 		}
 		key := filepath.ToSlash(rel)
+		if !all && p.native() && !d.IsDir() {
+			for _, prefix := range p.Artifact.Includes {
+				if strings.HasPrefix(key, prefix+"/") && header(key) {
+					names[key] = true
+				}
+			}
+			if !strings.Contains(key, "/") && (header(key) || notice(key)) {
+				names[key] = true
+			}
+		}
 		if !all && !names[key] && !d.IsDir() {
 			return nil
 		}

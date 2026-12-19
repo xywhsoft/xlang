@@ -110,6 +110,7 @@ func (c Options) run() any {
 		}
 		files := collect(dir, false)
 		pkg := inspect(files)
+		require(!pkg.native() || len(pkg.Targets) > 0, "native archive needs explicit targets or native.platform")
 		raw := zipFiles(files)
 		unzip(raw, maxBytes)
 		require(c.Expect == "" || c.Expect == hash(raw), "package changed after preview")
@@ -121,6 +122,12 @@ func (c Options) run() any {
 			atomic(c.Out, raw)
 		}
 		return map[string]any{"archive": c.Out, "bytes": len(raw), "sha256": hash(raw), "files": sorted(files), "native": pkg.native(), "targets": pkg.Targets}
+	case "pack-set":
+		return c.packSet()
+	case "inspect":
+		return c.inspectArchive()
+	case "review":
+		return c.review()
 	case "search", "info", "download", "publish", "login", "logout", "audit", "sync":
 		return c.registry()
 	case "add", "remove", "restore", "update", "list", "outdated", "explain", "export", "verify":
