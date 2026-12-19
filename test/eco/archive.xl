@@ -1,0 +1,24 @@
+import tar
+import gzip
+import bz2
+import lzma
+import snappy
+import brotli
+import miniz
+
+func main(...) as int
+    string text = "压缩与还原 · xlang"
+    assert gzip.decompressText(gzip.compress(text)) == text
+    assert bz2.decompressText(bz2.compress(text)) == text
+    assert lzma.decompressText(lzma.compress(text)) == text
+    assert snappy.decompressText(snappy.compress(text)) == text
+    assert brotli.decompressText(brotli.compress(text)) == text
+    assert miniz.decompressText(miniz.compress(text)) == text
+    auto writer = tar.create()
+    writer.add("entry.txt", text)
+    auto reader = tar.open(writer.finish())
+    assert reader.next() and reader.readText() == text
+    assert not reader.next()
+    println("ARCHIVE_OK")
+    return 0
+end

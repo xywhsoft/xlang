@@ -1,0 +1,30 @@
+import semver
+import units
+import money
+import statistics
+import diff
+import dotenv
+import xregex
+import slugify
+import shellwords
+import geohash
+import fuzzy
+
+func main(...) as int
+    assert semver.compare("2.0.0-rc.1", "2.0.0") < 0
+    assert units.bytes(1536.0) == "1.50 KiB"
+    assert money.scale(11498, 9, 10) == 10348
+    assert statistics.stdev([2, 4]) == 1.0
+    assert string.contains(diff.lines("old", "new"), "new")
+    auto config = dotenv.parse("LANGUAGE=中文\n")
+    assert config.get("LANGUAGE") == "中文"
+    assert xregex.valid("[a-z]+") and not xregex.valid("(")
+    assert slugify.slugify("Café & 你好") == "cafe-and-你好"
+    var args = shellwords.split("program " + shellwords.quote("你好 世界"))
+    assert args[1] == "你好 世界"
+    string edge = geohash.encode(0.0, 180.0, 1)
+    assert geohash.west(geohash.east(edge)) == edge
+    assert fuzzy.levenshtein("你好", "你们") == 1
+    println("UTILITY_OK")
+    return 0
+end

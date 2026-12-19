@@ -1,0 +1,37 @@
+import xml.dom
+import xml.etree
+import xml.sax
+import ini
+import json5
+import json.patch
+import bson
+import msgpack
+
+func xmlRoundtrip()
+    string input = "<root><item>语言</item></root>"
+    auto document = xml.dom.parse(input)
+    assert document.documentElement.child(0).textContent == "语言"
+    auto tree = xml.etree.parse(input)
+    assert tree.find("item").text == "语言"
+    auto reader = xml.sax.reader(input)
+    string result = ""
+    for event in reader
+        if event["type"] == "text" then result += string(event["text"]) end
+    end
+    reader.close()
+    assert result == "语言"
+end
+
+func main(...) as int
+    xmlRoundtrip()
+    auto cfg = ini.parse("[server]\nratio=1.25\n")
+    assert cfg.getFloat("server", "ratio") == 1.25
+    var data = json5.parse("{answer:0x2a, label:'中文',}")
+    assert json.patch.get(data, "/answer") == 42
+    var doc = bson.decode(bson.encode(data))
+    assert doc["label"] == "中文"
+    var restored = msgpack.decode(msgpack.encode(doc))
+    assert restored["answer"] == 42 and restored["label"] == "中文"
+    println("MARKUP_OK")
+    return 0
+end

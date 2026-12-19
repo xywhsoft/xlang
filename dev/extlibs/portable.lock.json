@@ -1,6 +1,25 @@
 {
   "format": "xlang-portable-1",
   "packages": {
+    "_bzip2": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "VENDOR.md",
+        "third_party/bzip2/LICENSE"
+      ],
+      "sha256": "831b724115afd341605fd022d7c01fcf4617bc02d17d8083ad4bbdc181a1ca33",
+      "version": "1.0.8"
+    },
+    "_expat": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "vendor/expat/COPYING"
+      ],
+      "sha256": "5c742331bcdcf150c47efa3d61fcac2a74cf751c4a6f5ca1b84f0bfa1a089c92",
+      "version": "2.8.2"
+    },
     "_libzip": {
       "abi": "1",
       "dependencies": [
@@ -37,11 +56,49 @@
       "sha256": "d5686d7ba42a16cd301004fea84bb732e783495cffe0fdb0c3aa686e86dd973d",
       "version": "1.3.2"
     },
+    "brotli": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "a95ace470ea2084e2c2c90f9a5d54b2fc9286cb8f36fa5132e8e89e967f7b064",
+      "version": "1.0.0"
+    },
+    "bson": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE.lua-bson"
+      ],
+      "sha256": "cac6224bb7e10e041408e4516b667c1bf3f5fd6da4c417fcd20552f55bf0773c",
+      "version": "3.0.0"
+    },
+    "bz2": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "_bzip2",
+          "version": "1.0.8"
+        }
+      ],
+      "notices": [],
+      "sha256": "99fd98a0ade1a75351eac3d7013e6dfbe239a3a018f13751f52ae3c21cc5cce9",
+      "version": "1.0.0"
+    },
     "cbor": {
       "abi": "1",
       "dependencies": [],
       "notices": [],
       "sha256": "f4c85630cf71c5928151195c6d0397f8bdfc26fb1d4c5edeb8d249ac11178727",
+      "version": "1.0.0"
+    },
+    "color": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "2a8dbd299ff40bd87a6a6fdeafea2c3469a2b22e062e96530d910e66129c1432",
       "version": "1.0.0"
     },
     "crc32": {
@@ -58,6 +115,62 @@
       "sha256": "4033d1b3d811384fd2db8179fb24175d547a16b6b603bf1d301ec7d8b538a563",
       "version": "1.0.0"
     },
+    "diff": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "435f388a0293216d638962d2d802a05c71db220e9d5cc00792d8ed280989b760",
+      "version": "1.0.0"
+    },
+    "dotenv": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "4279d2f15664211988f081b8df545b3b8d14db1c33af54d1766b813395525eef",
+      "version": "1.0.0"
+    },
+    "fuzzy": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "72e55eb8b0431df1915ec358a922c80e7fe807dcd9718564ca5c9959b2ac1b83",
+      "version": "1.0.0"
+    },
+    "geohash": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "62d4b49404a50820d841059e5df04be80eaad9dd90cf47686d52a36d3cc93f74",
+      "version": "1.0.0"
+    },
+    "gzip": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "74eb57097428a45a8a1ca02d92872e0b0e0205eb0519b68e7fcbf3f03b41c1d9",
+      "version": "1.0.0"
+    },
+    "ini": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "f9ebb8da5fbda05a8bb89e4052e6ce6e87d1e6d4d2c152038bc6371291c65078",
+      "version": "1.0.0"
+    },
+    "json.patch": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "77b966b2412e7249ada77dbf138e46b1ecbd3510d9a0d5057ebfa8f9c952b692",
+      "version": "1.0.0"
+    },
+    "json5": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "27c79c4289bb3dc75bfdef417e27c5f9c70346522840c0a0ac73df6fa01fff6c",
+      "version": "1.0.0"
+    },
     "lz4": {
       "abi": "1",
       "dependencies": [],
@@ -68,11 +181,78 @@
       "sha256": "9fdcf4b8c2213d4660bc06a6a34885188d9e70ef88b335ae8b091524fc95aa9e",
       "version": "1.0.0"
     },
+    "lzma": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "6b0aa0f93fb6f601a6a8ded4f03b19062547fb11e4187066cea1bedb0e2405c3",
+      "version": "1.0.0"
+    },
+    "miniz": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "ffa83627838c6addc6ad3661c19fe4e959ae7d21d2cf9b05d35b6501a79fa4b9",
+      "version": "1.0.0"
+    },
+    "money": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "3854828559e4d66b90eca096235dcf2e4e81364cd9ca6e44a1851fba2a7ec925",
+      "version": "1.0.0"
+    },
+    "msgpack": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "bb807927be864ea35014da002d5dd457a57dc08794f295c753a150b3d1faf8c8",
+      "version": "1.0.0"
+    },
     "pkg.math": {
       "abi": "1",
       "dependencies": [],
       "notices": [],
       "sha256": "e4aca919bb9e08189160ffa8cd80afeb49b8def815a809ecbd2e31121675ad65",
+      "version": "1.0.0"
+    },
+    "qr": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "1a3c8f46f0a302827778cfef091be1082840aadd8fcbceed4986d877e11cee7b",
+      "version": "1.0.0"
+    },
+    "semver": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "d564e070ff7f4bfae3c4355615a8e57c9ff014a48da0715b5cf20384f861d647",
+      "version": "1.0.0"
+    },
+    "shellwords": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "7cd10606be66e1402ac34ff1b66aa47ae9d454c403b77533467a3276026139d6",
+      "version": "1.0.0"
+    },
+    "slugify": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "2f78edac972ace28ceef7f492cca02c89e225ff8c21bae300011eda01ddc8457",
+      "version": "1.0.0"
+    },
+    "snappy": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE"
+      ],
+      "sha256": "86ad12f5ffaec8597b58e140787caf064847d6e75d86e2213f84760959a6920d",
       "version": "1.0.0"
     },
     "sqlite": {
@@ -84,6 +264,13 @@
       "sha256": "557a1e7522095f5ebf99731792518bbf82fae8dfe118d2d790ac571e9d3d4aba",
       "version": "0.1.0"
     },
+    "statistics": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "17f9c76d0f394d61c576e8ab50a9f1da653a5084ca0dc1c43dc6e3fbe51ed631",
+      "version": "1.0.0"
+    },
     "stb_image": {
       "abi": "1",
       "dependencies": [],
@@ -92,6 +279,57 @@
       ],
       "sha256": "c4135903642e479949fe5e545fdb0c2556c780e3db1fa5ec462bfa115f8e960a",
       "version": "0.1.0"
+    },
+    "stb_image_resize2": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE.stb.txt"
+      ],
+      "sha256": "1ac5019157f2378275050a171825d4d04b01b6a3517ea5789f37f5b5eca06c30",
+      "version": "0.1.0"
+    },
+    "stb_image_write": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE.stb.txt"
+      ],
+      "sha256": "7a7e0b8af561e67a4ac88cd4cc87aa97ea52bd3263165661506d74080ffe44f7",
+      "version": "0.1.0"
+    },
+    "stb_truetype": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "LICENSE.stb.txt",
+        "test/assets/LICENSE.dejavu.txt"
+      ],
+      "sha256": "916c45cc3120ab46fea6e6300de9a897565caf7416cf3616646ea8d3d4bf4343",
+      "version": "0.1.0"
+    },
+    "tar": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "gzip",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "bz2",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "lzma",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "64ca5780a2ccad705b2384cbe3c9374833c2206f5442d20b5987f288693dc677",
+      "version": "1.0.0"
     },
     "toml": {
       "abi": "1",
@@ -104,6 +342,163 @@
       ],
       "notices": [],
       "sha256": "b4ee69fd2e9bb7dcfbe2e8c85ce7c56a34e8fe75386938b163192b6f91588107",
+      "version": "1.0.0"
+    },
+    "units": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "3d5410fc475bc897bbacf51a965830db02328aa8c25db64f3c065605fa341dcf",
+      "version": "1.0.0"
+    },
+    "xhttp.body": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "2376539f967f75dc0daf4ef97b03ea32bbc458d3991b0497c8533f622658e1fb",
+      "version": "1.0.0"
+    },
+    "xhttp.body_async": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xhttp.body",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "7aafa21839fa827fffa38293678ff2defe8c9b8af7aa6308dba7b881231542e9",
+      "version": "1.0.0"
+    },
+    "xhttp.body_codec": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xhttp.body_async",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "f2f0817dc625e7f81314ccb5c1cc5408faa663aaf8f5b4d9e26fe42cdf772b66",
+      "version": "1.0.0"
+    },
+    "xhttp.body_decode": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xhttp.body_codec",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xhttp.protocol",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "4dc0ee84bce5ade360b3337bbbc7792de5d8daac8c551880e93b74b891cdb125",
+      "version": "1.0.0"
+    },
+    "xhttp.body_stream": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xhttp.body_async",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "1be33dfed244c5864ac76ecd9233838ec0ea3ff1a3e4cff4907701bd6146cdd7",
+      "version": "1.0.0"
+    },
+    "xhttp.form_data": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xhttp.body",
+          "version": "1.0.0"
+        },
+        {
+          "abiVersion": "1",
+          "name": "xhttp.multipart",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "93d96491e1196a05f5be365ac750d01b1dfbe9ee0826913010ee572b4798f40c",
+      "version": "1.0.0"
+    },
+    "xhttp.multipart": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xhttp.protocol",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "5d52577cdc36cb6e1b0bf2c7b560a05ce315c58c15375d8c0328732465dfeeb8",
+      "version": "1.0.0"
+    },
+    "xhttp.protocol": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [],
+      "sha256": "623080e1352d5c9dfd092c38d6fdabe7288b49c24a287c4213e365e029f8713b",
+      "version": "1.0.0"
+    },
+    "xml.dom": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xml.sax",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "ac129086579cd56dd7ab98ccb530afd9412fa2d7faad688f4008264d2450e91c",
+      "version": "1.0.0"
+    },
+    "xml.etree": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "xml.sax",
+          "version": "1.0.0"
+        }
+      ],
+      "notices": [],
+      "sha256": "a6d083a45a24ea67a8ab406f4c0c355d26793bf614900c03ae62639058933945",
+      "version": "1.0.0"
+    },
+    "xml.sax": {
+      "abi": "1",
+      "dependencies": [
+        {
+          "abiVersion": "1",
+          "name": "_expat",
+          "version": "2.8.2"
+        }
+      ],
+      "notices": [],
+      "sha256": "9aeeb61cef1d8b1654eff8f5d66364f0ece65077b5bbcd5190c6b6f6e5785a87",
+      "version": "1.0.0"
+    },
+    "xregex": {
+      "abi": "1",
+      "dependencies": [],
+      "notices": [
+        "src/third_party/bbre/LICENSE.md"
+      ],
+      "sha256": "80779086e327db3d4b186d81c2cebc25640b3b2fb483b416793bb42dfbcba3c5",
       "version": "1.0.0"
     },
     "xxhash": {
@@ -138,14 +533,53 @@
     }
   },
   "roots": [
+    "brotli",
+    "bson",
+    "bz2",
     "cbor",
+    "color",
     "crc32",
     "csv",
+    "diff",
+    "dotenv",
+    "fuzzy",
+    "geohash",
+    "gzip",
+    "ini",
+    "json.patch",
+    "json5",
     "lz4",
+    "lzma",
+    "miniz",
+    "money",
+    "msgpack",
     "pkg.math",
+    "qr",
+    "semver",
+    "shellwords",
+    "slugify",
+    "snappy",
     "sqlite",
+    "statistics",
     "stb_image",
+    "stb_image_resize2",
+    "stb_image_write",
+    "stb_truetype",
+    "tar",
     "toml",
+    "units",
+    "xhttp.body",
+    "xhttp.body_async",
+    "xhttp.body_codec",
+    "xhttp.body_decode",
+    "xhttp.body_stream",
+    "xhttp.form_data",
+    "xhttp.multipart",
+    "xhttp.protocol",
+    "xml.dom",
+    "xml.etree",
+    "xml.sax",
+    "xregex",
     "xxhash",
     "zip",
     "zstd"

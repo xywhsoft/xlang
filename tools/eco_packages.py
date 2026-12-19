@@ -21,7 +21,18 @@ UNAVAILABLE = {
     "yaml": "this package needs a target libyaml implementation, the Windows DLL is incompatible",
     "freetype": "install target FreeType libraries, the Windows DLL is incompatible",
 }
-INITIAL = "pkg.math sqlite lz4 stb_image csv cbor toml zstd crc32 xxhash zip".split()
+# Each group has an executable test/eco/<group>.xl. Keep the original
+# package suite separate so additions cannot hide an existing regression.
+GROUPS = {
+    "portable": "pkg.math sqlite lz4 stb_image csv cbor toml zstd crc32 xxhash zip".split(),
+    "markup": "xml.dom xml.etree xml.sax ini json5 json.patch bson msgpack".split(),
+    "archive": "tar gzip bz2 lzma snappy brotli miniz".split(),
+    "media": "stb_image stb_image_resize2 stb_image_write stb_truetype color qr".split(),
+    "http": ("xhttp.body xhttp.body_async xhttp.protocol xhttp.multipart xhttp.form_data "
+             "xhttp.body_stream xhttp.body_codec xhttp.body_decode").split(),
+    "utility": "semver units money statistics diff dotenv xregex slugify shellwords geohash fuzzy".split(),
+}
+INITIAL = sorted({name for group in GROUPS.values() for name in group})
 BINARY = {".exe", ".dll", ".so", ".a", ".lib", ".o", ".obj", ".pdb", ".dylib", ".def"}
 KEY = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 
@@ -141,29 +152,60 @@ def publish(staged, dest, update):
         staged.rename(dest)
 
 
+def adapt_expat(header):
+    # The APK baseline (API 24) has no getrandom libc entry. Select Expat's
+    # bundled Linux syscall implementation only on Android. Never weaken the
+    # entropy source, change the original host SDK or patch unknown upstreams.
+    original = "cf05c5b867a07c1028ae4e0a957e68e516a2e31ec11060aa69254d1d195ff08e"
+    adapted = "fdc3108d6f142d4ed2c9eadb3b1149cb6edd51d374e4da8ce6368988c59ab495"
+    data = header.read_bytes()
+    identity = hashlib.sha256(data).hexdigest()
+    if identity == adapted:
+        return
+    if identity != original:
+        raise ValueError("unknown Expat configuration, review the Android adapter")
+    data = data.replace(b"#if defined(__linux__)\n#define HAVE_GETRANDOM 1",
+                        b"#if defined(__ANDROID__)\n#define HAVE_SYSCALL_GETRANDOM 1\n"
+                        b"#elif defined(__linux__)\n#define HAVE_GETRANDOM 1")
+    if hashlib.sha256(data).hexdigest() != adapted:
+        raise ValueError("unexpected Expat Android configuration")
+    header.write_bytes(data)
+
+
+def prepare_group(base, selected, stage):
+    """Lock and ship the same normalized bytes, including offline re-exports."""
+    raw = make_lock(base, selected)
+    stage.mkdir()
+    for name in (*SUPPORT, *raw["packages"]):
+        src = base / name
+        if src.is_file():
+            shutil.copy2(src, stage / name)
+        else:
+            shutil.copytree(src, stage / name)
+    actual = make_lock(stage, selected)
+    if actual != raw:
+        raise ValueError("input changed during assembly")
+    if "_expat" in actual["packages"]:
+        adapt_expat(stage / "_expat/vendor/expat/lib/expat_config.h")
+        actual["packages"]["_expat"]["sha256"] = digest(stage / "_expat")
+    return actual
+
+
 def assemble(base, lock, dest, names=None, update=False):
     selected = names or lock["roots"]
-    actual = make_lock(base, selected)
-    if not selected or not set(selected) <= set(lock["roots"]) or any(
-            actual[k] != lock[k] for k in ("format", "targets", "support")) or any(
-                lock["packages"].get(n) != v for n, v in actual["packages"].items()):
-        raise ValueError("unlocked input or source drift")
-    if not names and actual != lock:
-        raise ValueError("lock closure changed")
+    if not selected or not set(selected) <= set(lock["roots"]):
+        raise ValueError("unlocked package selection")
     if dest.resolve() == base.resolve() or base.resolve() in dest.resolve().parents:
         raise ValueError("output must be outside the package source")
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".xl-pack-") as tmp:
         stage = Path(tmp, "verified")
-        stage.mkdir()
-        for name in (*SUPPORT, *actual["packages"]):
-            src = base / name
-            if src.is_file():
-                shutil.copy2(src, stage / name)
-            else:
-                shutil.copytree(src, stage / name)
-        if make_lock(stage, selected) != actual:
-            raise ValueError("input changed during assembly")
+        actual = prepare_group(base, selected, stage)
+        if any(actual[k] != lock[k] for k in ("format", "targets", "support", "unavailable")) or any(
+                lock["packages"].get(n) != v for n, v in actual["packages"].items()):
+            raise ValueError("unlocked input or source drift")
+        if not names and actual != lock:
+            raise ValueError("lock closure changed")
         write_lock(stage / "portable.lock.json", actual)
         write_lock(stage / "unavailable.json", actual["unavailable"])
         publish(stage, dest, update)
@@ -197,7 +239,9 @@ def main():
         write_lock(args.output / MANIFEST, data)
         return
     if args.action == "lock":
-        write_lock(args.lock, make_lock(base, args.package or INITIAL))
+        with tempfile.TemporaryDirectory() as tmp:
+            data = prepare_group(base, args.package or INITIAL, Path(tmp, "group"))
+            write_lock(args.lock, data)
         return
     lock = read(args.lock)
     if args.action == "verify":
