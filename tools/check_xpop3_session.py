@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from check_xjwt import sha256
-from check_xmail_products import check_mail_peers, mail_peers
+from check_xmail_products import check_mail_peers
 
 
 RUNTIME = [
@@ -39,9 +39,9 @@ def artifact(package):
 
 
 def provider(mail, source, symbols, imports, exports, functions):
-    aliases = check_mail_peers(mail, source, mail_peers(source))
+    aliases = check_mail_peers(mail, source, product="xpop3")
     peers = {s for s in symbols if s.startswith(("xrtMail", "__xrtMail", "xl6MailPeer_"))}
-    expected = MAIL_FUNCTIONS | {alias for name, alias in aliases.items() if name != "__xrtMailAuthEncode"}
+    expected = MAIL_FUNCTIONS | set(aliases.values())
     if peers != expected:
         raise ValueError(f"unexpected POP3 mail references: {sorted(peers ^ expected)}")
     resident = sorted(set(imports) - peers)

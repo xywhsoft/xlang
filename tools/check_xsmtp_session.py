@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from check_xjwt import sha256
-from check_xmail_products import check_mail_peers, mail_peers
+from check_xmail_products import check_mail_peers
 from generate_xsmtp_submit import generate
 
 
@@ -38,7 +38,7 @@ def artifact(package):
 
 
 def provider(mail, source, symbols, imports, exports, functions):
-    aliases = check_mail_peers(mail, source, mail_peers(source))
+    aliases = check_mail_peers(mail, source, product="xsmtp")
     peers = {s for s in symbols if s.startswith(("xrtMail", "__xrtMail", "xl6MailPeer_"))}
     expected = MAIL_FUNCTIONS | set(aliases.values())
     if peers != expected:

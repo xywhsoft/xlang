@@ -36,9 +36,18 @@ SMTP_PEERS = frozenset("""
 """.split())
 
 
-def mail_peers(source):
+PROTOCOL_PEERS = {
+    "xsmtp": SMTP_PEERS,
+    "xpop3": SMTP_PEERS - {"AuthEncode"},
+    "ximap": (SMTP_PEERS - {"AuthEncode"}) | {"TransportDeflateStart", "TransportDeflated",
+                                            "TransportRead", "TransportWrite"},
+}
+
+
+def mail_peers(source, product=None):
+    required = PROTOCOL_PEERS[product] if product else set().union(*PROTOCOL_PEERS.values())
     tag = hashlib.sha256(source).hexdigest()[:20]
-    return {"__xrtMail" + key: f"xl6MailPeer_{tag}_{key}" for key in sorted(SMTP_PEERS)}
+    return {"__xrtMail" + key: f"xl6MailPeer_{tag}_{key}" for key in sorted(required)}
 
 
 def peer_header(source):
@@ -48,10 +57,10 @@ def peer_header(source):
     return "\n".join([*lines, "#endif", ""])
 
 
-def check_mail_peers(package, source, imports):
-    aliases = mail_peers(source)
-    if {name for name in imports if name.startswith("__")} != aliases.keys():
-        raise ValueError("review SMTP private mail dependencies")
+def check_mail_peers(package, source, imports=None, product=None):
+    aliases = mail_peers(source, product)
+    if imports is not None and {name for name in imports if name.startswith("__")} != aliases.keys():
+        raise ValueError("review private XMail dependencies for " + (product or "all protocols"))
     if (package / "include/xlang_xmail_peers.h").read_text(encoding="utf8") != peer_header(source):
         raise ValueError("stale private mail symbol version")
     return aliases
@@ -435,8 +444,11 @@ def audit(xrt, sdk, out):
         raise ValueError("mail package differs from the full product imports")
     if missing := imports - resident:
         raise ValueError(f"mail object lacks resident symbols: {sorted(missing)}")
-    proof["peerSymbols"] = check_mail_peers(PACKAGE, (out / "xmail.h").read_bytes(),
-                                            proof["products"]["xsmtp"]["xmailImports"])
+    source = (out / "xmail.h").read_bytes()
+    proof["peerSymbols"] = {}
+    for consumer in PROTOCOL_PEERS:
+        peer_imports = proof["products"][consumer]["xmailImports"]
+        proof["peerSymbols"].update(check_mail_peers(PACKAGE, source, peer_imports, consumer))
     proof["provider"] = {"exports": sorted(public), "resident": sorted(imports), "objectSha256": digest,
                         "mapping": mapping, "constants": constants, "viewFields": fields, "callbacks": callbacks,
                         "messageInputs": paths}

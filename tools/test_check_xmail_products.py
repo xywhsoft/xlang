@@ -32,13 +32,22 @@ class MailSurfaceTests(unittest.TestCase):
     def test_peer_symbols_bind_private_calls_to_vendor_bytes(self):
         source = (self.package / "vendor/xmail.h").read_bytes()
         aliases = mail.mail_peers(source)
-        self.assertEqual(len(aliases), 17)
+        self.assertEqual(len(aliases), 21)
+        groups = {}
+        for name, count in (("xsmtp", 17), ("xpop3", 16), ("ximap", 20)):
+            scoped = mail.mail_peers(source, name)
+            self.assertEqual(len(scoped), count)
+            self.assertEqual(mail.check_mail_peers(self.package, source, scoped, name), scoped)
+            with self.assertRaises(ValueError):
+                mail.check_mail_peers(self.package, source, aliases, name)
+            groups.update(scoped)
+        self.assertEqual(groups, aliases)
         self.assertFalse(set(aliases.values()) & set(mail.mail_peers(source + b" ").values()))
         imports = set(aliases) | {"xrtMailNetConfigValid"}
         self.assertEqual(mail.check_mail_peers(self.package, source, imports), aliases)
-        with self.assertRaisesRegex(ValueError, "private mail dependencies"):
+        with self.assertRaisesRegex(ValueError, "private XMail dependencies"):
             mail.check_mail_peers(self.package, source, imports - {"__xrtMailTransportOpen"})
-        with self.assertRaisesRegex(ValueError, "private mail dependencies"):
+        with self.assertRaisesRegex(ValueError, "private XMail dependencies"):
             mail.check_mail_peers(self.package, source, imports | {"__xrtMailOther"})
         with self.assertRaisesRegex(ValueError, "private mail symbol version"):
             mail.check_mail_peers(self.package, source + b" ", imports)

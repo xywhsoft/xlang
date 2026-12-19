@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from check_xmail_products import mail_peers
 from check_xsmtp import PACKAGE, language_mapping, session, wire
 from inventory_xrt_extlibs import inventory
 
@@ -101,7 +102,7 @@ class SessionMapping(unittest.TestCase):
                     shutil.copyfile(PACKAGE / name, root / name)
 
     def test_reject_extra_and_unversioned_dependencies(self):
-        peers = set(session.mail_peers(self.locked).values()) | session.MAIL_FUNCTIONS
+        peers = set(mail_peers(self.locked, "xsmtp").values()) | session.MAIL_FUNCTIONS
         functions = ["xrtSmtp" + row[0] for row in session.methods()]
         exports = functions + ["__xrtSmtp" + str(i) for i in range(24)]
 
@@ -112,6 +113,7 @@ class SessionMapping(unittest.TestCase):
         self.assertEqual(dependencies["linkDependencies"]["xmail"], sorted(peers))
         self.assertEqual(len(info["internal"]), 24)
         for altered in (peers | {"__xrtMailTransportOpen"}, peers - {"xrtMailComposeWrite"},
+                        peers | {mail_peers(self.locked)["__xrtMailTransportRead"]},
                         peers | {"xl6MailPeer_stale_TransportSend"}):
             with self.assertRaises(ValueError):
                 provider(altered, session.RESIDENT, exports)
