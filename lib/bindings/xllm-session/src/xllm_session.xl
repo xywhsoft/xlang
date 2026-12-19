@@ -612,7 +612,7 @@ export extern "xllm_run_summary*" class RunSummary @header("xlang_xllm_session_d
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
-export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SessionPolicy")
+export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SessionPolicy") @scope("uint8_t")
     native point handle
     static extern "xllmSessionStateName" @header("xlang_xllm_session.h") @no_raise @c_result("cstring") func stateName(c_uint state) as string
     static extern "xllmSessionComputeSafetyReserve" @header("xlang_xllm_session.h") @no_raise func computeSafetyReserve(uint64 contextWindowTokens) as uint64

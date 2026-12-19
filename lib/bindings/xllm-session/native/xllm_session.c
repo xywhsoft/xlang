@@ -174,7 +174,8 @@ xllm_result xl6SessionNativeRunEvents(xllm_session* writer, const XL6SessionRunI
         policy.pUserData = (void*)input;
     }
     bool manual = writer->pActiveCompaction != NULL;
-    xllm_result result = xllmSessionRunWithTools(writer, input->prompt, &executor, callbacks, &policy, summary, issue);
+    const xllm_executor* active = input->list || input->execute ? &executor : input->nativeExecutor;
+    xllm_result result = xllmSessionRunWithTools(writer, input->prompt, active, callbacks, &policy, summary, issue);
     if (state.content) xrtFree(state.content);
     if (state.image) xrtFree((void*)state.image);
     finishAutomatic(writer, manual);

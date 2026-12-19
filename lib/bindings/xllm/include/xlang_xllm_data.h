@@ -236,6 +236,9 @@ typedef struct XL6XllmClient {
     size_t references;
     XL6XllmHooks* hooks;
     XL6XllmOperation* active;
+    /* Managed only by the creator thread. While a native worker uses this
+     * client no language hook may be installed on it. */
+    size_t workerReaders;
 } XL6XllmClient;
 
 typedef struct XL6XllmCall {

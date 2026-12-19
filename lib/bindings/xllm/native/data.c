@@ -259,7 +259,8 @@ static bool beginRequest(void* raw, void* storage)
     }
     for (const XL6XllmRequestLoan* item = owner->loans; item; item = item->next) {
         XL6_ForeignViewCallV1 call = {0};
-        if (!xl6ForeignViewCallBeginV1(item->writer, &call, NULL, 0)) return false;
+        uint8_t writerScope = 0;
+        if (!xl6ForeignViewCallBeginV1(item->writer, &call, &writerScope, sizeof(writerScope))) return false;
         bool valid = *item->generation == item->expectedGeneration && *item->turn == item->expectedTurn &&
                      *item->entries == item->expectedEntries;
         if (!xl6ForeignViewCallEndV1(&call)) return false;
@@ -444,6 +445,10 @@ bool xl6XllmRequestSetHooks(xllm_request* request, const xllm_hooks* hooks, cons
 
 bool xl6XllmClientSetHooks(XL6XllmClient* client, const xllm_hooks* hooks, const XL6XllmCallbackOwner* owner)
 {
+    if (client->workerReaders) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
     size_t count = client->references;
     XL6XllmHooks* old = client->hooks;
     XL6XllmHooks* next = owner ? newHooks(hooks, owner, count) : NULL;

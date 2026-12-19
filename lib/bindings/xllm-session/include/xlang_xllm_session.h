@@ -31,6 +31,9 @@ typedef struct XL6SessionRunInput {
     void* executeData;
     bool (*guard)(void*, xllm_session*, uint32_t, const xllm_response*, size_t);
     void* guardData;
+    /* Native executors can own their own result buffers and batch calls.
+     * Only valid when the language list/execute pair is absent. */
+    const xllm_executor* nativeExecutor;
 } XL6SessionRunInput;
 
 xllm_result xl6SessionNativeRunEvents(xllm_session* writer, const XL6SessionRunInput* input,

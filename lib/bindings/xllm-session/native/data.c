@@ -280,10 +280,37 @@ static bool destroyConfig(void* raw)
     return true;
 }
 
+/* Avoid reading mutable writer state, including bInHook, until the
+ * worker has released the single-writer loan. */
+static bool sessionAvailable(void* raw)
+{
+    if (!xl6SessionWorkerActive(raw)) return true;
+    xrtSetErrorKind(XERR_STATE);
+    return false;
+}
+
+static bool sessionClose(void* raw)
+{
+    return sessionAvailable(raw) && xl6SessionCanClose(raw);
+}
+
+static bool beginSessionCall(void* raw, void* storage)
+{
+    (void)storage;
+    return sessionAvailable(raw);
+}
+
+static bool endSessionCall(void* storage)
+{
+    (void)storage;
+    return true;
+}
+
 const XL6_ForeignViewDescriptorV1 xl6SessionPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xllm-session.session", .watchAlignment = 1, .callAlignment = 1,
-    .TraceRaw = traceSession, .RequestClose = xl6SessionCanClose,
+    .callBytes = 1, .CallBegin = beginSessionCall, .CallEnd = endSessionCall,
+    .TraceRaw = traceSession, .RequestClose = sessionClose,
     .Destroy = destroySession, .DestroyUnadopted = destroySession
 };
 

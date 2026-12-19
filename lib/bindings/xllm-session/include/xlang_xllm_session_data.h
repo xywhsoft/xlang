@@ -7,6 +7,16 @@
 #include <string.h>
 
 extern const XL6_ForeignViewDescriptorV1 xl6SessionPolicy;
+
+/* The provider stores binding-only driver ownership in pTestCallData when
+ * no test callback is installed. A worker leaves the native pClient alone.
+ * A marker has no native client and is never a language-owned client. */
+static inline bool xl6SessionWorkerActive(const xllm_session* writer)
+{
+    XL6SessionDriver driver = xl6SessionGetDriver(writer);
+    return !driver.test && driver.client && !driver.client->native;
+}
+
 extern const XL6_ForeignViewDescriptorV1 xl6SnapshotPolicy;
 int xl6SnapshotCopyConfig(const xllm_session_snapshot*, xllm_session_config*, bool*);
 extern const XL6_ForeignViewDescriptorV1 xl6SessionConfigPolicy;
@@ -525,7 +535,8 @@ static inline int xl6SessionBuildRequestView(XL6_ForeignView* writer, xllm_reque
 {
     XL6_ForeignViewCallV1 call = {0};
     *built = false;
-    if (!xl6ForeignViewCallBeginV1(writer, &call, NULL, 0)) return 0;
+    uint8_t writerScope = 0;
+    if (!xl6ForeignViewCallBeginV1(writer, &call, &writerScope, sizeof(writerScope))) return 0;
     const xllm_session* session = call.raw;
     const uint64_t* turn = NULL;
     const size_t* entries = NULL;

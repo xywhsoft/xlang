@@ -1392,7 +1392,7 @@ def session_records(table, expected):
         'extern "tLastUsage" @c_field get lastUsage() as xllm.Usage',
         'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
         'end',
-        f'export extern "xllm_session*" class Session {header} @lifetime("owned") @policy("xl6SessionPolicy")',
+        f'export extern "xllm_session*" class Session {header} @lifetime("owned") @policy("xl6SessionPolicy") @scope("uint8_t")',
         'native point handle',
     ])
 
