@@ -49,7 +49,7 @@ New-Item -ItemType Directory -Force build\eco\example
 | SDK 相对目录 | 用途 |
 | --- | --- |
 | `extlibs/` | 原有本机扩展和交付源包 |
-| `toolchains/targets/<target>/extlibs/` | 优先匹配的平台实现，含 XGE、XUI 和内部原生包 |
+| `toolchains/targets/<target>/extlibs/` | 优先匹配的平台实现，含 XGE、XUI、FreeType、YAML 和内部原生包 |
 | `toolchains/packages/common/` | 已锁定的可移植源码、支持头文件、缺失实现说明 |
 
 Clang 先查目标目录，再查公共目录。跨目标查找止于此，不会把宿主的 DLL 带入其他目标。Windows 本机 Clang 保留宿主兼容路径。显式 `--extlibs` 使用隔离目录。原生 TCC 保留本机解析方式。
@@ -115,6 +115,60 @@ python tools/eco_packages.py install --source build/eco3/offline --sdk build/eco
 ```
 
 安装时重算依赖闭包并检查摘要。仅在有意更新已有组时传 `--update`。本地改动、循环、版本冲突、来源漂移或私有依赖缺失会阻止替换。维护者用 `lock` 生成候选锁后应审查差异和许可证，再执行矩阵。子集导出自带独立锁文件。
+
+### FreeType 与 YAML 原生扩展
+
+[第四轮](../dev/release-materials/provenance/xlang-ecosystem-native-20261220.json)给三个目标各提供两份独立原生库。每一份包含相同的 xlang 接口、匹配的头文件、对应目标的动态库和许可材料。它们放在 `toolchains/targets/<target>/extlibs`，与 78 个共享包分开校验。
+
+| 包 | xlang 包版本 | 原生实现 | 验收样例 |
+| --- | --- | --- | --- |
+| `freetype` | 2.21.0 | FreeType 2.15.0 | [拉丁与汉字字体回退](../lib/bindings/freetype/test/fallback.xl) |
+| `yaml` | 2.17.0 | libfyaml 0.9.6 | [中文配置与往返](../test/eco/configuration.xl) |
+
+对已有工程，在 `app.xlp` 所在目录运行以下命令。`$xl` 设为 SDK 中 `xl.exe` 的绝对路径。先确认本地原生包来源，再允许安装。
+
+```powershell
+& $xl pm add yaml --project app.xlp --source sdk --target win_x64 --allow-native
+& $xl pm add freetype --project app.xlp --source sdk --target win_x64 --allow-native
+& $xl pm restore --project app.xlp --target linux_x64 --offline --allow-native
+& $xl pm restore --project app.xlp --target android_arm64 --offline --allow-native
+& $xl check app.xlp --cc clang --target android_arm64
+```
+
+没有配套 SDK 原生包时，把 `build/eco4/sets/freetype.xlset`、`build/eco4/sets/yaml.xlset` 复制到工程目录，分别用 `xl pm add freetype.xlset --project app.xlp --allow-native` 和 `xl pm add yaml.xlset --project app.xlp --allow-native` 安装，然后按目标离线恢复。每个文件覆盖三种目标。
+
+直接运行单文件时，Clang 自动优先选取对应目标版本。本机 TCC 仍保留原有宿主版本。要用新接口，请通过工程安装，或者像下面这样从仓库根目录指定 Windows 目标目录。
+
+```powershell
+& $xl run lib/bindings/freetype/test/fallback.xl --extlibs release/win_x64/toolchains/targets/win_x64/extlibs
+& $xl build test/eco/configuration.xl --cc clang --target linux_x64 -O0 -o build/eco/example/configuration
+```
+
+部署桌面程序时一同分发构建计划 `links` 列出的包动态库和许可。Windows 将 DLL 放在 EXE 旁。Linux 让加载器能找到同版本的 `.so`，例如在独立的测试目录里执行 `LD_LIBRARY_PATH="$PWD" ./configuration`。Android 用 `build_android_apk.py` 收集依赖。已验证 API 24 的调试 APK 含 `libmain.so`、`libxlang_freetype.so`、`libxlang_yaml.so`，尚未上设备运行。
+
+`freetype.fontDirectories()` 返回候选目录，`findFont` 按单个文件名非递归查找。`selectFace(faces, scalar)` 按传入顺序选择第一张覆盖该 Unicode 码点的字体，没有匹配时返回 null。字体由调用者持有并关闭。应用若要求跨设备一致，应随应用提供有分发许可的字体。逐码点回退未处理组合字符、复杂文字塑形或双向排版。
+
+### 离线安装与复验原生组
+
+使用 `build/eco4/xlang-native-font-yaml-20261220.zip` 给其他 SDK 增加原生组。下例从仓库根目录运行。安装默认对照[仓库锁文件](../dev/extlibs/native.lock.json)，会拒绝覆盖不同内容的现有包。已有匹配版本可重复安装，其他目标扩展保持原样。
+
+```powershell
+Expand-Archive -LiteralPath build/eco4/xlang-native-font-yaml-20261220.zip -DestinationPath build/eco4/offline
+python tools/eco_native.py verify --source build/eco4/offline
+python tools/eco_native.py --sdk release/win_x64 install --source build/eco4/offline
+python tools/eco_native.py verify
+python tools/eco_inventory.py --probe installed --output build/eco4/installed.json
+python tools/check_eco_native.py --out build/eco4/acceptance --inventory build/eco4/installed.json --vm build/dap/linux
+```
+
+`--vm` 需要本地 Debian 12 与 QEMU 验收环境。没有该环境时省略此参数，Linux 只记录链接。输出目录须为新目录。本轮单独验证这两个原生包，两组均在 Windows TCC、Windows Clang 和 Debian 12 实际运行通过，在 Android ARM64 链接通过。下文 13 组公共包、标准库和宿主测试的运行记录来自第三轮。
+
+维护者可在 Windows x64 上用 Python 3.12 或更新版本和 SDK 自带的交叉工具链重建。首次按固定摘要获取上游源码，已有缓存可去掉 `--download`。构建产生候选锁，分发前应独立比对仓库锁，核对版本、许可和行为测试。以下命令不改动已安装的包。
+
+```powershell
+python tools/eco_native.py build --cache build/eco4/cache --download --output build/eco4/new
+python tools/eco_native.py verify --source build/eco4/new
+```
 
 ### 给同一份接口提供多个平台实现
 
@@ -200,8 +254,8 @@ python ide/tools/check_lsp_preprocessor.py
 
 L1 为导入检查，L2 为编译，L3 为链接，L4 为运行，L5 为列明的行为通过。组合测试只证明用例中的行为。网络组使用 TCP 回环，报文和服务组使用离线数据。未验证外部服务、真实网络环境或 Android 设备运行。仪表盘下方的扩展表单独显示导入结果。标准库用例覆盖 UTF-8 偏移与非法序列、内嵌零字节、JSON 与 XLON 往返、位宽与字节序、闰年与单调时钟、内存挂载、中文路径、文件移动、异步原子写入、限量读取和清理。
 
-- 清单包含 213 个对外包、6 个内部包。Linux 和 Android 各有 80 个通过导入检查，含 78 个共享包及 XGE 和 XUI。其余公开包中，127 个未安装、6 个明确不支持。另有 6 个内部包未单独探测。标准库登记含重载、常量及生成片段，不能直接换算成 API 支持率。
+- 清单包含 213 个对外包、6 个内部包。Linux 和 Android 各有 82 个通过导入检查，含 78 个共享包、XGE、XUI、FreeType 和 YAML。其余公开包中，127 个未安装，4 个明确不支持。另有 6 个内部包未单独探测。标准库登记含重载、常量及生成片段，不能直接换算成 API 支持率。
 - Windows 默认 TCC 有 205 个通过，未安装 4 个新包。`xge_shape_ex`、`xhttp.body_file`、`xhttp.client` 和旧 `xws` 未通过。显式选择公共目录时 78 个公开包均可导入。Windows Clang 有 209 个通过，未通过的为 `xge3d`、`xge_shape_ex`、`xhttp.body_file` 和 `xhttp.client`。
 - `--require-zip-globals` 额外要求宿主 Clang 通过包内原始全局对象用例。当前 Windows 上该用例打印成功后仍以 1 退出，属于[已登记的原生对象退役问题](../dev/extlib_blockers/global_native_class_aot_fini.md)。需要全局 ZIP 对象的版本应使用这条检查阻止发布。
 - 真机验收应使用可重复安装的调试签名，验证首次启动、资源路径、旋转、暂停、恢复、杀进程后重启、升级保留存档、权限拒绝和缺少服务的行为。APK 生成及静态检查不能代替设备端证据。
-- Windows COM 与 UI Automation 仍限定 Windows。当前 SDK 尚未为 Linux 和 Android 交付剪贴板、libyaml、FreeType 等实现。网络、图形交互以及标准库其余未审计项继续逐项登记。
+- Windows COM 与 UI Automation 仍限定 Windows。独立的 `clipboard` 扩展仍缺少 Linux 和 Android 实现。网络、图形交互以及标准库其余未审计项继续逐项登记。

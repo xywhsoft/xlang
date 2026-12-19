@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-20",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localCrossPlatformEcosystemNative": {
+    "date": "2026-12-20",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/xlang-ecosystem-native-20261220.json",
+    "provenanceSha256": "22808de27279b80871758c54c0e5a837b9803ae9a70191cf829c21aeaac6ffe3",
+    "externalPublishPerformed": false
+  },
   "localCrossPlatformEcosystemNetwork": {
     "date": "2026-12-20",
     "configuration": "Release",

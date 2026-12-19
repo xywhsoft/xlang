@@ -1,0 +1,696 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "configuration": "Release",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "scope": "Target-specific YAML configuration and FreeType font packages for Windows x64, Linux x64 and Android ARM64 API 24",
+  "sourceRevisions": {
+    "builder": "e77704507d379c92b70f39aabb1b9e5d55c14466",
+    "gate": "a049e0527073fb5cb24568883cafaa462a42dfab",
+    "bridge": "9a3ff615dc216a7d7c13f20280dc4beea1514b48",
+    "fonts": "0a4e627f549708c214cc3888a4c9b1e8fc421109"
+  },
+  "bindings": {
+    "freetype": "348612261175d5a2c867a0f29e3f161ec58b6a4d1b1bfe5f0cadd4ca166bbaf3",
+    "yaml": "59ef4e0513dacd886a9b51db0d287b61d24f3619092f807519b0e075b973084a"
+  },
+  "nativeSdk": {
+    "lock": "dev/extlibs/native.lock.json",
+    "sha256": "2ae21e1035073576828a35a835b18b606095552c84bc1bb76aedbf36b9c5cf35",
+    "upstream": {
+      "freetype": {
+        "sha256": "87c7f1f8699b91e89f773f7dcfa505b044e1dae67f62a55d4e29c3afdcac4fb8",
+        "version": "2.15.0"
+      },
+      "yaml": {
+        "sha256": "2d016379a69f6cf6beaf06d12bcefe1ad1784bab28fbb41a6fa8d49d25f1bc0a",
+        "version": "0.9.6"
+      }
+    },
+    "triples": {
+      "win_x64": "x86_64-w64-windows-gnu",
+      "linux_x64": "x86_64-linux-gnu",
+      "android_arm64": "aarch64-linux-android24"
+    },
+    "nativePackages": 6,
+    "deterministicRebuild": true,
+    "zipEntries": 691,
+    "zipMatchesCandidate": true,
+    "repeatedOfflineInstall": true
+  },
+  "artifacts": {
+    "build/eco4/sets/freetype.xlset": {
+      "bytes": 7505730,
+      "sha256": "75f065a464e1058f7aa74bfcbac1d0f0fc5381414f8038d9d52f6ba05e0a1093"
+    },
+    "build/eco4/sets/yaml.xlset": {
+      "bytes": 3835996,
+      "sha256": "1fceb9d35ffd348437bd254942db1fc6a1be721ca174d1aba54747b07b52cda7"
+    },
+    "build/eco4/xlang-font-yaml-api24-debug.apk": {
+      "bytes": 2978304,
+      "sha256": "aa2b22c019c2e839a314e8ccfdddb44e5b950b2df11aecc19564e43d48b44c5a"
+    },
+    "build/eco4/xlang-native-font-yaml-20261220.zip": {
+      "bytes": 4012538,
+      "sha256": "5ad4a7be532ade0228f3ed0694a261fd6bae30a200b6614b80da8747e0c5b346"
+    },
+    "release/win_x64/toolchains/targets/android_arm64/extlibs/freetype/native/libxlang_freetype.so": {
+      "bytes": 832424,
+      "sha256": "0eaa689de41ca2945529115fb2189c47b47538f6c7351dbef0b1b346d8fd9933"
+    },
+    "release/win_x64/toolchains/targets/android_arm64/extlibs/freetype/xlang.package.json": {
+      "bytes": 1378,
+      "sha256": "a610f7be69f3056eb7a5cb0a4e6b558b06ace7eff85840f5edfbf787bff27861"
+    },
+    "release/win_x64/toolchains/targets/android_arm64/extlibs/yaml/native/libxlang_yaml.so": {
+      "bytes": 725512,
+      "sha256": "f5af76d60888cf4a369957b86b2d6d8314ba57b6f7065aa6bac704df61cb2d1e"
+    },
+    "release/win_x64/toolchains/targets/android_arm64/extlibs/yaml/xlang.package.json": {
+      "bytes": 940,
+      "sha256": "7752a8bd26633a683ca355a9bed6727a3539c038bcaad6d8c0fcdcca21b1a106"
+    },
+    "release/win_x64/toolchains/targets/linux_x64/extlibs/freetype/native/libxlang_freetype.so": {
+      "bytes": 888568,
+      "sha256": "ba4ddb12deb883a632cd932f1cfc56c0bb57dfdbe5c6b216ee86329853a0051d"
+    },
+    "release/win_x64/toolchains/targets/linux_x64/extlibs/freetype/xlang.package.json": {
+      "bytes": 1374,
+      "sha256": "41106bcdd2d7dbf80f3240364ac89503a54238ec1d463edd108c5d53257371cf"
+    },
+    "release/win_x64/toolchains/targets/linux_x64/extlibs/yaml/native/libxlang_yaml.so": {
+      "bytes": 756984,
+      "sha256": "fbd9a9f562b89cb93960964b05be36ff98d3ce5d39496dc009a0d478b987e3ef"
+    },
+    "release/win_x64/toolchains/targets/linux_x64/extlibs/yaml/xlang.package.json": {
+      "bytes": 936,
+      "sha256": "ec6255921b95589123df985c31c678e41306320c8a5b28d9de3f8b9973668718"
+    },
+    "release/win_x64/toolchains/targets/win_x64/extlibs/freetype/native/xlang_freetype.dll": {
+      "bytes": 785408,
+      "sha256": "326f00ffa38f6ab4c8cb3dd65c73dc824500b07a008af03dfed21a98e6897c99"
+    },
+    "release/win_x64/toolchains/targets/win_x64/extlibs/freetype/xlang.package.json": {
+      "bytes": 1331,
+      "sha256": "d9a1d330a6f3f97f368365d0ce4d56a6b8e815faf9e1aae480f59c32b72b11ee"
+    },
+    "release/win_x64/toolchains/targets/win_x64/extlibs/yaml/native/xlang_yaml.dll": {
+      "bytes": 692224,
+      "sha256": "98e6fc36bf55e84cb50178bb80de06f266c385ff2656ff51c8b9a30e34fa1dc8"
+    },
+    "release/win_x64/toolchains/targets/win_x64/extlibs/yaml/xlang.package.json": {
+      "bytes": 897,
+      "sha256": "b31a116db67e6840ffee5a258a27c8dceaad377a0cb440f2a71d1780c2deb14e"
+    }
+  },
+  "localEvidence": {
+    "build/eco4/after.json": {
+      "bytes": 361,
+      "sha256": "5ae6af02d17a0a5d407b088d640c9f838929e4edf84242ba4d17b989e0ce96db"
+    },
+    "build/eco4/apk.log": {
+      "bytes": 566,
+      "sha256": "b272a5c9c9b2fa09fe8672f5c0866255c8fe5d0faa887496623232542510deaf"
+    },
+    "build/eco4/before.json": {
+      "bytes": 361,
+      "sha256": "136e275e92c5a6909157a505b6fb21e5fd39b502aa334041a0c82191b798dfe5"
+    },
+    "build/eco4/budget.json": {
+      "bytes": 228,
+      "sha256": "3c70bb33e5b9cf7222a76a718d1572c5f72cff5d5354f1391332b7f13ae604c6"
+    },
+    "build/eco4/consent-freetype.log": {
+      "bytes": 106,
+      "sha256": "d65e39323c4c1e5997dae0ed02e4b1a444307a4088ffcf7b635fa460d5a6b0fb"
+    },
+    "build/eco4/consent-yaml.log": {
+      "bytes": 102,
+      "sha256": "a9bd99d431c42394aeaf9953e7ef233bfa4b62035912de6926901ded027745ba"
+    },
+    "build/eco4/diagnostics.json": {
+      "bytes": 85,
+      "sha256": "a0509d6d3e2c8e708595732463fec414bc9b451fa6995ab09e4b64d83ac4de3e"
+    },
+    "build/eco4/final-gate/dashboard.html": {
+      "bytes": 948865,
+      "sha256": "e84435bab56c265f490d734db0fe98718526dbe83470f8627383def111beea61"
+    },
+    "build/eco4/final-gate/gate.json": {
+      "bytes": 6549,
+      "sha256": "2bfe2dee75c10de3520b4e3152cc8cc3fdb9d41aff0d0c8a4a78741f8eac58c3"
+    },
+    "build/eco4/final-gate/linux_x64/freetype/guest/serial-0.log": {
+      "bytes": 77,
+      "sha256": "32eafed40311757db906f5d6ebdf6986eb6f2132b87fb7c7a101eda219f05335"
+    },
+    "build/eco4/final-gate/linux_x64/yaml/guest/serial-0.log": {
+      "bytes": 75,
+      "sha256": "3f06bb4a6ff0150c7fc3777b14116e861641317963317a377c0bcde9cc4e9031"
+    },
+    "build/eco4/final-gate.log": {
+      "bytes": 286,
+      "sha256": "4ee6e3d1bc96f58896690a6afe13decd25d883fb16bee88a911f00acd0cafba5"
+    },
+    "build/eco4/final-inventory.json": {
+      "bytes": 2023420,
+      "sha256": "5336ee7f746fa4a0d7ad507c6abf4d6ec8c4d5b4a7f8e082c0210ffdf59537a8"
+    },
+    "build/eco4/final-pm/results.json": {
+      "bytes": 972,
+      "sha256": "6a4c3e8e3089a6bb73eaf51139e27f5598502333a845af781d594afed8efbd3f"
+    },
+    "build/eco4/final-pm/sdk-install-android_arm64.log": {
+      "bytes": 2430,
+      "sha256": "01c4f6f0509126b0149a8778038b16d85a7392fb4c7503475013827ca00354fb"
+    },
+    "build/eco4/final-pm/sdk-install-check-android_arm64.log": {
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "build/eco4/final-pm/sdk-install-check-linux_x64.log": {
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "build/eco4/final-pm/sdk-install-check-win_x64.log": {
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "build/eco4/final-pm/sdk-install-linux_x64.log": {
+      "bytes": 2430,
+      "sha256": "01c4f6f0509126b0149a8778038b16d85a7392fb4c7503475013827ca00354fb"
+    },
+    "build/eco4/final-pm/sdk-install-run.log": {
+      "bytes": 17,
+      "sha256": "b177c402ad3e6f4593366b6dc6555c171ec1f6aae15e9753ef527d29f978ad30"
+    },
+    "build/eco4/final-pm/sdk-install-win_x64.log": {
+      "bytes": 2430,
+      "sha256": "01c4f6f0509126b0149a8778038b16d85a7392fb4c7503475013827ca00354fb"
+    },
+    "build/eco4/final-pm/sets-android_arm64.log": {
+      "bytes": 2976,
+      "sha256": "51d818650175d99893fdb1095d1244e0c656b0df3450b032c1f8e041170f0896"
+    },
+    "build/eco4/final-pm/sets-check-android_arm64.log": {
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "build/eco4/final-pm/sets-check-linux_x64.log": {
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "build/eco4/final-pm/sets-check-win_x64.log": {
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "build/eco4/final-pm/sets-linux_x64.log": {
+      "bytes": 2976,
+      "sha256": "51d818650175d99893fdb1095d1244e0c656b0df3450b032c1f8e041170f0896"
+    },
+    "build/eco4/final-pm/sets-run.log": {
+      "bytes": 17,
+      "sha256": "b177c402ad3e6f4593366b6dc6555c171ec1f6aae15e9753ef527d29f978ad30"
+    },
+    "build/eco4/final-pm/sets-win_x64.log": {
+      "bytes": 2976,
+      "sha256": "51d818650175d99893fdb1095d1244e0c656b0df3450b032c1f8e041170f0896"
+    },
+    "build/eco4/gate/dashboard.html": {
+      "bytes": 948865,
+      "sha256": "e84435bab56c265f490d734db0fe98718526dbe83470f8627383def111beea61"
+    },
+    "build/eco4/gate/gate.json": {
+      "bytes": 6549,
+      "sha256": "d9093aee0a7a3b0fa48a3afda6aea50d3ba564c60313592d0e1d7ec05d318e75"
+    },
+    "build/eco4/gate/linux_x64/freetype/guest/serial-0.log": {
+      "bytes": 77,
+      "sha256": "c1a86f0a3173204a8568973dc562694e50e2fe5cefc3c24801790d730e2d5a38"
+    },
+    "build/eco4/gate/linux_x64/yaml/guest/serial-0.log": {
+      "bytes": 75,
+      "sha256": "c694329779ae5dbe7195e36b54d04363a85cca80bef49cf5526f333591b2fc1b"
+    },
+    "build/eco4/gate.log": {
+      "bytes": 286,
+      "sha256": "edd244d4ea4bce891682554356f23c099bbb31ef45042e777129b567c05f3f87"
+    },
+    "build/eco4/inventory.json": {
+      "bytes": 2023420,
+      "sha256": "63958b05dda5d3af58355ffe88bfce840d2b29f5982d39a8ff1cbd99e3a806cb"
+    },
+    "build/eco4/native-build.log": {
+      "bytes": 516,
+      "sha256": "9b09c172ebb6f2d019adfb6ba4921b8957fa95d2d4012c4ac7acefc08b4a87c1"
+    },
+    "build/eco4/native.xl": {
+      "bytes": 2175,
+      "sha256": "4e71beb7951f9b873e186a6b669d85fff29a07efda6c873c94fadc3d27f3727c"
+    },
+    "build/eco4/observed-final.json": {
+      "bytes": 332,
+      "sha256": "f7649440a22dbef01834d1898e2a5a45b30677a4f88abc47f1e0bbf9ebd3c616"
+    },
+    "build/eco4/pack-freetype.log": {
+      "bytes": 500,
+      "sha256": "f89fe9426cbb28bd9b0b8ffc733f8be6e0db555c61dc14cb36412b6de75337b4"
+    },
+    "build/eco4/pack-yaml.log": {
+      "bytes": 492,
+      "sha256": "7da34365cb7a8bf51eb372595d21884f3f7de6c328119ecb038cc72a25bb3df7"
+    },
+    "build/eco4/rebuild.log": {
+      "bytes": 516,
+      "sha256": "9b09c172ebb6f2d019adfb6ba4921b8957fa95d2d4012c4ac7acefc08b4a87c1"
+    },
+    "build/eco4/sdk-install/app.xlp.lock.json": {
+      "bytes": 2430,
+      "sha256": "01c4f6f0509126b0149a8778038b16d85a7392fb4c7503475013827ca00354fb"
+    },
+    "build/eco4/sdk-run.log": {
+      "bytes": 17,
+      "sha256": "b177c402ad3e6f4593366b6dc6555c171ec1f6aae15e9753ef527d29f978ad30"
+    },
+    "build/eco4/setrun.log": {
+      "bytes": 17,
+      "sha256": "b177c402ad3e6f4593366b6dc6555c171ec1f6aae15e9753ef527d29f978ad30"
+    },
+    "build/eco4/sets/app.xlp.lock.json": {
+      "bytes": 2976,
+      "sha256": "51d818650175d99893fdb1095d1244e0c656b0df3450b032c1f8e041170f0896"
+    },
+    "build/eco4/system-font.log": {
+      "bytes": 41,
+      "sha256": "66a2f1b839b1d736894801c0ab7646920d4193f4f25c1d5d3e458eb767fbb7e7"
+    },
+    "build/eco4/system.xl": {
+      "bytes": 948,
+      "sha256": "358a0a90a4acd497c0228f82821bda6f2d5f561c8c20e0ea95b63c2c250b9eae"
+    },
+    "build/eco4/unit.log": {
+      "bytes": 218,
+      "sha256": "6a281ff672bc1dd75669a3b56067851c3a8a644a5bba9a1e3d6426873963c00f"
+    }
+  },
+  "inventory": {
+    "public": 213,
+    "private": 6,
+    "stdlibEntries": 4866,
+    "publicImportChecks": {
+      "native": {
+        "L1": 205,
+        "failed": 4,
+        "missing": 4
+      },
+      "commonTcc": {
+        "untested": 135,
+        "L1": 78
+      },
+      "win_x64": {
+        "L1": 209,
+        "failed": 4
+      },
+      "linux_x64": {
+        "missing": 127,
+        "L1": 82,
+        "unsupported": 4
+      },
+      "android_arm64": {
+        "missing": 127,
+        "L1": 82,
+        "unsupported": 4
+      }
+    }
+  },
+  "checks": {
+    "unitTests": 17,
+    "diagnostics": {
+      "android_arm64": "passed",
+      "linux_x64": "passed",
+      "win_x64": "passed"
+    },
+    "realFontRun": "Windows TCC. Arial lacks U+4E2D. Microsoft YaHei fallback rendered a 22x22 grayscale bitmap at 24 pixels.",
+    "androidApk": {
+      "api": 24,
+      "abi": "arm64-v8a",
+      "libraries": [
+        "lib/arm64-v8a/libmain.so",
+        "lib/arm64-v8a/libxlang_freetype.so",
+        "lib/arm64-v8a/libxlang_yaml.so"
+      ],
+      "signatures": [
+        "v2",
+        "v3"
+      ],
+      "verifiedAgainstSdk": true,
+      "deviceTest": false
+    },
+    "packageSources": [
+      "SDK and local .xlset packages"
+    ],
+    "deniedWithoutConsent": [
+      "freetype",
+      "yaml"
+    ],
+    "lockedOfflineRestore": {
+      "sdk-install": {
+        "android_arm64": "passed",
+        "linux_x64": "passed",
+        "win_x64": "passed"
+      },
+      "sets": {
+        "android_arm64": "passed",
+        "linux_x64": "passed",
+        "win_x64": "passed"
+      }
+    },
+    "nativeRun": "Both installed projects ran the combined test on Windows TCC",
+    "repositoryPackMiB": 228.55
+  },
+  "compilerBefore": {
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xl.exe": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+    "xlc.dll": "a45d262c6701abeb3814fc26389e057ac07ca95f31d1250ae6b8d6236c702098"
+  },
+  "compilerAfter": {
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "a45d262c6701abeb3814fc26389e057ac07ca95f31d1250ae6b8d6236c702098",
+    "xlpm.exe": "1a9d7cd98b3ff8771c9bc95b4caeb75dcef140b1e1ec8ff10626029c895fbc0b"
+  },
+  "gates": {
+    "gate": {
+      "date": "2026-12-20",
+      "format": "xlang-native-gate-1",
+      "groups": {
+        "freetype": [
+          "freetype"
+        ],
+        "yaml": [
+          "yaml"
+        ]
+      },
+      "host": "Windows-10-10.0.19045-SP0",
+      "identity": {
+        "compiler": {
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xl.exe": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+          "xlc.dll": "a45d262c6701abeb3814fc26389e057ac07ca95f31d1250ae6b8d6236c702098"
+        },
+        "manifests": "c4ffb6e76c9df36da05072168bd2ae253343088701cc08e95916744abf9bde37"
+      },
+      "lock": "2ae21e1035073576828a35a835b18b606095552c84bc1bb76aedbf36b9c5cf35",
+      "matrix": [
+        {
+          "backend": "tcc",
+          "target": "win_x64",
+          "tests": {
+            "freetype": {
+              "behavior": "FONT_FALLBACK_OK",
+              "environment": "Windows-10-10.0.19045-SP0",
+              "level": "L5",
+              "packages": "win_x64/extlibs",
+              "source": "b4382c1bf5f59adb57ef62092eb19aa6e9e8427f6b7e3fa575411d08c34fbc88"
+            },
+            "yaml": {
+              "behavior": "YAML_CONFIG_OK",
+              "environment": "Windows-10-10.0.19045-SP0",
+              "level": "L5",
+              "packages": "win_x64/extlibs",
+              "source": "ddc4f65e925f7add05bed63e278d61a337f930dc51bd03ed4ef52b9679051f60"
+            }
+          }
+        },
+        {
+          "backend": "clang",
+          "target": "win_x64",
+          "tests": {
+            "freetype": {
+              "artifact": "2e970f5a9714b80ecf1a4528ed05fa03b64b7d26f31d9f0193725ba75e2c550f",
+              "behavior": "FONT_FALLBACK_OK",
+              "environment": "Windows-10-10.0.19045-SP0",
+              "level": "L5",
+              "native": "326f00ffa38f6ab4c8cb3dd65c73dc824500b07a008af03dfed21a98e6897c99",
+              "plan": "c954b4305310e0bb69ca9c87dca054d011156ce2b83d549c1e5254a39fe9ac03",
+              "source": "b4382c1bf5f59adb57ef62092eb19aa6e9e8427f6b7e3fa575411d08c34fbc88",
+              "triple": "x86_64-w64-windows-gnu"
+            },
+            "yaml": {
+              "artifact": "d84af2d2458ea74ffc8ace905f1945e74195a2dfd07854f240e302ad3e34e228",
+              "behavior": "YAML_CONFIG_OK",
+              "environment": "Windows-10-10.0.19045-SP0",
+              "level": "L5",
+              "native": "98e6fc36bf55e84cb50178bb80de06f266c385ff2656ff51c8b9a30e34fa1dc8",
+              "plan": "02803a8278390aa7712a6d5212aa7e69daf32d71a28c5a6e26907db27385e4dd",
+              "source": "ddc4f65e925f7add05bed63e278d61a337f930dc51bd03ed4ef52b9679051f60",
+              "triple": "x86_64-w64-windows-gnu"
+            }
+          }
+        },
+        {
+          "backend": "clang",
+          "target": "linux_x64",
+          "tests": {
+            "freetype": {
+              "artifact": "e6d65d07f0ae47a5e936c01b7cfa33c90bb4a47a3b96978aae27d3dc5c71fdde",
+              "behavior": "FONT_FALLBACK_OK",
+              "environment": "Debian amd64 / QEMU TCG",
+              "guest": {
+                "artifact": "e6d65d07f0ae47a5e936c01b7cfa33c90bb4a47a3b96978aae27d3dc5c71fdde",
+                "behavior": "FONT_FALLBACK_OK",
+                "environment": "Debian amd64 / QEMU TCG",
+                "guest": {
+                  "initrd.gz": "cb24a28a5ba13dfb22e6e75bdd8ab997dbdee6e3ec6c1102f6c7f93044bd817d",
+                  "linux": "d8808aa4ca188560da1e6d749dcb930c87a5fd8b11ebff1f3fa6d728af35203d",
+                  "user.gz": "681d3aa21fe5f15632a33a2b71c6823b253e8d612ad3a5a726a9890edfcd3895"
+                },
+                "library": {
+                  "libxlang_freetype.so": "ba4ddb12deb883a632cd932f1cfc56c0bb57dfdbe5c6b216ee86329853a0051d"
+                },
+                "log": "c1a86f0a3173204a8568973dc562694e50e2fe5cefc3c24801790d730e2d5a38",
+                "network": false,
+                "ran": true,
+                "target": "linux_x64"
+              },
+              "level": "L5",
+              "native": "ba4ddb12deb883a632cd932f1cfc56c0bb57dfdbe5c6b216ee86329853a0051d",
+              "plan": "73e63c3bd263835b6ee234b4ad27b9e7a5a595b32b9c9e1e90267dc3fa577fa8",
+              "source": "b4382c1bf5f59adb57ef62092eb19aa6e9e8427f6b7e3fa575411d08c34fbc88",
+              "triple": "x86_64-linux-gnu"
+            },
+            "yaml": {
+              "artifact": "97c7722402e834fe8f85b9dcd680c1b4d65f60b8e61dd7ae61b953465eea279b",
+              "behavior": "YAML_CONFIG_OK",
+              "environment": "Debian amd64 / QEMU TCG",
+              "guest": {
+                "artifact": "97c7722402e834fe8f85b9dcd680c1b4d65f60b8e61dd7ae61b953465eea279b",
+                "behavior": "YAML_CONFIG_OK",
+                "environment": "Debian amd64 / QEMU TCG",
+                "guest": {
+                  "initrd.gz": "cb24a28a5ba13dfb22e6e75bdd8ab997dbdee6e3ec6c1102f6c7f93044bd817d",
+                  "linux": "d8808aa4ca188560da1e6d749dcb930c87a5fd8b11ebff1f3fa6d728af35203d",
+                  "user.gz": "681d3aa21fe5f15632a33a2b71c6823b253e8d612ad3a5a726a9890edfcd3895"
+                },
+                "library": {
+                  "libxlang_yaml.so": "fbd9a9f562b89cb93960964b05be36ff98d3ce5d39496dc009a0d478b987e3ef"
+                },
+                "log": "c694329779ae5dbe7195e36b54d04363a85cca80bef49cf5526f333591b2fc1b",
+                "network": false,
+                "ran": true,
+                "target": "linux_x64"
+              },
+              "level": "L5",
+              "native": "fbd9a9f562b89cb93960964b05be36ff98d3ce5d39496dc009a0d478b987e3ef",
+              "plan": "b9b7a5b048af484037866e3a15375e60214d912c9f7389224ef030df9fff7c7f",
+              "source": "ddc4f65e925f7add05bed63e278d61a337f930dc51bd03ed4ef52b9679051f60",
+              "triple": "x86_64-linux-gnu"
+            }
+          }
+        },
+        {
+          "backend": "clang",
+          "target": "android_arm64",
+          "tests": {
+            "freetype": {
+              "artifact": "b428ac0b66e0583f0aa4217a4153bb11f92c294950a6d835dd7e5b2888ee3dfc",
+              "level": "L3",
+              "native": "0eaa689de41ca2945529115fb2189c47b47538f6c7351dbef0b1b346d8fd9933",
+              "plan": "92d06228c5f3f12ae3ceb840bae0dc8d45ffd8948f091424c2d41b12d14e1381",
+              "source": "b4382c1bf5f59adb57ef62092eb19aa6e9e8427f6b7e3fa575411d08c34fbc88",
+              "triple": "aarch64-linux-android24"
+            },
+            "yaml": {
+              "artifact": "f549249c2db138c7539b027d7f521c3dd9bfc024035d63e7eb90b05180581492",
+              "level": "L3",
+              "native": "f5af76d60888cf4a369957b86b2d6d8314ba57b6f7065aa6bac704df61cb2d1e",
+              "plan": "7757dbbf1014fcf85b26b3cc3f1f45c5db4c6351105eb4af51b8cf333d0249c6",
+              "source": "ddc4f65e925f7add05bed63e278d61a337f930dc51bd03ed4ef52b9679051f60",
+              "triple": "aarch64-linux-android24"
+            }
+          }
+        }
+      ]
+    },
+    "final-gate": {
+      "date": "2026-12-20",
+      "format": "xlang-native-gate-1",
+      "groups": {
+        "freetype": [
+          "freetype"
+        ],
+        "yaml": [
+          "yaml"
+        ]
+      },
+      "host": "Windows-10-10.0.19045-SP0",
+      "identity": {
+        "compiler": {
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+          "xlc.dll": "a45d262c6701abeb3814fc26389e057ac07ca95f31d1250ae6b8d6236c702098"
+        },
+        "manifests": "c4ffb6e76c9df36da05072168bd2ae253343088701cc08e95916744abf9bde37"
+      },
+      "lock": "2ae21e1035073576828a35a835b18b606095552c84bc1bb76aedbf36b9c5cf35",
+      "matrix": [
+        {
+          "backend": "tcc",
+          "target": "win_x64",
+          "tests": {
+            "freetype": {
+              "behavior": "FONT_FALLBACK_OK",
+              "environment": "Windows-10-10.0.19045-SP0",
+              "level": "L5",
+              "packages": "win_x64/extlibs",
+              "source": "b4382c1bf5f59adb57ef62092eb19aa6e9e8427f6b7e3fa575411d08c34fbc88"
+            },
+            "yaml": {
+              "behavior": "YAML_CONFIG_OK",
+              "environment": "Windows-10-10.0.19045-SP0",
+              "level": "L5",
+              "packages": "win_x64/extlibs",
+              "source": "ddc4f65e925f7add05bed63e278d61a337f930dc51bd03ed4ef52b9679051f60"
+            }
+          }
+        },
+        {
+          "backend": "clang",
+          "target": "win_x64",
+          "tests": {
+            "freetype": {
+              "artifact": "255855caba7eee7f730e7b99dc1efceccfe51d661dbb5ce8eb922abdbc7a2d95",
+              "behavior": "FONT_FALLBACK_OK",
+              "environment": "Windows-10-10.0.19045-SP0",
+              "level": "L5",
+              "native": "326f00ffa38f6ab4c8cb3dd65c73dc824500b07a008af03dfed21a98e6897c99",
+              "plan": "930a8f8cb61833bf5bcd74eb60239a035a10a5a124212b80467a1202d3e8071d",
+              "source": "b4382c1bf5f59adb57ef62092eb19aa6e9e8427f6b7e3fa575411d08c34fbc88",
+              "triple": "x86_64-w64-windows-gnu"
+            },
+            "yaml": {
+              "artifact": "58546abd70c119aae6b5152a90ae3dfa05664405b25ad5a11593461a2b8c38f9",
+              "behavior": "YAML_CONFIG_OK",
+              "environment": "Windows-10-10.0.19045-SP0",
+              "level": "L5",
+              "native": "98e6fc36bf55e84cb50178bb80de06f266c385ff2656ff51c8b9a30e34fa1dc8",
+              "plan": "2d277215b0297c8c108db84aca5f843db0a348e2cacb3539e7ce0895fee9d0fc",
+              "source": "ddc4f65e925f7add05bed63e278d61a337f930dc51bd03ed4ef52b9679051f60",
+              "triple": "x86_64-w64-windows-gnu"
+            }
+          }
+        },
+        {
+          "backend": "clang",
+          "target": "linux_x64",
+          "tests": {
+            "freetype": {
+              "artifact": "e6d65d07f0ae47a5e936c01b7cfa33c90bb4a47a3b96978aae27d3dc5c71fdde",
+              "behavior": "FONT_FALLBACK_OK",
+              "environment": "Debian amd64 / QEMU TCG",
+              "guest": {
+                "artifact": "e6d65d07f0ae47a5e936c01b7cfa33c90bb4a47a3b96978aae27d3dc5c71fdde",
+                "behavior": "FONT_FALLBACK_OK",
+                "environment": "Debian amd64 / QEMU TCG",
+                "guest": {
+                  "initrd.gz": "cb24a28a5ba13dfb22e6e75bdd8ab997dbdee6e3ec6c1102f6c7f93044bd817d",
+                  "linux": "d8808aa4ca188560da1e6d749dcb930c87a5fd8b11ebff1f3fa6d728af35203d",
+                  "user.gz": "681d3aa21fe5f15632a33a2b71c6823b253e8d612ad3a5a726a9890edfcd3895"
+                },
+                "library": {
+                  "libxlang_freetype.so": "ba4ddb12deb883a632cd932f1cfc56c0bb57dfdbe5c6b216ee86329853a0051d"
+                },
+                "log": "32eafed40311757db906f5d6ebdf6986eb6f2132b87fb7c7a101eda219f05335",
+                "network": false,
+                "ran": true,
+                "target": "linux_x64"
+              },
+              "level": "L5",
+              "native": "ba4ddb12deb883a632cd932f1cfc56c0bb57dfdbe5c6b216ee86329853a0051d",
+              "plan": "d635685fb0929ef4cfa12cf8cc38bc48d1a30d69995c12cd4b4d6518ec8a07d4",
+              "source": "b4382c1bf5f59adb57ef62092eb19aa6e9e8427f6b7e3fa575411d08c34fbc88",
+              "triple": "x86_64-linux-gnu"
+            },
+            "yaml": {
+              "artifact": "97c7722402e834fe8f85b9dcd680c1b4d65f60b8e61dd7ae61b953465eea279b",
+              "behavior": "YAML_CONFIG_OK",
+              "environment": "Debian amd64 / QEMU TCG",
+              "guest": {
+                "artifact": "97c7722402e834fe8f85b9dcd680c1b4d65f60b8e61dd7ae61b953465eea279b",
+                "behavior": "YAML_CONFIG_OK",
+                "environment": "Debian amd64 / QEMU TCG",
+                "guest": {
+                  "initrd.gz": "cb24a28a5ba13dfb22e6e75bdd8ab997dbdee6e3ec6c1102f6c7f93044bd817d",
+                  "linux": "d8808aa4ca188560da1e6d749dcb930c87a5fd8b11ebff1f3fa6d728af35203d",
+                  "user.gz": "681d3aa21fe5f15632a33a2b71c6823b253e8d612ad3a5a726a9890edfcd3895"
+                },
+                "library": {
+                  "libxlang_yaml.so": "fbd9a9f562b89cb93960964b05be36ff98d3ce5d39496dc009a0d478b987e3ef"
+                },
+                "log": "3f06bb4a6ff0150c7fc3777b14116e861641317963317a377c0bcde9cc4e9031",
+                "network": false,
+                "ran": true,
+                "target": "linux_x64"
+              },
+              "level": "L5",
+              "native": "fbd9a9f562b89cb93960964b05be36ff98d3ce5d39496dc009a0d478b987e3ef",
+              "plan": "bc90d2cc98ad2e332f47055dc9b1ea6a46a05e742ead1bf068cf56f362246e0a",
+              "source": "ddc4f65e925f7add05bed63e278d61a337f930dc51bd03ed4ef52b9679051f60",
+              "triple": "x86_64-linux-gnu"
+            }
+          }
+        },
+        {
+          "backend": "clang",
+          "target": "android_arm64",
+          "tests": {
+            "freetype": {
+              "artifact": "b428ac0b66e0583f0aa4217a4153bb11f92c294950a6d835dd7e5b2888ee3dfc",
+              "level": "L3",
+              "native": "0eaa689de41ca2945529115fb2189c47b47538f6c7351dbef0b1b346d8fd9933",
+              "plan": "7053820693d5b75ea8ea9b6f0fb2c4e990a5458b03c10974a22add51ab3d4cd3",
+              "source": "b4382c1bf5f59adb57ef62092eb19aa6e9e8427f6b7e3fa575411d08c34fbc88",
+              "triple": "aarch64-linux-android24"
+            },
+            "yaml": {
+              "artifact": "f549249c2db138c7539b027d7f521c3dd9bfc024035d63e7eb90b05180581492",
+              "level": "L3",
+              "native": "f5af76d60888cf4a369957b86b2d6d8314ba57b6f7065aa6bac704df61cb2d1e",
+              "plan": "94a49ca873fbe0b11c8f2744158cdc1fd97e17b97a88f3cb6049bf70dcb5d0c1",
+              "source": "ddc4f65e925f7add05bed63e278d61a337f930dc51bd03ed4ef52b9679051f60",
+              "triple": "aarch64-linux-android24"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "limits": [
+    "This delivery adds six target packages and retains the older host TCC and common directories. The native suite explicitly selects the Windows variant when running TCC.",
+    "Each of the two suites ran under Windows TCC and Clang and in an offline Debian guest. Android ran through compilation, linking and APK inspection only. The earlier common-package behavior matrix is recorded separately.",
+    "The first CLI built the APK. After concurrent CLI updates the two native suites, inventory, locked offline restores, project checks and Windows runs were repeated. No concurrent executable was replaced.",
+    "Font selection is ordered per scalar. System paths are candidates. No whole-system font catalog, shaping or bidi layout is claimed. No Windows fonts are redistributed."
+  ]
+}
