@@ -1,0 +1,167 @@
+// W07. Reload only a trusted LOCAL file from the host console.
+import "xhttp-server" as http
+import xs.reload as modules
+import xws as ws
+import "xws-server" as websocket
+import xweb
+import "./wire.xl" as wire
+
+func candidate(int increment, bool valid) as string
+    string init = "return abi"
+    if not valid then init = "return 0" end
+    string initFunc = "export \"xs_init\" func init(c_int abi) as c_int\n    " + init + "\nend\n"
+    return initFunc + "export \"xs_handle\" func handle(c_int input) as c_int\n    return input + c_int(" + string(increment) + ")\nend\n"
+end
+
+func checkPeer(TcpStream peer, string expected)
+    assert peer.send(b"GET /answer HTTP/1.1\r\nHost: localhost\r\n\r\n") == NetStatus.ok
+    assert wire.responseHead(peer).statusCode == 200
+    assert wire.take(peer, expected.length) == encoding.encodeUtf8(expected)
+end
+
+func connectWs(NetEngine engine, int port) as TcpStream
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    auto opening = WsUpgrade.client("localhost")
+    assert peer.send(Http1.requestHead("GET", "/events", opening.headers())) == NetStatus.ok
+    auto head = wire.responseHead(peer)
+    assert head.statusCode == 101
+    opening.checkResponse(head)
+    return peer
+end
+
+func ask(TcpStream peer)
+    // A masked single byte text message. The plugin returns two ASCII digits.
+    assert peer.send(b"\x81\x81\x12\x34\x56\x78\x2d") == NetStatus.ok
+    assert wire.take(peer, 4) == b"\x81\x02" + b"41"
+end
+
+func verify(NetEngine engine, int port, modules.Slot slot)
+    auto stream = connectWs(engine, port)
+    auto first = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        ask(stream)
+        checkPeer(first, "41")
+        assert not slot.publish(candidate(10, false))
+        assert not slot.publish("int broken =\n")
+        assert not slot.publish("int unrelated(void){return 0;}", true)
+        checkPeer(first, "41")
+        wire.expect(engine, port, b"GET /answer HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"41")
+        assert slot.publish(candidate(2, true))
+        assert slot.collect() > c_size(0)
+        checkPeer(first, "41")
+        wire.expect(engine, port, b"GET /answer HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"42")
+        assert slot.publish("int xs_init(int abi){return abi;} int xs_handle(int x){return x+3;}", true)
+        wire.expect(engine, port, b"GET /answer HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"43")
+        checkPeer(first, "41")
+        ask(stream)
+    finally
+        first.close()
+        stream.close()
+    end
+    for i in range(500)
+        if slot.collect() == c_size(0) then break end
+        time.sleep(10)
+    end
+    assert slot.collect() == c_size(0)
+end
+
+// Watch a trusted, explicitly selected source. Keep the last healthy module
+// on a transient file error, missing export or rejected initialization.
+func watch(modules.Slot slot, string filename)
+    if not string.endsWith(filename, ".xl") and not string.endsWith(filename, ".c") then
+        throw ValueError "expected local .xl or .c"
+    end
+    string previous = ""
+    auto subscription = signal.once(signal.INT, func()
+        println("stopping")
+    end)
+    try
+        while not subscription.closed
+            slot.collect()
+            try
+                if file.exists(filename) and file.size(filename) <= 1048576 then
+                    string source = file.readText(filename)
+                    if source != previous then
+                        previous = source
+                        if slot.publish(source, string.endsWith(filename, ".c")) then
+                            println("published")
+                        else
+                            println("candidate failed, keeping current service")
+                        end
+                    end
+                end
+            catch FileError error
+                println("waiting for source")
+            end
+            subscription.dispatchFor(250)
+        end
+    finally
+        subscription.close()
+        signal.restore(signal.INT)
+    end
+end
+
+func main(...) as int
+    bool test = arg.length > 1 and string(arg[1]) == "check"
+    int port = 8084
+    if test then port = 0 end
+    auto slot = modules.Slot.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    try
+        assert slot.publish(candidate(1, true))
+        router.route("GET", "/answer", func(http.HttpServerControl service, http.HttpConnection conn,
+                     http.HttpRequestView request, http.HttpRouteParams args)
+            auto result = slot.call(conn, 40)
+            assert conn.reply(200, "text/plain", encoding.encodeUtf8(string(result))) == http.XNET_RESULT_OK
+        end)
+        auto config = websocket.Server.routeDefaults()
+        websocket.Server.route(router, "/events", config, "",
+            open=func(http.HttpConnection original, ws.ConnectionView channel)
+                if not slot.upgrade(original, channel) then channel.abort() end
+            end,
+            endMessage=func(ws.ConnectionView channel)
+                assert channel.text(string(slot.message(channel, 40))) == ws.XNET_RESULT_OK
+            end,
+            close=func(ws.ConnectionView channel, ws.CloseView reason)
+                slot.detach(channel)
+            end)
+        router.freeze()
+        auto service = slot.start(router, engine, NetAddress.loopback(4, port), http.HttpServer.defaults())
+        try
+            if test then
+                verify(engine, int(service.localPort()), slot)
+            elseif arg.length == 3 and string(arg[1]) == "watch" then
+                println("http://127.0.0.1:8084/answer (Ctrl+C to stop)")
+                watch(slot, string(arg[2]))
+            else
+                println("http://127.0.0.1:8084/answer")
+                println("Enter a trusted local .xl or .c path to reload, or Enter to stop")
+                while true
+                    auto name = console.readLine(2048)
+                    if name == null or name == "" then break end
+                    if file.exists(name) and (string.endsWith(name, ".c") or string.endsWith(name, ".xl")) then
+                        if slot.publish(file.readText(name), string.endsWith(name, ".c")) then
+                            println("published")
+                        else
+                            println("rejected, old module retained")
+                        end
+                    else
+                        println("file not found or unsupported extension")
+                    end
+                    println("retiring", int(slot.collect()))
+                end
+            end
+        finally
+            xweb.stop(service)
+        end
+    finally
+        router.close()
+        engine.close()
+        assert engine.wait(10000)
+        slot.close()
+    end
+    println("W07 OK")
+    return 0
+end

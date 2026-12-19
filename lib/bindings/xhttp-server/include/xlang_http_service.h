@@ -156,6 +156,7 @@ static inline xbytesview xl6HttpRouteValue(const XL6HttpRouteParams* params, xst
 bool xl6HttpServerRoute(xhttpserverrouter*, xstrview, xstrview, XL6HttpRouteHandler, void*, const XL6HttpServiceOwner*);
 bool xl6HttpServerRouteEvents(xhttpserverrouter*, xstrview, xstrview, const XL6HttpRouteHandlers*, const XL6HttpServiceOwner*);
 static inline xbytesview xl6HttpRequestChunkBytes(const xbytesview* chunk) { return *chunk; }
+int xl6HttpRouterObserve(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*, const xhttpserverevents*, xhttpserver**);
 int xl6HttpServerRouterStart(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*, xhttpserver**);
 int xl6HttpServerRouterStartTls(xhttpserverrouter*, xvalue*, xvalue*, const XL6HttpServiceConfig*,
     xvalue*, xvalue*, xhttpserver**);

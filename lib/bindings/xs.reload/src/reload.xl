@@ -1,0 +1,18 @@
+import "xhttp-server" as http
+import xws as ws
+
+extern "xsSlotDrop" @header("xs_reload.h") @no_raise @nonblocking @c_result("local_drop") func _dropSlot(Slot slot)
+extern "xl6HttpServiceDropStartup" @header("xs_reload.h") @no_raise @nonblocking @c_result("local_drop") func _dropService(http.HttpServer server)
+
+export extern "XLHostSlot*" class Slot @header("xs_reload.h") @lifetime("owned") @policy("xlHostSlotPolicy")
+    native point handle
+    static extern "xsSlotOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropSlot) func open() as Slot
+    extern "xsSlotPublish" @no_raise @c_text_view(0) func publish(string source, bool isC=false) as bool
+    extern "xsSlotCollect" @no_raise func collect() as c_size
+    extern "xsSlotCall" @no_raise func call(http.HttpConnection conn, c_int input) as c_int
+    extern "xsSlotUpgrade" @no_raise func upgrade(http.HttpConnection conn, ws.ConnectionView stream) as bool
+    extern "xsSlotWsCall" @no_raise func message(ws.ConnectionView stream, c_int input) as c_int
+    extern "xsSlotWsClose" @no_raise func detach(ws.ConnectionView stream)
+    extern "xsSlotStart" @no_raise @c_ref(3) @c_result("owned_view") @factory(5,0,_dropService) func start(http.HttpServerRouter router, NetEngine engine, NetAddress address, http.HttpServerConfig config) as http.HttpServer
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

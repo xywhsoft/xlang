@@ -77,3 +77,16 @@ Invoke-RestMethod "$base/logout" -Method Post -WebSession $browser -Headers $hea
 打开 blog.xlp 或运行 `./xl.exe run examples/network/blog.xlp`，访问 http://127.0.0.1:8083/admin ，按 Ctrl+C 请求停止。首次启动在当前工作目录创建 xadmin-blog.sqlite，仅显示一次 admin、author 两把随机密钥，请私下保存。操作员登录会替换当前会话。作者可保存草稿，管理员可以发布、下架和查看审计日志。编辑已发布内容会转回草稿。公开页面为 /，公开数据为 /api/articles。追加 `-- serve 8093` 可换端口。
 
 使用 `./xl.exe run examples/network/blog.xlp -- check` 在独立临时目录完成安装、登录、权限拒绝、草稿、发布、转义、下架、日志、注销和重开数据库检查。预期 W08 OK。这个样例使用新建的教学库，与 C 版 xadmin 现有数据库、插件及账号相互独立。不要导入真实站点数据。
+
+## W07 可信动态模块与失败回退
+
+在 SDK 目录运行以下命令。只选用自己维护的本地代码，动态模块与服务进程共享权限。示例使用本机 TCC 及嵌入式编译器。
+
+```powershell
+./xl.exe run examples/network/reload.xlp -- check
+./xl.exe run examples/network/reload.xlp -- watch examples/network/increment.xl
+```
+
+第一条命令验证初始化失败、编译失败、导出缺失、HTTP keep-alive 和 WebSocket 跨版本通信，最终打印 W07 OK。第二条命令启动 8084 端口并观察指定文件。另开终端运行 `curl.exe http://127.0.0.1:8084/answer`。在自己的副本中修改 increment.xl 的加数并保存，使用新的 curl 进程查看结果。故意将初始化返回值改成 0，观察更新被拒绝。浏览器可能复用旧连接，已有连接继续使用建立时的版本。按 Ctrl+C 请求停止。
+
+省略 watch 和文件名可在交互控制台输入 .xl 或 .c 文件路径，空行退出。ABI 1 要求导出 int xs_init(int) 和 int xs_handle(int)，前者接受 1 时返回 1，后者执行短小的同步计算。不要向这个入口提交远程或来历不明的源文件。

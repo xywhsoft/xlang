@@ -234,7 +234,8 @@ static bool startOnEngine(xnetengine* engine, const xtlsclientconfig* tls, void*
         start->Native = start->Tls
             ? xrtHttpServerRouterStartTls(engine, &start->Config, start->Tls, start->Router,
                 start->Events.Shutdown ? &start->Events : NULL)
-            : xrtHttpServerRouterStart(engine, &start->Config, start->Router, NULL);
+            : xrtHttpServerRouterStart(engine, &start->Config, start->Router,
+                start->Events.Shutdown ? &start->Events : NULL);
         return start->Native != NULL;
     }
     start->Native = start->Tls
@@ -304,6 +305,28 @@ static int startRouter(xhttpserverrouter* router, xvalue* engine, xvalue* addres
     }
     /* After native startup, only Shutdown may drop the callback owner. */
     if (!started) {
+        xl6HttpServiceDropStartup(start.Native);
+        return -1;
+    }
+    *output = start.Native;
+    return 0;
+}
+
+/* Consume a retained observer even when startup fails. Once XRT returns a
+ * server only its shutdown notification may release the observer. */
+int xl6HttpRouterObserve(xhttpserverrouter* router, xvalue* engine, xvalue* address,
+    const XL6HttpServiceConfig* config, const xhttpserverevents* observer, xhttpserver** output)
+{
+    *output = NULL;
+    ServiceStart start = {.Router = router, .Events = *observer};
+    xvalue* handle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
+    bool ok = handle && configureService(&start.Config, address, config) &&
+        xl6ForeignNetClientVisitV1(handle, NULL, startOnEngine, &start);
+    if (!start.Native) {
+        observer->Shutdown(NULL, observer->Data);
+        return -1;
+    }
+    if (!ok) {
         xl6HttpServiceDropStartup(start.Native);
         return -1;
     }

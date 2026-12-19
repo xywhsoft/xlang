@@ -1,0 +1,8 @@
+// Trusted local example of the scalar xs.reload ABI.
+export "xs_init" func init(c_int abi) as c_int
+    return abi
+end
+
+export "xs_handle" func handle(c_int input) as c_int
+    return input + c_int(2)
+end

@@ -9,22 +9,29 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGES = ["xs", "sqlite", "xweb", "xhttp", "xhttp-server", "xws", "xws-server"]
-CHECKS = [("blog.xlp", ["check"], "W08 OK"),
-          ("xs.xlp", ["check"], "W06 OK"),
-          ("async.xlp", ["check"], "N06 N07 N08 H08 OK"),
-          ("tasks.xlp", ["check"], "H06 W04 W05 OK"),
-          ("web.xlp", ["check"], "H04 W01 W02 W03 OK"),
-          ("transport.xl", [], "N01 N02 N03 N04 N05 OK"),
-          ("http.xlp", ["check"], "H01 H02 H03 H05 H07 OK")]
-
-
-PROJECTS = {"blog.xlp": ["xs","xweb","xhttp","xhttp-server","sqlite"],
-            "xs.xlp": ["xs","xweb","xhttp","xhttp-server"],
-            "async.xlp": ["xweb","xhttp","xhttp-server"],
-            "tasks.xlp": ["xweb","xhttp","xhttp-server","sqlite"],
-            "web.xlp": ["xweb","xhttp","xhttp-server"],
-            "http.xlp": ["xhttp", "xhttp-server", "xws", "xws-server"]}
+# Keep check markers independent of the number of package files in each project.
+CHECKS = [
+    ("reload.xlp", ["check"], "W07 OK"),
+    ("blog.xlp", ["check"], "W08 OK"),
+    ("xs.xlp", ["check"], "W06 OK"),
+    ("async.xlp", ["check"], "N06 N07 N08 H08 OK"),
+    ("tasks.xlp", ["check"], "H06 W04 W05 OK"),
+    ("web.xlp", ["check"], "H04 W01 W02 W03 OK"),
+    ("transport.xl", [], "N01 N02 N03 N04 N05 OK"),
+    ("http.xlp", ["check"], "H01 H02 H03 H05 H07 OK"),
+]
+WEB = ("xweb", "xhttp", "xhttp-server")
+ROOMS = ("xhttp", "xhttp-server", "xws", "xws-server")
+PROJECTS = {
+    "reload.xlp": ("xs.reload", "xweb", *ROOMS),
+    "blog.xlp": ("xs", *WEB, "sqlite"),
+    "xs.xlp": ("xs", *WEB),
+    "async.xlp": WEB,
+    "tasks.xlp": (*WEB, "sqlite"),
+    "web.xlp": WEB,
+    "http.xlp": ROOMS,
+}
+PACKAGES = sorted({name for group in PROJECTS.values() for name in group})
 
 
 def prepare(work, sdk):
@@ -130,4 +137,5 @@ if __name__ == "__main__":
         lessons = prepare(Path(temp), args.sdk.resolve())
         assemble(dest, lessons)
     if args.check:
+        # Verify in the installed layout to catch missing locks and host package fallbacks.
         verify((args.sdk / ("xl.exe" if os.name == "nt" else "xl")).resolve(), dest)
