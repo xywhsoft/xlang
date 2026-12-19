@@ -33,6 +33,8 @@ class RunConfig
     string grep = ""
     bool headless = true
     bool screenshots = true
+    bool trace = false
+    string mask = ""
     int testTimeoutMs = 30000
     int navigationTimeoutMs = 15000
     int actionTimeoutMs = 5000
@@ -85,6 +87,11 @@ class RunConfig
             elseif key == "artifacts" then
                 if value != "on-failure" and value != "off" then throw ValueError "invalid artifacts policy" end
                 self.screenshots = value == "on-failure"
+            elseif key == "trace" then
+                if not (value is bool) then throw ValueError "expected boolean trace" end
+                self.trace = bool(value)
+            elseif key == "screenshotMask" then
+                self.mask = configText(value)
             elseif key == "testTimeoutMs" then
                 self.testTimeoutMs = configTimeout(value)
             elseif key == "navigationTimeoutMs" then

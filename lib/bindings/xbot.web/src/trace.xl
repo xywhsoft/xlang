@@ -1,0 +1,115 @@
+import xcdp
+
+// Keep the live subscription separate from the journal. Only severity,
+// status, path and source position enter the report, never a console argument.
+class TraceEvents
+    private RunScope scope
+
+    create(RunScope scope)
+        self.scope = scope
+    end
+
+    async func observe(xcdp.CdpEvent event)
+        var data = event.params
+        if event.method == "Runtime.consoleAPICalled" then
+            self.scope.record("console", string(data["type"]))
+        elseif event.method == "Runtime.exceptionThrown" then
+            self.scope.record("exception", "line " + string(int(data["exceptionDetails"]["lineNumber"]) + 1))
+        elseif event.method == "Network.responseReceived" then
+            var response = data["response"]
+            string url = string(response["url"])
+            if string.startsWith(url, "http://") or string.startsWith(url, "https://") then
+                self.scope.record("response", string(int(response["status"])) + " " + requestPath(url))
+            end
+        end
+    end
+
+    async func start(Page page)
+        // Session release owns all three subscriptions, including setup failure.
+        auto consoleLog = page.session.on("Runtime.consoleAPICalled", self.observe)
+        auto exceptions = page.session.on("Runtime.exceptionThrown", self.observe)
+        auto responses = page.session.on("Network.responseReceived", self.observe)
+        var runtime = await page.session.send("Runtime.enable", null, self.scope.remaining(-1, 5000))
+    end
+end
+
+// Structural DOM only. Never serialize markup, form values, arbitrary
+// attributes, text or URLs. The viewer cannot run scripts from a test page.
+func snapshotScript() as string
+    return `function() {
+        const rows = [];
+        const root = document.body || document.documentElement;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+        const levels = new Map();
+        let visited = 0;
+        for (let el=root; el; el=walker.nextNode()) {
+            if (rows.length===256 || visited++>=2048) return {rows,truncated:true};
+            const depth = 1+(levels.get(el.parentElement) ?? -1);
+            levels.set(el,depth);
+            const box = el.getBoundingClientRect();
+            if (!box.width || !box.height || getComputedStyle(el).visibility!=='visible') continue;
+            const tag = /^[a-z]{1,24}$/.test(el.localName) ? el.localName : 'element';
+            rows.push({depth,tag,box:[box.x,box.y,box.width,box.height].map(Math.round),
+                disabled:el.matches(':disabled,[aria-disabled=true]')});
+        }
+        return {rows,truncated:false};
+    }`
+end
+
+async func traceSnapshot(TestContext test, string label)
+    auto scope = test.context.scope
+    if not scope.trace or scope.started == 0 then return end
+    if scope.snapshots >= 24 or scope.sequence >= 1022 then
+        scope.truncated = true
+        return
+    end
+    scope.snapshots += 1
+    string stem = "trace-" + string(scope.snapshots)
+    try
+        int deadline = int(time.monotonic()) + scope.remaining(-1, 4000)
+        int world = await toolWorld(test.page, deadline)
+        var snapshot = await toolCall(test.page, world, snapshotScript(), null, deadline)
+        snapshot["image"] = false
+        if scope.screenshots then
+            try
+                bytes png = await captureMasked(test.page, scope.mask, deadline)
+                if not file.writeBytes(path.join(test.outputDir, stem + ".png"), png) then throw IOError "cannot write trace PNG" end
+                snapshot["image"] = true
+            catch error
+                scope.record("screenshotError", error.message)
+            end
+        end
+        reportText(path.join(test.outputDir, stem + ".json"), json.stringify(snapshot))
+        scope.record("checkpoint", label, scope.snapshots)
+    catch error
+        scope.record("traceError", error.message)
+    end
+end
+
+func traceHtml(string folder, string id, int number) as string
+    string stem = "trace-" + string(number)
+    string base = escapeMarkup(id) + "/" + stem
+    string location = path.join(folder, id, stem + ".json")
+    if not file.exists(location) then return "<p>快照不可用</p>" end
+    var snapshot = json.parse(file.readText(location))
+    string html = "<details class='snapshot'><summary>查看快照</summary>"
+    if snapshot["image"] == true then
+        html += "<a href='" + base + ".png'><img alt='步骤截图' loading='lazy' src='" + base + ".png'></a>"
+    end
+    html += "<p><a href='" + base + ".json'>DOM 结构</a> · 位置与尺寸（CSS 像素）</p><pre>"
+    array<string> lines = array[]
+    for node in snapshot["rows"]
+        string line = ""
+        int depth = int(node["depth"])
+        int i = 0
+        while i < depth and i < 20
+            line += "  "
+            i += 1
+        end
+        line += escapeMarkup(string(node["tag"])) + " " + escapeMarkup(json.stringify(node["box"]))
+        if node["disabled"] == true then line += " disabled" end
+        lines.append(line)
+    end
+    if snapshot["truncated"] == true then lines.append("…") end
+    return html + string.join(lines, "\n") + "</pre></details>"
+end

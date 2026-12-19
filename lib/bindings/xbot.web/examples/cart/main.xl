@@ -12,6 +12,6 @@ end
 
 func main(...) as int
     auto suite = Suite()
-    suite.add("cart.add-one", addOne)
+    suite.add("cart.add-one", addOne, "main.xl:3")
     return suite.run(arg)
 end

@@ -50,7 +50,9 @@ func caseTimeline(string folder, string id) as string
             var entry = json.parse(line)
             string item = "<li><time>" + string(int(entry["timeMs"])) + " ms</time>"
             item += "<b>" + escapeMarkup(string(entry["operation"])) + "</b>"
-            rows.append(item + "<span>" + escapeMarkup(string(entry["detail"])) + "</span></li>")
+            item += "<span>" + escapeMarkup(string(entry["detail"])) + "</span>"
+            if entry["snapshot"] != null then item += traceHtml(folder, id, int(entry["snapshot"])) end
+            rows.append(item + "</li>")
         end
     end
     return "<ol>" + string.join(rows, "") + "</ol>"
@@ -65,6 +67,11 @@ func caseHtml(string folder, var item) as string
     string base = escapeMarkup(id) + "/"
     body += "<article><nav><a href='" + base + "result.json'>用例数据</a>"
     body += "<a href='" + base + "steps.jsonl'>步骤日志</a></nav>"
+    if item["source"] != null and item["source"] != "" then body += "<p>源用例　<code>" + escapeMarkup(string(item["source"])) + "</code></p>" end
+    if item["visual"] == true then
+        body += "<nav><a href='" + base + "actual.png'>实测图</a><a href='" + base + "diff.png'>差异图</a></nav>"
+        body += "<img alt='差异图' src='" + base + "diff.png'>"
+    end
     if item["error"] != "" then body += "<pre>" + escapeMarkup(string(item["error"])) + "</pre>" end
     if item["cleanupError"] != "" then body += "<pre>" + escapeMarkup(string(item["cleanupError"])) + "</pre>" end
     if item["screenshot"] == "failure.png" then
@@ -92,6 +99,8 @@ summary:before{content:none}strong{color:#a13222}.passed{color:#16644a}.flaky{co
 article{border-top:1px solid #d6dfe5;padding:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff1ed;color:#842b14;padding:12px}
 ol{padding:0;list-style:none}li{display:grid;grid-template-columns:6.5em minmax(0,1fr) minmax(0,2fr);gap:10px;padding:6px 0;border-top:1px solid #e9eef1}
 time{font-variant-numeric:tabular-nums}img{max-width:100%;max-height:420px;border:1px solid #d6dfe5}
+.snapshot{grid-column:1/-1;padding:0 12px}.snapshot summary{display:list-item;padding:8px;color:#125e70}
+.snapshot pre{max-height:300px;overflow:auto;background:#f5f7fa;color:#345}
 </style><header><b>XBOT.WEB</b><h1>浏览器测试报告</h1>`
     html += "<p>" + escapeMarkup(string(summary["browser"])) + " · " + escapeMarkup(string(summary["runId"])) + "</p>"
     html += "<nav><a href='report.json'>JSON</a><a href='junit.xml'>JUnit</a></nav></header>"

@@ -12,6 +12,13 @@ class RunScope
     string journal = ""
     bool truncated = false
     string lastPath = ""
+    string folder = ""
+    string source = ""
+    string mask = ""
+    bool trace = false
+    bool screenshots = false
+    int snapshots = 0
+    bool visual = false
 
     func remaining(int requested, int fallback) as int
         int ms = requested == -1 ? fallback : requested
@@ -22,7 +29,7 @@ class RunScope
         return ms < left ? ms : left
     end
 
-    func record(string operation, string detail = "")
+    func record(string operation, string detail = "", int snapshot = 0)
         if self.started == 0 then return end
         if self.sequence >= 1024 then
             self.truncated = true
@@ -32,7 +39,19 @@ class RunScope
         var event = {"version":1,"runId":self.runId,"attemptId":self.attemptId,
             "seq":self.sequence,"timeMs":int(time.monotonic()) - self.started,
             "operation":operation,"detail":detail}
+        if snapshot > 0 then event["snapshot"] = snapshot end
         self.journal += json.stringify(event) + "\n"
+    end
+
+    func attachDiff(VisualDiff result)
+        if not self.screenshots or self.folder == "" then return end
+        try
+            if not file.writeBytes(path.join(self.folder, "actual.png"), result.actual) then throw IOError "cannot write actual PNG" end
+            if not file.writeBytes(path.join(self.folder, "diff.png"), result.diff) then throw IOError "cannot write diff PNG" end
+            self.visual = true
+        catch error
+            self.record("screenshotError", error.message)
+        end
     end
 end
 

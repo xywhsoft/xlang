@@ -1,0 +1,29 @@
+from xbot.web import Suite, TestContext, expect
+
+async func prepare(TestContext t)
+    await t.page.goto("/cart?sensitive=query-value")
+    var result = await t.page.evaluate(`console.warn("console-value"); document.body.insertAdjacentHTML(
+        "beforeend","<div id='swatch' style='width:10px;height:10px;background:red'></div>");true`)
+end
+
+async func compare(TestContext t)
+    t.step("cart ready")
+    await expect(t.page.getByRole("button", "加入购物车")).toBeEnabled()
+    await t.checkpoint("first view")
+    bytes expected = await t.page.maskedScreenshot("output")
+    var result = await t.page.evaluate("document.querySelector('#swatch').style.background='blue'")
+    await expect(t.page).toMatchScreenshot(expected)
+end
+
+async func missing(TestContext t)
+    var result = await t.page.evaluate("document.querySelector('output').remove()")
+    throw RuntimeError "failed after removal"
+end
+
+func main(...) as int
+    auto suite = Suite()
+    suite.beforeEach(prepare)
+    suite.add("cart.visual", compare, "trace.xl:9")
+    suite.add("cart.no-mask", missing, "trace.xl:18")
+    return suite.run(arg)
+end

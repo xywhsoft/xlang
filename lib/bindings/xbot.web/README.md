@@ -191,6 +191,16 @@ end
 - 返回码为 0 全部通过、1 用例失败、2 配置或基础设施错误、3 无匹配。运行目录保存 `report.json`。每次尝试在 `case-N/1` 下写入 `result.json` 和 `steps.jsonl`。失败时先采集 `failure.png`，再清理资源。清理错误单独记录。日志不写入输入值、脚本源码和导航查询参数。自定义步骤名、异常和截图可能包含业务数据，敏感页面可用 `"artifacts": "off"` 关闭截图。
 - `python tools/check_xbot_runner.py` 验证过滤、无匹配、错误配置、独立上下文、超时、失败截图和清理失败。带 `--jit-only` 或 `--aot-only` 可单独跑一种模式。
 
+### 追踪与失败现场
+
+在 `suite.add("cart.add-one", addOne, "main.xl:3")` 的第三个参数填写源位置，便于从控制台和报告定位到测试函数。该字符串由用例作者维护，移动函数时请同步更新。
+
+配置 `"trace": true` 后，主测试页会记录用例正文开始和结束时的快照，失败时记录失败现场。用 `await t.checkpoint("加入购物车之前")` 增加业务快照。离线打开运行目录的 `index.html`，展开用例和步骤快照，可按时间查看输入点、网络状态码与路径、控制台级别、异常行号、页面截图和 DOM 结构。DOM 摘要仅包含标签类型、层次、边界框和禁用状态，最多 256 个节点。每次尝试最多 24 个快照、1024 条事件，截断会在报告中标出。追踪会增加耗时，计入用例时限。
+
+默认不启用追踪。可设置 `"screenshotMask": ".private-panel"` 遮盖主文档区域，应用于运行器截图和视觉断言。定位失败时只记录截图错误，禁止退回未遮盖的原图。视觉断言失败会保存 `actual.png` 和 `diff.png`。`"artifacts": "off"` 禁止运行器保存任何截图，手动调用的 `page.screenshot()` 仍可返回原图。测试名、步骤、异常、路径和截图可能含有业务数据，请按测试环境要求保管报告。
+
+`python tools/check_xbot_trace.py` 检查两个预期失败的用例，覆盖源位置、差异图、快照、DOM、日志脱敏和遮罩失效。
+
 ### 从 xlang IDE 运行单个用例
 
 在本仓库中设置 `XCDP_BROWSER`，在 [webtest.json](examples/cart/webtest.json) 配置测试站，打开 [main.xlp](examples/cart/main.xlp)。选择 `cart.add-one` 配置并执行 IDE 的测试任务。终端显示运行目录与结果，打开该目录的 `index.html` 查看时间线。其他项目可复制 `ide.configurations[].test`，修改相对项目目录的 `program`、`XLANG_PACKAGE_PATH` 与 `--grep` 参数。筛选使用子串，建议用例名保持唯一。

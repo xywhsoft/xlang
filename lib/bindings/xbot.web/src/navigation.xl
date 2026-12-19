@@ -87,8 +87,13 @@ export class PageExpectation
     end
 
     async func toMatchScreenshot(bytes expected, int tolerance = 0, int maxDiffPixels = 0, string mask = "", int timeoutMs = 15000)
+        if self.page.scope.mask != "" then
+            if mask != "" and mask != self.page.scope.mask then throw ValueError "screenshotMask must match the project setting" end
+            mask = self.page.scope.mask
+        end
         auto comparison = await self.page.compareScreenshot(expected, tolerance, mask, timeoutMs)
         if not comparison.matches(maxDiffPixels) then
+            self.page.scope.attachDiff(comparison)
             throw RuntimeError "VisualMismatch: changed pixels " + string(comparison.changedPixels)
         end
     end
