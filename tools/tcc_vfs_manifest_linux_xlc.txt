@@ -71,6 +71,4 @@ file|include/__xl_runtime/xruntime_features.h|%XL6_ROOT%/lib/xruntime/xruntime_f
 
 file|include/xl_clock.h|%XL6_ROOT%/release/linux_x64/include/xl_clock.h
 
-file|include/xrt_decl.h|%XL6_ROOT%/release/linux_x64/include/xrt_decl.h
-
 file|include/xruntime_decl.h|%XL6_ROOT%/release/linux_x64/include/xruntime_decl.h

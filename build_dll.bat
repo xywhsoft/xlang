@@ -27,6 +27,8 @@ if not exist "%XL6_BUILD_TMP%" mkdir "%XL6_BUILD_TMP%"
 
 python tools\stage_xrt_sdk_headers.py release\win_x64\include
 if errorlevel 1 exit /b 1
+python tools\stage_clang_headers.py release\win_x64\include
+if errorlevel 1 exit /b 1
 python tools\generate_product_version.py release\win_x64\include\xl_version.h
 if errorlevel 1 exit /b 1
 python tools\generate_ir_contract_catalog.py --root "%XL6_ROOT%" --cc "%XL6_RELEASE_CC%" --directory "%XL6_BUILD_TMP%\ir-contract-catalog"

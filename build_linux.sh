@@ -36,6 +36,7 @@ require_tool "$MAKE"
 require_tool "$PYTHON"
 
 "$PYTHON" "$ROOT/tools/stage_xrt_sdk_headers.py" "$SDK_DIR/include"
+"$PYTHON" "$ROOT/tools/stage_clang_headers.py" "$SDK_DIR/include"
 "$PYTHON" "$ROOT/tools/generate_product_version.py" "$SDK_DIR/include/xl_version.h"
 "$PYTHON" "$ROOT/tools/generate_ir_contract_catalog.py" --root "$ROOT" --cc "$CC" --directory "$BUILD_DIR/ir-contract-catalog"
 

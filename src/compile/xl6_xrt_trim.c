@@ -90,8 +90,14 @@ int xl6XrtTrimBuildImplementationSourceFromArtifact(
                  "__declspec(dllexport) void xrtErrorFree(struct xerror*);\n"
                  "#endif\n"
                  "#include <__xl_runtime/xruntime_features.h>\n"
+                 "#if defined(_WIN32) && defined(XL6_BUILD_SHARED)\n"
+                 "#include <__xl_runtime/xl6_shared_threads.h>\n"
+                 "#endif\n"
                  "#define XRT_IMPLEMENTATION\n"
                  "#include <__xl_runtime/xrt.h>\n"
+                 "#if defined(_WIN32) && defined(XL6_BUILD_SHARED) && defined(XRT_FEATURE_THREAD)\n"
+                 "#undef CreateThread\n"
+                 "#endif\n"
                  "#define XRUNTIME_IMPLEMENTATION\n"
                  "#include <__xl_runtime/xruntime.h>\n",
                  &out) != EOF && !xl6OutputHasFailed(&out);

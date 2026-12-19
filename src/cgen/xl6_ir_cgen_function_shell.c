@@ -277,6 +277,7 @@ static int xl6IrCgenEmitHostBindings(
             "        &xlir_module_retirement_graph, xlir_host_prepare_retirement, xl_script_module_retire_step};\n"
             "    return &api;\n}\n\n", out);
     xl6OutputPuts("#if defined(_WIN32) && defined(XL6_BUILD_SHARED)\n"
+        "extern bool xl6SharedWorkersRetireV1(void);\n"
         "extern bool xrtRuntimeRetireThreadStorage(void);\n"
         "extern bool xl6BorrowedFlsRetireV1(void);\n"
         "/* Host must stop all entry/callback admission and release external\n"
@@ -289,6 +290,7 @@ static int xl6IrCgenEmitHostBindings(
         "        if (!xl_script_module_unit_checked()) return 0;\n"
         "        phase = 1;\n"
         "    }\n"
+        "    if (!xl6SharedWorkersRetireV1()) return 0;\n"
         "    if (!xrtRuntimeRetireThreadStorage() || !xl6BorrowedFlsRetireV1()) return 0;\n"
         "    phase = 2; return 1;\n"
         "}\n"

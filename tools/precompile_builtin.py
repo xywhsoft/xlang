@@ -295,10 +295,30 @@ def main():
                         key.write_text(profile_signature+":"+hashlib.sha256(dest.read_bytes()).hexdigest())
                     rows.append(dict(virtual="__xl_objects/"+object_profile+"/"+source+".o",source=str(dest),sha256=hashlib.sha256(dest.read_bytes()).hexdigest(),bytes=dest.stat().st_size))
                 print(object_profile+": "+str(len(sources))+" objects",flush=True)
-    # Shared artifacts retain the checked-error release export contract; the
-    # remaining implementation bytes are identical and shared by the catalog.
+    # Windows DLLs use the same private worker retirement gate as trimmed
+    # builds. Keep it local to the XRT implementation translation unit.
     native_source=out/"xrt_impl.c"
-    native_source.write_text('__attribute__((weak)) unsigned int __mzerosf=0x80000000u;\n__attribute__((weak)) unsigned long long __mzerodf=0x8000000000000000ull;\n#if defined(_WIN32) && defined(XL6_BUILD_SHARED)\nstruct xerror;\n__declspec(dllexport) void xrtErrorFree(struct xerror*);\n#endif\n#define XRT_MODULE_ALL\n#define XRUNTIME_MODULE_ALL\n#include "lib/xruntime/xruntime_features.h"\n#define XRT_IMPLEMENTATION\n#include "lib/xrt/xrt.h"\n#define XRUNTIME_IMPLEMENTATION\n#include "lib/xruntime/xruntime.h"\n',encoding="utf-8")
+    native_source.write_text("""\
+__attribute__((weak)) unsigned int __mzerosf=0x80000000u;
+__attribute__((weak)) unsigned long long __mzerodf=0x8000000000000000ull;
+#if defined(_WIN32) && defined(XL6_BUILD_SHARED)
+struct xerror;
+__declspec(dllexport) void xrtErrorFree(struct xerror*);
+#endif
+#define XRT_MODULE_ALL
+#define XRUNTIME_MODULE_ALL
+#include "lib/xruntime/xruntime_features.h"
+#if defined(_WIN32) && defined(XL6_BUILD_SHARED)
+#include "src/runtime/xl6_shared_threads.h"
+#endif
+#define XRT_IMPLEMENTATION
+#include "lib/xrt/xrt.h"
+#if defined(_WIN32) && defined(XL6_BUILD_SHARED) && defined(XRT_FEATURE_THREAD)
+#undef CreateThread
+#endif
+#define XRUNTIME_IMPLEMENTATION
+#include "lib/xruntime/xruntime.h"
+""", encoding="utf-8")
     native_objects=[]
     for shared in (False,True):
         profile="shared-native" if shared else "static-native"
@@ -316,7 +336,8 @@ def main():
     expected=set(_api_names(root/"lib/xrt/xrt.h"))|set(_api_names(root/"lib/xruntime/xruntime.h"))
     for native_object in native_objects:
         native=defined_symbols(native_object)
-        if not expected <= native or any(name.startswith("xl6") for name in native):
+        private = {"xl6SharedWorkersRetireV1"} if target == "win64" and native_object.stem == "shared-native" else set()
+        if not expected <= native or {name for name in native if name.startswith("xl6")} != private:
             raise RuntimeError("precompiled native product ownership is incomplete or contains a language facade")
     checked=set()
     for row in rows:
