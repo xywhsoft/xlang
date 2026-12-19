@@ -6,16 +6,21 @@ export func page() as string
 *{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#19332e;font:16px/1.6 system-ui}
 main{max-width:980px;margin:auto;padding:5vh 5vw}header{display:flex;align-items:center;justify-content:space-between}
 article{border-top:1px solid #ced7d0;padding:12px 0}label{display:block;margin:12px 0}
-input,textarea{display:block;width:100%;padding:12px;border:1px solid #adbab3;border-radius:6px;font:inherit}
+input,textarea,select{display:block;width:100%;padding:12px;border:1px solid #adbab3;border-radius:6px;font:inherit}
 button,a{background:#165741;color:white;padding:9px 15px;border:0;border-radius:6px;font:inherit;cursor:pointer;margin:4px}
 a{background:white;color:#165741;text-decoration:none}small,output{color:#59645e}pre{white-space:pre-wrap}
 </style><main>
 <header><h1>xadmin <small> / 文章管理</small></h1><a href="/" target="_blank">查看博客 ↗</a></header>
-<form id="login"><label>首次安装时生成的操作员密钥<input type="password" id="key" required></label><button>登录</button></form>
+<form id="login"><label>操作员密钥<input type="password" id="key" required></label><button>登录</button></form>
 <output id="notice" role="status"></output>
 <section hidden id="panel">
 <form id="editor"><input type="hidden" name="id"><label>标题<input name="title" required maxlength="160"></label>
 <label>正文<textarea name="body" rows="6"></textarea></label><button>保存为草稿</button><button type="reset">新文章</button></form>
+<details id="accounts" hidden><summary>管理协作者</summary>
+<form id="invite"><label>账号名称<input name="name" maxlength="48" required></label>
+<select name="role" aria-label="角色或操作"><option value="author">新建作者</option>
+<option value="reviewer">新建只读审阅者</option><option value="disabled">停用此账号</option></select>
+<button>确认操作</button></form><output id="issued" style="overflow-wrap:anywhere"></output></details>
 <h2>最近文章</h2><div id="posts"></div><button id="audit">操作日志</button><button id="logout">退出</button><pre id="log"></pre>
 </section></main>
 <script>
@@ -32,7 +37,20 @@ async function refresh(){
  const posts=JSON.parse(await api('/admin/articles'));el('posts').replaceChildren();
  for(const p of posts){
   const row=document.createElement('article');row.textContent=(p.published?'已发布 · ':'草稿 · ')+p.title+' ';
-  button(row,'编辑',()=>{for(const k of ['id','title','body'])el('editor').elements[k].value=p[k]});
+  if(menu.includes('save'))button(row,'编辑',()=>{for(const k of ['id','title','body'])el('editor').elements[k].value=p[k]});
+  if(p.attachment){
+   const a=document.createElement('a');a.href='/admin/attachment/'+p.id;a.textContent='下载附件';row.append(a)
+  }
+  if(!p.published&&menu.includes('save')){
+   const label=document.createElement('label');label.textContent='上传或替换附件，最多 32 KiB';
+   const input=document.createElement('input');input.type='file';label.append(input);row.append(label);
+   input.onchange=action(async()=>{
+    const file=input.files[0];if(!file)return;
+    if(!file.size||file.size>32768)throw Error('请选择 1 至 32768 字节的文件');
+    const r=await fetch('/admin/attachment/'+p.id,{method:'POST',headers:{'X-CSRF-Token':csrf},body:file});
+    if(!r.ok)throw Error(await r.text());await refresh()
+   })
+  }
   const cmd=p.published?'hide':'publish';
   if(menu.includes(cmd))button(row,p.published?'下架':'发布',async()=>{await api('/admin/article/'+cmd,{id:p.id});await refresh()});
   el('posts').append(row)
@@ -41,10 +59,17 @@ async function refresh(){
 el('login').onsubmit=action(async()=>{
  csrf=JSON.parse(await api('/login',{key:el('key').value})).csrf;el('key').value='';
  menu=JSON.parse(await api('/admin/menu'));el('audit').hidden=!menu.includes('audit');
+ el('accounts').hidden=!menu.includes('accounts');el('editor').hidden=!menu.includes('save');
  el('login').hidden=true;el('panel').hidden=false;await refresh()
 });
 el('editor').onsubmit=action(async()=>{await api('/admin/article/save',new FormData(el('editor')));el('editor').reset();await refresh()});
 el('editor').onreset=()=>{el('editor').elements.id.value=''};
+el('invite').onsubmit=action(async()=>{
+ el('issued').textContent='';
+ const result=JSON.parse(await api('/admin/accounts',new FormData(el('invite'))));
+ el('issued').textContent=result.key?'请单独保存 '+result.name+' 的一次性显示密钥 '+result.key:'已停用 '+result.name;
+ el('invite').reset()
+});
 el('audit').onclick=action(async()=>{el('log').textContent=JSON.stringify(JSON.parse(await api('/admin/audit')),null,2)});
 el('logout').onclick=action(async()=>{await api('/logout',{});location.reload()})
 </script></html>"""

@@ -74,9 +74,11 @@ Invoke-RestMethod "$base/logout" -Method Post -WebSession $browser -Headers $hea
 
 ## W08 一个可安装的 xadmin 博客
 
-打开 blog.xlp 或运行 `./xl.exe run examples/network/blog.xlp`，访问 http://127.0.0.1:8083/admin ，按 Ctrl+C 请求停止。首次启动在当前工作目录创建 xadmin-blog.sqlite，仅显示一次 admin、author 两把随机密钥，请私下保存。操作员登录会替换当前会话。作者可保存草稿，管理员可以发布、下架和查看审计日志。编辑已发布内容会转回草稿。公开页面为 /，公开数据为 /api/articles。追加 `-- serve 8093` 可换端口。
+打开 blog.xlp 或运行 `./xl.exe run examples/network/blog.xlp`，访问 http://127.0.0.1:8083/admin ，按 Ctrl+C 请求停止。首次启动在当前工作目录创建 xadmin-blog.sqlite，仅显示一次 admin、author 两把随机密钥，请私下保存。操作员登录会替换当前会话。作者可编辑自己的草稿，管理员可以管理全部文章、发布、下架和查看审计日志。编辑已发布内容会转回草稿。公开页面为 /，公开数据为 /api/articles。追加 `-- serve 8093` 可换端口。
 
-使用 `./xl.exe run examples/network/blog.xlp -- check` 在独立临时目录完成安装、登录、权限拒绝、草稿、发布、转义、下架、日志、注销和重开数据库检查。预期 W08 OK。这个样例使用新建的教学库，与 C 版 xadmin 现有数据库、插件及账号相互独立。不要导入真实站点数据。
+在“管理协作者”中输入新账号名并选择作者或只读审阅者。新账号的密钥只在创建成功时返回一次。停用协作者会禁止再次登录。此范例共用一份后台文章列表，所有登录者可以审阅草稿及附件，作者只能修改自己的草稿。每篇草稿可上传一个 1 至 32768 字节的附件，替换后以新文件为准。附件存入 SQLite，发布后公众才可下载，文章下架后公开链接返回 404。
+
+使用 `./xl.exe run examples/network/blog.xlp -- check` 在独立临时目录完成安装、第一版教学库升级、登录、创建与停用账号、权限拒绝、草稿、附件、发布、转义、下架、日志、注销和重开数据库检查。升级保留原有两个角色的密钥摘要。旧文章没有署名，统一归到原有 author 账号。预期 W08 OK。这个样例使用新建的教学库，与 C 版 xadmin 现有数据库、插件及账号相互独立。不要导入真实站点数据。
 
 ## W07 可信动态模块与失败回退
 

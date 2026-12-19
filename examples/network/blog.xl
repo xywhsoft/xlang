@@ -6,6 +6,45 @@ import "./client.xl" as client
 import "./store.xl" as store
 import "./dashboard.xl" as dashboard
 
+// Upgrade a first-edition teaching database, retaining keys and content.
+func checkUpgrade()
+    auto db = store.Store(":memory:")
+    try
+        db.exec("CREATE TABLE operator(digest TEXT PRIMARY KEY, role TEXT UNIQUE NOT NULL)", [])
+        db.exec("INSERT INTO operator VALUES(?, 'admin')", ["first-digest"])
+        db.exec("INSERT INTO operator VALUES(?, 'author')", ["second-digest"])
+        db.exec("CREATE TABLE article(id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, public INTEGER NOT NULL DEFAULT 0)", [])
+        db.exec("INSERT INTO article(title,body) VALUES('existing','tea')", [])
+        assert admin.install(db).length == 0
+        assert db.scalar("SELECT digest FROM account WHERE name=?", "admin") == "first-digest"
+        assert db.scalar("SELECT owner FROM article WHERE title=?", "existing") == "author"
+        assert admin.install(db).length == 0
+    finally
+        db.close()
+    end
+end
+
+func checkAccounts(NetEngine engine, int port, xweb.Worker worker, client.Browser browser, string adminKey)
+    var invited = json.parse(browser.request(engine, port, worker, "POST", "/admin/accounts", "name=alice&role=author", 200))
+    var reader = json.parse(browser.request(engine, port, worker, "POST", "/admin/accounts", "name=reader&role=reviewer", 200))
+    browser.request(engine, port, worker, "POST", "/admin/accounts", "name=alice&role=author", 409)
+    browser.request(engine, port, worker, "POST", "/admin/accounts", "name=bad&role=admin", 400)
+    auto author = client.Browser()
+    author.login(engine, port, worker, string(invited["key"]))
+    browser.request(engine, port, worker, "GET", "/admin/menu", "", 403)
+    author.request(engine, port, worker, "POST", "/admin/article/save", "id=1&title=other", 404)
+    author.request(engine, port, worker, "POST", "/admin/attachment/1", "other", 404)
+    author.request(engine, port, worker, "POST", "/admin/article/save", "title=own", 200)
+    author.request(engine, port, worker, "POST", "/admin/attachment/2", "mine", 200)
+    author.login(engine, port, worker, string(reader["key"]))
+    author.request(engine, port, worker, "POST", "/admin/article/save", "title=forbidden", 403)
+    author.request(engine, port, worker, "POST", "/admin/attachment/2", "readonly", 403)
+    assert author.request(engine, port, worker, "GET", "/admin/attachment/2", "", 200) == "mine"
+    browser.login(engine, port, worker, adminKey)
+    browser.request(engine, port, worker, "POST", "/admin/accounts", "name=alice&role=disabled", 200)
+    author.request(engine, port, worker, "POST", "/login", "key=" + string(invited["key"]), 403)
+end
+
 func verify(NetEngine engine, int port, xweb.Worker worker, array<string> keys)
     auto browser = client.Browser()
     assert browser.request(engine, port, worker, "GET", "/api/articles", "", 200) == "[]"
@@ -14,16 +53,23 @@ func verify(NetEngine engine, int port, xweb.Worker worker, array<string> keys)
     assert not string.contains(browser.request(engine, port, worker, "GET", "/admin/menu", "", 200), "publish")
     browser.request(engine, port, worker, "POST", "/admin/article/save", "title=draft&body=tea", 200)
     browser.request(engine, port, worker, "POST", "/admin/article/publish", "id=1", 403)
+    browser.request(engine, port, worker, "POST", "/admin/accounts", "name=attack&role=author", 403)
+    browser.request(engine, port, worker, "POST", "/admin/attachment/1", "tea", 200)
+    browser.request(engine, port, worker, "GET", "/attachment/1", "", 404)
     assert browser.request(engine, port, worker, "GET", "/api/articles", "", 200) == "[]"
     browser.login(engine, port, worker, keys[0])
     assert string.contains(browser.request(engine, port, worker, "GET", "/admin/menu", "", 200), "publish")
     browser.request(engine, port, worker, "POST", "/admin/article/save", "id=1&title=blog&body=%3Cb%3E", 200)
     browser.request(engine, port, worker, "POST", "/admin/article/publish", "id=1", 200)
     assert string.contains(browser.request(engine, port, worker, "GET", "/", "", 200), "&lt;b&gt;")
+    assert browser.request(engine, port, worker, "GET", "/attachment/1", "", 200) == "tea"
+    browser.request(engine, port, worker, "POST", "/admin/attachment/1", "edit", 404)
     assert string.contains(browser.request(engine, port, worker, "GET", "/api/articles", "", 200), "blog")
     browser.request(engine, port, worker, "POST", "/admin/article/hide", "id=1", 200)
     assert browser.request(engine, port, worker, "GET", "/api/articles", "", 200) == "[]"
     assert string.contains(browser.request(engine, port, worker, "GET", "/admin/audit", "", 200), "hide")
+    browser.request(engine, port, worker, "GET", "/attachment/1", "", 404)
+    checkAccounts(engine, port, worker, browser, keys[0])
     browser.request(engine, port, worker, "POST", "/logout", "", 200)
     browser.request(engine, port, worker, "GET", "/admin/articles", "", 403)
 end
@@ -61,6 +107,7 @@ end
 
 func main(...) as int
     if arg.length > 1 and string(arg[1]) == "check" then
+        checkUpgrade()
         string folder = dir.temp(prefix="xadmin-check-")
         try
             auto filename = path.join(folder, "blog.sqlite")

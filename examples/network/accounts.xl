@@ -1,0 +1,97 @@
+// Named accounts for the local blog. Only the installer can create an admin.
+import xweb
+import "./store.xl" as store
+
+// Run inside the install transaction. Preserve the original two key digests.
+export func migrate(store.Store data)
+    data.exec("CREATE TABLE IF NOT EXISTS blog_meta(name TEXT PRIMARY KEY,value TEXT NOT NULL)", [])
+    string version = data.scalar("SELECT value FROM blog_meta WHERE name=?", "schema")
+    if version == "2" then return end
+    if version != "" then throw RuntimeError "unknown blog version" end
+    data.exec("CREATE TABLE account(name TEXT PRIMARY KEY,digest TEXT UNIQUE NOT NULL,role TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1)", [])
+    if data.scalar("SELECT name FROM sqlite_master WHERE type='table' AND name=?", "operator") == "operator" then
+        data.exec("INSERT INTO account(name,digest,role) SELECT role,digest,role FROM operator", [])
+        data.exec("ALTER TABLE article ADD COLUMN owner TEXT NOT NULL DEFAULT 'author'", [])
+    end
+    data.exec("CREATE TABLE IF NOT EXISTS article(id INTEGER PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,public INTEGER NOT NULL DEFAULT 0,owner TEXT NOT NULL)", [])
+    data.exec("INSERT INTO blog_meta(name,value) VALUES('schema','2')", [])
+end
+
+export func issue(store.Store data, string name, string role) as string
+    string key = crypto.randomHex(32)
+    data.exec("INSERT INTO account(name,digest,role) VALUES(?,?,?)", [name, crypto.sha256Hex(key), role])
+    return key
+end
+
+// A second login replaces the single local session and its identity.
+export class Operator
+    store.Session session = store.Session()
+    string name = ""
+    string role = ""
+
+    func login(store.Store data, xweb.Context ctx)
+        string digest = crypto.sha256Hex(ctx.form("key"))
+        string name = data.scalar("SELECT name FROM account WHERE digest=? AND active=1", digest)
+        if name == "" then
+            ctx.text("denied", 403)
+            return
+        end
+        self.role = data.scalar("SELECT role FROM account WHERE name=?", name)
+        self.name = name
+        self.session.login(ctx)
+    end
+
+    func menu(xweb.Context ctx)
+        if self.role == "admin" then
+            ctx.json(["save", "publish", "hide", "audit", "accounts"])
+        elseif self.role == "author" then
+            ctx.json(["save"])
+        else
+            ctx.json(["read"])
+        end
+    end
+end
+
+// Creating and disabling accounts are both audited. Never return an old key.
+export func manage(store.Store data, xweb.Context ctx, Operator actor)
+    if actor.role != "admin" then
+        ctx.text("requires admin", 403)
+        return
+    end
+    string name = string.trim(ctx.form("name"))
+    string role = ctx.form("role")
+    if name == "" or string.len(name) > 48 or name == "admin" or name == "author" then
+        ctx.text("invalid or reserved name", 400)
+        return
+    end
+    if role != "author" and role != "reviewer" and role != "disabled" then
+        ctx.text("invalid role", 400)
+        return
+    end
+    string key = ""
+    data.exec("BEGIN IMMEDIATE", [])
+    try
+        if role == "disabled" then
+            data.exec("UPDATE account SET active=0 WHERE name=? AND active=1", [name])
+            if data.db.changes() != 1 then
+                data.exec("ROLLBACK", [])
+                ctx.text("account unavailable", 404)
+                return
+            end
+        else
+            if data.scalar("SELECT name FROM account WHERE name=?", name) != "" then
+                data.exec("ROLLBACK", [])
+                ctx.text("name already used", 409)
+                return
+            end
+            key = issue(data, name, role)
+        end
+        data.exec("INSERT INTO audit(action,actor) VALUES(?,?)", ["account " + role + " " + name, actor.name])
+        data.exec("COMMIT", [])
+    catch error
+        data.exec("ROLLBACK", [])
+        throw RuntimeError "account transaction failed"
+    end
+    ctx.header("Cache-Control", "no-store")
+    ctx.json({"name": name, "key": key})
+end

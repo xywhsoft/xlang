@@ -1,5 +1,7 @@
 // The management module only depends on the worker interface and storage.
 import xweb
+import "./accounts.xl" as accounts
+import "./attachments.xl" as attachments
 import "xhttp-server" as http
 import "./store.xl" as store
 
@@ -8,14 +10,12 @@ export func install(store.Store data) as array<string>
     array<string> keys = []
     data.exec("BEGIN IMMEDIATE", [])
     try
-        data.exec("CREATE TABLE IF NOT EXISTS operator(digest TEXT PRIMARY KEY, role TEXT UNIQUE NOT NULL)", [])
-        data.exec("CREATE TABLE IF NOT EXISTS article(id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, public INTEGER NOT NULL DEFAULT 0)", [])
+        accounts.migrate(data)
+        attachments.install(data)
         data.exec("CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, action TEXT, actor TEXT, article INTEGER, stamp TEXT DEFAULT CURRENT_TIMESTAMP)", [])
-        if data.scalar("SELECT role FROM operator WHERE role=?", "admin") == "" then
+        if data.scalar("SELECT name FROM account WHERE name=?", "admin") == "" then
             for role in ["admin", "author"]
-                string key = crypto.randomHex(32)
-                data.exec("INSERT INTO operator(digest,role) VALUES(?,?)", [crypto.sha256Hex(key), role])
-                keys.push(key)
+                keys.push(accounts.issue(data, role, role))
             end
         end
         data.exec("COMMIT", [])
@@ -27,13 +27,13 @@ export func install(store.Store data) as array<string>
 end
 
 func articles(store.Store data, bool publicOnly) as array<var>
-    string sql = "SELECT id,title,body,public FROM article"
+    string sql = "SELECT id,title,body,public,EXISTS(SELECT 1 FROM attachment WHERE attachment.article=article.id) FROM article"
     if publicOnly then sql += " WHERE public=1" end
     auto query = data.db.prepare(sql + " ORDER BY id DESC LIMIT 50")
     array<var> rows = []
     try
         while query.row_ready()
-            rows.push({"id": query.column_int(0), "title": query.column_text(1), "body": query.column_text(2), "published": query.column_int(3)})
+            rows.push({"id": query.column_int(0), "title": query.column_text(1), "body": query.column_text(2), "published": query.column_int(3), "attachment": query.column_int(4)})
         end
     finally
         query.finalize()
@@ -55,7 +55,12 @@ func auditLog(store.Store data) as array<var>
 end
 
 // Article mutations and the corresponding audit entry share one transaction.
-func change(store.Store data, xweb.Context ctx, string role)
+func change(store.Store data, xweb.Context ctx, accounts.Operator actor)
+    string role = actor.role
+    if role != "author" and role != "admin" then
+        ctx.text("read only", 403)
+        return
+    end
     string action = ctx.param("action")
     string id = ctx.form("id")
     if action != "save" and action != "publish" and action != "hide" then
@@ -75,11 +80,11 @@ func change(store.Store data, xweb.Context ctx, string role)
     data.exec("BEGIN IMMEDIATE", [])
     try
         if action == "save" and id == "" then
-            data.exec("INSERT INTO article(title,body) VALUES(?,?)", [title, body])
+            data.exec("INSERT INTO article(title,body,owner) VALUES(?,?,?)", [title, body, actor.name])
             id = string(data.db.last_insert_rowid())
         else
             if action == "save" then
-                data.exec("UPDATE article SET title=?,body=?,public=0 WHERE id=? AND (public=0 OR ?='admin')", [title, body, id, role])
+                data.exec("UPDATE article SET title=?,body=?,public=0 WHERE id=? AND ((public=0 AND owner=?) OR ?='admin')", [title, body, id, actor.name, role])
             else
                 data.exec("UPDATE article SET public=(?='publish') WHERE id=?", [action, id])
             end
@@ -89,7 +94,7 @@ func change(store.Store data, xweb.Context ctx, string role)
                 return
             end
         end
-        data.exec("INSERT INTO audit(action,actor,article) VALUES(?,?,?)", [action, role, id])
+        data.exec("INSERT INTO audit(action,actor,article) VALUES(?,?,?)", [action, actor.name, id])
         data.exec("COMMIT", [])
     catch error
         data.exec("ROLLBACK", [])
@@ -99,14 +104,18 @@ func change(store.Store data, xweb.Context ctx, string role)
 end
 
 export func register(http.HttpServerRouter router, xweb.Worker worker, store.Store data, string dashboard)
-    auto session = store.Session()
-    string role = ""
+    auto actor = accounts.Operator()
+    auto session = actor.session
     worker.route(router, "GET", "/", func(xweb.Context ctx)
         string html = "<!doctype html><meta charset=utf-8><title>xlang Blog</title><main style='max-width:44rem;margin:3em auto;font:18px/1.7 system-ui'><a href='/admin'>管理</a><h1>xlang Blog</h1>"
         auto options = TemplateRenderOptions()
         options.escapeHtml = true
         for row in articles(data, true)
-            html += template.render("<article><h2>{$title}</h2><p style='white-space:pre-wrap'>{$body}</p></article>", row, options)
+            html += template.render("<article><h2>{$title}</h2><p style='white-space:pre-wrap'>{$body}</p>", row, options)
+            if int(row["attachment"]) == 1 then
+                html += template.render("<a href='/attachment/{$id}'>下载附件</a>", row, options)
+            end
+            html += "</article>"
         end
         ctx.send(200, "text/html; charset=utf-8", encoding.encodeUtf8(html + "</main>"))
     end)
@@ -117,13 +126,19 @@ export func register(http.HttpServerRouter router, xweb.Worker worker, store.Sto
         ctx.send(200, "text/html; charset=utf-8", encoding.encodeUtf8(dashboard))
     end)
     worker.route(router, "POST", "/login", func(xweb.Context ctx)
-        string account = data.scalar("SELECT role FROM operator WHERE digest=?", crypto.sha256Hex(ctx.form("key")))
-        if account == "" then
-            ctx.text("denied", 403)
-            return
-        end
-        role = account
-        session.login(ctx)
+        actor.login(data, ctx)
+    end)
+    worker.route(router, "POST", "/admin/accounts", func(xweb.Context ctx)
+        if not session.allow(ctx) then ctx.text("denied", 403) else accounts.manage(data, ctx, actor) end
+    end)
+    worker.route(router, "POST", "/admin/attachment/{id}", func(xweb.Context ctx)
+        if not session.allow(ctx) then ctx.text("denied", 403) else attachments.upload(data, ctx, actor) end
+    end)
+    worker.route(router, "GET", "/admin/attachment/{id}", func(xweb.Context ctx)
+        if not session.allow(ctx) then ctx.text("denied", 403) else attachments.download(data, ctx, false) end
+    end)
+    worker.route(router, "GET", "/attachment/{id}", func(xweb.Context ctx)
+        attachments.download(data, ctx, true)
     end)
     worker.route(router, "POST", "/logout", func(xweb.Context ctx)
         if not session.allow(ctx) then ctx.text("denied", 403) else session.logout(ctx) end
@@ -133,15 +148,15 @@ export func register(http.HttpServerRouter router, xweb.Worker worker, store.Sto
             ctx.text("denied", 403)
             return
         end
-        if role == "admin" then ctx.json(["save", "publish", "hide", "audit"]) else ctx.json(["save"]) end
+        actor.menu(ctx)
     end)
     worker.route(router, "GET", "/admin/articles", func(xweb.Context ctx)
         if not session.allow(ctx) then ctx.text("denied", 403) else ctx.json(articles(data, false)) end
     end)
     worker.route(router, "GET", "/admin/audit", func(xweb.Context ctx)
-        if not session.allow(ctx) or role != "admin" then ctx.text("denied", 403) else ctx.json(auditLog(data)) end
+        if not session.allow(ctx) or actor.role != "admin" then ctx.text("denied", 403) else ctx.json(auditLog(data)) end
     end)
     worker.route(router, "POST", "/admin/article/{action}", func(xweb.Context ctx)
-        if not session.allow(ctx) then ctx.text("denied", 403) else change(data, ctx, role) end
+        if not session.allow(ctx) then ctx.text("denied", 403) else change(data, ctx, actor) end
     end)
 end

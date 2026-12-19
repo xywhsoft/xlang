@@ -1,0 +1,50 @@
+// One small opaque attachment per article. No filesystem paths from requests.
+import xweb
+import "./store.xl" as store
+import "./accounts.xl" as accounts
+
+export func install(store.Store data)
+    data.exec("CREATE TABLE IF NOT EXISTS attachment(article INTEGER PRIMARY KEY REFERENCES article(id) ON DELETE CASCADE,content TEXT NOT NULL)", [])
+end
+
+export func upload(store.Store data, xweb.Context ctx, accounts.Operator actor)
+    if actor.role != "admin" and actor.role != "author" then
+        ctx.text("read only", 403)
+        return
+    end
+    if ctx.body.length == 0 or ctx.body.length > 32768 then
+        ctx.text("expected 1 to 32768 bytes", 413)
+        return
+    end
+    string id = ctx.param("id")
+    data.exec("BEGIN IMMEDIATE", [])
+    try
+        string owner = data.scalar("SELECT owner FROM article WHERE id=? AND public=0", id)
+        if owner == "" or (actor.role != "admin" and owner != actor.name) then
+            data.exec("ROLLBACK", [])
+            ctx.text("draft unavailable", 404)
+            return
+        end
+        data.exec("INSERT OR REPLACE INTO attachment(article,content) VALUES(?,?)", [id, codec.base64Encode(ctx.body)])
+        data.exec("INSERT INTO audit(action,actor,article) VALUES('attach',?,?)", [actor.name, id])
+        data.exec("COMMIT", [])
+    catch error
+        data.exec("ROLLBACK", [])
+        throw RuntimeError "attachment transaction failed"
+    end
+    ctx.json({"bytes": ctx.body.length})
+end
+
+export func download(store.Store data, xweb.Context ctx, bool published)
+    string query = "SELECT content FROM attachment JOIN article ON article.id=attachment.article WHERE article.id=?"
+    if published then query += " AND article.public=1" end
+    string encoded = data.scalar(query, ctx.param("id"))
+    if encoded == "" then
+        ctx.text("attachment unavailable", 404)
+        return
+    end
+    ctx.header("Cache-Control", "no-store")
+    ctx.header("X-Content-Type-Options", "nosniff")
+    ctx.header("Content-Disposition", "attachment; filename=article.bin")
+    ctx.send(200, "application/octet-stream", codec.base64Decode(encoded))
+end
