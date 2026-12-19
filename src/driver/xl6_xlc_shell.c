@@ -504,7 +504,7 @@ typedef struct XLC_ShellProject {
     XLC_ShellStringList resources;
     XLC_ShellStringList defines, targetDefines, targetSources, targetLinks;
     char optimization[4];
-    int hasTargets,hasDefines;
+    int hasTargets,hasDefines,hasReferences,managed;
 } XLC_ShellProject;
 
 static char* xlcShellDupText(const char* text)
@@ -927,6 +927,13 @@ static int xlcShellProjectParseRoot(XLC_ShellJson* json, XLC_ShellProject* proje
             project->entry = xlcShellJsonReadString(json);
         } else if (!strcmp(key,"xlDefines")) {
             if(project->hasDefines++ || !xlcShellJsonReadStringArray(json,&project->defines)){xrtFree(key);return 0;}
+        } else if (!strcmp(key,"packageReferences")) {
+            XLC_ShellJson peek=*json;
+            if (project->hasReferences++ || !xlcShellJsonConsume(&peek,'[') || !xlcShellJsonSkipValue(json)) {
+                xrtFree(key);
+                return 0;
+            }
+            project->managed=xlcShellJsonPeek(&peek)!=']';
         } else if (!strcmp(key,"targetOptions")) {
             if(project->hasTargets++ || !xlcShellTargets(json,project)){xrtFree(key);return 0;}
         } else if ( strcmp(key, "cSources") == 0 ) {
@@ -1493,6 +1500,45 @@ static int xlcShellAddFile(XLC_Context* ctx, const char* file)
     return 1;
 }
 
+static int xlpExec(const char* tool,const char* dir,const char** args,size_t n,xvalue* env);
+
+/* Never resolve a package helper from the project directory or PATH. */
+static int xlPmExec(const char** args,size_t count)
+{
+    char* app=xrtPathAppDir();
+    char* cwd=xrtPathCwd();
+#ifdef _WIN32
+    const char* name="xlpm.exe";
+#else
+    const char* name="xlpm";
+#endif
+    char* exe=app?xrtPathJoin(app,name):NULL;
+    int rc=2;
+    if (exe && cwd && xrtFileExists(exe)) rc=xlpExec(exe,cwd,args,count,NULL);
+    else xl6ConsolePrintf(XL6_CONSOLE_STDERR,"xl pm: missing %s in the SDK\n",name);
+    xrtFree(exe);xrtFree(cwd);xrtFree(app);
+    return rc;
+}
+
+static int xlPmSelect(XLC_Context* ctx,const char* file,const char* dir)
+{
+    const char* args[]={"verify","--offline","--locked","--target",xlcShellTarget,"--project",file};
+    if (xlPmExec(args,7)) return 0;
+    char* name=xrtPathName(file);
+    char* root=name?xrtFormat("%s/.xlang/pm/%s/%s",*dir?dir:".",name,xlcShellTarget):NULL;
+    char* abs=root?xrtPathAbs(root):NULL;
+    xrtFree(name);xrtFree(root);
+    if (!abs || !xrtDirExists(abs)) {
+        xrtFree(abs);
+        xl6ConsolePuts(XL6_CONSOLE_STDERR,"xl pm: missing restored directory\n");
+        return 0;
+    }
+    xrtFree((char*)xlTool.extensions);
+    xlTool.extensions=abs;
+    xlTool.isolated=1;
+    return xlcSelectTargetV1(ctx,xlSelectedTarget,&xlTool);
+}
+
 static int xlcShellAddProject(XLC_Context* ctx, const char* file)
 {
     XLC_ShellProject project;
@@ -1506,6 +1552,10 @@ static int xlcShellAddProject(XLC_Context* ctx, const char* file)
     }
     xlcShellProjectInit(&project);
     if ( !xlcShellProjectLoad(ctx, file, &project) ) {
+        xlcShellProjectFree(&project);
+        return 0;
+    }
+    if (project.managed && !xlPmSelect(ctx,file,project.dir)) {
         xlcShellProjectFree(&project);
         return 0;
     }

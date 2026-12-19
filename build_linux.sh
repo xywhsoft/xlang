@@ -186,4 +186,10 @@ printf 'Building xl command line tool...\n'
     -pthread -ldl -lm \
     -o "$RELEASE_DIR/xl"
 
+if command -v go >/dev/null 2>&1; then
+    (cd "$ROOT/cmd/xlpm" && CGO_ENABLED=0 GOTOOLCHAIN=local go build \
+        -buildvcs=false -trimpath -ldflags='-s -w' -o "$RELEASE_DIR/xlpm" .)
+else
+    echo 'Install Go 1.23+ to rebuild xl pm. Keeping existing xlpm if installed.'
+fi
 printf 'DEMO6 Linux build ok: %s/xl %s/libxl.so %s/libxlc.so\n' "$RELEASE_DIR" "$RELEASE_DIR" "$RELEASE_DIR"

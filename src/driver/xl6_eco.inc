@@ -2,11 +2,25 @@
  * paths, graph diagnostics and local overrides. No package code is run. */
 static int xlcPmCommand(int argc,char** argv)
 {
-    const char* usage = "xl pm explain <package> [--target name] [--cc clang] [--extlibs dir]\n";
+    const char* usage =
+        "xl pm explain <package> [--target name] [--cc clang] [--extlibs dir]\n"
+        "xl pm search [text] | info <name> | download <name[@version]> [--out file.xlpkg]\n"
+        "xl pm init <publisher.name> | pack [dir] | login --token-stdin | logout\n"
+        "xl pm publish <file.xlpkg> [--draft|--submit] | sync | audit\n"
+        "xl pm add <name[@version]|file.xlpkg> | remove <name> | update <name>\n"
+        "xl pm list | outdated | explain <name> --project file.xlp\n"
+        "xl pm restore [--locked] [--offline] [--from file.xlbundle] | export --out file.xlbundle\n"
+        "Options: --project file.xlp --target name --source sdk|dir --json --dry-run --allow-native\n";
     if (argc == 2 || (argc == 3 && (!strcmp(argv[2],"--help") || !strcmp(argv[2],"-h")))) {
         xl6ConsolePuts(XL6_CONSOLE_STDOUT,usage);
         return 0;
     }
+    static const char* commands[]={"init","pack","search","info","download","login","logout",
+        "publish","add","remove","restore","update","list","outdated","export","sync","audit"};
+    for (size_t i=0;i<sizeof(commands)/sizeof(*commands);i++)
+        if (!strcmp(argv[2],commands[i])) return xlPmExec((const char**)argv+2,(size_t)argc-2);
+    if (!strcmp(argv[2],"explain") && xlcShellHasFlag(argc,argv,"--project"))
+        return xlPmExec((const char**)argv+2,(size_t)argc-2);
     if (argc<4 || strcmp(argv[2],"explain") || !*argv[3] || strlen(argv[3])>240 ||
         strspn(argv[3],"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.")!=strlen(argv[3])) {
         xl6ConsolePuts(XL6_CONSOLE_STDERR,usage);

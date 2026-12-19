@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
 import unittest
 
@@ -13,6 +14,58 @@ XL = runtime_directory(Path(__file__).resolve().parents[1]) / ("xl.exe" if os.na
 
 
 class PackageCommands(unittest.TestCase):
+    def test_project_restore_and_run(self):
+        target = "win_x64" if os.name == "nt" else "linux_x64"
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            app = base / "应用"
+            app.mkdir()
+            env = dict(os.environ, XLPM_CACHE=str(base / "empty"))
+
+            def run(*args, cwd=app, success=True):
+                r = subprocess.run([XL, *args], cwd=cwd, env=env, capture_output=True, timeout=120)
+                self.assertEqual(r.returncode == 0, success, (args, r.stderr[:512], r.stdout[:512]))
+                return r.stdout
+
+            project = app / "demo.xlp"
+            project.write_text(json.dumps({"format": "xlang-project-1", "kind": "exe", "entry": "main.xl",
+                                           "resources": [], "cSources": [], "custom": 7}), encoding="utf8")
+            (app / "main.xl").write_text("import aurora.wave as wave\nprintln(wave.answer())\n", encoding="utf8")
+            run("pm", "init", "aurora.wave", cwd=base)
+            run("pm", "pack", "aurora.wave", cwd=base)
+            package = base / "aurora.wave-0.1.0.xlpkg"
+            run("pm", "add", package, "--dry-run")
+            self.assertNotIn("packageReferences", json.loads(project.read_bytes()))
+            run("pm", "add", package)
+            self.assertEqual(json.loads(project.read_bytes())["custom"], 7)
+            self.assertEqual(run("run", "demo.xlp").strip(), b"42")
+            lock = app / "demo.xlp.lock.json"
+            before = lock.read_bytes()
+            run("pm", "export", "--out", "deps.xlbundle")
+            location = app / ".xlang/pm/demo.xlp" / target
+            (location / "aurora.wave/src/api.xl").write_text("edited", encoding="utf8")
+            run("check", "demo.xlp", success=False)
+            shutil.rmtree(location)
+            env["XLPM_CACHE"] = str(base / "different")
+            run("pm", "restore", "--locked", "--offline", "--from", "deps.xlbundle")
+            self.assertEqual(lock.read_bytes(), before)
+            run("check", "demo.xlp")
+            run("pm", "restore", "--offline", "--target", "android_arm64")
+            run("pm", "remove", "aurora.wave")
+            self.assertFalse(lock.exists())
+            self.assertEqual(json.loads(project.read_bytes())["packageReferences"], [])
+
+    @unittest.skipUnless((XL.parent/"toolchains/packages/common/zip").is_dir(), "portable SDK required")
+    def test_sdk_graph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "demo.xlp"
+            project.write_text('{"format":"xlang-project-1","entry":"main.xl","kind":"exe"}', encoding="utf8")
+            for target in ("win_x64", "linux_x64", "android_arm64"):
+                args = ["pm", "add", "zip", "--project", str(project), "--source", "sdk", "--dry-run",
+                        "--target", target, "--offline", "--json"]
+                report = json.loads(self.invoke(*args))
+                self.assertEqual(set(report["data"]["targets"][target]), {"zip", "_libzip", "_zlib"})
+
     def invoke(self, *args, success=True):
         result = subprocess.run([XL, *args], capture_output=True, timeout=30)
         self.assertEqual(result.returncode == 0, success, (result.stderr + result.stdout)[:1024])

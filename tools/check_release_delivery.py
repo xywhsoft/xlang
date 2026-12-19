@@ -33,7 +33,8 @@ def main():
     for source in sdk.rglob("*"):
         if source.is_file():
             inputs[str(source)] = hashlib.sha256(source.read_bytes()).hexdigest()
-    for name in names:
+    helper = "xlpm.exe" if os.name == "nt" else "xlpm"
+    for name in [*names, helper]:
         source = products / name
         inputs[str(source)] = hashlib.sha256(source.read_bytes()).hexdigest()
         shutil.copy2(source, payload / name)
@@ -61,6 +62,7 @@ def main():
         print(name, flush=True)
 
     suffix = ".exe" if os.name == "nt" else ""
+    run("xlpm-isolated", [cli, "pm", "search", "--source", "sdk", "--offline", "--json"])
     for relative in ["test/cases/tcc_c99_vsnprintf.c", "test/cases/stdlib_nested_sdk.xl",
                      "test/cases/stdlib_nested_aot.xl"]:
         source = root / relative

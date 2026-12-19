@@ -38,5 +38,8 @@ if errorlevel 1 (
 python tools\stage_stdlib_reference.py . "%XL6_RELEASE_DIR%"
 if errorlevel 1 exit /b 1
 
+call tools\build_xlpm.bat "%XL6_RELEASE_DIR%"
+if errorlevel 1 exit /b 1
+
 echo DEMO6 build ok: "%XL6_RELEASE_DIR%\xl.exe"
 exit /b 0
