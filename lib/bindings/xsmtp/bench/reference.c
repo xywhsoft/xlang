@@ -79,3 +79,71 @@ int xsmtpBufferReference(size_t count, bool query, SmtpSample* sample)
     sample->Reallocations = after.Reallocations - before.Reallocations;
     return 1;
 }
+
+/* The same loopback peer handles the handwritten and language runs. Keep
+ * setup, name resolution, EHLO and shutdown outside the timed NOOP region. */
+int xsmtpSessionReference(size_t count, uint16 port, SmtpSample* sample)
+{
+    xnetengineconfig options;
+    xrtNetEngineConfigInit(&options);
+    options.Workers = 2;
+    xnetengine* engine = xrtNetEngineCreate(&options);
+    if (!engine) return 0;
+    xnetresolver* resolver = NULL;
+    xsmtpclient* client = NULL;
+    bool passed = false;
+    if (!xrtNetEngineStart(engine)) goto done;
+    resolver = xrtNetResolverCreate(NULL);
+    if (!resolver) goto done;
+    xsmtpclientconfig cfg;
+    xrtSmtpClientConfigInit(&cfg);
+    cfg.Net.Engine = engine;
+    cfg.Net.Resolver = resolver;
+    cfg.Net.Host = "127.0.0.1";
+    cfg.Net.Port = port;
+    client = xrtSmtpClientOpen(&cfg, 15000, NULL);
+    if (!client) goto done;
+    SmtpSample before;
+    xsmtpSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i)
+        if (!xrtSmtpClientNoop(client, 15000, NULL)) goto done;
+    double elapsed = xrtTimer() - start;
+    xsmtpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    passed = xrtSmtpClientQuit(client, 15000, NULL);
+done:
+    if (client) xrtSmtpClientDestroy(client);
+    if (resolver && !xrtNetResolverDestroy(resolver)) passed = false;
+    if (!xrtNetEngineDestroy(engine)) passed = false;
+    return passed;
+}
+
+int xsmtpSettingsReference(size_t count, bool validate, SmtpSample* sample)
+{
+    xsmtpauthconfig auth;
+    xrtSmtpAuthConfigInit(&auth);
+    auth.Username = (xstrview)XRT_STR_LITERAL("demo");
+    auth.Secret = (xstrview)XRT_STR_LITERAL("sample");
+    SmtpSample before;
+    xsmtpSampleHeap(&before);
+    double start = xrtTimer();
+    if (validate) {
+        for (size_t i = 0; i < count; ++i)
+            if (!xrtSmtpAuthConfigValid(&auth)) return 0;
+    } else {
+        for (size_t i = 0; i < count; ++i) {
+            xsmtpclientconfig cfg;
+            xrtSmtpClientConfigInit(&cfg);
+            if (cfg.Net.Port != 25 || cfg.ReplyLines != 100 || !cfg.HeloFallback) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xsmtpSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

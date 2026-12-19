@@ -206,7 +206,8 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         stack.append(probe)
         stack_receipt = {"sourceSha256": sha256(copied), "objectSha256": sha256(probe)}
     adapters = {}
-    for name in native["cSources"]:
+    groups = native.get("cSourceGroups", [])
+    for name in [*native["cSources"], *(group["source"] for group in groups)]:
         if name == f"native/{stem}.c":
             continue
         obj = out / (Path(name).stem + ".o")
@@ -266,6 +267,15 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     native_archive(out, env, archive, direct, *stack)
     generate("static_bootstrap.c", static_dir / "bootstrap.c")
     static["artifact"]["cSources"] = [f"../../{name}" for name in native["cSources"]] + ["bootstrap.c"]
+    # Group sources must stay below the variant manifest. Keep references
+    # to the shared headers but copy each adapter to the static variant.
+    for group in static["artifact"].get("cSourceGroups", []):
+        source = (package / group["source"]).resolve()
+        target = static_dir / source.name
+        if not source.is_relative_to(package.resolve()) or target.exists():
+            raise ValueError("invalid or duplicate static group source")
+        shutil.copy2(source, target)
+        group["source"] = source.name
     static["artifact"]["includeDirs"] = ["../../include"]
     if windows and images:
         # PE JIT resolves DLLs in order of referenced symbols, before the

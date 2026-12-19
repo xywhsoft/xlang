@@ -7,7 +7,41 @@
   "artifact": {
     "kind": "source",
     "cSources": ["native/xsmtp.c"],
-    "xlSources": ["src/wire.xl"],
+    "xlSources": ["src/wire.xl", "src/session.xl", "src/submit.xl"],
+    "cSourceGroups": [{
+      "source": "native/session.c",
+      "providedSymbols": [
+        "xl6SmtpAbort", "xl6SmtpAuth", "xl6SmtpAuthConfigInit",
+        "xl6SmtpAuthConfigValid", "xl6SmtpAuthDefault", "xl6SmtpAuthLine",
+        "xl6SmtpAuthLineDefault", "xl6SmtpAuthenticated", "xl6SmtpBdat",
+        "xl6SmtpBdatBegin", "xl6SmtpBdatBeginDefault", "xl6SmtpBdatDefault",
+        "xl6SmtpBdatEnd", "xl6SmtpBdatEndDefault", "xl6SmtpBdatWrite",
+        "xl6SmtpBdatWriteDefault", "xl6SmtpCapabilities", "xl6SmtpClientPolicy",
+        "xl6SmtpClose", "xl6SmtpCommandReply", "xl6SmtpCommandReplyDefault",
+        "xl6SmtpConfigInit", "xl6SmtpConfigValid", "xl6SmtpConfigValidDefault",
+        "xl6SmtpData", "xl6SmtpDataBegin", "xl6SmtpDataBeginDefault",
+        "xl6SmtpDataDefault", "xl6SmtpDataEnd", "xl6SmtpDataEndDefault",
+        "xl6SmtpDataWrite", "xl6SmtpDataWriteDefault", "xl6SmtpDestroy",
+        "xl6SmtpDropReply", "xl6SmtpLastReply", "xl6SmtpMail",
+        "xl6SmtpMailDefault", "xl6SmtpNoop", "xl6SmtpNoopDefault",
+        "xl6SmtpOpen", "xl6SmtpOpenCancel", "xl6SmtpOpenDefault",
+        "xl6SmtpOpenTls", "xl6SmtpQuit", "xl6SmtpQuitDefault",
+        "xl6SmtpRcpt", "xl6SmtpRcptDefault", "xl6SmtpReceive",
+        "xl6SmtpReceiveDefault", "xl6SmtpReplyPolicy", "xl6SmtpReplyText",
+        "xl6SmtpReset", "xl6SmtpResetDefault", "xl6SmtpSecurity",
+        "xl6SmtpSend", "xl6SmtpSendDefault", "xl6SmtpShortAuth",
+        "xl6SmtpShortAuthConfigValid", "xl6SmtpShortCommandReply", "xl6SmtpShortMail",
+        "xl6SmtpShortRcpt", "xl6SmtpSizeLimit", "xl6SmtpState",
+        "xl6SmtpSubmit", "xl6SmtpSubmitDefault", "xl6SmtpSubmitEnvelope",
+        "xl6SmtpSubmitEnvelopeDefault"
+      ],
+      "requiredSymbols": [
+        "xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1",
+        "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
+        "xl6NetResolverHandlePolicyV1Get", "xl6ForeignNetClientVisitV1",
+        "xl6ErrorScopeBegin", "xl6ErrorScopeEnd", "xl6CancellationTokenHandlePolicyV1Get"
+      ]
+    }],
     "includeDirs": ["include"],
     "xrtModules": ["XRT_MODULE_CORE"]
   },

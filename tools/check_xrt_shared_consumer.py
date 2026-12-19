@@ -147,7 +147,23 @@ def stage_fixtures(program, out, source_root, installed, dependencies):
     """Keep relative test imports and compare shipped lessons to their sources."""
     entry = out / "consumer.xl"
     fixtures = {}
-    for name in re.findall(r'^(?:from|import) "(\.[^"]+\.xl)"', program, re.M):
+    names = re.findall(r'^(?:from|import) "(\.[^"]+\.xl)"', program, re.M)
+    identity = "examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
+    lesson = "../../../../" + identity
+    # Mirror the repository depth for this course fixture. Never append
+    # parent components from the program to a destination path.
+    bindings = out / "inputs/lib/bindings" if lesson in names else out / "inputs"
+    if names:
+        entry = bindings / source_root.name / "test/consumer.xl"
+        entry.parent.mkdir(exist_ok=True, parents=True)
+    for name in names:
+        if name == lesson:
+            source = ROOT / identity
+            target = out / "inputs" / identity
+            target.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(source, target)
+            fixtures[target.resolve()] = sha256(source)
+            continue
         if re.fullmatch(r"\./fixtures/[\w-]+\.xl", name):
             relative = Path(source_root.name, "test", name)
             source = source_root.parent / relative
@@ -160,9 +176,7 @@ def stage_fixtures(program, out, source_root, installed, dependencies):
         original = source_root.parent / relative
         if sha256(source) != sha256(original):
             raise ValueError(f"restage the shared fixture {relative}")
-        entry = out / "inputs" / source_root.name / "test/consumer.xl"
-        entry.parent.mkdir(exist_ok=True, parents=True)
-        target = out / "inputs" / relative
+        target = bindings / relative
         target.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(source, target)
         fixtures[target.resolve()] = sha256(original)

@@ -1,0 +1,128 @@
+import "xsmtp" as smtp
+import "xmail" as mail
+import concurrent
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func serve(TcpListener listener, bytes wire) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"220 ready\r\n")
+        exchange(peer, b"EHLO example.test", b"250-example.test\r\n250 8BITMIME")
+        for i in range(2)
+            exchange(peer, b"MAIL FROM:<sender@example.test>", b"250 ok")
+            exchange(peer, b"RCPT TO:<recipient@example.test>", b"250 ok")
+            exchange(peer, b"RCPT TO:<copy@example.test>", b"250 ok")
+            exchange(peer, b"RCPT TO:<hidden@example.test>", b"250 ok")
+            exchange(peer, b"DATA", b"354 go")
+            exchange(peer, wire + b".", b"250 queued")
+        end
+        for i in range(2)
+            exchange(peer, b"MAIL FROM:<> BODY=8BITMIME", b"250 ok")
+            exchange(peer, b"RCPT TO:<first@example.test>", b"250 ok")
+            exchange(peer, b"RCPT TO:<second@example.test> NOTIFY=NEVER", b"250 ok")
+            exchange(peer, b"DATA", b"354 go")
+            exchange(peer, wire + b".", b"250 queued")
+        end
+        exchange(peer, b"MAIL FROM:<>", b"250 ok")
+        exchange(peer, b"RCPT TO:<reject@example.test>", b"550 rejected")
+        exchange(peer, b"RSET", b"250 reset")
+        exchange(peer, b"QUIT", b"221 bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func message() as mail.Message
+    auto msg = mail.Message()
+    msg.fromAddress = "sender@example.test"
+    msg.toNames = ["Recipient"]
+    msg.toAddresses = ["recipient@example.test"]
+    msg.ccNames = ["Copy"]
+    msg.ccAddresses = ["copy@example.test"]
+    msg.bccNames = ["Hidden"]
+    msg.bccAddresses = ["hidden@example.test"]
+    msg.subject = "Hello"
+    msg.text = "A short message\r\n"
+    msg.date = "Tue, 02 Jan 2024 03:04:05 +0800"
+    msg.messageId = "<fixed@example.test>"
+    return msg
+end
+
+func submit(smtp.Client client, mail.Message msg, CancellationToken token)
+    bool failed = false
+    try
+        smtp.Submit.envelope(client, msg, "", "", ["a@example.test"], [])
+    catch Error
+        failed = true
+    end
+    assert failed and client.state == smtp.XSMTP_CLIENT_READY
+    smtp.Submit.message(client, msg)
+    smtp.Submit.message(client, msg, 15000, token)
+    array<string> recipients = ["first@example.test", "second@example.test"]
+    array<string> options = ["", "NOTIFY=NEVER"]
+    smtp.Submit.envelope(client, msg, "", "BODY=8BITMIME", recipients, options)
+    smtp.Submit.envelope(client, msg, "", "BODY=8BITMIME", recipients, options, 15000, token)
+    failed = false
+    try
+        smtp.Submit.envelope(client, msg, "", "", ["reject@example.test"], [""])
+    catch Error failure
+        failed = failure.domain == "xrt.mail"
+    end
+    assert failed and client.state == smtp.XSMTP_CLIENT_READY
+    client.quit()
+end
+
+func main(...) as int
+    auto msg = message()
+    auto wire = msg.compose()
+    auto parsed = mail.MessageView.parse(wire)
+    auto status, key, value = parsed.header("Bcc")
+    assert status != mail.XMAIL_NEXT_ITEM
+    parsed.close()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto config = smtp.clientConfigInit()
+        config.Port = c_ushort(listener.localAddress().port)
+        auto worker = thread(func() as int
+            return serve(listener, wire)
+        end)
+        auto client = smtp.Client.open(engine, resolver, "127.0.0.1", config, "example.test", 15000)
+        try
+            submit(client, msg, CancellationSource().token)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xsmtp submit, explicit envelope, Bcc and rejection recovery passed")
+    return 0
+end

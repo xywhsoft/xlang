@@ -1,0 +1,105 @@
+import "xsmtp" as smtp
+import "xmail" as mail
+import concurrent
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func serve(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"220 ready\r\n")
+        exchange(peer, b"EHLO localhost", b"250 localhost")
+        exchange(peer, b"HELP", b"214 \xff")
+        exchange(peer, b"QUIT", b"221 bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func rollback(smtp.Client client)
+    auto warm = client.lastReply()
+    warm.release()
+    bool complete = false
+    for budget in range(16)
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto reply = client.lastReply()
+            clearFailure()
+            assert reply.code == 221 and reply.text() == b"bye"
+            reply.release()
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected == failed
+        if not failed then
+            assert budget > 0
+            complete = true
+            break
+        end
+        auto retry = client.lastReply()
+        assert retry.text() == b"bye"
+        retry.release()
+    end
+    assert complete
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto cfg = smtp.clientConfigInit()
+    cfg.Port = c_ushort(listener.localAddress().port)
+    auto worker = thread(func() as int
+        return serve(listener)
+    end)
+    auto client = smtp.Client.open(engine, resolver, "127.0.0.1", cfg)
+    // Resolution finished in open(). Only the live engine is needed now.
+    resolver.close()
+    assert resolver.wait(15000)
+    assert not smtp.clientConfigValid(engine, resolver, "127.0.0.1", cfg)
+    auto binary = client.command("HELP")
+    assert binary.code == 214 and binary.text() == b"\xff"
+    client.quit()
+    assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(15000)
+    try
+        rollback(client)
+    finally
+        client.release()
+    end
+    assert binary.text() == b"\xff"
+    binary.release()
+    println("xsmtp reply ownership, binary text and allocation rollback passed")
+    return 0
+end

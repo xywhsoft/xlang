@@ -153,6 +153,21 @@ class SharedFixtureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "restage"):
             stage_fixtures(imports, self.out, self.source, self.installed, ["a"])
 
+    def test_lesson_identity_with_other_fixtures(self):
+        name = "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
+        imports = f'from "{name}" import lessonClientContext\nimport "./fixtures/server.xl" as server\n'
+        local = self.source / "test/fixtures/server.xl"
+        local.parent.mkdir(parents=True)
+        local.write_bytes(b"server")
+        entry, files = stage_fixtures(imports, self.out, self.source, self.installed, [])
+        identity = (entry.parent / name).resolve()
+        self.assertTrue(identity.is_relative_to(self.out.resolve() / "inputs"))
+        self.assertEqual(files[identity], sha256(identity))
+        self.assertEqual(files[(entry.parent / "fixtures/server.xl").resolve()], sha256(local))
+        with self.assertRaisesRegex(ValueError, "unexpected"):
+            stage_fixtures(imports.replace("tls_lesson_identity", "other"), self.out,
+                           self.source, self.installed, [])
+
     def test_reject_unlisted_imports(self):
         for path in ("../../b/examples/id.xl", "../../../a/examples/id.xl", "../examples/../secret.xl"):
             with self.assertRaisesRegex(ValueError, "unexpected"):

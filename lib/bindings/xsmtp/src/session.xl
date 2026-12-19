@@ -1,0 +1,111 @@
+import xmail
+import concurrent
+
+export const c_uint XSMTP_HELLO_MAX = 255
+export const c_uint XSMTP_CLIENT_READY = 0
+export const c_uint XSMTP_CLIENT_MAIL = 1
+export const c_uint XSMTP_CLIENT_RECIPIENT = 2
+export const c_uint XSMTP_CLIENT_DATA = 3
+export const c_uint XSMTP_CLIENT_CHUNK = 4
+export const c_uint XSMTP_CLIENT_CLOSED = 5
+export const c_uint XSMTP_CLIENT_FAILED = 6
+
+export const c_uint XSMTP_AUTH_PLAIN = 0
+export const c_uint XSMTP_AUTH_LOGIN = 1
+export const c_uint XSMTP_AUTH_XOAUTH2 = 2
+export const c_uint XSMTP_AUTH_OAUTHBEARER = 3
+
+// 可复制的选项。地址、EHLO 名称、证书和凭据只在调用时借用。
+export extern "XL6SmtpConfig" struct ClientConfig @header("xlang_xsmtp_session.h")
+    xmail.NetConfig Net
+    c_ushort Port
+    c_size ReplyLines
+    bool HeloFallback
+end
+
+export extern "XL6SmtpAuth" struct AuthConfig @header("xlang_xsmtp_session.h")
+    c_uint Method
+    bool InitialResponse
+    bool AllowPlaintext
+end
+
+export extern "xl6SmtpConfigInit" @header("xlang_xsmtp_session.h") @no_raise @c_output(0,1) func clientConfigInit() as ClientConfig
+export extern "xl6SmtpConfigValidDefault" @header("xlang_xsmtp_session.h") @no_raise @c_null(5,"xvalue*") @c_text_view(2) @c_ref(3) @c_text_view(4) func clientConfigValid(NetEngine engine, NetResolver resolver, string host, ClientConfig options, string hello="localhost") as bool
+export extern "xl6SmtpConfigValid" @header("xlang_xsmtp_session.h") @no_raise @c_text_view(2) @c_ref(3) @c_text_view(4) func clientConfigValid(NetEngine engine, NetResolver resolver, string host, ClientConfig options, string hello, TlsClientContext context) as bool
+export extern "xl6SmtpAuthConfigInit" @header("xlang_xsmtp_session.h") @no_raise @c_output(0,1) func authConfigInit() as AuthConfig
+export extern "xl6SmtpShortAuthConfigValid" @header("xlang_xsmtp_session.h") @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) func authConfigValid(AuthConfig options, string username, string secret) as bool
+export extern "xl6SmtpAuthConfigValid" @header("xlang_xsmtp_session.h") @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) func authConfigValid(AuthConfig options, string username, string secret, string authorizationId) as bool
+
+extern "xl6SmtpDropReply" @header("xlang_xsmtp_session.h") @no_raise @nonblocking @c_result("local_drop") func _dropReply(Reply reply)
+
+// 每条回复拥有最后一行的副本，下一次读和会话结束都不会改写它。
+export extern "XL6SmtpReply*" class Reply @header("xlang_xsmtp_session.h") @lifetime("owned") @policy("xl6SmtpReplyPolicy")
+    native point handle
+    extern "Code" @c_field get code() as c_int
+    extern "Lines" @c_field get lines() as c_size
+    extern "xl6SmtpReplyText" @no_raise @c_const(0) @c_result("bytes_view") func text() as bytes
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
+
+extern "xl6SmtpDestroy" @header("xlang_xsmtp_session.h") @no_raise @nonblocking @c_result("local_drop") func _destroy(Client client)
+
+export extern "XL6SmtpSession*" class Client @header("xlang_xsmtp_session.h") @lifetime("owned") @policy("xl6SmtpClientPolicy")
+    native point handle
+
+    static extern "xl6SmtpOpenDefault" @no_raise @c_null(6,"xvalue*") @c_null(7,"xvalue*") @c_text_view(2) @c_ref(3) @c_text_view(4) @c_result("owned_view") @factory(8,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, string hello="localhost", int64 timeout=5000) as Client
+    static extern "xl6SmtpOpenCancel" @no_raise @c_null(6,"xvalue*") @c_text_view(2) @c_ref(3) @c_text_view(4) @c_result("owned_view") @factory(8,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, string hello, int64 timeout, CancellationToken cancel) as Client
+    static extern "xl6SmtpOpenTls" @no_raise @c_null(7,"xvalue*") @c_text_view(2) @c_ref(3) @c_text_view(4) @c_result("owned_view") @factory(8,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, string hello, int64 timeout, TlsClientContext context) as Client
+    static extern "xl6SmtpOpen" @no_raise @c_text_view(2) @c_ref(3) @c_text_view(4) @c_result("owned_view") @factory(8,0,_destroy) func open(NetEngine engine, NetResolver resolver, string host, ClientConfig options, string hello, int64 timeout, TlsClientContext context, CancellationToken cancel) as Client
+    extern "xl6SmtpSizeLimit" @no_raise get sizeLimit() as uint64
+    extern "xl6SmtpCapabilities" @no_raise get capabilities() as uint64
+    extern "xl6SmtpState" @no_raise get state() as c_uint
+    extern "xl6SmtpSecurity" @no_raise get security() as c_uint
+    extern "xl6SmtpAuthenticated" @no_raise get authenticated() as bool
+    extern "xl6SmtpLastReply" @no_raise @c_result("owned_view") @factory(1,0,_dropReply) func lastReply() as Reply
+
+    extern "xl6SmtpSendDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func send(string line, int64 timeout=5000)
+    extern "xl6SmtpSend" @no_raise @c_text_view(0) @c_result("bool_status") func send(string line, int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpAuthLineDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func authLine(string line, int64 timeout=5000)
+    extern "xl6SmtpAuthLine" @no_raise @c_text_view(0) @c_result("bool_status") func authLine(string line, int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpReceiveDefault" @no_raise @c_null(2,"xvalue*") @c_result("owned_view") @factory(3,0,_dropReply) func receive(int64 timeout=5000) as Reply
+    extern "xl6SmtpReceive" @no_raise @c_result("owned_view") @factory(3,0,_dropReply) func receive(int64 timeout, CancellationToken cancel) as Reply
+    extern "xl6SmtpShortCommandReply" @no_raise @c_text_view(0) @c_result("owned_view") @factory(3,0,_dropReply) func command(string verb, int64 timeout=5000) as Reply
+    extern "xl6SmtpCommandReplyDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("owned_view") @factory(5,0,_dropReply) func command(string verb, string arguments, int64 timeout=5000) as Reply
+    extern "xl6SmtpCommandReply" @no_raise @c_text_view(0) @c_text_view(1) @c_result("owned_view") @factory(5,0,_dropReply) func command(string verb, string arguments, int64 timeout, CancellationToken cancel) as Reply
+    extern "xl6SmtpShortAuth" @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_result("bool_status") func auth(AuthConfig options, string username, string secret, int64 timeout=5000)
+    extern "xl6SmtpAuthDefault" @no_raise @c_null(6,"xvalue*") @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_result("bool_status") func auth(AuthConfig options, string username, string secret, string authorizationId, int64 timeout=5000)
+    extern "xl6SmtpAuth" @no_raise @c_ref(0) @c_text_view(1) @c_text_view(2) @c_text_view(3) @c_result("bool_status") func auth(AuthConfig options, string username, string secret, string authorizationId, int64 timeout, CancellationToken cancel)
+
+    extern "xl6SmtpShortMail" @no_raise @c_text_view(0) @c_result("bool_status") func mail(string path, int64 timeout=5000)
+    extern "xl6SmtpMailDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func mail(string path, string parameters, int64 timeout=5000)
+    extern "xl6SmtpMail" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func mail(string path, string parameters, int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpShortRcpt" @no_raise @c_text_view(0) @c_result("bool_status") func rcpt(string path, int64 timeout=5000)
+    extern "xl6SmtpRcptDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func rcpt(string path, string parameters, int64 timeout=5000)
+    extern "xl6SmtpRcpt" @no_raise @c_text_view(0) @c_text_view(1) @c_result("bool_status") func rcpt(string path, string parameters, int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpDataBeginDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func dataBegin(int64 timeout=5000)
+    extern "xl6SmtpDataBegin" @no_raise @c_result("bool_status") func dataBegin(int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpDataWriteDefault" @no_raise @c_null(3,"xvalue*") @c_bytes_view(0) @c_result("bool_status") func dataWrite(bytes data, int64 timeout=5000)
+    extern "xl6SmtpDataWrite" @no_raise @c_bytes_view(0) @c_result("bool_status") func dataWrite(bytes data, int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpDataEndDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func dataEnd(int64 timeout=5000)
+    extern "xl6SmtpDataEnd" @no_raise @c_result("bool_status") func dataEnd(int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpDataDefault" @no_raise @c_null(3,"xvalue*") @c_text_view(0) @c_result("bool_status") func data(string message, int64 timeout=5000)
+    extern "xl6SmtpData" @no_raise @c_text_view(0) @c_result("bool_status") func data(string message, int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpBdatBeginDefault" @no_raise @c_null(4,"xvalue*") @c_result("bool_status") func bdatBegin(c_size size, bool last, int64 timeout=5000)
+    extern "xl6SmtpBdatBegin" @no_raise @c_result("bool_status") func bdatBegin(c_size size, bool last, int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpBdatWriteDefault" @no_raise @c_null(3,"xvalue*") @c_bytes_view(0) @c_result("bool_status") func bdatWrite(bytes data, int64 timeout=5000)
+    extern "xl6SmtpBdatWrite" @no_raise @c_bytes_view(0) @c_result("bool_status") func bdatWrite(bytes data, int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpBdatEndDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func bdatEnd(int64 timeout=5000)
+    extern "xl6SmtpBdatEnd" @no_raise @c_result("bool_status") func bdatEnd(int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpBdatDefault" @no_raise @c_null(4,"xvalue*") @c_bytes_view(0) @c_result("bool_status") func bdat(bytes data, bool last, int64 timeout=5000)
+    extern "xl6SmtpBdat" @no_raise @c_bytes_view(0) @c_result("bool_status") func bdat(bytes data, bool last, int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpResetDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func reset(int64 timeout=5000)
+    extern "xl6SmtpReset" @no_raise @c_result("bool_status") func reset(int64 timeout, CancellationToken cancel)
+
+    extern "xl6SmtpNoopDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func noop(int64 timeout=5000)
+    extern "xl6SmtpNoop" @no_raise @c_result("bool_status") func noop(int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpQuitDefault" @no_raise @c_null(2,"xvalue*") @c_result("bool_status") func quit(int64 timeout=5000)
+    extern "xl6SmtpQuit" @no_raise @c_result("bool_status") func quit(int64 timeout, CancellationToken cancel)
+    extern "xl6SmtpClose" @no_raise @c_result("bool_status") func close(int64 timeout=5000)
+    extern "xl6SmtpAbort" @no_raise @c_result("bool_status") func abort()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end

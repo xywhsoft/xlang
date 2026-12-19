@@ -1,10 +1,11 @@
-"""Compare the installed SMTP wire provider from xlang and handwritten C."""
+"""Compare the installed SMTP provider from xlang and handwritten C."""
 
 from check_xhttp_server_bench import measure_installed, run_cli
 from check_xsmtp import PACKAGE, PEERS, check_installed
 
 
-WORKLOADS = {"write": ("query", "reuse"),
+WORKLOADS = {"session": ("init", "auth", "noop"),
+             "write": ("query", "reuse"),
              "wire": ("reply", "buffer", "sequence", "size", "merge", "path", "lookup", "command", "binary", "invalid")}
 
 

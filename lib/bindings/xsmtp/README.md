@@ -1,6 +1,6 @@
-# xsmtp 离线回复与命令
+# xsmtp 命令、会话与邮件提交
 
-使用配套的 `xmail` 和 `xsmtp` 候选包。初学时可以把 `XLANG_PACKAGE_PATH` 指向仓库的 `lib/bindings`，在本目录运行以下命令。也可以指定装有这两个包的隔离编译器，Windows 下使用 `xl.exe`。这些练习仅处理内存中的文本和字节，无需服务器、账号或网络连接。
+使用配套的 `xmail` 和 `xsmtp` 候选包。初学时可以把 `XLANG_PACKAGE_PATH` 指向仓库的 `lib/bindings`，在本目录运行以下命令。也可以指定装有这两个包的隔离编译器，Windows 下使用 `xl.exe`。前七课无需服务器。第八课在本机回环地址上开一个临时端口，收发双方都由范例创建，无需账号。
 
 | 顺序 | 运行命令 | 练习内容 | 预期输出 |
 | --- | --- | --- | --- |
@@ -8,6 +8,10 @@
 | 2 | `xl run examples/reply_sequence.xl` | 接收多行回复，判断何时结束 | `250 2` |
 | 3 | `xl run examples/capabilities.xl` | 从 SIZE 读取限制，保留已有能力 | `4096` |
 | 4 | `xl run examples/command_line.xl` | 检查路径、组装命令并核对行尾 | `EHLO example.org` |
+| 5 | `xl run examples/write_command.xl` | 复用调用方缓冲区 | `wire bytes 18` |
+| 6 | `xl run examples/client_settings.xl` | 校验端口、EHLO 名称与回复上限 | `25 100` |
+| 7 | `xl run examples/auth_settings.xl` | 选择认证方法并检查输入 | `SMTP auth settings checked` |
+| 8 | `xl run examples/send_local_message.xl` | 收发邮件，核对行首点号与最终回复 | `250 queued` |
 
 ## 一行回复与整组回复
 
@@ -31,6 +35,23 @@
 
 省略输出缓冲区时查询字节数。写入前调用 `resize`，当前长度至少为查询值加 1。短写抛出原始异常并保留已有字节。需要同时取得所需长度时，导入 `xmail`，在输出缓冲区之后传入可复用的 `xmail.WriteReport.open()` 实例。检查 `hasSize` 和 `size` 后重试，使用完毕调用 `close()`。
 
+## 从配置到关闭会话
+
+- 先看[客户端配置](examples/client_settings.xl)和[本地发送](examples/send_local_message.xl)。`clientConfigInit()` 返回可复制的选项，默认端口 25，允许 EHLO 失败时回退到 HELO。`clientConfigValid` 只校验参数。握手时会使用已经启动的 `NetEngine` 和 `NetResolver`。
+- `Client.open` 的前四个参数依次为引擎、解析器、主机、配置。后面可以传 EHLO 名、超时毫秒数、`TlsClientContext` 和 `CancellationToken`。默认名称为 `localhost`，默认超时为 5000 毫秒。导入 `concurrent` 后可用 `CancellationSource().token`。会话按顺序使用，在同一客户端上完成一次操作再进行下一次。
+- 连接真实邮箱时请按服务商要求指定端口，并将 `cfg.Net.Security` 设为 `mail.XMAIL_SECURITY_TLS` 或 `mail.XMAIL_SECURITY_STARTTLS`，传入可验证服务器身份的 TLS 上下文。[直接 TLS](test/session_tls.xl)和 [STARTTLS](test/session_starttls.xl)使用本机测试证书。升级后重新 EHLO，能力位和大小上限以新回复为准。
+- [认证配置](examples/auth_settings.xl)演示 `authConfigInit` 和 `authConfigValid`。`client.auth(options, username, secret)` 默认禁止明文传输凭据。`authLine` 是手动处理认证交换的低层接口。不要在源码或日志里保存真实凭据。
+- `command`、`receive` 和 `lastReply` 返回独立的 `Reply`。用 `code` 读取状态码，`lines` 读取行数，`text()` 读取最后一行的原始正文。服务器返回的内容可能不是 UTF-8。后续命令不会改写已经取得的回复，用完调用 `reply.release()`。
+- 正常结束时发送 `client.quit()`，异常时可调用 `abort()`。始终在 `finally` 中调用 `client.release()`，最后再关闭引擎。`close()` 关闭连接，`release()` 释放客户端对象。
+
+## 选择发送方式
+
+[提交测试](test/session_submit.xl)提供了可以直接运行的示例。用 `import "xmail" as mail` 创建 `mail.Message`，用 `import "xsmtp" as smtp` 引入提交接口。
+
+- `smtp.Submit.message(client, msg)` 按消息的发件人、收件人、抄送和密送构造信封。密送地址参加 RCPT 交换，发出的正文不包含 Bcc 头。
+- `smtp.Submit.envelope(client, msg, reversePath, parameters, recipients, recipientParameters)` 单独指定回退地址、MAIL 参数和收件人。两个收件人数组等长，每个无需参数的收件人也要对应一个空字符串。
+- [分段发送测试](test/session_wire.xl)展示了手写 `mail`、`rcpt` 后调用 `data` 或 `dataBegin/dataWrite/dataEnd` 的流程。使用 BDAT 前检查服务器的 CHUNKING 能力，按实际字节数传递每块长度和末块标记。`reset()` 可清除当前事务。
+
 ## 开发验收
 
 在新的隔离安装目录先执行 `tools/stage_xmail_native.py`，再执行 `tools/stage_xsmtp_native.py`。两条命令共用 `--sdk`、`--host-include`、`--xrt`、`--package-root`，分别指定新的 `--out` 目录。保留原有运行树。
@@ -38,5 +59,6 @@
 - `tools/check_xsmtp.py --xl <编译器> --xrt <XRT仓库> --out <新目录>` 运行安装包测试。加 `--source` 可测试源码。
 - `tools/check_xsmtp_host.py` 使用相同参数和新的输出目录，在静态和动态模式分别运行上游测试。
 - `tools/check_xsmtp_bench.py --xl <编译器> --linkage static --pairs 11 --warm 1000 --out <新目录>` 运行同库手写 C 对照。动态模式改用 `--linkage dynamic` 和新的输出目录。
+- 增加 `--workload session` 比较初始化、认证参数校验和本机 NOOP。使用 `tools/generate_xsmtp_submit.py` 检查提交接口与 XMail 消息字段的一致性。
 
-当前离线候选映射 9/43 个函数。网络客户端和邮件提交等接口待接入。
+当前候选映射 43/43 个函数。请配套使用同一版本的 XMail 和宿主 SDK。离线代码按需排除会话适配器。

@@ -1,0 +1,90 @@
+import "xsmtp" as smtp
+import "xmail" as mail
+import concurrent
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func send(TlsStream peer, bytes data)
+    assert peer.send(data, -1, 90000) == data.length
+end
+
+func exchange(TlsStream peer, bytes line, bytes response)
+    bytes data = b""
+    while data.length < line.length + 2
+        auto chunk = peer.recv(line.length + 2 - data.length, 90000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == line + b"\r\n"
+    send(peer, response + b"\r\n")
+end
+
+func server(TlsServer listener) as int
+    auto peer = listener.accept(90000)
+    try
+        send(peer, b"220 ready\r\n")
+        exchange(peer, b"EHLO example.test", b"250-localhost\r\n250 AUTH PLAIN")
+        // Only the local fixture receives these synthetic test values.
+        exchange(peer, b"AUTH PLAIN AHRlc3QAbG9jYWw=", b"535 rejected")
+        exchange(peer, b"AUTH PLAIN AHRlc3QAbG9jYWw=", b"235 accepted")
+        exchange(peer, b"NOOP", b"250 ok")
+        exchange(peer, b"QUIT", b"221 bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    try
+        auto cfg = smtp.clientConfigInit()
+        cfg.Net.Security = mail.XMAIL_SECURITY_TLS
+        cfg.Port = c_ushort(listener.local().port)
+        auto context = lessonClientContext()
+        assert not smtp.clientConfigValid(engine, resolver, "localhost", cfg)
+        assert smtp.clientConfigValid(engine, resolver, "localhost", cfg, "example.test", context)
+        auto worker = thread(func() as int
+            try
+                return server(listener)
+            catch Error failure
+                println("SMTP TLS test peer failed", failure.domain, failure.code, failure.message)
+                return 1
+            end
+        end)
+        auto token = CancellationSource().token
+        auto client = smtp.Client.open(engine, resolver, "localhost", cfg, "example.test", 90000, context, token)
+        try
+            assert client.security == mail.XMAIL_SECURITY_TLS and not client.authenticated
+            auto auth = smtp.authConfigInit()
+            assert auth.InitialResponse and not auth.AllowPlaintext
+            bool rejected = false
+            try
+                client.auth(auth, "test", "local")
+            catch Error
+                rejected = true
+            end
+            assert rejected and not client.authenticated
+            auto result = client.lastReply()
+            assert result.code == 535
+            result.release()
+            client.auth(auth, "test", "local", "", 90000, token)
+            assert client.authenticated
+            client.noop()
+            client.quit(90000, token)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(90000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(90000)
+        engine.close()
+        assert engine.wait(90000)
+    end
+    println("xsmtp verified TLS, AUTH rejection and retry passed")
+    return 0
+end

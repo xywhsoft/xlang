@@ -4,10 +4,18 @@ import re
 
 from check_xhttp_client import BINDINGS
 import check_xmail_wire as protocol
+import check_xsmtp_session as session
 
 PACKAGE = BINDINGS / "xsmtp"
 PEERS = ("xmail", "xsmtp")
 CONTRACTS = {
+    "session_config": "xsmtp configuration limits and allocation-free auth validation passed",
+    "session_ownership": "xsmtp reply ownership, binary text and allocation rollback passed",
+    "session_wire": "xsmtp replies, DATA, BDAT, reset and release passed",
+    "session_failures": "xsmtp cancellation, rejected banner, HELO fallback, auth policy and limits passed",
+    "session_submit": "xsmtp submit, explicit envelope, Bcc and rejection recovery passed",
+    "session_tls": "xsmtp verified TLS, AUTH rejection and retry passed",
+    "session_starttls": "xsmtp STARTTLS reissued EHLO and replaced pre-upgrade capabilities",
     "wire_write": "xsmtp caller buffer, wire limits and retry passed",
     "wire_contract": "xsmtp paths, three-digit replies and state transitions passed",
     "wire_capabilities": "xsmtp capability spans, unknown entries and 64-bit size limits passed",
@@ -17,6 +25,9 @@ CONTRACTS = {
     "wire_allocations": "xsmtp allocation-free reads and command failure recovery passed"
 }
 EXAMPLES = {
+    "client_settings": "25 100",
+    "auth_settings": "SMTP auth settings checked",
+    "send_local_message": "250 queued",
     "write_command": "wire bytes 18",
     "reply_line": "250 4 5",
     "reply_sequence": "250 2",
@@ -85,12 +96,13 @@ def language_mapping(source, header, table):
 
 
 def audit(xrt, sdk, out):
-    return protocol.audit(xrt, sdk, out, PACKAGE, wire, language_mapping)
+    return protocol.audit(xrt, sdk, out, PACKAGE, wire, language_mapping, session=session)
 
 
 def check_installed(packages):
-    protocol.check_installed(packages, PACKAGE, EXAMPLES)
+    protocol.check_installed(packages, PACKAGE, EXAMPLES, session=session)
 
 
 if __name__ == "__main__":
-    protocol.run_cli(__doc__, PACKAGE, audit, check_installed, CONTRACTS, EXAMPLES)
+    protocol.run_cli(__doc__, PACKAGE, audit, check_installed, CONTRACTS, EXAMPLES,
+                     selection=session.check_selection)

@@ -1,0 +1,134 @@
+import "xsmtp" as smtp
+import "xmail" as mail
+import concurrent
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+// A rejecting client may abort immediately after reading a response. Waiting
+// for TCP drain can race with that reset. The client confirms the exact
+// reply or error through a separate channel before we retire the peer.
+func terminal(TcpStream peer, bytes response, channel<int> consumed, int index)
+    assert peer.send(response + b"\r\n") == NetStatus.ok
+    auto status, value = consumed.recvTimeout(15000)
+    assert status == channelStatus.ok and value != null and value == index
+end
+
+func serve(TcpListener listener, channel<int> consumed) as int
+    for i in range(4)
+        auto peer = listener.accept(20000)
+        try
+            if i == 0 then
+                terminal(peer, b"554 unavailable", consumed, i)
+            elseif i == 1 then
+                send(peer, b"220 ready\r\n")
+                exchange(peer, b"EHLO localhost", b"500 not supported")
+                exchange(peer, b"HELO localhost", b"250 ok")
+                expect(peer, b"NOOP\r\n")
+                terminal(peer, b"250 alive", consumed, i)
+            elseif i == 2 then
+                send(peer, b"220 ready\r\n")
+                exchange(peer, b"EHLO localhost", b"250-localhost\r\n250 AUTH PLAIN")
+                expect(peer, b"NOOP\r\n")
+                terminal(peer, b"250 alive", consumed, i)
+            else
+                send(peer, b"220 ready\r\n")
+                expect(peer, b"EHLO localhost\r\n")
+                terminal(peer, b"250-localhost\r\n250 SIZE 1024", consumed, i)
+            end
+        finally
+            peer.close()
+        end
+    end
+    return 0
+end
+
+func reject(NetEngine engine, NetResolver resolver, smtp.ClientConfig cfg, CancellationToken token, string expected)
+    bool failed = false
+    try
+        auto bad = smtp.Client.open(engine, resolver, "127.0.0.1", cfg, "localhost", 15000, token)
+        bad.release()
+    catch Error reason
+        failed = reason.domain == "xrt.mail" and reason.message == expected
+        if not failed then println(reason.domain, reason.code, reason.message) end
+    end
+    assert failed
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto cfg = smtp.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        channel<int> consumed = channel::<int>(1)
+        auto worker = thread(func() as int
+            return serve(listener, consumed)
+        end)
+        // The cancelled dial cannot consume the first connection.
+        auto cancelled = CancellationSource()
+        assert cancelled.cancel()
+        reject(engine, resolver, cfg, cancelled.token, "mail connection was cancelled before dialing")
+        reject(engine, resolver, cfg, CancellationSource().token, "unexpected SMTP reply code")
+        assert consumed.sendTimeout(0, 15000)
+
+        auto fallback = smtp.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            assert fallback.capabilities == 0 and fallback.sizeLimit == 0
+            fallback.noop()
+            assert consumed.sendTimeout(1, 15000)
+            fallback.close()
+            assert fallback.state == smtp.XSMTP_CLIENT_CLOSED
+        finally
+            fallback.release()
+        end
+
+        auto client = smtp.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            bool denied = false
+            try
+                client.auth(smtp.authConfigInit(), "test", "local")
+            catch Error
+                denied = true
+            end
+            assert denied and not client.authenticated
+            client.noop()
+            assert consumed.sendTimeout(2, 15000)
+        finally
+            // Destroying an open client must retire its stream.
+            client.release()
+        end
+        cfg.ReplyLines = c_size(1)
+        reject(engine, resolver, cfg, CancellationSource().token, "SMTP reply exceeds the line limit")
+        assert consumed.sendTimeout(3, 15000)
+        assert worker.waitTimeout(20000) and worker.wait() and worker.exitCode() == 0
+        consumed.close()
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xsmtp cancellation, rejected banner, HELO fallback, auth policy and limits passed")
+    return 0
+end

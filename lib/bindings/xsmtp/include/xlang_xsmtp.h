@@ -3,7 +3,7 @@
 
 #include "xlang_xmail.h"
 
-#define XSMTP_MODULE_SMTP
+#define XSMTP_MODULE_ALL
 #include "../vendor/xsmtp.h"
 
 typedef struct XL6SmtpRange {

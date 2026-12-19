@@ -1,0 +1,159 @@
+import "xsmtp" as smtp
+import "xmail" as mail
+import concurrent
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func serve(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"220 ready\r\n")
+        exchange(peer, b"EHLO example.test", b"250-example.test\r\n250-SIZE 1024\r\n250-CHUNKING\r\n250 PIPELINING")
+        exchange(peer, b"NOOP", b"250 alive")
+        exchange(peer, b"HELP", b"214-commands\r\n214 end")
+        exchange(peer, b"VRFY nobody", b"550 unknown")
+        exchange(peer, b"MAIL FROM:<sender@example.test>", b"250 ok")
+        exchange(peer, b"RCPT TO:<recipient@example.test>", b"251 ok")
+        exchange(peer, b"DATA", b"354 go")
+        exchange(peer, b"Subject: dots\r\n\r\n..line\r\n.", b"250 queued")
+        exchange(peer, b"MAIL FROM:<>", b"250 ok")
+        exchange(peer, b"RCPT TO:<recipient@example.test>", b"252 ok")
+        exchange(peer, b"BDAT 5 LAST\r\na\x00\xff", b"250 accepted")
+        exchange(peer, b"MAIL FROM:<sender@example.test>", b"250 ok")
+        exchange(peer, b"RCPT TO:<recipient@example.test>", b"250 ok")
+        exchange(peer, b"BDAT 3 LAST\r\nx", b"250 accepted")
+        exchange(peer, b"MAIL FROM:<sender@example.test>", b"250 ok")
+        exchange(peer, b"RSET", b"250 reset")
+        exchange(peer, b"QUIT", b"221 bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func transactions(smtp.Client client, CancellationToken token)
+    assert client.state == smtp.XSMTP_CLIENT_READY
+    assert client.security == mail.XMAIL_SECURITY_PLAIN and not client.authenticated
+    assert client.sizeLimit == 1024 and client.capabilities == 515
+    bool invalidLine = false
+    try
+        client.authLine("line\r\n")
+    catch Error
+        invalidLine = true
+    end
+    assert invalidLine
+    client.noop(15000, token)
+    client.send("HELP")
+    auto help = client.receive(15000, token)
+    assert help.code == 214 and help.lines == 2 and help.text() == b"end"
+    auto missing = client.command("VRFY", "nobody")
+    assert missing.code == 550 and missing.text() == b"unknown"
+    missing.release()
+    bool failed = false
+    try
+        auto invalid = client.receive(-2)
+        invalid.release()
+    catch Error
+        failed = true
+    end
+    assert failed and client.state == smtp.XSMTP_CLIENT_READY
+    auto last = client.lastReply()
+    assert last.code == 550 and last.text() == b"unknown"
+    last.release()
+    assert help.text() == b"end"
+    help.release()
+
+    client.mail("sender@example.test")
+    assert client.state == smtp.XSMTP_CLIENT_MAIL
+    client.rcpt("recipient@example.test")
+    assert client.state == smtp.XSMTP_CLIENT_RECIPIENT
+    client.dataBegin()
+    assert client.state == smtp.XSMTP_CLIENT_DATA
+    client.dataWrite(b"Subject: dots\r\n\r")
+    client.dataWrite(b"\n.", 15000, token)
+    client.dataWrite(b"line\r\n")
+    client.dataEnd()
+    assert client.state == smtp.XSMTP_CLIENT_READY
+
+    client.mail("")
+    client.rcpt("recipient@example.test")
+    client.bdatBegin(c_size(5), true)
+    assert client.state == smtp.XSMTP_CLIENT_CHUNK
+    client.bdatWrite(b"a\x00")
+    failed = false
+    try
+        client.bdatWrite(b"", -2)
+    catch Error
+        failed = true
+    end
+    assert failed and client.state == smtp.XSMTP_CLIENT_CHUNK
+    client.bdatWrite(b"\xff\r\n")
+    client.bdatEnd()
+    assert client.state == smtp.XSMTP_CLIENT_READY
+    client.mail("sender@example.test")
+    client.rcpt("recipient@example.test")
+    client.bdat(b"x\r\n", true, 15000, token)
+    client.mail("sender@example.test")
+    client.reset()
+    assert client.state == smtp.XSMTP_CLIENT_READY
+    client.quit()
+    assert client.state == smtp.XSMTP_CLIENT_CLOSED
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto config = smtp.clientConfigInit()
+        config.Port = c_ushort(listener.localAddress().port)
+        auto worker = thread(func() as int
+            return serve(listener)
+        end)
+        auto source = CancellationSource()
+        auto client = smtp.Client.open(engine, resolver, "127.0.0.1", config, "example.test", 15000, source.token)
+        auto first = client.lastReply()
+        try
+            transactions(client, source.token)
+        finally
+            client.release()
+        end
+        assert first.code == 250 and first.lines == 4 and first.text() == b"PIPELINING"
+        first.release()
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+        bool failed = false
+        try
+            client.noop()
+        catch Error
+            failed = true
+        end
+        assert failed
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("xsmtp replies, DATA, BDAT, reset and release passed")
+    return 0
+end

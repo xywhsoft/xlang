@@ -1,0 +1,507 @@
+{
+  "scope": "XSMTP session and message submission, candidate only",
+  "published": false,
+  "xlangBase": "d49260ea6da572d12e151b4e0f119acc25e846f5",
+  "root": "build/xrt25/smtp19",
+  "hashFormat": "SHA-256 of local bytes, including line endings. Evidence relative to root, source relative to repository.",
+  "sourceSha256": {
+    "lib/bindings/xsmtp/README.md": "7352e404c0e44a16a73e5fa30cfe183741e025ad0a0756268743f47208ce486f",
+    "lib/bindings/xsmtp/bench/reference.c": "e0c81ffb1a31f81a287a630dfb3768454705ac03756c150bbac6baa11a088f39",
+    "lib/bindings/xsmtp/bench/reference.h": "6b99d74f23cbf1d44be884deab7c1e1cd1a88f7b79379526449223a727eb4304",
+    "lib/bindings/xsmtp/bench/session.xl": "306eaddc7c04d2d75f3207ccc66c3dfd7db7c4b017a651c0f1c10eec77eb6a87",
+    "lib/bindings/xsmtp/examples/auth_settings.xl": "1f2636a70eddbe80358637458e2085f4d990f4211dad27483b2f9a008d0fcdd0",
+    "lib/bindings/xsmtp/examples/client_settings.xl": "835414ce26c00092d3ffa7745f6a8e1e6543b9042a8ccd5d2d3b2a1e7768abd8",
+    "lib/bindings/xsmtp/examples/send_local_message.xl": "1404de78f644964871ae5353b4c8e431c515ac76eb2ac1fbefb06980484f6a23",
+    "lib/bindings/xsmtp/include/xlang_xsmtp.h": "0fd8fceed73e3a3b04996b5f5b4d1d12549e3a4a9a9d52615311993c218196bc",
+    "lib/bindings/xsmtp/include/xlang_xsmtp_session.h": "a9a3c09a5827476c3c213b08442d533003ab3b88315d4832508d2c6834a58d43",
+    "lib/bindings/xsmtp/native/session.c": "2440a507a0707c01dbb803b9f92fd3ec3f52d58d14a64e69b8eeee7ba983ad07",
+    "lib/bindings/xsmtp/native/xsmtp.c": "cda3d7ef40a9441932fda5338e2523c9e4ad817799cd34fc6e56cc53a94f0bb2",
+    "lib/bindings/xsmtp/src/session.xl": "e42daaed4d99ceef4eaa24ceb67ab63cf2cf4d200f71550537fa28f10e767100",
+    "lib/bindings/xsmtp/src/submit.xl": "b7b2c9a8ebc64ae3f7629e0aece4f539a1b56dbec125abf3e1798b7ef76852eb",
+    "lib/bindings/xsmtp/test/session_config.xl": "72b8bc49ac72498c5bbbc318ce0d9221c70bacf1d7e985a89fe1bd6ffa5e4146",
+    "lib/bindings/xsmtp/test/session_failures.xl": "c5eb40fed41e94228114b11b60d4e098ed449782c82dcc082734b99cc1170201",
+    "lib/bindings/xsmtp/test/session_ownership.xl": "3ca2da964d2ef141932c4886ebccea95c1818060d17a43a07015319f991477e9",
+    "lib/bindings/xsmtp/test/session_starttls.xl": "1c6f7baf8b4cdb1724c07250892020c7859ea90c330bdfa161d386fd268efdb1",
+    "lib/bindings/xsmtp/test/session_submit.xl": "a9f3c939a647e499f9f0bd3a0c2d0868bd31b2d8b8b6741e2481b604ef0decb1",
+    "lib/bindings/xsmtp/test/session_tls.xl": "1b65469ec05489235a68f70f589a483289d4e94c3f33a14c16dc8ddb597ff045",
+    "lib/bindings/xsmtp/test/session_wire.xl": "f86f068f0553af04b39fb41e935551080740219863a311960f4f2d78999bccd4",
+    "lib/bindings/xsmtp/xlang.package.json": "1ec1b87e63dd477897e0644d1f11f702ceb3dafddd51ace8d61163f6d83baa20",
+    "tools/check_xmail_wire.py": "b62e4de4c34edb190bb3e8cafac95c5829a57607ccdcd4d4b302717545f889c8",
+    "tools/check_xrt_shared_consumer.py": "c148d2948520d60ba0f62fb90c001bc568b64db911df6a4f28b75bc2348ea283",
+    "tools/check_xsmtp.py": "ee8217be9bf8d4f88a25d771468205105ad92c0061e71e9e2c521c88c9ae3c90",
+    "tools/check_xsmtp_bench.py": "db41ac955797967cddc62bee67cd6e19c2ef98542a361b9a09a37ba6a70a3342",
+    "tools/check_xsmtp_session.py": "0ba232e6796ccbb26047843c9dfd420e8627311449962d75f16b2777f585a744",
+    "tools/generate_xsmtp_submit.py": "b6e1357eb26b2b67ac97e343a8f11d0740202d00c446f43fe1ce6c6a608d72ae",
+    "tools/stage_xrt_native.py": "9de7a1068eef20cee49b53f1e31d8dc8de95b91fe598b83ce21926e8683f44c6",
+    "tools/stage_xsmtp_native.py": "8cbc9cdd76e13ec6401812da17d9a73c6c006da0cedc5d0ceb3630cd78f3aadd",
+    "tools/test_check_xrt_shared_consumer.py": "7936ca5a792c341002560cf3b485ff13145e270791c09018736467bb90d619a9",
+    "tools/test_check_xsmtp.py": "ed6c5ef0d8c8996a64cfdfe22ff369c6ff1eae1337dcc3f4ea954d1941faad1a"
+  },
+  "upstream": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "all25": {
+    "examplesChecked": 481,
+    "sampleJitAndStandalone": 25,
+    "xlFiles": {
+      "examples": 481,
+      "test": 700,
+      "bench": 125,
+      "src": 132
+    }
+  },
+  "win_x64": {
+    "hostSha256": {
+      "xl.exe": "6850907e59683a6d433740088aefc1f8999fb9958d55f534aacc33722e4fb98d",
+      "xlc.dll": "655d12cb77881894689b69299b235b2f6cc3120616de478f75169879de2fddfb",
+      "xl.dll": "2d825a9e9c5df70baea51d7f2c9f3e34199de0bfb43029c76b3d87099ae8a810"
+    },
+    "unitTests": 86,
+    "originalCases": [
+      "wire-dynamic",
+      "wire-static"
+    ],
+    "providers": {
+      "xmail": {
+        "archiveSha256": "850834ffa96a800baf242c0347fc18791784ae470425a9dcc28bc8675b267af0",
+        "imageSha256": "95edf383cde23f45c713c79c3d3c171e7fc6eb082954b400ba09ee126c8957e3",
+        "manifestSha256": "fbe7aa1d49a1455e3ea65eb072d7a2b9b686818f93f5fbc108d53d57898ccf09"
+      },
+      "xsmtp": {
+        "archiveSha256": "1f01281cb46e04440acb84ef513a6cd0302e108286c49535f318f5278792ac4e",
+        "imageSha256": "e6b0714d5047ff23b8e518c2a27406bc477fcc76d250a3a29f92f5eace4081e6",
+        "manifestSha256": "652b99e02af5b96a3ecb7200a91983e68e887e4ff987eca14b748fa6a59aba3d"
+      }
+    },
+    "source": {
+      "cases": 22,
+      "jit": 22,
+      "standalone": 22
+    },
+    "native": {
+      "cases": 23,
+      "jit": 68,
+      "standalone": 67
+    },
+    "adapterSelection": {
+      "sourceRecords": 22,
+      "nativeRecords": 66,
+      "sessionCases": 10,
+      "offlineCasesExcluded": 12
+    },
+    "shared": {
+      "session_config": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_failures": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_ownership": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_starttls": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_submit": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_tls": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "session_wire": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "wire_command": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      }
+    },
+    "repeatStandalone": {
+      "passed": 240,
+      "runsPerVariant": {
+        "session_failures-dynamic-check.exe": 20,
+        "session_failures-static-check.exe": 20,
+        "session_ownership-dynamic-check.exe": 20,
+        "session_ownership-static-check.exe": 20,
+        "session_starttls-dynamic-check.exe": 20,
+        "session_starttls-static-check.exe": 20,
+        "session_submit-dynamic-check.exe": 20,
+        "session_submit-static-check.exe": 20,
+        "session_tls-dynamic-check.exe": 20,
+        "session_tls-static-check.exe": 20,
+        "session_wire-dynamic-check.exe": 20,
+        "session_wire-static-check.exe": 20
+      }
+    },
+    "warm": {
+      "unit": "microseconds per operation",
+      "pairs": 13,
+      "iterations": 1000,
+      "concurrentLoad": true,
+      "noopScope": "Includes the same loopback server on both paths. Scheduling and queue allocations contribute.",
+      "static/init": {
+        "c": {
+          "median": 0.0819,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.2951,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "static/auth": {
+        "c": {
+          "median": 0.0209,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.1575,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "static/noop": {
+        "c": {
+          "median": 99.854,
+          "allocationRange": [
+            18.998,
+            19.004
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 99.2361,
+          "allocationRange": [
+            18.994,
+            19.003
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/init": {
+        "c": {
+          "median": 0.088,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.3207,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/auth": {
+        "c": {
+          "median": 0.0243,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.1596,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/noop": {
+        "c": {
+          "median": 427.1667,
+          "allocationRange": [
+            18.995,
+            19.005
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 395.3465,
+          "allocationRange": [
+            18.994,
+            19.006
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "defaultArgument": {
+      "pairs": 11,
+      "iterations": 128,
+      "static/before": {
+        "authAllocations": 1
+      },
+      "static/after": {
+        "authAllocations": 0
+      },
+      "dynamic/before": {
+        "authAllocations": 1
+      },
+      "dynamic/after": {
+        "authAllocations": 0
+      }
+    },
+    "offlineBench": {
+      "pairs": 7,
+      "iterations": 1000,
+      "static": [
+        "query",
+        "reuse",
+        "reply",
+        "buffer",
+        "sequence",
+        "size",
+        "merge",
+        "path",
+        "lookup",
+        "command",
+        "binary",
+        "invalid"
+      ],
+      "dynamic": [
+        "query",
+        "reuse",
+        "reply",
+        "buffer",
+        "sequence",
+        "size",
+        "merge",
+        "path",
+        "lookup",
+        "command",
+        "binary",
+        "invalid"
+      ]
+    }
+  },
+  "xsmtp": {
+    "functions": 43,
+    "constantsAndEnumerators": 28,
+    "xmailReferences": 25,
+    "residentFunctions": 10,
+    "privateSymbolsLocalized": 24,
+    "examples": 8,
+    "tests": 14
+  },
+  "supersededLinuxTrials": [
+    "v2 17/22. Missing guest localhost entry and peer lifetime issue.",
+    "v3 20/22. SMTP test server blocked when TLS finished and EHLO arrived together. v4 explicitly tests separate and coalesced processing."
+  ],
+  "linux_x64": {
+    "environment": "QEMU x86_64, Debian GCC 12.2, no external network",
+    "hostSha256": [
+      "bd544e7eac40b757f248a3b57113d8952f8f70f879e39b72cc3363cfacf4fefd",
+      "27af12f6aaff3fa3f329e92a91a64a46a3e45ecb76ae2b7cb81926336147a9df",
+      "91d8038b72aa83f857fdd40e8ead81ac4ade4e9e19b5dfe70fcf18eefa802278"
+    ],
+    "providers": {
+      "xmail": {
+        "archiveSha256": "24ba7474a81297514082671ef315fbf4c2193187ff43e976db60a223f5e00d1c",
+        "imageSha256": "485af32139ca865f0126c550a19589d08592f64bed45aaa3cf414af34ada0559"
+      },
+      "xsmtp": {
+        "archiveSha256": "89b07ff267d6cdedf5d84fa6f3de67584234d1df80c9543f84b34552e40d4b75",
+        "imageSha256": "e8d9e553cc1f763eb5adeecc8ff22befe57d1c41c7d2230f01d27c3ace982e6f"
+      }
+    },
+    "adapterSelectionCases": 24,
+    "source": {
+      "cases": 12,
+      "jit": 12,
+      "standalone": 12,
+      "selected": [
+        "xmail/network",
+        "xsmtp/auth_settings",
+        "xsmtp/client_settings",
+        "xsmtp/send_local_message",
+        "xsmtp/session_config",
+        "xsmtp/session_failures",
+        "xsmtp/session_ownership",
+        "xsmtp/session_starttls",
+        "xsmtp/session_submit",
+        "xsmtp/session_tls",
+        "xsmtp/session_wire",
+        "xsmtp/wire_write"
+      ]
+    },
+    "native": {
+      "cases": 14,
+      "jit": 40,
+      "standalone": 38,
+      "selected": [
+        "xmail/native_binding_contract",
+        "xmail/network",
+        "xsmtp/auth_settings",
+        "xsmtp/client_settings",
+        "xsmtp/native_binding_contract",
+        "xsmtp/send_local_message",
+        "xsmtp/session_config",
+        "xsmtp/session_failures",
+        "xsmtp/session_ownership",
+        "xsmtp/session_starttls",
+        "xsmtp/session_submit",
+        "xsmtp/session_tls",
+        "xsmtp/session_wire",
+        "xsmtp/wire_write"
+      ]
+    },
+    "firstSharedTrial": {
+      "casesPassed": 7,
+      "casesTested": 8,
+      "failed": "session_starttls dynamic: one of two calls failed with a peer receive error",
+      "variantsPerPassedCase": 2,
+      "callsPerVariant": 2,
+      "verifiedUnloadsForPassedCases": 14,
+      "reportSha256": {
+        "session_ownership": "b416f74cfdb7ef76ffc83fa672d5dcf39b81bd4671ec3affb849142842eb0720",
+        "session_wire": "226ea168588103208204bf7c640ce529c1eceb9c57d2cba0632012ba5e1d5cca",
+        "session_failures": "815e77bf5710634887ff211b5decf86923fa4ae9bbb29fc0f49d28fc2df5c9c2",
+        "session_tls": "db0b514aa0231e99e85e3edb91236321e01515bfb3ad631cf426e971168ea0e4",
+        "session_submit": "902787f34e063e7ff00fc58d31aa657aa5f2c4349c74f9d924ffc3acf40833ce",
+        "session_config": "539a3022ec74c7da45da8d72f0237bf37584fe7048af2731fada7d4aaf0ec7b1",
+        "wire_command": "16afeabe7e5d82884932bf8cb48de20b81bdf837dc4442cacf6d3248ad6e53b5"
+      }
+    },
+    "sharedRetest": {
+      "casesPassed": 8,
+      "variantsPerCase": 2,
+      "callsPerVariant": 2,
+      "physicalUnloads": 16,
+      "reportSha256": {
+        "session_starttls": "eac64f3a4ff1364a7de5876737bb137b85c44c2654483d7b335ecac489db9d3c",
+        "session_tls": "e1bd25de49e774ed3ae006016342f5a1c074ab1ae89c90c11b501c1304eb7dec",
+        "session_failures": "1eaff0307de60604c73e74daed6a3697e76f9c1812e297069c848fb2e41d190b",
+        "session_submit": "75e14eaacc617458882ced46414f64f2a4653ae914da6491ee1845ff73cd1b19",
+        "session_config": "0382d4270ca46e589d43477f0398709220e06184da6c3d884741fea37366aeba",
+        "wire_command": "b66325ed80924bddf56ad5500e8279fc966828bd1b5513d103dbf73dedfb05a8",
+        "session_ownership": "1951c0b6aea50c5cc655b97fc445acfd3563a451d2027ea30b8c0b2decf57b87",
+        "session_wire": "005215a0b726c14b5c42b13f912d1260609405a5beed7f843ae2a0dce68f59a9"
+      },
+      "tracedStandalone": 8,
+      "extraDynamicPairs": {
+        "session_starttls": 4,
+        "session_tls": 4
+      },
+      "conditions": "Unchanged original shared tests and same native provider hashes. Two concurrent guest jobs instead of three, then serial repeats. Traces only in a separate source standalone test."
+    }
+  },
+  "evidenceSha256": {
+    "stress.py": "6f93f4166946f2fc45bf22d5a5f9ba70925ca8041460d11e712985384258e569",
+    "stress4/report.json": "c20b3ec795f846ea7b646cf85ef728c0fe1d90746e3a7be486321510923eb114",
+    "v1/stage/xmail/build.json": "97001662e9e86c27248d1d92b7c58ac503403a2776e96f98ed805bbcc8e167b7",
+    "v2/linux/vm.log": "c862b1ab68037bd025118e7aa9a79aba0814309d395333cedc24ca969b1dec5b",
+    "v3/bench/dynamic/auth/report.json": "baf2de5ce7876c0e8f3654d4bd2bf1753ee5bfdb1fde995b67f9b016b61b616f",
+    "v3/bench/static/auth/report.json": "493c9785fe68ede65fa04cec2299074622584ee1f000e7b78a7950d8c6d9cd58",
+    "v3/linux/vm.log": "75884c2f9deb124c0dec4b17fd14a5d14b294c61ff1e8f79b940973bb6d3a2fd",
+    "v4/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v4/linux/mail.gz": "649bae9d537ee07e74be7eaed21ae45b747a14c1afd0b539196f59ae2258ccd2",
+    "v4/linux/mk.py": "ea523d9318a23d28f0b87c9e6e34642d5bd17eba3e332bcacd3c4dcdd2f360bc",
+    "v4/linux/qualify.py": "6d9c1395d79ddc8e8a97de9b6e86f40b26e45356c2c0d4be267d8cca8f935ade",
+    "v4/linux/vm.log": "d7f59b9b0fbbe7a1c49c364910bf2364721021715da688dceb7fce0c7ff03eac",
+    "v5/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v5/linux/mail.gz": "0e621260885a2db1d36588c0561541410f43faaf195df5e56461ac407503cec1",
+    "v5/linux/mk.py": "ea523d9318a23d28f0b87c9e6e34642d5bd17eba3e332bcacd3c4dcdd2f360bc",
+    "v5/linux/qualify.py": "9ae176f17abee1c4c70aba0773eda1ded8b888149a5e66995f4973ca88bdf908",
+    "v5/linux/vm.log": "47254b82bd51309673a8724b963e4b0b5ed853c444872a3ffb3d9b8bdff3d21e",
+    "v6/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v6/linux/mail.gz": "a8d927cd4a7205a55f7521c9fe14b40360cdb039282f11ccb4867f687aa6ee8f",
+    "v6/linux/mk.py": "ea523d9318a23d28f0b87c9e6e34642d5bd17eba3e332bcacd3c4dcdd2f360bc",
+    "v6/linux/qualify.py": "3ae7efc201591dbd8b0a2a4ace8801b4e2871e57540480fa662c95fd38c64808",
+    "v6/linux/vm.log": "aef96ca7a523704ce9b76cf03fca793a5fb4c216eba7c2c15a196afe21f567bd",
+    "w4/all/report.json": "b1046a51ddcbd0c920ec1172d4d4f681720b27f538e129b8e573e87057140130",
+    "w4/bench/dynamic-wire/binary/report.json": "9efb6126b4262dcedacf7990d428e7dec915081dd85a4cb082664f22017fb7e5",
+    "w4/bench/dynamic-wire/buffer/report.json": "ec6f02d7a49b947b27997b9580c65f365c9a933faff367659619a214e8d0a9b4",
+    "w4/bench/dynamic-wire/command/report.json": "879ea7756b8950ee09abe71abe01293f7b1bae50d259ac50c7d38c6bbb62eba8",
+    "w4/bench/dynamic-wire/invalid/report.json": "204682cdfd348cdcf4c7421916f5abed3ac8ef7e844cecc15468979a200ba6e4",
+    "w4/bench/dynamic-wire/lookup/report.json": "bfcbd6db66c6b39b5beee7d8f31d06071a4a6379f022d41930c331bc82956cd0",
+    "w4/bench/dynamic-wire/merge/report.json": "f2148db757f6de93499e41e69c2b795b203e8434b00c454c77823a13f33f1b1a",
+    "w4/bench/dynamic-wire/path/report.json": "ad04c2bd5495035bf1792bf8b08632f08c22ae4c366226c54dcaeaab5ac88cdc",
+    "w4/bench/dynamic-wire/reply/report.json": "faf742a8e4b2650e7ca8767fc8adfc70b86b0a95ff18e88139a11b0d575622f1",
+    "w4/bench/dynamic-wire/sequence/report.json": "18e979985586d1358153f9190a4bfc6726dd2b9ebff37c2a5d1ac6abf67a009a",
+    "w4/bench/dynamic-wire/size/report.json": "f2be74734d9053549a43a25ad635176b8836563e0c661c6b9d4610295b5a2933",
+    "w4/bench/dynamic-write/query/report.json": "72c8ef4dbd71fa93a3e90d5bf80fd747e348f930ea7b42b030663dd053215de5",
+    "w4/bench/dynamic-write/reuse/report.json": "d17293d11e477061836381e0466e4b26a674e04052538a71b8bc6aa1e1d3b07e",
+    "w4/bench/dynamic/auth/report.json": "0601dabf8e44fbf1145d56204e0822c65a6c06bbd8dd6c156ee25af29cb239fb",
+    "w4/bench/static-wire/binary/report.json": "42d4f1fbbdff72d72d190544c853b6769a874163bddf75ea0e0f5440e0d623be",
+    "w4/bench/static-wire/buffer/report.json": "e3e343371c5bb17fb4811a68bd386f5de9645d758856428ef32c747894b87c94",
+    "w4/bench/static-wire/command/report.json": "45e4beabb2bde87b82deaa795c5262ef5a56eeeefb0fce17a656654a3b15ceb6",
+    "w4/bench/static-wire/invalid/report.json": "c7239ff56daf78a14d294cd388d43049270056e5586d7135ee542cabdc0afff9",
+    "w4/bench/static-wire/lookup/report.json": "d1bb0761acb6b3e160e286f65a65fe05a739cad8004d4171a65b51217466c406",
+    "w4/bench/static-wire/merge/report.json": "55a8bfc2c87bf2eb0d604418d90dd97f62c8f50f0471b178e535acd5446f44d9",
+    "w4/bench/static-wire/path/report.json": "6f84415d1270f93231b87878545b7d61604842249d8b84495c8142a2e04a072d",
+    "w4/bench/static-wire/reply/report.json": "22cf8c3b4b6065ef70483285f1b7befbbbab6b07dc91ce3951a0c62a0f2835cb",
+    "w4/bench/static-wire/sequence/report.json": "46e177cc13dd7694f657ced0b2ea645af218812b6541ca98b5f9784781afbc02",
+    "w4/bench/static-wire/size/report.json": "6b65ae3aad0be3259ddfff2f550b6627955295997ead54276950fb4f077a2b2f",
+    "w4/bench/static-write/query/report.json": "d0fcbad90f128965470336b71a56a6999bcaf8eb29e3d46c11c9d9c24cceee62",
+    "w4/bench/static-write/reuse/report.json": "ede03ad6ad4adc61baaa75cde3d6a0f6f5d67e3f7ff198b9093c8bc0841d5639",
+    "w4/bench/static/auth/report.json": "67aaf78cc2d05e282c91967603cb2c70f80291ea0a819a45874a45e7a5c92986",
+    "w4/hot/dynamic/auth/report.json": "ff3b1fae7bff4d0f2d3ab4cb3c1ff3f25acfe6aad78f7c05c3e297025ad932c8",
+    "w4/hot/dynamic/init/report.json": "bdd43e3e57ea7dd7f831ceed17fdc8f25f5c316530c2914651bfcc64b1f103fd",
+    "w4/hot/dynamic/noop/report.json": "2d648eadd5797b7b7b73a4be048ee110178bbd6e3cd0cdd26988aa809aba4cbc",
+    "w4/hot/static/auth/report.json": "af94177e6d6443a29febee3163ee282e88c72289f521459f13eb0508b48e2861",
+    "w4/hot/static/init/report.json": "b0ada1c3d409ded43c44c99808a9f77e72b1f3e3daf29d2ce098b553eeaa2ec2",
+    "w4/hot/static/noop/report.json": "0f99eba6a0c06de7595d4378cb2f60c68f42012b479c968d0717c6627c1d4406",
+    "w4/native-cli/runs/report.json": "34440169744362e8ccd130f510f4df3809635c517b9fd4d11736c7ef36147102",
+    "w4/native/combined.json": "24f9aad177914be69b1befc2ae8abc8ae9cd74f0b1fb1736d0b32d44d2888a61",
+    "w4/packages.json": "f55e9e032ac5e9337dfbdaeb87bb855c87d2347ac13f807396f194de77a118b7",
+    "w4/samples/report.json": "1c65da4a695a191deec5a35d1e0fffe5c34f1913f1a51257d286481589643c54",
+    "w4/secure.py": "1dac5a9eaef1f6588bbb51f209035f2c4aee03b6fcea987520bb32a940861b7c",
+    "w4/shared.py": "4cb713f951fc4d1a909526a154f2628a5f118daffc5d88e7fe4d2738d9d6184c",
+    "w4/shared/session_config/report.json": "aa3525c7b4fcaee4a3433fdfe68a09c156a5801c77ef54f00807a68ae715e71f",
+    "w4/shared/session_failures/report.json": "be88ddf7a1f0bf992c198a0f97a7547f0cf74a5cfad7211db1eee024a3b89178",
+    "w4/shared/session_ownership/report.json": "08b392e90b729f608a118ef5697f702a8446a1e6affe6593ae345a34fc5bf6eb",
+    "w4/shared/session_starttls/report.json": "8305be3c6c0af7beb398c49db85b843ab147913fabee48e2359e345217e20635",
+    "w4/shared/session_submit/report.json": "7b9d705af05ef27ff833ee5278c7a25f07364afd43518afb98c205744e2bdcc3",
+    "w4/shared/session_tls/report.json": "efd6d1e8c034362817fdf7f52a8393f2ffbac76dc997322829404b3fd3759a24",
+    "w4/shared/session_wire/report.json": "673149230724fd6a501f89b2ff02ad8825362ef9024120568b30e68773192f50",
+    "w4/shared/wire_command/report.json": "0974951981235b4765f08861aa0757f5835280eb08431f5234421dccffa9a0df",
+    "w4/source-cli/runs/report.json": "49b549899e40fe3b97b8a142f585a11cd29fbe93647aa1f3b57990f9c69e84a7",
+    "w4/source/combined.json": "48c77b3ee2a325a62ff5eb7c27005b4c13d2d893aac6fd7bae62303df2c6987d",
+    "w4/stage/xsmtp/audit/report.json": "05d4d5d91bd071bb42db476f76c60854bb8e1eb91e274373a84da1a1e0e37383",
+    "w4/stage/xsmtp/build.json": "86cc1d660b8e57808f09a3727521bcbb6097a2d19b731fdc2867242a9de2c55e",
+    "w4/suite.py": "d9282c7032ac95cf7514145909a0499c05466fa36ebceeea3603c9712cbeb265",
+    "w4/unit2.log": "4612900e173c9642d9f1b593929559e2a65007d83a38acbc48a07232befee517",
+    "w4/upstream/report.json": "6cf02bc1cead378a9dc99900087971a58c00b3999bc2238eed84539c3cc21e2c"
+  },
+  "limits": [
+    "Linux shared STARTTLS failed once in the earlier dynamic run. Root cause undetermined. Retests are not a stability guarantee.",
+    "Local synthetic SMTP peers only. PLAIN exercised over verified TLS. Other authentication methods checked as settings only.",
+    "Linux selected regression. Timing on Windows only. No zero overhead claim. No release installation or legacy retirement."
+  ]
+}

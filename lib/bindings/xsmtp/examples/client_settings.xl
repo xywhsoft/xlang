@@ -1,0 +1,24 @@
+import "xsmtp" as smtp
+import "xmail" as mail
+
+// 校验配置不会发起连接。修改端口和 EHLO 名称，观察判断结果。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto resolver = NetResolver()
+    try
+        auto options = smtp.clientConfigInit()
+        assert options.Port == 25 and options.HeloFallback
+        assert options.Net.Security == mail.XMAIL_SECURITY_PLAIN
+        assert options.ReplyLines == smtp.XSMTP_REPLY_LINES_DEFAULT
+        assert not smtp.clientConfigValid(engine, resolver, "mail.example", options, "bad name")
+        assert smtp.clientConfigValid(engine, resolver, "mail.example", options, "sender.example")
+        println(options.Port, options.ReplyLines)
+    finally
+        resolver.close()
+        assert resolver.wait(5000)
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

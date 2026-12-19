@@ -1,0 +1,156 @@
+import "xsmtp" as smtp
+import "xmail" as mail
+import concurrent
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func flush(TcpStream peer, TlsSession tlsPeer)
+    auto status = tlsPeer.drive()
+    assert status == TlsResult.ok or status == TlsResult.wouldBlock
+    while tlsPeer.pendingCipher > 0
+        send(peer, tlsPeer.takeCipher(512))
+    end
+end
+
+func feed(TcpStream peer, TlsSession tlsPeer)
+    auto chunk = peer.recv(8192, 90000)
+    assert chunk.length > 0
+    assert tlsPeer.feed(chunk) == TlsResult.ok
+    flush(peer, tlsPeer)
+end
+
+func secureExchange(TcpStream peer, TlsSession tlsPeer, bytes expected, bytes response)
+    bytes data = b""
+    while data.length < expected.length
+        auto status, chunk = tlsPeer.read()
+        if status == TlsResult.wouldBlock then
+            // Handshake completion may leave the next record in the same
+            // input buffer. Drive it before blocking for another TCP read.
+            flush(peer, tlsPeer)
+            if tlsPeer.pendingPlain == 0 then feed(peer, tlsPeer) end
+        else
+            assert status == TlsResult.ok and chunk.length > 0
+            data = data + chunk
+        end
+    end
+    assert data == expected
+    auto sent, n = tlsPeer.write(response)
+    assert sent == TlsResult.ok and n == uint64(response.length)
+    flush(peer, tlsPeer)
+end
+
+// Read one framed record without interpreting its payload. The fixture
+// combines the client Finished and EHLO records deterministically.
+func record(TcpStream peer) as bytes
+    bytes head = b""
+    while head.length < 5
+        auto next = peer.recv(5 - head.length, 90000)
+        assert next.length > 0
+        head = head + next
+    end
+    int length = int(head[3]) * 256 + int(head[4])
+    assert length > 0 and length < 18432
+    bytes tail = b""
+    while tail.length < length
+        auto next = peer.recv(length - tail.length, 90000)
+        assert next.length > 0
+        tail = tail + next
+    end
+    return head + tail
+end
+
+func serve(TcpListener listener, bool joined) as int
+    auto peer = listener.accept(90000)
+    try
+        send(peer, b"220 ready\r\n")
+        exchange(peer, b"EHLO example.test", b"250-localhost\r\n250-SIZE 1\r\n250 STARTTLS")
+        exchange(peer, b"STARTTLS", b"220 upgrade")
+        auto tlsPeer = TlsSession(lessonServerContext())
+        try
+            if joined then
+                assert tlsPeer.feed(record(peer)) == TlsResult.ok
+                flush(peer, tlsPeer)
+                auto finalHandshake = record(peer)
+                auto firstRequest = record(peer)
+                assert tlsPeer.feed(finalHandshake + firstRequest) == TlsResult.ok
+                flush(peer, tlsPeer)
+                assert tlsPeer.ready
+            else
+                while not tlsPeer.ready
+                    feed(peer, tlsPeer)
+                end
+            end
+            secureExchange(peer, tlsPeer, b"EHLO example.test\r\n", b"250-localhost\r\n250 SIZE 2048\r\n")
+            secureExchange(peer, tlsPeer, b"NOOP\r\n", b"250 ok\r\n")
+        finally
+            tlsPeer.dispose()
+        end
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func exerciseUpgrade(bool joined)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto cfg = smtp.clientConfigInit()
+        cfg.Net.TlsStream.HandshakeTimeout = 30000
+        cfg.Net.Security = mail.XMAIL_SECURITY_STARTTLS
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto worker = thread(func() as int
+            try
+                return serve(listener, joined)
+            catch Error failure
+                println("SMTP TLS test peer failed", failure.domain, failure.code, failure.message)
+                return 1
+            end
+        end)
+        auto client = smtp.Client.open(engine, resolver, "localhost", cfg, "example.test", 90000, lessonClientContext())
+        try
+            assert client.security == mail.XMAIL_SECURITY_TLS
+            assert client.sizeLimit == 2048 and client.capabilities == smtp.XSMTP_CAP_SIZE
+            client.noop(90000)
+            client.abort()
+            client.abort()
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(90000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(90000)
+        engine.close()
+        assert engine.wait(90000)
+    end
+end
+
+func main(...) as int
+    exerciseUpgrade(false)
+    exerciseUpgrade(true)
+    println("xsmtp STARTTLS reissued EHLO and replaced pre-upgrade capabilities")
+    return 0
+end

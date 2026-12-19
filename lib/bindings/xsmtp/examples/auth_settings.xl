@@ -1,0 +1,15 @@
+import "xsmtp" as smtp
+
+// 只使用虚构的本地数据，校验不会发送凭据。保留禁止明文认证的默认值。
+func main(...) as int
+    auto auth = smtp.authConfigInit()
+    assert auth.Method == smtp.XSMTP_AUTH_PLAIN and auth.InitialResponse
+    assert not auth.AllowPlaintext
+    assert not smtp.authConfigValid(auth, "", "sample")
+    assert smtp.authConfigValid(auth, "demo", "sample")
+    auth.Method = smtp.XSMTP_AUTH_LOGIN
+    assert not smtp.authConfigValid(auth, "demo", "sample", "other")
+    assert smtp.authConfigValid(auth, "demo", "sample")
+    println("SMTP auth settings checked")
+    return 0
+end
