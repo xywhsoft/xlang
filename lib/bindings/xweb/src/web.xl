@@ -273,3 +273,166 @@ export func stop(http.HttpServer service)
         service.close()
     end
 end
+
+// Only owned data crosses the worker boundary. The queue never owns closures.
+class Message
+    derive value
+    int index = 0
+    string method = ""
+    string target = ""
+    string body = ""
+    string host = ""
+    string cookie = ""
+    string contentType = ""
+    string range = ""
+    string origin = ""
+    string csrf = ""
+    array<string> keys = []
+    array<string> values = []
+end
+
+func enqueue(http.HttpServerRouter router, http.ReplyQueue queue, int index, string method, string pattern)
+    router.route(method, pattern, func(http.HttpServerControl service, http.HttpConnection conn,
+                 http.HttpRequestView req, http.HttpRouteParams params)
+        auto item = Message()
+        item.index = index
+        item.method = req.method()
+        item.target = encoding.decodeUtf8(req.target())
+        item.body = codec.base64Encode(req.body() ?? b"")
+        item.host = encoding.decodeUtf8(req.header("Host") ?? b"")
+        item.contentType = encoding.decodeUtf8(req.header("Content-Type") ?? b"")
+        item.range = encoding.decodeUtf8(req.header("Range") ?? b"")
+        item.cookie = encoding.decodeUtf8(req.header("Cookie") ?? b"")
+        item.origin = encoding.decodeUtf8(req.header("Origin") ?? b"")
+        item.csrf = encoding.decodeUtf8(req.header("X-CSRF-Token") ?? b"")
+        for i in range(int(params.count))
+            string name = encoding.decodeUtf8(params.nameAt(c_size(i)) ?? b"")
+            item.keys.push(name)
+            item.values.push(codec.base64Encode(params.valueAt(c_size(i)) ?? b""))
+        end
+        if not queue.submit(conn, json.stringify(item)) then
+            if conn.reply(503, "text/plain", b"busy") != http.XNET_RESULT_OK then conn.abort() end
+        end
+    end)
+end
+
+// The application thread owns the handlers and database. Call pump periodically.
+export class Worker
+    private http.ReplyQueue queue
+    private array<Handler> handlers = []
+
+    create(int capacity=32)
+        self.queue = http.ReplyQueue.open(c_size(capacity))
+    end
+
+    func route(http.HttpServerRouter router, string method, string pattern, Handler handler)
+        enqueue(router, self.queue, self.handlers.length, method, pattern)
+        self.handlers.push(handler)
+    end
+
+    func pump() as bool
+        auto job = self.queue.take()
+        if job == null then return false end
+        try
+            if job.cancelled then return true end
+            var msg = json.parse(job.data())
+            auto ctx = Context()
+            ctx.method = string(msg["method"])
+            ctx.target = string(msg["target"])
+            ctx.body = codec.base64Decode(string(msg["body"]))
+            ctx.host = string(msg["host"])
+            ctx.cookie = string(msg["cookie"])
+            ctx.range = string(msg["range"])
+            ctx.origin = string(msg["origin"])
+            ctx.contentType = string(msg["contentType"])
+            ctx.csrf = string(msg["csrf"])
+            var keys = msg["keys"]
+            var values = msg["values"]
+            for i in range(int(keys.length))
+                ctx.params[string(keys[i])] = codec.base64Decode(string(values[i]))
+            end
+            try
+                auto handler = self.handlers[int(msg["index"])]
+                handler(ctx)
+                if ctx.status == 0 then ctx.text("missing response", 500) end
+            catch ValueError invalid
+                ctx = Context()
+                ctx.text("bad request", 400)
+            catch error
+                ctx = Context()
+                ctx.text("internal error", 500)
+            end
+            if not job.cancelled then
+                job.reply(c_ushort(ctx.status), ctx.mime, ctx.output, ctx.headers + "\r\n")
+            end
+        finally
+            job.close()
+        end
+        return true
+    end
+
+    func run()
+        auto stopSignal = signal.once(signal.INT, func()
+            println("stopping")
+        end)
+        try
+            while not stopSignal.closed
+                if self.pump() then stopSignal.dispatchFor(0) else stopSignal.dispatchFor(5) end
+            end
+        finally
+            stopSignal.close()
+            signal.restore(signal.INT)
+        end
+    end
+
+    func close()
+        self.queue.close()
+    end
+end
+
+// Serve one application-selected file. Never concatenate a request path here.
+// A single byte range is supported. Multiple ranges fall back to a full 200.
+export func sendFile(Context ctx, string filename, string media="application/octet-stream", int maxBytes=1048576)
+    auto stream = file.open(filename)
+    try
+        int size = int(stream.seek(0, file.seekEnd))
+        int start = 0
+        int length = size
+        int status = 200
+        ctx.header("Accept-Ranges", "bytes")
+        if ctx.range != "" then
+            auto fields = xhttp.HttpHeaders.open()
+            try
+                if not fields.add(b"Range", encoding.encodeUtf8(ctx.range)) then throw ValueError "bad range" end
+                auto config = http.HttpStaticPlan.defaults()
+                auto storage = Buffer()
+                assert storage.resize(int(config.MaxRanges * xhttp.ByteRanges.recordSize()))
+                auto plan = http.HttpStaticPlan.build("GET", fields, xhttp.Preconditions.representation(), uint64(size), storage, config)
+                if plan.Status == c_ushort(416) then
+                    ctx.header("Content-Range", f"bytes */{size}")
+                    ctx.text("unsatisfiable", 416)
+                    return
+                end
+                if plan.Status == c_ushort(206) and plan.RangeCount == c_size(1) then
+                    auto part = xhttp.ByteRanges.recordAt(storage, c_size(0))
+                    start = int(part.First)
+                    length = int(plan.SelectedLength)
+                    status = 206
+                    ctx.header("Content-Range", f"bytes {start}-{int(part.Last)}/{size}")
+                end
+            finally
+                fields.close()
+            end
+        end
+        if length > maxBytes then
+            ctx.text("use a smaller range", 413)
+        else
+            if stream.seek(start, file.seekSet) != start then throw RuntimeError "seek failed" end
+            bytes data = stream.readBytes(length)
+            if data.length != length then throw RuntimeError "file changed" end
+            ctx.send(status, media, data)
+        end
+    finally
+        stream.close()
+    end
+end

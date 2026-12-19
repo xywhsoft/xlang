@@ -85,3 +85,7 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 4. 可用 `release` 回调回收路由共享的应用状态。注册成功后，路由表最后一次释放时调用一次。注册失败由调用方处理，不触发 `release`。同一路由可以同时处理多个请求，应用应将每次上传的状态分开。
 
 当前连接只在回调内借用。多端点监听、无路由的流式事件、跨线程持有连接、`HttpReply` 提交、Upgrade、服务端 Future 响应和中间件仍待接入。
+
+## 用 Future 延后提交响应
+
+[队列范例](../../../examples/network/async.xl) 在回调内调用 ReplyQueue.submit。成功后由 XRT 把唯一的响应权交给 Future，不能再同步回复。排队容量为 1 到 4096，单项文本上限 256 KiB，提交失败时由调用方选择过载响应。队列只复制文本，禁止保留借用连接。消费者取出 ReplyJob 后检查 cancelled，调用 reply 或 events 一次，并在 finally 关闭。events 返回独立生产端，使用 sendEvent、finish 和 close。客户端断开和请求超时走 XRT 的取消路径。关闭未提交的任务或队列会取消剩余承诺。关停顺序为停止接入、等待或中止请求、释放路由、关闭队列、关闭引擎。

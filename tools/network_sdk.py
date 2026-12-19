@@ -9,13 +9,17 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGES = ["xweb", "xhttp", "xhttp-server", "xws", "xws-server"]
-CHECKS = [("web.xlp", ["check"], "H04 W01 W02 W03 OK"),
-          ("transport.xl", [], "N01 N02 N03 N04 OK"),
+PACKAGES = ["sqlite", "xweb", "xhttp", "xhttp-server", "xws", "xws-server"]
+CHECKS = [("async.xlp", ["check"], "N06 N07 N08 H08 OK"),
+          ("tasks.xlp", ["check"], "H06 W04 W05 OK"),
+          ("web.xlp", ["check"], "H04 W01 W02 W03 OK"),
+          ("transport.xl", [], "N01 N02 N03 N04 N05 OK"),
           ("http.xlp", ["check"], "H01 H02 H03 H05 H07 OK")]
 
 
-PROJECTS = {"web.xlp": ["xweb","xhttp","xhttp-server"],
+PROJECTS = {"async.xlp": ["xweb","xhttp","xhttp-server"],
+            "tasks.xlp": ["xweb","xhttp","xhttp-server","sqlite"],
+            "web.xlp": ["xweb","xhttp","xhttp-server"],
             "http.xlp": ["xhttp", "xhttp-server", "xws", "xws-server"]}
 
 
@@ -38,6 +42,12 @@ def prepare(work, sdk):
         elif src.is_file():
             shutil.copyfile(src, root / name)
     for name in PACKAGES:
+        if name == "sqlite":
+            source = support / name
+            if not source.exists():
+                source = sdk / "extlibs" / name
+            shutil.copytree(source, root / name)
+            continue
         base = ROOT / "lib/bindings" / name
         for file in base.rglob("*"):
             rel = file.relative_to(base)

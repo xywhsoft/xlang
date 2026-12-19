@@ -9,7 +9,7 @@
 ./xl.exe run examples/network/transport.xl -- serve tcp 8081
 ```
 
-第一条打印 `N01 N02 N03 N04 OK`。第二条持续接收客户端，Ctrl+C 停止。将 tcp 替换成下列模式练习。自动检查中的客户端可作为独立客户端代码的起点。
+第一条打印 `N01 N02 N03 N04 N05 OK`。第二条持续接收客户端，Ctrl+C 停止。将 tcp 替换成下列模式练习。自动检查中的客户端可作为独立客户端代码的起点。
 
 | 模式 | 请求与期望 | 练习 |
 | --- | --- | --- |
@@ -46,3 +46,24 @@
 * W03 修改模板标题中的特殊字符并查看 HTML 源码。默认模板变量按 HTML 文本转义。
 
 按回车停止服务。运行 `./xl.exe run examples/network/web.xlp -- check` 验收全部接口，最后一行应为 H04 W01 W02 W03 OK。
+
+## N05–N08、H06、H08 与任务清单
+
+* N05 在 transport.xl 的 broadcast 中，两个 TCP 客户端共享一条广播。修改接收顺序，观察每个流独立收取的内容。
+* N06–N08 运行 `./xl.exe run examples/network/async.xlp`。有意占满一个队列槽，再访问慢接口得到 503，健康检查仍能及时返回。客户断开后迟到的响应被拒绝，退出前等待引擎关闭。
+* H08 同一工程通过真实 HTTP/1.1 连接接收两个 SSE 事件。第一个事件读取成功后才生产第二个。预期输出 N06 N07 N08 H08 OK。
+* H06 运行 `./xl.exe run examples/network/tasks.xlp`，另开终端执行 `curl.exe -i -H "Range: bytes=2-4" http://127.0.0.1:8082/download`。应返回 206 和 234。练习请求超出文件长度的区间。
+* W04–W05 任务服务使用当前工作目录的 tasks.sqlite。测试入口 `./xl.exe run examples/network/tasks.xlp -- check` 使用独立内存库，成功打印 H06 W04 W05 OK。交互模式按 Ctrl+C 请求退出。
+
+在 PowerShell 中填入本次启动打印的临时 key，按以下顺序操作。登录返回一个配套的请求令牌。应用只保留一个本机操作员会话，再次登录会撤销旧会话。
+
+```powershell
+$base = "http://127.0.0.1:8082"
+$login = Invoke-RestMethod "$base/login" -Method Post -Body @{key=$key} -SessionVariable browser
+$headers = @{"X-CSRF-Token"=$login.csrf}
+Invoke-RestMethod "$base/tasks" -Method Post -WebSession $browser -Headers $headers -Body @{title="learn xlang"}
+Invoke-RestMethod "$base/tasks" -WebSession $browser
+Invoke-RestMethod "$base/logout" -Method Post -WebSession $browser -Headers $headers
+```
+
+以上是本机教学配置。接口使用明文回环 HTTP，登录口令显示在本机终端，请勿直接对公网开放。

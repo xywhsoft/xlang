@@ -1,0 +1,141 @@
+// W04–W05. Run with "check" for an in-memory operator and an isolated database.
+import "xhttp-server" as http
+import xweb
+import "./store.xl" as store
+import "./client.xl" as client
+
+func install(store.Store data)
+    data.exec("CREATE TABLE IF NOT EXISTS task(id INTEGER PRIMARY KEY, title TEXT NOT NULL)", [])
+end
+
+func routes(http.HttpServerRouter router, xweb.Worker worker, store.Store data, string secret, string download)
+    auto session = store.Session()
+    worker.route(router, "GET", "/download", func(xweb.Context ctx)
+        xweb.sendFile(ctx, download)
+    end)
+    worker.route(router, "POST", "/login", func(xweb.Context ctx)
+        if ctx.form("key") != secret then ctx.text("denied", 403) else session.login(ctx) end
+    end)
+    worker.route(router, "POST", "/logout", func(xweb.Context ctx)
+        if not session.allow(ctx) then ctx.text("denied", 403) else session.logout(ctx) end
+    end)
+    worker.route(router, "GET", "/tasks", func(xweb.Context ctx)
+        if not session.allow(ctx) then
+            ctx.text("denied", 403)
+            return
+        end
+        auto stmt = data.db.prepare("SELECT id,title FROM task ORDER BY id LIMIT 100")
+        try
+            array<var> rows = []
+            while stmt.row_ready()
+                rows.push({"id": stmt.column_int(0), "title": stmt.column_text(1)})
+            end
+            ctx.json(rows)
+        finally
+            stmt.finalize()
+        end
+    end)
+    worker.route(router, "POST", "/tasks", func(xweb.Context ctx)
+        if not session.allow(ctx) then
+            ctx.text("denied", 403)
+            return
+        end
+        auto title = string.trim(ctx.form("title"))
+        if title == "" then
+            ctx.text("title required", 400)
+            return
+        end
+        data.exec("INSERT INTO task(title) VALUES(?)", [title])
+        ctx.json({"id": data.db.last_insert_rowid()}, 201)
+    end)
+    worker.route(router, "PUT", "/tasks/{id}", func(xweb.Context ctx)
+        if not session.allow(ctx) then
+            ctx.text("denied", 403)
+            return
+        end
+        auto title = string.trim(ctx.form("title"))
+        if title == "" then
+            ctx.text("title required", 400)
+            return
+        end
+        data.exec("UPDATE task SET title=? WHERE id=?", [title, ctx.param("id")])
+        if data.db.changes() == 0 then ctx.text("missing", 404) else ctx.text("updated") end
+    end)
+    worker.route(router, "DELETE", "/tasks/{id}", func(xweb.Context ctx)
+        if not session.allow(ctx) then
+            ctx.text("denied", 403)
+            return
+        end
+        data.exec("DELETE FROM task WHERE id=?", [ctx.param("id")])
+        if data.db.changes() == 0 then ctx.text("missing", 404) else ctx.text("removed") end
+    end)
+end
+
+func verify(NetEngine engine, int port, xweb.Worker worker, string secret)
+    auto user = client.Browser()
+    assert user.request(engine, port, worker, "GET", "/download", "", 200) == "0123456789"
+    assert user.request(engine, port, worker, "GET", "/download", "", 206, "Range: bytes=2-4\r\n") == "234"
+    user.request(engine, port, worker, "GET", "/download", "", 416, "Range: bytes=11-13\r\n")
+    user.request(engine, port, worker, "GET", "/tasks", "", 403)
+    user.login(engine, port, worker, secret)
+    string token = user.csrf
+    user.csrf = ""
+    user.request(engine, port, worker, "POST", "/tasks", "title=no", 403)
+    user.csrf = token
+    user.request(engine, port, worker, "POST", "/tasks", "title=tea%27s", 201)
+    assert string.contains(user.request(engine, port, worker, "GET", "/tasks", "", 200), "tea's")
+    user.request(engine, port, worker, "PUT", "/tasks/1", "title=books", 200)
+    assert string.contains(user.request(engine, port, worker, "GET", "/tasks", "", 200), "books")
+    user.request(engine, port, worker, "DELETE", "/tasks/1", "", 200)
+    assert user.request(engine, port, worker, "GET", "/tasks", "", 200) == "[]"
+    user.request(engine, port, worker, "POST", "/logout", "", 200)
+    user.request(engine, port, worker, "GET", "/tasks", "", 403)
+end
+
+func main(...) as int
+    bool test = arg.length > 1 and string(arg[1]) == "check"
+    string folder = dir.temp(prefix="xweb-download-")
+    string download = path.join(folder, "sample.txt")
+    assert file.writeBytes(download, b"0123456789")
+    string filename = "tasks.sqlite"
+    int port = 8082
+    if test then
+        filename = ":memory:"
+        port = 0
+    end
+    if not test and arg.length > 2 then port = int(string(arg[2])) end
+    auto data = store.Store(filename)
+    auto worker = xweb.Worker()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    try
+        install(data)
+        string key = crypto.randomHex(24)
+        routes(router, worker, data, key, download)
+        router.freeze()
+        auto config = http.HttpServer.defaults()
+        config.Http1.Body.MaxBody = 65536
+        config.RequestTimeout = 15000
+        auto service = router.start(engine, NetAddress.loopback(4, port), config)
+        try
+            if test then
+                verify(engine, int(service.localPort()), worker, key)
+                println("H06 W04 W05 OK")
+            else
+                println(f"http://127.0.0.1:{port}/tasks  login key={key}  Ctrl+C to stop")
+                worker.run()
+            end
+        finally
+            xweb.stop(service)
+        end
+    finally
+        router.close()
+        worker.close()
+        data.close()
+        assert dir.delete(folder)
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

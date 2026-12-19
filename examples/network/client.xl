@@ -1,0 +1,54 @@
+// Bounded loopback driver. The same worker used by the interactive service
+// gets a turn after sending each request and before reading the response.
+import xweb
+import "./wire.xl" as wire
+
+export class Browser
+    string cookie = ""
+    string csrf = ""
+
+    func request(NetEngine engine, int port, xweb.Worker worker, string method, string path, string body, int expected, string extra="") as string
+        auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+        try
+            string head = method + " " + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
+            head += "Content-Type: application/x-www-form-urlencoded\r\n"
+            head += f"Content-Length: {string.byteLen(body)}\r\n"
+            if self.cookie != "" then head += "Cookie: " + self.cookie + "\r\n" end
+            if self.csrf != "" then head += "X-CSRF-Token: " + self.csrf + "\r\n" end
+            assert peer.send(encoding.encodeUtf8(head + extra + "\r\n" + body)) == NetStatus.ok
+            for attempt in range(500)
+                if worker.pump() then break end
+                time.sleep(5)
+            end
+            auto buffer = Buffer()
+            while buffer.length < 8192 and not string.endsWith(buffer.text(), "\r\n\r\n")
+                assert buffer.append(wire.take(peer, 1))
+            end
+            auto text = buffer.text()
+            if not string.startsWith(text, f"HTTP/1.1 {expected} ") then
+                println(path, text)
+                throw RuntimeError "unexpected status"
+            end
+            int length = -1
+            for line in string.split(text, "\r\n")
+                if string.startsWith(line, "Content-Length: ") then
+                    length = int(string.split(line, ": ")[1])
+                end
+                if string.startsWith(line, "Set-Cookie: ") then
+                    self.cookie = string.split(string.split(line, ": ")[1], ";")[0]
+                end
+            end
+            assert length >= 0 and length <= 1048576
+            return encoding.decodeUtf8(wire.take(peer, length))
+        finally
+            peer.close()
+        end
+    end
+
+    func login(NetEngine engine, int port, xweb.Worker worker, string key)
+        auto data = self.request(engine, port, worker, "POST", "/login", "key=" + key, 200)
+        var doc = json.parse(data)
+        self.csrf = string(doc["csrf"])
+        assert self.cookie != "" and self.csrf != ""
+    end
+end

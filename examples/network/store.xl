@@ -1,0 +1,71 @@
+// SQLite is confined to the application thread. SQL and input stay separate.
+import sqlite
+import xweb
+
+export class Store
+    sqlite.Database db
+
+    create(string filename)
+        self.db = sqlite.open(filename)
+        if not self.db.execute("PRAGMA foreign_keys=ON") then throw RuntimeError "database setup" end
+    end
+
+    func exec(string sql, array<string> values)
+        auto stmt = self.db.prepare(sql)
+        try
+            for i in range(values.length)
+                if stmt.bind(i+1, values[i]) != sqlite.SQLITE_OK then throw RuntimeError "bind" end
+            end
+            if stmt.step() != sqlite.SQLITE_DONE then throw RuntimeError "write" end
+        finally
+            stmt.finalize()
+        end
+    end
+
+    func scalar(string sql, string key) as string
+        auto stmt = self.db.prepare(sql)
+        try
+            assert stmt.bind(1, key) == sqlite.SQLITE_OK
+            if stmt.row_ready() then return stmt.column_text(0) end
+            return ""
+        finally
+            stmt.finalize()
+        end
+    end
+
+    func close()
+        self.db.close()
+    end
+end
+
+// One active local operator for this teaching project. A new login revokes the old one.
+export class Session
+    private string sid = ""
+    private string token = ""
+    private uint64 expires = 0
+
+    func login(xweb.Context ctx)
+        self.sid = crypto.randomHex(32)
+        self.token = crypto.randomHex(24)
+        self.expires = time.monotonic() + uint64(1800000)
+        ctx.header("Set-Cookie", "sid=" + self.sid + "; Path=/; HttpOnly; SameSite=Strict")
+        ctx.header("Cache-Control", "no-store")
+        ctx.json({"csrf": self.token})
+    end
+
+    func logout(xweb.Context ctx)
+        self.sid = ""
+        self.token = ""
+        ctx.header("Set-Cookie", "sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")
+        ctx.text("bye")
+    end
+
+    func allow(xweb.Context ctx) as bool
+        if self.sid == "" or time.monotonic() >= self.expires then return false end
+        if ctx.method != "GET" and ctx.csrf != self.token then return false end
+        for cookie in string.split(ctx.cookie, ";")
+            if string.trim(cookie) == "sid=" + self.sid then return true end
+        end
+        return false
+    end
+end

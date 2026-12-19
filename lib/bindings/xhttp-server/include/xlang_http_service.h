@@ -3,6 +3,21 @@
 
 #include "xlang_xhttp_server_runtime.h"
 
+typedef struct XL6ReplyJob XL6ReplyJob;
+typedef struct XL6ReplyQueue XL6ReplyQueue;
+extern const XL6_ForeignViewDescriptorV1 xl6JobPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6QueuePolicy;
+void xl6JobDrop(XL6ReplyJob*);
+void xl6QueueDrop(XL6ReplyQueue*);
+size_t xl6QueueCount(XL6ReplyQueue*);
+int xl6JobStream(XL6ReplyJob*, xhttpbodystream**);
+int xl6QueueOpen(size_t, XL6ReplyQueue**);
+bool xl6QueueSubmit(XL6ReplyQueue*, xhttpconn*, xstrview);
+int xl6QueueTake(XL6ReplyQueue*, XL6ReplyJob**);
+xstrview xl6JobText(const XL6ReplyJob*);
+bool xl6JobCancelled(const XL6ReplyJob*);
+bool xl6JobReply(XL6ReplyJob*, uint16, xstrview, xbytesview, xstrview);
+
 typedef struct XL6HttpServiceConfig {
     xhttp1serverconfig Http1;
     size_t WriteSize;

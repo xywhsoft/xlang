@@ -255,3 +255,26 @@ export typedef HttpRouteHeaders = func(HttpServerControl,HttpConnection,HttpRequ
 export typedef HttpRouteBody = func(HttpServerControl,HttpConnection,HttpRequestView,HttpRouteParams,HttpRequestChunk) as bool
 export typedef HttpRouteRelease = func()
 export typedef HttpServerShutdownHandler = func(HttpServerControl)
+
+extern "xrtHttpBodyStreamDestroy" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropSseStream(xhttp.HttpBodyStream producer)
+export extern "xrtHttpSseSend" @header("xlang_http_service.h") @no_raise @c_text_view(1) func sendEvent(xhttp.HttpBodyStream producer, string text) as c_int
+extern "xl6JobDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropJob(ReplyJob job)
+extern "xl6QueueDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropQueue(ReplyQueue queue)
+
+export extern "XL6ReplyJob*" class ReplyJob @header("xlang_http_service.h") @lifetime("owned") @policy("xl6JobPolicy")
+    native point handle
+    extern "xl6JobStream" @no_raise @c_result("owned_view") @factory(1,0,_dropSseStream) func events() as xhttp.HttpBodyStream
+    extern "xl6JobText" @no_raise @c_const(0) @c_result("text_view") func data() as string
+    extern "xl6JobCancelled" @no_raise @c_const(0) get cancelled() as bool
+    extern "xl6JobReply" @no_raise @c_text_view(1) @c_bytes_view(2) @c_text_view(3) func reply(c_ushort status, string media, bytes body, string headers="") as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6ReplyQueue*" class ReplyQueue @header("xlang_http_service.h") @lifetime("owned") @policy("xl6QueuePolicy")
+    native point handle
+    static extern "xl6QueueOpen" @no_raise @c_result("owned_view") @factory(1,0,_dropQueue) func open(c_size capacity=64) as ReplyQueue
+    extern "xl6QueueSubmit" @no_raise @c_text_view(1) func submit(HttpConnection connection, string data) as bool
+    extern "xl6QueueCount" @no_raise get count() as c_size
+    extern "xl6QueueTake" @no_raise @c_result("owned_view") @factory(1,0,_dropJob) func take() as ReplyJob?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

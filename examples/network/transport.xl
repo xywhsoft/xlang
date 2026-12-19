@@ -133,6 +133,32 @@ func tlsLesson(NetEngine engine, int port, bool live)
     end
 end
 
+// N05. Fan out one framed message to both accepted peers.
+func broadcast(NetEngine engine)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto first = TcpStream(engine, listener.localAddress())
+        auto a = listener.accept(5000)
+        auto second = TcpStream(engine, listener.localAddress())
+        auto b = listener.accept(5000)
+        try
+            assert first.send(b"hello") == NetStatus.ok
+            auto data = take(a, 5)
+            assert a.send(data) == NetStatus.ok
+            assert b.send(data) == NetStatus.ok
+            assert take(first, 5) == b"hello"
+            assert take(second, 5) == b"hello"
+        finally
+            a.close()
+            b.close()
+            first.close()
+            second.close()
+        end
+    finally
+        listener.close()
+    end
+end
+
 func main(...) as int
     bool live = arg.length >= 3 and string(arg[1]) == "serve"
     string mode = "all"
@@ -150,7 +176,8 @@ func main(...) as int
         if not live or mode == "udp" then udpLesson(engine, port, live) end
         if not live or mode == "tls" then tlsLesson(engine, port, live) end
         if live then throw RuntimeError "expected tcp, frames, udp or tls" end
-        println("N01 N02 N03 N04 OK")
+        broadcast(engine)
+        println("N01 N02 N03 N04 N05 OK")
     finally
         engine.close()
         assert engine.wait(10000)

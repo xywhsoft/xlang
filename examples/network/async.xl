@@ -1,0 +1,118 @@
+// N06–N08. Do work off the network worker, test backpressure and cancellation.
+import "xhttp-server" as http
+import "./wire.xl" as wire
+import xweb
+import xhttp
+
+func openClient(NetEngine engine, int port, string path) as TcpStream
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    assert client.send(encoding.encodeUtf8("GET " + path + " HTTP/1.1\r\nHost: localhost\r\n\r\n")) == NetStatus.ok
+    return client
+end
+
+func takeJob(http.ReplyQueue queue) as http.ReplyJob
+    for i in range(500)
+        auto job = queue.take()
+        if job != null then return job end
+        time.sleep(10)
+    end
+    throw RuntimeError "response queue timeout"
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto queue = http.ReplyQueue.open(1)
+    auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
+    try
+        router.route("GET", "/slow", func(http.HttpServerControl service, http.HttpConnection conn,
+                     http.HttpRequestView request, http.HttpRouteParams args)
+            if not queue.submit(conn, "work") then
+                assert conn.reply(503, "text/plain", b"busy") == http.XNET_RESULT_OK
+            end
+        end)
+        router.route("GET", "/ready", func(http.HttpServerControl service, http.HttpConnection conn,
+                     http.HttpRequestView request, http.HttpRouteParams args)
+            assert conn.reply(200, "text/plain", b"ok") == http.XNET_RESULT_OK
+        end)
+        router.route("GET", "/events", func(http.HttpServerControl service, http.HttpConnection conn,
+                     http.HttpRequestView request, http.HttpRouteParams args)
+            assert queue.submit(conn, "events")
+        end)
+        router.freeze()
+        auto config = http.HttpServer.defaults()
+        config.RequestTimeout = 5000
+        auto service = router.start(engine, NetAddress.loopback(4, 0), config)
+        try
+            int port = int(service.localPort())
+            auto first = openClient(engine, port, "/slow")
+            try
+                for i in range(500)
+                    if queue.count == c_size(1) then break end
+                    time.sleep(5)
+                end
+                assert queue.count == c_size(1)
+                wire.expect(engine, port, b"GET /slow HTTP/1.1\r\nHost: localhost\r\n\r\n", 503, b"busy")
+                auto job = takeJob(queue)
+                try
+                    assert job.data() == "work" and not job.cancelled
+                    wire.expect(engine, port, b"GET /ready HTTP/1.1\r\nHost: localhost\r\n\r\n", 200, b"ok")
+                    assert job.reply(200, "text/plain", b"done")
+                    assert not job.reply(200, "text/plain", b"again")
+                    assert wire.responseHead(first).statusCode == 200
+                    assert wire.take(first, 4) == b"done"
+                finally
+                    job.close()
+                end
+            finally
+                first.close()
+            end
+            // H08: the consumer sees the first event before the second exists.
+            auto events = openClient(engine, port, "/events")
+            auto pending = takeJob(queue)
+            try
+                auto stream = pending.events()
+                try
+                    assert http.sendEvent(stream, "step-one") == xhttp.XHTTP_BODY_STREAM_OK
+                    assert wire.responseHead(events).statusCode == 200
+                    for step in ["step-one", "step-two"]
+                        if step == "step-two" then assert http.sendEvent(stream, step) == xhttp.XHTTP_BODY_STREAM_OK end
+                        auto received = Buffer()
+                        while not string.contains(received.text(), step)
+                            assert received.length < 8192
+                            assert received.append(wire.take(events, 1))
+                        end
+                    end
+                    stream.finish()
+                finally
+                    stream.close()
+                end
+            finally
+                pending.close()
+                events.close()
+            end
+            auto lost = openClient(engine, port, "/slow")
+            auto cancelled = takeJob(queue)
+            lost.abort()
+            try
+                for n in range(650)
+                    if cancelled.cancelled then break end
+                    time.sleep(10)
+                end
+                assert cancelled.cancelled
+                assert not cancelled.reply(200, "text/plain", b"late")
+            finally
+                cancelled.close()
+            end
+        finally
+            xweb.stop(service)
+        end
+    finally
+        router.close()
+        queue.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("N06 N07 N08 H08 OK")
+    return 0
+end
