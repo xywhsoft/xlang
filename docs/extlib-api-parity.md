@@ -33,7 +33,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 499 个、Linux x64 有 497 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 502 个、Linux x64 有 500 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -49,7 +49,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | RabbitMQ | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-diagnostics-20261219.json) | 42 | 42 |
 | RocksDB | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-perf-20261219.json) | 58 | 56 |
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
-| GLAD | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-glad-extensions-20261219.json) | 16 | 16 |
+| GLAD | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-glad-registry-20261220.json) | 19 | 19 |
 | ImGui | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-imgui-clipboard-20261219.json) | 23 | 23 |
 | Jieba | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-jieba-ranges-20261219.json) | 23 | 23 |
 | PDF | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-pdf-scanlines-20261219.json) | 31 | 31 |
@@ -357,6 +357,13 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 接口检查中的占位调用只参与编译和链接。两个平台另有 7 个实际行为用例通过静态检查、JIT 和独立 AOT。
 仍需逐项验证 C++ 公开面与绑定差异、持久回调、内存分配失败、原生借用生命周期和真实图形后端。
 本轮没有替换 `release/` 中的基础包。
+
+## GLAD 2.5.0 桌面 OpenGL 命令清单与扩展选择
+
+按 GLAD 2.0.8 固定注册表生成 OpenGL 4.6 Core MX，覆盖 619 个桌面扩展。原有 676 个函数默认可用，新增 1857 个方法通过 `-DXL_GLAD_ALL` 或指定扩展宏（例如 `-DXL_GLAD_NV_mesh_shader`）编译。原生加载表保留全部入口。
+[驱动清单](../lib/bindings/glad/examples/driver_features.xl) 区分生成配置和驱动实际报告的功能。[纹理用量](../lib/bindings/glad/examples/texture_budget.xl) 比较 64×64 图像的 RGBA8 与 DXT5 占用。
+
+[双端各 19 项验收](../dev/release-materials/provenance/extlib-api-parity-glad-registry-20261220.json)另用测试解析器核对 2533 条命令、8725 个参数位置和 5138 个常量。Windows 补测三种较小配置。真实 3.3 上下文也可能通过扩展提供 `glClearBufferData`，相应测试按版本、扩展与函数地址核对。Linux 使用 llvmpipe。没有验证所有命令的真实驱动行为。
 
 ## GLAD 2.4.0 扩展加载和纹理质量
 
