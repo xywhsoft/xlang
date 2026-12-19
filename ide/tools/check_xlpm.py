@@ -135,6 +135,22 @@ def check(sdk, work, protocol_only, server):
         debug = (ROOT/'test/debug/main.xl').read_text(encoding='utf8')
         program.write_text(debug.replace('"./helper.xl"', 'studio.math'), encoding='utf8')
         gui('debug','--debug-smoke')
+        # Only this fixture is eligible for the explicit native confirmation.
+        # Check the GUI result against the exact per-target member, not the set.
+        platform = work/'variants'/'win_x64'
+        shutil.copytree(src, platform)
+        doc = json.loads((platform/'xlang.package.json').read_bytes())
+        doc.update(name='studio.module', targets=['win_x64'])
+        doc['artifact']['cSources'] = ['src/module.c']
+        (platform/'src/module.c').write_text('int fixture_answer(void){return 42;}\n', encoding='utf8')
+        (platform/'LICENSE').write_text('MIT fixture', encoding='utf8')
+        (platform/'xlang.package.json').write_text(json.dumps(doc), encoding='utf8')
+        group = work/'module.xlset'
+        info = json.loads(run('pack-set', [xl,'pm','pack-set',platform.parent,'--out',group,'--json']))['data']
+        gui('native-install','--xlpm-smoke',group)
+        installed = json.loads((folder/'demo.xlp.lock.json').read_bytes())['targets']['win_x64']['studio.module']
+        assert installed['native'] and installed['setSha256']==info['sha256']
+        assert installed['sha256']==info['implementations']['win_x64']
     print('xlpm integration passed', work, flush=True)
 
 

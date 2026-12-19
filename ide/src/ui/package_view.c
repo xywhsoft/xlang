@@ -37,7 +37,7 @@ struct xide_package_view {
     xvalue* catalog;
     char** rows;
     size_t count;
-    int phase,action,scope,target,changing,cancelled;
+    int phase,action,scope,target,changing,cancelled,nativeConsent;
     char expected[65],message[1024];
     ULONGLONG started,smokeStart;
     int smoke;
@@ -128,6 +128,7 @@ static void enable(xide_app* a)
     xuiWidgetSetEnabled(v->w[UPDATE],idle && editable && strcmp(text(selected,"source"),"local")!=0);
     xuiWidgetSetEnabled(v->w[REMOVE],idle && editable);
     xuiWidgetSetEnabled(v->w[QUERY],idle && v->scope!=INSTALLED);
+    xuiButtonSetText(v->w[APPLY],v->phase==CONFIRM && v->nativeConsent?"允许原生代码":captions[APPLY]);
     xuiWidgetSetEnabled(v->w[APPLY],v->phase==CONFIRM);
     xuiWidgetSetEnabled(v->w[CANCEL],v->phase!=IDLE && v->phase!=WRITING);
     xuiWidgetSetEnabled(v->w[CLOSE],idle);
@@ -151,7 +152,7 @@ static void selected(xui_widget list,int i,void* user)
         if(v->scope==INSTALLED) {
             snprintf(out,sizeof(out),"%s  %s    %s依赖 · %s · ABI %s · %lld 字节%s\n依赖项　%s\nSHA-256　%s",
                      name,text(item,"version"),direct(project(a),name)?"直接":"间接",origin(text(item,"source")),
-                     text(item,"abiVersion"),(long long)number(item,"bytes"),flag(item,"native")?" · 含原生代码":"",
+                     text(item,"abiVersion"),(long long)number(item,"bytes"),flag(item,"native") || number(item,"native")>0?" · 含原生代码":"",
                      *deps?deps:"无",text(item,"sha256"));
         } else {
             snprintf(out,sizeof(out),"%s  %s    ABI %s    %s\n%s\n%s%s%s",name,text(item,"version"),
@@ -210,7 +211,7 @@ static void resetOperation(View* v)
 {
     free(v->argument);v->argument=NULL;
     free(v->output);v->output=NULL;
-    v->phase=IDLE;v->expected[0]=0;
+    v->phase=IDLE;v->expected[0]=0;v->nativeConsent=0;
 }
 
 static int start(xide_app* a,int phase)
@@ -255,6 +256,7 @@ static int start(xide_app* a,int phase)
     if(phase==WRITING){
         if(strlen(v->expected)!=64)return 0;
         args[n++]="--expect";args[n++]=v->expected;
+        if(v->nativeConsent && v->phase==CONFIRM)args[n++]="--allow-native";
     }
     char error[512]={0};
     xide_process_spec spec={.program=v->helper,.directory=v->directory,.arguments=args,
@@ -300,8 +302,9 @@ static int preview(View* v,xvalue* data)
                  v->output,itemsCount(get(data,"files")),(long long)number(data,"bytes"),
                  flag(data,"native")?"，含原生代码":"",digest);
     }else if(v->action==PUBLISH) {
-        snprintf(out,sizeof(out),"送审　%s@%s　　%s　　%lld 字节\n%s\n归档将上传至 xge.xywhsoft.com，由管理员审核。",
-                 text(data,"name"),text(data,"version"),text(data,"license"),(long long)number(data,"bytes"),text(data,"description"));
+        snprintf(out,sizeof(out),"送审　%s@%s　　%s　　%lld 字节%s\n%s\n归档将上传至 xge.xywhsoft.com，由管理员审核。",
+                 text(data,"name"),text(data,"version"),text(data,"license"),(long long)number(data,"bytes"),
+                 flag(data,"native")?"，含 C 源码，需要许可和链接核验":"",text(data,"description"));
     }else{
         xvalue* graph=get(get(get(data,"lock"),"targets"),targetNames[v->target]);
         if(!graph)return 0;
@@ -310,6 +313,19 @@ static int preview(View* v,xvalue* data)
         for(size_t i=0;i<count;i++)bytes+=(long long)number(xrtValueObjectAt(graph,i,NULL),"bytes");
         size_t used=(size_t)snprintf(out,sizeof(out),"%s   %s   ·   应用后 %zu 个依赖，归档共 %lld 字节\n",
             captions[v->action],v->argument?v->argument:targetNames[v->target],count,bytes);
+        /* A single edit can change dependencies on several locked targets.
+         * Do not enable consent if any changed native input would be hidden. */
+        xvalue* changes=get(data,"nativeChanges");
+        for(size_t i=0;i<itemsCount(changes);i++){
+            if(used>=sizeof(out)-512)return -1;
+            xvalue* change=xrtValueArrayGet(changes,i);
+            int wrote=snprintf(out+used,sizeof(out)-used,"原生代码    %s  %s@%s  ·  %s  ·  %s\nSHA-256  %s\n",
+                text(change,"target"),text(change,"name"),text(change,"version"),origin(text(change,"source")),
+                *text(change,"license")?text(change,"license"):"未声明许可证",text(change,"sha256"));
+            if(wrote<0 || (size_t)wrote>=sizeof(out)-used)return -1;
+            used+=(size_t)wrote;
+        }
+        v->nativeConsent=itemsCount(changes)>0;
         for(size_t i=0;i<count && used<sizeof(out)-512;i++){
             xvalue* node=xrtValueObjectAt(graph,i,NULL);
             used+=(size_t)snprintf(out+used,sizeof(out)-used,"%s  %s    %s  ·  ABI %s%s\n",text(node,"name"),text(node,"version"),
@@ -317,7 +333,8 @@ static int preview(View* v,xvalue* data)
         }
     }
     details(v,out);
-    status(v,v->action==PUBLISH?"确认后将使用当前 xlpm 会员登录提交审核。":"请核对预览。确认应用后才会写入文件。");
+    status(v,v->nativeConsent?"仅允许可信来源。确认后会写入依赖，后续构建可包含这些原生代码。":
+             v->action==PUBLISH?"确认后将使用当前 xlpm 会员登录提交审核。":"请核对预览。确认应用后才会写入文件。");
     return 1;
 }
 
@@ -358,7 +375,9 @@ static void finished(xide_app* a,int phase,xvalue* result,const char* failure)
     }else if(phase==READING){
         catalog(a,data);
     }else if(phase==PREVIEW){
-        if(preview(v,data))v->phase=CONFIRM;
+        int ready=preview(v,data);
+        if(ready>0)v->phase=CONFIRM;
+        else if(ready<0){resetOperation(v);status(v,"原生改动较多，无法完整显示。请在命令行分批审阅。");}
         else status(v,"预览缺少校验信息，请升级 xlpm。");
     }else if(v->action==PACK || v->action==PUBLISH){
         status(v,v->action==PACK?"打包完成。可选择“提交审核”上传该归档。":"已提交审核，可在创作中心查看进度。");
@@ -458,7 +477,8 @@ static void clicked(xui_widget widget,void* user)
     if(id==LOCAL || id==PUBLISH || id==PACK){
         int folder=id==PACK;
         xideFileDialogChoose(a,v->window,folder?XUI_FILE_DIALOG_MODE_SELECT_FOLDER:XUI_FILE_DIALOG_MODE_OPEN_FILE,
-            folder?"选择包含 xlang.package.json 的目录":"选择扩展库归档",folder?NULL:"xlang 扩展库|*.xlpkg",NULL,NULL,choose,NULL);
+            folder?"选择包含 xlang.package.json 的目录":"选择扩展库归档",
+            folder?NULL:id==LOCAL?"xlang 扩展库|*.xlpkg;*.xlset":"xlang 扩展库|*.xlpkg",NULL,NULL,choose,NULL);
         return;
     }
     if(id!=RESTORE){
@@ -616,10 +636,11 @@ int xidePackageSmokeFrame(xide_app* a)
     }else if(v->smoke==2){
         if(!v->count)goto fail;
         if(!strcmp(a->packageSmoke,"sdk")){v->smoke=5;return 0;}
-        if(!xidePathHasExtension(a->packageSmoke,".xlpkg"))goto fail;
+        if(!xidePathHasExtension(a->packageSmoke,".xlpkg") && !xidePathHasExtension(a->packageSmoke,".xlset"))goto fail;
         resetOperation(v);v->action=LOCAL;choose(a,a->packageSmoke,NULL);v->smoke=3;
     }else if(v->smoke==3){
         if(v->phase!=CONFIRM || v->action==PUBLISH)goto fail;
+        if(v->action==LOCAL && xidePathHasExtension(a->packageSmoke,".xlset") && !v->nativeConsent)goto fail;
         clicked(v->w[APPLY],a);v->smoke=4;
     }else if(v->smoke==6){
         if(v->phase!=CONFIRM || v->action!=PUBLISH)goto fail;
