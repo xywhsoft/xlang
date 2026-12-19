@@ -1,0 +1,36 @@
+from xbot import UseWeb, Snapshot
+from xbot.web import Browser
+from xbot.ocr.memory import MemoryOCR
+
+// Use the exact local OCR fixture as the body of an offline web page.
+async func checkFrame()
+    string base = "release/win_x64/extlibs/rapidocr/models/"
+    auto engine = MemoryOCR("release/win_x64/extlibs/onnxruntime/bin/onnxruntime.dll",
+        base + "ch_PP-OCRv4_det_infer.onnx", base + "ch_ppocr_mobile_v2.0_cls_infer.onnx",
+        base + "ch_PP-OCRv4_rec_infer.onnx", base + "ppocr_keys_v1.txt")
+    try
+        auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+        try
+            auto context = await browser.newContext()
+            auto page = await context.newPage(900, 360)
+            bytes fixture = file.readBytes("lib/bindings/xbot.ocr/test/fixtures/hello.png")
+            string html = "<body style='margin:0'><img src='data:image/png;base64," + codec.base64Encode(fixture) + "'></body>"
+            await page.goto("data:text/html;base64," + codec.base64Encode(encoding.encodeUtf8(html)))
+            auto device = UseWeb(page)
+            try
+                auto frame = Snapshot(device)
+                auto result = engine.Frame(frame)
+                assert string.contains(result.text, "HELLO") and string.contains(result.text, "123")
+                println("web frame OCR: " + result.text)
+            finally
+                device.Close()
+            end
+        finally
+            await browser.close()
+        end
+    finally
+        engine.Close()
+    end
+end
+
+await checkFrame()

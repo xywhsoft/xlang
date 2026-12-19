@@ -1,0 +1,27 @@
+from xbot.web import Browser
+
+async func verify()
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        println(browser.product)
+        auto context = await browser.newContext()
+        auto page = await context.newPage(640, 480)
+        await page.goto("data:text/html,<title>hello</title><button>hi</button>")
+        println("navigated")
+        assert (await page.title()) == "hello"
+        var width = await page.evaluate("innerWidth")
+        assert int(width) == 640
+        bytes png = await page.screenshot()
+        assert png.length > 100
+        await page.close()
+        await page.close()
+        await context.close()
+        println("context closed")
+    finally
+        await browser.close()
+    end
+    assert browser.closed
+    println("xbot.web launch ok")
+end
+
+await verify()

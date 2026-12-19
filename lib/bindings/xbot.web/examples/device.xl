@@ -1,0 +1,27 @@
+// Set XCDP_BROWSER to the absolute path of a local Chromium browser.
+from xbot.web import Browser
+from xbot import UseWeb, Snapshot, Click, Text
+
+async func example()
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage(800, 600)
+        await page.goto("data:text/html,<input style='width:200px;height:50px'>")
+        auto device = UseWeb(page)
+        try
+            assert Click(device, 25, 25) == 0
+            assert Text(device, "你好，xbot") == 0
+            auto frame = Snapshot(device)
+            println(frame.image.Width(), frame.image.Height())
+        finally
+            device.Close()
+        end
+        var current = await page.evaluate("document.querySelector('input').value")
+        println(current)
+    finally
+        await browser.close()
+    end
+end
+
+await example()

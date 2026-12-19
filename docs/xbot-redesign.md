@@ -24,9 +24,9 @@ xbot 以设备截图、输入和本地视觉分析为核心。首批设备为 Wi
 
 后四个独立视觉包属于候选源码。[xbot.capture](xbot-capture-hooks.md) 目前只有独立的原生实验和测试，没有可导入的 xlang 包。[延期区](../dev/deferred/xbot.full/README.md) 的历史完整栈不计入现有接口。
 
-复核时，默认环境运行发布包的 `xbot_test.xl` 和前三个 `xbot.agent` 课例。验证候选源码时，在仓库根目录将 `XLANG_PACKAGE_PATH` 指向 `lib/bindings` 的绝对路径，使用 `release/win_x64/xl.exe run`。本机已通过[离线检查脚本](../tools/check_xbot_redesign.py)列出的六个 xlang 用例、[OCR 离线查字](../lib/bindings/xbot.ocr/test/offline.xl)、[固定图片推理](../lib/bindings/xbot.ocr/test/real_inference.xl)和[内存帧推理](../lib/bindings/xbot.ocr.memory/test/frame.xl)。固定图片的环境变量设置见 [OCR 检查脚本](../lib/bindings/xbot.ocr/test/check.ps1)。这次只复核了上述用例的直接运行，未覆盖 Android 真机、真实 GPU 捕获或在线服务。
+复核时，默认环境运行发布包的 `xbot_test.xl` 和前三个 `xbot.agent` 课例。验证候选源码时，在仓库根目录将 `XLANG_PACKAGE_PATH` 指向 `lib/bindings` 的绝对路径，使用 `release/win_x64/xl.exe run`。本机已通过[离线检查脚本](../tools/check_xbot_redesign.py)列出的七个 xlang 用例、[OCR 离线查字](../lib/bindings/xbot.ocr/test/offline.xl)、[固定图片推理](../lib/bindings/xbot.ocr/test/real_inference.xl)和[内存帧推理](../lib/bindings/xbot.ocr.memory/test/frame.xl)。固定图片的环境变量设置见 [OCR 检查脚本](../lib/bindings/xbot.ocr/test/check.ps1)。基础类型、图像、设备和网页回调适配另通过独立编译运行，未覆盖 Android 真机、真实 GPU 捕获或在线服务。
 
-**浏览器自动化归入 [xbot.web](xbot-web-design.md)。** `xcdp` 独立提供协议通信，浏览器操作、定位器、自动等待、断言、测试运行器和报告统一放进 `xbot.web`。两包均处于设计阶段。
+**浏览器自动化归入 [xbot.web](xbot-web-design.md)。** [xcdp](../lib/bindings/xcdp/README.md) 独立提供协议通信，[xbot.web](../lib/bindings/xbot.web/README.md) 实现页面对象。候选 `xbot` 使用 `UseWeb(page)` 接入统一的 `AutomationDevice`，可读取网页视口图像和区域，点击、按键与输入文字。关闭绑定后页面仍由创建方持有。[离线后端](../lib/bindings/xbot/test/web_device_test.xl)与[真实页面](../lib/bindings/xbot.web/test/device.xl)分别验证绑定和 CDP 操作。
 
 ## 设备、帧与坐标
 

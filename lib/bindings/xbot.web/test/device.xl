@@ -1,0 +1,46 @@
+from xbot import AutomationDevice, UseWeb, Snapshot, Click, Key, Text, XBOT_DEVICE_WEB
+from xbot.web import Browser
+
+// No desktop input. All actions target a temporary page through its CDP session.
+async func verify()
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage(640, 480)
+        await page.goto("data:text/html,<meta charset=utf-8><input style='width:200px;height:60px'><script>document.onkeydown=e=>document.title=e.key</script>")
+        AutomationDevice device = UseWeb(page)
+        try
+            assert device.Kind() == XBOT_DEVICE_WEB
+            auto status, bounds = device.Bounds()
+            assert status == 0 and bounds.width == 640 and bounds.height == 480
+            auto frame = Snapshot(device)
+            assert frame.left == 0 and frame.top == 0
+            assert frame.image.Width() == 640 and frame.image.Height() == 480
+            assert frame.image.GetColor(500, 300) == 0xffffff
+            assert Click(device, 640, 42) != 0 and Click(device, 30, 30, 1) != 0
+            assert Click(device, 30, 30) == 0
+            assert Text(device, "测试 xbot") == 0
+            assert Key(device, 13) == 0
+            var value = await page.evaluate("document.querySelector('input').value")
+            assert string(value) == "测试 xbot"
+            assert (await page.title()) == "Enter"
+        finally
+            device.Close()
+            device.Close()
+        end
+        assert (await page.title()) == "Enter"
+        bool rejected = false
+        try
+            auto unexpected = Snapshot(device)
+        catch error
+            rejected = true
+        end
+        assert rejected
+        await context.close()
+        println("xbot web device ok")
+    finally
+        await browser.close()
+    end
+end
+
+await verify()

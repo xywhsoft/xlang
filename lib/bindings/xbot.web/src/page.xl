@@ -1,0 +1,182 @@
+import xcdp
+
+export class Page
+    xcdp.CdpSession session
+    string targetId
+    bool closed = false
+    int width = 0
+    int height = 0
+
+    create(xcdp.CdpSession session, string targetId)
+        self.session = session
+        self.targetId = targetId
+    end
+
+    func requireOpen()
+        if self.closed or self.session.connection.closed then throw IOError "page closed" end
+    end
+
+    async func initialize(int width, int height)
+        var enabled = await self.session.send("Page.enable")
+        var events = await self.session.send("Page.setLifecycleEventsEnabled", {"enabled":true})
+        var network = await self.session.send("Network.enable")
+        await self.setViewportSize(width, height)
+    end
+
+    async func setViewportSize(int width, int height)
+        self.requireOpen()
+        if width < 1 or height < 1 or width > 16384 or height > 16384 or width * height > 16777216 then
+            throw ValueError "invalid viewport"
+        end
+        var metrics = await self.session.send("Emulation.setDeviceMetricsOverride",
+            {"width":width, "height":height, "deviceScaleFactor":1, "mobile":false})
+        self.width = width
+        self.height = height
+    end
+
+    // Subscribe before navigating. A loader from the previous document cannot
+    // satisfy the wait, even if its final load event arrives after navigate.
+    async func goto(string url, string waitUntil = "load", int timeoutMs = 15000)
+        self.requireOpen()
+        if waitUntil != "load" and waitUntil != "domcontentloaded" and waitUntil != "commit" then
+            throw ValueError "unsupported navigation wait"
+        end
+        int deadline = int(time.monotonic()) + timeoutMs
+        auto lifecycle = self.session.watch("Page.lifecycleEvent")
+        try
+            var result = await self.session.send("Page.navigate", {"url":url}, timeoutMs)
+            if result["errorText"] != null then throw IOError string(result["errorText"]) end
+            if result["loaderId"] == null or waitUntil == "commit" then return end
+            string expected = waitUntil == "load" ? "load" : "DOMContentLoaded"
+            while true
+                auto event = self.session.connection.waitEvent(lifecycle, deadline - int(time.monotonic()))
+                var state = event.params
+                if string(state["loaderId"]) == string(result["loaderId"]) and string(state["frameId"]) == string(result["frameId"]) and string(state["name"]) == expected then
+                    return
+                end
+            end
+        finally
+            lifecycle.cancel()
+        end
+    end
+
+    async func evaluate(string expression, int timeoutMs = 5000) as var
+        self.requireOpen()
+        var reply = await self.session.send("Runtime.evaluate", {"expression":expression, "awaitPromise":true, "returnByValue":true}, timeoutMs)
+        if reply["exceptionDetails"] != null then
+            var details = reply["exceptionDetails"]
+            throw RuntimeError "JavaScript: " + string(details["text"]) + " at " + string(details["lineNumber"])
+        end
+        return reply["result"]["value"]
+    end
+
+    async func title() as string
+        var value = await self.evaluate("document.title")
+        return string(value)
+    end
+
+    async func screenshot(int timeoutMs = 15000) as bytes
+        self.requireOpen()
+        var shot = await self.session.send("Page.captureScreenshot", {"format":"png", "fromSurface":true}, timeoutMs)
+        return codec.base64Decode(string(shot["data"]))
+    end
+
+    // Coordinates are CSS pixels in the emulated viewport, never desktop coordinates.
+    async func clickAt(int x, int y)
+        self.requireOpen()
+        if x < 0 or y < 0 or x >= self.width or y >= self.height then
+            throw ValueError "point outside viewport"
+        end
+        var down = await self.session.send("Input.dispatchMouseEvent",
+            {"type":"mousePressed","x":x,"y":y,"button":"left","buttons":1,"clickCount":1})
+        var up = await self.session.send("Input.dispatchMouseEvent",
+            {"type":"mouseReleased","x":x,"y":y,"button":"left","buttons":0,"clickCount":1})
+    end
+
+    async func insertText(string text)
+        self.requireOpen()
+        var reply = await self.session.send("Input.insertText", {"text":text})
+    end
+
+    async func pressKey(int code)
+        self.requireOpen()
+        string key = keyName(code)
+        var down = await self.session.send("Input.dispatchKeyEvent",
+            {"type":"keyDown","key":key,"windowsVirtualKeyCode":code})
+        var up = await self.session.send("Input.dispatchKeyEvent",
+            {"type":"keyUp","key":key,"windowsVirtualKeyCode":code})
+    end
+
+    // Structural xbot browser adapter. A synchronous device operation waits
+    // for completion so no background input can outlive its caller.
+    func deviceWidth() as int
+        self.requireOpen()
+        return self.width
+    end
+
+    func deviceHeight() as int
+        self.requireOpen()
+        return self.height
+    end
+
+    func deviceScreenshot(int timeoutMs) as bytes
+        self.requireOpen()
+        auto result = CaptureResult()
+        auto operation = result.capture(self, timeoutMs)
+        if not operation.wait() then throw IOError "web device screenshot failed" end
+        return result.png
+    end
+
+    func deviceClick(int x, int y) as int
+        self.requireOpen()
+        if x < 0 or y < 0 or x >= self.width or y >= self.height then return -1 end
+        return self.clickAt(x, y).wait() ? 0 : -2
+    end
+
+    func deviceKey(int key) as int
+        self.requireOpen()
+        if key <= 0 or key > 255 then return -1 end
+        return self.pressKey(key).wait() ? 0 : -2
+    end
+
+    func deviceText(string text) as int
+        self.requireOpen()
+        if text == "" then return -1 end
+        return self.insertText(text).wait() ? 0 : -2
+    end
+
+    async func close()
+        if self.closed then return end
+        self.closed = true
+        if not self.session.connection.closed then
+            var result = await self.session.connection.send("Target.closeTarget", {"targetId":self.targetId})
+        end
+    end
+end
+
+class CaptureResult
+    bytes png = b""
+
+    async func capture(Page page, int timeoutMs)
+        self.png = await page.screenshot(timeoutMs)
+    end
+end
+
+func keyName(int code) as string
+    if code == 8 then return "Backspace" end
+    if code == 9 then return "Tab" end
+    if code == 13 then return "Enter" end
+    if code == 27 then return "Escape" end
+    if code == 32 then return " " end
+    if code == 35 then return "End" end
+    if code == 36 then return "Home" end
+    if code == 37 then return "ArrowLeft" end
+    if code == 38 then return "ArrowUp" end
+    if code == 39 then return "ArrowRight" end
+    if code == 40 then return "ArrowDown" end
+    if code == 46 then return "Delete" end
+    if code >= 65 and code <= 90 then return string.slice("abcdefghijklmnopqrstuvwxyz", code - 65, 1) end
+    if code >= 48 and code <= 57 then return string(code - 48) end
+    if code >= 112 and code <= 123 then return "F" + string(code - 111) end
+    throw ValueError "unsupported virtual key"
+end

@@ -1,6 +1,8 @@
 # xbot.web 浏览器自动化测试设计
 
-**设计草案，尚未实现。** `xcdp` 是独立的协议客户端。浏览器自动化是 [xbot](xbot-redesign.md) 的一项能力，页面操作、断言、测试运行器和报告统一放入 `xbot.web`。开发者既可以单独控制页面，也可以使用同一个包批量运行测试。下文的 API、配置和验收指标均为建议。
+**开发中。** `xcdp` 是独立的协议客户端。浏览器自动化是 [xbot](xbot-redesign.md) 的一项能力，页面操作、断言、测试运行器和报告统一放入 `xbot.web`。下文描述目标设计和验收指标，当前可用接口见 [xcdp 源码包](../lib/bindings/xcdp/README.md)和 [xbot.web 源码包](../lib/bindings/xbot.web/README.md)。
+
+已接通本机端点发现、协议命令与事件、独立上下文、导航、脚本执行、截图和基础输入。应用可将页面交给 `xbot.UseWeb(page)` 获得 `AutomationDevice`。协议层取回消息后由连接调用者驱动分发，暂不支持多个线程同时驱动同一连接。源码候选与本机发布目录独立维护。
 
 ## 1. 先验收一个会重绘的购物车
 
@@ -44,7 +46,7 @@ end
 
 ## 2. 包与依赖
 
-本次新增能力规划为两个源码包。依赖方向为 `xbot.web → xcdp`。只用协议时导入 `xcdp`，写浏览器脚本或测试时只需导入 `xbot.web`。无需常驻 Node.js 服务或浏览器扩展。
+新增两个源码包。依赖方向为 `xbot.web → xcdp`。只用协议时导入 `xcdp`，写浏览器脚本或测试时只需导入 `xbot.web`。无需常驻 Node.js 服务或浏览器扩展。
 
 | 拟议源码目录 | 导入名 | 责任 |
 |---|---|---|
@@ -57,15 +59,19 @@ end
 
 沿用 [xbot.hash](../lib/bindings/xbot.hash/xlang.package.json) 等同系列子包独立导入的方式。`xbot` 核心不反向加载浏览器。当前 [xbot 候选包清单](../lib/bindings/xbot/xlang.package.json) 链接 Windows 的 `user32` 和 `gdi32`，建议基础网页操作只依赖 `xcdp`。需要找图或 OCR 的应用再显式组合对应包，避免把 Windows 桌面依赖带入 Linux 无头测试。
 
-页面优先使用 DOM 定位。针对 Canvas 或缺少语义信息的画面，调用者可以把视口 PNG 交给现有 [图像接口](../lib/bindings/xbot/src/image.xl) 和 [DeviceFrame](../lib/bindings/xbot/src/device.xl)。以下示例需要包含图像接口的 xbot 源码版本。
+页面优先使用 DOM 定位。针对 Canvas 或缺少语义信息的画面，网页设备通过 `WebPageDevice` 协议接入 [AutomationDevice](../lib/bindings/xbot/src/device.xl)，与桌面和 ADB 共用 `Snapshot`、`Click`、`Key`、`Text` 和 [图像接口](../lib/bindings/xbot/src/image.xl)。绑定持有页面引用，`Close()` 只解除绑定，页面及上下文仍由创建方管理。
 
 ```xlang
 from xbot.web import Page
-from xbot import DecodeImage, DeviceFrame
+from xbot import UseWeb, Snapshot, DeviceFrame
 
-async func captureViewport(Page page) as DeviceFrame
-    bytes png = await page.screenshot()
-    return DeviceFrame(DecodeImage(Buffer(png)), 0, 0)
+func captureViewport(Page page) as DeviceFrame
+    auto device = UseWeb(page)
+    try
+        return Snapshot(device)
+    finally
+        device.Close()
+    end
 end
 ```
 
@@ -222,7 +228,7 @@ FAIL cart.add-one  5000 ms  ActionTimeout
 
 ## 6. 实施顺序与验收
 
-以下是建议的准入条件，尚无通过记录。每一阶段都有可以独立复测的交付物。
+以下是各阶段完整的准入条件。部分功能的测试通过情况见源码包与对应检查脚本，不代表整阶段验收完成。
 
 | 阶段 | 交付 | 合并前必须验证 |
 |---|---|---|

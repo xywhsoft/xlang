@@ -1,0 +1,34 @@
+# xbot.web
+
+xbot 的浏览器自动化源码包，依赖 [xcdp](../xcdp/README.md)。浏览器由调用方安装。普通网页操作可以独立使用，需要设备图像时再导入同一开发版本的 [xbot](../xbot/README.md)。
+
+```xlang
+from xbot.web import Browser
+
+auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+try
+    auto context = await browser.newContext()
+    auto page = await context.newPage(800, 600)
+    await page.goto("data:text/html,<title>example</title>")
+    println(await page.title())
+    bytes png = await page.screenshot()
+finally
+    await browser.close()
+end
+```
+
+## 资源所有权
+
+- `Browser.launch(executable, headless=true, timeoutMs=20000)` 启动自有实例，使用独立临时目录和动态端口。启动等待到期会清理自有进程。关闭时发送浏览器关闭命令，必要时回收启动的进程树，等待缓存文件释放并移除临时目录。
+- `Browser.connect(port)` 连接指定的本机测试实例。关闭此对象时释放它创建的上下文并断开连接，保留外部进程和原有标签。
+- `newContext()` 创建隔离上下文。页面使用独立扁平会话，视口默认 1280 × 720，设备像素比固定为 1。`goto` 支持 load、domcontentloaded 和 commit。单个连接上的调用请串行等待。用 `try/finally` 显式关闭资源。
+
+## 统一设备
+
+[完整示例](examples/device.xl) 使用 `xbot.UseWeb(page)` 得到 `AutomationDevice`。设备截图和区域取色使用视口坐标。键盘入口接受常用 Windows 虚拟键码，任意中文内容使用 `Text`。网页设备不接管桌面焦点。关闭绑定后仍可操作页面，关闭上下文后该页面不能再发送操作。
+
+## 本地验证
+
+从仓库根目录执行 `python tools/check_xbot_web.py`。可用 `--browser` 指定浏览器，`--ocr` 额外验证已配置模型的内存 OCR，`--jit-only` 只检查和直接运行。测试使用本机临时浏览器和内联页面。运行单个示例时设置 `XLANG_PACKAGE_PATH` 为仓库 `lib/bindings` 的绝对路径，`XCDP_BROWSER` 为浏览器可执行文件绝对路径，运行 `release/win_x64/xl.exe run lib/bindings/xbot.web/examples/device.xl`。
+
+当前为开发候选，完整目标与未完成的验收项见[设计文档](../../../docs/xbot-web-design.md)。

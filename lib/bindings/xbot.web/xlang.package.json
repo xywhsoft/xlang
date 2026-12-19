@@ -1,0 +1,14 @@
+{
+  "format": "xlang-package-1",
+  "name": "xbot.web",
+  "version": "0.1.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source", "cSources": [],
+    "xlSources": ["src/browser.xl", "src/page.xl"]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [{"name": "xcdp", "version": "0.1.0", "abiVersion": "1"}]
+}
