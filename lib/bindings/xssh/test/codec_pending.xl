@@ -1,0 +1,35 @@
+import "xssh" as s
+
+func fill(s.Padding sink) as bool
+    auto pad = Buffer(int(sink.size))
+    return pad.resize(int(sink.size)) and sink.write(pad)
+end
+
+func main(...) as int
+    auto codec = s.PacketCodec.open()
+    assert codec.init(1024) == s.XSSH_OK and codec.maxPacketSize == 1024
+    assert codec.readMode == s.XSSH_PACKET_MODE_PLAIN and codec.writeMode == s.XSSH_PACKET_MODE_PLAIN
+    auto wire = Buffer(32)
+    assert wire.resize(32)
+    auto first, pos = codec.writePrepareWithPadding(wire, b"abc", fill)
+    assert first == s.XSSH_OK and pos == 16 and codec.writePending
+    auto denied, ignored = codec.write(wire, b"xyz")
+    assert denied == s.XSSH_ERROR_STATE and ignored == 0 and codec.writeSequence == 0
+    assert codec.writeAbort() == s.XSSH_OK and not codec.writePending
+    assert codec.writeCommit() == s.XSSH_ERROR_STATE
+    auto direct, size = codec.writeWithPadding(wire, b"abc", fill, 1)
+    assert direct == s.XSSH_OK and size == 17 and codec.writeSequence == 1
+    auto bytesIn = wire.toBytes()
+    auto found, need = codec.inspect(bytesIn, 1)
+    assert found == s.XSSH_OK and need.WireSize == 16 and need.PlainSize == 0
+    auto received, view, next = codec.read(bytesIn, Buffer(), 1)
+    assert received == s.XSSH_OK and view.Payload.Offset == 6 and next == 17
+    assert codec.readSequence == 1 and codec.resetReadSequence() == s.XSSH_OK
+    assert codec.resetWriteSequence() == s.XSSH_OK and codec.writeSequence == 0 and codec.readSequence == 0
+    codec.clear()
+    auto cleared, zero = codec.writeMeasure(3)
+    assert cleared == s.XSSH_ERROR_STATE and zero.WireSize == 0
+    codec.close()
+    println("xssh codec pending writes, abort, offset, plain view and sequence reset passed")
+    return 0
+end

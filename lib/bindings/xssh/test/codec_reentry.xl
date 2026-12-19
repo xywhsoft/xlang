@@ -1,0 +1,41 @@
+import "xssh" as s
+
+func main(...) as int
+    auto codec = s.PacketCodec.open()
+    auto wire = Buffer(36)
+    assert wire.resize(36)
+    auto reenter = func(s.Padding sink) as bool
+        codec.clear()
+        return true
+    end
+    bool blocked = false
+    try
+        auto code, position = codec.writePrepareWithPadding(wire, b"abc", reenter)
+    catch Error
+        blocked = true
+    end
+    assert blocked and not codec.writePending and codec.writeSequence == 0
+    auto shortFill = func(s.Padding sink) as bool
+        return sink.write(b"123")
+    end
+    auto shortCode, unchanged = codec.writeWithPadding(wire, b"abc", shortFill)
+    assert shortCode == s.XSSH_ERROR_CALLBACK and unchanged == 0 and not codec.writePending
+    auto retry, size = codec.write(wire, b"abc")
+    assert retry == 0 and size == 16 and codec.writeSequence == 1
+    codec.close()
+
+    auto cipher = s.AesGcm.open()
+    assert cipher.init(b"0123456789abcdef", b"123456789012") == 0
+    auto fill = func(s.Padding sink) as bool
+        return sink.write(b"123456789012")
+    end
+    auto written, seq, used = cipher.write(wire, b"abc", 56, fill, 0, false)
+    assert written == 0 and seq == 56 and used == 36
+    auto plain = Buffer(16)
+    assert plain.resize(16)
+    auto invalid, packet, before, at = cipher.read(wire, plain, 0, seq, 37)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and at == 37 and before == seq and packet.PacketSize == 0
+    cipher.close()
+    println("xssh codec reentry, short padding, disabled tracking and recovery passed")
+    return 0
+end

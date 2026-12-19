@@ -1,0 +1,60 @@
+export const c_uint XSSH_AES_GCM_BLOCK_SIZE = 16
+export const c_uint XSSH_AES_GCM_IV_SIZE = 12
+export const c_uint XSSH_AES_GCM_TAG_SIZE = 16
+export const c_uint XSSH_AES_GCM_FIXED_IV_SIZE = 4
+export const c_int XSSH_PACKET_MODE_PLAIN = 0
+export const c_int XSSH_PACKET_MODE_AES_GCM = 1
+
+export extern "xsshpacketneed" struct PacketNeed @header("xlang_xssh_codec.h")
+    c_size WireSize
+    c_size PlainSize
+    c_uint PacketSize
+end
+
+export typedef PaddingSource = func(Padding) as bool
+
+extern "xl6SshCipherDrop" @header("xlang_xssh_codec.h") @no_raise func _dropCipher(AesGcm value)
+
+export extern "XL6SshCipher*" class AesGcm @header("xlang_xssh_codec.h") @lifetime("owned") @policy("xl6SshCipherPolicy") @scope("XL6SshScope")
+    native point handle
+    static extern "xl6SshCipherOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropCipher) func open() as AesGcm
+    extern "xl6SshCipherClear" @no_raise func clear()
+    static extern "xrtSshAesGcmMeasure" @no_raise @c_outputs(-1,1,2) func measure(c_size payloadSize) as (c_int, c_uchar, c_uint)
+    extern "xl6SshCipherInit" @no_raise @c_bytes_view(0) @c_bytes_view(1) func init(bytes key, bytes initialIv) as c_int
+    extern "xl6SshCipherInvocation" @no_raise @c_outputs(-1,1) func invocation() as (c_int, uint64)
+    extern "xl6SshCipherWrite" @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_sync_callback(3,-1,0,"last","xlang_xssh_packet.h") @c_outputs(-1,9,10) func write(Buffer output, bytes payload, c_uint sequence=0, PaddingSource? padding=null, c_size size=0, bool trackSequence=true) as (c_int, c_uint, c_size)
+    extern "xl6SshCipherRead" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,9,10,11) func read(bytes input, Buffer plain, c_uint limit=0, c_uint sequence=0, c_size position=0, bool trackSequence=true) as (c_int, PacketView, c_uint, c_size)
+    extern "xl6SshCipherRead" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,9,10,11) func read(Buffer input, Buffer plain, c_uint limit=0, c_uint sequence=0, c_size position=0, bool trackSequence=true) as (c_int, PacketView, c_uint, c_size)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6SshCodecDrop" @header("xlang_xssh_codec.h") @no_raise func _dropCodec(PacketCodec value)
+
+export extern "XL6SshCodec*" class PacketCodec @header("xlang_xssh_codec.h") @lifetime("owned") @policy("xl6SshCodecPolicy") @scope("XL6SshScope")
+    native point handle
+    static extern "xl6SshCodecOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropCodec) func open() as PacketCodec
+    extern "xl6SshCodecClear" @no_raise func clear()
+    extern "xl6SshCodecInit" @no_raise func init(c_uint limit=0) as c_int
+    extern "xl6SshCodecSetReadAesGcm" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setReadAesGcm(bytes key, bytes initialIv) as c_int
+    extern "xl6SshCodecSetWriteAesGcm" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setWriteAesGcm(bytes key, bytes initialIv) as c_int
+    extern "xl6SshCodecResetReadSequence" @no_raise func resetReadSequence() as c_int
+    extern "xl6SshCodecResetWriteSequence" @no_raise func resetWriteSequence() as c_int
+    extern "xl6SshCodecWriteMeasure" @no_raise @c_outputs(-1,2) func writeMeasure(c_size payloadSize) as (c_int, PacketNeed)
+    extern "xl6SshCodecWriteCommit" @no_raise func writeCommit() as c_int
+    extern "xl6SshCodecWriteAbort" @no_raise func writeAbort() as c_int
+    extern "xl6SshCodecWrite" @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,5) func write(Buffer output, bytes payload, c_size size=0) as (c_int, c_size)
+    extern "xl6SshCodecWritePrepare" @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,5) func writePrepare(Buffer output, bytes payload, c_size size=0) as (c_int, c_size)
+    extern "xl6SshCodecWriteWithPadding" @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_sync_callback(2,-1,0,"last","xlang_xssh_packet.h") @c_outputs(-1,7) func writeWithPadding(Buffer output, bytes payload, func(Padding) as bool padding, c_size size=0) as (c_int, c_size)
+    extern "xl6SshCodecWritePrepareWithPadding" @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_sync_callback(2,-1,0,"last","xlang_xssh_packet.h") @c_outputs(-1,7) func writePrepareWithPadding(Buffer output, bytes payload, func(Padding) as bool padding, c_size size=0) as (c_int, c_size)
+    extern "xl6SshCodecInspect" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,4) func inspect(bytes input, c_size position=0) as (c_int, PacketNeed)
+    extern "xl6SshCodecRead" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,6,7) func read(bytes input, Buffer plain, c_size position=0) as (c_int, PacketView, c_size)
+    extern "xl6SshCodecInspect" @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,4) func inspect(Buffer input, c_size position=0) as (c_int, PacketNeed)
+    extern "xl6SshCodecRead" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") @c_outputs(-1,6,7) func read(Buffer input, Buffer plain, c_size position=0) as (c_int, PacketView, c_size)
+    extern "xl6SshCodecReadSequence" @no_raise get readSequence() as c_uint
+    extern "xl6SshCodecWriteSequence" @no_raise get writeSequence() as c_uint
+    extern "xl6SshCodecMaxPacketSize" @no_raise get maxPacketSize() as c_uint
+    extern "xl6SshCodecReadMode" @no_raise get readMode() as c_int
+    extern "xl6SshCodecWriteMode" @no_raise get writeMode() as c_int
+    extern "xl6SshCodecWritePending" @no_raise get writePending() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

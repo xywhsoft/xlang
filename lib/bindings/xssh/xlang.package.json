@@ -6,8 +6,8 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xssh.c"],
-    "xlSources": ["src/wire.xl", "src/packet.xl"],
+    "cSources": ["native/xssh.c", "native/codec.c"],
+    "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl"],
     "includeDirs": ["include"],
     "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_CODEC_BASE64", "XRT_MODULE_CRYPTO_AES_GCM", "XRT_MODULE_CRYPTO_ED25519_SIGN", "XRT_MODULE_CRYPTO_ED25519_VERIFY", "XRT_MODULE_CRYPTO_SHA1", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_X25519", "XRT_MODULE_CRYPTO_X25519_KEYPAIR", "XRT_MODULE_FUTURE", "XRT_MODULE_INT_MAP", "XRT_MODULE_MEMORY_DEBUG", "XRT_MODULE_NET_BUFFER", "XRT_MODULE_NET_TCP", "XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_PEM", "XRT_MODULE_RANDOM_SECURE", "XRT_MODULE_SPIN", "XRT_MODULE_UNICODE"]
   },

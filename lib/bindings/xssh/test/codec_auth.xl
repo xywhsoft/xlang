@@ -1,0 +1,41 @@
+import "xssh" as s
+
+func main(...) as int
+    auto key = b"0123456789abcdef"
+    auto iv = b"123456789012"
+    auto codec = s.PacketCodec.open()
+    assert codec.setWriteAesGcm(key, iv) == 0
+    assert codec.setReadAesGcm(key, b"123456789013") == 0
+    auto wire = Buffer(37)
+    assert wire.resize(37)
+    auto plain = Buffer(16)
+    assert plain.resize(16)
+    auto invalid, endPos = codec.write(wire, b"abc", 38)
+    assert invalid == s.XSSH_ERROR_ARGUMENT and endPos == 38
+    auto prepared, size = codec.writePrepare(wire, b"abc", 1)
+    assert prepared == 0 and size == 37 and codec.writePending
+    assert codec.writeCommit() == s.XSSH_OK
+    auto invalidRead, noPacket, beyond = codec.read(wire, plain, 38)
+    assert invalidRead == s.XSSH_ERROR_ARGUMENT and beyond == 38 and noPacket.Payload.Size == 0
+    auto invalidPeek, noNeed = codec.inspect(wire, 38)
+    assert invalidPeek == s.XSSH_ERROR_ARGUMENT and noNeed.WireSize == 0
+    auto code, packet, position = codec.read(wire, plain, 1)
+    assert code == s.XSSH_ERROR_AUTHENTICATION and packet.Payload.Size == 0
+    assert position == 1 and codec.readSequence == 0
+    assert codec.setReadAesGcm(key, iv) == 0
+    bool blocked = false
+    try
+        auto overlap, ignored, before = codec.read(wire, wire, 1)
+        blocked = overlap == s.XSSH_ERROR_ARGUMENT and before == 1
+    catch Error
+        // The language may reject simultaneous read and write pins before the native call.
+        blocked = true
+    end
+    assert blocked and codec.readSequence == 0
+    auto ok, value, after = codec.read(wire, plain, 1)
+    assert ok == 0 and value.Payload.Offset == 1 and value.Payload.Size == 3
+    assert after == 37 and codec.readSequence == 1
+    codec.close()
+    println("xssh codec authentication, overlap and invalid cursor rollback passed")
+    return 0
+end

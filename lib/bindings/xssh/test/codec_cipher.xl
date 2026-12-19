@@ -1,0 +1,44 @@
+import "xssh" as s
+
+func check(bytes key)
+    auto iv = b"abcd\0\0\0\0\0\0\0\x07"
+    auto input = s.AesGcm.open()
+    auto output = s.AesGcm.open()
+    assert input.init(key, iv) == s.XSSH_OK
+    assert output.init(key, iv) == s.XSSH_OK
+    auto code, pad, packet = s.AesGcm.measure(c_size(3))
+    assert code == s.XSSH_OK and pad == 12 and packet == 16
+    auto wire = Buffer(36)
+    assert wire.resize(36)
+    auto sent, after, used = output.write(wire, b"a\0c", 17)
+    assert sent == s.XSSH_OK and after == 18 and used == 36
+    auto queried, position = output.invocation()
+    assert queried == s.XSSH_OK and position == 8
+    auto plain = Buffer(16)
+    assert plain.resize(15)
+    auto small, unused, before, at = input.read(wire, plain, 0, 17)
+    assert small == s.XSSH_ERROR_SPACE and before == 17 and at == 0 and unused.Payload.Size == 0
+    assert plain.resize(16)
+    auto original = wire.toBytes()
+    auto partial, noView, same, next = input.read(wire.toBytes(35), plain, 0, 17)
+    assert partial == s.XSSH_NEED_MORE and same == 17 and next == 0 and noView.PacketSize == 0
+    auto received, view, newSeq, endPos = input.read(original, plain, 0, 17)
+    assert received == s.XSSH_OK and newSeq == 18 and endPos == used
+    assert view.Sequence == 17 and view.Payload.Offset == 1 and view.Padding.Offset == 4
+    auto contents = plain.toBytes()
+    assert contents[1] == 97 and contents[2] == 0 and contents[3] == 99
+    auto result, counter = input.invocation()
+    assert result == s.XSSH_OK and counter == 8
+    input.clear()
+    auto cleared, zero = input.invocation()
+    assert cleared == s.XSSH_ERROR_STATE and zero == 0
+    input.close()
+    output.close()
+end
+
+func main(...) as int
+    check(b"0123456789abcdef")
+    check(b"0123456789abcdef0123456789abcdef")
+    println("xssh AES-GCM sizes, small buffer, incremental input and independent counters passed")
+    return 0
+end

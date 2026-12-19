@@ -1,0 +1,15 @@
+import "xssh" as s
+
+func main(...) as int
+    auto codec = s.PacketCodec.open()
+    auto output = Buffer(64)
+    assert output.resize(64)
+    auto code, size = codec.writePrepare(output, b"abc")
+    assert code == s.XSSH_OK
+    println(size, codec.writePending, codec.writeSequence)
+    // 这里只在内存中演示。成功入队后再提交；没有发出的包可以撤销。
+    assert codec.writeCommit() == s.XSSH_OK
+    println(codec.writePending, codec.writeSequence)
+    codec.close()
+    return 0
+end

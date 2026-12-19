@@ -1,0 +1,25 @@
+import "xssh" as s
+
+func main(...) as int
+    // 本地自发自收使用相同的测试材料。实际连接按协议分别设置两个方向。
+    auto key = crypto.randomBytes(32)
+    auto iv = crypto.randomBytes(12)
+    auto codec = s.PacketCodec.open()
+    assert codec.setWriteAesGcm(key, iv) == s.XSSH_OK
+    assert codec.setReadAesGcm(key, iv) == s.XSSH_OK
+    auto status, need = codec.writeMeasure(c_size(3))
+    assert status == s.XSSH_OK
+    auto wire = Buffer(int(need.WireSize))
+    assert wire.resize(int(need.WireSize))
+    auto sent, used = codec.write(wire, b"abc")
+    assert sent == s.XSSH_OK
+    auto checked, packet = codec.inspect(wire)
+    assert checked == s.XSSH_OK
+    auto plain = Buffer(int(packet.PlainSize))
+    assert plain.resize(int(packet.PlainSize))
+    auto received, view, consumed = codec.read(wire, plain)
+    assert received == s.XSSH_OK and consumed == used
+    println(used, view.Payload.Offset, view.Payload.Size)
+    codec.close()
+    return 0
+end
