@@ -7,23 +7,23 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win2/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win3/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行下表 12 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 11 个库的 96 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
 ```
 
-省略 `--run-offline` 只做静态检查。添加 `--receipt` 和一个尚不存在的文件名可保留输入摘要与通过清单。工具为 JIT 和独立程序分开准备数据库和 PDF 路径，逐个比对预期输出。独立程序仅使用复制到临时目录的包内动态库和夹具，运行时移除 `XLANG_PACKAGE_PATH`。
+省略 `--run-offline` 只做静态检查。添加 `--receipt` 和一个尚不存在的文件名可保留输入摘要与通过清单。工具在离线执行时移除继承的 `XLANG_*` 设置，再为 JIT 和独立程序分别准备库、资源、数据库和 PDF 路径，逐个比对预期输出。独立程序仅使用复制到临时目录的包内动态库和夹具，运行时移除 `XLANG_PACKAGE_PATH`。
 
 | 库与版本 | 范例 | 单独运行时的输入与预期 |
 | --- | --- | --- |
-| YAML 2.11.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
+| YAML 2.13.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
 | LevelDB 2.14.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
 | RocksDB 2.14.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
 | ImGui 2.6.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
@@ -31,10 +31,31 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 | Jieba 2.8.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
 | PDFio 2.12.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
 | FreeType 2.19.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
-| YAML 2.11.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
+| YAML 2.13.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
 | LevelDB 2.14.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
 | RocksDB 2.14.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
 | Jieba 2.8.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
+| YAML 2.13.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
+| YAML 2.13.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
+| MongoDB 2.7.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
+| RabbitMQ 2.14.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
+| PostgreSQL 2.13.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
+
+上表选取了常用入口。批量运行还包括其他离线范例，完整清单见[检查工具](../tools/check_extlib_examples.py)中的 `OFFLINE`。较早版本的候选目录只运行其中存在的范例。
+
+| 扩展库 | 离线范例数 | 批量运行覆盖 |
+| --- | ---: | --- |
+| FreeType | 21 | 字形、字体表、字距、轮廓、可变字体和 SVG |
+| LevelDB | 15 | 批量写入、快照、迭代器、后台任务和缓存 |
+| RocksDB | 14 | 列族、事务、备份恢复、预写日志和二级实例 |
+| YAML | 14 | 生成、查询、解析、配置合并和诊断 |
+| PDFio | 12 | 生成、图片、字体、合并、回调和审阅 |
+| Jieba | 7 | 分词、词典审核、索引和高亮 |
+| ImGui | 5 | 纯 CPU 界面帧、控件、文本输入和本地剪贴板 |
+| RabbitMQ | 3 | 离线发布记录和帧组装 |
+| MongoDB | 2 | BSON 编解码与分批读取 |
+| PostgreSQL | 2 | 结果构造和线程锁 |
+| libusb | 1 | 内置字符串描述符 |
 
 ## 使用测试服务或图形桌面
 
@@ -48,7 +69,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 | RabbitMQ 2.14.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
 | GLAD 2.5.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | Sciter 2.20.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
-| 独立 WebView 2.7.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
+| 独立 WebView 2.8.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
 
 ## 继续试用
 

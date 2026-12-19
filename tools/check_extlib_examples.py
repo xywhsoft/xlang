@@ -16,40 +16,177 @@ else:
     from check_extlib_parity_progress import PACKAGES
 
 
-# Each case uses only packaged fixtures and newly created temporary paths.
+# Explicit allowlist. Never infer that an example is offline from its name
+# or the absence of connection environment variables.
 OFFLINE = {
-    'yaml': ('region', 'west api\nwest cache\nwest mail'),
-    'leveldb': ('optional_note', 'Customer note: inherited, hidden, custom, reset'),
-    'rocksdb': ('read_cost', 'Snapshot 2\nRecords 330 bytes\nLabels 80 bytes'),
-    'imgui': ('paste_order', 'Received 订单-2048'),
-    'libusb': ('languages', '1033: Sensor\n2052: 传感器'),
-    'jieba': ('dictionary_review', '3 entries, 2 tagged, 1 weighted'),
-    'pdf': ('scan_rows', 'Row 1 dark 2\nRow 2 dark 0\nRow 3 dark 3\nRows 3 dark pixels 5'),
-    'freetype': ('label_spacing', 'AV fits with kerning: 41 px -> 38 px'),
+    'freetype': {
+        'attachment': 'FreeType attachment example ok',
+        'bitmap': 'FreeType bitmap example ok',
+        'cache': 'FreeType cache example ok',
+        'color': 'FreeType color example ok',
+        'computations': 'FreeType computations example ok',
+        'face': 'FreeType face example ok',
+        'glyph': 'FreeType rendered a glyph',
+        'glyph_image': 'FreeType glyph image example ok',
+        'label_spacing': 'AV fits with kerning: 41 px -> 38 px',
+        'lcd': 'FreeType LCD example ok',
+        'metadata': 'FreeType driver metadata example ok',
+        'metrics': 'FreeType glyph metrics example ok',
+        'outline': 'FreeType outline example ok',
+        'raster': 'FreeType raster example ok',
+        'sfnt': 'FreeType sfnt example ok',
+        'sizes': 'FreeType multiple sizes example ok',
+        'stroker': 'FreeType stroker example ok',
+        'svg': 'FreeType SVG document example ok',
+        'svg_hooks': 'FreeType SVG hook example ok',
+        'synthesis': 'FreeType synthetic styles ok',
+        'variation': 'FreeType variation example ok',
+    },
+    'imgui': {
+        'command': 'Command status',
+        'frame': 'ImGui frame ok',
+        'paste_order': 'Received 订单-2048',
+        'widgets': 'ImGui widgets ok',
+        'work_note': 'Packing checklist expanded',
+    },
+    'jieba': {
+        'cut': 'Jieba cut ok',
+        'dictionary': 'Jieba dictionary example ok',
+        'dictionary_review': '3 entries, 2 tagged, 1 weighted',
+        'highlights': '长江大桥 / 南京市 / 长江',
+        'index_text': 'Jieba indexing ok',
+        'segments': 'Jieba shared segments example ok',
+        'taxonomy': '鲜苹果\nApple\n台式机',
+    },
+    'leveldb': {
+        'background': 'leveldb background ok',
+        'basic': 'leveldb persistence ok',
+        'batch_budget': 'leveldb batch budget ok',
+        'catalog_filter': 'leveldb catalog filter ok',
+        'dependencies': 'leveldb dependencies ok',
+        'environment': 'leveldb environment ok',
+        'iterators': 'leveldb iterators ok',
+        'maintenance': 'leveldb maintenance ok',
+        'optional_note': 'Customer note: inherited, hidden, custom, reset',
+        'preview': 'leveldb preview ok',
+        'response_cache': 'leveldb response cache ok',
+        'snapshot': 'leveldb snapshot ok',
+        'start_catalog': 'Catalog initialized once, revision 1',
+        'table': 'leveldb table ok',
+        'tenant_keys': 'leveldb tenant keys ok',
+    },
+    'libusb': {
+        'languages': '1033: Sensor\n2052: 传感器',
+    },
+    'mongodb': {
+        'bson': 'MongoDB BSON example ok',
+        'bson_batches': '5 records in 3 batches',
+    },
+    'pdf': {
+        'compose': 'PDF composition example ok',
+        'content_audit': 'Page 1 text operators 1\nPage 2 text operators 1\nPDF page content audit ok',
+        'document': 'PDF document ok',
+        'document_options': 'PDF encrypted metadata example ok',
+        'draw': 'PDF drawing example ok',
+        'embed_font': 'PDF embedded font example ok',
+        'image': 'PDF image example ok',
+        'inspect': 'PDF page inspection ok',
+        'invoice': 'PDF formatted invoice example ok',
+        'merge': 'PDF page merge example ok',
+        'scan_rows': 'Row 1 dark 2\nRow 2 dark 0\nRow 3 dark 3\nRows 3 dark pixels 5',
+        'stream_output': 'PDF output callback example ok',
+    },
+    'postgresql': {
+        'result_construction': 'PostgreSQL result construction example ok',
+        'thread_lock': 'PostgreSQL cooperative thread lock example ok',
+    },
+    'rabbitmq': {
+        'decode_publish': 'RabbitMQ publish record example ok',
+        'header_batch': 'images retry at byte 27\njobs retry at byte 56\n2 retries',
+        'read_frames': 'RabbitMQ message assembled',
+    },
+    'rocksdb': {
+        'basic': 'rocksdb persistence ok',
+        'batches': 'RocksDB write batch example ok',
+        'cache': 'RocksDB shared cache example ok',
+        'check_buffers': 'default 4194304\nindex 2097152\nOne buffer per family 6291456',
+        'column_families': 'RocksDB column families example ok',
+        'indexed': 'RocksDB indexed write example ok',
+        'ingest': 'RocksDB external SST example ok',
+        'read_cost': 'Snapshot 2\nRecords 330 bytes\nLabels 80 bytes',
+        'read_replica': 'RocksDB secondary report ok',
+        'recovery': 'RocksDB recovery example ok',
+        'scan': 'RocksDB bounded scan example ok',
+        'transactions': 'RocksDB transaction example ok',
+        'tuning': 'RocksDB configuration and statistics example ok',
+        'wal_replay': 'RocksDB WAL replay ok',
+    },
+    'yaml': {
+        'callbacks': 'YAML callbacks ok',
+        'document': 'YAML document ok',
+        'lengths': '6 scalars, longest 9 bytes',
+        'lint_port': 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~',
+        'manifests': 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images',
+        'overlay': 'localhost:8080 [http, metrics]',
+        'query': 'YAML query ok',
+        'region': 'west api\nwest cache\nwest mail',
+        'replicas': 'Document 1 /services/1/replicas has 1\nDocument 2 /services/0/replicas has 0\n2 services below the minimum',
+        'select_manifest': 'api app:2\nworker jobs:3',
+        'sort': 'primary,backup,archive',
+        'validate_stock': 'YAML stock validation ok',
+        'worker_config': '# 并发任务数\nworkers: 3 # 1 to 8\n# 失败后重试\nretry:\n  delay: 5 # seconds',
+        'workers': '3 workers for 6 jobs',
+    },
 }
 
 
-# These were added after the first combined example run. Keep older trees usable.
-EXTRA_OFFLINE = {
-    'yaml': ('workers', '3 workers for 6 jobs'),
-    'leveldb': ('start_catalog', 'Catalog initialized once, revision 1'),
-    'rocksdb': ('check_buffers', 'default 4194304\nindex 2097152\nOne buffer per family 6291456'),
-    'jieba': ('highlights', '长江大桥 / 南京市 / 长江'),
+# Keep the names used by each example and copy fixtures for standalone runs.
+FONTS = {
+    'FONT_FIXTURE': 'resources/font_fixture.ttf',
+    'PFR_FIXTURE': 'test/fixtures/spacing.pfr',
+    'COLOR_FONT_FIXTURE': 'test/fixtures/color_fixture.ttf',
+    'VAR_FONT_FIXTURE': 'test/fixtures/variation_fixture.ttf',
+    'MM_FONT_FIXTURE': 'test/fixtures/master_fixture.pfa',
+    'SFNT_FONT_FIXTURE': 'test/fixtures/sfnt_fixture.ttf',
+    'SVG_FONT_FIXTURE': 'test/fixtures/svg_fixture.ttf',
+    'SVG_HOOKS_FIXTURE': 'test/fixtures/svg_hooks_fixture.ttf',
+    'METRICS_FIXTURE': 'test/fixtures/metrics_fixture.ttf',
+    'ATTACHMENT_FIXTURE': 'test/fixtures/attachment_fixture.afm',
 }
 
 
 def offline_cases(root):
-    yield from OFFLINE.items()
-    for name, case in EXTRA_OFFLINE.items():
-        if (root / name / 'examples' / (case[0] + '.xl')).is_file():
-            yield name, case
+    for name, examples in OFFLINE.items():
+        for stem, expected in examples.items():
+            source = root / name / 'examples' / (stem + '.xl')
+            # Allow exercising older trees without their newer examples.
+            if source.is_file():
+                yield name, (stem, expected)
+
+
+def fixtures(folder, stem):
+    if folder.name == 'jieba':
+        yield 'JIEBA_DICT', folder / 'resources'
+    if folder.name == 'pdf' and stem == 'embed_font':
+        yield 'PDF_FONT_FIXTURE', folder / 'resources/OpenSans-Regular.ttf'
+    if folder.name == 'freetype':
+        source = (folder / 'examples' / (stem + '.xl')).read_text(encoding='utf-8')
+        for key, path in FONTS.items():
+            if 'XLANG_' + key in source:
+                yield key, folder / path
 
 
 def runtime_inputs(root):
-    files = [root / 'jieba/resources/user.dict.utf8', root / 'freetype/test/fixtures/spacing.pfr']
-    for name in sorted({name for name, _ in offline_cases(root)}):
-        files.extend(sorted((root / name / 'native').iterdir()))
-    return {path.relative_to(root).as_posix(): sha256(path.read_bytes()).hexdigest() for path in files}
+    files = set()
+    for name, (stem, _) in offline_cases(root):
+        folder = root / name
+        files.update((folder / 'native').iterdir())
+        for _, path in fixtures(folder, stem):
+            if path.is_dir():
+                files.update(f for f in path.rglob('*') if f.is_file())
+            else:
+                files.add(path)
+    return {path.relative_to(root).as_posix(): sha256(path.read_bytes()).hexdigest() for path in sorted(files)}
 
 
 def run_offline(cli, root, timeout):
@@ -58,6 +195,8 @@ def run_offline(cli, root, timeout):
     else:
         from check_native_extlib import check_output, run
 
+    # Do not inherit input, output, server or hardware overrides from a developer shell.
+    base_env = {k: v for k, v in os.environ.items() if not k.upper().startswith('XLANG_')}
     results = {}
     for name, (stem, expected) in offline_cases(root):
         folder = root / name
@@ -66,25 +205,27 @@ def run_offline(cli, root, timeout):
             work = Path(directory).resolve()
             for lib in (folder / 'native').iterdir():
                 shutil.copy2(lib, work)
-            jit = dict(os.environ, XLANG_PACKAGE_PATH=str(root))
-            aot = os.environ.copy()
-            aot.pop('XLANG_PACKAGE_PATH', None)
+            jit = dict(base_env, XLANG_PACKAGE_PATH=str(root))
+            aot = base_env.copy()
             aot['PATH' if os.name == 'nt' else 'LD_LIBRARY_PATH'] = str(work)
-            if name == 'jieba':
-                shutil.copy2(folder / 'resources/user.dict.utf8', work)
-                jit['XLANG_JIEBA_DICT'] = str(folder / 'resources')
-                aot['XLANG_JIEBA_DICT'] = str(work)
-            if name == 'freetype':
-                fixture = folder / 'test/fixtures/spacing.pfr'
-                jit['XLANG_PFR_FIXTURE'] = str(fixture)
-                aot['XLANG_PFR_FIXTURE'] = shutil.copy2(fixture, work)
+            for key, path in fixtures(folder, stem):
+                jit['XLANG_' + key] = str(path)
+                target = work / path.name
+                if path.is_dir():
+                    shutil.copytree(path, target)
+                else:
+                    shutil.copy2(path, target)
+                aot['XLANG_' + key] = str(target)
             for mode, env in (('jit', jit), ('aot', aot)):
                 if name in ('leveldb', 'rocksdb'):
                     env['XLANG_KV_PATH'] = str(work / (mode + '-db'))
                 if name == 'pdf':
                     env['XLANG_PDF_FIXTURE'] = str(work / (mode + '.pdf'))
             exe = work / (stem + ('.exe' if os.name == 'nt' else ''))
-            actual = check_output([cli, 'run', source], jit, cli.parent, expected, timeout)
+            print(f'Checking offline example {name}/{stem}', flush=True)
+            jit_dir = work / 'jit'
+            jit_dir.mkdir()
+            actual = check_output([cli, 'run', source], jit, jit_dir, expected, timeout)
             run([cli, 'build', source, '-o', exe], jit, cli.parent, timeout)
             check_output([exe], aot, work, expected, timeout)
             for env in (jit, aot):
