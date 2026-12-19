@@ -53,6 +53,19 @@ async func exercise(TcpListener listener)
             failed = string.contains(error.message, "fixture")
         end
         assert failed and cancelled.failure != "" and slow.failure != ""
+        auto asyncWatch = client.watch("Fixture.ready")
+        assert not (await client.pollAsync(5))
+        assert peer.send(wire(`{"method":"Fixture.ready","params":{}}`)) == NetStatus.ok
+        auto delivered = await client.waitEventAsync(asyncWatch, 2000)
+        assert delivered.method == "Fixture.ready"
+        asyncWatch.cancel()
+        failed = false
+        try
+            var never = await client.send("Missing", null, "", 100)
+        catch error
+            failed = string.contains(error.message, "timeout")
+        end
+        assert failed
         auto a = await client.begin("Pending", null, "a")
         auto b = await client.begin("Pending", null, "b")
         assert peer.send(wire(`{"method":"Target.detachedFromTarget","params":{"sessionId":"a"}}`)) == NetStatus.ok

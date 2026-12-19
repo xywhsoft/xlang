@@ -174,9 +174,7 @@ export class CdpConnection
         end
     end
 
-    func poll(int timeoutMs = 0) as bool
-        if self.closed then throw IOError "CDP connection closed" end
-        auto status, payload = self.inbox.recvTimeout(timeoutMs)
+    private func receive(int status, bytes? payload) as bool
         if status == channelStatus.timeout then return false end
         if status != channelStatus.ok or payload == null then
             self.close()
@@ -193,6 +191,20 @@ export class CdpConnection
         return true
     end
 
+    func poll(int timeoutMs = 0) as bool
+        if self.closed then throw IOError "CDP connection closed" end
+        auto status, payload = self.inbox.recvTimeout(timeoutMs)
+        return self.receive(int(status), payload)
+    end
+
+    // Do not block an async continuation on the network worker that delivers
+    // the response. The synchronous poll API remains available to loop owners.
+    async func pollAsync(int timeoutMs) as bool
+        if self.closed then throw IOError "CDP connection closed" end
+        auto packet = await self.inbox.recvAsyncTimeout(timeoutMs)
+        return self.receive(int(packet.status), packet.value)
+    end
+
     func waitEvent(CdpWatch watch, int timeoutMs = 5000) as CdpEvent
         int deadline = int(time.monotonic()) + timeoutMs
         while true
@@ -202,6 +214,19 @@ export class CdpConnection
             int remaining = deadline - int(time.monotonic())
             if remaining <= 0 then throw RuntimeError "CDP event timeout: " + watch.method end
             self.poll(remaining)
+        end
+        throw RuntimeError "CDP event wait failed"
+    end
+
+    async func waitEventAsync(CdpWatch watch, int timeoutMs = 5000) as CdpEvent
+        int deadline = int(time.monotonic()) + timeoutMs
+        while true
+            auto item = watch.take()
+            if item != null then return item end
+            if not watch.active then throw IOError "CDP watch cancelled" end
+            int remaining = deadline - int(time.monotonic())
+            if remaining <= 0 then throw RuntimeError "CDP event timeout: " + watch.method end
+            await self.pollAsync(remaining)
         end
         throw RuntimeError "CDP event wait failed"
     end
@@ -223,7 +248,7 @@ export class CdpConnection
             end
         catch error
             self.cancel(call)
-            throw IOError error.message
+            throw IOError "CDP sending " + method + ": " + error.message
         end
         return call
     end
@@ -243,6 +268,16 @@ export class CdpConnection
 
     async func send(string method, var params = null, string sessionId = "", int timeoutMs = 5000) as var
         auto call = await self.begin(method, params, sessionId, timeoutMs)
+        try
+            while not call.done
+                int remaining = call.deadline - int(time.monotonic())
+                if remaining <= 0 then throw IOError "timeout" end
+                await self.pollAsync(remaining)
+            end
+        catch error
+            self.cancel(call)
+            throw IOError "CDP waiting for " + method + ": " + error.message
+        end
         return self.finish(call)
     end
 end
