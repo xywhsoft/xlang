@@ -1,4 +1,4 @@
-"""Verify offline xmail using a real compiler and standalone images."""
+"""Verify xmail using a real compiler and standalone images."""
 
 import argparse
 import json
@@ -9,6 +9,7 @@ from check_xhttp_client import BINDINGS, verify
 
 
 CONTRACTS = {
+    "network": "xmail network defaults, byte limits and closed owners passed",
     "write_report": "xmail report rollback, diagnostic, retry and close passed",
     "write_buffer": "xmail 22 buffer writers and parameter metadata passed",
     "content_contract": "xmail content passed",
@@ -28,6 +29,8 @@ CONTRACTS = {
              "stream_allocations": "xmail stream callback allocation recovery passed"}
 NATIVE_CONTROLS = {"write_controls": ("write_peer.c", "mail native write controls passed")}
 EXAMPLES = {
+    "check_mail_settings": "mail write limit checked",
+    "check_mail_tls": "TLS and STARTTLS settings checked",
     "retry_short_write": "QQ==",
     "reuse_attachment_buffer": "encoded 10 decoded 4",
     "write_filename": "café.txt sections 2",
@@ -48,15 +51,41 @@ def check_installed(package):
     installed = json.loads((package / "xlang.package.json").read_bytes())["artifact"]
     if installed["xrtModules"] != manifest["xrtModules"]:
         raise ValueError("restage xmail with current XRT modules")
+    if installed.get("cSourceGroups") != manifest["cSourceGroups"]:
+        raise ValueError("restage xmail with current runtime symbols")
     for key in ("cSources", "xlSources"):
         if set(manifest[key]) - {"native/xmail.c"} - set(installed[key]):
             raise ValueError(f"restage xmail with current {key}")
-    paths = [*manifest["xlSources"], *(name for name in manifest["cSources"] if name != "native/xmail.c"),
+    sources = [group["source"] for group in manifest["cSourceGroups"]]
+    if (package / "native/static/xlang.package.json").exists():
+        variant = package / "native/static"
+        static = json.loads((variant / "xlang.package.json").read_bytes())["artifact"]
+        expected = [dict(group, source=Path(group["source"]).name) for group in manifest["cSourceGroups"]]
+        if static.get("cSourceGroups") != expected:
+            raise ValueError("restage static xmail network selection")
+        for path in sources:
+            if (variant / Path(path).name).read_bytes() != (source / path).read_bytes():
+                raise ValueError("restage static xmail network adapter")
+    paths = [*sources, *manifest["xlSources"], *(name for name in manifest["cSources"] if name != "native/xmail.c"),
              *(p.relative_to(source) for p in sorted((source / "include").glob("*.h"))),
              "vendor/xmail.h", *(f"examples/{name}.xl" for name in EXAMPLES)]
     for path in paths:
         if (package / path).read_text(encoding="utf8") != (source / path).read_text(encoding="utf8"):
             raise ValueError(f"restage xmail before testing {path}")
+
+
+def check_network_selection(out, case, source):
+    """Use actual compiler input records, including the static submanifest."""
+    needed = case in {"network", "check_mail_settings", "check_mail_tls"}
+    for mode in (("source",) if source else ("auto", "static", "dynamic")):
+        record = out / case / mode / "inputs.json"
+        proof = json.loads(record.read_bytes())
+        paths = [Path(row["path"]) for row in proof["files"]]
+        selected = [p for p in paths if p.name == "network.c" and "xmail" in p.parts]
+        if not proof["complete"] or len(selected) != int(needed):
+            raise ValueError(f"unexpected mail network adapter selection for {record}: {selected}")
+        if selected and selected[0].read_bytes() != (BINDINGS / "xmail/native/network.c").read_bytes():
+            raise ValueError(f"stale mail network adapter for {record}")
 
 
 def main():
@@ -71,6 +100,8 @@ def main():
             check_installed(args.xl.resolve().parent / "extlibs/xmail")
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout, source_root=BINDINGS / "xmail",
                peers=("xmail",), contracts=CONTRACTS, examples=EXAMPLES, native_controls=NATIVE_CONTROLS)
+        for case in [*CONTRACTS, *EXAMPLES]:
+            check_network_selection(args.out.resolve(), case, args.source)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xmail verification failed: {error}\n")
     print(args.out / "report.json")

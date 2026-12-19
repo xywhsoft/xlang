@@ -1,4 +1,4 @@
-"""Compile the pinned mail family independently and audit the offline xmail candidate.
+"""Compile the pinned mail family independently and audit the xmail candidate.
 
 The full objects are diagnostic. Their private dependencies are reported, never
 silently resolved against a second copy of Core or shipped as language packages.
@@ -133,13 +133,71 @@ def composition_mapping(table, source, adapter):
     return {key: {"members": {member: kind}} for key, (member, kind) in methods.items()}, paths
 
 
+NET_RECORDS = {
+    "xnetstreamconfig": ("StreamConfig", "ReadSize ReadLimit WriteHighWater WriteLowWater WriteLimit "
+                         "ConnectTimeout ReadMode NoDelay KeepAlive SendBuffer ReceiveBuffer"),
+    "xnetdialconfig": ("DialConfig", "Stream Family Affinity Timeout FallbackDelay MaxAttempts"),
+    "xtlsstreamconfig": ("TlsStreamConfig", "HandshakeTimeout CloseTimeout AsyncBytesLimit AsyncCountLimit AsyncBatch"),
+    "XL6MailNetConfig": ("NetConfig", "Security LineLimit ReadChunk WriteChunk Dial TlsStream TlsTimeout"),
+}
+
+
+def network_mapping(table, source, adapter, artifact):
+    """Check both overloads, nested values, managed borrows and the upstream projection."""
+    for native, (alias, names) in NET_RECORDS.items():
+        body = re.findall(rf'export extern "{native}" struct {alias} @header\("xlang_xmail_net.h"\)\n(.*?)^end$',
+                          source, re.S | re.M)
+        if len(body) != 1 or [line.split()[-1] for line in body[0].splitlines() if line.strip()] != names.split():
+            raise ValueError(f"invalid mail network record {alias}")
+    values = NET_RECORDS["XL6MailNetConfig"][1].split()
+    members = table["records"]["xmailnetconfig"][0]["fieldDeclarations"]
+    if ({name.split()[-1] for name in members} != set(values) | {"Engine", "Resolver", "Host", "Port", "Tls"}
+            or any(f"cfg.{key} = options->{key};" not in adapter for key in values)
+            or ", ".join("cfg." + key for key in values) not in " ".join(adapter.split())):
+        raise ValueError("invalid network field projection")
+    required = ("xl6NativeHandleAccessBeginV1", "xl6NetResolverHandlePolicyV1Get", "xl6ExecutionResourceEnterV1",
+                "xl6ForeignNetClientVisitV1", "xl6ExecutionResourceLeaveV1", "xl6NativeHandleAccessEndV1",
+                "xl6ErrorScopeBegin", "xl6ErrorScopeEnd")
+    groups = artifact.get("cSourceGroups", [])
+    if (len(groups) != 1 or groups[0]["source"] != "native/network.c"
+            or set(groups[0]["providedSymbols"]) != {"xl6MailNetConfigValid", "xl6MailNetConfigValidDefault"}
+            or "native/network.c" in artifact["cSources"] or artifact.get("runtimeSymbols")):
+        raise ValueError("network adapter must be selected only by config validation")
+    if set(groups[0]["requiredSymbols"]) != set(required) or any(name + "(" not in adapter for name in required):
+        raise ValueError("missing mail borrowing or diagnostic scope")
+    header = '@header("xlang_xmail_net.h") @no_raise '
+    args = "NetEngine engine, NetResolver resolver, string host, c_ushort port, NetConfig config"
+    invoke = header + "@c_text_view(2) @c_ref(4) func netConfigValid(" + args
+    expected = [
+        f'export extern "xl6MailNetConfigInit" {header}@c_output(0,1) func netConfigInit() as NetConfig',
+        f'export extern "xl6MailNetConfigValidDefault" {invoke}) as bool',
+        f'export extern "xl6MailNetConfigValid" {invoke}, TlsClientContext context) as bool',
+    ]
+    calls = [line for line in source.splitlines() if re.search(r"\bfunc netConfig(?:Init|Valid)\(", line)]
+    if sorted(calls) != sorted(expected) or not NETWORK.issubset(table["functions"]):
+        raise ValueError("invalid mail network entry points")
+    for text in ("xrtMailNetConfigInit(&cfg);", "return xrtMailNetConfigValid(cfg);",
+                 "return xl6MailNetConfigValid(engine, resolver, host, port, options, NULL);",
+                 "cfg->Engine = engine;", "cfg->Tls = *session;", "cfg.Resolver = scope.resolver;",
+                 "cfg.Port = port;", "cfg.Host = name;", "!memchr(host.Data, 0, host.Size)",
+                 "context ? xrtValueObjectGet(context, key) : NULL, checkNetwork, &cfg"):
+        if text not in adapter:
+            raise ValueError("invalid network adapter: " + text)
+    return {
+        "xrtMailNetConfigInit": {"members": {"netConfigInit": "native defaults projected as values"}},
+        "xrtMailNetConfigValid": {"members": {"netConfigValid": "borrow engine, resolver and optional TLS context"}},
+    }
+
+
 def language_mapping(table):
     artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
     source = "\n".join((PACKAGE / f).read_text(encoding="utf8") for f in artifact["xlSources"])
     adapter = "\n".join(p.read_text(encoding="utf8") for p in sorted((PACKAGE / "include").glob("*.h")))
-    adapter += "\n" + "\n".join((PACKAGE / f).read_text(encoding="utf8") for f in artifact["cSources"])
+    sources = [*artifact["cSources"], *(group["source"] for group in artifact.get("cSourceGroups", []))]
+    adapter += "\n" + "\n".join((PACKAGE / f).read_text(encoding="utf8") for f in sources)
     callbacks = stream_mapping(table, source, adapter)
     mapping, paths = composition_mapping(table, source, adapter)
+    mapping.update(network_mapping(table, source, adapter, artifact))
     constants, fields = {}, {}
     owner = ""
     for raw in source.splitlines():
@@ -153,6 +211,8 @@ def language_mapping(table):
         if line == "end":
             owner = ""
         if record := re.match(r'export extern "(\w+)" struct (\w+) ', line):
+            if record[1] in NET_RECORDS:
+                continue
             if record[1] not in table["records"]:
                 raise ValueError(f"unknown mail record: {record[1]}")
             continue
@@ -166,6 +226,8 @@ def language_mapping(table):
             continue
         symbol, method = re.fullmatch(r'(?:export |static )?extern "(\w+)" .* (?:func|get) (\w+)\(.*', line).groups()
         member = owner + "." + method if owner else method
+        if method in ("netConfigInit", "netConfigValid"):
+            continue
         if method == "close" and symbol == "xl6ForeignViewCloseV1":
             if owner == "Tree":
                 # Tree.close consumes the owner, also used by automatic
@@ -279,8 +341,8 @@ def language_mapping(table):
             raise ValueError(f"duplicate declaration: {member}")
         existing[member] = kind
 
-    if not constants or not mapping or mapping.keys() & NETWORK:
-        raise ValueError("incomplete or out-of-scope offline surface")
+    if not constants or mapping.keys() != table["functions"].keys():
+        raise ValueError("incomplete mail surface")
     return mapping, constants, fields, callbacks, paths
 
 
@@ -321,6 +383,7 @@ def audit(xrt, sdk, out):
         deps = imports & mail_symbols
         if name == "xmail":
             mail_symbols = exports
+            full_mail_imports = imports
         if missing := (imports - deps - resident) & {k for k in imports if k.startswith("__xrtMail")}:
             raise ValueError(f"unresolved mail functions in {name}: {sorted(missing)}")
         proof["products"][name] = {
@@ -334,13 +397,15 @@ def audit(xrt, sdk, out):
 
     artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
     options = ["-I", PACKAGE / "include", *("-D" + key for key in artifact["xrtModules"])]
-    exports, imports, digest = compile_object("offline", PACKAGE / "native/xmail.c", options)
+    exports, imports, digest = compile_object("provider", PACKAGE / "native/xmail.c", options)
     public = {key for key in exports if key.startswith("xrt")}
-    if delta := public ^ (tables["xmail"]["functions"].keys() - NETWORK):
-        raise ValueError(f"unexpected offline API: {sorted(delta)}")
+    if delta := public ^ tables["xmail"]["functions"].keys():
+        raise ValueError(f"unexpected mail API: {sorted(delta)}")
+    if imports != full_mail_imports:
+        raise ValueError("mail package differs from the full product imports")
     if missing := imports - resident:
-        raise ValueError(f"offline object lacks resident symbols: {sorted(missing)}")
-    proof["offline"] = {"exports": sorted(public), "resident": sorted(imports), "objectSha256": digest,
+        raise ValueError(f"mail object lacks resident symbols: {sorted(missing)}")
+    proof["provider"] = {"exports": sorted(public), "resident": sorted(imports), "objectSha256": digest,
                         "mapping": mapping, "constants": constants, "viewFields": fields, "callbacks": callbacks,
                         "messageInputs": paths}
     path = out / "report.json"

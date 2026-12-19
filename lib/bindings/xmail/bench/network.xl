@@ -1,0 +1,68 @@
+import "xmail" as mail
+
+extern "MailSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "MailHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xmailBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xmailNetworkReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, bool validate) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(int count, bool validate)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto resolver = NetResolver()
+        try
+            auto options = mail.netConfigInit()
+            auto port = c_ushort(25)
+            string host = "localhost"
+            auto before = heap()
+            auto start = now()
+            if validate then
+                for i in range(count)
+                    assert mail.netConfigValid(engine, resolver, host, port, options)
+                end
+            else
+                for i in range(count)
+                    auto cfg = mail.netConfigInit()
+                    assert cfg.ReadChunk == 4096 and cfg.WriteChunk == 16384 and cfg.TlsTimeout == cfg.Dial.Timeout
+                end
+            end
+            auto elapsed = now() - start
+            auto after = heap()
+            println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        finally
+            resolver.close()
+            assert resolver.wait(5000)
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 1000
+    assert args[3] == "init" or args[3] == "validate"
+    bool validate = args[3] == "validate"
+    for count in [1, warm]
+        if args[1] == "c" then
+            auto sample = reference(c_size(count), validate)
+            println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        else
+            measure(count, validate)
+        end
+    end
+    return 0
+end

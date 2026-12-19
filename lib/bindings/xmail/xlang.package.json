@@ -7,11 +7,25 @@
   "artifact": {
     "kind": "source",
     "cSources": ["native/xmail.c", "native/message.c", "native/tree.c", "native/stream.c"],
-    "xlSources": ["src/mail.xl", "src/fields.xl", "src/message.xl", "src/tree.xl", "src/stream.xl", "src/compose.xl"],
+    "xlSources": ["src/mail.xl", "src/fields.xl", "src/message.xl", "src/tree.xl", "src/stream.xl", "src/compose.xl", "src/network.xl"],
     "includeDirs": ["include"],
+    "cSourceGroups": [{
+      "source": "native/network.c",
+      "providedSymbols": ["xl6MailNetConfigValidDefault", "xl6MailNetConfigValid"],
+      "requiredSymbols": [
+        "xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1",
+        "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
+        "xl6NetResolverHandlePolicyV1Get", "xl6ForeignNetClientVisitV1",
+        "xl6ErrorScopeBegin", "xl6ErrorScopeEnd"
+      ]
+    }],
     "xrtModules": [
       "XRT_MODULE_CORE", "XRT_MODULE_VALUE", "XRT_MODULE_UNICODE", "XRT_MODULE_CODEC_BASE64",
-      "XRT_MODULE_TIME_TEXT", "XRT_MODULE_RANDOM_SECURE"
+      "XRT_MODULE_TIME_TEXT", "XRT_MODULE_RANDOM_SECURE", "XRT_MODULE_VALUE_CONTAINER",
+      "XRT_MODULE_NET_TCP_DIAL_SYNC", "XRT_MODULE_TLS_STREAM_DIAL_FUTURE", "XRT_MODULE_TLS_STREAM_FUTURE",
+      "XRT_MODULE_TLS_CLIENT_VERIFY", "XRT_MODULE_TLS_SCHEDULE_SHA256", "XRT_MODULE_TLS_SCHEDULE_SHA384",
+      "XRT_MODULE_TLS_KEY_EXCHANGE_X25519", "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
+      "XRT_MODULE_TLS_RECORD_AES", "XRT_MODULE_TLS_RECORD_CHACHA", "XRT_MODULE_DEFLATE", "XRT_MODULE_INFLATE"
     ]
   },
   "links": [],

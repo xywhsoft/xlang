@@ -11,7 +11,7 @@ from inventory_xrt_extlibs import inventory
 
 
 PACKAGE = BINDINGS / "xmail"
-WORKLOADS = {"write": ("query", "reuse"),
+WORKLOADS = {"network": ("init", "validate"), "write": ("query", "reuse"),
              "mime": ("encode", "decode"), "message": ("inspect", "lookup", "multipart", "reuse", "owned"),
              "tree": ("inspect", "nested", "attachment"), "stream": ("builder", "reuse", "dot"),
              "param": ("missing", "read", "save"), "compose": ("valid", "owned", "stream"),

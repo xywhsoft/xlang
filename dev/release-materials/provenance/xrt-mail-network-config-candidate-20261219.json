@@ -1,0 +1,428 @@
+{
+  "scope": "XMail value configuration and scoped validation, candidate only",
+  "published": false,
+  "xlangBase": "3969bb28ef8e39bafde060a919a6b7a3ade38f77",
+  "root": "build/xrt25/config19",
+  "upstream": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "sourceSha256": {
+    "lib/bindings/xmail/README.md": "2ce1b5d28772fbe9cbf7cbdefbe8156bd0d7119c8e9e75eafe531881cc020a04",
+    "lib/bindings/xmail/bench/network.xl": "dc8b67f44f5106c6a31c665a42aaa18640f0d98c2353c5d99e285185d764d454",
+    "lib/bindings/xmail/bench/reference.c": "9f79020b6a64f934073c8972a236a57736c33473797b72a48d7d71f40b2f2b4c",
+    "lib/bindings/xmail/bench/reference.h": "e1d2e507b38c8c8b1cfe91e44e3e4f3b79020f69c7abf35e90988e536b50715b",
+    "lib/bindings/xmail/examples/check_mail_settings.xl": "f032a5d69e34bfdf70eccf2dfeea6983e9664cca33ec05c52f25b54cad7ec71d",
+    "lib/bindings/xmail/examples/check_mail_tls.xl": "32ae0aa96c0c959373b231b1bdda871c4b69f697de72300de434ecc274fff4f3",
+    "lib/bindings/xmail/hosted/provider.c": "d36381cc4aa626121b7f4ec4cdee91549e4952fbff2a61f9be4cff55023d9628",
+    "lib/bindings/xmail/include/xlang_xmail.h": "329d9555785c1ce6f23c15a78896d1d7917b63396134ec0efcd0754981b239d4",
+    "lib/bindings/xmail/include/xlang_xmail_net.h": "4b0dcb55db54fa685bc754c6cfd80bb0b68162254b452f61cc97c57b3c0f05c8",
+    "lib/bindings/xmail/native/network.c": "5734bd6a2403c11ed1b7ff0441ea1ffdbdbe703a781e6d542e511818df2626fe",
+    "lib/bindings/xmail/src/network.xl": "7b6599476f98875d77e00568653704a520306ed28aa8eeff3f4f0de020e7b7e1",
+    "lib/bindings/xmail/test/network.xl": "6f1c51547b67b45ece7a705a015717586f1b024ce7e39fa0fb560cfbced37788",
+    "lib/bindings/xmail/xlang.package.json": "976c49020223cd59013244debf7e46b1de7b7e3b107b2dceedef6f3a6535bc2b",
+    "tools/check_xmail_bench.py": "99a76e14ccd6618bbba05d9ac71dacff0288ebaeb716286801184873c82ca5e6",
+    "tools/check_xmail_content.py": "926b213c691e0f324cba3013e1667176e7e442596cb949f4592ee7fa9965e8d0",
+    "tools/check_xmail_products.py": "8ff21f99aa6229e1c2400bd0c8c119870fc19bec652bb203f2aaf0e80c5ce746",
+    "tools/stage_xmail_native.py": "989e6767b482ff6faed94d83b63ee1dd2df359db296058c2284b9c6b59347eee",
+    "tools/test_check_xmail_products.py": "02538343d9a12e097a9373dbc6c899362bc92208ebb0a31b013491cde653cddb"
+  },
+  "win_x64": {
+    "hostSha256": {
+      "xl.exe": "6850907e59683a6d433740088aefc1f8999fb9958d55f534aacc33722e4fb98d",
+      "xlc.dll": "655d12cb77881894689b69299b235b2f6cc3120616de478f75169879de2fddfb",
+      "xl.dll": "2d825a9e9c5df70baea51d7f2c9f3e34199de0bfb43029c76b3d87099ae8a810"
+    },
+    "unitTests": 47,
+    "providers": {
+      "xmail": {
+        "archiveSha256": "21981b08fa6cf9b63f0230a2dc5a7289e67264c8bda0001c68d745ec4b12839b",
+        "imageSha256": "06c7da67153980798195fde2c1e23de97b0d5a8a4e6fa472ac12f5d6336a43ac",
+        "manifestSha256": "ccb9f293bae9b036f3c3ab6fb0cf1665ff235aa9bc97a7ac63469206e2cbd25d"
+      },
+      "ximap": {
+        "archiveSha256": "ac221244906ef573e5b4a60477487f5661e434382bb8136defa8d50691ad2634",
+        "imageSha256": "f012d2f3f5ea623c83910c4dfa784de0e9048e30851c72a2866d15891c37ab00",
+        "manifestSha256": "b408f8c12749c50122aef16f0f4877c96e9f36da3c521760cc0876f283da191c"
+      },
+      "xpop3": {
+        "archiveSha256": "0d1a1dcc9fa6752c6840e1a59110208abdc24887de256f0a7c6d39b49169ab9e",
+        "imageSha256": "ed970357e84ac19a84f2924e075ea89c54ced5e3b1bc0520774513b79065a71b",
+        "manifestSha256": "5ce4d51db51a7ec422e7d3936777133086061d4132a96ea2dbefe9bab1f05b05"
+      },
+      "xsmtp": {
+        "archiveSha256": "13375f853c6b7a843f6b896af80d103e0f64c856d00fed5675d3b5428a04786c",
+        "imageSha256": "778884a7d06fa7f171d066f37b03947aff43ceed6830e74d9564a4e1b4d81d7d",
+        "manifestSha256": "4d9c6026dfdba70c2fc4d2a7f9937657e4e4de070c536faace746e18e124dd0d"
+      }
+    },
+    "source": {
+      "cases": 93,
+      "jit": 93,
+      "standalone": 93
+    },
+    "native": {
+      "cases": 97,
+      "jit": 287,
+      "standalone": 283
+    },
+    "adapterSelection": {
+      "sourceRecords": 39,
+      "nativeRecords": 117,
+      "selectedCases": [
+        "network",
+        "check_mail_settings",
+        "check_mail_tls"
+      ],
+      "excludedCases": 36
+    },
+    "shared": {
+      "network": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "tree_contract": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      },
+      "write_report": {
+        "variants": 2,
+        "callsPerVariant": 2,
+        "physicalUnloads": 2
+      }
+    },
+    "warm": {
+      "unit": "microseconds per operation",
+      "pairs": 9,
+      "iterations": 1000,
+      "concurrentLoad": true,
+      "static/init": {
+        "c": {
+          "median": 0.0563,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.297,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "static/validate": {
+        "c": {
+          "median": 0.0221,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 3.3485,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/init": {
+        "c": {
+          "median": 0.0593,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 0.2678,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/validate": {
+        "c": {
+          "median": 0.0253,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "median": 3.2599,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "composeHeaderBytes": {
+      "previous": {
+        "static": 308736,
+        "dynamic": 745984
+      },
+      "eager": {
+        "static": 730624,
+        "dynamic": 2340864
+      },
+      "groupTrial": {
+        "static": 601088,
+        "dynamic": 2233344
+      },
+      "candidate": {
+        "static": 601088,
+        "dynamic": 2233856
+      }
+    }
+  },
+  "all25": {
+    "examplesChecked": 478,
+    "sampleJitAndStandalone": 25,
+    "xlFiles": {
+      "examples": 478,
+      "test": 693,
+      "bench": 124,
+      "src": 130
+    }
+  },
+  "xmail": {
+    "constants": 63,
+    "residentFunctions": 81,
+    "examples": 21
+  },
+  "mappedAndTotal": {
+    "xmail": [
+      89,
+      89
+    ],
+    "ximap": [
+      36,
+      101
+    ],
+    "xpop3": [
+      9,
+      47
+    ],
+    "xsmtp": [
+      9,
+      43
+    ]
+  },
+  "earlierEagerTrial": {
+    "source": {
+      "cases": 93,
+      "jit": 93,
+      "standalone": 93
+    },
+    "native": {
+      "cases": 97,
+      "jit": 287,
+      "standalone": 283
+    },
+    "linux_x64": {
+      "environment": "QEMU x86_64, Debian GCC 12.2, no external network",
+      "hostSha256": [
+        "bd544e7eac40b757f248a3b57113d8952f8f70f879e39b72cc3363cfacf4fefd",
+        "27af12f6aaff3fa3f329e92a91a64a46a3e45ecb76ae2b7cb81926336147a9df",
+        "91d8038b72aa83f857fdd40e8ead81ac4ade4e9e19b5dfe70fcf18eefa802278"
+      ],
+      "providers": {
+        "xmail": {
+          "archiveSha256": "5edb4b283c1745b4ac4e38a121b492dbdcda2204326848b3244bb5a468a3ce7f",
+          "imageSha256": "bc945f00dcf84ff7af73745369d39a33d1d089ce242ef8c6783252d372df9586"
+        },
+        "xpop3": {
+          "archiveSha256": "e62644ec0b484ebbb913025f59d19343899f5f14ce07ed591289344e338d2bb1",
+          "imageSha256": "3769f9e8c9f87201fe92a5eaaff2b0fb2a2a7447978161ee27157a26da1869aa"
+        },
+        "xsmtp": {
+          "archiveSha256": "a0a34109e0ee2aad45cbb6c5981dd12525b501c9d49823e70df4bed0c898440a",
+          "imageSha256": "1e7ec895685938547143bdb0be36639ba8d9be6493be835280c028be13fa6930"
+        },
+        "ximap": {
+          "archiveSha256": "05197ab4aade9d7c55263ef269ac0fd85078f062b9e31eeaad55f9b362891023",
+          "imageSha256": "2ac091a6a8da70dabe3359fe7768444d66ad33c6dabc8d2dc15e866c3dcdf90d"
+        }
+      },
+      "source": {
+        "cases": 10,
+        "jit": 10,
+        "standalone": 10,
+        "selected": [
+          "ximap/wire_write",
+          "xmail/check_mail_settings",
+          "xmail/check_mail_tls",
+          "xmail/compose_message",
+          "xmail/network",
+          "xmail/read_tree",
+          "xmail/write_controls",
+          "xmail/write_report",
+          "xpop3/wire_write",
+          "xsmtp/wire_write"
+        ]
+      },
+      "native": {
+        "cases": 14,
+        "jit": 38,
+        "standalone": 34,
+        "selected": [
+          "ximap/native_binding_contract",
+          "ximap/wire_write",
+          "xmail/check_mail_settings",
+          "xmail/check_mail_tls",
+          "xmail/compose_message",
+          "xmail/native_binding_contract",
+          "xmail/network",
+          "xmail/read_tree",
+          "xmail/write_controls",
+          "xmail/write_report",
+          "xpop3/native_binding_contract",
+          "xpop3/wire_write",
+          "xsmtp/native_binding_contract",
+          "xsmtp/wire_write"
+        ]
+      }
+    }
+  },
+  "smtpExperiment": "Separate source-only loopback EHLO SIZE, NOOP, QUIT on Windows JIT and AOT. Excluded from binding totals.",
+  "smtpDataExperiment": "Second isolated Windows source prototype. Exact wire checks of DATA dot stuffing over split CRLF, BDAT binary payload, invalid timeout recovery, RSET, QUIT. Excluded from binding totals.",
+  "hashFormat": "Raw local bytes, including line endings. Evidence paths relative to root, sources relative to repository.",
+  "linux_x64": {
+    "environment": "QEMU x86_64, Debian GCC 12.2, no external network",
+    "hostSha256": [
+      "bd544e7eac40b757f248a3b57113d8952f8f70f879e39b72cc3363cfacf4fefd",
+      "27af12f6aaff3fa3f329e92a91a64a46a3e45ecb76ae2b7cb81926336147a9df",
+      "91d8038b72aa83f857fdd40e8ead81ac4ade4e9e19b5dfe70fcf18eefa802278"
+    ],
+    "providers": {
+      "xmail": {
+        "archiveSha256": "5edb4b283c1745b4ac4e38a121b492dbdcda2204326848b3244bb5a468a3ce7f",
+        "imageSha256": "bc945f00dcf84ff7af73745369d39a33d1d089ce242ef8c6783252d372df9586"
+      },
+      "xpop3": {
+        "archiveSha256": "e62644ec0b484ebbb913025f59d19343899f5f14ce07ed591289344e338d2bb1",
+        "imageSha256": "3769f9e8c9f87201fe92a5eaaff2b0fb2a2a7447978161ee27157a26da1869aa"
+      },
+      "xsmtp": {
+        "archiveSha256": "a0a34109e0ee2aad45cbb6c5981dd12525b501c9d49823e70df4bed0c898440a",
+        "imageSha256": "1e7ec895685938547143bdb0be36639ba8d9be6493be835280c028be13fa6930"
+      },
+      "ximap": {
+        "archiveSha256": "05197ab4aade9d7c55263ef269ac0fd85078f062b9e31eeaad55f9b362891023",
+        "imageSha256": "2ac091a6a8da70dabe3359fe7768444d66ad33c6dabc8d2dc15e866c3dcdf90d"
+      }
+    },
+    "source": {
+      "cases": 7,
+      "jit": 7,
+      "standalone": 7,
+      "selected": [
+        "ximap/wire_write",
+        "xmail/check_mail_settings",
+        "xmail/check_mail_tls",
+        "xmail/compose_header",
+        "xmail/network",
+        "xpop3/wire_write",
+        "xsmtp/wire_write"
+      ]
+    },
+    "native": {
+      "cases": 11,
+      "jit": 29,
+      "standalone": 25,
+      "selected": [
+        "ximap/native_binding_contract",
+        "ximap/wire_write",
+        "xmail/check_mail_settings",
+        "xmail/check_mail_tls",
+        "xmail/compose_header",
+        "xmail/native_binding_contract",
+        "xmail/network",
+        "xpop3/native_binding_contract",
+        "xpop3/wire_write",
+        "xsmtp/native_binding_contract",
+        "xsmtp/wire_write"
+      ]
+    },
+    "adapterSelectionCases": 8
+  },
+  "evidenceSha256": {
+    "all/report.json": "eef579c6be93f14676fa13a7b462ae98279b93c86eae3e2dd7ac87f7141e3b9b",
+    "bench3/dynamic/init/report.json": "99ba553af7594e3aa6a82634a919d2ad9d8d5a0c6abfa0ab86d2154acb350f69",
+    "bench3/dynamic/validate/report.json": "88accf8a7ea50a46e691cd24fb7f5573e90d5b18126f2b596084bf606ec19555",
+    "bench3/static/init/report.json": "076a1cdb93953ea8e12e5d88e76aad4814c01b1abdac0b6db7e9c414b93d57d0",
+    "bench3/static/validate/report.json": "d8bb4399ecc1048b0a418dc7f24ab0d45c269179c8a800e5202bbd45b5ff87b5",
+    "group.log": "200861e590258d4da367fbe637577a128bb6f53108b265e4ec829ffbcec526c7",
+    "group2.py": "f17af58fdd82d4cbb1c8a1c2aa0b90b2971cb07b92858e5c8831dcf6f392e642",
+    "linux1/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "linux1/mail.gz": "386f99786820c434c22735fad1d5bf612601521f755e07abf5a762179b8d16dd",
+    "linux1/mk.py": "0f3964ccc112240062438f615b878a2ce6691a8d879a7528a9c9ebd51607a690",
+    "linux1/qualify.py": "7e6a697087a5a30018fa60a067e753c1f1edaa611e5909ea1e8a92bff849710e",
+    "linux1/vm.log": "9cd6a7d59b355242284fe202b3a826bc30a319f9ab2f85521fdd7ad55b001a70",
+    "linux3/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "linux3/mail.gz": "331b78fca428e79d9c7407d1151c734211e6abda0677a63fa3b54e61d346c157",
+    "linux3/mk.py": "0f3964ccc112240062438f615b878a2ce6691a8d879a7528a9c9ebd51607a690",
+    "linux3/qualify.py": "051f805aa36842a87a6c59977d71c8bb286fedbd8e762f9ff10b203184f50f91",
+    "linux3/vm.log": "b81896e1a959d58d69b37b3f5a5772e1aba1c0a741d9d9b6920a888346a89451",
+    "native2/combined.json": "93378f907f9088591bc9837b773fff565b3bb03960832110e18f60c21eddcf15",
+    "native3/combined.json": "97e171dde6ffde5da4664bffb6078837b9352dde72e5fcd35516a6e97eacdf3d",
+    "native3/xmail/compose_header/compose_header/dynamic/check.exe": "213f539f521fbb05bf5696b80de5cf673cacd06495697fb5b8dc905ad2b5ef2e",
+    "native3/xmail/compose_header/compose_header/static/check.exe": "1e49c12113361c3de284a5e6b46957b0f73005304a8121cacef181df8b1984e3",
+    "samples/report.json": "3eb140bac2eeb684565cee12cbbc43bb37d307dc43965830305c38decf06138f",
+    "shared.py": "548c9d093c1b201ca5d12228b3fc67d9142c004b694d2995c4e407f32c77a777",
+    "shared3/network/report.json": "f8b98462fb69d64570656d44cb1f2220c7314eb9629839e83a2c61c9f6115f11",
+    "shared3/tree_contract/report.json": "e958366755647b565900587b9138a1038ba392432ea450622fbf7b4bd9770937",
+    "shared3/write_report/report.json": "ecd0f86c87cdf745ac046b67c76b5e850a14e47206aa18fc18783717b1f1193a",
+    "size.py": "0192aab608f29030160aff8ad8c552c0ce37fa26588f772d356ced662f52f172",
+    "sizing/runs-full/compose_header/dynamic/check.exe": "dbef9aea5623f502adc78f4452f77902aebd58af618929140b68e07fc9d15407",
+    "sizing/runs-full/compose_header/static/check.exe": "aed18df496e29fa9a403605896fdba835902ed2e7e79e481536a35f0a7a06529",
+    "sizing/runs-group2/compose_header/dynamic/check.exe": "7b0af86db7fc52ead46f496f244edebcbce9641f8c5bce3c1d28d3c3b08e6a5f",
+    "sizing/runs-group2/compose_header/static/check.exe": "fe7b576b1e0f30813af81862155c8ae08a53e10ceabfaeb3c448c90501bd3750",
+    "sizing/runs-old/compose_header/dynamic/check.exe": "9517e65a7868299a5cc251fce5baefc8ca19d43b20dbb9f7750545e0da305372",
+    "sizing/runs-old/compose_header/static/check.exe": "c0b10c6ff61ed124e2c3a6d24f05325fbc4c35fece87b11449c47069be89eadf",
+    "sizing/sizes.json": "73c027474010423700c32751b1f2b58692a0bed09ac256c83ab9e3b19f3fc020",
+    "smtp/extlibs/xsmtp/include/xlang_xsmtp_session.h": "181c7d6be17ad84b41e5e567fa28a34d3c558728af61c36408b45d38ab2cffea",
+    "smtp/extlibs/xsmtp/native/session.c": "b91a950186eb379bcf23c3899174fd8db2e328c93162a906a26a355d95636dbf",
+    "smtp/extlibs/xsmtp/src/session.xl": "c20e6cc2390789eec515c43216368d852df29b51ea567948d1b96067b635364a",
+    "smtp/main.xl.in": "5c728d79e16282e9e19f6975d8361b04686a0ce11bc2031d0d729e5d94dd0855",
+    "smtp/probe.py": "5961aa412b882111b45dec94a0360e36fa2f3a11753c1d221f0b5d0ecd940285",
+    "smtp/run-1797656749215501200/report.json": "84a7eeb0b8c6c40ac525575045a6fe4bdd88eb7539f1ab124ea1ea7065487aab",
+    "smtp2/extlibs/xsmtp/include/xlang_xsmtp_session.h": "3368ba664ebe4dbecc29f97917d24332f912c410d2b0cef25a004ffe313ac545",
+    "smtp2/extlibs/xsmtp/native/session.c": "b91a950186eb379bcf23c3899174fd8db2e328c93162a906a26a355d95636dbf",
+    "smtp2/extlibs/xsmtp/src/session.xl": "ba1620abae2cbc47f77def195e748d6abd237b45393636b99a1820d4cdda5073",
+    "smtp2/main.xl.in": "b605ea06a367ba32173db98c435db7d92efbfdcce94d6abc6994a2f0e9b381c1",
+    "smtp2/probe.py": "62f51d363736af54d5f91c2975940afbc514e803e7babadeb356064610b9a7a1",
+    "smtp2/run-1797657061567344900/report.json": "0fa41a47bc8f79b7ef79968083fc97decb2e8c7f4e3f79b174b3d2a17f3c7fa5",
+    "source1/combined.json": "6074bb9c68922e1dcd7324ec8c8c71b1ba83a7f062c47b666dc6f705f8e9d020",
+    "source3/combined.json": "dc9b5f570f624b4664394f491c461c5642d353f5859243aa1190f7f0f9224834",
+    "stage1.log": "ac3549664dea2d6a6d9c5026a9e954003cb3a66f7e223262cbae0d29bf17011c",
+    "stage3/ximap/audit/report.json": "040abc77442b257048b457554eb0dcdf9d70aa942546867f318bf7f5b17049e9",
+    "stage3/ximap/build.json": "285d3f7ecd2c85dcf962e3da79cc254f228dae8aecc7788d2886688b56fccf66",
+    "stage3/xmail/audit/report.json": "0cb7c897d0702f599ba828268a28356f0a55b6e8a6eadaaec9a8529033863054",
+    "stage3/xmail/build.json": "211b1b47e12e70b9ee57b8889d8a322a96f59229f39a62a619b3793829b398f3",
+    "stage3/xpop3/audit/report.json": "8839417d995e56ebe462bb33a818c02692ee0a013a4977265ba3d1f3d414339c",
+    "stage3/xpop3/build.json": "0898504d46aa8a97ed52e19156382025beb39ab1e14f6200990e5be1a5b86688",
+    "stage3/xsmtp/audit/report.json": "376122af17827ce6f76c6b554d8122423e62f685cb62524e8618f291217368a3",
+    "stage3/xsmtp/build.json": "d5fc757e0c86460a62bc522adbc8a21063f2c62be0f1c1424a4f6a49509b3cab",
+    "suite.py": "3f5799ea651699c6c8e1c1300b6fd4716eafb7957beeb17042b0420f6eaf0c16",
+    "unit-final.log": "a096b4d8bc4b4f9120024f4e2f8dd1c1b145289021b1cf280226312c75f8b28d"
+  },
+  "limits": [
+    "Configuration only. No TLS handshake or external mail service tested.",
+    "Linux selected cases only. Shared modules and timing measured on Windows only.",
+    "Warm allocations matched. Timing and standalone size still exceed the targets.",
+    "No release installation or legacy retirement."
+  ]
+}

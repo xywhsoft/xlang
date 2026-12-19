@@ -1,6 +1,6 @@
-# xmail 离线邮件练习
+# xmail 邮件处理与网络配置
 
-这里使用 XRT 的邮件内容模块。当前候选已映射 89 个公开函数中的 87 个，支持读写字段、合并参数、遍历消息、解析 MIME 树、分段写入、增量点号转义和整封邮件组装。尚未接入网络传输，SMTP、POP3 和 IMAP 已有独立的离线协议包。旧组合包的调用方还不能切换到这个候选。
+本包已映射 XRT 邮件库的 89 个公开函数。可以读写字段、合并参数、遍历消息、解析 MIME 树、分段写入、增量转义点号、组装整封邮件，以及初始化和校验网络参数。SMTP、POP3 和 IMAP 各自提供协议包。联网客户端仍在接入，暂不能替换旧组合包。
 
 ## 从邮件字段到附件
 
@@ -23,6 +23,11 @@ xl run lib/bindings/xmail/examples/build_multipart.xl
 xl run lib/bindings/xmail/examples/write_dot_stream.xl
 xl run lib/bindings/xmail/examples/compose_message.xl
 xl run lib/bindings/xmail/examples/compose_attachment.xl
+xl run lib/bindings/xmail/examples/reuse_attachment_buffer.xl
+xl run lib/bindings/xmail/examples/write_filename.xl
+xl run lib/bindings/xmail/examples/retry_short_write.xl
+xl run lib/bindings/xmail/examples/check_mail_settings.xl
+xl run lib/bindings/xmail/examples/check_mail_tls.xl
 ```
 
 1. [展开字段](examples/compose_header.xl)先验证名称和值，再把折行还原成一行。输出 `Weekly report`。生成的新字段包含末尾的 CRLF。
@@ -44,6 +49,24 @@ xl run lib/bindings/xmail/examples/compose_attachment.xl
 17. [复用附件缓冲区](examples/reuse_attachment_buffer.xl)对同一份二进制输入编码和解码。输出 `encoded 10 decoded 4`。
 18. [合并文件名](examples/write_filename.xl)将两个 RFC 2231 分段直接写入缓冲区。输出 `café.txt sections 2`。
 19. [短写后重试](examples/retry_short_write.xl)从异常处理代码读取所需长度，扩容后得到 `QQ==`。
+20. [检查邮件网络参数](examples/check_mail_settings.xl)设置拨号超时与分片大小，验证超过发送上限的配置会被拒绝。
+21. [检查 TLS 与 STARTTLS](examples/check_mail_tls.xl)使用教学用的公共根证书建立校验上下文。只检查参数，不进行 TLS 握手或发信。
+
+## 先校验连接参数
+
+`netConfigInit()` 返回可复制的 `NetConfig`。它只保存数值，不持有引擎、解析器、主机名或 TLS 上下文。初始安全模式为 `XMAIL_SECURITY_PLAIN`，行长上限为 65,536 字节，读写分片分别为 4,096 和 16,384 字节。`Dial.Timeout` 和 `TlsTimeout` 的单位为毫秒。初始化时两者相等，之后可分别修改。
+
+```xlang
+auto options = mail.netConfigInit()
+options.Security = mail.XMAIL_SECURITY_STARTTLS
+options.Dial.Timeout = 5000
+options.TlsTimeout = 5000
+bool valid = mail.netConfigValid(engine, resolver, "mail.example", c_ushort(587), options, context)
+```
+
+`engine` 应已启动，`resolver` 必须可用。主机名不能为空，最大长度为 253 字节，不允许内嵌零字节。端口不能为零。明文配置可省略最后的参数，隐式 TLS 和 STARTTLS 需要带验证器的 `TlsClientContext`。写入分片不得超过 `Dial.Stream.WriteLimit`，启用 TLS 时还受 `TlsStream.AsyncBytesLimit` 限制。
+
+校验只在调用期间借用资源。传入无效参数或已关闭的资源会返回 `false`，可以修正后再次调用。校验通过只代表配置可用，服务器可达性和证书信任需在连接时检查。示例证书仅用于本地教学。
 
 ## 写入现有缓冲区
 
@@ -146,6 +169,8 @@ python tools/stage_xmail_native.py --xrt $xrt --sdk $sdk --host-include "$(Split
 python tools/check_xmail_content.py --xl $xl --out "$out/native"
 python tools/check_xmail_bench.py --xl $xl --linkage static --warm 1000 --out "$out/bench-static"
 python tools/check_xmail_bench.py --xl $xl --linkage dynamic --warm 1000 --out "$out/bench-dynamic"
+python tools/check_xmail_bench.py --xl $xl --workload network --linkage static --pairs 9 --warm 1000 --out "$out/network-static"
+python tools/check_xmail_bench.py --xl $xl --workload network --linkage dynamic --pairs 9 --warm 1000 --out "$out/network-dynamic"
 python tools/check_xmail_bench.py --xl $xl --workload message --linkage static --pairs 21 --warm 256 --out "$out/message-static"
 python tools/check_xmail_bench.py --xl $xl --workload message --linkage dynamic --pairs 21 --warm 256 --out "$out/message-dynamic"
 python tools/check_xmail_bench.py --xl $xl --workload tree --linkage static --pairs 21 --warm 128 --out "$out/tree-static"

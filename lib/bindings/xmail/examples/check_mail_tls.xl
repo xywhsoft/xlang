@@ -1,0 +1,45 @@
+import "xmail" as mail
+
+// 演示隐式 TLS 和 STARTTLS 的参数校验。实际联网前需向信任库添加受信任的证书。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto resolver = NetResolver()
+        try
+            auto trust = TrustStore()
+            assert trust.add(Certificate.fromDer(rootCertificate()))
+            auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+            auto options = mail.netConfigInit()
+            options.Security = mail.XMAIL_SECURITY_TLS
+            assert not mail.netConfigValid(engine, resolver, "mail.example", c_ushort(465), options)
+            assert mail.netConfigValid(engine, resolver, "mail.example", c_ushort(465), options, context)
+            options.Security = mail.XMAIL_SECURITY_STARTTLS
+            assert mail.netConfigValid(engine, resolver, "mail.example", c_ushort(587), options, context)
+            options.TlsStream.AsyncBytesLimit = options.WriteChunk - c_size(1)
+            assert not mail.netConfigValid(engine, resolver, "mail.example", c_ushort(587), options, context)
+            println("TLS and STARTTLS settings checked")
+        finally
+            resolver.close()
+            assert resolver.wait(5000)
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end
+
+// 仅用于离线练习的公共根证书。
+func rootCertificate() as bytes
+    return codec.base64Decode(
+        "MIIBojCCAUegAwIBAgIBATAKBggqhkjOPQQDAjAmMSQwIgYDVQQDDBt4bGFuZyBjdXJyaWN1bHVt" +
+        "IG9mZmxpbmUgQ0EwHhcNMjUwMTAxMDAwMDAwWhcNMzUwMTAxMDAwMDAwWjAmMSQwIgYDVQQDDBt4" +
+        "bGFuZyBjdXJyaWN1bHVtIG9mZmxpbmUgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQQh4Ba" +
+        "SwUc/Z6ClsQVlr3iBYYoLn8igQstB3WqqsNYIvZjmtGNSavRyy5KGFLZH3qkAIAZu/cbJC7F43Cg" +
+        "sGXdo2YwZDASBgNVHRMBAf8ECDAGAQH/AgEAMA4GA1UdDwEB/wQEAwIBBjAdBgNVHQ4EFgQUcqKU" +
+        "Ti0/dMqnHgjLJq7DU/MICp0wHwYDVR0jBBgwFoAUcqKUTi0/dMqnHgjLJq7DU/MICp0wCgYIKoZI" +
+        "zj0EAwIDSQAwRgIhAPUGFiH2JQx9PKa5RS7TFNafyBzuqEkjnFYgEKF6CsMyAiEAqH/kfXScbXAN" +
+        "LeG2pkjeReS1fuKQ0Tk8EC/mKlciA7Q="
+    )
+end

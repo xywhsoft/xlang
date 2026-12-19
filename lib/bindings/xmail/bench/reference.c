@@ -109,3 +109,47 @@ int xmailBufferReference(size_t count, bool query, MailSample* sample)
     sample->Reallocations = after.Reallocations - before.Reallocations;
     return 1;
 }
+
+/* Benchmark just the two native operations. The managed and handwritten
+ * drivers both create and retire their owners outside the timed region. */
+int xmailNetworkReference(size_t count, bool validate, MailSample* sample)
+{
+    xnetengineconfig settings;
+    xrtNetEngineConfigInit(&settings);
+    settings.Workers = 1;
+    xnetengine* engine = xrtNetEngineCreate(&settings);
+    if (!engine) return 0;
+    xnetresolver* resolver = NULL;
+    bool passed = false;
+    if (!xrtNetEngineStart(engine)) goto done;
+    resolver = xrtNetResolverCreate(NULL);
+    if (!resolver) goto done;
+    xmailnetconfig cfg;
+    xrtMailNetConfigInit(&cfg);
+    cfg.Engine = engine;
+    cfg.Resolver = resolver;
+    cfg.Host = "localhost";
+    cfg.Port = 25;
+    MailHeap before, after;
+    xmailBenchHeap(&before);
+    double start = xrtTimer();
+    if (validate) {
+        for (size_t i = 0; i < count; ++i)
+            if (!xrtMailNetConfigValid(&cfg)) goto done;
+    } else {
+        for (size_t i = 0; i < count; ++i) {
+            xrtMailNetConfigInit(&cfg);
+            if (cfg.ReadChunk != 4096 || cfg.WriteChunk != 16384 || cfg.TlsTimeout != cfg.Dial.Timeout)
+                goto done;
+        }
+    }
+    sample->Elapsed = xrtTimer() - start;
+    xmailBenchHeap(&after);
+    sample->Allocations = after.Allocations - before.Allocations;
+    sample->Reallocations = after.Reallocations - before.Reallocations;
+    passed = true;
+done:
+    if (resolver && !xrtNetResolverDestroy(resolver)) passed = false;
+    if (!xrtNetEngineDestroy(engine)) passed = false;
+    return passed;
+}

@@ -2,9 +2,32 @@
 #define XLANG_XMAIL_H
 
 #include <xrt.h>
-#define XMAIL_MODULE_MAIL_COMPOSE
-#define XMAIL_MODULE_MAIL_TREE
-#define XMAIL_MODULE_MAIL_WIRE
+/* Absolute-deadline operations used by the matched XMail transport. */
+XRT_API xnetstream* __xrtNetConnect(
+	xnetengine* pEngine,
+	xnetresolver* pResolver,
+	cstr sHost,
+	uint16 iPort,
+	const xnetdialconfig* pConfig,
+	const xnetstreamevents* pStreamEvents,
+	ptr pStreamData,
+	double iDeadline,
+	xcancel* pCancel
+);
+XRT_API xnetbytes* __xrtNetStreamRecv(
+	xnetstream* pStream,
+	size_t iMaxBytes,
+	double iDeadline,
+	xcancel* pCancel
+);
+XRT_API bool __xrtNetStreamWait(
+	xnetstream* pStream,
+	xnetstreamwait Wait,
+	double iDeadline,
+	xcancel* pCancel
+);
+
+#define XMAIL_MODULE_ALL
 #include "../vendor/xmail.h"
 
 /* Store scalars before xlang unwinds a failed @c_output. The original XRT

@@ -31,7 +31,7 @@ class MailSurfaceTests(unittest.TestCase):
 
     def test_coverage_counts_upstream_names_once(self):
         mapping, constants, fields, callbacks, inputs = mail.language_mapping(self.table)
-        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 87, 57))
+        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 89, 63))
         self.assertEqual(len(inputs), 34)
         self.assertEqual(inputs["Attachments[].Data"], "attachmentData")
         self.assertEqual(inputs["To[].Address"], "toAddresses")
@@ -56,10 +56,42 @@ class MailSurfaceTests(unittest.TestCase):
         for kind in ("Header", "Multipart"):
             actual = set(mapping["xrtMail" + kind + "CursorInit"]["members"])
             self.assertEqual(actual, {kind + "Cursor.open", "MessageView." + kind.lower() + "Cursor"})
-        self.assertEqual(self.table["functions"].keys() - mapping.keys(), mail.NETWORK)
+        self.assertEqual(self.table["functions"].keys(), mapping.keys())
+        self.assertEqual(set(mapping["xrtMailNetConfigInit"]["members"]), {"netConfigInit"})
+        self.assertEqual(set(mapping["xrtMailNetConfigValid"]["members"]), {"netConfigValid"})
         for entry, method in (("MessageBody", "MessageView.bodyWrite"), ("ParamDecode", "ParamCursor.decodeWrite"),
                               ("ParamFind", "Param.findWrite"), ("MultipartMark", "multipartMarkWrite")):
             self.assertIn(method, mapping["xrtMail" + entry + "Write"]["members"])
+
+    def test_network_projection_preserves_dial_and_tls_limits(self):
+        self.mutate("native/network.c", "cfg.TlsStream = options->TlsStream;", "")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "field projection"):
+            mail.language_mapping(self.table)
+
+    def test_network_rejects_lost_context(self):
+        self.mutate("native/network.c", "context ? xrtValueObjectGet(context, key) : NULL", "NULL")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "network adapter"):
+            mail.language_mapping(self.table)
+
+    def test_network_rejects_missing_lifetime_guard(self):
+        self.mutate("native/network.c", "xl6NativeHandleAccessEndV1(&access)", "true")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "borrowing"):
+            mail.language_mapping(self.table)
+
+    def test_network_is_not_an_unconditional_dependency(self):
+        self.mutate("xlang.package.json", '"native/message.c"', '"native/network.c", "native/message.c"')
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "selected only"):
+            mail.language_mapping(self.table)
+
+    def test_network_must_register_runtime_symbols(self):
+        self.mutate("xlang.package.json", '"xl6ErrorScopeBegin", ', "")
+        with self.assertRaisesRegex(ValueError, "runtime symbols"):
+            check_installed(self.package)
+
+    def test_network_config_keeps_both_overloads(self):
+        self.mutate("src/network.xl", "TlsClientContext context", "string context")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "network entry"):
+            mail.language_mapping(self.table)
 
     def test_write_needs_mutable_output_span(self):
         self.mutate("src/mail.xl", 'span(1,"void*"', 'span(1,"const void*"')

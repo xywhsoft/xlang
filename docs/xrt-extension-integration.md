@@ -145,7 +145,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[联合检查](#2026-12-19-联合检查)后，邮件四库新增 7 个范例。[宿主更新后的复验](#2026-12-19-邮件传输宿主)覆盖 25 个源码包，检查了各包范例目录里的 476 个 `.xl` 文件，并从每个包选取一个程序运行 JIT 和独立 AOT。
+[联合检查](#2026-12-19-联合检查)后，邮件四库新增 9 个范例。[网络配置接入后的复验](#2026-12-19-xmail-网络配置)覆盖 25 个源码包，检查了各包范例目录里的 478 个 `.xl` 文件，并从每个包选取一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -162,7 +162,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | `xws-client` | `xws`, `xhttp-client` | 原生候选覆盖 17 个入口。语言层执行 URL 和自定义请求的 WS/WSS 握手、消息回调、取消与连接和响应移交。其余 Future 和握手检查接口继续推进。 [握手候选回执](../dev/release-materials/provenance/xrt-xws-client-connect-candidate-20261206.json) |
 | 2 | `xws-group` | `xws` | 双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。三项共享引用入口及下游模块退役继续验收。 [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
 | 2 | `xws-server` | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，12 个已有完整候选映射，2 个仍有范围限制。Future 暂未接入消息事件，`hasConnection` 仅报告连接是否可取。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
-| 3 | `xmail` | | 离线候选映射 87/89 个函数，含 19 个范例。22 个缓冲区写入接口已接入，剩余网络配置初始化与校验。[传输宿主已验证](#2026-12-19-邮件传输宿主) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
+| 3 | `xmail` | | 候选映射 89/89 个函数，含 21 个范例。已接入 22 个缓冲区写入接口及[网络配置初始化和校验](#2026-12-19-xmail-网络配置)。耗时、体积和交付仍待验收。[传输宿主已验证](#2026-12-19-邮件传输宿主) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | `ximap` | `xmail` | 离线候选映射 36/101 个函数，含 13 个范例。已支持写入命令、引号字符串和解码结果。客户端等 65 个接口待接入。[写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | `xpop3` | `xmail` | 离线候选映射 9/47 个函数，含 5 个范例。已支持复用缓冲区写入命令。客户端等 38 个接口待接入。[写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | `xsmtp` | `xmail` | 离线候选映射 9/43 个函数，含 5 个范例。已支持复用缓冲区写入命令。客户端等 34 个接口待接入。[写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
@@ -2980,3 +2980,29 @@ Windows 写入性能对照使用四库 `bench/write.xl` 和手写 C，分别运�
 新 Windows 宿主重新检查 25 包范例，476/476 个文件通过 `xl check`。每包选取 1 个范例，25/25 均通过 JIT 和独立 AOT。按 `lib/bindings/<包名>` 下各目录递归统计，25 包现有 476 个范例、692 个测试、123 个性能对照和 129 个语言绑定 `.xl` 文件。文件数包含共用代码，不等于实测程序数。
 
 本轮宿主验证使用测试专用的原生适配代码。尚未将网络配置或联网客户端计入语言映射。下一步要接入网络配置、连接与关闭过程，复验引擎和解析器的借用期、TLS 与取消行为，再迁移旧组合包。以上候选均未覆盖 `release/` 运行目录。
+
+## 2026-12-19 XMAIL 网络配置
+
+[候选回执](../dev/release-materials/provenance/xrt-mail-network-config-candidate-20261219.json)记录了上游 `cf0573f9` 下的映射、构建输入、测试结果和性能样本。本轮新增两个公开函数，XMAIL 的语言映射达到 89/89，配有 21 个独立范例。邮件四库合计 143/280（51.1%），共 44 个范例。其余 137 个接口分布在 XIMAP（65）、XPOP3（38）和 XSMTP（34）。
+
+[网络参数](../lib/bindings/xmail/examples/check_mail_settings.xl)示范初始化拨号、分片与写入上限。[TLS 与 STARTTLS](../lib/bindings/xmail/examples/check_mail_tls.xl)示范传入受管的 TLS 校验上下文。`NetConfig` 保存可复制的配置值，校验时借用引擎和解析器，只在调用期间使用主机名与 TLS 参数。测试覆盖嵌入零字节、主机名长度边界、已关闭的资源、无效配置和恢复重试。此前一次失败的诊断会干扰下一次有效校验，现已为每次校验单独保存和清理错误。
+
+| 平台 | 包类型 | 用例 | JIT | 独立 AOT |
+| --- | --- | ---: | ---: | ---: |
+| Windows | 源码 | 93 | 93 | 93 |
+| Windows | 原生 | 97 | 287 | 283 |
+| Linux | 源码选测 | 7 | 7 | 7 |
+| Linux | 原生选测 | 11 | 29 | 25 |
+
+Windows 另通过 47 项工具测试。网络校验、写入报告和 MIME 树三组共享模块均覆盖静态和动态两种选择，连续调用两次后确认 6 个模块实际卸载。Linux 在禁用外部网络的 QEMU 客户机中用 Debian GCC 12.2 构建四库。初版先通过 24 项，表中只列按需编译版的结果。Windows 联合复验检查了 25 包的 478 个范例文件，每包另选一个程序，25/25 通过 JIT 和独立 AOT。按目录递归统计另有 693 个测试、124 个性能对照和 130 个绑定源码 `.xl` 文件，均含公共代码。
+
+`network.c` 按校验调用选入。Windows 核对 39 份源码和 117 份原生编译记录，3 个需要网络校验的程序均选入该文件，其余 36 个均未选入。以离线 `compose_header` 为例，初版静态和动态独立程序分别为 730,624 和 2,340,864 字节，本次全量回归的产物降至 601,088 和 2,233,856 字节。和接入网络前同一宿主的 308,736 和 745,984 字节相比，体积仍需优化。
+
+| 预热操作 | 静态 C（μs） | 静态 xlang（μs） | 动态 C（μs） | 动态 xlang（μs） |
+| --- | ---: | ---: | ---: | ---: |
+| 初始化 | 0.0563 | 0.2970 | 0.0593 | 0.2678 |
+| 校验 | 0.0221 | 3.3485 | 0.0253 | 3.2599 |
+
+Windows 并发负载下各做 9 对交替测量，每轮预热段 1,000 次，列出每次操作的耗时中位数。两侧预热段均未新增 XRT 分配。校验包含受管资源借用和诊断处理，耗时差距明显，零桥接开销仍待验证。
+
+另用两个隔离的 XSMTP 源码原型做 Windows 本机明文回环，JIT 和独立 AOT 均通过。服务端逐字节检查 EHLO、跨片段 DATA 点号转义、BDAT 二进制传输和退出，另测无效超时后的续写。原型未计入上表或语言映射。尚未验证真实 TLS 握手、外部邮箱和 Linux 共享模块，未替换旧包或安装到正式运行目录。

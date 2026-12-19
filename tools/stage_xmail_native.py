@@ -1,4 +1,4 @@
-"""Stage matched offline xmail providers after checking the pinned mail family."""
+"""Stage matched xmail providers after checking the pinned mail family."""
 
 import argparse
 from copy import deepcopy
@@ -24,8 +24,6 @@ def layout(table):
     rows = []
     for name, definitions in sorted(table["records"].items()):
         definition, = definitions
-        if any("XMAIL_FEATURE_MAIL_NET" in guard for guard in definition["guards"]):
-            continue
         rows.append(f"    MAIL_TYPE({name}),")
         for field in definition.get("fieldDeclarations", []):
             rows.append(f"    MAIL_FIELD({name}, {field_name(field)}),")
@@ -59,13 +57,13 @@ def build(package, sdk, host_include, repository, out):
     imports = xrt_imports(direct, out, env)
     defined = run(["nm", "-g", "--defined-only", direct], out, env)
     exports = sorted(set(re.findall(r"^\w+\s+T\s+(xrt[A-Z]\w+)$", defined, re.M)))
-    if exports != checked["offline"]["exports"] or imports != checked["offline"]["resident"]:
-        raise ValueError("offline mail object differs from the checked surface")
+    if exports != checked["provider"]["exports"] or imports != checked["provider"]["resident"]:
+        raise ValueError("mail object differs from the checked surface")
     # The consumer owns the view handles in both variants. Compile its source
     # without implicit compiler modules so the manifest is sufficient alone.
     view_objects = {}
     allowed = set(exports) | resident_symbols()
-    for name in native["cSources"]:
+    for name in [*native["cSources"], *(group["source"] for group in native["cSourceGroups"])]:
         if name == "native/xmail.c":
             continue
         obj = out / ("xmail-" + Path(name).stem + ".o")
@@ -117,6 +115,12 @@ def build(package, sdk, host_include, repository, out):
     native_archive(out, env, archive, direct, *stack)
     shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
     static["artifact"]["cSources"] = [f"../../{source}" for source in native["cSources"]] + ["bootstrap.c"]
+    # Group sources must stay below their own manifest directory. Keep the
+    # static adapter byte-identical and select it by the same call targets.
+    for group in static["artifact"]["cSourceGroups"]:
+        source = package / group["source"]
+        shutil.copy2(source, static_dir / source.name)
+        group["source"] = source.name
     static["artifact"]["includeDirs"] = ["../../include"]
     static["artifact"]["nativeLink"] = {"functionSections": True, "dataSections": True, "gcSections": True}
     static["links"] = [f"./{archive.name}"]

@@ -1,0 +1,52 @@
+export const c_uint XMAIL_SECURITY_PLAIN = 0
+export const c_uint XMAIL_SECURITY_TLS = 1
+export const c_uint XMAIL_SECURITY_STARTTLS = 2
+export const c_uint XMAIL_NET_HOST_MAX = 253
+export const c_uint XMAIL_NET_READ_CHUNK_DEFAULT = 4096
+export const c_uint XMAIL_NET_WRITE_CHUNK_DEFAULT = 16384
+
+export extern "xnetstreamconfig" struct StreamConfig @header("xlang_xmail_net.h")
+    c_size ReadSize
+    c_size ReadLimit
+    c_size WriteHighWater
+    c_size WriteLowWater
+    c_size WriteLimit
+    int64 ConnectTimeout
+    c_uint ReadMode
+    bool NoDelay
+    bool KeepAlive
+    c_int SendBuffer
+    c_int ReceiveBuffer
+end
+
+export extern "xnetdialconfig" struct DialConfig @header("xlang_xmail_net.h")
+    StreamConfig Stream
+    c_uint Family
+    uint64 Affinity
+    int64 Timeout
+    int64 FallbackDelay
+    c_uint MaxAttempts
+end
+
+export extern "xtlsstreamconfig" struct TlsStreamConfig @header("xlang_xmail_net.h")
+    int64 HandshakeTimeout
+    int64 CloseTimeout
+    c_size AsyncBytesLimit
+    c_uint AsyncCountLimit
+    c_uint AsyncBatch
+end
+
+// 配置只保存可复制的数值。引擎、解析器、主机名与 TLS 上下文随调用传入。
+export extern "XL6MailNetConfig" struct NetConfig @header("xlang_xmail_net.h")
+    c_uint Security
+    c_size LineLimit
+    c_size ReadChunk
+    c_size WriteChunk
+    DialConfig Dial
+    TlsStreamConfig TlsStream
+    int64 TlsTimeout
+end
+
+export extern "xl6MailNetConfigInit" @header("xlang_xmail_net.h") @no_raise @c_output(0,1) func netConfigInit() as NetConfig
+export extern "xl6MailNetConfigValidDefault" @header("xlang_xmail_net.h") @no_raise @c_text_view(2) @c_ref(4) func netConfigValid(NetEngine engine, NetResolver resolver, string host, c_ushort port, NetConfig config) as bool
+export extern "xl6MailNetConfigValid" @header("xlang_xmail_net.h") @no_raise @c_text_view(2) @c_ref(4) func netConfigValid(NetEngine engine, NetResolver resolver, string host, c_ushort port, NetConfig config, TlsClientContext context) as bool

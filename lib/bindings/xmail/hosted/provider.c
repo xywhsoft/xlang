@@ -5,6 +5,13 @@
 #include "xmail_slots.inc"
 #undef XMAIL_HOST_SLOT
 
+/* The SDK parses inline deadline helpers before the product redirects.
+ * Resolve their calls through the same bound slots. The linker keeps these
+ * three forwarding definitions private to the provider. */
+xerror* xrtErrorBuild(const xerrordesc* desc) { return host_xrtErrorBuild(desc); }
+void xrtSetErrorTake(xerror* error) { host_xrtSetErrorTake(error); }
+double xrtTimer(void) { return host_xrtTimer(); }
+
 static const char* const required[] = {
 #define XMAIL_HOST_SLOT(name) #name,
 #include "xmail_slots.inc"

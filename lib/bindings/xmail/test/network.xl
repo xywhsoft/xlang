@@ -1,0 +1,85 @@
+import "xmail" as mail
+
+func checkOptions(NetEngine engine, NetResolver resolver)
+    auto cfg = mail.netConfigInit()
+    assert cfg.Security == mail.XMAIL_SECURITY_PLAIN
+    assert cfg.LineLimit == 65536
+    assert cfg.ReadChunk == mail.XMAIL_NET_READ_CHUNK_DEFAULT
+    assert cfg.WriteChunk == mail.XMAIL_NET_WRITE_CHUNK_DEFAULT
+    assert cfg.TlsTimeout == cfg.Dial.Timeout
+    assert cfg.Dial.MaxAttempts > 0 and cfg.Dial.Stream.WriteLimit >= cfg.WriteChunk
+    assert cfg.TlsStream.AsyncBytesLimit >= cfg.WriteChunk
+
+    auto port = c_ushort(25)
+    string host = "localhost"
+    assert mail.netConfigValid(engine, resolver, host, port, cfg)
+    assert not mail.netConfigValid(engine, resolver, "", port, cfg)
+    assert not mail.netConfigValid(engine, resolver, host, c_ushort(0), cfg)
+    assert not mail.netConfigValid(engine, resolver, "a\x00b", port, cfg)
+    string limit = ""
+    for i in range(int(mail.XMAIL_NET_HOST_MAX))
+        limit = limit + "x"
+    end
+    assert mail.netConfigValid(engine, resolver, limit, port, cfg)
+    assert not mail.netConfigValid(engine, resolver, limit + "x", port, cfg)
+    assert not mail.netConfigValid(engine, resolver, limit + "中", port, cfg)
+
+    cfg.Security = mail.XMAIL_SECURITY_TLS
+    assert not mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.Security = mail.XMAIL_SECURITY_STARTTLS
+    assert not mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.Security = c_uint(3)
+    assert not mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.Security = mail.XMAIL_SECURITY_PLAIN
+    cfg.LineLimit = c_size(0)
+    assert mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.ReadChunk = c_size(0)
+    assert not mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.ReadChunk = c_size(1)
+    cfg.WriteChunk = c_size(0)
+    assert not mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.WriteChunk = cfg.Dial.Stream.WriteLimit + c_size(1)
+    assert not mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.WriteChunk = cfg.Dial.Stream.WriteLimit
+    assert mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.Dial.MaxAttempts = c_uint(0)
+    assert not mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.Dial.MaxAttempts = c_uint(1)
+    cfg.Dial.FallbackDelay = -1
+    assert not mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.Dial.FallbackDelay = 0
+    cfg.Dial.Stream.SendBuffer = c_int(-1)
+    assert not mail.netConfigValid(engine, resolver, host, port, cfg)
+    cfg.Dial.Stream.SendBuffer = c_int(1024)
+    cfg.Dial.Stream.ReceiveBuffer = c_int(1024)
+    for attempt in range(50)
+        assert mail.netConfigValid(engine, resolver, host, port, cfg)
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto resolver = NetResolver()
+        try
+            checkOptions(engine, resolver)
+        finally
+            resolver.close()
+            assert resolver.wait(5000)
+        end
+        assert not mail.netConfigValid(engine, resolver, "localhost", c_ushort(25), mail.netConfigInit())
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    auto second = NetResolver()
+    try
+        assert not mail.netConfigValid(engine, second, "localhost", c_ushort(25), mail.netConfigInit())
+    finally
+        second.close()
+        assert second.wait(5000)
+    end
+    println("xmail network defaults, byte limits and closed owners passed")
+    return 0
+end

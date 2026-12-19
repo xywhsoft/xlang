@@ -24,4 +24,6 @@ bool xmailBenchOwned(xbytesview source, xstrview name, int count);
 bool xmailBenchMultipart(xbytesview source, xbytesview boundary);
 int xmailBufferReference(size_t count, bool query, MailSample* sample);
 
+int xmailNetworkReference(size_t count, bool validate, MailSample* sample);
+
 #endif

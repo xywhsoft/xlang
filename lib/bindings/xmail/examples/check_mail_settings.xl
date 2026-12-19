@@ -1,0 +1,26 @@
+import "xmail" as mail
+
+// 只在本地检查参数。校验不会连接邮件服务器。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto resolver = NetResolver()
+        try
+            auto options = mail.netConfigInit()
+            options.Dial.Timeout = 5000
+            options.WriteChunk = c_size(8192)
+            assert mail.netConfigValid(engine, resolver, "mail.example", c_ushort(25), options)
+            options.WriteChunk = options.Dial.Stream.WriteLimit + c_size(1)
+            assert not mail.netConfigValid(engine, resolver, "mail.example", c_ushort(25), options)
+            println("mail write limit checked")
+        finally
+            resolver.close()
+            assert resolver.wait(5000)
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end
