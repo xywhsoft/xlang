@@ -9,15 +9,28 @@ The review catalog is `xge3-xui3-api-map-storage.json`.
 `sourceFile` and a SHA-256 over either the exact bytes or LF-normalized text.
 Missing, changed, malformed, duplicate,
 absolute, parent-relative and external symlink/junction paths are rejected.
-Both free-function span generation and callable-field annotation use this
-checker. Non-strict inventory records a changed review and removes any prior
-matching storage contract; strict generation fails.
+Strict generation rejects a changed review. The source gate also checks
+the callable-field table when reviewing a historical catalog.
 
-These fingerprints detect changes to manually reviewed code. They do not
-infer ownership, discover every transitive dependency, prove ABI correctness,
-or certify executable behavior. Seventeen legacy callable-field reviews still
-check the entry body only. Their historical `sourceHeaderSha256` remains
-provenance metadata.
+## Native XUI 3
+
+The current catalog covers 158 entry points and two fixed outputs.
+There are no public XUI rendering fields. Text paint uses the direct
+`xuiSurfaceDrawText` and `xuiDrawText` declarations. Their span inputs
+are consumed during the call.
+
+The XGE review from `220bed45` through `bf448193` covers five changed
+dependencies. PropertyGrid rejects reentrant edits before replacing row
+state. Widget cache disposal restores an unconsumed surface. TextEdit
+reuses the source string for immediate drawing when a layout lacks paint.
+The core change updates a comment. The XGE integration changes input
+activation, IME synchronization, handle cleanup and diagnostics. The 39
+affected records retain the same entry bodies and copy, borrow or
+synchronous output contracts. Strict replay checks all 160 records.
+
+These fingerprints detect changes in reviewed code. Ownership, ABI and
+runtime behavior require their own checks. The following sections record
+earlier XUI 2 reviews for the referenced source versions.
 
 ## Full strict regeneration at XGE bf81cd9c
 

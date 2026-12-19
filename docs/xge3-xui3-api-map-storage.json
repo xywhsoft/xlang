@@ -1265,7 +1265,7 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/controls/xui_property_grid.c",
-          "lfSha256": "3a90d674f4710c1a0477bfd8080c494152fe9941b4ad727f00df54ca629a545d"
+          "lfSha256": "0e6825ca63b3ffbb2353353709871fbf80ff8a4ac1fa648e6a74ab4dd6f4d268"
         }
       ],
       "note": "Copies enum option text, palette and optional strings before publishing. The language pack supplies only copied arrays, scalar configuration and text. Raw user pointers and redundant legacy enum arrays stay unset. Clearing passes an exact typed NULL."
@@ -1585,7 +1585,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "include/xui.h",
@@ -1607,7 +1607,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "include/xui.h",
@@ -1629,7 +1629,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "include/xui.h",
@@ -1651,7 +1651,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "include/xui.h",
@@ -1673,7 +1673,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1699,7 +1699,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1725,7 +1725,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1751,7 +1751,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1777,7 +1777,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "src/xui/core/xui_callback_owned.c",
@@ -1803,7 +1803,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "src/xui/core/xui_owned_resource_slots.c",
@@ -1833,7 +1833,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "src/xui/core/xui_owned_resource_slots.c",
@@ -1863,7 +1863,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "src/xui/core/xui_scroll_model.c",
@@ -1889,7 +1889,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_core.c",
-          "lfSha256": "bc12beb816606d544437b87c97dee557561659d6ffc628246122b554815b863d"
+          "lfSha256": "3e01fc0151011858edccd1112eb52856a7416197984781b46e298f4dd7518868"
         },
         {
           "sourceFile": "src/xui/core/xui_scroll_model.c",
@@ -1911,11 +1911,11 @@
       "dependencies": [
         {
           "sourceFile": "src/xui/core/xui_text_edit.c",
-          "lfSha256": "c13138879779b54da855f4e01aa4468a3c24310918d55163073b27f663e104fb"
+          "lfSha256": "e6bcbec544cd30135c5b54cf41a162ba92bba75718e68cb37c17fe67ef386de3"
         },
         {
           "sourceFile": "src/xui/core/xui_core.c",
-          "lfSha256": "bc12beb816606d544437b87c97dee557561659d6ffc628246122b554815b863d"
+          "lfSha256": "3e01fc0151011858edccd1112eb52856a7416197984781b46e298f4dd7518868"
         },
         {
           "sourceFile": "src/xui/core/xui_scroll_model.c",
@@ -1941,7 +1941,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_core.c",
-          "lfSha256": "bc12beb816606d544437b87c97dee557561659d6ffc628246122b554815b863d"
+          "lfSha256": "3e01fc0151011858edccd1112eb52856a7416197984781b46e298f4dd7518868"
         },
         {
           "sourceFile": "src/xui/core/xui_scroll_model.c",
@@ -1967,7 +1967,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "include/xui.h",
@@ -1993,7 +1993,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "include/xui.h",
@@ -2105,7 +2105,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         }
       ]
     },
@@ -2123,7 +2123,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         }
       ]
     },
@@ -2141,7 +2141,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "src/xui/core/xui_owned_resource_slots.c",
@@ -2167,7 +2167,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "src/xui/core/xui_owned_resource_slots.c",
@@ -2197,7 +2197,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_widget.c",
-          "lfSha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+          "lfSha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
         },
         {
           "sourceFile": "include/xui.h",
@@ -2233,7 +2233,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2259,7 +2259,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2293,7 +2293,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2319,7 +2319,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2345,7 +2345,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2371,7 +2371,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2397,7 +2397,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2423,7 +2423,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2449,7 +2449,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2475,7 +2475,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2501,7 +2501,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2527,7 +2527,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2553,7 +2553,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2627,7 +2627,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2653,7 +2653,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
@@ -2679,7 +2679,7 @@
         },
         {
           "sourceFile": "src/xui/core/xui_xge.c",
-          "lfSha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+          "lfSha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
         },
         {
           "sourceFile": "src/xui/core/xui_xge_resources.inl",
