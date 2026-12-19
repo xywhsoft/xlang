@@ -5,6 +5,8 @@ from eco_inventory import TARGETS
 
 
 CASES = {
+    "freetype": "拉丁与汉字字体回退、单色字形与像素所有权",
+    "yaml": "中文配置、序列访问、缺失值与序列化往返",
     "network": "回环 HTTP、WebSocket 升级、双向帧与关闭", "wire": "网络和设备协议编码",
     "services": "缓存协议、消息与指标格式", "feed": "订阅、网页、日历与文档格式",
     "app": "应用默认目录和服务", "host": "自定义宿主服务",
@@ -84,7 +86,7 @@ def dashboard(report, inventory, dest):
     if inventory:
         packages = inventory["packages"]
         lines += ["<h2>扩展包导入</h2>",
-                  "<p>默认 TCC 使用宿主目录，公共组 TCC 显式指定锁定包目录。上方的扩展组合测试采用公共组。未安装为 missing，无实现为 unsupported，"
+                  "<p>默认 TCC 使用宿主目录，公共组 TCC 显式指定锁定包目录。原生组 TCC 显式选择 Windows 目标目录。未安装为 missing，无实现为 unsupported，"
                   "导入失败为 failed。单选平台时显示导入通过的包。悬停查看诊断。</p>",
                   '<nav><input aria-label="包名或依赖" placeholder="查找包名、版本或依赖">',
                   select("导入平台", labels.items()),
@@ -98,9 +100,11 @@ def dashboard(report, inventory, dest):
             for t in labels:
                 evidence = package["evidence"].get(t, {"state": "untested"})
                 state = escape(evidence["state"])
+                variant = package.get("targetVariants", {}).get(t)
                 desc = escape(evidence.get("diagnostic", ""))
+                version = f'<small>{escape(variant["version"])} · 目标包</small>' if variant else ""
                 lines.append(f'<td data-platform="{t}" data-state="{state}" title="{desc}">'
-                             f'<b class="{state}">{state}</b></td>')
+                             f'<b class="{state}">{state}</b>{version}</td>')
             deps = package.get("dependencyError") or ", ".join(package.get("commonClosure", package.get("closure", [])))
             lines.append(f'<td>{escape(", ".join(cases))}</td><td>{escape(deps)}</td></tr>')
         lines += [end, "<h2>标准库登记</h2><p>含重载和生成片段。登记数量不能用于推算测试覆盖率。</p>",

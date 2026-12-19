@@ -84,8 +84,9 @@ def diagnostics(xl, target, work):
     empty.mkdir(exist_ok=True)
     check("import sqlite", "cannot resolve import", ["--extlibs", empty])
     if target != "win_x64":
-        for name in ("clipboard", "com", "yaml"):
-            check("import " + name, "unsupported on " + target)
+        for name in ("clipboard", "com", "yaml", "freetype"):
+            manifest = xl.parent / "toolchains/targets" / target / "extlibs" / name / "xlang.package.json"
+            check("import " + name, None if manifest.is_file() else "unsupported on " + target)
         check("import clipboard", "Win32", ["--extlibs", xl.parent / "extlibs"])
     if target == "android_arm64":
         check("import xge", "requires Android API 24", ["--api-level", "23"])

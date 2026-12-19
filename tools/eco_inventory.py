@@ -164,13 +164,25 @@ def inventory(sdk, cc, mode, jobs):
     records, tasks = {}, []
     # A source group can add packages or replace older host-only variants.
     # Keep their identities and default/native probe results separate.
-    for name in sorted(packages.keys() | common.keys()):
-        origin = base if name in packages else common_root
-        p = packages[name] if name in packages else common[name]
+    all_names = packages.keys() | common.keys()
+    for target in targets.values():
+        all_names.update(target)
+    for name in sorted(all_names):
+        variants = {t: dict(version=items[name]["version"], abi=items[name]["abiVersion"],
+                            manifest=sha(sdk / "toolchains/targets" / t / "extlibs" / name / MANIFEST))
+                    for t, items in targets.items() if name in items}
+        if name in packages:
+            origin, default = base, packages
+        elif name in common:
+            origin, default = common_root, common
+        else:
+            first = next(iter(variants))
+            origin, default = sdk / "toolchains/targets" / first / "extlibs", targets[first]
+        p = default[name]
         a = p["artifact"]
         row = dict(version=p["version"], abi=p["abiVersion"], public=not name.startswith("_"),
                    manifest=sha(origin / name / MANIFEST), native=p.get("native", {}),
-                   hostPackage=name in packages,
+                   hostPackage=name in packages, targetVariants=variants,
                    commonManifest=sha(common_root / name / MANIFEST) if name in common else None,
                    sources=a.get("cSources", []), groups=a.get("cSourceGroups", []),
                    modules=a.get("xrtModules", []), runtime=a.get("runtimeSymbols", []),
@@ -178,7 +190,7 @@ def inventory(sdk, cc, mode, jobs):
                    installed={t: ("target" if name in targets[t] else "common" if name in common else None)
                               for t in TARGETS}, evidence={})
         try:
-            row["closure"] = list(closure(packages if name in packages else common, [name]))[:-1]
+            row["closure"] = list(closure(default, [name]))[:-1]
             if name in common:
                 row["commonClosure"] = list(closure(common, [name]))[:-1]
         except ValueError as e:
