@@ -29,6 +29,7 @@
 /dev/release-materials/provenance/*
 !/dev/release-materials/provenance/current-delivery.json
 !/dev/release-materials/provenance/extlib-api-parity-yaml-copy-20261218.json
+!/dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json
 !/dev/release-materials/provenance/extlib-api-parity-glad-registry-20261220.json
 !/dev/release-materials/provenance/extlib-api-parity-windows-examples-20261220-07.json
 !/dev/release-materials/provenance/extlib-api-parity-jieba-ranges-20261219.json

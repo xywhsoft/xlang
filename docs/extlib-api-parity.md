@@ -33,7 +33,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 502 个、Linux x64 有 500 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 505 个、Linux x64 有 503 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -44,7 +44,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | YAML | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-yaml-lookahead-20261219.json) | 40 | 40 |
 | LevelDB | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-open-status-20261219.json) | 30 | 30 |
 | MongoDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-modify-20261219.json) | 37 | 37 |
-| MySQL | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-mysql-bulk-20261219.json) | 29 | 29 |
+| MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
 | PostgreSQL | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-chunks-20261219.json) | 30 | 30 |
 | RabbitMQ | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-diagnostics-20261219.json) | 42 | 42 |
 | RocksDB | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-perf-20261219.json) | 58 | 56 |
@@ -421,6 +421,12 @@ Windows 使用 Radeon RX 5700，Linux 在 Xvfb 下使用 Mesa llvmpipe 软件渲
 [独立 ABI 测试](../tools/check_glad_api.py) 用临时测试库对照上游函数指针类型，逐一验证 344 个方法、
 1,066 个参数位置、返回值和 830 个常量。尚未逐个验证所有命令的实际渲染效果、其他生成配置、
 扩展组合、分配失败和裸指针生命周期。
+
+## MySQL 2.8.0 异步预处理语句批量写入
+
+[异步入库](../lib/bindings/mysql/examples/async_arrivals.xl) 在单个事务内录入三笔到货，库位 A 和 B 分别为 16 件与 4 件。异步连接支持按服务器能力选择写入方式。每条命名语句保留独立的行快照。`executeBatch` 完成后用 `takeResult` 读取结果，失败时保留批次，不自动重发。
+
+[双端各 32 项验收](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json)包含 MySQL 的不支持分支。另用 MariaDB 强制运行 6 项批处理测试，不重复计数。检查阻止等待时重新绑定、默认值、二进制数据、跳过行、重复键失败后的单行复用、分配失败和取消挂起的批量执行。自定义参数回调和可调行跨度等功能仍待补齐。
 
 ## MySQL 2.7.0 预处理语句批量写入
 
