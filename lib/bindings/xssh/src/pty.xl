@@ -1,0 +1,100 @@
+export const string XSSH_CHANNEL_REQUEST_PTY = "pty-req"
+export const c_uchar XSSH_TTY_OP_CS7 = 90
+export const c_uchar XSSH_TTY_OP_CS8 = 91
+export const c_uchar XSSH_TTY_OP_ECHO = 53
+export const c_uchar XSSH_TTY_OP_ECHOCTL = 60
+export const c_uchar XSSH_TTY_OP_ECHOE = 54
+export const c_uchar XSSH_TTY_OP_ECHOK = 55
+export const c_uchar XSSH_TTY_OP_ECHOKE = 61
+export const c_uchar XSSH_TTY_OP_ECHONL = 56
+export const c_uchar XSSH_TTY_OP_END = 0
+export const c_uchar XSSH_TTY_OP_ICANON = 51
+export const c_uchar XSSH_TTY_OP_ICRNL = 36
+export const c_uchar XSSH_TTY_OP_IEXTEN = 59
+export const c_uchar XSSH_TTY_OP_IGNCR = 35
+export const c_uchar XSSH_TTY_OP_IGNPAR = 30
+export const c_uchar XSSH_TTY_OP_IMAXBEL = 41
+export const c_uchar XSSH_TTY_OP_INLCR = 34
+export const c_uchar XSSH_TTY_OP_INPCK = 32
+export const c_uchar XSSH_TTY_OP_ISIG = 50
+export const c_uchar XSSH_TTY_OP_ISPEED = 128
+export const c_uchar XSSH_TTY_OP_ISTRIP = 33
+export const c_uchar XSSH_TTY_OP_IUCLC = 37
+export const c_uchar XSSH_TTY_OP_IXANY = 39
+export const c_uchar XSSH_TTY_OP_IXOFF = 40
+export const c_uchar XSSH_TTY_OP_IXON = 38
+export const c_uchar XSSH_TTY_OP_NOFLSH = 57
+export const c_uchar XSSH_TTY_OP_OCRNL = 73
+export const c_uchar XSSH_TTY_OP_OLCUC = 71
+export const c_uchar XSSH_TTY_OP_ONLCR = 72
+export const c_uchar XSSH_TTY_OP_ONLRET = 75
+export const c_uchar XSSH_TTY_OP_ONOCR = 74
+export const c_uchar XSSH_TTY_OP_OPOST = 70
+export const c_uchar XSSH_TTY_OP_OSPEED = 129
+export const c_uchar XSSH_TTY_OP_PARENB = 92
+export const c_uchar XSSH_TTY_OP_PARMRK = 31
+export const c_uchar XSSH_TTY_OP_PARODD = 93
+export const c_uchar XSSH_TTY_OP_PENDIN = 62
+export const c_uchar XSSH_TTY_OP_TOSTOP = 58
+export const c_uchar XSSH_TTY_OP_UNSUPPORTED_MIN = 160
+export const c_uchar XSSH_TTY_OP_VDISCARD = 18
+export const c_uchar XSSH_TTY_OP_VDSUSP = 11
+export const c_uchar XSSH_TTY_OP_VEOF = 5
+export const c_uchar XSSH_TTY_OP_VEOL = 6
+export const c_uchar XSSH_TTY_OP_VEOL2 = 7
+export const c_uchar XSSH_TTY_OP_VERASE = 3
+export const c_uchar XSSH_TTY_OP_VFLUSH = 15
+export const c_uchar XSSH_TTY_OP_VINTR = 1
+export const c_uchar XSSH_TTY_OP_VKILL = 4
+export const c_uchar XSSH_TTY_OP_VLNEXT = 14
+export const c_uchar XSSH_TTY_OP_VQUIT = 2
+export const c_uchar XSSH_TTY_OP_VREPRINT = 12
+export const c_uchar XSSH_TTY_OP_VSTART = 8
+export const c_uchar XSSH_TTY_OP_VSTATUS = 17
+export const c_uchar XSSH_TTY_OP_VSTOP = 9
+export const c_uchar XSSH_TTY_OP_VSUSP = 10
+export const c_uchar XSSH_TTY_OP_VSWTCH = 16
+export const c_uchar XSSH_TTY_OP_VWERASE = 13
+export const c_uchar XSSH_TTY_OP_XCASE = 52
+
+export extern "xsshterminalmode" struct TerminalMode @header("xlang_xssh_pty.h")
+    c_uchar Opcode
+    c_uint Value
+end
+
+export extern "XL6SshTerminalCursor" struct TerminalCursor @header("xlang_xssh_pty.h")
+    WireRange Range
+    c_size Count
+    c_size Index
+    bool Unsupported
+end
+
+export extern "XL6SshPtyView" struct PtyView @header("xlang_xssh_pty.h")
+    c_uint Recipient
+    bool WantReply
+    WireRange Terminal
+    c_uint Columns
+    c_uint Rows
+    c_uint PixelWidth
+    c_uint PixelHeight
+    WireRange Modes
+end
+
+export class TerminalModes
+    static extern "xl6SshTerminalModeWrite" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,5) func write(Buffer output, c_uchar opcode, c_uint value, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshTerminalModeEnd" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"void*","size_t") @c_outputs(-1,3) func finish(Buffer output, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshTerminalModesReadAll" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func read(bytes input) as (c_int, TerminalCursor)
+    static extern "xl6SshTerminalModesRead" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func read(bytes input, WireRange range) as (c_int, TerminalCursor)
+    static extern "xl6SshTerminalModesReadAll" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func read(Buffer input) as (c_int, TerminalCursor)
+    static extern "xl6SshTerminalModesRead" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func read(Buffer input, WireRange range) as (c_int, TerminalCursor)
+    static extern "xl6SshTerminalModesNext" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(3,4,5) func next(bytes input, TerminalCursor cursor) as (bool, TerminalMode, TerminalCursor)
+    static extern "xl6SshTerminalModesNext" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(3,4,5) func next(Buffer input, TerminalCursor cursor) as (bool, TerminalMode, TerminalCursor)
+end
+
+export class ChannelPty
+    static extern "xl6SshChannelPtyWrite" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(3) @c_bytes_view(8) @c_outputs(-1,11) func write(Buffer output, c_uint recipient, bool wantReply, bytes terminal, c_uint columns, c_uint rows, c_uint pixelWidth, c_uint pixelHeight, bytes modes, c_size position=0) as (c_int, c_size)
+    static extern "xl6SshChannelPtyReadAll" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func read(bytes input) as (c_int, PtyView)
+    static extern "xl6SshChannelPtyRead" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func read(bytes input, WireRange range) as (c_int, PtyView)
+    static extern "xl6SshChannelPtyReadAll" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func read(Buffer input) as (c_int, PtyView)
+    static extern "xl6SshChannelPtyRead" @header("xlang_xssh_pty.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func read(Buffer input, WireRange range) as (c_int, PtyView)
+end

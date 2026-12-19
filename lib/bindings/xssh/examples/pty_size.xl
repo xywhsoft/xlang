@@ -1,0 +1,17 @@
+import "xssh" as ssh
+
+func main(...) as int
+    auto packet = Buffer(128)
+    assert packet.resize(128)
+    // 预留两个字节，实际消息只占缓冲区的一段。
+    auto status, last = ssh.ChannelPty.write(packet, 7, true, b"xterm", 80, 24, 640, 480, b"", 2)
+    assert status == ssh.XSSH_OK
+    ssh.WireRange span
+    span.Offset = 2
+    span.Size = last - 2
+    auto code, info = ssh.ChannelPty.read(packet, span)
+    assert code == ssh.XSSH_OK
+    println(info.Recipient, info.WantReply, info.Terminal.Size)
+    println(info.Columns, info.Rows, info.PixelWidth, info.PixelHeight)
+    return 0
+end

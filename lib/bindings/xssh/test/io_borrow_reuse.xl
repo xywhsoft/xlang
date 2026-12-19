@@ -1,0 +1,109 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func exercise(s.ChannelCore channel, s.ChannelIoConfig config, Buffer wire, bytes body)
+    auto io = s.ChannelIo.open(channel, config)
+    auto first = s.ChannelBlock.copy(body)
+    auto second = s.ChannelBlock.copy(body)
+    auto after = s.ChannelBlock.copy(body)
+    auto before = heapSnapshot()
+    assert io.writeBorrow(0, first) == s.XSSH_OK
+    auto one = heapSnapshot()
+    // Only the native netbuf entry is needed for the first borrow.
+    assert one.AllocCount == before.AllocCount + 1
+    bool sent = false
+    for i in range(8)
+        bool triggered = false
+        c_int status = s.XSSH_ERROR_SPACE
+        assert failAfter(uint64(i))
+        try
+            status = io.writeBorrow(0, second)
+        catch MemoryError
+            status = s.XSSH_ERROR_SPACE
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        if status == s.XSSH_OK then
+            assert not triggered and i == 2
+            sent = true
+            break
+        end
+        assert status == s.XSSH_ERROR_SPACE and triggered and io.queued(0) == 3
+        assert io.writeTake(1, first) == s.XSSH_ERROR_STATE
+    end
+    assert sent and io.queued(0) == 6
+    auto code, part, used = io.sendPrepare(0, wire)
+    assert code == 0 and used == 12 and io.sendCommit() == 0
+    assert io.writeTake(1, first) == 0
+    // A heap node is still queued. Reuse the former head as the new tail.
+    auto start = heapSnapshot()
+    assert io.writeBorrow(0, after) == 0
+    auto finish = heapSnapshot()
+    assert finish.AllocCount == start.AllocCount + 1
+    assert io.writeTake(1, second) == s.XSSH_ERROR_STATE
+    assert io.writeTake(1, after) == s.XSSH_ERROR_STATE
+    auto status, rangeIn, position = io.sendPrepare(0, wire)
+    assert status == 0 and position == 12 and io.sendAbort() == 0
+    assert io.writeTake(1, second) == s.XSSH_ERROR_STATE
+    auto next, tail, limit = io.sendPrepare(0, wire)
+    assert next == 0 and limit == 12 and io.sendCommit() == 0
+    assert io.writeTake(1, second) == 0
+    assert io.writeTake(1, after) == s.XSSH_ERROR_STATE
+    auto done = io.clear()
+    assert done.Window.SendWindow == 58
+    io.close()
+    auto fresh = s.ChannelIo.open(channel, config)
+    assert fresh.writeTake(1, after) == 0
+    fresh.close()
+    first.close()
+    second.close()
+    after.close()
+end
+
+func main(...) as int
+    auto ok, opening = s.Core.openInit(7, 16, 8, 4)
+    auto status, channel = s.Core.confirmationCommit(opening, 7, 41, 64, 16)
+    assert ok and status == 0
+    auto config = s.ChannelIo.configInit()
+    auto wire = Buffer(32)
+    assert wire.resize(32)
+    auto body = b"abc"
+    exercise(channel, config, wire, body)
+    auto before = heapSnapshot()
+    for i in range(10)
+        exercise(channel, config, wire, body)
+    end
+    auto after = heapSnapshot()
+    assert before.Enabled and before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    println("xssh borrow storage reuse, overflow rollback and ordered release passed")
+    return 0
+end

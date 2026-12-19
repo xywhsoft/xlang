@@ -1,0 +1,38 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(1609)
+    assert data.resize(1609)
+    c_size position = 3
+    for i in range(321)
+        auto code, next = s.TerminalModes.write(data, s.XSSH_TTY_OP_ECHO, c_uint(i), position)
+        assert code == s.XSSH_OK and next == position + 5
+        position = next
+    end
+    auto done, used = s.TerminalModes.finish(data, position)
+    assert done == 0 and used == 1609
+    s.WireRange rangeIn
+    rangeIn.Offset = 3
+    rangeIn.Size = used - 3
+    auto parsed, cursor = s.TerminalModes.read(data, rangeIn)
+    assert parsed == 0 and cursor.Count == 321 and cursor.Index == 0 and not cursor.Unsupported
+    auto bytesIn = data.toBytes()
+    for i in range(321)
+        auto found, item, next = s.TerminalModes.next(bytesIn, cursor)
+        assert found and item.Opcode == 53 and item.Value == c_uint(i) and next.Index == cursor.Index + 1
+        assert cursor.Index == c_size(i) and next.Range.Offset == 3 and next.Range.Size == 1606
+        cursor = next
+    end
+    auto found, item, same = s.TerminalModes.next(data, cursor)
+    assert not found and item.Value == 0 and item.Opcode == 0 and same.Index == 321
+    cursor.Index = 0
+    assert data.resize(6)
+    auto missing, truncated, retry = s.TerminalModes.next(data, cursor)
+    assert not missing and truncated.Opcode == 0 and retry.Index == 0
+    cursor.Count = c_size(uint64(18446744073709551615))
+    cursor.Index = cursor.Count - 1
+    auto invalid, dummy, unchanged = s.TerminalModes.next(bytesIn, cursor)
+    assert not invalid and unchanged.Index == cursor.Index and dummy.Value == 0
+    println("xssh terminal mode cursor bounds, nonzero offsets and 321 entries passed")
+    return 0
+end

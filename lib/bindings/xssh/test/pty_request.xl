@@ -1,0 +1,44 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(96)
+    assert data.resize(96)
+    auto modes = b"\x35\0\0\0\x01\0"
+    auto wrote, next = s.ChannelPty.write(data, 7, true, b"a\0b", 120, 48, 800, 600, modes, 4)
+    assert wrote == 0 and next == 54
+    s.WireRange part
+    part.Offset = 4
+    part.Size = next - 4
+    auto envelope, fields = s.ChannelMessage.readRequest(data, part)
+    assert envelope == 0 and fields.Recipient == 7 and fields.Type.Size == 7
+    auto code, pty = s.ChannelPty.read(data.toBytes(), part)
+    assert code == 0 and pty.Recipient == 7 and pty.WantReply
+    assert pty.Terminal.Size == 3 and pty.Terminal.Offset == fields.Fields.Offset + 4
+    assert pty.Columns == 120 and pty.Rows == 48 and pty.PixelWidth == 800 and pty.PixelHeight == 600
+    assert pty.Modes.Offset == next - 6 and pty.Modes.Size == 6
+    auto parsed, cursor = s.TerminalModes.read(data, pty.Modes)
+    auto found, item, following = s.TerminalModes.next(data, cursor)
+    assert parsed == 0 and found and item.Opcode == s.XSSH_TTY_OP_ECHO and item.Value == 1
+    auto raw = data.toBytes()
+    for i in range(50)
+        part.Size = c_size(i)
+        auto short, none = s.ChannelPty.read(raw, part)
+        assert short == s.XSSH_NEED_MORE and none.Recipient == 0 and none.Modes.Size == 0
+    end
+    part.Size = 51
+    auto extra, invalid = s.ChannelPty.read(data, part)
+    assert extra == s.XSSH_ERROR_PROTOCOL and invalid.Terminal.Size == 0
+    part.Size = 100
+    auto over, blank = s.ChannelPty.read(raw, part)
+    assert over == s.XSSH_ERROR_ARGUMENT and not blank.WantReply
+    auto bad, at = s.ChannelPty.write(data, 7, false, b"term", 0, 0, 0, 0, b"\0\0", 1)
+    auto full, last = s.ChannelPty.write(data, 7, true, b"a\0b", 120, 48, 800, 600, modes, 47)
+    assert bad == s.XSSH_ERROR_ARGUMENT and at == 1 and full == s.XSSH_ERROR_SPACE and last == 47
+    assert data.toBytes() == raw
+    auto other, size = s.ChannelMessage.writeRequest(data, 7, "other", true, b"")
+    assert other == 0 and data.resize(int(size))
+    auto wrong, absent = s.ChannelPty.read(data)
+    assert wrong != s.XSSH_OK and absent.Recipient == 0
+    println("xssh PTY request fields, all prefixes and malformed input passed")
+    return 0
+end

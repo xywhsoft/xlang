@@ -1,0 +1,20 @@
+import "xssh" as ssh
+
+func main(...) as int
+    // 每个模式占 5 字节，列表以一个零字节收尾。
+    auto data = Buffer(11)
+    assert data.resize(11)
+    auto first, pos = ssh.TerminalModes.write(data, ssh.XSSH_TTY_OP_ECHO, 1)
+    auto second, at = ssh.TerminalModes.write(data, ssh.XSSH_TTY_OP_ISPEED, 38400, pos)
+    auto done, used = ssh.TerminalModes.finish(data, at)
+    assert first == 0 and second == 0 and done == 0 and used == 11
+    auto code, cursor = ssh.TerminalModes.read(data)
+    assert code == ssh.XSSH_OK
+    while cursor.Index < cursor.Count
+        auto found, item, following = ssh.TerminalModes.next(data, cursor)
+        assert found
+        println(item.Opcode, item.Value)
+        cursor = following
+    end
+    return 0
+end

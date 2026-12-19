@@ -18,5 +18,6 @@ int xsshReplyQueueReference(size_t count, int scenario, SshSample* sample);
 int xsshCoreReference(size_t count, int scenario, SshSample* sample);
 int xsshMessageReference(size_t count, int scenario, SshSample* sample);
 int xsshIoReference(size_t count, int scenario, SshSample* sample);
+int xsshPtyReference(size_t count, int scenario, SshSample* sample);
 
 #endif

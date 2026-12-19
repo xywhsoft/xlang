@@ -1,0 +1,61 @@
+import "xssh" as s
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func main(...) as int
+    auto data = Buffer(64)
+    assert data.resize(64)
+    auto modes = b"\x35\0\0\0\x01\0"
+    auto terminal = b"xterm"
+    assert s.XSSH_CHANNEL_REQUEST_PTY == "pty-req"
+    s.WireRange rangeIn
+    rangeIn.Offset = 0
+    rangeIn.Size = 52
+    bool failed = false
+    assert failAfter(0)
+    try
+        auto wrote, used = s.ChannelPty.write(data, 7, true, terminal, 80, 24, 0, 0, modes)
+        assert wrote == 0 and used == rangeIn.Size
+        auto read, info = s.ChannelPty.read(data, rangeIn)
+        assert read == 0 and info.Modes.Size == 6
+        auto status, cursor = s.TerminalModes.read(data, info.Modes)
+        assert status == 0 and cursor.Count == 1
+        auto found, item, next = s.TerminalModes.next(data, cursor)
+        assert found and item.Value == 1
+        auto start, pos = s.TerminalModes.write(data, s.XSSH_TTY_OP_VERASE, 127)
+        auto done, last = s.TerminalModes.finish(data, pos)
+        assert start == 0 and done == 0 and last == 6
+        failed = failureTriggered()
+    finally
+        clearFailure()
+    end
+    assert not failed
+    println("xssh PTY and terminal operations under zero allocation budget passed")
+    return 0
+end

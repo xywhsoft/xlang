@@ -101,6 +101,9 @@ def verify_ownership(source, native, bodies):
         "SendCommit": ["!beginCommit(state, XSSH_CHANNEL_IO_PENDING_SEND)",
                        "if (code == XSSH_OK) consumeBorrows(&state->borrows[stream], count); else restoreBefore(state);"],
     }
+    if ("if (entry == &list->local) entry->block = NULL; else xrtFree(entry);" not in native
+            or native.count("freeBorrow(list, entry);") != 3):
+        raise ValueError("XSSH embedded borrow lifetime")
     for key, checks in required.items():
         if not all(item in bodies[key] for item in checks):
             raise ValueError("XSSH channel I/O lifetime " + key)

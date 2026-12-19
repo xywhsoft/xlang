@@ -424,3 +424,61 @@ done:
     xrtSshChannelIoClear(&io);
     return ok;
 }
+
+int xsshPtyReference(size_t count, int scenario, SshSample* sample)
+{
+    const uint8 mode[] = {53, 0, 0, 0, 1, 0};
+    const xbytesview modes = {mode, sizeof(mode)};
+    const xbytesview terminal = {(cbytes)"xterm", 5};
+    uint8 output[64];
+    xsshwriter prepared = {output, sizeof(output), 0};
+    if (xrtSshChannelPtyWrite(&prepared, 7, true, terminal, 80, 24, 0, 0, modes) != XSSH_OK ||
+        prepared.Size != 52) return 0;
+    uint8 many[161];
+    xsshwriter buffer = {many, sizeof(many), 0};
+    for (uint32 i = 0; i < 32; ++i) {
+        if (xrtSshTerminalModeWrite(&buffer, 53, i) != XSSH_OK) return 0;
+    }
+    if (xrtSshTerminalModeEnd(&buffer) != XSSH_OK || buffer.Size != sizeof(many)) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshwriter writer = {output, sizeof(output), 0};
+        xsshterminalmodes cursor;
+        xsshterminalmode item;
+        if (scenario == 0) {
+            if (xrtSshTerminalModesRead(modes, &cursor) != XSSH_OK || cursor.Count != 1 ||
+                !xrtSshTerminalModesNext(&cursor, &item) || item.Opcode != 53 || item.Value != 1) return 0;
+        } else if (scenario == 1) {
+            if (xrtSshTerminalModeWrite(&writer, 53, 1) != XSSH_OK ||
+                xrtSshTerminalModeEnd(&writer) != XSSH_OK || writer.Size != 6) return 0;
+        } else if (scenario == 2) {
+            if (xrtSshChannelPtyWrite(&writer, 7, true, terminal, 80, 24, 0, 0, modes) != XSSH_OK ||
+                writer.Size != 52) return 0;
+        } else if (scenario == 3) {
+            xsshchannelrequest request;
+            xsshchannelpty pty;
+            if (xrtSshChannelRequestRead((xbytesview){output, 52}, &request) != XSSH_OK ||
+                xrtSshChannelPtyRead(&request, &pty) != XSSH_OK || request.Recipient != 7 ||
+                pty.Columns != 80 || pty.Modes.Data != output + 46) return 0;
+        } else if (scenario == 4) {
+            if (xrtSshTerminalModesRead((xbytesview){mode, 5}, &cursor) != XSSH_ERROR_PROTOCOL) return 0;
+        } else {
+            if (xrtSshTerminalModesRead((xbytesview){many, sizeof(many)}, &cursor) != XSSH_OK ||
+                cursor.Count != 32) return 0;
+            uint32 total = 0;
+            while (cursor.Index < cursor.Count) {
+                if (!xrtSshTerminalModesNext(&cursor, &item)) return 0;
+                total += item.Value;
+            }
+            if (total != 496) return 0;
+        }
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

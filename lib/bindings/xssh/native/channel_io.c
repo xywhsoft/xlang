@@ -25,6 +25,7 @@ typedef struct SshBorrows {
     SshBorrow* first;
     SshBorrow* last;
     size_t tracked;
+    SshBorrow local;
 } SshBorrows;
 
 struct XL6SshIo {
@@ -131,6 +132,14 @@ int xl6SshIoOpen(const xsshchannelcore* channel, const xsshchannelioconfig* conf
     return 0;
 }
 
+/* Reuse one node per stream. It can become free before later borrows
+ * finish. The next append then links it at the tail like any other node. */
+static void freeBorrow(SshBorrows* list, SshBorrow* entry)
+{
+    if (entry == &list->local) entry->block = NULL;
+    else xrtFree(entry);
+}
+
 static void consumeBorrows(SshBorrows* list, size_t count)
 {
     if (count > list->tracked) count = list->tracked;
@@ -145,7 +154,7 @@ static void consumeBorrows(SshBorrows* list, size_t count)
         list->first = entry->next;
         if (!list->first) list->last = NULL;
         xl6SshBlockDrop(entry->block);
-        xrtFree(entry);
+        freeBorrow(list, entry);
     }
 }
 
@@ -228,16 +237,16 @@ int xl6SshIoWriteBorrow(XL6SshIo* state, uint32 stream, XL6SshBlock* block)
     size_t queued = xrtSshChannelIoQueued(&state->io, kind);
     if (list->tracked > queued || !state->io.Initialized || state->io.Pending) return XSSH_ERROR_STATE;
     if (block->size > xrtSshChannelIoWritable(&state->io)) return XSSH_ERROR_SPACE;
-    SshBorrow* entry = xrtMalloc(sizeof(*entry));
+    SshBorrow* entry = list->local.block ? xrtMalloc(sizeof(*entry)) : &list->local;
     if (!entry) return XSSH_ERROR_SPACE;
     if (xrtRefRetain(&block->refs) < 0) {
-        xrtFree(entry);
+        freeBorrow(list, entry);
         return XSSH_ERROR_STATE;
     }
     int code = xrtSshChannelIoWriteBorrow(&state->io, kind, block->data, block->size);
     if (code != XSSH_OK) {
         xl6SshBlockDrop(block);
-        xrtFree(entry);
+        freeBorrow(list, entry);
         return code;
     }
     size_t end = queued + block->size;

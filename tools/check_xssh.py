@@ -12,6 +12,7 @@ from check_xhttp_client import BINDINGS, verify
 from check_xjwt import ROOT, run, sha256
 from check_xssh_io import channel_io, io_mapping
 from check_xssh_messages import message_mapping, messages
+from check_xssh_pty import pty, pty_mapping
 from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, inventory, render
 from snapshot_xrt_extlibs import read_blobs
 from stage_xjwt_dynamic import write_text, xrt_imports
@@ -21,6 +22,11 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xssh"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "pty_cursor": "xssh terminal mode cursor bounds, nonzero offsets and 321 entries passed",
+    "pty_limits": "xssh terminal mode control bytes, short values and writer rollback passed",
+    "pty_request": "xssh PTY request fields, all prefixes and malformed input passed",
+    "pty_allocations": "xssh PTY and terminal operations under zero allocation budget passed",
+    "io_borrow_reuse": "xssh borrow storage reuse, overflow rollback and ordered release passed",
     "io_borrow": "xssh interleaved channel borrows and references survive partial sends and close",
     "io_move": "xssh channel shared budget, zero length, failed take and chain move passed",
     "io_pending": "xssh channel prepare, abort, window exhaustion, resume and shutdown passed",
@@ -64,6 +70,9 @@ CONTRACTS = {
     "wire_cursor": "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
 }
 EXAMPLES = {
+    "pty_modes": "53 1\n128 38400",
+    "pty_size": "7 true 5\n80 24 640 480",
+    "pty_nested": "6 1 1 3",
     "io_send": "41 4 6\n41 2 2\n58",
     "io_receive_window": "5 0\n5 5\n32",
     "io_inspect": "9 4\n4",
@@ -591,8 +600,9 @@ def language_mapping(table, manifest):
     cores, phases = core_mapping(table)
     payloads, tags = message_mapping(PACKAGE, table)
     queues, limits = io_mapping(PACKAGE, table)
-    return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores | payloads | queues,
-            constants | other | values | phases | tags | limits)
+    terminal, options = pty_mapping(PACKAGE, table)
+    return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores | payloads | queues | terminal,
+            constants | other | values | phases | tags | limits | options)
 
 
 MANIFEST = {
@@ -605,7 +615,7 @@ MANIFEST = {
         "kind": "source",
         "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c"],
         "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl", "src/messages.xl",
-                      "src/channel_io.xl"],
+                      "src/channel_io.xl", "src/pty.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_CORE",
@@ -687,8 +697,11 @@ def audit(xrt, sdk, out):
     # Inspect the actual package translation unit, including private helpers.
     unit = PACKAGE / "native/xssh.c"
     probe = out / "abi.c"
-    write_text(probe, declaration_probe(probe_table(table), constants,
-               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"', api="XRT_API")
+    numbers = {name: value for name, value in constants.items() if isinstance(value, int)}
+    strings = "".join(f"SAME(__builtin_strcmp({name}, {json.dumps(value)}), 0);\n"
+                      for name, value in constants.items() if isinstance(value, str))
+    write_text(probe, declaration_probe(probe_table(table), numbers,
+               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"\n#include "xlang_xssh_pty.h"', api="XRT_API") + strings
                + "SAME(sizeof(xsshchannelcorephase), sizeof(uint32));\n"
                + "SAME(sizeof(xsshchanneliostream), sizeof(uint32)); SAME(sizeof(xsshchanneliopending), sizeof(uint32));\n"
                + "TYPE(xsshcode, int); TYPE(uint8, unsigned char); TYPE(uint32, unsigned int);\n"
@@ -717,7 +730,7 @@ def audit(xrt, sdk, out):
                   unmapped=sorted(table["functions"].keys() - mapping.keys()),
                   mappedRecords=sorted(wire(table["records"]) | packet(table["records"]) | codec(table["records"])
                                        | channel(table["records"]) | channel_core(table["records"])
-                                       | messages(table["records"])
+                                       | messages(table["records"]) | pty(table["records"])
                                        | {k: v for k, v in channel_io(table["records"]).items() if k != "xsshchannelio"}),
                   mappedCallbacks=sorted(packet(table["callbacks"])), mappedCallbackFields=[])
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")

@@ -1,0 +1,41 @@
+import "xssh" as s
+
+func main(...) as int
+    auto code, empty = s.TerminalModes.read(b"")
+    assert code == 0 and empty.Count == 0 and not empty.Unsupported
+    auto ended, clean = s.TerminalModes.read(b"\0")
+    assert ended == 0 and clean.Count == 0 and not clean.Unsupported
+    auto extra, bad = s.TerminalModes.read(b"\0\0")
+    assert extra == s.XSSH_ERROR_PROTOCOL and bad.Count == 0
+    auto bytesIn = b"\x9f\xff\xff\xff\xff\xa0\x01\x02"
+    auto accepted, cursor = s.TerminalModes.read(bytesIn)
+    assert accepted == 0 and cursor.Count == 1 and cursor.Unsupported
+    auto found, item, following = s.TerminalModes.next(bytesIn, cursor)
+    assert found and item.Opcode == 159 and item.Value == c_uint(4294967295)
+    auto stop, ignored, same = s.TerminalModes.next(bytesIn, following)
+    assert not stop and same.Index == 1 and same.Unsupported
+    s.WireRange part
+    part.Offset = 0
+    for i in range(4)
+        part.Size = c_size(i + 1)
+        auto short, unused = s.TerminalModes.read(bytesIn, part)
+        assert short == s.XSSH_NEED_MORE and unused.Count == 0
+    end
+    part.Size = 5
+    auto missing, none = s.TerminalModes.read(bytesIn, part)
+    assert missing == s.XSSH_ERROR_PROTOCOL and none.Count == 0
+    part.Offset = c_size(uint64(18446744073709551615))
+    auto overflow, invalid = s.TerminalModes.read(bytesIn, part)
+    assert overflow == s.XSSH_ERROR_ARGUMENT and invalid.Index == 0
+    auto data = Buffer(b"12345")
+    auto reserved, original = s.TerminalModes.write(data, s.XSSH_TTY_OP_END, 0)
+    auto unknown, left = s.TerminalModes.write(data, s.XSSH_TTY_OP_UNSUPPORTED_MIN, 1, 1)
+    auto full, at = s.TerminalModes.write(data, 1, 0, 1)
+    auto eof, last = s.TerminalModes.finish(data, 5)
+    assert reserved == s.XSSH_ERROR_ARGUMENT and original == 0
+    assert unknown == s.XSSH_ERROR_ARGUMENT and left == 1
+    assert full == s.XSSH_ERROR_SPACE and at == 1 and eof == s.XSSH_ERROR_SPACE and last == 5
+    assert data.toBytes() == b"12345"
+    println("xssh terminal mode control bytes, short values and writer rollback passed")
+    return 0
+end

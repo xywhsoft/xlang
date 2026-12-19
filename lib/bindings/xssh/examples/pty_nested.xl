@@ -1,0 +1,23 @@
+import "xssh" as ssh
+
+func main(...) as int
+    auto data = Buffer(6)
+    assert data.resize(6)
+    auto start, pos = ssh.TerminalModes.write(data, ssh.XSSH_TTY_OP_VINTR, 3)
+    auto done, used = ssh.TerminalModes.finish(data, pos)
+    assert start == 0 and done == 0 and used == 6
+    auto packet = Buffer(128)
+    assert packet.resize(128)
+    auto status, last = ssh.ChannelPty.write(packet, 19, false, b"vt100", 100, 32, 0, 0, data.toBytes())
+    assert status == 0 and packet.resize(int(last))
+    // 读取模式时直接传入原始消息和其中的模式范围。
+    auto wire = packet.toBytes()
+    auto code, request = ssh.ChannelPty.read(wire)
+    assert code == 0
+    auto parsed, cursor = ssh.TerminalModes.read(wire, request.Modes)
+    assert parsed == 0
+    auto found, item, following = ssh.TerminalModes.next(wire, cursor)
+    assert found
+    println(request.Modes.Size, cursor.Count, item.Opcode, item.Value)
+    return 0
+end

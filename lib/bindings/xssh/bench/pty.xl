@@ -1,0 +1,92 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshPtyReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto modes = b"\x35\0\0\0\x01\0"
+    auto terminal = b"xterm"
+    auto output = Buffer(64)
+    assert output.resize(64)
+    auto wrote, size = s.ChannelPty.write(output, 7, true, terminal, 80, 24, 0, 0, modes)
+    assert wrote == 0 and size == 52
+    s.WireRange request
+    request.Offset = 0
+    request.Size = size
+    s.WireRange truncated
+    truncated.Offset = 0
+    truncated.Size = 5
+    auto data = Buffer(161)
+    assert data.resize(161)
+    c_size offset = 0
+    for i in range(32)
+        auto code, next = s.TerminalModes.write(data, 53, c_uint(i), offset)
+        assert code == 0
+        offset = next
+    end
+    auto last, length = s.TerminalModes.finish(data, offset)
+    assert last == 0 and length == 161
+    auto many = data.toBytes()
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto status, cursor = s.TerminalModes.read(modes)
+            assert status == 0 and cursor.Count == 1
+            auto found, item, next = s.TerminalModes.next(modes, cursor)
+            assert found and item.Opcode == 53 and item.Value == 1
+        elseif scenario == 1 then
+            auto first, pos = s.TerminalModes.write(output, 53, 1)
+            auto done, next = s.TerminalModes.finish(output, pos)
+            assert first == 0 and done == 0 and next == 6
+        elseif scenario == 2 then
+            auto code, used = s.ChannelPty.write(output, 7, true, terminal, 80, 24, 0, 0, modes)
+            assert code == 0 and used == 52
+        elseif scenario == 3 then
+            auto code, pty = s.ChannelPty.read(output, request)
+            assert code == 0 and pty.Recipient == 7 and pty.Columns == 80 and pty.Modes.Offset == 46
+        elseif scenario == 4 then
+            auto code, invalid = s.TerminalModes.read(modes, truncated)
+            assert code == s.XSSH_ERROR_PROTOCOL
+        else
+            auto code, cursor = s.TerminalModes.read(many)
+            assert code == 0 and cursor.Count == 32
+            c_uint total = 0
+            while cursor.Index < cursor.Count
+                auto found, item, next = s.TerminalModes.next(many, cursor)
+                assert found
+                total += item.Value
+                cursor = next
+            end
+            assert total == 496
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "read" or name == "write" or name == "encode" or name == "decode" or name == "reject" or name == "iterate"
+    auto mode = c_int(name == "read" ? 0 : (name == "write" ? 1 : (name == "encode" ? 2 : (name == "decode" ? 3 : (name == "reject" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

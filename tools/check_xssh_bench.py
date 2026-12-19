@@ -8,6 +8,7 @@ WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose
              "reply_queue": ("open", "front", "cycle", "resize", "empty"),
              "channel_core": ("open", "limit", "credit", "reject", "close"),
              "channel_io": ("open", "writable", "receive", "abort", "write", "borrow", "ref"),
+             "pty": ("read", "write", "encode", "decode", "reject", "iterate"),
              "messages": ("read", "range", "write", "request", "reject", "failure", "bytes_range", "buffer"),
              "channel": ("limit", "send", "receive", "close", "reject"),
              "codec": ("open", "measure", "inspect", "read", "commit", "abort"),

@@ -48,11 +48,11 @@ class WireMapping(unittest.TestCase):
         self.assertEqual(set(mapping), set(ssh.wire(functions) | ssh.packet(functions) | ssh.codec(functions) |
                                             ssh.channel(functions) | ssh.reply_queue(functions) |
                                             ssh.channel_core(functions) | ssh.messages(functions) |
-                                            ssh.channel_io(functions)))
-        self.assertEqual(len(mapping), 158)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 220)
+                                            ssh.channel_io(functions) | ssh.pty(functions)))
+        self.assertEqual(len(mapping), 164)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 233)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 26)
-        self.assertEqual(len(constants), 52)
+        self.assertEqual(len(constants), 110)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -96,6 +96,39 @@ class WireMapping(unittest.TestCase):
 
     def test_io_open(self):
         self.reject("include/xlang_xssh_channel_io.h", "xl6SshIoOpen(channel, config, NULL, out)", "xl6SshIoOpen(channel, NULL, NULL, out)")
+
+    def test_pty_cursor(self):
+        self.reject("src/pty.xl", "c_size Index", "c_uint Index")
+
+    def test_pty_opcode(self):
+        self.reject("src/pty.xl", "c_uchar Opcode", "c_uint Opcode")
+
+    def test_pty_constant(self):
+        self.reject("src/pty.xl", "XSSH_TTY_OP_ECHO = 53", "XSSH_TTY_OP_ECHO = 52")
+
+    def test_pty_tag(self):
+        self.reject("src/pty.xl", "\"pty-req\"", "\"pty\"")
+
+    def test_pty_field(self):
+        self.reject("src/pty.xl", "c_uint Rows", "c_uchar Rows")
+
+    def test_pty_writer(self):
+        self.reject("include/xlang_xssh_pty.h", "terminal, columns, rows, pixelWidth", "terminal, rows, columns, pixelWidth")
+
+    def test_pty_bounds(self):
+        self.reject("include/xlang_xssh_pty.h", "cursor->Count > payload.Size / 5", "cursor->Count > payload.Size")
+
+    def test_pty_index(self):
+        self.reject("include/xlang_xssh_pty.h", "cursor->Index * 5", "cursor->Index * 4")
+
+    def test_pty_offset(self):
+        self.reject("include/xlang_xssh_pty.h", "xl6SshMessageRange(input, pty.Modes", "xl6SshMessageRange(payload.Data, pty.Modes")
+
+    def test_pty_stride(self):
+        self.reject("include/xlang_xssh_pty.h", "next->Index = modes.Index;", "next->Index = 0;")
+
+    def test_io_borrow_release(self):
+        self.reject("native/channel_io.c", "entry == &list->local", "entry != &list->local")
 
     def test_codec_native_operation(self):
         self.reject("include/xlang_xssh_codec.h", "xrtSshPacketCodecWriteCommit(", "xrtSshPacketCodecWriteAbort(")
