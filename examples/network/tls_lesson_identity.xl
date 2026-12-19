@@ -1,0 +1,55 @@
+// TLS 课程的固定配套数据。CA 与服务器使用两套独立的 P-256 密钥。
+// 这里只分发服务器的教学私钥，限在内存和本机回环练习中使用。
+
+func rootCertificate() as bytes
+    return codec.base64Decode(
+        "MIIBojCCAUegAwIBAgIBATAKBggqhkjOPQQDAjAmMSQwIgYDVQQDDBt4bGFuZyBjdXJyaWN1bHVt" +
+        "IG9mZmxpbmUgQ0EwHhcNMjUwMTAxMDAwMDAwWhcNMzUwMTAxMDAwMDAwWjAmMSQwIgYDVQQDDBt4" +
+        "bGFuZyBjdXJyaWN1bHVtIG9mZmxpbmUgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQQh4Ba" +
+        "SwUc/Z6ClsQVlr3iBYYoLn8igQstB3WqqsNYIvZjmtGNSavRyy5KGFLZH3qkAIAZu/cbJC7F43Cg" +
+        "sGXdo2YwZDASBgNVHRMBAf8ECDAGAQH/AgEAMA4GA1UdDwEB/wQEAwIBBjAdBgNVHQ4EFgQUcqKU" +
+        "Ti0/dMqnHgjLJq7DU/MICp0wHwYDVR0jBBgwFoAUcqKUTi0/dMqnHgjLJq7DU/MICp0wCgYIKoZI" +
+        "zj0EAwIDSQAwRgIhAPUGFiH2JQx9PKa5RS7TFNafyBzuqEkjnFYgEKF6CsMyAiEAqH/kfXScbXAN" +
+        "LeG2pkjeReS1fuKQ0Tk8EC/mKlciA7Q="
+    )
+end
+
+func serverCertificate() as bytes
+    return codec.base64Decode(
+        "MIIBtjCCAVygAwIBAgIBAjAKBggqhkjOPQQDAjAmMSQwIgYDVQQDDBt4bGFuZyBjdXJyaWN1bHVt" +
+        "IG9mZmxpbmUgQ0EwHhcNMjUwMTAxMDAwMDAwWhcNMzUwMTAxMDAwMDAwWjAUMRIwEAYDVQQDDAls" +
+        "b2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATYB41y+fsWtJFjEjAjZulfWmyYZddp" +
+        "RCjhNoIyMeM0TBybnPzIATURPwg+yd+SkHV4TeNhdSnch9sUzcu5NTqto4GMMIGJMAwGA1UdEwEB" +
+        "/wQCMAAwDgYDVR0PAQH/BAQDAgeAMB0GA1UdDgQWBBSKrN471hxlJDnf1ZYWAlvXXTfsijAfBgNV" +
+        "HSMEGDAWgBRyopROLT90yqceCMsmrsNT8wgKnTAUBgNVHREEDTALgglsb2NhbGhvc3QwEwYDVR0l" +
+        "BAwwCgYIKwYBBQUHAwEwCgYIKoZIzj0EAwIDSAAwRQIgY6q8wE0e/H3Borvyclavl6NN8oIE6H7S" +
+        "lmjwII7zw4wCIQDq6doGGivuCIT0eWvd/i0tVHrBqtfbCIuZIJ3MyG92ww=="
+    )
+end
+
+func serverScalar() as bytes
+    return codec.base64Decode(
+        "3r0YBk14WsHnu+IYSvpAKpLn2lWR1p0m3Ao8n7BlmDo="
+    )
+end
+
+export func lessonServerChain() as array<Certificate>
+    return [Certificate.fromDer(serverCertificate())]
+end
+
+export func lessonVerifier() as TlsVerifier
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(rootCertificate()))
+    // 固定验证时刻为 2030-01-01 UTC，便于只用配套证书复现练习。
+    auto policy = TlsVerificationPolicy().withTime(time.fromUnixMs(1893456000000))
+    return TlsVerifier(trust.snapshot(), policy)
+end
+
+export func lessonClientContext() as TlsClientContext
+    return TlsClientContext(lessonVerifier())
+end
+
+export func lessonServerContext() as TlsServerContext
+    auto identity = TlsIdentity.fromP256(lessonServerChain(), P256Key(serverScalar()))
+    return TlsServerContext(identity)
+end

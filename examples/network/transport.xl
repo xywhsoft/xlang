@@ -1,0 +1,159 @@
+// N01–N04. Run without arguments for bounded loopback checks.
+// serve tcp|frames|udp|tls [port] keeps the service available for other clients.
+from "./tls_lesson_identity.xl" import lessonServerContext, lessonClientContext
+
+// Read exactly one field. TCP does not preserve write boundaries.
+func take(TcpStream peer, int count) as bytes
+    bytes result = b""
+    while result.length < count
+        auto block = peer.recv(count - result.length, 5000)
+        if block.length == 0 then throw RuntimeError "truncated field" end
+        result = result + block
+    end
+    return result
+end
+
+// N01 echoes a stream chunk. N02 reads one-byte lengths and two messages.
+func answerTcp(TcpStream peer, bool framed)
+    try
+        if not framed then
+            auto block = peer.recv(4096, 5000)
+            if block.length > 0 then assert peer.send(block) == NetStatus.ok end
+            return
+        end
+        for i in [0, 1]
+            auto prefix = take(peer, 1)
+            auto payload = take(peer, int(prefix[0]))
+            assert peer.send(prefix + payload) == NetStatus.ok
+        end
+    finally
+        peer.close()
+    end
+end
+
+func tcpLesson(NetEngine engine, int port, bool framed, bool live)
+    auto server = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, port)))
+    try
+        if live then
+            println(f"tcp://127.0.0.1:{server.localAddress().port}")
+            while true
+                try
+                    answerTcp(server.accept(), framed)
+                catch RuntimeError error
+                    println("connection ended")
+                end
+            end
+        end
+        auto client = TcpStream(engine, server.localAddress())
+        try
+            assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+            if framed then
+                assert client.send(b"\x03t") == NetStatus.ok
+                assert client.send(b"ea\x04milk") == NetStatus.ok
+            else
+                assert client.send(b"T") == NetStatus.ok
+            end
+            answerTcp(server.accept(5000), framed)
+            if framed then
+                assert take(client, 9) == b"\x03tea\x04milk"
+            else
+                assert take(client, 1) == b"T"
+            end
+        finally
+            client.close()
+        end
+    finally
+        server.close()
+    end
+end
+
+// N03. Reply to the sender of each individual datagram.
+func udpLesson(NetEngine engine, int port, bool live)
+    auto server = udp.bind(engine, NetAddress.loopback(4, port))
+    try
+        assert server.wait(UdpWait.open, 5000) == NetStatus.ok
+        auto client = udp.bind(engine, NetAddress.loopback(4, 0))
+        try
+            assert client.wait(UdpWait.open, 5000) == NetStatus.ok
+            if live then
+                println(f"udp://127.0.0.1:{server.localAddress().port}")
+            else
+                assert client.sendTo(server.localAddress(), b"tea") == NetStatus.ok
+            end
+            while true
+                int timeout = 5000
+                if live then timeout = -1 end
+                auto packet = server.recv(timeout)
+                assert server.sendTo(packet.remote, packet.bytes()) == NetStatus.ok
+                if not live then break end
+            end
+            assert client.recv(5000).bytes() == b"tea"
+        finally
+            client.close()
+        end
+    finally
+        server.close()
+    end
+end
+
+// N04. The test client verifies localhost against the bundled lesson CA.
+func echoTls(TlsStream peer)
+    try
+        bytes block = peer.recv(4096, 5000)
+        assert peer.send(block, -1, 5000) == block.length
+    finally
+        peer.close()
+    end
+end
+
+func tlsLesson(NetEngine engine, int port, bool live)
+    auto server = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, port)), lessonServerContext())
+    try
+        if live then
+            println(f"tls://127.0.0.1:{server.local().port}")
+            while true
+                try
+                    echoTls(server.accept())
+                catch RuntimeError error
+                    println("connection ended")
+                end
+            end
+        end
+        auto client = tls.connect(engine, server.local(), lessonClientContext(), "localhost")
+        try
+            assert client.waitOpen(10000)
+            assert client.send(b"T", -1, 5000) == 1
+            echoTls(server.accept(5000))
+            assert client.recv(1, 5000) == b"T"
+        finally
+            client.close()
+        end
+    finally
+        server.close()
+    end
+end
+
+func main(...) as int
+    bool live = arg.length >= 3 and string(arg[1]) == "serve"
+    string mode = "all"
+    int port = 0
+    if live then
+        mode = string(arg[2])
+        port = 8081
+        if arg.length > 3 then port = int(string(arg[3])) end
+    end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        if not live or mode == "tcp" then tcpLesson(engine, port, false, live) end
+        if not live or mode == "frames" then tcpLesson(engine, port, true, live) end
+        if not live or mode == "udp" then udpLesson(engine, port, live) end
+        if not live or mode == "tls" then tlsLesson(engine, port, live) end
+        if live then throw RuntimeError "expected tcp, frames, udp or tls" end
+        println("N01 N02 N03 N04 OK")
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end
