@@ -1,5 +1,5 @@
 {
-  "revision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63",
   "files": {
     "journal_slot.h": {
       "path": "extlibs/xmqtt/examples/common/journal_slot.h",

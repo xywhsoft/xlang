@@ -7665,7 +7665,8 @@ static xrudpresult xrudp__session_input(xrudpsession* s, const xrudpaddress* sou
 			if (!xrudp__session_good(xrtRudpReceiveReset(p->Stream->Rx, p->ResetFinal, p->ResetReason, &change))) goto internal;
 			if (change.ConsumedDelta) { s->Progress = now; xrudp__session_consumed(s, p->Index, change.ConsumedDelta); }
 		}
-		xrudpreceivestate rx; (void)xrtRudpReceiveState(p->Stream->Rx, &rx);
+		xrudpreceivestate rx;
+		if (xrtRudpReceiveState(p->Stream->Rx, &rx) != XRUDP_OK) goto internal;
 		if (p->Stream->StopQueued && rx.HasFinal) {
 			p->Stream->StopComplete = true;
 			if (p->Stream->StopClockPending || p->Stream->StopDeadline) {
@@ -7677,7 +7678,8 @@ static xrudpresult xrudp__session_input(xrudpsession* s, const xrudpaddress* sou
 			p->Stream->Events |= XRUDP_STREAM_WRITE_STOPPED; s->Progress = now;
 			if (!p->Stream->ResetQueued && !xrudp__stream_done(p->Stream)) xrudp__stream_reset_send(s, p->Stream, p->StopReason);
 		}
-		xrudptransmitstate tx; (void)xrtRudpTransmitState(p->Stream->Tx, &tx);
+		xrudptransmitstate tx;
+		if (xrtRudpTransmitState(p->Stream->Tx, &tx) != XRUDP_OK) goto internal;
 		if (!tx.Cancelled) {
 			if (p->TxLimit > tx.PeerLimit) s->Progress = now;
 			(void)xrtRudpTransmitSetLimit(p->Stream->Tx, p->TxLimit);

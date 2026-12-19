@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63",
   "coreManifest": {
     "path": "config/modules.json",
     "sha256": "bf221b1238480ff22fa92839947aae411538a5acb51b47456d24af358b88c436"
@@ -433,7 +433,7 @@
       }
     },
     "xrudp": {
-      "tree": "bd3aab14b8a1e84fa6751228867c52d0e8b8213f",
+      "tree": "9233b32169df10f72283e492d6ffc0a55643821c",
       "manifestProduct": "xrudp",
       "manifest": {
         "path": "extlibs/xrudp/config/modules.json",
@@ -441,7 +441,7 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xrudp.h",
-        "sha256": "8bcf5b3bee2ff870a407d74c8492b972a08d8e7c0f7f8ec4c33601f0f7baad40"
+        "sha256": "a28b7bbb1e9a623112fe934878253119db2acc96476f3a08708dbb75b9961bb9"
       },
       "declarationHeader": {
         "path": "single/extlibs/xrudp_decl.h",
