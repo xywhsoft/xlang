@@ -1,0 +1,30 @@
+// Low-level host integration. Pass only caller-owned native handles and keep
+// callback addresses and their backing storage alive until unregistered.
+export extern "xl_ft_raw_new_library" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,1) func nativeNewLibrary(point memory=null) as (c_int,point)
+export extern "xl_ft_raw_reference_library" @header("freetype_native_abi.h") @no_raise func nativeReferenceLibrary(point library) as c_int
+export extern "xl_ft_raw_done_library" @header("freetype_native_abi.h") @no_raise func nativeDoneLibrary(point library) as c_int
+export extern "xl_ft_raw_add_defaults" @header("freetype_native_abi.h") @no_raise func nativeAddDefaultModules(point library)
+export extern "xl_ft_raw_set_defaults" @header("freetype_native_abi.h") @no_raise func nativeSetDefaultProperties(point library)
+export extern "xl_ft_raw_add_module" @header("freetype_native_abi.h") @no_raise func nativeAddModule(point library, point moduleClass) as c_int
+export extern "xl_ft_raw_get_module" @header("freetype_native_abi.h") @no_raise @c_cstr(1) func nativeGetModule(point library, string name) as point
+export extern "xl_ft_raw_remove_module" @header("freetype_native_abi.h") @no_raise func nativeRemoveModule(point library, point module) as c_int
+export extern "xl_ft_raw_get_renderer" @header("freetype_native_abi.h") @no_raise func nativeGetRenderer(point library, c_uint format) as point
+export extern "xl_ft_raw_set_renderer" @header("freetype_native_abi.h") @no_raise func nativeSetRenderer(point library, point renderer, c_uint count=0, point parameters=null) as c_int
+export extern "xl_ft_raw_property_get" @header("freetype_native_abi.h") @no_raise @c_cstr(1) @c_cstr(2) func nativePropertyGet(point library, string moduleName, string name, point value) as c_int
+export extern "xl_ft_raw_property_set" @header("freetype_native_abi.h") @no_raise @c_cstr(1) @c_cstr(2) func nativePropertySet(point library, string moduleName, string name, point value) as c_int
+export extern "xl_ft_raw_new_face" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,3) @c_cstr(1) func nativeNewFace(point library, string path, c_long index=0) as (c_int,point)
+export extern "xl_ft_raw_attach_file" @header("freetype_native_abi.h") @no_raise @c_cstr(1) func nativeAttachFile(point face, string path) as c_int
+export extern "xl_ft_raw_reference_face" @header("freetype_native_abi.h") @no_raise func nativeReferenceFace(point face) as c_int
+export extern "xl_ft_raw_done_face" @header("freetype_native_abi.h") @no_raise func nativeDoneFace(point face) as c_int
+export extern "xl_ft_raw_face_properties" @header("freetype_native_abi.h") @no_raise func nativeFaceProperties(point face, c_uint count, point parameters) as c_int
+export extern "xl_ft_raw_bitmap_new" @header("freetype_native_abi.h") @no_raise func nativeBitmapNew(point bitmap)
+export extern "xl_ft_raw_debug_hook" @header("freetype_native_abi.h") @no_raise func nativeSetDebugHook(point library, c_uint index, point hook)
+export extern "xl_ft_raw_trace_level" @header("freetype_native_abi.h") @no_raise func nativeTraceSetLevel(point level)
+export extern "xl_ft_raw_log_handler" @header("freetype_native_abi.h") @no_raise func nativeSetLogHandler(point callback)
+export extern "FT_Trace_Set_Default_Level" @header("freetype_native_abi.h") @no_raise func nativeTraceSetDefaultLevel()
+export extern "FT_Set_Default_Log_Handler" @header("freetype_native_abi.h") @no_raise func nativeSetDefaultLogHandler()
+
+extern "xl_ft_set_random_seed" @header("freetype_native_abi.h") @no_raise func _setRandomSeed(_NativeFace face, c_int seed, c_int reset) as c_int
+extern "xl_ft_set_darkening" @header("freetype_native_abi.h") @no_raise func _setDarkening(_NativeFace face, c_int disabled, c_int reset) as c_int
+extern "xl_ft_interpreter_version" @header("freetype_native_abi.h") @no_raise @c_outputs(-1,1) func _interpreterVersion(_NativeLibrary library) as (c_int,c_uint)
+extern "xl_ft_set_interpreter_version" @header("freetype_native_abi.h") @no_raise func _setInterpreterVersion(_NativeLibrary library, c_uint value) as c_int

@@ -1,0 +1,61 @@
+extern "FT_GlyphSlot_Embolden" @header("freetype_validation_abi.h") @no_raise func _emboldenGlyph(_NativeSlot slot)
+extern "FT_GlyphSlot_AdjustWeight" @header("freetype_validation_abi.h") @no_raise func _adjustGlyphWeight(_NativeSlot slot, c_long xDelta, c_long yDelta)
+extern "FT_GlyphSlot_Oblique" @header("freetype_validation_abi.h") @no_raise func _obliqueGlyph(_NativeSlot slot)
+extern "FT_GlyphSlot_Slant" @header("freetype_validation_abi.h") @no_raise func _slantGlyph(_NativeSlot slot, c_long xSlant, c_long ySlant)
+extern "FT_Get_PFR_Metrics" @header("freetype_validation_abi.h") @no_raise @c_outputs(-1,1,2,3,4) func _pfrMetrics(_NativeFace face) as (c_int,c_uint,c_uint,c_long,c_long)
+extern "FT_Get_PFR_Kerning" @header("freetype_validation_abi.h") @no_raise @c_outputs(-1,3) func _pfrKerning(_NativeFace face, c_uint left, c_uint right) as (c_int,GlyphVector)
+extern "FT_Get_PFR_Advance" @header("freetype_validation_abi.h") @no_raise @c_outputs(-1,2) func _pfrAdvance(_NativeFace face, c_uint glyph) as (c_int,c_long)
+extern "xl_ft_uncompress" @header("freetype_validation_abi.h") @no_raise @c_span(1,"const uint8_t*","size_t") @c_span(2,"void*","size_t") @c_outputs(-1,5) func _uncompress(_NativeFace face, bytes compressed, Buffer output) as (c_int,c_ulong)
+extern "xl_ft_validate" @header("freetype_validation_abi.h") @no_raise @c_outputs(-1,3) func _validateTables(_NativeFace face, c_uint kind, c_uint flags) as (c_int,point)
+extern "xl_ft_validated_tag" @header("freetype_validation_abi.h") @no_raise func _validatedTag(point handle, c_uint index) as c_ulong
+extern "xl_ft_validated_data" @header("freetype_validation_abi.h") @no_raise @c_result("bytes_view") func _validatedData(point handle, c_uint index) as bytes?
+extern "xl_ft_validated_free" @header("freetype_validation_abi.h") @no_raise func _validatedFree(point handle)
+
+export const c_uint FT_VALIDATE_BASE = 0x0100
+export const c_uint FT_VALIDATE_GDEF = 0x0200
+export const c_uint FT_VALIDATE_GPOS = 0x0400
+export const c_uint FT_VALIDATE_GSUB = 0x0800
+export const c_uint FT_VALIDATE_JSTF = 0x1000
+export const c_uint FT_VALIDATE_MATH = 0x2000
+export const c_uint FT_VALIDATE_OT = 0x3f00
+export const c_uint FT_VALIDATE_feat = 0x4000
+export const c_uint FT_VALIDATE_mort = 0x8000
+export const c_uint FT_VALIDATE_morx = 0x10000
+export const c_uint FT_VALIDATE_bsln = 0x20000
+export const c_uint FT_VALIDATE_just = 0x40000
+export const c_uint FT_VALIDATE_kern = 0x80000
+export const c_uint FT_VALIDATE_opbd = 0x100000
+export const c_uint FT_VALIDATE_trak = 0x200000
+export const c_uint FT_VALIDATE_prop = 0x400000
+export const c_uint FT_VALIDATE_lcar = 0x800000
+export const c_uint FT_VALIDATE_GX = 0xffc000
+export const c_uint FT_VALIDATE_MS = 0x4000
+export const c_uint FT_VALIDATE_APPLE = 0x8000
+export const c_uint FT_VALIDATE_CKERN = 0xc000
+
+export class ValidatedTable
+    c_ulong tag
+    bytes data
+end
+
+func validatedTables(_NativeFace face, c_uint kind, c_uint flags) as (c_int,array<ValidatedTable>)
+    array<ValidatedTable> tables = []
+    auto status, handle = _validateTables(face, kind, flags)
+    if status != 0 then return status, tables end
+    try
+        for i in range(10)
+            auto tag = _validatedTag(handle, c_uint(i))
+            if tag != 0 then
+                auto data = _validatedData(handle, c_uint(i))
+                if data == null then throw RuntimeError "Unable to copy a validated font table" end
+                auto table = ValidatedTable()
+                table.tag = tag
+                table.data = data
+                tables.push(table)
+            end
+        end
+    finally
+        _validatedFree(handle)
+    end
+    return status, tables
+end

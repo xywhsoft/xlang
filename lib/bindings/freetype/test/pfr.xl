@@ -1,0 +1,85 @@
+import freetype
+
+func inspect(freetype.Face face)
+    assert (face.fontFormat() ?? "") == "PFR"
+    assert face.info().glyphCount == 4
+    auto a = face.charIndex(65)
+    auto v = face.charIndex(86)
+    auto delta = face.charIndex(0x394)
+    assert a == 1 and v == 2 and delta == 3 and face.charIndex(90) == 0
+    face.setPixelSize(32, 16)
+    auto status, outline, metrics, sx, sy = face.pfrMetrics()
+    assert status == 0 and outline == 1024 and metrics == 2048
+    assert sx == 32768 and sy == 65536
+    auto left, av = face.pfrKerning(a, v)
+    auto right, va = face.pfrKerning(v, a)
+    auto plus, dv = face.pfrKerning(delta, v)
+    auto extra, ad = face.pfrKerning(a, delta)
+    auto missing, vd = face.pfrKerning(v, delta)
+    assert left == 0 and av.x == -192 and av.y == 0
+    assert right == 0 and va.x == -128 and va.y == 0
+    assert plus == 0 and dv.x == 64 and dv.y == 0
+    assert extra == 0 and ad.x == 32 and ad.y == 0
+    assert missing == 0 and vd.x == 0 and vd.y == 0
+
+    // The generic API converts unscaled values into outline units.
+    auto generic, x, y = face.kerning(a, v, freetype.FT_KERNING_UNSCALED)
+    assert generic == 0 and x == -96 and y == 0
+    auto ok, width = face.pfrAdvance(a)
+    assert ok == 0 and width == 1280 and freetype.mulFix(width, sx) == 640
+    assert face.loadGlyph(a, freetype.FT_LOAD_NO_SCALE) == 0
+    assert face.glyphMetrics().horiAdvance == 640 and face.glyphMetrics().height == 768
+    auto missingStatus, none = face.pfrAdvance(0)
+    auto highStatus, high = face.pfrAdvance(4)
+    assert missingStatus != 0 and none == 0 and highStatus != 0 and high == 0
+    auto invalid, empty = face.pfrKerning(0, v)
+    assert invalid == 0 and empty.x == 0 and empty.y == 0
+    face.setPixelSize(32)
+    auto resized, em, units, horizontal, vertical = face.pfrMetrics()
+    assert resized == 0 and em == outline and units == metrics
+    assert horizontal == sy and vertical == sy
+    auto glyph = face.render(0x394)
+    assert glyph.width == 21 and glyph.height == 24 and glyph.pixels.length == 504
+    face.close()
+    assert glyph.pixels.length == 504 and dv.x == 64
+    bool caught = false
+    try
+        face.pfrAdvance(v)
+    catch RuntimeError err
+        caught = true
+    end
+    assert caught
+end
+
+func checkTruncated(bytes data)
+    auto cut = Buffer()
+    assert cut.resize(data.length - 2)
+    for i in range(data.length - 2)
+        assert cut.setByte(i, int(data[i]))
+    end
+    // FreeType reads each glyph program on demand.
+    auto partial = freetype.openMemory(cut.toBytes())
+    partial.setPixelSize(32)
+    assert partial.loadGlyph(1) == 0
+    assert partial.loadGlyph(3) != 0
+    assert partial.loadGlyph(2) == 0
+    partial.close()
+
+    assert cut.resize(58)
+    bool rejected = false
+    try
+        freetype.openMemory(cut.toBytes())
+    catch RuntimeError err
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    string path = env.get("XLANG_PFR_FIXTURE") ?? ""
+    inspect(freetype.open(path))
+    auto data = file.readBytes(path)
+    inspect(freetype.openMemory(data))
+    checkTruncated(data)
+    println("FreeType PFR spacing and outlines ok")
+end

@@ -1,0 +1,73 @@
+import freetype
+
+func same(freetype.ListNode? a, freetype.ListNode b) as bool
+    if a == null then return false end
+    return a.address() == b.address()
+end
+
+func main(...)
+    auto list = freetype.NativeList()
+    auto other = freetype.NativeList()
+    auto a = freetype.ListNode()
+    auto b = freetype.ListNode(a.address())
+    auto c = freetype.ListNode(b.address())
+    list.add(b)
+    list.insert(a)
+    list.add(c)
+    assert same(list.head(), a) and same(list.tail(), c)
+    assert same(b.previous(), a) and same(b.next(), c)
+    assert same(list.find(a.address()), b) and list.find(c.address()) == null
+    assert a.linked() and not other.remove(a) and not other.moveToFront(b)
+    bool duplicate = false
+    try
+        other.insert(a)
+    catch ValueError error
+        duplicate = true
+    end
+    assert duplicate
+    assert list.moveToFront(c) and same(c.next(), a) and same(list.tail(), b)
+    int visits = 0
+    freetype.ListVisitor stop = func(freetype.ListNode node) as c_int
+        visits += 1
+        if node.address() == a.address() then return 42 end
+        return 0
+    end
+    assert list.iterate(stop) == 42 and visits == 2
+    freetype.ListVisitor reenter = func(freetype.ListNode node) as c_int
+        list.close()
+        return 0
+    end
+    bool failed = false
+    try
+        list.iterate(reenter)
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed and list.remove(a) and not a.linked() and a.next() == null
+    other.add(a)
+    int count = 0
+    freetype.ListDestructor dispose = func(point data)
+        if data == a.address() or data == b.address() then count += 1 end
+    end
+    list.clear(dispose)
+    assert count == 2 and list.head() == null and list.tail() == null
+    assert not b.linked() and not c.linked() and b.previous() == null
+    list.add(c)
+    freetype.ListDestructor raising = func(point data)
+        throw ValueError "cleanup failed"
+    end
+    bool raised = false
+    try
+        list.clear(raising)
+    catch ValueError error
+        raised = true
+    end
+    assert raised and list.head() == null and not c.linked()
+    other.close()
+    assert not a.linked()
+    list.add(a)
+    list.close()
+    list.close()
+    assert not a.linked()
+    println("FreeType lists and callbacks ok")
+end

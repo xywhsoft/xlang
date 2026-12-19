@@ -1,0 +1,55 @@
+extern "xl_ft_compressed_open" @header("freetype_validation_abi.h") @no_raise @c_span(1,"const uint8_t*","size_t") @c_outputs(-1,3) func _compressedOpen(c_uint codec, bytes data) as (c_int,point)
+extern "xl_ft_compressed_close" @header("freetype_validation_abi.h") @no_raise func _compressedClose(point handle)
+extern "xl_ft_compressed_size" @header("freetype_validation_abi.h") @no_raise func _compressedSize(point handle) as c_ulong
+extern "xl_ft_compressed_read" @header("freetype_validation_abi.h") @no_raise @c_span(2,"void*","size_t") func _compressedRead(point handle, c_ulong offset, Buffer output) as c_ulong
+
+export class CompressedStream
+    private point handle
+
+    private create()
+        self.handle = null
+    end
+
+    private static func openCodec(c_uint codec, bytes data) as (c_int,CompressedStream?)
+        auto stream = CompressedStream()
+        auto status, handle = _compressedOpen(codec, data)
+        if status != 0 then return status, null end
+        stream.handle = handle
+        return status, stream
+    end
+
+    static func openGzip(bytes data) as (c_int,CompressedStream?)
+        return CompressedStream.openCodec(0, data)
+    end
+
+    static func openBzip2(bytes data) as (c_int,CompressedStream?)
+        return CompressedStream.openCodec(1, data)
+    end
+
+    static func openLZW(bytes data) as (c_int,CompressedStream?)
+        return CompressedStream.openCodec(2, data)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "FreeType compressed stream is closed" end
+        return self.handle
+    end
+
+    func sizeHint() as c_ulong
+        return _compressedSize(self.checked())
+    end
+
+    func readInto(c_ulong offset, Buffer output) as c_ulong
+        return _compressedRead(self.checked(), offset, output)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _compressedClose(old)
+    end
+
+    destroy()
+        _compressedClose(self.handle)
+    end
+end

@@ -47,6 +47,14 @@ export class Library
         return _libraryVersion(_libraryNative(self.checked()))
     end
 
+    func interpreterVersion() as (c_int,c_uint)
+        return _interpreterVersion(_libraryNative(self.checked()))
+    end
+
+    func setInterpreterVersion(c_uint value) as c_int
+        return _setInterpreterVersion(_libraryNative(self.checked()), value)
+    end
+
     func trueTypeEngineType() as c_uint
         return _trueTypeEngineType(_libraryNative(self.checked()))
     end

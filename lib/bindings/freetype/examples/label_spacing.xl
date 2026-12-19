@@ -1,0 +1,39 @@
+import freetype
+
+// Return horizontal advances in 1/64 pixels for short, left-to-right PFR labels.
+func measure(freetype.Face face, array<int> codes, bool kern) as c_long
+    auto status, outline, units, sx, sy = face.pfrMetrics()
+    if status != 0 then throw ValueError "A PFR font is required" end
+    c_uint previous = 0
+    c_long total = 0
+    for code in codes
+        auto glyph = face.charIndex(c_ulong(code))
+        if glyph == 0 then throw ValueError "Missing label character" end
+        if kern and previous != 0 then
+            auto pair, offset = face.pfrKerning(previous, glyph)
+            if pair != 0 then throw RuntimeError "Cannot read kerning" end
+            total += offset.x
+        end
+        auto read, width = face.pfrAdvance(glyph)
+        if read != 0 then throw RuntimeError "Cannot read advance" end
+        total += width
+        previous = glyph
+    end
+    return freetype.mulFix(total, sx)
+end
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_PFR_FIXTURE") ?? "")
+    try
+        // The two glyphs of AV must fit into a 40-pixel label.
+        array<int> label = [65, 86]
+        face.setPixelSize(32)
+        auto plain = measure(face, label, false)
+        auto spaced = measure(face, label, true)
+        assert plain == 41 * 64 and spaced == 38 * 64
+        assert plain > 40 * 64 and spaced <= 40 * 64
+        println("AV fits with kerning: 41 px -> 38 px")
+    finally
+        face.close()
+    end
+end

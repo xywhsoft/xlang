@@ -1,0 +1,60 @@
+import freetype
+
+func checkTables(freetype.Face face, c_int status, array<freetype.ValidatedTable> tables)
+    if status != 0 then
+        assert tables.length == 0
+        return
+    end
+    for table in tables
+        auto readStatus, raw = face.loadSfntTable(table.tag)
+        assert readStatus == 0 and raw != null and table.data == raw
+    end
+end
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    face.setPixelSize(24)
+    auto status, tables = face.validateOpenType()
+    checkTables(face, status, tables)
+    auto selected, gsub = face.validateOpenType(freetype.FT_VALIDATE_GSUB)
+    checkTables(face, selected, gsub)
+    if selected == 0 then assert gsub.length == 1 and gsub[0].tag == c_ulong(0x47535542) end
+    auto gx, gxTables = face.validateTrueTypeGX()
+    checkTables(face, gx, gxTables)
+    auto kern, kernTables = face.validateClassicKern()
+    checkTables(face, kern, kernTables)
+
+    // FreeType falls back to the face units and scale on a non-PFR font.
+    auto metrics, outline, units, sx, sy = face.pfrMetrics()
+    assert metrics != 0 and outline > 0 and units == outline and sx > 0 and sy > 0
+    auto pair, vector = face.pfrKerning(1, 2)
+    assert pair == 0
+    auto advance, width = face.pfrAdvance(1)
+    assert advance != 0
+
+    auto compressed = Buffer()
+    array<int> stream = [120,156,171,200,73,204,75,103,72,203,207,43,1,0,21,47,3,210]
+    assert compressed.resize(stream.length)
+    for i in range(stream.length)
+        assert compressed.setByte(i, stream[i])
+    end
+    auto out = Buffer()
+    assert out.resize(10)
+    auto ok, written = face.gzipUncompressInto(compressed.toBytes(), out)
+    assert ok == 0 and written == c_ulong(10) and out.toBytes() == b"xlang\0font"
+    assert out.resize(4)
+    auto small, count = face.gzipUncompressInto(compressed.toBytes(), out)
+    assert small != 0 and count == c_ulong(0)
+    auto invalid, empty = face.gzipUncompressInto(b"bad", out)
+    assert invalid != 0 and empty == c_ulong(0)
+    face.close()
+    if selected == 0 then assert gsub[0].data.length > 0 end
+    bool closed = false
+    try
+        face.validateOpenType()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("FreeType table validation and compression ok")
+end

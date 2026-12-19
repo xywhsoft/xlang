@@ -1,0 +1,150 @@
+extern "xl_ft_list_new" @header("freetype_list_abi.h") @no_raise func _listNew() as point
+extern "xl_ft_list_delete" @header("freetype_list_abi.h") @no_raise func _listDelete(point list)
+extern "xl_ft_node_new" @header("freetype_list_abi.h") @no_raise func _nodeNew(point data) as point
+extern "xl_ft_node_retain" @header("freetype_list_abi.h") @no_raise func _nodeRetain(point node)
+extern "xl_ft_node_release" @header("freetype_list_abi.h") @no_raise func _nodeRelease(point node)
+extern "xl_ft_node_data" @header("freetype_list_abi.h") @no_raise func _nodeData(point node) as point
+extern "xl_ft_node_linked" @header("freetype_list_abi.h") @no_raise func _nodeLinked(point node) as c_int
+extern "xl_ft_node_neighbor" @header("freetype_list_abi.h") @no_raise func _nodeNeighbor(point node, c_int forward) as point
+extern "xl_ft_list_end" @header("freetype_list_abi.h") @no_raise func _listEnd(point list, c_int tail) as point
+extern "xl_ft_list_find" @header("freetype_list_abi.h") @no_raise func _listFind(point list, point data) as point
+extern "xl_ft_list_add" @header("freetype_list_abi.h") @no_raise func _listAdd(point list, point node, c_int front) as c_int
+extern "xl_ft_list_remove" @header("freetype_list_abi.h") @no_raise func _listRemove(point list, point node) as c_int
+extern "xl_ft_list_up" @header("freetype_list_abi.h") @no_raise func _listUp(point list, point node) as c_int
+
+typedef _ListIterator = func(point) as c_int
+export typedef ListVisitor = func(ListNode) as c_int
+export typedef ListDestructor = func(point)
+extern "xl_ft_list_iterate" @header("freetype_list_abi.h") @c_sync_callback(1,-1,1,"last") func _listIterate(point list, _ListIterator visit) as c_int
+extern "xl_ft_list_clear" @header("freetype_list_abi.h") @c_sync_callback(1,-1,0,"last") func _listClear(point list, ListDestructor? dispose)
+
+class _ExistingNode
+    point handle
+end
+
+func wrapNode(point link) as ListNode
+    auto existing = _ExistingNode()
+    existing.handle = link
+    return ListNode(existing)
+end
+
+func optionalNode(point link) as ListNode?
+    if link == null then return null end
+    return wrapNode(link)
+end
+
+export class ListNode
+    private point handle
+
+    create(point data=null)
+        self.handle = _nodeNew(data)
+        if self.handle == null then throw RuntimeError "Unable to allocate FreeType list node" end
+    end
+
+    create(_ExistingNode existing)
+        self.handle = existing.handle
+        _nodeRetain(self.handle)
+    end
+
+    destroy()
+        _nodeRelease(self.handle)
+    end
+
+    func address() as point
+        return self.handle
+    end
+
+    func data() as point
+        return _nodeData(self.handle)
+    end
+
+    func linked() as bool
+        return _nodeLinked(self.handle) != 0
+    end
+
+    func previous() as ListNode?
+        return optionalNode(_nodeNeighbor(self.handle, 0))
+    end
+
+    func next() as ListNode?
+        return optionalNode(_nodeNeighbor(self.handle, 1))
+    end
+end
+
+export class NativeList
+    private point handle
+    private bool busy
+
+    create()
+        self.handle = _listNew()
+        if self.handle == null then throw RuntimeError "Unable to allocate FreeType list" end
+    end
+
+    destroy()
+        _listDelete(self.handle)
+    end
+
+    func close()
+        if self.busy then throw RuntimeError "Cannot close a FreeType list in its callback" end
+        point old = self.handle
+        self.handle = null
+        _listDelete(old)
+    end
+
+    private func checked() as point
+        if self.busy then throw RuntimeError "Cannot reenter a FreeType list callback" end
+        if self.handle == null then throw RuntimeError "FreeType list is closed" end
+        return self.handle
+    end
+
+    func head() as ListNode?
+        return optionalNode(_listEnd(self.checked(), 0))
+    end
+
+    func tail() as ListNode?
+        return optionalNode(_listEnd(self.checked(), 1))
+    end
+
+    func find(point data) as ListNode?
+        return optionalNode(_listFind(self.checked(), data))
+    end
+
+    func add(ListNode node)
+        if _listAdd(self.checked(), node.address(), 0) == 0 then throw ValueError "Node is already linked" end
+    end
+
+    func insert(ListNode node)
+        if _listAdd(self.checked(), node.address(), 1) == 0 then throw ValueError "Node is already linked" end
+    end
+
+    func remove(ListNode node) as bool
+        return _listRemove(self.checked(), node.address()) != 0
+    end
+
+    func moveToFront(ListNode node) as bool
+        return _listUp(self.checked(), node.address()) != 0
+    end
+
+    func iterate(ListVisitor visitor) as c_int
+        point handle = self.checked()
+        _ListIterator callback = func(point link) as c_int
+            return visitor(wrapNode(link))
+        end
+        self.busy = true
+        try
+            return _listIterate(handle, callback)
+        finally
+            self.busy = false
+        end
+    end
+
+    func clear(ListDestructor? dispose=null)
+        point handle = self.checked()
+        self.busy = true
+        try
+            _listClear(handle, dispose)
+        finally
+            self.busy = false
+        end
+    end
+end

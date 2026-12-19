@@ -1,0 +1,41 @@
+import freetype
+
+func main(...)
+    auto file = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto opened, owner = freetype.Library.open()
+    if opened != 0 or owner == null then throw RuntimeError "Missing FreeType owner" end
+    auto versionStatus, version = owner.interpreterVersion()
+    assert versionStatus == 0 and version > 0
+    assert owner.setInterpreterVersion(version) == 0
+    assert owner.setInterpreterVersion(123456) != 0
+    auto faceStatus, face = owner.openFace(file)
+    if faceStatus != 0 or face == null then throw RuntimeError "Cannot load test font" end
+    assert face.setRandomSeed(123) == 0 and face.resetRandomSeed() == 0
+    assert face.setNoStemDarkening(true) == 0 and face.resetStemDarkening() == 0
+    owner.close()
+    face.close()
+
+    auto status, library = freetype.nativeNewLibrary()
+    if status != 0 or library == null then throw RuntimeError "Cannot create module host" end
+    assert freetype.nativeGetModule(library, "truetype") == null
+    freetype.nativeAddDefaultModules(library)
+    freetype.nativeSetDefaultProperties(library)
+    assert freetype.nativeReferenceLibrary(library) == 0
+    assert freetype.nativeDoneLibrary(library) == 0
+    auto modulePtr = freetype.nativeGetModule(library, "truetype")
+    assert modulePtr != null and freetype.nativeGetModule(library, "unknown") == null
+    auto renderer = freetype.nativeGetRenderer(library, freetype.FT_GLYPH_FORMAT_OUTLINE)
+    assert renderer != null and freetype.nativeSetRenderer(library, renderer) == 0
+    auto bad, missing = freetype.nativeNewFace(library, file + ".missing")
+    assert bad != 0 and missing == null
+    auto loaded, raw = freetype.nativeNewFace(library, file)
+    assert loaded == 0 and raw != null
+    assert freetype.nativeReferenceFace(raw) == 0
+    assert freetype.nativeDoneFace(raw) == 0
+    assert freetype.nativeAttachFile(raw, file + ".missing") != 0
+    assert freetype.nativeDoneFace(raw) == 0
+    assert freetype.nativeRemoveModule(library, modulePtr) == 0
+    assert freetype.nativeGetModule(library, "truetype") == null
+    assert freetype.nativeDoneLibrary(library) == 0
+    println("FreeType modules and properties ok")
+end

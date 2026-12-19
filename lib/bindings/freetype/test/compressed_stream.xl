@@ -1,0 +1,47 @@
+import freetype
+
+func encoded(array<int> values) as bytes
+    auto data = Buffer()
+    assert data.resize(values.length)
+    for i in range(values.length)
+        assert data.setByte(i, values[i])
+    end
+    return data.toBytes()
+end
+
+func verify(c_int status, freetype.CompressedStream? stream)
+    if status != 0 or stream == null then throw RuntimeError "Cannot open compressed stream" end
+    assert stream.sizeHint() >= c_ulong(10)
+    auto target = Buffer()
+    assert target.resize(4)
+    assert stream.readInto(c_ulong(6), target) == c_ulong(4) and target.toBytes() == b"font"
+    assert stream.readInto(c_ulong(0), target) == c_ulong(4) and target.toBytes() == b"xlan"
+    assert target.resize(10)
+    assert stream.readInto(c_ulong(0), target) == c_ulong(10) and target.toBytes() == b"xlang\0font"
+    assert stream.readInto(c_ulong(10), target) == c_ulong(0)
+    stream.close()
+    stream.close()
+    bool closed = false
+    try
+        stream.readInto(c_ulong(0), target)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+end
+
+func main(...)
+    auto gz, gzip = freetype.CompressedStream.openGzip(encoded([31,139,8,0,0,0,0,0,2,10,171,200,73,204,75,103,72,203,207,43,1,0,27,160,170,159,10,0,0,0]))
+    verify(gz, gzip)
+    auto bz, bzip = freetype.CompressedStream.openBzip2(encoded([66,90,104,57,49,65,89,38,83,89,37,161,1,234,0,0,4,193,128,64,0,33,133,132,64,32,0,49,6,76,65,13,25,50,105,197,19,102,120,187,146,41,194,132,129,45,8,15,80]))
+    verify(bz, bzip)
+    auto z, lzw = freetype.CompressedStream.openLZW(encoded([31,157,144,120,216,132,113,115,6,128,153,55,110,232,0]))
+    verify(z, lzw)
+    auto bad, rejected = freetype.CompressedStream.openGzip(b"bad")
+    assert bad != 0 and rejected == null
+    auto empty, absent = freetype.CompressedStream.openBzip2(b"")
+    assert empty != 0 and absent == null
+    auto raw, invalid = freetype.CompressedStream.openLZW(b"raw")
+    assert raw != 0 and invalid == null
+    println("FreeType compressed streams ok")
+end

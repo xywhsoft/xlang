@@ -594,6 +594,69 @@ export class Face
         return GlyphMetrics(_glyphMetrics(_nativeFace(self.checked())))
     end
 
+    func setRandomSeed(c_int value) as c_int
+        return _setRandomSeed(_nativeFace(self.checked()), value, 0)
+    end
+
+    func resetRandomSeed() as c_int
+        return _setRandomSeed(_nativeFace(self.checked()), 0, 1)
+    end
+
+    func setNoStemDarkening(bool disabled) as c_int
+        return _setDarkening(_nativeFace(self.checked()), c_int(int(disabled)), 0)
+    end
+
+    func resetStemDarkening() as c_int
+        return _setDarkening(_nativeFace(self.checked()), 0, 1)
+    end
+
+    func validateOpenType(c_uint flags=FT_VALIDATE_OT) as (c_int,array<ValidatedTable>)
+        return validatedTables(_nativeFace(self.checked()), 0, flags)
+    end
+
+    func validateTrueTypeGX(c_uint flags=FT_VALIDATE_GX) as (c_int,array<ValidatedTable>)
+        return validatedTables(_nativeFace(self.checked()), 1, flags)
+    end
+
+    func validateClassicKern(c_uint flags=FT_VALIDATE_CKERN) as (c_int,array<ValidatedTable>)
+        return validatedTables(_nativeFace(self.checked()), 2, flags)
+    end
+
+    func gzipUncompressInto(bytes source, Buffer output) as (c_int,c_ulong)
+        return _uncompress(_nativeFace(self.checked()), source, output)
+    end
+
+    func pfrMetrics() as (c_int,c_uint,c_uint,c_long,c_long)
+        if not self.hasActiveSize() then throw RuntimeError "PFR metrics need an active size" end
+        return _pfrMetrics(_nativeFace(self.checked()))
+    end
+
+    func pfrKerning(c_uint left, c_uint right) as (c_int,GlyphVector)
+        return _pfrKerning(_nativeFace(self.checked()), left, right)
+    end
+
+    func pfrAdvance(c_uint glyph) as (c_int,c_long)
+        return _pfrAdvance(_nativeFace(self.checked()), glyph)
+    end
+
+    func emboldenGlyph()
+        if not self.hasActiveSize() then throw RuntimeError "Glyph emboldening needs an active size" end
+        _emboldenGlyph(_slot(_nativeFace(self.checked())))
+    end
+
+    func adjustGlyphWeight(c_long xDelta, c_long yDelta)
+        if not self.hasActiveSize() then throw RuntimeError "Glyph weight adjustment needs an active size" end
+        _adjustGlyphWeight(_slot(_nativeFace(self.checked())), xDelta, yDelta)
+    end
+
+    func obliqueGlyph()
+        _obliqueGlyph(_slot(_nativeFace(self.checked())))
+    end
+
+    func slantGlyph(c_long xSlant, c_long ySlant)
+        _slantGlyph(_slot(_nativeFace(self.checked())), xSlant, ySlant)
+    end
+
     func glyphSlot() as GlyphSlotInfo
         return GlyphSlotInfo(_slot(_nativeFace(self.checked())))
     end

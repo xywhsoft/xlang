@@ -578,3 +578,86 @@ Run `xl run examples/sizes.xl` with `XLANG_METRICS_FIXTURE` set as above.
 and FreeType and pass `metrics_fixture.ttf` and `metadata_win.fnt` in
 that order. The witness tests allocation failures during size creation
 and checks that deleting a face releases its remaining sizes.
+
+## Synthetic styles and font validation
+
+Run `examples/synthesis.xl` with `XLANG_FONT_FIXTURE` pointing to
+`resources/font_fixture.ttf`. Load the original glyph before each variant.
+`emboldenGlyph()` and `obliqueGlyph()` use the default strengths.
+`adjustGlyphWeight(x, y)` takes 16.16 fractions of an em. `slantGlyph(x, y)`
+takes fixed-point slants. Weight adjustment can change advance and metrics.
+These mutate the current glyph slot. Oblique and slant apply to outlines.
+
+`Face.validateOpenType(flags)`, `validateTrueTypeGX(flags)` and
+`validateClassicKern(flags)` return the original FreeType status plus an
+array of independent `ValidatedTable` snapshots. Each carries a numeric
+SFNT tag and bytes. The binding frees the validator allocations even if
+copying throws. A validator missing from the native build can return
+`FT_Err_Unimplemented_Feature`. Check status before interpreting an empty
+array. The OpenType API can validate MATH without returning its bytes.
+
+`pfrMetrics()` returns status, outline resolution, metrics resolution and
+two scales. Non-PFR fonts supply fallback metrics with a nonzero status.
+`pfrKerning(left, right)` and `pfrAdvance(index)` use native glyph indexes.
+For a PFR font, advances and kerning use **metrics units**. Convert a short
+horizontal run with `freetype.mulFix(total, sx)` to get 26.6 pixel units.
+The generic unscaled kerning call instead uses **outline units**. For a
+missing character, `charIndex` returns 0. Its PFR advance reports an error,
+while a missing kerning pair yields a zero adjustment.
+
+Set `XLANG_PFR_FIXTURE` to the absolute path of `test/fixtures/spacing.pfr`
+and run `examples/label_spacing.xl`. At 32 pixels, the AV label takes 41
+pixels before kerning and 38 pixels afterwards. The font contains three
+original polygonal glyphs (A, V and Greek capital delta). Regenerate it with
+`python test/build_pfr_fixture.py`. The font uses 1024 outline and 2048
+metrics units per em. The example measures short left-to-right labels.
+It does not shape complex scripts or measure the ink bounding box.
+`test/pfr.xl` also checks file and memory loading, asymmetric pixel scales,
+positive and negative pairs, rasterization, truncated input and access after
+close.
+
+## Compressed input
+
+`Face.gzipUncompressInto(source, output)` uses the active face allocator
+for zlib decompression. Pre-size the output Buffer. Check the returned status
+before reading the byte count. For compressed font streams use
+`CompressedStream.openGzip`, `openBzip2` or `openLZW`. These retain their own
+copy of the source. Read with `readInto(offset, output)` and use its actual
+byte count. A zero count can indicate EOF or a codec read failure.
+`sizeHint()` may be an upper bound. Close the stream after use.
+
+## Lists and native callbacks
+
+`NativeList` wraps the FreeType intrusive list. A `ListNode` holds borrowed
+user data and can belong to one list at a time. Use `add` for the tail and
+`insert` for the head. Removing a node detaches it for reuse. Use `find`
+to compare data addresses. Retained nodes survive list closure. Keep the
+payload alive for as long as any consumer uses its pointer.
+`iterate(visitor)` stops on a nonzero return. `clear(dispose)` finalizes nodes
+with an optional synchronous payload callback. Callback exceptions propagate
+and reentering the same list is rejected. Closing the list releases its
+references without destroying borrowed payloads. See `test/list.xl`.
+
+## Library properties and host integration
+
+Use `Library.interpreterVersion()` and `setInterpreterVersion(value)` to
+query and select the TrueType interpreter. Faces can set or reset a random
+seed and the no-stem-darkening override. See `test/modules.xl`.
+
+`src/native.xl` also provides low-level module and renderer access for
+hosts that own all their C handles. `nativeNewLibrary()` uses a default
+allocator unless given a live FT_Memory. Install default modules explicitly.
+Pair each native reference with a corresponding `nativeDoneFace` or
+`nativeDoneLibrary`. Use only raw handles in this API. Keep module classes,
+allocator records, callback code and configuration pointers valid until
+FreeType has finished using them. A raw C file path follows the platform
+encoding. Prefer managed faces for Unicode paths on Windows. Raw properties
+require storage of the exact native type. The legacy bitmap initializer
+expects a writable FT_Bitmap. Logging and tracing are process-wide and
+depend on build options. Debug and logging hooks require native functions
+with the upstream calling convention. Never pass xlang closures directly.
+
+Run `tools/check_freetype_api.py --package-root <root> --receipt <json>`
+to inventory the SDK exports, C bridge imports, xlang declarations and
+inline adapters. Use `tools/check_native_extlib.py freetype` for runtime
+regression tests. Symbol references alone do not prove runtime behavior.
