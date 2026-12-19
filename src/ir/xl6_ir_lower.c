@@ -2985,6 +2985,9 @@ static int xl6IrLowerIntrinsicCheckedIntegerConvert(
     /* The checked conversion has frozen the physical source ABI (including
      * var). A branch's semantic narrowing must not silently replace that
      * operand with a scalar while retaining the dynamic conversion opcode. */
+    /* A computed operand may protect a borrowed value while being lowered.
+     * Include that owner in both the conversion and its success cleanup. */
+    firstOwner = ctx->evaluationOwnerCount;
     operand = xl6IrLowerNamePhysicalStorageValue(ctx, id, sourceId, source);
     if ( operand == XL6_IR_VALUE_INVALID ) return 1;
     firstOwner = ctx->evaluationOwnerCount;

@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <__xl_runtime/xrt_decl.h>
 #include <__xl_runtime/xruntime_decl.h>
 static xatomic64 count;
 static const char* originalText;

@@ -151,3 +151,32 @@ end
 checkMixed(true)
 checkMixed(false)
 assert released() == 13
+
+extern "c_owned_number" @no_raise func nativeNumber() as point
+
+// A checked conversion must release the temporary behind the borrowed
+// string view, including when conversion raises before the next statement.
+func numericText(bool present) as cstring?
+    if present then return cstring.take(nativeNumber(),nativeFree) end
+    return null
+end
+func checkConversion()
+    int before = released()
+    assert int(numericText(true) ?? "0") == 42
+    assert released() == before + 1
+    assert int(numericText(false) ?? "7") == 7
+    assert released() == before + 1
+    bool failed = false
+    try
+        int bad = int(factory(true) ?? "0")
+    catch ValueError error
+        failed = true
+    end
+    assert failed and released() == before + 2
+end
+checkConversion()
+func checkAfterConversion()
+    assert int("42") == 42
+end
+checkAfterConversion()
+assert released() == 15
