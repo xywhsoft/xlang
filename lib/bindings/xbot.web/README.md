@@ -42,6 +42,14 @@ await expect(page).toHaveTitle("Shopping cart")
 
 以上相对地址依赖运行器配置的 `baseURL`，独立脚本请传完整 URL。`await page.url()` 读取包括片段的当前地址，`waitForURL` 等待精确地址，支持页内锚点与 History API。
 
+## 页面脚本
+
+用 `await page.evaluate("document.title")` 求值固定表达式。需要传入动态数据时用 `evaluateFunction`，函数声明和可序列化参数分开发送。函数在主页面环境运行，支持等待 Promise，返回按值序列化的结果。
+
+```xlang
+var result = await page.evaluateFunction("async arg => document.title.includes(arg.term)", {"term":"购物车"})
+```
+
 ## 定位与断言
 
 ```xlang

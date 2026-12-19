@@ -13,6 +13,17 @@ async func verify()
         <button disabled>Blocked</button></section><div id="host"></div>
         <script>document.getElementById("host").attachShadow({mode:"open"}).innerHTML='<b data-testid="note">Ready</b>'</script>`
         await page.goto("data:text/html;base64," + codec.base64Encode(encoding.encodeUtf8(html)))
+        string quoted = `中文 "data" 'value'`
+        var result = await page.evaluateFunction("async data => ({value:data.items[0], count:document.querySelectorAll('li').length})",
+            {"items":[quoted]})
+        assert result["value"] == quoted and result["count"] == 2
+        bool failed = false
+        try
+            var ignored = await page.evaluateFunction("() => { throw Error('test') }", null)
+        catch error
+            failed = string.contains(error.message, "JavaScript")
+        end
+        assert failed
         auto fruits = page.locator("ul").locator("li")
         auto orange = fruits.filter("Orange").getByRole("button", "Save")
         await expect(fruits).toHaveCount(2)

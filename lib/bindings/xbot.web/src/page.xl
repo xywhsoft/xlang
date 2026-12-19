@@ -167,6 +167,34 @@ export class Page
         return reply["result"]["value"]
     end
 
+    // Keep data and executable code separate. Retain the main world's global
+    // object only for this call, including asynchronous function results.
+    async func evaluateFunction(string declaration, var argument, int timeoutMs = -1) as var
+        self.requireOpen()
+        int deadline = int(time.monotonic()) + self.scope.remaining(timeoutMs, self.scope.actionMs)
+        self.scope.record("evaluateFunction")
+        var global = await self.session.send("Runtime.evaluate", {"expression":"globalThis"}, timeLeft(deadline))
+        if global["result"]["objectId"] == null then throw RuntimeError "JavaScript: main world unavailable" end
+        string id = string(global["result"]["objectId"])
+        try
+            var result = await self.session.send("Runtime.callFunctionOn", {"objectId":id,
+                "functionDeclaration":declaration,"arguments":[{"value":argument}],
+                "awaitPromise":true,"returnByValue":true}, timeLeft(deadline))
+            if result["exceptionDetails"] != null then
+                var details = result["exceptionDetails"]
+                throw RuntimeError "JavaScript: " + string(details["text"]) + " at " + string(details["lineNumber"])
+            end
+            return result["result"]["value"]
+        finally
+            try
+                var released = await self.session.send("Runtime.releaseObject", {"objectId":id}, 1000)
+            catch error
+                // Navigation may have destroyed the whole world already.
+                self.scope.record("releaseError", "JavaScript object unavailable")
+            end
+        end
+    end
+
     async func title() as string
         var value = await self.evaluate("document.title")
         return string(value)
