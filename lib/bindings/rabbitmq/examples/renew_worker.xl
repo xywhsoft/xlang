@@ -1,0 +1,21 @@
+import rabbitmq
+
+// Renew before taking more work. Leave queued jobs untouched if renewal fails.
+func pendingAfterRenewal(rabbitmq.Connection db, bytes token, string queue) as int
+    db.updateSecret(token, "scheduled renewal")
+    return int(db.declareQueue(queue, true).messageCount)
+end
+
+func main(...)
+    int port = int(env.get("XLANG_RABBIT_UPDATE_PORT") ?? "0")
+    if port == 0 then throw ValueError "Run via test/update_peer.py worker" end
+    auto worker = rabbitmq.connect("127.0.0.1", port, "fixture", "fixture")
+    try
+        int pending = pendingAfterRenewal(worker, b"example", "jobs")
+        println("Worker renewed, " + string(pending) + " jobs pending")
+        worker.shutdown()
+    catch RuntimeError err
+        worker.close()
+        throw
+    end
+end

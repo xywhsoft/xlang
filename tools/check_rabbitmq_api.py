@@ -84,6 +84,8 @@ def verify(root, headers, compiler):
     imported = symbols(bridge, windows, True)
     if imported - declared - DATA or len(imported & declared) < 104:
         raise ValueError(f'Unexpected imports: {sorted(imported - declared - DATA)}, missing: {sorted(declared - imported)}')
+    if 'test/update_secret.xl' in meta['coverage']['tests'] and 'amqp_connection_update_secret' not in imported:
+        raise ValueError('Missing RabbitMQ connection update RPC')
     _, constants, _, layouts = generate(sdk / 'framing.h')
     if (package / 'src/wire_constants.xl').read_text(encoding='utf-8') != constants:
         raise ValueError('Staged method IDs differ from the SDK')

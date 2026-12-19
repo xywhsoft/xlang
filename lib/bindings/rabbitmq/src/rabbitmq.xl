@@ -179,6 +179,18 @@ export class Channel
         if status != 0 then throw RuntimeError _fieldError(status) end
     end
 
+    protected func primaryFailure() as Failure?
+        return _terminalFailure(self.present(), true)
+    end
+
+    protected func refreshPrimary(bytes secret, string reason)
+        _text(reason)
+        point conn = self.present()
+        c_int status = _updateSecret(conn, secret, reason)
+        if status < 0 then throw ValueError "RabbitMQ update exceeds the reason or frame size limit" end
+        if status == 0 then throw RuntimeError _connectionError(conn) end
+    end
+
     protected func borrowedSocket() as int
         return int(_connectionSocket(self.checked()))
     end
@@ -541,6 +553,15 @@ export class Connection extends Channel
 
     func setRpcTimeout(int milliseconds)
         self.changeRpcTimeout(milliseconds)
+    end
+
+    func connectionFailure() as Failure?
+        return self.primaryFailure()
+    end
+
+    // A connection-level RPC, independent of the default channel.
+    func updateSecret(bytes newSecret, string reason = "")
+        self.refreshPrimary(newSecret, reason)
     end
 
     func socketDescriptor() as int

@@ -71,7 +71,7 @@ export const c_uint AMQP_VERSION = 1179905
 export const string AMQP_VERSION_STRING = "0.18.1"
 export const string AMQP_DEFAULT_VHOST = "/"
 
-extern "xl_rabbit_failure" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(1,2,3,4,5,6) @c_output_view(6,"bytes") func _failure(point channel) as (c_int,c_int,c_uint,c_ushort,c_uint,bytes)
+extern "xl_rabbit_failure_for" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(2,3,4,5,6,7) @c_output_view(7,"bytes") func _failure(point channel, c_int connectionOnly) as (c_int,c_int,c_uint,c_ushort,c_uint,bytes)
 
 export class Failure
     c_int responseType
@@ -82,8 +82,8 @@ export class Failure
     bytes replyText
 end
 
-func _terminalFailure(point channel) as Failure?
-    auto kind, status, closed, code, method, text = _failure(channel)
+func _terminalFailure(point channel, bool connectionOnly = false) as Failure?
+    auto kind, status, closed, code, method, text = _failure(channel, c_int(connectionOnly))
     if kind == AMQP_RESPONSE_NONE then return null end
     auto failure = Failure()
     failure.responseType = kind

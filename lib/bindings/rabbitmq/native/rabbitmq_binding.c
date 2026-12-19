@@ -220,17 +220,23 @@ static void remember_close(RabbitFailure *failure, uint32_t method, uint16_t cod
     if (failure->length) memcpy(failure->text, text.bytes, failure->length);
 }
 
-API void xl_rabbit_failure(void *handle, int *response, int *library_error, unsigned int *close_method,
+API void xl_rabbit_failure_for(void *handle, int connection_only, int *response, int *library_error, unsigned int *close_method,
                           unsigned short *reply_code, unsigned int *failed_method, xbytesview *text)
 {
     RabbitChannel *channel = handle;
-    const RabbitFailure *failure = channel->failure.response ? &channel->failure : &channel->client->failure;
+    const RabbitFailure *failure = !connection_only && channel->failure.response ? &channel->failure : &channel->client->failure;
     *library_error = failure->library_error;
     *close_method = failure->close_method;
     *reply_code = failure->reply_code;
     *failed_method = failure->failed_method;
     *text = (xbytesview){failure->text, failure->length};
     *response = failure->response;
+}
+
+API void xl_rabbit_failure(void *handle, int *response, int *library_error, unsigned int *close_method,
+                          unsigned short *reply_code, unsigned int *failed_method, xbytesview *text)
+{
+    xl_rabbit_failure_for(handle, 0, response, library_error, close_method, reply_code, failed_method, text);
 }
 
 static int transport_error(RabbitConnection *client, int status)
@@ -681,6 +687,23 @@ API int xl_rabbit_set_rpc_timeout(void *handle, int milliseconds)
     RabbitChannel *channel = handle;
     struct timeval timeout = timeout_value(milliseconds);
     return amqp_set_rpc_timeout(channel->client->connection, milliseconds < 0 ? NULL : &timeout);
+}
+
+API int xl_rabbit_update_secret(void *handle, const char *data, size_t length, const char *reason)
+{
+    RabbitConnection *client = ((RabbitChannel *)handle)->client;
+    if (!client->connection) return 0;
+    size_t why = strlen(reason);
+    /* Method frames cannot be split. Header + end, method id and both string prefixes. */
+    const size_t overhead = 8 + 4 + 4 + 1;
+    size_t limit = (size_t)amqp_get_frame_max(client->connection);
+    if (why > 255 || limit < overhead + why || length > limit - overhead - why) return -1;
+    if (!drain_pending(client)) return 0;
+    amqp_bytes_t secret = {length, (void *)(length ? data : "")};
+    amqp_maybe_release_buffers(client->connection);
+    amqp_connection_update_secret(client->connection, 0, secret, amqp_cstring_bytes(reason));
+    if (!report(client, NULL, amqp_get_rpc_reply(client->connection))) return 0;
+    return drain_pending(client);
 }
 
 API void *xl_rabbit_protocol_native(void *handle)

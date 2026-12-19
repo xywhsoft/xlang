@@ -13,6 +13,7 @@ extern "xl_rabbit_connection_limits" @header("rabbitmq_connection_abi.h") @no_ra
 extern "xl_rabbit_connection_properties" @header("rabbitmq_connection_abi.h") @no_raise @c_outputs(-1,2) func _connectionProperties(point channel, c_int server) as (c_int,point)
 extern "xl_rabbit_connection_timeouts" @header("rabbitmq_connection_abi.h") @no_raise @c_outputs(1,2) func _connectionTimeouts(point channel) as (c_int,c_int)
 extern "xl_rabbit_set_rpc_timeout" @header("rabbitmq_connection_abi.h") @no_raise func _setRpcTimeout(point channel, c_int milliseconds) as c_int
+extern "xl_rabbit_update_secret" @header("rabbitmq_connection_abi.h") @no_raise @c_span(1,"const char*","size_t") func _updateSecret(point channel, bytes data, string reason) as c_int
 extern "xl_rabbit_connection_socket" @header("rabbitmq_connection_abi.h") @no_raise func _connectionSocket(point channel) as c_int
 extern "xl_rabbit_shutdown" @header("rabbitmq_connection_abi.h") @no_raise func _shutdown(point channel, c_ushort replyCode) as c_int
 

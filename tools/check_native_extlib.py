@@ -353,6 +353,9 @@ def main():
             cases.update({'test/status.xl': 'RabbitMQ status and version ok',
                           'test/terminal_failure.xl': 'RabbitMQ terminal failure snapshots ok',
                           'examples/queue_health.xl': 'Queue created and removed, connection available'})
+        if 'test/update_secret.xl' in coverage:
+            cases.update({'test/update_secret.xl': 'RabbitMQ connection updates ok',
+                          'examples/renew_worker.xl': 'Worker renewed, 3 jobs pending'})
         if 'test/uri_tls.xl' in coverage:
             cases = {**cases, 'test/uri_tls.xl': 'RabbitMQ amqps URI and transport selection ok'}
     if args.name == 'jieba' and 'test/dictionary.xl' in metadata.get('coverage', {}).get('tests', []):
@@ -880,6 +883,8 @@ def main():
         test_fixtures.append(package / 'test/tls_native.c')
     if args.name == 'rabbitmq' and 'test/wire.xl' in cases:
         test_fixtures.append(package / 'test/wire_native.c')
+    if args.name == 'rabbitmq' and 'test/update_secret.xl' in cases:
+        test_fixtures.append(package / 'test/update_peer.py')
     if args.name == 'rabbitmq' and 'test/uri.xl' in cases:
         test_fixtures.append(package / 'test/uri_native.c')
     if args.name == 'rocksdb' and 'test/rocksdb_columns.xl' in cases:
@@ -1072,12 +1077,16 @@ def main():
                        if args.name == 'sciter' and case == 'test/window_unwind.xl' else {})
             if case == 'test/rocksdb_restart.xl':
                 interrupt_prepared_writer([cli, 'run', source], run_env, cli.parent, args.timeout)
-            jit_output = check_output([cli, 'run', source], run_env, cli.parent, expected, args.timeout,
+            prefix = []
+            if args.name == 'rabbitmq' and case in ('test/update_secret.xl', 'examples/renew_worker.xl'):
+                scenario = 'test' if case.startswith('test/') else 'worker'
+                prefix = [sys.executable, package / 'test/update_peer.py', scenario]
+            jit_output = check_output([*prefix, cli, 'run', source], run_env, cli.parent, expected, args.timeout,
                                       numeric_lines, **failure)
             run([cli, 'build', source, '-o', executable], run_env, cli.parent, timeout=args.timeout)
             if case == 'test/rocksdb_restart.xl':
                 interrupt_prepared_writer([executable], program_env, work, args.timeout)
-            aot_output = check_output([executable], program_env, work, expected, args.timeout,
+            aot_output = check_output([*prefix, executable], program_env, work, expected, args.timeout,
                                       numeric_lines, **failure)
             if jit_output != aot_output:
                 raise RuntimeError(f'{source} printed different JIT and standalone AOT output')

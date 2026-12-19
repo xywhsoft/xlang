@@ -12,6 +12,8 @@ void xl_rabbit_close(void *connection);
 int xl_rabbit_ready(void *channel);
 void xl_rabbit_failure(void *handle, int *response, int *library_error, unsigned int *close_method,
                       unsigned short *reply_code, unsigned int *failed_method, xbytesview *text);
+void xl_rabbit_failure_for(void *handle, int connection_only, int *response, int *library_error, unsigned int *close_method,
+                      unsigned short *reply_code, unsigned int *failed_method, xbytesview *text);
 const char *xl_rabbit_error(void *channel);
 const char *xl_rabbit_connection_error(void *connection);
 void *xl_rabbit_channel_open(void *connection, unsigned int requested);

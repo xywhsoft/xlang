@@ -34,6 +34,27 @@
 `TableReader(bytes, offset=0)` 持有输入副本，`nextTable()` 在末尾返回 `null`，读取失败保持 `offset()` 不变。
 已知记录边界时可用 `seek(offset)` 回读。解析用的内存池每次回收，已返回的嵌套字段可在下一次读取及 `close()` 后继续使用。
 
+## 在现有连接上更新凭据
+
+`Connection.updateSecret(bytes newSecret, string reason = "")` 在 0 号频道等待服务端确认。
+适用于支持 `connection.update-secret` 的认证后端。应用负责取得续期所需的数据，生产连接请使用已验证对端的 TLS。
+新值按二进制发送，允许空值和内含零字节。原因是最多 255 字节的文本，不允许内嵌零字节。两项长度再加 17 字节必须能放入协商的单个方法帧。
+越界抛出 `ValueError`，不会发送请求。服务端拒绝、连接中断或 RPC 超时会抛出 `RuntimeError`。未收到确认时请停止领取任务，重新建立连接并检查任务状态。
+
+`connectionFailure()` 在显式关闭前只复制整条连接的错误，没有错误时返回 `null`。即使默认频道之前已关闭，也可以执行上述操作。
+`terminalFailure()` 仍优先返回当前频道自己的错误。保留的快照在连接销毁后仍可读取。
+更新操作不会主动打印新值，记录日志时也应避免输出新值和未经检查的服务端回复。
+
+在包目录下运行以下命令，Python 会为每次运行在本机随机端口启动临时协议端。只使用固定的演示数据，不读取真实服务的连接参数。
+
+```sh
+python test/update_peer.py worker xl run examples/renew_worker.xl
+python test/update_peer.py test xl run test/update_secret.xl
+```
+
+[续期范例](examples/renew_worker.xl) 获得确认后被动查询任务队列，打印剩余任务数。
+[协议测试](test/update_secret.xl) 逐字节核对请求字段，覆盖长度边界、跨频道分派、拒绝、断线和超时。这些测试没有验证实际 OAuth 服务的续期策略。
+
 ## 连接选项与 TLS
 
 `connectWithOptions(host, port, user, password, options, vhost)` 接收 `ConnectionOptions`。
