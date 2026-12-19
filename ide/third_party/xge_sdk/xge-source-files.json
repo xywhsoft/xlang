@@ -5136,7 +5136,7 @@
     },
     {
       "path": "src/xge/core/xge_core.c",
-      "sha256": "2eec9e0b949669b6a176fe31f54b0fd61adc36f5957665232de28c42ba2e6a3a"
+      "sha256": "c3188e9c154699b63fdeeba6a9009704f4cbe6dcc3e5ff44b1e9d05a9995b3d0"
     },
     {
       "path": "src/xge/core/xge_data_lifetime.inl",
@@ -5196,7 +5196,7 @@
     },
     {
       "path": "src/xge/core/xge_transfer_internal.h",
-      "sha256": "3c2e7e0e544ee9e8a003c4d8810a6e16507fb9e6657f4f2d1b356db290da093c"
+      "sha256": "f064da2d4c92bef334696dad67d25097fb5523072979659a7b525f4dcdb32f5c"
     },
     {
       "path": "src/xge/core/xge_transfer_internal_api.h",
@@ -5656,7 +5656,7 @@
     },
     {
       "path": "src/xui/controls/xui_canvas.c",
-      "sha256": "24eeccb5a4d5cab0df70232394e970dd6201b2b142eeb1919ceab6ea24408758"
+      "sha256": "8819e72a2c8080b193725ad59c00954a0fcd0db860c228098b37e2bc936fd455"
     },
     {
       "path": "src/xui/controls/xui_carousel.c",
@@ -5784,11 +5784,11 @@
     },
     {
       "path": "src/xui/controls/xui_progress.c",
-      "sha256": "83ed4a9dcdde74f763773a9838fb466a2b216ee0cdd1ad6377d01467c811e786"
+      "sha256": "3f8f73f0a4416c6403a4106fdbccfa2b05767a69b1608bc16b293c9f9f3c2977"
     },
     {
       "path": "src/xui/controls/xui_property_grid.c",
-      "sha256": "3a90d674f4710c1a0477bfd8080c494152fe9941b4ad727f00df54ca629a545d"
+      "sha256": "0e6825ca63b3ffbb2353353709871fbf80ff8a4ac1fa648e6a74ab4dd6f4d268"
     },
     {
       "path": "src/xui/controls/xui_qrcode.c",
@@ -5908,7 +5908,7 @@
     },
     {
       "path": "src/xui/core/xui_assets.c",
-      "sha256": "811143b87de4170d9209638ecc4a9a25443e13307825d49033e186d062a15c1e"
+      "sha256": "986b4c8f5968233819558ce30b722928dfb8143607b8b584b876b457b8d3bc84"
     },
     {
       "path": "src/xui/core/xui_box.h",
@@ -5960,7 +5960,7 @@
     },
     {
       "path": "src/xui/core/xui_icon.c",
-      "sha256": "bbe8434698beee032077eefea86bb95420bc7f0474768d4fac2881a76297fba1"
+      "sha256": "74c5ce34056b99f81c95f74ba0758e02c9201c0a87d838abf9a43769b1be03eb"
     },
     {
       "path": "src/xui/core/xui_icon_picker.c",
@@ -5988,7 +5988,7 @@
     },
     {
       "path": "src/xui/core/xui_native_draw.h",
-      "sha256": "b9871f37a0babc5607984a2ba44c66246b766f41da7c055d5bbe46f647e23f80"
+      "sha256": "07afd633eca4d5a40967ef43dbd65ac048d558e1c3ac96cd8bad72cd405a0e5d"
     },
     {
       "path": "src/xui/core/xui_owned_manager.c",
@@ -6048,7 +6048,7 @@
     },
     {
       "path": "src/xui/core/xui_text_edit.c",
-      "sha256": "c13138879779b54da855f4e01aa4468a3c24310918d55163073b27f663e104fb"
+      "sha256": "e6bcbec544cd30135c5b54cf41a162ba92bba75718e68cb37c17fe67ef386de3"
     },
     {
       "path": "src/xui/core/xui_text_edit_accessible.inl",
@@ -6092,7 +6092,7 @@
     },
     {
       "path": "src/xui/core/xui_widget.c",
-      "sha256": "1529a9b332e8e7405f74872468bf24d5ce8a4a4fb5f571640049b7f2d2be5d5e"
+      "sha256": "3f90188cb5ecee8ef52c7a8307f3811dc67952f440f92492c5388bae3e42b08c"
     },
     {
       "path": "src/xui/core/xui_widget_callback_snapshot_internal.h",
@@ -6100,7 +6100,7 @@
     },
     {
       "path": "src/xui/core/xui_xge.c",
-      "sha256": "79eb5e52cc8095c1cafbce36eb9814c5a757c1ba0558b2e722dffb994d05eae9"
+      "sha256": "941a91cade96d0336226ab85719682abe3d20a182f60c8d24ec177600463f11a"
     },
     {
       "path": "src/xui/core/xui_xge_features.h",
@@ -6236,11 +6236,11 @@
     },
     {
       "path": "src/xui/document/xui_document_image_async.c",
-      "sha256": "4945d02d7ec505c34f37f04abea82ddfd413177ddb00dc3c0e4941e2be2b60e4"
+      "sha256": "029c9f5e9e27bf75f53f92998b0ff24fe37b912d20c35fcf0313f41d79e1a072"
     },
     {
       "path": "src/xui/document/xui_document_image_resource.c",
-      "sha256": "4c72651f4e8aded2cbc9225eb938a9e3c290a185c9ca2a33f57c9c5fb28e1008"
+      "sha256": "c2fa1c120642dbc1d1cca7c0772858d5da864ddf027c725dc59a247e5fee3bcc"
     },
     {
       "path": "src/xui/document/xui_document_image_resource_internal.h",
@@ -6264,7 +6264,7 @@
     },
     {
       "path": "src/xui/document/xui_document_layout.c",
-      "sha256": "ae0c43c24dd1134d95563dd227f7c50e9693b6a1e2ecddeb4ddc06e4050d5590"
+      "sha256": "a4e335cdb5debd7aa81aaf5fbe55f1ae6ffcb28d3a920f3dbf29f8b24f08aae1"
     },
     {
       "path": "src/xui/document/xui_document_layout_internal.h",
@@ -6328,7 +6328,7 @@
     },
     {
       "path": "src/xui/document/xui_document_renderer.c",
-      "sha256": "d6ca11ffce36404bda7204fa0e477b9b6d3acf9831ba660762fc1d39e26ef6a4"
+      "sha256": "aadcc11648f6adde73745b0587eed1fcaf1c77e1a3197171cbe9af3e42c2d1c4"
     },
     {
       "path": "src/xui/document/xui_document_schema.c",
@@ -6380,7 +6380,7 @@
     },
     {
       "path": "src/xui/document/xui_document_web_provider.c",
-      "sha256": "578409bf18653c8f50774f9c944944de28dd1fde8a3646f67ddc0c806a3c1b1b"
+      "sha256": "4272723c9ee3204058b8ea35cf54973df89283d2e6947b72850ff221686924fb"
     },
     {
       "path": "src/xui/document/xui_document_worker.h",
@@ -6491,6 +6491,6 @@
       "sha256": "a0c383e7874770289586706f49ef2136cd659c530a62e60003cbb405f6fa419d"
     }
   ],
-  "sourceManifestSha256": "a89ba0880777363aeca3856faf89072e768f63d09abd002abdddf9266a749a89",
+  "sourceManifestSha256": "2a276cfe98fd1556da1789dd898ad1ed3a75e97932d28373fb0232ac0d059dba",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }
