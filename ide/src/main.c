@@ -28,6 +28,7 @@ static int parseArguments(xide_app* app, int argc, char** argv)
         }
         if (!strcmp(argv[i], "--hidden")) app->hidden = 1;
         else if (!strcmp(argv[i],"--profile-smoke") && i+1<argc) app->profileSmoke=argv[++i];
+        else if (!strcmp(argv[i],"--xlpm-smoke") && i+1<argc) app->packageSmoke=argv[++i];
         else if (!strcmp(argv[i],"--debug-smoke")) app->debugSmoke=1;
         else if(!strcmp(argv[i],"--dpi-scale") && i+1<argc) { char* end; float scale=strtof(argv[++i],&end); if(*end || !isfinite(scale) || scale<0.5f || scale>8) return -1; app->dpiOverride=scale; }
         else if (!strcmp(argv[i], "--size") && i + 2 < argc) { char* end; long width=strtol(argv[++i],&end,10); if(*end || width<640 || width>7680) return -1; long height=strtol(argv[++i],&end,10); if(*end || height<480 || height>4320) return -1; app->viewportWidth=(int)width; app->viewportHeight=(int)height; app->windowSizeExplicit=1; }
@@ -75,6 +76,7 @@ static int parseArguments(xide_app* app, int argc, char** argv)
         } else return -1;
     }
     if ((app->hidden || app->screenshot) && app->maxFrames == 0) return -1;
+    if(app->packageSmoke && (!app->hidden || !app->maxFrames || !app->projectPath || !app->noSession || app->profileSmoke || app->debugSmoke || app->initialTask)) return -1;
     if(app->profileSmoke && (!app->hidden || !app->maxFrames || !app->initialFile || !app->noSession || app->debugSmoke)) return -1;
     if(app->debugSmoke && (!app->hidden || !app->maxFrames || !app->initialFile || !app->noSession)) return -1;
     if(app->workspacePath && app->projectPath) return -1;

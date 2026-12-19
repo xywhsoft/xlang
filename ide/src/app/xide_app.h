@@ -22,6 +22,7 @@ typedef struct xide_configuration_view xide_configuration_view;
 typedef struct xide_references_view xide_references_view;
 typedef struct xide_resource_view xide_resource_view;
 typedef struct xide_toolchain_view xide_toolchain_view;
+typedef struct xide_package_view xide_package_view;
 typedef struct xide_language_view xide_language_view;
 typedef struct xide_completion_view xide_completion_view;
 typedef struct xide_c_language_view xide_c_language_view;
@@ -98,6 +99,8 @@ typedef struct xide_app {
     xide_tasks* tasks; xide_task_view* taskView;
     struct xide_debug* debug;
     int debugSmoke;
+    xide_package_view* packageView;
+    const char* packageSmoke;
     struct xide_profile* profile;
     const char* profileSmoke;
     xide_main_toolbar* mainToolbar;

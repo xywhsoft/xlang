@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -155,6 +156,53 @@ func TestIdePreview(t *testing.T) {
 	atomic(c.Snapshot, read(c.Project))
 	c.run()
 }
+func TestAuthorConfirmation(t *testing.T) {
+	base := t.TempDir()
+	source := filepath.Join(base, "source")
+	archive := filepath.Join(base, "demo.xlpkg")
+	raw := fixture("demo.wave", "1.0.0")
+	unpack(source, unzip(raw, maxBytes))
+	pack := Options{Command: "pack", Arg: source, Out: archive, Dry: true, Preview: true}
+	pack.Expect = pack.run().(map[string]any)["sha256"].(string)
+	if exists(archive) {
+		t.Fatal("preview wrote an archive")
+	}
+	pack.Dry, pack.Preview = false, false
+	pack.run()
+	atomic(filepath.Join(source, "src/api.xl"), []byte("println(123)\n"))
+	rejects(t, "changed after preview", func() { pack.run() })
+	if !bytes.Equal(read(archive), raw) {
+		t.Fatal("pack replaced the confirmed archive")
+	}
+	t.Setenv("XLPM_TOKEN", "local-test-member")
+	calls := make(chan string, 4)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		payload, err := io.ReadAll(r.Body)
+		if err != nil || !bytes.Equal(payload, raw) || r.Method != "POST" ||
+			r.Header.Get("Authorization") != "Bearer local-test-member" {
+			t.Error("unexpected submission")
+		}
+		calls <- r.URL.RequestURI()
+		json.NewEncoder(w).Encode(Response{Message: "pending"})
+	}))
+	defer server.Close()
+	previous := origin
+	defer func() { origin = previous }()
+	origin = server.URL + "/"
+	publish := Options{Command: "publish", Arg: archive, Submit: true, Dry: true, Preview: true}
+	publish.Expect = publish.run().(map[string]any)["fingerprint"].(string)
+	publish.Dry, publish.Preview = false, false
+	atomic(archive, fixture("demo.wave", "1.0.1"))
+	rejects(t, "changed after preview", func() { publish.run() })
+	if len(calls) != 0 {
+		t.Fatal("posted an unconfirmed archive")
+	}
+	atomic(archive, raw)
+	if publish.run() != "pending" || len(calls) != 1 || <-calls != "/uploads?mode=submit" {
+		t.Fatal("expected one review request")
+	}
+}
+
 func TestInvalidArchives(t *testing.T) {
 	for _, path := range []string{"../bad", "a/../b", "a\\b", "/foo", "COM1.txt", "a/CON", "abc.", "D:/data"} {
 		if validPath(path) {

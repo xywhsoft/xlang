@@ -23,6 +23,7 @@
 #include "ui/references_view.h"
 #include "ui/resource_view.h"
 #include "ui/toolchain_view.h"
+#include "ui/package_view.h"
 #include "ui/language_view.h"
 #include "ui/font_view.h"
 #include "ui/settings_view.h"
@@ -38,11 +39,12 @@
 #include <stdlib.h>
 #include <string.h>
 enum requirement { WORKBENCH, FROM_SCRIPT, BUILT_TASK, WORKSPACE_VIEW, WORKSPACE, RECENT, IMPORT_VIEW, PROJECT, AVAILABLE_PROJECT, REFERENCES, RESOURCES, NEW_RESOURCE, ADD_FILE, REMOVE_FILE, RENAME_SELECTED_FILE, MIGRATE_PROJECT, PROPERTIES,
-    DOCUMENTS, DOCUMENT, NAMED_DOCUMENT, RENAME_DOCUMENT, DIRTY_DOCUMENTS, UNDO, REDO, WRITABLE_DOCUMENT, SELECTED_TEXT, WRITABLE_SELECTION, NONEMPTY_DOCUMENT, LINE_COMMENT, COMPLETION, SIGNATURE, GOTO_VIEW, BUILD, RUN, BUILD_FILE, TEST, STOP, INPUT, TASK_VIEW, FONT_VIEW, RECOVERY_VIEW, CHANGES_VIEW, TOOLCHAIN_VIEW, SAVED_CHECK, CURRENT_CHECK, CANCEL_CHECK, DEFINITION, TYPE_DEFINITION, IMPLEMENTATION, HOVER, SOURCE_DECLARATION, SOURCE_DOCUMENT, FIND_REFERENCES, WORKSPACE_SYMBOLS, CALL_HIERARCHY, TYPE_HIERARCHY };
+    DOCUMENTS, DOCUMENT, NAMED_DOCUMENT, RENAME_DOCUMENT, DIRTY_DOCUMENTS, UNDO, REDO, WRITABLE_DOCUMENT, SELECTED_TEXT, WRITABLE_SELECTION, NONEMPTY_DOCUMENT, LINE_COMMENT, COMPLETION, SIGNATURE, GOTO_VIEW, BUILD, RUN, BUILD_FILE, TEST, STOP, INPUT, TASK_VIEW, FONT_VIEW, RECOVERY_VIEW, CHANGES_VIEW, TOOLCHAIN_VIEW, PACKAGES_VIEW, SAVED_CHECK, CURRENT_CHECK, CANCEL_CHECK, DEFINITION, TYPE_DEFINITION, IMPLEMENTATION, HOVER, SOURCE_DECLARATION, SOURCE_DOCUMENT, FIND_REFERENCES, WORKSPACE_SYMBOLS, CALL_HIERARCHY, TYPE_HIERARCHY };
 enum check_kind { NO_CHECK, THEME_CHECK, LANGUAGE_CHECK, STARTUP_CHECK, GENERATED_CHECK, WINDOW_CHECK, LAYOUT_CHECK, FORM_CHECK, ANALYSIS_CHECK };
 typedef struct action_def { xide_action_info info; enum requirement need; enum check_kind check; int (*execute)(xide_app*,int); } action_def;
 static int fontAction(xide_app* a,int id) { return xideSettingsViewAction(a,id); }
 static int recoveryAction(xide_app* a,int id) { (void)id; return xideRecoveryViewOpen(a); }
+static int packageAction(xide_app* app,int id) { (void)id; return xidePackageOpen(app); }
 static int toolchainAction(xide_app* a,int id) { (void)id; return xideToolchainViewOpen(a); }
 static int resourceAction(xide_app* a,int id) { return id==XIDE_ACTION_NEW_RESOURCE ? xideResourceViewOpenNew(a) : xideResourceViewOpen(a); }
 static int referencesAction(xide_app* a,int id) { (void)id; return xideReferencesViewOpen(a); }
@@ -162,6 +164,7 @@ static const action_def definitions[]={
     A(XIDE_ACTION_IMPORT_LEGACY,"project.importLegacy","导入旧工作空间或项目…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,IMPORT_VIEW,NO_CHECK,importAction),
     W(XIDE_ACTION_CONFIGURATIONS,"project.configurations","构建、运行与测试配置…",AVAILABLE_PROJECT),
     W(XIDE_ACTION_APPLY_PROPERTIES,"project.applyProperties","应用项目属性",PROPERTIES),
+    A(XIDE_ACTION_PACKAGES,"project.packages","扩展库管理（xlpm）…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,PACKAGES_VIEW,NO_CHECK,packageAction),
     A(XIDE_ACTION_REFERENCES,"project.references","项目文件、资源与库引用…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,REFERENCES,NO_CHECK,referencesAction),
     A(XIDE_ACTION_RESOURCES,"project.resources","Windows 资源属性…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,RESOURCES,NO_CHECK,resourceAction),
     A(XIDE_ACTION_NEW_RESOURCE,"project.newResource","新建 Windows 资源配置…",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,NEW_RESOURCE,NO_CHECK,resourceAction),
@@ -274,7 +277,7 @@ static const action_def* definition(int id) { for(size_t i=0;i<xideActionCount()
 const xide_action_info* xideActionFind(int id) { const action_def* d=definition(id); return d ? &d->info : NULL; }
 const xide_action_info* xideActionNamed(const char* name) { if(name) for(size_t i=0;i<xideActionCount();++i) if(!strcmp(name,definitions[i].info.name)) return &definitions[i].info; return NULL; }
 int xideActionsHasOtherModal(xide_app* a)
-{ return a && (xideFormViewsHasModal(a) || xideSymbolRenameIsModal(a) || xideLanguageViewWorkspaceSymbolsIsOpen(a) || xideDialogIsOpen(xideHomeNewWindow(a)) || xideAssociationViewIsOpen(a) || xideSettingsViewIsOpen(a) || xideAboutViewIsOpen(a) || xideFileDialogBusy(a) || xideMessageBusy(a) || xideCatalogSourceIsOpen(a) || xideGotoViewIsOpen(a) || xideToolchainViewIsOpen(a) || xideResourceViewIsOpen(a) || xideImportViewIsOpen(a) || xideRenameViewIsOpen(a) || xideRenameViewHasPending(a) || xideTemplateViewIsOpen(a) || xideReferencesViewIsOpen(a) || xideConfigurationViewIsOpen(a) || xideFontViewIsOpen(a) || xideRecoveryViewIsOpen(a) || xideFileChangesViewIsOpen(a)); }
+{ return a && (xideFormViewsHasModal(a) || xideSymbolRenameIsModal(a) || xideLanguageViewWorkspaceSymbolsIsOpen(a) || xideDialogIsOpen(xideHomeNewWindow(a)) || xideAssociationViewIsOpen(a) || xideSettingsViewIsOpen(a) || xideAboutViewIsOpen(a) || xideFileDialogBusy(a) || xideMessageBusy(a) || xideCatalogSourceIsOpen(a) || xideGotoViewIsOpen(a) || xidePackageIsOpen(a) || xideToolchainViewIsOpen(a) || xideResourceViewIsOpen(a) || xideImportViewIsOpen(a) || xideRenameViewIsOpen(a) || xideRenameViewHasPending(a) || xideTemplateViewIsOpen(a) || xideReferencesViewIsOpen(a) || xideConfigurationViewIsOpen(a) || xideFontViewIsOpen(a) || xideRecoveryViewIsOpen(a) || xideFileChangesViewIsOpen(a)); }
 int xideActionsHasModal(xide_app* a)
 { return a && (xideUpdateIsModal(a) || xideActionsHasOtherModal(a)); }
 const char* xideActionLanguage(int id)
@@ -403,6 +406,7 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     case TASK_VIEW: state.enabled=a->taskView!=NULL; break;
     case FONT_VIEW: state.enabled=a->fontView!=NULL; break;
     case RECOVERY_VIEW: state.enabled=a->recoveryView!=NULL; break;
+    case PACKAGES_VIEW: state.enabled=xidePackageCanOpen(a); state.reason="请先选择已保存的项目，并等待构建或调试结束"; break;
     case TOOLCHAIN_VIEW: state.enabled=xideToolchainViewCanOpen(a); state.reason="请先选择编译器，或等待上次查询结束"; break;
     case SAVED_CHECK: state.enabled=xideLanguageViewCanCheck(a); state.reason="请选择保存后的 .xl 文档与编译器，并等待上次检查结束"; break;
     case CURRENT_CHECK: state.enabled=xideLanguageViewCanCheckCurrent(a); state.reason="请选择命名的 C/xlang 文档并配置相应语言服务，先处理外部冲突"; break;

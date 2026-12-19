@@ -18,6 +18,7 @@
 #include "ui/references_view.h"
 #include "ui/resource_view.h"
 #include "ui/toolchain_view.h"
+#include "ui/package_view.h"
 #include "ui/reading_state.h"
 #include "platform/path.h"
 #include <stdlib.h>
@@ -157,6 +158,7 @@ int xideUiFontInstall(xide_app* app,xui_font previous,xui_font replacement,int s
     if(result==XUI_OK) result=bind(app,xideHomeNewWindow(app),previous,replacement,&scan);
     if(result==XUI_OK) result=bind(app,xideReferencesViewWindow(app),previous,replacement,&scan);
     if(result==XUI_OK) result=bind(app,xideResourceViewWindow(app),previous,replacement,&scan);
+    if(result==XUI_OK) result=bind(app,xidePackageWindow(app),previous,replacement,&scan);
     if(result==XUI_OK) result=bind(app,xideToolchainViewWindow(app),previous,replacement,&scan);
     if(result==XUI_OK) result=bind(app,xideTemplateViewWindow(app),previous,replacement,&scan);
     if(result==XUI_OK) result=bind(app,xideImportViewWindow(app),previous,replacement,&scan);
@@ -221,6 +223,7 @@ static int applyFont(xide_app* app,const char* path,int size,xide_model_error* e
     if(retained) retained=retainScroll(app,xideAssociationViewWindow(app),&scroll);
     if(retained) retained=retainScroll(app,xideReferencesViewWindow(app),&scroll);
     if(retained) retained=retainScroll(app,xideResourceViewWindow(app),&scroll);
+    if(retained) retained=retainScroll(app,xidePackageWindow(app),&scroll);
     if(retained) retained=retainScroll(app,xideToolchainViewWindow(app),&scroll);
     if(retained) retained=retainScroll(app,xideTemplateViewWindow(app),&scroll);
     if(retained) retained=retainScroll(app,xideHomeNewWindow(app),&scroll);

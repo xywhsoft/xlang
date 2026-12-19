@@ -391,7 +391,7 @@ static int openMenu(xide_app* app,int kind,xui_widget owner)
         if(!xuiWidgetGetVisible(v->controls[XIDE_TB_RUN_MENU]))TRY(submenu(app,MENU_RUN,"更多运行方式"));
         if(!xuiWidgetGetVisible(v->controls[XIDE_TB_TEST]))TRY(addAction(app,XIDE_ACTION_TEST));
         TRY(addAction(app,0));
-        const int items[]={XIDE_ACTION_TARGET_CONFIGURATIONS,XIDE_ACTION_COMPILER,XIDE_ACTION_TOOLCHAIN_INFO,XIDE_ACTION_SHOW_TASKS};
+        const int items[]={XIDE_ACTION_TARGET_CONFIGURATIONS,XIDE_ACTION_PACKAGES,XIDE_ACTION_COMPILER,XIDE_ACTION_TOOLCHAIN_INFO,XIDE_ACTION_SHOW_TASKS};
         for(size_t i=0;i<sizeof(items)/sizeof(*items);++i)TRY(addAction(app,items[i]));
     } else TRY(menuItems(app,kind));
     xui_rect_t rect=xuiWidgetGetWorldRect(owner);return xuiMenuOpenAt(v->menu,owner,rect.fX,rect.fY+rect.fH);

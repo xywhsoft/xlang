@@ -24,6 +24,7 @@
 #include "ui/references_view.h"
 #include "ui/resource_view.h"
 #include "ui/toolchain_view.h"
+#include "ui/package_view.h"
 #include "ui/language_view.h"
 #if XIDE_ENABLE_C_LSP
 #include "ui/c_language_view.h"
@@ -164,6 +165,7 @@ void xideAppDestroy(xide_app* app)
  xideCLanguageViewStop(app); xideCCompletionViewStop(app);
 #endif
  xideCompletionViewStop(app); xideLanguageViewStop(app);
+    xidePackageStop(app);
     xideToolchainViewStop(app);
     if(app->context) xideFileDialogDestroy(app);
     xideFileSyncStop(app);
@@ -194,7 +196,7 @@ void xideAppDestroy(xide_app* app)
 #if XIDE_ENABLE_C_LSP
  xideCLanguageViewDestroy(app); xideCCompletionViewDestroy(app);
 #endif
- xideCompletionViewDestroy(app); xideLanguageViewDestroy(app); xideToolchainViewDestroy(app); xideFileChangesViewDestroy(app); xideRecoveryViewDestroy(app); xideFontViewDestroy(app); xideGotoViewDestroy(app); xideTemplateViewDestroy(app); xideRenameViewDestroy(app); xideResourceViewDestroy(app); xideReferencesViewDestroy(app); xideConfigurationViewDestroy(app); xideProfileDestroy(app); xideDebugDestroy(app); xideTaskViewDestroy(app); xideWorkspaceViewDestroy(app); xideWorkspaceClear(&app->workspaceModel); free(app->selectedProject); app->selectedProject=NULL;
+ xideCompletionViewDestroy(app); xideLanguageViewDestroy(app); xidePackageDestroy(app); xideToolchainViewDestroy(app); xideFileChangesViewDestroy(app); xideRecoveryViewDestroy(app); xideFontViewDestroy(app); xideGotoViewDestroy(app); xideTemplateViewDestroy(app); xideRenameViewDestroy(app); xideResourceViewDestroy(app); xideReferencesViewDestroy(app); xideConfigurationViewDestroy(app); xideProfileDestroy(app); xideDebugDestroy(app); xideTaskViewDestroy(app); xideWorkspaceViewDestroy(app); xideWorkspaceClear(&app->workspaceModel); free(app->selectedProject); app->selectedProject=NULL;
     if (app->codeFont && app->codeFont != app->uiFont) xuiFontReleaseChecked(app->codeFont);
     if (app->documentFont && app->documentFont!=app->uiFont && app->documentFont!=app->codeFont) xuiFontReleaseChecked(app->documentFont);
     if (app->uiFont) xuiFontReleaseChecked(app->uiFont);
@@ -293,7 +295,7 @@ static int frame(void* user)
 #if XIDE_ENABLE_C_LSP
  xideCLanguageViewPoll(app);
 #endif
- xideToolchainViewPoll(app); xideRecoveryViewPoll(app);
+ xideToolchainViewPoll(app); xidePackagePoll(app); xideRecoveryViewPoll(app);
     xideAssociationViewPoll(app);xideUpdatePoll(app);
     if(app->frameError)return app->frameError;
     xideWorkbenchLayout(app); TRY(xuiLayout(app->context));
@@ -323,6 +325,7 @@ static int frame(void* user)
     ++app->frames;
     int taskDone=(!app->waitTask || xideTaskViewSettled(app)) && !xideRecoveryViewBusy(app) && xideFileSyncSettled(app) && xideCatalogViewSettled(app);
     if(app->profileSmoke && !xideProfileSmokeFrame(app))taskDone=0;
+    if(app->packageSmoke && !xidePackageSmokeFrame(app))taskDone=0;
     if(app->debugSmoke && !xideDebugSmokeFrame(app))taskDone=0;
     if(app->waitTask && app->taskStartMs && GetTickCount64()-app->taskStartMs>30000) { app->taskExit=1; taskDone=1; }
     if (app->maxFrames > 0 && app->frames >= app->maxFrames && taskDone && app->screenshot) TRY(xideAppCapture(app,app->screenshot));

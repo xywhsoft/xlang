@@ -1,6 +1,6 @@
 # xlpm · xlang 扩展库中心
 
-xlpm 是 xlang Package Manager 的简称，命令使用 `xl pm`。首批试用版已接通项目锁、离线包集、在线目录、创作中心和 xadmin 审核。可用范围及操作步骤见[试用指南](xlpm-guide.md)。下面保留完整产品设计，IDE、原生投稿、自动验证和运营能力仍在规划中。
+xlpm 是 xlang Package Manager 的简称，命令使用 `xl pm`。试用版覆盖项目锁、离线包集、在线目录、创作中心、xadmin 审核和 Windows IDE 接入。可用范围及操作步骤见[试用指南](xlpm-guide.md)。下文保留完整产品设计，社区原生投稿、隔离验证和运营能力待后续阶段实现。
 
 [离线交互稿](xlpm-prototype.html) 用虚构的波形库演示投稿、审核、更新和目标不兼容。打开本地文件即可操作，刷新重置。示例中的发布状态、验证等级和体积都是演示数据。
 
@@ -50,9 +50,9 @@ xlpm 部署目标为显卡服务器的 [XGE 官网](https://xge.xywhsoft.com/)�
 | --- | --- | --- |
 | `/`、`/docs/`、`/tutorial/`、`/examples/`、`/download/` | 现有 XGE 页面由 xs 直接服务 | 保留 |
 | `/admin` | XGE 独立管理后台、用户、权限与站点管理 | 已接入 |
-| `/xlpm`、`/xlpm/creator` | 扩展库目录与会员创作中心 | 规划 |
-| `/api/v1/xlpm` | IDE、`xl pm` 和 CI 公用的包源 | 规划 |
-| `/admin/xlpm`、`/admin/api/xlpm` | xadmin 菜单与审核接口 | 规划 |
+| `/xlpm`、`/xlpm/creator` | 扩展库目录与会员创作中心 | 已接入 |
+| `/api/v1/xlpm` | IDE、`xl pm` 和 CI 公用的包源 | 已接入 |
+| `/admin/xlpm` | xadmin 扩展库中心与审核入口 | 已接入 |
 
 - `D:/git/home` 的 `host/xge/` 是部署源。`wwwroot/` 保留原有页面。`xge.c` 将原站静态请求交给 xs，后台请求进入 xadmin，禁止从公开入口运行安装向导。xlpm 业务代码后续放在 `host/xge/plugin/xlpm/`，由站点独立维护。墨斗创作中心只作为交互和实现参考，账号、会话、授权、数据库与对象目录各自独立。
 - `D:/git/x-admin` 维护通用会员、权限和插件 SDK。先用 `host/xge/source.lock.json` 核对匹配的 xadmin 与 xs 提交。通用改动回到主线，按 `tools/xge-admin-snapshot.py` 和站点 README 复核后再同步。部署前在隔离目录通过 `tools/initialize-xge-admin.py` 检验原页面与后台。现有站点升级时保留安装标记和私有数据。
@@ -133,6 +133,10 @@ aurora.wave-1.2.0-common.xlpkg
 借鉴 [NuGet 的锁定还原](https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files#locking-dependencies)和 [Cargo 的版本撤回语义](https://doc.rust-lang.org/cargo/commands/cargo-yank.html)，严格恢复只接受锁中的精确版本与摘要。离线包集同时包含依赖、各目标所需文件、许可和签名元数据，另列必须预装的 SDK。离线使用最近一次同步的撤销清单，显示清单日期，不能承诺实时得知撤销。
 
 ### 命令与 IDE
+
+第 3 阶段的 Windows IDE 入口为 **项目 → 扩展库管理（xlpm）…**。IDE 异步调用所选编译器同目录下的 `xlpm.exe`。预览使用 `--preview --json`，确认时用 `--expect` 绑定解析结果或归档摘要。查询和预览可以取消，写入及投稿开始后等待完成。仅在确认后刷新项目模型和语言配置。
+
+工作空间内每个项目独立保存依赖。构建快照和入口文件分析通过 `--pm-project` 绑定原工程，编译器离线验证项目和锁。原生语言服务按引用和目标区分分析上下文，直接读取该目标的安装目录，跳过 `.xlang` 的工作空间扫描。下表列出完整产品目标，当前可用入口以[试用指南](xlpm-guide.md)为准。
 
 | 用户意图 | 建议的命令 | IDE 入口 |
 | --- | --- | --- |

@@ -16,6 +16,7 @@
 #include "ui/references_view.h"
 #include "ui/resource_view.h"
 #include "ui/toolchain_view.h"
+#include "ui/package_view.h"
 #include "ui/language_view.h"
 #if XIDE_ENABLE_C_LSP
 #include "ui/c_language_view.h"
@@ -208,7 +209,7 @@ static int createChrome(xide_app* app)
     xui_menubar_desc_t menu = {0}; menu.iSize = sizeof(menu); menu.pFont = app->uiFont;
     TRY(xuiMenuBarCreate(app->context, &app->menuBar, &menu)); TRY(xuiWidgetAddChild(app->root, app->menuBar));
     const int file[]={XIDE_ACTION_NEW,XIDE_ACTION_OPEN,XIDE_ACTION_OPEN_RECENT,XIDE_ACTION_IMPORT_FORM,0,XIDE_ACTION_SAVE_FILE,XIDE_ACTION_SAVE_FILE_AS,XIDE_ACTION_SAVE_ALL_FILES,0,XIDE_ACTION_RENAME_FILE,XIDE_ACTION_CLOSE_FILE,XIDE_ACTION_RELOAD_FILE,0,XIDE_ACTION_SAVE_WORKSPACE,XIDE_ACTION_SAVE_WORKSPACE_AS};
-    const int project[]={XIDE_ACTION_IMPORT_LEGACY,XIDE_ACTION_PROJECT_FROM_FILE,XIDE_ACTION_PROJECT_STANDALONE,XIDE_ACTION_SHOW_GENERATED,XIDE_ACTION_ADD_PROJECT,XIDE_ACTION_REMOVE_PROJECT,XIDE_ACTION_SET_STARTUP,XIDE_ACTION_ADD_FILE,XIDE_ACTION_REMOVE_FILE,XIDE_ACTION_RENAME_SELECTED_FILE,XIDE_ACTION_MIGRATE_PROJECT_MANIFEST,XIDE_ACTION_MIGRATE_PROJECT_DIRECTORY,XIDE_ACTION_CONFIGURATIONS,XIDE_ACTION_REFERENCES,XIDE_ACTION_RESOURCES,XIDE_ACTION_NEW_RESOURCE,0,XIDE_ACTION_BUILD_FILE,XIDE_ACTION_RUN_FILE};
+    const int project[]={XIDE_ACTION_IMPORT_LEGACY,XIDE_ACTION_PROJECT_FROM_FILE,XIDE_ACTION_PROJECT_STANDALONE,XIDE_ACTION_SHOW_GENERATED,XIDE_ACTION_ADD_PROJECT,XIDE_ACTION_REMOVE_PROJECT,XIDE_ACTION_SET_STARTUP,XIDE_ACTION_ADD_FILE,XIDE_ACTION_REMOVE_FILE,XIDE_ACTION_RENAME_SELECTED_FILE,XIDE_ACTION_MIGRATE_PROJECT_MANIFEST,XIDE_ACTION_MIGRATE_PROJECT_DIRECTORY,XIDE_ACTION_CONFIGURATIONS,XIDE_ACTION_PACKAGES,XIDE_ACTION_REFERENCES,XIDE_ACTION_RESOURCES,XIDE_ACTION_NEW_RESOURCE,0,XIDE_ACTION_BUILD_FILE,XIDE_ACTION_RUN_FILE};
     const int view[]={XIDE_ACTION_LAYOUT_AUTO,XIDE_ACTION_LAYOUT_UI,XIDE_ACTION_LAYOUT_CODE,XIDE_ACTION_RESET,0,
         XIDE_ACTION_VIEW_FORM_TOOLBOX,XIDE_ACTION_VIEW_FORM_TREE,XIDE_ACTION_VIEW_FORM_PROPERTIES,0,
         XIDE_ACTION_VIEW_COMMANDS,XIDE_ACTION_VIEW_WORKSPACE,XIDE_ACTION_VIEW_PROPERTIES,0,
@@ -372,7 +373,7 @@ static int createWorkbench(xide_app* app)
         TRY(xuiWidgetSetLayoutType(app->panels[i],XUI_LAYOUT_MANUAL));
         TRY(xuiWidgetSetLayoutChildrenCallback(app->panels[i],formPanelLayout,NULL));
     }
-    TRY(xideProfileCreate(app)); TRY(xideDebugCreate(app)); TRY(xideTaskViewCreate(app)); TRY(xideConfigurationViewCreate(app)); TRY(xideReferencesViewCreate(app)); TRY(xideResourceViewCreate(app)); TRY(xideToolchainViewCreate(app)); TRY(xideLanguageViewCreate(app)); TRY(xideCompletionViewCreate(app));
+    TRY(xideProfileCreate(app)); TRY(xideDebugCreate(app)); TRY(xideTaskViewCreate(app)); TRY(xideConfigurationViewCreate(app)); TRY(xideReferencesViewCreate(app)); TRY(xideResourceViewCreate(app)); TRY(xideToolchainViewCreate(app)); TRY(xidePackageCreate(app)); TRY(xideLanguageViewCreate(app)); TRY(xideCompletionViewCreate(app));
 #if XIDE_ENABLE_C_LSP
  TRY(xideCCompletionViewCreate(app)); TRY(xideCLanguageViewCreate(app));
 #endif
@@ -414,7 +415,7 @@ void xideWorkbenchLayout(xide_app* app)
         fminf((float)xideUiHeight(app,165),width*0.42f));
     xuiWidgetSetRect(app->dock, (xui_rect_t){0,menu+toolbar,width,height-menu-toolbar-status});
     xideCatalogViewLayout(app); homeNewLayout(app);
-    xideWorkspaceViewLayout(app); xideConfigurationViewLayout(app); xideReferencesViewLayout(app); xideResourceViewLayout(app); xideToolchainViewLayout(app); xideTemplateViewLayout(app); xideImportViewLayout(app); xideRenameViewLayout(app); xideFontViewLayout(app); xideSettingsViewLayout(app); xideRecoveryViewLayout(app); xideFileChangesViewLayout(app); xideGotoViewLayout(app); xideAboutViewLayout(app); xideDialogLayoutAll(app); xideFileDialogLayout(app);
+    xideWorkspaceViewLayout(app); xideConfigurationViewLayout(app); xideReferencesViewLayout(app); xideResourceViewLayout(app); xideToolchainViewLayout(app); xidePackageLayout(app); xideTemplateViewLayout(app); xideImportViewLayout(app); xideRenameViewLayout(app); xideFontViewLayout(app); xideSettingsViewLayout(app); xideRecoveryViewLayout(app); xideFileChangesViewLayout(app); xideGotoViewLayout(app); xideAboutViewLayout(app); xideDialogLayoutAll(app); xideFileDialogLayout(app);
 }
 int xideWorkbenchApplyTheme(xide_app* app, int theme)
 {
