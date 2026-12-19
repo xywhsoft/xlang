@@ -79,6 +79,9 @@ bool xl_bson_writer_append(void *, void *);
 int xl_bson_writer_length(void *);
 xbytesview xl_bson_writer_view(void *);
 bool xl_bson_writer_reset(void *);
+typedef int (*XlGridWrite)(void *, const uint8_t *, int);
+void *xl_grid_upload_from(void *, void *, const char *, const char *, XlBsonRead, void *);
+void xl_grid_download_to(void *, void *, XlGridWrite, void *);
 int64_t xl_grid_write(void *, xbytesview);
 xbytesview xl_grid_buffer(void *);
 #endif

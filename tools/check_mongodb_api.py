@@ -13,13 +13,20 @@ BINDING = ROOT / 'lib/bindings/mongodb'
 DECL = re.compile(r'^extern "(\w+)" (.*?)func \w+\(([^)]*)\)(?: as (.+))?$', re.M)
 TYPES = {'c_int': 'int', 'c_uint': 'unsigned int', 'int64': 'int64_t', 'c_double': 'double',
          'string': 'const char*', 'bool': 'bool', 'point': 'void*', '_Bson': 'bson_t*',
-         '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '': 'void'}
+         '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '_GridWrite': 'XlGridWrite', '': 'void'}
 
 
 def signature(attributes, inputs, result):
     params = [TYPES[x.split()[0].rstrip('?')] for x in inputs.split(',') if x]
     if '@c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h")' in attributes:
         assert params == ['void*', 'void*', 'XlBsonRead']
+        params.append('void*')
+    if '@c_sync_callback(4,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
+        assert params == ['void*', 'void*', 'const char*', 'const char*', 'XlBsonRead']
+        params.append('void*')
+    if '@c_sync_callback(2,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
+        assert params == ['void*', 'void*', 'XlGridWrite']
+        assert '@c_callback_span(2,0,"const uint8_t*","int")' in attributes
         params.append('void*')
     for index in re.findall(r'@c_const\((\d+)\)', attributes):
         params[int(index)] = 'const ' + params[int(index)]
@@ -121,6 +128,9 @@ def main():
         linked = {key for key in driver if key.startswith('mongoc_gridfs_bucket_')}
         pending = {'mongoc_gridfs_bucket_' + suffix for suffix in (
             'upload_from_stream', 'upload_from_stream_with_id', 'download_to_stream')}
+        if 'xl_grid_upload_from' in checked:
+            assert 'xl_grid_download_to' in checked
+            pending = set()
         if len(expected) != 12 or expected - pending != linked:
             raise ValueError(f'GridFS bucket import mismatch: {sorted((expected - pending) ^ linked)}')
         report.update(gridfsBucketImports=sorted(linked), gridfsBucketNotImported=sorted(expected - linked))

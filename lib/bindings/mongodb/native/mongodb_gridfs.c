@@ -1,4 +1,5 @@
 #include "mongodb_internal.h"
+#include <limits.h>
 #include "../include/mongodb_binding_abi.h"
 
 typedef struct {
@@ -149,21 +150,23 @@ static bool grid_id_unused(GridBucket *bucket, const bson_t *key, bool chunks)
     return ok;
 }
 
-static bool grid_prepare_id(GridBucket *bucket, GridFile *file, const bson_value_t *id)
+static bson_t *grid_prepare_id(GridBucket *bucket, const bson_value_t *id)
 {
-    MongoConnection *c = bucket->owner;
-    file->active_key = bson_new();
-    if (!BSON_APPEND_VALUE(file->active_key, "$eq", id)) {
-        mongo_report(c, "Cannot encode GridFS identifier");
-        return false;
+    bson_t *key = bson_new();
+    if (!BSON_APPEND_VALUE(key, "$eq", id)) {
+        mongo_report(bucket->owner, "Cannot encode GridFS identifier");
+        goto failed;
     }
     for (GridFile *other = bucket->active; other; other = other->next) {
-        if (bson_equal(other->active_key, file->active_key)) {
-            mongo_report(c, "GridFS upload identifier already active");
-            return false;
+        if (bson_equal(other->active_key, key)) {
+            mongo_report(bucket->owner, "GridFS upload identifier already active");
+            goto failed;
         }
     }
-    return grid_id_unused(bucket, file->active_key, false) && grid_id_unused(bucket, file->active_key, true);
+    if (grid_id_unused(bucket, key, false) && grid_id_unused(bucket, key, true)) return key;
+failed:
+    bson_destroy(key);
+    return NULL;
 }
 
 static GridFile *grid_upload(GridBucket *bucket, const char *name, const char *options, const bson_t *document)
@@ -176,7 +179,8 @@ static GridFile *grid_upload(GridBucket *bucket, const char *name, const char *o
     if (file && document) {
         bson_iter_t iter;
         const bson_value_t *id = file_id(c, document, &iter);
-        if (id && grid_prepare_id(bucket, file, id)) {
+        if (id) file->active_key = grid_prepare_id(bucket, id);
+        if (file->active_key) {
             file->stream = mongoc_gridfs_bucket_open_upload_stream_with_id(
                 bucket->bucket, id, name, opts, &c->error);
             if (file->stream) {
@@ -300,6 +304,126 @@ API xbytesview xl_grid_buffer(void *handle)
     return (xbytesview){file->buffer, file->available};
 }
 
+static void *grid_reply_id(MongoConnection *c, const bson_value_t *id)
+{
+    bson_t result = BSON_INITIALIZER;
+    void *json = NULL;
+    if (BSON_APPEND_VALUE(&result, "_id", id)) json = mongo_json(c, &result);
+    else mongo_report(c, "Cannot encode GridFS file ID");
+    bson_destroy(&result);
+    return json;
+}
+
+// libmongoc 2.5.10 borrows this adapter synchronously. Its bucket helpers
+// perform one-buffer reads and writes and never close the caller's stream.
+typedef struct {
+    mongoc_stream_t stream;
+    XlBsonRead read;
+    XlGridWrite write;
+    void *user;
+} GridTransfer;
+
+static ssize_t BSON_CALL grid_input(mongoc_stream_t *stream, mongoc_iovec_t *iov, size_t count,
+                                    size_t minimum, int32_t timeout)
+{
+    (void)timeout;
+    GridTransfer *t = (GridTransfer *)stream;
+    if (!iov || count != 1 || minimum > 1 || iov->iov_len > INT_MAX || !t->read) return -1;
+    int capacity = (int)iov->iov_len;
+    int n = t->read(t->user, iov->iov_base, capacity);
+    return n >= 0 && n <= capacity ? n : -1;
+}
+
+static ssize_t BSON_CALL grid_output(mongoc_stream_t *stream, mongoc_iovec_t *iov,
+                                     size_t count, int32_t timeout)
+{
+    (void)timeout;
+    GridTransfer *t = (GridTransfer *)stream;
+    if (!iov || count != 1 || iov->iov_len > INT_MAX || !t->write) return -1;
+    int size = (int)iov->iov_len;
+    int n = t->write(t->user, (const uint8_t *)iov->iov_base, size);
+    // The driver only checks for negative writes. Do not silently drop a suffix.
+    return n == size ? n : -1;
+}
+
+// A callback may run another operation on the client. Keep the transfer's
+// result independent of that operation's error and optional reply document.
+static void grid_transfer_result(MongoConnection *c, bool ok, const bson_error_t *error)
+{
+    mongo_clear(c);
+    if (!ok) {
+        if (error->code) c->error = *error;
+        else mongo_report(c, "GridFS transfer failed");
+    }
+}
+
+API void *xl_grid_upload_from(void *handle, void *document, const char *name, const char *options,
+                              XlBsonRead read, void *user)
+{
+    GridBucket *bucket = handle;
+    MongoConnection *c = bucket->owner;
+    mongo_clear(c);
+    if (!read) {
+        mongo_report(c, "Missing GridFS input");
+        return NULL;
+    }
+    bson_t *opts = mongo_options(c, options);
+    if (!opts) return NULL;
+    GridTransfer t = {0};
+    t.stream.readv = grid_input;
+    t.read = read;
+    t.user = user;
+    bson_value_t saved = {0};
+    bson_error_t error = {0};
+    bool ok;
+    if (document) {
+        bson_iter_t iter;
+        const bson_value_t *id = file_id(c, document, &iter);
+        bson_t *key = id ? grid_prepare_id(bucket, id) : NULL;
+        if (!key) {
+            bson_destroy(opts);
+            return NULL;
+        }
+        bson_destroy(key);
+        // The callback may close or modify the caller's document.
+        bson_value_copy(id, &saved);
+        ok = mongoc_gridfs_bucket_upload_from_stream_with_id(
+            bucket->bucket, &saved, name, &t.stream, opts, &error);
+    } else {
+        ok = mongoc_gridfs_bucket_upload_from_stream(
+            bucket->bucket, name, &t.stream, opts, &saved, &error);
+    }
+    bson_destroy(opts);
+    grid_transfer_result(c, ok, &error);
+    void *json = ok ? grid_reply_id(c, &saved) : NULL;
+    if (saved.value_type != BSON_TYPE_EOD) bson_value_destroy(&saved);
+    return json;
+}
+
+API void xl_grid_download_to(void *handle, void *document, XlGridWrite write, void *user)
+{
+    GridBucket *bucket = handle;
+    MongoConnection *c = bucket->owner;
+    mongo_clear(c);
+    if (!write || !document) {
+        mongo_report(c, "Missing GridFS output or identifier");
+        return;
+    }
+    bson_iter_t iter;
+    const bson_value_t *id = file_id(c, document, &iter);
+    if (!id) return;
+    GridTransfer t = {0};
+    t.stream.writev = grid_output;
+    t.write = write;
+    t.user = user;
+    bson_value_t saved;
+    bson_value_copy(id, &saved);
+    bson_error_t error = {0};
+    bool ok = mongoc_gridfs_bucket_download_to_stream(bucket->bucket, &saved, &t.stream, &error);
+    bson_value_destroy(&saved);
+    grid_transfer_result(c, ok, &error);
+}
+
 API void *xl_grid_finish(void *handle)
 {
     GridFile *file = handle;
@@ -311,12 +435,7 @@ API void *xl_grid_finish(void *handle)
         return NULL;
     }
     if (!file->upload) return NULL;
-    bson_t result = BSON_INITIALIZER;
-    void *json = NULL;
-    if (BSON_APPEND_VALUE(&result, "_id", &file->id)) json = mongo_json(c, &result);
-    else mongo_report(c, "Cannot encode GridFS file ID");
-    bson_destroy(&result);
-    return json;
+    return grid_reply_id(c, &file->id);
 }
 
 API void *xl_grid_abort(void *handle)

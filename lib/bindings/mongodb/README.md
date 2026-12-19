@@ -218,6 +218,27 @@ custom write the binding preserves the error and skips deletion to avoid
 removing chunks from a competing writer. Inspect possible orphans before
 retrying. See `test/gridfs_ids.xl` and `test/gridfs_conflicts.xl`.
 
+### GridFS 流式归档
+
+在可写测试库上设置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`，运行
+`xl run examples/dispatch_archive.xl`。范例逐行产生出库记录，下载时逐块计数，预期输出
+`Dispatch archive 120 rows 1440 bytes`。它使用随机桶名并清理本次创建的集合。
+
+- `uploadFromStream(filename, input, options)` 生成 ObjectId。
+  `uploadFromStreamWithId(document, filename, input, options)` 复制文档中的 `_id`。
+  `input(limit)` 返回不超过 `limit` 的 `bytes`，空字节串表示结束。超长抛出 `ValueError`。
+- `downloadToStream(document, output)` 把每块数据复制为可保留的 `bytes`。
+  `output(block)` 必须返回实际写入字节数。短写、负值和超出块长都会终止下载，
+  返回失败的 `Reply`。已经写出的内容留给调用者处理。空文件不会调用输出函数。
+- 成功时 `Reply.count` 为传输字节数，上传的 `Reply.document` 包含 `_id`。
+  失败时 `count` 保持为 -1。检查 `ok()` 和 `errorMessage`。
+  回调异常向调用者传播。回调同步执行，其间禁止关闭或再次操作同一个桶。
+  文件编号会在第一次回调前复制，关闭原始文档或原连接不影响本次传输。
+
+自定义编号必须由调用者保证独占。整段上传调用驱动的原生流接口，输入或分块写入失败时，
+驱动会尝试删除该编号下的所有分块。这个行为与上面逐次 `write` 失败后的保护不同。
+最终保存失败时可能仍有孤立分块。多写者场景优先使用自动生成的编号。
+
 ## Client bulk writes
 
 MongoDB Server 8.0 or later supports a client bulk write across multiple

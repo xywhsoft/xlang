@@ -197,6 +197,10 @@ def main():
                           'test/monitor.xl': 'MongoDB command monitor ok',
                           'test/monitor_pool.xl': 'MongoDB pool monitor ok',
                           'test/monitor_lifetime.xl': 'MongoDB monitor lifetime ok'})
+        if 'test/gridfs_transfer.xl' in metadata['coverage']['tests']:
+            cases.update({'test/gridfs_transfer.xl': 'MongoDB GridFS streaming transfer ok',
+                          'test/gridfs_transfer_errors.xl': 'MongoDB GridFS streaming errors ok',
+                          'examples/dispatch_archive.xl': 'Dispatch archive 120 rows 1440 bytes'})
         if 'test/gridfs_ids.xl' in metadata['coverage']['tests']:
             cases.update({'test/gridfs_ids.xl': 'MongoDB GridFS custom identifiers ok',
                           'test/gridfs_conflicts.xl': 'MongoDB GridFS conflict recovery ok',

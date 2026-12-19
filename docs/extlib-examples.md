@@ -37,7 +37,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 | Jieba 2.8.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
 | YAML 2.13.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
 | YAML 2.13.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
-| MongoDB 2.7.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
+| MongoDB 2.9.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
 | RabbitMQ 2.14.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | PostgreSQL 2.13.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
 
@@ -63,7 +63,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
-| MongoDB 2.7.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
+| MongoDB 2.9.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
 | MySQL 2.8.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
 | PostgreSQL 2.13.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
 | RabbitMQ 2.14.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
@@ -76,6 +76,8 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-o
 以下范例使用上表对应服务和图形环境。运行前请先确认隔离的测试实例与输出路径。
 
 - [MongoDB 领取任务](../lib/bindings/mongodb/examples/claim_job.xl) 使用查找并更新操作，检查任务领取后的文档。
+- [MongoDB 发货标签](../lib/bindings/mongodb/examples/shipping_labels.xl) 额外设置 `XLANG_MONGODB_TEST_COLLECTION` 为新桶名前缀，按 `SHIP-2048` 读回 12 字节的标签。
+- [MongoDB 出库归档](../lib/bindings/mongodb/examples/dispatch_archive.xl) 用随机桶名逐行上传 CSV，下载时核对 120 行、1,440 字节。两个 GridFS 范例都会清理本次创建的文件和分块集合。
 - [MySQL 异步入库](../lib/bindings/mysql/examples/async_arrivals.xl) 在事务中登记到货，核对库位 A 为 16 件、B 为 4 件。
 - [PostgreSQL 分块读取](../lib/bindings/postgresql/examples/replenishment.xl) 分批处理补货数据，三种货品共需补 19 件。
 - [Sciter 补货量](../lib/bindings/sciter/examples/reorder.xl) 在窗口和脚本间传递数据，按 50 件目标和 17 件余量计算补货量。

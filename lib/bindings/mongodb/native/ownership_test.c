@@ -45,6 +45,46 @@ static int chunked_bson(void *data, void *target, int requested)
     return (int)count;
 }
 
+static int grid_test_output(void *user, const uint8_t *bytes, int size)
+{
+    assert(size == 4 && memcmp(bytes, "a\0bc", 4) == 0);
+    return *(const int *)user;
+}
+
+static int grid_test_excess(void *user, void *target, int limit)
+{
+    (void)user;
+    (void)target;
+    return limit + 1;
+}
+
+static void test_grid_callbacks(void)
+{
+    GridTransfer t = {0};
+    t.stream.readv = grid_input;
+    t.stream.writev = grid_output;
+    char data[4] = {0};
+    mongoc_iovec_t v = {.iov_base = data, .iov_len = sizeof(data)};
+    assert(grid_input(&t.stream, &v, 1, 1, 0) == -1);
+    assert(grid_output(&t.stream, &v, 1, 0) == -1);
+    t.read = grid_test_excess;
+    assert(mongoc_stream_read(&t.stream, data, sizeof(data), 1, 0) == -1);
+    TestBsonFeed feed = {(const uint8_t *)"a\0bc", 4};
+    t.read = chunked_bson;
+    t.user = &feed;
+    assert(grid_input(&t.stream, &v, 2, 1, 0) == -1 && feed.remaining == 4);
+    assert(mongoc_stream_read(&t.stream, data, sizeof(data), 1, 0) == 4);
+    assert(mongoc_stream_read(&t.stream, data, sizeof(data), 1, 0) == 0);
+    int n = 4;
+    t.user = &n;
+    t.write = grid_test_output;
+    assert(mongoc_stream_write(&t.stream, data, sizeof(data), 0) == 4);
+    for (n = -1; n <= 5; ++n) {
+        if (n != 4) assert(mongoc_stream_write(&t.stream, data, sizeof(data), 0) == -1);
+    }
+    puts("MongoDB GridFS adapter ok");
+}
+
 static void test_binary_streams(void)
 {
     xbytesview empty = {0};
@@ -163,6 +203,7 @@ int mongo_test_ownership(void)
 {
     test_event_lifetime();
     test_binary_streams();
+    test_grid_callbacks();
     const char *uri = getenv("XLANG_MONGODB_URI");
     const char *db = getenv("XLANG_MONGODB_TEST_DB");
     assert(uri && db && *db);
@@ -251,6 +292,10 @@ int mongo_test_ownership(void)
         assert(!xl_grid_upload(bucket, "unused", "{}") && bucket->references == 1);
         bson_t file = BSON_INITIALIZER;
         assert(!xl_grid_upload_id(bucket, NULL, "invalid", "{}"));
+        assert(!xl_grid_upload_from(bucket, NULL, "invalid", "{}", NULL, NULL));
+        assert(!xl_grid_upload_from(bucket, &file, "invalid", "{}", chunked_bson, NULL));
+        xl_grid_download_to(bucket, &file, grid_test_output, NULL);
+        assert(c->error.code && !bucket->active && bucket->references == 1);
         assert(!xl_grid_upload_id(bucket, &file, "missing", "{}") && bucket->references == 1);
         assert(BSON_APPEND_INT32(&file, "_id", 1));
         fail_next = 1;

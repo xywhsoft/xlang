@@ -13,8 +13,19 @@ extern "xl_grid_write" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(
 extern "xl_grid_read" @no_raise func _fileRead(point file, c_uint size) as int64
 extern "xl_grid_buffer" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _fileBuffer(point file) as bytes
 
+export typedef GridInput = func(int) as bytes
+export typedef GridOutput = func(bytes) as int
+extern "const xbytesview*" class _GridChunk @header("__xl_runtime/xrt_decl.h") @lifetime("callback")
+    native point handle
+    extern "Data" @c_field @c_length("Size","size_t") @c_result("bytes_view") get copy() as bytes
+end
+typedef _GridWrite = func(_GridChunk) as c_int
+extern "xl_grid_upload_from" @header("mongodb_binding_abi.h") @c_sync_callback(4,-1,-1,"first","mongodb_binding_abi.h") func _uploadFrom(point bucket, point document, string name, string options, _BsonRead read) as point
+extern "xl_grid_download_to" @header("mongodb_binding_abi.h") @c_sync_callback(2,-1,-1,"first","mongodb_binding_abi.h") @c_callback_span(2,0,"const uint8_t*","int") func _downloadTo(point bucket, point document, _GridWrite writer)
+
 export class Bucket
     private point handle
+    private bool transferring
 
     create(Connection db, string database, string options="{}")
         _validate(database)
@@ -30,6 +41,7 @@ export class Bucket
     end
 
     func close()
+        if self.transferring then throw RuntimeError "Cannot close a bucket during a GridFS transfer" end
         point old = self.handle
         self.handle = null
         _bucketClose(old)
@@ -37,6 +49,7 @@ export class Bucket
 
     func nativeHandle() as point
         if self.handle == null then throw RuntimeError "GridFS bucket is closed" end
+        if self.transferring then throw RuntimeError "Cannot reenter a bucket during a GridFS transfer" end
         return self.handle
     end
 
@@ -47,6 +60,62 @@ export class Bucket
     // Copy the BSON _id, preserving its type and any embedded binary data.
     func uploadWithId(Document file, string filename, string options="{}") as GridFile
         return GridFile.uploadWithId(self, file, filename, options)
+    end
+
+    // The input provides at most the requested number of bytes. Empty means EOF.
+    func uploadFromStream(string filename, GridInput input, string options="{}") as Reply
+        return self.transfer(null, filename, input, options)
+    end
+
+    func uploadFromStreamWithId(Document file, string filename, GridInput input, string options="{}") as Reply
+        return self.transfer(file.nativeHandle(), filename, input, options)
+    end
+
+    private func transfer(point id, string filename, GridInput input, string options) as Reply
+        _validate(filename)
+        _validate(options)
+        point bucket = self.nativeHandle()
+        auto result = Reply()
+        int64 total = 0
+        _BsonRead read = func(point data, c_int capacity) as c_int
+            c_int size = _readerCopy(data, capacity, input(int(capacity)))
+            if size < 0 then throw ValueError "GridFS input exceeds requested size" end
+            total += size
+            return size
+        end
+        self.transferring = true
+        try
+            point json = _uploadFrom(bucket, id, filename, options, read)
+            _reply(result, _bucketOwner(bucket), json)
+            if result.ok() then result.count = total end
+            return result
+        finally
+            self.transferring = false
+        end
+    end
+
+    // A short write signals failure. The caller owns any partial output.
+    func downloadToStream(Document file, GridOutput output) as Reply
+        point bucket = self.nativeHandle()
+        point id = file.nativeHandle()
+        auto result = Reply()
+        int64 total = 0
+        _GridWrite write = func(_GridChunk chunk) as c_int
+            bytes data = chunk.copy
+            int size = output(data)
+            if size != data.length then return -1 end
+            total += size
+            return c_int(size)
+        end
+        self.transferring = true
+        try
+            _downloadTo(bucket, id, write)
+            _reply(result, _bucketOwner(bucket), null)
+            if result.ok() then result.count = total end
+            return result
+        finally
+            self.transferring = false
+        end
     end
 
     func download(Document file) as GridFile

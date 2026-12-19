@@ -1,0 +1,119 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    auto files = db.createCollection(table + ".files")
+    auto chunks = db.createCollection(table + ".chunks")
+    try
+        auto bucket = mongodb.Bucket(client, name, "{\"bucketName\":\"" + table + "\",\"chunkSizeBytes\":3}")
+        auto key = mongodb.Document("{\"_id\":\"report\"}")
+        mongodb.GridInput unexpected = func(int limit) as bytes
+            throw RuntimeError "Input callback should not run"
+        end
+        assert not bucket.uploadFromStreamWithId(mongodb.Document(), "bad", unexpected).ok()
+        assert not bucket.uploadFromStream("bad", unexpected, "{\"metadata\":5}").ok()
+        assert not bucket.uploadFromStream("bad", unexpected, "{\"sessionId\":1}").ok()
+        assert not bucket.downloadToStream(key, func(bytes block) as int
+            throw RuntimeError "Missing file should not emit data"
+        end).ok()
+
+        int calls = 0
+        bool threw = false
+        try
+            bucket.uploadFromStreamWithId(key, "broken", func(int limit) as bytes
+                calls += 1
+                if calls == 1 then return b"abcdefg" end
+                throw RuntimeError "Source failed"
+            end)
+        catch RuntimeError error
+            threw = true
+        end
+        assert threw and calls == 2
+        assert files.countDocuments().count == 0 and chunks.countDocuments().count == 0
+        bool oversized = false
+        try
+            bucket.uploadFromStream("excess", func(int limit) as bytes
+                bytes part = b"x"
+                while part.length <= limit
+                    part = part + part
+                end
+                return part
+            end)
+        catch ValueError error
+            oversized = true
+        end
+        assert oversized and files.countDocuments().count == 0 and chunks.countDocuments().count == 0
+
+        int denied = 0
+        int reads = 0
+        auto saved = bucket.uploadFromStreamWithId(key, "reading", func(int limit) as bytes
+            reads += 1
+            if reads > 1 then return b"" end
+            try
+                bucket.close()
+            catch RuntimeError error
+                denied += 1
+            end
+            try
+                bucket.upload("nested")
+            catch RuntimeError error
+                denied += 1
+            end
+            return b"1234567"
+        end)
+        assert denied == 2 and saved.ok() and saved.count == 7
+        assert not bucket.uploadFromStreamWithId(key, "exists", unexpected).ok()
+        int writes = 0
+        for offset in [-1, 1]
+            auto failed = bucket.downloadToStream(key, func(bytes block) as int
+                writes += 1
+                auto nested = client.command(name, "{\"invalidGridTestCommand\":1}")
+                assert not nested.ok() and nested.errorDocument != null
+                return block.length + offset
+            end)
+            assert not failed.ok() and failed.errorCode != 0 and failed.count == -1
+            assert failed.errorDocument == null
+        end
+        assert writes == 2
+        bool stopped = false
+        try
+            bucket.downloadToStream(key, func(bytes block) as int
+                try
+                    bucket.deleteFile(key)
+                catch RuntimeError error
+                    denied += 1
+                end
+                throw ValueError "Destination failed"
+            end)
+        catch ValueError error
+            stopped = true
+        end
+        assert stopped and denied == 3
+        bytes data = b""
+        auto result = bucket.downloadToStream(key, func(bytes block) as int
+            data = data + block
+            return block.length
+        end)
+        assert result.ok() and data == b"1234567"
+        assert chunks.deleteOne("{\"n\":0}").ok()
+        auto damaged = bucket.downloadToStream(key, func(bytes block) as int
+            return block.length
+        end)
+        assert not damaged.ok() and damaged.errorCode != 0
+        assert bucket.deleteFile(key).ok()
+        bucket.close()
+    finally
+        assert chunks.drop().ok()
+        assert files.drop().ok()
+        chunks.close()
+        files.close()
+        db.close()
+        client.close()
+    end
+    println("MongoDB GridFS streaming errors ok")
+end

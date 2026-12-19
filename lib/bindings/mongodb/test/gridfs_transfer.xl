@@ -1,0 +1,78 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    auto files = db.createCollection(table + ".files")
+    auto chunks = db.createCollection(table + ".chunks")
+    try
+        auto bucket = mongodb.Bucket(client, name, "{\"bucketName\":\"" + table + "\",\"chunkSizeBytes\":53}")
+        int calls = 0
+        auto empty = bucket.uploadFromStream("empty", func(int limit) as bytes
+            calls += 1
+            return b""
+        end)
+        assert empty.ok() and empty.count == 0 and calls == 1
+        auto oid = mongodb.Document(empty.document ?? "")
+        assert oid.requireField("_id").asObjectId().length == 24
+        auto noData = bucket.downloadToStream(oid, func(bytes block) as int
+            throw RuntimeError "Unexpected output"
+        end)
+        assert noData.ok() and noData.count == 0
+        assert bucket.deleteFile(oid).ok()
+
+        bytes chunk = b"\xff\0AB"
+        for i in range(6)
+            chunk = chunk + chunk
+        end
+        bytes expected = chunk + b"x" + chunk + b"\0"
+        int sent = 0
+        auto key = mongodb.Document("{\"_id\":\"pick-5\"}")
+        auto reply = bucket.uploadFromStreamWithId(key, "order.bin", func(int limit) as bytes
+            sent += 1
+            assert limit >= chunk.length
+            if sent == 1 then
+                key.close()
+                client.close()
+                return chunk
+            end
+            if sent == 2 then return b"x" end
+            if sent == 3 then return chunk end
+            if sent == 4 then return b"\0" end
+            return b""
+        end, "{\"metadata\":{\"bin\":8}}")
+        assert reply.ok() and reply.count == expected.length and sent == 5
+        auto saved = mongodb.Document(reply.document ?? "")
+        assert saved.requireField("_id").asString() == "pick-5"
+        assert files.countDocuments("{\"metadata.bin\":8}").count == 1
+        bytes received = b""
+        bytes retained = b""
+        int writes = 0
+        auto result = bucket.downloadToStream(saved, func(bytes block) as int
+            if writes == 0 then
+                saved.close()
+                retained = block
+            end
+            writes += 1
+            received = received + block
+            return block.length
+        end)
+        assert result.ok() and result.count == expected.length and received == expected
+        assert writes >= 3 and retained == chunk
+        assert bucket.deleteFile(mongodb.Document(reply.document ?? "")).ok()
+        assert files.countDocuments().count == 0 and chunks.countDocuments().count == 0
+        bucket.close()
+    finally
+        assert chunks.drop().ok()
+        assert files.drop().ok()
+        chunks.close()
+        files.close()
+        db.close()
+        client.close()
+    end
+    println("MongoDB GridFS streaming transfer ok")
+end

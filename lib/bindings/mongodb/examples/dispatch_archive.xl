@@ -1,0 +1,61 @@
+import mongodb
+
+// Archive one CSV row per call. Verify the download without loading the entire file.
+func archive(mongodb.Bucket bucket)
+    int rows = 0
+    auto stored = bucket.uploadFromStream("dispatch.csv", func(int limit) as bytes
+        if rows == 120 then return b"" end
+        bytes record = string.bytes(string(1000 + rows) + ",packed\n")
+        if record.length > limit then throw ValueError "Unexpected record size" end
+        rows += 1
+        return record
+    end, "{\"metadata\":{\"format\":\"csv\"}}")
+    if not stored.ok() then throw RuntimeError stored.errorMessage end
+
+    auto file = mongodb.Document(stored.document ?? "")
+    int lines = 0
+    auto checked = bucket.downloadToStream(file, func(bytes part) as int
+        for i in range(part.length)
+            if part[i] == 10 then lines += 1 end
+        end
+        return part.length
+    end)
+    if not checked.ok() then throw RuntimeError checked.errorMessage end
+    if lines != rows or checked.count != stored.count then throw RuntimeError "Incomplete archive" end
+    println("Dispatch archive", lines, "rows", checked.count, "bytes")
+    if not bucket.deleteFile(file).ok() then throw RuntimeError "Archive cleanup failed" end
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Provide an isolated MongoDB test database" end
+    auto client = mongodb.connect(uri)
+    try
+        auto id = mongodb.Document()
+        id.appendObjectId("id")
+        string prefix = "dispatch_" + id.requireField("id").asObjectId()
+        auto db = client.database(name)
+        auto files = db.createCollection(prefix + ".files")
+        try
+            auto chunks = db.createCollection(prefix + ".chunks")
+            try
+                auto bucket = mongodb.Bucket(client, name, "{\"bucketName\":\"" + prefix + "\",\"chunkSizeBytes\":128}")
+                try
+                    archive(bucket)
+                finally
+                    bucket.close()
+                end
+            finally
+                assert chunks.drop().ok()
+                chunks.close()
+            end
+        finally
+            assert files.drop().ok()
+            files.close()
+            db.close()
+        end
+    finally
+        client.close()
+    end
+end
