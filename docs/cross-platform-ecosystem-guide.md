@@ -1,6 +1,6 @@
 # xlang 跨平台生态使用与验收
 
-本页对应 2026-12-20 的本地 Windows x64 SDK。[建设方案](cross-platform-ecosystem.md)说明设计目标。[首轮记录](../dev/release-materials/provenance/xlang-ecosystem-20261219.json)与[第二轮记录](../dev/release-materials/provenance/xlang-ecosystem-20261220.json)分别保留当时的工具、摘要和验证范围。
+本页对应 2026-12-20 的本地 Windows x64 SDK。[建设方案](cross-platform-ecosystem.md)说明设计目标。[首轮记录](../dev/release-materials/provenance/xlang-ecosystem-20261219.json)与[第二轮记录](../dev/release-materials/provenance/xlang-ecosystem-20261220.json)保留历史验证范围。[第三轮记录](../dev/release-materials/provenance/xlang-ecosystem-network-20261220.json)对应当前网络与协议扩展。
 
 ## 从一个工程开始
 
@@ -54,9 +54,32 @@ New-Item -ItemType Directory -Force build\eco\example
 
 Clang 先查目标目录，再查公共目录。跨目标查找止于此，不会把宿主的 DLL 带入其他目标。Windows 本机 Clang 保留宿主兼容路径。显式 `--extlibs` 使用隔离目录。原生 TCC 保留本机解析方式。
 
+### HTTP 与 WebSocket
+
+用双引号导入带连字符的包，并指定别名。例如 `import "xhttp-client" as client` 和 `import "xws-client" as websocket`。新接口使用 `xhttp-client`，旧的 `xhttp.client` 是另一套接口，不能只替换包名。
+
+[回环样例](../test/eco/network.xl)在本机临时端口模拟对端，不依赖外网。Clang 默认使用公共包。本机 TCC 直接运行单文件时，显式选择公共目录，避免使用旧的宿主绑定。
+
+```powershell
+& $xl pm explain xws-client --cc clang --target linux_x64
+& $xl run test/eco/network.xl --extlibs release/win_x64/toolchains/packages/common
+& $xl build test/eco/network.xl --cc clang --target linux_x64 -O0 -o build/eco/example/network
+python tools/build_android_apk.py test/eco/network.xl --application-id org.xlang.network --api-level 24 --permission android.permission.INTERNET -o build/eco/example/network-debug.apk
+```
+
+已有工程可以从配套 SDK 安装扩展。在 `app.xlp` 所在目录执行以下命令，`$xl` 使用绝对路径。先核对来源和原生依赖，再允许安装带原生代码的包。目标名按需要替换为 `linux_x64` 或 `android_arm64`。
+
+```powershell
+& $xl pm search xws-client --source sdk --target win_x64
+& $xl pm add xws-client --project app.xlp --source sdk --target win_x64 --allow-native
+& $xl check app.xlp --cc clang --target win_x64
+```
+
+如需完整复现回环样例，再为同一目标执行 `xl pm add xws-group --project app.xlp --source sdk --target win_x64 --allow-native`。两个顶层包会安装全部六个网络包。样例还通过相对路径引用[测试对端](../lib/bindings/xws-client/examples/loopback_peer.xl)，移入工程时同步调整该路径。
+
 ### 已安装的共享源码组
 
-当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 50 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 同时参与两个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
+当前 [锁文件](../dev/extlibs/portable.lock.json) 固定 78 个公开包和 5 个内部依赖的版本、ABI、依赖关系、内容摘要和随包声明。下表按可执行测试分组，`stb_image` 同时参与两个测试。安装源依赖本地交付的完整扩展目录或匹配的离线源码包，单独克隆 Git 仓库不包含这些字节。
 
 | 用例 | 直接导入的包 | 主要断言 |
 | --- | --- | --- |
@@ -66,23 +89,29 @@ Clang 先查目标目录，再查公共目录。跨目标查找止于此，不�
 | [media](../test/eco/media.xl) | `stb_image`、`stb_image_resize2`、`stb_image_write`、`stb_truetype`、`color`、`qr` | 缩放像素、BMP 编解码、颜色规范化、二维码版本和拒绝空字体 |
 | [http](../test/eco/http.xl) | `xhttp.body`、`xhttp.body_async`、`xhttp.protocol`、`xhttp.multipart`、`xhttp.form_data`、`xhttp.body_stream`、`xhttp.body_codec`、`xhttp.body_decode` | Cookie、gzip 正文、重复表单字段、异步读取器和流缓冲上限，不访问外部网络 |
 | [utility](../test/eco/utility.xl) | `semver`、`units`、`money`、`statistics`、`diff`、`dotenv`、`xregex`、`slugify`、`shellwords`、`geohash`、`fuzzy` | 版本顺序、计量与金额、统计、正则有效性、Unicode 文本和地理编码边界 |
-内部依赖为 `_bzip2`、`_expat`、`_libzip`、`_tomlc17` 和 `_zlib`。组装工具只在已知版本的 Expat 配置副本中为 Android 启用上游的系统调用实现，以兼容 API 24。Linux 保留 libc 路径，原始宿主包保持不变。未知配置会中止组装。已适配的离线包可直接再次导出。
+| [network](../test/eco/network.xl) | `xhttp`、`xhttp-policy`、`xhttp-client`、`xws`、`xws-client`、`xws-group` | HTTP 200、重试策略、WebSocket 101 与子协议、握手后紧接首帧、中文双向消息、关闭及分组状态 |
+| [wire](../test/eco/wire.xl) | `dns`、`ntp`、`mqtt`、`coap`、`mdns`、`ftp`、`modbus`、`canbus` | 地址校验、时间偏移、请求报文、名称编解码、响应码与工业协议帧 |
+| [services](../test/eco/services.xl) | `redis`、`memcached`、`nsq`、`prometheus`、`influxdb`、`etcd` | 截断响应、含零字节数据、主题校验、指标与行协议格式、键值编码 |
+| [feed](../test/eco/feed.xl) | `rss`、`sitemap`、`html5`、`css`、`plist`、`ical`、`vcard`、`md4c` | 订阅识别、站点地图、文本转义、属性列表、日历和联系人、Markdown 渲染 |
+内部依赖为 `_bzip2`、`_expat`、`_libzip`、`_tomlc17` 和 `_zlib`。组装工具在已知版本的 Expat 配置副本中为 Android 启用上游的系统调用实现，以兼容 API 24。Linux 保留 libc 路径，原始宿主包保持不变。未知配置会中止组装。已适配的离线包可直接再次导出。
 
-扩展使用 XRT 时，在清单的 `artifact.xrtModules` 中声明需要的模块。Clang 编译扩展的 C 文件时会采用与 TCC 相同的模块选择，混编项目需要完整运行库时也沿用同一规则。异步运行库按 SDK 根路径定位错误处理头文件。升级时同时更新编译器、私有头文件与公共包目录。
+从宿主源码组装时，网络组的六个包取自 `lib/bindings`。另外十个协议包的旧 C 函数签名使用 `long long`，在 LP64 平台上可能与生成的 `int64_t` 声明冲突。[适配规则](../tools/eco_abi.py)只修改已审查版本的副本，并校验修改前后的摘要。
+
+扩展使用 XRT 时，在清单的 `artifact.xrtModules` 中声明需要的模块。Clang 编译生成的 `module.c` 和扩展的 C 文件时会采用与 TCC 相同的模块选择，混编项目需要完整运行库时也沿用同一规则。异步运行库按 SDK 根路径定位错误处理头文件。升级时同时更新编译器、私有头文件与公共包目录。
 
 ```powershell
 python tools/eco_packages.py verify
-python tools/eco_packages.py install --source release/win_x64/extlibs --sdk build/eco/fresh
+python tools/eco_packages.py install --source release/win_x64/extlibs --bindings lib/bindings --sdk build/eco/fresh
 python tools/eco_packages.py export --source release/win_x64/toolchains/packages/common --package zip --output build/eco/zip-only
 python tools/eco_packages.py verify --source build/eco/zip-only --lock build/eco/zip-only/portable.lock.json
 ```
 
-第二轮在 `build/eco2/xlang-portable-20261220.zip` 提供可选离线包，只包含公共组。解压后目录顶层应有 `portable.lock.json` 和 `unavailable.json`。使用配套编译器及 SDK，先对照仓库锁文件校验来源，再安装到选定的 SDK。以下命令使用空目录演示。
+第三轮在 `build/eco3/xlang-portable-network-20261220.zip` 提供可选离线包，只包含公共组。解压后目录顶层应有 `portable.lock.json` 和 `unavailable.json`。使用配套编译器及 SDK，先对照仓库锁文件校验来源，再安装到选定的 SDK。以下命令使用空目录演示。
 
 ```powershell
-Expand-Archive -LiteralPath build/eco2/xlang-portable-20261220.zip -DestinationPath build/eco2/offline
-python tools/eco_packages.py verify --source build/eco2/offline
-python tools/eco_packages.py install --source build/eco2/offline --sdk build/eco2/fresh
+Expand-Archive -LiteralPath build/eco3/xlang-portable-network-20261220.zip -DestinationPath build/eco3/offline
+python tools/eco_packages.py verify --source build/eco3/offline
+python tools/eco_packages.py install --source build/eco3/offline --sdk build/eco3/fresh
 ```
 
 安装时重算依赖闭包并检查摘要。仅在有意更新已有组时传 `--update`。本地改动、循环、版本冲突、来源漂移或私有依赖缺失会阻止替换。维护者用 `lock` 生成候选锁后应审查差异和许可证，再执行矩阵。子集导出自带独立锁文件。
@@ -154,7 +183,7 @@ python tools/build_android_apk.py test/eco/app.xl --application-id org.xlang.ser
 python -m unittest discover -s tools -p "test_eco*.py"
 python tools/eco_inventory.py --probe installed --output build/eco/inventory.json
 python tools/check_eco.py --inventory build/eco/inventory.json
-python tools/check_eco.py --inventory build/eco/inventory.json --out build/eco/independent --isolate xhttp.body_decode --isolate xhttp.body_stream --isolate xregex --isolate xml.sax
+python tools/check_eco.py --inventory build/eco/inventory.json --out build/eco/independent --isolate xhttp-client --isolate xws-group
 python ide/tools/check_lsp_preprocessor.py
 ```
 
@@ -162,17 +191,17 @@ python ide/tools/check_lsp_preprocessor.py
 
 结果位于 `build/eco/gate/gate.json` 和 `dashboard.html`。需要 Linux 行为证据时，给 `tools/check_eco.py` 提供 `--linux-environment` 和 `--linux-runner`。后者放在命令末尾，接收可执行文件路径，转发目标输出和失败退出码。缺少运行器时跨目标只记 L3。候选包探测 `--probe candidate` 不可当作已安装范围。
 
-| 环境 | 六个扩展测试组 | [标准库](../test/eco/stdlib.xl) | [默认目录与服务](../test/eco/app.xl) | [自定义宿主](../test/eco/host.xl) |
+| 环境 | 十个扩展测试组 | [标准库](../test/eco/stdlib.xl) | [默认目录与服务](../test/eco/app.xl) | [自定义宿主](../test/eco/host.xl) |
 | --- | --- | --- | --- | --- |
-| Windows x64 TCC | L5 | L5 | L5 | L5 |
+| Windows x64 TCC（扩展组显式使用公共目录） | L5 | L5 | L5 | L5 |
 | Windows x64 Clang | L5 | L5 | L5 | L5 |
 | Debian 12 x64 虚拟机 | L5 | L5 | L5 | L5 |
 | Android ARM64 Activity，API 24 | L3 | L3 | L3 | L3 |
 
-L1 为导入检查，L2 为编译，L3 为链接，L4 为运行，L5 为列明的行为通过。组合测试只证明用例中的行为。仪表盘下方的扩展表单独显示导入结果。标准库用例覆盖 UTF-8 偏移与非法序列、内嵌零字节、JSON 与 XLON 往返、位宽与字节序、闰年与单调时钟、内存挂载、中文路径、文件移动、异步原子写入、限量读取和清理。
+L1 为导入检查，L2 为编译，L3 为链接，L4 为运行，L5 为列明的行为通过。组合测试只证明用例中的行为。网络组使用 TCP 回环，报文和服务组使用离线数据。未验证外部服务、真实网络环境或 Android 设备运行。仪表盘下方的扩展表单独显示导入结果。标准库用例覆盖 UTF-8 偏移与非法序列、内嵌零字节、JSON 与 XLON 往返、位宽与字节序、闰年与单调时钟、内存挂载、中文路径、文件移动、异步原子写入、限量读取和清理。
 
-- 清单包含 209 个对外包、6 个内部包。Linux 和 Android 各有 52 个通过导入检查，含 50 个共享包及 XGE 和 XUI。各有 150 个未安装、6 个明确不支持、7 个未单独探测。4866 条标准库登记含重载、常量及生成片段，不能直接换算成 API 支持率。
-- Windows 本机 TCC 和 Clang 分别有 204 和 203 个包通过导入检查。`xge_shape_ex`、`xhttp.body_file`、`xhttp.client` 和 `xws` 在两种后端都存在版本或接口问题，Clang 另有 `xge3d` 原生源码组冲突。这些包均不在本轮锁定范围内。
+- 清单包含 213 个对外包、6 个内部包。Linux 和 Android 各有 80 个通过导入检查，含 78 个共享包及 XGE 和 XUI。其余公开包中，127 个未安装、6 个明确不支持。另有 6 个内部包未单独探测。标准库登记含重载、常量及生成片段，不能直接换算成 API 支持率。
+- Windows 默认 TCC 有 205 个通过，未安装 4 个新包。`xge_shape_ex`、`xhttp.body_file`、`xhttp.client` 和旧 `xws` 未通过。显式选择公共目录时 78 个公开包均可导入。Windows Clang 有 209 个通过，未通过的为 `xge3d`、`xge_shape_ex`、`xhttp.body_file` 和 `xhttp.client`。
 - `--require-zip-globals` 额外要求宿主 Clang 通过包内原始全局对象用例。当前 Windows 上该用例打印成功后仍以 1 退出，属于[已登记的原生对象退役问题](../dev/extlib_blockers/global_native_class_aot_fini.md)。需要全局 ZIP 对象的版本应使用这条检查阻止发布。
 - 真机验收应使用可重复安装的调试签名，验证首次启动、资源路径、旋转、暂停、恢复、杀进程后重启、升级保留存档、权限拒绝和缺少服务的行为。APK 生成及静态检查不能代替设备端证据。
 - Windows COM 与 UI Automation 仍限定 Windows。当前 SDK 尚未为 Linux 和 Android 交付剪贴板、libyaml、FreeType 等实现。网络、图形交互以及标准库其余未审计项继续逐项登记。

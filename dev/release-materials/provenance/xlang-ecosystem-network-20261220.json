@@ -1,0 +1,1164 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "platform": "win_x64",
+  "configuration": "Release",
+  "externalPublishPerformed": false,
+  "scope": "Portable HTTP, WebSocket, wire protocols, service formats and feeds. Includes installed SDK, standalone compiler and managed project checks.",
+  "sourceRevisions": {
+    "compilerDll": "74898e6de9da1804fcfb923a1f4e423fa4c6f22c",
+    "packages": "211dcf5b635ca14a8a7ad2cf4746320bc15a5b0c",
+    "qualificationGate": "b58510702155d8d6c7cbc979e07fe842183fd09e",
+    "xlpmNameSupport": "5fceab407ac68e430863b38c971c5ff4f0cd5f28",
+    "projectDriver": "68db1316d44d475192c9f84ab258f130fb3153cf",
+    "deliveryDriver": "8b913a94c7d1225f8d87c330134fdf71b43b5da3",
+    "catalog": "9b41a60e09ec08320e03da089285e19391b30eea"
+  },
+  "artifacts": {
+    "build/eco3/xlang-network-api24-debug.apk": {
+      "bytes": 4317540,
+      "sha256": "2090e9fc9630bb9876ddbb67033edae77e9db6654dc9a2c9a64e9e3201f86f8b"
+    },
+    "build/eco3/xlang-portable-network-20261220.zip": {
+      "bytes": 9314376,
+      "sha256": "5585fda99b9ab01be6c9cabada595ee5f03c84f5930413862e7d16ff3e1da10b"
+    },
+    "release/win_x64/data/catalog-sources/index.json": {
+      "bytes": 131291,
+      "sha256": "3155873d12b89d0a79c1deec16073058a7f57a851347fa5b0c91747a5dbd6a83"
+    },
+    "release/win_x64/data/commands.json": {
+      "bytes": 22990074,
+      "sha256": "42e10aaf2fc74b6248fb5dec79037df59a967d13025c089291e5e9b7d4a61e5e"
+    },
+    "release/win_x64/include/__xl_compiler/src/api/xl_clang.inc": {
+      "bytes": 17462,
+      "sha256": "8eda0cd6df141543230dba2e1470ef76ef57d4a27fe37463098fa244d93038e2"
+    },
+    "release/win_x64/toolchains/packages/common/portable.lock.json": {
+      "bytes": 23419,
+      "sha256": "49167ce4a9c4530f763981738413af6e1ed49f7ccbab7facb95d6a4859bfd323"
+    },
+    "release/win_x64/toolchains/packages/common/unavailable.json": {
+      "bytes": 428,
+      "sha256": "c78eedeef65c93cea7a4a23a3c02a36c73021567e20d02e1ccf24545d5bf9daf"
+    },
+    "release/win_x64/xl.dll": {
+      "bytes": 17949184,
+      "sha256": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421"
+    },
+    "release/win_x64/xl.exe": {
+      "bytes": 208384,
+      "sha256": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac"
+    },
+    "release/win_x64/xlc.dll": {
+      "bytes": 26539008,
+      "sha256": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea"
+    },
+    "release/win_x64/xlpm.exe": {
+      "bytes": 7000064,
+      "sha256": "23055b028f2761e4be39a38d89d2d93eff7d25e740d391f517bee4ac26e39d7c"
+    }
+  },
+  "localEvidence": {
+    "build/eco3/apk.log": {
+      "bytes": 564,
+      "sha256": "471ca469aa9f56632bd93c3e40ff726f55aa23540e9c190dd1a75a08d5c0fa7c"
+    },
+    "build/eco3/build.log": {
+      "bytes": 33,
+      "sha256": "0fb4dabac5a0f83c2fba7ed573d67938e4928bb71042be6d04f57cfbba65c17c"
+    },
+    "build/eco3/catalog-coverage-final.json": {
+      "bytes": 361,
+      "sha256": "677317f22f20413cb105b0d8e6088dab1395a3f92505df71274a819f07511dd7"
+    },
+    "build/eco3/cli-verify/diagnostics.json": {
+      "bytes": 85,
+      "sha256": "a0509d6d3e2c8e708595732463fec414bc9b451fa6995ab09e4b64d83ac4de3e"
+    },
+    "build/eco3/cli-verify/final.json": {
+      "bytes": 436,
+      "sha256": "4d162becf594f32c872e9473eb5be04b38c89ea64b70d40270108a6a9fe3d0c3"
+    },
+    "build/eco3/cli-verify/reproduced.json": {
+      "bytes": 379,
+      "sha256": "5e5fc6608425357f92907cc393d21b74477719da374b83069ad3032badcddc84"
+    },
+    "build/eco3/debian12.py": {
+      "bytes": 1784,
+      "sha256": "20dac0514b580077c95f7f31f1a879e6bf7c6bc628c1d2ad082e57781bd806e8"
+    },
+    "build/eco3/delivery/compiler.json": {
+      "bytes": 1055,
+      "sha256": "ea74497338545e0148a823df19f7dbc3d4ddbe7fe9fe70d4bcaf26d489451521"
+    },
+    "build/eco3/delivery/freeze.json": {
+      "bytes": 306639,
+      "sha256": "c00cbfc5f4b0f08462cde042e8098a781389283cbfc5e7d4f95ed7b4843354fc"
+    },
+    "build/eco3/delivery/sdk.json": {
+      "bytes": 281643,
+      "sha256": "576eddbe22a518b11e88070f3adc211c3e0959dc9fb64044fb8048eef577f7b7"
+    },
+    "build/eco3/delivery-final/compiler.json": {
+      "bytes": 1061,
+      "sha256": "cfe42feeee0ebcad43de9937a0d77279f04b2c579d78782421bd819667841d71"
+    },
+    "build/eco3/delivery-final/freeze.json": {
+      "bytes": 306632,
+      "sha256": "20352a0760a9cea05be3607ade0c12a5b1390f5bd241e52ec3abf7aedd00eece"
+    },
+    "build/eco3/delivery-final/sdk.json": {
+      "bytes": 281643,
+      "sha256": "caa576c1666fe6abe215aeb80cc25ed5f5c7140527ccd740cafa7e44bcfd446f"
+    },
+    "build/eco3/delivery-inventory.json": {
+      "bytes": 2014896,
+      "sha256": "e88085a01534effab188feaa1e7201af9651a7e157164fdbf0ee614190bff88a"
+    },
+    "build/eco3/final-ide-identities.json": {
+      "bytes": 504,
+      "sha256": "f5b5b31825fcc466e0435ecd900239d85651a653b5361b5901d0a79a11e2ff89"
+    },
+    "build/eco3/final-ide-tests.json": {
+      "bytes": 17,
+      "sha256": "3f1f3e9468a08c178d5828f5a03756e05478383959b836eca43cc8c106fe9b83"
+    },
+    "build/eco3/final-ideLiveServer.log": {
+      "bytes": 105,
+      "sha256": "f42e95cd9911a08dca25225e1a4f63e4fbd95383ba13782597a9c8b2d851494a"
+    },
+    "build/eco3/final-identities.json": {
+      "bytes": 332,
+      "sha256": "998fb8b7db0ee1a7353c5203d24ad3162bf023e4441a76e8443466e27a448d73"
+    },
+    "build/eco3/final-ideSmoke.log": {
+      "bytes": 131,
+      "sha256": "ec8dfda9a35efcc629e249850ec0e88d98f807861059241736662bbf0425be94"
+    },
+    "build/eco3/final-inventory.json": {
+      "bytes": 2014896,
+      "sha256": "b178a7f8887a397cfd63de3b4cba6b7e54cbff1ec3d04db8b9e7e55fdbad4d19"
+    },
+    "build/eco3/final-network-android_arm64.log": {
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "build/eco3/final-network-linux_x64.log": {
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "build/eco3/final-network-tcc.log": {
+      "bytes": 50,
+      "sha256": "bee9a5077e35ebcd48b68a2b5aeb5b0e4d57cb6386a89a9db525ee5269413dc2"
+    },
+    "build/eco3/final-network-win_x64.log": {
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "build/eco3/gate/dashboard.html": {
+      "bytes": 954621,
+      "sha256": "746e3b1ed8bc51886f1dd7f83834fc9cc3634f9e7be010c256bc171671572611"
+    },
+    "build/eco3/gate/gate.json": {
+      "bytes": 22631,
+      "sha256": "61d5872410e8f75bc2e72fcf2f4062f7d2962cc9e4bd27a58b618b7163c57677"
+    },
+    "build/eco3/gate/linux_x64/app.vm.log": {
+      "bytes": 147,
+      "sha256": "2a785b0093a3f1f2294f1918e6678319463503f373470a97706ce2b8fc0115f6"
+    },
+    "build/eco3/gate/linux_x64/archive.vm.log": {
+      "bytes": 142,
+      "sha256": "003a2680786c957644d6a0a177137ec1052e9a63685380a1a6d1d230652a881c"
+    },
+    "build/eco3/gate/linux_x64/feed.vm.log": {
+      "bytes": 139,
+      "sha256": "abde4991eb8d757c6881c1c9ab5eacbb2ea6b4dc448a343f5abd972618978721"
+    },
+    "build/eco3/gate/linux_x64/host.vm.log": {
+      "bytes": 143,
+      "sha256": "c6e727da3def97723d85ad720e83ad6756adbe646c38c3c65fba0987ed273ab3"
+    },
+    "build/eco3/gate/linux_x64/http.vm.log": {
+      "bytes": 139,
+      "sha256": "bd8578ddda5dcba890b8d4db297031d3d7d12042830f64df485652718cb7f453"
+    },
+    "build/eco3/gate/linux_x64/markup.vm.log": {
+      "bytes": 141,
+      "sha256": "bc5ef536af1633c65f4920ae4be7705086b2edba3d084c28b0adb460a4b42d3f"
+    },
+    "build/eco3/gate/linux_x64/media.vm.log": {
+      "bytes": 140,
+      "sha256": "4ca688ed47df29040eebac40145f08952d49c588b9cd39c33e96822e443b9ecf"
+    },
+    "build/eco3/gate/linux_x64/network.vm.log": {
+      "bytes": 183,
+      "sha256": "5a8fc6828e6ab08eba8f2345c0232897e2229c50afe902f6931c44bafc6fc7ed"
+    },
+    "build/eco3/gate/linux_x64/portable.vm.log": {
+      "bytes": 178,
+      "sha256": "52b72017bac93b0a21abe51312b8f38d377116b9b5ea1d0c8be8016a0e0abe31"
+    },
+    "build/eco3/gate/linux_x64/services.vm.log": {
+      "bytes": 143,
+      "sha256": "42678fc6a9496bb9d37020dd2cb13b10fcf339b466eab7554f580a67774b9209"
+    },
+    "build/eco3/gate/linux_x64/stdlib.vm.log": {
+      "bytes": 200,
+      "sha256": "638e28cfa71c6adbaf4cf8ef6684f4f045ff96140ab5f4f9aadc55501e38ec45"
+    },
+    "build/eco3/gate/linux_x64/utility.vm.log": {
+      "bytes": 142,
+      "sha256": "385e293803c3743bc8de4254e6985280efcd8212347e8a859d3e452d22039bb7"
+    },
+    "build/eco3/gate/linux_x64/wire.vm.log": {
+      "bytes": 139,
+      "sha256": "45ea211e174207aa68c166c3bc4ca6ec3bae1a8b9549c593a4dea4caa02e1d33"
+    },
+    "build/eco3/gate.log": {
+      "bytes": 1372,
+      "sha256": "0b1e8286d22539244314e525f1b6aea7c748a22f27d5586772e2b2be434877fd"
+    },
+    "build/eco3/inventory.json": {
+      "bytes": 2014975,
+      "sha256": "0c1c56e7548dcfbd0cde8b43e4c5aa1e66d97b370dc947f230fdfd5e0d31e883"
+    },
+    "build/eco3/packaging.log": {
+      "bytes": 363,
+      "sha256": "88c08c0684c6f4e708b87c6cd3ea00cf2f22ebaa7764d80acaaa40cb4c72e929"
+    },
+    "build/eco3/pm/accepted/verification.log": {
+      "bytes": 14505,
+      "sha256": "23a300d421e5947185691edf09cf703a4fcc53afcdcfa5d5dc99327c434165fe"
+    },
+    "build/eco3/pm/accepted-go-test.log": {
+      "bytes": 988,
+      "sha256": "f71ba801ddd915c3f4eda75fb1830562581eacd4817d8a3c0ceabcd3163b2dfe"
+    },
+    "build/eco3/pm/delivery/verification.log": {
+      "bytes": 14505,
+      "sha256": "23a300d421e5947185691edf09cf703a4fcc53afcdcfa5d5dc99327c434165fe"
+    },
+    "build/eco3/pm/delivery.json": {
+      "bytes": 1485,
+      "sha256": "e26424605aa8b42b7d2c8b00f72e3579cc3984871236f0d2fd0350bc8eda12e6"
+    },
+    "build/eco3/pm/final/app.xlp.lock.json": {
+      "bytes": 6668,
+      "sha256": "1293c3c34250031952672988579a12eb82f653b10f7bd405f254ab6e3cc5c650"
+    },
+    "build/eco3/pm/final/verification.log": {
+      "bytes": 14505,
+      "sha256": "23a300d421e5947185691edf09cf703a4fcc53afcdcfa5d5dc99327c434165fe"
+    },
+    "build/eco3/pm/net/android_arm64/plan.json": {
+      "bytes": 8993,
+      "sha256": "dba4208e9402d71d10c0cf8d4ab612c1429a21c6662a4a50de674dcaeaec0011"
+    },
+    "build/eco3/pm/net/app.xlp.lock.json": {
+      "bytes": 7937,
+      "sha256": "e0ecc8684d37bd2890ac82aa09056b1ce55ed00659caae82965661011e7331d3"
+    },
+    "build/eco3/pm/net/linux_x64/plan.json": {
+      "bytes": 8760,
+      "sha256": "3a5a0e2f8a494ced7904ca95beae2399e72317d71d8c6fbad9a5ecddcf7b75fd"
+    },
+    "build/eco3/pm/net/linux_x64/run.log": {
+      "bytes": 185,
+      "sha256": "0abd7ceb3a30bddb95813e8e06e38628a1cc1b01349c0ad701f289cb67a8b1ea"
+    },
+    "build/eco3/pm/net/loopback_peer.xl": {
+      "bytes": 2122,
+      "sha256": "997930c3f1a3021b921321d0277c008a5799187a906b0d433ed232eba5bb607f"
+    },
+    "build/eco3/pm/net/main.xl": {
+      "bytes": 5318,
+      "sha256": "391195cbf0722bf9d625f1f5575d57b47eb7a6db340f34189a779e027b3a9a83"
+    },
+    "build/eco3/pm/net/results.json": {
+      "bytes": 1164,
+      "sha256": "9183efda1132a35fda0a45c46a552b3c72f729e24fb5a0cefb8c67da177c330d"
+    },
+    "build/eco3/pm/net/tcc/run.log": {
+      "bytes": 50,
+      "sha256": "bee9a5077e35ebcd48b68a2b5aeb5b0e4d57cb6386a89a9db525ee5269413dc2"
+    },
+    "build/eco3/pm/net/win_x64/plan.json": {
+      "bytes": 8666,
+      "sha256": "8103cdb077767e5f1a8aff8b849d6af1d08c0f47c9306011bcf066110339ad9e"
+    },
+    "build/eco3/pm/net/win_x64/run.log": {
+      "bytes": 50,
+      "sha256": "bee9a5077e35ebcd48b68a2b5aeb5b0e4d57cb6386a89a9db525ee5269413dc2"
+    },
+    "build/eco3/receipts/compiler.json": {
+      "bytes": 1055,
+      "sha256": "80971eb88cb58eebd53cca658fde3c91d37857858405ac14833589119da5dce5"
+    },
+    "build/eco3/receipts/freeze.json": {
+      "bytes": 306609,
+      "sha256": "df7f302f37be58fa1a84eeb9a13995199c6f3e4a8a5401bdcf400898b30c68df"
+    },
+    "build/eco3/receipts/sdk.json": {
+      "bytes": 281643,
+      "sha256": "35c4310141328747791f928423a6c6c04726bc1070a8b273ac0e13124652b368"
+    },
+    "build/eco3/unit.log": {
+      "bytes": 213,
+      "sha256": "b42a43f1b48774c816018b41c2d402c541d72c987df4f77c983b62f9615612b6"
+    },
+    "build/eco3/vfs.log": {
+      "bytes": 536,
+      "sha256": "6a0bfa42fbc46e5c6c54bc425bfa3a0dbd9230c9e2fce2b62289d73a9451033b"
+    }
+  },
+  "offlineSourceGroup": {
+    "public": 78,
+    "internal": 5,
+    "additionalPublic": [
+      "canbus",
+      "coap",
+      "css",
+      "dns",
+      "etcd",
+      "ftp",
+      "html5",
+      "ical",
+      "influxdb",
+      "md4c",
+      "mdns",
+      "memcached",
+      "modbus",
+      "mqtt",
+      "nsq",
+      "ntp",
+      "plist",
+      "prometheus",
+      "redis",
+      "rss",
+      "sitemap",
+      "vcard",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xws",
+      "xws-client",
+      "xws-group"
+    ],
+    "unchangedPriorPackages": 55,
+    "sourceFiles": 2516,
+    "treeSha256": "d2eb511355b2dee4536a553cb0e01a9b4602bf5ab1be4acb272c0912a4ec9987",
+    "lockSha256": "49167ce4a9c4530f763981738413af6e1ed49f7ccbab7facb95d6a4859bfd323",
+    "zipVerifiedAgainstInstalledTree": true,
+    "standaloneProjectClosure": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xws",
+      "xws-client",
+      "xws-group"
+    ]
+  },
+  "installed": {
+    "allPackages": 219,
+    "public": 213,
+    "stdlibEntries": 4866,
+    "importChecks": {
+      "native": {
+        "public": {
+          "L1": 205,
+          "failed": 4,
+          "missing": 4
+        },
+        "failed": [
+          "xge_shape_ex",
+          "xhttp.body_file",
+          "xhttp.client",
+          "xws"
+        ]
+      },
+      "commonTcc": {
+        "public": {
+          "untested": 135,
+          "L1": 78
+        },
+        "failed": []
+      },
+      "win_x64": {
+        "public": {
+          "L1": 209,
+          "failed": 4
+        },
+        "failed": [
+          "xge3d",
+          "xge_shape_ex",
+          "xhttp.body_file",
+          "xhttp.client"
+        ]
+      },
+      "linux_x64": {
+        "public": {
+          "missing": 127,
+          "L1": 80,
+          "unsupported": 6
+        },
+        "failed": []
+      },
+      "android_arm64": {
+        "public": {
+          "missing": 127,
+          "L1": 80,
+          "unsupported": 6
+        },
+        "failed": []
+      }
+    },
+    "manifestsSha256": "73b6a772c6393fbce150f411ac679d526e26068fa2fade5b5394f26ad25707d6"
+  },
+  "qualification": {
+    "sdk": {
+      "xl.exe": "43a6753947b486d75b81a56fd9d261e2b35079e20d61001e1058aefdb5443d42",
+      "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+      "xlc.dll": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea"
+    },
+    "runner": "Debian 12 x86_64 under QEMU TCG with a private loopback interface and no external NIC",
+    "guestRuns": 13,
+    "guestBootRetries": 0,
+    "independentLinksPerTarget": [
+      "xws-group",
+      "xhttp-client"
+    ],
+    "ecoTests": 12,
+    "isolatedPackageManagerTestsPassed": 13,
+    "skippedPackageManagerTests": [
+      "TestXadminInterop requires an isolated site"
+    ]
+  },
+  "gate": {
+    "format": "xlang-eco-gate-1",
+    "date": "2026-12-20",
+    "host": "Windows-10-10.0.19045-SP0",
+    "hashes": {
+      "xl.exe": "43a6753947b486d75b81a56fd9d261e2b35079e20d61001e1058aefdb5443d42",
+      "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+      "xlc.dll": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea",
+      "clang.exe": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d",
+      "portable.lock.json": "49167ce4a9c4530f763981738413af6e1ed49f7ccbab7facb95d6a4859bfd323",
+      "unavailable.json": "c78eedeef65c93cea7a4a23a3c02a36c73021567e20d02e1ccf24545d5bf9daf",
+      "host.c": "45f9ed0ce6fe80efcc3429bec65ce1b283352f2ae0ec7ddacdcc1e162b863e7f",
+      "loopback_peer.xl": "997930c3f1a3021b921321d0277c008a5799187a906b0d433ed232eba5bb607f",
+      "network.xl": "a456b3a4a51f589cb01b505c55b7f0344986adc73eba39e84b536b42a071a76f",
+      "wire.xl": "bb8696d84461e729723ba6f5b0c4d35466a27434c0be09f48bda69995af6a71f",
+      "services.xl": "fb269e531c9bf5141e468f27ff0389c7109c587e673abe2fa8dad6518f43b8fa",
+      "feed.xl": "a847e51551a193172a2f0e53a5e24be2a315ab69d853b6213ee1d122eb137be9",
+      "app.xl": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+      "host.xl": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+      "stdlib.xl": "3d8e9ac3fc6b76e844048beef51bc3f61a448559781b63889aaa7957ddd30d44",
+      "portable.xl": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+      "markup.xl": "27a1cfe0384d7b68e3bd655239daf579c0615afa663d7d7430717c4305bff876",
+      "media.xl": "b9d9aa972da97c63f7bac37fb08a24ac7ff3eabf140dd6129d6868acd8598019",
+      "http.xl": "4c491e2ae87ef64164a71eeaa3c6c5f17a453d14e73ba9021864d24d8018f4c9",
+      "utility.xl": "ec8231953331c7cf74c0d79b6788a9b3cfffbea69d4562eec9044eca207c0a33",
+      "archive.xl": "242e6357ce510f47e648339007297271674c82b4196c5f858902afc81678822d"
+    },
+    "matrix": [
+      {
+        "target": "win_x64",
+        "backend": "tcc",
+        "tests": {
+          "network": {
+            "level": "L5",
+            "behavior": "NETWORK_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "common"
+          },
+          "wire": {
+            "level": "L5",
+            "behavior": "WIRE_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "common"
+          },
+          "services": {
+            "level": "L5",
+            "behavior": "SERVICES_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "common"
+          },
+          "feed": {
+            "level": "L5",
+            "behavior": "FEED_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "common"
+          },
+          "app": {
+            "level": "L5",
+            "behavior": "APP_SERVICES_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "default"
+          },
+          "host": {
+            "level": "L5",
+            "behavior": "APP_HOST_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "default"
+          },
+          "stdlib": {
+            "level": "L5",
+            "behavior": "STDLIB_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "default"
+          },
+          "portable": {
+            "level": "L5",
+            "behavior": "PORTABLE_PACKAGES_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "common"
+          },
+          "markup": {
+            "level": "L5",
+            "behavior": "MARKUP_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "common"
+          },
+          "media": {
+            "level": "L5",
+            "behavior": "MEDIA_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "common"
+          },
+          "http": {
+            "level": "L5",
+            "behavior": "HTTP_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "common"
+          },
+          "utility": {
+            "level": "L5",
+            "behavior": "UTILITY_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "common"
+          },
+          "archive": {
+            "level": "L5",
+            "behavior": "ARCHIVE_OK",
+            "environment": "Windows-10-10.0.19045-SP0",
+            "packages": "common"
+          }
+        }
+      },
+      {
+        "target": "win_x64",
+        "backend": "clang",
+        "tests": {
+          "network": {
+            "level": "L5",
+            "seconds": 235.88,
+            "artifact": "fc33ef754f8196d52cd29fb3e3d204d39e27f2a0a323da846d053b5da3147455",
+            "source": "a456b3a4a51f589cb01b505c55b7f0344986adc73eba39e84b536b42a071a76f",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "NETWORK_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "wire": {
+            "level": "L5",
+            "seconds": 181.75,
+            "artifact": "1eadb9a2561c22ecbf2637533604c455e561c9a8413cf6b0bf9394dbbfcd1f8b",
+            "source": "bb8696d84461e729723ba6f5b0c4d35466a27434c0be09f48bda69995af6a71f",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "WIRE_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "services": {
+            "level": "L5",
+            "seconds": 206.36,
+            "artifact": "3ef73510e4fdb817a481a6d9374b62b9e71c933b5081436d50d9279e6561e288",
+            "source": "fb269e531c9bf5141e468f27ff0389c7109c587e673abe2fa8dad6518f43b8fa",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "SERVICES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "feed": {
+            "level": "L5",
+            "seconds": 142.14,
+            "artifact": "e5d86b6af271432aae841a0c6859a0776a6faa6367d0ab1be274c1ce183ba4ff",
+            "source": "a847e51551a193172a2f0e53a5e24be2a315ab69d853b6213ee1d122eb137be9",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "FEED_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "app": {
+            "level": "L5",
+            "seconds": 18.5,
+            "artifact": "7312bd92f93f30f9106b87e1ee7cff6f7efbadbf987e1a74e5a3de8a5f4d9f67",
+            "source": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "APP_SERVICES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "host": {
+            "level": "L5",
+            "seconds": 35.56,
+            "artifact": "41b0da65455bb4cb7df61576e3280f5a7177b8970f8328bf8f677b2fb819ed66",
+            "source": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "APP_HOST_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "stdlib": {
+            "level": "L5",
+            "seconds": 160.59,
+            "artifact": "a72f655373d50ffbd418cc9b621489a8c1818a7d4b77349317e5f52990203721",
+            "source": "3d8e9ac3fc6b76e844048beef51bc3f61a448559781b63889aaa7957ddd30d44",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "STDLIB_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "portable": {
+            "level": "L5",
+            "seconds": 368.47,
+            "artifact": "f099a1fdf99aa3686f22ac4e759f6ee30cc008d1d3268f341b42aa8a5db57db8",
+            "source": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "PORTABLE_PACKAGES_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "markup": {
+            "level": "L5",
+            "seconds": 126.5,
+            "artifact": "8a41b00052bfc3f46f3b70f3ae0bcf60248a78d4ea097ba19edd1463182d84a7",
+            "source": "27a1cfe0384d7b68e3bd655239daf579c0615afa663d7d7430717c4305bff876",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "MARKUP_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "media": {
+            "level": "L5",
+            "seconds": 44.58,
+            "artifact": "9ea102814b8fa7664f854253012272390146d3efdb340ac5cd514ce77658285a",
+            "source": "b9d9aa972da97c63f7bac37fb08a24ac7ff3eabf140dd6129d6868acd8598019",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "MEDIA_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "http": {
+            "level": "L5",
+            "seconds": 136.19,
+            "artifact": "551932bb1908bd2344440f1a9406246423eecb41968c77018d75a23fa0a0fbd9",
+            "source": "4c491e2ae87ef64164a71eeaa3c6c5f17a453d14e73ba9021864d24d8018f4c9",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "HTTP_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "utility": {
+            "level": "L5",
+            "seconds": 140.22,
+            "artifact": "fa23fb1cf55ab1aa512bd0b39b638357967877d7e08bc46e9f1078a3e202405a",
+            "source": "ec8231953331c7cf74c0d79b6788a9b3cfffbea69d4562eec9044eca207c0a33",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "UTILITY_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          },
+          "archive": {
+            "level": "L5",
+            "seconds": 169.0,
+            "artifact": "ac3bf044cbe39b883513e49da59eaf953549a81553682c3820611ec9a05c7a08",
+            "source": "242e6357ce510f47e648339007297271674c82b4196c5f858902afc81678822d",
+            "triple": "x86_64-w64-windows-gnu",
+            "api": 0,
+            "behavior": "ARCHIVE_OK",
+            "environment": "Windows-10-10.0.19045-SP0"
+          }
+        },
+        "diagnostics": "passed",
+        "independentLinks": [
+          "xws-group",
+          "xhttp-client"
+        ]
+      },
+      {
+        "target": "linux_x64",
+        "backend": "clang",
+        "tests": {
+          "network": {
+            "level": "L5",
+            "seconds": 240.01,
+            "artifact": "8e8e0531ca990b425d48d871e11072fc1e2e7c58caa2d268f03b23b79f04c5ee",
+            "source": "a456b3a4a51f589cb01b505c55b7f0344986adc73eba39e84b536b42a071a76f",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "NETWORK_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "wire": {
+            "level": "L5",
+            "seconds": 205.61,
+            "artifact": "9ec81bca44f14272eb6abed11f289b6487909ad1bb26f150d2b45d459c152d67",
+            "source": "bb8696d84461e729723ba6f5b0c4d35466a27434c0be09f48bda69995af6a71f",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "WIRE_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "services": {
+            "level": "L5",
+            "seconds": 145.91,
+            "artifact": "1d5b3a15d5e9103878779d7d9a7d965e0fedf32ba2dffccdd0fa456a5e5cca10",
+            "source": "fb269e531c9bf5141e468f27ff0389c7109c587e673abe2fa8dad6518f43b8fa",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "SERVICES_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "feed": {
+            "level": "L5",
+            "seconds": 198.33,
+            "artifact": "9016223ecd85bb654817daaa7dd0f39500c8b92a5e688f8919159516af2e44f5",
+            "source": "a847e51551a193172a2f0e53a5e24be2a315ab69d853b6213ee1d122eb137be9",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "FEED_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "app": {
+            "level": "L5",
+            "seconds": 10.05,
+            "artifact": "3f180586a4a503b741a098d49a2a8dbe57666cbb8eee9ab92d9a2a3937ffa1bf",
+            "source": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "APP_SERVICES_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "host": {
+            "level": "L5",
+            "seconds": 31.97,
+            "artifact": "98b5cfb2501b14612f0a8e74daccd1864b4dd23948f82ee37114e3cd30afcc7e",
+            "source": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "APP_HOST_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "stdlib": {
+            "level": "L5",
+            "seconds": 138.52,
+            "artifact": "d5c159cb2de114d9582e72adfd64210154a991aaafa34ba911a2018189dc891f",
+            "source": "3d8e9ac3fc6b76e844048beef51bc3f61a448559781b63889aaa7957ddd30d44",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "STDLIB_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "portable": {
+            "level": "L5",
+            "seconds": 347.55,
+            "artifact": "d0d7d396f7d4598d019d2f60661466903b9359a659b2b3f6deb0a9ca2509cc6b",
+            "source": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "PORTABLE_PACKAGES_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "markup": {
+            "level": "L5",
+            "seconds": 121.56,
+            "artifact": "d12b1a36a08549b25a5949c938cde8b5397bde3eae8933d793d62311c16a54e2",
+            "source": "27a1cfe0384d7b68e3bd655239daf579c0615afa663d7d7430717c4305bff876",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "MARKUP_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "media": {
+            "level": "L5",
+            "seconds": 31.22,
+            "artifact": "722a8b92f92c9a7baccb17c4db45d6df5a04afebcd7214535415556451adda46",
+            "source": "b9d9aa972da97c63f7bac37fb08a24ac7ff3eabf140dd6129d6868acd8598019",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "MEDIA_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "http": {
+            "level": "L5",
+            "seconds": 103.0,
+            "artifact": "d5278423fee1b8ca8b6289aa83b1526c06dad579621a7c036fc1ccb297e27ddb",
+            "source": "4c491e2ae87ef64164a71eeaa3c6c5f17a453d14e73ba9021864d24d8018f4c9",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "HTTP_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "utility": {
+            "level": "L5",
+            "seconds": 97.81,
+            "artifact": "a5839ba8904d63db38efc74ccb8287e4c53439c8e8435ebb3859454244de6286",
+            "source": "ec8231953331c7cf74c0d79b6788a9b3cfffbea69d4562eec9044eca207c0a33",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "UTILITY_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          },
+          "archive": {
+            "level": "L5",
+            "seconds": 290.34,
+            "artifact": "e606e02241c79db544b8a618f4a99e5b57e4181a419726ccb9910032c6e1a657",
+            "source": "242e6357ce510f47e648339007297271674c82b4196c5f858902afc81678822d",
+            "triple": "x86_64-linux-gnu",
+            "api": 0,
+            "behavior": "ARCHIVE_OK",
+            "environment": "Debian 12 x86_64, QEMU TCG, loopback only"
+          }
+        },
+        "diagnostics": "passed",
+        "independentLinks": [
+          "xws-group",
+          "xhttp-client"
+        ]
+      },
+      {
+        "target": "android_arm64",
+        "backend": "clang",
+        "tests": {
+          "network": {
+            "level": "L3",
+            "seconds": 233.66,
+            "artifact": "79e9db68acc95b66342b592d7f5488ba643b8a88694b79acc4b4d273ad02d25a",
+            "source": "a456b3a4a51f589cb01b505c55b7f0344986adc73eba39e84b536b42a071a76f",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "wire": {
+            "level": "L3",
+            "seconds": 158.62,
+            "artifact": "bda501d98c4f851b70a877f730185366a40c5ad4918f1d3f992d5553dd476176",
+            "source": "bb8696d84461e729723ba6f5b0c4d35466a27434c0be09f48bda69995af6a71f",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "services": {
+            "level": "L3",
+            "seconds": 219.2,
+            "artifact": "b16c218cef917f3e27dbb70efc57adaf447f9f44521bf9ad39c8708d90fb3058",
+            "source": "fb269e531c9bf5141e468f27ff0389c7109c587e673abe2fa8dad6518f43b8fa",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "feed": {
+            "level": "L3",
+            "seconds": 128.34,
+            "artifact": "722f88e004f2a43edc1d7422a9d6683ba8e87b0e6f190937b8d15f8e1ce9b0d3",
+            "source": "a847e51551a193172a2f0e53a5e24be2a315ab69d853b6213ee1d122eb137be9",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "app": {
+            "level": "L3",
+            "seconds": 10.01,
+            "artifact": "2e52fd5c9e988d45f797f695cfed1e22fbd1c906576c2b3c3cc29675c4ee1d17",
+            "source": "f7c5de66309a0932208fdec753cd295233dc29ab1042c9d9e02d0746a585cad5",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "host": {
+            "level": "L3",
+            "seconds": 26.84,
+            "artifact": "b12d052eca4754c2c06de5d1a546a641a52f9d1a2dea72be1cf1187db9d088a4",
+            "source": "8f2b8e20906c83efbd71cb12450fd338b2e5159bb464ae8cdee4ef06d3f521c4",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "stdlib": {
+            "level": "L3",
+            "seconds": 150.95,
+            "artifact": "67890b205eca72a0cd37a74febc14066a4986200afdf79001ffb417f4abd30b2",
+            "source": "3d8e9ac3fc6b76e844048beef51bc3f61a448559781b63889aaa7957ddd30d44",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "portable": {
+            "level": "L3",
+            "seconds": 364.31,
+            "artifact": "b39b22f32c31f05b1eafe556d399e6cde251d50ffd5db0b79a9bec3a17837f7b",
+            "source": "b0b392505fa9c058fb7cd8680148fc4c5fb7aaab6b9fc5ce58ebe9de82fe7df5",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "markup": {
+            "level": "L3",
+            "seconds": 122.59,
+            "artifact": "093c58b6d4f172b9c2aec7802d492fdf84fac3515026c05de8e05093570bd041",
+            "source": "27a1cfe0384d7b68e3bd655239daf579c0615afa663d7d7430717c4305bff876",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "media": {
+            "level": "L3",
+            "seconds": 53.23,
+            "artifact": "cfa4ad25661570cabd5e68cdeb67f45cce9f8c44a3ab956127334f61b018caad",
+            "source": "b9d9aa972da97c63f7bac37fb08a24ac7ff3eabf140dd6129d6868acd8598019",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "http": {
+            "level": "L3",
+            "seconds": 120.02,
+            "artifact": "eea4d762f5c329c8ede70c000f3dd4f3fad481c98d1223ed56c6d0ed34703ce4",
+            "source": "4c491e2ae87ef64164a71eeaa3c6c5f17a453d14e73ba9021864d24d8018f4c9",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "utility": {
+            "level": "L3",
+            "seconds": 114.36,
+            "artifact": "37ae55021c0035c728f7aa76ea08dc0eb0ac3fe655727d21e5a7e3b118fa4e5b",
+            "source": "ec8231953331c7cf74c0d79b6788a9b3cfffbea69d4562eec9044eca207c0a33",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          },
+          "archive": {
+            "level": "L3",
+            "seconds": 202.41,
+            "artifact": "f70c0cd55144e570742f328d1e0a71a7c4cd2479f811f9bc8e784d9dbb697976",
+            "source": "242e6357ce510f47e648339007297271674c82b4196c5f858902afc81678822d",
+            "triple": "aarch64-linux-android24",
+            "api": 24
+          }
+        },
+        "diagnostics": "passed",
+        "independentLinks": [
+          "xws-group",
+          "xhttp-client"
+        ]
+      }
+    ],
+    "cacheHitsMisses": [
+      [
+        0,
+        2
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "groups": {
+      "portable": [
+        "pkg.math",
+        "sqlite",
+        "lz4",
+        "stb_image",
+        "csv",
+        "cbor",
+        "toml",
+        "zstd",
+        "crc32",
+        "xxhash",
+        "zip"
+      ],
+      "markup": [
+        "xml.dom",
+        "xml.etree",
+        "xml.sax",
+        "ini",
+        "json5",
+        "json.patch",
+        "bson",
+        "msgpack"
+      ],
+      "archive": [
+        "tar",
+        "gzip",
+        "bz2",
+        "lzma",
+        "snappy",
+        "brotli",
+        "miniz"
+      ],
+      "media": [
+        "stb_image",
+        "stb_image_resize2",
+        "stb_image_write",
+        "stb_truetype",
+        "color",
+        "qr"
+      ],
+      "http": [
+        "xhttp.body",
+        "xhttp.body_async",
+        "xhttp.protocol",
+        "xhttp.multipart",
+        "xhttp.form_data",
+        "xhttp.body_stream",
+        "xhttp.body_codec",
+        "xhttp.body_decode"
+      ],
+      "utility": [
+        "semver",
+        "units",
+        "money",
+        "statistics",
+        "diff",
+        "dotenv",
+        "xregex",
+        "slugify",
+        "shellwords",
+        "geohash",
+        "fuzzy"
+      ],
+      "network": [
+        "xhttp",
+        "xhttp-policy",
+        "xhttp-client",
+        "xws",
+        "xws-client",
+        "xws-group"
+      ],
+      "wire": [
+        "dns",
+        "ntp",
+        "mqtt",
+        "coap",
+        "mdns",
+        "ftp",
+        "modbus",
+        "canbus"
+      ],
+      "services": [
+        "redis",
+        "memcached",
+        "nsq",
+        "prometheus",
+        "influxdb",
+        "etcd"
+      ],
+      "feed": [
+        "rss",
+        "sitemap",
+        "html5",
+        "css",
+        "plist",
+        "ical",
+        "vcard",
+        "md4c"
+      ]
+    },
+    "hostZipGlobals": "untested"
+  },
+  "managedNetworkProject": {
+    "compiler": {
+      "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+      "xl.exe": "cd59315734a67bc7b5be410b12a572c5f02279729eb08da54b294dd2881ed11e",
+      "xlc.dll": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea",
+      "xlpm.exe": "23055b028f2761e4be39a38d89d2d93eff7d25e740d391f517bee4ac26e39d7c"
+    },
+    "lock": "e0ecc8684d37bd2890ac82aa09056b1ce55ed00659caae82965661011e7331d3",
+    "results": {
+      "android_arm64": {
+        "artifact": "77b7bca33fc07efd2a2244474acd111379d6d515278e3d8c6dd2d342cceb007a",
+        "level": "L3",
+        "plan": "dba4208e9402d71d10c0cf8d4ab612c1429a21c6662a4a50de674dcaeaec0011"
+      },
+      "linux_x64": {
+        "artifact": "97fe694b6986798dd61cc90cd5b5c6076868f21c29f6834f679c726f5e10cdbd",
+        "level": "L5",
+        "plan": "3a5a0e2f8a494ced7904ca95beae2399e72317d71d8c6fbad9a5ecddcf7b75fd"
+      },
+      "tcc": {
+        "level": "L5"
+      },
+      "win_x64": {
+        "artifact": "8edcf2ce1a5a17be8cf098689ba56769437c15bed0127f0687daf9e17e4306e7",
+        "level": "L5",
+        "plan": "8103cdb077767e5f1a8aff8b849d6af1d08c0f47c9306011bcf066110339ad9e"
+      }
+    }
+  },
+  "finalChecks": {
+    "sdk": {
+      "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+      "xl.exe": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+      "xlc.dll": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea",
+      "xlpm.exe": "23055b028f2761e4be39a38d89d2d93eff7d25e740d391f517bee4ac26e39d7c"
+    },
+    "explanationAndDiagnostics": {
+      "android_arm64": "passed",
+      "linux_x64": "passed",
+      "win_x64": "passed"
+    },
+    "pmSearchAddCheck": [
+      "win_x64",
+      "linux_x64",
+      "android_arm64"
+    ],
+    "pmRun": "win_x64 TCC",
+    "networkCheck": [
+      "win_x64",
+      "linux_x64",
+      "android_arm64"
+    ],
+    "networkLoopback": "win_x64 TCC, explicit common root",
+    "allPublicImportStatesMatchQualification": true
+  },
+  "ide": {
+    "coverage": {
+      "status": "passed",
+      "entries": 25214,
+      "documents": 163,
+      "publicApi": {
+        "functions": 837,
+        "constants": 202,
+        "types": 407,
+        "members": 3837
+      },
+      "availableSources": 700,
+      "catalogSha256": "42e10aaf2fc74b6248fb5dec79037df59a967d13025c089291e5e9b7d4a61e5e",
+      "sourceRevision": "8b913a94c7d1225f8d87c330134fdf71b43b5da3"
+    },
+    "liveServer": "passed",
+    "hiddenStartup": "passed",
+    "identities": {
+      "xge.dll": "7c654d9737388401c601510fed0822554c007fb71fec7a8b7812901824d098bc",
+      "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+      "xl.exe": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+      "xlang_ide.exe": "abbf1a04924b73b722731cfc26050d7313129eee74ad84967fec671b695070e7",
+      "xlangs.exe": "61990386b406f9f43c7bc6d0533358686867cfae6b9b2742a3cd3ac977e2a7b8",
+      "xlc.dll": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea"
+    }
+  },
+  "debugApk": {
+    "target": "android_arm64",
+    "api": 24,
+    "permission": "android.permission.INTERNET",
+    "verifiedSchemes": [
+      "v2",
+      "v3"
+    ],
+    "installedOnDevice": false
+  },
+  "limits": [
+    "The full matrix and debug APK used the qualification CLI. The separate managed project used the updated xlpm dispatch CLI. The final CLI adds standalone explanation of hyphenated package names. The DLLs, Clang headers and shared package bytes are unchanged. Final CLI checks are recorded separately.",
+    "Windows TCC uses the explicit common root for the ten extension suites. Its default root retains older bindings. The legacy dotted xhttp.client, xhttp.body_file and other import diagnostics remain listed above.",
+    "Network runs use local HTTP and WebSocket peers. No external service, TLS interoperability, live broker or Android device run is claimed. Wire, service and feed assertions use offline inputs.",
+    "Imports do not establish native runtime coverage. The optional global ZIP lifecycle test was not part of this gate."
+  ]
+}
