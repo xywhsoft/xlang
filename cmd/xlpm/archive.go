@@ -23,7 +23,7 @@ const manifest = "xlang.package.json"
 const maxBytes = 64 << 20
 const maxFiles = 4096
 
-var idRE = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z_0-9]*(\.[a-zA-Z_][a-zA-Z_0-9]*)*$`)
+var idRE = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z_0-9]*([.-][a-zA-Z_][a-zA-Z_0-9]*)*$`)
 var verRE = regexp.MustCompile(`^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$`)
 var legacyRE = regexp.MustCompile(`^[0-9]{1,10}$`)
 var partRE = regexp.MustCompile(`^[A-Za-z0-9_][a-zA-Z0-9_+.-]*$`)
@@ -250,6 +250,11 @@ func collect(dir string, all bool) Files {
 			if !all && (d.Name() == ".git" || d.Name() == ".xlang") {
 				return filepath.SkipDir
 			}
+			return nil
+		}
+		// SDK source snapshots can include Git checkout metadata. It is not
+		// a package input. Keep strict path checks for all archive entries.
+		if all && d.Type().IsRegular() && d.Name() == ".gitattributes" {
 			return nil
 		}
 		require(d.Type().IsRegular() && validPath(key), "non-regular or unsupported file %s", key)
