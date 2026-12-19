@@ -6100,7 +6100,7 @@
     },
     {
       "path": "src/xui/core/xui_xge.c",
-      "sha256": "01fad494dce26e970a30929d6cfc7cfa30477b696832a12afdb427b69d1e6972"
+      "sha256": "d502f73dab782a6b655221ef75fd0e1807e4ea9f49b8f0ec64116592ad0a19b5"
     },
     {
       "path": "src/xui/core/xui_xge_features.h",
@@ -6491,6 +6491,6 @@
       "sha256": "a0c383e7874770289586706f49ef2136cd659c530a62e60003cbb405f6fa419d"
     }
   ],
-  "sourceManifestSha256": "ed1e9c8d9e15892b6a3e46766993153a7445ac5a8f5603ecee82741d16ae6b25",
+  "sourceManifestSha256": "cecd614d4bb49314757e2c614a02d42c3ba2a9735b9a0ca15e6a67b0382c331b",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }
