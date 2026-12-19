@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import time
 
 from check_cross import check_binary
 
@@ -30,16 +31,53 @@ def write(file, value):
     file.write_text(json.dumps(value, indent=2, ensure_ascii=False)+"\n", encoding="utf8")
 
 
-def qualify(xl, work, target, graphics=False):
+def previous_packages(source, work, target, direct):
+    """Stage only the approved SDK objects for xlpm to export in canonical form."""
+    lock = source/"app.xlp.lock.json"
+    evidence = read(source/"evidence.json")
+    if evidence["target"] != target or not evidence["linked"] or sha(lock) != evidence["lock"]:
+        raise ValueError("previous SDK evidence does not match its lock")
+    graph = read(lock)["targets"][target]
+    expected = set(direct) | ({"_xge_native"} if "xge" in direct else {"_libzip", "_zlib"})
+    if set(graph) != expected or any(n["source"] != "sdk" for n in graph.values()):
+        raise ValueError("previous SDK fixture has unexpected dependencies")
+    objects = work/"previous/objects"
+    objects.mkdir(parents=True)
+    for node in graph.values():
+        digest = node["sha256"]
+        if len(digest) != 64 or set(digest) - set("0123456789abcdef"):
+            raise ValueError("invalid SDK object name")
+        obj = source/"cache/objects"/(digest+".xlpkg")
+        shutil.copyfile(obj, objects/obj.name)
+        if sha(objects/obj.name) != digest:
+            raise ValueError("damaged previous SDK object")
+    # The exporter hashes installed support headers separately from package objects.
+    # Keep them outside the clean restore destination, even for a changed SDK.
+    support = Path(".xlang/pm/app.xlp")/target
+    installed = work/"previous"/support
+    installed.mkdir(parents=True)
+    for name in ("_common", "xlang_extlib_error.h", "xlang_extlib_runtime.h"):
+        original = source/support/name
+        if original.is_dir():
+            shutil.copytree(original, installed/name)
+        elif original.is_file():
+            shutil.copyfile(original, installed/name)
+    shutil.copyfile(lock, work/lock.name)
+    shutil.copyfile(lock, work/"previous"/lock.name)
+    return graph
+
+
+def qualify(xl, work, target, graphics=False, *, progress=None, environment=None, replay=None):
     work.mkdir(parents=True, exist_ok=False)
     project = work/"app.xlp"
     main = work/"main.xl"
     direct = ("xge", "xui") if graphics else CORE
+    graph = previous_packages(replay, work, target, direct) if replay else {}
     references = []
     for name in direct:
         base = xl.parent/"toolchains"
         root = base/"targets"/target/"extlibs" if graphics else base/"packages/common"
-        p = read(root/name/"xlang.package.json")
+        p = graph[name] if replay else read(root/name/"xlang.package.json")
         references.append(dict(name=name, source="sdk", version=p["version"], abiVersion=p["abiVersion"]))
     if graphics:
         main.write_text('import xge\nimport xui\nprintln("XLPM_GRAPHICS_LINK")\n', encoding="utf8")
@@ -47,17 +85,28 @@ def qualify(xl, work, target, graphics=False):
         shutil.copyfile(ROOT/"test/xlpm/native.xl", main)
     write(project, dict(format="xlang-project-1", kind="exe", entry=main.name, resources=[], cSources=[],
                         packageReferences=references))
-    env = dict(os.environ, XLPM_CACHE=str(work/"cache"))
+    env = dict(os.environ if environment is None else environment, XLPM_CACHE=str(work/"cache"))
     env.pop("XLANG_PACKAGE_PATH", None)
 
-    def run(label, args):
-        result = subprocess.run(args, capture_output=True, cwd=work, env=env, timeout=1800)
+    def run(label, args, process_env=env):
+        started = time.monotonic()
+        result = subprocess.run(args, capture_output=True, cwd=work, env=process_env, timeout=1800)
         (work/(label+".log")).write_bytes(result.stdout+result.stderr)
         if result.returncode:
             raise RuntimeError(f"{target} {label} failed: {(result.stdout+result.stderr).decode(errors='replace')[-1300:]}")
+        if progress is not None:
+            progress[label] = round(time.monotonic() - started, 3)
         return result.stdout
 
-    run("install", [xl,"pm","restore","--target",target,"--offline"])
+    extra = []
+    if replay:
+        bundle = work/"previous.xlbundle"
+        old = work/"previous"/project.name
+        shutil.copyfile(project, old)
+        run("export", [xl,"pm","export","--target",target,"--project",old,"--offline","--out",bundle],
+            dict(env, XLPM_CACHE=str(work/"previous")))
+        extra = ["--locked", "--from", bundle]
+    run("install", [xl,"pm","restore","--target",target,"--offline",*extra])
     review = json.loads(run("review", [xl,"pm","review","--target",target,"--json"]))["data"]
     graph = read(work/"app.xlp.lock.json")["targets"][target]
     names = set(direct) | ({"_xge_native"} if graphics else {"_libzip","_zlib"})
@@ -85,6 +134,8 @@ def qualify(xl, work, target, graphics=False):
     evidence = dict(target=target, linked=True, artifact=sha(out), plan=sha(plan), lock=sha(work/"app.xlp.lock.json"),
                     source=sha(main), compiler=sha(xl), helper=sha(xl.with_name("xlpm.exe")), packages=sorted(names),
                     review=sha(work/"review.log"), ran=False, behavior=None)
+    if replay and evidence["lock"] != read(replay/"evidence.json")["lock"]:
+        raise ValueError("restore changed the previous SDK lock")
     if target=="win_x64" and os.name=="nt" and not graphics:
         if b"XLPM_NATIVE_OK" not in run("run",[out]):
             raise ValueError("behavior marker missing")

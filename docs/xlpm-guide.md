@@ -96,7 +96,7 @@ xl pm add aurora.wave-0.1.0.xlpkg --project ../app/app.xlp
 3. 已有 XGE 短期会员访问令牌的自动化任务可以通过 `XLPM_TOKEN` 提交，或从标准输入传给 `xl pm login --token-stdin`，随后执行 `xl pm publish aurora.wave-0.1.0.xlpkg --submit`。默认存为草稿。不要将令牌写进工程、命令参数或日志。`xl pm logout` 清除本地登录文件。尚未接入浏览器授权回调或自动续期。
 4. 审核员检查源代码、许可证与平台声明，选择退回或签名发布。已发布的归档不可覆盖，修订必须使用新版本。撤回与隔离操作会记录在审计列表中。
 
-本地插件 1.1 还支持自带 C 源码的独立包。最多声明 32 个 .c 文件，需随附非空 LICENSE 或 LICENSE.md。暂不接收包依赖、链接参数、外部二进制和 `.xlset`。在提交前可先用 `xl pm publish 包文件.xlpkg --submit --dry-run --offline` 检查清单。审核员需要核对许可并导入覆盖全部声明目标的[隔离链接报告](xlpm-verification.md)，再单独签名发布。退回、换包后必须重新核验。
+本地插件从 1.1 起还支持自带 C 源码的独立包。最多声明 32 个 .c 文件，需随附非空 LICENSE 或 LICENSE.md。暂不接收包依赖、链接参数、外部二进制和 `.xlset`。在提交前可先用 `xl pm publish 包文件.xlpkg --submit --dry-run --offline` 检查清单。审核员需要核对许可并导入覆盖全部声明目标的[隔离链接报告](xlpm-verification.md)，再单独签名发布。退回、换包后必须重新核验。
 
 ## 构建与验收
 
@@ -117,3 +117,9 @@ python tools/test_xlpm_verify_node.py -v
 YAML 测试加上 `--vm` 时，会运行可信 SDK 的文档解析与回写示例。Windows 用默认编译器，测试将已锁定的 DLL 放入可执行程序目录。Linux 用 Clang，测试仅在虚拟机中提供对应的 SO。ELF 链接不再将构建机上的绝对路径作为缺少 SONAME 的共享库名称。应用分发仍需提供运行库并配置目标系统的加载路径。此版本的 YAML 只有 Windows DLL 和 Linux SO，未包含 Windows Clang 所需的导入库和 Android 实现。
 
 如需在断网虚拟机中同时验证 Linux 版客户端，可给上面的 `xlpm_linux_guest.py` 命令追加 `--client <Linux版xlpm路径> --variants build/xlpm-variants/yaml.xlset`。先制作 YAML 平台包集，并使用新的 `--output` 目录。此项会核对拒绝未授权安装、首次授权安装、锁定恢复和 Linux 实现摘要。
+
+## 团队和镜像
+
+xlpm 1.2 插件可在创作中心的“协作者与权限”按会员 ID 管理命名空间。替换草稿时，先读取当前修订号，再执行 `xl pm publish aurora.wave-0.1.0.xlpkg --revision 2 --submit`。如果修订已变化，重新打开草稿确认内容。已发布版本继续保持只读。
+
+在联网机器上执行 `xl pm mirror --out D:\xlpm-mirror`，将完整目录复制到使用方。设置绝对路径 `XLPM_MIRROR` 后，运行 `xl pm sync` 并用 `xl pm search --offline` 检查目录。镜像生成需要支持签名索引的站点，索引有效期 24 小时。长期断网的固定工程可使用上文的锁文件和离线包集。来源限制、工作密钥轮换、站点恢复演练和 SDK 检查见[运营和回归](xlpm-operations.md)。

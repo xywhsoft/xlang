@@ -1,6 +1,6 @@
 # xlpm · xlang 扩展库中心
 
-xlpm 是 xlang Package Manager 的简称，命令使用 `xl pm`。试用版覆盖项目锁、离线包集、在线目录、创作中心、xadmin 审核、Windows IDE 和按目标选择原生实现。第 4 阶段的 C 源码投稿已接入本地 XGE 插件，公开站点仍待部署和独立验证机验收。见[试用指南](xlpm-guide.md)与[验证节点](xlpm-verification.md)。下文保留完整产品设计。
+xlpm 是 xlang Package Manager 的简称，命令使用 `xl pm`。试用版覆盖项目锁、离线包集、在线目录、创作中心、xadmin 审核、Windows IDE 和按目标选择原生实现。本地开发已完成第 5 阶段。版本范围、来源策略和签名镜像使用 CLI，协作、审核和运营功能随 XGE 的 xlpm 1.2 插件交付。线上升级和独立验证机验收另行安排。见[试用指南](xlpm-guide.md)、[验证节点](xlpm-verification.md)与[运营和回归](xlpm-operations.md)。下文保留完整产品设计。
 
 [离线交互稿](xlpm-prototype.html) 用虚构的波形库演示投稿、审核、更新和目标不兼容。打开本地文件即可操作，刷新重置。示例中的发布状态、验证等级和体积都是演示数据。
 
