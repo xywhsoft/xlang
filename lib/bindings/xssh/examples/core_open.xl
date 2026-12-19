@@ -1,0 +1,19 @@
+import "xssh" as s
+
+func main(...) as int
+    // 本地编号为 7，先向对端公布接收窗口和单包上限。
+    auto ok, opening = s.Core.openInit(7, 256, 32, 64)
+    assert ok and s.Core.phase(opening) == s.XSSH_CHANNEL_CORE_OPENING
+
+    // 收到对端确认。对端给这条通道分配了编号 12。
+    auto code, active = s.Core.confirmationCommit(opening, 7, 12, 96, 16)
+    assert code == s.XSSH_OK and s.Core.open(active)
+    auto known, local, remote = s.Core.ids(active)
+    assert known
+    println(local, remote, s.Core.sendLimit(active))
+
+    auto sent, next = s.Core.dataSendCommit(active, 12)
+    assert sent == s.XSSH_OK
+    println(next.Window.SendWindow)
+    return 0
+end

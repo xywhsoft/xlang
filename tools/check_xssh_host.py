@@ -16,7 +16,7 @@ from stage_xjwt_dynamic import write_text
 
 CASES = {name: f"xssh upstream {name} checks passed" for name in (
     "wire", "packet", "packet_random", "packet_aes_gcm", "packet_codec", "packet_codec_random",
-    "channel_window", "channel_state", "reply_queue")}
+    "channel_window", "channel_state", "reply_queue", "channel_core")}
 
 
 def fixture(case):

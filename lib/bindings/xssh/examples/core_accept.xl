@@ -1,0 +1,21 @@
+import "xssh" as s
+
+func main(...) as int
+    // 对端编号为 25，接收窗口为 80，单包最多 20 字节。
+    auto ok, request = s.Core.acceptInit(6, 25, 80, 20, 32, 16, 8)
+    assert ok and s.Core.phase(request) == s.XSSH_CHANNEL_CORE_ACCEPTING
+    // 确认消息成功排队后提交。对端发来的数据使用本端编号 6。
+    auto accepted, active = s.Core.acceptCommit(request)
+    assert accepted == s.XSSH_OK
+    auto read, data = s.Core.dataReceiveCommit(active, 6, 12)
+    assert read == s.XSSH_OK
+    auto used, consumed = s.Core.dataConsume(data, 12)
+    assert used == s.XSSH_OK and s.Core.adjustReady(consumed)
+    auto credit = s.Core.adjustLimit(consumed)
+    println(consumed.Window.ReceiveWindow, credit)
+    // 额度通知成功排队后才更新窗口。
+    auto adjusted, restored = s.Core.adjustSendCommit(consumed, credit)
+    assert adjusted == s.XSSH_OK
+    println(restored.Window.ReceiveWindow)
+    return 0
+end

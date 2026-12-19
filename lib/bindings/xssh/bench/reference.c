@@ -279,3 +279,40 @@ fail:
     closeReplyQueue(queue);
     return 0;
 }
+
+int xsshCoreReference(size_t count, int scenario, SshSample* sample)
+{
+    SshSample before;
+    const xsshchannelconfirmation confirmation = {.Recipient = 2, .Sender = 10, .Window = 64, .MaxPacket = 16};
+    xsshchannelcore active;
+    if (!xrtSshChannelCoreOpenInit(&active, 2, 128, 32, 16) ||
+        xrtSshChannelCoreConfirmationCommit(&active, &confirmation) != XSSH_OK) return 0;
+    xsshSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        xsshchannelcore channel = active;
+        if (scenario == 0) {
+            if (!xrtSshChannelCoreOpenInit(&channel, 2, 128, 32, 16) ||
+                xrtSshChannelCoreConfirmationCommit(&channel, &confirmation) != XSSH_OK ||
+                !xrtSshChannelCoreOpen(&channel)) return 0;
+        } else if (scenario == 1) {
+            if (xrtSshChannelCoreSendLimit(&active) != 16) return 0;
+        } else if (scenario == 2) {
+            if (xrtSshChannelCoreDataReceiveCommit(&channel, 2, 16) != XSSH_OK ||
+                xrtSshChannelCoreDataConsume(&channel, 16) != XSSH_OK ||
+                xrtSshChannelCoreAdjustSendCommit(&channel, 16) != XSSH_OK ||
+                channel.Window.ReceiveWindow != 128) return 0;
+        } else if (scenario == 3) {
+            if (xrtSshChannelCoreDataReceiveCommit(&channel, 10, 16) != XSSH_ERROR_PROTOCOL ||
+                channel.Window.ReceiveWindow != 128) return 0;
+        } else if (xrtSshChannelCoreCloseReceiveCommit(&channel, 2) != XSSH_OK ||
+                   xrtSshChannelCoreCloseSendCommit(&channel) != XSSH_OK ||
+                   !xrtSshChannelCoreClosed(&channel)) return 0;
+    }
+    double elapsed = xrtTimer() - start;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

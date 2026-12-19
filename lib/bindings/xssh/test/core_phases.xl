@@ -1,0 +1,39 @@
+import "xssh" as s
+
+func main(...) as int
+    auto bad, empty = s.Core.openInit(7, 32, 0, 8)
+    assert not bad and not empty.Initialized and s.Core.phase(empty) == s.XSSH_CHANNEL_CORE_FAILED
+    auto invalid, none = s.Core.acceptInit(7, 8, 32, 0, 32, 8, 8)
+    assert not invalid and not none.Initialized
+    auto ok, request = s.Core.openInit(7, 32, 16, 8)
+    assert ok and s.Core.phase(request) == s.XSSH_CHANNEL_CORE_OPENING
+    auto known, local, remote = s.Core.ids(request)
+    assert not known and local == 0 and remote == 0 and request.Local == 7
+    assert not s.Core.open(request) and not s.Core.closed(request)
+    assert s.Core.recipientCheck(request, 7) == s.XSSH_ERROR_STATE
+    auto wrong, unchanged = s.Core.confirmationCommit(request, 8, 4, 128, 32)
+    assert wrong == s.XSSH_ERROR_PROTOCOL and unchanged.Phase == request.Phase
+    auto invalidSize, waiting = s.Core.confirmationCommit(unchanged, 7, 4, 128, 0)
+    assert invalidSize == s.XSSH_ERROR_PROTOCOL and waiting.Window.SendWindow == 0
+    auto ignored, same = s.Core.failureCommit(waiting, 4, 3)
+    assert ignored == s.XSSH_ERROR_PROTOCOL and same.FailureReason == 0
+    auto code, failed = s.Core.failureCommit(same, 7, 4)
+    assert code == s.XSSH_OK and failed.FailureReason == 4
+    assert s.Core.phase(failed) == s.XSSH_CHANNEL_CORE_FAILED
+    auto retry, blocked = s.Core.confirmationCommit(failed, 7, 4, 128, 32)
+    assert retry == s.XSSH_ERROR_STATE and blocked.FailureReason == 4
+    auto reset = s.Core.clear(blocked)
+    assert not reset.Initialized and reset.FailureReason == 0 and failed.Initialized
+
+    auto pending, peer = s.Core.acceptInit(0, 9, 128, 16, 64, 32, 8)
+    assert pending and s.Core.phase(peer) == s.XSSH_CHANNEL_CORE_ACCEPTING
+    auto ids, own, other = s.Core.ids(peer)
+    assert ids and own == 0 and other == 9
+    auto rejected, denied = s.Core.rejectCommit(peer, 2)
+    assert rejected == s.XSSH_OK and denied.FailureReason == 2 and not s.Core.open(denied)
+    auto later, still = s.Core.acceptCommit(denied)
+    assert later == s.XSSH_ERROR_STATE and still.Phase == s.XSSH_CHANNEL_CORE_FAILED
+    assert peer.FailureReason == 0 and peer.Phase == s.XSSH_CHANNEL_CORE_ACCEPTING
+    println("xssh channel open, rejection, failure snapshots and reset passed")
+    return 0
+end

@@ -1,0 +1,33 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, request = s.Core.openInit(0, 64, 32, 8)
+    assert ok
+    auto status, live = s.Core.confirmationCommit(request, 0, 99, 12, 8)
+    assert status == s.XSSH_OK and s.Core.open(live)
+    assert s.Core.recipientCheck(live, 99) == s.XSSH_ERROR_PROTOCOL
+    assert s.Core.recipientCheck(live, 0) == s.XSSH_OK
+    assert s.Core.sendLimit(live) == 8
+    auto bad, same = s.Core.dataSendCommit(live, 9)
+    assert bad == s.XSSH_ERROR_ARGUMENT and same.Window.SendWindow == 12
+    auto sent, reduced = s.Core.dataSendCommit(live, 8)
+    assert sent == s.XSSH_OK and s.Core.sendLimit(reduced) == 4
+    auto wrong, unchanged = s.Core.adjustReceiveCommit(reduced, 99, 12)
+    assert wrong == s.XSSH_ERROR_PROTOCOL and unchanged.Window.SendWindow == 4
+    auto restored, full = s.Core.adjustReceiveCommit(reduced, 0, 8)
+    assert restored == s.XSSH_OK and full.Window.SendWindow == 12
+
+    auto ignored, before = s.Core.dataReceiveCommit(full, 99, 16)
+    assert ignored == s.XSSH_ERROR_PROTOCOL and before.Window.ReceiveBuffered == 0
+    auto read, data = s.Core.dataReceiveCommit(full, 0, 16)
+    assert read == s.XSSH_OK and data.Window.ReceiveBuffered == 16
+    auto used, consumed = s.Core.dataConsume(data, 10)
+    assert used == s.XSSH_OK and s.Core.adjustReady(consumed) and s.Core.adjustLimit(consumed) == 10
+    auto over, pending = s.Core.adjustSendCommit(consumed, 11)
+    assert over != s.XSSH_OK and pending.Window.ReceivePending == 10
+    auto adjust, back = s.Core.adjustSendCommit(pending, 10)
+    assert adjust == s.XSSH_OK and not s.Core.adjustReady(back)
+    assert back.Window.ReceiveBuffered == 6 and back.Window.ReceiveWindow == 58
+    println("xssh channel recipient checks, send limits and partial window credit passed")
+    return 0
+end

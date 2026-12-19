@@ -1,0 +1,21 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, request = s.Core.openInit(3, 64, 32, 16)
+    assert ok
+    auto opened, active = s.Core.confirmationCommit(request, 3, 5, 64, 32)
+    assert opened == s.XSSH_OK
+    auto read, buffered = s.Core.dataReceiveCommit(active, 3, 10)
+    assert read == s.XSSH_OK
+
+    // 双方停止传输。应用仍需取走此前已收到的 10 个字节。
+    auto peer, closing = s.Core.closeReceiveCommit(buffered, 3)
+    assert peer == s.XSSH_OK and s.Channel.closeReplyNeeded(closing.State)
+    auto local, done = s.Core.closeSendCommit(closing)
+    assert local == s.XSSH_OK
+    println(s.Core.closed(done), done.Window.ReceiveBuffered)
+    auto used, drained = s.Core.dataConsume(done, 10)
+    assert used == s.XSSH_OK
+    println(drained.Window.ReceiveBuffered)
+    return 0
+end

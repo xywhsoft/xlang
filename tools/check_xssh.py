@@ -19,6 +19,9 @@ from xrt_declaration_probe import declaration_probe, field_names
 PACKAGE = BINDINGS / "xssh"
 HOST = ROOT / "src/runtime/xl6_host_xrt_symbols.h"
 CONTRACTS = {
+    "core_phases": "xssh channel open, rejection, failure snapshots and reset passed",
+    "core_credit": "xssh channel recipient checks, send limits and partial window credit passed",
+    "core_close": "xssh channel half close, recipient rollback and post-close drain passed",
     "reply_ring": "xssh reply ring, full width tokens and wrapped resize passed",
     "reply_allocations": "xssh reply queue allocation recovery, stable heap and ordered retry passed",
     "reply_lifetime": "xssh reply queue thread confinement and alias invalidation passed",
@@ -43,6 +46,9 @@ CONTRACTS = {
     "wire_cursor": "xssh reader overloads, explicit array lengths and invalid cursor recovery passed",
 }
 EXAMPLES = {
+    "core_open": "7 12 16\n84",
+    "core_accept": "20 12\n32",
+    "core_drain": "true 10\n0",
     "reply_queue": "41 2\n41 1\n12 0",
     "reply_resize": "7 9",
     "channel_window": "8 4\n8 22 2",
@@ -436,6 +442,78 @@ def reply_mapping(table):
     return result
 
 
+def channel_core(items):
+    return {name: rows for name, rows in items.items() if "if defined(XSSH_FEATURE_CHANNEL_CORE)" in rows[0]["guards"]}
+
+
+def core_mapping(table):
+    text = (PACKAGE / "src/channel_core.xl").read_text(encoding="utf8")
+    header = (PACKAGE / "include/xlang_xssh_channel_core.h").read_text(encoding="utf8")
+    bodies = dict(re.findall(r"^static inline \w+ xl6SshChannelCore(\w+)\(.*?\n\{\n(.*?)^\}", header, re.M | re.S))
+    phases = {key: int(row["declaration"].split("=")[1]) for key, (row,) in channel_core(table["enumerators"]).items()}
+    expected = [f"export const c_uint {key} = {val}" for key, val in sorted(phases.items(), key=lambda pair: pair[1])]
+    expected += ['', 'export extern "xsshchannelcore" struct ChannelCore @header("xlang_xssh_channel_core.h")']
+    types = {"xsshchannelwindow": "ChannelWindow", "xsshchannelstate": "ChannelState",
+             "uint32": "c_uint", "xsshchannelcorephase": "c_uint", "bool": "bool"}
+    fields = table["records"]["xsshchannelcore"][0]["fieldDeclarations"]
+    expected += [f"    {types[c]} {field}" for c, field in (item.split() for item in fields)]
+    expected += ["end", "", "export class Core"]
+    mapping = {}
+
+    def bind(op, params, result, attrs, body=None):
+        api = "xrtSshChannelCore" + op
+        target = api if body is None else "xl6SshChannelCore" + op
+        method = op[0].lower() + op[1:]
+        line = (f'static extern "{target}" @header("xlang_xssh_channel_core.h") @no_raise {attrs} '
+                f'func {method}({params}) as {result}')
+        expected.append("    " + line)
+        mapping[api] = dict(owner="Core", symbol=target, direct=body is None, overloads=[line])
+        if body is not None and " ".join(bodies.pop(op, "").split()) != body:
+            raise ValueError("unexpected XSSH channel core adapter " + op)
+
+    receive = "c_uint receiveWindow, c_uint receiveMaxPacket, c_uint threshold"
+    init = "*core = (xsshchannelcore){0}; *ok = "
+    bind("OpenInit", "c_uint local, " + receive, "(bool, ChannelCore)", "@c_outputs(4,5)",
+         init + "xrtSshChannelCoreOpenInit(core, local, receive, receivePacket, threshold);")
+    bind("AcceptInit", "c_uint local, c_uint sender, c_uint window, c_uint maxPacket, " + receive,
+         "(bool, ChannelCore)", "@c_outputs(7,8)",
+         "xsshchannelopen message = {.Sender = sender, .Window = window, .MaxPacket = packet}; "
+         + init + "xrtSshChannelCoreAcceptInit(core, local, &message, receive, receivePacket, threshold);")
+    value = "ChannelCore value"
+    bind("Clear", value, "ChannelCore", "@c_ref(0) @c_output(1,1)",
+         "*result = *core; xrtSshChannelCoreClear(result); return 1;")
+    bind("Phase", value, "c_uint", "@c_ref(0)", "return (uint32)xrtSshChannelCorePhase(core);")
+    bind("Ids", value, "(bool, c_uint, c_uint)", "@c_ref(0) @c_outputs(1,2,3)",
+         "*local = 0; *remote = 0; *ok = xrtSshChannelCoreIds(core, local, remote);")
+    for op in ("Open", "Closed", "SendLimit", "AdjustReady", "AdjustLimit", "CanSendRequest", "CanReceiveRequest"):
+        bind(op, value, "c_uint" if op.endswith("Limit") else "bool", "@c_ref(0)")
+    bind("RecipientCheck", value + ", c_uint recipient", "c_int", "@c_ref(0)")
+
+    messages = {
+        "ConfirmationCommit": "xsshchannelconfirmation message = {.Recipient = recipient, .Sender = sender, "
+                              ".Window = window, .MaxPacket = maxPacket}; ",
+        "FailureCommit": "xsshchannelopenfailure message = {.Recipient = recipient, .Reason = reason}; ",
+        "AdjustReceiveCommit": "xsshchanneladjust message = {.Recipient = recipient, .Bytes = amount}; ",
+    }
+    changes = {
+        "ConfirmationCommit": "recipient sender window maxPacket", "FailureCommit": "recipient reason",
+        "AcceptCommit": "", "RejectCommit": "reason", "DataSendCommit": "amount",
+        "DataReceiveCommit": "recipient amount", "DataConsume": "amount", "AdjustSendCommit": "amount",
+        "AdjustReceiveCommit": "recipient amount", "EofSendCommit": "", "EofReceiveCommit": "recipient",
+        "CloseSendCommit": "", "CloseReceiveCommit": "recipient",
+    }
+    for op, params in changes.items():
+        args = params.split()
+        suffix = ", &message" if op in messages else "".join(", " + a for a in args)
+        body = messages.get(op, "") + f"*result = *core; return xrtSshChannelCore{op}(result{suffix});"
+        bind(op, value + "".join(", c_uint " + a for a in args), "(c_int, ChannelCore)",
+             f"@c_ref(0) @c_outputs(-1,{len(args) + 1})", body)
+    if (text.splitlines() != expected + ["end"] or bodies or
+            set(mapping) != set(channel_core(table["functions"]))):
+        raise ValueError("unexpected XSSH channel core surface")
+    return mapping, phases
+
+
 def language_mapping(table, manifest):
     if manifest != MANIFEST:
         raise ValueError("unexpected XSSH package manifest")
@@ -481,7 +559,9 @@ def language_mapping(table, manifest):
         raise ValueError("incomplete or unexpected XSSH wire surface")
     packets, other = packet_mapping(table)
     codecs, values = codec_mapping(table)
-    return mapping | packets | codecs | channel_mapping(table) | reply_mapping(table), constants | other | values
+    cores, phases = core_mapping(table)
+    return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores,
+            constants | other | values | phases)
 
 
 MANIFEST = {
@@ -493,7 +573,7 @@ MANIFEST = {
     "artifact": {
         "kind": "source",
         "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c"],
-        "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl"],
+        "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_CORE",
@@ -576,7 +656,8 @@ def audit(xrt, sdk, out):
     unit = PACKAGE / "native/xssh.c"
     probe = out / "abi.c"
     write_text(probe, declaration_probe(probe_table(table), constants,
-               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel.h"', api="XRT_API")
+               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"', api="XRT_API")
+               + "SAME(sizeof(xsshchannelcorephase), sizeof(uint32));\n"
                + "TYPE(xsshcode, int); TYPE(uint8, unsigned char); TYPE(uint32, unsigned int);\n"
                + "SAME(sizeof(XL6SshRange), 2 * sizeof(size_t)); SAME(offsetof(XL6SshRange, Size), sizeof(size_t));\n")
     run([*flags, "-fsyntax-only", probe], out, env)
@@ -602,7 +683,7 @@ def audit(xrt, sdk, out):
                              missing=[], objectSha256=sha256(obj)),
                   unmapped=sorted(table["functions"].keys() - mapping.keys()),
                   mappedRecords=sorted(wire(table["records"]) | packet(table["records"]) | codec(table["records"])
-                                       | channel(table["records"])),
+                                       | channel(table["records"]) | channel_core(table["records"])),
                   mappedCallbacks=sorted(packet(table["callbacks"])), mappedCallbackFields=[])
     write_text(out / "report.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result

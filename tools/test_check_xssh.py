@@ -44,12 +44,14 @@ class WireMapping(unittest.TestCase):
 
     def test_inventory(self):
         mapping, constants = self.audit()
-        self.assertEqual(set(mapping), set(ssh.wire(self.table["functions"]) | ssh.packet(self.table["functions"]) | ssh.codec(self.table["functions"]) |
-                                            ssh.channel(self.table["functions"]) | ssh.reply_queue(self.table["functions"])))
-        self.assertEqual(len(mapping), 83)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 98)
-        self.assertEqual(sum(row["direct"] for row in mapping.values()), 18)
-        self.assertEqual(len(constants), 22)
+        functions = self.table["functions"]
+        self.assertEqual(set(mapping), set(ssh.wire(functions) | ssh.packet(functions) | ssh.codec(functions) |
+                                            ssh.channel(functions) | ssh.reply_queue(functions) |
+                                            ssh.channel_core(functions)))
+        self.assertEqual(len(mapping), 109)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 124)
+        self.assertEqual(sum(row["direct"] for row in mapping.values()), 26)
+        self.assertEqual(len(constants), 27)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_codec_native_operation(self):
@@ -60,6 +62,22 @@ class WireMapping(unittest.TestCase):
 
     def test_codec_padding(self):
         self.reject("src/codec.xl", "@c_sync_callback(2,-1,0,", "@c_sync_callback(3,-1,0,")
+
+    def test_core_phase(self):
+        self.reject("src/channel_core.xl", "XSSH_CHANNEL_CORE_OPEN = 2", "XSSH_CHANNEL_CORE_OPEN = 3")
+
+    def test_core_fields(self):
+        self.reject("src/channel_core.xl", "ChannelState State", "ChannelWindow State")
+
+    def test_core_recipient(self):
+        self.reject("include/xlang_xssh_channel_core.h", ".Recipient = recipient", ".Recipient = sender")
+
+    def test_core_ids(self):
+        self.reject("include/xlang_xssh_channel_core.h", "Ids(core, local, remote)", "Ids(core, remote, local)")
+
+    def test_core_close(self):
+        self.reject("include/xlang_xssh_channel_core.h", "xrtSshChannelCoreCloseSendCommit(result)",
+                    "xrtSshChannelCoreEofSendCommit(result)")
 
     def test_reply_signature(self):
         self.reject("src/reply_queue.xl", "push(uint64 token)", "push(c_uint token)")

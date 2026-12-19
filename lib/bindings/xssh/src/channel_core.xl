@@ -1,0 +1,44 @@
+export const c_uint XSSH_CHANNEL_CORE_OPENING = 0
+export const c_uint XSSH_CHANNEL_CORE_ACCEPTING = 1
+export const c_uint XSSH_CHANNEL_CORE_OPEN = 2
+export const c_uint XSSH_CHANNEL_CORE_FAILED = 3
+export const c_uint XSSH_CHANNEL_CORE_CLOSED = 4
+
+export extern "xsshchannelcore" struct ChannelCore @header("xlang_xssh_channel_core.h")
+    ChannelWindow Window
+    ChannelState State
+    c_uint Local
+    c_uint Remote
+    c_uint FailureReason
+    c_uint Phase
+    bool Initialized
+end
+
+export class Core
+    static extern "xl6SshChannelCoreOpenInit" @header("xlang_xssh_channel_core.h") @no_raise @c_outputs(4,5) func openInit(c_uint local, c_uint receiveWindow, c_uint receiveMaxPacket, c_uint threshold) as (bool, ChannelCore)
+    static extern "xl6SshChannelCoreAcceptInit" @header("xlang_xssh_channel_core.h") @no_raise @c_outputs(7,8) func acceptInit(c_uint local, c_uint sender, c_uint window, c_uint maxPacket, c_uint receiveWindow, c_uint receiveMaxPacket, c_uint threshold) as (bool, ChannelCore)
+    static extern "xl6SshChannelCoreClear" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_output(1,1) func clear(ChannelCore value) as ChannelCore
+    static extern "xl6SshChannelCorePhase" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) func phase(ChannelCore value) as c_uint
+    static extern "xl6SshChannelCoreIds" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(1,2,3) func ids(ChannelCore value) as (bool, c_uint, c_uint)
+    static extern "xrtSshChannelCoreOpen" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) func open(ChannelCore value) as bool
+    static extern "xrtSshChannelCoreClosed" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) func closed(ChannelCore value) as bool
+    static extern "xrtSshChannelCoreSendLimit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) func sendLimit(ChannelCore value) as c_uint
+    static extern "xrtSshChannelCoreAdjustReady" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) func adjustReady(ChannelCore value) as bool
+    static extern "xrtSshChannelCoreAdjustLimit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) func adjustLimit(ChannelCore value) as c_uint
+    static extern "xrtSshChannelCoreCanSendRequest" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) func canSendRequest(ChannelCore value) as bool
+    static extern "xrtSshChannelCoreCanReceiveRequest" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) func canReceiveRequest(ChannelCore value) as bool
+    static extern "xrtSshChannelCoreRecipientCheck" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) func recipientCheck(ChannelCore value, c_uint recipient) as c_int
+    static extern "xl6SshChannelCoreConfirmationCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,5) func confirmationCommit(ChannelCore value, c_uint recipient, c_uint sender, c_uint window, c_uint maxPacket) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreFailureCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,3) func failureCommit(ChannelCore value, c_uint recipient, c_uint reason) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreAcceptCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,1) func acceptCommit(ChannelCore value) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreRejectCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,2) func rejectCommit(ChannelCore value, c_uint reason) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreDataSendCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,2) func dataSendCommit(ChannelCore value, c_uint amount) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreDataReceiveCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,3) func dataReceiveCommit(ChannelCore value, c_uint recipient, c_uint amount) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreDataConsume" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,2) func dataConsume(ChannelCore value, c_uint amount) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreAdjustSendCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,2) func adjustSendCommit(ChannelCore value, c_uint amount) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreAdjustReceiveCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,3) func adjustReceiveCommit(ChannelCore value, c_uint recipient, c_uint amount) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreEofSendCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,1) func eofSendCommit(ChannelCore value) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreEofReceiveCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,2) func eofReceiveCommit(ChannelCore value, c_uint recipient) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreCloseSendCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,1) func closeSendCommit(ChannelCore value) as (c_int, ChannelCore)
+    static extern "xl6SshChannelCoreCloseReceiveCommit" @header("xlang_xssh_channel_core.h") @no_raise @c_ref(0) @c_outputs(-1,2) func closeReceiveCommit(ChannelCore value, c_uint recipient) as (c_int, ChannelCore)
+end

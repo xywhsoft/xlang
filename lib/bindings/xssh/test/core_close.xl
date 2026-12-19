@@ -1,0 +1,31 @@
+import "xssh" as s
+
+func main(...) as int
+    auto ok, wait = s.Core.acceptInit(1, 2, 32, 16, 64, 16, 8)
+    assert ok and not s.Core.open(wait)
+    auto accept, active = s.Core.acceptCommit(wait)
+    assert accept == s.XSSH_OK and s.Core.canSendRequest(active) and s.Core.canReceiveRequest(active)
+    auto localEof, sent = s.Core.eofSendCommit(active)
+    assert localEof == s.XSSH_OK and sent.State.LocalEof and not active.State.LocalEof
+    auto stopped, unchanged = s.Core.dataSendCommit(sent, 1)
+    assert stopped == s.XSSH_ERROR_STATE and s.Core.sendLimit(unchanged) == 0
+    auto read, data = s.Core.dataReceiveCommit(sent, 1, 12)
+    assert read == s.XSSH_OK
+    auto wrong, before = s.Core.eofReceiveCommit(data, 2)
+    assert wrong == s.XSSH_ERROR_PROTOCOL and not before.State.RemoteEof
+    auto peerEof, eof = s.Core.eofReceiveCommit(data, 1)
+    assert peerEof == s.XSSH_OK and eof.State.RemoteEof and s.Core.open(eof)
+    auto closing, local = s.Core.closeSendCommit(eof)
+    assert closing == s.XSSH_OK and not s.Core.closed(local) and not s.Core.canSendRequest(local)
+    auto ignore, same = s.Core.closeReceiveCommit(local, 2)
+    assert ignore == s.XSSH_ERROR_PROTOCOL and not s.Core.closed(same)
+    auto closed, done = s.Core.closeReceiveCommit(local, 1)
+    assert closed == s.XSSH_OK and s.Core.closed(done) and not s.Core.canReceiveRequest(done)
+    assert s.Core.phase(done) == s.XSSH_CHANNEL_CORE_CLOSED and not s.Core.open(done)
+    auto ids, selfId, peerId = s.Core.ids(done)
+    assert ids and selfId == 1 and peerId == 2
+    auto used, drained = s.Core.dataConsume(done, 12)
+    assert used == s.XSSH_OK and drained.Window.ReceiveBuffered == 0 and not s.Core.adjustReady(drained)
+    println("xssh channel half close, recipient rollback and post-close drain passed")
+    return 0
+end
