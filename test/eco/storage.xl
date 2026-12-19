@@ -1,0 +1,47 @@
+import appstorage
+
+func rejected(string name, string area = "data") as bool
+    try
+        auto target = appstorage.pathFor(name, area)
+    catch e
+        return true
+    end
+    return false
+end
+
+func main(...) as int
+    for name in ["", ".", "..", "/x", "a/../x", "a//b", "a/.", "a/", "a\\b", "x:y", "nul.txt", "bad.", "a\0b"]
+        assert rejected(name)
+    end
+    assert rejected("ok", "other")
+    string group = "xlang-store-" + string(time.clock())
+    string key = group + "/资料 1.bin"
+    assert not appstorage.exists(key)
+    assert appstorage.writeBytes(key, b"\x00ab\xff")
+    assert appstorage.writeText(key, "中文", "config")
+    assert appstorage.writeText(key, "cache", "cache")
+    assert rejected(group)
+    assert rejected(key + "/child")
+    assert appstorage.readBytes(key) == b"\x00ab\xff"
+    assert appstorage.readText(key, "config") == "中文"
+    assert appstorage.readText(key, "cache") == "cache"
+    bool limited = false
+    try
+        auto data = appstorage.readBytes(key, "data", 3)
+    catch e
+        limited = true
+    end
+    assert limited
+    assert appstorage.writeBytes(key, b"")
+    assert appstorage.readBytes(key).length == 0
+    for area in ["data", "config", "cache"]
+        string filename = appstorage.pathFor(key, area)
+        assert path.isAbs(filename)
+        assert appstorage.remove(key, area)
+        assert not appstorage.exists(key, area)
+        assert not appstorage.remove(key, area)
+        assert dir.remove(path.dir(filename))
+    end
+    println("APP_STORAGE_OK")
+    return 0
+end

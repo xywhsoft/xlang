@@ -1,0 +1,76 @@
+// Give each area its own namespace, even when host directories coincide.
+func __storageRoot(string area) as string
+    if area == "data"
+        return app.dataDir()
+    elseif area == "cache"
+        return app.cacheDir()
+    elseif area == "config"
+        return app.configDir()
+    end
+    throw ValueError "Expected data, cache or config"
+end
+
+func __storageDirectory(string folder, bool create)
+    if create and not path.exists(folder)
+        dir.create(folder, 448)
+    end
+    if (create or path.exists(folder)) and file.info(folder, false).type != 2
+        throw ValueError "Expected a storage directory"
+    end
+end
+
+// Resolve a portable relative file name without creating anything by default.
+export func pathFor(string name, string area = "data", bool createParents = false) as string
+    if not path.isSafeEntry(name)
+        throw ValueError "Invalid storage file name"
+    end
+    string root = __storageRoot(area)
+    if not path.isAbs(root)
+        throw ValueError "Storage requires an absolute host directory"
+    end
+    if createParents and not dir.exists(root)
+        dir.createAll(root, 448)
+    end
+    string folder = path.join(root, "storage-" + area)
+    __storageDirectory(folder, createParents)
+    auto parts = string.split(name, "/")
+    int last = parts.length - 1
+    int i = 0
+    while i < last
+        folder = path.join(folder, parts[i])
+        __storageDirectory(folder, createParents)
+        i += 1
+    end
+    string target = path.join(folder, parts[last])
+    if path.exists(target) and file.info(target, false).type != 1
+        throw ValueError "Expected a regular storage file"
+    end
+    return target
+end
+
+export func exists(string name, string area = "data") as bool
+    return file.exists(pathFor(name, area))
+end
+
+export func readBytes(string name, string area = "data", int maxBytes = 67108864) as bytes
+    if maxBytes < 1 then throw ValueError "Expected a positive read limit" end
+    return file.readBytes(pathFor(name, area), maxBytes)
+end
+
+export func readText(string name, string area = "data", int maxBytes = 67108864) as string
+    if maxBytes < 1 then throw ValueError "Expected a positive read limit" end
+    return file.readText(pathFor(name, area), 0, 0, maxBytes)
+end
+
+export func writeBytes(string name, bytes data, string area = "data") as bool
+    return file.writeBytesAtomic(pathFor(name, area, true), data)
+end
+
+export func writeText(string name, string text, string area = "data") as bool
+    return file.writeTextAtomic(pathFor(name, area, true), text)
+end
+
+export func remove(string name, string area = "data") as bool
+    auto target = pathFor(name, area)
+    return file.exists(target) and file.delete(target)
+end
