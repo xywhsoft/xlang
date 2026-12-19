@@ -29,6 +29,7 @@
 /dev/release-materials/provenance/*
 !/dev/release-materials/provenance/current-delivery.json
 !/dev/release-materials/provenance/extlib-api-parity-yaml-copy-20261218.json
+!/dev/release-materials/provenance/extlib-api-parity-windows-examples-20261220-09.json
 !/dev/release-materials/provenance/extlib-api-parity-webview-native-close-20261220.json
 !/dev/release-materials/provenance/extlib-api-parity-windows-examples-20261220-08.json
 !/dev/release-materials/provenance/extlib-api-parity-yaml-annotations-20261220.json
