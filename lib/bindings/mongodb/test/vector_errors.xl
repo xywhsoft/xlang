@@ -1,0 +1,130 @@
+import mongodb
+
+func malformed(bytes data)
+    bool failed = false
+    try
+        mongodb.BsonVector.fromBytes(data)
+    catch ValueError error
+        failed = true
+    end
+    assert failed
+end
+
+func rejected(c_int kind, mongodb.Document doc, c_uint expected)
+    auto value, code, message = mongodb.BsonVector.tryFromArray(kind, doc)
+    assert value == null and code == expected and message != ""
+end
+
+func main(...)
+    malformed(b"")
+    malformed(b"\x03")
+    malformed(b"\x03\x01")
+    malformed(b"\x27\0\x01")
+    malformed(b"\x10\x08\0")
+    malformed(b"\x10\x01")
+    malformed(b"\x10\x03\x07")
+    malformed(b"\x7f\0")
+    auto invalid = mongodb.Document()
+    invalid.appendInt32("1", 1)
+    rejected(mongodb.VECTOR_INT8, invalid, mongodb.BSON_VECTOR_ERROR_ARRAY_KEY)
+    invalid.clear()
+    invalid.appendInt32("0", 128)
+    rejected(mongodb.VECTOR_INT8, invalid, mongodb.BSON_VECTOR_ERROR_ARRAY_ELEMENT_VALUE)
+    rejected(mongodb.VECTOR_PACKED_BIT, invalid, mongodb.BSON_VECTOR_ERROR_ARRAY_ELEMENT_VALUE)
+    rejected(mongodb.VECTOR_FLOAT32, invalid, mongodb.BSON_VECTOR_ERROR_ARRAY_ELEMENT_TYPE)
+    invalid.clear()
+    invalid.appendString("0", "1")
+    rejected(mongodb.VECTOR_PACKED_BIT, invalid, mongodb.BSON_VECTOR_ERROR_ARRAY_ELEMENT_TYPE)
+    auto v = mongodb.BsonVector.zeros(mongodb.VECTOR_INT8, 1)
+    auto bits = mongodb.BsonVector.zeros(mongodb.VECTOR_PACKED_BIT, 9)
+    int errors = 0
+    try
+        v.writeInt8(0, -129)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        v.writeInt8(0, 4294967297)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        v.readInt8(-1)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        v.readBit(0)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        bits.writeBit(9, true)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        bits.writePacked(1, b"\xff\xff")
+    catch ValueError error
+        errors += 1
+    end
+    try
+        bits.packedByte(-1)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        mongodb.BsonVector.zeros(mongodb.VECTOR_FLOAT32, 1073741824)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        mongodb.BsonVector.zeros(mongodb.VECTOR_INT8, -1)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        v.writeInt8Bytes(0, b"ab")
+    catch ValueError error
+        errors += 1
+    end
+    assert errors == 10 and v.readInt8(0) == 0 and bits.packedByte(1) == 0
+    auto doc = mongodb.Document()
+    doc.appendVector("valid", v)
+    doc.appendBinary("generic", v.toBytes())
+    doc.appendBinary("bad", b"\x10\x06\x07", 9)
+    auto snapshot = doc.toBytes()
+    auto field = doc.requireField("valid")
+    auto other = doc.requireField("generic")
+    auto broken = doc.requireField("bad")
+    try
+        other.asVector()
+    catch ValueError error
+        errors += 1
+    end
+    try
+        broken.asVector()
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.appendVectorArray("wrong", broken)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        doc.appendVectorFields("wrong", [field, other])
+    catch ValueError error
+        errors += 1
+    end
+    bits.close()
+    try
+        doc.appendVectors("wrong", [v, bits])
+    catch RuntimeError error
+        errors += 1
+    end
+    assert errors == 15 and doc.toBytes() == snapshot
+    doc.appendVectorArray("retry", field)
+    assert doc.has("retry")
+    println("MongoDB BSON vector validation and rollback ok")
+end

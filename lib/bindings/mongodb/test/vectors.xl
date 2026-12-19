@@ -1,0 +1,63 @@
+import mongodb
+
+func main(...)
+    auto quantized = mongodb.BsonVector.zeros(mongodb.VECTOR_INT8, 3)
+    assert quantized.length() == 3 and quantized.toBytes() == b"\x03\0\0\0\0"
+    quantized.writeInt8(0, -128)
+    quantized.writeInt8(2, 127)
+    auto copy = quantized.toBytes()
+    assert copy == b"\x03\0\x80\0\x7f"
+    auto numbers = mongodb.BsonVector.fromBytes(copy)
+    auto signedBytes = quantized.int8Bytes()
+    quantized.writeInt8Bytes(0, b"\xff\x7f")
+    assert signedBytes == b"\x80\0\x7f" and quantized.readInt8(0) == -1 and quantized.readInt8(1) == 127
+    quantized.writeInt8Bytes(3, b"")
+    quantized.writeInt8(0, 0)
+    quantized.close()
+    assert copy == b"\x03\0\x80\0\x7f" and numbers.readInt8(0) == -128 and numbers.readInt8(2) == 127
+
+    auto values = mongodb.BsonVector.zeros(mongodb.VECTOR_FLOAT32, 2)
+    assert values.readFloat32(0) == 0.0
+    values.writeFloat32(0, 1.0)
+    values.writeFloat32(1, -2.5)
+    assert values.toBytes() == b"\x27\0\0\0\x80\x3f\0\0\x20\xc0"
+    auto floats = mongodb.BsonVector.fromBytes(values.toBytes())
+    assert floats.kind() == mongodb.VECTOR_FLOAT32 and floats.readFloat32(1) == -2.5
+
+    auto flags = mongodb.BsonVector.zeros(mongodb.VECTOR_PACKED_BIT, 11)
+    assert flags.padding() == 5 and flags.length() == 11
+    assert flags.packedByte(0) == 0 and not flags.readBit(10)
+    flags.writeBit(0, true)
+    flags.writeBit(7, true)
+    flags.writePacked(1, b"\xff")
+    assert flags.toBytes() == b"\x10\x05\x81\xe0"
+    flags.writeBit(9, false)
+    flags.writePacked(2, b"")
+    assert flags.packedByte(1) == 160 and flags.readBit(10) and not flags.readBit(9)
+    auto bits = mongodb.BsonVector.fromBytes(flags.toBytes())
+    auto source = mongodb.Document()
+    source.appendVector("sku", numbers)
+    source.appendVector("weights", floats)
+    source.appendVector("availability", bits)
+    auto saved = mongodb.Document.fromBytes(source.toBytes())
+    source.close()
+    auto field = saved.requireField("sku")
+    assert field.subtype() == mongodb.BSON_SUBTYPE_VECTOR
+    auto snapshot = field.asVector()
+    field.close()
+    assert saved.requireField("weights").asVector().toBytes() == values.toBytes()
+    assert saved.requireField("availability").asVector().toBytes() == flags.toBytes()
+    saved.close()
+    snapshot.writeInt8(1, 32)
+    assert snapshot.readInt8(1) == 32 and numbers.readInt8(1) == 0
+    snapshot.close()
+    snapshot.close()
+    for i in range(3)
+        c_int kind = c_int(i + 1)
+        auto empty = mongodb.BsonVector.zeros(kind, 0)
+        assert empty.length() == 0 and empty.toBytes().length == 2
+        assert mongodb.BsonVector.binarySize(kind, 0) == 2
+        assert mongodb.BsonVector.fromBytes(empty.toBytes()).length() == 0
+    end
+    println("MongoDB BSON vectors and snapshots ok")
+end

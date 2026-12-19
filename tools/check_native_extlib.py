@@ -197,6 +197,11 @@ def main():
                           'test/monitor.xl': 'MongoDB command monitor ok',
                           'test/monitor_pool.xl': 'MongoDB pool monitor ok',
                           'test/monitor_lifetime.xl': 'MongoDB monitor lifetime ok'})
+        if 'test/vectors.xl' in metadata['coverage']['tests']:
+            cases.update({'test/vectors.xl': 'MongoDB BSON vectors and snapshots ok',
+                          'test/vector_arrays.xl': 'MongoDB BSON vector array conversion ok',
+                          'test/vector_errors.xl': 'MongoDB BSON vector validation and rollback ok',
+                          'examples/demand_vector.xl': 'AV-21 shortage days 3'})
         if 'test/user_inputs.xl' in metadata['coverage']['tests']:
             cases['test/user_inputs.xl'] = 'MongoDB user input checks ok'
             if os.environ.get('XLANG_MONGODB_DISPOSABLE_USERS') == '1':

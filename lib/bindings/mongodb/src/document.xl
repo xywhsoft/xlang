@@ -265,6 +265,50 @@ export class Document
         _appended(_addString(self.checked(), key, value))
     end
 
+    func appendVector(string key, BsonVector value)
+        self.appendBinary(key, value.toBytes(), int(BSON_SUBTYPE_VECTOR))
+    end
+
+    func appendVectorArray(string key, BsonVector value)
+        _validate(key)
+        _appended(_appendVectorArray(self.checked(), key, value.nativeHandle()))
+    end
+
+    func appendVectorArray(string key, Fields source)
+        _validate(key)
+        _appended(_expandVector(self.checked(), key, _Iter(source.nativeHandle())))
+    end
+
+    func appendVectors(string key, array<BsonVector> values, bool nested=true)
+        _validate(key)
+        auto doc = self.checked()
+        point builder = _vectorsNew()
+        if builder == null then throw RuntimeError "Cannot allocate BSON array builder" end
+        try
+            for value in values
+                _appended(_vectorsAdd(builder, value.nativeHandle(), nested))
+            end
+            _appended(_vectorsFinish(builder, doc, key))
+        finally
+            _vectorsClose(builder)
+        end
+    end
+
+    func appendVectorFields(string key, array<Fields> values)
+        _validate(key)
+        auto doc = self.checked()
+        point builder = _vectorsNew()
+        if builder == null then throw RuntimeError "Cannot allocate BSON array builder" end
+        try
+            for field in values
+                _appended(_vectorsAddField(builder, _Iter(field.nativeHandle())))
+            end
+            _appended(_vectorsFinish(builder, doc, key))
+        finally
+            _vectorsClose(builder)
+        end
+    end
+
     func appendBinary(string key, bytes value, int subtype=0)
         _validate(key)
         if subtype < 0 or subtype > 255 then throw ValueError "BSON subtype must fit in a byte" end
@@ -383,6 +427,10 @@ export class Fields
 
     func asString() as string
         return _text(self.require(BSON_TYPE_UTF8))
+    end
+
+    func asVector() as BsonVector
+        return BsonVector.fromField(self)
     end
 
     func asBinary() as bytes

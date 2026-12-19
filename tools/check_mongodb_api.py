@@ -76,6 +76,14 @@ def main():
                   '#include "mongodb_policy.c"', '#include "mongodb_stream.c"', '#include "mongodb_monitor.c"',
                   '#include "mongodb_namespace.c"', '#include "mongodb_modify.c"',
                   '_Static_assert(sizeof(void *) == 8, "x64 only");']
+    vectors = 'src/vector.xl' in metadata['artifact']['xlSources']
+    if vectors:
+        assertions.append('#include "mongodb_vector.c"')
+        vector_constants = dict(re.findall(r'^export const c_uint (BSON_(?:SUBTYPE_VECTOR|ERROR_VECTOR|VECTOR_\w+)) = (\d+)$', source, re.M))
+        if len(vector_constants) != 7:
+            raise ValueError('Incomplete BSON vector subtype, header or error constants')
+        for key, value in vector_constants.items():
+            assertions.append(f'_Static_assert({key} == {value}, "{key}");')
     checked = set()
     direct = set()
     for name, attributes, params, result in DECL.findall(source):
@@ -127,12 +135,21 @@ def main():
                   bson_type_constants=len(values), checked_signatures=len(checked),
                   native_sha256={p.name: sha(p) for p in sorted(native.iterdir())})
     sources = metadata['artifact']['xlSources']
-    if 'src/bulk.xl' in sources or 'src/policy.xl' in sources:
+    if vectors or 'src/bulk.xl' in sources or 'src/policy.xl' in sources:
         # Cross-check the catalog with the actual DLL/ELF imports, including
         # the setters expanded by the model option macros in the bridge.
         command = ['objdump', '-p'] if os.name == 'nt' else ['nm', '-D', '--undefined-only']
         symbols = subprocess.check_output([*command, native / metadata['native']['loadName']])
         driver = set(re.findall(r'\bmongoc_\w+', symbols.decode('utf-8', 'replace')))
+    if vectors:
+        # Separate the SDK's inline accessors from shared library exports.
+        vector_header = sdk / 'bson-2.5.10/bson/bson-vector.h'
+        exported = set(re.findall(r'BSON_EXPORT\([^)]+\)\s+(bson_\w+)\(', vector_header.read_text(encoding='utf-8')))
+        exported.update({'bson_append_array_from_vector', 'bson_array_builder_append_array_from_vector'})
+        actual = set(re.findall(r'\bbson_\w*vector\w*', symbols.decode('utf-8', 'replace')))
+        if len(exported) != 27 or exported != actual or not exported <= names:
+            raise ValueError(f'BSON vector import mismatch: {sorted((exported ^ actual) | (exported - names))}')
+        report.update(vectorImports=sorted(actual), vectorConstants=vector_constants, vectorHeaderSha256=sha(vector_header))
     if 'xl_grid_upload_id' in checked:
         expected = {key for key in names if key.startswith('mongoc_gridfs_bucket_')}
         linked = {key for key in driver if key.startswith('mongoc_gridfs_bucket_')}

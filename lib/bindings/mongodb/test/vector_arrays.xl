@@ -1,0 +1,44 @@
+import mongodb
+
+func main(...)
+    auto samples = mongodb.Document()
+    samples.appendInt32("0", -2)
+    samples.appendInt64("1", 9)
+    auto source = mongodb.Document()
+    source.appendDouble("0", 1.5)
+    source.appendDouble("1", -4.25)
+    auto bits = mongodb.Document()
+    bits.appendBool("0", true)
+    bits.appendInt32("1", 0)
+    auto a = mongodb.BsonVector.fromArray(mongodb.VECTOR_INT8, samples)
+    auto b = mongodb.BsonVector.fromArray(mongodb.VECTOR_FLOAT32, source)
+    auto c = mongodb.BsonVector.fromArray(mongodb.VECTOR_PACKED_BIT, bits)
+    assert a.readInt8(0) == -2 and a.readInt8(1) == 9
+    assert b.readFloat32(0) == 1.5 and b.readFloat32(1) == -4.25
+    assert c.readBit(0) and not c.readBit(1)
+    auto doc = mongodb.Document()
+    doc.appendVector("a", a)
+    doc.appendVector("b", b)
+    doc.appendVector("c", c)
+    doc.appendVectorArray("i", a)
+    doc.appendVectorArray("f", b)
+    doc.appendVectorArray("p", c)
+    doc.appendVectorArray("e", doc.requireField("b"))
+    doc.appendVectors("matrix", [a, b, c])
+    doc.appendVectors("flat", [a, b, c], false)
+    doc.appendVectorFields("expanded", [doc.requireField("a"), doc.requireField("b"), doc.requireField("c")])
+    auto first = doc.requireField("i").asDocument()
+    assert first.requireField("1").asInt32() == 9
+    assert doc.requireField("f").asDocument().equal(source)
+    assert doc.requireField("e").asDocument().equal(source)
+    assert doc.requireField("p").asDocument().requireField("0").asInt32() == 1
+    auto nested = doc.requireField("matrix").asDocument()
+    assert nested.requireField("0").asDocument().equal(first)
+    assert nested.requireField("1").asDocument().equal(source)
+    auto flat = doc.requireField("flat").asDocument()
+    assert flat.size() == 6 and flat.requireField("3").asDouble() == -4.25
+    assert flat.equal(doc.requireField("expanded").asDocument())
+    auto back = mongodb.BsonVector.fromArray(mongodb.VECTOR_PACKED_BIT, doc.requireField("p").asDocument())
+    assert back.toBytes() == c.toBytes()
+    println("MongoDB BSON vector array conversion ok")
+end

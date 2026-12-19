@@ -181,7 +181,7 @@ def main():
         native_sources.extend(source / 'native' / name for name in
                               ('mongodb_operations.c', 'mongodb_bson.c', 'mongodb_gridfs.c', 'mongodb_bulk.c',
                                'mongodb_policy.c', 'mongodb_stream.c', 'mongodb_monitor.c', 'mongodb_namespace.c',
-                               'mongodb_modify.c'))
+                               'mongodb_modify.c', 'mongodb_vector.c'))
     if args.name == 'freetype':
         freetype_headers = next((path for path in headers if (path / 'ft2build.h').is_file()
                                  and (path / 'freetype/freetype.h').is_file()), None)
@@ -322,7 +322,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.20.0', 'libusb': '2.18.0', 'pdf': '2.13.0', 'rabbitmq': '2.15.0',
                         'sciter': '2.22.0', 'webview': '2.8.0', 'mysql': '2.8.0', 'glad': '2.1.0',
-                        'imgui': '2.8.0', 'mongodb': '2.13.0', 'jieba': '2.8.0'}
+                        'imgui': '2.8.0', 'mongodb': '2.14.0', 'jieba': '2.8.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.5.0' if len(glad_extensions) == 619 else
                                     '2.4.0' if glad_extensions else '2.3.0')
@@ -360,7 +360,7 @@ def main():
         manifest['loadlibs'].append(bson_spec)
         manifest['artifact']['xlSources'].extend(('src/cursor.xl', 'src/document.xl', 'src/gridfs.xl', 'src/bulk.xl',
                                                   'src/policy.xl', 'src/streams.xl', 'src/monitor.xl', 'src/namespace.xl',
-                                                  'src/modify.xl'))
+                                                  'src/modify.xl', 'src/vector.xl'))
         manifest['coverage']['tests'].extend(('examples/aggregate.xl', 'test/crud.xl', 'test/pool.xl',
                                               'test/cursors.xl', 'test/sessions.xl', 'test/changes.xl',
                                               'examples/bson.xl', 'test/bson.xl', 'test/documents.xl', 'test/gridfs.xl',
@@ -384,7 +384,9 @@ def main():
                                               'test/collection_bulk_session.xl', 'examples/reconcile_stock.xl',
                                               'test/write_flags.xl', 'test/write_flag_errors.xl',
                                               'examples/retire_labels.xl', 'test/user_inputs.xl',
-                                              'test/isolated_users.xl', 'examples/role_audit.xl'))
+                                              'test/isolated_users.xl', 'examples/role_audit.xl',
+                                              'test/vectors.xl', 'test/vector_arrays.xl', 'test/vector_errors.xl',
+                                              'examples/demand_vector.xl'))
     if args.name == 'imgui':
         manifest['artifact']['xlSources'].append('src/binding.xl')
         manifest['coverage']['tests'].extend(('examples/widgets.xl', 'test/abi.xl',

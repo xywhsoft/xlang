@@ -1,0 +1,181 @@
+export const c_uint BSON_SUBTYPE_VECTOR = 9
+export const c_uint BSON_VECTOR_HEADER_LEN = 2
+export const c_uint BSON_ERROR_VECTOR = 4
+export const c_uint BSON_VECTOR_ERROR_ARRAY_ELEMENT_TYPE = 1
+export const c_uint BSON_VECTOR_ERROR_ARRAY_ELEMENT_VALUE = 2
+export const c_uint BSON_VECTOR_ERROR_ARRAY_KEY = 3
+export const c_uint BSON_VECTOR_ERROR_MAX_SIZE = 4
+
+// Binding selectors, separate from the encoded BSON header bytes.
+export const c_int VECTOR_INT8 = 1
+export const c_int VECTOR_FLOAT32 = 2
+export const c_int VECTOR_PACKED_BIT = 3
+
+extern "xl_bson_vector_new" @header("mongodb_binding_abi.h") @no_raise func _vectorNew() as point
+extern "xl_bson_vector_close" @header("mongodb_binding_abi.h") @no_raise func _vectorClose(point handle)
+extern "xl_bson_vector_data_length" @header("mongodb_binding_abi.h") @no_raise func _vectorDataLength(c_int kind, int64 count) as int64
+extern "xl_bson_vector_init" @header("mongodb_binding_abi.h") @no_raise func _vectorInit(point handle, c_int kind, int64 count) as bool
+extern "xl_bson_vector_binary" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) func _vectorBinary(point handle, bytes data) as bool
+extern "xl_bson_vector_field" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _vectorField(point handle, _Iter field) as bool
+extern "xl_bson_vector_array" @header("mongodb_binding_abi.h") @no_raise @c_const(2) func _vectorArray(point handle, c_int kind, _Bson source) as c_uint
+extern "xl_bson_vector_error" @header("mongodb_binding_abi.h") @no_raise @c_result("text_view") func _vectorError(point handle) as string
+extern "xl_bson_vector_kind" @header("mongodb_binding_abi.h") @no_raise func _vectorKind(point handle) as c_int
+extern "xl_bson_vector_length" @header("mongodb_binding_abi.h") @no_raise func _vectorLength(point handle) as int64
+extern "xl_bson_vector_bytes" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _vectorBytes(point handle) as bytes
+extern "xl_bson_vector_i8_bytes" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _vectorI8Bytes(point handle) as bytes
+extern "xl_bson_vector_write_i8_bytes" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _vectorWriteI8Bytes(point handle, int64 index, bytes data) as bool
+extern "xl_bson_vector_i8" @header("mongodb_binding_abi.h") @no_raise func _vectorI8(point handle, int64 index) as c_int
+extern "xl_bson_vector_set_i8" @header("mongodb_binding_abi.h") @no_raise func _vectorSetI8(point handle, int64 index, c_int value) as bool
+extern "xl_bson_vector_float" @header("mongodb_binding_abi.h") @no_raise func _vectorFloat(point handle, int64 index) as c_double
+extern "xl_bson_vector_set_float" @header("mongodb_binding_abi.h") @no_raise func _vectorSetFloat(point handle, int64 index, c_double value) as bool
+extern "xl_bson_vector_bit" @header("mongodb_binding_abi.h") @no_raise func _vectorBit(point handle, int64 index) as bool
+extern "xl_bson_vector_set_bit" @header("mongodb_binding_abi.h") @no_raise func _vectorSetBit(point handle, int64 index, bool value) as bool
+extern "xl_bson_vector_padding" @header("mongodb_binding_abi.h") @no_raise func _vectorPadding(point handle) as c_int
+extern "xl_bson_vector_packed_byte" @header("mongodb_binding_abi.h") @no_raise func _vectorPackedByte(point handle, int64 offset) as c_int
+extern "xl_bson_vector_pack" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _vectorPack(point handle, int64 offset, bytes data) as bool
+extern "xl_bson_append_vector_array" @header("mongodb_binding_abi.h") @no_raise func _appendVectorArray(_Bson doc, string key, point handle) as bool
+extern "xl_bson_expand_vector" @header("mongodb_binding_abi.h") @no_raise @c_const(2) func _expandVector(_Bson doc, string key, _Iter field) as bool
+extern "xl_bson_vectors_new" @header("mongodb_binding_abi.h") @no_raise func _vectorsNew() as point
+extern "xl_bson_vectors_close" @header("mongodb_binding_abi.h") @no_raise func _vectorsClose(point builder)
+extern "xl_bson_vectors_add" @header("mongodb_binding_abi.h") @no_raise func _vectorsAdd(point builder, point handle, bool nested) as bool
+extern "xl_bson_vectors_add_field" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _vectorsAddField(point builder, _Iter field) as bool
+extern "xl_bson_vectors_finish" @header("mongodb_binding_abi.h") @no_raise func _vectorsFinish(point builder, _Bson doc, string key) as bool
+
+export class BsonVector
+    private point handle
+
+    private create()
+        self.handle = _vectorNew()
+        if self.handle == null then throw RuntimeError "Cannot allocate BSON vector" end
+    end
+
+    destroy()
+        _vectorClose(self.handle)
+    end
+
+    func close()
+        point handle = self.handle
+        self.handle = null
+        _vectorClose(handle)
+    end
+
+    func nativeHandle() as point
+        if self.handle == null then throw RuntimeError "BSON vector is closed" end
+        return self.handle
+    end
+
+    static func binarySize(c_int kind, int count) as int
+        int size = int(_vectorDataLength(kind, int64(count)))
+        if size == 0 then throw ValueError "Invalid BSON vector kind or length" end
+        return size
+    end
+
+    static func zeros(c_int kind, int count) as BsonVector
+        auto v = BsonVector()
+        if not _vectorInit(v.handle, kind, int64(count)) then throw ValueError "Invalid or oversized BSON vector" end
+        return v
+    end
+
+    static func fromBytes(bytes data) as BsonVector
+        auto v = BsonVector()
+        if not _vectorBinary(v.handle, data) then throw ValueError "Malformed BSON vector payload" end
+        return v
+    end
+
+    static func fromField(Fields field) as BsonVector
+        auto v = BsonVector()
+        if not _vectorField(v.handle, _Iter(field.nativeHandle())) then throw ValueError "Expected a BSON vector field" end
+        return v
+    end
+
+    static func tryFromArray(c_int kind, Document source) as (BsonVector?,c_uint,string)
+        if kind < VECTOR_INT8 or kind > VECTOR_PACKED_BIT then throw ValueError "Unknown BSON vector kind" end
+        auto v = BsonVector()
+        auto code = _vectorArray(v.handle, kind, _Bson(source.nativeHandle()))
+        if code != 0 then return null, code, _vectorError(v.handle) end
+        return v, code, ""
+    end
+
+    static func fromArray(c_int kind, Document source) as BsonVector
+        auto v, code, message = BsonVector.tryFromArray(kind, source)
+        if v == null then throw ValueError "Cannot convert BSON array " + message end
+        return v
+    end
+
+    func kind() as c_int
+        return _vectorKind(self.nativeHandle())
+    end
+
+    func length() as int
+        return int(_vectorLength(self.nativeHandle()))
+    end
+
+    func toBytes() as bytes
+        return _vectorBytes(self.nativeHandle())
+    end
+
+    private func checkedIndex(c_int expected, int index) as int64
+        if self.kind() != expected then throw ValueError "BSON vector element type mismatch" end
+        if index < 0 or index >= self.length() then throw ValueError "BSON vector index out of bounds" end
+        return int64(index)
+    end
+
+    func int8Bytes() as bytes
+        if self.kind() != VECTOR_INT8 then throw ValueError "Expected a BSON int8 vector" end
+        return _vectorI8Bytes(self.handle)
+    end
+
+    func writeInt8Bytes(int offset, bytes data)
+        if not _vectorWriteI8Bytes(self.nativeHandle(), int64(offset), data) then
+            throw ValueError "Invalid BSON int8 vector or byte range"
+        end
+    end
+
+    func readInt8(int index) as int
+        auto at = self.checkedIndex(VECTOR_INT8, index)
+        return int(_vectorI8(self.handle, at))
+    end
+
+    func writeInt8(int index, int value)
+        auto at = self.checkedIndex(VECTOR_INT8, index)
+        if value < -128 or value > 127 then throw ValueError "BSON int8 is out of range" end
+        _appended(_vectorSetI8(self.handle, at, c_int(value)))
+    end
+
+    func readFloat32(int index) as float
+        auto at = self.checkedIndex(VECTOR_FLOAT32, index)
+        return float(_vectorFloat(self.handle, at))
+    end
+
+    func writeFloat32(int index, float value)
+        auto at = self.checkedIndex(VECTOR_FLOAT32, index)
+        _appended(_vectorSetFloat(self.handle, at, c_double(value)))
+    end
+
+    func readBit(int index) as bool
+        auto at = self.checkedIndex(VECTOR_PACKED_BIT, index)
+        return _vectorBit(self.handle, at)
+    end
+
+    func writeBit(int index, bool value)
+        auto at = self.checkedIndex(VECTOR_PACKED_BIT, index)
+        _appended(_vectorSetBit(self.handle, at, value))
+    end
+
+    func padding() as int
+        if self.kind() != VECTOR_PACKED_BIT then throw ValueError "Expected a packed bit vector" end
+        return int(_vectorPadding(self.handle))
+    end
+
+    func packedByte(int byteOffset) as int
+        int value = int(_vectorPackedByte(self.nativeHandle(), int64(byteOffset)))
+        if value < 0 then throw ValueError "Invalid packed vector or byte offset" end
+        return value
+    end
+
+    func writePacked(int byteOffset, bytes values)
+        if not _vectorPack(self.nativeHandle(), int64(byteOffset), values) then
+            throw ValueError "Invalid packed vector or byte range"
+        end
+    end
+end

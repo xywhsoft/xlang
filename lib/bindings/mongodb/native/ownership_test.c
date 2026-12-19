@@ -26,6 +26,7 @@ static void *test_calloc(size_t n, size_t size)
 #include "mongodb_monitor.c"
 #include "mongodb_namespace.c"
 #include "mongodb_modify.c"
+#include "mongodb_vector.c"
 #undef calloc
 
 typedef struct {
@@ -56,6 +57,50 @@ static int grid_test_excess(void *user, void *target, int limit)
     (void)user;
     (void)target;
     return limit + 1;
+}
+
+static void test_bson_vectors(void)
+{
+    fail_next = 1;
+    assert(!xl_bson_vector_new());
+    assert(!xl_bson_vector_data_length(XL_VECTOR_FLOAT32, INT64_MAX));
+    assert(!xl_bson_vector_data_length(XL_VECTOR_PACKED_BIT, INT64_MAX));
+    assert(xl_bson_vector_data_length(XL_VECTOR_INT8, UINT32_MAX - 2) == UINT32_MAX);
+    assert(xl_bson_vector_data_length(XL_VECTOR_INT8, UINT32_MAX - 1) == 0);
+    assert(xl_bson_vector_data_length(XL_VECTOR_PACKED_BIT, 8LL * (UINT32_MAX - 2)) == UINT32_MAX);
+    for (int i = 0; i < 42; ++i) {
+        MongoVector *v = xl_bson_vector_new();
+        assert(v && xl_bson_vector_init(v, XL_VECTOR_PACKED_BIT, i));
+        bool input[42], output[42];
+        for (int k = 0; k < i; ++k) {
+            input[k] = (k % 3) == 0;
+            assert(xl_bson_vector_set_bit(v, k, input[k]));
+        }
+        xbytesview raw = xl_bson_vector_bytes(v);
+        bson_vector_packed_bit_const_view_t view;
+        assert(bson_vector_packed_bit_const_view_init(&view, raw.Data, (uint32_t)raw.Size));
+        assert(bson_vector_packed_bit_const_view_length(view) == (size_t)i);
+        assert(bson_vector_packed_bit_const_view_length_bytes(view) == (size_t)((i + 7) / 8));
+        assert(bson_vector_packed_bit_const_view_padding(view) == (unsigned)((8 - i % 8) % 8));
+        assert(bson_vector_packed_bit_const_view_unpack_bool(view, output, (size_t)i, 0));
+        assert(!memcmp(input, output, (size_t)i * sizeof(bool)));
+        uint8_t packed[6] = {0};
+        assert(bson_vector_packed_bit_const_view_read_packed(view, packed, (size_t)((i + 7) / 8), 0));
+        assert(!memcmp(raw.Data + BSON_VECTOR_HEADER_LEN, packed, (size_t)((i + 7) / 8)));
+        xl_bson_vector_close(v);
+    }
+    MongoVector *v = xl_bson_vector_new();
+    assert(v && xl_bson_vector_init(v, XL_VECTOR_FLOAT32, 3));
+    assert(xl_bson_vector_set_float(v, 1, 2.25));
+    xbytesview raw = xl_bson_vector_bytes(v);
+    bson_vector_float32_const_view_t view;
+    float values[3] = {0};
+    assert(bson_vector_float32_const_view_init(&view, raw.Data, (uint32_t)raw.Size));
+    assert(bson_vector_float32_const_view_length(view) == 3);
+    assert(bson_vector_float32_const_view_read(view, values, 3, 0));
+    assert(values[0] == 0 && values[1] == 2.25f && values[2] == 0);
+    xl_bson_vector_close(v);
+    puts("MongoDB vector boundaries and SDK comparison ok");
 }
 
 static void test_grid_callbacks(void)
@@ -240,6 +285,7 @@ int mongo_test_ownership(void)
     test_json_streams();
     test_binary_streams();
     test_grid_callbacks();
+    test_bson_vectors();
     const char *uri = getenv("XLANG_MONGODB_URI");
     const char *db = getenv("XLANG_MONGODB_TEST_DB");
     assert(uri && db && *db);

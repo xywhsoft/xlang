@@ -1,0 +1,32 @@
+import mongodb
+
+// Store a seven-day stock forecast and compare it with daily deliveries.
+func main(...)
+    auto forecast = mongodb.BsonVector.zeros(mongodb.VECTOR_FLOAT32, 7)
+    auto expected = [5.0, 8.5, 6.0, 9.5, 7.0, 5.0, 6.0]
+    for day in range(7)
+        forecast.writeFloat32(day, expected[day])
+    end
+    auto document = mongodb.Document()
+    document.appendString("sku", "AV-21")
+    document.appendVector("demand", forecast)
+    forecast.close()
+    auto saved = document.toBytes()
+    document.close()
+
+    auto record = mongodb.Document.fromBytes(saved)
+    auto demand = record.requireField("demand").asVector()
+    auto arrivals = [6, 8, 6, 9, 8, 4, 6]
+    auto shortages = mongodb.BsonVector.zeros(mongodb.VECTOR_PACKED_BIT, demand.length())
+    int count = 0
+    for day in range(demand.length())
+        if demand.readFloat32(day) > float(arrivals[day]) then
+            shortages.writeBit(day, true)
+            count += 1
+        end
+    end
+    record.appendVector("reorder", shortages)
+    auto flags = record.requireField("reorder").asVector()
+    assert flags.readBit(1) and flags.readBit(3) and flags.readBit(5)
+    println("AV-21 shortage days", count)
+end

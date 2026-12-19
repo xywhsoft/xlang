@@ -131,6 +131,18 @@ format is a sequence of BSON documents with no array or JSON envelope.
   32-bit length. Close readers and writers when finished. Retained results
   and byte snapshots stay valid.
 
+## BSON 向量
+
+[一周库存预测](examples/demand_vector.xl)把 7 天的预测需求保存为浮点向量，读回后与到货量比较，用压缩位记录需要补货的日期。运行 `xl run examples/demand_vector.xl` 可离线验证，共有 3 天缺货。向量操作只使用本地 libbson。
+
+- `BsonVector.zeros(kind, count)` 创建固定长度、初始值全零的向量。`binarySize(kind, count)` 返回含两字节头的二进制长度。实际存储还受 BSON 文档大小限制。
+- `VECTOR_INT8` 支持 `readInt8` 和 `writeInt8`，数值范围为 −128 至 127。`int8Bytes()` 返回不带头的字节副本。`writeInt8Bytes(offset, data)` 批量写入原始字节。
+- `VECTOR_FLOAT32` 支持 `readFloat32` 和 `writeFloat32`。写入时按单精度存储。
+- `VECTOR_PACKED_BIT` 按高位在前排列。`readBit` 与 `writeBit` 用位下标，`packedByte` 与 `writePacked` 用字节偏移。`padding()` 给出末字节未使用的低位数。写入末字节会清零填充位。所有下标从零开始。
+- `Document.appendVector(key, value)` 写入子类型 9 的 BSON 二进制字段。`Fields.asVector()` 复制字段并验证向量格式。`toBytes()` 和 `fromBytes(data)` 使用包含向量头的载荷，不含外层 BSON 字段长度或子类型。改变向量不会修改先前写入的文档，释放字段也不影响向量。可重复调用 `close()`。
+- `BsonVector.fromArray(kind, document)` 接收键名从 `"0"` 连续递增的数组文档。整数向量接受 BSON int32 或 int64，浮点向量要求 BSON double，位向量接受布尔值或整数 0、1。`tryFromArray` 返回可空向量、原生错误码、消息。成功时错误码为 0。失败时可按 `BSON_ERROR_VECTOR` 域中的 `BSON_VECTOR_ERROR_*` 常量区分原因。
+- `Document.appendVectorArray(key, vectorOrField)` 展开为普通 BSON 数组。整数和位按 int32 写入，浮点按 double 写入。`appendVectors(key, vectors, nested=true)` 默认保留各数组边界，传入 `false` 时平铺。`appendVectorFields(key, fields)` 直接平铺定位好的向量字段。先在临时对象中转换，失败时不会把半个数组写入目标。
+
 ## Documents
 
 `Document()` creates an empty BSON document. Pass Extended JSON to
