@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "3958e1456252959942087f0ac1fda29dab08de60a0acdb37bab8d651474d4179",
+  "catalogSha256": "9930928ca2b6e1d1aabd9e400059d6b1fb04ad281590e3938da458f16eca7b52",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -1250,6 +1250,21 @@
     {
       "path": "release/win_x64/extlibs/mnn/xlang.package.json",
       "sha256": "798830fc035212191fd3209f0610e036a9c5532fb545359841db3c28da21673e",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/mobile/README.md",
+      "sha256": "efb8a3ed91683c31d34062b5783d9e25717f8690f12d1754ece5c5ea957c179d",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/mobile/src/mobile.xl",
+      "sha256": "6842280fbdb161812ddb324decfba31952cd7c5f19a4b7d7347d8d76b9746055",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/mobile/xlang.package.json",
+      "sha256": "b4a42772125cfcc7d5f0b2c2fa5236d086eb37aff99a3349846deea319875e99",
       "state": "available"
     },
     {
