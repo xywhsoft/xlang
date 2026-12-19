@@ -22,6 +22,8 @@ end
 - 操作前先用 `client.watch(method, sessionId)` 或 `session.watch(method)` 登记。异步函数使用 `await client.waitEventAsync(watch, timeoutMs)` 等待下一条事件，或 `await client.pollAsync(timeoutMs)` 处理一条消息。同步调用可用 `waitEvent` 或 `poll`。`watch.take()` 仅取已分发事件。用 `watch.cancel()` 解除订阅。通配方法 `*` 仅覆盖指定会话。
 - `finish`、`waitEvent` 和 `poll(timeoutMs)` 在调用者线程分发消息。禁止多个线程同时驱动一个连接。长时间空闲且有事件时应定期 poll。最多 256 条待完成命令，单条入站消息 32 MiB，待分发上限 512 条或 64 MiB，订阅缓存最多 1024 条。超限报告错误。主动调用 `close()` 回收网络引擎，可重复关闭。
 
+使用 `pendingCount()` 与 `subscriptionCount()` 检查未完成的命令与活动订阅。收到会话分离事件时仅回收该会话的命令和订阅。已确定目标关闭时可用 `releaseSession(id)` 主动回收本地状态。订阅容量按未读取事件计数。
+
 ## 验证
 
 在仓库根目录运行 `python tools/check_xcdp.py --offline`。本地对端验证乱序回应、跨会话隔离、事件、拆分 UTF-8、超时、取消、协议错误、迟到响应和断线。去掉 `--offline` 将另行启动临时无头浏览器，在独立上下文中检查导航、标题和截图。可用 `--browser` 指定路径。默认执行 check、JIT 与独立编译验证。测试启动器使用 Python 标准库，运行包只依赖 xlang。

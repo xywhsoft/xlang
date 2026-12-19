@@ -68,8 +68,13 @@ async func exercise(TcpListener listener)
         assert failed
         auto a = await client.begin("Pending", null, "a")
         auto b = await client.begin("Pending", null, "b")
+        auto sessionA = client.watch("*", "a")
+        auto sessionB = client.watch("*", "b")
+        assert client.pendingCount() == 2 and client.subscriptionCount() == 2
         assert peer.send(wire(`{"method":"Target.detachedFromTarget","params":{"sessionId":"a"}}`)) == NetStatus.ok
         assert client.poll(2000) and a.done and not b.done
+        assert not sessionA.active and sessionB.active
+        assert client.pendingCount() == 1 and client.subscriptionCount() == 1
         peer.close()
         failed = false
         try
@@ -78,6 +83,7 @@ async func exercise(TcpListener listener)
             failed = true
         end
         assert failed and client.closed and b.done
+        assert client.pendingCount() == 0 and client.subscriptionCount() == 0
         println("xcdp loopback ok")
     finally
         client.close()
@@ -85,6 +91,18 @@ async func exercise(TcpListener listener)
 end
 
 async func test()
+    auto stream = xcdp.CdpWatch("Tick", "")
+    auto event = xcdp.CdpEvent("Tick", "", null)
+    stream.enqueue(event)
+    for i in range(2050)
+        stream.enqueue(event)
+        assert stream.take() != null
+    end
+    assert stream.active and stream.take() != null and stream.take() == null
+    for i in range(1025)
+        stream.enqueue(event)
+    end
+    assert stream.overflow and not stream.active
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
     engine.start()
     try

@@ -52,6 +52,26 @@ export class CdpWatch
         self.cursor = 0
     end
 
+    func enqueue(CdpEvent event)
+        if not self.active then return end
+        if self.queue.length - self.cursor >= 1024 then
+            self.overflow = true
+            self.cancel()
+            return
+        end
+        if self.cursor >= 512 then
+            array<CdpEvent> pending = array[]
+            int i = self.cursor
+            while i < self.queue.length
+                pending.append(self.queue[i])
+                i += 1
+            end
+            self.queue = pending
+            self.cursor = 0
+        end
+        self.queue.append(event)
+    end
+
     func take() as CdpEvent?
         if self.overflow then throw IOError "CDP subscription overflow" end
         if self.cursor >= self.queue.length then return null end
@@ -94,6 +114,34 @@ export class CdpConnection
         keep.append(watcher)
         self.watches = keep
         return watcher
+    end
+
+    func pendingCount() as int
+        return self.pending.length
+    end
+
+    func subscriptionCount() as int
+        int count = 0
+        for item in self.watches
+            if item.active then count += 1 end
+        end
+        return count
+    end
+
+    // Dispose local resources immediately when an owning target goes away.
+    // A later Target.detachedFromTarget for this same id is harmless.
+    func releaseSession(string id)
+        if id == "" then throw ValueError "missing CDP session" end
+        for item in self.pending
+            if item.sessionId == id then
+                item.failure = "CDP session detached: " + item.method
+                item.done = true
+            end
+        end
+        self.prune()
+        for watch in self.watches
+            if watch.sessionId == id then watch.cancel() end
+        end
     end
 
     private func prune()
@@ -154,22 +202,11 @@ export class CdpConnection
         string method = string(message["method"])
         var params = message["params"]
         if method == "Target.detachedFromTarget" then
-            for item in self.pending
-                if item.sessionId == string(params["sessionId"]) then
-                    item.failure = "CDP session detached: " + item.method
-                    item.done = true
-                end
-            end
-            self.prune()
+            self.releaseSession(string(params["sessionId"]))
         end
         for watcher in self.watches
             if watcher.active and watcher.sessionId == sid and (watcher.method == method or watcher.method == "*") then
-                if watcher.queue.length >= 1024 then
-                    watcher.overflow = true
-                    watcher.cancel()
-                else
-                    watcher.queue.append(CdpEvent(method, sid, params))
-                end
+                watcher.enqueue(CdpEvent(method, sid, params))
             end
         end
     end
