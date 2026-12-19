@@ -1,8 +1,8 @@
-# XLPkg · xlang 扩展库中心
+# xlpm · xlang 扩展库中心
 
-状态为设计提案。除「现有基础」明确标注的能力外，命令、字段、路由和页面均为建议。XLPkg 读作 XL Package，命令写作 `xl pkg`。用户在网站找库、在 IDE 添加依赖、在 CI 恢复工程、在创作中心发布版本，四个入口使用同一份版本数据。
+xlpm 是 xlang Package Manager 的简称，命令使用 `xl pm`。目前已接入 XGE 站点后台和本地 `xl pm explain`，保留原有 `xl pkg explain` 供旧脚本使用。下文的在线分发、项目锁、创作中心和 IDE 页面为设计提案。用户在网站找库、在 IDE 添加依赖、在 CI 恢复工程、在创作中心发布版本，四个入口使用同一份版本数据。
 
-[离线交互稿](xlpkg-prototype.html) 用虚构的波形库演示投稿、审核、更新和目标不兼容。打开本地文件即可操作，刷新重置。示例中的发布状态、验证等级和体积都是演示数据。
+[离线交互稿](xlpm-prototype.html) 用虚构的波形库演示投稿、审核、更新和目标不兼容。打开本地文件即可操作，刷新重置。示例中的发布状态、验证等级和体积都是演示数据。
 
 ## 1. 先做出什么体验
 
@@ -13,21 +13,21 @@
 3. 团队成员拉取工程后，怎样用锁文件恢复相同的版本。如果作者随后撤回推荐，已经锁定的项目是否还能构建。
 
 ```shell
-xl pkg search 波形 --target linux_x64
-xl pkg info aurora.wave
-xl pkg add aurora.wave@1.2.0 --project app.xlp --target linux_x64 --dry-run
-xl pkg add aurora.wave@1.2.0 --project app.xlp --target linux_x64
+xl pm search 波形 --target linux_x64
+xl pm info aurora.wave
+xl pm add aurora.wave@1.2.0 --project app.xlp --target linux_x64 --dry-run
+xl pm add aurora.wave@1.2.0 --project app.xlp --target linux_x64
 xl build app.xlp --target linux_x64
 ```
 
 源码继续使用 `from aurora.wave import WaveReader`。项目提交 `app.xlp` 和 `app.xlp.lock.json`。同事或 CI 在有合适 SDK 的机器执行下列命令。
 
 ```shell
-xl pkg restore --project app.xlp --target linux_x64 --locked
+xl pm restore --project app.xlp --target linux_x64 --locked
 xl build app.xlp --target linux_x64
 ```
 
-首版面向公共免费库和作者私有草稿。公开查询、下载、还原均允许匿名。私有团队源、付费授权、评论、独立 IDE 插件市场和通用构建脚本暂缓。SDK、标准库和工具链由 `xl sdk` 及官方发行渠道管理。XLPkg 管理项目依赖，不能替换编译器或用户运行时。
+首版面向公共免费库和作者私有草稿。公开查询、下载、还原均允许匿名。私有团队源、付费授权、评论、独立 IDE 插件市场和通用构建脚本暂缓。SDK、标准库和工具链由 `xl sdk` 及官方发行渠道管理。xlpm 管理项目依赖，不能替换编译器或用户运行时。
 
 ## 2. 现有基础和维护边界
 
@@ -35,31 +35,30 @@ xl build app.xlp --target linux_x64
 | --- | --- | --- |
 | `home/host/xlang/wwwroot/extlibs.html` | `xcompiler.com` 现有 215 项目录，含规划项，保留介绍和历史链接 | 根据包名与版本关联可安装条目。未上架条目仅显示文档和状态 |
 | `home/host/xywhsoft_ai/plugin/mdo/modules/ecosystem/` | 当前 `main.c`、`directory_routes.inc.c`、`directory_store.inc.c`、`directory_dependencies.inc.c` 有公开目录、上传、创作者、整包审核、依赖与下载设计 | 单独创建 xadmin 插件，使用 xlang 版本、ABI 和撤回规则。以现行源码为准，旧创作中心文档描述过另一套接口 |
-| `home/host/xywhsoft_ai/src/api/v1/application.c` 和 `x-admin/docs/identity-api.md` | 已有系统浏览器授权码交接，支持 PKCE | 为客户端登记独立身份与回调，核实站点配置，增加发布范围和令牌撤销 |
+| `home/host/xge/src/api/v1/application.c` 和 `x-admin/docs/identity-api.md` | 已有系统浏览器授权码交接，支持 PKCE | 为客户端登记独立身份与回调，核实站点配置，增加发布范围和令牌撤销 |
 | [清单与包查找](../src/package/xl6_package.c)、[依赖检查](../src/compile/xl6_imports.c) | `name@version#abiN`、版本和 ABI 精确匹配或通配、原生单例检查 | 受锁约束的包查找，按导入方定位依赖。项目可同时使用独立 SDK 和网络包 |
-| [命令入口](../src/driver/xl6_eco.inc)、[工程读取](../src/driver/xl6_xlc_shell.c) | `xl pkg explain`、`xl sdk doctor`、Clang 原生检查和构建计划 | 扩充 `xl pkg`，CLI、IDE、分析服务共享锁文件和本地解析结果 |
+| [命令入口](../src/driver/xl6_eco.inc)、[工程读取](../src/driver/xl6_xlc_shell.c) | `xl pm explain`、`xl sdk doctor`、Clang 原生检查和构建计划 | 扩充 `xl pm`，CLI、IDE、分析服务共享锁文件和本地解析结果 |
 | [离线组装工具](../tools/eco_packages.py) 与 [SDK 锁](../dev/extlibs/portable.lock.json) | 当前锁含 11 个根包和 3 个内部依赖，已有摘要、共享支持文件和目标选择 | 增加项目级锁文件。保留 SDK 的组装工具和发行锁，两种锁各自描述不同对象 |
 
-本轮本机运行 `xl pkg explain zip --target linux_x64` 和 `--target android_arm64` 都解析到公共源包 `zip@1.0.0 → _libzip@1.11.4 → _zlib@1.3.2`。`clipboard` 在 Android 被拒绝，诊断指向 Win32 实现。`sqlite` 在 Windows 本机解析到随附扩展目录，在 Linux 解析到公共目录。这些检查只证明导入解析结果。
+本机运行 `xl pm explain zip --target linux_x64` 和 `--target android_arm64` 都解析到公共源包 `zip@1.0.0 → _libzip@1.11.4 → _zlib@1.3.2`。`clipboard` 在 Android 被拒绝，诊断指向 Win32 实现。`sqlite` 在 Windows 本机解析到随附扩展目录，在 Linux 解析到公共目录。这些检查只证明导入解析结果。
 
-### 部署选择
+### 部署与维护
 
-建议第一版让用户从 `xcompiler.com/extlibs.html` 进入，跳转到同一个 xadmin 站点下的扩展库详情和创作中心。当前 `home/xs.json` 将 `xcompiler.com` 路由给独立的 C 站点，`ai.xywhsoft.com` 才装有参考会员体系。首版把新插件放在后者，省去跨站登录、共享 Cookie 和另建账户。所有前台页面使用 xlang 导航和样式。官网可定期生成公开索引摘要，安装前客户端重新查正式版本。
+xlpm 部署目标为显卡服务器的 [XGE 官网](https://xge.xywhsoft.com/)。网站复用现有前台页面，在同一个虚拟主机接入独立的 [xadmin 管理后台](https://xge.xywhsoft.com/admin)。保留首页、文档、教程、示例、下载与资源路径，沿用站点导航与样式。首批上线范围是 XGE 管理后台。下表后三行列出后续 xlpm 插件的规划路径，发布前不在前台添加无效入口。
 
-```text
-xcompiler.com/extlibs.html ──► ai.xywhsoft.com/xlpkg
-                                    ├─ /xlpkg/creator         会员投稿
-IDE ── xl pkg --json ──┐             ├─ /admin/xlpkg           后台审核
-CLI / CI ──────────────┴─ HTTPS ───► /api/v1/xlpkg            目录和分发
-                                    └─ xadmin 插件 · xs + xrt
-                                       ├─ 私有 SQLite、对象目录
-                                       └─ 验证队列 → 隔离的各目标验证机
-```
+| 位置 | 用途 | 状态 |
+| --- | --- | --- |
+| `/`、`/docs/`、`/tutorial/`、`/examples/`、`/download/` | 现有 XGE 页面由 xs 直接服务 | 保留 |
+| `/admin` | XGE 独立管理后台、用户、权限与站点管理 | 已接入 |
+| `/xlpm`、`/xlpm/creator` | 扩展库目录与会员创作中心 | 规划 |
+| `/api/v1/xlpm` | IDE、`xl pm` 和 CI 公用的包源 | 规划 |
+| `/admin/xlpm`、`/admin/api/xlpm` | xadmin 菜单与审核接口 | 规划 |
 
-- `D:/git/home` 的 `host/xywhsoft_ai/plugin/xlpkg/` 维护插件、页面、数据库迁移和站点测试，同时登记 `site-owned.json`。`host/xlang/wwwroot/` 维护官网入口。供多插件共享的逻辑只有在接口稳定后才提取。
-- `D:/git/x-admin` 维护通用会员、权限和插件 SDK。站点有自己的 `source.lock.json`，先核对在用接口，通用改动在源仓库主线完成后按站点流程同步。保留墨斗现有数据和权限。
-- `D:/git/x-lang` 维护开放协议、命令、客户端、编译器、IDE/LSP、一致性测试和官方库发布工具。若确需补 xs 或 XRT 的通用能力，分别回到所属仓库。各仓库独立分批提交。
-- 数据库、上传对象、凭据、缓存和发布归档不进 Git。首版使用稳定源 ID `xlang-official`，受信配置将其映射到 HTTPS 服务入口。未来将公共读取迁到 `pkg.xcompiler.com` 或 CDN 时，既有锁可继续使用。源 ID 和签名信任关系要连续，工程无权自行改写官方地址。
+- `D:/git/home` 的 `host/xge/` 是部署源。`wwwroot/` 保留原有页面。`xge.c` 将原站静态请求交给 xs，后台请求进入 xadmin，禁止从公开入口运行安装向导。xlpm 业务代码后续放在 `host/xge/plugin/xlpm/`，由站点独立维护。墨斗创作中心只作为交互和实现参考，账号、会话、授权、数据库与对象目录各自独立。
+- `D:/git/x-admin` 维护通用会员、权限和插件 SDK。先用 `host/xge/source.lock.json` 核对匹配的 xadmin 与 xs 提交。通用改动回到主线，按 `tools/xge-admin-snapshot.py` 和站点 README 复核后再同步。部署前在隔离目录通过 `tools/initialize-xge-admin.py` 检验原页面与后台。现有站点升级时保留安装标记和私有数据。
+- `D:/git/x-lang` 维护协议、命令、客户端、编译器、IDE/LSP 和一致性测试。xs 或 XRT 通用改动各自回到所属仓库。各仓库独立分批提交。
+- 通过 home 的 Git 提交和 `tools/sync-home-code.py --site xge` 预览差异、备份并发布。线上 `xs.json` 按站点合并，禁止全量覆盖。XGE 运行数据、凭据、上传对象和归档都留在 Git 之外。源 ID `xlang-official` 的规划 API 根地址为 `https://xge.xywhsoft.com/api/v1/xlpm`，迁移地址时须保持源身份与签名信任关系。工程无权自行改写官方地址。
+- 开放创作中心前，需按产品策略启用会员注册或邀请、登记 IDE/CLI 回调并设置发布权限。首版后台关闭公开自助注册与邮件投递。
 
 ## 3. 作者如何交付一个包
 
@@ -77,7 +76,7 @@ CLI / CI ──────────────┴─ HTTPS ───► /ap
 
 ### 归档和跨平台
 
-`.xlpkg` 使用受限 ZIP，根目录为一个可由现行编译器读取的完整包。`xlang.package.json` 是名称、版本、ABI、源文件、依赖和原生信息的唯一编译依据。作者工具从它生成分发索引。`xlang.targets.json` 是可选的组装输入，沿用[跨平台方案](cross-platform-ecosystem.md)。不在包内另造第二套编译字段。
+安装包后缀沿用 `.xlpkg`，与管理器名称 xlpm 分开。归档使用受限 ZIP，根目录为一个可由现行编译器读取的完整包。`xlang.package.json` 是名称、版本、ABI、源文件、依赖和原生信息的唯一编译依据。作者工具从它生成分发索引。`xlang.targets.json` 是可选的组装输入，沿用[跨平台方案](cross-platform-ecosystem.md)。不在包内另造第二套编译字段。
 
 ```text
 aurora.wave-1.2.0-common.xlpkg
@@ -118,7 +117,7 @@ aurora.wave-1.2.0-common.xlpkg
 | `.xlang/pkg/` | 按项目和目标生成本机解析表，指向已校验的本地目录。可以重新生成 | 忽略 |
 | 用户缓存 | 按内容摘要保存归档和解包目录。全局去重，支持清理未引用对象 | 忽略 |
 
-`.xlw` 负责选中子工程和批量恢复，首版各 `.xlp` 独立锁定。目录只有一个工程可以省略 `--project`。多个工程时 CLI 列出可选项，IDE 明示目标工程。独立脚本保留原有导入方式，可通过显式工程上下文使用锁。老工程无依赖声明时保持查找习惯，提供 `xl pkg adopt --dry-run` 从各目标实际导入报告生成迁移建议，未经确认不改工程。
+`.xlw` 负责选中子工程和批量恢复，首版各 `.xlp` 独立锁定。目录只有一个工程可以省略 `--project`。多个工程时 CLI 列出可选项，IDE 明示目标工程。独立脚本保留原有导入方式，可通过显式工程上下文使用锁。老工程无依赖声明时保持查找习惯，提供 `xl pm adopt --dry-run` 从各目标实际导入报告生成迁移建议，未经确认不改工程。
 
 ### 一次安装或更新
 
@@ -129,7 +128,7 @@ aurora.wave-1.2.0-common.xlpkg
 5. 工程加写锁，再次核对读取时的工程和锁指纹。临时文件、事务记录和备份保证中断可恢复。更新项目引用、锁及解析表，最后发布一致的代号。中途出错恢复上一组，构建器拒绝混用不同代。并发编辑需重做预览。卸载只移除引用，保留其他工程仍在用的缓存。
 6. 构建使用本地锁和解析表。已经受管的名称不得被同名目录、环境变量、其他源或宿主包覆盖。本地开发替代须显式声明并在构建报告标明，严格 CI 拒绝未锁覆盖。可继续导入本地模块和标准库。未知的外部依赖提示加入工程。缺失时给出精确的恢复命令。
 
-`check`、`build`、`run`、调试、性能分析、补全都不自动联网。IDE 在工程打开时可以提示恢复。客户端和编译器共享 C 实现的清单及约束检查，联网和凭据只在打包管理命令中使用。`xl pkg` 接入现有 CLI，可把传输与归档代码置于按需调用的配套程序，避免带进嵌入版编译器。发布版不依赖 Python。
+`check`、`build`、`run`、调试、性能分析、补全都不自动联网。IDE 在工程打开时可以提示恢复。客户端和编译器共享 C 实现的清单及约束检查，联网和凭据只在包管理命令中使用。`xl pm` 接入现有 CLI，可把传输与归档代码置于按需调用的配套程序，避免带进嵌入版编译器。发布版不依赖 Python。
 
 借鉴 [NuGet 的锁定还原](https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files#locking-dependencies)和 [Cargo 的版本撤回语义](https://doc.rust-lang.org/cargo/commands/cargo-yank.html)，严格恢复只接受锁中的精确版本与摘要。离线包集同时包含依赖、各目标所需文件、许可和签名元数据，另列必须预装的 SDK。离线使用最近一次同步的撤销清单，显示清单日期，不能承诺实时得知撤销。
 
@@ -137,14 +136,14 @@ aurora.wave-1.2.0-common.xlpkg
 
 | 用户意图 | 建议的命令 | IDE 入口 |
 | --- | --- | --- |
-| 查找、看说明、下载指定归档 | `xl pkg search wave`、`info aurora.wave`、`download aurora.wave@1.2.0` | 扩展库中心 → 浏览、版本、下载 |
-| 添加、移除、诊断 | `xl pkg add aurora.wave`、`remove aurora.wave`、`explain aurora.wave --project app.xlp` | 工程 → 依赖，展示直接/间接、来源与引入路径 |
-| 复现、导出、离线导入 | `xl pkg restore --locked`、`export --out deps.xlbundle`、`restore --locked --offline --from deps.xlbundle` | 恢复依赖、导出离线包、从本地恢复 |
-| 更新指定库 | `xl pkg outdated`、`update aurora.wave --dry-run`、`update aurora.wave` | 更新页查看版本、平台、依赖和原生文件变化 |
-| 制作和发布 | `xl pkg init aurora.wave`、`pack`、`login`、`publish --draft`、`publish --submit` | 我的创作 → 打包预览、上传、送审、查看结果 |
+| 查找、看说明、下载指定归档 | `xl pm search wave`、`info aurora.wave`、`download aurora.wave@1.2.0` | 扩展库中心 → 浏览、版本、下载 |
+| 添加、移除、诊断 | `xl pm add aurora.wave`、`remove aurora.wave`、`explain aurora.wave --project app.xlp` | 工程 → 依赖，展示直接/间接、来源与引入路径 |
+| 复现、导出、离线导入 | `xl pm restore --locked`、`export --out deps.xlbundle`、`restore --locked --offline --from deps.xlbundle` | 恢复依赖、导出离线包、从本地恢复 |
+| 更新指定库 | `xl pm outdated`、`update aurora.wave --dry-run`、`update aurora.wave` | 更新页查看版本、平台、依赖和原生文件变化 |
+| 制作和发布 | `xl pm init aurora.wave`、`pack`、`login`、`publish --draft`、`publish --submit` | 我的创作 → 打包预览、上传、送审、查看结果 |
 | 诊断 SDK 和目标 | `xl sdk doctor --target linux_x64`、`xl check app.xlp --target linux_x64 --check-native` | 构建配置、未解析导入的快捷修复 |
 
-表内省略的命令前缀均为 `xl pkg`。`download` 只保存指定归档，`add` 负责写入引用，`restore` 负责按工程复原，`export` 负责带齐传递依赖。`publish --submit` 的结果是待审版本号和跟踪 ID。浏览器也可以上传同一个 `.xlpkg` 文件。IDE 调用 CLI 结构化接口，使用 `--json` 返回版本化结果和错误码，进度流与结果分开，支持取消。IDE 按变更代号刷新分析缓存、补全、跳转、[命令目录](扩展库IDE命令目录同步规则.md)和调试上下文。
+表内省略的命令前缀均为 `xl pm`。`download` 只保存指定归档，`add` 负责写入引用，`restore` 负责按工程复原，`export` 负责带齐传递依赖。`publish --submit` 的结果是待审版本号和跟踪 ID。浏览器也可以上传同一个 `.xlpkg` 文件。IDE 调用 CLI 结构化接口，使用 `--json` 返回版本化结果和错误码，进度流与结果分开，支持取消。IDE 按变更代号刷新分析缓存、补全、跳转、[命令目录](扩展库IDE命令目录同步规则.md)和调试上下文。
 
 ## 5. 创作中心与 xadmin
 
@@ -167,7 +166,7 @@ aurora.wave-1.2.0-common.xlpkg
 
 ### 接口与存储
 
-建议按 `/api/v1/xlpkg` 分组，采用有版本的 JSON。客户端缓存带 ETag 的目录页，下载支持 Range 续传。服务索引列明支持的协议、断点上传限制和公钥标识。信任根由客户端内置或受信配置给出。
+建议按 `/api/v1/xlpm` 分组，采用有版本的 JSON。客户端缓存带 ETag 的目录页，下载支持 Range 续传。服务索引列明支持的协议、断点上传限制和公钥标识。信任根由客户端内置或受信配置给出。
 
 | 路由示例 | 职责 |
 | --- | --- |
@@ -175,7 +174,7 @@ aurora.wave-1.2.0-common.xlpkg
 | `GET /packages/{name}/{version}`、`/artifacts/{id}`、`/revocations` | 精确的签名版本描述、按分发状态授权的文件流、撤销增量与快照 |
 | `POST /uploads`、`PUT /uploads/{id}/parts/{n}`、`POST /uploads/{id}/seal` | 预留配额、可重复分块上传、校验归档。分块建议 1 MiB，最终以站点能力为准 |
 | `GET /creator/works`、`POST /creator/submissions`、`POST /creator/withdraw` | 管理私有稿、提交指定稿件、撤回申请或撤回推荐 |
-| `/admin/api/xlpkg/review`、`/quarantine`、`/creators`、`/audit` | 独立后台路由组。写入检查权限、CSRF、请求 ID、版本摘要、修订号及原因 |
+| `/admin/api/xlpm/review`、`/quarantine`、`/creators`、`/audit` | 独立后台路由组。写入检查权限、CSRF、请求 ID、版本摘要、修订号及原因 |
 
 首版使用插件私有 SQLite 和站点私有文件目录，按宿主提供的 `plugin_data_path` 定位。`namespace / maintainer / package` 管归属，`submission / version / artifact / dependency / verification` 管发布，`upload / quota / audit / revocation` 管治理。包名和版本唯一，投稿号另计。`objects/sha256/` 存只读文件，`uploads/` 存未完成分块，审核附件独立授权。文件流不占数据库写锁，回收前检查所有版本、审核和传输引用。可持久化发布任务，热重载后恢复。备份要同时验证元数据和对象可恢复性。
 

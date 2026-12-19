@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>XLPkg · 扩展库中心交互提案</title>
+<title>xlpm · 扩展库中心交互提案</title>
 <style>
 :root{--ink:#162e35;--sub:#566e72;--light:#eff4f2;--line:#d5e1df;--green:#006b58;--mint:#def3e9;--gold:#945009;--mono:Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
@@ -18,7 +18,7 @@ button:disabled{cursor:default;opacity:.52}
 button.primary{background:var(--green);color:white;border-color:var(--green)}
 button.primary:hover:not(:disabled){background:#004739;color:white}
 button.warn,.bad{color:#a23620}
-header{background:#102e33;color:#fff}
+header{background:#081114;color:#e8f3f0;border-bottom:2px solid #4fd8c2}
 .wrap{max-width:1280px;margin:auto;padding:0 36px}
 header .wrap,.row,.head,.split,footer,.pair{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header .wrap,.split,footer,.pair{justify-content:space-between}
@@ -88,14 +88,14 @@ footer{border-top:1px solid var(--line);margin:20px 0;padding:17px 0;color:var(-
 </head>
 <body>
 <header><div class="wrap">
-<div class="logo"><svg role="img" aria-label="XLPkg" width="32" height="34" viewBox="0 0 32 34" fill="none"><path d="M16 1 31 9 16 17 1 9Z" fill="#88edbf"/><path d="M1 13 16 21 31 13V18L16 26 1 18Z" fill="#54c5ad"/><path d="M1 22 16 30 31 22V26L16 34 1 26Z" fill="#349e91"/></svg>XLPkg <small>交互提案</small></div>
+<div class="logo"><svg role="img" aria-label="xlpm" width="32" height="34" viewBox="0 0 32 34" fill="none"><path d="M16 1 31 9 16 17 1 9Z" fill="#ffb454"/><path d="M1 13 16 21 31 13V18L16 26 1 18Z" fill="#4fd8c2"/><path d="M1 22 16 30 31 22V26L16 34 1 26Z" fill="#349e91"/></svg>xlpm <small>交互提案</small></div>
 <nav aria-label="切换视角"><button data-role="ide">IDE 扩展库</button><button data-role="author">创作中心</button><button data-role="admin">xadmin 审核</button></nav>
 <button class="clear" data-action="reset">重置演示</button>
 </div></header>
 <main class="wrap">
 <div id="view"></div>
 <div id="status" role="status" aria-live="polite"></div>
-<footer><span>本地原型 · 全部数据为示例，不连接网站、读取工程或写入文件。</span><span>XLPkg / xlang 扩展库中心</span></footer>
+<footer><span>离线演示 · 使用示例数据，所有操作仅在本页生效。</span><span>xge.xywhsoft.com / xlpm</span></footer>
 </main>
 <script>
 const root = document.getElementById('view');
@@ -138,9 +138,9 @@ function ide(){
   const withdrawn=s.idx===0 && locked==='1.2.0' && s.phase==='withdrawn';
   const lockedHere=locked && (s.idx===2?s.target===1:!(s.idx===0 && locked==='1.1.0' && s.target===2));
   const canRestore=lockedHere && !blocked;
-  const cmd=`xl pkg add ${lib.name}@${v} --project app.xlp --target ${targets[s.target]}`;
+  const cmd=`xl pm add ${lib.name}@${v} --project app.xlp --target ${targets[s.target]}`;
   const problem=s.idx===2?'此包需要 Win32 剪贴板。选择 Windows x64，或为当前系统选择其他实现。':'公开版 1.1.0 只提供桌面实现。支持 Android 的 1.2.0 当前状态为「'+states[s.phase]+'」。';
-  const command=canRestore && (same||withdrawn)?'xl pkg restore --locked --project app.xlp --target '+targets[s.target]:cmd;
+  const command=canRestore && (same||withdrawn)?'xl pm restore --locked --project app.xlp --target '+targets[s.target]:cmd;
   const message=blocked?'锁定版本已被隔离，停止恢复。可移除依赖或重新选择兼容版本。':withdrawn?'1.2.0 已撤回推荐。旧锁仍可恢复。'+(ready?'新项目可用 1.1.0。':'新项目暂无 Android 版本。'):!ready?problem:s.target===2?'Android 已通过链接，设备运行尚未验证。':'所选版本及所有传递依赖均有匹配的实现。';
   return `<div class="head"><div><div class="kicker">IDE / app.xlp</div><h1>项目依赖</h1><p>切换构建目标，查看兼容情况和依赖变化。</p></div>
     <label>目标平台<select id="target">${labels.map((l,i)=>`<option value="${i}" ${i===s.target?'selected':''}>${l}</option>`).join('')}</select></label></div>
@@ -188,7 +188,7 @@ function publisher(){
     if(submitted) buttons=action('admin','切换到审核员视角','primary')+action('cancel','撤回申请')+buttons;
     if(live) buttons=buttons+action('withdraw','撤回 1.2.0 推荐','warn');
   }
-  return `<div class="head"><div><div class="kicker">${admin?'xadmin / review':'creator / aurora'}</div>
+  return `<div class="head"><div><div class="kicker">${admin?'xge.xywhsoft.com / admin / xlpm':'xge.xywhsoft.com / xlpm / creator'}</div>
     <h1>${admin?'版本审核':'我的扩展库'}</h1>
     <p>${admin?'核对提交内容、原生依赖与新增目标。':'提交一个可在 Android 上构建的波形库版本。'}</p></div>
     ${tag('当前公开推荐　'+(live?'1.2.0':'1.1.0'))}</div>
