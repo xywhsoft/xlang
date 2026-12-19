@@ -1,0 +1,13 @@
+import "xssh" as s
+
+func main(...) as int
+    // 同一列表中的否定条件优先。非默认端口使用 [host]:port。
+    string patterns = "*.example,!old.example"
+    auto a, accepted = s.KnownHosts.matchPatterns(patterns, "box.example")
+    auto b, excluded = s.KnownHosts.matchPatterns(patterns, "old.example")
+    auto c, port = s.KnownHosts.matchPatterns("[box.example]:2200", "box.example", 2200)
+    assert a == 0 and b == 0 and c == 0
+    println(accepted == s.XSSH_KNOWN_HOST_MATCH, excluded == s.XSSH_KNOWN_HOST_NEGATED)
+    println(port == s.XSSH_KNOWN_HOST_MATCH)
+    return 0
+end

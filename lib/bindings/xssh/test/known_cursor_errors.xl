@@ -1,0 +1,24 @@
+import "xssh" as s
+
+func main(...) as int
+    string source = "host.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea"
+    auto a, bad = s.KnownHosts.init(source, 2)
+    assert a == s.XSSH_ERROR_ARGUMENT and bad.SourceSize == 0
+    auto b, cursor = s.KnownHosts.init(source)
+    assert b == 0
+    auto c, unchanged, none = s.KnownHosts.next("short", cursor)
+    assert c == s.XSSH_ERROR_ARGUMENT and unchanged.Position == 0 and not none.Valid
+    auto forged = cursor
+    forged.Position = c_size(uint64(18446744073709551615))
+    auto d, same, invalid = s.KnownHosts.next(source, forged)
+    assert d == s.XSSH_ERROR_ARGUMENT and same.Position == forged.Position and not invalid.Valid
+    forged = cursor
+    forged.LineNumber = c_size(uint64(18446744073709551615))
+    auto e, overflow, noEntry = s.KnownHosts.next(source, forged)
+    assert e == s.XSSH_ERROR_OVERFLOW and overflow.LineNumber == forged.LineNumber and not noEntry.Valid
+    auto f, start = s.KnownHosts.init("")
+    auto g, last, empty = s.KnownHosts.next("", start)
+    assert f == 0 and g == s.XSSH_NEED_MORE and last.LineNumber == 0 and not empty.Valid
+    println("xssh known host invalid flags, short replacement source and cursor overflow passed")
+    return 0
+end

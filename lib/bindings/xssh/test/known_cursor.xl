@@ -1,0 +1,28 @@
+import "xssh" as s
+
+func main(...) as int
+    string source = "\n# comment\r\ninvalid line\r\napp.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea ok\n# tail\n"
+    auto a, start = s.KnownHosts.init(source)
+    assert a == 0 and start.Flags == s.XSSH_KNOWN_HOST_DB_STRICT
+    auto b, first, bad = s.KnownHosts.next(source, start)
+    assert b == 0 and first.LineNumber == 3 and bad.LineNumber == 3 and not bad.Valid
+    assert start.Position == 0 and bad.KnownHost.Hosts.Size == 0
+    assert string.slice(source, int(bad.Source.Offset), int(bad.Source.Size)) == "invalid line"
+    auto c, second, entry = s.KnownHosts.next(source, first)
+    assert c == 0 and entry.Valid and entry.LineNumber == 4 and second.LineNumber == 4
+    auto view = entry.KnownHost
+    assert view.Hosts.Offset == first.Position and view.BlobSize == 51
+    assert string.slice(source, int(view.Comment.Offset), int(view.Comment.Size)) == "ok"
+    auto d, equal = s.KnownHosts.matchKey(source, view, b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a")
+    assert d == 0 and equal
+    auto e, last, empty = s.KnownHosts.next(source, second)
+    assert e == s.XSSH_NEED_MORE and last.Position == start.SourceSize and last.LineNumber == 5
+    assert not empty.Valid and empty.Source.Size == 0
+    auto f, again, terminal = s.KnownHosts.next(source, last)
+    assert f == s.XSSH_NEED_MORE and again.Position == last.Position and terminal.LineNumber == 0
+    auto g, loose = s.KnownHosts.init(source, 0)
+    auto h, nextState, found = s.KnownHosts.next(source, loose)
+    assert g == 0 and h == 0 and found.Valid and nextState.LineNumber == 4 and found.LineNumber == 4
+    println("xssh known host strict and lenient cursor, absolute text ranges and final comments passed")
+    return 0
+end

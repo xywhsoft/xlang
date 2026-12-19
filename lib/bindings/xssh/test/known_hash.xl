@@ -1,0 +1,30 @@
+import "xssh" as s
+
+func main(...) as int
+    // 与 XRT 的固定测试向量逐字节比较。
+    auto salt = b"\x20\x21\x22\x23\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x2e\x2f\x30\x31\x32\x33"
+    string host = "hashed.example"
+    auto raw = Buffer(20)
+    assert raw.resize(20)
+    assert s.KnownHosts.hash(host, 22, salt, raw) == 0 and raw.toBytes() == b"\xc4\x14\x04\xfb\x31\x2f\x6b\x9f\x5f\x65\x8e\x57\xcb\x5d\x4f\xb8\x5f\x63\x35\xdf"
+    auto a, n = s.KnownHosts.hashSize(host, 22, salt)
+    assert a == 0 and n == 60
+    auto out = Buffer(61)
+    assert out.resize(61)
+    auto b, used = s.KnownHosts.writeHash(host, 22, salt, out)
+    assert b == 0 and used == n and out.toBytes() == b"|1|ICEiIyQlJicoKSorLC0uLzAxMjM=|xBQE+zEva59fZY5Xy11PuF9jNd8=\0"
+    string token = "|1|ICEiIyQlJicoKSorLC0uLzAxMjM=|xBQE+zEva59fZY5Xy11PuF9jNd8="
+    auto c, yes = s.KnownHosts.matchHash(token, host)
+    auto d, no = s.KnownHosts.matchHash(token, host, 2022)
+    assert c == 0 and yes and d == 0 and not no
+    string line = token + " ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea"
+    auto e, fields = s.KnownHosts.readLine(line)
+    assert e == 0 and fields.Hashed
+    auto f, matched = s.KnownHosts.matchHashedLine(line, fields, host)
+    auto g, invalid = s.KnownHosts.matchLine(line, fields, host)
+    assert f == 0 and matched and g == s.XSSH_ERROR_UNSUPPORTED and invalid == 0
+    auto h, decision = s.KnownHosts.check(line, host, 22, b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a")
+    assert h == 0 and decision.Trust == s.XSSH_KNOWN_HOST_TRUST_MATCH and decision.Entry.KnownHost.Hashed
+    println("xssh known host published hash vector, complete token and database match passed")
+    return 0
+end

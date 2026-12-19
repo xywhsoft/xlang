@@ -1,0 +1,18 @@
+import "xssh" as s
+
+func main(...) as int
+    string source = "# demo\ninvalid line\nhost.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea\n"
+    auto code, cursor = s.KnownHosts.init(source)
+    assert code == 0
+    // 默认严格模式保留坏行，注释始终跳过。
+    while true
+        auto status, advanced, entry = s.KnownHosts.next(source, cursor)
+        if status == s.XSSH_NEED_MORE then
+            break
+        end
+        assert status == 0
+        println(entry.LineNumber, entry.Valid)
+        cursor = advanced
+    end
+    return 0
+end

@@ -1,0 +1,27 @@
+import "xssh" as s
+
+func main(...) as int
+    string row = "app.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea\n"
+    string ca = "@cert-authority " + row
+    string revoked = "@revoked " + row
+    auto key = b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    auto other = b"\0\0\0\x01a"
+    auto a, fresh = s.KnownHosts.check(row, "other.example", 22, key)
+    assert a == 0 and fresh.Trust == s.XSSH_KNOWN_HOST_TRUST_NEW and fresh.Entry.LineNumber == 0
+    auto b, changed = s.KnownHosts.check(row, "app.example", 22, other)
+    assert b == 0 and changed.Trust == s.XSSH_KNOWN_HOST_TRUST_CHANGED and changed.Entry.Valid
+    auto c, authority = s.KnownHosts.check(row + ca, "app.example", 22, other)
+    assert c == 0 and authority.Trust == s.XSSH_KNOWN_HOST_TRUST_CERT_AUTHORITY and authority.Entry.LineNumber == 2
+    auto d, matched = s.KnownHosts.check(ca + row, "app.example", 22, key)
+    assert d == 0 and matched.Trust == s.XSSH_KNOWN_HOST_TRUST_MATCH and matched.Entry.LineNumber == 2
+    auto e, deny = s.KnownHosts.check(ca + row + revoked, "app.example", 22, key)
+    assert e == 0 and deny.Trust == s.XSSH_KNOWN_HOST_TRUST_REVOKED and deny.Entry.LineNumber == 3
+    assert deny.Entry.KnownHost.MarkerKind == s.XSSH_KNOWN_HOST_MARKER_REVOKED
+    auto buffer = Buffer(51)
+    assert buffer.resize(51)
+    auto f, n = s.HostKey.writeEd25519PublicKey(buffer, b"\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a")
+    auto g, found = s.KnownHosts.check(row, "app.example", 22, buffer)
+    assert f == 0 and n == 51 and g == 0 and found.Trust == s.XSSH_KNOWN_HOST_TRUST_MATCH
+    println("xssh known host new, changed, CA candidate, matching and revoked precedence passed")
+    return 0
+end

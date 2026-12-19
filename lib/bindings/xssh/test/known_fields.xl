@@ -1,0 +1,34 @@
+import "xssh" as s
+
+func main(...) as int
+    string line = "  @revoked one.example,two.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea annotation\r\n"
+    auto a, view = s.KnownHosts.readLine(line)
+    assert a == 0 and not view.Hashed and view.MarkerKind == s.XSSH_KNOWN_HOST_MARKER_REVOKED
+    assert string.slice(line, int(view.Marker.Offset), int(view.Marker.Size)) == s.XSSH_KNOWN_HOST_REVOKED
+    assert string.slice(line, int(view.Comment.Offset), int(view.Comment.Size)) == "annotation"
+    assert view.BlobSize == 51
+    auto output = Buffer(51)
+    assert output.resize(50)
+    auto b, shortKey = s.KnownHosts.decodeLine(line, view, output)
+    assert b == s.XSSH_ERROR_SPACE and shortKey.Algorithm.Size == 0
+    assert output.resize(51)
+    auto c, key = s.KnownHosts.decodeLine(line, view, output)
+    assert c == 0 and key.Algorithm.Offset == 4 and key.Parameters.Offset == 15 and output.toBytes() == b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    auto d, equal = s.KnownHosts.matchKey(line, view, output)
+    auto e, unequal = s.KnownHosts.matchKey(line, view, b"\0\0\0\x01a")
+    assert d == 0 and equal and e == 0 and not unequal
+    auto invalid = view
+    invalid.Hosts.Size = c_size(uint64(18446744073709551615))
+    auto f, no = s.KnownHosts.matchLine(line, invalid, "one.example")
+    assert f == s.XSSH_ERROR_ARGUMENT and no == s.XSSH_KNOWN_HOST_NO_MATCH
+    invalid = view
+    invalid.Base64.Offset = c_size(uint64(18446744073709551615))
+    auto g, empty = s.KnownHosts.decodeLine(line, invalid, output)
+    assert g == s.XSSH_ERROR_ARGUMENT and empty.Parameters.Size == 0
+    invalid = view
+    invalid.MarkerKind = 4
+    auto h, blocked = s.KnownHosts.matchKey(line, invalid, output)
+    assert h == s.XSSH_ERROR_ARGUMENT and not blocked
+    println("xssh known host marker, workspace key and caller range validation passed")
+    return 0
+end

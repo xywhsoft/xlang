@@ -1,0 +1,16 @@
+import "xssh" as s
+
+func main(...) as int
+    string line = "host.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea demo"
+    auto status, fields = s.KnownHosts.readLine(line)
+    assert status == 0
+    println(string.slice(line, int(fields.Hosts.Offset), int(fields.Hosts.Size)))
+    auto blob = Buffer(int(fields.BlobSize))
+    assert blob.resize(int(fields.BlobSize))
+    auto code, key = s.KnownHosts.decodeLine(line, fields, blob)
+    assert code == 0
+    auto matched, same = s.KnownHosts.matchKey(line, fields, blob)
+    assert matched == 0
+    println(key.Algorithm.Size, same)
+    return 0
+end

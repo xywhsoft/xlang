@@ -1,6 +1,6 @@
 # xssh 线格式与报文编解码
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略、传输对象、公钥与指纹的 290 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略、传输对象、公钥、指纹及主机记录检查的 302 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -69,6 +69,11 @@
 | 63 | `xl run examples/hostkey_text.xl` | 解析 OpenSSH 公钥行，取出注释并解码和比对完整公钥 |
 | 64 | `xl run examples/hostkey_verify.xl` | 用公开测试向量核对 Ed25519 签名验证结果 |
 | 65 | `xl run examples/hostkey_fingerprint.xl` | 查询长度并输出 OpenSSH 格式的 SHA256 指纹 |
+| 66 | `xl run examples/known_hosts_line.xl` | 读取单行主机记录，解码并比较公钥 |
+| 67 | `xl run examples/known_hosts_patterns.xl` | 比较通配符、排除条件和非默认端口 |
+| 68 | `xl run examples/known_hosts_cursor.xl` | 跳过注释，显示坏行和有效记录的行号 |
+| 69 | `xl run examples/known_hosts_trust.xl` | 比较单独匹配和后续撤销记录的判定 |
+| 70 | `xl run examples/known_hosts_hashed.xl` | 使用公开测试向量，核对哈希记录的主机与端口 |
 
 安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
@@ -209,6 +214,15 @@
 - `readLine` 按字节返回文本中的选项、算法、Base64 与注释范围。将同一行和原样保留的字段传给 `decodeLine` 或 `matchLine`。按 `BlobSize` 准备解码缓冲区，返回的公钥视图相对于该缓冲区。只有状态码为 `XSSH_OK` 才能使用内容。`matchLine` 直接与完整二进制公钥比较。
 - `verifyEd25519` 接受完整 SSH 公钥 blob、完整 SSH 签名 blob 和原始消息。应用还需独立核对公钥是否受信。验签范例使用 RFC 8032 公开测试数据。
 - `digestSha256` 需要至少 `XSSH_FINGERPRINT_SHA256_SIZE` 字节的输出。`fingerprintSizeSha256` 返回文本长度，调用 `fingerprintSha256` 前应再多留 1 字节写入结尾零。请为输入与输出使用不同的缓冲区，同一 `Buffer` 同时读写会触发 `RuntimeError`。
+
+## 主机记录检查
+
+`KnownHosts` 处理调用方提供的 `known_hosts` 文本。它不会打开用户文件、联网或修改信任记录。范例只使用固定的本机测试数据。
+
+- `readLine` 读取单条记录。`init(source)` 创建文本游标，`next(source, cursor)` 返回状态码、新游标和条目。每次都传同一份未修改的源文本并保存新游标。空行和注释会被跳过，行号从 1 开始。`XSSH_NEED_MORE` 表示到达文本末尾。所有文本范围相对于原始文本，`decodeLine` 返回的公钥范围相对于解码输出。
+- `matchPatterns`、`matchLine` 和 `matchHashedLine` 检查主机名，`matchKey` 单独比较完整公钥。传入未加方括号的主机名并另传端口。非默认端口的记录写为 `[host]:port`。否定规则优先。`hash`、`hashSize` 和 `writeHash` 需要 20 字节盐。文本输出容量需比查询结果多 1 字节。
+- 核对主机时，将可信配置的完整内容、目标主机名、端口与 SSH 公钥 blob 一起传给 `check`。先检查状态码，再检查 `Trust`。只有 `XSSH_KNOWN_HOST_TRUST_MATCH` 表示已有记录与该公钥匹配。`REVOKED` 优先于匹配，`CERT_AUTHORITY` 只提供证书机构候选，仍需验证主机证书。`NEW`、`CHANGED`、`INVALID` 都不能作为匹配依据。公钥匹配与服务器签名验证是两个步骤。
+- `init` 和 `check` 默认使用 `XSSH_KNOWN_HOST_DB_STRICT`。严格模式的坏行可通过 `Entry.LineNumber` 定位。显式传入 `0` 才会采用上游的宽松行为。对调用错误，`check` 返回非零状态，且判定默认为 `INVALID`。
 
 ## 验收
 

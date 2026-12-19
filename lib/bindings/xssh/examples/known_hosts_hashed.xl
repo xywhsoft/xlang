@@ -1,0 +1,13 @@
+import "xssh" as s
+
+func main(...) as int
+    // 使用 XRT 自带的公开测试记录，匹配一个已知的主机名及其端口。
+    string line = "|1|ICEiIyQlJicoKSorLC0uLzAxMjM=|xBQE+zEva59fZY5Xy11PuF9jNd8= ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea"
+    auto code, fields = s.KnownHosts.readLine(line)
+    assert code == 0 and fields.Hashed
+    auto a, yes = s.KnownHosts.matchHashedLine(line, fields, "hashed.example")
+    auto b, no = s.KnownHosts.matchHashedLine(line, fields, "hashed.example", 2200)
+    assert a == 0 and b == 0
+    println(yes, no)
+    return 0
+end

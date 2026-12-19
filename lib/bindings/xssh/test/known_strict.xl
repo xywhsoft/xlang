@@ -1,0 +1,22 @@
+import "xssh" as s
+
+func main(...) as int
+    auto key = b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    string row = "host.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea\n"
+    string broken = row + "bad record\n"
+    auto a, strict = s.KnownHosts.check(broken, "host.example", 22, key)
+    assert a == 0 and strict.Trust == s.XSSH_KNOWN_HOST_TRUST_INVALID and strict.Entry.LineNumber == 2
+    assert not strict.Entry.Valid and strict.Entry.KnownHost.BlobSize == 0
+    auto b, loose = s.KnownHosts.check(broken, "host.example", 22, key, 0)
+    assert b == 0 and loose.Trust == s.XSSH_KNOWN_HOST_TRUST_MATCH
+    auto c, unknown = s.KnownHosts.check("@other " + row, "host.example", 22, key)
+    assert c == 0 and unknown.Trust == s.XSSH_KNOWN_HOST_TRUST_INVALID and unknown.Entry.LineNumber == 1
+    auto d, invalid = s.KnownHosts.check(row, "host.example", 65536, key)
+    assert d == s.XSSH_ERROR_ARGUMENT and invalid.Trust == s.XSSH_KNOWN_HOST_TRUST_INVALID
+    auto e, noKey = s.KnownHosts.check(row, "host.example", 22, b"")
+    assert e == s.XSSH_ERROR_PROTOCOL and noKey.Trust == s.XSSH_KNOWN_HOST_TRUST_INVALID
+    auto f, flags = s.KnownHosts.check(row, "host.example", 22, key, 2)
+    assert f == s.XSSH_ERROR_ARGUMENT and flags.Trust == s.XSSH_KNOWN_HOST_TRUST_INVALID
+    println("xssh known host strict invalid record, unknown marker and error decisions passed")
+    return 0
+end

@@ -1,0 +1,22 @@
+import "xssh" as s
+
+func main(...) as int
+    string line = "*.example,!old.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea"
+    auto a, fields = s.KnownHosts.readLine(line)
+    assert a == 0 and fields.Marker.Size == 0 and fields.Marker.Offset == 0
+    auto b, yes = s.KnownHosts.matchLine(line, fields, "app.example")
+    auto c, excluded = s.KnownHosts.matchLine(line, fields, "old.example")
+    auto d, port = s.KnownHosts.matchLine(line, fields, "app.example", 2022)
+    assert b == 0 and yes == s.XSSH_KNOWN_HOST_MATCH
+    assert c == 0 and excluded == s.XSSH_KNOWN_HOST_NEGATED
+    assert d == 0 and port == s.XSSH_KNOWN_HOST_NO_MATCH
+    auto e, one = s.KnownHosts.matchPatterns("[app.example]:2022", "app.example", 2022)
+    auto f, other = s.KnownHosts.matchPatterns("[app.example]:2022", "app.example", 22)
+    assert e == 0 and one == s.XSSH_KNOWN_HOST_MATCH and f == 0 and other == 0
+    auto g, invalid = s.KnownHosts.matchPatterns("*", "app.example", 65536)
+    assert g == s.XSSH_ERROR_ARGUMENT and invalid == 0
+    auto h, hashed = s.KnownHosts.matchHashedLine(line, fields, "app.example")
+    assert h == s.XSSH_ERROR_ARGUMENT and not hashed
+    println("xssh known host exclusions, nonstandard port and invalid hash projection passed")
+    return 0
+end

@@ -1,0 +1,14 @@
+import "xssh" as s
+
+func main(...) as int
+    // 由可信配置提供的服务器记录。用完整文本检查，后面的撤销记录也要生效。
+    string one = "host.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea\n"
+    string both = one + "@revoked host.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea\n"
+    auto key = b"\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a"
+    auto a, first = s.KnownHosts.check(one, "host.example", s.XSSH_DEFAULT_PORT, key)
+    auto b, finalResult = s.KnownHosts.check(both, "host.example", s.XSSH_DEFAULT_PORT, key)
+    assert a == 0 and b == 0
+    println(first.Trust == s.XSSH_KNOWN_HOST_TRUST_MATCH)
+    println(finalResult.Trust == s.XSSH_KNOWN_HOST_TRUST_REVOKED, finalResult.Entry.LineNumber)
+    return 0
+end

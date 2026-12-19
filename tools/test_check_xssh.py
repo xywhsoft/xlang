@@ -55,11 +55,11 @@ class WireMapping(unittest.TestCase):
                                             ssh.channels(functions) | ssh.transport_messages(functions) |
                                             ssh.kexinit(functions) | ssh.transport_state(functions) |
                                             ssh.rekey(functions) | ssh.transport_core(functions) |
-                                            ssh.hostkey(functions)))
-        self.assertEqual(len(mapping), 290)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 467)
+                                            ssh.hostkey(functions) | ssh.known_hosts(functions)))
+        self.assertEqual(len(mapping), 302)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 482)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 36)
-        self.assertEqual(len(constants), 198)
+        self.assertEqual(len(constants), 216)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -166,6 +166,65 @@ class WireMapping(unittest.TestCase):
 
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
+
+    def test_known_hosts_inventory_order(self):
+        from check_xssh_known_hosts import render
+        saved = json.loads(json.dumps(self.table, sort_keys=True))
+        self.assertEqual(render(self.table), render(saved))
+
+    def test_known_hosts_strict(self):
+        self.reject("src/known_hosts.xl", "c_uint flags=1", "c_uint flags=0")
+
+    def test_known_hosts_trust(self):
+        self.reject("src/known_hosts.xl", "XSSH_KNOWN_HOST_TRUST_REVOKED = 3", "XSSH_KNOWN_HOST_TRUST_REVOKED = 1")
+
+    def test_known_hosts_number(self):
+        self.reject("src/known_hosts.xl", "c_size LineNumber", "c_int LineNumber")
+
+    def test_known_hosts_output(self):
+        self.reject("src/known_hosts.xl", "@c_outputs(-1,2,3)", "@c_outputs(-1,3,2)")
+
+    def test_known_hosts_host(self):
+        self.reject("src/known_hosts.xl", "@c_text_view(2) @c_outputs(-1,4)", "@c_text_view(1) @c_outputs(-1,4)")
+
+    def test_known_hosts_offset(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "xl6SshTextRange(source, value->Hosts)", "xl6SshTextRange(source, value->Base64)")
+
+    def test_known_hosts_range(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "fields->Hosts, &value->Hosts", "fields->Hosts, &value->Marker")
+
+    def test_known_hosts_size(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "source.Size != state->SourceSize", "source.Size < state->SourceSize")
+
+    def test_known_hosts_position(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "next->Position = cursor.Position", "next->Position = 0")
+
+    def test_known_hosts_cursor(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "code == XSSH_OK || code == XSSH_NEED_MORE", "code == XSSH_OK")
+
+    def test_known_hosts_invalid(self):
+        self.reject("include/xlang_xssh_known_hosts.h", ".Trust = XSSH_KNOWN_HOST_TRUST_INVALID", ".Trust = XSSH_KNOWN_HOST_TRUST_NEW")
+
+    def test_known_hosts_check(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "length}, flags, &value", "length}, 0, &value")
+
+    def test_known_hosts_result(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "result->Trust = (uint32)value.Trust", "result->Trust = XSSH_KNOWN_HOST_TRUST_MATCH")
+
+    def test_known_hosts_hash(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "capacity < XSSH_KNOWN_HOST_HASH_SIZE", "capacity < 1")
+
+    def test_known_hosts_match(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "xrtSshKnownHostHashMatch(token, host, port", "xrtSshKnownHostHashMatch(token, host, 22")
+
+    def test_known_hosts_marker(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "fields->MarkerKind > XSSH_KNOWN_HOST_MARKER_UNKNOWN", "false")
+
+    def test_known_hosts_query(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "salt, NULL, 0, required", "salt, NULL, 1, required")
+
+    def test_known_hosts_decode(self):
+        self.reject("include/xlang_xssh_known_hosts.h", "xl6SshKeyView(output, key)", "xl6SshKeyView(source.Data, key)")
 
     def test_hostkey_inventory_order(self):
         from check_xssh_hostkey import render

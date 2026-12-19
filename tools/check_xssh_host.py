@@ -18,7 +18,7 @@ CASES = {name: f"xssh upstream {name} checks passed" for name in (
     "wire", "packet", "packet_random", "packet_aes_gcm", "packet_codec", "packet_codec_random",
     "channel_window", "channel_state", "reply_queue", "channel_core", "channel_message", "connection_message", "channel_io", "channel_pty",
     "channel_request", "channels", "transport_message", "kexinit", "kexinit_random", "transport_state", "transport_rekey", "transport_core",
-    "hostkey", "hostkey_ed25519", "key_text", "fingerprint")}
+    "hostkey", "hostkey_ed25519", "key_text", "fingerprint", "known_host", "known_host_hash", "known_host_db")}
 
 # The upstream fixture prints its native x64 layout and default capacity.
 CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_io"]
@@ -26,7 +26,7 @@ CASES["channel_io"] = "channel-io=480 default-limit=2097152\n" + CASES["channel_
 
 def fixture(case):
     section = "connection" if case.startswith(("channel_", "connection_")) or case in ("reply_queue", "channels") else case.split("_", 1)[0]
-    if case in ("key_text", "fingerprint"):
+    if case in ("key_text", "fingerprint") or case.startswith("known_host"):
         section = "key"
     if case.startswith(("kexinit", "hostkey")):
         section = "kex"

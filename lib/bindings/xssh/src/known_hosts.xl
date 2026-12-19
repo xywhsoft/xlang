@@ -1,0 +1,66 @@
+export const c_uint XSSH_DEFAULT_PORT = 22
+export const string XSSH_KNOWN_HOST_CERT_AUTHORITY = "@cert-authority"
+export const c_uint XSSH_KNOWN_HOST_DB_STRICT = 1
+export const c_uint XSSH_KNOWN_HOST_HASH_SIZE = 20
+export const c_uint XSSH_KNOWN_HOST_MARKER_CERT_AUTHORITY = 1
+export const c_uint XSSH_KNOWN_HOST_MARKER_NONE = 0
+export const c_uint XSSH_KNOWN_HOST_MARKER_REVOKED = 2
+export const c_uint XSSH_KNOWN_HOST_MARKER_UNKNOWN = 3
+export const c_uint XSSH_KNOWN_HOST_MATCH = 1
+export const c_uint XSSH_KNOWN_HOST_NEGATED = 2
+export const c_uint XSSH_KNOWN_HOST_NO_MATCH = 0
+export const string XSSH_KNOWN_HOST_REVOKED = "@revoked"
+export const c_uint XSSH_KNOWN_HOST_TRUST_CERT_AUTHORITY = 4
+export const c_uint XSSH_KNOWN_HOST_TRUST_CHANGED = 2
+export const c_uint XSSH_KNOWN_HOST_TRUST_INVALID = 5
+export const c_uint XSSH_KNOWN_HOST_TRUST_MATCH = 1
+export const c_uint XSSH_KNOWN_HOST_TRUST_NEW = 0
+export const c_uint XSSH_KNOWN_HOST_TRUST_REVOKED = 3
+
+export extern "XL6SshKnownHostLine" struct KnownHostLine @header("xlang_xssh_known_hosts.h")
+    WireRange Marker
+    c_uint MarkerKind
+    WireRange Hosts
+    WireRange Algorithm
+    WireRange Base64
+    WireRange Comment
+    c_size BlobSize
+    bool Hashed
+end
+
+export extern "XL6SshKnownHostDb" struct KnownHostDb @header("xlang_xssh_known_hosts.h")
+    c_size SourceSize
+    c_size Position
+    c_size LineNumber
+    c_uint Flags
+end
+
+export extern "XL6SshKnownHostEntry" struct KnownHostEntry @header("xlang_xssh_known_hosts.h")
+    WireRange Source
+    c_size LineNumber
+    bool Valid
+    KnownHostLine KnownHost
+end
+
+export extern "XL6SshKnownHostCheck" struct KnownHostCheck @header("xlang_xssh_known_hosts.h")
+    c_uint Trust
+    KnownHostEntry Entry
+end
+
+export class KnownHosts
+    static extern "xl6SshKnownHostLineRead" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_outputs(-1,1) func readLine(string line) as (c_int, KnownHostLine)
+    static extern "xl6SshKnownHostLineDecode" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_ref(1) @c_span(2,"void*","size_t") @c_outputs(-1,4) func decodeLine(string source, KnownHostLine fields, Buffer output) as (c_int, PublicKeyView)
+    static extern "xl6SshKnownHostLineKeyMatch" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_ref(1) @c_span(2,"const void*","size_t") @c_outputs(-1,4) func matchKey(string source, KnownHostLine fields, bytes blob) as (c_int, bool)
+    static extern "xl6SshKnownHostLineKeyMatch" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_ref(1) @c_span(2,"const void*","size_t") @c_outputs(-1,4) func matchKey(string source, KnownHostLine fields, Buffer blob) as (c_int, bool)
+    static extern "xl6SshKnownHostPatternsMatch" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_text_view(1) @c_outputs(-1,3) func matchPatterns(string patterns, string host, c_uint port=22) as (c_int, c_uint)
+    static extern "xl6SshKnownHostLineMatch" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_ref(1) @c_text_view(2) @c_outputs(-1,4) func matchLine(string source, KnownHostLine fields, string host, c_uint port=22) as (c_int, c_uint)
+    static extern "xl6SshKnownHostHash" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_bytes_view(2) @c_span(3,"void*","size_t") func hash(string host, c_uint port, bytes salt, Buffer output) as c_int
+    static extern "xl6SshKnownHostHashWrite" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_bytes_view(2) @c_span(3,"void*","size_t") @c_outputs(-1,5) func writeHash(string host, c_uint port, bytes salt, Buffer output) as (c_int, c_size)
+    static extern "xl6SshKnownHostHashWriteSize" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_bytes_view(2) @c_outputs(-1,3) func hashSize(string host, c_uint port, bytes salt) as (c_int, c_size)
+    static extern "xl6SshKnownHostHashMatch" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_text_view(1) @c_outputs(-1,3) func matchHash(string token, string host, c_uint port=22) as (c_int, bool)
+    static extern "xl6SshKnownHostLineHashMatch" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_ref(1) @c_text_view(2) @c_outputs(-1,4) func matchHashedLine(string source, KnownHostLine fields, string host, c_uint port=22) as (c_int, bool)
+    static extern "xl6SshKnownHostDbInit" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_outputs(-1,2) func init(string source, c_uint flags=1) as (c_int, KnownHostDb)
+    static extern "xl6SshKnownHostDbNext" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_ref(1) @c_outputs(-1,2,3) func next(string source, KnownHostDb cursor) as (c_int, KnownHostDb, KnownHostEntry)
+    static extern "xl6SshKnownHostDbCheck" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_text_view(1) @c_span(3,"const void*","size_t") @c_outputs(-1,6) func check(string source, string host, c_uint port, bytes blob, c_uint flags=1) as (c_int, KnownHostCheck)
+    static extern "xl6SshKnownHostDbCheck" @header("xlang_xssh_known_hosts.h") @no_raise @c_text_view(0) @c_text_view(1) @c_span(3,"const void*","size_t") @c_outputs(-1,6) func check(string source, string host, c_uint port, Buffer blob, c_uint flags=1) as (c_int, KnownHostCheck)
+end

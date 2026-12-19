@@ -17,6 +17,7 @@ WORKLOADS = {"wire": ("read", "buffer", "write", "literal", "truncated", "choose
              "rekey": ("policy", "init", "check", "send", "receive", "reset"),
              "transport_core": ("lifetime", "gate", "timer", "state", "inspect", "reject"),
              "hostkey": ("read", "line", "decode", "match", "fingerprint", "verify"),
+             "known_hosts": ("line", "patterns", "key", "next", "check", "reject"),
              "messages": ("read", "range", "write", "request", "reject", "failure", "bytes_range", "buffer"),
              "channel": ("limit", "send", "receive", "close", "reject"),
              "codec": ("open", "measure", "inspect", "read", "commit", "abort"),

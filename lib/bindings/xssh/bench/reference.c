@@ -881,3 +881,52 @@ int xsshHostKeyReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshKnownHostsReference(size_t count, int scenario, SshSample* sample)
+{
+    xstrview host = XRT_STR_LITERAL("app.example");
+    xstrview line = XRT_STR_LITERAL("app.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea");
+    xstrview patterns = XRT_STR_LITERAL("*.example,!old.example");
+    xstrview source = XRT_STR_LITERAL("# comment\napp.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea\n");
+    xbytesview key = XRT_BYTES_LITERAL("\x00\x00\x00\x0b\x73\x73\x68\x2d\x65\x64\x32\x35\x35\x31\x39\x00\x00\x00\x20\xd7\x5a\x98\x01\x82\xb1\x0a\xb7\xd5\x4b\xfe\xd3\xc9\x64\x07\x3a\x0e\xe1\x72\xf3\xda\xa6\x23\x25\xaf\x02\x1a\x68\xf7\x07\x51\x1a");
+    xsshknownhostline fields;
+    xsshknownhostdb cursor;
+    if (xrtSshKnownHostLineRead(line, &fields) != XSSH_OK ||
+        xrtSshKnownHostDbInit(&cursor, source, XSSH_KNOWN_HOST_DB_STRICT) != XSSH_OK) return 0;
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            xsshknownhostline view;
+            if (xrtSshKnownHostLineRead(line, &view) != XSSH_OK || view.BlobSize != 51) return 0;
+        } else if (scenario == 1) {
+            xsshknownhostmatch result;
+            if (xrtSshKnownHostPatternsMatch(patterns, host, 22, &result) != XSSH_OK ||
+                result != XSSH_KNOWN_HOST_MATCH) return 0;
+        } else if (scenario == 2) {
+            bool equal;
+            if (xrtSshKnownHostLineKeyMatch(&fields, key, &equal) != XSSH_OK || !equal) return 0;
+        } else if (scenario == 3) {
+            xsshknownhostdb current = cursor;
+            xsshknownhostentry entry;
+            if (xrtSshKnownHostDbNext(&current, &entry) != XSSH_OK || current.LineNumber != 2 || !entry.Valid)
+                return 0;
+        } else {
+            xsshknownhostcheck check = {.Trust = XSSH_KNOWN_HOST_TRUST_INVALID};
+            int code = xrtSshKnownHostDbCheck(source, host, scenario == 4 ? 22 : 65536, key,
+                                               XSSH_KNOWN_HOST_DB_STRICT, &check);
+            if (scenario == 4) {
+                if (code != XSSH_OK || check.Trust != XSSH_KNOWN_HOST_TRUST_MATCH) return 0;
+            } else if (code != XSSH_ERROR_ARGUMENT || check.Trust != XSSH_KNOWN_HOST_TRUST_INVALID) {
+                return 0;
+            }
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

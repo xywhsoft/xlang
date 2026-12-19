@@ -1,0 +1,24 @@
+import "xssh" as s
+
+func main(...) as int
+    auto salt = b"\x20\x21\x22\x23\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x2e\x2f\x30\x31\x32\x33"
+    auto output = Buffer(61)
+    string host = "hashed.example"
+    auto a, empty = s.KnownHosts.writeHash(host, 22, salt, output)
+    assert a == s.XSSH_ERROR_SPACE and empty == 0
+    assert output.resize(19)
+    auto before = output.toBytes()
+    assert s.KnownHosts.hash(host, 22, salt, output) == s.XSSH_ERROR_SPACE and output.toBytes() == before
+    assert output.resize(60)
+    auto original = output.toBytes()
+    auto b, shortSize = s.KnownHosts.writeHash(host, 22, salt, output)
+    assert b == s.XSSH_ERROR_SPACE and shortSize == 0 and output.toBytes() == original
+    auto c, invalid = s.KnownHosts.hashSize(host, 22, b"short")
+    assert c == s.XSSH_ERROR_ARGUMENT and invalid == 0
+    auto d, wrong = s.KnownHosts.matchHash("broken", host)
+    assert d != s.XSSH_OK and not wrong
+    auto e, n = s.KnownHosts.hashSize(host, 22, salt)
+    assert e == 0 and n == 60 and s.XSSH_KNOWN_HOST_HASH_SIZE == 20
+    println("xssh known host hash salt, capacity and unchanged short buffers passed")
+    return 0
+end

@@ -1,0 +1,717 @@
+{
+  "scope": "XSSH known_hosts line parsing, port and pattern matching, hashed tokens, strict cursor, revocation and complete-source checks. Focused source, installed, upstream and shared module checks.",
+  "revision": "0f39bb9388a6738b50f6d3b2c85fb361b9c1fc63",
+  "published": false,
+  "root": "build/xrt25/ssh19",
+  "hashFormat": "Raw local file SHA-256. Sources relative to repository, logs relative to root.",
+  "sourceSha256": {
+    "lib/bindings/xssh/README.md": "bb584acf99e4763fa02d53db7f265456ed9f520b10825ad38ef3cc37e5b6cb67",
+    "lib/bindings/xssh/bench/known_hosts.xl": "363f4a03771a4a0fd674a9260bc82becd0832bbde25de62ffebaf63641bc6ac0",
+    "lib/bindings/xssh/bench/reference.c": "8f513674999b903d56b1f813cc0ec43af9439372e4e7741c331e51b5ce2c0b86",
+    "lib/bindings/xssh/bench/reference.h": "2fdcc5e6e775c0a4a6903704e9977a32ef02d82342b5d4c80ba1bb0e1bfa2726",
+    "lib/bindings/xssh/examples/known_hosts_cursor.xl": "e1a4772965a37c54ee8624c0577b1cdef816c6240a634aed533bbfaf41e129a2",
+    "lib/bindings/xssh/examples/known_hosts_hashed.xl": "fc3d661077c37ef3b895d7bf4deeae77ff1e712ff5ac57cb6d0476c8f8aafd2f",
+    "lib/bindings/xssh/examples/known_hosts_line.xl": "beb23ea96750f44b2706192bace84e9608a6fefa4e3666e1cb221483269c013c",
+    "lib/bindings/xssh/examples/known_hosts_patterns.xl": "73c74e5d7b1e2cf940cdef001f4367de90b02037d1b77f10cab0df05dab17605",
+    "lib/bindings/xssh/examples/known_hosts_trust.xl": "6cb2f61300ed5c1d989979fc6554cfec7aef22aa481d3101bf3e5654220b78af",
+    "lib/bindings/xssh/include/xlang_xssh_known_hosts.h": "5729130e87b78673ae377a982dd21bf7c572ca3143332739dba4735d1c9a99e3",
+    "lib/bindings/xssh/src/known_hosts.xl": "36e899221a01a669a31186a9f457c0369f84409fd8293687c8a29b90c0e25369",
+    "lib/bindings/xssh/test/known_allocations.xl": "0a3ca57bfd693518a960c15801efb046dda7dbafd2e5de14164b374862c57768",
+    "lib/bindings/xssh/test/known_cursor.xl": "8170d0d1c150811c63af522a794a6226158861e506f3f673dd66434654f87a53",
+    "lib/bindings/xssh/test/known_cursor_errors.xl": "855a3a6e4b3a0110e12cebcd7b12ff7e217c54253404f8077e69728fc55b1af6",
+    "lib/bindings/xssh/test/known_fields.xl": "7641a3eb3c6ef8b4a3cd64dcb64e215837bed79742ad2585736291afb3ad3684",
+    "lib/bindings/xssh/test/known_hash.xl": "eb152c0cfae4723b498a8e9198d7308682ffe3d0689ec838ed8169ae220d62d6",
+    "lib/bindings/xssh/test/known_hash_limits.xl": "14b53310f1dcac427b286d03f15dec9cbdb9d10e3f7e129dc46870e698a4247f",
+    "lib/bindings/xssh/test/known_patterns.xl": "cd69026fbe657f89cf6f123bbc1caaecf5fcb563f30f6d5045014fa1cfd04a13",
+    "lib/bindings/xssh/test/known_strict.xl": "ece84af438862e0561fe8802a3432fe17b5d4d13afc63027d348ed3f6199b193",
+    "lib/bindings/xssh/test/known_trust.xl": "b2bbbb11fa440696bf2402f3a3867c300cb75c5b027dbdafd890e57197058b43",
+    "lib/bindings/xssh/xlang.package.json": "fed0e72035f6b9e099c173cf02a5ce65c350566cdd606365e14f1f37772eb44c",
+    "tools/check_xssh.py": "b010243d537fe5240ba3da2149d65da707f63c6e73c55d61785c71dea90b4ba0",
+    "tools/check_xssh_bench.py": "6ae8015c0abd01e4692cdc275e7bc070f3c368af7fa0a8ad3d3841c5f2bbda5f",
+    "tools/check_xssh_host.py": "f96d64c4e06fffaa00f9906ce81fa0253f68e3ca9588178e18ab2379a380ba47",
+    "tools/check_xssh_known_hosts.py": "7201d242ae6dcd2133a6682ac57d2192e956a9b6706025791df9fa1aae9ded5d",
+    "tools/test_check_xssh.py": "ec6938c129d6aacc165ced4244ac8ed265598d5492afab17e92688be80c887fc"
+  },
+  "windows": {
+    "toolTests": 265,
+    "toolchain": {
+      "xl.exe": "e4ccf8b6e8613ca3a244d0081d2898dad5879594f44454100ce2e6ad20ab4545",
+      "xlc.dll": "aae2b922d5cb0dfe63f4e6e66ce843c4ad61bf8cb07ca70d3af06e831f5f5583",
+      "xl.dll": "5ffdb67c44673e444b49c70e1956ae750e507a70eff0008a3f4a563e2372da3d"
+    },
+    "provider": {
+      "native/static/libxssh_native.a": "639322d68ecc8875911cce9162724fb15d2cb612df50e4a520ea2c0322c1e713",
+      "native/static/xlang.package.json": "26abac7d36378cafbdb9b5e9e3f469ad042ffa1b9d8428d4220d4e7c514de60f",
+      "native/xssh_native.dll": "f8db6e08995b878e7a497389ef36292928ef35794f0525681f886f3e0a737b30",
+      "upstream.json": "d85700d9ce89f9219f19076d848eb2fd7720c813b0ae2fe20cbd7de962a134c8",
+      "xlang.package.json": "1b61e3718ef3c94300b46b0a05745bac7bee61dbdf21cb384e7e5216ebcc43fb"
+    },
+    "source": {
+      "cases": 14,
+      "jit": 14,
+      "standalone": 14
+    },
+    "native": {
+      "cases": 15,
+      "jit": 44,
+      "standalone": 43
+    },
+    "fullSource": {
+      "cases": 185,
+      "jit": 185,
+      "standalone": 185
+    },
+    "fullNative": {
+      "cases": 186,
+      "jit": 557,
+      "standalone": 556
+    },
+    "allUpstream": {
+      "suites": [
+        "channel_core",
+        "channel_io",
+        "channel_message",
+        "channel_pty",
+        "channel_request",
+        "channel_state",
+        "channel_window",
+        "channels",
+        "connection_message",
+        "fingerprint",
+        "hostkey",
+        "hostkey_ed25519",
+        "kexinit",
+        "kexinit_random",
+        "key_text",
+        "known_host",
+        "known_host_db",
+        "known_host_hash",
+        "packet",
+        "packet_aes_gcm",
+        "packet_codec",
+        "packet_codec_random",
+        "packet_random",
+        "reply_queue",
+        "transport_core",
+        "transport_message",
+        "transport_rekey",
+        "transport_state",
+        "wire"
+      ],
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 58,
+      "standalone": 58
+    },
+    "upstream": {
+      "suites": 3,
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "jit": 6,
+      "standalone": 6
+    },
+    "shared": {
+      "cases": [
+        "known_trust",
+        "known_hash_limits"
+      ],
+      "callsPerVariant": 2,
+      "physicalUnloads": 4
+    },
+    "repeats": {
+      "cases": [
+        "known_fields",
+        "known_patterns",
+        "known_hash",
+        "known_hash_limits",
+        "known_cursor",
+        "known_cursor_errors",
+        "known_trust",
+        "known_strict",
+        "known_allocations",
+        "known_hosts_line",
+        "known_hosts_patterns",
+        "known_hosts_cursor",
+        "known_hosts_trust",
+        "known_hosts_hashed"
+      ],
+      "variants": [
+        "source",
+        "static",
+        "dynamic",
+        "auto"
+      ],
+      "runsPerVariant": 6,
+      "passed": 336
+    },
+    "benchmarks": {
+      "scope": "Looped warm measurements, 9 pairs, 1000 operations each, Windows with concurrent builds. Direct handwritten C in the same image. Allocation figures count XRT allocators only.",
+      "known_hosts": {
+        "static": {
+          "line": {
+            "c": {
+              "medianMicroseconds": 1.3593000039691105,
+              "microsecondsRange": [
+                1.3005000073462725,
+                2.2148999996716157
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.7201000009663403,
+              "microsecondsRange": [
+                1.6254000074695796,
+                1.8595000001369044
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "patterns": {
+            "c": {
+              "medianMicroseconds": 0.15610000991728157,
+              "microsecondsRange": [
+                0.14379998901858926,
+                0.16599999798927456
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.26610000350046903,
+              "microsecondsRange": [
+                0.23290001263376325,
+                0.2868000010494143
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "key": {
+            "c": {
+              "medianMicroseconds": 1.151799995568581,
+              "microsecondsRange": [
+                1.1005999986082315,
+                1.377599997795187
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.4691999967908487,
+              "microsecondsRange": [
+                1.1882999970111996,
+                2.2517000033985823
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "next": {
+            "c": {
+              "medianMicroseconds": 1.5323999978136271,
+              "microsecondsRange": [
+                1.1738000030163676,
+                1.5951000095810741
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.9113000016659498,
+              "microsecondsRange": [
+                1.8352000042796135,
+                2.297200000612065
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "check": {
+            "c": {
+              "medianMicroseconds": 2.9611000063596293,
+              "microsecondsRange": [
+                2.8366000042296946,
+                3.398199987714179
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 3.555399991455488,
+              "microsecondsRange": [
+                3.3700999920256436,
+                7.742700006929226
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "reject": {
+            "c": {
+              "medianMicroseconds": 0.027799993404187262,
+              "microsecondsRange": [
+                0.023200002033263445,
+                0.02890000178012997
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.25439998717047274,
+              "microsecondsRange": [
+                0.23749998945277184,
+                0.28449999808799475
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          }
+        },
+        "dynamic": {
+          "line": {
+            "c": {
+              "medianMicroseconds": 1.407799994922243,
+              "microsecondsRange": [
+                1.3048000109847635,
+                1.5016000106697902
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.7248999938601628,
+              "microsecondsRange": [
+                1.6889999969862401,
+                2.217799992649816
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "patterns": {
+            "c": {
+              "medianMicroseconds": 0.1551999885123223,
+              "microsecondsRange": [
+                0.13109999417793006,
+                0.2238000015495345
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.26359999901615083,
+              "microsecondsRange": [
+                0.2567000046838075,
+                0.27600000612437725
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "key": {
+            "c": {
+              "medianMicroseconds": 1.1754000006476417,
+              "microsecondsRange": [
+                1.1300999904051423,
+                1.233000002685003
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.461299994844012,
+              "microsecondsRange": [
+                1.4042999973753467,
+                1.5586999943479896
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "next": {
+            "c": {
+              "medianMicroseconds": 1.5033000090625137,
+              "microsecondsRange": [
+                1.446499998564832,
+                1.8311999883735552
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 1.9576999911805615,
+              "microsecondsRange": [
+                1.8924999894807115,
+                2.7913000085391104
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "check": {
+            "c": {
+              "medianMicroseconds": 2.925299995695241,
+              "microsecondsRange": [
+                2.7587000076891854,
+                3.0550000083167106
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 3.4890999959316105,
+              "microsecondsRange": [
+                3.348900005221367,
+                3.5383999929763377
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          },
+          "reject": {
+            "c": {
+              "medianMicroseconds": 0.02580000727903098,
+              "microsecondsRange": [
+                0.022799998987466097,
+                0.028000009479001164
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            },
+            "xlang": {
+              "medianMicroseconds": 0.25940001069102436,
+              "microsecondsRange": [
+                0.22799998987466097,
+                0.28530000417958945
+              ],
+              "medianAllocations": 0.0,
+              "medianReallocations": 0.0
+            }
+          }
+        }
+      }
+    },
+    "suite": {
+      "xlFiles": {
+        "examples": 552,
+        "test": 817,
+        "bench": 145,
+        "src": 150
+      },
+      "checkedExamples": 552,
+      "sampleJitAndStandalone": 25
+    }
+  },
+  "bindings": {
+    "functions": 302,
+    "unmapped": 284,
+    "constants": 216,
+    "overloads": 482,
+    "records": [
+      "xsshaesgcm",
+      "xsshchanneladjust",
+      "xsshchannelconfirmation",
+      "xsshchannelcore",
+      "xsshchannelcorephase",
+      "xsshchanneldata",
+      "xsshchannelenv",
+      "xsshchannelexitsignal",
+      "xsshchannelextendeddata",
+      "xsshchannelioconfig",
+      "xsshchanneliopending",
+      "xsshchanneliostream",
+      "xsshchannelopen",
+      "xsshchannelopenfailure",
+      "xsshchannelpty",
+      "xsshchannelrequest",
+      "xsshchannelsconfig",
+      "xsshchannelstate",
+      "xsshchannelwindow",
+      "xsshchannelwindowchange",
+      "xsshcode",
+      "xsshdebug",
+      "xsshdisconnect",
+      "xsshdisconnectreason",
+      "xsshextension",
+      "xsshextinfo",
+      "xsshglobalrequest",
+      "xsshignore",
+      "xsshkexfeatures",
+      "xsshkexinit",
+      "xsshkexinitconfig",
+      "xsshkexnegotiation",
+      "xsshknownhostcheck",
+      "xsshknownhostdb",
+      "xsshknownhostdbflag",
+      "xsshknownhostentry",
+      "xsshknownhostline",
+      "xsshknownhostmarker",
+      "xsshknownhostmatch",
+      "xsshknownhosttrust",
+      "xsshopensshkeyline",
+      "xsshpacketcodec",
+      "xsshpacketmode",
+      "xsshpacketneed",
+      "xsshpacketview",
+      "xsshpublickey",
+      "xsshreader",
+      "xsshrekeycounter",
+      "xsshrekeydecision",
+      "xsshrekeypolicy",
+      "xsshrekeystate",
+      "xsshrole",
+      "xsshservice",
+      "xsshsignature",
+      "xsshterminalmode",
+      "xsshterminalmodes",
+      "xsshtransportaction",
+      "xsshtransportcore",
+      "xsshtransportdirection",
+      "xsshtransportkexrules",
+      "xsshtransportpacketkind",
+      "xsshtransportpending",
+      "xsshtransportphase",
+      "xsshtransportstate",
+      "xsshwriter"
+    ]
+  },
+  "linux": {
+    "tools": [
+      "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "c3f8839c3015a8a3adf89612b5936d29adea86140cf3fee75d120e0c61d42809",
+      "a8eb4817c49f1d6423f61d932df32b60067c13d8ec485dc948af6ffae67f7dd3"
+    ],
+    "providerManifestSha256": "d29862d358444f89eb62bc352b9308e1d1c8bf2cd91bacf6411add05f211aeca",
+    "cases": {
+      "source/known_fields": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "684b6fb94773645aa625e1c3cc633afafb18635c87b1babe793350de71c7b5e2"
+      },
+      "source/known_patterns": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "c346e350db459cd24049a9e7ce21346cee3ff0a432d071846f557e31b1bf95ed"
+      },
+      "source/known_hash": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "f7fa17fd17e5062771330778612cc5ff28f193d83ee51164e620bb0ca108289c"
+      },
+      "source/known_hash_limits": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "ef10a5e62be5a4a97c4b0eab5a7462e523a163ec0163c6a0b391ba783c87f3b9"
+      },
+      "source/known_cursor": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "0b985d7872762026198e53c9dc2a69368507005aefaa78e6206b18ae3780c1bb"
+      },
+      "source/known_cursor_errors": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "e43288360db6b6fb4f4960f009cacb53236f6941d91903392ac3bc981fac8ff5"
+      },
+      "source/known_trust": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "7bd1fec6f856aa6911df7d46539e3e3853998195dd7a8b1f665a4b4349721a56"
+      },
+      "source/known_strict": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "404dcad73137a275579216dede4c5c53749156c60c8b6acdda35aea26ecf382a"
+      },
+      "source/known_allocations": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "4cde64fe73d201dc2a97e506462a1a389e36965025a7a9358ede5c31c96a4937"
+      },
+      "source/known_hosts_line": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "42460a810cdd8461f7dd87df3f944adac0e90c3d500f7d09da5340228a532d63"
+      },
+      "source/known_hosts_patterns": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "c4c61ae248cfff757ae3243a2d596cb0d3537eef7e422fb02a7df546c00c2cf0"
+      },
+      "source/known_hosts_cursor": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "ed01424cc5ab189b72054c5d375ecebace23862af44756ed2592a675ef5e9db3"
+      },
+      "source/known_hosts_trust": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "40ee07009aeefde570d581706a623dd570742d753878db4120167dd1b14a56d3"
+      },
+      "source/known_hosts_hashed": {
+        "jit": 1,
+        "standalone": 1,
+        "reportSha256": "2d2c2e8d0238a442fddf207ffa75db95767c4659b6cf75927ecb9efa4f61cdc6"
+      },
+      "native/known_fields": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "0efa874d4c99c4b0605d058095571f1c3af269436ff2f50f6bc9fb031e8d4a57"
+      },
+      "native/known_patterns": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "b2c320a2cc9bc9b713528480846bc9928fbd9e6d037a1e566a054b0ce157fe85"
+      },
+      "native/known_hash": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "8c9c75ba7cc9c0380fd222a7af305decbf7086c32ede0c57e7a9808ff0211e9b"
+      },
+      "native/known_hash_limits": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "81da7adb0b29f46523b96d319fd92a93128b4d4155220830aeef7f73abcfd692"
+      },
+      "native/known_cursor": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "ca3e729e1240ef2ed0dccdcecd2e27ea7c52606681903c353d6280cc1a4e8b4f"
+      },
+      "native/known_cursor_errors": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "b0333fad36d3b3a0bf604226cbed5547e927ab88c8d2966b927cca31bdfeec25"
+      },
+      "native/known_strict": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "9922261938f2ae28bea09e710a687bdf8153b7d48190c65b393d88a32fc970a7"
+      },
+      "native/known_trust": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "9b2936e390adb9ebc78cad14a2fb6132cfdd75a38f2fac235802d4baaac4ec0a"
+      },
+      "native/known_allocations": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "ae0ac8abf5261ece3c6cfd98aeed5846cf87fc7adacf391a6f3afab7a1d31540"
+      },
+      "native/known_hosts_line": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "c324e4c17baa488344de4f09b5b50b3458f6b2b527e9144840815ec504457185"
+      },
+      "native/known_hosts_patterns": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "dd391d83efb9d66965f2ee53fb50f7301ae168ceb37adf643eaddf19b3f5361c"
+      },
+      "native/known_hosts_cursor": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "e88a7e3f377ef6989c1c039c8c06e8fe69d6c6371a086a9ccec3bf175f2e5c0c"
+      },
+      "native/native_binding_contract": {
+        "jit": 2,
+        "standalone": 1,
+        "reportSha256": "98b4e0c298731aab36b2a48a0693f9c948b30fefe31f489abbd414851a61f7c3"
+      },
+      "native/known_hosts_trust": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "b4c796d965920a5b28adef4f244f4ec7860a0a2c7352ea5ff236bc16569165dc"
+      },
+      "native/known_hosts_hashed": {
+        "jit": 3,
+        "standalone": 3,
+        "reportSha256": "01bb726a91519eeadcc522e1434293ee947437064de4ef36ae3115be87d174b0"
+      }
+    },
+    "qualified": {
+      "jit": 58,
+      "standalone": 57
+    },
+    "shared": {
+      "physicalUnloads": 4,
+      "callsPerVariant": 2,
+      "reportSha256": {
+        "known_trust": "bf174a9939d441e11dbe39127e89f268963749fdaef5eb1a6674326bb9b50a96",
+        "known_hash_limits": "55620158eaa1f9d9e71c910fed6ca3ae49a73c07a829e6397bf9b46287468f24"
+      }
+    }
+  },
+  "evidenceSha256": {
+    "qualify16.py": "d67f7ed64e89ef09d7493654bce1b57c140f0c2376b1fbe6a35ebcdc4cd7e11d",
+    "repeat16.py": "50971bcd2c2eb37e528c73201f7be8b4781de0bac35c8bcac1409edda48a5f0d",
+    "stage16.py": "d12ac41d2e68258d9e2494fc1ef0cc9371d45053b5898ac2a2ff157800923aff",
+    "v16-bench-dynamic-known_hosts.log": "ac9390ebf9dfbe5999f40a09e79de6c4e611bf9e3849e166666f92c7e88a7215",
+    "v16-bench-static-known_hosts.log": "6e78bc45f4474f9b5e29b8772ce315c6ca26fae9cb828bb6fd81018ce883e0ae",
+    "v16-host.log": "b604afb9596d48b2f5120a2bbb60a38d4fcd884ec606616b7b5c07718a3a6fb9",
+    "v16-native.log": "ad8c5fb733a1bedaecc3ebbd057b18f7a740c470cb2404af5513d46a4cdc6367",
+    "v16-shared.log": "05ed92ee25280ab583bd4b0142e04ffb87d3a6fceae1a54585574b54d5ff9d4f",
+    "v16-source.log": "9fff339716862ce8025b37f2e1be2d7b702d4729fe4aacbb2889c0772390e0d2",
+    "v16-stage.log": "9857d598e88afb970f63a08d4d88b152653aaf1b80b195e3ea1d37656e758b92",
+    "v16-test.log": "50149ddd5a075d4e572f35c92d96aa68bf7d8a9f58f7f0574b8bb4328a777d86",
+    "v16/all-host.log": "a10cb173a07e2942fda75bbec8c2028d873ae593e6761d414c2a17235b76b6f2",
+    "v16/all-host/report.json": "2595abba9f448c4d79536b9ff75c75df2e4755730f31fbb4273e1138970f4199",
+    "v16/all-native.log": "31b14ae4eef4392250b362fa92acac55060bae307d8b422306743de712a52c15",
+    "v16/all-native/audit/report.json": "60cc0aef4da01b09d7aa3db090b6e45ca29dd34d525609b705db7f0b649a2b0d",
+    "v16/all-native/runs/report.json": "19d44d149ccfc96a28b39079c635574567611d6c6c4871f30c580589996ac632",
+    "v16/all-source.log": "aa609ac0578d9e30d85ce05d8ad5a26f4c6c1710fca810385e1230d04b2b3444",
+    "v16/all-source/audit/report.json": "60cc0aef4da01b09d7aa3db090b6e45ca29dd34d525609b705db7f0b649a2b0d",
+    "v16/all-source/runs/report.json": "ed24ddac76ca7aa9ff4c9cc59ae456d20677340434c414a60f9f11ea87e14762",
+    "v16/bench/known_hosts/dynamic/check/report.json": "37fa0aa2445b03ec29d7bd1aa81528b2322d402e5d714f604afb9c7b93ea9396",
+    "v16/bench/known_hosts/dynamic/check/samples.jsonl": "301914ae52c8342f9c914fcb0ea950866129ef1e7b2c6bd5f4edb044d158ae0e",
+    "v16/bench/known_hosts/dynamic/inputs.json": "a7889c0a6397630813eb11d9fdbb0942db01c502bdfa31bcda25025a1b3188f2",
+    "v16/bench/known_hosts/dynamic/key/report.json": "85b2a5c6b3729b346c92a5c27bdb77303e460a2355adbb0bafe0a2f09b616f18",
+    "v16/bench/known_hosts/dynamic/key/samples.jsonl": "2cabc6873d32d8689d6f9d3d8c7609207fdaa40b6e073aa658332c65c0dfbd71",
+    "v16/bench/known_hosts/dynamic/line/report.json": "6f2cd7d46a6d972d8eb5b2cac6234b0cb8b1df6ba3fb634750fd1c33134ebc1c",
+    "v16/bench/known_hosts/dynamic/line/samples.jsonl": "bc876f8d290b1257dfd459b22ea280acf070581cc97fc4864e98627bb9980065",
+    "v16/bench/known_hosts/dynamic/next/report.json": "109e00304bdcff4a03a990ca6110c24a0a776248440e3bc11ccf50da3f41f6d4",
+    "v16/bench/known_hosts/dynamic/next/samples.jsonl": "40dd58447f1d2fe309dde4bb1d110ba5bcdeb9c8697950634c560a7bf74cc9cf",
+    "v16/bench/known_hosts/dynamic/patterns/report.json": "bc675e40493f542ad0302ccfb5c370c43c05a8ad3ed5446bf98cc5e0c4cf3f7d",
+    "v16/bench/known_hosts/dynamic/patterns/samples.jsonl": "90ac51064a8f4370e3d724ba25a5b9fabbb4c0fe85516006ceed090f324bedf9",
+    "v16/bench/known_hosts/dynamic/reject/report.json": "3816b6bc95b45b58b1e35df35bc3a029fb8294bb7ec46135f876ea85d754ab4e",
+    "v16/bench/known_hosts/dynamic/reject/samples.jsonl": "73d4150a6778c30b334e5342fbc90c00062c50bf699be02ca3e2db0e7c53a90e",
+    "v16/bench/known_hosts/static/check/report.json": "cc3d2829cbfbdc9f7cec26fb52d0996f4d7edb6631536387848bd04edba87e4d",
+    "v16/bench/known_hosts/static/check/samples.jsonl": "63c1f6719f70bfa8f3ef92513bae13801ab42da9e0fc0ea6ebcf69ac275d4f2f",
+    "v16/bench/known_hosts/static/inputs.json": "efdd5de8b193f6424c62083b532d2c4638a3c9bb329d0dc6de0722c6cb46f3d0",
+    "v16/bench/known_hosts/static/key/report.json": "a8a99affcd61dc54530484dec485f8310941ccdc9e077bb7af0a38e6616adbc0",
+    "v16/bench/known_hosts/static/key/samples.jsonl": "b1bf7336c68a4b75fc0136e86ced5b789825a4a89b36ca61b6444339d2a126a6",
+    "v16/bench/known_hosts/static/line/report.json": "d2a58eae93b44db544e13805805c7fbe86a4d3c7bcaac7794569659a239b3d52",
+    "v16/bench/known_hosts/static/line/samples.jsonl": "a9f99cce99fc4365640c7ddcbe6e75498990c67154ebec23cc2f9dc10edcb544",
+    "v16/bench/known_hosts/static/next/report.json": "b62181527061d37a81a349213e376903b49239fb5268285842dcff92a5d153ec",
+    "v16/bench/known_hosts/static/next/samples.jsonl": "995f038dba25df95dedec00036dc2d6f5d118f0d5b41bb9ce8321130054ba156",
+    "v16/bench/known_hosts/static/patterns/report.json": "064d763dded85a886945d93ed5feb8ab5cc5a1de9ff808c6dc879011f58a7e73",
+    "v16/bench/known_hosts/static/patterns/samples.jsonl": "0b08dd5cd151be46a0dc198510b87dfccc7c71d2d526d0642fee56ef828c0d9f",
+    "v16/bench/known_hosts/static/reject/report.json": "73e9053cafe3199c9fdfd97aed00c883d70f33b8514d07bbf8657e7e1b8dadb5",
+    "v16/bench/known_hosts/static/reject/samples.jsonl": "121606b7c8e8cff195cb8bd604a312c2ff33e2edccc2652dbabc60955f1ec80d",
+    "v16/final-examples.log": "12a0b3b87aab8f0bec3b8f2376bd205dd17aee54a8a3c9966910380b31a4bebe",
+    "v16/final-packages/report.json": "923182612ee26b2cbbb73e5c99fc86dbd01a24bc9ad77598392d06074424757c",
+    "v16/final-samples.log": "230da1c8f3669ff96204169cafbb972bd7e54ba378846730903d83ac57a9e6a6",
+    "v16/final-samples/report.json": "2b2d2089553162d38133da97e72d92c6486347560eb1714c5f5077bb1cb7ae34",
+    "v16/host/report.json": "5070987931e4652863d59d9111c592256aab357b439b2433c73574807e8ae940",
+    "v16/linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "v16/linux/image.py": "246f6a1147020ff373a17979f6fd5394d3d1df73210d6ad186e89b3a843c08f4",
+    "v16/linux/qualify.py": "f29c2536eddc03153512907a0bf4b92b9fe7ad9f2d30e73ba06e04a8473e8caa",
+    "v16/linux/vm.log": "260ce15a44309edbeb86799aac648f18eb37f5f1c5b7a1968840d17127f24bcd",
+    "v16/native/report.json": "1dd987c9d36fd932779e48478127318ef403192f6a5468ddc1ff0104a57fea3d",
+    "v16/repeat.log": "9a4444b706263adab84af3fc569f3e50aef193841fa4fab34984759989e06f04",
+    "v16/shared/known_hash_limits/report.json": "c44e102c4e7ddb4634034f1c2c96268889142dbc586de2db10678b7adfe073d1",
+    "v16/shared/known_trust/report.json": "23749d7448cd02d5c5438dcdefa420a02ebea9f249c6ef268d455b33377c569f",
+    "v16/source/report.json": "d8bd08125fafac9e4ad123242068a8b6f96858b3ff3a4e8d0ee91ebcbc338711",
+    "v16/stage/audit/report.json": "60cc0aef4da01b09d7aa3db090b6e45ca29dd34d525609b705db7f0b649a2b0d"
+  },
+  "limits": [
+    "Windows timing, original upstream suites and repeats. Linux selected known_hosts cases. Uses fixed in-memory test data only.",
+    "Only offline data. XRT allocation counters. No zero overhead claim or runtime delivery."
+  ]
+}
