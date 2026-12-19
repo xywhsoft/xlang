@@ -26,20 +26,28 @@
     "provenanceSha256": "246ef1c0655de32dfa8de34a776224b88574400b078fea86f8aa67ce6c121390",
     "externalPublishPerformed": false
   },
+  "localXlpmNative": {
+    "date": "2026-12-20",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/xlang-xlpm-native-20261220.json",
+    "provenanceSha256": "6c9f4c7a58593ac942846b0da9a17914a614e5560da53c53a2e778d4c9d22e6e",
+    "externalPublishPerformed": false
+  },
   "localXlpmIde": {
     "date": "2026-12-20",
     "configuration": "Release",
     "platform": "win_x64",
-    "provenance": "dev/release-materials/provenance/xlang-xlpm-ide-20261220.json",
-    "provenanceSha256": "6958082f242a480931a6260ec25c4e5eb6e860401198fb5f8cd373c81209ffd7",
+    "provenance": "dev/release-materials/provenance/xlang-xlpm-native-20261220.json",
+    "provenanceSha256": "6c9f4c7a58593ac942846b0da9a17914a614e5560da53c53a2e778d4c9d22e6e",
     "externalPublishPerformed": false
   },
   "localXlpmCli": {
     "date": "2026-12-20",
     "configuration": "Release",
     "platform": "win_x64",
-    "provenance": "dev/release-materials/provenance/xlang-xlpm-ide-20261220.json",
-    "provenanceSha256": "6958082f242a480931a6260ec25c4e5eb6e860401198fb5f8cd373c81209ffd7",
+    "provenance": "dev/release-materials/provenance/xlang-xlpm-native-20261220.json",
+    "provenanceSha256": "6c9f4c7a58593ac942846b0da9a17914a614e5560da53c53a2e778d4c9d22e6e",
     "externalPublishPerformed": false
   },
   "localClangGraphics": {

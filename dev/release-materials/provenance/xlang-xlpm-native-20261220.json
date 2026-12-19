@@ -1,0 +1,468 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "configuration": "Release",
+  "platform": "win_x64",
+  "scope": "xlpm native distribution, IDE approval, registry moderation and link evidence. Local qualification only.",
+  "commits": [
+    "68db1316d44d475192c9f84ab258f130fb3153cf",
+    "c1639631168e1d5f763b13bfb3f7abb679e6f610",
+    "4e9a24524ef4f32a2d2392ca405daf836b3f5c8e",
+    "9fd9f2bd9b6a1b889a903f2180d8a9090d5b92dd",
+    "986620672aec6a0eda137a08ad350f8362245d6a",
+    "45abcb0fc2cf2d4cf0d6e7f6e72e996ca6f9efb6",
+    "8e6705d6d11ec19210d0e02609fa5fe2a0072921",
+    "97e7e740a4f85b490e492cedee64152926e65122"
+  ],
+  "artifacts": {
+    "release/win_x64/xl.exe": {
+      "sha256": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+      "bytes": 208384
+    },
+    "release/win_x64/xlpm.exe": {
+      "sha256": "5a112fe005072d50c190ce663dd7f4da582368e728adfc7891fbc42e021009c0",
+      "bytes": 7004160
+    },
+    "release/win_x64/xlc.dll": {
+      "sha256": "a45d262c6701abeb3814fc26389e057ac07ca95f31d1250ae6b8d6236c702098",
+      "bytes": 26540032
+    },
+    "release/win_x64/xlang_ide.exe": {
+      "sha256": "e70cfad7e7fab811b533b10388d07eba4567c7e5a050984fb7382706e4377b6b",
+      "bytes": 5457340
+    },
+    "release/win_x64/xlangs.exe": {
+      "sha256": "61990386b406f9f43c7bc6d0533358686867cfae6b9b2742a3cd3ac977e2a7b8",
+      "bytes": 11778419
+    },
+    "release/win_x64/xge.dll": {
+      "sha256": "7c654d9737388401c601510fed0822554c007fb71fec7a8b7812901824d098bc",
+      "bytes": 10851653
+    }
+  },
+  "externalPublishPerformed": false,
+  "evidenceRoot": "build/xlpm-native-20261220",
+  "guiEvidenceRoot": "ide/build/Release/xlpm-native-20261220",
+  "linuxClient": {
+    "path": "build/xlpm-native-20261220/xlpm-linux-consent",
+    "sha256": "f5c75c5c88d275bd59b5735a6a063c77dfb117bec98018eae1443d1ca6b63120",
+    "bytes": 6795426
+  },
+  "guest": {
+    "path": "build/xlpm-native-20261220/last-1240009278/guest",
+    "target": "linux_x64",
+    "environment": "Debian amd64 / QEMU TCG",
+    "network": false,
+    "ran": true,
+    "artifact": "ddf91317b7d730ca0508279d23624b0eb264ff1f86f6d754aafc1253d68c351f",
+    "behavior": "XLPM_NATIVE_OK",
+    "log": "6d1f458af2e59f6d1a92858995aaac5feab11f78ce07df5c73dbd4204d8c9147",
+    "guest": {
+      "linux": "d8808aa4ca188560da1e6d749dcb930c87a5fd8b11ebff1f3fa6d728af35203d",
+      "initrd.gz": "cb24a28a5ba13dfb22e6e75bdd8ab997dbdee6e3ec6c1102f6c7f93044bd817d",
+      "user.gz": "681d3aa21fe5f15632a33a2b71c6823b253e8d612ad3a5a726a9890edfcd3895"
+    },
+    "packageManager": {
+      "client": "f5c75c5c88d275bd59b5735a6a063c77dfb117bec98018eae1443d1ca6b63120",
+      "archive": "ee00264ec08ab57a0c4575481a085e6626b71d33026f9d0623c2dc63e7d67e31",
+      "package": "yaml",
+      "member": "7c9278131525c01ce6acaf79326e80cc23ae5ebf8d5539e0d5479238785c570f",
+      "checks": [
+        "preview",
+        "reject-unapproved",
+        "add",
+        "restore-locked",
+        "review"
+      ]
+    }
+  },
+  "matrices": {
+    "core": {
+      "path": "build/xlpm-native-20261220/last-1240009278/matrix",
+      "results": {
+        "win_x64": {
+          "target": "win_x64",
+          "linked": true,
+          "artifact": "96fc4ea9b2d881f1914c073bc5f8649c4361dd2e4e556626bf2db35e1c75c495",
+          "plan": "f034e71e42e29fa497560db331eff8c42b5103becfe5a66322573442b00f6858",
+          "lock": "e9118e2626246433334b8444deb334f60b63fa80fe8216b38132001ea31ef09e",
+          "source": "5738b6a634199acfd8b907ba178cfe8029504520bbe91b413db223cae88219b3",
+          "compiler": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+          "helper": "5a112fe005072d50c190ce663dd7f4da582368e728adfc7891fbc42e021009c0",
+          "packages": {
+            "_libzip": {
+              "version": "1.11.4",
+              "sha256": "9263982f9057bf6cc090ac8eb21f3224ac28036781f74deb010b01abaa5bcc1f",
+              "licenseEvidence": "notice-only"
+            },
+            "_zlib": {
+              "version": "1.3.2",
+              "sha256": "0343aa274b4c0469eae67952adbe51896c00dc5c073cdd3acabfcf033239b808",
+              "licenseEvidence": "notice-only"
+            },
+            "lz4": {
+              "version": "1.0.0",
+              "sha256": "9eb207306d0a5a40e8b546dbaf76e2fe09db5b8689a7b1af6aa9f4b28ba22d78",
+              "licenseEvidence": "notice-only"
+            },
+            "sqlite": {
+              "version": "0.1.0",
+              "sha256": "ba69113865307453c0c969c0297e67efbad659b007dbf7036cf966324756bf66",
+              "licenseEvidence": "notice-only"
+            },
+            "stb_image": {
+              "version": "0.1.0",
+              "sha256": "e65387a672837b016de15ddf790a66f2527ceb2d83cf5832539687711984c0af",
+              "licenseEvidence": "notice-only"
+            },
+            "zip": {
+              "version": "1.0.0",
+              "sha256": "e63e05ec352db645e4c66b875565ac751b96aab3969beeaf0685f6d8a92cdd13",
+              "licenseEvidence": "missing"
+            }
+          },
+          "review": "af5bd48d2bbe74f9a544543a782d72995ea3b04dfadf238028ba7edfa3913d2e",
+          "ran": true,
+          "behavior": "XLPM_NATIVE_OK"
+        },
+        "linux_x64": {
+          "target": "linux_x64",
+          "linked": true,
+          "artifact": "ddf91317b7d730ca0508279d23624b0eb264ff1f86f6d754aafc1253d68c351f",
+          "plan": "aa43bf6d8106788c897553dc408527c711c8e7f28d9b46900686a59f0ee01838",
+          "lock": "183a8f65bb4d8258e0375b5f253190afc229fb168749aea9b2f3abc849b1a42c",
+          "source": "5738b6a634199acfd8b907ba178cfe8029504520bbe91b413db223cae88219b3",
+          "compiler": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+          "helper": "5a112fe005072d50c190ce663dd7f4da582368e728adfc7891fbc42e021009c0",
+          "packages": {
+            "_libzip": {
+              "version": "1.11.4",
+              "sha256": "9263982f9057bf6cc090ac8eb21f3224ac28036781f74deb010b01abaa5bcc1f",
+              "licenseEvidence": "notice-only"
+            },
+            "_zlib": {
+              "version": "1.3.2",
+              "sha256": "0343aa274b4c0469eae67952adbe51896c00dc5c073cdd3acabfcf033239b808",
+              "licenseEvidence": "notice-only"
+            },
+            "lz4": {
+              "version": "1.0.0",
+              "sha256": "9eb207306d0a5a40e8b546dbaf76e2fe09db5b8689a7b1af6aa9f4b28ba22d78",
+              "licenseEvidence": "notice-only"
+            },
+            "sqlite": {
+              "version": "0.1.0",
+              "sha256": "ba69113865307453c0c969c0297e67efbad659b007dbf7036cf966324756bf66",
+              "licenseEvidence": "notice-only"
+            },
+            "stb_image": {
+              "version": "0.1.0",
+              "sha256": "e65387a672837b016de15ddf790a66f2527ceb2d83cf5832539687711984c0af",
+              "licenseEvidence": "notice-only"
+            },
+            "zip": {
+              "version": "1.0.0",
+              "sha256": "e63e05ec352db645e4c66b875565ac751b96aab3969beeaf0685f6d8a92cdd13",
+              "licenseEvidence": "missing"
+            }
+          },
+          "review": "2eaad51f2e700d4037e2eecf615aef32c84828c58fc66ebfcfd21e7021a7daaf",
+          "ran": true,
+          "behavior": "XLPM_NATIVE_OK"
+        },
+        "android_arm64": {
+          "target": "android_arm64",
+          "linked": true,
+          "artifact": "4a4cea0d766c45ca74f0ce9ef889eeb54fdaff781a07818e29ea0208cc135ba5",
+          "plan": "d1698bddbd1fa82cd1915e18efb9e7ce35bf4d73450f9bd390456415d54b5e59",
+          "lock": "36d902cac20ec604739832dfaa01f94f0f6695ba0eb874c298f1df716e927028",
+          "source": "5738b6a634199acfd8b907ba178cfe8029504520bbe91b413db223cae88219b3",
+          "compiler": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+          "helper": "5a112fe005072d50c190ce663dd7f4da582368e728adfc7891fbc42e021009c0",
+          "packages": {
+            "_libzip": {
+              "version": "1.11.4",
+              "sha256": "9263982f9057bf6cc090ac8eb21f3224ac28036781f74deb010b01abaa5bcc1f",
+              "licenseEvidence": "notice-only"
+            },
+            "_zlib": {
+              "version": "1.3.2",
+              "sha256": "0343aa274b4c0469eae67952adbe51896c00dc5c073cdd3acabfcf033239b808",
+              "licenseEvidence": "notice-only"
+            },
+            "lz4": {
+              "version": "1.0.0",
+              "sha256": "9eb207306d0a5a40e8b546dbaf76e2fe09db5b8689a7b1af6aa9f4b28ba22d78",
+              "licenseEvidence": "notice-only"
+            },
+            "sqlite": {
+              "version": "0.1.0",
+              "sha256": "ba69113865307453c0c969c0297e67efbad659b007dbf7036cf966324756bf66",
+              "licenseEvidence": "notice-only"
+            },
+            "stb_image": {
+              "version": "0.1.0",
+              "sha256": "e65387a672837b016de15ddf790a66f2527ceb2d83cf5832539687711984c0af",
+              "licenseEvidence": "notice-only"
+            },
+            "zip": {
+              "version": "1.0.0",
+              "sha256": "e63e05ec352db645e4c66b875565ac751b96aab3969beeaf0685f6d8a92cdd13",
+              "licenseEvidence": "missing"
+            }
+          },
+          "review": "9bfe4e882a30d2623fee814202e5ff0a070c8a2cf898030cd8f25a59d1346ea7",
+          "ran": false,
+          "behavior": null
+        }
+      }
+    },
+    "graphics": {
+      "path": "build/xlpm-native-20261220/last-1240009278/graphics",
+      "results": {
+        "win_x64": {
+          "target": "win_x64",
+          "linked": true,
+          "artifact": "74f59782c78ff0f8a9335425ca91c07e59c642ce24606a0121202e12266ec1d6",
+          "plan": "5eead835df8d4c4691e8826d5dd7981fd00864452379807e226c3d1d3693ec34",
+          "lock": "709458934c144d0c550b9f1030ee4b38da04489fc1e70313e400b640c36da437",
+          "source": "8b7c14ff73bd582ec466fd4b385fd025c49458294ae51a8ae8c16fb92f3c8dc0",
+          "compiler": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+          "helper": "5a112fe005072d50c190ce663dd7f4da582368e728adfc7891fbc42e021009c0",
+          "packages": {
+            "_xge_native": {
+              "version": "3.0.0",
+              "sha256": "f62e2066198c5c641e659bb048128d490ed58dc7afd810936fc4fc524738c90d",
+              "licenseEvidence": "missing"
+            },
+            "xge": {
+              "version": "3.0.0",
+              "sha256": "d5e89ee765f60cb88d662bcbec850d7a6a8eb3a8cd3e86d5d7700eb6653fdd8e",
+              "licenseEvidence": "missing"
+            },
+            "xui": {
+              "version": "3.0.0",
+              "sha256": "911f8a67762343ae8de5f7406fb199abc6c1aae95ae13d04b1881909b25cf502",
+              "licenseEvidence": "missing"
+            }
+          },
+          "review": "9001b6166165a47298c783b53d78d539c4917457f31a0e2eee4b3be8ffd60723",
+          "ran": false,
+          "behavior": null
+        },
+        "linux_x64": {
+          "target": "linux_x64",
+          "linked": true,
+          "artifact": "53fbb7387e037d7df89fc3a563b90f6f7481e0fca1f89639dc482d18382f9fa7",
+          "plan": "62990bfce0b8fd83d6cd0d0a296e9f81f0ab05ca1c68912b5ffab461374586fb",
+          "lock": "1e9d3f0477f36c708271de631659a09deed0b8a311a8cb550ed0178c55ea18f6",
+          "source": "8b7c14ff73bd582ec466fd4b385fd025c49458294ae51a8ae8c16fb92f3c8dc0",
+          "compiler": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+          "helper": "5a112fe005072d50c190ce663dd7f4da582368e728adfc7891fbc42e021009c0",
+          "packages": {
+            "_xge_native": {
+              "version": "3.0.0",
+              "sha256": "2a3f22d300bb161f01d6ab05d71916791e8024e3869ac91b4a438a42a09a15c3",
+              "licenseEvidence": "missing"
+            },
+            "xge": {
+              "version": "3.0.0",
+              "sha256": "d5e89ee765f60cb88d662bcbec850d7a6a8eb3a8cd3e86d5d7700eb6653fdd8e",
+              "licenseEvidence": "missing"
+            },
+            "xui": {
+              "version": "3.0.0",
+              "sha256": "911f8a67762343ae8de5f7406fb199abc6c1aae95ae13d04b1881909b25cf502",
+              "licenseEvidence": "missing"
+            }
+          },
+          "review": "b87dfcaca08f130bfdbd6cd292abdb6187ea1282eff6111a921af9d06f75e34c",
+          "ran": false,
+          "behavior": null
+        },
+        "android_arm64": {
+          "target": "android_arm64",
+          "linked": true,
+          "artifact": "cb873430655610b488afed394f07c86cf0502856882802d4426bb1d5888f6f78",
+          "plan": "cdc436e2bf2a9b6d7e457749bc3260d588f85857d08720ca1ae939be1d1a4d5b",
+          "lock": "2ecb5d1b7887e32bb1907576d28489cfbd814dd0516d18211e66a9fdbe66afa1",
+          "source": "8b7c14ff73bd582ec466fd4b385fd025c49458294ae51a8ae8c16fb92f3c8dc0",
+          "compiler": "1e5f267558e5b198ea521ac9a8974056d423106c70334e14c47d8b464adeedac",
+          "helper": "5a112fe005072d50c190ce663dd7f4da582368e728adfc7891fbc42e021009c0",
+          "packages": {
+            "_xge_native": {
+              "version": "3.0.0",
+              "sha256": "c00f5e282bd3fa7cefe022ec843bfbd0eb478a2a7786f3ea5003ac6441a9af8d",
+              "licenseEvidence": "missing"
+            },
+            "xge": {
+              "version": "3.0.0",
+              "sha256": "d5e89ee765f60cb88d662bcbec850d7a6a8eb3a8cd3e86d5d7700eb6653fdd8e",
+              "licenseEvidence": "missing"
+            },
+            "xui": {
+              "version": "3.0.0",
+              "sha256": "911f8a67762343ae8de5f7406fb199abc6c1aae95ae13d04b1881909b25cf502",
+              "licenseEvidence": "missing"
+            }
+          },
+          "review": "934b6a076e0707cf6ab3862e8db335fd3558d171e64bb3e25b004099cafbe5c7",
+          "ran": false,
+          "behavior": null
+        }
+      }
+    }
+  },
+  "matrixNotes": [
+    "Each row checks the managed graph, expected transitive edges, resolved directories, target, binary format and architecture. All runtime identities were recorded locally.",
+    "Core behavior checks cover SQLite memory DB operations, LZ4 round trip, stb_image availability, and a ZIP entry count with a Unicode name. No image decode assertion.",
+    "The graphics fixture verifies SDK selection, pinned native linkage and build plan, without rendering. Android arm64 is link-only.",
+    "License evidence records explicit metadata and detected files, not permission to redistribute. zip, xge, xui and _xge_native need independent review."
+  ],
+  "variants": {
+    "path": "build/xlpm-native-20261220/behavior-2024366569",
+    "abiVersion": "1",
+    "archive": "yaml.xlset",
+    "implementations": {
+      "linux_x64": "7c9278131525c01ce6acaf79326e80cc23ae5ebf8d5539e0d5479238785c570f",
+      "win_x64": "86b743fc5b5d76b6159292331d60173b764724fc506bde55ee8c2323c7a218bd"
+    },
+    "name": "yaml",
+    "sha256": "ee00264ec08ab57a0c4575481a085e6626b71d33026f9d0623c2dc63e7d67e31",
+    "version": "2.11.0",
+    "rejected": [
+      "yaml/android_arm64",
+      "clipboard/linux_x64"
+    ],
+    "apiSha256": "ef8ae496ad5274374e99c853152026032bf4ef0c7ab2ad5dccc3c9ecab5fe6d3",
+    "files": {
+      "win_x64": {
+        "native/xlang_yaml.dll": "01e24b8d2915b147d6516b2c50d412f43cbe5b1b9a873950f359f0488d07c9fe"
+      },
+      "linux_x64": {
+        "native/libxlang_yaml.so": "9565e52dbe6fcdb74b4d69413e4ad62603b7ea4a87fc87752be74b01b5b6faf0"
+      }
+    },
+    "behavior": {
+      "source": "5ffa758979d030c0acbb0db3d3e89e5f93ce9bf5e149df61304f3bb5c288fb61",
+      "win_x64": {
+        "artifact": "b2b7509a626c3be614ef43e5a4212ecb5af0e39cacbf55223eb23ddfc50bdeca",
+        "dll": "01e24b8d2915b147d6516b2c50d412f43cbe5b1b9a873950f359f0488d07c9fe",
+        "behavior": "YAML document ok",
+        "backend": "default"
+      },
+      "linux_x64": {
+        "target": "linux_x64",
+        "environment": "Debian amd64 / QEMU TCG",
+        "network": false,
+        "ran": true,
+        "artifact": "29160342400f0cc7b49ae956668d94f64877177f1cab0996d8ee66e9d51e9f49",
+        "behavior": "YAML document ok",
+        "log": "3a4650a706266547af3ea35d06fcffd2881850b264223715a022136220687188",
+        "guest": {
+          "linux": "d8808aa4ca188560da1e6d749dcb930c87a5fd8b11ebff1f3fa6d728af35203d",
+          "initrd.gz": "cb24a28a5ba13dfb22e6e75bdd8ab997dbdee6e3ec6c1102f6c7f93044bd817d",
+          "user.gz": "681d3aa21fe5f15632a33a2b71c6823b253e8d612ad3a5a726a9890edfcd3895"
+        },
+        "library": {
+          "libxlang_yaml.so": "9565e52dbe6fcdb74b4d69413e4ad62603b7ea4a87fc87752be74b01b5b6faf0"
+        }
+      }
+    },
+    "notes": "Windows default compiler with the selected DLL staged beside the executable. Linux Clang with the selected SO in the guest search path. Windows Clang did not link this DLL-only candidate."
+  },
+  "verifier": {
+    "path": "build/xlpm-native-20261220/checker-1582471668",
+    "source": "d03d1f5b03fe30d47081f63d761056f98818a7cf9ff6cf1bb6dae556ece63c1d",
+    "trustedWindowsFixtureLinks": {
+      "linux_x64": {
+        "plan": "b7d760b0f2067bbc74b40b275c83e0bdccd1c4814d009937616aa471dd0d8606",
+        "lock": "be3fe85651081a2c79ccc43213303b3e94bde3699cc7af50626654777ce60043",
+        "artifact": "4e0d0777401d9edadc669ecaef326e58c42b6e3c5ab1782c553582bb2459f3e5"
+      },
+      "android_arm64": {
+        "plan": "07e343dea1e343d76488c3b42de6efde92bca75474a168e5f2fc89c32612c069",
+        "lock": "ad5bef381aba7eb7974e7e4bc1dee52a57888081b46d285b3c11ab138b97ae6c",
+        "artifact": "fe96beb8b2a810cc56889edcc1c8efa2bd0ed0cd1e3d8dfd991543b01d622c61"
+      },
+      "win_x64": {
+        "plan": "8863bff223784db71d796a8d713bfe2496ddab2da0f4b200300d56cccda3783e",
+        "lock": "a66d519717b473d5ed07f5a9c0e0a3aeb9785c0d79e704ea10c36752bedb2092",
+        "artifact": "4cdec39431d3ca9737f805e37c6fe5a53a977830c02cc9705600c3bb323817ae"
+      }
+    },
+    "containerRun": false,
+    "notes": "Only a generated trusted C fixture was linked by the inner task on Windows. The Docker controller used mocked responses. A separate preloaded Linux OCI verifier is required for real submissions."
+  },
+  "registry": {
+    "homeCommit": "953e4f131f188f2212a691e4d46f13923d841e98",
+    "xserverCommit": "f994b63e32dbf6720e8f3d55b9244531b478c354",
+    "xs": "1b52dc66a148511c580b6e35a3d009ffa053fda4cc63348d4eb8b5fc294f2662",
+    "local": true,
+    "syntheticLinkReports": true,
+    "liveUpload": false,
+    "tests": [
+      "test-xge-xlpm.py with client TestXadminInterop",
+      "creator moderation and evidence rejection",
+      "approval invalidation and hot reload",
+      "signed download and consent",
+      "withdrawal and quarantine",
+      "nine original website paths"
+    ]
+  },
+  "linker": {
+    "sourcePath": "src/api/xl_clang.inc",
+    "baselineMatch": true,
+    "receipt": "build/xlpm-native-20261220/elf-888096680/aligned.json",
+    "source": "c8df4f2ac67c9b475eeb2ad71be9cf2ee1d3c22ff392ede1eb3b0af5da0a60d0",
+    "flags": [
+      "-std=c11",
+      "-O2",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Irelease/win_x64/include",
+      "-DXL_BUILD_DLL",
+      "-DXL_STATIC_TCC",
+      "-DLIBTCC_AS_DLL",
+      "-D_CRT_SECURE_NO_WARNINGS",
+      "-DCONFIG_TCC_STATIC",
+      "-I.",
+      "-Irelease/win_x64",
+      "-Isrc",
+      "-Ilib/lzma",
+      "-Ilib/tcc"
+    ],
+    "object": "6db11af6f07c2ced5c03fbf4305b07d475cd3a2a2162ed502ce698760e21a78e",
+    "prior": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea",
+    "reference": "1a9b9d0d4d9ff73f7f65d30064012db8b1b054c17a71048c20b1d9cbe01152ea",
+    "changedBytes": 0,
+    "changedOffsets": [],
+    "candidate": "a45d262c6701abeb3814fc26389e057ac07ca95f31d1250ae6b8d6236c702098"
+  },
+  "ide": {
+    "inputReceipt": "ide/build/Release/xlpm-native-20261220/receipt.json",
+    "receiptSha256": "1c2ac9e6240798e0cfdfe3407e5696cd44e86f5e1de481c2deb8c3047ecdea9c",
+    "configuration": "Release",
+    "cLsp": false,
+    "integration": "ide/build/Release/xlpm-native-20261220/full-1283060439",
+    "input": "ide/build/Release/xlpm-native-20261220/ime-587527431",
+    "source": "3c285cdde7494fdcb37291d531c965dfa535dc21949bac03b3866b9b55c320f6",
+    "testedCompiler": "a45d262c6701abeb3814fc26389e057ac07ca95f31d1250ae6b8d6236c702098",
+    "checks": [
+      "Hidden GUI install matches CLI. SDK list, author preview cancel, lock restore, stale project rejection, run, debug, xlset consent and pinned installed member.",
+      "Windows, Linux and Android completion and definition with the installed dependency.",
+      "C and xlang input, key ordering, focus, deletion, undo, Unicode/IME, completion and save."
+    ]
+  },
+  "tests": [
+    "cmd/xlpm: go test -count=1 .",
+    "tools/test_xlpm.py (4 cases)",
+    "tools/test_xlpm_verify_node.py (3 controller tests)",
+    "tools/check_xlpm_native.py with and without --graphics",
+    "tools/xlpm_linux_guest.py --client --variants",
+    "tools/check_xlpm_variants.py --vm",
+    "ide/tools/check_xlpm.py",
+    "IDE input_test.c",
+    "home/tools/test-xge-xlpm.py --client-test"
+  ]
+}

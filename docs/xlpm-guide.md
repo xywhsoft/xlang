@@ -5,12 +5,12 @@
 ## 在 Windows IDE 中管理扩展库
 
 1. 打开工程或工作空间，在项目树中选中要修改的项目，保存项目设置。构建和调试结束后，打开 **项目 → 扩展库管理（xlpm）…**。窗口顶部显示项目名和 `.xlp` 文件名。
-2. 选择 **本机 SDK** 或 **在线目录**，选择 Windows x64、Linux x64 或 Android ARM64，输入关键词后点 **搜索 / 刷新**。目标默认跟随当前分析平台，窗口里的选择只影响包管理操作。也可以用 **本地安装…** 打开已有的 `.xlpkg`。
+2. 选择 **本机 SDK** 或 **在线目录**，选择 Windows x64、Linux x64 或 Android ARM64，输入关键词后点 **搜索 / 刷新**。目标默认跟随当前分析平台，窗口里的选择只影响包管理操作。也可以用 **本地安装…** 打开已有的 `.xlpkg` 或 `.xlset`。
 3. 选择一个版本，点 **安装**，核对目标上的依赖、版本、来源、ABI 和原生代码提示，再点 **确认应用**。搜索、解析和预览下载可取消。写入或上传开始后请等待操作结束。工程、锁或解析结果在确认前发生变化时，需要重新预览。
 4. **项目依赖** 区分直接和间接依赖。**更新** 或 **移除** 只用于直接依赖。本地包换版请重新选择归档。**恢复依赖** 可修复缺失文件或增补新目标。构建、调试和语言服务不会自动下载依赖。
 5. 作者可用 **打包…** 选择包含 `xlang.package.json` 的目录和输出文件。**提交审核…** 会先显示归档信息，确认后使用已登录的 xlpm 客户端送审。未登录时点 **创作中心** 走浏览器上传流程。会员权限及命令行登录见下文。
 
-如果列表为空，可先在本机 SDK 中搜索 `zip`。在线目录只列出已审核并支持所选目标的版本。新的本地原生包需要在 CLI 审阅后显式使用 `--allow-native`。离线包集和严格锁定恢复也使用 CLI。
+如果列表为空，可先在本机 SDK 中搜索 `zip`。在线目录只列出已审核并支持所选目标的版本。首次安装或更换非 SDK 原生实现时，确认按钮变为 **允许原生代码**。请先查看所有受影响目标的包名、来源、许可声明和 SHA-256。取消不会改动项目。制作平台包集、导出离线包集和严格锁定恢复使用 CLI。
 
 ## 用命令行安装扩展库
 
@@ -44,6 +44,25 @@ xl pm restore --locked --offline --from deps.xlbundle
 
 离线包集必须配套完全一致的锁文件。导出包含所有已锁目标的归档，恢复默认针对宿主，可追加 `--target`。每个归档或离线包集目前最多 64 MiB。SDK 公共头和工具链依然由接收机器提供。
 
+## 按平台打包和核对原生代码
+
+独立的源码包沿用 `.xlpkg`。在 `artifact.cSources` 中列出 C 编译单元，在 `targets` 中列出适用目标。需要不同 DLL、SO 或链接配置时，把每个目标的完整包放入 `variants/win_x64/`、`variants/linux_x64/`、`variants/android_arm64/`。可选的 `variants/common/` 存放可移植的公共源码实现。每个目录都要有自己的 `xlang.package.json`，包名、版本、ABI、许可声明、依赖和对外 XL 源码必须一致。各目标可选不同原生文件。
+
+```text
+xl pm pack-set variants --out aurora.wave-1.0.0.xlset
+xl pm inspect aurora.wave-1.0.0.xlset --target win_x64 --json
+xl pm add aurora.wave-1.0.0.xlset --project app.xlp --target win_x64 --preview --json
+xl pm add aurora.wave-1.0.0.xlset --project app.xlp --target win_x64 --allow-native
+xl pm restore --project app.xlp --target linux_x64 --offline --allow-native
+xl pm review --project app.xlp --target linux_x64 --offline --json
+```
+
+先匹配精确目标，再考虑声明支持该目标的公共实现。两者都缺失时会报错并保留已有锁。首次安装会缓存整个集合。锁文件同时记录 `setSha256` 和实际所选包的 `sha256`。本地平台实现使用 `.xlset`，跨机器复现已有工程锁使用 `.xlbundle`。
+
+只对可信代码使用 `--allow-native`。自动化任务可把预览中的 `data.fingerprint` 传给同一命令的 `--expect`，把确认限定在已看过的工程、锁、目标和归档上。`nativeChanges` 列出所有目标需要授权的变更。SDK 内部包随 SDK 受信，仍会进入审阅清单。
+
+`review` 先检查安装树和锁，再逐包显示传递依赖、原生文件摘要、链接参数和许可材料。`missing` 表示未找到材料，`notice-only` 表示只有随包文件，`declared` 表示只有清单声明，`declared-with-notice` 表示两者都有。这些标记用于人工核对，不代表许可兼容性结论。
+
 ## 制作与投稿
 
 在应用工程外执行 `xl pm init aurora.wave`。编辑 `aurora.wave/xlang.package.json` 中的 `license`、`description`、`version` 和 `targets`。将源文件列入 `artifact.xlSources`，依赖使用 `dependencies` 数组，每项提供 `name`、`version` 和 `abiVersion`。然后执行以下命令。
@@ -56,12 +75,28 @@ xl pm add aurora.wave-0.1.0.xlpkg --project ../app/app.xlp
 在 `main.xl` 中用 `import aurora.wave as wave` 和 `println(wave.answer())` 试运行初始示例，预期打印 `42`。同名包源码目录不能放在消费工程根目录下，以免遮蔽已锁依赖。
 
 1. 管理员在 [XGE 后台](https://xge.xywhsoft.com/admin) 建立状态为启用的会员，在 [xlpm 扩展库中心](https://xge.xywhsoft.com/admin/xlpm) 的“创作者与配额”给会员 ID 分配如 `aurora` 的命名空间。站点默认不开放自助注册。
-2. 作者[登录会员账号](https://xge.xywhsoft.com/account/index.html)，再到[创作中心](https://xge.xywhsoft.com/xlpm/creator)上传、保存草稿或送审。线上只接受 `命名空间.包名` 形式的小写名称和纯 xlang 源码。使用 `xl pm pack` 生成归档，文件限 128 个，总量限 1 MiB。服务端只检查文本，不执行投稿代码。
+2. 作者[登录会员账号](https://xge.xywhsoft.com/account/index.html)，再到[创作中心](https://xge.xywhsoft.com/xlpm/creator)上传、保存草稿或送审。名称使用小写的 `命名空间.包名`。使用 `xl pm pack` 生成归档，文件限 128 个，总量限 1 MiB。公开站点本阶段未更新，仍按纯 xlang 源码投稿使用。
 3. 已有 XGE 短期会员访问令牌的自动化任务可以通过 `XLPM_TOKEN` 提交，或从标准输入传给 `xl pm login --token-stdin`，随后执行 `xl pm publish aurora.wave-0.1.0.xlpkg --submit`。默认存为草稿。不要将令牌写进工程、命令参数或日志。`xl pm logout` 清除本地登录文件。尚未接入浏览器授权回调或自动续期。
 4. 审核员检查源代码、许可证与平台声明，选择退回或签名发布。已发布的归档不可覆盖，修订必须使用新版本。撤回与隔离操作会记录在审计列表中。
+
+本地插件 1.1 还支持自带 C 源码的独立包。最多声明 32 个 .c 文件，需随附非空 LICENSE 或 LICENSE.md。暂不接收包依赖、链接参数、外部二进制和 `.xlset`。在提交前可先用 `xl pm publish 包文件.xlpkg --submit --dry-run --offline` 检查清单。审核员需要核对许可并导入覆盖全部声明目标的[隔离链接报告](xlpm-verification.md)，再单独签名发布。退回、换包后必须重新核验。
 
 ## 构建与验收
 
 Windows IDE 和语言服务需配套更新。使用 `python ide/tools/check_xlpm.py --output ide/build/Release/xlpm-check-01` 在**新目录**中运行安装、CLI 锁对比、送审预览取消、恢复、补全、跳转、运行和调试回归。测试只操作临时工程，不向线上提交。可用 `--protocol-only --server <xlangs.exe>` 单独检查语言服务与工程快照。
 
-维护客户端使用 Go 1.23 或更高版本，仅用标准库。Windows 构建调用 `tools/build_xlpm.bat release\win_x64`，Linux 使用 `build_linux.sh`。没有 Go 时脚本保留原有客户端。`cmd/xlpm` 内执行 `go test ./...`，仓库根目录执行 `python tools/test_xlpm.py`。与网站联合验收见 home 仓库的 `docs/xge-xlpm-2026-12-20.md`。IDE 专用界面、原生库在线投稿和平台运行验证不在此批试用范围。
+维护客户端使用 Go 1.23 或更高版本，仅用标准库。Windows 构建调用 `tools/build_xlpm.bat release\win_x64`，Linux 使用 `build_linux.sh`。没有 Go 时脚本保留原有客户端。`cmd/xlpm` 内执行 `go test ./...`，仓库根目录执行 `python tools/test_xlpm.py`。与网站联合验收见 home 仓库的 `docs/xge-xlpm-2026-12-20.md`。
+
+原生矩阵用下列命令生成，输出必须选择新目录。Windows 运行公共库行为测试，Linux 使用已准备的 Debian 虚拟机运行同一程序，Android 只检查链接和架构。图形组测试 SDK 绑定和链接。YAML 测试要求组装目录下已有两个平台的 `extlibs/yaml`。
+
+```text
+python tools/check_xlpm_native.py --output build/xlpm-core
+python tools/check_xlpm_native.py --graphics --output build/xlpm-graphics
+python tools/xlpm_linux_guest.py --vm build/dap/linux --output build/xlpm-guest build/xlpm-core/linux_x64/app
+python tools/check_xlpm_variants.py --assemblies build/ext15/candidates-20261220-08 --output build/xlpm-variants --vm build/dap/linux
+python tools/test_xlpm_verify_node.py -v
+```
+
+YAML 测试加上 `--vm` 时，会运行可信 SDK 的文档解析与回写示例。Windows 用默认编译器，测试将已锁定的 DLL 放入可执行程序目录。Linux 用 Clang，测试仅在虚拟机中提供对应的 SO。ELF 链接不再将构建机上的绝对路径作为缺少 SONAME 的共享库名称。应用分发仍需提供运行库并配置目标系统的加载路径。此版本的 YAML 只有 Windows DLL 和 Linux SO，未包含 Windows Clang 所需的导入库和 Android 实现。
+
+如需在断网虚拟机中同时验证 Linux 版客户端，可给上面的 `xlpm_linux_guest.py` 命令追加 `--client <Linux版xlpm路径> --variants build/xlpm-variants/yaml.xlset`。先制作 YAML 平台包集，并使用新的 `--output` 目录。此项会核对拒绝未授权安装、首次授权安装、锁定恢复和 Linux 实现摘要。
