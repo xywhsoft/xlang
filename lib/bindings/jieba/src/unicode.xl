@@ -3,6 +3,8 @@ extern "xl_jieba_runes_close" @no_raise func _runesClose(point handle)
 extern "xl_jieba_runes_size" @no_raise func _runesSize(point handle) as c_size
 extern "xl_jieba_rune_info" @header("jieba_binding_abi.h") @no_raise @c_outputs(2,3,4) func _runeInfo(point handle, c_size index) as (c_uint,c_uint,c_uint)
 extern "xl_jieba_decode_rune" @header("jieba_binding_abi.h") @no_raise @c_bytes_view(0) @c_outputs(1,2) func _decodeRune(bytes data) as (c_uint,c_uint)
+extern "xl_jieba_decode_runes" @header("jieba_binding_abi.h") @no_raise @c_bytes_view(0) @c_outputs(1,2) func _decodeRunes(bytes data) as (point,c_int)
+extern "xl_jieba_words_in_ranges" @header("jieba_binding_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const uint32_t*","value") func _wordsInRanges(point text, array<c_uint> bounds, int count=-1) as point
 extern "xl_jieba_single_word" @header("jieba_binding_abi.h") @no_raise @c_text_view(0) func _singleWord(string text) as c_int
 extern "xl_jieba_range_ascii" @no_raise func _rangeAscii(point text, c_size first, c_size limit) as c_int
 extern "xl_jieba_range_word" @no_raise func _rangeWord(point text, c_size first, c_size limit) as point
@@ -25,6 +27,56 @@ end
 export func decodeRune(bytes data) as (int,int)
     auto scalar, length = _decodeRune(data)
     return int(scalar), int(length)
+end
+
+func _copyRune(point handle, int index) as Rune
+    auto scalar, offset, length = _runeInfo(handle, c_size(index))
+    auto result = Rune()
+    result.scalar = int(scalar)
+    result.byteOffset = int(offset)
+    result.byteLength = int(length)
+    result.runeOffset = index
+    result.runeLength = 1
+    return result
+end
+
+// Preserve the SDK decoder's success flag, including successful empty input.
+export func decodeRunes(bytes data) as (bool,array<Rune>)
+    array<Rune> runes = []
+    auto handle, valid = _decodeRunes(data)
+    if valid < 0 then throw RuntimeError "Unable to allocate Jieba rune data" end
+    if valid == 0 then return false, runes end
+    try
+        for index in range(int(_runesSize(handle)))
+            runes.append(_copyRune(handle, index))
+        end
+    finally
+        _runesClose(handle)
+    end
+    return true, runes
+end
+
+export class WordRange
+    int first
+    int limit
+
+    create(int first, int limit)
+        if first < 0 or limit <= first then throw ValueError "Expected a nonempty Jieba word range" end
+        self.first = first
+        self.limit = limit
+    end
+
+    func length() as int
+        return self.limit - self.first
+    end
+end
+
+export func stringsFromWords(array<Token> words) as array<string>
+    array<string> result = []
+    for word in words
+        result.append(word.text)
+    end
+    return result
 end
 
 export func isSingleWord(string text) as bool
@@ -62,14 +114,7 @@ export class RuneText
 
     func at(int index) as Rune
         if index < 0 or index >= self.count() then throw ValueError "Invalid Jieba rune index" end
-        auto scalar, offset, length = _runeInfo(self.checked(), c_size(index))
-        auto result = Rune()
-        result.scalar = int(scalar)
-        result.byteOffset = int(offset)
-        result.byteLength = int(length)
-        result.runeOffset = index
-        result.runeLength = 1
-        return result
+        return _copyRune(self.checked(), index)
     end
 
     func _range(int first, int limit, bool allowEmpty=true) as point
@@ -81,6 +126,18 @@ export class RuneText
 
     func isAllAscii(int first, int limit) as bool
         return _rangeAscii(self._range(first, limit, false), c_size(first), c_size(limit)) != 0
+    end
+
+    func words(array<WordRange> ranges) as array<Token>
+        auto handle = self.checked()
+        if ranges.length > 1073741823 then throw ValueError "Too many Jieba word ranges" end
+        array<c_uint> bounds = []
+        for item in ranges
+            self._range(item.first, item.limit, false)
+            bounds.append(c_uint(item.first))
+            bounds.append(c_uint(item.limit))
+        end
+        return readWords(_wordsInRanges(handle, bounds))
     end
 
     func word(int first, int limit) as Token

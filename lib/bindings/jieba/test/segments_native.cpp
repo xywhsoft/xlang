@@ -12,6 +12,55 @@ static void compare(const Words &actual, const Words &expected)
     }
 }
 
+static void verify_runes_and_ranges()
+{
+    void *output = &fail_at;
+    int valid = 42;
+    const unsigned char incomplete[] = {0x41, 0xf0, 0x9f};
+    xl_jieba_decode_runes({incomplete, sizeof(incomplete)}, &output, &valid);
+    assert(!valid && !output);
+    xl_jieba_decode_runes({nullptr, 3}, &output, &valid);
+    assert(valid == -1 && !output);
+    const unsigned char strange[] = {0xc0, 0x80, 0x80, 0x41, 0xed, 0xa0, 0x80};
+    cppjieba::Unicode expected;
+    assert(cppjieba::DecodeUTF8RunesInString(reinterpret_cast<const char *>(strange), sizeof(strange), expected));
+    fail_at = 1;
+    xl_jieba_decode_runes({strange, sizeof(strange)}, &output, &valid);
+    assert(!fail_at && valid == -1 && !output);
+    xl_jieba_decode_runes({strange, sizeof(strange)}, &output, &valid);
+    assert(valid == 1 && output && static_cast<RuneText *>(output)->runes.size() == expected.size());
+    for (size_t i = 0; i < expected.size(); ++i) {
+        unsigned int scalar = 0, offset = 0, length = 0;
+        xl_jieba_rune_info(output, i, &scalar, &offset, &length);
+        assert(expected[i] == scalar);
+    }
+    xl_jieba_runes_close(static_cast<RuneText *>(output));
+
+    assert(!xl_jieba_runes_open({nullptr, 1}));
+    auto *text = static_cast<RuneText *>(xl_jieba_runes_open({"a\0bc", 4}));
+    assert(text);
+    uint32_t bounds[] = {2, 4, 0, 3, 2, 4};
+    assert(!xl_jieba_words_in_ranges(text, nullptr, 2));
+    assert(!xl_jieba_words_in_ranges(text, bounds, 3));
+    uint32_t invalid[] = {2, 4, 1, 5};
+    assert(!xl_jieba_words_in_ranges(text, invalid, 4));
+    invalid[3] = 1;
+    assert(!xl_jieba_words_in_ranges(text, invalid, 4));
+    for (size_t i = 1; i <= 3; ++i) {
+        fail_at = i;
+        assert(!xl_jieba_words_in_ranges(text, bounds, 6) && !fail_at);
+    }
+    auto first = text->runes.begin();
+    std::vector<cppjieba::WordRange> ranges{{first + 2, first + 3}, {first, first + 2}, {first + 2, first + 3}};
+    Words direct;
+    cppjieba::GetWordsFromWordRanges(text->text, ranges, direct);
+    auto *words = static_cast<Words *>(xl_jieba_words_in_ranges(text, bounds, 6));
+    xl_jieba_runes_close(text);
+    assert(words);
+    compare(*words, direct);
+    xl_jieba_words_free(words);
+}
+
 static size_t insertion_failures()
 {
     size_t failures = 0;
@@ -83,9 +132,42 @@ static size_t share_failures(Dictionary *dict, Model *model)
     return failures;
 }
 
+static void check_input(const char *path)
+{
+    injected = false;
+    fail_at = 1;
+    assert(!xl_jieba_input_open(path) && injected);
+    fail_at = 0;
+    void *handle = xl_jieba_input_open(path);
+    assert(handle);
+    auto *input = static_cast<JiebaInput *>(handle);
+    input->stream.setstate(std::ios::badbit);
+    assert(xl_jieba_input_next(handle, nullptr, 1) == -1);
+    assert(xl_jieba_input_reset(handle));
+    assert(xl_jieba_input_next(handle, nullptr, 1) == 1);
+    std::string first(input->line);
+    assert(!first.empty());
+    while (xl_jieba_input_next(handle, nullptr, 1) == 1) {}
+    assert(input->stream.eof() && xl_jieba_input_next(handle, nullptr, 1) == 0);
+    assert(xl_jieba_input_reset(handle));
+    assert(xl_jieba_input_next(handle, nullptr, 1) == 1 && first == input->line);
+    xl_jieba_input_close(handle);
+    void *wide = &handle;
+#ifdef _WIN32
+    assert(xl_jieba_wide_path("\xff", &wide) == -1 && !wide);
+    assert(xl_jieba_wide_path("", &wide) == 1 && wide);
+    assert(xl_jieba_wide_count(wide) == 0);
+    xl_jieba_wide_free(wide);
+#else
+    assert(xl_jieba_wide_path(path, &wide) == 0 && !wide);
+#endif
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 4);
+    check_input(argv[1]);
+    verify_runes_and_ranges();
     verify_counted_keys();
     const auto inserts = insertion_failures();
     auto *dict = xl_jieba_dict_open(argv[1], "", 1);

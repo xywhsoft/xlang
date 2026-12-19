@@ -1,0 +1,92 @@
+import pdf
+
+func image(pdf.Document output, string filter, bytes payload) as int
+    auto info = output.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setName("ColorSpace", "DeviceGray")
+    info.setNumber("BitsPerComponent", 8)
+    info.setNumber("Width", 3)
+    info.setNumber("Height", 2)
+    if filter != "" then info.setName("Filter", filter) end
+    auto object = output.createObject(info)
+    int number = object.number()
+    auto content = object.createStream()
+    content.write(payload)
+    content.close()
+    return number
+end
+
+func badDecoder(pdf.PdfObject object, int mode)
+    auto stream = object.openStream()
+    bool rejected = false
+    try
+        if mode == 0 then
+            stream.readChecked(3)
+        elseif mode == 1 then
+            stream.peekChecked(3)
+        else
+            stream.consumeChecked(3)
+        end
+    catch RuntimeError error
+        rejected = true
+    finally
+        stream.close()
+    end
+    assert rejected
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "truncated-image.pdf"
+    auto writer = pdf.create(path)
+    int shortId = image(writer, "", b"abcde")
+    int badId = image(writer, "FlateDecode", b"Invalid deflate stream")
+    int jpegId = image(writer, "DCTDecode", b"Opaque")
+    writer.addTextPage("Image checks")
+    writer.close()
+    auto doc = pdf.open(path)
+    auto truncated = doc.findObject(shortId)
+    auto bad = doc.findObject(badId)
+    auto jpeg = doc.findObject(jpegId)
+    auto page = doc.page(0)
+    if truncated == null or bad == null or jpeg == null or page == null then throw RuntimeError "Missing test objects" end
+    int invoked = 0
+    pdf.ImageRowVisitor visit = func(int index, bytes data) as bool
+        assert index == 0 and data == b"abc"
+        invoked += 1
+        return true
+    end
+    int rejected = 0
+    try
+        truncated.visitImageRows(3, visit)
+    catch RuntimeError error
+        rejected += 1
+    end
+    assert invoked == 1 and rejected == 1
+    try
+        jpeg.visitImageRows(3, visit)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        page.visitImageRows(3, visit)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        bad.visitImageRows(3, visit)
+    catch RuntimeError error
+        rejected += 1
+    end
+    assert invoked == 1 and rejected == 4
+    badDecoder(bad, 0)
+    badDecoder(bad, 1)
+    badDecoder(bad, 2)
+    auto raw = truncated.openStream(false)
+    assert raw.peekChecked(2) == b"ab" and raw.consumeChecked(2)
+    assert raw.readChecked(10) == b"cde" and raw.readChecked(1) == b""
+    assert not raw.consumeChecked(1)
+    raw.close()
+    doc.close()
+    println("PDF image error recovery ok")
+end

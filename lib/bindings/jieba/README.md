@@ -45,6 +45,29 @@ Set `XLANG_JIEBA_DICT` to the staged resource directory to run
 uses `XLANG_JIEBA_USER_DICT_FIXTURE` to load `test/extra-user-dict.utf8`
 after constructing the dictionary.
 
+## Stream dictionary and model files
+
+Run `examples/dictionary_review.xl` with `XLANG_JIEBA_DICT` set to the package
+resources directory. It counts tags and explicit frequencies one line at a
+time using the three record shapes in the shipped user dictionary. It expects space-separated entries.
+
+`DictionaryInput(path)` opens the SDK's text input stream. `nextLine()` strips
+the line terminator and one trailing carriage return. An empty string is an
+empty line. Null indicates end of input. Embedded NUL bytes are preserved in
+the returned text. Paths must be nonempty and contain no NUL.
+`nextLine(false)` leaves any carriage return that survives the system's text
+mode. Windows normally converts CRLF to LF while reading.
+
+`nextModelLine(model)` uses the same position and the SDK's HMM reader, which
+trims text and skips blank or comment lines. `rewind()` clears the stream
+state and seeks back to the start. Failed opens, read errors and use after
+close raise RuntimeError. Close the input explicitly when finished. Returned
+strings stay usable after rewinding and closing.
+
+On Windows, `windowsPathUnits(path)` returns the SDK's UTF-16 code units
+without a terminator. Supplementary characters occupy two units.
+On Linux the conversion helper is absent and the function returns null.
+
 ## Dictionary and word graph
 
 `Dictionary(path, user="", defaultWeight=WEIGHT_MEDIAN)` opens a base
@@ -142,6 +165,21 @@ embedded NUL. Use `insertUserWord` for a length-delimited key and tag.
 CppJieba. Zero bytes consumed means no rune was decoded. `isSingleWord`
 uses the same SDK length rule, including its true result for empty text.
 These operations follow the upstream decoder's permissive byte rules.
+
+### Decode a byte stream and copy search hits
+
+`decodeRunes(data)` returns a success flag and a copied array of `Rune`
+records. Empty input succeeds. A truncated final rune rejects the whole
+sequence, including any complete prefix. CppJieba also accepts some
+malformed byte sequences. Do not use this decoder for UTF-8 validation.
+
+Use `RuneText.words(ranges)` to copy multiple hits from a decoded string.
+Each `WordRange(first, limit)` is a nonempty half-open rune interval.
+Bounds are checked at extraction time, including after edits to a range.
+The output preserves overlaps, repetitions and input order. The original
+byte and rune offsets survive closing the source. Use `stringsFromWords`
+when only the labels are needed. Run `xl run examples/highlights.xl` to
+see how to display three ranked hits after a four-byte emoji.
 
 `Trie()` needs no files. Use `insert(key, weight, tag, text)` for an
 explicit weight and optional replacement spelling or `Trie.fromEntries`

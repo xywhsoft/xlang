@@ -1,0 +1,35 @@
+import pdf
+
+// Count dark samples in a grayscale image without a full decoded bitmap.
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "scan-rows.pdf"
+    auto output = pdf.create(path, "Grayscale inspection")
+    auto image = output.createImage(b"\x10\xff\xff\x10\xff\xff\xff\xff\x20\x30\x40\xff", 4, 3, 1)
+    int number = image.number()
+    auto props = output.createDictionary()
+    props.setRectangle("MediaBox", pdf.Rectangle(0, 0, 240, 180))
+    props.addImage("Scan", image)
+    auto page = output.createPage(props)
+    page.drawImage("Scan", 0, 0, 240, 180)
+    page.close()
+    output.close()
+
+    auto input = pdf.open(path)
+    try
+        auto scan = input.findObject(number)
+        if scan == null then throw RuntimeError "Missing scan" end
+        int dark = 0
+        int rows = scan.visitImageRows(4096, func(int index, bytes samples) as bool
+            int rowDark = 0
+            for x in range(samples.length)
+                if samples[x] < 128 then rowDark += 1 end
+            end
+            println("Row", index + 1, "dark", rowDark)
+            dark += rowDark
+            return true
+        end)
+        println("Rows", rows, "dark pixels", dark)
+    finally
+        input.close()
+    end
+end

@@ -52,6 +52,9 @@ def contracts():
     iterators = 'RuneStrArray::const_iterator, RuneStrArray::const_iterator'
     ranges = iterators + ', vector<WordRange>&'
     shared = 'const DictTrie*, const HMMModel*'
+    function('OpenInputFile', 'void', 'ifstream&, ' + text, 'DictionaryInput.create')
+    if os.name == 'nt':
+        function('Utf8ToWidePath', 'bool', text + ', wstring&', 'windowsPathUnits')
     ctor('Jieba', ', '.join([text] * 5), 'Segmenter')
     ctor('DictTrie', pair + ', DictTrie::UserWordWeightOption', 'Dictionary')
     ctor('HMMModel', text, 'HMMModel')
@@ -145,26 +148,34 @@ def contracts():
         field(cls, 'rune', 'uint32_t', 'Rune.scalar')
         field(cls, 'len', 'uint32_t', 'Rune.byteLength')
     for cls, names in [('PreFilter::Range', ('begin', 'end')), ('WordRange', ('left', 'right'))]:
-        for name in names:
-            field(cls, name, 'RuneStrArray::const_iterator', 'PreFilter.next' if cls.startswith('Pre') else 'RuneText.word')
-    method('WordRange', 'Length', 'size_t', '', 'Token.runeLength')
+        for name, endpoint in zip(names, ('first', 'limit')):
+            field(cls, name, 'RuneStrArray::const_iterator',
+                  'PreFilter.next' if cls.startswith('Pre') else 'WordRange.' + endpoint)
+    method('WordRange', 'Length', 'size_t', '', 'WordRange.length')
     method('WordRange', 'IsAllAscii', 'bool', '', 'RuneText.isAllAscii')
     function('DecodeUTF8ToRune', 'RuneStrLite', 'const char*, size_t', 'decodeRune')
     function('IsSingleWord', 'bool', text, 'isSingleWord')
     for kind in ['RuneStrArray', 'Unicode']:
         for src in [text, 'const char*, size_t']:
-            function('DecodeUTF8RunesInString', 'bool', src + ', ' + kind + '&', 'RuneText.create')
+            function('DecodeUTF8RunesInString', 'bool', src + ', ' + kind + '&',
+                     'RuneText.create' if src == text else 'decodeRunes')
     function('DecodeUTF8RunesInString', 'Unicode', text, 'RuneText.create')
     for name, result in [('GetWordFromRunes', 'Word'), ('GetStringFromRunes', 'string')]:
         function(name, result, text + ', ' + iterators, 'RuneText.word')
-    function('GetWordsFromWordRanges', 'void', text + ', const vector<WordRange>&, vector<Word>&', 'MPSegment.cutRange')
-    function('GetWordsFromWordRanges', 'vector<Word>', text + ', const vector<WordRange>&', 'MPSegment.cutRange')
-    function('GetStringsFromWords', 'void', 'const vector<Word>&, vector<string>&', 'Token.text')
+    function('GetWordsFromWordRanges', 'void', text + ', const vector<WordRange>&, vector<Word>&', 'RuneText.words')
+    function('GetWordsFromWordRanges', 'vector<Word>', text + ', const vector<WordRange>&', 'RuneText.words')
+    function('GetStringsFromWords', 'void', 'const vector<Word>&, vector<string>&', 'stringsFromWords')
     return operations
 
 
-def check_surface(sources, includes, work):
+def check_surface(sources, includes, work, *, ranges=True):
     table = contracts()
+    if not ranges:
+        # Older candidates only produced ranges as part of segmentation.
+        old = {'WordRange.first': 'RuneText.word', 'WordRange.limit': 'RuneText.word',
+               'WordRange.length': 'Token.runeLength', 'RuneText.words': 'MPSegment.cutRange',
+               'stringsFromWords': 'Token.text', 'decodeRunes': 'RuneText.create'}
+        table = {test: old.get(target, target) for test, target in table.items()}
     classes = dict(re.findall(r'^export class (\w+)\s*\n(.*?)^end$', sources, re.M | re.S))
     for target in set(table.values()):
         cls, _, name = target.partition('.')
@@ -222,7 +233,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('cli', 'package-root', 'headers', 'limonp', 'receipt'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--timeout', type=int, default=240, help='Seconds per standalone xlang build')
     args = parser.parse_args()
+    if args.timeout < 1:
+        parser.error('--timeout must be positive')
     root = args.package_root.resolve(strict=True)
     cli = args.cli.resolve(strict=True)
     pkg = root / 'jieba'
@@ -262,11 +276,14 @@ def main():
     imports = {}
     with tempfile.TemporaryDirectory(prefix='jieba-check-') as folder:
         work = Path(folder)
-        checks, constants, probe = check_surface(sources, [sdk, limonp], work)
+        ranges = 'test/word_ranges.xl' in cases
+        if ranges and not {'xl_jieba_words_in_ranges', 'xl_jieba_decode_runes'} <= names:
+            raise ValueError('Missing range conversion or byte decoder')
+        checks, constants, probe = check_surface(sources, [sdk, limonp], work, ranges=ranges)
         for index, case in enumerate(cases):
             program = work / (str(index) + ('.exe' if os.name == 'nt' else ''))
             subprocess.run([cli, 'build', pkg / case, '-o', program], cwd=cli.parent,
-                           env={**os.environ, 'XLANG_PACKAGE_PATH': str(root)}, timeout=240,
+                           env={**os.environ, 'XLANG_PACKAGE_PATH': str(root)}, timeout=args.timeout,
                            check=True, stdout=subprocess.DEVNULL)
             imports[case] = {'programSha256': digest(program), 'imports': sorted(symbols(program))}
     used = set().union(*(set(info['imports']) for info in imports.values()))

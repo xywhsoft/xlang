@@ -1,0 +1,70 @@
+extern "xl_jieba_input_open" @no_raise func _inputOpen(string path) as point
+extern "xl_jieba_input_close" @no_raise func _inputClose(point input)
+extern "xl_jieba_input_reset" @no_raise func _inputReset(point input) as c_int
+extern "xl_jieba_input_next" @no_raise func _inputNext(point input, point model, c_int stripCR) as c_int
+extern "xl_jieba_input_value" @header("jieba_binding_abi.h") @no_raise @c_result("text_view") func _inputValue(point input) as string
+extern "xl_jieba_wide_path" @header("jieba_binding_abi.h") @no_raise @c_outputs(-1,1) func _widePath(string path) as (c_int,point)
+extern "xl_jieba_wide_count" @no_raise func _wideCount(point text) as c_size
+extern "xl_jieba_wide_unit" @no_raise func _wideUnit(point text, c_size index) as c_uint
+extern "xl_jieba_wide_free" @no_raise func _wideFree(point text)
+
+// Each line is copied before the next stream operation may replace it.
+export class DictionaryInput
+    private point handle
+
+    create(string path)
+        self.handle = _inputOpen(checkedPath(path))
+        if self.handle == null then throw RuntimeError "Unable to open Jieba input" end
+    end
+
+    destroy()
+        _inputClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _inputClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Jieba input is closed" end
+        return self.handle
+    end
+
+    private func read(point model, bool stripCR) as string?
+        point input = self.checked()
+        auto result = _inputNext(input, model, c_int(stripCR))
+        if result < 0 then throw RuntimeError "Unable to read Jieba input" end
+        if result == 0 then return null end
+        return _inputValue(input)
+    end
+
+    func nextLine(bool stripCR=true) as string?
+        return self.read(null, stripCR)
+    end
+
+    func nextModelLine(HMMModel model) as string?
+        return self.read(model._handle(), false)
+    end
+
+    func rewind()
+        if _inputReset(self.checked()) == 0 then throw RuntimeError "Unable to rewind Jieba input" end
+    end
+end
+
+// SDK path conversion is available on Windows. No terminating NUL is included.
+export func windowsPathUnits(string path) as array<int>?
+    auto status, wide = _widePath(checkedText(path))
+    if status == 0 then return null end
+    if status < 0 then throw ValueError "Cannot convert the Jieba path to UTF-16" end
+    try
+        array<int> units = []
+        for i in range(int(_wideCount(wide)))
+            units.push(int(_wideUnit(wide, c_size(i))))
+        end
+        return units
+    finally
+        _wideFree(wide)
+    end
+end

@@ -27,6 +27,7 @@ export class Document
     private _PdfIO? callbacks = null
     private bool copying = false
     private bool formatting = false
+    private bool visitingRow = false
 
     create(string? path, bool write=false, string title="", PasswordProvider? passwordProvider=null,
         CreateOptions? options=null, ErrorHandler? onError=null, OutputWriter? sink=null)
@@ -83,7 +84,7 @@ export class Document
 
     func _checkAccess()
         auto io = self.callbacks
-        if self.copying or self.formatting or (io != null and _ioActive(io)) then throw RuntimeError "Cannot re-enter an active PDF operation" end
+        if self.copying or self.formatting or self.visitingRow or (io != null and _ioActive(io)) then throw RuntimeError "Cannot re-enter an active PDF operation" end
     end
 
     func withStrings(StringAction body)
@@ -200,6 +201,16 @@ export class Document
         bool closed = _streamClose(lease.handle)
         if not closed and self.writing then self._failWrite() end
         return closed
+    end
+
+    func _visitImageRow(ImageRowVisitor visit, int index, bytes data) as bool
+        self._checkAccess()
+        self.visitingRow = true
+        try
+            return visit(index, data)
+        finally
+            self.visitingRow = false
+        end
     end
 
     func _readDiagnostics() as c_size

@@ -1,0 +1,35 @@
+import jieba
+
+func main(...)
+    auto source = jieba.RuneText("😀零\0尾X")
+    array<jieba.WordRange> empty = []
+    assert source.words(empty).length == 0
+    auto middle = jieba.WordRange(1, 4)
+    assert middle.length() == 3
+    array<jieba.WordRange> hits = [jieba.WordRange(3, 5), middle, jieba.WordRange(0, 5), middle]
+    auto words = source.words(hits)
+    bool refused = false
+    try
+        middle.limit = 6
+        source.words(hits)
+    catch ValueError error
+        refused = true
+    end
+    assert refused
+    middle.limit = 4
+    assert source.words(hits).length == 4
+    source.close()
+    refused = false
+    try
+        source.words(empty)
+    catch RuntimeError error
+        refused = true
+    end
+    assert refused
+    auto texts = jieba.stringsFromWords(words)
+    assert texts.length == 4 and texts[0] == "尾X" and texts[1] == "零\0尾"
+    assert texts[2] == "😀零\0尾X" and texts[3] == texts[1]
+    assert words[0].byteOffset == 8 and words[0].runeOffset == 3
+    assert words[2].runeLength == 5 and words[3].byteOffset == 4
+    println("Jieba range conversion ok")
+end

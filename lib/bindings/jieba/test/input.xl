@@ -1,0 +1,42 @@
+import jieba
+
+func main(...)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    auto model = jieba.HMMModel(fixtures + "/sample.hmm")
+    auto input = jieba.DictionaryInput(fixtures + "/词典-𠮷.utf8")
+    auto heading = input.nextLine()
+    assert (heading ?? "<EOF>") == "  # header"
+    assert (input.nextLine() ?? "<EOF>") == ""
+    assert (input.nextLine() ?? "<EOF>") == "  苹果 12 n  "
+    auto binary = input.nextLine()
+    assert (binary ?? "<EOF>") == "青\0空"
+    assert (input.nextLine() ?? "<EOF>") == "最后一行"
+    assert input.nextLine() == null and input.nextLine() == null
+    input.rewind()
+    assert (input.nextModelLine(model) ?? "<EOF>") == "苹果 12 n"
+    assert (input.nextLine() ?? "<EOF>") == "青\0空"
+    assert (input.nextModelLine(model) ?? "<EOF>") == "最后一行"
+    assert input.nextModelLine(model) == null
+    input.rewind()
+    auto units = jieba.windowsPathUnits("词/𠮷")
+    auto raw = input.nextLine(false)
+    if units != null then
+        assert units.length == 4 and units[0] == 0x8bcd and units[1] == 47
+        assert units[2] == 0xd842 and units[3] == 0xdfb7
+        assert raw == heading
+    else
+        assert (raw ?? "<EOF>") == "  # header\r"
+    end
+    input.close()
+    assert (heading ?? "<EOF>") == "  # header" and (binary ?? "") == "青\0空"
+    string modelPath = fixtures + "/sample.hmm"
+    auto source = jieba.DictionaryInput(modelPath)
+    auto lines = model.modelLines(modelPath)
+    for text in lines
+        assert (source.nextModelLine(model) ?? "<EOF>") == text
+    end
+    assert source.nextModelLine(model) == null
+    source.close()
+    model.close()
+    println("Jieba input streams ok")
+end

@@ -47,6 +47,8 @@ func checkedIndex(int index, c_size size, string kind) as c_size
     return c_size(index)
 end
 
+export typedef ImageRowVisitor = func(int, bytes) as bool
+
 export class PdfObject
     private Document owner
     private _NativePdfObject handle
@@ -160,6 +162,45 @@ export class PdfObject
 
     func imageRowBytes() as c_size
         return _imageRowBytes(self.checked())
+    end
+
+    // Visit the main sample stream only. A soft mask is a separate image.
+    // Stop on false, counting the row just delivered. Never probe past Height.
+    func visitImageRows(int maxRowBytes, ImageRowVisitor visit) as int
+        self.owner._checkReadStream()
+        auto info = self.dictionary()
+        if info == null or (info.name("Subtype") ?? "") != "Image" then
+            throw ValueError "Expected a PDF image object"
+        end
+        if info.typeAt("Filter") != VALUE_NONE and (info.name("Filter") ?? "") != "FlateDecode" then
+            throw ValueError "Image rows require unfiltered or FlateDecode samples"
+        end
+        auto width = checkedNumber(self.imageWidth())
+        auto height = checkedNumber(self.imageHeight())
+        if width < 1 or width > 2147483647 or height < 1 or height > 2147483647 then
+            throw ValueError "Invalid PDF image dimensions"
+        end
+        if c_double(int(width)) != width or c_double(int(height)) != height then
+            throw ValueError "PDF image dimensions must be integers"
+        end
+        c_size stride = self.imageRowBytes()
+        if maxRowBytes < 1 or stride == 0 or stride > c_size(maxRowBytes) then
+            throw ValueError "Invalid PDF image row size or row exceeds byte limit"
+        end
+        int delivered = 0
+        auto stream = self.openStream()
+        try
+            while delivered < int(height)
+                auto row = stream.readChecked(int(stride))
+                if row.length != int(stride) then throw RuntimeError "Incomplete PDF image row" end
+                bool more = self.owner._visitImageRow(visit, delivered, row)
+                delivered += 1
+                if not more then break end
+            end
+        finally
+            stream.close()
+        end
+        return delivered
     end
 
     func dictionary() as Dictionary?

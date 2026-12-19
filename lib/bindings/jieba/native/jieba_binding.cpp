@@ -357,6 +357,7 @@ XL_EXPORT double xl_jieba_emit_prob(const JiebaHandle *jieba, int state, uint32_
 
 #include "jieba_dictionary.inc"
 #include "jieba_model.inc"
+#include "jieba_input.inc"
 #include "jieba_segments.inc"
 #include "jieba_unicode.inc"
 #include "jieba_trie.inc"

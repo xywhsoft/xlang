@@ -1,0 +1,24 @@
+import jieba
+
+// Report how many entries specify a tag and how many also override frequency.
+func main(...)
+    string root = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto input = jieba.DictionaryInput(root + "/user.dict.utf8")
+    int total = 0
+    int tagged = 0
+    int weighted = 0
+    try
+        while true
+            auto line = input.nextLine()
+            if line == null then break end
+            if line == "" then continue end
+            auto fields = string.split(line, " ")
+            total += 1
+            if fields.length >= 2 then tagged += 1 end
+            if fields.length == 3 then weighted += 1 end
+        end
+    finally
+        input.close()
+    end
+    println(total, "entries,", tagged, "tagged,", weighted, "weighted")
+end

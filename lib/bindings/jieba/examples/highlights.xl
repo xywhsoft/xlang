@@ -1,0 +1,13 @@
+import jieba
+
+// Render search hits in ranking order, even when the spans overlap.
+func main(...)
+    auto source = jieba.RuneText("🧭南京市长江大桥")
+    array<jieba.WordRange> hits = [jieba.WordRange(4, 8), jieba.WordRange(1, 4), jieba.WordRange(4, 6)]
+    auto words = source.words(hits)
+    source.close()
+    auto labels = jieba.stringsFromWords(words)
+    assert words[0].byteOffset == 13 and words[0].runeLength == 4
+    assert words[1].byteOffset == 4 and words[2].runeOffset == 4
+    println(labels[0] + " / " + labels[1] + " / " + labels[2])
+end

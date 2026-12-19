@@ -1,0 +1,50 @@
+import jieba
+
+func main(...)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    int rejected = 0
+    try
+        jieba.DictionaryInput("")
+    catch ValueError err
+        rejected += 1
+    end
+    try
+        jieba.DictionaryInput(fixtures + "/sample.hmm\0.bak")
+    catch ValueError err
+        rejected += 1
+    end
+    try
+        jieba.DictionaryInput(fixtures + "/missing-input.utf8")
+    catch RuntimeError err
+        rejected += 1
+    end
+    try
+        jieba.windowsPathUnits("bad\0name")
+    catch ValueError err
+        rejected += 1
+    end
+    string path = fixtures + "/sample.hmm"
+    auto model = jieba.HMMModel(path)
+    auto input = jieba.DictionaryInput(path)
+    model.close()
+    try
+        input.nextModelLine(model)
+    catch RuntimeError err
+        rejected += 1
+    end
+    assert input.nextLine() != null
+    input.close()
+    input.close()
+    try
+        input.nextLine()
+    catch RuntimeError err
+        rejected += 1
+    end
+    try
+        input.rewind()
+    catch RuntimeError err
+        rejected += 1
+    end
+    assert rejected == 7
+    println("Jieba input errors ok")
+end

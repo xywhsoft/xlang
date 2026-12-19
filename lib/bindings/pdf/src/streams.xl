@@ -76,23 +76,46 @@ export class ReadStream
         return _streamConsume(self.checked(), _streamCount(count))
     end
 
+    // PDFio can report a decoder error via its diagnostic handler while
+    // returning a partial count or EOF. Scope each check to one operation.
+    func readChecked(int count) as cbytes
+        self.checked()
+        auto before = self.owner._readDiagnostics()
+        auto data = self.read(count)
+        if self.owner._readDiagnostics() != before then throw RuntimeError "PDFio reported a stream read error" end
+        return data
+    end
+
+    func peekChecked(int count) as cbytes
+        self.checked()
+        auto before = self.owner._readDiagnostics()
+        auto data = self.peek(count)
+        if self.owner._readDiagnostics() != before then throw RuntimeError "PDFio reported a stream peek error" end
+        return data
+    end
+
+    func consumeChecked(int count) as bool
+        self.checked()
+        auto before = self.owner._readDiagnostics()
+        bool ok = self.consume(count)
+        if self.owner._readDiagnostics() != before then throw RuntimeError "PDFio reported a stream consume error" end
+        return ok
+    end
+
     // Read only the remaining bytes. Peek at the boundary to leave the
     // first excess byte available to a caller that wants to continue.
     func readAll(int maxBytes) as bytes
         self.checked()
         if maxBytes < 0 then throw ValueError "PDF stream limit is negative" end
         auto result = Buffer()
-        auto before = self.owner._readDiagnostics()
         while result.len() < maxBytes
             int count = maxBytes - result.len()
             if count > 16384 then count = 16384 end
-            auto chunk = self.read(count)
-            if self.owner._readDiagnostics() != before then throw RuntimeError "PDFio reported a stream read error" end
+            auto chunk = self.readChecked(count)
             if chunk == b"" then return result.toBytes() end
             if not result.append(chunk) then throw RuntimeError "Unable to store PDF stream data" end
         end
-        auto extra = self.peek(1)
-        if self.owner._readDiagnostics() != before then throw RuntimeError "PDFio reported a stream read error" end
+        auto extra = self.peekChecked(1)
         if extra != b"" then throw ValueError "PDF stream exceeds byte limit" end
         return result.toBytes()
     end

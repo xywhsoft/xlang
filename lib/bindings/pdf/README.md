@@ -104,6 +104,18 @@ or the final peek raise RuntimeError. Close the stream after an error.
 Use whole scanlines with `read(int(image.imageRowBytes()))` for decoded
 image streams that require row alignment.
 
+## 按扫描行检查图像
+
+[灰度统计范例](examples/scan_rows.xl) 创建一页带图像的 PDF，重新打开后逐行统计亮度小于 128 的样本。默认输出每行 2、0、3 个暗像素，合计 5 个。可通过 `XLANG_PDF_FIXTURE` 指定临时文件路径。
+
+`image.visitImageRows(maxRowBytes, visit)` 用 `imageRowBytes()` 决定每次的读取量，适用于未过滤或单个 FlateDecode 过滤器的 Image 对象。每次调用 `visit(index, data)` 时，`index` 从 0 开始，`data` 是一行可保留的 `bytes`。返回 `false` 提前停止。方法返回已交付的完整行数，包括触发停止的行。读完声明的高度后停止，不检查额外尾部数据。回调期间不能重新操作同一文档，抛出异常时仍会关闭读取流。
+
+上限只限制单行字节数。保留行的数量由调用方控制。尺寸无效、行太宽、不支持的过滤器或非图像对象会抛出 `ValueError`。解码器报告错误或行不完整时抛出 `RuntimeError`。行内数据保留原样本布局，调色板索引、低位深打包样本和独立软遮罩需要按其各自的格式解释。JPEG 等编码可用 `openStream(false)` 读取原始数据。
+
+`ReadStream.readChecked(count)`、`peekChecked(count)`、`consumeChecked(count)` 保留普通读取、预览和跳过的返回值。只要 PDFio 在本次操作中报告诊断就抛出异常。正常到达末尾时读取会返回空数据，无法跳过足够字节时返回 `false`。上游未报告的损坏仍需调用方根据数据格式检查。
+
+## 检查页面内容流
+
 范例 `examples/content_audit.xl` 逐页统计内容流里的文本显示指令数。
 默认生成两页演示文件，也可以把 `XLANG_PDF_INPUT` 设为已有 PDF 路径进行只读检查。
 遇到内联图片时，该流仅统计图片之前的指令，输出会标明结果不完整。

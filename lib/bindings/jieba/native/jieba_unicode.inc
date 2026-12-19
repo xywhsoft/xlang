@@ -2,13 +2,19 @@ struct RuneText {
     std::string text;
     cppjieba::RuneStrArray runes;
 
+    RuneText() = default;
+
     explicit RuneText(xstrview source) : text(source.Data ? source.Data : "", source.Size)
     {
         if (source.Size > UINT32_MAX || !cppjieba::DecodeUTF8RunesInString(text, runes)) throw DictionaryError();
     }
 };
 
-XL_EXPORT void *xl_jieba_runes_open(xstrview source) { return new_handle<RuneText>(source); }
+XL_EXPORT void *xl_jieba_runes_open(xstrview source)
+{
+    if (source.Size > UINT32_MAX || (source.Size && !source.Data)) return nullptr;
+    return new_handle<RuneText>(source);
+}
 XL_EXPORT void xl_jieba_runes_close(RuneText *text) { delete text; }
 XL_EXPORT size_t xl_jieba_runes_size(const RuneText *text) { return text->runes.size(); }
 
@@ -28,6 +34,27 @@ XL_EXPORT void xl_jieba_decode_rune(xbytesview data, unsigned int *scalar, unsig
     *length = result.len;
 }
 
+// Keep the SDK's counted-byte decoder separate from string construction.
+// A null result with valid == -1 means allocation or conversion failed.
+XL_EXPORT void xl_jieba_decode_runes(xbytesview source, void **items, int *valid)
+{
+    *items = nullptr;
+    *valid = -1;
+    if (source.Size > UINT32_MAX || (source.Size && !source.Data)) return;
+    try {
+        auto result = std::make_unique<RuneText>();
+        if (!cppjieba::DecodeUTF8RunesInString(reinterpret_cast<const char *>(source.Data),
+                                               source.Size, result->runes)) {
+            *valid = 0;
+            return;
+        }
+        *items = result.release();
+        *valid = 1;
+    } catch (...) {
+        // Never expose a partially decoded prefix to the caller.
+    }
+}
+
 XL_EXPORT int xl_jieba_single_word(xstrview text)
 {
     return change_dictionary([&] { return cppjieba::IsSingleWord(std::string(text.Data ? text.Data : "", text.Size)); });
@@ -44,6 +71,24 @@ XL_EXPORT Words *xl_jieba_range_word(const RuneText *text, size_t first, size_t 
     return read_result<Words>([&](Words &out) {
         auto start = text->runes.begin();
         out.push_back(cppjieba::GetWordFromRunes(text->text, start + first, start + end - 1));
+    });
+}
+
+// The ABI carries half-open rune offsets, never caller-owned iterators.
+XL_EXPORT void *xl_jieba_words_in_ranges(void *handle, const uint32_t *bounds, int count)
+{
+    auto text = static_cast<const RuneText *>(handle);
+    if (!text || count < 0 || count % 2 || (count && !bounds)) return nullptr;
+    return read_result<Words>([&](Words &out) {
+        std::vector<cppjieba::WordRange> ranges;
+        ranges.reserve(static_cast<size_t>(count) / 2);
+        for (int i = 0; i < count; i += 2) {
+            size_t first = bounds[i], limit = bounds[i + 1];
+            if (first >= limit || limit > text->runes.size()) throw DictionaryError();
+            auto begin = text->runes.begin();
+            ranges.emplace_back(begin + first, begin + (limit - 1));
+        }
+        out = cppjieba::GetWordsFromWordRanges(text->text, ranges);
     });
 }
 

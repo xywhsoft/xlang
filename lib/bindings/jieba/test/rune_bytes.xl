@@ -1,0 +1,22 @@
+import jieba
+
+func main(...)
+    auto valid, runes = jieba.decodeRunes(string.bytes("A😀\0甲"))
+    assert valid and runes.length == 4
+    assert runes[0].scalar == 65 and runes[0].runeOffset == 0
+    assert runes[1].scalar == 128512 and runes[1].byteLength == 4 and runes[1].byteOffset == 1
+    assert runes[2].scalar == 0 and runes[2].byteOffset == 5
+    assert runes[3].scalar == 30002 and runes[3].byteOffset == 6 and runes[3].runeLength == 1
+    auto emptyOk, empty = jieba.decodeRunes(b"")
+    assert emptyOk and empty.length == 0
+    auto shortOk, truncated = jieba.decodeRunes(b"prefix\xf0\x9f")
+    assert not shortOk and truncated.length == 0
+    auto badOk, bad = jieba.decodeRunes(b"\0\xff")
+    assert not badOk and bad.length == 0
+    // These are the upstream decoder's byte rules, not strict UTF-8 validation.
+    auto loose, unusual = jieba.decodeRunes(b"\xc0\x80\x80A\xed\xa0\x80")
+    assert loose and unusual.length == 3 and unusual[0].scalar == 0
+    assert unusual[1].scalar == 1 and unusual[2].scalar == 0xd800
+    assert runes[1].byteOffset == 1
+    println("Jieba counted byte decoding ok")
+end

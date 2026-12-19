@@ -153,7 +153,7 @@ def check_declarations(package, catalog, sources, directory):
                        'version': constants['VERSION'].strip('"'), 'compiled_assertions_sha256': sha(source)}
 
 
-def generated_sites(cli, package, receipt, directory):
+def generated_sites(cli, package, receipt, directory, timeout=90):
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(package.parent))
     sites = {}
     generated = directory / 'case.c'
@@ -162,7 +162,7 @@ def generated_sites(cli, package, receipt, directory):
         source = package / case['case']
         require(case['case'] in receipt['source_sha256'], 'Unverified input ' + case['case'])
         subprocess.run([cli, 'cgen', source, '--emit', generated], env=env, cwd=cli.parent,
-                       check=True, stdout=subprocess.DEVNULL, timeout=90)
+                       check=True, stdout=subprocess.DEVNULL, timeout=timeout)
         code = read(generated)
         checked = set(re.findall(r'XLIR_NATIVE_IS_FUNCTION\(&((?:pdfio[A-Z]|xl_pdf_)\w*),', code))
         calls = set(re.findall(r'\b((?:pdfio[A-Z]|xl_pdf_)\w*)\(', code))
@@ -176,7 +176,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('cli', 'package-root', 'catalog', 'receipt', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--timeout', type=int, default=90, help='Time limit in seconds for each xl cgen invocation')
     args = parser.parse_args()
+    if args.timeout < 1:
+        parser.error('--timeout must be positive')
     cli = args.cli.resolve(strict=True)
     package = args.package_root.resolve() / 'pdf'
     receipt = json.loads(read(args.receipt))
@@ -193,7 +196,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='pdfio-api-') as work:
         functions, contracts = check_declarations(package, catalog, sources, Path(work))
         require(direct | imports == functions.keys(), 'Function set differs: ' + str((direct | imports) ^ functions.keys()))
-        sites = generated_sites(cli, package, receipt, Path(work))
+        sites = generated_sites(cli, package, receipt, Path(work), args.timeout)
     verify_inputs(cli, package, receipt, catalog)
     missing = sorted(name for name in functions if BRIDGES.get(name, name) not in sites)
     result = {'platform': receipt['platform'], 'receipt_sha256': sha(args.receipt), 'catalog_sha256': sha(args.catalog),

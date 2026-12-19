@@ -1,0 +1,61 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "image-rows.pdf"
+    auto writer = pdf.create(path)
+    auto small = writer.createImage(b"\xff\0\0\0\xff\0\0\0\xff\0\0\0", 2, 2, 3)
+    int number = small.number()
+    auto wide = writer.createImage(string.bytes(string.repeat("ABC", 16384)), 8192, 2, 3)
+    int large = wide.number()
+    writer.addTextPage("Two images")
+    writer.close()
+
+    auto reader = pdf.open(path)
+    auto image = reader.findObject(number)
+    auto largeImage = reader.findObject(large)
+    if image == null or largeImage == null then throw RuntimeError "Missing scan" end
+    bool limit = false
+    try
+        image.visitImageRows(5, func(int index, bytes row) as bool
+            throw RuntimeError "Unexpected row"
+        end)
+    catch ValueError error
+        limit = true
+    end
+    assert limit
+    int delivered = 0
+    bytes retained = b""
+    int rows = image.visitImageRows(6, func(int index, bytes row) as bool
+        assert index == 0 and row.length == 6
+        retained = row
+        delivered += 1
+        return false
+    end)
+    assert rows == 1 and delivered == 1
+    bool failed = false
+    bool reentered = false
+    try
+        image.visitImageRows(6, func(int index, bytes row) as bool
+            try
+                reader.close()
+            catch RuntimeError error
+                reentered = true
+            end
+            throw ValueError "Stop this image"
+        end)
+    catch ValueError error
+        failed = true
+    end
+    assert reentered and failed and reader.pageCount() == 1
+    assert image.visitImageRows(6, func(int index, bytes row) as bool
+        if index == 1 then assert row == b"\0\0\xff\0\0\0" end
+        return true
+    end) == 2
+    assert largeImage.visitImageRows(24576, func(int index, bytes row) as bool
+        assert row.length == 24576 and row[0] == 65 and row[24575] == 67
+        return true
+    end) == 2
+    reader.close()
+    assert retained == b"\xff\0\0\0\xff\0"
+    println("PDF complete image rows ok")
+end

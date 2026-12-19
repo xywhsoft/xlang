@@ -1,10 +1,13 @@
 #pragma once
+#include <stdint.h>
 #include <__xl_runtime/xrt_decl.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+xstrview xl_jieba_input_value(void *input);
+int xl_jieba_wide_path(const char *path, void **output);
 int xl_jieba_load_words(void *segmenter, const char *const *words, int count);
 int xl_jieba_load_set(void *segmenter, const char *const *words, int count);
 int xl_jieba_dict_load_words(void *dictionary, const char *const *words, int count);
@@ -58,6 +61,8 @@ int xl_jieba_hmm_reset_view(void *handle, xstrview symbols_view);
 int xl_jieba_mix_reset_view(void *handle, xstrview symbols_view);
 int xl_jieba_query_reset_view(void *handle, xstrview symbols_view);
 void *xl_jieba_runes_open(xstrview source);
+void xl_jieba_decode_runes(xbytesview source, void **items, int *valid);
+void *xl_jieba_words_in_ranges(void *handle, const uint32_t *bounds, int count);
 void xl_jieba_rune_info(void *handle, size_t index, unsigned int *scalar,
                         unsigned int *offset, unsigned int *length);
 void xl_jieba_decode_rune(xbytesview data, unsigned int *scalar, unsigned int *length);
