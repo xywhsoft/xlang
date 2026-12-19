@@ -2005,6 +2005,7 @@ int xl6CompileUnitLoadFile(XL6_CompileUnit* unit, const char* path, int runSem)
             xl6IrBuildModuleFromAst(&unit->ir, unit->parse.root, &unit->parse.diags);
         unit->irReady = ok;
     }
+    if ( unit->parse.diags.ppFailed ) unit->phase = "pp";
     unit->success = ok && unit->parse.diags.count == 0;
     if ( unit->success ) {
         unit->phase = "checked";
@@ -2048,6 +2049,7 @@ int xl6CompileUnitLoadSource(XL6_CompileUnit* unit, const char* source, const ch
             xl6IrBuildModuleFromAst(&unit->ir, unit->parse.root, &unit->parse.diags);
         unit->irReady = ok;
     }
+    if ( unit->parse.diags.ppFailed ) unit->phase = "pp";
     unit->success = ok && unit->parse.diags.count == 0;
     if ( unit->success ) {
         unit->phase = "checked";

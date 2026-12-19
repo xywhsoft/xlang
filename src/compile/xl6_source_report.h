@@ -34,6 +34,7 @@ typedef struct XL6_SourceReport {
     size_t probeCount, probeCapacity, probeBytes;
     char* packagePath;
     int packagePathObserved;
+    unsigned char preprocessSha256[32];
 } XL6_SourceReport;
 
 void xl6SourceReportInit(XL6_SourceReport* report);

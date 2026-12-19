@@ -1,0 +1,62 @@
+{
+  "format": "xlang-project-1",
+  "kind": "exe",
+  "entry": "main.xl",
+  "cSources": [],
+  "resources": [],
+  "xlDefines": [
+    "APP_WORKERS=2"
+  ],
+  "targetOptions": {
+    "win_x64": {
+      "xlDefines": [
+        "APP_WORKERS=4"
+      ]
+    },
+    "linux_x64": {
+      "xlDefines": [
+        "APP_WORKERS=8"
+      ]
+    }
+  },
+  "ide": {
+    "format": "xlang-ide-project-1",
+    "name": "Conditional compilation",
+    "description": "",
+    "activeConfiguration": "development",
+    "files": [
+      {
+        "id": "file-main",
+        "path": "main.xl",
+        "kind": "xlang"
+      },
+      {
+        "id": "file-windows",
+        "path": "windows.xl",
+        "kind": "xlang"
+      },
+      {
+        "id": "file-linux",
+        "path": "linux.xl",
+        "kind": "xlang"
+      }
+    ],
+    "libraries": [],
+    "releaseDirectory": "release",
+    "configurations": [
+      {
+        "id": "development",
+        "name": "Development",
+        "output": "release/win_x64/preprocessor.exe",
+        "includePaths": [],
+        "libraryPaths": [],
+        "linkLibraries": [],
+        "run": {
+          "workingDirectory": ".",
+          "arguments": [],
+          "environment": {}
+        }
+      }
+    ]
+  }
+}

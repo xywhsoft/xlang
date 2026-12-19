@@ -75,12 +75,12 @@ jobs:
         working-directory: .
         run: |
           mkdir -p build/ci
-          gcc -std=c11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I. \
+          gcc -std=c11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I. -Irelease/linux_x64 -Irelease/linux_x64/include \
             test/fuzz/xl6_frontend_fuzz.c \
             src/common/xl6_console.c src/common/xl6_output.c \
             src/diag/xl6_diag.c src/ast/xl6_ast.c \
             src/lexer/xl6_token.c src/lexer/xl6_lexer_api.c src/lexer/xl6_lexer_gen.c \
-            src/parser/xl6_parser.c src/parser/xl6_parser_api.c \
+            src/parser/xl6_parser.c src/parser/xl6_parser_api.c src/sem/xl6_completion.c \
             tools/xrt_single_header_impl.c -pthread -ldl -lm \
             -o build/ci/xl6_frontend_fuzz_sanitize
 
@@ -104,12 +104,12 @@ jobs:
         working-directory: .
         run: |
           mkdir -p build/ci/coverage
-          gcc -std=c11 -O0 -g --coverage -I. \
+          gcc -std=c11 -O0 -g --coverage -I. -Irelease/linux_x64 -Irelease/linux_x64/include \
             test/fuzz/xl6_frontend_fuzz.c \
             src/common/xl6_console.c src/common/xl6_output.c \
             src/diag/xl6_diag.c src/ast/xl6_ast.c \
             src/lexer/xl6_token.c src/lexer/xl6_lexer_api.c src/lexer/xl6_lexer_gen.c \
-            src/parser/xl6_parser.c src/parser/xl6_parser_api.c \
+            src/parser/xl6_parser.c src/parser/xl6_parser_api.c src/sem/xl6_completion.c \
             tools/xrt_single_header_impl.c -pthread -ldl -lm \
             -o build/ci/coverage/xl6_frontend_fuzz_coverage
 

@@ -227,7 +227,9 @@ int xl6BuildInputsWrite(XL6_BuildInputs* r,const char* artifact,const char* rece
     if(!xl6OutputOpenMemory(&out)) { xrtFree(absolute); return fail(r,receipt,"cannot allocate receipt"); }
     xl6OutputPuts("{\"schema\":2,\"scope\":\"xlang-native-build-disk-inputs\",\"complete\":true,\"artifact\":",&out);
     fileJson(&out,absolute,n,hash,&info); xrtFree(absolute);
-    xl6OutputPuts(",\"files\":[",&out);
+    xl6OutputPuts(",\"preprocessSha256\":\"",&out);
+    for(i=0;i<32;++i)xl6OutputPrintf(&out,"%02x",(unsigned)r->sources.preprocessSha256[i]);
+    xl6OutputPuts("\",\"files\":[",&out);
     for(i=0;i<r->sources.count;++i) { const XL6_SourceReportItem* f=&r->sources.items[i];
         if(written++) xl6OutputPutc(',',&out);
         fileJson(&out,f->path,f->rawSize,f->rawSha256,&f->info); }

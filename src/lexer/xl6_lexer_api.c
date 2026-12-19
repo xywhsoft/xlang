@@ -43,6 +43,8 @@ int xl6LexerOpen(XL6_Lexer* lexer, const char* sourceText)
     return lexer->buffer != NULL;
 }
 
+#include "src/preprocess/xl6_preprocess.inc"
+
 void xl6LexerClose(XL6_Lexer* lexer)
 {
     if ( (lexer == NULL) || (lexer->scanner == NULL) ) {
@@ -51,6 +53,7 @@ void xl6LexerClose(XL6_Lexer* lexer)
     if ( lexer->buffer != NULL ) {
         xl6_delete_buffer((YY_BUFFER_STATE)lexer->buffer, (yyscan_t)lexer->scanner);
     }
+    ppMapFree(lexer->sourceMap);
     xl6lex_destroy((yyscan_t)lexer->scanner);
     memset(lexer, 0, sizeof(*lexer));
 }
@@ -66,7 +69,12 @@ XL6_Token xl6LexerNext(XL6_Lexer* lexer)
     }
 
     (void)xl6lex((yyscan_t)lexer->scanner);
-    return lexer->extra.current;
+    token=lexer->extra.current;
+    if(lexer->sourceMap){
+        ppPosition(lexer->sourceMap,&token.startOffset,&token.startLine,&token.startColumn,0);
+        ppPosition(lexer->sourceMap,&token.endOffset,&token.endLine,&token.endColumn,1);
+    }
+    return token;
 }
 
 static void xl6PrintTokenText(XL6_Output* out, const XL6_Token* token)
@@ -115,14 +123,44 @@ static void xl6PrintTokenJson(XL6_Output* out, const XL6_Token* token, int comma
     }
 }
 
+int xl6PpPrint(XL6_Output *out,const char *source,const char *path,int dump,int json,XL6_DiagList *diags)
+{
+    PpMap *map=ppProcess(xl6SkipUtf8Bom(source),path,diags,dump?out:NULL);
+    if(!map)return 0;
+    if(!dump){
+        if(json){
+            xl6OutputPuts("{\"text\":\"",out);
+            xl6PrintEscapedJsonText(out,map->expanded.s,map->expanded.n);
+            xl6OutputPuts("\",\"expansions\":[",out);
+            for(size_t i=0;i<map->count;++i){
+                PpEdit e=map->edits[i];
+                xl6OutputPrintf(out,"%s{\"start\":%zu,\"end\":%zu,\"outputStart\":%zu,\"outputEnd\":%zu,\"definitionLine\":%d}",
+                    i?",":"",e.from,e.to,e.begin,e.end,e.definition);
+            }
+            xl6OutputPuts("]}\n",out);
+        }else if(map->expanded.s)xl6OutputPuts(map->expanded.s,out);
+    }
+    ppMapFree(map);
+    return !xl6OutputHasFailed(out);
+}
+
 int xl6LexerDumpSourceTo(XL6_Output* out, const char* source, int jsonOutput)
+{
+    return xl6LexerDumpInputTo(out,source,"<source>",jsonOutput);
+}
+
+int xl6LexerDumpInputTo(XL6_Output* out, const char* source,const char *path,int jsonOutput)
 {
     XL6_Lexer lexer;
     XL6_Token token;
     int ok;
     int first;
     if (!out || !source) return 1;
-    if ( !xl6LexerOpen(&lexer, source) ) {
+    XL6_DiagList diags;
+    xl6DiagInit(&diags);
+    if ( !xl6LexerOpenInput(&lexer,source,path,&diags) ) {
+        xl6DiagPrintText(&diags,path);
+        xl6DiagFree(&diags);
         xl6ConsolePrintf(XL6_CONSOLE_STDERR, "cannot open lexer\n");
         return 1;
     }
@@ -171,7 +209,7 @@ int xl6LexerDumpFileTo(XL6_Output* out, const char* path, int jsonOutput)
         xl6ConsolePrintf(XL6_CONSOLE_STDERR, "cannot read file: %s\n", path);
         return 1;
     }
-    rc = xl6LexerDumpSourceTo(out, source, jsonOutput);
+    rc = xl6LexerDumpInputTo(out, source, path, jsonOutput);
     xrtFree(source);
     return rc;
 }

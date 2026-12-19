@@ -1,0 +1,3 @@
+export func librarySuffix() as string
+	return ".so"
+end

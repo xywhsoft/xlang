@@ -1374,7 +1374,8 @@ static void xl6ImportsSetDeclName(XL6_AstNode* node, const char* name)
     }
     nameNode = xl6ImportsDeclNameNode(node);
     if ( nameNode != NULL ) {
-        xrtFree(nameNode->text);
+        if (!nameNode->diagnosticName) nameNode->diagnosticName = nameNode->text;
+        else xrtFree(nameNode->text);
         nameNode->text = xl6ImportsDupText(name);
         return;
     }
@@ -1387,7 +1388,8 @@ static void xl6ImportsSetDeclName(XL6_AstNode* node, const char* name)
     case XL6_AST_EXTERN_TYPE_ALIAS:
     case XL6_AST_VAR_DECL:
     case XL6_AST_CONST_DECL:
-        xrtFree(node->text);
+        if (!node->diagnosticName) node->diagnosticName = node->text;
+        else xrtFree(node->text);
         node->text = xl6ImportsDupText(name);
         break;
     default:
@@ -2302,6 +2304,7 @@ static int xl6ImportsMergePackageSources(
         } else if ( diags != NULL && result.diags.count == 0 ) {
             xl6DiagAdd(diags, 1, 1, "package xlSources import failed");
         }
+        xl6DiagMergePreprocessor(diags, &result.diags);
         if ( result.diags.count > 0 && diags != NULL ) {
             size_t diagIndex;
             for ( diagIndex = 0; diagIndex < result.diags.count; ++diagIndex ) {
@@ -2326,6 +2329,7 @@ static int xl6ImportsCopySourceDiagnostics(XL6_DiagList* dst, const XL6_DiagList
     if ( dst == NULL || src == NULL ) {
         return 1;
     }
+    xl6DiagMergePreprocessor(dst, src);
     for ( i = 0; i < src->count; ++i ) {
         xl6DiagAddFile(dst, src->items[i].file, src->items[i].line, src->items[i].column, src->items[i].message);
     }

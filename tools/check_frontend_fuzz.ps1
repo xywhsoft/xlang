@@ -22,6 +22,7 @@ $Sources = @(
     "src/lexer/xl6_lexer_gen.c",
     "src/parser/xl6_parser.c",
     "src/parser/xl6_parser_api.c",
+    "src/sem/xl6_completion.c",
     "tools/xrt_single_header_impl.c"
 )
 
@@ -33,13 +34,14 @@ if ( ! (Get-Command $Compiler -ErrorAction SilentlyContinue) ) {
 }
 New-Item -ItemType Directory -Force -Path $BuildDir | Out-Null
 
-$Arguments = @("-std=c11", "-O1", "-g", "-I.")
+$Sdk = if ($IsWindowsHost) { "release/win_x64" } else { "release/linux_x64" }
+$Arguments = @("-std=c11", "-O1", "-g", "-I.", "-I$Sdk", "-I$Sdk/include")
 if ( $Sanitize ) {
     $Arguments += @("-fsanitize=address,undefined", "-fno-omit-frame-pointer")
 }
 $Arguments += $Sources
 if ( $IsWindowsHost ) {
-    $Arguments += @("-lws2_32", "-liphlpapi", "-lshell32", "-lbcrypt", "-lcrypt32")
+    $Arguments += @("-lws2_32", "-liphlpapi", "-lshell32", "-lbcrypt", "-lcrypt32", "-lole32")
 } else {
     $Arguments += @("-pthread", "-ldl", "-lm")
 }

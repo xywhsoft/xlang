@@ -100,7 +100,8 @@ def main():
 
     try:
         flags = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-municode",
-                 "-finput-charset=UTF-8", "-fexec-charset=UTF-8", "-I" + str(root), "-I" + str(root / "release")]
+                 "-finput-charset=UTF-8", "-fexec-charset=UTF-8", "-I" + str(root), "-I" + str(compiler.parent),
+                 "-I" + str(compiler.parent / "include")]
         run("compile-snapshot-host", [gcc, *flags, root / "test/cases/source_report_host.c",
                                      root / "src/compile/xl6_source_report.c", compiler.with_name("xl.dll"),
                                      "-o", work / "source_report_host.exe"], cwd=root)

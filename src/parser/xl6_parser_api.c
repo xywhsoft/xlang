@@ -1,3 +1,4 @@
+#include "src/preprocess/xl6_preprocess.h"
 #include "src/parser/xl6_parser_api.h"
 #include "src/lexer/xl6_lexer_api.h"
 #include "src/parser/xl6_parser.h"
@@ -1525,7 +1526,7 @@ static void xl6ParserRewriteQualifiedDeclTypes(XL6_ParseTokenStream* stream)
             XL6_Token token = stream->tokens[i];
             const XL6_Token* last = &stream->tokens[end - 1];
 
-            token.len = last->endOffset - token.startOffset;
+            token.len = (size_t)(last->text - token.text) + last->len;
             token.endOffset = last->endOffset;
             token.endLine = last->endLine;
             token.endColumn = last->endColumn;
@@ -1835,7 +1836,8 @@ static int xl6ParseSourceInternal(const char* source,const char* fileName,XL6_Pa
     }
     result->diags.defaultFile = fileName;
     xl6ParseTokenStreamInit(&stream);
-    if ( !xl6LexerOpen(&lexer, source) ) {
+    if ( !xl6LexerOpenInput(&lexer, source,fileName,&result->diags) ) {
+        if(result->diags.count)return 0;
         xl6DiagAdd(&result->diags, 1, 1, "无法初始化 lexer");
         return 0;
     }
@@ -2123,7 +2125,8 @@ int xl6ParseImportFile(const char* path, XL6_ParseResult* result, XL6_ParseCache
         return 0;
     }
 
-    if ( len < XL6_PARSE_CACHE_MIN_SOURCE ) cache = NULL;
+    /* Local definitions and target choices are inputs beyond the file text. */
+    if ( len < XL6_PARSE_CACHE_MIN_SOURCE || xl6PpNeeded(source) ) cache = NULL;
     if ( cache ) {
         for ( XL6_ParsedFile* file = cache->files; file; file = file->next ) {
             if ( file->size != len || strcmp(path, file->path) ||

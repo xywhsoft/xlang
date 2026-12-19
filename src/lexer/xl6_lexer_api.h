@@ -26,6 +26,7 @@ typedef struct XL6_LexerExtra {
 } XL6_LexerExtra;
 
 typedef struct XL6_Lexer {
+    void* sourceMap;
     void* scanner;
     void* buffer;
     XL6_LexerExtra extra;

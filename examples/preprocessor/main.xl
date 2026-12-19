@@ -1,0 +1,19 @@
+#if XL_OS_WINDOWS
+	import "./windows.xl" as platform
+#elseif XL_OS_LINUX
+	import "./linux.xl" as platform
+#else
+	#error "Unsupported operating system"
+#end
+
+#ifndef APP_WORKERS
+	#define APP_WORKERS 1
+#end
+
+#define a int
+#define DOUBLE(n) ((n) * 2)
+
+a b = 1
+println(b)
+println(platform.librarySuffix())
+println(DOUBLE(APP_WORKERS))

@@ -18,8 +18,35 @@ void xl6DiagFree(XL6_DiagList* list)
         xrtFree(list->items[i].message);
         xrtFree(list->items[i].file);
     }
+    if ( list->warnings ) {
+        xl6DiagFree(list->warnings);
+        xrtFree(list->warnings);
+    }
     xrtFree(list->items);
     memset(list, 0, sizeof(*list));
+}
+
+void xl6DiagWarn(XL6_DiagList* list, const char* file, int line, int column, const char* message)
+{
+    if ( !list ) return;
+    if ( !list->warnings ) {
+        list->warnings = xrtMalloc(sizeof(*list->warnings));
+        if ( !list->warnings ) return;
+        xl6DiagInit(list->warnings);
+    }
+    if ( list->warnings->count < 256 ) xl6DiagAddFile(list->warnings, file, line, column, message);
+}
+
+void xl6DiagMergePreprocessor(XL6_DiagList* dst, const XL6_DiagList* src)
+{
+    if ( !dst || !src ) return;
+    dst->ppFailed |= src->ppFailed;
+    if ( src->warnings ) {
+        for ( size_t i = 0; i < src->warnings->count; ++i ) {
+            const XL6_Diag* d = &src->warnings->items[i];
+            xl6DiagWarn(dst, d->file, d->line, d->column, d->message);
+        }
+    }
 }
 
 void xl6DiagAdd(XL6_DiagList* list, int line, int column, const char* message)
@@ -181,12 +208,26 @@ static void xl6DiagPrintJsonExtended(XL6_Output* out, const XL6_DiagList* list,
         xl6OutputPuts("\"}", out);
     }
     xl6OutputPutc(']', out);
+    if ( list && list->warnings ) {
+        xl6OutputPuts(",\"warnings\":[", out);
+        for ( i = 0; i < list->warnings->count; ++i ) {
+            const XL6_Diag* d = &list->warnings->items[i];
+            xl6OutputPuts(i ? ",{\"file\":\"" : "{\"file\":\"", out);
+            xl6DiagJsonEscaped(out, d->file ? d->file : "<source>");
+            xl6OutputPrintf(out, "\",\"line\":%d,\"column\":%d,\"message\":\"", d->line, d->column);
+            xl6DiagJsonEscaped(out, d->message);
+            xl6OutputPuts("\"}", out);
+        }
+        xl6OutputPutc(']', out);
+    }
     if (report) {
         xl6OutputPrintf(out, ",\"sourceReport\":{\"schema\":2,\"scope\":\"loaded-sources-and-manifests\",\"complete\":%s,\"error\":\"",
                          report->complete ? "true" : "false");
         xl6DiagJsonEscaped(out, report->error);
         xl6OutputPuts("\",\"errorFile\":\"", out);
         xl6DiagJsonEscaped(out, report->errorPath);
+        xl6OutputPuts("\",\"preprocessSha256\":\"", out);
+        xl6DiagJsonHash(out, report->preprocessSha256);
         xl6OutputPuts("\",\"files\":[", out);
         for (i = 0; i < report->count; ++i) {
             const XL6_SourceReportItem* item = &report->items[i];

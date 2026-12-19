@@ -11,12 +11,19 @@ typedef struct XL6_Diag {
     char* file;
 } XL6_Diag;
 
+#define XL6_DIAG_PP 1
 typedef struct XL6_DiagList {
     XL6_Diag* items;
     size_t count;
     size_t capacity;
     const char* defaultFile; /* Borrowed only while adding diagnostics. */
+    /* Keep nonfatal diagnostics separate from error-count control flow. */
+    struct XL6_DiagList* warnings;
+    int ppFailed;
 } XL6_DiagList;
+
+void xl6DiagWarn(XL6_DiagList* list, const char* file, int line, int column, const char* message);
+void xl6DiagMergePreprocessor(XL6_DiagList* dst, const XL6_DiagList* src);
 
 void xl6DiagInit(XL6_DiagList* list);
 void xl6DiagFree(XL6_DiagList* list);
