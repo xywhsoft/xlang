@@ -4,8 +4,7 @@ import xui
 
 func main(...) as int
     xge.init(32,32,"Terminal search",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)
-    auto proxy = xui.createProxy()
-    auto ui = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
     try
         auto terminal = ui.terminalNative()
         terminal.resize(36,4)
@@ -19,7 +18,6 @@ func main(...) as int
         println("Next match",nextLine,nextColumn)
     finally
         ui.close()
-        proxy.close()
         xge.unit()
     end
     return 0

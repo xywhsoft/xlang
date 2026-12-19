@@ -1,7 +1,7 @@
 import xui
 from "./_window.xl" import Window
 
-Window.showWithProxy("时间线区间自绘", func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+Window.show("时间线区间自绘", func(xui.Context ui, xui.Widget root)
     auto timeline = ui.timeLineViewNative()
     Window.place(root, timeline, 24, 24, 640, 260)
     timeline.setFrameCount(80)
@@ -12,7 +12,7 @@ Window.showWithProxy("时间线区间自绘", func(xui.Context ui, xui.Widget ro
     timeline.setRenderers(span=func(xui.CallbackWidget sender, c_int layerIndex, c_int id,
             xui.CallbackTimelineSpan span, xui.CallbackDrawContext draw, xui.Rect bounds, c_int state) as c_int
         if id != highlighted then return 0 end
-        proxy.fillRect(draw, bounds, 0x3B82F6FF)
+        xui.fillRect(draw, bounds, 0x3B82F6FF)
         return 1
     end)
 end)

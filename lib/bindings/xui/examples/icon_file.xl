@@ -2,7 +2,7 @@
 import xui
 from "./_window.xl" import Window
 
-Window.showWithProxy("从文件加载图标",func(xui.Context ui,xui.Widget root,xui.Proxy proxy)
+Window.show("从文件加载图标",func(xui.Context ui,xui.Widget root)
  auto category=xui.createIconCategory(ui,"files",xui.iconCategoryDescDefault())
  category.beginUpdate()
  try
@@ -12,7 +12,7 @@ Window.showWithProxy("从文件加载图标",func(xui.Context ui,xui.Widget root
   category.endUpdate()
  end
 
- auto surface=proxy.loadSurface(Window.asset("icon_file.png"))
+ auto surface=ui.loadSurface(Window.asset("icon_file.png"))
  auto shared=category.addSurface("共享位图",surface,xui.Rect())
  surface.close()
 

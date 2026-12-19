@@ -1,8 +1,7 @@
 // Query a timeline without opening a window. Coordinates are local to it.
 import xui
 
-auto proxy=xui.createProxy()
-auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+auto ui=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
 try
  auto timeline=ui.timeLineViewNative()
  auto bounds=xui.Rect()
@@ -25,5 +24,4 @@ try
  println("Scroll offset: ",x,", ",y)
 finally
  ui.close()
- proxy.close()
 end

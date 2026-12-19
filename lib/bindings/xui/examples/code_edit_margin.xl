@@ -1,7 +1,7 @@
 import xui
 from "./_window.xl" import Window
 
-Window.showWithProxy("CodeEdit custom margin",func(xui.Context ui,xui.Widget root,xui.Proxy proxy)
+Window.show("CodeEdit custom margin",func(xui.Context ui,xui.Widget root)
  auto editor=ui.codeEditNative()
  Window.place(root,editor,24,24,560,160)
  assert editor.setText("Click the colored margin beside this line.\n")==xui.XUI_OK
@@ -15,9 +15,9 @@ Window.showWithProxy("CodeEdit custom margin",func(xui.Context ui,xui.Widget roo
  editor.setMarginRenderCallback(badge,func(xui.CallbackWidget widget,c_int id,c_int line,xui.CallbackDrawContext draw,xui.Rect rectangle) as c_int
   if line==0 then
    if selected then
-    proxy.fillRect(draw,rectangle,c_uint(0xFF2B8A67))
+    xui.fillRect(draw,rectangle,c_uint(0xFF2B8A67))
    else
-    proxy.fillRect(draw,rectangle,c_uint(0xFFC88436))
+    xui.fillRect(draw,rectangle,c_uint(0xFFC88436))
    end
   end
   return xui.XUI_OK

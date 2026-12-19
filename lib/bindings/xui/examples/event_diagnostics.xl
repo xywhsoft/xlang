@@ -1,8 +1,7 @@
 // Inspect a routed command without opening a window.
 import xui
 
-auto proxy = xui.createProxy()
-auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
 try
     auto root = ui.widget()
     ui.setRootWidget(root)
@@ -23,5 +22,4 @@ try
     println(trace.text(endOfTrace))
 finally
     ui.close()
-    proxy.close()
 end

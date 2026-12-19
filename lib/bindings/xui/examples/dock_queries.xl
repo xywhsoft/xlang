@@ -1,8 +1,7 @@
 // Dock geometry can be inspected without creating a window or rendering.
 import xui
 
-auto proxy=xui.createProxy()
-auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+auto ui=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
 try
  auto dock=ui.dockPanelNative()
  auto editor=dock.addWindow("Editor",ui.labelNative())
@@ -37,5 +36,4 @@ try
  println("Drop target: ",target.bValid,"; pane: ",target.iPane)
 finally
  ui.close()
- proxy.close()
 end

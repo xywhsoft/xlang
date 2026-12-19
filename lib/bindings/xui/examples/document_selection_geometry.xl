@@ -1,7 +1,6 @@
 import xui
 
-auto proxy = xui.createProxy()
-auto context = xui.create(proxy)
+auto context = xui.create()
 auto document = xui.createDocument(c_uint(xui.XUI_DOCUMENT_MARKDOWN))
 document.loadMarkdown("The layout engine computes this selection before drawing.")
 auto snapshot = document.snapshot()
@@ -22,4 +21,3 @@ matches.close()
 snapshot.close()
 document.close()
 context.close()
-proxy.close()

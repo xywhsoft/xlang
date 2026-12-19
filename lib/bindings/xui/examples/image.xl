@@ -2,10 +2,10 @@
 import xui
 from "./_window.xl" import Window
 
-Window.showWithProxy("Image / generated RGBA resource", func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
- auto surface = proxy.createSurfaceRGBA(96, 96, flags = c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+Window.show("Image / generated RGBA resource", func(xui.Context ui, xui.Widget root)
+ auto surface = ui.createSurfaceRGBA(96, 96, flags = c_uint(xui.XUI_SURFACE_USAGE_TARGET))
  try
-  proxy.clearSurface(surface, c_uint(0xE8A040FF))
+  ui.clearSurface(surface, c_uint(0xE8A040FF))
   auto image = ui.imageNative()
   image.setSurface(surface)
   image.setMode(xui.XUI_IMAGE_FIT)

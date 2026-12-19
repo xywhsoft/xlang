@@ -2,17 +2,17 @@
 import xui
 
 func main(...) as int
-    auto proxy = xui.createProxy()
-    auto surface = proxy.createSurfaceRGBA(1, 1, Buffer.fromHex("2c1207ff"))
+    auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+    auto surface = ui.createSurfaceRGBA(1, 1, Buffer.fromHex("2c1207ff"))
     auto shared = surface.share()
     surface.close()
 
     auto pixels = Buffer()
     assert pixels.resize(4)
-    proxy.readSurfaceRGBA(shared, pixels)
+    xui.readSurfaceRGBA(shared, pixels)
     println(pixels.hex())
 
     shared.close()
-    proxy.close()
+    ui.close()
     return 0
 end

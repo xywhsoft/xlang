@@ -1,7 +1,6 @@
 import xui
 
-auto proxy = xui.createProxy()
-auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
 try
     auto timeline = ui.timeLineViewNative()
     assert timeline.setFrameCount(24) == 0
@@ -20,5 +19,4 @@ try
     println("Easing: ", timeline.getSpanData(span)["easing"])
 finally
     ui.close()
-    proxy.close()
 end

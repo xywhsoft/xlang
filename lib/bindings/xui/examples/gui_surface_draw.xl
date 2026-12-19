@@ -2,14 +2,14 @@
 import xui
 from "./_window.xl" import Window
 
-Window.showWithProxy("Surface drawing", func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
- auto surface = proxy.createSurfaceRGBA(256, 160, flags = c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+Window.show("Surface drawing", func(xui.Context ui, xui.Widget root)
+ auto surface = ui.createSurfaceRGBA(256, 160, flags = c_uint(xui.XUI_SURFACE_USAGE_TARGET))
  try
-  auto draw = proxy.beginDraw(surface)
+  auto draw = xui.beginDraw(surface)
   try
-   proxy.clearRect(draw, Window.rect(0, 0, 256, 160), 0x221914FF)
-   proxy.fillRect(draw, Window.rect(20, 20, 100, 60), 0xD28C32FF)
-   proxy.fillCircle(draw, 184, 80, 40, 0x46B4F0FF)
+   xui.clearRect(draw, Window.rect(0, 0, 256, 160), 0x221914FF)
+   xui.fillRect(draw, Window.rect(20, 20, 100, 60), 0xD28C32FF)
+   xui.fillCircle(draw, 184, 80, 40, 0x46B4F0FF)
    draw.finish()
   finally
    draw.close()

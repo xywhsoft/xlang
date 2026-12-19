@@ -1,8 +1,7 @@
 import xui
 from xui import CallbackWidget, CallbackCodeCommandInput, CallbackInt
 
-auto proxy = xui.createProxy()
-auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
 auto editor = ui.codeEditNative()
 auto providers = editor.providers()
 auto command = xui.XUI_CODE_COMMAND_USER_BASE
@@ -17,4 +16,3 @@ end)
 assert providers.executeCommandWithValue(editor, command, "打开搜索结果") == 1
 
 ui.close()
-proxy.close()

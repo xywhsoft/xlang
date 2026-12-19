@@ -2,8 +2,7 @@
 import xui
 
 func main(...) as int
-    auto proxy = xui.createProxy()
-    auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+    auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
     ui.inputViewport(640, 480)
     ui.pollEvent(func(xui.CallbackConstEvent event) as c_int
         if event.iType == xui.XUI_EVENT_VIEWPORT then

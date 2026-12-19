@@ -4,9 +4,8 @@ import xui
 
 func main(...) as int
     xge.init(320,160,"Code assistance",c_int(xge.XGE_INIT_OFFSCREEN),xge.XGE_RUN_MANUAL)
-    auto proxy = xui.createProxy()
-    auto ui = xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
-    auto font = proxy.loadSystemFont(14)
+    auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+    auto font = ui.loadSystemFont(14)
     try
         ui.setDefaultFont(font)
         auto editor = ui.codeEditNative()
@@ -25,7 +24,6 @@ func main(...) as int
     finally
         ui.close()
         font.close()
-        proxy.close()
         xge.unit()
     end
     return 0

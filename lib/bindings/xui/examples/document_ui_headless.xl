@@ -2,29 +2,24 @@
 import xui
 from xui import Document, WidgetType
 
-auto proxy = xui.createProxy()
+auto ui = xui.create()
 try
- auto ui = xui.create(proxy)
+ auto document = xui.createDocument()
  try
-  auto document = xui.createDocument()
-  try
-   auto view = xui.createDocumentView(ui, document)
-   auto editor = xui.createDocumentEditor(ui, document)
-   // DocumentEditor inherits DocumentView in this Context's type registry.
-   auto viewType = xui.documentViewType(ui) as WidgetType
-   auto editorType = xui.documentEditorType(ui) as WidgetType
-   assert editor.isType(viewType) != 0 and view.isType(editorType) == 0
-   editor.setReadOnly(1)
-   println(editor.readOnly())
-   auto sameDocument = view.document() as Document
-   println(sameDocument.identity() == document.identity())
-   sameDocument.close()
-  finally
-   document.close()
-  end
+  auto view = xui.createDocumentView(ui, document)
+  auto editor = xui.createDocumentEditor(ui, document)
+  // DocumentEditor inherits DocumentView in this Context's type registry.
+  auto viewType = xui.documentViewType(ui) as WidgetType
+  auto editorType = xui.documentEditorType(ui) as WidgetType
+  assert editor.isType(viewType) != 0 and view.isType(editorType) == 0
+  editor.setReadOnly(1)
+  println(editor.readOnly())
+  auto sameDocument = view.document() as Document
+  println(sameDocument.identity() == document.identity())
+  sameDocument.close()
  finally
-  ui.close()
+  document.close()
  end
 finally
- proxy.close()
+ ui.close()
 end

@@ -1,8 +1,7 @@
 // Geometry queries need no window or rendered frame.
 import xui
 
-auto proxy=xui.createProxy()
-auto ui=xui.create(proxy,xui.XUI_SYSTEM_FONT_DISABLED)
+auto ui=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
 try
  auto inventory=ui.inventoryGridNative()
  auto layout=inventory.getLayout()
@@ -30,5 +29,4 @@ try
  println("After scrolling: ",visible.iFirstSlot," .. ",visible.iLastSlot)
 finally
  ui.close()
- proxy.close()
 end

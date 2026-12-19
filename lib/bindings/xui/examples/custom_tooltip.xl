@@ -2,7 +2,7 @@
 import xui
 from "./_window.xl" import Window
 
-Window.showWithProxy("自定义工具提示", func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+Window.show("自定义工具提示", func(xui.Context ui, xui.Widget root)
  auto button = ui.buttonNative()
  button.setText("查看颜色样本")
  Window.place(root, button, 24, 72, 180, 40)
@@ -21,7 +21,7 @@ Window.showWithProxy("自定义工具提示", func(xui.Context ui, xui.Widget ro
    bounds.fY = 6
    bounds.fW = bounds.fW - c_int(12)
    bounds.fH = bounds.fH - c_int(12)
-   proxy.fillRect(draw, bounds, c_uint(0x2A86B9FF))
+   xui.fillRect(draw, bounds, c_uint(0x2A86B9FF))
    return xui.XUI_OK
   end)
 end)

@@ -1,17 +1,12 @@
 // Create and inspect a manager without opening its dialog.
 import xui
 
-auto proxy = xui.createProxy()
+auto ui = xui.create()
 try
- auto ui = xui.create(proxy)
- try
-  auto box = xui.createMsgBox(ui, "Example", "The Context owns this manager")
-  println(box.title())
-  println(box.message())
-  box.close()
- finally
-  ui.close()
- end
+ auto box = xui.createMsgBox(ui, "Example", "The Context owns this manager")
+ println(box.title())
+ println(box.message())
+ box.close()
 finally
- proxy.close()
+ ui.close()
 end

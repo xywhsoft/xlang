@@ -3,7 +3,7 @@ import xui
 from "./_window.xl" import Window
 
 string assets = env.get("XUI_DOCUMENT_WEB_ASSETS") as string
-Window.showWithProxy("手动绘制文档公式",func(xui.Context ui,xui.Widget root,xui.Proxy proxy)
+Window.show("手动绘制文档公式",func(xui.Context ui,xui.Widget root)
     auto document = xui.createDocument()
     auto edit = document.beginTransaction()
     auto attributes = xui.DocumentNodeAttributes()
@@ -25,10 +25,10 @@ Window.showWithProxy("手动绘制文档公式",func(xui.Context ui,xui.Widget r
         if not ready then return 0 end
 
         auto bounds = Window.rect(0,0,int(size.fX),int(size.fY))
-        auto surface = proxy.createSurfaceRGBA(c_int(size.fX),c_int(size.fY),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
-        auto draw = proxy.beginDraw(surface)
+        auto surface = ui.createSurfaceRGBA(c_int(size.fX),c_int(size.fY),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        auto draw = xui.beginDraw(surface)
         try
-            proxy.clearRect(draw,bounds,0xFFFFFFFF)
+            xui.clearRect(draw,bounds,0xFFFFFFFF)
             assert provider.drawObject(snapshot,formula,draw,bounds)
             draw.finish()
         finally

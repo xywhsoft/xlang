@@ -1,7 +1,6 @@
 import xui
 
-auto proxy = xui.createProxy()
-auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
 try
     auto messages = ui.messageListNative()
     // 同一列下标对应同一条消息。第二条是第一条消息的辅助节点。
@@ -12,5 +11,4 @@ try
     println(id, title)
 finally
     ui.close()
-    proxy.close()
 end

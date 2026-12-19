@@ -3,7 +3,7 @@ from xui import CallbackDrawContext, CallbackWidget, Rect, TreeNodeState
 from "./_window.xl" import Window
 
 // 图标和文字仍由同一棵树管理。只替换预留图标的画法。
-Window.showWithProxy("Tree / custom icons", func(xui.Context ui,xui.Widget root,xui.Proxy proxy)
+Window.show("Tree / custom icons", func(xui.Context ui,xui.Widget root)
     auto tree = ui.treeViewNative()
     Window.place(root,tree,24,24,420,180)
 
@@ -22,7 +22,7 @@ Window.showWithProxy("Tree / custom icons", func(xui.Context ui,xui.Widget root,
     tree.setNodes([folder,script],labels)
 
     tree.setIconRenderer(func(CallbackWidget widget,c_int id,CallbackDrawContext draw,Rect area,c_int state) as c_int
-        proxy.fillRect(draw,area,id == 1 ? c_uint(0xD19232FF) : c_uint(0x278B50FF))
+        xui.fillRect(draw,area,id == 1 ? c_uint(0xD19232FF) : c_uint(0x278B50FF))
         return 1 // 图标已绘制。返回 0 可继续使用默认图标。
     end)
 end)

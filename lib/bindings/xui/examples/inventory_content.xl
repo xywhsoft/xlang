@@ -1,7 +1,6 @@
 import xui
 
-auto proxy = xui.createProxy()
-auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
 try
     auto inventory = ui.inventoryGridNative()
     inventory.setSlotCount(3)
@@ -28,5 +27,4 @@ try
     end
 finally
     ui.close()
-    proxy.close()
 end

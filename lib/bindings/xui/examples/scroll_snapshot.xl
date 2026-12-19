@@ -1,8 +1,7 @@
 // Read the committed scroll state without opening a window.
 import xui
 
-auto proxy = xui.createProxy()
-auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+auto ui = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
 auto canvas = ui.canvas()
 
 try
@@ -21,5 +20,4 @@ try
     println("Scroll offset", scroll.fScrollX, scroll.fScrollY)
 finally
     ui.close()
-    proxy.close()
 end

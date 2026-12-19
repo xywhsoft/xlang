@@ -2,7 +2,7 @@
 import xui
 from "./_window.xl" import Window
 
-Window.showWithProxy("Tableview / columns and cells", func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+Window.show("Tableview / columns and cells", func(xui.Context ui, xui.Widget root)
  auto table = ui.tableViewNative()
  Window.place(root, table, 24, 24, 640, 300)
  table.setColumns(["Name", "Value"], [250, 220])
@@ -10,7 +10,7 @@ Window.showWithProxy("Tableview / columns and cells", func(xui.Context ui, xui.W
   if index==0 then
    area.fY+=area.fH-2
    area.fH=2
-   proxy.fillRect(draw,area,c_uint(0xFF3076AE))
+   xui.fillRect(draw,area,c_uint(0xFF3076AE))
   end
   return 0 // 保留默认的表头标题和排序标记。
  end)
@@ -24,7 +24,7 @@ Window.showWithProxy("Tableview / columns and cells", func(xui.Context ui, xui.W
  table.setCellRenderer(func(xui.CallbackWidget widget,c_int row,c_int column,xui.CallbackTableViewCell cell,xui.CallbackDrawContext draw,xui.Rect area,c_int state) as c_int
   if column==1 then
    area.fW=3
-   proxy.fillRect(draw,area,c_uint(0xFF3076AE))
+   xui.fillRect(draw,area,c_uint(0xFF3076AE))
   end
   return 0 // 色条画完后，仍由表格绘制文字和边线。
  end)

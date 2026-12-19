@@ -1,0 +1,19 @@
+// Compare the default button with an opt-in rounded button and a capsule toggle.
+import xui
+from "./_window.xl" import Window
+
+func main(...) as int
+    return Window.show("Rounded controls",func(xui.Context ui,xui.Widget root)
+        auto plain = ui.buttonNative()
+        plain.setText("Square")
+        assert plain.getRadius() == 0
+        Window.place(root,plain,24,24,144,40)
+        auto rounded = ui.buttonNative()
+        rounded.setText("Rounded")
+        rounded.setRadius(10)
+        Window.place(root,rounded,184,24,144,40)
+        auto toggle = ui.toggleNative()
+        assert toggle.getTrackRadius() == xui.XUI_RADIUS_CAPSULE
+        Window.place(root,toggle,24,88,84,36)
+    end)
+end

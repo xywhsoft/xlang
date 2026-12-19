@@ -122,7 +122,7 @@ end)
 
 ## 阅读较复杂的范例
 
-`Window.showWithProxy` 额外传入绘图后端 `proxy`，供图片和手工绘图使用。普通控件范例用 `Window.show` 即可。
+用 `Window.show` 的 `ui` 加载图片，手工绘图通过 `xui.beginDraw` 获取绘制上下文。
 
 `c_int`、`c_uint`、`c_float` 是对应 C ABI 的数值类型。普通数值参数通常直接写 `24`、`0.5`；批量数组和回调返回值需要保持声明要求的元素类型或位宽，因此表格、级联选择等范例会出现这些类型。
 
@@ -254,9 +254,9 @@ WebView 范例只加载源码中的本地 HTML。它需要启用 WebView2 的 Wi
 不创建窗口的 [edit_search.xl](edit_search.xl) 演示 CodeEdit 查找、替换、读取结果和
 “没有匹配”的状态检查；直接使用 XGE 文档模型，不需要外部文件或服务。
 
-`all_controls.xl` 可浏览 57 个场景。控件画廊之外还有独立的 Document、CodeEdit、自定义后端等范例。
+`all_controls.xl` 可浏览 57 个场景。控件画廊之外还有独立的 Document、CodeEdit、共享资源等范例。
 [code_edit_line_margin.xl](code_edit_line_margin.xl) 演示行号布局和改动标记，
-[custom_proxy_rgba.xl](custom_proxy_rgba.xl) 演示自定义 Surface 的像素读写。图标专题入口包括
+[surface_pixels.xl](surface_pixels.xl) 演示 RGBA 读写，[rounded_controls.xl](rounded_controls.xl) 对比按钮和开关的默认外观与圆角设置。图标专题入口包括
 `icon_picker.xl`（分类与格式化）、`icon_memory.xl`（内存 SVG）、
 `icon_custom.xl`（回调期 Painter 自绘）和 `icon_file.xl`（SVG／PNG 文件与批量更新）。
 文件范例附带两份小型 `assets/icon_file.*` 资源；保留 assets 目录，公共窗口助手会

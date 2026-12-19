@@ -1,0 +1,19 @@
+// Update the second pixel and read back both in RGBA order.
+import xui
+
+func main(...) as int
+    auto ui=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+    auto surface=ui.createSurfaceRGBA(2,1,Buffer.fromHex("112233ff000000ff"))
+    auto area=xui.RectI()
+    area.iX=1
+    area.iW=1
+    area.iH=1
+    xui.updateSurfaceRGBA(surface,area,Buffer.fromHex("4488ccff"))
+    auto pixels=Buffer()
+    assert pixels.resize(8)
+    xui.readSurfaceRGBA(surface,pixels)
+    println(pixels.hex())
+    surface.close()
+    ui.close()
+    return 0
+end

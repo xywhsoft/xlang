@@ -3,9 +3,8 @@ from xui import CallbackDocumentFontOutput
 
 auto path = env.get("XUI_RENDERER_FONT")
 assert path != null, "请将 XUI_RENDERER_FONT 设为一个本地 TTF 文件"
-auto proxy = xui.createProxy()
-auto context = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
-auto font = proxy.loadFont(path as string, c_float(16), c_uint(xui.XUI_FONT_FORMAT_TTF))
+auto context = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+auto font = context.loadFont(path as string, c_float(16), c_uint(xui.XUI_FONT_FORMAT_TTF))
 context.setDefaultFont(font)
 
 auto document = xui.createDocument(profile=c_uint(xui.XUI_DOCUMENT_MARKDOWN))
@@ -25,4 +24,3 @@ snapshot.close()
 document.close()
 context.close()
 font.close()
-proxy.close()

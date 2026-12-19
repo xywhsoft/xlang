@@ -1,7 +1,7 @@
 import xui
 from "./_window.xl" import Window
 
-Window.showWithProxy("物品槽自绘与动画层", func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+Window.show("物品槽自绘与动画层", func(xui.Context ui, xui.Widget root)
     auto inventory = ui.inventoryGridNative()
     Window.place(root, inventory, 24, 24, 480, 240)
     inventory.setSlotCount(4)
@@ -14,13 +14,13 @@ Window.showWithProxy("物品槽自绘与动画层", func(xui.Context ui, xui.Wid
 
     inventory.setSlotRenderer(func(xui.CallbackWidget sender, c_int index, xui.CallbackInventorySlot slot, xui.CallbackDrawContext draw, xui.Rect bounds, c_uint state) as c_int
         if index != 0 then return 0 end
-        proxy.fillRect(draw, bounds, c_uint(0x356DB8FF))
+        xui.fillRect(draw, bounds, c_uint(0x356DB8FF))
         return 1
     end)
 
     c_uint tint = c_uint(0xD48231FF)
     inventory.setSlotAnimation(1, func(xui.CallbackWidget sender, c_int index, xui.CallbackInventorySlot slot, xui.CallbackDrawContext draw, xui.Rect bounds, c_uint state, c_uint flags, c_uint color) as c_int
-        proxy.fillRect(draw, bounds, color)
+        xui.fillRect(draw, bounds, color)
         return 0
     end, scale=0.5, tint=tint)
 

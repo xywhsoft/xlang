@@ -1,8 +1,7 @@
 import xui
 
 func main(...) as int
-    auto backend = xui.createProxy()
-    auto context = xui.create(backend,xui.XUI_SYSTEM_FONT_DISABLED)
+    auto context = xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
     auto editor = context.codeEditNative()
     auto document = editor.document()
 
@@ -17,6 +16,5 @@ func main(...) as int
     editor.clearLineChanges()
     assert document.getDirty() != 0
     context.close()
-    backend.close()
     return 0
 end
