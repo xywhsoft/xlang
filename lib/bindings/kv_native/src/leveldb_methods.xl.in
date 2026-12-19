@@ -17,6 +17,32 @@
         return _readValue(_getWith(db, options.nativeHandleFor(db), key))
     end
 
+    func getStatus(bytes key, ReadOptions? options=null) as (Status,bytes?)
+        point db = self.checkedHandle()
+        point read = null
+        if options != null then read = options.nativeHandleFor(db) end
+        auto data, length, error = _dbGetStatus(db, read, key)
+        return _sstReadResult(data, length, error)
+    end
+
+    func putStatus(bytes key, bytes value, WriteOptions? options=null) as Status
+        _NativeWriteOptions? settings = null
+        if options != null then settings = options.nativeHandle() end
+        return _cppStatus(_dbPutStatus(self.checkedHandle(), settings, key, value))
+    end
+
+    func removeStatus(bytes key, WriteOptions? options=null) as Status
+        _NativeWriteOptions? settings = null
+        if options != null then settings = options.nativeHandle() end
+        return _cppStatus(_dbRemoveStatus(self.checkedHandle(), settings, key))
+    end
+
+    func writeStatus(WriteBatch batch, WriteOptions? options=null) as Status
+        _NativeWriteOptions? settings = null
+        if options != null then settings = options.nativeHandle() end
+        return _cppStatus(_dbWriteStatus(self.checkedHandle(), settings, batch.writableHandle()))
+    end
+
     func write(WriteBatch batch)
         _raise(_writeBatch(self.checkedHandle(), batch.writableHandle()))
     end
@@ -54,6 +80,16 @@
 
     func compact(bytes? start = null, bytes? limit = null)
         _compact(self.checkedHandle(), start ?? b"", limit ?? b"", c_int(start != null), c_int(limit != null))
+    end
+
+    func approximateRanges(array<Range> ranges) as array<uint64>
+        array<bytes> starts = []
+        array<bytes> limits = []
+        for item in ranges
+            starts.append(item.start.data())
+            limits.append(item.limit.data())
+        end
+        return self.approximateSizes(starts, limits)
     end
 
     func approximateSizes(array<bytes> starts, array<bytes> limits) as array<uint64>

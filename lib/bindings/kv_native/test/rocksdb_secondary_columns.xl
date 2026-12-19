@@ -1,0 +1,31 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    auto db, source = rocksdb.openColumnFamilies(path, ["default", "accounts"], true, true)
+    source[1].put(b"alice", b"20")
+    db.flushColumns(source)
+    auto settings = rocksdb.Options()
+    settings.setMaxOpenFiles(240)
+    auto reader, families = rocksdb.openSecondaryColumnFamilies(path, path + "-view", settings,
+        ["default", "accounts"], [settings, settings])
+    assert reader.isSecondary() and settings.maxOpenFiles() == 240
+    settings.close()
+    assert (families[1].get(b"alice") ?? b"") == b"20"
+    source[1].put(b"alice", b"17")
+    source[0].put(b"revision", b"2")
+    db.flushColumns(source)
+    reader.catchUp()
+    reader.close()
+    assert (families[1].get(b"alice") ?? b"") == b"17"
+    assert (families[0].get(b"revision") ?? b"") == b"2"
+    for family in families
+        family.close()
+    end
+    for family in source
+        family.close()
+    end
+    db.close()
+    println("RocksDB secondary column families ok")
+end

@@ -7,13 +7,22 @@
 #include <leveldb/dumpfile.h>
 #include <leveldb/env.h>
 #include <leveldb/filter_policy.h>
+#if __has_include(<leveldb/helpers/memenv.h>)
+#include <leveldb/helpers/memenv.h>
+#else
+// The pinned Windows DLL exports this helper but its package omits
+// helpers/memenv/memenv.h. Declaration from the 1.23 source archive.
+namespace leveldb { LEVELDB_EXPORT Env *NewMemEnv(Env *base_env); }
+#endif
 #include <leveldb/table.h>
 #include <leveldb/table_builder.h>
+#include <leveldb/write_batch.h>
 
 #include <algorithm>
 #include <atomic>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <new>
 #include <string>
@@ -23,6 +32,30 @@
 #ifndef _WIN32
 #include <dlfcn.h>
 #endif
+
+// The public C API drops WriteBatch::Iterate's Status and flattens an
+// iterator's Status to a C string. These C handles match db/c.cc in
+// LevelDB 1.23. The staging tool verifies both library builds before use.
+using leveldb::Iterator;
+using leveldb::WriteBatch;
+extern "C" {
+struct leveldb_options_t {
+    leveldb::Options rep;
+};
+struct leveldb_env_t {
+    leveldb::Env *rep;
+    bool is_default;
+};
+struct leveldb_iterator_t {
+    Iterator *rep;
+};
+struct leveldb_writebatch_t {
+    WriteBatch rep;
+};
+}
+static_assert(offsetof(leveldb_env_t, is_default) == sizeof(void *), "Unexpected LevelDB environment ABI");
+static_assert(sizeof(leveldb_iterator_t) == sizeof(void *), "Unexpected LevelDB iterator ABI");
+static_assert(sizeof(WriteBatch) == sizeof(std::string), "Unexpected LevelDB batch ABI");
 
 namespace {
 using leveldb::Slice;
@@ -118,21 +151,26 @@ Status with_path(const char *path, Use use)
     return use(path);
 }
 
+leveldb::Env *selected_env(void *environment)
+{
+    return environment ? static_cast<leveldb_env_t *>(environment)->rep : leveldb::Env::Default();
+}
+
 template <typename Use>
-void *env_path(const char *path, Use use) noexcept
+void *env_path(void *environment, const char *path, Use use) noexcept
 {
     return capture([&] {
         return with_path(path, [&](const char *local) {
-            return use(leveldb::Env::Default(), local);
+            return use(selected_env(environment), local);
         });
     });
 }
 
 using PathOperation = Status (leveldb::Env::*)(const std::string&);
 
-void *env_operation(const char *path, PathOperation operation) noexcept
+void *env_operation(void *environment, const char *path, PathOperation operation) noexcept
 {
-    return env_path(path, [&](leveldb::Env *env, const char *local) {
+    return env_path(environment, path, [&](leveldb::Env *env, const char *local) {
         return (env->*operation)(local);
     });
 }
@@ -168,12 +206,13 @@ Status names_to_utf8(Children& names)
 }
 
 struct Lock {
+    leveldb::Env *environment = nullptr;
     leveldb::FileLock *native = nullptr;
 
     Status unlock()
     {
         if (!native) return Status::OK();
-        Status status = leveldb::Env::Default()->UnlockFile(native);
+        Status status = environment->UnlockFile(native);
         // The pinned Windows and POSIX implementations delete the lock on success.
         if (status.ok()) native = nullptr;
         return status;
@@ -205,7 +244,7 @@ void log_line(leveldb::Logger *logger, const char *format, ...)
 #ifdef _WIN32
 class DumpPath final : public leveldb::EnvWrapper {
 public:
-    explicit DumpPath(const char *path) : EnvWrapper(leveldb::Env::Default()), path_(path) {}
+    DumpPath(leveldb::Env *env, const char *path) : EnvWrapper(env), path_(path) {}
 
     Status NewSequentialFile(const std::string&, leveldb::SequentialFile **file) override
     {
@@ -364,11 +403,31 @@ struct Table {
     }
 };
 
-struct Iterator {
+struct BatchHandler final : WriteBatch::Handler {
+    XlLevelStatusVisitor visitor;
+    void *context;
+    int result = 0;
+
+    BatchHandler(XlLevelStatusVisitor visitor, void *context) : visitor(visitor), context(context) {}
+
+    // Handler has no stop signal. After cancellation the driver can finish
+    // checking its input, but the user callback must not run again.
+    void Put(const Slice& key, const Slice& value) override
+    {
+        if (!result) result = visitor(context, key.data(), key.size(), value.data(), value.size(), 1);
+    }
+
+    void Delete(const Slice& key) override
+    {
+        if (!result) result = visitor(context, key.data(), key.size(), "", 0, 0);
+    }
+};
+
+struct TableIterator {
     std::unique_ptr<leveldb::Iterator> native;
     Table *table = nullptr;
 
-    ~Iterator()
+    ~TableIterator()
     {
         native.reset();
         release(table);
@@ -484,6 +543,38 @@ int submit_work(SubmitWork submit, void *argument, XlLevelBackgroundWork functio
 }
 }
 
+// The xlang object retains immutable bytes. Construct the two borrowed
+// views only during a call, including when both refer to the same storage.
+static Slice bounded_slice(const char *data, size_t size, size_t start, size_t count)
+{
+    if (!data || start > size || count > size - start) return Slice();
+    Slice view(data, start + count);
+    view.remove_prefix(start);
+    return view;
+}
+
+void xl_leveldb_slice_data(const char *data, size_t size, size_t start, size_t count, xbytesview *out)
+{
+    const Slice value = bounded_slice(data, size, start, count);
+    *out = xbytesview{reinterpret_cast<const unsigned char *>(value.data()), value.size()};
+}
+
+int xl_leveldb_slice_at(const char *data, size_t size, size_t start, size_t count, size_t index)
+{
+    const Slice view = bounded_slice(data, size, start, count);
+    return index < view.size() ? static_cast<unsigned char>(view[index]) : -1;
+}
+
+int xl_leveldb_slice_test(const char *data, size_t size, size_t start, size_t count,
+                         const char *other, size_t length, size_t offset, size_t n, int op)
+{
+    const Slice a = bounded_slice(data, size, start, count);
+    const Slice b = bounded_slice(other, length, offset, n);
+    if (op == 1) return a.starts_with(b);
+    if (op == 2) return a == b;
+    return a.compare(b);
+}
+
 int xl_leveldb_status_code(void *status)
 {
     return status ? static_cast<Failure *>(status)->code : ok;
@@ -529,12 +620,60 @@ void xl_leveldb_batch_copy(const leveldb_writebatch_t *source, leveldb_writebatc
     });
 }
 
+size_t xl_leveldb_batch_size(const leveldb_writebatch_t *batch)
+{
+    return batch->rep.ApproximateSize();
+}
+
+void *xl_leveldb_batch_assign(leveldb_writebatch_t *destination, const leveldb_writebatch_t *source)
+{
+    return capture_action([&] { destination->rep = source->rep; });
+}
+
+void xl_leveldb_batch_iterate(const leveldb_writebatch_t *batch, XlLevelStatusVisitor visitor,
+                               void *context, void **error, int *callback_result)
+{
+    *callback_result = 0;
+    *error = capture([&] {
+        BatchHandler handler(visitor, context);
+        Status status = batch->rep.Iterate(&handler);
+        *callback_result = handler.result;
+        return status;
+    });
+}
+
+void *xl_leveldb_iterator_status(const leveldb_iterator_t *iterator)
+{
+    return capture([&] { return iterator->rep->status(); });
+}
+
+// Only replace an unpublished default handle. The C library will later
+// delete both the owned Env and its wrapper when the last dependency drops.
+void *xl_leveldb_env_memory(void *environment)
+{
+    return capture([&] {
+        auto *holder = static_cast<leveldb_env_t *>(environment);
+        if (!holder || !holder->is_default)
+            return Status::InvalidArgument("Expected a fresh default environment");
+        auto *memory = leveldb::NewMemEnv(holder->rep);
+        if (!memory) throw std::bad_alloc();
+        holder->rep = memory;
+        holder->is_default = false;
+        return Status::OK();
+    });
+}
+
 int xl_leveldb_env_exists(const char *path)
+{
+    return xl_leveldb_env_exists_in(nullptr, path);
+}
+
+int xl_leveldb_env_exists_in(void *environment, const char *path)
 {
     bool exists = false;
     try {
         with_path(path, [&](const char *local) {
-            exists = leveldb::Env::Default()->FileExists(local);
+            exists = selected_env(environment)->FileExists(local);
             return Status::OK();
         });
     } catch (...) {
@@ -545,31 +684,62 @@ int xl_leveldb_env_exists(const char *path)
 
 void *xl_leveldb_env_create_dir(const char *path)
 {
-    return env_operation(path, &leveldb::Env::CreateDir);
+    return xl_leveldb_env_create_dir_in(nullptr, path);
+}
+
+void *xl_leveldb_env_create_dir_in(void *environment, const char *path)
+{
+    return env_operation(environment, path, &leveldb::Env::CreateDir);
 }
 
 void *xl_leveldb_env_remove_dir(const char *path)
 {
-    return env_operation(path, &leveldb::Env::RemoveDir);
+    return xl_leveldb_env_remove_dir_in(nullptr, path);
+}
+
+void *xl_leveldb_env_remove_dir_in(void *environment, const char *path)
+{
+    return env_operation(environment, path, &leveldb::Env::RemoveDir);
 }
 
 void *xl_leveldb_env_remove_file(const char *path)
 {
-    return env_operation(path, &leveldb::Env::RemoveFile);
+    return xl_leveldb_env_remove_file_in(nullptr, path);
+}
+
+void *xl_leveldb_env_remove_file_in(void *environment, const char *path)
+{
+    return env_operation(environment, path, &leveldb::Env::RemoveFile);
 }
 
 void *xl_leveldb_env_rename(const char *source, const char *target)
 {
-    return env_path(source, [&](leveldb::Env *env, const char *from) {
-        return with_path(target, [&](const char *to) { return env->RenameFile(from, to); });
+    return xl_leveldb_env_rename_in(nullptr, source, target);
+}
+
+void *xl_leveldb_env_rename_in(void *environment, const char *source, const char *target)
+{
+    return env_path(environment, source, [&](leveldb::Env *env, const char *from) {
+        return with_path(target, [&](const char *to) {
+            // MemEnv removes the target before looking up the source again.
+            // A self-rename would delete the live FileState.
+            if (env != leveldb::Env::Default() && std::strcmp(from, to) == 0)
+                return env->FileExists(from) ? Status::OK() : Status::IOError(from, "File not found");
+            return env->RenameFile(from, to);
+        });
     });
 }
 
 void xl_leveldb_env_children(const char *path, void **result, size_t *count, void **error)
 {
+    xl_leveldb_env_children_in(nullptr, path, result, count, error);
+}
+
+void xl_leveldb_env_children_in(void *environment, const char *path, void **result, size_t *count, void **error)
+{
     *result = nullptr;
     *count = 0;
-    *error = env_path(path, [&](leveldb::Env *env, const char *local) {
+    *error = env_path(environment, path, [&](leveldb::Env *env, const char *local) {
         std::unique_ptr<Children> names(new Children());
         Status status = env->GetChildren(local, names.get());
         if (status.ok()) status = names_to_utf8(*names);
@@ -598,16 +768,26 @@ void xl_leveldb_env_children_drop(void *children) { delete static_cast<Children 
 
 void *xl_leveldb_env_write_file(const char *path, const char *data, size_t size)
 {
-    return env_path(path, [&](leveldb::Env *env, const char *local) {
+    return xl_leveldb_env_write_file_in(nullptr, path, data, size);
+}
+
+void *xl_leveldb_env_write_file_in(void *environment, const char *path, const char *data, size_t size)
+{
+    return env_path(environment, path, [&](leveldb::Env *env, const char *local) {
         return leveldb::WriteStringToFile(env, counted(data, size), local);
     });
 }
 
 void xl_leveldb_env_read_file(const char *path, void **data, size_t *size, void **error)
 {
+    xl_leveldb_env_read_file_in(nullptr, path, data, size, error);
+}
+
+void xl_leveldb_env_read_file_in(void *environment, const char *path, void **data, size_t *size, void **error)
+{
     *data = nullptr;
     *size = 0;
-    *error = env_path(path, [&](leveldb::Env *env, const char *local) {
+    *error = env_path(environment, path, [&](leveldb::Env *env, const char *local) {
         std::string bytes;
         Status status = leveldb::ReadFileToString(env, local, &bytes);
         if (status.ok()) {
@@ -621,9 +801,15 @@ void xl_leveldb_env_read_file(const char *path, void **data, size_t *size, void 
 
 void xl_leveldb_env_lock(const char *path, void **result, void **error)
 {
+    xl_leveldb_env_lock_in(nullptr, path, result, error);
+}
+
+void xl_leveldb_env_lock_in(void *environment, const char *path, void **result, void **error)
+{
     *result = nullptr;
-    *error = env_path(path, [&](leveldb::Env *env, const char *local) {
+    *error = env_path(environment, path, [&](leveldb::Env *env, const char *local) {
         std::unique_ptr<Lock> holder(new Lock());
+        holder->environment = env;
         Status status = env->LockFile(local, &holder->native);
         if (status.ok()) *result = holder.release();
         return status;
@@ -639,8 +825,13 @@ void xl_leveldb_env_lock_drop(void *lock) { delete static_cast<Lock *>(lock); }
 
 void xl_leveldb_env_logger(const char *path, void **result, void **error)
 {
+    xl_leveldb_env_logger_in(nullptr, path, result, error);
+}
+
+void xl_leveldb_env_logger_in(void *environment, const char *path, void **result, void **error)
+{
     *result = nullptr;
-    *error = env_path(path, [&](leveldb::Env *env, const char *local) {
+    *error = env_path(environment, path, [&](leveldb::Env *env, const char *local) {
         leveldb::Logger *logger = nullptr;
         Status status = env->NewLogger(local, &logger);
         if (status.ok()) *result = logger;
@@ -667,11 +858,16 @@ void xl_leveldb_env_sleep(int microseconds)
 
 void xl_leveldb_env_test_directory(void **data, size_t *size, void **error)
 {
+    xl_leveldb_env_test_directory_in(nullptr, data, size, error);
+}
+
+void xl_leveldb_env_test_directory_in(void *environment, void **data, size_t *size, void **error)
+{
     *data = nullptr;
     *size = 0;
     *error = capture([&] {
         std::string directory;
-        Status status = leveldb::Env::Default()->GetTestDirectory(&directory);
+        Status status = selected_env(environment)->GetTestDirectory(&directory);
 #ifdef _WIN32
         if (status.ok()) status = filename_to_utf8(directory, file_code_page());
 #endif
@@ -698,11 +894,16 @@ int xl_leveldb_env_start_thread(void *argument, XlLevelBackgroundWork function, 
 
 void xl_leveldb_sst_sequential(const char *path, void **result, void **error)
 {
+    xl_leveldb_sst_sequential_in(nullptr, path, result, error);
+}
+
+void xl_leveldb_sst_sequential_in(void *environment, const char *path, void **result, void **error)
+{
     *result = nullptr;
     *error = capture([&] {
         return with_path(path, [&](const char *local) {
             leveldb::SequentialFile *file = nullptr;
-            Status status = leveldb::Env::Default()->NewSequentialFile(local, &file);
+            Status status = selected_env(environment)->NewSequentialFile(local, &file);
             if (status.ok()) *result = file;
             return status;
         });
@@ -711,12 +912,17 @@ void xl_leveldb_sst_sequential(const char *path, void **result, void **error)
 
 void xl_leveldb_sst_random(const char *path, void **result, void **error)
 {
+    xl_leveldb_sst_random_in(nullptr, path, result, error);
+}
+
+void xl_leveldb_sst_random_in(void *environment, const char *path, void **result, void **error)
+{
     *result = nullptr;
     *error = capture([&] {
         return with_path(path, [&](const char *local) {
             std::unique_ptr<RandomFile> holder(new RandomFile());
             leveldb::RandomAccessFile *file = nullptr;
-            Status status = leveldb::Env::Default()->NewRandomAccessFile(local, &file);
+            Status status = selected_env(environment)->NewRandomAccessFile(local, &file);
             holder->file.reset(file);
             if (status.ok()) *result = holder.release();
             return status;
@@ -726,11 +932,16 @@ void xl_leveldb_sst_random(const char *path, void **result, void **error)
 
 void xl_leveldb_sst_writable(const char *path, int append, void **result, void **error)
 {
+    xl_leveldb_sst_writable_in(nullptr, path, append, result, error);
+}
+
+void xl_leveldb_sst_writable_in(void *environment, const char *path, int append, void **result, void **error)
+{
     *result = nullptr;
     *error = capture([&] {
         return with_path(path, [&](const char *local) {
             std::unique_ptr<WritableFile> holder(new WritableFile());
-            auto *env = leveldb::Env::Default();
+            auto *env = selected_env(environment);
             leveldb::WritableFile *file = nullptr;
             Status status = append ? env->NewAppendableFile(local, &file) : env->NewWritableFile(local, &file);
             holder->file.reset(file);
@@ -807,15 +1018,25 @@ void *xl_leveldb_sst_writable_close(void *handle)
 
 void xl_leveldb_sst_file_size(const char *path, uint64_t *size, void **error)
 {
+    xl_leveldb_sst_file_size_in(nullptr, path, size, error);
+}
+
+void xl_leveldb_sst_file_size_in(void *environment, const char *path, uint64_t *size, void **error)
+{
     *size = 0;
     *error = capture([&] {
         return with_path(path, [&](const char *local) {
-            return leveldb::Env::Default()->GetFileSize(local, size);
+            return selected_env(environment)->GetFileSize(local, size);
         });
     });
 }
 
 void *xl_leveldb_sst_dump(const char *path, void *handle)
+{
+    return xl_leveldb_sst_dump_in(nullptr, path, handle);
+}
+
+void *xl_leveldb_sst_dump_in(void *environment, const char *path, void *handle)
 {
     return capture([&] {
         auto *writer = static_cast<WritableFile *>(handle);
@@ -827,10 +1048,10 @@ void *xl_leveldb_sst_dump(const char *path, void *handle)
             // Use the unmodified native path for I/O, including extended paths.
             std::string name(path);
             std::replace(name.begin(), name.end(), '\\', '/');
-            DumpPath env(local);
+            DumpPath env(selected_env(environment), local);
             return leveldb::DumpFile(&env, name, writer->file.get());
 #else
-            return leveldb::DumpFile(leveldb::Env::Default(), local, writer->file.get());
+            return leveldb::DumpFile(selected_env(environment), local, writer->file.get());
 #endif
         });
     });
@@ -1003,7 +1224,7 @@ void xl_leveldb_sst_iterator(void *handle, int verify, int fill_cache, void **re
         leveldb::ReadOptions options;
         options.verify_checksums = verify != 0;
         options.fill_cache = fill_cache != 0;
-        std::unique_ptr<Iterator> iterator(new Iterator());
+        std::unique_ptr<TableIterator> iterator(new TableIterator());
         iterator->native.reset(table->native->NewIterator(options));
         iterator->table = table;
         retain(table);
@@ -1016,7 +1237,7 @@ void xl_leveldb_iterator_new_empty(void **result, void **error)
 {
     *result = nullptr;
     *error = capture_action([&] {
-        std::unique_ptr<Iterator> iterator(new Iterator());
+        std::unique_ptr<TableIterator> iterator(new TableIterator());
         iterator->native.reset(leveldb::NewEmptyIterator());
         *result = iterator.release();
     });
@@ -1027,7 +1248,7 @@ void xl_leveldb_iterator_new_error(int code, const char *first, size_t size1,
 {
     *result = nullptr;
     *error = capture_action([&] {
-        std::unique_ptr<Iterator> iterator(new Iterator());
+        std::unique_ptr<TableIterator> iterator(new TableIterator());
         const Status status = make_status(code, counted(first, size1), counted(second, size2));
         iterator->native.reset(leveldb::NewErrorIterator(status));
         *result = iterator.release();
@@ -1043,7 +1264,7 @@ int xl_leveldb_iterator_register_cleanup(void *iterator, void *first, void *seco
     try {
         std::unique_ptr<IteratorCleanup> cleanup(new IteratorCleanup(callback, first, second, context));
         if (!cleanup->owner.hold(*owner)) return native_failure;
-        static_cast<Iterator *>(iterator)->native->RegisterCleanup(IteratorCleanup::run, cleanup.get(), nullptr);
+        static_cast<TableIterator *>(iterator)->native->RegisterCleanup(IteratorCleanup::run, cleanup.get(), nullptr);
         cleanup.release();
         return ok;
     } catch (const std::bad_alloc&) {
@@ -1053,41 +1274,44 @@ int xl_leveldb_iterator_register_cleanup(void *iterator, void *first, void *seco
     }
 }
 
-void xl_leveldb_sst_iterator_drop(void *iterator) { delete static_cast<Iterator *>(iterator); }
-int xl_leveldb_sst_iterator_valid(void *iterator) { return static_cast<Iterator *>(iterator)->native->Valid(); }
+void xl_leveldb_sst_iterator_drop(void *iterator) { delete static_cast<TableIterator *>(iterator); }
+int xl_leveldb_sst_iterator_valid(void *iterator) { return static_cast<TableIterator *>(iterator)->native->Valid(); }
 void *xl_leveldb_sst_iterator_first(void *iterator)
 {
-    return capture_action([&] { static_cast<Iterator *>(iterator)->native->SeekToFirst(); });
+    return capture_action([&] { static_cast<TableIterator *>(iterator)->native->SeekToFirst(); });
 }
 void *xl_leveldb_sst_iterator_last(void *iterator)
 {
-    return capture_action([&] { static_cast<Iterator *>(iterator)->native->SeekToLast(); });
+    return capture_action([&] { static_cast<TableIterator *>(iterator)->native->SeekToLast(); });
 }
 void *xl_leveldb_sst_iterator_seek(void *iterator, const char *key, size_t size)
 {
-    return capture_action([&] { static_cast<Iterator *>(iterator)->native->Seek(counted(key, size)); });
+    return capture_action([&] { static_cast<TableIterator *>(iterator)->native->Seek(counted(key, size)); });
 }
 void *xl_leveldb_sst_iterator_next(void *iterator)
 {
-    return capture_action([&] { static_cast<Iterator *>(iterator)->native->Next(); });
+    return capture_action([&] { static_cast<TableIterator *>(iterator)->native->Next(); });
 }
 void *xl_leveldb_sst_iterator_prev(void *iterator)
 {
-    return capture_action([&] { static_cast<Iterator *>(iterator)->native->Prev(); });
+    return capture_action([&] { static_cast<TableIterator *>(iterator)->native->Prev(); });
 }
 void xl_leveldb_sst_iterator_key(void *iterator, void **data, size_t *size)
 {
-    const Slice key = static_cast<Iterator *>(iterator)->native->key();
+    const Slice key = static_cast<TableIterator *>(iterator)->native->key();
     *size = key.size();
     *data = copy_bytes(key);
 }
 void xl_leveldb_sst_iterator_value(void *iterator, void **data, size_t *size)
 {
-    const Slice value = static_cast<Iterator *>(iterator)->native->value();
+    const Slice value = static_cast<TableIterator *>(iterator)->native->value();
     *size = value.size();
     *data = copy_bytes(value);
 }
 void *xl_leveldb_sst_iterator_status(void *iterator)
 {
-    return capture([&] { return static_cast<Iterator *>(iterator)->native->status(); });
+    return capture([&] { return static_cast<TableIterator *>(iterator)->native->status(); });
 }
+
+#include "leveldb_cache.inc"
+#include "leveldb_policy.inc"

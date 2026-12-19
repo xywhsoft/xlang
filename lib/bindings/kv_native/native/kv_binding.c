@@ -38,6 +38,8 @@ typedef struct {
     struct XlRocksTransaction *prepared;
     atomic_bool prepared_lock;
     int uint64_add;
+    int secondary;
+    int with_ttl;
     rocksdb_options_t *column_options;
     void *environment;
 #else
@@ -83,10 +85,19 @@ static XlKvPath prepare_path(const char *path, XlKvStatus *status)
     return result;
 }
 
-static void finish_path(XlKvPath path, XlKvStatus *status)
+static void release_path(XlKvPath path)
 {
 #ifdef _WIN32
     free(path.local_path);
+#else
+    (void)path;
+#endif
+}
+
+static void finish_path(XlKvPath path, XlKvStatus *status)
+{
+    release_path(path);
+#ifdef _WIN32
     if (status->error && path.code_page != CP_UTF8) {
         status->error_utf8 = convert_text(status->error, path.code_page, CP_UTF8);
         if (!status->error_utf8) status->binding_error = "Unable to decode the database error";
@@ -288,6 +299,7 @@ void XL_KV(free_text)(void *data)
 #ifdef XL_KV_ROCKSDB
 #include "rocksdb_columns.inc"
 #include "rocksdb_recovery.inc"
+#include "rocksdb_wal.inc"
 #include "rocksdb_files.inc"
 #include "rocksdb_transactions.inc"
 #include "rocksdb_reads.inc"

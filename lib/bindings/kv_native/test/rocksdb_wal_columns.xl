@@ -1,0 +1,33 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database" end
+    auto db, families = rocksdb.openColumnFamilies(path, ["default", "users"], true, true)
+    auto batch = rocksdb.WriteBatch()
+    batch.put(b"last", b"23")
+    batch.put(b"23", b"Lin", families[1])
+    db.write(batch)
+    auto stream = db.updatesSince(uint64(1))
+    auto record = stream.read()
+    if record == null then throw RuntimeError "Missing column WAL record" end
+    stream.close()
+    assert record.count == 2
+    bool missing = false
+    try
+        record.batch()
+    catch ValueError error
+        missing = true
+    end
+    assert missing
+    auto restored = record.batch(families)
+    db.write(restored)
+    assert (families[1].get(b"23") ?? b"") == b"Lin"
+    restored.close()
+    batch.close()
+    for family in families
+        family.close()
+    end
+    db.close()
+    println("RocksDB WAL column mapping ok")
+end

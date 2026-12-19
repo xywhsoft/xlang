@@ -1,0 +1,86 @@
+extern "xl_rocksdb_identity" @header("rocksdb_recovery_abi.h") @no_raise @c_outputs(1,2) func _identity(point db) as (point,c_size)
+extern "xl_rocksdb_wal_open" @header("rocksdb_recovery_abi.h") @no_raise @c_outputs(2,3) func _walOpen(point db, uint64 sequence) as (point,point)
+extern "xl_rocksdb_wal_close" @header("rocksdb_recovery_abi.h") @no_raise func _walClose(point cursor)
+extern "xl_rocksdb_wal_read" @header("rocksdb_recovery_abi.h") @no_raise @c_outputs(1,2,3,4) func _walRead(point cursor) as (point,uint64,c_int,point)
+extern "xl_rocksdb_wal_data" @header("rocksdb_recovery_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _walData(point batch) as bytes
+extern "xl_rocksdb_wal_release" @header("rocksdb_recovery_abi.h") @no_raise func _walRelease(point batch)
+extern "xl_rocksdb_hold_files" @header("rocksdb_recovery_abi.h") @no_raise func _holdFiles(point db) as point
+extern "xl_rocksdb_release_files" @header("rocksdb_recovery_abi.h") @no_raise func _releaseFiles(point db) as point
+
+export class WalRecord
+    uint64 sequence
+    int count
+    bytes data
+
+    func batch(array<ColumnFamily>? families = null) as WriteBatch
+        return WriteBatch.fromData(self.data, families)
+    end
+end
+
+export class WalIterator
+    private point native
+
+    private create()
+        self.native = null
+    end
+
+    static func _create(point database, uint64 sequence) as WalIterator
+        auto result = WalIterator()
+        auto cursor, failure = _walOpen(database, sequence)
+        _checkRocks(failure)
+        result.native = cursor
+        return result
+    end
+
+    destroy()
+        _walClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _walClose(old)
+    end
+
+    func read() as WalRecord?
+        if self.native == null then throw RuntimeError "RocksDB WAL iterator is closed" end
+        auto batch, sequence, count, failure = _walRead(self.native)
+        _checkRocks(failure)
+        if batch == null then return null end
+        try
+            auto record = WalRecord()
+            record.sequence = sequence
+            record.count = int(count)
+            record.data = _walData(batch)
+            return record
+        finally
+            _walRelease(batch)
+        end
+    end
+end
+
+// Keep old database files available while creating a backup or reading the WAL.
+export class FileDeletionGuard
+    private point database
+
+    private create()
+        self.database = null
+    end
+
+    static func _create(point database) as FileDeletionGuard
+        auto guard = FileDeletionGuard()
+        _checkRocks(_holdFiles(database))
+        guard.database = database
+        return guard
+    end
+
+    destroy()
+        _rocksStatusDispose(_releaseFiles(self.database))
+    end
+
+    func close()
+        point db = self.database
+        self.database = null
+        _checkRocks(_releaseFiles(db))
+    end
+end

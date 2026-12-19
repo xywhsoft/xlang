@@ -26,6 +26,18 @@ static void retain_dependency(XlLevelDependency *resource)
     if (resource) atomic_fetch_add_explicit(&resource->references, 1, memory_order_relaxed);
 }
 
+void *xl_leveldb_dependency_retain(void *handle)
+{
+    retain_dependency(handle);
+    return handle;
+}
+
+void *xl_leveldb_dependency_native(void *handle)
+{
+    XlLevelDependency *dependency = handle;
+    return dependency ? dependency->native : NULL;
+}
+
 void xl_leveldb_dependency_release(void *handle)
 {
     XlLevelDependency *resource = handle;
@@ -124,6 +136,17 @@ void *xl_leveldb_bloom_filter(int bits_per_key)
     return filter ? own_dependency(filter, leveldb_filterpolicy_create_bloom(bits_per_key)) : NULL;
 }
 
+static void keep_builtin(void *unused)
+{
+    (void)unused;
+}
+
+/* A null native comparator denotes the SDK singleton, never a null DB option. */
+void *xl_leveldb_bytewise(void)
+{
+    return create_dependency(keep_builtin);
+}
+
 static void destroy_comparator(void *comparator)
 {
     leveldb_comparator_destroy(comparator);
@@ -195,7 +218,9 @@ void xl_leveldb_options_comparator(void *handle, void *resource)
     XlLevelOpenOptions *options = handle;
     XlLevelDependency *comparator = resource;
     retain_dependency(comparator);
-    leveldb_options_set_comparator(options->native, comparator->native);
+    /* The C++ bridge installs the singleton before releasing the previous
+     * dependency. C's leveldb_options_set_comparator cannot restore it. */
+    if (comparator->native) leveldb_options_set_comparator(options->native, comparator->native);
     replace_dependency(&options->dependencies.items[XL_LEVEL_COMPARATOR], comparator);
 }
 

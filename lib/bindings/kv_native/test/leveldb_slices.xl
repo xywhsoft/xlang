@@ -1,0 +1,64 @@
+import leveldb
+
+func main(...)
+    auto raw = leveldb.Slice(b"\x80key\0\xff\x01")
+    assert raw.at(0) == 128 and raw.at(5) == 255
+    auto head = raw.view(1, 4)
+    auto other = raw.view(1)
+    auto interval = leveldb.Range.fromSlices(head, other)
+    bytes saved = head.data()
+    assert other.startsWith(head) and not head.startsWith(other)
+    assert head.compare(other) < 0 and other.compare(head) > 0
+    assert head.view(1, 2).equals(leveldb.Slice(b"ey"))
+    assert head.view(4).data() == b"" and raw.view(7).empty()
+    other.removePrefix(4)
+    head.clear()
+    raw.clear()
+    assert head.empty() and other.at(1) == 1
+    assert other.compare(leveldb.Slice(b"\x7f")) > 0
+    assert saved == b"key\0" and interval.start.data() == saved
+    assert interval.limit.data() == b"key\0\xff\x01"
+    assert interval.start.startsWith(leveldb.Slice())
+    int errors = 0
+    try
+        other.removePrefix(3)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        other.at(-1)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        other.view(1, 9223372036854775807)
+    catch ValueError error
+        errors += 1
+    end
+    try
+        raw.at(0)
+    catch ValueError error
+        errors += 1
+    end
+    assert errors == 4 and other.size() == 2 and other.data() == b"\xff\x01"
+    other.removePrefix(2)
+    assert other.empty() and other.data() == b""
+    auto status = leveldb.makeStatus(leveldb.STATUS_IO_ERROR, b"file\0id", b"read")
+    auto duplicate = status.copy()
+    status.detail = b"changed"
+    assert duplicate.isIOError() and duplicate.detail == b"IO error: file\0id: read"
+    assert leveldb.Status().ok()
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = leveldb.open(path)
+    db.put(interval.start.data(), interval.limit.data())
+    assert (db.get(saved) ?? b"") == b"key\0\xff\x01"
+    db.compact()
+    assert db.approximateRanges([]).length == 0
+    auto tail = leveldb.Range(b"z", b"zz")
+    auto grouped = db.approximateRanges([interval, tail])
+    auto paired = db.approximateSizes([saved, b"z"], [interval.limit.data(), b"zz"])
+    assert grouped.length == 2 and grouped[0] == paired[0] and grouped[1] == paired[1]
+    db.close()
+    println("leveldb key slices ok")
+end

@@ -2,6 +2,13 @@ extern "xl_rocksdb_option_parse" @header("rocksdb_configuration_abi.h") @no_rais
 extern "xl_rocksdb_option_stats" @header("rocksdb_configuration_abi.h") @no_raise func _optionStats(_OptionsNative settings) as point
 extern "xl_rocksdb_option_multipliers" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_input(1,0,"const int*","value") func _optionMultipliers(_OptionsNative settings, array<c_int> values, int count)
 extern "xl_rocksdb_option_prefix" @header("rocksdb_configuration_abi.h") @no_raise func _optionPrefix(_OptionsNative settings, c_int identity, c_size length) as c_int
+extern "xl_rocksdb_ttl_columns" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(4,4,2,"int",6) @c_array_input(4,0,"const char* const*","c_string") @c_array_input(4,1,"const int*","value") func _ttlColumns(string path, _OptionsNative settings, point list, c_int sync, array<string> names, array<c_int> ttls, int count) as point
+extern "xl_rocksdb_uses_ttl" @header("rocksdb_configuration_abi.h") @no_raise func _usesTtl(point db) as c_int
+extern "xl_rocksdb_family_create_ttl" @header("rocksdb_configuration_abi.h") @no_raise @c_outputs(4,5) func _familyCreateTtl(point db, string name, _OptionsNative settings, c_int ttl) as (point,point)
+extern "xl_rocksdb_secondary" @header("rocksdb_configuration_abi.h") @no_raise func _secondary(string path, string secondaryPath, _OptionsNative settings) as point
+extern "xl_rocksdb_secondary_columns" @header("rocksdb_configuration_abi.h") @no_raise @c_array_group(4,4,1,"int",5) @c_array_input(4,0,"const char* const*","c_string") func _secondaryColumns(string path, string secondaryPath, _OptionsNative settings, point list, array<string> names, int count) as point
+extern "xl_rocksdb_is_secondary" @header("rocksdb_configuration_abi.h") @no_raise func _isSecondary(point db) as c_int
+extern "xl_rocksdb_catch_up" @header("rocksdb_configuration_abi.h") @no_raise func _catchUp(point db) as point
 extern "xl_rocksdb_with_options" @header("rocksdb_configuration_abi.h") @no_raise func _withOptions(string path, _OptionsNative settings, c_int sync, c_int readOnly, c_int rejectWal, c_int withTtl, c_int ttl) as point
 extern "xl_rocksdb_descriptors_create" @header("rocksdb_configuration_abi.h") @no_raise func _descriptorsCreate(c_int count) as point
 extern "xl_rocksdb_descriptors_set" @header("rocksdb_configuration_abi.h") @no_raise func _descriptorsSet(point list, c_int index, _OptionsNative settings)
@@ -49,9 +56,48 @@ export func openWithTtl(string path, Options options, c_int seconds, bool syncWr
     return _ConfiguredDatabase(path, options, syncWrite, false, false, true, seconds)
 end
 
+func _checkSecondaryPath(string path, string secondaryPath)
+    _checkPath(secondaryPath)
+    if secondaryPath == path then throw ValueError "Use a separate log directory for a RocksDB secondary" end
+end
+
+class _SecondaryDatabase extends Database
+    create(string path, string secondaryPath, Options options)
+        base()
+        _checkPath(path)
+        _checkSecondaryPath(path, secondaryPath)
+        point db = _openedDatabase(_secondary(path, secondaryPath, options._handle()))
+        self.adoptColumns(db)
+        options._keepDatabaseEnvironment(db)
+    end
+end
+
+export func openSecondary(string path, string secondaryPath, Options? options = null) as Database
+    if options == null then return _SecondaryDatabase(path, secondaryPath, Options()) end
+    return _SecondaryDatabase(path, secondaryPath, options)
+end
+
+export func openColumnFamiliesWithTtl(string path, Options options, array<string> names, array<c_int> seconds,
+    array<Options>? familyOptions = null, bool syncWrite = false) as (Database,array<ColumnFamily>)
+    if seconds.length != names.length then throw ValueError "One TTL per RocksDB column family is required" end
+    return _openDescriptors(path, options, names, familyOptions, syncWrite, false, false, null, seconds)
+end
+
+export func openSecondaryColumnFamilies(string path, string secondaryPath, Options options, array<string> names,
+    array<Options>? familyOptions = null) as (Database,array<ColumnFamily>)
+    _checkSecondaryPath(path, secondaryPath)
+    return _openDescriptors(path, options, names, familyOptions, false, true, false, secondaryPath)
+end
+
 export func openColumnFamiliesWith(string path, Options options, array<string> names,
     array<Options>? familyOptions = null, bool syncWrite = false, bool readOnly = false,
     bool rejectWal = false) as (Database,array<ColumnFamily>)
+    return _openDescriptors(path, options, names, familyOptions, syncWrite, readOnly, rejectWal, null)
+end
+
+func _openDescriptors(string path, Options options, array<string> names,
+    array<Options>? familyOptions, bool syncWrite, bool readOnly, bool rejectWal,
+    string? secondaryPath, array<c_int>? ttls = null) as (Database,array<ColumnFamily>)
     _checkPath(path)
     int count = names.length
     if count < 1 or count > 2147483647 then throw ValueError "Invalid RocksDB column family count" end
@@ -68,8 +114,15 @@ export func openColumnFamiliesWith(string path, Options options, array<string> n
                 _descriptorsSet(list, c_int(i), familyOptions[i]._handle())
             end
         end
-        point operation = _descriptorsOpen(path, options._handle(), list, c_int(syncWrite), c_int(readOnly),
-            c_int(rejectWal), names, count)
+        point operation = null
+        if ttls != null then
+            operation = _ttlColumns(path, options._handle(), list, c_int(syncWrite), names, ttls, count)
+        elseif secondaryPath == null then
+            operation = _descriptorsOpen(path, options._handle(), list, c_int(syncWrite), c_int(readOnly),
+                c_int(rejectWal), names, count)
+        else
+            operation = _secondaryColumns(path, secondaryPath, options._handle(), list, names, count)
+        end
         options._keepColumnEnvironment(operation)
         return _takeColumns(operation, names)
     finally

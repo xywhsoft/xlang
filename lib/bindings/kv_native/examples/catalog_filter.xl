@@ -1,0 +1,24 @@
+import leveldb
+
+// A Bloom filter can skip negative probes. A possible match still needs a read.
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = leveldb.open(path)
+    array<bytes> products = [b"P110", b"P120", b"P130"]
+    for key in products
+        db.put(key, b"available")
+    end
+    auto policy = leveldb.FilterPolicy(12)
+    bytes filter = policy.createFilter(products)
+    int found = 0
+    array<bytes> requested = [b"P110", b"P115", b"P130"]
+    for key in requested
+        if policy.keyMayMatch(key, filter) and db.get(key) != null then found += 1 end
+    end
+    policy.close()
+    db.close()
+    assert found == 2
+    println("leveldb catalog filter ok")
+    return 0
+end

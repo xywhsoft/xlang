@@ -17,6 +17,20 @@
   or database with calls that use that same object. Coordinate mutation of a shared
   write batch or iterator with other calls on it.
 
+`WriteBatch.assign(source)` replaces the contents without invalidating an outstanding
+native handle. `approximateSize()` reports LevelDB's encoded size, including its
+header. The count helps choose a flush threshold in [the batch example](examples/batch_budget.xl).
+It does not predict disk usage. `visitStatus(visitor)` returns both the native
+`Status` and the first nonzero visitor result. A nonzero result suppresses later
+visitor calls. LevelDB can still check the remaining records. Exceptions propagate
+after the synchronous visit. Do not retain the borrowed slices beyond the call.
+
+`Iterator.status()` preserves the driver's status category and counted message.
+An exhausted iterator can have an OK status. The native batch, iterator, environment, option,
+comparator and filter methods use the C handle definitions from LevelDB 1.23 `db/c.cc`. Keep the staged engine,
+C++ runtime and bridge together. Revalidate the handle ABI and update the library
+hashes in the staging tool before changing the engine build.
+
 Run `xl run examples/snapshot.xl` with `XLANG_KV_PATH` set to a fresh directory,
 as for the basic example. It verifies that a snapshot and its iterator still see
 the original bytes after a batch replaces the current value. The example prints
@@ -86,6 +100,86 @@ the database and prints `leveldb dependencies ok`. Use
 to build the matched C++ test provider and verify callback delivery and final
 release in JIT and standalone AOT.
 
+## Key order and filter policies
+
+- `Comparator()` selects the SDK bytewise order. Its `name()`, `compare(a,b)`,
+  `shortestSeparator(start,limit)` and `shortSuccessor(key)` handle binary
+  keys. The shortening methods return independent bytes. Custom comparators
+  created through the LevelDB C API leave the key unchanged in these two
+  methods. Use `options.setComparator(leveldb.Comparator())` to restore the
+  default for future opens. Reopen existing databases with their original order.
+- `FilterPolicy(bitsPerKey).createFilter(keys, prefix=b"")` appends encoded
+  bytes to the optional prefix. Give `keyMayMatch` the filter portion without
+  the prefix. A negative result rules out a key in that exact key set. A
+  positive result requires a database check. Rebuild after inserting keys.
+  Native providers expose the same methods and `name()`. The C provider
+  adapter in 1.23 needs at least one key. The built-in Bloom filter accepts
+  an empty array.
+- `OpenOptions.settings()` returns a snapshot of numeric options including
+  the compression mode and boolean fields encoded as C integers.
+  `setReuseLogs(true)` asks the SDK to reuse logs when opening an existing
+  database. Whether it reuses a particular file depends on recovery and the
+  environment's append support.
+
+Set `XLANG_KV_PATH` to a fresh directory and run
+`xl run examples/catalog_filter.xl` to check product codes against a small
+catalog. The differential test in `test/leveldb_policies.cc` compares key
+shortening and Bloom filter bytes against the pinned C++ library.
+
+## Binary keys and ranges
+
+[Scan tenant keys](examples/tenant_keys.xl) seeks to a bytewise prefix,
+checks the prefix on each key and estimates the space used by that interval.
+Set XLANG_KV_SHOW_ESTIMATE=1 to print the optional disk estimate.
+
+- `Slice(value)` retains the full byte string, including zero bytes.
+  `view(start=0, length=-1)` shares the storage with its own cursor.
+  Use `view()` when you need an independent position. Assigning an xlang
+  object variable to another variable shares the cursor.
+- `removePrefix(n)` advances the cursor. `clear()` releases the reference.
+  `size()` and `empty()` report the remaining span. `at(index)` returns
+  an unsigned byte as an integer. Invalid bounds raise `ValueError`.
+- `equals`, `startsWith` and `compare` use the SDK's byte order, even if the
+  database has a custom comparator. Check the sign of the comparison.
+  `data()` copies the current span to independent bytes.
+- `Range(start, limit)` takes bytes. `Range.fromSlices(start, limit)` keeps
+  independent views. Pass an array of ranges to `Database.approximateRanges`.
+  Intervals include the start and exclude the limit, using the database's
+  order. Results are approximate disk usage. Small intervals may report zero.
+- `Status()` creates an OK snapshot. Use `makeStatus` for native formatting
+  and `copy()` to keep a separate copy of the category and byte message.
+
+## General-purpose LRU cache
+
+Use `LruCache(capacity)` for application bytes. Keep using `Cache(capacity)`
+with database open options. LevelDB owns the block pointers in that cache.
+Application data lives in a separate native LRU so arbitrary binary keys can
+never collide with the database's block keys.
+
+- `insert(key, value, charge, deleter=null)` copies the bytes and returns a
+  pinned `CacheEntry`. The caller chooses the charge units. The pinned 1.23
+  implementation divides capacity among shards. A capacity of zero keeps
+  inserted values accessible only through the returned handles.
+- `lookup(key)` returns another pin or `null`. Each pin can read an independent
+  copy through `value()` until `close()`. Replacement and `erase(key)` remove
+  the old mapping while existing pins still read the old bytes. `prune()`
+  removes unpinned entries. `totalCharge()` reports the native cache estimate.
+  `newId()` allocates an ID for a client sharing this cache.
+- Closing the cache rejects new operations. Outstanding pins retain the
+  native cache until the final pin closes. Closing a pin twice is safe.
+- The optional deletion callback receives two borrowed `BatchSlice` values.
+  Save `.copy` inside the callback to keep either one. The binding defers
+  callbacks until LevelDB releases its shard locks, so handlers can reenter
+  the cache. A callback exception during replacement propagates after the
+  mapping has changed. Keep handlers nonthrowing during destruction.
+  Explicitly release pins and close the cache if handlers capture the cache.
+  Synchronize closing with other callers using the same wrapper.
+
+Set `XLANG_KV_PATH` to a fresh directory and run `xl run examples/response_cache.xl`
+to refresh a stored response while a reader still uses the previous version. The native fixture `test/leveldb_cache.cc`
+compares charges, lookup hits and deletion counts with a second native cache
+for capacities 0, 1, 128 and 65536.
+
 ## Standalone tables and files
 
 The LevelDB stage command accepts the matching SDK include directory with its
@@ -118,6 +212,33 @@ library. The pinned Windows build compiles this module for UCRT.
 Run `xl run examples/table.xl` with `XLANG_KV_PATH` set to a fresh
 directory to write a table and read it back. The example prints
 `leveldb table ok`. It creates files only inside that directory.
+
+## In-memory databases
+
+`Environment(memory=true)` owns a new LevelDB 1.23 `NewMemEnv` instance.
+Call `options.setEnvironment(memory)` before opening a database. Reusing that
+environment preserves files across database reopens. Each new environment
+has an independent file map. The last dependent handle releases it. Options
+and databases keep their own references, and a file lock keeps its issuing
+environment available for unlock.
+
+The same selection applies to `readFile`, `writeFile`, `fileSize`, `children`,
+`dumpFile`, file factories, loggers and locks. Direct file constructors can
+also take `environment=memory`. Readers retain the file contents after
+removal. Use forward slashes between logical path components when enumerating
+children. On Windows, the binding uses the same file code page conversion as
+database paths. Renaming a memory file onto itself preserves the existing file
+and returns an I/O error if the source is missing.
+
+The SDK's memory backend treats directory creation and removal as no-ops.
+File locks do not enforce exclusivity, the logger discards messages and
+`sync()` does not persist bytes to disk. Clocks and background tasks use the
+default environment. Keep one database open per logical path at a time.
+The memory environment is intended for testing or temporary work.
+
+Set `XLANG_KV_PATH` to a fresh database directory and run
+`xl run examples/preview.xl` to try a change against a separate memory copy
+of a stored value. The example checks that the disk value is unchanged.
 
 ## Default environment
 

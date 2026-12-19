@@ -282,7 +282,7 @@ def main():
         subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                         '-DXL_KV_ROCKSDB', *flags, '-I', str(NATIVE), '-isystem', str(pkg / 'include'),
                         '-isystem', str(cli.parent / 'include'), str(probe), str(library),
-                        *([] if windows else ['-lstdc++']), '-o', str(bridge)],
+                        *([str(native / 'libstdc++-6.dll')] if windows else ['-lstdc++']), '-o', str(bridge)],
                        check=True, timeout=args.timeout)
         metadata['native']['sha256'] = digest(bridge)
         manifest.write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8', newline='\n')

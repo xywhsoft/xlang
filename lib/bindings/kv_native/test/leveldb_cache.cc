@@ -1,0 +1,107 @@
+// Build this fixture against the same runtime as the bundled LevelDB.
+#include "../native/leveldb_sst.cc"
+
+#include <cassert>
+#include <cstdio>
+
+struct RetireProbe {
+    mutable int held = 0;
+    int calls = 0;
+    bool accept = true;
+    void *cache = nullptr;
+};
+
+static bool acquire(const void *ptr)
+{
+    auto *probe = static_cast<const RetireProbe *>(ptr);
+    if (!probe->accept) return false;
+    ++probe->held;
+    return true;
+}
+
+static bool relinquish(const void *ptr)
+{
+    auto *probe = static_cast<const RetireProbe *>(ptr);
+    assert(probe->held > 0);
+    --probe->held;
+    return true;
+}
+
+static void on_delete(const char *key, size_t k, const char *value, size_t v, void *context)
+{
+    auto *probe = static_cast<RetireProbe *>(context);
+    assert(probe->held && k == v && !std::memcmp(key, value, k));
+    ++probe->calls;
+    if (probe->cache) {
+        // TotalCharge takes every shard mutex, so delivery under a shard lock would deadlock.
+        (void)xl_leveldb_lru_charge(probe->cache);
+    }
+}
+
+static void release_ref(const leveldb::Slice&, void *data)
+{
+    ++*static_cast<int *>(data);
+}
+
+static void compare_with_sdk(size_t capacity)
+{
+    RetireProbe probe;
+    XlLevelCleanupOwner owner{{&probe, nullptr}, acquire, relinquish};
+    int deletes = 0;
+    std::unique_ptr<leveldb::Cache> sdk(leveldb::NewLRUCache(capacity));
+    probe.cache = xl_leveldb_lru_create(capacity);
+    assert(probe.cache && sdk->NewId() == xl_leveldb_lru_new_id(probe.cache));
+    for (unsigned n = 0; n < 256; ++n) {
+        const std::string key = std::string("a\0", 2) + std::to_string(n % 79);
+        const size_t charge = n % 9;
+        auto *direct = sdk->Insert(key, &deletes, charge, release_ref);
+        void *pin = xl_leveldb_lru_pin();
+        assert(!xl_leveldb_lru_insert(probe.cache, pin, key.data(), key.size(), key.data(),
+                                       key.size(), charge, on_delete, &probe, &owner));
+        if (n % 7 == 0) {
+            sdk->Erase(key);
+            xl_leveldb_lru_erase(probe.cache, key.data(), key.size());
+        }
+        sdk->Release(direct);
+        xl_leveldb_lru_release(pin);
+        direct = sdk->Lookup(key);
+        pin = xl_leveldb_lru_pin();
+        assert(xl_leveldb_lru_lookup(probe.cache, pin, key.data(), key.size()) == int(direct != nullptr));
+        if (direct) {
+            assert(sdk->Value(direct) == &deletes);
+            sdk->Release(direct);
+            void *data = nullptr;
+            size_t length = 0;
+            xl_leveldb_lru_value(pin, &data, &length);
+            assert(data && std::string(static_cast<char *>(data), length) == key);
+            xl_leveldb_sst_free(data);
+        }
+        xl_leveldb_lru_release(pin);
+        assert(sdk->TotalCharge() == xl_leveldb_lru_charge(probe.cache));
+        assert(deletes == probe.calls && (int)n + 1 == probe.held + probe.calls);
+    }
+    sdk->Prune();
+    xl_leveldb_lru_prune(probe.cache);
+    assert(sdk->TotalCharge() == xl_leveldb_lru_charge(probe.cache));
+    assert(!probe.held && probe.calls == 256 && deletes == 256);
+    probe.accept = false;
+    void *pin = xl_leveldb_lru_pin();
+    void *error = xl_leveldb_lru_insert(probe.cache, pin, "", 0, "", 0, 1, on_delete, &probe, &owner);
+    assert(xl_leveldb_status_code(error) == invalid_argument);
+    xl_leveldb_status_dispose(error);
+    assert(!probe.held && probe.calls == 256 && !xl_leveldb_lru_lookup(probe.cache, pin, "", 0));
+    probe.accept = true;
+    assert(!xl_leveldb_lru_insert(probe.cache, pin, "", 0, "", 0, 1, on_delete, &probe, &owner));
+    xl_leveldb_lru_close(probe.cache);
+    probe.cache = nullptr;
+    assert(probe.held == 1);
+    xl_leveldb_lru_release(pin);
+    assert(!probe.held && probe.calls == 257);
+}
+
+int main()
+{
+    assert(!xl_leveldb_lru_create(SIZE_MAX));
+    for (size_t capacity : {0, 1, 128, 65536}) compare_with_sdk(capacity);
+    std::puts("leveldb native LRU differential and deleter ownership ok");
+}

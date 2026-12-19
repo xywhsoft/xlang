@@ -1,0 +1,57 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setCreateMissingColumnFamilies(true)
+    auto plain = rocksdb.open(path + "-plain", exclusive=true)
+    assert not plain.usesTtl()
+    bool rejected = false
+    try
+        plain.createColumnFamilyWithTtl("wrong", options, 60)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    plain.close()
+    rejected = false
+    try
+        rocksdb.openColumnFamiliesWithTtl(path, options, ["default", "session"], [c_int(0)])
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    auto db, families = rocksdb.openColumnFamiliesWithTtl(path, options, ["default", "session"],
+        [c_int(0), c_int(3600)], [options, options])
+    assert db.usesTtl()
+    auto logs = db.createColumnFamilyWithTtl("logs", options, 86400)
+    rejected = false
+    try
+        db.createColumnFamilyWithTtl("logs", options, 60)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    logs.put(b"a", b"logged")
+    families[0].put(b"key", b"permanent")
+    families[1].put(b"key", b"session")
+    db.flushColumns([families[0], families[1], logs])
+    logs.close()
+    for family in families
+        family.close()
+    end
+    db.close()
+    auto reopened, columns = rocksdb.openColumnFamiliesWithTtl(path, options, ["default", "session", "logs"],
+        [c_int(0), c_int(3600), c_int(86400)])
+    options.close()
+    assert (columns[0].get(b"key") ?? b"") == b"permanent"
+    assert (columns[1].get(b"key") ?? b"") == b"session"
+    assert (columns[2].get(b"a") ?? b"") == b"logged"
+    for family in columns
+        family.close()
+    end
+    reopened.close()
+    println("RocksDB TTL column families ok")
+end

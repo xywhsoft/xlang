@@ -39,7 +39,12 @@ export extern "const xbytesview*" class BatchSlice @header("__xl_runtime/xrt_dec
     extern "Data" @c_field @c_length("Size","size_t") @c_result("bytes_view") get copy() as bytes
 end
 
+extern "xl_leveldb_batch_size" @header("leveldb_sst_abi.h") @no_raise @c_const(0) func _batchSize(_NativeBatch batch) as c_size
+extern "xl_leveldb_batch_assign" @header("leveldb_sst_abi.h") @no_raise @c_const(1) func _batchAssign(_NativeBatch destination, _NativeBatch source) as point
+extern "xl_leveldb_iterator_status" @header("leveldb_sst_abi.h") @no_raise @c_const(0) func _databaseIteratorStatus(_NativeIterator iterator) as point
+
 export typedef BatchVisitor = func(BatchSlice, BatchSlice, c_int) as c_int
+extern "xl_leveldb_batch_iterate" @no_raise @c_const(0) @c_sync_callback(1,-1,-16,"first","leveldb_sst_abi.h") @c_callback_span(1,0,"const char*","size_t") @c_callback_span(1,1,"const char*","size_t") @c_outputs(3,4) func _batchIterate(_NativeBatch batch, BatchVisitor visitor) as (point,c_int)
 extern "xl_leveldb_visit_batch" @no_raise @c_const(0) @c_sync_callback(1,-1,-16,"first","leveldb_admin_abi.h") @c_callback_span(1,0,"const char*","size_t") @c_callback_span(1,1,"const char*","size_t") func _visitBatch(_NativeBatch batch, BatchVisitor visitor) as c_int
 
 // These transient carriers are only constructed by the database and snapshot factories.
@@ -122,6 +127,25 @@ export class WriteBatch
         _batchAppend(self.writableHandle(), source.nativeHandle())
     end
 
+    func approximateSize() as int
+        return int(_batchSize(self.nativeHandle()))
+    end
+
+    func assign(WriteBatch source)
+        _cppThrow(_batchAssign(self.writableHandle(), source.nativeHandle()))
+    end
+
+    func visitStatus(BatchVisitor visitor) as (Status,c_int)
+        _NativeBatch batch = self.nativeHandle()
+        self.readDepth += 1
+        try
+            auto error, result = _batchIterate(batch, visitor)
+            return _cppStatus(error), result
+        finally
+            self.readDepth -= 1
+        end
+    end
+
     func visit(BatchVisitor visitor) as c_int
         _NativeBatch batch = self.nativeHandle()
         c_int status = c_int(0)
@@ -162,6 +186,11 @@ export class Snapshot
 
     func get(bytes key) as cbytes?
         return _readValue(_snapshotGet(self.checkedHandle(), key))
+    end
+
+    func getStatus(bytes key) as (Status,bytes?)
+        auto data, length, error = _snapshotStatus(self.checkedHandle(), key)
+        return _sstReadResult(data, length, error)
     end
 
     // The read options take a native reference before retaining this handle.
@@ -267,6 +296,10 @@ export class Iterator
         auto data, length = _iteratorValue(self.positionedHandle())
         if data == null then throw RuntimeError "Unable to copy LevelDB iterator value" end
         return cbytes.take(data, int(length), _freeIteratorCopy)
+    end
+
+    func status() as Status
+        return _cppStatus(_databaseIteratorStatus(self.checkedHandle()))
     end
 
     func checkStatus()

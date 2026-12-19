@@ -1,0 +1,57 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    auto options = rocksdb.Options()
+    options.setMaxOpenFiles(128)
+    bool rejected = false
+    try
+        rocksdb.openSecondary(path, path + "-orphan", options)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    auto db = rocksdb.open(path, exclusive=true)
+    assert not db.isSecondary()
+    rejected = false
+    try
+        db.catchUp()
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    rejected = false
+    try
+        rocksdb.openSecondary(path, path)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    db.put(b"x", b"before")
+    db.flush()
+    auto reader = rocksdb.openSecondary(path, path + "-reader", options)
+    assert reader.isSecondary() and options.maxOpenFiles() == 128
+    options.close()
+    rejected = false
+    try
+        reader.put(b"x", b"invalid")
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected and (db.get(b"x") ?? b"") == b"before"
+    db.put(b"x", b"after")
+    db.flush()
+    assert (reader.get(b"x") ?? b"") == b"before"
+    reader.catchUp()
+    assert (reader.get(b"x") ?? b"") == b"after"
+    db.remove(b"x")
+    db.flush()
+    reader.catchUp()
+    reader.catchUp()
+    assert reader.get(b"x") == null
+    reader.close()
+    reader.close()
+    db.close()
+    println("RocksDB secondary catch up ok")
+end

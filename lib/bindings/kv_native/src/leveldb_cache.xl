@@ -1,0 +1,105 @@
+// Key and value slices are valid only during the deletion callback.
+export typedef CacheDeleter = func(BatchSlice, BatchSlice)
+
+extern "xl_leveldb_lru_create" @header("leveldb_sst_abi.h") @no_raise func _lruCreate(c_size capacity) as point
+extern "xl_leveldb_lru_close" @header("leveldb_sst_abi.h") @no_raise func _lruClose(point cache)
+extern "xl_leveldb_lru_pin" @header("leveldb_sst_abi.h") @no_raise func _lruPin() as point
+extern "xl_leveldb_lru_release" @header("leveldb_sst_abi.h") @no_raise func _lruRelease(point pin)
+extern "xl_leveldb_lru_insert" @header("leveldb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") @c_owned_callback(5,-1,"XlLevelCleanupOwner",0) @c_callback_span(5,0,"const char*","size_t") @c_callback_span(5,1,"const char*","size_t") func _lruInsert(point cache, point pin, bytes key, bytes value, c_size charge, CacheDeleter? deleter) as point
+extern "xl_leveldb_lru_lookup" @header("leveldb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") func _lruLookup(point cache, point pin, bytes key) as c_int
+extern "xl_leveldb_lru_value" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _lruValue(point pin) as (point,c_size)
+extern "xl_leveldb_lru_erase" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _lruErase(point cache, bytes key)
+extern "xl_leveldb_lru_prune" @header("leveldb_sst_abi.h") @no_raise func _lruPrune(point cache)
+extern "xl_leveldb_lru_new_id" @header("leveldb_sst_abi.h") @no_raise func _lruNewId(point cache) as uint64
+extern "xl_leveldb_lru_charge" @header("leveldb_sst_abi.h") @no_raise func _lruCharge(point cache) as c_size
+
+export class CacheEntry
+    private point pin
+
+    private create()
+        self.pin = _lruPin()
+        if self.pin == null then throw RuntimeError "Unable to allocate LevelDB cache handle" end
+    end
+
+    static func _insert(LruCache cache, bytes key, bytes value, c_size charge, CacheDeleter? deleter) as CacheEntry
+        auto entry = CacheEntry()
+        try
+            _cppThrow(_lruInsert(cache._checked(), entry.pin, key, value, charge, deleter))
+            return entry
+        catch error
+            entry.close()
+            throw
+        end
+    end
+
+    static func _lookup(LruCache cache, bytes key) as CacheEntry?
+        auto entry = CacheEntry()
+        if _lruLookup(cache._checked(), entry.pin, key) == 1 then return entry end
+        entry.close()
+        return null
+    end
+
+    func value() as cbytes
+        if self.pin == null then throw RuntimeError "LevelDB cache handle is closed" end
+        auto data, length = _lruValue(self.pin)
+        return _ownedSstBytes(data, length)
+    end
+
+    func close()
+        point pin = self.pin
+        self.pin = null
+        _lruRelease(pin)
+    end
+
+    destroy()
+        self.close()
+    end
+end
+
+export class LruCache
+    private point handle
+
+    create(c_size capacity)
+        self.handle = _lruCreate(capacity)
+        if self.handle == null then throw RuntimeError "Unable to create LevelDB LRU cache" end
+    end
+
+    func _checked() as point
+        if self.handle == null then throw RuntimeError "LevelDB LRU cache is closed" end
+        return self.handle
+    end
+
+    func insert(bytes key, bytes value, c_size charge, CacheDeleter? deleter=null) as CacheEntry
+        return CacheEntry._insert(self, key, value, charge, deleter)
+    end
+
+    func lookup(bytes key) as CacheEntry?
+        return CacheEntry._lookup(self, key)
+    end
+
+    func erase(bytes key)
+        _lruErase(self._checked(), key)
+    end
+
+    func prune()
+        _lruPrune(self._checked())
+    end
+
+    func totalCharge() as c_size
+        return _lruCharge(self._checked())
+    end
+
+    func newId() as uint64
+        return _lruNewId(self._checked())
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _lruClose(old)
+    end
+
+    destroy()
+        self.close()
+    end
+end

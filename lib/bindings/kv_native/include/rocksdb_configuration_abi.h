@@ -11,6 +11,16 @@ XL_ROCKS_API void xl_rocksdb_option_multipliers(rocksdb_options_t *options, cons
 XL_ROCKS_API int xl_rocksdb_option_prefix(rocksdb_options_t *options, int identity, size_t length);
 XL_ROCKS_API void *xl_rocksdb_with_options(const char *path, rocksdb_options_t *options, int sync,
                               int read_only, int reject_wal, int with_ttl, int ttl);
+XL_ROCKS_API void *xl_rocksdb_ttl_columns(const char *path, rocksdb_options_t *config, void *list, int sync,
+                                    const char *const *names, const int *ttls, int count);
+XL_ROCKS_API int xl_rocksdb_uses_ttl(void *handle);
+XL_ROCKS_API void xl_rocksdb_family_create_ttl(void *handle, const char *name, rocksdb_options_t *config,
+                                    int ttl, void **out_family, void **out_error);
+XL_ROCKS_API void *xl_rocksdb_secondary(const char *path, const char *secondary_path, rocksdb_options_t *config);
+XL_ROCKS_API void *xl_rocksdb_secondary_columns(const char *path, const char *secondary_path,
+                                    rocksdb_options_t *config, void *list, const char *const *names, int count);
+XL_ROCKS_API int xl_rocksdb_is_secondary(void *handle);
+XL_ROCKS_API void *xl_rocksdb_catch_up(void *handle);
 XL_ROCKS_API void *xl_rocksdb_descriptors_create(int count);
 XL_ROCKS_API void xl_rocksdb_descriptors_set(void *handle, int index, rocksdb_options_t *config);
 XL_ROCKS_API void xl_rocksdb_descriptors_close(void *handle);

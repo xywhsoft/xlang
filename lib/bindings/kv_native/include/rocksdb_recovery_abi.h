@@ -28,6 +28,14 @@ XL_ROCKS_API void *xl_rocksdb_backup_restore(void *handle, const char *directory
 XL_ROCKS_API void xl_rocksdb_checkpoint_open(void *database, void **out, void **failure);
 XL_ROCKS_API void *xl_rocksdb_checkpoint_save(void *handle, const char *directory, uint64_t threshold);
 XL_ROCKS_API void xl_rocksdb_checkpoint_close(void *handle);
+XL_ROCKS_API void xl_rocksdb_identity(void *database, void **out, size_t *length);
+XL_ROCKS_API void xl_rocksdb_wal_open(void *database, uint64_t sequence, void **out, void **failure);
+XL_ROCKS_API void xl_rocksdb_wal_close(void *handle);
+XL_ROCKS_API void xl_rocksdb_wal_read(void *handle, void **out, uint64_t *sequence, int *count, void **failure);
+XL_ROCKS_API void xl_rocksdb_wal_data(void *batch, xbytesview *out);
+XL_ROCKS_API void xl_rocksdb_wal_release(void *batch);
+XL_ROCKS_API void *xl_rocksdb_hold_files(void *database);
+XL_ROCKS_API void *xl_rocksdb_release_files(void *database);
 XL_ROCKS_API uint64_t xl_rocksdb_latest_sequence(void *handle);
 XL_ROCKS_API void *xl_rocksdb_flush(void *database, void *family, int wait);
 XL_ROCKS_API void *xl_rocksdb_flush_wal(void *handle, int sync);

@@ -1,0 +1,117 @@
+@PERF_CONSTANTS@
+
+extern "rocksdb_perfcontext_t*" class _Perf @header("rocksdb/c.h") @lifetime("caller")
+    native point handle
+end
+
+extern "rocksdb_perfcontext_create" @header("rocksdb/c.h") @no_raise func _newPerf() as _Perf?
+extern "rocksdb_perfcontext_destroy" @header("rocksdb/c.h") @no_raise func _dropPerf(_Perf context)
+extern "rocksdb_perfcontext_reset" @header("rocksdb/c.h") @no_raise func _resetPerf(_Perf context)
+extern "rocksdb_perfcontext_metric" @header("rocksdb/c.h") @no_raise func _perfMetric(_Perf context, c_int metric) as uint64
+extern "xl_rocksdb_perf_report" @header("rocksdb_columns_abi.h") @no_raise func _perfReport(_Perf context, c_uchar excludeZero) as point
+extern "xl_rocksdb_perf_level" @header("rocksdb_columns_abi.h") @no_raise func _perfLevel(c_int level) as c_int
+extern "xl_rocksdb_perf_active" @header("rocksdb_columns_abi.h") @no_raise func _perfActive() as c_int
+extern "xl_rocksdb_perf_begin" @header("rocksdb_columns_abi.h") @no_raise func _perfBegin(c_int level) as c_int
+extern "xl_rocksdb_perf_end" @header("rocksdb_columns_abi.h") @no_raise func _perfEnd()
+
+func _checkMetric(int metric)
+    if metric < 0 or metric >= int(PERF_METRIC_COUNT) then throw ValueError "Unknown RocksDB performance metric" end
+end
+
+export func perfMetricName(int metric) as string
+    _checkMetric(metric)
+    array<string> names = [
+        @PERF_NAMES@]
+    return names[metric]
+end
+
+func _currentPerf() as _Perf
+    auto context = _newPerf()
+    if context == null then throw RuntimeError "Unable to read the RocksDB performance context" end
+    return context
+end
+
+export class PerfSnapshot
+    private array<uint64> values = []
+    string report
+
+    private create()
+    end
+
+    static func _copy(_Perf context, bool excludeZero) as PerfSnapshot
+        auto result = PerfSnapshot()
+        for index in range(int(PERF_METRIC_COUNT))
+            result.values.append(_perfMetric(context, c_int(index)))
+        end
+        point text = _perfReport(context, c_uchar(int(excludeZero)))
+        if text == null then throw RuntimeError "Unable to create the RocksDB performance report" end
+        try
+            result.report = _errorText(text)
+        finally
+            _free(text)
+        end
+        return result
+    end
+
+    func metric(int index) as uint64
+        _checkMetric(index)
+        return self.values[index]
+    end
+end
+
+export func perfLevel() as c_int
+    return _perfLevel(PERF_UNINITIALIZED)
+end
+
+export func setPerfLevel(c_int level)
+    if level < PERF_DISABLE or level >= PERF_OUT_OF_BOUNDS then throw ValueError "Invalid RocksDB performance level" end
+    if _perfLevel(level) < 0 then throw RuntimeError "Cannot change the level during RocksDB measurement" end
+end
+
+export func resetPerf()
+    if _perfActive() != 0 then throw RuntimeError "Cannot reset during RocksDB measurement" end
+    auto context = _currentPerf()
+    try
+        _resetPerf(context)
+    finally
+        _dropPerf(context)
+    end
+end
+
+export func perfMetric(int index) as uint64
+    _checkMetric(index)
+    auto context = _currentPerf()
+    try
+        return _perfMetric(context, c_int(index))
+    finally
+        _dropPerf(context)
+    end
+end
+
+export func perfSnapshot(bool excludeZero=true) as PerfSnapshot
+    auto context = _currentPerf()
+    try
+        return PerfSnapshot._copy(context, excludeZero)
+    finally
+        _dropPerf(context)
+    end
+end
+
+export typedef PerfWork = func()
+
+export func measurePerformance(PerfWork work, c_int level=PERF_ENABLE_COUNT, bool excludeZero=true) as PerfSnapshot
+    if level <= PERF_DISABLE or level >= PERF_OUT_OF_BOUNDS then throw ValueError "Invalid RocksDB measurement level" end
+    if _perfBegin(level) == 0 then throw RuntimeError "Nested RocksDB measurement would reset the current counters" end
+    try
+        auto context = _currentPerf()
+        try
+            _resetPerf(context)
+            work()
+            return PerfSnapshot._copy(context, excludeZero)
+        finally
+            _dropPerf(context)
+        end
+    finally
+        _perfEnd()
+    end
+end

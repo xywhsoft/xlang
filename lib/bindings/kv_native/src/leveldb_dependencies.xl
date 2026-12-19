@@ -11,6 +11,9 @@ export extern "const XlLevelLoggerProvider*" class LoggerProvider @header("level
 end
 
 extern "xl_leveldb_cache_create" @header("leveldb_dependencies_abi.h") @no_raise func _cacheCreate(c_size capacity) as point
+extern "xl_leveldb_dependency_native" @header("leveldb_dependencies_abi.h") @no_raise func _dependencyNative(point handle) as point
+extern "xl_leveldb_dependency_retain" @header("leveldb_dependencies_abi.h") @no_raise func _dependencyRetain(point handle) as point
+extern "xl_leveldb_env_memory" @header("leveldb_sst_abi.h") @no_raise func _memoryEnvironment(point environment) as point
 extern "xl_leveldb_environment_default" @header("leveldb_dependencies_abi.h") @no_raise func _defaultEnvironment() as point
 extern "xl_leveldb_environment_test_directory" @header("leveldb_dependencies_abi.h") @no_raise func _environmentTestDirectory(point environment) as point
 extern "xl_leveldb_environment_free_directory" @header("leveldb_dependencies_abi.h") @no_raise func _freeEnvironmentDirectory(point directory)
@@ -62,9 +65,26 @@ export class Cache extends _LevelResource
     end
 end
 
+func _newEnvironment(bool memory) as point
+    point handle = _defaultEnvironment()
+    if memory and handle != null then
+        point failure = _memoryEnvironment(_dependencyNative(handle))
+        if failure != null then
+            _dependencyRelease(handle)
+            _cppThrow(failure)
+        end
+    end
+    return handle
+end
+
+func _environmentHandle(Environment? environment) as point
+    if environment == null then return null end
+    return _dependencyNative(environment.nativeHandle())
+end
+
 export class Environment extends _LevelResource
-    create()
-        base(_defaultEnvironment())
+    create(bool memory=false)
+        base(_newEnvironment(memory))
     end
 
     func testDirectory() as string?
@@ -80,96 +100,85 @@ export class Environment extends _LevelResource
     end
 
     func testDirectoryStatus() as (Status,bytes?)
-        self.nativeHandle()
-        auto data, size, error = _envTestDirectory()
+        auto data, size, error = _envTestDirectory(_environmentHandle(self))
         return _sstReadResult(data, size, error)
     end
 
     func fileExists(string path) as bool
-        self.nativeHandle()
         _checkPath(path)
-        return _envExists(path) != 0
+        return _envExists(_environmentHandle(self), path) != 0
     end
 
     func children(string path) as (Status,array<bytes>)
-        self.nativeHandle()
         _checkPath(path)
-        return _directoryChildren(path)
+        return _directoryChildren(_environmentHandle(self), path)
     end
 
     func createDir(string path) as Status
-        self.nativeHandle()
         _checkPath(path)
-        return _cppStatus(_envCreateDir(path))
+        return _cppStatus(_envCreateDir(_environmentHandle(self), path))
     end
 
     func removeDir(string path) as Status
-        self.nativeHandle()
         _checkPath(path)
-        return _cppStatus(_envRemoveDir(path))
+        return _cppStatus(_envRemoveDir(_environmentHandle(self), path))
     end
 
     func removeFile(string path) as Status
-        self.nativeHandle()
         _checkPath(path)
-        return _cppStatus(_envRemoveFile(path))
+        return _cppStatus(_envRemoveFile(_environmentHandle(self), path))
     end
 
     func renameFile(string source, string target) as Status
-        self.nativeHandle()
         _checkPath(source)
         _checkPath(target)
-        return _cppStatus(_envRename(source, target))
+        return _cppStatus(_envRename(_environmentHandle(self), source, target))
     end
 
     func fileSize(string path) as (Status,uint64)
-        self.nativeHandle()
         _checkPath(path)
-        auto size, error = _sstFileSize(path)
+        auto size, error = _sstFileSize(_environmentHandle(self), path)
         return _cppStatus(error), size
     end
 
     func readFile(string path) as (Status,bytes?)
-        self.nativeHandle()
         _checkPath(path)
-        auto data, size, error = _envReadFile(path)
+        auto data, size, error = _envReadFile(_environmentHandle(self), path)
         return _sstReadResult(data, size, error)
     end
 
     func writeFile(string path, bytes value) as Status
-        self.nativeHandle()
         _checkPath(path)
-        return _cppStatus(_envWriteFile(path, value))
+        return _cppStatus(_envWriteFile(_environmentHandle(self), path, value))
     end
 
     func newSequentialFile(string path) as SequentialFile
-        self.nativeHandle()
-        return SequentialFile(path)
+        return SequentialFile(path, environment=self)
     end
 
     func newRandomAccessFile(string path) as RandomAccessFile
-        self.nativeHandle()
-        return RandomAccessFile(path)
+        return RandomAccessFile(path, environment=self)
     end
 
     func newWritableFile(string path) as WritableFile
-        self.nativeHandle()
-        return WritableFile(path)
+        return WritableFile(path, environment=self)
     end
 
     func newAppendableFile(string path) as WritableFile
-        self.nativeHandle()
-        return WritableFile(path, append=true)
+        return WritableFile(path, append=true, environment=self)
     end
 
     func lockFile(string path) as FileLock
-        self.nativeHandle()
-        return FileLock(path)
+        return FileLock(path, environment=self)
     end
 
     func newLogger(string path) as FileLogger
-        self.nativeHandle()
-        return FileLogger(path)
+        return FileLogger(path, environment=self)
+    end
+
+    func dumpFile(string path, WritableFile destination) as Status
+        _checkPath(path)
+        return _cppStatus(_sstDump(_environmentHandle(self), path, destination.nativeHandle()))
     end
 
     func nowMicros() as uint64
@@ -198,6 +207,14 @@ export class Environment extends _LevelResource
     end
 end
 
+extern "xl_leveldb_bytewise" @header("leveldb_dependencies_abi.h") @no_raise func _bytewise() as point
+extern "xl_leveldb_comparator_name" @header("leveldb_sst_abi.h") @no_raise func _comparatorName(point raw) as string
+extern "xl_leveldb_compare" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _compare(point raw, bytes left, bytes right) as c_int
+extern "xl_leveldb_shorten" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") @c_outputs(6,7,8) func _shorten(point raw, bytes key, bytes limit, c_int separator) as (point,c_size,point)
+extern "xl_leveldb_filter_name" @header("leveldb_sst_abi.h") @no_raise func _filterName(point raw) as string
+extern "xl_leveldb_filter_match" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _filterMatch(point raw, bytes key, bytes filter) as c_int
+extern "xl_leveldb_filter_build" @header("leveldb_sst_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_record(1,"XlLevelKey") @c_array_span_field(1,"data","size",0,"const char*","size_t") @c_span(3,"const char*","size_t") @c_outputs(5,6,7) func _filterBuild(point raw, array<bytes> keys, int count, bytes prefix) as (point,c_size,point)
+
 func _newBloomFilter(c_int bitsPerKey) as point
     if bitsPerKey < 0 then throw ValueError "LevelDB Bloom bits per key must be nonnegative" end
     return _bloomFilter(bitsPerKey)
@@ -210,12 +227,40 @@ func _newFilter(FilterProvider provider) as point
 end
 
 export class FilterPolicy extends _LevelResource
+    private int bits
+
     create(c_int bitsPerKey)
         base(_newBloomFilter(bitsPerKey))
+        self.bits = int(bitsPerKey)
     end
 
     create(FilterProvider provider)
         base(_newFilter(provider))
+        self.bits = -1
+    end
+
+    func name() as string
+        return _filterName(_dependencyNative(self.nativeHandle()))
+    end
+
+    func createFilter(array<bytes> keys, bytes prefix=b"") as cbytes
+        point raw = _dependencyNative(self.nativeHandle())
+        // LevelDB 1.23 takes &vector[0] for custom filters even when n is zero.
+        if keys.length == 0 and self.bits < 0 then throw ValueError "Custom LevelDB filters need at least one key" end
+        if self.bits >= 0 then
+            uint64 size = uint64(keys.length) * uint64(self.bits)
+            if size < uint64(64) then size = uint64(64) end
+            if (size + uint64(7)) / uint64(8) + uint64(prefix.length) >= uint64(2147483647) then
+                throw ValueError "LevelDB Bloom filter is too large"
+            end
+        end
+        auto data, length, failure = _filterBuild(raw, keys, keys.length, prefix)
+        _cppThrow(failure)
+        return _ownedSstBytes(data, length)
+    end
+
+    func keyMayMatch(bytes key, bytes filter) as bool
+        return _filterMatch(_dependencyNative(self.nativeHandle()), key, filter) != 0
     end
 end
 
@@ -226,8 +271,32 @@ func _newComparator(ComparatorProvider provider) as point
 end
 
 export class Comparator extends _LevelResource
+    create()
+        base(_bytewise())
+    end
+
     create(ComparatorProvider provider)
         base(_newComparator(provider))
+    end
+
+    func name() as string
+        return _comparatorName(_dependencyNative(self.nativeHandle()))
+    end
+
+    func compare(bytes left, bytes right) as c_int
+        return _compare(_dependencyNative(self.nativeHandle()), left, right)
+    end
+
+    func shortestSeparator(bytes start, bytes limit) as cbytes
+        auto data, length, failure = _shorten(_dependencyNative(self.nativeHandle()), start, limit, 1)
+        _cppThrow(failure)
+        return _ownedSstBytes(data, length)
+    end
+
+    func shortSuccessor(bytes key) as cbytes
+        auto data, length, failure = _shorten(_dependencyNative(self.nativeHandle()), key, b"", 0)
+        _cppThrow(failure)
+        return _ownedSstBytes(data, length)
     end
 end
 

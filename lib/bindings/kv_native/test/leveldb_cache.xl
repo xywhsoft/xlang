@@ -1,0 +1,117 @@
+import leveldb
+
+func main(...) as int
+    // The database and the user cache can use the same key independently.
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    auto blocks = leveldb.Cache(65536)
+    options.setCache(blocks)
+    auto db = leveldb.open(env.get("XLANG_KV_PATH") ?? "", options)
+    options.close()
+    blocks.close()
+    db.put(b"k\0", b"disk")
+    db.compact()
+    auto cache = leveldb.LruCache(4096)
+    assert cache.totalCharge() == 0 and cache.newId() != cache.newId()
+    int count = 0
+    leveldb.BatchSlice? expired = null
+    auto pinned = cache.insert(b"k\0", b"old\0v", 10, func(leveldb.BatchSlice key, leveldb.BatchSlice value)
+        assert key.copy == b"k\0" and value.copy == b"old\0v"
+        expired = value
+        count += 1
+        auto inside = cache.lookup(b"k\0")
+        if inside == null then throw RuntimeError "missing replacement" end
+        assert inside.value() == b"fresh"
+        inside.close()
+    end)
+    auto other = cache.lookup(b"k\0")
+    if other == null then throw RuntimeError "lost entry" end
+    assert cache.totalCharge() == 10
+    auto fresh = cache.insert(b"k\0", b"fresh", 20)
+    assert count == 0 and cache.totalCharge() == 20
+    pinned.close()
+    pinned.close()
+    assert count == 0
+    assert other.value() == b"old\0v"
+    other.close()
+    assert count == 1
+    bool stale = false
+    try
+        auto borrowed = expired
+        if borrowed != null then
+            bytes invalid = borrowed.copy
+        end
+    catch error
+        stale = true
+    end
+    assert stale
+    cache.prune()
+    assert cache.totalCharge() == 20
+    cache.erase(b"k\0")
+    assert cache.lookup(b"k\0") == null and cache.totalCharge() == 0
+    assert fresh.value() == b"fresh"
+    assert (db.get(b"k\0") ?? b"") == b"disk"
+    db.close()
+    fresh.close()
+    bool closed = false
+    try
+        fresh.value()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    cache.insert(b"", b"", 0).close()
+    auto empty = cache.lookup(b"")
+    if empty == null then throw RuntimeError "missing empty key" end
+    assert empty.value() == b""
+    empty.close()
+    cache.prune()
+    assert cache.lookup(b"") == null
+    auto saved = cache.insert(b"x", b"x", 1, func(leveldb.BatchSlice key, leveldb.BatchSlice value)
+        count += 1
+    end)
+    cache.close()
+    cache.close()
+    assert count == 1 and saved.value() == b"x"
+    saved.close()
+    assert count == 2
+    auto disabled = leveldb.LruCache(0)
+    auto uncached = disabled.insert(b"k", b"v", 1)
+    assert disabled.lookup(b"k") == null and uncached.value() == b"v"
+    uncached.close()
+    disabled.close()
+    auto throwing = leveldb.LruCache(2000)
+    throwing.insert(b"entry", b"old", 1, func(leveldb.BatchSlice a, leveldb.BatchSlice b)
+        throw ValueError "delete callback"
+    end).close()
+    bool caught = false
+    try
+        throwing.insert(b"entry", b"new", 1).close()
+    catch ValueError err
+        caught = true
+    end
+    assert caught
+    auto updated = throwing.lookup(b"entry")
+    if updated == null then throw RuntimeError "replacement not retained" end
+    assert updated.value() == b"new"
+    updated.close()
+    throwing.prune()
+    assert throwing.totalCharge() == 0
+    throwing.close()
+    auto nested = leveldb.LruCache(100)
+    nested.insert(b"test", b"before", 1, func(leveldb.BatchSlice a, leveldb.BatchSlice b)
+        nested.close()
+    end).close()
+    auto after = nested.insert(b"test", b"after", 1)
+    assert after.value() == b"after"
+    after.close()
+    bool rejected = false
+    try
+        nested.lookup(b"test")
+    catch RuntimeError err
+        rejected = true
+    end
+    assert rejected
+    println("leveldb cache handles ok")
+    return 0
+end

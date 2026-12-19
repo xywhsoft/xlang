@@ -1,4 +1,27 @@
 
+## Per-thread performance counters
+
+Set `XLANG_KV_PATH` to a new database directory and run `xl run examples/read_cost.xl`.
+The sample uses one snapshot for both passes. Ten full record reads return 330 bytes and ten display label
+reads return 80 bytes. These are bytes delivered to the caller. Cache hits and bytes fetched from storage
+have their own counters. `Snapshot.sequence()` identifies the point in the write history shared by both passes.
+
+- `measurePerformance(work, level=PERF_ENABLE_COUNT, excludeZero=true)` resets the current thread's counters,
+  invokes synchronous work, and returns a `PerfSnapshot`. The snapshot contains the SDK's text report in
+  `report` and a copy of every named C metric. Use `metric(METRIC_GET_READ_BYTES)` for a single value.
+- The callback may inspect live results but cannot reset, change the level or start another measurement on
+  the same thread. Exceptions propagate after the previous binding level is restored. Reset discards any
+  preceding counters. The new values remain available until another reset or measurement.
+- Use `setPerfLevel(level)`, `resetPerf()`, `perfMetric(index)`, `perfMetricName(index)` and
+  `perfSnapshot(excludeZero=true)` for manual measurement. Set `PERF_DISABLE` when done.
+  `perfLevel()` tracks the last setting made through this binding on the current thread (initially disabled).
+  The C API cannot query settings changed by a separate native library.
+- Collection covers RocksDB calls on the current thread, including other databases. Background workers
+  have separate counters. Use database statistics for process-wide workloads. The pinned C API exposes
+  levels 1 through 4. The two headers declare 83 and 77 named metrics on Windows and Linux respectively.
+  Iterate up to, but excluding, `PERF_METRIC_COUNT`. Each SDK's `PERF_TOTAL_METRIC_COUNT` sentinel
+  is two positions higher. The extra positions have no public C names and are rejected.
+
 ## Column families
 
 `openColumnFamilies(path, names, ...)` returns the database and its column family handles in the supplied order. For a writable open, include `default` and every existing family. `openColumnFamiliesReadOnly(path, names, ...)` accepts `default` plus a subset. Use `listColumnFamilies(path)` to discover the names. `Database.createColumnFamily(name)` creates a family and `Database.defaultColumnFamily()` opens a handle to the default family.
@@ -8,6 +31,37 @@ Each `ColumnFamily` supports counted-byte reads, writes, deletes and half-open r
 `WriteBatch` applies mutations atomically across families of one database. Omit the optional family to address `default`. The first accepted operation with a family handle associates the batch with that database until rollback past the operation, `clear()` or `close()`.
 
 Run `examples/column_families.xl` with a fresh `XLANG_KV_PATH` to try a cross-family batch and read its contents through a snapshot.
+
+## Read-only secondary instances
+
+Use `openSecondary(primaryPath, logPath, options)` to read the primary's files
+while its writer remains open. Give each secondary its own log directory,
+distinct from the primary and other readers. The secondary uses a private
+options copy with `max_open_files = -1`. Budget enough open file handles for
+the shared SST files. Avoid settings that can truncate shared SSTs.
+
+The reader does not advance automatically. Call `reader.catchUp()` and start
+a new read after the writer flushes its WAL or memtables. See
+[the order report](examples/read_replica.xl). Keep the WAL enabled to see
+updates that have not reached SSTs. A secondary shares local files and cannot
+replace a backup. Writes are rejected. Use `isSecondary()` to check the mode.
+
+`openSecondaryColumnFamilies(primaryPath, logPath, options, names, familyOptions)`
+accepts the default family plus a subset of existing families. It returns
+the database and one handle per requested name. The optional per-family
+array must have the same length as the names. Reopen to add new families.
+
+## Column families with TTL
+
+`openColumnFamiliesWithTtl(path, options, names, seconds, familyOptions)`
+takes an array of signed 32-bit lifetimes, one per family in name order.
+Use zero for unlimited lifetime. `db.createColumnFamilyWithTtl(name, options, seconds)`
+requires a database opened with TTL. See [the reopen test](test/rocksdb_ttl_columns.xl).
+
+Always reopen TTL data with the TTL interface. A normal reader can expose
+internal timestamp bytes. Expiration is enforced during compaction. An old
+value can still be returned before compaction, so enforce any strict deadline
+in application logic.
 
 ## Write batches
 
@@ -212,6 +266,32 @@ Exported files and metadata can outlive the source database. Import them with
 and files can be copied to a new `ExportMetadata()`. Exported SST counts can
 be zero even when keys are present. The Linux 9.11.2 C API lacks this export
 and import interface.
+
+## Reading the write-ahead log
+
+[The replay example](examples/wal_replay.xl) applies a bounded range of writes to a
+fresh copy. Use `Database.identity()` with `latestSequence()` to identify a
+source before resuming. The identity is a counted value, or null when the
+driver cannot report one. `updatesSince(sequence)` reads retained log batches
+starting with the one that contains the requested sequence, when available.
+It can return a *lower* first sequence. Applying that batch twice can duplicate
+merges or other non-idempotent changes.
+
+Call `read()` until it returns null. Iterator errors raise `RuntimeError`.
+Each `WalRecord` owns its serialized `data` and retains its initial `sequence`
+and mutation `count` after both the iterator and database close. A log-data
+entry does not increase this count. A record's `batch(families)` uses the
+normal validated `WriteBatch.fromData` decoder. Supply matching column IDs for
+non-default columns. Engine-internal records may be retained as raw data even
+when they cannot be replayed by the user-batch decoder.
+
+The iterator keeps the database open. Close it even after a read error.
+Start a new iterator for later writes after exhaustion. Disabled WAL writes,
+retention, database replacement, and replication gaps require explicit handling.
+Use `holdFiles()` to suspend file deletion temporarily. Balance each guard with
+`close()` in a `finally` block. A guard also keeps the database alive and can
+increase disk usage. Both methods use the ordinary database handle.
+Neither supersedes a consistent checkpoint or a coordinated backup.
 
 ## Transactions
 

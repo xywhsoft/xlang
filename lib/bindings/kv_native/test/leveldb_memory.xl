@@ -1,0 +1,95 @@
+import leveldb
+
+func files(string path)
+    auto disk = leveldb.Environment()
+    auto mem = leveldb.Environment(memory=true)
+    auto second = leveldb.Environment(memory=true)
+    assert mem.createDir(path).ok()
+    string source = path + "/source"
+    string target = path + "/target"
+    assert not mem.renameFile(source, source).ok()
+    assert mem.writeFile(source, b"alpha\0").ok()
+    assert mem.renameFile(source, source).ok()
+    assert mem.fileExists(source) and not disk.fileExists(source) and not second.fileExists(source)
+    assert mem.renameFile(source, target).ok()
+    auto status, data = mem.readFile(target)
+    assert status.ok() and (data ?? b"") == b"alpha\0"
+    auto listStatus, names = mem.children(path)
+    assert listStatus.ok() and names.length == 1 and names[0] == b"target"
+    auto writer = mem.newAppendableFile(target)
+    assert writer.append(b"omega").ok() and writer.close().ok()
+    auto sizeStatus, length = mem.fileSize(target)
+    assert sizeStatus.ok() and length == uint64(11)
+    auto sequential = mem.newSequentialFile(target)
+    auto random = mem.newRandomAccessFile(target)
+    assert mem.removeFile(target).ok() and not mem.fileExists(target)
+    auto lock = mem.lockFile(target)
+    auto noop = mem.newLogger(target)
+    assert noop.writeLine("does not create a disk file").ok()
+    noop.close()
+    assert not disk.fileExists(target)
+    auto directoryStatus, name = mem.testDirectoryStatus()
+    assert directoryStatus.ok() and (name ?? b"") == b"/test"
+    assert (mem.testDirectory() ?? "") == "/test"
+    mem.close()
+    assert lock.release().ok() and lock.release().ok()
+    auto readStatus, text = sequential.read(c_size(30))
+    assert readStatus.ok() and (text ?? b"") == b"alpha\0omega"
+    auto randomStatus, tail = random.read(uint64(6), c_size(5))
+    assert randomStatus.ok() and (tail ?? b"") == b"omega"
+    sequential.close()
+    random.close()
+    disk.close()
+    second.close()
+end
+
+func tables(string path)
+    auto memory = leveldb.Environment(true)
+    string storage = path + "/000001.ldb"
+    auto output = memory.newWritableFile(storage)
+    auto builder = leveldb.TableBuilder(output)
+    assert builder.add(b"k", b"v").ok() and builder.finish().ok()
+    builder.close()
+    assert output.close().ok()
+    auto sizeStatus, length = memory.fileSize(storage)
+    assert sizeStatus.ok() and length > uint64(0)
+    auto writer = memory.newWritableFile(path + "/dump")
+    assert memory.dumpFile(storage, writer).ok() and writer.close().ok()
+    auto dumpStatus, dump = memory.readFile(path + "/dump")
+    assert dumpStatus.ok() and (dump ?? b"") != b""
+    auto reader = memory.newRandomAccessFile(storage)
+    memory.close()
+    auto table = leveldb.Table(reader, length)
+    reader.close()
+    auto it = table.iterator()
+    table.close()
+    it.first()
+    assert it.valid() and it.key() == b"k" and it.value() == b"v"
+    it.close()
+end
+
+func main(...) as int
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    assert dir.create(work)
+    files(work)
+    tables(work)
+    auto memory = leveldb.Environment(true)
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setEnvironment(memory)
+    string database = work + "/ephemeral"
+    auto initial = leveldb.open(database, options)
+    initial.put(b"persist", b"until env close")
+    initial.close()
+    assert memory.fileExists(database + "/CURRENT")
+    auto disk = leveldb.Environment()
+    assert not disk.fileExists(database + "/CURRENT")
+    memory.close()
+    auto reopened = leveldb.open(database, options)
+    options.close()
+    assert (reopened.get(b"persist") ?? b"") == b"until env close"
+    reopened.close()
+    println("leveldb memory environment ok")
+    return 0
+end

@@ -35,6 +35,31 @@ def constants(header):
             yield f'export const c_int {name[8:].upper()} = {values[name]}'
 
 
+def performance(header, template):
+    """Generate only the level and metric enums exposed by this target's C API."""
+    declarations = []
+    metrics = []
+    for first, prefix in [('uninitialized', 'PERF_'), ('user_key_comparison_count', 'METRIC_')]:
+        body = re.search(r'enum\s*\{\s*(rocksdb_' + first + r'\s*=[^}]+)\}', header)[1]
+        for index, entry in enumerate(body.strip().rstrip(',').split(',')):
+            item = re.fullmatch(r'rocksdb_(\w+)(?:\s*=\s*(\d+))?', entry.strip())
+            # Both pinned headers reserve two unnamed IDs before the sentinel.
+            if item and item[1] == 'total_metric_count' and int(item[2]) == index + 2:
+                declarations.append(f'export const c_int PERF_TOTAL_METRIC_COUNT = {item[2]}')
+                declarations.append(f'export const c_int PERF_METRIC_COUNT = {index}')
+                break
+            if not item or (item[2] is not None and int(item[2]) != index):
+                raise ValueError(f'Unexpected RocksDB performance enum: {entry}')
+            name = item[1]
+            if prefix == 'METRIC_':
+                metrics.append(name)
+            declarations.append(f'export const c_int {prefix}{name.upper()} = {index}')
+    if len(metrics) not in (77, 83) or not declarations[-1].startswith('export const c_int PERF_METRIC_COUNT ='):
+        raise ValueError('Unexpected RocksDB metric inventory')
+    entries = ',\n        '.join(f'"{metric}"' for metric in metrics)
+    return template.replace('@PERF_CONSTANTS@', '\n'.join(declarations)).replace('@PERF_NAMES@', entries)
+
+
 def platform_source(template, windows):
     return re.sub(r'^@WINDOWS_ONLY@\n(.*?)^@END_WINDOWS@\n', r'\1' if windows else '',
                   template, flags=re.M | re.S)

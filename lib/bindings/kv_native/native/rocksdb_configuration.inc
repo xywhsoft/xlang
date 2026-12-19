@@ -57,6 +57,7 @@ void *xl_rocksdb_with_options(const char *path, rocksdb_options_t *options, int 
     } else {
         db = allocate_database();
         if (!db) return NULL;
+        db->with_ttl = with_ttl && !read_only;
         XlKvPath native = prepare_path(path, &db->status);
         if (native.text) {
             db->database = read_only
@@ -100,8 +101,9 @@ void xl_rocksdb_descriptors_close(void *handle)
     free(handle);
 }
 
-void *xl_rocksdb_descriptors_open(const char *path, rocksdb_options_t *config, void *handle,
-                                  int sync, int read_only, int reject_wal, const char *const *names, int count)
+static void *open_descriptors(const char *path, rocksdb_options_t *config, void *handle, int sync,
+                              int read_only, int reject_wal, const char *const *names, int count,
+                              const char *secondary_path, const int *ttls)
 {
     XlRocksDescriptors *list = handle;
     if (list) {
@@ -109,7 +111,66 @@ void *xl_rocksdb_descriptors_open(const char *path, rocksdb_options_t *config, v
         for (int i = 0; i < count; ++i) if (!list->values[i]) return NULL;
     }
     return open_rocks_columns(path, 0, 0, read_only, reject_wal, sync, 0, NULL, NULL, names, count,
-                              config, list ? list->values : NULL);
+                              config, list ? list->values : NULL, secondary_path, ttls);
+}
+
+void *xl_rocksdb_descriptors_open(const char *path, rocksdb_options_t *config, void *handle,
+                                  int sync, int read_only, int reject_wal, const char *const *names, int count)
+{
+    return open_descriptors(path, config, handle, sync, read_only, reject_wal, names, count, NULL, NULL);
+}
+
+void *xl_rocksdb_secondary_columns(const char *path, const char *secondary_path, rocksdb_options_t *config,
+                                   void *handle, const char *const *names, int count)
+{
+    return open_descriptors(path, config, handle, 0, 1, 0, names, count, secondary_path, NULL);
+}
+
+void *xl_rocksdb_ttl_columns(const char *path, rocksdb_options_t *config, void *handle, int sync,
+                              const char *const *names, const int *ttls, int count)
+{
+    if (!ttls) return NULL;
+    return open_descriptors(path, config, handle, sync, 0, 0, names, count, NULL, ttls);
+}
+
+void *xl_rocksdb_secondary(const char *path, const char *secondary_path, rocksdb_options_t *config)
+{
+    XlKvDatabase *db = allocate_database();
+    if (!db) return NULL;
+    db->column_options = rocksdb_options_create_copy(config);
+    if (!db->column_options) {
+        xl_rocksdb_close(db);
+        return NULL;
+    }
+    /* Keep all SST handles open across primary compactions. Never mutate
+     * the caller's settings, which may also be used for the primary. */
+    rocksdb_options_set_max_open_files(db->column_options, -1);
+    XlKvPath primary = prepare_path(path, &db->status);
+    if (primary.text) {
+        XlKvPath secondary = prepare_path(secondary_path, &db->status);
+        if (secondary.text) {
+            db->database = rocksdb_open_as_secondary(db->column_options, primary.text, secondary.text,
+                                                    &db->status.error);
+            db->secondary = 1;
+        }
+        release_path(secondary);
+    }
+    finish_path(primary, &db->status);
+    prepare_database_io(db, 0);
+    return db;
+}
+
+int xl_rocksdb_is_secondary(void *handle)
+{
+    return ((XlKvDatabase *)handle)->secondary;
+}
+
+void *xl_rocksdb_catch_up(void *handle)
+{
+    XlKvDatabase *db = handle;
+    char *error = NULL;
+    if (db->secondary) rocksdb_try_catch_up_with_primary(db->database, &error);
+    return error;
 }
 
 void *xl_rocksdb_property(void *handle, void *column, const char *name)

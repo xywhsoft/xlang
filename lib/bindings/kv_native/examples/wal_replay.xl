@@ -1,0 +1,38 @@
+import rocksdb
+
+// Replay the retained log of a new, single-column database into a fresh copy.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    auto source = rocksdb.open(path, exclusive=true)
+    auto replica = rocksdb.open(path + "-replica", exclusive=true)
+    auto guard = source.holdFiles()
+    try
+        auto batch = rocksdb.WriteBatch()
+        batch.put(b"order/1", b"open")
+        batch.put(b"order/2", b"paid")
+        source.write(batch)
+        source.remove(b"order/1")
+        source.flushWal()
+        uint64 limit = source.latestSequence()
+        uint64 next = 1
+        auto updates = source.updatesSince(next)
+        try
+            while next <= limit
+                auto record = updates.read()
+                if record == null then throw RuntimeError "The retained log ended before the target sequence" end
+                if record.sequence != next or record.count <= 0 then throw RuntimeError "Non-contiguous WAL" end
+                replica.write(record.batch())
+                next = record.sequence + uint64(record.count)
+            end
+        finally
+            updates.close()
+        end
+    finally
+        guard.close()
+    end
+    source.close()
+    assert replica.get(b"order/1") == null and (replica.get(b"order/2") ?? b"") == b"paid"
+    replica.close()
+    println("RocksDB WAL replay ok")
+end

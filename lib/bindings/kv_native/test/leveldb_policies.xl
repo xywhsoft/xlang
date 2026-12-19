@@ -1,0 +1,68 @@
+import leveldb
+
+func main(...) as int
+    auto order = leveldb.Comparator()
+    assert order.name() == "leveldb.BytewiseComparator"
+    assert order.compare(b"a\0b", b"a\0c") < 0
+    assert order.compare(b"", b"") == 0
+    assert order.shortestSeparator(b"abacus", b"az") == b"ac"
+    assert order.shortestSeparator(b"aa", b"aaaa") == b"aa"
+    assert order.shortSuccessor(b"apple") == b"b"
+    assert order.shortSuccessor(b"\xff\xff") == b"\xff\xff"
+    assert order.shortSuccessor(b"") == b""
+    auto bloom = leveldb.FilterPolicy(10)
+    assert bloom.name() == "leveldb.BuiltinBloomFilter2"
+    array<bytes> keys = [b"", b"alpha", b"zero\0byte", b"alpha"]
+    bytes filter = bloom.createFilter(keys)
+    assert filter.length == 9
+    for key in keys
+        assert bloom.keyMayMatch(key, filter)
+    end
+    assert bloom.createFilter(keys, b"\0head") == b"\0head" + filter
+    assert not bloom.keyMayMatch(b"unused", b"")
+    assert not bloom.keyMayMatch(b"unused", bloom.createFilter([]))
+    assert bloom.keyMayMatch(b"unused", b"\0\x1f")
+    auto options = leveldb.OpenOptions()
+    auto defaults = options.settings()
+    assert defaults.reuse_logs == 0 and defaults.create_if_missing == 0
+    options.setCreateIfMissing(true)
+    options.setReuseLogs(true)
+    options.setBlockSize(8192)
+    options.setWriteBufferSize(65536)
+    options.setMaxFileSize(1048576)
+    options.setBlockRestartInterval(8)
+    options.setMaxOpenFiles(100)
+    options.setParanoidChecks(true)
+    options.setCompression(leveldb.NO_COMPRESSION)
+    options.setComparator(order)
+    options.setFilterPolicy(bloom)
+    auto configured = options.settings()
+    assert configured.block_size == 8192 and configured.block_restart_interval == 8
+    assert configured.write_buffer_size == 65536 and configured.max_file_size == 1048576
+    assert configured.max_open_files == 100 and configured.reuse_logs == 1
+    assert configured.create_if_missing == 1 and configured.error_if_exists == 0
+    assert configured.paranoid_checks == 1 and configured.compression == leveldb.NO_COMPRESSION
+    assert defaults.reuse_logs == 0
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    auto initial = leveldb.open(path, options)
+    initial.put(b"A", b"one")
+    initial.close()
+    auto db = leveldb.open(path, options)
+    options.close()
+    order.close()
+    bloom.close()
+    assert (db.get(b"A") ?? b"") == b"one"
+    db.put(b"B", b"two")
+    db.compact()
+    assert (db.get(b"B") ?? b"") == b"two"
+    db.close()
+    bool closed = false
+    try
+        order.name()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    println("leveldb policies ok")
+    return 0
+end

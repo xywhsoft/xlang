@@ -1,0 +1,25 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    // Keep a local report reader open while the primary accepts orders.
+    auto primary = rocksdb.open(path, exclusive=true)
+    try
+        primary.put(b"order/17", b"received")
+        primary.flush()
+        auto reader = rocksdb.openSecondary(path, path + "-report")
+        try
+            assert (reader.get(b"order/17") ?? b"") == b"received"
+            primary.put(b"order/17", b"shipped")
+            primary.flushWal()
+            reader.catchUp()
+            assert (reader.get(b"order/17") ?? b"") == b"shipped"
+        finally
+            reader.close()
+        end
+    finally
+        primary.close()
+    end
+    println("RocksDB secondary report ok")
+end

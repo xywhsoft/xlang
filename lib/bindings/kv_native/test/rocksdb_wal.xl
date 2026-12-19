@@ -1,0 +1,67 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database" end
+    auto db = rocksdb.open(path, exclusive=true)
+    auto id = db.identity()
+    if id == null then throw RuntimeError "Missing database identity" end
+    auto guard = db.holdFiles()
+    auto nested = db.holdFiles()
+    nested.close()
+    nested.close()
+    auto writes = rocksdb.WriteBatch()
+    writes.put(b"a\0b", b"value\0")
+    writes.putLogData(b"event")
+    writes.put(b"", b"")
+    db.write(writes)
+    writes.close()
+    db.remove(b"x")
+    db.flushWal()
+    assert db.latestSequence() == 3
+    bool future = false
+    try
+        auto bad = db.updatesSince(uint64(100))
+        bad.read()
+    catch RuntimeError error
+        future = true
+    end
+    assert future
+    auto middle = db.updatesSince(uint64(2))
+    auto group = middle.read()
+    if group == null then throw RuntimeError "Missing overlapping WAL batch" end
+    assert group.sequence == 1 and group.count == 2
+    middle.close()
+    auto updates = db.updatesSince(uint64(0))
+    db.close()
+    auto first = updates.read()
+    auto second = updates.read()
+    if first == null then throw RuntimeError "Missing first WAL batch" end
+    if second == null then throw RuntimeError "Missing second WAL batch" end
+    assert first.sequence == 1 and first.count == 2 and first.data == group.data
+    assert second.sequence == 3 and second.count == 1
+    assert updates.read() == null and updates.read() == null
+    updates.close()
+    updates.close()
+    guard.close()
+    bool closed = false
+    try
+        updates.read()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    auto saved = first.batch()
+    assert saved.count() == 2 and second.batch().count() == 1
+    auto reopened = rocksdb.open(path, createIfMissing=false)
+    auto after = reopened.identity()
+    if after == null then throw RuntimeError "Missing reopened database identity" end
+    assert after == id
+    reopened.close()
+    auto copy = rocksdb.open(path + "-copy", exclusive=true)
+    copy.write(saved)
+    assert (copy.get(b"a\0b") ?? b"") == b"value\0"
+    assert copy.get(b"") != null
+    copy.close()
+    println("RocksDB WAL sequence and lifetime ok")
+end

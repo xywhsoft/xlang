@@ -1,0 +1,131 @@
+"""Compare a staged RocksDB package with its pinned C header and linked binaries."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+
+TARGETS = {
+    'win_x64': ('RocksDB 11.1.1', 'librocksdb.dll', 1049,
+                '5ccf0734b2a821826458c2ccb312d40dc02cfa0f504e96ba9dcdc2e557338765'),
+    'linux_x64': ('RocksDB 9.11.2', 'librocksdb.so.9.11', 883,
+                  '64df7b64f82a768b49d5ca203eefd2101f3eacb68c0b9d44db459f403ca1c4ac'),
+}
+
+
+def digest(file):
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def public_names(header):
+    text = re.sub(r'/\*.*?\*/|//[^\n]*', '', header, flags=re.S)
+    names = re.findall(r'\bextern\s+ROCKSDB_LIBRARY_API\s+[\w\s*]+?\b(\w+)\s*\(', text)
+    if len(set(names)) != len(names) or len(names) != len(re.findall(r'\bextern\s+ROCKSDB_LIBRARY_API\b', text)):
+        raise ValueError('Duplicate or unrecognized RocksDB public declaration')
+    return set(names)
+
+
+def symbols(file, objdump, windows, imports):
+    data = subprocess.check_output([objdump, '-p' if windows else '-T', str(file)]).decode('utf-8', 'replace').replace('\r\n', '\n')
+    if windows:
+        table, _, exports = data.partition('The Export Tables')
+        data = table if imports else exports
+    else:
+        data = '\n'.join(row for row in data.splitlines() if ('*UND*' in row) == imports)
+    result = set(re.findall(r'\b((?:DEPRECATED_)?rocksdb_\w+)[ \t]*$', data, re.M))
+    if not result:
+        raise ValueError(f'Could not read RocksDB symbols from {file}')
+    return result
+
+
+def check_perf(package, cc, implementation):
+    path = package / 'src/rocksdb_performance.xl'
+    if not path.is_file():
+        return None
+    source = path.read_text(encoding='utf-8')
+    exported = re.findall(r'^export const c_int (\w+) = (\d+)$', source, re.M)
+    constants = {name: int(value) for name, value in exported}
+    names = sorted((value, key[7:].lower()) for key, value in constants.items() if key.startswith('METRIC_'))
+    displays = re.findall(r'"(\w+)"', source.split('array<string> names = [', 1)[1].split(']', 1)[0])
+    if (names != list(enumerate(displays)) or len(names) != constants['PERF_METRIC_COUNT']
+            or len(names) + 2 != constants['PERF_TOTAL_METRIC_COUNT'] or len(names) + 8 != len(exported)):
+        raise ValueError('Inconsistent generated RocksDB performance names or IDs')
+    checks = ['#include <rocksdb/c.h>']
+    for key, value in exported:
+        if key == 'PERF_METRIC_COUNT':
+            continue
+        symbol = 'rocksdb_' + key.split('_', 1)[1].lower()
+        checks.append(f'_Static_assert({symbol} == {value}, "{symbol}");')
+    subprocess.run([cc, '-std=c11', '-isystem', str(package / 'include'), '-fsyntax-only', '-x', 'c', '-'],
+                   input='\n'.join(checks) + '\n', check=True, text=True)
+    result = {'metrics': len(names), 'sdkSentinel': constants['PERF_TOTAL_METRIC_COUNT'],
+              'compiledConstantChecks': len(checks) - 1, 'sourceSha256': digest(path)}
+    if implementation:
+        code = implementation.read_text(encoding='utf-8')
+        start = code.index('uint64_t rocksdb_perfcontext_metric(')
+        body = code[start:code.index('\n}', start)]
+        cases = re.findall(r'case rocksdb_(\w+):\s*return rep->(\w+);', body)
+        if sorted(cases) != sorted((name, name) for name in displays):
+            raise ValueError('Inconsistent C API selectors and native PerfContext fields')
+        result.update(checkedNativeFields=len(cases), implementationSha256=digest(implementation))
+    return result
+
+
+def verify(root, objdump='objdump', cc='gcc', implementation=None):
+    package = root / 'rocksdb'
+    manifest_path = package / 'xlang.package.json'
+    manifest = json.loads(manifest_path.read_bytes())
+    native = manifest['native']
+    platform = native['platform']
+    version, library, expected, checksum = TARGETS[platform]
+    sdk = package / 'native' / library
+    bridge = package / 'native' / native['loadName']
+    header = package / 'include/rocksdb/c.h'
+    text = header.read_text(encoding='utf-8')
+    if native['version'] != version or hashlib.sha256(text.encode()).hexdigest() != checksum:
+        raise ValueError('Mismatched SDK version or header')
+    if digest(bridge) != native['sha256']:
+        raise ValueError('The RocksDB adapter does not match the manifest')
+    declarations = public_names(text)
+    if len(declarations) != expected:
+        raise ValueError(f'Expected {expected} declarations, got {len(declarations)}')
+    windows = platform == 'win_x64'
+    available = symbols(sdk, objdump, windows, False)
+    imports = symbols(bridge, objdump, windows, True)
+    sources = {f: package / f for f in manifest['artifact']['xlSources']}
+    direct = {name for path in sources.values() for name in re.findall(
+        r'^\s*extern "((?:DEPRECATED_)?rocksdb_\w+)"', path.read_text(encoding='utf-8'), re.M)}
+    if (imports | direct) - available:
+        raise ValueError(f'Unresolved RocksDB calls: {sorted((imports | direct) - available)}')
+    if direct - declarations:
+        raise ValueError(f'Unrecognized direct declarations: {sorted(direct - declarations)}')
+    linked = declarations & (imports | direct)
+    return {'platform': platform, 'sdk': version, 'packageVersion': manifest['version'],
+            'manifestSha256': digest(manifest_path), 'headerSha256': digest(header),
+            'vendorSha256': digest(sdk), 'adapterSha256': digest(bridge),
+            'sourceSha256': {name: digest(path) for name, path in sources.items()},
+            'publicCount': len(declarations), 'linkedCount': len(linked),
+            'directDeclarations': sorted(direct), 'adapterImports': sorted(imports & declarations),
+            'missingExports': sorted(declarations - available),
+            'withoutDirectReference': sorted(declarations - linked),
+            'performance': check_perf(package, cc, implementation),
+            'scope': 'Static evidence only. Delegation through other SDK calls, equivalent behavior, '
+                     'callback lifetimes and runtime branch coverage require separate verification.'}
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--package-root', type=Path, required=True)
+    parser.add_argument('--objdump', default='objdump')
+    parser.add_argument('--cc', default='gcc')
+    parser.add_argument('--implementation', type=Path, help='Also compare metric selectors to the matching db/c.cc')
+    parser.add_argument('--receipt', type=Path)
+    args = parser.parse_args()
+    result = verify(args.package_root, args.objdump, args.cc, args.implementation)
+    report = json.dumps(result, indent=2) + '\n'
+    if args.receipt:
+        args.receipt.write_text(report, encoding='utf-8')
+    print(report, end='')

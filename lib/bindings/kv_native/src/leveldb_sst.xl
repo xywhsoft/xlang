@@ -16,9 +16,9 @@ extern "xl_leveldb_status_dispose" @header("leveldb_sst_abi.h") @no_raise func _
 extern "xl_leveldb_status_make" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _cppStatusMake(c_int code, bytes first, bytes second) as point
 extern "xl_leveldb_sst_free" @header("leveldb_sst_abi.h") @no_raise func _sstFree(point data)
 
-extern "xl_leveldb_sst_sequential" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _sequentialOpen(string path) as (point,point)
-extern "xl_leveldb_sst_random" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _randomOpen(string path) as (point,point)
-extern "xl_leveldb_sst_writable" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _writableOpen(string path, c_int append) as (point,point)
+extern "xl_leveldb_sst_sequential_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _sequentialOpen(point environment, string path) as (point,point)
+extern "xl_leveldb_sst_random_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _randomOpen(point environment, string path) as (point,point)
+extern "xl_leveldb_sst_writable_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4) func _writableOpen(point environment, string path, c_int append) as (point,point)
 extern "xl_leveldb_sst_sequential_drop" @header("leveldb_sst_abi.h") @no_raise func _sequentialDrop(point file)
 extern "xl_leveldb_sst_random_drop" @header("leveldb_sst_abi.h") @no_raise func _randomDrop(point file)
 extern "xl_leveldb_sst_writable_drop" @header("leveldb_sst_abi.h") @no_raise func _writableDrop(point file)
@@ -29,8 +29,8 @@ extern "xl_leveldb_sst_writable_append" @header("leveldb_sst_abi.h") @no_raise @
 extern "xl_leveldb_sst_writable_flush" @header("leveldb_sst_abi.h") @no_raise func _writableFlush(point file) as point
 extern "xl_leveldb_sst_writable_sync" @header("leveldb_sst_abi.h") @no_raise func _writableSync(point file) as point
 extern "xl_leveldb_sst_writable_close" @header("leveldb_sst_abi.h") @no_raise func _writableClose(point file) as point
-extern "xl_leveldb_sst_file_size" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _sstFileSize(string path) as (uint64,point)
-extern "xl_leveldb_sst_dump" @header("leveldb_sst_abi.h") @no_raise func _sstDump(string path, point file) as point
+extern "xl_leveldb_sst_file_size_in" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _sstFileSize(point environment, string path) as (uint64,point)
+extern "xl_leveldb_sst_dump_in" @header("leveldb_sst_abi.h") @no_raise func _sstDump(point environment, string path, point file) as point
 
 extern "xl_leveldb_sst_builder" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _builderOpen(point file, TableOptions options) as (point,point)
 extern "xl_leveldb_sst_builder_drop" @header("leveldb_sst_abi.h") @no_raise func _builderDrop(point builder)
@@ -76,9 +76,13 @@ export class Status
     c_int code
     bytes detail
 
-    create(c_int code, bytes detail)
+    create(c_int code = STATUS_OK, bytes detail = b"OK")
         self.code = code
         self.detail = detail
+    end
+
+    func copy() as Status
+        return Status(self.code, self.detail)
     end
 
     func ok() as bool
@@ -158,9 +162,9 @@ end
 export class SequentialFile
     private point handle = null
 
-    create(string path)
+    create(string path, Environment? environment=null)
         _checkPath(path)
-        auto file, error = _sequentialOpen(path)
+        auto file, error = _sequentialOpen(_environmentHandle(environment), path)
         _cppThrow(error)
         try
             self.handle = file
@@ -199,9 +203,9 @@ end
 export class RandomAccessFile
     private point handle = null
 
-    create(string path)
+    create(string path, Environment? environment=null)
         _checkPath(path)
-        auto file, error = _randomOpen(path)
+        auto file, error = _randomOpen(_environmentHandle(environment), path)
         _cppThrow(error)
         try
             self.handle = file
@@ -236,9 +240,9 @@ end
 export class WritableFile
     private point handle = null
 
-    create(string path, bool append = false)
+    create(string path, bool append = false, Environment? environment=null)
         _checkPath(path)
-        auto file, error = _writableOpen(path, c_int(append))
+        auto file, error = _writableOpen(_environmentHandle(environment), path, c_int(append))
         _cppThrow(error)
         try
             self.handle = file
@@ -275,14 +279,14 @@ end
 
 export func fileSize(string path) as uint64
     _checkPath(path)
-    auto size, error = _sstFileSize(path)
+    auto size, error = _sstFileSize(null, path)
     _cppThrow(error)
     return size
 end
 
 export func dumpFile(string path, WritableFile destination) as Status
     _checkPath(path)
-    return _cppStatus(_sstDump(path, destination.nativeHandle()))
+    return _cppStatus(_sstDump(null, path, destination.nativeHandle()))
 end
 
 export class TableBuilder

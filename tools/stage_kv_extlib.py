@@ -52,6 +52,12 @@ def main():
     for required in [*native_files, *public_headers, args.license, *args.notice]:
         if not required.is_file():
             parser.error(f'Missing SDK file: {required}')
+    if leveldb:
+        # db/c.cc's private C handle layout is only verified for these two binaries.
+        expected = ('b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9' if windows else
+                    '206b839f3af990d8afd4c5471d9ac0cb7b99bea881cab6f3035ab7e27db52e88')
+        if hashlib.sha256(library.read_bytes()).hexdigest() != expected:
+            parser.error('LevelDB 2.8.0 requires the pinned 1.23 binary for native C handle access')
     if not leveldb:
         expected = ('5ccf0734b2a821826458c2ccb312d40dc02cfa0f504e96ba9dcdc2e557338765' if windows else
                     '64df7b64f82a768b49d5ca203eefd2101f3eacb68c0b9d44db459f403ca1c4ac')
@@ -75,9 +81,10 @@ def main():
         options.append('-DXL_KV_ROCKSDB')
         if windows:
             options.append('-DXL_ROCKSDB_COLUMN_EXPORT')
+    rocks_runtime = [str(native / 'libstdc++-6.dll')] if windows else ['-lstdc++']
     subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                     *options, '-isystem', str(headers), '-isystem', str(runtime_include), *map(str, native_sources),
-                    str(native / library.name), *(['-lstdc++'] if not windows and not leveldb else []),
+                    str(native / library.name), *([] if leveldb else rocks_runtime),
                     '-o', str(native / bridge)], check=True)
     if leveldb:
         cxx_flags = (['-DXL_LEVELDB_SST_BUILD', '-mcrtdll=ucrt'] if windows else options)
@@ -89,7 +96,9 @@ def main():
                 cxx_link.append(str(native / runtime))
         else:
             cxx_link.append('-ldl')
-        subprocess.run(['g++', '-std=c++11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
+        # The .cc suffix selects C++. On Windows avoid g++ implicitly linking a
+        # static libstdc++ ahead of LevelDB's matched UCRT runtime DLL.
+        subprocess.run(['gcc' if windows else 'g++', '-std=c++11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                         *cxx_flags, '-isystem', str(headers), '-isystem', str(runtime_include),
                         str(BINDING / 'native/leveldb_sst.cc'),
                         *cxx_link, '-o', str(native / sst)], check=True)
@@ -101,7 +110,7 @@ def main():
     if leveldb:
         files.update({name: name for name in ('src/leveldb_advanced.xl', 'src/leveldb_admin.xl',
                                                'src/leveldb_dependencies.xl', 'include/leveldb_dependencies_abi.h',
-                                               'src/leveldb_sst.xl', 'include/leveldb_sst_abi.h',
+                                               'src/leveldb_sst.xl', 'src/leveldb_slice.xl', 'include/leveldb_sst_abi.h',
                                                'include/leveldb_advanced_abi.h', 'include/leveldb_admin_abi.h',
                                                'examples/snapshot.xl', 'test/leveldb_resources.xl',
                                                'examples/maintenance.xl', 'test/leveldb_admin.xl',
@@ -111,11 +120,22 @@ def main():
                                                'src/leveldb_env.xl', 'examples/environment.xl',
                                                'test/leveldb_env.xl', 'examples/iterators.xl',
                                                'test/leveldb_iterators.xl', 'examples/background.xl',
-                                               'test/leveldb_background.xl')})
+                                               'test/leveldb_background.xl', 'examples/batch_budget.xl',
+                                               'test/leveldb_batch_status.xl', 'src/leveldb_cache.xl',
+                                               'examples/response_cache.xl', 'test/leveldb_cache.xl',
+                                               'examples/preview.xl', 'test/leveldb_memory.xl',
+                                               'examples/catalog_filter.xl', 'test/leveldb_policies.xl',
+                                               'examples/tenant_keys.xl', 'test/leveldb_slices.xl')})
         methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
     else:
         files.update({name: name for name in ('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl',
                                                'src/rocksdb_recovery.xl', 'include/rocksdb_recovery_abi.h',
+                                               'src/rocksdb_wal.xl', 'examples/wal_replay.xl',
+                                               'examples/read_cost.xl', 'test/rocksdb_performance.xl',
+                                               'test/rocksdb_perf_errors.xl',
+                                               'test/rocksdb_wal.xl', 'test/rocksdb_wal_columns.xl',
+                                               'examples/read_replica.xl', 'test/rocksdb_secondary.xl',
+                                               'test/rocksdb_secondary_columns.xl', 'test/rocksdb_ttl_columns.xl',
                                                'include/rocksdb_files_abi.h',
                                                'examples/recovery.xl', 'test/rocksdb_recovery.xl',
                                                'test/rocksdb_recovery_native.c',
@@ -212,20 +232,30 @@ def main():
     if leveldb:
         sources.extend(('src/leveldb_advanced.xl', 'src/leveldb_admin.xl', 'src/leveldb_dependencies.xl'))
         tests.extend(('test/leveldb_resources.xl', 'test/leveldb_admin.xl', 'test/leveldb_providers.xl'))
-        sources.extend(('src/leveldb_sst.xl', 'src/leveldb_env.xl'))
+        sources.extend(('src/leveldb_slice.xl', 'src/leveldb_sst.xl', 'src/leveldb_env.xl', 'src/leveldb_cache.xl'))
         tests.extend(('test/leveldb_sst.xl', 'test/leveldb_env.xl', 'test/leveldb_iterators.xl',
-                      'test/leveldb_background.xl'))
+                      'test/leveldb_background.xl', 'examples/batch_budget.xl', 'test/leveldb_batch_status.xl',
+                      'examples/response_cache.xl', 'test/leveldb_cache.xl', 'examples/preview.xl',
+                      'test/leveldb_memory.xl', 'examples/catalog_filter.xl', 'test/leveldb_policies.xl',
+                      'examples/tenant_keys.xl', 'test/leveldb_slices.xl'))
         links.extend((f'native/{library.name}', f'native/{sst}'))
     else:
-        sources.extend(('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl', 'src/rocksdb_recovery.xl'))
-        tests.extend(('test/rocksdb_columns.xl', 'test/rocksdb_recovery.xl'))
+        sources.extend(('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl', 'src/rocksdb_recovery.xl', 'src/rocksdb_wal.xl'))
+        tests.extend(('test/rocksdb_columns.xl', 'test/rocksdb_recovery.xl',
+                      'test/rocksdb_wal.xl', 'test/rocksdb_wal_columns.xl',
+                      'test/rocksdb_secondary.xl', 'test/rocksdb_secondary_columns.xl', 'test/rocksdb_ttl_columns.xl'))
         sources.extend(('src/rocksdb_files.xl', 'src/rocksdb_transactions.xl', 'src/rocksdb_reads.xl'))
         tests.extend(('test/rocksdb_transactions.xl', 'test/rocksdb_prepare.xl', 'test/rocksdb_reads.xl'))
         tests.extend(('test/rocksdb_restart.xl', 'test/rocksdb_replay.xl', 'test/rocksdb_merge.xl'))
         sources.append('src/rocksdb_indexed.xl')
         sources.append('src/rocksdb_sst.xl')
         sources.append('src/rocksdb_options.xl')
-        from rocksdb_configuration import generate, platform_source
+        from rocksdb_configuration import generate, performance, platform_source
+        perf = performance(public_headers[0].read_text(encoding='utf-8'),
+                           (BINDING / 'src/rocksdb_performance.xl.in').read_text(encoding='utf-8'))
+        (destination / 'src/rocksdb_performance.xl').write_text(perf, encoding='utf-8', newline='\n')
+        sources.append('src/rocksdb_performance.xl')
+        tests.extend(('examples/read_cost.xl', 'test/rocksdb_performance.xl', 'test/rocksdb_perf_errors.xl'))
         storage = platform_source((BINDING / 'src/rocksdb_storage.xl.in').read_text(encoding='utf-8'), windows)
         (destination / 'src/rocksdb_storage.xl').write_text(storage, encoding='utf-8', newline='\n')
         sources.append('src/rocksdb_storage.xl')
@@ -261,7 +291,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.10.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.12.0' if leveldb else '2.13.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

@@ -137,7 +137,8 @@ static rocksdb_options_t *rocks_options_from_string(const char *settings, char *
 static void *open_rocks_columns(const char *path, int create, int create_columns,
                                 int read_only, int reject_wal, int sync, int uint64_add,
                                 const char *settings, void *manager, const char *const *names, int count,
-                                rocksdb_options_t *config, const rocksdb_options_t **supplied)
+                                rocksdb_options_t *config, const rocksdb_options_t **supplied,
+                                const char *secondary_path, const int *ttls)
 {
 #ifndef _WIN32
     if (manager) return NULL;
@@ -174,7 +175,20 @@ static void *open_rocks_columns(const char *path, int create, int create_columns
     if (manager) attach_sst_manager(database, options, manager);
 #endif
     XlKvPath native_path = prepare_path(path, &database->status);
-    if (native_path.text && read_only) {
+    if (native_path.text && secondary_path) {
+        XlKvPath secondary = prepare_path(secondary_path, &database->status);
+        rocksdb_options_set_max_open_files(options, -1);
+        if (secondary.text) {
+            database->database = rocksdb_open_as_secondary_column_families(options, native_path.text,
+                secondary.text, count, names, family_options, operation->handles, &database->status.error);
+            database->secondary = 1;
+        }
+        release_path(secondary);
+    } else if (native_path.text && ttls) {
+        database->database = rocksdb_open_column_families_with_ttl(options, native_path.text, count,
+            names, family_options, operation->handles, ttls, &database->status.error);
+        database->with_ttl = 1;
+    } else if (native_path.text && read_only) {
         database->database = rocksdb_open_for_read_only_column_families(options, native_path.text,
             count, names, family_options, operation->handles, reject_wal != 0, &database->status.error);
     } else if (native_path.text) {
@@ -194,7 +208,7 @@ void *xl_rocksdb_columns_open_options(const char *path, int create, int create_c
                                      const char *settings, void *manager, const char *const *names, int count)
 {
     return open_rocks_columns(path, create, create_columns, read_only, reject_wal, sync, uint64_add,
-                              settings, manager, names, count, NULL, NULL);
+                              settings, manager, names, count, NULL, NULL, NULL, NULL);
 }
 
 const char *xl_rocksdb_columns_error(void *handle)
@@ -277,13 +291,11 @@ void xl_rocksdb_columns_list_dispose(void *handle)
     free(operation);
 }
 
-#ifdef __linux__
-/* In the pinned Ubuntu 9.11.2 c.cc, transactiondb_create_column_family
- * returns a new two-field wrapper even when creation fails. Its rep is
- * uninitialized on error. Release just that trivial C++ allocation using
- * the matching libstdc++ global operator delete(void*) on Linux x86_64. */
+/* Both pinned c.cc versions allocate a two-field wrapper even on failed
+ * CreateColumnFamilyWithTtl. Linux 9.11.2 does so for TransactionDB too.
+ * Never destroy the uninitialized rep. Free only the trivial wrapper using
+ * the same libstdc++ global operator delete(void*) as RocksDB. */
 extern void rocks_discard_failed_column(void *) __asm__("_ZdlPv");
-#endif
 
 void xl_rocksdb_family_create(void *handle, const char *name, void **out_family, void **out_error)
 {
@@ -337,6 +349,33 @@ void xl_rocksdb_family_create_with(void *handle, const char *name, rocksdb_optio
     adopt_rocks_family(family, database, handles[0]);
     rocksdb_create_column_families_destroy(handles);
     *out_family = family;
+}
+
+int xl_rocksdb_uses_ttl(void *handle)
+{
+    return ((XlKvDatabase *)handle)->with_ttl;
+}
+
+void xl_rocksdb_family_create_ttl(void *handle, const char *name, rocksdb_options_t *config, int ttl,
+                                  void **out_family, void **out_error)
+{
+    XlKvDatabase *db = handle;
+    *out_family = NULL;
+    *out_error = NULL;
+    /* The upstream C entry point statically casts the DB to DBWithTTL. */
+    if (!db->with_ttl) return;
+    XlRocksFamily *family = malloc(sizeof(*family));
+    if (!family) return;
+    char *error = NULL;
+    rocksdb_column_family_handle_t *native = rocksdb_create_column_family_with_ttl(
+        db->database, config, name, ttl, &error);
+    if (!native || error) {
+        if (native) rocks_discard_failed_column(native);
+        free(family);
+        *out_error = error;
+        return;
+    }
+    *out_family = adopt_rocks_family(family, db, native);
 }
 
 void *xl_rocksdb_family_default(void *handle)
@@ -465,6 +504,52 @@ void xl_rocksdb_snapshot_close(void *handle)
     else rocksdb_release_snapshot(snapshot->database->database, snapshot->native);
     xl_rocksdb_close(snapshot->database);
     free(snapshot);
+}
+
+uint64_t xl_rocksdb_snapshot_sequence(void *handle)
+{
+    return rocksdb_snapshot_get_sequence_number(((XlRocksSnapshot *)handle)->native);
+}
+
+/* The C API has no GetPerfLevel. Keep the last level selected via this
+ * binding on each thread, and prevent nested measurement from resetting
+ * its caller's counters. No native PerfContext leaves its calling thread. */
+static _Thread_local int current_perf_level = rocksdb_disable;
+static _Thread_local int saved_perf_level;
+
+void *xl_rocksdb_perf_report(rocksdb_perfcontext_t *context, unsigned char exclude_zero)
+{
+    return rocksdb_perfcontext_report(context, exclude_zero);
+}
+
+int xl_rocksdb_perf_level(int level)
+{
+    if (level == rocksdb_uninitialized) return current_perf_level;
+    if (saved_perf_level || level < rocksdb_disable || level >= rocksdb_out_of_bounds) return -1;
+    rocksdb_set_perf_level(level);
+    current_perf_level = level;
+    return level;
+}
+
+int xl_rocksdb_perf_active(void)
+{
+    return saved_perf_level != 0;
+}
+
+int xl_rocksdb_perf_begin(int level)
+{
+    int previous = current_perf_level;
+    if (level <= rocksdb_disable || xl_rocksdb_perf_level(level) < 0) return 0;
+    saved_perf_level = previous;
+    return 1;
+}
+
+void xl_rocksdb_perf_end(void)
+{
+    if (!saved_perf_level) return;
+    int restore = saved_perf_level;
+    saved_perf_level = 0;
+    xl_rocksdb_perf_level(restore);
 }
 
 void *xl_rocksdb_snapshot_database(void *handle)

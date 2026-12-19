@@ -1,0 +1,29 @@
+import leveldb
+
+// A reader can finish serving a previous response after a refresh.
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = leveldb.open(path)
+    auto cache = leveldb.LruCache(c_size(1024 * 1024))
+    bytes key = b"/catalog"
+    bytes initial = b"catalog version 1"
+    db.put(key, initial)
+    auto loaded = db.get(key)
+    if loaded == null then throw RuntimeError "Missing database response" end
+    cache.insert(key, loaded, c_size(loaded.length)).close()
+    auto request = cache.lookup(key)
+    if request == null then throw RuntimeError "Missing response" end
+    bytes update = b"catalog version 2"
+    db.put(key, update)
+    cache.insert(key, update, c_size(update.length)).close()
+    db.close()
+    auto next = cache.lookup(key)
+    if next == null then throw RuntimeError "Missing updated response" end
+    cache.close()
+    assert request.value() == initial and next.value() == update
+    request.close()
+    next.close()
+    println("leveldb response cache ok")
+    return 0
+end

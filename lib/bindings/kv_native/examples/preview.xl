@@ -1,0 +1,25 @@
+import leveldb
+
+// Preview an update in an isolated in-memory database at the same logical path.
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto stored = leveldb.open(path)
+    stored.put(b"plan", b"basic")
+    auto memory = leveldb.Environment(memory=true)
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setEnvironment(memory)
+    auto trial = leveldb.open(path, options)
+    options.close()
+    memory.close()
+    trial.put(b"plan", stored.get(b"plan") ?? b"")
+    assert (trial.get(b"plan") ?? b"") == b"basic"
+    trial.put(b"plan", b"premium")
+    assert (trial.get(b"plan") ?? b"") == b"premium"
+    trial.close()
+    assert (stored.get(b"plan") ?? b"") == b"basic"
+    stored.close()
+    println("leveldb preview ok")
+    return 0
+end

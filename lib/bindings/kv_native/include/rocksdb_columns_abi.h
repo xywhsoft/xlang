@@ -44,6 +44,13 @@ XL_ROCKS_API void *xl_rocksdb_family_remove_range(void *family, const char *star
 
 XL_ROCKS_API void *xl_rocksdb_snapshot_create(void *database);
 XL_ROCKS_API void xl_rocksdb_snapshot_close(void *snapshot);
+XL_ROCKS_API uint64_t xl_rocksdb_snapshot_sequence(void *snapshot);
+struct rocksdb_perfcontext_t;
+XL_ROCKS_API void *xl_rocksdb_perf_report(struct rocksdb_perfcontext_t *context, unsigned char exclude_zero);
+XL_ROCKS_API int xl_rocksdb_perf_level(int level);
+XL_ROCKS_API int xl_rocksdb_perf_active(void);
+XL_ROCKS_API int xl_rocksdb_perf_begin(int level);
+XL_ROCKS_API void xl_rocksdb_perf_end(void);
 XL_ROCKS_API void *xl_rocksdb_snapshot_database(void *snapshot);
 XL_ROCKS_API void *xl_rocksdb_snapshot_get(void *snapshot, const char *key, size_t key_length);
 XL_ROCKS_API void *xl_rocksdb_iterator_create(void *database, void *family, void *snapshot);

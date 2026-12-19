@@ -1,0 +1,62 @@
+import rocksdb
+
+func emptyWork()
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database" end
+    auto db = rocksdb.open(path, exclusive=true)
+    db.put(b"key", b"data")
+    int invalid = 0
+    for index in [-1, int(rocksdb.PERF_METRIC_COUNT), int(rocksdb.PERF_TOTAL_METRIC_COUNT) - 1]
+        try
+            rocksdb.perfMetric(index)
+        catch ValueError err
+            invalid += 1
+        end
+    end
+    try
+        rocksdb.setPerfLevel(rocksdb.PERF_OUT_OF_BOUNDS)
+    catch ValueError err
+        invalid += 1
+    end
+    try
+        rocksdb.measurePerformance(emptyWork, rocksdb.PERF_DISABLE)
+    catch ValueError err
+        invalid += 1
+    end
+    assert invalid == 5
+    rocksdb.setPerfLevel(rocksdb.PERF_ENABLE_TIME_EXCEPT_FOR_MUTEX)
+    int blocked = 0
+    try
+        rocksdb.measurePerformance(func()
+            assert (db.get(b"key") ?? b"") == b"data"
+            try
+                rocksdb.measurePerformance(emptyWork)
+            catch RuntimeError err
+                blocked += 1
+            end
+            try
+                rocksdb.resetPerf()
+            catch RuntimeError err
+                blocked += 1
+            end
+            try
+                rocksdb.setPerfLevel(rocksdb.PERF_DISABLE)
+            catch RuntimeError err
+                blocked += 1
+            end
+            assert rocksdb.perfSnapshot().metric(rocksdb.METRIC_GET_READ_BYTES) == 4
+            throw RuntimeError "measurement interrupted"
+        end)
+    catch RuntimeError err
+        assert err.message == "measurement interrupted"
+    end
+    assert blocked == 3 and rocksdb.perfLevel() == rocksdb.PERF_ENABLE_TIME_EXCEPT_FOR_MUTEX
+    auto stats = rocksdb.measurePerformance(emptyWork)
+    assert stats.metric(rocksdb.METRIC_GET_READ_BYTES) == 0
+    rocksdb.setPerfLevel(rocksdb.PERF_DISABLE)
+    db.close()
+    println("RocksDB measurement recovery ok")
+end

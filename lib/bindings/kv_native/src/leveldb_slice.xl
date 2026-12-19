@@ -1,0 +1,89 @@
+extern "xl_leveldb_slice_data" @header("leveldb_sst_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_output(4) @c_output_view(4,"bytes") func _sliceData(bytes value, c_size start, c_size count) as bytes
+extern "xl_leveldb_slice_at" @header("leveldb_sst_abi.h") @no_raise @c_span(0,"const char*","size_t") func _sliceAt(bytes value, c_size start, c_size count, c_size index) as c_int
+extern "xl_leveldb_slice_test" @header("leveldb_sst_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_span(3,"const char*","size_t") func _sliceTest(bytes value, c_size start, c_size count, bytes other, c_size offset, c_size n, c_int op) as c_int
+
+// Each view owns a reference to the source bytes and its own cursor.
+export class Slice
+    private bytes storage
+    private int offset
+    private int count
+
+    create(bytes value = b"")
+        self.storage = value
+        self.count = value.length
+    end
+
+    func size() as int
+        return self.count
+    end
+
+    func empty() as bool
+        return self.count == 0
+    end
+
+    func at(int index) as int
+        if index < 0 or index >= self.count then throw ValueError "LevelDB slice index out of bounds" end
+        return int(_sliceAt(self.storage, c_size(self.offset), c_size(self.count), c_size(index)))
+    end
+
+    func data() as bytes
+        return _sliceData(self.storage, c_size(self.offset), c_size(self.count))
+    end
+
+    func view(int start = 0, int length = -1) as Slice
+        if start < 0 or start > self.count or length < -1 or length > self.count - start then
+            throw ValueError "LevelDB slice range out of bounds"
+        end
+        auto result = Slice(self.storage)
+        result.offset = self.offset + start
+        if length == -1 then length = self.count - start end
+        result.count = length
+        return result
+    end
+
+    func removePrefix(int size)
+        if size < 0 or size > self.count then throw ValueError "Invalid LevelDB prefix length" end
+        self.offset += size
+        self.count -= size
+    end
+
+    func clear()
+        self.storage = b""
+        self.offset = 0
+        self.count = 0
+    end
+
+    private func test(Slice other, int op) as c_int
+        return _sliceTest(self.storage, c_size(self.offset), c_size(self.count),
+            other.storage, c_size(other.offset), c_size(other.count), c_int(op))
+    end
+
+    func startsWith(Slice prefix) as bool
+        return self.test(prefix, 1) != 0
+    end
+
+    func equals(Slice other) as bool
+        return self.test(other, 2) != 0
+    end
+
+    func compare(Slice other) as int
+        return int(self.test(other, 0))
+    end
+end
+
+export class Range
+    Slice start
+    Slice limit
+
+    create(bytes start = b"", bytes limit = b"")
+        self.start = Slice(start)
+        self.limit = Slice(limit)
+    end
+
+    static func fromSlices(Slice start, Slice limit) as Range
+        auto result = Range()
+        result.start = start.view()
+        result.limit = limit.view()
+        return result
+    end
+end

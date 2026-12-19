@@ -1,0 +1,91 @@
+import leveldb
+
+func main(...)
+    auto source = leveldb.WriteBatch()
+    auto target = leveldb.WriteBatch()
+    int emptySize = source.approximateSize()
+    assert emptySize == 12
+    source.put(b"", b"")
+    source.put(b"x", string.bytes("a\0b"))
+    source.remove(b"y")
+    assert source.approximateSize() == emptySize + 3 + 7 + 3
+    target.put(b"obsolete", b"x")
+    target.assign(source)
+    target.assign(target)
+    assert target.approximateSize() == source.approximateSize()
+    source.clear()
+    source.close()
+    bool rejected = false
+    try
+        target.assign(source)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected and target.approximateSize() == emptySize + 13
+    int visits = 0
+    bytes saved = b""
+    leveldb.BatchSlice? expired = null
+    leveldb.BatchVisitor inspect = func(leveldb.BatchSlice key, leveldb.BatchSlice value, c_int put) as c_int
+        visits += 1
+        if visits == 1 then
+            assert key.length == 0 and value.length == 0 and put == 1
+        elseif visits == 2 then
+            assert key.copy == b"x" and put == 1
+            saved = value.copy
+            expired = value
+        else
+            assert key.copy == b"y" and value.length == 0 and put == 0
+        end
+        return 0
+    end
+    auto status, code = target.visitStatus(inspect)
+    assert status.ok() and code == 0 and visits == 3 and saved == string.bytes("a\0b")
+    bool invalid = false
+    try
+        auto borrowed = expired
+        if borrowed != null then
+            auto length = borrowed.length
+        end
+    catch RuntimeError error
+        invalid = true
+    end
+    assert invalid
+    visits = 0
+    leveldb.BatchVisitor stop = func(leveldb.BatchSlice key, leveldb.BatchSlice value, c_int put) as c_int
+        visits += 1
+        return 17
+    end
+    auto native, cancelled = target.visitStatus(stop)
+    assert native.ok() and visits == 1 and cancelled == 17
+    bool blocked = false
+    leveldb.BatchVisitor rewrite = func(leveldb.BatchSlice key, leveldb.BatchSlice value, c_int put) as c_int
+        target.assign(target)
+        return 0
+    end
+    try
+        target.visitStatus(rewrite)
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked
+    auto db = leveldb.open(env.get("XLANG_KV_PATH") ?? "")
+    db.write(target)
+    target.close()
+    auto it = db.iterator()
+    assert it.status().ok()
+    db.close()
+    it.last()
+    assert it.valid() and it.key() == b"x" and it.value() == saved
+    it.next()
+    assert not it.valid() and it.status().ok()
+    it.checkStatus()
+    it.close()
+    bool closed = false
+    try
+        it.status()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("leveldb batch and iterator status ok")
+end

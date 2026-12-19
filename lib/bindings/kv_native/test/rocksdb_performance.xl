@@ -1,0 +1,51 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database" end
+    auto db = rocksdb.open(path, exclusive=true)
+    db.put(b"id", b"v\0a")
+    auto view = db.snapshot()
+    auto before = view.sequence()
+    assert before == db.latestSequence()
+    db.put(b"id", b"12345")
+    assert before < db.latestSequence() and view.sequence() == before
+    int bytesId = int(rocksdb.METRIC_GET_READ_BYTES)
+    assert rocksdb.perfMetricName(bytesId) == "get_read_bytes"
+    assert rocksdb.PERF_METRIC_COUNT + 2 == rocksdb.PERF_TOTAL_METRIC_COUNT
+    assert rocksdb.perfLevel() == rocksdb.PERF_DISABLE
+    rocksdb.setPerfLevel(rocksdb.PERF_ENABLE_COUNT)
+    rocksdb.resetPerf()
+    assert rocksdb.perfMetric(bytesId) == 0
+    assert (view.get(b"id") ?? b"") == b"v\0a"
+    assert rocksdb.perfMetric(bytesId) == 3
+    auto first = rocksdb.perfSnapshot()
+    assert first.metric(bytesId) == 3
+    assert string.indexOf(first.report, "get_read_bytes = 3") >= 0
+    auto second = rocksdb.measurePerformance(func()
+        for i in range(8)
+            assert (db.get(b"id") ?? b"") == b"12345"
+        end
+    end, rocksdb.PERF_ENABLE_TIME, false)
+    assert rocksdb.perfLevel() == rocksdb.PERF_ENABLE_COUNT
+    assert second.metric(bytesId) == 40 and first.metric(bytesId) == 3
+    assert string.indexOf(second.report, "get_read_bytes = 40") >= 0
+    for i in range(int(rocksdb.PERF_METRIC_COUNT))
+        assert rocksdb.perfMetricName(i) != ""
+        assert second.metric(i) == rocksdb.perfMetric(i)
+    end
+    rocksdb.resetPerf()
+    rocksdb.setPerfLevel(rocksdb.PERF_DISABLE)
+    assert (db.get(b"id") ?? b"") == b"12345" and rocksdb.perfMetric(bytesId) == 0
+    db.close()
+    assert view.sequence() == before
+    view.close()
+    bool closed = false
+    try
+        view.sequence()
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed and second.metric(bytesId) == 40
+    println("RocksDB thread counters and snapshots ok")
+end

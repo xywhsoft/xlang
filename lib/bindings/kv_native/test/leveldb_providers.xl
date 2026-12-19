@@ -34,6 +34,20 @@ func main(...) as int
     auto comparator = leveldb.Comparator(comparatorProvider())
     auto filter = leveldb.FilterPolicy(filterProvider())
     auto logger = leveldb.Logger(loggerProvider())
+    assert comparator.name() == "xlang.test.reverse-bytes"
+    assert comparator.compare(b"a", b"z") > 0
+    assert comparator.shortSuccessor(b"apple") == b"apple"
+    assert comparator.shortestSeparator(b"zebra", b"apple") == b"zebra"
+    assert filter.name() == "xlang.test.matches-everything"
+    assert filter.createFilter([b"a\0b", b"b"], b"prefix") == b"prefixY"
+    assert filter.keyMayMatch(b"anything", b"Y")
+    bool rejected = false
+    try
+        filter.createFilter([])
+    catch ValueError err
+        rejected = true
+    end
+    assert rejected
     options.setComparator(comparator)
     options.setFilterPolicy(filter)
     options.setLogger(logger)
@@ -42,6 +56,15 @@ func main(...) as int
     comparator.close()
     filter.close()
     logger.close()
+    options.setComparator(leveldb.Comparator())
+    auto normal = leveldb.open(path + "-normal", options)
+    normal.put(b"b", b"second")
+    normal.put(b"a", b"first")
+    auto front = normal.iterator()
+    front.first()
+    assert front.key() == b"a"
+    front.close()
+    normal.close()
     options.setFilterPolicy()
     options.setLogger()
     options.close()

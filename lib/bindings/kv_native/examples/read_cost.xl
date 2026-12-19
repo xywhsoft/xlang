@@ -1,0 +1,35 @@
+import rocksdb
+
+// Compare the bytes returned by fetching full records and a compact display index.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database" end
+    auto db = rocksdb.open(path, exclusive=true)
+    try
+        db.put(b"item:1", b"Blue pen / warehouse A / shelf 04")
+        db.put(b"label:1", b"Blue pen")
+        auto view = db.snapshot()
+        try
+            auto full = rocksdb.measurePerformance(func()
+                for i in range(10)
+                    auto item = view.get(b"item:1")
+                    if item == null then throw RuntimeError "Missing item" end
+                end
+            end)
+            auto labels = rocksdb.measurePerformance(func()
+                for i in range(10)
+                    auto label = view.get(b"label:1")
+                    if label == null then throw RuntimeError "Missing label" end
+                end
+            end)
+            auto metric = rocksdb.METRIC_GET_READ_BYTES
+            println("Snapshot", view.sequence())
+            println("Records", full.metric(metric), "bytes")
+            println("Labels", labels.metric(metric), "bytes")
+        finally
+            view.close()
+        end
+    finally
+        db.close()
+    end
+end

@@ -3,6 +3,16 @@
         self.handle = null
     end
 
+    func isSecondary() as bool
+        return _isSecondary(self.checkedHandle()) != 0
+    end
+
+    func catchUp()
+        point db = self.checkedHandle()
+        if _isSecondary(db) == 0 then throw ValueError "RocksDB catchUp requires a secondary database" end
+        _checkRocks(_catchUp(db))
+    end
+
     protected func adoptColumns(point db)
         self.handle = db
     end
@@ -87,6 +97,19 @@
     func writeIndexedWith(WriteOptions options, IndexedWriteBatch batch)
         point db = self.checkedHandle()
         _raise(_writeIndexedWith(db, options._handle(), batch._forWrite(db)))
+    end
+
+    func usesTtl() as bool
+        return _usesTtl(self.checkedHandle()) != 0
+    end
+
+    func createColumnFamilyWithTtl(string name, Options options, c_int seconds) as ColumnFamily
+        point db = self.checkedHandle()
+        if _usesTtl(db) == 0 then throw ValueError "Open the RocksDB database with TTL first" end
+        _checkColumnName(name)
+        auto native, failure = _familyCreateTtl(db, name, options._handle(), seconds)
+        _raise(failure)
+        return ColumnFamily._adopt(name, native)
     end
 
     func createColumnFamily(string name, Options? options = null) as ColumnFamily
@@ -268,6 +291,20 @@
         point db = self.checkedHandle()
         if timestamp.length == 0 then throw ValueError "Missing RocksDB timestamp" end
         return _readVersion(_getAt(db, _transactionColumn(db, family), _indexedSnapshot(db, snapshot), key, timestamp))
+    end
+
+    func identity() as cbytes?
+        auto data, size = _identity(self.checkedHandle())
+        if data == null then return null end
+        return cbytes.take(data, int(size), _free)
+    end
+
+    func updatesSince(uint64 sequence) as WalIterator
+        return WalIterator._create(self.checkedHandle(), sequence)
+    end
+
+    func holdFiles() as FileDeletionGuard
+        return FileDeletionGuard._create(self.checkedHandle())
     end
 
     func latestSequence() as uint64

@@ -1,0 +1,39 @@
+import leveldb
+
+// Scan one tenant in a bytewise-ordered database and estimate its on-disk size.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = leveldb.open(path)
+    try
+        db.put(b"eu\0orders\0A", b"packed")
+        db.put(b"eu\0orders\0B", b"sent")
+        db.put(b"us\0orders\0C", b"paid")
+        auto keys = leveldb.Range(b"eu\0orders\0", b"eu\0orders\x01")
+        auto iter = db.iterator()
+        int count = 0
+        try
+            iter.seek(keys.start.data())
+            while iter.valid()
+                auto key = leveldb.Slice(iter.key())
+                if not key.startsWith(keys.start) then break end
+                key.removePrefix(keys.start.size())
+                assert key.data() == b"A" or key.data() == b"B"
+                count += 1
+                iter.next()
+            end
+            iter.checkStatus()
+        finally
+            iter.close()
+        end
+        db.compact()
+        auto sizes = db.approximateRanges([keys])
+        assert count == 2 and sizes.length == 1
+        if (env.get("XLANG_KV_SHOW_ESTIMATE") ?? "") == "1" then
+            println(count, "orders, estimated disk bytes", sizes[0])
+        end
+    finally
+        db.close()
+    end
+    println("leveldb tenant keys ok")
+end

@@ -1,0 +1,36 @@
+import leveldb
+
+// Flush a group of independent updates once its encoded batch reaches a budget.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    auto db = leveldb.open(path)
+    auto batch = leveldb.WriteBatch()
+    auto pending = leveldb.WriteBatch()
+    int emptySize = batch.approximateSize()
+    int commits = 0
+    for key in [b"east", b"west", b"north", b"south"]
+        batch.put(key, b"received")
+        if batch.approximateSize() >= emptySize + 30 then
+            pending.assign(batch)
+            batch.clear()
+            db.write(pending)
+            commits += 1
+        end
+    end
+    if batch.approximateSize() > emptySize then
+        db.write(batch)
+        commits += 1
+    end
+    auto it = db.iterator()
+    it.first()
+    int count = 0
+    while it.valid()
+        assert it.value() == b"received"
+        count += 1
+        it.next()
+    end
+    assert it.status().ok() and count == 4 and commits == 2
+    it.close()
+    db.close()
+    println("leveldb batch budget ok")
+end
