@@ -1,0 +1,137 @@
+import xcdp
+
+class ContextPages
+    array<Page> items = array[]
+
+    async func attach(xcdp.CdpConnection client, RunScope scope, string targetId, int width, int height, int deadline) as Page
+        bool ready = false
+        try
+            var attached = await client.send("Target.attachToTarget", {"targetId":targetId, "flatten":true}, "", timeLeft(deadline))
+            auto page = Page(xcdp.CdpSession(client, string(attached["sessionId"])), targetId)
+            page.scope = scope
+            await page.initialize(width, height, deadline)
+            array<Page> openPages = array[]
+            for existing in self.items
+                if not existing.closed then openPages.append(existing) end
+            end
+            openPages.append(page)
+            self.items = openPages
+            ready = true
+            return page
+        finally
+            if not ready then
+                var removed = await client.send("Target.closeTarget", {"targetId":targetId})
+            end
+        end
+    end
+end
+
+// Target auto-attach/discovery settings apply to the browser connection.
+// A borrowed instance only observes new targets, never pauses other tabs.
+class PopupSlot
+    bool owned = false
+    bool busy = false
+end
+
+export class PopupWatch
+    private string contextId
+    private ContextPages pages
+    private PopupSlot slot
+    private Page opener
+    private xcdp.CdpConnection client
+    private bool pause
+    private string firstPath
+    private xcdp.CdpWatch? events = null
+    private Page? popup = null
+    private ResponseWatch? response = null
+    private bool active = true
+    private var existing = {}
+    Response? firstResponse = null
+
+    create(string contextId, ContextPages pages, Page opener, PopupSlot slot, string firstPath)
+        self.contextId = contextId
+        self.pages = pages
+        self.slot = slot
+        self.opener = opener
+        self.client = opener.session.connection
+        self.pause = slot.owned
+        self.firstPath = firstPath
+    end
+
+    async func start()
+        var snapshot = await self.client.send("Target.getTargets")
+        for target in snapshot["targetInfos"]
+            self.existing[string(target["targetId"])] = true
+        end
+        if self.pause then
+            self.events = self.client.on("Target.attachedToTarget", self.receive)
+            var enabled = await self.client.send("Target.setAutoAttach", {
+                "autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true,
+                "filter":[{"type":"page"}]})
+        else
+            self.events = self.client.on("Target.targetCreated", self.receive)
+            var enabled = await self.client.send("Target.setDiscoverTargets", {"discover":true})
+        end
+    end
+
+    async func receive(xcdp.CdpEvent event)
+        var info = event.params["targetInfo"]
+        bool waiting = self.pause and event.params["waitingForDebugger"] == true
+        try
+            bool matchOpener = info["openerId"] == self.opener.targetId and info["browserContextId"] == self.contextId
+            bool fresh = self.existing[string(info["targetId"])] == null
+            if self.active and self.popup == null and fresh and info["type"] == "page" and matchOpener then
+                // A separate flat session survives cancellation of the temporary
+                // auto-attach policy, including any queued network events.
+                auto page = await self.pages.attach(self.client, self.opener.scope, string(info["targetId"]), self.opener.width,
+                    self.opener.height, int(time.monotonic()) + 15000)
+                self.popup = page
+                if self.firstPath != "" then self.response = page.watchResponse("GET", self.firstPath) end
+            end
+        finally
+            if waiting then
+                var resumed = await self.client.send("Runtime.runIfWaitingForDebugger", null,
+                    string(event.params["sessionId"]))
+            end
+        end
+    end
+
+    async func cancel()
+        if not self.active then return end
+        self.active = false
+        auto watch = self.response
+        if watch != null then watch.cancel() end
+        try
+            if not self.client.closed then
+                if self.pause then
+                    var disabled = await self.client.send("Target.setAutoAttach", {
+                        "autoAttach":false,"waitForDebuggerOnStart":false,"flatten":true})
+                else
+                    var disabled = await self.client.send("Target.setDiscoverTargets", {"discover":false})
+                end
+            end
+        finally
+            auto events = self.events
+            if events != null then events.cancel() end
+            self.slot.busy = false
+        end
+    end
+
+    async func wait(int timeoutMs = 10000) as Page
+        if not self.active then throw RuntimeError "popup watch closed" end
+        try
+            int deadline = int(time.monotonic()) + self.opener.scope.remaining(timeoutMs, 10000)
+            while self.popup == null
+                self.opener.requireOpen()
+                if not (await self.client.pollAsync(timeLeft(deadline))) then throw RuntimeError "popup timeout" end
+            end
+            auto page = self.popup
+            if page == null then throw IOError "popup unavailable" end
+            auto response = self.response
+            if response != null then self.firstResponse = await response.wait(timeLeft(deadline)) end
+            return page
+        finally
+            await self.cancel()
+        end
+    end
+end

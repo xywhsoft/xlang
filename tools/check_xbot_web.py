@@ -29,6 +29,10 @@ def test_site(expected_writes):
 
         def do_GET(self):
             path = self.path.split("?", 1)[0]
+            if path == "/opener":
+                self.reply(200, b"""<!doctype html><title>Opener</title>
+                    <button onclick="window.open('/cart?popup=1','_blank')">Open</button>""", "text/html")
+                return
             if path == "/frames":
                 self.reply(200, b"""<!doctype html><meta charset=utf-8>
                     <style>iframe {margin:45px 55px;border:7px solid black;width:620px;height:440px}
@@ -115,7 +119,7 @@ def main():
     parser.add_argument("--jit-only", action="store_true")
     parser.add_argument("--ocr", action="store_true")
     parser.add_argument("--repeat", type=int, default=2, help="cart or context iterations, no retries")
-    defaults = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing", "frames"]
+    defaults = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing", "frames", "popup"]
     parser.add_argument("--case", choices=defaults + ["ocr"])
     options = parser.parse_args()
     if not 1 <= options.repeat <= 1000:
@@ -140,8 +144,8 @@ def main():
                 with test_site(0) as origin, test_browser(browser, profile) as (child, port):
                     local = dict(env, XBOT_WEB_ORIGIN=origin, XCDP_TEST_PORT=port, XCDP_TEST_OWNED="yes")
                     subprocess.run(args, cwd=ROOT, env=local, check=True, timeout=180 + 20 * options.repeat)
-            elif case in ("network", "routing", "frames") and executes:
-                with test_site({"network": options.repeat, "routing": 1, "frames": 0}[case]) as origin:
+            elif case in ("network", "routing", "frames", "popup") and executes:
+                with test_site({"network": options.repeat, "routing": 1, "frames": 0, "popup": 1}[case]) as origin:
                     subprocess.run(args, cwd=ROOT, env=dict(env, XBOT_WEB_ORIGIN=origin),
                                    check=True, timeout=180 + 10 * options.repeat)
             else:

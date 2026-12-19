@@ -54,8 +54,20 @@ async func verify()
             assert current["browserContextIds"].length == baseline
             auto pending = await browser.newContext()
             auto extra = await pending.newPage()
+            await extra.goto(origin + "/opener")
+            bool rejected = false
+            try
+                auto forbidden = await pending.watchPopup(extra, "/cart")
+            catch error
+                rejected = string.contains(error.message, "owned browser")
+            end
+            assert rejected
+            auto passive = await pending.watchPopup(extra)
+            await extra.getByRole("button", "Open").click(15000)
+            auto popup = await passive.wait(15000)
+            await popup.waitForURL(origin + "/cart?popup=1")
             await browser.close()
-            assert pending.closed and extra.closed
+            assert pending.closed and extra.closed and popup.closed
         finally
             await browser.close()
         end

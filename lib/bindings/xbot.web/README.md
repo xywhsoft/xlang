@@ -23,6 +23,7 @@ end
 - `Browser.connect(port)` 连接指定的本机测试实例。关闭此对象时释放它创建的上下文并断开连接，保留外部进程和原有标签。
 - `newContext(timeoutMs=15000)` 创建隔离上下文。`newPage(width=1280, height=720, timeoutMs=20000)` 的创建、附加和初始化共用一个期限。页面使用独立扁平会话，设备像素比固定为 1。`goto` 支持 load、domcontentloaded 和 commit。单个连接上的调用请串行等待。用 `try/finally` 显式关闭资源。
 - `python tools/check_xbot_web.py --case lifecycle --repeat 100` 在测试工具自建的临时浏览器中验证外部连接。逐轮检查 Cookie 和 localStorage 隔离、页面失效、待完成命令和活动订阅数量，最后从第二条连接检查初始标签和上下文数量。
+- `XBOT_WEB_DIAGNOSTICS=1` 输出自启进程的退出耗时和必要时的进程组回收结果。不会按程序名终止其他实例。
 
 ## 统一设备
 
@@ -67,6 +68,24 @@ await expect(checkout.locator("output")).toHaveText("1")
 每一级 `frameLocator` 的 CSS 必须匹配唯一的框架元素。框架内可使用 CSS、test id、角色、文本、标签和占位文本。查询在对应文档的隔离环境运行。跨进程框架按宿主元素的 frame ID 附加。点击时从内向外逐级换算边框、内边距与轴向缩放，并检查父页面是否遮挡了点击点。旋转、斜切和翻转的框架不支持点击。框架导航中途销毁执行环境时，本次操作可能报错。
 
 运行 `python tools/check_xbot_web.py --case frames` 会用本机的 `127.0.0.1` 和 `localhost` 构造不同站点，并要求浏览器创建独立 iframe 目标。用例检查嵌套点击、中文输入、外层遮挡和无误点。
+
+## 弹窗
+
+```xlang
+auto watch = await context.watchPopup(page, "/cart")
+try
+    await page.getByRole("button", "Open").click()
+    auto popup = await watch.wait()
+    auto first = watch.firstResponse
+    if first != null then assert first.status == 200 end
+    await expect(popup).toHaveTitle("Shopping cart")
+    await popup.close()
+finally
+    await watch.cancel()
+end
+```
+
+先登记再触发。按浏览器上下文、打开方与新目标 ID 筛选，弹窗作为同一上下文的页面使用。自启实例可指定第一个 GET 请求的路径，借助 [CDP Target 自动附加](https://chromedevtools.github.io/devtools-protocol/tot/Target/#method-setAutoAttach) 在页面恢复执行前启用网络事件。外部连接只能使用 `context.watchPopup(page)`，只观察目标创建。每条连接同时只允许一个弹窗监听，等待结束自动注销。没有 opener 关系的标签不会被选中。
 
 ## 观察接口响应
 

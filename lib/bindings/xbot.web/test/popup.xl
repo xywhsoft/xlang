@@ -1,0 +1,40 @@
+from xbot.web import Browser, expect
+
+async func verify()
+    string origin = env.get("XBOT_WEB_ORIGIN") ?? ""
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage()
+        await page.goto(origin + "/opener")
+        auto watch = await context.watchPopup(page, "/cart")
+        try
+            await page.getByRole("button", "Open").click(15000)
+            auto popup = await watch.wait(15000)
+            auto response = watch.firstResponse
+            if response == null then throw RuntimeError "popup request missed" end
+            assert response.status == 200 and response.url == origin + "/cart?popup=1"
+            await expect(popup).toHaveTitle("Shopping cart")
+            await popup.getByRole("button", "加入购物车").click()
+            await expect(popup.locator("output")).toHaveText("1")
+            auto next = await context.watchPopup(page)
+            bool ignored = false
+            try
+                auto previous = await next.wait(500)
+            catch error
+                ignored = string.contains(error.message, "timeout") or string.contains(error.message, "Timeout")
+            end
+            assert ignored
+            await popup.close()
+            await expect(page).toHaveTitle("Opener")
+        finally
+            await watch.cancel()
+        end
+        assert page.session.connection.pendingCount() == 0 and page.session.connection.subscriptionCount() == 0
+        println("xbot.web popup and initial request ok")
+    finally
+        await browser.close()
+    end
+end
+
+await verify()

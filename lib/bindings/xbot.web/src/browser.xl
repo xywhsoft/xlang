@@ -14,6 +14,7 @@ class OwnedBrowser
         try
             array<string> args = ["--no-first-run", "--no-default-browser-check",
                 "--disable-background-networking", "--disable-background-mode",
+                "--disable-breakpad", "--noerrdialogs",
                 "--disable-gpu-shader-disk-cache", "--disable-sync", "--disable-extensions",
                 "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0",
                 "--user-data-dir=" + self.profile]
@@ -67,11 +68,20 @@ class OwnedBrowser
     end
 
     async func stop(bool graceful = true)
+        bool diagnose = (env.get("XBOT_WEB_DIAGNOSTICS") ?? "") == "1"
+        int started = int(time.monotonic())
         if not (await self.exited(graceful ? 15000 : 0)) then
             bool stopped = self.child.killTree()
-            if not stopped and self.child.running then self.child.kill() end
-            if not (await self.exited(30000)) then throw IOError "browser process still running" end
+            if diagnose then println("browser shutdown: killTree", self.child.id, stopped, int(time.monotonic()) - started) end
+            if not stopped or not (await self.exited(30000)) then
+                if self.child.running then
+                    bool killed = self.child.kill()
+                    if diagnose then println("browser shutdown: kill", self.child.id, killed, int(time.monotonic()) - started) end
+                end
+                if not (await self.exited(30000)) then throw IOError "browser process still running: " + string(self.child.id) end
+            end
         end
+        if diagnose then println("browser shutdown: exited", self.child.id, int(time.monotonic()) - started) end
         int deadline = int(time.monotonic()) + 30000
         while dir.exists(self.profile)
             try
@@ -89,47 +99,58 @@ export class BrowserContext
     private xcdp.CdpConnection client
     string id
     bool closed = false
-    private array<Page> pages = array[]
+    private ContextPages pages = ContextPages()
+    private PopupSlot slot
+    private PopupWatch? popup = null
     RunScope scope = RunScope()
 
-    create(xcdp.CdpConnection client, string id)
+    create(xcdp.CdpConnection client, string id, PopupSlot slot)
         self.client = client
         self.id = id
+        self.slot = slot
     end
 
     async func newPage(int width = 1280, int height = 720, int timeoutMs = 20000) as Page
         if self.closed then throw IOError "context closed" end
         int deadline = int(time.monotonic()) + configTimeout(timeoutMs)
-        array<Page> openPages = array[]
-        for existing in self.pages
-            if not existing.closed then openPages.append(existing) end
-        end
-        self.pages = openPages
         var target = await self.client.send("Target.createTarget", {"url":"about:blank", "browserContextId":self.id}, "", timeLeft(deadline))
         string targetId = string(target["targetId"])
-        bool ready = false
+        return await self.pages.attach(self.client, self.scope, targetId, width, height, deadline)
+    end
+
+    async func watchPopup(Page opener, string firstPath = "") as PopupWatch
+        if self.closed then throw IOError "context closed" end
+        opener.requireOpen()
+        if self.slot.busy then throw RuntimeError "another popup watch is active" end
+        bool found = false
+        for page in self.pages.items
+            if page.targetId == opener.targetId then found = true end
+        end
+        if not found then throw ValueError "opener belongs to a different context" end
+        if firstPath != "" and not self.slot.owned then throw ValueError "first request needs an owned browser" end
+        if firstPath != "" and not string.startsWith(firstPath, "/") then throw ValueError "expected popup path" end
+        auto watcher = PopupWatch(self.id, self.pages, opener, self.slot, firstPath)
+        self.popup = watcher
+        self.slot.busy = true
         try
-            var attached = await self.client.send("Target.attachToTarget", {"targetId":targetId, "flatten":true}, "", timeLeft(deadline))
-            auto page = Page(xcdp.CdpSession(self.client, string(attached["sessionId"])), targetId)
-            page.scope = self.scope
-            await page.initialize(width, height, deadline)
-            self.pages.append(page)
-            ready = true
-            return page
-        finally
-            if not ready then
-                var removed = await self.client.send("Target.closeTarget", {"targetId":targetId})
-            end
+            await watcher.start()
+            return watcher
+        catch error
+            await watcher.cancel()
+            throw IOError error.message
         end
     end
 
     async func close()
         if self.closed then return end
+        auto popup = self.popup
+        if popup != null then await popup.cancel() end
+        self.popup = null
         self.closed = true
-        for page in self.pages
+        for page in self.pages.items
             page.release()
         end
-        self.pages.clear()
+        self.pages.items.clear()
         if not self.client.closed then
             var disposed = await self.client.send("Target.disposeBrowserContext", {"browserContextId":self.id}, "", 15000)
         end
@@ -140,6 +161,7 @@ export class Browser
     private xcdp.CdpConnection client
     private OwnedBrowser? owner = null
     private array<BrowserContext> contexts = array[]
+    private PopupSlot slot = PopupSlot()
     bool closed = false
     string product
 
@@ -158,6 +180,7 @@ export class Browser
 
     func retainOwner(OwnedBrowser owner)
         self.owner = owner
+        self.slot.owned = true
     end
 
     async func newContext(int timeoutMs = 15000) as BrowserContext
@@ -168,7 +191,7 @@ export class Browser
         end
         self.contexts = openContexts
         var value = await self.client.send("Target.createBrowserContext", {"disposeOnDetach":true}, "", configTimeout(timeoutMs))
-        auto context = BrowserContext(self.client, string(value["browserContextId"]))
+        auto context = BrowserContext(self.client, string(value["browserContextId"]), self.slot)
         self.contexts.append(context)
         return context
     end
