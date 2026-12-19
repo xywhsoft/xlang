@@ -29,6 +29,24 @@ def test_site(expected_writes):
 
         def do_GET(self):
             path = self.path.split("?", 1)[0]
+            if path == "/frames":
+                self.reply(200, b"""<!doctype html><meta charset=utf-8>
+                    <style>iframe {margin:45px 55px;border:7px solid black;width:620px;height:440px}
+                    #cover {position:fixed; inset:0; background:white}</style>
+                    <iframe id="outer" src="/parent"></iframe><div id="cover" hidden></div>""", "text/html")
+                return
+            if path == "/parent":
+                self.reply(200, f"""<!doctype html><meta charset=utf-8>
+                    <button onclick="this.textContent='Done'">Outer</button><br>
+                    <iframe style="margin:22px 44px;width:390px;height:260px;border:4px solid blue"
+                       src="http://localhost:{self.server.server_port}/inside"></iframe>""".encode(), "text/html")
+                return
+            if path == "/inside":
+                self.reply(200, b"""<!doctype html><meta charset=utf-8>
+                    <div style="margin:44px"><label>Name<input></label><br>
+                    <button onclick="document.querySelector('output').textContent=++window.changes">Add</button>
+                    <output>0</output></div><script>window.changes=0;</script>""", "text/html")
+                return
             if path == "/redirect":
                 self.send_response(302)
                 self.send_header("Location", "/cart")
@@ -97,12 +115,13 @@ def main():
     parser.add_argument("--jit-only", action="store_true")
     parser.add_argument("--ocr", action="store_true")
     parser.add_argument("--repeat", type=int, default=2, help="cart or context iterations, no retries")
-    parser.add_argument("--case", choices=["browser", "device", "ocr", "locators", "network", "lifecycle", "routing", "disconnect"])
+    defaults = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing", "frames"]
+    parser.add_argument("--case", choices=defaults + ["ocr"])
     options = parser.parse_args()
     if not 1 <= options.repeat <= 1000:
         parser.error("--repeat must be in 1..1000")
     browser = None if options.case == "disconnect" else options.browser or browser_path()
-    cases = ["disconnect", "browser", "device", "locators", "network", "lifecycle", "routing"]
+    cases = list(defaults)
     if options.ocr:
         cases.append("ocr")
     if options.case:
@@ -121,8 +140,8 @@ def main():
                 with test_site(0) as origin, test_browser(browser, profile) as (child, port):
                     local = dict(env, XBOT_WEB_ORIGIN=origin, XCDP_TEST_PORT=port, XCDP_TEST_OWNED="yes")
                     subprocess.run(args, cwd=ROOT, env=local, check=True, timeout=180 + 20 * options.repeat)
-            elif case in ("network", "routing") and executes:
-                with test_site(options.repeat if case == "network" else 1) as origin:
+            elif case in ("network", "routing", "frames") and executes:
+                with test_site({"network": options.repeat, "routing": 1, "frames": 0}[case]) as origin:
                     subprocess.run(args, cwd=ROOT, env=dict(env, XBOT_WEB_ORIGIN=origin),
                                    check=True, timeout=180 + 10 * options.repeat)
             else:

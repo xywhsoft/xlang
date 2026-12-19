@@ -55,6 +55,19 @@ await expect(count).toHaveText("1")
 
 点击前检查启用状态、可见范围、遮挡和两帧稳定性。支持普通文本控件的 `fill`、复选框的 `check` 和 `uncheck`。`expect(locator)` 提供文本、数量、值、可见、隐藏、启用、已勾选断言。`count` 和 `isVisible` 即时读取。参见[购物车回归](test/locators.xl)，使用 `--case locators --repeat 100` 可运行重绘与遮挡重复测试。
 
+## 嵌套框架
+
+```xlang
+auto checkout = page.frameLocator("#outer").frameLocator("iframe")
+await checkout.getByLabel("Name").fill("张三")
+await checkout.getByRole("button", "Add").click()
+await expect(checkout.locator("output")).toHaveText("1")
+```
+
+每一级 `frameLocator` 的 CSS 必须匹配唯一的框架元素。框架内可使用 CSS、test id、角色、文本、标签和占位文本。查询在对应文档的隔离环境运行。跨进程框架按宿主元素的 frame ID 附加。点击时从内向外逐级换算边框、内边距与轴向缩放，并检查父页面是否遮挡了点击点。旋转、斜切和翻转的框架不支持点击。框架导航中途销毁执行环境时，本次操作可能报错。
+
+运行 `python tools/check_xbot_web.py --case frames` 会用本机的 `127.0.0.1` 和 `localhost` 构造不同站点，并要求浏览器创建独立 iframe 目标。用例检查嵌套点击、中文输入、外层遮挡和无误点。
+
 ## 观察接口响应
 
 ```xlang

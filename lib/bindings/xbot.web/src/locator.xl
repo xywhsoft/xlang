@@ -13,19 +13,21 @@ export class Locator
     private string query
     private string name
     private int index
+    private FrameLocator? frame = null
 
-    create(Page page, string kind, string query, string name = "", int index = -1)
+    create(Page page, string kind, string query, string name = "", int index = -1, FrameLocator? frame = null)
         if query == "" then throw ValueError "empty locator" end
         self.page = page
         self.kind = kind
         self.query = query
         self.name = name
         self.index = index
+        self.frame = frame
     end
 
     func nth(int index) as Locator
         if index < 0 then throw ValueError "negative locator index" end
-        return Locator(self.page, self.kind, self.query, self.name, index)
+        return Locator(self.page, self.kind, self.query, self.name, index, self.frame)
     end
 
     func first() as Locator
@@ -39,7 +41,13 @@ export class Locator
         int deadline = int(time.monotonic()) + timeoutMs
         var spec = {"kind":self.kind, "query":self.query, "name":self.name, "index":self.index}
         var args = [{"value":spec},{"value":operation},{"value":expected},{"value":timeoutMs}]
-        var reply = await self.page.queryDocument(args, deadline)
+        auto frame = self.frame
+        var reply = null
+        if frame == null then
+            reply = await self.page.queryDocument(args, deadline)
+        else
+            reply = await frame.queryDocument(args, deadline)
+        end
         if reply["exceptionDetails"] != null then
             throw RuntimeError "locator script failed: " + string(reply["exceptionDetails"]["text"])
         end

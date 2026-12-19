@@ -9,6 +9,7 @@ export class Page
     private int queryWorld = 0
     private PageRoutes routes
     RunScope scope = RunScope()
+    FrameSessions frames = FrameSessions()
 
     create(xcdp.CdpSession session, string targetId)
         self.session = session
@@ -22,6 +23,10 @@ export class Page
 
     func locator(string css) as Locator
         return Locator(self, "css", css)
+    end
+
+    func frameLocator(string css) as FrameLocator
+        return FrameLocator(self, css)
     end
 
     func getByTestId(string id) as Locator
@@ -257,6 +262,7 @@ export class Page
     func release()
         if self.closed then return end
         self.closed = true
+        self.frames.release()
         self.session.connection.releaseSession(self.session.id)
     end
 

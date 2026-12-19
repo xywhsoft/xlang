@@ -1,0 +1,42 @@
+from xbot.web import Browser, expect
+
+async func verify()
+    auto browser = await Browser.launch(env.get("XCDP_BROWSER") ?? "")
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage(900, 700)
+        await page.goto((env.get("XBOT_WEB_ORIGIN") ?? "") + "/frames")
+        var targets = await page.session.connection.send("Target.getTargets")
+        bool childTarget = false
+        for target in targets["targetInfos"]
+            if target["type"] == "iframe" and string.contains(string(target["url"]), "/inside") then
+                childTarget = true
+            end
+        end
+        if not childTarget then throw RuntimeError "test requires an out-of-process iframe" end
+        auto outer = page.frameLocator("#outer")
+        await outer.getByRole("button", "Outer").click(12000)
+        await expect(outer.getByText("Done")).toBeVisible()
+        auto nested = outer.frameLocator("iframe")
+        auto button = nested.getByRole("button", "Add")
+        await button.click(12000)
+        await expect(nested.locator("output")).toHaveText("1", 12000)
+        await nested.getByLabel("Name").fill("框架输入", 12000)
+        await expect(nested.locator("input")).toHaveValue("框架输入", 12000)
+        var cover = await page.evaluate("document.querySelector('#cover').hidden=false")
+        bool blocked = false
+        try
+            await button.click(4000)
+        catch error
+            println(error.message)
+            blocked = string.contains(error.message, "obscured")
+        end
+        assert blocked
+        await expect(nested.locator("output")).toHaveText("1", 12000)
+        println("xbot.web nested OOPIF ok")
+    finally
+        await browser.close()
+    end
+end
+
+await verify()
