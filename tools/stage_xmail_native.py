@@ -92,7 +92,14 @@ def build(package, sdk, host_include, repository, out):
     if remaining := xrt_imports(hosted, out, env):
         raise ValueError(f"hosted xmail still references unbound XRT symbols: {remaining}")
     image = package / "native" / ("xmail_native.dll" if windows else "libxmail_native.so")
-    shared_exports = sorted([*exports, "xl6XmailNativeBindV1"])
+    peers = sorted(checked["peerSymbols"].values())
+    # Only these versioned private calls may cross the package boundary.
+    for obj in (direct, hosted):
+        text = run(["nm", "-g", "--defined-only", obj], out, env)
+        actual = sorted(re.findall(r"^\w+\s+T\s+(xl6MailPeer_\w+)$", text, re.M))
+        if actual != peers:
+            raise ValueError(f"incompatible XMail peer definitions in {obj.name}")
+    shared_exports = sorted([*exports, *peers, "xl6XmailNativeBindV1"])
     if windows:
         table = out / "xmail.def"
         write_text(table, f"LIBRARY {image.name}\nEXPORTS\n" + "".join(f"    {name}\n" for name in shared_exports))
@@ -140,7 +147,7 @@ def build(package, sdk, host_include, repository, out):
         raise ValueError("an xmail native input changed during artifact construction")
     return {"platform": platform, "nativeCompiler": run(["gcc", "--version"], out, env).splitlines()[0],
             "sdkSha256": xrt_sha, "upstreamSha256": xmail_sha, "exports": shared_exports, "imports": imports,
-            "viewObjects": view_objects,
+            "viewObjects": view_objects, "peerSymbols": checked["peerSymbols"],
             "auditSha256": sha256(audit_path), "layoutSha256": sha256(include / "xmail_layout.inc"),
             "stackSha256": sha256(probe_source) if stack else None, "hostHeaderSha256": sha256(host_header),
             "archiveSha256": sha256(archive), "imageSha256": sha256(image),

@@ -29,6 +29,20 @@ class MailSurfaceTests(unittest.TestCase):
         self.assertIn(before, source)
         path.write_text(source.replace(before, after, 1), encoding="utf8")
 
+    def test_peer_symbols_bind_private_calls_to_vendor_bytes(self):
+        source = (self.package / "vendor/xmail.h").read_bytes()
+        aliases = mail.mail_peers(source)
+        self.assertEqual(len(aliases), 17)
+        self.assertFalse(set(aliases.values()) & set(mail.mail_peers(source + b" ").values()))
+        imports = set(aliases) | {"xrtMailNetConfigValid"}
+        self.assertEqual(mail.check_mail_peers(self.package, source, imports), aliases)
+        with self.assertRaisesRegex(ValueError, "private mail dependencies"):
+            mail.check_mail_peers(self.package, source, imports - {"__xrtMailTransportOpen"})
+        with self.assertRaisesRegex(ValueError, "private mail dependencies"):
+            mail.check_mail_peers(self.package, source, imports | {"__xrtMailOther"})
+        with self.assertRaisesRegex(ValueError, "private mail symbol version"):
+            mail.check_mail_peers(self.package, source + b" ", imports)
+
     def test_coverage_counts_upstream_names_once(self):
         mapping, constants, fields, callbacks, inputs = mail.language_mapping(self.table)
         self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 89, 63))

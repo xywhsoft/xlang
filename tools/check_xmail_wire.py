@@ -22,7 +22,7 @@ DEPENDENCY = {"name": "xmail", "version": "1.0.0", "abiVersion": "1"}
 def mail_detail(source):
     """Take the exact upstream internal header without a second XMail translation unit."""
     start = source.index(b"/* internal: extlibs/xmail/src/internal/xrt_mail.h */")
-    end = source.index(b"/* internal: extlibs/xmail/src/internal/xrt_mail_net.h */", start)
+    end = source.index(b"/* source: extlibs/xmail/src/mail/mail_core.c */", start)
     return source[start:source.rindex(b"#endif\n", start, end) + len(b"#endif\n")]
 
 
