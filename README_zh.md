@@ -6,6 +6,14 @@
 
 [从范例学 xlang](examples/learn/README.md) 提供由浅入深的语言、标准库和扩展库课程。
 
+使用 [Clang 跨平台构建](docs/clang-targets.md) 从 Windows 或 Linux 生成 Windows x64、Linux x64 和 Android ARM64 产物。运行 `xl sdk list` 检查 SDK 配置。
+
+开发版支持 [宏与条件编译](docs/宏与条件编译设计.md)。运行 `xl run examples/preprocessor/app.xlp`，或用 `xl pp examples/preprocessor/app.xlp --target linux_x64` 查看 Linux 分支。
+
+[性能分析](docs/xlang-profile.md) 支持全量与指定函数计时、CPU 采样、慢帧追踪和基线对比。在 IDE 的“分析”菜单启动，或运行 `xl profile test/profile/frames.xl --preset test/profile/frames.xlprofile.json --out frames.xlprof`。
+
+[源码调试与 DAP](docs/xlang-dap.md) 支持命令行和 IDE。打开 [示例工程](examples/debugger/demo.xlp)，按 F9 切换断点，按 F6 启动调试。也可以运行 `xl dbg examples/debugger/demo.xlp --break bill.xl:2`。
+
 当前产品版本为 **0.8.0**（`0x00000800`），宿主嵌入 ABI 保持版本 1。详见 [0.8.0 版本验证](docs/release-0.8.0.md)。
 
 ---

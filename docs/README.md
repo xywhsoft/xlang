@@ -6,6 +6,10 @@
 
 ## 当前权威设计
 
+- [xlang 宏与条件编译](宏与条件编译设计.md) 说明平台分支、类型与函数宏、工程配置和编译器接入，附[可运行工程](../examples/preprocessor/app.xlp)。
+
+- [xlang 源码调试与 DAP](xlang-dap.md) 说明调试命令、IDE 快捷键、附加和嵌入流程，附[示例工程](../examples/debugger/demo.xlp)。
+
 - [保持 O2 的发布体积优化](delivery-size-o2-20261030.md)：紧凑合同、VFS 索引、双端产物大小、性能与验收边界。
 
 - [0.6.0 发布前检查](prerelease-0.6.0.md)：版本、双端构建、批量回归、退出合同修复与验收边界。

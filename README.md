@@ -6,6 +6,14 @@
 
 [Learn xlang with runnable examples](examples/learn/README.md) (Chinese).
 
+Use [Clang cross compilation](docs/clang-targets.md) for Windows x64, Linux x64 and Android ARM64. Run `xl sdk list` to inspect local toolchains.
+
+The development build supports [macros and conditional compilation](docs/宏与条件编译设计.md). Run `xl run examples/preprocessor/app.xlp` or preview the Linux branch with `xl pp examples/preprocessor/app.xlp --target linux_x64`.
+
+[Profiling](docs/xlang-profile.md) supports function groups, CPU sampling, frame traces and baseline comparisons. Use the IDE Analysis menu or run `xl profile test/profile/frames.xl --preset test/profile/frames.xlprofile.json --out frames.xlprof`.
+
+[Source debugging and DAP](docs/xlang-dap.md) are available through the CLI and IDE. Open the [sample project](examples/debugger/demo.xlp), toggle a breakpoint with F9 and start with F6, or run `xl dbg examples/debugger/demo.xlp --break bill.xl:2`.
+
 The current product version is **0.8.0** (`0x00000800`). The embedding ABI remains at version 1. See the [0.8.0 validation notes](docs/release-0.8.0.md).
 
 ---
