@@ -1,0 +1,13 @@
+import "xssh" as s
+
+func main(...) as int
+    // 演示报文结构。这里使用 3 个示例字节，不进行密钥协商。
+    auto packet = Buffer(16)
+    assert packet.resize(16)
+    auto code, size = s.KexMethod.writeInit(packet, b"\x01\x02\x03")
+    assert code == 0 and packet.resize(int(size))
+    auto status, view = s.KexMethod.readInit(packet)
+    assert status == 0
+    println(size, view.ClientPublic.Offset, view.ClientPublic.Size)
+    return 0
+end

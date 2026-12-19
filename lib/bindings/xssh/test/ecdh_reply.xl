@@ -1,0 +1,30 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+func main(...) as int
+    auto data = block(27)
+    auto a, n = s.KexMethod.writeReply(data, b"host", b"peer", b"sig\0xx")
+    assert a == 0 and n == 27
+    auto raw = data.toBytes()
+    auto b, view = s.KexMethod.readReply(raw)
+    assert b == 0 and view.ServerHostKey.Offset == 5 and view.ServerPublic.Offset == 13
+    assert view.Signature.Offset == 21 and view.Signature.Size == 6
+    s.WireRange section
+    for i in range(27)
+        section.Size = c_size(i)
+        auto code, empty = s.KexMethod.readReply(data, section)
+        assert code == s.XSSH_NEED_MORE and empty.ServerHostKey.Size == 0 and empty.Signature.Size == 0
+    end
+    section.Offset = c_size(uint64(18446744073709551615))
+    auto c, outside = s.KexMethod.readReply(raw, section)
+    assert c == s.XSSH_ERROR_ARGUMENT and outside.Signature.Offset == 0
+    auto d, wrong = s.KexMethod.readInit(data)
+    assert d == s.XSSH_ERROR_PROTOCOL and wrong.ClientPublic.Size == 0
+    println("xssh method reply binary fields, wrong type and all short prefixes passed")
+    return 0
+end

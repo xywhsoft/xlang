@@ -1,0 +1,36 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+func main(...) as int
+    auto shortBuf = Buffer(b"....")
+    auto wide = block(33)
+    auto one = block(32)
+    auto two = block(32)
+    assert s.KexMethod.keyPair(one, shortBuf) == s.XSSH_ERROR_SPACE
+    assert s.KexMethod.keyPair(shortBuf, two) == s.XSSH_ERROR_SPACE
+    assert s.KexMethod.keyPair(wide, two) == s.XSSH_ERROR_ARGUMENT
+    assert s.KexMethod.publicKey(shortBuf, two) == s.XSSH_ERROR_ARGUMENT
+    assert s.KexMethod.publicKey(one, shortBuf) == s.XSSH_ERROR_SPACE
+    assert s.KexMethod.publicKey(one, wide) == s.XSSH_ERROR_ARGUMENT
+    assert s.KexMethod.shared(one, b"x", two) == s.XSSH_ERROR_ARGUMENT
+    assert s.KexMethod.shared(one, wide, two) == s.XSSH_ERROR_ARGUMENT
+    assert s.KexMethod.shared(one, two, shortBuf) == s.XSSH_ERROR_SPACE
+    assert s.KexMethod.shared(one, two, wide) == s.XSSH_ERROR_ARGUMENT
+    assert shortBuf.toBytes() == b"...."
+    bool blocked = false
+    try
+        auto ignored = s.KexMethod.keyPair(one, one)
+    catch RuntimeError
+        blocked = true
+    end
+    assert blocked
+    s.KexMethod.wipe(shortBuf)
+    assert shortBuf.toBytes() == b"\0\0\0\0"
+    println("xssh method fixed sizes, output alias rejection and explicit buffer cleaning passed")
+    return 0
+end

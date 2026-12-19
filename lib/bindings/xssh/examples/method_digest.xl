@@ -1,0 +1,26 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+func main(...) as int
+    // 使用教学数据演示空间要求。固定示例值仅用于本机演示。
+    auto shared = Buffer(b"0123456789abcdef0123456789abcdef")
+    auto digest = block(int(s.XSSH_SHA256_SIZE))
+    auto output = block(40)
+    try
+        auto code = s.KexMethod.hashSha256(b"SSH-2.0-client", b"SSH-2.0-server", b"\x14client", b"\x14server",
+            b"host", b"client", b"server", shared, digest)
+        assert code == 0
+        auto hash = digest.toBytes()
+        auto derived = s.KexMethod.deriveSha256(output, shared, hash, hash, 65)
+        println(derived == s.XSSH_OK)
+    finally
+        s.KexMethod.wipe(shared)
+        s.KexMethod.wipe(output)
+    end
+    return 0
+end

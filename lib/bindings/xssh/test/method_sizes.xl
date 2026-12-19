@@ -1,0 +1,20 @@
+import "xssh" as s
+
+func main(...) as int
+    auto output = Buffer(b"unchanged")
+    auto hash = b"0123456789abcdef0123456789abcdef"
+    auto shortInput = b"abc"
+    auto shared = Buffer(hash)
+    auto cv = b"SSH-2.0-client"
+    auto sv = b"SSH-2.0-server"
+    auto code = s.KexMethod.hashSha256(cv, sv, b"\x14client", b"\x14server", b"k", hash, hash, shared, output)
+    assert code == s.XSSH_ERROR_SPACE and output.toBytes() == b"unchanged"
+    assert s.KexMethod.deriveSha256(output, shared, shortInput, hash, 65) == s.XSSH_ERROR_ARGUMENT
+    assert s.KexMethod.deriveSha256(output, shared, hash, shortInput, 65) == s.XSSH_ERROR_ARGUMENT
+    assert s.KexMethod.deriveSha256(output, shared, hash, hash, 64) == s.XSSH_ERROR_ARGUMENT
+    assert s.KexMethod.deriveSha256(output, shared, hash, hash, 71) == s.XSSH_ERROR_ARGUMENT
+    assert output.toBytes() == b"unchanged"
+    s.KexMethod.wipe(shared)
+    println("xssh method digest capacity, session id and label errors preserve output passed")
+    return 0
+end

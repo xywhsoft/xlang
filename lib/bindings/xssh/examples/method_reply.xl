@@ -1,0 +1,16 @@
+import "xssh" as s
+
+func main(...) as int
+    // 输入前有 2 字节前缀，返回字段的偏移相对于整个输入。
+    auto packet = Buffer(64)
+    assert packet.resize(64)
+    auto code, last = s.KexMethod.writeReply(packet, b"host", b"public", b"signature", 2)
+    assert code == 0
+    s.WireRange body
+    body.Offset = 2
+    body.Size = last - 2
+    auto status, view = s.KexMethod.readReply(packet, body)
+    assert status == 0
+    println(view.ServerHostKey.Offset, view.ServerPublic.Size, view.Signature.Size)
+    return 0
+end

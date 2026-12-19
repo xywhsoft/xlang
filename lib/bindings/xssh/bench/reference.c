@@ -930,3 +930,48 @@ int xsshKnownHostsReference(size_t count, int scenario, SshSample* sample)
     sample->Reallocations -= before.Reallocations;
     return 1;
 }
+
+int xsshKexMethodReference(size_t count, int scenario, SshSample* sample)
+{
+    xbytesview cv = XRT_BYTES_LITERAL("SSH-2.0-client"), sv = XRT_BYTES_LITERAL("SSH-2.0-server");
+    xbytesview ci = XRT_BYTES_LITERAL("\024client"), si = XRT_BYTES_LITERAL("\024server");
+    xbytesview host = XRT_BYTES_LITERAL("host"), input = XRT_BYTES_LITERAL("\036\000\000\000\003abc");
+    xbytesview hash = XRT_BYTES_LITERAL("0123456789abcdef0123456789abcdef");
+    uint8 buf[48], shared[32];
+    memcpy(shared, hash.Data, sizeof(shared));
+    xbytesview secret = {shared, sizeof(shared)};
+    SshSample before;
+    xsshSampleHeap(&before);
+    double started = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        if (scenario == 0) {
+            xsshecdhinit view;
+            if (xrtSshEcdhInitRead(input, &view) != XSSH_OK || view.ClientPublic.Size != 3) return 0;
+        } else if (scenario == 1) {
+            xsshwriter writer = {buf, sizeof(buf), 0};
+            if (xrtSshEcdhReplyWrite(&writer, host, ci, si) != XSSH_OK || writer.Size != 31) return 0;
+        } else if (scenario == 2) {
+            xsshkextranscript transcript = {cv, sv, ci, si};
+            size_t n;
+            if (xrtSshKexTranscriptMeasure(&transcript, &n) != XSSH_OK || n != 42) return 0;
+        } else if (scenario == 3) {
+            xsshkextranscript transcript = {cv, sv, ci, si}, packed;
+            xsshwriter writer = {buf, sizeof(buf), 0};
+            if (xrtSshKexTranscriptWrite(&writer, &transcript, &packed) != XSSH_OK ||
+                writer.Size != 42 || packed.ServerKexInit.Data != buf + 35) return 0;
+        } else if (scenario == 4) {
+            xsshkexhashsha256 data = {cv, sv, ci, si, host, ci, si, secret};
+            if (xrtSshKexHashSha256(&data, buf) != XSSH_OK) return 0;
+        } else if (xrtSshKexDeriveSha256(buf, sizeof(buf), secret, hash.Data, hash.Data, 'A') != XSSH_OK) {
+            return 0;
+        }
+    }
+    double elapsed = xrtTimer() - started;
+    xsshSampleHeap(sample);
+    xrtSecureZero(shared, sizeof(shared));
+    xrtSecureZero(buf, sizeof(buf));
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
+}

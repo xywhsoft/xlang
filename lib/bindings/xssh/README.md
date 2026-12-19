@@ -1,6 +1,6 @@
 # xssh 线格式与报文编解码
 
-这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略、传输对象、公钥、指纹及主机记录检查的 302 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
+这个候选包采用 XRT 的 xssh 合并头。原生层含 586 个公开函数，当前面向 xlang 的接口覆盖线格式、报文编解码、通道窗口、关闭状态、回复队列、单通道管理、通道消息、全局消息、通道收发、终端参数、通道请求、多通道管理、传输层消息、KEXINIT 协商消息、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查和密钥交换基础操作的 314 个函数。其他模块仍在接入。只需本机数据即可运行以下示例。
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
@@ -74,6 +74,11 @@
 | 68 | `xl run examples/known_hosts_cursor.xl` | 跳过注释，显示坏行和有效记录的行号 |
 | 69 | `xl run examples/known_hosts_trust.xl` | 比较单独匹配和后续撤销记录的判定 |
 | 70 | `xl run examples/known_hosts_hashed.xl` | 使用公开测试向量，核对哈希记录的主机与端口 |
+| 71 | `xl run examples/method_init.xl` | 读取示例初始消息中的字段位置 |
+| 72 | `xl run examples/method_reply.xl` | 从带前缀的回复中取得三个字段 |
+| 73 | `xl run examples/method_transcript.xl` | 检查、测量并保存双方的版本与提案 |
+| 74 | `xl run examples/method_pair.xl` | 生成临时密钥对，核对公开部分并清理私钥 |
+| 75 | `xl run examples/method_digest.xl` | 用教学数据演示摘要和派生输出的空间要求 |
 
 安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
@@ -223,6 +228,15 @@
 - `matchPatterns`、`matchLine` 和 `matchHashedLine` 检查主机名，`matchKey` 单独比较完整公钥。传入未加方括号的主机名并另传端口。非默认端口的记录写为 `[host]:port`。否定规则优先。`hash`、`hashSize` 和 `writeHash` 需要 20 字节盐。文本输出容量需比查询结果多 1 字节。
 - 核对主机时，将可信配置的完整内容、目标主机名、端口与 SSH 公钥 blob 一起传给 `check`。先检查状态码，再检查 `Trust`。只有 `XSSH_KNOWN_HOST_TRUST_MATCH` 表示已有记录与该公钥匹配。`REVOKED` 优先于匹配，`CERT_AUTHORITY` 只提供证书机构候选，仍需验证主机证书。`NEW`、`CHANGED`、`INVALID` 都不能作为匹配依据。公钥匹配与服务器签名验证是两个步骤。
 - `init` 和 `check` 默认使用 `XSSH_KNOWN_HOST_DB_STRICT`。严格模式的坏行可通过 `Entry.LineNumber` 定位。显式传入 `0` 才会采用上游的宽松行为。对调用错误，`check` 返回非零状态，且判定默认为 `INVALID`。
+
+## 密钥交换基础操作
+
+`KexMethod` 直接调用 XRT 提供的 SSH 接口。范例使用本机数据，其中的简化消息只用于演示格式。建立实际连接还需要校验服务端公钥和签名，并按协议推进状态。
+
+- `writeInit` 和 `writeReply` 允许从指定位置续写。`readInit` 和 `readReply` 接受 `bytes` 或 `Buffer`，也可指定 `WireRange`。返回的偏移相对于整个输入。读取时会检查消息类型和尾随字节。
+- `validateTranscript`、`measureTranscript`、`writeTranscript` 的四段输入依次为客户端版本、服务端版本、客户端提案和服务端提案。版本行不含换行符，提案不含外层包头。写入成功时返回各段在输出区内的位置和写入后的总长度。
+- `keyPair` 使用 XRT 的随机源生成临时密钥对。`publicKey` 得到对应的公钥，`shared` 使用对端的公开部分计算共享结果。以上固定长度数据都用 32 字节，输入和输出分别使用独立的缓冲区。不要把私钥或共享结果转换为不可擦除的字符串。
+- `hashSha256` 在上述四段输入之后依次接收主机公钥、客户端与服务端临时公钥、共享结果和摘要输出区。`deriveSha256` 的输出长度由已调整的缓冲区长度指定，交换摘要和会话标识均为 32 字节，标签使用 A 到 F 的字节值。调用者应在 `finally` 中使用 `wipe` 清零仍在使用的临时私钥、共享结果和派生数据区，再释放或调整缓冲区。`wipe` 只清理当前缓冲区的有效长度。
 
 ## 验收
 

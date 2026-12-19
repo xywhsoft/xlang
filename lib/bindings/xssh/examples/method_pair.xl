@@ -1,0 +1,22 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+func main(...) as int
+    // 由 XRT 生成临时密钥。只比较公开部分，结束时清理私钥缓冲区。
+    auto secret = block(int(s.XSSH_CURVE25519_PRIVATE_SIZE))
+    auto published = block(int(s.XSSH_CURVE25519_PUBLIC_SIZE))
+    auto checked = block(int(s.XSSH_CURVE25519_PUBLIC_SIZE))
+    try
+        assert s.KexMethod.keyPair(secret, published) == 0
+        assert s.KexMethod.publicKey(secret, checked) == 0
+        println(published.toBytes() == checked.toBytes())
+    finally
+        s.KexMethod.wipe(secret)
+    end
+    return 0
+end

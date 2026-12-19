@@ -1,0 +1,46 @@
+export const c_uint XSSH_CURVE25519_PRIVATE_SIZE = 32
+export const c_uint XSSH_CURVE25519_PUBLIC_SIZE = 32
+export const c_uint XSSH_CURVE25519_SHARED_SIZE = 32
+export const c_uint XSSH_MSG_KEX_ECDH_INIT = 30
+export const c_uint XSSH_MSG_KEX_ECDH_REPLY = 31
+export const c_uint XSSH_SHA256_SIZE = 32
+
+export extern "XL6SshEcdhInit" struct EcdhInit @header("xlang_xssh_kex_method.h")
+    WireRange ClientPublic
+end
+
+export extern "XL6SshEcdhReply" struct EcdhReply @header("xlang_xssh_kex_method.h")
+    WireRange ServerHostKey
+    WireRange ServerPublic
+    WireRange Signature
+end
+
+export extern "XL6SshKexTranscript" struct KexTranscript @header("xlang_xssh_kex_method.h")
+    WireRange ClientVersion
+    WireRange ServerVersion
+    WireRange ClientKexInit
+    WireRange ServerKexInit
+end
+
+export class KexMethod
+    static extern "xl6SshEcdhInitWrite" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_outputs(-1,4) func writeInit(Buffer output, bytes clientPublic, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshEcdhInitReadAll" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readInit(bytes input) as (c_int, EcdhInit)
+    static extern "xl6SshEcdhInitRead" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readInit(bytes input, WireRange range) as (c_int, EcdhInit)
+    static extern "xl6SshEcdhInitReadAll" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readInit(Buffer input) as (c_int, EcdhInit)
+    static extern "xl6SshEcdhInitRead" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readInit(Buffer input, WireRange range) as (c_int, EcdhInit)
+    static extern "xl6SshEcdhReplyWrite" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_outputs(-1,6) func writeReply(Buffer output, bytes serverHostKey, bytes serverPublic, bytes signature, c_size size=0) as (c_int, c_size)
+    static extern "xl6SshEcdhReplyReadAll" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readReply(bytes input) as (c_int, EcdhReply)
+    static extern "xl6SshEcdhReplyRead" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readReply(bytes input, WireRange range) as (c_int, EcdhReply)
+    static extern "xl6SshEcdhReplyReadAll" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_outputs(-1,2) func readReply(Buffer input) as (c_int, EcdhReply)
+    static extern "xl6SshEcdhReplyRead" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_ref(1) @c_outputs(-1,3) func readReply(Buffer input, WireRange range) as (c_int, EcdhReply)
+    static extern "xl6SshKexTranscriptInit" @header("xlang_xssh_kex_method.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) func validateTranscript(bytes clientVersion, bytes serverVersion, bytes clientInit, bytes serverInit) as c_int
+    static extern "xl6SshKexTranscriptMeasure" @header("xlang_xssh_kex_method.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_outputs(-1,4) func measureTranscript(bytes clientVersion, bytes serverVersion, bytes clientInit, bytes serverInit) as (c_int, c_size)
+    static extern "xl6SshKexTranscriptWrite" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_outputs(-1,7,8) func writeTranscript(Buffer output, bytes clientVersion, bytes serverVersion, bytes clientInit, bytes serverInit, c_size size=0) as (c_int, KexTranscript, c_size)
+    static extern "xl6SshCurve25519KeyPair" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"void*","size_t") @c_span(1,"void*","size_t") func keyPair(Buffer privateKey, Buffer publicKey) as c_int
+    static extern "xl6SshCurve25519Public" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"void*","size_t") func publicKey(Buffer privateKey, Buffer output) as c_int
+    static extern "xl6SshCurve25519Shared" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_span(2,"void*","size_t") func shared(Buffer privateKey, Buffer peerPublic, Buffer output) as c_int
+    static extern "xl6SshCurve25519Shared" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_span(2,"void*","size_t") func shared(Buffer privateKey, bytes peerPublic, Buffer output) as c_int
+    static extern "xl6SshKexHashSha256" @header("xlang_xssh_kex_method.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_bytes_view(6) @c_span(7,"const void*","size_t") @c_span(8,"void*","size_t") func hashSha256(bytes clientVersion, bytes serverVersion, bytes clientInit, bytes serverInit, bytes hostKey, bytes clientPublic, bytes serverPublic, Buffer sharedSecret, Buffer output) as c_int
+    static extern "xl6SshKexDeriveSha256" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"void*","size_t") @c_span(1,"const void*","size_t") @c_bytes_view(2) @c_bytes_view(3) func deriveSha256(Buffer output, Buffer sharedSecret, bytes exchangeHash, bytes sessionId, c_uchar letter) as c_int
+    static extern "xrtSecureZero" @header("xlang_xssh_kex_method.h") @no_raise @c_span(0,"void*","size_t") func wipe(Buffer data)
+end

@@ -1,0 +1,17 @@
+import "xssh" as s
+
+func main(...) as int
+    auto data = Buffer(b"..........")
+    auto a, last = s.KexMethod.writeInit(data, b"abc", 3)
+    assert a == s.XSSH_ERROR_SPACE and last == 3 and data.toBytes() == b".........."
+    auto b, next = s.KexMethod.writeReply(data, b"", b"", b"", 1)
+    assert b == s.XSSH_ERROR_SPACE and next == 1 and data.toBytes() == b".........."
+    auto c, n = s.KexMethod.writeInit(data, b"\x01\x02\x03", 2)
+    assert c == 0 and n == 10 and data.toBytes() == b"..\x1e\0\0\0\x03\x01\x02\x03"
+    assert data.resize(13)
+    auto d, size = s.KexMethod.writeReply(data, b"", b"", b"")
+    auto e, view = s.KexMethod.readReply(data)
+    assert d == 0 and e == 0 and size == 13 and view.Signature.Offset == 13 and view.Signature.Size == 0
+    println("xssh method writer capacity, offsets and empty framed fields passed")
+    return 0
+end

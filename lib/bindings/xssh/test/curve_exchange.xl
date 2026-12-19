@@ -1,0 +1,40 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+func main(...) as int
+    auto left = block(32)
+    auto right = block(32)
+    auto client = block(32)
+    auto server = block(32)
+    auto sent = block(32)
+    auto received = block(32)
+    auto check = block(32)
+    try
+        assert s.KexMethod.keyPair(left, client) == 0
+        assert s.KexMethod.keyPair(right, server) == 0
+        assert s.KexMethod.publicKey(left, check) == 0 and check.toBytes() == client.toBytes()
+        assert s.KexMethod.shared(left, server, sent) == 0
+        assert s.KexMethod.shared(right, client.toBytes(), received) == 0
+        auto cv = b"SSH-2.0-client"
+        auto sv = b"SSH-2.0-server"
+        auto ci = b"\x14client"
+        auto si = b"\x14server"
+        auto first = block(32)
+        auto second = block(32)
+        assert s.KexMethod.hashSha256(cv, sv, ci, si, b"host", client.toBytes(), server.toBytes(), sent, first) == 0
+        assert s.KexMethod.hashSha256(cv, sv, ci, si, b"host", client.toBytes(), server.toBytes(), received, second) == 0
+        assert first.toBytes() == second.toBytes()
+    finally
+        s.KexMethod.wipe(sent)
+        s.KexMethod.wipe(received)
+        s.KexMethod.wipe(left)
+        s.KexMethod.wipe(right)
+    end
+    println("xssh method two locally generated ephemeral pairs and equal exchange digests passed")
+    return 0
+end

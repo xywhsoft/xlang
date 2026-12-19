@@ -1,0 +1,32 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+func main(...) as int
+    auto data = block(24)
+    auto a, endAt = s.KexMethod.writeInit(data, b"a\0b", 4)
+    assert a == 0 and endAt == 12
+    s.WireRange range
+    range.Offset = 4
+    range.Size = 8
+    auto raw = data.toBytes()
+    auto b, result = s.KexMethod.readInit(raw, range)
+    assert b == 0 and result.ClientPublic.Offset == 9 and result.ClientPublic.Size == 3
+    range.Size = 7
+    auto c, shortInput = s.KexMethod.readInit(data, range)
+    assert c == s.XSSH_NEED_MORE and shortInput.ClientPublic.Size == 0
+    range.Size = 9
+    auto d, extra = s.KexMethod.readInit(raw, range)
+    assert d == s.XSSH_ERROR_PROTOCOL and extra.ClientPublic.Offset == 0
+    range.Size = c_size(uint64(18446744073709551615))
+    auto e, invalid = s.KexMethod.readInit(raw, range)
+    assert e == s.XSSH_ERROR_ARGUMENT and invalid.ClientPublic.Size == 0
+    auto f, value = s.KexMethod.readInit(b"\x1e\0\0\0\x03a\0b")
+    assert f == 0 and value.ClientPublic.Offset == 5 and value.ClientPublic.Size == 3
+    println("xssh method init absolute offsets, trailing input and short range passed")
+    return 0
+end

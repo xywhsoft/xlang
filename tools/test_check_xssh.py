@@ -55,11 +55,12 @@ class WireMapping(unittest.TestCase):
                                             ssh.channels(functions) | ssh.transport_messages(functions) |
                                             ssh.kexinit(functions) | ssh.transport_state(functions) |
                                             ssh.rekey(functions) | ssh.transport_core(functions) |
-                                            ssh.hostkey(functions) | ssh.known_hosts(functions)))
-        self.assertEqual(len(mapping), 302)
-        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 482)
+                                            ssh.hostkey(functions) | ssh.known_hosts(functions) |
+                                            ssh.kex_method(functions)))
+        self.assertEqual(len(mapping), 314)
+        self.assertEqual(sum(len(row["overloads"]) for row in mapping.values()), 501)
         self.assertEqual(sum(row["direct"] for row in mapping.values()), 36)
-        self.assertEqual(len(constants), 216)
+        self.assertEqual(len(constants), 222)
         self.assertEqual(constants["XSSH_NEED_MORE"], 1)
 
     def test_io_stream_width(self):
@@ -166,6 +167,68 @@ class WireMapping(unittest.TestCase):
 
     def test_request_status(self):
         self.reject("include/xlang_xssh_requests.h", "xrtSshChannelExitStatusRead(&request, &value)", "xrtSshChannelBreakRead(&request, &value)")
+
+    def test_kex_method_inventory_order(self):
+        from check_xssh_kex_method import render
+        saved = json.loads(json.dumps(self.table, sort_keys=True))
+        self.assertEqual(render(self.table), render(saved))
+
+    def test_kex_method_size(self):
+        self.reject("src/kex_method.xl", "XSSH_CURVE25519_SHARED_SIZE = 32", "XSSH_CURVE25519_SHARED_SIZE = 31")
+
+    def test_kex_method_offset(self):
+        self.reject("src/kex_method.xl", "WireRange ServerHostKey", "c_size ServerHostKey")
+
+    def test_kex_method_erase(self):
+        self.reject("src/kex_method.xl", "xrtSecureZero", "other")
+
+    def test_kex_method_output(self):
+        self.reject("src/kex_method.xl", "@c_outputs(-1,7,8)", "@c_outputs(-1,8,7)")
+
+    def test_kex_method_input(self):
+        self.reject("src/kex_method.xl", "@c_bytes_view(6)", "@c_bytes_view(5)")
+
+    def test_kex_method_init(self):
+        self.reject("include/xlang_xssh_kex_method.h", "result->ClientPublic = xl6SshMessageRange(input", "result->ClientPublic = xl6SshMessageRange(payload.Data")
+
+    def test_kex_method_reply(self):
+        self.reject("include/xlang_xssh_kex_method.h", "value.Signature.Data", "value.ServerPublic.Data")
+
+    def test_kex_method_range(self):
+        self.reject("include/xlang_xssh_kex_method.h", "&payload)) return XSSH_ERROR_ARGUMENT", "&payload)) return XSSH_OK")
+
+    def test_kex_method_order(self):
+        self.reject("include/xlang_xssh_kex_method.h", "&value, cv, sv, ci, si", "&value, sv, cv, ci, si")
+
+    def test_kex_method_measure(self):
+        self.reject("include/xlang_xssh_kex_method.h", "xrtSshKexTranscriptMeasure(&transcript, required)", "XSSH_OK")
+
+    def test_kex_method_write(self):
+        self.reject("include/xlang_xssh_kex_method.h", "xl6SshMessageRange(output, value.ClientVersion.Data", "xl6SshMessageRange(cv.Data, value.ClientVersion.Data")
+
+    def test_kex_method_private(self):
+        self.reject("include/xlang_xssh_kex_method.h", "privateSize < XSSH_CURVE25519_PRIVATE_SIZE", "privateSize < 1")
+
+    def test_kex_method_peer(self):
+        self.reject("include/xlang_xssh_kex_method.h", "peerSize != XSSH_CURVE25519_PUBLIC_SIZE", "peerSize == 0")
+
+    def test_kex_method_shared(self):
+        self.reject("include/xlang_xssh_kex_method.h", "capacity < XSSH_CURVE25519_SHARED_SIZE", "capacity < 8")
+
+    def test_kex_method_error(self):
+        self.reject("include/xlang_xssh_kex_method.h", "xrtSetErrorTake(prior);", "xrtClearError();")
+
+    def test_kex_method_domain(self):
+        self.reject("include/xlang_xssh_kex_method.h", "XCRYPTO_ERROR_KEY_AGREEMENT", "XCRYPTO_ERROR_SIGNATURE")
+
+    def test_kex_method_hash(self):
+        self.reject("include/xlang_xssh_kex_method.h", "capacity < XSSH_SHA256_SIZE", "capacity < 16")
+
+    def test_kex_method_id(self):
+        self.reject("include/xlang_xssh_kex_method.h", "id.Size != XSSH_SHA256_SIZE", "id.Size == 0")
+
+    def test_kex_method_derive(self):
+        self.reject("include/xlang_xssh_kex_method.h", "hash.Data, id.Data, letter", "id.Data, hash.Data, letter")
 
     def test_known_hosts_inventory_order(self):
         from check_xssh_known_hosts import render

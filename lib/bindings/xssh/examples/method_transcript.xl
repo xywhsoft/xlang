@@ -1,0 +1,18 @@
+import "xssh" as s
+
+func main(...) as int
+    // 输入为不带换行的版本行和两份提案。这里仅演示记录长度和位置。
+    auto cv = b"SSH-2.0-client"
+    auto sv = b"SSH-2.0-server"
+    auto ci = b"\x14client"
+    auto si = b"\x14server"
+    assert s.KexMethod.validateTranscript(cv, sv, ci, si) == 0
+    auto status, size = s.KexMethod.measureTranscript(cv, sv, ci, si)
+    assert status == 0
+    auto buf = Buffer(int(size))
+    assert buf.resize(int(size))
+    auto code, view, used = s.KexMethod.writeTranscript(buf, cv, sv, ci, si)
+    assert code == 0 and used == size
+    println(view.ClientVersion.Offset, view.ServerKexInit.Offset, used)
+    return 0
+end

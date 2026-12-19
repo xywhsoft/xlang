@@ -1,0 +1,29 @@
+import "xssh" as s
+
+func block(int n) as Buffer
+    auto buf = Buffer(n)
+    assert buf.resize(n)
+    return buf
+end
+
+func main(...) as int
+    auto cv = b"SSH-2.0-client"
+    auto sv = b"SSH-2.0-server"
+    auto ci = b"\x14client"
+    auto si = b"\x14server"
+    assert s.KexMethod.validateTranscript(cv, sv, ci, si) == 0
+    assert s.KexMethod.validateTranscript(b"SSH-2.0-client\r\n", sv, ci, si) == s.XSSH_ERROR_ARGUMENT
+    auto a, zero = s.KexMethod.measureTranscript(cv, sv, ci, b"")
+    assert a == s.XSSH_ERROR_ARGUMENT and zero == 0
+    auto b, n = s.KexMethod.measureTranscript(cv, sv, ci, si)
+    assert b == 0 and n == 42
+    auto data = block(43)
+    auto original = data.toBytes()
+    auto c, empty, last = s.KexMethod.writeTranscript(data, cv, sv, ci, si, 2)
+    assert c == s.XSSH_ERROR_SPACE and last == 2 and empty.ServerVersion.Size == 0 and data.toBytes() == original
+    auto d, fields, used = s.KexMethod.writeTranscript(data, cv, sv, ci, si, 1)
+    assert d == 0 and used == 43 and fields.ClientVersion.Offset == 1 and fields.ServerVersion.Offset == 15
+    assert fields.ClientKexInit.Offset == 29 and fields.ServerKexInit.Offset == 36 and fields.ServerKexInit.Size == 7
+    println("xssh transcript version validation, exact measurement and atomic packed ranges passed")
+    return 0
+end

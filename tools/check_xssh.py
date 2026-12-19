@@ -19,6 +19,7 @@ from check_xssh_rekey import rekey, rekey_mapping
 from check_xssh_requests import request_mapping, requests
 from check_xssh_hostkey import hostkey, hostkey_mapping
 from check_xssh_known_hosts import known_hosts, known_host_mapping
+from check_xssh_kex_method import kex_method, method_mapping
 from check_xssh_state import state_mapping, transport_state
 from check_xssh_transport_core import transport_core, transport_core_mapping
 from check_xssh_transport import transport_mapping, transport_messages
@@ -64,6 +65,15 @@ CONTRACTS = {
     "known_trust": "xssh known host new, changed, CA candidate, matching and revoked precedence passed",
     "known_strict": "xssh known host strict invalid record, unknown marker and error decisions passed",
     "known_allocations": "xssh known host cursor, match and database decision without XRT allocations passed",
+    "ecdh_range": "xssh method init absolute offsets, trailing input and short range passed",
+    "ecdh_reply": "xssh method reply binary fields, wrong type and all short prefixes passed",
+    "ecdh_writer": "xssh method writer capacity, offsets and empty framed fields passed",
+    "transcript_bounds": "xssh transcript version validation, exact measurement and atomic packed ranges passed",
+    "curve_sizes": "xssh method fixed sizes, output alias rejection and explicit buffer cleaning passed",
+    "curve_exchange": "xssh method two locally generated ephemeral pairs and equal exchange digests passed",
+    "method_vector": "xssh upstream exchange digest and 40 byte derivation vectors passed",
+    "method_sizes": "xssh method digest capacity, session id and label errors preserve output passed",
+    "method_allocations": "xssh method messages and transcript packing without XRT allocations passed",
     "state_invalid": "xssh transport state invalid inputs, rule boundaries and independent snapshots passed",
     "state_lifecycle": "xssh transport directional quotas, actions, application gates and snapshot rollback passed",
     "state_ranges": "xssh transport bounded overlapping inputs, selection offsets and retry passed",
@@ -165,6 +175,11 @@ EXAMPLES = {
     "known_hosts_cursor": "2 false\n3 true",
     "known_hosts_trust": "true\ntrue 2",
     "known_hosts_hashed": "true false",
+    "method_init": "8 5 3",
+    "method_reply": "7 6 9",
+    "method_transcript": "0 35 42",
+    "method_pair": "true",
+    "method_digest": "true",
     "state_identification": "false true true\n0",
     "state_rules": "0 1 1",
     "state_prepare": "3 7\n1 true",
@@ -728,9 +743,10 @@ def language_mapping(table, manifest):
     flow, kinds = transport_core_mapping(PACKAGE, table)
     keys, sizes = hostkey_mapping(PACKAGE, table)
     hosts, trust = known_host_mapping(PACKAGE, table)
+    method, dimensions = method_mapping(PACKAGE, table)
     return (mapping | packets | codecs | channel_mapping(table) | reply_mapping(table) | cores | payloads | queues | terminal
-            | request | collection | transport | proposals | states | counters | flow | keys | hosts,
-            constants | other | values | phases | tags | limits | options | names | defaults | types | preferences | actions | thresholds | kinds | sizes | trust)
+            | request | collection | transport | proposals | states | counters | flow | keys | hosts | method,
+            constants | other | values | phases | tags | limits | options | names | defaults | types | preferences | actions | thresholds | kinds | sizes | trust | dimensions)
 
 
 MANIFEST = {
@@ -743,7 +759,7 @@ MANIFEST = {
         "kind": "source",
         "cSources": ["native/xssh.c", "native/codec.c", "native/reply_queue.c", "native/channel_io.c", "native/channels.c", "native/transport_core.c"],
         "xlSources": ["src/wire.xl", "src/packet.xl", "src/codec.xl", "src/channel.xl", "src/reply_queue.xl", "src/channel_core.xl", "src/messages.xl",
-                      "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl", "src/transport.xl", "src/kexinit.xl", "src/transport_state.xl", "src/rekey.xl", "src/transport_core.xl", "src/hostkey.xl", "src/known_hosts.xl"],
+                      "src/channel_io.xl", "src/pty.xl", "src/requests.xl", "src/channels.xl", "src/transport.xl", "src/kexinit.xl", "src/transport_state.xl", "src/rekey.xl", "src/transport_core.xl", "src/hostkey.xl", "src/known_hosts.xl", "src/kex_method.xl"],
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_CORE",
@@ -829,7 +845,7 @@ def audit(xrt, sdk, out):
     strings = "".join(f"SAME(__builtin_strcmp({name}, {json.dumps(value)}), 0);\n"
                       for name, value in constants.items() if isinstance(value, str))
     write_text(probe, declaration_probe(probe_table(table), numbers,
-               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"\n#include "xlang_xssh_pty.h"\n#include "xlang_xssh_requests.h"\n#include "xlang_xssh_transport.h"\n#include "xlang_xssh_kexinit.h"\n#include "xlang_xssh_transport_state.h"\n#include "xlang_xssh_rekey.h"\n#include "xlang_xssh_hostkey.h"\n#include "xlang_xssh_known_hosts.h"', api="XRT_API") + strings
+               include='#include "../native/xssh.c"\n#include "xlang_xssh_packet.h"\n#include "xlang_xssh_channel_core.h"\n#include "xlang_xssh_messages.h"\n#include "xlang_xssh_pty.h"\n#include "xlang_xssh_requests.h"\n#include "xlang_xssh_transport.h"\n#include "xlang_xssh_kexinit.h"\n#include "xlang_xssh_transport_state.h"\n#include "xlang_xssh_rekey.h"\n#include "xlang_xssh_hostkey.h"\n#include "xlang_xssh_known_hosts.h"\n#include "xlang_xssh_kex_method.h"', api="XRT_API") + strings
                + "SAME(sizeof(xsshtransportphase), sizeof(uint32)); SAME(sizeof(xsshrole), sizeof(uint32));\n"
                + "SAME(sizeof(xsshtransportdirection), sizeof(uint32)); SAME(sizeof(xsshtransportpacketkind), sizeof(uint32));\n"
                + "SAME(sizeof(xsshchannelcorephase), sizeof(uint32));\n"
@@ -863,7 +879,7 @@ def audit(xrt, sdk, out):
                                        | messages(table["records"]) | pty(table["records"])
                                        | requests(table["records"]) | transport_messages(table["records"])
                                        | kexinit(table["records"]) | transport_state(table["records"]) | rekey(table["records"]) | transport_core(table["records"])
-                                       | hostkey(table["records"]) | known_hosts(table["records"])
+                                       | hostkey(table["records"]) | known_hosts(table["records"]) | kex_method(table["records"])
                                        | {"xsshchannelsconfig": table["records"]["xsshchannelsconfig"]}
                                        | {k: v for k, v in channel_io(table["records"]).items() if k != "xsshchannelio"}),
                   mappedCallbacks=sorted(packet(table["callbacks"]) | channels(table["callbacks"])), mappedCallbackFields=[])

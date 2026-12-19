@@ -1,0 +1,68 @@
+import "xssh" as s
+
+extern "SshSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xsshSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "xsshKexMethodReference" @header("reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int scenario)
+    if native then
+        auto sample = reference(c_size(count), scenario)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto cv = b"SSH-2.0-client"
+    auto sv = b"SSH-2.0-server"
+    auto ci = b"\x14client"
+    auto si = b"\x14server"
+    auto host = b"host"
+    auto input = b"\x1e\0\0\0\x03abc"
+    auto hash = b"0123456789abcdef0123456789abcdef"
+    auto shared = Buffer(hash)
+    auto buf = Buffer(48)
+    assert buf.resize(48)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 0 then
+            auto code, view = s.KexMethod.readInit(input)
+            assert code == 0 and view.ClientPublic.Size == 3
+        elseif scenario == 1 then
+            auto code, size = s.KexMethod.writeReply(buf, host, ci, si)
+            assert code == 0 and size == 31
+        elseif scenario == 2 then
+            auto code, required = s.KexMethod.measureTranscript(cv, sv, ci, si)
+            assert code == 0 and required == 42
+        elseif scenario == 3 then
+            auto code, fields, used = s.KexMethod.writeTranscript(buf, cv, sv, ci, si)
+            assert code == 0 and used == 42 and fields.ServerKexInit.Offset == 35
+        elseif scenario == 4 then
+            assert s.KexMethod.hashSha256(cv, sv, ci, si, host, ci, si, shared, buf) == 0
+        else
+            assert s.KexMethod.deriveSha256(buf, shared, hash, hash, 65) == 0
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    s.KexMethod.wipe(shared)
+    s.KexMethod.wipe(buf)
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    assert name == "read" or name == "write" or name == "measure" or name == "pack" or name == "digest" or name == "derive"
+    auto mode = c_int(name == "read" ? 0 : (name == "write" ? 1 : (name == "measure" ? 2 : (name == "pack" ? 3 : (name == "digest" ? 4 : 5)))))
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end
