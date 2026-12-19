@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "platform": "win_x64",
+  "configuration": "Release",
+  "externalPublishPerformed": false,
+  "scope": "Local SDK lesson bundle with project-private packages, xweb, xs, xs.reload and the xadmin teaching blog. No replacement of global packages or production site migration.",
+  "sourceRevisions": {
+    "network": "de2df8de2790970966fcf75b01409db1d902eeb3",
+    "xweb": "18d4d9e266750190cd1fca1c96182c68dc899df3",
+    "deferred": "da36f540d4b9780cfc0829fa76b5e4a2eedf83b9",
+    "hostAndBlog": "25428cbce8181c91f87707af48718bee97cfd19b",
+    "reload": "c0ac74be500406fa8f2a85a632f3d4480dc7bf28",
+    "drainTests": "812c3cbf4ee9af7f9bd5b8ccc23fdb433e5fa6a8",
+    "accountsAndAttachments": "cfcdefbdc091127527b3b891b6a86a1b207f62c7"
+  },
+  "artifacts": {
+    "release/win_x64/xl.exe": {
+      "bytes": 208384,
+      "sha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b"
+    },
+    "release/win_x64/xl.dll": {
+      "bytes": 17949184,
+      "sha256": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421"
+    },
+    "release/win_x64/xlc.dll": {
+      "bytes": 26540032,
+      "sha256": "a45d262c6701abeb3814fc26389e057ac07ca95f31d1250ae6b8d6236c702098"
+    },
+    "release/win_x64/xlpm.exe": {
+      "bytes": 7078912,
+      "sha256": "1a9d7cd98b3ff8771c9bc95b4caeb75dcef140b1e1ec8ff10626029c895fbc0b"
+    },
+    "release/win_x64/examples/network/network-sdk.json": {
+      "bytes": 117294,
+      "sha256": "05dc3a415b9f2ac366c76d315de875bd9f07211117a8eb27fd9915b5937e509a"
+    },
+    "build/webdev/web.exe": {
+      "bytes": 4830720,
+      "sha256": "5c64e35fd39f7f30e556cc6649603ced4294b6749e4f6eafba22f2de277bb95b"
+    },
+    "build/webdev/blog.exe": {
+      "bytes": 7540224,
+      "sha256": "7d734b367ad8b6c2cd888ead100d8dab2056364c4c45472cade5587c578d0001"
+    },
+    "build/webdev/web-linux": {
+      "bytes": 2683928,
+      "sha256": "dc8e56934cdd8f65272009dadb2eb2f9f604b10f09e1389ba441c447fe2d2af0"
+    },
+    "build/webdev/blog-linux": {
+      "bytes": 4889128,
+      "sha256": "f70b47231e1747d63afab10cf1b5a7a240c2bc369dba148a6f1e79dd77467d40"
+    }
+  },
+  "installed": {
+    "target": "release/win_x64/examples/network/",
+    "manifest": "network-sdk.json",
+    "filesVerified": 921,
+    "packages": {
+      "xhttp": {
+        "version": "1.0.0",
+        "abi": "1",
+        "sha256": "75853af073d6bee0a9c6762b917a73fe300f408c1b84614479c33801efd2887b"
+      },
+      "xhttp-server": {
+        "version": "1.0.0",
+        "abi": "1",
+        "sha256": "c848c3dea5faf540a77324461f96eff8c11b8e22fb9d245f810145aa1be68fb9"
+      },
+      "xweb": {
+        "version": "1.0.0",
+        "abi": "1",
+        "sha256": "0583a7be78f27dbddf7c2c7e22932d99cf86cd054a46ce8be0ffb14d4c26f357"
+      },
+      "sqlite": {
+        "version": "0.1.0",
+        "abi": "1",
+        "sha256": "ba69113865307453c0c969c0297e67efbad659b007dbf7036cf966324756bf66"
+      },
+      "xs": {
+        "version": "1.0.0",
+        "abi": "1",
+        "sha256": "5b68cb68a3ab32cde9d466ce47690042a46234c6daebe05b6b957035cfcd7be1"
+      },
+      "xws": {
+        "version": "1.0.0",
+        "abi": "1",
+        "sha256": "fdbe828e13fcad6d8694420d872990296e3303181d8814fda01ecc7ffc7fe49c"
+      },
+      "xws-server": {
+        "version": "1.0.0",
+        "abi": "1",
+        "sha256": "b0fed06bb596dbd03b6f2bc4b30887e82876ef9ecbcaabeb4c79e4f60cbc7815"
+      },
+      "xs.reload": {
+        "version": "1.0.0",
+        "abi": "1",
+        "sha256": "cad147f7ba6e24be703e9cdd4dfa71e10047a367f0f9121d63971e05334a5be8"
+      }
+    }
+  },
+  "checks": {
+    "win_x64": {
+      "command": "python tools/network_sdk.py --check",
+      "exitCode": 0,
+      "topics": 24,
+      "markers": {
+        "reload.xlp": "W07 OK",
+        "blog.xlp": "W08 OK",
+        "xs.xlp": "W06 OK",
+        "async.xlp": "N06 N07 N08 H08 OK",
+        "tasks.xlp": "H06 W04 W05 OK",
+        "web.xlp": "H04 W01 W02 W03 OK",
+        "transport.xl": "N01 N02 N03 N04 N05 OK",
+        "http.xlp": "H01 H02 H03 H05 H07 OK"
+      },
+      "standalone": [
+        {
+          "project": "web.xlp",
+          "marker": "H04 W01 W02 W03 OK",
+          "exitCode": 0
+        },
+        {
+          "project": "blog.xlp",
+          "marker": "W08 OK",
+          "exitCode": 0
+        }
+      ],
+      "http": [
+        "Dashboard JavaScript syntax",
+        "Login, draft, publish, escaped HTML, hide and revoke session",
+        "32769-byte upload rejected with 413",
+        "Binary round trip including NUL, public access 404 before and after publication"
+      ]
+    },
+    "linux_x64": {
+      "build": "xl build examples/network/<project>.xlp --target linux_x64 --cc clang -O0 --extlibs <sources> -o build/webdev/<project>-linux",
+      "sources": {
+        "web": "lib/bindings",
+        "blog": "release/win_x64/examples/network/.xlang/pm/blog.xlp/win_x64"
+      },
+      "runner": "Offline Debian amd64 guest with loopback enabled. Run each binary with argument check. No external NIC.",
+      "executions": [
+        {
+          "target": "linux_x64",
+          "environment": "Debian amd64 / QEMU TCG",
+          "network": false,
+          "ran": true,
+          "artifact": "dc8e56934cdd8f65272009dadb2eb2f9f604b10f09e1389ba441c447fe2d2af0",
+          "behavior": "H04 W01 W02 W03 OK",
+          "log": "9635d8a38b386f97f9afad1b61073616070364c84f97a8e8f2db63636d971dc7",
+          "guest": {
+            "linux": "d8808aa4ca188560da1e6d749dcb930c87a5fd8b11ebff1f3fa6d728af35203d",
+            "initrd.gz": "cb24a28a5ba13dfb22e6e75bdd8ab997dbdee6e3ec6c1102f6c7f93044bd817d",
+            "user.gz": "681d3aa21fe5f15632a33a2b71c6823b253e8d612ad3a5a726a9890edfcd3895"
+          }
+        },
+        {
+          "target": "linux_x64",
+          "environment": "Debian amd64 / QEMU TCG",
+          "network": false,
+          "ran": true,
+          "artifact": "f70b47231e1747d63afab10cf1b5a7a240c2bc369dba148a6f1e79dd77467d40",
+          "behavior": "W08 OK",
+          "log": "dc0ed8f0b61ac23e3644a299a91ac39f9590c0343db32a6a1920702e8ec5a087",
+          "guest": {
+            "linux": "d8808aa4ca188560da1e6d749dcb930c87a5fd8b11ebff1f3fa6d728af35203d",
+            "initrd.gz": "cb24a28a5ba13dfb22e6e75bdd8ab997dbdee6e3ec6c1102f6c7f93044bd817d",
+            "user.gz": "681d3aa21fe5f15632a33a2b71c6823b253e8d612ad3a5a726a9890edfcd3895"
+          }
+        }
+      ]
+    }
+  },
+  "limits": [
+    "Linux runtime checks cover web and blog only.",
+    "No IDE automation, external network service, long-running load or production compatibility test.",
+    "The trusted module example targets the native TCC host and uses a scalar demo ABI."
+  ]
+}
