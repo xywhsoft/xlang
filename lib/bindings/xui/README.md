@@ -4,14 +4,19 @@
 matching `_xge_native` SDK, the engine DLL/SO and the language's XRT. Package
 version `3.0.0`, ABI `2`, does not change the native `XUI_VERSION_*` constants.
 
-Use `xui.create()` for an application with the default XGE backend. Its
-`Context` provides `loadFont`, `createSurfaceRGBA`, `clearSurface`, and
-`drawSurface`. A font or surface keeps its backend alive until its final
-owner closes it. Release those resources before calling `xge.unit()`.
-For a supplied backend, use `xui.create(proxy)` and keep the proxy alive.
-Create and draw its surfaces with `proxy.createSurfaceRGBA(...)` and
-`proxy.drawSurface(...)`. The context methods require the default backend
-created by `xui.create()` and a surface belonging to that same backend.
+Use `xui.create()` for an XGE context. Use `xui.createShared(ui)` when
+two contexts need to share fonts, textures and render targets. Each
+resource retains its XGE group until the final owner closes it. Close
+resources before `xge.unit()`. Use `ui.pumpInput()` to forward XGE input.
+
+Set a button radius with `button.setRadius(c_float(6))`. CheckBox, Input,
+NumericInput and ComboBox have the same setting. Toggle, RangeSlider and
+Progress expose `setTrackRadius`. Slider accepts a radius in `setMetrics`.
+The default is zero for fast rectangular drawing except for Toggle, which
+uses `xui.XUI_RADIUS_CAPSULE`. Cell-based controls keep rectangular cells.
+Use `ui.setRenderScale(scale)` before a frame to change the density of a
+shared group. Logical layout, hit testing and `xui.readSurfaceRGBA` use
+logical units. `xui.fontPixelMetrics(font)` reports physical glyph metrics.
 
 Use `TableView.setMergeSpans(spans)` to copy an array of `TableViewMergeSpan`
 records. `iRow` and `iColumn` are zero-based model coordinates. `iRowSpan`
@@ -44,8 +49,7 @@ root widget before calling `CodeEdit.openFindWithOptions(0, "pattern")`.
 The static default Context links the SVG document loader through
 `addSvgFile` or `addSvgMemory`. To use the built-in color emoji pack on this
 path, call `xge.loadBuiltinEmojiPack()` and pass the result to
-`xge.setDefaultEmojiPack()`. The existing XGE Proxy still enables the
-automatic pack. Ordinary text uses the installed font by default.
+`xge.setDefaultEmojiPack()`. Ordinary text uses the installed font by default.
 
 Start learning with [the examples guide](examples/README.md) and
 [button.xl](examples/button.xl). Lessons use top-level initialization callbacks;
@@ -170,109 +174,6 @@ font family. Raw allocator hooks and libc-allocated `char**` results remain
 explicit C interoperability. These declarations require the matching Model
 engine, leased ownership-domain runtime and sized-record compiler contract.
 
-`createCustomProxy(getCaps, ...)` creates an owned Proxy from typed callbacks.
-Pass the callbacks by name to select the operations your backend supports.
-The native Proxy retains one shared environment for the installed callbacks.
-Use `share()` to keep an independent Proxy reference. Optional slots left empty
-raise a checked unsupported error when called through a `Proxy` method.
-
-Provider callbacks can create resource owners with
-`backend.createBackendSurface(state)`, `backend.createBackendFont(state)` and
-`backend.createBackendDraw(state, target)`. The optional draw target belongs to
-the same backend. `getBackendValue()` obtains a separate reference to the
-stored application value on the backend's thread. The native resource traces
-this edge and releases it when the resource retires or the draw finishes.
-The resource and its value slot share one allocation.
-
-`CallbackSurfaceOutput.set`, `CallbackFontOutput.set` and
-`CallbackDrawOutput.set` initialize their callback's owning result. The result
-becomes available to the caller when the callback returns success. Each slot
-accepts one assignment. If the callback fails, resources still in use move to
-the Proxy's rollback queue. The next resource output retries that queue.
-`Proxy.drainCallbackRollbacks()` retries it explicitly and reports `Busy` while
-a resource remains in use. `Proxy.close()` also retries pending rollback.
-
-Use `surfaceDestroy`, `fontDestroy` and `drawEnd` to clean up backend
-resources. Each hook runs once on the backend's thread, for normal
-retirement and for abandoned results. Its resource argument is scoped to the
-hook and can read the live backend value. A retained resource or active
-native read can delay ownership retirement. Hook errors are checked, and a
-cleanup error during rollback preserves the original publication error.
-
-See the [resource example](examples/custom_proxy_resources.xl) for custom
-Surface and Draw creation and the [frame request example](examples/custom_proxy.xl)
-for frame scheduling. `surfaceCreateRGBA` receives an optional pixel view,
-and `surfaceUpdateRGBA` receives a required one. `rowBytes` excludes padding,
-`stride` reports the effective native row step, `at(row,offset)` reads a byte
-and `copyRow(row)` makes an independent copy. `surfaceReadRGBA` receives a
-writable view. Its `write(bytesOrBuffer,row,offset)` method writes within the
-active bytes of a single row. A custom backend that supports readback must
-also supply `surfaceGetDesc`. A managed Surface keeps the first valid width
-and height for its lifetime. A later descriptor with different dimensions
-fails before the output buffer is exposed.
-The [RGBA example](examples/custom_proxy_rgba.xl) shows upload and readback
-using one pixel stored as an owned Surface value.
-
-`clipboardSetItemsWithTransfer` receives the original clipboard items and a
-scoped `CallbackClipboardTransfer`. A backend can read the items or forward
-the complete batch with `transfer.forwardTo(destination, backend, items)`.
-Forwarding passes the original array and transfer capability through to the
-destination Context synchronously. Forwarding to the originating backend
-reports Busy. The callback cannot save the capability for a later transfer.
-
-Proxy backend callbacks use scoped views for their native arguments.
-`CallbackProxy.share()` obtains an independently owned `Proxy`.
-Assigning `output.value` writes typed capabilities, surface descriptors,
-samplers, font metrics, vectors, rectangles or generation numbers directly
-to the native output. Input descriptor views return pointer-free records by
-value. `CallbackWritableBytes` exposes the native output capacity and accepts
-bounded writes from `bytes` or `Buffer` at an explicit byte offset. A
-zero-capacity query can write an empty value at offset zero. The borrowed views
-expire on callback return, and later access raises a checked error.
-
-`CallbackProxyTextItem` reads text and optional context during native
-measure and draw callbacks. It copies the requested UTF-8 field into a
-language string. Explicit lengths preserve embedded NUL bytes, and the
-native `-1` length reads the terminated string. Absent context remains
-`null`.
-
-`CallbackSurface` and `CallbackFont` expose incoming resources during
-Proxy callbacks. `proxy()` returns a scoped view of the same backend.
-`share()` obtains a separate native owner for use after the callback.
-The text item exposes its optional font through the same scoped view.
-
-Mesh vertices, indices, path commands and paint spans expose a count and
-checked indexed reads. The view refers to the native array for the lifetime
-of the callback. Clipboard item views keep their formats and byte lengths,
-and reading an item's data copies exactly its selected bytes.
-`CallbackSurfaceVertices` exposes the four original vertices of each native
-quadrilateral draw callback through the same checked indexing interface.
-
-Path and SVG draw callbacks expose `CallbackPathStyle`, with checked
-indexed dash reads. `CallbackProxyTextItem` also exposes paint spans and an
-optional already-shaped result. `CallbackTextShape` reads immutable
-measurement, cluster and caret data for the active callback. `share()`
-keeps an independent native shape reference for later use.
-
-A custom Proxy can fill the `textShape` callback output with
-`output.setGeometry(item, width, height, ascent, descent, lineHeight, clusters)`.
-Use that callback's input item and supply optional caret stops with `carets=`.
-Cluster and caret offsets are UTF-8 byte offsets relative to the shaped text
-or the requested range. Invalid offsets and allocation failures are checked.
-The compiler projects each nonempty typed array into temporary C storage once.
-Submission validates the records and copies them into XRT-owned arrays that
-are freed with the shape. If submission fails, the output is left unchanged.
-
-Use `output.attachPaintValue(value)` to retain application paint for later
-measurement or drawing. `shape.getPaintValue()` acquires an independent
-reference to the same value on the backend's thread. The producing callback
-must treat the value as immutable after attaching it. The optional
-`retainedBytes` counts additional private payload storage for the layout cache.
-An unpainted shape returns `null`. Opaque paint created by a different native
-provider raises a checked unsupported error. The paint adds one small native
-allocation and one strong reference to the shape's ownership graph. The
-value and its data are not copied.
-
 `Context` owns its widget graph. Control classes extend `Widget`; a method such
 as `button.setText(text)` calls its original native function. The package has
 no C wrappers for individual methods and no opcode dispatch. Constructors
@@ -345,39 +246,21 @@ together. A failed copy cannot deliver a partial tuple. `setPalette(Buffer)`
 accepts aligned native `uint32_t` elements; the compiler validates byte count
 and alignment, and native code copies them before returning.
 
-`createProxy()` creates the shared native XGE provider. Context construction
-owns that immutable binding, and default/registered/control Font slots retain their
-actual native references. Proxy, Font, Surface and Cell share the exact native
-ownership domain. Resource getters acquire native references before the input
-scope ends. This source requires the matching Native48 engine and language
-runtime; earlier SDKs are not interchangeable.
-
-Safe Context construction is `create(proxy)` and binds that owned provider
-transactionally through native `xuiCreateOwned`. The no-backend `xuiCreate`
-entry remains C interop only. This newer constructor requires its matching
-native SDK; older Draw-only ABI reports do not validate the new entry.
-`context.proxy()` returns an independent owning reference to that provider.
-
-Proxy methods call actual native function-pointer fields. RGBA sources accept
+Create a target with `ui.createSurfaceRGBA(width,height,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))`.
+Use `ui.loadFont`, `ui.loadSystemFont`, `ui.loadSurface` or their memory variants
+for assets. Query with `xui.surfaceDesc(surface)` or `xui.fontMetrics(font)`.
+Use `ui.drawSurface` to present a texture on screen and `xui.drawSurface`
+to draw inside an active pass. RGBA sources acceptRGBA sources accept
 bytes or scoped Buffer storage; readback requires enough initialized Buffer
 bytes and preserves its length. Readback queries the native descriptor once
 before admitting writable storage. Quad drawing accepts four exact native
 vertices. Native allocation, decoding and batching costs still apply.
 
-Text measuring/drawing and path drawing declare their native descriptor packs.
-Language arguments fill a stack `xui_text_item_t` or `xui_path_style_t`, then
-call the original Proxy field. Font inputs stay pinned; text/context keep exact
-UTF-8 byte lengths, and nullable context/language preserve NULL versus empty.
-Dash and paint-span bytes use checked readonly element spans. Optional named
-arguments expose shaping, range, language, stroke and fill controls. The
-`shape` parameter accepts an immutable owned `TextShape`; its actual native record stays
-pinned through the call. `proxy.shapeText(font,text)` creates that owner, scalar
-properties read the exact const record, and range measuring/drawing calls the
-native Proxy fields directly. `cluster(index)` and `caret(index)` each make
-one native query and return a record value; out-of-range indices are checked.
-Paint hooks and writable cluster/caret pointers remain private. This newer source requires the
-matching owned-Shape and pre-reserved factory runtime; earlier Draw-only
-reports do not validate it.
+Call `xui.measureText(font,text)` and `ui.shapeText(font,text)` to measure
+or shape text. The immutable TextShape retains its paint data. UTF-8
+byte offsets used by `xui.measureShapeRange` and `xui.drawShapeRange` must
+lie on supported cluster boundaries. Use `cluster(index)` and `caret(index)`
+for checked single-record queries.
 
 `clusters()` and `carets()` return `NativeSequence<TextCluster>` and
 `NativeSequence<TextCaret>`. Their native arrays are shared without copying
@@ -402,13 +285,11 @@ Explicit `shapingFlags=0` requests lightweight measurement data; it does not
 promise a drawable paint payload. These defaults follow the native producer
 contract. CPU-provider tests do not certify graphics-driver execution.
 
-`beginDraw(target)` creates an owned `DrawContext`. `finish()` requests native
-End, completed by the last active native call scope; `close()` releases its
-owner. Geometry methods accept either an owned DrawContext or the callback's
-`CallbackDrawContext`, retaining each type's distinct lifetime checks. The
-package does not expose the raw consuming provider `drawEnd` as a normal
-method. The final matching runtime gate is separate from declaration/ABI
-coverage; no GPU or desktop execution is used for acceptance.
+`xui.beginDraw(target)` opens an owned pass. Call `draw.finish()` and release
+the owner with `draw.close()` in a finally block. Widget callbacks receive
+a borrowed CallbackDrawContext. Both forms work with `xui.fillRect`,
+`xui.drawBox`, `xui.drawText`, mesh, clip and other drawing functions.
+See [manual painting](examples/manual_painter.xl).
 
 Widget Surface storage, retained text/layout data and borrowed descriptor
 projections remain explicitly classified in `docs/xge3-xui3-api-map.md` while
@@ -476,7 +357,7 @@ adds a copied-text `addNode`, Document attachment, independent Owned activate
 and task callbacks, and retained Document retrieval.
 
 `createDocumentRenderer(context)` creates an independent unique owner. It
-retains its actual native Snapshot/Font/Proxy resources and observes Context
+retains its actual native Snapshot/Font/XGE resources and observes Context
 weakly: Context expiry rejects further business methods, while `close()` still
 releases the renderer. Font resolver outputs and object measurement outputs
 are callback-period views. `setFont` takes a real native reference; mutable
@@ -555,24 +436,19 @@ references remain usable after scope closure while their Context is open.
 Native identity getters end in `Native` and return opaque C-interop identities.
 See `examples/shared_find.xl` for a minimal headless search.
 
-`create(proxy, systemFontPolicy, size=0)` uses the sized native owned-Context
+`create(systemFontPolicy, size=0)` uses the sized native owned-Context
 constructor. `XUI_SYSTEM_FONT_AUTO` loads the system font on demand;
 `XUI_SYSTEM_FONT_EAGER` loads it during creation; `XUI_SYSTEM_FONT_DISABLED`
 requires an application font. `contextDescDefault()` exposes the native defaults,
 `Context.ensureDefaultFont()` checks the selected policy, and
-`Proxy.loadSystemFont(size=0,flags=0)` creates a shared native font resource.
-Reserved flags must be zero. Existing `create(proxy)` follows native AUTO policy.
+`Context.loadSystemFont(size=0,flags=0)` creates a shared native font resource.
+Reserved flags must be zero. Default `create()` follows native AUTO policy.
 
 `showMsgBox` and `showFileDialog` create and open a new managed dialog in one
 native call. Reopen a retained instance with `setOpen(1)`, rather than introducing
 a second owner through the raw C output-slot reuse API. `RenderStats` includes
 all ten new prepare/propagation/render-node/structure counters, and custom widget
 types can declare `XUI_WIDGET_TYPE_PREPARE_FRAME_DEPENDENT`.
-
-These APIs use direct native calls, stack descriptor projection or a direct
-Proxy function-pointer call. Resource creation, scope storage, text conversion
-and the existing checked resource lifetime bookkeeping still have their normal
-cost; no per-method forwarding C implementation is added.
 
 `builtinAssetGetName(index)` and `vectorIconGetName(index)` return independent
 `string?` snapshots of the built-in read-only name tables. Out-of-range indices

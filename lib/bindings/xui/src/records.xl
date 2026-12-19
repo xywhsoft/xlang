@@ -118,14 +118,6 @@ export extern "xui_surface_sampler_t" struct SurfaceSampler @header("xge3_runtim
  c_int iWrapT
 end
 
-export extern "xui_proxy_caps_t" struct ProxyCaps @header("xge3_runtime.h")
- c_uint iSize
- c_uint iCaps
- c_int iSurfaceFormat
- c_int iInternalAlpha
- SurfaceSampler tDefaultSampler
-end
-
 export extern "xui_font_metrics_t" struct FontMetrics @header("xge3_runtime.h")
  c_float fSize
  c_float fAscent

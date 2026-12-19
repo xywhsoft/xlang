@@ -1,0 +1,68 @@
+import xge
+import xui
+
+func main(...) as int
+    xge.init(160,120,"XUI native drawing")
+    try
+        xge.run(func() as c_int
+            auto ui=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+            auto peer=xui.createShared(ui)
+            ui.setRenderScale(c_float(1.5))
+            assert peer.getRenderScale()==1.5
+            auto target=ui.createSurfaceRGBA(32,16,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+            auto button=ui.buttonNative()
+            auto toggle=ui.toggleNative()
+            assert button.getRadius()==0
+            assert toggle.getTrackRadius()==xui.XUI_RADIUS_CAPSULE
+            button.setRadius(c_float(4))
+            assert button.getRadius()==4
+            auto draw=xui.beginDraw(target)
+            auto box=xui.Rect()
+            box.fW=32
+            box.fH=16
+            try
+                xui.clearRect(draw,box,c_uint(0))
+                xui.drawBox(draw,box,xui.XUI_RADIUS_CAPSULE,c_uint(0x123456FF))
+                draw.finish()
+            finally
+                draw.close()
+            end
+            auto pixels=Buffer()
+            assert pixels.resize(32*16*4)
+            xui.readSurfaceRGBA(target,pixels)
+            assert pixels.hex().startsWith("00000000")
+            assert pixels.hex().contains("123456ff")
+            auto font=ui.loadSystemFont(14)
+            auto small=xui.sizedFont(font,c_float(12))
+            assert xui.fontMetrics(small).fSize==12
+            assert xui.fontPixelMetrics(small).fSize==18
+            assert xui.measureText(small,"OK").fX>0
+            auto shape=ui.shapeText(small,"OK")
+            assert xui.measureShapeRange(shape,0,2).fX>0
+            shape.close()
+            small.close()
+            font.close()
+            auto root=peer.widget()
+            assert peer.setRootWidget(root)==0
+            assert root.setRect(box)==0
+            peer.setViewportSize(32,16)
+            root.setCacheRenderCallback(func(xui.Widget sender,xui.CallbackDrawContext canvas,c_uint state) as c_int
+                xui.fillRect(canvas,sender.getContentRect(),c_uint(0xFF0000FF))
+                return 0
+            end)
+            assert peer.layout()==0
+            peer.render(target)
+            xui.readSurfaceRGBA(target,pixels)
+            assert pixels.hex().contains("ff0000ff")
+            ui.close()
+            peer.close()
+            assert xui.surfaceDesc(target).iWidth==32
+            target.close()
+            println("XUI_RENDER_PASS")
+            return 1
+        end)
+    finally
+        xge.unit()
+    end
+    return 0
+end

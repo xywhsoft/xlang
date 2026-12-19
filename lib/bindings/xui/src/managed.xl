@@ -1012,7 +1012,6 @@ export typedef WidgetUpdateProc = func(Widget,c_float) as c_int
 
 export extern "xui_draw_context_t*" class CallbackDrawContext @header("xge3_runtime.h") @lifetime("callback")
  native point handle
- extern "xuiDrawGetValueOwned" @no_raise @c_output(1,0) @c_output_view(1,"owned_value") func getBackendValue() as var
 end
 
 export typedef WidgetCacheRenderProc = func(Widget,CallbackDrawContext,c_uint) as c_int
@@ -1079,6 +1078,20 @@ export typedef TreeViewIconRenderProc = func(CallbackWidget,c_int,CallbackDrawCo
 export extern "xui_context_t*" class Context @header("xge3_runtime.h") @lifetime("owned") @policy("xl6Xui3ContextPolicy") @scope("xui_call_scope_t") @watch("xui_lifetime_link_t") @domain("xl6Xui3OwnershipDomainV1")
 
  native point handle
+ extern "xuiClipboardSetText" @no_raise @c_cstr(0) @c_result("status",0) func setClipboardText(string text)
+ extern "xuiClipboardGetText" @no_raise @c_span(0,"char*","int") func getClipboardText(Buffer output) as c_int
+ extern "xuiClipboardGetData" @no_raise @c_cstr(0) @c_span(1,"void*","size_t") func getClipboardData(string format,Buffer output) as c_int
+ extern "xuiSurfaceCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,rollbackSurface) func createSurface(SurfaceDesc descriptor) as Surface
+ extern "xuiContextXgeCreateSurfaceRGBA" @no_raise @c_result("owned_view") @factory(1,0,rollbackSurface) @c_region(4,"read","2","3","5",4,"nullable") func createSurfaceRGBA(c_int width,c_int height,Buffer? pixels,c_int stride=0,c_uint flags=0) as Surface
+ extern "xuiSurfaceLoadFile" @no_raise @c_cstr(0) @c_result("owned_view") @factory(1,0,rollbackSurface) func loadSurface(string path,c_uint flags=0) as Surface
+ extern "xuiSurfaceLoadMemory" @no_raise @c_span(0,"const void*","int") @c_result("owned_view") @factory(1,0,rollbackSurface) func loadSurfaceMemory(bytes data,c_uint flags=0) as Surface
+ extern "xuiSurfaceLoadSvgFile" @no_raise @c_cstr(0) @c_result("owned_view") @factory(1,0,rollbackSurface) func loadSvgSurface(string path,c_int width,c_int height,c_uint flags=0) as Surface
+ extern "xuiSurfaceLoadSvgMemory" @no_raise @c_span(0,"const void*","int") @c_result("owned_view") @factory(1,0,rollbackSurface) func loadSvgSurfaceMemory(bytes data,c_int width,c_int height,c_uint flags=0) as Surface
+ extern "xuiContextXgeDrawSurfaceQuad" @no_raise @c_ref(1) @c_result("status",0) func drawSurfaceQuad(Surface surface,SurfaceVertex[4] vertices,c_uint flags=0)
+ extern "xuiFontLoadSystem" @no_raise @c_result("owned_view") @factory(1,0,rollbackFont) @c_pack(2,"xui_system_font_desc_t",0,2) @c_pack_size(2,"iSize","uint32_t") @c_pack_field(2,"fSize",0,"value") @c_pack_field(2,"iFlags",1,"value") func loadSystemFont(c_float size=0,c_uint flags=0) as Font
+ extern "xuiFontLoadMemory" @no_raise @c_span(0,"const void*","int") @c_result("owned_view") @factory(1,0,rollbackFont) func loadFontMemory(bytes data,c_float size,c_uint flags=0) as Font
+ extern "xuiSetRenderScale" @no_raise @c_result("status",0) func setRenderScale(c_float scale)
+ extern "xuiGetRenderScale" @no_raise func getRenderScale() as c_float
  extern "xuiContextGetCodeFindScope" @no_raise @c_result("existing_root") func getCodeFindScope(CodeEdit editor) as CodeFindScope?
 
  extern "xuiLabelCreate" @no_raise @c_result("owner_view",0) @factory(1,0,rollbackLabel) func labelNative(NativeConstXuiLabelDescTPointer? pDesc=null) as Label
@@ -1345,7 +1358,6 @@ export extern "xui_context_t*" class Context @header("xge3_runtime.h") @lifetime
  extern "xuiTranslate" @no_raise @c_result("cstring") func translate(c_int iTextId) as string?
 
 
- extern "xuiGetProxyCaps" @no_raise @c_output(1,0) func getProxyCaps() as ProxyCaps
  extern "xuiContextTextShapeCreateOwned" @no_raise @c_result("owned_view") @factory(2,0,rollbackTextShape) @c_pack(1,"xui_text_item_t",0,11) @c_pack_size(1,"iSize","uint32_t") @c_pack_field(1,"pFont",0,"view_raw") @c_pack_field(1,"sText",1,"text_data") @c_pack_field(1,"iTextSize",1,"text_size","int") @c_pack_field(1,"pPaintSpans",2,"span_data") @c_pack_field(1,"iPaintSpanCount",2,"span_count") @c_pack_field(1,"iFlags",3,"value") @c_pack_field(1,"sContext",4,"text_data") @c_pack_field(1,"iContextSize",4,"text_size","int") @c_pack_field(1,"iContextOffset",5,"value") @c_pack_field(1,"iScript",6,"value") @c_pack_field(1,"sLanguage",7,"c_string") @c_pack_field(1,"fDrawOffsetX",8,"value") @c_pack_field(1,"iRangeStart",9,"value") @c_pack_field(1,"iRangeEnd",10,"value") @c_span(2,"const xui_text_paint_span_t*","int") func shapeText(Font font,string text,bytes paintSpans=b"",c_uint shapingFlags=11,string? context=null,c_int contextOffset=0,c_uint script=0,string? language=null,c_float drawOffsetX=0,c_int rangeStart=0,c_int rangeEnd=0) as TextShape
  extern "xuiContextTextShapeCreateOwned" @no_raise @c_result("owned_view") @factory(2,0,rollbackTextShape) @c_pack(1,"xui_text_item_t",0,11) @c_pack_size(1,"iSize","uint32_t") @c_pack_field(1,"pFont",0,"view_raw") @c_pack_field(1,"sText",1,"text_data") @c_pack_field(1,"iTextSize",1,"text_size","int") @c_pack_field(1,"pPaintSpans",2,"span_data") @c_pack_field(1,"iPaintSpanCount",2,"span_count") @c_pack_field(1,"iFlags",3,"value") @c_pack_field(1,"sContext",4,"text_data") @c_pack_field(1,"iContextSize",4,"text_size","int") @c_pack_field(1,"iContextOffset",5,"value") @c_pack_field(1,"iScript",6,"value") @c_pack_field(1,"sLanguage",7,"c_string") @c_pack_field(1,"fDrawOffsetX",8,"value") @c_pack_field(1,"iRangeStart",9,"value") @c_pack_field(1,"iRangeEnd",10,"value") @c_span(2,"const xui_text_paint_span_t*","int") func shapeText(Font font,string text,Buffer paintSpans,c_uint shapingFlags=11,string? context=null,c_int contextOffset=0,c_uint script=0,string? language=null,c_float drawOffsetX=0,c_int rangeStart=0,c_int rangeEnd=0) as TextShape
 
@@ -1594,17 +1606,16 @@ export extern "xui_context_t*" class Context @header("xge3_runtime.h") @lifetime
 
  extern "xuiDebugLayoutSnapshot" @no_raise @c_span(0,"char*","int") func debugLayoutSnapshot(Buffer sBuffer) as c_int
 
- extern "xuiProxyXgePumpKeyboard" @no_raise func proxyXgePumpKeyboard() as c_int
+ extern "xuiPumpKeyboard" @no_raise func pumpKeyboard() as c_int
 
- extern "xuiProxyXgePumpInput" @no_raise func proxyXgePumpInput() as c_int
+ extern "xuiPumpInput" @no_raise func pumpInput() as c_int
 
- extern "xuiProxyXgePumpInputRect" @no_raise func proxyXgePumpInputRect(Rect tWindowRect) as c_int
+ extern "xuiPumpInputRect" @no_raise func pumpInputRect(Rect tWindowRect) as c_int
 
  extern "xuiContextXgeLoadFont" @no_raise @c_cstr(0) @c_result("owned_view") @factory(1,0,rollbackFont) func loadFont(string path,c_float size,c_uint flags=0) as Font
  extern "xuiContextXgeCreateSurfaceRGBA" @no_raise @c_result("owned_view") @factory(1,0,rollbackSurface) @c_region(4,"read","2","3","5",4,"nullable") func createSurfaceRGBA(c_int width,c_int height,bytes? pixels=null,c_int stride=0,c_uint flags=0) as Surface
  extern "xuiContextXgeClearSurface" @no_raise @c_result("status",0) func clearSurface(Surface? target,c_uint color)
  extern "xuiContextXgeDrawSurface" @no_raise @c_result("status",0) func drawSurface(Surface surface,Rect source,Rect destination,c_uint color,c_uint flags=0)
- extern "xuiGetProxyOwned" @no_raise @c_result("retained_view") @c_retain(retainProxy,"zero",rollbackProxy) func proxy() as Proxy
 
  extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 
@@ -2378,6 +2389,8 @@ end
 
 export extern "xui_widget_t*" class Progress @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiProgressSetTrackRadius" @no_raise @c_result("status",0) func setTrackRadius(c_float radius)
+ extern "xuiProgressGetTrackRadius" @no_raise func getTrackRadius() as c_float
  extern "xuiProgressSetRange" @no_raise @c_result("status",0) func setRange(c_float fMin,c_float fMax)
 
  extern "xuiProgressGetRange" @no_raise @c_outputs(1,2) @c_status(0) func getRange() as (c_float,c_float)
@@ -3023,6 +3036,8 @@ end
 
 export extern "xui_widget_t*" class Input @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiInputSetRadius" @no_raise @c_result("status",0) func setRadius(c_float radius)
+ extern "xuiInputGetRadius" @no_raise func getRadius() as c_float
  extern "xuiInputSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(InputChangeProc? onChange)
 
  extern "xuiInputSetText" @no_raise @c_cstr(0) func setText(string sText) as c_int
@@ -3195,6 +3210,8 @@ end
 
 export extern "xui_widget_t*" class NumericInput @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiNumericInputSetRadius" @no_raise @c_result("status",0) func setRadius(c_float radius)
+ extern "xuiNumericInputGetRadius" @no_raise func getRadius() as c_float
  extern "xuiNumericInputSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(NumericInputChangeProc? onChange)
 
  extern "xuiNumericInputSetErrorChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setErrorChange(NumericInputErrorProc? onError)
@@ -3414,6 +3431,8 @@ end
 
 export extern "xui_widget_t*" class Button @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiButtonSetRadius" @no_raise @c_result("status",0) func setRadius(c_float radius)
+ extern "xuiButtonGetRadius" @no_raise func getRadius() as c_float
  extern "xuiButtonSetClickOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setClick(ButtonClickProc? onClick)
 
  extern "xuiButtonSetText" @no_raise @c_cstr(0) @c_result("status",0) func setText(string sText)
@@ -3502,6 +3521,8 @@ end
 
 export extern "xui_widget_t*" class CheckBox @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiCheckBoxSetRadius" @no_raise @c_result("status",0) func setRadius(c_float radius)
+ extern "xuiCheckBoxGetRadius" @no_raise func getRadius() as c_float
  extern "xuiCheckBoxSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(CheckboxChangeProc? onChange)
 
  extern "xuiCheckBoxSetText" @no_raise @c_cstr(0) @c_result("status",0) func setText(string sText)
@@ -3684,6 +3705,8 @@ end
 
 export extern "xui_widget_t*" class Toggle @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiToggleSetTrackRadius" @no_raise @c_result("status",0) func setTrackRadius(c_float radius)
+ extern "xuiToggleGetTrackRadius" @no_raise func getTrackRadius() as c_float
  extern "xuiToggleSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(ToggleChangeProc? onChange)
 
  extern "xuiToggleSetText" @no_raise @c_cstr(0) @c_result("status",0) func setText(string sText)
@@ -3870,6 +3893,8 @@ end
 
 export extern "xui_widget_t*" class RangeSlider @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiRangeSliderSetTrackRadius" @no_raise @c_result("status",0) func setTrackRadius(c_float radius)
+ extern "xuiRangeSliderGetTrackRadius" @no_raise func getTrackRadius() as c_float
  extern "xuiRangeSliderSetChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setChange(RangeSliderChangeProc? onChange)
 
  extern "xuiRangeSliderSetRange" @no_raise @c_result("status",0) func setRange(c_float fMin,c_float fMax)
@@ -6360,6 +6385,8 @@ end
 
 export extern "xui_widget_t*" class ComboBox @header("xge3_runtime.h") @lifetime("owner") @owner(Context) @policy("xl6Xui3WidgetPolicy") @watch("xui_lifetime_link_t") extends Widget
 
+ extern "xuiComboBoxSetRadius" @no_raise @c_result("status",0) func setRadius(c_float radius)
+ extern "xuiComboBoxGetRadius" @no_raise func getRadius() as c_float
  extern "xuiComboBoxSetSelectOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setSelect(ComboboxSelectProc? onSelect)
 
  extern "xuiComboBoxSetTextChangeOwned" @no_raise @c_owned_callback(0,0,"xui_callback_owner_t",0) @c_result("status",0) func setTextChange(ComboboxTextProc? onChange)
@@ -7128,9 +7155,9 @@ extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackWo
 
 extern "xuiWidgetDestroyChecked" @no_raise @c_result("status",0) func rollbackWebView(WebView value)
 
-export extern "xuiCreateXge" @no_raise @c_result("owned_view") @factory(0,0,rollback) func create() as Context
-export extern "xuiCreateOwned" @no_raise @c_result("owned_view") @factory(1,0,rollback) func create(Proxy proxy) as Context
-export extern "xuiCreateOwnedEx" @header("xge3_runtime.h") @no_raise @c_result("owned_view") @factory(2,0,rollback) @c_pack(1,"xui_context_desc_t",1,2) @c_pack_size(1,"iSize","uint32_t") @c_pack_field(1,"iSystemFontPolicy",1,"value") @c_pack_field(1,"fSystemFontSize",2,"value") func create(Proxy proxy,c_int systemFontPolicy,c_float systemFontSize=0) as Context
+export extern "xuiCreate" @no_raise @c_result("owned_view") @factory(0,0,rollback) func create() as Context
+export extern "xuiCreateShared" @header("xge3_runtime.h") @no_raise @c_result("owned_view") @factory(2,0,rollback) @c_pack(1,"xui_context_desc_t",1,2) @c_pack_size(1,"iSize","uint32_t") @c_pack_field(1,"iSystemFontPolicy",1,"value") @c_pack_field(1,"fSystemFontSize",2,"value") func createShared(Context source,c_int systemFontPolicy=0,c_float systemFontSize=0) as Context
+export extern "xuiCreateEx" @header("xge3_runtime.h") @no_raise @c_result("owned_view") @factory(1,0,rollback) @c_pack(0,"xui_context_desc_t",0,2) @c_pack_size(0,"iSize","uint32_t") @c_pack_field(0,"iSystemFontPolicy",0,"value") @c_pack_field(0,"fSystemFontSize",1,"value") func create(c_int systemFontPolicy,c_float systemFontSize=0) as Context
 export extern "xuiContextDescDefault" @header("xge3_runtime.h") @no_raise @c_output(0) func contextDescDefault() as ContextDesc
 
 export extern "xuiSetDefaultLanguage" @header("xge3_runtime.h") @no_raise func setDefaultLanguage(c_int iLanguageId) as c_int

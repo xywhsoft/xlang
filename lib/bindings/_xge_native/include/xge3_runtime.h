@@ -83,7 +83,6 @@ const XL6_ForeignViewDescriptorV1* xl6Xui3DocumentRendererPolicyGet(void);
 const XL6_ForeignViewDescriptorV1* xl6Xui3DocumentHtmlInteractionPolicyGet(void);
 const XL6_ForeignViewDescriptorV1* xl6Xui3DocumentWebProviderPolicyGet(void);
 const XL6_ForeignViewDescriptorV1* xl6Xui3DocumentImageRequestPolicyGet(void);
-const XL6_ForeignViewDescriptorV1* xl6Xui3ProxyPolicyGet(void);
 const XL6_ForeignViewDescriptorV1* xl6Xui3FontPolicyGet(void);
 const XL6_ForeignViewDescriptorV1* xl6Xui3SurfacePolicyGet(void);
 const XL6_ForeignViewDescriptorV1* xl6Xui3DrawPolicyGet(void);
@@ -213,7 +212,6 @@ static inline const char* xl6Xui3TimelineSpanLabel(const xui_timeline_span_t* sp
 #define xl6Xui3DocumentHtmlInteractionPolicy (*xl6Xui3DocumentHtmlInteractionPolicyGet())
 #define xl6Xui3DocumentWebProviderPolicy (*xl6Xui3DocumentWebProviderPolicyGet())
 #define xl6Xui3DocumentImageRequestPolicy (*xl6Xui3DocumentImageRequestPolicyGet())
-#define xl6Xui3ProxyPolicy (*xl6Xui3ProxyPolicyGet())
 #define xl6Xui3FontPolicy (*xl6Xui3FontPolicyGet())
 #define xl6Xui3SurfacePolicy (*xl6Xui3SurfacePolicyGet())
 #define xl6Xui3DrawPolicy (*xl6Xui3DrawPolicyGet())

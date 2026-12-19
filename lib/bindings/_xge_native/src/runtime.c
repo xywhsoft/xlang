@@ -49,12 +49,6 @@ static bool watch_context(void* raw,void* storage,void(*invalidate)(void*),void*
 {
     int status=xuiContextRetirementWatch(raw,storage,invalidate,user);
     if(status!=XUI_OK){report_resource_failure(status,"xuiContextRetirementWatch");return false;}
-    /* Language roots require the atomic owned creation contract. A legacy C
-     * Context cannot be admitted. Physical observation remains attached on
-     * qualification failure so the already-transferred owner can retire. */
-    if(!xuiGetProxyOwned(raw)){
-        report_resource_failure(XUI_ERROR_INVALID_STATE,"xui.Context.owned");
-    }
     return true;
 }
 static bool watch_widget(void* raw,void* storage,void(*invalidate)(void*),void* user)
@@ -376,22 +370,22 @@ const XL6_OwnershipDomainV1* xuiTableViewCellOutputOwnershipDomainV1Get(void)
     static const XL6_OwnershipDomainV1 value={sizeof(value),NULL,cell_domain_resolve,cell_domain_read};
     return &value;
 }
-static bool proxy_domain_resolve(xrtownershipref ref,const XL6_OwnershipPoliciesV1* policies,
+static bool resource_domain_resolve(xrtownershipref ref,const XL6_OwnershipPoliciesV1* policies,
     const xrtownershipadapterv1** adapter,const xrtownershippreparationv1** preparation,
     const XL6_OwnershipFinishV1** finish)
 {
     (void)policies;*adapter=NULL;*preparation=NULL;*finish=NULL;
-    const xrtownershipadapterv1* exact=xuiProxyResourceOwnershipAdapterV1(ref);
+    const xrtownershipadapterv1* exact=xuiResourceOwnershipAdapterV1(ref);
     if(!exact)return false;
-    const xrtownershippreparationv1* ready=xuiProxyResourceOwnershipPreparationV1(ref);
-    const xrtownershipfinishv2* complete=xuiProxyResourceOwnershipCompletionV2(ref);
+    const xrtownershippreparationv1* ready=xuiResourceOwnershipPreparationV1(ref);
+    const xrtownershipfinishv2* complete=xuiResourceOwnershipCompletionV2(ref);
     if(!ready || ready->Adapter!=exact || !complete || complete->V1.size!=sizeof(*complete) ||
        complete->AbiTag!=XRT_OWNERSHIP_FINISH_V2_TAG || complete->V1.Adapter!=exact || !complete->DropChecked || !complete->DropReady)return false;
     *adapter=exact;*preparation=ready;*finish=&complete->V1;return true;
 }
-static bool proxy_domain_read(xrtownershipref ref)
+static bool resource_domain_read(xrtownershipref ref)
 {
-    const xrtownershipquiescencev1* exact=xuiProxyResourceOwnershipQuiescenceV1(ref);
+    const xrtownershipquiescencev1* exact=xuiResourceOwnershipQuiescenceV1(ref);
     return exact && exact->Ops==ref.Ops && !exact->Busy(ref.Data);
 }
 #if XGE_ENABLE_XUI
@@ -453,7 +447,7 @@ static bool xui_domain_resolve(xrtownershipref ref,const XL6_OwnershipPoliciesV1
     const XL6_OwnershipFinishV1** finish)
 {
     return cell_domain_resolve(ref,policies,adapter,preparation,finish) ||
-        proxy_domain_resolve(ref,policies,adapter,preparation,finish) ||
+        resource_domain_resolve(ref,policies,adapter,preparation,finish) ||
         transfer_domain_resolve(ref,policies,adapter,preparation,finish) ||
 #if XGE_ENABLE_XUI
         flow_domain_resolve(ref,policies,adapter,preparation,finish) ||
@@ -461,7 +455,7 @@ static bool xui_domain_resolve(xrtownershipref ref,const XL6_OwnershipPoliciesV1
         xl6Xui3DocumentModelDomainV1Get()->Resolve(ref,policies,adapter,preparation,finish);
 }
 static bool xui_domain_read(xrtownershipref ref)
-{return cell_domain_read(ref) || proxy_domain_read(ref) || transfer_domain_read(ref) ||
+{return cell_domain_read(ref) || resource_domain_read(ref) || transfer_domain_read(ref) ||
 #if XGE_ENABLE_XUI
     flow_domain_read(ref) ||
 #endif
@@ -586,36 +580,14 @@ const XL6_OwnershipDomainV1* xl6Xui3DocumentModelDomainV1Get(void)
         XL6_OWNERSHIP_DOMAIN_V2_TAG,document_domain_finalization};
     return &value.V1;
 }
-static bool request_proxy_close(void* raw)
-{
-    const int status=xuiProxyDrainCallbackRollbacks(raw);
-    report_resource_failure(status,"xuiProxyDrainCallbackRollbacks");
-    return status==XUI_OK;
-}
-static bool destroy_proxy(void* raw)
-{
-    if(!request_proxy_close(raw))return false;
-    bool consumed=false;
-    const int status=xuiProxyReleaseOwnerChecked(raw,&consumed);
-    report_resource_failure(status,"xuiProxyReleaseOwnerChecked");
-    return consumed;
-}
 static bool destroy_xui_font(void* raw)
 {bool consumed=false;int status=xuiFontReleaseOwnerChecked(raw,&consumed);report_resource_failure(status,"xuiFontReleaseOwnerChecked");return consumed;}
 static bool destroy_surface(void* raw)
 {bool consumed=false;int status=xuiSurfaceReleaseOwnerChecked(raw,&consumed);report_resource_failure(status,"xuiSurfaceReleaseOwnerChecked");return consumed;}
-static bool proxy_trace(const void* raw,XL6_ModuleOwnershipVisit visit,void* user)
-{return visit(xuiProxyOwnership((xui_proxy)raw),user);}
 static bool xui_font_trace(const void* raw,XL6_ModuleOwnershipVisit visit,void* user)
 {return visit(xuiFontOwnership((xui_font)raw),user);}
 static bool surface_trace(const void* raw,XL6_ModuleOwnershipVisit visit,void* user)
 {return visit(xuiSurfaceOwnership((xui_surface)raw),user);}
-const XL6_ForeignViewDescriptorV1* xl6Xui3ProxyPolicyGet(void)
-{
-    static const XL6_ForeignViewDescriptorV1 value={sizeof(value),XL6_FOREIGN_VIEW_V1_TAG,"xui.proxy",0,1,
-        NULL,NULL,destroy_proxy,0,1,NULL,NULL,proxy_trace,NULL,0,NULL,request_proxy_close};
-    return &value;
-}
 #define XUI_SHARED_POLICY(Name,Family,Destroy,Trace) \
 const XL6_ForeignViewDescriptorV1* Name(void) { \
     static const XL6_ForeignViewDescriptorV1 value={sizeof(value),XL6_FOREIGN_VIEW_V1_TAG,Family,0,1,NULL,NULL,Destroy,0,1,NULL,NULL,Trace,NULL,0,NULL,NULL};return &value;}
@@ -636,7 +608,7 @@ static bool draw_end(void* storage)
 static bool draw_busy(const void* raw)
 {
     xrtownershipref ref=xuiDrawOwnership((xui_draw_context)raw);
-    const xrtownershipquiescencev1* quiet=xuiProxyResourceOwnershipQuiescenceV1(ref);
+    const xrtownershipquiescencev1* quiet=xuiResourceOwnershipQuiescenceV1(ref);
     return !quiet || quiet->Busy(ref.Data);
 }
 const XL6_ForeignViewDescriptorV1* xl6Xui3DrawPolicyGet(void)
@@ -654,7 +626,7 @@ static bool text_shape_trace(const void* raw,XL6_ModuleOwnershipVisit visit,void
 static bool text_shape_busy(const void* raw)
 {
     xrtownershipref ref=xuiTextShapeOwnership(raw);
-    const xrtownershipquiescencev1* quiet=xuiProxyResourceOwnershipQuiescenceV1(ref);
+    const xrtownershipquiescencev1* quiet=xuiResourceOwnershipQuiescenceV1(ref);
     return !quiet || quiet->Busy(ref.Data);
 }
 const XL6_ForeignViewDescriptorV1* xl6Xui3TextShapePolicyGet(void)
