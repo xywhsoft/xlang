@@ -1,0 +1,72 @@
+import sciter
+
+func check(sciter.Image target, sciter.Image foreign)
+    auto created, first = target.createPath()
+    auto otherStatus, other = foreign.createPath()
+    if first == null or other == null then throw RuntimeError "No path" end
+    assert created == 0 and otherStatus == 0 and first.moveTo(6, 6) == 0
+    auto retained, shared = first.retain()
+    if shared == null then throw RuntimeError "Cannot retain path" end
+    assert retained == 0 and first.lineTo(26, 2, true) == 0
+    first.close()
+    first.close()
+    assert first.lineTo(0, 0) == sciter.CLOSED
+    auto bad, empty = first.retain()
+    assert bad == sciter.CLOSED and empty == null
+    assert shared.arcTo(50, 26, 0, 18, 18, false, true) == 0
+    assert shared.quadraticCurveTo(56, 44, 42, 48) == 0
+    assert shared.bezierCurveTo(28, 53, 6, 40, 6, 6) == 0
+    assert shared.closePath() == 0
+    auto inkStatus, ink = target.rgba(17, 75, 64)
+    auto bgStatus, bg = target.rgba(229, 239, 245)
+    assert inkStatus == 0 and bgStatus == 0 and target.clear(bg) == 0
+    auto beforeStatus, before = target.save(0)
+    assert beforeStatus == 0 and before != null
+    auto result = target.paint(func(sciter.Graphics g, c_uint w, c_uint h) as c_int
+        assert g.drawPath(other) == sciter.WRONG_ENGINE
+        assert g.pushClipPath(other) == sciter.WRONG_ENGINE
+        assert g.drawPath(first) == sciter.CLOSED
+        assert g.drawPath(shared, 0) == sciter.GRAPHIN_BAD_PARAM
+        assert g.drawPath(shared, 4) == sciter.GRAPHIN_BAD_PARAM
+        assert g.pushClipPath(shared, 2) == sciter.GRAPHIN_BAD_PARAM
+        assert g.popClip() == sciter.GRAPHIN_FAILURE
+        assert g.saveState() == 0
+        assert g.pushClipBox(1, 1, 63, 63) == 0
+        assert g.pushClipPath(shared, 0.5) == 0
+        assert g.restoreState() == sciter.GRAPHIN_FAILURE
+        assert g.fillColor(ink) == 0 and g.drawPath(shared, sciter.DRAW_FILL_ONLY) == 0
+        assert g.popClip() == 0 and g.popClip() == 0 and g.restoreState() == 0
+        assert g.lineColor(ink) == 0 and g.drawPath(shared, sciter.DRAW_STROKE_ONLY) == 0
+        auto temporaryStatus, temporary = g.createPath()
+        if temporary == null then return temporaryStatus end
+        assert temporary.moveTo(0, 0) == 0 and temporary.lineTo(16, 16) == 0
+        assert g.drawPath(temporary) == 0
+        temporary.close()
+        return sciter.GRAPHIN_OK
+    end)
+    assert result == 0
+    auto afterStatus, after = target.save(0)
+    assert afterStatus == 0 and after != null and after != (before ?? b"")
+    shared.close()
+    other.close()
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto legacy = sciter.Window(sciter.enginePath(engines, true), true)
+    auto standard = sciter.Window(sciter.enginePath(engines))
+    auto s1, one = legacy.createImage(64, 64)
+    auto s2, two = standard.createImage(64, 64)
+    if one == null or two == null then throw RuntimeError "No images" end
+    check(one, two)
+    check(two, one)
+    auto s3, survivor = two.createPath()
+    if survivor == null then throw RuntimeError "No independent path" end
+    one.close()
+    two.close()
+    legacy.close()
+    standard.close()
+    assert survivor.moveTo(5, 5) == 0
+    survivor.close()
+    println("Sciter paths ok")
+end

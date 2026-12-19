@@ -1,0 +1,76 @@
+import sciter
+
+func check(sciter.Image target, sciter.Image source, sciter.Image foreign)
+    auto inkStatus, ink = target.rgba(41, 62, 90)
+    auto greenStatus, green = target.rgba(32, 162, 121)
+    assert inkStatus == 0 and greenStatus == 0
+    assert target.clear(ink) == 0 and source.clear(green) == 0
+    auto saved, before = target.save(0)
+    assert saved == 0 and before != null
+    auto status = target.paint(func(sciter.Graphics g, c_uint width, c_uint height) as c_int
+        assert g.drawImage(foreign, 0, 0) == sciter.WRONG_ENGINE
+        assert g.drawImage(source, 0, 0, 1, 0) == sciter.GRAPHIN_BAD_PARAM
+        assert g.drawImage(source, 0, 0, 8, 8, 0, 0, 20, 20) == sciter.GRAPHIN_BAD_PARAM
+        assert g.drawImage(source, 0, 0, 8, 8, 0, 0, 2, 2) == 0
+        assert g.drawImage(source, 1, 1) == 0
+        assert g.lineWidth(1) == 0 and g.lineWidth(-1) == sciter.GRAPHIN_BAD_PARAM
+        assert g.lineJoin(sciter.SCITER_JOIN_ROUND) == 0
+        assert g.lineCap(sciter.SCITER_LINE_CAP_SQUARE) == 0
+        assert g.lineJoin(4) == sciter.GRAPHIN_BAD_PARAM
+        assert g.lineCap(3) == sciter.GRAPHIN_BAD_PARAM
+        auto fill = g.fillMode(true)
+        assert fill == sciter.GRAPHIN_OK or fill == sciter.GRAPHIN_NOTSUPPORTED
+        assert g.lineColor(ink) == 0 and g.fillColor(green) == 0
+        assert g.saveState() == 0
+        assert g.pushClipBox(8, 8, 56, 56) == 0
+        assert g.restoreState() == sciter.GRAPHIN_FAILURE
+        assert g.translate(1, 1) == 0 and g.scale(1, 1) == 0
+        assert g.rotate(0) == 0 and g.rotateAt(0, 8, 8) == 0
+        assert g.skew(0, 0) == 0 and g.transform(1, 0, 0, 1, 0, 0) == 0
+        auto forward, x, y = g.worldToScreen(12, 12)
+        auto back, xx, yy = g.screenToWorld(float(x), float(y))
+        assert forward == 0 and back == 0
+        assert float(xx) == 12 and float(yy) == 12
+        assert g.line(8, 8, 48, 48) == 0
+        assert g.rectangle(10, 12, 24, 24) == 0
+        assert g.ellipse(30, 30, 10, 6) == 0
+        assert g.arc(40, 20, 5, 5, 0, 1.5) == 0
+        assert g.star(40, 40, 5, 10, 0, 5) == 0
+        assert g.popClip() == 0 and g.restoreState() == 0
+        return sciter.GRAPHIN_OK
+    end)
+    assert status == 0
+    auto checked, after = target.save(0)
+    assert checked == 0 and after != null and after != (before ?? b"")
+    auto created, standalone = target.graphics()
+    if standalone != null then
+        assert created == 0
+        auto shared, copy = standalone.retain()
+        if copy == null then throw RuntimeError "No second graphics reference" end
+        standalone.close()
+        assert shared == 0 and copy.fillColor(ink) == 0
+        copy.close()
+    else
+        assert created == sciter.GRAPHIN_NOTSUPPORTED
+    end
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto legacy = sciter.Window(sciter.enginePath(engines, true), true)
+    auto standard = sciter.Window(sciter.enginePath(engines))
+    auto s1, one = legacy.createImage(64, 64)
+    auto s2, two = standard.createImage(64, 64)
+    auto s3, small = legacy.createImage(4, 4)
+    auto s4, tiny = standard.createImage(4, 4)
+    if one == null or two == null or small == null or tiny == null then throw RuntimeError "No images" end
+    check(one, small, two)
+    check(two, tiny, one)
+    small.close()
+    tiny.close()
+    one.close()
+    two.close()
+    legacy.close()
+    standard.close()
+    println("Sciter graphics ok")
+end

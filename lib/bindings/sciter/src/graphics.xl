@@ -1,0 +1,586 @@
+export const c_int GRAPHIN_PANIC = -1
+export const c_int GRAPHIN_OK = 0
+export const c_int GRAPHIN_BAD_PARAM = 1
+export const c_int GRAPHIN_FAILURE = 2
+export const c_int GRAPHIN_NOTSUPPORTED = 3
+export const c_uint SCITER_PIXMAP_FORMAT_IGNORE_ALPHA = 0
+export const c_uint SCITER_PIXMAP_FORMAT_PREMUL_ALPHA = 1
+export const c_uint SCITER_PIXMAP_FORMAT_RAW = 2
+export const c_uint SCITER_IMAGE_ENCODING_RAW = 0
+export const c_uint SCITER_IMAGE_ENCODING_PNG = 1
+export const c_uint SCITER_IMAGE_ENCODING_JPG = 2
+export const c_uint SCITER_IMAGE_ENCODING_WEBP = 3
+export const c_uint SCITER_JOIN_MITER = 0
+export const c_uint SCITER_JOIN_ROUND = 1
+export const c_uint SCITER_JOIN_BEVEL = 2
+export const c_uint SCITER_JOIN_MITER_OR_BEVEL = 3
+export const c_uint SCITER_LINE_CAP_BUTT = 0
+export const c_uint SCITER_LINE_CAP_SQUARE = 1
+export const c_uint SCITER_LINE_CAP_ROUND = 2
+
+extern "void*" class _GraphicHandle @header("sciter_graphics_abi.h") @lifetime("caller")
+    native point handle
+end
+
+export typedef ImagePainter = func(Graphics, c_uint, c_uint) as c_int
+typedef _ImagePainter = func(c_uint, c_uint) as c_int
+extern "xl_sciter_image_paint" @header("sciter_graphics_abi.h") @no_raise @c_sync_callback(1,-1,2,"last","sciter_graphics_abi.h") func _imagePaint(_GraphicHandle? image, _ImagePainter invoke) as c_int
+extern "xl_sciter_image_open" @header("sciter_graphics_abi.h") @no_raise @c_span(5,"const char*","size_t") @c_outputs(-1,7) func _imageOpen(_WindowHandle? window, c_int mode, c_uint width, c_uint height, c_uint format, bytes data) as (c_int,_GraphicHandle?)
+extern "xl_sciter_graphic_close" @header("sciter_graphics_abi.h") @no_raise func _graphicClose(_GraphicHandle? object)
+extern "xl_sciter_graphic_copy" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,2) func _graphicCopy(_GraphicHandle? object, c_int draw) as (c_int,_GraphicHandle?)
+extern "xl_sciter_image_info" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,1,2,3) func _imageInfo(_GraphicHandle? image) as (c_int,c_uint,c_uint,c_int)
+extern "xl_sciter_image_save" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,3,4) func _imageSave(_GraphicHandle? image, c_uint encoding, c_uint quality) as (c_int,point,c_size)
+extern "xl_sciter_image_color" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,5) func _imageColor(_GraphicHandle? image, c_uint red, c_uint green, c_uint blue, c_uint alpha) as (c_int,c_uint)
+extern "xl_sciter_image_clear" @header("sciter_graphics_abi.h") @no_raise func _imageClear(_GraphicHandle? image, c_uint color) as c_int
+extern "xl_sciter_graphic_draw" @header("sciter_graphics_abi.h") @no_raise func _draw(_GraphicHandle? gfx, c_int op, c_uint arg, c_float x, c_float y, c_float z, c_float w, c_float a, c_float b) as c_int
+extern "xl_sciter_graphic_map" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,4,5) func _mapPoint(_GraphicHandle? gfx, c_int inverse, c_float x, c_float y) as (c_int,c_float,c_float)
+extern "xl_sciter_graphic_image" @header("sciter_graphics_abi.h") @no_raise func _drawImage(_GraphicHandle? gfx, _GraphicHandle? image, c_float x, c_float y, c_float width, c_float height, c_uint left, c_uint top, c_uint sw, c_uint sh, c_float opacity) as c_int
+
+export const c_uint DRAW_FILL_ONLY = 1
+export const c_uint DRAW_STROKE_ONLY = 2
+export const c_uint DRAW_FILL_AND_STROKE = 3
+
+extern "void*" class _PathHandle @header("sciter_graphics_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_sciter_path_open" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,1) func _pathOpen(_GraphicHandle? source) as (c_int,_PathHandle?)
+extern "xl_sciter_path_copy" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,1) func _pathCopy(_PathHandle? path) as (c_int,_PathHandle?)
+extern "xl_sciter_path_close" @header("sciter_graphics_abi.h") @no_raise func _pathClose(_PathHandle? path)
+extern "xl_sciter_path_edit" @header("sciter_graphics_abi.h") @no_raise func _pathEdit(_PathHandle? path, c_int op, c_uint flags, c_float x, c_float y, c_float z, c_float w, c_float a, c_float b) as c_int
+extern "xl_sciter_graphic_path" @header("sciter_graphics_abi.h") @no_raise func _drawPath(_GraphicHandle? gfx, _PathHandle? path, c_uint mode, c_float opacity) as c_int
+extern "xl_sciter_graphic_points" @header("sciter_graphics_abi.h") @no_raise @c_array_group(6,6,1,"size_t",7) @c_array_input(6,0,"const float*","value") func _points(_GraphicHandle? gfx, c_int op, c_float x, c_float y, c_float z, c_float w, array<c_float> coords, int count=-1) as c_int
+extern "xl_sciter_graphic_gradient" @header("sciter_graphics_abi.h") @no_raise @c_array_group(6,6,2,"size_t",8) @c_array_record(6,"xl_sciter_stop") @c_array_field(6,"color",0,"value") @c_array_field(6,"offset",1,"value") func _gradient(_GraphicHandle? gfx, c_int op, c_float x, c_float y, c_float z, c_float w, array<c_uint> colors, array<c_float> offsets, int count=-1) as c_int
+
+export class ColorStop
+    c_uint color
+    float offset
+
+    create(c_uint color, float offset)
+        self.color = color
+        self.offset = offset
+    end
+end
+
+extern "xl_sciter_path_value" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,2) func _pathValue(_WindowHandle? window, _PathHandle? source) as (c_int,point)
+extern "xl_sciter_value_path" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,1) func _valuePath(_GraphicValue value) as (c_int,_PathHandle?)
+
+export class Path
+    private _PathHandle? handle
+
+    private create()
+        self.handle = null
+    end
+
+    static func _open(_GraphicHandle? source) as (c_int,Path?)
+        auto result = Path()
+        auto status, handle = _pathOpen(source)
+        if handle == null then return status, null end
+        result.handle = handle
+        return status, result
+    end
+
+    func _toValue(_WindowHandle? window) as (c_int,Value?)
+        return Value._fromPath(window, self.handle)
+    end
+
+    static func _fromValue(_GraphicValue value) as (c_int,Path?)
+        auto result = Path()
+        auto status, handle = _valuePath(value)
+        if handle == null then return status, null end
+        result.handle = handle
+        return status, result
+    end
+
+    func retain() as (c_int,Path?)
+        auto result = Path()
+        auto status, copy = _pathCopy(self.handle)
+        if copy == null then return status, null end
+        result.handle = copy
+        return status, result
+    end
+
+    destroy()
+        _pathClose(self.handle)
+    end
+
+    func close()
+        auto old = self.handle
+        self.handle = null
+        _pathClose(old)
+    end
+
+    private func command(c_int op, int flags, float x=0, float y=0, float z=0, float w=0, float a=0, float b=0) as c_int
+        return _pathEdit(self.handle, op, c_uint(flags), c_float(x), c_float(y), c_float(z), c_float(w), c_float(a), c_float(b))
+    end
+
+    func moveTo(float x, float y, bool relative=false) as c_int
+        return self.command(1, int(relative), x, y)
+    end
+
+    func lineTo(float x, float y, bool relative=false) as c_int
+        return self.command(2, int(relative), x, y)
+    end
+
+    func arcTo(float x, float y, float angle, float rx, float ry, bool largeArc=false, bool clockwise=false, bool relative=false) as c_int
+        return self.command(3, int(relative) + 2 * int(largeArc) + 4 * int(clockwise), x, y, angle, rx, ry)
+    end
+
+    func quadraticCurveTo(float xc, float yc, float x, float y, bool relative=false) as c_int
+        return self.command(4, int(relative), xc, yc, x, y)
+    end
+
+    func bezierCurveTo(float xc1, float yc1, float xc2, float yc2, float x, float y, bool relative=false) as c_int
+        return self.command(5, int(relative), xc1, yc1, xc2, yc2, x, y)
+    end
+
+    func closePath() as c_int
+        return self.command(6, 0)
+    end
+
+    func _apply(_GraphicHandle? target, c_uint mode, float opacity) as c_int
+        return _drawPath(target, self.handle, mode, c_float(opacity))
+    end
+end
+
+extern "void*" class _TextHandle @header("sciter_graphics_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_sciter_element_image" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,1) func _elementImage(_DomHandle? element) as (c_int,_GraphicHandle?)
+extern "xl_sciter_text_open" @header("sciter_graphics_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") @c_outputs(-1,6) func _textOpen(_DomHandle? element, string content, string style, c_int explicitStyle) as (c_int,_TextHandle?)
+extern "xl_sciter_text_copy" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,1) func _textCopy(_TextHandle? source) as (c_int,_TextHandle?)
+extern "xl_sciter_text_close" @header("sciter_graphics_abi.h") @no_raise func _textClose(_TextHandle? source)
+extern "xl_sciter_text_metrics" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,1,2,3,4,5,6) func _textMetrics(_TextHandle? source) as (c_int,c_float,c_float,c_float,c_float,c_float,c_uint)
+extern "xl_sciter_text_box" @header("sciter_graphics_abi.h") @no_raise func _textBox(_TextHandle? source, c_float width, c_float height) as c_int
+extern "xl_sciter_graphic_text" @header("sciter_graphics_abi.h") @no_raise func _drawText(_GraphicHandle? gfx, _TextHandle? text, c_float x, c_float y, c_uint position) as c_int
+
+export class TextMetrics
+    float minWidth
+    float maxWidth
+    float height
+    float ascent
+    float descent
+    int lines
+end
+
+extern "xl_sciter_text_value" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,2) func _layoutValue(_WindowHandle? window, _TextHandle? source) as (c_int,point)
+extern "xl_sciter_value_text_layout" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,1) func _valueLayout(_GraphicValue value) as (c_int,_TextHandle?)
+
+export class TextLayout
+    private _TextHandle? handle
+
+    private create()
+        self.handle = null
+    end
+
+    static func _open(_DomHandle? element, string content, string style, bool explicitStyle) as (c_int,TextLayout?)
+        auto result = TextLayout()
+        auto status, handle = _textOpen(element, content, style, c_int(int(explicitStyle)))
+        if handle == null then return status, null end
+        result.handle = handle
+        return status, result
+    end
+
+    func _toValue(_WindowHandle? window) as (c_int,Value?)
+        return Value._fromLayout(window, self.handle)
+    end
+
+    static func _fromValue(_GraphicValue value) as (c_int,TextLayout?)
+        auto result = TextLayout()
+        auto status, handle = _valueLayout(value)
+        if handle == null then return status, null end
+        result.handle = handle
+        return status, result
+    end
+
+    func retain() as (c_int,TextLayout?)
+        auto result = TextLayout()
+        auto status, copy = _textCopy(self.handle)
+        if copy == null then return status, null end
+        result.handle = copy
+        return status, result
+    end
+
+    destroy()
+        _textClose(self.handle)
+    end
+
+    func close()
+        auto old = self.handle
+        self.handle = null
+        _textClose(old)
+    end
+
+    func metrics() as (c_int,TextMetrics)
+        auto result = TextMetrics()
+        auto status, minimum, maximum, height, ascent, descent, lines = _textMetrics(self.handle)
+        result.minWidth = float(minimum)
+        result.maxWidth = float(maximum)
+        result.height = float(height)
+        result.ascent = float(ascent)
+        result.descent = float(descent)
+        result.lines = int(lines)
+        return status, result
+    end
+
+    func setBox(float width, float height=0) as c_int
+        return _textBox(self.handle, c_float(width), c_float(height))
+    end
+
+    func _draw(_GraphicHandle? target, float x, float y, c_uint position) as c_int
+        return _drawText(target, self.handle, c_float(x), c_float(y), position)
+    end
+end
+
+extern "xl_sciter_image_value" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,2) func _imageValue(_WindowHandle? window, _GraphicHandle? source) as (c_int,point)
+extern "xl_sciter_value_image" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,1) func _valueImage(_GraphicValue value) as (c_int,_GraphicHandle?)
+
+export class Image
+    private _GraphicHandle? handle
+
+    private create()
+        self.handle = null
+    end
+
+    static func _open(_WindowHandle? window, c_int mode, int width, int height, c_uint format, bytes data) as (c_int,Image?)
+        if width < 0 or height < 0 or width > 2147483647 or height > 2147483647 then return GRAPHIN_BAD_PARAM, null end
+        auto result = Image()
+        auto status, handle = _imageOpen(window, mode, c_uint(width), c_uint(height), format, data)
+        if handle == null then return status, null end
+        result.handle = handle
+        return status, result
+    end
+
+    static func _fromElement(_DomHandle? element) as (c_int,Image?)
+        auto result = Image()
+        auto status, handle = _elementImage(element)
+        if handle == null then return status, null end
+        result.handle = handle
+        return status, result
+    end
+
+    func _toValue(_WindowHandle? window) as (c_int,Value?)
+        return Value._fromImage(window, self.handle)
+    end
+
+    static func _fromValue(_GraphicValue value) as (c_int,Image?)
+        auto result = Image()
+        auto status, handle = _valueImage(value)
+        if handle == null then return status, null end
+        result.handle = handle
+        return status, result
+    end
+
+    func retain() as (c_int,Image?)
+        auto result = Image()
+        auto status, copy = _graphicCopy(self.handle, 0)
+        if copy == null then return status, null end
+        result.handle = copy
+        return status, result
+    end
+
+    destroy()
+        _graphicClose(self.handle)
+    end
+
+    func close()
+        auto old = self.handle
+        self.handle = null
+        _graphicClose(old)
+    end
+
+    func info() as (c_int,c_uint,c_uint,bool)
+        auto status, width, height, alpha = _imageInfo(self.handle)
+        return status, width, height, alpha != 0
+    end
+
+    func save(c_uint encoding=SCITER_IMAGE_ENCODING_PNG, c_uint quality=90) as (c_int,bytes?)
+        auto status, data, size = _imageSave(self.handle, encoding, quality)
+        if data == null then return status, null end
+        return status, cbytes.take(data, size, _free)
+    end
+
+    func rgba(c_uint red, c_uint green, c_uint blue, c_uint alpha=255) as (c_int,c_uint)
+        return _imageColor(self.handle, red, green, blue, alpha)
+    end
+
+    func clear(c_uint color) as c_int
+        return _imageClear(self.handle, color)
+    end
+
+    func paint(ImagePainter handler) as c_int
+        return Graphics._paint(self.handle, handler)
+    end
+
+    func createPath() as (c_int,Path?)
+        return Path._open(self.handle)
+    end
+
+    func graphics() as (c_int,Graphics?)
+        return Graphics._acquire(self.handle, true)
+    end
+
+    func _paint(_GraphicHandle? target, float x, float y, float width, float height,
+        c_uint left, c_uint top, c_uint sw, c_uint sh, float opacity) as c_int
+        return _drawImage(target, self.handle, c_float(x), c_float(y), c_float(width), c_float(height),
+            left, top, sw, sh, c_float(opacity))
+    end
+end
+
+export const c_uint ID2D1_RENDER_TARGET = 1
+export const c_uint ID2D1_DEVICE_CONTEXT = 2
+
+export extern "const xl_sciter_canvas_view*" class CanvasValue @header("sciter_graphics_abi.h") @lifetime("callback")
+    native point handle
+end
+
+export extern "const xl_sciter_dc_view*" class DrawingContext @header("sciter_graphics_abi.h") @lifetime("callback")
+    native point handle
+end
+
+export typedef CanvasVisitor = func(CanvasValue?) as c_int
+export typedef DrawingVisitor = func(DrawingContext?) as c_int
+extern "xl_sciter_canvas_visit" @header("sciter_graphics_abi.h") @no_raise @c_sync_callback(1,-1,2,"last","sciter_graphics_abi.h") func _canvasVisit(_GraphicHandle? graphic, CanvasVisitor callback) as c_int
+extern "xl_sciter_canvas_matches" @header("sciter_graphics_abi.h") @no_raise @c_outputs(-1,2) func _canvasMatches(_GraphicHandle? graphic, CanvasValue view) as (c_int,c_int)
+extern "xl_sciter_canvas_dc" @header("sciter_graphics_abi.h") @no_raise @c_sync_callback(2,-1,2,"last","sciter_graphics_abi.h") func _canvasDC(_GraphicHandle? graphic, c_uint kind, DrawingVisitor callback) as c_int
+
+export class Graphics
+    private _GraphicHandle? handle
+    private bool active
+
+    private create()
+        self.handle = null
+    end
+
+    static func _acquire(_GraphicHandle? source, bool draw) as (c_int,Graphics?)
+        auto result = Graphics()
+        auto status, handle = _graphicCopy(source, c_int(int(draw)))
+        if handle == null then return status, null end
+        result.handle = handle
+        return status, result
+    end
+
+    static func _paint(_GraphicHandle? source, ImagePainter handler) as c_int
+        auto status, target = Graphics._acquire(source, false)
+        if target == null then return status end
+        Graphics canvas = target
+        canvas.active = true
+        try
+            return _imagePaint(canvas.handle, func(c_uint width, c_uint height) as c_int
+                return handler(canvas, width, height)
+            end)
+        finally
+            canvas.active = false
+            canvas.close()
+        end
+    end
+
+    func withCanvasValue(CanvasVisitor visitor) as c_int
+        bool previous = self.active
+        self.active = true
+        try
+            return _canvasVisit(self.handle, visitor)
+        finally
+            self.active = previous
+        end
+    end
+
+    func matches(CanvasValue view) as (c_int,bool)
+        auto status, same = _canvasMatches(self.handle, view)
+        return status, same != 0
+    end
+
+    func withNativeDC(c_uint kind, DrawingVisitor visitor) as c_int
+        bool previous = self.active
+        self.active = true
+        try
+            return _canvasDC(self.handle, kind, visitor)
+        finally
+            self.active = previous
+        end
+    end
+
+    func retain() as (c_int,Graphics?)
+        return Graphics._acquire(self.handle, false)
+    end
+
+    destroy()
+        _graphicClose(self.handle)
+    end
+
+    func close()
+        if self.active then throw RuntimeError "Cannot close a borrowed Sciter paint context" end
+        auto old = self.handle
+        self.handle = null
+        _graphicClose(old)
+    end
+
+    private func command(c_int op, c_uint arg=0, float x=0, float y=0, float z=0, float w=0, float a=0, float b=0) as c_int
+        return _draw(self.handle, op, arg, c_float(x), c_float(y), c_float(z), c_float(w), c_float(a), c_float(b))
+    end
+
+    func line(float x1, float y1, float x2, float y2) as c_int
+        return self.command(1, 0, x1, y1, x2, y2)
+    end
+
+    func rectangle(float x1, float y1, float x2, float y2) as c_int
+        return self.command(2, 0, x1, y1, x2, y2)
+    end
+
+    func ellipse(float x, float y, float rx, float ry) as c_int
+        return self.command(3, 0, x, y, rx, ry)
+    end
+
+    func arc(float x, float y, float rx, float ry, float start, float sweep) as c_int
+        return self.command(4, 0, x, y, rx, ry, start, sweep)
+    end
+
+    func star(float x, float y, float inner, float outer, float start, c_uint rays) as c_int
+        return self.command(5, rays, x, y, inner, outer, start)
+    end
+
+    func lineColor(c_uint color) as c_int
+        return self.command(6, color)
+    end
+
+    func fillColor(c_uint color) as c_int
+        return self.command(7, color)
+    end
+
+    func lineWidth(float width) as c_int
+        return self.command(8, 0, width)
+    end
+
+    func lineJoin(c_uint style) as c_int
+        return self.command(9, style)
+    end
+
+    func lineCap(c_uint style) as c_int
+        return self.command(10, style)
+    end
+
+    func fillMode(bool evenOdd) as c_int
+        return self.command(11, c_uint(int(evenOdd)))
+    end
+
+    func translate(float x, float y) as c_int
+        return self.command(12, 0, x, y)
+    end
+
+    func scale(float x, float y) as c_int
+        return self.command(13, 0, x, y)
+    end
+
+    func rotate(float radians) as c_int
+        return self.command(14, 0, radians)
+    end
+
+    func skew(float dx, float dy) as c_int
+        return self.command(15, 0, dx, dy)
+    end
+
+    func transform(float m11, float m12, float m21, float m22, float dx, float dy) as c_int
+        return self.command(16, 0, m11, m12, m21, m22, dx, dy)
+    end
+
+    func saveState() as c_int
+        return self.command(17, 0)
+    end
+
+    func restoreState() as c_int
+        return self.command(18, 0)
+    end
+
+    func pushClipBox(float x1, float y1, float x2, float y2, float opacity=1) as c_int
+        return self.command(19, 0, x1, y1, x2, y2, opacity)
+    end
+
+    func popClip() as c_int
+        return self.command(20, 0)
+    end
+
+    func flush() as c_int
+        return self.command(21, 0)
+    end
+
+    func rotateAt(float radians, float cx, float cy) as c_int
+        return self.command(14, 1, radians, cx, cy)
+    end
+
+    func worldToScreen(float x, float y) as (c_int,c_float,c_float)
+        return _mapPoint(self.handle, 0, c_float(x), c_float(y))
+    end
+
+    func screenToWorld(float x, float y) as (c_int,c_float,c_float)
+        return _mapPoint(self.handle, 1, c_float(x), c_float(y))
+    end
+
+    func createPath() as (c_int,Path?)
+        return Path._open(self.handle)
+    end
+
+    func drawText(TextLayout layout, float x, float y, c_uint position=7) as c_int
+        return layout._draw(self.handle, x, y, position)
+    end
+
+    func drawPath(Path path, c_uint mode=DRAW_FILL_AND_STROKE) as c_int
+        if mode == 0 then return GRAPHIN_BAD_PARAM end
+        return path._apply(self.handle, mode, 1)
+    end
+
+    func pushClipPath(Path path, float opacity=1) as c_int
+        return path._apply(self.handle, 0, opacity)
+    end
+
+    private func points(c_int op, array<float> coords, float x=0, float y=0, float z=0, float w=0) as c_int
+        array<c_float> values = []
+        for value in coords
+            values.append(c_float(value))
+        end
+        return _points(self.handle, op, c_float(x), c_float(y), c_float(z), c_float(w), values)
+    end
+
+    func roundedRectangle(float x1, float y1, float x2, float y2, array<float> radii) as c_int
+        return self.points(1, radii, x1, y1, x2, y2)
+    end
+
+    func polygon(array<float> xy) as c_int
+        return self.points(2, xy)
+    end
+
+    func polyline(array<float> xy) as c_int
+        return self.points(3, xy)
+    end
+
+    private func gradient(c_int op, float x, float y, float z, float w, array<ColorStop> stops) as c_int
+        array<c_uint> colors = []
+        array<c_float> offsets = []
+        for item in stops
+            colors.append(item.color)
+            offsets.append(c_float(item.offset))
+        end
+        return _gradient(self.handle, op, c_float(x), c_float(y), c_float(z), c_float(w), colors, offsets)
+    end
+
+    func lineGradientLinear(float x1, float y1, float x2, float y2, array<ColorStop> stops) as c_int
+        return self.gradient(1, x1, y1, x2, y2, stops)
+    end
+
+    func fillGradientLinear(float x1, float y1, float x2, float y2, array<ColorStop> stops) as c_int
+        return self.gradient(2, x1, y1, x2, y2, stops)
+    end
+
+    func lineGradientRadial(float x, float y, float rx, float ry, array<ColorStop> stops) as c_int
+        return self.gradient(3, x, y, rx, ry, stops)
+    end
+
+    func fillGradientRadial(float x, float y, float rx, float ry, array<ColorStop> stops) as c_int
+        return self.gradient(4, x, y, rx, ry, stops)
+    end
+
+    func drawImage(Image source, float x, float y, float width=0, float height=0,
+        c_uint left=0, c_uint top=0, c_uint sw=0, c_uint sh=0, float opacity=1) as c_int
+        return source._paint(self.handle, x, y, width, height, left, top, sw, sh, opacity)
+    end
+end

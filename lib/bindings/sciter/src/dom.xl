@@ -210,6 +210,18 @@ export class Element
         _domClose(old)
     end
 
+    func createText(string content, string className="") as (c_int,TextLayout?)
+        return TextLayout._open(self.handle, content, className, false)
+    end
+
+    func createStyledText(string content, string css) as (c_int,TextLayout?)
+        return TextLayout._open(self.handle, content, css, true)
+    end
+
+    func snapshot() as (c_int,Image?)
+        return Image._fromElement(self.handle)
+    end
+
     static func fromRoot(_WindowHandle? window) as (c_int,Element?)
         auto result = Element()
         auto status, acquired = _domRoot(window)
@@ -277,6 +289,22 @@ export class Element
     static func fromHighlight(_WindowHandle? window) as (c_int,Element?)
         auto result = Element()
         auto status, acquired = _domGetHighlighted(window)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromResource(ResourceView view, bool initiator=false) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _resourceElement(view, c_int(int(initiator)))
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromRequest(_RequestHandle? request) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _requestElement(request)
         result.handle = acquired
         if acquired == null then return status, null end
         return status, result

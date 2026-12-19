@@ -1,0 +1,51 @@
+import sciter
+
+// Compose a label for the packing station. Set XLANG_SCITER_LABEL to save the PNG.
+func drawLabel(sciter.Element root, sciter.Image target, string number, string destination)
+    auto a, order = root.createText(number, "order")
+    auto b, route = root.createStyledText(destination, "font-size:17px; color:#345363;")
+    auto c, status = root.createText("PACKED", "status")
+    if order == null or route == null or status == null then throw RuntimeError "Cannot create label text" end
+    try
+        auto measured, size = order.metrics()
+        if measured != 0 or size.maxWidth > 220 then throw ValueError "Order number is too wide" end
+        auto c1, paper = target.rgba(245, 248, 250)
+        auto c2, teal = target.rgba(10, 106, 87)
+        assert c1 == 0 and c2 == 0 and target.clear(paper) == 0
+        auto result = target.paint(func(sciter.Graphics g, c_uint w, c_uint h) as c_int
+            assert g.lineWidth(0) == 0 and g.fillColor(teal) == 0
+            assert g.rectangle(0, 0, 6, 108) == 0
+            assert g.roundedRectangle(251, 22, 340, 51, [6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0]) == 0
+            assert g.drawText(order, 24, 17, 7) == 0
+            assert g.drawText(route, 24, 63, 7) == 0
+            return g.drawText(status, 296, 36, 5)
+        end)
+        if result != 0 then throw RuntimeError "Cannot paint shipping label" end
+    finally
+        order.close()
+        route.close()
+        status.close()
+    end
+end
+
+func main(...)
+    auto win = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""))
+    try
+        string css = ".order{font-size:28px;font-weight:bold;color:#132f40;} .status{font-size:13px;font-weight:bold;color:white;}"
+        assert win.loadHtml("<html><head><style>" + css + "</style></head><body></body></html>") == 0
+        auto loaded, root = win.rootElement()
+        auto made, label = win.createImage(360, 108)
+        if root == null or label == null then throw RuntimeError "Cannot prepare the shipping label" end
+        drawLabel(root, label, "XL-1024", "Bay 03  /  2 cartons")
+        auto encoded, data = label.save()
+        if encoded != 0 or data == null then throw RuntimeError "Cannot encode label" end
+        root.close()
+        label.close()
+        string output = env.get("XLANG_SCITER_LABEL") ?? ""
+        if output != "" and not file.writeBytes(output, data) then throw RuntimeError "Cannot save PNG" end
+        assert data.length > 8
+    finally
+        win.close()
+    end
+    println("Sciter shipping label ok")
+end

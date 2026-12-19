@@ -1,0 +1,61 @@
+import sciter
+
+class Saved
+    sciter.Graphics? borrowed
+    int calls
+end
+
+func check(bool legacy)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    auto status, image = window.createImage(24, 16)
+    if image == null then throw RuntimeError "Image missing" end
+    auto kept, alias = image.retain()
+    if alias == null then throw RuntimeError "Alias missing" end
+    assert status == 0 and kept == 0
+    auto seen = Saved()
+    bool failed = false
+    try
+        image.paint(func(sciter.Graphics g, c_uint w, c_uint h) as c_int
+            seen.calls += 1
+            seen.borrowed = g
+            assert w == 24 and h == 16
+            auto busy, copy = g.retain()
+            assert busy == sciter.BUSY and copy == null
+            assert alias.clear(0) == sciter.BUSY
+            auto saving, data = alias.save()
+            assert saving == sciter.BUSY and data == null
+            assert alias.paint(func(sciter.Graphics other, c_uint width, c_uint height) as c_int
+                return sciter.GRAPHIN_OK
+            end) == sciter.BUSY
+            assert g.saveState() == 0
+            assert g.pushClipBox(0, 0, 8, 8) == 0
+            image.close()
+            throw RuntimeError "paint failed"
+        end)
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed and seen.calls == 1
+    auto stale = seen.borrowed
+    if stale == null then throw RuntimeError "No borrowed graphics" end
+    assert stale.flush() == sciter.CLOSED
+    stale.close()
+    assert image.clear(0) == sciter.CLOSED and alias.clear(0) == 0
+    auto again = alias.paint(func(sciter.Graphics g, c_uint w, c_uint h) as c_int
+        seen.calls += 1
+        assert g.popClip() == sciter.GRAPHIN_FAILURE
+        assert g.restoreState() == sciter.GRAPHIN_FAILURE
+        assert g.saveState() == 0 and g.restoreState() == 0
+        return sciter.GRAPHIN_BAD_PARAM
+    end)
+    assert again == sciter.GRAPHIN_BAD_PARAM and seen.calls == 2
+    alias.close()
+    window.close()
+end
+
+func main(...)
+    check(true)
+    check(false)
+    println("Sciter paint lifetime ok")
+end

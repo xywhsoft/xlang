@@ -4,6 +4,8 @@
 #include "../include/sciter_events_abi.h"
 #include "../include/sciter_functor_abi.h"
 #include "../include/sciter_window_abi.h"
+#include "sciter_resource_adapter.h"
+#include "sciter_graphics_adapter.h"
 
 struct SciterOperations;
 struct SciterValue;
@@ -130,6 +132,8 @@ struct SciterDomOperations {
     int (*element_native_window)(void *element, int root_window, void **result);
     int (*get_highlighted)(void *window, void **result);
     int (*set_highlighted)(void *window, void *element);
+    int (*element_image)(void *, void **);
+    int (*text_open)(void *, const char *, size_t, const char *, size_t, int, void **);
     const SciterEventOperations *events;
 };
 
@@ -236,6 +240,12 @@ struct SciterOperations {
     int (*get_placement)(void *, xl_sciter_placement *);
     int (*set_placement)(void *, int, int, int, int, unsigned, intptr_t *);
     const SciterDomOperations *dom;
+    int (*text_wrap)(void *, SciterText *, SciterValue **);
+    int (*text_unwrap)(SciterValue *, void **);
+    int (*graphic_wrap)(void *, SciterGraphic *, SciterPath *, SciterValue **);
+    int (*graphic_unwrap)(SciterValue *, bool, void **);
+    int (*image_open)(void *, int, unsigned, unsigned, unsigned, const char *, size_t, void **);
+    int (*set_resource_handler)(void *, xl_sciter_resource_handler, void *, const xl_sciter_functor_owner *);
 };
 
 extern const SciterOperations legacy_sciter;

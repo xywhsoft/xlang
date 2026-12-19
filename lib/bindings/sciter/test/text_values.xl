@@ -1,0 +1,49 @@
+import sciter
+
+func check(bool classic)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+    auto other = sciter.Window(sciter.enginePath(engines, classic), classic)
+    assert window.loadHtml("<html><body>Report</body></html>") == 0
+    auto rootStatus, root = window.rootElement()
+    if root == null then throw RuntimeError "No root" end
+    auto opened, layout = root.createText("Change of shift")
+    if layout == null then throw RuntimeError "Text unavailable" end
+    auto wrong, bad = other.textValue(layout)
+    assert wrong == sciter.BAD_INPUT and bad == null
+    auto packed, value = window.textValue(layout)
+    if value == null then throw RuntimeError "No text value" end
+    assert rootStatus == 0 and opened == 0 and packed == 0
+    auto cloned, copy = value.clone()
+    if copy == null then throw RuntimeError "No text clone" end
+    assert cloned == 0
+    root.close()
+    layout.close()
+    value.close()
+    auto restored, next = copy.asTextLayout()
+    if next == null then throw RuntimeError "Cannot restore layout" end
+    assert restored == 0 and next.setBox(128) == 0
+    auto status, metrics = next.metrics()
+    assert status == 0 and metrics.lines > 0
+    auto saved, second = window.textValue(next)
+    if second == null then throw RuntimeError "No text value" end
+    assert saved == 0 and second.setInteger(77) == 0
+    auto invalid, nothing = second.asTextLayout()
+    assert invalid != 0 and nothing == null
+    second.close()
+    assert window.loadHtml("<html><body>New page</body></html>") == 0
+    auto stale, obsolete = copy.asTextLayout()
+    assert stale == sciter.CLOSED and obsolete == null
+    next.close()
+    window.close()
+    other.close()
+    auto ended, unavailable = copy.asTextLayout()
+    assert ended == sciter.CLOSED and unavailable == null
+    copy.close()
+end
+
+func main(...)
+    check(true)
+    check(false)
+    print("Sciter text values ok")
+end

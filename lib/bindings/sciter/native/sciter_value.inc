@@ -4,6 +4,9 @@ struct Value : SciterValue {
     Value *previous = nullptr;
     Value *next = nullptr;
     VALUE data{};
+    // The SDK text asset depends on a live DOM attachment. Keep its
+    // provenance for direct text values and their ValueCopy clones.
+    std::shared_ptr<SciterText> layout;
     size_t uses = 0;
     bool initialized = false;
     bool mutating = false;
@@ -41,6 +44,7 @@ struct Value : SciterValue {
             VALUE released = data;
             data = {};
             api->ValueClear(&released);
+            layout.reset();
         }
     }
 
@@ -76,14 +80,20 @@ class ValueMutation {
     WindowCall call;
     ValuePin pin;
     Value *value;
+    VALUE before;
 
 public:
-    explicit ValueMutation(Value *owner) : call(owner->owner), pin(owner), value(owner)
+    explicit ValueMutation(Value *owner) : call(owner->owner), pin(owner), value(owner), before(owner->data)
     {
         value->mutating = true;
     }
 
-    ~ValueMutation() { value->mutating = false; }
+    ~ValueMutation()
+    {
+        if (value->layout && (before.t != value->data.t || before.u != value->data.u || before.d != value->data.d))
+            value->layout.reset();
+        value->mutating = false;
+    }
 };
 
 void clear_window_values(Window *window)
@@ -350,9 +360,12 @@ int value_clone(SciterValue *opaque, SciterValue **result)
     auto *value = static_cast<Value *>(opaque);
     int status = value_status(value);
     if (status != HV_OK) return status;
-    return create_value(value->owner, result, [&](VALUE *copy) {
+    ValuePin pin(value);
+    status = create_value(value->owner, result, [&](VALUE *copy) {
         return static_cast<int>(value->api->ValueCopy(copy, &value->data));
     });
+    if (status == HV_OK) static_cast<Value *>(*result)->layout = value->layout;
+    return status;
 }
 
 int owner_status(const Value *first, const Value *second)

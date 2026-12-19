@@ -1,0 +1,115 @@
+import sciter
+
+class State
+    sciter.ResourceRequest? request
+    int accepted
+end
+
+func headers(sciter.ResourceRequest request)
+    assert request.setReceivedType("text/html") == sciter.REQUEST_OK
+    assert request.setReceivedEncoding("utf-8") == sciter.REQUEST_OK
+    assert request.setReceivedType("a\0b") == sciter.BAD_INPUT
+    assert request.setRequestHeader("X-Client", "xlang") == sciter.REQUEST_OK
+    assert request.setResponseHeader("X-Title", "catalog") == sciter.REQUEST_OK
+    assert request.setResponseHeader("a\0b", "value") == sciter.BAD_INPUT
+    auto rs, requests = request.requestHeaderCount()
+    auto hs, responses = request.responseHeaderCount()
+    assert rs == sciter.REQUEST_OK and requests == c_uint(1)
+    assert hs == sciter.REQUEST_OK and responses == c_uint(1)
+    auto n, name = request.requestHeaderName(0)
+    auto v, value = request.requestHeaderValue(0)
+    auto r, key = request.responseHeaderName(0)
+    auto t, title = request.responseHeaderValue(0)
+    assert n == sciter.REQUEST_OK and (name ?? "") == "X-Client"
+    assert v == sciter.REQUEST_OK and (value ?? "") == "xlang"
+    assert r == sciter.REQUEST_OK and (key ?? "") == "X-Title"
+    assert t == sciter.REQUEST_OK and (title ?? "") == "catalog"
+    auto m, mime = request.receivedType()
+    assert m == sciter.REQUEST_OK and (mime ?? "") == "text/html"
+end
+
+func inspect(sciter.ResourceRequest request, bool legacy)
+    auto s, url = request.url()
+    auto c, effective = request.contentUrl()
+    auto m, method = request.method()
+    auto l, number = request.legacyMethod()
+    auto d, kind = request.requestedType()
+    auto ps, params = request.parameterCount()
+    auto t, start, stop = request.times()
+    auto cs, state, code = request.completion()
+    auto h, host = request.proxyHost()
+    auto p, port = request.proxyPort()
+    auto e, element = request.requestor()
+    assert s == sciter.REQUEST_OK and (url ?? "") == "app://ui/test.htm"
+    assert c == sciter.REQUEST_OK and m == sciter.REQUEST_OK and (method ?? "") == "GET"
+    assert ps == sciter.REQUEST_OK and params == c_uint(0)
+    assert d == sciter.REQUEST_OK and kind == sciter.RT_DATA_HTML
+    assert cs == sciter.REQUEST_OK and state == sciter.RS_PENDING
+    assert h == sciter.REQUEST_OK and p == sciter.REQUEST_OK and t == sciter.REQUEST_OK
+    if legacy then
+        assert l == sciter.REQUEST_OK and number == sciter.RRT_GET
+        assert e == sciter.REQUEST_NOTSUPPORTED
+    else
+        assert l == sciter.REQUEST_NOTSUPPORTED
+        assert e == sciter.REQUEST_OK
+    end
+end
+
+func check(bool legacy, bool success)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    auto seen = State()
+    assert window.onResource(func(sciter.ResourceView view)
+        if view.code() != sciter.SC_LOAD_DATA then return end
+        auto invalid, empty = sciter.ResourceRequest.acquire(view, sciter.LOAD_DISCARD)
+        assert invalid == sciter.BAD_INPUT and empty == null
+        auto rc, request = sciter.ResourceRequest.acquire(view, sciter.LOAD_MYSELF)
+        if rc != sciter.REQUEST_OK or request == null then throw RuntimeError "Missing request" end
+        seen.request = request
+        assert view.discard() == sciter.REJECTED
+        auto repeat, second = sciter.ResourceRequest.acquire(view, sciter.LOAD_MYSELF)
+        assert repeat == sciter.REJECTED and second == null
+        seen.accepted += 1
+    end) == sciter.REQUEST_OK
+    // The synchronous load has no document to return yet. The retained request
+    // is still live and is completed explicitly after the notification returns.
+    assert window.loadFile("app://ui/test.htm") == sciter.REJECTED
+    auto request = seen.request
+    if request == null then throw RuntimeError "No retained request" end
+    assert seen.accepted == 1
+    inspect(request, legacy)
+    headers(request)
+    assert request.deliver(b"") == sciter.REJECTED
+    if success then
+        assert request.appendChunk(b"<html>") == sciter.REQUEST_OK
+        assert request.appendChunk(b"OK</html>") == sciter.REQUEST_OK
+        assert request.succeed() == sciter.REQUEST_OK
+    else
+        assert request.fail(404, b"no\0page") == sciter.REQUEST_OK
+    end
+    auto ds, data = request.data()
+    auto cs, state, code = request.completion()
+    assert ds == sciter.REQUEST_OK and cs == sciter.REQUEST_OK
+    if success then
+        assert state == sciter.RS_SUCCESS and code == c_uint(200)
+        assert (data ?? b"") == b"<html>OK</html>"
+    else
+        assert state == sciter.RS_FAILURE and code == c_uint(404)
+        assert (data ?? b"") == b"no\0page"
+    end
+    assert request.fail() == sciter.REJECTED and request.succeed() == sciter.REJECTED
+    assert request.appendChunk(b"x") == sciter.REJECTED
+    request.close()
+    auto closed, missing = request.data()
+    assert closed == sciter.CLOSED and missing == null
+    window.close()
+end
+
+func main(...) as int
+    check(true, true)
+    check(false, true)
+    check(true, false)
+    check(false, false)
+    println("Sciter resource request ownership ok")
+    return 0
+end

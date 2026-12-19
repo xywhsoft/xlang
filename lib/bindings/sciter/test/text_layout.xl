@@ -1,0 +1,66 @@
+import sciter
+
+func check(sciter.Element source, sciter.Image target, sciter.Image other)
+    auto bad, invalid = source.createText("not used", "label\0suffix")
+    assert bad == sciter.BAD_INPUT and invalid == null
+    auto created, text = source.createText("Runtime text layout", "label")
+    auto styled, title = source.createStyledText("Price €12 · 新品", "font-size:22px; color:#004840;")
+    if text == null or title == null then throw RuntimeError "Cannot create text layouts" end
+    assert created == 0 and styled == 0
+    auto retained, shared = text.retain()
+    if shared == null then throw RuntimeError "Cannot retain a layout" end
+    assert retained == 0
+    assert text.setBox(-1, 0) == sciter.GRAPHIN_BAD_PARAM
+    auto first, metrics = text.metrics()
+    assert first == 0 and metrics.maxWidth >= metrics.minWidth and metrics.maxWidth > 0
+    assert metrics.height > 0 and metrics.lines > 0
+    assert text.setBox(96, 64) == 0
+    auto resized, bounded = text.metrics()
+    text.close()
+    text.close()
+    source.close()
+    auto fromShared, again = shared.metrics()
+    assert resized == 0 and fromShared == 0 and again.lines == bounded.lines
+    assert bounded.height == again.height and bounded.ascent == again.ascent
+    auto color, white = target.rgba(255, 255, 255)
+    assert color == 0 and target.clear(white) == 0
+    auto read, before = target.save(0)
+    assert read == 0 and before != null
+    auto foreign = other.paint(func(sciter.Graphics g, c_uint w, c_uint h) as c_int
+        return g.drawText(title, 20, 20)
+    end)
+    assert foreign == sciter.WRONG_ENGINE
+    auto rc = target.paint(func(sciter.Graphics g, c_uint w, c_uint h) as c_int
+        assert g.drawText(text, 3, 7) == sciter.CLOSED
+        assert g.drawText(shared, 3, 7, 0) == sciter.GRAPHIN_BAD_PARAM
+        assert g.drawText(shared, 3, 7, 10) == sciter.GRAPHIN_BAD_PARAM
+        assert g.drawText(shared, 3, 7) == 0
+        return g.drawText(title, 150, 80, 5)
+    end)
+    assert rc == 0
+    auto afterStatus, after = target.save(0)
+    assert afterStatus == 0 and after != null and after != (before ?? b"")
+    assert metrics.height > 0 and metrics.lines > 0
+    title.close()
+    shared.close()
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto legacy = sciter.Window(sciter.enginePath(engines, true), true)
+    auto standard = sciter.Window(sciter.enginePath(engines))
+    string page = "<html><head><style>.label{font-size:22px;color:#243964;}</style></head><body>Panel</body></html>"
+    assert legacy.loadHtml(page) == 0 and standard.loadHtml(page) == 0
+    auto s1, one = legacy.createImage(240, 120)
+    auto s2, two = standard.createImage(240, 120)
+    auto s3, oldRoot = legacy.rootElement()
+    auto s4, newRoot = standard.rootElement()
+    if one == null or two == null or oldRoot == null or newRoot == null then throw RuntimeError "No image or element" end
+    check(oldRoot, one, two)
+    check(newRoot, two, one)
+    one.close()
+    two.close()
+    legacy.close()
+    standard.close()
+    println("Sciter text layout ok")
+end

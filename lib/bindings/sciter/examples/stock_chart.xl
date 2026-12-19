@@ -1,0 +1,45 @@
+import sciter
+
+// Draw three inventory levels into a PNG and reload it for display.
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines))
+    auto created, chart = window.createImage(160, 96)
+    if chart == null then throw RuntimeError "Cannot create the chart" end
+    try
+        auto c1, paper = chart.rgba(247, 249, 252)
+        auto c2, bars = chart.rgba(18, 115, 112)
+        auto c3, alert = chart.rgba(206, 79, 32)
+        assert c1 == 0 and c2 == 0 and c3 == 0
+        assert chart.clear(paper) == sciter.GRAPHIN_OK
+        auto status = chart.paint(func(sciter.Graphics g, c_uint width, c_uint height) as c_int
+            assert width == 160 and height == 96
+            assert g.lineWidth(0) == sciter.GRAPHIN_OK
+            int x = 16
+            for units in [56, 14, 72]
+                if units < 20 then
+                    assert g.fillColor(alert) == sciter.GRAPHIN_OK
+                else
+                    assert g.fillColor(bars) == sciter.GRAPHIN_OK
+                end
+                assert g.rectangle(float(x), float(84 - units), float(x + 32), 84) == sciter.GRAPHIN_OK
+                x += 48
+            end
+            return sciter.GRAPHIN_OK
+        end)
+        if status != 0 then throw RuntimeError "Cannot draw the chart" end
+        auto saved, encoded = chart.save(sciter.SCITER_IMAGE_ENCODING_PNG)
+        if saved != 0 or encoded == null then throw RuntimeError "Cannot export PNG" end
+        string output = env.get("XLANG_SCITER_CHART") ?? ""
+        if output != "" and not file.writeBytes(output, encoded) then throw RuntimeError "Cannot write PNG" end
+        auto loaded, preview = window.loadImage(encoded)
+        if preview == null then throw RuntimeError "Cannot read the exported chart" end
+        auto info, width, height, alpha = preview.info()
+        assert loaded == 0 and info == 0 and width == 160 and height == 96
+        preview.close()
+    finally
+        chart.close()
+        window.close()
+    end
+    println("Sciter inventory chart ok")
+end

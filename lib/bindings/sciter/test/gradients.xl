@@ -1,0 +1,47 @@
+import sciter
+
+func check(sciter.Image image)
+    auto a, light = image.rgba(225, 252, 193)
+    auto b, mid = image.rgba(41, 186, 136)
+    auto c, dark = image.rgba(7, 16, 43)
+    auto colors = [sciter.ColorStop(light, 0), sciter.ColorStop(mid, 0.6), sciter.ColorStop(dark, 1)]
+    assert a == 0 and b == 0 and c == 0 and image.clear(dark) == 0
+    auto beforeStatus, before = image.save(0)
+    assert beforeStatus == 0 and before != null
+    auto result = image.paint(func(sciter.Graphics g, c_uint w, c_uint h) as c_int
+        assert g.polyline([]) == sciter.GRAPHIN_BAD_PARAM
+        assert g.polygon([1.0, 2.0, 3.0, 4.0]) == sciter.GRAPHIN_BAD_PARAM
+        assert g.polyline([1.0, 2.0, 3.0, 4.0, 5.0]) == sciter.GRAPHIN_BAD_PARAM
+        assert g.roundedRectangle(0, 0, 25, 25, [3.0, 4.0]) == sciter.GRAPHIN_BAD_PARAM
+        assert g.roundedRectangle(0, 0, 25, 25, [3.0, 4.0, 0.0, 0.0, 1.0, 2.0, 3.0, -1.0]) == sciter.GRAPHIN_BAD_PARAM
+        assert g.lineGradientLinear(0, 0, 64, 64, []) == sciter.GRAPHIN_BAD_PARAM
+        assert g.fillGradientLinear(0, 0, 64, 64, [colors[0]]) == sciter.GRAPHIN_BAD_PARAM
+        assert g.lineGradientRadial(5, 5, 10, 10, [colors[2], colors[0]]) == sciter.GRAPHIN_BAD_PARAM
+        assert g.fillGradientRadial(5, 5, 10, 10, [colors[0], sciter.ColorStop(mid, 2)]) == sciter.GRAPHIN_BAD_PARAM
+        assert g.fillGradientRadial(5, 5, 0, 10, colors) == sciter.GRAPHIN_BAD_PARAM
+        assert g.lineGradientLinear(0, 0, 64, 64, colors) == 0
+        assert g.fillGradientLinear(0, 0, 64, 64, colors) == 0
+        assert g.roundedRectangle(1, 2, 32, 32, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]) == 0
+        assert g.lineGradientRadial(35, 35, 22, 22, colors) == 0
+        assert g.fillGradientRadial(35, 35, 22, 22, colors) == 0
+        assert g.polygon([4.0, 58.0, 51.0, 8.0, 57.0, 55.0]) == 0
+        assert g.polyline([6.0, 8.0, 16.0, 48.0, 50.0, 46.0]) == 0
+        return sciter.GRAPHIN_OK
+    end)
+    assert result == 0
+    auto afterStatus, after = image.save(0)
+    assert afterStatus == 0 and after != null and after != (before ?? b"")
+    image.close()
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto win = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+        auto created, target = win.createImage(64, 64)
+        if target == null then throw RuntimeError "No image" end
+        check(target)
+        win.close()
+    end
+    println("Sciter gradients ok")
+end

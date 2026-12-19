@@ -1,0 +1,46 @@
+import sciter
+
+class Theme
+    int files
+
+    // Serve only named application assets. Reject unknown paths without touching the filesystem.
+    func load(sciter.ResourceView view)
+        if view.code() != sciter.SC_LOAD_DATA then return end
+        auto status, uri = sciter.resourceUri(view)
+        if status == sciter.REQUEST_OK and uri != null then
+            // The GTK engine loads its own frame from sciter:window-frame.js.
+            if string.indexOf(uri, "sciter:") == 0 then return end
+            if uri == "app://catalog/index.htm" then
+                string html = "<html><head><meta charset='utf-8'><link rel='stylesheet' href='theme.css'></head><body><h1>产品目录</h1></body></html>"
+                if view.supply(string.bytes(html)) == sciter.REQUEST_OK then self.files += 1 end
+                return
+            elseif uri == "app://catalog/theme.css" then
+                if view.supply(b"h1 { color: #216650; }") == sciter.REQUEST_OK then self.files += 1 end
+                return
+            end
+        end
+        view.discard()
+    end
+end
+
+func main(...) as int
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines))
+    auto theme = Theme()
+    try
+        assert window.onResource(func(sciter.ResourceView view)
+            theme.load(view)
+        end) == sciter.REQUEST_OK
+        assert window.loadFile("app://catalog/index.htm") == sciter.HV_OK
+        assert theme.files == 2
+        auto status, root = window.rootElement()
+        if status != sciter.SCDOM_OK or root == null then throw RuntimeError "Missing catalog" end
+        auto read, content = root.text()
+        assert read == sciter.SCDOM_OK and string.indexOf(content ?? "", "产品目录") >= 0
+        root.close()
+    finally
+        window.close()
+    end
+    println("Sciter resource loader example ok")
+    return 0
+end

@@ -1,0 +1,128 @@
+import sciter
+
+class Trace
+    int loads
+    int replies
+    int released
+    sciter.ResourceView? escaped
+    sciter.ResourceRequest? observer
+    bytes page = b""
+end
+
+class Listener
+    Trace trace
+
+    create(Trace trace)
+        self.trace = trace
+    end
+
+    destroy()
+        self.trace.released += 1
+    end
+end
+
+func observe(sciter.Window window, Trace trace)
+    auto listener = Listener(trace)
+    assert window.onResource(func(sciter.ResourceView view)
+        auto seen = listener.trace
+        auto u, uri = sciter.resourceUri(view)
+        assert u == sciter.REQUEST_OK
+        if string.indexOf(uri ?? "", "sciter:") == 0 then return end
+        if view.code() == sciter.SC_LOAD_DATA then
+            auto invalid, code = view.status()
+            assert invalid == sciter.BAD_INPUT
+            assert window.loadHtml("<body>nested</body>") == sciter.BUSY
+            auto captured, request = sciter.ResourceRequest.acquire(view)
+            if captured != sciter.REQUEST_OK or request == null then throw RuntimeError "Missing request" end
+            auto s, url = request.url()
+            assert s == sciter.REQUEST_OK and (url ?? "") == (uri ?? "")
+            assert request.fail() == sciter.REJECTED
+            if view.dataType() == sciter.RT_DATA_HTML then
+                seen.observer = request
+                seen.escaped = view
+                assert (uri ?? "") == "app://ui/page.htm"
+                assert view.supply(b"<html><head><link rel='stylesheet' href='theme.css'></head><body>Home</body></html>") == sciter.REQUEST_OK
+            else
+                assert view.dataType() == sciter.RT_DATA_STYLE and (uri ?? "") == "app://ui/theme.css"
+                auto ps, principal = sciter.Element.fromResource(view)
+                auto ds, initiator = sciter.Element.fromResource(view, true)
+                assert ps == sciter.SCDOM_OK and principal != null and ds == sciter.SCDOM_OK
+                request.close()
+                assert view.supply(b"body { color: green; }") == sciter.REQUEST_OK
+            end
+            assert view.discard() == sciter.REJECTED and view.supply(b"") == sciter.REJECTED
+            seen.loads += 1
+        else
+            auto valid, code = view.status()
+            assert valid == sciter.REQUEST_OK and code == c_uint(0)
+            auto received, data = sciter.resourceBytes(view)
+            assert received == sciter.REQUEST_OK and data != null
+            if view.dataType() == sciter.RT_DATA_HTML then seen.page = data ?? b"" end
+            assert view.discard() == sciter.BAD_INPUT
+            seen.replies += 1
+        end
+    end) == sciter.REQUEST_OK
+end
+
+func check(bool legacy)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    auto trace = Trace()
+    observe(window, trace)
+    assert trace.released == 0
+    assert window.loadFile("app://ui/page.htm") == sciter.HV_OK
+    assert trace.loads == 2 and trace.replies == 2
+    auto view = trace.escaped
+    if view == null then throw RuntimeError "Expected saved request view" end
+    bool expired = false
+    try
+        view.code()
+    catch error
+        expired = true
+    end
+    assert expired
+    assert window.onResource(func(sciter.ResourceView current)
+        if current.code() == sciter.SC_LOAD_DATA then
+            assert window.clearResourceHandler() == sciter.REQUEST_OK
+            assert current.discard() == sciter.REQUEST_OK
+            trace.loads += 1
+        end
+    end) == sciter.REQUEST_OK
+    assert trace.released == 1
+    assert window.loadFile("app://ui/deny.htm") == sciter.REJECTED
+    assert trace.loads == 3
+    assert window.onResource(func(sciter.ResourceView current)
+        if current.code() != sciter.SC_LOAD_DATA then return end
+        trace.loads += 1
+        throw ValueError "handler error"
+    end) == sciter.REQUEST_OK
+    assert window.loadFile("app://ui/error.htm") == sciter.REJECTED
+    assert trace.loads == 4
+    assert window.clearResourceHandler() == sciter.REQUEST_OK
+    window.close()
+    assert window.clearResourceHandler() == sciter.CLOSED
+    auto observer = trace.observer
+    if observer == null then throw RuntimeError "Missing retained request" end
+    auto closed, missing = observer.url()
+    assert closed == sciter.CLOSED and missing == null
+    observer.close()
+    observer.close()
+
+    auto closing = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    assert closing.onResource(func(sciter.ResourceView current)
+        if current.code() == sciter.SC_LOAD_DATA then
+            closing.close()
+            if current.discard() == sciter.CLOSED then trace.loads += 1 end
+        end
+    end) == sciter.REQUEST_OK
+    assert closing.loadFile("app://ui/close.htm") == sciter.CLOSED
+    assert trace.loads == 5
+    assert trace.page == b"<html><head><link rel='stylesheet' href='theme.css'></head><body>Home</body></html>"
+end
+
+func main(...) as int
+    check(true)
+    check(false)
+    println("Sciter resource notifications ok")
+    return 0
+end

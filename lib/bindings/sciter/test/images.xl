@@ -1,0 +1,53 @@
+import sciter
+
+func check(bool legacy)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    bytes pixels = b"\x11\x22\x33\xff\x44\x55\x66\xff"
+    auto bad, missing = window.imageFromPixmap(2, 2, pixels)
+    assert bad == sciter.GRAPHIN_BAD_PARAM and missing == null
+    auto overflow, enormous = window.createImage(2147483647, 2147483647)
+    assert overflow == sciter.GRAPHIN_BAD_PARAM and enormous == null
+    auto error, empty = window.loadImage(b"")
+    assert error == sciter.GRAPHIN_BAD_PARAM and empty == null
+    auto pixmapStatus, pixmap = window.imageFromPixmap(2, 1, pixels)
+    if pixmap == null then throw RuntimeError "Cannot import BGRA" end
+    auto rawStatus, raw = pixmap.save(sciter.SCITER_IMAGE_ENCODING_RAW)
+    assert pixmapStatus == 0 and rawStatus == 0 and (raw ?? b"") == pixels
+    auto copyStatus, shared = pixmap.retain()
+    if shared == null then throw RuntimeError "Cannot retain image" end
+    pixmap.close()
+    pixmap.close()
+    auto invalid, noCopy = pixmap.retain()
+    assert invalid == sciter.CLOSED and noCopy == null
+    assert copyStatus == 0 and pixmap.clear(0) == sciter.CLOSED
+    auto info, width, height, alpha = shared.info()
+    assert info == 0 and width == 2 and height == 1
+    auto badColor, ignored = shared.rgba(256, 255, 0)
+    assert badColor == sciter.GRAPHIN_BAD_PARAM
+    auto color, green = shared.rgba(0, 255, 0)
+    assert color == 0 and shared.clear(green) == 0
+    auto invalidQuality, noData = shared.save(sciter.SCITER_IMAGE_ENCODING_JPG, 8)
+    assert invalidQuality == sciter.GRAPHIN_BAD_PARAM and noData == null
+    auto saved, png = shared.save()
+    if png == null then throw RuntimeError "No encoded image" end
+    auto loaded, decoded = window.loadImage(png)
+    if decoded == null then throw RuntimeError "No decoded image" end
+    assert loaded == 0 and saved == 0
+    auto r, roundtrip = decoded.save(sciter.SCITER_IMAGE_ENCODING_RAW)
+    assert r == 0 and (roundtrip ?? b"") == b"\x00\xff\x00\xff\x00\xff\x00\xff"
+    decoded.close()
+    window.close()
+    auto closed, noImage = window.createImage(1, 1)
+    assert closed == sciter.CLOSED and noImage == null
+    auto s, after = shared.save(sciter.SCITER_IMAGE_ENCODING_RAW)
+    assert s == 0 and after == roundtrip
+    shared.close()
+    assert (raw ?? b"") == pixels
+end
+
+func main(...)
+    check(true)
+    check(false)
+    println("Sciter images ok")
+end

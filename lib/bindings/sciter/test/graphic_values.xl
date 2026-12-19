@@ -1,0 +1,79 @@
+import sciter
+
+func check(sciter.Window owner, sciter.Window other)
+    auto made, image = owner.createImage(40, 40)
+    if image == null then throw RuntimeError "No image" end
+    auto opened, path = image.createPath()
+    if path == null then throw RuntimeError "No path" end
+    assert made == 0 and opened == 0
+    assert path.moveTo(1, 1) == 0 and path.lineTo(12, 10) == 0
+    auto wrong, mixed = other.imageValue(image)
+    assert wrong == sciter.WRONG_ENGINE and mixed == null
+    auto wrongPath, mixedPath = other.pathValue(path)
+    assert wrongPath == sciter.WRONG_ENGINE and mixedPath == null
+    auto a, first = owner.imageValue(image)
+    auto b, second = owner.pathValue(path)
+    if first == null or second == null then throw RuntimeError "Cannot wrap graphics" end
+    assert a == 0 and b == 0
+    auto invalid, bad = first.asPath()
+    assert invalid != 0 and bad == null
+    auto invalidImage, badImage = second.asImage()
+    assert invalidImage != 0 and badImage == null
+    auto retained, copy = first.clone()
+    if copy == null then throw RuntimeError "No copied image value" end
+    assert retained == 0
+    first.close()
+    auto stale, empty = first.asImage()
+    assert stale == sciter.CLOSED and empty == null
+    auto result, alias = copy.asImage()
+    if alias == null then throw RuntimeError "No image from copy" end
+    assert result == 0
+    auto siblingStatus, sibling = owner.createImage(16, 16)
+    if sibling == null then throw RuntimeError "No sibling image" end
+    auto status = image.paint(func(sciter.Graphics g, c_uint width, c_uint height) as c_int
+        auto busy, blocked = copy.asImage()
+        assert busy == sciter.BUSY and blocked == null
+        assert alias.clear(0) == sciter.BUSY
+        auto active, bytesOut = alias.save()
+        assert active == sciter.BUSY and bytesOut == null
+        auto refused, nested = owner.imageValue(alias)
+        assert refused == sciter.BUSY and nested == null
+        auto inner = sibling.paint(func(sciter.Graphics nestedCanvas, c_uint w, c_uint h) as c_int
+            assert alias.clear(0) == sciter.BUSY
+            return nestedCanvas.line(1, 1, 5, 5)
+        end)
+        assert inner == 0 and alias.clear(0) == sciter.BUSY
+        return g.line(1, 1, 12, 10)
+    end)
+    assert status == 0
+    sibling.close()
+    path.close()
+    image.close()
+    auto closed, unavailable = owner.imageValue(image)
+    assert closed == sciter.CLOSED and unavailable == null
+    auto r, recovered = second.asPath()
+    if recovered == null then throw RuntimeError "Cannot recover path" end
+    assert r == 0 and second.reset() == 0
+    auto notPath, nothing = second.asPath()
+    assert notPath != 0 and nothing == null
+    second.close()
+    copy.close()
+    assert recovered.lineTo(20, 1) == 0 and recovered.closePath() == 0
+    assert alias.clear(0) == 0
+    assert alias.paint(func(sciter.Graphics g, c_uint width, c_uint height) as c_int
+        return g.drawPath(recovered)
+    end) == 0
+    recovered.close()
+    alias.close()
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto legacy = sciter.Window(sciter.enginePath(engines, true), true)
+    auto standard = sciter.Window(sciter.enginePath(engines))
+    check(legacy, standard)
+    check(standard, legacy)
+    legacy.close()
+    standard.close()
+    print("Sciter graphic values ok")
+end

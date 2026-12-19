@@ -1,4 +1,5 @@
 #include <atomic>
+#include <cmath>
 #include <cstring>
 #include <cstdlib>
 #include <limits>
@@ -23,6 +24,13 @@ struct Value;
 struct Window;
 struct DomHandle;
 struct EventSubscription;
+struct ResourceRequest;
+
+struct ResourceHandler {
+    xl_sciter_resource_handler invoke = nullptr;
+    void *user = nullptr;
+    xl_sciter_functor_owner owner{};
+};
 
 struct FunctorWindow {
     Window *window;
@@ -35,6 +43,9 @@ struct Window {
     Value *values;
     DomHandle *dom_handles;
     EventSubscription *subscriptions;
+    ResourceHandler resources;
+    ResourceRequest *requests = nullptr;
+    std::thread::id resource_thread = std::this_thread::get_id();
     std::shared_ptr<FunctorWindow> functor_window;
     size_t active_calls;
     size_t active_functors;
@@ -105,15 +116,20 @@ std::basic_string<WCHAR> wide(const char *source, size_t length)
 #include "sciter_dom.inc"
 #include "sciter_events.inc"
 #include "sciter_window.inc"
+#include "sciter_resources.inc"
+#include "sciter_graphics.inc"
 
 UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notification, LPVOID tag)
 {
     auto *window = static_cast<Window *>(tag);
     if (!window) return 0;
+    if (notification->code == SC_LOAD_DATA || notification->code == SC_DATA_LOADED)
+        return resource_notification(window, notification);
     if (notification->code == SC_ENGINE_DESTROYED) {
         WindowCall call(window);
         window->handle = nullptr;
         if (window->functor_window) window->functor_window->window = nullptr;
+        clear_resources(window);
         clear_event_subscriptions(window, false);
         clear_dom_handles(window);
         clear_window_values(window);
@@ -268,6 +284,7 @@ void finish_window_close(Window *window)
         window->close_posted = false;
     }
 #endif
+    clear_resources(window);
     clear_event_subscriptions(window, true);
     clear_dom_handles(window);
     clear_window_values(window);
@@ -422,4 +439,6 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             window_set_media_vars, window_set_option, window_get_ppi,
                                             window_min_width, window_min_height, window_engine_version,
                                             window_get_state, window_set_state, window_activate,
-                                            window_get_placement, window_set_placement, &dom_operations};
+                                            window_get_placement, window_set_placement, &dom_operations,
+                                            text_wrap, text_unwrap, graphic_wrap, graphic_unwrap,
+                                            image_open, set_resource_handler};

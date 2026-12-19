@@ -1,0 +1,65 @@
+import sciter
+
+class State
+    sciter.ResourceRequest? request
+    int loaded
+    int fired
+    bool timedOut
+end
+
+const string IMAGE = "app://ui/icon.svg"
+const bytes SVG = b"<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect width='16' height='16'/></svg>"
+
+export func checkDelayed(bool legacy)
+    auto win = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? "", legacy), legacy)
+    auto seen = State()
+    auto rc = win.onResource(func(sciter.ResourceView view)
+        auto u, uri = sciter.resourceUri(view)
+        if u != sciter.REQUEST_OK or (uri ?? "") != IMAGE then return end
+        if view.code() == sciter.SC_LOAD_DATA then
+            assert view.dataType() == sciter.RT_DATA_IMAGE
+            auto status, rq = sciter.ResourceRequest.acquire(view, sciter.LOAD_DELAYED)
+            assert status == sciter.REQUEST_OK
+            seen.request = rq
+        else
+            auto s, status = view.status()
+            auto copied, data = sciter.resourceBytes(view)
+            assert s == sciter.REQUEST_OK and status == c_uint(0)
+            assert copied == sciter.REQUEST_OK and (data ?? b"") == SVG
+            seen.loaded += 1
+            if seen.fired == 1 then win.close() end
+        end
+    end)
+    assert rc == sciter.REQUEST_OK
+    assert win.loadHtml("<html><body><img src='app://ui/icon.svg'></body></html>") == sciter.HV_OK
+    auto rs, root = win.rootElement()
+    if rs != sciter.SCDOM_OK or root == null then throw RuntimeError "No root" end
+    auto sub, handler = root.subscribe(func(sciter.EventView event) as c_int
+        if event.group() == sciter.HANDLE_TIMER then
+            auto code, timer = event.timerId()
+            if timer == c_uintptr(1) then
+                auto rq = seen.request
+                if rq != null and rq.succeed() == sciter.REJECTED and rq.deliver(SVG) == sciter.REQUEST_OK then
+                    if rq.deliver(SVG) == sciter.REJECTED then seen.fired += 1 end
+                    if seen.loaded == 1 then win.close() end
+                end
+            else
+                seen.timedOut = true
+                win.close()
+            end
+        end
+        return 0
+    end, sciter.HANDLE_TIMER)
+    if sub != sciter.SCDOM_OK or handler == null then throw RuntimeError "No timer subscription" end
+    assert root.setTimer(100, 1) == sciter.SCDOM_OK
+    // The first software-rendered frame can delay both timers. Close on delivery.
+    assert root.setTimer(30000, 2) == sciter.SCDOM_OK
+    win.run()
+    assert seen.fired == 1, "Delayed request was not accepted exactly once"
+    assert seen.loaded == 1, "Missing delayed data notification or data mismatch"
+    assert not seen.timedOut and not handler.active(), "Window failed to close upon delivery"
+    auto request = seen.request
+    if request == null then throw RuntimeError "Missing delayed request" end
+    assert request.deliver(b"") == sciter.CLOSED
+    request.close()
+end

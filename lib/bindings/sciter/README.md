@@ -20,6 +20,154 @@ resources and `setHomeUrl(url)` to set the engine's `sciter:` resource base.
 For Windows drive paths, the classic engine accepts local URLs in the form
 `file://C:/path/page.htm`.
 
+## Offscreen images and drawing
+
+Run [the stock chart](examples/stock_chart.xl) with `XLANG_SCITER_ENGINES`
+pointing to the package's resources directory. Set `XLANG_SCITER_CHART` to
+a writable PNG filename to save the chart. The example also decodes the
+PNG and checks the resulting dimensions in memory.
+
+- `Window.createImage`, `imageFromPixmap` and `loadImage` return a status
+  and a nullable `Image`. Packed pixel input has four BGRA bytes per pixel.
+  The default uses premultiplied alpha. The classic engine supports the
+  ignore-alpha and premultiplied modes. The standard SDK also defines raw input.
+- `Image.info` reports width, height and alpha use. Use `rgba` to obtain
+  an engine color, `clear` to fill the image and `save` to collect independent
+  bytes. PNG is the default. Raw, JPEG and WebP follow the selected engine.
+  JPEG and WebP quality must be 10 through 100. Windows classic returned
+  GRAPHIN_PANIC when decoding its own 8×8 JPEG test image. The direct SDK
+  call returned the same result. Check status for each operation.
+- Use `Image.paint` to draw within the SDK callback. Its arguments are the
+  graphics context and the image dimensions. Return GRAPHIN_OK on success.
+  The callback can use lines, rectangles, arcs, ellipses, stars, colors,
+  stroke settings, transforms, clipping, coordinate conversion and
+  `drawImage`. Angles are radians. Omit both destination dimensions for
+  the natural size and both source dimensions for the full image.
+  Keep clip and save/restore operations in reverse nesting order.
+- The context expires on return or exception. Attempts to keep or reenter
+  the same image for drawing, mutation or export during painting return BUSY.
+  A retained image reference protects the backing store if the original is
+  closed by the callback. Cross-engine drawing returns WRONG_ENGINE.
+  `Image.graphics()` exposes the direct SDK constructor. Both pinned Windows
+  engines returned GRAPHIN_NOTSUPPORTED for it. The Windows standard engine
+  returned the same code for `fillMode`. Use `Image.paint` for portability.
+- `retain()` on an image or independently created context shares the native
+  resource with a separate reference. Use and release all handles on the
+  creating GUI thread. Image bytes and retained images survive window closure.
+
+Compile `test/graphics_native.cpp` for each SDK as for `resources_native.cpp`.
+Its two arguments are the engine path and result log. It compares native
+codec output and decode statuses with the bridge and injects first and
+later output allocation failures. It also compares the entire 64×64 vector
+rendering against the same scene drawn through the SDK directly.
+
+### Paths, gradients and point lists
+
+[The trend chart](examples/trend_chart.xl) turns daily request counts into a
+filled area and a line. Set `XLANG_SCITER_TREND` to a writable PNG path to
+save its 320×144 result. Use the same engine directory as the stock chart.
+
+- Call `createPath()` on an image or a live canvas. A path owns its native
+  reference independently of the canvas. `retain()` shares the geometry.
+  Close each reference on its creating thread. `closePath()` joins the
+  contour back to its start and keeps the path usable. `close()` releases it.
+- Start with `moveTo`. Append `lineTo`, `arcTo`, `quadraticCurveTo` or
+  `bezierCurveTo`. Set the final relative argument to true for offsets.
+  `arcTo` takes endpoint x/y, rotation in radians, radii x/y, then the
+  large-arc, clockwise and relative flags.
+- `drawPath` accepts DRAW_FILL_ONLY, DRAW_STROKE_ONLY or the default
+  DRAW_FILL_AND_STROKE. Pair `pushClipPath(path, opacity)` with `popClip()`
+  in reverse order alongside box clips and saved states. Keep opacity in [0, 1].
+- `polyline` and `polygon` take alternating x/y coordinates in an
+  `array<float>`, at least two points for lines and three for polygons.
+  `roundedRectangle` takes four pairs of nonnegative corner radii.
+- Pass at least two `ColorStop(color, offset)` values in nondecreasing
+  order with offsets in [0, 1]. Use `lineGradientLinear` or
+  `fillGradientLinear` with endpoints. Use `lineGradientRadial` or
+  `fillGradientRadial` with a center and two positive radii.
+  Arrays are copied for the duration of the call. Invalid geometry, stop
+  order or drawing modes yield GRAPHIN_BAD_PARAM.
+
+### Text and document snapshots
+
+[The packing label](examples/shipping_label.xl) draws an order number and
+a destination using class-based and inline CSS. Set `XLANG_SCITER_LABEL` to
+a writable filename to save the PNG.
+
+1. Load a document. Call `element.createText(content, className)` using an
+   optional class name without a leading dot, or `createStyledText(content, css)`
+   with a list of style declarations. A class name cannot contain a NUL.
+2. Read `layout.metrics()` for a status and a snapshot containing `minWidth`,
+   `maxWidth`, `height`, `ascent`, `descent` and `lines`. After `setBox(width, height)`,
+   measure again. Font availability and wrapping depend on the engine. On
+   Windows the same 96-pixel box reported three lines in classic and one in
+   standard. Direct SDK calls returned the same measurements.
+3. In an image paint callback use `g.drawText(layout, x, y, position)`.
+   Anchors match a numeric keypad, from 1 at bottom left to 9 at top right.
+   The default is 7 at top left. Use 5 for centered labels.
+4. Each layout reference holds the source element. Closing the element
+   wrapper is safe. `retain()` shares the layout including box changes.
+   Loading another document or closing its window invalidates every layout
+   for that document. Subsequent calls report CLOSED. Close the references
+   on the creating GUI thread.
+
+`element.snapshot()` returns a status and a separately owned image of the
+element. The standard SDK exposes this operation. The classic ABI does not
+have that slot and returns GRAPHIN_NOTSUPPORTED. The image and saved bytes
+remain available after the original page is gone. The native comparison in
+`test/graphics_native.cpp` checks text metrics before and after setting the
+box and checks the snapshot result against the matching SDK.
+
+## Host resources and request ownership
+
+`Window.onResource(handler)` installs one GUI-thread handler for both `SC_LOAD_DATA`
+and `SC_DATA_LOADED`. `clearResourceHandler()` removes it. Replacement, removal
+and window closure release the previous handler after any active call returns.
+Explicitly close the window if the handler captures it. `ResourceView` expires
+on callback return. `resourceUri(view)` and `resourceBytes(view)` copy the URI
+and cached or received data. `view.status()` is valid on completion only.
+`Element.fromResource(view, initiator)` retains either the principal or initiator
+when present. A new document load during the callback returns `BUSY`.
+
+For a load notification, doing nothing lets Sciter resolve the URI. Use
+`view.discard()` to deny a load or `view.supply(bytes)` to supply it immediately.
+A handler exception discards an undecided load. Once accepted, a response or
+transfer of responsibility cannot be undone by the handler. The example
+`examples/resource_loader.xl` serves a page and its relative CSS entirely from
+memory. Set `XLANG_SCITER_ENGINES` to the package's absolute `resources` directory.
+Include a charset declaration or UTF-8 BOM in multilingual HTML.
+
+`ResourceRequest.acquire(view, mode)` calls `RequestUse` and returns a retained
+request when the engine supplies a request ID. Missing IDs return
+`REQUEST_NOTSUPPORTED`. Choose one of the following modes.
+
+- `LOAD_OK` observes a request, leaving the load decision open. Read URLs,
+  parameters, headers, response data, timings, proxy and completion status.
+- `LOAD_MYSELF` transfers responsibility to the host. Set headers and MIME type,
+  append chunks, then `succeed(status, data)` or `fail(status, data)` once.
+- `LOAD_DELAYED` requires a later `deliver(bytes)` on the GUI thread. Keep the
+  request alive and process the event loop. The two `test/resource_delayed_*.xl`
+  programs deliver an SVG from a timer and check the actual load notification.
+
+`loadFile()` reports the synchronous native result. An unfinished top-level
+request may return `REJECTED` while the acquired request remains valid. Use
+`completion()` and the completion notification to track subsequent work.
+`close()` retires the reference, failing unfinished host-owned requests or
+answering outstanding delayed requests with no data while the window is alive.
+Window teardown invalidates all retained requests. Repeated completion returns
+`REJECTED`. Closed requests return `CLOSED`.
+
+`method()` maps classic method IDs to their HTTP names and reads the standard
+engine's string directly. `legacyMethod()` exposes the original classic ID.
+`requestor()` is standard-only. Use ASCII HTTP header values. Both pinned
+Windows engines transform a tested Chinese value even through the direct SDK.
+`test/resources_native.cpp` compares both paths, checks owner retention failure
+and tests pending request teardown. Build once per SDK with the two include
+roots, defining `XL_SCITER_TEST_STANDARD` for ABI 10. Pass the absolute engine
+path and optionally a report file. The comparison concerns these engine versions.
+
+## Window configuration
+
 Call `setMediaType` before loading the document. `setCss(css, baseUrl?, media?)`
 replaces the current document stylesheet. `setMediaVars(value)` accepts a
 map built by the same window. `setOption(option, value, engineWide?)` passes
@@ -239,3 +387,25 @@ The qualification examples use `sciter-legacy.engine` and
 Copy the matching original SDK engine bytes to those names for local tests.
 Follow the respective Sciter SDK license and attribution terms when
 distributing an application.
+
+## 图像、路径、文字与脚本值
+
+`Window.imageValue(image)`、`pathValue(path)` 和 `textValue(layout)` 返回状态与
+`Value?`。用 `Value.asImage()`、`asPath()`、`asTextLayout()` 取回相应对象。
+这些对象共享原生资源。关闭其中一个引用不影响其他持有者。
+图像和路径可以存入脚本映射，见 `examples/icon_catalog.xl`。设置环境变量
+`XLANG_SCITER_ICONS` 指定输出 PNG，范例会拼出待处理、已发货和已送达三种图标。
+同一图像的所有引用在绘制期间都禁止重入清空、保存或开始新的绘制。
+
+文字布局依赖原文档。只有从当前窗口的布局产生的值和直接 `clone()` 副本携带
+原始文档引用。重新加载后无法继续使用这些布局。任意脚本传入或从容器取回的
+文字值没有可证明的文档归属，转换会返回错误。
+
+`Graphics.withCanvasValue(visitor)` 向原生扩展传递受作用域限制的 `CanvasValue`。
+`Graphics.matches(view)` 可核对它是否指向当前画布。原生读取方在回调期间可将
+`xl_sciter_canvas_view.value` 转为同一引擎的 `const VALUE *`，不能保存或清除它。
+Windows 标准引擎的 `Graphics.withNativeDC(kind, visitor)` 接受
+`ID2D1_RENDER_TARGET` 或 `ID2D1_DEVICE_CONTEXT`。原生端可按
+`xl_sciter_dc_view.kind` 使用借来的 `dc`，不得释放。离屏绘图可能返回
+`GRAPHIN_FAILURE`，旧引擎和 Linux 返回 `GRAPHIN_NOTSUPPORTED`。
+只在取得有效上下文时执行回调。

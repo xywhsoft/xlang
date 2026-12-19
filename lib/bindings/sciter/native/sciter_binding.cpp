@@ -16,6 +16,9 @@ struct SciterWindow {
 
 thread_local size_t sciter_active_callbacks = 0;
 
+#include "sciter_resource_exports.inc"
+#include "sciter_graphics_exports.inc"
+
 XL_EXPORT void *xl_sciter_open(const char *engine, int legacy, int width, int height)
 {
     const SciterOperations *ops = legacy ? &legacy_sciter : &standard_sciter;

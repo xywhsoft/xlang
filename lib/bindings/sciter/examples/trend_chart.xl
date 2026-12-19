@@ -1,0 +1,66 @@
+import sciter
+
+// Render daily request volume as an area chart. Set XLANG_SCITER_TREND to save a PNG.
+func render(sciter.Image chart, array<int> counts)
+    int peak = 1
+    for count in counts
+        if count > peak then peak = count end
+    end
+    auto s1, paper = chart.rgba(242, 247, 249)
+    auto s2, ink = chart.rgba(15, 93, 98)
+    auto s3, mint = chart.rgba(89, 202, 173)
+    auto s4, mist = chart.rgba(220, 241, 235)
+    auto s5, alert = chart.rgba(225, 96, 38)
+    assert s1 == 0 and s2 == 0 and s3 == 0 and s4 == 0 and s5 == 0
+    if counts.length < 2 then throw ValueError "Need two or more readings" end
+    auto created, area = chart.createPath()
+    if area == null then throw RuntimeError "Cannot create the area path" end
+    try
+        assert area.moveTo(20, 124) == 0
+        array<float> line = []
+        float step = 280.0 / float(counts.length - 1)
+        for i in range(counts.length)
+            float x = 20.0 + step * float(i)
+            float y = 124.0 - 100.0 * float(counts[i]) / float(peak)
+            assert area.lineTo(x, y) == 0
+            line.append(x)
+            line.append(y)
+        end
+        assert area.lineTo(300, 124) == 0 and area.closePath() == 0
+        assert chart.clear(paper) == 0
+        auto drawn = chart.paint(func(sciter.Graphics g, c_uint width, c_uint height) as c_int
+            assert g.fillGradientLinear(0, 24, 0, 124, [sciter.ColorStop(mint, 0), sciter.ColorStop(mist, 1)]) == 0
+            assert g.drawPath(area, sciter.DRAW_FILL_ONLY) == 0
+            assert g.lineColor(ink) == 0 and g.lineWidth(3) == 0
+            assert g.lineJoin(sciter.SCITER_JOIN_ROUND) == 0
+            assert g.polyline(line) == 0
+            assert g.fillColor(alert) == 0 and g.lineColor(paper) == 0
+            return g.ellipse(300, line[line.length - 1], 6, 6)
+        end)
+        if drawn != 0 then throw RuntimeError "Cannot paint the area chart" end
+    finally
+        area.close()
+    end
+end
+
+func main(...)
+    auto window = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""))
+    auto created, chart = window.createImage(320, 144)
+    if chart == null then throw RuntimeError "Cannot create the trend chart" end
+    try
+        render(chart, [32, 48, 40, 75, 63, 82, 96, 72])
+        auto status, data = chart.save(sciter.SCITER_IMAGE_ENCODING_PNG)
+        if status != 0 or data == null then throw RuntimeError "Cannot encode the chart" end
+        string output = env.get("XLANG_SCITER_TREND") ?? ""
+        if output != "" and not file.writeBytes(output, data) then throw RuntimeError "Cannot write PNG" end
+        auto decoded, image = window.loadImage(data)
+        if image == null then throw RuntimeError "Cannot reopen PNG" end
+        auto info, w, h, alpha = image.info()
+        assert decoded == 0 and info == 0 and w == 320 and h == 144
+        image.close()
+    finally
+        chart.close()
+        window.close()
+    end
+    println("Sciter trend chart ok")
+end

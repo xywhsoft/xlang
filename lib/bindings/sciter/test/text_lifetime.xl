@@ -1,0 +1,63 @@
+import sciter
+
+func retired(sciter.TextLayout text, sciter.Image image)
+    auto status, m = text.metrics()
+    assert status == sciter.CLOSED and m.lines == 0
+    assert text.setBox(100) == sciter.CLOSED
+    auto retained, alias = text.retain()
+    assert retained == sciter.CLOSED and alias == null
+    auto rc = image.paint(func(sciter.Graphics g, c_uint width, c_uint height) as c_int
+        return g.drawText(text, 7, 7)
+    end)
+    assert rc == sciter.CLOSED
+    text.close()
+end
+
+func check(bool classic)
+    auto window = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? "", classic), classic)
+    assert window.loadHtml("<html><body style='background:#e4f4ec'>Catalog</body></html>") == 0
+    auto imageStatus, image = window.createImage(120, 90)
+    auto rootStatus, root = window.rootElement()
+    if root == null or image == null then throw RuntimeError "No root or image" end
+    auto made, layout = root.createText("First page")
+    if layout == null then throw RuntimeError "No layout" end
+    auto retained, shared = layout.retain()
+    if shared == null then throw RuntimeError "No layout reference" end
+    auto captured, snapshot = root.snapshot()
+    if classic then
+        assert captured == sciter.GRAPHIN_NOTSUPPORTED and snapshot == null
+    else
+        assert captured == 0 and snapshot != null
+    end
+    assert window.loadHtml("<html><body>Updated</body></html>") == 0
+    retired(layout, image)
+    retired(shared, image)
+    auto closed, invalid = root.createText("Old element")
+    assert closed == sciter.CLOSED and invalid == null
+    root.close()
+
+    auto loaded, next = window.rootElement()
+    if next == null then throw RuntimeError "No new document" end
+    auto status, label = next.createStyledText("Second page", "font-size:14px")
+    if label == null then throw RuntimeError "No second layout" end
+    next.close()
+    auto measured, metrics = label.metrics()
+    assert measured == 0 and metrics.height > 0
+    window.close()
+    retired(label, image)
+    assert metrics.height > 0
+    image.close()
+    if snapshot != null then
+        auto info, width, height, alpha = snapshot.info()
+        assert info == 0 and width > 0 and height > 0
+        auto saved, data = snapshot.save()
+        assert saved == 0 and data != null and data.length > 8
+        snapshot.close()
+    end
+end
+
+func main(...)
+    check(true)
+    check(false)
+    println("Sciter text lifetime ok")
+end

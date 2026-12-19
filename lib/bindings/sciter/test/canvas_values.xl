@@ -1,0 +1,51 @@
+import sciter
+
+func check(bool legacy)
+    auto window = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? "", legacy), legacy)
+    auto ok, image = window.createImage(48, 32)
+    if image == null then throw RuntimeError "Image unavailable" end
+    int visited = 0
+    auto rc = image.paint(func(sciter.Graphics g, c_uint width, c_uint height) as c_int
+        auto result = g.withCanvasValue(func(sciter.CanvasValue? view) as c_int
+            if view == null then throw RuntimeError "Missing value" end
+            auto status, same = g.matches(view)
+            assert status == 0 and same
+            visited += 1
+            return 17
+        end)
+        assert result == 17
+        bool caught = false
+        try
+            g.withCanvasValue(func(sciter.CanvasValue? view) as c_int
+                if view != null then throw ValueError "Stop processing" end
+                return 0
+            end)
+        catch ValueError e
+            caught = true
+        end
+        assert caught
+        sciter.DrawingVisitor visitor = func(sciter.DrawingContext? dc) as c_int
+            assert dc != null
+            return 45
+        end
+        assert g.withNativeDC(0, visitor) == sciter.GRAPHIN_BAD_PARAM
+        for kind in range(1, 3)
+            auto dcStatus = g.withNativeDC(c_uint(kind), visitor)
+            if legacy then
+                assert dcStatus == sciter.GRAPHIN_NOTSUPPORTED
+            else
+                assert dcStatus == sciter.GRAPHIN_FAILURE or dcStatus == sciter.GRAPHIN_NOTSUPPORTED or dcStatus == 45
+            end
+        end
+        return g.line(0, 0, 10, 10)
+    end)
+    assert ok == 0 and rc == 0 and visited == 1
+    image.close()
+    window.close()
+end
+
+func main(...)
+    check(true)
+    check(false)
+    print("Sciter canvas values ok")
+end

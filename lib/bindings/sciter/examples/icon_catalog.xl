@@ -1,0 +1,76 @@
+import sciter
+
+// Keep a set of rendered order-state icons in a Sciter map. Local images
+// are closed immediately after insertion. The map retains the assets.
+func addBadge(sciter.Window win, sciter.Value catalog, string name, c_uint color, int state)
+    auto k, key = win.newValue()
+    auto i, image = win.createImage(48, 48)
+    if image == null or key == null then throw RuntimeError "Missing badge resources" end
+    assert key.setText(name) == 0 and image.clear(0) == 0
+    auto whiteStatus, white = image.rgba(255, 255, 255)
+    auto painted = image.paint(func(sciter.Graphics g, c_uint w, c_uint h) as c_int
+        assert g.lineWidth(0) == 0 and g.fillColor(color) == 0
+        assert g.ellipse(24, 24, 21, 21) == 0
+        assert g.lineColor(white) == 0 and g.lineWidth(3) == 0
+        if state == 0 then
+            assert g.line(24, 12, 24, 25) == 0
+            return g.line(24, 24, 32, 29)
+        elseif state == 1 then
+            assert g.line(12, 24, 35, 24) == 0
+            assert g.line(26, 15, 35, 24) == 0
+            return g.line(35, 24, 26, 33)
+        end
+        assert g.line(12, 24, 21, 33) == 0
+        return g.line(21, 33, 36, 15)
+    end)
+    assert painted == 0
+    auto wrapped, item = win.imageValue(image)
+    if item == null then throw RuntimeError "Cannot wrap badge" end
+    image.close()
+    assert catalog.setKey(key, item) == 0
+    item.close()
+    key.close()
+end
+
+func main(...)
+    auto win = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""))
+    try
+        auto a, catalog = win.newValue()
+        auto b, strip = win.createImage(184, 64)
+        auto c, key = win.newValue()
+        if catalog == null or strip == null or key == null then throw RuntimeError "Cannot prepare icon catalog" end
+        auto y, amber = strip.rgba(196, 109, 22)
+        auto z, blue = strip.rgba(33, 91, 188)
+        auto t, green = strip.rgba(15, 124, 101)
+        addBadge(win, catalog, "pending", amber, 0)
+        addBadge(win, catalog, "shipped", blue, 1)
+        addBadge(win, catalog, "delivered", green, 2)
+        auto background, paper = strip.rgba(244, 247, 250)
+        assert strip.clear(paper) == 0
+        assert strip.paint(func(sciter.Graphics g, c_uint w, c_uint h) as c_int
+            int x = 8
+            for name in ["pending", "shipped", "delivered"]
+                assert key.setText(name) == 0
+                auto found, item = catalog.lookup(key)
+                if item == null then throw RuntimeError "Missing status icon" end
+                auto status, icon = item.asImage()
+                if icon == null then throw RuntimeError "Invalid status icon" end
+                assert g.drawImage(icon, float(x), 8) == 0
+                item.close()
+                icon.close()
+                x += 60
+            end
+            return 0
+        end) == 0
+        catalog.close()
+        key.close()
+        auto rc, png = strip.save()
+        strip.close()
+        if png == null or rc != 0 then throw RuntimeError "Cannot encode icon strip" end
+        string output = env.get("XLANG_SCITER_ICONS") ?? ""
+        if output != "" and not file.writeBytes(output, png) then throw RuntimeError "Cannot write icon strip" end
+    finally
+        win.close()
+    end
+    println("Sciter icon catalog ok")
+end

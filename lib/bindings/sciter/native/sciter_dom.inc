@@ -835,6 +835,9 @@ int dom_set_highlighted(void *opaque, void *target)
     });
 }
 
+int element_image(void *, void **);
+int text_open(void *, const char *, size_t, const char *, size_t, int, void **);
+
 const SciterDomOperations dom_operations = {
     window_dom_root<&ISciterAPI::SciterGetRootElement>,
     window_dom_root<&ISciterAPI::SciterGetFocusElement>,
@@ -907,5 +910,7 @@ const SciterDomOperations dom_operations = {
     dom_native_window,
     window_dom_root<&ISciterAPI::SciterGetHighlightedElement>,
     dom_set_highlighted,
+    element_image,
+    text_open,
     &event_operations
 };
