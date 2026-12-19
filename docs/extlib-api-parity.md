@@ -29,7 +29,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 475 个、Linux x64 有 473 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 478 个、Linux x64 有 476 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -46,7 +46,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | RocksDB | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-perf-20261219.json) | 58 | 56 |
 | FreeType | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-freetype-streams-20261219.json) | 43 | 43 |
 | GLAD | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-glad-extensions-20261219.json) | 16 | 16 |
-| ImGui | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-imgui-growth-20261219.json) | 20 | 20 |
+| ImGui | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-imgui-clipboard-20261219.json) | 23 | 23 |
 | Jieba | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-jieba-input-20261219.json) | 20 | 20 |
 | PDF | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-pdf-scanlines-20261219.json) | 31 | 31 |
 | Sciter | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-sciter-assets-20261219.json) | 54 | 54 |
@@ -252,6 +252,12 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 两端各 43 个静态检查、JIT 和独立 AOT 用例通过。新增 GZip、BZip2 和 LZW 压缩流，OpenType、GX 与经典字距表校验及结果复制，链表节点拆卸与复用、回调和终结处理、模块与渲染器配置。[字形合成范例](../lib/bindings/freetype/examples/synthesis.xl) 对比不同粗细与倾斜设置下的字形测量值。
 
 真实 PFR 字体、更多损坏字体表、任意外部分配器、调试回调和模块移除后的所有权组合仍需专项测试。原生入口的使用者需要遵守相应 SDK 的 ABI 和对象寿命约定。
+
+## ImGui 2.6.0 临时剪贴板
+
+[粘贴订单号](../lib/bindings/imgui/examples/paste_order.xl) 将中文内容送入已取得焦点的文本框，读取处理结果。`Context.withLocalClipboard` 为指定上下文临时安装读写函数，作用域结束或回调抛错都会恢复上一层。保留原有平台用户数据，作用域内拒绝关闭上下文或新建桌面后端。
+
+[双端各 23 项桌面验收](../dev/release-materials/provenance/extlib-api-parity-imgui-clipboard-20261219.json)另含 Windows 纯 CPU 配置 20 项。使用 ImGuiIO 回放复制、剪切和粘贴，核对嵌套作用域、切换上下文、分配失败以及旧缓冲区切片。未读写系统剪贴板，物理键盘、系统输入法和操作系统剪贴板互操作仍待验证。
 
 ## ImGui 2.5.0 动态输入框
 
