@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "date": "2026-12-19",
+  "status": "local-integration",
+  "published": false,
+  "installedReleaseReplaced": false,
+  "candidates": "extlib-api-parity-candidates-20261219-01.json",
+  "fixture": "test/fixtures/extlib_imports/all15.xl",
+  "fixtureSha256": "cf4ee57503f977b5582e9d34aa59dfc7468ebb076555a65f751b83ee8a98ac64",
+  "sourceUsed": "build/ext15/all15.xl",
+  "compiler": "Private scratch build of captured worktree sources, GCC 15.2.0 -O2, same driver, headers, resources and link inputs. Recompiled xl6_ir_cgen.c only for the second build. No release binaries modified.",
+  "sameGeneratedC": true,
+  "generatedBytes": 4252324,
+  "generatedSha256": "81f11cbbb172151e22f5e0b24416ffd553b7932934d48b29891251c9d07e45c6",
+  "base": {
+    "cgen": {
+      "name": "base",
+      "phase": "cgen",
+      "seconds": 804.516,
+      "return": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "xlcSha256": "e3afe9639ca8c3f13f6718b85fffb81f3d2a11cebb635b5ea2fbb572bf109f1a"
+  },
+  "optimized": {
+    "cgen": {
+      "name": "opt",
+      "phase": "cgen",
+      "seconds": 48.547,
+      "return": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "check": {
+      "name": "opt",
+      "phase": "check",
+      "seconds": 39.359,
+      "return": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "run": {
+      "name": "opt",
+      "phase": "run",
+      "seconds": 47.125,
+      "return": 0,
+      "stdout": "all 15 imports ok\n",
+      "stderr": ""
+    },
+    "build": {
+      "name": "opt",
+      "phase": "build",
+      "seconds": 47.563,
+      "return": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "xlcSha256": "7ac72d9e52f7b7fc9019a43582ba21ad60ec17d8945bbaa4f99bd8597b5e353c",
+    "xlSha256": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+    "xlRuntimeSha256": "ce3267f6246bf366fa8302461ba61131eee0ee3d5661f8b3df06dba8e9dc8567",
+    "standalone": {
+      "stdout": "all 15 imports ok\n",
+      "exit": 0,
+      "exeSha256": "78fa97ebadc1c25b023cb3b8e6f40710dab83906c0d19893d6aaeeb10713e123",
+      "fixture": "The first launch without extension DLLs reported 0xC0000135. Copied all 47 DLLs from the Windows package native directories beside mix.exe, launched with only SystemRoot and system PATH, no xl.dll, xlc.dll or package lookup."
+    }
+  },
+  "cases": [
+    "passed 1562525 ordered, shuffled, empty and gap probes"
+  ],
+  "scope": "Single measurement per mode, not an aggregate speed estimate. Checks coexistence of imports and runtime dependencies. No claim about cross-library resource interoperability or Linux integration.",
+  "files": {
+    "src/cgen/xl6_ir_cgen_identity_closure.c": {
+      "before": "b927a452b8efeea44bd3e3139fe6fade03003b503ad83c3c39218d25bed212ad",
+      "after": "0c8f9afe1cbe3573419c0b7c11b2a66877f9a9545c746f2223d8106459b4454b"
+    },
+    "src/cgen/xl6_ir_cgen_callable_contract.c": {
+      "before": "af2e97e221dbdbd6ce7d5f23a3790dc3e8d11e53e1520c7a6ded0cbbe928f7c4",
+      "after": "4b87af83201941ff58cadd1b5ee60dbb9bb2444192837e279295de0b50faf891"
+    }
+  },
+  "localBuild": "build/ext15/codegen"
+}

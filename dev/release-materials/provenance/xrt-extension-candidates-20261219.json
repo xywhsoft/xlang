@@ -1,0 +1,420 @@
+{
+  "schema": "xlang.xrt.extension-candidates.v1",
+  "date": "2026-12-19",
+  "scope": "Local candidate, isolated from release. No publication or old package replacement.",
+  "xrtRevision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "xlangBase": "99bd42f85889d2bff811765d41b17e845941068a",
+  "workingTreeChanges": true,
+  "evidenceRoot": "build/xrt25/resume19",
+  "sourceStage": "all2/win_x64",
+  "mqttNativeStage": "mqttwin4",
+  "toolchainSha256": {
+    "xl.exe": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+    "xlc.dll": "2a7436b7c00b2c759ee4b6c70b2c0e9b0f4e7dd1f4b18e373f65877952c64f28",
+    "xl.dll": "e759a92c1214a5ea93d5c3d933e5dceaf91221b8f7673d48304acd244e8deb4c"
+  },
+  "windowsX64": {
+    "sourcePackages": [
+      {
+        "name": "xacme",
+        "lessonFilesChecked": 4,
+        "sample": "registry",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xcron",
+        "lessonFilesChecked": 9,
+        "sample": "wake_scheduler",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xhttp-client",
+        "lessonFilesChecked": 9,
+        "sample": "get_over_loopback",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xhttp-policy",
+        "lessonFilesChecked": 12,
+        "sample": "find_uncached_bytes",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xhttp-server",
+        "lessonFilesChecked": 13,
+        "sample": "route_pattern",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xhttp",
+        "lessonFilesChecked": 57,
+        "sample": "apply_byte_range",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "ximap",
+        "lessonFilesChecked": 11,
+        "sample": "capabilities",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xjwt",
+        "lessonFilesChecked": 2,
+        "sample": "require_issuer_and_audience",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xllm-session",
+        "lessonFilesChecked": 57,
+        "sample": "borrow_messages",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xllm",
+        "lessonFilesChecked": 43,
+        "sample": "client_defaults",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xmail",
+        "lessonFilesChecked": 16,
+        "sample": "build_message",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xmqtt",
+        "lessonFilesChecked": 19,
+        "sample": "measure_a_split_header",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xoauth2",
+        "lessonFilesChecked": 4,
+        "sample": "select_provider",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xpop3",
+        "lessonFilesChecked": 4,
+        "sample": "mailbox_size",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xredis",
+        "lessonFilesChecked": 38,
+        "sample": "client_ping",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xrpc",
+        "lessonFilesChecked": 16,
+        "sample": "decode_requests",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xrudp",
+        "lessonFilesChecked": 37,
+        "sample": "ack_ranges",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xsmtp",
+        "lessonFilesChecked": 4,
+        "sample": "reply_line",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xssh",
+        "lessonFilesChecked": 9,
+        "sample": "packet_dimensions",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xtp",
+        "lessonFilesChecked": 25,
+        "sample": "array",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xwork",
+        "lessonFilesChecked": 65,
+        "sample": "batch_resource",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xws-client",
+        "lessonFilesChecked": 3,
+        "sample": "connect_over_loopback",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xws-group",
+        "lessonFilesChecked": 3,
+        "sample": "group_lifecycle",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xws-server",
+        "lessonFilesChecked": 7,
+        "sample": "configure_server",
+        "jitAndStandalonePassed": true
+      },
+      {
+        "name": "xws",
+        "lessonFilesChecked": 2,
+        "sample": "configure_connection",
+        "jitAndStandalonePassed": true
+      }
+    ],
+    "checkedLessonFilesIncludingHelpers": 469,
+    "samplePairsPassed": 25,
+    "unitTestsPassed": 241,
+    "unitTestModules": [
+      "test_check_xrt_package_inputs",
+      "test_gen_xrt_linkage_catalog",
+      "test_check_xrt_shared_consumer",
+      "test_check_xwork",
+      "test_xrt_native_inputs",
+      "test_check_xredis"
+    ]
+  },
+  "xwork": {
+    "mapped": 198,
+    "constants": 125,
+    "limited": [
+      "xworkAgentConfigInit",
+      "xworkAgentCreate",
+      "xworkAgentCreateWithRuntime",
+      "xworkAgentOptionsInit",
+      "xworkAgentRegisterTool",
+      "xworkAgentReplaceToolsBySource",
+      "xworkAgentSetProcessOwner",
+      "xworkRuntimeRegisterTool",
+      "xworkRuntimeReplaceToolsBySource",
+      "xworkRuntimeSetMcpAuthorizationProvider"
+    ],
+    "windows": {
+      "sharedCompilerSha256": "2a7f6d7a5e8a93af9478153792b12a2963b2de047032f3be3cff1713a27203e0",
+      "workerGate": "retirement blocked until worker exit, retry and unload passed",
+      "sharedCases": 73,
+      "linkages": [
+        "static",
+        "dynamic"
+      ],
+      "invocationsPerLoad": 2,
+      "additionalLoadsPerLinkage": {
+        "owner_authorization": 50,
+        "async_drop": 50
+      },
+      "additionalStandaloneRuns": {
+        "auto": {
+          "n": 50,
+          "slowest": 0.07800000000133878,
+          "sha256": "c838bbf5fe51b54d6065b1614e832918efdf6340e7107c965f2c16953aecd840"
+        },
+        "static": {
+          "n": 50,
+          "slowest": 0.06300000000192085,
+          "sha256": "a04ae1108fedc1a5585e8fe5f602cf0c3cde10daa168929936bcfa39e71fdf90"
+        },
+        "dynamic": {
+          "n": 50,
+          "slowest": 0.125,
+          "sha256": "1f621ca6fd662ae55fa96f0c3708ade119879497176befddca3e0104bd941c97"
+        }
+      },
+      "sharedReports": {
+        "count": 73,
+        "sha256": "2b08c515cb32b42263acce22ed71052524337d45a0dfd5958b0aa3f4f9333ab0"
+      },
+      "priorIssue": "0xc0000005 after unload and a separate async_drop timeout did not recur. Timeout cause unconfirmed."
+    }
+  },
+  "xcron": {
+    "mapped": 16,
+    "constantsChecked": 39,
+    "lessons": 9,
+    "windows": {
+      "source": {
+        "jit": 12,
+        "standalone": 12
+      },
+      "native": {
+        "jit": 38,
+        "standalone": 37
+      },
+      "sharedCases": 3,
+      "sharedLinkages": [
+        "static",
+        "dynamic"
+      ],
+      "sharedReports": {
+        "count": 3,
+        "sha256": "f7fa77e6ae42b3345ea450faffdf6284b98f2083d7346e2b6a433f0f8e0f672a"
+      },
+      "schedulerLifecycle": {
+        "repeats": 128,
+        "linkages": [
+          "static",
+          "dynamic"
+        ],
+        "modes": [
+          "jit",
+          "aot"
+        ],
+        "cAllocations": 384,
+        "xlangAllocations": 1280,
+        "extraPerIteration": 7,
+        "allFreed": true
+      }
+    },
+    "linuxX64": {
+      "host": "QEMU Debian",
+      "source": {
+        "jit": 12,
+        "standalone": 12
+      },
+      "nativeVariantsRetested": false
+    }
+  },
+  "xredis": {
+    "mapped": 215,
+    "sourceWindows": {
+      "examples": 37,
+      "tests": 79,
+      "jit": 116,
+      "standalone": 116
+    },
+    "regression": "Stream SendBuffer and ReceiveBuffer added. binary_set and client_ping pass after the initial C record size failure."
+  },
+  "xmqtt": {
+    "nativeExports": 228,
+    "windows": {
+      "staticCompiler": "Android (13691557, based on r522817d) clang version 18.0.4 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)",
+      "dynamicCompiler": "gcc (GCC) 15.2.0",
+      "hostedFilesChecked": 22,
+      "hostedJitAndStaticAot": 21,
+      "helper": "ws_loopback_peer.xl",
+      "forwardingDynamicAot": true,
+      "workerStandalone": [
+        "auto",
+        "static",
+        "dynamic"
+      ],
+      "workerShared": [
+        "static",
+        "dynamic"
+      ],
+      "journalRegression": 14
+    },
+    "regression": "Stream buffer fields, native PE TLS, grouped local constants for Clang, and WebSocket stream deflate in native package."
+  },
+  "limitations": [
+    "A single sample pair per source package does not establish full API coverage.",
+    "Linux native and cross-package qualification, broader lifetime and performance checks, migration and release remain open."
+  ],
+  "groupHashFormat": "SHA256 over sorted relative paths as UTF-8 lines of lowercase sha256, two spaces, path, LF.",
+  "evidenceSha256": {
+    "package-inputs.json": "0c3be2ef3a3ca31aed94b8bdf2c4c33cc3c4bf5654abf69699a6e93b66fe72ee",
+    "all1/report.json": "b2f830776f19e5c62079749cfa94cb1dc93164e15f6cbe6d537107438a6d0e7f",
+    "runs1/report.json": "ba0ebd98ef0854487b3a2cdfeb8c5852fba6c4804ac1ae9be8c39d6eccc5d06f",
+    "all2/report.json": "6103a975a91bee67a731031d763a1fd80525f0b0c1d912a5e9c3edc09bb046dc",
+    "runs2/report.json": "faf34ba06e6d0059e4ad60017c4343320408b6c518c2cdac498d69b84926704c",
+    "win/xlc.dll": "2a7f6d7a5e8a93af9478153792b12a2963b2de047032f3be3cff1713a27203e0",
+    "cronwin/xlc.dll": "2a7436b7c00b2c759ee4b6c70b2c0e9b0f4e7dd1f4b18e373f65877952c64f28",
+    "cronwin/xl.exe": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+    "native-links.json": "68dba10c725d449d17dc8803028c9ae00241db69fdbf7c3ff585067d38b593b3",
+    "new-gate/report.json": "d193052cdbe3db6e24d8c79a50cb68785d51de5eb3b8d314437047ab3b923410",
+    "confirmed-gate/report.json": "b5cc4f61cfe20c84f4d90b83945b13084e85402f0946cc048b47710690a9e7c1",
+    "xwork-mapping.json": "942ddc7e1491da2a7ba6e83344ea69bdbad6320a0a43d27be817fab918becbcf",
+    "shared.log": "7db14f2968b79f7a6ad3579d01f59b9ff74081a32809bd08d963b9c16b363ae9",
+    "runshared.py": "499702fea141fc31762fad7d6f940cbd0447a2f309a6d34c0cb6ee20c301a00d",
+    "drop.py": "8509e5db63127413e5deee1ce9fda29f470aa13c6e38f5042a8e57ec61c69dab",
+    "drop/report.json": "e2521f31b05c186c5a195b5bfb6496b26385e30971ac61c1a39993317688fca7",
+    "drop/repeat.json": "0cbb63625f534f5e86b065758ec112a12375f980e845ea52643c6ccccdcf9eff",
+    "cron-native1/build.json": "28f02dbaf973cfcd4eba6665c5784d19d9eb0aa2427452f4f6b6e12da956227c",
+    "cron-native1/audit/report.json": "48c0812dcf555ad7a1bbf9637282fb44a6ef0da244e3c8eab7565ff195861a6b",
+    "source-run/report.json": "d060a19444b8b6ab5f962015b3b3980d1f4d594b31cdb3c78312fad8a21e7106",
+    "native-run/report.json": "063d2789eb99da2c0173648cd5c9d368fb018523dee85e7f394b7620ea251f2e",
+    "verify-scheduler/checks.json": "c8c162e80e87686aab669215e60296c48dd2a9e3f5fd3f87ac432c632553ec0c",
+    "confirm-source/checks.json": "375dd2657a81f1c2496f11f944a857155561f9c223372f73cf095ddb74b4d3c4",
+    "measure-static/summary.json": "fbee8c06eb1c213070ed95fc652418ef449ef0d7d2e2fc566ef0ef3ee7c6a120",
+    "measure-dynamic/summary.json": "bbccc49ce01d692da6560ee2c255a999d7279efe81e6d4732041e142ed8dd18f",
+    "linux/vm.log": "01d7b12f78773e1fc5f1351bedafd6b046600613dc39e99a7a303e4704e20735",
+    "linux/prepare2.log": "50aeb744bd6dc6660ea858532eaf2070cafafdb2fcef1818a24d2037e7c0f29a",
+    "linux/qualify.py": "38a2b82ac68db646ea14548362e00e3fd0be9e47eef611b1407890c4c1e80201",
+    "linux/prepare.py": "fb7c9d50ff006d2c2e60b0cf125b51a9629629835750ee1d63dec17be03f302a",
+    "linux/boot.py": "4df2ef4e8820398f623919a5aa7efbce65639f23bae2763a97f1af968f1b3aba",
+    "linux/image.py": "a8dc111770e35c3c63560009d136a919484cf8de51122eb96496eb2d7e496fce",
+    "redis1/audit/report.json": "fef942e1833a4ecadf9cc7b843e67f0dd15cddb486f9b5d2702da3b8b8aaf153",
+    "redis1/combined.json": "f10004b0b6cd2588e03239b3aefbe06c214e4c6002f859c3ab408da7cfeccfb8",
+    "redis.py": "a310b3b99f92ca0f7422440d881c6fbca9d10b532107feda8be5c8c10d120c4a",
+    "mqtt-native1/build.json": "ac2b1e1a3b6b7751872a246c66656b436337268fad0bae16d8ae2977f3aa4acd",
+    "extra1/report.json": "169750f8f2ccd10e3596981de291c4808fec757d33ce5c742582a049378bbdf1",
+    "extra2/report.json": "3d93cb43205c95af9cdd0ee36e5085e10cefbb27e3c0460c7415c6f47d5be142",
+    "mqtt-lessons/report.json": "a851943d4ccaa56369e199c2736e137eefb50c043274ca6a03ed644f81cabad5",
+    "mqtt-native4/build.json": "a6b58f48e8f2afaf582b5f2f72512a0c93af21c68be590a4e8eb93e0b717ce2a",
+    "mqtt-check4/checks.json": "3a6d4434995160475bd9b07681eed487a7877f4a33f1bd1dc6b55d4a0ad2ab94",
+    "mqtt-lessons4/report.json": "d37310760d27197895e18a4b64eb31916dd70562dac638d7bfe862e9513e14f3",
+    "mqtt4.py": "7211ff188d5319bb48fd8f334c534629c0f5b96b9b589ddb1bab05193b96a88d",
+    "extra4/report.json": "c9cbd3576c1fbb26985e78f8cace0320814a043375913b25b3e9e27011ad1608",
+    "extra4.py": "a6835eceab11e8e131cc766b002fcc3cd5a0e485755c6618a0ad049d96f0048c",
+    "tests.log": "733d27053f390ecc1a3737c7cd32cebee613f4669076efb5c6824cb984d55794"
+  },
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/upstream.json": "3f6c9a7fb4e62883ea82a964f253f59722eb252ffc31a5a83bb3fdea2cddcfa7",
+    "dev/extlibs/xrt-integration/declarations.json": "0c83bea9994ce0cc1a5848a03a96898379a745877a695c449ccb89a8c6f14c50",
+    "src/runtime/xl6_shared_threads.h": "e7ae5206143c8c588175f9e8dbcc1041ad7a861b8d41285998b67ecc9147d200",
+    "src/compile/xl6_xrt_trim.c": "c25678f8db159955e6ce1f6518067150facbd79a645fa5461068a409dbf0ec71",
+    "src/cgen/xl6_ir_cgen_function_shell.c": "dd8f9e8a50fa45d571350a7607ab65b35adc01108da6d3191715e0f5285b8297",
+    "src/common/xl6_xrt.h": "6e535b72ffb484e2c4a6ae9b95edfc4b1aa85abe853af4416abb325e214970cf",
+    "src/api/xl_xrt_symbols.inc": "33fd60dbd96f5ac35a1c91041f63d13882484ff0b902e94af09a545f9b0641b5",
+    "src/compile/xl6_artifact_native_symbols.inc": "badd2b2fe8248e86c2c6ed06acadcc4dadb11fc09598e30f0c6e1e510c82a8cf",
+    "src/runtime/xl6_host_xrt_symbols.h": "779ac16e59cf85b52eeac1dc8a34e4caf83d3dc05c392623156eb2f933a2fe77",
+    "tools/precompile_builtin.py": "73a0b847255f3c3786f97d2428c2553a740dc9136d61d439226fc5e1f3076515",
+    "tools/gen_xrt_symbol_table.py": "c3df65d14fe8a09d8f6ee78adeae2d3fb57c0dd579ae80173a4247af631f6430",
+    "tools/check_shared_worker_retirement.py": "8892efbc299b103dddf06ff3fa5f1911c3a19e05b14f6c2313dc5a89d3a76a02",
+    "tools/check_xrt_examples.py": "bf1d7b6e7fc9e4f3dc8abcc06bf7047f338c1200b6f843736c7593478685c8f1",
+    "tools/check_xrt_sample_runs.py": "b7b33652b8f446bbea5f27c33d424ea069916d69693b53342d90dab0748f35ee",
+    "tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2",
+    "tools/stage_xrt_source_package.py": "a49a65317233298bb3bb29d1ad0351681867cefea4c9c70bbf2c4e851e40df64",
+    "tools/stage_xmqtt_native.py": "9d8cd2e7a5c62abb189b04a3380615307966de65144c55620db5a139e99f5f81",
+    "tools/check_xredis.py": "9d292b7e185a9d74b334b616cdfe72e1722565a1792898c8ec93cb2a15bd50d9",
+    "tools/check_xwork.py": "a8533e1b5b2a88f7ce5d4956fbcea912a9d49d3f2ee4919ff18f5bb9d7d22bcb",
+    "tools/check_xcron.py": "71a85e3ab87800fa7c5f8fc7420e65e4acde0a90c1463d3f93ee9f861d12b2d6",
+    "tools/check_xcron_bench.py": "7129ca08e51c0fff6a8ae00e85bdd33e628710bdb638a6634b0cfb91ecc3ef51",
+    "tools/check_xcron_native.py": "e98a073c8a793928dc380c163c18bc1af7acc8afa571e6b59a141701563fbf9b",
+    "tools/stage_xcron_native.py": "e8570e82614d17f8cad06f7f93e0ecdeecae7a2769977cf01896cefb6a9e05e4",
+    "lib/bindings/xmqtt/src/client.xl": "3fac3650a5b2ea5994bd645401bef46223f2d6cfe2f60afd852707e0a9da25c9",
+    "lib/bindings/xmqtt/hosted/examples/forward_a_local_mqtt_message.xl": "4cb5efdb2ed6139972a999f18cbd5ff6ccd8ff9cadf5fdc138b0c4060f64058b",
+    "lib/bindings/xredis/src/client.xl": "0d8158ae02644179462c6b80ce20310904297b479daa05ac453970e51c1d8b5f",
+    "lib/bindings/xredis/examples/client_ping.xl": "670d4b344398d9ad5c585693e5d139d90be308c23d7757e72a998fc20a9c066a",
+    "lib/bindings/xcron/bench/reference.c": "f964df3f00d232b5feaeb8488957e18550625082b6e2fcb7f43742258739da91",
+    "lib/bindings/xcron/bench/reference.h": "c150c110239aeabe0cc61d9e1553d7fda330cd02d1bf163c055d788ad79d043a",
+    "lib/bindings/xcron/bench/workload.xl": "5721d5c7739eba6c37f9271f588cd7999fc08152947a45d5a3c8f9acf46e1123",
+    "lib/bindings/xcron/examples/diagnose.xl": "7f8cfeb2592a8588df5a7c67cf3644761b09af424c33035e1860c35b6bbcec98",
+    "lib/bindings/xcron/examples/leap_day_civil.xl": "6b8797cc73e96f23d89c1521020c30288d7e76ec79704a6aa1f4b05b86e55091",
+    "lib/bindings/xcron/examples/month_budget.xl": "176b9601646a65e46f37e0bbb6d8101d9458e75cf0a8267ee08006304a1005e9",
+    "lib/bindings/xcron/examples/next_boundary.xl": "753467befbc4f38f8e87d9135c1204c4e8b45dedde4816b2f29a4934a34211cc",
+    "lib/bindings/xcron/examples/next_utc.xl": "4a4104e77dc278c5f7e4f9c24a8eb000a937baab466e96ba2b82f33aed0122ef",
+    "lib/bindings/xcron/examples/reset_cursor.xl": "6a6fc9851bdd8ee76419460f3e2775056f8bad23d2351ce021e11e187f324038",
+    "lib/bindings/xcron/examples/schedule_job.xl": "738444bdc535e47924f69f5bb5afcf68942c1df440e3804c5dd0a60a2f070461",
+    "lib/bindings/xcron/examples/seconds.xl": "1747dd25a88b432c000708f49bf94ba9f4b03fd3e421df0a3f675b6af1e2ef65",
+    "lib/bindings/xcron/examples/wake_scheduler.xl": "99878f6b998f2736bf75329837339e96c02ab44effd6d7b30ffb5859d8d00224",
+    "lib/bindings/xcron/include/xlang_xcron.h": "5130fff9458cedc7e88385efe8e1741c971d3c271aee28240762b25b41df8350",
+    "lib/bindings/xcron/include/xlang_xcron_scheduler.h": "327cad6d1339934014e0c2b0e670c4dc2b154334ab69874d4df9125d76fb28d6",
+    "lib/bindings/xcron/native/calendar.c": "715121fc1eb7ea63b9c5b2ceda1737e8055f6586e9e35c1a0ad5378f5cdb6681",
+    "lib/bindings/xcron/native/scheduler.c": "7241c2560e26d927b20a95a2056b381b1fd8e362ee9c0ed4bfb306d7602754bb",
+    "lib/bindings/xcron/native/xcron.c": "d24d1dad0a9aa0b93600edb64315682e00d7ab2bf95fcfe4c76b822f01b7f77a",
+    "lib/bindings/xcron/src/calendar.xl": "73b7916ce466bc1d57ca509c5c654b6cd6e2a68c5c47d99e7300f6737720521c",
+    "lib/bindings/xcron/src/scheduler.xl": "eb022aadde37c6a294d73f10a34205eff213b63d9534be958cfcf569d46d10fe",
+    "lib/bindings/xcron/test/calendar_allocation_failures.xl": "7f3dfce909037f325ce2f666a1f7de7d15a303b656f6fcf07d1d9159a6ad77da",
+    "lib/bindings/xcron/test/calendar_contract.xl": "bb22aaf54eb3a8f5e7c5639ecf39de0b3058c5a0aec8479888bd209900d9b007",
+    "lib/bindings/xcron/test/native_binding_contract.xl": "d231ad65446b92d3f8377798eaf04a05585ec03a362657870c00220e4888c130",
+    "lib/bindings/xcron/test/native_peer.c": "030157015f28984eafad25a745eff0ec650eea04c7ae127b8fa18c4abe923d28",
+    "lib/bindings/xcron/test/scheduler_clock_contract.c": "ab6786250e035b3a829b3858da4d72ab925a964af50b9adccc6eaae74f2171f0",
+    "lib/bindings/xcron/test/scheduler_contract.xl": "763bfb53c32d260054f641a8d3b4ef59d3cbc378e11a939d114121144d3bbcd1",
+    "lib/bindings/xcron/vendor/xcron.h": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50",
+    "lib/bindings/xcron/xlang.package.json": "97702e6d46ae0fbccde007d5a6586ccfdecdf3595619aec8168237a082517b11"
+  }
+}

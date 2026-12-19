@@ -1,0 +1,804 @@
+{
+  "schema": 1,
+  "date": "2026-12-19",
+  "package": "glad",
+  "version": "2.4.0",
+  "status": "candidate",
+  "previousCandidate": "extlib-api-parity-glad-debug-20261219.json",
+  "baseRevision": "99bd42f85889d2bff811765d41b17e845941068a",
+  "linuxBuildInputsSha256NormalizedLF": {
+    "lib/bindings/glad/README.md": "478b08985b50ff7e1d840c539feedb860382d0400d6d32e97bc638fd991007e1",
+    "lib/bindings/glad/examples/compute.xl": "4ff0e5cd715a39efffa4b6778e3f34577f84ba4af3948466fde2df5ac479b43e",
+    "lib/bindings/glad/examples/context.xl": "a5016a66131cdc7ee32b42b6d47144959e7103e02203df7756291fe6fdc906b7",
+    "lib/bindings/glad/examples/debug_events.xl": "7ba225689eabca2980381b631d3a1c69b16ea9c99cadd28f2935a07df818bac6",
+    "lib/bindings/glad/examples/debug_log.xl": "1375de06368c047fc65a8a2c3b0504c93619122761c66d130ccaa0ed7f7add98",
+    "lib/bindings/glad/examples/texture_quality.xl": "45e499195a4eebf229c44060b0d79998ba995423ba4fa35e851761d1e230b20f",
+    "lib/bindings/glad/examples/triangle.xl": "1c1beda758f656132b320a8ac223092bfe753f8db983af25f873c3b144fbd89e",
+    "lib/bindings/glad/include/glad_binding_abi.h": "10bfa228de10e3bcfb07328f2a8a19de0913122bb8d8175ae654de1588fad09e",
+    "lib/bindings/glad/native/debug_queue_test.c": "4a83dc53285509b7ca53728b9f124d343031fa5b7e09fbf7dc6711ee9c881a86",
+    "lib/bindings/glad/native/glad_binding.c": "04b67968def8a895a2716776dfe23e5c1fc268769f6ca4bed30bbf7531c98fe9",
+    "lib/bindings/glad/native/glad_debug.inc": "17bcb9b43448e4238fd793600e12e6266136b9860db3eea04362423fdb314dee",
+    "lib/bindings/glad/src/glad.xl": "ca8850584b06ffe88c207bc5ab01388a2214edbc3a0116c93b01ea7db2bc3d01",
+    "lib/bindings/glad/src/memory.xl": "755826298e13199fe338f8eac05d571f9b84e84984a3b408c7a8e9b9d6eeaec1",
+    "lib/bindings/glad/test/buffers.xl": "1ca4a793d0449e2e02d649924048d1d3796c6e57661eea79e24b5cf05f6d00fa",
+    "lib/bindings/glad/test/core4.xl": "a4237ad4f0f3efbbef0e6a3896441aa67faa2d5c558a31d840a9b32a24e894f6",
+    "lib/bindings/glad/test/debug_lifetime.xl": "ea54115aee975c5bdd0b4ff86097043892cf6d1d4f17751726ad422b20f472ad",
+    "lib/bindings/glad/test/debug_queue.xl": "3ef52ae24694a0c6a28ab7476ffec24ea9816e278f753b79145c8f83d77cc814",
+    "lib/bindings/glad/test/extensions.xl": "3c6ccce1b322ace91c56642f46a3a14d9bcc5290ffab83647eaa2e63e6db9fad",
+    "lib/bindings/glad/test/integration.xl": "ce5f4aba68d0c1eaaee224be0ef63e112fdb5dfa93258c9fa375cc9ec213efda",
+    "lib/bindings/glad/test/lifetime.xl": "355aa6994ba5ca001f259c8b6b7298ac4de604c19b37ac377dc8631c11b12925",
+    "lib/bindings/glad/test/memory.xl": "49d3c6b645af83e6492da2265697d0d7af4f2960a23157d8a91baebb88a89249",
+    "lib/bindings/glad/test/residency.xl": "19398435d03a46dd4bf9d56406e112f8cf7d0f80c0a54149cf37654e5107bdfc",
+    "lib/bindings/glad/test/resolver.xl": "b74aee921104f5d53910ac37b8c83497c67a2875e52ebeea1d1c4c72bb33a88b",
+    "tools/check_glad_api.py": "c2105d4adca549ee864b8417ca5cfb8c0f8551e263abda1ccc1ca2ddf90b0580",
+    "tools/check_native_extlib.py": "dd397ce22fe65e302e8bd7e1aafcadeec729494bb6920356a6d819e5451183fc",
+    "tools/generate_glad_binding.py": "0e92f457dcd2868fa30b8f4d424db05bbf72d4c0f36592157cfd43504c0ae2a4",
+    "tools/stage_service_extlib.py": "fe39ad237aecfc815408d794a27c37745cd7a8dae80487efcc13d8d107972666"
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "glad",
+        "platform": "win_x64",
+        "backend_version": "GLAD 2.0.8 MX GL 4.6 extensions, GLFW 3.5.1",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+          "xl.dll": "ce3267f6246bf366fa8302461ba61131eee0ee3d5661f8b3df06dba8e9dc8567",
+          "xlc.dll": "67c35664f95464f29b2c3185d783561805a2416a1fffd572b70c475a21cb8db1"
+        },
+        "manifest_sha256": "2dc8ddd7214a1531669f54c3844a46b8743c2883851564c335394af9a57db1ee",
+        "native_sha256": {
+          "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+          "xlang_glad.dll": "87d58a987f87fc0511fb010632ff67c4e4d3e39aa3c4b47b01701e12513993c8"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/core.xl": "eecd2cf9c8be0cf661f8ff1a8df78248748b1e3ca1da6e5fcc30c1edb47a52e3",
+          "src/glad.xl": "4831b68fccf89ba0298b9aca056f7f6fefb0ba226ba23f5e3892e29b1b17898c",
+          "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+          "examples/context.xl": "28c0dac12d2ce3c3093b69513b8cdd41d16b72db29d7a565163c33a21f027603",
+          "test/integration.xl": "b801ea0d1962c009397098eda429c0d818df7cbfd98a5b3ef41e2384392bc602",
+          "examples/triangle.xl": "152b4ec5dae01fc01ff532d21dec288ce3a5c9d8788dd67ee277096fb6ff2d73",
+          "test/buffers.xl": "b0c8b25657aa9506fbefc7ed5dcf6f7b6512e943d3068eadaa07e3cb6e7dba13",
+          "test/resolver.xl": "7fbcc412d219262fbad9349087ee6c9bd7ff7bb104566cab50f1e90c696f50be",
+          "test/memory.xl": "c3087c15342e25555fe6bc052c6523c2cad0416f92a5e35c01fcedd747570760",
+          "test/lifetime.xl": "8710ddd0216fbeb1d61526088d52a3be2b718a8ad82bdeff12a38d7122494873",
+          "examples/compute.xl": "4ff0e5cd715a39efffa4b6778e3f34577f84ba4af3948466fde2df5ac479b43e",
+          "examples/debug_log.xl": "1375de06368c047fc65a8a2c3b0504c93619122761c66d130ccaa0ed7f7add98",
+          "test/core4.xl": "a4237ad4f0f3efbbef0e6a3896441aa67faa2d5c558a31d840a9b32a24e894f6",
+          "examples/debug_events.xl": "7ba225689eabca2980381b631d3a1c69b16ea9c99cadd28f2935a07df818bac6",
+          "test/debug_queue.xl": "3ef52ae24694a0c6a28ab7476ffec24ea9816e278f753b79145c8f83d77cc814",
+          "test/debug_lifetime.xl": "ea54115aee975c5bdd0b4ff86097043892cf6d1d4f17751726ad422b20f472ad",
+          "examples/texture_quality.xl": "45e499195a4eebf229c44060b0d79998ba995423ba4fa35e851761d1e230b20f",
+          "test/extensions.xl": "3c6ccce1b322ace91c56642f46a3a14d9bcc5290ffab83647eaa2e63e6db9fad",
+          "test/residency.xl": "19398435d03a46dd4bf9d56406e112f8cf7d0f80c0a54149cf37654e5107bdfc"
+        },
+        "results": [
+          {
+            "case": "examples/context.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/triangle.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/buffers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/resolver.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/memory.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/compute.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/debug_log.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/core4.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/debug_events.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/debug_queue.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/debug_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/texture_quality.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/extensions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/residency.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/glad_binding_abi.h": "3d123a2a8edba2acb72790a770b47f6caab37f5c820a54b50f4e0d49a3f34670",
+          "include/glad/gl.h": "26acfdaf7659ab057b06c112629a4bd498cb8e90d12fa914c0782c4bdcb83e90",
+          "include/KHR/khrplatform.h": "7b1e01aaa7ad8f6fc34b5c7bdf79ebf5189bb09e2c4d2e79fc5d350623d11e83"
+        }
+      },
+      "api": {
+        "commands": 676,
+        "argument_slots": 2362,
+        "constants": 1408,
+        "version_fields": 19,
+        "extensions": [
+          "GL_ARB_bindless_texture",
+          "GL_ARB_buffer_storage",
+          "GL_ARB_compute_shader",
+          "GL_ARB_direct_state_access",
+          "GL_ARB_gl_spirv",
+          "GL_ARB_multi_draw_indirect",
+          "GL_ARB_parallel_shader_compile",
+          "GL_ARB_shader_storage_buffer_object",
+          "GL_ARB_texture_filter_anisotropic",
+          "GL_ARB_texture_storage",
+          "GL_EXT_texture_filter_anisotropic",
+          "GL_KHR_debug",
+          "GL_KHR_parallel_shader_compile"
+        ],
+        "loaders": [
+          "GLADloadfunc",
+          "GLADuserptrloadfunc"
+        ],
+        "fixture": "typed test entry points, no real driver",
+        "tested_versions": [
+          "3.3",
+          "4.0",
+          "4.1",
+          "4.2",
+          "4.3",
+          "4.4",
+          "4.5",
+          "4.6"
+        ],
+        "check": true,
+        "jit": true,
+        "standalone_aot": true,
+        "inputs": {
+          "include/glad/gl.h": "26acfdaf7659ab057b06c112629a4bd498cb8e90d12fa914c0782c4bdcb83e90",
+          "xlang.package.json": "2dc8ddd7214a1531669f54c3844a46b8743c2883851564c335394af9a57db1ee",
+          "src/core.xl": "eecd2cf9c8be0cf661f8ff1a8df78248748b1e3ca1da6e5fcc30c1edb47a52e3",
+          "src/glad.xl": "4831b68fccf89ba0298b9aca056f7f6fefb0ba226ba23f5e3892e29b1b17898c",
+          "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+          "native/glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+          "native/xlang_glad.dll": "87d58a987f87fc0511fb010632ff67c4e4d3e39aa3c4b47b01701e12513993c8"
+        }
+      },
+      "host": "Windows x64, GLFW 3.5.1, live hidden windows on the local desktop.",
+      "smallerProfile": {
+        "receipt": {
+          "package": "glad",
+          "platform": "win_x64",
+          "backend_version": "GLAD 2.0.8 MX GL 3.3, GLFW 3.5.1",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+            "xl.dll": "ce3267f6246bf366fa8302461ba61131eee0ee3d5661f8b3df06dba8e9dc8567",
+            "xlc.dll": "67c35664f95464f29b2c3185d783561805a2416a1fffd572b70c475a21cb8db1"
+          },
+          "manifest_sha256": "151f34d3f547c29645dfad8599b784155f8575f17e278eb691b0c351b4a07b84",
+          "native_sha256": {
+            "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+            "xlang_glad.dll": "832e364971f466daf798d1b03720557478d4a4eb6915311e89e8be69e7432d7d"
+          },
+          "resource_sha256": {},
+          "fixture_sha256": {},
+          "source_sha256": {
+            "src/core.xl": "3c7ba2be339b35ccdce67725c26cdd0e9b4d6afbcde31ea653997a0c31dfd60d",
+            "src/glad.xl": "7355256c0d66ec0d764736682b1e190dadc626ba00f2f6ac590d8d02b8e08561",
+            "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+            "examples/context.xl": "28c0dac12d2ce3c3093b69513b8cdd41d16b72db29d7a565163c33a21f027603",
+            "test/integration.xl": "b801ea0d1962c009397098eda429c0d818df7cbfd98a5b3ef41e2384392bc602",
+            "examples/triangle.xl": "152b4ec5dae01fc01ff532d21dec288ce3a5c9d8788dd67ee277096fb6ff2d73",
+            "test/buffers.xl": "b0c8b25657aa9506fbefc7ed5dcf6f7b6512e943d3068eadaa07e3cb6e7dba13",
+            "test/resolver.xl": "7fbcc412d219262fbad9349087ee6c9bd7ff7bb104566cab50f1e90c696f50be",
+            "test/memory.xl": "c3087c15342e25555fe6bc052c6523c2cad0416f92a5e35c01fcedd747570760",
+            "test/lifetime.xl": "8710ddd0216fbeb1d61526088d52a3be2b718a8ad82bdeff12a38d7122494873"
+          },
+          "results": [
+            {
+              "case": "examples/context.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/triangle.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/buffers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/resolver.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/memory.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/glad_binding_abi.h": "3d123a2a8edba2acb72790a770b47f6caab37f5c820a54b50f4e0d49a3f34670",
+            "include/glad/gl.h": "1d86ad494aed65385ca2acc84e32c1ee904bef543f78b386a598f3021ed917db",
+            "include/KHR/khrplatform.h": "7b1e01aaa7ad8f6fc34b5c7bdf79ebf5189bb09e2c4d2e79fc5d350623d11e83"
+          }
+        },
+        "api": {
+          "commands": 344,
+          "argument_slots": 1066,
+          "constants": 830,
+          "version_fields": 12,
+          "extensions": [],
+          "loaders": [
+            "GLADloadfunc",
+            "GLADuserptrloadfunc"
+          ],
+          "fixture": "typed test entry points, no real driver",
+          "tested_versions": [
+            "3.3"
+          ],
+          "check": true,
+          "jit": true,
+          "standalone_aot": true,
+          "inputs": {
+            "include/glad/gl.h": "1d86ad494aed65385ca2acc84e32c1ee904bef543f78b386a598f3021ed917db",
+            "xlang.package.json": "151f34d3f547c29645dfad8599b784155f8575f17e278eb691b0c351b4a07b84",
+            "src/core.xl": "3c7ba2be339b35ccdce67725c26cdd0e9b4d6afbcde31ea653997a0c31dfd60d",
+            "src/glad.xl": "7355256c0d66ec0d764736682b1e190dadc626ba00f2f6ac590d8d02b8e08561",
+            "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+            "native/glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+            "native/xlang_glad.dll": "832e364971f466daf798d1b03720557478d4a4eb6915311e89e8be69e7432d7d"
+          }
+        }
+      },
+      "coreOnly46": {
+        "receipt": {
+          "package": "glad",
+          "platform": "win_x64",
+          "backend_version": "GLAD 2.0.8 MX GL 4.6, GLFW 3.5.1",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+            "xl.dll": "ce3267f6246bf366fa8302461ba61131eee0ee3d5661f8b3df06dba8e9dc8567",
+            "xlc.dll": "67c35664f95464f29b2c3185d783561805a2416a1fffd572b70c475a21cb8db1"
+          },
+          "manifest_sha256": "9d317188f4d24dbb31f3f3be126eab01c83dd7d492ec6fe3cc9872ada46bf705",
+          "native_sha256": {
+            "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+            "xlang_glad.dll": "543092052800e40d6cdf24e78a68e3f63895a09eb7df5a676dd08aedfa42856b"
+          },
+          "resource_sha256": {},
+          "fixture_sha256": {},
+          "source_sha256": {
+            "src/core.xl": "326d0762e7a08554c7e62a63f61a12d3afee02464ff28f340a4ce3bcf3d55b1e",
+            "src/glad.xl": "08037c61f7c8deb7b06bdf27e223958a4fd8e5010d8a4944ea23b9aea4db66c9",
+            "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+            "examples/context.xl": "28c0dac12d2ce3c3093b69513b8cdd41d16b72db29d7a565163c33a21f027603",
+            "test/integration.xl": "b801ea0d1962c009397098eda429c0d818df7cbfd98a5b3ef41e2384392bc602",
+            "examples/triangle.xl": "152b4ec5dae01fc01ff532d21dec288ce3a5c9d8788dd67ee277096fb6ff2d73",
+            "test/buffers.xl": "b0c8b25657aa9506fbefc7ed5dcf6f7b6512e943d3068eadaa07e3cb6e7dba13",
+            "test/resolver.xl": "7fbcc412d219262fbad9349087ee6c9bd7ff7bb104566cab50f1e90c696f50be",
+            "test/memory.xl": "c3087c15342e25555fe6bc052c6523c2cad0416f92a5e35c01fcedd747570760",
+            "test/lifetime.xl": "8710ddd0216fbeb1d61526088d52a3be2b718a8ad82bdeff12a38d7122494873",
+            "examples/compute.xl": "4ff0e5cd715a39efffa4b6778e3f34577f84ba4af3948466fde2df5ac479b43e",
+            "examples/debug_log.xl": "1375de06368c047fc65a8a2c3b0504c93619122761c66d130ccaa0ed7f7add98",
+            "test/core4.xl": "a4237ad4f0f3efbbef0e6a3896441aa67faa2d5c558a31d840a9b32a24e894f6",
+            "examples/debug_events.xl": "7ba225689eabca2980381b631d3a1c69b16ea9c99cadd28f2935a07df818bac6",
+            "test/debug_queue.xl": "3ef52ae24694a0c6a28ab7476ffec24ea9816e278f753b79145c8f83d77cc814",
+            "test/debug_lifetime.xl": "ea54115aee975c5bdd0b4ff86097043892cf6d1d4f17751726ad422b20f472ad"
+          },
+          "results": [
+            {
+              "case": "examples/context.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/triangle.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/buffers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/resolver.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/memory.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/compute.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/debug_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/core4.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/debug_events.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/debug_queue.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/debug_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/glad_binding_abi.h": "3d123a2a8edba2acb72790a770b47f6caab37f5c820a54b50f4e0d49a3f34670",
+            "include/glad/gl.h": "8b5345bbe642a2f7b8cabe42bb94c23bd8577672d68076e8b6b555c0a89371ad",
+            "include/KHR/khrplatform.h": "7b1e01aaa7ad8f6fc34b5c7bdf79ebf5189bb09e2c4d2e79fc5d350623d11e83"
+          }
+        },
+        "api": {
+          "commands": 657,
+          "argument_slots": 2321,
+          "constants": 1386,
+          "version_fields": 19,
+          "extensions": [],
+          "loaders": [
+            "GLADloadfunc",
+            "GLADuserptrloadfunc"
+          ],
+          "fixture": "typed test entry points, no real driver",
+          "tested_versions": [
+            "3.3",
+            "4.0",
+            "4.1",
+            "4.2",
+            "4.3",
+            "4.4",
+            "4.5",
+            "4.6"
+          ],
+          "check": true,
+          "jit": true,
+          "standalone_aot": true,
+          "inputs": {
+            "include/glad/gl.h": "8b5345bbe642a2f7b8cabe42bb94c23bd8577672d68076e8b6b555c0a89371ad",
+            "xlang.package.json": "9d317188f4d24dbb31f3f3be126eab01c83dd7d492ec6fe3cc9872ada46bf705",
+            "src/core.xl": "326d0762e7a08554c7e62a63f61a12d3afee02464ff28f340a4ce3bcf3d55b1e",
+            "src/glad.xl": "08037c61f7c8deb7b06bdf27e223958a4fd8e5010d8a4944ea23b9aea4db66c9",
+            "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+            "native/glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+            "native/xlang_glad.dll": "543092052800e40d6cdf24e78a68e3f63895a09eb7df5a676dd08aedfa42856b"
+          }
+        }
+      },
+      "withReport": {
+        "residency": [
+          "Resident texture and image verified",
+          "GLAD bindless availability ok"
+        ],
+        "extensions": [
+          "GL_ARB_bindless_texture",
+          "GL_ARB_buffer_storage",
+          "GL_ARB_compute_shader",
+          "GL_ARB_direct_state_access",
+          "GL_ARB_gl_spirv",
+          "GL_ARB_multi_draw_indirect",
+          "GL_ARB_parallel_shader_compile",
+          "GL_ARB_shader_storage_buffer_object",
+          "GL_ARB_texture_filter_anisotropic",
+          "GL_ARB_texture_storage",
+          "GL_EXT_texture_filter_anisotropic",
+          "GL_KHR_debug",
+          "GL_KHR_parallel_shader_compile",
+          "Shader compiler true true",
+          "GLAD extensions ok"
+        ],
+        "texture_quality": [
+          "Anisotropy 8.0",
+          "GLAD texture quality ok"
+        ]
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "glad",
+        "platform": "linux_x64",
+        "backend_version": "GLAD 2.0.8 MX GL 4.6 extensions, GLFW 3.4",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "950c7bfa51e4b910a89b1a2b5bbb94711e18ab33798d101c18c9578dcb5f2524",
+        "native_sha256": {
+          "libglfw.so.3": "a31afcf6e9e56275a60b411f66c77fb6ee19d3272e35727bbc49c2d5128337ec",
+          "libxlang_glad.so": "02043b3de48a35876d26a22bd2e34a74ba79f4a6dc501a52e0855ec81e69cdb9"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/core.xl": "eecd2cf9c8be0cf661f8ff1a8df78248748b1e3ca1da6e5fcc30c1edb47a52e3",
+          "src/glad.xl": "4831b68fccf89ba0298b9aca056f7f6fefb0ba226ba23f5e3892e29b1b17898c",
+          "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+          "examples/context.xl": "28c0dac12d2ce3c3093b69513b8cdd41d16b72db29d7a565163c33a21f027603",
+          "test/integration.xl": "b801ea0d1962c009397098eda429c0d818df7cbfd98a5b3ef41e2384392bc602",
+          "examples/triangle.xl": "152b4ec5dae01fc01ff532d21dec288ce3a5c9d8788dd67ee277096fb6ff2d73",
+          "test/buffers.xl": "b0c8b25657aa9506fbefc7ed5dcf6f7b6512e943d3068eadaa07e3cb6e7dba13",
+          "test/resolver.xl": "7fbcc412d219262fbad9349087ee6c9bd7ff7bb104566cab50f1e90c696f50be",
+          "test/memory.xl": "c3087c15342e25555fe6bc052c6523c2cad0416f92a5e35c01fcedd747570760",
+          "test/lifetime.xl": "8710ddd0216fbeb1d61526088d52a3be2b718a8ad82bdeff12a38d7122494873",
+          "examples/compute.xl": "4ff0e5cd715a39efffa4b6778e3f34577f84ba4af3948466fde2df5ac479b43e",
+          "examples/debug_log.xl": "1375de06368c047fc65a8a2c3b0504c93619122761c66d130ccaa0ed7f7add98",
+          "test/core4.xl": "a4237ad4f0f3efbbef0e6a3896441aa67faa2d5c558a31d840a9b32a24e894f6",
+          "examples/debug_events.xl": "7ba225689eabca2980381b631d3a1c69b16ea9c99cadd28f2935a07df818bac6",
+          "test/debug_queue.xl": "3ef52ae24694a0c6a28ab7476ffec24ea9816e278f753b79145c8f83d77cc814",
+          "test/debug_lifetime.xl": "ea54115aee975c5bdd0b4ff86097043892cf6d1d4f17751726ad422b20f472ad",
+          "examples/texture_quality.xl": "45e499195a4eebf229c44060b0d79998ba995423ba4fa35e851761d1e230b20f",
+          "test/extensions.xl": "3c6ccce1b322ace91c56642f46a3a14d9bcc5290ffab83647eaa2e63e6db9fad",
+          "test/residency.xl": "19398435d03a46dd4bf9d56406e112f8cf7d0f80c0a54149cf37654e5107bdfc"
+        },
+        "results": [
+          {
+            "case": "examples/context.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/triangle.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/buffers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/resolver.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/memory.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/compute.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/debug_log.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/core4.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/debug_events.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/debug_queue.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/debug_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/texture_quality.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/extensions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/residency.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/glad_binding_abi.h": "3d123a2a8edba2acb72790a770b47f6caab37f5c820a54b50f4e0d49a3f34670",
+          "include/glad/gl.h": "26acfdaf7659ab057b06c112629a4bd498cb8e90d12fa914c0782c4bdcb83e90",
+          "include/KHR/khrplatform.h": "7b1e01aaa7ad8f6fc34b5c7bdf79ebf5189bb09e2c4d2e79fc5d350623d11e83"
+        }
+      },
+      "api": {
+        "commands": 676,
+        "argument_slots": 2362,
+        "constants": 1408,
+        "version_fields": 19,
+        "extensions": [
+          "GL_ARB_bindless_texture",
+          "GL_ARB_buffer_storage",
+          "GL_ARB_compute_shader",
+          "GL_ARB_direct_state_access",
+          "GL_ARB_gl_spirv",
+          "GL_ARB_multi_draw_indirect",
+          "GL_ARB_parallel_shader_compile",
+          "GL_ARB_shader_storage_buffer_object",
+          "GL_ARB_texture_filter_anisotropic",
+          "GL_ARB_texture_storage",
+          "GL_EXT_texture_filter_anisotropic",
+          "GL_KHR_debug",
+          "GL_KHR_parallel_shader_compile"
+        ],
+        "loaders": [
+          "GLADloadfunc",
+          "GLADuserptrloadfunc"
+        ],
+        "fixture": "typed test entry points, no real driver",
+        "tested_versions": [
+          "3.3",
+          "4.0",
+          "4.1",
+          "4.2",
+          "4.3",
+          "4.4",
+          "4.5",
+          "4.6"
+        ],
+        "check": true,
+        "jit": true,
+        "standalone_aot": true,
+        "inputs": {
+          "include/glad/gl.h": "26acfdaf7659ab057b06c112629a4bd498cb8e90d12fa914c0782c4bdcb83e90",
+          "xlang.package.json": "950c7bfa51e4b910a89b1a2b5bbb94711e18ab33798d101c18c9578dcb5f2524",
+          "src/core.xl": "eecd2cf9c8be0cf661f8ff1a8df78248748b1e3ca1da6e5fcc30c1edb47a52e3",
+          "src/glad.xl": "4831b68fccf89ba0298b9aca056f7f6fefb0ba226ba23f5e3892e29b1b17898c",
+          "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+          "native/libglfw.so.3": "a31afcf6e9e56275a60b411f66c77fb6ee19d3272e35727bbc49c2d5128337ec",
+          "native/libxlang_glad.so": "02043b3de48a35876d26a22bd2e34a74ba79f4a6dc501a52e0855ec81e69cdb9"
+        }
+      },
+      "host": "Local QEMU TCG x86_64 Nehalem, GCC 12.2, Xvfb, Mesa 22.3.6 llvmpipe software rendering, OpenGL 4.5 core. Pinned Ubuntu GLFW 3.4.",
+      "withReport": {
+        "residency": [
+          "Unsupported texture handle rejected",
+          "GLAD bindless availability ok"
+        ],
+        "extensions": [
+          "GL_ARB_buffer_storage",
+          "GL_ARB_compute_shader",
+          "GL_ARB_direct_state_access",
+          "GL_ARB_gl_spirv",
+          "GL_ARB_multi_draw_indirect",
+          "GL_ARB_parallel_shader_compile",
+          "GL_ARB_shader_storage_buffer_object",
+          "GL_ARB_texture_filter_anisotropic",
+          "GL_ARB_texture_storage",
+          "GL_EXT_texture_filter_anisotropic",
+          "GL_KHR_debug",
+          "GL_KHR_parallel_shader_compile",
+          "Shader compiler true true",
+          "GLAD extensions ok"
+        ],
+        "texture_quality": [
+          "Anisotropy 8.0",
+          "GLAD texture quality ok"
+        ]
+      }
+    }
+  },
+  "upstreamRecord": "desktop-extlibs-upstream-20261203.json",
+  "upstreamArchiveSha256": {
+    "glad.tar.gz": "44f06f9195427c7017f5028d0894f57eb216b0a8f7c4eda7ce883732aeb2d0fc",
+    "libglfw3-dev_3.4-4_amd64.deb": "b5468bbd67d5855e26c84c5d0395c3f903314a980a252f614513eb047dde24ad",
+    "libglfw3_3.4-4_amd64.deb": "b79d2aecec784fb769520632d10fcdc250ab7a835f72eda1fee90bc8a385797a",
+    "mingw-w64-ucrt-x86_64-glfw-3.5.1-1-any.pkg.tar.zst": "c2963b68c534199bb4cf65e4dc6c7984ae6709b36a946290d93994964cd2ec30"
+  },
+  "hostNotes": [
+    "Linux executed the rendering suite with a software renderer, not a physical GPU. Windows re-staged three profiles and reran both suites with the correct GLFW 3.5.1 metadata, confirmed by glfwGetVersionString."
+  ],
+  "sdkExtended": {
+    "extensions": [
+      "GL_ARB_bindless_texture",
+      "GL_ARB_buffer_storage",
+      "GL_ARB_compute_shader",
+      "GL_ARB_direct_state_access",
+      "GL_ARB_gl_spirv",
+      "GL_ARB_multi_draw_indirect",
+      "GL_ARB_parallel_shader_compile",
+      "GL_ARB_shader_storage_buffer_object",
+      "GL_ARB_texture_filter_anisotropic",
+      "GL_ARB_texture_storage",
+      "GL_EXT_texture_filter_anisotropic",
+      "GL_KHR_debug",
+      "GL_KHR_parallel_shader_compile"
+    ],
+    "hashes": {
+      "gl.c": "8c6f41ccb7789516f87c1a8ac23b76199b2d147d16f1fcb3215b025368eae027",
+      "gl.h": "26acfdaf7659ab057b06c112629a4bd498cb8e90d12fa914c0782c4bdcb83e90",
+      "khrplatform.h": "7b1e01aaa7ad8f6fc34b5c7bdf79ebf5189bb09e2c4d2e79fc5d350623d11e83"
+    }
+  },
+  "nativeFixture": {
+    "message": "GLAD debug allocation and late notifications ok",
+    "windows": "GCC 15.2.0 standalone fixture",
+    "linux": "ASan, leak detection and UBSan. Driver injection simulated.",
+    "checks": [
+      "Three queue allocations, provider pin and message copy failure",
+      "Concurrent delivery and stop with 4096 post-stop notifications against a new registration",
+      "Do not replace an installed callback or remove a replacement",
+      "Previous context, enable flags and embedded NUL"
+    ]
+  },
+  "coverage": [
+    "Added 13 optional features to the pinned 4.6 MX profile. 117 core commands also have extension loaders and 19 commands only have extension loaders. Exercise 3.3 without extension flags, 3.3 with all flags, missing optional functions, mandatory core loader failure, 4.6 plus extensions with high-bit argument and return checks.",
+    "Driver extension flags compared at runtime. See withReport for actual shader compiler, anisotropic filtering, and bindless residency branches. A first resolver test assumed the core version alone controlled glDispatchCompute. The RX 6600 returned 3.3 with GL_ARB_compute_shader and a working entry point. Corrected the expectation and ran all three profiles on Windows.",
+    "Native queue on managed GLFW contexts, pointer-free generation ticket, owner-thread dequeue, callback reentry, exception propagation and window close. Bounded copies, truncation, full queues, simultaneous shared contexts and detached registrations.",
+    "Live OpenGL 4.3 diagnostic markers. 676 typed commands independently checked on both platforms. Windows also ran the 344-command GL 3.3 binding."
+  ],
+  "howToReproduce": [
+    "Generate the pinned GLAD 2.0.8 SDK with python -m glad --reproducible --api=gl:core=4.6 --extensions=GL_ARB_bindless_texture,GL_ARB_buffer_storage,GL_ARB_compute_shader,GL_ARB_direct_state_access,GL_ARB_gl_spirv,GL_ARB_multi_draw_indirect,GL_ARB_parallel_shader_compile,GL_ARB_shader_storage_buffer_object,GL_ARB_texture_filter_anisotropic,GL_ARB_texture_storage,GL_EXT_texture_filter_anisotropic,GL_KHR_debug,GL_KHR_parallel_shader_compile --out-path <sdk> c --mx and normalize generated files to LF.",
+    "Use tools/stage_service_extlib.py glad with the selected include root, GLFW headers, --source <sdk>/src/gl.c, one pinned GLFW library and both notices. Run tools/check_glad_api.py and tools/check_native_extlib.py glad with --package-root, --receipt and --cli. The full suite needs an OpenGL 4.3 capable display."
+  ],
+  "remaining": [
+    "Arbitrary optional extensions, additional profiles, full per-command rendering behavior, all driver threading models and external OpenGL hosts still require qualification. The asynchronous delivery race fixture is simulated, actual driver scheduling is not deterministic."
+  ]
+}

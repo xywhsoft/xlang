@@ -1,0 +1,269 @@
+{
+  "revision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "status": "incremental candidates only; no release",
+  "materials": "build/xrt25",
+  "windows": {
+    "182": {
+      "packageTreeSha256": "a3193c3e5ea2af37543def30f2843adf9bf0ccae25157e8dbe370e328058a825",
+      "sourceSha256": "4539d8982a0eb574fa3dcc4b22dfe556af6f3c92ca39385ef3f98a720446afea",
+      "checkerSha256": "83d708ed731a000ae68bca050d9c16d73ad83b155f6fd945f5beb95a19cc03f9",
+      "examples": 60,
+      "evidence": {
+        "verify182/src0/report.json": "0ed3095515893d1c43dd5618f0d27e1eed7e5aa102867e4b4762e97f17946aac",
+        "verify182/src1/report.json": "b12b31b1538aa4bf03de0cb3298cff7e1de7cead71440e3343f82ab687de98fe",
+        "native182/pkg0/report.json": "45fd03f216f643999f4bf690aebece78d7e80e59514cfa3eb562f66a58523a89",
+        "native182/pkg1/report.json": "b3caf0e9920b05164d00b1309f2a2991473b0a3e50a8ab045f899e73e3d74db1",
+        "repeats182.json": "1ade4facc3387c0cf02c1bdff54a6f5e5e9e8182af83c2e3eee2763d94cce245",
+        "native182/shared/async_callbacks/report.json": "d13c9608afe04f38d58160c6ce732849e504a7ac5ff51a9ea52c6256b62db0f6",
+        "native182/shared/async_cancel/report.json": "25ce416a376b3d8f4a0457a091b4619dd4da61ea943f3eecf6f66962a1768f09",
+        "native182/shared/async_closed/report.json": "c7792fdfe03920e298ad1d5aca9320c2d391bb6d9eb352717ae02931d44f18fd",
+        "native182/shared/async_driver/report.json": "eef7b3d2f3ebc6bd03ec10edf861177b4a086771b36b5d1bf190371bf5bf6828",
+        "native182/shared/async_drop/report.json": "c7f092f76c2a2ef3940a44ab854e180450a339d432470ee2dfbdc8d27f463d74",
+        "native182/shared/async_guards/report.json": "a3376015c5de9938f01ca7d9db96d641931393e63f8b436f0c572a22dcfd5a53",
+        "native182/shared/async_loopback/report.json": "5acad8e72a34a6a399c94435485e2408b8bf528279957c063f551158b59ed2e0",
+        "alloc182/report.json": "254bcc7e76717241756dc1d88fc35ba647620963aa08c1009e1f0861a809005f",
+        "w182/bench182-static/async-create/report.json": "e774ee35b133137175add2cfdf9b6639ae5a281dd055c41a0903c04284619d7e",
+        "w182/bench182-dynamic/async-create/report.json": "1691e1bd80f671f5b51e73aa0f9ef8c1f240c384d6efb9923f5a83063c0896ea",
+        "w182/bench182-static/async-wait/report.json": "abfc32ad5bd0ef229eb2733e973463600e1b49c2ab94845c6503b5b61188e9cc",
+        "w182/bench182-dynamic/async-wait/report.json": "2e87ee773e328baaaba46ac5ea6cab66e73df62ff76a4b25e4328499194b658f"
+      },
+      "verify": {
+        "cases": 10,
+        "jit": 10,
+        "standalone": 10
+      },
+      "native": {
+        "cases": 10,
+        "jit": 30,
+        "standalone": 30
+      },
+      "standaloneExtraRuns": 200,
+      "sharedContractsBothLinkages": [
+        "async_callbacks",
+        "async_cancel",
+        "async_closed",
+        "async_driver",
+        "async_drop",
+        "async_guards",
+        "async_loopback"
+      ],
+      "compilerSha256": "16992afa67a559b5b30468126e7f945f5015b554a0610afa21bf844bda3935f7",
+      "providerAllocationCheck": {
+        "scenarios": 39,
+        "iterations": 161,
+        "matchedAndNoOutstanding": true
+      },
+      "measurements": {
+        "async-create": {
+          "provider": {
+            "requests": 16,
+            "bytes": 72263,
+            "live": 0
+          },
+          "static": {
+            "cold": {
+              "c": 15.0,
+              "xlang": 49.0
+            },
+            "warm": {
+              "c": 15.0,
+              "xlang": 49.0
+            }
+          },
+          "dynamic": {
+            "cold": {
+              "c": 15.0,
+              "xlang": 49.0
+            },
+            "warm": {
+              "c": 15.0,
+              "xlang": 49.0
+            }
+          }
+        },
+        "async-wait": {
+          "provider": {
+            "requests": 16,
+            "bytes": 72263,
+            "live": 0
+          },
+          "static": {
+            "cold": {
+              "c": 16.0,
+              "xlang": 53.0
+            },
+            "warm": {
+              "c": 16.0,
+              "xlang": 53.0
+            }
+          },
+          "dynamic": {
+            "cold": {
+              "c": 16.0,
+              "xlang": 53.0
+            },
+            "warm": {
+              "c": 16.0,
+              "xlang": 53.0
+            }
+          }
+        }
+      },
+      "dependencyTrees": {
+        "xllm": "793028a72d3fec1a3dc427363ce1dddca8b362bc9fe4c3cc07475929869530b1",
+        "xllm-session": "ed0a3dd4c33f6b1d98839717f49d3d01f8408316538bf3f0fc6233b5c8110a0f"
+      }
+    },
+    "184": {
+      "packageTreeSha256": "518c717f7ccc3d11ea2738a3692308fa6ad83172c7801d9b260cacfe467b2c7a",
+      "sourceSha256": "9949edefede2845bb3595d970dddb8599d03c94839dc6db81032960c23496c65",
+      "checkerSha256": "dd4767a08de7cd7a33d88977d69d0d5254c82624a9d9e36c911f5c2b655876b2",
+      "examples": 61,
+      "evidence": {
+        "verify184/src0/report.json": "2d7f4ea8f832684d825b3dd2de6b78d7b440a13ba39f91569d12692612d0be90",
+        "verify184/src1/report.json": "0f47c6d33b7f4164dfe50794e9a2922c5ca54965ec9c67f7200501e70ea1779a",
+        "native184/pkg0/report.json": "90e0fb05cbc82b100e70c392f1f02c61fc8c68a17fd42182b3f35d8b361246a0",
+        "native184/pkg1/report.json": "5585d7dec5152bfe9e97ac63a3dc1dc4bc8d40c051a4a55841c2ebe54a9f15bc",
+        "repeats184.json": "3923a93e57b55b0117b4b27398630813f7b850e7c2aad564377b490943b5bd64",
+        "native184/shared/executor_close/report.json": "290e8c5d965ea8455bd7fde69144fb8818278dc9038030a6b371cea3f11869b6",
+        "native184/shared/executor_tools/report.json": "1e178ecfe06a34310c47a2557a91b12dcd79e338a295c8b0ff04d380728d8ea9",
+        "alloc184/report.json": "fcfb93ebdca28ebd0daa1de0efc3edcfdc674313ef3312df0be0e13c59118ae4",
+        "w184/bench184-static/executor/report.json": "2d5464f047473347b62e418adba6eb41e389c2321f9d84af326bf4a6b3dfc79c",
+        "w184/bench184-dynamic/executor/report.json": "e8519d858b1638ef8c88be99039215b59f7f4e68eeaee1db1938c0e0b4bc85c3"
+      },
+      "verify": {
+        "cases": 3,
+        "jit": 3,
+        "standalone": 3
+      },
+      "native": {
+        "cases": 3,
+        "jit": 9,
+        "standalone": 9
+      },
+      "standaloneExtraRuns": 60,
+      "sharedContractsBothLinkages": [
+        "executor_close",
+        "executor_tools"
+      ],
+      "compilerSha256": "16992afa67a559b5b30468126e7f945f5015b554a0610afa21bf844bda3935f7",
+      "providerAllocationCheck": {
+        "scenarios": 40,
+        "iterations": 161,
+        "matchedAndNoOutstanding": true
+      },
+      "measurements": {
+        "executor": {
+          "provider": {
+            "requests": 15,
+            "bytes": 67344,
+            "live": 0
+          },
+          "static": {
+            "cold": {
+              "c": 12.0,
+              "xlang": 39.0
+            },
+            "warm": {
+              "c": 12.0,
+              "xlang": 39.0
+            }
+          },
+          "dynamic": {
+            "cold": {
+              "c": 12.0,
+              "xlang": 39.0
+            },
+            "warm": {
+              "c": 12.0,
+              "xlang": 39.0
+            }
+          }
+        }
+      },
+      "dependencyTrees": {
+        "xllm": "793028a72d3fec1a3dc427363ce1dddca8b362bc9fe4c3cc07475929869530b1",
+        "xllm-session": "499f23a3f3a5ea59cda72284a623e31a4349bf9ce21b1e0b09170d617db1ce89"
+      }
+    }
+  },
+  "linux": {
+    "182": {
+      "sourceJit": 10,
+      "sourceStandalone": 10,
+      "cases": [
+        "async_callbacks",
+        "async_cancel",
+        "async_closed",
+        "async_driver",
+        "async_drop",
+        "async_guards",
+        "async_loop",
+        "async_loopback",
+        "async_resume",
+        "async_status"
+      ],
+      "evidence": {
+        "retest182/image.py": "0abc0971045f3d0b0785f0938950af719d4930e423493d5514ad851a196e062e",
+        "retest182/boot.py": "34d5c1299b7825db77bcc1f1fa74e50999c2294cdf1ee76460d47eed0bbc2c24",
+        "retest182/qualify.py": "74357c5d076011827ae965fbff6e4b3e39de4837e3e1d3d4255cff35e6918198",
+        "retest182/vm.log": "e53df1bf4ce668067607033295b64039202f8b63f50928ff711b3609f1684383",
+        "retest182/boot.gz": "105b9ee82eb2479abb15fd2fd3f660d99c1b0ad1854c5dfce6bc8217b7599629"
+      }
+    },
+    "184": {
+      "sourceJit": 6,
+      "sourceStandalone": 6,
+      "cases": [
+        "executor_close",
+        "executor_session",
+        "executor_tools",
+        "hooks_cycle",
+        "offline_tools",
+        "view_lifetime"
+      ],
+      "evidence": {
+        "retest184/image.py": "cf7b455427d93779384f05aa42c83ebcdcaadfe5532a517610af28e61e4d43df",
+        "retest184/boot.py": "34d5c1299b7825db77bcc1f1fa74e50999c2294cdf1ee76460d47eed0bbc2c24",
+        "retest184/qualify.py": "f749efa159c66c9e868e713bcffcf59a4be3c45f99d563b15491019b5df8b6f4",
+        "retest184/vm.log": "430fa9168b08557f992a3befe027996cebd8a3c96e84e9ce03c90dcffb91caf6",
+        "retest184/boot.gz": "c6d548c619fff48bb9f57de904dd5e6e5f0b1001557d23007f2c4b5fe0ae0fea"
+      }
+    }
+  },
+  "supportingReports": {
+    "regression182-xllm/report.json": {
+      "sha256": "01ace6191593b664ecdbb533e02944b71a4f8796e006c56b40163da71e853b8a",
+      "cases": 69
+    },
+    "regression182-xllm-session/report.json": {
+      "sha256": "5f024c5090d923e12c8a712e60687b66fc9d16e669567b430bd6d62c1316902b",
+      "cases": 123
+    },
+    "mcp184native/report.json": {
+      "sha256": "e035d794a8055cb43f7f0ac63bd21a0bf7e214cfd452b1781c31af39d01e64ed",
+      "cases": 2
+    },
+    "session-184/report.json": {
+      "sha256": "1c35c7a244e4993bcd18fc8bbb3c4ddcd283bc92a24a0567ba344fcef9870a89",
+      "cases": 1
+    },
+    "session-182/report.json": {
+      "sha256": "d1011d360f8614c178a3047b5a238ab064cac2d6eda9ca9d19c9418914e9ff11",
+      "cases": 1
+    },
+    "model-182/report.json": {
+      "sha256": "1e814934a89c70090b414c005dfe33ca635bbf0b533e6b96108d4e974894becd",
+      "cases": 1
+    }
+  },
+  "windowsScope": "Source, staged auto/static/dynamic JIT and standalone, five extra starts for each executable. Named shared tests ran twice before physical unload under both linkages.",
+  "linuxScope": "Debian x86-64, QEMU TCG with loopback. Source JIT and standalone. The 184 group also covers xllm-session hooks_cycle, offline_tools and view_lifetime.",
+  "measures": "Median full-scenario XRT allocation counts from five C/xlang pairs, 100 warm iterations. Provider counters reported separately. No timing or zero overhead claim.",
+  "limitations": [
+    "Background runs exclude language callbacks and external cancellation tokens.",
+    "Shared package ABI requires matching xllm, xllm-session and xwork packages.",
+    "The two model regressions preceded the executor change.",
+    "Linux packaged binaries, allocation deltas, migration and delivery are outstanding."
+  ]
+}

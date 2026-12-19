@@ -1,0 +1,916 @@
+{
+  "schema": 1,
+  "date": "2026-12-19",
+  "package": "mongodb",
+  "version": "2.4.0",
+  "status": "candidate",
+  "previousCandidate": "extlib-api-parity-mongodb-policies-20261219.json",
+  "baseRevision": "99bd42f85889d2bff811765d41b17e845941068a",
+  "linuxBuildInputsSha256NormalizedLF": {
+    "lib/bindings/mongodb/README.md": "264f3d798a7d33dc2e18b11deb43046fa09a48985c02f495fc0bb2eb613d34f2",
+    "lib/bindings/mongodb/examples/aggregate.xl": "06a8a8998a92de4bb8001c5baa991e90530d3d7fa3dbc47de2a66ca57f36211d",
+    "lib/bindings/mongodb/examples/bson.xl": "51061e1ef2f2e02d59bd37d105ea2343520d372aef0b0cb17524daf8fb68623a",
+    "lib/bindings/mongodb/examples/bson_batches.xl": "d0711b369d0bffb5a3c3c011942cec84354e3bba741b19dc2adfd53f6dbdfc9c",
+    "lib/bindings/mongodb/examples/bulk_inventory.xl": "6f87a749f52925ca87f1397e95b6db97349a4bf9e1aacad2710049d17df48a57",
+    "lib/bindings/mongodb/examples/query.xl": "6ecbe4368d03af0a0fd7062b1c5f6feaf801da559e3a94e211751a69f34a0d68",
+    "lib/bindings/mongodb/examples/replica_report.xl": "cf30144cbaa05310b38c4a0034ba37411fdca251f26033ca9734bb0a1391fe51",
+    "lib/bindings/mongodb/include/mongodb_binding_abi.h": "8781c8162f30036a275ef6cfdfefa0043b3a8cf4029002dfa460c55e22a874c4",
+    "lib/bindings/mongodb/native/mongodb_binding.c": "5409ee8ab17cc07fb1d4c5bfe73a75a0be8655c22db0999e6c47b79b7f2a0201",
+    "lib/bindings/mongodb/native/mongodb_bson.c": "b1ea992929d09c4e972fb7ec14ae3c6eb885d1fd0d7a38a98cb4ee9079fb66ec",
+    "lib/bindings/mongodb/native/mongodb_bulk.c": "9c94bcc7cd673495b282e50619f7ac2e103c09966a4f310805fdbd55d7c645e1",
+    "lib/bindings/mongodb/native/mongodb_gridfs.c": "af9853917217874f81ac4454fd137d6f24d9a3b64377b90ff35bf88c748f9858",
+    "lib/bindings/mongodb/native/mongodb_internal.h": "fccf8880e22c511f7e6e755b5f1f6702f544f66e25a7ee7db659b4ba9a86938c",
+    "lib/bindings/mongodb/native/mongodb_operations.c": "5e2d71d1cae53694fade5555491ff0874c7198ee36520586d9447018766ca8f9",
+    "lib/bindings/mongodb/native/mongodb_policy.c": "ab4dd2d35db00ac1152025b63299c5ac005aebd109713f2f497e06b4db7d0438",
+    "lib/bindings/mongodb/native/mongodb_stream.c": "c7183594ab1bdeb3eacf5d1186be4c1c603d5007f3518d21a9374df52bf8318f",
+    "lib/bindings/mongodb/native/ownership_test.c": "6fa091ff7bba55b98be6195741766fb2488e358c175372384cd2fa1aa11b7f54",
+    "lib/bindings/mongodb/src/bulk.xl": "d76bc2a7e47b79102bd72552629b2088e406646908b8f99ff5fe31fee10de8e3",
+    "lib/bindings/mongodb/src/cursor.xl": "3534b6b567ff2832bb9b8f5276387b77dbafa6e4266fbd5169205bde49426718",
+    "lib/bindings/mongodb/src/document.xl": "f2f885f485e82155ddb7252c28ac00f4cc7d7f1c4bd8a4278453189eb093b88e",
+    "lib/bindings/mongodb/src/gridfs.xl": "3a30f61c28cd4695553514bc06269a263822792ddf72512621b3c01e21bd2d6a",
+    "lib/bindings/mongodb/src/mongodb.xl": "4e3e33093c1d5ecb60addbfa6e78ae02b13dd8af935b9b4faa999fe721cfa2dc",
+    "lib/bindings/mongodb/src/policy.xl": "aa242c6a83ef3609f2d8a388f59be24d2749a8d1285bb5a516268782d98231e0",
+    "lib/bindings/mongodb/src/streams.xl": "80c99494cadbf8988db15ce692b4c73387267984b388ed4f872dad16c26fac20",
+    "lib/bindings/mongodb/test/bson.xl": "cc1c0f76a14c48a220b3721f32df783520221b1dc86b165768e542b2b89d0b21",
+    "lib/bindings/mongodb/test/bson_stream_errors.xl": "8686201fa2b708b4634ea356b9b67988a372e5b9eca1e3fe18441f204f92b1e1",
+    "lib/bindings/mongodb/test/bson_streams.xl": "1b7725c025a109dc3384291b7dbe1816406c0ef17c102579d7d519ea028694c1",
+    "lib/bindings/mongodb/test/bulk.xl": "bd8eaf315d27a4212bd43d4b116691e3a15eb4a14aafb7fd407e648cce4b518f",
+    "lib/bindings/mongodb/test/bulk_errors.xl": "f8c2011aa3116251f0160789bccd1e276b21909d6574919958f2fb4aac08f096",
+    "lib/bindings/mongodb/test/bulk_sessions.xl": "b0fb0513093af4a5e85ecfa0ce32d590c09acf5ee769d20de93acad56a4043e0",
+    "lib/bindings/mongodb/test/changes.xl": "301a8cbc3eb1266552c7e91ac2afc38316d6d485363e3446ac90d49ee2137993",
+    "lib/bindings/mongodb/test/crud.xl": "1060337217c8168f2b22616cab77cad0e71cb90d5f6447d60b851a3e81983179",
+    "lib/bindings/mongodb/test/cursors.xl": "d5c3ea44b26276bdbc70967fa60fdeb3ac3e42313870c5fb38b411e1be787743",
+    "lib/bindings/mongodb/test/documents.xl": "c39780cad1b7b575ae2e02271a37b46af92d6c76b816e057ab939115b9da73f8",
+    "lib/bindings/mongodb/test/gridfs.xl": "6290eb17592906d76b1dd418f6fd64a7345040f421ad5990c49d03d7330e8530",
+    "lib/bindings/mongodb/test/integration.xl": "d829b4da1f54707dbeecc1ad9633873b0da870d4500ef8500276451996dc7dd1",
+    "lib/bindings/mongodb/test/lifetime.xl": "237011bf8333341ffc23a11d616ef98a45d38af6f22497519cbf0b81c26fda7d",
+    "lib/bindings/mongodb/test/policy.xl": "8ab353d947007432f37d0916931457a79b0a2cce53c796f6284a10a1126e0c47",
+    "lib/bindings/mongodb/test/pool.xl": "0e48f9c78829eb318f81fa76d9cbcb1552e896b789bb3a4e4c94415dbe494c9b",
+    "lib/bindings/mongodb/test/pool_policy.xl": "eeb5a9eea971dba43df488825db92527710e57a7b649186afe180a6100fc39ce",
+    "lib/bindings/mongodb/test/servers.xl": "a6fee63cc4ca73c575ef93f52b06cc0d0684a6e5dfdab1074f425cc2a24916f6",
+    "lib/bindings/mongodb/test/sessions.xl": "86f0b02dc7511dcd882348421417759875ed676ad741a30da72dab047397288e",
+    "lib/bindings/mongodb/test/write_concern.xl": "8baec5b2d7010a7dc43810df56aa356b6dd8fc02154d2f79c37c8c30366fa0d7",
+    "tools/catalog_extlib_header.py": "e95c44b2b5d69cb151127385a6d0b7226d61888f88b8493d1baa2f71df5a90ba",
+    "tools/check_mongodb_api.py": "a128ead43e6cff1488f51e9c1a439f2e29c1b39e91c6dcb883da8f8446229074",
+    "tools/check_native_extlib.py": "9df5bfc5bb063e3d88fa1516d2d0944423a68dfcaf35e1102e7ba903fe65f414",
+    "tools/stage_service_extlib.py": "8aea5c437a5df3f8ff031b75c52ba98339863f092567a994139bce338bdd36a6"
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "upstream": {
+    "driver": "MongoDB C Driver 2.5.10",
+    "archive": "https://github.com/mongodb/mongo-c-driver/releases/download/2.5.10/mongo-c-driver-2.5.10.tar.gz",
+    "sha256": "4ffc91ffc7f9811446bbfa467ca3f89d4372f72c8a2c6a0830631a6da09d14d6",
+    "notices": {
+      "COPYING": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "THIRD_PARTY_NOTICES": "2f397b6b524dadf7385fc0fac003fd713781cf84adb146fd85eecd8351defbe5"
+    },
+    "linuxDevPackageSha256": "36ad6773e4c7bd038a7dcc45d1f23934ae1d0b3e3adb8d591c7d41a89fc22c5d",
+    "config": {
+      "common": {
+        "ENABLE_SASL": "OFF",
+        "ENABLE_CLIENT_SIDE_ENCRYPTION": "OFF",
+        "ENABLE_SNAPPY": "OFF",
+        "ENABLE_ZSTD": "OFF",
+        "ENABLE_ZLIB": "OFF"
+      },
+      "Windows": "2.0.0 Schannel driver DLLs reused. Generated 2.5.10 headers with CMake / MinGW.",
+      "Linux": "Rebuilt from 2.5.10 with OpenSSL 3.5.5-1ubuntu3.8 and GCC 12, Release -O1, shared only, no automatic init/cleanup. OpenSSL runtime was installed in the test guest."
+    },
+    "opensslRuntimeDebSha256": "db84746b7efdaf19e9466578366e27c7510ba38cebaa44221fe3d270bbe6d67e"
+  },
+  "fixture": {
+    "server": "MongoDB Community 8.0.38",
+    "archive": "https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2404-8.0.38.tgz",
+    "sha256": "2885d4382bd47b96bfaf3edc7dec0ef44463e3e2a79479f584d20deb6182cda9",
+    "mongodSha256": "ef7e49b6b3fd6ba2a7214d0592ce073badf8bddbc5e966c83ad5e41dc34af0b2",
+    "init": {
+      "replSetInitiate": {
+        "_id": "xlangtest",
+        "members": [
+          {
+            "_id": 0,
+            "host": "localhost:37921"
+          }
+        ]
+      }
+    },
+    "environment": "Two disposable in-memory x64 QEMU guests, one dedicated single-member replica set per run. Windows connected via localhost forwarding. Linux connected on guest loopback. Server shutdown exit codes were zero."
+  },
+  "coverage": [
+    "Bounded BsonWriter with fixed backing storage, prefix, snapshots, append rollback, clear and reuse. BsonReader with owned bytes or synchronous callback, length check before buffer growth, rewinding memory, validated document copies and byte positions. Guard closing and reentry in callbacks; propagate errors and reject partial trailing data.",
+    "examples/bson_batches.xl packs five stock records into three bounded byte sequences. Test malformed, empty, too large, truncated and fragmented bytes, errors after a valid record, reset and lifetime of returned copies. Re-run CRUD, policy, bulk, change stream and transaction cases on isolated replica sets."
+  ],
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "mongodb",
+        "platform": "win_x64",
+        "backend_version": "MongoDB C Driver 2.5.10",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+          "xl.dll": "ce3267f6246bf366fa8302461ba61131eee0ee3d5661f8b3df06dba8e9dc8567",
+          "xlc.dll": "67c35664f95464f29b2c3185d783561805a2416a1fffd572b70c475a21cb8db1"
+        },
+        "manifest_sha256": "62242c33216d9053df2f925e4a229bcc8d2e950ca284c8c63e6c3904f6bdaf9f",
+        "native_sha256": {
+          "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+          "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+          "xlang_mongodb.dll": "652393013c9a61434138b316f1a5791d5b776b220286479b5a517fdd0d653885"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/bulk.xl": "d76bc2a7e47b79102bd72552629b2088e406646908b8f99ff5fe31fee10de8e3",
+          "src/cursor.xl": "ee59c55c2ac999f06a91e014901200e2ad38f2fdb6410417d73d048733c4c721",
+          "src/document.xl": "4073417d40f5484d5017f99a29502e4c634fa369fdb2e870cb5bf56ad8a3e6ce",
+          "src/gridfs.xl": "e02438ba1310c064f1e4a1da07d265dc8abd08b929c7a876f0a9ed8ee16cc2f3",
+          "src/mongodb.xl": "18cdad042a34671b4ccb018fe969b3b2ad99bc017159e38d33aa813be4c13ca7",
+          "src/policy.xl": "aa242c6a83ef3609f2d8a388f59be24d2749a8d1285bb5a516268782d98231e0",
+          "src/streams.xl": "80c99494cadbf8988db15ce692b4c73387267984b388ed4f872dad16c26fac20",
+          "examples/query.xl": "47a2902fd1bea78461d9a845e2d5e606b67fafb9bf2b8e9ca7ae25cadb15ae1c",
+          "test/integration.xl": "dac0def6c2b4325b2a8d511ead7a0712904f1fadd5ab0da13211b9b3862055a5",
+          "examples/aggregate.xl": "1a9dd7778cfaeaabc96d906ae60cf614426aa9f0c910347441043752f7e35930",
+          "test/crud.xl": "7cb4a74ec660fa8cab0cf6f2bd2be0275062d7286f8797170eb1175958b4b832",
+          "test/pool.xl": "e1e401ff376c68010f8365d5b818d12d7ea24b7e38baee40ca4a8697a2d604c4",
+          "test/cursors.xl": "133bcee31a945c7f1b4e3903132e9fc97a62813e4c6f02fda9c5e586bb425081",
+          "examples/bson.xl": "7e6bda0327f53a76f5f590e465e25bf8e7b20536a9e48a3114da8d2d8ecd77b1",
+          "test/bson.xl": "36a100e8c70703bd4e6ae489e016d68cc4b16741e411393a47ea814a332e3bf0",
+          "test/documents.xl": "e9cb1b56e2f79e31b5cfa0d722293add69f9b0d1d8289c0db047778986729147",
+          "test/gridfs.xl": "b8c0a260c5c370b05979c03039dccdd8a33093b56df1c18dbcbb0b0971d0108e",
+          "test/lifetime.xl": "60b897384340a7d05d4e2888b919113ee2402619355054e11ba17a95916e510d",
+          "examples/bulk_inventory.xl": "6f87a749f52925ca87f1397e95b6db97349a4bf9e1aacad2710049d17df48a57",
+          "test/bulk.xl": "bd8eaf315d27a4212bd43d4b116691e3a15eb4a14aafb7fd407e648cce4b518f",
+          "test/bulk_errors.xl": "f8c2011aa3116251f0160789bccd1e276b21909d6574919958f2fb4aac08f096",
+          "test/bulk_sessions.xl": "b0fb0513093af4a5e85ecfa0ce32d590c09acf5ee769d20de93acad56a4043e0",
+          "examples/replica_report.xl": "cf30144cbaa05310b38c4a0034ba37411fdca251f26033ca9734bb0a1391fe51",
+          "test/policy.xl": "8ab353d947007432f37d0916931457a79b0a2cce53c796f6284a10a1126e0c47",
+          "test/pool_policy.xl": "eeb5a9eea971dba43df488825db92527710e57a7b649186afe180a6100fc39ce",
+          "test/servers.xl": "a6fee63cc4ca73c575ef93f52b06cc0d0684a6e5dfdab1074f425cc2a24916f6",
+          "test/write_concern.xl": "8baec5b2d7010a7dc43810df56aa356b6dd8fc02154d2f79c37c8c30366fa0d7",
+          "examples/bson_batches.xl": "d0711b369d0bffb5a3c3c011942cec84354e3bba741b19dc2adfd53f6dbdfc9c",
+          "test/bson_streams.xl": "1b7725c025a109dc3384291b7dbe1816406c0ef17c102579d7d519ea028694c1",
+          "test/bson_stream_errors.xl": "8686201fa2b708b4634ea356b9b67988a372e5b9eca1e3fe18441f204f92b1e1",
+          "test/sessions.xl": "1ddf00a53669c44e03a2f92ae9f93b4a1315a18161e73c05932b3ef87909d03b",
+          "test/changes.xl": "b41be1a084e5c5b800922eaeec79d16c917496d85fee14e79c3fe07a58119d03"
+        },
+        "results": [
+          {
+            "case": "examples/query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/aggregate.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/crud.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pool.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/cursors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bson.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bson.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/documents.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/gridfs.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bulk_inventory.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk_sessions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/replica_report.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/policy.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pool_policy.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/servers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/write_concern.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bson_batches.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bson_streams.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bson_stream_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/sessions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/changes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mongodb_binding_abi.h": "63da7694dc24e43e31a530987c1d46b21a70f7b9ff750566b745332c3d6cec09"
+        }
+      },
+      "api": {
+        "platform": "win_x64",
+        "sdk_catalog_sha256": "04d88dcd601b3974f79d9861826f475a1e5df49b53e07a5055fd98dd07815f6f",
+        "catalog_function_names": 1121,
+        "bson_type_constants": 22,
+        "checked_signatures": 180,
+        "native_sha256": {
+          "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+          "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+          "xlang_mongodb.dll": "652393013c9a61434138b316f1a5791d5b776b220286479b5a517fdd0d653885"
+        }
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "mongodb",
+        "platform": "linux_x64",
+        "backend_version": "MongoDB C Driver 2.5.10",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "66a5f5c784419fc21b0df98814f879be8190d0d9ad54d4bc5f96b9effa1dd9a8",
+        "native_sha256": {
+          "libbson2.so.2": "45112784a87bbdf003d776a6829831f15bd3927679042d42fc0c4b25c8f489d5",
+          "libmongoc2.so.2": "4b466c46bb105b4bb6e60208093b49ab344ec4b89446fc2a8c39f7af8a6e5cbf",
+          "libxlang_mongodb.so": "49cd327503d151bf89c1a8ac11f250d218528e117f9e0c4e57dd39f9bd6cc7af"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/bulk.xl": "d76bc2a7e47b79102bd72552629b2088e406646908b8f99ff5fe31fee10de8e3",
+          "src/cursor.xl": "ee59c55c2ac999f06a91e014901200e2ad38f2fdb6410417d73d048733c4c721",
+          "src/document.xl": "4073417d40f5484d5017f99a29502e4c634fa369fdb2e870cb5bf56ad8a3e6ce",
+          "src/gridfs.xl": "e02438ba1310c064f1e4a1da07d265dc8abd08b929c7a876f0a9ed8ee16cc2f3",
+          "src/mongodb.xl": "18cdad042a34671b4ccb018fe969b3b2ad99bc017159e38d33aa813be4c13ca7",
+          "src/policy.xl": "aa242c6a83ef3609f2d8a388f59be24d2749a8d1285bb5a516268782d98231e0",
+          "src/streams.xl": "80c99494cadbf8988db15ce692b4c73387267984b388ed4f872dad16c26fac20",
+          "examples/query.xl": "47a2902fd1bea78461d9a845e2d5e606b67fafb9bf2b8e9ca7ae25cadb15ae1c",
+          "test/integration.xl": "dac0def6c2b4325b2a8d511ead7a0712904f1fadd5ab0da13211b9b3862055a5",
+          "examples/aggregate.xl": "1a9dd7778cfaeaabc96d906ae60cf614426aa9f0c910347441043752f7e35930",
+          "test/crud.xl": "7cb4a74ec660fa8cab0cf6f2bd2be0275062d7286f8797170eb1175958b4b832",
+          "test/pool.xl": "e1e401ff376c68010f8365d5b818d12d7ea24b7e38baee40ca4a8697a2d604c4",
+          "test/cursors.xl": "133bcee31a945c7f1b4e3903132e9fc97a62813e4c6f02fda9c5e586bb425081",
+          "examples/bson.xl": "7e6bda0327f53a76f5f590e465e25bf8e7b20536a9e48a3114da8d2d8ecd77b1",
+          "test/bson.xl": "36a100e8c70703bd4e6ae489e016d68cc4b16741e411393a47ea814a332e3bf0",
+          "test/documents.xl": "e9cb1b56e2f79e31b5cfa0d722293add69f9b0d1d8289c0db047778986729147",
+          "test/gridfs.xl": "b8c0a260c5c370b05979c03039dccdd8a33093b56df1c18dbcbb0b0971d0108e",
+          "test/lifetime.xl": "60b897384340a7d05d4e2888b919113ee2402619355054e11ba17a95916e510d",
+          "examples/bulk_inventory.xl": "6f87a749f52925ca87f1397e95b6db97349a4bf9e1aacad2710049d17df48a57",
+          "test/bulk.xl": "bd8eaf315d27a4212bd43d4b116691e3a15eb4a14aafb7fd407e648cce4b518f",
+          "test/bulk_errors.xl": "f8c2011aa3116251f0160789bccd1e276b21909d6574919958f2fb4aac08f096",
+          "test/bulk_sessions.xl": "b0fb0513093af4a5e85ecfa0ce32d590c09acf5ee769d20de93acad56a4043e0",
+          "examples/replica_report.xl": "cf30144cbaa05310b38c4a0034ba37411fdca251f26033ca9734bb0a1391fe51",
+          "test/policy.xl": "8ab353d947007432f37d0916931457a79b0a2cce53c796f6284a10a1126e0c47",
+          "test/pool_policy.xl": "eeb5a9eea971dba43df488825db92527710e57a7b649186afe180a6100fc39ce",
+          "test/servers.xl": "a6fee63cc4ca73c575ef93f52b06cc0d0684a6e5dfdab1074f425cc2a24916f6",
+          "test/write_concern.xl": "8baec5b2d7010a7dc43810df56aa356b6dd8fc02154d2f79c37c8c30366fa0d7",
+          "examples/bson_batches.xl": "d0711b369d0bffb5a3c3c011942cec84354e3bba741b19dc2adfd53f6dbdfc9c",
+          "test/bson_streams.xl": "1b7725c025a109dc3384291b7dbe1816406c0ef17c102579d7d519ea028694c1",
+          "test/bson_stream_errors.xl": "8686201fa2b708b4634ea356b9b67988a372e5b9eca1e3fe18441f204f92b1e1",
+          "test/sessions.xl": "1ddf00a53669c44e03a2f92ae9f93b4a1315a18161e73c05932b3ef87909d03b",
+          "test/changes.xl": "b41be1a084e5c5b800922eaeec79d16c917496d85fee14e79c3fe07a58119d03"
+        },
+        "results": [
+          {
+            "case": "examples/query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/aggregate.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/crud.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pool.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/cursors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bson.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bson.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/documents.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/gridfs.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bulk_inventory.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk_sessions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/replica_report.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/policy.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pool_policy.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/servers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/write_concern.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bson_batches.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bson_streams.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bson_stream_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/sessions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/changes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mongodb_binding_abi.h": "63da7694dc24e43e31a530987c1d46b21a70f7b9ff750566b745332c3d6cec09"
+        }
+      },
+      "api": {
+        "platform": "linux_x64",
+        "sdk_catalog_sha256": "e993232e7c96770ebe94a72e5333d689a4fd103a932d8cb6d66cd1bc9c858aa0",
+        "catalog_function_names": 1121,
+        "bson_type_constants": 22,
+        "checked_signatures": 180,
+        "native_sha256": {
+          "libbson2.so.2": "45112784a87bbdf003d776a6829831f15bd3927679042d42fc0c4b25c8f489d5",
+          "libmongoc2.so.2": "4b466c46bb105b4bb6e60208093b49ab344ec4b89446fc2a8c39f7af8a6e5cbf",
+          "libxlang_mongodb.so": "49cd327503d151bf89c1a8ac11f250d218528e117f9e0c4e57dd39f9bd6cc7af"
+        }
+      },
+      "nativeOwnership": {
+        "iterations": 20,
+        "ASan": true,
+        "UBSan": true,
+        "detectLeaks": true,
+        "newChecks": [
+          "Reader/writer allocation failures",
+          "Growing input buffer across 97-byte chunks",
+          "Fixed output rollback and memory copy lifetimes",
+          "Previous ownership and bulk tests retained"
+        ]
+      }
+    }
+  },
+  "howToReproduce": [
+    "See the preceding staging commands, lib/bindings/mongodb/README.md and the pinned driver build options. Run tools/check_native_extlib.py mongodb with XLANG_MONGODB_REPLICA_SET=1 on an isolated MongoDB 8.0+ replica set. Run tools/check_mongodb_api.py with each target SDK catalog and staged native package.",
+    "Build native/ownership_test.c as a separate shared object with -fsanitize=address,undefined, link a test executable compiled with XL_MONGO_TEST_MAIN and the same sanitizer flags. Run with ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 on Linux."
+  ],
+  "remaining": [
+    "Separate collection and database policy objects, legacy collection bulk, monitoring callbacks, custom GridFS IDs, direct file descriptor readers and JSON streams, complete error and allocator review. Tested on a single-member replica set. No multi-host selection, failover, sharding, TLS, authentication or actual hedged reads. No injection into the driver allocator."
+  ],
+  "streamImports": [
+    "bson_reader_destroy",
+    "bson_reader_new_from_data",
+    "bson_reader_new_from_handle",
+    "bson_reader_read",
+    "bson_reader_reset",
+    "bson_reader_tell",
+    "bson_writer_begin",
+    "bson_writer_destroy",
+    "bson_writer_end",
+    "bson_writer_get_length",
+    "bson_writer_new",
+    "bson_writer_rollback"
+  ],
+  "clientBulkWriteImports": [
+    "mongoc_bulkwrite_append_deletemany",
+    "mongoc_bulkwrite_append_deleteone",
+    "mongoc_bulkwrite_append_insertone",
+    "mongoc_bulkwrite_append_replaceone",
+    "mongoc_bulkwrite_append_updatemany",
+    "mongoc_bulkwrite_append_updateone",
+    "mongoc_bulkwrite_check_acknowledged",
+    "mongoc_bulkwrite_deletemanyopts_destroy",
+    "mongoc_bulkwrite_deletemanyopts_new",
+    "mongoc_bulkwrite_deletemanyopts_set_collation",
+    "mongoc_bulkwrite_deletemanyopts_set_hint",
+    "mongoc_bulkwrite_deleteoneopts_destroy",
+    "mongoc_bulkwrite_deleteoneopts_new",
+    "mongoc_bulkwrite_deleteoneopts_set_collation",
+    "mongoc_bulkwrite_deleteoneopts_set_hint",
+    "mongoc_bulkwrite_destroy",
+    "mongoc_bulkwrite_execute",
+    "mongoc_bulkwrite_insertoneopts_destroy",
+    "mongoc_bulkwrite_insertoneopts_new",
+    "mongoc_bulkwrite_new",
+    "mongoc_bulkwrite_replaceoneopts_destroy",
+    "mongoc_bulkwrite_replaceoneopts_new",
+    "mongoc_bulkwrite_replaceoneopts_set_collation",
+    "mongoc_bulkwrite_replaceoneopts_set_hint",
+    "mongoc_bulkwrite_replaceoneopts_set_sort",
+    "mongoc_bulkwrite_replaceoneopts_set_upsert",
+    "mongoc_bulkwrite_serverid",
+    "mongoc_bulkwrite_set_client",
+    "mongoc_bulkwrite_set_session",
+    "mongoc_bulkwrite_updatemanyopts_destroy",
+    "mongoc_bulkwrite_updatemanyopts_new",
+    "mongoc_bulkwrite_updatemanyopts_set_arrayfilters",
+    "mongoc_bulkwrite_updatemanyopts_set_collation",
+    "mongoc_bulkwrite_updatemanyopts_set_hint",
+    "mongoc_bulkwrite_updatemanyopts_set_upsert",
+    "mongoc_bulkwrite_updateoneopts_destroy",
+    "mongoc_bulkwrite_updateoneopts_new",
+    "mongoc_bulkwrite_updateoneopts_set_arrayfilters",
+    "mongoc_bulkwrite_updateoneopts_set_collation",
+    "mongoc_bulkwrite_updateoneopts_set_hint",
+    "mongoc_bulkwrite_updateoneopts_set_sort",
+    "mongoc_bulkwrite_updateoneopts_set_upsert",
+    "mongoc_bulkwriteexception_destroy",
+    "mongoc_bulkwriteexception_error",
+    "mongoc_bulkwriteexception_errorreply",
+    "mongoc_bulkwriteexception_writeconcernerrors",
+    "mongoc_bulkwriteexception_writeerrors",
+    "mongoc_bulkwriteopts_destroy",
+    "mongoc_bulkwriteopts_new",
+    "mongoc_bulkwriteopts_set_bypassdocumentvalidation",
+    "mongoc_bulkwriteopts_set_comment",
+    "mongoc_bulkwriteopts_set_extra",
+    "mongoc_bulkwriteopts_set_let",
+    "mongoc_bulkwriteopts_set_ordered",
+    "mongoc_bulkwriteopts_set_serverid",
+    "mongoc_bulkwriteopts_set_verboseresults",
+    "mongoc_bulkwriteopts_set_writeconcern",
+    "mongoc_bulkwriteresult_deletedcount",
+    "mongoc_bulkwriteresult_deleteresults",
+    "mongoc_bulkwriteresult_destroy",
+    "mongoc_bulkwriteresult_insertedcount",
+    "mongoc_bulkwriteresult_insertresults",
+    "mongoc_bulkwriteresult_matchedcount",
+    "mongoc_bulkwriteresult_modifiedcount",
+    "mongoc_bulkwriteresult_serverid",
+    "mongoc_bulkwriteresult_updateresults",
+    "mongoc_bulkwriteresult_upsertedcount",
+    "mongoc_client_bulkwrite_new"
+  ],
+  "policyAndServerImports": [
+    "mongoc_client_get_read_concern",
+    "mongoc_client_get_read_prefs",
+    "mongoc_client_get_server_description",
+    "mongoc_client_get_server_descriptions",
+    "mongoc_client_get_write_concern",
+    "mongoc_client_select_server",
+    "mongoc_client_set_read_concern",
+    "mongoc_client_set_read_prefs",
+    "mongoc_client_set_write_concern",
+    "mongoc_read_concern_append",
+    "mongoc_read_concern_copy",
+    "mongoc_read_concern_destroy",
+    "mongoc_read_concern_get_level",
+    "mongoc_read_concern_is_default",
+    "mongoc_read_concern_new",
+    "mongoc_read_concern_set_level",
+    "mongoc_read_prefs_add_tag",
+    "mongoc_read_prefs_copy",
+    "mongoc_read_prefs_destroy",
+    "mongoc_read_prefs_get_hedge",
+    "mongoc_read_prefs_get_max_staleness_seconds",
+    "mongoc_read_prefs_get_mode",
+    "mongoc_read_prefs_get_tags",
+    "mongoc_read_prefs_is_valid",
+    "mongoc_read_prefs_new",
+    "mongoc_read_prefs_set_hedge",
+    "mongoc_read_prefs_set_max_staleness_seconds",
+    "mongoc_read_prefs_set_mode",
+    "mongoc_read_prefs_set_tags",
+    "mongoc_server_description_compressor_id",
+    "mongoc_server_description_destroy",
+    "mongoc_server_description_hello_response",
+    "mongoc_server_description_host",
+    "mongoc_server_description_id",
+    "mongoc_server_description_last_update_time",
+    "mongoc_server_description_new_copy",
+    "mongoc_server_description_round_trip_time",
+    "mongoc_server_description_type",
+    "mongoc_server_descriptions_destroy_all",
+    "mongoc_write_concern_append",
+    "mongoc_write_concern_copy",
+    "mongoc_write_concern_destroy",
+    "mongoc_write_concern_get_journal",
+    "mongoc_write_concern_get_w",
+    "mongoc_write_concern_get_wmajority",
+    "mongoc_write_concern_get_wtag",
+    "mongoc_write_concern_get_wtimeout",
+    "mongoc_write_concern_get_wtimeout_int64",
+    "mongoc_write_concern_is_acknowledged",
+    "mongoc_write_concern_is_default",
+    "mongoc_write_concern_is_valid",
+    "mongoc_write_concern_journal_is_set",
+    "mongoc_write_concern_new",
+    "mongoc_write_concern_set_journal",
+    "mongoc_write_concern_set_w",
+    "mongoc_write_concern_set_wmajority",
+    "mongoc_write_concern_set_wtag",
+    "mongoc_write_concern_set_wtimeout",
+    "mongoc_write_concern_set_wtimeout_int64"
+  ],
+  "policyConstants": {
+    "MONGOC_READ_PRIMARY": "1",
+    "MONGOC_READ_SECONDARY": "2",
+    "MONGOC_READ_PRIMARY_PREFERRED": "5",
+    "MONGOC_READ_SECONDARY_PREFERRED": "6",
+    "MONGOC_READ_NEAREST": "10",
+    "MONGOC_NO_MAX_STALENESS": "-1",
+    "MONGOC_SMALLEST_MAX_STALENESS_SECONDS": "90",
+    "MONGOC_WRITE_CONCERN_W_UNACKNOWLEDGED": "0",
+    "MONGOC_WRITE_CONCERN_W_DEFAULT": "-2",
+    "MONGOC_WRITE_CONCERN_W_MAJORITY": "-3",
+    "MONGOC_WRITE_CONCERN_W_TAG": "-4"
+  },
+  "direct": [
+    "bson_append_bool",
+    "bson_append_code",
+    "bson_append_code_with_scope",
+    "bson_append_date_time",
+    "bson_append_document",
+    "bson_append_double",
+    "bson_append_int32",
+    "bson_append_int64",
+    "bson_append_maxkey",
+    "bson_append_minkey",
+    "bson_append_null",
+    "bson_append_regex",
+    "bson_append_timestamp",
+    "bson_append_undefined",
+    "bson_concat",
+    "bson_count_keys",
+    "bson_destroy",
+    "bson_equal",
+    "bson_has_field",
+    "bson_iter_bool",
+    "bson_iter_date_time",
+    "bson_iter_double",
+    "bson_iter_int32",
+    "bson_iter_int64",
+    "bson_iter_key",
+    "bson_iter_next",
+    "bson_iter_timestamp",
+    "bson_new",
+    "bson_reinit"
+  ],
+  "bridge": [
+    "xl_bson_append_array",
+    "xl_bson_append_binary",
+    "xl_bson_append_dbpointer",
+    "xl_bson_append_decimal",
+    "xl_bson_append_field",
+    "xl_bson_append_oid",
+    "xl_bson_append_symbol",
+    "xl_bson_append_utf8",
+    "xl_bson_binary",
+    "xl_bson_code",
+    "xl_bson_collection",
+    "xl_bson_decimal",
+    "xl_bson_decode",
+    "xl_bson_fields",
+    "xl_bson_fields_destroy",
+    "xl_bson_input_copy",
+    "xl_bson_json",
+    "xl_bson_nested",
+    "xl_bson_oid",
+    "xl_bson_parse",
+    "xl_bson_reader_close",
+    "xl_bson_reader_next",
+    "xl_bson_reader_open",
+    "xl_bson_reader_reset",
+    "xl_bson_reader_tell",
+    "xl_bson_reference",
+    "xl_bson_regex",
+    "xl_bson_regex_options",
+    "xl_bson_subtype",
+    "xl_bson_symbol",
+    "xl_bson_text",
+    "xl_bson_type",
+    "xl_bson_wire",
+    "xl_bson_writer_append",
+    "xl_bson_writer_close",
+    "xl_bson_writer_length",
+    "xl_bson_writer_open",
+    "xl_bson_writer_reset",
+    "xl_bson_writer_view",
+    "xl_grid_abort",
+    "xl_grid_bucket",
+    "xl_grid_bucket_close",
+    "xl_grid_buffer",
+    "xl_grid_client",
+    "xl_grid_close",
+    "xl_grid_delete",
+    "xl_grid_download",
+    "xl_grid_find",
+    "xl_grid_finish",
+    "xl_grid_owner",
+    "xl_grid_read",
+    "xl_grid_upload",
+    "xl_grid_write",
+    "xl_mongo_abort",
+    "xl_mongo_aggregate",
+    "xl_mongo_begin",
+    "xl_mongo_bulk_append",
+    "xl_mongo_bulk_bind",
+    "xl_mongo_bulk_close",
+    "xl_mongo_bulk_document",
+    "xl_mongo_bulk_execute",
+    "xl_mongo_bulk_message",
+    "xl_mongo_bulk_new",
+    "xl_mongo_bulk_number",
+    "xl_mongo_close",
+    "xl_mongo_command_opts",
+    "xl_mongo_commit",
+    "xl_mongo_count",
+    "xl_mongo_cursor_close",
+    "xl_mongo_cursor_id",
+    "xl_mongo_cursor_owner",
+    "xl_mongo_delete_many",
+    "xl_mongo_delete_one",
+    "xl_mongo_error_code",
+    "xl_mongo_error_document",
+    "xl_mongo_error_domain",
+    "xl_mongo_estimate",
+    "xl_mongo_exhausted",
+    "xl_mongo_find",
+    "xl_mongo_free",
+    "xl_mongo_in_transaction",
+    "xl_mongo_insert_document",
+    "xl_mongo_insert_many",
+    "xl_mongo_insert_opts",
+    "xl_mongo_message",
+    "xl_mongo_next",
+    "xl_mongo_open",
+    "xl_mongo_policy_acknowledged",
+    "xl_mongo_policy_add_tag",
+    "xl_mongo_policy_append",
+    "xl_mongo_policy_apply",
+    "xl_mongo_policy_clear_tags",
+    "xl_mongo_policy_default_read",
+    "xl_mongo_policy_default_write",
+    "xl_mongo_policy_destroy",
+    "xl_mongo_policy_hedge",
+    "xl_mongo_policy_journal",
+    "xl_mongo_policy_level",
+    "xl_mongo_policy_majority",
+    "xl_mongo_policy_mode",
+    "xl_mongo_policy_new",
+    "xl_mongo_policy_reset_write",
+    "xl_mongo_policy_set_hedge",
+    "xl_mongo_policy_set_journal",
+    "xl_mongo_policy_set_level",
+    "xl_mongo_policy_set_majority",
+    "xl_mongo_policy_set_mode",
+    "xl_mongo_policy_set_staleness",
+    "xl_mongo_policy_set_timeout",
+    "xl_mongo_policy_set_w",
+    "xl_mongo_policy_set_write_tag",
+    "xl_mongo_policy_staleness",
+    "xl_mongo_policy_tags",
+    "xl_mongo_policy_timeout",
+    "xl_mongo_policy_timeout32",
+    "xl_mongo_policy_valid",
+    "xl_mongo_policy_w",
+    "xl_mongo_policy_write_tag",
+    "xl_mongo_pool_close",
+    "xl_mongo_pool_error",
+    "xl_mongo_pool_max_size",
+    "xl_mongo_pool_open",
+    "xl_mongo_query",
+    "xl_mongo_query_document",
+    "xl_mongo_read_into",
+    "xl_mongo_ready",
+    "xl_mongo_replace_one",
+    "xl_mongo_resume_token",
+    "xl_mongo_server_address",
+    "xl_mongo_server_by_id",
+    "xl_mongo_server_compressor",
+    "xl_mongo_server_destroy",
+    "xl_mongo_server_family",
+    "xl_mongo_server_hello",
+    "xl_mongo_server_host",
+    "xl_mongo_server_id",
+    "xl_mongo_server_port",
+    "xl_mongo_server_rtt",
+    "xl_mongo_server_select",
+    "xl_mongo_server_type",
+    "xl_mongo_server_update",
+    "xl_mongo_servers",
+    "xl_mongo_servers_copy",
+    "xl_mongo_servers_count",
+    "xl_mongo_servers_destroy",
+    "xl_mongo_session",
+    "xl_mongo_session_id",
+    "xl_mongo_try_pop",
+    "xl_mongo_update_many",
+    "xl_mongo_update_one",
+    "xl_mongo_watch"
+  ],
+  "notes": [
+    "The Linux guest and Windows loopback guest use separate transient databases. Callback streams are synchronous. Internal libbson allocations use the pinned driver allocator, so the fault injection covers bridge allocations only."
+  ]
+}

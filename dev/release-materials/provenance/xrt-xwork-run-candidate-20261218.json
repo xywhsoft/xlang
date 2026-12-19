@@ -1,0 +1,403 @@
+{
+  "date": "2026-12-18",
+  "product": "xwork",
+  "candidateOnly": true,
+  "upstream": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "evidenceRoot": "build/xrt25",
+  "runtimePublished": false,
+  "zeroBridgeCostVerified": false,
+  "scope": "Windows x86-64, isolated source and staged packages. The 133 snapshot is the full suite. The later snapshots run only their added contracts and examples. The compiler, generated packages and old receipts are separate from the delivery index.",
+  "linkage": "verify = source. native = auto, dynamic and static. Native binding control at 133 has two JIT modes and one standalone mode. Every standalone image ran five more times after checking its input report and SHA-256. Every shared variant ran twice before physical unload.",
+  "measurements": "Median XRT allocation counts per full scenario from five C/xlang pairs with 100 warm iterations. Provider requests and bytes are separate allocator measurements. Concurrent compilation and VM load preclude timing claims.",
+  "windows": {
+    "133": {
+      "packageTreeSha256": "298aafc6a6ae1910cb5763a8353b7df3a48956aaa843a6cd51568a8dcda98b1d",
+      "sourceSha256": "a15a70342b85db4b95396974f87bf65511de22bfbaa26db806485a97d59cb5a9",
+      "checkerSha256": "65893706418eb9f72c7d2d8667d01d3b09642d5dec51e02f4c7e2e798ea8f6b5",
+      "examples": 47,
+      "evidence": {
+        "verify133/src0/report.json": "6c9f7ade90e77a0e77a254f551d93000c82bb780ac18b8ba0a8803da7bdea287",
+        "verify133/src1/report.json": "1ff167ab87666bf5b56c61caf92ba536d4267bae174477189b61ecd72b6776b9",
+        "native133/pkg0/report.json": "2569cd34e005a7015f56fce7bade7efa579e68e3d1ab6c18012e3dba77a5a637",
+        "native133/pkg1/report.json": "28178477aa27ba681fda9fa8bdbdcdf0d56d33b387456e65db11de06db0a53f0",
+        "native133/pkg2/report.json": "9fa5be33db615ccda1b3fbac543f376304e49174caa23477bde3af480daa12fc",
+        "native133/pkg3/report.json": "a54bedf52dc19cf77903b8bdeb82113d87e7992ecca3461ad0e2fa9e8ef505af",
+        "repeats133.json": "184e64182e093f26376a3da6621917e643d564242051172cf4680d635f709a77",
+        "native133/shared/batch_limits/report.json": "b753f0e522a9688966ef9ee4cfeb35c070fcffbc69fb304bfb7347328c674ca2",
+        "native133/shared/batch_parallel/report.json": "68f149bf40d141f7ad69a5435ee48236a69048c7ba9669d3ec0a76cbdb6fe5dc",
+        "native133/shared/batch_response/report.json": "e3c61c388a85358d78ba295f1f3683bf2f531c522a113a08f50b30c4e1cb7810",
+        "native133/shared/batch_schedule/report.json": "c0b36840a67d1fe54666525acf031bb7b91a9384bcaaca87429d75bf82df152a",
+        "native133/shared/recovery_busy/report.json": "95fb6907988e0ab9c036b271a93ef1b22efd0b088b0239283952665ee9906e95",
+        "native133/shared/recovery_calls/report.json": "903e5b0a72ef318ea8c037a97c376ad7ff78410b2b85dff6aa02be9e5e4b9ca1",
+        "native133/shared/recovery_generation/report.json": "d5a8a24a915bde8fa1ffdb7f15ba822db147336ffbe027e69bc02fe34035c287",
+        "native133/shared/subagent_catalog/report.json": "62023ab217c7199e6acc22d8a29b602e76eff79be1f88d9e904f9c3c4d3f835d",
+        "native133/shared/subagent_legacy_contract/report.json": "e01bee49809191fee3eb155a725846ac7272974646b75a7e4f7fe9bfafba69dd",
+        "native133/shared/subagent_reject/report.json": "af9fb05c6607acc656b503495ad0fc84439891d0c3a042b0b236b79ccbb306d8",
+        "native133/shared/subagent_roster_contract/report.json": "d6f3f68fe06c4a4aff273d797f9c375c85651c86af528eaf0f2574d3c43eef52",
+        "alloc133/report.json": "e538d81c2e1d1c29b0864e82b4aec9b808761844e2dd8489afaadb92835c4bfe",
+        "new/bench133-static/batch/report.json": "db8b52a3d04227d5c09b38447e288af1b163695f12211eb81ac0dd89e73d537e",
+        "new/bench133-dynamic/batch/report.json": "cce99554317955fd1c410edcb07e0beb7306bfd96ea1c4530ca91950fe4ad5b7",
+        "new/bench133-static/subagents/report.json": "1896f83bbdb77de88404d05189267e15f0859fa2da3f38957f27bc5006b8cfd8",
+        "new/bench133-dynamic/subagents/report.json": "016d8ab31ed312fe13edb59d2f15b606242ca21a1dcec23c1dec899e0a1f9848",
+        "new/bench133-static/recovery/report.json": "dec68d28b07e3bb7077d71b4209fdd4f08fde0ad3b87ba441c26f2600f00ac30",
+        "new/bench133-dynamic/recovery/report.json": "6e3c8abe108f2e2a99fb1312d1c08e85b4f93afba1dd55e3fd86a7ed0fccbee9"
+      },
+      "verify": {
+        "cases": 91,
+        "jit": 91,
+        "standalone": 91
+      },
+      "native": {
+        "cases": 92,
+        "jit": 275,
+        "standalone": 274
+      },
+      "standaloneExtraRuns": 1825,
+      "sharedContractsBothLinkages": [
+        "batch_limits",
+        "batch_parallel",
+        "batch_response",
+        "batch_schedule",
+        "recovery_busy",
+        "recovery_calls",
+        "recovery_generation",
+        "subagent_catalog",
+        "subagent_legacy_contract",
+        "subagent_reject",
+        "subagent_roster_contract"
+      ],
+      "compilerSha256": "16992afa67a559b5b30468126e7f945f5015b554a0610afa21bf844bda3935f7",
+      "providerAllocationCheck": {
+        "scenarios": 31,
+        "iterations": 161,
+        "matchedAndNoOutstanding": true
+      },
+      "measurements": {
+        "batch": {
+          "provider": {
+            "requests": 123,
+            "bytes": 83438,
+            "live": 0
+          },
+          "static": {
+            "cold": {
+              "c": 68.0,
+              "xlang": 106.0
+            },
+            "warm": {
+              "c": 68.0,
+              "xlang": 106.0
+            }
+          },
+          "dynamic": {
+            "cold": {
+              "c": 68.0,
+              "xlang": 106.0
+            },
+            "warm": {
+              "c": 68.0,
+              "xlang": 106.0
+            }
+          }
+        },
+        "subagents": {
+          "provider": {
+            "requests": 28,
+            "bytes": 68969,
+            "live": 0
+          },
+          "static": {
+            "cold": {
+              "c": 12.0,
+              "xlang": 47.0
+            },
+            "warm": {
+              "c": 12.0,
+              "xlang": 47.0
+            }
+          },
+          "dynamic": {
+            "cold": {
+              "c": 12.0,
+              "xlang": 47.0
+            },
+            "warm": {
+              "c": 12.0,
+              "xlang": 47.0
+            }
+          }
+        },
+        "recovery": {
+          "provider": {
+            "requests": 19,
+            "bytes": 67374,
+            "live": 0
+          },
+          "static": {
+            "cold": {
+              "c": 12.0,
+              "xlang": 47.0
+            },
+            "warm": {
+              "c": 12.0,
+              "xlang": 47.0
+            }
+          },
+          "dynamic": {
+            "cold": {
+              "c": 12.0,
+              "xlang": 47.0
+            },
+            "warm": {
+              "c": 12.0,
+              "xlang": 47.0
+            }
+          }
+        }
+      }
+    },
+    "145": {
+      "packageTreeSha256": "11ceed8b9fab7fd6be015228f4ddb64e83bc79ef30881e24d5a82b7be38d62e9",
+      "sourceSha256": "a47aca1f239b261edd076c4985df222d09c831e2e56b71d0e0ee578cad6ce626",
+      "checkerSha256": "ca480a087517acb93c700da13526301a434ffcd852924a0221f84bf72b20794c",
+      "examples": 51,
+      "evidence": {
+        "verify145/src0/report.json": "755135fe4714c1056dc7e0f29b97030abdca5c196f1ac7fe859920af486fc419",
+        "verify145/src1/report.json": "15bc862fd0e59e32cfaa237c52ccf7629f8c9e9879d869143a83afac20ba9dd9",
+        "native145/pkg0/report.json": "7fd7fedbde3febd9dbbe6e85af5df2941f6d785fa07172cafa16d811a86bb308",
+        "native145/pkg1/report.json": "476cecf92bd67e84bd991b7f8092a0d7921ac15510a6ad938c83ffadfd1c516d",
+        "repeats145.json": "a69805ab1e838e44bbe8ae6bdc4037cdda4a8a5420484299c6a8e64eda9edb67",
+        "native145/shared/resume_preflight/report.json": "2944f4af1a8b56bedff1b3896e887223a1c2d02ba208b54040a4cf1169e3bc98",
+        "native145/shared/resume_verify/report.json": "543f7fee4a09ccdb6cc2a84b6690696f69808125acf37ad784f69a4cc25d3765",
+        "native145/shared/run_child_limits/report.json": "c4c74159790d5bbcb2e4cf048e0dd27a6a041c4aa6488cf8506e07e9ec1314fa",
+        "native145/shared/run_lifetime/report.json": "07bbdf456cad51afd9d849a54da69ab268e800cb68440b414f7d95259a558930",
+        "alloc145/report.json": "a0c79a08b6b1e9fb6b7fac9fe3b89e44381566a80610d2eeb8ea14d45b16a6fc",
+        "w145/bench145-static/run/report.json": "edc4b5cdc5eb98c1ca02cb806ac0f2ab7ab7534a6a7567ac7f8fef9cb0475bec",
+        "w145/bench145-dynamic/run/report.json": "f5c1c5cb6b02b4f34f97f31abc8cb6fd2f050abad8cc3874d8c11573845bcc03",
+        "w145/bench145-static/resume-turn/report.json": "8f0e30df3c42000a041dd4653388e1e395aabb8a28b12de5af27d2c15890b0ee",
+        "w145/bench145-dynamic/resume-turn/report.json": "f7d9a2f0a6bae5a012e928a94f9e9a1c5341c51580efbff20cde9e32c477249d"
+      },
+      "verify": {
+        "cases": 8,
+        "jit": 8,
+        "standalone": 8
+      },
+      "native": {
+        "cases": 8,
+        "jit": 24,
+        "standalone": 24
+      },
+      "standaloneExtraRuns": 160,
+      "sharedContractsBothLinkages": [
+        "resume_preflight",
+        "resume_verify",
+        "run_child_limits",
+        "run_lifetime"
+      ],
+      "compilerSha256": "16992afa67a559b5b30468126e7f945f5015b554a0610afa21bf844bda3935f7",
+      "providerAllocationCheck": {
+        "scenarios": 33,
+        "iterations": 161,
+        "matchedAndNoOutstanding": true
+      },
+      "measurements": {
+        "run": {
+          "provider": {
+            "requests": 23,
+            "bytes": 70839,
+            "live": 0
+          },
+          "static": {
+            "cold": {
+              "c": 12.0,
+              "xlang": 48.0
+            },
+            "warm": {
+              "c": 12.0,
+              "xlang": 48.0
+            }
+          },
+          "dynamic": {
+            "cold": {
+              "c": 12.0,
+              "xlang": 48.0
+            },
+            "warm": {
+              "c": 12.0,
+              "xlang": 48.0
+            }
+          }
+        },
+        "resume-turn": {
+          "provider": {
+            "requests": 25,
+            "bytes": 70912,
+            "live": 0
+          },
+          "static": {
+            "cold": {
+              "c": 12.0,
+              "xlang": 51.0
+            },
+            "warm": {
+              "c": 12.0,
+              "xlang": 51.0
+            }
+          },
+          "dynamic": {
+            "cold": {
+              "c": 12.0,
+              "xlang": 51.0
+            },
+            "warm": {
+              "c": 12.0,
+              "xlang": 51.0
+            }
+          }
+        }
+      }
+    },
+    "152": {
+      "packageTreeSha256": "a6fbac5dbb6579cad2ea934a0e7c3360dda70192d9d60202db7b9964492a046a",
+      "sourceSha256": "3c1a09e152dfdff60f54d5f09c1c273c2c86a02221d2258ef9875a6e57566a1e",
+      "checkerSha256": "2b35b866576e827f3e6fa03b589b8fac5224a0184dba4c66550074f421723d76",
+      "examples": 53,
+      "evidence": {
+        "verify152b/src0/report.json": "d54754a0b52bb9b6a595a5770d75da617ceecfe7408059093db80d71e20707e6",
+        "verify152b/src1/report.json": "9f1e62a5efb5321c68056a356c74bfeeb3147b601cab8d4014ab66cfb66a0ed8",
+        "native152b/pkg0/report.json": "f8dc3b8d502b01ad60687c0c0dab62583387841c89424a54b5dfb7f959d084f6",
+        "native152b/pkg1/report.json": "fb93abc118721205952c68180921547bc8232ac9d8bf0430b96c3b0f36c8b17c",
+        "repeats152b.json": "902d6b49eb63e80cdea0cdc827e1e8dc63a4503b6a8812112969fa180575a89a",
+        "native152b/shared/artifact_chunks/report.json": "758021045f96352a8e2fd3517d58e28fb5b7ba3df79d1abdd32f71be4dd0e04d",
+        "native152b/shared/artifact_missing/report.json": "6966185f693007c7865e505ce80c207feec8698222644ef753361d0453960fe1",
+        "native152b/shared/notice_lifetime/report.json": "24dc0fcccbb218eb7043b9555fb759f06fe62cc1ff04996dcc3b1caf9bf9ee15",
+        "alloc152b/report.json": "8248cd8238c99f4295d57caa31d4f69a82324d1ea0125ed7759185d3a1ba00dc",
+        "w152b/bench152b-static/notices/report.json": "3eca19f5ce8294fea99b0ddba79f0276855f69e41824d15d66084a745a94ca29",
+        "w152b/bench152b-dynamic/notices/report.json": "c5bd77f20667ea868bde580f5040328f5414fe422fe21ede8f953ee21ab7c2cb",
+        "w152b/bench152b-static/artifact-miss/report.json": "cfa5c295077e69bd5c394eceb90c5870988403ad2de35c57ad0fedcf68147e09",
+        "w152b/bench152b-dynamic/artifact-miss/report.json": "b376578d9b78ec67191888fb92917421689b51bb2c60707e0b57801c5db0c5f6"
+      },
+      "verify": {
+        "cases": 5,
+        "jit": 5,
+        "standalone": 5
+      },
+      "native": {
+        "cases": 5,
+        "jit": 15,
+        "standalone": 15
+      },
+      "standaloneExtraRuns": 100,
+      "sharedContractsBothLinkages": [
+        "artifact_chunks",
+        "artifact_missing",
+        "notice_lifetime"
+      ],
+      "compilerSha256": "16992afa67a559b5b30468126e7f945f5015b554a0610afa21bf844bda3935f7",
+      "providerAllocationCheck": {
+        "scenarios": 35,
+        "iterations": 161,
+        "matchedAndNoOutstanding": true
+      },
+      "measurements": {
+        "notices": {
+          "provider": {
+            "requests": 27,
+            "bytes": 71757,
+            "live": 0
+          },
+          "static": {
+            "cold": {
+              "c": 14.0,
+              "xlang": 50.0
+            },
+            "warm": {
+              "c": 14.0,
+              "xlang": 50.0
+            }
+          },
+          "dynamic": {
+            "cold": {
+              "c": 14.0,
+              "xlang": 50.0
+            },
+            "warm": {
+              "c": 14.0,
+              "xlang": 50.0
+            }
+          }
+        },
+        "artifact-miss": {
+          "provider": {
+            "requests": 4,
+            "bytes": 65904,
+            "live": 0
+          },
+          "static": {
+            "cold": {
+              "c": 3.0,
+              "xlang": 14.0
+            },
+            "warm": {
+              "c": 3.0,
+              "xlang": 14.0
+            }
+          },
+          "dynamic": {
+            "cold": {
+              "c": 3.0,
+              "xlang": 14.0
+            },
+            "warm": {
+              "c": 3.0,
+              "xlang": 14.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "linux133": {
+    "sourceJit": 23,
+    "sourceStandalone": 23,
+    "cases": [
+      "batch_keep",
+      "batch_limits",
+      "batch_order",
+      "batch_parallel",
+      "batch_resource",
+      "batch_response",
+      "batch_schedule",
+      "recovery_busy",
+      "recovery_calls",
+      "recovery_generation",
+      "recovery_pending",
+      "recovery_refresh",
+      "recovery_unknown",
+      "subagent_catalog",
+      "subagent_defaults",
+      "subagent_legacy",
+      "subagent_legacy_contract",
+      "subagent_reject",
+      "subagent_roster",
+      "subagent_roster_contract",
+      "subagent_skills",
+      "subagent_snapshot",
+      "tool_batch"
+    ],
+    "evidence": {
+      "retest133/image.py": "72e7c64ad94972fb4339077feef6bdaa92ec92e444dacc626f85c8f61c8a83fd",
+      "retest133/boot.py": "34d5c1299b7825db77bcc1f1fa74e50999c2294cdf1ee76460d47eed0bbc2c24",
+      "retest133/qualify.py": "e38302f397ce2d4160b987dc9d662fa75e4adeb068e8889564678439eb1a5bfd",
+      "retest133/vm.log": "b8ad45e3f7cc95be043b8321046ccff887dd97f0c140aca0592e5c6334f98e30",
+      "retest133/boot.gz": "cad2ede5b7975aef06134dbb58cd64c64224e178eb667d6884610b380060bd79"
+    }
+  },
+  "linuxScope": "Offline Debian x86-64 via QEMU TCG with loopback only. The new 23 source tests and examples passed JIT and standalone execution. No Linux native-package, shared-unload or performance claim.",
+  "openItems": [
+    "Runtime tool registration required for positive policy and unregister paths",
+    "Successful child run, forced compaction, extension policy callback",
+    "Remaining public declarations and full callback shapes",
+    "Platform delivery, legacy migration and bridge allocation differences"
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "schema": 1,
+  "date": "2026-12-18",
+  "package": "imgui",
+  "version": "2.2.0",
+  "status": "candidate",
+  "previousCandidate": "extlib-api-parity-imgui-bindings-20261215.json",
+  "baseRevision": "99bd42f85889d2bff811765d41b17e845941068a",
+  "linuxBuildInputsSha256NormalizedLF": {
+    "lib/bindings/imgui/README.md": "b166dbe803a39f339225b62aba5efabef2b9799ab0718c327ec3b3937403c040",
+    "lib/bindings/imgui/examples/desktop.xl": "e3f35a11d4fee87fdd024e6be5d127bdc412a6126a69f30c037f89bfb6a53f36",
+    "lib/bindings/imgui/examples/frame.xl": "25abb405060c87e4092e42d0177d79bfc21cfd00dde11c755f600cfa7967e111",
+    "lib/bindings/imgui/examples/widgets.xl": "fa4735daa4e1b92e01efc427a4207222e40292e620be7fc0527b283bc261394b",
+    "lib/bindings/imgui/include/imgui_widgets.h": "5a65ba83eaabc14e6862f878da97aa57508dc59a9ff7e1c2786b5144256c2d50",
+    "lib/bindings/imgui/native/desktop.xl.in": "55204d627e1fcbced6a7e2d0f917645631e2fa1448d13197c009e93324148ece",
+    "lib/bindings/imgui/native/imgui_binding.cpp": "7d9dfba581d75272b286d6d14c2fa1b2fd63c80b29a46da6fd4bc714e56110d8",
+    "lib/bindings/imgui/native/imgui_desktop.cpp": "f26f4feeca8fca88501cce88ed917237ee7af611a489cb844dc08262a4a2ccaf",
+    "lib/bindings/imgui/src/imgui.xl": "8a5d7eda962d4cb1fe888bb8b8babb331c0a936ae80c169050649107ac32e134",
+    "lib/bindings/imgui/test/abi.xl": "534603f156b6b535ceddb692f47129f233bfb92909d50317eaddf420287f0528",
+    "lib/bindings/imgui/test/desktop.xl": "341efcf275df21a91ed323ba4ae22c40fd87ec0464179c8d0eb1750df65bb410",
+    "lib/bindings/imgui/test/draw.xl": "485dfb52c40ca386a313e2aa70f7f9f4c3924d233605921e9979a3f238edcb26",
+    "lib/bindings/imgui/test/input.xl": "cb75b222dae6bfcb4e3fae31fe7b3340a5ddcea804306c2811444c89a61feaad",
+    "lib/bindings/imgui/test/integration.xl": "11995998f65c32ae94e1c279741a41a7242327d73a909628f987c5cdeea84b6d",
+    "lib/bindings/imgui/test/lifetime.xl": "16cf2f834f2e6c9f18e025a55abf232d209f9ace70ab87723df58db32700cf9d",
+    "tools/check_imgui_api.py": "fccb499f4a86259b2c89e675cf836a9aa410f7b6a2846bad1c92d0fb0db83495",
+    "tools/check_native_extlib.py": "7b477f50bb64b70d006f95e1c611a1f0a00398640a41c7101467363bfd28826b",
+    "tools/generate_imgui_binding.py": "1b1cb5af1ecb1c57bb9f49e2cadd68a084b520c319a3fe67366cf5770d558459",
+    "tools/stage_service_extlib.py": "f0aa2acaef06a448678af127242a813f657d0655d7b070050c618cd7f0cfddc9"
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "imgui",
+        "platform": "win_x64",
+        "backend_version": "Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+          "xl.dll": "ce3267f6246bf366fa8302461ba61131eee0ee3d5661f8b3df06dba8e9dc8567",
+          "xlc.dll": "67c35664f95464f29b2c3185d783561805a2416a1fffd572b70c475a21cb8db1"
+        },
+        "manifest_sha256": "303b3f00b207e79d287e83b261f417b6e33892a04677feccfc42bddd0488e480",
+        "native_sha256": {
+          "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+          "xlang_imgui.dll": "fdf3e0f569c9571c86ba70b1020ae34a75cc39c93e4de5cd7609ed5fc4c65d5e"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/binding.xl": "8772101affc4ef1a0ab849550a984a356cb9d5bb5930ee15e7a55833eb078995",
+          "src/imgui.xl": "14ca87cf08bc0ad9bb602ddb749ea86eb758fcde57be9161496742790ba4c0d0",
+          "examples/frame.xl": "93e87b555b79fca611c6cd799e780ec940e077e0c0366d21d47402ad474c3ef0",
+          "test/integration.xl": "ac6e5075cc678a1377eec3d62a608b63324d3c5522d9e05c88401e18e5c77e4c",
+          "examples/widgets.xl": "111fcc10c4f7848d4037c5e3525eebc165aaaa61b557a76aafb6ff10decb534a",
+          "test/abi.xl": "9f5b66fa0e642326af8bd5b74020f0aa72b074f61013c95b291e885593fc2901",
+          "test/input.xl": "e6c4bb6f16d1e207f85e118940072aae2f8fee812eb2a0520de33e3b496deb3b",
+          "test/lifetime.xl": "604d7fb10e8669e01d90dda4b3a3bb0ac757646d8bc1c3e77ac4e99ff7eb54c0",
+          "test/draw.xl": "03d1b8597928fa4261fb32e28f82be7201d98c2459b66619ece0af3f2bb9c646",
+          "examples/desktop.xl": "e3f35a11d4fee87fdd024e6be5d127bdc412a6126a69f30c037f89bfb6a53f36",
+          "test/desktop.xl": "341efcf275df21a91ed323ba4ae22c40fd87ec0464179c8d0eb1750df65bb410"
+        },
+        "results": [
+          {
+            "case": "examples/frame.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/widgets.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/abi.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/draw.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/desktop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/desktop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/imgui_binding_abi.h": "37cc9f35c194320d1c6e9b856fa77885866407705096b7f5c839db0a4a36f275",
+          "include/imgui_widgets.h": "b12066e14c6daa070af4a425ecdb9f92daa0bd3d42167955de36e7e49663e5e8",
+          "include/dcimgui.h": "4195a487b7a89fecc500ac6f5a947d1ae14d4e232768ddec12eb25774c214483",
+          "include/imconfig.h": "6e5687893594ebfaf8569280cfea83d025904a8a4e23bec073086f6c5bc8f7fb"
+        }
+      },
+      "api": {
+        "exports": 744,
+        "declarations": 1144,
+        "fields": 592,
+        "constants": 733,
+        "jit": true,
+        "standalone": true
+      },
+      "host": "Windows x64, GLFW 3.5.1, live hidden windows on the local desktop."
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "imgui",
+        "platform": "linux_x64",
+        "backend_version": "Dear ImGui 1.92.5, Dear Bindings 0.29, GLFW 3.4, OpenGL3",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "ddb34c4df7d4317defa5741adbfaf8171aa69d4a373297890206626fe642096f",
+        "native_sha256": {
+          "libglfw.so.3": "a31afcf6e9e56275a60b411f66c77fb6ee19d3272e35727bbc49c2d5128337ec",
+          "libxlang_imgui.so": "a255014f7d007d0d757dfd69168002bc404b0bcb06f08f62d4ad364903f01ac8"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/binding.xl": "8772101affc4ef1a0ab849550a984a356cb9d5bb5930ee15e7a55833eb078995",
+          "src/imgui.xl": "14ca87cf08bc0ad9bb602ddb749ea86eb758fcde57be9161496742790ba4c0d0",
+          "examples/frame.xl": "93e87b555b79fca611c6cd799e780ec940e077e0c0366d21d47402ad474c3ef0",
+          "test/integration.xl": "ac6e5075cc678a1377eec3d62a608b63324d3c5522d9e05c88401e18e5c77e4c",
+          "examples/widgets.xl": "111fcc10c4f7848d4037c5e3525eebc165aaaa61b557a76aafb6ff10decb534a",
+          "test/abi.xl": "9f5b66fa0e642326af8bd5b74020f0aa72b074f61013c95b291e885593fc2901",
+          "test/input.xl": "e6c4bb6f16d1e207f85e118940072aae2f8fee812eb2a0520de33e3b496deb3b",
+          "test/lifetime.xl": "604d7fb10e8669e01d90dda4b3a3bb0ac757646d8bc1c3e77ac4e99ff7eb54c0",
+          "test/draw.xl": "03d1b8597928fa4261fb32e28f82be7201d98c2459b66619ece0af3f2bb9c646",
+          "examples/desktop.xl": "e3f35a11d4fee87fdd024e6be5d127bdc412a6126a69f30c037f89bfb6a53f36",
+          "test/desktop.xl": "341efcf275df21a91ed323ba4ae22c40fd87ec0464179c8d0eb1750df65bb410"
+        },
+        "results": [
+          {
+            "case": "examples/frame.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/widgets.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/abi.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/draw.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/desktop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/desktop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/imgui_binding_abi.h": "37cc9f35c194320d1c6e9b856fa77885866407705096b7f5c839db0a4a36f275",
+          "include/imgui_widgets.h": "b12066e14c6daa070af4a425ecdb9f92daa0bd3d42167955de36e7e49663e5e8",
+          "include/dcimgui.h": "4195a487b7a89fecc500ac6f5a947d1ae14d4e232768ddec12eb25774c214483",
+          "include/imconfig.h": "6e5687893594ebfaf8569280cfea83d025904a8a4e23bec073086f6c5bc8f7fb"
+        }
+      },
+      "api": {
+        "exports": 744,
+        "declarations": 1144,
+        "fields": 592,
+        "constants": 733,
+        "jit": true,
+        "standalone": true
+      },
+      "host": "Local QEMU TCG x86_64 Nehalem, GCC 12.2, Xvfb, Mesa 22.3.6 llvmpipe software rendering, OpenGL 4.5 core. Pinned Ubuntu GLFW 3.4."
+    }
+  },
+  "upstreamRecord": "desktop-extlibs-upstream-20261203.json",
+  "upstreamArchiveSha256": {
+    "dear_bindings.tar.gz": "5594eaaa58f616559091644a5cbdedf4c896aba5f0318db9f0ccfeae118c40c4",
+    "imgui.tar.gz": "0eb50fe9aeba1a51f96b5843c7f630a32ed2e9362d693c61b87e4fa870cf826d",
+    "libglfw3-dev_3.4-4_amd64.deb": "b5468bbd67d5855e26c84c5d0395c3f903314a980a252f614513eb047dde24ad",
+    "libglfw3_3.4-4_amd64.deb": "b79d2aecec784fb769520632d10fcdc250ab7a835f72eda1fee90bc8a385797a",
+    "mingw-w64-ucrt-x86_64-glfw-3.5.1-1-any.pkg.tar.zst": "c2963b68c534199bb4cf65e4dc6c7984ae6709b36a946290d93994964cd2ec30"
+  },
+  "hostNotes": [
+    "The original QEMU max CPU caused an LLVM subtarget failure during shader compilation. The render suite was repeated under the Nehalem CPU model without changing binding code. No physical Linux GPU tested."
+  ],
+  "coverage": [
+    "Desktop variant with upstream GLFW platform callbacks and OpenGL3 renderer. Supports one desktop owner and independent CPU contexts. Defer the legacy font atlas build until the first CPU frame and initialize draw pointer explicitly.",
+    "Two hidden frames with interactive color controls, presentation, request close, foreground rectangle and background pixel checks, cancel and retry, invalid states, second owner rejection, shutdown and reopen. ABI probe is separate from runtime tests."
+  ],
+  "howToReproduce": [
+    "Use the same core staging command and source lock as 2.1.0. Keep upstream backends in place. Append --imgui-desktop --headers <glfw include> --library <glfw3.dll or libglfw.so.3> --notice <glfw-LICENSE>.",
+    "Run tools/check_imgui_api.py and tools/check_native_extlib.py imgui with --cli <xl> --package-root <root> --receipt <path>. Provide Xvfb with Mesa for headless Linux."
+  ],
+  "remaining": [
+    "Physical input, DPI changes, platform clipboard, gamepad and IME, alternate backends, multi-window integrations, persistent callbacks, exhaustive allocator failures and C++ API differences remain open. The tests do not exercise interactive user input."
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-18",
+  "product": "xwork",
+  "candidateOnly": true,
+  "evidenceRoot": "build/xrt25",
+  "upstream": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "sourceSha256": "3c1a09e152dfdff60f54d5f09c1c273c2c86a02221d2258ef9875a6e57566a1e",
+  "treeSha256": "39b5cf71f31268d16b7715bf993b770fe50824bfca570cf206a387d935df1296",
+  "linux": {
+    "sourceJit": 13,
+    "sourceStandalone": 13,
+    "cases": [
+      "artifact_chunks",
+      "artifact_missing",
+      "collect_notices",
+      "notice_lifetime",
+      "read_artifact",
+      "resume_decision",
+      "resume_group",
+      "resume_preflight",
+      "resume_turn",
+      "resume_verify",
+      "run_child_limits",
+      "run_lifetime",
+      "run_offline"
+    ],
+    "evidence": {
+      "retest152/image.py": "488be4a9c4242ed9d844bcead0b6fbee9b57643a4f3cef3904c37cb088783dbb",
+      "retest152/boot.py": "34d5c1299b7825db77bcc1f1fa74e50999c2294cdf1ee76460d47eed0bbc2c24",
+      "retest152/qualify.py": "9339f266f65530871c45ddbf2fe3ad891490aa75c07ba501e9e3dd05e24db6f9",
+      "retest152/vm.log": "c7a1394fd16c1d4236518f581de1f89d4213f9b020b8c8198677f765561fcd38",
+      "retest152/boot.gz": "83ec8d0f86ac51156d95e0aa8b01877701d6db0916d33c15a249c970c77b7fb4"
+    }
+  },
+  "scope": "Offline Debian x86-64 source JIT and standalone execution. The thirteen new cases at 145 and 152. The Windows native package snapshot subsequently added an explicit xl6_foreign_view.h include to xlang_xwork_artifacts.h for isolated GCC builds. No installed package or delivery claim."
+}

@@ -1,0 +1,132 @@
+{
+  "revision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "status": "196 of 198 public function names; incremental candidate only",
+  "materials": "build/xrt25",
+  "windows": {
+    "packageTreeSha256": "c54c79dba640419f223a3017ae0c62bf96b3a170e3765af3fc5e1b67a34e9858",
+    "sourceSha256": "cff4e011a16c3dc624ab2f0e1e8e50a1dad372358516d4d5bff1df03df30252b",
+    "checkerSha256": "97943d6cb13deb503cd7b9e1d4523d4db4fda0d4cdbab5b96e6bcb246ef415a3",
+    "examples": 63,
+    "evidence": {
+      "verify196/src0/report.json": "187836ead7ea266ebe57308e3128e2dae00f3e325d2f4c4f6f6d5d270315fdbb",
+      "verify196/src1/report.json": "7ec0c918fa4fd0a96d69f2044d52516bca2b05d3fbc71fcd8fcad2f2fa518411",
+      "native196/pkg0/report.json": "1b9fffdfdbae7f491fcd1094c02152e2142c9aa7898c7562ca0785c730bf862e",
+      "native196/pkg1/report.json": "fbd7a0a15f7e4111766b6f220e9ed2c4f62dcd97bd11b47fc4886e435a1abca1",
+      "repeats196.json": "83767ef39c0cc1713df7db4ebc0c1f1600e44144fb100496d4029bed5b3d9bad",
+      "native196/shared/toolcb_disconnect/report.json": "009bf34cbef9e20b008beee8ba7302d9bf53d78e688df8f7f086c6fc461d567f",
+      "native196/shared/toolcb_image/report.json": "aad1a01f603b2d3c58f8a635c9af7883ec27c9d493006c12d617ef1234a151a8",
+      "native196/shared/toolcb_replace/report.json": "b3a74f8147c648266b96dbfd754318575acc0ea516db2051800eefafc0b835d4",
+      "native196/shared/toolcb_writer/report.json": "d75af312b2a5a41eaa67bccb6609e0330a1767c864d04f88e31bbc250aa444db",
+      "alloc196/report.json": "aeef65a4a35ece8733772539ed60611443fd627915f9600e7f8f3b0aa4b90246",
+      "w196/bench196-static/tool-register/report.json": "0327512ef528ecc2c79e882d074e36bf2a6e92ba18c1c2b740a8b880c94ae9bf",
+      "w196/bench196-dynamic/tool-register/report.json": "1f16eae84638ed474f18dfc44aee28e5e51aa706ee229948fcd108d7172725c6",
+      "w196/bench196-static/tool-replace/report.json": "657191f429060d5e2005dea1776e28bf8eccbbbdf945628df7f794eb8010e7bd",
+      "w196/bench196-dynamic/tool-replace/report.json": "780566adf26e64a7d0a31269d70cbd198b82788985f557b4f3002877fd3d3e03"
+    },
+    "verify": {
+      "cases": 6,
+      "jit": 6,
+      "standalone": 6
+    },
+    "native": {
+      "cases": 6,
+      "jit": 18,
+      "standalone": 18
+    },
+    "standaloneExtraRuns": 120,
+    "sharedContractsBothLinkages": [
+      "toolcb_disconnect",
+      "toolcb_image",
+      "toolcb_replace",
+      "toolcb_writer"
+    ],
+    "compilerSha256": "16992afa67a559b5b30468126e7f945f5015b554a0610afa21bf844bda3935f7",
+    "providerAllocationCheck": {
+      "scenarios": 42,
+      "iterations": 161,
+      "matchedAndNoOutstanding": true
+    },
+    "measurements": {
+      "tool-register": {
+        "provider": {
+          "requests": 22,
+          "bytes": 67493,
+          "live": 0
+        },
+        "static": {
+          "cold": {
+            "c": 12.0,
+            "xlang": 48.0
+          },
+          "warm": {
+            "c": 12.0,
+            "xlang": 48.0
+          }
+        },
+        "dynamic": {
+          "cold": {
+            "c": 12.0,
+            "xlang": 48.0
+          },
+          "warm": {
+            "c": 12.0,
+            "xlang": 48.0
+          }
+        }
+      },
+      "tool-replace": {
+        "provider": {
+          "requests": 22,
+          "bytes": 67481,
+          "live": 0
+        },
+        "static": {
+          "cold": {
+            "c": 12.0,
+            "xlang": 54.0
+          },
+          "warm": {
+            "c": 12.0,
+            "xlang": 54.0
+          }
+        },
+        "dynamic": {
+          "cold": {
+            "c": 12.0,
+            "xlang": 54.0
+          },
+          "warm": {
+            "c": 12.0,
+            "xlang": 54.0
+          }
+        }
+      }
+    }
+  },
+  "linux": {
+    "sourceJit": 6,
+    "sourceStandalone": 6,
+    "cases": [
+      "toolcb_call",
+      "toolcb_disconnect",
+      "toolcb_image",
+      "toolcb_register",
+      "toolcb_replace",
+      "toolcb_writer"
+    ],
+    "evidence": {
+      "retest196/image.py": "e9ab9af6989b860cff6a4807b4841e51e1d53a408612bece597939bb865b709e",
+      "retest196/boot.py": "34d5c1299b7825db77bcc1f1fa74e50999c2294cdf1ee76460d47eed0bbc2c24",
+      "retest196/qualify.py": "3f59a37a08274fed80fe15c9cca32d36fd8ea2787985ae537823a715e5cedf0b",
+      "retest196/vm.log": "f9418d73d94eaa5410b48747aa4780829a9cedf2d0cab12cc78cc40fd857a2d9",
+      "retest196/boot.gz": "6cd6dc8e6f95c8d8239e617d99d39fd54c602d7d37e22d9a3133bf938b91701e"
+    }
+  },
+  "scope": [
+    "6 additions, source JIT and standalone on Windows and Debian x86-64 QEMU TCG with loopback.",
+    "Windows also checked staged auto/static/dynamic, five extra runs per image, and two calls before unload per shared variant.",
+    "Allocation medians from five C/xlang pairs and 100 warm iterations. Provider allocations separately counted.",
+    "Writer V2 only. Explicit language handler lifetime. Native workers reject language callbacks.",
+    "No Linux package, timing, zero overhead, migration or delivery claim."
+  ]
+}

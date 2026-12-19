@@ -1,0 +1,609 @@
+{
+  "schema": 1,
+  "date": "2026-12-18",
+  "package": "yaml",
+  "version": "2.4.0",
+  "status": "candidate",
+  "previousCandidate": "extlib-api-parity-yaml-path-20261215.json",
+  "baseRevision": "99bd42f85889d2bff811765d41b17e845941068a",
+  "inputs": {
+    "name": "libfyaml",
+    "version": "0.9.6",
+    "url": "https://codeload.github.com/pantoniou/libfyaml/tar.gz/refs/tags/v0.9.6",
+    "sha256": "2d016379a69f6cf6beaf06d12bcefe1ad1784bab28fbb41a6fa8d49d25f1bc0a",
+    "license": "MIT",
+    "upstreamChanges": false,
+    "tools": {
+      "tools/stage_yaml_extlib.py": "ee2048434deadb2645e946eeab474f74e1f15b03ed4c7d86fd528aef9510a28f",
+      "tools/check_yaml_extlib.py": "2bb0f9a1391f3ef77fef04daf17816a89eae549a40e154bedd835b487b9b96e7"
+    }
+  },
+  "bindingSourcesNormalizedLf": {
+    "lib/bindings/yaml/examples/callbacks.xl": "a70596b066a49cd57c8b9b7e90773e7ff930e8ef73d2d6c16f39345ff4080e3f",
+    "lib/bindings/yaml/examples/document.xl": "51682403a200bebe78b9fb992e62b328c0853f5f29a3da0442877bc271e41281",
+    "lib/bindings/yaml/examples/overlay.xl": "17cc025992252737f5bbd6530aab908184cecf982c7bc46cee7f1e79a15dde1b",
+    "lib/bindings/yaml/examples/query.xl": "69cbca05fe6cfb04730e4385a4654fdf6b7a7b01b17cc106025e6ecbbf1bf474",
+    "lib/bindings/yaml/examples/sort.xl": "5ca1ff896ed89a13c2fdbf7907424dd8490523392bce26815e216529fdca6a65",
+    "lib/bindings/yaml/include/yaml_io_abi.h": "bed095b140b4579e7357b191dc3da0025a3cb120682f9312e32548b2e0d0da97",
+    "lib/bindings/yaml/include/yaml_stream_abi.h": "c942f9c883f4a24afc6f23ed9733953b77d75cd1a5ce5ec0b7da0e2b9aa6778a",
+    "lib/bindings/yaml/include/yaml_tree_abi.h": "eb0d2c25bb9eb4f0bd0757df256a4874ea1ccd1c16371c2d1f69e6b53e824d00",
+    "lib/bindings/yaml/native/yaml_binding.c": "e1156d28803c1a1081d527420b759b00a1ebed1955254d07bdc0af799b925911",
+    "lib/bindings/yaml/native/yaml_binding.h": "0f09339e60babd0c195c1f555b0c0cd8f0d6de8dcdfe908dff22683d083d295a",
+    "lib/bindings/yaml/native/yaml_path.c": "1178423d76b62ef913dca51693cd37867f8de52da54189e8fd622cb4d70484bf",
+    "lib/bindings/yaml/native/yaml_stream.c": "2089b49e379fd02464645aff2cef4b33d8abdad0c46bb8be6cf5d46292874ada",
+    "lib/bindings/yaml/README.md": "eac74ff224681adc8eb584d05b7bca8706919a85ee12b702b2311768f455673e",
+    "lib/bindings/yaml/src/metadata.xl": "594f4e445cd47788442b7389470e28b7d6f2e68294b86e731d8ac329618cf052",
+    "lib/bindings/yaml/src/options.xl": "db4ea2628381e178a94589688002bf669ddbc314b28ac70e54b204d2fdab3a96",
+    "lib/bindings/yaml/src/path.xl": "36673cb3ecbe7292c206d31be445def31cec6b128647f7953ae185afcdc22cc9",
+    "lib/bindings/yaml/src/stream.xl": "50de39e2bd417f937ab4fac46134886e573ee11d3e0a7b91bf5b21ff55212390",
+    "lib/bindings/yaml/src/tree.xl": "a044f7ba066288de8ea78b41aa817ef91cee653a15822248147b4d25e45b2e5d",
+    "lib/bindings/yaml/src/yaml.xl": "4200ab289b63d3ae2bd28872eb6efd4a60f718b15d8dc9941cd5d5e2a63f8ae5",
+    "lib/bindings/yaml/test/allocation_failures.c": "c1017c2a3a4a48d3744c8e9e3f39a340ec998a64fa496be18e46dd7bd092c758",
+    "lib/bindings/yaml/test/boundaries.xl": "d19df8143858b3de299018b7252c7f0afea119f05365822ddac202b12b1ec635",
+    "lib/bindings/yaml/test/copy_merge.xl": "1754771b7515299b7b7b9d815cff8b98cbd741026a0e77af29b18eb1b8e723dd",
+    "lib/bindings/yaml/test/edit.xl": "0d65b707608d4fa7618b8d84212377fb6694bee953daff69dfcb092ec559730d",
+    "lib/bindings/yaml/test/io_failures.xl": "df15596ed9c195c83cc375b84abae677a07f8981d98ba63e5420177010aaed78",
+    "lib/bindings/yaml/test/io_lifetime.xl": "e6d7670549c881b92c4c214d36a2d2da3996f7dbf08c16cc740e5528c5f207fa",
+    "lib/bindings/yaml/test/metadata.xl": "9eb3268d307d18d179766016c7b602dfc315a39c17104ab103ed0cf678fe618b",
+    "lib/bindings/yaml/test/native.c": "83895a1a02536303f0b0baea89ba3de676137da3b37a1e365958751de3afe3cd",
+    "lib/bindings/yaml/test/pointers.xl": "e6f146c75f4a5622cf522acbc1dae833c88c75c1bb025743869da663898f7b1d",
+    "lib/bindings/yaml/test/sort.xl": "2b2f1362e5230c1ce61106123123567a787ae7546c3dafce13e1c1429b224074",
+    "lib/bindings/yaml/test/stream.xl": "0175e77ba9bada444d31bc1e01bd7fa9db34faf56f951f277314e43629a4924b",
+    "lib/bindings/yaml/test/tree.xl": "a506920735bcf1fee029ee332b591dc0da18133bd084d172f530110dfd4429f0",
+    "lib/bindings/yaml/test/tree_lifetime.xl": "7ad5a86b1347f4807713529aeeae63a9566178a4e0457b8ceed1df509463297c",
+    "lib/bindings/yaml/test/ypath.xl": "01fc7a3a6ab2b46cf77df0a815e02b9f327a476ab8402a15b60baedd35fc28c7"
+  },
+  "coverage": [
+    "Document.copy, Node.copyDocument, mergeAt, deleteAt, insertNode, appendNode and replaceRootNode. Shared input lifetimes, copied tag state, same-tree operations, merge rollback and closed owners.",
+    "Default mapping order, stable custom mapping and sequence comparisons. Callback failure, same-document mutation rejection and independent nested sorting. Bridge allocation faults.",
+    "Examples overlay.xl and sort.xl. 17 xlang check/JIT/independent AOT cases per platform plus native boundary, allocation and inventory checks."
+  ],
+  "upstreamNotes": [
+    "fy_document_clone shares document state and fy_node_insert may return a replacement without parent links. Copies use fy_node_copy with an independent state. The pinned static archive provides private state and raw tag helpers.",
+    "Do not pass borrowed nodes to the consuming fy_document_insert_at. Use fy_node_insert on a separate draft and isolated donor. Custom comparators run before libfyaml's platform-specific native sort."
+  ],
+  "howToReproduce": [
+    "Use the locked libfyaml 0.9.6 SDK, a matching xlang SDK and a fresh package root on each platform.",
+    "python tools/stage_yaml_extlib.py --build-dir <work> --package-root <root>",
+    "python tools/check_yaml_extlib.py --cli <xl> --package-root <root> --native-work <work> --receipt <out.json>"
+  ],
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "platform": "win_x64",
+        "version": "xlang 0.8.0 (0x00000800)",
+        "package": "yaml",
+        "packageVersion": "2.4.0",
+        "runtime_sha256": {
+          "xl.exe": "16992afa67a559b5b30468126e7f945f5015b554a0610afa21bf844bda3935f7",
+          "xl.dll": "f3b58a059ba7bc4183ba871fa923fbed34262ef5c8764768c42569141fe7553a",
+          "xlc.dll": "97e31e10b68cc2d57c29f96971302211dfcf92d10754b3d58daed5133c9149ee"
+        },
+        "manifest_sha256": "412946643629d05eebe4ae2edfeb2bca5290e9a4edcf04f2deed1e02bd21c938",
+        "backend_sha256": "5dc98d7e02dd1abf8e050d06cd7b04f265f46116234db04b1a4a1850fa0a115c",
+        "source_sha256": {
+          "src/yaml.xl": "ba062f2ac6303613dc5f7eafcd868552f233936f045e5494769ab0a028af351b",
+          "src/stream.xl": "73f1d7ec5457a9ede6934f9dc2647b6ca4c000eaefce7875be6966d57f79fd08",
+          "src/metadata.xl": "84af50729b6a075af2006733e538143eb5767e1059fdada6ef23dbc66f6bc19a",
+          "src/options.xl": "9a74cf6d26078f8039ea7374b5bd7e1cfd5ceb3a77ed8abdf365d1982eb6adff",
+          "src/tree.xl": "b98921489cda9c6fa2b2a31637f0adbfe907c0b78a2071e89077342826fc13fd",
+          "src/path.xl": "7942329fd8dc35fc8e87fcb4b7a1cdba6fecb4caa196116b83e6421046128029",
+          "include/libfyaml/libfyaml-core.h": "78ff40ac2eacbf9ce213c36da726c392786d772314d7bce170ae9951dd156ce5",
+          "include/libfyaml/libfyaml-path-exec.h": "a0ac0df8c2ec638c2e717d640612a93035e6f553edd0d568a8048bf6d949d4dd",
+          "include/libfyaml/libfyaml-util.h": "1da5bb40f1b2bbe0f4f3937f2d77bda98eaf039990a3dedd2b97ffb6522233d8",
+          "include/yaml_io_abi.h": "8212bc95a8096c439952ac6cac101c99429f61ac8ecc183bdecb550645490995",
+          "include/yaml_stream_abi.h": "e67f80d3cea9ebbb0bc7d4e7fa4a19dd93b3e83d0015d00070a39aac90dd9a7f",
+          "include/yaml_tree_abi.h": "3cbe39cba01c1a5f1be6fddf3742da5f79d1e9a9e906e91be46bcec043fc2ca9",
+          "examples/document.xl": "5ffa758979d030c0acbb0db3d3e89e5f93ce9bf5e149df61304f3bb5c288fb61",
+          "examples/callbacks.xl": "747249f318905bd6bcfd45ee0d7e2da2f32fd02aeaae9826673f264c09a8b76c",
+          "examples/query.xl": "1ba607656fe799e31bfa1cbbe8772b92826c6bd4816d2de3e0f5e6a057e49d71",
+          "examples/overlay.xl": "17cc025992252737f5bbd6530aab908184cecf982c7bc46cee7f1e79a15dde1b",
+          "examples/sort.xl": "5ca1ff896ed89a13c2fdbf7907424dd8490523392bce26815e216529fdca6a65",
+          "test/boundaries.xl": "ba92b87db013cdd2445fd79123d88e2c2b10736ebdef4a783662a9052b7e24ab",
+          "test/stream.xl": "7b4ed48f2d74736dc097e673e1a43a0378a30c7c44a9c2b3c5d76e59f0710a1f",
+          "test/edit.xl": "9071f1a9b748f83cc8c130673c3d6da1894dd1e87f4b7675f2893960223743a9",
+          "test/metadata.xl": "ec3887d9c81047587caf68231519f5869e0d489165cbf1f088535c4e0b88c83d",
+          "test/io_lifetime.xl": "ef66f5ac4f30201d07ceba029abb94338e1844df9ea22a4612f62b93dd8eca3e",
+          "test/io_failures.xl": "206e94c735da9d16b1408cc07e58fdac4d8771861b7c8acaa514c96851eb1630",
+          "test/tree.xl": "60cd2e59ec1218808415b912fd9ca4f47db57be021a1979c62b781c5a095f484",
+          "test/pointers.xl": "8f9b0ff2b97a082c8aee7e871970f1d2d888ae52e619e7e2dbde2a126c2ed474",
+          "test/ypath.xl": "ca6db613fe21d818cd11651410b9bae47b31083a193c37b3f14bac2be2fd6900",
+          "test/tree_lifetime.xl": "333e2ccb34039687299117a4fe8122f6c1f1f3d631393804bd593ff84f6815c5",
+          "test/copy_merge.xl": "1754771b7515299b7b7b9d815cff8b98cbd741026a0e77af29b18eb1b8e723dd",
+          "test/sort.xl": "2b2f1362e5230c1ce61106123123567a787ae7546c3dafce13e1c1429b224074"
+        },
+        "native_test_sha256": {
+          "test/native.c": "c25d2e99b812933c8da800309fb5aaabdfa3c6881d03a749d0ef5abd13ba44a6",
+          "native/yaml_binding.c": "8599896fa5b45da5e8b6a7c6388c2c99e6d4e3a74f97319e4b626034d4e02613",
+          "native/yaml_stream.c": "d516061cc9583c7464bf35e0ecd5bd447e31cf61566081e589c116e558d8595d",
+          "native/yaml_binding.h": "3b969fda0d70eccfda4bed5ddbdf346b3757c12a110931f5e52274e90a914d7c",
+          "include/yaml_stream_abi.h": "e67f80d3cea9ebbb0bc7d4e7fa4a19dd93b3e83d0015d00070a39aac90dd9a7f",
+          "include/yaml_io_abi.h": "8212bc95a8096c439952ac6cac101c99429f61ac8ecc183bdecb550645490995",
+          "test/allocation_failures.c": "75e2703ba417ce3737454fd0d4cd2d1b843c94a8a3952266b6a0b3922310532f",
+          "include/yaml_tree_abi.h": "3cbe39cba01c1a5f1be6fddf3742da5f79d1e9a9e906e91be46bcec043fc2ca9",
+          "native/yaml_path.c": "ba7742cf3e1097f9ba8cfe32babf67fc925a93542452f454ffa3ba07a04454d1"
+        },
+        "results": [
+          {
+            "case": "examples/document.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/callbacks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/overlay.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/sort.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/boundaries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/stream.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/edit.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/metadata.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/io_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/io_failures.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tree.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pointers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/ypath.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tree_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/copy_merge.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/sort.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/native.c",
+            "dynamic_c_consumer": true
+          },
+          {
+            "case": "bindings",
+            "direct": [
+              "fy_document_root",
+              "fy_document_tag_directive_add",
+              "fy_document_tag_directive_remove",
+              "fy_node_clear_marker",
+              "fy_node_compare",
+              "fy_node_compare_string",
+              "fy_node_compare_text",
+              "fy_node_dereference",
+              "fy_node_get_comments",
+              "fy_node_get_document_parent",
+              "fy_node_get_nearest_child_of",
+              "fy_node_get_parent",
+              "fy_node_get_scalar_length",
+              "fy_node_get_scalar_utf8_length",
+              "fy_node_is_attached",
+              "fy_node_is_marker_set",
+              "fy_node_is_null",
+              "fy_node_mapping_get_by_index",
+              "fy_node_mapping_get_pair_index",
+              "fy_node_mapping_lookup_pair",
+              "fy_node_mapping_lookup_pair_by_null_key",
+              "fy_node_mapping_lookup_pair_by_simple_key",
+              "fy_node_mapping_lookup_pair_by_string",
+              "fy_node_pair_key",
+              "fy_node_pair_value",
+              "fy_node_remove_anchor",
+              "fy_node_remove_tag",
+              "fy_node_resolve_alias",
+              "fy_node_sequence_get_by_index",
+              "fy_node_set_marker"
+            ],
+            "inline": {
+              "xly_document_get_document_state": "fy_document_get_document_state",
+              "xly_document_lookup_anchor": "fy_document_lookup_anchor",
+              "xly_anchor_node": "fy_anchor_node",
+              "xly_document_tag_directive_lookup": "fy_document_tag_directive_lookup",
+              "xly_emit_document_to_string": "fy_emit_document_to_string",
+              "xly_emit_node_to_string": "fy_emit_node_to_string",
+              "xly_node_get_style": "fy_node_get_style",
+              "xly_node_set_style": "fy_node_set_style",
+              "xly_node_get_scalar_token": "fy_node_get_scalar_token",
+              "xly_node_get_tag_token": "fy_node_get_tag_token",
+              "xly_node_get_comment": "fy_node_get_comment",
+              "xly_node_get_nearest_anchor": "fy_node_get_nearest_anchor",
+              "xly_node_by_path": "fy_node_by_path",
+              "xly_node_get_parent_address": "fy_node_get_parent_address",
+              "xly_node_get_path": "fy_node_get_path",
+              "xly_node_get_short_path": "fy_node_get_short_path",
+              "xly_node_get_path_relative_to": "fy_node_get_path_relative_to",
+              "xly_node_get_reference": "fy_node_get_reference",
+              "xly_node_get_relative_reference": "fy_node_get_relative_reference"
+            },
+            "bridge_imports": 127,
+            "path_header_calls": [
+              "fy_path_exec_create",
+              "fy_path_exec_destroy",
+              "fy_path_exec_execute",
+              "fy_path_exec_reset",
+              "fy_path_exec_results_iterate",
+              "fy_path_expr_build_from_string",
+              "fy_path_expr_dump",
+              "fy_path_expr_free",
+              "fy_path_expr_to_document",
+              "fy_path_parse_expr_from_string",
+              "fy_path_parser_create",
+              "fy_path_parser_destroy",
+              "fy_path_parser_reset"
+            ]
+          },
+          {
+            "case": "yaml_constants.c",
+            "verified_constants": 185
+          },
+          {
+            "case": "test/allocation_failures.c",
+            "bridge_allocation_faults": true
+          }
+        ],
+        "native_build_sha256": {
+          "libfyaml_static.a": "43edfb3f5d059a310d0cb83321c6d5a7e5c1a9878b664aba2f09b2fae79790e9",
+          "xrt_decl.h": "0b0f89455a197d623c6489b6ef5102d71ccc141201f7bb2657e9add630562a05",
+          "libfyaml-core.h": "78ff40ac2eacbf9ce213c36da726c392786d772314d7bce170ae9951dd156ce5",
+          "libfyaml-util.h": "1da5bb40f1b2bbe0f4f3937f2d77bda98eaf039990a3dedd2b97ffb6522233d8",
+          "libfyaml-path-exec.h": "a0ac0df8c2ec638c2e717d640612a93035e6f553edd0d568a8048bf6d949d4dd"
+        }
+      },
+      "compatibility": {
+        "previousVersion": "2.3.0",
+        "previousExports": 128,
+        "newExports": 132,
+        "preserved": 128,
+        "cases": [
+          {
+            "case": "test/tree_lifetime.xl",
+            "stdout": "YAML tree lifetime ok"
+          },
+          {
+            "case": "test/io_lifetime.xl",
+            "stdout": "YAML I/O lifetime ok"
+          },
+          {
+            "case": "examples/query.xl",
+            "stdout": "YAML query ok"
+          },
+          {
+            "case": "test/ypath.xl",
+            "stdout": "YAML YPath ok"
+          }
+        ]
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "platform": "linux_x64",
+        "version": "xlang 0.8.0 (0x00000800)",
+        "package": "yaml",
+        "packageVersion": "2.4.0",
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "06d39f7c3feaa7aadcafb34d27c4172b6f0eb8af7d31ebee629101b509420635",
+        "backend_sha256": "f591409bd63e10007d483e767fe6ca0a0d359276bc4d1e3a5d4be8b364684b59",
+        "source_sha256": {
+          "src/yaml.xl": "ba062f2ac6303613dc5f7eafcd868552f233936f045e5494769ab0a028af351b",
+          "src/stream.xl": "73f1d7ec5457a9ede6934f9dc2647b6ca4c000eaefce7875be6966d57f79fd08",
+          "src/metadata.xl": "84af50729b6a075af2006733e538143eb5767e1059fdada6ef23dbc66f6bc19a",
+          "src/options.xl": "9a74cf6d26078f8039ea7374b5bd7e1cfd5ceb3a77ed8abdf365d1982eb6adff",
+          "src/tree.xl": "b98921489cda9c6fa2b2a31637f0adbfe907c0b78a2071e89077342826fc13fd",
+          "src/path.xl": "7942329fd8dc35fc8e87fcb4b7a1cdba6fecb4caa196116b83e6421046128029",
+          "include/libfyaml/libfyaml-core.h": "78ff40ac2eacbf9ce213c36da726c392786d772314d7bce170ae9951dd156ce5",
+          "include/libfyaml/libfyaml-path-exec.h": "a0ac0df8c2ec638c2e717d640612a93035e6f553edd0d568a8048bf6d949d4dd",
+          "include/libfyaml/libfyaml-util.h": "1da5bb40f1b2bbe0f4f3937f2d77bda98eaf039990a3dedd2b97ffb6522233d8",
+          "include/yaml_io_abi.h": "8212bc95a8096c439952ac6cac101c99429f61ac8ecc183bdecb550645490995",
+          "include/yaml_stream_abi.h": "e67f80d3cea9ebbb0bc7d4e7fa4a19dd93b3e83d0015d00070a39aac90dd9a7f",
+          "include/yaml_tree_abi.h": "3cbe39cba01c1a5f1be6fddf3742da5f79d1e9a9e906e91be46bcec043fc2ca9",
+          "examples/document.xl": "5ffa758979d030c0acbb0db3d3e89e5f93ce9bf5e149df61304f3bb5c288fb61",
+          "examples/callbacks.xl": "747249f318905bd6bcfd45ee0d7e2da2f32fd02aeaae9826673f264c09a8b76c",
+          "examples/query.xl": "1ba607656fe799e31bfa1cbbe8772b92826c6bd4816d2de3e0f5e6a057e49d71",
+          "examples/overlay.xl": "17cc025992252737f5bbd6530aab908184cecf982c7bc46cee7f1e79a15dde1b",
+          "examples/sort.xl": "5ca1ff896ed89a13c2fdbf7907424dd8490523392bce26815e216529fdca6a65",
+          "test/boundaries.xl": "ba92b87db013cdd2445fd79123d88e2c2b10736ebdef4a783662a9052b7e24ab",
+          "test/stream.xl": "7b4ed48f2d74736dc097e673e1a43a0378a30c7c44a9c2b3c5d76e59f0710a1f",
+          "test/edit.xl": "9071f1a9b748f83cc8c130673c3d6da1894dd1e87f4b7675f2893960223743a9",
+          "test/metadata.xl": "ec3887d9c81047587caf68231519f5869e0d489165cbf1f088535c4e0b88c83d",
+          "test/io_lifetime.xl": "ef66f5ac4f30201d07ceba029abb94338e1844df9ea22a4612f62b93dd8eca3e",
+          "test/io_failures.xl": "206e94c735da9d16b1408cc07e58fdac4d8771861b7c8acaa514c96851eb1630",
+          "test/tree.xl": "60cd2e59ec1218808415b912fd9ca4f47db57be021a1979c62b781c5a095f484",
+          "test/pointers.xl": "8f9b0ff2b97a082c8aee7e871970f1d2d888ae52e619e7e2dbde2a126c2ed474",
+          "test/ypath.xl": "ca6db613fe21d818cd11651410b9bae47b31083a193c37b3f14bac2be2fd6900",
+          "test/tree_lifetime.xl": "333e2ccb34039687299117a4fe8122f6c1f1f3d631393804bd593ff84f6815c5",
+          "test/copy_merge.xl": "1754771b7515299b7b7b9d815cff8b98cbd741026a0e77af29b18eb1b8e723dd",
+          "test/sort.xl": "2b2f1362e5230c1ce61106123123567a787ae7546c3dafce13e1c1429b224074"
+        },
+        "native_test_sha256": {
+          "test/native.c": "c25d2e99b812933c8da800309fb5aaabdfa3c6881d03a749d0ef5abd13ba44a6",
+          "native/yaml_binding.c": "8599896fa5b45da5e8b6a7c6388c2c99e6d4e3a74f97319e4b626034d4e02613",
+          "native/yaml_stream.c": "d516061cc9583c7464bf35e0ecd5bd447e31cf61566081e589c116e558d8595d",
+          "native/yaml_binding.h": "3b969fda0d70eccfda4bed5ddbdf346b3757c12a110931f5e52274e90a914d7c",
+          "include/yaml_stream_abi.h": "e67f80d3cea9ebbb0bc7d4e7fa4a19dd93b3e83d0015d00070a39aac90dd9a7f",
+          "include/yaml_io_abi.h": "8212bc95a8096c439952ac6cac101c99429f61ac8ecc183bdecb550645490995",
+          "test/allocation_failures.c": "75e2703ba417ce3737454fd0d4cd2d1b843c94a8a3952266b6a0b3922310532f",
+          "include/yaml_tree_abi.h": "3cbe39cba01c1a5f1be6fddf3742da5f79d1e9a9e906e91be46bcec043fc2ca9",
+          "native/yaml_path.c": "ba7742cf3e1097f9ba8cfe32babf67fc925a93542452f454ffa3ba07a04454d1"
+        },
+        "results": [
+          {
+            "case": "examples/document.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/callbacks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/overlay.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/sort.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/boundaries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/stream.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/edit.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/metadata.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/io_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/io_failures.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tree.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pointers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/ypath.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tree_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/copy_merge.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/sort.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/native.c",
+            "dynamic_c_consumer": true
+          },
+          {
+            "case": "bindings",
+            "direct": [
+              "fy_document_root",
+              "fy_document_tag_directive_add",
+              "fy_document_tag_directive_remove",
+              "fy_node_clear_marker",
+              "fy_node_compare",
+              "fy_node_compare_string",
+              "fy_node_compare_text",
+              "fy_node_dereference",
+              "fy_node_get_comments",
+              "fy_node_get_document_parent",
+              "fy_node_get_nearest_child_of",
+              "fy_node_get_parent",
+              "fy_node_get_scalar_length",
+              "fy_node_get_scalar_utf8_length",
+              "fy_node_is_attached",
+              "fy_node_is_marker_set",
+              "fy_node_is_null",
+              "fy_node_mapping_get_by_index",
+              "fy_node_mapping_get_pair_index",
+              "fy_node_mapping_lookup_pair",
+              "fy_node_mapping_lookup_pair_by_null_key",
+              "fy_node_mapping_lookup_pair_by_simple_key",
+              "fy_node_mapping_lookup_pair_by_string",
+              "fy_node_pair_key",
+              "fy_node_pair_value",
+              "fy_node_remove_anchor",
+              "fy_node_remove_tag",
+              "fy_node_resolve_alias",
+              "fy_node_sequence_get_by_index",
+              "fy_node_set_marker"
+            ],
+            "inline": {
+              "xly_document_get_document_state": "fy_document_get_document_state",
+              "xly_document_lookup_anchor": "fy_document_lookup_anchor",
+              "xly_anchor_node": "fy_anchor_node",
+              "xly_document_tag_directive_lookup": "fy_document_tag_directive_lookup",
+              "xly_emit_document_to_string": "fy_emit_document_to_string",
+              "xly_emit_node_to_string": "fy_emit_node_to_string",
+              "xly_node_get_style": "fy_node_get_style",
+              "xly_node_set_style": "fy_node_set_style",
+              "xly_node_get_scalar_token": "fy_node_get_scalar_token",
+              "xly_node_get_tag_token": "fy_node_get_tag_token",
+              "xly_node_get_comment": "fy_node_get_comment",
+              "xly_node_get_nearest_anchor": "fy_node_get_nearest_anchor",
+              "xly_node_by_path": "fy_node_by_path",
+              "xly_node_get_parent_address": "fy_node_get_parent_address",
+              "xly_node_get_path": "fy_node_get_path",
+              "xly_node_get_short_path": "fy_node_get_short_path",
+              "xly_node_get_path_relative_to": "fy_node_get_path_relative_to",
+              "xly_node_get_reference": "fy_node_get_reference",
+              "xly_node_get_relative_reference": "fy_node_get_relative_reference"
+            },
+            "bridge_imports": 127,
+            "path_header_calls": [
+              "fy_path_exec_create",
+              "fy_path_exec_destroy",
+              "fy_path_exec_execute",
+              "fy_path_exec_reset",
+              "fy_path_exec_results_iterate",
+              "fy_path_expr_build_from_string",
+              "fy_path_expr_dump",
+              "fy_path_expr_free",
+              "fy_path_expr_to_document",
+              "fy_path_parse_expr_from_string",
+              "fy_path_parser_create",
+              "fy_path_parser_destroy",
+              "fy_path_parser_reset"
+            ]
+          },
+          {
+            "case": "yaml_constants.c",
+            "verified_constants": 185
+          },
+          {
+            "case": "test/allocation_failures.c",
+            "bridge_allocation_faults": true
+          }
+        ],
+        "native_build_sha256": {
+          "libfyaml_static.a": "35a06eed2a68a025503673075c76a72b70b9bce89169e90fc80361f264ac6f7b",
+          "xrt_decl.h": "0b0f89455a197d623c6489b6ef5102d71ccc141201f7bb2657e9add630562a05",
+          "libfyaml-core.h": "78ff40ac2eacbf9ce213c36da726c392786d772314d7bce170ae9951dd156ce5",
+          "libfyaml-util.h": "1da5bb40f1b2bbe0f4f3937f2d77bda98eaf039990a3dedd2b97ffb6522233d8",
+          "libfyaml-path-exec.h": "a0ac0df8c2ec638c2e717d640612a93035e6f553edd0d568a8048bf6d949d4dd"
+        }
+      },
+      "host": "Debian 12 x86_64 in local QEMU TCG, GCC 12.2.0. Cross-compiled xlang objects linked in guest. Archive pre-extracted with verified SHA-256.",
+      "sanitizers": "ASan + UBSan and LeakSanitizer on bridge allocation-failure consumer, upstream archive uninstrumented."
+    }
+  },
+  "remaining": [
+    "General diagnostics and callbacks, token chunk and character iterators, parser reuse, input and emission variants, per-header inventory, additional failure and lifetime tests. No claim of full upstream parity or Linux legacy ABI qualification."
+  ],
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}

@@ -8,47 +8,105 @@
 回调以及资源的拥有和借用关系。逐项记录平台和验收状态。包的原生符号可见
 和 xlang 可调用是两项证据。硬件、外部服务和 GUI 的验收需用相应的实际夹具。
 
-## 2026-12-15 进度
+## 2026-12-19 进度
 
-Windows 和 Linux x64 的本地交付树均包含 15 个 2.0.0 基础包。15 个包均已完成至少一轮
+12 月 15 日的 Windows 和 Linux x64 本地交付记录均包含 15 个 2.0.0 基础包。
+本次复核的 Windows 树仍为 2.0.0，Linux 使用隔离环境重建候选包。15 个包均已完成至少一轮
 增强候选验收。独立 WebView 的 17 项公开 C 函数、常量、字段和回调生命周期已通过双端验证。
-该 C 接口不提供 C++ 异常链和构造失败的详细诊断。按全部公开接口和错误语义计算，
+增强运行时已补充 C++ 构造异常链和诊断信息。按全部公开接口和错误语义计算，
 尚无包通过完整验收。各库的接口规模与剩余工作量不同，候选包比例不能表示总工作量完成比例。
 
-按已核对的公开 C 函数清单，至少 4 个包已有全量映射。PostgreSQL 为 193/193，
-PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17。统计包括原生适配、
+按已核对的公开 C 函数清单，至少 5 个包已有全量映射。PostgreSQL 为 193/193，
+PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两端各为 218/218
+（排除 6 个 Apple 专用入口）。统计包括原生适配、
 由对象生命周期调用的函数及 xlang 直接声明。还需分别验收运行时分支、类型与字段、
 回调、错误及资源寿命。LevelDB 的公开 C++ 接口另行核对。
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 298 个、Linux x64 有 296 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 446 个、Linux x64 有 444 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
-各次验收的运行时版本见对应记录。最近一次重新运行了 YAML，
-其他库沿用表中的历史记录。原生 C、模拟设备和其他专项检查单独统计。
+各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
+原生 C、模拟设备和其他专项检查单独统计。
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
-| YAML | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-yaml-path-20261215.json) | 13 | 13 |
-| LevelDB | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-background-20261204.json) | 15 | 15 |
-| MongoDB | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collections-20261215.json) | 13 | 13 |
-| MySQL | [2.1.1](../dev/release-materials/provenance/extlib-api-parity-mysql-construction-20261215.json) | 8 | 8 |
-| PostgreSQL | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json) | 24 | 24 |
-| RabbitMQ | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json) | 25 | 25 |
-| RocksDB | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-batches-20261215.json) | 48 | 46 |
-| FreeType | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-freetype-sizes-regression-20261204.json) | 38 | 38 |
-| GLAD | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-glad-core-20261215.json) | 7 | 7 |
-| ImGui | [2.1.0](../dev/release-materials/provenance/extlib-api-parity-imgui-bindings-20261215.json) | 7 | 7 |
-| Jieba | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-jieba-segments-20261215.json) | 13 | 13 |
-| PDF | [2.10.0](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json) | 25 | 25 |
-| Sciter | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json) | 35 | 35 |
-| 独立 WebView | [2.3.0](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json) | 10 | 10 |
-| libusb | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-libusb-inventory-20261215.json) | 17 | 17 |
+| YAML | [2.9.0](../dev/release-materials/provenance/extlib-api-parity-yaml-compose-20261219.json) | 34 | 34 |
+| LevelDB | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-slices-20261219.json) | 25 | 25 |
+| MongoDB | [2.5.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-monitor-20261219.json) | 29 | 29 |
+| MySQL | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-mysql-named-20261219.json) | 26 | 26 |
+| PostgreSQL | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-transactions-20261219.json) | 27 | 27 |
+| RabbitMQ | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-transport-20261219.json) | 39 | 39 |
+| RocksDB | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-secondary-20261219.json) | 55 | 53 |
+| FreeType | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-freetype-streams-20261219.json) | 43 | 43 |
+| GLAD | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-glad-extensions-20261219.json) | 16 | 16 |
+| ImGui | [2.4.0](../dev/release-materials/provenance/extlib-api-parity-imgui-tables-20261219.json) | 17 | 17 |
+| Jieba | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-jieba-views-20261219.json) | 17 | 17 |
+| PDF | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-pdf-reads-20261219.json) | 28 | 28 |
+| Sciter | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-sciter-assets-20261219.json) | 54 | 54 |
+| 独立 WebView | [2.6.0](../dev/release-materials/provenance/extlib-api-parity-webview-siblings-20261219.json) | 17 | 17 |
+| libusb | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-libusb-wait-20261219.json) | 19 | 19 |
 
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
+
+## 2026-12-19 第三批本地候选包
+
+[第三批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261219-03.json)
+对应 Windows 425 项、Linux 423 项。两个 ZIP 和各自的范例索引保存在
+`build/ext15/candidates-20261219-03/`。每个平台各 157 份范例，
+其中 Windows 有 7 份、Linux 有 6 份仅在 USB 模拟设备上验证。
+Linux 另有 1 份同时验证 QEMU 数位板。已检查所有范例链接和文件摘要。
+Windows 从组包目录运行 YAML 清单、库存校验和 ImGui 补货清单后再次复核归档。
+此次仅生成本地候选包，未替换正式交付目录。
+
+```powershell
+python tools/assemble_extlib_candidates.py --verify build/ext15/candidates-20261219-03
+```
+
+## 2026-12-19 第二批本地候选包
+
+[归档及输入记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261219-02.json)对应 Windows 401 项和 Linux 399 项的候选快照。
+`build/ext15/candidates-20261219-02/` 内有两个 ZIP，每个平台各 150 份范例。
+Windows 有 7 份、Linux 有 6 份只使用 USB 模拟设备。Linux 的 `descriptor_deadline` 还通过了 QEMU 数位板测试。
+已核对全部范例索引链接、归档和文件摘要，并在 Windows 从组包目录运行 YAML 清单和库存校验范例。
+各库后续新增的版本以表格为准。未对外发布。
+
+```powershell
+python tools/assemble_extlib_candidates.py --verify build/ext15/candidates-20261219-02
+```
+
+## 2026-12-19 第一批本地候选包
+
+[组包记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261219-01.json)
+固定了本批 15 个包的版本、来源、归档和逐文件清单的 SHA-256。此快照保持原样，
+后续版本以进度表为准。两个 ZIP 均位于 `build/ext15/candidates-20261219-01/`，
+各自包含 `EXAMPLES.md` 和 `extlibs/`。每端有 136 个范例，其中 6 个仅使用 USB 模拟设备。
+组包检查逐文件核对目录、清单和压缩包，执行结果来自对应版本的验收记录。
+
+```powershell
+python tools/assemble_extlib_candidates.py --verify build/ext15/candidates-20261219-01
+$env:XLANG_PACKAGE_PATH = (Resolve-Path ./build/ext15/candidates-20261219-01/win_x64/extlibs).Path
+release/win_x64/xl.exe run "$env:XLANG_PACKAGE_PATH/yaml/examples/manifests.xl"
+```
+
+在独立终端中运行上面的示例，预期汇总为 `2 services, 3 images`。
+需要数据库、消息队列、图形后端或设备的范例请先查看包内说明，准备隔离的测试环境。
+候选包仅保留在本地，未替换交付树或发布到更新渠道。
+
+### 同时导入全部扩展库
+
+[联合导入程序](../test/fixtures/extlib_imports/all15.xl)在上述 Windows 快照使用独立构建的编译器，
+通过静态检查、JIT 和独立 AOT。独立目录中放置程序及各包 native 目录的 47 个 DLL，
+清除开发环境搜索路径后执行，预期输出为 `all 15 imports ok`。
+[集成记录](../dev/release-materials/provenance/extlib-api-parity-combined-imports-20261219.json)
+单独统计，不计入各库测试总数。该程序只验证共存及加载，不调用外部服务。
+
+同一输入下，两次 `xl cgen` 生成的 4,252,324 字节 C 代码相同。使用有序函数范围快速查找、
+在类型和指令种类匹配后再检查可达性，单次测量从 804.516 秒降至 48.547 秒。
+乱序范围未命中时仍执行原扫描。耗时仅代表本次 Windows 测试环境和这批候选包。
 
 ## 上游基线
 
@@ -60,7 +118,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | `mongodb` | MongoDB C Driver 2.5.10 的 libmongoc、libbson | BSON 类型及构建、客户端池、扩展 CRUD、会话、事务、监视流和 GridFS |
 | `mysql` | Windows MariaDB Connector/C 3.4.11、Linux 3.4.9（Ubuntu libmariadb3 1:11.8.6-5ubuntu0.1） | 预处理语句、参数和结果类型、异步调用、事务、元数据和连接选项 |
 | `postgresql` | libpq Windows 18.7、Linux 18.6 | 非阻塞连接与查询、参数化与预处理、流水线、COPY、通知和 Large Object |
-| `rabbitmq` | rabbitmq-c Windows 0.18.1、Linux 0.15.0 | TLS、确认和退回、协议方法与属性、消费及重连时的状态处理 |
+| `rabbitmq` | rabbitmq-c 基线 Windows 0.18.1、Linux 0.15.0，TLS 候选包双端统一为 0.18.1 | TLS、确认和退回、协议方法与属性、消费及重连时的状态处理 |
 | `freetype` | Windows 2.15.0、Linux 2.14.2 的公开头 | 字体和字符映射、轮廓、字距、变体、颜色、缓存和流 |
 | `glad` | GLAD 2.0.8 的 API 注册表和生成器，及已交付 GLFW | API 配置、生成后的入口与扩展、共享与外部加载上下文 |
 | `imgui` | Dear ImGui 1.92.5 和同批 Dear Bindings 的公开接口 | 控件族、输入、字体、绘制命令和渲染后端接入 |
@@ -78,6 +136,53 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 `--public-root` 纳入公开头引用的下级目录。使用 `--target` 选择目标平台，
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
+
+## MongoDB 2.5.0 命令耗时与拓扑监视
+
+[双端验收](../dev/release-materials/provenance/extlib-api-parity-mongodb-monitor-20261219.json)每端 29 项。
+[延迟报表](../lib/bindings/mongodb/examples/command_latency.xl)汇总 5 次库存查询的均值和最大耗时。
+`Connection.monitor` 和 `Pool.monitor` 按组订阅命令、服务器、拓扑和心跳事件。
+驱动线程只复制原生 BSON，`next` 和 `drain` 在调用方消费。默认省略原始命令、
+回复及错误文本，按事件数和总字节数限制队列。独立客户端可替换监视器，
+连接池只能在首次取出客户端之前安装一次。
+
+两端分别使用隔离的 MongoDB 8.0.38 单成员副本集。核对 184 项签名及导出、
+全部 79 个 `mongoc_apm_*` 函数和两个注册入口。实测请求关联、错误 59、池关闭、
+回调重入与异常、积压和丢弃。Linux 原生测试覆盖分配失败、消费端关闭后迟到的事件和所有权，
+启用 ASan、UBSan 和泄漏检查。多节点切换、实际网络中断和分片仍待验证。
+
+## MongoDB 2.4.0 BSON 分块输入与成批写入
+
+`BsonReader` 从自有字节或同步回调读取连续文档，在扩容前检查声明长度，区分正常结束和截断。
+`BsonWriter` 支持固定容量、前缀、独立快照和追加失败回滚。[库存批次范例](../lib/bindings/mongodb/examples/bson_batches.xl) 将五项库存放入三个 64 字节批次。
+
+Windows 和 Linux 各通过 25 个用例，使用相互隔离的 MongoDB 8.0.38 单成员副本集。
+另测回调异常、重入、关闭与文档所有权、97 字节分块输入、缓冲区增长和内存分配失败。
+Linux 原生测试启用 ASan、UBSan 和泄漏检测。多节点切换、其他流接口及高级客户端功能仍需继续核对。
+
+## MongoDB 2.3.0 读写策略与服务器选择
+
+[双端记录](../dev/release-materials/provenance/extlib-api-parity-mongodb-policies-20261219.json)
+每端 22 项。新增[副本集报表](../lib/bindings/mongodb/examples/replica_report.xl)和策略复制、池化设置恢复、
+服务器描述、真实写关注失败测试。两端核对 168 项签名和导出、11 个策略常量、59 个策略及服务器相关原生导入，
+保留 68 个批量写入入口核查。Linux 原生测试在 ASan、UBSan 和泄漏检查下验证分配失败及描述对象所有权。
+
+在独立 MongoDB 8.0.38 单节点副本集上，指定未配置的写关注模式会收到错误 79。
+[测试](../lib/bindings/mongodb/test/write_concern.xl)同时检查错误详情、插入 ID 和最终文档数，
+确认本次写入已执行。多节点切换、分片、监视回调、集合级策略、旧版批量操作及真实对冲读取仍未验收。
+
+## MongoDB 2.2.0 候选包
+
+[库存和收货记录](../lib/bindings/mongodb/examples/bulk_inventory.xl) 用一条批量请求更新两个集合。
+`BulkWrite` 可先构造后绑定，持有所选客户端和会话。支持插入、单条与多条更新、替换、
+单条与多条删除。批量执行后释放持有的客户端，重试前需先核对已生效的写入。
+
+[双平台报告](../dev/release-materials/provenance/extlib-api-parity-mongodb-bulk-20261219.json)
+记录两个独立 MongoDB 8.0.38 单节点副本集的 17 个用例、120 项签名和导出检查、
+22 个 BSON 类型常量。两个桥接库均导入客户端批量写入组的全部 68 个函数。测试了无序重复键时
+部分成功、遇错停止、无确认写入、可选逐项结果、提交、回滚、池耗尽和延迟归还。
+Linux 原生测试启用 ASan、UBSan 和泄漏检测，执行 20 轮。还需单独测试真实写入确认失败、
+多主机切换以及更多读写策略、事件回调和 BSON 流接口。
 
 ## MongoDB 2.1.0 候选包
 
@@ -103,6 +208,53 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 仍需补齐批量写模型、读写策略、拓扑与监控回调、BSON 流式读写、自定义 GridFS ID 等。
 本轮未验证多节点故障转移、服务端 TLS、认证或 Windows 内存检测，未替换本地交付树。
 
+## FreeType 2.18.0 压缩流、字体校验与列表
+
+[双端验收报告](../dev/release-materials/provenance/extlib-api-parity-freetype-streams-20261219.json)包含 Windows 2.15.0 和 Linux 2.14.2 的 SDK 函数清单。两个平台各 218 个导出入口都有直接声明或适配层调用，另列 6 个 Apple 专用入口。可用 `tools/check_freetype_api.py` 核对对应头文件、动态库与候选包。
+
+两端各 43 个静态检查、JIT 和独立 AOT 用例通过。新增 GZip、BZip2 和 LZW 压缩流，OpenType、GX 与经典字距表校验及结果复制，链表节点拆卸与复用、回调和终结处理、模块与渲染器配置。[字形合成范例](../lib/bindings/freetype/examples/synthesis.xl) 对比不同粗细与倾斜设置下的字形测量值。
+
+真实 PFR 字体、更多损坏字体表、任意外部分配器、调试回调和模块移除后的所有权组合仍需专项测试。原生入口的使用者需要遵守相应 SDK 的 ABI 和对象寿命约定。
+
+## ImGui 2.4.0 等高行裁剪与多列排序
+
+[验收记录](../dev/release-materials/provenance/extlib-api-parity-imgui-tables-20261219.json)每端 17 项。
+[补货清单](../lib/bindings/imgui/examples/replenishment.xl)按缺货量排序 2,000 个商品，
+可设置 `XLANG_IMGUI_DEMO=1` 交互查看。托管表格复制排序方向、列索引和 ID，
+排序成功后清除待处理标志。使用上游 C++ 构造和析构函数管理 `ImGuiListClipper`，
+按可见范围提交等高行。初始窗口大小可指定，默认仍为 280×160。
+
+10 万行测试检查裁剪和指定行，输入回放覆盖点击表头的三态切换和滚动。
+回调可以切换上下文，抛错时恢复现场，失败的排序下帧可重试。
+双端核对 744 个导出、1,144 条声明、592 个字段访问和 733 项常量。
+另在 Windows 运行 14 个纯 CPU 用例。变高行、实体输入设备和其他图形后端仍需专项验证。
+
+## ImGui 2.3.0 文本编辑与命令补全
+
+[双端记录](../dev/release-materials/provenance/extlib-api-parity-imgui-text-20261219.json)每端 13 项。
+[命令输入范例](../lib/bindings/imgui/examples/command.xl)逐帧回放前缀输入、Tab 补全、上下键历史切换和 Enter 提交。
+`inputText` 与 `inputTextMultiline` 复制 UTF-8 文本，支持提示、字符过滤、编辑、补全和历史回调。
+提交快照前检查容量和光标、选区的字节边界。回调可切换到其他上下文，返回时恢复原上下文。
+当前上下文在回调中无法重入或关闭。托管输入采用固定上限，原始 ABI 仍支持自定义扩容。
+
+双端重新检查 744 个导出、1,144 个声明、592 个字段访问和 733 项常量。
+桌面构建包含隐藏窗口或 Xvfb 下的绘制及像素检查。Windows 另跑纯 CPU 构建 11 项。
+输入由 ImGuiIO 回放，实体键盘、输入法、高 DPI、系统剪贴板及其他后端仍需验证。
+
+## ImGui 2.2.0 桌面候选包
+
+[双平台验收记录](../dev/release-materials/provenance/extlib-api-parity-imgui-desktop-20261218.json)每端 9 项。
+在原有 7 项 CPU 测试之外，使用上游 GLFW 和 OpenGL3 后端运行
+[颜色编辑器](../lib/bindings/imgui/examples/desktop.xl)和
+[桌面生命周期测试](../lib/bindings/imgui/test/desktop.xl)。设置 `XLANG_IMGUI_DEMO=1` 可交互操作。
+接口检查重新覆盖 744 个 C 函数、1,144 条声明、592 项字段访问和 733 个常量。
+
+桌面包通过 `--imgui-desktop` 构建。一个进程由一个桌面上下文管理 GLFW，可另建 CPU 上下文。
+在首帧前选择桌面模式，按后端决定是否预先构建字体图集。关闭时先结束未完成的托管帧，
+再释放渲染器、平台回调和窗口。两端都验证了背景和矩形的像素、交换缓冲区、关闭后重开、
+重复关闭以及模式冲突。Windows 使用隐藏窗口，Linux 使用 Xvfb 和 Mesa llvmpipe。
+实际键鼠、输入法、高 DPI、剪贴板和其他后端仍待专项验收。
+
 ## ImGui 2.1.0 候选包
 
 [生成器](../tools/generate_imgui_binding.py) 校验 Dear ImGui 1.92.5 和 Dear Bindings 0.29
@@ -122,6 +274,44 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 仍需逐项验证 C++ 公开面与绑定差异、持久回调、内存分配失败、原生借用生命周期和真实图形后端。
 本轮没有替换 `release/` 中的基础包。
 
+## GLAD 2.4.0 扩展加载和纹理质量
+
+[双端各 16 项验收](../dev/release-materials/provenance/extlib-api-parity-glad-extensions-20261219.json)覆盖 676 个命令、2362 个参数位置、1408 个常量及 19 个版本和扩展标志。
+在 4.6 的 MX 配置加入 13 个可选扩展。117 个核心命令另有扩展加载路径，19 个命令仅由扩展提供。
+`loadedExtension` 查询加载器记录，`hasExtension` 查询驱动。较低版本的上下文也可能提供同名扩展命令。
+Windows 另验只含核心功能的 3.3 和 4.6 配置，分别为 7 和 13 项。
+
+[纹理质量范例](../lib/bindings/glad/examples/texture_quality.xl)在 Windows Radeon RX 6600 与 Linux llvmpipe 上都回读到各向异性过滤值 8。
+两端均成功执行 ARB 和 KHR 并行着色器编译设置。Windows 还验证纹理与图像句柄的驻留切换。
+Linux 的软件驱动提供 12 项扩展，缺少无绑定纹理扩展，只验证拒绝获取句柄。Linux 原生队列测试启用 ASan、泄漏检测和 UBSan。
+其余扩展、更多驱动和真实 Linux 硬件仍需验证。
+
+## GLAD 2.3.0 OpenGL 调试消息
+
+[调试消息范例](../lib/bindings/glad/examples/debug_events.xl) 使用 `startDebug` 安装驱动回调，
+`readDebug` 和 `drainDebug` 在调用方线程读取有界队列，`stopDebug` 注销并恢复原有标志。
+原生回调按长度复制消息，保留内嵌零。测试覆盖队列溢出、异常、处理过程中关闭、分配失败及停止后 4096 次迟到通知。
+
+两端各 13 例，核对 OpenGL 4.6 核心配置 657 条命令、2321 个参数和 1386 个常量。
+Windows 另用 3.3 配置重跑 7 例，核对 344 条命令，并按实际库更正 GLFW 3.5.1 元数据。
+Linux 使用 Xvfb 和 Mesa llvmpipe OpenGL 4.5，原生测试启用 ASan、UBSan 和泄漏检测。
+迟到通知由原生夹具模拟。完整 4.6 驱动行为、更多配置、可选扩展及真实驱动线程调度另行验收。
+
+## GLAD 2.2.0 OpenGL 4.6 核心配置
+
+[双平台验收](../dev/release-materials/provenance/extlib-api-parity-glad-46-20261218.json)每端 10 项。
+沿用 GLAD 2.0.8 的注册表，新增 `gl:core=4.6` MX 配置。保留原有 3.3 构建，两种配置的扩展列表均为空。
+生成器同时校验头文件和加载器摘要，从加载器中提取每条命令的最低核心版本。
+默认请求 3.3 上下文，按驱动报告的版本检查入口。旧驱动能创建上下文，调用超出其版本的命令时会抛出异常。
+可通过 `hasVersion`、`hasCommand` 和 `hasExtension` 分别查询版本、绑定命令及驱动扩展。
+
+[计算着色器](../lib/bindings/glad/examples/compute.xl)对存储缓冲区中的整数求平方并回读，
+[调试日志](../lib/bindings/glad/examples/debug_log.xl)在当前线程插入标记并读取消息。
+这两个范例要求 OpenGL 4.3。Windows 实测 Radeon RX 6600，Linux 使用 Xvfb 和 Mesa llvmpipe 4.5。
+独立测试在模拟的 3.3 至 4.6 上下文检查两类原生加载方式、缺失入口和版本限制，
+核对 657 个命令、2,321 个参数位置、19 个版本标志及 1,386 个常量。
+实际渲染未逐项覆盖所有命令，扩展配置和异步调试回调仍待验证。
+
 ## GLAD 2.1.0 候选包
 
 [上游生成配置](../dev/release-materials/provenance/desktop-extlibs-upstream-20261203.json) 固定为
@@ -140,6 +330,69 @@ Windows 使用 Radeon RX 5700，Linux 在 Xvfb 下使用 Mesa llvmpipe 软件渲
 [独立 ABI 测试](../tools/check_glad_api.py) 用临时测试库对照上游函数指针类型，逐一验证 344 个方法、
 1,066 个参数位置、返回值和 830 个常量。尚未逐个验证所有命令的实际渲染效果、其他生成配置、
 扩展组合、分配失败和裸指针生命周期。
+
+## MySQL 2.6.0 同一异步连接管理多条预处理语句
+
+`AsyncConnection.prepareNamed` 以名称保存语句，`selectStatement` 切换当前语句。
+每条语句保有自己的绑定值和分段长数据。可以查询语句数量和当前名称，原来的
+`prepare` 仍使用空名称。当连接忙碌、结果未取完或存储过程还有后续结果时，
+禁止切换。关闭当前语句会恢复上一次选择，关闭连接会依次清理剩余语句。
+
+[库存预留范例](../lib/bindings/mysql/examples/async_pick.xl) 在同一连接的事务中
+复用预处理语句，验证成功扣减、库存不足和回滚后的实际余额。两端各 26 项通过三种
+运行方式。原生夹具注入新建语句的四处内存分配失败，检查原绑定仍有效，并覆盖
+异步关闭 11 条语句和第 12 条语句执行中取消。Linux 另用 ASan、泄漏检测和 UBSan 检查。
+同一连接每次仅执行一个网络操作。多线程共享、服务端断连和全部驱动分配点仍需验证。
+[双端验收记录](../dev/release-materials/provenance/extlib-api-parity-mysql-named-20261219.json)
+
+## MySQL 2.5.0 非阻塞预处理语句
+
+[Windows 和 Linux 各 23 项验收](../dev/release-materials/provenance/extlib-api-parity-mysql-statement-async-20261219.json)
+通过独立的 MySQL 8.4.13 实例运行。每个 `AsyncConnection` 可保留一条语句。准备、执行、
+缓存、读取、释放结果、切换结果、重置、分块上传和关闭使用 Connector/C 的九对 start/cont 函数。
+`examples/async_restock.xl` 复用写入语句，再按库存阈值逐行读取补货清单。首次范例输出预期漏了
+两条数据，已校正精确文本并在两个新实例上重跑。
+
+验证了未绑定参数、含零字节分块、95,000 字节长列、丢弃 2 MiB 行集、超时和取消、混合读取多组结果、
+过程后续错误和连接复用。原生探针注入准备、字段绑定和复制分配失败，Linux 同时启用 ASan、
+泄漏检查和 UBSan。两套头文件各核对 17 个直连签名，适配层有 104 个具名调用。
+同一异步连接持有多条预处理语句、批量回调、驱动选项和插件等仍需补齐。
+
+## MySQL 2.4.0 非阻塞逐行读取
+
+`AsyncConnection.query(sql, buffered=false)` 和 `nextResult(false)` 先返回字段信息，按需启动 `fetchRow()`、取走行或 `discardRows()`。同一存储过程可以逐组选择流式或缓存读取。[流式报表](../lib/bindings/mysql/examples/stream_report.xl) 逐行统计 512 条记录，合计 262656 字节，最大一条 1024 字节。
+
+双端各 19 例，使用两个临时 MySQL 8.4.13 实例。验证 91000 字节列、内嵌零、空列与 NULL、未消费行保护、丢弃 2 MiB 结果后复用连接、后续组报错及未读完时关闭。原生测试另注入行复制失败再重试，Linux 启用 ASan、UBSan 及泄漏检测。非阻塞预处理语句、批处理回调、插件和其他选项待核对。
+
+## MySQL 2.3.0 非阻塞连接
+
+[双端记录](../dev/release-materials/provenance/extlib-api-parity-mysql-async-20261219.json)
+每端 16 项，使用隔离的 MySQL 8.4.13 实例。新增[双连接报表](../lib/bindings/mysql/examples/async_reports.xl)、
+[事件循环与事务](../lib/bindings/mysql/test/async.xl)、[中断与超时](../lib/bindings/mysql/test/async_lifetime.xl)
+及[多组结果与后续错误](../lib/bindings/mysql/test/async_multiple.xl)。
+连接、字符集、查询、缓存、下一组结果、心跳、提交、回滚、自动提交、选择数据库和正常断开
+使用 11 对驱动 start/cont 接口。调用方可以借用套接字并按驱动期限推进，或调用限时等待。
+
+核对 17 个直接声明、82 个桥接层引用及 Windows 65 个、Linux 64 个常量。
+两端原生测试均验证异步操作期间的输入持有、中途断开及 8 个桥接分配失败位置。
+Linux 原生测试启用 ASan、泄漏检查和 UBSan。仍待补齐非阻塞预处理语句、流式结果、批量回调、
+更多连接选项、TLS 协商期间的中断和驱动内部分配失败测试。
+
+## MySQL 2.2.0 候选包
+
+[报表范例](../lib/bindings/mysql/examples/read_pages.xl) 先按行读取，再在缓冲页内定位。文本结果支持
+行书签和字段游标。读取期间连接拒绝并发命令，关闭语句时驱动的关闭请求会等到游标释放。
+`finish()` 能报告丢弃未读结果时的错误。已复制的行和字段可在关闭连接后使用。
+
+`queryAll`、`executePreparedAll` 和 `Statement.executeAll` 保留每组数据、过程结束状态和晚到错误。
+原有接口维持首组快照的行为。会话跟踪支持按类型读取字节串，实测 SQL `USE` 的库名及 `SET`
+的系统变量。驱动的 `selectDatabase` 在测试中没有返回库名跟踪项。
+
+[双平台记录](../dev/release-materials/provenance/extlib-api-parity-mysql-rows-20261219.json)
+包含两个临时 MySQL 8.4.13 实例上各 12 个用例、17 个直接声明及 Windows 61 个、Linux 60 个常量。
+两端通过原生分配失败测试，包括预处理语句第二组结果的两处分配失败和提前释放。
+Linux 首次原生测试缺少同目录认证插件，补齐后启用 ASan、UBSan 及泄漏检测复测通过。
+预处理查询仍按组缓存，还需补齐批量回调、非阻塞接口和更多连接选项。
 
 ## MySQL 2.1.1 候选包
 
@@ -167,6 +420,14 @@ Linux 对原生桥测试启用 ASan、泄漏检测和 UBSan。
 Windows 与 Linux 分别收录 236 和 235 个函数声明，包含内部辅助函数。
 直接声明的 17 个函数签名均通过编译检查。常量分别通过 55 和 54 项，Linux SDK 缺少 `MYSQL_TYPE_VECTOR`。
 仍需补齐多组结果逐组访问、流式读取、行定位、原生输出类型、批量回调、连接选项、非阻塞接口及其他声明和生命周期验证。
+
+## PostgreSQL 2.12.0 候选包
+
+`Connection.withTransaction` 在空闲连接上开启事务，已有事务时使用本层保存点。测试内层取消、异常回滚、SQL 失败后拒绝提交、延迟约束、同名外层保存点与管线互斥。`examples/transactions.xl` 在临时表上执行订单库存预留，缺货时恢复整单扣减。仅支持回调中已完成的同步操作，不能撤销用户自行提交的事务。
+
+两端用 SDK 编译核对 10 组枚举、41 个值宏，合计 102 个常量。补充 `atooid`，保留上游十进制前缀转换。Windows 对 `PQfnBounded` 显式使用 DLL 导入，链接时禁用自动导入，避免加载地址变化导致快速路径重定位失败。
+
+Windows 18.7 和 Linux 18.6 客户端均连接隔离的 PostgreSQL 18.6，验证 SCRAM、客户端证书、测试 OAuth 校验器、服务拒绝与离线探测。另各跑 10 个原生测试，包括分配失败、回调释放、编码边界、标准 I/O 和线程锁。未复验外部身份提供方、凭据化 SSPI/GSS 登录或提交时断线恢复。
 
 ## PostgreSQL 2.1.0 候选包
 
@@ -333,6 +594,46 @@ Windows x64 和 Linux x64 各通过 24 个静态检查、JIT 和独立 AOT 用�
 内置 OAuth 设备授权和 Kerberos 登录回归。Windows SSPI 实测覆盖了无凭据的拒绝路径。
 两个锁定版本的 **193 个原有公开 C 函数**均有 xlang 映射。类型、字段、常量与回调继续逐项验收。
 [2.11.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json)
+
+## RabbitMQ 2.13.0 分步握手、流量控制与连续字段表
+
+`ProtocolConnection(host, port, timeoutMs)` 持有普通 TCP 连接。可调用 `login` 完成
+登录，也可以像[协议范例](../lib/bindings/rabbitmq/examples/protocol_inbox.xl)一样先发送
+协议头，再读取服务端的 `connection.start`。测试覆盖有限及无限等待、拒绝不存在的
+虚拟主机、事务选择、重复握手和连接关闭。RabbitMQ 3.10.8 实测支持
+`Channel.requestFlow(true)`。Windows 单独尝试暂停时，服务端返回 540
+`NOT_IMPLEMENTED` 并关闭整条连接，此环境无法验收成功暂停。
+
+[批量解析范例](../lib/bindings/rabbitmq/examples/header_batch.xl) 用 `TableReader`
+从同一段二进制数据中依次读出两条重试记录。游标先后位于第 27 和第 56 字节。
+结果独立于输入和解码池，截断或分配失败时保留原位置。原生夹具验证连续两次
+失败后重试，Linux 另用 ASan 和 UBSan 检查适配层。双端各 39 项通过三种运行方式。
+进程级 TLS 配置、外部套接字、更新密钥及更多并发关闭场景仍待验证。
+[双端验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-transport-20261219.json)
+
+## RabbitMQ 2.12.0 协议连接和消息信封
+
+[验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-protocol-20261219.json)每端 35 项。
+[临时收件箱](../lib/bindings/rabbitmq/examples/protocol_inbox.xl)使用独立的 `ProtocolConnection`，
+由代理命名临时队列，收取信封，手动确认并取消消费。它复用登录和 TLS 设置，
+由应用读取协议帧，避免与高级消费接口争抢同一条连接的回复。
+补充方法、内容头、消息体及心跳帧发送，单一或多个预期回复的 RPC、等待方法、发布确认和信封读取。
+
+Windows 和 Linux 分别连接隔离的 RabbitMQ 3.10.8。验证 404 关闭帧、
+含零字节的消息及关闭后保存的快照，原生测试补充信封和 RPC 分配失败。
+按锁定清单统计，114 项中有 94 项具名调用。底层套接字所有权和部分读取失败仍待补齐。
+
+## RabbitMQ 2.11.0 分块解析与组装 AMQP 帧
+
+[组装消息范例](../lib/bindings/rabbitmq/examples/read_frames.xl) 从连续帧读取路由、属性和正文片段，跳过心跳。独立的 `FrameDecoder` 支持按偏移继续解析、检测截断、限制帧长和频道、重置错误。普通帧开头先在解析器内完成协议头状态转换，避免锁定 SDK 的初始 8 字节读取漏掉普通帧的首个负载字节。
+
+双端各 31 例，使用独立 RabbitMQ 3.10.8 实例。原生测试覆盖 26 字节方法帧的全部 27 个拆分位置、分配失败重试、重用缓冲区和销毁后快照。Linux 原生测试启用 ASan、UBSan 及泄漏检测。Windows SDK 名称比对为 84/114，仍需核对在线帧收发、RPC、全局 TLS 选项及并发关闭。
+
+## RabbitMQ 2.10.0 候选包
+
+按固定 rabbitmq-c 0.18.1 的 `framing.h` 生成 66 种方法、8 类属性的常量及字段布局，由目标 C 编译器确定偏移和宽度。覆盖 148 个方法字段、14 个属性字段。解码结果复制到 xlang，释放临时池后仍可读。严格模式拒绝多余尾字节。`examples/decode_publish.xl` 可离线读取发布方法和属性。
+
+两端均对照 C 的 basic.publish 和 basic properties 编码，注入九处内存分配失败。Linux 另对适配测试启用 ASan 和 UBSan。隔离 RabbitMQ 3.10.8 启用双向 TLS、通道上限及拒绝发布的溢出策略。按 Windows SDK 清单比对，原生调用名称从 70/114 增至 80/114。仍需核对底层套接字、帧、RPC、全局 TLS 行为与并发销毁。
 
 ## RabbitMQ 2.1.0 候选包
 
@@ -506,6 +807,46 @@ Windows x64 和 Linux x64 各通过 25 个静态检查、JIT 和独立 AOT 用�
 绑定和调度持有各自闭包，原生排队回调保存标识。窗口销毁时清理注册和
 等待调度的闭包。解绑时正在执行的回调持有独立的调用期引用。
 
+### 独立 WebView 2.6.0 多窗口事件循环
+
+[订单和装箱单范例](../lib/bindings/webview/examples/order_preview.xl) 通过两个窗口
+传递 JSON。预览页用整数分计算 3 件商品的总价 37.50，并请求结束录入窗口的循环。
+同一 GUI 线程仅允许一个活动循环。窗口之间可以使用同名绑定，按窗口分别解绑和
+应答。次窗口的回调抛出异常时，当前循环退出并把异常传回调用者。工作线程请求停止
+时先向 GUI 线程投递，目标窗口提前关闭可能取消投递。宿主自有的事件循环仍由宿主管理。
+
+Windows WebView2 和 Linux WebKitGTK 各 17 项通过静态检查、JIT 和独立 AOT。
+Windows 另用原版 DLL 复测同一批 17 项，不重复计数。原生夹具检查空句柄、内存分配
+失败、循环退出后的状态恢复及窗口地址复用。Linux 开启 ASan、泄漏检测和 UBSan。
+系统主动关闭、跨多个 GUI 线程并发创建以及循环退出后的最终清理仍有限制。
+[双端验收记录](../dev/release-materials/provenance/extlib-api-parity-webview-siblings-20261219.json)
+
+### 独立 WebView 2.5.0 工作线程与窗口关闭
+
+[双端验收记录](../dev/release-materials/provenance/extlib-api-parity-webview-workers-20261219.json)每端 14 项。
+[库存报表](../lib/bindings/webview/examples/stock_report.xl)在工作线程计算结果并答复 JavaScript 请求，
+页面核对总库存和低库存项数。窗口记录创建线程，拒绝工作线程的界面操作。原生提交期间关闭会返回
+`WEBVIEW_ERROR_INVALID_STATE`，提交完成后可重试。关闭时先让旧引用失效，再销毁原生窗口。
+原生夹具暂停提交、复用底层地址并检查回调只释放一次，Linux 同时启用 ASan 和 UBSan。
+
+Windows 增强运行库与原版 DLL 并行测试时，原版曾有一次窗口初始化失败。
+两个版本单独重跑通过，原因未确定。原版 DLL 的 14 项兼容测试未重复计数。
+使用方要在 GUI 线程保留引用，等生产线程退出后显式关闭窗口。GUI 循环结束后不能保证跨线程析构会完成。
+旧版裸句柄 C 接口的生命周期仍由调用方管理。
+
+### 独立 WebView 2.4.0 启动诊断
+
+`Window.createDetailed()` 返回可空窗口和按外层到内层排列的错误数组。
+[启动范例](../lib/bindings/webview/examples/startup.xl) 展示依赖提示和 JavaScript 就绪检测。
+增强运行时由 `tools/build_webview_runtime.py` 从锁定的 0.12.0 头文件构建，
+在同一动态库中保留 C 入口，并从 C++ 构造异常复制状态码和消息。
+原版 C 运行时仍只提供通用失败信息，可用 `hasCreationDiagnostics()` 判断。
+
+Windows WebView2 与 Linux WebKitGTK 4.1 各有 10 个常规和 2 个宿主用例通过
+静态检查、JIT 和独立 AOT。验证了 COM 模式冲突、GTK 缺少显示环境、
+宿主寿命、回调回收和嵌套异常链。Windows 另用原版动态库复测 12 例，未重复计数。
+尚未在确实未安装 WebView2 的系统上复核，交互体验和并发销毁仍需专项验证。
+
 ### 独立 WebView 2.3.0 候选包
 
 两端按锁定头文件分别提取了 17 项 C 函数签名、6 个类型别名、2 个结构的 7 个字段、
@@ -525,6 +866,12 @@ Linux 的回调生命周期原生测试另通过 ASan、UBSan 和泄漏检测。
 上游 C 接口在创建失败时仅返回空指针。C++ 异常原因链、缺少 WebView2 安装的真实环境、
 macOS 与非 x64 平台未在本次验收中验证。复现命令见[包说明](../lib/bindings/webview/README.md)。
 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-webview-lifecycle-20261215.json)
+
+## PDF 2.11.0 候选包
+
+`ReadStream.nextTokenChecked()` 将本次读取中 PDFio 报出的诊断与正常结束分开。无自定义处理器时也保留诊断计数。`readAll(maxBytes)` 限制解码后的长度，超限后仍可从首个超限字节继续读，图像按整行读取。`examples/content_audit.xl` 统计页面文本显示操作，遇到内嵌图片会标明页面检查不完整。
+
+两端复核 PDFio 1.6.6 的 195 个函数，其中直接声明 146 个，适配层另外覆盖 49 个。原生测试还验证缓冲区边界、分配失败回滚、回调所有权及 11 种短写。Linux 对两项原生测试启用 ASan 和 UBSan。未覆盖 PDFio 内部的所有分配点，不能保证检出上游解码器静默忽略的损坏。
 
 ## PDF 2.1.0 候选包
 
@@ -703,6 +1050,63 @@ C 代码中找到带 ABI 检查的调用点。调用点存在不能证明运行�
 完整错误语义、所有权和生命周期仍需逐项复核，当前交付树保持 2.0.0。
 [2.10.0 验收记录和逐函数清单](../dev/release-materials/provenance/extlib-api-parity-pdf-format-20261215.json)
 
+## Sciter 2.19.0 图像、路径和文字的脚本值
+
+[双端各 54 项验收](../dev/release-materials/provenance/extlib-api-parity-sciter-assets-20261219.json)及两套引擎的原生对照包含图像、路径、文字布局、画布借用与设备上下文结果。
+[图标目录范例](../lib/bindings/sciter/examples/icon_catalog.xl)将图形存入脚本映射，在关闭原对象后取回并绘制。可用 `XLANG_SCITER_ICONS` 保存 184×64 PNG。
+相同图像的不同句柄共享绘制状态，嵌套绘图时拒绝再次修改正在绘制的图像。文字值保留原始 DOM 依赖，页面刷新后失效。
+无法确认来源的脚本或容器文字对象会被拒绝。画布及设备上下文仅在回调期间有效。
+
+两套绘图表按具名调用点核对，旧版 70/70，标准版 72/72。标准版的设备上下文入口仅在 Windows 编译。
+Windows 标准版的离屏图像获取原生设备上下文失败，旧版和 Linux 不支持此入口。没有确认 Direct2D 成功绘制。
+仍需检查更多图形对象保留和释放场景、原生宿主、应用命令及事件。
+
+## Sciter 2.18.0 文字布局和元素快照
+
+[双端验收](../dev/release-materials/provenance/extlib-api-parity-sciter-text-20261219.json)每端 50 项。
+[发货标签](../lib/bindings/sciter/examples/shipping_label.xl)在 360×108 图像上排版，
+可用 `XLANG_SCITER_LABEL` 保存 PNG。`Element.createText` 和 `createStyledText` 支持
+布局框、度量快照、九种锚点和保留引用。原始元素包装释放后文字仍能绘制，
+替换文档或关闭窗口后拒绝使用失效布局。标准版 `Element.snapshot` 返回独立图像，
+旧版缺少该入口，返回 `GRAPHIN_NOTSUPPORTED`。
+
+双端直接调用 SDK 核对同一 96 像素宽的布局，旧版为三行，标准版为一行。
+保留各引擎实际返回的指标。绘图表显式调用达到旧版 62/70、标准版 63/72。
+值对象转换和原生绘图句柄仍未覆盖。
+
+## Sciter 2.17.0 路径与渐变
+
+[双端记录](../dev/release-materials/provenance/extlib-api-parity-sciter-vectors-20261219.json)每端 47 项。
+[趋势图范例](../lib/bindings/sciter/examples/trend_chart.xl)在 320×144 图像上绘制面积图，
+设置 `XLANG_SCITER_TREND` 可写出 PNG。路径支持直线、圆弧、二次和三次曲线，
+`closePath` 闭合轮廓，`close` 释放当前引用。补充多边形、圆角、线性与径向渐变，
+检查色标、保留引用、路径剪裁与状态栈混用及引擎错配。
+
+Windows 和 Linux 分别用两套引擎与直接调用 SDK 的原生绘制结果比较，
+64×64 图像的 16,384 字节逐字节一致。按显式调用统计，旧版绘图表覆盖 55/70 项，
+标准版 55/72 项。原生返回不支持的情形单独保留。
+
+## Sciter 2.16.0 离屏图像和绘图回调
+
+[Windows 和 Linux 各 44 项验收及原生 SDK 比对](../dev/release-materials/provenance/extlib-api-parity-sciter-graphics-20261219.json)
+包含图像创建与保留、BGRA 像素、编码保存、基本几何、合成、坐标转换、状态及裁剪栈。
+`examples/stock_chart.xl` 绘制 160×96 库存图，设置 `XLANG_SCITER_CHART` 可保存 PNG。
+`Image.paint` 借出的画布仅在同步回调内有效；抛出异常后也会失效。同一图像的别名在绘制期间
+不能保存或再次绘制。已验证窗口关闭后保留图像、跨引擎拒绝和保存回调两次分配故障。
+
+两平台两版引擎的直接 `gCreate` 均返回 3，使用 `imagePaint` 可绘制。
+Windows 经典版解码自行编码的 8×8 JPEG 返回 -1，直接 SDK 结果一致。Windows 标准版与
+Linux 的两个版本均返回 0。Windows 使用独立桌面，Linux 使用 Xvfb 和 GTK。
+本版有具名调用的绘图槽位为经典版 37/70、标准版 37/72，暂未验收硬件渲染。
+
+## Sciter 2.15.0 资源加载与请求
+
+[验收报告](../dev/release-materials/provenance/extlib-api-parity-sciter-resources-20261219.json)包含 Windows 和 Linux x64 各 40 个静态检查、JIT 和独立 AOT 用例。两种 ABI 均用真实引擎测试，Windows 使用隔离桌面，Linux 使用 GTK 3、Xvfb 和 Mesa 软件渲染。锁定的经典和标准引擎分别核对 28 和 29 个启用的 Request API 槽位，槽位被引用不能证明各个分支均已运行。
+
+[资源加载范例](../lib/bindings/sciter/examples/resource_loader.xl) 通过 `app://` 提供页面和相对样式表，并保留 GTK 引擎的内置 `sciter:` 模块处理。事件回调可同步提供、拒绝或转交请求，也可保留请求并通过异步接口完成。测试覆盖分块数据、成功与失败状态、回调替换和异常、回调内关闭、借用视图过期，以及窗口关闭时仍未完成的请求。
+
+双端对照 SDK 调用。Windows 上两个引擎对非 ASCII 请求头的处理都无法保证原值保留，建议使用 ASCII。真实远程 HTTP、并发网络关闭、图形、嵌入和其他事件还需专项验收。
+
 ## Sciter 窗口与文档配置
 
 | SDK 入口 | xlang 调用 |
@@ -842,6 +1246,66 @@ SDK 头文件核验。
 用 SDK 结构夹具验证。Linux GUI 在 WSL2 的 Xvfb 中运行。
 [2.14.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json)
 
+## YAML 标量直接转整数的编译器回归
+
+库存范例触发了 `int(stock.scalar() ?? "0")` 的临时所有权错误。修正检查型整数转换的所有者
+记录时机后，Windows 隔离编译器通过原表达式和可空原生字符串的静态、JIT、独立 AOT 回归。
+[复现、文件摘要和测试边界](../dev/release-materials/provenance/extlib-api-parity-yaml-integer-20261219.json)单列了两个未通过的编译器检查：
+窄整数转换数量与断言不符，以及文本分片读取操作的所有权目录与实现不一致。
+未覆盖现有发布编译器，范例仍使用显式字符串局部变量。这两组编译器用例不计入扩展库总数。
+
+## YAML 2.9.0 路径事件和流式配置检查
+
+[双端验收记录](../dev/release-materials/provenance/extlib-api-parity-yaml-compose-20261219.json)包含每端 34 个静态检查、JIT、独立 AOT 用例和 208 个常量。
+[副本数检查范例](../lib/bindings/yaml/examples/replicas.xl)按文档序号和路径定位副本不足的服务。
+`Reader.compose` 默认按流处理，复杂键使用临时文档。开启别名解析时逐份加载并回放。
+`PathEvent` 可在读取器关闭后保存，`PathContext` 的整数数据槽只在回调中有效。
+测试覆盖键标签、中文、空键、复杂键、别名、回调异常、提前停止、重入、重置与借用失效。
+
+SDK 会复用含旧数据的路径组件，新集合和新键需清空相应数据。键中含转义零字节时路径模式明确报错，可用普通事件读取完整键。
+原生测试在两种模式下逐个事件中断并重置，Linux 绑定层另以 ASan、泄漏检测和 UBSan 验证。
+组合器头文件的 41 个公开函数均存在显式调用，整个 SDK 的 513 个函数中绑定源码引用 265 个。
+上游未实现的子树跳过返回码未开放。其他诊断方式、输入输出、构造和分配器仍需补齐。
+
+## YAML 2.8.0 结构化诊断和源码标注
+
+[Windows 和 Linux 各 30 项验收](../dev/release-materials/provenance/extlib-api-parity-yaml-diagnostic-20261219.json)
+覆盖解析错误的文件、位置、严重级别、模块和消息快照。`Document.diagnostics()` 中的数据在关闭文档后
+仍可读取，`fromAdapter` 标明由适配层产生的诊断。`Document.report` 通过同步回调输出指定节点的
+源码和标记。`examples/validate_stock.xl` 检查库存，设置 `XLANG_YAML_REPORT` 可将含行列的警告写入文件。
+
+已检查中文和百分号、提前停止、回调异常、借用片段失效、报告期间拒绝修改、非终止输入与分配失败。
+锁定的 libfyaml 0.9.6 声明了 FYEM_REFLECTION，模块名称表却只到 FYEM_ENCODE，适配层单独处理末项。
+当前统计有 220/513 个公开函数存在具名调用，另核对了 208 个常量。尚需更多事件及令牌诊断、
+输入输出方式、文档状态和分配器验证。
+
+## YAML 2.7.0 逐事件构建与文档筛选
+
+[双端验收记录](../dev/release-materials/provenance/extlib-api-parity-yaml-builder-20261219.json)每端 27 项。
+[清单筛选范例](../lib/bindings/yaml/examples/select_manifest.xl)通过 `stepDocument()` 查看清单开头，
+使用 `finishDocument()` 读完生产服务，使用 `skipDocument()` 丢弃其他环境的剩余事件。
+跳过时仍检查语法，未建树的部分不做重复键检查。文档结束后，必须先取走或跳过当前文档。
+已返回的树和事件快照在重置或关闭读取器后仍可使用。构建中不提供可变的半成品节点。
+
+原生测试逐个事件中断并重置，覆盖尚未绑定值的映射键、完成待取的文档、五个桥接分配失败点和重复键。
+Linux 在适配层和测试程序启用 ASan、泄漏检测和 UBSan，上游静态归档未插桩。
+锁定头文件的 513 个函数名中，绑定源码显式引用 214 个。这个数字只反映源码引用情况。
+自定义事件和文档状态构造、分配器、诊断回调和线程工具等仍待补齐。
+
+## YAML 2.6.0 多文档读取与树遍历
+
+[双端报告](../dev/release-materials/provenance/extlib-api-parity-yaml-traversal-20261219.json)包含 Windows、Linux x64 各 24 个静态检查、JIT 和独立 AOT 用例，核对 188 个常量及文档迭代头的 16 个入口。两端头文件分别列出 513 个函数声明，绑定源码出现其中 204 个名称。该统计用于定位缺口，不能证明完整语义。
+
+[部署清单范例](../lib/bindings/yaml/examples/manifests.xl) 使用 `Reader.nextDocument()` 逐份读取服务配置，遍历容器镜像。读取器重置或关闭后，已返回的树仍能读取和复制。节点和文档可按前序遍历、回放事件和向回调发射内容。`walkStream` 支持多份文档共用一对流边界。遍历时拒绝编辑或关闭相关文档。
+
+测试覆盖回调重入、异常、提前停止、短写、空文档、混合读模式及第二份文档语法错误。Linux 另在绑定层执行 ASan、UBSan、泄漏检测和分配失败用例。仍需补全增量构建器、诊断回调和更多输入输出接口。
+
+## YAML 2.5.0 令牌游标与读取器复用
+
+[双端验收与头文件清单](../dev/release-materials/provenance/extlib-api-parity-yaml-cursor-20261219.json)覆盖 Windows 和 Linux x64 各 20 个静态检查、JIT 与独立 AOT 用例。新增游标分块读取、字节和码点回推、诊断快照、输入重置及统计标量长度的范例。Linux 另用 ASan、UBSan 和泄漏检查执行绑定层分配失败测试，上游静态库未插桩。
+
+固定版本的底层分块读取跨片段时会覆盖先前写入的位置。绑定限制每次读取的长度，并显式推进目标指针。未读完或出错时先创建新解析器再释放旧输入，避免旧流的未闭合集合影响下一次解析。双端各提取 513 个函数声明，其中 186 个名称出现在绑定源码中，名称比对不代表语义验收。
+
 ## YAML 文档树与事件流
 
 | libfyaml 0.9.6 入口 | xlang 调用 |
@@ -892,6 +1356,18 @@ Windows 和 Linux x64 各通过 8 个静态检查、JIT 与独立 AOT 用例，�
 插入、排序回调及其余公开头文件仍需逐项核对。
 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-yaml-path-20261215.json)
 
+### YAML 2.4.0 复制、合并与排序
+
+[配置合并](../lib/bindings/yaml/examples/overlay.xl)和[优先级排序](../lib/bindings/yaml/examples/sort.xl)覆盖新增操作。
+文档和子树副本保留输入字节，独立管理标签指令。跨文档插入在临时树完成，失败保留原节点。
+自定义比较先计算稳定顺序，再调用原生映射或序列排序。比较时禁止修改同一文档。
+
+Windows 与 Linux x64 各 17 个 xlang 用例经过静态检查、JIT 和独立 AOT 验证。
+Linux 使用本地 QEMU TCG 上的 Debian 12，分配失败测试另用 ASan 与 UBSan 验证桥接代码。
+Windows 另测四个 2.3.0 独立程序加载新 DLL，原 128 个桥接导出全部保留。
+[验收记录](../dev/release-materials/provenance/extlib-api-parity-yaml-copy-20261218.json)
+列出本次源码摘要和范围。诊断回调、令牌迭代、解析器复用、其余输入输出接口及完整上游核对仍待完成。
+
 ## Jieba 词典、模型与 TextRank
 
 `DictionaryFiles` 支持单独指定资源路径，新增文件和内存两种运行期用户词典加载。
@@ -937,6 +1413,71 @@ HMM 模型。最大概率、全模式和 HMM 分词器也可以单独构造。�
 C++ 分配失败点。Linux 同时启用 ASan、UBSan 和泄漏检测。尚未覆盖 limonp 的
 全部分配失败路径。原始节点指针、诊断流与平台文件辅助接口也没有逐项独立暴露。
 上游宽松的数字和 UTF-8 解码规则及 C 字符串对内嵌零字节的限制见[验收记录](../dev/release-materials/provenance/extlib-api-parity-jieba-segments-20261215.json)。
+
+### Jieba 2.6.0 按长度传递词条
+
+词典、前缀树、分词图、词性和分隔符等 27 个接口改用带长度字符串，保留旧符号。
+[分类词典范例](../lib/bindings/jieba/examples/taxonomy.xl) 展示包含零字节的分类键。
+双端各 17 例，独立程序的导入合并后覆盖 156 项当前声明，另核对 49 项旧入口。
+Windows 上 15 个按 2.5.0 编译的独立程序使用新旧动态库时输出逐字节相同。
+Linux 两项原生测试启用 ASan、UBSan 和泄漏检测，覆盖构建、共享和替换词条时的分配失败。
+
+### Jieba 2.5.0 候选包
+
+[建立倒排索引](../lib/bindings/jieba/examples/index_text.xl) 将标题和正文以零字节分隔，按原文记录两处命中位置。
+分词、词性标注、标签查询、TF-IDF 与 TextRank 使用带长度的文本，保留开头、中间及结尾的零字节。
+词典键、文件名和分隔符仍遵循 C 字符串限制。SDK 补丁修正了 Linux 载入 Windows 换行文件时
+标签和停用词残留回车的问题。两端显式构造 CRLF 夹具。
+
+[双平台记录](../dev/release-materials/provenance/extlib-api-parity-jieba-counted-20261218.json)
+包含每端 15 个用例、152 项 C++ 接口检查、17 个常量和 156 个独立程序导入。另保留 22 个旧入口。
+Windows 将 2.4.0 的 13 个独立程序逐个换用新旧动态库，输出逐字节相同。
+两端复测了词典、Trie 和共享模型的 45、15、33 个分配失败点。Linux 启用 ASan、UBSan 及泄漏检测。
+原生节点指针、诊断流、平台文件工具与 limonp 全部分配失败路径仍待核对。
+
+## LevelDB 2.12.0 二进制键切片和范围
+
+`Slice.view()` 共享字节并保留独立位置，支持前缀移除、子范围、无符号字节读取、相等和字节顺序比较。
+`Status.copy()` 独立保留状态消息，`Range.fromSlices` 和 `Database.approximateRanges` 支持成组估算。
+[租户订单范例](../lib/bindings/kv_native/examples/tenant_keys.xl) 遍历带零字节的复合键，根据前缀截取订单号。小范围的估算可为零。
+
+双端各 25 项主套件，另运行独立提供者测试。原生代码按 SDK 对照 5376 个视图、32256 对比较，
+Linux 启用 ASan、UBSan 及泄漏检测。仍需核对自定义 C++ 子类、数据库状态精度和并发关闭。
+
+## LevelDB 2.11.0 比较器、过滤器和打开选项
+
+[双端报告](../dev/release-materials/provenance/extlib-api-parity-leveldb-policy-20261219.json)包含 Windows 和 Linux x64 各 23 个静态检查、JIT 和独立 AOT 用例。另对自定义比较器、过滤器和日志器执行独立提供者测试，未重复计入主套件。[目录过滤范例](../lib/bindings/kv_native/examples/catalog_filter.xl) 先排除一定不存在的商品编码，再查询可能命中的条目。
+
+`Comparator` 支持默认字节序、自定义顺序、名称及两种键缩短操作。C 端自定义比较器的缩短操作保持原值。`FilterPolicy` 支持按一组键生成过滤器、附加到已有前缀及检查可能命中。内置布隆过滤器接受空键组，固定版本的 C 端自定义提供者要求至少一个键。`OpenOptions.settings()` 读取选项快照，`setReuseLogs` 设置恢复时尝试复用日志。
+
+原生用例对照了 256 种字节值、四种过滤器参数、默认和修改后的选项。Linux 对适配代码启用 ASan、UBSan 和泄漏检测。仍需继续核对任意 C++ 子类、值类型、故障注入和并发关闭。
+
+## LevelDB 2.10.0 内存文件系统与数据库
+
+[双端报告](../dev/release-materials/provenance/extlib-api-parity-leveldb-memory-20261219.json)记录两端各 21 个静态检查、JIT 及独立 AOT 用例。使用 [临时修改范例](../lib/bindings/kv_native/examples/preview.xl) 对同一逻辑路径上的持久数据库和内存库做隔离验证。`Environment(memory=true)` 选择 `NewMemEnv`，打开选项、数据库和锁各自保留依赖。读写、列表、改名、日志、锁和独立表使用所选环境。内存目录、文件锁、同步和日志遵循 SDK 的简化语义。
+
+两端用原生 C 和 C++ 接口执行 16 轮创建和销毁，在删除文件、移除数据库、释放环境后读取已打开的文件。Linux 适配层另启用 ASan、UBSan 及泄漏检测。Windows 包缺少助手头文件，使用相同 1.23 源码归档中的声明并实测 DLL。原生环境句柄布局依赖锁定版本。
+
+用 `tools/catalog_extlib_header.py --language c++ --public-cpp` 分别提取两端公开头，再用 `tools/check_leveldb_cpp_api.py` 核对声明分组。两端均包含 131 个公开方法，Windows 有 13 个自由函数声明，Linux 有 14 个。清单另记构造、析构、字段、类型和常量，排除不可访问、隐式生成和已删除成员。自定义环境和任意包装器仍待补齐。
+
+## LevelDB 2.9.0 通用 LRU 缓存
+
+[双端验收报告](../dev/release-materials/provenance/extlib-api-parity-leveldb-cache-20261219.json)记录 Windows 和 Linux x64 各 19 个静态检查、JIT 及独立 AOT 用例。新增的 `LruCache` 独立存放应用字节，避免与数据库的原生块缓存混用。[响应缓存范例](../lib/bindings/kv_native/examples/response_cache.xl) 从数据库读取响应并刷新，旧请求的句柄继续读取之前的值。
+
+原生测试按四种容量执行 1,024 轮操作，逐轮对照 SDK 的命中、计费和删除次数。回调在分片锁释放后才执行，测试覆盖借用失效、重新查询、关闭缓存、抛出异常和拒绝持有回调。Linux 对测试和适配层启用 ASan、泄漏检测和 UBSan。自定义原生缓存子类及并发关闭仍需单独核对。
+
+## LevelDB 2.8.0 批次和迭代器状态
+
+新增 `WriteBatch.assign`、`approximateSize` 和 `visitStatus`。
+[按大小提交批次](../lib/bindings/kv_native/examples/batch_budget.xl) 演示复制、预算检查与提交。
+遍历分别返回原生状态和访问者的停止码。停止后不再调用访问者，借用切片在回调返回后失效。
+`Iterator.status()` 区分正常结束和原生错误。
+
+Windows 和 Linux x64 各 17 例通过静态检查、JIT 和独立 AOT。
+双端原生测试与 C++ 批次对照，并用五类错误迭代器验证释放后仍能读取含零字节的诊断。
+Linux 在测试和适配代码上启用 ASan、泄漏检测和 UBSan。
+C++ 适配依赖 LevelDB 1.23 的两处内部布局，打包时核对锁定的二进制散列。
+其他构建的 ABI、可自定义的 C++ 抽象类及并发关闭尚未全部验证。
 
 ## LevelDB 1.23 的 C 接口基线
 
@@ -1081,6 +1622,25 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 [LevelDB 1.23 Env](https://github.com/google/leveldb/blob/1.23/include/leveldb/env.h)
 [Windows 实现](https://github.com/google/leveldb/blob/1.23/util/env_windows.cc)
 [POSIX 实现](https://github.com/google/leveldb/blob/1.23/util/env_posix.cc)
+
+## RocksDB 2.12.0 本地只读副本和分列族过期
+
+[两平台验收与上游源文件摘要](../dev/release-materials/provenance/extlib-api-parity-rocksdb-secondary-20261219.json)
+记录了 Windows 55 项和 Linux 53 项。新增 `examples/read_replica.xl`，用不同的日志目录打开
+共享主库文件的只读副本。单列族及多列族用例都检查读到旧值、显式追赶、拒绝写入和持有父对象，
+覆盖 WAL 和刷盘后的 SST。它需要共享本地文件，未验收远程复制、故障切换和文件损坏恢复。
+
+`openColumnFamiliesWithTtl` 和 `createColumnFamilyWithTtl` 支持分别设置过期时长，并拒绝在
+普通数据库上使用专属接口。原生探针验证了超过 TTL 后仍可读取、手动压实后才删除的行为，以及
+分配失败、重复列族和部分构造清理。两版锁定的 `c.cc` 在创建失败时都可能返回未初始化内部指针的
+外壳。错误路径只用配套 C++ 运行库释放该外壳。这个处理依赖锁定实现，其他构建需重审。
+复杂事务、更多配置和自定义提供者仍未完成。
+
+## RocksDB 2.11.0 候选包
+
+`Database.identity()` 读取数据库标识，`holdFiles()` 在持有期间暂停删除，释放时配对恢复。`updatesSince(sequence)` 返回 WAL 迭代器。按整批读取请求序号所在的写批次，记录包含批次起始序号、条数和独立保存的序列化内容。关闭迭代器后仍可按明确的列族映射重建写批次。
+
+`examples/wal_replay.xl` 在两个临时数据库之间回放已保留的日志。两端验证批次所有权转移、列族映射和异常清理，Linux 原生测试另启用 ASan 和 UBSan。只接受已支持的用户变更及日志记录。源库并发写入、缺失 WAL、内部事务记录与故障切换尚不在该范例覆盖范围内。
 
 ## RocksDB 2.1.0 候选包
 
@@ -1452,6 +2012,27 @@ BOS 先复制通用记录，调用者选择类型化解码时才调用匹配版�
 [libusb 1.0.30 设备查询](https://github.com/libusb/libusb/blob/v1.0.30/libusb/core.c) ·
 [libusb 1.0.29 设备查询](https://github.com/libusb/libusb/blob/v1.0.29/libusb/core.c) ·
 [libusb 1.0.30 设备字符串](https://github.com/libusb/libusb/blob/v1.0.30/libusb/descriptor.c)
+
+### libusb 2.18.0 异步等待与虚拟数位板
+
+[读取设备描述符](../lib/bindings/libusb/examples/descriptor_deadline.xl) 使用 `AsyncTransfer.wait` 和 `waitUs` 限制等待时长。
+等待预算耗尽时传输仍在进行，区别于设备超时或取消。使用单调时钟和 libusb 的完成标志，等待期间保留传输对象，测试回调中的关闭、重提和异常。
+
+双端各 19 项主套件和 26 项模拟设备用例通过。Linux 另将 QEMU USB Tablet（0627:0001）接入虚拟 xHCI，
+使用候选包原有 libusb 运行描述符范例和数位板测试，均通过静态检查、JIT、独立 AOT。
+验证语言及字符串描述符、中断传输、取消和超时。模拟设备和虚拟数位板用例单列，物理设备与热插拔另行验收。
+
+### libusb 2.17.0 语言表与字符串描述符
+
+[双平台记录](../dev/release-materials/provenance/extlib-api-parity-libusb-strings-20261218.json)包括每端 19 个常规用例，
+另有每端 23 个模拟设备用例。接口、常量和 ABI 专项重新通过。Windows 使用 1.0.30，Linux 使用
+1.0.29。Linux 在隔离的 x86_64 虚拟机运行，没有直通 USB 设备。
+
+[语言表范例](../lib/bindings/libusb/examples/languages.xl)可离线运行。
+`Device.stringLanguages()` 保留设备报告的语言顺序，`readStringText` 按语言 ID 读取字符串。
+`decodeStringLanguages` 和 `decodeStringDescriptor` 也可独立处理原始字节。
+验证类型、长度及 UTF-16LE 代理对，保留嵌入的零字符。测试分别覆盖空名称、畸形数据和设备返回错误。
+指定硬件的热插拔、拔出竞态、等时传输和驱动行为仍需实机验证。
 
 ### libusb 2.16.0 公开接口核对
 

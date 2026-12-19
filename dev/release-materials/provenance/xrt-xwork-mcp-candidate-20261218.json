@@ -1,0 +1,167 @@
+{
+  "date": "2026-12-18",
+  "product": "xwork",
+  "candidateOnly": true,
+  "upstream": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
+  "evidenceRoot": "build/xrt25",
+  "runtimePublished": false,
+  "zeroBridgeCostVerified": false,
+  "coverage": {
+    "mapped": 173,
+    "total": 198,
+    "constants": 119,
+    "examples": 57
+  },
+  "scope": "Added MCP cases only. Native configuration defaults for authorization and cancellation. Windows staged static/dynamic and source. Debian x86-64 source under QEMU TCG. No outbound service needed. No installed Linux package verification.",
+  "optionalSchema": "Upstream counts absent JSON arrays as zero but leaves XERR_ARGUMENT. XWORK compilation scopes a nullable count helper around the vendor implementation. The upstream source and locked vendor header are unchanged. Windows hosted GCC also saves and restores the redirected count definition.",
+  "windows": {
+    "packageTreeSha256": "414edc26d4265bf933ef5f3a8beaefa1b33a7d827059525e1594ad32aee1af9b",
+    "sourceSha256": "b92a4b3c4586ab3f345a4592da7080fb91e51c3034949a6a54d63bb4cf294f26",
+    "checkerSha256": "49e50ef19c6b495138a976ee3f2563d61ab3dc231136472a647b7ce768dab821",
+    "examples": 57,
+    "evidence": {
+      "verify173b/src0/report.json": "0bb6cdf85598fa4fe033dc953c60abcee86766739242ff593fa2c4d76cb39d72",
+      "verify173b/src1/report.json": "3686e8b21dbca42fc1044d256b9b19ddeeec6032bcc3934594b1c3bbb9f41172",
+      "native173b/pkg0/report.json": "c6508ee1d0ea59fc8df6bb894ead7dfd3aff7a64e14fb0f0bf13516703bebd94",
+      "native173b/pkg1/report.json": "00322c503a3c781d8083a6d0546eae9effa69a824e17f9072602f19e4ddb5ca8",
+      "repeats173b.json": "e3429191bb7b2222d31335c6bdcb87fc48df3c4d727a71154d5f875ccf1902d4",
+      "native173b/shared/mcp_agent/report.json": "89db97837c88a9493e231f840ec005c081ae5409789140203110d17c05f2d6eb",
+      "native173b/shared/mcp_catalog/report.json": "0d7ac19489087d9a5cf63ea7ee43219477c55f2dbfada92664205dabcd6e5682",
+      "native173b/shared/mcp_client/report.json": "02e5eedd51484011d13a39af70b61c12b4d355336c358e6eab9f7a5c320cd9ea",
+      "native173b/shared/mcp_replace/report.json": "e67efea78f54cda2de0224176aba7ac9e7bc0a21986e975325f15baaa47eb4a5",
+      "alloc173b/report.json": "2984b0a3bbf33b0c7d0a534f2b8c3c3f6aeb6d4a3cbac35b7e7201d12caca376",
+      "w173b/bench173b-static/mcp-server/report.json": "fb667a182e726f881f88976b397f9dea5b678dcd8af927b32b9fc3216b254bfc",
+      "w173b/bench173b-dynamic/mcp-server/report.json": "632a1702954f2dd9c11183d3883cedd054064eef5ed3c74daa0d67ac60f71e3e",
+      "w173b/bench173b-static/mcp-stdio/report.json": "371ee069aeb891ce14314795caba8746a9b654851d8c54bb9de03ed6532682f9",
+      "w173b/bench173b-dynamic/mcp-stdio/report.json": "2b9791e721efa8368d22f6ee012a6186005799b4df227bc05d30b318168ac387"
+    },
+    "verify": {
+      "cases": 8,
+      "jit": 8,
+      "standalone": 8
+    },
+    "native": {
+      "cases": 8,
+      "jit": 24,
+      "standalone": 24
+    },
+    "standaloneExtraRuns": 160,
+    "sharedContractsBothLinkages": [
+      "mcp_agent",
+      "mcp_catalog",
+      "mcp_client",
+      "mcp_replace"
+    ],
+    "compilerSha256": "16992afa67a559b5b30468126e7f945f5015b554a0610afa21bf844bda3935f7",
+    "providerAllocationCheck": {
+      "scenarios": 37,
+      "iterations": 161,
+      "matchedAndNoOutstanding": true
+    },
+    "measurements": {
+      "mcp-server": {
+        "provider": {
+          "requests": 11,
+          "bytes": 67070,
+          "live": 0
+        },
+        "static": {
+          "cold": {
+            "c": 4.0,
+            "xlang": 21.0
+          },
+          "warm": {
+            "c": 4.0,
+            "xlang": 21.0
+          }
+        },
+        "dynamic": {
+          "cold": {
+            "c": 4.0,
+            "xlang": 21.0
+          },
+          "warm": {
+            "c": 4.0,
+            "xlang": 21.0
+          }
+        }
+      },
+      "mcp-stdio": {
+        "provider": {
+          "requests": 9,
+          "bytes": 67000,
+          "live": 0
+        },
+        "static": {
+          "cold": {
+            "c": 4.0,
+            "xlang": 21.0
+          },
+          "warm": {
+            "c": 4.0,
+            "xlang": 21.0
+          }
+        },
+        "dynamic": {
+          "cold": {
+            "c": 4.0,
+            "xlang": 21.0
+          },
+          "warm": {
+            "c": 4.0,
+            "xlang": 21.0
+          }
+        }
+      }
+    }
+  },
+  "linux": {
+    "sourceJit": 8,
+    "sourceStandalone": 8,
+    "cases": [
+      "mcp_agent",
+      "mcp_catalog",
+      "mcp_client",
+      "mcp_registry",
+      "mcp_replace",
+      "mcp_scope",
+      "mcp_sources",
+      "mcp_stdio"
+    ],
+    "evidence": {
+      "retest173/image.py": "fe8b95f9acf91030c1303004ee98a355c504072d23fc03014dab4c84a4e03a58",
+      "retest173/boot.py": "34d5c1299b7825db77bcc1f1fa74e50999c2294cdf1ee76460d47eed0bbc2c24",
+      "retest173/qualify.py": "7ea47a99ca501981681695e08588bad5362f9a0d9b7d65389ca09cdceaa59953",
+      "retest173/vm.log": "239f8603c7925c9aa4ead0f1f5cc3fc0b980edc7c95f3c8c8f13625995b4670d",
+      "retest173/boot.gz": "995d1c45fea3ae776d8ca15949212b177f09a264bf331ac6a65ebbb2ec96d667"
+    }
+  },
+  "linuxTreeSha256": "99ba4384e5072d887fbe0e5edd13ab02851f418a17c3e412372236a9e392bc7d",
+  "fixtures": {
+    "peer": "aa8fbf28577cfda3de1c4bd068585cb4183574b6765796e50f29f8b2cf54b195",
+    "runner": "360d72141723310253d08e7e24b52742fa949a4c45bfc1888321027442a8d58f",
+    "test": "188edf06ad971f6cf5d5908ffd910377b6304cbad7cd2b23ded261bd5e37f781"
+  },
+  "stdio": {
+    "windows": {
+      "native": {
+        "modes": [
+          "static",
+          "dynamic"
+        ],
+        "digest": "27755de2fca8a2517f928154d7e0023580a6eca566897d61407342e98c9bacc3"
+      },
+      "src": {
+        "modes": [
+          "source"
+        ],
+        "digest": "842949644d4401a38d7957381528ace38e7cd8c871317ee9c56617d2243b9ec0"
+      }
+    },
+    "linuxSource": [
+      "jit",
+      "standalone"
+    ],
+    "expectedRequests": "Two initializes and handshakes, three tools/list, three tools/call, one resources/list. Invalid arguments and missing required field are rejected locally. One tool call follows explicit client close."
+  }
+}

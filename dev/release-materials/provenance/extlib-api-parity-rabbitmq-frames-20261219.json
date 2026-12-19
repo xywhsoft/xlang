@@ -1,0 +1,693 @@
+{
+  "schema": 1,
+  "date": "2026-12-19",
+  "package": "rabbitmq",
+  "version": "2.11.0",
+  "status": "candidate",
+  "previousCandidate": "extlib-api-parity-rabbitmq-wire-20261219.json",
+  "baseRevision": "99bd42f85889d2bff811765d41b17e845941068a",
+  "linuxBuildInputsSha256NormalizedLF": {
+    "lib/bindings/rabbitmq/README.md": "ba8ebe0d72fcb5db45bd38fab256e3db41bc62f56a5e25fe148a55dac2cdc4d7",
+    "lib/bindings/rabbitmq/examples/arguments.xl": "817f18dedd09f1e609cfbe122bd88f96d495238fe1953e03542234b0ad7b7202",
+    "lib/bindings/rabbitmq/examples/channels.xl": "fd52907c04e8c3f4e7284be33f329dc15eea6eafe485d33995a99ef8da92a348",
+    "lib/bindings/rabbitmq/examples/consume.xl": "32d280637f67b4a262b0e18c3c426113b21d15a3ffa902db27fb0117cda17bf7",
+    "lib/bindings/rabbitmq/examples/decode_publish.xl": "95be36efb340c7c2eda40f990119d1b30b311442d4968b37b190094347075836",
+    "lib/bindings/rabbitmq/examples/message.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931",
+    "lib/bindings/rabbitmq/examples/properties.xl": "dcb8ea61263342d8d754526f62619a4f2e5f21211cf04717f153e6fa397d885f",
+    "lib/bindings/rabbitmq/examples/publisher.xl": "57a18f01ae97f24efe782c89c4addd192d170a08a70c7d8a0f7271eece21b218",
+    "lib/bindings/rabbitmq/examples/read_frames.xl": "673ba1526637e2afeb60d1273b742ed76e788ec80f5af55f53b967222462b5f1",
+    "lib/bindings/rabbitmq/examples/returns.xl": "00a978943f08947b77ef6648ed332290ed90dc07108ed97397c776f46d2ef095",
+    "lib/bindings/rabbitmq/examples/routing.xl": "a547d8b8098faf494d0ef9d993339e419483bd6e4225aa1a93dee8a22ba8fbd1",
+    "lib/bindings/rabbitmq/examples/tls.xl": "f9488df1c7be6df6027fe53533a19164457b8bba258413b5c934d6a400236275",
+    "lib/bindings/rabbitmq/examples/uri.xl": "d1f3a69a3c13caa3952781908cc996bd61e865323b288c077aa393f444f90a80",
+    "lib/bindings/rabbitmq/include/rabbitmq_binding_abi.h": "7c14f8dd052344c3fa6861bb2704563404d005147d7d57bf6432016134122519",
+    "lib/bindings/rabbitmq/include/rabbitmq_connection_abi.h": "9041a066ad135bbe8e293ff95ef9bef735dfe5c9844c8e9d88015b531e1aa4ee",
+    "lib/bindings/rabbitmq/include/rabbitmq_fields_abi.h": "e30c41dbf1b1be69dee8e1b08b5b56c8557c2126c5912bfa5e294034ca751c10",
+    "lib/bindings/rabbitmq/include/rabbitmq_properties_abi.h": "bd07774e1592e4b8e44c9094d704054817fdaa9cf2a42cacbcdbc446c35d288b",
+    "lib/bindings/rabbitmq/include/rabbitmq_uri_abi.h": "92f0b669dce507d91d57a21b22b5e469167c854fe3a9a46e638069d2d484d0a5",
+    "lib/bindings/rabbitmq/include/rabbitmq_wire_abi.h": "1dd61c8f3ec743d93ef6e38f8887db59b9429a281d12ed283621842c7fc96356",
+    "lib/bindings/rabbitmq/native/rabbitmq_binding.c": "d7989a69045dbd6de55c479ce05a6071782240f6c393deb62dd6925afb39f8dd",
+    "lib/bindings/rabbitmq/native/rabbitmq_fields.c": "dacdff558c03c43a93b92fd383232f6344ff7297b7494e036c14c89df0d6e5d5",
+    "lib/bindings/rabbitmq/native/rabbitmq_fields.h": "31ce28d4063a3fe56c1a903f3f4c184a48eb332c17bd74da97a742d81dba810f",
+    "lib/bindings/rabbitmq/native/rabbitmq_tls.c": "e3cfb697070d7353cd579bb6064238d633908e5f629690c400eb53edb25278c0",
+    "lib/bindings/rabbitmq/native/rabbitmq_tls.h": "6f170982bd54e4e967a64d7697adf6d67d84f3aed6fb2aea4d66276bb8934a13",
+    "lib/bindings/rabbitmq/native/rabbitmq_uri.c": "1cc96d5216b9bfc94b8903c53c2f3c24d57c61f817c27a4c88268a5f7499a232",
+    "lib/bindings/rabbitmq/native/rabbitmq_wire.c": "419c4adef51820f6b9235cb97f2976ee568e9487380377a535acd487943ad548",
+    "lib/bindings/rabbitmq/src/connection.xl": "8bbf7aaa1fb6898ec0215bab599a4394a12fd947db5d1cf8f1cb4ffd588b3f6b",
+    "lib/bindings/rabbitmq/src/consumer.xl": "9fd317381a780203757fb786d0f488c4b8d8f435d9fff6787822e1681811f87d",
+    "lib/bindings/rabbitmq/src/fields.xl": "d7cd0d652b14d94be522889043a6a8dbc5046a4fe1203863084ecf9c28723b67",
+    "lib/bindings/rabbitmq/src/frames.xl": "310ea9a2b2ce43bc6100d544f58b2392210c401f92aa5ba6e6bda4b65023ab23",
+    "lib/bindings/rabbitmq/src/properties.xl": "1627d1e8f0ed6f6e0d2131f68d617daa517426b28781eb7745cdb9a45f75bb70",
+    "lib/bindings/rabbitmq/src/rabbitmq.xl": "34d1f8b38defedb066c667f6e83be05baddf06bdc633d801973c2d88e369d237",
+    "lib/bindings/rabbitmq/src/returns.xl": "de7dd22339257197331c5dc1076fb96567994fc43d6d74a93f755ce2f03f0a58",
+    "lib/bindings/rabbitmq/src/uri.xl": "bf6787e33760c37d85b4018faeaea62974b47cf5dfef5ea8d86eabdf6c65bfbe",
+    "lib/bindings/rabbitmq/src/wire.xl": "b99498a9d9a18f8bd67adcb5bc25e311778ff3fbde47bbd5c7d733d3fcd0b446",
+    "lib/bindings/rabbitmq/test/arguments.xl": "d9e3784b505a396747fcfa481efd86c9414fdcd6fe6019b7999c3a882a8aa0d4",
+    "lib/bindings/rabbitmq/test/channel_lifetime_native.c": "39c9ccffef510b7599e3bac38ebe737b2bf84b73f030c302373f1594608e9334",
+    "lib/bindings/rabbitmq/test/channels.xl": "396044f98651469e540195f83ffef5bfd7e9d4d649dc1065a74453e798acf64b",
+    "lib/bindings/rabbitmq/test/connect_options.xl": "1868a48739bbfc490602fb5ada144cc8fa33db78edeceae8ede867de50a70b4e",
+    "lib/bindings/rabbitmq/test/consumer_frames_native.c": "ff8b6eaeee2581407cb23ab66569498b776a3c53676df8dd6a9dbe4aa920c1ca",
+    "lib/bindings/rabbitmq/test/consumers.xl": "c4c4137d15139869ed24bd19f0abf071bf57988d0754bde835a5be5da5d51ef9",
+    "lib/bindings/rabbitmq/test/field_codec_native.c": "dc16848c6d3e3b5df36d69fc402c5cb6a788ddbe8ac4d3c04f2a176b39217ade",
+    "lib/bindings/rabbitmq/test/fields.xl": "bb70a55bd7d0574a4470cc5fdeb5c1340f14399e1743dcee9c70e02a3f948805",
+    "lib/bindings/rabbitmq/test/frame_errors.xl": "9ce9454dcc4d357bb3002d159d82df4c720dc54ada785900e289f73f1619a3cf",
+    "lib/bindings/rabbitmq/test/frames.xl": "bce8546c2b188d384bfbc7cbccf93246938d4e958bc7d85003477b46a40b7be1",
+    "lib/bindings/rabbitmq/test/integration.xl": "c31a680fd76d2ad6ee210f99ed5c946a71792d3e901bf738a42d42695bdc5c38",
+    "lib/bindings/rabbitmq/test/message_properties_native.c": "03c7288d38c4e65a1ee4a68d1d96fc6caed9051dd790d68467bfcb03b2d90a6b",
+    "lib/bindings/rabbitmq/test/method_catalog.xl.in": "34491ff9fbf5b8328b6321d70fb158983fe3d68d05f12cbbd0407094a4a3062a",
+    "lib/bindings/rabbitmq/test/properties.xl": "dde7d5b136589c4b254f36758a7c6ff169ef9f5cf1726a99a4916f12e9a1590c",
+    "lib/bindings/rabbitmq/test/publisher.xl": "383e3af24bc09f486dadd3926e5bbce769b8add6e1690d54975598f1d6c7b5ce",
+    "lib/bindings/rabbitmq/test/publisher_events_native.c": "0bc4547d9f0b54b558ce1860252406b4c989623b24004719566b7c174c7bf613",
+    "lib/bindings/rabbitmq/test/recover.xl": "4f1c58ec59f51fb06a704220540afc5836cef95018e3a04f47c1eafb70c06fa0",
+    "lib/bindings/rabbitmq/test/returns.xl": "2af5895e7f618a3d55260b9732c2232715a95e3f0165f2d152b8d6364b28a822",
+    "lib/bindings/rabbitmq/test/tls.xl": "9536281f43d8f5cc087a46b2ccabae6a751f52b7f85e3d07778f60be6db94b08",
+    "lib/bindings/rabbitmq/test/tls_native.c": "ea04a34455477d0bc222a28355c72a1acedb6503b42607d16565d6272df8d69e",
+    "lib/bindings/rabbitmq/test/topology.xl": "8bdd479447b5e3d284de90a2d38c5a3af484a4a8bfc6e5fe53617573b12085be",
+    "lib/bindings/rabbitmq/test/transactions.xl": "ba9cd3c23462e6fa37db51ddba309ae7e89420812ddc002114c947a175bfc939",
+    "lib/bindings/rabbitmq/test/uri.xl": "89b6aeb7d469695ffa8b9c7f9c279b54f805ad37ac26586bf80b62ef789eabf1",
+    "lib/bindings/rabbitmq/test/uri_native.c": "03ebe2b7d55ce1c0fca2dd51eb925da7f6cfc3bc4cedbb66b22f07e0bf5679d7",
+    "lib/bindings/rabbitmq/test/uri_tls.xl": "86870bc5030ac76eb9547945e64935cf915bc1081c90f6a719aba28603199b5a",
+    "lib/bindings/rabbitmq/test/wire.xl": "662840d26051a95e54287d37bfcf1ec49c1fe2f5070896962eb5a0cc49112bb3",
+    "lib/bindings/rabbitmq/test/wire_native.c": "445f5419ad6a9bc30918330d377aebc93f61764b041a7d55365f3fc0c01a5b48",
+    "tools/check_native_extlib.py": "4d6235ce6d1e5e6e75b2e3717ec43e76f256e24955bc1a707059923f9a7e43b8",
+    "tools/rabbitmq_wire.py": "322d50126d54ddfd3e943f1d278c80484f65bd7af8864714ca2e0a8984bac3c4",
+    "tools/stage_service_extlib.py": "4baae81f844a211b46d75c2149e8da31fd9ab81e1010c87c7b2c3a0d637f7e8f"
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "pinnedDependencies": {
+    "rabbitmq-c": "0.18.1",
+    "sha256": "0779bd4f00175ff2f722f9dc43b542bea3bc606ed079e7099fa8a18627c2ddc9"
+  },
+  "inventory": {
+    "framing": {
+      "methods": 66,
+      "classes": 8,
+      "methodFields": 148,
+      "propertyFields": 14
+    },
+    "publicFunctionDeclarations": 114,
+    "namedCalls": 84,
+    "withoutDirectCall": [
+      "amqp_bytes_free",
+      "amqp_bytes_malloc_dup",
+      "amqp_channel_flow",
+      "amqp_connection_update_secret",
+      "amqp_consume_message",
+      "amqp_destroy_envelope",
+      "amqp_error_string",
+      "amqp_get_socket",
+      "amqp_initialize_ssl_library",
+      "amqp_login",
+      "amqp_open_socket",
+      "amqp_publisher_confirm_wait",
+      "amqp_send_frame",
+      "amqp_send_header",
+      "amqp_set_initialize_ssl_library",
+      "amqp_set_sockfd",
+      "amqp_set_ssl_engine",
+      "amqp_simple_rpc",
+      "amqp_simple_rpc_decoded",
+      "amqp_simple_wait_frame",
+      "amqp_simple_wait_method",
+      "amqp_socket_get_sockfd",
+      "amqp_socket_open",
+      "amqp_ssl_socket_set_key_buffer",
+      "amqp_ssl_socket_set_key_engine",
+      "amqp_ssl_socket_set_verify",
+      "amqp_table_entry_cmp",
+      "amqp_tcp_socket_set_sockfd",
+      "amqp_uninitialize_ssl_library",
+      "recycle_amqp_pool"
+    ],
+    "basis": "Name comparison of Windows SDK catalog against C calls. Not an assertion of runtime or semantic completeness."
+  },
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "rabbitmq",
+        "platform": "win_x64",
+        "backend_version": "rabbitmq-c 0.18.1",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "8d345c33f82cf0feffd4d1665627fd5f708216256fe9dc2ea09e17f5587bd9e2",
+          "xl.dll": "ce3267f6246bf366fa8302461ba61131eee0ee3d5661f8b3df06dba8e9dc8567",
+          "xlc.dll": "67c35664f95464f29b2c3185d783561805a2416a1fffd572b70c475a21cb8db1"
+        },
+        "manifest_sha256": "241390b70870c8c8c4d036459425fc412fd618419b6b62c6711dd2b4ff39ac37",
+        "native_sha256": {
+          "libcrypto-4-x64.dll": "d34e6d1ae6fc1d6fd6e156de6458f3497edf90d44eed3f27b5a381d9714b2605",
+          "librabbitmq.4.dll": "54a83cf7df82be8015aa59003520f9a43fb6c6b30c4b19b74bdecf15b1d0acb4",
+          "libssl-4-x64.dll": "01118c3e42c9a57c8364488b52ceb1d70e55f6c70c6858caf0128f31ad7b20eb",
+          "xlang_rabbitmq.dll": "e1629808b7541370cbbaaa999598911837c9c154bdd78683e5b925a9b49807e0"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/channel_lifetime_native.c": "b791855e999662b605abe19c976ee3527040084d954c46086fe24776d58ae5a4",
+          "test/publisher_events_native.c": "bd8580af4aba68eafea4c2be1f3a7f1fb6e8b5ada1369db07e680f585de46f32",
+          "test/field_codec_native.c": "5d59bc26fbc85b4403178390b17c9ffab4490093ef47e6e881e5f1c57f6723c3",
+          "test/message_properties_native.c": "1b9146042b40920754c2e386876a6d108f05149262aa5dfef475cc8e52ac9c50",
+          "test/consumer_frames_native.c": "7ae2e32e89e7e5e2a622024c426465d9dcbb0c2c7f2eebd1c3a4e6475b035334",
+          "test/tls_native.c": "aed182470483abb3f34ebe0652f70e35bccd7564909045957b2ef6ace59d346d",
+          "test/wire_native.c": "445f5419ad6a9bc30918330d377aebc93f61764b041a7d55365f3fc0c01a5b48",
+          "test/uri_native.c": "70c625a0418938b853540add200d4ffeddc4cccac03f43b906b71670fb1d70d8"
+        },
+        "source_sha256": {
+          "src/connection.xl": "0d75f84ffa175df563ca8a61153da7cbbe8c8bfb2349aa56c727994ca9711a57",
+          "src/consumer.xl": "cef9a89a85f6e689086b651533fe579af3dc5251eb7268cdb908178e7eab207a",
+          "src/fields.xl": "6e25de5d3bede5327773657ac9ad2eb5b517e73931ae539216c893f07befc4ae",
+          "src/frames.xl": "310ea9a2b2ce43bc6100d544f58b2392210c401f92aa5ba6e6bda4b65023ab23",
+          "src/properties.xl": "f74938131c7e3277b0a32f85e549059f2e01d3ff4784d33e51d58d3f79937d5e",
+          "src/rabbitmq.xl": "dcb1ba3808c94e8e71a8e0ff3f26a54e7fb8b15929aff96091f20ee58bda494f",
+          "src/returns.xl": "de65fe0d682fb4f5039bf3366c94f712db6361bebba52f40725e80ed89dc5260",
+          "src/uri.xl": "78cb8a63839f8622c764f3c1daf52eae91499cd63a0c11dd088b6e1f160466f9",
+          "src/wire.xl": "b99498a9d9a18f8bd67adcb5bc25e311778ff3fbde47bbd5c7d733d3fcd0b446",
+          "src/wire_constants.xl": "576b4de663bc2d22f97d6f3c98161ff8b21de5ed17d663dde146b6d989121563",
+          "examples/message.xl": "eb6b785a277e4fff073102dac2a764d3b35a64fa65e6ecf000581b870df15cbf",
+          "test/integration.xl": "bae73e78776bb96c26cb4c64886a2bf93e3e96e8c2bae641fc08b43364ade7b1",
+          "examples/routing.xl": "ed528178c0cc409b62ff053f77ad5f8831f60d9f910724c34b1bec1ad70fb1a9",
+          "test/topology.xl": "7947ea17008beafabeb359fef58377182c1ddd0cd927a050fde991c85216f4b7",
+          "examples/channels.xl": "0dd83a2d7e6c3c23b138107d57820ac603d87bba583bf22895f7b3181299ec8c",
+          "test/channels.xl": "cd08222d950f2506db4cd009b2a3dd0c02c081f4e1f97cd508a1702dae8d65af",
+          "examples/publisher.xl": "0b21c2e0f994e324ecf3489048dd5b2bcae693ffbb640dba81771296eee0369a",
+          "test/publisher.xl": "19456d1991adfb94d6570948c99a9c6ecd6c5c93630ebd30e01d21d5abc3e89e",
+          "test/transactions.xl": "3ad29bce5594e927456e94507a8be7d30f6d10c263f6b88e87b4321323ba4897",
+          "examples/arguments.xl": "9ac8b176e1571cdf6fe9b8bf8f8a8efef686b845e7e3505dbd442e9b39d1f9d1",
+          "test/fields.xl": "15d4fa6dac5748c0962bb521de49ae9cfb7fdde9f9add676ebd8c994bbb5dc2b",
+          "test/arguments.xl": "2a737aa7bbf022a5c17a51861be3b1356dbd28ed392e075af52536d30cded822",
+          "examples/properties.xl": "b77675932a0aa6c0921f53326cfb23657d793388ee511072aba62b791695cfbf",
+          "test/properties.xl": "7c7dd3a5a1ddd49e2cbe2541a873e5c601ef210d410ba1ab900d2737bc293e3c",
+          "examples/consume.xl": "f5f4c88ddd858e53c37d4b04f60c55aaec159bea0bf538090e29f02cf1f2a0b7",
+          "test/consumers.xl": "5c7faf0ddf34f6a5ebf4210a14a31143d38bc2bf76d243ad83a19a450677292a",
+          "examples/returns.xl": "c990e77e52ef4ac1df5a9eff1464d2a4590746014541181fd83352c4f439fdfa",
+          "test/returns.xl": "34bcdc76fd342a047abba485c11a443e4d4c575a7858eeeb87ba0dd8885235bc",
+          "test/recover.xl": "e03a3cf664b3e82fd4f8406b5d26f5e85c0dbfde6a888b7867de391959b3df71",
+          "test/connect_options.xl": "74d0cab56b64bf451d94ee58f4c9041b6f7361fb02c5fd650291048142cc5ced",
+          "examples/tls.xl": "fe24d6944e1ea080ce03a415ca2788dc2c29674e9a7af3cd772606613979f282",
+          "test/tls.xl": "371e2165d3cdde2c66be697c46f3a5a8243ddde5bbd97cfa3a486b4ca42b9471",
+          "examples/uri.xl": "82cfd2f1b4772b59541690dd3d8675d0085e7a7f35b2979f2b2cd37e9179035c",
+          "test/uri.xl": "2d9646f3654a2c1faff0e11a6b85a778c0aa4236769bee9e267673bde36c6074",
+          "examples/decode_publish.xl": "95be36efb340c7c2eda40f990119d1b30b311442d4968b37b190094347075836",
+          "test/method_catalog.xl": "47cec5b79b1fa1374d515cb2f7f1ed32099ce7393c89662a551c3320d0c56ec3",
+          "test/wire.xl": "662840d26051a95e54287d37bfcf1ec49c1fe2f5070896962eb5a0cc49112bb3",
+          "examples/read_frames.xl": "673ba1526637e2afeb60d1273b742ed76e788ec80f5af55f53b967222462b5f1",
+          "test/frames.xl": "bce8546c2b188d384bfbc7cbccf93246938d4e958bc7d85003477b46a40b7be1",
+          "test/frame_errors.xl": "9ce9454dcc4d357bb3002d159d82df4c720dc54ada785900e289f73f1619a3cf",
+          "test/uri_tls.xl": "781c151c3de93fb6ee96772c2fd30302b4d1ded0f2084323535b635717bedc8b"
+        },
+        "results": [
+          {
+            "case": "examples/message.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/routing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/topology.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/channels.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/channels.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/publisher.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/publisher.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/transactions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/arguments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/fields.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/arguments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/properties.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/properties.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/consume.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/consumers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/returns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/returns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/recover.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/connect_options.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/uri.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/uri.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/decode_publish.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/method_catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/wire.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/read_frames.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frames.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frame_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/uri_tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/rabbitmq_binding_abi.h": "751acfa0191fa91e79e900e929f9bb4b7a16aabe746708ad00ceaaa643192175",
+          "include/rabbitmq_connection_abi.h": "9b7451ef9a785c94287c89ab255f6a22e1ccd6e2e64f7d90f05cadafd1905954",
+          "include/rabbitmq_fields_abi.h": "b94d44f2d8b0bff625614e79c2b5f73b9a3eb53980765de5b754ddb0e4d70a33",
+          "include/rabbitmq_properties_abi.h": "2bb6efedbe9bb739fa0acae06a5f2915e819266b3d7fb3db733b5d456469903e",
+          "include/rabbitmq_uri_abi.h": "c4dc811604ae9ccb7b835d153b89f882b897423688afe0ec0decbbe184d4c1cc",
+          "include/rabbitmq_wire_abi.h": "1dd61c8f3ec743d93ef6e38f8887db59b9429a281d12ed283621842c7fc96356"
+        }
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "rabbitmq",
+        "platform": "linux_x64",
+        "backend_version": "rabbitmq-c 0.18.1",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "e7fe59ea03461e8e5cbd418ee4d431e8eb556431a22b40f197d3da3031ce5ede",
+        "native_sha256": {
+          "librabbitmq.so.4": "b014191774bf19c653c621f755129ea958335b1fbc577a147ea11716191fa1d2",
+          "libxlang_rabbitmq.so": "5fef290ed6ed22b9c46179010dc3091fc5af5815ce2308246758dc655f52ee26"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/channel_lifetime_native.c": "b791855e999662b605abe19c976ee3527040084d954c46086fe24776d58ae5a4",
+          "test/publisher_events_native.c": "bd8580af4aba68eafea4c2be1f3a7f1fb6e8b5ada1369db07e680f585de46f32",
+          "test/field_codec_native.c": "5d59bc26fbc85b4403178390b17c9ffab4490093ef47e6e881e5f1c57f6723c3",
+          "test/message_properties_native.c": "1b9146042b40920754c2e386876a6d108f05149262aa5dfef475cc8e52ac9c50",
+          "test/consumer_frames_native.c": "7ae2e32e89e7e5e2a622024c426465d9dcbb0c2c7f2eebd1c3a4e6475b035334",
+          "test/tls_native.c": "aed182470483abb3f34ebe0652f70e35bccd7564909045957b2ef6ace59d346d",
+          "test/wire_native.c": "445f5419ad6a9bc30918330d377aebc93f61764b041a7d55365f3fc0c01a5b48",
+          "test/uri_native.c": "70c625a0418938b853540add200d4ffeddc4cccac03f43b906b71670fb1d70d8"
+        },
+        "source_sha256": {
+          "src/connection.xl": "0d75f84ffa175df563ca8a61153da7cbbe8c8bfb2349aa56c727994ca9711a57",
+          "src/consumer.xl": "cef9a89a85f6e689086b651533fe579af3dc5251eb7268cdb908178e7eab207a",
+          "src/fields.xl": "6e25de5d3bede5327773657ac9ad2eb5b517e73931ae539216c893f07befc4ae",
+          "src/frames.xl": "310ea9a2b2ce43bc6100d544f58b2392210c401f92aa5ba6e6bda4b65023ab23",
+          "src/properties.xl": "f74938131c7e3277b0a32f85e549059f2e01d3ff4784d33e51d58d3f79937d5e",
+          "src/rabbitmq.xl": "dcb1ba3808c94e8e71a8e0ff3f26a54e7fb8b15929aff96091f20ee58bda494f",
+          "src/returns.xl": "de65fe0d682fb4f5039bf3366c94f712db6361bebba52f40725e80ed89dc5260",
+          "src/uri.xl": "78cb8a63839f8622c764f3c1daf52eae91499cd63a0c11dd088b6e1f160466f9",
+          "src/wire.xl": "b99498a9d9a18f8bd67adcb5bc25e311778ff3fbde47bbd5c7d733d3fcd0b446",
+          "src/wire_constants.xl": "576b4de663bc2d22f97d6f3c98161ff8b21de5ed17d663dde146b6d989121563",
+          "examples/message.xl": "eb6b785a277e4fff073102dac2a764d3b35a64fa65e6ecf000581b870df15cbf",
+          "test/integration.xl": "bae73e78776bb96c26cb4c64886a2bf93e3e96e8c2bae641fc08b43364ade7b1",
+          "examples/routing.xl": "ed528178c0cc409b62ff053f77ad5f8831f60d9f910724c34b1bec1ad70fb1a9",
+          "test/topology.xl": "7947ea17008beafabeb359fef58377182c1ddd0cd927a050fde991c85216f4b7",
+          "examples/channels.xl": "0dd83a2d7e6c3c23b138107d57820ac603d87bba583bf22895f7b3181299ec8c",
+          "test/channels.xl": "cd08222d950f2506db4cd009b2a3dd0c02c081f4e1f97cd508a1702dae8d65af",
+          "examples/publisher.xl": "0b21c2e0f994e324ecf3489048dd5b2bcae693ffbb640dba81771296eee0369a",
+          "test/publisher.xl": "19456d1991adfb94d6570948c99a9c6ecd6c5c93630ebd30e01d21d5abc3e89e",
+          "test/transactions.xl": "3ad29bce5594e927456e94507a8be7d30f6d10c263f6b88e87b4321323ba4897",
+          "examples/arguments.xl": "9ac8b176e1571cdf6fe9b8bf8f8a8efef686b845e7e3505dbd442e9b39d1f9d1",
+          "test/fields.xl": "15d4fa6dac5748c0962bb521de49ae9cfb7fdde9f9add676ebd8c994bbb5dc2b",
+          "test/arguments.xl": "2a737aa7bbf022a5c17a51861be3b1356dbd28ed392e075af52536d30cded822",
+          "examples/properties.xl": "b77675932a0aa6c0921f53326cfb23657d793388ee511072aba62b791695cfbf",
+          "test/properties.xl": "7c7dd3a5a1ddd49e2cbe2541a873e5c601ef210d410ba1ab900d2737bc293e3c",
+          "examples/consume.xl": "f5f4c88ddd858e53c37d4b04f60c55aaec159bea0bf538090e29f02cf1f2a0b7",
+          "test/consumers.xl": "5c7faf0ddf34f6a5ebf4210a14a31143d38bc2bf76d243ad83a19a450677292a",
+          "examples/returns.xl": "c990e77e52ef4ac1df5a9eff1464d2a4590746014541181fd83352c4f439fdfa",
+          "test/returns.xl": "34bcdc76fd342a047abba485c11a443e4d4c575a7858eeeb87ba0dd8885235bc",
+          "test/recover.xl": "e03a3cf664b3e82fd4f8406b5d26f5e85c0dbfde6a888b7867de391959b3df71",
+          "test/connect_options.xl": "74d0cab56b64bf451d94ee58f4c9041b6f7361fb02c5fd650291048142cc5ced",
+          "examples/tls.xl": "fe24d6944e1ea080ce03a415ca2788dc2c29674e9a7af3cd772606613979f282",
+          "test/tls.xl": "371e2165d3cdde2c66be697c46f3a5a8243ddde5bbd97cfa3a486b4ca42b9471",
+          "examples/uri.xl": "82cfd2f1b4772b59541690dd3d8675d0085e7a7f35b2979f2b2cd37e9179035c",
+          "test/uri.xl": "2d9646f3654a2c1faff0e11a6b85a778c0aa4236769bee9e267673bde36c6074",
+          "examples/decode_publish.xl": "95be36efb340c7c2eda40f990119d1b30b311442d4968b37b190094347075836",
+          "test/method_catalog.xl": "47cec5b79b1fa1374d515cb2f7f1ed32099ce7393c89662a551c3320d0c56ec3",
+          "test/wire.xl": "662840d26051a95e54287d37bfcf1ec49c1fe2f5070896962eb5a0cc49112bb3",
+          "examples/read_frames.xl": "673ba1526637e2afeb60d1273b742ed76e788ec80f5af55f53b967222462b5f1",
+          "test/frames.xl": "bce8546c2b188d384bfbc7cbccf93246938d4e958bc7d85003477b46a40b7be1",
+          "test/frame_errors.xl": "9ce9454dcc4d357bb3002d159d82df4c720dc54ada785900e289f73f1619a3cf",
+          "test/uri_tls.xl": "781c151c3de93fb6ee96772c2fd30302b4d1ded0f2084323535b635717bedc8b"
+        },
+        "results": [
+          {
+            "case": "examples/message.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/routing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/topology.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/channels.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/channels.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/publisher.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/publisher.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/transactions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/arguments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/fields.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/arguments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/properties.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/properties.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/consume.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/consumers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/returns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/returns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/recover.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/connect_options.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/uri.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/uri.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/decode_publish.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/method_catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/wire.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/read_frames.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frames.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frame_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/uri_tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/rabbitmq_binding_abi.h": "751acfa0191fa91e79e900e929f9bb4b7a16aabe746708ad00ceaaa643192175",
+          "include/rabbitmq_connection_abi.h": "9b7451ef9a785c94287c89ab255f6a22e1ccd6e2e64f7d90f05cadafd1905954",
+          "include/rabbitmq_fields_abi.h": "b94d44f2d8b0bff625614e79c2b5f73b9a3eb53980765de5b754ddb0e4d70a33",
+          "include/rabbitmq_properties_abi.h": "2bb6efedbe9bb739fa0acae06a5f2915e819266b3d7fb3db733b5d456469903e",
+          "include/rabbitmq_uri_abi.h": "c4dc811604ae9ccb7b835d153b89f882b897423688afe0ec0decbbe184d4c1cc",
+          "include/rabbitmq_wire_abi.h": "1dd61c8f3ec743d93ef6e38f8887db59b9429a281d12ed283621842c7fc96356"
+        }
+      }
+    }
+  },
+  "nativeProbe": {
+    "source": "lib/bindings/rabbitmq/test/wire_native.c",
+    "platforms": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "directComparison": [
+      "basic.publish",
+      "basic properties"
+    ],
+    "splitPositions": 27,
+    "failureCoverage": "nine method and property allocations, decoder and frame construction failures, field snapshot failure and retry at every split position",
+    "linux": "ASan + UBSan on the bridge probe, uninstrumented rabbitmq-c"
+  },
+  "observations": [
+    "Incremental AMQP frame decoding and offline frame construction. First frame without protocol preface, split reads and multiple frames, header flags and raw properties, body and protocol bytes, channel and frame limits, reset and sticky errors. Decoder returns copied snapshots and releases idle SDK buffers.",
+    "0.18.1 initially consumes 8 bytes but copies a 7-byte header for regular frames. A local protocol preface read before a regular first frame preserves its first payload byte. No data is sent.",
+    "Run RabbitMQ 3.10.8 with Erlang OTP 25 in disposable QEMU guests. Windows uses loopback-only forwarding and Linux connects in the test guest. TLS 1.2 with client certificate verification, channel_max 4, overflow policy max-length 1 / reject-publish. No remote brokers."
+  ],
+  "reproduction": [
+    "Build the pinned rabbitmq-c archive with TLS. Stage using tools/stage_service_extlib.py rabbitmq --rabbitmq-tls and run tools/check_native_extlib.py rabbitmq with the broker fixtures described in the binding README.",
+    "For the C probe, write tools.rabbitmq_wire.generate(framing)[0] to rabbitmq_layouts.inc in the native build directory and compile the fixture against the same SDK and library."
+  ],
+  "remaining": [
+    "Raw sockets, framing and RPC behavior, process-wide TLS controls, secret update and flow handling, allocator and concurrent lifecycle paths are not fully qualified."
+  ]
+}
