@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "Frame callbacks",
+  "method": "trace",
+  "include": ["symbol:tick"],
+  "scope": "subtree",
+  "frame": "symbol:tick",
+  "maxEvents": 50000
+}

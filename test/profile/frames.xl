@@ -1,0 +1,33 @@
+class Layout
+    func size(int n) as int
+        return n + 1
+    end
+end
+
+class Texture
+    func size(int n) as int
+        return n * 2
+    end
+end
+
+func fib(int n) as int
+    if n < 2
+        return n
+    end
+    return fib(n - 1) + fib(n - 2)
+end
+
+func tick(int index) as int
+    Layout a = Layout()
+    Texture b = Texture()
+    if index == 3
+        time.sleep(24)
+    end
+    return a.size(index) + b.size(index) + fib(6)
+end
+
+int total = 0
+for i in range(6)
+    total += tick(i)
+end
+println(total)
