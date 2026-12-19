@@ -1,0 +1,32 @@
+import yaml
+
+// Locate an out-of-range port without constructing a document tree.
+func main(...)
+    auto reader = yaml.Reader("name: demo\nport: 70000\n")
+    bytes diagnostic = b""
+    bool wantPort = false
+    try
+        while true
+            auto token = reader.nextToken()
+            if token == null then break end
+            if token.kind != yaml.TOKEN_SCALAR then continue end
+            string value = token.text ?? ""
+            if wantPort then
+                int port = int(value)
+                if port < 1 or port > 65535 then
+                    auto start = token.startMark
+                    if start == null then throw RuntimeError "Missing port location" end
+                    reader.reportToken("Expected port 1 to 65535", func(yaml.OutputChunk chunk) as c_int
+                        diagnostic = diagnostic + chunk.copy
+                        return 1
+                    end, filename="service.yml", line=start.line+1, column=start.column+1)
+                end
+                break
+            end
+            wantPort = value == "port"
+        end
+    finally
+        reader.close()
+    end
+    println(encoding.decodeUtf8(diagnostic))
+end

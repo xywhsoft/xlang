@@ -1,0 +1,66 @@
+import yaml
+
+func root(yaml.Reader reader)
+    reader.nextEvent()
+    reader.nextEvent()
+    auto start = reader.nextEvent()
+    if start == null or start.kind != yaml.EVENT_SEQUENCE_START then throw ValueError "Expected a sequence" end
+end
+
+func main(...)
+    auto reader = yaml.Reader("[&a value, *a, after]")
+    root(reader)
+    // The SDK count stops on an alias. The binding restores the earlier item.
+    assert reader.itemCount() == -1
+    auto value = reader.nextEvent()
+    if value == null then throw ValueError "Lost first item" end
+    assert (value.text ?? "") == "value" and not reader.checkpoint()
+    assert not reader.skipNext()
+    auto alias = reader.nextEvent()
+    if alias == null then throw ValueError "Expected an alias" end
+    assert alias.kind == yaml.EVENT_ALIAS
+    reader.skipSubtree()
+    assert reader.skipNext()
+
+    reader.reset("[[a],b]")
+    root(reader)
+    assert reader.checkpoint() and reader.skipNext()
+    reader.reset("[]")
+    assert not reader.rollback()
+    root(reader)
+    assert reader.checkpoint() and reader.itemCount() == 0
+    reader.nextEvent()
+    reader.nextEvent()
+    assert not reader.rollback()
+    reader.reset("[a, b, [")
+    root(reader)
+    bool failed = false
+    try
+        reader.itemCount()
+    catch ValueError error
+        failed = true
+    end
+    assert failed
+    int calls = 0
+    reader.reset(func(int capacity) as bytes
+        calls += 1
+        if calls == 1 then return b"[a, b]" end
+        return b""
+    end)
+    root(reader)
+    assert not reader.checkpoint()
+    bool rejected = false
+    try
+        reader.itemCount()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected and reader.peekEvent() != null
+    assert reader.skipNext() and reader.skipNext()
+    reader.close()
+    auto resolved = yaml.Reader("[&a [1,2], *a]", yaml.PARSE_RESOLVE_DOCUMENT)
+    root(resolved)
+    assert not resolved.checkpoint() and resolved.skipNext() and resolved.skipNext()
+    resolved.close()
+    println("YAML lookahead guards ok")
+end

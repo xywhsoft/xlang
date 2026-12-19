@@ -261,6 +261,38 @@ static void check_copy_faults(void)
     assert(offset > 5 && offset < 30);
 }
 
+static void check_subtree(void)
+{
+    const char input[] = "[{key: [alpha, beta]}, [ignored], last]";
+    struct XlYamlReader *reader = xl_yaml_reader_open(input, sizeof(input) - 1, 0);
+    assert(reader && !xl_yaml_take_subtree(reader) && !xl_yaml_skip_subtree(reader));
+    /* Fail each bridge allocation while retaining the input and adopting
+     * the subtree. Keep the successful result across reader destruction. */
+    void *tree = NULL;
+    int i;
+    for (i = 1; i < 20; ++i) {
+        assert(!xl_yaml_reader_reset(reader, input, sizeof(input) - 1));
+        for (int j = 0; j < 4; ++j) assert(xl_yaml_reader_event(reader));
+        fail_allocation = call_count + i;
+        tree = xl_yaml_take_subtree(reader);
+        int hit = call_count >= fail_allocation;
+        fail_allocation = 0;
+        if (!hit) break;
+        assert(!tree && xl_yaml_reader_failed(reader));
+    }
+    assert(i > 4 && tree && !xl_yaml_take_subtree(reader));
+    assert(xl_yaml_reader_event(reader) && xl_yaml_skip_subtree(reader) == 1);
+    assert(!xl_yaml_skip_subtree(reader));
+    assert(xl_yaml_reader_event(reader));
+    void *last = xl_yaml_take_subtree(reader);
+    assert(last && !xl_yaml_reader_failed(reader));
+    xl_yaml_reader_close(reader);
+    assert(xl_yaml_scalar_length(xl_yaml_node(tree, "/key/1", 6)) == 4);
+    assert(xl_yaml_scalar_length(xl_yaml_node(last, "", 0)) == 4);
+    xl_yaml_close(tree);
+    xl_yaml_close(last);
+}
+
 static void check_builder(void)
 {
     const char input[] = "--- {first: [alpha, {inner: right}]}\n--- {second: beta}\n";
@@ -389,6 +421,31 @@ static void check_reports(void)
     assert(!xl_yaml_node_report(node, FYET_ERROR, bytes, 3, "file", 4, 1, 3, 0, collect_report, &calls));
     assert(calls == 1);
     xl_yaml_close(doc);
+
+    /* Bad arguments leave the scanner token intact. Stopping consumes it.
+     * Event tokens are retained across repeated calls. */
+    struct XlYamlReader *reader = xl_yaml_reader_open("item", 4, 0);
+    assert(reader);
+    struct fy_token *token;
+    do {
+        token = xl_yaml_reader_token(reader);
+        assert(token);
+    } while (fy_token_get_type(token) != FYTT_SCALAR);
+    assert(xl_yaml_reader_report(reader, -1, FYET_ERROR, bytes, 3, "file", 4, 0, 1, 0, collect_report, &calls) == -2);
+    assert(!xl_yaml_reader_report(reader, -1, FYET_ERROR, bytes, 3, NULL, 0, 0, 0, 0, collect_report, &calls));
+    assert(xl_yaml_reader_report(reader, -1, FYET_ERROR, bytes, 3, NULL, 0, 0, 0, 0, collect_report, &calls) == -3);
+    assert(calls == 2);
+    assert(!xl_yaml_reader_reset(reader, "item", 4));
+    struct fy_event *event;
+    do {
+        event = xl_yaml_reader_event(reader);
+        assert(event);
+    } while (fy_event_get_type(event) != FYET_SCALAR);
+    assert(xl_yaml_reader_report(reader, FYEP_TAG, FYET_INFO, bytes, 3, NULL, 0, 0, 0, 0, collect_report, &calls) == -3);
+    for (int i = 0; i < 2; ++i)
+        assert(!xl_yaml_reader_report(reader, FYEP_VALUE, FYET_INFO, bytes, 3, NULL, 0, 0, 0, 0, collect_report, &calls));
+    assert(calls == 4);
+    xl_yaml_reader_close(reader);
 }
 
 struct ComposeProbe {
@@ -432,8 +489,51 @@ static void check_composition(void)
     }
 }
 
+static void checkpoint_lifetime(void)
+{
+    const char *const inputs[] = {
+        "[]", "[&a first, *a, last]", "[1, 2, [x, y]]", "{k: [x, y]}", "- a\n- b\n",
+        "a: x\nb: [c, d]\n", "[key, value]", "[[a, b], [c, d]]"
+    };
+    const int counts[] = {0, -1, 3, 1, 2, 2, 2, 2};
+    for (unsigned i = 0; i < sizeof(inputs) / sizeof(*inputs); ++i) {
+        struct XlYamlReader *reader = xl_yaml_reader_open(inputs[i], strlen(inputs[i]), 0);
+        assert(reader);
+        for (unsigned j = 0; j < 6; ++j) {
+            assert(xl_yaml_reader_event(reader)->type == FYET_STREAM_START);
+            assert(xl_yaml_reader_event(reader)->type == FYET_DOCUMENT_START);
+            assert(xl_yaml_reader_event(reader));
+            assert(xl_yaml_reader_item_count(reader) == counts[i]);
+            const struct fy_event *peek = xl_yaml_reader_peek(reader);
+            assert(peek && peek == xl_yaml_reader_peek(reader));
+            enum fy_event_type type = peek->type;
+            assert(xl_yaml_reader_mark(reader) && !xl_yaml_reader_mark(reader));
+            assert(xl_yaml_reader_event(reader)->type == type);
+            fail_allocation = call_count + 1;
+            assert(xl_yaml_reader_reset(reader, "[]", 2) == -1);
+            fail_allocation = 0;
+            if (j == 5) break;
+            if (j != 4) {
+                assert(xl_yaml_reader_rollback(reader) == 1);
+                assert(xl_yaml_reader_peek(reader)->type == type);
+                assert(xl_yaml_reader_item_count(reader) == counts[i]);
+                assert(xl_yaml_reader_mark(reader));
+                if (j == 1) assert(xl_yaml_reader_unmark(reader));
+                if (j == 2) {
+                    while (xl_yaml_reader_event(reader)) {}
+                    assert(!xl_yaml_reader_failed(reader) && !xl_yaml_reader_rollback(reader));
+                }
+            }
+            assert(!xl_yaml_reader_reset(reader, inputs[i], strlen(inputs[i])));
+            assert(!xl_yaml_reader_unmark(reader));
+        }
+        xl_yaml_reader_close(reader);
+    }
+}
+
 int main(void)
 {
+    checkpoint_lifetime();
     const char source[] = "key: value\n";
     for (fail_allocation = 1; fail_allocation <= 2; ++fail_allocation) {
         call_count = 0;
@@ -496,6 +596,7 @@ int main(void)
     check_cursor();
     check_documents();
     check_builder();
+    check_subtree();
     check_composition();
     check_path();
     check_copy_faults();

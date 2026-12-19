@@ -1,0 +1,77 @@
+import yaml
+
+func root(yaml.Reader reader)
+    assert reader.nextEvent() != null
+    assert reader.nextEvent() != null
+    auto event = reader.nextEvent()
+    assert event != null and event.kind == yaml.EVENT_MAPPING_START
+end
+
+func malformed(yaml.Reader reader, string input, bool skip)
+    reader.reset(input)
+    root(reader)
+    bool invalid = false
+    try
+        if skip then
+            reader.skipSubtree()
+        else
+            reader.takeSubtree()
+        end
+    catch ValueError err
+        invalid = true
+    end
+    assert invalid and reader.diagnostics().length > 0
+    bool latched = false
+    try
+        reader.nextEvent()
+    catch ValueError err
+        latched = true
+    end
+    assert latched
+end
+
+func main(...) as int
+    auto reader = yaml.Reader("")
+    malformed(reader, "{a: 1, a: 2}", false)
+    malformed(reader, "{a: [one, two", false)
+    malformed(reader, "{a: [one, two", true)
+    reader.reset("{a: 1, a: 2}")
+    root(reader)
+    reader.skipSubtree()
+    assert reader.nextEvent() != null
+
+    int calls = 0
+    reader.reset(func(int capacity) as bytes
+        calls += 1
+        if calls == 1 then return b"key: [one, " end
+        if calls == 2 then return b"two]\n" end
+        return b""
+    end)
+    root(reader)
+    auto kept = reader.takeSubtree()
+    bool interrupted = false
+    int chunks = 0
+    reader.reset(func(int capacity) as bytes
+        chunks += 1
+        if chunks == 1 then return b"key: [one, two, three, four, five, six, seven, eight, " end
+        if capacity < 48 and chunks < 1024 then return b" " end
+        if chunks < 1024 then return b"more, more, more, more, more, more, more, " end
+        throw RuntimeError "source failed"
+    end)
+    root(reader)
+    try
+        reader.takeSubtree()
+    catch RuntimeError err
+        interrupted = true
+    end
+    assert interrupted and chunks == 1024
+    reader.reset("key: ok")
+    assert reader.diagnostics().length == 0
+    root(reader)
+    auto fresh = reader.takeSubtree()
+    reader.close()
+    assert kept.requireNode("/key/1").compareText("two")
+    assert fresh.requireNode("/key").compareText("ok")
+    println("YAML subtree recovery ok")
+    return 0
+end

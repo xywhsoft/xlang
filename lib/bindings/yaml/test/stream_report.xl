@@ -1,0 +1,134 @@
+import yaml
+
+class Report
+    int calls
+    int rejected
+    bytes data = b""
+end
+
+func main(...)
+    auto reader = yaml.Reader("item: &origin !!str value\nother: *origin\n")
+    auto output = Report()
+    yaml.DiagnosticOutput collect = func(yaml.OutputChunk chunk) as c_int
+        output.data = output.data + chunk.copy
+        output.calls += 1
+        try
+            reader.close()
+        catch RuntimeError error
+            output.rejected += 1
+        end
+        return 1
+    end
+    int missing = 0
+    try
+        reader.reportEvent("no event", collect)
+    catch RuntimeError error
+        missing += 1
+    end
+    bool found = false
+    bool later = false
+    while true
+        auto event = reader.nextEvent()
+        if event == null then break end
+        if event.kind == yaml.EVENT_ALIAS then later = true end
+        if event.kind != yaml.EVENT_SCALAR then continue end
+        if (event.text ?? "") == "item" then
+            try
+                reader.reportEvent("no tag", collect, yaml.FYEP_TAG)
+            catch RuntimeError error
+                missing += 1
+            end
+        end
+        if (event.text ?? "") != "value" then continue end
+        for part in [yaml.FYEP_VALUE, yaml.FYEP_TAG, yaml.FYEP_ANCHOR]
+            int before = output.calls
+            assert reader.reportEvent("100% 词条", collect, part, yaml.FYET_WARNING)
+            assert output.calls > before and output.calls == output.rejected
+        end
+        assert not reader.reportEvent("stop", func(yaml.OutputChunk chunk) as c_int
+            return 0
+        end)
+        bool threw = false
+        try
+            reader.reportEvent("raise", func(yaml.OutputChunk chunk) as c_int
+                throw ValueError "reject"
+            end)
+        catch ValueError error
+            threw = true
+        end
+        assert threw and reader.reportEvent("retry", collect)
+        assert (event.anchor ?? "") == "origin"
+        found = true
+    end
+    assert found and later and missing == 2 and output.data.length > 0
+    assert reader.diagnostics().length == 0
+    reader.reset("code: yes\nnext: 42\n")
+    output.data = b""
+    int scalars = 0
+    while true
+        auto token = reader.nextToken()
+        if token == null then break end
+        if token.kind != yaml.TOKEN_SCALAR then continue end
+        scalars += 1
+        if scalars == 1 then
+            bool invalid = false
+            try
+                reader.reportToken("bad\0message", collect)
+            catch ValueError error
+                invalid = true
+            end
+            assert invalid
+            assert reader.reportToken("100% OK", collect, yaml.FYET_WARNING, "test.yml", 2, 1)
+            assert output.data == b"test.yml:2:1: warning: 100% OK\ncode: yes\n^~~~\n"
+            assert (token.text ?? "") == "code"
+            try
+                reader.reportToken("used", collect)
+            catch RuntimeError error
+                missing += 1
+            end
+        elseif scalars == 2 then
+            bool failed = false
+            try
+                reader.reportToken("reject", func(yaml.OutputChunk chunk) as c_int
+                    throw ValueError "sink failed"
+                end)
+            catch ValueError error
+                failed = true
+            end
+            assert failed
+        elseif scalars == 3 then
+            assert not reader.reportToken("stop", func(yaml.OutputChunk chunk) as c_int
+                return 0
+            end)
+        end
+    end
+    assert scalars == 4 and missing == 3 and output.calls == output.rejected
+
+    reader.reset("one")
+    while true
+        auto cursor = reader.nextTokenCursor()
+        if cursor == null then throw RuntimeError "Missing scalar token" end
+        if cursor.kind == yaml.TOKEN_SCALAR then
+            bool pinned = false
+            try
+                reader.reportToken("busy", collect)
+            catch RuntimeError error
+                pinned = true
+            end
+            assert pinned and (cursor.snapshot()?.text ?? "") == "one"
+            cursor.close()
+            break
+        end
+        cursor.close()
+    end
+    reader.reset("two")
+    bool expired = false
+    try
+        reader.reportToken("expired", collect)
+    catch RuntimeError error
+        expired = true
+    end
+    assert expired and output.calls == output.rejected
+    reader.close()
+    println("YAML streaming diagnostic ownership ok")
+end

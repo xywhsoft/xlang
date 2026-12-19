@@ -189,12 +189,35 @@ XL_YAML_API int xl_yaml_node_report(struct fy_node *node, int severity, const ch
                                     const char *filename, size_t length, int line, int column, int color,
                                     XlYamlDiagnosticOutput output, void *user)
 {
+    if (!node) return -2;
+    return xl_yaml_diagnostic(node, NULL, NULL, 0, severity, message, size, filename, length,
+                              line, column, color, output, user);
+}
+
+/* Exactly one source is present. Reports on an event take their own
+ * reference. Token reports consume the scanner's reference in 0.9.6. */
+int xl_yaml_diagnostic(struct fy_node *node, struct fy_token **scanned, struct fy_event *event, int part,
+                       int severity, const char *message, size_t size, const char *filename, size_t length,
+                       int line, int column, int color, XlYamlDiagnosticOutput output, void *user)
+{
     // The SDK formats reports on the stack. Limit individual user-supplied
     // strings and always use a literal format, including for percent signs.
-    if (!node || !output || severity < 0 || severity >= FYET_MAX || !message || !size ||
+    if (!output || severity < 0 || severity >= FYET_MAX || !message || !size ||
         size > 4096 || memchr(message, 0, size) || length > 1024 ||
         (length && (!filename || memchr(filename, 0, length) || line < 1 || column < 1)) ||
         (!length && (line || column))) return -2;
+    struct fy_token *token = NULL;
+    if (event) {
+        switch (part) {
+        case FYEP_VALUE: token = fy_event_get_token(event); break;
+        case FYEP_ANCHOR: token = fy_event_get_anchor_token(event); break;
+        case FYEP_TAG: token = fy_event_get_tag_token(event); break;
+        default: return -2;
+        }
+    } else if (scanned) {
+        token = *scanned;
+    }
+    if (!node && (!token || !fy_token_start_mark(token) || !fy_token_end_mark(token))) return -3;
     DiagnosticSink sink = {output, user, 1};
     struct fy_diag_cfg cfg;
     fy_diag_cfg_default(&cfg);
@@ -205,11 +228,19 @@ XL_YAML_API int xl_yaml_node_report(struct fy_node *node, int severity, const ch
     cfg.colorize = color != 0;
     struct fy_diag *diag = fy_diag_create(&cfg);
     if (!diag) return -1;
-    if (length) {
+    if (scanned) *scanned = NULL;
+    if (event) {
+        fy_diag_event_report(diag, event, part, severity, "%.*s", (int)size, message);
+    } else if (length) {
         char file[1025];
         memcpy(file, filename, length);
         file[length] = '\0';
-        fy_diag_node_override_report(diag, node, severity, file, line, column, "%.*s", (int)size, message);
+        if (scanned)
+            fy_diag_token_override_report(diag, token, severity, file, line, column, "%.*s", (int)size, message);
+        else
+            fy_diag_node_override_report(diag, node, severity, file, line, column, "%.*s", (int)size, message);
+    } else if (scanned) {
+        fy_diag_token_report(diag, token, severity, "%.*s", (int)size, message);
     } else {
         fy_diag_node_report(diag, node, severity, "%.*s", (int)size, message);
     }

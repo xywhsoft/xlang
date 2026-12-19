@@ -20,10 +20,10 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(command, cwd, env, expected=None):
+def run(command, cwd, env, expected=None, *, timeout=60):
     process = subprocess.run([str(arg) for arg in command], cwd=cwd, env=env,
                              encoding='utf-8', errors='replace', capture_output=True,
-                             timeout=60)
+                             timeout=timeout)
     if process.returncode or (expected is not None and process.stdout.strip() != expected):
         raise RuntimeError(f'{command} exited {process.returncode}\n{process.stdout}{process.stderr}')
     return process.stdout.strip()
@@ -34,7 +34,7 @@ def check_constants(package, headers, work, compiler, env):
                 'COLLECTION_STYLE_': 'FYCS_', 'PARSE_': 'FYPCF_', 'WRITE_': 'fyewt_',
                 'EMIT_': 'FYECF_', 'EXTRA_': 'FYEXCF_', 'WALK_': 'FYNWF_', 'COMMENT_': 'fycp_',
                 'PATH_PARSE_': 'FYPPCF_', 'PATH_EXEC_': 'FYPXCF_', 'DIAG_': 'FYET_', 'REPLAY_': 'FYDICF_WANT_',
-                'FYET_': 'FYET_', 'FYEM_': 'FYEM_'}
+                'FYEP_': 'FYEP_', 'FYET_': 'FYET_', 'FYEM_': 'FYEM_', 'MODE_': 'fypm_'}
     checks = []
     for unit in ('options', 'stream', 'tree', 'path', 'walk', 'diagnostics'):
         source = (package / f'src/{unit}.xl').read_text(encoding='utf-8')
@@ -45,17 +45,22 @@ def check_constants(package, headers, work, compiler, env):
             if not match:
                 raise ValueError(f'Unverified constant declaration {line}')
             name, value = match.groups()
-            key = next(prefix for prefix in prefixes if name.startswith(prefix))
+            key = next((prefix for prefix in prefixes if name.startswith(prefix)), None)
+            if not key:
+                raise ValueError(f'No SDK prefix for YAML constant {name}')
             suffix = name.removeprefix(key)
-            symbol = prefixes[key] + (suffix.lower() if key in ('WRITE_', 'COMMENT_') else suffix)
+            symbol = prefixes[key] + (suffix.lower() if key in ('WRITE_', 'COMMENT_', 'MODE_') else suffix)
             if key == 'REPLAY_':
                 symbol += {'BODY': '_EVENTS', 'DOCUMENT': '_BODY_EVENTS',
                            'STREAM': '_DOCUMENT_BODY_EVENTS'}[suffix]
             if name == 'PARSE_COMMENTS':
                 symbol = 'FYPCF_PARSE_COMMENTS'
             checks.append(f'_Static_assert({symbol} == ({value}), "{name}");')
-    if len(checks) != 208:
-        raise ValueError(f'Expected 208 stream, path, tree and diagnostic constants, found {len(checks)}')
+    expected = 214 if 'func _parserMode(' in (package / 'src/stream.xl').read_text(encoding='utf-8') else 208
+    if 'func reportEvent(' in (package / 'src/stream.xl').read_text(encoding='utf-8'):
+        expected = 253
+    if len(checks) != expected:
+        raise ValueError(f'Expected {expected} stream, path, tree and diagnostic constants, found {len(checks)}')
     probe = work / 'yaml_constants.c'
     probe.write_text('#include <libfyaml.h>\n' + '\n'.join(checks) + '\n', encoding='ascii')
     run([*compiler, '-isystem', headers, '-fsyntax-only', probe], work, env)
@@ -105,7 +110,10 @@ def main():
     parser.add_argument('--native-work', type=Path, help='Run bridge allocation faults against this upstream build')
     parser.add_argument('--receipt', type=Path)
     parser.add_argument('--jobs', type=int, default=1, help='Number of independent xlang cases to run concurrently')
+    parser.add_argument('--timeout', type=int, default=60, help='Seconds per xlang check, JIT, build or standalone run')
     args = parser.parse_args()
+    if args.timeout < 1:
+        parser.error('--timeout must be positive')
     if args.jobs < 1:
         parser.error('--jobs must be positive')
     cli = args.cli.resolve(strict=True)
@@ -132,6 +140,11 @@ def main():
                 'test/replay.xl': 'YAML event replay ok', 'test/builder.xl': 'YAML document builder ok',
                 'test/builder_reset.xl': 'YAML builder recovery ok',
                 'test/diagnostics.xl': 'YAML diagnostic snapshots ok', 'test/report.xl': 'YAML diagnostic output ok',
+                'test/token_classes.xl': 'YAML token classes ok',
+                'test/stream_report.xl': 'YAML streaming diagnostic ownership ok',
+                'test/lookahead.xl': 'YAML lookahead and rollback ok',
+                'test/lookahead_errors.xl': 'YAML lookahead guards ok',
+                'test/subtree.xl': 'YAML selective subtree ok', 'test/subtree_errors.xl': 'YAML subtree recovery ok',
                 'test/compose.xl': 'YAML path snapshots ok', 'test/compose_alias.xl': 'YAML path alias resolution ok',
                 'test/compose_lifetime.xl': 'YAML path callback lifetime ok'}
     if sorted(manifest['coverage']['tests']) != sorted(expected):
@@ -141,6 +154,9 @@ def main():
              ('examples/sort.xl', 'primary,backup,archive'), ('examples/lengths.xl', '6 scalars, longest 9 bytes'),
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
+             ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/workers.xl', '3 workers for 6 jobs'),
+             ('examples/region.xl', 'west api\nwest cache\nwest mail'),
              ('examples/replicas.xl', 'Document 1 /services/1/replicas has 1\nDocument 2 /services/0/replicas has 0\n2 services below the minimum'),
              ('examples/select_manifest.xl', 'api app:2\nworker jobs:3')]
     cases.extend((case, expected[case]) for case in manifest['coverage']['tests'])
@@ -183,10 +199,10 @@ def main():
             relative, output = case
             source = package / relative
             executable = deployed / (source.parent.name + '_' + source.stem + executable_suffix)
-            run([cli, 'check', source], cli.parent, compiler_env)
-            run([cli, 'run', source], cli.parent, compiler_env, output)
-            run([cli, 'build', source, '-o', executable], cli.parent, compiler_env)
-            run([executable], deployed, artifact_env, output)
+            run([cli, 'check', source], cli.parent, compiler_env, timeout=args.timeout)
+            run([cli, 'run', source], cli.parent, compiler_env, output, timeout=args.timeout)
+            run([cli, 'build', source, '-o', executable], cli.parent, compiler_env, timeout=args.timeout)
+            run([executable], deployed, artifact_env, output, timeout=args.timeout)
             return {'case': relative, 'check': True, 'jit': True, 'aot': True}
 
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:

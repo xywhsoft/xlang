@@ -1,0 +1,32 @@
+import yaml
+
+// Select one deployment target from a mapping of regions to service settings.
+func selectRegion(string source, string region) as yaml.Document
+    auto reader = yaml.Reader(source)
+    try
+        reader.nextEvent()
+        reader.nextEvent()
+        auto root = reader.nextEvent()
+        if root == null or root.kind != yaml.EVENT_MAPPING_START then throw ValueError "Expected regions" end
+        while true
+            auto key = reader.nextEvent()
+            if key == null or key.kind == yaml.EVENT_MAPPING_END then break end
+            if key.kind != yaml.EVENT_SCALAR then throw ValueError "Expected a region name" end
+            if reader.nextEvent() == null then throw ValueError "Missing settings" end
+            if (key.text ?? "") == region then return reader.takeSubtree() end
+            reader.skipSubtree()
+        end
+    finally
+        reader.close()
+    end
+    throw ValueError "Unknown region"
+end
+
+func main(...)
+    string config = "east: {services: [api, jobs]}\nwest: {services: [api, cache, mail]}\nsouth: {services: [api]}\n"
+    auto settings = selectRegion(config, "west")
+    for service in settings.requireNode("/services").items()
+        println("west", service.scalar() ?? "")
+    end
+    settings.close()
+end

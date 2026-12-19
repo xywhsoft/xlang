@@ -1,0 +1,59 @@
+import yaml
+
+func take(yaml.Reader reader, int kind) as yaml.Event
+    auto event = reader.nextEvent()
+    if event == null then throw ValueError "Missing event" end
+    assert event.kind == kind
+    return event
+end
+
+func main(...)
+    auto reader = yaml.Reader("{items: [aa, bb], rules: {limit: 2}}")
+    assert not reader.skipNext()
+    take(reader, yaml.EVENT_STREAM_START)
+    take(reader, yaml.EVENT_DOCUMENT_START)
+    take(reader, yaml.EVENT_MAPPING_START)
+    assert reader.isYaml() and not reader.isJson() and yaml.modeIsYaml(reader.parserMode())
+    assert not yaml.modeIsYaml(yaml.MODE_NONE) and not yaml.modeIsYaml(yaml.MODE_JSON)
+    assert reader.itemCount() == 2
+    auto first = reader.peekEvent()
+    if first == null then throw ValueError "Expected a key" end
+    assert (first.text ?? "") == "items" and reader.itemCount() == 2
+    assert reader.checkpoint() and not reader.checkpoint()
+    assert reader.skipNext()
+    take(reader, yaml.EVENT_SEQUENCE_START)
+    assert reader.itemCount() == 2
+    reader.skipSubtree()
+    assert (take(reader, yaml.EVENT_SCALAR).text ?? "") == "rules"
+    assert reader.rollback() and not reader.rollback()
+    assert reader.itemCount() == 2
+    assert (take(reader, yaml.EVENT_SCALAR).text ?? "") == "items"
+    take(reader, yaml.EVENT_SEQUENCE_START)
+    assert reader.checkpoint()
+    auto copy = reader.takeSubtree()
+    assert reader.rollback()
+    assert reader.itemCount() == 2
+    assert reader.checkpoint()
+    assert reader.skipNext() and reader.skipNext()
+    assert reader.releaseCheckpoint() and not reader.releaseCheckpoint()
+    assert not reader.skipNext()
+    take(reader, yaml.EVENT_SEQUENCE_END)
+    assert reader.skipNext() and reader.skipNext()
+    take(reader, yaml.EVENT_MAPPING_END)
+    take(reader, yaml.EVENT_DOCUMENT_END)
+    take(reader, yaml.EVENT_STREAM_END)
+    assert reader.peekEvent() == null and not reader.skipNext()
+    reader.close()
+    assert (first.text ?? "") == "items" and (copy.requireNode("/1").scalar() ?? "") == "bb"
+    copy.close()
+
+    auto json = yaml.Reader("[1,2]", yaml.PARSE_JSON_FORCE)
+    take(json, yaml.EVENT_STREAM_START)
+    take(json, yaml.EVENT_DOCUMENT_START)
+    take(json, yaml.EVENT_SEQUENCE_START)
+    assert json.parserMode() == yaml.MODE_JSON and json.isJson() and not json.isYaml()
+    assert json.itemCount() == 2 and json.checkpoint()
+    assert json.skipNext() and json.rollback()
+    json.close()
+    println("YAML lookahead and rollback ok")
+end

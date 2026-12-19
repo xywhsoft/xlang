@@ -1,6 +1,7 @@
 #include "yaml_binding.h"
 #include "../include/yaml_stream_abi.h"
 #include "../include/yaml_io_abi.h"
+#include "../include/yaml_tree_abi.h"
 
 #include <limits.h>
 #include <libfyaml.h>
@@ -16,6 +17,8 @@ typedef struct XlYamlReader {
     char *source;
     void *source_bank;
     struct fy_event *event;
+    struct fy_event *marked_event;
+    struct fy_parser_checkpoint *checkpoint;
     struct fy_token *token;
     XlYamlInput input;
     void *context;
@@ -54,6 +57,23 @@ static const char *reader_error(XlYamlReader *reader, int *line, int *column)
     return "libfyaml could not read the stream";
 }
 
+static void discard_checkpoint(XlYamlReader *reader)
+{
+    if (!reader->checkpoint) return;
+    fy_parser_checkpoint_destroy(reader->checkpoint);
+    if (reader->marked_event != reader->event)
+        fy_parser_event_free(reader->parser, reader->marked_event);
+    reader->checkpoint = NULL;
+    reader->marked_event = NULL;
+}
+
+static void consume_event(XlYamlReader *reader)
+{
+    if (reader->event && reader->event != reader->marked_event)
+        fy_parser_event_free(reader->parser, reader->event);
+    reader->event = NULL;
+}
+
 XL_YAML_API void xl_yaml_reader_close(XlYamlReader *reader)
 {
     if (!reader) return;
@@ -61,6 +81,7 @@ XL_YAML_API void xl_yaml_reader_close(XlYamlReader *reader)
         reader->retired = true;
         return;
     }
+    discard_checkpoint(reader);
     fy_document_builder_destroy(reader->builder);
     if (reader->event) fy_parser_event_free(reader->parser, reader->event);
     if (reader->token) fy_scan_token_free(reader->parser, reader->token);
@@ -209,9 +230,104 @@ XL_YAML_API void *xl_yaml_reader_document(XlYamlReader *reader)
 XL_YAML_API struct fy_event *xl_yaml_reader_event(XlYamlReader *reader)
 {
     if (reader->cursor) return NULL;
-    if (reader->event) fy_parser_event_free(reader->parser, reader->event);
+    consume_event(reader);
     reader->event = reader->input_error ? NULL : fy_parser_parse(reader->parser);
+    if (!reader->event || reader->event->type == FYET_DOCUMENT_END || reader->event->type == FYET_STREAM_END)
+        discard_checkpoint(reader);
     return reader->input_error ? NULL : reader->event;
+}
+
+XL_YAML_API int xl_yaml_reader_parser_mode(XlYamlReader *reader)
+{
+    return fy_parser_get_mode(reader->parser);
+}
+
+XL_YAML_API int xl_yaml_reader_is_yaml(XlYamlReader *reader)
+{
+    return fy_parser_is_in_yaml_mode(reader->parser);
+}
+
+XL_YAML_API int xl_yaml_reader_is_json(XlYamlReader *reader)
+{
+    return fy_parser_is_in_json_mode(reader->parser);
+}
+
+XL_YAML_API int xl_yaml_mode_is_yaml(int mode)
+{
+    return fy_parser_mode_is_yaml((enum fy_parser_mode)mode);
+}
+
+XL_YAML_API const struct fy_event *xl_yaml_reader_peek(XlYamlReader *reader)
+{
+    if (!reader || reader->busy || reader->cursor || xl_yaml_reader_failed(reader)) return NULL;
+    const struct fy_event *next = fy_parser_parse_peek(reader->parser);
+    return reader->input_error ? NULL : next;
+}
+
+XL_YAML_API int xl_yaml_reader_skip_next(XlYamlReader *reader)
+{
+    const struct fy_event *next = xl_yaml_reader_peek(reader);
+    if (!next || (next->type != FYET_SCALAR && next->type != FYET_SEQUENCE_START &&
+                  next->type != FYET_MAPPING_START)) return 0;
+    consume_event(reader);
+    int status = fy_parser_skip(reader->parser);
+    if (status && !xl_yaml_reader_failed(reader)) reader->input_error = "Cannot skip next YAML node";
+    return status || xl_yaml_reader_failed(reader) ? -1 : 1;
+}
+
+static bool at_collection(XlYamlReader *reader)
+{
+    /* The pinned checkpoint code cannot restore a live alias expansion stack.
+     * External callbacks and streaming alias resolution are forward-only. */
+    return reader && !reader->busy && !reader->input && !reader->cursor && reader->event &&
+        !(fy_parser_get_cfg(reader->parser)->flags & FYPCF_RESOLVE_DOCUMENT) &&
+        !xl_yaml_reader_failed(reader) &&
+        (reader->event->type == FYET_SEQUENCE_START || reader->event->type == FYET_MAPPING_START);
+}
+
+XL_YAML_API int xl_yaml_reader_mark(XlYamlReader *reader)
+{
+    if (!at_collection(reader) || reader->checkpoint) return 0;
+    reader->checkpoint = fy_parser_checkpoint_create(reader->parser);
+    if (!reader->checkpoint) return 0;
+    reader->marked_event = reader->event;
+    return 1;
+}
+
+XL_YAML_API int xl_yaml_reader_unmark(XlYamlReader *reader)
+{
+    if (!reader || reader->busy || !reader->checkpoint) return 0;
+    discard_checkpoint(reader);
+    return 1;
+}
+
+XL_YAML_API int xl_yaml_reader_rollback(XlYamlReader *reader)
+{
+    if (!reader || reader->busy || !reader->checkpoint || xl_yaml_reader_failed(reader)) return 0;
+    if (fy_parser_rollback(reader->parser, reader->checkpoint)) {
+        reader->input_error = "Unable to restore YAML checkpoint";
+        return -1;
+    }
+    consume_event(reader);
+    reader->event = reader->marked_event;
+    discard_checkpoint(reader);
+    return 1;
+}
+
+XL_YAML_API int xl_yaml_reader_item_count(XlYamlReader *reader)
+{
+    if (!at_collection(reader)) return -2;
+    /* The SDK restores its own checkpoint only on success. On an alias it
+     * can stop after consuming earlier items without setting a stream error. */
+    struct fy_parser_checkpoint *backup = fy_parser_checkpoint_create(reader->parser);
+    if (!backup) return -2;
+    int count = reader->event->type == FYET_SEQUENCE_START
+        ? fy_parser_count_sequence_items(reader->parser)
+        : fy_parser_count_mapping_items(reader->parser);
+    if (count < 0 && !xl_yaml_reader_failed(reader) && fy_parser_rollback(reader->parser, backup))
+        reader->input_error = "Unable to restore YAML item count";
+    fy_parser_checkpoint_destroy(backup);
+    return count;
 }
 
 #include "yaml_compose.inc"
@@ -233,6 +349,75 @@ static struct fy_document_builder *reader_builder(XlYamlReader *reader)
         }
     }
     return reader->builder;
+}
+
+/* The caller has already received a snapshot of the first event. Consume
+ * that event and its descendants, leaving the next sibling unread. */
+static bool at_node_start(XlYamlReader *reader)
+{
+    if (!reader || reader->busy || reader->cursor || !reader->event ||
+        xl_yaml_reader_failed(reader) || fy_document_builder_get_document(reader->builder))
+        return false;
+    switch (fy_event_get_type(reader->event)) {
+    case FYET_SCALAR: case FYET_ALIAS: case FYET_SEQUENCE_START: case FYET_MAPPING_START:
+        return true;
+    default:
+        return false;
+    }
+}
+
+static bool next_inside_node(XlYamlReader *reader)
+{
+    if (xl_yaml_reader_event(reader)) return true;
+    if (!xl_yaml_reader_failed(reader)) reader->input_error = "Unexpected end of YAML subtree";
+    return false;
+}
+
+XL_YAML_API void *xl_yaml_take_subtree(XlYamlReader *reader)
+{
+    if (!at_node_start(reader) || !retain_input(reader)) return NULL;
+    struct fy_document_builder *builder = reader_builder(reader);
+    if (!builder) return NULL;
+    /* The builder retains the active directives. Single mode finishes at
+     * the root node, without a synthetic document end or a parser reset. */
+    if (fy_document_builder_set_in_document(builder, fy_parser_get_document_state(reader->parser), true))
+        goto fail;
+    for (;;) {
+        if (fy_document_builder_process_event(builder, reader->event) < 0) goto fail;
+        if (fy_document_builder_is_document_complete(builder)) break;
+        if (!next_inside_node(reader)) goto fail;
+    }
+    consume_event(reader);
+    return receive_document(reader, fy_document_builder_take_document(builder));
+fail:
+    fy_document_builder_reset(builder);
+    reader->builder_failed = true;
+    return NULL;
+}
+
+XL_YAML_API int xl_yaml_skip_subtree(XlYamlReader *reader)
+{
+    if (!at_node_start(reader)) return 0;
+    size_t depth = 0;
+    for (;;) {
+        switch (fy_event_get_type(reader->event)) {
+        case FYET_SEQUENCE_START: case FYET_MAPPING_START:
+            ++depth;
+            break;
+        case FYET_SEQUENCE_END: case FYET_MAPPING_END:
+            --depth;
+            break;
+        case FYET_SCALAR: case FYET_ALIAS:
+            break;
+        default:
+            reader->input_error = "Unexpected boundary in YAML subtree";
+            return -1;
+        }
+        if (!depth) break;
+        if (!next_inside_node(reader)) return -1;
+    }
+    consume_event(reader);
+    return 1;
 }
 
 XL_YAML_API int xl_yaml_builder_state(XlYamlReader *reader)
@@ -294,6 +479,20 @@ XL_YAML_API int xl_yaml_builder_skip(XlYamlReader *reader)
     return 1;
 }
 
+XL_YAML_API int xl_yaml_reader_report(void *handle, int part, int severity, const char *message, size_t size,
+                                      const char *filename, size_t length, int line, int column, int color,
+                                      XlYamlDiagnosticOutput output, void *user)
+{
+    XlYamlReader *reader = handle;
+    if (!reader || reader->busy || reader->cursor || reader->input_error) return -3;
+    if (part < -1 || part > FYEP_ANCHOR || (part >= 0 && length)) return -2;
+    reader->busy = true;
+    int rc = xl_yaml_diagnostic(NULL, part == -1 ? &reader->token : NULL, part == -1 ? NULL : reader->event,
+                                part, severity, message, size, filename, length, line, column, color, output, user);
+    reader->busy = false;
+    return rc;
+}
+
 XL_YAML_API struct fy_token *xl_yaml_reader_token(XlYamlReader *reader)
 {
     if (reader->cursor) return NULL;
@@ -317,6 +516,19 @@ XL_YAML_API struct fy_token *xl_yaml_event_anchor_token(struct fy_event *event) 
 XL_YAML_API struct fy_token *xl_yaml_event_tag_token(struct fy_event *event) { return fy_event_get_tag_token(event); }
 XL_YAML_API const struct fy_mark *xl_yaml_event_start(struct fy_event *event) { return fy_event_start_mark(event); }
 XL_YAML_API const struct fy_mark *xl_yaml_event_end(struct fy_event *event) { return fy_event_end_mark(event); }
+XL_YAML_API int xl_yaml_token_class(int kind, int group)
+{
+    enum fy_token_type type = (enum fy_token_type)kind;
+    switch (group) {
+    case 0: return fy_token_type_is_valid(type);
+    case 1: return fy_token_type_is_yaml(type);
+    case 2: return fy_token_type_is_content(type);
+    case 3: return fy_token_type_is_path_expr(type);
+    case 4: return fy_token_type_is_scalar_expr(type);
+    default: return 0;
+    }
+}
+
 XL_YAML_API int xl_yaml_token_type(struct fy_token *token) { return fy_token_get_type(token); }
 XL_YAML_API int xl_yaml_token_scalar_style(struct fy_token *token) { return fy_token_scalar_style(token); }
 XL_YAML_API int xl_yaml_token_collection_style(struct fy_token *token) { return fy_token_collection_style(token); }

@@ -20,7 +20,25 @@ void *xl_yaml_source_bank(char *source);
 void *xl_yaml_receive_tree(struct fy_document *tree, void *bank);
 XL_YAML_API void *xl_yaml_reader_document(struct XlYamlReader *reader);
 XL_YAML_API int xl_yaml_reader_failed(struct XlYamlReader *reader);
+struct fy_token;
 struct fy_event;
+int xl_yaml_diagnostic(struct fy_node *node, struct fy_token **scanned, struct fy_event *event, int part,
+                       int severity, const char *message, size_t size, const char *filename, size_t length,
+                       int line, int column, int color,
+                       int (*output)(const char *, size_t, void *), void *user);
+XL_YAML_API struct fy_event *xl_yaml_reader_event(struct XlYamlReader *reader);
+XL_YAML_API const struct fy_event *xl_yaml_reader_peek(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_reader_skip_next(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_reader_parser_mode(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_reader_is_yaml(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_reader_is_json(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_mode_is_yaml(int mode);
+XL_YAML_API int xl_yaml_reader_mark(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_reader_unmark(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_reader_rollback(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_reader_item_count(struct XlYamlReader *reader);
+XL_YAML_API void *xl_yaml_take_subtree(struct XlYamlReader *reader);
+XL_YAML_API int xl_yaml_skip_subtree(struct XlYamlReader *reader);
 XL_YAML_API int xl_yaml_builder_state(struct XlYamlReader *reader);
 XL_YAML_API struct fy_event *xl_yaml_builder_step(struct XlYamlReader *reader);
 XL_YAML_API void *xl_yaml_builder_load(struct XlYamlReader *reader);

@@ -9,6 +9,16 @@ extern "xl_yaml_builder_step" @no_raise func _builderStep(point reader) as point
 extern "xl_yaml_builder_load" @no_raise func _builderLoad(point reader) as point
 extern "xl_yaml_builder_skip" @no_raise func _builderSkip(point reader) as c_int
 extern "xl_yaml_builder_state" @no_raise func _builderState(point reader) as c_int
+extern "xl_yaml_reader_peek" @no_raise func _readerPeek(point reader) as point
+extern "xl_yaml_reader_skip_next" @no_raise func _readerSkipNext(point reader) as c_int
+extern "xl_yaml_reader_parser_mode" @no_raise func _parserMode(point reader) as c_int
+extern "xl_yaml_reader_is_yaml" @no_raise func _isYaml(point reader) as c_int
+extern "xl_yaml_reader_is_json" @no_raise func _isJson(point reader) as c_int
+extern "xl_yaml_mode_is_yaml" @no_raise func _modeIsYaml(c_int mode) as c_int
+extern "xl_yaml_reader_mark" @no_raise func _readerMark(point reader) as c_int
+extern "xl_yaml_reader_unmark" @no_raise func _readerUnmark(point reader) as c_int
+extern "xl_yaml_reader_rollback" @no_raise func _readerRollback(point reader) as c_int
+extern "xl_yaml_reader_item_count" @no_raise func _readerItemCount(point reader) as c_int
 extern "xl_yaml_reader_event" @no_raise func _readerEvent(point reader) as point
 extern "xl_yaml_reader_token" @no_raise func _readerToken(point reader) as point
 extern "xl_yaml_event_type" @no_raise func _eventType(point event) as c_int
@@ -99,6 +109,69 @@ export const int TOKEN_ANCHOR = 19
 export const int TOKEN_TAG = 20
 export const int TOKEN_SCALAR = 21
 export const int TOKEN_INPUT_MARKER = 22
+export const int TOKEN_PE_SLASH = 23
+export const int TOKEN_PE_ROOT = 24
+export const int TOKEN_PE_THIS = 25
+export const int TOKEN_PE_PARENT = 26
+export const int TOKEN_PE_MAP_KEY = 27
+export const int TOKEN_PE_SEQ_INDEX = 28
+export const int TOKEN_PE_SEQ_SLICE = 29
+export const int TOKEN_PE_SCALAR_FILTER = 30
+export const int TOKEN_PE_COLLECTION_FILTER = 31
+export const int TOKEN_PE_SEQ_FILTER = 32
+export const int TOKEN_PE_MAP_FILTER = 33
+export const int TOKEN_PE_UNIQUE_FILTER = 34
+export const int TOKEN_PE_EVERY_CHILD = 35
+export const int TOKEN_PE_EVERY_CHILD_R = 36
+export const int TOKEN_PE_ALIAS = 37
+export const int TOKEN_PE_SIBLING = 38
+export const int TOKEN_PE_COMMA = 39
+export const int TOKEN_PE_BARBAR = 40
+export const int TOKEN_PE_AMPAMP = 41
+export const int TOKEN_PE_LPAREN = 42
+export const int TOKEN_PE_RPAREN = 43
+export const int TOKEN_PE_EQEQ = 44
+export const int TOKEN_PE_NOTEQ = 45
+export const int TOKEN_PE_LT = 46
+export const int TOKEN_PE_GT = 47
+export const int TOKEN_PE_LTE = 48
+export const int TOKEN_PE_GTE = 49
+export const int TOKEN_SE_PLUS = 50
+export const int TOKEN_SE_MINUS = 51
+export const int TOKEN_SE_MULT = 52
+export const int TOKEN_SE_DIV = 53
+export const int TOKEN_PE_METHOD = 54
+export const int TOKEN_SE_METHOD = 55
+export const int TOKEN_PE_BANG = 56
+export const int TOKEN_PE_AT = 57
+export const int TOKEN_COUNT = 58
+
+extern "xl_yaml_token_class" @no_raise func _tokenClass(c_int kind, c_int group) as c_int
+
+func _tokenMember(int kind, c_int group) as bool
+    if kind < 0 or kind >= TOKEN_COUNT then return false end
+    return _tokenClass(c_int(kind), group) != 0
+end
+
+export func isValidToken(int kind) as bool
+    return _tokenMember(kind, 0)
+end
+
+export func isYamlToken(int kind) as bool
+    return _tokenMember(kind, 1)
+end
+
+export func isContentToken(int kind) as bool
+    return _tokenMember(kind, 2)
+end
+
+export func isPathToken(int kind) as bool
+    return _tokenMember(kind, 3)
+end
+
+export func isScalarExpressionToken(int kind) as bool
+    return _tokenMember(kind, 4)
+end
 
 export const int COLLECTION_STYLE_ANY = -1
 export const int COLLECTION_STYLE_BLOCK = 0
@@ -243,6 +316,21 @@ func streamEvent(point native, bool comments) as Event
 end
 
 extern "xl_yaml_reader_document" @no_raise func _readerDocument(point reader) as point
+
+extern "xl_yaml_take_subtree" @no_raise func _takeNode(point reader) as point
+extern "xl_yaml_skip_subtree" @no_raise func _skipNode(point reader) as c_int
+
+export const int MODE_INVALID = -1
+export const int MODE_NONE = 0
+export const int MODE_YAML_1_1 = 1
+export const int MODE_YAML_1_2 = 2
+export const int MODE_YAML_1_3 = 3
+export const int MODE_JSON = 4
+
+export func modeIsYaml(int mode) as bool
+    if mode < MODE_INVALID or mode > MODE_JSON then return false end
+    return _modeIsYaml(c_int(mode)) != 0
+end
 
 export class Reader
     private point handle
@@ -408,9 +496,101 @@ export class Reader
         return _readerDocument(reader)
     end
 
+    private func subtreeReader() as point
+        point reader = self.available()
+        if self.mode != 1 or self.finished then throw RuntimeError "Read a YAML node event first" end
+        self.checkError(reader)
+        return reader
+    end
+
+    func _takeSubtree() as point
+        point reader = self.subtreeReader()
+        point tree = _takeNode(reader)
+        if tree == null then self.checkError(reader) end
+        return tree
+    end
+
+    // Consume the current scalar, alias or complete collection exactly once.
+    func takeSubtree() as Document
+        auto result = Document._read(self, true)
+        if result == null then throw RuntimeError "No current YAML node event" end
+        return result
+    end
+
+    func skipSubtree()
+        point reader = self.subtreeReader()
+        if _skipNode(reader) != 1 then
+            self.checkError(reader)
+            throw RuntimeError "No current YAML node event"
+        end
+    end
+
+    func parserMode() as int
+        return int(_parserMode(self.available()))
+    end
+
+    func isYaml() as bool
+        return _isYaml(self.available()) != 0
+    end
+
+    func isJson() as bool
+        return _isJson(self.available()) != 0
+    end
+
+    func peekEvent() as Event?
+        point reader = self.checked(1)
+        if self.finished then return null end
+        self.checkError(reader)
+        point native = _readerPeek(reader)
+        if native == null then
+            self.checkError(reader)
+            return null
+        end
+        return streamEvent(native, self.comments)
+    end
+
+    // Leave non-node boundaries and aliases pending for nextEvent().
+    func skipNext() as bool
+        point reader = self.checked(1)
+        if self.finished then return false end
+        self.checkError(reader)
+        c_int status = _readerSkipNext(reader)
+        self.checkError(reader)
+        return status == 1
+    end
+
+    func checkpoint() as bool
+        point reader = self.subtreeReader()
+        c_int status = _readerMark(reader)
+        self.checkError(reader)
+        return status == 1
+    end
+
+    func releaseCheckpoint() as bool
+        return _readerUnmark(self.available()) == 1
+    end
+
+    func rollback() as bool
+        point reader = self.available()
+        self.checkError(reader)
+        c_int status = _readerRollback(reader)
+        self.checkError(reader)
+        return status == 1
+    end
+
+    // Count immediate children of a sequence or pairs of a mapping.
+    func itemCount() as int
+        point reader = self.subtreeReader()
+        c_int count = _readerItemCount(reader)
+        self.checkError(reader)
+        if count == -2 then throw RuntimeError "Expected a collection start on string input without streaming alias resolution" end
+        return int(count)
+    end
+
     func nextEvent() as Event?
         point reader = self.checked(1)
         if self.finished then return null end
+        self.checkError(reader)
         point native = _readerEvent(reader)
         if native == null then
             self.checkError(reader)
@@ -420,6 +600,19 @@ export class Reader
         auto event = streamEvent(native, self.comments)
         if event.kind == EVENT_STREAM_END then self.finished = true end
         return event
+    end
+
+    // The current event retains its token, so a second report is allowed.
+    func reportEvent(string message, DiagnosticOutput output, int part=FYEP_VALUE,
+                     int severity=FYET_ERROR, bool colorize=false) as bool
+        if part < FYEP_VALUE or part > FYEP_ANCHOR then throw ValueError "Invalid YAML event part" end
+        return _reportReader(self.available(), part, message, output, severity, "", 0, 0, colorize)
+    end
+
+    // Native scanner reports consume the token. Copied Token snapshots survive.
+    func reportToken(string message, DiagnosticOutput output, int severity=FYET_ERROR,
+                     string filename="", int line=0, int column=0, bool colorize=false) as bool
+        return _reportReader(self.available(), -1, message, output, severity, filename, line, column, colorize)
     end
 
     func nextTokenCursor() as TokenCursor?

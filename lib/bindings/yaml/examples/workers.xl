@@ -1,0 +1,27 @@
+import yaml
+
+// Allocate up to three workers, without retaining a document for every job.
+func main(...)
+    auto reader = yaml.Reader("[pack, seal, ship, print, verify, notify]")
+    try
+        reader.nextEvent()
+        reader.nextEvent()
+        auto root = reader.nextEvent()
+        if root == null or root.kind != yaml.EVENT_SEQUENCE_START then throw ValueError "Expected jobs" end
+        int jobs = reader.itemCount()
+        if jobs < 0 then throw ValueError "Cannot count this job list" end
+        int workers = jobs < 3 ? jobs : 3
+        int queued = 0
+        while true
+            auto next = reader.peekEvent()
+            if next == null or next.kind == yaml.EVENT_SEQUENCE_END then break end
+            if next.kind != yaml.EVENT_SCALAR then throw ValueError "Expected a job name" end
+            if not reader.skipNext() then throw ValueError "Cannot advance" end
+            queued += 1
+        end
+        assert queued == jobs
+        println(workers, "workers for", jobs, "jobs")
+    finally
+        reader.close()
+    end
+end

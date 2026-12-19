@@ -2,6 +2,34 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 预读与回退
+
+[分配工位](examples/workers.xl) 用 `itemCount()` 计算一层任务的个数。映射按键值对计数。
+计数需要提前扫描，再恢复原位置，耗时随子树规模增加。遇到驱动不能计数的别名返回
+`-1`，可以继续逐个读取。语法错误会抛出异常，需要重置输入。
+
+- `peekEvent()` 复制下一个事件，重复预读不推进位置。`skipNext()` 直接跳过下一个标量或集合，
+  遇到别名、边界或流末尾返回 false。若已用 `nextEvent()` 取出开始事件，应调用 `skipSubtree()`。
+- 读到映射或序列的开始事件后，可以调用 `checkpoint()` 保留一个回退点。
+  `rollback()` 恢复当时的开始事件并释放回退点，可再取子树或继续读取子项。
+  `releaseCheckpoint()` 只释放回退点，读取位置不变。读到文档结束、重置或关闭也会清理它。
+- 回调输入和流式别名解析不支持回退，`checkpoint()` 返回 false，`itemCount()` 抛出异常。
+  预读可能调用输入函数补充数据。输入函数内不能重入读取器。
+- `parserMode()`、`isYaml()` 和 `isJson()` 返回 SDK 当前识别的模式。用 `modeIsYaml(mode)` 判断
+  保存的模式值。不同文档的 YAML 版本可能不同。
+
+## 只读取指定分支
+
+运行 `xl run examples/region.xl`，从多个地区的部署配置中选出西区，依次打印 `west api`、`west cache` 和 `west mail`。程序只为西区构建文档，在关闭读取器后访问其中的服务列表。找到目标就返回的场景会留下未校验的后续内容。需要校验整条流时，应继续读到流结束。
+
+用 `Reader.nextEvent()` 读到标量、别名、映射开始或序列开始后，可选择以下操作。
+
+- `takeSubtree()` 消耗当前节点和它的所有子节点，返回一个独立持有输入的 `Document`。保留标签声明和子树内部的锚点。外部锚点不会一并复制，指向它们的别名仍是别名。
+- `skipSubtree()` 跳过同样的范围，检查流的语法，不建树，也不检查重复键或解析别名。两种操作都停在下一个事件之前，原事件快照仍可使用。
+- 字符串输入按整份源文本保活。只取一个小分支也可能延长原字符串副本的生命周期。处理大输入时可以提供 `Input` 回调，每次返回的字节数应小于等于传入的容量。
+
+同一事件只能消费一次。在集合结束或文档边界等位置调用会抛出 `RuntimeError`，不会推进读取器。输入或构建失败后用 `reset` 切换到新输入。逐事件读取不能和 `stepDocument`、`nextDocument`、`compose` 等模式交替使用。
+
 ## 按路径读取事件
 
 运行 `xl run examples/replicas.xl`，检查两份部署清单中低于最少副本数的服务。示例按文档序号和路径定位，
@@ -200,6 +228,15 @@ release/win_x64/xl.exe run lib/bindings/yaml/examples/manifests.xl
 Linux x86_64 使用 `python3` 构建，并通过 `XLANG_PACKAGE_PATH="$PWD/build/yaml-packages" release/linux_x64/xl run lib/bindings/yaml/examples/document.xl` 执行范例。预期输出 `YAML document ok`。
 
 `python tools/check_yaml_extlib.py --cli release/win_x64/xl.exe --package-root build/yaml-packages --native-work build/yaml-native` 运行原生 C 边界和桥接分配失败用例，以及 xlang 语义检查、JIT 和独立 AOT 测试。Linux 将 `--cli` 改为 `release/linux_x64/xl`。AOT 程序随附原生库，Windows 将 DLL 放在程序同级，Linux 通过 `LD_LIBRARY_PATH` 指定同批 `.so` 的目录。
+
+## 流式标注
+
+[检查端口](examples/lint_port.xl) 在扫描时标出越界的端口号，输出文件名、行列、原文和指示符。无需创建文档树。
+
+- 用 `nextEvent()` 读取事件后，可多次调用 `reportEvent(message, output, part, severity, colorize)`。选择 `FYEP_VALUE`、`FYEP_TAG` 或 `FYEP_ANCHOR` 分别定位值、标签或锚点。`peekEvent()` 不会切换标注对象。缺少对应令牌时抛出 `RuntimeError`。
+- 用 `nextToken()` 扫描后，可调用 `reportToken(message, output, severity, filename, line, column, colorize)` 一次。指定文件名时行列从 1 开始。位置覆盖只影响标题，原文仍取自输入。参数错误可以修正后重试。进入上游报告函数后即消耗本次原生令牌，包括输出中止和抛出异常时。已复制的 `Token` 仍可读。
+- 默认级别为 `FYET_ERROR`，默认无颜色。输出回调只在调用期间借用字节，保留数据请使用 `chunk.copy`。返回 0 会停止转发并使报告方法返回 `false`。不能在回调中重入同一读取器，也不能在游标未关闭时报告。两种报告均不写入 `Reader.diagnostics()`。
+- `isValidToken`、`isYamlToken`、`isContentToken`、`isPathToken`、`isScalarExpressionToken` 按 libfyaml 0.9.6 的分类函数判断类型。路径和标量表达式的 `METHOD` 类型不在对应谓词的范围内。
 
 ## YAML diagnostics and source annotations
 

@@ -1,0 +1,16 @@
+import yaml
+
+func main(...)
+    assert not yaml.isValidToken(-1) and not yaml.isValidToken(yaml.TOKEN_COUNT)
+    assert not yaml.isValidToken(4294967297)
+    for kind in range(yaml.TOKEN_COUNT)
+        assert yaml.isValidToken(kind)
+        assert yaml.isYamlToken(kind) == (kind >= yaml.TOKEN_STREAM_START and kind <= yaml.TOKEN_SCALAR)
+        assert yaml.isContentToken(kind) == (kind >= yaml.TOKEN_BLOCK_SEQUENCE_START and kind <= yaml.TOKEN_SCALAR)
+        assert yaml.isPathToken(kind) == (kind >= yaml.TOKEN_PE_SLASH and kind <= yaml.TOKEN_PE_GTE)
+        assert yaml.isScalarExpressionToken(kind) == (kind >= yaml.TOKEN_SE_PLUS and kind <= yaml.TOKEN_SE_DIV)
+    end
+    assert not yaml.isPathToken(yaml.TOKEN_PE_METHOD)
+    assert not yaml.isScalarExpressionToken(yaml.TOKEN_SE_METHOD)
+    println("YAML token classes ok")
+end

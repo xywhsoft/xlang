@@ -23,6 +23,7 @@ static int reader_replace(XlYamlReader *reader, char *source, size_t size, XlYam
         reader->busy = false;
         return -1;
     }
+    discard_checkpoint(reader);
     fy_document_builder_destroy(reader->builder);
     reader->builder = NULL;
     reader->builder_failed = false;

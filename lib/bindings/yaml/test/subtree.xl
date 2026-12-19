@@ -1,0 +1,72 @@
+import yaml
+
+func read(yaml.Reader reader, int kind) as yaml.Event
+    auto event = reader.nextEvent()
+    if event == null then throw RuntimeError "missing YAML event" end
+    assert event.kind == kind
+    return event
+end
+
+func noNode(yaml.Reader reader)
+    bool refused = false
+    try
+        reader.takeSubtree()
+    catch RuntimeError err
+        refused = true
+    end
+    assert refused
+    refused = false
+    try
+        reader.skipSubtree()
+    catch RuntimeError err
+        refused = true
+    end
+    assert refused
+end
+
+func main(...) as int
+    auto reader = yaml.Reader("%TAG !sku! tag:example.org,2026:\n---\n- {omit: [a, {b: c}]}\n- {base: &a [!sku!id 007, 蓝], copy: *a}\n- &ext [one, two]\n- *ext\n- \"a\\0b\"\n- \n---\nlast\n")
+    noNode(reader)
+    read(reader, yaml.EVENT_STREAM_START)
+    noNode(reader)
+    read(reader, yaml.EVENT_DOCUMENT_START)
+    read(reader, yaml.EVENT_SEQUENCE_START)
+    read(reader, yaml.EVENT_MAPPING_START)
+    reader.skipSubtree()
+    noNode(reader)
+    read(reader, yaml.EVENT_MAPPING_START)
+    auto selected = reader.takeSubtree()
+    noNode(reader)
+    assert not reader.documentReady() and not reader.buildingDocument()
+    read(reader, yaml.EVENT_SEQUENCE_START)
+    auto list = reader.takeSubtree()
+    read(reader, yaml.EVENT_ALIAS)
+    auto alias = reader.takeSubtree()
+    auto snapshot = read(reader, yaml.EVENT_SCALAR)
+    auto item = reader.takeSubtree()
+    noNode(reader)
+    read(reader, yaml.EVENT_SCALAR)
+    auto empty = reader.takeSubtree()
+    read(reader, yaml.EVENT_SEQUENCE_END)
+    noNode(reader)
+    read(reader, yaml.EVENT_DOCUMENT_END)
+    read(reader, yaml.EVENT_DOCUMENT_START)
+    read(reader, yaml.EVENT_SCALAR)
+    reader.skipSubtree()
+    read(reader, yaml.EVENT_DOCUMENT_END)
+    read(reader, yaml.EVENT_STREAM_END)
+    noNode(reader)
+    assert reader.nextEvent() == null
+    reader.reset("[new]")
+    assert reader.nextDocument() != null
+    reader.close()
+    assert (selected.aliasPath("/copy") ?? "") == "/base"
+    assert (selected.requireNode("/base/0").tag() ?? "") == "tag:example.org,2026:id"
+    assert selected.requireNode("/base/1").compareText("蓝")
+    assert list.requireNode("/1").compareText("two")
+    assert alias.requireNode().kind() == yaml.ALIAS and alias.aliasPath("") == null
+    assert empty.requireNode().isNull()
+    assert item.requireNode().compareText("a\0b") and string.byteLen(snapshot.text ?? "") == 3
+    println("YAML selective subtree ok")
+    return 0
+end
