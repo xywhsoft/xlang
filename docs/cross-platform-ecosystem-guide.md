@@ -245,7 +245,7 @@ end
 - `base.directory` 返回绝对目录，`base.hasService` 声明可用的方法。共用 `readText` 回调按名称处理剪贴板读取、选文件和生命周期状态。只实现其中一部分时应通过 `base.hasService` 说明范围。写剪贴板与查询权限使用独立回调。
 - 运行时立即复制回调返回的 UTF-8 文本。指针至少保持到同一线程下次回调，空串表示空文本或取消，NULL 表示失败。
 
-在 Windows SDK 开发机执行 `python tools/check_app_services.py --vm build/dap/linux`，验证 TCC、三目标 Clang、Windows 隔离窗口站及无网络 Linux 虚拟机。省略 `--vm` 时只交叉编译 Linux。Linux 桌面工具由受控脚本模拟。Android 只编译和链接普通 Activity 与 XGE 入口，设备验收另行进行。
+在 Windows SDK 开发机执行 `python tools/check_app_services.py --vm build/dap/linux --jni`，验证 TCC、三目标 Clang、Windows 隔离窗口站及无网络 Linux 虚拟机。省略 `--vm` 时只交叉编译 Linux。Linux 桌面工具由受控脚本模拟。可选的 `--jni` 使用 SDK 自带的桌面 JVM 检查 UTF-8、跨线程引用和线程分离。Android 普通 Activity 与 XGE 入口执行编译和链接，设备验收另行进行。
 
 ### 平台能力宏
 

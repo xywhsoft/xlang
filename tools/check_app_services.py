@@ -17,9 +17,11 @@ CASES = {"app": "APP_SERVICES_OK", "host": "APP_HOST_OK",
 CLIP = "clipboard_station"
 
 
-def run(log, *args, expected=None, isolated=False, timeout=600):
+def run(log, *args, expected=None, isolated=False, timeout=600, java_bin=None):
     env = dict(os.environ)
     env.pop("XL_APP_ISOLATED_STATION", None)
+    if java_bin:
+        env["PATH"] = str(java_bin) + os.pathsep + env.get("PATH", "")
     if isolated:
         env["XL_APP_ISOLATED_STATION"] = "1"
     result = subprocess.run(args, cwd=log.parent, env=env, stdout=subprocess.PIPE,
@@ -30,6 +32,26 @@ def run(log, *args, expected=None, isolated=False, timeout=600):
     if result.returncode or (expected and expected not in text):
         raise RuntimeError(f"{log} exit={result.returncode}\n{text[-1200:]}")
     return text
+
+
+def jni_host(sdk, out):
+    # Use only JNI from the NDK. The Windows compiler must use its own C library.
+    folder = out / "jni"
+    (folder / "android").mkdir(parents=True, exist_ok=True)
+    headers = sdk / "toolchains/targets/android_arm64/sysroot/usr/include"
+    shutil.copyfile(headers / "jni.h", folder / "jni.h")
+    (folder / "android/native_activity.h").write_text(
+        "#include <jni.h>\n"
+        "typedef struct { JavaVM* vm; jobject clazz; } ANativeActivity;\n", encoding="ascii")
+    binary = folder / "jni-host.exe"
+    run(folder / "build.log", "gcc", "-std=gnu11", "-I.", "-I", sdk / "include/__xl_runtime",
+        TEST / "jni_host.c", "-o", binary, "-pthread", "-municode")
+    java = sdk / "toolchains/apk/java/bin"
+    text = run(folder / "threads.log", binary, java / "server/jvm.dll", java_bin=java,
+               expected="JNI_UTF8_THREADS_OK", timeout=60)
+    if "WARNING" in text:
+        raise RuntimeError(text)
+    print("Host JVM passed UTF-8 and worker thread checks", flush=True)
 
 
 def linux_guest(vm, folder):
@@ -113,7 +135,10 @@ def main():
     parser.add_argument("--sdk", type=Path, default=ROOT / "release/win_x64")
     parser.add_argument("--out", type=Path, default=ROOT / "build/check-app-services")
     parser.add_argument("--vm", type=Path, help="prepared Linux VM directory (build/dap/linux)")
+    parser.add_argument("--jni", action="store_true", help="test the JNI adapter with the SDK host JVM")
     args = parser.parse_args()
+    if args.jni:
+        jni_host(args.sdk.resolve(), args.out.resolve())
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         jobs = [pool.submit(check_target, args.sdk.resolve(), args.out.resolve(),
                             args.vm.resolve() if args.vm else None, target)
