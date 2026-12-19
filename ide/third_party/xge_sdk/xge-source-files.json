@@ -2872,11 +2872,11 @@
     },
     {
       "path": "extlibs/sokol/XGE_FORK.md",
-      "sha256": "fce9686119c4d6b9b539c2f0b9f18e789692fa84a38f4f57e0c8db75994ad6d4"
+      "sha256": "29c641a9f4340cd9a11917511ea7d289a01b8555e312590a2baf15e1973156c5"
     },
     {
       "path": "extlibs/sokol/sokol_app.h",
-      "sha256": "4c7256c053c8284eb907e9334769d4e53a9a69c9d470cc6cab6581fc3e73b192"
+      "sha256": "8c20a5941af1cc51839dce3a99ecddc178e97928bb51b08525a8b92bcf18c9bb"
     },
     {
       "path": "extlibs/stb/stb_image.h",
@@ -4844,7 +4844,7 @@
     },
     {
       "path": "platform/android/CMakeLists.txt",
-      "sha256": "71e01ae49ca6828619bd5077e0d4245317e1231269096fea45852e7fd9b93a0d"
+      "sha256": "504aa7241bbee9e5c1f8b2854c719e3b1e21540e87027598871d1f5b58d39d9a"
     },
     {
       "path": "platform/android/README.md",
@@ -5668,7 +5668,7 @@
     },
     {
       "path": "src/xui/controls/xui_chart.c",
-      "sha256": "64195831531f7761b7ea5f65015f8808d7769c5fde260624e8883b3b7a9b5950"
+      "sha256": "cf8d5d549a1655fb2bf0eca977cf50c5f3a4056eca26d93673defa779639651e"
     },
     {
       "path": "src/xui/controls/xui_check_card.c",
@@ -5936,7 +5936,7 @@
     },
     {
       "path": "src/xui/core/xui_core.c",
-      "sha256": "25b4a5748b7859145d11f6f75fbd1dfb5692bf3f69d0655c5a5a91c8d37bbb06"
+      "sha256": "bc12beb816606d544437b87c97dee557561659d6ffc628246122b554815b863d"
     },
     {
       "path": "src/xui/core/xui_data_object.c",
@@ -6460,7 +6460,7 @@
     },
     {
       "path": "tools/build/host_xrt.py",
-      "sha256": "376fa91be1b88a6f60fc158c163332572d85f51fe421c92ba9e38687f16feacb"
+      "sha256": "bb5c7f8d88c6cb9d09f4db8bfdf9684110f6520df48cfac20f6f0fab3b8a67c3"
     },
     {
       "path": "tools/build/relink.py",
@@ -6468,7 +6468,7 @@
     },
     {
       "path": "tools/build/static.py",
-      "sha256": "63ea6bcf089fc369d1370e59a6374a5261dfbd1c46aa42f1fc5d672ffa4c9662"
+      "sha256": "459dd4902f90075e5a4c09ff23f9192dad516760d161efae295fdc04797f2173"
     },
     {
       "path": "tools/build/static_support.py",
@@ -6491,6 +6491,6 @@
       "sha256": "a0c383e7874770289586706f49ef2136cd659c530a62e60003cbb405f6fa419d"
     }
   ],
-  "sourceManifestSha256": "98e96b14d3102cdb1acf5c4ba0a4a995746576e39bb0229ebf704d69b817b1f0",
+  "sourceManifestSha256": "a89ba0880777363aeca3856faf89072e768f63d09abd002abdddf9266a749a89",
   "fullSourceTreeNotIncludedInConsumerSdk": true
 }
