@@ -1,0 +1,127 @@
+{
+  "libgl-dev": {
+    "Filename": "pool/main/libg/libglvnd/libgl-dev_1.6.0-1_amd64.deb",
+    "SHA256": "ebc12df48ae53924e114d9358ef3da4306d7ef8f7179300af52f1faef8b5db3e",
+    "Size": "100164"
+  },
+  "libgl1": {
+    "Filename": "pool/main/libg/libglvnd/libgl1_1.6.0-1_amd64.deb",
+    "SHA256": "6f89b1702c48e9a2437bb3c1ffac8e1ab2d828fc28b3d14b2eecd4cc19b2c790",
+    "Size": "88448"
+  },
+  "libglvnd0": {
+    "Filename": "pool/main/libg/libglvnd/libglvnd0_1.6.0-1_amd64.deb",
+    "SHA256": "b6da5b153dd62d8b5e5fbe25242db1fc05c068707c365db49abda8c2427c75f8",
+    "Size": "51820"
+  },
+  "libglx-dev": {
+    "Filename": "pool/main/libg/libglvnd/libglx-dev_1.6.0-1_amd64.deb",
+    "SHA256": "be1aa9b3a316aff17b912d473a8b2cba62620c9fcaa0102945f641981c3e2d5e",
+    "Size": "15344"
+  },
+  "libglx0": {
+    "Filename": "pool/main/libg/libglvnd/libglx0_1.6.0-1_amd64.deb",
+    "SHA256": "95f568df73dedf43ae66834a75502112e0d4f3ad7124f3dbfa790b739383b896",
+    "Size": "34384"
+  },
+  "libx11-6": {
+    "Filename": "pool/main/libx/libx11/libx11-6_1.8.4-2+deb12u2_amd64.deb",
+    "SHA256": "d88c973e79fd9b65838d77624142952757e47a6eb1a58602acf0911cf35989f4",
+    "Size": "759544"
+  },
+  "libx11-dev": {
+    "Filename": "pool/main/libx/libx11/libx11-dev_1.8.4-2+deb12u2_amd64.deb",
+    "SHA256": "8493220d4309af1907a1f2f6eeb204c8103dafcc368394fbc4a0858c28612ff9",
+    "Size": "836976"
+  },
+  "libxau-dev": {
+    "Filename": "pool/main/libx/libxau/libxau-dev_1.0.9-1_amd64.deb",
+    "SHA256": "d1a7f5d484e0879b3b2e8d512894744505e53d078712ce65903fef2ecfd824bb",
+    "Size": "22912"
+  },
+  "libxau6": {
+    "Filename": "pool/main/libx/libxau/libxau6_1.0.9-1_amd64.deb",
+    "SHA256": "679db1c4579ec7c61079adeaae8528adeb2e4bf5465baa6c56233b995d714750",
+    "Size": "19720"
+  },
+  "libxcb1": {
+    "Filename": "pool/main/libx/libxcb/libxcb1_1.15-1_amd64.deb",
+    "SHA256": "fdc61332a3892168f3cc9cfa1fe9cf11a91dc3e0acacbc47cbc50ebaa234cc71",
+    "Size": "144052"
+  },
+  "libxcb1-dev": {
+    "Filename": "pool/main/libx/libxcb/libxcb1-dev_1.15-1_amd64.deb",
+    "SHA256": "c078c024114fdada06d3158af1771d7ed8763ab434cfbcbe6a334aa8a9cae358",
+    "Size": "180776"
+  },
+  "libxcursor-dev": {
+    "Filename": "pool/main/libx/libxcursor/libxcursor-dev_1.2.1-1_amd64.deb",
+    "SHA256": "9f9eb5d01049b81f13f34d2c54aa474cc649853c752eaa53aba5dcd846d18b1b",
+    "Size": "51780"
+  },
+  "libxcursor1": {
+    "Filename": "pool/main/libx/libxcursor/libxcursor1_1.2.1-1_amd64.deb",
+    "SHA256": "49e167048661be4c614fff81429e9eaef38e54ef1d2150a5d2a8c53919217529",
+    "Size": "40904"
+  },
+  "libxdmcp-dev": {
+    "Filename": "pool/main/libx/libxdmcp/libxdmcp-dev_1.1.2-3_amd64.deb",
+    "SHA256": "c6733e5f6463afd261998e408be6eb37f24ce0a64b63bed50a87ddb18ebc1699",
+    "Size": "42158"
+  },
+  "libxdmcp6": {
+    "Filename": "pool/main/libx/libxdmcp/libxdmcp6_1.1.2-3_amd64.deb",
+    "SHA256": "ecb8536f5fb34543b55bb9dc5f5b14c9dbb4150a7bddb3f2287b7cab6e9d25ef",
+    "Size": "26344"
+  },
+  "libxext-dev": {
+    "Filename": "pool/main/libx/libxext/libxext-dev_1.3.4-1+b1_amd64.deb",
+    "SHA256": "591456aba90eeed7a1c1b044d469fd7704bf7d83af9dc574bbe2efc4a2fd1dba",
+    "Size": "106884"
+  },
+  "libxext6": {
+    "Filename": "pool/main/libx/libxext/libxext6_1.3.4-1+b1_amd64.deb",
+    "SHA256": "504b7be9d7df4f6f4519e8dd4d6f9d03a9fb911a78530fa23a692fba3058cba6",
+    "Size": "52932"
+  },
+  "libxfixes-dev": {
+    "Filename": "pool/main/libx/libxfixes/libxfixes-dev_6.0.0-2_amd64.deb",
+    "SHA256": "75fd16d0f67f5d4eb718d81bfa15d0b2163637293e48f1e24e2c11f9af590dda",
+    "Size": "24732"
+  },
+  "libxfixes3": {
+    "Filename": "pool/main/libx/libxfixes/libxfixes3_6.0.0-2_amd64.deb",
+    "SHA256": "1cd616396ff2ecae77e6e8b5b7695d414f0146de2d147837a2a02165f99e1a2c",
+    "Size": "22684"
+  },
+  "libxi-dev": {
+    "Filename": "pool/main/libx/libxi/libxi-dev_1.8-1+b1_amd64.deb",
+    "SHA256": "80cd30f783e90a46b0190990d6194dc83d9c24d67a81cc2346f69b8e2ddc9590",
+    "Size": "245680"
+  },
+  "libxi6": {
+    "Filename": "pool/main/libx/libxi/libxi6_1.8-1+b1_amd64.deb",
+    "SHA256": "6c2fb5f241b311788990122c6e693915867cd8ed9d6da2e3524aec7ed3cdb4c0",
+    "Size": "84208"
+  },
+  "libxkbcommon-dev": {
+    "Filename": "pool/main/libx/libxkbcommon/libxkbcommon-dev_1.5.0-1_amd64.deb",
+    "SHA256": "48a360a789e19277814f0c86887e629c3fc787645f94abe89b4e427c7bcc3a80",
+    "Size": "50992"
+  },
+  "libxrender-dev": {
+    "Filename": "pool/main/libx/libxrender/libxrender-dev_0.9.10-1.1_amd64.deb",
+    "SHA256": "51be2e92b7bb9a81f8dbcad7a0086a58c779761c17f8aa13893b843bced0ae9b",
+    "Size": "41072"
+  },
+  "libxrender1": {
+    "Filename": "pool/main/libx/libxrender/libxrender1_0.9.10-1.1_amd64.deb",
+    "SHA256": "b2a6d160578f359220101947c8d67059b44704a251e688de1d0b744fefedfd1a",
+    "Size": "33228"
+  },
+  "x11proto-dev": {
+    "Filename": "pool/main/x/xorgproto/x11proto-dev_2022.1-1_all.deb",
+    "SHA256": "3cab66a6591774188a568f9b54c4e7956f18da76e0e0fc4a779db5f6bcc3f148",
+    "Size": "598924"
+  }
+}
