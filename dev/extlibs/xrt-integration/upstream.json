@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "3c6b7c93971ab8439a22a3662d5805a19c2992d5",
+  "revision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
   "coreManifest": {
     "path": "config/modules.json",
     "sha256": "bf221b1238480ff22fa92839947aae411538a5acb51b47456d24af358b88c436"
@@ -551,7 +551,7 @@
       }
     },
     "xwork": {
-      "tree": "29b2864c38e0503f82b81241b3f0bd2e01e29f3c",
+      "tree": "724f0f713c774a005db8842d7539f77c3e6c59f7",
       "manifestProduct": "xwork",
       "manifest": {
         "path": "extlibs/xwork/config/modules.json",
@@ -559,7 +559,7 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xwork.h",
-        "sha256": "413a6210bc079d4dd7a912736a5b902a0af4e13b3883fa29e085d53c93c15028"
+        "sha256": "73c0ebc54597b5e6eb3fc81e0e07490c2dc787cf55ec9b2a56760483c9efd519"
       },
       "declarationHeader": {
         "path": "single/extlibs/xwork_decl.h",

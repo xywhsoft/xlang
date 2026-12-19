@@ -11,7 +11,7 @@
 2026-12-14 将接入基线更新到本地和远端主线 `4dec969e`。相对 12 月 7 日，`xllm-session` 更新了大型检查点加载和快照恢复时的工具状态处理。其余 24 个实现头及所有产品的声明头、模块清单与许可证保持一致。宿主 SDK 版本以各次运行回执为准。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 3c6b7c93971ab8439a22a3662d5805a19c2992d5 --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref cf0573f965b6b836d25bdbe43e543fcbe6e1dfca --check
 ```
 
 同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
@@ -43,6 +43,8 @@ python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 3c6b7c93971
 2026-12-16 更新至 XRT `3c6b7c93`。本地复核 `3c6b7c93` 和远端复核 `3c6b7c93` 的 25 个扩展树一致。[隔离重建回执](../dev/release-materials/provenance/xrt-extlibs-regeneration-3c6b7c93-20261216.json)确认 50 份产品头均可逐字节复现。相对 `56bbc31e`，只有 XWORK 的源码树和实现头变化。所有声明头、产品模块清单和许可证保持一致。XACME 和 XMQTT 同步来源版本，产品代码未变。上游 Core 清单另有变化，已交付的 SDK 和历史回执保持原样。
 
 [工具批次回滚测试](../dev/release-materials/provenance/xrt-xwork-batch-rollback-20261216.json)对两个工具调用的条目数组注入分配失败。原版在 Linux 清理时异常退出。XWORK 现在先检查分配结果，成功后才登记条目数。Windows 和 Linux 分别运行三轮 `test_single_xwork_mdo --tool-schedule`，每轮 17 项通过。检查包括返回内存不足诊断、避免提前调用权限查询、复用原代理重试以及保留并行执行时的结果顺序。本次验证范围为原生调度和 25 个源码包，语言层批次规划仍待接入。
+
+2026-12-18 同步本地 XRT `cf0573f9`。[隔离重生成记录](../dev/release-materials/provenance/xrt-extlibs-regeneration-cf0573f9-20261218.json)核对 25 个产品、50 个合并头。相对 3c6b7c93，仅 XWORK 的产品树及实现头发生变化，包含 12c4ab09 修复的子智能体技能复制失败时工具名泄漏。全部声明头、许可证和模块清单保持一致。XACME 和 XMQTT 的来源记录及 25 项含版本号的声明摘要已更新。历史验收使用的 Core 2.0.0 保留原记录，本轮 Windows 宿主为 Core 2.1.0。
 
 ## 检查源码包和内置版本
 
@@ -143,6 +145,8 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
+[2026-12-19 联合检查](#2026-12-19-联合检查)包括 25 个源码包、469 个范例的语言检查和每包一个范例的实际运行。
+
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
 | 批次 | 产品 | 上游扩展依赖 | xlang 起点 |
@@ -162,7 +166,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | `ximap` | `xmail` | Windows 和 Linux 离线候选提供 36 个原生函数，已映射 33/101 个，含 11 个教学示例。3 个外部缓冲区写入函数与 65 个客户端等接口待接入。[数据与正文回执](../dev/release-materials/provenance/xrt-ximap-data-candidate-20261215.json) |
 | 3 | `xpop3` | `xmail` | Windows 和 Linux 离线候选提供 9 个原生函数，已映射 8/47 个，含 4 个教学示例。外部缓冲区写入和 38 个客户端等接口待接入。[离线回执](../dev/release-materials/provenance/xrt-xpop3-wire-candidate-20261215.json) |
 | 3 | `xsmtp` | `xmail` | Windows 和 Linux 离线候选提供 9 个原生函数，已映射 8/43 个，含 4 个教学示例。外部缓冲区写入和 34 个客户端等接口待接入。[离线回执](../dev/release-materials/provenance/xrt-xsmtp-wire-candidate-20261215.json) |
-| 4 | `xcron` | | 日历与表达式 9 个入口通过双端动态和静态包验收。调度器 7 个入口仅在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 的两个内部时间接口尚未登记。旧 `crontab` 时区和描述能力待迁移 |
+| 4 | `xcron` | | 已映射 16/16 个函数，含 7 个调度器入口和 9 个教学范例。Windows 源码、静态和动态包及 Linux 虚拟机源码验证通过。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧 `crontab` 时区和描述能力待迁移 |
 | 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交以及旧 `mqtt` 迁移继续处理。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | `xredis` | | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。工作线程回调退出问题、旧包退役和正式交付待解决。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | `xrpc` | | 编解码、分派、调用与双向通信双平台候选，已映射 56/63 个函数。方法表的回调保活、跨线程读取和引用成本待解决。[双向通信回执](../dev/release-materials/provenance/xrt-xrpc-duplex-candidate-20261215.json) |
@@ -171,7 +175,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xtp` | `xws`, `xrudp` | 双平台已联验 42 个原生函数。语言层 41/42，另有 6 个直接映射的内联函数。已验证批量混合参数和 TCP、WebSocket、XRUDP 写入。仍缺 TLS 原生写入。[候选回执](../dev/release-materials/provenance/xrt-xtp-tcp-candidate-20261216.json) |
 | 5 | `xllm` | | 离线及本机回环候选，71/71 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。外部引擎、证书存储和完整 Future 访问待接入。[四十三个范例](../lib/bindings/xllm/README.md) |
 | 5 | `xllm-session` | `xllm` | 离线及本机回环候选，97/97 有语言入口，含历史、分支、复制和借用请求、快照、持久化、压缩策略、模型调度、串行工具循环、渲染、事件钩子、离线驱动和逐轮模型事件。两项同名估算只计入 xllm。[五十七个范例](../lib/bindings/xllm-session/README.md) |
-| 5 | `xwork` | `xllm-session`, `xhttp-client` | 已接入 108/198 个函数，其中 4 个保留默认回调配置。95 个常量，覆盖任务与计划、输出、代理、工具目录和任务监视。[代理回执](../dev/release-materials/provenance/xrt-xwork-agent-candidate-20261216.json) |
+| 5 | `xwork` | `xllm-session`, `xhttp-client` | 198/198 个公开函数已有语言入口，125 个常量，65 个教学范例。部分回调方式受限。Windows 73 项共享模块用例通过静态和动态链接复验，异步超时未复现。仍需长时验证和桥接开销优化。[接入记录](#xwork-批次规划子智能体目录与恢复) |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
 
@@ -2803,3 +2807,135 @@ Windows 和 Linux x64 各从六包归档还原，分别完成 274 次 JIT、273 
 另用私有源码包对每条路径计数 161 次。同平台两侧的库内申请次数和字节数相同，结束时存活块均为零。原生代理对象在 Windows 占 1040 字节、Linux 占 1056 字节，工作目录路径长度也会影响申请量。
 
 C 对照在栈上保存配置和诊断，由调用者保留会话。xlang 为这些对象分配受管理的记录，检查字符串内嵌零字节，通过指针组合借用文本。创建代理时复制 296 字节配置或 192 字节选项到栈上，避免重入时改写调用者的配置。代理额外持有 32 字节记录，方法调用用 80 字节的作用域检查会话与活动状态。工具信息记录占 96 字节，包含原生字段和目录引用。读取工具名、串行组会复制字符串。任务监视将返回状态与原生摘要合并为一个 40 字节值。两侧都承担上游的路径解析、锁、目录复制和任务扫描成本。
+
+## XWORK 批次规划、子智能体目录与恢复
+
+2026-12-18 继续从 108/198 个函数和 95 个常量推进。当前锁定本地 XRT `cf0573f9`，包含子智能体技能复制失败时释放工具名称的修复。各阶段数字按原生函数签名去重，重载不另计。覆盖数字只表示语言入口已接通，未通过的场景仍列在下方。
+
+| 累计函数 | 新增 | 练习 | 主要验证点 |
+| --- | --- | --- | --- |
+| 115/198 | 7 | 36–39 | 消息和响应中的工具批次规划、调度约束、行持有规划对象 |
+| 127/198 | 12 | 40–44 | 目录替换、技能与工具复制、旧接口兼容、目录快照寿命 |
+| 133/198 | 6 | 45–47 | 中断工具调用、可重试性、代理忙碌与工具目录换代 |
+| 145/198 | 12 | 48–51 | 同步运行、恢复决策、独立结果、上下文压缩、只读子代理限制与运行时目录错误 |
+| 146/198 | 1 | 52 | 通知只领取一次、复用缓冲区、释放任务后文本仍有效 |
+| 152/198 | 6 | 53 | 制品元数据、分块读取、边界值、与磁盘文件逐字节比对 |
+
+[教学范例](../lib/bindings/xwork/README.md#离线运行和恢复)使用本地会话回调。未决调用会整批预检，测试覆盖部分决定、重复 ID、写后验证、忙碌时拒绝新运行和结果复用。运行时工具注册尚未接入，配置恢复策略与注销目前只核对了缺失工具。只读子代理的独立会话、主动压缩、扩展恢复回调均需补成功路径。原有默认回调限制仍在，不能由映射数推断所有回调形态可用。
+
+[候选验证回执](../dev/release-materials/provenance/xrt-xwork-run-candidate-20261218.json)记录了各批次的输入和结果摘要。Windows 在 133 个入口处完成全量源码和隔离安装包验证，145 和 152 两批只对新增用例验证。下表按不同快照分别统计，独立程序的重复执行另计。每个共享模块测试分别验证静态、动态两种链接，各调用两次后检查实际卸载。
+
+| 快照 | Windows JIT | Windows 独立编译 | 追加执行 | 共享模块测试数 |
+| --- | ---: | ---: | ---: | ---: |
+| 133，完整回归 | 366 | 365 | 1,825 | 11 |
+| 145，新增 8 项 | 32 | 32 | 160 | 4 |
+| 152，新增 5 项 | 20 | 20 | 100 | 3 |
+
+Linux 在隔离的 Debian x86-64 虚拟机中验证。133 批新增的 23 个源码用例分别通过 JIT 与独立编译运行，共 46 项。[后续 13 个源码用例](../dev/release-materials/provenance/xrt-xwork-run-linux-20261218.json)也分别通过这两种模式，共 26 项。Linux 测试采用 152 快照，Windows 独立安装包在此基础上为制品头补齐了显式依赖。此处尚不包含 Linux 安装包、共享模块和性能验收。
+
+### 构建与性能检查
+
+私有 SDK 的旧 XRT 头与公共声明布局不一致，导致回环调用中 TCP 拨号配置读取错位。构建时 `tools/stage_xrt_sdk_headers.py` 按快照核对源文件，并更新已有私有副本。独立编译 HTTP 适配器也会检查声明一致性。部分 MinGW 工具链默认产生 BigObj，静态归档使用临时标准 COFF 成员并复核节数与外部符号，保留原始对象用于生成动态库。
+
+133 个入口的 Windows 对照以相同的原生提供程序分别运行手写 C 和 xlang。每个场景测量 5 对样本，每次热测 100 轮。静态和动态的分配中位数一致。时间测量受到并行编译与虚拟机负载影响，不作为性能达标证据。
+
+| 场景 | C 的 XRT 分配 | xlang 的 XRT 分配 | 差值 | 两端 XWORK 内部分配次数 | 两端 XWORK 内部申请字节 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 工具批次 | 68 | 106 | +38 | 123 | 83,438 |
+| 子智能体目录 | 12 | 47 | +35 | 28 | 68,969 |
+| 恢复快照 | 12 | 47 | +35 | 19 | 67,374 |
+
+三项均含运行时、会话与代理初始化。XWORK 内部计数来自独立的分配器测试，31 项场景各 161 轮，C 和 xlang 对应申请次数、字节数一致，结束时无存活分配。全流程的 XRT 分配差值仍需定位，不能把差值全部归给新增接口，也未满足零桥接开销。以上均为隔离候选包，未迁移旧包或更新正式交付索引。
+
+后续 145 和 152 批也完成了 Windows 静态及动态对照。模型调用和恢复使用相同的 XLLM 本地回答构造器，制品查询测量的是空目录路径。152 批共 35 个场景的 XWORK 分配器对照一致。
+
+| 场景 | C 的 XRT 分配 | xlang 的 XRT 分配 | 差值 | 两端 XWORK 内部分配次数 | 两端 XWORK 内部申请字节 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 本地模型运行 | 12 | 48 | +36 | 23 | 70,839 |
+| 恢复已保存的用户消息 | 12 | 51 | +39 | 25 | 70,912 |
+| 领取任务通知 | 14 | 50 | +36 | 27 | 71,757 |
+| 查询缺失的制品 | 3 | 14 | +11 | 4 | 65,904 |
+
+## XWORK 的 MCP 服务和客户端
+
+[候选回执](../dev/release-materials/provenance/xrt-xwork-mcp-candidate-20261218.json)记录了从 152 增至 173 个函数的验证结果。[第 54 至 57 个练习](../lib/bindings/xwork/README.md#管理-mcp-服务)无需外部服务。服务配置支持标准输入输出、HTTP、工具名单、环境项和协议选择。代理的工具目录借用客户端持有的工具代理，刷新成功后会保留对应客户端，直到代理销毁。
+
+- Windows 对 4 个范例和 4 个测试完成 32 项 JIT、32 项独立编译和 160 次追加执行。4 个测试均验证静态及动态共享模块的重复调用与卸载。Linux 同组源码 JIT 和独立编译各 8 项。
+- 另用 `tools/check_xwork_mcp.py` 启动本地 Python 标准输入输出服务。Windows 的源码、静态和动态模式与 Linux 源码模式分别通过 JIT 及独立程序。测试核对握手、工具清单、资源读取与每次实际调用，覆盖关闭客户端后由代理发起调用，以及缺少必填参数时在本地拒绝请求。
+- 上游在两个位置对可能缺失的 JSON 字段 `required` 调用 `xrtValueCount`。缺失时返回零，但在 XRT 留下参数错误，足以让成功的 MCP 调用抛出异常。当前只在编译 XWORK 实现时将空指针的计数直接视为零，保留非空输入的原函数及错误。未修改锁定头文件。待上游加空值检查后移除此兼容处理。
+- Windows 静态和动态对照中，服务登记和未连接客户端场景每轮 XRT 分配均为 C 4 次、xlang 21 次。XWORK 内部分别为 11 次、67,070 字节和 9 次、67,000 字节，37 个场景的原生分配统计全部一致。授权回调、取消令牌和 HTTP 系列传输仍需独立验收。
+
+## XWORK 异步运行
+
+新增 9 个原生入口、6 个状态常量，累计 182/198 个函数，125 个常量。[第 58 至 60 个范例](../lib/bindings/xwork/README.md#启动异步任务)分别介绍创建、等待超时和恢复。支持普通提示和图文消息创建、取消、重复等待、查询状态和运行中关闭。工作线程独占会话，结束后由创建线程收回。后台运行不支持语言回调、授权提供器或外部取消令牌，恢复决定由原生库复制。运行时协议没有改动，XLLM、XLLM-Session 和 XWORK 的会话访问约定发生变化，需要配套使用。
+
+## XWORK 会话执行器
+
+绑定和解绑使已接入的函数达到 184/198 个。执行器持有代理并使用该代理的会话，保留 XWORK 原生的批量执行、权限和结果所有权。[练习 61](../lib/bindings/xwork/README.md#让会话驱动工具调用)演示会话驱动。专项测试由本地回调请求一次内置 read，核对临时文件内容、两轮模型调用、一次工具执行、代理忙碌状态、解绑顺序和会话关闭后的拒绝行为。
+
+[异步与执行器回执](../dev/release-materials/provenance/xrt-xwork-async-candidate-20261218.json)覆盖这两批新增的 13 个程序。Windows 源码和候选包三种链接方式合计通过 52 次 JIT、52 次独立编译运行，独立程序额外运行 260 次。9 项共享模块测试分别以静态和动态依赖连续调用两次后卸载。Linux 在仅开放回环的 Debian 虚拟机完成相同 13 项源码 JIT 和独立编译运行，另复验 3 项会话用例。执行器改动前，Windows 还通过 XLLM 的 69 项、XLLM-Session 的 123 项源码回归，改动后重跑了会话分配失败和 MCP 子进程验证。
+
+40 组提供者分配计数与 C 一致且无残留。静态和动态包的整段场景仍有差距，异步创建、等待和绑定执行器的 XRT 分配中位数分别为 C 的 15、16、12 次和 xlang 的 49、53、39 次。此处没有给出耗时或零开销结论。
+
+### XWORK 自定义工具
+
+[候选回执](../dev/release-materials/provenance/xrt-xwork-tools-candidate-20261219.json)覆盖从 184 到 196 个函数的 12 个入口。可在运行时和代理上注册工具、按来源原子替换，V2 回调可声明资源、准备请求标识、写入文本和图片、保存制品。[第 62 和 63 个练习](../lib/bindings/xwork/README.md#注册自己的工具)分别演示注册和两轮模型调用。
+
+原生目录保留线程安全的引用，语言回调由处理器持有。关闭处理器不影响目录说明和已取得的行。旧条目和非创建线程的调用均会在进入语言回调之前被拒绝。已验证回调内关闭、过期视图、重复名称回滚、描述时路径不存在、图文结果逐字节回读和制品读取。原生路径探测发现目标不存在时，适配层只处理本次探测产生的 XERR_NOT_FOUND，保留查找结果及工具自己的失败分支。检查脚本锁定上游 7 个调用位置。当前没有开放原生内存转移形式的旧版工具回调。
+
+Windows 6 个新增程序经源码和三种候选包链接方式累计通过 24 次 JIT 和 24 次独立编译运行，额外运行 120 次。4 项共享模块测试分别通过两种链接及卸载。Linux 虚拟机通过同批 6 项源码 JIT 和独立编译运行。42 个场景的提供者分配与 C 一致，注册和替换的完整场景仍分别多 36、42 次 XRT 分配。
+
+### XWORK 进程额度和 MCP 授权
+
+新增进程所有者、运行时授权提供器，函数名核对达到 198/198。上游都是借用型回调。[第 64 和 65 个练习](../lib/bindings/xwork/README.md#管理进程额度和-mcp-授权)介绍绑定和解绑。进程采用原生额度计数和独立引用，支持在代理销毁后归还额度。授权提供器由调用方持有，不接受工作线程进入语言回调。运行时发布前先设置稳定的原生回调和上下文，授权对象通过运行时地址查找。继续保留代理配置回调和工具执行方式的范围限制。详细范围见检查工具生成的 mapping.scope。
+
+Windows 和 Linux 源码各通过这批 6 项 JIT 及独立编译运行。两端都通过独立的标准输入输出和 HTTP 回环验证，HTTP 对端在首次发现请求时返回 401，验证一次刷新和后续工具目录请求。Windows 自动、静态、动态链接的候选包通过这一批 6 项测试及范例。Linux 使用 Debian x86-64 虚拟机，只有回环接口。
+
+Windows 共享模块测试 owner_authorization 连续两次返回预期值，卸载后宿主发生 0xC0000005。独立诊断中 50 次有 6 次在卸载后的工作线程记录到同一模块偏移 0xe8223。旧编译器完整回归中 async_drop 的自动链接独立程序另有一次 420 秒超时，单独运行同一文件 24 次均通过。原始记录保留在本机 build/xrt25 下。两项均须保留单独的复验结论。
+
+## 2026-12-19 联合检查
+
+[候选回执](../dev/release-materials/provenance/xrt-extension-candidates-20261219.json)记录上游版本、配套编译器、分包结果和本机原始报告摘要。XRT 基线为 `cf0573f965b6b836d25bdbe43e543fcbe6e1dfca`。所有产物位于 `build/xrt25/resume19`，未替换 `release`、旧包或现行交付索引。
+
+### 25 个源码包与范例
+
+[打包与检查工具](../tools/check_xrt_examples.py)先核对上游、声明清单、包依赖与输入摘要，再把 25 个包安装在同一份配套工具旁。XACME 从 `upstream` 目录核对声明、实现和许可证，沿用编译器内置的原生提供者。Windows 的 `all2/report.json` 记录 469/469 个范例目录下的 `.xl` 文件通过 `xl check`，其中包含公共辅助文件。[运行检查工具](../tools/check_xrt_sample_runs.py)按包各选一个离线或本机回环范例，清除包路径覆盖，检查 JIT 输出、独立程序输出和实际编译输入。`runs2/report.json` 中 25/25 通过。XMQTT 原生包增加的课程单独计数。
+
+复验时选择用当前源码构建、带有新时钟符号和共享模块退出检查的编译器。`$xl` 指向其可执行文件，`$stamp` 指向同次构建生成的 TCC 资源戳，`$out` 选择新目录。
+
+```powershell
+python tools/check_xrt_examples.py --xl $xl --xrt D:/git/xrt --compiler-stamp $stamp --out "$out/packages" --jobs 4
+python tools/check_xrt_sample_runs.py --stage "$out/packages" --out "$out/runs" --jobs 4
+```
+
+本机可直接运行本次候选目录中的课程。
+
+```powershell
+$bin = 'build/xrt25/resume19/all2/win_x64'
+& "$bin/xl.exe" run "$bin/extlibs/xcron/examples/schedule_job.xl"
+& "$bin/xl.exe" run "$bin/extlibs/xredis/examples/client_ping.xl"
+```
+
+### XWORK 共享模块与异步退出
+
+重新逐名核对 198 个语言入口和 125 个常量，10 个入口仍有回调或所有权限制。Windows 完整 XRT 预编译对象现与裁剪构建共用线程退出检查。[退出测试](../tools/check_shared_worker_retirement.py)让工作线程停在退出清理阶段，确认这时无法卸载，清理完成后可重试并卸载。前后两个候选编译器均通过此检查。
+
+73 项共享模块用例各以静态和动态方式链接，每个模块连续调用两次再卸载。`owner_authorization` 和 `async_drop` 还按每个用例、每种链接方式各重复装卸 50 次，合计 200 次。`async_drop` 自动、静态、动态三种独立程序各追加运行 50 次，最长 0.125 秒。未复现上次卸载崩溃或超时，异步超时的触发原因仍未确定。以上仅覆盖本次 Windows 候选。
+
+### XCRON 调度器
+
+7 个调度器入口合入源码包及原生变体，连同表达式与日历共 16/16。补入 `__xrtNowWithSubMs` 和 `__xrtEventWaiterWaitUntil` 的签名检查和链接清单。调度器保留任务闭包，显式移除、最后一次触发和关闭时释放。跨线程唤醒只需持有独立句柄。新课包括[按秒执行](../lib/bindings/xcron/examples/schedule_job.xl)和[跨线程唤醒](../lib/bindings/xcron/examples/wake_scheduler.xl)。
+
+Windows 源码包的 9 个示例和 3 项测试均通过 JIT 与独立 AOT。原生变体通过 38 次 JIT、37 次独立 AOT、6 次共享模块验收。Linux x86-64 虚拟机中的源码包通过相同 12 个程序的 JIT 与独立 AOT。Linux 原生变体仍需复验。Windows 成对基准中，128 次调度器创建、注册、移除、轮询和销毁分别记录 C 的 384 次和 xlang 的 1280 次分配，均已释放。每轮多 7 次，未达到零额外分配要求。旧 `crontab` 的时区、描述能力也仍需迁移。
+
+### XREDIS 与 XMQTT
+
+首轮联合运行有 24/25 包通过。XREDIS 的 `binary_set.xl` 在生成 C 时发现结构大小与 SDK 不一致。更新 XREDIS 和 XMQTT 的 `xnetstreamconfig` 声明，按顺序补入 `SendBuffer` 和 `ReceiveBuffer`。两个字段都以字节计，零值让对应方向沿用引擎设置。[PING](../lib/bindings/xredis/examples/client_ping.xl) 和 [MQTT 转发](../lib/bindings/xmqtt/hosted/examples/forward_a_local_mqtt_message.xl)均检查默认值，并配置不同的发送和接收缓冲区。
+
+XREDIS 在 Windows 重新核对 215 个函数、297 个常量、568 个上游记录字段和 12 种回调。37 个可执行范例和 79 项测试均通过源码 JIT 与独立 AOT。范例目录另有一份共用的 TLS 身份材料。`binary_set.xl` 输出 `SET 31`，`client_ping.xl` 输出 `PING -> PONG`。
+
+XMQTT 原生包单独安装在 `mqttwin4`。本机 GCC 15.2 为静态归档生成了 `__emutls_get_address` 依赖。现在打包时会拒绝该输入，允许通过 `--static-clang` 指定 Clang 为归档提供者生成 Windows 原生 TLS，并保留按函数裁剪。动态库仍用 GCC 构建。标准库 WebSocket 升级与 MQTT 升级流同时启用时，压缩协商也要求压缩流实现。已补足该依赖并复验 [WebSocket 发布](../lib/bindings/xmqtt/hosted/examples/publish_over_websocket.xl)。
+
+Windows 原生包的 22 个附加课程文件中，21 个程序通过 JIT 和静态 AOT，输出一致。`ws_loopback_peer.xl` 是辅助模块，只检查语言和在范例中的使用。TCP 转发还通过动态 AOT。日志工作线程覆盖自动、静态和动态独立程序，以及静态和动态两种下游共享模块。JIT 使用动态库，强制静态 JIT 仍按预期拒绝需要加载器处理的线程局部存储。
+
+下一步继续推进 XSSH、邮件和 HTTP 的语言层缺口，复验 Linux 原生变体和跨回调生命周期，完成逐库成本对照与旧包迁移。上述结果不能替代 25 库的最终双平台验收。

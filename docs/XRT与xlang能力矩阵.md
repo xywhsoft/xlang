@@ -90,7 +90,7 @@
 | xrt | `include/xrt/slot_map.h` | 16 | 12 | 4 |
 | xrt | `include/xrt/spin.h` | 7 | 3 | 4 |
 | xrt | `include/xrt/stack.h` | 74 | 0 | 74 |
-| xrt | `include/xrt/string.h` | 85 | 50 | 35 |
+| xrt | `include/xrt/string.h` | 85 | 49 | 36 |
 | xrt | `include/xrt/sync.h` | 46 | 40 | 6 |
 | xrt | `include/xrt/task.h` | 53 | 41 | 12 |
 | xrt | `include/xrt/task_net.h` | 15 | 8 | 7 |
@@ -110,7 +110,7 @@
 | xrt | `include/xrt/tls_stream.h` | 111 | 72 | 39 |
 | xrt | `include/xrt/tls_verify.h` | 18 | 9 | 9 |
 | xrt | `include/xrt/udp.h` | 95 | 72 | 23 |
-| xrt | `include/xrt/value.h` | 176 | 141 | 35 |
+| xrt | `include/xrt/value.h` | 176 | 142 | 34 |
 | xrt | `include/xrt/vfs.h` | 31 | 23 | 8 |
 | xrt | `include/xrt/websocket.h` | 57 | 34 | 23 |
 | xrt | `include/xrt/websocket_stream.h` | 57 | 35 | 22 |
